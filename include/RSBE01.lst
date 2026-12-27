@@ -19387,7 +19387,7 @@ CC008000:WGPIPE
 27,1,76C90:enableTermGroup__22soTransitionModuleImplFi
 27,1,76CDC:unableTermGroup__22soTransitionModuleImplFi
 27,1,76D28:isEnableTermGroup__22soTransitionModuleImplFi
-27,1,76D7C:notifyEventAnimCmd__22soTransitionModuleImplFi40soArrayContractibleTable<12acCmdArgConv>PUcP16soModuleAccesser
+27,1,76D7C:notifyEventAnimCmd__22soTransitionModuleImplFi41soArrayContractibleTable<C12acCmdArgConv>PUcP16soModuleAccesser
 27,1,77524:getLastTransitionInfo__22soTransitionModuleImplFv
 27,1,7752C:__dt__22soTransitionModuleImplFv
 27,1,7756C:__ct__16soTransitionTermFRC16soTransitionTerm
@@ -19565,7 +19565,7 @@ CC008000:WGPIPE
 27,1,7BDD0:__dt__14soJostleModuleFv
 27,1,7BE10:__dt__22soTransitionModuleNullFv
 27,1,7BE50:getLastTransitionInfo__22soTransitionModuleNullFv
-27,1,7BE74:notifyEventAnimCmd__22soTransitionModuleNullFi40soArrayContractibleTable<12acCmdArgConv>PUcP16soModuleAccesser
+27,1,7BE74:notifyEventAnimCmd__22soTransitionModuleNullFi41soArrayContractibleTable<C12acCmdArgConv>PUcP16soModuleAccesser
 27,1,7BE7C:clearTransitionTermAll__22soTransitionModuleNullFi
 27,1,7BE80:addGeneralTermLastTerm__22soTransitionModuleNullFiP13soGeneralTerm
 27,1,7BE84:addGeneralTerm__22soTransitionModuleNullFiiP13soGeneralTerm
@@ -34631,7 +34631,7 @@ CC008000:WGPIPE
 27,1,248010:notifyEventStartStage__14stOperatorRuleFv
 27,1,248084:notifyEventSetupCorps__14stOperatorRuleFv
 27,1,248088:nortifyNetworkOtherNodeExit__14stOperatorRuleFv
-27,1,24808C:notifyEventYoshiEgg__14stOperatorRuleFv
+27,1,24808C:notifyEventYoshiEgg__14stOperatorRuleFi
 27,1,2480AC:notifyEventPikminBloom__14stOperatorRuleFv
 27,1,2480CC:exchangeGmCharacterKindToMuCharKind__14stOperatorRuleF15gmCharacterKind
 27,1,24810C:exchangeGmCharacterKind2FigureId__14stOperatorRuleF15gmCharacterKind
@@ -34692,7 +34692,7 @@ CC008000:WGPIPE
 27,1,24F7D4:startOperator__29stOperatorRuleStageEndRequestFv
 27,1,24F7E0:isSuddenDeath__29stOperatorRuleStageEndRequestFv
 27,1,24F800:notifyEventPikminBloom__29stOperatorRuleStageEndRequestFv
-27,1,24F804:notifyEventYoshiEgg__29stOperatorRuleStageEndRequestFv
+27,1,24F804:notifyEventYoshiEgg__29stOperatorRuleStageEndRequestFi
 27,1,24F808:notifyEventBeat__29stOperatorRuleStageEndRequestFUlUl
 27,1,24F80C:notifyEventSetupCorps__29stOperatorRuleStageEndRequestFv
 27,1,24F810:notifyEventStartStage__29stOperatorRuleStageEndRequestFv
@@ -34895,7 +34895,7 @@ CC008000:WGPIPE
 27,1,25CF00:notifyEventStartStage__11stEventRuleFv
 27,1,25CF04:notifyEventStartGame__11stEventRuleFv
 27,1,25CF08:notifyEventDeadCorpsMember__11stEventRuleFi
-27,1,25CF0C:notifyEventYoshiEgg__11stEventRuleFv
+27,1,25CF0C:notifyEventYoshiEgg__11stEventRuleFi
 27,1,25CF10:notifyEventPikminBloom__11stEventRuleFv
 27,1,25CF14:chechEventRule__11stEventRuleFv
 27,1,25CF1C:init__15GlobalEventRuleFv
@@ -34924,7 +34924,7 @@ CC008000:WGPIPE
 27,1,25DD20:chechEventRule__18stEventRuleEvent40Fv
 27,1,25DD28:__ct__19stEventRuleYoshiEggFv
 27,1,25DD70:__dt__19stEventRuleYoshiEggFv
-27,1,25DDC8:notifyEventYoshiEgg__19stEventRuleYoshiEggFv
+27,1,25DDC8:notifyEventYoshiEgg__19stEventRuleYoshiEggFi
 27,1,25DDD8:chechEventRule__19stEventRuleYoshiEggFv
 27,1,25DE04:__ct__21stEventRuleDeadReasonFi
 27,1,25DE54:__dt__21stEventRuleDeadReasonFv
@@ -35671,6 +35671,8 @@ CC008000:WGPIPE
 27,1,27E830:notifyEventFinalStopCancel__9mlFtEventFi
 27,1,27E864:notifyEventResultWin__9mlFtEventFii
 27,1,27E8E8:notifyEventOnInput__9mlFtEventFi
+27,1,27E950:notifyEventYoshiEggStart__9mlFtEventFi
+27,1,27E9C0:notifyEventYoshiEggEnd__9mlFtEventFi
 27,1,27EA30:notifyEventPikminMakeBloomAll__9mlFtEventFi
 27,1,27EA50:notifyEventHeartSwapStart__9mlFtEventFii
 27,1,27EAFC:notifyEventHeartSwapEnd__9mlFtEventFii

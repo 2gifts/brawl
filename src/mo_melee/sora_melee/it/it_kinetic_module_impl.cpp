@@ -16,7 +16,6 @@
 #define MT_VEC3F_ADD_ASSIGN_IN_PLACE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
-#define AC_CMD_ARG_LIST_NONCONST
 
 #include <gr/collision/gr_collision.h>
 #include <it/item.h>

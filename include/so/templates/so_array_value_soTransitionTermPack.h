@@ -8,7 +8,7 @@ struct soTransitionTermPack {
     u32 unk0;
 #ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
     // BYTES: the general term copies a table of mutable acCmdArgConv entries.
-    soArrayContractibleTable<acCmdArgConv> unk4;
+    soArrayContractibleTable<const acCmdArgConv> unk4;
 #else
     acCmdArgList unk4;
 #endif

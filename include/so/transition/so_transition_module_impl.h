@@ -13,19 +13,19 @@ public:
 #if defined(SO_GENERAL_TERM_MANAGER_IMPL) && !defined(SO_MOTION_MODULE_IMPL_PART2_UNIT)
     soArrayContractibleTable<const acCmdArgConv> m_animCmdTable; // BYTES: the const table's vtable
 #else
-    soArrayContractibleTable<acCmdArgConv> m_animCmdTable;
+    soArrayContractibleTable<const acCmdArgConv> m_animCmdTable;
 #endif
 
     // BYTES: out-of-line copy constructor (so_general_term.cpp); defined elsewhere in the REL.
     soGeneralTerm(const soGeneralTerm& other);
 #ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
-    explicit soGeneralTerm(const soArrayContractibleTable<acCmdArgConv>& args) : m_animCmdTable(args) { }
+    explicit soGeneralTerm(const soArrayContractibleTable<const acCmdArgConv>& args) : m_animCmdTable(args) { }
 #endif
 #ifdef SO_TEMPLATE_WEAK_775AC
     // HYPOTHESIS: names. The argument list is the anim cmd table without its first element (the term word).
     // The map name of the REL function is unknown here, so it keeps its placeholder; checkEstablishSub calls it out of line.
     acCmdArg getArg(int index) const __attribute__((never_inline));
-    soArrayContractibleTable<acCmdArgConv> getArgList() const;
+    soArrayContractibleTable<const acCmdArgConv> getArgList() const;
     acCmdArgTermData getTermData() const;
     soGeneralTerm& operator=(const soGeneralTerm& other) {
         if (this != &other)
@@ -240,7 +240,7 @@ public:
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
     virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #endif
     virtual soTransitionInfo* getLastTransitionInfo();
     virtual ~soTransitionModule() { }
@@ -284,7 +284,7 @@ public:
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
     virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #endif
 #ifdef SO_TRANSITION_LAST_INFO_INLINE
     // Opt-in per unit (the Enemy): the vtable of its soTransitionModuleEntity points at a weak copy of this accessor,

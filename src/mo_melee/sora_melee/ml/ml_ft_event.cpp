@@ -1053,167 +1053,21 @@ extern "C" void fn_27_27E600(SelfT* self, s32 entryId, s32 arg) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_27E950 {
-struct ftManager;
-
-extern "C" {
-extern ftManager* g_ftManager;
-int getPlayerNo__9ftManagerFi(ftManager*, int);
-}
-
-struct TargetBase {
-    unsigned char padding[0x3C];
-};
-
-struct Target : TargetBase {
-    virtual void unused0();
-    virtual void unused1();
-    virtual void unused2();
-    virtual void unused3();
-    virtual void unused4();
-    virtual void unused5();
-    virtual void unused6();
-    virtual void unused7();
-    virtual void unused8();
-    virtual void unused9();
-    virtual void unused10();
-    virtual void unused11();
-    virtual void unused12();
-    virtual void unused13();
-    virtual void unused14();
-    virtual void unused15();
-    virtual void unused16();
-    virtual void unused17();
-    virtual void unused18();
-    virtual void unused19();
-    virtual void unused20();
-    virtual void unused21();
-    virtual void unused22();
-    virtual void unused23();
-    virtual void unused24();
-    virtual void unused25();
-    virtual void unused26();
-    virtual void unused27();
-    virtual void unused28();
-    virtual void unused29();
-    virtual void unused30();
-    virtual void unused31();
-    virtual void unused32();
-    virtual void unused33();
-    virtual void unused34();
-    virtual void unused35();
-    virtual void unused36();
-    virtual void setEnabled(int);
-};
-
-struct Player {
-    unsigned char padding[0x5A];
-    unsigned char enabled;
-    unsigned char end;
-};
-
-struct PlayerData {
-    unsigned char padding[0x40];
-    Player players[4];
-};
-
-struct State {
-    unsigned char padding0[0x0C];
-    PlayerData* players;
-    unsigned char padding1[0x20];
-    Target* target;
-};
-
-extern "C" void fn_27_27E950(State* self, int entryId) {
-    if (self->target) {
-        int playerNo = getPlayerNo__9ftManagerFi(g_ftManager, entryId);
-        if (self->players->players[playerNo].enabled) {
-            self->target->setEnabled(1);
+void mlFtEvent::notifyEventYoshiEggStart(int entryId) {
+    if (m_operatorRule != NULL) {
+        int playerNo = g_ftManager->getPlayerNo(entryId);
+        if (m_condition->m_playersInitData[playerNo].m_playerId != 0) {
+            m_operatorRule->notifyEventYoshiEgg(1);
         }
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_27E9C0 {
-struct ftManager;
-
-extern "C" {
-extern ftManager* g_ftManager;
-int getPlayerNo__9ftManagerFi(ftManager*, int);
-}
-
-class Target {
-    char pad[0x3C];
-
-public:
-    virtual void dummy0();
-    virtual void dummy1();
-    virtual void dummy2();
-    virtual void dummy3();
-    virtual void dummy4();
-    virtual void dummy5();
-    virtual void dummy6();
-    virtual void dummy7();
-    virtual void dummy8();
-    virtual void dummy9();
-    virtual void dummy10();
-    virtual void dummy11();
-    virtual void dummy12();
-    virtual void dummy13();
-    virtual void dummy14();
-    virtual void dummy15();
-    virtual void dummy16();
-    virtual void dummy17();
-    virtual void dummy18();
-    virtual void dummy19();
-    virtual void dummy20();
-    virtual void dummy21();
-    virtual void dummy22();
-    virtual void dummy23();
-    virtual void dummy24();
-    virtual void dummy25();
-    virtual void dummy26();
-    virtual void dummy27();
-    virtual void dummy28();
-    virtual void dummy29();
-    virtual void dummy30();
-    virtual void dummy31();
-    virtual void dummy32();
-    virtual void dummy33();
-    virtual void dummy34();
-    virtual void dummy35();
-    virtual void dummy36();
-    virtual void invoke(int);
-};
-
-struct Entry {
-    char pad[0x5A];
-    unsigned char flag;
-    char pad2;
-};
-
-struct Data {
-    char pad[0x40];
-    Entry entries[4];
-};
-
-struct State {
-    char pad0[0xC];
-    Data* data;
-    char pad1[0x20];
-    Target* target;
-};
-
-extern "C" void fn_27_27E9C0(State* self, int entryId) {
-    if (self->target) {
-        int playerNo = getPlayerNo__9ftManagerFi(g_ftManager, entryId);
-        if (self->data->entries[playerNo].flag) {
-            Target* target = self->target;
-            target->invoke(-1);
+void mlFtEvent::notifyEventYoshiEggEnd(int entryId) {
+    if (m_operatorRule != NULL) {
+        int playerNo = g_ftManager->getPlayerNo(entryId);
+        if (m_condition->m_playersInitData[playerNo].m_playerId != 0) {
+            m_operatorRule->notifyEventYoshiEgg(-1);
         }
     }
-}
 }
 

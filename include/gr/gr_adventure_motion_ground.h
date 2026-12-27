@@ -6,6 +6,7 @@
 #include <memory.h>
 #include <mt/mt_vector.h>
 #include <st/st_trigger.h>
+#include <st/st_trigger_actor_common.h>
 #include <types.h>
 
 // HYPOTHESIS: one sound or effect slot of the gimmick record; the field names follow grGimmick::Effect_Info, which
@@ -45,49 +46,6 @@ struct grGimmickMotionGroundData {
     stTriggerData m_landingTrigger;                   // 0x1E0
 };
 static_assert(sizeof(grGimmickMotionGroundData) == 0x1E4, "Class is wrong size!");
-
-// HYPOTHESIS: the layout that the inline constructors of these st_trigger_actor_common.o callbacks fill (class names
-// from the sora_melee map and the RTTI of their vtables). unk8 comes from the stActTriggerFrameCBZero base: the original
-// stores it before the vtable, as the callbacks of st_trigger_actor_common.h do.
-class stActTriggerMotionBind : public stTriggerCB ST_TRIGGER_CB_ZERO_BASE {
-    grGimmick* m_gimmick;  // 0xC
-    u32 unk10;
-    u8 unk14;
-    float m_motionRatio;   // 0x18
-    float unk1C;
-    u32 unk20;
-
-public:
-    stActTriggerMotionBind(grGimmick* gimmick, float motionRatio) {
-        m_gimmick = gimmick;
-        unk10 = 0;
-        unk14 = 1;
-        m_motionRatio = motionRatio;
-        unk1C = 0.0f;
-    }
-    virtual void userProc();
-    virtual ~stActTriggerMotionBind();
-};
-static_assert(sizeof(stActTriggerMotionBind) == 0x24, "Class is wrong size!");
-
-class stActTriggerMotionStop : public stTriggerCB ST_TRIGGER_CB_ZERO_BASE {
-    grGimmick* m_gimmick;  // 0xC
-    u32 unk10;
-    u8 unk14;
-    float m_motionRatio;   // 0x18
-    u32 unk1C;
-
-public:
-    stActTriggerMotionStop(grGimmick* gimmick, float motionRatio) {
-        m_gimmick = gimmick;
-        unk10 = 0;
-        unk14 = 1;
-        m_motionRatio = motionRatio;
-    }
-    virtual void userProc();
-    virtual ~stActTriggerMotionStop();
-};
-static_assert(sizeof(stActTriggerMotionStop) == 0x20, "Class is wrong size!");
 
 class grAdventureMotionGround : public grYakumono {
 protected:

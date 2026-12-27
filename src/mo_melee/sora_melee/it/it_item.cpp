@@ -34,7 +34,6 @@
 #define MT_VEC3F_ADD_ASSIGN_IN_PLACE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
-#define AC_CMD_ARG_LIST_NONCONST
 #define IT_ITEM_COLLISION_SEARCH_LOG_CONST // the search log of the handler is const, see it/item.h
 #define IT_GENERAL_WORK_CTOR_OOL
 #define IT_KINETIC_MODULE_IMPL_FULL

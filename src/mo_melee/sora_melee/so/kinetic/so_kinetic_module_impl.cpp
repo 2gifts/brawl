@@ -2,7 +2,6 @@
 #define SO_KINETIC_MODULE_IMPL_CTOR_2
 #define SO_VALUE_ACCESSER_8B574
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
-#define AC_CMD_ARG_LIST_NONCONST
 #include <so/anim/so_anim_cmd_arg_list.h>
 #include <so/kinetic/so_kinetic_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -207,8 +206,8 @@ bool soKineticModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* 
     }
     case 1: {
         // MATCH-ONLY: the detour over the base class orders the registers of the inlined list copy.
-        soAnimCmdArgList args(m_moduleAccesser, static_cast<const soArrayContractibleTable<acCmdArgConv>&>(
-                                                    static_cast<const soArrayFixed<acCmdArgConv>&>(acmd->getArgList())));
+        soAnimCmdArgList args(m_moduleAccesser, static_cast<const soArrayContractibleTable<const acCmdArgConv>&>(
+                                                    static_cast<const soArrayFixed<const acCmdArgConv>&>(acmd->getArgList())));
         float z = 0.0f;
         if (args.m_argList.argList.size() >= 3) {
             z = args.getFloat(2);
@@ -237,13 +236,13 @@ bool soKineticModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* 
         return true;
     }
     case 8: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         float z = 0.0f;
         // BYTES: the size is read with virtual calls, through the base class.
-        if (static_cast<const soArrayFixed<acCmdArgConv>&>(args).size() >= 3) {
+        if (static_cast<const soArrayFixed<const acCmdArgConv>&>(args).size() >= 3) {
             acCmdArg zArg = acGetCmdArg(args, 2);
             z = zArg.getFloatData();
-            if (static_cast<const soArrayFixed<acCmdArgConv>&>(args).size() >= 4) {
+            if (static_cast<const soArrayFixed<const acCmdArgConv>&>(args).size() >= 4) {
                 acCmdArg attributeArg = acGetCmdArg(args, 3);
                 soKineticModuleImplClearSpeed(this, soKineticEnergy::AttributeFlag(attributeArg.getIntData()));
             } else {

@@ -1,3 +1,4 @@
+#define WN_ARTICLE_ANIMCMD_INT // the last argument of notifyEventAnimCmd is an int
 #define FT_KINETIC_MEDIATOR_POST_UPDATE // the mediator passes the module accesser to postUpdateEnergy
 #define SO_KINETIC_MODULE_IMPL_CTOR_2
 #include <ft/builder/ft_builder_kinetic.h>

@@ -1166,7 +1166,7 @@ namespace jj_234700 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 extern "C" void __ct__14stObsTriggerCBFPbb(void*, void*, unsigned char);
 extern "C" bool fn_27_234B2C(void*, void*);
-extern "C" char lbl_27_data_4C410[];
+extern "C" char __vt__18stObsNumTriggerCB2[];
 
 struct Trigger {
     unsigned short id;
@@ -1208,7 +1208,7 @@ public:
 
 inline void init(Object* obj, void* context, bool a, bool b) {
     __ct__14stObsTriggerCBFPbb(obj, context, 0);
-    obj->vtable = lbl_27_data_4C410;
+    obj->vtable = __vt__18stObsNumTriggerCB2;
     obj->count = 0;
     obj->flag0 = a;
     obj->flag1 = b;

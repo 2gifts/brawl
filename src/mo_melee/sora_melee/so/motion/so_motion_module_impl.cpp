@@ -14,7 +14,6 @@
 #define MT_VEC3F_SUB_FRESH_REGS
 #define NW4R_G3D_CHR_ANM_RESULT_FIELDS
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
-#define AC_CMD_ARG_LIST_NONCONST
 #define SO_GROUND_MODULE_IMPL_CTOR // the copied argument list tests its own pointer
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
 #include <gf/gf_heap_manager.h>
@@ -1295,7 +1294,7 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
     case 1:
     case 2: {
         int unitId = -1;
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         if (type == 1) {
             const acCmdArg& arg = acGetCmdArg(args, 0);
             if (arg.getArgType() != 0) {
@@ -1356,7 +1355,7 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 8: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         acShiftCmdArg(args);
         const acCmdArg& kindArg = acGetCmdArg(args, 0);
@@ -1366,14 +1365,14 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 13: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         removePartialAnimChr(partArg.getIntData());
         return true;
     }
     case 14:
     case 21: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         acShiftCmdArg(args);
         const acCmdArg& frameArg = acGetCmdArg(args, 0);
@@ -1387,7 +1386,7 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 15: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         acShiftCmdArg(args);
         const acCmdArg& rateArg = acGetCmdArg(args, 0);
@@ -1396,7 +1395,7 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 9: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         bool isKeepFrame = false;
         acCmdArg kindArg = acGetCmdArg(args, 0);
         int kind;
@@ -1488,7 +1487,7 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 16: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         acShiftCmdArg(args);
         const acCmdArg& kindArg = acGetCmdArg(args, 0);
@@ -1496,13 +1495,13 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 17: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         removeOtherAnim(partArg.getIntData());
         return true;
     }
     case 18: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         acShiftCmdArg(args);
         const acCmdArg& frameArg = acGetCmdArg(args, 0);
@@ -1518,7 +1517,7 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
         return true;
     }
     case 19: {
-        soArrayContractibleTable<acCmdArgConv> args = acmd->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         const acCmdArg& partArg = acGetCmdArg(args, 0);
         acShiftCmdArg(args);
         const acCmdArg& rateArg = acGetCmdArg(args, 0);
