@@ -180,12 +180,12 @@ public:
 
 static tyFigDisp2Task* s_task;
 
-void getScalingFactor(Matrix* mtx, Vec3f* scale);
+void getScalingFactor(const Matrix* mtx, Vec3f* scale);
 
 // TODO: clean up, give variables real names
 #include <nw4r/g3d/g3d_scnroot.h>
 
-void getScalingFactor(Matrix* mtx, Vec3f* scale);
+void getScalingFactor(const Matrix* mtx, Vec3f* scale);
 
 namespace jj_804C {
 extern "C" {

@@ -10,7 +10,7 @@
 #include <string.h>
 
 // the scale of a matrix (unnamed function of main)
-void getScalingFactor(Matrix* matrix, Vec3f* out); // main binary, name unknown (as in cl_collision.cpp)
+void getScalingFactor(const Matrix* matrix, Vec3f* out); // main binary, name unknown (as in cl_collision.cpp)
 
 grDolpicMainBg* grDolpicMainBg::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grDolpicMainBg* ground = new (Heaps::StageInstance) grDolpicMainBg(taskName);

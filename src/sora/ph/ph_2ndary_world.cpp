@@ -1300,13 +1300,13 @@ struct Matrix34 {
     float m[3][4];
 };
 
-extern "C" void getScalingFactor__FP6MatrixP5Vec3f(const Matrix34*, Vec3*);
+extern "C" void getScalingFactor__FPC6MatrixP5Vec3f(const Matrix34*, Vec3*);
 
 // TODO: clean up, give variables real names
 static inline Vec3 getScale(const Matrix34* m)
 {
     Vec3 v;
-    getScalingFactor__FP6MatrixP5Vec3f(m, &v);
+    getScalingFactor__FPC6MatrixP5Vec3f(m, &v);
     return v;
 }
 
@@ -2207,7 +2207,7 @@ void PSMTXTransApply(const MTX34*, MTX34*, f32, f32, f32);
 void PSMTXScaleApply(const MTX34*, MTX34*, f32, f32, f32);
 void copy__6MatrixCFP6Matrix(const MTX34*, MTX34*);
 void fn_8003E5B4(MTX34*);
-void getScalingFactor__FP6MatrixP5Vec3f(const MTX34*, VEC3*);
+void getScalingFactor__FPC6MatrixP5Vec3f(const MTX34*, VEC3*);
 void getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(const MTX34*, MTX34*, MTX34*);
 f32 getAngleForNW2Vector__6phMathFPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(VEC3, VEC3);
 void fn_8009BC34(MTX34*, VEC3, const f32&);
@@ -2354,7 +2354,7 @@ extern "C" s32 operationGravity__13ph2ndaryWorldFP12ph2ndaryLineP12ph2ndaryLineP
             updateMatrix__12ph2ndaryLineFPCQ34nw4r4math5MTX34PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(node, &node->localMatrix, &oldStart, &oldEnd);
             VEC3 matrixScale;
             copy__6MatrixCFP6Matrix(&parentMatrix, &normalizedScale);
-            getScalingFactor__FP6MatrixP5Vec3f(&normalizedScale, &matrixScale);
+            getScalingFactor__FPC6MatrixP5Vec3f(&normalizedScale, &matrixScale);
             if (isSmall(matrixScale.x) ||
                 isSmall(matrixScale.y) ||
                 isSmall(matrixScale.z))

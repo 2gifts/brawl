@@ -71,7 +71,7 @@
 #include <ph/ph_math.h>
 #include <mt/mt_trig.h>
 
-void getScalingFactor(Matrix* mtx, Vec3f* scale);
+void getScalingFactor(const Matrix* mtx, Vec3f* scale);
 float rsqrtf(float x);
 float mtSqrtf(float x);
 extern "C" void fn_8003E4C0(Matrix* mtx, const nw4r::math::QUAT* q);
