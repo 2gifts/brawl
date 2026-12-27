@@ -1034,7 +1034,6 @@ ftManager::~ftManager() {
     m_dataProvider = nullptr;
 }
 
-extern float lbl_27_data_4B84;
 
 // The first argument is ignored: the log observer always registers with the static log event manager.
 void soLogEventObserver::addObserver(short, s8 param2) {
@@ -1083,7 +1082,7 @@ void ftManager::setMode(int mode) {
     if (g_soCollisionManager == NULL) {
         g_soCollisionManager = new (Heaps::System) soCollisionManager;
     }
-    lbl_27_data_4B84 = 3.4028235e38f;
+    g_soCollisionPowerMax = 3.4028235e38f;
 }
 
 void ftManager::stopGame() {

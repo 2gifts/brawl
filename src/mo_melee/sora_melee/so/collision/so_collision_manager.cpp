@@ -1,29 +1,61 @@
-// BYTES: expand the event unit and its two array destructors in the manager.
+// The unit owns the weak copies of its event unit (soTeamEventObserver) and of the soEventUnit* instance manager.
 #define SO_COLLISION_MANAGER_IMPL
 #define SO_EVENT_UNIT_WRAPPER_LOCAL_ID
-#define SO_ARRAY_VECTOR_INLINE_DTOR
-#define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
-#define WN_EVENT_UNIT_DTOR_INLINE
+// BYTES: where the weak members of each template are defined and declared gives the order they come out in.
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_EVENT_UNIT_IMPL_OUT_OF_CLASS
+#define SO_EVENT_UNIT_WORK_AREA_DTOR_OWNER
+#define SO_INSTANCE_MANAGER_SIMPLE_NATIVE
+#define SO_INSTANCE_MANAGER_ADD_PLAIN_RECORD
+#define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
+#define SO_INSTANCE_UNIT_PTR_DTOR
+#define SO_INSTANCE_UNIT_DEFAULT_IN_CLASS
+
+#include <so/so_array.h>
+// BYTES: the weak members come out template by template, in the reverse order of these first declarations.
+template <class T>
+class soInstanceManagerFullProperty;
+template <class T>
+class soEventUnitWrapper;
+template <class T>
+class soInstanceManagerFixed;
+template <class T>
+class soInstanceUnitFullProperty;
+template <class T, class U, class V>
+class soInstanceManagerFixedSimple;
+template <class T, class U>
+class soInstanceManagerSimple;
+template <class T>
+class soEventUnitImpl;
+
 #include <so/collision/so_collision_group_impl.h>
+#include <so/templates/so_instance_manager_simple_impl.h>
 #include <nw4r/ut/ut_algorithm.h>
-#include <types.h>
 
-template <>
-inline soInstanceManagerSimpleEntity<soEventUnit*, soArrayVector<soInstanceUnit<soEventUnit*>, 255> >::~soInstanceManagerSimpleEntity() {
-}
+// The check lists that processCollision tests against each other, in order.
+static struct {
+    int m_first;
+    int m_second;
+    bool unk8;
+    bool m_isCheckNear; // turns on the near-hit test of soCollision::check
+} s_checkListPairs[11] = {
+    { 3, 0, true, false },
+    { 4, 0, true, false },
+    { 0, 0, true, false },
+    { 2, 0, true, false },
+    { 0, 1, true, true },
+    { 6, 1, true, false },
+    { 5, 3, true, false },
+    { 5, 4, true, false },
+    { 5, 2, true, false },
+    { 5, 1, true, false },
+    { 5, 0, true, false },
+};
 
-extern const char lbl_27_data_4B88[];
-// Each row pairs two check lists; the flag at +9 turns on the near-hit test of soCollision::check.
-extern const struct {
-    int unk0;
-    int unk4;
-    u8 unk8;
-    bool m_isCheckNear;
-    u8 unkA[2];
-} lbl_27_data_4B00[11];
+float g_soCollisionPowerMax = 3.402823466e+38f;
 
 soCollisionManager::soCollisionManager()
-    : gfTask(lbl_27_data_4B88, Category_SoCollision, 0, 13, true),
+    : gfTask("Collision", Category_SoCollision, 0, 13, true),
       m_logs(NULL), m_logGroups(NULL), unkB4(0), unkB8(0),
       unk8D4(&m_eventUnitList), unk8E8(unk8D4.getManageId(), -1) {
     // BYTES: the constructor tracks a byte offset alongside the list index.
@@ -48,8 +80,6 @@ soCollisionManager::~soCollisionManager() {
     ::g_soCollisionManager = NULL;
 }
 
-extern float lbl_27_data_4B84;
-
 // The stage object supplies the two pool capacities and the settings at +0xB8 and +0xB4.
 void soCollisionManager::initialize(int logCount, int groupCount, u8 arg3, int arg4) {
     m_logs = new (Heaps::System) soCollisionLog[logCount];
@@ -69,14 +99,26 @@ void soCollisionManager::initialize(int logCount, int groupCount, u8 arg3, int a
     }
     unkB8 = arg3;
     unkB4 = arg4;
-    lbl_27_data_4B84 = 3.402823466e+38f;
+    g_soCollisionPowerMax = 3.402823466e+38f;
+}
+
+void soCollisionManagerAddCheckList(soCollisionManager* manager, soCollision* collision, int kind) {
+    nw4r::ut::List_Append(&manager->m_checkLists[kind], collision);
+}
+
+void soCollisionManager::processBegin() {
+    int i = 0;
+    nw4r::ut::List* list = m_checkLists;
+    for (; i < 7; i++, list++) {
+        nw4r::ut::List_Init(list, 0x18);
+    }
 }
 
 void soCollisionManager::processCollision() {
     for (int i = 0; i < 11; i++) {
-        int first = lbl_27_data_4B00[i].unk0;
-        int second = lbl_27_data_4B00[i].unk4;
-        bool isCheckNear = lbl_27_data_4B00[i].m_isCheckNear;
+        int first = s_checkListPairs[i].m_first;
+        int second = s_checkListPairs[i].m_second;
+        bool isCheckNear = s_checkListPairs[i].m_isCheckNear;
         nw4r::ut::List* a = &m_checkLists[first];
         nw4r::ut::List* b = &m_checkLists[second];
         soCollision* lhs = NULL;
@@ -86,18 +128,6 @@ void soCollisionManager::processCollision() {
                 lhs->check(rhs, isCheckNear);
             }
         }
-    }
-}
-
-void soCollisionManagerAddCheckList(soCollisionManager* manager, soCollision* collision, int kind) {
-    nw4r::ut::List_Append(&manager->m_checkLists[kind], collision);
-}
-
-void soCollisionManagerClearCheckList(soCollisionManager* manager) {
-    int i = 0;
-    nw4r::ut::List* list = manager->m_checkLists;
-    for (; i < 7; i++, list++) {
-        nw4r::ut::List_Init(list, 0x18);
     }
 }
 

@@ -91,7 +91,6 @@ inline soCollisionGroupImpl& getGroup(soArray<soCollisionGroup>* groups, u32 ind
 // HYPOTHESIS: names; the map leaves them unnamed.
 // TODO: clean up: make these soCollisionManager members (so/collision/so_collision_manager.h).
 void soCollisionManagerAddCheckList(soCollisionManager* manager, soCollision* collision, int kind);
-void soCollisionManagerClearCheckList(soCollisionManager* manager);
 soCollisionLog* soCollisionManagerAllocateLog(soCollisionManager* manager);
 void soCollisionManagerFreeLog(soCollisionManager* manager, void* log);
 u32 soCollisionManagerGetLogIndex(soCollisionManager* manager, soCollisionLog* log);
