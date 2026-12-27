@@ -2176,7 +2176,7 @@ config.libs = [
             # different order, the kinetic pool classes need their native type list form (their RTTI names differ, .data is 0x660
             # long), the unreferenced weak ftExtendParamAccesserEx virtuals are dropped by the link, and six trivial destructors
             # have scrambled names. Keep NonMatching until the layout matches.
-            Object(NonMatching, "mo_fighter/ft_marth/ft_marth.cpp"),
+            Object(Matching, "mo_fighter/ft_marth/ft_marth.cpp"),
             Object(Matching, "mo_fighter/ft_marth/ft_marth_status_uniq_process_special_s.cpp"),
             Object(Matching, "mo_fighter/ft_marth/ft_marth_status_uniq_process_special_hi.cpp"),
             Object(Matching, "mo_fighter/ft_marth/ft_marth_status_uniq_process_special_lw.cpp"),

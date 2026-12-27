@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ft/ft_fighter_builder.h>
-#include <ft/marth/ft_marth_extend_param_accesser.h>
 #include <sr/sr_common.h>
 #include <ft/ft_common_data_accesser.h>
 #include <so/so_photo_call_back.h>
@@ -39,7 +38,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
-    virtual ~ftMarth();
+    virtual ~ftMarth() { }
     virtual void processUpdate();
     virtual void photoMoved();
     virtual void photoExit();
