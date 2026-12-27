@@ -72,6 +72,10 @@ public:
 #elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS)
     // Defined after the class, as the table's constructor and destructor are: the compiler then instantiates them with
     // the other pending template members at the end of the unit (see soArrayContractibleTable).
+#ifdef SO_ARRAY_CONTRACTIBLE_CTOR_OUT_OF_CLASS
+    // A unit whose original also has the constructor in that group, after the table's destructor (Sonic's dash status).
+    soArrayContractible();
+#endif
     // BYTES: never_inline keeps the native call from the table's destructor.
     virtual ~soArrayContractible() __attribute__((never_inline));
 #elif defined(SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE)
@@ -1459,6 +1463,11 @@ soArrayVector<T,C>::~soArrayVector() { }
 #endif
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+#ifdef SO_ARRAY_CONTRACTIBLE_CTOR_OUT_OF_CLASS
+template <class T>
+soArrayContractible<T>::soArrayContractible() { }
+
+#endif
 template <class T>
 soArrayContractible<T>::~soArrayContractible() { }
 
