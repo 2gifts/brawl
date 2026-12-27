@@ -2321,7 +2321,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_pit/ft_pit_status_uniq_process_special_s_revolve.cpp"),
             Object(Matching, "mo_fighter/ft_pit/ft_pit_status_uniq_process_special_hi_fly.cpp"),
             Object(Matching, "mo_fighter/ft_pit/ft_pit_status_uniq_process_special_lw_hold.cpp"),
-            Object(NonMatching, "mo_fighter/ft_pit/ft_pit.cpp"),
+            Object(Matching, "mo_fighter/ft_pit/ft_pit.cpp"),
         ],
     },
     {

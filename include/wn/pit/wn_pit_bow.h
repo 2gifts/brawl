@@ -39,7 +39,10 @@ public:
 // No common energies, as the cape's builder. The bow's own unit builds it from the generic template
 // (WN_WEAPON_NO_COMMON_ENERGIES gives it this layout); the fighter unit, which owns articles with the common energies as
 // well, uses this copy.
-#ifndef WN_WEAPON_NO_COMMON_ENERGIES
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the fighter unit in its link order form (wn/wn_module_accesser_builder.h)
+template <>
+struct wnWeaponBuilderEnergies<wnPitBowModuleAccesserBuildConfig> : wnWeaponBuilderNoEnergies { };
+#elif !defined(WN_WEAPON_NO_COMMON_ENERGIES)
 template <>
 class wnWeaponBuilder<wnPitBowModuleAccesserBuildConfig> : public Weapon {
 protected:
