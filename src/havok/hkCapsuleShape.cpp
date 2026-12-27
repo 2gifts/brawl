@@ -61,10 +61,12 @@ hkCapsuleShape::hkCapsuleShape(const hkVector4& vertexA, const hkVector4& vertex
 
 void hkCapsuleShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
     const hkVector4* vertices = &m_vertexA;
-    for (int i = 0; i <= numIds - 1; i++) {
-        int id = ids[i];
-        out[i] = *(const hkVector4*)((const char*)vertices + id);
-        out[i].setIntW(id);
+    for (numIds = numIds - 1; numIds >= 0; numIds--) {
+        int id = *ids++;
+        const hkVector4& vertex = *(const hkVector4*)((const char*)vertices + id);
+        *out = vertex;
+        out->setIntW(id);
+        out++;
     }
 }
 

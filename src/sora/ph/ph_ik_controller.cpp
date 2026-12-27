@@ -533,13 +533,31 @@ extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
     phIkSetup(solver) = info;
 }
 
+// Reciprocal square root (one Newton step on the estimate), +infinity for x <= 0; same as in ph_math.cpp.
+// BYTES: the estimate is held in a double, so its rounding gets a register of its own.
+static inline hkReal phSqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * (3.0f - r * (x * r));
+}
+
 // Sets the solver's ground normal (w kept) and scales it to unit length.
 void phIkController::setNormal(int idx, const f32* normal) {
     phIkTwoJointSolver* solver = m_solvers[idx];
     solver->m_normal.x = normal[0];
     solver->m_normal.y = normal[1];
     solver->m_normal.z = normal[2];
-    solver->m_normal.normalize3();
+    hkVector4& n = solver->m_normal;
+    hkReal inv = 0.0f;
+    hkReal lenSq = n.lengthSquared3();
+    if (lenSq != inv) {
+        inv = phSqrtInverse(lenSq);
+    }
+    n.mul4(inv);
 }
 
 // Havok skeleton utilities (hkSkeletonUtils.o, lane C; declared here until a header exists).
