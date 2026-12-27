@@ -647,22 +647,9 @@ extern "C" void fn_800DCDFC(void* self) {
     openMenu__18IfMinigameTrainingFii(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x78));
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800DCA50 {
-struct S {
-    char unk_0[0x70];
-    int unk_70;
-};
-
-struct T {
-    char unk_0[0x70];
-    S* unk_70;
-};
-
-// TODO: clean up, give variables real names
-extern "C" int fn_800DCA50(T *t) {
-    return t->unk_70->unk_70;
-}
+// HYPOTHESIS: the pause menu state used by the stage operators.
+int IfMngr::fn_800DCA50() {
+    return static_cast<IfPhoto*>(m_ifPhoto)->unk70;
 }
 
 namespace jj_800DCD94 {

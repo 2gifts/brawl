@@ -1,3 +1,5 @@
+#define ST_TRIGGER_DATA_BYTE_VIEW
+#define ST_ADVENTURE2_IMPL
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
 #include <if/if_center.h>
@@ -251,122 +253,85 @@ extern "C" void fn_27_25203C(State* self) {
 }
 }
 
-// TODO: clean up, give variables real names
 namespace jj_25223C {
-
-extern "C" {
-extern void* g_GameGlobal;
-extern f32 lbl_27_rodata_40C8;
-void initEndProduction__23stOperatorRuleAdventureFi(u8*, s32);
-void* getAdvTriggerFromID__12stTriggerMngFiUc(const void*, int, u32);
-}
-
-inline bool checkTrigger(u8* obj) {
-    if (g_stTriggerMng != NULL) {
-        u8* node = (u8*)getAdvTriggerFromID__12stTriggerMngFiUc(g_stTriggerMng, 0x3e8, 0);
-        if (node != NULL && node[0x2c] != 0) {
-            obj[0x605] = 1;
+inline bool checkTrigger(gmAdvData* data) {
+    if (g_stTriggerMng) {
+        stTrigger* trigger = g_stTriggerMng->getAdvTriggerFromID(1000, 0);
+        if (trigger && *trigger->getIsValidPtr()) {
+            data->unk605 = 1;
             return true;
         }
     }
     return false;
 }
 
-inline bool setTrigger(u8* obj) {
-    u8 flags = obj[0x607];
-    if (((flags >> 5) & 1) && ((flags >> 4) & 1)) {
-        stTriggerData data;
-        *(u16*)&data = 0x3e8;
-        *((u8*)&data + 2) = 1;
-        *((u8*)&data + 3) = 0;
-        g_stTriggerMng->setTriggerFlag(&data);
-        obj[0x605] = 1;
+inline bool setTrigger(gmAdvData* data) {
+    if (data->unk607_20 && data->unk607_10) {
+        stTriggerData trigger;
+        trigger.m_triggerId = 1000;
+        trigger.m_flags = 1;
+        trigger.m_keepKind = stTriggerData::Keep_None;
+        g_stTriggerMng->setTriggerFlag(&trigger);
+        data->unk605 = 1;
         return true;
     }
     return false;
 }
+}
 
-extern "C" s32 fn_27_25223C(u8* arg0) {
-    u8* obj = *(u8**)((u8*)g_GameGlobal + 0x30);
-    switch (obj[0x604]) {
+bool stOperatorRuleAdventure::isFinishGameMode() {
+    gmAdvData* obj = g_GameGlobal->m_advData;
+    switch (obj->m_mode) {
     case 0:
     case 4:
-        if (obj[0x603] == 8) {
-            initEndProduction__23stOperatorRuleAdventureFi(arg0, 0);
-            *(f32*)(arg0 + 0xcc) = lbl_27_rodata_40C8;
-            return 1;
+        if (obj->m_saveRequest == 8) {
+            initEndProduction(0);
+            unkCC = 0.0f;
+            return true;
         }
         break;
     case 1:
-        if (checkTrigger(obj)) {
-            g_sndSystem->playSE((SndID)0x1a, -1, 0, 0, -1);
-            initEndProduction__23stOperatorRuleAdventureFi(arg0, 2);
-            *(f32*)(arg0 + 0xcc) = lbl_27_rodata_40C8;
-            return 1;
+        if (jj_25223C::checkTrigger(obj)) {
+            g_sndSystem->playSE(SndID(0x1A), -1, 0, 0, -1);
+            initEndProduction(2);
+            unkCC = 0.0f;
+            return true;
         }
         break;
     case 2:
-        if (checkTrigger(obj)) {
-            initEndProduction__23stOperatorRuleAdventureFi(arg0, 0);
-            *(f32*)(arg0 + 0xcc) = lbl_27_rodata_40C8;
-            return 1;
+        if (jj_25223C::checkTrigger(obj)) {
+            initEndProduction(0);
+            unkCC = 0.0f;
+            return true;
         }
         break;
     case 3:
-        if (setTrigger(obj)) {
-            g_sndSystem->playSE((SndID)0x1a, -1, 0, 0, -1);
-            initEndProduction__23stOperatorRuleAdventureFi(arg0, 2);
-            *(f32*)(arg0 + 0xcc) = lbl_27_rodata_40C8;
-            return 1;
+        if (jj_25223C::setTrigger(obj)) {
+            g_sndSystem->playSE(SndID(0x1A), -1, 0, 0, -1);
+            initEndProduction(2);
+            unkCC = 0.0f;
+            return true;
         }
         break;
     }
-    return 0;
+    return false;
 }
-}
+bool stOperatorRuleAdventure::isStockEmpty() {
+    gmAdvData* data = g_GameGlobal->m_advData;
+    u8 stock = data->unk5FA;
+    if (s8(stock) < 0)
+        return false;
 
-// TODO: clean up, give variables real names
-namespace jj_25246C {
-extern "C" {
-extern u8* g_GameGlobal;
-
-int fn_27_25246C() {
-    u8* p = *(u8**)(g_GameGlobal + 0x30);
-    u8 raw = p[0x5fa];
-    if ((s8)raw < 0) {
-        return 0;
+    bool empty = false;
+    if (data->m_flags.m_unk0 && data->unk606_7) {
+        if (s8(stock) == 0 && (data->unk606_6 || data->unk606_5))
+            empty = true;
+    } else if (s8(stock) == 0 && data->unk606_6) {
+        empty = true;
     }
-
-    int r6 = 0;
-    if (((p[0x4924] >> 7) & 1) != 0 &&
-        ((p[0x606] >> 7) & 1) != 0) {
-        if ((s8)raw != 0) {
-            goto end;
-        }
-        if (((p[0x606] >> 6) & 1) != 0) {
-            goto inner_set;
-        }
-        if (((p[0x606] >> 5) & 1) == 0) {
-            goto end;
-        }
-inner_set:
-        r6 = 1;
-        goto end;
+    if (empty) {
+        data->unk605 = 3;
+        return true;
     }
-    if ((s8)raw != 0) {
-        goto end;
-    }
-    if (((p[0x606] >> 6) & 1) == 0) {
-        goto end;
-    }
-    r6 = 1;
-end:
-    if (r6 != 0) {
-        p[0x605] = 3;
-        return 1;
-    }
-    return 0;
+    return false;
 }
-}
-}
-

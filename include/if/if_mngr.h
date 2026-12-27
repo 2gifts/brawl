@@ -73,6 +73,7 @@ public:
     void main();
     void startMelee(gmGlobalModeMelee* melee);
     void startPauseMenu(int arg1, int arg2, int playerNo, bool arg4);
+    int fn_800DCA50();
     void exitPauseMenu();
     void startIntrMenu(int padNo, int kind);
     void exitIntrMenu();
