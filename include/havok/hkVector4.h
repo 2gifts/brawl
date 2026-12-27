@@ -121,6 +121,19 @@ struct hkVector4 {
         hkReal nz = a.x * b.y - a.y * b.x;
         set(nx, ny, nz, 0.0f);
     }
+    // TODO: clean up: the same product with each lane passed straight to set(). Some near-miss callers (hkMatrix3's
+    // inverses, the atom builders) come closer with it than with setCross; the image only proves setCross above.
+    void setCrossLegacy(const hkVector4& a, const hkVector4& b) {
+        set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f);
+    }
+    // TODO: clean up: the same product stored lane by lane, for the near-miss callers that come closer with it
+    // (hkReportContactMgr, hkQsTransform, hkJacobianBuilder).
+    void setCrossLanes(const hkVector4& a, const hkVector4& b) {
+        x = a.y * b.z - a.z * b.y;
+        y = a.z * b.x - a.x * b.z;
+        z = a.x * b.y - a.y * b.x;
+        w = 0.0f;
+    }
     // In place, lane order x..w (the out-of-line weak copy in hkSimpleContactConstraintInfo loads x first).
     void mul4(hkReal s) {
         x *= s;
