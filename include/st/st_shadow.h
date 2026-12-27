@@ -30,6 +30,8 @@ struct Ref {
     u8 unkD;
     u8 unkE;
     u8 unkF;
+
+    Ref() : unk4(NULL) { }
 };
 }
 #endif
@@ -67,10 +69,11 @@ public:
     union {
         char _0x40[4];
         struct {
-            bool unk40;
-            bool unk41;
-            u8 unk42;
-            u8 unk43;
+            // BYTES: the constructor writes these bytes as 8-bit bit-fields (lbz/rlwimi/stb).
+            u8 unk40 : 8;
+            u8 unk41 : 8;
+            u8 unk42 : 8;
+            u8 unk43 : 8;
         };
         struct {
             signed int : 24;
@@ -93,7 +96,17 @@ public:
     utList unk84;
     utList unk90;
 #ifdef ST_SHADOW_UNIT
-    char _0x9c[0x1b0];
+    // Element layout known only from the fields the constructor clears.
+    struct Unk9cEntry {
+        u8 _0_80 : 1;
+        u8 unk0_40 : 1;
+        u8 _0_rest : 6;
+        char _1[3];
+        u8 unk4;
+        char _5[3];
+        u32 unk8;
+    };
+    Unk9cEntry unk9c[36];
     jj_228FD8::Ref unk24C[4];
 
     // HYPOTHESIS: each of the four registered shadow textures has a list of scene objects.
@@ -101,6 +114,8 @@ public:
 #else
     char _0x9c[0x1f0];
 #endif
+
+    stShadow(int numLayers, int numObjects);
 
     virtual void renderPre();
     void calcAdvShadowPoints(grCollisionLineWork*, float, float, Vec2f*, u32*);
