@@ -27,7 +27,7 @@ typedef soStatusModuleBuildConfig<295, soGeneralWorkBuildConfig<18, 14, 2>, 274,
 typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > ftSonicCollisionSearchModuleBuilder;
 
 // HYPOTHESIS: this fighter has its own kinetic transactor (changeKinetic is in a later translation unit)
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftSonicKineticTransactor> > ftSonicKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftSonicKineticTransactor, ftSonicKineticTransactor, ftKineticTransactor, ftKineticTransactHelper) > ftSonicKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (weapon pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.
@@ -69,6 +69,9 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    // BYTES: inline; the original emits it among the vtable's weak copies, and the destructor tree of the builder right after
+    // the constructor.
+    virtual ~ftSonic() { }
     virtual void onStart(int param);
     virtual void processCollision();
     virtual void processUpdate();

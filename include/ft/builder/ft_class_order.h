@@ -50,6 +50,9 @@
 #include <so/kinetic/so_kinetic_energy.h>
 #include <so/kinetic/so_kinetic_energy_null.h>
 #include <so/so_value_accesser.h>
+#ifdef FT_CLASS_ORDER_KINETIC_NORMAL // Sonic: the normal energy is defined here, before the article class
+#include <so/so_kinetic_energy_normal.h>
+#endif
 #include <wn/weapon.h>
 #ifdef FT_CLASS_ORDER_GRAVITY // Link and Toon Link: the gravity energy is defined here, before the other energies
 #include <ft/ft_kinetic_energy_gravity.h>

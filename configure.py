@@ -2439,7 +2439,7 @@ config.libs = [
         "cflags": cflags_fighter,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_fighter/ft_sonic/ft_sonic.cpp"),
+            Object(Matching, "mo_fighter/ft_sonic/ft_sonic.cpp"),
             Object(Matching, "mo_fighter/ft_sonic/ft_sonic_status_uniq_process_special_s_dash.cpp"),
             Object(Matching, "mo_fighter/ft_sonic/ft_sonic_status_uniq_process_special_lw_hold.cpp"),
             Object(Matching, "mo_fighter/ft_sonic/ft_sonic_status_uniq_process_final_end.cpp"),
