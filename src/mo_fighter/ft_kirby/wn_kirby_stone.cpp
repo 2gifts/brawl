@@ -24,7 +24,7 @@ wnKirbyStone::wnKirbyStone(s32 articleId, const wnArticleBuildInfo& info, const 
     Weapon::deactivate(false);
 }
 
-void wnKirbyStone::activate(int founderTaskId, int resourceId, int team, int kind) {
+void wnKirbyStone::activate(int founderTaskId, int resourceId, int team, int kind, float) {
     if (kind < 0 || kind >= 5) {
         OSReport("kind:%d", kind);
     }

@@ -23866,7 +23866,7 @@ CC008000:WGPIPE
 27,1,CA528:capacity__34soArrayVector<14soAreaInstance,11>CFv
 27,1,CA530:size__34soArrayVector<14soAreaInstance,11>CFv
 27,1,CA540:setSize__34soArrayVector<14soAreaInstance,11>Fl
-27,1,CA550:__ct__34soArrayVector<14soAreaInstance,12>Fv
+27,1,CA550:__ct__34soArrayVector<14soAreaInstance,12>Fl
 27,1,CA5BC:__ct__34soArrayVector<14soAreaInstance,12>Fll
 27,1,CA64C:__dt__34soArrayVector<14soAreaInstance,12>Fv
 27,1,CA6B4:getTopIndex__34soArrayVector<14soAreaInstance,12>CFv
@@ -69263,7 +69263,7 @@ CC008000:WGPIPE
 96,1,2A8D0:__dt__64soModuleAccesserBuilder<37wnKirbyStoneModuleAccesserBuildConfig>Fv
 96,1,2AA68:__dt__86soVisibilityModuleBuilder<57soVisibilityModuleBuildConfig<22soVisibilityModuleImpl,1>>Fv
 96,1,2AAC4:__dt__25wnKirbyStoneParamAccesserFv
-96,1,2AB24:activate__12wnKirbyStoneFiiii
+96,1,2AB24:activate__12wnKirbyStoneFiiiif
 96,1,2AD34:updateNodeSRT__12wnKirbyStoneFv
 96,1,2AE10:getParamFloat__41wnExtendParamAccesser<3999,1,23999,0,0,0>FP16soModuleAccesserll
 96,1,2AE30:getParamInt__41wnExtendParamAccesser<3999,1,23999,0,0,0>FP16soModuleAccesserll
