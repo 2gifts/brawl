@@ -26,7 +26,10 @@ typedef soStatusModuleBuildConfig<289, soGeneralWorkBuildConfig<18, 14, 2>, 274,
 
 // HYPOTHESIS: this fighter has its own kinetic transactor (updateEnergy and changeKinetic)
 FT_KINETIC_TRANSACTOR(ftPitKineticTransactor);
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftPitKineticTransactor> > ftPitKineticModuleBuildConfig;
+// The controller energy has its own update in sora_melee (ft_pit_kinetic_transactor.cpp).
+template <>
+void ftPitKineticTransactor::updateEnergy<ftKineticEnergyController>(ftKineticEnergyController* energy, soModuleAccesser* acc);
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftPitKineticTransactor, ftPitKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftPitKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (bow, arrow and Final Smash pools). Only the fighter unit builds the real
 // pools; the other units of the REL see an opaque block of the same size.
@@ -68,6 +71,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftPit() { }
     virtual void onStart(int kind);
     virtual void processUpdate();
     virtual bool notifyEventCollisionShieldCheck();
