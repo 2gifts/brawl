@@ -58,7 +58,7 @@ extern "C" void fn_800479A8(nw4r::g3d::ScnMdl* mdl, s8* flags);
 extern "C" bool fn_80047C0C(s8* flags, u32 nodeId);
 extern "C" void fn_8004765C(nw4r::g3d::ScnMdl* shadowMdl, nw4r::g3d::ScnMdl* mdl, void* shadowNode, u32 numNodes);
 extern "C" void fn_8001A194(int, const Vec3f* axes, const Vec3f* pos); // HYPOTHESIS: debug axis render
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 
 // HYPOTHESIS: the names of the three statics. The loupe index that means "no loupe", the model file index of the
 // shadow model, and the two draw byte codes whose material ids switchEnvMap shifts.

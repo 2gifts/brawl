@@ -152,8 +152,8 @@ extern "C" int isHaveNodeFromhkIndex__18phIkTwoJointSolverCFi(void*,s32);
 extern "C" void get4x4ColumnMajor__9hkMatrix4CFPf(float*,float*);
 extern "C" void set4x4ColumnMajor__13hkQsTransformFPCf(Mat*,float*);
 extern "C" void copy__6MatrixCFP6Matrix(const Mat*,Mat*);
-extern "C" void getScalingFactor__FP6MatrixP5Vec3f(const Mat*,V*);
-static inline V getScale(const Mat* m) { V v; getScalingFactor__FP6MatrixP5Vec3f(m,&v); return v; }
+extern "C" void getScalingFactor__FPC6MatrixP5Vec3f(const Mat*,V*);
+static inline V getScale(const Mat* m) { V v; getScalingFactor__FPC6MatrixP5Vec3f(m,&v); return v; }
 extern "C" Mat lbl_804864C0;
 extern "C" float lbl_805A1D28,lbl_805A1D2C;
 // TODO: clean up, give variables real names

@@ -517,7 +517,7 @@ extern "C" {
     void setShape__15gfAreaRectangleFRC5Vec2fRC5Vec2f(void*, Vec2*, Vec2*);
     void setShape__12gfAreaCircleFRC5Vec2ff(void*, float, Vec2*);
     void rot__5Vec2fCFfP5Vec2f(Vec2*, Vec2*, float);
-    void getScalingFactor__FP6MatrixP5Vec3f(Matrix*, Vec3*);
+    void getScalingFactor__FPC6MatrixP5Vec3f(Matrix*, Vec3*);
 
     extern float lbl_27_rodata_D18[];
     extern char __RTTI__12gfAreaCircle[];
@@ -584,7 +584,7 @@ extern "C" void fn_27_A6DEC(Object* self, Fighter* fighter, int enabled) {
                     Vec3 scale;
                     fighter->modules->model->slot40(
                         self->shape->resource, &matrix, 0);
-                    getScalingFactor__FP6MatrixP5Vec3f(&matrix, &scale);
+                    getScalingFactor__FPC6MatrixP5Vec3f(&matrix, &scale);
                     if (constants[0] != scale.x) {
                         p.x *= scale.x;
                         p.y *= scale.x;
@@ -638,7 +638,7 @@ extern "C" void fn_27_A6DEC(Object* self, Fighter* fighter, int enabled) {
                     Vec3 scale;
                     fighter->modules->model->slot40(
                         self->shape->resource, &matrix, 0);
-                    getScalingFactor__FP6MatrixP5Vec3f(&matrix, &scale);
+                    getScalingFactor__FPC6MatrixP5Vec3f(&matrix, &scale);
                     if (constants[0] != scale.x) {
                         radius *= scale.x;
                         v.x *= scale.x;

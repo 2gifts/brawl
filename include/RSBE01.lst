@@ -764,14 +764,14 @@ CC008000:WGPIPE
 8003E3BC:mulVec__6MatrixCFPC5Vec3fP5Vec3f
 8003E418:mulPos__6MatrixFPC5Vec3fP5Vec3f
 8003E46C:mulPos__6MatrixCFPC5Vec3fP5Vec3f
-8003E6DC:getScalingFactor__FP6MatrixP5Vec3f
+8003E6DC:getScalingFactor__FPC6MatrixP5Vec3f
 8003E828:scale__6MatrixCFPC5Vec3fP6Matrix
 8003E87C:setRotateX__6MatrixFf
 8003E918:setRotateY__6MatrixFf
 8003E9B4:setRotateZ__6MatrixFf
 8003EA50:rot__6MatrixFPC5Vec3f
 8003EB48:rotY__6MatrixFf
-8003EE18:getRotate__6MatrixFP5Vec3f
+8003EE18:getRotate__6MatrixCFP5Vec3f
 8003F03C:setTrans__6MatrixFfff
 8003F0FC:setSRT__6MatrixFRC5Vec3fRC5Vec3fRC5Vec3f
 8003F4F8:mul__6MatrixCFPC6MatrixP6Matrix
@@ -26883,6 +26883,8 @@ CC008000:WGPIPE
 27,1,10F338:substitution__78soArrayVectorAbstract<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>>Fll
 27,1,10F3C0:isEmpty__69soArrayFixed<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>>CFv
 27,1,10F3F4:isEmpty__49soInstanceManagerFixed<P22ftOutsideEventObserver>CFv
+27,1,10F4E0:notifyLogEventCollisionHit__9ftManagerFfiii
+27,1,10F8A0:notifyLogEventDead__9ftManagerFiiii
 27,1,10FB1C:__dt__14ftAudienceNullFv
 27,1,10FB5C:initialize__17ftAudienceManagerFv
 27,1,10FBD0:activate__17ftAudienceManagerFv

@@ -28,7 +28,7 @@
 #include <snd/snd_3d_generator.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h> // the unit's static initializer builds the two id tables
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 
 extern "C" nw4r::g3d::ResMatChan GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(nw4r::g3d::ScnMdl::CopiedMatAccess* access, bool sync);
 
