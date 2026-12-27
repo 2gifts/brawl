@@ -3206,7 +3206,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/it/it_extend_param_accesser.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/if/if_resetsan.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/mu/mu_adv_seal.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/mu/mu_adv_seal_list.cpp"),
+            Object(Matching, "mo_melee/sora_melee/mu/mu_adv_seal_list.cpp"),
             Object(Matching, "mo_melee/sora_melee/mu/mu_seal_figure_status.cpp"),
             Object(Matching, "mo_melee/sora_melee/ad/ad_ft_event.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_mario_status_uniq_process_special_hi.cpp"),
