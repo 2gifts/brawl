@@ -12,7 +12,11 @@
 // specialize three energy types; all other combinations update the energy normally.
 template <int Mode, typename Energy> struct ftMetaknightEnergyModeUpdate;
 
+#ifdef FT_METAKNIGHT_LINK_FORM
+class ftMetaknightKineticTransactor : public ftKineticTransactor {
+#else
 class ftMetaknightKineticTransactor {
+#endif
     // MATCH-ONLY: retain the native write even when a generic mode hook ignores its result.
     static void initializeResult(bool* result) {
         volatile bool* storage = result;

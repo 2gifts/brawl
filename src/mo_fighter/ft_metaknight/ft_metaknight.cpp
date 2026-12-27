@@ -1,84 +1,105 @@
-#define WN_WEAPON_BUILDER // The fighter owns the complete Mantle article type.
-#define WN_PARAM_CUSTOMIZE_INLINE_DTOR
-#define WN_KINETIC_MEDIATOR_INLINE_DTOR
-#define SO_KINETIC_ROTATION_FIELDWISE_ZERO
-#define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
-#define FT_EFFECT_SCREEN_SINGLETON_HOLDER
-#define FT_SOUND_GENERATOR_DTOR_NOINLINE
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_METAKNIGHT_ARTICLE_POOLS
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
+#define FT_METAKNIGHT_LINK_FORM
+#define WN_WEAPON_BUILDER // The fighter owns the complete Mantle article type.
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: no copy of the base destructor in the original REL
+#define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
+#define FT_EFFECT_SCREEN_SINGLETON_HOLDER
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the kinetic module builder destructor of the weapons inlines the null mediator teardown
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_NO_REFLECTOR_INSTANTIATION
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftMetaknightArticleKindInfo
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: so/so_kinetic_energy_normal.h
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
 #define FT_TEAM_TYPED_INTERFACE
-#include <so/event/so_event_system.h>
-class soStatusEventObserver;
-class soAnimCmdEventObserver;
-class soLinkEventObserver;
-class soArticleEventObserver;
-class soModelEventObserver;
-
-// These Mantle observer units use the shared sora_melee constructor and teardown.
-#define FT_METAKNIGHT_SHARED_EVENT_UNIT(Observer, Capacity) \
-    template <> class soEventUnitWithWorkArea<Observer, Capacity> : public soEventUnitImpl<Observer> { \
-        soInstanceManagerFullPropertyVector<Observer*, Capacity> m_observerList; \
-    public: \
-        soEventUnitWithWorkArea(s16 managerId, s16 eventId); \
-        virtual ~soEventUnitWithWorkArea(); \
-        virtual u32 getObserverNum() const { return m_observerList.size(); } \
-    };
-FT_METAKNIGHT_SHARED_EVENT_UNIT(soStatusEventObserver, 17)
-FT_METAKNIGHT_SHARED_EVENT_UNIT(soAnimCmdEventObserver, 33)
-FT_METAKNIGHT_SHARED_EVENT_UNIT(soLinkEventObserver, 2)
-FT_METAKNIGHT_SHARED_EVENT_UNIT(soArticleEventObserver, 2)
-FT_METAKNIGHT_SHARED_EVENT_UNIT(soModelEventObserver, 5)
-#undef FT_METAKNIGHT_SHARED_EVENT_UNIT
-
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
-// The six absolute-attack slots use the shared sora_melee vector implementation.
-FT_DOL_ARRAY_VECTOR(soCollisionAttackAbsolute, 6);
-#include <so/sound/so_sound_3d_generator_accesser_impl.h>
-#include <so/so_value_accesser.h>
-// Empty article interfaces have no resources to release in this unit.
-inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
-inline soParamAccesser::~soParamAccesser() { }
-// Native mediator calls go directly to the fighter's typed update templates.
-#include <ft/metaknight/ft_metaknight_kinetic_transactor.h>
-#define FT_KINETIC_MEDIATOR_TRANSACTOR ftMetaknightKineticTransactor
-#define FT_KINETIC_MEDIATOR_DIRECT_UPDATES
+#include <ft/metaknight/ft_metaknight_builder.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
+#include <ft/metaknight/ft_metaknight_extend_param_accesser.h>
+#pragma force_active reset
 #include <ft/ft_class_info_impl.h>
-#include <ft/metaknight/ft_metaknight.h>
-#undef FT_KINETIC_MEDIATOR_DIRECT_UPDATES
-#undef FT_KINETIC_MEDIATOR_TRANSACTOR
 #include <ft/metaknight/ft_metaknight_status_uniq_process_final_end.h>
 #include <gf/gf_task_scheduler.h>
 #include <so/collision/so_collision_log.h>
 #include <so/so_external_value_accesser.h>
-#include <ft/metaknight/ft_metaknight_extend_param_accesser.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/ft_reflector_group.h>
 #include <ft/ft_owner.h>
+#include <ft/ft_util.h>
 #include <ft/ft_resource_id_accesser_impl.h>
-#include <so/article/so_article_mediator.h>
+#include <ft/builder/ft_builder_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <wn/wn_article_pool.h>
+#include <so/so_slow.h>
+#include <so/so_value_accesser.h>
 
-#undef WN_ARTICLE_NATIVE_BUILDERS // Fighter kinetic teardown remains out of line.
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftMetaknightBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
-#pragma dont_inline on
-soTeam::~soTeam() { }
-soResourceIdAccesser::~soResourceIdAccesser() { }
-#pragma dont_inline off
-ftKineticEnergyController::~ftKineticEnergyController() { }
-soArticleMediator::~soArticleMediator() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+inline soParamAccesser::~soParamAccesser() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftMetaknightNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftMetaknightArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
@@ -92,6 +113,28 @@ extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessFinalAttackGallery;
 ftMetaknightExtendParamAccesser g_ftMetaknightExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_MetaKnight, ftMetaknight> g_ftClassInfoMetaknight;
+
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Articles borrow the owner's kind record and heap while their constructors run.
+// The data lookup receives a separate snapshot of the owner's fighter kind.
+struct ftMetaknightArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftMetaknightArticleKind() {
+        kind = 0;
+        subKind = Fighter_MetaKnight;
+    }
+};
+
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnMetaknightMantle, 0, ftMetaknightArticleKind,
+    static_cast<const wnMetaknightMantleData*>(g_ftCommonDataAccesser.getWeaponData128(ftMetaknightArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup)))
 
 ftMetaknight::ftMetaknight(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -114,8 +157,6 @@ ftMetaknight::ftMetaknight(s32 entryId,
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 16);
 }
 
-ftMetaknight::~ftMetaknight() { }
-
 // ---- the fighter overrides ------------------------------------------------------------------------------------------
 void ftMetaknight::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
     // HYPOTHESIS: the flag 0x1200003d marks a pending fighter change, cleared whenever the situation is not the air.
@@ -135,32 +176,18 @@ void ftMetaknight::notifyEventChangeSituation(SituationKind kind, SituationKind 
     Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser);
 }
 
-// Statuses outside the listed ones reset the visibility record 2 when it is shown.
-void ftMetaknight::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-    Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
-    switch (statusKind) {
-    case 0x1a: case 0x1b: case 0x1c:
-    case 0x1e: case 0x1f: case 0x20:
-    case 0x10c: case 0x10e: case 0x10f: case 0x115:
-    case 0x11b: case 0x11c: case 0x11f: case 0x121:
-        break;
-    default:
-        if (moduleAccesser->getVisibilityModule().get(2) == 2) {
-            moduleAccesser->getVisibilityModule().setStatusDefault(2, 0, true);
-        }
-        break;
-    }
+// The Mantle starts at the stage object of the fighter with its team and the model and texture resources.
+// HYPOTHESIS: an inline step between the article event and the mantle; the registers of the arguments show that there is one.
+// The name is ours.
+static inline void activateMantle(wnMetaknightMantle* weapon, int founderTaskId, soResourceModule& resources, Fighter& fighter) {
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getMdlResId(), resources.getResourceIdAccesser()->getTexResId(), fighter.getOwner()->getTeam());
 }
 
-// HYPOTHESIS: the Final Smash end status keeps the hit state; its entry points are in the status process unit.
-
-bool ftMetaknight::notifyEventCollisionAttackCheck(u32 flags) {
-    if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x116) {
-        g_ftMetaknightStatusUniqProcessFinalEnd.notifyEventCollisionAttackCheck(m_moduleAccesser);
-    }
-    return Fighter::notifyEventCollisionAttackCheck(flags);
+bool ftMetaknight::activeArticle(wnMetaknightMantle* weapon, soModuleAccesser* acc) {
+    Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
+    activateMantle(weapon, acc->getStageObject().m_taskId, acc->getResourceModule(), fighter);
+    return true;
 }
-
 
 // The first successful Final Smash hit stops the two external movement energies,
 // starts the capture rumble, and hands the struck fighter to the link process.
@@ -181,8 +208,36 @@ void ftMetaknight::notifyEventCollisionAttackFighter(float power, soCollisionLog
     }
 }
 
+// HYPOTHESIS: the Final Smash end status keeps the hit state; its entry points are in the status process unit.
+
+bool ftMetaknight::notifyEventCollisionAttackCheck(u32 flags) {
+    if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x116) {
+        g_ftMetaknightStatusUniqProcessFinalEnd.notifyEventCollisionAttackCheck(m_moduleAccesser);
+    }
+    return Fighter::notifyEventCollisionAttackCheck(flags);
+}
+
+
+// Statuses outside the listed ones reset the visibility record 2 when it is shown.
+void ftMetaknight::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
+    switch (statusKind) {
+    case 0x1a: case 0x1b: case 0x1c:
+    case 0x1e: case 0x1f: case 0x20:
+    case 0x10c: case 0x10e: case 0x10f: case 0x115:
+    case 0x11b: case 0x11c: case 0x11f: case 0x121:
+        break;
+    default:
+        if (moduleAccesser->getVisibilityModule().get(2) == 2) {
+            moduleAccesser->getVisibilityModule().setStatusDefault(2, 0, true);
+        }
+        break;
+    }
+}
+
 // These two motions fix the ground collision rhombus while they play.
-void ftMetaknight::notifyEventChangeMotion(int motionKind, int, void*, soModuleAccesser* moduleAccesser) {
+void ftMetaknight::notifyEventChangeMotion(int motionKind, int prevMotionKind, void* motionData, soModuleAccesser* moduleAccesser) {
+    soMotionEventObserver::notifyEventChangeMotion(motionKind, prevMotionKind, motionData, moduleAccesser);
     if (motionKind >= 0x1be) {
         return;
     }
@@ -192,52 +247,8 @@ void ftMetaknight::notifyEventChangeMotion(int motionKind, int, void*, soModuleA
     return moduleAccesser->getGroundModule().setShapeFlag(soGroundShapeImpl::Shape_Rhombus_Modify_Flag_Fix, true, 0);
 }
 
-// ---- the article holders --------------------------------------------------------------------------------------------
-// What the constructor of the article is given: the kind record of the owner (kind 0, sub kind Metaknight, copied into the
-// descriptor), the heap module and the data block of the fighter kind.
-// HYPOTHESIS: the original builds these in the holder constructor itself.
-struct ftMetaknightArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftMetaknightArticleKind() {
-        kind = 0;
-        subKind = Fighter_MetaKnight;
-    }
-};
-
-#include <ft/builder/ft_builder_article.h>
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnMetaknightMantle, wnMetaknightMantleData, 0, ftMetaknightArticleKind, getWeaponData128)
-
-// ---- the article of Meta Knight and its mediator --------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnMetaknightMantle>::~wnArticleHolder();
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftMetaknightArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftMetaknightArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftMetaknightArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftMetaknightArticleMediator::~ftMetaknightArticleMediator() { }
-#pragma dont_inline off
-
-s32 ftMetaknightArticleMediator::getMediateNum() { return 1; }
-void ftMetaknightArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
 // ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 Mantle (the rest are unused).
-
-#define FT_METAKNIGHT_POOL_MANTLE_BASE static_cast<wnArticlePool<wnMetaknightMantle, 1, soInstancePoolRoot>&>(m_pools)
-#define FT_METAKNIGHT_POOL_MANTLE FT_METAKNIGHT_POOL_MANTLE_BASE.getSub()
-
 #define FT_METAKNIGHT_UNUSED_SLOTS(value) \
     WN_ARTICLE_UNUSED_SLOT(1, value) WN_ARTICLE_UNUSED_SLOT(2, value) WN_ARTICLE_UNUSED_SLOT(3, value) \
     WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
@@ -246,29 +257,40 @@ void ftMetaknightArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle =
     WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
     WN_ARTICLE_UNUSED_SLOT(16, value)
 
-// The Mantle starts at the stage object of the fighter with its team and the model and texture resources.
-// HYPOTHESIS: an inline step between the article event and the mantle; the registers of the arguments show that there is one.
-// The name is ours.
-static inline void activateMantle(wnMetaknightMantle* weapon, int founderTaskId, soResourceModule& resources, Fighter& fighter) {
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getMdlResId(), resources.getResourceIdAccesser()->getTexResId(), fighter.getOwner()->getTeam());
-}
+template <class W> struct ftMetaknightArticleActivator {
+    static bool activate(W* weapon, soModuleAccesser* acc) { return ftMetaknight::activeArticle(weapon, acc); }
+};
 
-bool ftMetaknight::activeArticle(wnMetaknightMantle* weapon, soModuleAccesser* acc) {
-    Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
-    activateMantle(weapon, acc->getStageObject().m_taskId, acc->getResourceModule(), fighter);
-    return true;
-}
-
-void ftMetaknightArticleMediator::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnMetaknightMantle* weapon = FT_METAKNIGHT_POOL_MANTLE.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftMetaknightArticleActivator<wnMetaknightMantle> >(static_cast<ftMetaknightMantleLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_METAKNIGHT_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
     }
 }
 
-s32 ftMetaknightArticleMediator::getGenerateMaxNum(s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftMetaknightMantleLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_METAKNIGHT_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftMetaknightMantleLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_METAKNIGHT_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
     switch (articleId) {
     case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
     FT_METAKNIGHT_UNUSED_SLOTS(0)
@@ -276,98 +298,22 @@ s32 ftMetaknightArticleMediator::getGenerateMaxNum(s32 articleId) {
     }
 }
 
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftMetaknightActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftMetaknightArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnMetaknightMantle, 1, soInstancePoolRoot>, ftMetaknightActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_METAKNIGHT_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftMetaknightArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnMetaknightMantle, 1, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_METAKNIGHT_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftMetaknightArticleActivator;
-template <> struct ftMetaknightArticleActivator<wnMetaknightMantle> {
-    static bool activate(wnMetaknightMantle* weapon, soModuleAccesser* acc) { return ftMetaknight::activeArticle(weapon, acc); }
-};
-
-soArticle* ftMetaknightArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftMetaknightArticleActivator<wnMetaknightMantle> >(static_cast<wnArticlePool<wnMetaknightMantle, 1, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_METAKNIGHT_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-// Shooting only type-checks the article.
-bool ftMetaknightArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
     switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnMetaknightMantle>(article, WN_ARTICLE_SLOT_TAGS);
+    case 0: return shootSlot<wnMetaknightMantle>(article, WN_ARTICLE_SLOT_TAGS);
     FT_METAKNIGHT_UNUSED_SLOTS(true)
     default: return false;
     }
 }
 
-// Virtual-slot view used only to emit virtual tail calls; the slots are never defined in this unit.
-struct ftMetaknightVirtualSlots {
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-};
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
-// soValueAccesser::getValueVariation (same global as ft_marth.cpp)
-extern int g_soValueVariation;
-int fn_111_8CC8() { return g_soValueVariation; }
-
-// soArticle::checkActivate: virtual slot 20 tail call.
-void fn_111_9874(void* p) { return ((ftMetaknightVirtualSlots*)p)->slot20(); }
-
-u8 fn_111_5F38(u8* p) { return *(u8*)(p + 0x4); }
-void fn_111_8650() {}
-void fn_111_8654() {}
-void fn_111_8658() {}
-int fn_111_87CC(u8* p) { return *(int*)(p + 0x20); }
-int fn_111_88A8(u8* p) { return *(int*)(p + 0x18); }
-void fn_111_A5EC() {}
-void fn_111_AE98() {}
-
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
 }
 
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-u8* fn_111_BB28(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-} // extern "C"
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 1; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftMetaknightArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
