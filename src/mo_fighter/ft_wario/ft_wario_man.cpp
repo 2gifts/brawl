@@ -94,13 +94,11 @@ struct ftWarioManArticleKind : wnArticleKindInfo {
     }
 };
 
-extern "C" void* fn_27_14948C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 template <>
 inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0, ftArticleBuildInfo(ftWarioManArticleKind(), &acc->getHeapModule()),
-               static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
-                                                               ftWarioManArticleKind().getSubKind(),
+               static_cast<const wnWarioBikeData*>(g_ftCommonDataAccesser.getWeaponData117(static_cast<ftKind>(ftWarioManArticleKind().getSubKind()),
                                                                &ftArticleDataFlags().get().resourceGroup))) { }
 
 template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);

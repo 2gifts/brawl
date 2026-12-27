@@ -156,7 +156,7 @@ struct ftCommonParamFloat {
 };
 
 struct ftCommonParamIndefinite {
-    s32* m_0[0x5];
+    void* m_0[0x5];
 };
 
 struct ftCommonParamInt {
@@ -515,7 +515,7 @@ struct ftCommonParam {
     s32 m_570;
     s32 m_574;
     float m_578;
-    float m_57c;
+    s32 m_57c;
     float m_580;
     s32 m_584;
     s32 m_588;

@@ -122,11 +122,9 @@ struct ftLuigiArticleKind : wnArticleKindInfo {
     }
 };
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_148DA4(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148E3C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 // Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER(inline, wnLuigiFireball, wnMarioFireballData, 0, ftLuigiArticleKind, fn_27_148DA4)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnLuigiNegativeZone, wnLuigiNegativeZoneData, 1, ftLuigiArticleKind, fn_27_148E3C)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnLuigiFireball, wnMarioFireballData, 0, ftLuigiArticleKind, getWeaponData89)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnLuigiNegativeZone, wnLuigiNegativeZoneData, 1, ftLuigiArticleKind, getWeaponData90)
 
 ftLuigi::ftLuigi(s32 entryId,
                  Heaps::HeapType instHeap,

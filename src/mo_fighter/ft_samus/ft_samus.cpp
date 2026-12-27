@@ -117,16 +117,14 @@ struct ftSamusArticleKind : wnArticleKindInfo {
     }
 };
 // The data blocks of the charge shot and the grapple beam come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_1492F8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_149464(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-FT_DEFINE_ARTICLE_HOLDER(inline, wnSamusCShot, wnSamusCShotData, 0, ftSamusArticleKind, fn_27_1492F8)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnSamusCShot, wnSamusCShotData, 0, ftSamusArticleKind, getWeaponData109)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSamusBomb, const wnSamusBombData, 1, ftSamusArticleKind, getWeaponData<wnSamusBombData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSamusMissile, const wnSamusMissileData, 2, ftSamusArticleKind, getWeaponData<wnSamusMissileData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSamusLaser, const wnSamusLaserData, 3, ftSamusArticleKind, getWeaponData<wnSamusLaserData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSamusLaser2, const wnSamusLaser2Data, 4, ftSamusArticleKind, getWeaponData<wnSamusLaser2Data>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSamusGun, const wnSamusGunData, 5, ftSamusArticleKind, getWeaponData<wnSamusGunData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSamusSuperMissile, const wnSamusSuperMissileData, 6, ftSamusArticleKind, getWeaponData<wnSamusSuperMissileData>)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnSamusGBeam, wnSamusGBeamData, 7, ftSamusArticleKind, fn_27_149464)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnSamusGBeam, wnSamusGBeamData, 7, ftSamusArticleKind, getWeaponData116)
 
 ftSamus::ftSamus(s32 entryId,
                  Heaps::HeapType instHeap,

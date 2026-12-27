@@ -22,7 +22,6 @@ extern "C" {
     ftSlotManager* fn_27_144124();  // ftSlotManager::getInstance (the map name)
     // ftSlotManager::onLoaded (the map name); defined in ft_slot.cpp under this stand-in name.
     void fn_27_1220DC(ftSlotManager* slotManager, int index, int p3, int resourceType, int kind, u32 p5, u32 resourceId);
-    void fn_27_1455FC(int kind, void* data); // ftCommonDataAccesser::setupDat (the map name)
 
     extern const int lbl_27_rodata_1C60[];
     extern const int lbl_27_rodata_1D3C[];
@@ -695,7 +694,7 @@ void ftDataProvider::comp(ftDataTaskResource* task) {
     case Resource_Fighter: {
         task->m_archiveItem.resolve(m_commonTask.m_archiveItem.m_resourceId);
         void* data = task->m_archiveItem.getData("data");
-        fn_27_1455FC(task->m_kind, data);
+        ftCommonDataAccesser::setupDat(static_cast<ftKind>(task->m_kind), static_cast<ftData*>(data));
         reqItem(static_cast<ftKind>(task->m_kind));
         break;
     }

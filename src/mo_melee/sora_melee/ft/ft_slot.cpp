@@ -910,65 +910,55 @@ extern "C" void fn_27_11FD4C(
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_12006C {
-static inline u8 findEntry(char* self, int id) {
-    for (u8 i = 0; i < *(u8*)(self + 0x158); ++i) {
-        if (id == *(int*)(self + i * 0x54 + 8)) {
+static inline u8 findInstance(const ftSlot* slot, ftKind kind) {
+    for (u8 i = 0; i < slot->unk158; ++i) {
+        if (kind == slot->m_instances[i].m_kind) {
             return i;
         }
     }
     return 0xFF;
 }
 
-extern "C" int fn_27_12006C(char* self, int kind, int id, unsigned int field) {
-    switch (kind) {
+// HYPOTHESIS: 5 to 8 are the etc, motion, motion etc and model files (the getters of ftCommonDataAccesser pass them).
+int ftSlot::getResId(int type, ftKind kind, u32 colorNo) const {
+    switch (type) {
     case 8: {
-        char* entry = self + findEntry(self, id) * 0x54 + 8;
-        if (field == 0xC) return *(int*)(entry + 0x48);
-        if (field == 0xD) return *(int*)(entry + 0x44);
-        if (field & 0x80) return *(int*)(entry + 0x4C);
-        return *(int*)(entry + (u8)field * 4 + 0x14);
+        const Instance* instance = &m_instances[findInstance(this, kind)];
+        if (colorNo == 0xC) return instance->unk48;
+        if (colorNo == 0xD) return instance->unk44;
+        if (colorNo & 0x80) return instance->unk4C;
+        return instance->m_motionResIds[(u8)colorNo];
     }
     case 6:
-        return *(int*)(self + findEntry(self, id) * 0x54 + 0x10);
+        return m_instances[findInstance(this, kind)].m_resIds[0];
     case 5:
-        return *(int*)(self + findEntry(self, id) * 0x54 + 0x14);
+        return m_instances[findInstance(this, kind)].m_resIds[1];
     case 7:
-        return *(int*)(self + findEntry(self, id) * 0x54 + 0x18);
+        return m_instances[findInstance(this, kind)].m_resIds[2];
     default:
         return 0xFFFF;
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_120218 {
-extern "C" u32 fn_27_120218(u8* self, s32 arg1, s32 arg2) {
-    s32 i;
-
-    for (i = 0; i < 8; i++) {
-        if (arg1 == *(s32*)(self + 0x330) && arg2 == *(s32*)(self + 0x338)) {
-            u32 v;
-            if (*(u32*)(self + 0x310) != 0xFFFF && (arg2 == -1 || arg2 == *(s32*)(self + 0x314))) {
-                v = *(s32*)(self + 0x310);
-            } else if (*(u32*)(self + 0x318) != 0xFFFF && (arg2 == -1 || arg2 == *(s32*)(self + 0x31C))) {
-                v = *(s32*)(self + 0x318);
-            } else if (*(u32*)(self + 0x320) != 0xFFFF && (arg2 == -1 || arg2 == *(s32*)(self + 0x324))) {
-                v = *(s32*)(self + 0x320);
-            } else if (*(u32*)(self + 0x328) != 0xFFFF && (arg2 == -1 || arg2 == *(s32*)(self + 0x32C))) {
-                v = *(s32*)(self + 0x328);
-            } else {
-                v = 0xFFFF;
-            }
-            if (v != 0xFFFF) {
-                return v;
-            }
+static inline u32 getKirbyResId(const ftSlot::KirbyResource& resource, int copyKind) {
+    for (int i = 0; i < 4; i++) {
+        if (resource.m_res[i].m_resId != 0xFFFF && (copyKind == -1 || copyKind == resource.m_res[i].unk4)) {
+            return resource.m_res[i].m_resId;
         }
-        self += 0x30;
     }
     return 0xFFFF;
 }
+
+u32 ftSlot::getKirbyModelResId(ftKind kind, int copyKind) const {
+    for (int i = 0; i < 8; i++) {
+        if (kind == m_kirbyResources[i].m_kind && copyKind == m_kirbyResources[i].m_state) {
+            u32 resId = getKirbyResId(m_kirbyResources[i], copyKind);
+            if (resId != 0xFFFF) {
+                return resId;
+            }
+        }
+    }
+    return 0xFFFF;
 }
 
 // TODO: clean up, give variables real names
@@ -1224,61 +1214,41 @@ extern "C" void fn_27_1220DC(char* self, int index, int arg, unsigned int kind, 
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_122218 {
-extern "C" u32 fn_27_122218(u8* self, s32 a, u32 b) {
-    if (a == 0xc) {
-        if (b == 0xc) {
-            return *(u32*)(self + 0x340);
+u32 ftSlotManager::getEntryResId(ftKind kind, u32 colorNo) const {
+    if (kind == Fighter_Peach) {
+        if (colorNo == 0xC) {
+            return unk230.unk110;
         }
-        if (b == 0xd) {
-            return *(u32*)(self + 0x33c);
+        if (colorNo == 0xD) {
+            return unk230.unk10C;
         }
-        if (b & 0x80) {
-            return *(u32*)(self + 0x344);
+        if (colorNo & 0x80) {
+            return unk230.unk114;
         }
-        return *(u32*)(self + ((b & 0xff) << 2) + 0x30c);
+        return unk230.unkDC[(u8)colorNo];
     }
-    return *(u32*)(self + (a << 2) + 0x230);
-}
+    return unk230.m_resIds[kind];
 }
 
-// TODO: clean up, give variables real names
-namespace jj_122270 {
-typedef unsigned int u32;
-typedef int s32;
-
-extern "C" {
-s32 fn_27_122270(char* self, s32 a, u32 b) {
-    if (a == 0xc) {
-        if (b == 0xc) {
-            return *(s32*)(self + 0x458);
+u32 ftSlotManager::getResultResId(ftKind kind, u32 colorNo) const {
+    if (kind == Fighter_Peach) {
+        if (colorNo == 0xC) {
+            return unk348.unk110;
         }
-        if (b == 0xd) {
-            return *(s32*)(self + 0x454);
+        if (colorNo == 0xD) {
+            return unk348.unk10C;
         }
-        if (b & 0x80) {
-            return *(s32*)(self + 0x45c);
+        if (colorNo & 0x80) {
+            return unk348.unk114;
         }
-        return *(s32*)(self + ((b & 0xff) << 2) + 0x424);
+        return unk348.unkDC[(u8)colorNo];
     }
-    return *(s32*)(self + (a << 2) + 0x348);
-}
-}
+    return unk348.m_resIds[kind];
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1222C8 {
-struct ftSlotManager {
-    u32 pad[0x460 / 4];
-    void* slots[1];
-};
-
-extern "C" void* fn_27_1222C8(ftSlotManager* self, u32 index) {
-    return self->slots[index];
+u32 ftSlotManager::getKirbyBinId(ftKind kind) const {
+    return unk460[kind];
 }
-}
-
 
 // HYPOTHESIS: the Kirby copy resources of a slot are synchronised with every other loaded slot; the Kirby slot
 // takes those of every non-Kirby character, and a non-Kirby slot hands its own to every Kirby slot.

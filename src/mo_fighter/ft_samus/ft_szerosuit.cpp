@@ -87,10 +87,9 @@ struct ftSZerosuitArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_148BD0(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitParalyzer, const wnSZerosuitParalyzerData, 0, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitParalyzerData>)
-FT_DEFINE_ARTICLE_HOLDER(, wnSZerosuitParalyzerBullet, wnSZerosuitParalyzerBulletData, 1, ftSZerosuitArticleKind, fn_27_148BD0)
+FT_DEFINE_ARTICLE_HOLDER(, wnSZerosuitParalyzerBullet, wnSZerosuitParalyzerBulletData, 1, ftSZerosuitArticleKind, getWeaponData82)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitWhip, const wnSZerosuitWhipData, 2, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitWhipData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnSZerosuitArmor, const wnSZerosuitArmorData, 3, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitArmorData>)
 

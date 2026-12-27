@@ -10,29 +10,6 @@
 // HYPOTHESIS: the blaster class infos fetch their article data through g_ftCommonDataAccesser (the module
 // map names the call targets getWeaponData6/13/48/49/53/54/56/57/66/68/74/81/85/89/91/101/109/121/135/144 family, plus 31/39/41/51/52/82/86/105/119/150 for the units below, all in a 151-entry overload family whose C++
 // signature is not recoverable), so the accessers get referenced by their unmangled names.
-extern "C" void* fn_27_148414(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_14875C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148380(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_14858C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148620(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1486C8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1492F8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1490FC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_149844(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_14959C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148E54(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148910(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1489B8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148DA4(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148BD0(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1480CC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148CE8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1491DC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148F64(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_147C9C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148050(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_149064(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1484BC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // The article classes the dispatch below selects on; the instantiating unit includes its article
 // header, which declares the class with this name (the layout is not needed here, only the pointer type).
@@ -79,31 +56,31 @@ class wnPitBow;
 // and 149 (Luigi fireball) share wnMarioFireballData but their createArrays call different accessers,
 // so the key is the article class. HYPOTHESIS: helper name; it is inline and leaves no symbol.
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFoxBlasterBullet*) {
-    return fn_27_148414(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData49(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnWolfBlasterBullet*) {
-    return fn_27_14875C(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData57(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFoxBlaster*) {
-    return fn_27_148380(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData48(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFalcoBlaster*) {
-    return fn_27_14858C(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData53(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFalcoBlasterBullet*) {
-    return fn_27_148620(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData54(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnWolfBlaster*) {
-    return fn_27_1486C8(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData56(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnLinkBowArrow*) {
     return g_ftCommonDataAccesser.getWeaponData<wnLinkBowArrowData>(subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnSamusCShot*) {
-    return fn_27_1492F8(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData109(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPitBowArrow*) {
-    return fn_27_1490FC(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData101(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnToonLinkBowArrow*) {
     return g_ftCommonDataAccesser.getWeaponData<wnToonLinkBowArrowData>(subKind, resourceGroup);
@@ -115,7 +92,7 @@ inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, co
     return g_ftCommonDataAccesser.getWeaponData<wnSheikNeedleData>(subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnGameWatchSausage*) {
-    return fn_27_149844(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData135(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnYoshiTamago*) {
     return g_ftCommonDataAccesser.getWeaponData<wnYoshiTamagoData>(subKind, resourceGroup);
@@ -124,44 +101,44 @@ inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, co
     return g_ftCommonDataAccesser.getWeaponData<wnKirbyPikminData>(subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnNessPKFlash*) {
-    return fn_27_14959C(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData121(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnLucasPKFlash*) {
-    return fn_27_148E54(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData91(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnDededeStarmissile*) {
-    return fn_27_148910(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData66(static_cast<ftKind>(subKind), resourceGroup);
 }
 
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnDiddyGun*) {
-    return fn_27_1489B8(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData68(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnMarioFireball*) {
-    return fn_27_147C9C(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData7(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnLuigiFireball*) {
-    return fn_27_148DA4(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData89(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnSZerosuitParalyzerBullet*) {
-    return fn_27_148BD0(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData82(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFoxLandMaster*) {
-    return fn_27_1484BC(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData51(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFoxLandMasterShell*) {
     return g_ftCommonDataAccesser.getWeaponData<wnFoxLandMasterShellData>(subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPikachuThunderJolt2*) {
-    return fn_27_1480CC(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData31(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPikachuThunderJolt*) {
-    return fn_27_148050(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData30(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnSheikNeedleHave*) {
-    return fn_27_148CE8(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData86(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPopoIceShot*) {
-    return fn_27_1491DC(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData105(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPokeFushigisouSeed*) {
     return g_ftCommonDataAccesser.getWeaponData<wnPokeFushigisouSeedData>(subKind, resourceGroup);
@@ -184,7 +161,7 @@ inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, co
     return g_ftCommonDataAccesser.getWeaponData<wnDummyFighterData>(subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPeachKinopio*) {
-    return fn_27_148F64(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData98(static_cast<ftKind>(subKind), resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnLinkBow*) {
     return g_ftCommonDataAccesser.getWeaponData<wnLinkBowData>(subKind, resourceGroup);
@@ -193,7 +170,7 @@ inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, co
     return g_ftCommonDataAccesser.getWeaponData<wnToonLinkBowData>(subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnPitBow*) {
-    return fn_27_149064(&g_ftCommonDataAccesser, subKind, resourceGroup);
+    return g_ftCommonDataAccesser.getWeaponData100(static_cast<ftKind>(subKind), resourceGroup);
 }
 
 // Class info for one article kind: registers itself in the class info table during static initialization

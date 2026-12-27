@@ -355,14 +355,11 @@ struct ftSheikArticleKind : wnArticleKindInfo {
 
 // The data blocks of the held needle, the chain and the vanish come from the common data accessor of sora_melee (only
 // declared here).
-extern "C" void* fn_27_148CE8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148D7C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148D90(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnSheikNeedle, const wnSheikNeedleData, 0, ftSheikArticleKind, getWeaponData<wnSheikNeedleData>)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnSheikNeedleHave, wnSheikNeedleHaveData, 1, ftSheikArticleKind, fn_27_148CE8)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnSheikIronWire, wnSheikIronWireData, 2, ftSheikArticleKind, fn_27_148D7C)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnSheikFusin, wnSheikFusinData, 3, ftSheikArticleKind, fn_27_148D90)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnSheikNeedleHave, wnSheikNeedleHaveData, 1, ftSheikArticleKind, getWeaponData86)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnSheikIronWire, wnSheikIronWireData, 2, ftSheikArticleKind, getWeaponData87)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnSheikFusin, wnSheikFusinData, 3, ftSheikArticleKind, getWeaponData88)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnZeldaLightingBow, const wnZeldaLightingBowData, 4, ftSheikArticleKind, getWeaponData<wnZeldaLightingBowData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnZeldaLightingBowArrow, const wnZeldaLightingBowArrowData, 5, ftSheikArticleKind, getWeaponData<wnZeldaLightingBowArrowData>)
 

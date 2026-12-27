@@ -247,16 +247,12 @@ struct ftMarioArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_147C9C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_147D34(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_147D4C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_147D7C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER(inline, wnMarioMantle, wnMarioMantleData, 0, ftMarioArticleKind, fn_27_147D34)
-FT_DEFINE_ARTICLE_HOLDER(, wnMarioFireball, wnMarioFireballData, 1, ftMarioArticleKind, fn_27_147C9C)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnMarioPump, wnMarioPumpData, 2, ftMarioArticleKind, fn_27_147D4C)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnMarioHugeFlame, wnMarioHugeFlameData, 3, ftMarioArticleKind, fn_27_147D7C)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnMarioMantle, wnMarioMantleData, 0, ftMarioArticleKind, getWeaponData8)
+FT_DEFINE_ARTICLE_HOLDER(, wnMarioFireball, wnMarioFireballData, 1, ftMarioArticleKind, getWeaponData7)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnMarioPump, wnMarioPumpData, 2, ftMarioArticleKind, getWeaponData9)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnMarioHugeFlame, wnMarioHugeFlameData, 3, ftMarioArticleKind, getWeaponData11)
 
 // ---- the articles of Mario and their mediator -----------------------------------------------------------------------
 

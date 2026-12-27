@@ -6,6 +6,7 @@
 
 #include <StaticAssert.h>
 #include <types.h>
+#include <ft/ft_kind.h>
 #include <gm/gm_lib.h>
 #include <memory.h>
 #include <so/so_array.h>
@@ -119,5 +120,7 @@ public:
     void remove(int resId, u32 flags, int unk);
     void removeAll();
     void addKirbyResource(ftSlot* other);
+    int getResId(int type, ftKind kind, u32 colorNo) const;
+    u32 getKirbyModelResId(ftKind kind, int copyKind) const;
 };
 static_assert(sizeof(ftSlot) == 0x4d4, "Class is wrong size!");

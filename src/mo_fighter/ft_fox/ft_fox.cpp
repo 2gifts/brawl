@@ -133,15 +133,12 @@ struct ftFoxArticleKind : wnArticleKindInfo {
 // order in the module; only declared here).
 // BYTES: the link map names these ftCommonDataAccesser::getWeaponData51/48/49, but sora_melee's
 // ft_common_data_accesser.cpp still defines them under these fn_27_ names; renaming must happen there first.
-extern "C" void* fn_27_1484BC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148380(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148414(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER(inline, wnFoxBlaster, wnFoxBlasterData, 0, ftFoxArticleKind, fn_27_148380)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnFoxBlasterBullet, wnFoxBlasterBulletData, 1, ftFoxArticleKind, fn_27_148414)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnFoxBlaster, wnFoxBlasterData, 0, ftFoxArticleKind, getWeaponData48)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnFoxBlasterBullet, wnFoxBlasterBulletData, 1, ftFoxArticleKind, getWeaponData49)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnFoxIllusion, const wnFoxIllusionData, 2, ftFoxArticleKind, getWeaponData<wnFoxIllusionData>)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnFoxLandMaster, wnFoxLandMasterData, 3, ftFoxArticleKind, fn_27_1484BC)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnFoxLandMaster, wnFoxLandMasterData, 3, ftFoxArticleKind, getWeaponData51)
 
 ftFox::ftFox(s32 entryId,
                  Heaps::HeapType instHeap,

@@ -55,6 +55,9 @@ public:
     void syncKirbyResource(int slotIndex);
     void removeSlot(int slotIndex);
     void set2PGamesFlexHeapLayout();
+    u32 getEntryResId(ftKind kind, u32 colorNo) const;
+    u32 getResultResId(ftKind kind, u32 colorNo) const;
+    u32 getKirbyBinId(ftKind kind) const;
 
     inline static ftSlotManager* getInstance() { return g_ftSlotManager; }
 };

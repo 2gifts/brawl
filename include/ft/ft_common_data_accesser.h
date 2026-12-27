@@ -22,7 +22,8 @@ struct soAnimCmdDisguiseList {
 struct ftData {
     ftMotionData* motionData;
     ftVisibilityData* visibilityData;
-    u8 unk8[0xC]; // HYPOTHESIS: possibly the attribute, SSE attribute and misc-section pointers (matches the moveset header order at 0x8/0xC/0x10)
+    struct ftParam* params[2]; // the attributes, one block per parameter variation
+    struct ftParamEtc* paramEtc;
     ftStatusData* statusData;
     void* uniqStatusData; // 0x18: character-specific soStatusData table, UniqueStatusCount entries
 #ifdef FT_FIGHTER_FIELDS
@@ -78,7 +79,7 @@ struct ftData {
         };
 #endif
     };
-    void* extendParam[6];
+    void* extendParam[6]; // HYPOTHESIS: as many as the fighter has (Kirby reads up to number 61)
 #ifdef FT_DATA_SIMPLE_ARTICLE_DATA
     u8 unk94[0x34];
     // HYPOTHESIS: the fighter's simple-article data (ftSnake::activeArticle12 passes it to the copy-ability process).
@@ -177,6 +178,8 @@ struct ftCommonData {
     ftCommonParamFloat commonFloatParams[2];
     ftCommonParamInt commonIntParams[2];
     ftCommonParamIndefinite commonIndefiniteParams[2];
+
+    void setup();
 };
 
 struct wnSimpleData;
@@ -317,6 +320,7 @@ public:
     template <class Data> const Data* getWeaponData(int kind, bool* resourceGroup) const;
     // HYPOTHESIS: parameter types of the methods below follow the register use and callers (the module map has none).
     static void setupCommon(ftDataCommon* dataCommon);
+    static void setupDat(ftKind kind, const ftData* data);
     static bool isValidDat(ftKind kind);
     static void reset(ftKind kind);
     static void reset();
@@ -362,21 +366,62 @@ public:
     void* getWeaponData3(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData4(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData5(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData7(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData8(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData9(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData11(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData14(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData15(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData18(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData24(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData30(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData31(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData32(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData38(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData40(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData42(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData43(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData48(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData49(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData51(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData53(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData54(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData56(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData57(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData66(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData68(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData73(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData75(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData76(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData77(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData82(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData86(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData87(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData88(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData89(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData90(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData91(ftKind kind, bool* resourceGroup) const;  // HYPOTHESIS: Lucas PK Flash
     void* getWeaponData92(ftKind kind, bool* resourceGroup) const;  // HYPOTHESIS: Lucas PK Fire
     void* getWeaponData93(ftKind kind, bool* resourceGroup) const;  // HYPOTHESIS: Lucas PK Thunder
     void* getWeaponData94(ftKind kind, bool* resourceGroup) const;  // HYPOTHESIS: Lucas PK Thunder bolt
     void* getWeaponData95(ftKind kind, bool* resourceGroup) const;  // HYPOTHESIS: Lucas PK Starstorm
     void* getWeaponData96(ftKind kind, bool* resourceGroup) const;  // HYPOTHESIS: Lucas Rope Snake
+    void* getWeaponData97(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData98(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData99(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData100(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData101(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData102(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData103(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData104(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData105(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData106(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData107(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData108(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData109(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData116(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData117(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData118(ftKind kind, bool* resourceGroup) const;
     void* getWeaponData121(ftKind kind, bool* resourceGroup) const; // HYPOTHESIS: Ness PK Flash
     void* getWeaponData122(ftKind kind, bool* resourceGroup) const; // HYPOTHESIS: Ness PK Fire
     void* getWeaponData123(ftKind kind, bool* resourceGroup) const; // HYPOTHESIS: Ness PK Thunder
@@ -387,6 +432,8 @@ public:
     void* getWeaponData128(ftKind kind, bool* resourceGroup) const; // Meta Knight Mantle
     void* getWeaponData129(ftKind kind, bool* resourceGroup) const; // HYPOTHESIS: Sonic spring (gimmick jump)
     void* getWeaponData130(ftKind kind, bool* resourceGroup) const; // HYPOTHESIS: Super Sonic
+    void* getWeaponData132(ftKind kind, bool* resourceGroup) const;
+    void* getWeaponData135(ftKind kind, bool* resourceGroup) const;
 };
 
 template <>
