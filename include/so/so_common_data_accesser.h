@@ -57,7 +57,11 @@ struct soStatusData {
     u32 m_cancelKind : 3; // HYPOTHESIS: nonzero lets ftCancelModuleImpl re-enable transition group 10 on status change
     u32 unkC_11 : 8;
     u32 m_isFixSituation : 1; // HYPOTHESIS: soSituationModuleImpl passes it to setKind as the fixed flag
-    u32 unkC_20 : 12;
+    u32 unkC_20 : 2;
+    u32 m_isKeepCatch : 1; // HYPOTHESIS: soCollisionCatchModuleImpl keeps its parts on a status change when it is set
+    u32 unkC_23 : 5;
+    u32 unkC_28 : 1;
+    u32 unkC_29 : 3;
 #endif
 };
 struct ftStatusData : public soStatusData { };

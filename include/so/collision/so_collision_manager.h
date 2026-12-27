@@ -38,7 +38,9 @@ public:
     virtual void processCollision();
     virtual ~soCollisionManager();
 #else
-    u8 unk40[0x894];
+    u8 unk40[0x74];
+    u32 m_flags; // HYPOTHESIS: 0x40 turns the catch check off
+    u8 unkB8[0x81C];
     soEventManageModuleImpl unk8D4;
     u8 unk8E8[0xC20];
 #endif
@@ -46,6 +48,10 @@ public:
     soCollisionManager();
 
     soEventManageModule& getEventManageModule() { return unk8D4; }
+
+#ifndef SO_COLLISION_MANAGER_IMPL
+    u32 getFlags() const { return m_flags; }
+#endif
 
     static soCollisionManager* get() {
         if (!g_soCollisionManager)
