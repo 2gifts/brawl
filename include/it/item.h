@@ -756,6 +756,9 @@ static_assert(sizeof(BaseItem) == 0x3d60, "Class is wrong size!");
 
 class itCustomizerInterface : public utUnCopyable, public soNullable {
 public:
+#ifdef IT_MANAGER_IMPL
+    itCustomizerInterface(bool isNull = false) : soNullable(isNull) { }
+#endif
     virtual ~itCustomizerInterface() {}
     virtual void onConstruct(BaseItem* item);
     virtual void onDestruct(BaseItem* item);
@@ -824,12 +827,20 @@ static_assert(sizeof(itCustomizerInterface) == 12, "Class is wrong size!");
 template <class T>
 class itCustomizer : public itCustomizerInterface {
 public:
+#ifdef IT_MANAGER_IMPL
+    // HYPOTHESIS: one guarded static object per customizer type.
+    static T unk0;
+    itCustomizer(bool isNull = false) : itCustomizerInterface(isNull) { }
+#endif
     virtual ~itCustomizer() {}
     static T* getInstance();
 };
 
 class itNullCustomizer : public itCustomizer<itNullCustomizer> {
 public:
+#ifdef IT_MANAGER_IMPL
+    itNullCustomizer() : itCustomizer<itNullCustomizer>(true) { }
+#endif
     virtual ~itNullCustomizer();
 
     static itNullCustomizer* getInstance();
