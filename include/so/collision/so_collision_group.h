@@ -10,8 +10,8 @@
 class soCollisionGroup {
 #if defined(SO_COLLISION_GROUP_ALIGNED) && defined(SO_COLLISION_GROUP_MEMBERWISE_PAIRS)
     // MATCH-ONLY: like the member-wise layout below, but the eight word pairs that the original copies as one
-    // two-word aggregate (loads of both words before the stores) are spelled out as such. Only
-    // gr_adventure_block_mng.cpp asks for this form; field meanings are unknown.
+    // two-word aggregate (loads of both words before the stores) are spelled out as such; field
+    // meanings are unknown.
     struct WordPair {
         u32 a, b;
     };

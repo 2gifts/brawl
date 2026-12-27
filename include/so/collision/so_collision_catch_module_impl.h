@@ -18,12 +18,6 @@
 class soModuleAccesser;
 class soStatusData;
 
-// HYPOTHESIS: partial view of soStatusData (the real definition is empty in the headers)
-struct soCollisionCatchStatusDataView {
-    char _0[0xc];
-    u32 : 22;
-    u32 m_keepCatch : 1;
-};
 class acAnimCmd;
 
 class soCollisionCatchModule {
@@ -78,7 +72,7 @@ public:
     virtual bool isCatch(u32 partIndex);
     virtual float getSize(u32 partIndex);
     virtual void setSize(u32 partIndex, float size);
-    virtual float getPosX() { return m_posX; }
+    virtual float getPosX();
     virtual Vec3f getCenterPos(u32 partIndex);
     virtual soCollisionCatchData* getData(u32 partIndex) const;
     virtual void update(float posX, float scale, float lr);
@@ -88,10 +82,6 @@ public:
 
     virtual bool isObserv(char unitId) { return unitId == 6; }
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-        if (!reinterpret_cast<const soCollisionCatchStatusDataView*>(statusData)->m_keepCatch) {
-            clearAll();
-        }
-    }
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(soCollisionCatchModuleImpl) == 0xE4, "Class is wrong size!");

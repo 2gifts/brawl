@@ -213,24 +213,9 @@ mo_melee/sora_melee/so/collision/so_collision_catch_part.cpp:
 	.rodata     start:0x000004F8 end:0x00000508
 
 mo_melee/sora_melee/so/collision/so_collision_catch_module_impl.cpp:
-	.text       start:0x0004B184 end:0x0004CB08
+	.text       start:0x0004B184 end:0x0004D800
 	.rodata     start:0x00000508 end:0x00000520
 	.data       start:0x00004510 end:0x00004908
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionGroup_1.cpp:
-	.text       start:0x0004CB08 end:0x0004CBD0
-
-mo_melee/sora_melee/so/so_array_vector_abstract_value_soCollisionGroup.cpp:
-	.text       start:0x0004CBD0 end:0x0004D77C
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_16soCollisionGroup_4D77C.cpp:
-	.text       start:0x0004D77C end:0x0004D7B0
-
-mo_melee/sora_melee/so/so_array_vector_thunks_16soCollisionGroup_1.cpp:
-	.text       start:0x0004D7B0 end:0x0004D7D8
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_16soCollisionGroup_4D7D8.cpp:
-	.text       start:0x0004D7D8 end:0x0004D7E0
 
 mo_melee/sora_melee/so/collision/so_collision_search_part.cpp:
 	.text       start:0x0004D800 end:0x0004DCA4

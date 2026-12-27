@@ -36,6 +36,10 @@ CC008000:WGPIPE
 // Modding
 27,5,73648:g_commonSndGroupOverrideName
 27,5,736B0:g_commonSndGroupHeapLevels
+27,1,4DFF8:__dt__50soEventPresenter<30soCollisionSearchEventObserver>Fv
+27,1,4E63C:getData__27soCollisionSearchModuleImplCFUl
+27,1,4E670:update__27soCollisionSearchModuleImplFff
+27,1,4EDC0:invalidLog__27soCollisionSearchModuleImplFP14soCollisionLogUl
 27,1,14FB50:__sinit_\ft_area_module_impl_cpp
 27,1,224AF4:getItemPac__5StageFPP9gfArchivePP9gfArchive6itKindiPP9gfArchivePP21itCustomizerInterface
 27,1,224B08:getDestroyBossParamCommon__5StageFUlii
@@ -20415,7 +20419,7 @@ CC008000:WGPIPE
 27,1,7DEF4:check__27soCollisionSearchModuleNullFv
 27,1,7DEFC:checkLog__27soCollisionSearchModuleNullFv
 27,1,7DF00:update__27soCollisionSearchModuleNullFff
-27,1,7DF04:getData__27soCollisionSearchModuleNullFUl
+27,1,7DF04:getData__27soCollisionSearchModuleNullCFUl
 27,1,7DF0C:setPos__27soCollisionSearchModuleNullFiP5Vec3fP5Vec3f
 27,1,7DF10:setSize__27soCollisionSearchModuleNullFUlf
 27,1,7DF14:getSize__27soCollisionSearchModuleNullFUl
@@ -39848,6 +39852,8 @@ CC008000:WGPIPE
 27,5,32A8:__RTTI__46soEventUnitWrapper<24soSituationEventObserver>
 27,5,33B0:__vt__17soSituationModule
 27,5,33F0:__RTTI__17soSituationModule
+27,5,3418:__vt__26soArrayVector<8clTarget,7>
+27,5,34F8:__RTTI__26soArrayVector<8clTarget,7>
 27,5,3500:__vt__32soArrayVectorAbstract<8clTarget>
 27,5,35D0:__RTTI__32soArrayVectorAbstract<8clTarget>
 27,5,3608:__RTTI__18soArray<8clTarget>
