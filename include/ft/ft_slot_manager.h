@@ -21,7 +21,7 @@ public:
         int m_refCount;
         int m_heapNo;
         u8 m_kindCount;
-        u8 m_kinds[7];
+        u8 m_kinds[4];
     };
 
     // HYPOTHESIS: the resource ids of one file kind, by fighter, then those of the Pokemon Trainer's own parts.
