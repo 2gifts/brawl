@@ -98,14 +98,8 @@ public:
     void removeMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, bool cancel);
     bool isFinish(ftKind kind, int p2, int p3, int resourceType, u32 p5, u32 checkSound);
     bool isFinishMask(ftKind kind, int p2, int p3, u32 mask, u32 p5, u32 checkSound);
-    bool req(ftKind kind, int p2, int p3, int resourceType, u8 p5, srHeapType heap, bool p7, bool p8);
-    u32 reqMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, srHeapType heap, bool p7, bool p8);
-#ifdef FT_SLOT_UNIT
-    // HYPOTHESIS: what ft_slot.cpp really passes: a second heap (not a bool) after the first one, and flags that the
-    // int parameters of ftSlot::load and ftSlot::remove hand over unconverted.
-    u32 reqMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, srHeapType heap, srHeapType subHeap, int p8);
-    void removeMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, int cancel);
-#endif
+    bool req(ftKind kind, int p2, int p3, int resourceType, u8 p5, srHeapType heap, srHeapType subHeap, bool p8);
+    u32 reqMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, srHeapType heap, srHeapType subHeap, bool p8);
     void reqItem(ftKind kind);
     void comp(ftDataTaskResource* task);
     bool removeResourceTask(ftDataTask* task, bool cancel);
@@ -271,7 +265,7 @@ public:
     bool isTeamAttack() const { return static_cast<u8>(m_isTeamAttack); }
     bool isWaitingDraw() const { return static_cast<u8>(m_isWaitingDraw); }
 #endif
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(FT_SLOT_UNIT)
     bool isUnk6c_80() const { return static_cast<u8>(unk6c_80); }
     bool isGameStarted() const { return static_cast<u8>(m_isGameStarted); }
 #endif
@@ -321,7 +315,7 @@ public:
     void start();
     void quitGame();
     // HYPOTHESIS: the parameters, from the arguments the stage loader and scMemoryChange pass (the map has none).
-    int addSlot(int characterKind, int colorFileNo, int resId, u32 playerId);
+    int addSlot(gmCharacterKind characterKind, u8 colorFileNo, u8 instanceNo, int slotNo);
 #ifdef FT_MANAGER_LOADER_ARGS
     // HYPOTHESIS: the argument the stage loader passes (the map name shows a bool); only units that call with it opt
     // in to this view.

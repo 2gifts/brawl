@@ -17,10 +17,14 @@ void fn_27_11D534(ftSlot* slot, u8 instanceNo);
 void fn_27_11EF98(ftSlot* slot, const ftSlot* other);
 void fn_27_11F4E0(ftSlot* slot, ftSlot* other);
 void fn_27_11F698(ftSlot* slot, int slotNo, ftKind kind, int heapNo, int index);
-void fn_27_11F8F0(ftSlot* slot, u32 mask, int cancel);
+void fn_27_11F8F0(ftSlot* slot, u32 mask, bool cancel);
 // HYPOTHESIS: ftSlot::process (unnamed in sora_melee).
 void fn_27_120304(ftSlot* slot);
 int fn_27_1219B4(ftSlotManager* manager, gmCharacterKind kind, int heapNo);
+void fn_27_11FD4C(ftSlot* slot, int type, ftKind kind, u32 colorNo, u32 resId, int slotNo);
+bool fn_27_120DCC(ftSlot* slot);
+int fn_27_12131C(ftSlotManager* manager, gmCharacterKind kind, u32 costumeId, int no, u32 flags, int slotNo, int start);
+void fn_27_1220DC(ftSlotManager* manager, int slotNo, int kirbySlotNo, int type, ftKind kind, u32 colorNo, u32 resId);
 }
 
 // The Alloys (every one of them shares the slots from the fifth on).
@@ -146,8 +150,8 @@ static inline void releaseFlexHeap(ftSlotManager* manager, int heapNo) {
 }
 
 void fn_27_11CDDC(ftSlot* slot) {
-    fn_27_11F8F0(slot, 0xE00, 0);
-    slot->remove(0xFF, 0xFFFFFFFF, 0);
+    fn_27_11F8F0(slot, 0xE00, false);
+    slot->remove(0xFF, 0xFFFFFFFF, false);
     slot->unk158 = 0;
     slot->unk15D = 1;
     slot->unk4 = 0;
@@ -171,9 +175,9 @@ void fn_27_11CDDC(ftSlot* slot) {
 }
 
 void ftSlot::removeAll() {
-    fn_27_11F8F0(this, 0xE00, 1);
+    fn_27_11F8F0(this, 0xE00, true);
     m_kirbyOrders.clear();
-    remove(0xFF, 0xFFFFFFFE, 1);
+    remove(0xFF, 0xFFFFFFFE, true);
     m_resources.clear();
     unk15F = 1;
 }
@@ -204,7 +208,7 @@ static inline u32 getInstanceFlags(const ftSlot::Instance* instance) {
     return instance->m_flags;
 }
 
-void ftSlot::load(int no, u32 flags, int p3) {
+void ftSlot::load(int no, u32 flags, bool p3) {
     if (unk15F != 1) {
         u32 loaded = getInstanceFlags(&m_instances[no]);
         flags &= ~loaded;
@@ -215,7 +219,7 @@ void ftSlot::load(int no, u32 flags, int p3) {
             if ((int)flags & 0x12) {
                 loaded |= g_ftDataProvider->reqMask(m_instances[no].m_kind, m_slotNo, m_slotNo, flags & 0x12, m_costumeId, getFlexHeap0(g_ftSlotManager, unk170), m_resourceHeapType, p3);
             }
-            loaded |= g_ftDataProvider->reqMask(m_instances[no].m_kind, m_slotNo, m_slotNo, flags & ~0x13, m_costumeId, m_resourceHeapType, m_resourceHeapType, (int)(isZako(m_characterKind) != true));
+            loaded |= g_ftDataProvider->reqMask(m_instances[no].m_kind, m_slotNo, m_slotNo, flags & ~0x13, m_costumeId, m_resourceHeapType, m_resourceHeapType, isZako(m_characterKind) != true);
             unk4 = 1;
         }
         m_instances[no].m_flags = loaded;
@@ -239,12 +243,12 @@ void fn_27_11D534(ftSlot* slot, u8 no) {
     case Character_PokeLizardon_Trainer:
     case Character_PokeZenigame_Trainer:
     case Character_PokeFushigisou_Trainer:
-        slot->load(3, 9, 0);
+        slot->load(3, 9, false);
         for (u8 i = 0; i < 3; i++) {
             if (i == no) {
-                slot->load(i, 9, 0);
+                slot->load(i, 9, false);
             } else {
-                slot->load(i, 1, 0);
+                slot->load(i, 1, false);
             }
         }
         pushOrder(slot, 3, 0x1F2);
@@ -253,19 +257,19 @@ void fn_27_11D534(ftSlot* slot, u8 no) {
         }
         break;
     case Character_IceClimber:
-        slot->load(no, 9, 0);
+        slot->load(no, 9, false);
         pushOrder(slot, no, 0x12);
         break;
     default:
         for (u8 i = 0; i < slot->unk158; i++) {
             if (slot->m_instances[i].unk50 & 0x40) {
                 if (no == i) {
-                    slot->load(i, 0xD, 0);
+                    slot->load(i, 0xD, false);
                 } else {
-                    slot->load(i, 1, 0);
+                    slot->load(i, 1, false);
                 }
             } else {
-                slot->load(i, 9, 0);
+                slot->load(i, 9, false);
             }
             pushOrder(slot, i, 0x12);
             if (slot->m_instances[i].unk50 & 8) {
@@ -304,15 +308,15 @@ void ftSlot::loadBootResource2ndary(int no) {
     case Character_PokeLizardon_Trainer:
     case Character_PokeZenigame_Trainer:
     case Character_PokeFushigisou_Trainer:
-        load(no, 0xE0, 0);
+        load(no, 0xE0, false);
         pushOrder(this, no, 0x100);
         break;
     default:
         if (!(m_instances[no].unk50 & 0x20)) {
             if (!(m_instances[no].unk50 & 1)) {
-                load(no, 0xA0, 0);
+                load(no, 0xA0, false);
             }
-            load(no, 0x40, 0);
+            load(no, 0x40, false);
         }
         if (!(m_instances[no].unk50 & 2)) {
             pushOrder(this, no, 0x100);
@@ -324,54 +328,19 @@ void ftSlot::loadBootResource2ndary(int no) {
     }
 }
 
-// HYPOTHESIS: a view of the slot layout: the request flag at +0x4, the per-instance records (0x54 bytes from +0x8) and
-// the eight Kirby copy resource records (0x30 bytes from +0x310).
-struct ftSlotKirbyResourceView {
-    struct {
-        u32 m_resId;
-        u32 unk4;
-    } m_res[4];
-    int m_kind; // +0x20
-    int unk24;
-    int m_state; // +0x28, -1 when unused
-    bool m_isCopySetup; // +0x2C
-    char _2d[3];
-};
-
-struct ftSlotView {
-    void* m_vtable;
-    int m_isRequested; // +0x4
-    struct {
-        ftKind m_kind; // +0x8
-        u32 m_flags; // +0xC
-        char _8[0x4C];
-    } m_instances[9];
-    char _2fc[0x14];
-    ftSlotKirbyResourceView m_kirbyResources[8]; // +0x310
-};
-
-static inline ftSlotView* getView(ftSlot* slot) {
-    return reinterpret_cast<ftSlotView*>(slot);
-}
-
-static inline const ftSlotView* getView(const ftSlot* slot) {
-    return reinterpret_cast<const ftSlotView*>(slot);
-}
-
 // The first loaded resource id of a Kirby copy record (0xFFFF if none).
-static inline u32 getKirbyResId(ftSlotView* view, u8 index) {
+static inline u32 getKirbyResId(ftSlot* slot, u8 index) {
     for (int i = 0; i < 4; i++) {
-        if (view->m_kirbyResources[index].m_res[i].m_resId != 0xFFFF) {
-            return view->m_kirbyResources[index].m_res[i].m_resId;
+        if (slot->m_kirbyResources[index].m_res[i].m_resId != 0xFFFF) {
+            return slot->m_kirbyResources[index].m_res[i].m_resId;
         }
     }
     return 0xFFFF;
 }
 
-
 void ftSlot::pushItem(int index) {
-    g_ftDataProvider->reqItem(getView(this)->m_instances[index].m_kind);
-    getView(this)->m_isRequested = 1;
+    g_ftDataProvider->reqItem(m_instances[index].m_kind);
+    unk4 = 1;
 }
 
 // The flexible heap belongs to another heap user already.
@@ -448,12 +417,12 @@ void fn_27_11EF98(ftSlot* slot, const ftSlot* other) {
     }
 }
 
-static inline void removeInstanceMask(ftSlot* slot, int no, u32 mask, int cancel) {
+static inline void removeInstanceMask(ftSlot* slot, int no, u32 mask, bool cancel) {
     g_ftDataProvider->removeMask(slot->m_instances[no].m_kind, slot->m_slotNo, slot->m_slotNo, mask & ~0xE00, slot->m_costumeId, cancel);
     slot->m_instances[no].m_flags &= ~mask;
 }
 
-void ftSlot::remove(int no, u32 flags, int cancel) {
+void ftSlot::remove(int no, u32 flags, bool cancel) {
     if ((u32)no == 0xFF) {
         for (u8 i = 0; i < unk158; i++) {
             remove(i, flags, cancel);
@@ -503,7 +472,7 @@ void fn_27_11F4E0(ftSlot* slot, ftSlot* other) {
     }
 }
 
-void fn_27_11F8F0(ftSlot* slot, u32 mask, int cancel) {
+void fn_27_11F8F0(ftSlot* slot, u32 mask, bool cancel) {
     for (u8 i = 0; i < 8; i++) {
         if (slot->m_kirbyResources[i].m_state != -1) {
             g_ftDataProvider->removeMask(slot->m_kirbyResources[i].m_kind, slot->m_slotNo, slot->m_kirbyResources[i].m_state, mask & slot->m_kirbyResources[i].m_flags, slot->m_costumeId, cancel);
@@ -518,7 +487,7 @@ void fn_27_11F8F0(ftSlot* slot, u32 mask, int cancel) {
 int ftSlot::getKirbyResourceCount() {
     int count = 0;
     for (u32 i = 0; i < 8; i++) {
-        if (getView(this)->m_kirbyResources[(u8)i].m_state != -1 && getKirbyResId(getView(this), i) != 0xFFFF) {
+        if (m_kirbyResources[(u8)i].m_state != -1 && getKirbyResId(this, i) != 0xFFFF) {
             count++;
         }
     }
@@ -528,9 +497,9 @@ int ftSlot::getKirbyResourceCount() {
 int ftSlot::getKirbyResourceKind(int index) {
     int count = 0;
     for (u32 i = 0; i < 8; i++) {
-        if (getView(this)->m_kirbyResources[(u8)i].m_state != -1 && getKirbyResId(getView(this), i) != 0xFFFF) {
+        if (m_kirbyResources[(u8)i].m_state != -1 && getKirbyResId(this, i) != 0xFFFF) {
             if (index == count) {
-                return getView(this)->m_kirbyResources[(u8)i].m_kind;
+                return m_kirbyResources[(u8)i].m_kind;
             }
             count++;
         }
@@ -540,56 +509,39 @@ int ftSlot::getKirbyResourceKind(int index) {
 
 void ftSlot::notifyKirbyCopySetup(int kind) {
     for (u32 i = 0; i < 8; i++) {
-        if (getView(this)->m_kirbyResources[(u8)i].m_state != -1 && kind == getView(this)->m_kirbyResources[(u8)i].m_kind) {
-            getView(this)->m_kirbyResources[(u8)i].m_isCopySetup = true;
+        if (m_kirbyResources[(u8)i].m_state != -1 && kind == m_kirbyResources[(u8)i].m_kind) {
+            m_kirbyResources[(u8)i].m_isCopySetup = true;
         }
     }
 }
 
 void ftSlot::notifyKirbyCopyCancel(int kind) {
     for (u32 i = 0; i < 8; i++) {
-        if (getView(this)->m_kirbyResources[(u8)i].m_state != -1 && kind == getView(this)->m_kirbyResources[(u8)i].m_kind) {
-            getView(this)->m_kirbyResources[(u8)i].m_isCopySetup = false;
+        if (m_kirbyResources[(u8)i].m_state != -1 && kind == m_kirbyResources[(u8)i].m_kind) {
+            m_kirbyResources[(u8)i].m_isCopySetup = false;
         }
     }
 }
 
-// HYPOTHESIS: the fighter manager flag bytes at +0x6C (bit 0x40: game started) and +0x6E (bit 0x04).
-struct ftSlotManagerFlagsView {
-    u8 unk80 : 1;
-    u8 m_isGameStarted : 1;
-    u8 unk20 : 6;
-    u8 unk6d;
-    u8 unk6e_f8 : 5;
-    u8 unk6e_04 : 1;
-    u8 unk6e_03 : 2;
-};
-
-static inline ftSlotManagerFlagsView* getManagerFlags() {
-    return reinterpret_cast<ftSlotManagerFlagsView*>(reinterpret_cast<u8*>(g_ftManager) + 0x6C);
-}
-
 // Every loaded record of the kind (and of the state, unless -1) has its resources in place.
-// HYPOTHESIS: +0x15E is a sound flag of the slot (ignored once the game runs) and +0x174 the slot's resource variation.
-bool ftSlot::isReadyKirbyCopyResource(int kind, int state) {
-    for (u32 i = 0; i < 8; i++) {
-        ftSlotView* view = getView(this);
-        if (view->m_kirbyResources[(u8)i].m_state != -1 && kind == view->m_kirbyResources[(u8)i].m_kind &&
-            (state == -1 || state == view->m_kirbyResources[(u8)i].m_state)) {
-            u8 checkSound = *(reinterpret_cast<u8*>(this) + 0x15E);
-            ftSlotManagerFlagsView* flags = getManagerFlags();
-            if ((bool)flags->m_isGameStarted == true && !flags->unk6e_04) {
+static inline bool isReadyKirbyResource(ftSlot* slot, int kind, int slotNo) {
+    for (u8 i = 0; i < 8; i++) {
+        if (slot->m_kirbyResources[i].m_state != -1 && kind == slot->m_kirbyResources[i].m_kind && (slotNo == -1 || slotNo == slot->m_kirbyResources[i].m_state)) {
+            u8 checkSound = slot->unk15E; // HYPOTHESIS: ignored once the game runs
+            if (g_ftManager->isGameStarted() == true && !g_ftManager->unk6e_04) {
                 checkSound = 0;
             }
-            if (!g_ftDataProvider->isFinishMask((ftKind)view->m_kirbyResources[(u8)i].m_kind,
-                                                *reinterpret_cast<int*>(reinterpret_cast<u8*>(this) + 0x174),
-                                                view->m_kirbyResources[(u8)i].m_state, view->m_kirbyResources[(u8)i].unk24,
-                                                m_costumeId, checkSound)) {
+            // BYTES: the cast through int keeps the kind that was compared above.
+            if (!g_ftDataProvider->isFinishMask((ftKind)(int)slot->m_kirbyResources[i].m_kind, slot->m_slotNo, slot->m_kirbyResources[i].m_state, slot->m_kirbyResources[i].m_flags, slot->m_costumeId, checkSound)) {
                 return false;
             }
         }
     }
     return true;
+}
+
+bool ftSlot::isReadyKirbyCopyResource(int kind, int slotNo) {
+    return isReadyKirbyResource(this, kind, slotNo);
 }
 
 void fn_27_120304(ftSlot* slot) {
@@ -605,7 +557,7 @@ void fn_27_120304(ftSlot* slot) {
     case 2: {
         int count = slot->m_resources.size();
         for (int i = 0; i < count; i++) {
-            slot->load(slot->m_resources.at(i).m_instanceNo, slot->m_resources.at(i).m_flags, 0);
+            slot->load(slot->m_resources.at(i).m_instanceNo, slot->m_resources.at(i).m_flags, false);
         }
         slot->m_resources.clear();
         if (slot->unk4 == 2) {
@@ -638,7 +590,7 @@ void fn_27_120304(ftSlot* slot) {
 
 bool ftSlot::isLoaded(u32 flags) const {
     for (int i = 0; (u8)i < unk158; i++) {
-        if (flags & getView(this)->m_instances[(u8)i].m_flags) {
+        if (flags & m_instances[(u8)i].m_flags) {
             return true;
         }
     }
@@ -718,196 +670,54 @@ void ftSlotManager::process() {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_11F698 {
-struct Entry { s32 a; s32 b; s32 c; char pad[0x24]; };
-extern "C" {
-s32 reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypebb(s32, s32, s32, s32, s32, u8, s32, s32, s32);
-extern s32 g_ftDataProvider;
-void fn_27_11F698(u8* self, s32 a1, s32 a2, void* a3, s32 a4) {
-    u8 i;
-    s32 res;
-    s32 off;
-    u8* slot;
-    s32 mask;
-    s32 t;
-    for (i = 0; i < 8; i++) {
-        off = i * 0x30;
-        slot = self + off;
-        if (a2 == *(s32*)(slot + 0x330) && a1 == *(s32*)(slot + 0x338)) {
-            if (self[0x15F] != 1) {
-                res = 0;
-                mask = ~*(s32*)(slot + 0x334) & 0xE00;
-                if (mask != 0) {
-                    t = mask & 0x600;
-                    if (t != 0) {
-                        res = reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypebb(g_ftDataProvider, a2, *(s32*)(self + 0x174), *(s32*)(self + 0x174), t, self[0x15B], (s32)a3 + 0x20, *(s32*)(self + 0x168), 0);
-                    }
-                    if (mask & 0x800) {
-                        res |= reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypebb(g_ftDataProvider, a2, *(s32*)(self + 0x174), a1, 0x800, self[0x15B], *(s32*)(self + a4 * 0x14 + 0x490), *(s32*)(self + 0x168), 1);
-                    }
-                    (*(Entry*)(self + 0x330 + off)).b |= res;
-                }
-            } else {
-                res = 0;
-            }
+static inline bool isUnused(const ftSlot::KirbyResource& resource) {
+    return resource.m_state == -1;
+}
 
-            if (res != 0) {
-                *(s32*)(self + 4) = 1;
-                return;
+// Requests the resource groups a Kirby copy record does not have yet; the groups requested, 0 if there is nothing to do.
+static inline u32 requestKirbyResource(ftSlot* slot, u8 no, int slotNo, ftKind kind, int heapNo, int index) {
+    u32 requested;
+    if (slot->unk15F != 1) {
+        requested = 0;
+        u32 mask = ~slot->m_kirbyResources[no].m_flags & 0xE00;
+        if (mask != 0) {
+            u32 flexMask = mask & 0x600;
+            if (flexMask != 0) {
+                requested = g_ftDataProvider->reqMask(kind, slot->m_slotNo, slot->m_slotNo, flexMask, slot->m_costumeId, (HeapType)(heapNo + Heaps::FighterKirbyResource1), slot->m_resourceHeapType, false);
             }
-            if ((*(Entry*)(self + 0x330 + off)).c == -1) {
-                *(s32*)(slot + 0x338) = a1;
+            if (mask & 0x800) {
+                requested |= g_ftDataProvider->reqMask(kind, slot->m_slotNo, slotNo, 0x800, slot->m_costumeId, (HeapType)slot->m_kirbyHeaps[index].m_heapId, slot->m_resourceHeapType, true);
+            }
+            ftSlot::KirbyResource& resource = slot->m_kirbyResources[no];
+            resource.m_flags |= requested;
+        }
+    } else {
+        requested = 0;
+    }
+    return requested;
+}
+
+void fn_27_11F698(ftSlot* slot, int slotNo, ftKind kind, int heapNo, int index) {
+    for (u8 i = 0; i < 8; i++) {
+        if (kind == slot->m_kirbyResources[i].m_kind && slotNo == slot->m_kirbyResources[i].m_state) {
+            if (requestKirbyResource(slot, i, slotNo, kind, heapNo, index) != 0) {
+                slot->unk4 = 1;
+            } else if (isUnused(slot->m_kirbyResources[i])) {
+                slot->m_kirbyResources[i].m_state = slotNo;
             }
             return;
         }
     }
-    for (i = 0; i < 8; i++) {
-        u8* slot;
-        s32 off;
-        s32 res;
-        off = i * 0x30;
-        slot = self + off;
-        if (*(s32*)(slot + 0x338) == -1) {
-            if (self[0x15F] != 1) {
-                res = 0;
-                mask = ~*(s32*)(slot + 0x334) & 0xE00;
-                if (mask != 0) {
-                    t = mask & 0x600;
-                    if (t != 0) {
-                        res = reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypebb(g_ftDataProvider, a2, *(s32*)(self + 0x174), *(s32*)(self + 0x174), t, self[0x15B], (s32)a3 + 0x20, *(s32*)(self + 0x168), 0);
-                    }
-                    if (mask & 0x800) {
-                        res |= reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypebb(g_ftDataProvider, a2, *(s32*)(self + 0x174), a1, 0x800, self[0x15B], *(s32*)(self + a4 * 0x14 + 0x490), *(s32*)(self + 0x168), 1);
-                    }
-                    (*(Entry*)(self + 0x330 + off)).b |= res;
-                }
-            } else {
-                res = 0;
-            }
-
-            if (res != 0) {
-                (*(Entry*)(self + 0x330 + off)).a = a2;
-                *(s32*)(slot + 0x338) = a1;
-                *(s32*)(self + 4) = 1;
+    for (u8 i = 0; i < 8; i++) {
+        if (slot->m_kirbyResources[i].m_state == -1) {
+            if (requestKirbyResource(slot, i, slotNo, kind, heapNo, index) != 0) {
+                slot->m_kirbyResources[i].m_kind = kind;
+                slot->m_kirbyResources[i].m_state = slotNo;
+                slot->unk4 = 1;
             }
             return;
         }
     }
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_11FD4C {
-extern "C" void onKirbyResourceLoaded__9ftManagerFii(ftManager*, int, int);
-extern "C" void onKirbyResourceUnLoaded__9ftManagerFii(ftManager*, int, int);
-
-struct EntryPair {
-    unsigned int value;
-    int arg;
-};
-
-struct EntryBlock {
-    char padding[0x310];
-    EntryPair entries[4];
-};
-
-static inline u8 findEntry(char* self, int id) {
-    for (u8 i = 0; i < *(u8*)(self + 0x158); ++i) {
-        if (id == *(int*)(self + i * 0x54 + 8)) {
-            return i;
-        }
-    }
-    return 0xFF;
-}
-
-static inline unsigned int firstValue(EntryBlock* block) {
-    for (int j = 0; j < 4; ++j) {
-        if (block->entries[j].value != 0xFFFF) {
-            return block->entries[j].value;
-        }
-    }
-    return 0xFFFF;
-}
-
-static inline void removeValue(EntryBlock* block, unsigned int value, int arg) {
-    for (unsigned int j = 0; j < 4; ++j) {
-        if (arg == block->entries[j].arg) {
-            block->entries[j].value = value;
-            block->entries[j].arg = -1;
-            return;
-        }
-    }
-}
-
-static inline void addValue(EntryBlock* block, unsigned int value, int arg) {
-    for (int j = 0; j < 4; ++j) {
-        if (block->entries[j].value == 0xFFFF) {
-            block->entries[j].value = value;
-            block->entries[j].arg = arg;
-            return;
-        }
-    }
-}
-
-extern "C" void fn_27_11FD4C(
-    char* self, int kind, int id, unsigned int field,
-    unsigned int value, int arg
-) {
-    switch (kind) {
-    case 8: {
-        char* entry = self + findEntry(self, id) * 0x54 + 8;
-        if (field == 0xC) {
-            *(unsigned int*)(entry + 0x48) = value;
-        } else if (field == 0xD) {
-            *(unsigned int*)(entry + 0x44) = value;
-        } else if (field & 0x80) {
-            *(unsigned int*)(entry + 0x4C) = value;
-        } else {
-            *(unsigned int*)(entry + (u8)field * 4 + 0x14) = value;
-        }
-        break;
-    }
-    case 6:
-        *(unsigned int*)(self + findEntry(self, id) * 0x54 + 0x10) = value;
-        break;
-    case 5:
-        *(unsigned int*)(self + findEntry(self, id) * 0x54 + 0x14) = value;
-        break;
-    case 7:
-        *(unsigned int*)(self + findEntry(self, id) * 0x54 + 0x18) = value;
-        break;
-    case 11: {
-        char* p = self;
-        int found = 0;
-        for (unsigned int i = 0; i < 8; ++i, p += 0x30) {
-            if (id == *(int*)(p + 0x330)) {
-                if (arg == *(int*)(p + 0x338)) {
-                    if (value == 0xFFFF) {
-                        removeValue((EntryBlock*)p, value, arg);
-                    } else {
-                        addValue((EntryBlock*)p, value, arg);
-                    }
-
-                    unsigned int result = firstValue((EntryBlock*)p);
-                    if (result != 0xFFFF) {
-                        onKirbyResourceLoaded__9ftManagerFii(g_ftManager, *(int*)(self + 0x174), id);
-                        goto mark_found;
-                    }
-                } else {
-                mark_found:
-                    found = 1;
-                }
-            }
-        }
-        if (!found) {
-            onKirbyResourceUnLoaded__9ftManagerFii(g_ftManager, *(int*)(self + 0x174), id);
-        }
-        break;
-    }
-    }
-}
 }
 
 static inline u8 findInstance(const ftSlot* slot, ftKind kind) {
@@ -917,6 +727,87 @@ static inline u8 findInstance(const ftSlot* slot, ftKind kind) {
         }
     }
     return 0xFF;
+}
+
+// The first loaded resource id of a Kirby copy record (0xFFFF if none).
+static inline u32 getKirbyResId(const ftSlot::KirbyResource& resource) {
+    for (int i = 0; i < 4; i++) {
+        if (resource.m_res[i].m_resId != 0xFFFF) {
+            return resource.m_res[i].m_resId;
+        }
+    }
+    return 0xFFFF;
+}
+
+static inline void removeKirbyResId(ftSlot::KirbyResource& resource, u32 resId, int slotNo) {
+    for (u32 i = 0; i < 4; i++) {
+        if (slotNo == resource.m_res[i].unk4) {
+            resource.m_res[i].m_resId = resId;
+            resource.m_res[i].unk4 = -1;
+            return;
+        }
+    }
+}
+
+static inline void addKirbyResId(ftSlot::KirbyResource& resource, u32 resId, int slotNo) {
+    for (int i = 0; i < 4; i++) {
+        if (resource.m_res[i].m_resId == 0xFFFF) {
+            resource.m_res[i].m_resId = resId;
+            resource.m_res[i].unk4 = slotNo;
+            return;
+        }
+    }
+}
+
+// HYPOTHESIS: ftSlot::onLoaded: stores the id of a loaded file (0xFFFF: removed) in the slot.
+void fn_27_11FD4C(ftSlot* slot, int type, ftKind kind, u32 colorNo, u32 resId, int slotNo) {
+    switch (type) {
+    case ftDataProvider::Resource_Model: {
+        ftSlot::Instance* instance = &slot->m_instances[findInstance(slot, kind)];
+        if (colorNo == 0xC) {
+            instance->unk48 = resId;
+        } else if (colorNo == 0xD) {
+            instance->unk44 = resId;
+        } else if (colorNo & 0x80) {
+            instance->unk4C = resId;
+        } else {
+            instance->m_motionResIds[(u8)colorNo] = resId;
+        }
+        break;
+    }
+    case ftDataProvider::Resource_Motion:
+        slot->m_instances[findInstance(slot, kind)].m_resIds[0] = resId;
+        break;
+    case ftDataProvider::Resource_Etc:
+        slot->m_instances[findInstance(slot, kind)].m_resIds[1] = resId;
+        break;
+    case ftDataProvider::Resource_MotionEtc:
+        slot->m_instances[findInstance(slot, kind)].m_resIds[2] = resId;
+        break;
+    case ftDataProvider::Resource_KirbyModel: {
+        bool found = false;
+        for (u32 i = 0; i < 8; i++) {
+            if (kind == slot->m_kirbyResources[i].m_kind) {
+                if (slotNo == slot->m_kirbyResources[i].m_state) {
+                    if (resId == 0xFFFF) {
+                        removeKirbyResId(slot->m_kirbyResources[i], resId, slotNo);
+                    } else {
+                        addKirbyResId(slot->m_kirbyResources[i], resId, slotNo);
+                    }
+                    if (getKirbyResId(slot->m_kirbyResources[i]) == 0xFFFF) {
+                        continue;
+                    }
+                    g_ftManager->onKirbyResourceLoaded(slot->m_slotNo, kind);
+                }
+                found = true;
+            }
+        }
+        if (!found) {
+            g_ftManager->onKirbyResourceUnLoaded(slot->m_slotNo, kind);
+        }
+        break;
+    }
+    }
 }
 
 // HYPOTHESIS: 5 to 8 are the etc, motion, motion etc and model files (the getters of ftCommonDataAccesser pass them).
@@ -961,257 +852,199 @@ u32 ftSlot::getKirbyModelResId(ftKind kind, int copyKind) const {
     return 0xFFFF;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_120818 {
-struct CheckObject { virtual void f0(); virtual void f1(); virtual void f2(); virtual s32 check(); };
-extern "C" s32 isFinishMask__14ftDataProviderF6ftKindiiUlUlUl(ftDataProvider*, s32, s32, s32, s32, u8, u8);
-extern "C" s32 isReady__14ftDataProviderFv(ftDataProvider*);
-static inline bool checkSlots(s32 entry, s32 owner, char* obj, u8& k);
-static inline bool checkOthers(s32 entry, s32 owner, s32* sm, s32& j, s32& off, char*& obj, u8& k);
-extern "C" s32 isReadyRemove__6ftSlotFv(char* p) {
-    if (*(s32*)(p + 4) != 0) return 0;
-    if (((CheckObject*)(p + 0x178))->check() > 0 || ((CheckObject*)(p + 0x204))->check() > 0) return 0;
-    if (*(s32*)(p + 0x160) != 6) {
-        s32 entry; u8 k; s32 j; s32 owner; s32* sm; s32 off; char* obj; u8 i;
-        for (i = 0; i < *(u8*)(p + 0x158); ++i) {
-            owner = *(s32*)(p + 0x174);
-            sm = (s32*)g_ftSlotManager;
-            j = 0;
-            off = 0;
-            entry = *(s32*)(p + i * 0x54 + 8);
-            if (!checkOthers(entry, owner, sm, j, off, obj, k)) return 0;
-        }
-    }
-    if (isReady__14ftDataProviderFv(g_ftDataProvider) == 0) return 0;
-    return 1;
-}
-static inline bool checkSlots(s32 entry, s32 owner, char* obj, u8& k) {
-    for (k = 0; k < 8; ++k) {
-        char* slot = obj + k * 0x30;
-        s32 slotOwner = *(s32*)(slot + 0x338);
-        if (slotOwner == -1) continue;
-        if (entry != *(s32*)(slot + 0x330)) continue;
-        if (owner != -1 && owner != slotOwner) continue;
-        u8 flag = *(u8*)(obj + 0x15E);
-        
-        if (((u32)(-((((char*)g_ftManager)[0x6C] >> 6) & 1) | ((((char*)g_ftManager)[0x6C] >> 6) & 1)) >> 31) == 1 && ((((char*)g_ftManager)[0x6E] >> 2) & 1) == 0) flag = 0;
-        if (isFinishMask__14ftDataProviderF6ftKindiiUlUlUl(g_ftDataProvider, *(s32*)(slot + 0x330), *(s32*)(obj + 0x174), slotOwner, *(s32*)(slot + 0x334), *(u8*)(obj + 0x15B), flag) == 0) return false;
-    }
-    return true;
-}
-static inline bool checkOthers(s32 entry, s32 owner, s32* sm, s32& j, s32& off, char*& obj, u8& k) {
-    while (j < sm[1]) {
-        if (j != owner) {
-            obj = (char*)sm[0] + off;
-            if (*(u8*)(obj + 0x15D) == 0 && *(s32*)(obj + 0x160) == 6) {
-                if (!checkSlots(entry, owner, obj, k)) return 0;
-            }
-        }
-        off += 0x4D4;
-        ++j;
-    }
-    return true;
-}
+// Every Kirby slot but the given one has its copy resources of the kind in place.
+static inline int getSlotNo(const ftSlot* slot) {
+    return slot->m_slotNo;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_120A10 {
-
-struct CheckObject { virtual void f0(); virtual void f1(); virtual void f2(); virtual s32 check(); };
-
-extern "C" s32 isFinishMask__14ftDataProviderF6ftKindiiUlUlUl(ftDataProvider*, s32, s32, s32, s32, u8, u8);
-extern "C" s32 isReady__14ftDataProviderFv(ftDataProvider*);
-extern "C" u32 isExistEffect__14ftDataProviderFUlUl(ftDataProvider*, void*, s32);
-
-static inline bool checkSlots(s32 entry, s32 owner, char* obj, u8& k);
-static inline bool checkOthers(s32 entry, s32 owner, s32* sm, s32& j, s32& off, char*& obj, u8& k);
-
-static inline bool checkReady(char* p) {
-    char* obj; s32 off; s32* sm; s32 owner; u8 i; s32 entry; u8 k; s32 j;
-    if (*(s32*)(p + 4) != 0) return 0;
-    if (((CheckObject*)(p + 0x178))->check() > 0 || ((CheckObject*)(p + 0x204))->check() > 0) return 0;
-    if (*(s32*)(p + 0x160) != 6) {
-        for (i = 0; i < *(u8*)(p + 0x158); ++i) {
-            owner = *(s32*)(p + 0x174);
-            sm = (s32*)g_ftSlotManager;
-            j = 0;
-            off = 0;
-            entry = *(s32*)(p + i * 0x54 + 8);
-            if (!checkOthers(entry, owner, sm, j, off, obj, k)) return 0;
-        }
-    }
-    return isReady__14ftDataProviderFv(g_ftDataProvider) != 0;
-}
-
-extern "C" s32 isReady__6ftSlotFv(char* p) {
-    if (!checkReady(p)) return 0;
-    char* e;
-    u8 i;
-    {
-        for (i = 0; i < *(u8*)(p + 0x158); ++i) {
-            e = p + i * 0x54;
-            if ((*(u32*)(e + 0xC) & 2) && isExistEffect__14ftDataProviderFUlUl(g_ftDataProvider, *(void**)((char*)g_ftSlotManager + *(s32*)(e + 8) * 4 + 0x78), 1) == 1) return 0;
-            if ((*(u32*)(e + 0xC) & 0x10) && isExistEffect__14ftDataProviderFUlUl(g_ftDataProvider, *(void**)((char*)g_ftSlotManager + 0x53C), 1) == 1) return 0;
-            if ((*(u32*)(e + 0xC) & 0x1000) && isExistEffect__14ftDataProviderFUlUl(g_ftDataProvider, *(void**)((char*)g_ftSlotManager + *(s32*)(e + 8) * 4 + 0x154), 1) == 1) return 0;
-            if (!(*(u16*)(e + 0x58) & 0x10) && isExistEffect__14ftDataProviderFUlUl(g_ftDataProvider, *(void**)((char*)g_ftSlotManager + *(s32*)(e + 8) * 4 + 0x460), 1) == 1) return 0;
-        }
-        if (*(s32*)(p + 0x160) == 6) {
-            char* slot;
-            u8 k;
-            for (k = 0; k < 8; ++k) {
-                slot = p + k * 0x30;
-                if (*(s32*)(slot + 0x338) != -1) {
-                    if (isFinishMask__14ftDataProviderF6ftKindiiUlUlUl(g_ftDataProvider, *(s32*)(slot + 0x330), *(s32*)(p + 0x174), *(s32*)(slot + 0x338), *(s32*)(slot + 0x334), *(u8*)(p + 0x15B), *(u8*)(p + 0x15E)) == 0) return 0;
-                }
-                if (*(u32*)(slot + 0x334) & 0x400) {
-                    if (isExistEffect__14ftDataProviderFUlUl(g_ftDataProvider, *(void**)((char*)g_ftSlotManager + *(s32*)(slot + 0x330) * 4 + 0x460), 1) == 1) return 0;
+static inline bool isReadyKirbyCopyResourceAll(ftSlot* self, ftKind kind) {
+    int slotNo = getSlotNo(self);
+    ftSlotManager* manager = ftSlotManager::getInstance();
+    for (int i = 0; i < (int)manager->m_slotCount; i++) {
+        if (i != slotNo) {
+            if (manager->m_slots[i].unk15D == 0 && manager->m_slots[i].m_characterKind == Character_Kirby) {
+                if (!isReadyKirbyResource(&manager->m_slots[i], kind, slotNo)) {
+                    return false;
                 }
             }
         }
     }
-    return 1;
+    return true;
 }
 
-static inline bool checkSlots(s32 entry, s32 owner, char* obj, u8& k) {
-    for (k = 0; k < 8; ++k) {
-        char* slot = obj + k * 0x30;
-        s32 slotOwner = *(s32*)(slot + 0x338);
-        if (slotOwner == -1) continue;
-        if (entry != *(s32*)(slot + 0x330)) continue;
-        if (owner != -1 && owner != slotOwner) continue;
-        u8 flag = *(u8*)(obj + 0x15E);
-
-        if (((u32)(-((((char*)g_ftManager)[0x6C] >> 6) & 1) | ((((char*)g_ftManager)[0x6C] >> 6) & 1)) >> 31) == 1 && ((((char*)g_ftManager)[0x6E] >> 2) & 1) == 0) flag = 0;
-        if (isFinishMask__14ftDataProviderF6ftKindiiUlUlUl(g_ftDataProvider, *(s32*)(slot + 0x330), *(s32*)(obj + 0x174), slotOwner, *(s32*)(slot + 0x334), *(u8*)(obj + 0x15B), flag) == 0) return false;
+bool ftSlot::isReadyRemove() {
+    if (unk4 != 0) {
+        return false;
+    }
+    if (m_resources.size() > 0 || m_kirbyOrders.size() > 0) {
+        return false;
+    }
+    if (m_characterKind != Character_Kirby) {
+        for (u8 i = 0; i < unk158; i++) {
+            if (!isReadyKirbyCopyResourceAll(this, m_instances[i].m_kind)) {
+                return false;
+            }
+        }
+    }
+    if (!g_ftDataProvider->isReady()) {
+        return false;
     }
     return true;
 }
 
-static inline bool checkOthers(s32 entry, s32 owner, s32* sm, s32& j, s32& off, char*& obj, u8& k) {
-    while (j < sm[1]) {
-        if (j != owner) {
-            obj = (char*)sm[0] + off;
-            if (*(u8*)(obj + 0x15D) == 0 && *(s32*)(obj + 0x160) == 6) {
-                if (!checkSlots(entry, owner, obj, k)) return 0;
+static inline bool isReadyAll(ftSlot* slot) {
+    if (slot->unk4 != 0) {
+        return false;
+    }
+    if (slot->m_resources.size() > 0 || slot->m_kirbyOrders.size() > 0) {
+        return false;
+    }
+    if (slot->m_characterKind != Character_Kirby) {
+        for (u8 i = 0; i < slot->unk158; i++) {
+            if (!isReadyKirbyCopyResourceAll(slot, slot->m_instances[i].m_kind)) {
+                return false;
             }
         }
-        off += 0x4D4;
-        ++j;
+    }
+    return g_ftDataProvider->isReady() != 0;
+}
+
+bool ftSlot::isReady() {
+    if (!isReadyAll(this)) {
+        return false;
+    }
+    for (u8 i = 0; i < unk158; i++) {
+        if ((m_instances[i].m_flags & 2) && g_ftDataProvider->isExistEffect(g_ftSlotManager->m_resId[m_instances[i].m_kind], 1) == true) {
+            return false;
+        }
+        if ((m_instances[i].m_flags & 0x10) && g_ftDataProvider->isExistEffect(g_ftSlotManager->unk53C, 1) == true) {
+            return false;
+        }
+        if ((m_instances[i].m_flags & 0x1000) && g_ftDataProvider->isExistEffect(g_ftSlotManager->m_finalResId[m_instances[i].m_kind], 1) == true) {
+            return false;
+        }
+        if (!(m_instances[i].unk50 & 0x10) && g_ftDataProvider->isExistEffect(g_ftSlotManager->unk460[m_instances[i].m_kind], 1) == true) {
+            return false;
+        }
+    }
+    if (m_characterKind == Character_Kirby) {
+        for (u8 i = 0; i < 8; i++) {
+            if (m_kirbyResources[i].m_state != -1) {
+                if (!g_ftDataProvider->isFinishMask(m_kirbyResources[i].m_kind, m_slotNo, m_kirbyResources[i].m_state, m_kirbyResources[i].m_flags, m_costumeId, unk15E)) {
+                    return false;
+                }
+            }
+            if ((m_kirbyResources[i].m_flags & 0x400) && g_ftDataProvider->isExistEffect(g_ftSlotManager->unk460[m_kirbyResources[i].m_kind], 1) == true) {
+                return false;
+            }
+        }
     }
     return true;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_120DCC {
-typedef unsigned char u8;
-typedef unsigned int u32;
-
-extern "C" int isExistEffect__14ftDataProviderFUlUl(ftDataProvider*, void*, int);
-
-extern "C" int fn_27_120DCC(char* self) {
-    char* e;
-    u8 count = *(u8*)(self + 0x158);
-    u8 i = 0;
-    for (; i < count; i++) {
-        e = self + i * 0x54;
-        if (*(u32*)(e + 0xC) & 0x1000) {
-            u32 idx = *(u32*)(e + 0x8);
-            void* slot = *(void**)((char*)g_ftSlotManager + 0x154 + idx * 4);
-            return isExistEffect__14ftDataProviderFUlUl(g_ftDataProvider, slot, 0);
+// HYPOTHESIS: an effect of the Final Smash of the slot's fighter is still there.
+bool fn_27_120DCC(ftSlot* slot) {
+    u8 count = slot->unk158;
+    for (u8 i = 0; i < count; i++) {
+        if (slot->m_instances[i].m_flags & 0x1000) {
+            return g_ftDataProvider->isExistEffect(g_ftSlotManager->m_finalResId[slot->m_instances[i].m_kind], 0);
         }
     }
-    return 0;
-}
+    return false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_12131C {
-extern "C" int fn_27_12131C(char* self, int type, unsigned int sub, int sub2, unsigned int mask, int pref, int start) {
-    char* base;
-    int offset;
-    char* e;
-    int i;
-    int count;
-    int inRange;
-
-    if (pref != -1) {
-        inRange = 0;
-        if (type >= 0x2E && type <= 0x31) inRange = 1;
-        if (inRange == 0) {
-            char* p = *(char**)self + pref * 0x4D4;
-            if ((unsigned char)p[0x159] == 0 && type == *(int*)(p + 0x160) && sub == (unsigned char)p[0x15B]) {
-                if (mask == 0 || mask == (mask & *(unsigned int*)(p + sub2 * 0x54 + 0xC))) return pref;
+// HYPOTHESIS: ftSlotManager::searchSlot: a slot of the character and costume without an entry, first with all of the flags loaded.
+int fn_27_12131C(ftSlotManager* manager, gmCharacterKind kind, u32 costumeId, int no, u32 flags, int slotNo, int start) {
+    if (slotNo != -1 && !isZako(kind)) {
+        ftSlot* slot = &manager->m_slots[slotNo];
+        if (slot->unk159 == 0 && kind == slot->m_characterKind && costumeId == slot->m_costumeId) {
+            if (flags == 0 || flags == (flags & slot->m_instances[no].m_flags)) {
+                return slotNo;
             }
         }
     }
-
-    count = *(int*)(self + 4);
-    i = start;
-    for (int j = 0; j < count; j++) {
-        offset = i * 0x4D4;
-        base = *(char**)self;
-        e = base + offset;
-        if ((unsigned char)e[0x159] == 0 && type == *(int*)(e + 0x160) && sub == (unsigned char)e[0x15B]) {
-            if (mask == 0 || mask == (mask & *(unsigned int*)(offset + (base + sub2 * 0x54) + 0xC))) return i;
+    int count = manager->m_slotCount;
+    int index = start;
+    for (int i = 0; i < count; i++) {
+        if (manager->m_slots[index].unk159 == 0 && kind == manager->m_slots[index].m_characterKind && costumeId == manager->m_slots[index].m_costumeId) {
+            if (flags == 0 || flags == (flags & manager->m_slots[index].m_instances[no].m_flags)) {
+                return index;
+            }
         }
-        i++;
-        if (i >= count) i = 0;
+        index++;
+        if (index >= count) {
+            index = 0;
+        }
     }
-
-    inRange = 0;
-    if (type >= 0x2E && type <= 0x31) inRange = 1;
-    i = start;
-    if (inRange != 0) {
-        for (int j = 0; j < count; j++) {
-            base = *(char**)self;
-            e = base + i * 0x4D4;
-            if ((unsigned char)e[0x15D] == 0 && type == *(int*)(e + 0x160) && sub == (unsigned char)e[0x15B]) return i;
-            i++;
-            if (i >= count) i = 0;
+    index = start;
+    if (isZako(kind)) {
+        for (int i = 0; i < count; i++) {
+            if (manager->m_slots[index].unk15D == 0 && kind == manager->m_slots[index].m_characterKind && costumeId == manager->m_slots[index].m_costumeId) {
+                return index;
+            }
+            index++;
+            if (index >= count) {
+                index = 0;
+            }
         }
     } else {
-        for (int j = 0; j < count; j++) {
-            base = *(char**)self;
-            e = base + i * 0x4D4;
-            if ((unsigned char)e[0x159] == 0 && type == *(int*)(e + 0x160) && sub == (unsigned char)e[0x15B]) return i;
-            i++;
-            if (i >= count) i = 0;
+        for (int i = 0; i < count; i++) {
+            if (manager->m_slots[index].unk159 == 0 && kind == manager->m_slots[index].m_characterKind && costumeId == manager->m_slots[index].m_costumeId) {
+                return index;
+            }
+            index++;
+            if (index >= count) {
+                index = 0;
+            }
         }
     }
     return -1;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_1220DC {
-extern "C" void fn_27_11FD4C(char*, int, int, unsigned int, unsigned int, int);
-extern "C" void fn_27_1220DC(char* self, int index, int arg, unsigned int kind, int id, unsigned int field, unsigned int value) {
-    switch (kind) {
-    case 15: *(unsigned int*)(self + 0x74) = value; return;
-    case 1: *(unsigned int*)(self + id * 4 + 0x78) = value; return;
-    case 4: *(unsigned int*)(self + 0x53c) = value; return;
-    case 13:
-        if (id == 12) {
-            if (field == 12) *(unsigned int*)(self + 0x340) = value;
-            else if (field == 13) *(unsigned int*)(self + 0x33c) = value;
-            else if (field & 0x80) *(unsigned int*)(self + 0x344) = value;
-            else *(unsigned int*)(self + (unsigned char)field * 4 + 0x30c) = value;
-        } else *(unsigned int*)(self + id * 4 + 0x230) = value;
-        return;
-    case 14:
-        if (id == 12) {
-            if (field == 12) *(unsigned int*)(self + 0x458) = value;
-            else if (field == 13) *(unsigned int*)(self + 0x454) = value;
-            else if (field & 0x80) *(unsigned int*)(self + 0x45c) = value;
-            else *(unsigned int*)(self + (unsigned char)field * 4 + 0x424) = value;
-        } else *(unsigned int*)(self + id * 4 + 0x348) = value;
-        return;
-    case 12: *(unsigned int*)(self + id * 4 + 0x154) = value; return;
-    case 10: *(unsigned int*)(self + id * 4 + 0x460) = value; return;
-    default: fn_27_11FD4C(*(char**)self + index * 0x4d4, kind, id, field, value, arg); return;
+static inline void setResId(ftSlotManager::ResIds& ids, ftKind kind, u32 colorNo, u32 resId) {
+    if (kind == Fighter_Peach) {
+        if (colorNo == 0xC) {
+            ids.unk110 = resId;
+        } else if (colorNo == 0xD) {
+            ids.unk10C = resId;
+        } else if (colorNo & 0x80) {
+            ids.unk114 = resId;
+        } else {
+            ids.unkDC[(u8)colorNo] = resId;
+        }
+    } else {
+        ids.m_resIds[kind] = resId;
     }
 }
+
+// ftSlotManager::onLoaded (the map name): stores the id of a loaded file (0xFFFF: removed).
+void fn_27_1220DC(ftSlotManager* manager, int slotNo, int kirbySlotNo, int type, ftKind kind, u32 colorNo, u32 resId) {
+    switch (type) {
+    case ftDataProvider::Resource_Common:
+        manager->unk74 = resId;
+        break;
+    case 1:
+        manager->m_resId[kind] = resId;
+        break;
+    case 4:
+        manager->unk53C = resId;
+        break;
+    case ftDataProvider::Resource_Entry:
+        setResId(manager->unk230, kind, colorNo, resId);
+        break;
+    case ftDataProvider::Resource_Result:
+        setResId(manager->unk348, kind, colorNo, resId);
+        break;
+    case ftDataProvider::Resource_Final:
+        manager->m_finalResId[kind] = resId;
+        break;
+    case ftDataProvider::Resource_Kirby:
+        manager->unk460[kind] = resId;
+        break;
+    default:
+        fn_27_11FD4C(&manager->m_slots[slotNo], type, kind, colorNo, resId, kirbySlotNo);
+        break;
+    }
 }
 
 u32 ftSlotManager::getEntryResId(ftKind kind, u32 colorNo) const {
@@ -1282,32 +1115,75 @@ void ftSlotManager::syncKirbyResource(int slotIndex) {
     }
 }
 
+// A free slot, the wanted one if it is free, else the first from the start number on (around the end).
+static inline int searchFreeSlot(ftSlotManager* manager, int slotNo, int start) {
+    if (slotNo != -1 && slotNo < (int)manager->m_slotCount && manager->m_slots[slotNo].unk15D == 1) {
+        return slotNo;
+    }
+    int count = manager->m_slotCount;
+    int index = start;
+    for (int i = 0; i < count; i++) {
+        if (manager->m_slots[index].unk15D == 1) {
+            return index;
+        }
+        index++;
+        if (index >= count) {
+            index = 0;
+        }
+    }
+    return -1;
+}
+
+int ftSlotManager::addSlot(gmCharacterKind kind, u8 colorFileNo, u8 instanceNo, int slotNo) {
+    int index;
+    if (isZako(kind)) {
+        for (int i = 4; i < (int)m_slotCount; i++) {
+            if (m_slots[i].unk15D == 0 && kind == m_slots[i].m_characterKind) {
+                return i;
+            }
+        }
+        index = searchFreeSlot(this, 4, 4);
+    } else {
+        index = searchFreeSlot(this, slotNo, 0);
+    }
+    ftKind kinds[4];
+    u8 count = ftKindConversion::convertKind(kind, kinds);
+    fn_27_11CA3C(&m_slots[index], kind, colorFileNo, instanceNo, count, kinds);
+    fn_27_11D534(&m_slots[index], instanceNo);
+    return index;
+}
+
 static inline ftSlot* getSlot(ftSlotManager* manager, int i) {
     return &manager->m_slots[i];
 }
 
 void ftSlotManager::removeSlot(int slotIndex) {
-    ftSlot* slot = getSlot(this, slotIndex);
+    ftSlotManager* manager = this;
+    ftSlot* slot = getSlot(manager, slotIndex);
     gmCharacterKind kind = slot->m_characterKind;
     if (isZako(kind) == true) {
+        gmCharacterKind otherKind;
         int count = 0;
         for (int i = 0; i < (int)m_slotCount; i++) {
-            if (i != slotIndex && m_slots[i].unk15D == 0 && isZako(m_slots[i].m_characterKind) == true && m_slots[i].unk159 != 0) {
-                count++;
+            if (i != slotIndex && manager->m_slots[i].unk15D == 0) {
+                otherKind = manager->m_slots[i].m_characterKind;
+                if (isZako(otherKind) == true && manager->m_slots[i].unk159 != 0) {
+                    count++;
+                }
             }
         }
         if (count == 0) {
             for (int i = 0; i < (int)m_slotCount; i++) {
-                if (m_slots[i].unk15D == 0 && isZako(m_slots[i].m_characterKind) == true) {
-                    fn_27_11CDDC(&m_slots[i]);
+                if (manager->m_slots[i].unk15D == 0 && isZako(manager->m_slots[i].m_characterKind) == true) {
+                    fn_27_11CDDC(&manager->m_slots[i]);
                 }
             }
         }
     } else {
         if (kind != Character_Kirby) {
             for (int i = 0; i < (int)m_slotCount; i++) {
-                if (i != slotIndex && m_slots[i].unk15D == 0 && m_slots[i].m_characterKind == Character_Kirby) {
-                    fn_27_11F4E0(&m_slots[i], slot);
+                if (i != slotIndex && manager->m_slots[i].unk15D == 0 && manager->m_slots[i].m_characterKind == Character_Kirby) {
+                    fn_27_11F4E0(&manager->m_slots[i], slot);
                 }
             }
         }
@@ -1386,8 +1262,8 @@ void ftSlotManager::set2PGamesFlexHeapLayout() {
     int count = 0;
     for (int i = 0; i < 2; i++) {
         if (m_slots[i].unk15D == 0 && m_slots[i].unk170 >= 2) {
-            m_slots[i].remove(0xFF, 0xFFFFFFFF, 0);
-            fn_27_11F8F0(&m_slots[i], 0xE00, 0);
+            m_slots[i].remove(0xFF, 0xFFFFFFFF, false);
+            fn_27_11F8F0(&m_slots[i], 0xE00, false);
             releaseFlexHeap(this, m_slots[i].unk170);
             slots[count] = i;
             count++;
