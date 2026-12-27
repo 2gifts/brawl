@@ -3504,15 +3504,17 @@ CC008000:WGPIPE
 80143C48:init__4NtTrFb
 80143F7C:closeAID__4NtTrFUc
 8014403C:resetAllAID__4NtTrFv
+80144134:task__4NtTrFv
 80144C00:taskSend__4NtTrFUc
 80144E20:decodeCmd__4NtTrFUcPUcl
 801451B0:handleTrSystemCmd__4NtTrFUcPCvUl
 80145700:handleRecvName__4NtTrFUcPCvUl
-80145828:refSendCmd__4NtTrFUcPPvUsPUsUc
+80145828:refSendCmd__4NtTrFUcPPvUlPUsUc
 80145AA4:isSendQueueEmpty__4NtTrFv
 80145B78:broadcastMyShortComment__4NtTrFv
 80145B88:broadcastMyName__4NtTrFv
 80145D24:defineBroadcastArea__4NtTrFPvUlUlUl
+80145D38:broadcastTask__4NtTrFv
 8014608C:stock__Q24NtTr11ntTrRecvQueFUcUcPCvUl
 80146278:__dt__7NetworkFv
 801462B8:setLocalDataSize__7NetworkFUs
@@ -34186,7 +34188,9 @@ CC008000:WGPIPE
 27,1,2282B0:__ct__20grGimmickDamageFloorFv
 27,1,2282B4:setCollisionAttackData__20stCollisionAttrParamFP20grGimmickDamageFloor
 27,1,2283F0:create__8stShadowFii
+27,1,228454:__ct__8stShadowFii
 27,1,22890C:__ct__Q28stShadow12ShadowObjectFv
+27,1,22891C:__dt__8stShadowFv
 27,1,228A44:clearShadowObject__8stShadowFv
 27,1,228AD0:addShadowObject__8stShadowFUlPC5Vec3ffUlfUl
 27,1,228C04:eraseShadowObject__8stShadowFPQ34nw4r3g3d6ScnMdl
@@ -41767,6 +41771,7 @@ CC008000:WGPIPE
 27,5,4A408:__vt__11stClassInfo
 27,5,4A428:__RTTI__11stClassInfo
 27,5,4A728:sCollisionAttrMagic
+27,5,4A770:__vt__8stShadow
 27,5,4A7F0:__RTTI__8stShadow
 27,5,4A828:__vt__13stAreaManager
 27,5,4A8A8:__RTTI__13stAreaManager
@@ -43697,6 +43702,7 @@ CC008000:WGPIPE
 40,1,101D0:userProc__17stActTriggerQuakeFv
 40,1,10288:userProc__18stActTriggerEffectFv
 40,1,102A0:updateEnd__18stActTriggerEffectFv
+40,1,1048C:userProc__22stActTriggerStockResetFv
 40,1,10A38:__ct__25stActTriggerGimmickStatusFP37grAdventureNotifyGimmickTriggerStatusibi
 40,1,10A6C:userProc__25stActTriggerGimmickStatusFv
 40,1,10B70:__dt__25stActTriggerGimmickStatusFv
