@@ -509,7 +509,6 @@ void __dt__19soGeneralWorkSimpleFv(void* p, s16 flags);
 void* fn_105_327C(void* p, s16 flags);
 void* fn_105_3348(void* p, s16 flags);
 void* fn_105_3490(void* p, s16 flags);
-void* fn_105_4CF4(void* p, s16 flags);
 
 #pragma dont_inline on
 __declspec(weak) void* fn_105_3220(void* p, s32 flags) { if (p != 0) { fn_105_327C(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSelectInstanceHolder dt
@@ -525,7 +524,6 @@ void* fn_105_42F0(void* p, s32 flags) { if (p != 0) { fn_27_5AE44(p, -1); if ((s
 void* fn_105_4418(void* p, s32 flags) { if (p != 0) { fn_27_6880C((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soShakeModuleBuilder dt
 void* fn_105_43B8(void* p, s32 flags) { if (p != 0) { __dt__17soSoundModuleImplFv((u8*)p + 0xc, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSoundModuleBuilder dt
 void* fn_105_4478(void* p, s32 flags) { if (p != 0) { __dt__16soStopModuleImplFv(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soStopModuleBuilder dt
-__declspec(weak) void* fn_105_4C94(void* p, s16 flags) { if (p != 0) { fn_105_4CF4((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
 __declspec(weak) void* fn_105_78F8(void* p, s32 flags) { if (p != 0) { __dt__6soTeamFv(p, 0); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // ftTeam dt
 #pragma dont_inline reset
 }
@@ -887,7 +885,6 @@ __declspec(weak) void* fn_105_6030(void* p, s16 flags);
 
 #pragma dont_inline on
 __declspec(weak) void* fn_105_4B4C(void* p, s32 flags) { if (p != 0) { fn_105_3430((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
-__declspec(weak) void* fn_105_5520(void* p, s32 flags) { if (p != 0) { fn_105_4C94((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
 __declspec(weak) void* fn_105_55F8(void* p, s32 flags) { if (p != 0) { fn_105_5658((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
 __declspec(weak) void* fn_105_5658(void* p, s16 flags) { if (p != 0) { __dt__13wnPopoIceBergFv((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
 __declspec(weak) void* fn_105_5B74(void* p, s32 flags) { if (p != 0) { fn_105_5BD4((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
