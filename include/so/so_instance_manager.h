@@ -327,7 +327,7 @@ public:
         s32 idx = (p4 <= -1) ? size() : unkFindIndex(p4);
         if (idx < 0)
             return -1;
-#if defined(WN_EM_SIMPLE_PROPERTY_COPY) || defined(SO_INSTANCE_MANAGER_VECTOR_OWNER)
+#if defined(WN_EM_SIMPLE_PROPERTY_COPY) || defined(SO_INSTANCE_MANAGER_VECTOR_OWNER) || defined(SO_INSTANCE_MANAGER_ADD_PLAIN_RECORD)
         m_arrayVector.insert(idx, soInstanceUnitFullProperty<T>(elm, id, soAttributeFlag(attr.m_mask), p4));
 #else
         m_arrayVector.insert(idx,

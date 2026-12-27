@@ -46,7 +46,12 @@ CC008000:WGPIPE
 27,1,4E63C:getData__27soCollisionSearchModuleImplCFUl
 27,1,4E670:update__27soCollisionSearchModuleImplFff
 27,1,4EDC0:invalidLog__27soCollisionSearchModuleImplFP14soCollisionLogUl
+27,1,DB174:__dt__50soArrayVector<30soInstanceUnit<P11soEventUnit>,19>Fv
 27,1,14FB50:__sinit_\ft_area_module_impl_cpp
+27,1,1E2EDC:__dt__58wnWeaponBuilder<39wnDummyFighterModuleAccesserBuildConfig>Fv
+27,1,1E3198:__ct__178soInsideEventManageModuleBuilder<108soInsideEventManageModuleBuildConfig<4,7,0,1,1,0,1,1,0,0,1,0,0,0,0,0,0,0,0,30wnInsideEventManageModuleTypes>,30wnInsideEventManageModuleTypes>Fv
+27,1,1E3A1C:__ct__83soEffectModuleBuilder<58wnEffectModuleBuildConfig<1,1,0,0,-1,18soEffectModuleImpl>>FP16soModuleAccesserPvPvPvPvP31soEventObserverRegistrationDesc
+27,1,1E3C78:activate__14wnDummyFighterFPC5Vec3fPC5Vec2fPC32wnDummyFighterKineticSettingDataPC32wnDummyFighterKineticSettingDataiiiff
 27,1,224AF4:getItemPac__5StageFPP9gfArchivePP9gfArchive6itKindiPP9gfArchivePP21itCustomizerInterface
 27,1,224B08:getDestroyBossParamCommon__5StageFUlii
 
