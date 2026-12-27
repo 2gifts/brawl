@@ -19234,7 +19234,7 @@ CC008000:WGPIPE
 27,1,714A4:getAttribute__50soInstanceUnitFullProperty<20soAnimCmdControlUnit>CFv
 27,1,714B0:interpretCmdAdjust__19soAnimCmdModuleImplFP16soModuleAccesserRC15soAttributeFlagff
 27,1,71614:interpretCmd__19soAnimCmdModuleImplFlP16soModuleAccesserf
-27,1,716A8:registInterpreter__19soAnimCmdModuleImplFR20soAnimCmdControlUnitRC15soAttributeFlag
+27,1,716A8:registInterpreter__19soAnimCmdModuleImplFRC20soAnimCmdControlUnitRC15soAttributeFlag
 27,1,7172C:resetInterpreter__19soAnimCmdModuleImplFRC15soAttributeFlagP16soModuleAccesserlbf
 27,1,71948:getAddressPack__20soAnimCmdControlUnitCFl
 27,1,719C0:isInterpreterAnimCmd__19soAnimCmdModuleImplFRC15soAttributeFlagl
@@ -19244,7 +19244,7 @@ CC008000:WGPIPE
 27,1,71DA8:resetInterpreter__19soAnimCmdModuleImplFPC35soArray<24soAnimCmdAddressPackConv>P16soModuleAccesserRC15soAttributeFlag
 27,1,71FA4:setAddressPackList__19soAnimCmdModuleImplFlP33soAnimCmdAddressPackArraySeparate
 27,1,72020:stopInterpreter__19soAnimCmdModuleImplFRC15soAttributeFlagP16soModuleAccesser
-27,1,7215C:skipNextMotionGroup__19soAnimCmdModuleImplFRC15soAttributeFlagP16soModuleAccesser
+27,1,7215C:skipNextMotionGroup__19soAnimCmdModuleImplF15soAttributeFlagP16soModuleAccesser
 27,1,72288:isAnimCmdEnd__19soAnimCmdModuleImplFl
 27,1,7230C:getAnimCmdFrame__19soAnimCmdModuleImplFl
 27,1,7238C:getCmdAddressPack__19soAnimCmdModuleImplFP35soArray<24soAnimCmdAddressPackConv>lRC15soAttributeFlag
@@ -40008,6 +40008,7 @@ CC008000:WGPIPE
 27,5,81F8:__RTTI__20soAnimCmdInterpreter
 27,5,8230:__RTTI__42soEventPresenter<22soAnimCmdEventObserver>
 27,5,8238:__vt__19soAnimCmdModuleImpl
+27,5,8308:__RTTI__19soAnimCmdModuleImpl
 27,5,8310:__vt__15soAnimCmdModule
 27,5,8388:__RTTI__15soAnimCmdModule
 27,5,8758:__RTTI__18soStatusModuleImpl
@@ -41457,8 +41458,13 @@ CC008000:WGPIPE
 27,5,44950:__vt__72soArrayVector<52soInstanceUnitFullProperty<P21soStatusEventObserver>,16>
 27,5,44A68:__vt__44soEventUnitWrapper<22soGimmickEventObserver>
 27,5,44A90:__vt__34soArrayVector<15soLogAttackInfo,9>
+27,5,44B78:__RTTI__34soArrayVector<15soLogAttackInfo,9>
+27,5,44BD8:__RTTI__40soArrayVectorAbstract<15soLogAttackInfo>
+27,5,44C18:__RTTI__26soArray<15soLogAttackInfo>
 27,5,44C60:__RTTI__38soArrayContractible<15soLogAttackInfo>
+27,5,44C98:__RTTI__31soArrayFixed<15soLogAttackInfo>
 27,5,44CA0:__vt__35soArrayVector<15soLogAttackInfo,10>
+27,5,44D88:__RTTI__35soArrayVector<15soLogAttackInfo,10>
 27,5,45730:__vt__21wnKineticEnergyNormal
 27,5,457C0:__RTTI__21wnKineticEnergyNormal
 27,5,457C8:__vt__19wnKineticModuleImpl

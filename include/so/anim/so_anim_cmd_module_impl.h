@@ -162,41 +162,41 @@ public:
 };
 static_assert(sizeof(soAnimCmdControlUnit) == 0x8, "Class is the wrong size!");
 
+// SO_ANIM_CMD_MODULE_IMPL_CARVED: the full declarations of the module's own unit, where the interface is pure.
+#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
+#define SO_ANIM_CMD_MODULE_PURE = 0
+#else
+#define SO_ANIM_CMD_MODULE_PURE
+#endif
+
 class soAnimCmdModule: public soNullable {
 public:
 #ifdef SO_NULL_UNIT
     soAnimCmdModule(bool isNull = false) : soNullable(isNull) { }
 #endif
 #ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-    virtual s32 registInterpreter(soAnimCmdControlUnit& unit, const soAttributeFlag& attr); // 0x0C
-    virtual void interpretCmd(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame); // 0x10
-    virtual void interpretCmdAdjust(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame, float endFrame); // 0x14
-    virtual void interpretCmd(s32 id, soModuleAccesser* moduleAccesser, float frame); // 0x18
-    virtual void resetInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser, s32 index, bool keepFrame, float frame); // 0x1C
-    virtual void resetInterpreter(s32 id, soModuleAccesser* moduleAccesser, s32 index, float frame); // 0x20
-    virtual void resetInterpreter(s32 id, const acAnimCmdConv* cmd, soModuleAccesser* moduleAccesser); // 0x24
-    virtual void resetInterpreter(const soAttributeFlag& attr, const acAnimCmdConv* cmd, soModuleAccesser* moduleAccesser, bool runNow, u32 flag); // 0x28
-    virtual void resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr); // 0x2C
-    virtual bool isInterpreterAnimCmd(const soAttributeFlag& attr, s32 index); // 0x30
-    virtual void stopInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser); // 0x34
-#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
-    // BYTES: the original vtable (lbl_27_data_8238) has a single slot between isInterpreterAnimCmd and isAnimCmdEnd,
-    // and activate/deactivate follow the destructor. Opt-in for the carved unit, whose constructor stores the
-    // secondary vtable addresses at 0x58 and 0x68.
-    void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
-#else
-    virtual void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser); // 0x38
+    virtual s32 registInterpreter(const soAnimCmdControlUnit& unit, const soAttributeFlag& attr) SO_ANIM_CMD_MODULE_PURE; // 0x0C
+    virtual void interpretCmd(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame) SO_ANIM_CMD_MODULE_PURE; // 0x10
+    virtual void interpretCmdAdjust(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame, float endFrame) SO_ANIM_CMD_MODULE_PURE; // 0x14
+    virtual void interpretCmd(s32 id, soModuleAccesser* moduleAccesser, float frame) SO_ANIM_CMD_MODULE_PURE; // 0x18
+    virtual void resetInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser, s32 index, bool keepFrame, float frame) SO_ANIM_CMD_MODULE_PURE; // 0x1C
+    virtual void resetInterpreter(s32 id, soModuleAccesser* moduleAccesser, s32 index, float frame) SO_ANIM_CMD_MODULE_PURE; // 0x20
+    virtual void resetInterpreter(s32 id, const acAnimCmdConv* cmd, soModuleAccesser* moduleAccesser) SO_ANIM_CMD_MODULE_PURE; // 0x24
+    virtual void resetInterpreter(const soAttributeFlag& attr, const acAnimCmdConv* cmd, soModuleAccesser* moduleAccesser, bool runNow, u32 flag) SO_ANIM_CMD_MODULE_PURE; // 0x28
+    virtual void resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr) SO_ANIM_CMD_MODULE_PURE; // 0x2C
+    virtual bool isInterpreterAnimCmd(const soAttributeFlag& attr, s32 index) SO_ANIM_CMD_MODULE_PURE; // 0x30
+    // stopInterpreter has no slot of its own: the table of soAnimCmdModuleImpl goes from isInterpreterAnimCmd to
+    // skipNextMotionGroup.
+#ifndef SO_ANIM_CMD_MODULE_IMPL_CARVED
+    virtual void stopInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser); // TODO: drop it for the other units
 #endif
-    virtual bool isAnimCmdEnd(s32 id); // 0x3C
-    virtual float getAnimCmdFrame(s32 id); // 0x40
-    virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr); // 0x44
-    virtual void setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list); // 0x48
-    virtual u32 getInterpreterNum(); // 0x4C
-#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
-    virtual ~soAnimCmdModule(); // 0x50: the carved unit owns the out-of-line (weak) copy
-#else
-    virtual ~soAnimCmdModule() { } // 0x50
-#endif
+    virtual void skipNextMotionGroup(const soAttributeFlag attr, soModuleAccesser* moduleAccesser) SO_ANIM_CMD_MODULE_PURE; // 0x34
+    virtual bool isAnimCmdEnd(s32 id) SO_ANIM_CMD_MODULE_PURE; // 0x38
+    virtual float getAnimCmdFrame(s32 id) SO_ANIM_CMD_MODULE_PURE; // 0x3C
+    virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr) SO_ANIM_CMD_MODULE_PURE; // 0x40
+    virtual void setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list) SO_ANIM_CMD_MODULE_PURE; // 0x44
+    virtual u32 getInterpreterNum() SO_ANIM_CMD_MODULE_PURE; // 0x48
+    virtual ~soAnimCmdModule() { } // 0x4C
 #ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
     virtual void activate(soModuleAccesser* moduleAccesser) = 0;
     virtual void deactivate(soModuleAccesser* moduleAccesser) = 0;
@@ -342,7 +342,7 @@ public:
         }
         return &m_animCmdThreads->atIndexFast(idx);
     }
-    virtual s32 registInterpreter(soAnimCmdControlUnit& unit, const soAttributeFlag& attr);
+    virtual s32 registInterpreter(const soAnimCmdControlUnit& unit, const soAttributeFlag& attr);
     virtual void interpretCmdAdjust(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame, float endFrame);
     virtual void interpretCmd(s32 id, soModuleAccesser* moduleAccesser, float frame);
     virtual void resetInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser, s32 index, bool keepFrame, float frame);
@@ -351,28 +351,23 @@ public:
     virtual void resetInterpreter(const soAttributeFlag& attr, const acAnimCmdConv* cmd, soModuleAccesser* moduleAccesser, bool runNow, u32 flag);
     virtual void resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr);
     virtual bool isInterpreterAnimCmd(const soAttributeFlag& attr, s32 index);
-    virtual void stopInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
-#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
-    void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
-#else
-    virtual void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
-#endif
+    void stopInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
+    virtual void skipNextMotionGroup(const soAttributeFlag attr, soModuleAccesser* moduleAccesser);
     virtual bool isAnimCmdEnd(s32 id);
     virtual float getAnimCmdFrame(s32 id);
     virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr);
     virtual void setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list);
     virtual u32 getInterpreterNum();
 #ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
-    // Gated: the interpreter-wide helpers sit in separate text ranges of the original unit.
     virtual void interpretCmd(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame);
     virtual void activate(soModuleAccesser* moduleAccesser);
     virtual void deactivate(soModuleAccesser* moduleAccesser);
     void stopInterpreterAll(soModuleAccesser* moduleAccesser);
 #endif
     virtual ~soAnimCmdModuleImpl();
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool isObserv(char group);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     soInstanceManagerFullProperty<soAnimCmdControlUnit>* m_animCmdThreads; // 0x20
 #else
     soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, soAnimCmdControlUnitKind::Count>* m_animCmdThreads; // 0x20
