@@ -74,41 +74,12 @@ public:
         }
     }
 };
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftPikachuKineticTransactor> > ftPikachuKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftPikachuKineticTransactor, ftPikachuKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftPikachuKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.
-#ifdef FT_PIKACHU_ARTICLE_POOLS
-// These observer capacities live in sora_melee. Declared before the article types so the event builder calls them.
-template <> class soEventUnitWithWorkArea<soStatusEventObserver, 16> : public soEventUnitImpl<soStatusEventObserver> {
-    soInstanceManagerFullPropertyVector<soStatusEventObserver*, 16> m_observerList;
-public:
-    soEventUnitWithWorkArea(s16, s16);
-    virtual ~soEventUnitWithWorkArea();
-    virtual u32 getObserverNum() const;
-};
-template <> class soEventUnitWithWorkArea<soAnimCmdEventObserver, 32> : public soEventUnitImpl<soAnimCmdEventObserver> {
-    soInstanceManagerFullPropertyVector<soAnimCmdEventObserver*, 32> m_observerList;
-public:
-    soEventUnitWithWorkArea(s16, s16);
-    virtual ~soEventUnitWithWorkArea();
-    virtual u32 getObserverNum() const;
-};
-template <> class soEventUnitWithWorkArea<soLinkEventObserver, 2> : public soEventUnitImpl<soLinkEventObserver> {
-    soInstanceManagerFullPropertyVector<soLinkEventObserver*, 2> m_observerList;
-public:
-    soEventUnitWithWorkArea(s16, s16);
-    virtual ~soEventUnitWithWorkArea();
-    virtual u32 getObserverNum() const;
-};
-template <> class soEventUnitWithWorkArea<soArticleEventObserver, 2> : public soEventUnitImpl<soArticleEventObserver> {
-    soInstanceManagerFullPropertyVector<soArticleEventObserver*, 2> m_observerList;
-public:
-    soEventUnitWithWorkArea(s16, s16);
-    virtual ~soEventUnitWithWorkArea();
-    virtual u32 getObserverNum() const;
-};
-#include <ft/pikachu/ft_pikachu_article_pools.h>
+#ifdef FT_LINK_ARTICLE_POOLS
+#include <ft/pikachu/ft_pikachu_article_mediator.h>
 typedef ftPikachuArticleManageModuleBuilder ftPikachuGenerateArticleManageModuleBuilder;
 #else
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x22AE8, Fighter_Pikachu> ftPikachuGenerateArticleManageModuleBuilder;
@@ -134,7 +105,6 @@ class soCameraModule;
 class wnPikachuThunderJolt;
 class wnPikachuCloud;
 class wnPikachuVortex;
-class wnPikachuThunder;
 
 class ftPikachu : public ftFighterBuilder<ftPikachuBuildConfig> {
     // The builder already ends at the status table. A zero-length tail is a flexible array, and MWCC then skips this member's destructor.
@@ -145,7 +115,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
-    virtual ~ftPikachu();
+    virtual ~ftPikachu() { }
     virtual void onActivate();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
@@ -159,7 +129,6 @@ public:
     static void rec_cloud_pointer1(soModuleAccesser* acc, wnPikachuCloud* cloud);
     // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
     static bool activeArticle(wnPikachuThunderJolt* weapon, soModuleAccesser* acc);
-    static bool activeArticle1(wnPikachuCloud* weapon, soModuleAccesser* acc);
-    static bool activeArticle2(wnPikachuVortex* weapon, soModuleAccesser* acc);
-    static bool activeArticle3(wnPikachuThunder* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnPikachuCloud* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnPikachuVortex* weapon, soModuleAccesser* acc);
 };

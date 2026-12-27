@@ -48,6 +48,21 @@ public:
     T* getEnergy() { return &m_instance; }
 };
 
+#ifdef FT_ARTICLE_HOLDER_INIT
+// The in-class constructor above is for the fighter's own articles. An article owned by another article (kind category 2,
+// wn/wn_article_pool_lazy.h) is built by the constructor of its owner, in the unit of the owner.
+template <class T, int Kind, class Id>
+class wnInstanceHolder<T, soKindInfoGeneric<2, Kind>, Id> {
+public:
+    virtual ~wnInstanceHolder() { }
+private:
+    T m_instance;
+public:
+    wnInstanceHolder(soModuleAccesser* acc);
+    T* getEnergy() { return &m_instance; }
+};
+#endif
+
 #if !defined(WN_ARTICLE_POOL_INSTANCE_NAMES) && !defined(FT_LINK_ORDER) && !defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) && !defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS) // there the fighter unit defines it (out of line, see below)
 template <class T, class KindInfo, class Id>
 wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
@@ -268,7 +283,7 @@ struct soArticleMediatorAssignmentInfo {
 // The mediator counts its active articles with a small functor on the stack: the first word is the address of a thunk that
 // asks the article whether it is active (a weak function shared by the units of one REL), followed by the number of active
 // and of inactive articles seen so far.
-#ifdef SO_ARTICLE_CHECK_ACTIVATE // Link: the member function the original passes, shared with the fighter's own unit
+#ifdef WN_ARTICLE_COUNT_CHECK_ACTIVATE // the counter is handed the member function soArticle::checkActivate itself (needs SO_ARTICLE_CHECK_ACTIVATE)
 #define wnArticleIsActive soArticle::checkActivate
 typedef soArticle& wnArticleActiveArg;
 inline soArticle& wnGetArticleActiveArg(soArticle* article) { return *article; }

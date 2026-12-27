@@ -2173,7 +2173,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_mario/ft_mario_status_uniq_process_special_n.cpp"),
             Object(Matching, "mo_fighter/ft_mario/ft_mario_status_uniq_process_special_lw_shoot.cpp"),
             Object(Matching, "mo_fighter/ft_mario/ft_mario_status_uniq_process_special_s.cpp"),
-            Object(NonMatching, "mo_fighter/ft_mario/ft_mario.cpp"),
+            Object(Matching, "mo_fighter/ft_mario/ft_mario.cpp"),
         ],
     },
     {
@@ -2261,7 +2261,7 @@ config.libs = [
         "objects": [
             Object(Matching, "mo_fighter/ft_pikachu/wn_pikachu_vortex.cpp"),
             Object(Matching, "mo_fighter/ft_pikachu/wn_pikachu_vortex_status_uniq_process.cpp"),
-            Object(NonMatching, "mo_fighter/ft_pikachu/ft_pikachu.cpp"),
+            Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu.cpp"),
             Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu_kinetic_transactor.cpp"),
             Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu_status_uniq_process_quick_attack.cpp"),
             Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu_status_uniq_process_skull_bash.cpp"),
@@ -2423,7 +2423,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_snake/wn_snake_mine.cpp", cflags=cflags_fighter),
             Object(Matching, "mo_fighter/ft_snake/ft_snake_status_uniq_process_cypher_hang.cpp", cflags=cflags_fighter),
             Object(Matching, "mo_fighter/ft_snake/ft_snake_status_uniq_process_nikita_operation.cpp", cflags=cflags_fighter),
-            Object(NonMatching, "mo_fighter/ft_snake/ft_snake.cpp", cflags=cflags_fighter),
+            Object(Matching, "mo_fighter/ft_snake/ft_snake.cpp", cflags=cflags_fighter),
             Object(Matching, "mo_fighter/ft_snake/ft_snake_status_uniq_process_final_common.cpp", cflags=cflags_fighter),
             Object(Matching, "mo_fighter/ft_snake/ft_snake_status_uniq_process_final_entry.cpp", cflags=cflags_fighter),
             Object(Matching, "mo_fighter/ft_snake/ft_snake_status_uniq_process_final_set.cpp", cflags=cflags_fighter),

@@ -52,47 +52,23 @@ public:
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
 #include <wn/wn_module_accesser_builder.h>
-#include <wn/snake/wn_snake_c4_switch.h>
-#include <wn/snake/wn_snake_mine.h>
-#define WN_SNAKE_NIKITA_LAUNCHER_TU // the fighter owns the launcher, so its module storage is spelled out here too
-#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy // as F.L.U.D.D.'s pool in Mario's unit
-#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
-#define WN_ARTICLE_POOL_LAZY_LIST_SIZE 2
-#include <wn/snake/wn_snake_nikita.h>
-#include <wn/snake/wn_snake_cypher.h>
-#define WN_SNAKE_C4_MINE_BUILDERS // natively the charge and the mine share one search and one camera builder teardown
-#include <wn/snake/wn_snake_c4.h>
-#include <so/motion/so_motion_event_presenter.h>
-#define SO_KINETIC_ENERGY_3F_FULL // the RGB6 bullet owns one (torn down inline)
-#include <so/kinetic/so_kinetic_energy_3f.h>
+// Link order: the type names of these articles come out in the reverse order of their classes (simple, mine, RPG-7, Cypher,
+// C4, C4 switch, ladder).
 #define WN_SIMPLE_AFTER_ARTICLE_BUILDERS
 // The simple article's color blend builder is the cypher's type (its teardown calls __dt__89soColorBlendModuleBuilder<60soColorBlendModuleBuildConfig<-1,0,...>>).
 #define WN_SIMPLE_COLOR_BLEND_BUILD_CONFIG soColorBlendModuleBuildConfig<-1, 0, soColorBlendModuleImpl>
 // Its visibility builder is the articles' simple one (the teardown calls the mortar's out-of-line copy, fn 0x44FC).
 #define WN_SIMPLE_VISIBILITY_BUILDER soVisibilityModuleBuilder<soVisibilityModuleBuildConfig<soVisibilityModuleSimple, 1> >
 #include <wn/wn_simple.h>
-// The fighter's own builders keep their out-of-line teardown (ft/builder/ft_builder_noinline.h), as in ft_mario.cpp.
-#undef WN_ARTICLE_NATIVE_BUILDERS
-
-class Vec3f;
-class BaseItem;
-class soArticle;
-
-// HYPOTHESIS: the helper of the generic article mediator that creates an item as an article of a slot.
-class soArticleMediatorHelper {
-public:
-    static BaseItem* createItem(int itemKind, int articleId, int ownerTaskId);
-    static soArticle* castArticle(BaseItem* item);
-};
-
-
-
-
-
-
-
-
-// The grenade launcher shell (the class is in sora_melee). Opaque shell for the same reason.
+#include <wn/snake/wn_snake_mine.h>
+#define WN_SNAKE_NIKITA_ARRAYS // the mortar's modules use them too
+WN_STATUS_PROC_VECTOR_ARG_CTOR(3);
+FT_DOL_ARRAY_VECTOR(soArticle*, 2);
+#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
+#define WN_ARTICLE_POOL_LAZY_LIST_SIZE 2
+#include <wn/wn_article_pool_lazy.h>
+// Link order: the type names of the articles come out in the reverse order of their classes, so the mortar is defined before
+// the Nikita launcher and the grenade launcher before its sight.
 // The mortar shell (article kind 0x1A... pooled by the mortar, three at a time): three statuses, a camera, collision
 // search for what it lands on, and its own gravity (kinetic energy 2). The class is sora_melee's.
 // HYPOTHESIS: meaning of the parameter block beyond the gravity values the constructor reads (+0x18, +0x1C).
@@ -141,23 +117,10 @@ public:
 };
 static_assert(sizeof(wnSnakeTrenchMortarBullet) == 0x2230, "wnSnakeTrenchMortarBullet layout is wrong!");
 
-// The mediator of the mortar's article manage module: one pool of three shells.
-// HYPOTHESIS: wrapper names (the pool templates of wn/wn_article_pool.h, as the Nikita launcher's).
-typedef wnArticleHierarchy<wnSnakeTrenchMortarBullet, 3, soInstancePoolRoot> wnSnakeTrenchMortarBulletPool;
-class wnSnakeTrenchMortarMediator : public soArticleMediator {
-    wnSnakeTrenchMortarBulletPool m_pools;
-    u8 m_autoRecycle;
-public:
-    virtual ~wnSnakeTrenchMortarMediator() { }
-    virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
-    virtual bool shoot(soModuleAccesser* acc, soArticle* article);
-    virtual s32 getMediateNum();
-    virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser*, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser*, s32 articleId);
-};
+// The mediator of the mortar's article manage module: one pool of three shells (wn/wn_article_pool_lazy.h).
+class wnSnakeTrenchMortar;
+WN_ARTICLE_POOL_LAZY(wnSnakeTrenchMortar, wnSnakeTrenchMortarBullet, 3, wnSnakeTrenchMortar, 19);
+inline soInstancePoolSub<soInstancePoolInfo<wnSnakeTrenchMortarBullet, 1, wnInstanceHolder, soIntToType<0> >, wnSnakeTrenchMortarKindInfo>::~soInstancePoolSub() { }
 
 // HYPOTHESIS: the article-side manage module is an inline subclass of the so module: the native teardown destroys it
 // as a base subobject (null-checked, non-deleting), where the fighter's builder destroys a plain member.
@@ -236,10 +199,34 @@ public:
 };
 static_assert(sizeof(wnSnakeTrenchMortar) == 0x7CE8, "wnSnakeTrenchMortar layout is wrong!");
 
+#define WN_SNAKE_NIKITA_LAUNCHER_TU // the fighter owns the launcher, so its module storage is spelled out here too
+#include <wn/snake/wn_snake_nikita.h>
+// The launcher's last missile pool (its teardown is expanded into the launcher's).
+inline soInstancePoolSub<soInstancePoolInfo<wnSnakeNikitaMissile, 1, wnInstanceHolder, soIntToType<0> >, wnSnakeNikitaKindInfo>::~soInstancePoolSub() { }
 #include <wn/snake/wn_snake_rpg7.h>
+#include <wn/snake/wn_snake_cypher.h>
+#define WN_SNAKE_C4_MINE_BUILDERS // natively the charge and the mine share one search and one camera builder teardown
+#include <wn/snake/wn_snake_c4.h>
+#include <wn/snake/wn_snake_c4_switch.h>
+#include <so/motion/so_motion_event_presenter.h>
+#define SO_KINETIC_ENERGY_3F_FULL // the RGB6 bullet owns one (torn down inline)
+#include <so/kinetic/so_kinetic_energy_3f.h>
+// The fighter's own builders keep their out-of-line teardown (ft/builder/ft_builder_noinline.h), as in ft_mario.cpp.
+#undef WN_ARTICLE_NATIVE_BUILDERS
+
+class Vec3f;
+class BaseItem;
+class soArticle;
+
+// HYPOTHESIS: the helper of the generic article mediator that creates an item as an article of a slot.
+class soArticleMediatorHelper {
+public:
+    static BaseItem* createItem(int itemKind, int articleId, int ownerTaskId);
+    static soArticle* castArticle(BaseItem* item);
+};
 
 
-#include <wn/snake/wn_snake_rgb6_sight_parts.h> // the ladder configuration, its status builder and the grenade launcher sight
+#include <wn/snake/wn_snake_ladder_build_config.h>
 
 // The ladder Snake's final smash helicopter drops (article kind 0x86 in its parameter accesser; the class and its
 // constructor are sora_melee's). One status, an attack, a kinetic module with eight energies, no ground.
@@ -260,7 +247,6 @@ public:
     }
     virtual ~wnSnakeLadderParamAccesser() { }
 };
-
 
 class wnSnakeLadder : public wnWeaponBuilder<wnSnakeLadderModuleAccesserBuildConfig> {
 public:
@@ -316,6 +302,8 @@ public:
 };
 static_assert(sizeof(wnSnakeRgb6) == 0x1F58, "wnSnakeRgb6 layout is wrong!");
 
+#include <wn/snake/wn_snake_rgb6_sight_parts.h> // the grenade launcher sight
+#include <so/so_photo_call_back.h> // link order: after the articles
 
 // The empty grenade clip the launcher drops (parameter accesser kind 0x89).
 // HYPOTHESIS: meaning of the parameter.
@@ -402,37 +390,147 @@ public:
 };
 static_assert(sizeof(wnSnakeRgb6Bullet) == 0x1FA4, "wnSnakeRgb6Bullet layout is wrong!");
 
-typedef wnArticleHierarchy<wnSimple, 2, soInstancePoolRoot> ftSnakeSimplePool;
-typedef wnArticleHierarchy<wnSnakeRgb6Bullet, 1, ftSnakeSimplePool> ftSnakeRgb6BulletPool;
-typedef wnArticleHierarchy<wnSnakeRgb6Clip, 1, ftSnakeRgb6BulletPool> ftSnakeRgb6ClipPool;
-typedef wnArticleHierarchy<wnSnakeRgb6Sight, 1, ftSnakeRgb6ClipPool> ftSnakeRgb6SightPool;
-typedef wnArticleHierarchy<wnSnakeRgb6, 1, ftSnakeRgb6SightPool> ftSnakeRgb6Pool;
-typedef wnArticleHierarchy<wnSnakeLadder, 1, ftSnakeRgb6Pool> ftSnakeLadderPool;
-typedef wnArticleHierarchy<wnSnakeNikita, 1, ftSnakeLadderPool> ftSnakeNikitaPool;
-typedef wnArticleHierarchy<wnSnakeC4Switch, 1, ftSnakeNikitaPool> ftSnakeC4SwitchPool;
-typedef wnArticleHierarchy<wnSnakeC4, 1, ftSnakeC4SwitchPool> ftSnakeC4Pool;
-typedef wnArticleHierarchy<wnSnakeCypher, 1, ftSnakeC4Pool> ftSnakeCypherPool;
-typedef wnArticleHierarchy<wnSnakeRpg7, 1, ftSnakeCypherPool> ftSnakeRpg7Pool;
-typedef wnArticleHierarchy<wnSnakeTrenchMortar, 1, ftSnakeRpg7Pool> ftSnakeTrenchMortarPool;
-typedef wnArticleHierarchy<wnSnakeMine, 1, ftSnakeTrenchMortarPool> ftSnakeMinePool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Snake> ftSnakeArticleKindInfo;
+typedef soInstancePoolInfo<wnSnakeMine, 1, wnInstanceHolder, soIntToType<0> > ftSnakeMineInfo;
+typedef soInstancePoolInfo<wnSnakeTrenchMortar, 1, wnInstanceHolder, soIntToType<1> > ftSnakeTrenchMortarInfo;
+typedef soInstancePoolInfo<wnSnakeRpg7, 1, wnInstanceHolder, soIntToType<2> > ftSnakeRpg7Info;
+typedef soInstancePoolInfo<wnSnakeCypher, 1, wnInstanceHolder, soIntToType<3> > ftSnakeCypherInfo;
+typedef soInstancePoolInfo<wnSnakeC4, 1, wnInstanceHolder, soIntToType<4> > ftSnakeC4Info;
+typedef soInstancePoolInfo<wnSnakeC4Switch, 1, wnInstanceHolder, soIntToType<5> > ftSnakeC4SwitchInfo;
+typedef soInstancePoolInfo<wnSnakeNikita, 1, wnInstanceHolder, soIntToType<6> > ftSnakeNikitaInfo;
+typedef soInstancePoolInfo<wnSnakeLadder, 1, wnInstanceHolder, soIntToType<7> > ftSnakeLadderInfo;
+typedef soInstancePoolInfo<wnSnakeRgb6, 1, wnInstanceHolder, soIntToType<8> > ftSnakeRgb6Info;
+typedef soInstancePoolInfo<wnSnakeRgb6Sight, 1, wnInstanceHolder, soIntToType<9> > ftSnakeRgb6SightInfo;
+typedef soInstancePoolInfo<wnSnakeRgb6Clip, 1, wnInstanceHolder, soIntToType<10> > ftSnakeRgb6ClipInfo;
+typedef soInstancePoolInfo<wnSnakeRgb6Bullet, 1, wnInstanceHolder, soIntToType<11> > ftSnakeRgb6BulletInfo;
+typedef soInstancePoolInfo<wnSimple, 2, wnInstanceHolder, soIntToType<12> > ftSnakeSimpleInfo;
+typedef soTypeList<ftSnakeSimpleInfo, soTypeListNullType> ftSnakeArticleList12;
+typedef soTypeList<ftSnakeRgb6BulletInfo, ftSnakeArticleList12> ftSnakeArticleList11;
+typedef soTypeList<ftSnakeRgb6ClipInfo, ftSnakeArticleList11> ftSnakeArticleList10;
+typedef soTypeList<ftSnakeRgb6SightInfo, ftSnakeArticleList10> ftSnakeArticleList9;
+typedef soTypeList<ftSnakeRgb6Info, ftSnakeArticleList9> ftSnakeArticleList8;
+typedef soTypeList<ftSnakeLadderInfo, ftSnakeArticleList8> ftSnakeArticleList7;
+typedef soTypeList<ftSnakeNikitaInfo, ftSnakeArticleList7> ftSnakeArticleList6;
+typedef soTypeList<ftSnakeC4SwitchInfo, ftSnakeArticleList6> ftSnakeArticleList5;
+typedef soTypeList<ftSnakeC4Info, ftSnakeArticleList5> ftSnakeArticleList4;
+typedef soTypeList<ftSnakeCypherInfo, ftSnakeArticleList4> ftSnakeArticleList3;
+typedef soTypeList<ftSnakeRpg7Info, ftSnakeArticleList3> ftSnakeArticleList2;
+typedef soTypeList<ftSnakeTrenchMortarInfo, ftSnakeArticleList2> ftSnakeArticleList1;
+typedef soTypeList<ftSnakeMineInfo, ftSnakeArticleList1> ftSnakeArticleList;
 
-class ftSnakeArticleMediator : public soArticleMediator {
-    ftSnakeMinePool m_pools;
-    u8 m_autoRecycle;
-    // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
-    WN_ARTICLE_SLOT_FRIENDS
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftSnakeArticleList12, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 12> ftSnakeSimplePool;
+typedef soLineHierarchy<ftSnakeArticleList11, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 11> ftSnakeRgb6BulletPool;
+typedef soLineHierarchy<ftSnakeArticleList10, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 10> ftSnakeRgb6ClipPool;
+typedef soLineHierarchy<ftSnakeArticleList9, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 9> ftSnakeRgb6SightPool;
+typedef soLineHierarchy<ftSnakeArticleList8, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 8> ftSnakeRgb6Pool;
+typedef soLineHierarchy<ftSnakeArticleList7, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 7> ftSnakeLadderPool;
+typedef soLineHierarchy<ftSnakeArticleList6, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 6> ftSnakeNikitaPool;
+typedef soLineHierarchy<ftSnakeArticleList5, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 5> ftSnakeC4SwitchPool;
+typedef soLineHierarchy<ftSnakeArticleList4, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 4> ftSnakeC4Pool;
+typedef soLineHierarchy<ftSnakeArticleList3, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 3> ftSnakeCypherPool;
+typedef soLineHierarchy<ftSnakeArticleList2, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 2> ftSnakeRpg7Pool;
+typedef soLineHierarchy<ftSnakeArticleList1, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 1> ftSnakeTrenchMortarPool;
+typedef soLineHierarchy<ftSnakeArticleList, soInstancePool, soInstancePoolRoot, ftSnakeArticleKindInfo, 0> ftSnakeMinePool;
+typedef soInstancePool<ftSnakeMineInfo, ftSnakeTrenchMortarPool, ftSnakeArticleKindInfo, 0> ftSnakeMineLevel;
+typedef soInstancePool<ftSnakeTrenchMortarInfo, ftSnakeRpg7Pool, ftSnakeArticleKindInfo, 1> ftSnakeTrenchMortarLevel;
+typedef soInstancePool<ftSnakeRpg7Info, ftSnakeCypherPool, ftSnakeArticleKindInfo, 2> ftSnakeRpg7Level;
+typedef soInstancePool<ftSnakeCypherInfo, ftSnakeC4Pool, ftSnakeArticleKindInfo, 3> ftSnakeCypherLevel;
+typedef soInstancePool<ftSnakeC4Info, ftSnakeC4SwitchPool, ftSnakeArticleKindInfo, 4> ftSnakeC4Level;
+typedef soInstancePool<ftSnakeC4SwitchInfo, ftSnakeNikitaPool, ftSnakeArticleKindInfo, 5> ftSnakeC4SwitchLevel;
+typedef soInstancePool<ftSnakeNikitaInfo, ftSnakeLadderPool, ftSnakeArticleKindInfo, 6> ftSnakeNikitaLevel;
+typedef soInstancePool<ftSnakeLadderInfo, ftSnakeRgb6Pool, ftSnakeArticleKindInfo, 7> ftSnakeLadderLevel;
+typedef soInstancePool<ftSnakeRgb6Info, ftSnakeRgb6SightPool, ftSnakeArticleKindInfo, 8> ftSnakeRgb6Level;
+typedef soInstancePool<ftSnakeRgb6SightInfo, ftSnakeRgb6ClipPool, ftSnakeArticleKindInfo, 9> ftSnakeRgb6SightLevel;
+typedef soInstancePool<ftSnakeRgb6ClipInfo, ftSnakeRgb6BulletPool, ftSnakeArticleKindInfo, 10> ftSnakeRgb6ClipLevel;
+typedef soInstancePool<ftSnakeRgb6BulletInfo, ftSnakeSimplePool, ftSnakeArticleKindInfo, 11> ftSnakeRgb6BulletLevel;
+typedef soInstancePool<ftSnakeSimpleInfo, soInstancePoolRoot, ftSnakeArticleKindInfo, 12> ftSnakeSimpleLevel;
+
+// The founders of the slots and the items of slots 13 and 14, from the RTTI string.
+class ftSnake;
+typedef soArticleMediatorAssignmentInfo<ftSnake, soArticleMediatorAssignmentNull> ftSnakeArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<ftSnake, ftSnake> ftSnakeArticleAssignmentShoot;
+typedef soTypeList<ftSnakeArticleAssignmentShoot, soTypeList<ftSnakeArticleAssignment, soTypeList<ftSnakeArticleAssignment,
+    soTypeList<ftSnakeArticleAssignmentShoot, soTypeList<ftSnakeArticleAssignmentShoot, soTypeList<ftSnakeArticleAssignment,
+    soTypeList<ftSnakeArticleAssignment, soTypeList<ftSnakeArticleAssignment, soTypeList<ftSnakeArticleAssignment,
+    soTypeList<ftSnakeArticleAssignment, soTypeList<ftSnakeArticleAssignment, soTypeList<ftSnakeArticleAssignment,
+    soTypeList<ftSnakeArticleAssignment, soTypeList<ftSnakeArticleAssignmentShoot, soTypeList<ftSnakeArticleAssignmentShoot, soTypeListNullType> > > > > > > > > > > > > > > ftSnakeArticleAssignmentList;
+template <int ItemKind, int Num> struct soArticleMediatorItemInfo { };
+typedef soTypeList<soArticleMediatorItemInfo<0x59, 2>, soTypeList<soArticleMediatorItemInfo<0x53, 1>, soTypeListNullType> > ftSnakeArticleItemList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// Counts the articles a check accepts and refuses (map: soEachCounter<bool (soArticle&)>::operator()<wnSimple>).
+template <class Check>
+struct soEachCounter {
+    Check* m_check;
+    s32 m_trueNum;
+    s32 m_falseNum;
+    soEachCounter(Check* check) : m_check(check), m_trueNum(0), m_falseNum(0) { }
+    template <class T>
+    bool operator()(T& instance) {
+        if (m_check(instance) == true) {
+            ++m_trueNum;
+        } else {
+            ++m_falseNum;
+        }
+        return true;
+    }
+};
+
+// BYTES, link order: a function of its own under the mediator's member; the pools' weak lookups then come out innermost level first.
+template <class Pool, class Mediator>
+inline s32 ftSnakeSlotActiveNum(Mediator* mediator, const soIntToType<0>&, const soIntToType<0>&) {
+    soEachCounter<bool(soArticle&)> counter(soArticle::checkActivate);
+    for (s32 i = 0; i < Pool::Num; ++i) {
+        soEachCounter<bool(soArticle&)>* c = &counter;
+        if (!(*c)(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) {
+            break;
+        }
+    }
+    return counter.m_trueNum;
+}
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftSnakeArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    ftSnakeArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftSnakeArticleMediator();
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
+    ftSnakeMinePool m_pools;
+private:
+    u8 m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return ftSnakeSlotActiveNum<Pool>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftSnakeArticleList, ftSnakeArticleAssignmentList, ftSnakeArticleKindInfo, ftSnakeArticleItemList>
+    ftSnakeArticleMediator;
 
 // The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 7);

@@ -22,6 +22,10 @@ struct wnPikachuCloudData {
     u8 unk4[0x30];
 };
 
+#ifdef FT_LINK_ORDER
+// The fighter unit links byte-identical: the holder of the bolts expands the teardown of the full class.
+#include <wn/pikachu/wn_pikachu_thunder.h>
+#else
 // The thunder bolt (the class lives in sora_melee). Opaque shell: the extent is the one of the holders of the cloud's pool
 // (each holder is a vptr plus one bolt).
 // HYPOTHESIS: the extent; the fighter's own pool header keeps another one for the bolts it owns.
@@ -45,6 +49,7 @@ public:
     static int getThunderGenerateInterval();
     static int getThunderModelSize();
 };
+#endif
 static_assert(sizeof(wnPikachuThunder) == 0x2180, "wnPikachuThunder layout is wrong!");
 
 // ---- the thunder pool ---------------------------------------------------------------------------------------------------
@@ -52,6 +57,35 @@ typedef soKindInfoGeneric<2, 12> wnPikachuCloudKindInfo;
 typedef soInstancePoolInfo<wnPikachuThunder, 4, wnInstanceHolder, soIntToType<0> > wnPikachuCloudThunderPoolInfo;
 typedef soTypeList<wnPikachuCloudThunderPoolInfo, soTypeListNullType> wnPikachuCloudThunderPoolList;
 
+#ifdef FT_LINK_ORDER
+// The shared pool classes (wn/wn_article_pool.h).
+WN_INSTANCE_POOL_SUB_END(wnPikachuThunder, 0, wnPikachuCloudKindInfo)
+WN_INSTANCE_POOL_SUB(wnPikachuThunder, 1, 0, wnPikachuCloudKindInfo)
+WN_INSTANCE_POOL_SUB(wnPikachuThunder, 2, 0, wnPikachuCloudKindInfo)
+WN_INSTANCE_POOL_SUB(wnPikachuThunder, 3, 0, wnPikachuCloudKindInfo)
+WN_INSTANCE_POOL_SUB(wnPikachuThunder, 4, 0, wnPikachuCloudKindInfo)
+typedef soLineHierarchy<wnPikachuCloudThunderPoolList, soInstancePool, soInstancePoolRoot, wnPikachuCloudKindInfo, 0>
+    wnPikachuCloudThunderPools;
+
+template <class PoolTL, class AssignTL, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+template <class AssignTL, class KindInfo, class Extra>
+class soArticleMediatorImpl<wnPikachuCloudThunderPoolList, AssignTL, KindInfo, Extra> : public soArticleMediator {
+    wnPikachuCloudThunderPools m_pools;
+    bool m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
+    virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
+    virtual s32 getMediateNum();
+    virtual void setAutoRecycle(bool enabled);
+};
+#else
 // The four bolts are built in place from the owner's kind pair and heap module and the bolt data block of the owner's fighter
 // kind.
 template <>
@@ -225,11 +259,15 @@ private:
     bool m_autoRecycle;
 };
 
+#endif
+
+#ifndef WN_ARTICLE_POOL_INSTANCE_NAMES // wn/wn_article_pool.h
 struct soArticleMediatorAssignmentNull { };
 template <class Founder, class ShootAssignment>
 struct soArticleMediatorAssignmentInfo {
     typedef Founder FounderType;
 };
+#endif
 class wnPikachuCloud;
 
 typedef soArticleMediatorImpl<wnPikachuCloudThunderPoolList,

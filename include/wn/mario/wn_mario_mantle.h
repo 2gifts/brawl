@@ -39,8 +39,15 @@ protected:
     // HYPOTHESIS: trailing alignment of the animation-command storage, as in the no-common-energies builder.
     u32 m_modulesPad;
 public:
+#ifdef FT_LINK_ORDER
+    // BYTES, link order: a member template, as the Pump's: the type information of this class follows the cape's.
+    template <class BuildData>
+    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const BuildData& bd,
+                    bool weaponFlag = true) :
+#else
     wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd,
                     bool weaponFlag = true) :
+#endif
         Weapon(name, bd.m_kind, bd.m_data, articleId, &info, m_modules.getModuleAccesser(), weaponFlag), m_modules(this, bd) {
         Weapon::initialize();
     }

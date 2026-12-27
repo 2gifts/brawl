@@ -19,7 +19,9 @@
 struct wnSnakeNikitaModuleAccesserBuildConfig;
 
 // The array instances the sora_melee constructors build (the land mine's header declares the others).
+#ifndef WN_SNAKE_NIKITA_ARRAYS // a unit that needs these arrays before this header declares them itself
 WN_STATUS_PROC_VECTOR_ARG_CTOR(3);
+#endif
 #include <wn/snake/wn_snake_shared_arrays.h> // the 2-slot interpolations and the four-energy manager
 
 // The missile's parameter block (read by its constructor).
@@ -149,7 +151,9 @@ struct wnSnakeNikitaData {
 #ifdef WN_SNAKE_NIKITA_LAUNCHER_TU
 // The launcher's article manage module: one pool of two missiles (wn/wn_article_pool_lazy.h).
 class wnSnakeNikita;
+#ifndef WN_SNAKE_NIKITA_ARRAYS
 FT_DOL_ARRAY_VECTOR(soArticle*, 2);
+#endif
 WN_ARTICLE_POOL_LAZY(wnSnakeNikita, wnSnakeNikitaMissile, 2, wnSnakeNikita, 28);
 
 // One status (no kinetic module follows, so no tail word as in the F.L.U.D.D. status builder): the builder shared with

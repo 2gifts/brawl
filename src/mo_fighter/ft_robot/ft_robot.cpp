@@ -41,6 +41,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define SO_STATUS_KINETIC_SLOT // the articles: an empty slot between the status and kinetic builders (ft_module_accesser_builder.h)
 #define MT_VEC3F_CTOR_NOINLINE
 #define SO_ARTICLE_CHECK_ACTIVATE
+#define WN_ARTICLE_COUNT_CHECK_ACTIVATE
 #define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
 #include <ft/ft_event_unit_instance.h> // before the event system headers (ft/ft_manager.h is included below)
 #include <ft/builder/ft_class_order.h>

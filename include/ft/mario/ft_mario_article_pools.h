@@ -22,33 +22,112 @@ template soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 3, 0,
 template soInsideEventManageModuleBuilder<soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0, wnInsideEventManageModuleTypes>, wnInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder();
 #pragma pop
 FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 1);
-#include <wn/mario/wn_mario_pump.h>
-#include <wn/mario/wn_mario_mantle.h>
-#include <wn/mario/wn_mario_huge_flame.h>
+// Link order: the type information comes out in the reverse order of the includes.
 #include <wn/mario/wn_mario_fireball.h>
+#include <wn/mario/wn_mario_mantle.h>
+#include <wn/mario/wn_mario_pump.h>
+#include <wn/mario/wn_mario_huge_flame.h>
 
-typedef wnArticleHierarchy<wnMarioHugeFlame, 1, soInstancePoolRoot> ftMarioHugeFlamePool;
-typedef wnArticleHierarchy<wnMarioPump, 1, ftMarioHugeFlamePool> ftMarioPumpPool;
-typedef wnArticleHierarchy<wnMarioFireball, 5, ftMarioPumpPool> ftMarioFireballPool;
-typedef wnArticleHierarchy<wnMarioMantle, 1, ftMarioFireballPool> ftMarioMantlePool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Mario> ftMarioArticleKindInfo;
+typedef soInstancePoolInfo<wnMarioMantle, 1, wnInstanceHolder, soIntToType<0> > ftMarioMantleInfo;
+typedef soInstancePoolInfo<wnMarioFireball, 5, wnInstanceHolder, soIntToType<1> > ftMarioFireballInfo;
+typedef soInstancePoolInfo<wnMarioPump, 1, wnInstanceHolder, soIntToType<2> > ftMarioPumpInfo;
+typedef soInstancePoolInfo<wnMarioHugeFlame, 1, wnInstanceHolder, soIntToType<3> > ftMarioHugeFlameInfo;
+typedef soTypeList<ftMarioHugeFlameInfo, soTypeListNullType> ftMarioArticleList3;
+typedef soTypeList<ftMarioPumpInfo, ftMarioArticleList3> ftMarioArticleList2;
+typedef soTypeList<ftMarioFireballInfo, ftMarioArticleList2> ftMarioArticleList1;
+typedef soTypeList<ftMarioMantleInfo, ftMarioArticleList1> ftMarioArticleList;
 
-class ftMarioArticleMediator : public soArticleMediator {
-    ftMarioMantlePool m_pools;
-    u8 m_autoRecycle;
-    // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
-    WN_ARTICLE_SLOT_FRIENDS
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftMarioArticleList3, soInstancePool, soInstancePoolRoot, ftMarioArticleKindInfo, 3> ftMarioHugeFlamePool;
+typedef soLineHierarchy<ftMarioArticleList2, soInstancePool, soInstancePoolRoot, ftMarioArticleKindInfo, 2> ftMarioPumpPool;
+typedef soLineHierarchy<ftMarioArticleList1, soInstancePool, soInstancePoolRoot, ftMarioArticleKindInfo, 1> ftMarioFireballPool;
+typedef soLineHierarchy<ftMarioArticleList, soInstancePool, soInstancePoolRoot, ftMarioArticleKindInfo, 0> ftMarioMantlePool;
+typedef soInstancePool<ftMarioMantleInfo, ftMarioFireballPool, ftMarioArticleKindInfo, 0> ftMarioMantleLevel;
+typedef soInstancePool<ftMarioFireballInfo, ftMarioPumpPool, ftMarioArticleKindInfo, 1> ftMarioFireballLevel;
+typedef soInstancePool<ftMarioPumpInfo, ftMarioHugeFlamePool, ftMarioArticleKindInfo, 2> ftMarioPumpLevel;
+typedef soInstancePool<ftMarioHugeFlameInfo, soInstancePoolRoot, ftMarioArticleKindInfo, 3> ftMarioHugeFlameLevel;
+
+// The founders of the slots, from the RTTI string.
+class ftMario;
+typedef soArticleMediatorAssignmentInfo<ftMario, soArticleMediatorAssignmentNull> ftMarioArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<ftMario, ftMario> ftMarioArticleAssignmentShoot;
+typedef soTypeList<ftMarioArticleAssignment, soTypeList<ftMarioArticleAssignment, soTypeList<ftMarioArticleAssignment,
+    soTypeList<ftMarioArticleAssignmentShoot, soTypeListNullType> > > > ftMarioArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// Counts the articles a check accepts and refuses (map: soEachCounter<bool (soArticle&)>::operator()<wnMarioMantle>).
+template <class Check>
+struct soEachCounter {
+    Check* m_check;
+    s32 m_trueNum;
+    s32 m_falseNum;
+    soEachCounter(Check* check) : m_check(check), m_trueNum(0), m_falseNum(0) { }
+    template <class T>
+    bool operator()(T& instance) {
+        if (m_check(instance) == true) {
+            ++m_trueNum;
+        } else {
+            ++m_falseNum;
+        }
+        return true;
+    }
+};
+
+// BYTES, link order: a function of its own under the mediator's member; the pools' weak lookups then come out innermost level first.
+template <class Pool, class Mediator>
+inline s32 ftMarioSlotActiveNum(Mediator* mediator, const soIntToType<0>&, const soIntToType<0>&) {
+    soEachCounter<bool(soArticle&)> counter(soArticle::checkActivate);
+    for (s32 i = 0; i < Pool::Num; ++i) {
+        soEachCounter<bool(soArticle&)>* c = &counter;
+        if (!(*c)(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) {
+            break;
+        }
+    }
+    return counter.m_trueNum;
+}
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftMarioArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    ftMarioArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftMarioArticleMediator();
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
+    ftMarioMantlePool m_pools;
+private:
+    u8 m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return ftMarioSlotActiveNum<Pool>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftMarioArticleList, ftMarioArticleAssignmentList, ftMarioArticleKindInfo, soTypeListNullType>
+    ftMarioArticleMediator;
 
 // The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 5);

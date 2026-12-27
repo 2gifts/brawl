@@ -14,6 +14,9 @@ global_destructor_chain.c:
 mo_fighter/ft_snake/ft_snake.cpp:
 	.text       start:0x00000070 end:0x00013EB4
 	.ctors      start:0x00000000 end:0x00000004
+	.rodata     start:0x00000000 end:0x00000038
+	.data       start:0x00000000 end:0x0000D6B8
+	.bss        start:0x00000008 end:0x00000170
 
 mo_fighter/ft_snake/ft_snake_status_uniq_process_cypher_hang.cpp:
 	.text       start:0x00013EB4 end:0x00014314

@@ -3,7 +3,6 @@
 // Builder view of ftSnake for ft_snake.cpp only. The status units include ft_snake.h, whose Fighter-based
 // declaration keeps the same layout; their status-process headers cannot coexist with the builder headers.
 #include <ft/ft_fighter_builder.h>
-#include <so/so_photo_call_back.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -36,6 +35,7 @@ typedef ftSnakeArticleManageModuleBuilder ftSnakeGenerateArticleManageModuleBuil
 #else
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x249E4, Fighter_Snake> ftSnakeGenerateArticleManageModuleBuilder;
 #endif
+
 
 class ftSnakeBuildConfig : public ftCommonBuildConfig {
 public:
@@ -76,6 +76,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftSnake() { }
     virtual void onActivate();
     virtual void onStart(int startKind);
     virtual void analyzeSeal(void* seal);
@@ -95,18 +96,18 @@ public:
     static void syncFinalCursorRate(Vec2f* cursor, soModuleAccesser* accesser);
     // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
     static bool activeArticle(wnSnakeMine* weapon, soModuleAccesser* acc);
-    static bool activeArticle1(wnSnakeTrenchMortar* weapon, soModuleAccesser* acc);
-    static bool activeArticle2(wnSnakeRpg7* weapon, soModuleAccesser* acc);
-    static bool activeArticle3(wnSnakeCypher* weapon, soModuleAccesser* acc);
-    static bool activeArticle4(wnSnakeC4* weapon, soModuleAccesser* acc);
-    static bool activeArticle5(wnSnakeC4Switch* weapon, soModuleAccesser* acc);
-    static bool activeArticle6(wnSnakeNikita* weapon, soModuleAccesser* acc);
-    static bool activeArticle7(wnSnakeLadder* weapon, soModuleAccesser* acc);
-    static bool activeArticle8(wnSnakeRgb6* weapon, soModuleAccesser* acc);
-    static bool activeArticle9(wnSnakeRgb6Sight* weapon, soModuleAccesser* acc);
-    static bool activeArticle10(wnSnakeRgb6Clip* weapon, soModuleAccesser* acc);
-    static bool activeArticle11(wnSnakeRgb6Bullet* weapon, soModuleAccesser* acc);
-    static bool activeArticle12(wnSimple* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeTrenchMortar* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeRpg7* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeCypher* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeC4* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeC4Switch* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeNikita* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeLadder* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeRgb6* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeRgb6Sight* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeRgb6Clip* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSnakeRgb6Bullet* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnSimple* weapon, soModuleAccesser* acc);
     static bool shootArticle(wnSnakeCypher* weapon, soModuleAccesser* acc);
     static bool shootItem(soArticle* article, bool* flag, soModuleAccesser* acc);
     static bool shootItem1(soArticle* article, bool* flag, soModuleAccesser* acc);
