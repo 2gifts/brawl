@@ -63,6 +63,11 @@ public:
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0> AnimCmdModuleSubBuildConfig;
 };
 
+// The fighter unit builds the bike without the two common energies (WN_WEAPON_NO_COMMON_ENERGIES); the garlic has them.
+#if defined(FT_WARIO_ARTICLE_POOLS) && defined(WN_WEAPON_NO_COMMON_ENERGIES)
+#include <wn/wn_weapon_builder_common_energies.h>
+WN_WEAPON_BUILDER_COMMON_ENERGIES(wnWarioGarlicModuleAccesserBuildConfig);
+#endif
 static_assert(sizeof(wnWeaponBuilder<wnWarioGarlicModuleAccesserBuildConfig>) == 0x2070, "Wario garlic builder extent");
 
 class wnWarioGarlic : public wnWeaponBuilder<wnWarioGarlicModuleAccesserBuildConfig> {
