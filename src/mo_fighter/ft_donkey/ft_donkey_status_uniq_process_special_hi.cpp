@@ -98,7 +98,7 @@ void ftDonkeyStatusUniqProcessSpecialHi::execFixPos(soModuleAccesser* moduleAcce
 }
 
 void ftDonkeyStatusUniqProcessSpecialHi::exitStatus(soModuleAccesser* moduleAccesser, int) {
-    moduleAccesser->getDamageModule().setNoReactionModeStatus(-1.0f, -1.0f, 0);
+    moduleAccesser->getDamageModule().setNoReactionModeStatus(0, -1.0f, -1.0f);
 }
 
 ftDonkeyStatusUniqProcessSpecialHi g_ftDonkeyStatusUniqProcessSpecialHi;

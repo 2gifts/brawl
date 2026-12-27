@@ -47,7 +47,7 @@ public:
     virtual float getReaction(u32 damageIndex) { return 0.0f; }
     virtual float getPowerMax(u32 damageIndex) { return 0.0f; }
     virtual bool checkNoReaction(const void*) { return false; }
-    virtual void setNoReactionModeStatus(float, float, int mode) { }
+    virtual void setNoReactionModeStatus(int mode, float, float) { }
     virtual void setNoReactionMode2nd(float, float, int mode) { }
     virtual void resetNoReactionModeStatus() { }
     virtual void setNoReactionMode(int mode) { }

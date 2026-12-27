@@ -942,7 +942,7 @@ void soDamageModuleImpl::setNoReactionMode2nd(float unk1, float unk2, int mode) 
     m_noReactionModule.set(unk1, unk2, true, mode);
 }
 
-void soDamageModuleImpl::setNoReactionModeStatus(float unk1, float unk2, int mode) {
+void soDamageModuleImpl::setNoReactionModeStatus(int mode, float unk1, float unk2) {
     m_noReactionModule.set(unk1, unk2, false, mode);
 }
 
