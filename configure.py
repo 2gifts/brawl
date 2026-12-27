@@ -2040,7 +2040,7 @@ config.libs = [
         "objects": [
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_final_cutter.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_final_cutter_status_uniq_process_regular.cpp"),
-            Object(NonMatching, "mo_fighter/ft_kirby/wn_kirby_hammer.cpp"),
+            Object(Matching, "mo_fighter/ft_kirby/wn_kirby_hammer.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_starmissile.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_starmissile_status_uniq_process.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_stone.cpp"),

@@ -651,9 +651,12 @@ class soEventPresenter {
     // The constructor's lookup: caches the list of a registered manager.
     bool lookupObserverList() {
 #ifdef SO_EVENT_PRESENTER_LOOKUP_ONE_MANAGE_ID
-        // MATCH-ONLY (opt-in, Kirby's hammer): both tests share one read of the manage ID.
-        const s16 manageId = m_manageID;
-        if (manageId <= -1 || !soEventSystem::getInstance()->getInstanceManager().isContain(manageId))
+        // MATCH-ONLY (opt-in, Kirby's hammer): the contain test is written out here with its own copy of the manage ID,
+        // taken after the sign test.
+        if (m_manageID <= -1)
+            return false;
+        const s16 mId = m_manageID;
+        if (!soEventSystem::getInstance()->getInstanceManager().isContain(mId))
             return false;
 #else
         if (m_manageID <= -1 || !checkManageId())
