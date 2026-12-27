@@ -83,15 +83,17 @@ void grHalberdLaser::updateYakumono(float deltaFrame) {
                 setAttack();
                 Vec3f pos = m_mtxWork->getTranslation();
                 pos = *m_posTgtWork - pos;
-                float length = grHalberdLength(pos.m_z, pos.m_x, pos.m_y);
+                float length = grHalberdLength(pos);
                 pos.m_x = 0.0f;
                 pos.m_y = 0.0f;
                 pos.m_z = 1.0f;
                 pos.scale(length);
                 m_mtxWork->mulPos(&pos, &pos);
-                Vec2f zoneMin(pos.m_x - 20.0f, pos.m_y + 20.0f);
-                Vec2f zoneMax(pos.m_x + 20.0f, pos.m_y - 20.0f);
-                m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, 0, 0);
+                Vec2f zone[2] = {
+                    Vec2f(pos.m_x - 20.0f, pos.m_y + 20.0f),
+                    Vec2f(pos.m_x + 20.0f, pos.m_y - 20.0f),
+                };
+                m_dangerZone = g_aiMgr->setDangerZone(&zone[0], &zone[1], m_dangerZone, 0, 0);
             }
             break;
         }

@@ -526,10 +526,10 @@ void grGreenhillCheck::onDamage(int index, soDamage* __restrict damage, soDamage
     unk15C[0] = 3;
     m_sndGenerator.playSE(static_cast<SndID>(0x1d16), 0, 0, -1);
     m_sndGenerator.setPos(&unk164[m_order[0]]);
-    int team = reinterpret_cast<CheckDamageView*>(damage)->m_teamNo;
-    m_hitTeam = team;
+    CheckDamageView* __restrict hit = reinterpret_cast<CheckDamageView*>(damage);
+    m_hitTeam = hit->m_teamNo;
     if (m_yakumono != NULL) {
-        m_yakumono->setTeam(team);
+        m_yakumono->setTeam(hit->m_teamNo);
     }
 }
 

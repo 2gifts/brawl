@@ -623,9 +623,14 @@ void grMetalgearWall::onDamage(int index, soDamage* __restrict damage, soDamageA
         }
         m_effectTimer = randf() * 5.0f + 10.0f;
     }
-    if (m_type < 2) {
+    switch (m_type) {
+    case 0:
+    case 1:
         StSeUtil::playSe(snd_se_stage_Metalgear_wall_dmg, -0.75f);
-    } else if (m_type < 4) {
+        break;
+    case 2:
+    case 3:
         StSeUtil::playSe(snd_se_stage_Metalgear_wall_dmg, 0.75f);
+        break;
     }
 }

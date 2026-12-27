@@ -134,23 +134,21 @@ void grHalberdHero2Dan::updateMotion(float deltaFrame) {
         if (rate > 1.0f) {
             rate = 1.0f;
         }
-        Vec3f origin(m_mtx0.m[0][3], m_mtx0.m[1][3], m_mtx0.m[2][3]);
-        Vec3f start(m_mtx1.m[0][3], m_mtx1.m[1][3], m_mtx1.m[2][3]);
+        Vec3f origin = reinterpret_cast<Matrix*>(&m_mtx0)->getTranslation();
+        Vec3f start = reinterpret_cast<Matrix*>(&m_mtx1)->getTranslation();
         Vec3f dir;
         dir = *m_posTgtWork - start;
-        float distance = grHalberdLength(dir.m_z, dir.m_x, dir.m_y);
+        float distance = grHalberdLength(dir);
         float rise = dir.m_y;
         dir.normalize();
-        float step = distance * rate;
-        dir.m_x *= step;
-        dir.m_y *= step;
-        dir.m_z *= step;
+        dir.scale(distance * rate);
         m_pos = start + dir;
         dir = *m_posTgtWork - origin;
-        float reach = grHalberdLength(dir.m_z, dir.m_x, dir.m_y);
+        float reach = grHalberdLength(dir);
         dir = start - origin;
         dir.normalize();
-        float angle = nw4r::math::Atan2FIdx(dir.m_z, dir.m_y) * 1.40625f - 90.0f;
+        float dirY = dir.m_y;
+        float angle = nw4r::math::Atan2FIdx(dir.m_z, dirY) * 1.40625f - 90.0f;
         if (angle > 180.0f) {
             angle -= 360.0f;
         }
@@ -169,9 +167,11 @@ void grHalberdHero2Dan::updateMotion(float deltaFrame) {
         if (m_seId != -1) {
             g_sndSystem->setPitch(m_seId, 1.0f - rate * 0.1f);
         }
-        Vec2f zoneMin(m_posTgtWork->m_x - 30.0f, m_posTgtWork->m_y + 30.0f);
-        Vec2f zoneMax(m_posTgtWork->m_x + 30.0f, m_posTgtWork->m_y - 30.0f);
-        m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, 0, 0);
+        Vec2f zone[2] = {
+            Vec2f(m_posTgtWork->m_x - 30.0f, m_posTgtWork->m_y + 30.0f),
+            Vec2f(m_posTgtWork->m_x + 30.0f, m_posTgtWork->m_y - 30.0f),
+        };
+        m_dangerZone = g_aiMgr->setDangerZone(&zone[0], &zone[1], m_dangerZone, 0, 0);
         if (rate == 1.0f) {
             bomb();
             m_state = 9;
@@ -199,10 +199,10 @@ void grHalberdHero2Dan::updateCallBack(float deltaFrame) {
                 scnMdl->EnableScnMdlCallbackTiming(1);
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
-            grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
-            data->m_pos.m_x = m_pos.m_x;
-            data->m_pos.m_y = m_pos.m_y;
-            data->m_pos.m_z = m_pos.m_z;
+            Vec3f* pos = &calcWorldCallBack->m_nodeCallbackDatas->m_pos;
+            pos->m_x = m_pos.m_x;
+            pos->m_y = m_pos.m_y;
+            pos->m_z = m_pos.m_z;
             Vec3f camera;
             camera.m_x = m_subject.m_pos.m_x;
             camera.m_y = m_subject.m_pos.m_y;
@@ -210,7 +210,8 @@ void grHalberdHero2Dan::updateCallBack(float deltaFrame) {
             Vec3f diff;
             diff = m_pos - camera;
             if (!grHalberdIsZero(diff)) {
-                float length = 0.25f * grHalberdLength(diff);
+                float length = grHalberdLength(diff);
+                length *= 0.25f;
                 diff.normalize();
                 diff.m_x *= length;
                 diff.m_y *= length;

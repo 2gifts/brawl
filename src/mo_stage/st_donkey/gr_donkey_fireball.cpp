@@ -235,13 +235,11 @@ void grDonkeyFireBall::updateCallBack(float deltaFrame) {
             data->m_scale.m_y = scale.m_y;
             data->m_scale.m_z = scale.m_z;
             // The AI is warned of the area around the ball.
-            Vec2f zoneMin;
-            Vec2f zoneMax;
-            zoneMin.m_y = m_pos.m_y - 20.0f;
-            zoneMin.m_x = m_pos.m_x - 20.0f;
-            zoneMax.m_y = m_pos.m_y + 20.0f;
-            zoneMax.m_x = m_pos.m_x + 20.0f;
-            m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, false, false);
+            Vec2f zone[2] = {
+                Vec2f(m_pos.m_x - 20.0f, m_pos.m_y - 20.0f),
+                Vec2f(m_pos.m_x + 20.0f, m_pos.m_y + 20.0f),
+            };
+            m_dangerZone = g_aiMgr->setDangerZone(&zone[0], &zone[1], m_dangerZone, false, false);
         }
     }
 }
@@ -293,40 +291,40 @@ void grDonkeyFireBall::selectPosTgt() {
     float* data = static_cast<float*>(getStageData());
     if (data != NULL) {
         int index = 0;
+        bool toLeft = false;
         float sum = data[19] + data[20];
         float chance = randf();
-        bool toRight = false;
-        if ((float)(data[19] / sum) < chance) {
-            toRight = true;
+        if (chance < data[19] / sum) {
+            toLeft = true;
         }
         switch (m_type) {
         case 0:
             switch (m_waypoint) {
             case 0:
                 index = 3;
-                if (toRight) {
+                if (!toLeft) {
                     index = 1;
                 }
                 break;
             case 1:
                 index = 2;
-                if (toRight) {
+                if (!toLeft) {
                     index = 0;
                 }
                 break;
             case 2:
                 index = 1;
-                if (toRight) {
+                if (!toLeft) {
                     index = 3;
                 }
                 break;
             case 3:
-                if (randf() >= 0.5f) {
-                    index = 4;
-                } else {
+                if (randf() < 0.5f) {
                     index = 0;
+                } else {
+                    index = 4;
                 }
-                if (toRight) {
+                if (!toLeft) {
                     index = 2;
                 }
                 break;
@@ -342,7 +340,7 @@ void grDonkeyFireBall::selectPosTgt() {
                 break;
             case 1:
                 index = 0;
-                if (toRight) {
+                if (!toLeft) {
                     index = 3;
                 }
                 break;
@@ -350,18 +348,18 @@ void grDonkeyFireBall::selectPosTgt() {
                 index = 3;
                 break;
             case 3:
-                if (randf() >= 0.5f) {
-                    index = 4;
-                } else {
+                if (randf() < 0.5f) {
                     index = 2;
+                } else {
+                    index = 4;
                 }
-                if (toRight) {
+                if (!toLeft) {
                     index = 3;
                 }
                 break;
             case 4:
                 index = 3;
-                if (toRight) {
+                if (!toLeft) {
                     index = 6;
                 }
                 break;
@@ -370,7 +368,7 @@ void grDonkeyFireBall::selectPosTgt() {
                 break;
             case 6:
                 index = 5;
-                if (toRight) {
+                if (!toLeft) {
                     index = 4;
                 }
                 break;
@@ -382,10 +380,10 @@ void grDonkeyFireBall::selectPosTgt() {
         m_posTgt.m_y = target->m_y;
         m_posTgt.m_z = target->m_z;
         m_waypoint = index;
-        if (toRight) {
-            m_dir = 1;
-        } else {
+        if (toLeft == true) {
             m_dir = 0;
+        } else {
+            m_dir = 1;
         }
     }
 }
