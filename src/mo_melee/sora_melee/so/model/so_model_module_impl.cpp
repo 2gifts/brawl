@@ -1110,10 +1110,10 @@ const char* soModelModuleImpl::getTransNNodeName() {
     return "TransN";
 }
 
-int soModelModuleImpl::getTransNNodeId() {
+int soModelModuleImpl::getTransNNodeId() const {
     u32 nodeId = m_transNNodeId;
     if (nodeId == -1) {
-        return getNodeId(getTransNNodeName());
+        return const_cast<soModelModuleImpl*>(this)->getNodeId(const_cast<soModelModuleImpl*>(this)->getTransNNodeName());
     }
     return nodeId;
 }

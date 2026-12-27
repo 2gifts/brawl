@@ -131,7 +131,7 @@ public:
     virtual u32 getNodeNum(bool) const;
     virtual void setTransNNodeId(int);
     virtual const char *getTransNNodeName();
-    virtual int getTransNNodeId();
+    virtual int getTransNNodeId() const;
     virtual Vec3f getResFileNodeTranslate(u32 nodeIndex);
     virtual Vec3f getResFileNodeRotation(u32 nodeIndex);
     virtual void renderNodeAxis(u32 nodeIndex, float );

@@ -17043,7 +17043,7 @@ CC008000:WGPIPE
 27,1,B128:isNode__17soModelModuleImplFUl
 27,1,B1F0:getNodeNum__17soModelModuleImplCFb
 27,1,B22C:getTransNNodeName__17soModelModuleImplFv
-27,1,B238:getTransNNodeId__17soModelModuleImplFv
+27,1,B238:getTransNNodeId__17soModelModuleImplCFv
 27,1,B2A0:getResFileNodeTranslate__17soModelModuleImplFUl
 27,1,B2F8:getResFileNodeRotation__17soModelModuleImplFUl
 27,1,B350:setVisibility__17soModelModuleImplFbb
@@ -17120,7 +17120,7 @@ CC008000:WGPIPE
 27,1,ED90:getScale__19soModelModuleSimpleFv
 27,1,ED9C:getResFileNodeRotation__19soModelModuleSimpleFUl
 27,1,EDB4:getResFileNodeTranslate__19soModelModuleSimpleFUl
-27,1,EDCC:getTransNNodeId__19soModelModuleSimpleFv
+27,1,EDCC:getTransNNodeId__19soModelModuleSimpleCFv
 27,1,EDD4:getTransNNodeName__19soModelModuleSimpleFv
 27,1,EDDC:setTransNNodeId__19soModelModuleSimpleFi
 27,1,EDE0:getNodeNum__19soModelModuleSimpleCFb
@@ -19759,7 +19759,7 @@ CC008000:WGPIPE
 27,1,7C604:getNodeGlobalOffsetFromTop__17soModelModuleNullFUl
 27,1,7C61C:getResFileNodeRotation__17soModelModuleNullFUl
 27,1,7C634:getResFileNodeTranslate__17soModelModuleNullFUl
-27,1,7C64C:getTransNNodeId__17soModelModuleNullFv
+27,1,7C64C:getTransNNodeId__17soModelModuleNullCFv
 27,1,7C654:getTransNNodeName__17soModelModuleNullFv
 27,1,7C65C:setTransNNodeId__17soModelModuleNullFi
 27,1,7C660:getNodeNum__17soModelModuleNullCFv
