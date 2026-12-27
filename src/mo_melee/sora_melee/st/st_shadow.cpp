@@ -1,4 +1,7 @@
+#include <gf/gf_3d_scene.h>
 #include <gf/gf_camera.h>
+#include <gf/gf_heap_manager.h>
+#include <st_mariopast/nw4r_scnproc.h>
 #include <gr/ground.h>
 #include <st/st_shadow.h>
 #include <st/stage.h>
@@ -9,6 +12,46 @@
 #include <gr/collision/gr_collision_test_types.h>
 
 stShadow::ShadowObject::ShadowObject() : unk1c(0xFFFF) { }
+
+// Builds the shadow pool: numObjects shadow objects on the free list, one shadow texture (with numObjects
+// object slots) per layer, and the two draw procedures for the adventure shadows of the ground layers.
+stShadow::stShadow(int numLayers, int numObjects) : gfTask("stShadow", Category_Stage, 0xE, 6, true),
+    unk40(true), unk41(false), unk43_0(0), unk44(numLayers), unk46(numObjects), unk74(NULL), unk78(NULL) {
+    unk4c = 0;
+    unk54 = 0.0f;
+    unk58 = 0.0f;
+    unk5c = 0.0f;
+    unk60 = 0.0f;
+    unk64 = 0.0f;
+    unk68 = 0.0f;
+    unk6c = -1;
+    unk80 = new (Heaps::StageInstance) ShadowObject[unk46];
+    clearShadowObject();
+    unk48 = new (Heaps::StageInstance) gfSceneRoot::ShadowTexture[unk44];
+    for (u32 i = 0; i < unk44; i++) {
+        unk48[i].m_objs = new (Heaps::StageInstance) nw4r::g3d::ScnObj*[unk46];
+    }
+    for (int i = 0; i < 36; i++) {
+        unk9c[i].unk0_40 = false;
+        unk9c[i].unk8 = 0;
+        unk9c[i].unk4 = 0;
+    }
+    for (int i = 0; i < 4; i++) {
+        unk24c[i].unk0 = 0;
+        unk24c[i].unkD = 0;
+        unk24c[i].unkE = 0;
+    }
+    unk42 = 0;
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::StageInstance);
+    unk74 = nw4r::g3d::ScnProc::Construct(allocator, NULL, advDrawShadowProc, false, true);
+    unk78 = nw4r::g3d::ScnProc::Construct(allocator, NULL, advDrawShadowProc_gr2, false, true);
+    unk74->SetPriorityDrawOpa(0xFF);
+    unk78->SetPriorityDrawOpa(0xFF);
+    unk74->SetPriorityDrawXlu(0xFF);
+    unk78->SetPriorityDrawXlu(0xFF);
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Ground, reinterpret_cast<nw4r::g3d::ScnMdl*>(unk74));
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Ground2, reinterpret_cast<nw4r::g3d::ScnMdl*>(unk78));
+}
 
 void stShadow::eraseShadowObject(nw4r::g3d::ScnMdl* model) {
     ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead());
@@ -129,125 +172,45 @@ void stShadow::calcAdvShadowPoints(grCollisionLineWork* line, float left, float 
 }
 
 #include <nw4r/g3d/g3d_resmat.h>
-// TODO: clean up, give variables real names
-namespace jj_2283F0 {
-struct Object {
-    char pad[0x48];
-    unsigned int field48;
-};
-
-struct SceneRoot {
-    char pad[0x474];
-    unsigned int field474;
-};
-
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" Object* fn_27_228454(Object*, void*, void*);
-extern "C" SceneRoot* g_gfSceneRoot;
-
-extern "C" Object* create__8stShadowFii(void* a, void* b) {
-    Object* p = (Object*)__nw__FUlQ25Heaps8HeapType(0x28C, 15);
-    if (p)
-        p = fn_27_228454(p, a, b);
-    g_gfSceneRoot->field474 = p->field48;
-    return p;
-}
+// The stage's shadow pool; the scene root draws the shadow textures of its layers.
+stShadow* stShadow::create(int numLayers, int numObjects) {
+    stShadow* shadow = new (Heaps::StageInstance) stShadow(numLayers, numObjects);
+    g_gfSceneRoot->m_shadowTextures = shadow->unk48;
+    return shadow;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_22891C {
-typedef unsigned char u8;
-
-extern "C" {
-extern u8 lbl_27_data_4A770[];
-extern void* g_gfSceneRoot;
-void __dla__FPv(void*);
-void __dl__FPv(void*);
-void __dt__6gfTaskFv(void*, int);
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void remove__11gfSceneRootFQ211gfSceneRoot9LayerTypePQ34nw4r3g3d6ScnMdl(void*, int, void*);
-}
-
-extern "C" void* fn_27_22891C(u8* self, int deleting)
-{
-    if (self) {
-        *(void**)(self + 0x3C) = lbl_27_data_4A770;
-        int p80 = *(int*)(self + 0x80);
-        if (p80) {
-            if (p80) {
-                __dla__FPv((void*)(p80 - 0x10));
-            }
-        }
-
-        for (unsigned int i = 0; i < *(unsigned short*)(self + 0x44); i++) {
-            void* ptr = *(void**)(*(char**)(self + 0x48) + i * 0x10 + 0xC);
-            if (ptr) {
-                __dla__FPv(ptr);
-            }
-        }
-
-        void* arr = *(void**)(self + 0x48);
-        if (arr) {
-            __dla__FPv(arr);
-        }
-
-        *(int*)((char*)g_gfSceneRoot + 0x474) = 0;
-        *(int*)((char*)g_gfSceneRoot + 0x478) = 0;
-
-        remove__11gfSceneRootFQ211gfSceneRoot9LayerTypePQ34nw4r3g3d6ScnMdl(g_gfSceneRoot, 0, *(void**)(self + 0x74));
-        Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)(self + 0x74));
-        *(void**)(self + 0x74) = 0;
-
-        remove__11gfSceneRootFQ211gfSceneRoot9LayerTypePQ34nw4r3g3d6ScnMdl(g_gfSceneRoot, 0, *(void**)(self + 0x78));
-        Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)(self + 0x78));
-        *(void**)(self + 0x78) = 0;
-
-        __dt__6gfTaskFv(self, 0);
-
-        if (deleting > 0) {
-            __dl__FPv(self);
+stShadow::~stShadow() {
+    if (unk80) {
+        delete[] unk80;
+    }
+    for (u32 i = 0; i < unk44; i++) {
+        if (unk48[i].m_objs) {
+            delete[] unk48[i].m_objs;
         }
     }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_228A44 {
-extern "C" void addTail__6utListFP10utListNode(void*, void*);
-
-struct ShadowObject {
-    unsigned char data[0x34];
-};
-
-struct Shadow {
-    unsigned char pad[0x46];
-    unsigned short count;
-    unsigned char pad48[0x34];
-    unsigned int activeCount;
-    ShadowObject* objects;
-    unsigned int list84;
-    unsigned int list88;
-    unsigned int list8C;
-    unsigned int list90;
-    unsigned int list94;
-    unsigned int list98;
-};
-
-extern "C" void clearShadowObject__8stShadowFv(Shadow* self) {
-    self->list88 = 0;
-    self->list84 = 0;
-    self->list8C = 0;
-    self->list94 = 0;
-    self->list90 = 0;
-    self->list98 = 0;
-
-    for (unsigned int i = 0; i < self->count; ++i) {
-        addTail__6utListFP10utListNode(&self->list90, &self->objects[i]);
+    if (unk48) {
+        delete[] unk48;
     }
-
-    self->activeCount = 0;
+    g_gfSceneRoot->m_shadowTextures = NULL;
+    g_gfSceneRoot->m_shadowInfo = NULL;
+    g_gfSceneRoot->remove(gfSceneRoot::Layer_Ground, reinterpret_cast<nw4r::g3d::ScnMdl*>(unk74));
+    unk74->Destroy();
+    unk74 = NULL;
+    g_gfSceneRoot->remove(gfSceneRoot::Layer_Ground, reinterpret_cast<nw4r::g3d::ScnMdl*>(unk78));
+    unk78->Destroy();
+    unk78 = NULL;
 }
+
+// Returns every shadow object to the free list.
+void stShadow::clearShadowObject() {
+    unk84.m_head = unk84.m_tail = NULL;
+    unk84.m_length = 0;
+    unk90.m_head = unk90.m_tail = NULL;
+    unk90.m_length = 0;
+    for (u32 i = 0; i < unk46; i++) {
+        unk90.addTail(&unk80[i]);
+    }
+    unk7c = 0;
 }
 
 // TODO: clean up, give variables real names

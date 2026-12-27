@@ -2,6 +2,7 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <gf/gf_3d_scene.h>
 #include <gf/gf_task.h>
 #include <types.h>
 #include <ut/ut_list.h>
@@ -44,24 +45,62 @@ public:
     union {
         char _0x40[4];
         struct {
-            bool unk40;
-            bool unk41;
-            u8 unk42;
-            u8 unk43;
+            // BYTES: the constructor writes these bytes as 8-bit bit-fields (lbz/rlwimi/stb).
+            u8 unk40 : 8;
+            u8 unk41 : 8;
+            u8 unk42 : 8;
+            u8 unk43 : 8;
         };
         struct {
             signed int : 24;
             signed int unk43_0 : 8;
         };
     };
-    u16 unk44;
-    u16 unk46;
-    char _0x48[0x34];
+    // Element layouts known only from the fields the constructor clears.
+    struct Unk9cEntry {
+        u8 _0_80 : 1;
+        u8 unk0_40 : 1;
+        u8 _0_rest : 6;
+        char _1[3];
+        u8 unk4;
+        char _5[3];
+        u32 unk8;
+    };
+    struct Unk24cEntry {
+        u8 unk0;
+        char _1[3];
+        u32 unk4;
+        char _8[5];
+        u8 unkD;
+        u8 unkE;
+        char _f[1];
+
+        Unk24cEntry() : unk4(0) { }
+    };
+
+    u16 unk44; // number of layers
+    u16 unk46; // number of shadow objects
+    gfSceneRoot::ShadowTexture* unk48; // one shadow texture per layer, handed to the scene root
+    u32 unk4c;
+    char _0x50[4];
+    float unk54;
+    float unk58;
+    float unk5c;
+    float unk60;
+    float unk64;
+    float unk68;
+    s32 unk6c;
+    char _0x70[4];
+    nw4r::g3d::ScnProc* unk74; // runs advDrawShadowProc, added to scene layer 0
+    nw4r::g3d::ScnProc* unk78; // runs advDrawShadowProc_gr2, added to scene layer 3
     u32 unk7c;
     ShadowObject* unk80;
     utList unk84;
     utList unk90;
-    char _0x9c[0x1f0];
+    Unk9cEntry unk9c[36];
+    Unk24cEntry unk24c[4];
+
+    stShadow(int numLayers, int numObjects);
 
     virtual void renderPre();
     void calcAdvShadowPoints(grCollisionLineWork*, float, float, Vec2f*, u32*);

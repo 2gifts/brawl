@@ -21,6 +21,7 @@ class utList {
     friend class soLinkModuleImpl;
     friend class soLinkConnectionServer;
     friend class soSoundManager;
+    friend class stShadow;
 public:
     /// Make node the new tail of the linked list
     void addTail(utListNode* node);
