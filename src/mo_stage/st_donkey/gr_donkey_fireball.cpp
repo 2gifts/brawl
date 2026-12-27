@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
@@ -146,9 +147,9 @@ void grDonkeyFireBall::updateMoveX(float deltaFrame) {
     if (data != NULL) {
         Vec3f diff;
         diff = m_posTgt - m_pos;
+        // BYTES: the speed has no value for the other directions
         float speed;
         if (diff.m_x != 0.0f) {
-            speed = diff.m_x;
             switch (m_dir) {
             case 0:
             case 1:

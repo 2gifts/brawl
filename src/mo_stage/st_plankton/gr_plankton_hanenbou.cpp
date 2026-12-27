@@ -193,8 +193,8 @@ bool grPlanktonHanenbou::checkLeaf() {
     float base[2];
     float top[2];
     float hit[2];
-    u32 i = 0;
-    do {
+    u32 i;
+    for (i = 0; i != 6; i++) {
         // MATCH-ONLY: the leaf address is computed twice, with a byte index, like the original.
         stPlanktonLeaf* leaf = &m_leaf[static_cast<u8>(i)];
         hanenbouSetPoint(base, leaf->m_posB.m_x, leaf->m_posB.m_y);
@@ -203,18 +203,19 @@ bool grPlanktonHanenbou::checkLeaf() {
         if (chackLineCross(cur, prev, base, top, hit) == 1) {
             break;
         }
-        i++;
-    } while (i != 6);
-    if (i == 6) {
+    }
+    if (static_cast<u8>(i) == 6) {
         return false;
     }
+    float incoming;
+    float turn;
     float angle = getRadian(base[0], base[1], top[0], top[1]);
     float local[2] = { m_data->m_x - hit[0], m_data->m_y - hit[1] };
     getRotPos(-angle, local[0], local[1], local);
     getRotPos(angle, -local[0], local[1], local);
-    float incoming = getRadian(m_data->m_x, m_data->m_y, m_data->m_prevX, m_data->m_prevY);
+    incoming = getRadian(m_data->m_x, m_data->m_y, m_data->m_prevX, m_data->m_prevY);
     float outgoing = getRadian(0.0f, 0.0f, local[0], local[1]);
-    float turn = outgoing - incoming;
+    turn = outgoing - incoming;
     float sine = nw4r::math::SinFIdx(turn * 40.743664f);
     float cosine = nw4r::math::CosFIdx(turn * 40.743664f);
     local[0] = m_data->m_speedX;
@@ -228,8 +229,8 @@ bool grPlanktonHanenbou::checkLeaf() {
     } else {
         m_flip = 0;
     }
-    m_leaf[i].m_wait = 0;
-    playSELeaf(hit, i);
+    m_leaf[static_cast<u8>(i)].m_wait = 0;
+    playSELeaf(hit, static_cast<u8>(i));
     return true;
 }
 
