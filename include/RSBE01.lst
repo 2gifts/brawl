@@ -13079,6 +13079,7 @@ CC008000:WGPIPE
 805A0044:s_connectCallback
 805A0048:s_wiiRetryTimer
 805A0050:s_wiiRetryCount
+805A0060:g_gfSceneManager
 805A0068:g_taskScheduler
 805A0080:s_needsUpdate
 805A0090:g_gfHomeMenu
@@ -26883,6 +26884,8 @@ CC008000:WGPIPE
 27,1,10F338:substitution__78soArrayVectorAbstract<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>>Fll
 27,1,10F3C0:isEmpty__69soArrayFixed<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>>CFv
 27,1,10F3F4:isEmpty__49soInstanceManagerFixed<P22ftOutsideEventObserver>CFv
+27,1,10F4E0:notifyLogEventCollisionHit__9ftManagerFfiii
+27,1,10F8A0:notifyLogEventDead__9ftManagerFiiii
 27,1,10FB1C:__dt__14ftAudienceNullFv
 27,1,10FB5C:initialize__17ftAudienceManagerFv
 27,1,10FBD0:activate__17ftAudienceManagerFv

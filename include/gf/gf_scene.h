@@ -51,18 +51,11 @@ public:
     gfSequence* m_sequences[50];
     int m_sceneCount;
     int m_sequenceCount;
-    union {
-        char _spacer3[8];
-        struct {
-            u8 m_flag278_7 : 1;
-            // HYPOTHESIS: set by process once the current scene has started, cleared by postProcess.
-            u8 m_isSceneStarted : 1;
-            u8 m_flag278_rest : 6;
-            u8 _279[3];
-            // HYPOTHESIS: the scene whose modules postProcess unloads.
-            gfScene* m_startedScene; // 0x27C
-        };
-    };
+    bool m_flag278_7 : 1; // 0x278
+    // HYPOTHESIS: set by process once the current scene has started, cleared by postProcess.
+    bool m_isSceneStarted : 1;
+    // HYPOTHESIS: the scene whose modules postProcess unloads.
+    gfScene* m_startedScene; // 0x27C
     int m_memoryLayout; // 0x280
     int unk1;
     int processStep;
@@ -73,15 +66,12 @@ public:
         const char* m_sceneName; // 0x04
         bool m_flag;             // 0x08
         u8 m_state;              // 0x09
+
+        LoadModuleEntry() : m_name(NULL), m_sceneName(NULL), m_flag(false), m_state(0) { }
     };
     LoadModuleEntry m_loadModules[11];
-    union {
-        char _spacer4[8];
-        struct {
-            s32 m_loadModuleStep; // 0x314
-            s32 m_loadModuleIndex; // 0x318
-        };
-    };
+    s32 m_loadModuleStep;  // 0x314
+    s32 m_loadModuleIndex; // 0x318
     s32 unk31C;
 
     void changeNextScene();

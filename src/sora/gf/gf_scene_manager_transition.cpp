@@ -20,7 +20,7 @@ static inline gfSequence* findSequence(gfSceneManager* manager, const char* name
 }
 
 void gfSceneManager::startSequence(const char* name, int p2) {
-    _spacer3[0] &= ~0x80;
+    m_flag278_7 = false;
     m_currentSequence = findSequence(this, name);
     unk31C = p2;
     m_currentSequence->start();
