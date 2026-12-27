@@ -241,15 +241,13 @@ void ftSonic::notifyEventChangeSituation(SituationKind kind, SituationKind prevK
 
 void ftSonic::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
     if (collisionLog != NULL) {
-        gfTask* task = gfTaskScheduler::getInstance()->getTask(*reinterpret_cast<u32*>(reinterpret_cast<u8*>(collisionLog) + 0xc));
-        StageObject* stageObj = dynamic_cast<StageObject*>(task);
-        if (stageObj != NULL) {
-            if (stageObj->soGetKind() == 3) {
-                return;
-            }
-            if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x11e) {
-                m_moduleAccesser->getWorkManageModule().onFlag(0x22000011);
-            }
+        StageObject* stageObj = dynamic_cast<StageObject*>(gfTaskScheduler::getInstance()->getTask(collisionLog->m_taskId));
+        // Hits on stage gimmicks (yakumono) do not count.
+        if (stageObj == NULL || stageObj->soGetKind() == StageObject_Yakumono) {
+            return;
+        }
+        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x11e) {
+            m_moduleAccesser->getWorkManageModule().onFlag(0x22000011);
         }
     }
 }
