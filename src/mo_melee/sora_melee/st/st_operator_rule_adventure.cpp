@@ -1,5 +1,7 @@
 #define ST_TRIGGER_DATA_BYTE_VIEW
+#define ST_STAGE_OUT_EFFECT_INIT_FLAG
 #define ST_ADVENTURE2_IMPL
+#include <if/if_mngr.h>
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
 #include <if/if_center.h>
@@ -8,6 +10,19 @@
 #include <st/operator/st_operator_rule_adventure.h>
 #include <st/stage.h>
 #include <types.h>
+#include <ft/ft_manager.h>
+#include <ft/ft_owner.h>
+#include <gf/gf_application.h>
+#include <gf/gf_homemenu.h>
+#include <gf/gf_pad_system.h>
+#include <gf/gf_rumble.h>
+#include <gm/gm_result_info.h>
+#include <if/if_adv_mngr.h>
+#include <revolution/OS/OSTime.h>
+#include <snd/snd_system.h>
+#include <cm/cm_camera_controller.h>
+#include <cm/cm_controller_adventure.h>
+#include <ef/ef_screen.h>
 
 stOperatorRuleAdventure::stOperatorRuleAdventure()
     : unkCC(0.0f), unkD4(false), unkD5(false), unkD6(false), unkD7(false),
@@ -76,6 +91,352 @@ stOperatorRuleAdventure::~stOperatorRuleAdventure() { }
 
 void stOperatorRuleAdventure::setOpAppearanceHelper(void* helper) {
     unkF8 = helper;
+}
+
+extern GXColor lbl_27_data_4FA40;
+
+void stOperatorRuleAdventure::processBegin() {
+    if (m_isExit == true) return;
+    if (m_isPause == true) return;
+    gmAdvData* data = g_GameGlobal->m_advData;
+    if (!g_gfApplication->m_pauseState) unkCC -= g_GameGlobal->getGameFrameDelta();
+    if (unkCC < 0.0f) unkCC = 0.0f;
+    if (g_Stage) g_Stage->setFrameRuleTime(unkCC);
+    if (data->m_flags.m_unk1) {
+        int id = g_ftManager->getEntryId(0);
+        if (g_ftManager->isValidEntryId(id)) {
+            ftOwner* owner = g_ftManager->getOwner(id);
+            gmPlayerResultInfo* result = g_GameGlobal->m_resultInfo->m_playersResultInfo;
+            result->m_giveDamage = owner->getLog().m_logDataAccesser.getFloat(2, 0);
+            result->m_takeDamage = owner->getLog().m_logDataAccesser.getFloat(0, 0);
+        }
+    }
+    int id = g_ftManager->getEntryId(0);
+    if (g_ftManager->isValidEntryId(id)) data->unk2B9[0x25] = g_ftManager->getResultFighterGmKind(id);
+    id = g_ftManager->getEntryId(1);
+    if (g_ftManager->isValidEntryId(id)) data->unk2B9[0x26] = g_ftManager->getResultFighterGmKind(id);
+    if (g_gfApplication->m_pauseState) {
+        if (g_IfAdvMngr) {
+            int state = g_IfAdvMngr->getState();
+            if (state == 2) {
+                data->unk605 = 5;
+                unkCC = 0.0f;
+                m_state = 5;
+            } else if (state == 3) {
+                data->unk605 = 4;
+                unkCC = 0.0f;
+                m_state = 5;
+            } else if (state == 4) {
+                data->unk605 = 6;
+                unkCC = 0.0f;
+                m_state = 5;
+                g_gfApplication->setPause(0, 1);
+                g_gfHomeMenu->setBan(0, 1);
+                g_gfHomeMenu->loadResource();
+                if (g_IfAdvMngr) g_IfAdvMngr->exitPauseMenu();
+                if (g_IfMngr) g_IfMngr->exitPauseMenu();
+                g_gfApplication->setPause(0, 1);
+                gmAdvData* play = g_GameGlobal->m_advData;
+                play->m_playStamp = OSGetTime();
+                gmAdvData* total = g_GameGlobal->m_advData;
+                total->m_totalStamp = OSGetTime();
+                g_gfPadSystem->m_gfRumble->HSD_PadRumbleActiveAll();
+                g_sndSystem->resume(true);
+            }
+        }
+        if (g_IfMngr) {
+            switch (g_IfMngr->fn_800DCA50()) {
+            case 3:
+                data->unk605 = 5;
+                unkCC = 0.0f;
+                m_state = 5;
+                break;
+            }
+        }
+    }
+    switch (m_state) {
+    case 1:
+        if (g_IfAdvMngr) g_IfAdvMngr->m_center->setCenterState(10);
+        if (g_IfMngr) {
+            IfCenter* center = static_cast<IfCenter*>(g_IfMngr->m_ifCenter);
+            center->unk168 = -1;
+            center->unk16C = 1;
+            center->m_updateRate = 1.0f;
+            center->setCenterState(1);
+        }
+        m_state = 2;
+        unkD7 = unkD8 = false;
+        break;
+    case 2:
+        if (g_IfAdvMngr && !g_IfAdvMngr->m_center->m_state) m_state = 3;
+        if (g_IfMngr && !static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state) m_state = 3;
+        if (g_IfMngr && static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state == 1 && !unkD7) {
+            g_sndSystem->playSE(SndID(0x1FDA), -1, 0, 0, -1);
+            unkD7 = true;
+        }
+        if (g_IfMngr && static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state == 3 && !unkD8) {
+            g_sndSystem->playSE(SndID(0x1FDB), -1, 0, 0, -1);
+            unkD8 = true;
+        }
+        break;
+    case 3:
+        m_state = 4;
+        data->m_flags.m_unk5 = false;
+        // fall through
+    case 4:
+        if (unkD4) {
+            if (g_IfAdvMngr) g_IfAdvMngr->unk4C = u32(unkCC);
+            if (data->m_flags.m_unk0) {
+                if (data->m_mode == 2 && !g_gfApplication->m_pauseState) unkD0 += g_GameGlobal->getGameFrameDelta();
+                if (g_IfMngr) static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->updateTimeFast(unkD0);
+            }
+            if (data->m_flags.m_unk1) {
+                bool count = false;
+                if (CameraController::getInstance()->m_currentControllerKind != CameraController::Adventure &&
+                    CameraController::getInstance()->m_currentControllerKind != CameraController::AdventureFree) {
+                    count = true;
+                } else {
+                    cmAdventureController* controller =
+                        static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController);
+                    if (controller && controller->unk9_mode != 3) count = true;
+                }
+                if (count && !g_gfApplication->m_pauseState) unkD0 -= g_GameGlobal->getGameFrameDelta();
+                if (unkD0 < 0.0f) unkD0 = 0.0f;
+                if (g_IfMngr) static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->updateTimeFast(unkD0);
+            }
+            if (g_Stage && g_Stage->unk199) {
+                if (data->m_flags.m_unk0 || data->m_flags.m_unk1) data->unk61C = unkD0;
+                unkD4 = false;
+                return;
+            }
+            if (data->m_flags.m_unk1) {
+                if (unkD0 == 0.0f) {
+                    data->unk61C = 0;
+                    m_state = 7;
+                    return;
+                }
+            } else if (!data->m_flags.m_unk0 && unkCC == 0.0f) {
+                m_state = 7;
+                data->m_flags.m_unk5 = true;
+                return;
+            }
+        }
+        if (isStockEmpty()) {
+            initEndProduction(1);
+            m_state = 5;
+            unkCC = 120.0f;
+            data->m_flags.m_unk5 = true;
+            if (g_IfMngr && data->m_itemGenKind != 0x5B010100) {
+                g_sndSystem->playSE(SndID(0x1FD9), -1, 0, 0, -1);
+                static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->setCenterState(7);
+            }
+        } else if (isFinishGameMode()) {
+            u32 kind = data->m_itemGenKind;
+            if ((kind & 0xffff0000) == 0x2A000000) {
+                u8 group = kind >> 8;
+                if (group >= 40 && group < 90) {
+                    if (g_Stage) g_Stage->setStageOutEffectInit(1);
+                    m_state = 10;
+                    return;
+                }
+            }
+            m_state = 5;
+            data->m_flags.m_unk5 = true;
+        }
+        break;
+    case 5:
+        static_cast<stOperatorBgm*>(m_operatorBgm)->requestStop();
+        m_state = 6;
+        if (g_Stage) g_Stage->setStageOutEffectInit(1);
+        break;
+    case 6:
+        if (unkCC == 0.0f && !g_gfApplication->m_pauseState) {
+            bool fade;
+            if (unkD5) {
+                if (u32(unkE0) == u32(unkE4)) {
+                    float duration = u32(unkDC - unkE4);
+                    GXColor color = lbl_27_data_4FA40;
+                    unkF4 = u32(g_efScreen->requestFill(duration, 7, 0, &color)) >> 24;
+                }
+                if (u32(unkE0) > u32(unkDC)) {
+                    fade = false;
+                } else {
+                    unkE0++;
+                    fade = true;
+                }
+            } else {
+                fade = false;
+            }
+            bool slow;
+            if (unkD6) {
+                if (u32(unkE8) == u32(unkEC)) g_GameGlobal->setSlowRate(4);
+                if (u32(unkE8) > u32(unkF0)) {
+                    g_GameGlobal->setSlowRate(1);
+                    slow = false;
+                } else {
+                    unkE8++;
+                    slow = true;
+                }
+            } else {
+                slow = false;
+            }
+            if (!fade && !slow) {
+                if (g_IfAdvMngr) {
+                    if (g_gfApplication->m_pauseState) {
+                        g_IfAdvMngr->exitPauseMenu();
+                        g_gfApplication->setPause(0, 1);
+                    }
+                    m_state = 12;
+                } else {
+                    m_state = 12;
+                }
+            }
+        }
+        break;
+    case 7:
+        static_cast<stOperatorBgm*>(m_operatorBgm)->requestStop();
+        m_state = 8;
+        initEndProduction(3);
+        if (data->m_flags.m_unk1) {
+            if (g_IfMngr) static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->setCenterState(4);
+        } else if (g_IfAdvMngr) g_IfAdvMngr->m_center->setCenterState(4);
+        if (g_Stage) g_Stage->setStageOutEffectInit(1);
+        if (!data->m_flags.m_unk1) data->unk605 = 3;
+        break;
+    case 8:
+        if (data->m_flags.m_unk1) {
+            if (unkD0 == 0.0f) {
+                bool fade;
+                if (unkD5) {
+                    if (u32(unkE0) == u32(unkE4)) {
+                        float duration = u32(unkDC - unkE4);
+                        GXColor color = lbl_27_data_4FA40;
+                        unkF4 = u32(g_efScreen->requestFill(duration, 7, 0, &color)) >> 24;
+                    }
+                    if (u32(unkE0) > u32(unkDC)) {
+                        fade = false;
+                    } else {
+                        unkE0++;
+                        fade = true;
+                    }
+                } else {
+                    fade = false;
+                }
+                bool slow;
+                if (unkD6) {
+                    if (u32(unkE8) == u32(unkEC)) g_GameGlobal->setSlowRate(4);
+                    if (u32(unkE8) > u32(unkF0)) {
+                        g_GameGlobal->setSlowRate(1);
+                        slow = false;
+                    } else {
+                        unkE8++;
+                        slow = true;
+                    }
+                } else {
+                    slow = false;
+                }
+                if (!fade && !slow) {
+                    if (g_IfMngr) {
+                        if (!static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state) m_state = 12;
+                    } else {
+                        m_state = 12;
+                    }
+                }
+            }
+        } else if (unkCC == 0.0f) {
+            if (g_Stage) g_Stage->unk19F = true;
+            bool fade;
+            if (unkD5) {
+                if (u32(unkE0) == u32(unkE4)) {
+                    float duration = u32(unkDC - unkE4);
+                    GXColor color = lbl_27_data_4FA40;
+                    unkF4 = u32(g_efScreen->requestFill(duration, 7, 0, &color)) >> 24;
+                }
+                if (u32(unkE0) > u32(unkDC)) {
+                    fade = false;
+                } else {
+                    unkE0++;
+                    fade = true;
+                }
+            } else {
+                fade = false;
+            }
+            bool slow;
+            if (unkD6) {
+                if (u32(unkE8) == u32(unkEC)) g_GameGlobal->setSlowRate(4);
+                if (u32(unkE8) > u32(unkF0)) {
+                    g_GameGlobal->setSlowRate(1);
+                    slow = false;
+                } else {
+                    unkE8++;
+                    slow = true;
+                }
+            } else {
+                slow = false;
+            }
+            if (!fade && !slow) {
+                if (g_IfAdvMngr) {
+                    if (!g_IfAdvMngr->m_center->m_state) m_state = 12;
+                } else {
+                    m_state = 12;
+                }
+            }
+        }
+        break;
+    case 9:
+        static_cast<stOperatorBgm*>(m_operatorBgm)->requestStop();
+        m_state = 6;
+        break;
+    case 10:
+        if (unkCC == 0.0f && !g_gfApplication->m_pauseState) {
+            bool fade;
+            if (unkD5) {
+                if (u32(unkE0) == u32(unkE4)) {
+                    float duration = u32(unkDC - unkE4);
+                    GXColor color = lbl_27_data_4FA40;
+                    unkF4 = u32(g_efScreen->requestFill(duration, 7, 0, &color)) >> 24;
+                }
+                if (u32(unkE0) > u32(unkDC)) {
+                    fade = false;
+                } else {
+                    unkE0++;
+                    fade = true;
+                }
+            } else {
+                fade = false;
+            }
+            bool slow;
+            if (unkD6) {
+                if (u32(unkE8) == u32(unkEC)) g_GameGlobal->setSlowRate(4);
+                if (u32(unkE8) > u32(unkF0)) {
+                    g_GameGlobal->setSlowRate(1);
+                    slow = false;
+                } else {
+                    unkE8++;
+                    slow = true;
+                }
+            } else {
+                slow = false;
+            }
+            if (!fade && !slow) {
+                // Pack the decimal digits of the group into the jump ID.
+                u32 prev = data->unk628 & ~15;
+                u8 group = u8(data->m_itemGenKind >> 8);
+                u32 next = 0x42000000 | ((group % 10u + (group / 10u) * 16) << 8);
+                data->unk628 = next;
+                if ((group != 62 || prev != 0x420037A0) &&
+                    (group != 79 || prev != 0x420031B0)) {
+                    data->unk628++;
+                }
+                data->m_saveRequest = 1;
+                data->m_flags.m_unk5 = true;
+                m_state = 11;
+            }
+        }
+        break;
+    case 11:
+        break;
+    }
 }
 
 #include <st/st_trigger.h>
