@@ -150,6 +150,7 @@ FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ft
 
 // The native ownership chain calls these destructors out of line.
 #pragma dont_inline on
+soDamageEventObserver::~soDamageEventObserver() { }
 template <class W>
 wnArticleHolder<W>::~wnArticleHolder() { }
 template <class W, int N>
@@ -501,7 +502,6 @@ void* fn_27_63EBC(void* p, s16 flags);
 void* fn_27_5C674(void* p, s16 flags);
 void* fn_27_5AE44(void* p, s16 flags);
 void* fn_27_6880C(void* p, s16 flags);
-void* fn_27_D3B50(void* p, s16 flags);
 void __dt__15soKineticEnergyFv(void* p, s16 flags);
 void __dt__16soStopModuleImplFv(void* p, s16 flags);
 void __dt__17soSoundModuleImplFv(void* p, s16 flags);
@@ -526,7 +526,6 @@ void* fn_105_4418(void* p, s32 flags) { if (p != 0) { fn_27_6880C((u8*)p + 0x4, 
 void* fn_105_43B8(void* p, s32 flags) { if (p != 0) { __dt__17soSoundModuleImplFv((u8*)p + 0xc, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSoundModuleBuilder dt
 void* fn_105_4478(void* p, s32 flags) { if (p != 0) { __dt__16soStopModuleImplFv(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soStopModuleBuilder dt
 __declspec(weak) void* fn_105_4C94(void* p, s16 flags) { if (p != 0) { fn_105_4CF4((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
-void* fn_105_51C4(void* p, s32 flags) { if (p != 0) { fn_27_D3B50(p, 0); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soDamageEventObserver dt
 __declspec(weak) void* fn_105_78F8(void* p, s32 flags) { if (p != 0) { __dt__6soTeamFv(p, 0); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // ftTeam dt
 #pragma dont_inline reset
 }

@@ -114,7 +114,7 @@ __dt__178wnArticlePool<13wnPopoIceShot,5,142wnArticleHierarchy<13wnPopoIceBerg,1
 __dt__35wnArticleSubPool<13wnPopoIceShot,5>Fv = .text:0x00004C24; // type:function size:0x70
 __dt__32wnArticleHolder<13wnPopoIceShot>Fv = .text:0x00004C94; // type:function size:0x60
 fn_105_4CF4 = .text:0x00004CF4; // type:function size:0x4D0
-__dt__40soEventUnitImpl<21soDamageEventObserver>Fv = .text:0x000051C4; // type:function size:0x5C
+__dt__21soDamageEventObserverFv = .text:0x000051C4; // type:function size:0x5C
 __dt__58soInstanceManagerFullPropertyVector<P15soKineticEnergy,12>Fv = .text:0x00005220; // type:function size:0x70
 __dt__26soKineticModuleGenericImplFv = .text:0x00005290; // type:function size:0x6C
 __dt__165soDamageModuleBuilder<139wnDamageModuleBuildConfig<18soDamageModuleImpl,1,43soSingletonHolder<22soDamageTransactorNull>,41soSingletonHolder<20soDamageEffectorNull>>>Fv = .text:0x000052FC; // type:function size:0x74
