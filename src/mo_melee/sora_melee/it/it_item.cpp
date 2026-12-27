@@ -47,7 +47,6 @@
 #include <it/item.h>
 #include <gf/gf_slow_manager.h>
 #define SO_GIMMICK_EVENT_PRESENTER_INLINE
-#define SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE // MATCH-ONLY: the list lookup goes through a local
 #include <so/so_gimmick_event_presenter.h>
 #undef SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE
 #undef SO_GIMMICK_EVENT_PRESENTER_INLINE

@@ -13,7 +13,7 @@ public:
     virtual ~soStopModule();
     virtual void activate() = 0;
     virtual void end() = 0;
-    virtual void setHitStop(float frame, int unk) = 0; // HYPOTHESIS: parameters (callers pass a frame count and 0); the callee is empty
+    virtual void setHitStop(float frame, bool allowSDI) = 0;
     virtual void cancelHitStop() = 0;
     virtual void setOtherStop(u32 duration) = 0;
     virtual void cancelOtherStop() = 0;
@@ -23,7 +23,7 @@ public:
     virtual bool isHit() = 0;
     virtual bool isDamage() = 0;
     virtual void update() = 0;
-    virtual s32 getHitStopFrame() = 0;
+    virtual s32 getHitStopFrame(float power, float mul) = 0;
     virtual s32 getHitStopRealFrame() = 0;
     virtual void setHitStopFrame(u32 duration, bool allowSDI) = 0;
     virtual void setHitStopFrameFix(s32) = 0;
@@ -55,7 +55,7 @@ public:
     virtual ~soStopModuleImpl();
     virtual void activate();
     virtual void end();
-    virtual void setHitStop(float frame, int unk) { }
+    virtual void setHitStop(float frame, bool allowSDI) { }
     virtual void cancelHitStop();
     virtual void setOtherStop(u32 duration);
     virtual void cancelOtherStop();
@@ -65,7 +65,7 @@ public:
     virtual bool isHit() { return m_isHit != 0; }
     virtual bool isDamage() { return m_isDamage != 0; }
     virtual void update();
-    virtual s32 getHitStopFrame();
+    virtual s32 getHitStopFrame(float power, float mul);
     virtual s32 getHitStopRealFrame() { return m_hitStopRealFrame; }
     virtual void setHitStopFrame(u32 duration, bool allowSDI);
     virtual void setHitStopFrameFix(s32);

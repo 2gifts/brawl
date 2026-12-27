@@ -43,7 +43,7 @@ u32 grHitCircleObserver::addHitCircle(grHitCircleData* data) {
         m_count++;
     }
     data->m_id = m_nextId;
-    group->addHitCircle(data);
+    group->addHitCircle(*data);
     m_nextId++;
     return data->m_id;
 }
