@@ -58,11 +58,11 @@ int soTransitionModuleImpl::addTerm(int groupID, soTransitionTerm* term, int uni
 }
 
 void soTransitionModuleImpl::addGeneralTerm(int groupID, int unitID, soGeneralTerm* term) {
-    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTerm(unitID, *term);
+    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTerm(unitID, soGeneralTerm(term->m_animCmdTable));
 }
 
 void soTransitionModuleImpl::addGeneralTermLastTerm(int groupID, soGeneralTerm* term) {
-    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTermLastTerm(*term);
+    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTermLastTerm(soGeneralTerm(term->m_animCmdTable));
 }
 
 void soTransitionModuleImpl::enableTerm(int unitID, int groupID) {
