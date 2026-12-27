@@ -205,16 +205,18 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
 
         // back from the closest approach to where the ray enters the cylinder
+        hkReal along = rayDir.dot3(axisDir);
         hkVector4 rd = rayDir;
         hkVector4 perpendicular;
-        perpendicular.setAddMul4(rd, axisDir, -rd.dot3(axisDir));
+        perpendicular.setAddMul4(rd, axisDir, -along);
         hkReal halfChord = 1.0f / hkCapsuleShape_sqrtInv(m_radius * m_radius - distSquared);
         hkReal perpLengthInv = 0.0f;
         hkReal perpLengthSq = perpendicular.lengthSquared3();
-        if (0.0f != perpLengthSq) {
+        if (perpLengthSq != perpLengthInv) {
             perpLengthInv = hkCapsuleShape_sqrtInv(perpLengthSq);
         }
-        hkReal t = rayT - halfChord * perpLengthInv;
+        hkReal back = halfChord * perpLengthInv;
+        hkReal t = rayT - back;
         if (t >= results.m_hitFraction) {
             goto rayMissed;
         }
@@ -256,13 +258,14 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
 
         // the end sphere on the side of the hit
-        int cap = (hitAlong <= 0.0f) ? HIT_CAP0 : HIT_CAP1;
-        const hkVector4& capCenter = (&m_vertexA)[cap];
         hkShapeRayCastInput sphereInput;
-        sphereInput.m_from.setSub4(input.m_from, capCenter);
-        sphereInput.m_to.setSub4(input.m_to, capCenter);
         sphereInput.unk20 = 0;
         sphereInput.unk24 = 0;
+        int cap = (hitAlong <= 0.0f) ? HIT_CAP0 : HIT_CAP1;
+        const hkVector4* verts = &m_vertexA;
+        const hkVector4& capCenter = verts[cap];
+        sphereInput.m_from.setSub4(input.m_from, capCenter);
+        sphereInput.m_to.setSub4(input.m_to, capCenter);
         hkSphereShape sphere(m_radius);
         HK_TIMER_END();
         if (sphere.castRay(sphereInput, results)) {
