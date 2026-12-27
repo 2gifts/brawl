@@ -34808,7 +34808,10 @@ CC008000:WGPIPE
 27,1,250EC8:startOperator__22stOperatorRuleVsResultFv
 27,1,250F50:__ct__23stOperatorRuleAdventureFv
 27,1,250FF0:__dt__23stOperatorRuleAdventureFv
+27,1,251048:processBegin__23stOperatorRuleAdventureFv
 27,1,251F58:isEnd__23stOperatorRuleAdventureFv
+27,1,25223C:isFinishGameMode__23stOperatorRuleAdventureFv
+27,1,25246C:isStockEmpty__23stOperatorRuleAdventureFv
 27,1,252500:setOpAppearanceHelper__23stOperatorRuleAdventureFPv
 27,1,252508:initEndProduction__23stOperatorRuleAdventureFi
 27,1,2525C0:__ct__25stOperatorRuleTargetBreakFv
