@@ -1,3 +1,4 @@
+#include <gr/gr_visible_production.h>
 #include <gr/gr_visible_production_fade.h>
 #include <mu/mu_mat_color.h>
 #include <types.h>
