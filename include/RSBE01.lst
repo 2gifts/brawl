@@ -69240,7 +69240,7 @@ CC008000:WGPIPE
 96,1,27CD4:__dt__70wnModuleAccesserBuilder<43wnKirbyStarmissileModuleAccesserBuildConfig>Fv
 96,1,27D44:__dt__62wnWeaponBuilder<43wnKirbyStarmissileModuleAccesserBuildConfig>Fv
 96,1,27DCC:__dt__18wnKirbyStarmissileFv
-96,1,27E3C:activate__18wnKirbyStarmissileFiiiPC5Vec3fffii
+96,1,27E3C:activate__18wnKirbyStarmissileFiiifPC5Vec3ffii
 96,1,28230:onDeactivate__18wnKirbyStarmissileFv
 96,1,28234:getData__18wnKirbyStarmissileFv
 96,1,2823C:notifyEventLink__18wnKirbyStarmissileFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti

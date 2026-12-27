@@ -1118,7 +1118,7 @@ __dt__98wnAnimCmdModuleSubBuilder<69wnAnimCmdModuleSubBuildConfigDefault<1,2,0,0
 __dt__70wnModuleAccesserBuilder<43wnKirbyStarmissileModuleAccesserBuildConfig>Fv = .text:0x00027CD4; // type:function size:0x70
 __dt__62wnWeaponBuilder<43wnKirbyStarmissileModuleAccesserBuildConfig>Fv = .text:0x00027D44; // type:function size:0x88
 __dt__18wnKirbyStarmissileFv = .text:0x00027DCC; // type:function size:0x70
-activate__18wnKirbyStarmissileFiiiPC5Vec3fffii = .text:0x00027E3C; // type:function size:0x3F4
+activate__18wnKirbyStarmissileFiiifPC5Vec3ffii = .text:0x00027E3C; // type:function size:0x3F4
 onDeactivate__18wnKirbyStarmissileFv = .text:0x00028230; // type:function size:0x4
 getData__18wnKirbyStarmissileFv = .text:0x00028234; // type:function size:0x8
 notifyEventLink__18wnKirbyStarmissileFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti = .text:0x0002823C; // type:function size:0x110

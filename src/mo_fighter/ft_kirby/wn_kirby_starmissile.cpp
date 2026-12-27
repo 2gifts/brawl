@@ -43,7 +43,7 @@ wnKirbyStarmissile::wnKirbyStarmissile(s32 articleId, const wnArticleBuildInfo& 
 // Defined here: the native emits it right after the constructor, its base and member destructors in front of it.
 wnKirbyStarmissile::~wnKirbyStarmissile() { }
 
-void wnKirbyStarmissile::activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, float unk,
+void wnKirbyStarmissile::activate(int founderTaskId, int resourceId, int team, float lr, const Vec3f* position, float unk,
                                   int unk2, int mode) {
     wnActivateDesc desc;
     desc.founderTaskId = founderTaskId;

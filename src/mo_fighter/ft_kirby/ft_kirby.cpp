@@ -1132,7 +1132,7 @@ bool ftKirby::activeArticle(wnKirbyStarmissile* article, soModuleAccesser* acc) 
     soResourceModule& resource = acc->getResourceModule();
     int founderTaskId = acc->getStageObject().m_taskId;
     article->activate(founderTaskId, resource.getResourceIdAccesser()->getEtcResId(),
-        team.getTeam()->getNo(), &pos, posture.getLr(), starScale, starParam,
+        team.getTeam()->getNo(), posture.getLr(), &pos, starScale, starParam,
         acc->getWorkManageModule().getInt(0x1000004b));
     int taskId = article->getTaskId();
     acc->getWorkManageModule().setInt(taskId, 0x1000004a);

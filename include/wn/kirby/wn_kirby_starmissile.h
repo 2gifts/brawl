@@ -74,5 +74,5 @@ public:
     const wnKirbyStarmissileData* getData();
     // HYPOTHESIS: parameter names beyond the position, facing and mode. Mode 0 flies straight, mode 1 along an angle, mode 2 is
     // the stationary star.
-    void activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, float unk, int unk2, int mode);
+    void activate(int founderTaskId, int resourceId, int team, float lr, const Vec3f* position, float unk, int unk2, int mode);
 };
