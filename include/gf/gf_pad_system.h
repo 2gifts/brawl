@@ -62,7 +62,7 @@ public:
     void pauseNotify();
     bool readGameDataRequest(int, int, int, int);
     void setConnectCallback(int);
-    void startMotor(int padNum, u16 mask);
+    void startMotor(int padNum, int mask);
     void startMotor(int padNum);
     void stopMotor(int padNum);
     void stopMotorH(int padNum);

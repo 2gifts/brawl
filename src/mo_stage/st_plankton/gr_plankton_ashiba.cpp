@@ -132,7 +132,8 @@ void grPlanktonAshiba::updateYakumono(float deltaFrame) {
         getNodePosition(&leafPos, 0, m_nodeLeaf);
         getNodePosition(&linePos, 0, m_nodeLine);
         Vec3f diff;
-        diff = leafPos - linePos;
+        Vec3f delta = leafPos - linePos;
+        diff = delta;
         m_hitData->m_startOffsetPos.m_x = 0.0f;
         m_hitData->m_startOffsetPos.m_y = 0.0f;
         m_hitData->m_startOffsetPos.m_z = 0.0f;
@@ -158,8 +159,8 @@ void grPlanktonAshiba::updateYakumono(float deltaFrame) {
         m_hitSet->m_size = 1;
         m_dataGroup->m_hitDataSimpleSet = m_hitSet;
         m_dataGroup->m_hitGroupIndex = 0;
-        m_data->m_dataGroups = m_dataGroup;
         m_data->m_dataGroupNum = 1;
+        m_data->m_dataGroups = m_dataGroup;
 
         ykInitInfo info = { 0, 0, 0x10, 0, 0 };
         info.m_ground = this;

@@ -180,12 +180,12 @@ public:
 
 static tyFigDisp2Task* s_task;
 
-void getScalingFactor(Matrix* mtx, Vec3f* scale);
+void getScalingFactor(const Matrix* mtx, Vec3f* scale);
 
 // TODO: clean up, give variables real names
 #include <nw4r/g3d/g3d_scnroot.h>
 
-void getScalingFactor(Matrix* mtx, Vec3f* scale);
+void getScalingFactor(const Matrix* mtx, Vec3f* scale);
 
 namespace jj_804C {
 extern "C" {
@@ -958,7 +958,6 @@ extern "C" void initWork__14tyFigDisp2TaskFv(u8* p) {
 
 // HYPOTHESIS: the camera of the screen follows the figure of a slot; both are cmPhotoController members.
 extern "C" void fn_800A8C18(cmPhotoController* controller, int mode);
-extern "C" void fn_800A709C(cmPhotoController* controller, int figNo);
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, int capacity);
 
 // HYPOTHESIS: a row of the table of the menu models: the model name, the slots of unkE8 it fills and its create argument.
@@ -2438,7 +2437,7 @@ int tyFigDisp2Task::mainStepSelCommandMain(tyFigDisp2Task* task) {
         task->m_figSlot = slot;
         if (row == 0 && task->unk4C[slot].unk0 && slot != controller->unk28_0.unk18) {
             controller->unk28_0.unk18 = slot;
-            fn_800A709C(controller, slot);
+            controller->initCameraParam(slot);
             if (slot >= 0) {
                 task->unk2EC[slot] = 30;
             }
@@ -2899,7 +2898,7 @@ int tyFigDisp2Task::mainStepClearFigMain(tyFigDisp2Task* task) {
         if (slot == controller->unk28_0.unk18) {
             int none = -1;
             controller->unk28_0.unk18 = none;
-            fn_800A709C(controller, -1);
+            controller->initCameraParam(-1);
             task->unk2FC = none;
         }
         struct { nw4r::g3d::ScnMdlExpand* group; } work;
@@ -2946,7 +2945,7 @@ int tyFigDisp2Task::mainStepClearFigMain(tyFigDisp2Task* task) {
         task->m_figSlot = slot;
         if (slot != controller->unk28_0.unk18) {
             controller->unk28_0.unk18 = slot;
-            fn_800A709C(controller, slot);
+            controller->initCameraParam(slot);
             if (slot >= 0) {
                 task->unk2EC[slot] = 30;
             }

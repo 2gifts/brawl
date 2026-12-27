@@ -1844,8 +1844,14 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
                     continue;
                 }
                 if (candidates & 1) {
-                    u32 candidateMin = candidate->m_minYZ;
-                    if ((((candidate->m_maxYZ - node.m_minYZ) | (node.m_maxYZ - candidateMin)) & 0x80008000u) == 0) {
+                    u32 cm = candidate->m_minYZ;
+                    u32 nm = node.m_minYZ;
+                    u32 cx = candidate->m_maxYZ;
+                    u32 nx = node.m_maxYZ;
+                    nx -= cm;
+                    cx -= nm;
+                    cx |= nx;
+                    if ((cx & 0x80008000u) == 0) {
                         if (!candidate->isMarker()) {
                             pair.m_b = candidate->m_handle;
                             pairsOut.pushBack(pair);
@@ -2073,7 +2079,9 @@ void hk3AxisSweep::removeObjectBatch(hkArray<hkBroadPhaseHandle*>& removeObjectL
     }
     for (int i = 0; i < numRemove; i++) {
         int id = removeObjectList[i]->m_id;
-        bits[id >> 5] ^= 1u << (id & 31);
+        int word = id >> 5;
+        u32 mask = 1u << (id & 31);
+        bits[word] ^= mask;
     }
     fn_8030D7C8(bits, delPairsOut, false);
     hkThreadMemory::s_instance->deallocateStack(bits);

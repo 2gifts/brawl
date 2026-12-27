@@ -699,6 +699,29 @@ static inline void widenByTriangle(register const clTriangle2D* tri, register cl
     // clang-format on
 }
 
+// TODO: clean up: the same body; the declaration order gives the registers of the out-of-line getAABBox.
+static inline void widenBoxByTriangle(register const clTriangle2D* tri, register clAABBox2D* box) {
+    register float diff2, hi1, diff1, v2, hi2, diff0, lo2, diff3, lo1, lo, hi, v1;
+    // clang-format off
+    asm {
+        psq_l  v1, 8(tri), 0, 0
+        psq_l  v2, 16(tri), 0, 0
+        psq_l  hi, 8(box), 0, 0
+        ps_sub diff0, hi, v1
+        ps_sel hi1, diff0, hi, v1
+        psq_l  lo, 0(box), 0, 0
+        ps_sub diff1, lo, v1
+        ps_sub diff2, hi1, v2
+        ps_sel lo1, diff1, v1, lo
+        ps_sel hi2, diff2, hi1, v2
+        ps_sub diff3, lo1, v2
+        psq_st hi2, 8(box), 0, 0
+        ps_sel lo2, diff3, v2, lo1
+        psq_st lo2, 0(box), 0, 0
+    }
+    // clang-format on
+}
+
 // The first vertex is both corners of the box before the others widen it.
 static inline void startBox(const clTriangle2D* tri, clAABBox2D* box) {
     box->m_unk3 = tri->m_vertices[0].m_x;
@@ -710,7 +733,7 @@ static inline void startBox(const clTriangle2D* tri, clAABBox2D* box) {
 // aabBox is (min x, min y, max x, max y).
 void clTriangle2D::getAABBox(clAABBox2D& aabBox) const {
     startBox(this, &aabBox);
-    widenByTriangle(this, &aabBox);
+    widenBoxByTriangle(this, &aabBox);
 }
 
 bool clTriangle2D::checkIntersect(const clAABBox2D& aabBox) const {

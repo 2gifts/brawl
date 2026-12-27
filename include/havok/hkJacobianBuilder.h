@@ -86,7 +86,7 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     relA.setSub4(position, bodyA->unk40);
     relB.setSub4(position, bodyB->unk40);
     row->m_linear0 = direction;
-    crossA.setCross(relA, direction);
+    crossA.setCrossLanes(relA, direction);
     if (bodyA->m_matrixIsIdentity) {
         row->m_angular[0] = crossA;
     } else {

@@ -22,7 +22,7 @@ muSelCharCoin::~muSelCharCoin() {
     }
 }
 
-void muSelCharCoin::initProc(InitData* data) {
+void muSelCharCoin::initProc(InitData* __restrict data) {
     m_scnGroup = data->m_scnGroup;
     m_playerArea = data->m_playerArea;
     m_hand = data->m_hand;

@@ -16,6 +16,9 @@ public:
 #if defined(FT_TEAM_INLINE_DTOR) || defined(FT_TEAM_TYPED_INTERFACE) || !defined(FT_MODULE_BUILDER)
     // sora_melee's ft_team.cpp emits it next to the vtable. FT_TEAM_INLINE_DTOR: the trainer builder inlines it.
     virtual ~ftTeam() { }
+#elif defined(FT_TEAM_DTOR_WEAK)
+    // BYTES: a weak copy inside the builder's destructor tree; both team objects of the builder call it (Marth).
+    virtual ~ftTeam() __attribute__((never_inline)) { }
 #else
     virtual ~ftTeam() __attribute__((never_inline));
 #endif

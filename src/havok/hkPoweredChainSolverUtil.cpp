@@ -877,22 +877,22 @@ extern "C" void fn_80290594(const hkPoweredChainBuildJacobianParams* params, con
     schema->unk10 = tau;
     schema->unk14 = damping;
     schema->unk04 = params->unk2C;
-    int size = (n + 1) * 4;
-    size += n * sizeof(hkPoweredChainMotorSetup);
-    schema->m_tag = 0x18080000 | (size + 0x18);
-    const hkPoweredChainMotorSetup* srcMotors = params->m_motors;
-    int numOffsets = n + 1;
-    // HYPOTHESIS: the original schema set-up (both copy loops included) was one inlined member function; the
-    // registers of the loops only match when they sit in an inline that takes the two source arrays.
+    schema->m_tag = 0x18080000 | ((n + 1) * 4 + n * sizeof(hkPoweredChainMotorSetup) + 0x18);
     const int* srcOffsets = params->m_accumulatorOffsets;
-    int* dstOffsets = schema->m_accumulatorOffsets;
-    for (int i = 0; i < numOffsets; i++) {
-        *dstOffsets++ = *srcOffsets++;
+    {
+        int numOffsets = n + 1;
+        int* dst = schema->m_accumulatorOffsets;
+        for (int i = 0; i < numOffsets; i++) {
+            *dst++ = *srcOffsets++;
+        }
     }
-    hkPoweredChainMotorSetup* dstMotors =
-        (hkPoweredChainMotorSetup*)(schema->m_accumulatorOffsets + schema->m_numConstraints + 1);
-    for (int i = 0; i < n; i++) {
-        *dstMotors++ = *srcMotors++;
+    {
+        const hkPoweredChainMotorSetup* srcMotors = params->m_motors;
+        hkPoweredChainMotorSetup* dst =
+            (hkPoweredChainMotorSetup*)(schema->m_accumulatorOffsets + schema->m_numConstraints + 1);
+        for (int i = 0; i < n; i++) {
+            *dst++ = *srcMotors++;
+        }
     }
     schema->unk0C = params->unk28;
     schema->unk04 = params->unk2C;

@@ -35,7 +35,7 @@ public:
     void setRotateY(float angle);
     void setRotateZ(float angle);
     void inverse(Matrix* outMatrix) const;
-    void getRotate(Vec3f* outRot);
+    void getRotate(Vec3f* outRot) const;
 
     inline void getPosition(Vec3f* outPos) {
 #ifdef ST_POSITIONS_IMPL

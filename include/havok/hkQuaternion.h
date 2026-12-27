@@ -57,6 +57,12 @@ struct hkQuadReal {
 // HYPOTHESIS: the name and the owning unit (hkMathTypes.cpp; the only quad constant the linker kept).
 extern const hkQuadReal hkQuadRealMinusHalf;
 
+// TODO: clean up: the cross product form of _setRotatedDir. hkLookAtIkSolver needs setCross; the near-misses in
+// hkQsTransform and hkFootPlacementIkSolver come closer with another form and define this before the include.
+#ifndef HK_QUATERNION_ROTATED_DIR_CROSS
+#define HK_QUATERNION_ROTATED_DIR_CROSS setCross
+#endif
+
 // this = q * v * conjugate(q): 2 * ((w*w - 1/2) v + (q.v) q + w (q x v)), all four lanes (the weak copy in
 // hkFootPlacementIkSolver.o; inlined by hkLookAtIkSolver).
 inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4& direction) {
@@ -71,7 +77,7 @@ inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4&
     const hkReal imagDotDir = quat.m_vec.dot3(direction);
     ret.addMul4(imagDotDir, quat.m_vec);
     hkVector4 imagCrossDir;
-    imagCrossDir.setCross(quat.m_vec, direction);
+    imagCrossDir.HK_QUATERNION_ROTATED_DIR_CROSS(quat.m_vec, direction);
     ret.addMul4(imagCrossDir, qreal);
     setAdd4(ret, ret);
 }
@@ -89,7 +95,7 @@ inline void hkVector4::_setRotatedInverseDir(const hkQuaternion& quat, const hkV
     ret.setMul4(direction, q2minus1);
     ret.addMul4(imagDotDir, quat.m_vec);
     hkVector4 imagCrossDir;
-    imagCrossDir.setCross(direction, quat.m_vec);
+    imagCrossDir.setCrossLanes(direction, quat.m_vec);
     ret.addMul4(imagCrossDir, qreal);
     setAdd4(ret, ret);
 }

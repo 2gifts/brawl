@@ -9,7 +9,7 @@
 #include <gf/gf_application.h>
 #include <st/st_shadow.h>
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 
 soShadowModuleImpl::soShadowModuleImpl(soModuleAccesser* moduleAccesser, float size, int node) :
     soStatusEventObserver(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), -1),

@@ -139,7 +139,9 @@ bool gfAreaRectangle::testIncludePos(Vec2f* pos) {
 
 void gfAreaRectangle::debugDrawImp() {
     if (!m_isNoDraw) {
-        if (m_isDrawFill) {
+        // MATCH-ONLY: read the fill flag separately after testing visibility.
+        const gfAreaRectangle* const& rectangle = this;
+        if (rectangle->m_isDrawFill) {
             m_aabBox.draw(m_debugColor, 1.0f, true);
         } else {
             // BYTES: the original passes the colour as the word of ToU32 (lwz/stw), not as four byte copies.

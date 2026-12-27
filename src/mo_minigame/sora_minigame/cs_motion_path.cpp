@@ -7,7 +7,7 @@
 #include <havok/hkEntity.h>
 #include <ph/ph_actor.h>
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 
 // The coin shooter element base (sora_minigame cs_element.cpp, linked): it has no base class (the original's
 // csMotionPath RTTI lists csElement without one).

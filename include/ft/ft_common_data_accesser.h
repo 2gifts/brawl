@@ -60,6 +60,7 @@ struct ftData {
             ftDataItemList* unk60; // HYPOTHESIS: fighter item preload list
 #ifdef FT_KIRBY_ARTICLE_POOLS
             struct wnSimpleData** unk64;
+            struct wnSimpleData* unk68; // HYPOTHESIS: entrance article data.
 #endif
         };
 #ifdef FT_FIGHTER_FIELDS

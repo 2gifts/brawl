@@ -751,6 +751,10 @@ mo_melee/sora_melee/so/so_target_search_module_impl.cpp:
 	.rodata     start:0x00000D60 end:0x00000D70
 	.data       start:0x00015970 end:0x00015A30
 
+mo_melee/sora_melee/so/so_gimmick_event_presenter.cpp:
+	.text       start:0x000AA42C end:0x000AA8E8
+	.data       start:0x00015A30 end:0x00015CB0
+
 mo_melee/sora_melee/so/so_array_vector_destructor_soGimmickEventObserver_12.cpp:
 	.text       start:0x000AA8E8 end:0x000AA928
 
@@ -12003,6 +12007,12 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_ItemInfo_2AF4E8.cpp:
 
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_P9itArchive_2AF51C.cpp:
 	.text       start:0x002AF51C end:0x002AF550
+
+mo_melee/sora_melee/it/sinit/it_manager.cpp:
+	.text       start:0x002AF550 end:0x002B0EA8
+	.ctors      start:0x00000320 end:0x00000324
+	.data       start:0x00074AD4 end:0x00079068
+	.bss        start:0x00006490 end:0x00007120
 
 mo_melee/sora_melee/it/it_customizer_dtors_2B0EA8.cpp:
 	.text       start:0x002B0EA8 end:0x002B1E48

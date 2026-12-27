@@ -12,7 +12,7 @@
 #include <math.h>
 #include <mt/mt_common.h>
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale); // main binary, name unknown
+void getScalingFactor(const Matrix* matrix, Vec3f* scale); // main binary, name unknown
 
 clCapsule::clCapsule() { }
 

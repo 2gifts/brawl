@@ -1,8 +1,13 @@
+// MATCH-ONLY: keep both paired sums independent and select the maximum in the difference register.
+#define MT_VEC3F_ADD_Z_FRESH
+#define GR_COLL_LINE_MATERIAL_BYTE
 #define MT_VEC3F_SCALE_XY_IN_PLACE // BYTES: preserve the adventure subject blend's paired-single register order.
 #define CM_ADVENTURE_CONTROLLER_IMPL
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_adventure.h>
 #include <cm/cm_quake.h>
+#include <gf/gf_pad_system.h>
+#include <gf/gf_pad_status.h>
 #include <math.h>
 #include <mt/mt_ps_minmax.h>
 #include <types.h>
@@ -518,3 +523,78 @@ extern "C" void searchSubject__21cmAdventureControllerFv(Object* p) {
 }
 }
 
+// MATCH-ONLY: reference the original rotation scale while the literal pool is incomplete.
+extern const float lbl_805A2004;
+
+void cmAdventureController::debugUpdate() {
+    gfPadStatus pad, overridePad;
+    Vec3f direction, up, move, right, vertical, horizontal;
+    Vec2f rotation;
+    float speed = 0.5f;
+    g_gfPadSystem->getSysPadStatus(0xF0, &pad);
+    if (pad.m_buttonsPressedThisFrame.bits & 4) {
+        ++_E;
+    }
+    if (unkA_mode == 1) {
+        g_gfPadSystem->getSysPadStatus(3, &overridePad);
+        overridePad.clamp();
+    }
+    gfCamera* camera = m_cameraManager->m_cameras;
+    move.m_x = move.m_y = move.m_z = 0.0f;
+    rotation.m_x = camera->m_rot.m_x;
+    rotation.m_y = camera->m_rot.m_y;
+    direction = camera->m_direction;
+    up.set(0.0f, 1.0f, 0.0f);
+    right.m_x = direction.m_y * up.m_z - direction.m_z * up.m_y;
+    right.m_y = direction.m_z * up.m_x - direction.m_x * up.m_z;
+    right.m_z = direction.m_x * up.m_y - direction.m_y * up.m_x;
+    right.normalize();
+    up.m_x = right.m_y * direction.m_z - right.m_z * direction.m_y;
+    up.m_y = right.m_z * direction.m_x - right.m_x * direction.m_z;
+    up.m_z = right.m_x * direction.m_y - right.m_y * direction.m_x;
+    up.normalize();
+    float distance = camera->unkCC;
+    for (int i = 0; i < 4; ++i) {
+        g_gfPadSystem->getSysPadStatus(i, &pad);
+        pad.clamp();
+        if (unkA_mode == 1) {
+            if (overridePad.m_stickX) {
+                pad.m_subStickX = overridePad.m_stickX;
+            }
+            if (overridePad.m_stickY) {
+                pad.m_subStickY = overridePad.m_stickY;
+            }
+        }
+        if ((pad.m_buttonsCurrentFrame2.bits & 0x20) && (pad.m_buttonsPressedThisFrame.bits & 0x10)) {
+            _8C.m_x = _8C.m_y = _8C.m_z = 0.0f;
+            distance = _DC;
+            move.m_x = move.m_y = move.m_z = 0.0f;
+            rotation.m_x = rotation.m_y = 0.0f;
+        } else if (pad.m_buttonsCurrentFrame2.bits & 2) {
+            float scale = speed * psMax(distance / 100.0f, 1.0f);
+            _8C.m_x += 0.1f * pad.m_subStickX * scale;
+            _8C.m_y += 0.05f * pad.m_subStickY * scale;
+            Vec3fScale(&vertical, &up, _8C.m_y);
+            Vec3fAdd(&move, &move, &vertical);
+            Vec3fScale(&horizontal, &right, _8C.m_x);
+            Vec3fAdd(&move, &move, &horizontal);
+        } else if (pad.m_buttonsCurrentFrame2.bits & 1) {
+            distance *= 1.0f - 0.001f * pad.m_subStickY * speed;
+        } else {
+            float dx = 0.1f * pad.m_subStickX * speed;
+            float dy = 0.1f * -pad.m_subStickY * speed;
+            const float& x = lbl_805A2004 * dy;
+            const float& y = lbl_805A2004 * dx;
+            rotation.m_x += x * speed;
+            rotation.m_y += y * speed;
+        }
+    }
+    _8C = move;
+    camera->m_rot.m_x = rotation.m_x;
+    camera->m_rot.m_y = rotation.m_y;
+    camera->unkCC = distance;
+    camera->unkFA.m_mask |= 0x80;
+}
+
+// MATCH-ONLY: included last so that its tables follow the static data of this file in the initialiser.
+#include <sora_adv_stage/gr_adventure_gimmick_id.h>

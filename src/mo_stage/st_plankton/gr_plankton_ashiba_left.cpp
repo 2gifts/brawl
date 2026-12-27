@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -90,7 +91,8 @@ void grPlanktonAshibaLeft::updateYakumono(float deltaFrame) {
         getNodePosition(&topPos, 0, m_nodeTop);
         getNodePosition(&basePos, 0, m_nodeIndex);
         Vec3f diff;
-        diff = topPos - basePos;
+        Vec3f delta = topPos - basePos;
+        diff = delta;
         m_hitData->m_startOffsetPos.m_x = 0.0f;
         m_hitData->m_startOffsetPos.m_y = 0.0f;
         m_hitData->m_startOffsetPos.m_z = 0.0f;
@@ -116,8 +118,8 @@ void grPlanktonAshibaLeft::updateYakumono(float deltaFrame) {
         m_hitSet->m_size = 1;
         m_dataGroup->m_hitDataSimpleSet = m_hitSet;
         m_dataGroup->m_hitGroupIndex = 0;
-        m_data->m_dataGroups = m_dataGroup;
         m_data->m_dataGroupNum = 1;
+        m_data->m_dataGroups = m_dataGroup;
 
         ykInitInfo info = { 0, 0, 0x10, 0, 0 };
         info.m_ground = this;

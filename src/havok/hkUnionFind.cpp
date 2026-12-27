@@ -16,42 +16,41 @@ hkUnionFind::hkUnionFind(hkArrayBase& parents, int numElements) {
     }
 }
 
+// Follows the parents of node up to its root.
+static inline int findRoot(hkArrayBase* parents, int node) {
+    int root = node;
+    for (;;) {
+        int p = parentData(parents)[root];
+        if (p < 0) {
+            break;
+        }
+        root = p;
+    }
+    return root;
+}
+
 void hkUnionFind::addEdge(int a, int b) {
     if (a > b) {
         int t = a;
         a = b;
         b = t;
     }
-    int ra = a;
-    for (;;) {
-        int p = parentData(m_parents)[ra];
-        if (p < 0) {
-            break;
-        }
-        ra = p;
-    }
+    int ra = findRoot(m_parents, a);
     while (parentData(m_parents)[a] >= 0) {
         int next = parentData(m_parents)[a];
         parentData(m_parents)[a] = ra;
         a = next;
     }
-    int rb = b;
-    for (;;) {
-        int p = parentData(m_parents)[rb];
-        if (p < 0) {
-            break;
-        }
-        rb = p;
-    }
+    int rb = findRoot(m_parents, b);
     while (parentData(m_parents)[b] >= 0) {
         int next = parentData(m_parents)[b];
         parentData(m_parents)[b] = rb;
         b = next;
     }
-    if (b == a) {
+    if (a == b) {
         return;
     }
-    // TODO: clean up (95.9: root registers; the target keeps ra in r7 and recomputes a * 4 after the loops).
+    // TODO: clean up (the target recomputes a * 4 after the loops, which shifts three registers).
     int* data = parentData(m_parents);
     int sa = data[a];
     if (a < b) {

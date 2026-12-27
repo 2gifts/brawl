@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_3d_scene.h>
@@ -667,9 +668,11 @@ void stPlankton::makeHanenbou(float speed) {
         leaf->m_y = start.m_y;
         leaf->m_prevX = 0.0f;
         leaf->m_prevY = 0.0f;
+        float speedY = dir.m_y * speed;
         leaf->m_speedX = dir.m_x * speed;
-        leaf->m_speedY = dir.m_y * speed;
-        float angle = nw4r::math::Atan2FIdx(dir.m_y, dir.m_x);
+        leaf->m_speedY = speedY;
+        float x = dir.m_x;
+        float angle = nw4r::math::Atan2FIdx(dir.m_y, x);
         m_hanenbou[index].m_angle = angle * 1.40625f;
         m_hanenbou[index].m_state = 0;
     }

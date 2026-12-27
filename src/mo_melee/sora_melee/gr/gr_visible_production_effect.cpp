@@ -3,7 +3,7 @@
 #include <mt/mt_matrix.h>
 #include <types.h>
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 
 grVisibleProductionEffect* grVisibleProductionEffect::create(grGimmick* ground, const grGimmick::SimpleEffectData* data) {
     return new (Heaps::StageInstance) grVisibleProductionEffect(ground, data);
