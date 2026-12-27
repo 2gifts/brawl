@@ -134,7 +134,7 @@ extern soStatusUniqProcess g_ftKirbyStatusUniqProcessSpecialNSpit;
 extern soStatusUniqProcess g_ftKirbyStatusUniqProcessSpecialNEat;
 extern soStatusUniqProcess g_ftKirbyStatusUniqProcessSpecialNSwallow;
 extern soStatusUniqProcess g_ftKirbyStatusUniqProcessSpecialNDrink;
-extern soStatusUniqProcess lbl_96_bss_D1C;
+extern soStatusUniqProcess g_ftKirbyStatusUniqProcessFinal;
 }
 extern soStatusUniqProcess g_ftKirbyStatusUniqProcessSpecialN;
 extern soStatusUniqProcess g_ftMarthStatusUniqProcessSpecialNEnd;
@@ -171,7 +171,7 @@ ftKirby::ftKirby(s32 entryId,
     processes[1] = &g_ftKirbyStatusUniqProcessHammer;
     processes[2] = &g_ftKirbyStatusUniqProcessFinalCutter;
     processes[3] = &g_ftKirbyStatusUniqProcessStoneStart;
-    processes[4] = &lbl_96_bss_D1C;
+    processes[4] = &g_ftKirbyStatusUniqProcessFinal;
     processes[5] = &g_ftKirbyStatusUniqProcessSpecialN;
     processes[7] = &g_ftKirbyStatusUniqProcessSpecialNSwallow;
     processes[8] = &g_ftKirbyStatusUniqProcessSpecialNSwallow;
@@ -194,11 +194,11 @@ ftKirby::ftKirby(s32 entryId,
     processes[25] = &g_ftKirbyStatusUniqProcessFinalCutterLanding;
     processes[26] = &g_ftKirbyStatusUniqProcessStoneStone;
     processes[27] = &g_ftKirbyStatusUniqProcessStoneEnd;
-    processes[28] = &lbl_96_bss_D1C;
-    processes[29] = &lbl_96_bss_D1C;
-    processes[30] = &lbl_96_bss_D1C;
-    processes[31] = &lbl_96_bss_D1C;
-    processes[32] = &lbl_96_bss_D1C;
+    processes[28] = &g_ftKirbyStatusUniqProcessFinal;
+    processes[29] = &g_ftKirbyStatusUniqProcessFinal;
+    processes[30] = &g_ftKirbyStatusUniqProcessFinal;
+    processes[31] = &g_ftKirbyStatusUniqProcessFinal;
+    processes[32] = &g_ftKirbyStatusUniqProcessFinal;
     processes[33] = &g_ftCaptainStatusUniqProcessFalconPunch;
     processes[34] = &g_ftCaptainStatusUniqProcessFalconPunchTurn;
     processes[35] = &g_ftPikachuStatusUniqProcessSpecialThunderJolt;

@@ -69526,6 +69526,7 @@ CC008000:WGPIPE
 96,6,CDC:g_ftKirbyStatusUniqProcessSpecialNEat
 96,6,CEC:g_ftKirbyStatusUniqProcessSpecialNSwallow
 96,6,CFC:g_ftKirbyStatusUniqProcessSpecialNDrink
+96,6,D1C:g_ftKirbyStatusUniqProcessFinal
 96,6,116C:g_wnKirbyFinalCutterStatusUniqProcessRegular
 96,6,122C:g_wnKirbyStarmissileStatusUniqProcess
 96,6,12EC:g_wnKirbyNabeStatusUniqProcess
