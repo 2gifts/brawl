@@ -295,7 +295,8 @@ extern "C" void fn_80098E14(phIkTwoJointSolver* self, hkPose* pose) {
         eye.setSub4(toe, end);
         phIkNormalize3D(eye);
     }
-    target.setAdd4(end, offset);
+    target = end;
+    target.add4(offset);
     toePosition = modelSpace[self->m_hkIndex[3]].m_translation;
     endTransform = modelSpace[self->m_hkIndex[2]];
     inverse.setInverse(endTransform);

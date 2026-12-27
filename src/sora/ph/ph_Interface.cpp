@@ -273,29 +273,34 @@ extern u8 lbl_8059DC1D;
 // Like copy2ndaryMatrix, for lines that keep their relative matrices (unk16C): copies the posture of from's lines in
 // reverse order into to, swapping each line's tip and root.
 void phInterface::copy2ndaryMatrix2(ph2ndaryController* from, ph2ndaryController* to) {
-    // HYPOTHESIS: a scratch matrix that the shipped code initialises and never reads.
+    nw4r::math::MTX34 mtx;
+    nw4r::math::VEC3 tip;
+    nw4r::math::VEC3 root;
     nw4r::math::MTX34 zero;
     nw4r::math::MTX34Zero(&zero);
     nw4r::math::MTX34 identity;
     PSMTXIdentity(identity);
     int count = from->m_lines.getSize();
-    u8 fromCopied = from->unk55;
-    u8 toCopied = to->unk55;
+    u8 fromCopied = isLineCopied(from);
+    u8 toCopied = isLineCopied(to);
     for (int i = 0; i < count; i++) {
         int j = count - 1 - i;
-        setLineMatrix(to, j, getLineMatrix(from, i));
+        mtx = getLineMatrix(from, i);
+        setLineMatrix(to, j, mtx);
         if (i == 0) {
             setLineLocalMatrix(to, 0, identity);
         } else if (i == count - 1) {
-            setLineMatrix(to, 1, getLineMatrix(to, 0));
+            mtx = getLineMatrix(to, 0);
+            setLineMatrix(to, 1, mtx);
         } else {
-            setLineLocalMatrix(to, count - i, getLineLocalMatrix(from, i));
+            mtx = getLineLocalMatrix(from, i);
+            setLineLocalMatrix(to, count - i, mtx);
         }
-        nw4r::math::VEC3 root = from->m_lines[i]->unk40;
-        nw4r::math::VEC3 tip = from->m_lines[i]->unk34;
-        to->m_lines[j]->unk34 = root;
-        to->m_lines[j]->unk40 = tip;
-        to->m_lines[j]->unk28 = tip;
+        tip = getLineTip(from, i);
+        root = getLineRoot(from, i);
+        setLine34(to, j, root);
+        setLine40(to, j, tip);
+        setLine28(to, j, tip);
     }
     if (!fromCopied && !toCopied) {
         to->unk55 = 1;
