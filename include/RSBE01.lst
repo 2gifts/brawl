@@ -89818,7 +89818,7 @@ CC008000:WGPIPE
 117,1,14DC4:__dt__64wnModuleAccesserBuilder<37wnDededeStarModuleAccesserBuildConfig>Fv
 117,1,14E34:__dt__56wnWeaponBuilder<37wnDededeStarModuleAccesserBuildConfig>Fv
 117,1,14EBC:__dt__12wnDededeStarFv
-117,1,14F18:activate__12wnDededeStarFiiiPC5Vec3fbff
+117,1,14F18:activate__12wnDededeStarFiiiPC5Vec3fffb
 117,1,15158:__ct__5Vec2fFff
 117,1,15164:notifyEventAnimCmd__12wnDededeStarFP9acAnimCmdP16soModuleAccesseri
 117,1,15168:getArticleId__6WeaponFv

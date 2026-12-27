@@ -645,7 +645,7 @@ __dt__98wnAnimCmdModuleSubBuilder<69wnAnimCmdModuleSubBuildConfigDefault<1,1,0,0
 __dt__64wnModuleAccesserBuilder<37wnDededeStarModuleAccesserBuildConfig>Fv = .text:0x00014DC4; // type:function size:0x70
 __dt__56wnWeaponBuilder<37wnDededeStarModuleAccesserBuildConfig>Fv = .text:0x00014E34; // type:function size:0x88
 __dt__12wnDededeStarFv = .text:0x00014EBC; // type:function size:0x5C
-activate__12wnDededeStarFiiiPC5Vec3fbff = .text:0x00014F18; // type:function size:0x240
+activate__12wnDededeStarFiiiPC5Vec3fffb = .text:0x00014F18; // type:function size:0x240
 __ct__5Vec2fFff = .text:0x00015158; // type:function size:0xC
 notifyEventAnimCmd__12wnDededeStarFP9acAnimCmdP16soModuleAccesseri = .text:0x00015164; // type:function size:0x4
 getArticleId__6WeaponFv = .text:0x00015168; // type:function size:0x8

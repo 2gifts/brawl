@@ -163,6 +163,8 @@ bool ftDedede::activeArticle1(wnDededeJethammer* weapon, soModuleAccesser* acc) 
 // model node "TopN" moved by the parameter offsets (the second one follows the facing), and the used flag is cleared.
 bool ftDedede::activeArticle(wnDededeStar* weapon, soModuleAccesser* acc) {
     float lr = acc->getPostureModule().getLr();
+    float angle = 20.0f; // BYTES: unused; it puts 20.0 ahead of 0.0 in the constant pool
+    int founderTaskId; // BYTES: declared ahead of flip (the register numbers follow the declaration order)
     bool flip;
     Vec3f pos;
     Vec3f offset;
@@ -187,19 +189,19 @@ bool ftDedede::activeArticle(wnDededeStar* weapon, soModuleAccesser* acc) {
         acc->getWorkManageModule().offFlag(0x22000014);
     }
     soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    int team = acc->getTeamModule().getTeam()->getNo();
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), team, &pos, flip, 1.0f, 20.0f);
+    founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), acc->getTeamModule().getTeam()->getNo(), &pos, 1.0f, 20.0f, flip);
     return false;
 }
 
 // HYPOTHESIS: the follower (a Waddle Dee) is generated at a random item position, or at the model's origin offset by the
 // parameters when the work flag 0x22000012 is set; the flag 0x1200003d marks that the generation was requested and
 // is cleared here. The follower faces left half of the time.
-// TODO(wave10): 99.10%. The unit's constant pool holds 20.0 before 0.0 in the original (both activeArticle functions read
-// 0.0 at +0xC), and the saved registers are numbered one higher (r24..r31).
 bool ftDedede::activeArticle2(wnDededeFollower* weapon, soModuleAccesser* acc) {
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
+    // BYTES: one task id per branch, declared up here in this order (the register numbers follow it).
+    int generatedTaskId;
+    int founderTaskId;
     if (acc->getWorkManageModule().isFlag(0x1200003d)) {
         int kind = acc->getWorkManageModule().getInt(0x20000006);
         Vec3f pos(0.0f, 0.0f, 0.0f);
@@ -222,18 +224,14 @@ bool ftDedede::activeArticle2(wnDededeFollower* weapon, soModuleAccesser* acc) {
         }
         acc->getWorkManageModule().offFlag(0x1200003d);
         soResourceModule& resources = acc->getResourceModule();
-        int founderTaskId = fighter.m_taskId;
-        int team = fighter.getOwner()->getTeam();
-        weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), team, &pos, dir, kind, true);
+        generatedTaskId = fighter.m_taskId;
+        weapon->activate(generatedTaskId, resources.getResourceIdAccesser()->getEtcResId(), fighter.getOwner()->getTeam(), &pos, dir, kind, true);
         return true;
     } else {
         int kind = acc->getWorkManageModule().getInt(0x20000000);
         soResourceModule& resources = acc->getResourceModule();
-        int founderTaskId = fighter.m_taskId;
-        // BYTES: the original passes the constructor's returned pointer of an unnamed zero vector.
-        Vec3f* pos = &Vec3f(0.0f, 0.0f, 0.0f);
-        int team = fighter.getOwner()->getTeam();
-        weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), team, pos, 0.0f, kind, false);
+        founderTaskId = fighter.m_taskId;
+        weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), fighter.getOwner()->getTeam(), &Vec3f(0.0f, 0.0f, 0.0f), 0.0f, kind, false);
     }
     return true;
 }
