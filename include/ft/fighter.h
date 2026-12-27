@@ -1471,7 +1471,7 @@ public:
 #endif
 #endif
     virtual bool checkTransitionStatus(u32);
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
 #ifdef FT_MODULE_BUILDER
     virtual bool isObserv(char unk1) { return unk1 == 12; }
 #else

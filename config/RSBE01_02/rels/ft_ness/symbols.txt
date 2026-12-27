@@ -655,7 +655,7 @@ isActiveArticle__6WeaponFv = .text:0x00015C88; // type:function size:0x10
 isSyncOwnerStatus__6WeaponFv = .text:0x00015C98; // type:function size:0x14
 setSyncOwnerStatus__6WeaponFb = .text:0x00015CAC; // type:function size:0x10
 isObserv__6WeaponFc = .text:0x00015CBC; // type:function size:0x1C
-isTreadPassive__11StageObjectFv = .text:0x00015CD8; // type:function size:0x8
+isTreadPassive__11StageObjectCFv = .text:0x00015CD8; // type:function size:0x8
 checkTransitionStatus__11StageObjectFUl = .text:0x00015CE0; // type:function size:0x8
 getInput__11StageObjectFv = .text:0x00015CE8; // type:function size:0x84
 __dt__5InputFv = .text:0x00015D6C; // type:function size:0x40
@@ -805,7 +805,7 @@ deactivateDescendantForce__56wnWeaponBuilder<37wnNessPKFireModuleAccesserBuildCo
 @136@setAttackPowerMulPattern__6WeaponFf = .text:0x0001638C; // type:function size:0x8
 @136@getActiveGlobalFrame__6WeaponFv = .text:0x00016394; // type:function size:0x8
 @136@updateLogAttackInfo__6WeaponFv = .text:0x0001639C; // type:function size:0x8
-@136@getLogAttackInfo__6WeaponFv = .text:0x000163A4; // type:function size:0x8
+@136@getLogAttackInfo__6WeaponCFv = .text:0x000163A4; // type:function size:0x8
 @136@setLogAttackInfo__6WeaponFP15soLogAttackInfo = .text:0x000163AC; // type:function size:0x8
 @136@setSyncOwnerStatus__6WeaponFb = .text:0x000163B4; // type:function size:0x8
 @136@isSyncOwnerStatus__6WeaponFv = .text:0x000163BC; // type:function size:0x8

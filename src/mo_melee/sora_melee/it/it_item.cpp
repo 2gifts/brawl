@@ -1202,9 +1202,10 @@ void BaseItem::setLogAttackInfo(soLogAttackInfo* __restrict info) {
     m_workManageModule.setInt(info->_4, Instance::Work::Int_Attack_Kind);
 }
 
-soLogAttackInfo BaseItem::getLogAttackInfo() {
-    int kind = m_workManageModule.getInt(Instance::Work::Int_Attack_Kind);
-    return soLogAttackInfo(m_workManageModule.getInt(Instance::Work::Int_Attack_Serial_Id), kind);
+soLogAttackInfo BaseItem::getLogAttackInfo() const {
+    BaseItem* self = const_cast<BaseItem*>(this);
+    int kind = self->m_workManageModule.getInt(Instance::Work::Int_Attack_Kind);
+    return soLogAttackInfo(self->m_workManageModule.getInt(Instance::Work::Int_Attack_Serial_Id), kind);
 }
 
 // Takes the attack log entry and the attack power over from the item that created this one.
@@ -3030,8 +3031,8 @@ void BaseItem::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* mod
     }
 }
 
-bool BaseItem::isTreadPassive() {
-    return m_customizer->isTreadPassive(this);
+bool BaseItem::isTreadPassive() const {
+    return m_customizer->isTreadPassive(const_cast<BaseItem*>(this));
 }
 
 // An info window request restarts the item's anim cmd at the given frame (the same call requestAnimEvent makes).

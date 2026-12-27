@@ -2,12 +2,12 @@
 
 class gfAreaEventReciver {
 public:
-    virtual void reciveEvent(gfArea*, gfArea*);
+    virtual void reciveEvent(gfArea*, const gfArea*);
 };
 
 typedef gfAreaEventReciver gfAreaEventReceiver;
 
 class gfAreaEventReciverNull : public gfAreaEventReciver {
 public:
-    virtual void reciveEvent(gfArea*, gfArea*) { }
+    virtual void reciveEvent(gfArea*, const gfArea*) { }
 };

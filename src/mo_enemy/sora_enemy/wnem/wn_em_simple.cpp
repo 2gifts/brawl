@@ -154,7 +154,7 @@ void wnemSwHolder::intrudeLogAttackInfo() { }
 
 void wnemSwHolder::updateLogAttackInfo() { }
 
-soLogAttackInfo wnemSwHolder::getLogAttackInfo() {
+soLogAttackInfo wnemSwHolder::getLogAttackInfo() const {
     return soLogAttackInfo(0, 0);
 }
 

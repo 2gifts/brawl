@@ -585,7 +585,7 @@ getArticleId__6WeaponFv = .text:0x000111C4; // type:function size:0x8
 isActiveArticle__6WeaponFv = .text:0x000111CC; // type:function size:0x10
 isSyncOwnerStatus__6WeaponFv = .text:0x000111DC; // type:function size:0x14
 setSyncOwnerStatus__6WeaponFb = .text:0x000111F0; // type:function size:0x10
-isTreadPassive__11StageObjectFv = .text:0x00011200; // type:function size:0x8
+isTreadPassive__11StageObjectCFv = .text:0x00011200; // type:function size:0x8
 checkTransitionStatus__11StageObjectFUl = .text:0x00011208; // type:function size:0x8
 getInput__11StageObjectFv = .text:0x00011210; // type:function size:0x84
 __dt__5InputFv = .text:0x00011294; // type:function size:0x40
@@ -689,7 +689,7 @@ deactivateDescendantForce__62wnWeaponBuilder<43wnPokeLizardonRockModuleAccesserB
 @136@setAttackPowerMulPattern__6WeaponFf = .text:0x00011680; // type:function size:0x8
 @136@getActiveGlobalFrame__6WeaponFv = .text:0x00011688; // type:function size:0x8
 @136@updateLogAttackInfo__6WeaponFv = .text:0x00011690; // type:function size:0x8
-@136@getLogAttackInfo__6WeaponFv = .text:0x00011698; // type:function size:0x8
+@136@getLogAttackInfo__6WeaponCFv = .text:0x00011698; // type:function size:0x8
 @136@setLogAttackInfo__6WeaponFP15soLogAttackInfo = .text:0x000116A0; // type:function size:0x8
 @136@setSyncOwnerStatus__6WeaponFb = .text:0x000116A8; // type:function size:0x8
 @136@isSyncOwnerStatus__6WeaponFv = .text:0x000116B0; // type:function size:0x8

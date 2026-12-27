@@ -14,7 +14,7 @@ inline void soArticle::deactivateDescendantForce() { }
 inline int soArticle::getOwnerDeactiveTreatType() { return 0; }
 inline u32 soArticle::getFounderTaskId() { return -1; }
 inline void soArticle::setLogAttackInfo(soLogAttackInfo*) { }
-inline soLogAttackInfo soArticle::getLogAttackInfo() { return soLogAttackInfo(0, 0); }
+inline soLogAttackInfo soArticle::getLogAttackInfo() const { return soLogAttackInfo(0, 0); }
 inline void soArticle::intrudeLogAttackInfo() { }
 inline float soArticle::getActiveGlobalFrame() { return -1.0f; }
 inline void soArticle::setAttackPowerMulPattern(float) { }

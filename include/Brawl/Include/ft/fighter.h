@@ -1389,7 +1389,7 @@ public:
     virtual soKind soGetKind();
     virtual int soGetSubKind();
     virtual bool checkTransitionStatus(u32);
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
     virtual bool isObserv(char unk1);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventLink(soLinkEventArgs *eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4);

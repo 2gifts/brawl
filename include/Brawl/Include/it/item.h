@@ -315,7 +315,7 @@ public:
     virtual soKind soGetKind();
     virtual int soGetSubKind();
     virtual void updateNodeSRT();
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
     virtual bool isObserv(char unk1);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventLink(soLinkEventArgs *eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
@@ -343,7 +343,7 @@ public:
     virtual void setAttackPowerMulPattern(float);
     virtual void setArticleId(int articleId);
     virtual void setLogAttackInfo(soLogAttackInfo* logAttackInfo);
-    virtual soLogAttackInfo getLogAttackInfo();
+    virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void updateLogAttackInfo();
     virtual void deactivate();
     virtual void have(int taskId, int, int);

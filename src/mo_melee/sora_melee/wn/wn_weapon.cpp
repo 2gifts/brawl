@@ -678,7 +678,7 @@ void Weapon::setLogAttackInfo(soLogAttackInfo* __restrict logAttackInfo) {
     m_moduleAccesser->getWorkManageModule().setInt(logAttackInfo->_4, Weapon_Work_Int_Log_Attack_Info1);
 }
 
-soLogAttackInfo Weapon::getLogAttackInfo() {
+soLogAttackInfo Weapon::getLogAttackInfo() const {
     int info1 = m_moduleAccesser->getWorkManageModule().getInt(Weapon_Work_Int_Log_Attack_Info1);
     int info0 = m_moduleAccesser->getWorkManageModule().getInt(Weapon_Work_Int_Log_Attack_Info0);
     return soLogAttackInfo(info0, info1);

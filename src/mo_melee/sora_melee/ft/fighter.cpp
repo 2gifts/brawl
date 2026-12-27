@@ -2268,14 +2268,14 @@ bool Fighter::isHeartSwapEnableCondition() const {
     return true;
 }
 
-bool Fighter::isTreadPassive() {
+bool Fighter::isTreadPassive() const {
     soModuleAccesser* moduleAccesser = m_moduleAccesser;
     switch (moduleAccesser->getSituationModule().getKind()) {
     case 0:
     case 1:
     case 2: {
         int statusKind = moduleAccesser->getStatusModule().getStatusKind();
-        if (g_ftCommonDataAccesser.getFtStatusData(getFtKind(), statusKind)->unk0_1 == 2) {
+        if (g_ftCommonDataAccesser.getFtStatusData(const_cast<Fighter*>(this)->getFtKind(), statusKind)->unk0_1 == 2) {
             return false;
         }
         return moduleAccesser->getCollisionHitModule().getTotalStatus(0) == 0;

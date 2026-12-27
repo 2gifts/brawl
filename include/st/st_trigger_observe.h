@@ -416,14 +416,14 @@ class stAreaEventReciverKeyTrigger : public gfAreaEventReciver {
 public:
     bool* m_flag;                // 0x4
     stObsTriggerCB* m_owner;     // 0x8
-    virtual void reciveEvent(gfArea* area, gfArea* other);
+    virtual void reciveEvent(gfArea* area, const gfArea* other);
 };
 
 class stAreaEventReciverTruckTrigger : public gfAreaEventReciver {
 public:
     bool* m_flag;                // 0x4
     stObsTriggerCB* m_owner;     // 0x8
-    virtual void reciveEvent(gfArea* area, gfArea* other);
+    virtual void reciveEvent(gfArea* area, const gfArea* other);
 };
 
 class stObsTriggerKeyArea : public stObsTriggerArea {

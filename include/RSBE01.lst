@@ -151,7 +151,7 @@ CC008000:WGPIPE
 80011B20:debugDrawImp__14gfAreaTriangleFv
 80011C2C:update__6gfAreaFv
 80011C30:__sinit_\gf_area_cpp
-80011C70:reciveEvent__22gfAreaEventReciverNullFP6gfAreaP6gfArea
+80011C70:reciveEvent__22gfAreaEventReciverNullFP6gfAreaPC6gfArea
 80011C74:create__13gfAreaManagerFQ25Heaps8HeapType
 80011D3C:__dt__13gfAreaManagerFv
 80011F0C:testIntersectSub__13gfAreaManagerFPQ213gfAreaManager8QuadTree
@@ -875,8 +875,8 @@ CC008000:WGPIPE
 80046554:getData__16utArchiveManagerCFUl11ARCNodeTypeiPiil
 800465F0:getResFileFromId__16utArchiveManagerCFl11ARCNodeTypeUlUlUl
 800466A0:getPublicAddress__16utArchiveManagerCFUlPCcUsUlUl
-80046790:resolveReference__16utArchiveManagerFUlUlUlUlUlUl
-8004689C:resolveReferenceExternalData__16utArchiveManagerFPUcUlUlUlUl
+80046790:resolveReference__16utArchiveManagerCFUlUlUlUlUlUl
+8004689C:resolveReferenceExternalData__16utArchiveManagerCFPUcUlUlUlUl
 80046958:isExistEffect__16utArchiveManagerFUl
 80046998:isExistRemoveTask__16utArchiveManagerFv
 800469AC:isExistCancelTask__16utArchiveManagerFv
@@ -16966,7 +16966,7 @@ CC008000:WGPIPE
 27,1,6764:getCollisionLr__11StageObjectFP16soModuleAccesser
 27,1,677C:addObserver__22soAnimCmdEventObserverFsSc
 27,1,69B8:addObserver__19soLinkEventObserverFsSc
-27,1,6BF4:isTreadPassive__11StageObjectFv
+27,1,6BF4:isTreadPassive__11StageObjectCFv
 27,1,6BFC:adjustParentGroundCollision__11StageObjectFiPf
 27,1,6C00:checkTransitionStatus__11StageObjectFUl
 27,1,6C08:isActive__11StageObjectFv
@@ -19214,7 +19214,7 @@ CC008000:WGPIPE
 27,1,6FF4C:resolve__13soArchiveItemFUl
 27,1,6FF80:unload__13soArchiveItemFi
 27,1,70050:isExistEffect__13soArchiveItemFv
-27,1,700D0:getData__13soArchiveItemF11ARCNodeTypeiPiil
+27,1,700D0:getData__13soArchiveItemCF11ARCNodeTypeiPiil
 27,1,7013C:getData__13soArchiveItemFPCc
 27,1,7016C:__dt__Q211soArchiveDb9ProcesserFv
 27,1,701C4:processBegin__Q211soArchiveDb9ProcesserFv
@@ -21099,7 +21099,7 @@ CC008000:WGPIPE
 27,1,7F850:setAttackPowerMulPattern__9soArticleFf
 27,1,7F854:getActiveGlobalFrame__9soArticleFv
 27,1,7F860:intrudeLogAttackInfo__9soArticleFv
-27,1,7F864:getLogAttackInfo__9soArticleFv
+27,1,7F864:getLogAttackInfo__9soArticleCFv
 27,1,7F878:setLogAttackInfo__9soArticleFP15soLogAttackInfo
 27,1,7F87C:getFounderTaskId__9soArticleFv
 27,1,7F884:getOwnerDeactiveTreatType__9soArticleFv
@@ -22742,7 +22742,7 @@ CC008000:WGPIPE
 27,1,A3F40:setWhole__16soAreaModuleImplFb
 27,1,A403C:update__16soAreaModuleImplFv
 27,1,A40F4:clearLog__16soAreaModuleImplFv
-27,1,A4108:reciveEvent__16soAreaModuleImplFP6gfAreaP6gfArea
+27,1,A4108:reciveEvent__16soAreaModuleImplFP6gfAreaPC6gfArea
 27,1,A42D0:check__16soAreaModuleImplFv
 27,1,A4340:getGroup__16soAreaModuleImplFUl
 27,1,A4374:enableArea__16soAreaModuleImplFibi
@@ -27511,7 +27511,7 @@ CC008000:WGPIPE
 27,1,1321D4:setCursor__7FighterFb
 27,1,132278:setNameCursor__7FighterFb
 27,1,13231C:setZoom__7FighterFbsf
-27,1,1323E4:isTreadPassive__7FighterFv
+27,1,1323E4:isTreadPassive__7FighterCFv
 27,1,1324D4:notifyEventLink__7FighterFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti
 27,1,133AA4:notifyEventAnimCmd__7FighterFP9acAnimCmdP16soModuleAccesserl
 27,1,135148:isObserv__7FighterFc
@@ -33360,7 +33360,7 @@ CC008000:WGPIPE
 27,1,1DB16C:getOwnerDeactiveTreatType__6WeaponFv
 27,1,1DB174:setHitStop__6WeaponFfbf
 27,1,1DB1E8:setLogAttackInfo__6WeaponFP15soLogAttackInfo
-27,1,1DB270:getLogAttackInfo__6WeaponFv
+27,1,1DB270:getLogAttackInfo__6WeaponCFv
 27,1,1DB304:updateLogAttackInfo__6WeaponFv
 27,1,1DB33C:setPosForce__6WeaponFP5Vec3f
 27,1,1DB358:isCanInhaled__6WeaponCFv
@@ -35894,7 +35894,7 @@ CC008000:WGPIPE
 27,1,285184:setConstraintTargetNode__8BaseItemFi
 27,1,28519C:setAttackPowerMulPattern__8BaseItemFf
 27,1,2851AC:setLogAttackInfo__8BaseItemFP15soLogAttackInfo
-27,1,285224:getLogAttackInfo__8BaseItemFv
+27,1,285224:getLogAttackInfo__8BaseItemCFv
 27,1,2852B0:updateLogAttackInfo__8BaseItemFv
 27,1,2853BC:isObserv__8BaseItemFc
 27,1,285414:notifyEventAnimCmd__8BaseItemFP9acAnimCmdP16soModuleAccesserl
@@ -35968,7 +35968,7 @@ CC008000:WGPIPE
 27,1,28BDA8:onNotifyEventCollisionSearchCheck__21itCustomizerInterfaceFP8BaseItemiUcP5Vec3f
 27,1,28BDB0:notifyEventLink__8BaseItemFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti
 27,1,28C004:onNotifyEventLink__21itCustomizerInterfaceFP8BaseItemPvP16soModuleAccesserP11StageObjecti
-27,1,28C008:isTreadPassive__8BaseItemFv
+27,1,28C008:isTreadPassive__8BaseItemCFv
 27,1,28C020:isTreadPassive__21itCustomizerInterfaceFP8BaseItem
 27,1,28C028:notifyEventInfoWindow__8BaseItemFi
 27,1,28C0B8:notifyEventGimmick__8BaseItemFP18soGimmickEventArgsPi
@@ -44706,12 +44706,12 @@ CC008000:WGPIPE
 40,1,DBE8:__ct__26stObsTriggerEnemyDeadCheckFPbP9stTrigger
 40,1,DC38:__dt__14stObsTriggerCBFv
 40,1,DCBC:userProc__26stObsTriggerEnemyDeadCheckFv
-40,1,DD1C:reciveEvent__28stAreaEventReciverKeyTriggerFP6gfAreaP6gfArea
+40,1,DD1C:reciveEvent__28stAreaEventReciverKeyTriggerFP6gfAreaPC6gfArea
 40,1,DDF0:__ct__19stObsTriggerKeyAreaFPbb
 40,1,DE4C:__dt__19stObsTriggerKeyAreaFv
 40,1,DEA4:createArea__19stObsTriggerKeyAreaFP17stGimmickAreaData5Vec2f
 40,1,DF0C:getAreaPointer__16stObsTriggerAreaFv
-40,1,DF14:reciveEvent__30stAreaEventReciverTruckTriggerFP6gfAreaP6gfArea
+40,1,DF14:reciveEvent__30stAreaEventReciverTruckTriggerFP6gfAreaPC6gfArea
 40,1,DF98:__ct__21stObsTriggerTruckAreaFPbb
 40,1,DFF4:__dt__21stObsTriggerTruckAreaFv
 40,1,E04C:createArea__21stObsTriggerTruckAreaFP17stGimmickAreaData5Vec2f
@@ -44955,7 +44955,7 @@ CC008000:WGPIPE
 40,1,1D24C:dbDispInvalidatedByCameraClippingSphere__19grAdventureBlockMngFv
 40,1,1D250:addObserver__22soAnimCmdEventObserverFsSc
 40,1,1D48C:addObserver__19soLinkEventObserverFsSc
-40,1,1D6C8:isTreadPassive__11StageObjectFv
+40,1,1D6C8:isTreadPassive__11StageObjectCFv
 40,1,1D6D0:adjustParentGroundCollision__11StageObjectFiPf
 40,1,1D6D4:checkTransitionStatus__11StageObjectFUl
 40,1,1D6DC:isActive__11StageObjectFv
@@ -46144,7 +46144,7 @@ CC008000:WGPIPE
 41,1,BC74:getInput__11StageObjectFv
 41,1,BCF8:__dt__5InputFv
 41,1,BD38:__dt__6IpNullFv
-41,1,BD78:isTreadPassive__5EnemyFv
+41,1,BD78:isTreadPassive__5EnemyCFv
 41,1,BD80:soGetSubKind__5EnemyFv
 41,1,BD88:soGetKind__5EnemyFv
 41,1,BD90:getLastTransitionInfo__22soTransitionModuleImplFv
@@ -47045,7 +47045,7 @@ CC008000:WGPIPE
 41,1,2D460:getActiveGlobalFrame__12wnemSwHolderFv
 41,1,2D46C:intrudeLogAttackInfo__12wnemSwHolderFv
 41,1,2D470:updateLogAttackInfo__12wnemSwHolderFv
-41,1,2D474:getLogAttackInfo__12wnemSwHolderFv
+41,1,2D474:getLogAttackInfo__12wnemSwHolderCFv
 41,1,2D488:setLogAttackInfo__12wnemSwHolderFP15soLogAttackInfo
 41,1,2D48C:getFounderTaskId__12wnemSwHolderFv
 41,1,2D494:getOwnerDeactiveTreatType__12wnemSwHolderFv
@@ -47167,7 +47167,7 @@ CC008000:WGPIPE
 41,1,33BE8:isActiveArticle__6WeaponFv
 41,1,33BF8:isSyncOwnerStatus__6WeaponFv
 41,1,33C0C:setSyncOwnerStatus__6WeaponFb
-41,1,33C1C:isTreadPassive__11StageObjectFv
+41,1,33C1C:isTreadPassive__11StageObjectCFv
 41,1,33C24:processGameProc__11StageObjectFv
 41,1,33C28:soGetSubKind__6WeaponFv
 41,1,33C30:notifyEventAddDamage__21soDamageEventObserverFP8soDamageP16soModuleAccesser
@@ -49999,7 +49999,7 @@ CC008000:WGPIPE
 47,1,31D8:onDamage__15grMansionPillarFiP8soDamageP20soDamageAttackerInfo
 47,1,33DC:addObserver__22soAnimCmdEventObserverFsSc
 47,1,3618:addObserver__19soLinkEventObserverFsSc
-47,1,3854:isTreadPassive__11StageObjectFv
+47,1,3854:isTreadPassive__11StageObjectCFv
 47,1,385C:adjustParentGroundCollision__11StageObjectFiPf
 47,1,3860:checkTransitionStatus__11StageObjectFUl
 47,1,3868:isActive__11StageObjectFv
@@ -50488,7 +50488,7 @@ CC008000:WGPIPE
 48,1,3040:__dt__22soDamageTransactorNullFv
 48,1,3080:addObserver__22soAnimCmdEventObserverFsSc
 48,1,32BC:addObserver__19soLinkEventObserverFsSc
-48,1,34F8:isTreadPassive__11StageObjectFv
+48,1,34F8:isTreadPassive__11StageObjectCFv
 48,1,3500:adjustParentGroundCollision__11StageObjectFiPf
 48,1,3504:checkTransitionStatus__11StageObjectFUl
 48,1,350C:isActive__11StageObjectFv
@@ -51057,7 +51057,7 @@ CC008000:WGPIPE
 49,1,5268:onDamage__12grKartAttackFiP8soDamageP20soDamageAttackerInfo
 49,1,53A0:addObserver__22soAnimCmdEventObserverFsSc
 49,1,55DC:addObserver__19soLinkEventObserverFsSc
-49,1,5818:isTreadPassive__11StageObjectFv
+49,1,5818:isTreadPassive__11StageObjectCFv
 49,1,5820:adjustParentGroundCollision__11StageObjectFiPf
 49,1,5824:checkTransitionStatus__11StageObjectFUl
 49,1,582C:isActive__11StageObjectFv
@@ -51512,7 +51512,7 @@ CC008000:WGPIPE
 50,1,4DC8:setMotion__12grDonkeyKongFUlbbPf
 50,1,5210:addObserver__22soAnimCmdEventObserverFsSc
 50,1,544C:addObserver__19soLinkEventObserverFsSc
-50,1,5688:isTreadPassive__11StageObjectFv
+50,1,5688:isTreadPassive__11StageObjectCFv
 50,1,5690:adjustParentGroundCollision__11StageObjectFiPf
 50,1,5694:checkTransitionStatus__11StageObjectFUl
 50,1,569C:isActive__11StageObjectFv
@@ -51915,7 +51915,7 @@ CC008000:WGPIPE
 51,1,4BF4:setDisableYakumono__16grJungleAshiba01Fv
 51,1,4C60:addObserver__22soAnimCmdEventObserverFsSc
 51,1,4E9C:addObserver__19soLinkEventObserverFsSc
-51,1,50D8:isTreadPassive__11StageObjectFv
+51,1,50D8:isTreadPassive__11StageObjectCFv
 51,1,50E0:adjustParentGroundCollision__11StageObjectFiPf
 51,1,50E4:checkTransitionStatus__11StageObjectFUl
 51,1,50EC:isActive__11StageObjectFv
@@ -52737,7 +52737,7 @@ CC008000:WGPIPE
 52,1,5FE4:setMotion__13grPiratesShipFUlbbPf
 52,1,6440:addObserver__22soAnimCmdEventObserverFsSc
 52,1,667C:addObserver__19soLinkEventObserverFsSc
-52,1,68B8:isTreadPassive__11StageObjectFv
+52,1,68B8:isTreadPassive__11StageObjectCFv
 52,1,68C0:adjustParentGroundCollision__11StageObjectFiPf
 52,1,68C4:checkTransitionStatus__11StageObjectFUl
 52,1,68CC:isActive__11StageObjectFv
@@ -53325,7 +53325,7 @@ CC008000:WGPIPE
 54,1,4C98:onDamage__13grNorfairDoorFiP8soDamageP20soDamageAttackerInfo
 54,1,4D70:addObserver__22soAnimCmdEventObserverFsSc
 54,1,4FAC:addObserver__19soLinkEventObserverFsSc
-54,1,51E8:isTreadPassive__11StageObjectFv
+54,1,51E8:isTreadPassive__11StageObjectCFv
 54,1,51F0:adjustParentGroundCollision__11StageObjectFiPf
 54,1,51F4:checkTransitionStatus__11StageObjectFUl
 54,1,51FC:isActive__11StageObjectFv
@@ -53978,7 +53978,7 @@ CC008000:WGPIPE
 56,1,48B4:onDamage__17grCrayonYakumonoHFiP8soDamageP20soDamageAttackerInfo
 56,1,4B94:addObserver__22soAnimCmdEventObserverFsSc
 56,1,4DD0:addObserver__19soLinkEventObserverFsSc
-56,1,500C:isTreadPassive__11StageObjectFv
+56,1,500C:isTreadPassive__11StageObjectCFv
 56,1,5014:adjustParentGroundCollision__11StageObjectFiPf
 56,1,5018:checkTransitionStatus__11StageObjectFUl
 56,1,5020:isActive__11StageObjectFv
@@ -54500,7 +54500,7 @@ CC008000:WGPIPE
 57,1,9A44:setAttackFinal__14grHalberdLaserFv
 57,1,9C48:addObserver__22soAnimCmdEventObserverFsSc
 57,1,9E84:addObserver__19soLinkEventObserverFsSc
-57,1,A0C0:isTreadPassive__11StageObjectFv
+57,1,A0C0:isTreadPassive__11StageObjectCFv
 57,1,A0C8:adjustParentGroundCollision__11StageObjectFiPf
 57,1,A0CC:checkTransitionStatus__11StageObjectFUl
 57,1,A0D4:isActive__11StageObjectFv
@@ -55288,7 +55288,7 @@ CC008000:WGPIPE
 61,1,8D6C:setMotion__11grFzeroNodeFUlbbPf
 61,1,91B4:addObserver__22soAnimCmdEventObserverFsSc
 61,1,93F0:addObserver__19soLinkEventObserverFsSc
-61,1,962C:isTreadPassive__11StageObjectFv
+61,1,962C:isTreadPassive__11StageObjectCFv
 61,1,9634:adjustParentGroundCollision__11StageObjectFiPf
 61,1,9638:checkTransitionStatus__11StageObjectFUl
 61,1,9640:isActive__11StageObjectFv
@@ -55685,7 +55685,7 @@ CC008000:WGPIPE
 62,1,4B1C:setCollisionAttr__9grIceYamaFUc
 62,1,4BA4:addObserver__22soAnimCmdEventObserverFsSc
 62,1,4DE0:addObserver__19soLinkEventObserverFsSc
-62,1,501C:isTreadPassive__11StageObjectFv
+62,1,501C:isTreadPassive__11StageObjectCFv
 62,1,5024:adjustParentGroundCollision__11StageObjectFiPf
 62,1,5028:checkTransitionStatus__11StageObjectFUl
 62,1,5030:isActive__11StageObjectFv
@@ -56370,7 +56370,7 @@ CC008000:WGPIPE
 63,1,8CE4:onDamage__11grGWChefEtcFiP8soDamageP20soDamageAttackerInfo
 63,1,8EC4:addObserver__22soAnimCmdEventObserverFsSc
 63,1,9100:addObserver__19soLinkEventObserverFsSc
-63,1,933C:isTreadPassive__11StageObjectFv
+63,1,933C:isTreadPassive__11StageObjectCFv
 63,1,9344:adjustParentGroundCollision__11StageObjectFiPf
 63,1,9348:checkTransitionStatus__11StageObjectFUl
 63,1,9350:isActive__11StageObjectFv
@@ -57257,7 +57257,7 @@ CC008000:WGPIPE
 66,1,8818:selectColor__13grEarthOniyonFi
 66,1,8AD4:addObserver__22soAnimCmdEventObserverFsSc
 66,1,8D10:addObserver__19soLinkEventObserverFsSc
-66,1,8F4C:isTreadPassive__11StageObjectFv
+66,1,8F4C:isTreadPassive__11StageObjectCFv
 66,1,8F54:adjustParentGroundCollision__11StageObjectFiPf
 66,1,8F58:checkTransitionStatus__11StageObjectFUl
 66,1,8F60:isActive__11StageObjectFv
@@ -57791,7 +57791,7 @@ CC008000:WGPIPE
 67,1,3DAC:onDamage__16grPalutenaAshibaFiP8soDamageP20soDamageAttackerInfo
 67,1,3E1C:addObserver__22soAnimCmdEventObserverFsSc
 67,1,4058:addObserver__19soLinkEventObserverFsSc
-67,1,4294:isTreadPassive__11StageObjectFv
+67,1,4294:isTreadPassive__11StageObjectCFv
 67,1,429C:adjustParentGroundCollision__11StageObjectFiPf
 67,1,42A0:checkTransitionStatus__11StageObjectFUl
 67,1,42A8:isActive__11StageObjectFv
@@ -58287,7 +58287,7 @@ CC008000:WGPIPE
 68,1,5094:receiveCollMsg_Heading__12grFamicomPowFP12grCollStatusP16grCollisionJointb
 68,1,515C:addObserver__22soAnimCmdEventObserverFsSc
 68,1,5398:addObserver__19soLinkEventObserverFsSc
-68,1,55D4:isTreadPassive__11StageObjectFv
+68,1,55D4:isTreadPassive__11StageObjectCFv
 68,1,55DC:adjustParentGroundCollision__11StageObjectFiPf
 68,1,55E0:checkTransitionStatus__11StageObjectFUl
 68,1,55E8:isActive__11StageObjectFv
@@ -59016,7 +59016,7 @@ CC008000:WGPIPE
 70,1,7E38:onDamage__16grVillageBalloonFiP8soDamageP20soDamageAttackerInfo
 70,1,7E9C:addObserver__22soAnimCmdEventObserverFsSc
 70,1,80D8:addObserver__19soLinkEventObserverFsSc
-70,1,8314:isTreadPassive__11StageObjectFv
+70,1,8314:isTreadPassive__11StageObjectCFv
 70,1,831C:adjustParentGroundCollision__11StageObjectFiPf
 70,1,8320:checkTransitionStatus__11StageObjectFUl
 70,1,8328:isActive__11StageObjectFv
@@ -59491,7 +59491,7 @@ CC008000:WGPIPE
 71,1,8694:onDamage__15grMetalgearWallFiP8soDamageP20soDamageAttackerInfo
 71,1,8860:addObserver__22soAnimCmdEventObserverFsSc
 71,1,8A9C:addObserver__19soLinkEventObserverFsSc
-71,1,8CD8:isTreadPassive__11StageObjectFv
+71,1,8CD8:isTreadPassive__11StageObjectCFv
 71,1,8CE0:adjustParentGroundCollision__11StageObjectFiPf
 71,1,8CE4:checkTransitionStatus__11StageObjectFUl
 71,1,8CEC:isActive__11StageObjectFv
@@ -59963,7 +59963,7 @@ CC008000:WGPIPE
 72,1,36F8:onDamage__16grGreenhillCheckFiP8soDamageP20soDamageAttackerInfo
 72,1,3790:addObserver__22soAnimCmdEventObserverFsSc
 72,1,39CC:addObserver__19soLinkEventObserverFsSc
-72,1,3C08:isTreadPassive__11StageObjectFv
+72,1,3C08:isTreadPassive__11StageObjectCFv
 72,1,3C10:adjustParentGroundCollision__11StageObjectFiPf
 72,1,3C14:checkTransitionStatus__11StageObjectFUl
 72,1,3C1C:isActive__11StageObjectFv
@@ -60592,7 +60592,7 @@ CC008000:WGPIPE
 73,1,8D58:setAttack1__17grPictchatPict027Fi
 73,1,8EF8:addObserver__22soAnimCmdEventObserverFsSc
 73,1,9134:addObserver__19soLinkEventObserverFsSc
-73,1,9370:isTreadPassive__11StageObjectFv
+73,1,9370:isTreadPassive__11StageObjectCFv
 73,1,9378:adjustParentGroundCollision__11StageObjectFiPf
 73,1,937C:checkTransitionStatus__11StageObjectFUl
 73,1,9384:isActive__11StageObjectFv
@@ -61088,7 +61088,7 @@ CC008000:WGPIPE
 74,1,4F98:receiveCollMsg_Landing__16grPlanktonAshibaFP12grCollStatusP16grCollisionJointb
 74,1,5248:addObserver__22soAnimCmdEventObserverFsSc
 74,1,5484:addObserver__19soLinkEventObserverFsSc
-74,1,56C0:isTreadPassive__11StageObjectFv
+74,1,56C0:isTreadPassive__11StageObjectCFv
 74,1,56C8:adjustParentGroundCollision__11StageObjectFiPf
 74,1,56CC:checkTransitionStatus__11StageObjectFUl
 74,1,56D4:isActive__11StageObjectFv
@@ -61594,7 +61594,7 @@ CC008000:WGPIPE
 76,1,2664:onDamage__19grDxYorsterBlockPosFiP8soDamageP20soDamageAttackerInfo
 76,1,26B8:addObserver__22soAnimCmdEventObserverFsSc
 76,1,28F4:addObserver__19soLinkEventObserverFsSc
-76,1,2B30:isTreadPassive__11StageObjectFv
+76,1,2B30:isTreadPassive__11StageObjectCFv
 76,1,2B38:adjustParentGroundCollision__11StageObjectFiPf
 76,1,2B3C:checkTransitionStatus__11StageObjectFUl
 76,1,2B44:isActive__11StageObjectFv
@@ -61976,7 +61976,7 @@ CC008000:WGPIPE
 77,1,26F0:setMotion__14grDxGardenKrapFUlbbPf
 77,1,2B38:addObserver__22soAnimCmdEventObserverFsSc
 77,1,2D74:addObserver__19soLinkEventObserverFsSc
-77,1,2FB0:isTreadPassive__11StageObjectFv
+77,1,2FB0:isTreadPassive__11StageObjectCFv
 77,1,2FB8:adjustParentGroundCollision__11StageObjectFiPf
 77,1,2FBC:checkTransitionStatus__11StageObjectFUl
 77,1,2FC4:isActive__11StageObjectFv
@@ -62318,7 +62318,7 @@ CC008000:WGPIPE
 78,1,4204:onInflict__15grDxOnettAttackFPC14soCollisionLogUlf
 78,1,4214:addObserver__22soAnimCmdEventObserverFsSc
 78,1,4450:addObserver__19soLinkEventObserverFsSc
-78,1,468C:isTreadPassive__11StageObjectFv
+78,1,468C:isTreadPassive__11StageObjectCFv
 78,1,4694:adjustParentGroundCollision__11StageObjectFiPf
 78,1,4698:checkTransitionStatus__11StageObjectFUl
 78,1,46A0:isActive__11StageObjectFv
@@ -62639,7 +62639,7 @@ CC008000:WGPIPE
 79,1,3420:onDamage__18grDxGreensBlockPosFiP8soDamageP20soDamageAttackerInfo
 79,1,3620:addObserver__22soAnimCmdEventObserverFsSc
 79,1,385C:addObserver__19soLinkEventObserverFsSc
-79,1,3A98:isTreadPassive__11StageObjectFv
+79,1,3A98:isTreadPassive__11StageObjectCFv
 79,1,3AA0:adjustParentGroundCollision__11StageObjectFiPf
 79,1,3AA4:checkTransitionStatus__11StageObjectFUl
 79,1,3AAC:isActive__11StageObjectFv
@@ -64914,7 +64914,7 @@ CC008000:WGPIPE
 91,1,FFAC:isSyncOwnerStatus__6WeaponFv
 91,1,FFC0:setSyncOwnerStatus__6WeaponFb
 91,1,FFD0:isObserv__6WeaponFc
-91,1,FFEC:isTreadPassive__11StageObjectFv
+91,1,FFEC:isTreadPassive__11StageObjectCFv
 91,1,FFF4:checkTransitionStatus__11StageObjectFUl
 91,1,FFFC:getInput__11StageObjectFv
 91,1,10080:__dt__5InputFv
@@ -65855,7 +65855,7 @@ CC008000:WGPIPE
 92,1,1272C:isSyncOwnerStatus__6WeaponFv
 92,1,12740:setSyncOwnerStatus__6WeaponFb
 92,1,12750:isObserv__6WeaponFc
-92,1,1276C:isTreadPassive__11StageObjectFv
+92,1,1276C:isTreadPassive__11StageObjectCFv
 92,1,12774:checkTransitionStatus__11StageObjectFUl
 92,1,1277C:getInput__11StageObjectFv
 92,1,12800:__dt__5InputFv
@@ -66779,7 +66779,7 @@ CC008000:WGPIPE
 93,1,1447C:isActiveArticle__6WeaponFv
 93,1,1448C:isSyncOwnerStatus__6WeaponFv
 93,1,144A0:setSyncOwnerStatus__6WeaponFb
-93,1,144B0:isTreadPassive__11StageObjectFv
+93,1,144B0:isTreadPassive__11StageObjectCFv
 93,1,144B8:checkTransitionStatus__11StageObjectFUl
 93,1,144C0:getInput__11StageObjectFv
 93,1,14544:__dt__5InputFv
@@ -67923,7 +67923,7 @@ CC008000:WGPIPE
 94,1,1D754:isSyncOwnerStatus__6WeaponFv
 94,1,1D768:setSyncOwnerStatus__6WeaponFb
 94,1,1D778:isObserv__6WeaponFc
-94,1,1D794:isTreadPassive__11StageObjectFv
+94,1,1D794:isTreadPassive__11StageObjectCFv
 94,1,1D79C:checkTransitionStatus__11StageObjectFUl
 94,1,1D7A4:getInput__11StageObjectFv
 94,1,1D828:__dt__5InputFv
@@ -68938,7 +68938,7 @@ CC008000:WGPIPE
 95,1,172BC:isActiveArticle__6WeaponFv
 95,1,172CC:isSyncOwnerStatus__6WeaponFv
 95,1,172E0:setSyncOwnerStatus__6WeaponFb
-95,1,172F0:isTreadPassive__11StageObjectFv
+95,1,172F0:isTreadPassive__11StageObjectCFv
 95,1,172F8:checkTransitionStatus__11StageObjectFUl
 95,1,17300:getInput__11StageObjectFv
 95,1,17384:__dt__5InputFv
@@ -70179,7 +70179,7 @@ CC008000:WGPIPE
 96,1,239C8:isSyncOwnerStatus__6WeaponFv
 96,1,239DC:setSyncOwnerStatus__6WeaponFb
 96,1,239EC:isObserv__6WeaponFc
-96,1,23A08:isTreadPassive__11StageObjectFv
+96,1,23A08:isTreadPassive__11StageObjectCFv
 96,1,23A10:checkTransitionStatus__11StageObjectFUl
 96,1,23A18:getInput__11StageObjectFv
 96,1,23A9C:__dt__5InputFv
@@ -71121,7 +71121,7 @@ CC008000:WGPIPE
 97,1,10958:isSyncOwnerStatus__6WeaponFv
 97,1,1096C:setSyncOwnerStatus__6WeaponFb
 97,1,1097C:isObserv__6WeaponFc
-97,1,10998:isTreadPassive__11StageObjectFv
+97,1,10998:isTreadPassive__11StageObjectCFv
 97,1,109A0:checkTransitionStatus__11StageObjectFUl
 97,1,109A8:getInput__11StageObjectFv
 97,1,10A2C:__dt__5InputFv
@@ -71924,7 +71924,7 @@ CC008000:WGPIPE
 98,1,14B30:isSyncOwnerStatus__6WeaponFv
 98,1,14B44:setSyncOwnerStatus__6WeaponFb
 98,1,14B54:isObserv__6WeaponFc
-98,1,14B70:isTreadPassive__11StageObjectFv
+98,1,14B70:isTreadPassive__11StageObjectCFv
 98,1,14B78:checkTransitionStatus__11StageObjectFUl
 98,1,14B80:getInput__11StageObjectFv
 98,1,14C04:__dt__5InputFv
@@ -72824,7 +72824,7 @@ CC008000:WGPIPE
 99,1,106C8:isSyncOwnerStatus__6WeaponFv
 99,1,106DC:setSyncOwnerStatus__6WeaponFb
 99,1,106EC:isObserv__6WeaponFc
-99,1,10708:isTreadPassive__11StageObjectFv
+99,1,10708:isTreadPassive__11StageObjectCFv
 99,1,10710:checkTransitionStatus__11StageObjectFUl
 99,1,10718:getInput__11StageObjectFv
 99,1,1079C:__dt__5InputFv
@@ -73671,7 +73671,7 @@ CC008000:WGPIPE
 100,1,130D8:isSyncOwnerStatus__6WeaponFv
 100,1,130EC:setSyncOwnerStatus__6WeaponFb
 100,1,130FC:isObserv__6WeaponFc
-100,1,13118:isTreadPassive__11StageObjectFv
+100,1,13118:isTreadPassive__11StageObjectCFv
 100,1,13120:checkTransitionStatus__11StageObjectFUl
 100,1,13128:getInput__11StageObjectFv
 100,1,131AC:__dt__5InputFv
@@ -74592,7 +74592,7 @@ CC008000:WGPIPE
 101,1,15C98:isSyncOwnerStatus__6WeaponFv
 101,1,15CAC:setSyncOwnerStatus__6WeaponFb
 101,1,15CBC:isObserv__6WeaponFc
-101,1,15CD8:isTreadPassive__11StageObjectFv
+101,1,15CD8:isTreadPassive__11StageObjectCFv
 101,1,15CE0:checkTransitionStatus__11StageObjectFUl
 101,1,15CE8:getInput__11StageObjectFv
 101,1,15D6C:__dt__5InputFv
@@ -75783,7 +75783,7 @@ CC008000:WGPIPE
 102,1,1BCA0:isActiveArticle__6WeaponFv
 102,1,1BCB0:isSyncOwnerStatus__6WeaponFv
 102,1,1BCC4:setSyncOwnerStatus__6WeaponFb
-102,1,1BCD4:isTreadPassive__11StageObjectFv
+102,1,1BCD4:isTreadPassive__11StageObjectCFv
 102,1,1BCDC:checkTransitionStatus__11StageObjectFUl
 102,1,1BCE4:getInput__11StageObjectFv
 102,1,1BD68:__dt__5InputFv
@@ -76654,7 +76654,7 @@ CC008000:WGPIPE
 103,1,1303C:isSyncOwnerStatus__6WeaponFv
 103,1,13050:setSyncOwnerStatus__6WeaponFb
 103,1,13060:isObserv__6WeaponFc
-103,1,1307C:isTreadPassive__11StageObjectFv
+103,1,1307C:isTreadPassive__11StageObjectCFv
 103,1,13084:checkTransitionStatus__11StageObjectFUl
 103,1,1308C:getInput__11StageObjectFv
 103,1,13110:__dt__5InputFv
@@ -77453,7 +77453,7 @@ CC008000:WGPIPE
 104,1,12674:isSyncOwnerStatus__6WeaponFv
 104,1,12688:setSyncOwnerStatus__6WeaponFb
 104,1,12698:isObserv__6WeaponFc
-104,1,126B4:isTreadPassive__11StageObjectFv
+104,1,126B4:isTreadPassive__11StageObjectCFv
 104,1,126BC:checkTransitionStatus__11StageObjectFUl
 104,1,126C4:getInput__11StageObjectFv
 104,1,12748:__dt__5InputFv
@@ -78649,7 +78649,7 @@ CC008000:WGPIPE
 105,1,18178:isSyncOwnerStatus__6WeaponFv
 105,1,1818C:setSyncOwnerStatus__6WeaponFb
 105,1,1819C:isObserv__6WeaponFc
-105,1,181B8:isTreadPassive__11StageObjectFv
+105,1,181B8:isTreadPassive__11StageObjectCFv
 105,1,181C0:checkTransitionStatus__11StageObjectFUl
 105,1,181C8:getInput__11StageObjectFv
 105,1,1824C:__dt__5InputFv
@@ -80347,7 +80347,7 @@ CC008000:WGPIPE
 107,1,16500:isSyncOwnerStatus__6WeaponFv
 107,1,16514:setSyncOwnerStatus__6WeaponFb
 107,1,16524:isObserv__6WeaponFc
-107,1,16540:isTreadPassive__11StageObjectFv
+107,1,16540:isTreadPassive__11StageObjectCFv
 107,1,16548:checkTransitionStatus__11StageObjectFUl
 107,1,16550:getInput__11StageObjectFv
 107,1,165D4:__dt__5InputFv
@@ -81310,7 +81310,7 @@ CC008000:WGPIPE
 108,1,10928:isSyncOwnerStatus__6WeaponFv
 108,1,1093C:setSyncOwnerStatus__6WeaponFb
 108,1,1094C:isObserv__6WeaponFc
-108,1,10968:isTreadPassive__11StageObjectFv
+108,1,10968:isTreadPassive__11StageObjectCFv
 108,1,10970:checkTransitionStatus__11StageObjectFUl
 108,1,10978:getInput__11StageObjectFv
 108,1,109FC:__dt__5InputFv
@@ -82092,7 +82092,7 @@ CC008000:WGPIPE
 109,1,1150C:isSyncOwnerStatus__6WeaponFv
 109,1,11520:setSyncOwnerStatus__6WeaponFb
 109,1,11530:isObserv__6WeaponFc
-109,1,1154C:isTreadPassive__11StageObjectFv
+109,1,1154C:isTreadPassive__11StageObjectCFv
 109,1,11554:checkTransitionStatus__11StageObjectFUl
 109,1,1155C:getInput__11StageObjectFv
 109,1,115E0:__dt__5InputFv
@@ -83032,7 +83032,7 @@ CC008000:WGPIPE
 110,1,12920:isSyncOwnerStatus__6WeaponFv
 110,1,12934:setSyncOwnerStatus__6WeaponFb
 110,1,12944:isObserv__6WeaponFc
-110,1,12960:isTreadPassive__11StageObjectFv
+110,1,12960:isTreadPassive__11StageObjectCFv
 110,1,12968:checkTransitionStatus__11StageObjectFUl
 110,1,12970:getInput__11StageObjectFv
 110,1,129F4:__dt__5InputFv
@@ -84159,7 +84159,7 @@ CC008000:WGPIPE
 111,1,10BF0:isSyncOwnerStatus__6WeaponFv
 111,1,10C04:setSyncOwnerStatus__6WeaponFb
 111,1,10C14:isObserv__6WeaponFc
-111,1,10C30:isTreadPassive__11StageObjectFv
+111,1,10C30:isTreadPassive__11StageObjectCFv
 111,1,10C38:checkTransitionStatus__11StageObjectFUl
 111,1,10C40:getInput__11StageObjectFv
 111,1,10CC4:__dt__5InputFv
@@ -84951,7 +84951,7 @@ CC008000:WGPIPE
 112,1,110E0:isSyncOwnerStatus__6WeaponFv
 112,1,110F4:setSyncOwnerStatus__6WeaponFb
 112,1,11104:isObserv__6WeaponFc
-112,1,11120:isTreadPassive__11StageObjectFv
+112,1,11120:isTreadPassive__11StageObjectCFv
 112,1,11128:checkTransitionStatus__11StageObjectFUl
 112,1,11130:getInput__11StageObjectFv
 112,1,111B4:__dt__5InputFv
@@ -86221,7 +86221,7 @@ CC008000:WGPIPE
 113,1,1BBF8:isSyncOwnerStatus__6WeaponFv
 113,1,1BC0C:setSyncOwnerStatus__6WeaponFb
 113,1,1BC1C:isObserv__6WeaponFc
-113,1,1BC38:isTreadPassive__11StageObjectFv
+113,1,1BC38:isTreadPassive__11StageObjectCFv
 113,1,1BC40:checkTransitionStatus__11StageObjectFUl
 113,1,1BC48:getInput__11StageObjectFv
 113,1,1BCCC:__dt__5InputFv
@@ -87638,7 +87638,7 @@ CC008000:WGPIPE
 114,1,157E8:isSyncOwnerStatus__6WeaponFv
 114,1,157FC:setSyncOwnerStatus__6WeaponFb
 114,1,1580C:isObserv__6WeaponFc
-114,1,15828:isTreadPassive__11StageObjectFv
+114,1,15828:isTreadPassive__11StageObjectCFv
 114,1,15830:checkTransitionStatus__11StageObjectFUl
 114,1,15838:getInput__11StageObjectFv
 114,1,158BC:__dt__5InputFv
@@ -88754,7 +88754,7 @@ CC008000:WGPIPE
 115,1,16FA0:isSyncOwnerStatus__6WeaponFv
 115,1,16FB4:setSyncOwnerStatus__6WeaponFb
 115,1,16FC4:isObserv__6WeaponFc
-115,1,16FE0:isTreadPassive__11StageObjectFv
+115,1,16FE0:isTreadPassive__11StageObjectCFv
 115,1,16FE8:checkTransitionStatus__11StageObjectFUl
 115,1,16FF0:getInput__11StageObjectFv
 115,1,17074:__dt__5InputFv
@@ -89697,7 +89697,7 @@ CC008000:WGPIPE
 116,1,111CC:isActiveArticle__6WeaponFv
 116,1,111DC:isSyncOwnerStatus__6WeaponFv
 116,1,111F0:setSyncOwnerStatus__6WeaponFb
-116,1,11200:isTreadPassive__11StageObjectFv
+116,1,11200:isTreadPassive__11StageObjectCFv
 116,1,11208:checkTransitionStatus__11StageObjectFUl
 116,1,11210:getInput__11StageObjectFv
 116,1,11294:__dt__5InputFv
@@ -90900,7 +90900,7 @@ CC008000:WGPIPE
 117,1,15188:isSyncOwnerStatus__6WeaponFv
 117,1,1519C:setSyncOwnerStatus__6WeaponFb
 117,1,151AC:isObserv__6WeaponFc
-117,1,151C8:isTreadPassive__11StageObjectFv
+117,1,151C8:isTreadPassive__11StageObjectCFv
 117,1,151D0:checkTransitionStatus__11StageObjectFUl
 117,1,151D8:getInput__11StageObjectFv
 117,1,1525C:__dt__5InputFv
@@ -92025,7 +92025,7 @@ CC008000:WGPIPE
 118,1,13A10:isSyncOwnerStatus__6WeaponFv
 118,1,13A24:setSyncOwnerStatus__6WeaponFb
 118,1,13A34:isObserv__6WeaponFc
-118,1,13A50:isTreadPassive__11StageObjectFv
+118,1,13A50:isTreadPassive__11StageObjectCFv
 118,1,13A58:checkTransitionStatus__11StageObjectFUl
 118,1,13A60:getInput__11StageObjectFv
 118,1,13AE4:__dt__5InputFv
@@ -92846,7 +92846,7 @@ CC008000:WGPIPE
 119,1,13260:isSyncOwnerStatus__6WeaponFv
 119,1,13274:setSyncOwnerStatus__6WeaponFb
 119,1,13284:isObserv__6WeaponFc
-119,1,132A0:isTreadPassive__11StageObjectFv
+119,1,132A0:isTreadPassive__11StageObjectCFv
 119,1,132A8:checkTransitionStatus__11StageObjectFUl
 119,1,132B0:getInput__11StageObjectFv
 119,1,13334:__dt__5InputFv
@@ -93716,7 +93716,7 @@ CC008000:WGPIPE
 120,1,13974:isSyncOwnerStatus__6WeaponFv
 120,1,13988:setSyncOwnerStatus__6WeaponFb
 120,1,13998:isObserv__6WeaponFc
-120,1,139B4:isTreadPassive__11StageObjectFv
+120,1,139B4:isTreadPassive__11StageObjectCFv
 120,1,139BC:checkTransitionStatus__11StageObjectFUl
 120,1,139C4:getInput__11StageObjectFv
 120,1,13A48:__dt__5InputFv
@@ -94610,7 +94610,7 @@ CC008000:WGPIPE
 121,1,144C8:isActiveArticle__6WeaponFv
 121,1,144D8:isSyncOwnerStatus__6WeaponFv
 121,1,144EC:setSyncOwnerStatus__6WeaponFb
-121,1,144FC:isTreadPassive__11StageObjectFv
+121,1,144FC:isTreadPassive__11StageObjectCFv
 121,1,14504:checkTransitionStatus__11StageObjectFUl
 121,1,1450C:getInput__11StageObjectFv
 121,1,14590:__dt__5InputFv
@@ -95686,7 +95686,7 @@ CC008000:WGPIPE
 122,1,18B88:isSyncOwnerStatus__6WeaponFv
 122,1,18B9C:setSyncOwnerStatus__6WeaponFb
 122,1,18BAC:isObserv__6WeaponFc
-122,1,18BC8:isTreadPassive__11StageObjectFv
+122,1,18BC8:isTreadPassive__11StageObjectCFv
 122,1,18BD0:checkTransitionStatus__11StageObjectFUl
 122,1,18BD8:getInput__11StageObjectFv
 122,1,18C5C:__dt__5InputFv
@@ -96726,7 +96726,7 @@ CC008000:WGPIPE
 123,1,13D64:isSyncOwnerStatus__6WeaponFv
 123,1,13D78:setSyncOwnerStatus__6WeaponFb
 123,1,13D88:isObserv__6WeaponFc
-123,1,13DA4:isTreadPassive__11StageObjectFv
+123,1,13DA4:isTreadPassive__11StageObjectCFv
 123,1,13DAC:checkTransitionStatus__11StageObjectFUl
 123,1,13DB4:getInput__11StageObjectFv
 123,1,13E38:__dt__5InputFv
@@ -98208,7 +98208,7 @@ CC008000:WGPIPE
 125,1,10870:isSyncOwnerStatus__6WeaponFv
 125,1,10884:setSyncOwnerStatus__6WeaponFb
 125,1,10894:isObserv__6WeaponFc
-125,1,108B0:isTreadPassive__11StageObjectFv
+125,1,108B0:isTreadPassive__11StageObjectCFv
 125,1,108B8:checkTransitionStatus__11StageObjectFUl
 125,1,108C0:getInput__11StageObjectFv
 125,1,10944:__dt__5InputFv
