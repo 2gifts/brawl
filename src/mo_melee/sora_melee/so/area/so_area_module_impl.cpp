@@ -13,9 +13,6 @@
 #include <so/stageobject.h>
 #include <types.h>
 
-extern "C" void fn_27_A6A54(soAreaInstance* inst, const Vec2f& pos, u8 category, soAreaData* data, HeapType heap, gfAreaEventReciver& reciver);
-extern "C" void fn_27_A6C80(soAreaInstance* inst, soModuleAccesser* moduleAccesser);
-extern "C" u8 fn_27_A75A4(soAreaInstance* inst);
 
 soAreaModuleImpl::soAreaModuleImpl(
     soModuleAccesser* acc,
@@ -65,7 +62,7 @@ void soAreaModuleImpl::setup(soSet<soAreaData>* dataSet) {
         soHeapModule* const& heapModule = &m_moduleAccesser->getHeapModule();
         soAreaInstance* const& inst = &m_areaInstanceArray->at(i);
         HeapType heap = heapModule->getInstanceHeap();
-        fn_27_A6A54(inst, pos, m_category, &dataSet->elements()[i], heap, *this);
+        inst->init(pos, m_category, &dataSet->elements()[i], heap, *this);
     }
     if (num > 1) {
         u32 teamId = m_areaInstanceArray->at(0).getTeamId();
@@ -88,7 +85,7 @@ void soAreaModuleImpl::addArea(soSet<soAreaData>* dataSet) {
         int index = m_areaInstanceArray->size() - 1;
         soAreaInstance* const& inst = &m_areaInstanceArray->at(index);
         HeapType heap = heapModule->getInstanceHeap();
-        fn_27_A6A54(inst, pos, m_category, &dataSet->elements()[i], heap, *this);
+        inst->init(pos, m_category, &dataSet->elements()[i], heap, *this);
     }
     if (m_areaInstanceArray->size() > 1) {
         u32 const& teamId = m_areaInstanceArray->at(0).getTeamId();
@@ -126,11 +123,11 @@ void soAreaModuleImpl::resetArea(int index) {
         int num = m_areaInstanceArray->size();
         for (int i = 0; i < num; i++) {
             if (m_areaInstanceArray->at(i).m_isCreated) {
-                fn_27_A6C80(&m_areaInstanceArray->at(i), m_moduleAccesser);
+                m_areaInstanceArray->at(i).reset(m_moduleAccesser);
             }
         }
     } else {
-        fn_27_A6C80(&m_areaInstanceArray->at(index), m_moduleAccesser);
+        m_areaInstanceArray->at(index).reset(m_moduleAccesser);
     }
 }
 
@@ -148,7 +145,7 @@ void soAreaModuleImpl::setCenterX0(u32 index, bool centerX0) {
 
 void soAreaModuleImpl::createWind(u32 windIndex, u32 areaIndex, stMovementData* data) {
     soAreaInstance& inst = m_areaInstanceArray->at(areaIndex);
-    if (fn_27_A75A4(&inst) == gfArea::Stage_Group_Space_Wind) {
+    if (inst.getGroup() == gfArea::Stage_Group_Space_Wind) {
         inst.unsetWind();
         inst.setWind(*data);
         enableArea(areaIndex, true, -1);
@@ -414,14 +411,14 @@ public:
 };
 
 extern "C" void setOwnerId__14soAreaInstanceFi(void* a, s32 b);
-extern "C" void fn_27_A6C80(void* a, s32 b);
+extern "C" void reset__14soAreaInstanceFP16soModuleAccesser(void* a, s32 b);
 
 extern "C" void activate__16soAreaModuleImplFi(Self* self, s32 arg) {
     s32 count = self->m_arr->size();
     for (s32 i = 0; i < count; i++) {
         if ((self->m_arr->at(i)->flags >> 6) & 1U) {
             setOwnerId__14soAreaInstanceFi(self->m_arr->at(i), arg);
-            fn_27_A6C80(self->m_arr->at(i), self->m_field48);
+            reset__14soAreaInstanceFP16soModuleAccesser(self->m_arr->at(i), self->m_field48);
         }
     }
     self->m_notify->update();
@@ -433,7 +430,7 @@ extern "C" void activate__16soAreaModuleImplFi(Self* self, s32 arg) {
 
 // TODO: clean up, give variables real names
 namespace jj_A403C {
-extern "C" void fn_27_A6DEC(int, int, int);
+extern "C" void update__14soAreaInstanceFP16soModuleAccesserb(int, int, int);
 
 class Item {
 public:
@@ -472,7 +469,7 @@ extern "C" void update__16soAreaModuleImplFv(Owner* self) {
         if (((u8)item->unk1D >> 6) & 1) {
             int v = ((u8)self->unk45 >> 6) & 1;
             int n = -v | v;
-            fn_27_A6DEC((int)item, self->unk48, (int)((unsigned)n >> 31));
+            update__14soAreaInstanceFP16soModuleAccesserb((int)item, self->unk48, (int)((unsigned)n >> 31));
         }
     }
     self->unk34->v10();
@@ -495,11 +492,11 @@ public:
     IBase* m_obj;
 };
 
-extern "C" void fn_27_A75A4();
+extern "C" void getGroup__14soAreaInstanceFv();
 
 extern "C" void getGroup__16soAreaModuleImplFUl(Holder* p) {
     p->m_obj->v1();
-    fn_27_A75A4();
+    getGroup__14soAreaInstanceFv();
 }
 }
 
