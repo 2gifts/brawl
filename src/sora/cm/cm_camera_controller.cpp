@@ -241,7 +241,7 @@ void CameraController::clearDisablePlayerNo(int playerNo)
     }
 }
 
-void CameraController::startZoomIn(cmSubject* subject, u16 frame, const Vec2f& rotation, const Vec2f& targetRotation, float zoom, float distance)
+void CameraController::startZoomIn(cmSubject* subject, u16 frame, float zoom, const Vec2f& rotation, const Vec2f& targetRotation, float distance)
 {
     cmTechController* controller = static_cast<cmTechController*>(lbl_805A0278[0]->m_techController);
     controller->start(subject, frame, rotation, targetRotation, zoom, distance);
