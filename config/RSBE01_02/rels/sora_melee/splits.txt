@@ -4788,43 +4788,10 @@ mo_melee/sora_melee/ft/ft_info.cpp:
 	.bss        start:0x00004660 end:0x00004678
 
 mo_melee/sora_melee/ft/ft_area_module_impl.cpp:
-	.text       start:0x0014DFE4 end:0x0014F058
-
-mo_melee/sora_melee/so/so_array_vector_destructor_ftAreaModuleImpl_GimmickTermInfo_32.cpp:
-	.text       start:0x0014F058 end:0x0014F098
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftAreaModuleImpl_GimmickTermInfo_32_part1.cpp:
-	.text       start:0x0014F098 end:0x0014F0A8
-
-mo_melee/sora_melee/so/so_array_vector_destructor_s32_32.cpp:
-	.text       start:0x0014F0A8 end:0x0014F0E8
-
-mo_melee/sora_melee/so/so_array_vector_accessors_s32_32_part1.cpp:
-	.text       start:0x0014F0E8 end:0x0014F0F8
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftAreaModuleImpl_GimmickTermInfo_part1.cpp:
-	.text       start:0x0014F0F8 end:0x0014F24C
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftAreaModuleImpl_GimmickTermInfo_32_part2.cpp:
-	.text       start:0x0014F24C end:0x0014F304
-
-mo_melee/sora_melee/so/so_array_vector_accessors_s32_32_part2.cpp:
-	.text       start:0x0014F304 end:0x0014F3BC
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftAreaModuleImpl_GimmickTermInfo_part2.cpp:
-	.text       start:0x0014F3BC end:0x0014FB1C
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_Q216ftAreaModuleImpl15GimmickTermInfo_14FB1C.cpp:
-	.text       start:0x0014FB1C end:0x0014FB50
-
-mo_melee/sora_melee/so/so_array_vector_thunks_Q216ftAreaModuleImpl15GimmickTermInfo_32.cpp:
-	.text       start:0x0014FB80 end:0x0014FBA8
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_Q216ftAreaModuleImpl15GimmickTermInfo_14FBA8.cpp:
-	.text       start:0x0014FBA8 end:0x0014FBB0
-
-mo_melee/sora_melee/so/so_array_vector_thunks_l_32.cpp:
-	.text       start:0x0014FBB0 end:0x0014FBD8
+	.text       start:0x0014DFE4 end:0x0014FBD8
+	.ctors      start:0x0000007C end:0x00000080
+	.data       start:0x0002CFF8 end:0x0002D598
+	.bss        start:0x00004678 end:0x00004688
 
 mo_melee/sora_melee/ft/ft_combo_module_impl.cpp:
 	.text       start:0x0014FBD8 end:0x00150320
