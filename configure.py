@@ -2029,7 +2029,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_special_lw.cpp"),
             Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_special_s.cpp"),
             Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_final.cpp"),
-            Object(NonMatching, "mo_fighter/ft_ike/ft_ike.cpp"),
+            Object(Matching, "mo_fighter/ft_ike/ft_ike.cpp"),
         ],
     },
     {

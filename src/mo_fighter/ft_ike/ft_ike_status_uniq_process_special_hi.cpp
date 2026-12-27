@@ -1,15 +1,10 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE // BYTES: the original unit holds out-of-line copies of the base defaults, see below
 #define MT_VEC2F_ASSIGN_NOINLINE
-#include <ft/builder/ft_dol_array_list.h>
-#include <ft/ike/ft_ike.h>
-#include <ft/ft_common_data_accesser.h>
-#include <ft/ft_kinetic_energy.h>
-#include <ft/ft_kinetic_energy_controller.h>
-#include <so/article/so_generate_article_manage_module.h>
-#include <so/so_module_accesser.h>
-#include <so/so_value_accesser.h>
-#include <so/status/so_status_module_impl.h>
-#include <types.h>
+// BYTES: the type information of the three kinetic energies this unit casts to comes ahead of the unit's own vtable in
+// the original data, i.e. the status process class is defined before the fighter headers (data is written in reverse order
+// of the class definitions).
+class soModuleAccesser;
+#include <so/status/so_status_uniq_process.h>
 
 void ftKineticEnergyDisableAndClear(int index, soModuleAccesser* moduleAccesser);
 
@@ -22,6 +17,17 @@ public:
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
 };
+
+#include <ft/builder/ft_dol_array_list.h>
+#include <ft/ike/ft_ike.h>
+#include <ft/ft_common_data_accesser.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/ft_kinetic_energy_controller.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <so/so_module_accesser.h>
+#include <so/so_value_accesser.h>
+#include <so/status/so_status_module_impl.h>
+#include <types.h>
 
 // HYPOTHESIS: two floats of the fighter attributes (0x74 limits the horizontal speed, 0x7c is the stable speed), as in
 // Kirby's Final Cutter.
