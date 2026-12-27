@@ -59,15 +59,15 @@ FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 4);
 #include <so/so_value_accesser.h>
 #include <wn/wario/wn_wario_bike_status_uniq_process.h>
 #include <it/it_manager.h>
-#include <ft/wario/ft_wario_unk8.h>
+#include <it/it_gen_archive.h>
 #include <so/kinetic/so_kinetic_energy_null.h>
 
 // The gravity energy's weak teardown is emitted in this unit (its pool lives in the bike builder).
 inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
 
-// HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
-static ftWarioUnk8 s_unkTag0(0xff, 0);
-static ftWarioUnk8 s_unkTag1(0xff, 1);
+// Per-unit item sheet kinds, as in the other units that include it_gen_archive.h. Keep native initialization order.
+static itGenSheetKind s_genSheetKind0(static_cast<Stages::srStageKind>(0xff), 0);
+static itGenSheetKind s_genSheetKind1(static_cast<Stages::srStageKind>(0xff), 1);
 
 #pragma dont_inline on // BYTES: the native constructor calls its helpers out of line
 wnWarioBike::wnWarioBike(s32 articleId, const wnArticleBuildInfo& info, const wnWarioBikeData* data) :

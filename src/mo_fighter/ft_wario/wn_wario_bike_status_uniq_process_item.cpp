@@ -3,12 +3,12 @@
 #include <wn/wario/wn_wario_bike_link_event.h>
 #include <it/it_manager.h>
 #include <it/item.h>
-#include <ft/wario/ft_wario_unk8.h>
+#include <it/it_gen_archive.h>
 #include <so/so_module_accesser.h>
 
-// HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
-static ftWarioUnk8 s_unkTag0(0xff, 0);
-static ftWarioUnk8 s_unkTag1(0xff, 1);
+// Per-unit item sheet kinds, as in the other units that include it_gen_archive.h. Keep native initialization order.
+static itGenSheetKind s_genSheetKind0(static_cast<Stages::srStageKind>(0xff), 0);
+static itGenSheetKind s_genSheetKind1(static_cast<Stages::srStageKind>(0xff), 1);
 
 void wnWarioBikeStatusUniqProcessItem::initStatus(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
