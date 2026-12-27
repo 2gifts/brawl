@@ -491,7 +491,7 @@ CC008000:WGPIPE
 8002A4F8:updateGame__11gfPadSystemFv
 8002A89C:maskMotor__11gfPadSystemFUl
 8002A948:startMotor__11gfPadSystemFi
-8002A9E8:startMotor__11gfPadSystemFiUs
+8002A9E8:startMotor__11gfPadSystemFii
 8002AA8C:stopMotor__11gfPadSystemFi
 8002AB00:stopMotorH__11gfPadSystemFi
 8002AB74:stopMotorAllForce__11gfPadSystemFv
@@ -26883,6 +26883,8 @@ CC008000:WGPIPE
 27,1,10F338:substitution__78soArrayVectorAbstract<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>>Fll
 27,1,10F3C0:isEmpty__69soArrayFixed<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>>CFv
 27,1,10F3F4:isEmpty__49soInstanceManagerFixed<P22ftOutsideEventObserver>CFv
+27,1,10F4E0:notifyLogEventCollisionHit__9ftManagerFfiii
+27,1,10F8A0:notifyLogEventDead__9ftManagerFiiii
 27,1,10FB1C:__dt__14ftAudienceNullFv
 27,1,10FB5C:initialize__17ftAudienceManagerFv
 27,1,10FBD0:activate__17ftAudienceManagerFv
