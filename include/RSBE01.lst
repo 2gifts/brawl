@@ -14222,7 +14222,7 @@ CC008000:WGPIPE
 2,1,12F58:addCommonObject__10muMenuMainFv
 2,1,12FD0:proc__10muProcMenuFv
 2,1,12FD8:exit__10muProcMenuFv
-2,1,12FDC:exitScene__10muMenuMainFv
+2,1,12FDC:exitScene__10muMenuMainFi
 2,1,130A0:init__8muProc1pFPQ34nw4r3g3d8ScnGroupi
 2,1,132E8:proc__8muProc1pFv
 2,1,13880:exit__8muProc1pFv
@@ -14898,7 +14898,7 @@ CC008000:WGPIPE
 
 // sora_menu_qm
 // .text
-4,1,0:__ct__20muQueueMeleeRuleTaskFv
+4,1,0:__ct__20muQueueMeleeRuleTaskFb
 4,1,35C:pushbackPanel__20muQueueMeleeRuleTaskFi
 4,1,57C:processAnim__20muQueueMeleeRuleTaskFv
 4,1,2128:__dt__20muQueueMeleeRuleTaskFv
@@ -18817,7 +18817,7 @@ CC008000:WGPIPE
 27,1,604C0:setNoReactionMode__18soDamageModuleImplFi
 27,1,604C8:resetNoReactionModeStatus__18soDamageModuleImplFv
 27,1,604D0:setNoReactionMode2nd__18soDamageModuleImplFffi
-27,1,604E0:setNoReactionModeStatus__18soDamageModuleImplFffi
+27,1,604E0:setNoReactionModeStatus__18soDamageModuleImplFiff
 27,1,604F0:getPowerMax__18soDamageModuleImplFUl
 27,1,60524:sleep__18soDamageModuleImplFb
 27,1,6052C:deactivate__18soDamageModuleImplFv
@@ -20335,7 +20335,7 @@ CC008000:WGPIPE
 27,1,7DC98:setNoReactionMode__18soDamageModuleNullFi
 27,1,7DC9C:resetNoReactionModeStatus__18soDamageModuleNullFv
 27,1,7DCA0:setNoReactionMode2nd__18soDamageModuleNullFffi
-27,1,7DCA4:setNoReactionModeStatus__18soDamageModuleNullFffi
+27,1,7DCA4:setNoReactionModeStatus__18soDamageModuleNullFiff
 27,1,7DCA8:checkNoReaction__18soDamageModuleNullFPCv
 27,1,7DCB0:getPowerMax__18soDamageModuleNullFUl
 27,1,7DCBC:getReaction__18soDamageModuleNullFUl
@@ -45138,7 +45138,7 @@ CC008000:WGPIPE
 41,1,134FC:setNoReactionMode__18soDamageModuleImplFi
 41,1,13504:resetNoReactionModeStatus__18soDamageModuleImplFv
 41,1,1350C:setNoReactionMode2nd__18soDamageModuleImplFffi
-41,1,1351C:setNoReactionModeStatus__18soDamageModuleImplFffi
+41,1,1351C:setNoReactionModeStatus__18soDamageModuleImplFiff
 41,1,1352C:getPowerMax__18soDamageModuleImplFUl
 41,1,13560:getDamage__18soDamageModuleImplFUl
 41,1,13594:sleep__18soDamageModuleImplFb
