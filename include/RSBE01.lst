@@ -85089,7 +85089,7 @@ CC008000:WGPIPE
 113,1,16DF4:__ct__10soTeamImplFi
 113,1,16E4C:__dt__22soDamageTransactorNullFv
 113,1,16E8C:__ct__100wnAnimCmdModuleSubBuilder<71wnAnimCmdModuleSubBuildConfigDefault<1,52,52,0,1,0,0,0,1,0,0,0,1,0,0,0>>FP16soModuleAccesserRC25soModuleAccesserBuildData
-113,1,17428:activate__14wnPikminPikminFfiP5Vec3fiiiifbif
+113,1,17428:activate__14wnPikminPikminFiP5Vec3fiiififbif
 113,1,179D4:onDeactivate__14wnPikminPikminFv
 113,1,17BDC:onDeactivate__6WeaponFv
 113,1,17BE0:processUpdate__14wnPikminPikminFv

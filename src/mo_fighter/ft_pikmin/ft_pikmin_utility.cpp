@@ -260,14 +260,10 @@ bool ftPikminUtility::activeArticle(wnPikminPikmin* article, soModuleAccesser* m
         soStatusModule& statusModule = moduleAccesser->getStatusModule();
         soPostureModule& posture = moduleAccesser->getPostureModule();
         soResourceModule& resources = moduleAccesser->getResourceModule();
-        int founderTaskId = moduleAccesser->getStageObject().m_taskId;
-        float paramScale = moduleAccesser->getParamCustomizeModule().getAttackPowerMulScale();
-        int teamSecond = teamModule.getTeam()->get2nd();
-        bool pullOut = statusModule.getStatusKind() == 0x10e;
-        float lr = posture.getLr();
-        int team = teamModule.getTeam()->getNo();
-        int resourceId = resources.getResourceIdAccesser()->getMdlResId();
-        article->activate(lr, variation, &position, founderTaskId, resourceId, team, initStatus, pullOutMotRate, pullOut, teamSecond, paramScale);
+        article->activate(variation, &position, moduleAccesser->getStageObject().getTaskId(),
+                          resources.getResourceIdAccesser()->getMdlResId(), teamModule.getTeam()->getNo(), posture.getLr(),
+                          initStatus, pullOutMotRate, statusModule.getStatusKind() == 0x10e, teamModule.getTeam()->get2nd(),
+                          moduleAccesser->getParamCustomizeModule().getAttackPowerMulScale());
         pikmin->addPikmin(article);
     }
     return true;
