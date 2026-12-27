@@ -34,6 +34,12 @@ CC008000:WGPIPE
 803FCB50:itoa__FiPci
 
 // Modding
+27,5,2DC20:__vt__23soGimmickEventPresenter
+27,5,2DC58:__RTTI__23soGimmickEventPresenter
+27,5,2DC60:__vt__42soEventPresenter<22soGimmickEventObserver>
+27,5,2DC98:__RTTI__42soEventPresenter<22soGimmickEventObserver>
+27,5,2F8E0:__vt__26ftStatusUniqProcessGimmick
+27,5,2F978:__vt__22soGimmickEventObserver
 27,5,73648:g_commonSndGroupOverrideName
 27,5,736B0:g_commonSndGroupHeapLevels
 27,1,224AF4:getItemPac__5StageFPP9gfArchivePP9gfArchive6itKindiPP9gfArchivePP21itCustomizerInterface
