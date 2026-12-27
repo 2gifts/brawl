@@ -64,6 +64,7 @@ soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 template <>
 soArrayVector<s32, 8>::~soArrayVector();
 soStatusModuleImpl::~soStatusModuleImpl() { }
+soArticleMediator::~soArticleMediator() { }
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
 #include <ai/ai_mgr.h>
@@ -422,7 +423,6 @@ void* fn_105_41E8(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operat
 __declspec(weak) void* __dt__6soTeamFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soTeam____dt
 __declspec(weak) void* __dt__20soResourceIdAccesserFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soResourceIdAccesser____dt
 __declspec(weak) void* fn_105_4918(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soParamCustomizeModuleBuilder dt
-void* __dt__17soArticleMediatorFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleMediator____dt
 void* fn_105_62CC(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleOperator____dt
 void* fn_105_630C(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleGenerator____dt
 #pragma dont_inline reset
@@ -452,7 +452,6 @@ __declspec(weak) void* fn_105_F530(u8* p, s32 index) {
 
 // Fighter-base this-adjusting thunks: subtract the sub-object offset, then tail call the Fighter method.
 extern "C" {
-void* fn_105_12E68(void* p, s32 flags) { return __dt__17soArticleMediatorFv((u8*)p - 0x4, flags); } // Fighter-base dtor thunk for soArticleMediator
 __declspec(weak) void fn_105_12E88(u8* p, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) { ((Fighter*)(p - 0x54))->Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObject, unk4); } // Fighter::notifyEventLink
 __declspec(weak) void fn_105_12E90(u8* p, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x64))->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser); } // Fighter::notifyEventChangeStatus
 void fn_105_12E98(u8* p, SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x70))->Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser); } // Fighter::notifyEventChangeSituation
