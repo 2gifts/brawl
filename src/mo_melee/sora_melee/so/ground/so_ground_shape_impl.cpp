@@ -323,9 +323,8 @@ void soGroundShapeImpl::getAttackPointBreak(bool* a, bool* b, bool* c, bool* d) 
     *d = status->m_attackPointBreak3;
 }
 
-// TODO: getCrushRateUD and getCrushRateLR are exact as const members, which changes the symbol names that
-// so_ground_module_impl calls too.
-float soGroundShapeImpl::getCrushRateUD() {
+// BYTES: getCrushRateUD and getCrushRateLR are const members: only then is m_28/m_24 read ahead of the frame set-up.
+float soGroundShapeImpl::getCrushRateUD() const {
     float rate;
     if (m_28 != 0.0f) {
         clRhombus2D shape;
@@ -337,7 +336,7 @@ float soGroundShapeImpl::getCrushRateUD() {
     return rate;
 }
 
-float soGroundShapeImpl::getCrushRateLR() {
+float soGroundShapeImpl::getCrushRateLR() const {
     float rate;
     if (m_24 != 0.0f) {
         clRhombus2D shape;

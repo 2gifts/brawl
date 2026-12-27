@@ -191,8 +191,8 @@ public:
     void setTracerType(bool type);
     void attach(u8 kind);
     bool isAttach();
-    float getCrushRateUD();
-    float getCrushRateLR();
+    float getCrushRateUD() const;
+    float getCrushRateLR() const;
     void detach();
     void getAttackPointBreak(bool* a, bool* b, bool* c, bool* d);
     void modify(float up, float down, float width);

@@ -17858,8 +17858,8 @@ CC008000:WGPIPE
 27,1,30130:detach__17soGroundShapeImplFv
 27,1,30154:setAttackPoint__17soGroundShapeImplFbbbbb
 27,1,301A0:getAttackPointBreak__17soGroundShapeImplFPbPbPbPb
-27,1,301D8:getCrushRateUD__17soGroundShapeImplFv
-27,1,30240:getCrushRateLR__17soGroundShapeImplFv
+27,1,301D8:getCrushRateUD__17soGroundShapeImplCFv
+27,1,30240:getCrushRateLR__17soGroundShapeImplCFv
 27,1,302A8:modify__17soGroundShapeImplFfff
 27,1,302B8:modify__17soGroundShapeImplFfffi
 27,1,302CC:getRhombus__17soGroundShapeImplFP16soModuleAccesserPfPfPf
