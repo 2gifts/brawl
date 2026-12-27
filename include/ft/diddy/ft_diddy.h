@@ -91,11 +91,10 @@ public:
             Heaps::HeapType nwMotionInstHeap);
     // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
     static bool activeArticle(wnDiddyGun* weapon, soModuleAccesser* acc);
-    static bool activeArticle1(wnDiddyBarrel* weapon, soModuleAccesser* acc);
-    static bool activeArticle2(wnDiddyPeanuts* weapon, soModuleAccesser* acc);
-    static bool activeArticle3(wnDiddyExplosion* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnDiddyBarrel* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnDiddyPeanuts* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnDiddyExplosion* weapon, soModuleAccesser* acc);
     static bool shootArticle(wnDiddyBarrel* weapon, soModuleAccesser* acc);
-    virtual ~ftDiddy();
     virtual void processFixPosition();
     virtual void onStart(int entryId);
     virtual void processUpdate();
@@ -103,5 +102,6 @@ public:
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeMotion(int motionKind, int prevMotionKind, void* motionData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventOnDamage(soDamage* damage, bool isDamage, soModuleAccesser* moduleAccesser);
+    virtual ~ftDiddy() { }
 };
 static_assert(sizeof(ftDiddy) == 0x26884, "Class is the wrong size!");

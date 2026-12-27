@@ -1893,7 +1893,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_diddy/ft_diddy_status_uniq_process_special_s_cling.cpp"),
             Object(Matching, "mo_fighter/ft_diddy/ft_diddy_status_uniq_process_special_s_throw.cpp"),
             Object(Matching, "mo_fighter/ft_diddy/ft_diddy_status_uniq_process_final.cpp"),
-            Object(NonMatching, "mo_fighter/ft_diddy/ft_diddy.cpp"),
+            Object(Matching, "mo_fighter/ft_diddy/ft_diddy.cpp"),
             Object(Matching, "mo_fighter/ft_diddy/ft_diddy_damage_transactor_impl.cpp"),
         ],
     },

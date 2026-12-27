@@ -3,6 +3,19 @@
 #include <wn/wn_weapon_builder.h>
 #include <wn/wn_extend_param_accesser.h>
 #include <wn/diddy/wn_diddy_barrel_param.h>
+#ifdef FT_LINK_ORDER
+// The fighter unit only stores the barrel and calls it: the builder is a block of the original's size there, so the unit
+// does not read the article's kinetic mediator and damage transactor (their policies are those of article units).
+struct wnDiddyBarrelModuleAccesserBuildConfig;
+template <>
+class wnWeaponBuilder<wnDiddyBarrelModuleAccesserBuildConfig> : public Weapon {
+    u8 m_modules[0x2584 - sizeof(Weapon)];
+public:
+    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd);
+    virtual ~wnWeaponBuilder();
+    virtual void deactivateDescendantForce();
+};
+#else
 #include <wn/wn_kinetic_mediator_impl.h>
 #include <wn/wn_kinetic_mediator.h>
 #include <wn/wn_damage_transactor_actor.h>
@@ -72,6 +85,7 @@ static_assert(sizeof(wnWeaponBuilder<wnDiddyBarrelModuleAccesserBuildConfig>) ==
 #endif
 
 #include <wn/diddy/wn_diddy_barrel_status_uniq_process.h>
+#endif // FT_LINK_ORDER
 
 class wnDiddyBarrel : public wnWeaponBuilder<wnDiddyBarrelModuleAccesserBuildConfig> {
 #ifndef WN_DIDDY_BARREL_GENERIC_BUILDER
