@@ -320,6 +320,12 @@ public:
 #endif
         : m_x(x), m_y(y), m_z(z) { }
 
+#ifdef MT_VEC3F_FROM_ARRAY_CTOR_NOINLINE
+    // Opt-in: Mr. Game & Watch's unit copies the position of a collision log through a weak out-of-line
+    // constructor (float loads and stores). HYPOTHESIS: the parameter type.
+    Vec3f(const float* xyz) __attribute__((never_inline)) : m_x(xyz[0]), m_y(xyz[1]), m_z(xyz[2]) { }
+#endif
+
     // Native spring callers construct XYZ from an XY vector and a separate Z.
     // HYPOTHESIS: the original XY parameter's const qualifier is unresolved.
     Vec3f(const Vec2f& xy, float z)

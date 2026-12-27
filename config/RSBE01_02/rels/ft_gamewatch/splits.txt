@@ -15,6 +15,8 @@ mo_fighter/ft_gamewatch/ft_gamewatch.cpp:
 	.text       start:0x00000070 end:0x000100FC
 	.ctors      start:0x00000000 end:0x00000004
 	.rodata     start:0x00000000 end:0x00000038
+	.data       start:0x00000000 end:0x00008D50
+	.bss        start:0x00000008 end:0x00000150
 
 mo_fighter/ft_gamewatch/ft_gamewatch_kinetic_transactor.cpp:
 	.text       start:0x000100FC end:0x00011AE0

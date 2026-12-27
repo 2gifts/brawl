@@ -60,7 +60,7 @@ public:
         return energy->updateEnergy(acc);
     }
 };
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftGameWatchKineticTransactor, ftKineticTransactor> > ftGameWatchKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftGameWatchKineticTransactor, ftKineticTransactor, ftKineticTransactor, ftKineticTransactHelper) > ftGameWatchKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.
@@ -105,22 +105,25 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftGameWatch() { }
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
     virtual void processHit();
+    virtual void onActivate();
     virtual void onDeactivate();
     void* getExtendParam();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
     static bool activeArticle(wnGameWatchSausage* weapon, soModuleAccesser* acc);
-    static bool activeArticle1(wnGameWatchRescue* weapon, soModuleAccesser* acc);
-    static bool activeArticle2(wnGameWatchParachute* weapon, soModuleAccesser* acc);
-    static bool activeArticle3(wnGameWatchPanel* weapon, soModuleAccesser* acc);
-    static bool activeArticle4(wnGameWatchOil* weapon, soModuleAccesser* acc);
-    static bool activeArticle5(wnGameWatchOctopus* weapon, soModuleAccesser* acc);
-    static bool activeArticle6(wnGameWatchNormalWeapon* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnGameWatchRescue* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnGameWatchParachute* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnGameWatchPanel* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnGameWatchOil* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnGameWatchOctopus* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnGameWatchNormalWeapon* weapon, soModuleAccesser* acc);
     virtual void notifyEventOnDamage(soDamage* damage, bool unk2, soModuleAccesser* moduleAccesser);
     virtual void analyzeSeal(void* seal);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventCollisionAbsorber(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(ftGameWatch) == 0x1FDE4, "Class is the wrong size!");
