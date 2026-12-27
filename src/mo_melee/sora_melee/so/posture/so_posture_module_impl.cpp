@@ -18,9 +18,6 @@
 // HYPOTHESIS: the null objects that are passed to the base class.
 #include <so/so_singleton_concrete.h>
 
-// HYPOTHESIS: soPostureModuleSimple::interpolate, see so_posture_module_simple.cpp.
-extern "C" void fn_27_254BC(soPostureModuleSimple* self, float scale);
-
 soPostureModuleImpl::soPostureModuleImpl(soModuleAccesser* moduleAccesser, soArray<soInterpolation<Vec3f> >* interpolationArray,
                                          soEventObserverRegistrationDesc* registrationDesc) :
     soPostureModuleSimple(moduleAccesser, &soSingletonConcrete<soArrayNull<soInterpolation<Vec3f> > >::ms_instance, &g_soEventObserverRegistrationDescNull),
@@ -33,11 +30,109 @@ soPostureModuleImpl::soPostureModuleImpl(soModuleAccesser* moduleAccesser, soArr
     m_prevRoughPos(0.0f, 0.0f, 0.0f) {
 }
 
+soPostureModuleImpl::~soPostureModuleImpl() { }
+
+void soPostureModuleImpl::init(Vec3f* pos, float lr) {
+    soPostureModuleSimple::init(pos, lr);
+    initRot();
+    initRotYLr();
+    // MATCH-ONLY: the original loads all three components before storing any.
+    float z, y, x, scale;
+    x = pos->m_x;
+    scale = 1.0f;
+    y = pos->m_y;
+    z = pos->m_z;
+    m_ownerScale = scale;
+    m_prevRoughPos.m_x = x;
+    m_prevRoughPos.m_y = y;
+    m_prevRoughPos.m_z = z;
+}
+
+void soPostureModuleImpl::initPos(Vec3f* pos) {
+    soPostureModuleSimple::initPos(pos);
+    m_moduleAccesser->getGroundModule().relocate(reinterpret_cast<Vec2f*>(pos), 0);
+}
+
+Vec3f soPostureModuleImpl::getPrevRoughPos() const {
+    return m_prevRoughPos;
+}
+
+void soPostureModuleImpl::setPrevRoughPos(Vec3f* roughPos) {
+    // MATCH-ONLY: the original loads all three components before storing any.
+    float z, y, x;
+    x = roughPos->m_x;
+    y = roughPos->m_y;
+    z = roughPos->m_z;
+    m_prevRoughPos.m_x = x;
+    m_prevRoughPos.m_y = y;
+    m_prevRoughPos.m_z = z;
+}
+
+float soPostureModuleImpl::getScale() const {
+    float parentScale = m_moduleAccesser->getLinkModule().getLinkScale();
+    if (1.0f != parentScale) {
+        return m_baseScale * parentScale;
+    }
+    return m_baseScale * m_ownerScale;
+}
+
+void soPostureModuleImpl::begin() {
+    soPostureModuleSimple::begin();
+    int count = m_interpolationArray->size();
+    for (int i = 0; i < count; i++) {
+        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
+        element.m_elements[1] = element.m_elements[0];
+    }
+}
+
+void soPostureModuleImpl::rewind() {
+    soPostureModuleSimple::rewind();
+    int count = m_interpolationArray->size();
+    for (int i = 0; i < count; i++) {
+        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
+        element.m_elements[2] = element.m_elements[0];
+        element.m_elements[0] = element.m_elements[1];
+        element.m_elements[3] = element.m_elements[2] - element.m_elements[1];
+    }
+}
+
+void soPostureModuleImpl::turnBack() {
+    soPostureModuleSimple::turnBack();
+    int count = m_interpolationArray->size();
+    for (int i = 0; i < count; i++) {
+        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
+        element.m_elements[0] = element.m_elements[2];
+    }
+}
+
+// HYPOTHESIS: name and meaning (as soPostureModuleSimpleStep::step): moves the first vector by the fourth one, scaled.
+static inline void step(soInterpolation<Vec3f>& element, float scale) {
+    element.m_elements[0] += element.m_elements[3] * scale;
+}
+
+void soPostureModuleImpl::interpolate(float scale) {
+    soPostureModuleSimple::interpolate(scale);
+    int count = m_interpolationArray->size();
+    for (int i = 0; i < count; i++) {
+        step(m_interpolationArray->at(i), scale);
+    }
+}
+
 void soPostureModuleImpl::initRot() {
     int count = m_interpolationArray->size();
     for (int i = 0; i < count; i++) {
         initRot(i);
     }
+}
+
+void soPostureModuleImpl::initRot(u32 index) {
+    Vec3f zero(0.0f, 0.0f, 0.0f);
+    soInterpolation<Vec3f>& first = m_interpolationArray->at(index);
+    first.m_elements[0] = zero;
+    first.m_elements[2] = first.m_elements[1] = zero;
+    Vec3f last(0.0f, 0.0f, 0.0f);
+    soInterpolation<Vec3f>& second = m_interpolationArray->at(index);
+    second.m_elements[3] = last;
 }
 
 void soPostureModuleImpl::initRotYLr() {
@@ -47,6 +142,20 @@ void soPostureModuleImpl::initRotYLr() {
 
 void soPostureModuleImpl::updateRotYLr() {
     m_rotYLr = 90.0f * m_lr;
+}
+
+void soPostureModuleImpl::fixRot() {
+    int count = m_interpolationArray->size();
+    for (int i = 0; i < count; i++) {
+        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
+        element.m_elements[1] = element.m_elements[0];
+    }
+}
+
+void soPostureModuleImpl::setLr(float lr) {
+    m_lr = lr;
+    soLinkEventArgs args(5);
+    m_moduleAccesser->getLinkModule().sendEventNodes(-1, args, 0x200);
 }
 
 void soPostureModuleSimple::setLr(float lr) {
@@ -66,6 +175,30 @@ bool soPostureModuleImpl::setStickLR(float stickLR) {
 
 float soPostureModuleSimple::getLr() {
     return m_lr;
+}
+
+void soPostureModuleImpl::fixConstraintNodePosture(int node, void* mtx) {
+    if (static_cast<u32>(node) == static_cast<u32>(m_syncConstraintNode)) {
+        Matrix* matrix = static_cast<Matrix*>(mtx);
+        float z = matrix->m[2][3];
+        float y = matrix->m[1][3];
+        float x = matrix->m[0][3];
+        Vec3f pos;
+        pos.m_y = y;
+        pos.m_x = x;
+        pos.m_z = z;
+        setPos(&pos);
+    }
+}
+
+void soPostureModuleSimple::setPos(Vec3f* pos) {
+    float z, y, x;
+    x = pos->m_x;
+    y = pos->m_y;
+    z = pos->m_z;
+    m_pos.m_x = x;
+    m_pos.m_y = y;
+    m_pos.m_z = z;
 }
 
 void soPostureModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
@@ -224,6 +357,24 @@ void soPostureModuleSimple::setScale(float scale) {
     m_baseScale = scale;
 }
 
+Vec3f soPostureModuleSimple::getPos() const {
+    return m_pos;
+}
+
+void soPostureModuleImpl::setRot(Vec3f* rot, u32 index) {
+    Vec3f& element = m_interpolationArray->at(index).m_elements[0];
+    float x = rot->m_x;
+    float y = rot->m_y;
+    element.m_x = x;
+    float z = rot->m_z;
+    element.m_y = y;
+    element.m_z = z;
+}
+
+Vec3f soPostureModuleImpl::getRot(u32 index) {
+    return m_interpolationArray->at(index).m_elements[0];
+}
+
 void soPostureModuleImpl::reverseRotYLr() {
     m_rotYLr = -m_rotYLr;
 }
@@ -258,158 +409,4 @@ float soPostureModuleImpl::getRotYLr() {
 
 bool soPostureModuleImpl::isRotYLrDifferentInnerLr() {
     return m_rotYLr != (1.0f == m_lr ? 90.0f : -90.0f);
-}
-
-void soPostureModuleImpl::init(Vec3f* pos, float lr) {
-    soPostureModuleSimple::init(pos, lr);
-    initRot();
-    initRotYLr();
-    // MATCH-ONLY: the original loads all three components before storing any.
-    float z, y, x, scale;
-    x = pos->m_x;
-    scale = 1.0f;
-    y = pos->m_y;
-    z = pos->m_z;
-    m_ownerScale = scale;
-    m_prevRoughPos.m_x = x;
-    m_prevRoughPos.m_y = y;
-    m_prevRoughPos.m_z = z;
-}
-
-void soPostureModuleImpl::initPos(Vec3f* pos) {
-    soPostureModuleSimple::initPos(pos);
-    m_moduleAccesser->getGroundModule().relocate(reinterpret_cast<Vec2f*>(pos), 0);
-}
-
-Vec3f soPostureModuleImpl::getPrevRoughPos() const {
-    return m_prevRoughPos;
-}
-
-void soPostureModuleImpl::setPrevRoughPos(Vec3f* roughPos) {
-    // MATCH-ONLY: the original loads all three components before storing any.
-    float z, y, x;
-    x = roughPos->m_x;
-    y = roughPos->m_y;
-    z = roughPos->m_z;
-    m_prevRoughPos.m_x = x;
-    m_prevRoughPos.m_y = y;
-    m_prevRoughPos.m_z = z;
-}
-
-float soPostureModuleImpl::getScale() const {
-    float parentScale = m_moduleAccesser->getLinkModule().getLinkScale();
-    if (1.0f != parentScale) {
-        return m_baseScale * parentScale;
-    }
-    return m_baseScale * m_ownerScale;
-}
-
-void soPostureModuleImpl::begin() {
-    soPostureModuleSimple::begin();
-    int count = m_interpolationArray->size();
-    for (int i = 0; i < count; i++) {
-        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
-        element.m_elements[1] = element.m_elements[0];
-    }
-}
-
-void soPostureModuleImpl::turnBack() {
-    soPostureModuleSimple::turnBack();
-    int count = m_interpolationArray->size();
-    for (int i = 0; i < count; i++) {
-        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
-        element.m_elements[0] = element.m_elements[2];
-    }
-}
-
-// HYPOTHESIS: name and meaning (as soPostureModuleSimpleStep::step): moves the first vector by the fourth one, scaled.
-static inline void step(soInterpolation<Vec3f>& element, float scale) {
-    element.m_elements[0] += element.m_elements[3] * scale;
-}
-
-void soPostureModuleImpl::interpolate(float scale) {
-    fn_27_254BC(this, scale);
-    int count = m_interpolationArray->size();
-    for (int i = 0; i < count; i++) {
-        step(m_interpolationArray->at(i), scale);
-    }
-}
-
-soPostureModuleImpl::~soPostureModuleImpl() { }
-
-void soPostureModuleImpl::rewind() {
-    soPostureModuleSimple::rewind();
-    int count = m_interpolationArray->size();
-    for (int i = 0; i < count; i++) {
-        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
-        element.m_elements[2] = element.m_elements[0];
-        element.m_elements[0] = element.m_elements[1];
-        element.m_elements[3] = element.m_elements[2] - element.m_elements[1];
-    }
-}
-
-void soPostureModuleImpl::fixRot() {
-    int count = m_interpolationArray->size();
-    for (int i = 0; i < count; i++) {
-        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
-        element.m_elements[1] = element.m_elements[0];
-    }
-}
-
-void soPostureModuleImpl::setLr(float lr) {
-    m_lr = lr;
-    soLinkEventArgs args(5);
-    m_moduleAccesser->getLinkModule().sendEventNodes(-1, args, 0x200);
-}
-
-void soPostureModuleImpl::fixConstraintNodePosture(int node, void* mtx) {
-    if (static_cast<u32>(node) == static_cast<u32>(m_syncConstraintNode)) {
-        Matrix* matrix = static_cast<Matrix*>(mtx);
-        float z = matrix->m[2][3];
-        float y = matrix->m[1][3];
-        float x = matrix->m[0][3];
-        Vec3f pos;
-        pos.m_y = y;
-        pos.m_x = x;
-        pos.m_z = z;
-        setPos(&pos);
-    }
-}
-
-void soPostureModuleSimple::setPos(Vec3f* pos) {
-    float z, y, x;
-    x = pos->m_x;
-    y = pos->m_y;
-    z = pos->m_z;
-    m_pos.m_x = x;
-    m_pos.m_y = y;
-    m_pos.m_z = z;
-}
-
-Vec3f soPostureModuleSimple::getPos() const {
-    return m_pos;
-}
-
-void soPostureModuleImpl::setRot(Vec3f* rot, u32 index) {
-    Vec3f& element = m_interpolationArray->at(index).m_elements[0];
-    float x = rot->m_x;
-    float y = rot->m_y;
-    element.m_x = x;
-    float z = rot->m_z;
-    element.m_y = y;
-    element.m_z = z;
-}
-
-Vec3f soPostureModuleImpl::getRot(u32 index) {
-    return m_interpolationArray->at(index).m_elements[0];
-}
-
-void soPostureModuleImpl::initRot(u32 index) {
-    Vec3f zero(0.0f, 0.0f, 0.0f);
-    soInterpolation<Vec3f>& first = m_interpolationArray->at(index);
-    first.m_elements[0] = zero;
-    first.m_elements[2] = first.m_elements[1] = zero;
-    Vec3f last(0.0f, 0.0f, 0.0f);
-    soInterpolation<Vec3f>& second = m_interpolationArray->at(index);
-    second.m_elements[3] = last;
 }

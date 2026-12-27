@@ -16,8 +16,7 @@
 extern "C" void fn_27_23B36C(const char* format, ...);
 
 // The tag the jump table file starts with.
-static char s_jumpTableTagName[] = "ADSJ";
-static u32 s_jumpTableTag = *reinterpret_cast<u32*>(s_jumpTableTagName);
+static u32 s_jumpTableTag = *reinterpret_cast<const u32*>("ADSJ");
 
 stLoaderStageAdventureCommon::stLoaderStageAdventureCommon() :
     m_commonArchive(nullptr), m_jumpTable(nullptr), m_jumpCount(0), unkE0(0) {
@@ -130,8 +129,9 @@ void stLoaderStageAdventureCommon::processBegin() {
     }
 }
 
-// The entry of a jump id.
-static inline bool getJumpData(stLoaderStageAdventureCommon* loader, u32 jumpId, stAdvJumpData** jumpData) {
+// The entry of the current jump id.
+static inline bool getJumpData(stLoaderStageAdventureCommon* loader, stAdvJumpData** jumpData) {
+    u32 jumpId = loader->m_advData->unk628;
     if (loader->m_jumpTable == nullptr) {
         return false;
     }
@@ -146,8 +146,9 @@ static inline bool getJumpData(stLoaderStageAdventureCommon* loader, u32 jumpId,
     return false;
 }
 
-// The jump id of the entrance of a step (-1 for none).
-static inline u32 getEntranceJumpId(stLoaderStageAdventureCommon* loader, u32 stepId) {
+// The jump id of the entrance of the current step (-1 for none).
+static inline u32 getEntranceJumpId(stLoaderStageAdventureCommon* loader) {
+    u32 stepId = loader->m_advData->m_itemGenKind;
     if (loader->m_jumpTable == nullptr) {
         return -1;
     }
@@ -166,8 +167,6 @@ static inline void setStartDirection(s8 dir) {
     g_GameGlobal->m_modeMelee->m_playersInitData[1]._0x9[0] = dir;
 }
 
-// TODO: updateStepId is 99.7%: in both table searches the native code keeps the key in r4 and the entry in r3 (ours
-// swaps them); tried argument orders, swapped compares and a result variable.
 // Request 6 enters the current step through its entrance, request 3 follows the jump in unk628: the step, its start
 // position and the start direction come from the jump table.
 // HYPOTHESIS: the meaning of the requests.
@@ -176,10 +175,10 @@ void stLoaderStageAdventureCommon::updateStepId() {
     case 6: {
         stAdvJumpData* jumpData = nullptr;
         loadJumpTable();
-        u32 jumpId = getEntranceJumpId(this, m_advData->m_itemGenKind);
+        u32 jumpId = getEntranceJumpId(this);
         m_advData->unk628 = jumpId;
         if (jumpId != -1) {
-            if (getJumpData(this, m_advData->unk628, &jumpData)) {
+            if (getJumpData(this, &jumpData)) {
                 m_advData->m_itemGenKind = jumpData->m_stepId;
                 memset(m_advData->m_nextStartPosNodeName, 0, sizeof(m_advData->m_nextStartPosNodeName));
                 strncpy(m_advData->m_nextStartPosNodeName, jumpData->m_startPosNodeName, 0x1F);
@@ -196,7 +195,7 @@ void stLoaderStageAdventureCommon::updateStepId() {
     }
     case 3: {
         stAdvJumpData* jumpData = nullptr;
-        if (getJumpData(this, m_advData->unk628, &jumpData)) {
+        if (getJumpData(this, &jumpData)) {
             m_advData->m_itemGenKind = jumpData->m_stepId;
             m_advData->unk624 = m_advData->m_itemGenKind;
             memset(m_advData->m_nextStartPosNodeName, 0, sizeof(m_advData->m_nextStartPosNodeName));
