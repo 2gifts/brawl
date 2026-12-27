@@ -194,6 +194,23 @@ public:
     ~soAnimCmdFirstMember() { }
 };
 
+#ifdef SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER
+// SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER (opt-in, with SO_SELECT_INSTANCE_HOLDER_SELECT_ARG): the first member is the
+// select holder the link map names (Olimar: the fighter's control unit builder expands its destructor and the unit keeps
+// the copy the Pikmin article's destructor calls).
+template <typename T> class soArrayContractibleNull;
+template <int Select, typename V, typename Null> class soSelectInstanceHolder;
+template <>
+class soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
+                             soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > {
+public:
+    soArrayContractibleTable<const acAnimCmdConv*> m_instance;
+    soSelectInstanceHolder(const acAnimCmdConv** elements, s32 size) : m_instance(elements, size) { }
+    ~soSelectInstanceHolder() { }
+};
+#define SO_ANIMCMD_SELECT_HOLDER_DEFINED
+#endif
+
 #ifdef WN_ANIMCMD_RESET_MODE_BOX
 // BYTES: in the Mario fireball's animation command sub builder each reset-mode temporary takes a word-aligned slot below
 // the constructor's own locals (the original frame is 16 bytes larger), which a one-byte struct gives and a plain byte
@@ -286,7 +303,11 @@ class soAnimCmdControlUnitBuilder {
 #ifdef SO_JOSTLE_MODULE_SET_REFER_ARG // the Ice Climbers' fighter builder replaces the tables itself (setAnimCmdData)
 public:
 #endif
+#ifdef SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER
+    soSelectInstanceHolder<1, TableT, soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > m_table;
+#else
     soAnimCmdFirstMember<TableT> m_table;                                                                   // +0
+#endif
     u32 unk10;                                                                                              // +0x10
 #endif
     soArraySelectHolder<1, StackT, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > > m_stack;   // +0x14
@@ -311,7 +332,11 @@ public:
 #else
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_stack(),
+#ifdef SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER
+        m_pack(&m_table.m_instance, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
+#else
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
+#endif
 #endif
         m_interpreter(ftGetManageId(acc),
 #ifdef WN_ANIMCMD_STACK_PTR

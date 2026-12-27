@@ -1102,6 +1102,8 @@ void soArrayVectorAbstract<T>::unshift(const T& newElement) {
 }
 #endif
 
+// BYTES: split-unit weak-copy ownership: a unit that only pushes through the vtable keeps no copy (Olimar).
+#ifndef SO_ARRAY_EXTERNAL_ABSTRACT_PUSH
 template <class T>
 void soArrayVectorAbstract<T>::push(const T& newElement) {
     s32 lastIndex = soArrayVectorCalculator::push(*this, this->isFull(), this->capacity(), this->getTopIndex(), this->getLastIndex());
@@ -1109,6 +1111,7 @@ void soArrayVectorAbstract<T>::push(const T& newElement) {
     element = newElement;
     this->setSize(this->size() + 1);
 }
+#endif
 
 // BYTES: split-unit weak-copy ownership: Preserve the separately owned array insertion helper.
 #ifndef SO_ARRAY_EXTERNAL_ABSTRACT_INSERT

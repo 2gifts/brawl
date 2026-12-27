@@ -29,6 +29,25 @@ typedef const soMotionData soMotionDataConst;
 #ifndef FT_POKETRAINER_MOTION_DTOR
 FT_DOL_ARRAY_VECTOR(soTransitionTermGroup, 1);
 #endif
+#ifdef FT_PIKMIN_LINK_FORM
+// BYTES: the one-group builder with 16 terms is the only one whose teardown the fighter unit expands in place.
+template <>
+class soTransitionModuleBuilder<soTransitionModuleBuildConfig<soTypeList<soIntToType<16>, soTypeListNullType> > > {
+    typedef soTransitionModuleBuildConfig<soTypeList<soIntToType<16>, soTypeListNullType> > BC;
+    soArrayVector<soTransitionTermGroup, BC::GroupCount> m_groups;
+    soJagArray<soInstanceUnitFullProperty<soTransitionTerm>, BC::TypeList> m_termArrays;
+    soTransitionModuleImpl m_module;
+public:
+    soTransitionModuleBuilder() : m_groups(0), m_termArrays(), m_module(&m_groups) {
+        for (int i = 0; i < BC::GroupCount; i++) {
+            soTransitionTermGroup group(m_termArrays.getArrayAt(i));
+            soArray<soTransitionTermGroup>* groups = &m_groups;
+            groups->push(group);
+        }
+    }
+    soTransitionModule* getModule() { return &m_module; }
+};
+#endif
 FT_DOL_ARRAY_VECTOR(soPartialAnim, 2);
 #ifndef FT_POKETRAINER_MOTION_DTOR
 FT_DOL_ARRAY_VECTOR(soOtherAnim, 1);

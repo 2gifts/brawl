@@ -28,6 +28,8 @@
 // builder constructor arguments are set up: the area category is narrowed to u8 only there, and the heap queries
 // get the original saved registers.
 template <typename T> static inline T ftPassT(T v) { return v; }
+// Takes the two territory values of the build data as arguments (they are evaluated last to first).
+static inline void ftDropTerritory(void*, s32*) { }
 
 // Size checks of the pieces. Fails to compile if a member layout is wrong.
 #define FT_ASSERT_SIZE(T, N) typedef char ft_assert_size_##__LINE__[(sizeof(T) == (N)) ? 1 : -1]
@@ -340,7 +342,12 @@ public:
         m_effectModuleBuilder(&m_moduleAccsr, fbd.getEffectNodeData(), fbd.getEffectEmitData(), fbd.getEffectCommonData(), fbd.getEffectScreenData(), FT_NULL_OBSERVER_DESC),
         m_comboModuleBuilder(&m_moduleAccsr),
         m_areaBuilder(&m_moduleAccsr, ftPassT(fbd.getAreaCategory()), FT_NULL_OBSERVER_DESC),
+#ifdef FT_BUILDER_TERRITORY_PARAM_FIRST
+        // BYTES, link order: Olimar's unit emits getTerritoryParam ahead of getTerritoryRect
+        m_physicsModuleBuilder(&m_moduleAccsr, (ftDropTerritory(fbd.getTerritoryParam(), fbd.getTerritoryRect()), fbd.getTargetSearchParam(), fbd.getIkData())),
+#else
         m_physicsModuleBuilder(&m_moduleAccsr, (fbd.getTerritoryRect(), fbd.getTerritoryParam(), fbd.getTargetSearchParam(), fbd.getIkData())), // HYPOTHESIS: the territory/target search null builders have no storage
+#endif
         m_slopeModuleBuilder(&m_moduleAccsr, fbd.getSlopeAngleLimit()),
         m_shadowModuleBuilder(&m_moduleAccsr),
         m_itemManageModuleBuilder(&m_moduleAccsr, fbd.getItemNodeData()),

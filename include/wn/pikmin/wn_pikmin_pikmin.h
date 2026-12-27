@@ -333,6 +333,7 @@ template <typename T> class soSingletonConcrete;
 // and the builder's destructor calls it by name, so it is declared only here.
 // HYPOTHESIS: the last template argument; the link map cuts the name after `soSingletonConcrete<42so` and
 // soArrayContractibleNull<const acAnimCmdConv*> is the sora_melee class of that length.
+#ifndef SO_ANIMCMD_SELECT_HOLDER_DEFINED
 template <>
 class soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
                              soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > {
@@ -345,6 +346,7 @@ public:
     ~soSelectInstanceHolder();
 #endif
 };
+#endif
 typedef soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
                                soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > wnPikminAnimCmdSecondTable;
 #else

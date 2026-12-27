@@ -14,6 +14,8 @@
 #include <so/so_array.h>
 #include <types.h>
 
+// Type of the size argument of the one-argument constructor: s32 for the DOL instances.
+#define FT_DOL_ARRAY_VECTOR_SIZE_T s32
 #define FT_DOL_ARRAY_VECTOR(T, C)                                                              \
     template <>                                                                                \
     class soArrayVector<T, C> : public soArrayVectorAbstract<T> {                              \
@@ -23,7 +25,7 @@
         u32 m_isFull : 1;                                                                      \
         T m_elements[C];                                                                       \
     public:                                                                                    \
-        soArrayVector(s32 = 0);                                                                \
+        soArrayVector(FT_DOL_ARRAY_VECTOR_SIZE_T = 0);                                         \
         soArrayVector(s32 size, s32);                                                           \
         soArrayVector(s32 size, const T& element, s32);                                        \
         virtual s32 size() const;                                                              \
