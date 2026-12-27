@@ -1,18 +1,25 @@
 #define FT_KIRBY_COPY_SHIELD_ARGS
 #define FT_KIRBY_COPY_EJECT_ARGS
 #define FT_KIRBY_COPY_ATTACK_POWER
-#define FT_KIRBY_COPY_ABILITY_MODULE_RESOURCE_ACCESSER
 #define FT_EVENT_UNIT_INSTANCE_ASSIGN
-#define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
+// BYTES: emit the vector accessors and contractible destructors with the pending template members.
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_VECTOR_FORWARD_DECLARED
+#define SO_ARRAY_VECTOR_DEFAULT_SIZE
+#define SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+#define SO_ARRAY_FIXED_EXTERNAL_IS_EMPTY
 #define WN_CREATE_ARRAY_SO_ARRAY
 #define FT_KIRBY_FULL_COPY_ABILITY_MODULE
-#define FT_METAKNIGHT_COMMON_UPDATE_CALL
 #define SO_PHYSICS_MODULE_IMPL_FULL
 #define SO_MODEL_LOUPE_NO_UNSIGNED
 #define SO_MODEL_LOUPE_NO_UNSIGNED_SET
+#include <ft/kirby/ft_kirby_copy_ability_module.h>
 #include <so/physics/so_physics_module_impl.h>
 #include <ft/builder/ft_builder_animcmd.h>
-#include <ft/kirby/ft_kirby_copy_ability_module.h>
+#include <so/so_module_accesser.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <so/so_instance_manager.h>
+
 #include <ft/kirby/ft_kirby.h>
 #include <wn/wn_article_build_info.h>
 #include <ft/ft_common_data_accesser.h>
@@ -64,11 +71,8 @@
 #include <ft/wolf/ft_wolf_transactor.h>
 #include <ft/snake/ft_snake_transactor.h>
 #include <ft/sonic/ft_sonic_transactor.h>
-#include <ft/metaknight/ft_metaknight_kinetic_transactor.h>
-#include <ft/peach/ft_peach_kinetic_transactor.h>
-#include <ft/sonic/ft_sonic_kinetic_transactor.h>
-#include <types.h>
 
+#include <types.h>
 
 // The kind record of the owner and the heap the articles are built from (as in ft_kirby.cpp).
 // HYPOTHESIS: the descriptor keeps the address of its by-value kind argument.
@@ -144,9 +148,129 @@ ftTransactor* s_copyAbilityProcesses[55] = {
 
 #pragma dont_inline off
 
-extern const ftKirbyCopyAbilityInfo lbl_96_rodata_D0[];
-extern const int lbl_96_rodata_440[];
+// Each copy kind selects a range of weapon records and the resource file for its model.
+ftKirbyCopyAbilityWeaponInfo s_copyWeapons[] = {
+    { 0, 5, 13 },
+    { 133, 1, 13 },
+    { 93, 1, 13 },
+    { 30, 1, 13 },
+    { 31, 5, 14 },
+    { 109, 5, 13 },
+    { 133, 1, 14 },
+    { 150, 5, 13 },
+    { 35, 1, 13 },
+    { 36, 5, 14 },
+    { 38, 1, 13 },
+    { 39, 5, 14 },
+    { 60, 4, 13 },
+    { 13, 5, 13 },
+    { 74, 3, 13 },
+    { 95, 10, 13 },
+    { 68, 8, 13 },
+    { 69, 1, 14 },
+    { 77, 1, 13 },
+    { 102, 1, 13 },
+    { 149, 2, 13 },
+    { 54, 2, 13 },
+    { 46, 2, 13 },
+    { 53, 1, 13 },
+    { 9, 3, 13 },
+    { 10, 3, 14 },
+    { 4, 1, 13 },
+    { 5, 4, 14 },
+    { 139, 1, 13 },
+    { 140, 4, 14 },
+    { 99, 3, 13 },
+    { 83, 4, 13 },
+    { 115, 6, 13 },
+    { 90, 1, 13 },
+    { 91, 4, 14 },
+    { 117, 5, 13 },
+    { 133, 1, 14 },
+    { 133, 1, 13 },
+    { 64, 2, 14 },
+    { 133, 2, 13 },
+    { 133, 1, 13 },
+    { 133, 1, 13 },
+    { 133, 1, 13 },
+};
+
+const ftKirbyCopyAbilityInfo s_copyAbilities[55] = {
+    { &s_copyWeapons[0], 1, 571, false },
+    { NULL, 0, 646, true },
+    { &s_copyWeapons[26], 2, 740, false },
+    { &s_copyWeapons[31], 1, 760, false },
+    { &s_copyWeapons[12], 1, 601, false },
+    { NULL, 0, 797, false },
+    { &s_copyWeapons[3], 2, 537, false },
+    { &s_copyWeapons[24], 2, 522, false },
+    { &s_copyWeapons[20], 1, 656, false },
+    { NULL, 0, 518, false },
+    { &s_copyWeapons[19], 1, 638, false },
+    { &s_copyWeapons[32], 1, 766, false },
+    { &s_copyWeapons[2], 1, 595, false },
+    { NULL, 0, 620, false },
+    { &s_copyWeapons[16], 2, 622, false },
+    { &s_copyWeapons[5], 2, 599, false },
+    { &s_copyWeapons[5], 2, 599, false },
+    { &s_copyWeapons[42], 1, 666, false },
+    { &s_copyWeapons[35], 2, 788, true },
+    { &s_copyWeapons[8], 2, 543, true },
+    { NULL, 0, 736, false },
+    { NULL, 0, 573, false },
+    { &s_copyWeapons[40], 1, 524, false },
+    { &s_copyWeapons[33], 2, 772, false },
+    { &s_copyWeapons[37], 2, 790, false },
+    { &s_copyWeapons[7], 1, 734, true },
+    { &s_copyWeapons[18], 1, 630, false },
+    { &s_copyWeapons[21], 1, 693, false },
+    { NULL, 0, 797, false },
+    { &s_copyWeapons[13], 1, 551, false },
+    { &s_copyWeapons[15], 1, 563, false },
+    { &s_copyWeapons[14], 1, 557, false },
+    { &s_copyWeapons[23], 1, 705, false },
+    { &s_copyWeapons[30], 1, 752, false },
+    { &s_copyWeapons[41], 1, 658, false },
+    { &s_copyWeapons[22], 1, 703, false },
+    { NULL, 0, 797, false },
+    { NULL, 0, 674, true },
+    { NULL, 0, 797, false },
+    { NULL, 0, 797, false },
+    { NULL, 0, 797, false },
+    { &s_copyWeapons[28], 2, 746, false },
+    { NULL, 0, 797, false },
+    { NULL, 0, 797, false },
+    { &s_copyWeapons[10], 2, 549, false },
+    { NULL, 0, 797, false },
+    { &s_copyWeapons[39], 1, 607, true },
+    { &s_copyWeapons[1], 1, 529, false },
+    { &s_copyWeapons[32], 1, 766, false },
+    { NULL, 0, 573, false },
+    { NULL, 0, 797, false },
+    { NULL, 0, 797, false },
+    { NULL, 0, 797, false },
+    { NULL, 0, 797, false },
+    { &s_copyWeapons[0], 1, 571, false },
+};
+
+const int s_copyTopStatusKinds[55] = {
+    320, 375, 424, 430, 345, -1, 321, 309, 379, 307,
+    371, 437, 342, 362, 363, 344, -1, 384, 443, 322,
+    422, 331, 310, 438, 444, 421, 367, 396, -1, 324,
+    328, 325, 402, 426, 380, 401, -1, 388, -1, -1,
+    -1, 425, -1, -1, 323, -1, 348, 313, -1, 331,
+    -1, -1, -1, -1, -1,
+};
+
 } // namespace
+
+inline void soModelInfo::init() {
+    unk0 = 0;
+    unk4 = 0;
+    unk8 = 0;
+    unkC = 0;
+    unk10 = 0;
+}
 
 ftKirbyCopyAbilityModule::ftKirbyCopyAbilityModule(soModuleAccesser* moduleAccesser) :
     m_moduleAccesser(moduleAccesser),
@@ -161,34 +285,50 @@ ftKirbyCopyAbilityModule::ftKirbyCopyAbilityModule(soModuleAccesser* moduleAcces
     }
     m_moduleAccesser->getGenerateArticleManageModule().setDynamicArticleMediator(reinterpret_cast<soArticleMediator*>(&m_mediator));
     m_mediator.setAutoRecycle(true);
-    m_mediator.setActivateTransactor(*this);
-    m_mediator.setOperateTransactor(*this);
+    // The mediator invokes slot zero of each callback through the common soArticleTransactor interface.
+    m_mediator.setActivateTransactor(reinterpret_cast<soArticleTransactor*>(&static_cast<soArticleActivateTransactor&>(*this)));
+    m_mediator.setOperateTransactor(reinterpret_cast<soArticleTransactor*>(&static_cast<soArticleOperateTransactor&>(*this)));
 }
 
 ftKirbyCopyAbilityModule::~ftKirbyCopyAbilityModule() {
     disposeCopyAbilityAll();
 }
 
-void ftKirbyCopyAbilityModule::disposeCopyAbilityAll() {
-    m_mediator.deactivate();
-    s32 count = m_mediator.getArrayNum();
-    for (s32 i = 0; i < count; i++) {
-        s32 groupId = m_mediator.getGroupId(i);
-        if (groupId > -1) {
-            disposeCopyAbility(groupId);
-        }
-    }
-}
-
-void ftKirbyCopyAbilityModule::disposeCopyAbility(int copyKind) {
-    if (m_mediator.hasGroup(copyKind)) {
-        OSReport("disposeCopyAbility %d \n", copyKind);
+void ftKirbyCopyAbilityModule::prepareCopyAbility(int copyKind) {
+    if (m_mediator.hasGroup(copyKind) != true) {
+        OSReport("prepareCopyAbility %d \n", copyKind);
+        s32 num;
+        s32 weaponKind;
+        s32 articleId;
         const ftKirbyCopyAbilityInfo* info = getCopyAbilityInfo(copyKind);
         for (s32 i = 0; i < info->count; i++) {
-            s32 articleId = info->getWeaponInfo(i).articleId;
-            wnClassInfo::disposeArray(m_mediator.getArticleArray(copyKind, articleId));
+            num = info->getWeaponInfo(i).unk4;
+            weaponKind = info->getWeaponInfo(i).unk0;
+            articleId = info->getWeaponInfo(i).articleId;
+            ArticleArray articles;
+            HeapType instanceHeap = m_moduleAccesser->getHeapModule().getInstanceHeap();
+            HeapType nwModelHeap = dynamic_cast<ftKirby&>(*m_moduleAccesser->m_stageObject).m_nwModelHeap;
+            m_moduleAccesser->getHeapModule().setInstanceHeap(nwModelHeap);
+            // BYTES: the direct pointer load after setInstanceHeap keeps the model heap in its original register.
+            soHeapModule* ownerHeap = static_cast<soHeapModule*>(m_moduleAccesser->m_enumerationStart->m_heapModule);
+            wnClassInfo::getClassInfo(weaponKind)->createArray(num, nwModelHeap, articleId,
+                ftKirbyArticleBuildInfo(ftKirbyArticleKind(m_moduleAccesser->m_stageObject->soGetKind(),
+                                                           m_moduleAccesser->m_stageObject->soGetSubKind()),
+                                        ownerHeap),
+                &articles);
+            m_moduleAccesser->getHeapModule().setInstanceHeap(instanceHeap);
+            m_mediator.entryRange(copyKind, articleId, &articles);
         }
-        m_mediator.disposeGroup(copyKind);
+        if (getCopyTopStatusKind(copyKind) > -1) {
+            ftKirby* kirby = dynamic_cast<ftKirby*>(m_moduleAccesser->m_stageObject);
+            if (kirby != NULL) {
+                const ftKirbyBinData* data = static_cast<const ftKirbyBinData*>(g_ftCommonDataAccesser.getKirbyBinData(static_cast<ftKind>(copyKind)));
+                if (data != NULL) {
+                    kirby->setAnimCmdDataDisguise(0, 0, data->commands0, data->count0, getCopyTopStatusKind(copyKind));
+                    kirby->setAnimCmdDataDisguise(0, 1, data->commands1, data->count1, getCopyTopStatusKind(copyKind));
+                }
+            }
+        }
     }
 }
 
@@ -199,18 +339,26 @@ inline const ftKirbyCopyAbilityWeaponInfo& ftKirbyCopyAbilityInfo::getWeaponInfo
 }
 #pragma dont_inline off
 
-soInstanceUnit<soEventUnit*>& soInstanceUnit<soEventUnit*>::operator=(const soInstanceUnit<soEventUnit*>& other) {
-    m_element = other.m_element;
-    m_id = other.m_id;
-    return *this;
-}
-
-void soModelInfo::init() {
-    unk0 = 0;
-    unk4 = 0;
-    unk8 = 0;
-    unkC = 0;
-    unk10 = 0;
+template <>
+void ftFighterBuilder<ftKirbyBuildConfig>::setAnimCmdDataDisguise(s32 unit, s32 list, const acAnimCmdConv* const* commands, s32 count, s32 offset) {
+    if (commands != NULL && count > 0) {
+        soArrayContractible<const acAnimCmdConv*>* entries;
+        switch (unit) {
+        case 0:
+            entries = m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit0.getEntryList(list);
+            break;
+        default:
+            entries = soAnimCmdNullArrayHolder::getInstance();
+            break;
+        }
+        soArray<const acAnimCmdConv*>* array = dynamic_cast<soArray<const acAnimCmdConv*>*>(entries);
+        if (array != NULL) {
+            for (s32 i = 0; i < count; i++) {
+                const acAnimCmdConv*& element = array->at(i + offset);
+                element = commands[i];
+            }
+        }
+    }
 }
 
 // Kirby's fighter data goes on with the tables of the abilities that replace his body, one entry per body.
@@ -374,81 +522,40 @@ void ftKirbyCopyAbilityModule::changeCopyAbility(int copyKind, int playerNo, boo
     m_copyKind = copyKind;
 }
 
-const ftKirbyCopyAbilityInfo* ftKirbyCopyAbilityModule::getCopyAbilityInfo(int copyKind) {
-    if (copyKind <= -1 || copyKind >= 55) {
-        return &lbl_96_rodata_D0[0];
-    }
-    return &lbl_96_rodata_D0[copyKind];
-}
+// The native copy ability code calls this constructor separately.
+#pragma dont_inline on
+soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
+    m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }
+#pragma dont_inline reset
 
-int ftKirbyCopyAbilityModule::getCopyTopStatusKind(int copyKind) {
-    if (copyKind <= -1 || copyKind >= 55) {
-        return -1;
-    }
-    return lbl_96_rodata_440[copyKind];
-}
-
-// This unit defines the destructor of the empty command table array (the fighters' other units only call it).
-soArrayNull<const acAnimCmdConv*>::~soArrayNull() { }
-
-void ftKirbyCopyAbilityModule::prepareCopyAbility(int copyKind) {
-    if (m_mediator.hasGroup(copyKind) != true) {
-        OSReport("prepareCopyAbility %d \n", copyKind);
-        s32 num;
-        s32 weaponKind;
-        s32 articleId;
+void ftKirbyCopyAbilityModule::disposeCopyAbility(int copyKind) {
+    if (m_mediator.hasGroup(copyKind)) {
+        OSReport("disposeCopyAbility %d \n", copyKind);
         const ftKirbyCopyAbilityInfo* info = getCopyAbilityInfo(copyKind);
         for (s32 i = 0; i < info->count; i++) {
-            num = info->getWeaponInfo(i).unk4;
-            weaponKind = info->getWeaponInfo(i).unk0;
-            articleId = info->getWeaponInfo(i).articleId;
-            soArrayVector<soArticle*, 24> articles;
-            HeapType instanceHeap = m_moduleAccesser->getHeapModule().getInstanceHeap();
-            HeapType nwModelHeap = dynamic_cast<ftKirby&>(*m_moduleAccesser->m_stageObject).m_nwModelHeap;
-            m_moduleAccesser->getHeapModule().setInstanceHeap(nwModelHeap);
-            // BYTES: the direct pointer load after setInstanceHeap keeps the model heap in its original register.
-            soHeapModule* ownerHeap = static_cast<soHeapModule*>(m_moduleAccesser->m_enumerationStart->m_heapModule);
-            wnClassInfo::getClassInfo(weaponKind)->createArray(num, nwModelHeap, articleId,
-                ftKirbyArticleBuildInfo(ftKirbyArticleKind(m_moduleAccesser->m_stageObject->soGetKind(),
-                                                           m_moduleAccesser->m_stageObject->soGetSubKind()),
-                                        ownerHeap),
-                &articles);
-            m_moduleAccesser->getHeapModule().setInstanceHeap(instanceHeap);
-            m_mediator.entryRange(copyKind, articleId, &articles);
+            s32 articleId = info->getWeaponInfo(i).articleId;
+            wnClassInfo::disposeArray(m_mediator.getArticleArray(copyKind, articleId));
         }
-        if (getCopyTopStatusKind(copyKind) > -1) {
-            ftKirby* kirby = dynamic_cast<ftKirby*>(m_moduleAccesser->m_stageObject);
-            if (kirby != NULL) {
-                const ftKirbyBinData* data = static_cast<const ftKirbyBinData*>(g_ftCommonDataAccesser.getKirbyBinData(static_cast<ftKind>(copyKind)));
-                if (data != NULL) {
-                    kirby->setAnimCmdDataDisguise(0, 0, data->commands0, data->count0, getCopyTopStatusKind(copyKind));
-                    kirby->setAnimCmdDataDisguise(0, 1, data->commands1, data->count1, getCopyTopStatusKind(copyKind));
-                }
-            }
+        m_mediator.disposeGroup(copyKind);
+    }
+}
+
+void ftKirbyCopyAbilityModule::disposeCopyAbilityAll() {
+    m_mediator.deactivate();
+    s32 count = m_mediator.getArrayNum();
+    for (s32 i = 0; i < count; i++) {
+        s32 groupId = m_mediator.getGroupId(i);
+        if (groupId > -1) {
+            disposeCopyAbility(groupId);
         }
     }
 }
 
-template <>
-void ftFighterBuilder<ftKirbyBuildConfig>::setAnimCmdDataDisguise(s32 unit, s32 list, const acAnimCmdConv* const* commands, s32 count, s32 offset) {
-    if (commands != NULL && count > 0) {
-        soArrayContractible<const acAnimCmdConv*>* entries;
-        switch (unit) {
-        case 0:
-            entries = m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit0.getEntryList(list);
-            break;
-        default:
-            entries = soAnimCmdNullArrayHolder::getInstance();
-            break;
-        }
-        soArray<const acAnimCmdConv*>* array = dynamic_cast<soArray<const acAnimCmdConv*>*>(entries);
-        if (array != NULL) {
-            for (s32 i = 0; i < count; i++) {
-                const acAnimCmdConv*& element = array->at(i + offset);
-                element = commands[i];
-            }
-        }
+const ftKirbyCopyAbilityInfo* ftKirbyCopyAbilityModule::getCopyAbilityInfo(int copyKind) {
+    if (copyKind <= -1 || copyKind >= 55) {
+        return &s_copyAbilities[0];
     }
+    return &s_copyAbilities[copyKind];
 }
 
 ftTransactor* ftKirbyCopyAbilityModule::getCopyAbilityProcess() {
@@ -568,133 +675,80 @@ void ftKirbyCopyAbilityModule::notifyArticleEventEject(int articleId, int event,
     }
 }
 
+int ftKirbyCopyAbilityModule::getCopyTopStatusKind(int copyKind) {
+    if (copyKind <= -1 || copyKind >= 55) {
+        return -1;
+    }
+    return s_copyTopStatusKinds[copyKind];
+}
+
+// This unit defines the destructor of the empty command table array (the fighters' other units only call it).
+soArrayNull<const acAnimCmdConv*>::~soArrayNull() { }
+
+// BYTES: the destructors come before the three groups of array accessors.
+template soArrayVector<soArticle*, 24>::~soArrayVector();
+template soArrayVector<soArticleDynamicUnit, 4>::~soArrayVector();
+template soArrayVector<soArticleDynamicGroup, 7>::~soArrayVector();
+template soArrayVectorAbstract<soArticleDynamicUnit>::~soArrayVectorAbstract();
+template soArrayVectorAbstract<soArticleDynamicGroup>::~soArrayVectorAbstract();
+template soArrayVectorAbstract<soArticle*>::~soArrayVectorAbstract();
+template soArrayContractible<const acAnimCmdConv*>::~soArrayContractible();
+template soArrayContractible<soArticleDynamicUnit>::~soArrayContractible();
+template soArrayContractible<soArticleDynamicGroup>::~soArrayContractible();
+template soArrayContractible<soArticle*>::~soArrayContractible();
+
+template s32 soArrayVector<soArticle*, 24>::getTopIndex() const;
+template void soArrayVector<soArticle*, 24>::setTopIndex(s32 topIndex);
+template s32 soArrayVector<soArticle*, 24>::getLastIndex() const;
+template void soArrayVector<soArticle*, 24>::setLastIndex(s32 lastIndex);
+template soArticle*& soArrayVector<soArticle*, 24>::getArrayValueConst(s32 index);
+template void soArrayVector<soArticle*, 24>::onFull();
+template void soArrayVector<soArticle*, 24>::offFull();
+template bool soArrayVector<soArticle*, 24>::isFull() const;
+template s32 soArrayVector<soArticle*, 24>::capacity() const;
+template s32 soArrayVector<soArticle*, 24>::size() const;
+template soArticle*& soArrayVector<soArticle*, 24>::atFastAbstractSub(s32 index) const;
+template void soArrayVector<soArticle*, 24>::setSize(s32 size);
+template s32 soArrayVector<soArticleDynamicUnit, 4>::getTopIndex() const;
+template void soArrayVector<soArticleDynamicUnit, 4>::setTopIndex(s32 topIndex);
+template s32 soArrayVector<soArticleDynamicUnit, 4>::getLastIndex() const;
+template void soArrayVector<soArticleDynamicUnit, 4>::setLastIndex(s32 lastIndex);
+template soArticleDynamicUnit& soArrayVector<soArticleDynamicUnit, 4>::getArrayValueConst(s32 index);
+template void soArrayVector<soArticleDynamicUnit, 4>::onFull();
+template void soArrayVector<soArticleDynamicUnit, 4>::offFull();
+template bool soArrayVector<soArticleDynamicUnit, 4>::isFull() const;
+template s32 soArrayVector<soArticleDynamicUnit, 4>::capacity() const;
+template s32 soArrayVector<soArticleDynamicUnit, 4>::size() const;
+template soArticleDynamicUnit& soArrayVector<soArticleDynamicUnit, 4>::atFastAbstractSub(s32 index) const;
+template void soArrayVector<soArticleDynamicUnit, 4>::setSize(s32 size);
+template s32 soArrayVector<soArticleDynamicGroup, 7>::getTopIndex() const;
+template void soArrayVector<soArticleDynamicGroup, 7>::setTopIndex(s32 topIndex);
+template s32 soArrayVector<soArticleDynamicGroup, 7>::getLastIndex() const;
+template void soArrayVector<soArticleDynamicGroup, 7>::setLastIndex(s32 lastIndex);
+template soArticleDynamicGroup& soArrayVector<soArticleDynamicGroup, 7>::getArrayValueConst(s32 index);
+template void soArrayVector<soArticleDynamicGroup, 7>::onFull();
+template void soArrayVector<soArticleDynamicGroup, 7>::offFull();
+template bool soArrayVector<soArticleDynamicGroup, 7>::isFull() const;
+template s32 soArrayVector<soArticleDynamicGroup, 7>::capacity() const;
+template s32 soArrayVector<soArticleDynamicGroup, 7>::size() const;
+template soArticleDynamicGroup& soArrayVector<soArticleDynamicGroup, 7>::atFastAbstractSub(s32 index) const;
+template void soArrayVector<soArticleDynamicGroup, 7>::setSize(s32 size);
+template class soArrayVectorAbstract<soArticleDynamicUnit>;
+template class soArrayVectorAbstract<soArticleDynamicGroup>;
 template class soArrayVectorAbstract<soArticle*>;
+template class soArrayFixed<soArticleDynamicUnit>;
+template class soArrayFixed<soArticleDynamicGroup>;
+template class soArrayFixed<soArticle*>;
 
-// Kirby's own accesser: the texture of a copied ability comes from the copy ability's resources.
-u32 ftKirbyResourceIdAccesserImpl::getTexResId() {
-    if (m_moduleAccsr->getWorkManageModule().isFlag(0x12000042) == true) {
-        return ftKirbyResourceIdAccesserImpl::getKirbyResId(m_moduleAccsr->getWorkManageModule().getInt(0x10000048));
-    }
-    return getMdlResId();
+soInstanceUnit<soEventUnit*>& soInstanceUnit<soEventUnit*>::operator=(const soInstanceUnit<soEventUnit*>& other) {
+    m_element = other.m_element;
+    m_id = other.m_id;
+    return *this;
 }
 
-u32 ftKirbyResourceIdAccesserImpl::getKirbyResId(int fighterKind) {
-    soWorkManageModule& work = m_moduleAccsr->getWorkManageModule();
-    soHeapModule& heap = m_moduleAccsr->getHeapModule();
-    return g_ftCommonDataAccesser.getKirbyResId(heap.getSlotNo(), static_cast<ftKind>(fighterKind), work.getInt(0x10000049));
-}
-
-// The native copy ability code calls this constructor separately.
-#pragma dont_inline on
-soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
-    m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }
-#pragma dont_inline reset
-
-// HYPOTHESIS: names follow the other fighters' kinetic transactors; only changeKinetic is declared here.
-class ftKirbyKineticTransactor : public ftKineticTransactor {
-public:
-    static void changeKinetic(int mode, void* pools, soModuleAccesser* acc);
-    template <typename E>
-    static void updateEnergy(E* energy, soModuleAccesser* acc) {
-        ftKineticTransactor::updateEnergy(energy, acc);
-    }
-};
-template <> void ftKirbyKineticTransactor::updateEnergy<ftKineticEnergyGravity>(ftKineticEnergyGravity* energy, soModuleAccesser* acc);
-template <> void ftKirbyKineticTransactor::updateEnergy<ftKineticEnergyController>(ftKineticEnergyController* energy, soModuleAccesser* acc);
-template <> void ftKirbyKineticTransactor::updateEnergy<ftKineticEnergyStop>(ftKineticEnergyStop* energy, soModuleAccesser* acc);
-// The borrowed copy ability's transactor changes the kinetic of the modes from 100 on.
-class ftNessKineticTransactor { public: static void changeKinetic(int mode, void* pools, soModuleAccesser* acc); };
-class ftZeldaKineticTransactor { public: static void changeKinetic(int mode, void* pools, soModuleAccesser* acc); };
-class ftLucasKineticTransactor { public: static void changeKinetic(int mode, void* pools, soModuleAccesser* acc); };
-class ftPitKineticTransactor { public: static void changeKinetic(int mode, void* pools, soModuleAccesser* acc); };
-// HYPOTHESIS: the binary names it with the accesser first, but it passes the same three arguments on.
-class ftPopoKineticTransactor { public: static void changeKinetic(soModuleAccesser* acc, void* pools); };
-extern "C" void changeKinetic__23ftPopoKineticTransactorFiPvP16soModuleAccesser(int mode, void* pools, soModuleAccesser* acc);
-
-void ftKirbyKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccesser* acc) {
-    if (mode <= 99) {
-        ftKineticTransactor::changeKinetic(mode, pools, acc);
-        return;
-    }
-    switch (acc->getWorkManageModule().getInt(0x10000048)) {
-    case Fighter_MetaKnight:
-        ftMetaknightKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    case Fighter_Sonic:
-        ftSonicKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    case Fighter_Peach:
-        ftPeachKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    case Fighter_Popo:
-        changeKinetic__23ftPopoKineticTransactorFiPvP16soModuleAccesser(mode, pools, acc);
-        break;
-    case Fighter_Lucas:
-        ftLucasKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    case Fighter_Ness:
-        ftNessKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    case Fighter_Zelda:
-        ftZeldaKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    case Fighter_Pit:
-        ftPitKineticTransactor::changeKinetic(mode, pools, acc);
-        break;
-    }
-}
-
-// The energies whose update depends on the copied ability; the kinetic types up to 99 are the common ones.
-template <>
-void ftKirbyKineticTransactor::updateEnergy<ftKineticEnergyGravity>(ftKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    if (acc->getKineticModule().getKineticType() <= 99) {
-        ftKineticTransactor::updateEnergy(energy, acc);
-        return;
-    }
-    switch (acc->getWorkManageModule().getInt(0x10000048)) {
-    case Fighter_MetaKnight:
-        ftMetaknightKineticTransactor::updateEnergy(energy, acc);
-        break;
-    case Fighter_Sonic:
-        ftSonicKineticTransactor::updateEnergy(energy, acc);
-        break;
-    default:
-        ftKineticTransactor::updateEnergy(energy, acc);
-        break;
-    }
-}
-
-template <>
-void ftKirbyKineticTransactor::updateEnergy<ftKineticEnergyController>(ftKineticEnergyController* energy, soModuleAccesser* acc) {
-    if (acc->getKineticModule().getKineticType() <= 99) {
-        ftKineticTransactor::updateEnergy(energy, acc);
-        return;
-    }
-    switch (acc->getWorkManageModule().getInt(0x10000048)) {
-    case Fighter_MetaKnight:
-        ftMetaknightKineticTransactor::updateEnergy(energy, acc);
-        break;
-    default:
-        ftKineticTransactor::updateEnergy(energy, acc);
-        break;
-    }
-}
-
-template <>
-void ftKirbyKineticTransactor::updateEnergy<ftKineticEnergyStop>(ftKineticEnergyStop* energy, soModuleAccesser* acc) {
-    if (acc->getKineticModule().getKineticType() <= 99) {
-        ftKineticTransactor::updateEnergy(energy, acc);
-        return;
-    }
-    switch (acc->getWorkManageModule().getInt(0x10000048)) {
-    case Fighter_Sonic:
-        ftSonicKineticTransactor::updateEnergy(energy, acc);
-        break;
-    case Fighter_Peach:
-        ftPeachKineticTransactor::updateEnergy(energy, acc);
-        break;
-    default:
-        ftKineticTransactor::updateEnergy(energy, acc);
-        break;
-    }
+soArticleDynamicUnit& soArticleDynamicUnit::operator=(const soArticleDynamicUnit& other) {
+    m_id = other.m_id;
+    m_word3 = other.m_word3;
+    m_rest = other.m_rest;
+    return *this;
 }

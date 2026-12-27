@@ -1207,7 +1207,7 @@ public:
     virtual void setSize(s32 size);
 #endif
 
-#ifndef SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST
+#if !defined(SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST) && !defined(SO_ARRAY_VECTOR_DEFAULT_SIZE)
     soArrayVector();
 #endif
 #else
@@ -1235,7 +1235,10 @@ public:
 
     // NOTE: shadows the BrawlHeaders copy; the bitfields are set by the mem-initializer list
     // (before m_elements is constructed), as seen in soCollisionShieldPart's constructor.
-#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+#ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
+    // BYTES: Kirby constructs an array of vectors through MWCC's default-argument constructor wrapper.
+    soArrayVector(s32 size = 0, s32 = 0);
+#elif defined(SO_ARRAY_VECTOR_FORWARD_DECLARED)
     soArrayVector(s32 size, s32 = 0); // defined below the class, like the other members
 #elif defined(SO_ARRAY_SPLIT_VECTOR_CTOR)
     soArrayVector(s32 size);
@@ -1320,7 +1323,7 @@ inline soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_last
 }
 #endif
 
-#ifdef SO_ARRAY_VECTOR_NATIVE
+#if defined(SO_ARRAY_VECTOR_NATIVE) && !defined(SO_ARRAY_VECTOR_DEFAULT_SIZE)
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
 #endif
@@ -1328,6 +1331,9 @@ soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0),
 #ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+#ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
+    if (size == 0) return;
+#endif
     soArrayVectorCalculator::postInitialize(*this, size, C);
 }
 #endif

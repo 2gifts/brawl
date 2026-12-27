@@ -69694,12 +69694,12 @@ CC008000:WGPIPE
 96,1,F324:getSpeed3f__15soKineticEnergyCFv
 96,1,F384:getMdlResIndex__20soResourceIdAccesserFv
 96,1,F38C:getTexResIndex__20soResourceIdAccesserFv
-96,1,F394:setTexResId__20soResourceIdAccesserFUl
-96,1,F398:setMdlResId__20soResourceIdAccesserFUl
-96,1,F39C:setAnmResId__20soResourceIdAccesserFUl
-96,1,F3A0:setResIdPacked__20soResourceIdAccesserFUl
-96,1,F3A4:setTexResIndex__20soResourceIdAccesserFUs
-96,1,F3A8:setMdlResIndex__20soResourceIdAccesserFUs
+96,1,F394:setTexResIndex__20soResourceIdAccesserFUs
+96,1,F398:setMdlResIndex__20soResourceIdAccesserFUs
+96,1,F39C:setTexResId__20soResourceIdAccesserFUl
+96,1,F3A0:setMdlResId__20soResourceIdAccesserFUl
+96,1,F3A4:setAnmResId__20soResourceIdAccesserFUl
+96,1,F3A8:setResIdPacked__20soResourceIdAccesserFUl
 96,1,F3AC:getFlagWorkSize__19soGeneralWorkSimpleFv
 96,1,F3B4:turnOffFlag__19soGeneralWorkSimpleFUlUl
 96,1,F428:isFlag__19soGeneralWorkSimpleCFUlUl
@@ -69999,7 +69999,7 @@ CC008000:WGPIPE
 96,1,1C234:__ct__29ftKirbyStatusUniqProcessFinalFv
 96,1,1C244:__ct__24ftKirbyCopyAbilityModuleFP16soModuleAccesser
 96,1,1C3C4:init__11soModelInfoFv
-96,1,1C3E0:__ct__39soArrayVector<20soArticleDynamicUnit,4>Fv
+96,1,1C3E0:__defctor__39soArrayVector<20soArticleDynamicUnit,4>Fv
 96,1,1C44C:__dt__24ftKirbyCopyAbilityModuleFv
 96,1,1C4E8:prepareCopyAbility__24ftKirbyCopyAbilityModuleFi
 96,1,1C78C:getWeaponInfo__22ftKirbyCopyAbilityInfoCFi
