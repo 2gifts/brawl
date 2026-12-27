@@ -1,24 +1,67 @@
-#define FT_REL_LINK_EXTERN // BYTES: the fighter RELs call the sora_melee instance manager and event unit functions (no weak copies here)
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_GKOOPA_ARTICLE_POOLS
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define FT_PARAM_ACCESSER_TYPED_DTOR
-#define FT_TEAM_TYPED_INTERFACE
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftGKoopaArticleKindInfo
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
-#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // the builder takes the base build data: its slope limit literal (20.0) stays in the pool
-#define MT_VEC3F_CTOR_NOINLINE // BYTES: the breath offset goes through the out-of-line constructor
-#include <ft/ft_event_unit_instance.h>
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define MT_VEC3F_CTOR_NOINLINE
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: the module's copy of soKineticEnergyNormal::getRotation writes three float zeros
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/ft_event_unit_instance.h> // before the event system headers
+#include <so/so_null.h>
+#include <gf/gf_task.h>
+#include <so/event/so_event_system.h>
+#include <ft/ft_class_info.h>
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
 // The 292-entry process and anim cmd vectors are whole classes of sora_melee.
 FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 292);
 FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 292);
-#include <ft/ft_class_info_impl.h>
 #include <ft/koopa/ft_gkoopa.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/koopa/ft_gkoopa_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
 #include <so/article/so_article_mediator.h>
@@ -29,15 +72,31 @@ FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 292);
 #include <so/jostle/so_jostle_module.h>
 #include <ft/ft_change_succeed_work.h>
 
-// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
-inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
-
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftGKoopaBuildConfig
-#define FT_NOINLINE_SKIP_SHARED_DEFS // the shared out of line helpers are ft_koopa.cpp's (the first unit of the REL)
 #include <ft/builder/ft_builder_noinline.h>
+// The articles' sound builder inlines this empty destructor (same form as ft_fox.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
+// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
+static inline ftClassInfo* ftGKoopaNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
+// the first data of the unit.
+static inline Weapon& ftGKoopaArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 template <class T> T (CLAMP)(T value, T minimum, T maximum);
+
+ftGKoopaExtendParamAccesser g_ftGKoopaExtendParamAccesser;
+
+ftClassInfoImpl<Fighter_GKoopa, ftGKoopa> g_ftClassInfoGKoopa;
 
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
@@ -53,16 +112,20 @@ extern soStatusUniqProcess g_ftGKoopaStatusUniqProcessSpecialSLanding;
 }
 extern soStatusUniqProcess g_ftGKoopaStatusUniqProcessBreath;
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-#ifndef FT_REL_LINK_EXTERN
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
+// ---- the article holders --------------------------------------------------------------------------------------------
+#include <ft/builder/ft_builder_article.h>
 
-ftGKoopaExtendParamAccesser g_ftGKoopaExtendParamAccesser;
+struct ftGKoopaArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftGKoopaArticleKind() {
+        kind = 0;
+        subKind = Fighter_GKoopa;
+    }
+};
 
-ftClassInfoImpl<Fighter_GKoopa, ftGKoopa> g_ftClassInfoGKoopa;
+// The data block of the breath comes from the common data accessor of sora_melee (only declared here).
+
+FT_DEFINE_ARTICLE_HOLDER(inline, wnGKoopaBreath, wnGKoopaBreathData, 0, ftGKoopaArticleKind, getWeaponData132)
 
 ftGKoopa::ftGKoopa(s32 entryId,
                    Heaps::HeapType instHeap,
@@ -331,50 +394,10 @@ void ftGKoopa::setupChangeSucceedWork(void* work) {
 // BYTES: defined after its first user (see ft/ft_change_succeed_work.h).
 inline wnDummyFighterKineticSettingData::wnDummyFighterKineticSettingData() { }
 
-// ---- the article holders --------------------------------------------------------------------------------------------
-#include <ft/builder/ft_builder_article.h>
-
-struct ftGKoopaArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftGKoopaArticleKind() {
-        kind = 0;
-        subKind = Fighter_GKoopa;
-    }
-};
-
-// The data block of the breath comes from the common data accessor of sora_melee (only declared here).
-
-FT_DEFINE_ARTICLE_HOLDER(, wnGKoopaBreath, wnGKoopaBreathData, 0, ftGKoopaArticleKind, getWeaponData132)
-
-// ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnGKoopaBreath>::~wnArticleHolder();
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftGKoopaArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftGKoopaArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftGKoopaArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftGKoopaArticleMediator::~ftGKoopaArticleMediator() { }
-#pragma dont_inline off
-
-s32 ftGKoopaArticleMediator::getMediateNum() { return 1; }
-void ftGKoopaArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
 // ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 Breath (the rest are unused).
 
-#define FT_GKOOPA_POOL_BREATH_BASE static_cast<wnArticlePool<wnGKoopaBreath, 6, soInstancePoolRoot>&>(m_pools)
+#define FT_GKOOPA_POOL_BREATH_BASE static_cast<ftGKoopaBreathLevel&>(m_pools)
 #define FT_GKOOPA_POOL_BREATH FT_GKOOPA_POOL_BREATH_BASE.getSub()
 
 #define FT_GKOOPA_UNUSED_SLOTS(value) \
@@ -385,16 +408,41 @@ void ftGKoopaArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = ena
     WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
     WN_ARTICLE_UNUSED_SLOT(16, value)
 
-void ftGKoopaArticleMediator::deactivate() {
-    for (s32 i = 0; i < 6; ++i) {
-        wnGKoopaBreath* weapon = FT_GKOOPA_POOL_BREATH.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
+template <class W> struct ftGKoopaArticleActivator;
+template <> struct ftGKoopaArticleActivator<wnGKoopaBreath> {
+    static bool activate(wnGKoopaBreath* weapon, soModuleAccesser* acc) { return ftGKoopa::activeArticle(weapon, acc); }
+};
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftGKoopaArticleActivator<wnGKoopaBreath> >(static_cast<ftGKoopaBreathLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_GKOOPA_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
     }
 }
 
-s32 ftGKoopaArticleMediator::getGenerateMaxNum(s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftGKoopaBreathLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_GKOOPA_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftGKoopaBreathLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_GKOOPA_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
     switch (articleId) {
     case 0: return wnArticleSlotGenerateMaxNum(6, WN_ARTICLE_SLOT_TAGS);
     FT_GKOOPA_UNUSED_SLOTS(0)
@@ -402,59 +450,22 @@ s32 ftGKoopaArticleMediator::getGenerateMaxNum(s32 articleId) {
     }
 }
 
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftGKoopaActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftGKoopaArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnGKoopaBreath, 6, soInstancePoolRoot>, ftGKoopaActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_GKOOPA_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftGKoopaArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnGKoopaBreath, 6, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_GKOOPA_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftGKoopaArticleActivator;
-template <> struct ftGKoopaArticleActivator<wnGKoopaBreath> {
-    static bool activate(wnGKoopaBreath* weapon, soModuleAccesser* acc) { return ftGKoopa::activeArticle(weapon, acc); }
-};
-
-soArticle* ftGKoopaArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftGKoopaArticleActivator<wnGKoopaBreath> >(static_cast<wnArticlePool<wnGKoopaBreath, 6, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_GKOOPA_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-bool ftGKoopaArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
     switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnGKoopaBreath>(article, WN_ARTICLE_SLOT_TAGS);
+    case 0: return shootSlot<wnGKoopaBreath>(article, WN_ARTICLE_SLOT_TAGS);
     FT_GKOOPA_UNUSED_SLOTS(true)
     default: return false;
     }
 }
 
-// BYTES: the REL keeps the empty setup and the destructor of the accesser base class although nothing references them.
-template class ftExtendParamAccesserEx<3999, 46, 23999, 10>;
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
 
-// TODO(link): the unit links; the text has the original's size and symbol set once config.yml force_active keeps
-// setup__41ftExtendParamAccesserEx<3999,46,23999,10>FPCUc and __dt__41ftExtendParamAccesserEx<3999,46,23999,10>Fv (found with a
-// patched ldscript; the dead weak copies are otherwise stripped). The destructor tree after the constructor matches
-// (inline ~ftGKoopa). Open: (1) the article teardown order (needs the destructors of wnArticleManageModuleBuilder,
-// wnSelectedArticleMediator, wnArticleHolder/SubPool and ftGKoopaArticleMediator in their classes: a wn/wn_article_pool.h
-// opt-in, saved as a landing candidate in the wave 9 L7 scratch), (2) the original's RTTI names for the pools
-// (soArticleMediatorImpl, soLineHierarchy, soInstancePool, soInstancePoolSub, wnInstanceHolder as in ft_fox.cpp): .data is
-// 0x3A0 short, (3) sora_melee names the soArrayVector<..,292> constructors Fv although the callers pass a zero (see the lane report),
-// (4) the g_ftGKoopaStatusUniqProcess* instances are still unnamed.
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 1; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftGKoopaArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

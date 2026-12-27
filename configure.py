@@ -2064,7 +2064,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_koopa/ft_koopa.cpp"),
             Object(Matching, "mo_fighter/ft_koopa/ft_koopa_status_uniq_process_special_hi.cpp"),
             Object(Matching, "mo_fighter/ft_koopa/ft_koopa_status_uniq_process_special_lw.cpp"),
-            Object(NonMatching, "mo_fighter/ft_koopa/ft_gkoopa.cpp"),
+            Object(Matching, "mo_fighter/ft_koopa/ft_gkoopa.cpp"),
             Object(Matching, "mo_fighter/ft_koopa/ft_gkoopa_status_uniq_process_special_hi.cpp"),
             Object(Matching, "mo_fighter/ft_koopa/ft_gkoopa_status_uniq_process_special_lw.cpp"),
         ],
