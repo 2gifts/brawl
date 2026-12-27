@@ -1,5 +1,5 @@
-// SHADOW of BrawlHeaders/so/item/so_item_search_impl.h: SO_ITEM_SEARCH_INLINE_DTORS gives the inline destructors of a
-// fighter REL's own search (the soItemSearch one out of line, the soItemSearchImpl one expanded).
+// SHADOW of BrawlHeaders/so/item/so_item_search_impl.h: SO_ITEM_SEARCH_INLINE_DTORS is for a fighter REL's own
+// search: the unit defines the soItemSearch destructor itself and expands the soItemSearchImpl one.
 #pragma once
 
 #include <StaticAssert.h>
@@ -14,7 +14,8 @@ public:
     soItemSearch(bool isNull = false) : soNullable(isNull) { }
 #endif
 #ifdef SO_ITEM_SEARCH_INLINE_DTORS
-    virtual ~soItemSearch() __attribute__((never_inline)) { }
+    // BYTES: the unit defines its own copy of this destructor, called out of line.
+    virtual ~soItemSearch() __attribute__((never_inline));
 #elif defined(SO_ITEM_SEARCH_IMPL_UNIT)
     // BYTES: soItemSearchImpl's own destructor expands this one in place.
     virtual ~soItemSearch() { }

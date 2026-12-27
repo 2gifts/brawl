@@ -1,6 +1,8 @@
 // BYTES: this unit has its own copy of the soItemSearch destructor and expands the soItemSearchImpl one.
 #define SO_ITEM_SEARCH_INLINE_DTORS
 #define SO_NULLABLE_INLINE_CTOR
+// BYTES: soNull is in none of the base lists of this unit's type information.
+#define SO_NULL_BASE_PRIVATE
 #include <ft/dedede/ft_dedede_waddledee_search_impl.h>
 #include <gf/gf_task_scheduler.h>
 #include <so/area/so_area_module_impl.h>
@@ -20,17 +22,6 @@ struct ftDededeWaddledeeContact {
     u8 unkE[2];
     Vec2f m_offset; // 0x10
 };
-
-// TODO(W6): `searchWaddledee` is 99.23%: the native code keeps the "pickable" flag in its own saved register (r20, `li r20, 0`
-// right after the sub-kind query) while ours merges it into the register holding the shared zero constant (r29), so the
-// frame saves one register fewer. Tried: int/bool flag, nested ifs, if/else, a function-scope flag, a plain `&&` return.
-static inline bool isPickableWaddledee(int kind, gfTask* task) {
-    bool pickable = false;
-    if (kind == 0x33 && dynamic_cast<wnDededeFollower*>(task)->isPickup()) {
-        pickable = true;
-    }
-    return pickable;
-}
 
 bool ftDededeWaddledeeSearchImpl::search(int* areaId, u32 unk, soModuleAccesser* moduleAccesser) {
     return soItemSearchImpl::search(areaId, unk, moduleAccesser);
@@ -55,7 +46,17 @@ bool ftDededeWaddledeeSearchImpl::searchWaddledee(Result* result, soModuleAccess
                     gfTask* task = gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Weapon, contact->m_taskId);
                     if (task) {
                         int kind = dynamic_cast<Weapon*>(task)->soGetSubKind();
-                        if (isPickableWaddledee(kind, task)) {
+                        // BYTES: the early exit keeps the flag in its own register (an `&&` condition shares the zero).
+                        bool pickable = false;
+                        do {
+                            if (kind != 0x33) {
+                                break;
+                            }
+                            if (dynamic_cast<wnDededeFollower*>(task)->isPickup()) {
+                                pickable = true;
+                            }
+                        } while (0);
+                        if (pickable) {
                             found = contact;
                             best = distance;
                             foundKind = kind;
@@ -73,5 +74,10 @@ bool ftDededeWaddledeeSearchImpl::searchWaddledee(Result* result, soModuleAccess
     }
     return false;
 }
+
+// BYTES: the module has its own copy of the soItemSearch destructor here, ahead of the search's.
+soItemSearch::~soItemSearch() { }
+
+ftDededeWaddledeeSearchImpl::~ftDededeWaddledeeSearchImpl() { }
 
 ftDededeWaddledeeSearchImpl g_ftDededeWaddledeeSearchImpl;

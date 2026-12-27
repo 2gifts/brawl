@@ -40,7 +40,7 @@ bool soItemPickTransactorImpl::check(soItemSearch* search, soItemInfo* info, soM
 // Picks up the item the search finds among the given size, when its trait is in the mask: an item with trait 0x20 is
 // held or used depending on the pick mode, one with trait 0x40 is attached, any other is held.
 // HYPOTHESIS: the meaning of the trait bits and of the pick modes 0..2.
-bool soItemPickTransactorImpl::pickup(soItemSearch* search, soModuleAccesser* moduleAccesser, u8 sizeKind,
+bool soItemPickTransactorImpl::pickup(soItemSearch* search, soModuleAccesser* moduleAccesser, int sizeKind,
                                       itParam::TraitMask mask, u32 mode, u32 index) {
     int result[2];
     if (search->search(result, 1 << sizeKind, moduleAccesser) == true) {
