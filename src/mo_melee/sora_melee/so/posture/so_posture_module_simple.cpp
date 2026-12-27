@@ -1,6 +1,11 @@
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_ADD_ASSIGN_IN_PLACE
+#define MT_VEC3F_ADD_FRESH_REGS
+#define SO_POSTURE_MODULE_CONST_GETTERS
+#define SO_POSTURE_MODULE_INTERPOLATE_VOID
+#include <so/link/so_link_module_impl.h>
 #include <so/posture/so_posture_module_impl.h>
 #include <so/posture/so_posture_module_simple.h>
 #include <so/so_module_accesser.h>
@@ -15,6 +20,12 @@ soPostureModuleSimple::soPostureModuleSimple(soModuleAccesser* moduleAccesser, s
     _48 = Vec3f(0.0f, 0.0f, 0.0f);
 }
 
+// HYPOTHESIS: a function nobody calls, which the linker drops; it accounts for the weak soInterpolation destructor that the
+// original has at this place.
+void deleteInterpolations(soInterpolation<Vec3f>* interpolations) {
+    delete[] interpolations;
+}
+
 soPostureModuleSimple::~soPostureModuleSimple() { }
 
 void soPostureModuleSimple::init(Vec3f* pos, float lr) {
@@ -23,11 +34,28 @@ void soPostureModuleSimple::init(Vec3f* pos, float lr) {
     initScale();
 }
 
+void soPostureModuleSimple::initPos(Vec3f* pos) {
+    // MATCH-ONLY: the original loads all three components before storing any.
+    float z, y, x;
+    x = pos->m_x;
+    y = pos->m_y;
+    z = pos->m_z;
+    m_pos.m_x = x;
+    m_pos.m_y = y;
+    m_pos.m_z = z;
+    m_prevPos.m_x = x;
+    m_prevPos.m_y = y;
+    m_prevPos.m_z = z;
+    _36.m_x = x;
+    _36.m_y = y;
+    _36.m_z = z;
+}
+
 void soPostureModuleSimple::begin() {
     m_prevPos = m_pos;
 }
 
-Vec3f soPostureModuleSimple::getPrevRoughPos() {
+Vec3f soPostureModuleSimple::getPrevRoughPos() const {
     return getPos();
 }
 
@@ -40,6 +68,19 @@ void soPostureModuleSimple::rewind() {
 
 void soPostureModuleSimple::turnBack() {
     m_pos = _36;
+}
+
+float soPostureModuleSimple::getScale() const {
+    return m_baseScale * m_moduleAccesser->getLinkModule().getLinkScale();
+}
+
+static inline void step(Vec3f& pos, const Vec3f& speed, float scale) {
+    pos += speed * scale;
+}
+
+// Moves the position by the vector rewind() keeps (the position change of the last frame) scaled by the argument.
+void soPostureModuleSimple::interpolate(float scale) {
+    step(m_pos, _48, scale);
 }
 
 void soPostureModuleSimple::fixRot() { }
@@ -83,81 +124,3 @@ void soPostureModuleSimple::initRot() { }
 void soPostureModuleSimple::initRot(u32 index) { }
 
 void soPostureModuleSimple::setPrevRoughPos(Vec3f* roughPos) { }
-
-// TODO: clean up, give variables real names
-namespace jj_25380 {
-extern "C" void initPos__21soPostureModuleSimpleFP5Vec3f(float* dst, const float* src) {
-    float c;
-    float b;
-    float a;
-    a = src[0];
-    b = src[1];
-    c = src[2];
-    dst[3] = a;
-    dst[4] = b;
-    dst[5] = c;
-    dst[6] = a;
-    dst[7] = b;
-    dst[8] = c;
-    dst[9] = a;
-    dst[10] = b;
-    dst[11] = c;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_25470 {
-class fn_27_25470Base {
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
-    virtual float getValue();
-    virtual void v32(); virtual void v33();
-};
-
-struct fn_27_25470Inner {
-    u8 pad[0x54];
-    fn_27_25470Base* m_54;
-};
-
-struct fn_27_25470Mid {
-    u8 pad[0xd8];
-    fn_27_25470Inner* m_d8;
-};
-
-struct fn_27_25470Outer {
-    u8 pad[0x8];
-    fn_27_25470Mid* m_08;
-    u8 pad2[0x3c - 0x0c];
-    float m_3c;
-};
-
-extern "C" {
-float fn_27_25470(const fn_27_25470Outer* self) {
-    return self->m_3c * self->m_08->m_d8->m_54->getValue();
-}
-}
-}
-
-
-
-// HYPOTHESIS: name and meaning (the linker map leaves this one unnamed): moves the position by the vector rewind() keeps
-// (the position change of the last frame) scaled by the argument. The view class only reaches the protected members.
-class soPostureModuleSimpleStep : public soPostureModuleSimple {
-public:
-    void step(float scale) {
-        Vec3f delta;
-        Vec3fScale(&delta, &_48, scale);
-        Vec3fAdd(&m_pos, &m_pos, &delta);
-    }
-};
-
-extern "C" void fn_27_254BC(soPostureModuleSimpleStep* self, float scale) {
-    self->step(scale);
-}

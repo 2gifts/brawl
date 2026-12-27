@@ -17647,7 +17647,7 @@ CC008000:WGPIPE
 27,1,25310:init__21soPostureModuleSimpleFP5Vec3ff
 27,1,25380:initPos__21soPostureModuleSimpleFP5Vec3f
 27,1,253B4:begin__21soPostureModuleSimpleFv
-27,1,253D0:getPrevRoughPos__21soPostureModuleSimpleFv
+27,1,253D0:getPrevRoughPos__21soPostureModuleSimpleCFv
 27,1,253E0:rewind__21soPostureModuleSimpleFv
 27,1,25454:turnBack__21soPostureModuleSimpleFv
 27,1,254F8:fixRot__21soPostureModuleSimpleFv

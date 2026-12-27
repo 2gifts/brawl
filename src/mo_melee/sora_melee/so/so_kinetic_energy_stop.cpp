@@ -9,6 +9,9 @@ public:
     virtual void updateEnergy(soModuleAccesser*);
     virtual ~soKineticEnergyStop();
     void setStopSpeed(float speed);
+    void setSpeedTarget(float x, float y) {
+        m_speedTarget = Vec2f(x, y);
+    }
     float m_stopSpeed;
 };
 
@@ -40,7 +43,7 @@ inline float Vec2f_length(const Vec2f& v) {
 }
 
 soKineticEnergyStop::soKineticEnergyStop() : m_stopSpeed(0.0f) {
-    m_speedTarget = Vec2f(0.0f, 0.0f);
+    setSpeedTarget(0.0f, 0.0f);
 }
 
 soKineticEnergyStop::~soKineticEnergyStop() { }

@@ -61,6 +61,16 @@ grStadiumVision::~grStadiumVision() {
     }
 }
 
+void grStadiumVision::setDisplay(bool display) {
+    m_isDisplay = display;
+    if (!m_isDisplay) {
+        for (int i = 0; i < 5; i++) {
+            m_message->changeMsgBuf(i);
+            m_message->clearMsgBuf();
+        }
+    }
+}
+
 // The text of the screen: a line for every picture, or the state of the fight (the players, the time and who leads).
 void grStadiumVision::update(float deltaFrame) {
     // MATCH-ONLY: the comma expression gives the pointer the register it has in the original.
@@ -324,14 +334,4 @@ void grStadiumVision::update(float deltaFrame) {
         }
     }
     grStadium::update(deltaFrame);
-}
-
-void grStadiumVision::setDisplay(bool display) {
-    m_isDisplay = display;
-    if (!m_isDisplay) {
-        for (int i = 0; i < 5; i++) {
-            m_message->changeMsgBuf(i);
-            m_message->clearMsgBuf();
-        }
-    }
 }
