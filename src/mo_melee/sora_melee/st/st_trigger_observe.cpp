@@ -684,7 +684,7 @@ struct Request {
 };
 
 extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern "C" char lbl_27_data_157C8[];
+extern "C" char __RTTI__15gfAreaRectangle[];
 extern "C" char __RTTI__6gfArea[];
 extern "C" void* lbl_27_bss_5780;
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
@@ -698,13 +698,13 @@ extern "C" void fn_27_235514(Self* self, Param* p, u32 flag) {
     Vec2 v0;
 
     if (self->v2()) {
-        if (__dynamic_cast(self->v2(), 0x44, lbl_27_data_157C8, __RTTI__6gfArea, 0)) {
+        if (__dynamic_cast(self->v2(), 0x44, __RTTI__15gfAreaRectangle, __RTTI__6gfArea, 0)) {
             float x0, y0, x1, y1;
             y0 = p->d; x0 = p->c;
             v0.x = x0; v0.y = y0;
             y1 = p->b + p->f; x1 = p->a + p->e;
             v1.y = y1; v1.x = x1;
-            setShape__15gfAreaRectangleFRC5Vec2fRC5Vec2f(__dynamic_cast(self->v2(), 0x44, lbl_27_data_157C8, __RTTI__6gfArea, 0), &v1, &v0);
+            setShape__15gfAreaRectangleFRC5Vec2fRC5Vec2f(__dynamic_cast(self->v2(), 0x44, __RTTI__15gfAreaRectangle, __RTTI__6gfArea, 0), &v1, &v0);
         }
     }
 

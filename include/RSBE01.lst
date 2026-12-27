@@ -36,6 +36,7 @@ CC008000:WGPIPE
 // Modding
 27,5,73648:g_commonSndGroupOverrideName
 27,5,736B0:g_commonSndGroupHeapLevels
+27,1,14FB50:__sinit_\ft_area_module_impl_cpp
 27,1,224AF4:getItemPac__5StageFPP9gfArchivePP9gfArchive6itKindiPP9gfArchivePP21itCustomizerInterface
 27,1,224B08:getDestroyBossParamCommon__5StageFUlii
 
@@ -22764,10 +22765,14 @@ CC008000:WGPIPE
 27,1,A6918:getEnviromentElementChecker__16soAreaModuleImplFv
 27,1,A6948:__ct__14soAreaInstanceFv
 27,1,A6978:__dt__14soAreaInstanceFv
+27,1,A6A54:init__14soAreaInstanceFRC5Vec2fUcP10soAreaDataQ25Heaps8HeapTypeR18gfAreaEventReciver
 27,1,A6BCC:destroy__14soAreaInstanceFv
 27,1,A6C74:setOwnerId__14soAreaInstanceFi
+27,1,A6C80:reset__14soAreaInstanceFP16soModuleAccesser
+27,1,A6DEC:update__14soAreaInstanceFP16soModuleAccesserb
 27,1,A756C:deactivate__14soAreaInstanceFv
 27,1,A7588:isFlags__14soAreaInstanceFUs
+27,1,A75A4:getGroup__14soAreaInstanceFv
 27,1,A75B0:getId__14soAreaInstanceFv
 27,1,A75D0:enable__14soAreaInstanceFbi
 27,1,A7610:setWhole__14soAreaInstanceFb
@@ -40605,7 +40610,9 @@ CC008000:WGPIPE
 27,5,15750:__RTTI__16soAreaModuleImpl
 27,5,15778:__RTTI__18gfAreaEventReciver
 27,5,157A0:__RTTI__12gfAreaCircle
+27,5,157C8:__RTTI__15gfAreaRectangle
 27,5,157D8:__RTTI__6gfArea
+27,5,157E0:__vt__14soAreaInstance
 27,5,15800:__RTTI__14soAreaInstance
 27,5,15808:__vt__34soAreaEnviromentElementCheckerImpl
 27,5,15890:__RTTI__34soAreaEnviromentElementCheckerImpl

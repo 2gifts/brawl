@@ -59,7 +59,7 @@ public:
     u32 m_id;
     u32 m_teamId;
     ShapeType m_shapeType;
-#ifdef SO_AREA_MODULE_IMPL_FULL
+#if defined(SO_AREA_MODULE_IMPL_FULL) || defined(SO_AREA_INSTANCE_UNIT)
     // The area module reads the category of the owner as a signed bit field of the whole word.
     union {
         struct {
@@ -95,6 +95,11 @@ public:
     // HYPOTHESIS: parameter types from the callee's register use; callers pass 0 or 1.
     gfArea(const Vec2f& pos, bool isRegist);
     ~gfArea();
+    void setPos(float x, float y) {
+        m_pos.m_x = x;
+        m_pos.m_y = y;
+        m_isNoDraw = true;
+    }
     void regist();
     void unRegist();
     void setEventReciver(gfAreaEventReciver* reciver);
@@ -114,6 +119,10 @@ public:
     Vec2f m_vertices[4];
 
     gfAreaRectangle(const Vec2f& pos, bool isRegist) : gfArea(pos, isRegist) { m_shapeType = Shape_Rectangle; }
+    gfAreaRectangle(const Vec2f& pos, bool isRegist, float width, float height) : gfArea(pos, isRegist) {
+        m_shapeType = Shape_Rectangle;
+        setShape(pos, Vec2f(width, height));
+    }
     // HYPOTHESIS: centre and full size, from the half-size corner setup.
     void setShape(const Vec2f& center, const Vec2f& size);
 
@@ -129,6 +138,10 @@ public:
     clCircle2D m_circle;
 
     gfAreaCircle(const Vec2f& pos, bool isRegist) : gfArea(pos, isRegist) { m_shapeType = Shape_Circle; }
+    gfAreaCircle(const Vec2f& pos, bool isRegist, float radius) : gfArea(pos, isRegist) {
+        m_shapeType = Shape_Circle;
+        setShape(pos, radius);
+    }
     void setShape(const Vec2f& center, float radius);
 
     virtual bool testIntersectShape(gfArea* other);

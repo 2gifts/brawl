@@ -1,3 +1,4 @@
+#define SO_ARRAY_VECTOR_NATIVE
 #define SO_AREA_ENVIROMENT_ELEMENT_CHECKER_IMPL_CT
 #include <types.h>
 #include <ft/fighter.h>
@@ -16,10 +17,8 @@
 #include <so/so_value_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
 
-// Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
-extern "C" {
-
-} // extern "C"
+// The contacts of one category, as indices into the contact log.
+typedef soArrayVector<s32, 32> ContactList;
 
 // One gimmick the fighter touches, with the term (ftAreaGimmickTerm::getTerm) that handles it.
 // HYPOTHESIS: field names (the type name comes from the map).
@@ -29,6 +28,16 @@ struct ftAreaModuleImpl::GimmickTermInfo {
     bool m_isContinue; // the lower priorities are still tried after this term
     u16 m_term;
 };
+
+// HYPOTHESIS: two static objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in this
+// file, they only make the static initializer of the file).
+struct ftAreaModuleImplMarker {
+    int m_a;
+    int m_b;
+    ftAreaModuleImplMarker(int a, int b) : m_a(a), m_b(b) { }
+};
+static ftAreaModuleImplMarker sMarkerA(0xFF, 0);
+static ftAreaModuleImplMarker sMarkerB(0xFF, 1);
 
 ftAreaModuleImpl::ftAreaModuleImpl(soModuleAccesser* acc, u8 category, void* instances,
                                    void* contactLogs, void* checker, void* winds,
@@ -40,25 +49,7 @@ ftAreaModuleImpl::ftAreaModuleImpl(soModuleAccesser* acc, u8 category, void* ins
       m_envChecker() {
 }
 
-// TODO: clean up, give variables real names
-namespace jj_14E050 {
-extern "C" {
-void* __dt__34soAreaEnviromentElementCheckerImplFv(void*, short);
-void* __dt__16soAreaModuleImplFv(void*, short);
-void __dl__FPv(void*);
-}
-
-extern "C" void* __dt__16ftAreaModuleImplFv(void* p, short memberDeleting) {
-    if (p) {
-        __dt__34soAreaEnviromentElementCheckerImplFv((char*)p + 0x4c, -1);
-        __dt__16soAreaModuleImplFv(p, 0);
-        if (memberDeleting > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
+ftAreaModuleImpl::~ftAreaModuleImpl() { }
 
 void ftAreaModuleImpl::setAreaData(soSet<soAreaData>* areas) {
     if (areas->m_size != 0) {
@@ -158,7 +149,7 @@ void ftAreaModuleImpl::check() {
     int contactCount = getContactLogCount();
     if (contactCount > 0) {
         soArrayVector<GimmickTermInfo, 32> gimmicks[4];
-        soArrayVector<s32, 32> contacts[5];
+        ContactList contacts[5];
         ftAreaAbnormalParam abnormals[2];
         for (s32 i = 0; i < contactCount; i++) {
             soAreaContactLog* contact = getContactLog(i);
@@ -411,11 +402,4 @@ void ftAreaModuleImpl::check() {
         }
     }
     soAreaModuleImpl::check();
-}
-
-// TODO: clean up, give variables real names
-namespace jj_14F050 {
-extern "C" u32 soGetSubKind__6WeaponFv(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0xb8);
-}
 }
