@@ -392,7 +392,7 @@ public:
     bool isExistLoseFighterResult(int unk, int kind) const;
     void createFighter(int entryId);
     void setControllerRumble(int entryId, int unk1, int unk2, u32 isOn, int unk3);
-    void setControllerRumbleAll(int unk1, int unk2, u32 isOn, int unk3);
+    void setControllerRumbleAll(int unk1, int unk2, bool isOn, int unk3);
     void stopControllerRumbleAll(int unk1, int unk2);
     bool isResourceRemoveSync() const;
     float getFighterCursorForceDispDistance() const;

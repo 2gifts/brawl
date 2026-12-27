@@ -1135,7 +1135,7 @@ void ftManager::setControllerRumble(int entryId, int unk1, int unk2, u32 isOn, i
     m_entryManager->getEntity(entryId)->m_input->getInput()->setRumble(unk3, unk1, unk2, flag);
 }
 
-void ftManager::setControllerRumbleAll(int unk1, int unk2, u32 isOn, int unk3) {
+void ftManager::setControllerRumbleAll(int unk1, int unk2, bool isOn, int unk3) {
     u8 flag = 0;
     if (isOn == 1) {
         flag |= 1;

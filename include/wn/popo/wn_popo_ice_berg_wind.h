@@ -59,5 +59,7 @@ public:
     virtual ~wnPopoIceBergWind() { }
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void updateNodeSRT();
+    void activate(int founderTaskId, int team, float lr, const Vec3f* capsuleOffset, const Vec3f* attackOffset2,
+                  const Vec3f* attackOffset1, float scaleX, float scaleY);
     void syncCapsuleSRT(int index, const Vec3f* offset);
 };

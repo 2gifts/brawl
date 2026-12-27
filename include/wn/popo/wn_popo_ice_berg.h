@@ -11,6 +11,9 @@
 #include <wn/wn_article_manage_module.h>
 #include <ft/builder/ft_module_accesser_builder.h>
 #include <so/link/so_link_event_presenter.h>
+#ifdef WN_KINETIC_MEDIATOR_LATE // BYTES: link order, the mediator template follows the accesser and builder templates
+#include <wn/wn_kinetic_mediator.h>
+#endif
 
 class wnPopoIceBergWind;
 
@@ -73,11 +76,12 @@ public:
 };
 static_assert(sizeof(wnPopoIceBergParamAccesser) == 0x64, "Ice berg parameter accesser extent");
 
-// One normal energy; the berg never changes its kinetic kind (the shared transactor does nothing).
+// One normal energy; the berg's own transactor handles kinetic changes, the shared one the rest.
 typedef soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<0, 1> >,
                    soTypeListNullType> wnPopoIceBergKineticEnergyTypeList;
-typedef soKineticTransactorInfo<wnKineticTransactor, wnKineticTransactor, wnKineticTransactor, soKineticTransactHelper>
-    wnPopoIceBergKineticTransactorInfo;
+class wnPopoIceBergKineticTransactor;
+typedef soKineticTransactorInfo<wnPopoIceBergKineticTransactor, wnKineticTransactor, wnKineticTransactor,
+                                soKineticTransactHelper> wnPopoIceBergKineticTransactorInfo;
 
 typedef soLineInvertHierarchy<wnPopoIceBergKineticEnergyTypeList, soInstancePool, soInstancePoolRoot>
     wnPopoIceBergKineticPools;
@@ -149,6 +153,8 @@ public:
     void activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, int heap);
     virtual void updateNodeSRT();
     virtual void processFixPosition();
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
+                                         soModuleAccesser* moduleAccesser);
     virtual void onDeactivate();
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     void syncCapsuleSRT(u32 index); // HYPOTHESIS: the argument is the attack index handed to the attack module.
