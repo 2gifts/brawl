@@ -14,7 +14,7 @@ public:
     virtual void notifyEventStartGame();
     // HYPOTHESIS: the argument is the signed corps member index.
     virtual void notifyEventDeadCorpsMember(int index);
-    virtual void notifyEventYoshiEgg();
+    virtual void notifyEventYoshiEgg(int num);
     virtual void notifyEventPikminBloom();
     // Called every frame; true once the event is decided (unk8/unkC receive the outcome, as Stage::isEventEnd writes them).
     virtual bool chechEventRule();
@@ -87,7 +87,7 @@ class stEventRuleYoshiEgg : public stEventRule {
 public:
     stEventRuleYoshiEgg();
     virtual ~stEventRuleYoshiEgg();
-    virtual void notifyEventYoshiEgg();
+    virtual void notifyEventYoshiEgg(int num);
     virtual bool chechEventRule();
 
     int m_count; // 0x10: two eggs decide the event

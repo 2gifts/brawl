@@ -530,9 +530,15 @@ class soArrayList : public soArray<T> {
 public:
     // Note that the call to clear() immediately overwrites a 0 to m_freeIndex, so
     // allocations begin at the start of the fixed internal array.
+#ifdef SO_ARRAY_LIST_OUT_OF_CLASS
+    // Opt-in: the constructor and the destructor are defined outside the class. The vtable and the weak copy of the
+    // destructor then come after those of the unit's own classes.
+    soArrayList();
+#else
     soArrayList() : m_freeIndex(End), m_topIndex(End), m_lastIndex(End) {
         clear();
     }
+#endif
 #ifdef SO_ARRAY_LIST_CTOR_FLAG
     // MATCH-ONLY: the Pikmin troops manager calls the list constructor from sora_melee with a zero second argument.
     soArrayList(s32 flag);
@@ -545,8 +551,6 @@ public:
     }
 #endif
 
-    virtual bool isNull() const;
-
     virtual T& at(s32 i);
 
     virtual const T& at(s32 i) const;
@@ -556,24 +560,26 @@ public:
 #ifdef SO_ARRAY_LIST_DTOR_EXTERN
     // BYTES: the Enemy unit calls the list destructor of sora_melee (no weak copy).
     virtual ~soArrayList();
+#elif defined(SO_ARRAY_LIST_OUT_OF_CLASS)
+    virtual ~soArrayList();
 #else
     virtual ~soArrayList() { }
 #endif
 
+    // Prepend elm to the list, if space is available
+    virtual void unshift(const T& elm);
+
     // Erase the element in the first position
     virtual void shift();
+
+    // Append elm to the list, if space is available
+    virtual void push(const T& elm);
 
     // Erase the element in the last position
     virtual void pop();
 
     // Erase all elements of the list, resetting the bitfields and linked list
     virtual void clear();
-
-    // Prepend elm to the list, if space is available
-    virtual void unshift(const T& elm);
-
-    // Append elm to the list, if space is available
-    virtual void push(const T& elm);
 
     // Insert elm at position i of the list, if i is in range and space is
     // available
@@ -589,6 +595,8 @@ public:
     // Starting at position pos, assign elm to consecutive elements, stopping
     // when either count or the end of the list has been reached
     virtual void set(s32 pos, const T& elm, s32 count);
+
+    virtual bool isNull() const;
 
     // TODO: check implicit generation by <wnPikminPikmin*, 10> for these two
 #ifdef SO_EFFECT_ENUMERATOR_OUT_OF_LINE
@@ -640,6 +648,16 @@ public:
     void eraseSubPublic(s32 idx) { eraseSub(idx); }
 #endif
 };
+
+#ifdef SO_ARRAY_LIST_OUT_OF_CLASS
+template <typename T, s32 C>
+soArrayList<T, C>::soArrayList() : m_freeIndex(End), m_topIndex(End), m_lastIndex(End) {
+    clear();
+}
+
+template <typename T, s32 C>
+soArrayList<T, C>::~soArrayList() { }
+#endif
 
 // Individual definitions permit explicit list member instantiations.
 // BYTES: split-unit weak-copy ownership: range units omit definitions owned by other reconstructed ranges.

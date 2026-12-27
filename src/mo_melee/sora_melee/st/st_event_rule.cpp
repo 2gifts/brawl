@@ -17,7 +17,7 @@ void stEventRule::notifyEventStartGame() { }
 
 void stEventRule::notifyEventDeadCorpsMember(int index) { }
 
-void stEventRule::notifyEventYoshiEgg() { }
+void stEventRule::notifyEventYoshiEgg(int num) { }
 
 void stEventRule::notifyEventPikminBloom() { }
 

@@ -16,7 +16,7 @@ public:
     virtual void notifyEventStartStage() { }
     virtual void notifyEventSetupCorps() { }
     virtual void notifyEventBeat(u32 playerIndex1, u32 playerIndex2) { }
-    virtual void notifyEventYoshiEgg() { }
+    virtual void notifyEventYoshiEgg(int num) { }
     virtual void notifyEventPikminBloom() { }
     virtual bool isFinishCheck();
 };

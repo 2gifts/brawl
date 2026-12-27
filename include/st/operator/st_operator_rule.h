@@ -99,7 +99,7 @@ public:
     virtual void notifyEventStartStage();
     virtual void notifyEventSetupCorps();
     virtual void notifyEventBeat(u32 playerIndex1, u32 playerIndex2);
-    virtual void notifyEventYoshiEgg();
+    virtual void notifyEventYoshiEgg(int num); // HYPOTHESIS: the change of the number of eggs (1 or -1)
     virtual void notifyEventPikminBloom();
     virtual void nortifyNetworkOtherNodeExit();
     virtual void networkWriteRanking() { }

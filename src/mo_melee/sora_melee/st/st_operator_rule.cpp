@@ -121,9 +121,9 @@ void stOperatorRule::notifyEventSetupCorps() { }
 
 void stOperatorRule::nortifyNetworkOtherNodeExit() { }
 
-void stOperatorRule::notifyEventYoshiEgg() {
+void stOperatorRule::notifyEventYoshiEgg(int num) {
     if (unk54) {
-        unk54->notifyEventYoshiEgg();
+        unk54->notifyEventYoshiEgg(num);
     }
 }
 
