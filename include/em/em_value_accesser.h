@@ -9,9 +9,6 @@
 // The Brawl header lists the same ids but includes it/em_archive.h for nothing.
 
 #include <StaticAssert.h>
-// The enemy's getExtendParamAccesser reads the module accesser it is handed (see so/so_value_accesser.h). This header
-// must come before any other header that includes so_value_accesser.h.
-#define SO_VALUE_ACCESSER_EXTEND_PARAM_TAKES_ACCESSER
 #include <so/so_value_accesser.h>
 #include <types.h>
 
@@ -117,7 +114,7 @@ public:
     emValueAccesser();
     virtual soParamAccesser* getExtendParamAccesser(soModuleAccesser* moduleAccesser);
     virtual ~emValueAccesser();
-    virtual float getVariableFloatCore(soModuleAccesser* moduleAccesser, u32, u32);
+    virtual float getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32, u32);
     virtual int getVariableIntCore(soModuleAccesser* moduleAccesser, u32, u32);
     virtual void* getVariableIndefiniteCore(soModuleAccesser* moduleAccesser, u32, u32);
     virtual float getConstantFloatCore(soModuleAccesser* moduleAccesser, u32, u32);

@@ -818,7 +818,7 @@ decideSwitch__24emSwitchDecideModuleImplFiP41soArrayContractibleTable<C12acCmdAr
 __sinit_\em_switch_decide_module_impl_cpp = .text:0x000213DC; // type:function size:0x48
 __ct__15emValueAccesserFv = .text:0x00021424; // type:function size:0x40
 getExtendParamAccesser__15emValueAccesserFP16soModuleAccesser = .text:0x00021464; // type:function size:0x34
-getVariableFloatCore__15emValueAccesserFP16soModuleAccesserUlUl = .text:0x00021498; // type:function size:0xC80
+getVariableFloatCore__15emValueAccesserFRC16soModuleAccesserUlUl = .text:0x00021498; // type:function size:0xC80
 getVariableIntCore__15emValueAccesserFP16soModuleAccesserUlUl = .text:0x00022118; // type:function size:0x2F4
 getVariableIndefiniteCore__15emValueAccesserFP16soModuleAccesserUlUl = .text:0x0002240C; // type:function size:0x74
 getConstantFloatCore__15emValueAccesserFP16soModuleAccesserUlUl = .text:0x00022480; // type:function size:0x2E0

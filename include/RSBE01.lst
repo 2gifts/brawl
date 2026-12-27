@@ -22305,7 +22305,7 @@ CC008000:WGPIPE
 27,1,8B348:updateEnergy__19soKineticEnergyStopFP16soModuleAccesser
 27,1,8B574:__ct__15soValueAccesserFi
 27,1,8B600:__dt__15soValueAccesserFv
-27,1,8B658:getVariableFloatCore__15soValueAccesserFP16soModuleAccesserUlUl
+27,1,8B658:getVariableFloatCore__15soValueAccesserFRC16soModuleAccesserUlUl
 27,1,8BC8C:getVariableIntCore__15soValueAccesserFP16soModuleAccesserUlUl
 27,1,8C01C:getDefaultLightSetIndex__5StageFv
 27,1,8C024:getVariableIndefiniteCore__15soValueAccesserFP16soModuleAccesserUlUl
@@ -27843,7 +27843,7 @@ CC008000:WGPIPE
 27,1,149D78:isExistAccesser__21ftExtendParamAccesserF6ftKind
 27,1,149E14:getParamIndefinite__21ftExtendParamAccesserFP16soModuleAccesserll
 27,1,149E1C:__ct__15ftValueAccesserFv
-27,1,149E90:getVariableFloatCore__15ftValueAccesserFP16soModuleAccesserUlUl
+27,1,149E90:getVariableFloatCore__15ftValueAccesserFRC16soModuleAccesserUlUl
 27,1,14B45C:getConstantIndefiniteCore__15ftValueAccesserFP16soModuleAccesserUlUl
 27,1,14B4B0:isControllerValueCore__15ftValueAccesserFP16soModuleAccesserUlUl
 27,1,14B548:__dt__15ftValueAccesserFv
@@ -33364,7 +33364,7 @@ CC008000:WGPIPE
 27,1,1DC8B0:__sinit_\wn_module_accesser_build_data_cpp
 27,1,1DC8D8:__ct__15wnValueAccesserFv
 27,1,1DC918:__dt__15wnValueAccesserFv
-27,1,1DC988:getVariableFloatCore__15wnValueAccesserFP16soModuleAccesserUlUl
+27,1,1DC988:getVariableFloatCore__15wnValueAccesserFRC16soModuleAccesserUlUl
 27,1,1DCAD0:getVariableIntCore__15wnValueAccesserFP16soModuleAccesserUlUl
 27,1,1DCAE4:getConstantFloatCore__15wnValueAccesserFP16soModuleAccesserUlUl
 27,1,1DCAFC:getConstantIntCore__15wnValueAccesserFP16soModuleAccesserUlUl
@@ -35429,7 +35429,7 @@ CC008000:WGPIPE
 27,1,26F500:deactivate__18ykEffectModuleImplFv
 27,1,26F504:activate__18ykEffectModuleImplFv
 27,1,26F508:__ct__15ykValueAccesserFv
-27,1,26F548:getExtendParamAccesser__15ykValueAccesserFv
+27,1,26F548:getExtendParamAccesser__15ykValueAccesserFP16soModuleAccesser
 27,1,26F554:__dt__15ykValueAccesserFv
 27,1,26F5AC:__sinit_\yk_value_accesser_cpp
 27,1,26F604:create__15grGimmickLadderFsPCc
@@ -37037,7 +37037,7 @@ CC008000:WGPIPE
 27,1,2BF344:updateEnergy__19itKineticEnergyStopFP16soModuleAccesser
 27,1,2BF618:updateEnergy__19itKineticEnergyStopFP16soModuleAccesserf
 27,1,2BF61C:__ct__15itValueAccesserFv
-27,1,2BF668:getVariableFloatCore__15itValueAccesserFP16soModuleAccesserUlUl
+27,1,2BF668:getVariableFloatCore__15itValueAccesserFRC16soModuleAccesserUlUl
 27,1,2C0280:getConstantFloatCore__15itValueAccesserFP16soModuleAccesserUlUl
 27,1,2C06D8:getConstantIndefiniteCore__15itValueAccesserFP16soModuleAccesserUlUl
 27,1,2C0830:__dt__15itValueAccesserFv
@@ -42703,7 +42703,7 @@ CC008000:WGPIPE
 27,6,6010:g_ykValueAccesser
 27,6,6A34:g_ftItemEnabled
 27,6,714C:g_itDamageEffectorImpl
-27,6,71C8:itValueAccesserGlobalStorage
+27,6,71C8:g_itValueAccesser
 27,6,734C:g_ftMarioStatusUniqProcessSpecialHi
 27,6,73BC:g_ftDonkeyStatusUniqProcessSpecialNAttack
 27,6,73CC:g_ftLinkStatusUniqProcessSpecialBow
@@ -45458,7 +45458,7 @@ CC008000:WGPIPE
 41,1,213DC:__sinit_\em_switch_decide_module_impl_cpp
 41,1,21424:__ct__15emValueAccesserFv
 41,1,21464:getExtendParamAccesser__15emValueAccesserFP16soModuleAccesser
-41,1,21498:getVariableFloatCore__15emValueAccesserFP16soModuleAccesserUlUl
+41,1,21498:getVariableFloatCore__15emValueAccesserFRC16soModuleAccesserUlUl
 41,1,22118:getVariableIntCore__15emValueAccesserFP16soModuleAccesserUlUl
 41,1,2240C:getVariableIndefiniteCore__15emValueAccesserFP16soModuleAccesserUlUl
 41,1,22480:getConstantFloatCore__15emValueAccesserFP16soModuleAccesserUlUl
