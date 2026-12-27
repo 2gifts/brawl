@@ -40,6 +40,9 @@ public:
     virtual void addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);
+#ifdef FT_LINK_ORDER_CTOR_FIRST // BYTES, link order: written out, its weak copy comes before the energy manager's
+    virtual ~soKineticModuleGenericImpl() { }
+#endif
     soKineticMediator* m_mediator; // +0x2c
 };
 

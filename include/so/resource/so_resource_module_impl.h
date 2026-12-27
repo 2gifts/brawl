@@ -1,3 +1,7 @@
+#ifdef SO_RESOURCE_FWD // ft/builder/ft_class_order.h: the class definitions come later in the fighter units
+class soResourceModule;
+class soResourceModuleImpl;
+#else
 // Local BrawlHeaders shadow: binary files are raw data, not graphics resource handles.
 #pragma once
 
@@ -122,3 +126,4 @@ public:
 static_assert(sizeof(soResourceModuleNull) == 0xC, "Class is the wrong size!");
 
 extern soResourceModuleNull g_soResourceModuleNull;
+#endif
