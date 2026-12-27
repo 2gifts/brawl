@@ -1986,7 +1986,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_ganon/ft_ganon_status_uniq_process_special_hi_throw.cpp"),
             Object(Matching, "mo_fighter/ft_ganon/ft_ganon_status_uniq_process_special_s.cpp"),
             Object(Matching, "mo_fighter/ft_ganon/ft_ganon_status_uniq_process_ganon_kick.cpp"),
-            Object(NonMatching, "mo_fighter/ft_ganon/ft_ganon.cpp"),
+            Object(Matching, "mo_fighter/ft_ganon/ft_ganon.cpp"),
             Object(Matching, "mo_fighter/ft_ganon/ft_ganon_status_uniq_process_final.cpp"),
             Object(Matching, "mo_fighter/ft_ganon/ft_ganon_kinetic_transactor.cpp"),
         ],

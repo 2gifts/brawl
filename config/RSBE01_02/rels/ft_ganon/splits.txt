@@ -14,6 +14,9 @@ global_destructor_chain.c:
 mo_fighter/ft_ganon/ft_ganon.cpp:
 	.text       start:0x00000070 end:0x0000C2F4
 	.ctors      start:0x00000000 end:0x00000004
+	.rodata     start:0x00000000 end:0x00000010
+	.data       start:0x00000000 end:0x00006168
+	.bss        start:0x00000008 end:0x00000138
 
 mo_fighter/ft_ganon/ft_ganon_status_uniq_process_special_hi_cling.cpp:
 	.text       start:0x0000C2F4 end:0x0000C46C
