@@ -8136,7 +8136,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_tengan/st_tengan.cpp"),
+            Object(Matching, "mo_stage/st_tengan/st_tengan.cpp"),
             Object(Matching, "mo_stage/st_tengan/gr_tengan.cpp"),
             Object(Matching, "mo_stage/st_tengan/gr_tengan_bg.cpp"),
             Object(Matching, "mo_stage/st_tengan/gr_tengan_floor.cpp"),
