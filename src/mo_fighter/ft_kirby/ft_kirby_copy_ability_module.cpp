@@ -182,8 +182,7 @@ void ftKirbyCopyAbilityModule::disposeCopyAbilityAll() {
 
 void ftKirbyCopyAbilityModule::disposeCopyAbility(int copyKind) {
     if (m_mediator.hasGroup(copyKind)) {
-        OSReport("disposeCopyAbility %d 
-", copyKind);
+        OSReport("disposeCopyAbility %d \n", copyKind);
         const ftKirbyCopyAbilityInfo* info = getCopyAbilityInfo(copyKind);
         for (s32 i = 0; i < info->count; i++) {
             s32 articleId = info->getWeaponInfo(i).articleId;
@@ -407,10 +406,12 @@ void ftKirbyCopyAbilityModule::prepareCopyAbility(int copyKind) {
             HeapType instanceHeap = m_moduleAccesser->getHeapModule().getInstanceHeap();
             HeapType nwModelHeap = dynamic_cast<ftKirby&>(*m_moduleAccesser->m_stageObject).m_nwModelHeap;
             m_moduleAccesser->getHeapModule().setInstanceHeap(nwModelHeap);
+            // BYTES: the direct pointer load after setInstanceHeap keeps the model heap in its original register.
+            soHeapModule* ownerHeap = static_cast<soHeapModule*>(m_moduleAccesser->m_enumerationStart->m_heapModule);
             wnClassInfo::getClassInfo(weaponKind)->createArray(num, nwModelHeap, articleId,
                 ftKirbyArticleBuildInfo(ftKirbyArticleKind(m_moduleAccesser->m_stageObject->soGetKind(),
                                                            m_moduleAccesser->m_stageObject->soGetSubKind()),
-                                        &m_moduleAccesser->getHeapModule()),
+                                        ownerHeap),
                 &articles);
             m_moduleAccesser->getHeapModule().setInstanceHeap(instanceHeap);
             m_mediator.entryRange(copyKind, articleId, &articles);

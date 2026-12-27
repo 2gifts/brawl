@@ -17,18 +17,15 @@ class ftMetaknightKineticTransactor : public ftKineticTransactor {
 #else
 class ftMetaknightKineticTransactor {
 #endif
-    // MATCH-ONLY: retain the native write even when a generic mode hook ignores its result.
-    static void initializeResult(bool* result) {
-        volatile bool* storage = result;
-        *storage = false;
-    }
+    // BYTES: a value-initialized result retains the zero byte even for a hook that ignores it.
+    // The single-element array passes a writable pointer for the duration of the call.
+    struct Result {
+        bool handled[1];
+    };
 
-    // MATCH-ONLY: native mode hooks retain an otherwise unused false result.
     template <int Mode, typename Energy>
     static void updateMode(Energy* energy, soModuleAccesser* acc) {
-        bool result;
-        initializeResult(&result);
-        ftMetaknightEnergyModeUpdate<Mode, Energy>::update(energy, &result, acc);
+        ftMetaknightEnergyModeUpdate<Mode, Energy>::update(energy, Result().handled, acc);
     }
 
 public:
@@ -40,7 +37,6 @@ public:
     static void updateEnergySub4(ftKineticEnergyController*, bool*, soModuleAccesser*);
     static void updateEnergySub5(ftKineticEnergyMotion*, bool*, soModuleAccesser*);
 
-    // MATCH-ONLY: updateMode retains the native dead result slots.
     template <typename Energy>
     static void updateEnergy(Energy* energy, soModuleAccesser* moduleAccesser) {
         if (moduleAccesser->getKineticModule().getKineticType() <= 0x63) {
@@ -137,8 +133,10 @@ template <> struct ftMetaknightEnergyModeUpdate<0x6a, ftKineticEnergyController>
     }
 };
 
-template <> struct ftMetaknightEnergyModeUpdate<0x6b, ftKineticEnergyMotion> {
-    static void update(ftKineticEnergyMotion* energy, bool* result, soModuleAccesser* moduleAccesser) {
-        ftMetaknightKineticTransactor::updateEnergySub5(energy, result, moduleAccesser);
-    }
-};
+// BYTES: this hook uses the mode result directly. Passing it through another inline layer
+// moves the initialization ahead of the motion argument.
+template <>
+inline void ftMetaknightKineticTransactor::updateMode<0x6b, ftKineticEnergyMotion>(
+    ftKineticEnergyMotion* energy, soModuleAccesser* acc) {
+    updateEnergySub5(energy, Result().handled, acc);
+}

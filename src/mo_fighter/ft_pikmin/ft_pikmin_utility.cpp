@@ -1,3 +1,4 @@
+#define MT_VEC3F_ADD_OPERAND_ORDER_REGS // BYTES: the position sum keeps its inputs in operand order.
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_PIKMIN_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
@@ -108,31 +109,66 @@ int ftPikminUtility::getPikminOwnerCondition(soModuleAccesser* moduleAccesser, f
     return 0;
 }
 
-// The statuses that keep the Pikmin hidden around Olimar.
-// HYPOTHESIS: the status numbers.
-bool ftPikminUtility::isHideOrderOwnerCondition(int statusKind) {
-    switch (statusKind) {
-    case 0x73:
-    case 0x74:
-    case 0x75:
-    case 0x80:
-    case 0x81:
-    case 0x92:
-    case 0x93:
-    case 0x94:
-    case 0xc0:
-    case 0xc2:
-        return true;
+// Pikmin: the Pikmin thrown or pulled out of the ground. Under the pull-out statuses the Pikmin starts at the offset in front of
+// Olimar and is pulled up at the rate of the motion.
+// HYPOTHESIS: the status numbers (0x10e and 0x112 pull out), the meaning of the constants 0xfa0/0xfa1 and of the unknown arguments.
+bool ftPikminUtility::activeArticle(wnPikminPikmin* article, soModuleAccesser* moduleAccesser) {
+    soTeamModule* teamModule;
+    float pullOutMotRate = 1.0f;
+    Vec3f offset(0.0f, 0.0f, 0.0f);
+    int initStatus = 0;
+    if (moduleAccesser->getStatusModule().getStatusKind() == 0x112 || moduleAccesser->getStatusModule().getStatusKind() == 0x10e) {
+        pullOutMotRate = ftPikminTransactor::getPullOutMotRate(moduleAccesser);
+        moduleAccesser->getWorkManageModule().setFloat(pullOutMotRate, 0x21000004);
+        float offsetY = soValueAccesser::getConstantFloat(moduleAccesser, 0xfa1, 0);
+        float offsetX = soValueAccesser::getConstantFloat(moduleAccesser, 0xfa0, 0);
+        offset.m_x = offsetX;
+        offset.m_y = offsetY;
+        offset.m_z = 0.0f;
+        initStatus = 3;
     }
-    return false;
+    int variation = ftPikminTransactor::getPikminVariation(moduleAccesser);
+    ftPikmin* pikmin = dynamic_cast<ftPikmin*>(&moduleAccesser->getStageObject());
+    if (variation != -1 && pikmin != NULL) {
+        if (moduleAccesser->getPostureModule().getLr() < 0.0f) {
+            offset.m_x = -offset.m_x;
+        }
+        Vec3f position = moduleAccesser->getPostureModule().getPos() + offset;
+        // MATCH-ONLY: the same-type cast gives the team pointer a separate lifetime across the argument calls.
+        teamModule = static_cast<soTeamModule*>(&moduleAccesser->getTeamModule());
+        soStatusModule& statusModule = moduleAccesser->getStatusModule();
+        soPostureModule& posture = moduleAccesser->getPostureModule();
+        soResourceModule& resources = moduleAccesser->getResourceModule();
+        article->activate(variation, &position, moduleAccesser->getStageObject().getTaskId(),
+                          resources.getResourceIdAccesser()->getMdlResId(), teamModule->getTeam()->getNo(), posture.getLr(),
+                          initStatus, pullOutMotRate, statusModule.getStatusKind() == 0x10e, teamModule->getTeam()->get2nd(),
+                          moduleAccesser->getParamCustomizeModule().getAttackPowerMulScale());
+        pikmin->addPikmin(article);
+    }
+    return true;
 }
 
-// MATCH-ONLY: the REL carries its own copy of the lazy singleton getter.
-soCollisionManager* soCollisionManager::getInstance() {
-    if (g_soCollisionManager == NULL) {
-        g_soCollisionManager = new (Heaps::System) soCollisionManager;
-    }
-    return g_soCollisionManager;
+// End of Day: the Dolfin starts at Olimar's position.
+bool ftPikminUtility::activeArticle1(wnPikminDolfin* article, soModuleAccesser* moduleAccesser) {
+    Fighter& fighter = dynamic_cast<Fighter&>(moduleAccesser->getStageObject());
+    Vec3f position = moduleAccesser->getPostureModule().getPos();
+    soResourceModule& resources = moduleAccesser->getResourceModule();
+    int founderTaskId = moduleAccesser->getStageObject().m_taskId;
+    article->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), fighter.getOwner()->getTeam(), &position);
+    return true;
+}
+
+// The Pikmin Chain: the Pikmin held in hand take part, and it starts on the ground only while Olimar stands on it.
+bool ftPikminUtility::activeArticle2(wnPikminChain* article, soModuleAccesser* moduleAccesser) {
+    int founderTaskId;
+    ftPikmin& pikmin = dynamic_cast<ftPikmin&>(moduleAccesser->getStageObject());
+    soSituationModule& situation = moduleAccesser->getSituationModule();
+    soPostureModule& posture = moduleAccesser->getPostureModule();
+    soResourceModule& resources = moduleAccesser->getResourceModule();
+    founderTaskId = moduleAccesser->getStageObject().m_taskId;
+    article->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), pikmin.getOwner()->getTeam(), posture.getLr(),
+                      situation.getKind() == 0, pikmin.getTroops().getHoldPikminNum());
+    return true;
 }
 
 // The collision log group that the fighter keeps in its work area (0x10000042) is released together with its references.
@@ -145,12 +181,12 @@ void ftPikminUtility::unRefLogGroup(soModuleAccesser* moduleAccesser) {
     }
 }
 
-// The stage object is the Pikmin fighter: its hold Pikmin are reduced into the line.
-void ftPikminUtility::reducePikminAllHelper(StageObject* stageObject) {
-    ftPikmin* pikmin = dynamic_cast<ftPikmin*>(stageObject);
-    if (pikmin != NULL) {
-        pikmin->reducePikminAll();
+// MATCH-ONLY: the REL carries its own copy of the lazy singleton getter.
+soCollisionManager* soCollisionManager::getInstance() {
+    if (g_soCollisionManager == NULL) {
+        g_soCollisionManager = new (Heaps::System) soCollisionManager;
     }
+    return g_soCollisionManager;
 }
 
 // The option byte stored next to the condition in every owner info: what Olimar does this frame, as bits.
@@ -232,62 +268,29 @@ void ftPikminUtility::getPikminOwnerOptionInfo(u8* option, soModuleAccesser* mod
     }
 }
 
-// Pikmin: the Pikmin thrown or pulled out of the ground. Under the pull-out statuses the Pikmin starts at the offset in front of
-// Olimar and is pulled up at the rate of the motion.
-// HYPOTHESIS: the status numbers (0x10e and 0x112 pull out), the meaning of the constants 0xfa0/0xfa1 and of the unknown arguments.
-bool ftPikminUtility::activeArticle(wnPikminPikmin* article, soModuleAccesser* moduleAccesser) {
-    float pullOutMotRate = 1.0f;
-    Vec3f offset(0.0f, 0.0f, 0.0f);
-    int initStatus = 0;
-    if (moduleAccesser->getStatusModule().getStatusKind() == 0x112 || moduleAccesser->getStatusModule().getStatusKind() == 0x10e) {
-        pullOutMotRate = ftPikminTransactor::getPullOutMotRate(moduleAccesser);
-        moduleAccesser->getWorkManageModule().setFloat(pullOutMotRate, 0x21000004);
-        float offsetY = soValueAccesser::getConstantFloat(moduleAccesser, 0xfa1, 0);
-        float offsetX = soValueAccesser::getConstantFloat(moduleAccesser, 0xfa0, 0);
-        offset.m_x = offsetX;
-        offset.m_y = offsetY;
-        offset.m_z = 0.0f;
-        initStatus = 3;
+// The stage object is the Pikmin fighter: its hold Pikmin are reduced into the line.
+void ftPikminUtility::reducePikminAllHelper(StageObject* stageObject) {
+    ftPikmin* pikmin = dynamic_cast<ftPikmin*>(stageObject);
+    if (pikmin != NULL) {
+        pikmin->reducePikminAll();
     }
-    int variation = ftPikminTransactor::getPikminVariation(moduleAccesser);
-    ftPikmin* pikmin = dynamic_cast<ftPikmin*>(&moduleAccesser->getStageObject());
-    if (variation != -1 && pikmin != NULL) {
-        if (moduleAccesser->getPostureModule().getLr() < 0.0f) {
-            offset.m_x = -offset.m_x;
-        }
-        Vec3f position = moduleAccesser->getPostureModule().getPos() + offset;
-        soTeamModule& teamModule = moduleAccesser->getTeamModule();
-        soStatusModule& statusModule = moduleAccesser->getStatusModule();
-        soPostureModule& posture = moduleAccesser->getPostureModule();
-        soResourceModule& resources = moduleAccesser->getResourceModule();
-        article->activate(variation, &position, moduleAccesser->getStageObject().getTaskId(),
-                          resources.getResourceIdAccesser()->getMdlResId(), teamModule.getTeam()->getNo(), posture.getLr(),
-                          initStatus, pullOutMotRate, statusModule.getStatusKind() == 0x10e, teamModule.getTeam()->get2nd(),
-                          moduleAccesser->getParamCustomizeModule().getAttackPowerMulScale());
-        pikmin->addPikmin(article);
-    }
-    return true;
 }
 
-// End of Day: the Dolfin starts at Olimar's position.
-bool ftPikminUtility::activeArticle1(wnPikminDolfin* article, soModuleAccesser* moduleAccesser) {
-    Fighter& fighter = dynamic_cast<Fighter&>(moduleAccesser->getStageObject());
-    Vec3f position = moduleAccesser->getPostureModule().getPos();
-    soResourceModule& resources = moduleAccesser->getResourceModule();
-    int founderTaskId = moduleAccesser->getStageObject().m_taskId;
-    article->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), fighter.getOwner()->getTeam(), &position);
-    return true;
-}
-
-// The Pikmin Chain: the Pikmin held in hand take part, and it starts on the ground only while Olimar stands on it.
-bool ftPikminUtility::activeArticle2(wnPikminChain* article, soModuleAccesser* moduleAccesser) {
-    int founderTaskId;
-    ftPikmin& pikmin = dynamic_cast<ftPikmin&>(moduleAccesser->getStageObject());
-    soSituationModule& situation = moduleAccesser->getSituationModule();
-    soPostureModule& posture = moduleAccesser->getPostureModule();
-    soResourceModule& resources = moduleAccesser->getResourceModule();
-    founderTaskId = moduleAccesser->getStageObject().m_taskId;
-    article->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), pikmin.getOwner()->getTeam(), posture.getLr(),
-                      situation.getKind() == 0, pikmin.getTroops().getHoldPikminNum());
-    return true;
+// The statuses that keep the Pikmin hidden around Olimar.
+// HYPOTHESIS: the status numbers.
+bool ftPikminUtility::isHideOrderOwnerCondition(int statusKind) {
+    switch (statusKind) {
+    case 0x73:
+    case 0x74:
+    case 0x75:
+    case 0x80:
+    case 0x81:
+    case 0x92:
+    case 0x93:
+    case 0x94:
+    case 0xc0:
+    case 0xc2:
+        return true;
+    }
+    return false;
 }

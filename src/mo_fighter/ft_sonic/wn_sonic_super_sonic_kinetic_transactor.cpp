@@ -1,9 +1,9 @@
 // MATCH-ONLY: built without FT_MODULE_BUILDER (configure.py): the module-builder header layouts change the inlined soKineticEnergy destructors here.
 // MATCH-ONLY: native final-move updates call the scalar Vec2 assignment.
 #define MT_VEC2F_ASSIGN_NOINLINE
-// BYTES: the energy reset expands soKineticEnergyNormal's five-vector constructor (and the base one) inline, which the
-// header does only under this switch.
+// BYTES: inline the base constructor and use this unit's normal energy constructor and assignment below.
 #define FT_KINETIC_STOP_IMPLEMENTATION
+#define WN_KINETIC_NORMAL_EXTERN
 // BYTES: the destructor of the base energy is a call here (the temporary energy of the reset stays on the stack).
 #define SO_KINETIC_ENERGY_DTOR_EXTERN
 #include <wn/sonic/wn_sonic_super_sonic_kinetic_transactor.h>
@@ -12,6 +12,29 @@
 #include <so/so_value_accesser.h>
 #include <so/controller/so_controller_impl.h>
 #include <math.h>
+
+// BYTES: constructing the five vectors in place lets MWCC form the temporary's address at destruction.
+inline soKineticEnergyNormal::soKineticEnergyNormal(const Vec2f& speed, const Vec2f& accel, const Vec2f& target,
+                                                   const Vec2f& brake, const Vec2f& limit, bool unk30, bool friction)
+    : soKineticEnergy(false), m_speed(speed), m_accel(accel), m_speedTarget(target), m_brake(brake), m_speedLimit(limit) {
+    m_unk30 = unk30;
+    m_considerGroundFriction = friction;
+    m_unk32 = true;
+}
+
+// MATCH-ONLY: as in so_kinetic_energy_normal.h, the assignment copies each vector as two words.
+inline soKineticEnergyNormal& soKineticEnergyNormal::operator=(const soKineticEnergyNormal& other) {
+    soKineticEnergy::operator=(other);
+    Vec2f::copy(m_speed, other.m_speed);
+    Vec2f::copy(m_accel, other.m_accel);
+    Vec2f::copy(m_speedTarget, other.m_speedTarget);
+    Vec2f::copy(m_brake, other.m_brake);
+    Vec2f::copy(m_speedLimit, other.m_speedLimit);
+    m_unk30 = other.m_unk30;
+    m_considerGroundFriction = other.m_considerGroundFriction;
+    m_unk32 = other.m_unk32;
+    return *this;
+}
 
 // The original family owns these finite-value and near-zero helpers.
 // HYPOTHESIS: public spelling is map-derived; behavior is proved by both callers.
