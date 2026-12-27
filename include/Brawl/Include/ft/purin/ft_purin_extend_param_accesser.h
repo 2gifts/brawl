@@ -72,7 +72,7 @@ struct ftPurinExtendParamClass3 {
 // TODO: Match without the const_cast hack
 // TODO: UBFIX endianness
 
-class ftPurinExtendParamAccesser : public ftExtendParamAccesserEx<3999, 49, 24999, 4> {
+class ftPurinExtendParamAccesser : public ftExtendParamAccesserEx<3999, 49, 23999, 4> {
     const ftPurinExtendParamClass1* group1(const u8* base) {
         return *(ftPurinExtendParamClass1* const*)(base + OffsetExt1);
     }
@@ -102,6 +102,7 @@ public:
     virtual ~ftPurinExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
+        ftExtendParamAccesserEx::setup(extData);
         for (s32 i = 0; i < NumVariations; i++) {
             m_floats[i][0] = &group1(extData)->unk8;
             m_floats[i][1] = &group1(extData)->unkC;
