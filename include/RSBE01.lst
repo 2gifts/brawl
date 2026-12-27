@@ -39837,6 +39837,8 @@ CC008000:WGPIPE
 27,5,32A8:__RTTI__46soEventUnitWrapper<24soSituationEventObserver>
 27,5,33B0:__vt__17soSituationModule
 27,5,33F0:__RTTI__17soSituationModule
+27,5,3418:__vt__26soArrayVector<8clTarget,7>
+27,5,34F8:__RTTI__26soArrayVector<8clTarget,7>
 27,5,3500:__vt__32soArrayVectorAbstract<8clTarget>
 27,5,35D0:__RTTI__32soArrayVectorAbstract<8clTarget>
 27,5,3608:__RTTI__18soArray<8clTarget>

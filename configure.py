@@ -5940,7 +5940,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/situation/so_situation_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/collision/so_collision.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_group.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/collision/so_collision_attack_part.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_attack_part.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/collision/so_collision_attack_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_hit_part.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_dt_vec_11soShakeTerm_1_C9A14.cpp"),
