@@ -197,9 +197,10 @@ protected:
     inline soGimmickTruckEventArgs(Gimmick::EventKind eventKind, int sendID, Vec3f pos, Vec2f stick) : soGimmickEventArgs(eventKind, sendID), m_pos(pos), m_stick(stick) {};
 };
 struct soGimmickTruckEventArgs_In : soGimmickTruckEventArgs {
-    inline soGimmickTruckEventArgs_In(Vec3f pos) : soGimmickTruckEventArgs(Gimmick::Truck_Event_In, 0, pos) {};
+    inline soGimmickTruckEventArgs_In(const Vec3f& pos) : soGimmickTruckEventArgs(Gimmick::Truck_Event_In, 0, pos) {};
 };
 struct soGimmickTruckEventArgs_Ride : soGimmickTruckEventArgs {
+    inline soGimmickTruckEventArgs_Ride() : soGimmickTruckEventArgs(Gimmick::Truck_Event_Ride, 0, Vec3f(0, 0, 0)) {};
     inline soGimmickTruckEventArgs_Ride(Vec2f stick) : soGimmickTruckEventArgs(Gimmick::Truck_Event_Ride, 0, Vec3f(0, 0, 0), stick) {};
 };
 struct soGimmickTruckEventArgs_Exit : soGimmickTruckEventArgs {
