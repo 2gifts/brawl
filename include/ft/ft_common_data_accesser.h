@@ -141,7 +141,9 @@ struct ftDataCommon {
         struct {
             float* rabbitCapScale; // HYPOTHESIS: per-attribute multipliers of the rabbit cap customize
             float* metalScale; // HYPOTHESIS: per-attribute multipliers of the metal customize
-            u8 unk40[8];
+            u8 unk40[4];
+            // 0x44: read by ftLogPatternModule: entry 0 is the bonus of a fresh attack, entry i + 1 the penalty of queue slot i.
+            float* patternMuls;
         };
     };
 #ifdef FT_FIGHTER_FIELDS

@@ -228,7 +228,7 @@ public:
     float m_fighterDeadEffectSizeRate;
     float m_enemyDeadEffectSizeRate;
     // B8
-    u32 unkB8;
+    int m_soundGroupHandle; // HYPOTHESIS: the name; stLoaderStageSe stores what loadSoundGroup returned
     // BC
     Vec3f* m_pokeTrainerPos;
     // C0

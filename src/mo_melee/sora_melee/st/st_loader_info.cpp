@@ -27,7 +27,7 @@ stLoaderInfo::stLoaderInfo()
 stLoaderInfo::~stLoaderInfo() { }
 
 void stLoaderInfo::processBegin() {
-    if ((u8)_0x45[1] != 0) {
+    if (m_isRequested) {
         switch (m_state) {
             case 0:
                 m_state = 1;
@@ -46,14 +46,14 @@ void stLoaderInfo::processBegin() {
                 m_state = 3;
             case 3:
                 if (m_resourceType != m_reqResourceType || m_isOnline != m_reqIsOnline ||
-                    m_resourceSub != m_reqResourceSub || (u8)_0x45[2] == 1) {
+                    m_resourceSub != m_reqResourceSub || m_isLockRequested == true) {
                     m_state = 5;
                 }
                 break;
             case 5:
                 removeEntity();
                 fn_800DBD3C(g_IfMngr);
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else {
                     m_state = 0;

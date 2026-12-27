@@ -28,7 +28,7 @@ stLoaderInfoAdventure::stLoaderInfoAdventure() : m_archive(NULL), m_loader(NULL)
 stLoaderInfoAdventure::~stLoaderInfoAdventure() { }
 
 void stLoaderInfoAdventure::processBegin() {
-    if ((u8)_0x45[1] != 0) {
+    if (m_isRequested) {
         IfAdvMngr* advMngr = g_IfAdvMngr;
         gmAdvData* advData = g_GameGlobal->m_advData;
         if (getAdvMode(advData) != 2) {
@@ -36,7 +36,7 @@ void stLoaderInfoAdventure::processBegin() {
         }
         switch (m_state) {
             case 0:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     break;
                 }
                 if (m_commonLoader != NULL && !m_commonLoader->isLoad()) {
@@ -78,7 +78,7 @@ void stLoaderInfoAdventure::processBegin() {
                 }
                 break;
             case 3:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 5;
                 }
                 break;
@@ -95,7 +95,7 @@ void stLoaderInfoAdventure::processBegin() {
                         m_loader = NULL;
                     }
                 }
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else {
                     m_state = 0;

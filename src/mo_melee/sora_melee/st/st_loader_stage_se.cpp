@@ -4,20 +4,18 @@
 #include <st/stage.h>
 #include <types.h>
 
-// A stage id (or the upper bytes of one) and the sound group of the stages with that id.
-struct stLoaderSeGroupEntry {
-    u32 m_stageId;
-    int m_groupId;
+// The sound group of every melee stage kind (srStageKind; -1: none).
+static int sStageGroupIds[] = {
+    -1, -1, -1, 0x4D, 0x4E, 0x4F, 0x50, 0x51, // 0x00
+    0x52, 0x53, -1, 0x55, 0x56, 0x4C, 0x57, -1, // 0x08
+    -1, -1, -1, 0x58, 0x59, 0x5A, 0x5B, 0x5C, // 0x10
+    0x5D, 0x5E, -1, -1, 0x5F, 0x60, 0x61, 0x62, // 0x18
+    0x63, 0x64, 0x65, 0x66, 0x67, 0x68, -1, -1, // 0x20
+    -1, -1, -1, 0x6A, 0x70, 0x6C, 0x6E, -1, // 0x28
+    0x6D, 0x6F, 0x6B, 0x54, 0x73, 0x69, -1, -1, // 0x30
+    0x74, 0x75, // 0x38
 };
 
-// HYPOTHESIS: the sound group of every melee stage kind (0x3A entries), and the Subspace stage tables (ended by an id of
-// -1); defined in this unit, not transcribed yet.
-extern const int lbl_27_data_4DB80[0x3A];
-extern const stLoaderSeGroupEntry lbl_27_rodata_3A30[];
-extern const stLoaderSeGroupEntry lbl_27_rodata_3CD0[];
-
-// BYTES: the derived loaders call these constructors and destructors out of line.
-#pragma dont_inline on
 stLoaderStageSe::stLoaderStageSe() : stLoader("StLoaderStageSe") {
     m_groupHandle = -1;
     m_groupId = -1;
@@ -25,23 +23,22 @@ stLoaderStageSe::stLoaderStageSe() : stLoader("StLoaderStageSe") {
 }
 
 stLoaderStageSe::~stLoaderStageSe() { }
-#pragma dont_inline reset
 
 int stLoaderStageSe::buildSoundGroup() {
-    u16 stageKind = *reinterpret_cast<u16*>(reinterpret_cast<u8*>(&m_globalModeMelee->m_meleeInitData) + 0x12);
+    u16 stageKind = m_globalModeMelee->m_meleeInitData.m_stageKind;
     if (stageKind > 0x39) {
         return -1;
     }
-    return lbl_27_data_4DB80[stageKind];
+    return sStageGroupIds[stageKind];
 }
 
 void stLoaderStageSe::processBegin() {
-    if ((u8)_0x45[1] == 0) {
+    if (!m_isRequested) {
         return;
     }
     switch (m_state) {
     case 0:
-        if ((u8)_0x45[2] == 1) {
+        if (m_isLockRequested == true) {
             m_state = 6;
         }
         m_groupId = buildSoundGroup();
@@ -60,16 +57,16 @@ void stLoaderStageSe::processBegin() {
         break;
     case 3:
         if (g_Stage != NULL) {
-            reinterpret_cast<int*>(g_Stage)[0xB8 / 4] = m_groupHandle;
+            g_Stage->m_soundGroupHandle = m_groupHandle;
         }
-        if ((u8)_0x45[2] == 1 || (u32)m_groupId != (u32)buildSoundGroup()) {
+        if (m_isLockRequested == true || (u32)m_groupId != (u32)buildSoundGroup()) {
             m_state = 5;
         }
         break;
     case 5:
         g_sndSystem->freeGroup(m_groupHandle, m_heapLevel);
         m_groupHandle = -1;
-        if ((u8)_0x45[2] == 1) {
+        if (m_isLockRequested == true) {
             m_state = 6;
         } else {
             m_state = 0;
@@ -83,99 +80,4 @@ bool stLoaderStageSe::isLoad() {
         return true;
     }
     return m_state == 3;
-}
-
-stLoaderStageSeAdventure::stLoaderStageSeAdventure() {
-    m_heapLevel = 0x18;
-}
-
-stLoaderStageSeAdventure::~stLoaderStageSeAdventure() { }
-
-int stLoaderStageSeAdventure::buildSoundGroup() {
-    u32 stageId = g_GameGlobal->m_advData->unk624;
-    u32 area = stageId & 0xFFFF0000;
-    if (area == 0x2A000000) {
-        u32 key = stageId & 0xFFFFFF00;
-        for (int i = 0; lbl_27_rodata_3CD0[i].m_stageId != 0xFFFFFFFF; i++) {
-            if (key == (lbl_27_rodata_3CD0[i].m_stageId & 0xFFFFFF00)) {
-                return lbl_27_rodata_3CD0[i].m_groupId;
-            }
-        }
-        return -1;
-    }
-    for (int i = 0; lbl_27_rodata_3A30[i].m_stageId != 0xFFFFFFFF; i++) {
-        if (area == (lbl_27_rodata_3A30[i].m_stageId & 0xFFFF0000)) {
-            if ((lbl_27_rodata_3A30[i].m_stageId & 0xFFFF) == 0) {
-                return lbl_27_rodata_3A30[i].m_groupId;
-            }
-            if (stageId == lbl_27_rodata_3A30[i].m_stageId) {
-                return lbl_27_rodata_3A30[i].m_groupId;
-            }
-        }
-    }
-    return -1;
-}
-
-stLoaderCommonSeAdventure::stLoaderCommonSeAdventure() {
-    m_heapLevel = 0x17;
-}
-
-stLoaderCommonSeAdventure::~stLoaderCommonSeAdventure() { }
-
-int stLoaderCommonSeAdventure::buildSoundGroup() {
-    return 0xD9;
-}
-
-#pragma dont_inline on
-stLoaderPokemonSe::stLoaderPokemonSe() : stLoader("StLoaderPokemonSe") {
-    m_groupHandle = -1;
-    m_groupId = -1;
-    m_heapLevel = 2;
-}
-
-stLoaderPokemonSe::~stLoaderPokemonSe() { }
-#pragma dont_inline reset
-
-int stLoaderPokemonSe::buildSoundGroup() {
-    return 0x77;
-}
-
-void stLoaderPokemonSe::processBegin() {
-    if ((u8)_0x45[1] == 0) {
-        return;
-    }
-    switch (m_state) {
-    case 0:
-        if ((u8)_0x45[2] == 1) {
-            m_state = 6;
-        }
-        m_groupId = buildSoundGroup();
-        if ((u32)m_groupId != 0xFFFFFFFF) {
-            m_state = 1;
-        }
-        break;
-    case 1:
-        m_groupHandle = g_sndSystem->loadSoundGroup(static_cast<SndGroupID>(m_groupId), m_heapLevel, true);
-        m_state = 2;
-        break;
-    case 2:
-        if (g_sndSystem->isFinishLoad1(m_groupId)) {
-            m_state = 3;
-        }
-        break;
-    case 3:
-        if ((u8)_0x45[2] == 1 || (u32)m_groupId != (u32)buildSoundGroup()) {
-            m_state = 5;
-        }
-        break;
-    case 5:
-        g_sndSystem->freeGroup(m_groupHandle, m_heapLevel);
-        m_groupHandle = -1;
-        if ((u8)_0x45[2] == 1) {
-            m_state = 6;
-        } else {
-            m_state = 0;
-        }
-        break;
-    }
 }

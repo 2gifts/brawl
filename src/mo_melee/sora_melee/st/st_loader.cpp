@@ -3,14 +3,12 @@
 #include <types.h>
 #include <memory.h>
 
-// TODO: clean up - the three bytes after m_state (_0x45) are named by their use: [0] is the entry flag, [1] the request flag
-// that requestOnce sets, [2] the lock flag. Give them real names in the header once the loaders using them are understood.
 // HYPOTHESIS: m_state runs 0 (idle) .. 3 (loaded) .. 5 .. 6 (finished).
 
 stLoader::stLoader(const char* taskName) : gfTask(taskName, gfTask::Category_None, 0xd, 6, true), m_globalModeMelee(NULL), m_state(0) {
-    _0x45[0] = 0;
-    _0x45[1] = 0;
-    _0x45[2] = 0;
+    m_isEntity = false;
+    m_isRequested = false;
+    m_isLockRequested = false;
     m_globalModeMelee = g_GameGlobal->m_modeMelee;
     unk2C_b1 = false;
 }
@@ -35,26 +33,26 @@ bool stLoader::isFinish() {
 }
 
 bool stLoader::isEntity() {
-    return (u8)_0x45[0] == 1;
+    return m_isEntity == true;
 }
 
 void stLoader::entryEntity() {
-    _0x45[0] = 1;
+    m_isEntity = true;
 }
 
 void stLoader::removeEntity() {
-    _0x45[0] = 0;
+    m_isEntity = false;
 }
 
 void stLoader::setLockRequested() {
-    _0x45[2] = 1;
+    m_isLockRequested = true;
 }
 
 bool stLoader::requestOnce() {
-    if ((u8)_0x45[1] == 1) {
+    if (m_isRequested == true) {
         return false;
     }
-    _0x45[1] = 1;
+    m_isRequested = true;
     return true;
 }
 

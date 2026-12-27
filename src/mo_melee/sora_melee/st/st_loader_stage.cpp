@@ -214,12 +214,12 @@ u32 stLoaderStage::getMemoryBlankSize() {
 }
 
 void stLoaderStage::processBegin() {
-    if ((u8)_0x45[1] == 0) {
+    if (!m_isRequested) {
         return;
     }
     switch (m_state) {
     case 0:
-        if ((u8)_0x45[2] == 1) {
+        if (m_isLockRequested == true) {
             m_state = 6;
         } else if (m_globalModeMelee->m_meleeInitData.m_stageKind != 0) {
             if (m_commonLoader == nullptr || m_commonLoader->isLoad()) {
@@ -230,7 +230,7 @@ void stLoaderStage::processBegin() {
     case 1:
         // HYPOTHESIS: the first word of the stage-resource heap entry is zero until that heap exists.
         if (g_HeapInfos[Heaps::StageResource].m_name == nullptr) {
-            if ((u8)_0x45[2] == 1) {
+            if (m_isLockRequested == true) {
                 m_state = 6;
             } else {
                 m_state = 0;
@@ -240,7 +240,7 @@ void stLoaderStage::processBegin() {
         if (unk99 == 1 && m_globalModeMelee->m_meleeInitData.m_stageKind != Stages::Result &&
             m_globalModeMelee->m_meleeInitData.m_stageKind != Stages::Config)
         {
-            if ((u8)_0x45[2] == 1) {
+            if (m_isLockRequested == true) {
                 m_state = 6;
             } else {
                 m_state = 0;
@@ -354,7 +354,7 @@ void stLoaderStage::processBegin() {
         m_secondaryData = nullptr;
         m_fileData = nullptr;
         m_effectData = nullptr;
-        if ((u8)_0x45[2] == 1) {
+        if (m_isLockRequested == true) {
             m_state = 6;
         } else {
             m_state = 0;
@@ -439,7 +439,7 @@ Stage* stLoaderStage::getStage() {
 }
 
 bool stLoaderStage::isRemove() {
-    if ((u8)_0x45[2] == 1 || m_stageKind != m_globalModeMelee->m_meleeInitData.m_stageKind ||
+    if (m_isLockRequested == true || m_stageKind != m_globalModeMelee->m_meleeInitData.m_stageKind ||
         m_subStageKind != m_globalModeMelee->m_meleeInitData.m_subStageKind)
     {
         return true;
