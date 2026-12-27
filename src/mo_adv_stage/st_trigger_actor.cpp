@@ -735,11 +735,12 @@ static inline int getCharKindSlot(int kind) {
 }
 
 // HYPOTHESIS: inline helpers of the fighter list and the stock list (the original repeats their bodies).
-static inline u8 getNextCharKind() {
+// MATCH-ONLY: the three inlined checks each keep their own copy of the empty slot value in a register.
+static inline u8 getNextCharKind(int& none) {
     gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
     list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
     if (g_GameGlobal->m_advData->unk606_7) {
-        const int& none = 0x23;
+        none = 0x23;
         if (none == getCharKindSlot(list->m_kinds[static_cast<const u8&>(list->m_index)])) {
             u8 next = list->m_index + 1;
             list->m_index = next >= list->m_num ? 0 : next;
@@ -784,15 +785,29 @@ static inline void requestPressStart(IfAdvMngr* mngr) {
     }
 }
 
+// BYTES: the slot checks compare registers instead of folding 0x23 into immediate comparisons.
+#pragma push
+#pragma opt_propagation off
 void stActTriggerStockReset::userProc() {
-    gmAdvData* adv = g_GameGlobal->m_advData;
-    u8 zombieNum = 0;
+    u8 zombieNum;
+    int none0;
+    int none1;
+    int none2;
+    gmGlobalModeMelee* melee;
+    gmAdvData* adv;
+    IfAdvMngr* mngr;
+    u8 num;
+    u8 index;
+    u8 stock;
+
+    adv = g_GameGlobal->m_advData;
+    zombieNum = 0;
     for (int i = 0; i < static_cast<s8>(adv->unk5FA); i++) {
         if (adv->m_slots[i].m_id == 1) {
             zombieNum++;
         }
     }
-    u8 num = adv->_5FB - 1;
+    num = adv->_5FB - 1;
     if (adv->unk606_7) {
         num--;
     }
@@ -802,21 +817,22 @@ void stActTriggerStockReset::userProc() {
         while (g_IfAdvMngr->removeStock(0, 0) != 0x3E) {
         }
     }
-    u8 index = adv->m_charList.m_index;
-    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-    for (u8 i = 0; i < num; i++) {
-        int kind = getNextCharKind();
+    index = adv->m_charList.m_index;
+    melee = g_GameGlobal->m_modeMelee;
+    for (stock = 0; stock < num; stock++) {
+        int kind = getNextCharKind(none0);
         if (kind == melee->m_playersInitData[0].m_characterKind) {
-            kind = getNextCharKind();
+            kind = getNextCharKind(none1);
         }
         if (adv->unk606_7 && kind == melee->m_playersInitData[1].m_characterKind) {
-            kind = getNextCharKind();
+            kind = getNextCharKind(none2);
         }
         pushStock(0, kind);
         if (g_IfAdvMngr != NULL) {
             g_IfAdvMngr->addStock(kind, true);
             if (!adv->unk606_7) {
-                requestPressStart(g_IfAdvMngr);
+                mngr = g_IfAdvMngr;
+                requestPressStart(mngr);
             }
         }
     }
@@ -844,6 +860,7 @@ void stActTriggerStockReset::userProc() {
         }
     }
 }
+#pragma pop
 
 stActTriggerGimmickStatus::stActTriggerGimmickStatus(grAdventureNotifyGimmickTriggerStatus* owner, int index, bool isValid, int flag) :
     unkC(1), m_index(index), m_isValid(isValid), m_flag(flag), m_owner(owner) { }
