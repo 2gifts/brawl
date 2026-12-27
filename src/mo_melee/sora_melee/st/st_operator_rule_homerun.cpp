@@ -21,7 +21,6 @@
 extern "C" void fn_800DDCF8(IfCenter* center, s32 time);
 extern "C" void fn_800DCDD4(IfMngr* manager, int index, float distance, int player);
 extern "C" void fn_80052AC0(int id, int num);
-extern "C" bool fn_27_2485A8(stOperatorRule* rule);
 
 // The narration of the last five seconds, by the seconds left minus one.
 static SndID sCountDownSe[] = {
@@ -259,7 +258,7 @@ void stOperatorRuleTimeHomerun::processBegin() {
         if (isSaveReplay == true && canSaveReplay() == true) {
             unk2C_b1 = false;
             startSaveReplay();
-            fn_27_2485A8(this);
+            doSaveReplay();
             m_state = 4;
         } else {
             m_state = 5;
@@ -267,7 +266,7 @@ void stOperatorRuleTimeHomerun::processBegin() {
         break;
     }
     case 4:
-        if (fn_27_2485A8(this)) {
+        if (doSaveReplay()) {
             unk2C_b1 = true;
             m_state = 5;
         }

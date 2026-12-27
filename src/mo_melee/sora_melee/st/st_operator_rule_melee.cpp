@@ -445,9 +445,8 @@ extern "C" IpSwitchObj* fn_27_248FA8(IpSwitchObj* self, int deleting) {
 #include <st/operator/st_operator_bgm.h>
 #include <st/st_event_rule.h>
 
-// The rule functions that still have their placeholder names, and stOperatorRule's replay save step (true once done).
+// The rule functions that still have their placeholder names.
 extern "C" {
-bool fn_27_2485A8(stOperatorRule* rule);
 int fn_27_24A338(stOperatorRuleMelee* rule);
 void fn_27_24C498(stOperatorRuleMelee* rule, int kind, int alternate);
 int fn_27_24C91C(stOperatorRuleMelee* rule);
@@ -628,7 +627,7 @@ void stOperatorRuleMelee::processBegin() {
         } else if (g_IfMngr == NULL || static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state == 0) {
             if (unkDB && canSaveReplay()) {
                 startSaveReplay();
-                fn_27_2485A8(this);
+                doSaveReplay();
                 m_state = 3;
             } else {
                 m_state = 5;
@@ -637,7 +636,7 @@ void stOperatorRuleMelee::processBegin() {
         }
         break;
     case 3:
-        if (fn_27_2485A8(this)) {
+        if (doSaveReplay()) {
             m_state = 5;
             unk2C_b1 = true;
         }

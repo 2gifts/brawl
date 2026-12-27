@@ -24,6 +24,13 @@ public:
         Decision_Success = 0x4
     };
 
+    // HYPOTHESIS: whether the coroutine doSaveReplay has not started, runs or has ended.
+    enum SaveReplayStatus {
+        SaveReplay_Init = 0,
+        SaveReplay_Run = 1,
+        SaveReplay_End = 2
+    };
+
     // HYPOTHESIS: maps a fighter kind to the id of its figure (trophy); the result is used as the figure item's variation.
     static u32 exchangeGmCharacterKind2FigureId(gmCharacterKind kind);
     // HYPOTHESIS: same table as exchangeGmCharacterKind2FigureId; 0x23 for kinds outside it.
@@ -31,6 +38,7 @@ public:
 
     bool canSaveReplay();
     void startSaveReplay();
+    bool doSaveReplay();
     void checkDispCorps();
     void updateRealtimeHandi(gmResultInfo* result, float deltaFrame);
 
@@ -41,23 +49,15 @@ public:
         char _20[32];
         struct {
             stEventRule* unk54;
-#ifdef SC_MELEE_FULL
             stOperatorFighterRebirth* m_operatorFighterRebirths[7]; // 0x58
-#else
-            char unk58[0x1C];
-#endif
         };
     };
     union {
         struct {
             bool m_isGameSet;
             bool unk75;
-#ifdef SC_MELEE_FULL
             bool m_unk76; // HYPOTHESIS: set for the sudden death
             char _77[0x3D];
-#else
-            char _76[0x3E];
-#endif
         };
         struct {
             u8 unk74[4];
@@ -66,21 +66,19 @@ public:
             float unk8C[4];
             union {
                 char unk9C[0x18];
-                struct { float unk9CValues[4]; int unkAC; u32 unkB0; }; // unkAC: HYPOTHESIS: the tag of the sounds it plays
+                struct { float unk9CValues[4]; int unkAC; int m_corpsCount; }; // unkAC: HYPOTHESIS: the tag of the sounds it plays
             };
         };
     };
-    u32 unkB4;
-    u32 unkB8;
-    bool unkBC;
-#ifdef SC_MELEE_FULL
+    SaveReplayStatus m_saveReplayStatus; // 0xB4 the state of doSaveReplay
+    int m_saveReplayLine;                  // 0xB8 where doSaveReplay goes on
+    bool m_isSaveReplayEnd;                // 0xBC
     // HYPOTHESIS: how the match ended (scMelee::process turns them into its end numbers 2 and 3).
-    bool m_unkBD;
-    bool m_unkBE;
-    char _BF[0xD];
-#else
-    char _BD[0xF];
-#endif
+    bool m_unkBD;                          // 0xBD set when a player asks for a rematch while the replay window is open
+    bool m_unkBE;                          // 0xBE set when the Wifi match is not continued
+    int m_saveReplayPad;                   // 0xC0 the first local controller
+    u32 m_saveReplayPadMask;               // 0xC4 the local controllers
+    int m_saveReplayTimer;                 // 0xC8 frames left to wait
 
     stOperatorRule();
     virtual void processBegin();

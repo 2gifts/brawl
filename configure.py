@@ -3122,7 +3122,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/st/st_operator_sudden_death.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_drop_item.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_drop_item_for_event.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_operator_rule.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_operator_rule.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_operator_rule_time.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_rule_homerun.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_rule_stage_end_request.cpp"),
