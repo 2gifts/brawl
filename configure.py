@@ -3694,6 +3694,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/territory/so_territory_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_target_search_unit.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_target_search_module_impl.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_gimmick_event_presenter.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_soGimmickEventObserver_12.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_soItemInfo_3.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_soItemInfo_4.cpp"),

@@ -965,6 +965,10 @@ mo_melee/sora_melee/so/so_target_search_module_impl.cpp:
 	.rodata     start:0x00000D60 end:0x00000D70
 	.data       start:0x00015970 end:0x00015A30
 
+mo_melee/sora_melee/so/so_gimmick_event_presenter.cpp:
+	.text       start:0x000AA42C end:0x000AA8E8
+	.data       start:0x00015A30 end:0x00015CB0
+
 mo_melee/sora_melee/so/so_array_vector_destructor_soGimmickEventObserver_12.cpp:
 	.text       start:0x000AA8E8 end:0x000AA928
 
