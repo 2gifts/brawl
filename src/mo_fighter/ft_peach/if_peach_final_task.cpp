@@ -70,30 +70,25 @@ IfPeachFinalTask::IfPeachFinalTask(void* resourceData, u32 fighterTaskId)
     : gfTask("IfPeachFinal", Category_Info, 14, 6, true), m_resource(resourceData), unk44(-1),
       m_soundHandle(-1), m_fighterTaskId(fighterTaskId), m_actionActive(false), m_registered(false) {}
 
+// MATCH-ONLY: keep the sound arguments in call order and reuse the zero for fade-in and uniqueness.
+#pragma push
+#pragma opt_propagation off
 void IfPeachFinalTask::initProc(nw4r::g3d::ResFile* resource, void* group, s32 heap, bool priorityOffset) {
     unk2C_b1 = false;
     initWork();
     createModel(resource, heap, priorityOffset);
     m_group = group;
-    g_IfMngr->addGame2DObj(reinterpret_cast<nw4r::g3d::ScnObj*>(m_group));
+    g_IfMngr->addGame2DObj(reinterpret_cast<nw4r::g3d::ScnObj*>(group));
     m_registered = true;
     nw4r::g3d::ScnObj* model = reinterpret_cast<nw4r::g3d::ScnObj*>(m_model->getSceneModel());
     reinterpret_cast<nw4r::g3d::ScnGroup*>(m_group)->Insert(reinterpret_cast<nw4r::g3d::ScnGroup*>(m_group)->sceneItemsCount, model);
-    // TODO(nonmatching, one instruction): the original passes the two zero arguments as `li r6,0; mr r7,r6`; this form
-    // gives two `li`. The copy is what MWCC emits when a literal 0 reaches a bool/u8 parameter: that conversion is folded
-    // late and reuses any argument register already holding 0 (TIPS: "`li r6,0` / `mr r7,r6` are bool parameters"),
-    // and declaring playSE's third and fourth parameters as bool reproduces the call setup exactly. But playSE is a main.dol
-    // symbol mangled `...F5SndIDiiii`, so the parameters are int and the argument spelling must do it, and none found does:
-    // literals of every type (0u/0L/0LL/0.0f/0.0/'\0'/false/NULL/SndID(0)), explicit casts to bool/u8/s8/s16, enum
-    // constants, static const members, file statics, default arguments on a shadowed declaration (also typed false/NULL/0u),
-    // static or inline wrappers with bool/u8/enum/void* parameters (inlining refolds them, also when defined after the
-    // call), inline functions returning bool/u8/enum, conversion-operator classes (change the frame), lazily evaluated
-    // forms (comma, ?:, &&, ||, !!), expressions on the parameters (x-x, x&0, x*0, 0/x, x^x: all folded by the front
-    // end), every installed compiler version and -O/-inline/-ipa/-sdata variant. An enum-typed local used for both
-    // (`PeachZ z = PeachZ0; ... z, z`) gives the `mr` but emits its `li` at the top of the block, before the g_sndSystem
-    // load, and MWCC evaluates arguments right to left, so assigning it inside the argument list cannot place it either.
-    m_soundHandle = g_sndSystem->playSE(SndID(0x1B4A), -1, 0, 0, -1);
+    sndSystem* sound = g_sndSystem;
+    SndID id = SndID(0x1B4A);
+    int tag = -1;
+    int defaultOption = 0;
+    m_soundHandle = sound->playSE(id, tag, defaultOption, defaultOption, -1);
 }
+#pragma pop
 
 void IfPeachFinalTask::initWork() {
     m_group = NULL;
@@ -151,8 +146,8 @@ void IfPeachFinalTask::processFixPosition() {
     rate *= gfSlowManager::getQuickRate();
     float fighterSlowRate = 1.0f;
     gfTask* fighterTask = gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Fighter, m_fighterTaskId);
-    ftPeach* peach = dynamic_cast<ftPeach*>(fighterTask);
-    if (peach != NULL) fighterSlowRate = soExternalValueAccesser::getSlowRate(peach);
+    StageObject* object = dynamic_cast<StageObject*>(fighterTask);
+    if (object != NULL) fighterSlowRate = soExternalValueAccesser::getSlowRate(object);
     setRate(rate * fighterSlowRate);
     // HYPOTHESIS: isNodeAnimFinished returns bool in the original; the shadow header declares int, so the result is compared unsigned.
     if (soSlow::getInstance()->isAdjust() == true && m_actionActive == true && static_cast<u32>(m_model->isNodeAnimFinished()) == 1) {

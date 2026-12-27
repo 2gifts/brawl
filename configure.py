@@ -2250,7 +2250,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_peach/ft_peach_kinetic_transactor.cpp"),
             Object(Matching, "mo_fighter/ft_peach/ft_peach_status_uniq_process_special_lw.cpp"),
             Object(Matching, "mo_fighter/ft_peach/ft_peach_status_uniq_process_final.cpp"),
-            Object(NonMatching, "mo_fighter/ft_peach/if_peach_final_task.cpp"),
+            Object(Matching, "mo_fighter/ft_peach/if_peach_final_task.cpp"),
         ],
     },
     {
