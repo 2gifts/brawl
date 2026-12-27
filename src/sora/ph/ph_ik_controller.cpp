@@ -572,11 +572,6 @@ extern hkString::Rep lbl_80532470;
 
 // hkString with its inline constructor from a C string and its inline destructor.
 struct phIkString : hkString {
-    bool startsWith(const char* prefix) const {
-        hkBool result = beginsWith(prefix);
-        return result.m_bool != 0;
-    }
-
     phIkString(const char* s) {
         if (s != NULL) {
             int length = hkString::strLen(s);
@@ -608,8 +603,8 @@ struct phIkNodeEntry {
     u32 m_mtxId;
 
     phIkNodeEntry(s16 hkIndex, u32 mtxId) {
-        m_hkIndex = hkIndex;
         m_mtxId = mtxId;
+        m_hkIndex = hkIndex;
     }
 };
 
@@ -633,8 +628,7 @@ static inline void phIkSolverConstruct(phIkTwoJointSolver* solver, phIkSetupCopy
     array->m_capacityAndFlags = hkArrayBase::DONT_DEALLOCATE_FLAG;
 }
 
-// TODO: clean up: 97.36: the callee-saved registers are coloured differently (names 2 and 3, the flag, the model
-// and the string lengths); the aligned dummy keeps the node entry on the stack as in the target.
+// TODO: clean up: the aligned dummy only keeps the node entry on the stack as in the target.
 // createIKSolverInit: a two-joint solver over the four named bones; returns its index.
 extern "C" int fn_80096FB0(phIkController* self, const char* name0, const char* name1, const char* name2,
                            const char* name3, nw4r::g3d::ResMdl model, int useStepDir) {
@@ -649,36 +643,10 @@ extern "C" int fn_80096FB0(phIkController* self, const char* name0, const char* 
     phIkString string1(name1);
     phIkString string2(name2);
     phIkString string3(name3);
-    bool all = false;
-    bool three = false;
-    bool two = false;
-    if (string0.startsWith("L") && string1.startsWith("L")) {
-        two = true;
-    }
-    if (two && string2.startsWith("L")) {
-        three = true;
-    }
-    if (three && string3.startsWith("L")) {
-        all = true;
-    }
-    if (all) {
+    if (string0.beginsWith("L") && string1.beginsWith("L") && string2.beginsWith("L") && string3.beginsWith("L")) {
         info.unk00 = 0;
-    } else {
-        all = false;
-        three = false;
-        two = false;
-        if (string0.startsWith("R") && string1.startsWith("R")) {
-            two = true;
-        }
-        if (two && string2.startsWith("R")) {
-            three = true;
-        }
-        if (three && string3.startsWith("R")) {
-            all = true;
-        }
-        if (all) {
-            info.unk00 = 1;
-        }
+    } else if (string0.beginsWith("R") && string1.beginsWith("R") && string2.beginsWith("R") && string3.beginsWith("R")) {
+        info.unk00 = 1;
     }
     {
         hkArray<s16> descendants;
@@ -686,8 +654,7 @@ extern "C" int fn_80096FB0(phIkController* self, const char* name0, const char* 
         descendants.pushBack(root);
         hkSkeletonUtils::getDescendants(*((phIkSkeletonOwner*)self->unk04)->m_skeleton, root, descendants);
         for (int i = 0; i < descendants.getSize(); i++) {
-            hkSkeleton* sk = ((phIkSkeletonOwner*)self->unk04)->m_skeleton;
-            nw4r::g3d::ResNode node = model.GetResNode(*(const char**)sk->m_bones[descendants[i]]);
+            nw4r::g3d::ResNode node = model.GetResNode(*(const char**)((phIkSkeletonOwner*)self->unk04)->m_skeleton->m_bones[descendants[i]]);
             nw4r::g3d::ResNode mtxNode = model.GetResNode((u32)(node.IsValid() ? node.ptr()->m_nodeIndex : 0));
             u32 mtxId = mtxNode.IsValid() ? mtxNode.ptr()->m_id : 0;
             phIkNodeEntry entry(descendants[i], mtxId);
@@ -698,8 +665,14 @@ extern "C" int fn_80096FB0(phIkController* self, const char* name0, const char* 
     if (solver != NULL) {
         phIkSolverConstruct(solver, *(phIkSetupCopy*)&info);
     }
-    hkArray<phIkTwoJointSolver*>& solvers = *(hkArray<phIkTwoJointSolver*>*)&self->m_solvers;
-    solvers.pushBack(solver);
+    (*(hkArray<phIkTwoJointSolver*>*)&self->m_solvers).pushBack(solver);
     solver->m_useStepDir = useStepDir != 0;
-    return solvers.indexOf(solver);
+    int index = -1;
+    for (int k = 0; k < (*(hkArray<phIkTwoJointSolver*>*)&self->m_solvers).getSize(); k++) {
+        if ((*(hkArray<phIkTwoJointSolver*>*)&self->m_solvers)[k] == solver) {
+            index = k;
+            break;
+        }
+    }
+    return index;
 }
