@@ -453,6 +453,10 @@ public:
 #ifdef SO_EFFECT_ENUMERATOR_DTOR
     // BYTES: soEffectModuleImpl emits an empty enumerator destructor and inlines it into the derived one.
     virtual ~soEnumerator() { }
+#elif defined(SO_ARRAY_LIST_ENUMERATOR_EXTERN)
+    // BYTES: the Pikmin troops manager unit emits the enumerator base destructor ahead of the derived one and calls it
+    // out of line.
+    virtual ~soEnumerator() __attribute__((never_inline)) { }
 #elif defined(SO_ARRAY_LIST_CTOR_FLAG)
     // BYTES: the Pikmin troops manager unit emits the enumerator base destructor and calls it out of line.
     virtual ~soEnumerator() __attribute__((never_inline)) = 0;
@@ -643,7 +647,10 @@ public:
     virtual bool isNull() const;
 
     // TODO: check implicit generation by <wnPikminPikmin*, 10> for these two
-#ifdef SO_EFFECT_ENUMERATOR_OUT_OF_LINE
+#ifdef SO_ARRAY_LIST_ENUMERATOR_EXTERN
+    // BYTES: the Pikmin troops manager calls the sora_melee copy (no weak copy in its unit).
+    soArrayListEnumerator<T, IndexTy> getEnumerator();
+#elif defined(SO_EFFECT_ENUMERATOR_OUT_OF_LINE)
     // BYTES: soEffectModuleImpl calls this out of line (removeCommonPreserver).
     soArrayListEnumerator<T, IndexTy> getEnumerator() __attribute__((never_inline)) {
         return soArrayListEnumerator<T, IndexTy>(m_units, m_topIndex);

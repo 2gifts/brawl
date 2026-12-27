@@ -29261,7 +29261,7 @@ CC008000:WGPIPE
 27,1,196EE0:isNull__49soArrayContractibleTable<C20soCollisionHitStatus>CFv
 27,1,196EE8:atSub__49soArrayContractibleTable<C20soCollisionHitStatus>CFl
 27,1,196F28:isEmpty__37soArrayFixed<C20soCollisionHitStatus>CFv
-27,1,196F5C:__ct__33soArrayList<P14wnPikminPikmin,10>Fv
+27,1,196F5C:__ct__33soArrayList<P14wnPikminPikmin,10>Fl
 27,1,196FD4:__dt__33soArrayList<P14wnPikminPikmin,10>Fv
 27,1,19703C:at__33soArrayList<P14wnPikminPikmin,10>Fl
 27,1,1970B8:at__33soArrayList<P14wnPikminPikmin,10>CFl
@@ -30642,7 +30642,7 @@ CC008000:WGPIPE
 27,1,1A2BC0:capacity__18soArrayVector<l,1>CFv
 27,1,1A2BC8:size__18soArrayVector<l,1>CFv
 27,1,1A2BD8:setSize__18soArrayVector<l,1>Fl
-27,1,1A2BE8:__ct__35soArrayVector<P14wnPikminPikmin,10>Fv
+27,1,1A2BE8:__ct__35soArrayVector<P14wnPikminPikmin,10>Fi
 27,1,1A2C0C:__dt__35soArrayVector<P14wnPikminPikmin,10>Fv
 27,1,1A2C4C:getTopIndex__35soArrayVector<P14wnPikminPikmin,10>CFv
 27,1,1A2C58:setTopIndex__35soArrayVector<P14wnPikminPikmin,10>Fl
@@ -85758,6 +85758,7 @@ CC008000:WGPIPE
 113,5,29A8:__RTTI__38soEventObserver<19soLinkEventObserver>
 113,5,29D4:__RTTI__22soAnimCmdEventObserver
 113,5,2A04:__RTTI__41soEventObserver<22soAnimCmdEventObserver>
+113,5,2A0C:__vt__10soNullable
 113,5,2A24:__RTTI__10soNullable
 113,5,2A40:__RTTI__19soNullableInterface
 113,5,2A50:__RTTI__6gfTask

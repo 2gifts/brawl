@@ -2286,7 +2286,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_general_term_decide_module_impl.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_module_accesser_build_data.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_utility.cpp"),
-            Object(NonMatching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_troops_manager.cpp"),
+            Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_troops_manager.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_status_uniq_process_special_lw_comp.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_status_uniq_process_special_s_cling.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_status_uniq_process_jump.cpp"),
