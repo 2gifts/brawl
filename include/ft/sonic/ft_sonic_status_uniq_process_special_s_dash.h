@@ -3,7 +3,7 @@
 class soModuleAccesser;
 class ftSonicStatusUniqProcessSpecialSDash : public soStatusUniqProcess {
 public:
-    virtual ~ftSonicStatusUniqProcessSpecialSDash() {}
+    virtual ~ftSonicStatusUniqProcessSpecialSDash();
     virtual void initStatus(soModuleAccesser*);
     virtual void execStatus(soModuleAccesser*);
     virtual void execFixPos(soModuleAccesser*);

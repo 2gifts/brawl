@@ -1,20 +1,13 @@
 #pragma once
 
 #include <wn/wn_weapon_builder.h>
-#include <so/so_gimmick_event_presenter.h>
 #include <ft/ft_kinetic_energy.h>
 #include <wn/wn_article_build_info.h>
 
 // The fighter unit (ft_sonic.cpp) only holds the spring and sees the opaque builder layout; the spring's own unit defines
 // WN_WEAPON_BUILDER (with the native builders) and gets the real one.
 #ifdef WN_WEAPON_BUILDER
-#include <wn/wn_extend_param_accesser.h>
-
-// The parameter block of the spring (eleven floats, ids 4000..4010).
-// HYPOTHESIS: meanings of the fields; the article reads them by id through the parameter accesser.
-struct wnSonicGimmickJumpParam {
-    float unk0[11];
-};
+#include <wn/sonic/wn_sonic_gimmick_jump_param.h>
 
 // The static data block of the article (read by its wnModuleAccesserBuildData).
 // HYPOTHESIS: layout of the untouched part.
@@ -79,27 +72,6 @@ public:
     soEventManageModuleImpl* getModule() { return &m_module; }
 };
 
-class wnSonicGimmickJumpParamAccesser : public wnExtendParamAccesser<3999, 11, 23999, 0, 0, 0> {
-public:
-    // HYPOTHESIS: article kind id (0x70).
-    wnSonicGimmickJumpParamAccesser(const wnSonicGimmickJumpParam* param) :
-        wnExtendParamAccesser<3999, 11, 23999, 0, 0, 0>(0x70) {
-        m_floats[0] = &param->unk0[0];
-        m_floats[1] = &param->unk0[1];
-        m_floats[2] = &param->unk0[2];
-        m_floats[3] = &param->unk0[3];
-        m_floats[4] = &param->unk0[4];
-        m_floats[5] = &param->unk0[5];
-        m_floats[6] = &param->unk0[6];
-        m_floats[7] = &param->unk0[7];
-        m_floats[8] = &param->unk0[8];
-        m_floats[9] = &param->unk0[9];
-        m_floats[10] = &param->unk0[10];
-    }
-    virtual ~wnSonicGimmickJumpParamAccesser() { }
-};
-static_assert(sizeof(wnSonicGimmickJumpParamAccesser) == 0x54, "Spring parameter accesser size");
-
 class wnSonicGimmickJumpModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:
     typedef soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 8, 0, 0,
@@ -140,6 +112,7 @@ public:
 };
 static_assert(sizeof(wnSonicGimmickJump) == 0x21EC, "Spring article layout");
 #else
+#include <so/so_gimmick_event_presenter.h>
 
 struct wnSonicGimmickJumpModuleAccesserBuildConfig;
 struct wnSonicGimmickJumpData;

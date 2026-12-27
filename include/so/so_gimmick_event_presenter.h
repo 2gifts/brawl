@@ -15,7 +15,9 @@ public:
     virtual ~soGimmickEventPresenter() { }
 #else
     soGimmickEventPresenter(int manageID, int sendID);
+#ifndef SO_GIMMICK_EVENT_PRESENTER_IMPLICIT_DTOR // opt-in (Sonic's spring): the implicit destructor comes out after the other weak copies
     virtual ~soGimmickEventPresenter();
+#endif
 #endif
     void presentEventGimmick(soGimmickEventArgs*, soModuleAccesser*, int observerID);
     int m_sendID;
