@@ -596,7 +596,7 @@ void grMetalgearWall::setMotion(u32 animId, bool loop, bool force, float* frameC
 }
 
 // A fighter hit the wall: the life shrinks, the wall shakes and sparks.
-void grMetalgearWall::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+void grMetalgearWall::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
     m_yakumono->getDamage();
     m_life = m_life - amount;
@@ -623,9 +623,14 @@ void grMetalgearWall::onDamage(int index, soDamage* damage, soDamageAttackerInfo
         }
         m_effectTimer = randf() * 5.0f + 10.0f;
     }
-    if (m_type < 2) {
+    switch (m_type) {
+    case 0:
+    case 1:
         StSeUtil::playSe(snd_se_stage_Metalgear_wall_dmg, -0.75f);
-    } else if (m_type < 4) {
+        break;
+    case 2:
+    case 3:
         StSeUtil::playSe(snd_se_stage_Metalgear_wall_dmg, 0.75f);
+        break;
     }
 }

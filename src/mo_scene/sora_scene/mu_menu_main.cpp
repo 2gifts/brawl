@@ -346,6 +346,10 @@ void muMenuMain::createModel() {
     m_objects[0xD5] = MuObject::create(&m_resFiles80C[0x9B], 0x20, &m_resFiles7C4[0x11], 0, Heaps::MenuInstance);
 }
 
+void* muMenuMain::getBuffer(int index) {
+    return m_archiveAC0->getData(0, Data_Type_Misc, index, 0xFFFE);
+}
+
 void muMenuMain::loadCheck() {
     if (!m_unkAC8) {
         if (fn_1_3BAC()) {
@@ -438,6 +442,14 @@ void muMenuMain::loadCheck() {
                 lbl_805A01D8->playBGM(0x2A, m_unk3DC, 0);
             }
         }
+    }
+}
+
+void muMenuMain::addCommonObject() {
+    nw4r::g3d::ScnRoot* scene = m_taskA->scene;
+    MuObject** objs = m_taskC->m_objs;
+    for (int i = 0; i < 3; i++) {
+        scene->Insert(scene->Size(), objs[i]->getSceneModel());
     }
 }
 

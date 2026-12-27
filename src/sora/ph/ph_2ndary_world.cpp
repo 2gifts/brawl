@@ -1300,13 +1300,13 @@ struct Matrix34 {
     float m[3][4];
 };
 
-extern "C" void getScalingFactor__FP6MatrixP5Vec3f(const Matrix34*, Vec3*);
+extern "C" void getScalingFactor__FPC6MatrixP5Vec3f(const Matrix34*, Vec3*);
 
 // TODO: clean up, give variables real names
 static inline Vec3 getScale(const Matrix34* m)
 {
     Vec3 v;
-    getScalingFactor__FP6MatrixP5Vec3f(m, &v);
+    getScalingFactor__FPC6MatrixP5Vec3f(m, &v);
     return v;
 }
 
@@ -1658,16 +1658,20 @@ ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionLevel(const clSegmen
     return result;
 }
 
+static inline float getSmaller(float a, float b) {
+    return nw4r::math::FSelect(a - b, b, a);
+}
+
+static inline float getLarger(float a, float b) {
+    return nw4r::math::FSelect(a - b, a, b);
+}
+
 // HYPOTHESIS: an inline box test (pos within the box spanned by the segment's ends), written once per crossing.
 static inline bool isInSegmentBox(const clSegment2D* seg, const Vec2f& pos) {
-    float x1 = seg->m_p1Pos.m_x;
-    float x0 = seg->m_p0Pos.m_x;
-    float y1 = seg->m_p1Pos.m_y;
-    float y0 = seg->m_p0Pos.m_y;
-    float minX = nw4r::math::FSelect(x0 - x1, x1, x0);
-    float minY = nw4r::math::FSelect(y0 - y1, y1, y0);
-    float maxX = nw4r::math::FSelect(x0 - x1, x0, x1);
-    float maxY = nw4r::math::FSelect(y0 - y1, y0, y1);
+    float minX = getSmaller(seg->m_p0Pos.m_x, seg->m_p1Pos.m_x);
+    float minY = getSmaller(seg->m_p0Pos.m_y, seg->m_p1Pos.m_y);
+    float maxX = getLarger(seg->m_p0Pos.m_x, seg->m_p1Pos.m_x);
+    float maxY = getLarger(seg->m_p0Pos.m_y, seg->m_p1Pos.m_y);
     if (minX <= pos.m_x && pos.m_x <= maxX && minY <= pos.m_y && pos.m_y <= maxY) {
         return true;
     }
@@ -2203,7 +2207,7 @@ void PSMTXTransApply(const MTX34*, MTX34*, f32, f32, f32);
 void PSMTXScaleApply(const MTX34*, MTX34*, f32, f32, f32);
 void copy__6MatrixCFP6Matrix(const MTX34*, MTX34*);
 void fn_8003E5B4(MTX34*);
-void getScalingFactor__FP6MatrixP5Vec3f(const MTX34*, VEC3*);
+void getScalingFactor__FPC6MatrixP5Vec3f(const MTX34*, VEC3*);
 void getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(const MTX34*, MTX34*, MTX34*);
 f32 getAngleForNW2Vector__6phMathFPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(VEC3, VEC3);
 void fn_8009BC34(MTX34*, VEC3, const f32&);
@@ -2350,7 +2354,7 @@ extern "C" s32 operationGravity__13ph2ndaryWorldFP12ph2ndaryLineP12ph2ndaryLineP
             updateMatrix__12ph2ndaryLineFPCQ34nw4r4math5MTX34PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(node, &node->localMatrix, &oldStart, &oldEnd);
             VEC3 matrixScale;
             copy__6MatrixCFP6Matrix(&parentMatrix, &normalizedScale);
-            getScalingFactor__FP6MatrixP5Vec3f(&normalizedScale, &matrixScale);
+            getScalingFactor__FPC6MatrixP5Vec3f(&normalizedScale, &matrixScale);
             if (isSmall(matrixScale.x) ||
                 isSmall(matrixScale.y) ||
                 isSmall(matrixScale.z))

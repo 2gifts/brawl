@@ -689,17 +689,16 @@ void stIce::updateWater(float deltaFrame) {
         water->m_areaData.m_offsetPos.m_x = 0.0f;
         water->m_areaData.m_offsetPos.m_y = posWater.m_y - height * 0.5f;
         m_triggerWater->setWaterParam(m_waterData);
-        Vec2f corner1;
-        Vec2f corner2;
-        corner1.m_x = m_posLimit[0].m_x;
         m_waterPrev = posWater.m_x;
-        corner1.m_y = posWater.m_y;
-        corner2.m_x = m_posLimit[1].m_x;
-        corner2.m_y = m_posLimit[1].m_y;
-        if (posWater.m_y < corner2.m_y) {
-            corner1.m_y = corner2.m_y;
+        Vec2f corner[2];
+        corner[0].m_x = m_posLimit[0].m_x;
+        corner[0].m_y = posWater.m_y;
+        corner[1].m_x = m_posLimit[1].m_x;
+        corner[1].m_y = m_posLimit[1].m_y;
+        if (posWater.m_y < corner[1].m_y) {
+            corner[0].m_y = corner[1].m_y;
         }
-        m_dangerZone = g_aiMgr->setDangerZone(&corner1, &corner2, m_dangerZone, 0, 0);
+        m_dangerZone = g_aiMgr->setDangerZone(&corner[0], &corner[1], m_dangerZone, 0, 0);
         float tilt = 0.0f;
         Rect2D range = *reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(CameraController::getInstance()) + 0x148);
         if (range.m_down < posWater.m_y) {

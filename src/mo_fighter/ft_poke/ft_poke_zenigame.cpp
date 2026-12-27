@@ -274,15 +274,8 @@ ftPokeZenigame::ftPokeZenigame(s32 entryId,
     m_moduleAccesser->getAreaModule().addArea(reinterpret_cast<soSet<soAreaData>*>(reinterpret_cast<u8*>(m_data) + 0x94));
 }
 
-// HYPOTHESIS: parameter types of the sora_melee transactor helpers (unnamed there); the roles follow PokeLizardon's.
-extern "C" {
-void fn_27_37263C(ftPokeZenigameTransactor* transactor, soModuleAccesser* moduleAccesser); // HYPOTHESIS: initTransact
-void fn_27_372664(ftPokeZenigameTransactor* transactor, soModuleAccesser* moduleAccesser); // HYPOTHESIS: processUpdateTransact
-bool fn_27_372724(ftPokeZenigameTransactor* transactor, wnPokeZenigameWater* weapon, soModuleAccesser* moduleAccesser, u32 etcResId); // HYPOTHESIS: activeArticle
-}
-
 void ftPokeZenigame::onActivate() {
-    fn_27_368988(&m_stamina, fn_27_112BEC(getOwner()));
+    m_stamina.activate(fn_27_112BEC(getOwner()));
     m_eventManage.activate();
 }
 
@@ -295,13 +288,13 @@ void ftPokeZenigame::onStart(int startKind) {
     Fighter::onStart(startKind);
     m_eventManage.notifyEventPokemonStart(m_taskId);
     if (startKind != 6 && startKind != 7) {
-        fn_27_3689A4(&m_stamina);
+        m_stamina.initStamina();
     }
     float stamina = m_stamina.unkC;
     acc->getWorkManageModule().setFloat(stamina, 0x11000013);
     float staminaMax = m_stamina.unk14;
     acc->getWorkManageModule().setFloat(staminaMax, 0x11000014);
-    fn_27_37263C(ftPokeZenigameTransactor::getInstance(), acc);
+    ftPokeZenigameTransactor::getInstance()->initTransact(acc);
     // The same common effect ftDonkey::onStart removes (its meaning for this fighter is unknown).
     acc->getEffectModule().removeCommon(0x1a);
 }
@@ -335,15 +328,15 @@ void ftPokeZenigame::notifyEventStopRumble(int kind) {
 }
 
 void ftPokeZenigame::onDeadEnd() {
-    fn_27_368AE8(&m_stamina);
+    m_stamina.incStaminaDead();
     Fighter::onDeadEnd();
 }
 
 void ftPokeZenigame::processUpdate() {
     Fighter::processUpdate();
-    fn_27_372664(ftPokeZenigameTransactor::getInstance(), m_moduleAccesser);
+    ftPokeZenigameTransactor::getInstance()->processUpdateTransact(m_moduleAccesser);
     if (soSlow::getInstance()->isEstimate() == true) {
-        fn_27_368B30(&m_stamina);
+        m_stamina.update();
     }
 }
 
@@ -365,7 +358,7 @@ void ftPokeZenigame::notifyEventChangeStatus(int statusKind, int prevStatusKind,
     case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
     case 0x2d: case 0x30: case 0x33:
     case 0x112: case 0x113: case 0x114:
-        fn_27_368AAC(&m_stamina);
+        m_stamina.decStaminaAttack();
         break;
     case 0x11d:
         m_eventManage.notifyEventPokemonCollect();
@@ -533,7 +526,7 @@ bool ftPokeZenigameArticleMediator::isGeneratable(soModuleAccesser*, s32 article
 template <class W> struct ftPokeZenigameArticleActivator;
 template <> struct ftPokeZenigameArticleActivator<wnPokeZenigameWater> {
     static bool activate(wnPokeZenigameWater* weapon, soModuleAccesser* acc) {
-        return fn_27_372724(ftPokeZenigameTransactor::getInstance(), weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getEtcResId());
+        return ftPokeZenigameTransactor::getInstance()->activeArticle1(weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getEtcResId());
     }
 };
 

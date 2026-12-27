@@ -129,7 +129,7 @@ static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const 
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     const hkVector4* axis = &lbl_804864F0.m_col0;
     for (int i = 0; i < 3; i++) {
-        HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, *axis, bodyA, bodyB);
+        HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, *axis, bodyA, bodyB, setCrossLanes);
         HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
         jac->m_angular[1].w = diag;
         jac->m_angular[0].w = in.m_tau / diag;
@@ -794,7 +794,7 @@ extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstrai
     hkVector4 relB;
     relB.setSub4(s.m_pivotB, s.m_bodyB->unk40);
     hkVector4 crossA;
-    crossA.setCross(relA, s.m_ropeDirA);
+    crossA.setCrossLanes(relA, s.m_ropeDirA);
     if (s.m_bodyA->m_matrixIsIdentity) {
         jac->m_angular[0] = crossA;
     } else {
@@ -998,9 +998,9 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     }
     hkRotation frame;
     frame.m_col0 = axis;
-    frame.m_col1.setCross(axis, refAxisB);
+    frame.m_col1.setCrossLegacy(axis, refAxisB);
     hkReal cosAngle = frame.m_col1.dot3(refAxisA);
-    frame.m_col2.setCross(frame.m_col1, axis);
+    frame.m_col2.setCrossLegacy(frame.m_col1, axis);
     hkReal sinAngle = frame.m_col2.dot3(refAxisA);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
     info.m_computedAngle = angle;

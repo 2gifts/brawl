@@ -11,6 +11,29 @@ class Vec2f;
 class grCollisionLineWork;
 namespace nw4r { namespace g3d { class ScnProc; class ScnMdl; } }
 
+#ifdef ST_SHADOW_UNIT
+#include <gf/gf_3d_scene.h>
+#include <nw4r/g3d/g3d_restex.h>
+#include <sora_adv_stage/msl_vector.h>
+class Stage;
+
+namespace jj_228FD8 {
+struct Ref {
+    u8 active;
+    u8 pad[3];
+    union {
+        u32 id;
+        nw4r::g3d::ResTexData* unk4;
+    };
+    GXTexObj* unk8;
+    u8 count;
+    u8 unkD;
+    u8 unkE;
+    u8 unkF;
+};
+}
+#endif
+
 class stShadow : public gfTask {
 public:
     // HYPOTHESIS: the pool entries are list nodes (stShadow links them into its two lists).
@@ -56,12 +79,28 @@ public:
     };
     u16 unk44;
     u16 unk46;
+#ifdef ST_SHADOW_UNIT
+    gfSceneRoot::ShadowTexture* unk48;
+    gfSceneRoot::ShadowInfo unk4C;
+    Stage* unk70;
+    nw4r::g3d::ScnProc* unk74;
+    nw4r::g3d::ScnProc* unk78;
+#else
     char _0x48[0x34];
+#endif
     u32 unk7c;
     ShadowObject* unk80;
     utList unk84;
     utList unk90;
+#ifdef ST_SHADOW_UNIT
+    char _0x9c[0x1b0];
+    jj_228FD8::Ref unk24C[4];
+
+    // HYPOTHESIS: each of the four registered shadow textures has a list of scene objects.
+    void registShadowObj(std::vector<nw4r::g3d::ScnObj*>*);
+#else
     char _0x9c[0x1f0];
+#endif
 
     virtual void renderPre();
     void calcAdvShadowPoints(grCollisionLineWork*, float, float, Vec2f*, u32*);

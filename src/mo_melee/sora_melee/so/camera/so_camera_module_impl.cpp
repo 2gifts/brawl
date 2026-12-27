@@ -279,7 +279,7 @@ bool soCameraModuleImpl::isLocked() {
     return g_Stage->isCameraLocked();
 }
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 
 bool soCameraModuleImpl::isClipIn(bool isInternal) {
     if (m_cameraClipSphereSet == NULL) {

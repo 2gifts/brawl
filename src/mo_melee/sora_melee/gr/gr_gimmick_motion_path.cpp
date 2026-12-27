@@ -5,7 +5,7 @@
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_model.h>
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale);
+void getScalingFactor(const Matrix* matrix, Vec3f* scale);
 extern const float lbl_27_rodata_43C0[2];
 
 void grGimmickMotionPath::setTRS() {

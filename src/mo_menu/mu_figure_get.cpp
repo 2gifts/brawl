@@ -52,16 +52,6 @@ static const muFigureGetTask::StepFunc sStepFuncs[muFigureGetTask::Step_Count] =
     {muFigureGetTask::mainStepInputWaitInit, muFigureGetTask::mainStepInputWaitMain},
 };
 
-// The models of the demo: the three pieces of the frame (slots 0, 1 and 2), the trophies (slots 103 ...) and their cards
-// (slots 3 ...).
-static const muFigureGetModel sModels[] = {
-    {"FigureGet0000_TopN", 0, 0, 0x20},
-    {"FigureGet0001_TopN", 1, 1, 0x22},
-    {"FigureGet0002_TopN", 2, 2, 0x24},
-    {"FigureGet0011_TopN", 103, 203, 0x21},
-    {"FigureGet0012_TopN", 3, 103, 0x21},
-};
-
 static inline void loadFigList(muFigureGetTask* task) {
     task->m_provider->rewind();
     task->m_figNum = task->m_provider->getCount();
@@ -158,6 +148,12 @@ void muFigureGetTask::processDefault() {
         m_step = sStepFuncs[m_step].m_main(this);
     }
     g_gfSceneRoot->layerUpdateFrame(8);
+}
+
+// MATCH-ONLY: nothing calls this. The path is the second string of the unit, so the game has a function above createObjResFile
+// that uses it and that the linker took out (it is not in the map).
+void makeFigPath(char* path, const char* name) {
+    sprintf(path, "/toy/fig/%s.brres", name);
 }
 
 // Creates the models of the table; they are stored in the slots of the task and start with the animation "__0".
@@ -283,6 +279,16 @@ int muFigureGetTask::mainStepGetResDataMain(muFigureGetTask* task) {
     (*reinterpret_cast<float**>(reinterpret_cast<u8*>(g_GameGlobal) + 0x44))[2] = 1.0f;
     return Step_DataSet;
 }
+
+// The models of the demo: the three pieces of the frame (slots 0, 1 and 2), the trophies (slots 103 ...) and their cards
+// (slots 3 ...).
+static const muFigureGetModel sModels[] = {
+    {"FigureGet0000_TopN", 0, 0, 0x20},
+    {"FigureGet0001_TopN", 1, 1, 0x22},
+    {"FigureGet0002_TopN", 2, 2, 0x24},
+    {"FigureGet0011_TopN", 103, 203, 0x21},
+    {"FigureGet0012_TopN", 3, 103, 0x21},
+};
 
 // Creates the models and puts the trophies on their places: six in a row, from left to right and from top to bottom.
 void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {

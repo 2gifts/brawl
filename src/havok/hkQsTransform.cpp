@@ -5,6 +5,7 @@
 //   0x80284FEC   640  setInverse
 //   0x8028526C   900  setMul
 //   0x802855F0    92  setMulInverseMul
+#define HK_QUATERNION_ROTATED_DIR_CROSS setCrossLanes
 #include <havok/hkMathUtil.h>
 #include <havok/hkQsTransform.h>
 #include <havok/hkTransform.h>
@@ -67,7 +68,7 @@ void hkQsTransform::setMul(const hkQsTransform& a, const hkQsTransform& b) {
     hkQuaternion rotation;
     {
         hkVector4 vec;
-        vec.setCross(a.m_rotation.m_vec, b.m_rotation.m_vec);
+        vec.setCrossLanes(a.m_rotation.m_vec, b.m_rotation.m_vec);
         vec.addMul4(a.m_rotation.m_vec.w, b.m_rotation.m_vec);
         vec.addMul4(b.m_rotation.m_vec.w, a.m_rotation.m_vec);
         hkSimdReal w = a.m_rotation.m_vec.w * b.m_rotation.m_vec.w - a.m_rotation.m_vec.dot3(b.m_rotation.m_vec);

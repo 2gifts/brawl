@@ -1,3 +1,7 @@
+// BYTES: the original stTengan::getZoneLightSetIndex(Vec3f*) overrides the Stage virtual in the same vtable slot, so the
+// base takes the position too (the opt-in of include/st/stage.h, as in st_mansion and st_kart).
+#define STAGE_ZONE_LIGHT_SET_INDEX_TAKES_POSITION
+
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_archive.h>
@@ -38,6 +42,10 @@ stClassInfoImpl<Stages::Tengan, stTengan> stTengan::bss_loc_14;
 static inline float clampf(float value, float min, float max) {
     value = nw4r::math::FSelect(value - min, value, min);
     return nw4r::math::FSelect(value - max, max, value);
+}
+
+stTengan* stTengan::create() {
+    return new (Heaps::StageInstance) stTengan;
 }
 
 stTengan::stTengan() : stMelee("stTengan", Stages::Tengan) {
@@ -101,10 +109,6 @@ stTengan::stTengan() : stMelee("stTengan", Stages::Tengan) {
     m_legendSoundDelayFrames = 0.0;
     m_boomerangMotion = 0;
     m_slow = 0xff;
-}
-
-stTengan* stTengan::create() {
-    return new (Heaps::StageInstance) stTengan;
 }
 
 stTengan::~stTengan() {
@@ -2496,7 +2500,7 @@ void stTengan::updateEvent(float deltaFrame) {
         }
     }
 }
-u32 stTengan::getZoneLightSetIndex(Vec3f *position) {
+int stTengan::getZoneLightSetIndex(Vec3f* position) {
     if (position == NULL) {
         return 20;
     }
@@ -2516,3 +2520,7 @@ u32 stTengan::getZoneLightSetIndex(Vec3f *position) {
     }
     return 21;
 }
+
+// MATCH-ONLY: the original .rodata ends with 60.0f and a zero word that nothing in the module references. What they
+// were in the original source is unknown.
+extern const float g_tenganUnusedConstants[2] = { 60.0f, 0.0f };

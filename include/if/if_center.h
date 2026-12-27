@@ -42,6 +42,11 @@ public:
     union {
         u8 unk180[0x60];
         struct {
+            // HYPOTHESIS: each displayed digit caches its node ID and animation frame.
+            u8 _180[0x20];
+            s32 unk1A0Digits[8][2];
+        };
+        struct {
             u32 unk180Nodes[4][2];
             s32 unk1A0[4][2];
             s32 unk1C0[4][2];
@@ -65,6 +70,7 @@ public:
     void setTimePos(int index);
     void removeCenterTime();
     void updateTimeInit();
+    void updateTimeFast(u32 time);
     void destroyModel();
     void setCenterState(int state);
     void removeAllCenterObj();

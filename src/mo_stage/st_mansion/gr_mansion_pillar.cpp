@@ -332,7 +332,7 @@ void grMansionPillar::setMotion(u32 animId, bool loop, bool force, float* frameC
 }
 
 // A hit shakes the pillar and takes the damage off its hit points; the pillar breaks when they are gone.
-void grMansionPillar::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+void grMansionPillar::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     // HYPOTHESIS: the second float of the damage is what a hit takes off the pillar
     float power = damage->unk4;
     m_yakumono->getDamage();

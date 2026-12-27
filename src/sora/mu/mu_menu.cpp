@@ -161,14 +161,21 @@ bool muMenu::isCharUsable(int muCharKind, int, int) {
     return true;
 }
 
+static inline bool isCharFlagOn(const u32* bits, int bit) {
+    if (bits[bit / 32] & (1 << (bit % 32))) {
+        return true;
+    }
+    return false;
+}
+
 bool muMenu::isCharRefered(int muCharKind, int, int) {
     u32* bits = g_GameGlobal->getCharaAppFlag();
     int unlockIdx = lbl_80407A40[muCharKind].unk1;
-    if (unlockIdx != 0xE) {
-        int bit = unlockIdx * 3 + 2;
-        if (!(bits[bit / 32] & (1 << (bit % 32)))) {
-            return false;
-        }
+    if (unlockIdx == 0xE) {
+        return true;
+    }
+    if (!isCharFlagOn(bits, unlockIdx * 3 + 2)) {
+        return false;
     }
     return true;
 }
@@ -183,21 +190,14 @@ void muMenu::setCharRefered(int muCharKind, int, int) {
 }
 
 int muMenu::findCharTeamColorNo(int selchkind, int teamColor, int colorNo) {
-    const u8* c;
-    u8 want = lbl_805A21F0[teamColor];
-    muCharColorInfo& info = lbl_80455458[selchkind];
-    const u8* colors = info.colors;
-    c = colors + colorNo * 2;
+    int want = lbl_805A21F0[teamColor];
     for (; colorNo < getNumCharColor(selchkind, 0, 0); colorNo++) {
-        if ((int)want == (int)*c) {
+        if (want == lbl_80455458[selchkind].colors[colorNo * 2]) {
             break;
-        } else {
-            c += 2;
         }
     }
     return colorNo;
 }
-
 
 int muMenu::exchangeMuStageKindToGmHideStageKind(int muStageKind, int, int) {
     return lbl_80407AAC[muStageKind].hideStageKind;
@@ -367,7 +367,7 @@ extern "C" const char* fn_800AFA8C(int idx) {
 }
 
 void muMenu::startRumbleController(int controller, int strength, int setting) {
-    int enabled;
+    bool enabled;
     if (setting >= 0) {
         enabled = g_GameGlobal->getNameRumbleSwitch(setting);
     } else {

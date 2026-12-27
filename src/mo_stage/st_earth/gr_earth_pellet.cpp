@@ -12,7 +12,7 @@
 // Matrix functions of the main binary without names
 // Matrix::setTrans (sets the translation of a matrix to the three numbers)
 // Matrix::getScalingFactor
-void getScalingFactor(Matrix* mtx, Vec3f* scale); // main binary, name unknown (as in cl_collision.cpp)
+void getScalingFactor(const Matrix* mtx, Vec3f* scale); // main binary, name unknown (as in cl_collision.cpp)
 // the matrix of a translation
 extern "C" void fn_8003F074(Matrix* mtx, float x, float y, float z);
 // the matrix of a rotation of the three angles

@@ -41,17 +41,22 @@ static hkReal hkRsqrtApprox(hkReal x) {
     return hkInfinity();
 }
 
-// Shoemake-style quaternion from a rotation matrix (column-major m[col * 4 + row]).
-// Element (row, col) through the column (the target indexes col * 16 + row * 4).
-static inline hkReal rotationElement(const hkRotation& r, int row, int col) {
-    return r.getColumn(col)(row);
+// The same with the test the other way round. BYTES: the raw estimate is a double local here.
+static inline hkReal hkSqrtInverse(const hkReal& x) {
+    if (x <= 0.0f) {
+        return hkInfinity();
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
+// Shoemake-style quaternion from a rotation matrix (column-major m[col * 4 + row]).
 void hkQuadReal::quaternionFromRotatation(hkQuaternion* out, const hkRotation& rot) {
     hkVector4 q;
     const hkReal trace = rot.m_col0.x + rot.m_col1.y + rot.m_col2.z;
     if (trace > 0.0f) {
-        const hkReal s = 1.0f / hkVector4_sqrtInverse(1.0f + trace);
+        const hkReal s = 1.0f / hkSqrtInverse(1.0f + trace);
         const hkReal t = 0.5f / s;
         q.x = t * (rot.m_col1.z - rot.m_col2.y);
         q.y = t * (rot.m_col2.x - rot.m_col0.z);
@@ -63,18 +68,18 @@ void hkQuadReal::quaternionFromRotatation(hkQuaternion* out, const hkRotation& r
         if (rot.m_col1.y > rot.m_col0.x) {
             i = 1;
         }
-        if (rot.m_col2.z > rotationElement(rot, i, i)) {
+        if (rot.m_col2.z > rot.getColumn(i)(i)) {
             i = 2;
         }
         const int j = next[i];
         const int k = next[j];
-        const hkReal s = 1.0f / hkVector4_sqrtInverse(
-            1.0f + (rotationElement(rot, i, i) - (rotationElement(rot, j, j) + rotationElement(rot, k, k))));
+        const hkReal s = 1.0f / hkSqrtInverse(
+            (rot.getColumn(i)(i) - (rot.getColumn(j)(j) + rot.getColumn(k)(k))) + 1.0f);
         const hkReal t = 0.5f / s;
         q(i) = 0.5f * s;
-        q(3) = t * (rotationElement(rot, k, j) - rotationElement(rot, j, k));
-        q(j) = t * (rotationElement(rot, j, i) + rotationElement(rot, i, j));
-        q(k) = t * (rotationElement(rot, k, i) + rotationElement(rot, i, k));
+        q(3) = t * (rot.getColumn(j)(k) - rot.getColumn(k)(j));
+        q(j) = t * (rot.getColumn(i)(j) + rot.getColumn(j)(i));
+        q(k) = t * (rot.getColumn(i)(k) + rot.getColumn(k)(i));
     }
     out->m_vec = q;
 }
@@ -90,8 +95,7 @@ void hkQuaternion::setFlippedRotation(const hkQuaternion& q) {
     const hkReal ax = (hkReal)fabs(from.x);
     const hkReal ay = (hkReal)fabs(from.y);
     const hkReal az = (hkReal)fabs(from.z);
-    // TODO: clean up (97.05: late assignments and the lane pointer pick the integer registers; the final scale
-    // still loads x/y into swapped float registers)
+    // TODO: clean up (late assignments and the lane pointer pick the integer registers)
     int k;
     int j;
     int smallest;
@@ -120,6 +124,6 @@ void hkQuaternion::setFlippedRotation(const hkQuaternion& q) {
         inv = hkVector4_sqrtInverse(lenSq);
     }
     axis.mul4(inv);
-    axis.w = 0.0f;
+    p[3] = 0.0f;
     m_vec = axis;
 }

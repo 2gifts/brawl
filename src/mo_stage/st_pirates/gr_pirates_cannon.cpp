@@ -189,9 +189,11 @@ void grPiratesCannon::updateCallBack(float deltaFrame) {
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
             if (m_mtxWork != NULL) {
-                Vec3f scale(1.1764705f, 1.1764705f, 1.1764705f);
+                Vec3f scale;
+                scale.m_x = scale.m_y = scale.m_z = 1.1764705f;
                 Matrix mtx = *m_mtxWork;
-                mtx.rotY(0.017453292f * unk1A0);
+                float deg = unk1A0;
+                mtx.rotY(deg * 0.017453292f);
                 mtx.scale(&scale, &mtx);
                 calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix = mtx;
             }

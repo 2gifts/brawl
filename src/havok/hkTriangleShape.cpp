@@ -80,11 +80,9 @@ hkVector4* hkTriangleShape::getCollisionSpheres(hkVector4* out) const {
 // Ray against the triangle's plane, then the hit point against the three edges (each edge with the hit point must
 // wind the same way as the triangle, up to a small tolerance scaled by the normal's length). The reported normal
 // faces the ray's start.
-// TODO: clean up: draft (97.4): the first edge cross product and the tolerance product are scheduled differently;
-// the reverse-declared cross components and the explicit normalize are match-only.
+// BYTES: the normal's normalize is written out (normalize3 numbers its registers differently).
 hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcTriangle");
-    hkReal az, ay, ax;
     hkVector4 edge1;
     edge1.setSub4(m_vertexB, m_vertexA);
     hkVector4 edge2;
@@ -104,7 +102,8 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
     {
         hkReal t = distFrom / (distFrom - distTo);
         if (t < results.m_hitFraction) {
-            hkReal tolerance = normal.lengthSquared3() * -0.0001f;
+            hkReal tolerance = normal.lengthSquared3();
+            tolerance *= -0.0001f;
             hkVector4 hit;
             hit.setInterpolate4(input.m_from, input.m_to, t);
             hkVector4 toA;
@@ -112,26 +111,15 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             hkVector4 toB;
             toB.setSub4(m_vertexB, hit);
             hkVector4 sideAB;
-            ax = toA.y * toB.z - toA.z * toB.y;
-            ay = toA.z * toB.x - toA.x * toB.z;
-            az = toA.x * toB.y - toA.y * toB.x;
-            sideAB.set(ax, ay, az, 0.0f);
+            sideAB.setCross(toA, toB);
             if (sideAB.dot3(normal) >= tolerance) {
                 hkVector4 toC;
                 toC.setSub4(m_vertexC, hit);
                 hkVector4 sideBC;
-                hkReal cz, cy, cx;
-                cx = toB.y * toC.z - toB.z * toC.y;
-                cy = toB.z * toC.x - toB.x * toC.z;
-                cz = toB.x * toC.y - toB.y * toC.x;
-                sideBC.set(cx, cy, cz, 0.0f);
+                sideBC.setCross(toB, toC);
                 if (sideBC.dot3(normal) >= tolerance) {
                     hkVector4 sideCA;
-                    hkReal cz, cy, cx;
-                cx = toC.y * toA.z - toC.z * toA.y;
-                cy = toC.z * toA.x - toC.x * toA.z;
-                cz = toC.x * toA.y - toC.y * toA.x;
-                sideCA.set(cx, cy, cz, 0.0f);
+                    sideCA.setCross(toC, toA);
                     if (sideCA.dot3(normal) >= tolerance) {
                         results.m_hitFraction = t;
                         if (distFrom > 0.0f) {
@@ -242,9 +230,13 @@ void hkTriangleShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     hkVector4 dots;
-    dots.x = direction.dot3(m_vertexA);
-    dots.y = direction.dot3(m_vertexB);
-    dots.z = direction.dot3(m_vertexC);
+    hkReal dy, dz, dx;
+    dx = direction.x;
+    dy = direction.y;
+    dz = direction.z;
+    dots.x = dx * m_vertexA.x + dy * m_vertexA.y + dz * m_vertexA.z;
+    dots.y = dx * m_vertexB.x + dy * m_vertexB.y + dz * m_vertexB.z;
+    dots.z = dx * m_vertexC.x + dy * m_vertexC.y + dz * m_vertexC.z;
     dots.w = 0.0f;
     int vertexId;
     hkReal best;
@@ -258,18 +250,24 @@ void hkTriangleShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     if (dots.x > best) {
         vertexId = 0;
     }
-    const hkVector4* vertices = &m_vertexA;
-    out = *(const hkVector4*)((const char*)vertices + vertexId);
+    // TODO: clean up (match-only: the lanes are read one by one, x with the operands of the address swapped; a plain
+    // `out = vertex` copy gives the same code but for two swapped address operands).
+    int vertices = (int)&m_vertexA;
+    out.x = *(const hkReal*)(vertexId + vertices);
+    out.y = ((const hkVector4*)(vertices + vertexId))->y;
+    out.z = ((const hkVector4*)(vertices + vertexId))->z;
+    out.w = ((const hkVector4*)(vertices + vertexId))->w;
     out.setIntW(vertexId);
 }
 
-// Vertex ids are byte offsets from m_vertexA; w keeps the id. Same body as the capsule's: only the registers of the
-// vertex base and the count differ from the target.
+// Vertex ids are byte offsets from m_vertexA; w keeps the id.
 void hkTriangleShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
     const hkVector4* vertices = &m_vertexA;
-    for (int i = 0; i <= numIds - 1; i++) {
-        int id = ids[i];
-        out[i] = *(const hkVector4*)((const char*)vertices + id);
-        out[i].setIntW(id);
+    for (numIds = numIds - 1; numIds >= 0; numIds--) {
+        int id = *ids++;
+        const hkVector4& vertex = *(const hkVector4*)((const char*)vertices + id);
+        *out = vertex;
+        out->setIntW(id);
+        out++;
     }
 }
