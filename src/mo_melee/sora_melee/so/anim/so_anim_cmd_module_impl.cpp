@@ -186,12 +186,16 @@ void soAnimCmdModuleImpl::resetInterpreter(const soAttributeFlag& attr, const ac
     }
 }
 
+static inline void resetUnit(soAnimCmdControlUnit& unit, const soAnimCmdAddressPackConv& pack, soModuleAccesser* moduleAccesser) {
+    unit.m_animCmdInterpreter->resetInterpreter(pack, moduleAccesser, 0.0f);
+}
+
 void soAnimCmdModuleImpl::resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr) {
     if (packs->size() > 0) {
         if (attr.m_mask == -1) {
             s32 size = m_animCmdThreads->size();
             for (s32 i = 0; i < size; i++) {
-                m_animCmdThreads->atIndex(i).m_animCmdInterpreter->resetInterpreter(packs->at(i), moduleAccesser, 0.0f);
+                resetUnit(m_animCmdThreads->atIndex(i), packs->at(i), moduleAccesser);
             }
         } else {
             soArrayVector<soAnimCmdControlUnit*, 20> arr;
@@ -199,7 +203,8 @@ void soAnimCmdModuleImpl::resetInterpreter(const soArray<soAnimCmdAddressPackCon
             s32 packNum = packs->size();
             s32 arrNum = arr.size();
             for (s32 i = 0; i < packNum; i++) {
-                static_cast<soArray<soAnimCmdControlUnit*>&>(arr).at(i)->m_animCmdInterpreter->resetInterpreter(packs->at(i), moduleAccesser, 0.0f);
+                const soAnimCmdAddressPackConv& pack = packs->at(i);
+                static_cast<soArray<soAnimCmdControlUnit*>&>(arr).at(i)->m_animCmdInterpreter->resetInterpreter(pack, moduleAccesser, 0.0f);
             }
             s32 restNum = arrNum - packNum;
             if (restNum > 0) {
