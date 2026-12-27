@@ -1,221 +1,109 @@
-// Squirtle (PokeZenigame), the first Pokemon of the Pokemon Trainer: the fighter class, its Water Gun article pool and
-// its own kinetic transactor. The builder instances it shares with PokeLizardon live in that unit (the first of the REL).
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the water's destructor expands the empty parameter accesser destructors
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
+#define FT_POOL_ROOT_NONPOLYMORPHIC
+#define SO_GENERAL_WORK_BOUNDED_CLEAR
+#define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_POKEZENIGAME_ARTICLE_POOLS
-#define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the pool's own destructor tears down its sub pool
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_POKEZENIGAME_LINK_FORM
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the kinetic module builder destructor of the weapons inlines the null mediator teardown
+#define FT_NO_REFLECTOR_INSTANTIATION
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftPokeZenigameArticleKindInfo
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/builder/ft_class_order.h>
+#include <so/event/so_event_presenter.h>
+class ftEntryEventObserver;
+// MATCH-ONLY: the entry presenter's lookup is the one its constructor uses (soEventPresenter::lookupObserverList), not the shared
+// updateObserverList body.
+template <>
+bool soEventPresenter<ftEntryEventObserver>::updateObserverList() { return lookupObserverList(); }
 #include <ft/builder/ft_dol_array_list.h>
-#include <ft/ft_class_info_impl.h>
-#include <ft/ft_fighter_builder.h>
-
 // The capacities of this fighter whose vectors live in sora_melee (the REL calls their constructors and destructors).
 FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 12);
 template <>
 soArrayVector<ftAnimCmdConvPtr, 287>::~soArrayVector();
 FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 287);
-
-#include <ft/poke/ft_poke_zenigame.h>
+#include <ft/poke/ft_poke_zenigame_builder.h>
+#include <ft/ft_entry.h>
+#include <ft/ft_extend_param_accesser.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/poke/ft_poke_zenigame_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <ft/poke/ft_poke_zenigame_transactor.h>
-#include <so/article/so_article_mediator.h>
-#include <so/so_value_accesser.h>
-#include <ft/ft_owner.h>
 #include <ft/ft_kinetic_energy.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/ft_reflector_group.h>
+#include <ft/ft_owner.h>
+#include <ft/ft_util.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <ft/builder/ft_builder_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <wn/wn_article_pool.h>
 #include <so/so_slow.h>
+#include <so/so_value_accesser.h>
+#include <so/glow/so_glow_module_simple.h>
 
-// ---- the kinetic transactor -----------------------------------------------------------------------------------------
-// MATCH-ONLY: defined before the fighter so that its constants open the literal pool, although the functions are the last of
-// the unit. HYPOTHESIS: they were a source file of their own (as Sheik's transactor is): their pool starts over on an eight
-// byte boundary (lbl_116_rodata_60) with a second 0.0f and 1.0f.
-// HYPOTHESIS: the sub names follow the numbering of the other fighters' transactors (the module map is not available here).
-
-// Mode 0x64 is the plain generic setup 6.
-inline void changeKineticSubImpl6(const ftKineticModeTag&, void* pools, Vec2f* speed, soModuleAccesser* acc) {
-    ftKineticTransactor::changeKineticImpl(6, pools, speed, acc);
-}
-
-void ftPokeZenigameKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccesser* acc) {
-    if (mode <= 0x63) {
-        ftKineticTransactor::changeKinetic(mode, pools, acc);
-        return;
-    }
-    Vec2f speed = ftKineticTransactHelper::preHelpProcess(acc, true, true);
-    switch (mode) {
-    case 0x64: {
-        changeKineticSubImpl6(ftKineticModeTag(), pools, &speed, acc);
-        break;
-    }
-    case 0x65: {
-        changeKineticSub(ftKineticModeTag(), pools, &speed, acc);
-        break;
-    }
-    case 0x66: {
-        changeKineticSub1(ftKineticModeTag(), pools, &speed, acc);
-        break;
-    }
-    case 0x67: {
-        changeKineticSub2(ftKineticModeTag(), pools, &speed, acc);
-        break;
-    }
-    case 0x68: {
-        changeKineticSub3(ftKineticModeTag(), pools, &speed, acc);
-        break;
-    }
-    case 0x69: {
-        changeKineticSub4(ftKineticModeTag(), pools, &speed, acc);
-        break;
-    }
-    case 0x6a:
-        ftKineticTransactor::changeKineticHook(soIntToType<0x6a>(), pools, acc);
-        break;
-    case 0x6b:
-        ftKineticTransactor::changeKineticHook(soIntToType<0x6b>(), pools, acc);
-        break;
-    case 0x6c:
-        ftKineticTransactor::changeKineticHook(soIntToType<0x6c>(), pools, acc);
-        break;
-    case 0x6d:
-        ftKineticTransactor::changeKineticHook(soIntToType<0x6d>(), pools, acc);
-        break;
-    default:
-        return;
-    }
-    ftKineticTransactor::enableOutsideEnergy(acc);
-}
-
-// The Stop energy keeps the summed speed of the entry, the horizontal part scaled.
-void ftPokeZenigameKineticTransactor::changeKineticSub(const ftKineticModeTag&, void* pools, Vec2f* prevSpeed, soModuleAccesser* acc) {
-    ftKineticTransactor::changeKineticImpl(10, pools, prevSpeed, acc);
-    Vec2f speed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
-    ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
-    speed.m_x *= soValueAccesser::getConstantFloat(acc, 0xfa7, 0);
-    stop.m_speed = speed;
-}
-
-void ftPokeZenigameKineticTransactor::changeKineticSub1(const ftKineticModeTag&, void* pools, Vec2f* speed, soModuleAccesser* acc) {
-    ftKineticTransactor::changeKineticImpl(6, pools, speed, acc);
-    ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
-    if (!acc->getWorkManageModule().isFlag(0x22000010)) {
-        Vec2f speed = stop.getSpeed();
-        float base;
-        if (acc->getWorkManageModule().isFlag(0x22000011)) {
-            base = soValueAccesser::getConstantFloat(acc, 0xfa9, 0);
-        } else {
-            base = soValueAccesser::getConstantFloat(acc, 0xfa8, 0);
-        }
-        speed.m_x = base * acc->getPostureModule().getLr();
-        stop.m_speed = speed;
-    }
-    stop.m_brake = Vec2f(soValueAccesser::getConstantFloat(acc, 0xfad, 0), 0.0f);
-}
-
-void ftPokeZenigameKineticTransactor::changeKineticSub2(const ftKineticModeTag&, void* pools, Vec2f* speed, soModuleAccesser* acc) {
-    ftKineticTransactor::changeKineticImpl(10, pools, speed, acc);
-    ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
-    if (!acc->getWorkManageModule().isFlag(0x22000010)) {
-        Vec2f speed = stop.getSpeed();
-        float base;
-        if (acc->getWorkManageModule().isFlag(0x22000011)) {
-            base = soValueAccesser::getConstantFloat(acc, 0xfa9, 0);
-        } else {
-            base = soValueAccesser::getConstantFloat(acc, 0xfa8, 0);
-        }
-        speed.m_x = base * acc->getPostureModule().getLr();
-        stop.m_speed = speed;
-    }
-}
-
-void ftPokeZenigameKineticTransactor::changeKineticSub3(const ftKineticModeTag&, void* pools, Vec2f* speed, soModuleAccesser* acc) {
-    ftKineticTransactor::changeKineticImpl(6, pools, speed, acc);
-    if (!acc->getWorkManageModule().isFlag(0x22000010)) {
-        ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
-        Vec2f speed = stop.getSpeed();
-        speed.m_x *= soValueAccesser::getConstantFloat(acc, 0xfbc, 0);
-        stop.m_speed = speed;
-    }
-}
-
-void ftPokeZenigameKineticTransactor::changeKineticSub4(const ftKineticModeTag&, void* pools, Vec2f* speed, soModuleAccesser* acc) {
-    ftKineticTransactor::changeKineticImpl(10, pools, speed, acc);
-    if (!acc->getWorkManageModule().isFlag(0x22000010)) {
-        ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
-        Vec2f speed = stop.getSpeed();
-        speed.m_x *= soValueAccesser::getConstantFloat(acc, 0xfbd, 0);
-        stop.m_speed = speed;
-    }
-}
-
-// The native holder walk calls this one out of line.
-#pragma dont_inline on
-template <>
-void ftPokeZenigameKineticTransactor::updateEnergy<ftKineticEnergyGravity>(ftKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    energy->updateEnergy(acc);
-}
-#pragma dont_inline off
-
-// The Withdraw slide (kinetic types 0x66 and 0x67): the shell bounces off a wall, is pushed back up to a minimum speed
-// on flat ground and in the air, and accelerates down a slope in proportion to its angle.
-template <>
-void ftPokeZenigameKineticTransactor::updateEnergy<ftKineticEnergyStop>(ftKineticEnergyStop* energy, soModuleAccesser* acc) {
-    if (energy->isEnable()) {
-        switch (acc->getKineticModule().getKineticType()) {
-        case 0x66:
-        case 0x67: {
-            Vec2f speed = energy->getSpeed();
-            // HYPOTHESIS: touch 6 is the wall in the direction of travel.
-            if (acc->getGroundModule().isTouch(6, 0) == true) {
-                speed.m_x *= -soValueAccesser::getConstantFloat(acc, 0xfb6, 0);
-                energy->m_speed = speed;
-            }
-            Vec2f target(0.0f, 0.0f);
-            Vec2f accel(0.0f, 0.0f);
-            // HYPOTHESIS: touch 8 is the floor.
-            if (acc->getGroundModule().isTouch(8, 0) == true) {
-                Vec2f normal = acc->getGroundModule().getTouchNormal(8, 0);
-                int degrees = Vec2f(0.0f, 1.0f).angle(&normal) * 57.29578f;
-                if (degrees == 0) {
-                    float threshold = soValueAccesser::getConstantFloat(acc, 0xfae, 0);
-                    if ((float)__fabs(speed.m_x) < threshold) {
-                        accel.m_x = soValueAccesser::getConstantFloat(acc, 0xfb0, 0);
-                        if (speed.m_x < 0.0f) {
-                            accel.m_x = -accel.m_x;
-                        }
-                    }
-                    target.m_x = threshold;
-                } else {
-                    float side = normal.m_x < 0.0f ? -1.0f : 1.0f;
-                    float rate;
-                    if (normal.m_x * speed.m_x < 0.0f) {
-                        rate = soValueAccesser::getConstantFloat(acc, 0xfb7, 0);
-                    } else {
-                        rate = soValueAccesser::getConstantFloat(acc, 0xfb8, 0);
-                    }
-                    accel.m_x = degrees * (side * rate);
-                    target.m_x = soValueAccesser::getConstantFloat(acc, 0xfac, 0);
-                }
-            } else {
-                float threshold = soValueAccesser::getConstantFloat(acc, 0xfaf, 0);
-                if ((float)__fabs(speed.m_x) < threshold) {
-                    accel.m_x = soValueAccesser::getConstantFloat(acc, 0xfb1, 0);
-                    if (speed.m_x < 0.0f) {
-                        accel.m_x = -accel.m_x;
-                    }
-                }
-                target.m_x = threshold;
-            }
-            energy->m_accel = accel;
-            energy->m_speedTarget = target;
-            break;
-        }
-        }
-    }
-    energy->updateEnergy(acc);
-}
-
-// ---- the fighter -----------------------------------------------------------------------------------------------------
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftPokeZenigameBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftPokeZenigameNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftPokeZenigameArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftPokeZenigameExtendParamAccesser g_ftPokeZenigameExtendParamAccesser;
 
@@ -237,6 +125,28 @@ public:
     int unkB4;
     float unkB8;
 };
+
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Articles borrow the owner's kind record and heap while their constructors run.
+// The data lookup receives a separate snapshot of the owner's fighter kind.
+struct ftPokeZenigameArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftPokeZenigameArticleKind() {
+        kind = 0;
+        subKind = Fighter_PokeZenigame;
+    }
+};
+
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeZenigameWater, 0, ftPokeZenigameArticleKind,
+    g_ftCommonDataAccesser.getWeaponData<wnPokeZenigameWaterData>(ftPokeZenigameArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))
 
 ftPokeZenigame::ftPokeZenigame(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -299,14 +209,11 @@ void ftPokeZenigame::onStart(int startKind) {
     acc->getEffectModule().removeCommon(0x1a);
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base (same as PokeLizardon's).
-#pragma pool_data off
-ftPokeZenigameTransactor* ftPokeZenigameTransactor::getInstance() {
+// BYTES: inline, so its static is a weak object at the end of .bss, after the null array's (link order).
+inline ftPokeZenigameTransactor* ftPokeZenigameTransactor::getInstance() {
     static ftPokeZenigameTransactor instance;
     return &instance;
 }
-#pragma pool_data reset
 
 void ftPokeZenigame::change(void* work, int kind) {
     ftPokemonChangeWork* changeWork = static_cast<ftPokemonChangeWork*>(work);
@@ -419,62 +326,10 @@ void ftPokeZenigame::notifyEventOnDamage(soDamage* damage, bool unk2, soModuleAc
     Fighter::notifyEventOnDamage(damage, unk2, moduleAccesser);
 }
 
-bool ftPokeZenigame::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
-    return fn_27_3776C8(&m_eventManage, pos, lr);
-}
-
-void ftPokeZenigame::notifyEventPokemonTrainerUpdate() {
-    m_eventManage.notifyEventPokemonTrainerUpdate();
-}
-
-#pragma dont_inline on
-ftPokeZenigame::~ftPokeZenigame() { }
-#pragma dont_inline off
-
-// ---- the article holder ---------------------------------------------------------------------------------------------
-// Articles borrow the owner's kind record and heap while their constructors run.
-#include <ft/builder/ft_builder_article.h>
-
-struct ftPokeZenigameArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftPokeZenigameArticleKind() {
-        kind = 0;
-        subKind = Fighter_PokeZenigame;
-    }
-};
-
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPokeZenigameWater, const wnPokeZenigameWaterData, 0, ftPokeZenigameArticleKind, getWeaponData<wnPokeZenigameWaterData>)
-
-// ---- the article and its mediator -----------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnPokeZenigameWater>::~wnArticleHolder();
-template wnArticleHolder<wnPokeZenigameWater>::wnArticleHolder(soModuleAccesser*);
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftPokeZenigameArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftPokeZenigameArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftPokeZenigameArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftPokeZenigameArticleMediator::~ftPokeZenigameArticleMediator() { }
-#pragma dont_inline off
-
-s32 ftPokeZenigameArticleMediator::getMediateNum() { return 1; }
-void ftPokeZenigameArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
+#include <so/resource/so_resource_module_impl.h>
+#include <so/resource/so_resource_id_accesser.h>
+// ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 Water (the rest are unused).
-#define FT_POKEZENIGAME_POOL_WATER_BASE static_cast<wnArticlePool<wnPokeZenigameWater, 10, soInstancePoolRoot>&>(m_pools)
-#define FT_POKEZENIGAME_POOL_WATER FT_POKEZENIGAME_POOL_WATER_BASE.getSub()
-
 #define FT_POKEZENIGAME_UNUSED_SLOTS(value) \
     WN_ARTICLE_UNUSED_SLOT(1, value) WN_ARTICLE_UNUSED_SLOT(2, value) WN_ARTICLE_UNUSED_SLOT(3, value) \
     WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
@@ -483,46 +338,6 @@ void ftPokeZenigameArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle
     WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
     WN_ARTICLE_UNUSED_SLOT(16, value)
 
-void ftPokeZenigameArticleMediator::deactivate() {
-    for (s32 i = 0; i < 10; ++i) {
-        wnPokeZenigameWater* weapon = FT_POKEZENIGAME_POOL_WATER.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 ftPokeZenigameArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(10, WN_ARTICLE_SLOT_TAGS);
-    FT_POKEZENIGAME_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftPokeZenigameActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftPokeZenigameArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnPokeZenigameWater, 10, soInstancePoolRoot>, ftPokeZenigameActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKEZENIGAME_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftPokeZenigameArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeZenigameWater, 10, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKEZENIGAME_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
 template <class W> struct ftPokeZenigameArticleActivator;
 template <> struct ftPokeZenigameArticleActivator<wnPokeZenigameWater> {
     static bool activate(wnPokeZenigameWater* weapon, soModuleAccesser* acc) {
@@ -530,18 +345,59 @@ template <> struct ftPokeZenigameArticleActivator<wnPokeZenigameWater> {
     }
 };
 
-soArticle* ftPokeZenigameArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
     switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftPokeZenigameArticleActivator<wnPokeZenigameWater> >(static_cast<wnArticlePool<wnPokeZenigameWater, 10, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotGenerate<ftPokeZenigameArticleActivator<wnPokeZenigameWater> >(static_cast<ftPokeZenigameWaterLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
     FT_POKEZENIGAME_UNUSED_SLOTS(wnGetNullArticle())
     default: return wnGetNullArticle();
     }
 }
 
-bool ftPokeZenigameArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftPokeZenigameWaterLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKEZENIGAME_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPokeZenigameWaterLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKEZENIGAME_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(10, WN_ARTICLE_SLOT_TAGS);
+    FT_POKEZENIGAME_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
     switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnPokeZenigameWater>(article, WN_ARTICLE_SLOT_TAGS);
+    case 0: return shootSlot<wnPokeZenigameWater>(article, WN_ARTICLE_SLOT_TAGS);
     FT_POKEZENIGAME_UNUSED_SLOTS(true)
     default: return false;
     }
 }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 1; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeZenigameArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

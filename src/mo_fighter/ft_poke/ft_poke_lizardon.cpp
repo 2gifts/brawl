@@ -58,6 +58,8 @@ template <>
 bool soEventPresenter<ftEntryEventObserver>::updateObserverList() { return lookupObserverList(); }
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/poke/ft_poke_lizardon_builder.h>
+#include <ft/ft_entry.h>
+#include <ft/ft_extend_param_accesser.h>
 // BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
 #pragma force_active on
 #include <ft/poke/ft_poke_lizardon_extend_param_accesser.h>
@@ -207,15 +209,11 @@ void ftPokeLizardon::onStart(int startKind) {
     }
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftPokeLizardonTransactor* ftPokeLizardonTransactor::getInstance() {
+// BYTES: inline, so its static is a weak object at the end of .bss, after the null array's (link order).
+inline ftPokeLizardonTransactor* ftPokeLizardonTransactor::getInstance() {
     static ftPokeLizardonTransactor instance;
     return &instance;
 }
-#pragma pool_data reset
 
 void ftPokeLizardon::change(void* work, int kind) {
     soModuleAccesser* acc = m_moduleAccesser;

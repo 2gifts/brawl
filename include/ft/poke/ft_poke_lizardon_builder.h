@@ -85,11 +85,11 @@ public:
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeMotion(int motionKind, int unk2, void* motionData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventOnDamage(soDamage* damage, bool unk2, soModuleAccesser* moduleAccesser);
-    virtual void notifyEventSetRumble(int kind, bool unk2);
-    virtual void notifyEventStopRumble(int kind);
-    // BYTES: both inline; the original emits them among the weak copies, ahead of the destructor.
+    // BYTES: both inline; the original emits them among the weak copies, ahead of the destructor. They precede the rumble pair in the vtable.
     virtual bool notifyEventPokemonRequestChange(Vec3f* pos, float* lr) { return fn_27_3776C8(&m_eventManage, pos, lr); }
     virtual void notifyEventPokemonTrainerUpdate() { m_eventManage.notifyEventPokemonTrainerUpdate(); }
+    virtual void notifyEventSetRumble(int kind, bool unk2);
+    virtual void notifyEventStopRumble(int kind);
     // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
     static bool activeArticle(wnPokeLizardonRock* weapon, soModuleAccesser* acc);
 };
