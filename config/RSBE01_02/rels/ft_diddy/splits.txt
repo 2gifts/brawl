@@ -15,6 +15,8 @@ mo_fighter/ft_diddy/ft_diddy.cpp:
 	.text       start:0x00000070 end:0x0000DA80
 	.ctors      start:0x00000000 end:0x00000004
 	.rodata     start:0x00000000 end:0x00000030
+	.data       start:0x00000000 end:0x000074E8
+	.bss        start:0x00000008 end:0x00000248
 
 mo_fighter/ft_diddy/ft_diddy_status_uniq_process_special_monkey_flip.cpp:
 	.text       start:0x0000DA80 end:0x0000DD7C

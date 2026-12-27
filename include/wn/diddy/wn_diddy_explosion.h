@@ -30,6 +30,12 @@ public:
         AnimCmdModuleSubBuildConfig;
     typedef soGlowModuleBuildConfigNull GlowModuleBuildConfig;
 };
+
+#if defined(FT_DIDDY_ARTICLE_POOLS) && defined(WN_WEAPON_NO_COMMON_ENERGIES)
+// Diddy's fighter unit builds its popgun and barrel without the common energies; this article has them.
+#include <wn/wn_weapon_builder_common_energies.h>
+WN_WEAPON_BUILDER_COMMON_ENERGIES(wnDiddyExplosionModuleAccesserBuildConfig);
+#endif
 static_assert(sizeof(wnWeaponBuilder<wnDiddyExplosionModuleAccesserBuildConfig>) == 0x1F94, "Explosion builder extent");
 
 class wnDiddyExplosion : public wnWeaponBuilder<wnDiddyExplosionModuleAccesserBuildConfig> {

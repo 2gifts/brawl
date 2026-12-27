@@ -49,6 +49,12 @@ public:
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
 #endif
 };
+
+#if defined(FT_DIDDY_ARTICLE_POOLS) && defined(WN_WEAPON_NO_COMMON_ENERGIES)
+// Diddy's fighter unit builds its popgun and barrel without the common energies; this article has them.
+#include <wn/wn_weapon_builder_common_energies.h>
+WN_WEAPON_BUILDER_COMMON_ENERGIES(wnDiddyPeanutsModuleAccesserBuildConfig);
+#endif
 #ifdef WN_MARIO_FIREBALL_UNIT
 template <>
 class soModuleAccesserBuilder<wnDiddyPeanutsModuleAccesserBuildConfig> : public utUnCopyable {
