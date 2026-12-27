@@ -114,10 +114,10 @@ public:
     void notifyKirbyCopyCancel(int unk);
     int getKirbyResourceCount();
     int getKirbyResourceKind(int index);
-    void load(int resId, u32 flags, int unk);
+    void load(int no, u32 flags, bool unk);
     void loadBootResource2ndary(int resId);
     void pushItem(int itemId);
-    void remove(int resId, u32 flags, int unk);
+    void remove(int no, u32 flags, bool cancel);
     void removeAll();
     void addKirbyResource(ftSlot* other);
     int getResId(int type, ftKind kind, u32 colorNo) const;

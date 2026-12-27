@@ -4564,79 +4564,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P7ftEntry_11C78C.cpp:
 	.text       start:0x0011C78C end:0x0011C794
 
 mo_melee/sora_melee/ft/ft_slot.cpp:
-	.text       start:0x0011C794 end:0x001222D8
-
-mo_melee/sora_melee/so/so_array_vector_destructor_ftSlotManager_FlexHeapInfo_4.cpp:
-	.text       start:0x001222D8 end:0x00122318
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftSlotManager_FlexHeapInfo_4_part1.cpp:
-	.text       start:0x00122318 end:0x00122328
-
-mo_melee/sora_melee/so/so_array_vector_destructor_ftSlot_LoadOrderKirby_16.cpp:
-	.text       start:0x00122328 end:0x00122368
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftSlot_LoadOrderKirby_16_part1.cpp:
-	.text       start:0x00122368 end:0x00122378
-
-mo_melee/sora_melee/so/so_array_vector_destructor_ftSlot_LoadOrder_16.cpp:
-	.text       start:0x00122378 end:0x001223B8
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftSlot_LoadOrder_16_part1.cpp:
-	.text       start:0x001223B8 end:0x001223C8
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftSlotManager_FlexHeapInfo_part1.cpp:
-	.text       start:0x001223C8 end:0x0012261C
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftSlot_LoadOrderKirby_part1.cpp:
-	.text       start:0x0012261C end:0x00122848
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftSlot_LoadOrder_part1.cpp:
-	.text       start:0x00122848 end:0x00122A64
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftSlotManager_FlexHeapInfo_4_part2.cpp:
-	.text       start:0x00122A64 end:0x00122B1C
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftSlot_LoadOrderKirby_16_part2.cpp:
-	.text       start:0x00122B1C end:0x00122BD4
-
-mo_melee/sora_melee/so/so_array_vector_accessors_ftSlot_LoadOrder_16_part2.cpp:
-	.text       start:0x00122BD4 end:0x00122C8C
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftSlotManager_FlexHeapInfo_part2.cpp:
-	.text       start:0x00122C8C end:0x0012324C
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftSlot_LoadOrderKirby_part2.cpp:
-	.text       start:0x0012324C end:0x0012376C
-
-mo_melee/sora_melee/so/so_array_vector_abstract_nested_ftSlot_LoadOrder_part2.cpp:
-	.text       start:0x0012376C end:0x00123C4C
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_Q213ftSlotManager12FlexHeapInfo_123C4C.cpp:
-	.text       start:0x00123C4C end:0x00123C80
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_Q26ftSlot14LoadOrderKirby_123C80.cpp:
-	.text       start:0x00123C80 end:0x00123CB4
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_Q26ftSlot9LoadOrder_123CB4.cpp:
-	.text       start:0x00123CB4 end:0x00123CE8
-
-mo_melee/sora_melee/so/so_array_vector_thunks_Q26ftSlot9LoadOrder_16.cpp:
-	.text       start:0x00123CE8 end:0x00123D10
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_Q26ftSlot9LoadOrder_123D10.cpp:
-	.text       start:0x00123D10 end:0x00123D18
-
-mo_melee/sora_melee/so/so_array_vector_thunks_Q26ftSlot14LoadOrderKirby_16.cpp:
-	.text       start:0x00123D18 end:0x00123D40
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_Q26ftSlot14LoadOrderKirby_123D40.cpp:
-	.text       start:0x00123D40 end:0x00123D48
-
-mo_melee/sora_melee/so/so_array_vector_thunks_Q213ftSlotManager12FlexHeapInfo_4.cpp:
-	.text       start:0x00123D48 end:0x00123D70
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_Q213ftSlotManager12FlexHeapInfo_123D70.cpp:
-	.text       start:0x00123D70 end:0x00123D78
+	.text       start:0x0011C794 end:0x00123D78
+	.rodata     start:0x00000FC8 end:0x00001018
+	.data       start:0x00028778 end:0x00028F30
 
 mo_melee/sora_melee/so/so_template_weak_123D78.cpp:
 	.text       start:0x00123D78 end:0x00124B14

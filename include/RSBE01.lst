@@ -26659,7 +26659,7 @@ CC008000:WGPIPE
 27,1,109364:gameSet__9ftManagerFv
 27,1,109410:stopGame__9ftManagerFv
 27,1,109450:quitGame__9ftManagerFv
-27,1,109478:addSlot__9ftManagerFiiiUl
+27,1,109478:addSlot__9ftManagerF15gmCharacterKindUcUci
 27,1,109484:isUseCompressedMode__9ftManagerCFv
 27,1,109490:isReadyRemoveSlot__9ftManagerCFi
 27,1,1094EC:isReadySlot__9ftManagerCFi
@@ -27290,10 +27290,10 @@ CC008000:WGPIPE
 27,1,11C6D8:isEmpty__67soArrayFixed<51soInstanceUnitFullProperty<P20ftEntryEventObserver>>CFv
 27,1,11C794:__ct__6ftSlotFv
 27,1,11D0FC:removeAll__6ftSlotFv
-27,1,11D32C:load__6ftSlotFiUli
+27,1,11D32C:load__6ftSlotFiUlb
 27,1,11E6AC:loadBootResource2ndary__6ftSlotFi
 27,1,11EF50:pushItem__6ftSlotFi
-27,1,11F274:remove__6ftSlotFiUli
+27,1,11F274:remove__6ftSlotFiUlb
 27,1,11F9C8:getKirbyResourceCount__6ftSlotFv
 27,1,11FA48:getKirbyResourceKind__6ftSlotFi
 27,1,11FADC:notifyKirbyCopySetup__6ftSlotFi
@@ -27306,7 +27306,7 @@ CC008000:WGPIPE
 27,1,121268:__dt__6ftSlotFv
 27,1,1212A8:__dt__13ftSlotManagerFv
 27,1,12150C:syncKirbyResource__13ftSlotManagerFi
-27,1,12163C:addSlot__13ftSlotManagerFiiiUl
+27,1,12163C:addSlot__13ftSlotManagerF15gmCharacterKindUcUci
 27,1,121814:removeSlot__13ftSlotManagerFi
 27,1,121D48:set2PGamesFlexHeapLayout__13ftSlotManagerFv
 27,1,122078:process__13ftSlotManagerFv
@@ -27666,7 +27666,7 @@ CC008000:WGPIPE
 27,1,141648:__dt__14ftDataProviderFv
 27,1,14178C:reqCommon__14ftDataProviderFUlUli
 27,1,14184C:searchTask__14ftDataProviderF6ftKindiiiUl
-27,1,141954:req__14ftDataProviderF6ftKindiiiUcQ25Heaps8HeapTypebb
+27,1,141954:req__14ftDataProviderF6ftKindiiiUcQ25Heaps8HeapTypeQ25Heaps8HeapTypeb
 27,1,143B14:getInstance__15gfModuleManagerFv
 27,1,143B20:getSoundGroupId__6ftInfoFi
 27,1,143B34:getInstance__6ftInfoFv
@@ -27675,7 +27675,7 @@ CC008000:WGPIPE
 27,1,143E28:reqItem__14ftDataProviderF6ftKind
 27,1,143EFC:comp__14ftDataProviderFPQ214ftDataProvider18ftDataTaskResource
 27,1,144130:remove__14ftDataProviderF6ftKindiiiUcb
-27,1,1444C4:reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypebb
+27,1,1444C4:reqMask__14ftDataProviderF6ftKindiiUlUcQ25Heaps8HeapTypeQ25Heaps8HeapTypeb
 27,1,1448C0:isFinishMask__14ftDataProviderF6ftKindiiUlUlUl
 27,1,144C74:removeMask__14ftDataProviderF6ftKindiiUlUcb
 27,1,144F24:getBinData__14ftDataProviderFii6ftKindiiPi

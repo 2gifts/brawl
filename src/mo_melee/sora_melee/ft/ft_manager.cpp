@@ -52,8 +52,8 @@ void ftManager::quitGame() {
     unk6e_04 = false;
 }
 
-int ftManager::addSlot(int characterKind, int colorFileNo, int resId, u32 playerId) {
-    return g_ftSlotManager->addSlot(characterKind, colorFileNo, resId, playerId);
+int ftManager::addSlot(gmCharacterKind characterKind, u8 colorFileNo, u8 instanceNo, int slotNo) {
+    return g_ftSlotManager->addSlot(characterKind, colorFileNo, instanceNo, slotNo);
 }
 
 bool ftManager::isUseCompressedMode() const {
