@@ -5,8 +5,8 @@
 #include <wn/wn_article_build_info.h>
 
 // Construction descriptors inferred from the article holder call sites.
-struct ftRobotArticleKindInfo : wnArticleKindInfo {
-    ftRobotArticleKindInfo() {
+struct ftRobotArticleKind : wnArticleKindInfo {
+    ftRobotArticleKind() {
         kind = 0;
         subKind = Fighter_Robot;
     }
@@ -16,15 +16,27 @@ struct ftRobotArticleKindInfo : wnArticleKindInfo {
 struct ftRobotArticleConstructionInfo : wnArticleBuildInfo { };
 // HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
 struct ftRobotArticleBuildInfo : ftRobotArticleConstructionInfo {
-    ftRobotArticleBuildInfo(ftRobotArticleKindInfo kindArg, soHeapModule* heap) {
+    ftRobotArticleBuildInfo(ftRobotArticleKind kindArg, soHeapModule* heap) {
         kindInfo = &kindArg;
         heapModule = heap;
     }
 };
 // The holders keep the kind record by reference (see FT_ROBOT_ARTICLE_HOLDER in ft_robot.cpp).
 struct ftRobotArticleBuildInfoRef : ftRobotArticleConstructionInfo {
-    ftRobotArticleBuildInfoRef(const ftRobotArticleKindInfo& kind, soHeapModule* heap) {
+    ftRobotArticleBuildInfoRef(const ftRobotArticleKind& kind, soHeapModule* heap) {
         kindInfo = &kind;
         heapModule = heap;
     }
 };
+
+// Robot-specific declaration of the shared weapon-data lookup entry point.
+// Its full SDK template type is not reconstructed yet.
+class ftRobotArticleDataAccesser {
+public:
+    void* getBeamData(ftKind kind, bool* resourceGroup) const;
+    void* getFinalBeamData(ftKind kind, bool* resourceGroup) const;
+    void* getGyroHolderData(ftKind kind, bool* resourceGroup) const;
+    void* getGyroData(ftKind kind, bool* resourceGroup) const;
+};
+static_assert(sizeof(ftRobotArticleKind) == 8, "Article kind descriptor is wrong!");
+static_assert(sizeof(ftRobotArticleConstructionInfo) == 8, "Article construction descriptor is wrong!");

@@ -25,9 +25,12 @@ public:
         soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0>
         AnimCmdModuleSubBuildConfig;
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT // the unit that owns the constructor
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
 
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT
 // The generic builder's member layout, spelled out so that the constructor can be defined by hand in the unit
 // (wn/zelda/wn_zelda_lighting_bow_builder_ctor.h).
 template <>
@@ -40,4 +43,5 @@ public:
     ~soModuleAccesserBuilder();
     soModuleAccesser* getModuleAccesser(); // BYTES: defined in wn_zelda_lighting_bow_builder_ctor.h (emission order)
 };
+#endif
 static_assert(sizeof(soModuleAccesserBuilder<wnRobotBeamModuleAccesserBuildConfig>) == 0x1924, "Robo Beam module builder extent");

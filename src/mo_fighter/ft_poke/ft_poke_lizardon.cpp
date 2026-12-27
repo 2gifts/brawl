@@ -508,7 +508,6 @@ int fn_116_D994() { return 0x0; }
 extern "C" {
 
 
-void* fn_27_1988E4(void* p, s16 flags);
 void __dt__15soKineticEnergyFv(void* p, s16 flags);
 
 // Plain delete helpers: delete the object when the flag is positive.
@@ -520,7 +519,7 @@ void* fn_116_1E04(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator de
 // Destructor wrappers: destroy the subobject(s), then delete when the flag is positive.
 void* fn_116_6DB0(void* p, s16 flags) {
     if (p != 0) {
-        fn_27_1988E4(p, -1);
+        static_cast<soArrayVector<soPartialAnim, 3>*>(p)->soArrayVector<soPartialAnim, 3>::~soArrayVector();
         if (flags > 0) { ::operator delete(p); }
     }
     return p;

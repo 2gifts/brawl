@@ -39,7 +39,11 @@ public:
 private:
     T m_instance;
 public:
+#ifdef FT_ARTICLE_HOLDER_INIT
+    wnInstanceHolder(soModuleAccesser* acc) : m_instance FT_ARTICLE_HOLDER_INIT { }
+#else
     wnInstanceHolder(soModuleAccesser* acc);
+#endif
     // HYPOTHESIS: the sub pool reaches the instances of all holders through the same accessor.
     T* getEnergy() { return &m_instance; }
 };
@@ -264,15 +268,23 @@ struct soArticleMediatorAssignmentInfo {
 // The mediator counts its active articles with a small functor on the stack: the first word is the address of a thunk that
 // asks the article whether it is active (a weak function shared by the units of one REL), followed by the number of active
 // and of inactive articles seen so far.
+#ifdef SO_ARTICLE_CHECK_ACTIVATE // Link: the member function the original passes, shared with the fighter's own unit
+#define wnArticleIsActive soArticle::checkActivate
+typedef soArticle& wnArticleActiveArg;
+inline soArticle& wnGetArticleActiveArg(soArticle* article) { return *article; }
+#else
 inline bool wnArticleIsActive(soArticle* article) { return article->isActiveArticle(); }
+typedef soArticle* wnArticleActiveArg;
+#define wnGetArticleActiveArg(article) (article)
+#endif
 
 struct wnArticleActiveCounter {
-    bool (*m_isActive)(soArticle*);
+    bool (*m_isActive)(wnArticleActiveArg);
     s32 m_activeNum;
     s32 m_inactiveNum;
     wnArticleActiveCounter() : m_isActive(wnArticleIsActive), m_activeNum(0), m_inactiveNum(0) { }
     void operator()(soArticle* article) {
-        if (m_isActive(article) == true) {
+        if (m_isActive(wnGetArticleActiveArg(article)) == true) {
             ++m_activeNum;
         } else {
             ++m_inactiveNum;
@@ -333,7 +345,7 @@ inline bool wnArticleSlotShoot(soArticle* article, const soIntToType<S>&, const 
 
 // The counter of wnArticleSlotActiveNum: wnArticleActiveCounter's layout as a plain aggregate.
 struct wnArticleSlotCounter {
-    bool (*m_isActive)(soArticle*);
+    bool (*m_isActive)(wnArticleActiveArg);
     s32 m_activeNum;
     s32 m_inactiveNum;
 };
@@ -348,7 +360,7 @@ inline s32 wnArticleSlotActiveNum(Mediator* mediator, const soIntToType<S>& slot
     counter.m_inactiveNum = 0;
     for (s32 i = 0; i < Pool::Num; ++i) {
         Counter* c = &counter;
-        if (c->m_isActive(&static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) == true) {
+        if (c->m_isActive(wnGetArticleActiveArg(&static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i)))) == true) {
             ++c->m_activeNum;
         } else {
             ++c->m_inactiveNum;

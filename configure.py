@@ -2374,7 +2374,7 @@ config.libs = [
         "cflags": cflags_fighter,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_fighter/ft_robot/ft_robot.cpp"),
+            Object(Matching, "mo_fighter/ft_robot/ft_robot.cpp"),
             Object(Matching, "mo_fighter/ft_robot/wn_robot_gyro.cpp"),
             Object(Matching, "mo_fighter/ft_robot/wn_robot_gyro_status_uniq_process.cpp"),
             Object(Matching, "mo_fighter/ft_robot/wn_robot_gyro_holder.cpp"),

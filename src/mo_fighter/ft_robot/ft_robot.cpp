@@ -1,19 +1,72 @@
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
+#define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
-#define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
+#define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define FT_ARTICLE_KIND_INFO ftRobotArticleKindInfo
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
 #define FT_KINETIC_IMPL_DTOR_INLINE
-#define FT_POOL_ROOT_NONPOLYMORPHIC // the pool root has no vptr (see ft/builder/ft_builder_kinetic.h)
+#define SO_STATUS_KINETIC_SLOT // the articles: an empty slot between the status and kinetic builders (ft_module_accesser_builder.h)
+#define MT_VEC3F_CTOR_NOINLINE
+#define SO_ARTICLE_CHECK_ACTIVATE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/ft_event_unit_instance.h> // before the event system headers (ft/ft_manager.h is included below)
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
-
-// This REL takes the whole 286-entry anim cmd vector (constructor and destructors) from sora_melee.
-FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 286);
-#include <ft/ft_class_info_impl.h>
-#include <ft/ft_owner.h>
 #include <ft/robot/ft_robot.h>
-#include <so/so_module_hyp.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/robot/ft_robot_extend_param_accesser.h>
+#pragma force_active reset
+// The team destructor is a weak copy of the unit (declared never_inline in ft/ft_team.h).
+inline ftTeam::~ftTeam() { }
+#include <ft/ft_class_info_impl.h>
+#include <ft/ft_manager.h>
+#include <ft/builder/ft_builder_article.h>
+#include <it/it_gen_archive.h>
+#pragma dont_inline off // it/it_gen_archive.h leaves dont_inline on for everything parsed after it
+#include <so/so_value_accesser.h>
+#include <it/it_manager.h>
+#include <so/so_slow.h>
+#include <so/so_module_hyp.h>
+#include <so/so_singleton_holder.h>
+#include <so/link/so_link_event_presenter.h>
+#include <mt/mt_prng.h>
+#include <ft/ft_owner.h>
+#include <ft/ft_resource_id_accesser_impl.h>
 #include <ft/robot/ft_robot_link_event.h>
-#include <ft/robot/ft_robot_unk8.h>
 #include <ft/robot/ft_robot_status_uniq_process_special_arm_spin.h>
 #include <ft/robot/ft_robot_status_uniq_process_final.h>
 #include <ft/robot/ft_robot_status_uniq_process_special_beam.h>
@@ -22,23 +75,49 @@ FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 286);
 #include <ft/robot/ft_robot_status_uniq_process_special_burner_start.h>
 #include <ft/robot/ft_robot_status_uniq_process_special_gyro.h>
 #include <ft/robot/ft_robot_transactor.h>
-#include <ac/ac_anim_cmd_impl.h>
-#include <it/it_manager.h>
-#include <so/link/so_link_event_presenter.h>
-#include <so/so_slow.h>
-#include <so/so_value_accesser.h>
 
+// The fighter owns the shared out-of-line kinetic teardown.
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftRobotBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+// The articles' sound builder inlines this empty destructor (same form as ft_fox.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftRobotNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftRobotArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftRobotExtendParamAccesser g_ftRobotExtendParamAccesser;
 
-// The fighter and Gyro status translation units each construct their own pair of article tags.
-// HYPOTHESIS: their values select the two shared item/article template instances.
-static ftRobotUnk8 s_unkTag0(0xff, 0);
-static ftRobotUnk8 s_unkTag1(0xff, 1);
+// HYPOTHESIS: item generation sheets of the fighter kind (level 0 and 1) that the TU keeps as records.
+itGenSheetKind g_ftRobotGenSheetKind0(static_cast<Stages::srStageKind>(0xff), 0);
+itGenSheetKind g_ftRobotGenSheetKind1(static_cast<Stages::srStageKind>(0xff), 1);
 
 ftClassInfoImpl<Fighter_Robot, ftRobot> g_ftClassInfoRobot;
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Every article is built from the data of the fighter kind; the data lookup is called in the argument list, after the
+// descriptor (as in ft_fox.cpp).
+#define FT_ROBOT_ARTICLE_HOLDER(W, ID, GETTER) \
+    template <> inline wnInstanceHolder<W, FT_ARTICLE_KIND_INFO, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
+        m_instance(ID, ftRobotArticleBuildInfoRef(ftRobotArticleKind(), &acc->getHeapModule()), \
+                   reinterpret_cast<const ftRobotArticleDataAccesser*>(&g_ftCommonDataAccesser)->GETTER( \
+                       static_cast<ftKind>(ftRobotArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup)) { }
+
+FT_ROBOT_ARTICLE_HOLDER(wnRobotGyro, 0, getGyroData)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotBeam, 1, getBeamData)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotGyroHolder, 2, getGyroHolderData)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotFinalBeam, 3, getFinalBeamData)
 
 ftRobot::ftRobot(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -74,163 +153,7 @@ ftRobot::ftRobot(s32 entryId,
     static_cast<soSlopeModule*>(m_moduleAccesser->m_enumerationStart->m_slopeModule)->setInvalidStatus(6);
 }
 
-// Emit the event builder and shared resource accesser used by this REL, following
-// the existing fighter translation units until their users are reconstructed.
-void testBuilder() {
-    soInsideEventManageModuleBuilder<ftRobotInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
-    soResourceIdAccesserImpl idAccImpl(0, 1, 2);
-}
-
-// The original article ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-ftRobotArticleHolder<W>::~ftRobotArticleHolder() { }
-template <class W, int N>
-ftRobotArticleSubPool<W, N>::~ftRobotArticleSubPool() { }
-template <class W, int N, class Base>
-inline ftRobotArticlePool<W, N, Base>::~ftRobotArticlePool() { }
-template <class W, int N, class Base>
-ftRobotArticleHierarchy<W, N, Base>::~ftRobotArticleHierarchy() { }
-template ftRobotArticleHolder<wnRobotFinalBeam>::~ftRobotArticleHolder();
-template ftRobotArticleSubPool<wnRobotFinalBeam, 1>::~ftRobotArticleSubPool();
-template ftRobotArticleHolder<wnRobotGyroHolder>::~ftRobotArticleHolder();
-template ftRobotArticleSubPool<wnRobotGyroHolder, 1>::~ftRobotArticleSubPool();
-template ftRobotArticlePool<wnRobotGyroHolder, 1, ftRobotFinalBeamPool>::~ftRobotArticlePool();
-template ftRobotArticleHolder<wnRobotBeam>::~ftRobotArticleHolder();
-template ftRobotArticleSubPool<wnRobotBeam, 1>::~ftRobotArticleSubPool();
-template ftRobotArticleSubPool<wnRobotBeam, 2>::~ftRobotArticleSubPool();
-template ftRobotArticlePool<wnRobotBeam, 2, ftRobotGyroHolderPool>::~ftRobotArticlePool();
-template ftRobotArticleHolder<wnRobotGyro>::~ftRobotArticleHolder();
-template ftRobotArticleSubPool<wnRobotGyro, 1>::~ftRobotArticleSubPool();
-template ftRobotArticlePool<wnRobotGyro, 1, ftRobotBeamPool>::~ftRobotArticlePool();
-template ftRobotArticleHierarchy<wnRobotGyro, 1, ftRobotBeamPool>::~ftRobotArticleHierarchy();
-template ftRobotArticleHierarchy<wnRobotFinalBeam, 1, soInstancePoolRoot>::~ftRobotArticleHierarchy();
-ftRobotArticleMediator::~ftRobotArticleMediator() { }
-ftRobotSelectedArticleMediator::~ftRobotSelectedArticleMediator() { }
-ftRobotArticleManageModuleBuilder::~ftRobotArticleManageModuleBuilder() { }
-#pragma dont_inline off
-
-soArticleMediator::~soArticleMediator() { }
-
-ftKineticEnergyController::~ftKineticEnergyController() { }
-
-// Every article is built from the data of the fighter kind; the data lookup is called in the argument list, after the
-// descriptor (as in ft_fox.cpp). The Beam holder is out of line (two Beam instances use it); the others are spliced into
-// the article manage builder.
-#define FT_ROBOT_ARTICLE_HOLDER(SPEC, W, ID, GETTER) \
-    template <> SPEC ftRobotArticleHolder<W>::ftRobotArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc), \
-        m_instance(ID, ftRobotArticleBuildInfoRef(ftRobotArticleKindInfo(), \
-                           static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
-                   reinterpret_cast<const ftRobotArticleDataAccesser*>(&g_ftCommonDataAccesser)->GETTER( \
-                       static_cast<ftKind>(ftRobotArticleKindInfo().getSubKind()), &ftRobotArticleDataTag().get().m_resourceGroup)) { }
-
-FT_ROBOT_ARTICLE_HOLDER(inline, wnRobotGyro, 0, getGyroData)
-FT_ROBOT_ARTICLE_HOLDER(, wnRobotBeam, 1, getBeamData)
-FT_ROBOT_ARTICLE_HOLDER(inline, wnRobotGyroHolder, 2, getGyroHolderData)
-FT_ROBOT_ARTICLE_HOLDER(inline, wnRobotFinalBeam, 3, getFinalBeamData)
-
-ftRobotArticleManageModuleBuilder::ftRobotArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(4, 0), m_mediator(acc),
-    m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-
-// Emit the indexed accessors used by article deactivation.
-#pragma dont_inline on
-template wnRobotGyro* ftRobotArticleSubPool<wnRobotGyro, 1>::getInstanceAt(s32);
-template wnRobotBeam* ftRobotArticleSubPool<wnRobotBeam, 2>::getInstanceAt(s32);
-template wnRobotGyroHolder* ftRobotArticleSubPool<wnRobotGyroHolder, 1>::getInstanceAt(s32);
-template wnRobotFinalBeam* ftRobotArticleSubPool<wnRobotFinalBeam, 1>::getInstanceAt(s32);
-
-#pragma dont_inline off
-
-ftRobotUnk8::ftRobotUnk8(int a, int b) : unk0(a), unk4(b) { }
-
-s32 ftRobotArticleMediator::getMediateNum() { return 4; }
-void ftRobotArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-void ftRobotArticleMediator::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnRobotGyro* weapon = static_cast<ftRobotArticlePool<wnRobotGyro, 1, ftRobotBeamPool> &>(m_pools).getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnRobotBeam* weapon = static_cast<ftRobotArticlePool<wnRobotBeam, 2, ftRobotGyroHolderPool> &>(m_pools).getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnRobotGyroHolder* weapon = static_cast<ftRobotArticlePool<wnRobotGyroHolder, 1, ftRobotFinalBeamPool> &>(m_pools).getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnRobotFinalBeam* weapon = static_cast<ftRobotArticlePool<wnRobotFinalBeam, 1, soInstancePoolRoot> &>(m_pools).getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-// The mediator walks a list of 17 article slots (only the first four are used by R.O.B.; the original code has one
-// switch case per slot, see wn/wn_article_pool.h for the slot members).
-#define FT_ROBOT_UNUSED_SLOTS(value)     WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value)     WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value)     WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value)     WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value)     WN_ARTICLE_UNUSED_SLOT(16, value)
-
-typedef ftRobotArticlePool<wnRobotGyro, 1, ftRobotBeamPool> ftRobotGyroSlotPool;
-typedef ftRobotArticlePool<wnRobotBeam, 2, ftRobotGyroHolderPool> ftRobotBeamSlotPool;
-typedef ftRobotArticlePool<wnRobotGyroHolder, 1, ftRobotFinalBeamPool> ftRobotGyroHolderSlotPool;
-typedef ftRobotArticlePool<wnRobotFinalBeam, 1, soInstancePoolRoot> ftRobotFinalBeamSlotPool;
-
-s32 ftRobotArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    FT_ROBOT_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftRobotArticleActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftRobotArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<ftRobotGyroSlotPool, ftRobotArticleActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<ftRobotBeamSlotPool, ftRobotArticleActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<ftRobotGyroHolderSlotPool, ftRobotArticleActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<ftRobotFinalBeamSlotPool, ftRobotArticleActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_ROBOT_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftRobotArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<ftRobotGyroSlotPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<ftRobotBeamSlotPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<ftRobotGyroHolderSlotPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<ftRobotFinalBeamSlotPool>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_ROBOT_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-void ftRobot::onActivate() {
-    m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000044);
-}
-
-void ftRobot::notifyEventOnDamage(soDamage* damage, bool flag, soModuleAccesser* acc) {
-    Fighter::notifyEventOnDamage(damage, flag, acc);
-}
-
+// ---- the fighter ---------------------------------------------------------------------------------------------------
 // Work variables (HYPOTHESIS names, from how the statuses and this class use them):
 //   float 0x11000015  Robo Burner fuel (refills on the ground)
 //   int   0x10000042  frames left of the Final Smash   int 0x10000043  frames until the next beam volley
@@ -239,6 +162,10 @@ void ftRobot::notifyEventOnDamage(soDamage* damage, bool flag, soModuleAccesser*
 //   flag  0x12000041  that partial animation is running
 //   flag  0x12000042  the Final Smash is active   0x12000043  its beams are firing   0x12000045  volley pending
 //   flag  0x12000046  the Final Smash music/camera cue was started   0x12000047  Robo Beam charge does not recover
+
+void ftRobot::onActivate() {
+    m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000044);
+}
 
 static soGenerateArticleManageModule& ftRobotGetArticleModule(soModuleAccesser* acc) {
     return *static_cast<soGenerateArticleManageModule*>(acc->m_enumerationStart->m_generateArticleManageModule);
@@ -266,7 +193,7 @@ void ftRobot::onStart(int param) {
     m_moduleAccesser->getWorkManageModule().offFlag(0x12000046);
     Fighter::onStart(param);
     m_moduleAccesser->getMotionModule().removePartialAnimChr(2);
-    ftRobotTransactor::getInstance()->initTransact(m_moduleAccesser);
+    soSingletonHolder<ftRobotTransactor>::getInstance()->initTransact(m_moduleAccesser);
     m_moduleAccesser->getEffectModule().removeCommon(0x1a);
     m_moduleAccesser->getEffectModule().removeCommon(0x26);
     m_moduleAccesser->getEffectModule().removeCommon(0x25);
@@ -281,62 +208,11 @@ void ftRobot::processUpdate() {
     soModuleAccesser* acc = m_moduleAccesser;
     if (soSlow::getInstance()->isEstimate() == 1 && acc->getStopModule().isStop() == 0 && acc->getSlowModule().isSkip() == 0) {
         if (!acc->getWorkManageModule().isFlag(0x12000042)) {
-            ftRobotTransactor::getInstance()->processUpdateSpecialNTransact(acc);
+            soSingletonHolder<ftRobotTransactor>::getInstance()->processUpdateSpecialNTransact(acc);
         }
         updateSpecialHi(acc);
     }
     Fighter::processUpdate();
-}
-
-// The Robo Burner fuel refills while standing on the ground.
-void ftRobot::updateSpecialHi(soModuleAccesser* acc) {
-    if (acc->getSituationModule().getKind() == 0) {
-        if (acc->getWorkManageModule().getFloat(0x11000015) < soValueAccesser::getConstantFloat(acc, 0xfbf, 0)) {
-            acc->getWorkManageModule().addFloat(soValueAccesser::getConstantFloat(acc, 0xfcc, 0), 0x11000015);
-        }
-    }
-}
-
-void ftRobot::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* acc) {
-    if (acc->getStatusModule().getStatusKind() == 0x113) {
-        g_ftRobotStatusUniqProcessSpecialArmSpin.setEventCollisionAttack(acc);
-    }
-}
-
-void ftRobot::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* acc, StageObject* object, int unk4) {
-    switch (eventInfo->m_eventKind) {
-    case 0x456:
-        if (acc->getWorkManageModule().isFlag(0x12000042)) {
-            acc->getControllerModule().setRumble(0xe, 0, false, 8);
-        }
-        break;
-    }
-    Fighter::notifyEventLink(eventInfo, acc, object, unk4);
-}
-
-void ftRobot::notifyArticleEventRemove(int unk1, int* unk2) {
-    StageObject::notifyArticleEventRemove(unk1, unk2);
-}
-
-// HYPOTHESIS: a motion whose data has flag 8 set makes the physics module run its slot 0x4c with 1.
-void ftRobot::notifyEventChangeMotion(int motionKind, int prevMotionKind, void* motionData, soModuleAccesser* acc) {
-    if (static_cast<u8*>(motionData)[1] & 0x8) {
-        getPhysicsModule(m_moduleAccesser).unk4C(1);
-    }
-}
-
-// HYPOTHESIS: layout of the seal record: a kind and a float amount.
-struct ftRobotSealInfo {
-    s32 kind;
-    float amount;
-};
-
-void ftRobot::analyzeSeal(void* sealInfo) {
-    ftRobotSealInfo* info = static_cast<ftRobotSealInfo*>(sealInfo);
-    if (info->kind == 0x3f) {
-        s32 generation = (s32)(info->amount / 2.0f);
-        m_moduleAccesser->getWorkManageModule().setInt(generation, 0x10000044);
-    }
 }
 
 void ftRobot::processFixPosition() {
@@ -346,7 +222,7 @@ void ftRobot::processFixPosition() {
             if (acc->getWorkManageModule().isFlag(0x12000042)) {
                 updateFinal(acc);
             }
-            ftRobotTransactor::getInstance()->processUpdateEffectTransact(acc);
+            soSingletonHolder<ftRobotTransactor>::getInstance()->processUpdateEffectTransact(acc);
         }
         if (m_moduleAccesser->getWorkManageModule().isFlag(0x12000041) && m_moduleAccesser->getMotionModule().isEndPartial(2)) {
             m_moduleAccesser->getMotionModule().removePartialAnimChr(2);
@@ -354,6 +230,12 @@ void ftRobot::processFixPosition() {
         }
     }
     Fighter::processFixPosition();
+}
+
+void ftRobot::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* acc) {
+    if (acc->getStatusModule().getStatusKind() == 0x113) {
+        g_ftRobotStatusUniqProcessSpecialArmSpin.setEventCollisionAttack(acc);
+    }
 }
 
 void ftRobot::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* acc) {
@@ -451,68 +333,11 @@ void ftRobot::notifyEventChangeSituation(SituationKind kind, SituationKind prevK
     Fighter::notifyEventChangeSituation(kind, prevKind, acc);
 }
 
-bool ftRobot::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, s32 index) {
-    bool result;
-    s8 group = cmd->getGroup();
-    if (!isObserv(group)) {
-        result = false;
-    } else {
-        switch (cmd->getType()) {
-        case ')':
-            acc->getVisibilityModule().set(0, 1);
-            result = true;
-            break;
-        default:
-            result = Fighter::notifyEventAnimCmd(cmd, acc, index);
-            break;
-        }
-    }
-    return result;
+void ftRobot::notifyEventOnDamage(soDamage* damage, bool flag, soModuleAccesser* acc) {
+    Fighter::notifyEventOnDamage(damage, flag, acc);
 }
 
-bool ftRobotArticleActivator<wnRobotBeam>::activate(wnRobotBeam* weapon, soModuleAccesser* acc) {
-    u32 resourceId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
-    return ftRobotTransactor::getInstance()->activeArticle1(weapon, acc, resourceId);
-}
-
-soArticle* ftRobotArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotGyro> >(static_cast<ftRobotGyroSlotPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotBeam> >(static_cast<ftRobotBeamSlotPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotGyroHolder> >(static_cast<ftRobotGyroHolderSlotPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotFinalBeam> >(static_cast<ftRobotFinalBeamSlotPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_ROBOT_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-// Shooting only type-checks the article; the unused slots accept anything.
-bool ftRobotArticleMediator::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnRobotGyro>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotShoot<wnRobotBeam>(article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnRobotGyroHolder>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotShoot<wnRobotFinalBeam>(article, WN_ARTICLE_SLOT_TAGS);
-    FT_ROBOT_UNUSED_SLOTS(true)
-    default: return false;
-    }
-}
-
-// The abstract matrix pool still needs its base destructor for derived pools.
-#pragma dont_inline on
-ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
-#pragma dont_inline off
-
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-soResourceIdAccesser::~soResourceIdAccesser() { }
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
-
-bool ftRobotArticleActivator<wnRobotGyro>::activate(wnRobotGyro* weapon, soModuleAccesser* acc) {
+bool ftRobot::activeArticle(wnRobotGyro* weapon, soModuleAccesser* acc) {
     Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
     const soModuleEnumeration* modules = acc->m_enumerationStart;
     soPostureModule& posture = *modules->m_postureModule;
@@ -523,9 +348,6 @@ bool ftRobotArticleActivator<wnRobotGyro>::activate(wnRobotGyro* weapon, soModul
                      posture.getLr(), modules->m_workManageModule->getFloat(0x11000014));
     return true;
 }
-
-#include <mt/mt_prng.h>
-#include <so/so_value_accesser.h>
 
 // The SDK's team module is opaque. Only these observed virtual slots are used;
 // neither view is constructed, and no fields or replacement vtables are emitted.
@@ -541,7 +363,8 @@ public:
     virtual void reserved0C();
     virtual ftRobotTeamAbiView* getTeam(); // +0x10
 };
-bool ftRobotArticleActivator<wnRobotGyroHolder>::activate(wnRobotGyroHolder* weapon, soModuleAccesser* acc) {
+
+bool ftRobot::activeArticle(wnRobotGyroHolder* weapon, soModuleAccesser* acc) {
     Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
     (void)founder.getOwner()->getFighterColor();
     const soModuleEnumeration* modules = acc->m_enumerationStart;
@@ -556,7 +379,7 @@ bool ftRobotArticleActivator<wnRobotGyroHolder>::activate(wnRobotGyroHolder* wea
     return true;
 }
 
-bool ftRobotArticleActivator<wnRobotFinalBeam>::activate(wnRobotFinalBeam* weapon, soModuleAccesser* acc) {
+bool ftRobot::activeArticle(wnRobotFinalBeam* weapon, soModuleAccesser* acc) {
     float lr = acc->getPostureModule().getLr();
     Vec3f position(0.0f, 0.0f, 0.0f);
     s32 selection = 0;
@@ -575,15 +398,29 @@ bool ftRobotArticleActivator<wnRobotFinalBeam>::activate(wnRobotFinalBeam* weapo
     return true;
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftRobotTransactor* ftRobotTransactor::getInstance() {
-    static ftRobotTransactor instance;
-    return &instance;
+void ftRobot::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* acc, StageObject* object, int unk4) {
+    switch (eventInfo->m_eventKind) {
+    case 0x456:
+        if (acc->getWorkManageModule().isFlag(0x12000042)) {
+            acc->getControllerModule().setRumble(0xe, 0, false, 8);
+        }
+        break;
+    }
+    Fighter::notifyEventLink(eventInfo, acc, object, unk4);
 }
-#pragma pool_data reset
+
+void ftRobot::notifyArticleEventRemove(int unk1, int* unk2) {
+    StageObject::notifyArticleEventRemove(unk1, unk2);
+}
+
+// The Robo Burner fuel refills while standing on the ground.
+void ftRobot::updateSpecialHi(soModuleAccesser* acc) {
+    if (acc->getSituationModule().getKind() == 0) {
+        if (acc->getWorkManageModule().getFloat(0x11000015) < soValueAccesser::getConstantFloat(acc, 0xfbf, 0)) {
+            acc->getWorkManageModule().addFloat(soValueAccesser::getConstantFloat(acc, 0xfcc, 0), 0x11000015);
+        }
+    }
+}
 
 // Final Smash (Diffusion Beam) driver, run every frame while flag 0x12000042 is set: R.O.B. is invincible, the beam
 // article is started once the opening animation raises flag 0x12000044, then the volleys follow until the timer
@@ -637,17 +474,135 @@ void ftRobot::updateFinal(soModuleAccesser* acc) {
     }
 }
 
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-void fn_120_C48C() {}
-} // extern "C"
-
-// TODO: clean up, give variables real names
-namespace jj_9E7C {
-extern "C" s32 g_soValueVariation;
-
-extern "C" s32 getValueVariation__15soValueAccesserFv() {
-    return g_soValueVariation;
-}
+// HYPOTHESIS: a motion whose data has flag 8 set makes the physics module run its slot 0x4c with 1.
+void ftRobot::notifyEventChangeMotion(int motionKind, int prevMotionKind, void* motionData, soModuleAccesser* acc) {
+    soMotionEventObserver::notifyEventChangeMotion(motionKind, prevMotionKind, motionData, acc);
+    if (static_cast<u8*>(motionData)[1] & 0x8) {
+        getPhysicsModule(m_moduleAccesser).unk4C(1);
+    }
 }
 
+// HYPOTHESIS: layout of the seal record: a kind and a float amount.
+struct ftRobotSealInfo {
+    s32 kind;
+    float amount;
+};
+
+void ftRobot::analyzeSeal(void* sealInfo) {
+    ftRobotSealInfo* info = static_cast<ftRobotSealInfo*>(sealInfo);
+    if (info->kind == 0x3f) {
+        s32 generation = (s32)(info->amount / 2.0f);
+        m_moduleAccesser->getWorkManageModule().setInt(generation, 0x10000044);
+    }
+}
+
+bool ftRobot::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, s32 index) {
+    bool result;
+    s8 group = cmd->getGroup();
+    if (!isObserv(group)) {
+        result = false;
+    } else {
+        switch (cmd->getType()) {
+        case ')':
+            acc->getVisibilityModule().set(0, 1);
+            result = true;
+            break;
+        default:
+            result = Fighter::notifyEventAnimCmd(cmd, acc, index);
+            break;
+        }
+    }
+    return result;
+}
+
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 Gyro, 1 Beam, 2 GyroHolder, 3 FinalBeam (the rest are unused).
+
+#define FT_ROBOT_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
+    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
+    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
+    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
+    WN_ARTICLE_UNUSED_SLOT(16, value)
+
+template <class W> struct ftRobotArticleActivator {
+    static bool activate(W* weapon, soModuleAccesser* acc) { return ftRobot::activeArticle(weapon, acc); }
+};
+template <> struct ftRobotArticleActivator<wnRobotBeam> {
+    static bool activate(wnRobotBeam* weapon, soModuleAccesser* acc) {
+        return soSingletonHolder<ftRobotTransactor>::getInstance()->activeArticle1(
+            weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getEtcResId());
+    }
+};
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotGyro> >(static_cast<ftRobotGyroLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotBeam> >(static_cast<ftRobotBeamLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotGyroHolder> >(static_cast<ftRobotGyroHolderLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftRobotArticleActivator<wnRobotFinalBeam> >(static_cast<ftRobotFinalBeamLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_ROBOT_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser* acc, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftRobotGyroLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftRobotBeamLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftRobotGyroHolderLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftRobotFinalBeamLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_ROBOT_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser* acc, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftRobotGyroLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftRobotBeamLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftRobotGyroHolderLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftRobotFinalBeamLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_ROBOT_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    FT_ROBOT_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnRobotGyro>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return shootSlot<wnRobotBeam>(article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnRobotGyroHolder>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return shootSlot<wnRobotFinalBeam>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_ROBOT_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 4; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftRobotArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

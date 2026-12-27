@@ -259,7 +259,7 @@ inline s32 soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::getActiveNu
     counter.m_inactiveNum = 0;
     for (s32 i = 0; i < PoolInfo::Count; ++i) {
         wnArticleSlotCounter* c = &counter;
-        if (c->m_isActive(&static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i))) == true) {
+        if (c->m_isActive(wnGetArticleActiveArg(&static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i)))) == true) {
             ++c->m_activeNum;
         } else {
             ++c->m_inactiveNum;
