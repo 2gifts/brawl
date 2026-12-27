@@ -16,7 +16,7 @@ stLoaderSandBag::stLoaderSandBag(u32 playerId)
 stLoaderSandBag::~stLoaderSandBag() { }
 
 void stLoaderSandBag::processBegin() {
-    if ((u8)_0x45[1] != 0 && itManager::getInstance() != NULL) {
+    if (m_isRequested && itManager::getInstance() != NULL) {
         switch (m_state) {
             case 0:
                 m_state = 1;
@@ -28,12 +28,12 @@ void stLoaderSandBag::processBegin() {
                 m_state = 3;
                 break;
             case 3:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 5;
                 }
                 break;
             case 5:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else {
                     m_state = 0;

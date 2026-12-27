@@ -70,7 +70,7 @@ bool stLoaderPlayer::isEmpty() {
         if (initData->m_state == 3 || initData->m_characterKind == 0x3e) {
             return true;
         }
-        if ((u8)_0x45[2] == 1) {
+        if (m_isLockRequested == true) {
             return true;
         }
     }

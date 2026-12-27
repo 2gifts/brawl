@@ -11,18 +11,18 @@ stLoaderLocalAdventure::stLoaderLocalAdventure() : stLoaderSandBag(4), unk6C(-1)
 stLoaderLocalAdventure::~stLoaderLocalAdventure() { }
 
 void stLoaderLocalAdventure::processBegin() {
-    if ((u8)_0x45[1] != 0) {
+    if (m_isRequested) {
         Stage* stage = g_Stage;
         switch (m_state) {
             case 0:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else if (stage != NULL) {
                     m_state = 1;
                 }
                 break;
             case 1:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 5;
                 } else if (stage != NULL) {
                     unk6C = m_advData->m_itemGenKind;
@@ -41,7 +41,7 @@ void stLoaderLocalAdventure::processBegin() {
                 }
                 break;
             case 5:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else {
                     m_state = 0;
@@ -74,7 +74,7 @@ void stLoaderLocalAdventure::lockEntity() { }
 void stLoaderLocalAdventure::unlockEntity() { }
 
 bool stLoaderLocalAdventure::isRemove() {
-    if ((u8)_0x45[2] == 1) {
+    if (m_isLockRequested == true) {
         return true;
     }
     return g_Stage == NULL;

@@ -66,12 +66,12 @@ void stLoaderStageAdventureCommon::buildFileName() {
 // Reads and unpacks the common archive into the stage common resource heap (state 1 - 2), keeps it while the adventure
 // runs (3, resolving the step jumps), and frees it when asked to (5).
 void stLoaderStageAdventureCommon::processBegin() {
-    if (!m_unk46) {
+    if (!m_isRequested) {
         return;
     }
     switch (m_state) {
     case 0:
-        if ((u8)_0x47 != 1) {
+        if (m_isLockRequested != true) {
             m_state = 1;
         }
         break;
@@ -104,7 +104,7 @@ void stLoaderStageAdventureCommon::processBegin() {
         }
         break;
     case 3:
-        if ((u8)_0x47 == 1) {
+        if (m_isLockRequested == true) {
             m_state = 5;
         }
         updateStepId();
@@ -121,7 +121,7 @@ void stLoaderStageAdventureCommon::processBegin() {
         m_commonArchive = nullptr;
         m_heapBuffer = nullptr;
         m_secondaryArchive = nullptr;
-        if ((u8)_0x47 == 1) {
+        if (m_isLockRequested == true) {
             m_state = 6;
         } else {
             m_state = 0;
