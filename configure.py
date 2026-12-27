@@ -1919,7 +1919,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_donkey/ft_donkey_status_uniq_process_shoulder_start.cpp"),
             Object(Matching, "mo_fighter/ft_donkey/ft_donkey_status_uniq_process_shoulder_walk.cpp"),
             Object(Matching, "mo_fighter/ft_donkey/ft_donkey_status_uniq_process_throw_common.cpp"),
-            Object(NonMatching, "mo_fighter/ft_donkey/ft_donkey.cpp"),
+            Object(Matching, "mo_fighter/ft_donkey/ft_donkey.cpp"),
         ],
     },
     {
