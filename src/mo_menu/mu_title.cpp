@@ -141,6 +141,16 @@ void muTitleTask::processDefault() {
 }
 
 // Gives the alpha to the materials of the background, and to its vertex colors.
+// Multiplies the alpha of the color channel of one material.
+static inline void scaleMatAlpha(nw4r::g3d::ScnMdl* scnMdl, u32 matId, float alpha) {
+    nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, matId);
+    nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);
+    GXColor color;
+    chan.GXGetChanMatColor(GX_ALPHA0, &color);
+    color.a = static_cast<int>(static_cast<float>(color.a) * alpha);
+    chan.GXSetChanMatColor(GX_ALPHA0, color);
+}
+
 void muTitleTask::renderPre() {
     if (m_state != State_Idle && m_state != State_End && m_state != 19) {
         u32 i;
@@ -150,12 +160,7 @@ void muTitleTask::renderPre() {
         for (i = 0; i < count; i++) {
             nw4r::g3d::ScnMdl* scnMdl = m_background->m_scnMdl;
             nw4r::g3d::ResMat mat = GetResMat__Q34nw4r3g3d6ResMdlCFi(mdl, i);
-            nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
-            nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);
-            GXColor color;
-            chan.GXGetChanMatColor(GX_ALPHA0, &color);
-            color.a = static_cast<int>(static_cast<float>(color.a) * alpha);
-            chan.GXSetChanMatColor(GX_ALPHA0, color);
+            scaleMatAlpha(scnMdl, mat.ptr()->m_id, alpha);
         }
         setObjectBGVertexAlpha(m_backgroundAlpha);
     }
