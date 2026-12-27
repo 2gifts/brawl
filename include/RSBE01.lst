@@ -88699,6 +88699,7 @@ CC008000:WGPIPE
 116,1,162F8:__dt__60wnArticlePool<19wnPokeZenigameWater,10,18soInstancePoolRoot>Fv
 116,1,16358:__dt__42wnArticleSubPool<19wnPokeZenigameWater,10>Fv
 116,1,163C8:__dt__38wnArticleHolder<19wnPokeZenigameWater>Fv
+116,1,16428:__dt__19wnPokeZenigameWaterFv
 116,1,16950:__dt__41wnArticleSubPool<19wnPokeZenigameWater,9>Fv
 116,1,169C0:__dt__41wnArticleSubPool<19wnPokeZenigameWater,8>Fv
 116,1,16A30:__dt__41wnArticleSubPool<19wnPokeZenigameWater,7>Fv
