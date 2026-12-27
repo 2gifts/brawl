@@ -344,7 +344,7 @@ modules:
   hash: 839c8054988ecf7f32862da78fc429daea8833b1
   splits: config/RSBE01_02/rels/st_tengan/splits.txt
   symbols: config/RSBE01_02/rels/st_tengan/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, create__8stTenganFv]
 - object: files/module/st_fzero.rel
   hash: 2b0aede9f2bc1c5d5087778de76d0e1f60aeefec
   splits: config/RSBE01_02/rels/st_fzero/splits.txt
