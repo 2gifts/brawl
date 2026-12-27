@@ -44,6 +44,25 @@
 #include <ft/builder/ft_instance_pool_root.h>
 #include <so/status/so_status_uniq_process.h>
 #include <ut/ut_list.h>
+#ifdef FT_KIRBY_RESOURCE_ID_ACCESSER_ORDER
+// BYTES (Kirby): the unit keeps the eight weak soResourceIdAccesser functions (its accesser's vtable, defined in the copy
+// ability unit, points at them) between the soGeneralWorkSimple and the soKineticEnergy ones, in the order index getters,
+// id setters, index setters. MWCC writes them with the last defined class whose vtable names them, so two accessers
+// that the unit never constructs stand here: the second one leaves out the index setters. The classes of the original
+// that did this are unknown.
+class ftKirbyResourceIdAccesserOrderTail : public ftResourceIdAccesserImpl {
+public:
+    ftKirbyResourceIdAccesserOrderTail(soModuleAccesser* acc) : ftResourceIdAccesserImpl(acc) { }
+    virtual ~ftKirbyResourceIdAccesserOrderTail() { }
+};
+class ftKirbyResourceIdAccesserOrderHead : public ftResourceIdAccesserImpl {
+public:
+    ftKirbyResourceIdAccesserOrderHead(soModuleAccesser* acc) : ftResourceIdAccesserImpl(acc) { }
+    virtual ~ftKirbyResourceIdAccesserOrderHead() { }
+    virtual void setMdlResIndex(u16 idx) { }
+    virtual void setTexResIndex(u16 idx) { }
+};
+#endif
 #undef SO_RESOURCE_FWD
 #include <so/resource/so_resource_module_impl.h>
 #include <so/so_suspend.h>

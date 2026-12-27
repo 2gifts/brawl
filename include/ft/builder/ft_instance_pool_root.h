@@ -7,7 +7,7 @@ class soModuleAccesser;
 class soInstancePoolRoot {
 public:
     soInstancePoolRoot(soModuleAccesser* acc) { }
-#if defined(FT_KIRBY_ARTICLE_POOLS)
+#if defined(FT_KIRBY_ARTICLE_POOLS) && !defined(FT_KIRBY_LINK_FORM)
     // Kirby's map keeps this empty destructor. Not virtual: the first pool owns the vptr.
     ~soInstancePoolRoot();
 #elif !defined(FT_MARTH_RUNTIME_HELPERS) && !defined(FT_POOL_ROOT_NONPOLYMORPHIC)

@@ -71,6 +71,23 @@ typedef soTypeList<ftKirbyStarmissileInfo, ftKirbyArticleList3> ftKirbyArticleLi
 typedef soTypeList<ftKirbyFinalCutterInfo, ftKirbyArticleList2> ftKirbyArticleList1;
 typedef soTypeList<ftKirbyHammerInfo, ftKirbyArticleList1> ftKirbyArticleList;
 
+#ifdef FT_KIRBY_LINK_FORM
+// The pools under the original's names (RTTI): one soInstancePool level per article id over the kind info of Kirby
+// (category 0, his fighter kind), chained by soLineHierarchy, the hammer outermost.
+typedef soInstancePoolRoot ftKirbyArticlePool10Parent;
+typedef soLineHierarchy<ftKirbyArticleList10, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 10> ftKirbyArticlePool9Parent;
+typedef soLineHierarchy<ftKirbyArticleList9, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 9> ftKirbyArticlePool8Parent;
+typedef soLineHierarchy<ftKirbyArticleList8, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 8> ftKirbyArticlePool7Parent;
+typedef soLineHierarchy<ftKirbyArticleList7, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 7> ftKirbyArticlePool6Parent;
+typedef soLineHierarchy<ftKirbyArticleList6, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 6> ftKirbyArticlePool5Parent;
+typedef soLineHierarchy<ftKirbyArticleList5, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 5> ftKirbyArticlePool4Parent;
+typedef soLineHierarchy<ftKirbyArticleList4, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 4> ftKirbyArticlePool3Parent;
+typedef soLineHierarchy<ftKirbyArticleList3, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 3> ftKirbyArticlePool2Parent;
+typedef soLineHierarchy<ftKirbyArticleList2, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 2> ftKirbyArticlePool1Parent;
+typedef soLineHierarchy<ftKirbyArticleList1, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 1> ftKirbyArticlePool0Parent;
+typedef soLineHierarchy<ftKirbyArticleList, soInstancePool, soInstancePoolRoot, ftKirbyArticleKindInfo, 0> ftKirbyArticlePools;
+
+#else
 // Adapter unit tag so the 3-parameter soLineHierarchy specializes Kirby's forward article pool chain while keeping
 // soInstancePool<Info, Parent, KindInfo, Index> as the base type.
 template <class Info, class Parent>
@@ -113,6 +130,8 @@ FT_KIRBY_POOL_LEVEL(ftKirbyArticleList, ftKirbyHammerInfo, ftKirbyArticlePool0Pa
 
 typedef soLineHierarchy<ftKirbyArticleList, ftKirbyArticlePoolUnit, soInstancePoolRoot> ftKirbyArticlePools;
 
+#endif
+
 // One wnSimple level is the root vptr, the sub-pool vptr, the empty tail and the holder vptr, then the article.
 typedef soInstancePool<ftKirbySimple10Info, soInstancePoolRoot, ftKirbyArticleKindInfo, 10> ftKirbySimple10Pool;
 static_assert(sizeof(ftKirbySimple10Pool) == 0x16D8, "Kirby wnSimple pool level is the wrong size");
@@ -123,6 +142,105 @@ static_assert(sizeof(wnKirbyStarmissile) == 0x1FD8, "Kirby starmissile article i
 static_assert(sizeof(wnKirbyFinalCutter) == 0x1FDC, "Kirby final cutter article is the wrong size");
 static_assert(sizeof(wnKirbyHammer) == 0x18A8, "Kirby hammer article is the wrong size");
 
+#ifdef FT_KIRBY_LINK_FORM
+// Every pooled article is founded by Kirby. The twelfth slot is an item (kind 0x59, the copy ability's article), which
+// Kirby shoots.
+typedef soArticleMediatorAssignmentInfo<ftKirby, soArticleMediatorAssignmentNull> ftKirbyArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<soArticleMediatorAssignmentNull, ftKirby> ftKirbyItemAssignment;
+typedef soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyArticleAssignment, soTypeList<ftKirbyItemAssignment, soTypeListNullType> > > > > > > > > > > >
+    ftKirbyArticleAssignmentList;
+template <int ItemKind, int Variation> struct soArticleMediatorItemInfo { };
+typedef soTypeList<soArticleMediatorItemInfo<0x59, 2>, soTypeListNullType> ftKirbyArticleItemList;
+
+// HYPOTHESIS: the simple articles' pools count their active instances with a functor over the predicate type; its call
+// operator stays out of line (defined in ft_kirby.cpp). Name as in include/em/em_article_mediator.h (not includable here).
+// BYTES: the counter and the two slot functions below are defined here, in this order and ahead of the mediator, and are
+// called through the mediator's member templates: that is what puts checkActivate, the counter's operator and the
+// getInstanceAt copies (slot 10 down to 0) after isEmpty in the order of the original.
+template <class Fn>
+struct soEachCounter {
+    Fn* m_fn;
+    s32 m_trueNum;
+    s32 m_falseNum;
+    soEachCounter(Fn* fn) : m_fn(fn), m_trueNum(0), m_falseNum(0) { }
+    template <class T>
+    bool operator()(T* instance);
+};
+
+template <class Pool, class Mediator>
+inline s32 ftKirbySlotActiveNumEachM(Mediator* mediator, const soIntToType<0>&, const soIntToType<0>&) {
+    soEachCounter<bool(soArticle&)> counter(soArticle::checkActivate);
+    for (s32 i = 0; i < Pool::Num; ++i) {
+        soEachCounter<bool(soArticle&)>* c = &counter;
+        if (!(*c)(static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) {
+            break;
+        }
+    }
+    return counter.m_trueNum;
+}
+
+template <class Pool, class Mediator>
+inline s32 ftKirbySlotActiveNumM(Mediator* mediator, const soIntToType<0>&, const soIntToType<0>&) {
+    wnArticleSlotCounter counter;
+    counter.m_isActive = wnArticleIsActive;
+    counter.m_activeNum = 0;
+    counter.m_inactiveNum = 0;
+    for (s32 i = 0; i < Pool::Num; ++i) {
+        wnArticleSlotCounter* c = &counter;
+        if (c->m_isActive(static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) == true) {
+            ++c->m_activeNum;
+        } else {
+            ++c->m_inactiveNum;
+        }
+    }
+    return counter.m_activeNum;
+}
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// BYTES: the form for Kirby's article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftKirbyArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
+public:
+    ftKirbyArticlePools m_pools;
+private:
+    u8 m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // The slot lookups go through member templates (as in ft_snake_article_pools.h).
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return ftKirbySlotActiveNumM<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumEachSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return ftKirbySlotActiveNumEachM<Pool>(this, slot, level);
+    }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
+    virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
+    virtual s32 getMediateNum();
+    virtual void setAutoRecycle(bool enabled);
+};
+typedef soArticleMediatorImpl<ftKirbyArticleList, ftKirbyArticleAssignmentList, ftKirbyArticleKindInfo, ftKirbyArticleItemList>
+    ftKirbyArticleMediator;
+
+// The lists of the module live in sora_melee (only declared here).
+FT_DOL_ARRAY_VECTOR(soArticle*, 12);
+
+typedef wnArticleManageModuleBuilder<ftKirbyArticleMediator, 12> ftKirbyArticleManageModuleBuilder;
+static_assert(sizeof(ftKirbyArticleManageModuleBuilder) == 0x12970, "Kirby article manage builder layout is wrong");
+#else
 // HYPOTHESIS: soArticleMediatorImpl<PoolList, Founder>
 template <class PoolList, class Founder>
 class soArticleMediatorImpl : public soArticleMediator {
@@ -190,6 +308,8 @@ typedef soGenerateArticleManageModuleBuilder<ftKirbyArticleMediator, 12> ftKirby
 static_assert(sizeof(soArrayVector<soArticle*, 12>) == 0x3C, "Kirby article pointer array is the wrong size");
 static_assert(sizeof(soArrayVector<soArticleEventObserver, 12>) == 0xCC, "Kirby article observer array is the wrong size");
 static_assert(sizeof(ftKirbyArticleManageModuleBuilder) == 0x12970, "Kirby article manage builder layout is wrong");
+
+#endif
 
 #ifdef FT_KIRBY_ARTICLE_POOLS
 class BaseItem;

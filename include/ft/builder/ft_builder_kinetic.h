@@ -446,7 +446,7 @@ public:
 #endif
 };
 
-#if defined(FT_KIRBY_ARTICLE_POOLS)
+#if defined(FT_KIRBY_ARTICLE_POOLS) && !defined(FT_KIRBY_LINK_FORM) // the link form uses the article pools of wn/wn_article_pool.h
 // A user-declared ~soInstancePoolRoot stops MWCC from flattening the hierarchy teardowns.
 // This level keeps that template argument and the vptr-then-sub layout without inheriting it.
 template <typename Info, typename Next, int Index>
