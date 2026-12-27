@@ -2133,7 +2133,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_lucas/ft_lucas_status_uniq_process_attack_s4.cpp"),
             Object(Matching, "mo_fighter/ft_lucas/ft_lucas_status_uniq_process_air_lasso.cpp"),
             Object(Matching, "mo_fighter/ft_lucas/ft_lucas_status_uniq_process_special_s.cpp"),
-            Object(NonMatching, "mo_fighter/ft_lucas/ft_lucas.cpp"),
+            Object(Matching, "mo_fighter/ft_lucas/ft_lucas.cpp"),
             Object(Matching, "mo_fighter/ft_lucas/ft_lucas_status_uniq_process_special_hi.cpp"),
             Object(Matching, "mo_fighter/ft_lucas/ft_lucas_status_uniq_process_special_hi_attack.cpp"),
             Object(Matching, "mo_fighter/ft_lucas/ft_lucas_status_uniq_process_special_hi_attack_end.cpp"),
