@@ -12455,6 +12455,7 @@ mo_melee/sora_melee/it/it_value_accesser.cpp:
 mo_melee/sora_melee/it/it_extend_param_accesser.cpp:
 	.text       start:0x002C0904 end:0x002C0B88
 	.ctors      start:0x00000344 end:0x00000348
+	.rodata     start:0x00005FF8 end:0x00006000
 	.data       start:0x0007A610 end:0x0007A668
 	.bss        start:0x000071D0 end:0x000071E8
 

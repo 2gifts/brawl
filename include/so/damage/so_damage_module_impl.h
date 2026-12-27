@@ -32,7 +32,7 @@ class soDamageModule : private soNull, public soNullable {
 class soDamageModule : SO_NULL_BASE_ACCESS soNull, public soNullable {
 #endif
 public:
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(YK_DAMAGE_NULL_TRANSACTOR_MODULE)
     soDamageModule(bool isNull = false) : soNullable(isNull) { }
 #endif
     virtual ~soDamageModule();

@@ -153,13 +153,14 @@ float itValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
     return 0.0f;
 }
 
-extern itExtendParamAccesser lbl_27_bss_71DC;
+extern itExtendParamAccesser g_itExtendParamAccesser;
+extern "C" itExtendParamAccesser& fn_27_2BF65C();
 extern const float lbl_27_rodata_5FD8[6];
 extern const float lbl_27_rodata_5FF0[2];
 
 float itValueAccesser::getConstantFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
     if ((int)id > 3999) {
-        return static_cast<soParamAccesser*>(&lbl_27_bss_71DC)->getParamFloat(moduleAccesser, id, index);
+        return fn_27_2BF65C().getParamFloat(moduleAccesser, id, index);
     }
     if ((int)id <= 2999) {
         return soValueAccesser::getConstantFloatCore(moduleAccesser, id, index);
@@ -211,7 +212,7 @@ float itValueAccesser::getConstantFloatCore(soModuleAccesser* moduleAccesser, u3
 
 void* itValueAccesser::getConstantIndefiniteCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
     if ((int)id > 43999) {
-        return static_cast<soParamAccesser*>(&lbl_27_bss_71DC)->getParamIndefinite(moduleAccesser, id, index);
+        return fn_27_2BF65C().getParamIndefinite(moduleAccesser, id, index);
     }
     if ((int)id <= 42999) {
         return soValueAccesser::getConstantIndefiniteCore(moduleAccesser, id, index);
@@ -256,20 +257,8 @@ void* itValueAccesser::getConstantIndefiniteCore(soModuleAccesser* moduleAccesse
 
 #include <gf/gf_task.h>
 #include <so/so_external_value_accesser.h>
-// TODO: clean up, give variables real names
-namespace jj_2BF65C {
-struct lbl_27_bss_71DC_t {
-    u32 unk0;
-    u32 unk4;
-    u32 unk8;
-};
-
-extern lbl_27_bss_71DC_t lbl_27_bss_71DC;
-
-extern "C" lbl_27_bss_71DC_t* fn_27_2BF65C()
-{
-    return &lbl_27_bss_71DC;
-}
+extern "C" itExtendParamAccesser& fn_27_2BF65C() {
+    return g_itExtendParamAccesser;
 }
 
 // TODO: clean up, give variables real names
@@ -409,7 +398,7 @@ int getParamInt__8BaseItemFUl(void*, int);
 int getTrait__8BaseItemFv(void*);
 int getResult__8BaseItemFv(void*);
 }
-extern unsigned int lbl_27_bss_71DC[];
+extern unsigned int g_itExtendParamAccesser[];
 
 struct Base8 { int a; int b; };
 class Vtbl8_Class : public Base8 {
@@ -426,7 +415,7 @@ struct Obj_X { unsigned char pad[0x8c0]; int field_8c0; };
 struct Self { unsigned char pad[8]; Obj_X* field_8; unsigned char pad2[0xcc]; Obj_P* field_d8; };
 
 extern "C" int fn_27_2C0440(int a, Self* self, int id) {
- if (id > 0x5dbf) { Vtbl8_Class* obj=(Vtbl8_Class*)lbl_27_bss_71DC; return obj->v5(self,id); }
+ if (id > 0x5dbf) { Vtbl8_Class* obj=(Vtbl8_Class*)g_itExtendParamAccesser; return obj->v5(self,id); }
  if (id <= 0x59d7) return getConstantIntCore__15soValueAccesserFP16soModuleAccesserUlUl((unsigned int)a,(unsigned int)self,(unsigned int)id);
  if (id > 0x59d8 && id < 0x59e1) { Obj_P* P=self->field_d8; Obj_Q* Q=P->field_0; unsigned char* arr=(unsigned char*)Q->field_30; return *(int*)(arr+(id-0x59d9)*4+0x40); }
  if (id > 0x5b67 && id < 0x5b76) { Obj_P* P=self->field_d8; Obj_Q* Q=P->field_0; unsigned char* arr=(unsigned char*)Q->field_34; return *(int*)(arr+(id-0x5b68)*4+0xa8); }
@@ -451,13 +440,6 @@ extern "C" int fn_27_2C0440(int a, Self* self, int id) {
  case 0x5b7a: { void* p=*(void**)((char*)A+0xec); if(!p)return 0; return *(int*)((char*)p+4); }
  default: return 0;
  }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2C0828 {
-extern "C" s32 fn_27_2C0828(void) {
-    return 0x0;
 }
 }
 

@@ -4,6 +4,8 @@
 #define GR_GIMMICK_PATH_DATA_MDL_INDEX_U8
 #define ST_TRIGGER_DATA_BYTE_VIEW
 #define YK_STAGE_INLINE
+#define YK_DAMAGE_NULL_TRANSACTOR_MODULE
+#define FT_FIGHTER_ANIMCMD_LONG
 #define YK_DATA_INLINE_CTOR
 #define SO_COLLISION_GROUP_ALIGNED
 #define SO_DAMAGE_USER_DTOR
@@ -212,67 +214,3 @@ void grYakumonoPunchSlider::onInflict(const soCollisionLog* collisionLog, u32 un
         break;
     }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_269ADC {
-extern "C" {
-void* __dt__18ykDamageModuleImplFv(void*, int);
-void __dt__8soDamageFv(void*, int);
-void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
-void __dt__24soCollisionHitModuleImplFv(void*, short);
-void __dt__19soCollisionHitGroupFv(void*, int);
-void __dt__16soCollisionGroupFv(void*, int);
-void __dt__18soCollisionHitPartFv(void*, int);
-void __dt__27soCollisionAttackModuleImplFv(void*, short);
-void __dt__21soCollisionAttackPartFv(void*, int);
-void __dt__8YakumonoFv(void*, int);
-void __dl__FPv(void*);
-}
-
-extern "C" void* fn_27_269ADC(char* self, int flag) {
-    if (self) {
-        if (self + 0x6C0) {
-            __dt__18ykDamageModuleImplFv(self + 0x76C, -1);
-            if (self + 0x6C0 && self + 0x6C0) {
-                __destroy_arr(self + 0x6CC, __dt__8soDamageFv, 0xA0, 1);
-            }
-        }
-        if (self + 0x51C) {
-            __dt__24soCollisionHitModuleImplFv(self + 0x658, -1);
-            if (self + 0x614) {
-                __destroy_arr(self + 0x620, __dt__19soCollisionHitGroupFv, 0x38, 1);
-            }
-            if (self + 0x590) {
-                __destroy_arr(self + 0x59C, __dt__16soCollisionGroupFv, 0x78, 1);
-            }
-            if (self + 0x51C) {
-                __destroy_arr(self + 0x528, __dt__18soCollisionHitPartFv, 0x68, 1);
-            }
-        }
-        if (self + 0x358) {
-            __dt__27soCollisionAttackModuleImplFv(self + 0x47C, -1);
-            if (self + 0x3F4) {
-                __destroy_arr(self + 0x400, __dt__16soCollisionGroupFv, 0x78, 1);
-            }
-            if (self + 0x358) {
-                __destroy_arr(self + 0x364, __dt__21soCollisionAttackPartFv, 0x90, 1);
-            }
-        }
-        __dt__8YakumonoFv(self, 0);
-        if (flag > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_269C38 {
-extern "C" void fn_27_269ADC(void*);
-
-extern "C" void fn_27_269C38(void* self) {
-    fn_27_269ADC(static_cast<u8*>(self) - 0x40);
-}
-}
-
