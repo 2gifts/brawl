@@ -56,28 +56,33 @@ public:
     void detachAttackAirPikmin(soModuleAccesser* moduleAccesser);
 };
 
-class ftPikminStatusUniqProcessAttackS4Start : public soStatusUniqProcess {
+// The smash processes set the troops pointer before their own virtual table, so it belongs to a second base without virtual
+// functions (it does not show in the type information). HYPOTHESIS: the name.
+class ftPikminTroopsHolder {
+protected:
     wnPikminPikminTroopsManager* m_troops;
+    ftPikminTroopsHolder(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+};
+
+class ftPikminStatusUniqProcessAttackS4Start : public soStatusUniqProcess, protected ftPikminTroopsHolder {
 public:
-    ftPikminStatusUniqProcessAttackS4Start(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+    ftPikminStatusUniqProcessAttackS4Start(wnPikminPikminTroopsManager* troops) : ftPikminTroopsHolder(troops) { }
     virtual ~ftPikminStatusUniqProcessAttackS4Start() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
 };
 
-class ftPikminStatusUniqProcessAttackS4Hold : public ftStatusUniqProcessSmashAttack {
-    wnPikminPikminTroopsManager* m_troops;
+class ftPikminStatusUniqProcessAttackS4Hold : public ftStatusUniqProcessSmashAttack, protected ftPikminTroopsHolder {
 public:
-    ftPikminStatusUniqProcessAttackS4Hold(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+    ftPikminStatusUniqProcessAttackS4Hold(wnPikminPikminTroopsManager* troops) : ftPikminTroopsHolder(troops) { }
     virtual ~ftPikminStatusUniqProcessAttackS4Hold() { }
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
 };
 
-class ftPikminStatusUniqProcessAttackS4 : public ftStatusUniqProcessSmashAttack {
-    wnPikminPikminTroopsManager* m_troops;
+class ftPikminStatusUniqProcessAttackS4 : public ftStatusUniqProcessSmashAttack, protected ftPikminTroopsHolder {
 public:
-    ftPikminStatusUniqProcessAttackS4(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+    ftPikminStatusUniqProcessAttackS4(wnPikminPikminTroopsManager* troops) : ftPikminTroopsHolder(troops) { }
     virtual ~ftPikminStatusUniqProcessAttackS4() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
@@ -85,10 +90,9 @@ public:
     void updateHoldPikmin(soModuleAccesser* moduleAccesser);
 };
 
-class ftPikminStatusUniqProcessAttackHi4Start : public soStatusUniqProcess {
-    wnPikminPikminTroopsManager* m_troops;
+class ftPikminStatusUniqProcessAttackHi4Start : public soStatusUniqProcess, protected ftPikminTroopsHolder {
 public:
-    ftPikminStatusUniqProcessAttackHi4Start(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+    ftPikminStatusUniqProcessAttackHi4Start(wnPikminPikminTroopsManager* troops) : ftPikminTroopsHolder(troops) { }
     virtual ~ftPikminStatusUniqProcessAttackHi4Start() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
 #ifndef FT_PIKMIN_ATTACK_HI4_START_INHERIT_EXEC_FIX_POS
@@ -97,18 +101,16 @@ public:
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
 };
 
-class ftPikminStatusUniqProcessAttackHi4Hold : public ftStatusUniqProcessSmashAttack {
-    wnPikminPikminTroopsManager* m_troops;
+class ftPikminStatusUniqProcessAttackHi4Hold : public ftStatusUniqProcessSmashAttack, protected ftPikminTroopsHolder {
 public:
-    ftPikminStatusUniqProcessAttackHi4Hold(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+    ftPikminStatusUniqProcessAttackHi4Hold(wnPikminPikminTroopsManager* troops) : ftPikminTroopsHolder(troops) { }
     virtual ~ftPikminStatusUniqProcessAttackHi4Hold() { }
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
 };
 
-class ftPikminStatusUniqProcessAttackHi4 : public ftStatusUniqProcessSmashAttack {
-    wnPikminPikminTroopsManager* m_troops;
+class ftPikminStatusUniqProcessAttackHi4 : public ftStatusUniqProcessSmashAttack, protected ftPikminTroopsHolder {
 public:
-    ftPikminStatusUniqProcessAttackHi4(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
+    ftPikminStatusUniqProcessAttackHi4(wnPikminPikminTroopsManager* troops) : ftPikminTroopsHolder(troops) { }
     virtual ~ftPikminStatusUniqProcessAttackHi4() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
