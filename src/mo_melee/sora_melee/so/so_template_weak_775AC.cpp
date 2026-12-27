@@ -781,10 +781,12 @@ acCmdArgTermData soGeneralTerm::getTermData() const {
     return acGetCmdArg(m_animCmdTable, 0).getTermData();
 }
 
-soGeneralTerm::soGeneralTerm(const soGeneralTerm& other) {
-    if (acGetCmdArg(other.m_animCmdTable, 0).getArgType() != 6)
+soGeneralTerm::soGeneralTerm(const soArrayContractibleTable<const acCmdArgConv>& args) {
+    if (acGetCmdArg(args, 0).getArgType() != 6)
         return;
-    *this = other;
+    if (&m_animCmdTable != &args) {
+        m_animCmdTable = args;
+    }
 }
 
 bool soGeneralTermDisideModuleImpl::checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,

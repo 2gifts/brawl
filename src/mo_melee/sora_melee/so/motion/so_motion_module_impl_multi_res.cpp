@@ -2,31 +2,14 @@
 #define SO_MOTION_MODULE_IMPL_UNIT
 #define FT_MODULE_BUILDER
 #define WN_ARTICLE_ANIMCMD_INT
+#define SO_MOTION_NODE_ANIM_DECLS
+#define SO_MOTION_DATA_FLAGS
+#define SO_RESOURCE_MOTION_MODULE_ARGS
+#define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
 #include <nw4r/g3d/g3d_resfile.h>
 #include <so/so_module_accesser.h>
 #include <so/resource/so_resource_module_impl.h>
 #include <so/motion/so_motion_module_impl.h>
-
-// The copies of the motion module weak thunks and the resource-id members of the motion module with several resources.
-
-namespace {
-
-class soResourceModuleIntIdxView {
-    u32 pad[2];
-public:
-    virtual ~soResourceModuleIntIdxView();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void* getAnmFile(int fileIndex, u32 anmResId, u32 p3); // 0x2c
-};
-
-} // namespace
 
 // The motion module of Kirby, which swaps the animation resources of the copy abilities. The builder header
 // (ft/kirby/ft_kirby.h) holds an opaque stand-in of it and cannot be combined with the full motion module header.
@@ -49,16 +32,16 @@ soMotionModuleImplMultiRes::~soMotionModuleImplMultiRes() { }
 
 void* soMotionModuleImplMultiRes::getResFileData(int fileIndex, int kind) {
     if (m_resId != 0xFFFF && kind >= m_resKind) {
-        return reinterpret_cast<soResourceModuleIntIdxView*>(&m_moduleAccesser->getResourceModule())->getAnmFile(fileIndex, m_resId, 1);
+        return m_moduleAccesser->getResourceModule().getAnmFile(fileIndex, m_resId, 1);
     }
-    return soMotionModuleImpl::getResFileData(fileIndex);
+    return soMotionModuleImpl::getResFileData(fileIndex, kind);
 }
 
 void soMotionModuleImplMultiRes::setResourceId(int resId, int kind) {
     m_resId = resId;
     m_resKind = kind;
-    if (static_cast<u8>(_spacer5[0]) == 1) {
-        nw4r::g3d::ResFile file(static_cast<soMotionModuleImpl*>(this)->getResFileData(0));
+    if (unk16C == 1) {
+        nw4r::g3d::ResFile file(getResFileData(0, kind));
         bindResFile(&file);
     }
 }

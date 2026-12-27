@@ -23,7 +23,12 @@ public:
     virtual nw4r::g3d::ResFile getTexFile(u16 fileIndex, u32 texResId) = 0;
     virtual nw4r::g3d::ResFile getMdlFile(u16 fileIndex, u32 mdlResId) = 0;
 #endif
+#ifdef SO_RESOURCE_MOTION_MODULE_ARGS
+    // BYTES: the motion module passes the file index without a mask and takes the file as a plain pointer.
+    virtual void* getAnmFile(int fileIndex, u32 anmResId, u32 p3) = 0;
+#else
     virtual nw4r::g3d::ResFile getAnmFile(u16 fileIndex, u32 anmResId, u32 p3) = 0;
+#endif
     virtual void* getBinFile(u32 binResId, u16 fileIndex, s32 archiveId) = 0;
     virtual void* getFile(u32 resId, ARCNodeType nodeType, u16 fileIndex) = 0;
 };
@@ -60,7 +65,11 @@ public:
     virtual nw4r::g3d::ResFile getTexFile(u16 fileIndex, u32 texResId);
     virtual nw4r::g3d::ResFile getMdlFile(u16 fileIndex, u32 mdlResId);
 #endif
+#ifdef SO_RESOURCE_MOTION_MODULE_ARGS
+    virtual void* getAnmFile(int fileIndex, u32 anmResId, u32 p3);
+#else
     virtual nw4r::g3d::ResFile getAnmFile(u16 fileIndex, u32 anmResId, u32 p3);
+#endif
     virtual void* getBinFile(u32 binResId, u16 fileIndex, s32 archiveId);
     virtual void* getFile(u32 resId, ARCNodeType nodeType, u16 fileIndex);
 };
@@ -92,9 +101,15 @@ public:
         return nw4r::g3d::ResFile();
     }
 
+#ifdef SO_RESOURCE_MOTION_MODULE_ARGS
+    virtual void* getAnmFile(int fileIndex, u32 anmResId, u32 p3) {
+        return NULL;
+    }
+#else
     virtual nw4r::g3d::ResFile getAnmFile(u16 fileIndex, u32 anmResId, u32 p3) {
         return nw4r::g3d::ResFile();
     }
+#endif
 
     virtual void* getBinFile(u32 binResId, u16 fileIndex, s32 archiveId) {
         return nullptr;

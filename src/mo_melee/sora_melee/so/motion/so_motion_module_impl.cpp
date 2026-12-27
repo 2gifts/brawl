@@ -1,8 +1,11 @@
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
 #define SO_MOTION_MODULE_IMPL_UNIT
-#define SO_MOTION_MODULE_IMPL_PART3_UNIT // the out-of-line constructor and destructor of soAnimCmdAddressPack
 #define SO_MOTION_NODE_ANIM_DECLS
 #define SO_MOTION_DATA_FLAGS
 #define SO_LINK_MOTION_MODULE_ARGS
+#define SO_RESOURCE_MOTION_MODULE_ARGS
 #define NW4R_G3D_RESFILE_GETRESANMCHR_INT
 #define SO_ANIM_CMD_MODULE_IMPL_UNIT
 #define SO_ATTRIBUTE_FLAG_TRIVIAL_DTOR
@@ -16,7 +19,14 @@
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
 #define SO_GROUND_MODULE_IMPL_CTOR // the copied argument list tests its own pointer
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
+#define SO_GENERAL_TERM_MANAGER_IMPL
+#define SO_EVENT_OBSERVER_CHECK_ORDER
+#define SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
+#define WN_ARTICLE_ANIMCMD_INT
+#define SO_EFFECT_OBSERVER_ADD_EXTERN
+#include <so/motion/so_motion_module.h> // first: the class order decides the order of the type information
 #include <gf/gf_heap_manager.h>
+#include <gf/gf_task_scheduler.h>
 #include <nw4r/g3d/g3d_calcworld.h>
 #include <nw4r/g3d/g3d_resdict.h>
 #include <nw4r/g3d/g3d_resfile.h>
@@ -29,6 +39,8 @@
 #include <so/slow/so_slow_module_simple.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
+#include <so/templates/so_array_value_soTransitionTermPack.h>
+#include <so/work/so_work_manage_module_impl.h>
 #include <so/model/so_model_module_simple.h>
 #include <so/posture/so_posture_module_simple.h>
 
@@ -94,7 +106,7 @@ struct PartialCancelNodeData {
 };
 
 struct MotionExt {
-    void* termPacks;                                // 0x140
+    soArray<soTransitionTermPack>* termPacks;       // 0x140
     PartialCancelNodeData* partialCancelNodeData;   // 0x144
     soMotionAnimObjCacheModuleIface* animObjCache;  // 0x148
     float shareAdjustNodeVal;                       // 0x14c
@@ -130,368 +142,15 @@ inline MotionFlags* motionFlags(soMotionModuleImpl* self) {
 
 } // namespace
 
-inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
-    m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) {}
-inline soMotionChangeParam::~soMotionChangeParam() {}
-
-soPartialAnim::soPartialAnim() : m_kind(-1), m_secondaryKind(-1) {}
-soPartialAnim::~soPartialAnim() {}
-soOtherAnim::soOtherAnim() : m_kind(-1) {}
-soOtherAnim::~soOtherAnim() {}
-soMotionModuleImpl::soMotionModuleImpl(soModuleAccesser* acc, soArrayFixed<const soMotionData>* motionData, soTransitionModule* transition, soArray<soPartialAnim>* partialAnims, soArray<soOtherAnim>* otherAnims, soArray<soTransitionTermPack>* termPacks, soArray<u32>* shareCancelNodes, s16 unitId, bool singleResFile, soMotionAnimObjCacheModule* animObjCache) :
-    soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), -1),
-    soAnimCmdEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), static_cast<s8>(-1)),
-    soModelEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), -1),
-    soEventPresenter<soMotionEventObserver>(unitId, 0xa, soEventPresenterLocalStoreTag()),
-    m_dataAccesser(motionData),
-    m_kind(-1),
-    m_weight(1.0f),
-    m_prevWeight(1.0f),
-    m_saveWeight(1.0f),
-    m_weightRate(0.0f),
-    m_secondaryKind(-1),
-    m_partialAnims(partialAnims),
-    m_otherAnims(otherAnims),
-    m_anmObjChrBlend(NULL),
-    m_transNTranslate(0.0f, 0.0f, 0.0f),
-    m_transMoveSpeed(0.0f, 0.0f, 0.0f),
-    m_secondaryTransNTranslate(0.0f, 0.0f, 0.0f),
-    m_secondaryTransMoveSpeed(0.0f, 0.0f, 0.0f),
-    m_transitionModule(transition) {
-    motionExt(this)->termPacks = termPacks;
-    motionExt(this)->partialCancelNodeData = NULL;
-    motionExt(this)->animObjCache = reinterpret_cast<soMotionAnimObjCacheModuleIface*>(animObjCache);
-    motionExt(this)->shareAdjustNodeVal = 1.0f;
-    motionExt(this)->shareAdjustNodeId = -1;
-    motionExt(this)->shareCancelNodes = shareCancelNodes;
-    m_shareAnimObjKind = -1;
-    m_shareAnimObjPartialKind = -1;
-    m_shareAnimObjPartialSlot = -1;
-    motionFlags(this)->transMove = false;
-    motionFlags(this)->transMoveSpeedNoScale = false;
-    motionFlags(this)->shareCancelNode = 0;
-    motionFlags(this)->shareAdjustNode = 0;
-    motionFlags(this)->processFixPositionDone = false;
-    motionFlags(this)->secondaryTransMove = false;
-    motionFlags(this)->onlyChr = false;
-    motionFlags(this)->enablePartialCancelNode = false;
-    motionFlags(this)->noComp = false;
-    motionFlags(this)->unk357_1 = false;
-    motionFlags(this)->postModeMain = 0;
-    motionFlags(this)->postModePartial = 0;
-    motionFlags(this)->forceImmediatelyStatusInterpret = false;
-    motionFlags(this)->unk357_7 = false;
-    m_moduleAccesser = acc;
-    unk16C = singleResFile;
+// BYTES: never called. The default arguments of an array element's constructor have to be requested outside a template
+// first; soArrayVector's constructor alone puts the helper that supplies them behind the argument tables' functions.
+inline void instantiateMotionChangeParams() {
+    soMotionChangeParam params[4];
 }
 
-soMotionModule::~soMotionModule() {}
-
-soMotionModuleImpl::~soMotionModuleImpl() {
-    clearAnim();
-    if (m_anmObjChrBlend != NULL) {
-        m_anmObjChrBlend->Destroy();
-        m_anmObjChrBlend = NULL;
-    }
-    nw4r::g3d::ResFile resFile(getResFileData(0, 0));
-    if (resFile.IsValid()) {
-        resFile.Release();
-    }
-}
-
-void soMotionModuleImpl::setData(void* data) {
-    m_dataAccesser.setData(static_cast<soSet<const soMotionData>*>(data));
-}
-void soMotionModuleImpl::updateFrame(float rate) {
-    rate *= m_moduleAccesser->getSlowModule().getRate();
-    m_mainAnim.updateFrame(rate);
-    if (m_anmObjChrBlend != NULL) {
-        int size = m_partialAnims->size();
-        soPartialAnim* partial;
-        for (int i = 0; i < size; i++) {
-            partial = &m_partialAnims->at(i);
-            if (partial->m_kind != -1) partial->m_anim.updateFrame(rate);
-            if (partial->m_secondaryKind != -1) partial->m_secondaryAnim.updateFrame(rate);
-        }
-        if (m_secondaryKind != -1) {
-            float weight = m_weight;
-            m_secondaryAnim.updateFrame(rate);
-            if (motionFlags(this)->unk357_1 == 1) {
-                weight += m_weightRate;
-            } else {
-                weight += m_weightRate * rate;
-            }
-            if (weight > 1.0f) {
-                weight = 1.0f;
-            } else if (weight < 0.0f) {
-                weight = 0.0f;
-            }
-            setWeight(weight);
-        }
-    }
-    int size = m_otherAnims->size();
-    for (int i = 0; i < size; i++) {
-        soOtherAnim& other = m_otherAnims->at(i);
-        if (other.m_kind != -1) other.m_anim.updateFrame(rate);
-    }
-    if (m_mainAnim.m_anmChrRes) m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-    m_otherAnim.setFrame(m_mainAnim.m_animFrame);
-    unk356_4 = false;
-    motionFlags(this)->postModeMain = 0;
-    motionFlags(this)->postModePartial = 0;
-}
-int soMotionModuleImpl::getKind() { return m_kind; }
-float soMotionModuleImpl::getRate() { return m_mainAnim.m_rate; }
-void soMotionModuleImpl::setRate(float rate) { m_mainAnim.m_rate = rate; }
-void soMotionModuleImpl::setLoopFlag(bool loop) { m_mainAnim.m_loopFlag = loop; }
-bool soMotionModuleImpl::isLoopFlag() { return m_mainAnim.m_loopFlag; }
-float soMotionModuleImpl::getFrame() { return m_mainAnim.m_animFrame; }
-bool soMotionModuleImpl::isEnd() { return m_mainAnim.isEnd(); }
-bool soMotionModuleImpl::isLooped() { return m_mainAnim.isLooped(); }
-void soMotionModuleImpl::setWeightRate(float rate) { m_weightRate = rate; }
-void soMotionModuleImpl::disableNode(int node) { m_mainAnim.disableNode(node); }
-float soMotionModuleImpl::getEndFrame() { return m_mainAnim.getEndFrame(m_mainAnim.m_anmChrRes); }
-void soMotionEventObserver::notifyEventChangeMotion(int, int, void*, soModuleAccesser*) {}
-void soMotionModuleImpl::setShareAnimObjPartialInfo(int kind, int slot) {
-    m_shareAnimObjPartialKind = kind;
-    m_shareAnimObjPartialSlot = slot;
-}
-void soMotionModuleImpl::set2ndRate(float rate) { m_secondaryAnim.m_rate = rate; }
-float soMotionModuleImpl::get2ndFrame() { return m_secondaryAnim.m_animFrame; }
-bool soMotionModuleImpl::is2ndEnd() { return m_secondaryAnim.isEnd(); }
-void soMotionModuleImpl::setPartialRate(float rate, int part) { m_partialAnims->at(part).m_anim.m_rate = rate; }
-int soMotionModuleImpl::getOtherAnimSize() { return m_otherAnims->size(); }
-float soMotionModuleImpl::getPartialRate(int part) const { return m_partialAnims->at(part).m_anim.m_rate; }
-float soMotionModuleImpl::getPartialFrame(int part) const { return m_partialAnims->at(part).m_anim.m_animFrame; }
-float soMotionModuleImpl::getPartialEndFrame(int part) const {
-    const soAnimChr& anim = m_partialAnims->at(part).m_anim;
-    return anim.getEndFrame(anim.m_anmChrRes);
-}
-int soMotionModuleImpl::getOtherAnimKind(int part) const { return m_otherAnims->at(part).m_kind; }
-Vec3f soMotionModuleImpl::getTransMoveSpeed() const {
-    if (!unk356_1) {
-        return m_transMoveSpeed;
-    }
-    return m_transMoveSpeed / m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
-}
-Vec3f soMotionModuleImpl::getTransNTranslate() const {
-    if (m_mainAnim.m_anmChrRes != NULL) {
-        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
-        u32 nodeId = model->getRealNodeId(model->getTransNNodeId());
-        if (nodeId != -1) {
-            nw4r::g3d::ChrAnmResult tmp;
-            const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, nodeId);
-            if (res != &tmp) {
-                tmp = *res;
-                res = &tmp;
-            }
-            Vec3f trans;
-            res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-            float modelScale = m_moduleAccesser->m_enumerationStart->m_modelModule->getScale();
-            float postureScale = m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
-            trans = trans * modelScale * postureScale;
-            return trans;
-        }
-    }
-    return Vec3f(0.0f, 0.0f, 0.0f);
-}
-Vec3f soMotionModuleImpl::get2ndTransNTranslate() const {
-    if (m_secondaryAnim.m_anmChrRes != NULL) {
-        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
-        u32 nodeId = model->getRealNodeId(model->getTransNNodeId());
-        if (nodeId != -1) {
-            nw4r::g3d::ChrAnmResult tmp;
-            const nw4r::g3d::ChrAnmResult* res = anmChrView(m_secondaryAnim.m_anmChrRes)->GetResult(&tmp, nodeId);
-            if (res != &tmp) {
-                tmp = *res;
-                res = &tmp;
-            }
-            Vec3f trans;
-            res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-            model = m_moduleAccesser->m_enumerationStart->m_modelModule;
-            soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
-            trans = trans * (model->getScale() * posture->getScale());
-            return trans;
-        }
-    }
-    return Vec3f(0.0f, 0.0f, 0.0f);
-}
-Vec3f soMotionModuleImpl::get2ndTransMoveSpeed() const {
-    if (!unk356_1) {
-        return m_secondaryTransMoveSpeed;
-    }
-    return m_secondaryTransMoveSpeed / m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
-}
-Vec3f soMotionModuleImpl::getBlendTransMoveSpeed() const {
-    Vec3f mainSpeed(0.0f, 0.0f, 0.0f);
-    Vec3f secondarySpeed(0.0f, 0.0f, 0.0f);
-    float secondaryWeight = 1.0f - m_weight;
-    // The trans move flags are read through the non-const virtual accessors.
-    soMotionModuleImpl* self = const_cast<soMotionModuleImpl*>(this);
-    if (self->isTransMove() == true) {
-        mainSpeed = getTransMoveSpeed() * m_weight;
-    }
-    if (self->is2ndTransMove() == true) {
-        secondarySpeed = get2ndTransMoveSpeed() * secondaryWeight;
-    }
-    return mainSpeed + secondarySpeed;
-}
-bool soMotionModuleImpl::isTransMove() { return m_transMove; }
-Vec3f soMotionModuleImpl::getNodeRotate(int nodeId) const {
-    nw4r::g3d::ChrAnmResult tmp;
-    const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, m_moduleAccesser->m_enumerationStart->m_modelModule->getRealNodeId(nodeId));
-    if (res != &tmp) {
-        tmp = *res;
-        res = &tmp;
-    }
-    Vec3f rot;
-    res->GetRotateDeg(reinterpret_cast<nw4r::math::VEC3*>(&rot));
-    return rot;
-}
-Vec3f soMotionModuleImpl::getNodeTranslate(int nodeId, bool scaled) const {
-    nw4r::g3d::ChrAnmResult tmp;
-    const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, m_moduleAccesser->m_enumerationStart->m_modelModule->getRealNodeId(nodeId));
-    if (res != &tmp) {
-        tmp = *res;
-        res = &tmp;
-    }
-    Vec3f trans;
-    res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-    if (scaled == true) {
-        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
-        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
-        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
-    }
-    return trans;
-}
-bool soMotionModuleImpl::is2ndTransMove() { return m_secondaryTransMove; }
-bool soMotionModuleImpl::isObserv(char event) { return event == 4; }
-
-char* soMotionModuleImpl::getName(int kind, bool useOffset) {
-    return m_dataAccesser.get(kind, useOffset).m_name;
-}
-void soMotionModuleImpl::removeOtherAnim(int part) {
-    soOtherAnim& anim = m_otherAnims->at(part);
-    anim.m_anim.reset();
-    anim.m_kind = -1;
-}
-
-void soMotionModuleImpl::setOtherAnimRate(int part, float rate) {
-    if (!m_otherAnims->at(part).m_anim.m_emptyFlag)
-        m_otherAnims->at(part).m_anim.m_rate = rate;
-}
-void soMotionModuleImpl::setOtherAnimFrame(float frame, int part) {
-    if (!m_otherAnims->at(part).m_anim.m_emptyFlag)
-        m_otherAnims->at(part).m_anim.setFrame(frame);
-}
-
-void soMotionModuleImpl::setFrame(float frame) {
-    m_mainAnim.setFrame(frame);
-    if (m_mainAnim.m_anmChrRes)
-        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-    m_otherAnim.setFrame(frame);
-}
-void soMotionModuleImpl::setPartialFrame(float frame, int part) {
-    m_partialAnims->at(part).m_anim.setFrame(frame);
-    if (m_partialAnims->at(part).m_anim.m_anmChrRes)
-        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-}
-
-
-void soMotionModuleImpl::setShareAnimObjKind(int kind) {
-    if (kind == -1 && unk357_7 == 1) {
-        removePartialAnimChr(m_shareAnimObjPartialSlot);
-        unk357_7 = false;
-    }
-    m_shareAnimObjKind = kind;
-}
-void soMotionModuleImpl::begin() {
-    m_mainAnim.m_startFrame = m_mainAnim.m_animFrame;
-    if (m_secondaryKind != -1) {
-        m_secondaryAnim.m_startFrame = m_secondaryAnim.m_animFrame;
-        m_prevWeight = m_weight;
-    }
-    int size = m_partialAnims->size();
-    for (int i = 0; i < size; i++) {
-        soPartialAnim& anim = m_partialAnims->at(i);
-        if (anim.m_kind != -1) anim.m_anim.m_startFrame = anim.m_anim.m_animFrame;
-    }
-    size = m_otherAnims->size();
-    for (int i = 0; i < size; i++) {
-        soOtherAnim& anim = m_otherAnims->at(i);
-        if (anim.m_kind != -1) anim.m_anim.m_startFrame = anim.m_anim.m_animFrame;
-    }
-    unk356_4 = false;
-    unk357_6 = false;
-}
-void soMotionModuleImpl::rewind() {
-    m_mainAnim.rewind();
-    if (m_secondaryKind != -1) {
-        m_secondaryAnim.rewind();
-        m_saveWeight = m_weight;
-        setWeight(m_prevWeight);
-    }
-    int size = m_partialAnims->size();
-    for (int i = 0; i < size; i++) {
-        if (m_partialAnims->at(i).m_kind != -1) m_partialAnims->at(i).m_anim.rewind();
-    }
-    size = m_otherAnims->size();
-    for (int i = 0; i < size; i++) {
-        if (m_otherAnims->at(i).m_kind != -1) m_otherAnims->at(i).m_anim.rewind();
-    }
-}
-void soMotionModuleImpl::turnBack() {
-    m_mainAnim.turnBack();
-    if (m_secondaryKind != -1) {
-        m_secondaryAnim.turnBack();
-        setWeight(m_saveWeight);
-    }
-    int size = m_partialAnims->size();
-    for (int i = 0; i < size; i++) {
-        if (m_partialAnims->at(i).m_kind != -1) m_partialAnims->at(i).m_anim.turnBack();
-    }
-    size = m_otherAnims->size();
-    for (int i = 0; i < size; i++) {
-        if (m_otherAnims->at(i).m_kind != -1) m_otherAnims->at(i).m_anim.turnBack();
-    }
-    if (m_mainAnim.m_anmChrRes)
-        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-}
-void soMotionModuleImpl::setWeight(float weight) {
-    m_weight = weight;
-    float secondaryWeight = 1.0f - weight;
-    m_anmObjChrBlend->SetWeight(0, weight);
-    m_anmObjChrBlend->SetWeight(1, secondaryWeight);
-    int size = m_partialAnims->size();
-    for (int i = 0; i < size; i++) {
-        if (m_partialAnims->at(i).m_secondaryKind != -1) {
-            if (m_partialAnims->at(i).unk44 == 1)
-                m_anmObjChrBlend->SetWeight(i + 2, 1.0f);
-            else
-                m_anmObjChrBlend->SetWeight(i + 2, secondaryWeight);
-        }
-    }
-    m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-}
-
-bool soMotionModuleImpl::isAnimCmd(int kind) {
-    soAttributeFlag flag(2);
-    return m_moduleAccesser->getAnimCmdModule().isInterpreterAnimCmd(flag, kind);
-}
-
-void soMotionModuleImpl::activate() {
-    clearAnim();
-    m_transitionModule->clearTransitionTermAll(-1);
-    *reinterpret_cast<s32*>(reinterpret_cast<u8*>(&m_dataAccesser) + 4) = 0;
-    unk356_1 = false;
-}
-
-void soMotionModuleImpl::deactivate() {
-    clearAnim();
-    m_transitionModule->clearTransitionTermAll(-1);
-    motionExt(this)->animObjCache->destroyAnimChrAll();
-    m_motionChangeParamArray.clear();
-}
+// BYTES: outside the class: the last observer's copy and vtable come out with the pending template functions.
+template <typename T>
+void soEventObserver<T>::addObserver(s16, s8) { }
 
 // HYPOTHESIS: the motion's resource file (the link parent's for the flagged motions), bound again unless unk16C is set. An inline
 // of its own: the original repeats this sequence in every function that opens a motion.
@@ -510,45 +169,9 @@ inline nw4r::g3d::ResFile soMotionModuleImpl::openResFile(int kind, bool useOffs
     }
     return resFile;
 }
+
 inline nw4r::g3d::ResAnmChr soMotionModuleImpl::getResAnmChr(const nw4r::g3d::ResFile& resFile, int kind, bool useOffset) const {
     return !unk16C ? resFile.GetResAnmChr(0) : resFile.GetResAnmChr(const_cast<soMotionModuleImpl*>(this)->getName(kind, useOffset));
-}
-
-bool soMotionModuleImpl::isAnimResFile(int kind) const {
-    nw4r::g3d::ResFile resFile = openResFile(kind, true);
-    return !unk16C ? resFile.IsValid() : resFile.GetResAnmChr(const_cast<soMotionModuleImpl*>(this)->getName(kind, true)).IsValid();
-}
-
-float soMotionModuleImpl::getEndFrame(int kind) const {
-    nw4r::g3d::ResFile resFile = openResFile(kind, true);
-    return static_cast<int>(getResAnmChr(resFile, kind, true)->m_animLength) - 1.0f;
-}
-
-nw4r::g3d::AnmObjChrRes* soMotionModuleImpl::createNodeAnim(int kind, int nodeId, bool bind, u32* size, bool useOffset) {
-    nw4r::g3d::ResMdl resMdl = m_moduleAccesser->getModelModule().getScnMdl()->GetResMdl();
-    nw4r::g3d::AnmObjChrRes* animObj = NULL;
-    if (nodeId == 0xFFFFFFFF) {
-        animObj = motionExt(this)->animObjCache->unk0C(kind);
-    }
-    if (animObj == NULL) {
-        nw4r::g3d::ResFile resFile = openResFile(kind, useOffset);
-        if (resFile.IsValid() && resFile.HasResAnmChr() == true) {
-            MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap());
-            nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, kind, useOffset);
-            animObj = nw4r::g3d::AnmObjChrRes::Construct(allocator, static_cast<int*>(static_cast<void*>(size)), anim, resMdl, false);
-            if (animObj == NULL) {
-                return NULL;
-            }
-            if (bind == true) {
-                if (nodeId == 0xFFFFFFFF) {
-                    animObj->Bind(resMdl);
-                } else {
-                    anmChrView(animObj)->Bind(resMdl, nodeId, 1);
-                }
-            }
-        }
-    }
-    return animObj;
 }
 
 // Adds v to dst in place.
@@ -604,6 +227,406 @@ inline void soMotionModuleImpl::moveAnimChr(soAnimChr& to, soAnimChr& from) {
 // Restarts the main animation commands of a motion.
 inline void soMotionModuleImpl::syncMainAnimCmd(int kind, bool runNow, float frame) {
     syncAnimCmdInterpreterMain(kind, runNow, soAttributeFlag(0x2), false, frame);
+}
+
+// The motion wrapped around: the speed is the rest of the last cycle plus the start of the new one.
+inline void soMotionModuleImpl::updateLoopedTransMoveSpeed() {
+    float frame = m_mainAnim.m_animFrame;
+    m_mainAnim.setFrame(m_mainAnim.getEndFrame(m_mainAnim.m_anmChrRes));
+    Vec3f trans = getTransNTranslate();
+    Vec3f speed = trans - m_transNTranslate;
+    m_mainAnim.setFrame(frame);
+    trans = getTransNTranslate();
+    Vec3fAddInPlace(&speed, &trans);
+    m_transNTranslate = trans;
+    m_transMoveSpeed = speed;
+}
+
+// The motion wrapped around: the speed is the rest of the last cycle plus the start of the new one.
+inline void soMotionModuleImpl::update2ndLoopedTransMoveSpeed() {
+    float frame = m_secondaryAnim.m_animFrame;
+    m_secondaryAnim.setFrame(m_secondaryAnim.getEndFrame(m_secondaryAnim.m_anmChrRes));
+    Vec3f trans = get2ndTransNTranslate();
+    Vec3f speed = trans - m_secondaryTransNTranslate;
+    m_secondaryAnim.setFrame(frame);
+    trans = get2ndTransNTranslate();
+    Vec3fAddInPlace(&speed, &trans);
+    m_secondaryTransNTranslate = trans;
+    m_secondaryTransMoveSpeed = speed;
+}
+
+template class soEventPresenter<soMotionEventObserver>;
+
+namespace {
+class soResourceModuleTexView {
+    u32 pad[2];
+public:
+    virtual ~soResourceModuleTexView();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void* getTexFile(int fileIndex, u32 texResId); // 0x24
+};
+} // namespace
+
+soPartialAnim::soPartialAnim() : m_kind(-1), m_secondaryKind(-1) {}
+soPartialAnim::~soPartialAnim() {}
+soOtherAnim::soOtherAnim() : m_kind(-1) {}
+soOtherAnim::~soOtherAnim() {}
+
+soMotionModuleImpl::soMotionModuleImpl(soModuleAccesser* acc, soArrayFixed<const soMotionData>* motionData, soTransitionModule* transition, soArray<soPartialAnim>* partialAnims, soArray<soOtherAnim>* otherAnims, soArray<soTransitionTermPack>* termPacks, soArray<u32>* shareCancelNodes, s16 unitId, bool singleResFile, soMotionAnimObjCacheModule* animObjCache) :
+    soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), -1),
+    soAnimCmdEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), static_cast<s8>(-1)),
+    soModelEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), -1),
+    soEventPresenter<soMotionEventObserver>(unitId, 0xa, soEventPresenterLocalStoreTag()),
+    m_dataAccesser(motionData),
+    m_kind(-1),
+    m_weight(1.0f),
+    m_prevWeight(1.0f),
+    m_saveWeight(1.0f),
+    m_weightRate(0.0f),
+    m_secondaryKind(-1),
+    m_partialAnims(partialAnims),
+    m_otherAnims(otherAnims),
+    m_anmObjChrBlend(NULL),
+    m_transNTranslate(0.0f, 0.0f, 0.0f),
+    m_transMoveSpeed(0.0f, 0.0f, 0.0f),
+    m_secondaryTransNTranslate(0.0f, 0.0f, 0.0f),
+    m_secondaryTransMoveSpeed(0.0f, 0.0f, 0.0f),
+    m_transitionModule(transition) {
+    motionExt(this)->termPacks = termPacks;
+    motionExt(this)->partialCancelNodeData = NULL;
+    motionExt(this)->animObjCache = reinterpret_cast<soMotionAnimObjCacheModuleIface*>(animObjCache);
+    motionExt(this)->shareAdjustNodeVal = 1.0f;
+    motionExt(this)->shareAdjustNodeId = -1;
+    motionExt(this)->shareCancelNodes = shareCancelNodes;
+    m_shareAnimObjKind = -1;
+    m_shareAnimObjPartialKind = -1;
+    m_shareAnimObjPartialSlot = -1;
+    motionFlags(this)->transMove = false;
+    motionFlags(this)->transMoveSpeedNoScale = false;
+    motionFlags(this)->shareCancelNode = 0;
+    motionFlags(this)->shareAdjustNode = 0;
+    motionFlags(this)->processFixPositionDone = false;
+    motionFlags(this)->secondaryTransMove = false;
+    motionFlags(this)->onlyChr = false;
+    motionFlags(this)->enablePartialCancelNode = false;
+    motionFlags(this)->noComp = false;
+    motionFlags(this)->unk357_1 = false;
+    motionFlags(this)->postModeMain = 0;
+    motionFlags(this)->postModePartial = 0;
+    motionFlags(this)->forceImmediatelyStatusInterpret = false;
+    motionFlags(this)->unk357_7 = false;
+    m_moduleAccesser = acc;
+    unk16C = singleResFile;
+}
+
+soMotionModuleImpl::~soMotionModuleImpl() {
+    clearAnim();
+    if (m_anmObjChrBlend != NULL) {
+        m_anmObjChrBlend->Destroy();
+        m_anmObjChrBlend = NULL;
+    }
+    nw4r::g3d::ResFile resFile(getResFileData(0, 0));
+    if (resFile.IsValid()) {
+        resFile.Release();
+    }
+}
+
+void soMotionModuleImpl::clearAnim() {
+    removeAnimChr(true);
+    m_weight = 1.0f;
+    m_prevWeight = 1.0f;
+    m_weightRate = 0.0f;
+    motionFlags(this)->transMove = false;
+    motionFlags(this)->shareCancelNode = 0;
+    motionFlags(this)->shareAdjustNode = 0;
+    motionFlags(this)->enablePartialCancelNode = false;
+    motionFlags(this)->unk357_1 = false;
+    motionFlags(this)->unk357_7 = false;
+    m_shareAnimObjKind = -1;
+    m_otherAnim.remove();
+    m_otherAnim.destroy();
+    if (m_anmObjChrBlend != NULL) {
+        m_anmObjChrBlend->Detach(0);
+        remove2ndAnimChr();
+    }
+    int size = m_partialAnims->size();
+    for (int i = 0; i < size; i++)
+        removePartialAnimChr(i);
+    size = m_otherAnims->size();
+    for (int i = 0; i < size; i++)
+        removeOtherAnim(i);
+    m_moduleAccesser->m_enumerationStart->m_modelModule->removeAnmObj(nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_CHR);
+}
+
+void soMotionModuleImpl::activate() {
+    clearAnim();
+    m_transitionModule->clearTransitionTermAll(-1);
+    m_dataAccesser.setKindOffset(0);
+    unk356_1 = false;
+}
+
+void soMotionModuleImpl::deactivate() {
+    clearAnim();
+    m_transitionModule->clearTransitionTermAll(-1);
+    motionExt(this)->animObjCache->destroyAnimChrAll();
+    m_motionChangeParamArray.clear();
+}
+
+void soMotionModuleImpl::setData(void* data) {
+    m_dataAccesser.setData(static_cast<soSet<const soMotionData>*>(data));
+}
+
+void soMotionModuleImpl::updateFrame(float rate) {
+    rate *= m_moduleAccesser->getSlowModule().getRate();
+    m_mainAnim.updateFrame(rate);
+    if (m_anmObjChrBlend != NULL) {
+        int size = m_partialAnims->size();
+        soPartialAnim* partial;
+        for (int i = 0; i < size; i++) {
+            partial = &m_partialAnims->at(i);
+            if (partial->m_kind != -1) partial->m_anim.updateFrame(rate);
+            if (partial->m_secondaryKind != -1) partial->m_secondaryAnim.updateFrame(rate);
+        }
+        if (m_secondaryKind != -1) {
+            float weight = m_weight;
+            m_secondaryAnim.updateFrame(rate);
+            if (motionFlags(this)->unk357_1 == 1) {
+                weight += m_weightRate;
+            } else {
+                weight += m_weightRate * rate;
+            }
+            if (weight > 1.0f) {
+                weight = 1.0f;
+            } else if (weight < 0.0f) {
+                weight = 0.0f;
+            }
+            setWeight(weight);
+        }
+    }
+    int size = m_otherAnims->size();
+    for (int i = 0; i < size; i++) {
+        soOtherAnim& other = m_otherAnims->at(i);
+        if (other.m_kind != -1) other.m_anim.updateFrame(rate);
+    }
+    if (m_mainAnim.m_anmChrRes) m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
+    m_otherAnim.setFrame(m_mainAnim.m_animFrame);
+    unk356_4 = false;
+    motionFlags(this)->postModeMain = 0;
+    motionFlags(this)->postModePartial = 0;
+}
+
+void soMotionModuleImpl::updateNode() {
+    int i;
+    nw4r::g3d::AnmObjChrRes* animObj = m_mainAnim.m_anmChrRes;
+    if (animObj != NULL && m_kind != -1) {
+        if (motionFlags(this)->shareCancelNode == 1) {
+            nw4r::g3d::ChrAnmResult result;
+            for (i = 0; i < motionExt(this)->shareCancelNodes->size(); i++) {
+                Vec3f trans;
+                getAnmResult(animObj, &result, motionExt(this)->shareCancelNodes->at(i))->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+                u32 nodeId = motionExt(this)->shareCancelNodes->at(i);
+                m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
+            }
+        }
+        if (motionFlags(this)->transMove == 1) {
+            u32 nodeId = m_moduleAccesser->getModelModule().getTransNNodeId();
+            if (nodeId != -1) {
+                Vec3f trans;
+                trans.m_x = trans.m_y = trans.m_z = 0.0f;
+                m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
+            }
+        }
+        if (motionFlags(this)->shareAdjustNode == 1) {
+            u32 nodeId = m_moduleAccesser->getModelModule().getRealNodeId(motionExt(this)->shareAdjustNodeId);
+            nw4r::g3d::ChrAnmResult result;
+            Vec3f trans;
+            getAnmResult(m_mainAnim.m_anmChrRes, &result, nodeId)->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+            trans = trans * motionExt(this)->shareAdjustNodeVal;
+            m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
+        }
+        if (motionFlags(this)->enablePartialCancelNode == 1 && !(m_dataAccesser.get(m_kind, true).unk1 & 8)) {
+            int num = motionExt(this)->partialCancelNodeData->num;
+            for (int i = 0; i < num; i++) {
+                u32 nodeId = motionExt(this)->partialCancelNodeData->nodes[i].nodeId;
+                if (nodeId != -1) {
+                    nw4r::g3d::ResFile resFile = openResFile(getKind(), true);
+                    nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, getKind(), true);
+                    const char* nodeName = m_moduleAccesser->getModelModule().getNodeName(nodeId);
+                    s32 index = getChrDataIndex(anim, nodeName);
+                    if (index != -1) {
+                        nw4r::g3d::ChrAnmResult result;
+                        anim.GetAnmResult(&result, index, getFrame());
+                        Vec3f trans;
+                        result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+                        Vec3fAddInPlace(&trans, &motionExt(this)->partialCancelNodeData->nodes[i].offset);
+                        m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
+                        Vec3f rot;
+                        result.GetRotateDeg(reinterpret_cast<nw4r::math::VEC3*>(&rot));
+                        m_moduleAccesser->getModelModule().setNodeRotate(nodeId, &rot);
+                    }
+                }
+            }
+        }
+    }
+}
+
+int soMotionModuleImpl::getKind() { return m_kind; }
+float soMotionModuleImpl::getRate() { return m_mainAnim.m_rate; }
+void soMotionModuleImpl::setRate(float rate) { m_mainAnim.m_rate = rate; }
+void soMotionModuleImpl::setLoopFlag(bool loop) { m_mainAnim.m_loopFlag = loop; }
+bool soMotionModuleImpl::isLoopFlag() { return m_mainAnim.m_loopFlag; }
+float soMotionModuleImpl::getFrame() { return m_mainAnim.m_animFrame; }
+
+void soMotionModuleImpl::setFrame(float frame) {
+    m_mainAnim.setFrame(frame);
+    if (m_mainAnim.m_anmChrRes)
+        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
+    m_otherAnim.setFrame(frame);
+}
+
+void soMotionModuleImpl::setFrameSyncAnimCmd(float frame) {
+    setFrame(frame);
+    int kind = m_kind;
+    syncAnimCmdInterpreterMain(kind, 1, soAttributeFlag(0x2), false, frame);
+    soAttributeFlag postFlag(0x40);
+    syncAnimCmdInterpreterMain(kind, 0, postFlag, false, frame);
+    motionFlags(this)->postModeMain = 1;
+}
+
+bool soMotionModuleImpl::isEnd() { return m_mainAnim.isEnd(); }
+bool soMotionModuleImpl::isLooped() { return m_mainAnim.isLooped(); }
+void soMotionModuleImpl::setWeightRate(float rate) { m_weightRate = rate; }
+
+void soMotionModuleImpl::setWeight(float weight) {
+    m_weight = weight;
+    float secondaryWeight = 1.0f - weight;
+    m_anmObjChrBlend->SetWeight(0, weight);
+    m_anmObjChrBlend->SetWeight(1, secondaryWeight);
+    int size = m_partialAnims->size();
+    for (int i = 0; i < size; i++) {
+        if (m_partialAnims->at(i).m_secondaryKind != -1) {
+            if (m_partialAnims->at(i).unk44 == 1)
+                m_anmObjChrBlend->SetWeight(i + 2, 1.0f);
+            else
+                m_anmObjChrBlend->SetWeight(i + 2, secondaryWeight);
+        }
+    }
+    m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
+}
+
+void soMotionModuleImpl::disableNode(int node) { m_mainAnim.disableNode(node); }
+float soMotionModuleImpl::getEndFrame() { return m_mainAnim.getEndFrame(m_mainAnim.m_anmChrRes); }
+
+bool soMotionModuleImpl::isAnimResFile(int kind) const {
+    nw4r::g3d::ResFile resFile = openResFile(kind, true);
+    return !unk16C ? resFile.IsValid() : resFile.GetResAnmChr(const_cast<soMotionModuleImpl*>(this)->getName(kind, true)).IsValid();
+}
+
+float soMotionModuleImpl::getEndFrame(int kind) const {
+    nw4r::g3d::ResFile resFile = openResFile(kind, true);
+    return static_cast<int>(getResAnmChr(resFile, kind, true)->m_animLength) - 1.0f;
+}
+
+void soMotionModuleImpl::bindResFile(nw4r::g3d::ResFile* resFile) {
+    if (resFile->IsValid()) {
+        resFile->Release();
+        nw4r::g3d::ResFile::Init(resFile);
+        resFile->Bind();
+        if (!motionFlags(this)->onlyChr && resFile->HasResAnmTexPat() == 1) {
+            void* data = reinterpret_cast<soResourceModuleTexView*>(&m_moduleAccesser->getResourceModule())->getTexFile(0, 0xFFFF);
+            if (data) {
+                nw4r::g3d::ResFile texFile(data);
+                nw4r::g3d::ResFile::Init(&texFile);
+                resFile->Bind(texFile);
+            }
+        }
+    }
+}
+
+nw4r::g3d::AnmObjChrRes* soMotionModuleImpl::createNodeAnim(int kind, int nodeId, bool bind, u32* size, bool useOffset) {
+    nw4r::g3d::ResMdl resMdl = m_moduleAccesser->getModelModule().getScnMdl()->GetResMdl();
+    nw4r::g3d::AnmObjChrRes* animObj = NULL;
+    if (nodeId == 0xFFFFFFFF) {
+        animObj = motionExt(this)->animObjCache->unk0C(kind);
+    }
+    if (animObj == NULL) {
+        nw4r::g3d::ResFile resFile = openResFile(kind, useOffset);
+        if (resFile.IsValid() && resFile.HasResAnmChr() == true) {
+            MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap());
+            nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, kind, useOffset);
+            animObj = nw4r::g3d::AnmObjChrRes::Construct(allocator, static_cast<int*>(static_cast<void*>(size)), anim, resMdl, false);
+            if (animObj == NULL) {
+                return NULL;
+            }
+            if (bind == true) {
+                if (nodeId == 0xFFFFFFFF) {
+                    animObj->Bind(resMdl);
+                } else {
+                    anmChrView(animObj)->Bind(resMdl, nodeId, 1);
+                }
+            }
+        }
+    }
+    return animObj;
+}
+
+void soMotionModuleImpl::removeAnimChr(bool resetFlag) {
+    if (!motionExt(this)->animObjCache->isCached(m_kind)) {
+        if (resetFlag == true) {
+            m_mainAnim.reset();
+        } else {
+            m_mainAnim.destroyAnimObj();
+        }
+    } else {
+        int size = m_partialAnims->size();
+        for (int i = 0; i < size; i++) {
+            soPartialAnim& anim = m_partialAnims->at(i);
+            bool active = false;
+            if (anim.m_kind != -1 || anim.m_secondaryKind != -1) {
+                active = true;
+            }
+            if (active && m_mainAnim.m_anmChrRes != NULL) {
+                soPartialAnim& anim2 = m_partialAnims->at(i);
+                nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
+                anmChrView(m_mainAnim.m_anmChrRes)->Bind(scnMdl->GetResMdl(), anim2.unk40, 1);
+            }
+        }
+        m_mainAnim.relinquishAnimObj();
+    }
+    m_kind = -1;
+}
+
+void soMotionModuleImpl::remove2ndAnimChr() {
+    if (m_anmObjChrBlend != NULL)
+        m_anmObjChrBlend->Detach(1);
+    if (!motionExt(this)->animObjCache->isCached(m_secondaryKind)) {
+        m_secondaryAnim.reset();
+    } else {
+        int size = m_partialAnims->size();
+        for (int i = 0; i < size; i++) {
+            soPartialAnim& anim = m_partialAnims->at(i);
+            bool active = false;
+            if (anim.m_kind != -1 || anim.m_secondaryKind != -1) {
+                active = true;
+            }
+            if (active && m_secondaryAnim.m_anmChrRes != NULL) {
+                soPartialAnim& anim2 = m_partialAnims->at(i);
+                nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
+                anmChrView(m_secondaryAnim.m_anmChrRes)->Bind(scnMdl->GetResMdl(), anim2.unk40, 1);
+            }
+        }
+        m_secondaryAnim.relinquishAnimObj();
+    }
+    m_secondaryKind = -1;
+    m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
+    m_secondaryTransMove = false;
+    m_secondaryTransMoveSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+    m_secondaryTransNTranslate = Vec3f(0.0f, 0.0f, 0.0f);
 }
 
 // Starts a motion. With a blend object the old motion goes on as the secondary one and fades out over the number of frames
@@ -783,229 +806,19 @@ void soMotionModuleImpl::change(float frame, float rate, int kind, bool isKeepLo
     updateNode();
 }
 
-void soMotionModuleImpl::updateNode() {
-    int i;
-    nw4r::g3d::AnmObjChrRes* animObj = m_mainAnim.m_anmChrRes;
-    if (animObj != NULL && m_kind != -1) {
-        if (motionFlags(this)->shareCancelNode == 1) {
-            nw4r::g3d::ChrAnmResult result;
-            for (i = 0; i < motionExt(this)->shareCancelNodes->size(); i++) {
-                Vec3f trans;
-                getAnmResult(animObj, &result, motionExt(this)->shareCancelNodes->at(i))->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-                u32 nodeId = motionExt(this)->shareCancelNodes->at(i);
-                m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
-            }
-        }
-        if (motionFlags(this)->transMove == 1) {
-            u32 nodeId = m_moduleAccesser->getModelModule().getTransNNodeId();
-            if (nodeId != -1) {
-                Vec3f trans;
-                trans.m_x = trans.m_y = trans.m_z = 0.0f;
-                m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
-            }
-        }
-        if (motionFlags(this)->shareAdjustNode == 1) {
-            u32 nodeId = m_moduleAccesser->getModelModule().getRealNodeId(motionExt(this)->shareAdjustNodeId);
-            nw4r::g3d::ChrAnmResult result;
-            Vec3f trans;
-            getAnmResult(m_mainAnim.m_anmChrRes, &result, nodeId)->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-            trans = trans * motionExt(this)->shareAdjustNodeVal;
-            m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
-        }
-        if (motionFlags(this)->enablePartialCancelNode == 1 && !(m_dataAccesser.get(m_kind, true).unk1 & 8)) {
-            int num = motionExt(this)->partialCancelNodeData->num;
-            for (int i = 0; i < num; i++) {
-                u32 nodeId = motionExt(this)->partialCancelNodeData->nodes[i].nodeId;
-                if (nodeId != -1) {
-                    nw4r::g3d::ResFile resFile = openResFile(getKind(), true);
-                    nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, getKind(), true);
-                    const char* nodeName = m_moduleAccesser->getModelModule().getNodeName(nodeId);
-                    s32 index = getChrDataIndex(anim, nodeName);
-                    if (index != -1) {
-                        nw4r::g3d::ChrAnmResult result;
-                        anim.GetAnmResult(&result, index, getFrame());
-                        Vec3f trans;
-                        result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-                        Vec3fAddInPlace(&trans, &motionExt(this)->partialCancelNodeData->nodes[i].offset);
-                        m_moduleAccesser->getModelModule().setNodeTranslate(nodeId, &trans);
-                        Vec3f rot;
-                        result.GetRotateDeg(reinterpret_cast<nw4r::math::VEC3*>(&rot));
-                        m_moduleAccesser->getModelModule().setNodeRotate(nodeId, &rot);
-                    }
-                }
-            }
-        }
-    }
+void soMotionEventObserver::notifyEventChangeMotion(int, int, void*, soModuleAccesser*) {}
+
+void soMotionModuleImpl::setShareAnimObjPartialInfo(int kind, int slot) {
+    m_shareAnimObjPartialKind = kind;
+    m_shareAnimObjPartialSlot = slot;
 }
 
-void soMotionModuleImpl::add2ndAnimChr(int kind, bool loop, float frame, float rate) {
-    u8 flags = m_dataAccesser.get(kind, true).unk1;
-    if (!loop) {
-        loop = (flags & 2) != 0;
+void soMotionModuleImpl::setShareAnimObjKind(int kind) {
+    if (kind == -1 && unk357_7 == 1) {
+        removePartialAnimChr(m_shareAnimObjPartialSlot);
+        unk357_7 = false;
     }
-    nw4r::g3d::AnmObjChrRes* animObj = createNodeAnim(kind, -1, true, NULL, true);
-    m_secondaryAnim.setAnimObj(frame, rate, animObj, loop, false);
-    m_anmObjChrBlend->Attach(1, animObj);
-    m_secondaryKind = kind;
-    m_moduleAccesser->getModelModule().clearSetUpMtx();
-    m_secondaryTransMove = (flags & 4) != 0;
-    m_secondaryTransMoveSpeed = m_transMoveSpeed;
-    m_secondaryTransNTranslate = m_transNTranslate;
-    int size = m_partialAnims->size();
-    for (int i = 0; i < size; i++) {
-        soPartialAnim& partial = m_partialAnims->at(i);
-        if (partial.m_kind != -1) {
-            nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
-            anmChrView(animObj)->Release(scnMdl->GetResMdl(), partial.unk40, 1);
-        }
-    }
-}
-
-void soMotionModuleImpl::addPartialAnimChr(int part, int kind, int nodeId, bool loop, float frame, float rate, bool sync) {
-    int partialKind;
-    soPartialAnim* partial;
-    soModelModule& model = m_moduleAccesser->getModelModule();
-    int realNodeId = model.getRealNodeId(model.getCorrectNodeId(nodeId));
-    partial = &m_partialAnims->at(part);
-    removePartialAnimChr(part);
-    if (!loop) {
-        loop = (m_dataAccesser.get(kind, true).unk1 & 2) != 0;
-    }
-    partial->m_anim.setAnimObj(frame, rate, createNodeAnim(kind, realNodeId, true, NULL, false), loop, false);
-    partial->m_kind = kind;
-    partial->unk40 = realNodeId;
-    partial->unk44 = sync;
-    attachPartialAnimChr(part);
-    m_moduleAccesser->getModelModule().clearSetUpMtx();
-    partialKind = partial->m_kind;
-    syncPartialAnimCmdInterpreterMain(part, partialKind, true, soAttributeFlag(0x20), false, frame);
-    soAttributeFlag postFlag(0x80);
-    syncPartialAnimCmdInterpreterMain(part, partialKind, false, postFlag, false, frame);
-    motionFlags(this)->postModePartial = 1;
-}
-
-void soMotionModuleImpl::addOtherAnim(int part, u32 kind, bool loop, float frame, float rate) {
-    if (m_moduleAccesser->getModelModule().getScnMdl() == NULL) {
-        return;
-    }
-    soOtherAnim& other = m_otherAnims->at(part);
-    if (other.m_kind != -1) {
-        removeOtherAnim(part);
-    }
-    if (!loop) {
-        loop = (m_dataAccesser.get(kind, true).unk1 & 2) != 0;
-    }
-    other.m_anim.setAnimObj(frame, rate, openResFile(kind, true), m_moduleAccesser->getModelModule().getScnMdl()->GetResMdl(), m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap(), loop, false, !unk16C ? NULL : getName(kind, true));
-    other.m_anim.set(m_moduleAccesser->getModelModule().getScnMdl());
-    other.m_kind = kind;
-}
-
-void soMotionModuleImpl::addOtherAnim(nw4r::g3d::ResFileData* resFile, int part, int kind, bool loop, float frame, float rate) {
-    nw4r::g3d::ResFile res(resFile);
-    soOtherAnim& other = (0, m_otherAnims->at(part)); // MATCH-ONLY: comma expression
-    if (other.m_kind != -1) {
-        removeOtherAnim(part);
-    }
-    other.m_anim.setAnimObj(frame, rate, res, m_moduleAccesser->getModelModule().getScnMdl()->GetResMdl(), m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap(), loop, false, NULL);
-    other.m_anim.set(m_moduleAccesser->getModelModule().getScnMdl());
-    other.m_kind = kind;
-}
-
-Vec3f soMotionModuleImpl::getTransNTranslateEndFrame(int kind) const {
-    nw4r::g3d::ResFile resFile = openResFile(kind, true);
-    nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, kind, true);
-    const char* nodeName = m_moduleAccesser->getModelModule().getTransNNodeName();
-    s32 index = getChrDataIndex(anim, nodeName);
-    if (index != -1) {
-        nw4r::g3d::ChrAnmResult result;
-        anim.GetAnmResult(&result, index, getEndFrame(kind));
-        Vec3f trans;
-        result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
-        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
-        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
-        return trans;
-    }
-    return Vec3f(0.0f, 0.0f, 0.0f);
-}
-
-// The motion wrapped around: the speed is the rest of the last cycle plus the start of the new one.
-inline void soMotionModuleImpl::updateLoopedTransMoveSpeed() {
-    float frame = m_mainAnim.m_animFrame;
-    m_mainAnim.setFrame(m_mainAnim.getEndFrame(m_mainAnim.m_anmChrRes));
-    Vec3f trans = getTransNTranslate();
-    Vec3f speed = trans - m_transNTranslate;
-    m_mainAnim.setFrame(frame);
-    trans = getTransNTranslate();
-    Vec3fAddInPlace(&speed, &trans);
-    m_transNTranslate = trans;
-    m_transMoveSpeed = speed;
-}
-
-void soMotionModuleImpl::updateTransMoveSpeed() {
-    float slowFrame;
-    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
-        slowFrame = m_mainAnim.m_animFrame;
-        m_mainAnim.setFrame(m_mainAnim.m_frameAhead);
-    }
-    if (m_mainAnim.isLooped() == true) {
-        updateLoopedTransMoveSpeed();
-    } else {
-        Vec3f trans = getTransNTranslate();
-        Vec3f speed = trans - m_transNTranslate;
-        m_transNTranslate = trans;
-        m_transMoveSpeed = speed;
-    }
-    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
-        m_mainAnim.setFrame(slowFrame);
-    }
-}
-
-// The motion wrapped around: the speed is the rest of the last cycle plus the start of the new one.
-inline void soMotionModuleImpl::update2ndLoopedTransMoveSpeed() {
-    float frame = m_secondaryAnim.m_animFrame;
-    m_secondaryAnim.setFrame(m_secondaryAnim.getEndFrame(m_secondaryAnim.m_anmChrRes));
-    Vec3f trans = get2ndTransNTranslate();
-    Vec3f speed = trans - m_secondaryTransNTranslate;
-    m_secondaryAnim.setFrame(frame);
-    trans = get2ndTransNTranslate();
-    Vec3fAddInPlace(&speed, &trans);
-    m_secondaryTransNTranslate = trans;
-    m_secondaryTransMoveSpeed = speed;
-}
-
-void soMotionModuleImpl::update2ndTransMoveSpeed() {
-    float slowFrame;
-    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
-        slowFrame = m_secondaryAnim.m_animFrame;
-        m_secondaryAnim.setFrame(m_secondaryAnim.m_frameAhead);
-    }
-    if (m_secondaryAnim.isLooped() == true) {
-        update2ndLoopedTransMoveSpeed();
-    } else {
-        Vec3f trans = get2ndTransNTranslate();
-        Vec3f speed = trans - m_secondaryTransNTranslate;
-        m_secondaryTransNTranslate = trans;
-        m_secondaryTransMoveSpeed = speed;
-    }
-    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
-        m_secondaryAnim.setFrame(slowFrame);
-    }
-}
-
-Vec3f soMotionModuleImpl::getNodeTranslate(float frame, int kind, int nodeId, bool scaled) const {
-    nw4r::g3d::ResFile resFile = openResFile(kind, true);
-    nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, kind, true);
-    nw4r::g3d::ChrAnmResult result;
-    anim.GetAnmResult(&result, m_moduleAccesser->getModelModule().getRealNodeId(nodeId), frame);
-    Vec3f trans;
-    result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
-    if (scaled == true) {
-        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
-        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
-        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
-    }
-    return trans;
+    m_shareAnimObjKind = kind;
 }
 
 Vec3f soMotionModuleImpl::calcNode(int kind, int nodeId) {
@@ -1040,6 +853,98 @@ void soMotionModuleImpl::calcNode(int kind, void* nodeIds, void* outPos) {
         }
         animObj->Destroy();
         m_moduleAccesser->getModelModule().removeAnmObj(nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_CHR);
+    }
+}
+
+bool soMotionModuleImpl::isAnimCmd(int kind) {
+    soAttributeFlag flag(2);
+    return m_moduleAccesser->getAnimCmdModule().isInterpreterAnimCmd(flag, kind);
+}
+
+char* soMotionModuleImpl::getName(int kind, bool useOffset) {
+    return m_dataAccesser.get(kind, useOffset).m_name;
+}
+
+void soMotionModuleImpl::add2ndAnimChr(int kind, bool loop, float frame, float rate) {
+    u8 flags = m_dataAccesser.get(kind, true).unk1;
+    if (!loop) {
+        loop = (flags & 2) != 0;
+    }
+    nw4r::g3d::AnmObjChrRes* animObj = createNodeAnim(kind, -1, true, NULL, true);
+    m_secondaryAnim.setAnimObj(frame, rate, animObj, loop, false);
+    m_anmObjChrBlend->Attach(1, animObj);
+    m_secondaryKind = kind;
+    m_moduleAccesser->getModelModule().clearSetUpMtx();
+    m_secondaryTransMove = (flags & 4) != 0;
+    m_secondaryTransMoveSpeed = m_transMoveSpeed;
+    m_secondaryTransNTranslate = m_transNTranslate;
+    int size = m_partialAnims->size();
+    for (int i = 0; i < size; i++) {
+        soPartialAnim& partial = m_partialAnims->at(i);
+        if (partial.m_kind != -1) {
+            nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
+            anmChrView(animObj)->Release(scnMdl->GetResMdl(), partial.unk40, 1);
+        }
+    }
+}
+
+void soMotionModuleImpl::set2ndRate(float rate) { m_secondaryAnim.m_rate = rate; }
+float soMotionModuleImpl::get2ndFrame() { return m_secondaryAnim.m_animFrame; }
+bool soMotionModuleImpl::is2ndEnd() { return m_secondaryAnim.isEnd(); }
+
+void soMotionModuleImpl::addPartialAnimChr(int part, int kind, int nodeId, bool loop, float frame, float rate, bool sync) {
+    int partialKind;
+    soPartialAnim* partial;
+    soModelModule& model = m_moduleAccesser->getModelModule();
+    int realNodeId = model.getRealNodeId(model.getCorrectNodeId(nodeId));
+    partial = &m_partialAnims->at(part);
+    removePartialAnimChr(part);
+    if (!loop) {
+        loop = (m_dataAccesser.get(kind, true).unk1 & 2) != 0;
+    }
+    partial->m_anim.setAnimObj(frame, rate, createNodeAnim(kind, realNodeId, true, NULL, false), loop, false);
+    partial->m_kind = kind;
+    partial->unk40 = realNodeId;
+    partial->unk44 = sync;
+    attachPartialAnimChr(part);
+    m_moduleAccesser->getModelModule().clearSetUpMtx();
+    partialKind = partial->m_kind;
+    syncPartialAnimCmdInterpreterMain(part, partialKind, true, soAttributeFlag(0x20), false, frame);
+    soAttributeFlag postFlag(0x80);
+    syncPartialAnimCmdInterpreterMain(part, partialKind, false, postFlag, false, frame);
+    motionFlags(this)->postModePartial = 1;
+}
+
+void soMotionModuleImpl::removePartialAnimChr(int part) {
+    soPartialAnim& anim = m_partialAnims->at(part);
+    if (anim.m_kind != -1 || anim.m_secondaryKind != -1) {
+        detachPartialAnimChr(part, true);
+        anim.m_anim.reset();
+        anim.m_kind = -1;
+        anim.m_secondaryAnim.reset();
+        anim.m_secondaryKind = -1;
+        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
+        syncPartialAnimCmdInterpreterMain(part, -1, true, soAttributeFlag(0x20), false, 0.0f);
+        soAttributeFlag postFlag(0x80);
+        syncPartialAnimCmdInterpreterMain(part, -1, false, postFlag, false, 0.0f);
+        motionFlags(this)->postModePartial = 1;
+    }
+}
+
+void soMotionModuleImpl::compRemovePartialAnimChr(int part) {
+    soPartialAnim& anim = m_partialAnims->at(part);
+    int kind = anim.m_kind;
+    if (kind != -1) {
+        if (anim.m_secondaryKind == -1) {
+            anim.m_secondaryKind = kind;
+            anim.m_kind = -1;
+            syncPartialAnimCmdInterpreterMain(part, -1, true, soAttributeFlag(0x20), false, 0.0f);
+            soAttributeFlag postFlag(0x80);
+            syncPartialAnimCmdInterpreterMain(part, -1, false, postFlag, false, 0.0f);
+            motionFlags(this)->postModePartial = 1;
+        } else {
+            removePartialAnimChr(part);
+        }
     }
 }
 
@@ -1078,98 +983,13 @@ void soMotionModuleImpl::attachPartialAnimChr(u32 part) {
     }
 }
 
-void soMotionModuleImpl::removeAnimChr(bool resetFlag) {
-    if (!motionExt(this)->animObjCache->isCached(m_kind)) {
-        if (resetFlag == true) {
-            m_mainAnim.reset();
-        } else {
-            m_mainAnim.destroyAnimObj();
-        }
-    } else {
-        int size = m_partialAnims->size();
-        for (int i = 0; i < size; i++) {
-            soPartialAnim& anim = m_partialAnims->at(i);
-            bool active = false;
-            if (anim.m_kind != -1 || anim.m_secondaryKind != -1) {
-                active = true;
-            }
-            if (active && m_mainAnim.m_anmChrRes != NULL) {
-                soPartialAnim& anim2 = m_partialAnims->at(i);
-                nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
-                anmChrView(m_mainAnim.m_anmChrRes)->Bind(scnMdl->GetResMdl(), anim2.unk40, 1);
-            }
-        }
-        m_mainAnim.relinquishAnimObj();
-    }
-    m_kind = -1;
-}
+void soMotionModuleImpl::setPartialRate(float rate, int part) { m_partialAnims->at(part).m_anim.m_rate = rate; }
+float soMotionModuleImpl::getPartialRate(int part) const { return m_partialAnims->at(part).m_anim.m_rate; }
 
-
-
-bool soMotionModuleImpl::isEndPartial(int part) {
-    if (m_partialAnims->at(part).m_anim.m_anmChrRes == NULL)
-        return false;
-    return m_partialAnims->at(part).m_anim.isEnd();
-}
-bool soMotionModuleImpl::isLoopedPartial(int part) {
-    if (m_partialAnims->at(part).m_anim.m_anmChrRes == NULL)
-        return false;
-    return m_partialAnims->at(part).m_anim.isLooped();
-}
-
-
-float soMotionModuleImpl::getOtherAnimRate(int part) {
-    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.m_rate : 1.0f;
-}
-float soMotionModuleImpl::getOtherAnimFrame(int part) {
-    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.m_animFrame : 0.0f;
-}
-float soMotionModuleImpl::getOtherAnimEndFrame(int part) {
-    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.getEndFrame() : 0.0f;
-}
-bool soMotionModuleImpl::isEndOtherAnim(int part) {
-    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.isEnd() : false;
-}
-bool soMotionModuleImpl::isLoopedOtherAnim(int part) {
-    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.isLooped() : false;
-}
-
-
-void soMotionModuleImpl::clearAnim() {
-    removeAnimChr(true);
-    m_weight = 1.0f;
-    m_prevWeight = 1.0f;
-    m_weightRate = 0.0f;
-    motionFlags(this)->transMove = false;
-    motionFlags(this)->shareCancelNode = 0;
-    motionFlags(this)->shareAdjustNode = 0;
-    motionFlags(this)->enablePartialCancelNode = false;
-    motionFlags(this)->unk357_1 = false;
-    motionFlags(this)->unk357_7 = false;
-    m_shareAnimObjKind = -1;
-    m_otherAnim.remove();
-    m_otherAnim.destroy();
-    if (m_anmObjChrBlend != NULL) {
-        m_anmObjChrBlend->Detach(0);
-        remove2ndAnimChr();
-    }
-    int size = m_partialAnims->size();
-    for (int i = 0; i < size; i++)
-        removePartialAnimChr(i);
-    size = m_otherAnims->size();
-    for (int i = 0; i < size; i++)
-        removeOtherAnim(i);
-    m_moduleAccesser->m_enumerationStart->m_modelModule->removeAnmObj(nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_CHR);
-}
-
-
-void soMotionModuleImpl::setFrameSyncAnimCmd(float frame) {
-    setFrame(frame);
-    int kind = m_kind;
-    syncAnimCmdInterpreterMain(kind, 1, soAttributeFlag(0x2), false, frame);
-    soAttributeFlag postFlag(0x40);
-    syncAnimCmdInterpreterMain(kind, 0, postFlag, false, frame);
-    motionFlags(this)->postModeMain = 1;
+void soMotionModuleImpl::setPartialFrame(float frame, int part) {
+    m_partialAnims->at(part).m_anim.setFrame(frame);
+    if (m_partialAnims->at(part).m_anim.m_anmChrRes)
+        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
 }
 
 void soMotionModuleImpl::setPartialFrameSyncAnimCmd(float frame, int part) {
@@ -1181,65 +1001,321 @@ void soMotionModuleImpl::setPartialFrameSyncAnimCmd(float frame, int part) {
     motionFlags(this)->postModePartial = 1;
 }
 
-void soMotionModuleImpl::compRemovePartialAnimChr(int part) {
-    soPartialAnim& anim = m_partialAnims->at(part);
-    int kind = anim.m_kind;
-    if (kind != -1) {
-        if (anim.m_secondaryKind == -1) {
-            anim.m_secondaryKind = kind;
-            anim.m_kind = -1;
-            syncPartialAnimCmdInterpreterMain(part, -1, true, soAttributeFlag(0x20), false, 0.0f);
-            soAttributeFlag postFlag(0x80);
-            syncPartialAnimCmdInterpreterMain(part, -1, false, postFlag, false, 0.0f);
-            motionFlags(this)->postModePartial = 1;
-        } else {
-            removePartialAnimChr(part);
+float soMotionModuleImpl::getPartialFrame(int part) const { return m_partialAnims->at(part).m_anim.m_animFrame; }
+
+float soMotionModuleImpl::getPartialEndFrame(int part) const {
+    const soAnimChr& anim = m_partialAnims->at(part).m_anim;
+    return anim.getEndFrame(anim.m_anmChrRes);
+}
+
+bool soMotionModuleImpl::isEndPartial(int part) {
+    if (m_partialAnims->at(part).m_anim.m_anmChrRes == NULL)
+        return false;
+    return m_partialAnims->at(part).m_anim.isEnd();
+}
+
+bool soMotionModuleImpl::isLoopedPartial(int part) {
+    if (m_partialAnims->at(part).m_anim.m_anmChrRes == NULL)
+        return false;
+    return m_partialAnims->at(part).m_anim.isLooped();
+}
+
+int soMotionModuleImpl::getOtherAnimSize() { return m_otherAnims->size(); }
+
+void soMotionModuleImpl::addOtherAnim(int part, u32 kind, bool loop, float frame, float rate) {
+    if (m_moduleAccesser->getModelModule().getScnMdl() == NULL) {
+        return;
+    }
+    soOtherAnim& other = m_otherAnims->at(part);
+    if (other.m_kind != -1) {
+        removeOtherAnim(part);
+    }
+    if (!loop) {
+        loop = (m_dataAccesser.get(kind, true).unk1 & 2) != 0;
+    }
+    other.m_anim.setAnimObj(frame, rate, openResFile(kind, true), m_moduleAccesser->getModelModule().getScnMdl()->GetResMdl(), m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap(), loop, false, !unk16C ? NULL : getName(kind, true));
+    other.m_anim.set(m_moduleAccesser->getModelModule().getScnMdl());
+    other.m_kind = kind;
+}
+
+void soMotionModuleImpl::addOtherAnim(nw4r::g3d::ResFileData* resFile, int part, int kind, bool loop, float frame, float rate) {
+    nw4r::g3d::ResFile res(resFile);
+    soOtherAnim& other = getOtherAnim(part);
+    if (other.m_kind != -1) {
+        removeOtherAnim(part);
+    }
+    other.m_anim.setAnimObj(frame, rate, res, m_moduleAccesser->getModelModule().getScnMdl()->GetResMdl(), m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap(), loop, false, NULL);
+    other.m_anim.set(m_moduleAccesser->getModelModule().getScnMdl());
+    other.m_kind = kind;
+}
+
+int soMotionModuleImpl::getOtherAnimKind(int part) const { return m_otherAnims->at(part).m_kind; }
+
+void soMotionModuleImpl::removeOtherAnim(int part) {
+    soOtherAnim& anim = m_otherAnims->at(part);
+    anim.m_anim.reset();
+    anim.m_kind = -1;
+}
+
+void soMotionModuleImpl::setOtherAnimRate(int part, float rate) {
+    if (!m_otherAnims->at(part).m_anim.m_emptyFlag)
+        m_otherAnims->at(part).m_anim.m_rate = rate;
+}
+
+float soMotionModuleImpl::getOtherAnimRate(int part) {
+    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.m_rate : 1.0f;
+}
+
+void soMotionModuleImpl::setOtherAnimFrame(float frame, int part) {
+    if (!m_otherAnims->at(part).m_anim.m_emptyFlag)
+        m_otherAnims->at(part).m_anim.setFrame(frame);
+}
+
+float soMotionModuleImpl::getOtherAnimFrame(int part) {
+    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.m_animFrame : 0.0f;
+}
+
+float soMotionModuleImpl::getOtherAnimEndFrame(int part) {
+    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.getEndFrame() : 0.0f;
+}
+
+bool soMotionModuleImpl::isEndOtherAnim(int part) {
+    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.isEnd() : false;
+}
+
+bool soMotionModuleImpl::isLoopedOtherAnim(int part) {
+    return m_otherAnims->at(part).m_anim.m_emptyFlag == 0 ? m_otherAnims->at(part).m_anim.isLooped() : false;
+}
+
+Vec3f soMotionModuleImpl::getTransNTranslateEndFrame(int kind) const {
+    nw4r::g3d::ResFile resFile = openResFile(kind, true);
+    nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, kind, true);
+    const char* nodeName = m_moduleAccesser->getModelModule().getTransNNodeName();
+    s32 index = getChrDataIndex(anim, nodeName);
+    if (index != -1) {
+        nw4r::g3d::ChrAnmResult result;
+        anim.GetAnmResult(&result, index, getEndFrame(kind));
+        Vec3f trans;
+        result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
+        return trans;
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+
+Vec3f soMotionModuleImpl::getTransNTranslate() const {
+    if (m_mainAnim.m_anmChrRes != NULL) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        u32 nodeId = model->getRealNodeId(model->getTransNNodeId());
+        if (nodeId != -1) {
+            nw4r::g3d::ChrAnmResult tmp;
+            const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, nodeId);
+            if (res != &tmp) {
+                tmp = *res;
+                res = &tmp;
+            }
+            Vec3f trans;
+            res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+            float modelScale = m_moduleAccesser->m_enumerationStart->m_modelModule->getScale();
+            float postureScale = m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
+            trans = trans * modelScale * postureScale;
+            return trans;
         }
     }
+    return Vec3f(0.0f, 0.0f, 0.0f);
 }
 
-void soMotionModuleImpl::removePartialAnimChr(int part) {
-    soPartialAnim& anim = m_partialAnims->at(part);
-    if (anim.m_kind != -1 || anim.m_secondaryKind != -1) {
-        detachPartialAnimChr(part, true);
-        anim.m_anim.reset();
-        anim.m_kind = -1;
-        anim.m_secondaryAnim.reset();
-        anim.m_secondaryKind = -1;
-        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-        syncPartialAnimCmdInterpreterMain(part, -1, true, soAttributeFlag(0x20), false, 0.0f);
-        soAttributeFlag postFlag(0x80);
-        syncPartialAnimCmdInterpreterMain(part, -1, false, postFlag, false, 0.0f);
-        motionFlags(this)->postModePartial = 1;
+void soMotionModuleImpl::updateTransMoveSpeed() {
+    float slowFrame;
+    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
+        slowFrame = m_mainAnim.m_animFrame;
+        m_mainAnim.setFrame(m_mainAnim.m_frameAhead);
     }
-}
-
-void soMotionModuleImpl::remove2ndAnimChr() {
-    if (m_anmObjChrBlend != NULL)
-        m_anmObjChrBlend->Detach(1);
-    if (!motionExt(this)->animObjCache->isCached(m_secondaryKind)) {
-        m_secondaryAnim.reset();
+    if (m_mainAnim.isLooped() == true) {
+        updateLoopedTransMoveSpeed();
     } else {
-        int size = m_partialAnims->size();
-        for (int i = 0; i < size; i++) {
-            soPartialAnim& anim = m_partialAnims->at(i);
-            bool active = false;
-            if (anim.m_kind != -1 || anim.m_secondaryKind != -1) {
-                active = true;
-            }
-            if (active && m_secondaryAnim.m_anmChrRes != NULL) {
-                soPartialAnim& anim2 = m_partialAnims->at(i);
-                nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
-                anmChrView(m_secondaryAnim.m_anmChrRes)->Bind(scnMdl->GetResMdl(), anim2.unk40, 1);
-            }
-        }
-        m_secondaryAnim.relinquishAnimObj();
+        Vec3f trans = getTransNTranslate();
+        Vec3f speed = trans - m_transNTranslate;
+        m_transNTranslate = trans;
+        m_transMoveSpeed = speed;
     }
-    m_secondaryKind = -1;
-    m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
-    m_secondaryTransMove = false;
-    m_secondaryTransMoveSpeed = Vec3f(0.0f, 0.0f, 0.0f);
-    m_secondaryTransNTranslate = Vec3f(0.0f, 0.0f, 0.0f);
+    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
+        m_mainAnim.setFrame(slowFrame);
+    }
+}
+
+Vec3f soMotionModuleImpl::getTransMoveSpeed() const {
+    if (!unk356_1) {
+        return m_transMoveSpeed;
+    }
+    return m_transMoveSpeed / m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
+}
+
+Vec3f soMotionModuleImpl::get2ndTransNTranslate() const {
+    if (m_secondaryAnim.m_anmChrRes != NULL) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        u32 nodeId = model->getRealNodeId(model->getTransNNodeId());
+        if (nodeId != -1) {
+            nw4r::g3d::ChrAnmResult tmp;
+            const nw4r::g3d::ChrAnmResult* res = anmChrView(m_secondaryAnim.m_anmChrRes)->GetResult(&tmp, nodeId);
+            if (res != &tmp) {
+                tmp = *res;
+                res = &tmp;
+            }
+            Vec3f trans;
+            res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+            model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+            soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+            trans = trans * (model->getScale() * posture->getScale());
+            return trans;
+        }
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+
+void soMotionModuleImpl::update2ndTransMoveSpeed() {
+    float slowFrame;
+    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
+        slowFrame = m_secondaryAnim.m_animFrame;
+        m_secondaryAnim.setFrame(m_secondaryAnim.m_frameAhead);
+    }
+    if (m_secondaryAnim.isLooped() == true) {
+        update2ndLoopedTransMoveSpeed();
+    } else {
+        Vec3f trans = get2ndTransNTranslate();
+        Vec3f speed = trans - m_secondaryTransNTranslate;
+        m_secondaryTransNTranslate = trans;
+        m_secondaryTransMoveSpeed = speed;
+    }
+    if (m_moduleAccesser->getSlowModule().isSlow() == true) {
+        m_secondaryAnim.setFrame(slowFrame);
+    }
+}
+
+Vec3f soMotionModuleImpl::get2ndTransMoveSpeed() const {
+    if (!unk356_1) {
+        return m_secondaryTransMoveSpeed;
+    }
+    return m_secondaryTransMoveSpeed / m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
+}
+
+Vec3f soMotionModuleImpl::getBlendTransMoveSpeed() const {
+    Vec3f mainSpeed(0.0f, 0.0f, 0.0f);
+    Vec3f secondarySpeed(0.0f, 0.0f, 0.0f);
+    float secondaryWeight = 1.0f - m_weight;
+    // The trans move flags are read through the non-const virtual accessors.
+    soMotionModuleImpl* self = const_cast<soMotionModuleImpl*>(this);
+    if (self->isTransMove() == true) {
+        mainSpeed = getTransMoveSpeed() * m_weight;
+    }
+    if (self->is2ndTransMove() == true) {
+        secondarySpeed = get2ndTransMoveSpeed() * secondaryWeight;
+    }
+    return mainSpeed + secondarySpeed;
+}
+
+bool soMotionModuleImpl::isTransMove() { return m_transMove; }
+bool soMotionModuleImpl::is2ndTransMove() { return m_secondaryTransMove; }
+
+Vec3f soMotionModuleImpl::getNodeRotate(int nodeId) const {
+    nw4r::g3d::ChrAnmResult tmp;
+    const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, m_moduleAccesser->m_enumerationStart->m_modelModule->getRealNodeId(nodeId));
+    if (res != &tmp) {
+        tmp = *res;
+        res = &tmp;
+    }
+    Vec3f rot;
+    res->GetRotateDeg(reinterpret_cast<nw4r::math::VEC3*>(&rot));
+    return rot;
+}
+
+Vec3f soMotionModuleImpl::getNodeTranslate(int nodeId, bool scaled) const {
+    nw4r::g3d::ChrAnmResult tmp;
+    const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, m_moduleAccesser->m_enumerationStart->m_modelModule->getRealNodeId(nodeId));
+    if (res != &tmp) {
+        tmp = *res;
+        res = &tmp;
+    }
+    Vec3f trans;
+    res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+    if (scaled == true) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
+    }
+    return trans;
+}
+
+Vec3f soMotionModuleImpl::getNodeTranslate(float frame, int kind, int nodeId, bool scaled) const {
+    nw4r::g3d::ResFile resFile = openResFile(kind, true);
+    nw4r::g3d::ResAnmChr anim = getResAnmChr(resFile, kind, true);
+    nw4r::g3d::ChrAnmResult result;
+    anim.GetAnmResult(&result, m_moduleAccesser->getModelModule().getRealNodeId(nodeId), frame);
+    Vec3f trans;
+    result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+    if (scaled == true) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
+    }
+    return trans;
+}
+
+void soMotionModuleImpl::begin() {
+    m_mainAnim.m_startFrame = m_mainAnim.m_animFrame;
+    if (m_secondaryKind != -1) {
+        m_secondaryAnim.m_startFrame = m_secondaryAnim.m_animFrame;
+        m_prevWeight = m_weight;
+    }
+    int size = m_partialAnims->size();
+    for (int i = 0; i < size; i++) {
+        soPartialAnim& anim = m_partialAnims->at(i);
+        if (anim.m_kind != -1) anim.m_anim.m_startFrame = anim.m_anim.m_animFrame;
+    }
+    size = m_otherAnims->size();
+    for (int i = 0; i < size; i++) {
+        soOtherAnim& anim = m_otherAnims->at(i);
+        if (anim.m_kind != -1) anim.m_anim.m_startFrame = anim.m_anim.m_animFrame;
+    }
+    unk356_4 = false;
+    unk357_6 = false;
+}
+
+void soMotionModuleImpl::rewind() {
+    m_mainAnim.rewind();
+    if (m_secondaryKind != -1) {
+        m_secondaryAnim.rewind();
+        m_saveWeight = m_weight;
+        setWeight(m_prevWeight);
+    }
+    int size = m_partialAnims->size();
+    for (int i = 0; i < size; i++) {
+        if (m_partialAnims->at(i).m_kind != -1) m_partialAnims->at(i).m_anim.rewind();
+    }
+    size = m_otherAnims->size();
+    for (int i = 0; i < size; i++) {
+        if (m_otherAnims->at(i).m_kind != -1) m_otherAnims->at(i).m_anim.rewind();
+    }
+}
+
+void soMotionModuleImpl::turnBack() {
+    m_mainAnim.turnBack();
+    if (m_secondaryKind != -1) {
+        m_secondaryAnim.turnBack();
+        setWeight(m_saveWeight);
+    }
+    int size = m_partialAnims->size();
+    for (int i = 0; i < size; i++) {
+        if (m_partialAnims->at(i).m_kind != -1) m_partialAnims->at(i).m_anim.turnBack();
+    }
+    size = m_otherAnims->size();
+    for (int i = 0; i < size; i++) {
+        if (m_otherAnims->at(i).m_kind != -1) m_otherAnims->at(i).m_anim.turnBack();
+    }
+    if (m_mainAnim.m_anmChrRes)
+        m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
 }
 
 bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
@@ -1303,10 +1379,9 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
             unitId = arg.getIntData();
             acShiftCmdArg(args);
         }
-        // MATCH-ONLY: the original builds the term in a temporary, ahead of the option.
+        // BYTES: the term and the option are both temporaries, the term built first.
         soTransitionTerm* term = &soTransitionTerm();
-        soAttributeFlag option(-1);
-        m_transitionModule->addTerm(0, term, unitId, -1, static_cast<u16*>(static_cast<void*>(&option.m_mask)));
+        m_transitionModule->addTerm(0, term, unitId, -1, static_cast<u16*>(static_cast<void*>(&soAttributeFlag(-1).m_mask)));
         // A general term is nothing but its command table, so the list is handed over as one.
         m_transitionModule->addGeneralTermLastTerm(0, static_cast<soGeneralTerm*>(static_cast<void*>(&args)));
         return true;
@@ -1559,6 +1634,8 @@ bool soMotionModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
     return false;
 }
 
+bool soMotionModuleImpl::isObserv(char event) { return event == 4; }
+
 void soMotionModuleImpl::syncAnimCmdInterpreterMain(int kind, bool runNow, const soAttributeFlag& attr, bool addAhead, float frame) {
     u8 flags = m_dataAccesser.get(kind, true).unk1;
     if (kind == -1) {
@@ -1585,35 +1662,403 @@ void soMotionModuleImpl::syncAnimCmdInterpreterMain(int kind, bool runNow, const
     }
 }
 
-template class soEventPresenter<soMotionEventObserver>;
-
-namespace {
-class soResourceModuleTexView {
-    u32 pad[2];
-public:
-    virtual ~soResourceModuleTexView();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void* getTexFile(int fileIndex, u32 texResId); // 0x24
-};
-} // namespace
-
-void soMotionModuleImpl::bindResFile(nw4r::g3d::ResFile* resFile) {
-    if (resFile->IsValid()) {
-        resFile->Release();
-        nw4r::g3d::ResFile::Init(resFile);
-        resFile->Bind();
-        if (!motionFlags(this)->onlyChr && resFile->HasResAnmTexPat() == 1) {
-            void* data = reinterpret_cast<soResourceModuleTexView*>(&m_moduleAccesser->getResourceModule())->getTexFile(0, 0xFFFF);
-            if (data) {
-                nw4r::g3d::ResFile texFile(data);
-                nw4r::g3d::ResFile::Init(&texFile);
-                resFile->Bind(texFile);
+void soMotionModuleImpl::syncPartialAnimCmdInterpreterMain(int, int kind, bool runNow, const soAttributeFlag& attr, bool syncAll, float frame) {
+    if (kind == -1) {
+        m_moduleAccesser->getAnimCmdModule().resetInterpreter(attr, m_moduleAccesser, -1, false, 0.0f);
+        return;
+    }
+    m_moduleAccesser->getSlowModule().getRate();
+    if (syncAll == true) {
+        s32 size = m_partialAnims->size();
+        for (s32 i = 0; i < size; i++) {
+            if (m_partialAnims->at(i).m_kind != -1) {
+                soSlowModule& slow = m_moduleAccesser->getSlowModule();
+                m_partialAnims->at(i);
+                m_partialAnims->at(i);
+                slow.getRate();
+                break;
             }
         }
     }
+    m_moduleAccesser->getAnimCmdModule().resetInterpreter(attr, m_moduleAccesser, kind, false, frame);
+    if (runNow == true) {
+        soAttributeFlag flag(attr.m_mask);
+        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, flag, 0.0f);
+    }
+}
+
+bool soMotionModuleImpl::checkTransition(soModuleAccesser* moduleAccesser) {
+    u32 targetKind = -1;
+    u16 attrMask = 0;
+    bool established = (m_transitionModule->checkEstablish(moduleAccesser, &targetKind, -1, &attrMask, NULL) == 1);
+    if (established) {
+        soAttributeFlag flag(1);
+        moduleAccesser->getAnimCmdModule().stopInterpreter(flag, moduleAccesser);
+        motionFlags(this)->forceImmediatelyStatusInterpret = 1;
+        m_transitionModule->clearTransitionTermAll(-1);
+        return true;
+    }
+    return false;
+}
+
+void soMotionModuleImpl::addDefaultTransitionTerm(void* termsPtr, int numTerms) {
+    soTransitionTermPack* terms = static_cast<soTransitionTermPack*>(termsPtr);
+    if (terms == NULL || numTerms <= 0) {
+        return;
+    }
+    for (int i = 0; i < numTerms; i++) {
+        motionExt(this)->termPacks->push(terms[i]);
+    }
+}
+
+void soMotionModuleImpl::addTransitionTerm(void* termsPtr, int numTerms, int groupID) {
+    soTransitionTermPack* terms = static_cast<soTransitionTermPack*>(termsPtr);
+    if (terms == NULL || numTerms <= 0) {
+        return;
+    }
+    for (int i = 0; i < numTerms; i++) {
+        soTransitionTerm term;
+        soArrayContractibleTable<const acCmdArgConv> args = static_cast<soTransitionTermPack*>(termsPtr)[i].getArgList();
+        soGeneralTerm general(args);
+        term.addGeneralTerm(&general);
+        soAttributeFlag option(-1);
+        m_transitionModule->addTerm(groupID, &term, terms[i].unk0, -1, (u16*)&option.m_mask);
+    }
+}
+
+void soMotionModuleImpl::applyDefaultTransitionTerm() {
+    for (int i = 0; i < motionExt(this)->termPacks->size(); i++) {
+        soTransitionTerm term;
+        soArrayContractibleTable<const acCmdArgConv> args = motionExt(this)->termPacks->at(i).getArgList();
+        soGeneralTerm general(args);
+        term.addGeneralTerm(&general);
+        soAttributeFlag option(-1);
+        m_transitionModule->addTerm(0, &term, motionExt(this)->termPacks->at(i).unk0, -1, (u16*)&option.m_mask);
+    }
+}
+
+void soMotionModuleImpl::setShareCancelNode(int index, int nodeId) {
+    if (index >= 0 && index < motionExt(this)->shareCancelNodes->size()) {
+        motionExt(this)->shareCancelNodes->at(index) = nodeId;
+    }
+}
+
+void soMotionModuleImpl::processFixPosition() {
+    processMotionRequests();
+    if (!motionFlags(this)->processFixPositionDone) {
+        motionFlags(this)->processFixPositionDone = 1;
+        interpretCmd();
+        checkTransition(m_moduleAccesser);
+    }
+}
+
+void soMotionModuleImpl::processFixCamera() {
+    interpretCmdPost();
+}
+
+void soMotionModuleImpl::interpretCmd() {
+    bool adjust = false;
+    if (m_moduleAccesser->getSlowModule().isSlow() == true && !m_moduleAccesser->getSlowModule().isSkip()) {
+        adjust = true;
+    }
+    if (adjust) {
+        soAttributeFlag mainFlag(0x2);
+        interpretCmdAdjustSub(mainFlag);
+        soAttributeFlag partialFlag(0x20);
+        interpretCmdAdjustSubPartial(partialFlag);
+    } else {
+        soAttributeFlag mainFlag(0x2);
+        interpretCmdSub(mainFlag, false);
+        soAttributeFlag partialFlag(0x20);
+        interpretCmdSubPartial(partialFlag, false);
+    }
+}
+
+void soMotionModuleImpl::interpretCmdPost() {
+    bool adjust = false;
+    if (m_moduleAccesser->getSlowModule().isSlow() == true && !m_moduleAccesser->getSlowModule().isSkip()) {
+        adjust = true;
+    }
+    u8 mainMode = motionFlags(this)->postModeMain;
+    if (mainMode == 1) {
+        soAttributeFlag flag(0x40);
+        interpretCmdSub(flag, true);
+    } else if (mainMode == 2 || adjust == true) {
+        soAttributeFlag flag(0x40);
+        interpretCmdAdjustSub(flag);
+    } else {
+        soAttributeFlag flag(0x40);
+        interpretCmdSub(flag, false);
+    }
+    u8 partialMode = motionFlags(this)->postModePartial;
+    if (partialMode == 1) {
+        soAttributeFlag flag(0x80);
+        interpretCmdSubPartial(flag, true);
+    } else if (partialMode == 2 || adjust == true) {
+        soAttributeFlag flag(0x80);
+        interpretCmdAdjustSubPartial(flag);
+    } else {
+        soAttributeFlag flag(0x80);
+        interpretCmdSubPartial(flag, false);
+    }
+}
+
+void soMotionModuleImpl::interpretCmdSub(const soAttributeFlag& attr, bool zeroRate) {
+    float rate = 0.0f;
+    if (!zeroRate) {
+        float slowRate = m_moduleAccesser->getSlowModule().getRate();
+        float r = getRate();
+        rate = r * slowRate;
+    }
+    soAttributeFlag flag(attr.m_mask);
+    m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, flag, rate);
+}
+
+void soMotionModuleImpl::interpretCmdSubPartial(const soAttributeFlag& attr, bool zeroRate) {
+    float slowRate = m_moduleAccesser->getSlowModule().getRate();
+    s32 size = m_partialAnims->size();
+    for (s32 i = 0; i < size; i++) {
+        if (m_partialAnims->at(i).m_kind != -1) {
+            float rate = 0.0f;
+            if (!zeroRate) {
+                rate = slowRate * m_partialAnims->at(i).m_anim.m_rate;
+            }
+            soAttributeFlag flag(attr.m_mask);
+            m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, flag, rate);
+            break;
+        }
+    }
+}
+
+void soMotionModuleImpl::interpretCmdAdjustSub(const soAttributeFlag& attr) {
+    if (m_mainAnim.isEnd() == true) {
+        soAttributeFlag flag(attr.m_mask);
+        interpretCmdSub(flag, false);
+        return;
+    }
+    float endFrame = -1.0f;
+    if (m_mainAnim.m_anmChrRes != NULL) {
+        endFrame = getEndFrame();
+    }
+    soAttributeFlag flag(attr.m_mask);
+    m_moduleAccesser->getAnimCmdModule().interpretCmdAdjust(m_moduleAccesser, flag, getFrame(), endFrame);
+}
+
+void soMotionModuleImpl::interpretCmdAdjustSubPartial(const soAttributeFlag& attr) {
+    s32 size = m_partialAnims->size();
+    soPartialAnim* partial;
+    for (s32 i = 0; i < size; i++) {
+        partial = &m_partialAnims->at(i);
+        if (partial->m_kind == -1) {
+            continue;
+        }
+        if (partial->m_anim.isEnd() == true) {
+            soAttributeFlag flag(attr.m_mask);
+            interpretCmdSubPartial(flag, false);
+            return;
+        }
+        // BYTES: the resource check makes a separate query before the unconditional one.
+        if (partial->m_anim.m_anmChrRes != NULL) {
+            partial->m_anim.getEndFrame(partial->m_anim.m_anmChrRes);
+        }
+        soAttributeFlag flag(attr.m_mask);
+        float endFrame = partial->m_anim.getEndFrame(partial->m_anim.m_anmChrRes);
+        float frame = partial->m_anim.m_animFrame;
+        m_moduleAccesser->getAnimCmdModule().interpretCmdAdjust(m_moduleAccesser, flag, frame, endFrame);
+        break;
+    }
+}
+
+bool soMotionModuleImpl::changeMotionRequest(soMotionChangeParam* changeParam) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    if (scheduler != NULL) {
+        s32 processType = scheduler->getProcessType();
+        if (processType <= 1 || processType >= 6) {
+            m_motionChangeParamArray.clear();
+            changeMotion(changeParam);
+            return true;
+        }
+    }
+    if (m_motionChangeParamArray.isFull() != true) {
+        m_motionChangeParamArray.push(*changeParam);
+    }
+    return false;
+}
+
+void soMotionModuleImpl::notifyEventChangeStatus(int, int, const soStatusData*, soModuleAccesser*) {
+    m_transitionModule->clearTransitionTermAll(-1);
+    m_dataAccesser.setKindOffset(0);
+    motionFlags(this)->unk357_1 = 0;
+}
+
+// BYTES: inlined into processFixPosition above; its own copy, which nothing calls, is what places soArrayFixed's isEmpty here.
+void soMotionModuleImpl::processMotionRequests() {
+    if (m_motionChangeParamArray.isEmpty() != true) {
+        while (!m_motionChangeParamArray.isEmpty()) {
+            soMotionChangeParam* param = &m_motionChangeParamArray.at(0);
+            m_motionChangeParamArray.shift();
+            changeMotion(param);
+        }
+    }
+}
+
+void soMotionModuleImpl::changeMotion(soMotionChangeParam* changeParam) {
+    m_moduleAccesser->getWorkManageModule().lock();
+    motionFlags(this)->processFixPositionDone = 1;
+    m_moduleAccesser->getSlowModule().resetSkip();
+    float rate = changeParam->m_rate;
+    change(changeParam->m_frame, rate, changeParam->m_kind,
+           changeParam->_12, changeParam->_13, changeParam->_14, changeParam->_15);
+    m_moduleAccesser->getWorkManageModule().unlock();
+}
+
+void soMotionModuleImpl::cacheAnimChrForce(int kind) {
+    if (kind < 0 || motionExt(this)->animObjCache->isNull() == true) {
+        return;
+    }
+    if (motionExt(this)->animObjCache->isCached(kind) == true) {
+        return;
+    }
+    u32 cacheSize = 0;
+    nw4r::g3d::AnmObjChrRes* animObj = createNodeAnim(kind, -1, true, &cacheSize, true);
+    if (animObj != NULL) {
+        if (!motionExt(this)->animObjCache->setCacheAnimChr(kind, animObj, cacheSize)) {
+            animObj->Destroy();
+        }
+    }
+}
+
+void* soMotionModuleImpl::detachAnmObjChrBlend() {
+    clearAnim();
+    nw4r::g3d::AnmObjChrBlend* prev = m_anmObjChrBlend;
+    m_anmObjChrBlend = NULL;
+    return prev;
+}
+
+void* soMotionModuleImpl::getResFileData(int fileIndex, int) {
+    return m_moduleAccesser->getResourceModule().getAnmFile(fileIndex, 0xFFFF, 0);
+}
+
+void soMotionModuleImpl::setKindOffset(int kindOffset) {
+    m_dataAccesser.setKindOffset(kindOffset);
+}
+
+// Creates the blend object of the module and binds its resource file.
+inline void soMotionModuleImpl::constructInstance(bool isFirst) {
+    if (isFirst == true) {
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap());
+        nw4r::g3d::ResMdl resMdl = m_moduleAccesser->getModelModule().getScnMdl()->m_resMdl;
+        s32 childNum = m_partialAnims->size() + 2;
+        u32 size = 0;
+        m_anmObjChrBlend = nw4r::g3d::AnmObjChrBlend::Construct(allocator, &size, resMdl, childNum);
+    }
+    if (unk16C == 1) {
+        nw4r::g3d::ResFile resFile(getResFileData(0, 0));
+        bindResFile(&resFile);
+    }
+}
+
+void soMotionModuleImpl::notifyEventConstructInstance(bool isFirst, soModuleAccesser*) {
+    constructInstance(isFirst);
+}
+
+void soMotionModuleImpl::notifyEventDestructInstance(soModuleAccesser*) {
+    clearAnim();
+    if (m_anmObjChrBlend != NULL) {
+        m_anmObjChrBlend->Destroy();
+        m_anmObjChrBlend = NULL;
+    }
+    nw4r::g3d::ResFile resFile(getResFileData(0, 0));
+    if (resFile.IsValid()) {
+        resFile.Release();
+    }
+}
+
+void soModelEventObserver::addObserver(short manageId, s8 p2) {
+    addObserverSub(manageId, this, p2);
+}
+
+bool soMotionModuleImpl::isForceImmediatelyStatusInterpret() {
+    return motionFlags(this)->forceImmediatelyStatusInterpret;
+}
+
+bool soMotionModuleImpl::isProcessFixPositionDone() {
+    return motionFlags(this)->processFixPositionDone;
+}
+
+void soMotionModuleImpl::setTransMoveSpeedNoScale(bool val) {
+    motionFlags(this)->transMoveSpeedNoScale = val;
+}
+
+void soMotionModuleImpl::setNoComp(bool val) {
+    motionFlags(this)->noComp = val;
+}
+
+void soMotionModuleImpl::clearResourceId() {}
+
+void soMotionModuleImpl::setResourceId(int, int) {}
+
+void soMotionModuleImpl::setAnmObjChrBlend(void* blend) {
+    m_anmObjChrBlend = static_cast<nw4r::g3d::AnmObjChrBlend*>(blend);
+}
+
+void soMotionModuleImpl::setCheckTexBind() {}
+
+void* soMotionModuleImpl::setAnimObjCacheModule(void* cache) {
+    soMotionAnimObjCacheModuleIface* prev = motionExt(this)->animObjCache;
+    motionExt(this)->animObjCache = static_cast<soMotionAnimObjCacheModuleIface*>(cache);
+    return prev;
+}
+
+void* soMotionModuleImpl::getLastMotionTransitionInfo() {
+    return m_transitionModule->getLastTransitionInfo();
+}
+
+void soMotionModuleImpl::setOnlyChr(bool val) {
+    motionFlags(this)->onlyChr = val;
+}
+
+void soMotionModuleImpl::enablePartialCancelNode(bool val) {
+    motionFlags(this)->enablePartialCancelNode = val;
+}
+
+void soMotionModuleImpl::setPartialCancelNodeData(void* data) {
+    motionExt(this)->partialCancelNodeData = static_cast<PartialCancelNodeData*>(data);
+}
+
+void soMotionModuleImpl::setShareAdjustNode(float val, void* ptr) {
+    motionExt(this)->shareAdjustNodeId = reinterpret_cast<int>(ptr);
+    motionExt(this)->shareAdjustNodeVal = val;
+}
+
+int soMotionModuleImpl::getNum() {
+    return m_dataAccesser.size();
+}
+
+int soMotionModuleImpl::getPartialKind(int index) const {
+    return m_partialAnims->at(index).m_kind;
+}
+
+int soMotionModuleImpl::getPartialSize() {
+    return m_partialAnims->size();
+}
+
+int soMotionModuleImpl::get2ndKind() {
+    return m_secondaryKind;
+}
+
+bool soMotionModuleImpl::isBlend() {
+    return m_weight < 1.0f;
+}
+
+float soMotionModuleImpl::getPrevWeight() {
+    return m_prevWeight;
+}
+
+float soMotionModuleImpl::getWeight() {
+    return m_weight;
+}
+
+char* soMotionModuleImpl::getName() {
+    return getName(m_kind, true);
 }

@@ -6,9 +6,11 @@
 // The argument-list type is verified by the Sonic dash constructor and RTTI.
 struct soTransitionTermPack {
     u32 unk0;
-#ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
+#ifdef SO_MOTION_MODULE_IMPL_UNIT
     // BYTES: the general term copies a table of mutable acCmdArgConv entries.
     soArrayContractibleTable<const acCmdArgConv> unk4;
+
+    soArrayContractibleTable<const acCmdArgConv> getArgList() const { return unk4; }
 #else
     acCmdArgList unk4;
 #endif

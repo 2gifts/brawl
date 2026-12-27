@@ -10,7 +10,11 @@
 #include <so/anim/so_anim_cmd_event_presenter.h>
 #include <types.h>
 
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(SO_MOTION_MODULE_IMPL_UNIT)
+#define SO_WORK_MANAGE_LOCKABLE_BASE
+#endif
+
+#ifdef SO_WORK_MANAGE_LOCKABLE_BASE
 // The original type information lists both bases of the interface.
 // TODO: make this the only form (soWorkManageModuleImpl then drops its own soLockable).
 class soWorkManageModule : public soNullable, public soLockable {
@@ -45,7 +49,7 @@ public:
     virtual void clearAll(u32 index) SO_INTERFACE_PURE;
     virtual void* getParamAccesser() SO_INTERFACE_PURE;
 };
-#ifdef SO_NULL_UNIT
+#ifdef SO_WORK_MANAGE_LOCKABLE_BASE
 static_assert(sizeof(soWorkManageModule) == 0x10, "Class is wrong size!");
 
 class soWorkManageModuleImpl : public soWorkManageModule, public soAnimCmdEventObserver {
