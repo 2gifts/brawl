@@ -33,66 +33,7 @@ stOperatorRuleAdventure::stOperatorRuleAdventure()
     unk2C_b1 = false;
 }
 
-bool stOperatorRuleAdventure::isEnd() {
-    bool end = false;
-    if (m_state == 12) {
-        end = true;
-    }
-    gmAdvData* data = g_GameGlobal->m_advData;
-    if (!end && data->m_saveRequest == 2) {
-        if (g_Stage && !g_Stage->isNextStepBgmEqualNowStepBgmFromFlag()) {
-            static_cast<stOperatorBgm*>(m_operatorBgm)->requestStop();
-        }
-        end = true;
-    }
-    if (end) {
-        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_None, false);
-        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_Fighter, false);
-        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_Enemy, false);
-        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_Weapon, false);
-    }
-    return end;
-}
-
-void stOperatorRuleAdventure::initEndProduction(int kind) {
-    unkE0 = 0;
-    unkE8 = 0;
-    switch (kind) {
-    case 0:
-        unkD5 = false;
-        unkD6 = false;
-        break;
-    case 1:
-        unkD5 = true;
-        unkE4 = 0;
-        unkDC = 60;
-        unkD6 = false;
-        break;
-    case 2:
-        unkD5 = true;
-        unkE4 = 120;
-        unkDC = 150;
-        unkD6 = true;
-        unkEC = 0;
-        unkF0 = 240;
-        break;
-    case 3:
-        unkD5 = true;
-        unkE4 = 60;
-        unkDC = 120;
-        unkD6 = false;
-        break;
-    }
-    if (unkF8) {
-        static_cast<stOperatorAppearanceHelper*>(unkF8)->endOperator();
-    }
-}
-
 stOperatorRuleAdventure::~stOperatorRuleAdventure() { }
-
-void stOperatorRuleAdventure::setOpAppearanceHelper(void* helper) {
-    unkF8 = helper;
-}
 
 extern GXColor lbl_27_data_4FA40;
 
@@ -445,6 +386,27 @@ GXColor lbl_27_data_4FA40 = {0, 0, 0, 0xFF};
 
 #include <st/st_trigger.h>
 
+bool stOperatorRuleAdventure::isEnd() {
+    bool end = false;
+    if (m_state == 12) {
+        end = true;
+    }
+    gmAdvData* data = g_GameGlobal->m_advData;
+    if (!end && data->m_saveRequest == 2) {
+        if (g_Stage && !g_Stage->isNextStepBgmEqualNowStepBgmFromFlag()) {
+            static_cast<stOperatorBgm*>(m_operatorBgm)->requestStop();
+        }
+        end = true;
+    }
+    if (end) {
+        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_None, false);
+        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_Fighter, false);
+        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_Enemy, false);
+        gfTaskScheduler::getInstance()->setPauseCategory(gfTask::Category_Weapon, false);
+    }
+    return end;
+}
+
 void stOperatorRuleAdventure::startOperator() {
     gmAdvData* data = g_GameGlobal->m_advData;
     data->unk605 = 0;
@@ -580,4 +542,42 @@ bool stOperatorRuleAdventure::isStockEmpty() {
         return true;
     }
     return false;
+}
+
+void stOperatorRuleAdventure::setOpAppearanceHelper(void* helper) {
+    unkF8 = helper;
+}
+
+void stOperatorRuleAdventure::initEndProduction(int kind) {
+    unkE0 = 0;
+    unkE8 = 0;
+    switch (kind) {
+    case 0:
+        unkD5 = false;
+        unkD6 = false;
+        break;
+    case 1:
+        unkD5 = true;
+        unkE4 = 0;
+        unkDC = 60;
+        unkD6 = false;
+        break;
+    case 2:
+        unkD5 = true;
+        unkE4 = 120;
+        unkDC = 150;
+        unkD6 = true;
+        unkEC = 0;
+        unkF0 = 240;
+        break;
+    case 3:
+        unkD5 = true;
+        unkE4 = 60;
+        unkDC = 120;
+        unkD6 = false;
+        break;
+    }
+    if (unkF8) {
+        static_cast<stOperatorAppearanceHelper*>(unkF8)->endOperator();
+    }
 }
