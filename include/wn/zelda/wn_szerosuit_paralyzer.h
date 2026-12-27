@@ -81,6 +81,11 @@ public:
 };
 #endif
 
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the fighter unit (wn/wn_module_accesser_builder.h)
+template <>
+struct wnWeaponBuilderEnergies<wnSZerosuitParalyzerModuleAccesserBuildConfig> : wnWeaponBuilderNoEnergies { };
+#endif
+
 class wnSZerosuitParalyzer : public wnWeaponBuilder<wnSZerosuitParalyzerModuleAccesserBuildConfig> {
     const float* m_param;                                 // +0x1B58
     wnSZerosuitParalyzerParamAccesser m_paramAccesser;    // +0x1B5C

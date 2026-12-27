@@ -58,6 +58,11 @@ struct wnSZerosuitWhipModuleAccesserBuildConfig : wnCommonBuildConfig {
         AnimCmdModuleSubBuildConfig;
 };
 
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the fighter unit (wn/wn_module_accesser_builder.h)
+template <>
+struct wnWeaponBuilderEnergies<wnSZerosuitWhipModuleAccesserBuildConfig> : wnWeaponBuilderNoEnergies { };
+#endif
+
 class wnSZerosuitWhip : public wnWeaponBuilder<wnSZerosuitWhipModuleAccesserBuildConfig> {
 public:
     const wnSZerosuitWhipParam* m_param;

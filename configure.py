@@ -2389,7 +2389,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_samus/ft_szerosuit_status_uniq_process_special_lw_flip.cpp"),
             Object(Matching, "mo_fighter/ft_samus/ft_szerosuit_status_uniq_process_special_lw_kick.cpp"),
             Object(Matching, "mo_fighter/ft_samus/ft_szerosuit_status_uniq_process_final_samus.cpp"),
-            Object(NonMatching, "mo_fighter/ft_samus/ft_szerosuit.cpp"),
+            Object(Matching, "mo_fighter/ft_samus/ft_szerosuit.cpp"),
             Object(Matching, "mo_fighter/ft_samus/ft_samus_status_uniq_process_special_screw_attack.cpp"),
             Object(Matching, "mo_fighter/ft_samus/ft_samus_status_uniq_process_special_lw.cpp"),
             Object(Matching, "mo_fighter/ft_samus/ft_samus.cpp"),

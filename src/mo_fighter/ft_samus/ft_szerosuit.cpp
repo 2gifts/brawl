@@ -1,31 +1,69 @@
-#define FT_REL_LINK_EXTERN // BYTES: the fighter RELs call the sora_melee instance manager and event unit functions (no weak copies here)
-#define FT_SZEROSUIT_ARTICLE_DTORS
-#define FT_ANIMCMD_UNIT_DTOR_OUTLINE
-#define FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE
-#define FT_SZEROSUIT_ARMOR_SHOOT_FLOAT_FIRST
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
+#define FT_POOL_ROOT_NONPOLYMORPHIC
+#define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
-#define SO_TEAM_DTOR_OUT_OF_LINE
-#define WN_ARTICLE_BUILDER_DTORS
-#define FT_ARTICLE_BUILDER_DTOR_OUTLINE
-#define FT_ANIMCMD_UNIQ_DTOR_OUTLINE
+#define FT_SOUND_GENERATOR_DTOR_NOINLINE
+#define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
+#define FT_SZEROSUIT_ARTICLE_POOLS
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftSZerosuitArticleKindInfo
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define MT_VEC3F_CTOR_NOINLINE
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
+#define SO_STATUS_KINETIC_SLOT // the articles: an empty slot between its status and kinetic builders (ft_module_accesser_builder.h)
+#define FT_SZEROSUIT_ARTICLE_DTORS
 #define FT_SZEROSUIT_TRANSACTOR_3ARG
 #define FT_STATUS_NO_TAIL_FOR_WN
-#define FT_ROT_ENERGY_DTOR_OUTLINE
-#define SO_STATUS_KINETIC_SLOT // the articles: an empty slot between the status and kinetic builders (ft_module_accesser_builder.h)
-#define FT_POOL_ROOT_NONPOLYMORPHIC
-#define FT_NOINLINE_SKIP_SHARED_DEFS
-#define FT_SZEROSUIT_ARTICLE_POOLS
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define SO_ARRAY_SPLIT_VECTOR_CTOR
-#define FT_PARAM_ACCESSER_TYPED_DTOR
+#define WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the paralyzer and the whip have no movement energies (wn/wn_module_accesser_builder.h)
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/ft_event_unit_instance.h> // before the event system headers
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
-#include <ft/builder/ft_builder_article.h>
-#include <ft/ft_manager.h>
-#include <ft/ft_class_info_impl.h>
 #include <ft/szerosuit/ft_szerosuit.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/szerosuit/ft_szerosuit_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
+#include <ft/ft_manager.h>
 #include <ft/szerosuit/ft_szerosuit_data.h>
 #include <it/it_gen_archive.h>
+#pragma dont_inline off
 #include <so/so_value_accesser.h>
 #include <it/it_manager.h>
 #include <so/collision/so_collision_manager.h>
@@ -37,6 +75,23 @@
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftSZerosuitBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+
+// The articles' sound builder inlines this empty destructor (same form as ft_fox.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
+// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
+static inline ftClassInfo* ftSZerosuitNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
+// the first data of the unit.
+static inline Weapon& ftSZerosuitArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftSZerosuitExtendParamAccesser g_ftSZerosuitExtendParamAccesser;
 
@@ -51,6 +106,23 @@ extern soStatusUniqProcess g_ftSZerosuitStatusUniqProcessSpecialLwKick;
 extern soStatusUniqProcess g_ftSZerosuitStatusUniqProcessSpecialLwStep;
 extern soStatusUniqProcess g_ftSZerosuitStatusUniqProcessSpecialLwFlip;
 extern soStatusUniqProcess g_ftSZerosuitStatusUniqProcessFinalSamus;
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+#include <ft/builder/ft_builder_article.h>
+struct ftSZerosuitArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftSZerosuitArticleKind() {
+        kind = 0;
+        subKind = Fighter_SZeroSuit;
+    }
+};
+
+// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
+
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitParalyzer, const wnSZerosuitParalyzerData, 0, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitParalyzerData>)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnSZerosuitParalyzerBullet, wnSZerosuitParalyzerBulletData, 1, ftSZerosuitArticleKind, getWeaponData82)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitWhip, const wnSZerosuitWhipData, 2, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitWhipData>)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitArmor, const wnSZerosuitArmorData, 3, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitArmorData>)
 
 ftSZerosuit::ftSZerosuit(s32 entryId,
                          Heaps::HeapType instHeap,
@@ -75,244 +147,6 @@ ftSZerosuit::ftSZerosuit(s32 entryId,
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 15);
     // HYPOTHESIS: the area data of the kind sits at +0x9C of the fighter data.
     m_moduleAccesser->getAreaModule().addArea(&static_cast<ftSZerosuitData*>(m_data)->additionalAreas);
-}
-
-// ---- the article holders --------------------------------------------------------------------------------------------
-struct ftSZerosuitArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftSZerosuitArticleKind() {
-        kind = 0;
-        subKind = Fighter_SZeroSuit;
-    }
-};
-
-// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitParalyzer, const wnSZerosuitParalyzerData, 0, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitParalyzerData>)
-FT_DEFINE_ARTICLE_HOLDER(, wnSZerosuitParalyzerBullet, wnSZerosuitParalyzerBulletData, 1, ftSZerosuitArticleKind, getWeaponData82)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnSZerosuitWhip, const wnSZerosuitWhipData, 2, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitWhipData>)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnSZerosuitArmor, const wnSZerosuitArmorData, 3, ftSZerosuitArticleKind, getWeaponData<wnSZerosuitArmorData>)
-
-// ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnSZerosuitParalyzer>::~wnArticleHolder();
-template wnArticleHolder<wnSZerosuitParalyzerBullet>::~wnArticleHolder();
-template wnArticleHolder<wnSZerosuitWhip>::~wnArticleHolder();
-template wnArticleHolder<wnSZerosuitArmor>::~wnArticleHolder();
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftSZerosuitArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftSZerosuitArticleMediator, 10>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftSZerosuitArticleMediator, 10>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftSZerosuitArticleMediator::~ftSZerosuitArticleMediator() { }
-
-// The article destructors call these builder teardowns out of line.
-template <typename BC>
-soGeneralWorkBuilder<BC>::~soGeneralWorkBuilder() { }
-template <s32 I, typename V, typename Null>
-soArraySelectHolder<I, V, Null>::~soArraySelectHolder() { }
-template <u32 S, typename T>
-soModelModuleBuilder<soModelModuleBuildConfig<S, 0, T> >::~soModelModuleBuilder() { }
-template soGeneralWorkBuilder<soGeneralWorkBuildConfig<2, 2, 1> >::~soGeneralWorkBuilder();
-template soGeneralWorkBuilder<soGeneralWorkBuildConfig<7, 6, 1> >::~soGeneralWorkBuilder();
-template soModelModuleBuilder<soModelModuleBuildConfig<1, 0, soModelModuleImpl> >::~soModelModuleBuilder();
-template soArraySelectHolder<1, soArrayVector<acCmdInterpreterStackData, 1>, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > >::~soArraySelectHolder();
-soParamAccesser::~soParamAccesser() { }
-soKineticEnergyRotNormal::~soKineticEnergyRotNormal() { }
-template <class BC>
-soAnimCmdControlUnitBuilder<BC>::~soAnimCmdControlUnitBuilder() { }
-template soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 1, 0, 0, 0, 0, 2> >::~soAnimCmdControlUnitBuilder();
-template <class BC>
-soAnimCmdControlUnitBuilderUniq<BC>::~soAnimCmdControlUnitBuilderUniq() { }
-template soAnimCmdControlUnitBuilderUniq<soAnimCmdControlUnitBuildConfigUniq<4, 2> >::~soAnimCmdControlUnitBuilderUniq();
-template <class BC>
-soStopModuleBuilder<BC>::~soStopModuleBuilder() { }
-template soStopModuleBuilder<soStopModuleBuildConfig<soStopModuleImpl> >::~soStopModuleBuilder();
-template <s32 Kind, typename T>
-soReflectModuleBuilder<soReflectModuleBuildConfig<Kind, T> >::~soReflectModuleBuilder() { }
-template soReflectModuleBuilder<soReflectModuleBuildConfig<0, soReflectModuleImpl> >::~soReflectModuleBuilder();
-template <class T>
-soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, -1, T> >::~soEffectModuleBuilder() { }
-template soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, -1, soEffectModuleImpl> >::~soEffectModuleBuilder();
-soSlowModuleBuilder<soSlowModuleBuildConfig<soSlowModuleSimple> >::~soSlowModuleBuilder() { }
-soGlowModuleBuilder<soGlowModuleBuildConfig<soGlowModuleSimple> >::~soGlowModuleBuilder() { }
-
-#pragma auto_inline off
-template <class T> void ftBuilderDtorUse(T* p) { p->~T(); }
-#pragma auto_inline on
-typedef soGeneralWorkBuilder<soGeneralWorkBuildConfig<2, 2, 1> > ftSZerosuitArticleWork221Builder;
-template void ftBuilderDtorUse<ftSZerosuitArticleWork221Builder>(ftSZerosuitArticleWork221Builder*);
-typedef soGeneralWorkBuilder<soGeneralWorkBuildConfig<7, 6, 1> > ftSZerosuitArticleWork761Builder;
-template void ftBuilderDtorUse<ftSZerosuitArticleWork761Builder>(ftSZerosuitArticleWork761Builder*);
-typedef soAnimCmdModuleBuilder<soAnimCmdModuleBuildConfig<6, soAnimCmdModuleImpl> > ftSZerosuitArticleAnimCmdBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleAnimCmdBuilder>(ftSZerosuitArticleAnimCmdBuilder*);
-typedef soLinkModuleBuilder<soLinkModuleBuildConfigCap<5, soLinkModuleImpl> > ftSZerosuitArticleLinkBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleLinkBuilder>(ftSZerosuitArticleLinkBuilder*);
-typedef soShakeModuleBuilder<soShakeModuleBuildConfig<0, soShakeModuleSimple> > ftSZerosuitArticleShakeBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleShakeBuilder>(ftSZerosuitArticleShakeBuilder*);
-typedef soTeamModuleBuilder<soTeamModuleBuildConfig<soTeamImpl, soTeamModuleImpl> > ftSZerosuitArticleTeamBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleTeamBuilder>(ftSZerosuitArticleTeamBuilder*);
-typedef soModelModuleBuilder<soModelModuleBuildConfig<5, 0, soModelModuleImpl> > ftSZerosuitArticleModel5Builder;
-template void ftBuilderDtorUse<ftSZerosuitArticleModel5Builder>(ftSZerosuitArticleModel5Builder*);
-typedef soModelModuleBuilder<soModelModuleBuildConfig<1, 0, soModelModuleImpl> > ftSZerosuitArticleModel1Builder;
-template void ftBuilderDtorUse<ftSZerosuitArticleModel1Builder>(ftSZerosuitArticleModel1Builder*);
-typedef soResourceModuleBuilder<soResourceModuleBuildConfig<0, soResourceIdAccesserImpl, soResourceModuleImpl> > ftSZerosuitArticleResourceBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleResourceBuilder>(ftSZerosuitArticleResourceBuilder*);
-typedef soVisibilityModuleBuilder<soVisibilityModuleBuildConfig<soVisibilityModuleSimple, 1> > ftSZerosuitArticleVisibilityBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleVisibilityBuilder>(ftSZerosuitArticleVisibilityBuilder*);
-typedef soTransitionModuleBuilder<soTransitionModuleBuildConfig<soTypeList<soIntToType<2>, soTypeListNullType> > > ftSZerosuitWhipTransitionBuilder;
-template void ftBuilderDtorUse<ftSZerosuitWhipTransitionBuilder>(ftSZerosuitWhipTransitionBuilder*);
-template void ftBuilderDtorUse<wnKineticModuleImpl>(wnKineticModuleImpl*);
-typedef soArraySelectHolder<1, soArrayVector<acCmdInterpreterStackData, 1>, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > > ftSZerosuitArticleStackHolder1;
-template void ftBuilderDtorUse<ftSZerosuitArticleStackHolder1>(ftSZerosuitArticleStackHolder1*);
-#pragma dont_inline off
-
-inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
-typedef soSoundModuleBuilder<wnSoundModuleBuildConfig<0, soSound3dGeneratorAccesserImpl, soSoundModuleImpl> > ftSZerosuitArticleSoundBuilder;
-template void ftBuilderDtorUse<ftSZerosuitArticleSoundBuilder>(ftSZerosuitArticleSoundBuilder*);
-
-__declspec(weak) s32 ftSZerosuitArticleMediator::getMediateNum() { return 4; }
-void ftSZerosuitArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-// ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 Paralyzer, 1 ParalyzerBullet, 2 Whip, 3 Armor (the rest are unused).
-
-#define FT_SZEROSUIT_POOL_PARALYZER_BASE static_cast<wnArticlePool<wnSZerosuitParalyzer, 1, ftSZerosuitBulletPool>&>(m_pools)
-#define FT_SZEROSUIT_POOL_PARALYZER FT_SZEROSUIT_POOL_PARALYZER_BASE.getSub()
-#define FT_SZEROSUIT_POOL_BULLET_BASE static_cast<wnArticlePool<wnSZerosuitParalyzerBullet, 2, ftSZerosuitWhipPool>&>(m_pools)
-#define FT_SZEROSUIT_POOL_BULLET FT_SZEROSUIT_POOL_BULLET_BASE.getSub()
-#define FT_SZEROSUIT_POOL_WHIP_BASE static_cast<wnArticlePool<wnSZerosuitWhip, 1, ftSZerosuitArmorPool>&>(m_pools)
-#define FT_SZEROSUIT_POOL_WHIP FT_SZEROSUIT_POOL_WHIP_BASE.getSub()
-#define FT_SZEROSUIT_POOL_ARMOR_BASE static_cast<wnArticlePool<wnSZerosuitArmor, 8, soInstancePoolRoot>&>(m_pools)
-#define FT_SZEROSUIT_POOL_ARMOR FT_SZEROSUIT_POOL_ARMOR_BASE.getSub()
-
-#define FT_SZEROSUIT_UNUSED_SLOTS(value) \
-    WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
-    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
-    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
-    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
-    WN_ARTICLE_UNUSED_SLOT(16, value)
-
-void ftSZerosuitArticleMediator::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnSZerosuitParalyzer* weapon = FT_SZEROSUIT_POOL_PARALYZER.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnSZerosuitParalyzerBullet* weapon = FT_SZEROSUIT_POOL_BULLET.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnSZerosuitWhip* weapon = FT_SZEROSUIT_POOL_WHIP.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 8; ++i) {
-        wnSZerosuitArmor* weapon = FT_SZEROSUIT_POOL_ARMOR.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 ftSZerosuitArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerateMaxNum(8, WN_ARTICLE_SLOT_TAGS);
-    FT_SZEROSUIT_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftSZerosuitActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftSZerosuitArticleMediator::getActiveNum(soModuleAccesser* acc, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnSZerosuitParalyzer, 1, ftSZerosuitBulletPool>, ftSZerosuitActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnSZerosuitParalyzerBullet, 2, ftSZerosuitWhipPool>, ftSZerosuitActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnSZerosuitWhip, 1, ftSZerosuitArmorPool>, ftSZerosuitActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<wnArticlePool<wnSZerosuitArmor, 8, soInstancePoolRoot>, ftSZerosuitActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_SZEROSUIT_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftSZerosuitArticleMediator::isGeneratable(soModuleAccesser* acc, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnSZerosuitParalyzer, 1, ftSZerosuitBulletPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnSZerosuitParalyzerBullet, 2, ftSZerosuitWhipPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnSZerosuitWhip, 1, ftSZerosuitArmorPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<wnArticlePool<wnSZerosuitArmor, 8, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_SZEROSUIT_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftSZerosuitArticleActivator;
-template <> struct ftSZerosuitArticleActivator<wnSZerosuitParalyzer> {
-    static bool activate(wnSZerosuitParalyzer* weapon, soModuleAccesser* acc) {
-        return soSingletonHolder<ftSZerosuitTransactor>::getInstance()->activeArticle1(
-            weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getMdlResId());
-    }
-};
-template <> struct ftSZerosuitArticleActivator<wnSZerosuitParalyzerBullet> {
-    static bool activate(wnSZerosuitParalyzerBullet* weapon, soModuleAccesser* acc) { return soSingletonHolder<ftSZerosuitTransactor>::getInstance()->activeArticle2(weapon, acc); }
-};
-template <> struct ftSZerosuitArticleActivator<wnSZerosuitWhip> {
-    static bool activate(wnSZerosuitWhip* weapon, soModuleAccesser* acc) { return ftSZerosuit::activeArticle(weapon, acc); }
-};
-template <> struct ftSZerosuitArticleActivator<wnSZerosuitArmor> {
-    static bool activate(wnSZerosuitArmor* weapon, soModuleAccesser* acc) { return ftSZerosuit::activeArticle1(weapon, acc); }
-};
-
-__declspec(weak) soArticle* ftSZerosuitArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitParalyzer> >(static_cast<wnArticlePool<wnSZerosuitParalyzer, 1, ftSZerosuitBulletPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitParalyzerBullet> >(static_cast<wnArticlePool<wnSZerosuitParalyzerBullet, 2, ftSZerosuitWhipPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitWhip> >(static_cast<wnArticlePool<wnSZerosuitWhip, 1, ftSZerosuitArmorPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitArmor> >(static_cast<wnArticlePool<wnSZerosuitArmor, 8, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_SZEROSUIT_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-template <int S, int L>
-inline bool ftSZerosuitShootSlot3(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-    return ftSZerosuit::shootArticle(&dynamic_cast<wnSZerosuitArmor&>(*article), acc);
-}
-
-bool ftSZerosuitArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnSZerosuitParalyzer>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotShoot<wnSZerosuitParalyzerBullet>(article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnSZerosuitWhip>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftSZerosuitShootSlot3(acc, article, WN_ARTICLE_SLOT_TAGS);
-    FT_SZEROSUIT_UNUSED_SLOTS(true)
-    default: return false;
-    }
 }
 
 // ---- the fighter -----------------------------------------------------------------------------------------------------
@@ -470,41 +304,21 @@ void ftSZerosuit::notifyEventChangeSituation(SituationKind kind, SituationKind p
     }
 }
 
-// The dummy fighter that takes over the move gets its collision shapes from the constant table of the kind.
-void ftSZerosuit::setupChangeSucceedWork(void* work) {
-    Fighter::setupChangeSucceedWork(work);
-    soModuleAccesser* acc = m_moduleAccesser;
-    wnDummyFighterKineticSettingData hurt;
-    hurt.point[0][0] = 0.0f;
-    hurt.point[1][0] = soValueAccesser::getConstantFloat(acc, 0xbd6, 0);
-    hurt.point[2][0] = 0.0f;
-    hurt.point[3][0] = soValueAccesser::getConstantFloat(acc, 0xbd8, 0);
-    hurt.point[0][1] = 0.0f;
-    hurt.point[1][1] = soValueAccesser::getConstantFloat(acc, 0xbd1, 0);
-    hurt.point[2][1] = 0.0f;
-    hurt.point[3][1] = 0.0f;
-    wnDummyFighterKineticSettingData hit;
-    hit.point[0][0] = 0.0f;
-    hit.point[1][0] = soValueAccesser::getConstantFloat(acc, 0xbbc, 0);
-    hit.point[2][0] = 0.0f;
-    hit.point[3][0] = -1.0f;
-    hit.point[0][1] = 0.0f;
-    hit.point[1][1] = 0.0f;
-    hit.point[2][1] = 0.0f;
-    hit.point[3][1] = 0.0f;
-    Vec2f* speed = &acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(0xFFFF));
-    soPostureModule* const posture = &acc->getPostureModule();
-    static_cast<ftChangeSucceedWork*>(work)->activateDummyFighter(&posture->getPos(), posture->getScale(), posture->getLr(), speed, &hit.point[0][0], &hurt.point[0][0], 0xf60003);
-}
-
 // The fighter that takes over (the transformation partner) is started with the work of this one.
 void ftSZerosuit::change(void* work, int mode) {
     onStart(mode);
     Fighter::changeSucceedCore(work, 0x120);
 }
 
+// ---- the articles ----------------------------------------------------------------------------------------------------
+// The paralyzer starts through the transactor with the model resource of the fighter.
+// HYPOTHESIS: nothing calls this function and the linker dropped it from the original REL. What is known is that a function at
+// this place uses the transactor: the weak getInstance() copy comes out here, ahead of the whip's activation.
+bool ftSZerosuit::activeArticle(wnSZerosuitParalyzer* weapon, soModuleAccesser* acc) {
+    return soSingletonHolder<ftSZerosuitTransactor>::getInstance()->activeArticle1(
+        weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getMdlResId());
+}
 
-// ---- the whip and the armor ------------------------------------------------------------------------------------------
 // The whip starts at the hip node with the facing direction, the attack state and a fresh collision log group.
 // HYPOTHESIS: status kinds 0x113 and 0x114 are the first whip attacks, and 0x34/0x36/0x38 the tilts that link the whip to the model.
 // BYTES: the status checks and the activate call are inline helpers: written in place, the same instructions come out with
@@ -590,9 +404,132 @@ bool ftSZerosuit::shootArticle(wnSZerosuitArmor* weapon, soModuleAccesser* acc) 
     return false;
 }
 
-// BYTES: the REL keeps the empty setup and the destructor of the accesser base class although nothing references them.
-template class ftExtendParamAccesserEx<3999, 13, 23999, 1>;
+// The dummy fighter that takes over the move gets its collision shapes from the constant table of the kind.
+void ftSZerosuit::setupChangeSucceedWork(void* work) {
+    Fighter::setupChangeSucceedWork(work);
+    soModuleAccesser* acc = m_moduleAccesser;
+    wnDummyFighterKineticSettingData hurt;
+    hurt.point[0][0] = 0.0f;
+    hurt.point[1][0] = soValueAccesser::getConstantFloat(acc, 0xbd6, 0);
+    hurt.point[2][0] = 0.0f;
+    hurt.point[3][0] = soValueAccesser::getConstantFloat(acc, 0xbd8, 0);
+    hurt.point[0][1] = 0.0f;
+    hurt.point[1][1] = soValueAccesser::getConstantFloat(acc, 0xbd1, 0);
+    hurt.point[2][1] = 0.0f;
+    hurt.point[3][1] = 0.0f;
+    wnDummyFighterKineticSettingData hit;
+    hit.point[0][0] = 0.0f;
+    hit.point[1][0] = soValueAccesser::getConstantFloat(acc, 0xbbc, 0);
+    hit.point[2][0] = 0.0f;
+    hit.point[3][0] = -1.0f;
+    hit.point[0][1] = 0.0f;
+    hit.point[1][1] = 0.0f;
+    hit.point[2][1] = 0.0f;
+    hit.point[3][1] = 0.0f;
+    Vec2f* speed = &acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(0xFFFF));
+    soPostureModule* const posture = &acc->getPostureModule();
+    static_cast<ftChangeSucceedWork*>(work)->activateDummyFighter(&posture->getPos(), posture->getScale(), posture->getLr(), speed, &hit.point[0][0], &hurt.point[0][0], 0xf60003);
+}
 
-// TODO(link): with FT_REL_LINK_EXTERN the text has the original's size and symbol set (the Ex accesser setup and destructor need
-// config.yml force_active entries) and the first 0x1370b bytes are identical. Open: the order of the builder destructor tree and
-// the article teardown (see ft_gkoopa.cpp), and the RTTI names of the article pools (.data is 0xD40 short).
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 Paralyzer, 1 ParalyzerBullet, 2 Whip, 3 Armor (the rest are unused).
+#define FT_SZEROSUIT_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
+    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
+    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
+    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
+    WN_ARTICLE_UNUSED_SLOT(16, value)
+
+template <class W> struct ftSZerosuitArticleActivator;
+template <> struct ftSZerosuitArticleActivator<wnSZerosuitParalyzer> {
+    static bool activate(wnSZerosuitParalyzer* weapon, soModuleAccesser* acc) {
+        return soSingletonHolder<ftSZerosuitTransactor>::getInstance()->activeArticle1(
+            weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getMdlResId());
+    }
+};
+template <> struct ftSZerosuitArticleActivator<wnSZerosuitParalyzerBullet> {
+    static bool activate(wnSZerosuitParalyzerBullet* weapon, soModuleAccesser* acc) { return soSingletonHolder<ftSZerosuitTransactor>::getInstance()->activeArticle2(weapon, acc); }
+};
+template <> struct ftSZerosuitArticleActivator<wnSZerosuitWhip> {
+    static bool activate(wnSZerosuitWhip* weapon, soModuleAccesser* acc) { return ftSZerosuit::activeArticle(weapon, acc); }
+};
+template <> struct ftSZerosuitArticleActivator<wnSZerosuitArmor> {
+    static bool activate(wnSZerosuitArmor* weapon, soModuleAccesser* acc) { return ftSZerosuit::activeArticle1(weapon, acc); }
+};
+
+template <int S, int L>
+inline bool ftSZerosuitShootSlot3(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
+    return ftSZerosuit::shootArticle(&dynamic_cast<wnSZerosuitArmor&>(*article), acc);
+}
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitParalyzer> >(static_cast<ftSZerosuitParalyzerLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitParalyzerBullet> >(static_cast<ftSZerosuitBulletLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitWhip> >(static_cast<ftSZerosuitWhipLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftSZerosuitArticleActivator<wnSZerosuitArmor> >(static_cast<ftSZerosuitArmorLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_SZEROSUIT_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftSZerosuitParalyzerLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftSZerosuitBulletLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftSZerosuitWhipLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftSZerosuitArmorLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_SZEROSUIT_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftSZerosuitParalyzerLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftSZerosuitBulletLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftSZerosuitWhipLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftSZerosuitArmorLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_SZEROSUIT_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerateMaxNum(8, WN_ARTICLE_SLOT_TAGS);
+    FT_SZEROSUIT_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnSZerosuitParalyzer>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return shootSlot<wnSZerosuitParalyzerBullet>(article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnSZerosuitWhip>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return ftSZerosuitShootSlot3(acc, article, WN_ARTICLE_SLOT_TAGS);
+    FT_SZEROSUIT_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 4; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftSZerosuitArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

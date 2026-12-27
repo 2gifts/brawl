@@ -91,6 +91,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
     // The hooks the article mediator calls to start/shoot an article of the pool (HYPOTHESIS: names follow the module map).
+    static bool activeArticle(wnSZerosuitParalyzer* weapon, soModuleAccesser* acc);
     static bool activeArticle(wnSZerosuitWhip* weapon, soModuleAccesser* acc);
     static bool activeArticle1(wnSZerosuitArmor* weapon, soModuleAccesser* acc);
     static bool shootArticle(wnSZerosuitArmor* weapon, soModuleAccesser* acc);
