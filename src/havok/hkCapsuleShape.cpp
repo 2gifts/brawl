@@ -378,8 +378,8 @@ void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVec
     pa = a;
     hkVector4 pb;
     pb = b;
-    pb.setAddMul4(pb, dB, u);
     pa.setAddMul4(pa, dA, t);
+    pb.setAddMul4(pb, dB, u);
     pointA = pa;
     pointB = pb;
     hkVector4 d;
