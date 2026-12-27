@@ -1444,7 +1444,7 @@ config.libs = [
             Object(Matching, "sora/gf/gf_memory_pool.cpp"),
             Object(NonMatching, "sora/gf/gf_module.cpp"),
             Object(NonMatching, "sora/gf/gf_rumble.cpp"),
-            Object(NonMatching, "sora/gf/gf_scene_manager.cpp"),
+            Object(Matching, "sora/gf/gf_scene_manager.cpp"),
             Object(NonMatching, "sora/gf/gf_mii_texture.cpp"),
             Object(NonMatching, "sora/gf/gf_homemenu.cpp"),
             Object(Matching, "sora/gf/gf_crypto_aes.cpp"),

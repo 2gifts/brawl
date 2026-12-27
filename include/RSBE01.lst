@@ -13079,6 +13079,7 @@ CC008000:WGPIPE
 805A0044:s_connectCallback
 805A0048:s_wiiRetryTimer
 805A0050:s_wiiRetryCount
+805A0060:g_gfSceneManager
 805A0068:g_taskScheduler
 805A0080:s_needsUpdate
 805A0090:g_gfHomeMenu
