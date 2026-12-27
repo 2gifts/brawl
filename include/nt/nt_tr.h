@@ -24,9 +24,11 @@ public:
     void resetAllAID();
     static bool handleTrSystemCmd(u8, const void*, u32);
     void taskSend(u8);
+    void task();
+    void broadcastTask();
     static void handleRecvName(u8, const void*, u32);
-    // HYPOTHESIS: parameter types follow register widths and output stores.
-    bool refSendCmd(u8, void**, u16, u16*, u8);
+    // HYPOTHESIS: command, sequence and type inferred from the packet stores. broadcastTask passes a word size.
+    bool refSendCmd(u8, void**, u32, u16*, u8);
 
     static bool isSendQueueEmpty();
     void broadcastMyShortComment();
@@ -36,7 +38,7 @@ public:
     u8 unk8[0x10];
     u32 unk18;
     u32 unk1C;
-    u32 unk20;
+    u8* unk20;
     u32 unk24;
     u32 unk28;
     u32 unk2C;
