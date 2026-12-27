@@ -867,7 +867,7 @@ void gfPadSystem::startMotor(int padNum) {
     }
 }
 
-void gfPadSystem::startMotor(int padNum, u16 mask) {
+void gfPadSystem::startMotor(int padNum, int mask) {
     if (m_flags35.f6) {
         if (!(m_motorMask & (1 << padNum))) {
             if (padNum < 4) {
