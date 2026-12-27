@@ -10,8 +10,6 @@
 #include <gm/gm_set_rule.h>
 #include <ft/ft_owner.h>
 
-// IfCenter::updateTimeFast (the map name); src/sora/if/if_center.cpp calls it by this stand-in name.
-extern "C" void fn_800DDCF8(IfCenter* center, s32 time);
 
 stOperatorRuleTime::stOperatorRuleTime() {
     m_state = 0;
@@ -42,7 +40,7 @@ void stOperatorRuleTime::processBegin() {
     case 3:
         break;
     case 1:
-        fn_800DDCF8(static_cast<IfCenter*>(g_IfMngr->m_ifCenter), static_cast<u32>(unkCC));
+        static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->updateTimeFast(static_cast<u32>(unkCC));
         if (unkCC == 0.0f) {
             static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->setCenterState(4);
             if (m_operatorBgm) {

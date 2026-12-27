@@ -1,3 +1,4 @@
+#define ST_SHADOW_UNIT
 #include <gf/gf_camera.h>
 #include <gr/ground.h>
 #include <st/st_shadow.h>
@@ -5,8 +6,128 @@
 #include <types.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_joint.h>
+// MATCH-ONLY: use the single-result-register variant of the shared min/max helpers.
+#define GR_COLL_LINE_MATERIAL_BYTE
 #include <mt/mt_ps_minmax.h>
+#undef GR_COLL_LINE_MATERIAL_BYTE
+#include <revolution/OS/OSTime.h>
 #include <gr/collision/gr_collision_test_types.h>
+
+// HYPOTHESIS: the MSL pointer specialization stores its allocator before the
+// vector of void pointers. The nested vector destroys its elements in reverse.
+namespace std {
+template<> class __vec_storage<nw4r::g3d::ScnObj*, allocator<nw4r::g3d::ScnObj*> > : public vector<void*> {
+public:
+    ~__vec_storage() {}
+    nw4r::g3d::ScnObj* operator[](u32 index) { return static_cast<nw4r::g3d::ScnObj*>(vector<void*>::operator[](index)); }
+};
+template<> class vector<nw4r::g3d::ScnObj*> {
+    allocator<nw4r::g3d::ScnObj*> allocator_;
+    __vec_storage<nw4r::g3d::ScnObj*, allocator<nw4r::g3d::ScnObj*> > storage_;
+public:
+    vector() {}
+    ~vector() {}
+    u32 size() const { return storage_.size(); }
+    nw4r::g3d::ScnObj* operator[](u32 index) { return storage_[index]; }
+};
+
+template<> class __vec_deleter<vector<nw4r::g3d::ScnObj*>,allocator<vector<nw4r::g3d::ScnObj*> > > {
+    typedef vector<nw4r::g3d::ScnObj*> T;
+protected:
+    T* data_;
+    u32 size_;
+    u32 capacity_;
+    __vec_deleter() : data_(0), size_(0), capacity_(0) {}
+    ~__vec_deleter() {
+        if (data_) {
+            clear();
+            operator delete(data_);
+        }
+    }
+public:
+    void clear() { erase(size_); }
+    void erase(u32 count) {
+        T* end = data_ + size_;
+        u32& size = size_;
+        size -= count;
+        while (count) {
+            (--end)->~T();
+            --count;
+        }
+    }
+};
+}
+
+void stShadow::renderPre() {
+    // MATCH-ONLY: order of the shared literal pool used by the shadow passes.
+    (void)(0.0f, 10.0f, 1.5f, 5.0f);
+    OSGetTime();
+    unk70 = g_Stage;
+    std::vector<std::vector<nw4r::g3d::ScnObj*> > objects;
+    objects.clear();
+    std::vector<nw4r::g3d::ScnObj*> lists[4];
+    for (ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead()); object;
+         object = static_cast<ShadowObject*>(object->m_next)) {
+        fn_27_229644(object);
+    }
+    for (u32 i = 0; i < 4; ++i) unk24C[i].unkE = 0;
+    registShadowObj(lists);
+    u32 num = 0;
+    for (u32 i = 0; i < 4; ++i) if (unk24C[i].active) ++num;
+    unk4C.m_numTextures = num;
+
+    u32 index = 0;
+    for (u32 i = 0; i < 4; ++i) {
+        if (unk24C[i].active) {
+            u32 j;
+            gfSceneRoot::ShadowTexture& tex = unk48[index];
+            u32 count = lists[i].size();
+            const jj_228FD8::Ref& ref = unk24C[i];
+            tex.m_texObj = ref.unk8;
+            tex.m_width = ref.unk4->m_width;
+            tex.m_height = ref.unk4->m_height;
+            if (!unk43_0) {
+                tex.m_numObjs = count;
+                for (j = 0; j < count; ++j) tex.m_objs[j] = lists[i][j];
+            } else {
+                tex.m_numObjs = 0;
+            }
+            ++index;
+        }
+    }
+    u32 count = 0;
+    Vec3f& lo = unk4C.m_boxMin;
+    Vec3f& hi = unk4C.m_boxMax;
+    for (ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead()); object;
+         object = static_cast<ShadowObject*>(object->m_next), ++count) {
+        float radius = object->unk18;
+        float depth = psMin(radius, 10.0f);
+        if (!count) {
+            lo.set(object->unkC - radius, object->unk10 - radius, object->unk14 - depth);
+            hi.set(object->unkC + radius, object->unk10 + radius, object->unk14 + depth);
+        } else {
+            lo.m_x = psMin(lo.m_x, object->unkC - radius);
+            lo.m_y = psMin(lo.m_y, object->unk10 - radius);
+            lo.m_z = psMin(lo.m_z, object->unk14 - depth);
+            hi.m_x = psMax(hi.m_x, object->unkC + radius);
+            hi.m_y = psMax(hi.m_y, object->unk10 + radius);
+            hi.m_z = psMax(hi.m_z, object->unk14 + depth);
+        }
+    }
+    if (count) {
+        hi.m_y += 5.0f;
+    } else {
+        lo.m_x = 0.0f;
+        lo.m_y = 0.0f;
+        lo.m_z = 0.0f;
+        hi.m_x = 0.0f;
+        hi.m_y = 0.0f;
+        hi.m_z = 0.0f;
+    }
+    unk4C.m_mode = count;
+    g_gfSceneRoot->m_shadowInfo = &unk4C;
+    OSGetTime();
+}
 
 stShadow::ShadowObject::ShadowObject() : unk1c(0xFFFF) { }
 
@@ -354,15 +475,6 @@ struct Slot {
     u8 materialIndex;
     u8 pad[5];
     Model* model;
-};
-
-struct Ref {
-    u8 active;
-    u8 pad[3];
-    u32 id;
-    u32 unk8;
-    u8 count;
-    u8 padD[3];
 };
 
 struct State {

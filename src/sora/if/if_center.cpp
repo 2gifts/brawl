@@ -14,10 +14,6 @@
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
 #include <stdio.h>
 
-// HYPOTHESIS: IfCenter::updateTimeFast (0x800DDCF8, still fn_) takes the time to show.
-// IfCenter::updateTimeFast (the map name); src/mo_melee/sora_melee/st/st_operator_rule_time.cpp calls it by this stand-in name.
-extern "C" void fn_800DDCF8(IfCenter* center, s32 time);
-
 // IfCenter::createModelByModelNamePrioTbl (the map name), still a stand-in: it makes the models of a table.
 extern "C" void fn_800DD960(IfCenter* self, const IfCenter::ModelNamePrioTbl* entry, int count, nw4r::g3d::ResFile* res);
 
@@ -177,7 +173,7 @@ void IfCenter::setTimePos(int index) {
 
 void IfCenter::removeCenterTime() {
     unk0_40 = true;
-    fn_800DDCF8(this, unk17C);
+    updateTimeFast(unk17C);
 }
 
 extern const u8 lbl_805A2398[4][2];
@@ -211,6 +207,145 @@ void IfCenter::updateTimeInit() {
             }
         }
     }
+}
+
+void IfCenter::updateTimeFast(u32 time) {
+    if (!m_timeDisp) {
+        return;
+    }
+    unk17C = time;
+    bool capped = false;
+    bool hours = false;
+    if (!unk0_40 && time <= 300.0f) {
+        if (m_expands[0]->m_parent != NULL) {
+            if (unkC != NULL) {
+                unkC->Remove(m_expands[0]);
+            } else {
+                m_group->Remove(m_expands[0]);
+            }
+        }
+        MuObject* obj = m_models[9];
+        float frame = 301 - time;
+        obj->setFrameNode(frame);
+        obj->setFrameVisible(frame);
+        obj->setFrameMatCol(frame);
+        if (obj->m_sceneModel->m_parent == NULL) {
+            if (unkC != NULL) {
+                unkC->Insert(unkC->sceneItemsCount, obj->m_sceneModel);
+            } else {
+                m_group->Insert(m_group->sceneItemsCount, obj->m_sceneModel);
+            }
+        }
+        return;
+    }
+    if (unk178 >= 0) {
+        // MATCH-ONLY: preserve the second sign check in the blink test.
+        bool hidden;
+        if (unk178 < 0 || (unk178 % 15) / 7 > 0) hidden = false;
+        else hidden = true;
+        if (hidden) return;
+    }
+    if (m_models[9]->m_sceneModel->m_parent != NULL) {
+        if (unkC != NULL) {
+            unkC->Remove(m_models[9]->m_sceneModel);
+        } else {
+            m_group->Remove(m_models[9]->m_sceneModel);
+        }
+    }
+    // Each pair holds a value and its display mode. Mode 2 suppresses a leading zero.
+    int parts[4][2];
+    u32 fps = 60;
+    if (unk0_20) {
+        if (time >= 100 * 3600 * 60) {
+            parts[0][0] = 99;
+            parts[1][0] = 59;
+            parts[2][0] = 59;
+            parts[3][0] = 99;
+            capped = true;
+        }
+    } else if (time >= 100 * 3600) {
+        parts[0][0] = 0;
+        parts[1][0] = 99;
+        parts[2][0] = 59;
+        parts[3][0] = 99;
+        capped = true;
+    }
+    if (!capped) {
+        u32 remaining = time;
+        parts[0][0] = remaining / 216000;
+        remaining %= 216000;
+        parts[1][0] = remaining / 3600;
+        remaining %= 3600;
+        parts[2][0] = remaining / fps;
+        remaining %= fps;
+        parts[3][0] = 100.0f * remaining / static_cast<float>(fps);
+        if (!unk0_20) {
+            parts[1][0] += parts[0][0] * 60;
+            parts[0][0] = 0;
+        }
+    }
+    if (!unk0_20) {
+        parts[0][1] = 0;
+        parts[1][1] = 2;
+    } else if (parts[0][0] > 0) {
+        parts[0][1] = 2;
+        parts[1][1] = 1;
+        hours = true;
+    } else {
+        parts[0][1] = 0;
+        parts[1][1] = 2;
+    }
+    parts[2][1] = 1;
+    parts[3][1] = 1;
+    // MATCH-ONLY: the original advances the mode and value pointers independently.
+    int (*modes)[2] = parts;
+    int i, j, value;
+    int n = 0;
+    nw4r::g3d::ScnMdlExpand* group = static_cast<nw4r::g3d::ScnMdlExpand*>(m_expands[0]);
+    s32 (*cacheBase)[2] = unk1A0Digits;
+    for (i = 0; i < 4; ++i, ++modes) {
+        if (!(*modes)[1]) {
+            continue;
+        }
+        value = parts[i][0];
+        for (j = 0; j < 2; ++j) {
+            MuObject* obj = m_models[1 + n];
+            s32 oldDigit = cacheBase[n][1];
+            int digit = value % 10;
+            if (oldDigit != digit) {
+                cacheBase[n][1] = digit;
+                obj->setFrame(digit);
+            }
+            s32 oldNode = cacheBase[n][0];
+            u32 node = unk180Nodes[i][j];
+            if (oldNode != node) {
+                cacheBase[n][0] = node;
+                group->Remove(obj->m_sceneModel);
+                group->PushBack(obj->m_sceneModel, node);
+                obj->calcMatrix();
+            }
+            ++n;
+            value /= 10;
+            if ((*modes)[1] == 2 && value <= 0) {
+                break;
+            }
+        }
+    }
+    // MATCH-ONLY: restart the cache pointer for the unused digits.
+    s32 (*rest)[2] = unk1A0Digits;
+    for (; n < 8; ++n) {
+        if (static_cast<u32>(rest[n][0]) == 0xffffffff) break;
+        rest[n][0] = -1;
+        group->Remove(m_models[1 + n]->m_sceneModel);
+    }
+    if (m_expands[0]->m_parent == NULL) {
+        if (unkC != NULL) {
+            unkC->Insert(unkC->sceneItemsCount, m_expands[0]);
+        } else {
+            m_group->Insert(m_group->sceneItemsCount, m_expands[0]);
+        }
+    }
+    m_models[0]->setFrame(hours ? 3.0f : 2.0f);
 }
 
 void IfCenter::destroyModel() {
@@ -584,7 +719,7 @@ void IfCenter::startMelee(nw4r::g3d::ScnGroup* group, int mode, bool flag, int t
     }
     if (m_timeDisp) {
         updateTimeInit();
-        fn_800DDCF8(this, time);
+        updateTimeFast(time);
     }
     m_state = 0;
 }

@@ -25,6 +25,8 @@
 #include <so/so_module_accesser.h>
 #include <so/model/so_model_module_impl.h>
 #include <so/status/so_status_module_impl.h>
+#include <so/so_slow.h>
+#include <so/so_value_accesser.h>
 #include <gf/gf_task_scheduler.h>
 #include <wn/wn_activate_desc.h>
 
@@ -171,6 +173,51 @@ void wnPokeTrainerFinal::onDeactivate() {
 
 void wnPokeTrainerFinal::processUpdate() {
     Weapon::processUpdate();
+}
+
+void wnPokeTrainerFinal::processFixPosition() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    Weapon::processFixPosition();
+    if (!acc->getWorkManageModule().isFlag(0x22000000)) {
+        int limit = soValueAccesser::getConstantInt(acc, 0x5DC0, 0);
+        if (acc->getWorkManageModule().getInt(0x20000000) > limit) {
+            u32 taskId = acc->getWorkManageModule().getInt(0x1000000B);
+            if (taskId != 0) {
+                gfTask* task = gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Info, taskId);
+                if (task != nullptr) {
+                    dynamic_cast<IfPokemonFinalTask*>(task)->fn_27_38A164(1);
+                }
+            }
+            acc->getWorkManageModule().onFlag(0x22000000);
+        }
+    }
+    if (soSlow::getInstance()->isAdjust() == true) {
+        for (u32 i = 0; i < 3; i++) {
+            const u32& handle = m_pokemonEffects[i].m_effectHandle;
+            if (handle == 0) {
+                continue;
+            }
+            if (!acc->getEffectModule().isExistEffect(m_pokemonEffects[i].m_effectHandle)) {
+                m_pokemonEffects[i].m_effectHandle = 0;
+                if (m_pokemonEffects[i].m_attackIndex != 0) {
+                    acc->getCollisionAttackModule().clear(m_pokemonEffects[i].m_attackIndex);
+                    m_pokemonEffects[i].m_attackIndex = 0;
+                }
+                continue;
+            }
+            Vec3f trans = acc->getMotionModule().getNodeTranslate(m_pokemonEffects[i].m_frame, 0x12, 0, true);
+            Vec3f pos = m_pokemonEffects[i].m_offset;
+            pos.m_x += trans.m_z * acc->getPostureModule().getLr();
+            pos.m_y += trans.m_y;
+            pos.m_z += trans.m_x;
+            acc->getEffectModule().setPos(m_pokemonEffects[i].m_effectHandle, &pos);
+            if (m_pokemonEffects[i].m_attackIndex != 0) {
+                Vec3f local = acc->getMotionModule().getNodeTranslate(m_pokemonEffects[i].m_frame, 0x12, 0, false);
+                acc->getModelModule().setNodeTranslate(m_pokemonEffects[i].m_nodeId, &local);
+            }
+            m_pokemonEffects[i].m_frame += acc->getMotionModule().getRate();
+        }
+    }
 }
 
 Vec3f wnPokeTrainerFinal::getFinalPokemonPos(int index) {

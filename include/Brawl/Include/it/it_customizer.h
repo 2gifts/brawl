@@ -17,6 +17,7 @@ public:
 static_assert(sizeof(itBadgeCustomizer) == 12, "Class is wrong size!");
 
 class itBananaCustomizer : public itCustomizer<itBananaCustomizer> {
+    friend class itCustomizer<itBananaCustomizer>;
     virtual ~itBananaCustomizer();
     virtual void onNotifyEventCollisionAttackCheck(BaseItem* item, int hitTaskId);
 };
@@ -52,12 +53,14 @@ public:
 static_assert(sizeof(itMoneyCustomizer) == 12, "Class is wrong size!");
 
 class itBombheiCustomizer : public itCustomizer<itBombheiCustomizer> {
+    friend class itCustomizer<itBombheiCustomizer>;
     virtual ~itBombheiCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
 };
 static_assert(sizeof(itBombheiCustomizer) == 12, "Class is wrong size!");
 
 class itChewingCustomizer : public itCustomizer<itChewingCustomizer> {
+    friend class itCustomizer<itChewingCustomizer>;
     virtual ~itChewingCustomizer();
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
@@ -69,6 +72,7 @@ class itChewingCustomizer : public itCustomizer<itChewingCustomizer> {
 static_assert(sizeof(itChewingCustomizer) == 12, "Class is wrong size!");
 
 class itClackerCustomizer : public itCustomizer<itClackerCustomizer> {
+    friend class itCustomizer<itClackerCustomizer>;
     virtual ~itClackerCustomizer();
     virtual u32 onShoot(BaseItem* item, u32, float lr, float);
     virtual u32 onShootBlanks(BaseItem* item, u32);
@@ -77,6 +81,7 @@ class itClackerCustomizer : public itCustomizer<itClackerCustomizer> {
 static_assert(sizeof(itClackerCustomizer) == 12, "Class is wrong size!");
 
 class itCurryShotCustomizer : public itCustomizer<itCurryShotCustomizer> {
+    friend class itCustomizer<itCurryShotCustomizer>;
     virtual ~itCurryShotCustomizer();
     virtual void onReset(BaseItem* item);
     virtual void onUpdateKinetic(BaseItem* item);
@@ -85,6 +90,7 @@ class itCurryShotCustomizer : public itCustomizer<itCurryShotCustomizer> {
 static_assert(sizeof(itCurryShotCustomizer) == 12, "Class is wrong size!");
 
 class itDoseisanCustomizer : public itCustomizer<itDoseisanCustomizer> {
+    friend class itCustomizer<itDoseisanCustomizer>;
     virtual ~itDoseisanCustomizer();
     virtual void onNotifyEventCollisionAttackCheck(BaseItem* item, int hitTaskId);
     virtual bool isUseSpeedDamage(BaseItem* item);
@@ -92,6 +98,7 @@ class itDoseisanCustomizer : public itCustomizer<itDoseisanCustomizer> {
 static_assert(sizeof(itDoseisanCustomizer) == 12, "Class is wrong size!");
 
 class itDragoonSetCustomizer : public itCustomizer<itDragoonSetCustomizer> {
+    friend class itCustomizer<itDragoonSetCustomizer>;
     virtual ~itDragoonSetCustomizer();
     virtual void onDestruct(BaseItem* item);
     virtual void onReset(BaseItem* item);
@@ -106,6 +113,7 @@ class itDragoonSetCustomizer : public itCustomizer<itDragoonSetCustomizer> {
 static_assert(sizeof(itDragoonSetCustomizer) == 12, "Class is wrong size!");
 
 class itDragoonSightCustomizer : public itCustomizer<itDragoonSightCustomizer> {
+    friend class itCustomizer<itDragoonSightCustomizer>;
     virtual ~itDragoonSightCustomizer();
     virtual void onConstruct(BaseItem* item);
     virtual void onDestruct(BaseItem* item);
@@ -165,6 +173,7 @@ public:
 static_assert(sizeof(itGoldenHammerCustomizer) == 12, "Class is wrong size!");
 
 class itGreenShellCustomizer : public itCustomizer<itGreenShellCustomizer> {
+    friend class itCustomizer<itGreenShellCustomizer>;
     virtual ~itGreenShellCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
     virtual void onNotifyEventLink(BaseItem* item, void* unk1, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
@@ -199,6 +208,7 @@ public:
 static_assert(sizeof(itHarisenCustomizer) == 12, "Class is wrong size!");
 
 class itKusudamaCustomizer : public itCustomizer<itKusudamaCustomizer> {
+    friend class itCustomizer<itKusudamaCustomizer>;
 #ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
 public:
     virtual ~itKusudamaCustomizer() {}
@@ -211,18 +221,21 @@ public:
 static_assert(sizeof(itKusudamaCustomizer) == 12, "Class is wrong size!");
 
 class itTuchCustomizer : public itCustomizer<itTuchCustomizer> {
+    friend class itCustomizer<itTuchCustomizer>;
     virtual ~itTuchCustomizer();
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
 };
 static_assert(sizeof(itTuchCustomizer) == 12, "Class is wrong size!");
 
 class itMetalBlockCustomizer : public itCustomizer<itMetalBlockCustomizer> {
+    friend class itCustomizer<itMetalBlockCustomizer>;
     virtual ~itMetalBlockCustomizer();
     virtual bool onDamage(BaseItem* item, int, soDamageLog*);
 };
 static_assert(sizeof(itMetalBlockCustomizer) == 12, "Class is wrong size!");
 
 class itPasaranCustomizer : public itCustomizer<itPasaranCustomizer> {
+    friend class itCustomizer<itPasaranCustomizer>;
     virtual ~itPasaranCustomizer();
     virtual void onReset(BaseItem* item);
     virtual bool onReflect(BaseItem* item);
@@ -231,6 +244,7 @@ class itPasaranCustomizer : public itCustomizer<itPasaranCustomizer> {
 static_assert(sizeof(itPasaranCustomizer) == 12, "Class is wrong size!");
 
 class itRayGunCustomizer : public itCustomizer<itRayGunCustomizer> {
+    friend class itCustomizer<itRayGunCustomizer>;
     virtual ~itRayGunCustomizer();
     virtual u32 onShoot(BaseItem* item, u32, float lr, float);
     virtual u32 onShootBlanks(BaseItem* item, u32);
@@ -239,12 +253,14 @@ class itRayGunCustomizer : public itCustomizer<itRayGunCustomizer> {
 static_assert(sizeof(itRayGunCustomizer) == 12, "Class is wrong size!");
 
 class itRayGunShotCustomizer : public itCustomizer<itRayGunShotCustomizer> {
+    friend class itCustomizer<itRayGunShotCustomizer>;
     virtual ~itRayGunShotCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
 };
 static_assert(sizeof(itRayGunShotCustomizer) == 12, "Class is wrong size!");
 
 class itRipStickCustomizer : public itCustomizer<itRipStickCustomizer> {
+    friend class itCustomizer<itRipStickCustomizer>;
     virtual ~itRipStickCustomizer();
     virtual u32 onShoot(BaseItem* item, u32, float lr, float);
     virtual u32 onShootBlanks(BaseItem* item, u32);
@@ -253,6 +269,7 @@ class itRipStickCustomizer : public itCustomizer<itRipStickCustomizer> {
 static_assert(sizeof(itRipStickCustomizer) == 12, "Class is wrong size!");
 
 class itRipStickFlowerCustomizer : public itCustomizer<itRipStickFlowerCustomizer> {
+    friend class itCustomizer<itRipStickFlowerCustomizer>;
 #ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
 public:
     virtual ~itRipStickFlowerCustomizer() {}
@@ -265,6 +282,7 @@ public:
 static_assert(sizeof(itRipStickFlowerCustomizer) == 12, "Class is wrong size!");
 
 class itSandbagCustomizer : public itCustomizer<itSandbagCustomizer> {
+    friend class itCustomizer<itSandbagCustomizer>;
     virtual ~itSandbagCustomizer();
     virtual void onReset(BaseItem* item);
     virtual void onProcessFixPosition(BaseItem* item);
@@ -279,18 +297,21 @@ class itSandbagCustomizer : public itCustomizer<itSandbagCustomizer> {
 static_assert(sizeof(itSandbagCustomizer) == 12, "Class is wrong size!");
 
 class itSlowCustomizer : public itCustomizer<itSlowCustomizer> {
+    friend class itCustomizer<itSlowCustomizer>;
     virtual ~itSlowCustomizer();
     virtual int onResult(BaseItem* item);
 };
 static_assert(sizeof(itSlowCustomizer) == 12, "Class is wrong size!");
 
 class itSmartBombCustomizer : public itCustomizer<itSmartBombCustomizer> {
+    friend class itCustomizer<itSmartBombCustomizer>;
     virtual ~itSmartBombCustomizer();
     virtual void onReset(BaseItem* item);
 };
 static_assert(sizeof(itSmartBombCustomizer) == 12, "Class is wrong size!");
 
 class itSmashBallCustomizer : public itCustomizer<itSmashBallCustomizer> {
+    friend class itCustomizer<itSmashBallCustomizer>;
     virtual ~itSmashBallCustomizer();
     virtual void onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void onUpdateAiDir(BaseItem* item, Vec2f*, Vec2f*, Vec2f*, Vec2f*);
@@ -302,6 +323,7 @@ class itSmashBallCustomizer : public itCustomizer<itSmashBallCustomizer> {
 static_assert(sizeof(itSmashBallCustomizer) == 12, "Class is wrong size!");
 
 class itSmokeScreenCustomizer : public itCustomizer<itSmokeScreenCustomizer> {
+    friend class itCustomizer<itSmokeScreenCustomizer>;
     virtual ~itSmokeScreenCustomizer();
     virtual void onReset(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
@@ -313,6 +335,7 @@ class itSmokeScreenCustomizer : public itCustomizer<itSmokeScreenCustomizer> {
 static_assert(sizeof(itSmokeScreenCustomizer) == 12, "Class is wrong size!");
 
 class itSpringCustomizer : public itCustomizer<itSpringCustomizer> {
+    friend class itCustomizer<itSpringCustomizer>;
     virtual ~itSpringCustomizer();
     virtual void onDestruct(BaseItem* item);
     virtual void onProcessFixPosition(BaseItem* item);
@@ -324,6 +347,7 @@ class itSpringCustomizer : public itCustomizer<itSpringCustomizer> {
 static_assert(sizeof(itSpringCustomizer) == 12, "Class is wrong size!");
 
 class itStarRodCustomizer : public itCustomizer<itStarRodCustomizer> {
+    friend class itCustomizer<itStarRodCustomizer>;
     enum Action {
         Action_Begin = 0x64,
         Action_End = 0x65,
@@ -340,6 +364,7 @@ class itStarRodCustomizer : public itCustomizer<itStarRodCustomizer> {
 static_assert(sizeof(itStarRodCustomizer) == 12, "Class is wrong size!");
 
 class itStarRodShotCustomizer : public itCustomizer<itStarRodShotCustomizer> {
+    friend class itCustomizer<itStarRodShotCustomizer>;
 #ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
 public:
     virtual ~itStarRodShotCustomizer() {}
@@ -352,6 +377,7 @@ public:
 static_assert(sizeof(itStarRodShotCustomizer) == 12, "Class is wrong size!");
 
 class itSuperScopeCustomizer : public itCustomizer<itSuperScopeCustomizer> {
+    friend class itCustomizer<itSuperScopeCustomizer>;
     virtual ~itSuperScopeCustomizer();
     virtual u32 onShoot(BaseItem* item, u32, float lr, float);
     virtual u32 onShootBlanks(BaseItem* item, u32);
@@ -360,12 +386,14 @@ class itSuperScopeCustomizer : public itCustomizer<itSuperScopeCustomizer> {
 static_assert(sizeof(itSuperScopeCustomizer) == 12, "Class is wrong size!");
 
 class itTeamHealingCustomizer : public itCustomizer<itTeamHealingCustomizer> {
+    friend class itCustomizer<itTeamHealingCustomizer>;
     virtual ~itTeamHealingCustomizer();
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
 };
 static_assert(sizeof(itTeamHealingCustomizer) == 12, "Class is wrong size!");
 
 class itThunderCustomizer : public itCustomizer<itThunderCustomizer> {
+    friend class itCustomizer<itThunderCustomizer>;
     virtual ~itThunderCustomizer();
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual int onResult(BaseItem* item);
@@ -386,6 +414,7 @@ public:
 static_assert(sizeof(itUsagiHatCustomizer) == 12, "Class is wrong size!");
 
 class itWarpstarCustomizer : public itCustomizer<itWarpstarCustomizer> {
+    friend class itCustomizer<itWarpstarCustomizer>;
     virtual ~itWarpstarCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
     virtual bool isConstraintHave(BaseItem* item);
@@ -395,6 +424,7 @@ class itWarpstarCustomizer : public itCustomizer<itWarpstarCustomizer> {
 static_assert(sizeof(itWarpstarCustomizer) == 12, "Class is wrong size!");
 
 class itAroarosCustomizer : public itCustomizer<itAroarosCustomizer> {
+    friend class itCustomizer<itAroarosCustomizer>;
 #ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
 public:
     virtual ~itAroarosCustomizer() {}
@@ -436,6 +466,7 @@ public:
 static_assert(sizeof(itDiddyPeanutsCustomizer) == 12, "Class is wrong size!");
 
 class itLinkBombCustomizer : public itCustomizer<itLinkBombCustomizer> {
+    friend class itCustomizer<itLinkBombCustomizer>;
     virtual ~itLinkBombCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
     virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
@@ -457,6 +488,7 @@ public:
 static_assert(sizeof(itRobotGyroCustomizer) == 12, "Class is wrong size!");
 
 class itWarioBikeCustomizer : public itCustomizer<itWarioBikeCustomizer> {
+    friend class itCustomizer<itWarioBikeCustomizer>;
     virtual ~itWarioBikeCustomizer();
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void onNotifyEventLink(BaseItem* item, void* unk1, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
@@ -466,6 +498,7 @@ class itWarioBikeCustomizer : public itCustomizer<itWarioBikeCustomizer> {
 static_assert(sizeof(itWarioBikeCustomizer) == 12, "Class is wrong size!");
 
 class itGokulinCustomizer : public itCustomizer<itGokulinCustomizer> {
+    friend class itCustomizer<itGokulinCustomizer>;
     virtual ~itGokulinCustomizer();
     virtual void onDestruct(BaseItem* item);
     virtual void onProcessFixPosition(BaseItem* item);
@@ -476,6 +509,7 @@ class itGokulinCustomizer : public itCustomizer<itGokulinCustomizer> {
 static_assert(sizeof(itGokulinCustomizer) == 12, "Class is wrong size!");
 
 class itManaphyCustomizer : public itCustomizer<itManaphyCustomizer> {
+    friend class itCustomizer<itManaphyCustomizer>;
     virtual ~itManaphyCustomizer();
     virtual void onDestruct(BaseItem* item);
     virtual void onProcessFixPosition(BaseItem* item);
@@ -483,6 +517,7 @@ class itManaphyCustomizer : public itCustomizer<itManaphyCustomizer> {
 static_assert(sizeof(itManaphyCustomizer) == 12, "Class is wrong size!");
 
 class itSonansCustomizer : public itCustomizer<itSonansCustomizer> {
+    friend class itCustomizer<itSonansCustomizer>;
     virtual ~itSonansCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
     virtual void onNotifyEventCollisionAttackCheck(BaseItem* item, int hitTaskId);
@@ -493,6 +528,7 @@ class itSonansCustomizer : public itCustomizer<itSonansCustomizer> {
 static_assert(sizeof(itSonansCustomizer) == 12, "Class is wrong size!");
 
 class itDevilCustomizer : public itCustomizer<itDevilCustomizer> {
+    friend class itCustomizer<itDevilCustomizer>;
     virtual ~itDevilCustomizer();
     virtual void onConstruct(BaseItem* item);
     virtual void onDestruct(BaseItem* item);
@@ -502,36 +538,42 @@ class itDevilCustomizer : public itCustomizer<itDevilCustomizer> {
 static_assert(sizeof(itDevilCustomizer) == 12, "Class is wrong size!");
 
 class itJeffCustomizer : public itCustomizer<itJeffCustomizer> {
+    friend class itCustomizer<itJeffCustomizer>;
     virtual ~itJeffCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
 };
 static_assert(sizeof(itJeffCustomizer) == 12, "Class is wrong size!");
 
 class itJeffPencilCustomizer : public itCustomizer<itJeffPencilCustomizer> {
+    friend class itCustomizer<itJeffPencilCustomizer>;
     virtual ~itJeffPencilCustomizer();
     virtual bool onReflect(BaseItem* item);
 };
 static_assert(sizeof(itJeffPencilCustomizer) == 12, "Class is wrong size!");
 
 class itHeririnCustomizer : public itCustomizer<itHeririnCustomizer> {
+    friend class itCustomizer<itHeririnCustomizer>;
     virtual ~itHeririnCustomizer();
     virtual void onProcessUpdate(BaseItem* item);
 };
 static_assert(sizeof(itHeririnCustomizer) == 12, "Class is wrong size!");
 
 class itKatanaAnaCustomizer : public itCustomizer<itKatanaAnaCustomizer> {
+    friend class itCustomizer<itKatanaAnaCustomizer>;
     virtual ~itKatanaAnaCustomizer();
     virtual bool onSearchTarget(BaseItem* item, int* taskId, Vec3f pos, int);
 };
 static_assert(sizeof(itKatanaAnaCustomizer) == 12, "Class is wrong size!");
 
 class itLittlemacCustomizer : public itCustomizer<itLittlemacCustomizer> {
+    friend class itCustomizer<itLittlemacCustomizer>;
     virtual ~itLittlemacCustomizer();
     virtual void onNotifyEventCollisionAttackCheck(BaseItem* item, int hitTaskId);
 };
 static_assert(sizeof(itLittlemacCustomizer) == 12, "Class is wrong size!");
 
 class itMetroidCustomizer : public itCustomizer<itMetroidCustomizer> {
+    friend class itCustomizer<itMetroidCustomizer>;
     virtual ~itMetroidCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
 #ifdef IT_CUSTOMIZER_UNIT
@@ -542,6 +584,7 @@ class itMetroidCustomizer : public itCustomizer<itMetroidCustomizer> {
 static_assert(sizeof(itMetroidCustomizer) == 12, "Class is wrong size!");
 
 class itNintendogsHiCustomizer : public itCustomizer<itNintendogsHiCustomizer> {
+    friend class itCustomizer<itNintendogsHiCustomizer>;
     virtual ~itNintendogsHiCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
@@ -557,6 +600,7 @@ class itNintendogsHiCustomizer : public itCustomizer<itNintendogsHiCustomizer> {
 static_assert(sizeof(itNintendogsHiCustomizer) == 12, "Class is wrong size!");
 
 class itResetsanCustomizer : public itCustomizer<itResetsanCustomizer> {
+    friend class itCustomizer<itResetsanCustomizer>;
     virtual ~itResetsanCustomizer();
     virtual void onConstruct(BaseItem* item);
     virtual void onReset(BaseItem* item);
@@ -567,6 +611,7 @@ class itResetsanCustomizer : public itCustomizer<itResetsanCustomizer> {
 static_assert(sizeof(itResetsanCustomizer) == 12, "Class is wrong size!");
 
 class itShadowCustomizer : public itCustomizer<itShadowCustomizer> {
+    friend class itCustomizer<itShadowCustomizer>;
     virtual ~itShadowCustomizer();
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
@@ -574,6 +619,7 @@ class itShadowCustomizer : public itCustomizer<itShadowCustomizer> {
 static_assert(sizeof(itShadowCustomizer) == 12, "Class is wrong size!");
 
 class itTingleCustomizer : public itCustomizer<itTingleCustomizer> {
+    friend class itCustomizer<itTingleCustomizer>;
     virtual ~itTingleCustomizer();
     virtual void onDestruct(BaseItem* item);
     virtual void onProcessFixPosition(BaseItem* item);
