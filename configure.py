@@ -240,6 +240,15 @@ cflags_runtime = [
     "-inline auto",
 ]
 
+# RVL SDK sources shared with upstream (OpenRVL headers)
+cflags_rvl = [
+    *cflags_base,
+    "-ipa file",
+    "-Iinclude/OpenRVL/include",
+    "-Iinclude/OpenRVL/include/revolution",
+    "-Iinclude/OpenRVL/include/stl",
+]
+
 # REL flags
 config.rel_strip_partial = True
 cflags_rel = [
@@ -1018,7 +1027,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/os/OSFatal.c"),
             Object(Matching, "RVL_SDK/os/OSFont.c"),
             Object(Matching, "RVL_SDK/os/OS.c"),
-            Object(NonMatching, "RVL_SDK/mtx/mtx.c"),
+            Object(Matching, "revolution/MTX/mtx.c", cflags=cflags_rvl),
             Object(Matching, "RVL_SDK/mtx/mtxvec.c"),
             Object(Matching, "RVL_SDK/mtx/mtx44.c"),
             Object(Matching, "RVL_SDK/mtx/vec.c"),
