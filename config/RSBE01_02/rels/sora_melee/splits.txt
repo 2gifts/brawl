@@ -4740,6 +4740,7 @@ mo_melee/sora_melee/ft/ft_team.cpp:
 
 mo_melee/sora_melee/ft/ft_cancel_module_impl.cpp:
 	.text       start:0x001404D4 end:0x00141448
+	.data       start:0x0002AC40 end:0x0002AD40
 
 mo_melee/sora_melee/ft/ft_data_provider.cpp:
 	.text       start:0x00141448 end:0x00145478
@@ -10628,25 +10629,9 @@ mo_melee/sora_melee/ft/ft_log_data_accesser.cpp:
 	.rodata     start:0x00002710 end:0x00002718
 
 mo_melee/sora_melee/ft/ft_log_pattern_module.cpp:
-	.text       start:0x001D548C end:0x001D585C
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soLogAttackInfo_9_part1.cpp:
-	.text       start:0x001D585C end:0x001D5878
-
-mo_melee/sora_melee/so/so_array_vector_abstract_layout_soLogAttackInfo_part1.cpp:
-	.text       start:0x001D5878 end:0x001D5A80
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soLogAttackInfo_9_part2.cpp:
-	.text       start:0x001D5A80 end:0x001D5B2C
-
-mo_melee/sora_melee/so/so_array_vector_abstract_layout_soLogAttackInfo_part2.cpp:
-	.text       start:0x001D5B2C end:0x001D6048
-
-mo_melee/sora_melee/so/so_array_vector_thunks_15soLogAttackInfo_9.cpp:
-	.text       start:0x001D6048 end:0x001D6070
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_15soLogAttackInfo_1D6070.cpp:
-	.text       start:0x001D6070 end:0x001D6078
+	.text       start:0x001D548C end:0x001D6078
+	.rodata     start:0x00002718 end:0x00002720
+	.data       start:0x00044A90 end:0x00044CA0
 
 mo_melee/sora_melee/ft/ft_log_empty.cpp:
 	.text       start:0x001D6078 end:0x001D61CC
