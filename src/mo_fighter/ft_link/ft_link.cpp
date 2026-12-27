@@ -1,57 +1,104 @@
-#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the hookshot teardown expands the null mediator teardown (as in ft_pit.cpp)
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
-#define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
-#define FT_NOINLINE_SEARCH_BUILDER
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_LINK_ARTICLE_POOLS
-#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // the so-level builder takes soModuleAccesserBuildData (ft/builder/ft_module_accesser_builder.h)
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftLinkArticleKindInfo
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define MT_VEC3F_CTOR_NOINLINE
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
+#define SO_STATUS_KINETIC_SLOT // the grapple beam article: an empty slot between its status and kinetic builders (ft_module_accesser_builder.h)
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: no copy of the base destructor in the original REL
+#define FT_NOINLINE_SEARCH_BUILDER
+#define FT_LINK_ORDER_CTOR_FIRST // BYTES: the constructor comes before the destructors of its builders (ft/builder/ft_builder_animcmd.h)
+#define FT_CLASS_ORDER_GRAVITY
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/ft_event_unit_instance.h>
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
-#include <ft/ft_class_info_impl.h>
 #include <ft/link/ft_link.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/link/ft_link_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <ft/link/ft_link_status_final.h>
 #include <ft/ft_kinetic_energy.h>
-#include <ft/builder/ft_builder_animcmd.h>
-#include <wn/link/wn_link_hookshot.h>
 #include <wn/wn_simple.h>
 #include <ft/ft_owner.h>
 #include <ft/ft_util.h>
 #include <ft/ft_resource_id_accesser_impl.h>
-#include <ft/builder/ft_builder_article.h>
 #include <so/article/so_generate_article_manage_module.h>
-#include <wn/wn_article_pool.h>
 #include <so/link/so_link_event_throw.h>
+#include <so/so_value_accesser.h>
 
+// The fighter owns the shared out-of-line kinetic teardown.
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftLinkBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
-
-// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+// The articles' sound builder inlines this empty destructor (same form as ft_fox.cpp).
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
-// The disguise command vector uses sora_melee's shared teardown (same form as ft_mario.cpp).
-template <> soArrayVector<ftAnimCmdConvPtr, 284>::~soArrayVector();
-// Weak copy every fighter REL emits (same form as ft_snake.cpp / ft_pit.cpp).
-ftKineticEnergyController::~ftKineticEnergyController() { }
-// Both article mediators' teardowns call this weak copy (same form as ft_mario.cpp; the map calls it
-// soArrayVectorCalcInterface's destructor, but its two callers are the mediator teardowns).
-soArticleMediator::~soArticleMediator() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+inline wnSimple::~wnSimple() { }
+inline wnLinkHookshot::~wnLinkHookshot() { }
 
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
-#pragma dont_inline on
-int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-#pragma dont_inline off
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
+// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
+static inline ftClassInfo* ftLinkNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
+// the first data of the unit.
+static inline Weapon& ftLinkArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
+
+ftLinkExtendParamAccesser g_ftLinkExtendParamAccesser;
+
+ftClassInfoImpl<Fighter_Link, ftLink> g_ftClassInfoLink;
+
+// BYTES: this command-pointer vector uses the shared sora_melee destructor.
+template <> soArrayVector<ftAnimCmdConvPtr, 284>::~soArrayVector();
 
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
@@ -66,9 +113,23 @@ extern soStatusUniqProcess g_ftLinkStatusUniqProcessFinalCombo;
 extern soStatusUniqProcess g_ftLinkStatusUniqProcessWait;
 }
 
-ftLinkExtendParamAccesser g_ftLinkExtendParamAccesser;
-
-ftClassInfoImpl<Fighter_Link, ftLink> g_ftClassInfoLink;
+// ---- the article holders --------------------------------------------------------------------------------------------
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLinkBow, const wnLinkBowData, 0, ftLinkArticleKind, getWeaponData<wnLinkBowData>)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLinkBoomerang, const wnLinkBoomerangData, 2, ftLinkArticleKind, getWeaponData14)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLinkHookshot, const wnLinkHookshotData, 3, ftLinkArticleKind, getWeaponData15)
+// The simple articles (bombs) are built from the simple data of the fighter kind.
+struct ftLinkSimpleKind : wnSimpleKindInfo {
+    ftLinkSimpleKind() : wnSimpleKindInfo(Fighter_Link) { }
+    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling, as in ft_snake
+};
+#define FT_LINK_SIMPLE_HOLDER(ID)                                                                                       \
+    template <>                                                                                                         \
+    inline wnInstanceHolder<wnSimple, ftLinkArticleKindInfo, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
+        m_instance(ID, wnSimpleConstructionInfo(wnSimpleKindInfo(Fighter_Link), acc->m_enumerationStart->m_heapModule), \
+                   g_ftCommonDataAccesser.getSimpleData(static_cast<ftKind>(ftLinkSimpleKind().getSubKind()), \
+                                                        &ftArticleDataFlags().get().resourceGroup), false) { }
+FT_LINK_SIMPLE_HOLDER(4)
+FT_LINK_SIMPLE_HOLDER(5)
 
 ftLink::ftLink(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -97,6 +158,8 @@ ftLink::ftLink(s32 entryId,
     m_moduleAccesser->getCollisionShieldModule().add(&static_cast<ftLinkData*>(m_data)->shieldGroup, 1);
     m_moduleAccesser->getCollisionShieldModule().setTargetProperty(1, 1);
 }
+
+ftLink::~ftLink() { }
 
 // The node whose position is stored when Link enters the stage (the work floats 0x11000013/0x11000014 hold it).
 // HYPOTHESIS: 300 is the abstract id of that node, 0x1E3 the motion value the node is read for.
@@ -161,6 +224,7 @@ void ftLink::notifyEventChangeCollisionHit(int index, soModuleAccesser* moduleAc
 
 // A reflector (the shield group of the hit fighter) was hit: the shield is switched on or off with it.
 void ftLink::onHitReflector(soModuleAccesser* moduleAccesser, bool hit) {
+    Fighter::onHitReflector(moduleAccesser, hit);
     if (m_shieldRaised == 1) {
         if (hit == true) {
             moduleAccesser->getCollisionShieldModule().setStatus(0, 0, 1);
@@ -433,10 +497,12 @@ float ftLink::getBoomerangAngle(soModuleAccesser* acc) {
     return angle;
 }
 
-// BYTES: the native singleton getter of the transactor is out of line.
-#pragma dont_inline on
-template ftLinkTransactor* soSingletonHolder<ftLinkTransactor>::getInstance();
-#pragma dont_inline off
+// HYPOTHESIS: nothing calls this function and the linker dropped it from the original REL. What is known is that a function at
+// this place uses the transactor: the weak copy of its getInstance comes out here.
+bool ftLink::activeArticle(wnLinkBow* weapon, soModuleAccesser* acc) {
+    u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
+    return soSingletonHolder<ftLinkTransactor>::getInstance()->activeArticle1(weapon, acc, etcResId);
+}
 
 // The arrow starts through the transactor with the effect resource of the fighter and its facing.
 bool ftLink::activeArticle1(wnLinkBowArrow* weapon, soModuleAccesser* acc) {
@@ -503,113 +569,8 @@ bool ftLink::activeArticle3(wnSimple* weapon, soModuleAccesser* acc) {
     return true;
 }
 
-// The team interface destructor is a weak copy of this unit (same form as ft_pit.cpp).
-#pragma dont_inline on
-soTeam::~soTeam() { }
-#pragma dont_inline off
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-} // extern "C"
-
-// The kind record of the owner (kind 0, sub kind Link) and the heap the articles are built from.
-// The descriptor keeps the address of the caller's kind temporary (taken by reference: a by-value copy would add a
-// stack slot the holder and builder frames do not have).
-struct ftLinkArticleKind : wnArticleKindInfo {
-    ftLinkArticleKind() {
-        kind = 0;
-        subKind = Fighter_Link;
-    }
-    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling, as in ft_snake
-};
-struct ftLinkArticleBuildInfo : wnArticleBuildInfo {
-    ftLinkArticleBuildInfo(const ftLinkArticleKind& kindArg, soHeapModule* heap) {
-        kindInfo = &kindArg;
-        heapModule = heap;
-    }
-};
-
-// The bow-arrow holder is the one constructor the builder calls out of line (four arrows).
-template <>
-wnInstanceHolder<wnLinkBowArrow, soKindInfoGeneric<0, 2>, soIntToType<1> >::wnInstanceHolder(soModuleAccesser* acc);
-
-// The other holders are inlined into the builder.
-template <>
-inline wnInstanceHolder<wnLinkBow, soKindInfoGeneric<0, 2>, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(0, ftLinkArticleBuildInfo(ftLinkArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               g_ftCommonDataAccesser.getWeaponData<wnLinkBowData>(static_cast<ftKind>(ftLinkArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup)) { }
-template <>
-inline wnInstanceHolder<wnLinkBoomerang, soKindInfoGeneric<0, 2>, soIntToType<2> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(2, ftLinkArticleBuildInfo(ftLinkArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               static_cast<const wnLinkBoomerangData*>(g_ftCommonDataAccesser.getWeaponData14(static_cast<ftKind>(ftLinkArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup))) { }
-template <>
-inline wnInstanceHolder<wnLinkHookshot, soKindInfoGeneric<0, 2>, soIntToType<3> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(3, ftLinkArticleBuildInfo(ftLinkArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               static_cast<const wnLinkHookshotData*>(g_ftCommonDataAccesser.getWeaponData15(static_cast<ftKind>(ftLinkArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup))) { }
-// The simple articles (bombs) are built from the simple data of the fighter kind.
-struct ftLinkSimpleKind : wnSimpleKindInfo {
-    ftLinkSimpleKind() : wnSimpleKindInfo(Fighter_Link) { }
-    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling, as in ft_snake
-};
-#define FT_LINK_SIMPLE_HOLDER(ID)                                                                                       \
-    template <>                                                                                                         \
-    inline wnInstanceHolder<wnSimple, soKindInfoGeneric<0, 2>, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
-        m_instance(ID, wnSimpleConstructionInfo(wnSimpleKindInfo(Fighter_Link), acc->m_enumerationStart->m_heapModule), \
-                   g_ftCommonDataAccesser.getSimpleData(static_cast<ftKind>(ftLinkSimpleKind().getSubKind()), \
-                                                        &ftArticleDataFlags().get().resourceGroup), false) { }
-FT_LINK_SIMPLE_HOLDER(4)
-FT_LINK_SIMPLE_HOLDER(5)
-
-// The holders and sub pools of the article pools (soKindInfoGeneric<0, 2>); the mediator destroys them out of line.
-#pragma dont_inline on
-template <class Mediator>
-soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
-template soSelectInstanceHolder<ftLinkArticleMediator, soArticleMediatorNull>::~soSelectInstanceHolder();
-template <class PoolList, class Founder>
-soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
-template soArticleMediatorImpl<ftLinkArticleList, ftLink>::~soArticleMediatorImpl();
-template wnInstanceHolder<wnLinkBow, soKindInfoGeneric<0, 2>, soIntToType<0> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnLinkBow, 1, wnInstanceHolder, soIntToType<0> >, soKindInfoGeneric<0, 2> >;
-template wnInstanceHolder<wnLinkBowArrow, soKindInfoGeneric<0, 2>, soIntToType<1> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnLinkBowArrow, 4, wnInstanceHolder, soIntToType<1> >, soKindInfoGeneric<0, 2> >;
-template wnInstanceHolder<wnLinkBoomerang, soKindInfoGeneric<0, 2>, soIntToType<2> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnLinkBoomerang, 1, wnInstanceHolder, soIntToType<2> >, soKindInfoGeneric<0, 2> >;
-template wnInstanceHolder<wnLinkHookshot, soKindInfoGeneric<0, 2>, soIntToType<3> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnLinkHookshot, 1, wnInstanceHolder, soIntToType<3> >, soKindInfoGeneric<0, 2> >;
-template wnInstanceHolder<wnSimple, soKindInfoGeneric<0, 2>, soIntToType<4> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<4> >, soKindInfoGeneric<0, 2> >;
-template wnInstanceHolder<wnSimple, soKindInfoGeneric<0, 2>, soIntToType<5> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<5> >, soKindInfoGeneric<0, 2> >;
-template class soInstancePool<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<5> >, soInstancePoolRoot, soKindInfoGeneric<0, 2>, 5>;
-#pragma dont_inline off
-
-// The bow-arrow holder stays out of line. Its kind, flag and build-info temporaries are inlined.
-// Weak: an explicit specialization is strong, and this copy is only a candidate for fn_93_7814.
-template <>
-__declspec(weak)
-wnInstanceHolder<wnLinkBowArrow, soKindInfoGeneric<0, 2>, soIntToType<1> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(1, ftLinkArticleBuildInfo(ftLinkArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               g_ftCommonDataAccesser.getWeaponData<wnLinkBowArrowData>(static_cast<ftKind>(ftLinkArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup)) { }
-
-// The builder inlines the holders of its pools (all but the bow arrow's).
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
-template soGenerateArticleManageModuleBuilder<ftLinkArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
-template soGenerateArticleManageModuleBuilder<ftLinkArticleMediator, 5>::~soGenerateArticleManageModuleBuilder();
-wnSimple::~wnSimple() { } // the simple article's teardown is a copy in each fighter that pools one (as in ft_snake.cpp)
-wnLinkHookshot::~wnLinkHookshot() { } // ft_link.o owns the hookshot's teardown (map: wnLinkHookshot____dt)
-
 // ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 Bow, 1 BowArrow (4), 2 Boomerang, 3 Hookshot, 4 and 5 wnSimple (bombs), 6 the bomb item; 7..16 unused.
-typedef soInstancePool<ftLinkBowInfo, ftLinkArticlePool0Parent, ftLinkArticleKindInfo, 0> ftLinkBowPool;
-typedef soInstancePool<ftLinkBowArrowInfo, ftLinkArticlePool1Parent, ftLinkArticleKindInfo, 1> ftLinkBowArrowPool;
-typedef soInstancePool<ftLinkBoomerangInfo, ftLinkArticlePool2Parent, ftLinkArticleKindInfo, 2> ftLinkBoomerangPool;
-typedef soInstancePool<ftLinkHookshotInfo, ftLinkArticlePool3Parent, ftLinkArticleKindInfo, 3> ftLinkHookshotPool;
-typedef soInstancePool<ftLinkSimple4Info, ftLinkArticlePool4Parent, ftLinkArticleKindInfo, 4> ftLinkSimple4Pool;
-#define FT_LINK_POOL(Pool) static_cast<Pool&>(m_pools).getSub()
+// Slots: 0 bow, 1 arrows, 2 boomerang, 3 hookshot, 4 and 5 simple articles (bombs), 6 the bomb item (the rest are unused).
 #define FT_LINK_UNUSED_SLOTS(value) \
     WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
     WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
@@ -636,31 +597,14 @@ template <> struct ftLinkArticleActivator<wnSimple> {
     static bool activate(wnSimple* weapon, soModuleAccesser* acc) { return ftLink::activeArticle3(weapon, acc); }
 };
 
-// Hands out the first inactive article (newest first), else deactivates the oldest active one and reuses it.
-// The pool's find() of the original takes the level tag of the pool hierarchy.
-template <class W, class Pool, int S, int L>
-inline soArticle* ftLinkSlotGenerate(Pool& pool, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
-    soArticleDeactivateChecker checker;
-    W* weapon = pool.find(checker, soIntToType<0>());
-    if (weapon == NULL) {
-        weapon = static_cast<W*>(checker.getCandidate());
-        if (weapon == NULL) {
-            return wnGetNullArticle();
-        }
-        weapon->deactivateArticle();
-    }
-    if (ftLinkArticleActivator<W>::activate(weapon, acc) == true) {
-        return &static_cast<soArticle&>(*weapon);
-    }
-    return wnGetNullArticle();
-}
-
 // Slot 6 is the bomb item; at most two exist.
 template <int S, int L>
 inline soArticle* ftLinkGenerateSlot6(soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
     if (acc->getGenerateArticleManageModule().getNum(6) >= 2) {
         return wnGetNullArticle();
     }
+    // BYTES: the original .rodata ends with this record and nothing refers to it. HYPOTHESIS: the item's kind and variation.
+    const s32 itemInfo[2] = {0x55, 0};
     BaseItem* item = soArticleMediatorHelper::createItem(0x55, 6, acc->getStageObject().getTaskId());
     if (item == NULL) {
         return wnGetNullArticle();
@@ -668,35 +612,20 @@ inline soArticle* ftLinkGenerateSlot6(soModuleAccesser* acc, const soIntToType<S
     return soArticleMediatorHelper::castArticle(item);
 }
 
-template <class PoolList, class Founder>
-soArticle* soArticleMediatorImpl<PoolList, Founder>::generate(s32 articleId, soModuleAccesser* acc) {
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
     switch (articleId) {
-    case 0: return ftLinkSlotGenerate<wnLinkBow, ftLinkBowPool>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftLinkSlotGenerate<wnLinkBowArrow, ftLinkBowArrowPool>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return ftLinkSlotGenerate<wnLinkBoomerang, ftLinkBoomerangPool>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftLinkSlotGenerate<wnLinkHookshot, ftLinkHookshotPool>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    case 4: return ftLinkSlotGenerate<wnSimple, ftLinkSimple4Pool>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    case 5: return ftLinkSlotGenerate<wnSimple, ftLinkSimple5Pool>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotGenerate<ftLinkArticleActivator<wnLinkBow> >(static_cast<ftLinkBowLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftLinkArticleActivator<wnLinkBowArrow> >(static_cast<ftLinkBowArrowLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftLinkArticleActivator<wnLinkBoomerang> >(static_cast<ftLinkBoomerangLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftLinkArticleActivator<wnLinkHookshot> >(static_cast<ftLinkHookshotLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerate<ftLinkArticleActivator<wnSimple> >(static_cast<ftLinkSimple4Level&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 5: return wnArticleSlotGenerate<ftLinkArticleActivator<wnSimple> >(static_cast<ftLinkSimple5Level&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
     case 6: return ftLinkGenerateSlot6(acc, WN_ARTICLE_SLOT_TAGS);
     FT_LINK_UNUSED_SLOTS(wnGetNullArticle())
     default: return wnGetNullArticle();
     }
-}
-
-// Generatable while any article of the slot is inactive.
-template <int N, class Pool, class Mediator, int S, int L>
-inline bool ftLinkSlotIsGeneratable(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
-    bool allActive;
-    s32 i;
-    for (i = 0; i < N; ++i) {
-        if (static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i)).isActiveArticle() == false) {
-            allActive = false;
-            goto done;
-        }
-    }
-    allActive = true;
-done:
-    return allActive == false;
 }
 
 // Slot 6 is the bomb item: generatable while fewer than two exist.
@@ -705,49 +634,19 @@ inline bool ftLinkSlotItemIsGeneratable(soModuleAccesser* acc, const soIntToType
     return acc->getGenerateArticleManageModule().getNum(6) < 2;
 }
 
-template <class PoolList, class Founder>
-bool soArticleMediatorImpl<PoolList, Founder>::isGeneratable(soModuleAccesser* acc, s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser* acc, s32 articleId) {
     switch (articleId) {
-    case 0: return ftLinkSlotIsGeneratable<1, ftLinkBowPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftLinkSlotIsGeneratable<4, ftLinkBowArrowPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return ftLinkSlotIsGeneratable<1, ftLinkBoomerangPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftLinkSlotIsGeneratable<1, ftLinkHookshotPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return ftLinkSlotIsGeneratable<1, ftLinkSimple4Pool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 5: return ftLinkSlotIsGeneratable<1, ftLinkSimple5Pool>(this, WN_ARTICLE_SLOT_TAGS);
+    case 0: return isGeneratableSlot<ftLinkBowLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftLinkBowArrowLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftLinkBoomerangLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftLinkHookshotLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return isGeneratableSlot<ftLinkSimple4Level>(WN_ARTICLE_SLOT_TAGS);
+    case 5: return isGeneratableSlot<ftLinkSimple5Level>(WN_ARTICLE_SLOT_TAGS);
     case 6: return ftLinkSlotItemIsGeneratable(acc, WN_ARTICLE_SLOT_TAGS);
     FT_LINK_UNUSED_SLOTS(false)
     default: return false;
     }
-}
-
-// Counts the active articles of a slot with the counter functor (map: soEachCounter<...>::operator()(wnSimple&)).
-template <class Fn>
-struct ftLinkEachCounter {
-    Fn* m_fn;
-    s32 m_trueNum;
-    s32 m_falseNum;
-    ftLinkEachCounter(Fn* fn) : m_fn(fn), m_trueNum(0), m_falseNum(0) { }
-    template <class T>
-    bool operator()(T& instance) {
-        if (m_fn(&static_cast<soArticle&>(instance)) == true) {
-            ++m_trueNum;
-        } else {
-            ++m_falseNum;
-        }
-        return true;
-    }
-};
-
-template <int N, class Pool, class Mediator, int S, int L>
-inline s32 ftLinkSlotActiveNum(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
-    ftLinkEachCounter<bool(soArticle*)> counter(wnArticleIsActive);
-    for (s32 i = 0; i < N; ++i) {
-        ftLinkEachCounter<bool(soArticle*)>* c = &counter;
-        if (!(*c)(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) {
-            break;
-        }
-    }
-    return counter.m_trueNum;
 }
 
 // Slot 6 is the bomb item (up to two), counted by the article manage module.
@@ -756,23 +655,23 @@ inline s32 ftLinkSlotItemActiveNum(soModuleAccesser* acc, const soIntToType<S>&,
     return 2 - acc->getGenerateArticleManageModule().getNum(6);
 }
 
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getActiveNum(soModuleAccesser* acc, s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser* acc, s32 articleId) {
     switch (articleId) {
-    case 0: return ftLinkSlotActiveNum<1, ftLinkBowPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftLinkSlotActiveNum<4, ftLinkBowArrowPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return ftLinkSlotActiveNum<1, ftLinkBoomerangPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftLinkSlotActiveNum<1, ftLinkHookshotPool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return ftLinkSlotActiveNum<1, ftLinkSimple4Pool>(this, WN_ARTICLE_SLOT_TAGS);
-    case 5: return ftLinkSlotActiveNum<1, ftLinkSimple5Pool>(this, WN_ARTICLE_SLOT_TAGS);
+    case 0: return getActiveNumSlot<ftLinkBowLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftLinkBowArrowLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftLinkBoomerangLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftLinkHookshotLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return getActiveNumSlot<ftLinkSimple4Level>(WN_ARTICLE_SLOT_TAGS);
+    case 5: return getActiveNumSlot<ftLinkSimple5Level>(WN_ARTICLE_SLOT_TAGS);
     case 6: return ftLinkSlotItemActiveNum(acc, WN_ARTICLE_SLOT_TAGS);
     FT_LINK_UNUSED_SLOTS(0)
     default: return 0;
     }
 }
 
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
     switch (articleId) {
     case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
     case 1: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
@@ -797,83 +696,28 @@ inline bool ftLinkShootSlot2(soArticle* article, soModuleAccesser* acc, const so
     return ftLink::shootArticle(&dynamic_cast<wnLinkBoomerang&>(*article), acc);
 }
 
-template <class PoolList, class Founder>
-bool soArticleMediatorImpl<PoolList, Founder>::shoot(soModuleAccesser* acc, soArticle* article) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
     switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnLinkBow>(article, WN_ARTICLE_SLOT_TAGS);
+    case 0: return shootSlot<wnLinkBow>(article, WN_ARTICLE_SLOT_TAGS);
     case 1: return ftLinkShootSlot1(article, acc, WN_ARTICLE_SLOT_TAGS);
     case 2: return ftLinkShootSlot2(article, acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotShoot<wnLinkHookshot>(article, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotShoot<wnSimple>(article, WN_ARTICLE_SLOT_TAGS);
-    case 5: return wnArticleSlotShoot<wnSimple>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return shootSlot<wnLinkHookshot>(article, WN_ARTICLE_SLOT_TAGS);
+    case 4: return shootSlot<wnSimple>(article, WN_ARTICLE_SLOT_TAGS);
+    case 5: return shootSlot<wnSimple>(article, WN_ARTICLE_SLOT_TAGS);
     WN_ARTICLE_UNUSED_SLOT(6, true)
     FT_LINK_UNUSED_SLOTS(true)
     default: return false;
     }
 }
 
-template <class Sub, int N>
-inline bool ftLinkSlotDeactivate(Sub& pool) {
-    for (s32 i = 0; i < N; ++i) {
-        if (!static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i)).setDeactivateDescendant()) {
-            return false;
-        }
-    }
-    return true;
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
 }
 
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        if (!static_cast<soArticle&>(*FT_LINK_POOL(ftLinkBowPool).getInstanceAt(i)).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 4; ++i) {
-        if (!static_cast<soArticle&>(*FT_LINK_POOL(ftLinkBowArrowPool).getInstanceAt(i)).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        if (!static_cast<soArticle&>(*FT_LINK_POOL(ftLinkBoomerangPool).getInstanceAt(i)).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        if (!static_cast<soArticle&>(*FT_LINK_POOL(ftLinkHookshotPool).getInstanceAt(i)).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        if (!static_cast<soArticle&>(*FT_LINK_POOL(ftLinkSimple4Pool).getInstanceAt(i)).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        if (!static_cast<soArticle&>(*FT_LINK_POOL(ftLinkSimple5Pool).getInstanceAt(i)).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-template soArticle* soArticleMediatorImpl<ftLinkArticleList, ftLink>::generate(s32, soModuleAccesser*);
-template bool soArticleMediatorImpl<ftLinkArticleList, ftLink>::isGeneratable(soModuleAccesser*, s32);
-template s32 soArticleMediatorImpl<ftLinkArticleList, ftLink>::getActiveNum(soModuleAccesser*, s32);
-template s32 soArticleMediatorImpl<ftLinkArticleList, ftLink>::getGenerateMaxNum(s32);
-template bool soArticleMediatorImpl<ftLinkArticleList, ftLink>::shoot(soModuleAccesser*, soArticle*);
-template void soArticleMediatorImpl<ftLinkArticleList, ftLink>::deactivate();
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 7; }
 
-// HYPOTHESIS: the original returns 7. The type list has six pools.
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 7; }
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-template s32 soArticleMediatorImpl<ftLinkArticleList, ftLink>::getMediateNum();
-template void soArticleMediatorImpl<ftLinkArticleList, ftLink>::setAutoRecycle(bool);
-
-// Stand-in for the weak soResourceIdAccesser destructor. The unit does not emit it from the class itself yet.
-extern "C" void* __dt__20soResourceIdAccesserFv(void* p, s16 flags) {
-    if (p != 0 && flags > 0) {
-        ::operator delete(p);
-    }
-    return p;
-}
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftLinkArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

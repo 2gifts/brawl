@@ -6,6 +6,7 @@
 // The object classes come before the module headers: they only name soModuleAccesser (SO_ACC_FWD) and, for StageObject,
 // the event units (SO_EV_FWD). Include it first in a fighter main unit, before ft/builder/ft_dol_array_list.h.
 #define SO_ACC_FWD
+#define SO_RESOURCE_FWD
 #include <gf/gf_task.h>
 #include <so/so_null.h>
 #define SO_EV_FWD
@@ -43,11 +44,16 @@
 #include <ft/builder/ft_instance_pool_root.h>
 #include <so/status/so_status_uniq_process.h>
 #include <ut/ut_list.h>
+#undef SO_RESOURCE_FWD
+#include <so/resource/so_resource_module_impl.h>
 #include <so/so_suspend.h>
 #include <so/kinetic/so_kinetic_energy.h>
 #include <so/kinetic/so_kinetic_energy_null.h>
 #include <so/so_value_accesser.h>
 #include <wn/weapon.h>
+#ifdef FT_CLASS_ORDER_GRAVITY // Link and Toon Link: the gravity energy is defined here, before the other energies
+#include <ft/ft_kinetic_energy_gravity.h>
+#endif
 #include <so/sound/so_sound_3d_generator_accesser_impl.h>
 #include <ft/ft_area_module_impl.h>
 #include <ft/ft_status_uniq_process_gimmick.h>

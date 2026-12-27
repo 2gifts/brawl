@@ -1,13 +1,8 @@
 #pragma once
 
-// Toon Link's owned articles and the mediator that hands them out. Innermost pool is a wnSimple (id 5); outermost is the
-// bow (id 0). Unlike Link, the hookshot is id 4 and the second wnSimple id 3. The chain is a forward soLineHierarchy (Kirby's pattern) because that is the instance-pool spelling in
-// this REL. The bow has no module-accesser config, so it stays the opaque article; the boomerang, bow arrow and
-// hookshot are the real builders. WN_WEAPON_BUILDER, WN_ARTICLE_NATIVE_BUILDERS and WN_SHARED_ARRAYS_1 are set first,
-// as in ft_kirby.
-// HYPOTHESIS: the second template argument of soLineHierarchy is the unit tag below (the map truncates it). The pool
-// element types, the counts and the indices 5..0 are the ones in the module map. getMediateNum returns 7, not the
-// length of the type list.
+// Toon Link's articles (bow, arrows, boomerang, simple article, hookshot, simple article) and the mediator that hands them out. The
+// pools are chained base first (see include/wn/wn_article_pool.h); slot 6 of the mediator is an item (the bomb), not a pool.
+// HYPOTHESIS: the class names that are not in the type strings of the module.
 
 #include <wn/wn_article_pool.h>
 #include <ft/builder/ft_builder_transition.h>
@@ -32,18 +27,19 @@ public:
 // out-of-line copies), as in ft_snake_article_pools.h.
 #define WN_SIMPLE_COLOR_BLEND_BUILD_CONFIG soColorBlendModuleBuildConfig<-1, 0, soColorBlendModuleImpl>
 #define WN_SIMPLE_VISIBILITY_BUILDER soVisibilityModuleBuilder<soVisibilityModuleBuildConfig<soVisibilityModuleSimple, 1> >
-#define WN_TOON_LINK_HOOK_SHOT_FULL
-#define FT_TOONLINK_HOOK_SHOT_DTOR_OUT_OF_LINE
 WN_STATUS_PROC_VECTOR_ARG_CTOR(9);
-#include <wn/toonlink/wn_toon_link_hook_shot.h>
+// BYTES, link order: the type information of the articles comes out last class first.
+#define WN_TOON_LINK_BOW_FULL_BUILDER
+#include <wn/toon_link/wn_toon_link_bow.h>
 #define WN_TOON_LINK_BOW_ARROW_FULL_BUILDER
 #define FT_TOONLINK_BOW_ARROW_DTOR_EXTERNAL
 #include <wn/toon_link/wn_toon_link_bow_arrow.h>
 #define FT_TOONLINK_BOOMERANG_DTOR_EXTERNAL
 #include <wn/toonlink/wn_toon_link_boomerang.h>
-#define WN_TOON_LINK_BOW_FULL_BUILDER
-#include <wn/toon_link/wn_toon_link_bow.h>
 #include <wn/wn_simple.h>
+#define WN_TOON_LINK_HOOK_SHOT_FULL
+#define FT_TOONLINK_HOOK_SHOT_DTOR_OUT_OF_LINE
+#include <wn/toonlink/wn_toon_link_hook_shot.h>
 #pragma dont_inline off // it/it_gen_archive.h (reached through weapon.h) leaves dont_inline on for everything parsed after it
 
 // The fighter's own builders keep their out-of-line teardown (ft/builder/ft_builder_noinline.h).
@@ -51,17 +47,15 @@ WN_STATUS_PROC_VECTOR_ARG_CTOR(9);
 #undef WN_WEAPON_BUILDER
 #undef WN_SHARED_ARRAYS_1
 
-class ftToonLink;
-
-typedef soKindInfoGeneric<0, 41> ftToonLinkArticleKindInfo;
-typedef soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<5> > ftToonLinkSimple5Info;
-typedef soInstancePoolInfo<wnToonLinkHookShot, 1, wnInstanceHolder, soIntToType<4> > ftToonLinkHookShotInfo;
-typedef soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<3> > ftToonLinkSimple3Info;
-typedef soInstancePoolInfo<wnToonLinkBoomerang, 1, wnInstanceHolder, soIntToType<2> > ftToonLinkBoomerangInfo;
-typedef soInstancePoolInfo<wnToonLinkBowArrow, 4, wnInstanceHolder, soIntToType<1> > ftToonLinkBowArrowInfo;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_ToonLink> ftToonLinkArticleKindInfo;
 typedef soInstancePoolInfo<wnToonLinkBow, 1, wnInstanceHolder, soIntToType<0> > ftToonLinkBowInfo;
-
-// Innermost list entry is the highest id. The full list's first entry is the bow.
+typedef soInstancePoolInfo<wnToonLinkBowArrow, 4, wnInstanceHolder, soIntToType<1> > ftToonLinkBowArrowInfo;
+typedef soInstancePoolInfo<wnToonLinkBoomerang, 1, wnInstanceHolder, soIntToType<2> > ftToonLinkBoomerangInfo;
+typedef soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<3> > ftToonLinkSimple3Info;
+typedef soInstancePoolInfo<wnToonLinkHookShot, 1, wnInstanceHolder, soIntToType<4> > ftToonLinkHookShotInfo;
+typedef soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<5> > ftToonLinkSimple5Info;
 typedef soTypeList<ftToonLinkSimple5Info, soTypeListNullType> ftToonLinkArticleList5;
 typedef soTypeList<ftToonLinkHookShotInfo, ftToonLinkArticleList5> ftToonLinkArticleList4;
 typedef soTypeList<ftToonLinkSimple3Info, ftToonLinkArticleList4> ftToonLinkArticleList3;
@@ -69,49 +63,60 @@ typedef soTypeList<ftToonLinkBoomerangInfo, ftToonLinkArticleList3> ftToonLinkAr
 typedef soTypeList<ftToonLinkBowArrowInfo, ftToonLinkArticleList2> ftToonLinkArticleList1;
 typedef soTypeList<ftToonLinkBowInfo, ftToonLinkArticleList1> ftToonLinkArticleList;
 
-// Adapter unit tag so the 3-parameter soLineHierarchy specializes Toon Link's forward article pool chain while keeping
-// soInstancePool<Info, Parent, KindInfo, Index> as the base type.
-template <class Info, class Parent>
-struct ftToonLinkArticlePoolUnit;
+#include <ft/builder/ft_builder_article.h>
+#include <ft/ft_common_data_accesser.h>
 
-#define FT_TOONLINK_POOL_LEVEL(LIST, INFO, PARENT, INDEX)                                                          \
-    template <>                                                                                                \
-    class soLineHierarchy<LIST, ftToonLinkArticlePoolUnit, soInstancePoolRoot>                                    \
-        : public soInstancePool<INFO, PARENT, ftToonLinkArticleKindInfo, INDEX> {                                 \
-        typedef soInstancePool<INFO, PARENT, ftToonLinkArticleKindInfo, INDEX> Base;                              \
-    public:                                                                                                    \
-        soLineHierarchy(soModuleAccesser* acc) : Base(acc) { }                                                 \
-        ~soLineHierarchy() FT_TOONLINK_POOL_DTOR_ATTR { }                                                          \
-    };
+// The owner of the articles: category 0, the fighter kind.
+struct ftToonLinkArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftToonLinkArticleKind() {
+        kind = 0;
+        subKind = Fighter_ToonLink;
+    }
+};
 
-typedef soInstancePoolRoot ftToonLinkArticlePool5Parent;
-// BYTES: level 4's pool teardown calls the last level's hierarchy teardown, while every upper pool teardown
-// expands the hierarchy teardown of the level below it.
-#define FT_TOONLINK_POOL_DTOR_ATTR __attribute__((never_inline))
-FT_TOONLINK_POOL_LEVEL(ftToonLinkArticleList5, ftToonLinkSimple5Info, ftToonLinkArticlePool5Parent, 5)
-#undef FT_TOONLINK_POOL_DTOR_ATTR
-#define FT_TOONLINK_POOL_DTOR_ATTR
-typedef soLineHierarchy<ftToonLinkArticleList5, ftToonLinkArticlePoolUnit, soInstancePoolRoot> ftToonLinkArticlePool4Parent;
-FT_TOONLINK_POOL_LEVEL(ftToonLinkArticleList4, ftToonLinkHookShotInfo, ftToonLinkArticlePool4Parent, 4)
-typedef soLineHierarchy<ftToonLinkArticleList4, ftToonLinkArticlePoolUnit, soInstancePoolRoot> ftToonLinkArticlePool3Parent;
-FT_TOONLINK_POOL_LEVEL(ftToonLinkArticleList3, ftToonLinkSimple3Info, ftToonLinkArticlePool3Parent, 3)
-typedef soLineHierarchy<ftToonLinkArticleList3, ftToonLinkArticlePoolUnit, soInstancePoolRoot> ftToonLinkArticlePool2Parent;
-FT_TOONLINK_POOL_LEVEL(ftToonLinkArticleList2, ftToonLinkBoomerangInfo, ftToonLinkArticlePool2Parent, 2)
-typedef soLineHierarchy<ftToonLinkArticleList2, ftToonLinkArticlePoolUnit, soInstancePoolRoot> ftToonLinkArticlePool1Parent;
-FT_TOONLINK_POOL_LEVEL(ftToonLinkArticleList1, ftToonLinkBowArrowInfo, ftToonLinkArticlePool1Parent, 1)
-typedef soLineHierarchy<ftToonLinkArticleList1, ftToonLinkArticlePoolUnit, soInstancePoolRoot> ftToonLinkArticlePool0Parent;
-FT_TOONLINK_POOL_LEVEL(ftToonLinkArticleList, ftToonLinkBowInfo, ftToonLinkArticlePool0Parent, 0)
+// The holder of an arrow, the only one that is not expanded in the pool (there are four arrows).
+// BYTES, link order: a constructor in the class template comes out after the destructors of the sub pools.
+template <class KindInfo, class Id>
+class wnInstanceHolder<wnToonLinkBowArrow, KindInfo, Id> {
+public:
+    virtual ~wnInstanceHolder() { }
+private:
+    wnToonLinkBowArrow m_instance;
+public:
+    wnInstanceHolder(soModuleAccesser* acc) :
+        m_instance(Id::value, ftArticleBuildInfo(ftToonLinkArticleKind(), &acc->getHeapModule()),
+                   static_cast<const wnToonLinkBowArrowData*>(g_ftCommonDataAccesser.getWeaponData<wnToonLinkBowArrowData>(
+                       ftToonLinkArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))) { }
+    wnToonLinkBowArrow* getEnergy() { return &m_instance; }
+};
 
-#undef FT_TOONLINK_POOL_LEVEL
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftToonLinkArticleList5, soInstancePool, soInstancePoolRoot, ftToonLinkArticleKindInfo, 5> ftToonLinkSimple5Pool;
+typedef soLineHierarchy<ftToonLinkArticleList4, soInstancePool, soInstancePoolRoot, ftToonLinkArticleKindInfo, 4> ftToonLinkHookShotPool;
+typedef soLineHierarchy<ftToonLinkArticleList3, soInstancePool, soInstancePoolRoot, ftToonLinkArticleKindInfo, 3> ftToonLinkSimple3Pool;
+typedef soLineHierarchy<ftToonLinkArticleList2, soInstancePool, soInstancePoolRoot, ftToonLinkArticleKindInfo, 2> ftToonLinkBoomerangPool;
+typedef soLineHierarchy<ftToonLinkArticleList1, soInstancePool, soInstancePoolRoot, ftToonLinkArticleKindInfo, 1> ftToonLinkBowArrowPool;
+typedef soLineHierarchy<ftToonLinkArticleList, soInstancePool, soInstancePoolRoot, ftToonLinkArticleKindInfo, 0> ftToonLinkBowPool;
+typedef soInstancePool<ftToonLinkBowInfo, ftToonLinkBowArrowPool, ftToonLinkArticleKindInfo, 0> ftToonLinkBowLevel;
+typedef soInstancePool<ftToonLinkBowArrowInfo, ftToonLinkBoomerangPool, ftToonLinkArticleKindInfo, 1> ftToonLinkBowArrowLevel;
+typedef soInstancePool<ftToonLinkBoomerangInfo, ftToonLinkSimple3Pool, ftToonLinkArticleKindInfo, 2> ftToonLinkBoomerangLevel;
+typedef soInstancePool<ftToonLinkSimple3Info, ftToonLinkHookShotPool, ftToonLinkArticleKindInfo, 3> ftToonLinkSimple3Level;
+typedef soInstancePool<ftToonLinkHookShotInfo, ftToonLinkSimple5Pool, ftToonLinkArticleKindInfo, 4> ftToonLinkHookShotLevel;
+typedef soInstancePool<ftToonLinkSimple5Info, soInstancePoolRoot, ftToonLinkArticleKindInfo, 5> ftToonLinkSimple5Level;
 
-typedef soLineHierarchy<ftToonLinkArticleList, ftToonLinkArticlePoolUnit, soInstancePoolRoot> ftToonLinkArticlePools;
+// The founders of the slots, from the RTTI string.
+class ftToonLink;
+typedef soArticleMediatorAssignmentInfo<ftToonLink, soArticleMediatorAssignmentNull> ftToonLinkArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<ftToonLink, ftToonLink> ftToonLinkArticleAssignment1;
+typedef soTypeList<ftToonLinkArticleAssignment, soTypeList<ftToonLinkArticleAssignment1, soTypeList<ftToonLinkArticleAssignment1,
+    soTypeList<ftToonLinkArticleAssignment, soTypeList<ftToonLinkArticleAssignment, soTypeList<ftToonLinkArticleAssignment,
+    soTypeList<ftToonLinkArticleAssignment1, soTypeListNullType > > > > > > > ftToonLinkArticleAssignmentList;
 
-// One wnSimple level is the root vptr, the sub-pool vptr, the empty tail and the holder vptr, then the article.
-typedef soInstancePool<ftToonLinkSimple5Info, soInstancePoolRoot, ftToonLinkArticleKindInfo, 5> ftToonLinkSimple5Pool;
-static_assert(sizeof(ftToonLinkSimple5Pool) == 0x16D8, "Toon Link wnSimple pool level is the wrong size");
-static_assert(sizeof(wnToonLinkBow) == 0x14E4, "Toon Link bow article is the wrong size");
-static_assert(sizeof(wnToonLinkBowArrow) == 0x1FD8, "Toon Link bow arrow article is the wrong size");
-static_assert(sizeof(wnSimple) == 0x16C8, "Toon Link wnSimple article is the wrong size");
+// The item of slot 6 (the bomb): its item kind and how many may exist.
+template <int ItemKind, int Num>
+struct soArticleMediatorItemInfo { };
+typedef soTypeList<soArticleMediatorItemInfo<91, 2>, soTypeListNullType> ftToonLinkArticleItemList;
 
 // HYPOTHESIS: the helper of the generic article mediator that creates an item as an article of a slot (as in ft_snake).
 class BaseItem;
@@ -121,54 +126,79 @@ public:
     static soArticle* castArticle(BaseItem* item);
 };
 
-// HYPOTHESIS: soArticleMediatorImpl<PoolList, Founder>
-template <class PoolList, class Founder>
-class soArticleMediatorImpl : public soArticleMediator {
+// Counts the active articles of a slot with the counter functor (map: soEachCounter<...>::operator()(wnSimple&)).
+template <class Fn>
+struct ftToonLinkEachCounter {
+    Fn* m_fn;
+    s32 m_trueNum;
+    s32 m_falseNum;
+    ftToonLinkEachCounter(Fn* fn) : m_fn(fn), m_trueNum(0), m_falseNum(0) { }
+    template <class T>
+    bool operator()(T& instance) {
+        if (m_fn(&static_cast<soArticle&>(instance)) == true) {
+            ++m_trueNum;
+        } else {
+            ++m_falseNum;
+        }
+        return true;
+    }
+};
+
+template <int N, class Pool, class Mediator, int S, int L>
+inline s32 ftToonLinkSlotActiveNum(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
+    ftToonLinkEachCounter<bool(soArticle*)> counter(wnArticleIsActive);
+    for (s32 i = 0; i < N; ++i) {
+        ftToonLinkEachCounter<bool(soArticle*)>* c = &counter;
+        if (!(*c)(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) {
+            break;
+        }
+    }
+    return counter.m_trueNum;
+}
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftToonLinkArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    // Public: the slot helpers in ft_toonlink.cpp read the pool chain from the mediator itself.
-    ftToonLinkArticlePools m_pools;
-    bool m_autoRecycle;
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
+    ftToonLinkBowPool m_pools;
+private:
+    u8 m_autoRecycle;
+public:
     soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~soArticleMediatorImpl();
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return ftToonLinkSlotActiveNum<Pool::Num, Pool>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
-    ftToonLinkArticlePools& getPools() { return m_pools; }
 };
-typedef soArticleMediatorImpl<ftToonLinkArticleList, ftToonLink> ftToonLinkArticleMediator;
+typedef soArticleMediatorImpl<ftToonLinkArticleList, ftToonLinkArticleAssignmentList, ftToonLinkArticleKindInfo, ftToonLinkArticleItemList>
+    ftToonLinkArticleMediator;
 
-// HYPOTHESIS: selected mediator wrapper. No vptr of its own: the mediator's two bases start at the front of it.
-template <class Mediator>
-class soSelectInstanceHolder<Mediator, soArticleMediatorNull> {
-    Mediator m_mediator;
-public:
-    soSelectInstanceHolder(soModuleAccesser* acc) : m_mediator(acc) { }
-    ~soSelectInstanceHolder();
-    soArticleMediator* getMediator() { return &m_mediator; }
-};
-
-// HYPOTHESIS: soGenerateArticleManageModuleBuilder<Mediator, N>. The article arrays have room for 8.
-template <class Mediator, int N>
-class soGenerateArticleManageModuleBuilder {
-    soArrayVector<soArticle*, N> m_articles;
-    soArrayVector<soArticleEventObserver, N> m_observers;
-    soSelectInstanceHolder<Mediator, soArticleMediatorNull> m_mediator;
-    soGenerateArticleManageModuleImpl m_module;
-public:
-    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc);
-    ~soGenerateArticleManageModuleBuilder();
-    void* getModule() { return &m_module; }
-    soArticleMediator* getMediator() { return m_mediator.getMediator(); }
-};
-
+// The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 8);
 
-typedef soGenerateArticleManageModuleBuilder<ftToonLinkArticleMediator, 8> ftToonLinkArticleManageModuleBuilder;
-static_assert(sizeof(soArrayVector<soArticle*, 8>) == 0x2C, "Toon Link article pointer array is the wrong size");
-static_assert(sizeof(soArrayVector<soArticleEventObserver, 8>) == 0x8C, "Toon Link article observer array is the wrong size");
+typedef wnArticleManageModuleBuilder<ftToonLinkArticleMediator, 8> ftToonLinkArticleManageModuleBuilder;
 static_assert(sizeof(ftToonLinkArticleManageModuleBuilder) == 0x11CE4, "Toon Link article manage builder layout is wrong");
