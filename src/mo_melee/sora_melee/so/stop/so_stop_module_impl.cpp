@@ -196,7 +196,7 @@ bool soStopModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mod
     return false;
 }
 
-s32 soStopModuleImpl::getHitStopFrame() {
+s32 soStopModuleImpl::getHitStopFrame(float power, float mul) {
     return 0;
 }
 
