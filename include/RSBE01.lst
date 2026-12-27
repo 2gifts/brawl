@@ -41455,8 +41455,13 @@ CC008000:WGPIPE
 27,5,44950:__vt__72soArrayVector<52soInstanceUnitFullProperty<P21soStatusEventObserver>,16>
 27,5,44A68:__vt__44soEventUnitWrapper<22soGimmickEventObserver>
 27,5,44A90:__vt__34soArrayVector<15soLogAttackInfo,9>
+27,5,44B78:__RTTI__34soArrayVector<15soLogAttackInfo,9>
+27,5,44BD8:__RTTI__40soArrayVectorAbstract<15soLogAttackInfo>
+27,5,44C18:__RTTI__26soArray<15soLogAttackInfo>
 27,5,44C60:__RTTI__38soArrayContractible<15soLogAttackInfo>
+27,5,44C98:__RTTI__31soArrayFixed<15soLogAttackInfo>
 27,5,44CA0:__vt__35soArrayVector<15soLogAttackInfo,10>
+27,5,44D88:__RTTI__35soArrayVector<15soLogAttackInfo,10>
 27,5,45730:__vt__21wnKineticEnergyNormal
 27,5,457C0:__RTTI__21wnKineticEnergyNormal
 27,5,457C8:__vt__19wnKineticModuleImpl
