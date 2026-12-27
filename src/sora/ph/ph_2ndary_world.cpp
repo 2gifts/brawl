@@ -1658,16 +1658,20 @@ ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionLevel(const clSegmen
     return result;
 }
 
+static inline float getSmaller(float a, float b) {
+    return nw4r::math::FSelect(a - b, b, a);
+}
+
+static inline float getLarger(float a, float b) {
+    return nw4r::math::FSelect(a - b, a, b);
+}
+
 // HYPOTHESIS: an inline box test (pos within the box spanned by the segment's ends), written once per crossing.
 static inline bool isInSegmentBox(const clSegment2D* seg, const Vec2f& pos) {
-    float x1 = seg->m_p1Pos.m_x;
-    float x0 = seg->m_p0Pos.m_x;
-    float y1 = seg->m_p1Pos.m_y;
-    float y0 = seg->m_p0Pos.m_y;
-    float minX = nw4r::math::FSelect(x0 - x1, x1, x0);
-    float minY = nw4r::math::FSelect(y0 - y1, y1, y0);
-    float maxX = nw4r::math::FSelect(x0 - x1, x0, x1);
-    float maxY = nw4r::math::FSelect(y0 - y1, y0, y1);
+    float minX = getSmaller(seg->m_p0Pos.m_x, seg->m_p1Pos.m_x);
+    float minY = getSmaller(seg->m_p0Pos.m_y, seg->m_p1Pos.m_y);
+    float maxX = getLarger(seg->m_p0Pos.m_x, seg->m_p1Pos.m_x);
+    float maxY = getLarger(seg->m_p0Pos.m_y, seg->m_p1Pos.m_y);
     if (minX <= pos.m_x && pos.m_x <= maxX && minY <= pos.m_y && pos.m_y <= maxY) {
         return true;
     }
