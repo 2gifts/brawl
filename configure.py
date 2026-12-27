@@ -2235,7 +2235,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_ness/ft_ness_status_uniq_process_special_hi_reflect.cpp"),
             Object(Matching, "mo_fighter/ft_ness/ft_ness_status_uniq_process_special_lw.cpp"),
             Object(Matching, "mo_fighter/ft_ness/ft_ness_status_uniq_process_special_lw_hold.cpp"),
-            Object(NonMatching, "mo_fighter/ft_ness/ft_ness.cpp"),
+            Object(Matching, "mo_fighter/ft_ness/ft_ness.cpp"),
         ],
     },
     {
