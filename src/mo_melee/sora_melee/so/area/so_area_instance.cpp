@@ -13,7 +13,7 @@
 #include <st/st_area_manager.h>
 #include <types.h>
 
-void getScalingFactor(Matrix* matrix, Vec3f* scale); // main binary, name unknown
+void getScalingFactor(const Matrix* matrix, Vec3f* scale); // main binary, name unknown
 
 soAreaInstance::soAreaInstance() : m_data(NULL), m_area(NULL), m_enableFrame(-1), m_isEnable(0), m_isCreated(0), m_isWindSet(0), m_isCenterX0(0) { }
 

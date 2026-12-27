@@ -6753,7 +6753,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_ness_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_ness_kinetic_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_no_reaction_module.cpp"),
-            Object(Matching, "mo_melee/sora_melee/st/st_class_info.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/st/st_class_info.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/catch/so_catch_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_log_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_air_lasso_common.cpp"),
