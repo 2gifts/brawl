@@ -1606,7 +1606,6 @@ extern "C" void __ct__5Vec2fFff(float*, float, float);
 extern "C" void reqSummonsEffect__6ftPopoFv();
 extern "C" const float lbl_105_rodata_8;
 extern "C" const float lbl_105_rodata_10;
-extern ftManager* g_ftManager;
 
 inline int getSelfEntry(int otherTask, const s32& selfTask, int& entry,
                         int* taskCopy = 0) {
