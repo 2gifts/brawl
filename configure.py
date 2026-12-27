@@ -1866,7 +1866,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_dedede/ft_dedede_status_uniq_process_special_waddledee_throw.cpp"),
             Object(Matching, "mo_fighter/ft_dedede/ft_dedede_status_uniq_process_special_waddledee_throw_pickup.cpp"),
             Object(Matching, "mo_fighter/ft_dedede/ft_dedede_status_uniq_process_final.cpp"),
-            Object(NonMatching, "mo_fighter/ft_dedede/ft_dedede.cpp"),
+            Object(Matching, "mo_fighter/ft_dedede/ft_dedede.cpp"),
             Object(NonMatching, "mo_fighter/ft_dedede/ft_dedede_waddledee_search_impl.cpp"),
             Object(NonMatching, "mo_fighter/ft_dedede/ft_dedede_waddledee_pick_transactor_impl.cpp"),
         ],
