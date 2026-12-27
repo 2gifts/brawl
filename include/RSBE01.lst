@@ -18071,7 +18071,7 @@ CC008000:WGPIPE
 27,1,408BC:extractAnimCmdArg__27soCollisionAttackModuleImplF16soGeneralFlag<b>P16soModuleAccesserP41soArrayContractibleTable<C12acCmdArgConv>PUlPUlP21soCollisionAttackData
 27,1,410F0:extractAnimCmdArg__27soCollisionAttackModuleImplF16soGeneralFlag<b>P16soModuleAccesserP41soArrayContractibleTable<C12acCmdArgConv>P21soCollisionAttackData
 27,1,41244:fn_27_41244__F16soGeneralFlag<b>P9acAnimCmdP21soCollisionAttackDataPUlPUlP16soModuleAccesser
-27,1,41310:extractAnimCmd__27soCollisionAttackModuleImplFP9acAnimCmdP21soCollisionAttackDataPUlPUlP16soModuleAccesser
+27,1,41310:extractAnimCmd__27soCollisionAttackModuleImplF16soGeneralFlag<b>P9acAnimCmdP21soCollisionAttackDataPUlPUlP16soModuleAccesser
 27,1,4139C:renderDebug__27soCollisionAttackModuleImplFv
 27,1,413A0:setRestrict__27soCollisionAttackModuleImplFb
 27,1,413B0:getCollision__27soCollisionAttackModuleImplFv
@@ -39278,6 +39278,7 @@ CC008000:WGPIPE
 27,1,394B54:processFixPosition__18wnPokeTrainerFinalFv
 27,1,394E64:getFinalPokemonPos__18wnPokeTrainerFinalFi
 27,1,395020:notifyEventCollisionAttackCheck__18wnPokeTrainerFinalFUl
+27,1,395028:notifyEventAnimCmd__18wnPokeTrainerFinalFP9acAnimCmdP16soModuleAccesseri
 27,1,3955B0:getParamFloat__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll
 27,1,3955D0:getParamInt__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll
 27,1,3955F0:getParamIndefinite__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll
@@ -88841,6 +88842,7 @@ CC008000:WGPIPE
 116,1,1DC18:__dt__107wnArticlePool<20wnPokeFushigisouSeed,3,65wnArticleHierarchy<20wnPokeFushigisouVine,1,18soInstancePoolRoot>>Fv
 116,1,1DC88:__dt__42wnArticleSubPool<20wnPokeFushigisouSeed,3>Fv
 116,1,1DCF4:__dt__39wnArticleHolder<20wnPokeFushigisouSeed>Fv
+116,1,1DD54:__dt__20wnPokeFushigisouSeedFv
 116,1,1E0EC:__dt__42wnArticleSubPool<20wnPokeFushigisouSeed,2>Fv
 116,1,1E158:__dt__42wnArticleSubPool<20wnPokeFushigisouSeed,1>Fv
 116,1,1E1B8:__dt__65wnArticleHierarchy<20wnPokeFushigisouVine,1,18soInstancePoolRoot>Fv
