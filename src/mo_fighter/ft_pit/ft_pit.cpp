@@ -156,13 +156,10 @@ struct ftPitArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_149064(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1490FC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1491AC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPitBow, wnPitBowData, 0, ftPitArticleKind, fn_27_149064)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPitParthena, wnPitParthenaData, 2, ftPitArticleKind, fn_27_1491AC)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPitBow, wnPitBowData, 0, ftPitArticleKind, getWeaponData100)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPitParthena, wnPitParthenaData, 2, ftPitArticleKind, getWeaponData103)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
@@ -192,7 +189,7 @@ ftPitArticleMediator::~ftPitArticleMediator() { }
 s32 ftPitArticleMediator::getMediateNum() { return 3; }
 void ftPitArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
 
-FT_DEFINE_ARTICLE_HOLDER(, wnPitBowArrow, wnPitBowArrowData, 1, ftPitArticleKind, fn_27_1490FC)
+FT_DEFINE_ARTICLE_HOLDER(, wnPitBowArrow, wnPitBowArrowData, 1, ftPitArticleKind, getWeaponData101)
 #ifdef WN_PIT_IKARUS_FULL_BUILDER
 // The weak Final Smash teardown is emitted by this unit (native 0x5024, right after the Parthena holder chain).
 wnPitParthena::~wnPitParthena() { }

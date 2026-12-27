@@ -375,11 +375,10 @@ struct ftDededeArticleKind : wnArticleKindInfo {
 };
 
 // The data block of the star missile comes from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_148910(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnDededeStar, const wnDededeStarData, 0, ftDededeArticleKind, getWeaponData<wnDededeStarData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnDededeJethammer, const wnDededeJethammerData, 1, ftDededeArticleKind, getWeaponData<wnDededeJethammerData>)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnDededeStarmissile, wnDededeStarmissileData, 2, ftDededeArticleKind, fn_27_148910)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnDededeStarmissile, wnDededeStarmissileData, 2, ftDededeArticleKind, getWeaponData66)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnDededeWaddledooBeam, const wnDededeWaddledooBeamData, 3, ftDededeArticleKind, getWeaponData<wnDededeWaddledooBeamData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnDededeFollower, const wnDededeFollowerData, 4, ftDededeArticleKind, getWeaponData<wnDededeFollowerData>)
 

@@ -269,8 +269,6 @@ typedef soKindInfoGeneric<2, 93> wnPeachKinopioKindInfo;
 typedef soInstancePoolInfo<wnPeachKinopioSpore, 6, wnInstanceHolder, soIntToType<0> > wnPeachKinopioSporePoolInfo;
 typedef soTypeList<wnPeachKinopioSporePoolInfo, soTypeListNullType> wnPeachKinopioSporePoolList;
 
-extern "C" void* fn_27_148FE4(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-
 #ifdef WN_PEACH_KINOPIO_TOAD_UNIT
 // BYTES: in the Toad unit the parameter block, the data block and the parameter accesser are defined here, ahead of the
 // spore holder: MWCC emits the unit's vtables in reverse order of class definition, and the original has the accesser's
@@ -310,7 +308,7 @@ public:
     wnInstanceHolder(soModuleAccesser* acc) :
         m_instance(0, BuildInfo(&owner(acc).getKindInfo(), &acc->getHeapModule()),
                    static_cast<const wnPeachKinopioSporeData*>(
-                       fn_27_148FE4(&g_ftCommonDataAccesser, ownerFighterKind(owner(acc)), &DataFlag(false).value))) { }
+                       g_ftCommonDataAccesser.getWeaponData99(static_cast<ftKind>(ownerFighterKind(owner(acc))), &DataFlag(false).value))) { }
     wnPeachKinopioSpore* getEnergy() { return &m_instance; }
     wnPeachKinopioSpore* getInstance() { return &m_instance; }
 private:

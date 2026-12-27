@@ -398,10 +398,9 @@ struct ftGameWatchArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_149844(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Every article of the fighter is built from the data of the fighter kind.
-FT_DEFINE_ARTICLE_HOLDER(, wnGameWatchSausage, wnGameWatchSausageData, 0, ftGameWatchArticleKind, fn_27_149844)
+FT_DEFINE_ARTICLE_HOLDER(, wnGameWatchSausage, wnGameWatchSausageData, 0, ftGameWatchArticleKind, getWeaponData135)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnGameWatchRescue, const wnGameWatchRescueData, 1, ftGameWatchArticleKind, getWeaponData<wnGameWatchRescueData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnGameWatchParachute, const wnGameWatchParachuteData, 2, ftGameWatchArticleKind, getWeaponData<wnGameWatchParachuteData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnGameWatchPanel, const wnGameWatchPanelData, 3, ftGameWatchArticleKind, getWeaponData<wnGameWatchPanelData>)

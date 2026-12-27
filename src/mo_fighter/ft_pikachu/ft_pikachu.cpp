@@ -127,14 +127,12 @@ struct ftPikachuArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_148050(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1480CC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 #include <ft/builder/ft_builder_article.h>
-FT_DEFINE_ARTICLE_HOLDER(, wnPikachuThunderJolt, wnPikachuThunderJoltData, 0, ftPikachuArticleKind, fn_27_148050)
+FT_DEFINE_ARTICLE_HOLDER(, wnPikachuThunderJolt, wnPikachuThunderJoltData, 0, ftPikachuArticleKind, getWeaponData30)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPikachuCloud, const wnPikachuCloudData, 1, ftPikachuArticleKind, getWeaponData<wnPikachuCloudData>)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnPikachuVortex, const wnPikachuVortexData, 2, ftPikachuArticleKind, getWeaponData<wnPikachuVortexData>)
-FT_DEFINE_ARTICLE_HOLDER(, wnPikachuThunder, wnPikachuThunderData, 3, ftPikachuArticleKind, fn_27_1480CC)
+FT_DEFINE_ARTICLE_HOLDER(, wnPikachuThunder, wnPikachuThunderData, 3, ftPikachuArticleKind, getWeaponData31)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 

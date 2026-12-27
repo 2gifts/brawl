@@ -2923,7 +2923,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_change_succeed_work.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_null.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_data_provider.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_common_data_accesser.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_common_data_accesser.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_value_accesser.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_param_customize_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_area_module_impl.cpp"),

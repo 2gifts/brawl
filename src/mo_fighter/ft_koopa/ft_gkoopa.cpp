@@ -343,9 +343,8 @@ struct ftGKoopaArticleKind : wnArticleKindInfo {
 };
 
 // The data block of the breath comes from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_1497CC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
-FT_DEFINE_ARTICLE_HOLDER(, wnGKoopaBreath, wnGKoopaBreathData, 0, ftGKoopaArticleKind, fn_27_1497CC)
+FT_DEFINE_ARTICLE_HOLDER(, wnGKoopaBreath, wnGKoopaBreathData, 0, ftGKoopaArticleKind, getWeaponData132)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 

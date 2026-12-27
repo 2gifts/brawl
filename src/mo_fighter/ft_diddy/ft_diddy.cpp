@@ -377,7 +377,6 @@ struct ftDiddyArticleBuildInfo : wnArticleBuildInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_1489B8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Every article of the fighter is built from the data of the fighter kind; the data lookup is called in the argument
 // list, after the descriptor (as in ft_fox.cpp). The Explosion holder is spliced into the article manage builder.
@@ -386,7 +385,7 @@ extern "C" void* fn_27_1489B8(const ftCommonDataAccesser* accesser, s32 subKind,
         m_instance(ID, ftDiddyArticleBuildInfo(ftDiddyArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
                    DATA_LOOKUP(ftDiddyArticleKind().getSubKind(), &ftDiddyArticleDataTag().get().m_resourceGroup)) { }
 
-#define FT_DIDDY_GUN_DATA(kind, group) static_cast<const wnDiddyGunData*>(fn_27_1489B8(&g_ftCommonDataAccesser, kind, group))
+#define FT_DIDDY_GUN_DATA(kind, group) static_cast<const wnDiddyGunData*>(g_ftCommonDataAccesser.getWeaponData68(static_cast<ftKind>(kind), group))
 #define FT_DIDDY_BARREL_DATA(kind, group) g_ftCommonDataAccesser.getWeaponData<wnDiddyBarrelData>(kind, group)
 #define FT_DIDDY_PEANUTS_DATA(kind, group) g_ftCommonDataAccesser.getWeaponData<wnDiddyPeanutsData>(kind, group)
 #define FT_DIDDY_EXPLOSION_DATA(kind, group) g_ftCommonDataAccesser.getWeaponData<wnDiddyExplosionData>(kind, group)

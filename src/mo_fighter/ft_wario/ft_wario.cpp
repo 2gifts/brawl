@@ -260,21 +260,16 @@ struct ftWarioArticleKind : wnArticleKindInfo {
     }
 };
 
-extern "C" void* fn_27_14948C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1494BC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-
 template <>
 inline wnInstanceHolder<wnWarioBike, ftWarioArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0, ftArticleBuildInfo(ftWarioArticleKind(), &acc->getHeapModule()),
-               static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
-                                                               ftWarioArticleKind().getSubKind(),
+               static_cast<const wnWarioBikeData*>(g_ftCommonDataAccesser.getWeaponData117(static_cast<ftKind>(ftWarioArticleKind().getSubKind()),
                                                                &ftArticleDataFlags().get().resourceGroup))) { }
 
 template <>
 inline wnInstanceHolder<wnWarioGarlic, ftWarioArticleKindInfo, soIntToType<1> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(1, ftArticleBuildInfo(ftWarioArticleKind(), &acc->getHeapModule()),
-               static_cast<const wnWarioGarlicData*>(fn_27_1494BC(&g_ftCommonDataAccesser,
-                                                                 ftWarioArticleKind().getSubKind(),
+               static_cast<const wnWarioGarlicData*>(g_ftCommonDataAccesser.getWeaponData118(static_cast<ftKind>(ftWarioArticleKind().getSubKind()),
                                                                  &ftArticleDataFlags().get().resourceGroup))) { }
 
 #pragma dont_inline on
