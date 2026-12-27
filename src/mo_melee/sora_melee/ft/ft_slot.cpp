@@ -28,7 +28,7 @@ void fn_27_1220DC(ftSlotManager* manager, int slotNo, int kirbySlotNo, int type,
 }
 
 // The Alloys (every one of them shares the slots from the fifth on).
-static inline const bool isZako(gmCharacterKind kind) {
+static inline const bool isZako(const gmCharacterKind& kind) {
     bool result = false;
     if (kind >= Character_Zako_Boy && kind <= Character_Zako_Ball) {
         result = true;
@@ -219,7 +219,7 @@ void ftSlot::load(int no, u32 flags, bool p3) {
             if ((int)flags & 0x12) {
                 loaded |= g_ftDataProvider->reqMask(m_instances[no].m_kind, m_slotNo, m_slotNo, flags & 0x12, m_costumeId, getFlexHeap0(g_ftSlotManager, unk170), m_resourceHeapType, p3);
             }
-            loaded |= g_ftDataProvider->reqMask(m_instances[no].m_kind, m_slotNo, m_slotNo, flags & ~0x13, m_costumeId, m_resourceHeapType, m_resourceHeapType, isZako(m_characterKind) != true);
+            loaded |= g_ftDataProvider->reqMask(m_instances[no].m_kind, m_slotNo, m_slotNo, flags & ~0x13, m_costumeId, m_resourceHeapType, m_resourceHeapType, isZako(m_characterKind) == true ? false : true);
             unk4 = 1;
         }
         m_instances[no].m_flags = loaded;
@@ -298,8 +298,8 @@ static inline int searchZakoSlot(ftSlotManager* manager, gmCharacterKind kind, i
 
 void ftSlot::loadBootResource2ndary(int no) {
     gmCharacterKind kind = m_characterKind;
-    if (isZako(m_characterKind) == true) {
-        if (searchZakoSlot(g_ftSlotManager, kind, no, 0x140) != -1) {
+    if (isZako(kind) == true) {
+        if (searchZakoSlot(g_ftSlotManager, m_characterKind, no, 0x140) != -1) {
             return;
         }
     }
