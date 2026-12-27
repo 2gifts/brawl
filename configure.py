@@ -6697,6 +6697,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_work_manage_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_slope_module_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_manager.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/ft/ft_manager_part2.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/cl/cl_collision.cpp"),
             Object(Matching, "mo_melee/sora_melee/cl/cl_util.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/cl/cl_capsule.cpp"),
