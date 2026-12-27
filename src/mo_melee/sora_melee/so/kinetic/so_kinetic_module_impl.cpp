@@ -6,7 +6,6 @@
 #define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
 #define SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS
 #define SO_GROUND_MODULE_IMPL_CTOR // the copied argument list tests its own pointer
-#define SO_VALUE_ACCESSER_8B574
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
 #include <so/anim/so_anim_cmd_arg_list.h>
 #include <so/kinetic/so_kinetic_module_impl.h>

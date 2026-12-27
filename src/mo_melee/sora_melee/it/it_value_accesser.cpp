@@ -1,26 +1,31 @@
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST // BYTES: the direction to the target loads its four halves into f0-f3
+#include <ft/fighter.h>
+#include <ft/ft_external_value_accesser.h>
+#include <gf/gf_task.h>
 #include <it/it_extend_param_accesser.h>
 #include <it/it_resource_module_impl.h>
 #include <it/it_value_accesser.h>
 #include <it/item.h>
-#include <types.h>
+#include <it/kinetic/it_kinetic_module_impl.h>
+#include <math.h>
+#include <so/damage/so_damage_module_impl.h>
+#include <so/kinetic/so_kinetic_module_impl.h>
+#include <so/link/so_link_module_impl.h>
+#include <so/motion/so_motion_module_impl.h>
+#include <so/posture/so_posture_module_simple.h>
+#include <so/so_external_value_accesser.h>
 #include <so/so_module_accesser.h>
 #include <so/so_world.h>
 #include <so/work/so_work_manage_module_impl.h>
-#include <so/kinetic/so_kinetic_module_impl.h>
-#include <so/motion/so_motion_module_impl.h>
-#include <so/damage/so_damage_module_impl.h>
-#include <so/posture/so_posture_module_simple.h>
-#include <it/kinetic/it_kinetic_module_impl.h>
-#include <math.h>
+#include <types.h>
 
-// Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
-extern "C" {
-
-} // extern "C"
+extern itExtendParamAccesser g_itExtendParamAccesser;
 
 itValueAccesser::itValueAccesser() : soValueAccesser(4) { }
 
-itValueAccesser::~itValueAccesser() { }
+itExtendParamAccesser* itValueAccesser::getExtendParamAccesser(soModuleAccesser* moduleAccesser) {
+    return &g_itExtendParamAccesser;
+}
 
 // The length of a vector with z squared added last, as the target distance is measured.
 static inline float itValueLength(const Vec3f& v) {
@@ -35,67 +40,58 @@ static inline float itValueLength(const Vec3f& v) {
 
 // Ids below 1000 are the common ones. The target position is the one the item's AI keeps in its float work
 // (0x11000007, 0x11000008).
-float itValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+float itValueAccesser::getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32 id, u32 index) {
     s32 kind = id;
     if (kind <= 999) {
         return soValueAccesser::getVariableFloatCore(moduleAccesser, id, index);
     }
-    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    soWorkManageModule& work = moduleAccesser.getWorkManageModule();
     switch (kind) {
     case Var_Float_Kinetic_Energy_AI_Move_Speed_X:
-        return moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_x;
+        return moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_x;
     case Var_Float_Kinetic_Energy_AI_Move_Speed_Y: {
-        float speedY = moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_y;
-        if (moduleAccesser->getKineticModule().getEnergy(2)->isEnable()) {
-            speedY += moduleAccesser->getKineticModule().getEnergy(2)->getSpeed().m_y;
+        float speedY = moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_y;
+        if (moduleAccesser.getKineticModule().getEnergy(2)->isEnable()) {
+            speedY += moduleAccesser.getKineticModule().getEnergy(2)->getSpeed().m_y;
         }
         return speedY;
     }
     case Var_Float_Kinetic_Sum_Speed:
-    {
-        soKineticModule& kinetic = moduleAccesser->getKineticModule();
-        return kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1)).length();
-    }
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).length();
     case Var_Float_Kinetic_Sum_Speed_X:
-    {
-        soKineticModule& kinetic = moduleAccesser->getKineticModule();
-        return kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
-    }
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
     case Var_Float_Kinetic_Sum_Speed_Y:
-    {
-        soKineticModule& kinetic = moduleAccesser->getKineticModule();
-        return kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
-    }
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
     case Var_Float_Motion_Trans_Move_Speed_X:
-        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_z * moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getMotionModule().getTransMoveSpeed().m_z * moduleAccesser.getPostureModule().getLr();
     case Var_Float_Motion_Trans_Move_Speed_Y:
-        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_y;
+        return moduleAccesser.getMotionModule().getTransMoveSpeed().m_y;
     case Var_Float_Target_Dist: {
-        Vec3f dist = moduleAccesser->getPostureModule().getPos();
+        Vec3f dist = moduleAccesser.getPostureModule().getPos();
         dist.m_x -= work.getFloat(0x11000007);
         dist.m_y -= work.getFloat(0x11000008);
         dist.m_z = 0.0f;
         return itValueLength(dist);
     }
     case Var_Float_Target_Dist_X_Abs: {
-        float posX = moduleAccesser->getPostureModule().getPos().m_x;
+        float posX = moduleAccesser.getPostureModule().getPos().m_x;
         double distX = fabs(work.getFloat(0x11000007) - posX);
         return distX;
     }
     case Var_Float_Target_Dist_Y_Abs: {
-        float posY = moduleAccesser->getPostureModule().getPos().m_y;
+        float posY = moduleAccesser.getPostureModule().getPos().m_y;
         double distY = fabs(work.getFloat(0x11000008) - posY);
         return distY;
     }
     case Var_Float_Target_Dist_X: {
-        soPostureModule& posture = moduleAccesser->getPostureModule();
+        soPostureModule& posture = moduleAccesser.getPostureModule();
         float posX = posture.getPos().m_x;
         float distX = work.getFloat(0x11000007) - posX;
         float lr = posture.getLr();
         return lr * distX;
     }
     case Var_Float_Target_Dist_Y: {
-        float posY = moduleAccesser->getPostureModule().getPos().m_y;
+        float posY = moduleAccesser.getPostureModule().getPos().m_y;
         return work.getFloat(0x11000008) - posY;
     }
     case Var_Float_Target_Dist_X_Norm:
@@ -103,8 +99,7 @@ float itValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
     case Var_Float_Target_Dist_Z_Norm: {
         float targetY = work.getFloat(0x11000008);
         Vec3f dir(work.getFloat(0x11000007), targetY, 0.0f);
-        // BYTES: the position is a temporary in the call (its stack slot follows the source order of the temporaries).
-        Vec3fSub(&dir, &dir, &moduleAccesser->getPostureModule().getPos());
+        Vec3fSub(&dir, &dir, &moduleAccesser.getPostureModule().getPos());
         dir.normalize();
         if (kind == Var_Float_Target_Dist_X_Norm) {
             return dir.m_x;
@@ -114,35 +109,36 @@ float itValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
         return dir.m_z;
     }
     case Var_Float_Kinetic_Energy_AI_Rot_X:
-        return moduleAccesser->getKineticModule().getEnergy(5)->getRotation().m_x;
+        return moduleAccesser.getKineticModule().getEnergy(5)->getRotation().m_x;
     case Var_Float_Kinetic_Energy_AI_Rot_Y:
-        return moduleAccesser->getKineticModule().getEnergy(5)->getRotation().m_y;
+        return moduleAccesser.getKineticModule().getEnergy(5)->getRotation().m_y;
     case Var_Float_Kinetic_Energy_AI_Rot_Z:
-        return moduleAccesser->getKineticModule().getEnergy(5)->getRotation().m_z;
+        return moduleAccesser.getKineticModule().getEnergy(5)->getRotation().m_z;
     case Var_Float_Damage_Log_Lr:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_lr;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_lr;
     case Var_Float_Damage_Log_Speed_Lr:
-        if (moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_x < 0.0f) {
+        if (moduleAccesser.getDamageModule().getDamageLog()->m_speed.m_x < 0.0f) {
             return -1.0f;
         }
-        if (moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_x > 0.0f) {
+        if (moduleAccesser.getDamageModule().getDamageLog()->m_speed.m_x > 0.0f) {
             return 1.0f;
         }
-        return -moduleAccesser->getDamageModule().getDamageLog()->m_lr;
+        return -moduleAccesser.getDamageModule().getDamageLog()->m_lr;
     case Var_Float_Damage_Log_Reaction:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_reaction;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_reaction;
     case Var_Float_Damage_Log_Angle:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_angle;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_angle;
     case Var_Float_Damage_Log_Frame:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_frame;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_frame;
     case Var_Float_Damage_Log_Speed_X:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_x;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_speed.m_x;
     case Var_Float_Damage_Log_Speed_Y:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_y;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_speed.m_y;
     case Var_Float_Damage_Log_Damage_Add:
-        return moduleAccesser->getDamageModule().getDamageLog()->m_damageAdd;
+        return moduleAccesser.getDamageModule().getDamageLog()->m_damageAdd;
     case Var_Float_Kinetic_Slope_Angle:
-        return dynamic_cast<itKineticModuleImpl&>(moduleAccesser->getKineticModule()).getSlopeAngle(moduleAccesser, 8);
+        return dynamic_cast<itKineticModuleImpl&>(moduleAccesser.getKineticModule()).getSlopeAngle(
+            const_cast<soModuleAccesser*>(&moduleAccesser), 8);
     case Var_Float_World_Scale_Pos_Z:
         // HYPOTHESIS: soWorld's third word is the world scale.
         if (g_soWorld->m_8 < 0.1f) {
@@ -153,14 +149,126 @@ float itValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
     return 0.0f;
 }
 
-extern itExtendParamAccesser g_itExtendParamAccesser;
-extern "C" itExtendParamAccesser& fn_27_2BF65C();
-extern const float lbl_27_rodata_5FD8[6];
-extern const float lbl_27_rodata_5FF0[2];
+int itValueAccesser::getVariableIntCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+    s32 kind = id;
+    if (kind <= 20999) {
+        return soValueAccesser::getVariableIntCore(moduleAccesser, id, index);
+    }
+    BaseItem& item = dynamic_cast<BaseItem&>(moduleAccesser->getStageObject());
+    switch (kind) {
+    case Var_Int_Create_Owner_Item_Kind: {
+        u32 ownerId = item.m_createOwnerTaskId;
+        if (ownerId != -1) {
+            gfTask* task = gfTask::getTask(ownerId);
+            BaseItem* owner = task ? dynamic_cast<BaseItem*>(task) : NULL;
+            if (owner) {
+                return owner->m_kind;
+            }
+            return -1;
+        }
+        return -1;
+    }
+    case Var_Int_Create_Owner_Message: {
+        u32 ownerId = item.m_createOwnerTaskId;
+        if (ownerId != -1) {
+            gfTask* task = gfTask::getTask(ownerId);
+            BaseItem* owner = task ? dynamic_cast<BaseItem*>(task) : NULL;
+            if (owner) {
+                return owner->getParamInt(0x1000000D);
+            }
+            return 0;
+        }
+        return 0;
+    }
+    case Var_Int_Child_Message: {
+        int childId = moduleAccesser->getWorkManageModule().getInt(0x10000014);
+        if (childId != -1) {
+            gfTask* task = gfTask::getTask(childId);
+            BaseItem* child = task ? dynamic_cast<BaseItem*>(task) : NULL;
+            if (child) {
+                return child->getParamInt(0x1000000D);
+            }
+            return 0;
+        }
+        return 0;
+    }
+    case Var_Int_Target_Situation_Kind: {
+        u32 targetId = moduleAccesser->getWorkManageModule().getInt(0x10000013);
+        if (targetId != -1) {
+            gfTask* task = gfTask::getTask(targetId);
+            StageObject* target = task ? dynamic_cast<StageObject*>(task) : NULL;
+            if (!target) {
+                return Situation_Air;
+            }
+            return soExternalValueAccesser::getSituationKind(target);
+        }
+        return Situation_Air;
+    }
+    case Var_Int_Item_Variation:
+        return item.m_variation;
+    case Var_Int_Item_Kind:
+        return item.m_kind;
+    case Var_Int_Damage_Log_Level:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_level;
+    case Var_Int_Damage_Log_Height:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_height;
+    case 21002:
+        return 0;
+    case Var_Int_Damage_Log_Hit_Stop_Frame:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_hitStopFrame;
+    case Var_Int_Damage_Log_Attribute:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_attribute;
+    case Var_Int_Damage_Log_Attacker_Task_Id:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_attackerTaskId;
+    case Var_Int_Damage_Log_Attacker_Team_Owner_Task_Id:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_attackerTeamOwnerId;
+    case Var_Int_Damage_Log_Attacker_Task_Category:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_attackerTaskCategory;
+    case Var_Int_Damage_Log_Attacker_Team_No:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_attackerTeamNo;
+    case Var_Int_Damage_Log_Is_Attack_Direct:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_isAttackDirect;
+    case Var_Int_Link_Have_Parent_Task_Id:
+        if (moduleAccesser->getLinkModule().isLink(3)) {
+            StageObject* parent = moduleAccesser->getLinkModule().getParent(3);
+            if (parent) {
+                return parent->m_taskId;
+            }
+            return -1;
+        }
+        return -1;
+    case Var_Int_Create_Owner_Task_Id:
+        return item.m_createOwnerTaskId;
+    case Var_Int_Link_Have_Parent_Hit_Target_High_No:
+    case Var_Int_Link_Have_Parent_Hit_Target_Medium_No:
+    case Var_Int_Link_Have_Parent_Hit_Target_Low_No:
+        if (moduleAccesser->getLinkModule().isLink(3)) {
+            StageObject* parent = moduleAccesser->getLinkModule().getParent(3);
+            if (!parent) {
+                return 0;
+            }
+            Fighter* fighter = dynamic_cast<Fighter*>(parent);
+            if (!fighter) {
+                return 0;
+            }
+            if (kind == Var_Int_Link_Have_Parent_Hit_Target_High_No) {
+                return ftExternalValueAccesser::getHitTargetNo(fighter, 0);
+            }
+            if (kind == Var_Int_Link_Have_Parent_Hit_Target_Medium_No) {
+                return ftExternalValueAccesser::getHitTargetNo(fighter, 1);
+            }
+            if (kind == Var_Int_Link_Have_Parent_Hit_Target_Low_No) {
+                return ftExternalValueAccesser::getHitTargetNo(fighter, 2);
+            }
+        }
+        return 0;
+    }
+    return 0;
+}
 
 float itValueAccesser::getConstantFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
     if ((int)id > 3999) {
-        return fn_27_2BF65C().getParamFloat(moduleAccesser, id, index);
+        return itValueAccesser::getExtendParamAccesser(moduleAccesser)->getParamFloat(moduleAccesser, id, index);
     }
     if ((int)id <= 2999) {
         return soValueAccesser::getConstantFloatCore(moduleAccesser, id, index);
@@ -174,45 +282,124 @@ float itValueAccesser::getConstantFloatCore(soModuleAccesser* moduleAccesser, u3
     if ((int)id > 3500 && (int)id < 3502) {
         BaseItem* item = static_cast<BaseItem*>(moduleAccesser->m_stageObject);
         switch (id) {
-        case 3501:
+        case 3501: // how much damage the item heals; the constant depends on the food
             int parameter = -1;
             if (item->getTrait() & itParam::TRAIT_MASK_RECOVER) {
                 switch (item->m_kind) {
-                case 0x20:
+                case Item_HeartContainer:
                     if ((int)item->m_variation == 1) {
-                        return lbl_27_rodata_5FF0[0];
+                        return 1000.0f;
                     }
-                    parameter = 0x15E0;
+                    parameter = 5600;
                     break;
-                case 0x24:
-                    parameter = 0x16A8;
+                case Item_MaximTomato:
+                    parameter = 5800;
                     break;
-                case 0x40:
-                    parameter = item->m_variation + 0x1C20;
+                case Item_Food:
+                    parameter = item->m_variation + 7200;
                     break;
-                case 0x58:
-                    parameter = 0x20D0;
+                case Item_DiddyKong_Peanut_Seed:
+                    parameter = 8400;
                     break;
-                case 0x4A:
-                    parameter = 0x1E14;
+                case Item_Stage_Apple:
+                    parameter = 7700;
                     break;
-                case 0x4E:
-                    parameter = item->m_variation + 0x1EDC;
+                case Item_Stage_Vegetable:
+                    parameter = item->m_variation + 7900;
                     break;
                 }
             }
             if (parameter >= 0) {
                 return soValueAccesser::getConstantFloat(moduleAccesser, parameter, 0);
             }
-            return lbl_27_rodata_5FD8[0];
+            return 0.0f;
         }
     }
-    return lbl_27_rodata_5FD8[0];
+    return 0.0f;
+}
+
+int itValueAccesser::getConstantIntCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+    if ((int)id > 23999) {
+        return itValueAccesser::getExtendParamAccesser(moduleAccesser)->getParamInt(moduleAccesser, id, index);
+    }
+    if ((int)id <= 22999) {
+        return soValueAccesser::getConstantIntCore(moduleAccesser, id, index);
+    }
+    if ((int)id > 23000 && (int)id < 23009) {
+        return static_cast<itResourceModuleImpl&>(moduleAccesser->getResourceModule()).unk30->unk40[(int)id - 23001];
+    }
+    if ((int)id > 23399 && (int)id < 23414) {
+        return static_cast<itResourceModuleImpl&>(moduleAccesser->getResourceModule()).unk34->unkA8[(int)id - 23400];
+    }
+    if ((int)id > 23499 && (int)id < 23507) {
+        BaseItem* item = static_cast<BaseItem*>(moduleAccesser->m_stageObject);
+        switch (id) {
+        case Work_Param_Int_Trait:
+            return item->getTrait();
+        case 23500:
+            switch (item->m_kind) {
+            case Item_BeamSword:
+                return item->getParamInt(24200);
+            case Item_LipStick_Flower:
+                return item->getParamInt(26350);
+            default:
+                return moduleAccesser->getWorkManageModule().getInt(0x10000007);
+            }
+        case Work_Param_Int_Have_Node_Index:
+            return moduleAccesser->getWorkManageModule().getInt(0x10000007);
+        case 23503: {
+            soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+            if (item->m_kind == Item_Hammer || item->m_kind == Item_GoldenHammer) {
+                return work.getInt(0x10000000);
+            }
+            return 0;
+        }
+        case 23504:
+            return item->getResult();
+        case 23505: {
+            soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+            if (item->m_kind == Item_Coin) {
+                return work.getInt(0x10000000);
+            }
+            if (item->m_kind == Item_Bill) {
+                return work.getInt(0x10000000);
+            }
+            return 0;
+        }
+        case 23506:
+            switch (item->m_kind) {
+            case Item_Food:
+                return moduleAccesser->getWorkManageModule().getInt(0x10000000);
+            case Item_DiddyKong_Peanut_Seed:
+                return 103;
+            case Item_Stage_Vegetable:
+                return 7310;
+            default:
+                return 101;
+            }
+        }
+    }
+    itResourceModuleImpl& resource = static_cast<itResourceModuleImpl&>(moduleAccesser->getResourceModule());
+    __typeof__(resource.unk34) specialized = resource.unk34;
+    __typeof__(resource.unk38) animation = resource.unk38;
+    switch (id) {
+    case Anim_Param_Int_Motion_Num:
+        return animation->unk4;
+    case Anim_Param_Int_Status_Num:
+        return animation->unkC;
+    case Anim_Param_Int_Model_Flag:
+        return animation->unk3C;
+    case 23417:
+        return 0;
+    case Sub_Param_Int_Rotate_Node_Index:
+        return specialized->unkEC ? specialized->unkEC->m_rotateNodeIndex : 0;
+    }
+    return 0;
 }
 
 void* itValueAccesser::getConstantIndefiniteCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
     if ((int)id > 43999) {
-        return fn_27_2BF65C().getParamIndefinite(moduleAccesser, id, index);
+        return itValueAccesser::getExtendParamAccesser(moduleAccesser)->getParamIndefinite(moduleAccesser, id, index);
     }
     if ((int)id <= 42999) {
         return soValueAccesser::getConstantIndefiniteCore(moduleAccesser, id, index);
@@ -225,13 +412,13 @@ void* itValueAccesser::getConstantIndefiniteCore(soModuleAccesser* moduleAccesse
         return resource.unk30->unk60 ? *resource.unk30->unk60 : 0;
     case Anim_Param_Indefinite_Motion_Data:
         return animation->unk0;
-    case Anim_Param_Indefinite_Status_Data:
-        return animation->unk30;
     case Anim_Param_Indefinite_Collision_Hit_Data:
-        return animation->unk34;
+        return animation->unk30;
     case Anim_Param_Indefinite_Collision_Shield_Data:
-        return animation->unk38;
+        return animation->unk34;
     case Anim_Param_Indefinite_Ground_Shape_Data:
+        return animation->unk38;
+    case Anim_Param_Indefinite_Status_Data:
         return animation->unk8;
     case Anim_Param_Indefinite_Visibility_Data:
         return animation->unk10;
@@ -255,202 +442,17 @@ void* itValueAccesser::getConstantIndefiniteCore(soModuleAccesser* moduleAccesse
     return 0;
 }
 
-#include <gf/gf_task.h>
-#include <so/so_external_value_accesser.h>
-extern "C" itExtendParamAccesser& fn_27_2BF65C() {
-    return g_itExtendParamAccesser;
-}
+itValueAccesser::~itValueAccesser() { }
 
-// TODO: clean up, give variables real names
-namespace jj_2BFDD0 {
-extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern "C" int getParamInt__8BaseItemFUl(void*, int);
-extern "C" int fn_27_14D6F4(void*, int);
-extern "C" int getVariableIntCore__15soValueAccesserFP16soModuleAccesserUlUl(void*, void*, int);
-extern "C" const char __RTTI__6gfTask[];
-extern "C" const char __RTTI__8BaseItem[];
-extern "C" const char __RTTI__11StageObject[];
-extern "C" const char __RTTI__7Fighter[];
-struct SoValue {
- int pad0, v4, v8, padC[5], v20, v24, v28, v2c, pad30[3], v3c, v40;
- unsigned char v44, v45;
-};
-struct Obj38Base { char pad[8]; };
-class Obj38V : public Obj38Base {
-public:
- virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
- virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7();
- virtual void f8(); virtual void f9(); virtual void f10(); virtual void f11();
- virtual void f12(); virtual void f13(); virtual void f14(); virtual void f15();
- virtual void f16(); virtual void f17(); virtual void f18(); virtual void f19();
- virtual void f20(); virtual void f21(); virtual void f22(); virtual void f23();
- virtual void f24(); virtual void f25(); virtual void f26(); virtual void f27();
- virtual void f28(); virtual void f29(); virtual void f30(); virtual void f31();
- virtual SoValue* f34();
-};
-class Obj38 : public Obj38V {};
-class M54 {
-public:
- virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
- virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7();
- virtual void f8(); virtual void* f9(int); virtual void f9a(); virtual void* f10(int);
-};
-class VClass2 {
-public:
- virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
- virtual int f4(int, void*);
-};
-struct So {
- char pad38[0x38]; Obj38* m38; char pad54[0x54-0x3c]; M54* m54;
- char pad64[0x64-0x58]; VClass2* m64;
-};
-struct Src {
- char pad3c[0x3c]; void* v2; char pad40[0x8c0-0x40]; int m8C0, m8C4, m8C8;
-};
-struct Acc { char pad8[8]; Src* src; char padC[0xd8-0xc]; So* so; };
-extern "C" int fn_27_2BFDD0(void* arg1, Acc* acc, int code) {
- if (code <= 0x5207) return getVariableIntCore__15soValueAccesserFP16soModuleAccesserUlUl(arg1, acc, code);
- Src* src = (Src*)__dynamic_cast(acc->src, 0x3c, __RTTI__8BaseItem, __RTTI__11StageObject, 1);
- switch (code - 0x5208) {
- case 0x07: {
-  int id=src->m8C8;
-  if ((unsigned)id + 0x10000U != 0xFFFFU) {
-   gfTask* task=gfTask::getTask(id);
-   void* cast=task ? __dynamic_cast(task,0x3c,__RTTI__8BaseItem,__RTTI__6gfTask,0) : 0;
-   if (cast) return ((Src*)cast)->m8C0;
-   return -1;
-  }
-  return -1;
- }
- case 0x08: {
-  int id=src->m8C8;
-  if ((unsigned)id + 0x10000U != 0xFFFFU) {
-   gfTask* task=gfTask::getTask(id);
-   void* cast=task ? __dynamic_cast(task,0x3c,__RTTI__8BaseItem,__RTTI__6gfTask,0) : 0;
-   if (cast) return getParamInt__8BaseItemFUl(cast,0x1000000D);
-   return 0;
-  }
-  return 0;
- }
- case 0x09: {
-  int id=acc->so->m64->f4(0x10000014,acc->so);
-  if (id != -1) {
-   gfTask* task=gfTask::getTask(id);
-   void* cast=task ? __dynamic_cast(task,0x3c,__RTTI__8BaseItem,__RTTI__6gfTask,0) : 0;
-   if (cast) return getParamInt__8BaseItemFUl(cast,0x1000000D);
-   return 0;
-  }
-  return 0;
- }
- case 0x0A: {
-  int id=acc->so->m64->f4(0x10000013,acc->so);
-  if ((unsigned)id + 0x10000U != 0xFFFFU) {
-   gfTask* task=gfTask::getTask(id);
-   void* cast=task ? __dynamic_cast(task,0x3c,__RTTI__11StageObject,__RTTI__6gfTask,0) : 0;
-   if (!cast) return 2;
-   return soExternalValueAccesser::getSituationKind((StageObject*)cast);
-  }
-  return 2;
- }
- case 0x0B: return src->m8C4;
- case 0x0D: return src->m8C0;
- case 0x00: return acc->so->m38->f34()->v4;
- case 0x01: return acc->so->m38->f34()->v8;
- case 0x02: return 0;
- case 0x03: return acc->so->m38->f34()->v20;
- case 0x04: return acc->so->m38->f34()->v24;
- case 0x05: return acc->so->m38->f34()->v3c;
- case 0x14: return acc->so->m38->f34()->v40;
- case 0x0E: return acc->so->m38->f34()->v44;
- case 0x06: return acc->so->m38->f34()->v2c;
- case 0x0F: return (acc->so->m38->f34()->v45 >> 2) & 1;
- case 0x0C: {
-  if (acc->so->m54->f9(3)) {
-   void* value=acc->so->m54->f10(3);
-   if (value) return ((SoValue*)value)->v28;
-   return -1;
-  }
-  return -1;
- }
- case 0x10: return src->m8C8;
- case 0x11: case 0x12: case 0x13: {
-  if (acc->so->m54->f9(3)) {
-  void* value=acc->so->m54->f10(3);
-  if (!value) return 0;
-  void* cast=__dynamic_cast(value,0x3c,__RTTI__7Fighter,__RTTI__11StageObject,0);
-  if (!cast) return 0;
-  if (code==0x5219) return fn_27_14D6F4(cast,0);
-  if (code==0x521A) return fn_27_14D6F4(cast,1);
-  if (code==0x521B) return fn_27_14D6F4(cast,2);
-  }
-  return 0;
- }
- }
- return 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2C0440 {
-extern "C" {
-int getConstantIntCore__15soValueAccesserFP16soModuleAccesserUlUl(unsigned int, unsigned int, unsigned int);
-int getParamInt__8BaseItemFUl(void*, int);
-int getTrait__8BaseItemFv(void*);
-int getResult__8BaseItemFv(void*);
-}
-extern unsigned int g_itExtendParamAccesser[];
-
-struct Base8 { int a; int b; };
-class Vtbl8_Class : public Base8 {
-public:
- virtual int v0(); virtual int v1(); virtual int v2(); virtual int v3(); virtual int v4(); virtual int v5(void*, int);
-};
-class Vtbl0_Class {
-public:
- virtual int v0(); virtual int v1(); virtual int v2(); virtual int v3(); virtual int v4(int);
-};
-struct Obj_Q { unsigned char pad[0x30]; void* field_30; void* field_34; void* field_38; };
-struct Obj_P { Obj_Q* field_0; unsigned char pad[0x60]; Vtbl0_Class* field_64; };
-struct Obj_X { unsigned char pad[0x8c0]; int field_8c0; };
-struct Self { unsigned char pad[8]; Obj_X* field_8; unsigned char pad2[0xcc]; Obj_P* field_d8; };
-
-extern "C" int fn_27_2C0440(int a, Self* self, int id) {
- if (id > 0x5dbf) { Vtbl8_Class* obj=(Vtbl8_Class*)g_itExtendParamAccesser; return obj->v5(self,id); }
- if (id <= 0x59d7) return getConstantIntCore__15soValueAccesserFP16soModuleAccesserUlUl((unsigned int)a,(unsigned int)self,(unsigned int)id);
- if (id > 0x59d8 && id < 0x59e1) { Obj_P* P=self->field_d8; Obj_Q* Q=P->field_0; unsigned char* arr=(unsigned char*)Q->field_30; return *(int*)(arr+(id-0x59d9)*4+0x40); }
- if (id > 0x5b67 && id < 0x5b76) { Obj_P* P=self->field_d8; Obj_Q* Q=P->field_0; unsigned char* arr=(unsigned char*)Q->field_34; return *(int*)(arr+(id-0x5b68)*4+0xa8); }
- if (id > 0x5bcb && id < 0x5bd3) {
-  unsigned int idx=(unsigned int)(id-0x5bcc); Obj_X* X=self->field_8;
-  switch(idx) {
-  case 2: return getTrait__8BaseItemFv(X);
-  case 0: { int state=X->field_8c0; switch(state) { case 4:return getParamInt__8BaseItemFUl(X,0x5e88); case 0x2f:return getParamInt__8BaseItemFUl(X,0x66ee); default:return self->field_d8->field_64->v4(0x10000007); } }
-  case 1: return self->field_d8->field_64->v4(0x10000007);
-  case 3: { int state=X->field_8c0; Vtbl0_Class* v=self->field_d8->field_64; if(state==0x1d||state==0x1b)return v->v4(0x10000000); return 0; }
-  case 4: return getResult__8BaseItemFv(X);
-  case 5: { int state=X->field_8c0; Vtbl0_Class* v=self->field_d8->field_64; if(state==0xf)return v->v4(0x10000000); if(state==5)return v->v4(0x10000000); return 0; }
-  case 6: { int state=X->field_8c0; switch(state) { case 0x40:return self->field_d8->field_64->v4(0x10000000); case 0x58:return 0x67; case 0x4e:return 0x1c8e; default:return 0x65; } }
- }
- }
- Obj_Q* q=self->field_d8->field_0; void* A=q->field_34; void* B=q->field_38;
- switch(id) {
- case 0x5b77: return *(int*)((char*)B+4);
- case 0x5b78: return *(int*)((char*)B+0xc);
- case 0x5b7b: return *(int*)((char*)B+0x3c);
- case 0x5b79: return 0;
- case 0x5b7a: { void* p=*(void**)((char*)A+0xec); if(!p)return 0; return *(int*)((char*)p+4); }
- default: return 0;
- }
-}
-}
-
-// TODO: clean up - placeholder pair type and names (the same pair of statics as so_sinit_pair_*.cpp, from a header this
-// unit includes), and the placeholder name of the item value accesser instance that it_item.cpp reads by that name.
+// HYPOTHESIS: the static pair several units of this module carry (see so_item_manage_module_impl.cpp); its real type is unresolved.
 struct SinitPair {
     s32 m_a;
     s32 m_b;
-    SinitPair(s32 a, s32 b) : m_a(a), m_b(b) {}
+    SinitPair(s32 a, s32 b) : m_a(a), m_b(b) { }
 };
 
-SinitPair lbl_27_bss_71A8(0xFF, 0);
-SinitPair lbl_27_bss_71B0(0xFF, 1);
-itValueAccesser itValueAccesserGlobalStorage;
+static SinitPair s_pair0(0xFF, 0);
+static SinitPair s_pair1(0xFF, 1);
+
+// The instance the items read their values through (it_item.cpp).
+itValueAccesser g_itValueAccesser;

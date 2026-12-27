@@ -493,8 +493,6 @@ extern "C" void fn_800CF770(muWifiInterfaceTask* self, u32 aid);
 extern "C" void fn_800CFA64(muWifiInterfaceTask* self);
 extern "C" void fn_800CFE1C(muWifiInterfaceTask* self);
 extern "C" void fn_800D1314(muWifiInterfaceTask* self, u32 aid);
-extern "C" void fn_800D1ADC(muWifiInterfaceTask* self, bool next);
-extern "C" bool fn_800D1BC8(muWifiInterfaceTask* self);
 extern "C" void fn_800D1E58(muWifiInterfaceTask* self, int flag);
 extern "C" bool fn_800D1F04(muWifiInterfaceTask* self, int index);
 extern "C" const u8* fn_800D2088(muWifiInterfaceTask* self, int index, u8* out);
@@ -4192,11 +4190,11 @@ void muWifiInterfaceTask::clearPrepareLoadStage() {
     netReport("ステージ準備完了の通知をクリアしました。\n");
 }
 
-extern "C" void fn_800D1ADC(muWifiInterfaceTask* self, bool next) {
-    if (!next) {
+void muWifiInterfaceTask::setContinueNextGame(bool isContinue) {
+    if (!isContinue) {
         // HYPOTHESIS: the original passes the result register of disconnectAll on to clearAppErrorStatus.
         NtBase* base = reinterpret_cast<NtBase*>(g_Network.disconnectAll(false));
-        muWifiInterfaceTaskFields* fields = reinterpret_cast<muWifiInterfaceTaskFields*>(self);
+        muWifiInterfaceTaskFields* fields = reinterpret_cast<muWifiInterfaceTaskFields*>(this);
         fields->unk1048 = 0;
         fields->unk104C = 0;
         base->clearAppErrorStatus();
@@ -4205,15 +4203,15 @@ extern "C" void fn_800D1ADC(muWifiInterfaceTask* self, bool next) {
         if (aid == 0xFF) {
             aid = 4;
         }
-        u8* info = reinterpret_cast<u8*>(&self->m_aidInfos[aid]);
+        u8* info = reinterpret_cast<u8*>(&m_aidInfos[aid]);
         info[0x56] |= 0x20;
         aid = Network::getMyAID();
         if (aid == 0xFF) {
             aid = 4;
         }
-        info = reinterpret_cast<u8*>(&self->m_aidInfos[aid]);
+        info = reinterpret_cast<u8*>(&m_aidInfos[aid]);
         reinterpret_cast<FlagByte*>(&info[0x56])->unk0_b0 = 0;
-        fn_800D0AE0(self);
+        fn_800D0AE0(this);
         fn_80145B98(lbl_805A03A8, 0xFE);
         aid = Network::getMyAID();
         if (aid == 0xFF) {
@@ -4223,19 +4221,18 @@ extern "C" void fn_800D1ADC(muWifiInterfaceTask* self, bool next) {
     }
 }
 
-// muWifiInterfaceTask::isReadyNextGame (the map name); kept under the stand-in name.
-extern "C" bool fn_800D1BC8(muWifiInterfaceTask* self) {
+bool muWifiInterfaceTask::isReadyNextGame() {
     int detail;
-    if (fn_800CBCB0(self, &detail)) { return true; }
+    if (fn_800CBCB0(this, &detail)) { return true; }
     if (!fn_8014592C(lbl_805A03A8)) { return false; }
     for (u8 aid = 0; aid < 4; aid++) {
         bool live;
         if (aid >= 4) {
             live = false;
         } else {
-            live = self->getSafeParentAIDInfo()->unk68[aid] == 1;
+            live = getSafeParentAIDInfo()->unk68[aid] == 1;
         }
-        if (live && (s8)self->m_aidInfos[aid].unk55 == 4 && !((self->m_aidInfos[aid].unk56_b3 >> 2) & 1)) { return false; }
+        if (live && (s8)m_aidInfos[aid].unk55 == 4 && !((m_aidInfos[aid].unk56_b3 >> 2) & 1)) { return false; }
     }
     return true;
 }

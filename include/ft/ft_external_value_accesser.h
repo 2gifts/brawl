@@ -19,6 +19,8 @@ namespace ftExternalValueAccesser {
     int getNoDiscretionFinalCount();
     // HYPOTHESIS: parameter and return types; the fighter's Final Smash hit target entry for the index, 0 outside the table.
     int getHitTarget(Fighter* fighter, int index);
+    // The same entry read without the table check.
+    int getHitTargetNo(Fighter* fighter, int index);
     // HYPOTHESIS: maps a hit number of the attack module to the model node it hits (used by the Pikmin chain-up).
     int getNodeIdFromHitNo(u8 hitNo);
     // HYPOTHESIS: the model node of the Metroid latch.

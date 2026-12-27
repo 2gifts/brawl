@@ -3,6 +3,7 @@
 
 #include <StaticAssert.h>
 #include <it/it_archive.h>
+#include <it/it_extend_param_accesser.h>
 #include <so/so_value_accesser.h>
 #include <types.h>
 
@@ -173,13 +174,13 @@ public:
 
     itValueAccesser();
 
-    virtual soParamAccesser* getExtendParamAccesser();
+    virtual itExtendParamAccesser* getExtendParamAccesser(soModuleAccesser* moduleAccesser);
     virtual ~itValueAccesser();
     virtual float getConstantFloatCore(soModuleAccesser* moduleAccesser, u32, u32);
     virtual int getConstantIntCore(soModuleAccesser* moduleAccesser, u32, u32);
     virtual void* getConstantIndefiniteCore(soModuleAccesser* moduleAccesser, u32, u32);
 
-    virtual float getVariableFloatCore(soModuleAccesser* moduleAccesser, u32, u32);
+    virtual float getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32, u32);
     virtual int getVariableIntCore(soModuleAccesser* moduleAccesser, u32, u32);
 
 };

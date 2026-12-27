@@ -130,7 +130,7 @@ void itDamageTransactorImpl::setupDamageStatusNoReaction(soModuleAccesser* modul
     damageLog->m_groundTouchNormal.m_y = groundNormalCopy.m_y;
     damageLog->m_attackerTaskId = damage->m_collisionLog.m_taskId;
     damageLog->m_attackerTeamOwnerId = damage->m_attackerTeamOwnerId;
-    damageLog->m_attackerTaskCategory = (gfTask::Category)damage->m_collisionLog.m_taskCategory;
+    damageLog->m_attackerTaskCategory = damage->m_collisionLog.m_taskCategory;
     damageItem(getDamageStatusKind(moduleAccesser), moduleAccesser, damageLog, false);
 }
 

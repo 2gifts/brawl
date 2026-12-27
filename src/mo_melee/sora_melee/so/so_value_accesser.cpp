@@ -1,5 +1,3 @@
-#define SO_VALUE_ACCESSER_EXTEND_PARAM_TAKES_ACCESSER // the extend accesser slot receives the module accesser
-#define SO_VALUE_ACCESSER_8B574 // adds the static isControllerValue / isEnableSpeedOperation entry points
 #include <so/so_value_accesser.h>
 #include <so/so_module_accesser.h>
 #include <so/so_common_data_accesser.h>
@@ -42,71 +40,73 @@ soValueAccesser::~soValueAccesser() {
 
 // BYTES: the camera range cases compare the id signed (as isControllerValueCore does).
 // The order of the cases is the original's (position z right after y, the ground speed before the camera ranges).
-float soValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 p3) {
+float soValueAccesser::getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32 id, u32 p3) {
     s32 kind = id;
     switch (kind) {
     case Var_Float_Motion_Frame:
-        return moduleAccesser->getMotionModule().getFrame();
+        return moduleAccesser.getMotionModule().getFrame();
     case Var_Float_Motion_End_Frame:
-        return moduleAccesser->getMotionModule().getEndFrame();
+        return moduleAccesser.getMotionModule().getEndFrame();
     case Var_Float_Damage:
-        return moduleAccesser->getDamageModule().getDamage(0);
+        return moduleAccesser.getDamageModule().getDamage(0);
     case Var_Float_Posture_Pos_X:
-        return moduleAccesser->getPostureModule().getPos().m_x;
+        return moduleAccesser.getPostureModule().getPos().m_x;
     case Var_Float_Posture_Pos_Y:
-        return moduleAccesser->getPostureModule().getPos().m_y;
+        return moduleAccesser.getPostureModule().getPos().m_y;
     case Var_Float_Posture_Pos_Z:
-        return moduleAccesser->getPostureModule().getPos().m_z;
+        return moduleAccesser.getPostureModule().getPos().m_z;
     case Var_Float_Posture_Rot_X:
-        return moduleAccesser->getPostureModule().getRot(0).m_x;
+        return moduleAccesser.getPostureModule().getRot(0).m_x;
     case Var_Float_Posture_Rot_Y:
-        return moduleAccesser->getPostureModule().getRot(0).m_y + moduleAccesser->getPostureModule().getRotYLr();
+        return moduleAccesser.getPostureModule().getRot(0).m_y + moduleAccesser.getPostureModule().getRotYLr();
     case Var_Float_Posture_Rot_Z:
-        return moduleAccesser->getPostureModule().getRot(0).m_z;
+        return moduleAccesser.getPostureModule().getRot(0).m_z;
     case Var_Float_Posture_Lr:
-        return moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getPostureModule().getLr();
     case Var_Float_Posture_Lr_Rv:
-        return -moduleAccesser->getPostureModule().getLr();
+        return -moduleAccesser.getPostureModule().getLr();
     case Var_Float_Motion_Other_1_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimFrame(0);
+        return moduleAccesser.getMotionModule().getOtherAnimFrame(0);
     case Var_Float_Motion_Other_2_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimFrame(1);
+        return moduleAccesser.getMotionModule().getOtherAnimFrame(1);
     case Var_Float_Motion_Other_3_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimFrame(2);
+        return moduleAccesser.getMotionModule().getOtherAnimFrame(2);
     case Var_Float_Motion_Other_4_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimFrame(3);
+        return moduleAccesser.getMotionModule().getOtherAnimFrame(3);
     case Var_Float_Motion_Other_5_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimFrame(4);
+        return moduleAccesser.getMotionModule().getOtherAnimFrame(4);
     case Var_Float_Motion_Other_1_End_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(0);
+        return moduleAccesser.getMotionModule().getOtherAnimEndFrame(0);
     case Var_Float_Motion_Other_2_End_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(1);
+        return moduleAccesser.getMotionModule().getOtherAnimEndFrame(1);
     case Var_Float_Motion_Other_3_End_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(2);
+        return moduleAccesser.getMotionModule().getOtherAnimEndFrame(2);
     case Var_Float_Motion_Other_4_End_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(3);
+        return moduleAccesser.getMotionModule().getOtherAnimEndFrame(3);
     case Var_Float_Motion_Other_5_End_Frame:
-        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(4);
+        return moduleAccesser.getMotionModule().getOtherAnimEndFrame(4);
     case Var_Float_Posture_Scale:
-        return moduleAccesser->getPostureModule().getScale();
+        return moduleAccesser.getPostureModule().getScale();
     case Var_Float_Kinetic_Sum_Speed_X:
-        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
     case Var_Float_Kinetic_Sum_Speed_Y:
-        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
     case Var_Float_Motion_Rate:
-        return moduleAccesser->getMotionModule().getRate();
+        return moduleAccesser.getMotionModule().getRate();
     case Var_Float_Controller_Stick_X:
-        return moduleAccesser->getControllerModule().getStickX() * moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getControllerModule().getStickX() * moduleAccesser.getPostureModule().getLr();
     case Var_Float_Controller_Stick_X_Rv:
-        return moduleAccesser->getControllerModule().getStickX() * -moduleAccesser->getPostureModule().getLr();
-    case Var_Float_Kinetic_Sum_Speed_X_Abs:
-        return fabs(moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x);
+        return moduleAccesser.getControllerModule().getStickX() * -moduleAccesser.getPostureModule().getLr();
+    case Var_Float_Kinetic_Sum_Speed_X_Abs: {
+        double speedX = fabs(moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x);
+        return speedX;
+    }
     case Var_Float_Kinetic_Sum_Speed_X_Lr:
-        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x * moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x * moduleAccesser.getPostureModule().getLr();
     case Var_Float_Kinetic_Sum_Speed_X_Lr_Rv:
-        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x * -moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x * -moduleAccesser.getPostureModule().getLr();
     case Var_Float_Ground_Down_Movement_Speed:
-        return moduleAccesser->getGroundModule().getDownMovementSpeed(0).m_y;
+        return moduleAccesser.getGroundModule().getDownMovementSpeed(0).m_y;
     case Var_Float_Camera_Range_Up:
     case Var_Float_Camera_Range_Down:
     case Var_Float_Camera_Range_Right:
@@ -143,9 +143,9 @@ float soValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
         break;
     }
     case Var_Float_Damage_Reaction:
-        return moduleAccesser->getDamageModule().getReaction(0);
+        return moduleAccesser.getDamageModule().getReaction(0);
     case Var_Float_Ground_Down_Friction:
-        return moduleAccesser->getGroundModule().getDownFriction(0);
+        return moduleAccesser.getGroundModule().getDownFriction(0);
     }
     return 0.0f;
 }
@@ -254,7 +254,7 @@ bool soValueAccesser::isControllerValueCore(soModuleAccesser* moduleAccesser, u3
 }
 
 float soValueAccesser::getVariableFloat(soModuleAccesser* moduleAccesser, u32 id, u32 p3) {
-    return s_valueAccessers[moduleAccesser->getStageObject().soGetKind()]->getVariableFloatCore(moduleAccesser, id, p3);
+    return s_valueAccessers[moduleAccesser->getStageObject().soGetKind()]->getVariableFloatCore(*moduleAccesser, id, p3);
 }
 
 int soValueAccesser::getVariableInt(soModuleAccesser* moduleAccesser, u32 id, u32 p3) {
@@ -308,7 +308,7 @@ float soValueAccesser::getValueFloat(soModuleAccesser* moduleAccesser, u32 id, u
         return getValueInt(moduleAccesser, id, p3);
     }
     if (kind < 1999) {
-        return getValueAccesser(moduleAccesser)->getVariableFloatCore(moduleAccesser, id, p3);
+        return getValueAccesser(moduleAccesser)->getVariableFloatCore(*moduleAccesser, id, p3);
     }
     if (kind > 3999) {
         return getValueAccesser(moduleAccesser)->getExtendParamAccesser(moduleAccesser)->getParamFloat(moduleAccesser, id, p3);
@@ -351,3 +351,6 @@ bool soValueAccesser::isEnableSpeedOperationCore(soModuleAccesser* moduleAccesse
 }
 
 #pragma auto_inline reset
+
+// The current value variation (soValueAccesser::getValueVariation).
+int g_soValueVariation;

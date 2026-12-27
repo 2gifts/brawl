@@ -147,8 +147,8 @@ struct ItValueAccesserHyp {
     virtual float getFloat(soModuleAccesser* accesser, int id, int unk);
     virtual int getInt(soModuleAccesser* accesser, int id, int unk);
 };
-extern char itValueAccesserGlobalStorage[];
-#define itValueAccesserGlobal (*reinterpret_cast<ItValueAccesserHyp*>(itValueAccesserGlobalStorage))
+extern char g_itValueAccesser[];
+#define itValueAccesserGlobal (*reinterpret_cast<ItValueAccesserHyp*>(g_itValueAccesser))
 
 // HYPOTHESIS: the link event (kind 0x3F) the item sends to its holder when it hit something: the item and its strongest
 // attack power.

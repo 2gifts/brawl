@@ -240,95 +240,43 @@ void stGetLocalControllerMask(int* firstPad, u32* mask) {
     }
 }
 
-namespace jj_8010FF20 {
-extern "C" {
-void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
-extern "C" void* g_gfPadSystem;
-
-struct gfPadStatus {
-    unsigned int _0x0;
-    unsigned int _0x4;
-    unsigned int _0x8;
-    unsigned int m_buttonsPressedThisFrame;
-    unsigned int _0x10;
-    unsigned int _0x14;
-    unsigned int _0x18;
-    unsigned int _0x1c;
-    unsigned int _0x20;
-    unsigned int _0x24;
-    unsigned int _0x28;
-    unsigned int _0x2c;
-    unsigned int _0x30;
-    unsigned int _0x34;
-    unsigned int _0x38;
-    unsigned int m_controllerType;
-};
-
-// TODO: clean up, give variables real names
-extern "C" int fn_8010FF20(unsigned int mask) {
-    int i = 0;
-    while (i < 8) {
+bool stGetPadTriggerRetry(u32 mask) {
+    for (int i = 0; i < 8; i++) {
         if (mask & (1 << i)) {
             gfPadStatus status;
-            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, &status);
-            if (status.m_buttonsPressedThisFrame & g_padButtonsStart[status.m_controllerType])
-                return 1;
-        }
-        i++;
-    }
-    return 0;
-}
-}
-}
-
-namespace jj_8010FFBC {
-extern "C" void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
-extern "C" void* g_gfPadSystem;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" s32 fn_8010FFBC(s32 arg0) {
-    u8 buf[0x40];
-    s32 i;
-    for (i = 0; i < 8; i++) {
-        if (arg0 & (1 << i)) {
-            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, buf);
-            if (*(u32*)(buf + 0x0C) & g_padButtonsA[*(u32*)(buf + 0x3C)]) {
-                return 1;
+            g_gfPadSystem->getSysPadStatus(i, &status);
+            if (status.m_buttonsPressedThisFrame.bits & g_padButtonsStart[status.m_controllerType]) {
+                return true;
             }
         }
     }
-    return 0;
-}
-}
-
-namespace jj_80110058 {
-extern "C" {
-void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
-extern "C" void* g_gfPadSystem;
+    return false;
 }
 
-struct PadStatusLocal {
-    char pad0[0xC];
-    unsigned int buttons;
-    char pad1[0x2C];
-    unsigned int index;
-};
-
-// TODO: clean up, give variables real names
-extern "C" s32 fn_80110058(s32 arg0) {
-    PadStatusLocal st;
-    s32 i;
-
-    for (i = 0; i < 8; i++) {
-        if (arg0 & (1 << i)) {
-            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, &st);
-            if (st.buttons & g_padButtonsZ[st.index]) {
-                return 1;
+bool stGetPadTriggerReturn(u32 mask) {
+    for (int i = 0; i < 8; i++) {
+        if (mask & (1 << i)) {
+            gfPadStatus status;
+            g_gfPadSystem->getSysPadStatus(i, &status);
+            if (status.m_buttonsPressedThisFrame.bits & g_padButtonsA[status.m_controllerType]) {
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
+
+bool stGetPadTriggerReplaySave(u32 mask) {
+    for (int i = 0; i < 8; i++) {
+        if (mask & (1 << i)) {
+            gfPadStatus status;
+            g_gfPadSystem->getSysPadStatus(i, &status);
+            if (status.m_buttonsPressedThisFrame.bits & g_padButtonsZ[status.m_controllerType]) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 namespace jj_801100F4 {

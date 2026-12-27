@@ -6,7 +6,7 @@
 ykValueAccesser::ykValueAccesser() : soValueAccesser(3) { }
 #pragma force_active reset
 
-soParamAccesser* ykValueAccesser::getExtendParamAccesser() {
+soParamAccesser* ykValueAccesser::getExtendParamAccesser(soModuleAccesser* moduleAccesser) {
     return &g_soParamAccesserNull;
 }
 

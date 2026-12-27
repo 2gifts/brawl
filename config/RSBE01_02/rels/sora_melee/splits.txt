@@ -598,8 +598,11 @@ mo_melee/sora_melee/so/so_kinetic_energy_stop.cpp:
 	.rodata     start:0x00000BE0 end:0x00000BF8
 	.data       start:0x00013848 end:0x000138D8
 
-mo_melee/sora_melee/so/so_template_weak_8B574.cpp:
+mo_melee/sora_melee/so/so_value_accesser.cpp:
 	.text       start:0x0008B574 end:0x0008C9CC
+	.rodata     start:0x00000BF8 end:0x00000C08
+	.data       start:0x000138D8 end:0x00013A30
+	.bss        start:0x00001B00 end:0x00001B20
 
 mo_melee/sora_melee/so/so_external_value_accesser.cpp:
 	.text       start:0x0008C9CC end:0x0008CF80
@@ -10631,6 +10634,8 @@ mo_melee/sora_melee/wn/wn_module_accesser_build_data.cpp:
 mo_melee/sora_melee/wn/wn_value_accesser.cpp:
 	.text       start:0x001DC8D8 end:0x001DCB6C
 	.ctors      start:0x00000260 end:0x00000264
+	.rodata     start:0x000027F0 end:0x000027F8
+	.data       start:0x00045A58 end:0x00045AB0
 	.bss        start:0x000050A0 end:0x000050B8
 
 mo_melee/sora_melee/wn/wn_info.cpp:
@@ -12450,6 +12455,8 @@ mo_melee/sora_melee/it/it_kinetic_energy_stop.cpp:
 mo_melee/sora_melee/it/it_value_accesser.cpp:
 	.text       start:0x002BF61C end:0x002C0904
 	.ctors      start:0x00000340 end:0x00000344
+	.rodata     start:0x00005FD8 end:0x00005FF8
+	.data       start:0x0007A498 end:0x0007A610
 	.bss        start:0x000071A8 end:0x000071D0
 
 mo_melee/sora_melee/it/it_extend_param_accesser.cpp:
