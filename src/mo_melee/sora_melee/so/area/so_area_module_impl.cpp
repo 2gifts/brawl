@@ -76,6 +76,13 @@ void soAreaModuleImpl::setup(soSet<soAreaData>* dataSet) {
     }
 }
 
+// Gives every area the team id of the first one.
+template <class A> static inline void soAreaSetTeam(A& arr) {
+    u32 const& teamId = arr->at(0).getTeamId();
+    for (int i = 1; i < arr->size(); i++) {
+        arr->at(i).setTeamId(teamId);
+    }
+}
 void soAreaModuleImpl::addArea(soSet<soAreaData>* dataSet) {
     Vec3f posture = m_moduleAccesser->getPostureModule().getPos();
     for (int i = 0; i < dataSet->size(); i++) {
@@ -88,10 +95,7 @@ void soAreaModuleImpl::addArea(soSet<soAreaData>* dataSet) {
         inst->init(pos, m_category, &dataSet->elements()[i], heap, *this);
     }
     if (m_areaInstanceArray->size() > 1) {
-        u32 const& teamId = m_areaInstanceArray->at(0).getTeamId();
-        for (int i = 1; i < m_areaInstanceArray->size(); i++) {
-            m_areaInstanceArray->at(i).setTeamId(teamId);
-        }
+        soAreaSetTeam(m_areaInstanceArray);
     }
     int windNum = m_areaWindArray->size();
     for (int j = 0; j < windNum; j++) {

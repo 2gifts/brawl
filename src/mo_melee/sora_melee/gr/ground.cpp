@@ -957,6 +957,12 @@ static inline int getNumTevStages(const nw4r::g3d::ResMdl& resMdl, u32 matId) {
     return GetResTev__Q34nw4r3g3d6ResMatFv(&resMat).ref().m_numStages;
 }
 
+// HYPOTHESIS: name; inline (the stage count passes through a byte).
+static inline int getNumTevStagesByte(const nw4r::g3d::ResMdl& resMdl, u32 matId) {
+    u8 numStages = getNumTevStages(resMdl, matId);
+    return numStages;
+}
+
 void Ground::setBlendColorEnable() {
     if (m_isGr2) {
         m_isEnableBlendColor = true;
@@ -968,7 +974,7 @@ void Ground::setBlendColorEnable() {
                 GroundResGenMode genMode;
                 u32 numMats = resMdl.GetResMatNumEntries();
                 for (u32 j = 0; j < numMats; j++) {
-                    int numStages = getNumTevStages(resMdl, j);
+                    int numStages = getNumTevStagesByte(resMdl, j);
                     nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, j);
                     genMode = GetResGenMode__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, false);
                     GXSetNumTevStages__Q34nw4r3g3d10ResGenModeFUc(&genMode, numStages);
