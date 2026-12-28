@@ -13,6 +13,10 @@
 
 // The flag n of the save data (two for each title, see gmGlobalRecord::m_softFlags).
 // BYTES: written as a ternary; with `!= 0` the loop of setData is unrolled eight times instead of the original's two.
+// BYTES: two words holding 5 sit in the constant data of this file and nothing in the module refers to them.
+// HYPOTHESIS: an unused table of the entry count per page or per category.
+extern const int g_muSoftListDataUnused[2] = { 5, 5 };
+
 static inline bool isSoftFlag(u32* flags, int n) {
     return (flags[n / 32] & (1 << (n % 32))) ? true : false;
 }

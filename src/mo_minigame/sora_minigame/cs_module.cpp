@@ -61,16 +61,8 @@ struct csElementEntry {
     int m_group;
 };
 
-class csModuleInterface {
+class csModule {
 public:
-    virtual ~csModuleInterface() { }
-};
-
-class csModule : public csModuleInterface {
-public:
-    hkArray<csElementEntry> m_elements; // 0x04
-    csWorld* m_world;                   // 0x10
-
     csModule();
     virtual ~csModule();
     virtual void initLoadParam();
@@ -79,6 +71,9 @@ public:
     csElement* getElement(const int& index);
     bool entryElement(csElement* element, const int& group);
     bool removeElement(csElement* element);
+
+    hkArray<csElementEntry> m_elements; // 0x04
+    csWorld* m_world;                   // 0x10
 };
 
 csModule::csModule() {
@@ -106,6 +101,13 @@ csModule::~csModule() {
     m_elements.clearAndDeallocate();
     lbl_20_bss_8->removeModule(this);
     OSReport("destruct module \n");
+}
+
+csElement* csModule::getElement(const int& index) {
+    if (m_elements.getSize() > index) {
+        return m_elements[index].m_element;
+    }
+    return NULL;
 }
 
 // BYTES: the original compiled hkArray::insertAt inline here; the shared one is never_inline, so these are
@@ -141,19 +143,6 @@ bool csModule::entryElement(csElement* element, const int& group) {
     return true;
 }
 
-csElement* csModule::getElement(const int& index) {
-    if (m_elements.getSize() > index) {
-        return m_elements[index].m_element;
-    }
-    return NULL;
-}
-
-void csModule::removeWork() {
-}
-
-void csModule::initLoadParam() {
-}
-
 bool csModule::removeElement(csElement* element) {
     for (int i = 0; i < m_elements.getSize(); i++) {
         if (m_elements[i].m_element == element) {
@@ -162,4 +151,10 @@ bool csModule::removeElement(csElement* element) {
         }
     }
     return false;
+}
+
+void csModule::removeWork() {
+}
+
+void csModule::initLoadParam() {
 }
