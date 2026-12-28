@@ -973,8 +973,8 @@ void tyFigDisp2Task::createModel() {
     MuObject* object;
     const char* name;
     int j;
-    int i;
     int count;
+    int i;
     allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
     {
         nw4r::g3d::ResFile resFile((void*)NULL);

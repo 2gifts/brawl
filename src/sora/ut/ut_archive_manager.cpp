@@ -248,11 +248,13 @@ void utArchiveManager::process() {
         next = static_cast<LoadTask*>(task->m_next);
         if (task->m_archive->unk9 == true) {
             s32 status = task->m_archive->getReturnStatus();
+            utArchiveEventObserver* observer = task->m_observer;
+            u32 resourceId = task->m_resourceId;
             s32 result = 2;
             if (status == 0) {
                 result = 1;
             }
-            task->m_observer->notifyComp(task->m_resourceId, result);
+            observer->notifyComp(resourceId, result);
             task->m_sourceId = 0xFFFF;
             m_loadingList.remove(task);
             m_loadedList.addTail(task);

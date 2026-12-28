@@ -428,10 +428,13 @@ void IfPlayer::destroyModel() {
 
 // Makes the models of the HUD of one player from the HUD resource (res) and puts the stock face, dragoon part
 // and head cursor groups, the loupe and the balloon callbacks and the portrait materials in place.
+static inline void ifSetupPart(MuObject* part, MuObject*& out) {
+    part->m_modelAnim->setUpdateRate(0.0f);
+    out = part;
+}
 void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* res, nw4r::g3d::ResFile* texRes) {
     int i;
     int j;
-    int count;
     int priority;
     char animName[0x40];
     nw4r::g3d::ResMdl faceMdl;
@@ -440,7 +443,7 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
     m_scoreMode = scoreMode;
     m_teamBattle = teamBattle;
     for (i = 0; i < 39; i++, info++) {
-        count = 1;
+        int count = 1;
         if (info->m_start < info->m_end) {
             count = info->m_end - info->m_start;
         }
@@ -507,9 +510,7 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
         }
     }
     for (i = 0; i < 3; i++) {
-        MuObject* part = m_objects[46 + i];
-        part->m_modelAnim->setUpdateRate(0.0f);
-        m_dragoonParts[i].m_object = part;
+        ifSetupPart(m_objects[46 + i], m_dragoonParts[i].m_object);
     }
     faceMdl = m_objects[36]->m_sceneModel->m_resMdl;
     m_portraitRectNodeA = getNodeId(faceMdl.GetResNode("collL"));

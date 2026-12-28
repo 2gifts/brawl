@@ -475,8 +475,8 @@ void muCollectionViewer::dispPreview() {
                     wchar_t utf16[6];
                     memcpy(utf16, info->m_name, 10);
                     utf16[5] = 0;
-                    char utf8[0x15];
                     char owner[0x15];
+                    char utf8[0x15];
                     owner[0] = 0;
                     Message::utf16to8(utf8, utf16);
                     strcat(owner, utf8);
