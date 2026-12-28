@@ -219,36 +219,33 @@ extern "C" void fn_1_39BB0(char*) {
     init.m_itSwitch.m_pokemon.m_mask = 0;
     init.m_itSwitch.m_assist.m_mask = 0;
     init.m_itemFrequency = 0;
-    gmPlayerInitData* player = mode->m_playersInitData;
-    gmPlayerInitData* source = sel->m_playersInitData;
-    wchar_t* name = player->m_name;
-    for (int i = 0; i < 7; i++, player++, source++, name += 0x2E) {
+    for (int i = 0; i < 7; i++) {
         if (i == 0) {
-            player->m_characterKind = source->m_characterKind;
-            player->m_state = source->m_state;
-            player->m_teamNo = source->m_teamNo;
-            u8 color = source->m_colorFileNo;
-            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(player->m_characterKind);
+            mode->m_playersInitData[i].m_characterKind = sel->m_playersInitData[i].m_characterKind;
+            mode->m_playersInitData[i].m_state = sel->m_playersInitData[i].m_state;
+            mode->m_playersInitData[i].m_teamNo = sel->m_playersInitData[i].m_teamNo;
+            u8 color = sel->m_playersInitData[i].m_colorFileNo;
+            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(mode->m_playersInitData[i].m_characterKind);
             int file;
             if (kind == 0x28) file = 0;
             else file = muMenu::getFighterColorFileNo(kind, color);
-            player->m_colorFileNo = file;
-            player->m_colorNo = source->m_colorFileNo;
-            player->m_nameIndex = source->m_nameIndex;
-            player->m_controllerNo = source->m_controllerNo;
-            player->m_stockCount = -1;
-            if (player->m_state == 0 && name[0] == 0) {
+            mode->m_playersInitData[i].m_colorFileNo = file;
+            mode->m_playersInitData[i].m_colorNo = sel->m_playersInitData[i].m_colorFileNo;
+            mode->m_playersInitData[i].m_nameIndex = sel->m_playersInitData[i].m_nameIndex;
+            mode->m_playersInitData[i].m_controllerNo = sel->m_playersInitData[i].m_controllerNo;
+            mode->m_playersInitData[i].m_stockCount = -1;
+            if (mode->m_playersInitData[i].m_state == 0 && mode->m_playersInitData[i].m_name[0] == 0) {
                 muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
                 u8 aid = fn_1_383C0();
                 if (aid == 0xff) aid = 4;
-                wifi->getAIDName(aid, name);
+                wifi->getAIDName(aid, mode->m_playersInitData[i].m_name);
             }
-            if (name[0] == 0) player->m_0x1C_5 = 0;
-            else player->m_0x1C_5 = 1;
+            if (mode->m_playersInitData[i].m_name[0] == 0) mode->m_playersInitData[i].m_0x1C_5 = 0;
+            else mode->m_playersInitData[i].m_0x1C_5 = 1;
             if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] |= 4;
             if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] &= ~8;
         } else {
-            player->m_state = 3;
+            mode->m_playersInitData[i].m_state = 3;
             if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] &= ~4;
             if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] |= 8;
         }

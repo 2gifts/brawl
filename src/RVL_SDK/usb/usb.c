@@ -455,6 +455,10 @@ IPCResult IUSB_WriteBlkMsgAsync(s32 fd, u32 endpoint, u32 length, const void* bu
     return __IntrBlkMsgInt(fd, endpoint, length, (void*)buffer, USB_IOCTLV_BLKMSG, callback, callbackArg, 1);
 }
 
+static inline void usbStore16LE(register u16 v, register u16* p) {
+    asm { sthbrx v, 0, p }
+}
+
 static IPCResult __CtrlMsgInt(s32 fd, u8 requestType, u8 request, u16 value, u16 index, u16 length, void* buffer,
                               USBCallback callback, void* callbackArg, u8 async) {
     s32 result = 0;
@@ -489,9 +493,9 @@ static IPCResult __CtrlMsgInt(s32 fd, u8 requestType, u8 request, u16 value, u16
     *sreqType = requestType;
     *srequest = request;
     // the iop wants these big endian, same as on the wire
-    __sthbrx(value, svalue, 0);
-    __sthbrx(index, sindex, 0);
-    __sthbrx(length, slength, 0);
+    usbStore16LE(value, svalue);
+    usbStore16LE(index, sindex);
+    usbStore16LE(length, slength);
     *sep = 0;
 
     vector[0].base = sreqType;

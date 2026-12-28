@@ -224,16 +224,19 @@ float ftValueAccesser::getVariableFloatCore(const soModuleAccesser& moduleAccess
     case Var_Float_Kinetic_Energy_Damage_Speed_Y_Rv:
         return -moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_y;
     case Var_Float_Throw_Item_Speed: {
-        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser.getMotionModule().getKind() - 0xFE];
+        int kind = moduleAccesser.getMotionModule().getKind();
+        ftThrowItemParam* param = &getThrowItemParams()[kind - 0xFE];
         return param->speed * soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xBF9) *
                (moduleAccesser.getPostureModule().getLr() * moduleAccesser.getWorkManageModule().getFloat(0x21000004));
     }
     case Var_Float_Throw_Item_Angle: {
-        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser.getMotionModule().getKind() - 0xFE];
+        int kind = moduleAccesser.getMotionModule().getKind();
+        ftThrowItemParam* param = &getThrowItemParams()[kind - 0xFE];
         return param->angle * (moduleAccesser.getPostureModule().getLr() * moduleAccesser.getWorkManageModule().getFloat(0x21000004));
     }
     case Var_Float_Throw_Item_Power: {
-        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser.getMotionModule().getKind() - 0xFE];
+        int kind = moduleAccesser.getMotionModule().getKind();
+        ftThrowItemParam* param = &getThrowItemParams()[kind - 0xFE];
         return param->power * soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xBFA);
     }
     case Var_Float_Item_Pickup_Light_Range:
