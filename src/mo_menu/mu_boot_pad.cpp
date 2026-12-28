@@ -110,6 +110,8 @@ bool muBootPad::isPressBootSkipButton() {
 }
 
 // Whether a pad pressed a button that skips the boot (any button but the d-pad, the triggers, and a few more).
+#pragma push
+#pragma optimization_level 1
 bool muBootPad::isPressBootSkipButton1(const gfPadStatus* pad) {
     if (pad->m_buttonsPressedThisFrame.bits != 0) {
         u32 buttons = pad->m_buttonsPressedThisFrame.bits;
@@ -172,6 +174,7 @@ bool muBootPad::isPressBootSkipButton1(const gfPadStatus* pad) {
     }
     return false;
 }
+#pragma pop
 
 // Whether any pad pressed one of the buttons of the mask in this frame.
 bool muBootPad::isOnEdge(u32 mask) {

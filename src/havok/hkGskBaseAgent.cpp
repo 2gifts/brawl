@@ -128,8 +128,8 @@ inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBo
     if (gsk.getClosestFeature(shapeA, shapeB, aTb, separation) == 0) {
         gsk.convertFeatureToClosestDistance(separation, out.m_closest);
         out.m_normal.setRotatedDir(bodyA.getTransform().getRotation(), out.m_closest.m_normal);
-        hkReal radiusA = shapeA->m_radius;
         hkReal radiusB = shapeB->m_radius;
+        hkReal radiusA = shapeA->m_radius;
         hkSimdReal dist = out.m_closest.m_distance - radiusA - radiusB;
         out.m_closest.m_distance = dist;
         if (dist < input.getTolerance()) {

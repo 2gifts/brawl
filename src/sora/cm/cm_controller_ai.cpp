@@ -1212,6 +1212,8 @@ inline void cmAIController::getCenterCamera(Vec3f* eye, Vec3f* pos, float* fov, 
 }
 
 // Finds the camera that shows the given targets when a stage starts.
+static inline float stageStartFov(float v) { return v; }
+static inline float stageStartAspect(const gfCamera* c) { return c->m_aspect; }
 void cmAIController::calcStageStartCamPosTarget(Vec3f* eyeOut, Vec3f* posOut, float* fovOut, u32 count, const Vec3f* positions,
                                                 const Rect2D* ranges) {
     if (CameraController::getInstance()->m_currentControllerKind == CameraController::MeleeFixed) {
@@ -1224,8 +1226,8 @@ void cmAIController::calcStageStartCamPosTarget(Vec3f* eyeOut, Vec3f* posOut, fl
     } else {
         gfCamera* camera = &m_cameraManager->m_cameras[0];
         float fov;
-        float aspect = camera->m_aspect;
-        fov = unk138->m_48;
+        float aspect = stageStartAspect(camera);
+        fov = stageStartFov(unk138->m_48);
         cmCameraParam param;
         cmViewRange range;
         Vec3f eye;

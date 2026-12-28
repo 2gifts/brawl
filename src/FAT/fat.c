@@ -856,9 +856,12 @@ static inline s32 pdm_disk_check_handle(u32 handle) {
     return i >= 26;
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 s32 VFipdm_disk_check_disk_handle(PDM_DISK* p_disk) {
     return pdm_disk_check_handle((u32)p_disk);
 }
+#pragma pop
 
 s32 VFipdm_disk_release_part_permission(PDM_DISK* p_disk, u32 mode) {
     u32 index;
