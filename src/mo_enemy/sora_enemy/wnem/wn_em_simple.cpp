@@ -1178,11 +1178,31 @@ void wnemSimple::processHit() {
 
 // A reflected weapon turns back at the reflector's speed multiplier and has its life limit restarted.
 // NONMATCHING: the original negates the factor vector with paired singles.
+static inline void wnemNegate(register Vec3f* pOut, register const Vec3f* v) {
+    register f32 xy, z;
+    asm {
+        psq_l  xy, Vec3f.m_x(v), 0, 0
+        psq_l  z, Vec3f.m_z(v), 1, 0
+        ps_neg xy, xy
+        ps_neg z, z
+        psq_st xy, Vec3f.m_x(pOut), 0, 0
+        psq_st z, Vec3f.m_z(pOut), 1, 0
+    }
+}
+static inline Vec3f wnemNeg(const Vec3f& v) {
+    Vec3f result;
+    wnemNegate(&result, &v);
+    return result;
+}
 bool wnemSimple::reflect() {
     float speedMul = m_moduleAccesser->getReflectModule().getSpeedMul();
     Vec3f factor(speedMul, speedMul, 1.0f);
-    m_speed.m_x *= -factor.m_x;
-    m_speed.m_y *= -factor.m_y;
+    Vec3f neg = wnemNeg(factor);
+    Vec2f n;
+    n.m_x = neg.m_x;
+    n.m_y = neg.m_y;
+    m_speed.m_x *= n.m_x;
+    m_speed.m_y *= n.m_y;
     m_accel.m_x *= -factor.m_x;
     wnemReport(" wnemSimple::reflect : factor( %4f, %4f, %4f ) \n", factor.m_x, factor.m_y, factor.m_z);
     wnemReport(" wnemSimple::reflect : Delta( %4f, %4f ) \n", m_speed.m_x, m_speed.m_y);
@@ -1259,7 +1279,8 @@ bool wnemSimple::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* module
     if (Weapon::notifyEventAnimCmd(animCmd, moduleAccesser, unk3)) {
         return true;
     }
-    if (!isObserv(animCmd->getGroup())) {
+    s8 group = animCmd->getGroup();
+    if (!isObserv(group)) {
         return false;
     }
     if (animCmd->getType() <= -1 || animCmd->getType() >= 0xb) {

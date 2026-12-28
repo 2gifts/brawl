@@ -51,11 +51,7 @@ extern grCollStatusNodeList lbl_8049E594;
 extern grCollisionManager* lbl_805A0360;
 
 static inline bool hasTargetCategory(grCollisionLine* line) {
-    bool result = false;
-    if (line->m_isTargetFighter || line->m_isTargetItem || line->m_isTargetOther) {
-        result = true;
-    }
-    return result;
+    return line->m_isTargetFighter || line->m_isTargetItem || line->m_isTargetOther;
 }
 
 grCollisionJoint* grCollision::createJoint(u16 count, grCollData::JointData* jointDatas) {

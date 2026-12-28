@@ -2621,10 +2621,7 @@ extern "C" void* fn_8014B364(void*) {
             fn_801572DC(lbl_805A0430, 1);
             lbl_805A0430 = NULL;
         }
-        s32 status = lbl_805A03E0;
-        if (g_NtMatchingStatus != 12) {
-            status = g_NtMatchingStatus;
-        }
+        s32 status = g_NtMatchingStatus != 12 ? g_NtMatchingStatus : lbl_805A03E0;
         NtBase::setMatchingStatus(11);
         if (status >= 2 && status <= 10) {
             DWC_SetUserRecvCallback(NULL);
