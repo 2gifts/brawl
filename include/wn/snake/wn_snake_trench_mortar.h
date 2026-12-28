@@ -21,6 +21,7 @@ class Vec3f;
 class soArticle;
 
 #include <wn/snake/wn_snake_trench_mortar_bullet_def.h>
+#include <wn/wn_owner_weapon.h>
 
 // ---- the shell pool of the mortar --------------------------------------------------------------------------------------
 // The three shells are built in place, one holder each, from the owner's kind pair, heap and the shell data block.
@@ -51,7 +52,7 @@ private:
         bool value;
         DataFlag(bool v) : value(v) { }
     };
-    static Weapon& owner(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(acc->getStageObject()); }
+    static Weapon& owner(soModuleAccesser* acc) { return wnGetOwnerWeapon(acc->getStageObject()); }
     static s32 ownerFighterKind(const Weapon& weapon) { return weapon.getKindInfo().subKind; }
     wnSnakeTrenchMortarBullet m_instance;
 };

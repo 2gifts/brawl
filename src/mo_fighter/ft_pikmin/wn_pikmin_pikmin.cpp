@@ -1180,12 +1180,12 @@ void wnPikminPikmin::linkOwner(int unk, int ownerTaskId) {
 }
 
 void wnPikminPikmin::setOwnerInfo(wnPikminPikminOwnerInfo* owner, wnPikminPikminOwnerInfo* follow) {
-    setOwnerPos((Vec2f*)&owner->unk0);
-    setOwnerConditionCurrent((int)owner->unkc.unkc >> 27);
+    setOwnerPos((Vec2f*)&owner->m_pos);
+    setOwnerConditionCurrent(owner->m_condition);
     setOwnerLrCurrent(owner->getLr());
-    setTargetPos((Vec2f*)&follow->unk0);
+    setTargetPos((Vec2f*)&follow->m_pos);
     setOwnerLrFollow(follow->getLr());
-    setOwnerConditionFollow((int)follow->unkc.unkc >> 27);
+    setOwnerConditionFollow(follow->m_condition);
     u8 slot = follow->getSlot();
     m_moduleAccesser->getWorkManageModule().setInt(slot, Work_Int_OwnerSlot);
 }

@@ -1,42 +1,46 @@
 #pragma once
 #include <StaticAssert.h>
 #include <types.h>
-#ifdef FT_PIKMIN_FULL_ARTICLES
 #include <mt/mt_vector.h>
-#endif
 
-// HYPOTHESIS: copy view; field meanings and overlapping byte semantics unknown.
+// A spot of the line of Pikmin: where the Pikmin walks to, which way it faces and the condition it has to be in.
+// HYPOTHESIS: the member names, and the slot as a small class of its own. The compiler-made copy of the info copies the word of
+// the condition and then the slot's byte again, which it only does when the slot has a copy or a destructor of its own.
+class wnPikminPikminOwnerSlot {
+public:
+    u8 m_index;
+
+    wnPikminPikminOwnerSlot() { }
+    wnPikminPikminOwnerSlot(u8 index) : m_index(index) { }
+    wnPikminPikminOwnerSlot& operator=(const wnPikminPikminOwnerSlot& other) {
+        m_index = other.m_index;
+        return *this;
+    }
+};
+
 class wnPikminPikminOwnerInfo {
 public:
-#ifdef FT_PIKMIN_FULL_ARTICLES
-    union { struct { u32 unk0, unk4; } unk0; Vec2fPlainBase m_pos; };
-#else
-    union { struct { u32 unk0, unk4; }; u32 words[2];
-#ifdef WN_PIKMIN_OWNER_INFO_CTOR
-        float floats[2];
-#endif
-    } unk0;
-#endif
-    float unk8;
-    union { u32 unkc; struct { u8 unkc, unkd, unke, unkf; } bytes; struct { u32 condition : 5; u32 rest : 27; } bits; } unkc;
+    Vec2fPlainBase m_pos; // 0x0
+    float m_lr;           // 0x8
+    s32 m_condition : 5;  // 0xC
+    wnPikminPikminOwnerSlot m_slot; // 0xD
+
 #ifdef WN_PIKMIN_OWNER_INFO_CTOR
     wnPikminPikminOwnerInfo() {
-        unk0.floats[0] = 1.0f;
-        unk0.floats[1] = 1.0f;
-        unk8 = 0.0f;
-        unkc.bits.condition = 31;
-        unkc.bytes.unkd = 0;
+        m_pos.m_x = 1.0f;
+        m_pos.m_y = 1.0f;
+        m_lr = 0.0f;
+        m_condition = -1;
+        m_slot.m_index = 0;
     }
 #endif
     // The article reads the facing and the slot through these (the values are loaded before the call's `this`).
-    float getLr() const { return unk8; }
-    u8 getSlot() const { return unkc.bytes.unkd; }
+    float getLr() const { return m_lr; }
+    u8 getSlot() const { return m_slot.m_index; }
 #ifdef FT_PIKMIN_FULL_ARTICLES
     wnPikminPikminOwnerInfo() { }
-    wnPikminPikminOwnerInfo(const Vec2f& pos, float lr, int condition, const u8& option) : m_pos(pos), unk8(lr) {
-        unkc.bits.condition = condition;
-        unkc.bytes.unkd = option;
-    }
+    wnPikminPikminOwnerInfo(const Vec2f& pos, float lr, int condition, const u8& slot) :
+        m_pos(pos), m_lr(lr), m_condition(condition), m_slot(slot) { }
 #ifdef FT_PIKMIN_OWNER_INFO_DTOR_OUT_OF_LINE
     ~wnPikminPikminOwnerInfo() __attribute__((never_inline)); // BYTES, link order: the fighter unit defines it after its vector helpers
 #else
@@ -45,12 +49,5 @@ public:
 #elif defined(FT_PIKMIN_OWNER_INFO_DTOR)
     ~wnPikminPikminOwnerInfo() { }
 #endif
-    // MATCH-ONLY: the original copies the word and then repeats its second byte.
-    void operator=(const wnPikminPikminOwnerInfo& other) {
-        unk0 = other.unk0;
-        unk8 = other.unk8;
-        unkc.unkc = other.unkc.unkc;
-        unkc.bytes.unkd = other.unkc.bytes.unkd;
-    }
 };
 static_assert(sizeof(wnPikminPikminOwnerInfo) == 16, "Class is wrong size!");

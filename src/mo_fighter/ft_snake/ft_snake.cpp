@@ -71,6 +71,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #include <ft/snake/ft_snake_extend_param_accesser.h>
 #pragma force_active reset
 #include <it/item.h> // link order: before ftClassInfo
+#include <it/kinetic/it_kinetic_energy.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/ft_owner.h>
 #include <ft/ft_resource_id_accesser_impl.h>
@@ -112,14 +113,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftSnakeNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
-static inline Weapon& ftSnakeArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 extern soStatusUniqProcess g_ftSnakeStatusUniqProcessCypherHang;
 extern soStatusUniqProcess g_ftSnakeStatusUniqProcessNikitaOperation;
@@ -329,22 +322,18 @@ void ftSnake::updateNodeSRT() {
     }
 }
 
-// MATCH-ONLY: never emitted. The original refers to the vector constructor before processFixCamera.
-static Vec3f ftSnakeMakeVec3f(float x, float y, float z) {
-    return Vec3f(x, y, z);
-}
-
 extern float lbl_27_rodata_EF8; // Shared 30-degree reference camera angle (see ft_snake_status_uniq_process_final_common.cpp).
 extern float lbl_27_rodata_EFC;
 
 // While the grenade launcher is raised the fighter follows the camera: he stands at the offset of the constants in front of
 // the main camera and turns with it.
 // HYPOTHESIS: the offset constants (0xFA9-0xFAB); the x offset is scaled by the camera's aspect ratio.
-// HYPOTHESIS: the rotation (degrees) was set through an inline helper; its arguments are evaluated last to first.
+// HYPOTHESIS: the rotation (degrees) was set through a static helper that the compiler inlined; its arguments are evaluated
+// last to first, and the vector constructor it uses comes out ahead of processFixCamera.
 static inline float ftSnakeRadToDeg(float rad) {
     return 57.29578f * rad;
 }
-static inline void ftSnakeSetRot(soPostureModule& posture, float x, float y, float z) {
+static void ftSnakeSetRot(soPostureModule& posture, float x, float y, float z) {
     posture.setRot(&Vec3f(x, y, z), 0);
 }
 void ftSnake::processFixCamera() {
@@ -781,11 +770,6 @@ void ftSnake::onEndFinal() {
     soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
     soPostureModule& posture = m_moduleAccesser->getPostureModule();
     posture.setScale(work.getFloat(0x1100000b));
-}
-
-// MATCH-ONLY: never emitted. The original refers to the kinetic energy's speed getter here, ahead of the class vtables.
-static Vec3f ftSnakeKineticSpeed(const soKineticEnergy* energy) {
-    return energy->soKineticEnergy::getSpeed3f();
 }
 
 // ---- the article mediator -------------------------------------------------------------------------------------------

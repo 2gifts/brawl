@@ -98,6 +98,7 @@ public:
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
     static bool activeArticle(wnDededeStar* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnDededeStarmissile* weapon, soModuleAccesser* acc);
     static bool activeArticle1(wnDededeJethammer* weapon, soModuleAccesser* acc);
     static bool activeArticle2(wnDededeFollower* weapon, soModuleAccesser* acc);
     static bool shootArticle(wnDededeFollower* weapon, soModuleAccesser* acc);
