@@ -1130,7 +1130,7 @@ void read_kpad_acc(KPADInside *kp, KPADSample *raw) {
     calc_acc_horizon((HoriObj *)kp);
     calc_acc_vertical((Object *)kp);
 
-    if (raw->err == 0 && raw->dev == 1 && (raw->fmt == 4 || raw->fmt == 5)) {
+    if (raw->err != 0 || raw->dev != 1 || (raw->fmt != 4 && raw->fmt != 5)) return;
         fsAcc.x = clamp_acc((f32)-raw->ex.fs.accX * kp->fsAccScale.x, lbl_8059ED78);
         fsAcc.y = clamp_acc((f32)-raw->ex.fs.accZ * kp->fsAccScale.z, lbl_8059ED78);
         fsAcc.z = clamp_acc((f32)raw->ex.fs.accY * kp->fsAccScale.y, lbl_8059ED78);
@@ -1149,7 +1149,6 @@ void read_kpad_acc(KPADInside *kp, KPADSample *raw) {
         fsPrev.y -= kp->status.ex.fs.acc.y;
         fsPrev.z -= kp->status.ex.fs.acc.z;
         kp->status.ex.fs.accSpeed = (f32)sqrt(fsPrev.x * fsPrev.x + fsPrev.y * fsPrev.y + fsPrev.z * fsPrev.z);
-    }
 }
 
 // Updates horizon, distance and pointer position from the two chosen sensor bar objects.
@@ -1388,6 +1387,8 @@ static inline void notify_dpd_disabled(KPADInside *kp, s32 chan) {
 }
 
 // Fills samplingBufs with up to length samples, newest first.
+static inline s32 unitVol(s16 y, s16 z, s16 x) { s32 a_ = x, b_ = y; return a_ * b_ * z; }
+
 s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
     KPADSample newest;
     KPADInside *kp = &((KPADInside *)lbl_804F9FC0)[chan];
@@ -1450,7 +1451,7 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
         WPADAccUnit fsUnit = { 1, 1, 1 };
 
         WPADGetAccGravityUnit(chan, 0, &coreUnit);
-        if (coreUnit.x * (coreUnit.z * coreUnit.y) != 0) {
+        if (unitVol(coreUnit.y, coreUnit.z, coreUnit.x) != 0) {
             kp->accScale.x = 1.0f / (f32)coreUnit.x;
             kp->accScale.y = 1.0f / (f32)coreUnit.y;
             kp->accScale.z = 1.0f / (f32)coreUnit.z;
@@ -1458,7 +1459,7 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
             kp->accScale.z = kp->accScale.y = kp->accScale.x = 0.01f;
         }
         WPADGetAccGravityUnit(chan, 1, &fsUnit);
-        if (fsUnit.x * (fsUnit.z * fsUnit.y) != 0) {
+        if (unitVol(fsUnit.y, fsUnit.z, fsUnit.x) != 0) {
             kp->fsAccScale.x = 1.0f / (f32)fsUnit.x;
             kp->fsAccScale.y = 1.0f / (f32)fsUnit.y;
             kp->fsAccScale.z = 1.0f / (f32)fsUnit.z;
@@ -1574,18 +1575,11 @@ static inline void set_obj_interval(f32 interval) {
     OSRestoreInterrupts(enabled);
 }
 
-static inline void init_ring(KPADInside *kp) {
-    u32 i = 0;
-    KPADSample *raw = kp->ring;
-    do {
-        raw->err = -1;
-    } while (raw++, ++i < 16);
-}
-
+static inline void init_ring(KPADInside *kp) { u32 i = 0; u8 *raw = (u8 *)kp; do { ((KPADInside *)raw)->ring[0].err = -1; } while (raw += sizeof(KPADSample), ++i < 16); }
 // Stops every motor and asks each channel to start over at its next read.
 static inline void reset_all_channels(void) {
-    s32 chan = 3;
     KPADInside *kp = &((KPADInside *)lbl_804F9FC0)[3];
+    s32 chan = 3;
     do {
         if (WPADGetStatus() == 3) {
             WPADControlMotor(chan, 0);
@@ -1605,8 +1599,9 @@ void KPADInit(void) {
     memset(lbl_804F9FC0, 0, sizeof(lbl_804F9FC0));
     lbl_8059ED40 = 1.0f + (f32)WPADGetDpdSensitivity();
 
+    chan = 0;
     kp = (KPADInside *)lbl_804F9FC0;
-    for (chan = 0; chan < 4; chan++, kp++) {
+    do {
         kp->dpdWanted = 1;
         kp->dpdCommand = 0;
         kp->status.devType = 0xFD;
@@ -1642,7 +1637,7 @@ void KPADInit(void) {
         KPAD_FS_ROT[2][3] = 0.0f;
 
         init_ring(kp);
-    }
+    } while (kp++, ++chan < 4);
 
     set_obj_interval(lbl_8059ED28);
 

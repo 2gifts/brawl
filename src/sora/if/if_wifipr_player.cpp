@@ -72,7 +72,7 @@ IfWifiprPlayer::~IfWifiprPlayer() {
     }
 }
 
-static const char* s_names[] = {"WifiInf", "MenSelchr"};
+static const char* const s_names[] = {"WifiInf", "MenSelchr"};
 
 static const IfWifiprPlayer::DispStateFunc s_dispState[] = {
     {IfWifiprPlayer::wifiDispStateNoneInit, NULL},
@@ -90,19 +90,22 @@ void IfWifiprPlayer::setWifiStatePlayerColor(int color) {
     object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
 }
 
+static inline int modelCount(const IfWifiprPlayerModel* info) {
+    u8 end = info->m_end;
+    u8 start = info->m_start;
+    if (start < end) {
+        return end - start;
+    }
+    return 1;
+}
 void IfWifiprPlayer::createModel(nw4r::g3d::ResFile* res, int priority) {
     m_object = NULL;
-    IfWifiprPlayerModel* info = &lbl_805A2720;
+    IfWifiprPlayerModel* const info = &lbl_805A2720;
     const char* name = s_names[m_mode];
     m_state = 0;
     unk10 = 0;
     m_scnGroup = NULL;
-    u8 end = info->m_end;
-    u8 start = info->m_start;
-    int count = 1;
-    if (start < end) {
-        count = end - start;
-    }
+    int count = modelCount(info);
     char modelName[0x40];
     char animName[0x40];
     strcpy(modelName, name);

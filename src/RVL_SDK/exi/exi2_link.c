@@ -80,6 +80,8 @@ void DBInitComm(u8 **flagOut, OSInterruptHandler handler) {
     OSRestoreInterrupts(enabled);
 }
 
+#pragma push
+#pragma optimization_level 1
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) | OS_INTR_MASK(OS_INTR_EXI_2_TC));
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_PI_DEBUG));
@@ -87,6 +89,8 @@ void DBInitInterrupts(void) {
     __OSSetInterruptHandler(OS_INTR_PI_DEBUG, __DBIntrHandler);
     __OSUnmaskInterrupts(OS_INTR_MASK(OS_INTR_PI_DEBUG));
 }
+
+#pragma pop
 
 u32 DBQueryData(void) {
     __DBEXIInputFlag = FALSE;

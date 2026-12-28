@@ -61,10 +61,11 @@ void wnPikachuThunderJolt2StatusUniqProcessRegular::initStatus(soModuleAccesser*
     work.setInt(jolt.m_param->unk10, 0x10000005);
 }
 
+static inline void getNormal(soGroundModule& ground, Vec2f& out) { out = ground.getTouchNormal(static_cast<grCollStatus::TouchMask>(0xFF), 0); }
 void wnPikachuThunderJolt2StatusUniqProcessRegular::execMapCorrection(soModuleAccesser* moduleAccesser) {
-    wnPikachuThunderJolt2* jolt = dynamic_cast<wnPikachuThunderJolt2*>(moduleAccesser->m_stageObject);
+    bool isFree;
+    wnPikachuThunderJolt2* jolt = &dynamic_cast<wnPikachuThunderJolt2&>(*moduleAccesser->m_stageObject);
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-    bool isFree = true;
     if (work.isFlag(0x12000003)) {
         soGroundModule& ground = moduleAccesser->getGroundModule();
         bool isTouch = ground.isTouch(static_cast<grCollStatus::TouchMask>(0xFF), 0);
@@ -72,20 +73,23 @@ void wnPikachuThunderJolt2StatusUniqProcessRegular::execMapCorrection(soModuleAc
         Vec2f normal;
         if (isTouch) {
             pos = ground.getCorrectPos(0);
-            normal = ground.getTouchNormal(static_cast<grCollStatus::TouchMask>(0xFF), 0);
+            getNormal(ground, normal);
         }
         if (isTouch) {
             jolt->setPosition(&pos, &normal, true, 0.0f);
             isFree = false;
             jolt->updateNodeSRT();
+            goto done;
         }
     }
+    isFree = true;
+done:
     work.setFlag(isFree, 0x12000003);
     soGroundModule& ground = moduleAccesser->getGroundModule();
     Vec2f center;
     center = ground.getCenterPos(0);
     Vec3f checkPos(center.m_x, center.m_y, ground.getZ());
     if (soGroundUtil::checkDeadArea(&checkPos, 0.0f, 0.0f) != -1) {
-        dynamic_cast<Weapon*>(moduleAccesser->m_stageObject)->deactivate(false);
+        dynamic_cast<Weapon&>(*moduleAccesser->m_stageObject).deactivate(false);
     }
 }

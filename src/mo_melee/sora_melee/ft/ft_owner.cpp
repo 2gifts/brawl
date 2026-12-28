@@ -194,6 +194,7 @@ bool ftOwner::isOperationCpu() {
     return m_data->m_operationCpu;
 }
 
+static inline void notifyDmg(soInstanceManagerFullProperty<ftEntryEventObserver*>* list, float damage) { for (int i = 0; i < static_cast<int>(list->size()); i++) { list->atIndex(i)->notifyEventSetDamage(damage); } }
 __declspec(weak) void ftOwner::setDamage(float damage, bool apply) {
     if (unkA != 1) {
         return;
@@ -217,10 +218,7 @@ __declspec(weak) void ftOwner::setDamage(float damage, bool apply) {
         }
     } else {
         ftEntryEventPresenter presenter(_8, 2);
-        soInstanceManagerFullProperty<ftEntryEventObserver*>* list = presenter.getObserverList();
-        for (int i = 0; i < static_cast<int>(list->size()); i++) {
-            list->atIndex(i)->notifyEventSetDamage(damage);
-        }
+        notifyDmg(presenter.getObserverList(), damage);
     }
     float recorded = getLog().m_logDataAccesser.getFloat(1, 0);
     if (recorded < damage) {

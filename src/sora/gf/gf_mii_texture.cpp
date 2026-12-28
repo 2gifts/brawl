@@ -147,11 +147,12 @@ void gfMii::renderXlu() {
     OSGetTime();
     _clearZBuffer();
     u16 left = m_maxMiis;
+    gfMiiModelArray* models;
     if (m_myMiiCreate.m_isActive) {
         _createMyMiiCandidate(&m_myMiiCreate);
         _clearZBuffer();
     }
-    gfMiiModelArray* models = &m_myMiiCreate.m_models;
+    models = &m_myMiiCreate.m_models;
     if (models->m_count != 0) {
         u16 num = _renderTexture(models, &m_myMiiTextures, left);
         // takes the finished Miis out of the array
@@ -181,7 +182,7 @@ void gfMii::renderXlu() {
             _createFriendMii(&m_friendMiiCreate);
             _clearZBuffer();
         }
-        gfMiiModelArray* models = &m_friendMiiCreate.m_models;
+        models = &m_friendMiiCreate.m_models;
         if (models->m_count != 0) {
             u16 num = _renderTexture(models, &m_friendMiiTextures, left);
             for (u16 i = 0; i < num; i++) {

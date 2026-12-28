@@ -185,9 +185,10 @@ void muTitleTask::initialize() {
 }
 
 void muTitleTask::release() {
-    for (u32 i = 0; i < m_vertexColorCount; i++) {
-        delete[] m_vertexColors[i];
-        m_vertexColors[i] = NULL;
+    u32 i; u32 ofs;
+    for (i = 0, ofs = 0; i < m_vertexColorCount; i++, ofs += 4) {
+        delete[] *reinterpret_cast<u8**>(reinterpret_cast<u8*>(m_vertexColors) + ofs);
+        *reinterpret_cast<u8**>(reinterpret_cast<u8*>(m_vertexColors) + ofs) = NULL;
     }
     delete[] m_vertexColors;
     m_vertexColors = NULL;

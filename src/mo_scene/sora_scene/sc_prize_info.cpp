@@ -102,14 +102,8 @@ s32 scPrizeInfo::exit() {
     return 0;
 }
 
-// TODO(match): 83.6%, the code is the same but the saved registers rotate: the target keeps the list pointer and the index in r30/r31
-// (this in r29, the kinds 0..4 in r24..r28); ours puts this in r31.
-void scPrizeInfo::setupPrizes() {
-    scPrizeListEntry* prizes = m_prizes;
-    for (int i = 0; i < m_numPrizes; i++, prizes++) {
-        switch (prizes->m_kind) {
-        case 0: {
-            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+static inline void scSetupPrize0(gfTask* base, const scPrizeListEntry* prizes) {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(base);
             scPrizeWndEntry entry;
             u16 id = prizes->m_shortId;
             entry.m_kind = 0;
@@ -120,48 +114,66 @@ void scPrizeInfo::setupPrizes() {
             }
             task->setBgmID(bgm, reinterpret_cast<muPrizeWndEntry*>(&entry));
             task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
-            break;
-        }
-        case 1: {
-            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+}
+static inline void scSetupPrize1(gfTask* base, const scPrizeListEntry* prizes) {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(base);
             scPrizeWndEntry entry;
+            u16 id = prizes->m_shortId;
             entry.m_kind = 1;
-            entry.m_shortId = prizes->m_shortId;
+            entry.m_shortId = id;
             task->setBgmID(0x77, reinterpret_cast<muPrizeWndEntry*>(&entry));
             task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
-            break;
-        }
-        case 2: {
-            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
-            scPrizeWndEntry entry;
-            entry.m_kind = 2;
-            entry.m_id = prizes->m_id;
-            entry.m_flag = prizes->m_flag != 0;
-            task->setBgmID(0x79, reinterpret_cast<muPrizeWndEntry*>(&entry));
-            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
-            break;
-        }
-        case 3: {
-            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+}
+static inline void scSetupPrize2(gfTask* base, const scPrizeListEntry* prizes) {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(base);
             scPrizeWndEntry entry;
             int id = prizes->m_id;
+            u8 flag = prizes->m_flag;
+            entry.m_kind = 2;
+            entry.m_id = id;
+            entry.m_flag = flag != 0;
+            task->setBgmID(0x79, reinterpret_cast<muPrizeWndEntry*>(&entry));
+            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+}
+static inline void scSetupPrize3(gfTask* base, const scPrizeListEntry* prizes) {
+            int id = prizes->m_id;
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(base);
+            scPrizeWndEntry entry;
             entry.m_kind = 3;
             entry.m_id = id;
             task->setBgmID(id, reinterpret_cast<muPrizeWndEntry*>(&entry));
             task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
-            break;
-        }
-        case 4: {
-            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
-            scPrizeWndEntry entry;
+}
+static inline void scSetupPrize4(gfTask* base, const scPrizeListEntry* prizes) {
             int id = prizes->m_id;
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(base);
+            scPrizeWndEntry entry;
             entry.m_kind = 4;
             entry.m_id = id;
             fn_800C1B20(task, &entry);
             task->setBgmID(id, reinterpret_cast<muPrizeWndEntry*>(&entry));
             task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+}
+void scPrizeInfo::setupPrizes() {
+    int i = 0;
+    scPrizeListEntry* prizes = m_prizes;
+    for (; i < m_numPrizes; i++, prizes++) {
+        switch (prizes->m_kind) {
+        case 0:
+            scSetupPrize0(m_task, prizes);
             break;
-        }
+        case 1:
+            scSetupPrize1(m_task, prizes);
+            break;
+        case 2:
+            scSetupPrize2(m_task, prizes);
+            break;
+        case 3:
+            scSetupPrize3(m_task, prizes);
+            break;
+        case 4:
+            scSetupPrize4(m_task, prizes);
+            break;
         }
     }
     fn_800C07D0(static_cast<muPrizeWndTask*>(m_task));

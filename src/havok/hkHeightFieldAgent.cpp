@@ -391,7 +391,8 @@ void hkHeightFieldAgent::processCollision(const hkCdBody& bodyA, const hkCdBody&
         const hkVector4* o = collideOut;
         const hkVector4* sphere = sphereBuffer;
         for (int i = numSpheres - 1; i >= 0; i--) {
-            if ((*o)(3) > tolerance) {
+            // MATCH-ONLY: the volatile read keeps the load of w where the original has it.
+            if (((const volatile hkVector4*)o)->w > tolerance) {
                 if (*cpId != 0xFFFF) {
                     ((hkContactMgr*)unk8)->removeContactPoint(*cpId);
                     *cpId = 0xFFFF;

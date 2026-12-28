@@ -146,15 +146,15 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
     for (; cur < end; cur++) {
         hkConstraintInstance* c = *cur;
         ci = (hkConstraintInternal*)c->m_internal;
-        motions[0] = &((hkEntity*)ci->m_unk04)->m_motion;
-        motions[1] = &((hkEntity*)ci->m_unk08)->m_motion;
+        motions[0] = &((hkEntity*)ci->m_unk04[0])->m_motion;
+        motions[1] = &((hkEntity*)ci->m_unk04[1])->m_motion;
         int area = (u8)c->m_priority == 4;
-        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04)->m_solverData);
-        in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk08)->m_solverData);
+        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[0])->m_solverData);
+        in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[1])->m_solverData);
         {
-            const hkVector4* velA = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04)->m_solverData /
+            const hkVector4* velA = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04[0])->m_solverData /
                                                                            sizeof(hkVelocityAccumulator)) * 0x20);
-            const hkVector4* velB = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk08)->m_solverData /
+            const hkVector4* velB = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04[1])->m_solverData /
                                                                            sizeof(hkVelocityAccumulator)) * 0x20);
             ((hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA)->unk40 = velA[0];
             ((hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA)->unk50 = velA[1];
@@ -165,8 +165,8 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
         in.m_transformB = (const hkTransform*)((char*)motions[1] + 0x10);
         in.unk40 = c;
         in.unk44 = (void*)((hkConstraintInternal*)c->m_internal)->m_unk20;
-        in.m_accumulatorAOffset = ((hkEntity*)ci->m_unk04)->m_solverData;
-        in.m_accumulatorBOffset = ((hkEntity*)ci->m_unk08)->m_solverData;
+        in.m_accumulatorAOffset = ((hkEntity*)ci->m_unk04[0])->m_solverData;
+        in.m_accumulatorBOffset = ((hkEntity*)ci->m_unk04[1])->m_solverData;
         in.unk50 = (void*)((hkConstraintInternal*)c->m_internal)->m_unk20;
         out.m_jacobiansBase = (hkJacobianElement*)s.m_region2Begin;
 
@@ -179,8 +179,8 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
         char** results = &s.m_region4Cursor + area * 4;
         info.m_constraint = c;
         info.m_schema = *results;
-        hkReal depthA = *(hkReal*)((char*)ci->m_unk04 + 0x3C);
-        hkReal depthB = *(hkReal*)((char*)ci->m_unk08 + 0x3C);
+        hkReal depthA = *(hkReal*)((char*)ci->m_unk04[0] + 0x3C);
+        hkReal depthB = *(hkReal*)((char*)ci->m_unk04[1] + 0x3C);
         info.m_allowedPenetrationDepth = depthA < depthB ? depthA : depthB;
         out.m_jacobianSchemas = (hkJacobianSchema*)*(&s.m_region4Cursor + area * 4);
 
@@ -339,8 +339,8 @@ extern "C" void fn_8029F334(const hkSolverInfo& info, void* schemas, hkVelocityA
 // Fills the query input for one constraint and builds its Jacobians.
 static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* ci, char* accumulators,
                                                          hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
-    hkEntity* entityA = (hkEntity*)ci->m_unk04;
-    hkEntity* entityB = (hkEntity*)ci->m_unk08;
+    hkEntity* entityA = (hkEntity*)ci->m_unk04[0];
+    hkEntity* entityB = (hkEntity*)ci->m_unk04[1];
     in.m_bodyA = (const hkVelocityAccumulator*)(accumulators + entityA->m_solverData);
     in.m_bodyB = (const hkVelocityAccumulator*)(accumulators + entityB->m_solverData);
     in.m_transformA = (const hkTransform*)((char*)entityA + 0xB0);
