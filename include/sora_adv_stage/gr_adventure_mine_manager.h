@@ -91,6 +91,7 @@ public:
     ykData m_ykData;                     // 0x454
 
     grAdventureMineManager(const char* taskName) : grAdventureBlockMng(0, taskName), unk1A8(0), unk1AC(NULL) { }
+    virtual ~grAdventureMineManager();
 
     static grAdventureMineManager* create(s16 mdlIndex, const char* taskName);
 
