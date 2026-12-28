@@ -11898,9 +11898,11 @@ CC008000:WGPIPE
 803E7234:PFPATH_GetVolumeFromPath
 803E75D0:PFPATH_putShortName
 803E774C:PFPATH_getShortName
+803E799C:PFPATH_getLongNameformShortName
 803E7BB4:PFPATH_GetLengthFromUnicode
 803E7C50:PFPATH_transformFromUnicodeToNormal
 803E7D7C:PFPATH_transformInUnicode
+803E855C:PFPATH_parseShortNameNumeric
 803E8738:PFPATH_SetSearchPattern
 803E8860:PFPATH_CheckExtShortNameSignature
 803E88BC:PFPATH_CheckExtShortName

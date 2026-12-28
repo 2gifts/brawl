@@ -657,7 +657,7 @@ config.libs = [
             Object(NonMatching, "FAT/pf_driver.c"),
             Object(Matching, "FAT/pf_cache.c"),
             Object(Matching, "FAT/pf_dir.c"),
-            Object(NonMatching, "FAT/pf_entry.c"),
+            Object(Matching, "FAT/pf_entry.c"),
             Object(Matching, "FAT/pf_fat.c"),
             Object(Matching, "FAT/pf_fat12.c"),
             Object(Matching, "FAT/pf_fat16.c"),
