@@ -811,22 +811,22 @@ void ftManager::setDead(int entryId, int unk1, int unk2) {
 
 // Resets the manager to its default (versus) state.
 void ftManager::setDefault() {
-    m_mode = 0;
-    m_paramPattern = 0;
-    unk7c = 0;
-    m_isStamina = 0;
-    unk6c_80 = false;
     m_isGameStarted = false;
-    m_isGameSet = false;
-    unk6c_10 = false;
-    unk6f_80 = false;
-    unk6f_10 = true;
     m_isTeams = false;
     m_isTeamAttack = false;
     m_isDiscretionFinal = false;
     unk6e_10 = false;
     m_noOnePatternOffsett = false;
+    m_mode = 0;
+    m_paramPattern = 0;
+    unk7c = 0;
+    m_isGameSet = false;
+    unk6c_10 = false;
+    m_isStamina = 0;
+    unk6c_80 = false;
     m_isHomerun = false;
+    unk6f_80 = false;
+    unk6f_10 = true;
     unk6e_04 = false;
     unk6b = 0;
     m_gameRule = 0;

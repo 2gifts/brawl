@@ -1490,8 +1490,8 @@ void ftEntry::restart() {
     }
 }
 
-static inline void removeFinalResource(int slotIndex) {
-    g_ftSlotManager->m_slots[slotIndex].remove(0xFF, 0x1000, 0);
+static inline void removeFinalResource(ftEntry* const& entry) {
+    g_ftSlotManager->m_slots[entry->m_slotIndex].remove(0xFF, 0x1000, 0);
 }
 
 // Hands the Final Smash to the active fighter; the resources of the other entries' Final Smashes leave memory first.
@@ -1501,7 +1501,7 @@ bool ftEntry::setFinal(bool isDiscretion) {
         if (fighter != NULL && fighter->isAcceptFinal() == true) {
             int count = g_ftEntryManager->getEntryCount();
             for (int i = 0; i < count; i++) {
-                removeFinalResource(g_ftEntryManager->getEntry(i)->m_slotIndex);
+                removeFinalResource(g_ftEntryManager->m_entryArrayVector.at(i));
             }
             fighter->setAvailableFinal(isDiscretion);
             ftSlot& slot = g_ftSlotManager->m_slots[m_slotIndex];

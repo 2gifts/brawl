@@ -259,11 +259,14 @@ void IfSnapSaveTask::createModel(nw4r::g3d::ResFile* resFile, int drawPriority, 
         gfHeapManager::getMEMAllocator(heap2), NULL, 2, m_objects[1]->m_sceneModel);
 }
 
+#pragma push
+#pragma opt_propagation off
 void IfSnapSaveTask::destroyModel() {
+    void* nil = NULL;
     MuMsg* msg = m_msg;
     if (m_expand != NULL) {
         m_expand->Destroy();
-        m_expand = NULL;
+        m_expand = (nw4r::g3d::ScnGroup*)nil;
     }
     msg->detachMuObject(m_objects[1]);
     msg->detachMuObject(m_objects[4]);
@@ -276,6 +279,7 @@ void IfSnapSaveTask::destroyModel() {
         }
     }
 }
+#pragma pop
 
 void IfSnapSaveTask::updateMediaFreeState() {
     static const u8 drives[2] = { 0, 1 };
