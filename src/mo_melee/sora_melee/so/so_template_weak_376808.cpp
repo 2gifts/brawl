@@ -6,6 +6,7 @@
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
 #define FT_REL_LINK_EXTERN
+#define FT_POKEMON_EVENT_DTOR_OUTLINE
 #define FT_POKEMON_EVENT_ARGS // the attack, damage and appeal events carry an argument here (ft/ft_entry.h)
 #define SO_PRESENTER_CTOR_CHECKED_LOOKUP // BYTES: the presenter constructor spells the list lookup out (so_event_presenter.h)
 #include <ft/ft_event_unit_instance.h>
@@ -17,30 +18,6 @@
 #include <ft/ft_owner.h>
 #include <gm/gm_global.h>
 #include <so/so_value_accesser.h>
-
-// The Pokemon Trainer's Squirtle water article (sora_melee wn_poke_zenigame_water): only its vtable shape is described here,
-// the thunks of its virtual table are weak code of this range. The bodies stay in the article unit; the builder's module
-// storage is not reconstructed.
-class wnPokeZenigameWaterModuleAccesserBuildConfig { };
-template <>
-class wnWeaponBuilder<wnPokeZenigameWaterModuleAccesserBuildConfig> : public Weapon {
-public:
-    wnWeaponBuilder() : Weapon(0, 0, 0, 0, 0, 0, 0) { }
-    virtual ~wnWeaponBuilder() { }
-    virtual void deactivateDescendantForce() { }
-};
-
-class wnPokeZenigameWater : public wnWeaponBuilder<wnPokeZenigameWaterModuleAccesserBuildConfig> {
-public:
-    wnPokeZenigameWater() { }
-    virtual ~wnPokeZenigameWater() { }
-    virtual bool notifyEventCollisionAttackCheck(u32 flags) { return Weapon::notifyEventCollisionAttackCheck(flags); }
-};
-
-// MATCH-ONLY: instantiates the article vtable and its thunks.
-wnPokeZenigameWater* so_template_weak_376808_matchWater(wnPokeZenigameWater* water) {
-    return new (water) wnPokeZenigameWater;
-}
 
 ftPokemonEventManageModule::ftPokemonEventManageModule(s32 entryId, soModuleAccesser* moduleAccesser, ftPokemonStaminaModule* stamina)
     : ftPokeEventPresenter(-1, 2), m_moduleAccesser(moduleAccesser), m_entryId(entryId), m_stamina(stamina) { }
@@ -140,6 +117,8 @@ bool fn_27_3776C8(ftPokemonEventManageModule* eventManage, Vec3f* pos, float* lr
     }
     return false;
 }
+
+ftPokemonEventManageModule::~ftPokemonEventManageModule() { }
 
 void fn_27_37794C(soModuleAccesser* moduleAccesser, int kind, int statusKind) {
     int nextStatus;

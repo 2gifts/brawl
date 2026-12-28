@@ -13173,8 +13173,13 @@ mo_melee/sora_melee/wn/wn_poke_zenigame_water.cpp:
 	.text       start:0x00373290 end:0x00376808
 	.ctors      start:0x00000498 end:0x0000049C
 
+mo_melee/sora_melee/so/so_template_weak_376808_thunks.cpp:
+	.text       start:0x00376808 end:0x00376848
+
 mo_melee/sora_melee/so/so_template_weak_376808.cpp:
-	.text       start:0x00376808 end:0x00377C48
+	.text       start:0x00376848 end:0x00377C48
+	.rodata     start:0x00007C00 end:0x00007C08
+	.data       start:0x00093878 end:0x00093890
 
 mo_melee/sora_melee/ft/ft_poke_trainer.cpp:
 	.text       start:0x00377C48 end:0x00384E6C
