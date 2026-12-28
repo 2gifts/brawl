@@ -91,7 +91,7 @@ itArchive::itArchive(Type type, itKind kind, u32 variation, const char* commonPa
 
 itArchive::~itArchive() {
     fn_80045E64(soArchiveDb::getManager(2), m_paramId);
-    if ((u32)m_brresId != 0xFFFF) {
+    if (*(u32*)&m_brresId != 0xFFFF) {
         fn_80045E64(soArchiveDb::getManager(2), m_brresId);
     }
     fn_80045E64(soArchiveDb::getManager(2), m_commonParamId);
@@ -110,7 +110,7 @@ void itArchive::procWait() {
     if (!soArchiveDb::getManager(2)->getLoadResult(m_paramId, NULL)) {
         return;
     }
-    if ((u32)m_brresId != 0xFFFF && !soArchiveDb::getManager(2)->getLoadResult(m_brresId, NULL)) {
+    if (*(u32*)&m_brresId != 0xFFFF && !soArchiveDb::getManager(2)->getLoadResult(m_brresId, NULL)) {
         return;
     }
     if (!soArchiveDb::getManager(2)->getLoadResult(m_commonParamId, NULL)) {
