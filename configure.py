@@ -6392,7 +6392,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_Q27ftFalco11PostureInfo_1A744C.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_10soAreaWind_10734C.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_10soItemInfo_1D3658.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_11soOtherAnim_1073A4.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_11soOtherAnim_1073A4.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_11soShakeTerm_1073FC.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_12soEffectTime_1D33D8.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_13soPartialAnim_107454.cpp"),
