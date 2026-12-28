@@ -19,10 +19,36 @@
 // HYPOTHESIS: the MSL pointer specialization stores its allocator before the
 // vector of void pointers. The nested vector destroys its elements in reverse.
 namespace std {
+// HYPOTHESIS: the temporary buffer the growth path builds before swapping it into the vector (as in gf_3d_scene.cpp).
 template<> class __vec_storage<nw4r::g3d::ScnObj*, allocator<nw4r::g3d::ScnObj*> > : public vector<void*> {
 public:
     ~__vec_storage() {}
     nw4r::g3d::ScnObj* operator[](u32 index) { return static_cast<nw4r::g3d::ScnObj*>(vector<void*>::operator[](index)); }
+    // HYPOTHESIS: the MSL growth path for pointer elements, which moves the old elements with memcpy and clears the
+    // old storage instead of copying them one by one.
+    void push_back(void* const& value) {
+        if (size_ < capacity()) {
+            size_ = size_ + 1;
+            data_[size_ - 1] = value;
+        } else {
+            if (max_size() - capacity_ < 1) {
+                __vector_length_error();
+            }
+            __vec_split_buffer<void*> buffer(capacity_);
+            buffer.allocate(grownCapacity(size_ + 1 - capacity_), size_);
+            buffer.push_back(value);
+            void** first = data_;
+            u32 count = first + size_ - first;
+            buffer.front_ -= count;
+            memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
+            memset(first, 0, count * sizeof(void*));
+            buffer.size_ += count;
+            size_ = 0;
+            swap(capacity_, buffer.capacity_);
+            swap(data_, buffer.data_);
+            swap(size_, buffer.size_);
+        }
+    }
 };
 template<> class vector<nw4r::g3d::ScnObj*> {
     allocator<nw4r::g3d::ScnObj*> allocator_;
@@ -32,6 +58,7 @@ public:
     ~vector() {}
     u32 size() const { return storage_.size(); }
     nw4r::g3d::ScnObj* operator[](u32 index) { return storage_[index]; }
+    void push_back(nw4r::g3d::ScnObj* const& value) { storage_.push_back(value); }
 };
 
 template<> class __vec_deleter<vector<nw4r::g3d::ScnObj*>,allocator<vector<nw4r::g3d::ScnObj*> > > {
@@ -133,6 +160,41 @@ void stShadow::renderPre() {
 }
 
 stShadow::ShadowObject::ShadowObject() : unk1c(0xFFFF) { }
+
+// Sorts the active shadow objects into the four shadow textures: an object goes into the texture of every 0x9c entry
+// that accepts all objects or names its model and node, once per texture and while the texture has room.
+void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
+    for (ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead()); object;
+         object = static_cast<ShadowObject*>(object->m_next)) {
+        bool added[4];
+        added[0] = false;
+        added[1] = false;
+        added[2] = false;
+        added[3] = false;
+        for (u32 i = 0; i < 36; i++) {
+            Unk9cEntry& entry = unk9c[i];
+            bool match = false;
+            if (!entry.unk0_80) {
+                match = true;
+            } else if (object->unk20 != NULL && entry.unk8 == object->unk20 && entry.unk1 == object->unk24) {
+                match = true;
+            }
+            if (match) {
+                u8 texture = entry.unk4;
+                if (!added[texture]) {
+                    std::vector<nw4r::g3d::ScnObj*>& list = lists[texture];
+                    if (list.size() < unk46) {
+                        unk24C[texture].unkE++;
+                        // BYTES: push_back reads the model from the object itself (addShadowObject's mangled name keeps it
+                        // a u32), so the field is viewed in place rather than copied.
+                        list.push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
+                        added[texture] = true;
+                    }
+                }
+            }
+        }
+    }
+}
 
 // Builds the shadow pool: numObjects shadow objects on the free list, one shadow texture (with numObjects
 // object slots) per layer, and the two draw procedures for the adventure shadows of the ground layers.
