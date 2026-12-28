@@ -956,12 +956,19 @@ void muAdvSelchrCTask::mainStepAppearInit(muAdvSelchrCTask* task) {
     }
 }
 
+static inline bool isAllReady(gfFileIOHandle* handles) {
+    for (int handle = 0; handle < 5; handle++) {
+        if (!handles[handle].isReady()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void muAdvSelchrCTask::processDefault() {
     if (!m_loaded) {
-        for (int handle = 0; handle < 5; handle++) {
-            if (!m_handles[handle].isReady()) {
-                return;
-            }
+        if (!isAllReady(m_handles)) {
+            return;
         }
         {
         nw4r::g3d::ResFile file1(static_cast<void*>(NULL));

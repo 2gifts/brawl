@@ -2492,6 +2492,21 @@ void sqAdventure::setAdventureConditionSpecial() {
 }
 
 // Sets up the next fight of the script: the players from the list of fighters, and the stage step.
+static inline void shiftSlots() {
+
+        gmAdvData* stockData = g_GameGlobal->m_advData;
+        if ((s8)stockData->unk5FA > 0) {
+            for (int i = 0; i < (s8)stockData->unk5FA - 1; i++) {
+                stockData->m_slots[i].m_id = stockData->m_slots[i + 1].m_id;
+                stockData->m_slots[i].m_value = stockData->m_slots[i + 1].m_value;
+            }
+            gmAdvData::Slot* slot = &stockData->m_slots[(s8)stockData->unk5FA - 1];
+            slot->m_id = -1;
+            slot->m_value = 0xFF;
+            stockData->unk5FA--;
+        }
+}
+
 void sqAdventure::setAdventureCondition() {
     gmGlobalModeMelee* mode = g_GameGlobal->getGlobalVsMeleeCondition();
     gmAdvData* advData = getAdvData();
@@ -2633,19 +2648,7 @@ void sqAdventure::setAdventureCondition() {
             mode->m_playersInitData[i].m_playerId = i;
         }
         restartStcok();
-        {
-            gmAdvData* stockData = g_GameGlobal->m_advData;
-            if ((s8)stockData->unk5FA > 0) {
-                for (int i = 0; i < (s8)stockData->unk5FA - 1; i++) {
-                    stockData->m_slots[i].m_id = stockData->m_slots[i + 1].m_id;
-                    stockData->m_slots[i].m_value = stockData->m_slots[i + 1].m_value;
-                }
-                gmAdvData::Slot* slot = &stockData->m_slots[(s8)stockData->unk5FA - 1];
-                slot->m_id = -1;
-                slot->m_value = 0xFF;
-                stockData->unk5FA--;
-            }
-        }
+        shiftSlots();
         {
             gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
             u8 index = list->m_index;
@@ -2679,9 +2682,9 @@ void sqAdventure::setAdventureCondition() {
         if (mode->m_playersInitData[0].m_nameIndex != 0x78) {
             g_GameGlobal->getNameUTF16(mode->m_playersInitData[0].m_nameIndex, mode->m_playersInitData[0].m_name);
         }
+        gmAdvData::PadInfo info;
         gmAdvData::PadInfo pad;
         gmAdvData::PadInfo none;
-        gmAdvData::PadInfo info;
         if (g_GameGlobal->m_advData) {
             info = g_GameGlobal->m_advData->m_padInfo[0];
         } else {

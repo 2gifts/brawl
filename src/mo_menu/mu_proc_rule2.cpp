@@ -373,6 +373,11 @@ void muProcRule2::exit() {
     }
 }
 
+static inline void setPriority(MuObject* object, int priority) {
+    object->m_scnMdl->SetPriorityDrawOpa(priority);
+    object->m_scnMdl->SetPriorityDrawXlu(priority);
+}
+
 bool muProcRule2::selectProc(int dir) {
     u16 digits[5] = { 0x18, 0x19, 0x1C, 0x1A, 0x1B };
     const char* names[5] = { "num5N", "num4N", "num3N", "num2N", "num1N" };
@@ -636,11 +641,7 @@ bool muProcRule2::selectProc(int dir) {
         if (oldCursor == 0) {
             for (int i = 0; i < 5; i++) {
                 setAnimFrame(digits[i], 0.0f, 0x10);
-                MuObject* object;
-                int priority = m_priority + 6;
-                object = m_objs[digits[i]];
-                object->m_scnMdl->SetPriorityDrawOpa(priority);
-                object->m_scnMdl->SetPriorityDrawXlu(priority);
+                setPriority(m_objs[digits[i]], m_priority + 6);
             }
             setAnimFrame(0x1D, 0.0f, 0x10);
             {
@@ -663,11 +664,7 @@ bool muProcRule2::selectProc(int dir) {
         if (m_cursor == 0) {
             for (int i = 0; i < 5; i++) {
                 setAnimFrame(digits[i], 1.0f, 0x10);
-                MuObject* object;
-                int priority = m_priority + 7;
-                object = m_objs[digits[i]];
-                object->m_scnMdl->SetPriorityDrawOpa(priority);
-                object->m_scnMdl->SetPriorityDrawXlu(priority);
+                setPriority(m_objs[digits[i]], m_priority + 7);
             }
             setAnimFrame(0x1D, 1.0f, 0x10);
             {

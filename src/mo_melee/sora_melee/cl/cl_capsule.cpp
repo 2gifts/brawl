@@ -4,6 +4,8 @@
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
+
+#define MT_VEC3F_SCALE_FRESH_REGS 2
 // clCapsule: a swept sphere between two points.
 // Unit boundary (sora_melee): .text 0x1BEC-0x2AA4.
 
@@ -116,7 +118,7 @@ bool clCapsule::chkCapsuleScale(Vec3f* scale, clCapsule* other, Vec3f* otherScal
             float localDistance = clLength(localDirection);
             if (localDistance >= 0.00001f) {
                 float radius = m_radius * distance / localDistance;
-                Vec3fScaleOperator(&localDirection, &localDirection, 1.0f / localDistance);
+                Vec3fScale(&localDirection, &localDirection, 1.0f / localDistance);
                 float otherRadius = other->m_radius * static_cast<float>(fabs(clDot(&localDirection.m_x, &otherScale->m_x)));
                 if (otherRadius + radius >= distance) {
                     if (distance <= radius) {

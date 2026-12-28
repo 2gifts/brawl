@@ -542,7 +542,8 @@ void stCharacterRoll::createObj() {
         m_panelState = 1;
     }
     float scale = (m_scrollStart - m_scrollEnd) * lbl_90_rodata_18;
-    scale = nw4r::math::FSelect(scale - lbl_90_rodata_C, scale, lbl_90_rodata_C);
+    float low = lbl_90_rodata_C;
+    scale = nw4r::math::FSelect(scale - low, scale, low);
     m_scrollScale = nw4r::math::FSelect(scale - lbl_90_rodata_10, lbl_90_rodata_10, scale);
 
     // The result screen: the digits are textures that are put into the materials of the model.

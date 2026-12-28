@@ -481,6 +481,16 @@ int muAdvSelchrBTask::getNotNumberingPos() {
 }
 
 // Moves the cursor of the player, picks the character that the cursor is on and takes the last pick back.
+static inline int countFree(muAdvSelchrBTask* task) {
+    int freeCount = 0;
+    for (int i = 0; i < task->m_charCount; i++) {
+        if (!task->isNumbered(i)) {
+            freeCount++;
+        }
+    }
+    return freeCount;
+}
+
 void muAdvSelchrBTask::selectMain(int player) {
     int cursor = m_players[player].m_cursor;
     int pos = m_players[player].m_cursor;
@@ -521,13 +531,7 @@ void muAdvSelchrBTask::selectMain(int player) {
         }
     }
     if ((count = m_players[player].m_pickedCount) < m_maxPick[player]) {
-        int freeCount = 0;
-        for (int i = 0; i < m_charCount; i++) {
-            if (!isNumbered(i)) {
-                freeCount++;
-            }
-        }
-        if (freeCount <= 1) {
+        if (countFree(this) <= 1) {
             m_players[player].m_picked[count] = pos;
             m_players[player].m_pickedCount = count + 1;
             putMark(this, player, count, pos);

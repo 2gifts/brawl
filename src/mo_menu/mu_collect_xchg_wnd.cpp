@@ -445,6 +445,11 @@ extern "C" void dispDataPoint__20muCollectXchgWndTaskFv(
 }
 }
 
+static inline void setName(MuMsg* msg, int line, const wchar_t* str) {
+    char name[0x30];
+    Message::utf16to8(name, str);
+    msg->printf(line, name);
+}
 static inline int countSel(muCollectXchgWndTask* self) {
     int count = 0;
     for (int i = 0; i < self->m_numFriend; i++) {
@@ -459,6 +464,7 @@ int muCollectXchgWndTask::selectFriendList() {
     int top = m_topFriend;
     int row = m_unk748;
     int col = m_unk74C;
+    int count;
     int action = 0;
     u32 buttons = m_controller.m_trigger;
     gfPadStatus status;
@@ -488,13 +494,8 @@ int muCollectXchgWndTask::selectFriendList() {
     }
     if (status.m_buttonsPressedThisFrame.bits & 0x100) {
         int index = top + cursor;
-        int count = 0;
-        bool select = m_friends[index].m_selected == 0;
-        for (int i = 0; i < m_numFriend; i++) {
-            if (m_friends[i].m_selected) {
-                count++;
-            }
-        }
+        bool select = !m_friends[index].m_selected;
+        count = countSel(this);
         if (select) {
             if (count < 8) {
                 m_friends[index].m_selected = 1;
@@ -527,9 +528,7 @@ int muCollectXchgWndTask::selectFriendList() {
     if (top != m_topFriend) {
         int index = top;
         for (int i = 0; i < 7 && index < m_numFriend; i++, index++) {
-            char name[0x30];
-            Message::utf16to8(name, m_friends[index].m_name);
-            m_msg->printf(i + 4, name);
+            setName(m_msg, i + 4, m_friends[index].m_name);
             m_objs[2 + i]->setFrameMatCol(m_friends[index].m_selected ? 1.0f : 0.0f);
         }
         m_topFriend = top;

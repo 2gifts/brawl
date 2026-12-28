@@ -269,6 +269,15 @@ void muStageEditUI::processAnim() {
 static int s_buttonFrames;
 
 // One step of the editor (m_state).
+static inline void loadPartsModels(muStageEditUI* ui, u32 count) {
+    for (u32 i = 0; i < count; ++i) {
+    ui->unkC43A0[0][i] = nw4r::g3d::ResFile(ui->unkC475C->getData(Data_Type_Model, ui->unkC4758->m_data[ui->unkC4758->m_table[3][0][i]].m_id, 0xFFFE));
+    nw4r::g3d::ResFile::Init(&ui->unkC43A0[0][i]);
+    ui->unkC43A0[1][i] = nw4r::g3d::ResFile(ui->unkC475C->getData(Data_Type_Model, ui->unkC4758->m_data[ui->unkC4758->m_table[3][1][i]].m_id, 0xFFFE));
+    nw4r::g3d::ResFile::Init(&ui->unkC43A0[1][i]);
+    }
+}
+
 void muStageEditUI::processAnimSub() {
     gfPadStatus status;
     char message[0x40];
@@ -311,12 +320,7 @@ void muStageEditUI::processAnimSub() {
         unkC476C[2].release();
         {
             u32 count = unkC4758->m_loaded ? unkC4758->m_categoryNum[3] : 0;
-            for (u32 i = 0; i < count; ++i) {
-                unkC43A0[0][i] = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Model, unkC4758->m_data[unkC4758->m_table[3][0][i]].m_id, 0xFFFE));
-                nw4r::g3d::ResFile::Init(&unkC43A0[0][i]);
-                unkC43A0[1][i] = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Model, unkC4758->m_data[unkC4758->m_table[3][1][i]].m_id, 0xFFFE));
-                nw4r::g3d::ResFile::Init(&unkC43A0[1][i]);
-            }
+            loadPartsModels(this, count);
         }
         unkC44C0 = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Tex, unk104, 0xFFFE));
         nw4r::g3d::ResFile::Init(&unkC44C0);

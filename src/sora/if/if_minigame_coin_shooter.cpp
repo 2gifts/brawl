@@ -432,13 +432,12 @@ extern "C" void fn_80101810(...);
 // digits. HYPOTHESIS: the names and the parameters; the order of the work follows the original.
 static inline void createNumber(IfCoinShooter* hud, IfCoinShooter::Number& number, bool ascending, int digits, int slots, const char* baseName,
                                 const char* digitName, int priority, bool scaled, float visFrame) {
-    int i;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
     number.m_digits = digits;
     number.m_ascending = ascending;
     number.m_baseObj.reset(MuObject::create(&hud->m_infoRes, baseName, priority, NULL, Heaps::MenuInstance));
     number.m_expand.reset(nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, slots, number.m_baseObj->m_sceneModel));
-    for (i = 0; i < digits; i++) {
+    for (int i = 0; i < digits; i++) {
         number.m_digitObjs[i].reset(MuObject::create(&hud->m_infoRes, digitName, priority + 10, NULL, Heaps::MenuInstance));
         changeCoinAnim<AnimKind_TexPat>(number.m_digitObjs[i].get(), 0);
         number.m_digitObjs[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
@@ -448,7 +447,7 @@ static inline void createNumber(IfCoinShooter* hud, IfCoinShooter::Number& numbe
     }
     hud->m_scnGroup->Insert(hud->m_scnGroup->sceneItemsCount, number.m_expand.get());
     if (scaled) {
-        for (i = 0; i < number.m_digits; i++) {
+        for (int i = 0; i < number.m_digits; i++) {
             MuObject* digit = number.m_digitObjs[i].get();
             digit->changeVisAnimNIf((IfCoinShooterName<65>(getMdlName(digit)).separated() + 0).m_str);
             number.m_digitObjs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);

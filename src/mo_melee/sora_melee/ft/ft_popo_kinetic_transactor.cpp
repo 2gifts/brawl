@@ -165,7 +165,7 @@ void ftPopoKineticTransactor::changeKinetic(int mode, void* pools, soModuleAcces
         soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
         soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
         ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
-        if (gravity->getSpeed().m_y < 0.0f && gravity->m_fallSpeedMax > gravity->getSpeed().m_y) {
+        if (gravity->getSpeed().m_y < 0.0f && gravity->getSpeed().m_y < gravity->m_fallSpeedMax) {
             gravity->m_speedY = -gravity->m_fallSpeedMax;
         }
         acc->getWorkManageModule().onFlag(0x22000013);
@@ -201,14 +201,14 @@ void ftPopoKineticTransactor::changeKinetic(int mode, void* pools, soModuleAcces
         float cosAngle = cosf(soValueAccesser::getConstantFloat(acc, 0xfd5, 0) * 0.017453292f);
         soPostureModule* posture = &acc->getPostureModule();
         float x = soValueAccesser::getConstantFloat(acc, 0xfd4, 0) * cosAngle;
-        soKineticUtility::resetEnableEnergy(2, acc, 0, &Vec2f(x * posture->getLr(), 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+        float speedX = x * posture->getLr();
+        soKineticUtility::resetEnableEnergy(2, acc, 0, &Vec2f(speedX, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
         ftKineticEnergyController* controller = getControllerEnergy(pools);
         controller->mulXAccelMul(soValueAccesser::getConstantFloat(acc, 0xfd8, 0));
         controller->mulXSpeedMax(soValueAccesser::getConstantFloat(acc, 0xfd9, 0));
         float sinAngle = sinf(soValueAccesser::getConstantFloat(acc, 0xfd5, 0) * 0.017453292f);
-        soKineticUtility::resetEnableEnergy(1, acc, 0,
-                                            &Vec2f(0.0f, soValueAccesser::getConstantFloat(acc, 0xfd4, 0) * sinAngle),
-                                            &Vec3f(0.0f, 0.0f, 0.0f));
+        float speedY = soValueAccesser::getConstantFloat(acc, 0xfd4, 0) * sinAngle;
+        soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speedY), &Vec3f(0.0f, 0.0f, 0.0f));
         ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
         gravity->m_gravity = soValueAccesser::getConstantFloat(acc, 0xfd6, 0);
         gravity->m_fallSpeedMax = soValueAccesser::getConstantFloat(acc, 0xfd7, 0);
