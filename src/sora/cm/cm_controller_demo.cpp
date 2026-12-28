@@ -381,7 +381,8 @@ void cmDemoController::updateResult(float frame, float frames, float deltaFrame)
     }
     float distance = m_resultZoom * (subject != NULL ? subject->unk6C : 35.0f);
     float fov = m_fov;
-    distance = psMaxInPlace(distance, faceDistance / (float)tan(0.5f * fov));
+    float tanHalf = (float)tan(0.5f * fov);
+    distance = psMaxInPlace(distance, faceDistance / tanHalf);
     nw4r::math::MTX34 rotate;
     nw4r::math::MTX34RotXYZRad(&rotate, m_rotation.m_x, m_rotation.m_y, 0.0f);
     Vec3f eye;
@@ -488,7 +489,8 @@ void cmDemoController::update(float deltaFrame) {
         if (m_frame + deltaFrame < 10.0f) {
             float blend = deltaFrame / (10.0f - m_frame);
             rotOffset = camera->m_rotationOffset;
-            addInPlace(&offset, camera->m_0x9C * (1.0f - blend));
+            float remain = 1.0f - blend;
+            addInPlace(&offset, camera->m_0x9C * remain);
             rotOffset.m_x = normalizeAngle(rotOffset.m_x);
             rotOffset.m_y = normalizeAngle(rotOffset.m_y);
             rotOffset = rotOffset * (1.0f - blend);

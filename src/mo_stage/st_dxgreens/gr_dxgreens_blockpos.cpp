@@ -9,7 +9,7 @@
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 
-// TODO(link): setHit and setAttack are not exact (94.3 / 75.3 percent), and the exact weak
+// TODO(link): setAttack is not exact (75.3 percent), and the exact weak
 // soArrayFixed isNull stubs and soArray destructors are folded by the original linker (identical-code folding), so .text
 // is 0x1C and .data 0x40 away from the original.
 #include <cm/cm_quake.h>
@@ -219,28 +219,25 @@ void grDxGreensBlockPos::setHit() {
     m_dataGroups = new (Heaps::StageInstance) ykDataGroup[30];
     m_data = new (Heaps::StageInstance) ykData;
     Vec3f pos(0.0f, 0.0f, 0.0f);
+    u8 column, row;
     u8 index = 0;
-    for (u8 column = 0; column < 6; column++) {
-        for (u8 row = 0; row < 5; row++) {
+    for (column = 0; column < 6; column++) {
+        for (row = 0; row < 5; row++, index++) {
             u8 idx = index;
-            index++;
-            soCollisionHitData* hit = &m_hitData[idx];
-            hit->m_startOffsetPos.m_x = 0.0f;
-            hit->m_startOffsetPos.m_y = 3.75f;
-            hit->m_startOffsetPos.m_z = 0.0f;
-            hit->m_endOffsetPos.m_x = 0.0f;
-            hit->m_endOffsetPos.m_y = 3.75f;
-            hit->m_endOffsetPos.m_z = 0.0f;
-            hit->m_size = 6.0f;
-            hit->m_shapeType = soCollision::Shape_Capsule;
-            soCollisionHitData::Simple* simple = &m_hitSimple[idx];
-            *simple = *hit;
-            simple->m_height = soCollisionHitData::Height_Low;
-            simple->m_nodeIndex = m_node[column * 5 + row];
-            soSet<soCollisionHitData::Simple>* set = m_simpleSets + idx;
-            set->m_elements = simple;
-            set->m_size = 1;
-            m_dataGroups[idx].m_hitDataSimpleSet = set;
+            m_hitData[idx].m_startOffsetPos.m_x = 0.0f;
+            m_hitData[idx].m_startOffsetPos.m_y = 3.75f;
+            m_hitData[idx].m_startOffsetPos.m_z = 0.0f;
+            m_hitData[idx].m_endOffsetPos.m_x = 0.0f;
+            m_hitData[idx].m_endOffsetPos.m_y = 3.75f;
+            m_hitData[idx].m_endOffsetPos.m_z = 0.0f;
+            m_hitData[idx].m_size = 6.0f;
+            m_hitData[idx].m_shapeType = soCollision::Shape_Capsule;
+            m_hitSimple[idx] = m_hitData[idx];
+            m_hitSimple[idx].m_height = soCollisionHitData::Height_Low;
+            m_hitSimple[idx].m_nodeIndex = m_nodeGrid[column][row];
+            m_simpleSets[idx].m_elements = &m_hitSimple[idx];
+            m_simpleSets[idx].m_size = 1;
+            m_dataGroups[idx].m_hitDataSimpleSet = m_simpleSets + idx;
             m_dataGroups[idx].m_hitGroupIndex = idx;
         }
     }
@@ -271,16 +268,17 @@ void grDxGreensBlockPos::setHit() {
     AttackConfig* attack = new (Heaps::StageInstance) AttackConfig(&infoAttack);
     m_yakumonoAttack = attack;
     reinterpret_cast<dxgreensYakumonoFlags*>(attack)->m_flag = 1;
-    attack->initAttackPosXWork(reinterpret_cast<int>(m_posX), 30);
-    attack->m_connectedTask = this;
+    m_yakumonoAttack->initAttackPosXWork(reinterpret_cast<int>(m_posX), 30);
+    gfTask* attackTask = m_yakumonoAttack;
+    attackTask->m_connectedTask = this;
     if (m_attachedTask == NULL) {
-        m_attachedTask = attack;
+        m_attachedTask = attackTask;
     } else {
         gfTask* last = m_attachedTask;
         while (last->m_nextTask != NULL) {
             last = last->m_nextTask;
         }
-        last->m_nextTask = attack;
+        last->m_nextTask = attackTask;
     }
 }
 
