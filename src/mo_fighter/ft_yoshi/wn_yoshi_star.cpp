@@ -90,37 +90,3 @@ bool wnYoshiStar::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* a, int in
     if (cmd->getType() > -1) cmd->getType();
     return false;
 }
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-int fn_95_172AC(u8* p) { return *(int*)(p + 0xC0); }
-int fn_95_172B4(u8* p) { return *(int*)(p + 0x28); }
-int fn_95_17414(u8* p) { return *(int*)(p + 0xb8); }
-} // extern "C"
-
-void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_16D78 {
-extern "C" void* __dt__15soParamAccesserFv(void*, short);
-
-extern "C" void* fn_95_16D78(void* object, short deleting) {
-    if (object != 0) {
-        if (object != 0) {
-            short baseDeleting = 0;
-            __dt__15soParamAccesserFv(object, baseDeleting);
-        }
-        if (deleting > 0) {
-            operator delete(object);
-        }
-    }
-    return object;
-}
-}
-
-
-// TODO(link): every section has the original's size and every relocation target name matches (testlink, wave 9). What is left
-// is the order of the weak copies: the original emits the vtable groups of soParamCustomizeModuleImpl, soArticleMediatorNull,
-// soKineticMediatorNull, soTeamImpl, soResourceIdAccesserImpl, Input and IpNull in that order (reverse definition order), but here
-// soParamCustomizeModuleImpl is defined inside the include chain of so/kinetic/so_kinetic_mediator_null.h (so/so_module_accesser.h),
-// so it can not be defined after the mediators; and the Weapon thunk @136@updateLogAttackInfo comes out last instead of third
-// (declaration order in wn/weapon.h, shared). The .data order follows the same groups.
