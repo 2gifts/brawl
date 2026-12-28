@@ -333,7 +333,7 @@ s32 fn_803E7B4C(s8* buf) {
 
 // TODO: clean up, give variables real names
 /* jj_803E799C */
-void fn_803E799C(char *src, char *dst, int flags)
+void PFPATH_getLongNameformShortName(char *src, char *dst, int flags)
 {
     int lower = flags & 8;
     char c;
@@ -406,7 +406,7 @@ static inline int update_suffix(char *buf, u32 num, int i, int j,
 }
 
 // TODO: clean up, give variables real names
-int fn_803E855C(char *buf, u32 num)
+int PFPATH_parseShortNameNumeric(char *buf, u32 num)
 {
     int i, j;
     u32 count, ext, end, position;
