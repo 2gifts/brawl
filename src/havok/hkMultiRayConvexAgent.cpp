@@ -228,6 +228,15 @@ void hkMultiRayConvexAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody
 #pragma pop
 
 // Reports the pair once for every ray that hits the convex shape, until the collector has seen enough.
+// MATCH-ONLY: _setTransformedPos with the components loaded x, y, z.
+static inline void transformPosXYZ(hkVector4& o, const hkTransform& t, const hkVector4& v) {
+    const hkRotation& r = t.m_rotation;
+    hkReal vx = v.x, vy = v.y, vz = v.z;
+    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
+    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
+    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
+    o.w = 0.0f;
+}
 void hkMultiRayConvexAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
     hkCdBodyPairCollector& collector = *(hkCdBodyPairCollector*)unk3;
     const hkCdBody& bodyA = unk0;
@@ -244,8 +253,8 @@ void hkMultiRayConvexAgent::staticGetPenetrations(const hkCdBody& unk0, const hk
     rayInput.unk24 = 0;
     hkShapeRayCastOutput output;
     while ((numRays-- && !collector.m_earlyOut.m_bool) != 0) { // TODO: clean up (match-only loop test form)
-        rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
+        transformPosXYZ(rayInput.m_from, aTb, ray->m_start);
+        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
         if (convex->castRay(rayInput, output)) {
             collector.addCdBodyPair(bodyA, bodyB);
         }

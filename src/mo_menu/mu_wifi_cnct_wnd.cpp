@@ -300,7 +300,8 @@ void muWifiCnctWndTask::mainStepAppearInit(muWifiCnctWndTask* task) {
     task->m_msg->printIndex(2, 0x11);
     task->m_msg->printIndex(3, 0x12);
     task->m_msg->printIndex(1, line);
-    task->m_objects[Obj_Wnd]->setFrameMatCol(1.0f);
+    float frame = 1.0f;
+    task->m_objects[Obj_Wnd]->setFrameMatCol(frame);
     task->m_yes = false;
     wnd->changeNodeAnimN("MenCmnConnect0000_TopN__0");
     wnd->setFrameNode(0.0f);
@@ -358,7 +359,8 @@ void muWifiCnctWndTask::mainStepConnectInit(muWifiCnctWndTask* task) {
     icon->changeAnimN(1, 0x18, false, false);
     icon->setFrame(0.0f);
     icon->m_modelAnim->setUpdateRate(1.0f);
-    task->m_objects[Obj_Wnd]->setFrameVisible(0.0f);
+    float frame = 0.0f;
+    task->m_objects[Obj_Wnd]->setFrameVisible(frame);
     task->m_msg->printf(2, "");
     task->m_msg->printf(3, "");
     task->m_msg->printIndex(1, 2);
@@ -393,7 +395,8 @@ void muWifiCnctWndTask::mainStepDisconnectInit(muWifiCnctWndTask* task) {
     icon->changeAnimN(5, 0x18, false, false);
     icon->setFrame(0.0f);
     icon->m_modelAnim->setUpdateRate(1.0f);
-    task->m_objects[Obj_Wnd]->setFrameVisible(0.0f);
+    float frame = 0.0f;
+    task->m_objects[Obj_Wnd]->setFrameVisible(frame);
     task->m_msg->printf(2, "");
     task->m_msg->printf(3, "");
     task->m_msg->printIndex(1, 3);

@@ -13893,6 +13893,8 @@ CC008000:WGPIPE
 1,1,21F3C:setNext__6sqBootFv
 1,1,220E0:exit__6sqBootFv
 1,1,220E4:create__7sqTitleFv
+1,1,22134:start__7sqTitleFv
+1,1,221D0:setNext__7sqTitleFv
 1,1,22688:exit__7sqTitleFv
 1,1,22C3C:create__9sqToMeleeFv
 1,1,22C8C:start__9sqToMeleeFv

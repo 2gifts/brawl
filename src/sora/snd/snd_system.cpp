@@ -1201,6 +1201,14 @@ void sndSystem::setSeqSpeed(s32 handleId, float speed) {
     }
 }
 
+// MATCH-ONLY: clampf with the upper bound by reference, for the target's register order.
+static inline float clampVol(float x, const float& hi, float lo) {
+    float h = hi;
+    float l = lo;
+    x = nw4r::math::FSelect(h - x, x, h);
+    return nw4r::math::FSelect(l - x, l, x);
+}
+
 // Sets how loud the music and the effects are relative to each other (the pair is normalised so that an equal
 // pair gives 1.0 for both), then reapplies the levels to the music and to every sound effect slot.
 void sndSystem::setVolBalance(float bgm, float se) {
@@ -1215,8 +1223,7 @@ void sndSystem::setVolBalance(float bgm, float se) {
     if (m_seBalance > 1.0f) {
         m_seBalance = 1.0f;
     }
-    float vol = unk70C;
-    unk70C = clampf(vol, 1.0f, 0.0f);
+    unk70C = clampVol(unk70C, 1.0f, 0.0f);
     float seVolume = m_seBalance * unk70C;
     for (u32 i = 0; i < 32; i++) {
         m_seHandle[i].m_handle.SetVolume(seVolume, 0);
@@ -1382,7 +1389,8 @@ void sndSystem::setVol(s32 handleId, float volume, int frames) {
     if (idx == -1) {
         return;
     }
-    m_seHandle[idx].m_handle.SetVolume(unk70C * (m_seBalance * clampf(volume, 1.0f, 0.0f)), frames);
+    volume = clampVol(volume, 1.0f, 0.0f);
+    m_seHandle[idx].m_handle.SetVolume(unk70C * (volume * m_seBalance), frames);
 }
 
 void sndSystem::setPitch(s32 handleId, float pitch) {
@@ -1393,12 +1401,20 @@ void sndSystem::setPitch(s32 handleId, float pitch) {
     m_seHandle[idx].m_handle.SetPitch(pitch);
 }
 
+// MATCH-ONLY: both bounds by reference, for the target's register order.
+static inline float clampPan(float x, const float& hi, const float& lo) {
+    float h = hi;
+    x = nw4r::math::FSelect(h - x, x, h);
+    float l = lo;
+    return nw4r::math::FSelect(l - x, l, x);
+}
+
 void sndSystem::setPan(s32 handleId, float pan) {
     u32 idx = findSlot(this, handleId);
     if (idx == -1) {
         return;
     }
-    m_seHandle[idx].m_handle.SetPan(clampf(pan, 1.0f, -1.0f));
+    m_seHandle[idx].m_handle.SetPan(clampPan(pan, 1.0f, -1.0f));
 }
 
 // Volume of the ambient parameters of the playing sound (BasicSound + 0x28), 1.0 when the handle id is not valid.
