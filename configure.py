@@ -2756,7 +2756,7 @@ config.libs = [
             Object(Matching, "mo_adv_stage/mu_adv_savepoint.cpp"),
             Object(Matching, "mo_adv_stage/mo_adv_stage.cpp"),
             Object(NonMatching, "mo_adv_stage/st_adventure2.cpp"),
-            Object(NonMatching, "mo_adv_stage/st_trigger_observe_adv.cpp"),
+            Object(Matching, "mo_adv_stage/st_trigger_observe_adv.cpp"),
             Object(NonMatching, "mo_adv_stage/st_trigger_actor.cpp"),
             Object(NonMatching, "mo_adv_stage/st_trigger_actor_enemy.cpp"),
             Object(Matching, "mo_adv_stage/st_trigger_actor_sound.cpp"),

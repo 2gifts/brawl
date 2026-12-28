@@ -410,6 +410,7 @@ public:
     virtual ~stObsTriggerPlayerIncludeAreaCB();
 };
 
+#ifndef ST_OBS_TRIGGER_ADV_CLASSES_LOCAL // sora_adv_stage st_trigger_observe_adv.cpp defines these itself, in the original's order
 // The area event receivers of the key and truck area triggers (sora_adv_stage st_trigger_observe_adv.o): they set the
 // trigger flag when an area of the right group enters.
 class stAreaEventReciverKeyTrigger : public gfAreaEventReciver {
@@ -442,3 +443,4 @@ public:
     stObsTriggerTruckArea(bool* flag, bool unkC);
     void createArea(stGimmickAreaData* areaData, Vec2f pos);
 };
+#endif

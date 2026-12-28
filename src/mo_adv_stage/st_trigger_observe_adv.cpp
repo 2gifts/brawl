@@ -1,4 +1,6 @@
 #define ST_OBS_TRIGGER_INLINE
+#define GF_AREA_EVENT_RECIVER_PURE // BYTES: this unit carries the vtable of gfAreaEventReciver
+#define ST_OBS_TRIGGER_ADV_CLASSES_LOCAL // BYTES: the key and truck classes are defined below, after the enemy check (vtables and RTTI are placed in reverse definition order)
 #include <it/it_manager.h>
 #include <it/item.h>
 #include <snd/snd_system.h>
@@ -11,6 +13,16 @@
 // stTriggerMng::unValidItemCreate, stTriggerMng::checkGimmickInfofromAreaID).
 // TODO: clean up - declare them as members once their sora_melee units are decompiled.
 extern "C" bool fn_27_2340A0(stTrigger* trigger);
+
+// Two header-level records {0xFF, 0} and {0xFF, 1} that every unit of this kind carries (see st_adv_versus_item_drop.cpp).
+// HYPOTHESIS: their type and names; only the values are known.
+struct stAdvTriggerEntry {
+    int m_id;
+    int m_flag;
+    stAdvTriggerEntry(int id, int flag) : m_id(id), m_flag(flag) { }
+};
+static stAdvTriggerEntry s_triggerEntry0(0xFF, 0);
+static stAdvTriggerEntry s_triggerEntry1(0xFF, 1);
 
 // The gimmick information stTriggerMng::checkGimmickInfofromAreaID fills (0x14 bytes, the kind is the u16 at 0x2).
 // HYPOTHESIS: the names.
@@ -44,10 +56,44 @@ public:
 
     stObsTriggerEnemyDeadCheck(bool* flag, stTrigger* enemyTrigger);
     virtual void userProc();
-    virtual ~stObsTriggerEnemyDeadCheck() { }
     virtual gfArea* getAreaPointer() { return NULL; }
     virtual bool getAreaID(int* areaID) { return false; }
     virtual void setAreaSleep(bool isSleep) { }
+};
+
+// The area event receivers of the key and truck area triggers: they set the trigger flag when an area of the right
+// group enters.
+class stAreaEventReciverKeyTrigger : public gfAreaEventReciver {
+public:
+    bool* m_flag;                // 0x4
+    stObsTriggerArea* m_owner;   // 0x8
+    virtual void reciveEvent(gfArea* area, const gfArea* other);
+};
+
+class stObsTriggerKeyArea : public stObsTriggerArea {
+public:
+    stAreaEventReciverKeyTrigger m_reciver; // 0x3C
+
+    stObsTriggerKeyArea(bool* flag, bool unkC);
+    virtual ~stObsTriggerKeyArea();
+    void createArea(stGimmickAreaData* areaData, Vec2f pos);
+};
+static_assert(sizeof(stObsTriggerKeyArea) == 0x48, "Class is wrong size!");
+
+class stAreaEventReciverTruckTrigger : public gfAreaEventReciver {
+public:
+    bool* m_flag;                // 0x4
+    stObsTriggerArea* m_owner;   // 0x8
+    virtual void reciveEvent(gfArea* area, const gfArea* other);
+};
+
+class stObsTriggerTruckArea : public stObsTriggerArea {
+public:
+    stAreaEventReciverTruckTrigger m_reciver; // 0x3C
+
+    stObsTriggerTruckArea(bool* flag, bool unkC);
+    virtual ~stObsTriggerTruckArea();
+    void createArea(stGimmickAreaData* areaData, Vec2f pos);
 };
 
 stObsTriggerEnemyDeadCheck::stObsTriggerEnemyDeadCheck(bool* flag, stTrigger* enemyTrigger) : stObsTriggerCB(flag, false) {
@@ -80,6 +126,8 @@ stObsTriggerKeyArea::stObsTriggerKeyArea(bool* flag, bool unkC) : stObsTriggerAr
     m_reciver.m_owner = this;
 }
 
+stObsTriggerKeyArea::~stObsTriggerKeyArea() { }
+
 void stObsTriggerKeyArea::createArea(stGimmickAreaData* areaData, Vec2f pos) {
     stObsTriggerArea::createArea(areaData, pos);
     if (m_gimmickAreaData.m_checkTargetGroup != 0) {
@@ -102,6 +150,8 @@ stObsTriggerTruckArea::stObsTriggerTruckArea(bool* flag, bool unkC) : stObsTrigg
     m_reciver.m_flag = flag;
     m_reciver.m_owner = this;
 }
+
+stObsTriggerTruckArea::~stObsTriggerTruckArea() { }
 
 void stObsTriggerTruckArea::createArea(stGimmickAreaData* areaData, Vec2f pos) {
     stObsTriggerArea::createArea(areaData, pos);
