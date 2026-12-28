@@ -671,6 +671,7 @@ CC008000:WGPIPE
 8003462C:createFriendMii__5gfMiiFv
 8003478C:_createFriendMii__5gfMiiFP16gfMiiCreateState
 80034924:getFriendMiiTexture__5gfMiiFUsP9_GXTexObj
+80034998:_renderTexture__5gfMiiFP15gfMiiModelArrayP17gfMiiTextureArrayUs
 80035BEC:_clearZBuffer__5gfMiiFv
 80035F98:_capture__5gfMiiFiPUs
 800360EC:_drawBGTile_Pre__5gfMiiFPA4_f
@@ -16559,6 +16560,7 @@ CC008000:WGPIPE
 20,1,90F0:__dt__29scCoinshooterDrawDownCallbackFv
 20,1,9130:__sinit_\coinshooter_cpp
 20,1,916C:__ct__14csSampleModuleFv
+20,1,9454:initLoadParam__14csSampleModuleFv
 20,1,AC20:setCoinParam__14csSampleModuleFP11csCoinParam
 20,1,B0A4:__dt__14csSampleModuleFv
 20,1,B0FC:removeWork__14csSampleModuleFv
@@ -35049,6 +35051,7 @@ CC008000:WGPIPE
 27,1,258FB0:stopOperatorRequest__23stOperatorInfoWifiMeleeFv
 27,1,258FBC:__ct__26stOperatorInfoWifiPracticeFv
 27,1,25912C:__dt__26stOperatorInfoWifiPracticeFv
+27,1,259188:processBegin__26stOperatorInfoWifiPracticeFv
 27,1,25A300:startOperator__26stOperatorInfoWifiPracticeFv
 27,1,25A3BC:updateDispPlayerWifiMenuSeq__26stOperatorInfoWifiPracticeFib
 27,1,25A554:getEndType__26stOperatorInfoWifiPracticeCFv
