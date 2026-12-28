@@ -1538,18 +1538,21 @@ void muAdvSealTask::set_info_anm(int idx) {
     4.0f; // MATCH-ONLY: makes no code. The original has this constant before the ones of the next functions.
 }
 
+static inline void muSealSetEffectHidden(ecMgr* ec, u32 effect, int hidden) {
+    nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, effect);
+    if (obj != NULL) {
+        setScnObjHidden(obj, hidden);
+    }
+}
+
 void muAdvSealTask::start_result(int state) {
-    nw4r::g3d::ScnMdlSimple* obj;
     ecMgr* ec = g_ecMgr;
     m_resultState = static_cast<u8>(state);
     switch (m_resultState) {
     case 3: {
         unk1AF2A = 0;
         unk1AF29 = 0;
-        obj = fn_800607C8(ec, m_winMount.m_effect16940);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
+        muSealSetEffectHidden(ec, m_winMount.m_effect16940, 1);
         unk1AF18 = IfSnapSaveTask::create(&unk1AF1C, &unk674, unk1AF20, unk1AF24, 0x7C, Heaps::MenuInstance, Heaps::MenuResource, static_cast<Heaps::HeapType>(0xFF));
         g_gfSceneRoot->add(gfSceneRoot::Layer_Info, static_cast<nw4r::g3d::ScnMdl*>(static_cast<nw4r::g3d::ScnObj*>(unk1AF24)));
         break;
@@ -1560,10 +1563,7 @@ void muAdvSealTask::start_result(int state) {
         case 2:
             m_infoAnmState = 3;
             ec->setMdlAnmIdx(s_sealTask->m_effect1AF94, 3, 1);
-            obj = fn_800607C8(ec, m_effect1AFA4);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 0);
-            }
+            muSealSetEffectHidden(ec, m_effect1AFA4, 0);
             m_resultState = 2;
             effect = m_effect1AFA4;
             m_savedSortKind = s_sealTask->m_winList.m_sortKind;
@@ -1571,15 +1571,9 @@ void muAdvSealTask::start_result(int state) {
             unk1AF2A = 0;
             break;
         case 1: {
-            obj = fn_800607C8(ec, m_effect1AFDC);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 0);
-            }
+            muSealSetEffectHidden(ec, m_effect1AFDC, 0);
             if (m_padKind == 0) {
-                obj = fn_800607C8(ec, m_effect1AFE8);
-                if (obj != NULL) {
-                    setScnObjHidden(obj, 0);
-                }
+                muSealSetEffectHidden(ec, m_effect1AFE8, 0);
                 setMuObjHidden(m_modelPtr2[1], 0);
             }
             m_resultState = 1;
@@ -1629,33 +1623,15 @@ void muAdvSealTask::start_result(int state) {
         ec->setMdlFrame(effect, state == 2 ? 2.0f : static_cast<float>(unk1AF29), 0x10);
         for (u32 i = 0; i < 12; i++) {
             ec->setParent(m_effect1AFA8[i], effect, "pos00", false);
-            obj = fn_800607C8(ec, m_effect1AFA8[i]);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 1);
-            }
+            muSealSetEffectHidden(ec, m_effect1AFA8[i], 1);
         }
-        obj = fn_800607C8(ec, m_effect1AFE0);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
-        obj = fn_800607C8(ec, m_effect1AFE4);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
+        muSealSetEffectHidden(ec, m_effect1AFE0, 1);
+        muSealSetEffectHidden(ec, m_effect1AFE4, 1);
         ec->setParent(m_effect1AFD8, effect, "pos00", false);
-        obj = fn_800607C8(ec, m_effect1AFD8);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 0);
-        }
+        muSealSetEffectHidden(ec, m_effect1AFD8, 0);
         ec->setParent(m_effect1AFE0, effect, "pos01", false);
-        obj = fn_800607C8(ec, m_winList.m_effect3D9C);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
-        obj = fn_800607C8(ec, m_winList.m_effect3DA0);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
+        muSealSetEffectHidden(ec, m_winList.m_effect3D9C, 1);
+        muSealSetEffectHidden(ec, m_winList.m_effect3DA0, 1);
         if (unk6A6 != 0) {
             setMuObjHidden(m_modelPtr1[0], 1);
             for (int i = 0; i < 8; i++) {

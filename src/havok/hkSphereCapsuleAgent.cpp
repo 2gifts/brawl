@@ -115,6 +115,8 @@ static inline void hkSphereCapsuleAgent_calculatePerpendicularVector(const hkVec
     o[ok2] = -in(ok1);
 }
 
+static inline hkReal hkSphereShape_getRadius(const hkSphereShape* s) { return s->m_radius; }
+static inline hkReal hkCapsShape_getRadius(const hkCapsuleShape* s) { return s->m_radius; }
 // Closest point of the capsule (B) to the sphere (A), when the surfaces are within the tolerance: the point is on the
 // capsule's surface, the normal points to the sphere and its w holds the distance between the surfaces. A sphere centre
 // on the capsule's segment takes any direction perpendicular to the segment.
@@ -132,11 +134,7 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     hkVector4 aMinusB;
     aMinusB.setSub4(posA, closestPoint);
     // Declared first: the declaration order picks the two registers.
-    hkReal sphereRadius;
-    hkReal capsRadius;
-    capsRadius = capsB->m_radius;
-    sphereRadius = sphereA->m_radius;
-    hkReal radiusSum = sphereRadius + capsRadius;
+    hkReal radiusSum = hkSphereShape_getRadius(sphereA) + hkCapsShape_getRadius(capsB);
     hkReal checkRadius = radiusSum + input.getTolerance();
     hkReal lenSq = aMinusB.lengthSquared3();
     if (lenSq >= checkRadius * checkRadius) {
@@ -231,7 +229,20 @@ extern "C" char lbl_8059EF98[3]; // "Et"
 #pragma push
 #pragma inline_max_auto_size(2000)
 void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_804870A0);
+    {
+        char* end;
+        char* limit;
+        hkMonitorStream* mStream;
+        mStream = &hkMonitorStream::getInstance();
+        limit = mStream->unkC;
+        end = mStream->unk4;
+        if (hkBool(end < limit)) {
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
+            h->m_name = lbl_804870A0;
+            h->m_time = hkMonitorStream_getTicks();
+            mStream->unk4 = (char*)(h + 1);
+        }
+    }
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
     if (hkSphereCapsuleAgent_getClosestPoint(bodyA, bodyB, input, point.m_contact) != 0) {
@@ -246,6 +257,19 @@ void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBod
         ((hkContactMgr*)unk8)->removeContactPoint(unkC);
         unkC = 0xFFFF;
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EF98);
+    {
+        char* end;
+        char* limit;
+        hkMonitorStream* mStream;
+        mStream = &hkMonitorStream::getInstance();
+        limit = mStream->unkC;
+        end = mStream->unk4;
+        if (hkBool(end < limit)) {
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
+            h->m_name = lbl_8059EF98;
+            h->m_time = hkMonitorStream_getTicks();
+            mStream->unk4 = (char*)(h + 1);
+        }
+    }
 }
 #pragma pop

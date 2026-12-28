@@ -2299,7 +2299,8 @@ static inline void checkDWCError(char* base) {
         DWC_ClearError();
         return;
     }
-    if (errorType == 1) {
+    switch (errorType) {
+    case 1:
         switch (error) {
         case 11:
         case 13:
@@ -2309,6 +2310,7 @@ static inline void checkDWCError(char* base) {
             requestShutdown(g_muWifiInterfaceTask);
             return;
         }
+        break;
     }
     lbl_805A03EC = error;
     lbl_805A03E8 = 7;

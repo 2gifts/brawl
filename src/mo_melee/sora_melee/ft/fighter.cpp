@@ -3418,7 +3418,8 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
             base = soValueAccesser::getConstantInt(moduleAccesser, 0x5a67, 0);
             float mul = soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0);
             percent = rate * static_cast<int>(damage->m_damageAdd + mul * base);
-            for (int i = count - 1; i >= 0; i--) {
+            int i = count;
+            for (i--; i >= 0; i--) {
                 if (randi(100) < percent) {
                     variation = g_ftManager->getDragoonVariation(m_entryId, static_cast<u8>(i));
                     g_ftManager->removeDragoon(m_entryId, static_cast<u8>(variation));

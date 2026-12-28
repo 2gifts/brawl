@@ -1035,6 +1035,39 @@ extern "C" gfTask* fn_800DA15C(int kind, void* resFile, nw4r::g3d::G3dObj* expan
                                HeapType heap1, HeapType heap2);
 
 // Shows the screen as it starts: the background, the rules, and the hands and the coins of the areas in their places.
+static inline void muSelCharStockKind(muSelCharTask* t, muSelCharPlayerArea* area) {
+    int color = area->m_charColorNo;
+    int charKind = area->exchangeCharKindDetail(area->m_charKind);
+    t->setStockCharKind(charKind, color);
+}
+static inline void muSelCharInitObjs(muSelCharTask* t) {
+    {
+        MuObject* obj = t->m_objs[0];
+        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+        t->m_scnGroup->Insert(t->m_scnGroup->sceneItemsCount, obj->m_sceneModel);
+        t->m_scnGroup->Insert(t->m_scnGroup->sceneItemsCount, t->m_expands[0]);
+    }
+    {
+        MuObject* obj = t->m_objs[1];
+        t->setReadyState(0);
+        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+    }
+    {
+        MuObject* obj = t->m_objs[2];
+        t->m_scnGroup->Insert(t->m_scnGroup->sceneItemsCount, obj->m_sceneModel);
+        obj->changeAnimN(1, 2, false, false);
+        float frame = t->isSelCharTypeOnline(t->getSelCharType()) ? 1.0f : 0.0f;
+        obj->setFrameVisible(frame);
+        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+        obj->changeAnimN(1, 1, false, false);
+        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+    }
+}
+static inline void muSelCharPrompt(muSelCharTask* t) {
+    if (t->getSelCharTypeGroup(t->getSelCharType()) == 2 && t->isWifiGameMaster()) {
+        t->dispWifiPrompt(0x1F);
+    }
+}
 void muSelCharTask::initDisp(const scSelCharParam* data) {
     muSelCharPlayerArea* area;
     muSelCharCoin* coin;
@@ -1042,27 +1075,7 @@ void muSelCharTask::initDisp(const scSelCharParam* data) {
     muSelCharHand* hand2;
     int charKind;
 
-    {
-        MuObject* obj = m_objs[0];
-        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, obj->m_sceneModel);
-        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_expands[0]);
-    }
-    {
-        MuObject* obj = m_objs[1];
-        setReadyState(0);
-        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-    }
-    {
-        MuObject* obj = m_objs[2];
-        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, obj->m_sceneModel);
-        obj->changeAnimN(1, 2, false, false);
-        float frame = isSelCharTypeOnline(getSelCharType()) ? 1.0f : 0.0f;
-        obj->setFrameVisible(frame);
-        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-        obj->changeAnimN(1, 1, false, false);
-        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-    }
+    muSelCharInitObjs(this);
     dispRule();
     int type = getSelCharType();
     bool isHomerun;
@@ -1103,12 +1116,7 @@ void muSelCharTask::initDisp(const scSelCharParam* data) {
     if (getSelCharType() == 4) {
         initStockObj();
         setVisibleStock(true);
-        {
-            muSelCharPlayerArea* area = m_selCharPlayerAreas[0];
-            int color = area->m_charColorNo;
-            int charKind = area->exchangeCharKindDetail(area->m_charKind);
-            setStockCharKind(charKind, color);
-        }
+        muSelCharStockKind(this, m_selCharPlayerAreas[0]);
         dispNumStock(m_ruleNumStock, false);
     }
     dispFaceIcon();
@@ -1160,9 +1168,7 @@ void muSelCharTask::initDisp(const scSelCharParam* data) {
     if (isSelCharTypeOnline(getSelCharType())) {
         unk614 = fn_800DA15C(2, data->m_data8, m_expands[0], "pos00", 0x7E, Heaps::MenuInstance, Heaps::MenuInstance);
         m_objs[184]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
-        if (getSelCharTypeGroup(getSelCharType()) == 2 && isWifiGameMaster()) {
-            dispWifiPrompt(0x1F);
-        }
+        muSelCharPrompt(this);
     }
     setMeleeKind(m_isTeamBattle);
 }

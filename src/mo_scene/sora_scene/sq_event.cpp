@@ -363,13 +363,14 @@ extern "C" void fn_1_32C3C(char* self) {
 bool sqEvent::setupEvent() {
     gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
     gmGlobalCorps* corps;
+    int i;
+    EventEntry* entry;
     bool isSelChar = false;
     u32 stageParam = 0;
     scSelEvent* scene;
-    EventEntry* entry;
     gmInitGlobalModeMelee(mode);
     mode->m_meleeInitData.m_gameMode = 7;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         mode->m_playersInitData[i].m_startPointIdx = -1;
     }
     scene = static_cast<scSelEvent*>(gfSceneManager::getInstance()->m_prevScene);

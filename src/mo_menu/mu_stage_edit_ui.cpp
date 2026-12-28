@@ -2410,6 +2410,23 @@ void muStageEditUI::calcButton() {
     }
 }
 
+static inline int muIsPartFree(muStageEditUI* t) {
+    u32 halfRows = g_stageEditRows[t->m_stageSize] >> 1;
+    u32 halfColumns = g_stageEditColumns[t->m_stageSize] >> 1;
+    u32 left = (float)halfColumns + t->m_partCell.m_x - (float)(int)(t->m_partSize.m_x / 2.0f);
+    u32 top = (float)halfRows - (t->m_partCell.m_y + (float)(int)(t->m_partSize.m_y / 2.0f));
+    u32 column;
+    u32 row;
+    for (row = 0; row < t->m_partSize.m_y; ++row) {
+        for (column = 0; column < t->m_partSize.m_x; ++column) {
+            if (t->unk7D6A8[top + row][left + column] != -1) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 // The row of buttons while a part is held: zoom, direction and size.
 void muStageEditUI::calcButtonParts() {
     int leave = 0;
@@ -2459,22 +2476,7 @@ void muStageEditUI::calcButtonParts() {
             break;
         case 5:
             g_sndSystem->playSE((SndID)0x1D97, -1, 0, 0, -1);
-            {
-                Vec3f position;
-                Vec3f scale;
-                position = unkBC2A8[m_settingDataNum]->m_trans;
-                scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                delete unkBC2A8[m_settingDataNum];
-                unkBC2A8[m_settingDataNum] = NULL;
-                unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                unkBC2A0 = !unkBC2A0;
-                unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                Unk508 names = lbl_5_data_508;
-                m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                unkBC2A8[m_settingDataNum]->setTrans(&position);
-                unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-            }
+            replaceParts(this);
             break;
         case 6:
             if (unkC44D4 == 2) {
@@ -2483,25 +2485,7 @@ void muStageEditUI::calcButtonParts() {
                 g_sndSystem->playSE((SndID)0x1D96, -1, 0, 0, -1);
             }
             changeSizeSelParts(unkBC29C, 1);
-            int isFree;
-            {
-                u32 halfRows = g_stageEditRows[m_stageSize] >> 1;
-                u32 halfColumns = g_stageEditColumns[m_stageSize] >> 1;
-                u32 left = (float)halfColumns + m_partCell.m_x - (float)(int)(m_partSize.m_x / 2.0f);
-                u32 top = (float)halfRows - (m_partCell.m_y + (float)(int)(m_partSize.m_y / 2.0f));
-                u32 column;
-                u32 row;
-                for (row = 0; row < m_partSize.m_y; ++row) {
-                    for (column = 0; column < m_partSize.m_x; ++column) {
-                        if (unk7D6A8[top + row][left + column] != -1) {
-                            isFree = 0;
-                            goto checked3;
-                        }
-                    }
-                }
-                isFree = 1;
-            }
-checked3:
+            int isFree = muIsPartFree(this);
             if (isFree && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
                 if (unkBC298 != 1) {
                     m_gridPart->changeAnimN(1, 0x12, true, false);

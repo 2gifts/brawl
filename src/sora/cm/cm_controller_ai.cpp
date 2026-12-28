@@ -980,8 +980,10 @@ void cmAIController::update(float deltaFrame) {
         }
         cmViewRange range;
         cmViewRange internalRange;
-        updateTarget(&range, &m_param, m_aspect, xScale, yScale);
-        updateTarget(&internalRange, &m_internalParam, 1.4848485f, 0.875f, 0.85714287f);
+        cmViewRange* pRange = &range;
+        updateTarget(pRange, &m_param, m_aspect, xScale, yScale);
+        cmCameraParam* internalParam = &m_internalParam;
+        updateTarget(&internalRange, internalParam, 1.4848485f, 0.875f, 0.85714287f);
         normalUpdate(&range, &m_param, &unk84, m_aspect, deltaFrame);
         normalUpdate(&internalRange, &m_internalParam, &unk8C, 1.4848485f, deltaFrame);
         if (unk8 == 1) {
