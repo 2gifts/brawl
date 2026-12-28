@@ -22,10 +22,10 @@ struct wnPikachuCloudData {
     u8 unk4[0x30];
 };
 
+#include <wn/wn_owner_weapon.h>
 #ifdef FT_LINK_ORDER
 // The fighter unit links byte-identical: the holder of the bolts expands the teardown of the full class.
 #include <wn/pikachu/wn_pikachu_thunder.h>
-#include <wn/wn_owner_weapon.h>
 #else
 // The thunder bolt (the class lives in sora_melee). Opaque shell: the extent is the one of the holders of the cloud's pool
 // (each holder is a vptr plus one bolt).
