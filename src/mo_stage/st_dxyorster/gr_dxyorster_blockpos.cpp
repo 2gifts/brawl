@@ -136,9 +136,7 @@ void grDxYorsterBlockPos::updateYakumono(float deltaFrame) {
             m_hitData[idx].m_endOffsetPos.m_z = 0.0f;
             m_hitData[idx].m_size = 5.0f;
             m_hitData[idx].m_shapeType = soCollision::Shape_Sphere;
-            soCollisionHitData* hit = &m_hitData[idx];
-            soCollisionHitData::Simple* simple = &m_hitSimple[idx];
-            *simple = *hit;
+            m_hitSimple[idx] = m_hitData[idx];
             m_hitSimple[idx].m_height = soCollisionHitData::Height_Low;
             m_hitSimple[idx].m_nodeIndex = m_node[idx];
         }

@@ -1163,6 +1163,30 @@ s32 fn_803E7B4C(const s8* str); // PFPATH_GetLengthFromShortName (HYPOTHESIS: th
 // finding each directory entry in turn and keeping the length of the path to the entry (path_len) up to date,
 // stepping up on "..". wildcard walks without the path length; no_look_last_token stops before the last token.
 // TODO(wave10): 99.94%, only the hoisted constants 0 and -1 of the inlined iterator reset swap registers (r28/r30).
+// BYTES: the same as pfent_iter_init_inl, but this caller stores the index a second time after the sector index.
+static inline s32 pfent_iter_init_twice_inl(PF2_ENT_ITER* p_iter, u32 index_start_from) {
+    s32 err;
+    u32 prev_index;
+    u8 log2;
+
+    p_iter->p_vol = p_iter->ffd.p_vol;
+    prev_index = p_iter->index;
+    log2 = p_iter->p_vol->bpb.log2_bytes_per_sector - 5;
+    p_iter->log2_entries_per_sector = log2;
+    p_iter->index = index_start_from;
+    p_iter->offset_mask = (1 << p_iter->log2_entries_per_sector) - 1;
+    p_iter->file_sector_index = 0xFFFFFFFF;
+    p_iter->index = index_start_from;
+    err = PFENT_RecalcEntryIterator(p_iter, 0);
+    if (err != 0) {
+        p_iter->index = prev_index;
+        PFENT_RecalcEntryIterator(p_iter, 0);
+    } else {
+        err = pfent_iter_load_entry(p_iter);
+    }
+    return err;
+}
+
 int fn_803DE800(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF2_VOLUME* p_vol, PF_STR* p_path, u32 wildcard, u32 no_look_last_token) {
     PF_STR token;
     PF_FAT_HINT hint;
@@ -1210,7 +1234,7 @@ int fn_803DE800(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF2_VOLUME* p_vol, PF_
         }
         p_iter->ffd.start_cluster = p_ent->start_cluster;
         PFFAT_ResetFFD(&p_iter->ffd, &p_iter->ffd.start_cluster);
-        err = pfent_iter_init_inl(p_iter, 0);
+        err = pfent_iter_init_twice_inl(p_iter, 0);
         if (err != 0) {
             return err;
         }
@@ -1234,7 +1258,7 @@ int fn_803DE800(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF2_VOLUME* p_vol, PF_
             }
             if (is_dir != 0 && p_ent->short_name[0] == '.' && p_ent->short_name[1] == '.') {
                 PFFAT_ResetFFD(&p_iter->ffd, &p_ent->start_cluster);
-                err = pfent_iter_init_inl(p_iter, 0);
+                err = pfent_iter_init_twice_inl(p_iter, 0);
                 if (err != 0) {
                     return err;
                 }

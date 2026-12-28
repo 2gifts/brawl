@@ -317,8 +317,10 @@ void grDxBigBlueCar::updateActiveOut(float deltaFrame) {
         stDxBigBlueCarData* car = &m_carDataWork[m_tblWork[m_index]];
         CameraController* camera = CameraController::getInstance();
         Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
-        Vec3f lo(range->m_left, range->m_up, 0.0f);
-        Vec3f hi(range->m_right, range->m_down, 0.0f);
+        Vec3f limit[2] = {
+            Vec3f(range->m_left, range->m_up, 0.0f),
+            Vec3f(range->m_right, range->m_down, 0.0f)
+        };
         if (car->unk38 == 1) {
             m_speed += data->unk28 * deltaFrame;
             if (m_speed > data->unk24) {
@@ -338,11 +340,8 @@ void grDxBigBlueCar::updateActiveOut(float deltaFrame) {
             if (m_speed < -data->unk24) {
                 m_speed = -data->unk24;
             }
-            u32 prev = 29;
             car->unk04 += m_speed * deltaFrame;
-            if (m_index != 0) {
-                prev = m_index - 1;
-            }
+            u32 prev = m_index != 0 ? m_index - 1 : 29;
             if (isActive(prev) == 1) {
                 m_timer = data->unk5C + (data->unk60 - data->unk5C) * randf();
                 car->m_state = 5;

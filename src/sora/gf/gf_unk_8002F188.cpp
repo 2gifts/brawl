@@ -1,7 +1,7 @@
 #include <types.h>
 
 // Clamps a converted colour channel to 0..255.
-static inline u8 clampChannel(int value) {
+static inline int clampChannel(int value) {
     int low = value > 0 ? value : 0;
     return low < 255 ? low : 255;
 }
