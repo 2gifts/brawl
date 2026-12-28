@@ -705,14 +705,16 @@ int ftOwner::getAdventureUnitKind() {
     return m_data->m_adventureUnitKind;
 }
 
-__declspec(weak) void ftOwner::setAdventureUnitKind(int kind) {
-    if (m_data->m_adventureUnitKind == kind) {
-        return;
-    }
-    ftEntryEventPresenter presenter(_8, 2);
-    soInstanceManagerFullProperty<ftEntryEventObserver*>* list = presenter.getObserverList();
+static inline void ftOwnerNotifyList(soInstanceManagerFullProperty<ftEntryEventObserver*>* list) {
     for (int i = 0; i < static_cast<int>(list->size()); i++) {
         list->atIndex(i)->notifyEventChangeAdvUnit();
+    }
+}
+
+__declspec(weak) void ftOwner::setAdventureUnitKind(int kind) {
+    if (m_data->m_adventureUnitKind != kind) {
+        ftEntryEventPresenter presenter(_8, 2);
+        ftOwnerNotifyList(presenter.getObserverList());
     }
     m_data->m_adventureUnitKind = kind;
 }
