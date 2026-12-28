@@ -78,30 +78,6 @@ void scPrizeInfo::start() {
     CameraController::getInstance()->changeInput(CameraController::MenuFixed);
 }
 
-s32 scPrizeInfo::exit() {
-    g_gfApplication->unkD0.startKeepScreen();
-    if (m_task != NULL) {
-        m_task->exit();
-        m_task = NULL;
-    }
-    if (m_root != NULL) {
-        m_root->exit();
-        m_root = NULL;
-    }
-    if (m_buf364 != NULL) {
-        gfHeapManager::free(m_buf364);
-        m_buf364 = NULL;
-    }
-    if (m_buf368 != NULL) {
-        gfHeapManager::free(m_buf368);
-        m_buf368 = NULL;
-    }
-    for (int i = 0; i < 3; i++) {
-        m_files[i].cancelRequest();
-    }
-    return 0;
-}
-
 static inline void scSetupPrize0(gfTask* base, const scPrizeListEntry* prizes) {
             muPrizeWndTask* task = static_cast<muPrizeWndTask*>(base);
             scPrizeWndEntry entry;
@@ -231,6 +207,30 @@ s32 scPrizeInfo::process() {
             mgr->processStep = 2;
         }
         break;
+    }
+    return 0;
+}
+
+s32 scPrizeInfo::exit() {
+    g_gfApplication->unkD0.startKeepScreen();
+    if (m_task != NULL) {
+        m_task->exit();
+        m_task = NULL;
+    }
+    if (m_root != NULL) {
+        m_root->exit();
+        m_root = NULL;
+    }
+    if (m_buf364 != NULL) {
+        gfHeapManager::free(m_buf364);
+        m_buf364 = NULL;
+    }
+    if (m_buf368 != NULL) {
+        gfHeapManager::free(m_buf368);
+        m_buf368 = NULL;
+    }
+    for (int i = 0; i < 3; i++) {
+        m_files[i].cancelRequest();
     }
     return 0;
 }

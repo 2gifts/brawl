@@ -182,6 +182,9 @@ void muProcDiagram34pBase::main() {
 // mu_proc_diagram_2p.cpp).
 const u8 muProcDiagram34pBase::sStateAnimIdx[State_Num] = { 0, 1, 2, 3, 5, 4 };
 
+// Unreferenced in the original (.rodata).
+extern const int g_muProcDiagram3pUnused[2] = { 2, 1 };
+
 MuAnimIdxData muProcDiagram34pBase::sStateAnims[State_Num] = {
     { 0.0f, 0.0f, 0, 0, 0x1 },
     { 9.0f, 9.0f, 0, 0, 0x1 },
@@ -719,18 +722,7 @@ void muProcDiagram4p::dispValue(MuDiagDataKind kind, int value, int line) {
     MuObject* icon;
     const char* text;
     if (kind < MuDiagData_Unk24) {
-        m_msg->printIndex(line + m_msgWnd + Msg_Title, muDiagGetDataTitleMsgID(kind));
-        u32 max = getMaxValue(kind);
-        const int bufSize = 0x80;
-        char buf[bufSize];
-        int unitMsgId;
-        int length = muDiagTransformDataValue(buf, &unitMsgId, kind, value, max);
-        m_msg->printData(line + m_msgWnd + Msg_Value, buf, length + 1);
-        if (unitMsgId != -1) {
-            m_msg->printIndex(line + m_msgWnd + Msg_Unit, unitMsgId);
-        } else {
-            m_msg->printf(line + m_msgWnd + Msg_Unit, "");
-        }
+        muProcDiagram34pBase::dispValue(kind, value, line);
         return;
     }
     m_msg->printIndex(line + m_msgWnd + Msg_Title, muDiagGetDataTitleMsgID(kind));
