@@ -14,3 +14,5 @@
 #include <so/templates/so_instance_manager_simple_impl.h>
 
 soLogEventManager g_soLogEventManager;
+
+soLogEventManager::~soLogEventManager() { }
