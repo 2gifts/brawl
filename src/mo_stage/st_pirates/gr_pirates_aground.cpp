@@ -74,15 +74,18 @@ void grPiratesAground::updateJoint(float deltaFrame) {
                     break;
                 }
                 if (joint->m_ground == this && joint->_0x4E == 0) {
-                    if (joint->m_nodeIndex == getNodeIndex(0, "NShadow1")) {
+                    u16 nodeIndexA = joint->m_nodeIndex;
+                    if (nodeIndexA == getNodeIndex(0, "NShadow1")) {
                         joint->m_0x56_7 = true;
                         piratesJointDisable(joint);
                         unk17C = joint;
                     }
-                    if (joint->m_nodeIndex == getNodeIndex(0, "iwa")) {
+                    u16 nodeIndexB = joint->m_nodeIndex;
+                    if (nodeIndexB == getNodeIndex(0, "iwa")) {
                         unk180 = joint;
                     }
-                    if (joint->m_nodeIndex == getNodeIndex(0, "iwamoveN")) {
+                    u16 nodeIndexC = joint->m_nodeIndex;
+                    if (nodeIndexC == getNodeIndex(0, "iwamoveN")) {
                         joint->m_0x56_7 = true;
                         piratesJointDisable(joint);
                         unk184 = joint;

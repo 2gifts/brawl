@@ -48,10 +48,9 @@ grDxOnettAshiba::grDxOnettAshiba(const char* taskName) : grDxOnett(taskName) {
     createSoundWork(1, 1);
     m_soundEffects[0].m_id = static_cast<SndID>(0x1DD2);
     m_soundEffects[0].m_repeatFrame = 0;
+    m_soundEffects[0].m_nodeIndex = 0;
     m_soundEffects[0].m_endFrame = 0;
     assignVec2f(m_soundEffects[0].m_offsetPos, Vec2f(0.0f, 0.0f));
-    m_soundEffects[0].m_nodeIndex = 0;
-
 }
 
 grDxOnettAshiba::~grDxOnettAshiba() { }

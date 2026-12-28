@@ -844,20 +844,16 @@ void Stage::loadStageAttrParam(gfArchive* filedata, int fileIndex) {
 
 // HYPOTHESIS: the array holds (damage, reaction effect, reaction fix, reaction add, index, team number), the rest of the
 // damage floor is a fixed template (vector 361, air and ground, 60 serial hit frames).
-static inline void setFloor(stCollisionAttrParam* p, float damage, const Vec3f& offset, int effect, int fix, int add, int index, int team) {
+void Stage::setStageAttackData(int* attackData) {
     grGimmickDamageFloor damageFloor = {
-        {damage, offset, 0.0f, 361, effect, fix,
-         add, {0, 0, 0, 0}, soCollisionAttackData::Attribute_Normal, false, false, true, true, 0.0f, 0.0f,
+        {static_cast<float>(attackData[0]), Vec3f(0.0f, 0.0f, 0.0f), 0.0f, 361, attackData[1], attackData[2],
+         attackData[3], {0, 0, 0, 0}, soCollisionAttackData::Attribute_Normal, false, false, true, true, 0.0f, 0.0f,
          0.0f, 60, soCollisionAttackData::Sound_Level_Small, soCollisionAttackData::Sound_Attribute_None, false,
          soCollision::Shape_Sphere, {0, 0}, {{0, 0}}, 0, 0},
         {0, 0, 0, 0},
-        index,
-        team};
-    p->setCollisionAttackData(&damageFloor);
-}
-
-void Stage::setStageAttackData(int* attackData) {
-    setFloor(&m_collisionAttrParam, static_cast<float>(attackData[0]), Vec3f(0.0f, 0.0f, 0.0f), attackData[1], attackData[2], attackData[3], attackData[4], attackData[5]);
+        attackData[4],
+        attackData[5]};
+    m_collisionAttrParam.setCollisionAttackData(&damageFloor);
 }
 
 void Stage::setStageAttackData(grGimmickDamageFloor* attackData) {
