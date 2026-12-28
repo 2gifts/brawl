@@ -2678,6 +2678,7 @@ CC008000:WGPIPE
 800EF6C8:processAnim__19ifSimpleResCoinTaskFv
 800EFBC0:__ct__7IfPhotoFv
 800EFC08:init__7IfPhotoFv
+800EFC8C:__dt__7IfPhotoFv
 800EFD70:createModel__7IfPhotoFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d7ResFileUl
 800EFE58:createModelByTbl__7IfPhotoFPQ34nw4r3g3d7ResFilePCvi
 800EFF2C:initMsg__7IfPhotoFv
@@ -2686,6 +2687,7 @@ CC008000:WGPIPE
 800F01C0:exitPause__7IfPhotoFv
 800F0250:getPadStatus__7IfPhotoFv
 800F0308:isTriggerPushed__7IfPhotoFi
+800F05CC:dispHelp__7IfPhotoFb
 800F0954:removeAllObj__7IfPhotoFv
 800F09AC:haveSnapHelp__7IfPhotoFv
 800F09B8:haveRetryHelp__7IfPhotoFv
@@ -2695,10 +2697,12 @@ CC008000:WGPIPE
 800F0A2C:checkReset__7IfPhotoFv
 800F0CD8:checkRetry__7IfPhotoFv
 800F0F84:main__7IfPhotoFv
+800F1010:photoStepNoneInit__7IfPhotoFP7IfPhoto
 800F1014:photoStepCameraMoveInit__7IfPhotoFP7IfPhoto
+800F14C0:photoStepCameraMoveMain__7IfPhotoFP7IfPhoto
 800F1764:clearControl__17cmPhotoControllerFv
-800F177C:photoStepSnapSaveInit__7IfPhotoFv
-800F17CC:photoStepSnapSaveMain__7IfPhotoFv
+800F177C:photoStepSnapSaveInit__7IfPhotoFP7IfPhoto
+800F17CC:photoStepSnapSaveMain__7IfPhotoFP7IfPhoto
 800F1820:create__14IfSnapSaveTaskFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d8ScnGroupiQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType
 800F18C4:create__14IfSnapSaveTaskFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d8ScnGroupiPvPvQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType
 800F19B0:__ct__14IfSnapSaveTaskFv
@@ -12532,6 +12536,7 @@ CC008000:WGPIPE
 8045B3B0:__vt__18ifSimpleResultTask
 8045B4B8:__vt__Q27utility8AutoFile
 8045B500:__vt__Q27utility6Loader
+8045B824:__vt__7IfPhoto
 8045BFC8:__vt__16IfRewardListTask
 8045C4BC:__vt__Q27utility11AutoResFile
 8045C678:TaskName__12ifWifiprTask
@@ -13034,6 +13039,7 @@ CC008000:WGPIPE
 8059E320:__RTTI__Q27utility6Loader
 8059E328:__RTTI__Q37utility27AutoList<Q27utility6Loader>4Node
 8059E330:__RTTI__Q37utility23List<Q27utility6Loader>4Node
+8059E3B8:__RTTI__7IfPhoto
 8059E478:__RTTI__16IfRewardListTask
 8059E4E8:__RTTI__12ifWifiprTask
 8059E5F0:__RTTI__9ifAdvTask
@@ -16637,6 +16643,7 @@ CC008000:WGPIPE
 20,5,888:__RTTI__13csCoinshooter
 20,5,8C0:__RTTI__6gfTask
 20,5,8E8:__RTTI__10gfCallBack
+20,5,A4C:__vt__6csCoin
 20,5,AE0:__RTTI__6csCoin
 20,5,AE8:__vt__12csMotionPath
 20,5,BA0:__RTTI__12csMotionPath
