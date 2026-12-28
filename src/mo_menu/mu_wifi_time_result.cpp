@@ -33,8 +33,14 @@ struct muWifiMenuBits {
     bool m_isWide : 1;
 };
 
-// The models of the menu: the panel.
-static const muWifiTimeResultModel sModels[1] = {{"MenWifiTime0000_TopN", 0, 0, 0}};
+struct muWifiPaths { const char* m_path[5]; };
+extern muWifiPaths sPaths;
+
+static inline void readFiles(gfFileIOHandle* handles, const char** paths) {
+    for (int i = 0; i < 5; i++) {
+        handles[i].readRequest(paths[i], Heaps::MenuResource, 0, 0);
+    }
+}
 
 muWifiTimeResultTask* muWifiTimeResultTask::create(const muWifiTimeResultTaskParam* param) {
     muWifiTimeResultTask* task = new (Heaps::MenuInstance) muWifiTimeResultTask();
@@ -47,19 +53,19 @@ muWifiTimeResultTask* muWifiTimeResultTask::create(const muWifiTimeResultTaskPar
     task->m_unk6C = param->m_unk14;
     task->m_frame = param->m_unk18;
     char facePath[0x40];
+    u32 face = static_cast<u32>(static_cast<float>(muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(task->m_charKind)) * 10 + 1)) - 1;
     sprintf(facePath, "/menu/common/char_bust_tex/MenSelchrFaceB%03d.brres",
-            static_cast<u32>(static_cast<float>(muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(task->m_charKind)) * 10 + 1)) - 1);
+            face);
     char cameraPath[0x40];
     if (!reinterpret_cast<muWifiMenuBits*>(g_GameGlobal->getGlobalRecordMenuDatap())->m_isWide) {
         sprintf(cameraPath, "/menu/defaultcamera/CharacterSelect.brres");
     } else {
         sprintf(cameraPath, "/menu/defaultcamera/CharacterSelectWide.brres");
     }
-    const char* paths[FileNum] = {facePath, "/menu/tournament/TourGame.brres", "/menu/wifi/wifi_time_result.brres", cameraPath,
-                                  "/menu/msg/wifi_time_result.msbin"};
-    for (int i = 0; i < FileNum; i++) {
-        task->m_handles[i].readRequest(paths[i], Heaps::MenuResource, 0, 0);
-    }
+    muWifiPaths paths = sPaths;
+    paths.m_path[0] = facePath;
+    paths.m_path[3] = cameraPath;
+    readFiles(task->m_handles, paths.m_path);
     sprintf(task->m_nameTex, "MenSelchrChrNm.%03d",
             static_cast<u32>(static_cast<float>(muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(task->m_charKind)) * 10 + 1)));
     return task;
@@ -88,6 +94,11 @@ muWifiTimeResultTask::~muWifiTimeResultTask() {
     }
 }
 
+muWifiPaths sPaths = {{NULL, "/menu/tournament/TourGame.brres", "/menu/wifi/wifi_time_result.brres", NULL, "/menu/msg/wifi_time_result.msbin"}};
+
+// The models of the menu: the panel.
+static const muWifiTimeResultModel sModels[1] = {{"MenWifiTime0000_TopN", 0, 0, 0}};
+
 void muWifiTimeResultTask::createObjResFile(const muWifiTimeResultModel* models, int count, nw4r::g3d::ResFile* resFile, int priority) {
     int num;
     int i;
@@ -108,6 +119,7 @@ void muWifiTimeResultTask::createObjResFile(const muWifiTimeResultModel* models,
             object->changeAnimN(animName);
             if (object->m_modelAnim != NULL) {
                 object->m_modelAnim->setUpdateRate(0.0f);
+                float rate = 1.0f;
             }
         }
     }
@@ -176,6 +188,31 @@ void muWifiTimeResultTask::initMsg() {
     m_msg->printf(6, buffer);
 }
 
+static inline void setNameTex(MuObject* object, const char* matName, const char* tex, nw4r::g3d::ResFile* resFile) {
+    u32 mat = GetResMat__Q34nw4r3g3d6ResMdlCFPCc(&object->m_resMdl, matName);
+    changeMaterialTex__8MuObjectFUlPCcPQ34nw4r3g3d7ResFile(object, *reinterpret_cast<u32*>(mat + 0xC), tex, resFile);
+}
+
+static inline void setupPanel(muWifiTimeResultTask* task) {
+    MuObject* object = task->m_object;
+    object->setFrame(0.0f);
+    object->m_modelAnim->setUpdateRate(1.0f);
+}
+
+static inline void updatePanel(muWifiTimeResultTask* task) {
+    MuObject* object = task->m_object;
+    g_gfSceneRoot->layerUpdateFrame(8);
+    if (!task->m_animChanged && object->m_modelAnim->getFrame() == 60.0f) {
+        object->changeAnimN("MenWifiTime0000_TopN__1");
+        task->m_animChanged = true;
+    }
+    task->m_object->setFrameTex(static_cast<float>(task->m_frame));
+    changeMaterialTex__8MuObjectFPCciPQ34nw4r3g3d7ResFile(object, "Character_Bust_Mat", 0, &task->m_resFileFace);
+    changeMaterialTex__8MuObjectFPCciPQ34nw4r3g3d7ResFile(object, "Character_Bust_Shadow_Mat", 0, &task->m_resFileFace);
+    setNameTex(object, "Character_Name_Mat", task->m_nameTex, &task->m_resFileName);
+    setNameTex(object, "Character_Name_Shadow_Mat", task->m_nameTex, &task->m_resFileName);
+}
+
 void muWifiTimeResultTask::processDefault() {
     for (int i = 0; i < FileNum; i++) {
         if (!m_loaded[i] && m_handles[i].m_request != NULL) {
@@ -204,21 +241,7 @@ void muWifiTimeResultTask::processDefault() {
         nw4r::g3d::ResFile::Init(&m_resFileName);
         initMsg();
         g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_object->m_sceneModel));
-        MuObject* object = m_object;
-        object->setFrame(0.0f);
-        object->m_modelAnim->setUpdateRate(1.0f);
+        setupPanel(this);
     }
-    MuObject* object = m_object;
-    g_gfSceneRoot->layerUpdateFrame(8);
-    if (!m_animChanged && object->m_modelAnim->getFrame() == 60.0f) {
-        object->changeAnimN("MenWifiTime0000_TopN__1");
-        m_animChanged = true;
-    }
-    m_object->setFrameTex(static_cast<float>(m_frame));
-    changeMaterialTex__8MuObjectFPCciPQ34nw4r3g3d7ResFile(object, "Character_Bust_Mat", 0, &m_resFileFace);
-    changeMaterialTex__8MuObjectFPCciPQ34nw4r3g3d7ResFile(object, "Character_Bust_Shadow_Mat", 0, &m_resFileFace);
-    u32 mat = GetResMat__Q34nw4r3g3d6ResMdlCFPCc(&object->m_resMdl, "Character_Name_Mat");
-    changeMaterialTex__8MuObjectFUlPCcPQ34nw4r3g3d7ResFile(object, *reinterpret_cast<u32*>(mat + 0xC), m_nameTex, &m_resFileName);
-    mat = GetResMat__Q34nw4r3g3d6ResMdlCFPCc(&object->m_resMdl, "Character_Name_Shadow_Mat");
-    changeMaterialTex__8MuObjectFUlPCcPQ34nw4r3g3d7ResFile(object, *reinterpret_cast<u32*>(mat + 0xC), m_nameTex, &m_resFileName);
+    updatePanel(this);
 }
