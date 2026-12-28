@@ -60913,7 +60913,7 @@ CC008000:WGPIPE
 73,1,3F0C:updateCollision__14grPictchatPictFf
 73,1,3FF4:updateCallBack__14grPictchatPictFf
 73,1,3FF8:setHit__14grPictchatPictFv
-73,1,41D4:__ct__5Vec3fFfff
+73,1,41D4:__ct__5Vec3fFv
 73,1,41D8:set__5Vec3fFfff
 73,1,41E8:__ct__6ykDataFv
 73,1,41F8:DynamicCast<PQ34nw4r3g3d6ScnMdl>__Q34nw4r3g3d6G3dObjFPQ34nw4r3g3d6G3dObj_PQ34nw4r3g3d6ScnMdl

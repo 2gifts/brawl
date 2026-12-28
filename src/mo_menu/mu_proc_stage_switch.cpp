@@ -27,9 +27,7 @@ static MuAnimIdxData sAnims[3] = {
 struct muStageTable {
     int m_bit[42];
 };
-static muStageTable sStageTable = {
-    { 0, 1, 2, 3, 4, 5, 7, 9, 8, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 26, 25, 18, 23, 6, 24, 19, 29, 30, 27, 28, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50 }
-};
+extern muStageTable sStageTable;
 
 // Takes an object off the node of a model that has room for objects (ScnMdlExpand, a group of the scene).
 static inline void removeFromModel(nw4r::g3d::G3dObj* model, MuObject* object) {
@@ -516,10 +514,10 @@ void muProcStageSwitch::setCursor() {
         m_msg->printIndex(0, stage - 0x13, NULL);
     } else {
         muStageTable table = sStageTable;
-        m_msg->printIndex(0, table.m_bit[stage], NULL);
+        m_msg->printIndex(0, table.m_bit[stage - 2], NULL);
     }
     removeFromModel(m_mdls[5], m_objs[0x81]);
-    char name[16];
+    char name[8];
     sprintf(name, "pos%02d", entry);
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x81]->m_sceneModel, name);
     if (entry == 0) {
@@ -535,6 +533,10 @@ void muProcStageSwitch::setCursor() {
     }
     setAnimFrame(0x54, (float)stage, 4);
 }
+
+muStageTable sStageTable = {
+    { 0, 1, 2, 3, 4, 5, 7, 9, 8, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 26, 25, 18, 23, 6, 24, 19, 29, 30, 27, 28, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50 }
+};
 
 void muProcStageSwitch::playSE_CursorMove() {
     g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);

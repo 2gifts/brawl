@@ -89,7 +89,8 @@ inline void muProcDiagram2p::changeState(int state) {
     if (state == State_Shown) {
         m_objs[Obj_Page]->setFrameVisible(getArrowVisible());
     }
-    m_objs[Obj_Page]->setAnimIdx(&sStateAnims[sStateAnimIdx[state]], false);
+    u8 animIdx = sStateAnimIdx[state];
+    m_objs[Obj_Page]->setAnimIdx(&sStateAnims[animIdx], false);
 }
 
 // HYPOTHESIS: side is the side the page comes from (0 none, 1 and 2 the two directions of muProcDiagram::movePageMain).
@@ -136,6 +137,8 @@ void muProcDiagram2p::finish() {
 }
 
 // When the animation of the page has stopped, the state after it
+#pragma push
+#pragma opt_propagation off
 void muProcDiagram2p::main() {
     switch (m_state) {
     case State_Hidden:
@@ -156,6 +159,7 @@ void muProcDiagram2p::main() {
     }
 }
 
+#pragma pop
 bool muProcDiagram2p::isPageChanging() {
     // BYTES: an unsigned compare (the states that are neither hidden nor shown; m_state is compared signed elsewhere).
     return static_cast<u32>(m_state) > State_Shown;

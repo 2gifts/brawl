@@ -107,8 +107,9 @@ static inline int isEventRestart() {
 }
 
 static inline void advanceCharList(gmAdvData::CharList* list) {
-    u8 next = list->m_index + 1;
-    list->m_index = next >= list->m_num ? 0 : next;
+    u8* index = &list->m_index;
+    u8 next = *index + 1;
+    *index = next >= list->m_num ? 0 : next;
 }
 
 // Takes the next fighter of the list; not the one of the other player in a game of two.
@@ -158,15 +159,11 @@ static inline void resetPlayTime() {
 static inline void updatePlayTime() {
     gmAdvData* advData = g_GameGlobal->m_advData;
     if (!advData->m_flags.m_unk1 && !advData->m_flags.m_unk0) {
-        s64 totalElapsed;
-        s64 playElapsed;
-        s64 totalTicks;
-        s64 playTicks;
-        playTicks = advData->m_playTicks;
-        totalTicks = advData->m_totalTicks;
+        s64 totalTicks = advData->m_totalTicks;
+        s64 playTicks = advData->m_playTicks;
         s64 now = OSGetTime();
-        playElapsed = now - g_GameGlobal->m_advData->m_playStamp;
-        totalElapsed = now - g_GameGlobal->m_advData->m_totalStamp;
+        s64 playElapsed = now - g_GameGlobal->m_advData->m_playStamp;
+        s64 totalElapsed = now - g_GameGlobal->m_advData->m_totalStamp;
         playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
         totalElapsed -= totalElapsed % (OS_TIME_SPEED / 60);
         if (!g_GameGlobal->m_advData->m_flags.m_unk3) {
@@ -226,7 +223,9 @@ static inline bool isCostumeUsed(gmGlobalModeMelee* melee, int player) {
 
 // Brings a fighter that lost back into the adventure: picks the next fighter of the list, waits, moves the camera and
 // enters it.
+static inline gmAdvData* stPassAdv(gmAdvData* p) { return p; }
 void stOperatorFighterRebirthAdventure::processBegin() {
+    gmAdvData* adv;
     if (m_isPause == true) {
         return;
     }
@@ -244,7 +243,7 @@ void stOperatorFighterRebirthAdventure::processBegin() {
     if (!m_state) {
         return;
     }
-    gmAdvData* adv = g_GameGlobal->m_advData;
+    adv = stPassAdv(g_GameGlobal->m_advData);
     switch (m_state) {
         case 1:
             if (adv->m_charList.m_index >= adv->m_charList.m_num) {

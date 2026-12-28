@@ -84,9 +84,9 @@ static inline void hkSphereSphereAgent_getClosestPoints(const hkCdBody& unk0, co
     const hkSphereShape* sphereA;
     const hkTransform* tB;
     const hkTransform* tA;
-    tB = (const hkTransform*)unk1.m_motion;
     tA = (const hkTransform*)unk0.m_motion;
     sphereB = (const hkSphereShape*)unk1.m_shape;
+    tB = (const hkTransform*)unk1.m_motion;
     sphereA = (const hkSphereShape*)unk0.m_shape;
     const hkVector4& posB = tB->m_translation;
     const hkVector4& posA = tA->m_translation;

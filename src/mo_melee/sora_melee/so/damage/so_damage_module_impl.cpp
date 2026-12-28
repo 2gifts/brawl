@@ -491,9 +491,9 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
         log.m_pos[0] = damage->m_pos.m_x;
         log.m_pos[1] = damage->m_pos.m_y;
         log.m_pos[2] = damage->m_pos.m_z;
-        log._8 = 0;
         log.m_taskId = stageObject->m_taskId;
         log.m_taskCategory = (gfTask::Category)stageObject->m_taskCategory;
+        log._8 = 0;
         log.m_teamNo = -1;
         log.m_kind = 0;
         log._35 = 0;

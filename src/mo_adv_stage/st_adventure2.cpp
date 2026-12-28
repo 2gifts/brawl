@@ -3846,8 +3846,8 @@ void stAdventure2::startFighterEvent() {
     }
     if (!isBossBattleMode() && !isSimpleBossBattleMode()) {
         GameGlobal* global = g_GameGlobal;
+        gmAdvData::CharList list = global->m_advData->m_charList;
         gmAdvData* adv = global->m_advData;
-        gmAdvData::CharList list = adv->m_charList;
         list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
         if (adv->unk606_7) {
             if (getCharKindSlot(list.m_kinds[list.m_index]) == 0x23) {

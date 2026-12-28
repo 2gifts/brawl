@@ -301,8 +301,10 @@ void grPictchatPict::updateCallBack(float deltaFrame) {
 }
 
 // The hit object of the pictures that hurt: the number of the attack parts depends on the picture.
+#pragma dont_inline on
 void grPictchatPict::setHit() {
-    Vec3f pos(0.0f, 0.0f, 0.0f);
+    Vec3f pos;
+    pos.set(0.0f, 0.0f, 0.0f);
     m_data = new (Heaps::StageInstance) ykData;
     m_data->m_dataGroupNum = 0;
     m_data->m_dataGroups = NULL;
@@ -337,6 +339,7 @@ void grPictchatPict::setHit() {
     }
     setYakumono(yakumono);
 }
+#pragma dont_inline reset
 
 void grPictchatPict::clearAttackAll() {
     if (m_yakumono != NULL) {
@@ -1564,24 +1567,6 @@ namespace jj_39CC {
 extern "C" int getModel__6GroundFUl(void* obj, int index) {
     int** slot = (int**)((char*)obj + 0x44);
     return (*slot)[index];
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_41D4 {
-extern "C" void __ct__5Vec3fFfff(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_41D8 {
-struct Vec3f {
-    float x, y, z;
-};
-
-extern "C" void set__5Vec3fFfff(Vec3f* v, float x, float y, float z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
 }
 }
 
