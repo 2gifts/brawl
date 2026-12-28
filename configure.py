@@ -3138,7 +3138,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/st/st_operator_rule_vsresult.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_operator_rule_adventure.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_operator_rule_targetbreak.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_operator_rule_kumite.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_operator_rule_kumite.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_nocontest.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_debug_intrusion.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_debug_reset_fighter.cpp"),

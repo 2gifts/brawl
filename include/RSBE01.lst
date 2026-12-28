@@ -34744,8 +34744,11 @@ CC008000:WGPIPE
 27,1,248C78:setOperatorController__14stOperatorRuleFPv
 27,1,248C80:setOperatorNetwork__14stOperatorRuleFPv
 27,1,248C88:setOperatorBgm__14stOperatorRuleFPv
+27,1,248C90:__ct__19stOperatorRuleMeleeFUc
+27,1,248FA8:__dt__19stOperatorRuleMeleeFv
 27,1,249068:processBegin__19stOperatorRuleMeleeFv
 27,1,2498C8:isEnd__19stOperatorRuleMeleeFv
+27,1,2498DC:notifyEventStartStage__19stOperatorRuleMeleeFv
 27,1,249A5C:startOperator__19stOperatorRuleMeleeFv
 27,1,249AE0:notifyEventKnockout__19stOperatorRuleMeleeFUl
 27,1,249B14:notifyEventDead__19stOperatorRuleMeleeFiUli
@@ -34762,6 +34765,9 @@ CC008000:WGPIPE
 27,1,24C108:margeResultInfo__19stOperatorRuleMeleeFP12gmResultInfoP12gmResultInfo
 27,1,24C6D8:notifyEventSetupCorps__19stOperatorRuleMeleeFv
 27,1,24C6FC:initCorpsRule__19stOperatorRuleMeleeFP13gmGlobalCorps
+27,1,24CBD8:getNextCorpsPutMemberCharaKind__19stOperatorRuleMeleeFPUcPUc
+27,1,24CC58:searchCorpsPutMember__19stOperatorRuleMeleeFUliPUlPUlPUc
+27,1,24CDE4:putCorpsPutMember__19stOperatorRuleMeleeFP14stLoaderPlayerUlUlScb
 27,1,24D18C:getMyAID__7NetworkFv
 27,1,24D198:deletePlayer__19stOperatorRuleMeleeFUlUl
 27,1,24D28C:networkWriteRanking__19stOperatorRuleMeleeFv
@@ -34769,6 +34775,7 @@ CC008000:WGPIPE
 27,1,24D368:getPlayerStock__19stOperatorRuleMeleeFi
 27,1,24D39C:getTeamTotalStock__19stOperatorRuleMeleeFPiPiPi
 27,1,24D450:getExistTeam__19stOperatorRuleMeleeFPi
+27,1,24D4B8:adjustResultInfo__19stOperatorRuleMeleeFv
 27,1,24DF60:__sinit_\st_operator_rule_melee_cpp
 27,1,24DFA4:__ct__18stOperatorRuleTimeFv
 27,1,24DFF4:__dt__18stOperatorRuleTimeFv
@@ -34826,9 +34833,13 @@ CC008000:WGPIPE
 27,1,2530D4:__ct__20stOperatorRuleKumiteFUc
 27,1,253110:__dt__20stOperatorRuleKumiteFv
 27,1,253168:notifyEventSetupCorps__20stOperatorRuleKumiteFv
+27,1,253194:notifyEventStartStage__20stOperatorRuleKumiteFv
 27,1,253560:notifyEventDead__20stOperatorRuleKumiteFiUli
+27,1,253604:getNextCorpsPutMemberCharaKind__20stOperatorRuleKumiteFPUcPUc
+27,1,253724:putCorpsPutMember__20stOperatorRuleKumiteFP14stLoaderPlayerUlUlScb
 27,1,25387C:isSuddenDeath__20stOperatorRuleKumiteFv
 27,1,253884:calcScore__20stOperatorRuleKumiteFv
+27,1,253888:calcHighScore__20stOperatorRuleKumiteFv
 27,1,254360:createRandomMyCharaList__20stOperatorRuleKumiteFUl
 27,1,25455C:__sinit_\st_operator_debug_intrusion_cpp
 27,1,25458C:startOperator__27stOperatorDebugFighterResetFv
@@ -41912,6 +41923,7 @@ CC008000:WGPIPE
 27,5,4FA08:__RTTI__22stOperatorRuleVsResult
 27,5,4FC84:__vt__25stOperatorRuleTargetBreak
 27,5,4FD90:__RTTI__25stOperatorRuleTargetBreak
+27,5,529B0:__vt__20stOperatorRuleKumite
 27,5,52AB8:__RTTI__20stOperatorRuleKumite
 27,5,52AD8:__vt__23stOperatorEndProduction
 27,5,52B70:__RTTI__23stOperatorEndProduction

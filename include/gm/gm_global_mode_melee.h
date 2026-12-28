@@ -394,6 +394,7 @@ public:
     union {
         char _0x38[0x08];        // 0x38
         gmCharaFlagWords m_charaFlags;
+        u64 m_charaMask;         // the whole set, as gmCheckCharaAccept takes it
     };
     float m_cameraShakeScale;   // 0x40
     union {

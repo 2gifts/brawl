@@ -231,9 +231,6 @@ extern "C" bool fn_27_2544C8(void* noContest);
 extern "C" void fn_27_2544D0(void* noContest);
 extern "C" void fn_27_2544DC(void* debugIntrusion);
 
-// TODO: clean up - the constructors of these two operators still have their address names in sora_melee.
-extern "C" stOperatorRuleMelee* fn_27_248C90(stOperatorRuleMelee* rule, u8 arg);
-
 scMelee* scMelee::create() {
     return new (Heaps::GlobalMode) scMelee("scMelee");
 }
@@ -555,20 +552,8 @@ void scMelee::start() {
             m_operatorReadyGoSuddenDeath = new (Heaps::System) stOperatorSuddenDeath();
         }
         m_operatorFighterChange = new (Heaps::System) stOperatorFighterChange();
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleGameMode = work;
-        }
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleMelee = work;
-        }
+        m_operatorRuleGameMode = new (Heaps::System) stOperatorRuleMelee(0);
+        m_operatorRuleMelee = new (Heaps::System) stOperatorRuleMelee(0);
         if (s_currentBootParam.m_unk10_b1) {
             m_operatorAppearanceFighter = new (Heaps::System) stOperatorAppearanceFighter();
         } else {
@@ -654,20 +639,8 @@ void scMelee::start() {
         m_operatorNetwork = new (Heaps::System) stOperatorNetworkMelee();
         m_operatorReadyGo = new (Heaps::System) stOperatorReadyGo(s_currentBootParam.m_unk10_b1);
         m_operatorReadyGoSuddenDeath = new (Heaps::System) stOperatorSuddenDeath();
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 1);
-            }
-            m_operatorRuleGameMode = work;
-        }
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 1);
-            }
-            m_operatorRuleMelee = work;
-        }
+        m_operatorRuleGameMode = new (Heaps::System) stOperatorRuleMelee(1);
+        m_operatorRuleMelee = new (Heaps::System) stOperatorRuleMelee(1);
         if (s_currentBootParam.m_unk10_b1) {
             m_operatorAppearanceFighter = new (Heaps::System) stOperatorAppearanceFighter();
         } else {
@@ -697,20 +670,8 @@ void scMelee::start() {
         m_operatorInfo = new (Heaps::System) stOperatorInfoWifiPractice();
         m_operatorNetwork = new (Heaps::System) stOperatorNetworkNull();
         m_operatorReadyGo = new (Heaps::System) stOperatorNullGo(true);
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleGameMode = work;
-        }
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleMelee = work;
-        }
+        m_operatorRuleGameMode = new (Heaps::System) stOperatorRuleMelee(0);
+        m_operatorRuleMelee = new (Heaps::System) stOperatorRuleMelee(0);
         if (s_currentBootParam.m_unk10_b1) {
             m_operatorAppearanceFighter = new (Heaps::System) stOperatorAppearanceFighter();
         } else {
@@ -883,20 +844,8 @@ void scMelee::start() {
         m_operatorNetwork = new (Heaps::System) stOperatorNetworkNull();
         m_operatorReadyGo = new (Heaps::System) stOperatorReadyGo(s_currentBootParam.m_unk10_b1);
         m_operatorFighterChange = new (Heaps::System) stOperatorFighterChange();
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleGameMode = work;
-        }
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleMelee = work;
-        }
+        m_operatorRuleGameMode = new (Heaps::System) stOperatorRuleMelee(0);
+        m_operatorRuleMelee = new (Heaps::System) stOperatorRuleMelee(0);
         if (s_currentBootParam.m_unk10_b1) {
             m_operatorAppearanceFighter = new (Heaps::System) stOperatorAppearanceFighter();
         } else {
@@ -933,20 +882,8 @@ void scMelee::start() {
         }
         m_operatorNetwork = new (Heaps::System) stOperatorNetworkNull();
         m_operatorReadyGo = new (Heaps::System) stOperatorNullGo(false);
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleGameMode = work;
-        }
-        {
-            stOperatorRuleMelee* work = static_cast<stOperatorRuleMelee*>(operator new(sizeof(stOperatorRuleMelee), Heaps::System));
-            if (work != NULL) {
-                work = fn_27_248C90(work, 0);
-            }
-            m_operatorRuleMelee = work;
-        }
+        m_operatorRuleGameMode = new (Heaps::System) stOperatorRuleMelee(0);
+        m_operatorRuleMelee = new (Heaps::System) stOperatorRuleMelee(0);
         if (s_currentBootParam.m_unk10_b1) {
             m_operatorAppearanceFighter = new (Heaps::System) stOperatorAppearanceFighter();
         } else {
