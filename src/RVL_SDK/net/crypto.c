@@ -85,6 +85,8 @@ static inline u32 invMixColumn(u32 w) {
     return w9;
 }
 
+#pragma push
+#pragma opt_common_subs off
 void fn_8038F550(NETAESContext* ctx, u32* out, const u32* in) {
     u32 a, b, c, d, na, nb, nc, nd;
     u32 rounds;
@@ -114,6 +116,7 @@ void fn_8038F550(NETAESContext* ctx, u32* out, const u32* in) {
     out[2] = key[2] ^ LAST_ROUND(lbl_80415DE0, c, d, a, b);
     out[3] = key[3] ^ LAST_ROUND(lbl_80415DE0, d, a, b, c);
 }
+#pragma pop
 
 void fn_8038F7C8(NETAESContext* ctx, u32* out, const u32* in) {
     u32 d, c, b, a, nd, nc, nb, na;

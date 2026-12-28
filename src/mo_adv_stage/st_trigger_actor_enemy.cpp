@@ -2,6 +2,7 @@
 #define ST_STAGE_OUT_EFFECT_INIT_FLAG
 #define ST_ADVENTURE2_IMPL
 #define ST_TRIGGER_DATA_BYTE_VIEW
+#define IT_GEN_SHEET_KIND_INLINE_CTOR
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
 #include <ad/ad_keep_manager.h>
@@ -24,6 +25,8 @@
 #include <st/st_trigger.h>
 #include <types.h>
 
+static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
+static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 extern "C" grGimmickMotionPath* lbl_40_bss_548;
 
 stActTriggerEnemyPop::stActTriggerEnemyPop(stActTriggerEnemyPopData* data, stTrigger* trigger, gfArchive* archive,

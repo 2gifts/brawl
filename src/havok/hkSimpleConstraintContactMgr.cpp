@@ -106,6 +106,10 @@ struct hkSimpleContactProcessEvent {
         : m_collidableA(a), m_collidableB(b), m_collisionData(data), m_internalContactMgr(mgr) {}
 };
 
+#pragma push
+// BYTES: the target unrolls both loops only in the backend and does not propagate the loop bounds.
+#pragma opt_unroll_loops off
+#pragma opt_propagation off
 // Fires the contact process callbacks (unless they are still delayed: the entities' process callback delay is
 // counted down), then copies the agent's contact points into the contact constraint.
 void hkSimpleConstraintContactMgr::processContact(const hkCollidable& a, const hkCollidable& b,
@@ -118,10 +122,11 @@ void hkSimpleConstraintContactMgr::processContact(const hkCollidable& a, const h
         u16 delayB = entityB->m_processContactCallbackDelay;
         m_skipNextNprocessCallbacks = (delayA < delayB) ? delayA : delayB;
         hkSimpleContactProcessEvent event(this, &a, &b, &output);
+        hkContactPointProperties** props = event.m_contactPointProperties;
         hkProcessCdPoint* ccp = output.m_contactPoints;
-        for (int i = 0; ccp < output.m_firstFreeContactPoint; i++) {
-            event.m_contactPointProperties[i] = getContactPointPropertiesInline(ccp->m_contactPointId);
-            ccp++;
+        hkProcessCdPoint* end = output.m_firstFreeContactPoint;
+        for (; ccp < end; ccp++, props++) {
+            *props = getContactPointPropertiesInline(ccp->m_contactPointId);
         }
         hkWorldCallbackUtil::fireContactProcess(m_world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
         if (entityA->m_collisionListeners.m_size != 0) {
@@ -137,6 +142,7 @@ void hkSimpleConstraintContactMgr::processContact(const hkCollidable& a, const h
         *getContactPointInline(ccp->m_contactPointId) = ccp->m_contact;
     }
 }
+#pragma pop
 
 hkSimpleConstraintContactMgr::Factory::Factory(hkWorld* world) {
     m_world = world;

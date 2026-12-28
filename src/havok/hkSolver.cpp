@@ -1248,7 +1248,19 @@ extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* 
                              const hkSolverInfo& info, hkReal tau, hkReal damping);
 
 // J . (vA - vB) of one linear row, the velocities taken by value.
-static inline void hkSolver_linearDot(hkVector4& out, hkVector4 la, hkVector4 aa, hkVector4 lb, hkVector4 ab,
+// A velocity row copied as two doubles (as the velocity field is in hkSolveConstraints).
+struct hkSolverVelD : public hkVector4 {
+    hkSolverVelD() {}
+    hkSolverVelD(const hkVector4& v) { copy(v); }
+    hkSolverVelD(const hkSolverVelD& v) { copy(v); }
+    void copy(const hkVector4& v) {
+        ((double*)this)[0] = ((const double*)&v)[0];
+        ((double*)this)[1] = ((const double*)&v)[1];
+    }
+};
+
+template <class Vel>
+static inline void hkSolver_linearDot(hkVector4& out, Vel la, Vel aa, Vel lb, Vel ab,
                                       const hkVector4* jac) {
     hkVector4 d;
     hkVector4 pa;
@@ -1279,6 +1291,7 @@ static inline void hkSolver_linearDotRef(hkVector4& out, const hkVector4& la, co
 // the current step's part scaled by the damping plus the summed part scaled by tau and the solver's factor.
 // HYPOTHESIS: the roles of tau / damping (they come from the chain schema).
 // TODO: clean up (draft).
+template <class Vel>
 static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                                                const hkSolverInfo& info, hkReal tau, hkReal damping) {
     hkVector4 v;
@@ -1301,7 +1314,7 @@ static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVel
     v.setAdd4(pa1, d1);
 
     hkVector4 s;
-    hkSolver_linearDot(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
+    hkSolver_linearDot<Vel>(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
     s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
     v.mul4(damping);
     hkVector4 r;
@@ -1311,7 +1324,7 @@ static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVel
 
 extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping) {
-    return hkSolver_linearDv0UserTau(jac, a, b, info, tau, damping);
+    return hkSolver_linearDv0UserTau<hkSolverVelD>(jac, a, b, info, tau, damping);
 }
 
 // The body of applyImpulse (fn_80297498) for the callers that inline it.
@@ -1364,7 +1377,7 @@ extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, vo
     for (int i = 0; i < n; i++) {
         hkVelocityAccumulator* b = (hkVelocityAccumulator*)offsets[i + 1].getAccumulator((u8*)accumulators);
         hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
-        hkReal dv = hkSolver_linearDv0UserTau(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
+        hkReal dv = hkSolver_linearDv0UserTau<hkVector4>(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
         t[i] = (dv - lu[i * 3] * t[i - 1]) / lu[i * 3 + 1];
     }
     hkReal x = 0.0f;
@@ -1753,7 +1766,7 @@ extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schemaDa
     v.setAdd4(pa1, d1);
 
     hkVector4 s;
-    hkSolver_linearDot(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
+    hkSolver_linearDot<hkSolverVelD>(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
     s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
     v.mul4(damping);
     hkVector4 r;
