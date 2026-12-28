@@ -31,7 +31,7 @@ typedef soStatusModuleBuildConfig<289, soGeneralWorkBuildConfig<18, 14, 2>, 274,
 
 // HYPOTHESIS: this fighter has its own kinetic transactor for changeKinetic (updateEnergy stays in ftKineticTransactor)
 FT_KINETIC_TRANSACTOR(ftNessKineticTransactor);
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftNessKineticTransactor, ftKineticTransactor> > ftNessKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftNessKineticTransactor, ftKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftNessKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (weapon pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.
@@ -77,6 +77,7 @@ public:
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
 
+    virtual ~ftNess() { }
     virtual void processUpdate();
     virtual void processFixPosition();
     void** getExtendParam();
@@ -91,10 +92,10 @@ public:
     // The hooks the article mediator calls to start an article of the pool (they return false when the article is not
     // handed out). HYPOTHESIS: names follow the module map.
     static bool activeArticle(wnNessPKFire* weapon, soModuleAccesser* acc);
-    static bool activeArticle1(wnNessPKThunder* weapon, soModuleAccesser* acc);
-    static bool activeArticle2(wnNessPKStarStorm* weapon, soModuleAccesser* acc);
-    static bool activeArticle3(wnNessYoyo* weapon, soModuleAccesser* acc);
-    static bool activeArticle4(wnNessYoyoHead* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnNessPKThunder* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnNessPKStarStorm* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnNessYoyo* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnNessYoyoHead* weapon, soModuleAccesser* acc);
 };
 
 static_assert(sizeof(ftFighterBuilder<ftNessBuildConfig>) == 0x4AE10, "Ness status table offset is wrong");

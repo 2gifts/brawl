@@ -15,7 +15,10 @@ public:
         int unk4;
     };
 
-    virtual ~ftDededeWaddledeeSearchImpl() { }
+    virtual ~ftDededeWaddledeeSearchImpl();
     virtual bool search(int* areaId, u32 unk, soModuleAccesser* moduleAccesser);
     bool searchWaddledee(Result* result, soModuleAccesser* moduleAccesser);
+
+    // HYPOTHESIS: the object is 0x14 bytes in .bss; nothing in the module reads or writes the last eight.
+    Result m_result; // 0xc
 };

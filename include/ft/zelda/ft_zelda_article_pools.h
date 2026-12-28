@@ -69,34 +69,82 @@ public:
                  m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, BC::StatusKindCap, 1) { }
     soStatusModule* getModule() { return &m_module; }
 };
-#include <wn/zelda/wn_zelda_dein.h>
 #include <wn/zelda/wn_zelda_dein_s.h>
+#include <wn/zelda/wn_zelda_dein.h>
 #pragma dont_inline off // it/it_gen_archive.h (reached through weapon.h) leaves dont_inline on for everything parsed after it
 
 #include <wn/zelda/wn_zelda_lighting_bow.h>
+#undef WN_ARTICLE_NATIVE_BUILDERS // the fighter defines the shared kinetic destructor out of line (ft_builder_noinline.h)
 
-typedef wnArticleHierarchy<wnZeldaLightingBowArrow, 1, soInstancePoolRoot> ftZeldaLightingBowArrowPool;
-typedef wnArticleHierarchy<wnZeldaLightingBow, 1, ftZeldaLightingBowArrowPool> ftZeldaLightingBowPool;
-typedef wnArticleHierarchy<wnZeldaDeinS, 3, ftZeldaLightingBowPool> ftZeldaDeinSPool;
-typedef wnArticleHierarchy<wnZeldaDein, 3, ftZeldaDeinSPool> ftZeldaDeinPool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Zelda> ftZeldaArticleKindInfo;
+typedef soInstancePoolInfo<wnZeldaDein, 3, wnInstanceHolder, soIntToType<0> > ftZeldaDeinInfo;
+typedef soInstancePoolInfo<wnZeldaDeinS, 3, wnInstanceHolder, soIntToType<1> > ftZeldaDeinSInfo;
+typedef soInstancePoolInfo<wnZeldaLightingBow, 1, wnInstanceHolder, soIntToType<2> > ftZeldaLightingBowInfo;
+typedef soInstancePoolInfo<wnZeldaLightingBowArrow, 1, wnInstanceHolder, soIntToType<3> > ftZeldaLightingBowArrowInfo;
+typedef soTypeList<ftZeldaLightingBowArrowInfo, soTypeListNullType> ftZeldaArticleList3;
+typedef soTypeList<ftZeldaLightingBowInfo, ftZeldaArticleList3> ftZeldaArticleList2;
+typedef soTypeList<ftZeldaDeinSInfo, ftZeldaArticleList2> ftZeldaArticleList1;
+typedef soTypeList<ftZeldaDeinInfo, ftZeldaArticleList1> ftZeldaArticleList;
 
-class ftZeldaArticleMediator : public soArticleMediator {
-    ftZeldaDeinPool m_pools;
-    u8 m_autoRecycle;
-    // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
-    WN_ARTICLE_SLOT_FRIENDS
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftZeldaArticleList3, soInstancePool, soInstancePoolRoot, ftZeldaArticleKindInfo, 3> ftZeldaLightingBowArrowPool;
+typedef soLineHierarchy<ftZeldaArticleList2, soInstancePool, soInstancePoolRoot, ftZeldaArticleKindInfo, 2> ftZeldaLightingBowPool;
+typedef soLineHierarchy<ftZeldaArticleList1, soInstancePool, soInstancePoolRoot, ftZeldaArticleKindInfo, 1> ftZeldaDeinSPool;
+typedef soLineHierarchy<ftZeldaArticleList, soInstancePool, soInstancePoolRoot, ftZeldaArticleKindInfo, 0> ftZeldaDeinPool;
+typedef soInstancePool<ftZeldaDeinInfo, ftZeldaDeinSPool, ftZeldaArticleKindInfo, 0> ftZeldaDeinLevel;
+typedef soInstancePool<ftZeldaDeinSInfo, ftZeldaLightingBowPool, ftZeldaArticleKindInfo, 1> ftZeldaDeinSLevel;
+typedef soInstancePool<ftZeldaLightingBowInfo, ftZeldaLightingBowArrowPool, ftZeldaArticleKindInfo, 2> ftZeldaLightingBowLevel;
+typedef soInstancePool<ftZeldaLightingBowArrowInfo, soInstancePoolRoot, ftZeldaArticleKindInfo, 3> ftZeldaLightingBowArrowLevel;
+
+// The founders of the slots, from the RTTI string: the small Din's Fire is started by the large one.
+class ftZelda;
+typedef soArticleMediatorAssignmentInfo<ftZelda, soArticleMediatorAssignmentNull> ftZeldaArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<wnZeldaDein, soArticleMediatorAssignmentNull> ftZeldaArticleAssignmentDein;
+typedef soTypeList<ftZeldaArticleAssignment, soTypeList<ftZeldaArticleAssignmentDein, soTypeList<ftZeldaArticleAssignment,
+    soTypeList<ftZeldaArticleAssignment, soTypeListNullType> > > > ftZeldaArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftZeldaArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    ftZeldaArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftZeldaArticleMediator();
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
+    ftZeldaDeinPool m_pools;
+private:
+    u8 m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotActiveNum<Pool, wnArticleSlotCounter>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftZeldaArticleList, ftZeldaArticleAssignmentList, ftZeldaArticleKindInfo, soTypeListNullType>
+    ftZeldaArticleMediator;
 
 // The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 5);

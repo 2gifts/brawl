@@ -1,4 +1,6 @@
 #define SO_ARRAY_LIST_CTOR_FLAG
+#define SO_ARRAY_LIST_DTOR_EXTERN
+#define SO_ARRAY_LIST_ENUMERATOR_EXTERN
 #define SO_ARRAY_EXTERNAL_VECTOR_SIZE
 #include <wn/pikmin/wn_pikmin_pikmin.h>
 #include <wn/pikmin/wn_pikmin_pikmin_troops_manager.h>
@@ -7,6 +9,9 @@
 #include <types.h>
 
 typedef soArrayListEnumerator<wnPikminPikmin*, s8> wnPikminPikminEnumerator;
+
+// The vector destructor is the sora_melee one: declared as a specialization so that no weak copy is emitted here.
+template <> soArrayVector<wnPikminPikmin*, 10>::~soArrayVector();
 
 wnPikminPikminTroopsManager::wnPikminPikminTroopsManager() : m_troops(0), m_hold(0), m_liberty(0), m_sortVariation(4) { }
 
@@ -113,7 +118,7 @@ void wnPikminPikminTroopsManager::update(const soArrayFixed<wnPikminPikminOwnerI
     if (m_liberty.isEmpty() == false) {
         {
             wnPikminPikminEnumerator enm = m_liberty.getEnumerator();
-            while (enm.getNext() >= 0) {
+            while (!enm.isEnd()) {
                 enm.getCurrent();
                 if (enm.getCurrent()->isLiberty() == false) {
                     wnPikminPikmin* pikmin = enm.getCurrent();
@@ -131,7 +136,7 @@ void wnPikminPikminTroopsManager::update(const soArrayFixed<wnPikminPikminOwnerI
     soArrayVector<wnPikminPikmin*, 10> autonomous(0);
     if (m_troops.isEmpty() == false) {
         wnPikminPikminEnumerator enm = m_troops.getEnumerator();
-        while (enm.getNext() >= 0) {
+        while (!enm.isEnd()) {
             if (enm.getCurrent()->isAutonomy() == true && soExternalValueAccesser::getStatusKind(enm.getCurrent()) != 0x19 && soExternalValueAccesser::getStatusKind(enm.getCurrent()) != 0x1A) {
                 autonomous.push(enm.getCurrent());
                 wnPikminPikminEnumerator copy = enm;
@@ -150,7 +155,7 @@ void wnPikminPikminTroopsManager::update(const soArrayFixed<wnPikminPikminOwnerI
     if (m_troops.isEmpty() == false) {
         {
             wnPikminPikminEnumerator enm = m_troops.getEnumerator();
-            while (enm.getNext() >= 0) {
+            while (!enm.isEnd()) {
                 u32 inactive = static_cast<soArticle&>(*enm.getCurrent()).isActiveArticle() == 0;
                 if (inactive == 1) {
                     wnPikminPikminEnumerator copy = enm;
@@ -164,7 +169,7 @@ void wnPikminPikminTroopsManager::update(const soArrayFixed<wnPikminPikminOwnerI
         int index = 0;
         const wnPikminPikminOwnerInfo* owner = &owners->at(0);
         wnPikminPikminEnumerator enm2 = m_troops.getEnumerator();
-        while (enm2.getNext() >= 0) {
+        while (!enm2.isEnd()) {
             wnPikminPikmin*& target = static_cast<soEnumerator<wnPikminPikmin*>&>(enm2).getCurrent();
             const wnPikminPikminOwnerInfo& follow = getAssignOwnerInfoSimple(enm2.getCurrent(), index, owners);
             target->setOwnerInfo(const_cast<wnPikminPikminOwnerInfo*>(owner), const_cast<wnPikminPikminOwnerInfo*>(&follow));
@@ -206,17 +211,36 @@ const wnPikminPikminOwnerInfo& wnPikminPikminTroopsManager::getAssignOwnerInfoSu
     return owners->at(index);
 }
 
-void wnPikminPikminTroopsManager::updateJostlePriority() {
-    if (m_troops.isEmpty() != true) {
-        wnPikminPikminEnumerator enm = m_troops.getEnumerator();
-        int priority = 0;
-        while (enm.getNext() >= 0) {
-            wnPikminPikmin* pikmin = enm.getCurrent();
-            enm.next();
-            pikmin->setJostlePriority(6 - priority);
-            priority++;
-        }
-    }
+void wnPikminPikminTroopsManager::syncLr(wnPikminPikmin* pikmin, float lr) {
+    pikmin->syncLr(lr);
+}
+
+void wnPikminPikminTroopsManager::syncPos(wnPikminPikmin* pikmin, Vec2f* pos) {
+    pikmin->syncPos(pos);
+}
+
+void wnPikminPikminTroopsManager::setTargetPos(wnPikminPikmin* pikmin, Vec2f* pos) {
+    pikmin->setTargetPos(pos);
+}
+
+void wnPikminPikminTroopsManager::attachChain(wnPikminPikmin* pikmin, int unk1, int unk2, int logGroup) {
+    pikmin->attachChain(unk1, unk2, logGroup);
+}
+
+void wnPikminPikminTroopsManager::detachChain(wnPikminPikmin* pikmin, int status) {
+    pikmin->detachChain(status);
+}
+
+bool wnPikminPikminTroopsManager::isConstraint(wnPikminPikmin* pikmin, u32 taskId) {
+    return pikmin->isConstraintTarget(taskId);
+}
+
+void wnPikminPikminTroopsManager::detachConstraint(wnPikminPikmin* pikmin) {
+    pikmin->detachConstraint(false);
+}
+
+void wnPikminPikminTroopsManager::setPowerMulStatus(wnPikminPikmin* pikmin, float power) {
+    pikmin->setPowerMulStatus(power);
 }
 
 #define VEC (static_cast<soArray<wnPikminPikmin*>&>(sortable))
@@ -225,7 +249,7 @@ void wnPikminPikminTroopsManager::sortPikmin() {
         soArrayVector<wnPikminPikmin*, 10> sortable(0);
         if (m_troops.isEmpty() == false) {
             wnPikminPikminEnumerator enm = m_troops.getEnumerator();
-            while (enm.getNext() >= 0) {
+            while (!enm.isEnd()) {
                 if (enm.getCurrent()->isEnableSort() == true) {
                     sortable.push(enm.getCurrent());
                     wnPikminPikminEnumerator copy = enm;
@@ -238,7 +262,7 @@ void wnPikminPikminTroopsManager::sortPikmin() {
         }
         if (m_liberty.isEmpty() == false) {
             wnPikminPikminEnumerator enm = m_liberty.getEnumerator();
-            while (enm.getNext() >= 0) {
+            while (!enm.isEnd()) {
                 if (enm.getCurrent()->isEnableSort() == true) {
                     sortable.push(enm.getCurrent());
                     wnPikminPikminEnumerator copy = enm;
@@ -276,38 +300,6 @@ void wnPikminPikminTroopsManager::sortPikmin() {
 }
 #undef VEC
 
-void wnPikminPikminTroopsManager::syncLr(wnPikminPikmin* pikmin, float lr) {
-    pikmin->syncLr(lr);
-}
-
-void wnPikminPikminTroopsManager::syncPos(wnPikminPikmin* pikmin, Vec2f* pos) {
-    pikmin->syncPos(pos);
-}
-
-void wnPikminPikminTroopsManager::setTargetPos(wnPikminPikmin* pikmin, Vec2f* pos) {
-    pikmin->setTargetPos(pos);
-}
-
-void wnPikminPikminTroopsManager::attachChain(wnPikminPikmin* pikmin, int unk1, int unk2, int logGroup) {
-    pikmin->attachChain(unk1, unk2, logGroup);
-}
-
-void wnPikminPikminTroopsManager::detachChain(wnPikminPikmin* pikmin, int status) {
-    pikmin->detachChain(status);
-}
-
-bool wnPikminPikminTroopsManager::isConstraint(wnPikminPikmin* pikmin, u32 taskId) {
-    return pikmin->isConstraintTarget(taskId);
-}
-
-void wnPikminPikminTroopsManager::detachConstraint(wnPikminPikmin* pikmin) {
-    pikmin->detachConstraint(false);
-}
-
-void wnPikminPikminTroopsManager::setPowerMulStatus(wnPikminPikmin* pikmin, float power) {
-    pikmin->setPowerMulStatus(power);
-}
-
 void wnPikminPikminTroopsManager::onStatusFlag(wnPikminPikmin* pikmin, u32 flag) {
     pikmin->onStatusFlag(flag);
 }
@@ -318,22 +310,6 @@ void wnPikminPikminTroopsManager::setStatusFloat(wnPikminPikmin* pikmin, u32 ind
 
 void wnPikminPikminTroopsManager::onInstanceFlag(wnPikminPikmin* pikmin, u32 flag) {
     pikmin->onInstanceFlag(flag);
-}
-
-int wnPikminPikminTroopsManager::getCatchKind(wnPikminPikmin* pikmin) {
-    return pikmin->getCatchKind();
-}
-
-bool wnPikminPikminTroopsManager::attachGround(wnPikminPikmin* pikmin) {
-    return pikmin->attachGround();
-}
-
-void wnPikminPikminTroopsManager::setOwnerCondition(wnPikminPikmin* pikmin, int condition) {
-    pikmin->setOwnerConditionCurrent(condition);
-}
-
-void wnPikminPikminTroopsManager::updateNodeSRT(wnPikminPikmin* pikmin) {
-    pikmin->updateNodeSRT();
 }
 
 bool wnPikminPikminTroopsManager::isMakeBloodAll() {
@@ -365,12 +341,28 @@ bool wnPikminPikminTroopsManager::isMakeBloodAll() {
     return true;
 }
 
+int wnPikminPikminTroopsManager::getCatchKind(wnPikminPikmin* pikmin) {
+    return pikmin->getCatchKind();
+}
+
+bool wnPikminPikminTroopsManager::attachGround(wnPikminPikmin* pikmin) {
+    return pikmin->attachGround();
+}
+
+void wnPikminPikminTroopsManager::setOwnerCondition(wnPikminPikmin* pikmin, int condition) {
+    pikmin->setOwnerConditionCurrent(condition);
+}
+
+void wnPikminPikminTroopsManager::updateNodeSRT(wnPikminPikmin* pikmin) {
+    pikmin->updateNodeSRT();
+}
+
 void wnPikminPikminTroopsManager::holdPikminForce(int taskId) {
     wnPikminPikminEnumerator enm;
     if (m_troops.isEmpty() == false) {
         enm = m_troops.getEnumerator();
         int index = 0;
-        while (enm.getNext() >= 0) {
+        while (!enm.isEnd()) {
             wnPikminPikmin* pikmin = enm.getCurrent();
             enm.next();
             if (taskId == pikmin->m_taskId) {
@@ -385,7 +377,7 @@ void wnPikminPikminTroopsManager::holdPikminForce(int taskId) {
     if (m_liberty.isEmpty() == false) {
         enm = m_liberty.getEnumerator();
         int index = 0;
-        while (enm.getNext() >= 0) {
+        while (!enm.isEnd()) {
             wnPikminPikmin* pikmin = enm.getCurrent();
             enm.next();
             if (taskId == pikmin->m_taskId) {
@@ -399,17 +391,25 @@ void wnPikminPikminTroopsManager::holdPikminForce(int taskId) {
     }
 }
 
-// TODO(match): 95.6%. The original uses the u8 parameter without zero-extending it (cntlzw on the saved register for
-// !visible, and a plain mr into setVisible), while this form adds clrlwi at both uses; the mangled name fixes the
-// parameter as u8. The rest of the function is identical.
+void wnPikminPikminTroopsManager::updateJostlePriority() {
+    if (m_troops.isEmpty() != true) {
+        wnPikminPikminEnumerator enm = m_troops.getEnumerator();
+        int priority = 0;
+        while (!enm.isEnd()) {
+            wnPikminPikmin* pikmin = enm.getCurrent();
+            enm.next();
+            pikmin->setJostlePriority(6 - priority);
+            priority++;
+        }
+    }
+}
+
 // bool visible / bool rest: the callers pass equal constants for both in one register (Pikmin special_hi, ftPikmin::notifyEventLink).
-// The two setVisible calls still mask (clrlwi) where the original does not: setVisible and soVisibilityModule::setWhole
-// probably take bool too (not changed here: setWhole has ~160 callers).
 void wnPikminPikminTroopsManager::setVisibilityChain(bool visible, int num, bool rest) {
     if (m_hold.isEmpty() == false) {
         wnPikminPikminEnumerator enm = m_hold.getEnumerator();
         int index = 0;
-        while (enm.getNext() >= 0) {
+        while (!enm.isEnd()) {
             wnPikminPikmin* pikmin = enm.getCurrent();
             if (num >= 0 && index >= num) {
                 if (rest == 0) {
@@ -455,9 +455,3 @@ void wnPikminPikminTroopsManager::setTeamAll(int team, int teamOwner, int skipFl
         } while (enm.next());
     }
 }
-
-// The pure virtual destructor needs a body; it is defined after every use so that the enumerator destructors call it
-// out of line (weak copy emitted by this unit).
-template <typename T>
-soEnumerator<T>::~soEnumerator() { }
-template soEnumerator<wnPikminPikmin*>::~soEnumerator();

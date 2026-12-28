@@ -19,8 +19,6 @@ public:
     virtual void processUpdate(soModuleAccesser* moduleAccesser);
     virtual void processFixPosition(soModuleAccesser* moduleAccesser);
     virtual bool activeArticle(soArticle* article, soModuleAccesser* moduleAccesser);
-    // Local declaration of the REL singleton-holder entry point.
-    static ftRobotTransactor* getInstance();
     void initTransact(soModuleAccesser* moduleAccesser);
     void processUpdateSpecialNTransact(soModuleAccesser* moduleAccesser);
     void processUpdateEffectTransact(soModuleAccesser* moduleAccesser);

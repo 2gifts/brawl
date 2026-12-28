@@ -1,67 +1,116 @@
-// TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
-#define FT_YOSHI_FULL_ARTICLES
-#define FT_PARAM_ACCESSER_TYPED_DTOR
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
-#define FT_TEAM_TYPED_INTERFACE
+#define FT_SOUND_GENERATOR_DTOR_NOINLINE
+#define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
+#define FT_YOSHI_ARTICLE_POOLS
+#define FT_YOSHI_FULL_ARTICLES
+#define FT_YOSHI_LINK_FORM
 // MATCH-ONLY: the weapon kinetic builder inlines the empty mediator destructor.
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
-#define SO_ARRAY_SPLIT_VECTOR_CTOR
+// BYTES: the fire breath calls the weak copy of the three-float vector constructor.
+#define MT_VEC3F_CTOR_NOINLINE
+#define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_NO_REFLECTOR_INSTANTIATION
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftYoshiArticleKindInfo
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <math.h>
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
-// This module's animation command table calls the sora_melee copy of the vector teardown.
-template <> soArrayVector<ftAnimCmdConvPtr, 293>::~soArrayVector();
-FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 293);
-#include <ft/ft_class_info_impl.h>
 #include <ft/yoshi/ft_yoshi_builder.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/yoshi/ft_yoshi_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
+#include <ft/yoshi/ft_yoshi_transactor.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/ft_reflector_group.h>
+#include <ft/ft_owner.h>
+#include <ft/ft_util.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <ft/builder/ft_builder_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <wn/wn_article_pool.h>
+#include <so/so_external_value_accesser.h>
 #include <ft/ft_common_data_accesser.h>
 #include <so/so_module_accesser.h>
 #include <so/so_heap_module.h>
 #include <so/so_value_accesser.h>
-#include <so/article/so_generate_article_manage_module.h>
-#include <ft/ft_owner.h>
 #include <ft/yoshi/ft_yoshi_special_lw_param.h>
 #include <ft/yoshi/ft_yoshi_special_hi_param.h>
 #include <ft/yoshi/ft_yoshi_special_s_utility.h>
 #include <so/catch/so_catch_module.h>
-#ifndef FT_YOSHI_FULL_ARTICLES
-#include <wn/yoshi/wn_yoshi_star.h>
-#endif
-#include <wn/yoshi/wn_yoshi_tamago.h>
-#ifndef FT_YOSHI_FULL_ARTICLES
-#include <wn/yoshi/wn_yoshi_wing.h>
-#endif
-#include <wn/wn_article_pool.h>
-#ifndef FT_YOSHI_FULL_ARTICLES
-#include <ft/yoshi/ft_yoshi_article_calls.h>
-#endif
 #include <ft/yoshi/ft_yoshi_final_param.h>
-#include <ft/yoshi/ft_yoshi_transactor.h>
 #include <mt/mt_matrix.h>
-#include <math.h>
-
-namespace ftyoshi { template <class T> T ABS(T) __attribute__((never_inline)); } // MATCH-ONLY: the original calls its out-of-line instantiation
-// Existing rotate-only matrix transform; unlike mulPos, it omits translation.
 
 #undef WN_ARTICLE_NATIVE_BUILDERS
-#undef WN_WEAPON_BUILDER
-#undef WN_SHARED_ARRAYS_1
 #define FT_BC ftYoshiBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
-// MATCH-ONLY: the articles' sound builder inlines this empty destructor (same form as ft_falco.cpp).
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
-soArticleMediator::~soArticleMediator() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftYoshiNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftYoshiArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
+
+// The absolute value the egg throw and the fire breath call out of line.
+namespace ftyoshi {
+template <class T> inline T ABS(T x) __attribute__((never_inline)) {
+    return __fabsf(x);
+}
+}
 
 ftYoshiExtendParamAccesser g_ftYoshiExtendParamAccesser;
 
@@ -88,6 +137,31 @@ extern soStatusUniqProcess g_ftYoshiStatusUniqProcessJumpAerial;
 extern soStatusUniqProcess g_ftStatusUniqProcessAttackAirInheritJumpAerialMotion;
 extern soStatusUniqProcess g_ftStatusUniqProcessEscapeAirInheritJumpAerialMotion;
 extern soStatusUniqProcess g_ftYoshiStatusUniqProcessCatchPull;
+
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Every article of the fighter is built from the owner's kind record (kind 0, sub kind Yoshi), its heap module and the data
+// block of the fighter kind.
+struct ftYoshiArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftYoshiArticleKind() {
+        kind = 0;
+        subKind = Fighter_Yoshi;
+    }
+};
+
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnYoshiStar, const wnYoshiStarData, 0, ftYoshiArticleKind, getWeaponData73)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnYoshiTamago, const wnYoshiTamagoData, 1, ftYoshiArticleKind, getWeaponData<wnYoshiTamagoData>)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnYoshiWing, const wnYoshiWingData, 2, ftYoshiArticleKind, getWeaponData75)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnYoshiFireBreath, const wnYoshiFireBreathData, 3, ftYoshiArticleKind, getWeaponData76)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnYoshiFireCannon, const wnYoshiFireCannonData, 4, ftYoshiArticleKind, getWeaponData77)
 
 ftYoshi::ftYoshi(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -209,18 +283,6 @@ void ftYoshi::notifyEventChangeSituation(SituationKind kind, SituationKind previ
     }
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-bool ftYoshi::activeArticle1(wnYoshiTamago* article, soModuleAccesser* acc) {
-    static ftYoshiTransactor transactor;
-    u32 resourceId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
-    return transactor.activeArticle1(article, acc, resourceId);
-}
-
-#pragma pool_data reset
-
 bool ftYoshi::activeArticle(wnYoshiStar* article, soModuleAccesser* acc) {
     ftYoshiSpecialLwParam* param = static_cast<ftYoshiSpecialLwParam*>(
         g_ftCommonDataAccesser.getData(Fighter_Yoshi)->extendParam[2]);
@@ -235,6 +297,17 @@ bool ftYoshi::activeArticle(wnYoshiStar* article, soModuleAccesser* acc) {
     int founderTaskId = acc->getStageObject().m_taskId;
     article->activate(founderTaskId, fighter.getOwner()->getTeam(), direction, &position);
     return true;
+}
+
+// The egg's transactor is the local static of an inline function: a weak static, at the end of .bss behind the null
+// array's, and addressed apart from the pooled data of the unit.
+inline ftYoshiTransactor& ftYoshiGetTransactor() {
+    static ftYoshiTransactor transactor;
+    return transactor;
+}
+
+bool ftYoshi::activeArticle1(wnYoshiTamago* article, soModuleAccesser* acc) {
+    return ftYoshiGetTransactor().activeArticle1(article, acc, acc->getResourceModule().getResourceIdAccesser()->getEtcResId());
 }
 
 bool ftYoshi::activeArticle(wnYoshiTamago* article, soModuleAccesser* acc) {
@@ -325,237 +398,17 @@ bool ftYoshi::activeArticle(wnYoshiFireCannon* article, soModuleAccesser* acc) {
     return false;
 }
 
-// ---- the article holders --------------------------------------------------------------------------------------------
-// Every article of the fighter is built from the owner's kind record (kind 0, sub kind Yoshi), its heap module and the data
-// block of the fighter kind. The wing's holder is expanded into the builder; the others are called.
-struct ftYoshiArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftYoshiArticleKind() {
-        kind = 0;
-        subKind = Fighter_Yoshi;
-    }
-};
-
-// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-
-#define WN_ARTICLE_POOL_INSTANCE_NAMES // the holders under their original name (wnInstanceHolder)
-#define FT_ARTICLE_KIND_INFO ftYoshiArticleKindInfo
-#include <ft/builder/ft_builder_article.h>
-FT_DEFINE_ARTICLE_HOLDER(, wnYoshiFireCannon, wnYoshiFireCannonData, 4, ftYoshiArticleKind, getWeaponData77)
-FT_DEFINE_ARTICLE_HOLDER(, wnYoshiFireBreath, wnYoshiFireBreathData, 3, ftYoshiArticleKind, getWeaponData76)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnYoshiWing, wnYoshiWingData, 2, ftYoshiArticleKind, getWeaponData75)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnYoshiTamago, const wnYoshiTamagoData, 1, ftYoshiArticleKind, getWeaponData<wnYoshiTamagoData>)
-FT_DEFINE_ARTICLE_HOLDER(, wnYoshiStar, wnYoshiStarData, 0, ftYoshiArticleKind, getWeaponData73)
-
-// ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these teardowns out of line.
-#pragma dont_inline on
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftYoshiArticleMediator>::~wnSelectedArticleMediator();
-template soGenerateArticleManageModuleBuilder<ftYoshiArticleMediator, 5>::~soGenerateArticleManageModuleBuilder();
-template soGenerateArticleManageModuleBuilder<ftYoshiArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
-template <class PoolList, class Founder>
-soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
-#pragma dont_inline off
-
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 5; }
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-// ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 Star, 1 Egg, 2 Wing, 3 Fire breath, 4 Fire cannon (the rest are unused).
-// HYPOTHESIS: the slot members of wn/wn_article_pool.h, over the pools of the fighter (the level and the number of
-// instances are template arguments).
-template <class Level, class W, int N, class Mediator, int S, int L>
-inline s32 ftYoshiSlotActiveNum(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
-    wnArticleSlotCounter counter;
-    counter.m_isActive = wnArticleIsActive;
-    counter.m_activeNum = 0;
-    counter.m_inactiveNum = 0;
-    for (s32 i = 0; i < N; ++i) {
-        wnArticleSlotCounter* c = &counter;
-        if (c->m_isActive(&static_cast<soArticle&>(*static_cast<Level&>(mediator->m_pools).getSub().getInstanceAt(i))) == true) {
-            ++c->m_activeNum;
-        } else {
-            ++c->m_inactiveNum;
-        }
-    }
-    return counter.m_activeNum;
-}
-
-// Shooting the egg is the fighter's work: the throw takes the held egg.
-template <int S, int L>
-inline bool ftYoshiSlotShootEgg(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-    return ftYoshi::activeArticle(&dynamic_cast<wnYoshiTamago&>(*article), acc);
-}
-
-template <class Level, int N, class Mediator, int S, int L>
-inline bool ftYoshiSlotIsGeneratable(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
-    bool allActive;
-    s32 i;
-    for (i = 0; i < N; ++i) {
-        if (static_cast<soArticle&>(*static_cast<Level&>(mediator->m_pools).getSub().getInstanceAt(i)).isActiveArticle() == false) {
-            allActive = false;
-            goto done;
-        }
-    }
-    allActive = true;
-done:
-    return allActive == false;
-}
-
-// The pool to search is selected with an empty tag (as wnArticlePool::find).
-template <class W, class Level, int Id>
-inline W* ftYoshiFindArticle(Level& pool, soArticleDeactivateChecker& checker, const soIntToType<Id>&) {
-    return pool.getSub().find(checker);
-}
-
-template <class Founder, class W, class Level, int S, int L>
-inline soArticle* ftYoshiSlotGenerate(Level& pool, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
-    soArticleDeactivateChecker checker;
-    W* weapon = ftYoshiFindArticle<W>(pool, checker, soIntToType<0>());
-    if (weapon == NULL) {
-        weapon = static_cast<W*>(checker.getCandidate());
-        if (weapon == NULL) {
-            return wnGetNullArticle();
-        }
-        weapon->deactivateArticle();
-    }
-    if (Founder::activeArticle(weapon, acc) == true) {
-        return &static_cast<soArticle&>(*weapon);
-    }
-    return wnGetNullArticle();
-}
-
-#define FT_YOSHI_POOL_STAR static_cast<ftYoshiStarPool&>(m_pools).getSub()
-#define FT_YOSHI_POOL_TAMAGO static_cast<ftYoshiTamagoPool&>(m_pools).getSub()
-#define FT_YOSHI_POOL_WING static_cast<ftYoshiWingPool&>(m_pools).getSub()
-#define FT_YOSHI_POOL_BREATH static_cast<ftYoshiFireBreathPool&>(m_pools).getSub()
-#define FT_YOSHI_POOL_CANNON static_cast<ftYoshiFireCannonPool&>(m_pools).getSub()
-
-#define FT_YOSHI_UNUSED_SLOTS(value) \
-    WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
-    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
-    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
-    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
-    WN_ARTICLE_UNUSED_SLOT(16, value)
-
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::deactivate() {
-    for (s32 i = 0; i < 2; ++i) {
-        wnYoshiStar* weapon = FT_YOSHI_POOL_STAR.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 4; ++i) {
-        wnYoshiTamago* weapon = FT_YOSHI_POOL_TAMAGO.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnYoshiWing* weapon = FT_YOSHI_POOL_WING.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 4; ++i) {
-        wnYoshiFireBreath* weapon = FT_YOSHI_POOL_BREATH.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnYoshiFireCannon* weapon = FT_YOSHI_POOL_CANNON.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    FT_YOSHI_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return ftYoshiSlotActiveNum<ftYoshiStarPool, wnYoshiStar, 2>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftYoshiSlotActiveNum<ftYoshiTamagoPool, wnYoshiTamago, 4>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return ftYoshiSlotActiveNum<ftYoshiWingPool, wnYoshiWing, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftYoshiSlotActiveNum<ftYoshiFireBreathPool, wnYoshiFireBreath, 4>(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return ftYoshiSlotActiveNum<ftYoshiFireCannonPool, wnYoshiFireCannon, 2>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_YOSHI_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-template <class PoolList, class Founder>
-bool soArticleMediatorImpl<PoolList, Founder>::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return ftYoshiSlotIsGeneratable<ftYoshiStarPool, 2>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftYoshiSlotIsGeneratable<ftYoshiTamagoPool, 4>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return ftYoshiSlotIsGeneratable<ftYoshiWingPool, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftYoshiSlotIsGeneratable<ftYoshiFireBreathPool, 4>(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return ftYoshiSlotIsGeneratable<ftYoshiFireCannonPool, 2>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_YOSHI_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-// The egg is generated through activeArticle1 (activeArticle is the throw).
-struct ftYoshiEggActivator {
-    static bool activeArticle(wnYoshiTamago* weapon, soModuleAccesser* acc) { return ftYoshi::activeArticle1(weapon, acc); }
-};
-
-template <class PoolList, class Founder>
-soArticle* soArticleMediatorImpl<PoolList, Founder>::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return ftYoshiSlotGenerate<Founder, wnYoshiStar>(static_cast<ftYoshiStarPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftYoshiSlotGenerate<ftYoshiEggActivator, wnYoshiTamago>(static_cast<ftYoshiTamagoPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return ftYoshiSlotGenerate<Founder, wnYoshiWing>(static_cast<ftYoshiWingPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftYoshiSlotGenerate<Founder, wnYoshiFireBreath>(static_cast<ftYoshiFireBreathPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 4: return ftYoshiSlotGenerate<Founder, wnYoshiFireCannon>(static_cast<ftYoshiFireCannonPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_YOSHI_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-template <class PoolList, class Founder>
-bool soArticleMediatorImpl<PoolList, Founder>::shoot(soModuleAccesser* acc, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnYoshiStar>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftYoshiSlotShootEgg(acc, article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnYoshiWing>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotShoot<wnYoshiFireBreath>(article, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotShoot<wnYoshiFireCannon>(article, WN_ARTICLE_SLOT_TAGS);
-    FT_YOSHI_UNUSED_SLOTS(true)
-    default: return false;
-    }
-}
-
-template class soArticleMediatorImpl<ftYoshiArticleList, ftYoshi>;
-
 // Guard statuses create this animation once and remove it on exit. The work
 // flag is kept separate from the bundle's own resource-ownership flags.
+// MATCH-ONLY: the native register order of the guard colour functions needs the propagation pass off.
+#pragma push
+#pragma opt_propagation off
+// BYTES: the animation file and the model reach the animation object as copies on the stack, in the order of by-value
+// parameters of an inline function.
+static inline void ftYoshiCreateAnimObj(soAnimObj* obj, nw4r::g3d::ResFile file, nw4r::g3d::ResMdl mdl, soHeapModule& heap) {
+    obj->create(file, mdl, heap.getNWMotionInstanceHeap(), NULL);
+}
+
 void ftYoshi::createGuardColorAnim() {
     soModuleAccesser* acc = m_moduleAccesser;
     if (!acc->getWorkManageModule().isFlag(0x1200003D)) {
@@ -564,10 +417,7 @@ void ftYoshi::createGuardColorAnim() {
             resource.getResourceIdAccesser()->getMdlResId(), Data_Type_Anim, 0));
         const soModuleEnumeration& modules = *acc->m_enumerationStart;
         soHeapModule& heap = *static_cast<soHeapModule*>(modules.m_heapModule);
-        nw4r::g3d::ResMdl model = modules.m_modelModule->getScnMdl()->m_resMdl;
-        nw4r::g3d::ResMdl modelCopy(model);
-        nw4r::g3d::ResFile animationCopy(animation);
-        m_guardColorAnim.create(animationCopy, modelCopy, heap.getNWMotionInstanceHeap(), NULL);
+        ftYoshiCreateAnimObj(&m_guardColorAnim, animation, nw4r::g3d::ResMdl(modules.m_modelModule->getScnMdl()->m_resMdl), heap);
         m_guardColorAnim.set(acc->getModelModule().getScnMdl());
         acc->getWorkManageModule().onFlag(0x1200003D);
     }
@@ -596,611 +446,114 @@ void ftYoshi::updateGuardColorAnim() {
     }
 }
 
-// FIXME: Test code present only to emit the shared builder functions; delete once ftYoshi is done
-void testBuilder() {
-    soInsideEventManageModuleBuilder<ftYoshiInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
-    soResourceIdAccesserImpl idAccImpl(0, 1, 2);
-}
+#pragma pop
 
-// Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
-extern "C" {
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 Star, 1 Egg, 2 Wing, 3 Fire breath, 4 Fire cannon (the rest are unused).
+#define FT_YOSHI_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
+    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
+    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
+    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
+    WN_ARTICLE_UNUSED_SLOT(16, value)
 
-// Empty virtual overrides and default observers (ftEntryEventObserver, Fighter, StageObject).
-void fn_95_B29C() {}
-void fn_95_B424() {}
-void fn_95_B430() {}
-void fn_95_B470() {}
-void fn_95_B474() {}
-void fn_95_B504() {}
-void fn_95_B530() {}
-void fn_95_B534() {}
-void fn_95_B538() {}
-void fn_95_B53C() {}
-void fn_95_B540() {}
-void fn_95_B544() {}
-void fn_95_B548() {}
-void fn_95_B54C() {}
-void fn_95_B550() {}
-void fn_95_B554() {}
-void fn_95_B558() {}
-void fn_95_B55C() {}
-void fn_95_B560() {}
-void fn_95_B564() {}
-void fn_95_B568() {}
-void fn_95_B574() {}
-void fn_95_B578() {}
-void fn_95_B57C() {}
-void fn_95_B580() {}
-void fn_95_B5AC() {}
-void fn_95_B5B0() {}
-void fn_95_B5B4() {}
-void fn_95_B5B8() {}
-void fn_95_B5BC() {}
-void fn_95_B5E0() {}
-void fn_95_B5E4() {}
-void fn_95_B5E8() {}
-void fn_95_B5FC() {}
-void fn_95_B600() {}
-void fn_95_B604() {}
-void fn_95_B608() {}
-void fn_95_B60C() {}
-void fn_95_B610() {}
-
-// Constant returns.
-int fn_95_AF98() { return 0; }
-int fn_95_B56C() { return 0; }
-int fn_95_B5D8() { return 0; }
-int fn_95_B5EC() { return 0; }
-int fn_95_B5F4() { return 0; }
-int fn_95_B9B8() { return 0; }
-
-// Field and sub-object accessors.
-u8 fn_95_8008(u8* p) { return *(u8*)(p + 0x4); }
-u8 fn_95_B428(u8* p) { return *(u8*)(p + 0x44); }
-int fn_95_B5C0(u8* p) { return *(int*)(p + 0x110); }
-u8* fn_95_B614(u8* p, u32 idx) { return p + 4 + (idx << 3); }
-u8* fn_95_B6D4(u8* p) { return p + 0x458; }
-u8* fn_95_B6DC(u8* p) { return p + 0x3C8; }
-u8* fn_95_B6E4(u8* p) { return p + 0x8; }
-u8* fn_95_B6EC(u8* p) { return p + 0x84; }
-u8* fn_95_B6F4(u8* p) { return p + 0x70; }
-u8* fn_95_B6FC(u8* p) { return p + 0x5C; }
-u8* fn_95_B704(u8* p) { return p + 0x48; }
-u8* fn_95_B70C(u8* p) { return p + 0x34; }
-u8* fn_95_B714(u8* p) { return p + 0x20; }
-u8* fn_95_B71C(u8* p) { return p + 0x8; }
-
-
-// Bit flags in the u32 array at +0x1C.
-bool fn_95_B800(u8* p, u32 mask, u32 idx) { u32* a = *(u32**)(p + 0x1C); return (a[idx] & mask) != 0; }
-void fn_95_B81C(u8* p, u32 mask, u32 idx) { u32* a = *(u32**)(p + 0x1C); a[idx] &= ~mask; }
-void fn_95_B834(u8* p, u32 idx) { u32* a = *(u32**)(p + 0x1C); a[idx] = 0; }
-void fn_95_B848(u8* p, u32 mask, u32 idx) { u32* a = *(u32**)(p + 0x1C); a[idx] |= mask; }
-
-// Float array at +0x14.
-void fn_95_B890(u8* p, u32 idx, float v) { float* a = *(float**)(p + 0x14); a[idx] *= v; }
-void fn_95_B8A8(u8* p, u32 idx, float v) { float* a = *(float**)(p + 0x14); a[idx] -= v; }
-void fn_95_B8C0(u8* p, u32 idx, float v) { float* a = *(float**)(p + 0x14); a[idx] += v; }
-void fn_95_B8D8(u8* p, u32 idx, float v) { float* a = *(float**)(p + 0x14); a[idx] = v; }
-float fn_95_B8E8(u8* p, u32 idx) { float* a = *(float**)(p + 0x14); return a[idx]; }
-
-// Int array at +0x0C.
-void fn_95_B900(u8* p, u32 idx) { int* a = *(int**)(p + 0xC); a[idx]--; }
-void fn_95_B918(u8* p, u32 idx) { int* a = *(int**)(p + 0xC); a[idx]++; }
-void fn_95_B930(u8* p, int d, u32 idx) {
-    if (d == 0) {
-        return;
-    }
-    int* a = *(int**)(p + 0xC);
-    a[idx] /= d;
-}
-void fn_95_B950(u8* p, int d, u32 idx) { int* a = *(int**)(p + 0xC); a[idx] *= d; }
-void fn_95_B968(u8* p, int d, u32 idx) { int* a = *(int**)(p + 0xC); a[idx] -= d; }
-void fn_95_B980(u8* p, int d, u32 idx) { int* a = *(int**)(p + 0xC); a[idx] += d; }
-void fn_95_B998(u8* p, int v, u32 idx) { int* a = *(int**)(p + 0xC); a[idx] = v; }
-int fn_95_B9A8(u8* p, u32 idx) { int* a = *(int**)(p + 0xC); return a[idx]; }
-
-// Work-size getters.
-int fn_95_B784(u8* p) { return *(int*)(p + 0x20); }
-int fn_95_B860(u8* p) { return *(int*)(p + 0x18); }
-int fn_95_B8F8(u8* p) { return *(int*)(p + 0x10); }
-
-// Virtual pointer blocks and methods on the ftYoshi fighter.
-
-
-// Virtual destructor wrappers without a base destructor call: delete the object when flags > 0.
-void* fn_95_1EE4(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_1F80(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_95_233C(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_237C(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_37C8(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_3864(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_3CC8(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_40B4(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* __dt__6soTeamFv(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* __dt__20soResourceIdAccesserFv(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_6178(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_61B8(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-void* fn_95_727C(void* p, s16 flags) {
-    if (p != 0) {
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-
-// Wrapper that destroys the Acmd interpreter sub-object, then deletes when flags > 0.
-void __dt__16acCmdInterpreterFv(void* p, s16 flags);
-void* fn_95_22E0(void* p, s16 flags) {
-    if (p != 0) {
-        __dt__16acCmdInterpreterFv(p, 0);
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-
-// Empty and constant-return slots from the same stage-side observer block.
-void fn_95_E65C() {}
-void fn_95_E744() {}
-void fn_95_E82C() {}
-void fn_95_E914() {}
-void fn_95_E9FC() {}
-void fn_95_EAE4() {}
-void fn_95_EBCC() {}
-void fn_95_ECB4() {}
-int fn_95_E708() { return 0; }
-int fn_95_E7F0() { return 0; }
-int fn_95_E8D8() { return 0; }
-int fn_95_E9C0() { return 0; }
-int fn_95_EAA8() { return 0; }
-int fn_95_EB90() { return 0; }
-int fn_95_EC78() { return 0; }
-int fn_95_ED60() { return 0; }
-
-// Fighter event thunks: adjust `this` back to the Fighter base, then tail-call the Fighter method.
-void fn_95_EF84(u8* self, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) { ((Fighter*)(self - 0x54))->Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4); }
-void fn_95_EF8C(u8* self, SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x70))->Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser); }
-void fn_95_EFB4(u8* self, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x64))->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser); }
-bool fn_95_EFC4(u8* self, u32 flags) { return ((Fighter*)(self - 0x7C))->Fighter::notifyEventCollisionAttackCheck(flags); }
-void fn_95_EFCC(u8* self, float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x7C))->Fighter::notifyEventCollisionAttack(power, collisionLog, moduleAccesser); }
-void fn_95_EFD4(u8* self, int index, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x88))->Fighter::notifyEventChangeCollisionHit(index, moduleAccesser); }
-bool fn_95_EFDC(u8* self) { return ((Fighter*)(self - 0x94))->Fighter::notifyEventCollisionShieldCheck(); }
-bool fn_95_EFF4(u8* self) { return ((Fighter*)(self - 0xA0))->Fighter::notifyEventCollisionReflectorCheck(); }
-bool fn_95_F00C(u8* self) { return ((Fighter*)(self - 0xAC))->Fighter::notifyEventCollisionAbsorberCheck(); }
-bool fn_95_F01C(u8* self) { return ((Fighter*)(self - 0xB8))->Fighter::notifyEventCollisionSearchCheck(); }
-void fn_95_F024(u8* self, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xB8))->Fighter::notifyEventCollisionSearch(collisionLog, moduleAccesser); }
-bool fn_95_F02C(u8* self, soModuleAccesser* moduleAccesser, int taskId, int unk2, int unk3) { return ((Fighter*)(self - 0xC4))->Fighter::notifyEventCaptureStatus(moduleAccesser, taskId, unk2, unk3); }
-void fn_95_F084(u8* self, soDamage* damage, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xE8))->Fighter::notifyEventAddDamage(damage, moduleAccesser); }
-void fn_95_F08C(u8* self, soDamage* damage, bool unk2, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xE8))->Fighter::notifyEventOnDamage(damage, unk2, moduleAccesser); }
-void fn_95_F094(u8* self, float unk1, int unk2) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventPikminFinalAttack(unk1, unk2); }
-void fn_95_F09C(u8* self) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventChangeAdvUnit(); }
-void fn_95_F0A4(u8* self) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventBeat(); }
-void fn_95_F0AC(u8* self, float unk1) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventSetDamage(unk1); }
-void fn_95_F0B4(u8* self, float unk1, float unk2, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x100))->Fighter::notifyEventTurn(unk1, unk2, moduleAccesser); }
-
-
-
-// Fighter item event thunks, same adjustment and tail call as above.
-void fn_95_F034(u8* self, BaseItem* item, int unk2, bool unk3, u8 unk4) { ((Fighter*)(self - 0xD0))->Fighter::notifyVisibilityItem(item, unk2, unk3, unk4); }
-void fn_95_F03C(u8* self, BaseItem* item, u32 index, bool unk3) { ((Fighter*)(self - 0xD0))->Fighter::notifyEjectAttachItem(item, index, unk3); }
-void fn_95_F044(u8* self, BaseItem* item, u32 index, bool unk3) { ((Fighter*)(self - 0xD0))->Fighter::notifyEjectItem(item, index, unk3); }
-void fn_95_F04C(u8* self, BaseItem* item) { ((Fighter*)(self - 0xD0))->Fighter::notifyShootBulletItem(item); }
-void fn_95_F054(u8* self, BaseItem* item) { ((Fighter*)(self - 0xD0))->Fighter::notifyDropItem(item); }
-void fn_95_F05C(u8* self, BaseItem* item, u32 nodeIndex, int* unk3) { ((Fighter*)(self - 0xD0))->Fighter::notifyThrowItem(item, nodeIndex, unk3); }
-void fn_95_F064(u8* self, BaseItem* item, u32 nodeIndex, int* unk3) { ((Fighter*)(self - 0xD0))->Fighter::notifyUseItem(item, nodeIndex, unk3); }
-void fn_95_F06C(u8* self, BaseItem* item, u32 nodeIndex, u32 attachNodeIndex, bool unk4, bool unk5) { ((Fighter*)(self - 0xD0))->Fighter::notifyAttachItem(item, nodeIndex, attachNodeIndex, unk4, unk5); }
-void fn_95_F074(u8* self, itParam::SizeKind sizeKind, BaseItem* item, u32 nodeIndex, u32 index, bool unk5) { ((Fighter*)(self - 0xD0))->Fighter::notifyHaveItem(sizeKind, item, nodeIndex, index, unk5); }
-bool fn_95_F07C(u8* self, BaseItem* item, bool* unk2) { return ((Fighter*)(self - 0xD0))->Fighter::notifyHaveItemPreCheck(item, unk2); }
-
-// Kinetic energy and small leaf helpers.
-void fn_95_DECC() {}
-void fn_95_E5D8() {}
-void fn_95_DFB4(u8* p) { *(u8*)(p + 0x31) = 0; }
-void fn_95_DFC0(u8* p) { *(u8*)(p + 0x31) = 1; }
-void fn_95_CFFC(u8* p, u8 v) { *(u8*)(p + 0x19DA0) = v; }
-void fn_95_B868(u8* p, u32 idx, float d) {
-    if (d == 0.0f) {
-        return;
-    }
-    float* a = *(float**)(p + 0x14);
-    a[idx] /= d;
-}
-int fn_95_CFF4() { return 5; }
-int fn_95_E614() { return 8; }
-
-}
-
-// Fighter event thunks: adjust `this` back to the Fighter base, then tail-call the Fighter method.
-extern "C" {
-bool fn_95_EF9C(u8* self, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) { return ((Fighter*)(self - 0x48))->Fighter::notifyEventAnimCmd(acmd, moduleAccesser, unk3); }
-void fn_95_EFE4(u8* self, soCollisionSearchModule* searchModule, soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x94))->Fighter::notifyEventCollisionShieldSearch(searchModule, collisionLog, groupIndex, moduleAccesser); }
-void fn_95_EFEC(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x94))->Fighter::notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-void fn_95_EFFC(u8* self, soCollisionSearchModule* searchModule, soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xA0))->Fighter::notifyEventCollisionReflectorSearch(searchModule, collisionLog, groupIndex, moduleAccesser); }
-void fn_95_F004(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xA0))->Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-void fn_95_F014(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xAC))->Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-} // extern "C"
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-void* fn_95_3DA4(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_95_41DC(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_95_4938(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_95_4978(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-u8* fn_95_E660(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_E748(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_E830(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_E918(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_EA00(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_EAE8(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_EBD0(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-u8* fn_95_ECB8(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-} // extern "C"
-
-// The holders and sub pools of the article pools (soKindInfoGeneric<0, 4>); the mediator destroys them out of line.
-#pragma dont_inline on
-template wnInstanceHolder<wnYoshiStar, soKindInfoGeneric<0, 4>, soIntToType<0> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiStar, 1, wnInstanceHolder, soIntToType<0> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiStar, 2, wnInstanceHolder, soIntToType<0> >, soKindInfoGeneric<0, 4> >;
-template wnInstanceHolder<wnYoshiTamago, soKindInfoGeneric<0, 4>, soIntToType<1> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiTamago, 1, wnInstanceHolder, soIntToType<1> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiTamago, 2, wnInstanceHolder, soIntToType<1> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiTamago, 3, wnInstanceHolder, soIntToType<1> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiTamago, 4, wnInstanceHolder, soIntToType<1> >, soKindInfoGeneric<0, 4> >;
-template wnInstanceHolder<wnYoshiWing, soKindInfoGeneric<0, 4>, soIntToType<2> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiWing, 1, wnInstanceHolder, soIntToType<2> >, soKindInfoGeneric<0, 4> >;
-template wnInstanceHolder<wnYoshiFireBreath, soKindInfoGeneric<0, 4>, soIntToType<3> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiFireBreath, 1, wnInstanceHolder, soIntToType<3> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiFireBreath, 2, wnInstanceHolder, soIntToType<3> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiFireBreath, 3, wnInstanceHolder, soIntToType<3> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiFireBreath, 4, wnInstanceHolder, soIntToType<3> >, soKindInfoGeneric<0, 4> >;
-template wnInstanceHolder<wnYoshiFireCannon, soKindInfoGeneric<0, 4>, soIntToType<4> >::~wnInstanceHolder();
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiFireCannon, 1, wnInstanceHolder, soIntToType<4> >, soKindInfoGeneric<0, 4> >;
-template class soInstancePoolSub<soInstancePoolInfo<wnYoshiFireCannon, 2, wnInstanceHolder, soIntToType<4> >, soKindInfoGeneric<0, 4> >;
-#pragma dont_inline off
-
-#include <wn/weapon.h>
-#include <so/article/so_article.h>
-// TODO: clean up, give variables real names
-namespace jj_37C8 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* __dt__15soParamAccesserFv(void* p, int count) {
-    if (p && (short)count > 0)
-        __dl__FPv(p);
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3808 {
-extern "C" void* __dt__15soKineticEnergyFv(void*, short);
-
-extern "C" void* __dt__24soKineticEnergyRotNormalFv(void* p, short flag) {
-    if (p != 0) {
-        __dt__15soKineticEnergyFv(p, 0);
-        if (flag > 0) {
-            operator delete(p);
-        }
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_BC80 {
-extern "C" s32 g_soValueVariation;
-
-extern "C" s32 getValueVariation__15soValueAccesserFv() {
-    return g_soValueVariation;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_BD48 {
-extern "C" {
-extern unsigned char g_soArticleNull[];
-void __ct__26soArticleDeactivateCheckerFv(void*);
-void __dt__26soArticleDeactivateCheckerFv(void*, short);
-bool __cl__26soArticleDeactivateCheckerFP9soArticle(void*, soArticle*);
-bool activeArticle__7ftYoshiFP11wnYoshiStarP16soModuleAccesser(Weapon*, soModuleAccesser*);
-bool activeArticle1__7ftYoshiFP13wnYoshiTamagoP16soModuleAccesser(Weapon*, soModuleAccesser*);
-bool activeArticle__7ftYoshiFP11wnYoshiWingP16soModuleAccesser(Weapon*, soModuleAccesser*);
-bool activeArticle__7ftYoshiFP17wnYoshiFireBreathP16soModuleAccesser(Weapon*, soModuleAccesser*);
-bool activeArticle__7ftYoshiFP17wnYoshiFireCannonP16soModuleAccesser(Weapon*, soModuleAccesser*);
-}
-namespace {
-struct Status {
-    bool flags[2];
-    Status() { flags[0] = false; flags[1] = false; }
+// The egg is generated through activeArticle1 (activeArticle is the throw).
+template <class W> struct ftYoshiArticleActivator;
+template <> struct ftYoshiArticleActivator<wnYoshiStar> {
+    static bool activate(wnYoshiStar* weapon, soModuleAccesser* acc) { return ftYoshi::activeArticle(weapon, acc); }
 };
-template <unsigned Kind> struct Activation {
-    unsigned int operator()(Weapon* owner, soModuleAccesser* accesser) const {
-        return activeArticle__7ftYoshiFP11wnYoshiStarP16soModuleAccesser(owner, accesser);
-    }
+template <> struct ftYoshiArticleActivator<wnYoshiTamago> {
+    static bool activate(wnYoshiTamago* weapon, soModuleAccesser* acc) { return ftYoshi::activeArticle1(weapon, acc); }
 };
-template <> struct Activation<1> {
-    unsigned int operator()(Weapon* owner, soModuleAccesser* accesser) const {
-        return activeArticle1__7ftYoshiFP13wnYoshiTamagoP16soModuleAccesser(owner, accesser);
-    }
+template <> struct ftYoshiArticleActivator<wnYoshiWing> {
+    static bool activate(wnYoshiWing* weapon, soModuleAccesser* acc) { return ftYoshi::activeArticle(weapon, acc); }
 };
-template <> struct Activation<2> {
-    unsigned int operator()(Weapon* owner, soModuleAccesser* accesser) const {
-        return activeArticle__7ftYoshiFP11wnYoshiWingP16soModuleAccesser(owner, accesser);
-    }
+template <> struct ftYoshiArticleActivator<wnYoshiFireBreath> {
+    static bool activate(wnYoshiFireBreath* weapon, soModuleAccesser* acc) { return ftYoshi::activeArticle(weapon, acc); }
 };
-template <> struct Activation<3> {
-    unsigned int operator()(Weapon* owner, soModuleAccesser* accesser) const {
-        return activeArticle__7ftYoshiFP17wnYoshiFireBreathP16soModuleAccesser(owner, accesser);
-    }
-};
-template <> struct Activation<4> {
-    unsigned int operator()(Weapon* owner, soModuleAccesser* accesser) const {
-        return activeArticle__7ftYoshiFP17wnYoshiFireCannonP16soModuleAccesser(owner, accesser);
-    }
-};
-struct Deactivation {
-    void operator()(Weapon* owner) const { owner->deactivateArticle(); }
-};
-class Selector {
-public:
-    soArticle* article;
-    Selector() { __ct__26soArticleDeactivateCheckerFv(this); }
-    void release(short destroy) { __dt__26soArticleDeactivateCheckerFv(this, destroy); }
-    bool select(soArticle* candidate) { return __cl__26soArticleDeactivateCheckerFP9soArticle(this, candidate); }
-};
-struct Search {
-    bool operator()(Selector& selector, soArticle* candidate) const {
-        return selector.select(candidate);
-    }
-};
-template <unsigned Kind> struct Pool {
-    static inline Weapon* find(char*, Selector&, Search) { return 0; }
-};
-template <> struct Pool<0> {
-    static inline Weapon* find(char* pool, Selector& selector, Search search) {
-        Weapon* owner;
-        if (search(selector, reinterpret_cast<soArticle*>(pool + 0x17e4c)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x17dc4);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0x15e6c)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x15de4);
-        else owner = 0;
-        return owner;
-    }
-};
-template <> struct Pool<1> {
-    static inline Weapon* find(char* pool, Selector& selector, Search search) {
-        Weapon* owner;
-        if (search(selector, reinterpret_cast<soArticle*>(pool + 0x13e64)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x13ddc);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0x11e68)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x11de0);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0xfe6c)) == true) owner = reinterpret_cast<Weapon*>(pool + 0xfde4);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0xde70)) == true) owner = reinterpret_cast<Weapon*>(pool + 0xdde8);
-        else owner = 0;
-        return owner;
-    }
-};
-template <> struct Pool<2> {
-    static inline Weapon* find(char* pool, Selector& selector, Search search) {
-        Weapon* owner;
-        if (search(selector, reinterpret_cast<soArticle*>(pool + 0xbd48)) == true) owner = reinterpret_cast<Weapon*>(pool + 0xbcc0);
-        else owner = 0;
-        return owner;
-    }
-};
-template <> struct Pool<3> {
-    static inline Weapon* find(char* pool, Selector& selector, Search search) {
-        Weapon* owner;
-        if (search(selector, reinterpret_cast<soArticle*>(pool + 0x9e0c)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x9d84);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0x7ed8)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x7e50);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0x5fa4)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x5f1c);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0x4070)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x3fe8);
-        else owner = 0;
-        return owner;
-    }
-};
-template <> struct Pool<4> {
-    static inline Weapon* find(char* pool, Selector& selector, Search search) {
-        Weapon* owner;
-        if (search(selector, reinterpret_cast<soArticle*>(pool + 0x2080)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x1ff8);
-        else if (search(selector, reinterpret_cast<soArticle*>(pool + 0xa4)) == true) owner = reinterpret_cast<Weapon*>(pool + 0x1c);
-        else owner = 0;
-        return owner;
-    }
-};
-template <unsigned Kind>
-inline soArticle& allocate(char* pool, soModuleAccesser* accesser,
-                           const Activation<Kind>& activation,
-                           const Deactivation& deactivation) {
-    Status status;
-    if (Kind >= 5) return *reinterpret_cast<soArticle*>(g_soArticleNull);
-    Selector selector;
-    Weapon* owner = Pool<Kind>::find(pool, selector, Search());
-    if (!owner) {
-        owner = static_cast<Weapon*>(selector.article);
-        if (!owner) {
-            selector.release(-1);
-            return *reinterpret_cast<soArticle*>(g_soArticleNull);
-        }
-        deactivation(owner);
-    }
-    if (activation(owner, accesser) == true) {
-        selector.release(-1);
-        return static_cast<soArticle&>(*owner);
-    }
-    selector.release(-1);
-    return *reinterpret_cast<soArticle*>(g_soArticleNull);
-}
-}
-extern "C" soArticle& fn_95_BD48(char* pool, unsigned kind, soModuleAccesser* accesser) {
-    switch (kind) {
-    case 0: return allocate<0>(pool, accesser, Activation<0>(), Deactivation());
-    case 1: return allocate<1>(pool, accesser, Activation<1>(), Deactivation());
-    case 2: return allocate<2>(pool, accesser, Activation<2>(), Deactivation());
-    case 3: return allocate<3>(pool, accesser, Activation<3>(), Deactivation());
-    case 4: return allocate<4>(pool, accesser, Activation<4>(), Deactivation());
-    case 5: return allocate<5>(pool, accesser, Activation<5>(), Deactivation());
-    case 6: return allocate<6>(pool, accesser, Activation<6>(), Deactivation());
-    case 7: return allocate<7>(pool, accesser, Activation<7>(), Deactivation());
-    case 8: return allocate<8>(pool, accesser, Activation<8>(), Deactivation());
-    case 9: return allocate<9>(pool, accesser, Activation<9>(), Deactivation());
-    case 10: return allocate<10>(pool, accesser, Activation<10>(), Deactivation());
-    case 11: return allocate<11>(pool, accesser, Activation<11>(), Deactivation());
-    case 12: return allocate<12>(pool, accesser, Activation<12>(), Deactivation());
-    case 13: return allocate<13>(pool, accesser, Activation<13>(), Deactivation());
-    case 14: return allocate<14>(pool, accesser, Activation<14>(), Deactivation());
-    case 15: return allocate<15>(pool, accesser, Activation<15>(), Deactivation());
-    case 16: return allocate<16>(pool, accesser, Activation<16>(), Deactivation());
-    default: return *reinterpret_cast<soArticle*>(g_soArticleNull);
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_D074 {
-extern "C" {
-
-struct Base {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13();
-    virtual void f14();
-    virtual void f15();
-    virtual void f16();
-    virtual void f17();
-    virtual void f18();
-    virtual void f19();
-    virtual void f20();
+template <> struct ftYoshiArticleActivator<wnYoshiFireCannon> {
+    static bool activate(wnYoshiFireCannon* weapon, soModuleAccesser* acc) { return ftYoshi::activeArticle(weapon, acc); }
 };
 
-void fn_95_D074(Base* self) {
-    self->f20();
-}
-
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_D0F4 {
-extern "C" void* getInstanceAt__21ftPurinArticleSubPoolFl(void* object, int index) {
-    if (index == 0) {
-        return static_cast<char*>(object) + 0x0c;
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftYoshiArticleActivator<wnYoshiStar> >(static_cast<ftYoshiStarLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftYoshiArticleActivator<wnYoshiTamago> >(static_cast<ftYoshiTamagoLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftYoshiArticleActivator<wnYoshiWing> >(static_cast<ftYoshiWingLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftYoshiArticleActivator<wnYoshiFireBreath> >(static_cast<ftYoshiFireBreathLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerate<ftYoshiArticleActivator<wnYoshiFireCannon> >(static_cast<ftYoshiFireCannonLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_YOSHI_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
     }
-    return 0;
-}
 }
 
-void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_D4EC {
-
-extern "C" void* __dt__15soKineticEnergyFv(void*, short);
-
-extern "C" void* __dt__25ftKineticEnergyControllerFv(void* object, short deleting) {
-    if (object != 0) {
-        if (object != 0) {
-            short baseDeleting = 0;
-            __dt__15soKineticEnergyFv(object, baseDeleting);
-        }
-        if (deleting > 0) {
-            operator delete(object);
-        }
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftYoshiStarLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftYoshiTamagoLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftYoshiWingLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftYoshiFireBreathLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return isGeneratableSlot<ftYoshiFireCannonLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_YOSHI_UNUSED_SLOTS(false)
+    default: return false;
     }
-    return object;
-}
 }
 
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftYoshiStarLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftYoshiTamagoLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftYoshiWingLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftYoshiFireBreathLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return getActiveNumSlot<ftYoshiFireCannonLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_YOSHI_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
 
-namespace ftyoshi {
-template <class T> T ABS(T x) {
-    return __fabsf(x);
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    FT_YOSHI_UNUSED_SLOTS(0)
+    default: return 0;
+    }
 }
-template float ABS<float>(float);
+
+// Shooting only type-checks the articles, except the egg: the throw is the fighter's work and takes the held egg.
+template <int S, int L>
+inline bool ftYoshiShootSlot1(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
+    return ftYoshi::activeArticle(&dynamic_cast<wnYoshiTamago&>(*article), acc);
 }
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnYoshiStar>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return ftYoshiShootSlot1(acc, article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnYoshiWing>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return shootSlot<wnYoshiFireBreath>(article, WN_ARTICLE_SLOT_TAGS);
+    case 4: return shootSlot<wnYoshiFireCannon>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_YOSHI_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 5; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftYoshiArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

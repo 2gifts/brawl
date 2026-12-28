@@ -55,30 +55,84 @@ SO_DECLARE_STATUS_PROC_VECTOR(4, (s32));
 #include <wn/ness/wn_ness_yoyo_head.h>
 #undef WN_ARTICLE_NATIVE_BUILDERS // the fighter defines the shared kinetic destructor out of line (ft_builder_noinline.h)
 
-typedef wnArticleHierarchy<wnNessYoyoHead, 1, soInstancePoolRoot> ftNessYoyoHeadPool;
-typedef wnArticleHierarchy<wnNessYoyo, 1, ftNessYoyoHeadPool> ftNessYoyoPool;
-typedef wnArticleHierarchy<wnNessPKStarStorm, 16, ftNessYoyoPool> ftNessStarStormPool;
-typedef wnArticleHierarchy<wnNessPKThunder, 2, ftNessStarStormPool> ftNessThunderPool;
-typedef wnArticleHierarchy<wnNessPKFire, 2, ftNessThunderPool> ftNessFirePool;
-typedef wnArticleHierarchy<wnNessPKFlash, 1, ftNessFirePool> ftNessFlashPool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Ness> ftNessArticleKindInfo;
+typedef soInstancePoolInfo<wnNessPKFlash, 1, wnInstanceHolder, soIntToType<0> > ftNessFlashInfo;
+typedef soInstancePoolInfo<wnNessPKFire, 2, wnInstanceHolder, soIntToType<1> > ftNessFireInfo;
+typedef soInstancePoolInfo<wnNessPKThunder, 2, wnInstanceHolder, soIntToType<2> > ftNessThunderInfo;
+typedef soInstancePoolInfo<wnNessPKStarStorm, 16, wnInstanceHolder, soIntToType<3> > ftNessStarStormInfo;
+typedef soInstancePoolInfo<wnNessYoyo, 1, wnInstanceHolder, soIntToType<4> > ftNessYoyoInfo;
+typedef soInstancePoolInfo<wnNessYoyoHead, 1, wnInstanceHolder, soIntToType<5> > ftNessYoyoHeadInfo;
+typedef soTypeList<ftNessYoyoHeadInfo, soTypeListNullType> ftNessArticleList5;
+typedef soTypeList<ftNessYoyoInfo, ftNessArticleList5> ftNessArticleList4;
+typedef soTypeList<ftNessStarStormInfo, ftNessArticleList4> ftNessArticleList3;
+typedef soTypeList<ftNessThunderInfo, ftNessArticleList3> ftNessArticleList2;
+typedef soTypeList<ftNessFireInfo, ftNessArticleList2> ftNessArticleList1;
+typedef soTypeList<ftNessFlashInfo, ftNessArticleList1> ftNessArticleList;
 
-class ftNessArticleMediator : public soArticleMediator {
-    ftNessFlashPool m_pools;
-    u8 m_autoRecycle;
-    // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
-    WN_ARTICLE_SLOT_FRIENDS
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftNessArticleList5, soInstancePool, soInstancePoolRoot, ftNessArticleKindInfo, 5> ftNessYoyoHeadPool;
+typedef soLineHierarchy<ftNessArticleList4, soInstancePool, soInstancePoolRoot, ftNessArticleKindInfo, 4> ftNessYoyoPool;
+typedef soLineHierarchy<ftNessArticleList3, soInstancePool, soInstancePoolRoot, ftNessArticleKindInfo, 3> ftNessStarStormPool;
+typedef soLineHierarchy<ftNessArticleList2, soInstancePool, soInstancePoolRoot, ftNessArticleKindInfo, 2> ftNessThunderPool;
+typedef soLineHierarchy<ftNessArticleList1, soInstancePool, soInstancePoolRoot, ftNessArticleKindInfo, 1> ftNessFirePool;
+typedef soLineHierarchy<ftNessArticleList, soInstancePool, soInstancePoolRoot, ftNessArticleKindInfo, 0> ftNessFlashPool;
+typedef soInstancePool<ftNessFlashInfo, ftNessFirePool, ftNessArticleKindInfo, 0> ftNessFlashLevel;
+typedef soInstancePool<ftNessFireInfo, ftNessThunderPool, ftNessArticleKindInfo, 1> ftNessFireLevel;
+typedef soInstancePool<ftNessThunderInfo, ftNessStarStormPool, ftNessArticleKindInfo, 2> ftNessThunderLevel;
+typedef soInstancePool<ftNessStarStormInfo, ftNessYoyoPool, ftNessArticleKindInfo, 3> ftNessStarStormLevel;
+typedef soInstancePool<ftNessYoyoInfo, ftNessYoyoHeadPool, ftNessArticleKindInfo, 4> ftNessYoyoLevel;
+typedef soInstancePool<ftNessYoyoHeadInfo, soInstancePoolRoot, ftNessArticleKindInfo, 5> ftNessYoyoHeadLevel;
+
+// The founders of the slots, from the RTTI string: PK Flash is also shot by the fighter.
+class ftNess;
+typedef soArticleMediatorAssignmentInfo<ftNess, soArticleMediatorAssignmentNull> ftNessArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<ftNess, ftNess> ftNessArticleAssignmentShoot;
+typedef soTypeList<ftNessArticleAssignmentShoot, soTypeList<ftNessArticleAssignment, soTypeList<ftNessArticleAssignment,
+    soTypeList<ftNessArticleAssignment, soTypeList<ftNessArticleAssignment, soTypeList<ftNessArticleAssignment,
+    soTypeListNullType> > > > > > ftNessArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    ftNessArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftNessArticleMediator();
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
+    ftNessFlashPool m_pools;
+private:
+    u8 m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotActiveNum<Pool, wnArticleSlotCounter>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftNessArticleList, ftNessArticleAssignmentList, ftNessArticleKindInfo, soTypeListNullType>
+    ftNessArticleMediator;
 
 // The lists of the module hold five entries although the mediator knows six articles. They live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 5);

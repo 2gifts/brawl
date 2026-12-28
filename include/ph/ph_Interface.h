@@ -1,5 +1,6 @@
 #pragma once
 
+#include <gf/gf_heap_manager.h>
 #include <gf/gf_task.h>
 #include <havok/hkArray.h>
 #include <ph/ph_2ndary_controller.h>
@@ -10,6 +11,24 @@ struct hkWorld;
 class phIKController; // HYPOTHESIS: IK controller class, owned by the ph_ik_* units
 
 // Physics system task (gfTask, category Physics). Singleton behind s_instance.
+// Storage of a controller list; released with the task. HYPOTHESIS: an hkArray whose constructor is not used.
+struct phControllerArray : hkArrayBase {
+    ~phControllerArray() {
+        if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0) {
+            hkThreadMemory::s_instance->deallocateChunk(m_data, getCapacity() * sizeof(void*), 0x15);
+        }
+    }
+    int getCapacity() const {
+        return m_capacityAndFlags & CAPACITY_MASK;
+    }
+};
+
+// Settings bytes of the physics task; destroying them clears the instance pointer.
+struct phInterfaceFlags {
+    u8 m_values[8];
+    inline ~phInterfaceFlags(); // defined in ph_Interface.cpp, the only unit that destroys the task
+};
+
 class phInterface : public gfTask {
 public:
     phInterface();
@@ -23,8 +42,13 @@ public:
     void renderDebug();
     static void notifiAllEndCalcWorldTimingC(); // HYPOTHESIS: static, gfSceneRoot::renderPre calls it without an instance
 
-    static void* sysAlloc(size_t a, size_t b);
-    static void gfMemFree(void* p);
+    // Memory hooks handed to Havok; defined in the class (they are emitted after init, which takes their addresses).
+    static void* sysAlloc(size_t a, size_t b) {
+        return gfHeapManager::alloc((Heaps::HeapType)0xd, a + b);
+    }
+    static void gfMemFree(void* p) {
+        gfHeapManager::free(p);
+    }
     static void errorReport(const char* msg);
 
     static ph2ndaryController* get2ndaryController(void* owner, int a, int b);
@@ -45,7 +69,7 @@ public:
     static phInterface* s_instance;
 
 
-    u8 m_flags40[8];                         // 0x40..0x47
+    phInterfaceFlags m_flags40;                         // 0x40..0x47
     hkThreadMemory* unk48;                               // 0x48
     void* unk4C;                               // 0x4C
     int unk50;                               // 0x50
@@ -53,8 +77,8 @@ public:
     ph2ndaryWorld* m_2ndaryWorld;            // 0x58
     u8 m_worldFlag;                          // 0x5C
     // Raw array headers (hkArrayBase layout); the constructor writes them in body order.
-    hkArrayBase m_2ndaryControllers;         // 0x60
-    hkArrayBase m_ikControllers;             // 0x6C
+    phControllerArray m_2ndaryControllers;         // 0x60
+    phControllerArray m_ikControllers;             // 0x6C
     u8 unk78;                                // 0x78
     u8 unk79[0x84 - 0x79];                   // 0x79..0x83
     int unk84[10];                           // 0x84..0xA8

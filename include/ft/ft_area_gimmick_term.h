@@ -34,7 +34,7 @@ struct ftAreaGimmickTermParam2 {
 
 class ftAreaGimmickTerm : public soNullable {
 public:
-    ftAreaGimmickTerm(bool isNull) : soNullable(isNull) { }
+    ftAreaGimmickTerm(bool isNull = false) : soNullable(isNull) { }
     virtual ~ftAreaGimmickTerm() { }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) = 0;
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) = 0;

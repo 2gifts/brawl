@@ -106,8 +106,6 @@ struct AllstarFigureTable {
     AllstarFigureEntry entries[37];
 };
 
-extern const AllstarFigureTable lbl_1_rodata_C28;
-
 namespace {
 
 void setupData(u8* buf, u32 size);
@@ -822,7 +820,46 @@ void setupData(u8* buf, u32 size) {
 
 __declspec(force_export) void setAllstarGetFigure(int charKind1, int charKind2) {
     scFigureGetDemo* scene = static_cast<scFigureGetDemo*>(lbl_1_bss_1A40->searchScene("scFigureGetDemo"));
-    AllstarFigureTable table = lbl_1_rodata_C28;
+    // the character and the number of its trophy
+    AllstarFigureTable table = { {
+        { 0x00, 93 },
+        { 0x01, 94 },
+        { 0x02, 95 },
+        { 0x03, 96 },
+        { 0x04, 114 },
+        { 0x05, 97 },
+        { 0x06, 98 },
+        { 0x07, 99 },
+        { 0x08, 100 },
+        { 0x09, 101 },
+        { 0x0A, 102 },
+        { 0x0B, 103 },
+        { 0x0C, 104 },
+        { 0x0D, 105 },
+        { 0x0E, 106 },
+        { 0x0F, 606 },
+        { 0x10, 107 },
+        { 0x13, 108 },
+        { 0x14, 109 },
+        { 0x15, 607 },
+        { 0x16, 110 },
+        { 0x17, 111 },
+        { 0x18, 112 },
+        { 0x19, 113 },
+        { 0x1A, 115 },
+        { 0x1B, 609 },
+        { 0x1C, 116 },
+        { 0x1D, 117 },
+        { 0x23, 118 },
+        { 0x24, 119 },
+        { 0x25, 120 },
+        { 0x26, 121 },
+        { 0x27, 610 },
+        { 0x28, 628 },
+        { 0x29, 608 },
+        { 0x2A, 122 },
+        { 0x2B, 123 },
+    } };
     s32 figId = 0;
     for (int i = 0; i < 2; i++) {
         int kind = (i == 0) ? charKind2 : charKind1;

@@ -16,7 +16,8 @@
 #include <types.h>
 
 typedef nw4r::ut::LinkList<grCollStatus, 0> grCollStatusNodeList;
-grCollStatusNodeList lbl_8049E594;
+struct grCollStatusList : grCollStatusNodeList {};
+grCollStatusList lbl_8049E594;
 extern grCollisionManager* lbl_805A0360;
 
 // The four attack point flags: the top nibble of the byte at 0x6F.
@@ -894,7 +895,6 @@ void grCollStatus::leaveCliffHang() {
 namespace jj_80135950 {
 
 
-extern "C" const f32 lbl_805A2A40;
 
 struct Self {
     u8 pad0[8];
@@ -939,7 +939,7 @@ extern "C" void fn_80135950(const Self* self, Vec2f* base, f32* out) {
     case 2:
         f32 m = b.m_y > c.m_y ? b.m_y : c.m_y;
         q1 = p + Vec2f(b.m_x, m);
-        q0 = p + Vec2f(c.m_x, lbl_805A2A40);
+        q0 = p + Vec2f(c.m_x, 0.0f);
         break;
     }
 
@@ -1791,22 +1791,3 @@ void grCollStatus::drawDebugCliff() {
     }
 }
 
-namespace jj_80137FF0 {
-extern "C" {
-    void __dt__Q44nw4r2ut6detail12LinkListImplFv(void* a1, int a2);
-    void __dl__FPv(void* a1);
-}
-
-// TODO: clean up, give variables real names
-extern "C" void* fn_80137FF0(void* arg1, int arg2) {
-    if (arg1) {
-        if (arg1) {
-            __dt__Q44nw4r2ut6detail12LinkListImplFv(arg1, 0);
-        }
-        if (arg2 > 0) {
-            __dl__FPv(arg1);
-        }
-    }
-    return arg1;
-}
-}

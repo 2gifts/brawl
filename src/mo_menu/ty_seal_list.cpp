@@ -74,12 +74,12 @@ void* create__8MenuRootFPCciPCc(const char*, int, const char*);
 void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 void* __ct__21tySealListDataManagerFb(void*, int);
 MuMsg* create__5MuMsgFUlQ25Heaps8HeapTypeUl(unsigned long, HeapType, unsigned long);
-extern char lbl_2_data_18E8[];
+extern char __vt__14tySealListTask[];
 void* __ct__14tySealListTaskFv(void* self) {
     const char** files;
     char* b=(char*)self;
     __ct__6gfTaskFPCcQ26gfTask8Categoryiib(self,"tySealListTask",0x12,0xe,6,true);
-    *(int*)(b+0x44)=0; *(void**)(b+0x3c)=lbl_2_data_18E8;
+    *(int*)(b+0x44)=0; *(void**)(b+0x3c)=__vt__14tySealListTask;
     *(int*)(b+0x48)=0; *(int*)(b+0x58)=0; b[0x5c]=0;
     fn_800B96E8(b+0x60,0xff);
     b[0x5164]=0; *(int*)(b+0x52d4)=0; *(int*)(b+0x52d8)=0;
@@ -223,122 +223,6 @@ const char* lbl_2_data_16C8[4] = {
     "/toy/seal/ty_seal_ext_list.msbin",
 };
 
-// TODO: clean up, give variables real names
-namespace jj_FB18 {
-extern "C" {
-void fn_800AEC70(void*);
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void* getBuffer__14gfFileIOHandleCFv(void*);
-void free__13gfHeapManagerFPv(void*);
-void release__14gfFileIOHandleFv(void*);
-void __dt__5MuMsgFv(void*, int);
-void fn_800AD87C(void*, int);
-void exit__6gfTaskFv(void*);
-void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
-void __dt__14gfFileIOHandleFv(void*, int);
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-extern char lbl_2_data_18E8[];
-}
-
-class gfPad5CProbe {
-public:
-    char pad[0x5C];
-};
-
-class gfVCallProbe : public gfPad5CProbe {
-public:
-    virtual void f(int);
-};
-
-extern "C" {
-
-void* __dt__14tySealListTaskFv(void* self, int arg1) {
-    char* s = (char*)self;
-
-    if (self != 0) {
-        unsigned int i;
-        char* p;
-        char* q;
-
-        *(void**)(s + 0x3C) = lbl_2_data_18E8;
-        fn_800AEC70(*(void**)(s + 0x4C));
-
-        p = s;
-        i = 0;
-        do {
-            void* o = *(void**)(p + 0x52BC);
-            if (o != 0) {
-                Destroy__Q34nw4r3g3d6G3dObjFv(o);
-                *(void**)(p + 0x52BC) = 0;
-            }
-            i++;
-            p += 4;
-        } while (i < 2);
-
-        p = s;
-        i = 0;
-        do {
-            void* o = *(void**)(p + 0x5168);
-            if (o != 0) {
-                if (o != 0) {
-                    ((gfVCallProbe*)o)->f(1);
-                }
-                *(void**)(p + 0x5168) = 0;
-            }
-            i++;
-            p += 4;
-        } while (i < 0x55);
-
-        q = s + 0x5364;
-        i = 0;
-        do {
-            void* b = getBuffer__14gfFileIOHandleCFv(q);
-            free__13gfHeapManagerFPv(b);
-            release__14gfFileIOHandleFv(q);
-            i++;
-            q += 4;
-        } while (i < 4);
-
-        p = s;
-        i = 0;
-        do {
-            void* o = *(void**)(p + 0x52D8);
-            if (o != 0) {
-                free__13gfHeapManagerFPv(o);
-                *(void**)(p + 0x52D8) = 0;
-            }
-            i++;
-            p += 4;
-        } while (i < 0x20);
-
-        if (lbl_2_bss_40 != 0) {
-            free__13gfHeapManagerFPv(lbl_2_bss_40);
-            lbl_2_bss_40 = 0;
-        }
-
-        __dt__5MuMsgFv(*(void**)(s + 0x52C8), 1);
-        __dt__5MuMsgFv(*(void**)(s + 0x52D0), 1);
-        fn_800AD87C(*(void**)(s + 0x4C), 1);
-        exit__6gfTaskFv(*(void**)(s + 0x52C4));
-        *(void**)(s + 0x52C4) = 0;
-        exit__6gfTaskFv(*(void**)(s + 0x40));
-        *(void**)(s + 0x40) = 0;
-
-        __destroy_arr(s + 0x5394, __dt__14gfFileIOHandleFv, 4, 0x20);
-        __destroy_arr(s + 0x5364, __dt__14gfFileIOHandleFv, 4, 4);
-
-        __dt__6gfTaskFv(s, 0);
-        if (arg1 > 0) {
-            __dl__FPv(s);
-        }
-    }
-
-    return self;
-}
-
-}
-}
 
 // HYPOTHESIS: expand the opaque task storage from ty/ty_seal_list.h locally.
 // The page offsets and counts have 1000 entries each. Two pages share the 32 models.
@@ -424,8 +308,9 @@ public:
     u8 unk5414;
 
     tySealListTask();
-    virtual ~tySealListTask();
+    // processAnim is declared first so that the vtable is emitted with it in this unit
     virtual void processAnim();
+    virtual ~tySealListTask();
     void calcSort();
     void calcSeal();
     bool selectSeal(int direction);
@@ -617,6 +502,126 @@ void tySealListTask::processAnim() {
     }
 }
 
+// TODO: clean up, give variables real names
+namespace jj_FB18 {
+extern "C" {
+void fn_800AEC70(void*);
+void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
+void* getBuffer__14gfFileIOHandleCFv(void*);
+void free__13gfHeapManagerFPv(void*);
+void release__14gfFileIOHandleFv(void*);
+void __dt__5MuMsgFv(void*, int);
+void fn_800AD87C(void*, int);
+void exit__6gfTaskFv(void*);
+void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
+void __dt__14gfFileIOHandleFv(void*, int);
+void __dt__6gfTaskFv(void*, int);
+void __dl__FPv(void*);
+extern char __vt__14tySealListTask[];
+}
+
+class gfPad5CProbe {
+public:
+    char pad[0x5C];
+};
+
+class gfVCallProbe : public gfPad5CProbe {
+public:
+    virtual void f(int);
+};
+
+extern "C" {
+
+void* __dt__14tySealListTaskFv(void* self, int arg1) {
+    char* s = (char*)self;
+
+    if (self != 0) {
+        unsigned int i;
+        char* p;
+        char* q;
+
+        *(void**)(s + 0x3C) = __vt__14tySealListTask;
+        fn_800AEC70(*(void**)(s + 0x4C));
+
+        p = s;
+        i = 0;
+        do {
+            void* o = *(void**)(p + 0x52BC);
+            if (o != 0) {
+                Destroy__Q34nw4r3g3d6G3dObjFv(o);
+                *(void**)(p + 0x52BC) = 0;
+            }
+            i++;
+            p += 4;
+        } while (i < 2);
+
+        p = s;
+        i = 0;
+        do {
+            void* o = *(void**)(p + 0x5168);
+            if (o != 0) {
+                if (o != 0) {
+                    ((gfVCallProbe*)o)->f(1);
+                }
+                *(void**)(p + 0x5168) = 0;
+            }
+            i++;
+            p += 4;
+        } while (i < 0x55);
+
+        q = s + 0x5364;
+        i = 0;
+        do {
+            void* b = getBuffer__14gfFileIOHandleCFv(q);
+            free__13gfHeapManagerFPv(b);
+            release__14gfFileIOHandleFv(q);
+            i++;
+            q += 4;
+        } while (i < 4);
+
+        p = s;
+        i = 0;
+        do {
+            void* o = *(void**)(p + 0x52D8);
+            if (o != 0) {
+                free__13gfHeapManagerFPv(o);
+                *(void**)(p + 0x52D8) = 0;
+            }
+            i++;
+            p += 4;
+        } while (i < 0x20);
+
+        if (lbl_2_bss_40 != 0) {
+            free__13gfHeapManagerFPv(lbl_2_bss_40);
+            lbl_2_bss_40 = 0;
+        }
+
+        __dt__5MuMsgFv(*(void**)(s + 0x52C8), 1);
+        __dt__5MuMsgFv(*(void**)(s + 0x52D0), 1);
+        fn_800AD87C(*(void**)(s + 0x4C), 1);
+        exit__6gfTaskFv(*(void**)(s + 0x52C4));
+        *(void**)(s + 0x52C4) = 0;
+        exit__6gfTaskFv(*(void**)(s + 0x40));
+        *(void**)(s + 0x40) = 0;
+
+        __destroy_arr(s + 0x5394, __dt__14gfFileIOHandleFv, 4, 0x20);
+        __destroy_arr(s + 0x5364, __dt__14gfFileIOHandleFv, 4, 4);
+
+        __dt__6gfTaskFv(s, 0);
+        if (arg1 > 0) {
+            __dl__FPv(s);
+        }
+    }
+
+    return self;
+}
+
+}
+}
+
+// tySealListDataManager::sortData: the main dol knows it only by address so far
+extern "C" void fn_800ADD1C(tySealListDataManager* self, u32 mode, int skip);
+
 void tySealListTask::calcSort() {
     gfPadStatus pad;
     int modes[6] = {6, 1, 2, 7, 4, 5};
@@ -626,7 +631,7 @@ void tySealListTask::calcSort() {
         (pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START)) {
         if (modes[unk58] != 5) {
             unk5160 = unk4C->unk2EFC;
-            unk4C->sortData(modes[unk58], 0);
+            fn_800ADD1C(unk4C, modes[unk58], 0);
         } else {
             unk5160 = unk4C->unk2F04;
             if (unk5160) {
@@ -893,7 +898,7 @@ bool tySealListTask::selectSeal(int direction) {
 // muMenu helpers of main.dol whose symbols take three ints; the callers set only the first (as the matched units do)
 extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int gmCharacterKind);
-extern "C" const char* lbl_2_data_878[]; // the full-width digits, the slash (10) and the space (11) of ty_fig_table.cpp
+extern const char* g_tyFigWideDigits[]; // the full-width digits, the slash (10) and the space (11) of ty_fig_table.cpp
 
 void tySealListTask::drawSealData() {
     char text[0x100];
@@ -903,7 +908,7 @@ void tySealListTask::drawSealData() {
     int length;
     numberPrint(text, unk54 + unk31F4[unk108] + 1, 4);
     numberPrint(total, unk5160, -1);
-    sprintf(text, "%s%s%s", text, lbl_2_data_878[10], total);
+    sprintf(text, "%s%s%s", text, g_tyFigWideDigits[10], total);
     unk52D0->printf(0, text);
     unk52C8->printIndex(6, unk10C[unk54]->unkC, unk52D0->getBinary());
     if (unk10C[unk54]->unk34 == 0.0f) {
@@ -989,7 +994,7 @@ int tySealListTask::numberPrint(char* out, u32 value, int width) {
 loop:
     if (value >= place) {
         u32 next = place * 10;
-        result = sprintf(buffer, "%s%s", lbl_2_data_878[(value % next) / place], out);
+        result = sprintf(buffer, "%s%s", g_tyFigWideDigits[(value % next) / place], out);
         sprintf(out, "%s", buffer);
         place = next;
         digits++;
@@ -999,7 +1004,7 @@ loop:
     if (digits < width) {
         count = width - digits;
         for (i = 0; i < count; i++) {
-            result = sprintf(buffer, "%s%s", lbl_2_data_878[11], out);
+            result = sprintf(buffer, "%s%s", g_tyFigWideDigits[11], out);
             sprintf(out, "%s", buffer);
         }
     }

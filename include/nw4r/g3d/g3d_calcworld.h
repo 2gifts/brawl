@@ -48,7 +48,11 @@ public:
 class ICalcWorldCallback {
 public:
     virtual ~ICalcWorldCallback() { }
+#ifdef NW4R_G3D_CALC_WORLD_CALLBACK_A_EMPTY
+    virtual void ExecCallbackA(ChrAnmResult* pResult, ResMdl mdl, FuncObjCalcWorld* pFuncObj) { }
+#else
     virtual void ExecCallbackA(ChrAnmResult* pResult, ResMdl mdl, FuncObjCalcWorld* pFuncObj) = 0;
+#endif
     virtual void ExecCallbackB(WorldMtxManip* pManip, ResMdl mdl, FuncObjCalcWorld* pFuncObj) { }
     virtual void ExecCallbackC(math::MTX34* pMtxArray, ResMdl mdl, FuncObjCalcWorld* pFuncObj) { }
 };

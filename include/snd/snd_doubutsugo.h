@@ -66,6 +66,7 @@ public:
     f32 unkC4;             // 0xC4
 
     bool IsAvailable();
+    u8 getUnk3A();
     void Init();
     void SetVolume(f32 volume);
     bool Setup(nw4r::snd::SoundArchivePlayer* player);

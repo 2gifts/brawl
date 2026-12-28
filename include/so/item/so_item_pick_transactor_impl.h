@@ -26,11 +26,7 @@ public:
     virtual ~soItemPickTransactor();
 #endif
     virtual bool check(soItemSearch*, soItemInfo*, soModuleAccesser*) SO_INTERFACE_PURE;
-#ifdef SO_ITEM_MANAGE_MODULE_INT_PICKUP
     virtual bool pickup(soItemSearch*, soModuleAccesser*, int, itParam::TraitMask, u32, u32 index) SO_INTERFACE_PURE; // see soItemManageModule::pickupItem
-#else
-    virtual bool pickup(soItemSearch*, soModuleAccesser*, u8, itParam::TraitMask, u32, u32 index) SO_INTERFACE_PURE;
-#endif
 };
 static_assert(sizeof(soItemPickTransactor) == 12, "Class is wrong size!");
 
@@ -42,10 +38,6 @@ public:
     virtual ~soItemPickTransactorImpl();
 #endif
     virtual bool check(soItemSearch*, soItemInfo*, soModuleAccesser*);
-#ifdef SO_ITEM_MANAGE_MODULE_INT_PICKUP
     virtual bool pickup(soItemSearch*, soModuleAccesser*, int, itParam::TraitMask, u32, u32 index); // see soItemManageModule::pickupItem
-#else
-    virtual bool pickup(soItemSearch*, soModuleAccesser*, u8, itParam::TraitMask, u32, u32 index);
-#endif
 };
 static_assert(sizeof(soItemPickTransactorImpl) == 12, "Class is wrong size!");

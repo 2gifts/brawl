@@ -21,7 +21,7 @@ public:
     virtual bool isUseTurn(soModuleAccesser* moduleAccesser);
     virtual bool isApplyTurnDamage(soModuleAccesser* moduleAccesser);
     virtual bool isSpeedDamage(soModuleAccesser* moduleAccesser);
-    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
+    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
     void damageItem(int statusKind, soModuleAccesser* moduleAccesser, soDamageLog* damageLog, bool notifyItem);
 };
 
@@ -85,11 +85,11 @@ bool itDamageTransactorImpl::isSpeedDamage(soModuleAccesser* moduleAccesser) {
 // An item hit without reaction: the effect level, the stop frames, then a fake status log of its own kind (flat
 // ground normal, no direction) goes to damageItem without telling the item.
 // TODO(wave10): 68%. The original keeps this/accesser/damage/log/hit stop in r26-r30 in that order and the facing in f31, the frame in f30; the flag bit stores group differently.
-void itDamageTransactorImpl::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void itDamageTransactorImpl::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     float frame = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
     int level = soDamageUtilActor::getDamageLevel(moduleAccesser, frame);
-    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, &damage->m_attackData);
-    int hitStopFrame = soDamageUtilActor::calcHitStopFrame(moduleAccesser, damage->m_powerMax, 1.0f, damage->m_reaction, &damage->m_attackData, 0);
+    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, const_cast<soCollisionAttackData*>(&damage->m_attackData));
+    int hitStopFrame = soDamageUtilActor::calcHitStopFrame(moduleAccesser, damage->m_powerMax, 1.0f, damage->m_reaction, const_cast<soCollisionAttackData*>(&damage->m_attackData), 0);
     if (hitStopFrame > 0) {
         moduleAccesser->getStopModule().setHitStopFrame(hitStopFrame, true);
     }

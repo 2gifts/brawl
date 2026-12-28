@@ -33,6 +33,20 @@ public:
         AnimCmdModuleSubBuildConfig;
 };
 
+#ifndef WN_WEAPON_NO_COMMON_ENERGIES
+// The fighter's unit: only the layout and the teardown are used there (the holder has no kinetic module, so its weapon builder
+// has no energies); the article's own unit builds it from the generic template with that macro.
+template <>
+class wnWeaponBuilder<wnRobotGyroHolderModuleAccesserBuildConfig> : public Weapon {
+protected:
+    wnModuleAccesserBuilder<wnRobotGyroHolderModuleAccesserBuildConfig> m_modules;
+    u32 m_modulesPad;
+public:
+    virtual ~wnWeaponBuilder() { }
+    virtual void deactivateDescendantForce() { wnDeactivateArticleDescendants(this->m_modules.m_generateArticleBuilder); }
+};
+#endif
+
 class wnRobotGyroHolder : public wnWeaponBuilder<wnRobotGyroHolderModuleAccesserBuildConfig> {
 public:
     wnRobotGyroHolder(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data);

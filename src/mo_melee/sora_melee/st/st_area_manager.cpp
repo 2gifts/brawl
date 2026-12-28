@@ -242,7 +242,7 @@ extern "C" void fn_27_22B4C8(void* a, void* b, TriggerParam* p) {
 }
 }
 
-void stAreaManager::setValidTriggerfromAreaID(u32 unused, u32 areaId) {
+void stAreaManager::setValidTriggerfromAreaID(u32 unused, u32 areaId, int* unused2) {
     if (g_stTriggerMng) {
         g_stTriggerMng->setValidfromAreaID(areaId);
     }

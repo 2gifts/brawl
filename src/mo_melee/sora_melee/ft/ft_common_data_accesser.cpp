@@ -1,5 +1,5 @@
 #include <types.h>
-#include <ft/robot/ft_robot_article_pools.h>
+#include <ft/robot/ft_robot_article_info.h>
 #include <ft/ft_slot_manager.h>
 #include <so/so_archive_db.h>
 

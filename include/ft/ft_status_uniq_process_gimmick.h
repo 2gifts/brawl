@@ -2,12 +2,39 @@
 #pragma once
 
 #include <StaticAssert.h>
-#include <so/event/so_gimmick_event_presenter.h>
 #include <so/so_null.h>
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 
 class soModuleAccesser;
+
+class ftStatusGimmickUniqProcessPool : public soNullable {
+public:
+    ftStatusGimmickUniqProcessPool(bool isNull) : soNullable(isNull) { }
+#if defined(FT_BUILDER_HELPERS_WEAK)
+    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
+    virtual ~ftStatusGimmickUniqProcessPool() __attribute__((never_inline)) { }
+#elif defined(FT_GIMMICK_POOL_INLINE_DTOR)
+    // sora_melee inlines this empty base into the null pool (the REL copies call it).
+    virtual ~ftStatusGimmickUniqProcessPool() { }
+#elif defined(FT_MODULE_BUILDER)
+    // BYTES: the fighter RELs call this destructor out of line from ftStatusGimmickUniqProcessPoolImpl's (defined in ft_builder_noinline.h)
+    virtual ~ftStatusGimmickUniqProcessPool();
+#else
+    virtual ~ftStatusGimmickUniqProcessPool() { }
+#endif
+    virtual soStatusUniqProcess* getUniqProcessBarrel() = 0;
+    virtual soStatusUniqProcess* getUniqProcessDoor() = 0;
+    virtual soStatusUniqProcess* getUniqProcessCatapult() = 0;
+    virtual soStatusUniqProcess* getUniqProcessLadder() = 0;
+    virtual soStatusUniqProcess* getUniqProcessSpring() = 0;
+    virtual soStatusUniqProcess* getUniqProcessTruck() = 0;
+    virtual soStatusUniqProcess* getUniqProcessEaten() = 0;
+};
+static_assert(sizeof(ftStatusGimmickUniqProcessPool) == 0x8, "Class is the wrong size!");
+
+// Link order: the original defines the pool before the event observer (Snake, whose items bring in both type names).
+#include <so/event/so_gimmick_event_presenter.h>
 
 class ftStatusUniqProcessGimmick : public soStatusUniqProcess, public soGimmickEventObserver {
     soModuleAccesser* m_moduleAccsr;
@@ -133,31 +160,6 @@ public:
     virtual void notifyEvent(soGimmickEventArgs* eventInfo, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(ftStatusUniqProcessGimmickBarrel) == 0x18, "Class is the wrong size!");
-
-class ftStatusGimmickUniqProcessPool : public soNullable {
-public:
-    ftStatusGimmickUniqProcessPool(bool isNull) : soNullable(isNull) { }
-#if defined(FT_BUILDER_HELPERS_WEAK)
-    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
-    virtual ~ftStatusGimmickUniqProcessPool() __attribute__((never_inline)) { }
-#elif defined(FT_GIMMICK_POOL_INLINE_DTOR)
-    // sora_melee inlines this empty base into the null pool (the REL copies call it).
-    virtual ~ftStatusGimmickUniqProcessPool() { }
-#elif defined(FT_MODULE_BUILDER)
-    // BYTES: the fighter RELs call this destructor out of line from ftStatusGimmickUniqProcessPoolImpl's (defined in ft_builder_noinline.h)
-    virtual ~ftStatusGimmickUniqProcessPool();
-#else
-    virtual ~ftStatusGimmickUniqProcessPool() { }
-#endif
-    virtual soStatusUniqProcess* getUniqProcessBarrel() = 0;
-    virtual soStatusUniqProcess* getUniqProcessDoor() = 0;
-    virtual soStatusUniqProcess* getUniqProcessCatapult() = 0;
-    virtual soStatusUniqProcess* getUniqProcessLadder() = 0;
-    virtual soStatusUniqProcess* getUniqProcessSpring() = 0;
-    virtual soStatusUniqProcess* getUniqProcessTruck() = 0;
-    virtual soStatusUniqProcess* getUniqProcessEaten() = 0;
-};
-static_assert(sizeof(ftStatusGimmickUniqProcessPool) == 0x8, "Class is the wrong size!");
 
 class ftStatusGimmickUniqProcessPoolImpl : public ftStatusGimmickUniqProcessPool {
     ftStatusUniqProcessGimmickBarrel m_barrelProc;

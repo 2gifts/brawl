@@ -63,11 +63,16 @@ public:
     // Fuel of the Robo Burner refills on the ground.
     void updateSpecialHi(soModuleAccesser* acc);
     void updateFinal(soModuleAccesser* acc);
+    // The activators of the articles that need no charge state (the Robo Beam goes through the transactor).
+    static bool activeArticle(wnRobotGyro* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnRobotGyroHolder* weapon, soModuleAccesser* acc);
+    static bool activeArticle(wnRobotFinalBeam* weapon, soModuleAccesser* acc);
 
     ftRobot(s32 entryId,
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftRobot() { }
 };
 
 static_assert(sizeof(ftRobot) == 0x122A4, "Robot class size is wrong!");

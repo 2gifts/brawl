@@ -61,7 +61,7 @@ public:
     virtual u32 getNodeNum(bool) const { return (u32)0; }
     virtual void setTransNNodeId(int) { }
     virtual const char * getTransNNodeName() { return nullptr; }
-    virtual int getTransNNodeId() { return -1; }
+    virtual int getTransNNodeId() const { return -1; }
     virtual Vec3f getResFileNodeTranslate(u32 nodeIndex) { return Vec3f(0.0f, 0.0f, 0.0f); }
     virtual Vec3f getResFileNodeRotation(u32 nodeIndex) { return Vec3f(0.0f, 0.0f, 0.0f); }
     virtual Vec3f getNodeGlobalOffsetFromTop(u32 p1) { return Vec3f(0.0f, 0.0f, 0.0f); }

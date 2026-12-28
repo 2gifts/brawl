@@ -34,80 +34,6 @@ struct ftOwnerRemainState {
     u8 unk72;
 };
 
-u32 ftOwner::getCheerDefeatFrame() {
-    return m_data->m_cheerDefeatFrame;
-}
-
-// Secondary-base adjustors for ftAudienceImpl. The melee link places them in this object; each one
-// steps this back by the ftAudience subobject and continues in the real method.
-extern "C" void fn_27_110F18();
-extern "C" void fn_27_110D90();
-extern "C" void fn_27_110BDC();
-extern "C" void fn_27_110B9C();
-extern "C" void fn_27_110698();
-extern "C" void fn_27_110674();
-extern "C" void fn_27_11064C();
-extern "C" void fn_27_110540();
-extern "C" void fn_27_10FE34();
-extern "C" void fn_27_10FDA4();
-extern "C" void fn_27_10FD18();
-
-extern "C" asm void fn_27_110FD4() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110F18
-}
-extern "C" asm void fn_27_110FDC() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110D90
-}
-extern "C" asm void fn_27_110FE4() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110BDC
-}
-extern "C" asm void fn_27_110FEC() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110B9C
-}
-extern "C" asm void fn_27_110FF4() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110698
-}
-extern "C" asm void fn_27_110FFC() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110674
-}
-extern "C" asm void fn_27_111004() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_11064C
-}
-extern "C" asm void fn_27_11100C() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_110540
-}
-extern "C" asm void fn_27_111014() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_10FE34
-}
-extern "C" asm void fn_27_11101C() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_10FDA4
-}
-extern "C" asm void fn_27_111024() {
-    nofralloc
-    addi r3, r3, -0x40
-    b fn_27_10FD18
-}
-
 static_assert(offsetof(ftOwnerData, m_adventureUnitKind) == 0x6C, "adv kind");
 static_assert(offsetof(ftOwnerData, m_scale) == 0x4A0, "scale");
 static_assert(offsetof(ftOwnerData, m_sealCount) == 0x7F8, "seal count");
@@ -715,22 +641,15 @@ bool ftOwner::isSlipInterval() {
     return m_data->m_slipInterval;
 }
 
-#pragma scheduling 603
-void ftOwner::setController(int kind, u64* buttons0, u64* buttons1) {
-    ftOwnerButtonsFloats* stick0 = reinterpret_cast<ftOwnerButtonsFloats*>(buttons0);
-    ftOwnerButtonsFloats* stick1 = reinterpret_cast<ftOwnerButtonsFloats*>(buttons1);
-    ftOwnerData* data = m_data;
-    float stick0X = stick0->unk0;
-    data->m_controllerKind = kind;
-    float stick1X = stick1->unk0;
-    float stick0Y = stick0->unk4;
-    m_data->m_controllerStick[0] = stick0X;
-    float stick1Y = stick1->unk4;
-    m_data->m_controllerStick[1] = stick0Y;
-    m_data->m_controllerStick[2] = stick1X;
-    m_data->m_controllerStick[3] = stick1Y;
+void ftOwner::setController(int kind, const u64* buttons0, const u64* buttons1) {
+    const ftOwnerButtonsFloats* stick0 = reinterpret_cast<const ftOwnerButtonsFloats*>(buttons0);
+    const ftOwnerButtonsFloats* stick1 = reinterpret_cast<const ftOwnerButtonsFloats*>(buttons1);
+    m_data->m_controllerKind = kind;
+    m_data->m_controllerStick[0] = stick0->unk0;
+    m_data->m_controllerStick[1] = stick0->unk4;
+    m_data->m_controllerStick[2] = stick1->unk0;
+    m_data->m_controllerStick[3] = stick1->unk4;
 }
-#pragma scheduling reset
 
 bool ftOwner::sameCheckController(int kind, u64* buttons0, u64* buttons1) {
     bool result = false;

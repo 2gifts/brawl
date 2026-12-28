@@ -21,23 +21,6 @@ public:
 
 // Kirby has a soCollisionSearchModuleBuilder (2 parts, 1 group) right after the collision catch builder; it is an own member of
 // soModuleAccesserBuilder (see ftKirbyCollisionSearchModuleBuilder).
-// MATCH-ONLY: the REL's catch builder constructor carries the search storage size (596) in its template arguments, so the catch
-// builder keeps that spelling although the storage is not part of it.
-template <typename T, u32 SearchSize>
-class soCollisionCatchModuleBuildConfigWithSearch {
-public:
-    typedef T ModuleType;
-};
-
-template <typename T, u32 SearchSize>
-class soCollisionCatchModuleBuilder<soCollisionCatchModuleBuildConfigWithSearch<T, SearchSize> > {
-    soCollisionCatchModuleBuilder<soCollisionCatchModuleBuildConfig<T> > m_catchBuilder;
-public:
-    soCollisionCatchModuleBuilder(soModuleAccesser* acc, int taskId, gfTask::Category category, soEventObserverRegistrationDesc* regDesc) :
-        m_catchBuilder(acc, taskId, category, regDesc) { }
-    T* getModule() { return m_catchBuilder.getModule(); }
-};
-
 template <s32 CapA, s32 CapB, typename T>
 class soItemManageModuleBuildConfigCaps {
 public:
@@ -94,7 +77,7 @@ typedef soModelModuleBuildConfig<8, 3, soModelModuleImplVariable> ftKirbyModelMo
 typedef ftAnimCmdModuleSubBuildConfig<448, 797> ftKirbyAnimCmdModuleSubBuildConfig;
 typedef soMotionModuleBuildConfig<797, soMotionModuleImplMultiRes, 2, 1, soTransitionModuleBuildConfig<ftMotionTransitionTypeList>, soMotionAnimObjCacheModuleBuildConfig<5, soMotionAnimObjCacheModuleImpl> > ftKirbyMotionModuleBuildConfig;
 typedef soCollisionReflectorModuleBuildConfigGroups<3, 9, 3, soCollisionShieldEventPresenterReflector, soCollisionShieldModuleImpl> ftKirbyCollisionReflectorModuleBuildConfig;
-typedef soCollisionCatchModuleBuildConfigWithSearch<soCollisionCatchModuleImpl, 0x254> ftKirbyCollisionCatchModuleBuildConfig;
+typedef soCollisionCatchModuleBuildConfig<soCollisionCatchModuleImpl> ftKirbyCollisionCatchModuleBuildConfig;
 typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfigParts<2, soCollisionSearchModuleImpl> > ftKirbyCollisionSearchModuleBuilder;
 typedef soLinkModuleBuildConfigCap<8, soLinkModuleImpl> ftKirbyLinkModuleBuildConfig;
 typedef soStatusModuleBuildConfig<448, soGeneralWorkBuildConfig<35, 18, 17>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftKirbyStatusModuleBuildConfig;
@@ -104,7 +87,13 @@ typedef soItemManageModuleBuildConfigCaps<7, 4, soItemManageModuleImpl> ftKirbyI
 
 // soGenerateArticleManageModuleBuilder (hammer, the other owned articles, and five simple articles). Only the fighter
 // unit builds the real pools; the other units of the REL see an opaque block of the same size.
-#ifdef FT_KIRBY_ARTICLE_POOLS
+#ifdef FT_KIRBY_LINK_FORM
+// Kirby has his own kinetic transactor (changeKinetic and three of the energy updates are in the copy ability unit).
+FT_KINETIC_TRANSACTOR(ftKirbyKineticTransactor);
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftKirbyKineticTransactor, ftKirbyKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftKirbyKineticModuleBuildConfig;
+#include <ft/kirby/ft_kirby_article_pools.h>
+typedef ftKirbyArticleManageModuleBuilder ftKirbyGenerateArticleManageModuleBuilder;
+#elif defined(FT_KIRBY_ARTICLE_POOLS)
 #include <ft/kirby/ft_kirby_article_pools.h>
 // The fighter unit's constructor and destructor are the opaque template symbols (other units see the byte-array primary).
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby> ftKirbyGenerateArticleManageModuleBuilder;
@@ -129,6 +118,9 @@ public:
     typedef ftKirbyAreaModuleBuildConfig AreaModuleBuildConfig;
     typedef ftKirbyPhysicsModuleBuildConfig PhysicsModuleBuildConfig;
     typedef ftKirbyItemManageModuleBuildConfig ItemManageModuleBuildConfig;
+#ifdef FT_KIRBY_LINK_FORM
+    typedef ftKirbyKineticModuleBuildConfig KineticModuleBuildConfig;
+#endif
     typedef ftKirbyGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
 };
 
@@ -243,7 +235,7 @@ public:
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
     virtual void processCollision();
     virtual void processUpdate();
-    virtual bool isObserv(char kind);
+    virtual bool isObserv(char kind) { return kind == 12; }
     virtual void notifyArticleEventEject(int unk1, int unk2, int* unk3);
 #ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
     virtual void notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);

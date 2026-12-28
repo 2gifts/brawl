@@ -22,10 +22,6 @@ void hkFastMeshShape::cleanupLoadedObjecthkFastMeshShape(void* p) {
     ((hkBaseObject*)p)->~hkBaseObject();
 }
 
-// The hkMeshShape destructor is emitted in this translation unit (the original has it here, not in hkMeshShape.o).
-hkMeshShape::~hkMeshShape() {
-}
-
 hkFastMeshShape::~hkFastMeshShape() {
 }
 
@@ -61,49 +57,3 @@ const hkShape* hkFastMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) cons
 
 static hkStaticTypeInfo hkFastMeshShapeTypeInfo("hkFastMeshShape", hkFastMeshShape::finishLoadedObjecthkFastMeshShape, hkFastMeshShape::cleanupLoadedObjecthkFastMeshShape,
                                       hkFastMeshShape::getVtablehkFastMeshShape());
-
-#include <types.h>
-
-// fn_802D4A94: body from https://github.com/jj-link/brawl src/havok/fn_802D4A94.cpp (namespaced).
-namespace jj_fn_802D4A94 {
-// TODO: cleanup: the container interface thunk of getChildShape (shape from jj-link/brawl fn_802D4A94)
-// BYTES: a tail call (getChildShape is defined above and would be inlined).
-#pragma push
-#pragma dont_inline on
-extern "C" const hkShape* fn_802D4A94(void* self, u32 key, hkShapeContainer::ShapeBuffer& buffer) {
-    return ((const hkFastMeshShape*)(reinterpret_cast<u8*>(self) - 0xc))->hkFastMeshShape::getChildShape(key, buffer);
-}
-#pragma pop
-} // namespace jj_fn_802D4A94
-
-// fn_802D4A9C: body from https://github.com/jj-link/brawl src/havok/fn_802D4A9C.cpp (namespaced).
-namespace jj_fn_802D4A9C {
-extern "C" void fn_802D53A4(void*);
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D4A9C)
-extern "C" void fn_802D4A9C(void* self) {
-    fn_802D53A4(reinterpret_cast<u8*>(self) - 0xc);
-}
-} // namespace jj_fn_802D4A9C
-
-// fn_802D4AA4: body from https://github.com/jj-link/brawl src/havok/fn_802D4AA4.cpp (namespaced).
-namespace jj_fn_802D4AA4 {
-extern "C" void fn_802D52FC(void*);
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D4AA4)
-extern "C" void fn_802D4AA4(void* self) {
-    fn_802D52FC(reinterpret_cast<u8*>(self) - 0xc);
-}
-} // namespace jj_fn_802D4AA4
-
-// fn_802D4AAC: body from https://github.com/jj-link/brawl src/havok/fn_802D4AAC.cpp (namespaced).
-namespace jj_fn_802D4AAC {
-// MATCH-ONLY: secondary-base this-adjusting thunk; the callee is bound by its mangled name until the
-// owning class (hkShapeContainer base at +0xC) is modelled.
-extern "C" void __dt__15hkFastMeshShapeFv(void*);
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D4AAC)
-extern "C" void fn_802D4AAC(void* self) {
-    __dt__15hkFastMeshShapeFv(reinterpret_cast<u8*>(self) - 0xc);
-}
-} // namespace jj_fn_802D4AAC

@@ -120,7 +120,9 @@ public:
             groups->push(group);
         }
     }
-#ifdef FT_PIKMIN_FULL_ARTICLES
+#ifdef FT_PIKMIN_LINK_FORM
+    ~soTransitionModuleBuilder() __attribute__((never_inline)) { } // BYTES: the fighter unit keeps most instantiations out of line
+#elif defined(FT_PIKMIN_FULL_ARTICLES)
     ~soTransitionModuleBuilder(); // the Pikmin fighter unit defines it: most instantiations stay out of line
 #endif
     soTransitionModule* getModule() { return &m_module; }

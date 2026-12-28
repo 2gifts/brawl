@@ -18,6 +18,17 @@
 
 #include <ft/builder/ft_dol_instances.h>
 
+// The attribute flag the unit builders register. The original has one flag class; here the kinetic energy's twin of it has its
+// own name, and a unit whose weak destructor is called by a neighbour under that name takes it (Snake).
+#ifdef FT_ANIMCMD_KINETIC_FLAG
+#include <so/kinetic/so_kinetic_energy.h>
+#define FT_ANIMCMD_FLAG soKineticEnergy::AttributeFlag
+#define FT_ANIMCMD_FLAG_REF(flag) reinterpret_cast<const soAttributeFlag&>(flag)
+#else
+#define FT_ANIMCMD_FLAG soAttributeFlag
+#define FT_ANIMCMD_FLAG_REF(flag) flag
+#endif
+
 typedef const acAnimCmdConv* acAnimCmdConvPtr;
 #ifndef WN_MARIO_FIREBALL_UNIT
 FT_DOL_ARRAY_VECTOR(soInstanceUnitFullProperty<soAnimCmdControlUnit>, 11);
@@ -183,6 +194,23 @@ public:
     ~soAnimCmdFirstMember() { }
 };
 
+#ifdef SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER
+// SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER (opt-in, with SO_SELECT_INSTANCE_HOLDER_SELECT_ARG): the first member is the
+// select holder the link map names (Olimar: the fighter's control unit builder expands its destructor and the unit keeps
+// the copy the Pikmin article's destructor calls).
+template <typename T> class soArrayContractibleNull;
+template <int Select, typename V, typename Null> class soSelectInstanceHolder;
+template <>
+class soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
+                             soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > {
+public:
+    soArrayContractibleTable<const acAnimCmdConv*> m_instance;
+    soSelectInstanceHolder(const acAnimCmdConv** elements, s32 size) : m_instance(elements, size) { }
+    ~soSelectInstanceHolder() { }
+};
+#define SO_ANIMCMD_SELECT_HOLDER_DEFINED
+#endif
+
 #ifdef WN_ANIMCMD_RESET_MODE_BOX
 // BYTES: in the Mario fireball's animation command sub builder each reset-mode temporary takes a word-aligned slot below
 // the constructor's own locals (the original frame is 16 bytes larger), which a one-byte struct gives and a plain byte
@@ -275,7 +303,11 @@ class soAnimCmdControlUnitBuilder {
 #ifdef SO_JOSTLE_MODULE_SET_REFER_ARG // the Ice Climbers' fighter builder replaces the tables itself (setAnimCmdData)
 public:
 #endif
+#ifdef SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER
+    soSelectInstanceHolder<1, TableT, soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > m_table;
+#else
     soAnimCmdFirstMember<TableT> m_table;                                                                   // +0
+#endif
     u32 unk10;                                                                                              // +0x10
 #endif
     soArraySelectHolder<1, StackT, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > > m_stack;   // +0x14
@@ -300,7 +332,11 @@ public:
 #else
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_stack(),
+#ifdef SO_ANIMCMD_FIRST_MEMBER_SELECT_HOLDER
+        m_pack(&m_table.m_instance, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
+#else
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
+#endif
 #endif
         m_interpreter(ftGetManageId(acc),
 #ifdef WN_ANIMCMD_STACK_PTR
@@ -329,9 +365,9 @@ public:
         (void)data1;
         (void)data2;
 #endif
-        soAttributeFlag attr(BC::AttrMask);
+        FT_ANIMCMD_FLAG attr(BC::AttrMask);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
-        acc->getAnimCmdModule().registInterpreter(unit, attr);
+        acc->getAnimCmdModule().registInterpreter(unit, FT_ANIMCMD_FLAG_REF(attr));
     }
     // MATCH-ONLY: MWCC needs an explicit definition for selected weak instantiations.
 #ifdef FT_ANIMCMD_UNIT_DTOR_OUTLINE
@@ -365,11 +401,11 @@ public:
         :
         m_interpreter(ftGetManageId(acc), (soArrayVector<acCmdInterpreterStackData, 8>*)&m_stack.m_array, BC::UnitId, 1, 1.0f, ftAddressOf((u8)1)),
         m_stack() {
-        soAttributeFlag attr(4);
+        FT_ANIMCMD_FLAG attr(4);
         soAnimCmdControlUnit unit;
         unit.m_animCmdInterpreter = &m_interpreter;
         unit.m_animCmdAddressPackArraySeparate = (soAnimCmdAddressPackArraySeparate*)&soSingletonConcrete<soArrayFixedNull<soAnimCmdAddressPackConv> >::ms_instance;
-        acc->getAnimCmdModule().registInterpreter(unit, attr);
+        acc->getAnimCmdModule().registInterpreter(unit, FT_ANIMCMD_FLAG_REF(attr));
     }
 #if defined(FT_ANIMCMD_UNIT_DTOR_OUTLINE) || defined(FT_ANIMCMD_UNIQ_DTOR_OUTLINE)
     ~soAnimCmdControlUnitBuilderUniq();
@@ -423,7 +459,15 @@ public:
         }
     }
 
-#ifdef FT_LINK_ORDER
+#ifdef FT_DISGUISE_NULL_ENTRIES_INLINE
+    // BYTES, link order (opt-in, Link and Toon Link): one inline level between the constructor and the null array's getter,
+    // whose weak copy then follows the interpreter's constructor, ahead of soArrayUtility::pushRange.
+    static soArrayNull<const acAnimCmdConv*>* getNullEntries() { return soAnimCmdNullArrayHolder::getInstance(); }
+#define FT_DISGUISE_NULL_ENTRIES getNullEntries()
+#else
+#define FT_DISGUISE_NULL_ENTRIES soAnimCmdNullArrayHolder::getInstance()
+#endif
+#if defined(FT_LINK_ORDER) && !defined(FT_DISGUISE_NULL_ENTRIES_INLINE)
     // BYTES, link order: one inline level between the constructor and soArrayUtility::pushRange, whose weak copy follows the
     // null array's getInstance.
     static void pushEntries(soArray<const acAnimCmdConv*>* entries, const acAnimCmdConv* const* commands, s32 count) {
@@ -461,9 +505,9 @@ public:
         soArrayUtility::pushRange<const acAnimCmdConv*>(&m_list0.m_member, data0, BC::Capacity);
         soArrayUtility::pushRange<const acAnimCmdConv*>(m_list1.get(), data1, BC::Capacity);
         soArrayUtility::pushRange<const acAnimCmdConv*>(soAnimCmdNullArrayHolder::getInstance(), data2, 0);
-        soAttributeFlag attr(BC::AttrMask);
+        FT_ANIMCMD_FLAG attr(BC::AttrMask);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
-        acc->getAnimCmdModule().registInterpreter(unit, attr);
+        acc->getAnimCmdModule().registInterpreter(unit, FT_ANIMCMD_FLAG_REF(attr));
     }
 #else
     soAnimCmdControlUnitBuilderDisguise(soModuleAccesser* acc) :
@@ -473,14 +517,14 @@ public:
 #ifdef FT_LINK_ORDER_CTOR_FIRST
         m_pack(&m_list0.m_member, &m_list1.m_array, soGetArrayNull<const acAnimCmdConv*>()),
 #else
-        m_pack(&m_list0.m_member, &m_list1.m_array, soAnimCmdNullArrayHolder::getInstance()),
+        m_pack(&m_list0.m_member, &m_list1.m_array, FT_DISGUISE_NULL_ENTRIES),
 #endif
         m_interpreter(ftGetManageId(acc), (soArrayVector<acCmdInterpreterStackData, 8>*)&m_stack.m_array, BC::UnitId, BC::InterpMode, 1.0f, ftAddressOf((u8)0)) {
 #ifdef FT_LINK_ORDER_CTOR_FIRST
         soArrayUtility::pushRange<const acAnimCmdConv*>(&m_list0.m_member, (const acAnimCmdConv* const*)0, BC::Capacity);
         soArrayUtility::pushRange<const acAnimCmdConv*>(&m_list1.m_array, (const acAnimCmdConv* const*)0, BC::Capacity);
         soPushRangeNull<const acAnimCmdConv*>((const acAnimCmdConv* const*)0, 0);
-#elif defined(FT_LINK_ORDER)
+#elif defined(FT_LINK_ORDER) && !defined(FT_DISGUISE_NULL_ENTRIES_INLINE)
         pushEntries(&m_list0.m_member, (const acAnimCmdConv* const*)0, BC::Capacity);
         pushEntries(&m_list1.m_array, (const acAnimCmdConv* const*)0, BC::Capacity);
         pushEntries(soAnimCmdNullArrayHolder::getInstance(), (const acAnimCmdConv* const*)0, 0);
@@ -489,9 +533,9 @@ public:
         soArrayUtility::pushRange<const acAnimCmdConv*>(&m_list1.m_array, (const acAnimCmdConv* const*)0, BC::Capacity);
         soArrayUtility::pushRange<const acAnimCmdConv*>(soAnimCmdNullArrayHolder::getInstance(), (const acAnimCmdConv* const*)0, 0);
 #endif
-        soAttributeFlag attr(BC::AttrMask);
+        FT_ANIMCMD_FLAG attr(BC::AttrMask);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
-        acc->getAnimCmdModule().registInterpreter(unit, attr);
+        acc->getAnimCmdModule().registInterpreter(unit, FT_ANIMCMD_FLAG_REF(attr));
     }
 #endif
 };

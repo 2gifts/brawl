@@ -229,13 +229,13 @@ extern "C" void fn_80291DE8(float *dst, const float *src) {
 // TODO: clean up, give variables real names
 extern "C" void fn_80290AC0(void) {}
 
-extern "C" void fn_802915BC(void* self, unsigned char value) {
+extern "C" void __ct__6hkBoolFb(void* self, unsigned char value) {
     *(unsigned char*)((unsigned char*)self + 0x0) = value;
 }
 
 // TODO: clean up, give variables real names
 namespace jj_80291270 {
-extern "C" int fn_80291270(int arg0, int arg1, int arg2) {
+extern "C" int __cl__9hkMatrix3Fii(int arg0, int arg1, int arg2) {
     return (arg2 << 4) + (arg1 << 2) + arg0;
 }
 }
@@ -334,7 +334,7 @@ extern "C" void hkMatrix6SetMul(void *out, const void *a, const void *b);
 extern void fn_8029193C(void *dst, const void *src);
 extern "C" void hkMatrix6Sub(void *dst, const void *src);
 extern "C" void hkMatrix6SetInvert(void *dst, const void *src);
-extern hkMath *fn_80291270(void *base, s32 i, s32 j);
+extern hkMath *__cl__9hkMatrix3Fii(void *base, s32 i, s32 j);
 extern "C" f32 max2f__6hkMathFff(f32 a, f32 b);
 
 extern "C" void fn_80291C70(u8 *arg0, u8 *base, void *arg2, void *arg3, void **arg4)
@@ -357,8 +357,8 @@ extern "C" void fn_80291C70(u8 *arg0, u8 *base, void *arg2, void *arg3, void **a
 
     i = 0;
     do {
-        a = fn_80291270(base + 0xC0, i, i);
-        b = fn_80291270(base + 0x150, i, i);
+        a = __cl__9hkMatrix3Fii(base + 0xC0, i, i);
+        b = __cl__9hkMatrix3Fii(base + 0x150, i, i);
         a->unk0 = max2f__6hkMathFff(a->unk0, lbl_805A3E04);
         {
             f32 threshold = lbl_805A3E04;
@@ -444,7 +444,7 @@ struct Flag {
 };
 
 extern "C" void fn_80290AC4(float* p);
-extern "C" void fn_802915BC(void* self, unsigned char value);
+extern "C" void __ct__6hkBoolFb(void* self, unsigned char value);
 extern "C" void fn_80291C70(u8* arg0, u8* base, void* arg2, void* arg3, void** arg4);
 extern "C" void fn_80290BE4(int row, void* a, void* c, void* d, void* e, void* f, void* out);
 extern "C" void fn_80291284(int row, void* c, void* d, void* e, void* f, void* out);
@@ -467,7 +467,7 @@ extern "C" void fn_8029098C(int n, void* a, u8* lu, void* c, void* d, void* e, v
     }
     for (i = 0; i < n; i++) {
         Flag flag;
-        fn_802915BC(&flag, (n - 1 - i) != 0);
+        __ct__6hkBoolFb(&flag, (n - 1 - i) != 0);
         Flag copy = flag;
         fn_80291C70(&copy.m_value, entries, lu, &tmp, &tmpPtr);
         lu += 0x4c;

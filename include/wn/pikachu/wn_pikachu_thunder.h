@@ -4,7 +4,11 @@
 
 #include <wn/wn_weapon_builder.h>
 #include <so/status/so_status_module_impl.h>
+#ifdef FT_LINK_ORDER
+class wnPikachuCloud;
+#else
 #include <ft/pikachu/ft_pikachu_article_pools.h>
+#endif
 
 #ifdef FT_REL_LINK_EXTERN
 // This vector lives in sora_melee.

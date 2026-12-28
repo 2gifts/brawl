@@ -21,6 +21,8 @@
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC3F_UNARY_MINUS // the launcher negates its rotation with the weak paired-single Vec3f::operator-()
+#define SO_ARTICLE_CHECK_ACTIVATE
+#define WN_ARTICLE_COUNT_CHECK_ACTIVATE
 // The pool hierarchy of the article mediator and the builders' own array hierarchy share a name (as for F.L.U.D.D.).
 #define soLineHierarchy soLineHierarchyOfArrayPool
 #include <wn/wn_module_accesser_builder.h>

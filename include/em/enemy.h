@@ -405,12 +405,12 @@ public:
     virtual soKind soGetKind() { return StageObject_Enemy; }
     virtual int soGetSubKind() { return m_enemyKind; }
     virtual void updateNodeSRT();
-    virtual bool isTreadPassive() { return true; }
+    virtual bool isTreadPassive() const { return true; }
 #else
     virtual soKind soGetKind();
     virtual int soGetSubKind();
     virtual void updateNodeSRT();
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
 #endif
     virtual bool isObserv(char unk1);
 #if defined(FT_FIGHTER_ANIMCMD_LONG) || defined(YK_STAGE_FULL)

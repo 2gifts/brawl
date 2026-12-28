@@ -3,14 +3,13 @@
 #include <ft/ft_event_unit_instance.h>
 #include <ft/ft_transactor.h>
 #include <so/situation/so_situation_event_presenter.h>
-#include <so/article/so_generate_article_manage_module.h>
 #include <so/so_array.h>
-#include <so/so_module_accesser.h>
-#include <so/so_instance_manager.h>
 #include <types.h>
 
 class soArticle;
 class soModuleAccesser;
+// BYTES: complete the pointer array base before the dynamic group and unit for RTTI order.
+static_assert(sizeof(soArrayVectorAbstract<soArticle*>) == 8, "Article vector base extent");
 class soCollisionLog;
 class soCollisionAttackModule;
 class soDamage;
@@ -32,12 +31,7 @@ class soArticleDynamicUnit {
 public:
     soArticleDynamicUnit();
     ~soArticleDynamicUnit();
-    soArticleDynamicUnit& operator=(const soArticleDynamicUnit& other) {
-        m_id = other.m_id;
-        m_word3 = other.m_word3;
-        m_rest = other.m_rest;
-        return *this;
-    }
+    soArticleDynamicUnit& operator=(const soArticleDynamicUnit& other) __attribute__((never_inline));
 };
 static_assert(sizeof(soArticleDynamicUnit) == 0x60, "soArticleDynamicUnit is the wrong size");
 
@@ -55,12 +49,11 @@ static_assert(sizeof(soArticleDynamicGroup) == 8, "soArticleDynamicGroup is the 
 // Hands the copy ability's articles out (so_article_dynamic_mediator.o).
 // HYPOTHESIS: the virtual order is fitted to the slots the copy ability module calls (slot 6 deactivate, slot 11
 // setAutoRecycle); the others are only placed.
-class soArticleActivateTransactor;
-class soArticleOperateTransactor;
+class soArticleTransactor;
 class wnArticleList;
 class soArticleDynamicMediator {
 public:
-    soArticleDynamicMediator(soArrayVector<soArticleDynamicGroup, 7>* groups);
+    soArticleDynamicMediator(soArrayVectorAbstract<soArticleDynamicGroup>* groups);
     virtual ~soArticleDynamicMediator();
     virtual void unk1();
     virtual void unk2();
@@ -77,14 +70,14 @@ private:
     u8 m_storage[0x18];
 public:
     void entryRange(s32 groupId, s32 unitId, soArray<soArticle*>* articles);
-    void disposeGroup(int groupId);
-    wnArticleList* getArticleArray(int groupId, int articleId);
+    void disposeGroup(s32 groupId);
+    wnArticleList* getArticleArray(s32 groupId, s32 articleId);
     bool hasGroup(s32 groupId);
     void setCurrentGroup(s32 groupId);
-    void setActivateTransactor(soArticleActivateTransactor& transactor);
-    void setOperateTransactor(soArticleOperateTransactor& transactor);
-    int getArrayNum();
-    int getGroupId(int index);
+    void setActivateTransactor(soArticleTransactor* transactor);
+    void setOperateTransactor(soArticleTransactor* transactor);
+    s32 getArrayNum();
+    s32 getGroupId(s32 index);
 };
 
 // The two interfaces the copy ability module implements for the mediator.
@@ -95,7 +88,6 @@ public:
 class soArticleOperateTransactor {
 public:
     virtual bool shootArticle(soArticle* article, soModuleAccesser* moduleAccesser);
-    virtual void unk1();
 };
 
 struct soModelInfo {
@@ -105,7 +97,7 @@ struct soModelInfo {
     u32 unkC;
     u8 unk10;
     soModelInfo() { init(); }
-    void init();
+    void init() __attribute__((never_inline));
 };
 
 // One weapon (article) of a copy ability, 12 bytes.
@@ -138,6 +130,9 @@ class ftKirbyCopyAbilityModule : public soArticleActivateTransactor, public soAr
     soArticleDynamicMediator m_mediator;                 // +0x0C
     soArrayVector<soArticleDynamicGroup, 7> m_groups;    // +0x28
     soArrayVector<soArticleDynamicUnit, 4> m_units[7];   // +0x6C
+    // BYTES: complete the article pointer vector after the two mediator vectors for vtable and thunk order.
+    typedef soArrayVector<soArticle*, 24> ArticleArray;
+    static_assert(sizeof(ArticleArray) == 0x6C, "Article array extent");
     // Kirby's own model and animation state while a copy ability replaces them.
     nw4r::g3d::ScnMdl* m_scnMdl;                         // +0xB40
     soModelInfo m_modelInfo;                             // +0xB44

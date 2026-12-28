@@ -16,5 +16,7 @@ public:
     virtual bool activeArticle(soArticle* article, soModuleAccesser* acc);
     // HYPOTHESIS: kind 0 from the fighter, 1 for Kirby's copy.
     bool activeArticle1(wnPokeFushigisouSeed* weapon, soModuleAccesser* acc, bool kind);
+    // The singleton getter of the fighter unit (inline there).
+    static ftPokeFushigisouTransactor* getInstance();
 };
 static_assert(sizeof(ftPokeFushigisouTransactor) == 4, "Transactor singleton layout is wrong!");

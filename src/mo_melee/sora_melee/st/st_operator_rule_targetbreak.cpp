@@ -13,8 +13,7 @@ stOperatorRuleTargetBreak::stOperatorRuleTargetBreak() : stOperatorRuleMelee(0) 
 
 stOperatorRuleTargetBreak::~stOperatorRuleTargetBreak() { }
 
-// TODO: clean up - placeholder names. gmLotSeal
-// (main) and the text "collection[%d] add Kind %d Variation %d\n" that the units of the module share.
+// HYPOTHESIS: gmLotSeal, from the map.
 extern "C" u16 fn_80051844(u8 kind);
 extern const char lbl_27_data_4D330[];
 

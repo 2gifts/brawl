@@ -454,6 +454,10 @@ public:
 #ifdef SO_EFFECT_ENUMERATOR_DTOR
     // BYTES: soEffectModuleImpl emits an empty enumerator destructor and inlines it into the derived one.
     virtual ~soEnumerator() { }
+#elif defined(SO_ARRAY_LIST_ENUMERATOR_EXTERN)
+    // BYTES: the Pikmin troops manager unit emits the enumerator base destructor ahead of the derived one and calls it
+    // out of line.
+    virtual ~soEnumerator() __attribute__((never_inline)) { }
 #elif defined(SO_ARRAY_LIST_CTOR_FLAG)
     // BYTES: the Pikmin troops manager unit emits the enumerator base destructor and calls it out of line.
     virtual ~soEnumerator() __attribute__((never_inline)) = 0;
@@ -644,7 +648,10 @@ public:
     virtual bool isNull() const;
 
     // TODO: check implicit generation by <wnPikminPikmin*, 10> for these two
-#ifdef SO_EFFECT_ENUMERATOR_OUT_OF_LINE
+#ifdef SO_ARRAY_LIST_ENUMERATOR_EXTERN
+    // BYTES: the Pikmin troops manager calls the sora_melee copy (no weak copy in its unit).
+    soArrayListEnumerator<T, IndexTy> getEnumerator();
+#elif defined(SO_EFFECT_ENUMERATOR_OUT_OF_LINE)
     // BYTES: soEffectModuleImpl calls this out of line (removeCommonPreserver).
     soArrayListEnumerator<T, IndexTy> getEnumerator() __attribute__((never_inline)) {
         return soArrayListEnumerator<T, IndexTy>(m_units, m_topIndex);
@@ -1096,6 +1103,8 @@ void soArrayVectorAbstract<T>::unshift(const T& newElement) {
 }
 #endif
 
+// BYTES: split-unit weak-copy ownership: a unit that only pushes through the vtable keeps no copy (Olimar).
+#ifndef SO_ARRAY_EXTERNAL_ABSTRACT_PUSH
 template <class T>
 void soArrayVectorAbstract<T>::push(const T& newElement) {
     s32 lastIndex = soArrayVectorCalculator::push(*this, this->isFull(), this->capacity(), this->getTopIndex(), this->getLastIndex());
@@ -1103,6 +1112,7 @@ void soArrayVectorAbstract<T>::push(const T& newElement) {
     element = newElement;
     this->setSize(this->size() + 1);
 }
+#endif
 
 // BYTES: split-unit weak-copy ownership: Preserve the separately owned array insertion helper.
 #ifndef SO_ARRAY_EXTERNAL_ABSTRACT_INSERT
@@ -1198,7 +1208,7 @@ public:
     virtual void setSize(s32 size);
 #endif
 
-#ifndef SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST
+#if !defined(SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST) && !defined(SO_ARRAY_VECTOR_DEFAULT_SIZE)
     soArrayVector();
 #endif
 #else
@@ -1226,7 +1236,10 @@ public:
 
     // NOTE: shadows the BrawlHeaders copy; the bitfields are set by the mem-initializer list
     // (before m_elements is constructed), as seen in soCollisionShieldPart's constructor.
-#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+#ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
+    // BYTES: Kirby constructs an array of vectors through MWCC's default-argument constructor wrapper.
+    soArrayVector(s32 size = 0, s32 = 0);
+#elif defined(SO_ARRAY_VECTOR_FORWARD_DECLARED)
     soArrayVector(s32 size, s32 = 0); // defined below the class, like the other members
 #elif defined(SO_ARRAY_SPLIT_VECTOR_CTOR)
     soArrayVector(s32 size);
@@ -1311,7 +1324,7 @@ inline soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_last
 }
 #endif
 
-#ifdef SO_ARRAY_VECTOR_NATIVE
+#if defined(SO_ARRAY_VECTOR_NATIVE) && !defined(SO_ARRAY_VECTOR_DEFAULT_SIZE)
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
 #endif
@@ -1319,6 +1332,9 @@ soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0),
 #ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+#ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
+    if (size == 0) return;
+#endif
     soArrayVectorCalculator::postInitialize(*this, size, C);
 }
 #endif
@@ -1402,7 +1418,7 @@ template <class T>
 class soArrayNull : public soArray<T> {
 
 public:
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(SO_ARRAY_NULL_CTOR_OUT_OF_CLASS)
     soArrayNull();
 #else
     soArrayNull() { }
@@ -1433,7 +1449,7 @@ public:
 };
 template <class T>
 soArrayNull<T>::~soArrayNull() { }
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(SO_ARRAY_NULL_CTOR_OUT_OF_CLASS)
 // BYTES: with the constructor outside the class too, the destructors of all instances come out before their other members.
 template <class T>
 soArrayNull<T>::soArrayNull() { }

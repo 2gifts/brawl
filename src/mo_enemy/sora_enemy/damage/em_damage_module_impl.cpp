@@ -955,7 +955,7 @@ void emDamageModuleImpl::reqCommonEffect(soModuleAccesser* moduleAccesser, float
     }
 }
 
-float emDamageModuleImpl::getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) {
+float emDamageModuleImpl::getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const {
     float mul = soValueAccesser::getValueFloat(m_moduleAccesser, 0xbea, 0);
     if (attackData->m_reactionFix != 0) {
         mul *= soValueAccesser::getValueFloat(m_moduleAccesser, 0xbf8, 0);

@@ -89,8 +89,9 @@ public:
     bool getMovementArea(u32 areaId, stMovementData* data);
     bool getWater(u32 areaId, stWaterData* data);
     bool getHitPointEffect(u32 areaId, stHitPointEffectData* data);
-    // HYPOTHESIS: the first argument is unused; the second is the area ID.
-    void setValidTriggerfromAreaID(u32 unused, u32 areaId);
+    // HYPOTHESIS: only the area ID is read. BYTES: the one caller (ftAreaGimmickTermSimpleBootArea::term) also passes the
+    // address of a stack word in r6, so there is a third, unused pointer parameter; the map name has no parameter types.
+    void setValidTriggerfromAreaID(u32 unused, u32 areaId, int* unused2);
 };
 static_assert(sizeof(stAreaManager) == 0x54, "Class is wrong size!");
 

@@ -9,12 +9,13 @@
 #include <nw4r/math/math_arithmetic.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_pad_system.h>
+#define CM_PHOTO_CALL_BACK_IMPL // the destructor is defined here
+#include <so/so_photo_call_back.h>
 #include <cm/cm_controller_photo.h>
 #include <gf/gf_pad_status.h>
 #include <mt/mt_matrix.h>
 #include <mt/mt_vector.h>
 #include <mt/mt_common.h>
-#include <so/so_photo_call_back.h>
 #include <stdlib.h>
 #include <string.h>
 #include <types.h>
@@ -46,91 +47,40 @@ inline bool operator!=(const Vec3f& lhs, const Vec3f& rhs) {
     return lhs.m_x != rhs.m_x || lhs.m_y != rhs.m_y || lhs.m_z != rhs.m_z;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800A6A78 {
-extern "C" char lbl_80454F5C[];
+// The callbacks of the list, called through these two members: photoExit when the pause ends, photoMoved when the
+// camera was moved for the first time.
+typedef void (cmPhotoCallBack::*cmPhotoCallBackFunc)(bool*);
+cmPhotoCallBackFunc lbl_80454F10 = &cmPhotoCallBack::photoExit;
+cmPhotoCallBackFunc lbl_80454F1C = &cmPhotoCallBack::photoMoved;
 
-struct Obj {
-    int unk0;
-    int unk4;
-    void* unk8;
-};
-
-extern "C" void __ct__15cmPhotoCallBackFv(Obj* p) {
-    p->unk0 = 0;
-    p->unk8 = lbl_80454F5C;
-    p->unk4 = 0;
-}
+cmPhotoCallBack::cmPhotoCallBack()
+{
+    m_next = nullptr;
+    m_prev = nullptr;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800A6A94 {
-extern "C" {
-extern void __dl__FPv(void*);
-
-void* __dt__15cmPhotoCallBackFv(void* arg0, int arg1) {
-    if (arg0 != 0 && arg1 > 0) {
-        __dl__FPv(arg0);
-    }
-    return arg0;
-}
-}
+cmPhotoCallBack::~cmPhotoCallBack()
+{
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800A6AD4 {
-extern "C" void* memset(void*, int, unsigned long);
-extern "C" u8 lbl_80454F28[0x14];
-
-struct Report {
-    u32 f00;
-    void* f04;
-    u32 f08;
-    u32 f0c;
-    float f10;
-    u8 pad14[0x30];
-    float f44;
-    float f48;
-    float f4c;
-    u8 f50;
-    u8 pad51[3];
-    float f54;
-    float f58;
-    float f5c;
-    u32 f60;
-    float f64;
-    float f68;
-    u8 buf6c[0x40];
-    u32 fac;
-    u32 fb0;
-    u32 fb4;
-    u8 fb8;
-};
-
-// TODO: clean up, give variables real names
-extern "C" Report* fn_800A6AD4(Report* self) {
-    self->f04 = lbl_80454F28;
-    self->f00 = 0;
-    self->f08 = 0;
-    self->f0c = 0;
-    self->f10 = 0.4f;
-    self->f44 = 0.0f;
-    self->f48 = 0.0f;
-    self->f4c = 0.0f;
-    self->f50 = 0;
-    self->f54 = 0.0f;
-    self->f58 = 0.0f;
-    self->f5c = 0.0f;
-    self->f60 = 0;
-    self->f64 = 0.0f;
-    self->f68 = 0.0f;
-    self->fb8 = 0;
-    memset(self->buf6c, 0, 0x40);
-    self->fb0 = 0;
-    self->fac = 0;
-    self->fb4 = 0;
-    return self;
-}
+cmPhotoController::cmPhotoController()
+{
+    unk8 = 0;
+    unkC = 0;
+    unk10 = 0.4f;
+    unk44.m_x = 0.0f;
+    unk44.m_y = 0.0f;
+    unk44.m_z = 0.0f;
+    unk50 = false;
+    unk54.m_x = 0.0f;
+    unk54.m_y = 0.0f;
+    unk54.m_z = 0.0f;
+    unk60 = 0;
+    unk64 = 0.0f;
+    unk68 = 0.0f;
+    unkB8 = false;
+    memset(unk6C, 0, sizeof(unk6C));
+    unkAC.resetTailFirst();
 }
 
 namespace jj_800A6B78 {
@@ -164,12 +114,8 @@ struct Camera {
     u16 flags;
 };
 
-struct Node {
-    Node* next;
-};
-
-typedef void (Node::*Callback)(u8*);
-extern "C" Callback lbl_80454F10;
+typedef utListNode Node;
+typedef cmPhotoCallBackFunc Callback;
 
 struct Scene {
     char pad[0x465];
@@ -209,16 +155,17 @@ extern "C" void fn_800A6BF0(Self* self) {
 
     u8 state = self->state;
     Callback callback = lbl_80454F10;
-    for (Node* node = self->nodes; node; node = node->next)
-        (node->*callback)(&state);
+    for (Node* node = self->nodes; node; node = node->m_next)
+        (static_cast<cmPhotoCallBack*>(node)->*callback)((bool*)&state);
 
     self->state = 0;
     g_gfSceneRoot->flags &= ~0x20;
 }
 }
 
-// TODO: clean up, give variables real names
-extern "C" void fn_800A6CF4(void) {}
+void cmPhotoCallBack::photoExit(bool*)
+{
+}
 
 void cmPhotoController::storeCameraParam()
 {
@@ -455,7 +402,6 @@ void cmPhotoController::update(float deltaFrame)
     }
 }
 
-extern "C" void (cmPhotoCallBack::*lbl_80454F1C)(u8*);
 // HYPOTHESIS: the photo mode: the control moves the target, the rotation and the distance around the locked player,
 // figure or center; the camera follows by 30% of the remaining way per frame (at once when closer than 0.1).
 void cmPhotoController::updateShot()
@@ -539,7 +485,7 @@ void cmPhotoController::updateShot()
     Vec3f difference;
     Vec3f scaled;
     Vec3f moved;
-    void (cmPhotoCallBack::*photoMoved)(u8*);
+    cmPhotoCallBackFunc photoMoved;
     Vec3f up;
     Vec3f direction;
     float ratio = unk3C / 100.0f;
@@ -624,14 +570,16 @@ void cmPhotoController::updateShot()
             u8 state; // never set: only photoExit gets the state here
             photoMoved = lbl_80454F1C;
             for (node = unkAC.getHead(); node != NULL; node = node->m_next) {
-                (static_cast<cmPhotoCallBack*>(node)->*photoMoved)(&state);
+                (static_cast<cmPhotoCallBack*>(node)->*photoMoved)((bool*)&state);
             }
             unkB8 = true;
         }
     }
 }
 
-extern "C" void fn_800A7D5C(void) {}
+void cmPhotoCallBack::photoMoved(bool*)
+{
+}
 
 // Keeps the offset, the rotation and the distance of the camera inside the limits of the mode; returns whether a limit
 // changed one of them.
@@ -1032,7 +980,19 @@ extern const struct {
     u8 unk0;
     u8 unk1;
     u32 unk4[4];
-} lbl_804078F8[5], lbl_8040795C[5];
+} lbl_804078F8[5] = {
+    { 0, 0x01, { 0x400, 0x400, 0x208, 0x200 } },
+    { 0, 0x02, { 0x800, 0x800, 0x204, 0x10 } },
+    { 1, 0x04, { 0x20, 0x20, 0x202, 0x10000 } },
+    { 1, 0x08, { 0x40, 0x40, 0x201, 0x20000 } },
+    { 1, 0x10, { 0x60, 0x60, 0, 0x30000 } },
+}, lbl_8040795C[5] = {
+    { 0, 0x01, { 0x400, 0x400, 0, 0x400 } },
+    { 0, 0x02, { 0x800, 0x800, 0, 0x10 } },
+    { 1, 0x04, { 0x20, 0x20, 0, 0x10000 } },
+    { 1, 0x08, { 0x40, 0x40, 0, 0x20000 } },
+    { 1, 0x10, { 0x60, 0x60, 0, 0x30000 } },
+};
 
 cmPhotoController::unk14_t cmPhotoController::getControl(const gfPadStatus* pad, bool menu)
 {

@@ -17,8 +17,8 @@ public:
     nw4r::g3d::ResFile m_resource;
     u32 unk44;
     nw4r::g3d::ScnGroup* m_group;
-    MuObject* m_object;
-    nw4r::g3d::ScnObj* m_sceneObject;
+    MuObject* m_object[1];
+    nw4r::g3d::ScnObj* m_sceneObject[1];
 
     IfPokemonFinalTask(void* resourceData);
     virtual ~IfPokemonFinalTask();
@@ -58,8 +58,10 @@ inline void IfMngr::removeGame2DObj(nw4r::g3d::ScnObj* object) {
     }
 }
 
-IfPokemonFinalTask::IfPokemonFinalTask(void* resourceData)
-    : gfTask("IfPokemonFinal", Category_Info, 14, 6, true), m_resource(resourceData), unk44(0) {}
+static char s_taskName[] = "IfPokemonFinal";
+
+inline IfPokemonFinalTask::IfPokemonFinalTask(void* resourceData)
+    : gfTask(s_taskName, Category_Info, 14, 6, true), m_resource(resourceData), unk44(0) {}
 
 extern "C" IfPokemonFinalTask* fn_27_389E84(void* data, int heapType, int flag) {
     IfPokemonFinalTask* task = new (static_cast<Heaps::HeapType>(heapType)) IfPokemonFinalTask(data);
@@ -67,11 +69,11 @@ extern "C" IfPokemonFinalTask* fn_27_389E84(void* data, int heapType, int flag) 
     nw4r::g3d::ScnGroup* group = fn_801AB6CC(gfHeapManager::getMEMAllocator(static_cast<Heaps::HeapType>(heapType)), NULL, 1);
     task->unk2C_b1 = false;
     task->m_group = NULL;
-    task->m_object = NULL;
-    task->m_sceneObject = NULL;
+    task->m_object[0] = NULL;
+    task->m_sceneObject[0] = NULL;
     task->fn_27_38A09C(&task->m_resource, heapType, flag);
     task->m_group = group;
-    nw4r::g3d::ScnObj* model = task->m_object->m_sceneModel;
+    nw4r::g3d::ScnObj* model = task->m_object[0]->m_sceneModel;
     group->Insert(group->sceneItemsCount, model);
     g_IfMngr->addGame2DObj(group);
     return task;
@@ -79,15 +81,15 @@ extern "C" IfPokemonFinalTask* fn_27_389E84(void* data, int heapType, int flag) 
 
 IfPokemonFinalTask::~IfPokemonFinalTask() {
     for (int i = 0; i < 1; i++) {
-        if ((&m_sceneObject)[i] != NULL) {
-            (&m_sceneObject)[i]->Destroy();
-            (&m_sceneObject)[i] = NULL;
+        if (m_sceneObject[i] != NULL) {
+            m_sceneObject[i]->Destroy();
+            m_sceneObject[i] = NULL;
         }
     }
     for (int i = 0; i < 1; i++) {
-        if ((&m_object)[i] != NULL) {
-            delete (&m_object)[i];
-            (&m_object)[i] = NULL;
+        if (m_object[i] != NULL) {
+            delete m_object[i];
+            m_object[i] = NULL;
         }
     }
     if (m_group != NULL) {
@@ -103,8 +105,8 @@ void IfPokemonFinalTask::fn_27_38A09C(nw4r::g3d::ResFile* resource, int heap, in
     for (i = 0; i < 1; i++, entry++) {
         int count = entry->first < entry->end ? entry->end - entry->first : 1;
         for (j = 0; j < count; j++) {
-            (&m_object)[entry->first + j] = MuObject::create(resource, entry->name, entry->priority + priority, NULL, static_cast<Heaps::HeapType>(heap));
-            (&m_object)[entry->first + j]->m_modelAnim->setUpdateRate(0.0f);
+            m_object[entry->first + j] = MuObject::create(resource, entry->name, entry->priority + priority, NULL, static_cast<Heaps::HeapType>(heap));
+            m_object[entry->first + j]->m_modelAnim->setUpdateRate(0.0f);
         }
     }
 }
@@ -112,5 +114,5 @@ void IfPokemonFinalTask::fn_27_38A09C(nw4r::g3d::ResFile* resource, int heap, in
 void IfPokemonFinalTask::processDefault() {}
 
 void IfPokemonFinalTask::fn_27_38A164(int index) {
-    m_object->setAnimName(&s_pokemonFinalAnims[index], true);
+    m_object[0]->setAnimName(&s_pokemonFinalAnims[index], true);
 }

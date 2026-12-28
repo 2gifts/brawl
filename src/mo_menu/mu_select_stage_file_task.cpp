@@ -14,7 +14,7 @@
 // table of the stages on the pages of the stage selection.
 
 // gfCollectionIO::isDropReady()
-extern "C" int fn_800390C8(gfCollectionIO* io);
+extern "C" int isDropReady__14gfCollectionIOCFv(gfCollectionIO* io);
 
 // nteSection: constructor, setSection and destructor (in the main module).
 
@@ -309,7 +309,7 @@ int muSelectStageFileTask::isDropReady() {
     if (m_state != State_Idle) {
         return 0;
     }
-    return fn_800390C8(m_io);
+    return isDropReady__14gfCollectionIOCFv(m_io);
 }
 
 int muSelectStageFileTask::mainStepDevNotReady(muSelectStageFileTask* task) {

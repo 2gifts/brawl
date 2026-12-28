@@ -71,9 +71,8 @@ struct soCollisionShieldGroupDataFlags {
     u32 m_flagsWord;
 };
 
-// TODO(wave10): 92%/88%. One mr/lwz scheduling swap remains in each add.
-int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShieldPart>* parts, soCollisionShieldGroupData* data, u32 groupIndex, u32 partStart) {
-    soCollisionShieldGroupDataFlags* group = reinterpret_cast<soCollisionShieldGroupDataFlags*>(data);
+int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShieldPart>* parts, const soCollisionShieldGroupData* data, u32 groupIndex, u32 partStart) {
+    const soCollisionShieldGroupDataFlags* group = reinterpret_cast<const soCollisionShieldGroupDataFlags*>(data);
     int shieldNum = group->m_shieldDataSet.m_size;
     int i;
     soCollisionShieldData* shield;
@@ -94,8 +93,8 @@ int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShiel
     return i;
 }
 
-int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShieldPart>* parts, soCollisionReflectorGroupData* data, u32 groupIndex, u32 partStart) {
-    soCollisionReflectorData* reflector = reinterpret_cast<soCollisionReflectorData*>(data);
+int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShieldPart>* parts, const soCollisionReflectorGroupData* data, u32 groupIndex, u32 partStart) {
+    const soCollisionReflectorData* reflector = reinterpret_cast<const soCollisionReflectorData*>(data);
     float lifeMul, attackLimit, speedMul, attackMul;
     u32 noMBall = reflector->m_isNoMBall;
     attackMul = reflector->m_attackMul;

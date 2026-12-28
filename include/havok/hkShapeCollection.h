@@ -19,5 +19,7 @@ struct hkShapeCollection : hkShape, hkShapeContainer {
     virtual void castRayWithCollector(const hkShapeRayCastInput& input, const hkCdBody& body,
                                       hkShapeRayCastCollector& collector) const;              // 0x20
 
+    virtual hkShapeContainer* getContainer() const;                                            // 0x24
+
     virtual u32 getCollisionFilterInfo(u32 key) const; // 0x44
 };

@@ -554,7 +554,7 @@ Fighter* ftPokeTrainer::getPartner() {
     return g_ftManager->getFighter(m_entryId, -1);
 }
 
-bool ftPokeTrainer::isInclude(float* rect, Vec3f* out) {
+bool ftPokeTrainer::isInclude(float* rect, Vec3f* out) const {
     soModuleAccesser* acc = m_moduleAccesser;
     soGenerateArticleManageModule& articleModule = acc->getGenerateArticleManageModule();
     soArticle* article = articleModule.getArticle(0);

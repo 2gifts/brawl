@@ -469,7 +469,7 @@ void ecEffectWork::set_mdl_texpat(u32 patIndex) {
     unk48->m_anmObjTexPatRes->SetFrame((float)patIndex);
 }
 
-void ecEffectWork::set_mdl_frame(float frame, s8 flags) {
+void ecEffectWork::set_mdl_frame(float frame, int flags) {
     if (unk48 == NULL) {
         return;
     }
@@ -556,7 +556,7 @@ void ecResource::set_file_img(void* image, int size, u32 id) {
     regist(id);
 }
 
-void ecEffectWork::set_mdl_enable_update(bool enable, s8 flags) {
+void ecEffectWork::set_mdl_enable_update(bool enable, int flags) {
     if (unk48 == NULL) {
         return;
     }

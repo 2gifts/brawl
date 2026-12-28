@@ -26,6 +26,7 @@ public:
 extern soDamageEffectorNull g_soDamageEffectorNull;
 
 #include <so/damage/so_damage_transactor_null.h>
+#include <so/so_singleton_holder.h>
 
 inline soDamageModule::~soDamageModule() { }
 
@@ -71,8 +72,7 @@ public:
         return &g_soDamageEffectorNull;
     }
     virtual soDamageTransactor* getTransactor() {
-        static soDamageTransactorNull s_transactor;
-        return &s_transactor;
+        return soSingletonHolder<soDamageTransactorNull>::getInstance();
     }
     virtual bool isReaction() { return false; }
     virtual bool isCatchCut() { return false; }

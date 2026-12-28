@@ -16,7 +16,6 @@
 #include <havok/hkPose.h>
 
 // HYPOTHESIS: the static zero vector of hkVector4.o (copied there during static initialisation).
-extern hkVector4 lbl_80532550;
 
 void phIkTwoJointSolver::SetupInfo::init() {
     unk00 = -1;
@@ -29,8 +28,8 @@ void phIkTwoJointSolver::SetupInfo::init() {
     unk20[1] = 1.0f;
     unk20[2] = 1.0f;
     unk20[3] = 1.0f;
-    unk30 = lbl_80532550;
-    unk40 = lbl_80532550;
+    unk30 = hkVector4Zero;
+    unk40 = hkVector4Zero;
     unk50[0] = 3.1415927f;
     unk50[1] = 3.1415927f;
     unk58[0] = 5.0f;
@@ -38,36 +37,6 @@ void phIkTwoJointSolver::SetupInfo::init() {
 }
 
 void phIkTwoJointSolver::init() {}
-
-void phIkTwoJointSolver::setSolverParamData(const f32* param) {
-    f32 cos0 = cos(0.017453292f * param[0]);
-    f32 angle1 = 0.017453292f * param[1];
-    m_cosAngle0 = cos0;
-    m_cosAngle1 = cos(angle1);
-    unk38 = 1.0f;
-    unk3C = 1.0f;
-    m_param68[0] = param[4];
-    m_param68[1] = param[5];
-    m_param[0] = 0.017453292f * param[6];
-    m_param[1] = 0.017453292f * param[7];
-}
-
-bool phIkTwoJointSolver::isHaveNodeFromhkIndex(int hkIndex) const {
-    if (hkIndex == m_hkIndex[0] || hkIndex == m_hkIndex[1] || hkIndex == m_hkIndex[2] || hkIndex == m_hkIndex[3]) {
-        return true;
-    }
-    return false;
-}
-
-void phIkTwoJointSolver::savedParam() {
-    m_savedParam[0] = m_param[0];
-    m_savedParam[1] = m_param[1];
-}
-
-void phIkTwoJointSolver::applyParam() {
-    m_param[0] = m_savedParam[0];
-    m_param[1] = m_savedParam[1];
-}
 
 // Reciprocal square root (estimate plus one Newton step, +infinity for x <= 0) in the order the ph units use.
 static inline hkReal phIkSqrtInverse(hkReal x) {
@@ -326,6 +295,36 @@ extern "C" void fn_80098E14(phIkTwoJointSolver* self, hkPose* pose) {
     setup.m_eyePositionLS = eye;
     setup.m_limitAngle = self->m_param[1];
     hkLookAtIkSolver::solve(setup, target, self->unk38, *endBone);
+}
+
+void phIkTwoJointSolver::setSolverParamData(const f32* param) {
+    f32 cos0 = cos(0.017453292f * param[0]);
+    f32 angle1 = 0.017453292f * param[1];
+    m_cosAngle0 = cos0;
+    m_cosAngle1 = cos(angle1);
+    unk38 = 1.0f;
+    unk3C = 1.0f;
+    m_param68[0] = param[4];
+    m_param68[1] = param[5];
+    m_param[0] = 0.017453292f * param[6];
+    m_param[1] = 0.017453292f * param[7];
+}
+
+bool phIkTwoJointSolver::isHaveNodeFromhkIndex(int hkIndex) const {
+    if (hkIndex == m_hkIndex[0] || hkIndex == m_hkIndex[1] || hkIndex == m_hkIndex[2] || hkIndex == m_hkIndex[3]) {
+        return true;
+    }
+    return false;
+}
+
+void phIkTwoJointSolver::savedParam() {
+    m_savedParam[0] = m_param[0];
+    m_savedParam[1] = m_param[1];
+}
+
+void phIkTwoJointSolver::applyParam() {
+    m_param[0] = m_savedParam[0];
+    m_param[1] = m_savedParam[1];
 }
 
 // updateInsideStepDir: the y axis of node m_hkIndex[2] in model space, normalized, flipped in mode 1.

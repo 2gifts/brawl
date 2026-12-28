@@ -81,54 +81,6 @@ extern u8 lbl_8059DC08;
 extern u8 lbl_8059DC09;
 extern phInterface* lbl_8049DEC8[9];
 
-// ph2ndary2Controller: pair of ph2ndaryController objects created through phInterface.
-ph2ndary2Controller::ph2ndary2Controller(void* a, void* b) {
-    m_controller[0] = nullptr;
-    m_controller[1] = nullptr;
-    unk08[0] = 0;
-    unk08[1] = 0;
-    unk08[2] = 0;
-    m_controller[0] = phInterface::get2ndaryController(a, 0, 0);
-    m_controller[1] = phInterface::get2ndaryController(b, 0, 0);
-    m_controller[0]->m_active = 1;
-    m_controller[1]->m_active = 1;
-}
-
-ph2ndary2Controller::~ph2ndary2Controller() {
-    delete m_controller[0];
-    m_controller[0] = nullptr;
-    delete m_controller[1];
-    m_controller[1] = nullptr;
-}
-
-// Builds the controller's node lines from the owner model (ph_2ndary_container.o).
-class ph2ndaryContainer {
-public:
-    ph2ndaryContainer(void* owner, ph2ndaryController* controller);
-};
-
-extern ph2ndaryController* lbl_805A0268;
-
-ph2ndaryController::ph2ndaryController(void* owner, int a, int b)
-    : unk0C(0), unk0D(0), unk0E(0), unk0F(0), unk10(0), unk11(0), unk14(0.0f), unk18(1.0f), unk1C(0), unk20(0), unk24(-1),
-      unk28(b), unk2C(-1), unk30(0), unk34(0), unk38(a), m_gravity(1.0f), m_active(0), unk41(0), unk42(0), unk43(0),
-      m_lastVelocity(Vec3f(0.0f, 0.0f, 0.0f)), unk50(0.0f), unk54(0), unk55(0), unk56(0), unk57(0), unk58(0),
-      unk59(0), unk5A(0), unk5B(0), m_winding(0), unk5D(0), unk5E(0), unk60(0.0f), unk64(0), m_waver(0), m_sleep(0),
-      unkC9(0), m_awake(0), m_awakeIndex(0),
-      unkE8(0), unkE9(0), m_weaponScale(1.0f) {
-    lbl_8049DEC8[0]->create2ndaryWorld();
-    ph2ndaryContainer container(owner, this);
-    if (lbl_805A0268 == nullptr) {
-        lbl_805A0268 = this;
-    }
-    PSMTXIdentity(m_vectorMtx1);
-    PSMTXIdentity(m_vectorMtx2);
-}
-
-void ph2ndaryController::calacCallBackTimingCFor2ndary(int matrices, int scnMdl, int divisor, int a) {
-    ph2ndaryMain((nw4r::math::MTX34*)matrices, (nw4r::g3d::ScnMdl*)scnMdl, a, 0, -1, divisor);
-}
-
 extern "C" void fn_8003E5B4(Matrix* mtx);
 extern "C" void fn_80082130(ph2ndaryLine* line);
 extern "C" void fn_8008674C(ph2ndaryWorld* self, const Vec2f* a, const Vec2f* b);
@@ -172,6 +124,208 @@ static inline void setLineMatrices(ph2ndaryController* self, nw4r::math::MTX34* 
             self->m_lines[i]->unk58 = self->m_lines[i]->unk40;
         }
     }
+}
+
+extern u8 lbl_8059DC00;
+extern u8 lbl_8059DBFA;
+extern const f32 lbl_8059DBFC;
+extern "C" void fn_80086694(ph2ndaryWorld* self, const nw4r::math::VEC3* position, const f32* radius);
+extern "C" int fn_80086AC0(ph2ndaryWorld* self, ph2ndaryLine* line, u8 weaponType);
+extern "C" void fn_8009BC34(nw4r::math::MTX34* out, nw4r::math::VEC3 axis, const f32& angle);
+// ph2ndary2Controller: pair of ph2ndaryController objects created through phInterface.
+ph2ndary2Controller::ph2ndary2Controller(void* a, void* b) {
+    m_controller[0] = nullptr;
+    m_controller[1] = nullptr;
+    unk08[0] = 0;
+    unk08[1] = 0;
+    unk08[2] = 0;
+    m_controller[0] = phInterface::get2ndaryController(a, 0, 0);
+    m_controller[1] = phInterface::get2ndaryController(b, 0, 0);
+    m_controller[0]->m_active = 1;
+    m_controller[1]->m_active = 1;
+}
+
+ph2ndary2Controller::~ph2ndary2Controller() {
+    delete m_controller[0];
+    m_controller[0] = nullptr;
+    delete m_controller[1];
+    m_controller[1] = nullptr;
+}
+
+namespace jj_8008AD64 {
+typedef unsigned char u8;
+
+struct Item { char pad[0x1d4]; float val; };
+struct Obj {
+    Item** items;
+    int count;
+    char pad[0x4];
+    u8 unkC;
+    char pad2[0x54 - 0xd];
+    u8 unk54;
+};
+struct Self {
+    Obj* a;
+    Obj* b;
+    u8 unk8;
+    u8 unk9;
+    u8 unkA;
+};
+
+
+// TODO: clean up, give variables real names
+extern "C" void fn_8008AD64(Self* self) {
+    if (self->unk8 == 0) {
+        if (self->unkA == 0) {
+            phInterface::copy2ndaryMatrix((ph2ndaryController*)self->a, (ph2ndaryController*)self->b);
+            float lo = 0.5f;
+            float hi = 0.6f;
+            for (int i = 0; i < self->b->count; i++) {
+                self->b->items[i]->val = lo +
+                    ((float)i * (hi - lo)) / (float)self->b->count;
+            }
+        } else {
+            phInterface::copy2ndaryMatrix2((ph2ndaryController*)self->a, (ph2ndaryController*)self->b);
+        }
+        self->b->unk54 = 1;
+    } else if (self->unkA == 0) {
+        phInterface::copy2ndaryMatrix((ph2ndaryController*)self->b, (ph2ndaryController*)self->a);
+    } else {
+        phInterface::copy2ndaryMatrix2((ph2ndaryController*)self->b, (ph2ndaryController*)self->a);
+    }
+    self->unk8 ^= 1;
+    self->a->unkC = 0;
+    self->b->unkC = 0;
+}
+}
+
+// Builds the controller's node lines from the owner model (ph_2ndary_container.o).
+class ph2ndaryContainer {
+public:
+    ph2ndaryContainer(void* owner, ph2ndaryController* controller);
+};
+
+extern ph2ndaryController* lbl_805A0268;
+
+ph2ndaryController::ph2ndaryController(void* owner, int a, int b)
+    : unk0C(0), unk0D(0), unk0E(0), unk0F(0), unk10(0), unk11(0), unk14(0.0f), unk18(1.0f), unk1C(0), unk20(0), unk24(-1),
+      unk28(b), unk2C(-1), unk30(0), unk34(0), unk38(a), m_gravity(1.0f), m_active(0), unk41(0), unk42(0), unk43(0),
+      m_lastVelocity(Vec3f(0.0f, 0.0f, 0.0f)), unk50(0.0f), unk54(0), unk55(0), unk56(0), unk57(0), unk58(0),
+      unk59(0), unk5A(0), unk5B(0), m_winding(0), unk5D(0), unk5E(0), unk60(0.0f), unk64(0), m_waver(0), m_sleep(0),
+      unkC9(0), m_awake(0), m_awakeIndex(0),
+      unkE8(0), unkE9(0), m_weaponScale(1.0f) {
+    lbl_8049DEC8[0]->create2ndaryWorld();
+    ph2ndaryContainer container(owner, this);
+    if (lbl_805A0268 == nullptr) {
+        lbl_805A0268 = this;
+    }
+    PSMTXIdentity(m_vectorMtx1);
+    PSMTXIdentity(m_vectorMtx2);
+}
+
+// TODO: clean up, give variables real names
+namespace jj_8008B00C {
+extern "C" void __dl__FPv(void*);
+extern "C" void removeConstraintArray__13ph2ndaryWorldFPv(void*, void*);
+extern "C" void* __dt__12ph2ndaryLineFv(void*, int);
+extern "C" void* getArray2ndaryController__11phInterfaceFv(void*);
+extern "C" void delete2ndaryWorld__11phInterfaceFv(void*);
+extern "C" void delete2ndaryController__11phInterfaceFv(void*);
+extern "C" void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
+extern "C" void* lbl_8049DEC8[3];
+extern "C" void* s_instance__14hkThreadMemory;
+struct Mgr { char pad[0x58]; void* f58; };
+struct Obj { char pad[0x1fc]; void** data; int size; };
+struct Array {
+    void** data; int size; unsigned int raw;
+    unsigned int rawValue() const { return raw; }
+};
+struct Self { Array a; char pad1[0xcc - sizeof(Array)]; Array b; Array c; };
+struct Reg {
+    void** data; int size; unsigned int raw;
+    int sizeValue() const { return size; }
+    unsigned int rawValue() const { return raw; }
+};
+extern "C" Self* __dt__18ph2ndaryControllerFv(Self* self, int flag) {
+    if (self) {
+        Obj* obj; int j; int off; int joff; int i;
+        off = 0;
+        void* x = ((Mgr*)lbl_8049DEC8[0])->f58;
+        void* t = x ? x : 0;
+        if (t) { removeConstraintArray__13ph2ndaryWorldFPv(t, self); }
+        i = 0;
+        off = 0;
+        while (i < self->a.size) {
+            obj = *(Obj**)((char*)self->a.data + off);
+            if (obj) {
+                j = 0; joff = 0;
+                while (j < obj->size) {
+                    void* p = *(void**)((char*)obj->data + joff);
+                    if (p) {
+                        if (p) { __dl__FPv(p); }
+                        *(void**)((char*)obj->data + joff) = 0;
+                    }
+                    joff += 4; j++;
+                }
+            }
+            __dt__12ph2ndaryLineFv(*(void**)((char*)self->a.data + off), 1);
+            i++;
+            *(void**)((char*)self->a.data + off) = 0;
+            off += 4;
+        }
+        if (!(self->b.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 2, 0x15);
+        }
+        self->b.data = 0; self->b.size = 0;
+        self->b.raw = (self->b.raw & 0x40000000) | 0x80000000;
+        if (!(self->c.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->c.data, self->c.rawValue() & 0x3fffffff, 0x15);
+        }
+        self->c.data = 0; self->c.size = 0;
+        self->c.raw = (self->c.raw & 0x40000000) | 0x80000000;
+        if (!(self->a.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
+        }
+        self->a.data = 0; self->a.size = 0;
+        self->a.raw = (self->a.raw & 0x40000000) | 0x80000000;
+        Reg* reg = (Reg*)getArray2ndaryController__11phInterfaceFv(lbl_8049DEC8[0]);
+        int index = 0;
+        int byteOffset = 0;
+        for (int j = 0; j < reg->size; j++, index++) {
+            if (*(void**)((char*)reg->data + byteOffset) == (void*)self) {
+                if (reg->sizeValue() == 1) {
+                    if (!(reg->raw & 0x80000000)) {
+                        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, reg->data, reg->rawValue() << 2, 0x15);
+                    }
+                    reg->data = 0; reg->size = 0;
+                    reg->raw = (reg->raw & 0x40000000) | 0x80000000;
+                } else {
+                    reg->size--;
+                    reg->data[index] = reg->data[reg->size];
+                }
+                break;
+            }
+            byteOffset += 4;
+        }
+        delete2ndaryWorld__11phInterfaceFv(lbl_8049DEC8[0]);
+        delete2ndaryController__11phInterfaceFv(lbl_8049DEC8[0]);
+        if ((unsigned int)self + 0xd8 != 0 && !(self->c.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->c.data, self->c.rawValue() & 0x3fffffff, 0x15);
+        }
+        if ((unsigned int)self + 0xcc != 0 && !(self->b.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 2, 0x15);
+        }
+        if (self != 0 && !(self->a.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
+        }
+        if (flag > 0) { __dl__FPv(self); }
+    }
+    return self;
+}
+}
+
+void ph2ndaryController::calacCallBackTimingCFor2ndary(int matrices, int scnMdl, int divisor, int a) {
+    ph2ndaryMain((nw4r::math::MTX34*)matrices, (nw4r::g3d::ScnMdl*)scnMdl, a, 0, -1, divisor);
 }
 
 // One frame of the secondary motion: takes the node matrices over, moves the lines and writes them back.
@@ -880,6 +1034,14 @@ void ph2ndaryController::setUndispNode(nw4r::g3d::ScnMdl* scnMdl) {
     }
 }
 
+void ph2ndary2Controller::setUndispNode(nw4r::g3d::ScnMdl* scnMdl) {
+    u32 nodes[200];
+    int count = get2ndaryUndispNode(nodes, scnMdl->m_resMdl);
+    if (count != 0) {
+        nwSMSetNodeVisibility(scnMdl, count, nodes, false);
+    }
+}
+
 int ph2ndaryController::get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMdl) {
     int count = 0;
     if (!unk0D) {
@@ -1049,11 +1211,6 @@ int ph2ndary2Controller::get2ndaryUndispNodeSamus(ph2ndaryController* controller
     return total;
 }
 
-extern u8 lbl_8059DC00;
-extern u8 lbl_8059DBFA;
-extern const f32 lbl_8059DBFC;
-extern "C" void fn_80086694(ph2ndaryWorld* self, const nw4r::math::VEC3* position, const f32* radius);
-extern "C" int fn_80086AC0(ph2ndaryWorld* self, ph2ndaryLine* line, u8 weaponType);
 
 // Puts the last line at its node and looks for a collision there: unk59 becomes 2 for a side hit, 1 for a ground hit.
 void ph2ndaryController::setLastNodeHit(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
@@ -1104,7 +1261,7 @@ void ph2ndaryController::setLastNodeHit(nw4r::math::MTX34* matrices, nw4r::g3d::
 void ph2ndaryController::initCallBack(const nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
     for (int i = 0; i < m_lines.getSize(); i++) {
         const char* name = m_lines[i]->m_nodeName;
-        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[1] : 0;
+        u8 enabled = lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[1] : 0;
         if (enabled) {
             nw4r::g3d::ResNode node = resMdl.GetResNode(name);
             m_lines[i]->m_id = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
@@ -1180,6 +1337,235 @@ u32 ph2ndaryController::getWeaponStartID(int index) {
     return m_lines[size - 1]->m_id;
 }
 
+// TODO: clean up, give variables real names
+namespace jj_8008F3E0 {
+
+struct Node {
+    char pad0[0xb0];
+    float value;
+    char padb4[0x110];
+    u8 marked;
+    char pad1c5[3];
+    nw4r::math::VEC3 first;
+    char pad1d4[4];
+    nw4r::math::VEC3 second;
+};
+struct Object {
+    Node** nodes;
+    int count;
+    char pad08[4];
+    u8 flag0c;
+    char pad0d;
+    u8 flag0e;
+    char pad0f[0x11];
+    u8 mode;
+    char pad21[0x21];
+    u8 active;
+    u8 saved;
+    char pad44[0x13];
+    u8 state;
+    char pad58[4];
+    u8 flag5c;
+    u8 flag5d;
+    u8 flag5e;
+    char pad5f;
+    float value;
+    char pad64[4];
+    char matrix1[0x30];
+    char matrix2[0x30];
+    char padc8[0x20];
+    u8 flage8;
+};
+struct Context {
+    Object* a;
+    Object* b;
+    u8 flag8, flag9, flaga;
+};
+extern "C" {
+void fn_8008AD64(Context*);
+void fn_80091F28(Object*);
+
+int getWeaponLineCount__18ph2ndaryControllerFv(Object*);
+void fn_80095990(Object*, int*);
+void PSMTXIdentity(void*);
+void PSMTXTransApply(void*, void*, float, float, float);
+extern "C" u8 lbl_8059DC01, lbl_8059DC02, lbl_8059DC03, lbl_8059DC04, lbl_8059DC05, lbl_8059DC06, lbl_8059DC07;
+}
+static inline void clearObject(Object* o) {
+    for (int i = 0; i < o->count; i++) o->nodes[i]->marked = 0;
+    o->flag5c = 0;
+}
+static inline void clearMarks(Context* self) {
+    if (self->a->flag5c || self->b->flag5c) {
+        clearObject(self->a);
+        if (self->b) clearObject(self->b);
+        Object* a = self->a;
+        a->flag5c = 0;
+        a->flag5d = 0;
+        Object* b = self->b;
+        b->flag5c = 0;
+        b->flag5d = 0;
+    }
+}
+// TODO: clean up, give variables real names
+static inline void resetSecond(Object* o) {
+    for (int i = 0; i < o->count; i++)
+        o->nodes[i]->second = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+}
+// TODO: clean up, give variables real names
+static inline void resetFirst(Object* o) {
+    for (int i = 0; i < o->count; i++)
+        o->nodes[i]->first = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+}
+// TODO: clean up, give variables real names
+static inline void setMatrices(Object* target, nw4r::math::VEC3 v1, nw4r::math::VEC3 v2) {
+    char m[0x30];
+    PSMTXIdentity(m);
+    PSMTXTransApply(m, target->matrix1, v1.x, v1.y, v1.z);
+    PSMTXTransApply(m, target->matrix2, v2.x, v2.y, v2.z);
+}
+// TODO: clean up, give variables real names
+static inline void restore(Object* o) {
+    for (int i = 1; i < o->count; i++) {
+        if (0.0f == o->nodes[i]->value)
+            o->nodes[i]->value = o->value;
+    }
+    o->flag0c = 0;
+    o->flage8 = 0;
+}
+
+// TODO: clean up, give variables real names
+extern "C" void fn_8008F3E0(Context* self, int mode) {
+    Object* o = self->a;
+    if (!o) return;
+    if (mode == 2) {
+        Object* other = self->b;
+        int state = o->state;
+        int kind;
+        if (other && !o->mode && !other->mode) {
+            if (state == 8) kind = 3;
+            else kind = 6;
+        } else if (state == 0) {
+            if (o->flag5c) kind = 4;
+            else kind = 0;
+        } else if (state == 4) {
+            if (o->flag5c) kind = 5;
+            else kind = 1;
+        } else if (state == 5) {
+            kind = 2;
+        } else if (state == 6) {
+            if (o->flag5c) kind = 5;
+            else kind = 1;
+        } else if (state == 7) {
+            kind = 6;
+        } else if (state == 9) {
+            kind = 7;
+        } else {
+            kind = 3;
+            if (state == 10) kind = 8;
+        }
+        if (kind == 6 || state == 8) {
+            o->saved = o->active;
+            self->flag9 = 1;
+            self->flag8 = 0;
+            self->flaga = 1;
+            self->a->flag0e = 1;
+            __memcpy(&self->a->mode, &lbl_8059DC01, sizeof(u8));
+        } else if (other) {
+            fn_8008AD64(self);
+            fn_80091F28(self->b);
+        }
+        clearMarks(self);
+    } else if (mode == 1) {
+        resetSecond(o);
+        resetFirst(self->a);
+        if (self->b) {
+            if ((int)self->a->state == 5) {
+                fn_8008AD64(self);
+            } else {
+                fn_80091F28(self->a);
+                self->a->state = 4;
+                if (self->b) self->b->state = 5;
+            }
+        }
+        clearMarks(self);
+    } else if (mode == 0) {
+        restore(o);
+        restore(self->b);
+        self->flag8 = 0;
+        resetSecond(self->a);
+        resetFirst(self->a);
+        if ((int)self->a->state == 8) self->a->flag0e = 1;
+        self->a->state = 0;
+        if (self->b) self->b->state = 0;
+        clearMarks(self);
+    } else if (mode == 8) {
+        resetSecond(o);
+        resetFirst(self->a);
+        if (self->b) {
+            if ((int)self->a->state == 5) {
+                fn_8008AD64(self);
+            } else {
+                ((ph2ndaryController*)self->a)->setWeaponFallWire();
+                fn_80091F28(self->a);
+                self->a->state = 10;
+                if (self->b) self->b->state = 5;
+            }
+        }
+        clearMarks(self);
+    } else if (mode == 7) {
+        restore(o);
+        restore(self->b);
+        self->flag8 = 0;
+        resetSecond(self->a);
+        resetFirst(self->a);
+        setMatrices(self->a,
+            nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
+            nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
+        if ((int)self->a->state == 8) self->a->flag0e = 1;
+        self->a->state = 9;
+        if (self->b) self->b->state = 0;
+        clearMarks(self);
+        __memcpy(&self->a->mode, &lbl_8059DC02, sizeof(u8));
+        if (self->b) self->b->mode = lbl_8059DC03;
+    } else if (mode == 3) {
+        if ((int)o->state == 5) {
+            if (self->b) fn_8008AD64(self);
+            clearMarks(self);
+        }
+        self->a->state = 8;
+        __memcpy(&self->a->mode, &lbl_8059DC04, sizeof(u8));
+        if (self->b) self->b->mode = lbl_8059DC05;
+    } else if (mode == 6) {
+        o->mode = lbl_8059DC06;
+        if (self->b) self->b->mode = lbl_8059DC07;
+    } else if (mode == 4) {
+        if (!o->flag5c) {
+            o->flag5e = o->count - o->saved;
+            int n = o->flag5e;
+            fn_80095990(o, &n);
+            o->flag5c = 1;
+            if (self->b) {
+                u8 count = getWeaponLineCount__18ph2ndaryControllerFv(self->b);
+                Object* b = self->b;
+                b->flag5e = count;
+                int n2 = count;
+                fn_80095990(b, &n2);
+                b->flag5c = 1;
+            }
+        }
+    } else if (mode == 5) {
+        if (o->flag5c || self->b->flag5c) {
+            clearObject(o);
+            if (self->b) clearObject(self->b);
+        }
+        Object* b = self->b;
+        b->flag5c = 1;
+        b->flag5d = 0;
+    }
+}
+}
+
 void ph2ndaryController::setLastVelocity(const Vec3f* velocity, int lineIndex, u8 a) {
     m_active = 1;
     unk41 = 0;
@@ -1207,103 +1593,249 @@ void ph2ndaryController::setLastVelocity(const Vec3f* velocity, int lineIndex, u
     unk20 = lbl_8059DC08;
 }
 
-void ph2ndaryController::setWeaponType(int type) {
-    unkE9 = 1;
-    m_active = type;
-    Vec3f zero(0.0f, 0.0f, 0.0f);
-    m_lastVelocity = zero;
-    unk56 = 0;
-    unk50 = 0.0f;
-    if (m_active == 2) {
-        unk41 = 0;
-        PSMTXIdentity(m_vectorMtx1);
-        PSMTXIdentity(m_vectorMtx2);
-        unk57 = 0;
-        unk43 = m_lines.getSize();
-        unk42 = m_lines.getSize();
-        unk59 = 0;
-        unkE8 = 1;
-    } else {
-        unk43 = 0;
-        unk42 = 0;
-        unk57 = 0;
-        unk59 = 0;
-    }
-    unk30 = m_lines.getSize() - 1;
-}
-
-void ph2ndaryController::set2Vector(const Vec3f* first, const Vec3f* second) {
-    Mtx mtx;
-    PSMTXIdentity(mtx);
-    PSMTXTransApply(mtx, m_vectorMtx1, first->m_x, first->m_y, first->m_z);
-    PSMTXTransApply(mtx, m_vectorMtx2, second->m_x, second->m_y, second->m_z);
-}
-
-void ph2ndaryController::resetWinding() {
-    for (int i = 0; i < m_lines.getSize(); i++) {
-        m_lines[i]->m_winding = 0;
-    }
-    m_winding = 0;
-}
-
-void ph2ndaryController::setAwake(bool awake, u32 lineId) {
-    if (awake) {
-        if (!unk0D) {
-            m_awake = 0;
-            return;
-        }
-        int i;
-        m_awakeIndex = 0;
-        for (i = 0; i < m_lines.getSize(); i++) {
-            if (lineId == m_lines[i]->m_id) {
-                m_awakeIndex = i;
-                break;
-            }
-        }
-        if (i == m_lines.getSize()) {
-            m_awake = 0;
-            return;
-        }
-    }
-    m_awake = awake;
-}
-
-void ph2ndaryController::setSleep(bool sleep) {
-    if (!unk20) {
+// Moves the lines with the first one and pays them out along m_lastVelocity: unk50 is the length still to lay out, unk43
+// the number of lines already out. While winding, the lines are only carried along.
+void ph2ndaryController::lastNodeMove() {
+    using namespace nw4r::math;
+    MTX34 zero;
+    MTX34 identity;
+    MTX34 mtx;
+    MTX34 own;
+    MTX34 trans;
+    MTX34 rot;
+    MTX34 turn;
+    MTX34 shifted;
+    MTX34 shiftSource;
+    MTX34 before;
+    MTX34 wound;
+    MTX34 woundSource;
+    MTX34 carried;
+    MTX34 carriedSource;
+    MTX34 placed;
+    MTX34 placedSource;
+    MTX34 relative;
+    MTX34 current;
+    MTX34 prev;
+    MTX34 inverse;
+    MTX34 turnResult;
+    Vec3f move;
+    Vec3f dir;
+    MTX34Zero(&zero);
+    PSMTXIdentity(identity);
+    if (unk57 >= 1) {
         return;
     }
-    if (sleep && !m_sleep) {
-        for (int i = 0; i < m_sleepFlags.getSize(); i++) {
-            m_sleepFlags[i] = 1;
-        }
+    if (unk30 < unk42) {
+        unk42 = unk30;
     }
-    if (!sleep) {
-        for (int i = 0; i < m_sleepFlags.getSize(); i++) {
-            m_sleepFlags[i] = 0;
-        }
+    int last = unk42;
+    int next = last + 1;
+    if (unk43 >= next) {
+        return;
     }
-    m_sleep = sleep;
-}
-
-bool ph2ndaryController::isHitCollisionLastNode2Pos(u32 mask) {
-    return (m_flags & mask) != 0;
-}
-
-void ph2ndaryController::processDefault() {
-}
-
-void ph2ndaryController::draw() {
-}
-
-bool ph2ndary2Controller::isHitCollisionLastNode2Pos() {
-    return (m_controller[0]->m_flags & 7) != 0;
-}
-
-void ph2ndary2Controller::setUndispNode(nw4r::g3d::ScnMdl* scnMdl) {
-    u32 nodes[200];
-    int count = get2ndaryUndispNode(nodes, scnMdl->m_resMdl);
-    if (count != 0) {
-        nwSMSetNodeVisibility(scnMdl, count, nodes, false);
+    if (unk30 >= next) {
+        last = next;
+    }
+    ph2ndaryWorld* source = lbl_8049DEC8[0]->m_2ndaryWorld;
+    source = source ? source : 0;
+    // BYTES: the reference gives world its register (an inlined getter in the original does the same; its name is unknown).
+    ph2ndaryWorld* const& world = source;
+    for (int i = 1; i < m_lines.getSize(); i++) {
+        m_lines[i]->unk1C = m_lines[i]->unk34;
+        m_lines[i]->unk28 = m_lines[i]->unk40;
+    }
+    VEC3 velocity = *(VEC3*)&m_lastVelocity;
+    own = m_lines[0]->unkDC;
+    phMath::getNWMatrixSeparation(&own, &trans, &rot);
+    VEC3 axisX(1.0f, 0.0f, 0.0f);
+    VEC3 target = velocity;
+    f32 angle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(axisX), &(nw4r::math::VEC3&)nw4r::math::VEC3(target));
+    if ((f32)__fabs(angle) < 3.1101768f) {
+        VEC3 cross;
+        PSVECCrossProduct(axisX, target, cross);
+        fn_8009BC34(&turnResult, cross, angle);
+        turn = turnResult;
+    } else {
+        MTX34RotXYZRad(&turn, 0.0f, 0.0f, angle);
+    }
+    PSMTXConcat(trans, turn, mtx);
+    m_lines[0]->unkDC = mtx;
+    if (m_winding) {
+        if (unk50 >= 0.00001f && (!unk10 || unk1C == 0)) {
+            move = m_lastVelocity;
+            move.normalize();
+            Vec3fScale(&move, &move, -unk50);
+            for (int j = 0; j < unk43; j++) {
+                ph2ndaryLine* line = m_lines[unk30 - j];
+                line->unk34 += *(VEC3*)&move;
+                line->unk40 += *(VEC3*)&move;
+            }
+            unk50 = 0.0f;
+            for (int i = 1; i < m_lines.getSize(); i++) {
+                *(VEC3*)&move = m_lines[i]->unk40 - m_lines[i]->unk28;
+                shiftSource = m_lines[i]->unkDC;
+                PSMTXTransApply(shiftSource, shifted, move.m_x, move.m_y, move.m_z);
+                m_lines[i]->unkDC = shifted;
+            }
+        }
+        *(VEC3*)&move = m_lines[0]->unk34 - m_lines[0]->unk4C;
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            woundSource = m_lines[i]->unkDC;
+            PSMTXTransApply(woundSource, wound, move.m_x, move.m_y, move.m_z);
+            m_lines[i]->unkDC = wound;
+            ph2ndaryLine* line = m_lines[i];
+            line->unk34 += *(VEC3*)&move;
+            line->unk40 += *(VEC3*)&move;
+        }
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            if (m_lines[i]->m_winding && i != m_lines.getSize() - 1) {
+                before = m_lines[i - 1]->unkDC;
+                VEC3 tip;
+                tip = m_lines[i - 1]->unk34;
+                VEC3 root;
+                root = m_lines[i - 1]->unk40;
+                m_lines[i]->unkDC = before;
+                m_lines[i]->unk34 = tip;
+                m_lines[i]->unk40 = root;
+            } else if (0.0f != m_lines[i]->unkB0) {
+                move = m_lastVelocity;
+                move.normalize();
+                Vec3fScale(&move, &move, m_lines[i - 1]->unk80);
+                before = m_lines[i - 1]->unkDC;
+                PSMTXTransApply(before, mtx, move.m_x, move.m_y, move.m_z);
+                m_lines[i]->unkDC = mtx;
+                m_lines[i]->unk40 = m_lines[i - 1]->unk34;
+                move = m_lastVelocity;
+                move.normalize();
+                Vec3fScale(&move, &move, m_lines[i]->unk80);
+                m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&move;
+            }
+        }
+    } else {
+        *(VEC3*)&move = m_lines[0]->unk34 - m_lines[0]->unk4C;
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            carriedSource = m_lines[i]->unkDC;
+            PSMTXTransApply(carriedSource, carried, move.m_x, move.m_y, move.m_z);
+            m_lines[i]->unkDC = carried;
+            ph2ndaryLine* line = m_lines[i];
+            line->unk34 += *(VEC3*)&move;
+            line->unk40 += *(VEC3*)&move;
+            line->unk1C += *(VEC3*)&move;
+            line->unk28 += *(VEC3*)&move;
+        }
+        for (int j = 0; j < unk43; j++) {
+            ph2ndaryLine* line = m_lines[unk30 - j];
+            line->unk34 += (const VEC3&)(m_lastVelocity * unk18);
+            line->unk40 += (const VEC3&)(m_lastVelocity * unk18);
+        }
+        int first = 0;
+        if (unk43 == 0 && 0.0f == unk50) {
+            first = 1;
+            if (!(m_lines.getSize() == 9 && m_lines[8]->unk1F0 == 0x6B)) {
+                *(VEC3*)&move = m_lines[unk30]->unk40 - m_lines[0]->unk40;
+                f32 length;
+                f32 lengthSq = move.m_x * move.m_x + move.m_y * move.m_y + move.m_z * move.m_z;
+                if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+                    length = 0.0f;
+                } else {
+                    length = lengthSq * rsqrtf(lengthSq);
+                }
+                unk50 = length;
+            }
+        }
+        move = m_lastVelocity;
+        move.normalize();
+        f32 speedSq = m_lastVelocity.m_x * m_lastVelocity.m_x + m_lastVelocity.m_y * m_lastVelocity.m_y + m_lastVelocity.m_z * m_lastVelocity.m_z;
+        f32 speed;
+        if ((f32)__fabs(speedSq) <= 1.17549435e-38f) {
+            speed = 0.0f;
+        } else {
+            speed = speedSq * rsqrtf(speedSq);
+        }
+        speed = speed * unk18;
+        unk50 = unk50 + speed;
+        Vec3fScale(&move, &move, unk50);
+        for (;;) {
+            if (unk43 < last) {
+                if (unk50 < m_lines[unk30 - unk43]->unk80) {
+                    dir = m_lastVelocity;
+                    dir.normalize();
+                    Vec3f advance = dir * speed;
+                    ph2ndaryLine*& line = m_lines[unk30 - unk43];
+                    Vec3fScale(&dir, &dir, line->unk80);
+                    if (unk43 == 0) {
+                        if (first) {
+                            line->unk34 += *(VEC3*)&move;
+                        } else {
+                            line->unk34 += *(VEC3*)&advance;
+                        }
+                        m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                    } else {
+                    line->unk34 = m_lines[unk30 - unk43 + 1]->unk40;
+                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                    }
+                    break;
+                }
+                dir = m_lastVelocity;
+                dir.normalize();
+                Vec3f advance = dir * speed;
+                Vec3fScale(&dir, &dir, m_lines[unk30 - unk43]->unk80);
+                if (unk43 == 0) {
+                    m_lines[unk30 - unk43]->unk34 += *(VEC3*)&advance;
+                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                } else {
+                    m_lines[unk30 - unk43]->unk34 = m_lines[unk30 - unk43 + 1]->unk40;
+                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                }
+                unk50 -= m_lines[unk30 - unk43]->unk80;
+                move = m_lastVelocity;
+                move.normalize();
+                Vec3fScale(&move, &move, unk50);
+                unk43++;
+                if (unk43 >= last) {
+                    *(VEC3*)&move = m_lines[unk30 - unk43]->unk34 - m_lines[unk30 - unk43 + 1]->unk40;
+                    for (int j = 0; j < unk43; j++) {
+                        ph2ndaryLine* line = m_lines[unk30 - j];
+                        line->unk34 += *(VEC3*)&move;
+                        line->unk40 += *(VEC3*)&move;
+                    }
+                    unk50 = 0.0f;
+                    break;
+                }
+            }
+        }
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            if (m_waver && i > unk30 - unk43) {
+                m_lines[i]->unk1EC -= world->getSamusRandomAccel(m_lines[i]->unk1EC, 1.0f, 1.0f);
+                m_lines[i]->unk34.y += m_lines[i]->unk1EC;
+                *(VEC3*)&move = m_lines[i]->unk34 - m_lines[i]->unk40;
+                move.normalize();
+                Vec3fScale(&move, &move, m_lines[i]->unk80);
+                m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&move;
+                if (i != m_lines.getSize() - 1) {
+                    m_lines[i + 1]->unk40 = m_lines[i]->unk34;
+                }
+            }
+            *(VEC3*)&move = m_lines[i]->unk40 - m_lines[0]->unk40;
+            placedSource = m_lines[0]->unkDC;
+            PSMTXTransApply(placedSource, placed, move.m_x, move.m_y, move.m_z);
+            m_lines[i]->unkDC = placed;
+        }
+        if (unk43 >= last) {
+            unk5A = 3;
+            unk43 = unk42 + 1;
+        }
+        for (int i = 0; i < m_lines.getSize(); i++) {
+            if (i == 0) {
+                relative = identity;
+            } else {
+                prev = m_lines[i - 1]->unkDC;
+                PSMTXInverse(prev, inverse);
+                current = m_lines[i]->unkDC;
+                PSMTXConcat(inverse, current, relative);
+            }
+            m_lines[i]->unk16C = relative;
+        }
     }
 }
 
@@ -1338,221 +1870,167 @@ void ph2ndaryController::setWeaponFallWire() {
     unk43 = m_lines.getSize();
 }
 
-void ph2ndaryController::setPower(int index, const nw4r::math::VEC3* power) {
-    nw4r::math::VEC3 p = *power;
-    for (int i = index; i >= 0; i--) {
-        ph2ndaryLine* line = m_lines[i];
-        line->unk1C8 += p;
-        Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, line->unk1D4);
-    }
-    p.x = power->x;
-    p.y = power->y;
-    p.z = power->z;
-    Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, m_lines[index]->unk1D4);
-    for (int i = index + 1; i < m_lines.getSize(); i++) {
-        ph2ndaryLine* line = m_lines[i];
-        line->unk1C8 += p;
-        Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, line->unk1D4);
-    }
-}
+namespace jj_80091F28 {
 
-void ph2ndaryController::initNode(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
-    if (unk20) {
-        if (!unk0F) {
-            ph2ndaryWorld* world = lbl_8049DEC8[0]->m_2ndaryWorld;
-            unk24 = (world ? world : 0)->addConstraintArray(this, &lbl_8059DC09);
-            unk0F = 1;
-        }
-        if (!unk0D) {
-            initCallBack(matrices, resMdl);
-            unk0D = 1;
-        }
-        if (unk0E) {
-            int i = 0;
-            if (m_lines.getSize() > 0) {
-                for (; i < m_lines.getSize(); i++) {
-                    nw4r::g3d::ResNode node = resMdl.GetResNode(m_lines[i]->m_id);
-                    u32 index = node.IsValid() ? node.ptr()->m_id : 0;
-                    m_lines[i]->unkDC = matrices[index];
-                    m_lines[i]->updateMatrixForMyPosture();
-                }
-            }
-            unk0E = 0;
-        }
-    }
-}
 
-// Turns the line before the last weapon line towards position (HYPOTHESIS: the hand) and writes its matrix back to the
-// node; returns whether the turned tip stays within limit of position.
-bool ph2ndaryController::applyFeedback(f32 limit, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
-    ph2ndaryLine* line = m_lines[unk43 - 2];
-    Vec3f root;
-    root.m_x = line->unk40.x;
-    root.m_y = line->unk40.y;
-    root.m_z = line->unk40.z;
-    Vec3f tip;
-    tip.m_x = line->unk34.x;
-    tip.m_y = line->unk34.y;
-    tip.m_z = line->unk34.z;
-    Vec3f target;
-    Vec3fSub(&target, position, &root);
-    target.normalize();
-    Vec3f direction;
-    Vec3fSub(&direction, &tip, &root);
-    Vec3f axis;
-    axis.m_x = direction.m_y * target.m_z - direction.m_z * target.m_y;
-    axis.m_y = direction.m_z * target.m_x - direction.m_x * target.m_z;
-    axis.m_z = direction.m_x * target.m_y - direction.m_y * target.m_x;
-    axis.normalize();
-    nw4r::math::QUAT quat;
-    mtQuatRotAxis(&quat, &axis, phMath::getAngleForNW2VectorVerAcos((nw4r::math::VEC3*)&direction, (nw4r::math::VEC3*)&target));
-    Matrix turn;
-    fn_8003E4C0(&turn, &quat);
-    Matrix own(true);
-    ((Matrix*)&line->unkDC)->copy(&own);
-    Vec3f rotation;
-    own.getRotate(&rotation);
-    Vec3f trans = own.getTranslation();
-    Vec3f scale;
-    getScalingFactor(&own, &scale);
-    Matrix rotate(true);
-    fn_8003ECA0(&rotate, rotation.m_x, rotation.m_y, rotation.m_z);
-    Matrix result(true);
-    turn.mul(&rotate, &result);
-    Vec3f angles;
-    result.getRotate(&angles);
-    own.setSRT(scale, angles, trans);
-    line->unkDC = own;
-    nw4r::g3d::ResNode node = resMdl.GetResNode(line->m_id);
-    ((nw4r::math::MTX34*)a)[node.IsValid() ? node.ptr()->m_id : 0] = line->unkDC;
-    direction.normalize();
-    Vec3f end;
-    Vec3fAdd(&end, &trans, &(const Vec3f&)(direction * line->unk84));
-    Vec3f rest = end - *position;
-    f32 lengthSq = rest.m_x * rest.m_x + rest.m_y * rest.m_y + rest.m_z * rest.m_z;
-    f32 length;
-    if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
-        length = 0.0f;
-    } else {
-        length = lengthSq * rsqrtf(lengthSq);
-    }
-    if (length > limit) {
-        return false;
-    }
-    return true;
-}
-
-bool ph2ndary2Controller::applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
-    return m_controller[1]->applyFeedback(scale, a, resMdl, position);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80095990 {
-struct Entry {
-    char pad0[0xB0];
+struct Node {
+    char pad0[0x34];
+    nw4r::math::VEC3 previous;
+    nw4r::math::VEC3 position;
+    char pad4c[0x34];
+    float limit;
+    char pad84[0x2c];
     float value;
-    char padB4[0x110];
-    unsigned char marked;
 };
-struct Context {
-    Entry** entries;
+
+struct Object {
+    Node** nodes;
     int count;
-    char pad8[0x4D];
-    unsigned char reverse;
-    char pad56[6];
+    char pad08[0x3b];
     unsigned char active;
-    unsigned char empty;
+    char pad44[0x11];
+    unsigned char flag;
+    char pad56[0xa];
+    float value;
 };
-extern "C" const float lbl_805A1CA8;
-// TODO: clean up, give variables real names
-extern "C" void fn_80095990(Context* self, int* __restrict count) {
-    switch (self->reverse) {
-    case 0: {
-        self->active = 1;
-        int remaining = *count;
-        for (int i = 0; i < self->count; ++i) {
-            if (remaining > 0) {
-                Entry* entry = self->entries[i];
-                if (lbl_805A1CA8 != entry->value && entry->marked == 0) {
-                    --remaining;
-                    entry->marked = 1;
-                    if (remaining == 0) return;
-                }
-            }
-        }
-        if (remaining == *count) self->empty = 1;
-    break;
-    }
-    default: {
-        self->active = 1;
-        int remaining = *count;
-        for (int i = self->count - 1; i >= 0; --i) {
-            if (remaining > 0) {
-                Entry* entry = self->entries[i];
-                if (lbl_805A1CA8 != entry->value && entry->marked == 0) {
-                    --remaining;
-                    entry->marked = 1;
-                    if (remaining == 0) return;
-                }
-            }
-        }
-        if (remaining == *count) self->empty = 1;
-    }
-    }
-}
-}
-
-namespace jj_8008AD64 {
-typedef unsigned char u8;
-
-struct Item { char pad[0x1d4]; float val; };
-struct Obj {
-    Item** items;
-    int count;
-    char pad[0x4];
-    u8 unkC;
-    char pad2[0x54 - 0xd];
-    u8 unk54;
-};
-struct Self {
-    Obj* a;
-    Obj* b;
-    u8 unk8;
-    u8 unk9;
-    u8 unkA;
-};
-
-extern "C" float lbl_805A1C98;
-extern "C" float lbl_805A1C9C;
 
 // TODO: clean up, give variables real names
-extern "C" void fn_8008AD64(Self* self) {
-    if (self->unk8 == 0) {
-        if (self->unkA == 0) {
-            phInterface::copy2ndaryMatrix((ph2ndaryController*)self->a, (ph2ndaryController*)self->b);
-            float lo = lbl_805A1C98;
-            float hi = lbl_805A1C9C;
-            for (int i = 0; i < self->b->count; i++) {
-                self->b->items[i]->val = lo +
-                    ((float)i * (hi - lo)) / (float)self->b->count;
-            }
-        } else {
-            phInterface::copy2ndaryMatrix2((ph2ndaryController*)self->a, (ph2ndaryController*)self->b);
+extern "C" void fn_80091F28(Object* self) {
+    self->value = self->nodes[1]->value;
+
+    if (self->flag == 0) {
+        for (int i = (int)((unsigned)self->count - self->active - 1U);
+             i >= 0; --i) {
+            self->nodes[i]->value = 0.0f;
         }
-        self->b->unk54 = 1;
-    } else if (self->unkA == 0) {
-        phInterface::copy2ndaryMatrix((ph2ndaryController*)self->b, (ph2ndaryController*)self->a);
     } else {
-        phInterface::copy2ndaryMatrix2((ph2ndaryController*)self->b, (ph2ndaryController*)self->a);
+        if (self->active <= self->count && self->active >= 2) {
+            nw4r::math::VEC3 delta;
+            delta = self->nodes[self->active - 1]->position
+                  - self->nodes[self->active - 2]->position;
+
+            float sq = delta.z * delta.z
+                     + (delta.x * delta.x + delta.y * delta.y);
+            float length;
+            if ((float)fabs(sq) <= 1.17549435e-38f) {
+                length = 0.0f;
+            } else {
+                length = sq * rsqrtf(sq);
+            }
+
+            Node* preceding = self->nodes[self->active - 2];
+            if (length < preceding->limit) {
+                delta = preceding->previous
+                      - self->nodes[self->active - 1]->position;
+                nw4r::math::VEC3Add(
+                    &self->nodes[self->active - 1]->position,
+                    &self->nodes[self->active - 1]->position,
+                    &delta);
+                nw4r::math::VEC3Add(
+                    &self->nodes[self->active - 1]->previous,
+                    &self->nodes[self->active - 1]->previous,
+                    &delta);
+            }
+        }
+
+        int i = self->active;
+        while (i < self->count) {
+            self->nodes[i]->value = 0.0f;
+            ++i;
+        }
     }
-    self->unk8 ^= 1;
-    self->a->unkC = 0;
-    self->b->unkC = 0;
 }
 }
 
+// TODO: clean up, give variables real names
+namespace jj_80092250 {
+extern "C" {
+void getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(void*, void*, void*);
+void PSMTXIdentity(void*);
+void PSMTXTransApply(void*, void*, float, float, float);
+}
 
-extern "C" void fn_8009BC34(nw4r::math::MTX34* out, nw4r::math::VEC3 axis, const f32& angle);
+struct V3 {
+    float x, y, z;
+};
+
+struct Pair {
+    V3 b, a;
+};
+
+struct Blk {
+    unsigned int w[12];
+};
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_80092250(char* self) {
+    Blk blk;
+    float f98[12];
+    float f68[12];
+    float f38[12];
+    Pair v;
+    unsigned int* q;
+    unsigned int* q2;
+    int cnt;
+
+    q = *(unsigned int**)(*(char**)self);
+    blk = *(Blk*)(q + 0x37);
+    getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(&blk, f98, f68);
+
+    cnt = *(int*)(self + 4);
+    q2 = ((unsigned int**)(*(char**)self))[cnt - 1];
+    v.a.x = f98[3];
+    v.a.y = f98[7];
+    v.a.z = f98[11];
+
+    blk = *(Blk*)(q2 + 0x37);
+    getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(&blk, f98, f68);
+
+    v.b.x = f98[3];
+    v.b.y = f98[7];
+    v.b.z = f98[11];
+
+    Pair p = v;
+    PSMTXIdentity(f38);
+    PSMTXTransApply(f38, self + 0x68, p.a.x, p.a.y, p.a.z);
+    PSMTXTransApply(f38, self + 0x98, p.b.x, p.b.y, p.b.z);
+    ((ph2ndaryController*)self)->pos2MoveSub2(1);
+}
+}
+
+void ph2ndaryController::setWeaponType(int type) {
+    unkE9 = 1;
+    m_active = type;
+    Vec3f zero(0.0f, 0.0f, 0.0f);
+    m_lastVelocity = zero;
+    unk56 = 0;
+    unk50 = 0.0f;
+    if (m_active == 2) {
+        unk41 = 0;
+        PSMTXIdentity(m_vectorMtx1);
+        PSMTXIdentity(m_vectorMtx2);
+        unk57 = 0;
+        unk43 = m_lines.getSize();
+        unk42 = m_lines.getSize();
+        unk59 = 0;
+        unkE8 = 1;
+    } else {
+        unk43 = 0;
+        unk42 = 0;
+        unk57 = 0;
+        unk59 = 0;
+    }
+    unk30 = m_lines.getSize() - 1;
+}
+
+void ph2ndaryController::set2Vector(const Vec3f* first, const Vec3f* second) {
+    Mtx mtx;
+    PSMTXIdentity(mtx);
+    PSMTXTransApply(mtx, m_vectorMtx1, first->m_x, first->m_y, first->m_z);
+    PSMTXTransApply(mtx, m_vectorMtx2, second->m_x, second->m_y, second->m_z);
+}
+
+
 
 // Hangs the lines between the two set2Vector points: as many lines as the distance needs are laid from the second point
 // back towards the first, the others stay on the first one; when all lines are in use they start at the first point.
@@ -2079,710 +2557,226 @@ void ph2ndaryController::pos2Connect() {
     }
 }
 
-// Moves the lines with the first one and pays them out along m_lastVelocity: unk50 is the length still to lay out, unk43
-// the number of lines already out. While winding, the lines are only carried along.
-void ph2ndaryController::lastNodeMove() {
-    using namespace nw4r::math;
-    MTX34 zero;
-    MTX34 identity;
-    MTX34 mtx;
-    MTX34 own;
-    MTX34 trans;
-    MTX34 rot;
-    MTX34 turn;
-    MTX34 shifted;
-    MTX34 shiftSource;
-    MTX34 before;
-    MTX34 wound;
-    MTX34 woundSource;
-    MTX34 carried;
-    MTX34 carriedSource;
-    MTX34 placed;
-    MTX34 placedSource;
-    MTX34 relative;
-    MTX34 current;
-    MTX34 prev;
-    MTX34 inverse;
-    MTX34 turnResult;
-    Vec3f move;
-    Vec3f dir;
-    MTX34Zero(&zero);
-    PSMTXIdentity(identity);
-    if (unk57 >= 1) {
-        return;
+void ph2ndaryController::setPower(int index, const nw4r::math::VEC3* power) {
+    nw4r::math::VEC3 p = *power;
+    for (int i = index; i >= 0; i--) {
+        ph2ndaryLine* line = m_lines[i];
+        line->unk1C8 += p;
+        Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, line->unk1D4);
     }
-    if (unk30 < unk42) {
-        unk42 = unk30;
+    p.x = power->x;
+    p.y = power->y;
+    p.z = power->z;
+    Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, m_lines[index]->unk1D4);
+    for (int i = index + 1; i < m_lines.getSize(); i++) {
+        ph2ndaryLine* line = m_lines[i];
+        line->unk1C8 += p;
+        Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, line->unk1D4);
     }
-    int last = unk42;
-    int next = last + 1;
-    if (unk43 >= next) {
-        return;
-    }
-    if (unk30 >= next) {
-        last = next;
-    }
-    ph2ndaryWorld* source = lbl_8049DEC8[0]->m_2ndaryWorld;
-    source = source ? source : 0;
-    // BYTES: the reference gives world its register (an inlined getter in the original does the same; its name is unknown).
-    ph2ndaryWorld* const& world = source;
-    for (int i = 1; i < m_lines.getSize(); i++) {
-        m_lines[i]->unk1C = m_lines[i]->unk34;
-        m_lines[i]->unk28 = m_lines[i]->unk40;
-    }
-    VEC3 velocity = *(VEC3*)&m_lastVelocity;
-    own = m_lines[0]->unkDC;
-    phMath::getNWMatrixSeparation(&own, &trans, &rot);
-    VEC3 axisX(1.0f, 0.0f, 0.0f);
-    VEC3 target = velocity;
-    f32 angle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(axisX), &(nw4r::math::VEC3&)nw4r::math::VEC3(target));
-    if ((f32)__fabs(angle) < 3.1101768f) {
-        VEC3 cross;
-        PSVECCrossProduct(axisX, target, cross);
-        fn_8009BC34(&turnResult, cross, angle);
-        turn = turnResult;
-    } else {
-        MTX34RotXYZRad(&turn, 0.0f, 0.0f, angle);
-    }
-    PSMTXConcat(trans, turn, mtx);
-    m_lines[0]->unkDC = mtx;
-    if (m_winding) {
-        if (unk50 >= 0.00001f && (!unk10 || unk1C == 0)) {
-            move = m_lastVelocity;
-            move.normalize();
-            Vec3fScale(&move, &move, -unk50);
-            for (int j = 0; j < unk43; j++) {
-                ph2ndaryLine* line = m_lines[unk30 - j];
-                line->unk34 += *(VEC3*)&move;
-                line->unk40 += *(VEC3*)&move;
-            }
-            unk50 = 0.0f;
-            for (int i = 1; i < m_lines.getSize(); i++) {
-                *(VEC3*)&move = m_lines[i]->unk40 - m_lines[i]->unk28;
-                shiftSource = m_lines[i]->unkDC;
-                PSMTXTransApply(shiftSource, shifted, move.m_x, move.m_y, move.m_z);
-                m_lines[i]->unkDC = shifted;
-            }
+}
+
+void ph2ndaryController::initNode(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
+    if (unk20) {
+        if (!unk0F) {
+            ph2ndaryWorld* world = lbl_8049DEC8[0]->m_2ndaryWorld;
+            unk24 = (world ? world : 0)->addConstraintArray(this, &lbl_8059DC09);
+            unk0F = 1;
         }
-        *(VEC3*)&move = m_lines[0]->unk34 - m_lines[0]->unk4C;
-        for (int i = 1; i < m_lines.getSize(); i++) {
-            woundSource = m_lines[i]->unkDC;
-            PSMTXTransApply(woundSource, wound, move.m_x, move.m_y, move.m_z);
-            m_lines[i]->unkDC = wound;
-            ph2ndaryLine* line = m_lines[i];
-            line->unk34 += *(VEC3*)&move;
-            line->unk40 += *(VEC3*)&move;
+        if (!unk0D) {
+            initCallBack(matrices, resMdl);
+            unk0D = 1;
         }
-        for (int i = 1; i < m_lines.getSize(); i++) {
-            if (m_lines[i]->m_winding && i != m_lines.getSize() - 1) {
-                before = m_lines[i - 1]->unkDC;
-                VEC3 tip;
-                tip = m_lines[i - 1]->unk34;
-                VEC3 root;
-                root = m_lines[i - 1]->unk40;
-                m_lines[i]->unkDC = before;
-                m_lines[i]->unk34 = tip;
-                m_lines[i]->unk40 = root;
-            } else if (0.0f != m_lines[i]->unkB0) {
-                move = m_lastVelocity;
-                move.normalize();
-                Vec3fScale(&move, &move, m_lines[i - 1]->unk80);
-                before = m_lines[i - 1]->unkDC;
-                PSMTXTransApply(before, mtx, move.m_x, move.m_y, move.m_z);
-                m_lines[i]->unkDC = mtx;
-                m_lines[i]->unk40 = m_lines[i - 1]->unk34;
-                move = m_lastVelocity;
-                move.normalize();
-                Vec3fScale(&move, &move, m_lines[i]->unk80);
-                m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&move;
-            }
-        }
-    } else {
-        *(VEC3*)&move = m_lines[0]->unk34 - m_lines[0]->unk4C;
-        for (int i = 1; i < m_lines.getSize(); i++) {
-            carriedSource = m_lines[i]->unkDC;
-            PSMTXTransApply(carriedSource, carried, move.m_x, move.m_y, move.m_z);
-            m_lines[i]->unkDC = carried;
-            ph2ndaryLine* line = m_lines[i];
-            line->unk34 += *(VEC3*)&move;
-            line->unk40 += *(VEC3*)&move;
-            line->unk1C += *(VEC3*)&move;
-            line->unk28 += *(VEC3*)&move;
-        }
-        for (int j = 0; j < unk43; j++) {
-            ph2ndaryLine* line = m_lines[unk30 - j];
-            line->unk34 += (const VEC3&)(m_lastVelocity * unk18);
-            line->unk40 += (const VEC3&)(m_lastVelocity * unk18);
-        }
-        int first = 0;
-        if (unk43 == 0 && 0.0f == unk50) {
-            first = 1;
-            if (!(m_lines.getSize() == 9 && m_lines[8]->unk1F0 == 0x6B)) {
-                *(VEC3*)&move = m_lines[unk30]->unk40 - m_lines[0]->unk40;
-                f32 length;
-                f32 lengthSq = move.m_x * move.m_x + move.m_y * move.m_y + move.m_z * move.m_z;
-                if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
-                    length = 0.0f;
-                } else {
-                    length = lengthSq * rsqrtf(lengthSq);
-                }
-                unk50 = length;
-            }
-        }
-        move = m_lastVelocity;
-        move.normalize();
-        f32 speedSq = m_lastVelocity.m_x * m_lastVelocity.m_x + m_lastVelocity.m_y * m_lastVelocity.m_y + m_lastVelocity.m_z * m_lastVelocity.m_z;
-        f32 speed;
-        if ((f32)__fabs(speedSq) <= 1.17549435e-38f) {
-            speed = 0.0f;
-        } else {
-            speed = speedSq * rsqrtf(speedSq);
-        }
-        speed = speed * unk18;
-        unk50 = unk50 + speed;
-        Vec3fScale(&move, &move, unk50);
-        for (;;) {
-            if (unk43 < last) {
-                if (unk50 < m_lines[unk30 - unk43]->unk80) {
-                    dir = m_lastVelocity;
-                    dir.normalize();
-                    Vec3f advance = dir * speed;
-                    ph2ndaryLine*& line = m_lines[unk30 - unk43];
-                    Vec3fScale(&dir, &dir, line->unk80);
-                    if (unk43 == 0) {
-                        if (first) {
-                            line->unk34 += *(VEC3*)&move;
-                        } else {
-                            line->unk34 += *(VEC3*)&advance;
-                        }
-                        m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
-                    } else {
-                    line->unk34 = m_lines[unk30 - unk43 + 1]->unk40;
-                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
-                    }
-                    break;
-                }
-                dir = m_lastVelocity;
-                dir.normalize();
-                Vec3f advance = dir * speed;
-                Vec3fScale(&dir, &dir, m_lines[unk30 - unk43]->unk80);
-                if (unk43 == 0) {
-                    m_lines[unk30 - unk43]->unk34 += *(VEC3*)&advance;
-                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
-                } else {
-                    m_lines[unk30 - unk43]->unk34 = m_lines[unk30 - unk43 + 1]->unk40;
-                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
-                }
-                unk50 -= m_lines[unk30 - unk43]->unk80;
-                move = m_lastVelocity;
-                move.normalize();
-                Vec3fScale(&move, &move, unk50);
-                unk43++;
-                if (unk43 >= last) {
-                    *(VEC3*)&move = m_lines[unk30 - unk43]->unk34 - m_lines[unk30 - unk43 + 1]->unk40;
-                    for (int j = 0; j < unk43; j++) {
-                        ph2ndaryLine* line = m_lines[unk30 - j];
-                        line->unk34 += *(VEC3*)&move;
-                        line->unk40 += *(VEC3*)&move;
-                    }
-                    unk50 = 0.0f;
-                    break;
+        if (unk0E) {
+            int i = 0;
+            if (m_lines.getSize() > 0) {
+                for (; i < m_lines.getSize(); i++) {
+                    nw4r::g3d::ResNode node = resMdl.GetResNode(m_lines[i]->m_id);
+                    u32 index = node.IsValid() ? node.ptr()->m_id : 0;
+                    m_lines[i]->unkDC = matrices[index];
+                    m_lines[i]->updateMatrixForMyPosture();
                 }
             }
-        }
-        for (int i = 1; i < m_lines.getSize(); i++) {
-            if (m_waver && i > unk30 - unk43) {
-                m_lines[i]->unk1EC -= world->getSamusRandomAccel(m_lines[i]->unk1EC, 1.0f, 1.0f);
-                m_lines[i]->unk34.y += m_lines[i]->unk1EC;
-                *(VEC3*)&move = m_lines[i]->unk34 - m_lines[i]->unk40;
-                move.normalize();
-                Vec3fScale(&move, &move, m_lines[i]->unk80);
-                m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&move;
-                if (i != m_lines.getSize() - 1) {
-                    m_lines[i + 1]->unk40 = m_lines[i]->unk34;
-                }
-            }
-            *(VEC3*)&move = m_lines[i]->unk40 - m_lines[0]->unk40;
-            placedSource = m_lines[0]->unkDC;
-            PSMTXTransApply(placedSource, placed, move.m_x, move.m_y, move.m_z);
-            m_lines[i]->unkDC = placed;
-        }
-        if (unk43 >= last) {
-            unk5A = 3;
-            unk43 = unk42 + 1;
-        }
-        for (int i = 0; i < m_lines.getSize(); i++) {
-            if (i == 0) {
-                relative = identity;
-            } else {
-                prev = m_lines[i - 1]->unkDC;
-                PSMTXInverse(prev, inverse);
-                current = m_lines[i]->unkDC;
-                PSMTXConcat(inverse, current, relative);
-            }
-            m_lines[i]->unk16C = relative;
+            unk0E = 0;
         }
     }
 }
 
 // TODO: clean up, give variables real names
-namespace jj_80092250 {
-extern "C" {
-void getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(void*, void*, void*);
-void PSMTXIdentity(void*);
-void PSMTXTransApply(void*, void*, float, float, float);
-}
-
-struct V3 {
-    float x, y, z;
-};
-
-struct Pair {
-    V3 b, a;
-};
-
-struct Blk {
-    unsigned int w[12];
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80092250(char* self) {
-    Blk blk;
-    float f98[12];
-    float f68[12];
-    float f38[12];
-    Pair v;
-    unsigned int* q;
-    unsigned int* q2;
-    int cnt;
-
-    q = *(unsigned int**)(*(char**)self);
-    blk = *(Blk*)(q + 0x37);
-    getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(&blk, f98, f68);
-
-    cnt = *(int*)(self + 4);
-    q2 = ((unsigned int**)(*(char**)self))[cnt - 1];
-    v.a.x = f98[3];
-    v.a.y = f98[7];
-    v.a.z = f98[11];
-
-    blk = *(Blk*)(q2 + 0x37);
-    getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(&blk, f98, f68);
-
-    v.b.x = f98[3];
-    v.b.y = f98[7];
-    v.b.z = f98[11];
-
-    Pair p = v;
-    PSMTXIdentity(f38);
-    PSMTXTransApply(f38, self + 0x68, p.a.x, p.a.y, p.a.z);
-    PSMTXTransApply(f38, self + 0x98, p.b.x, p.b.y, p.b.z);
-    ((ph2ndaryController*)self)->pos2MoveSub2(1);
-}
-}
-
-namespace jj_80091F28 {
-
-extern "C" const float lbl_805A1CA8;
-extern "C" const float lbl_805A1CDC;
-
-struct Node {
-    char pad0[0x34];
-    nw4r::math::VEC3 previous;
-    nw4r::math::VEC3 position;
-    char pad4c[0x34];
-    float limit;
-    char pad84[0x2c];
+namespace jj_80095990 {
+struct Entry {
+    char pad0[0xB0];
     float value;
-};
-
-struct Object {
-    Node** nodes;
-    int count;
-    char pad08[0x3b];
-    unsigned char active;
-    char pad44[0x11];
-    unsigned char flag;
-    char pad56[0xa];
-    float value;
-};
-
-// TODO: clean up, give variables real names
-extern "C" void fn_80091F28(Object* self) {
-    self->value = self->nodes[1]->value;
-
-    if (self->flag == 0) {
-        for (int i = (int)((unsigned)self->count - self->active - 1U);
-             i >= 0; --i) {
-            self->nodes[i]->value = lbl_805A1CA8;
-        }
-    } else {
-        if (self->active <= self->count && self->active >= 2) {
-            nw4r::math::VEC3 delta;
-            delta = self->nodes[self->active - 1]->position
-                  - self->nodes[self->active - 2]->position;
-
-            float sq = delta.z * delta.z
-                     + (delta.x * delta.x + delta.y * delta.y);
-            float length;
-            if ((float)fabs(sq) <= lbl_805A1CDC) {
-                length = lbl_805A1CA8;
-            } else {
-                length = sq * rsqrtf(sq);
-            }
-
-            Node* preceding = self->nodes[self->active - 2];
-            if (length < preceding->limit) {
-                delta = preceding->previous
-                      - self->nodes[self->active - 1]->position;
-                nw4r::math::VEC3Add(
-                    &self->nodes[self->active - 1]->position,
-                    &self->nodes[self->active - 1]->position,
-                    &delta);
-                nw4r::math::VEC3Add(
-                    &self->nodes[self->active - 1]->previous,
-                    &self->nodes[self->active - 1]->previous,
-                    &delta);
-            }
-        }
-
-        int i = self->active;
-        while (i < self->count) {
-            self->nodes[i]->value = lbl_805A1CA8;
-            ++i;
-        }
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8008F3E0 {
-
-struct Node {
-    char pad0[0xb0];
-    float value;
-    char padb4[0x110];
-    u8 marked;
-    char pad1c5[3];
-    nw4r::math::VEC3 first;
-    char pad1d4[4];
-    nw4r::math::VEC3 second;
-};
-struct Object {
-    Node** nodes;
-    int count;
-    char pad08[4];
-    u8 flag0c;
-    char pad0d;
-    u8 flag0e;
-    char pad0f[0x11];
-    u8 mode;
-    char pad21[0x21];
-    u8 active;
-    u8 saved;
-    char pad44[0x13];
-    u8 state;
-    char pad58[4];
-    u8 flag5c;
-    u8 flag5d;
-    u8 flag5e;
-    char pad5f;
-    float value;
-    char pad64[4];
-    char matrix1[0x30];
-    char matrix2[0x30];
-    char padc8[0x20];
-    u8 flage8;
+    char padB4[0x110];
+    unsigned char marked;
 };
 struct Context {
-    Object* a;
-    Object* b;
-    u8 flag8, flag9, flaga;
+    Entry** entries;
+    int count;
+    char pad8[0x4D];
+    unsigned char reverse;
+    char pad56[6];
+    unsigned char active;
+    unsigned char empty;
 };
-extern "C" {
-void fn_8008AD64(Context*);
-void fn_80091F28(Object*);
-
-int getWeaponLineCount__18ph2ndaryControllerFv(Object*);
-void fn_80095990(Object*, int*);
-void PSMTXIdentity(void*);
-void PSMTXTransApply(void*, void*, float, float, float);
-extern "C" u8 lbl_8059DC01, lbl_8059DC02, lbl_8059DC03, lbl_8059DC04, lbl_8059DC05, lbl_8059DC06, lbl_8059DC07;
-extern "C" const float lbl_805A1CA8;
-}
-static inline void clearObject(Object* o) {
-    for (int i = 0; i < o->count; i++) o->nodes[i]->marked = 0;
-    o->flag5c = 0;
-}
-static inline void clearMarks(Context* self) {
-    if (self->a->flag5c || self->b->flag5c) {
-        clearObject(self->a);
-        if (self->b) clearObject(self->b);
-        Object* a = self->a;
-        a->flag5c = 0;
-        a->flag5d = 0;
-        Object* b = self->b;
-        b->flag5c = 0;
-        b->flag5d = 0;
-    }
-}
 // TODO: clean up, give variables real names
-static inline void resetSecond(Object* o) {
-    for (int i = 0; i < o->count; i++)
-        o->nodes[i]->second = nw4r::math::VEC3(lbl_805A1CA8, lbl_805A1CA8, lbl_805A1CA8);
-}
-// TODO: clean up, give variables real names
-static inline void resetFirst(Object* o) {
-    for (int i = 0; i < o->count; i++)
-        o->nodes[i]->first = nw4r::math::VEC3(lbl_805A1CA8, lbl_805A1CA8, lbl_805A1CA8);
-}
-// TODO: clean up, give variables real names
-static inline void setMatrices(Object* target, nw4r::math::VEC3 v1, nw4r::math::VEC3 v2) {
-    char m[0x30];
-    PSMTXIdentity(m);
-    PSMTXTransApply(m, target->matrix1, v1.x, v1.y, v1.z);
-    PSMTXTransApply(m, target->matrix2, v2.x, v2.y, v2.z);
-}
-// TODO: clean up, give variables real names
-static inline void restore(Object* o) {
-    for (int i = 1; i < o->count; i++) {
-        if (lbl_805A1CA8 == o->nodes[i]->value)
-            o->nodes[i]->value = o->value;
-    }
-    o->flag0c = 0;
-    o->flage8 = 0;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_8008F3E0(Context* self, int mode) {
-    Object* o = self->a;
-    if (!o) return;
-    if (mode == 2) {
-        Object* other = self->b;
-        int state = o->state;
-        int kind;
-        if (other && !o->mode && !other->mode) {
-            if (state == 8) kind = 3;
-            else kind = 6;
-        } else if (state == 0) {
-            if (o->flag5c) kind = 4;
-            else kind = 0;
-        } else if (state == 4) {
-            if (o->flag5c) kind = 5;
-            else kind = 1;
-        } else if (state == 5) {
-            kind = 2;
-        } else if (state == 6) {
-            if (o->flag5c) kind = 5;
-            else kind = 1;
-        } else if (state == 7) {
-            kind = 6;
-        } else if (state == 9) {
-            kind = 7;
-        } else {
-            kind = 3;
-            if (state == 10) kind = 8;
-        }
-        if (kind == 6 || state == 8) {
-            o->saved = o->active;
-            self->flag9 = 1;
-            self->flag8 = 0;
-            self->flaga = 1;
-            self->a->flag0e = 1;
-            __memcpy(&self->a->mode, &lbl_8059DC01, sizeof(u8));
-        } else if (other) {
-            fn_8008AD64(self);
-            fn_80091F28(self->b);
-        }
-        clearMarks(self);
-    } else if (mode == 1) {
-        resetSecond(o);
-        resetFirst(self->a);
-        if (self->b) {
-            if ((int)self->a->state == 5) {
-                fn_8008AD64(self);
-            } else {
-                fn_80091F28(self->a);
-                self->a->state = 4;
-                if (self->b) self->b->state = 5;
-            }
-        }
-        clearMarks(self);
-    } else if (mode == 0) {
-        restore(o);
-        restore(self->b);
-        self->flag8 = 0;
-        resetSecond(self->a);
-        resetFirst(self->a);
-        if ((int)self->a->state == 8) self->a->flag0e = 1;
-        self->a->state = 0;
-        if (self->b) self->b->state = 0;
-        clearMarks(self);
-    } else if (mode == 8) {
-        resetSecond(o);
-        resetFirst(self->a);
-        if (self->b) {
-            if ((int)self->a->state == 5) {
-                fn_8008AD64(self);
-            } else {
-                ((ph2ndaryController*)self->a)->setWeaponFallWire();
-                fn_80091F28(self->a);
-                self->a->state = 10;
-                if (self->b) self->b->state = 5;
-            }
-        }
-        clearMarks(self);
-    } else if (mode == 7) {
-        restore(o);
-        restore(self->b);
-        self->flag8 = 0;
-        resetSecond(self->a);
-        resetFirst(self->a);
-        setMatrices(self->a,
-            nw4r::math::VEC3(lbl_805A1CA8, lbl_805A1CA8, lbl_805A1CA8),
-            nw4r::math::VEC3(lbl_805A1CA8, lbl_805A1CA8, lbl_805A1CA8));
-        if ((int)self->a->state == 8) self->a->flag0e = 1;
-        self->a->state = 9;
-        if (self->b) self->b->state = 0;
-        clearMarks(self);
-        __memcpy(&self->a->mode, &lbl_8059DC02, sizeof(u8));
-        if (self->b) self->b->mode = lbl_8059DC03;
-    } else if (mode == 3) {
-        if ((int)o->state == 5) {
-            if (self->b) fn_8008AD64(self);
-            clearMarks(self);
-        }
-        self->a->state = 8;
-        __memcpy(&self->a->mode, &lbl_8059DC04, sizeof(u8));
-        if (self->b) self->b->mode = lbl_8059DC05;
-    } else if (mode == 6) {
-        o->mode = lbl_8059DC06;
-        if (self->b) self->b->mode = lbl_8059DC07;
-    } else if (mode == 4) {
-        if (!o->flag5c) {
-            o->flag5e = o->count - o->saved;
-            int n = o->flag5e;
-            fn_80095990(o, &n);
-            o->flag5c = 1;
-            if (self->b) {
-                u8 count = getWeaponLineCount__18ph2ndaryControllerFv(self->b);
-                Object* b = self->b;
-                b->flag5e = count;
-                int n2 = count;
-                fn_80095990(b, &n2);
-                b->flag5c = 1;
-            }
-        }
-    } else if (mode == 5) {
-        if (o->flag5c || self->b->flag5c) {
-            clearObject(o);
-            if (self->b) clearObject(self->b);
-        }
-        Object* b = self->b;
-        b->flag5c = 1;
-        b->flag5d = 0;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8008B00C {
-extern "C" void __dl__FPv(void*);
-extern "C" void removeConstraintArray__13ph2ndaryWorldFPv(void*, void*);
-extern "C" void* __dt__12ph2ndaryLineFv(void*, int);
-extern "C" void* getArray2ndaryController__11phInterfaceFv(void*);
-extern "C" void delete2ndaryWorld__11phInterfaceFv(void*);
-extern "C" void delete2ndaryController__11phInterfaceFv(void*);
-extern "C" void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
-extern "C" void* lbl_8049DEC8[3];
-extern "C" void* s_instance__14hkThreadMemory;
-struct Mgr { char pad[0x58]; void* f58; };
-struct Obj { char pad[0x1fc]; void** data; int size; };
-struct Array {
-    void** data; int size; unsigned int raw;
-    unsigned int rawValue() const { return raw; }
-};
-struct Self { Array a; char pad1[0xcc - sizeof(Array)]; Array b; Array c; };
-struct Reg {
-    void** data; int size; unsigned int raw;
-    int sizeValue() const { return size; }
-    unsigned int rawValue() const { return raw; }
-};
-extern "C" Self* __dt__18ph2ndaryControllerFv(Self* self, int flag) {
-    if (self) {
-        Obj* obj; int j; int off; int joff; int i;
-        off = 0;
-        void* x = ((Mgr*)lbl_8049DEC8[0])->f58;
-        void* t = x ? x : 0;
-        if (t) { removeConstraintArray__13ph2ndaryWorldFPv(t, self); }
-        i = 0;
-        off = 0;
-        while (i < self->a.size) {
-            obj = *(Obj**)((char*)self->a.data + off);
-            if (obj) {
-                j = 0; joff = 0;
-                while (j < obj->size) {
-                    void* p = *(void**)((char*)obj->data + joff);
-                    if (p) {
-                        if (p) { __dl__FPv(p); }
-                        *(void**)((char*)obj->data + joff) = 0;
-                    }
-                    joff += 4; j++;
+extern "C" void fn_80095990(Context* self, int* __restrict count) {
+    switch (self->reverse) {
+    case 0: {
+        self->active = 1;
+        int remaining = *count;
+        for (int i = 0; i < self->count; ++i) {
+            if (remaining > 0) {
+                Entry* entry = self->entries[i];
+                if (0.0f != entry->value && entry->marked == 0) {
+                    --remaining;
+                    entry->marked = 1;
+                    if (remaining == 0) return;
                 }
             }
-            __dt__12ph2ndaryLineFv(*(void**)((char*)self->a.data + off), 1);
-            i++;
-            *(void**)((char*)self->a.data + off) = 0;
-            off += 4;
         }
-        if (!(self->b.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 2, 0x15);
-        }
-        self->b.data = 0; self->b.size = 0;
-        self->b.raw = (self->b.raw & 0x40000000) | 0x80000000;
-        if (!(self->c.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->c.data, self->c.rawValue() & 0x3fffffff, 0x15);
-        }
-        self->c.data = 0; self->c.size = 0;
-        self->c.raw = (self->c.raw & 0x40000000) | 0x80000000;
-        if (!(self->a.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
-        }
-        self->a.data = 0; self->a.size = 0;
-        self->a.raw = (self->a.raw & 0x40000000) | 0x80000000;
-        Reg* reg = (Reg*)getArray2ndaryController__11phInterfaceFv(lbl_8049DEC8[0]);
-        int index = 0;
-        int byteOffset = 0;
-        for (int j = 0; j < reg->size; j++, index++) {
-            if (*(void**)((char*)reg->data + byteOffset) == (void*)self) {
-                if (reg->sizeValue() == 1) {
-                    if (!(reg->raw & 0x80000000)) {
-                        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, reg->data, reg->rawValue() << 2, 0x15);
-                    }
-                    reg->data = 0; reg->size = 0;
-                    reg->raw = (reg->raw & 0x40000000) | 0x80000000;
-                } else {
-                    reg->size--;
-                    reg->data[index] = reg->data[reg->size];
+        if (remaining == *count) self->empty = 1;
+    break;
+    }
+    default: {
+        self->active = 1;
+        int remaining = *count;
+        for (int i = self->count - 1; i >= 0; --i) {
+            if (remaining > 0) {
+                Entry* entry = self->entries[i];
+                if (0.0f != entry->value && entry->marked == 0) {
+                    --remaining;
+                    entry->marked = 1;
+                    if (remaining == 0) return;
                 }
+            }
+        }
+        if (remaining == *count) self->empty = 1;
+    }
+    }
+}
+}
+
+void ph2ndaryController::resetWinding() {
+    for (int i = 0; i < m_lines.getSize(); i++) {
+        m_lines[i]->m_winding = 0;
+    }
+    m_winding = 0;
+}
+
+void ph2ndaryController::setAwake(bool awake, u32 lineId) {
+    if (awake) {
+        if (!unk0D) {
+            m_awake = 0;
+            return;
+        }
+        int i;
+        m_awakeIndex = 0;
+        for (i = 0; i < m_lines.getSize(); i++) {
+            if (lineId == m_lines[i]->m_id) {
+                m_awakeIndex = i;
                 break;
             }
-            byteOffset += 4;
         }
-        delete2ndaryWorld__11phInterfaceFv(lbl_8049DEC8[0]);
-        delete2ndaryController__11phInterfaceFv(lbl_8049DEC8[0]);
-        if ((unsigned int)self + 0xd8 != 0 && !(self->c.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->c.data, self->c.rawValue() & 0x3fffffff, 0x15);
+        if (i == m_lines.getSize()) {
+            m_awake = 0;
+            return;
         }
-        if ((unsigned int)self + 0xcc != 0 && !(self->b.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 2, 0x15);
-        }
-        if (self != 0 && !(self->a.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
-        }
-        if (flag > 0) { __dl__FPv(self); }
     }
-    return self;
+    m_awake = awake;
 }
+
+void ph2ndaryController::setSleep(bool sleep) {
+    if (!unk20) {
+        return;
+    }
+    if (sleep && !m_sleep) {
+        for (int i = 0; i < m_sleepFlags.getSize(); i++) {
+            m_sleepFlags[i] = 1;
+        }
+    }
+    if (!sleep) {
+        for (int i = 0; i < m_sleepFlags.getSize(); i++) {
+            m_sleepFlags[i] = 0;
+        }
+    }
+    m_sleep = sleep;
+}
+
+bool ph2ndaryController::isHitCollisionLastNode2Pos(u32 mask) {
+    return (m_flags & mask) != 0;
+}
+
+// Turns the line before the last weapon line towards position (HYPOTHESIS: the hand) and writes its matrix back to the
+// node; returns whether the turned tip stays within limit of position.
+bool ph2ndaryController::applyFeedback(f32 limit, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
+    ph2ndaryLine* line = m_lines[unk43 - 2];
+    Vec3f root;
+    root.m_x = line->unk40.x;
+    root.m_y = line->unk40.y;
+    root.m_z = line->unk40.z;
+    Vec3f tip;
+    tip.m_x = line->unk34.x;
+    tip.m_y = line->unk34.y;
+    tip.m_z = line->unk34.z;
+    Vec3f target;
+    Vec3fSub(&target, position, &root);
+    target.normalize();
+    Vec3f direction;
+    Vec3fSub(&direction, &tip, &root);
+    Vec3f axis;
+    axis.m_x = direction.m_y * target.m_z - direction.m_z * target.m_y;
+    axis.m_y = direction.m_z * target.m_x - direction.m_x * target.m_z;
+    axis.m_z = direction.m_x * target.m_y - direction.m_y * target.m_x;
+    axis.normalize();
+    nw4r::math::QUAT quat;
+    mtQuatRotAxis(&quat, &axis, phMath::getAngleForNW2VectorVerAcos((nw4r::math::VEC3*)&direction, (nw4r::math::VEC3*)&target));
+    Matrix turn;
+    fn_8003E4C0(&turn, &quat);
+    Matrix own(true);
+    ((Matrix*)&line->unkDC)->copy(&own);
+    Vec3f rotation;
+    own.getRotate(&rotation);
+    Vec3f trans = own.getTranslation();
+    Vec3f scale;
+    getScalingFactor(&own, &scale);
+    Matrix rotate(true);
+    fn_8003ECA0(&rotate, rotation.m_x, rotation.m_y, rotation.m_z);
+    Matrix result(true);
+    turn.mul(&rotate, &result);
+    Vec3f angles;
+    result.getRotate(&angles);
+    own.setSRT(scale, angles, trans);
+    line->unkDC = own;
+    nw4r::g3d::ResNode node = resMdl.GetResNode(line->m_id);
+    ((nw4r::math::MTX34*)a)[node.IsValid() ? node.ptr()->m_id : 0] = line->unkDC;
+    direction.normalize();
+    Vec3f end;
+    Vec3fAdd(&end, &trans, &(const Vec3f&)(direction * line->unk84));
+    Vec3f rest = end - *position;
+    f32 lengthSq = rest.m_x * rest.m_x + rest.m_y * rest.m_y + rest.m_z * rest.m_z;
+    f32 length;
+    if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+        length = 0.0f;
+    } else {
+        length = lengthSq * rsqrtf(lengthSq);
+    }
+    if (length > limit) {
+        return false;
+    }
+    return true;
+}
+
+void ph2ndaryController::processDefault() {
+}
+
+void ph2ndaryController::draw() {
+}
+
+bool ph2ndary2Controller::isHitCollisionLastNode2Pos() {
+    return (m_controller[0]->m_flags & 7) != 0;
+}
+
+bool ph2ndary2Controller::applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
+    return m_controller[1]->applyFeedback(scale, a, resMdl, position);
 }
 

@@ -60,7 +60,7 @@ nw4r::g3d::ResFileData* soArchiveItem::getResFile(ARCNodeType type, u32 p2, u32 
     return lbl_27_bss_120[m_index]->getResFileFromId(m_resourceId, type, p2, p3, p4);
 }
 
-void* soArchiveItem::getData(ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) {
+void* soArchiveItem::getData(ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) const {
     return lbl_27_bss_120[m_index]->getData(m_resourceId, type, fileIndex, size, groupID, archiveId);
 }
 

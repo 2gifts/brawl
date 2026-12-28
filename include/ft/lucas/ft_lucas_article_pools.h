@@ -17,6 +17,10 @@
 // src/mo_fighter/ft_lucas/wn_lucas_*.cpp). Like R.O.B.'s pools this header declares them as opaque shells of the right size,
 // so the native-builder macros of the article units do not leak into the fighter unit.
 #ifdef FT_LUCAS_ARTICLES_FULL // the weak article destructors of the unit need the whole classes
+// Full article types let the fighter own their pools and teardown.
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_SHARED_ARRAYS_1
 #include <wn/wn_module_accesser_builder.h>
 #include <ft/ness/ft_ness_event_units.h>
 #include <wn/lucas/wn_lucas_pkflash.h>
@@ -24,6 +28,7 @@
 #include <wn/lucas/wn_lucas_pk_thunder.h>
 #include <wn/lucas/wn_lucas_pk_star_storm.h>
 #include <wn/lucas/wn_lucas_himohebi.h>
+#undef WN_ARTICLE_NATIVE_BUILDERS // the fighter defines the shared kinetic destructor out of line (ft_builder_noinline.h)
 #else
 struct wnLucasPKFireData;
 struct wnLucasPKThunderData;
@@ -70,29 +75,80 @@ static_assert(sizeof(wnLucasHimohebi) == 0x2104, "Rope Snake layout is wrong!");
 
 #endif
 
-typedef wnArticleHierarchy<wnLucasHimohebi, 1, soInstancePoolRoot> ftLucasHimohebiPool;
-typedef wnArticleHierarchy<wnLucasPKStarStorm, 16, ftLucasHimohebiPool> ftLucasStarStormPool;
-typedef wnArticleHierarchy<wnLucasPKThunder, 2, ftLucasStarStormPool> ftLucasThunderPool;
-typedef wnArticleHierarchy<wnLucasPKFire, 2, ftLucasThunderPool> ftLucasFirePool;
-typedef wnArticleHierarchy<wnLucasPKFlash, 1, ftLucasFirePool> ftLucasFlashPool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Lucas> ftLucasArticleKindInfo;
+typedef soInstancePoolInfo<wnLucasPKFlash, 1, wnInstanceHolder, soIntToType<0> > ftLucasFlashInfo;
+typedef soInstancePoolInfo<wnLucasPKFire, 2, wnInstanceHolder, soIntToType<1> > ftLucasFireInfo;
+typedef soInstancePoolInfo<wnLucasPKThunder, 2, wnInstanceHolder, soIntToType<2> > ftLucasThunderInfo;
+typedef soInstancePoolInfo<wnLucasPKStarStorm, 16, wnInstanceHolder, soIntToType<3> > ftLucasStarStormInfo;
+typedef soInstancePoolInfo<wnLucasHimohebi, 1, wnInstanceHolder, soIntToType<4> > ftLucasHimohebiInfo;
+typedef soTypeList<ftLucasHimohebiInfo, soTypeListNullType> ftLucasArticleList4;
+typedef soTypeList<ftLucasStarStormInfo, ftLucasArticleList4> ftLucasArticleList3;
+typedef soTypeList<ftLucasThunderInfo, ftLucasArticleList3> ftLucasArticleList2;
+typedef soTypeList<ftLucasFireInfo, ftLucasArticleList2> ftLucasArticleList1;
+typedef soTypeList<ftLucasFlashInfo, ftLucasArticleList1> ftLucasArticleList;
 
-class ftLucasArticleMediator : public soArticleMediator {
-    ftLucasFlashPool m_pools;
-    u8 m_autoRecycle;
-    // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
-    WN_ARTICLE_SLOT_FRIENDS
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftLucasArticleList4, soInstancePool, soInstancePoolRoot, ftLucasArticleKindInfo, 4> ftLucasHimohebiPool;
+typedef soLineHierarchy<ftLucasArticleList3, soInstancePool, soInstancePoolRoot, ftLucasArticleKindInfo, 3> ftLucasStarStormPool;
+typedef soLineHierarchy<ftLucasArticleList2, soInstancePool, soInstancePoolRoot, ftLucasArticleKindInfo, 2> ftLucasThunderPool;
+typedef soLineHierarchy<ftLucasArticleList1, soInstancePool, soInstancePoolRoot, ftLucasArticleKindInfo, 1> ftLucasFirePool;
+typedef soLineHierarchy<ftLucasArticleList, soInstancePool, soInstancePoolRoot, ftLucasArticleKindInfo, 0> ftLucasFlashPool;
+typedef soInstancePool<ftLucasFlashInfo, ftLucasFirePool, ftLucasArticleKindInfo, 0> ftLucasFlashLevel;
+typedef soInstancePool<ftLucasFireInfo, ftLucasThunderPool, ftLucasArticleKindInfo, 1> ftLucasFireLevel;
+typedef soInstancePool<ftLucasThunderInfo, ftLucasStarStormPool, ftLucasArticleKindInfo, 2> ftLucasThunderLevel;
+typedef soInstancePool<ftLucasStarStormInfo, ftLucasHimohebiPool, ftLucasArticleKindInfo, 3> ftLucasStarStormLevel;
+typedef soInstancePool<ftLucasHimohebiInfo, soInstancePoolRoot, ftLucasArticleKindInfo, 4> ftLucasHimohebiLevel;
+
+// The founders of the slots, from the RTTI string: PK Flash is also shot by the fighter.
+class ftLucas;
+typedef soArticleMediatorAssignmentInfo<ftLucas, soArticleMediatorAssignmentNull> ftLucasArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<ftLucas, ftLucas> ftLucasArticleAssignmentShoot;
+typedef soTypeList<ftLucasArticleAssignmentShoot, soTypeList<ftLucasArticleAssignment, soTypeList<ftLucasArticleAssignment,
+    soTypeList<ftLucasArticleAssignment, soTypeList<ftLucasArticleAssignment,
+    soTypeListNullType> > > > > ftLucasArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftLucasArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    ftLucasArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftLucasArticleMediator();
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
+    ftLucasFlashPool m_pools;
+private:
+    u8 m_autoRecycle;
+public:
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotActiveNum<Pool, wnArticleSlotCounter>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftLucasArticleList, ftLucasArticleAssignmentList, ftLucasArticleKindInfo, soTypeListNullType>
+    ftLucasArticleMediator;
 
 // The list of the articles of the module lives in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 5);

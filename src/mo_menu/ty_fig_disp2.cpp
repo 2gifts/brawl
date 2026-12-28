@@ -446,7 +446,7 @@ nw4r::g3d::G3dObj* Construct__Q34nw4r3g3d9AnmScnResFP12MEMAllocatorPUlQ34nw4r3g3
 void SetAnmScn__Q34nw4r3g3d7ScnRootFPQ34nw4r3g3d6AnmScn(void*, nw4r::g3d::G3dObj*);
 void CalcWorld__Q34nw4r3g3d7ScnRootFv(void*);
 void* GetCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
-void setFromNwCameraAllParam__8gfCameraFPQ34nw4r3g3d6Camera(void*, void**);
+void setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera(void*, void**);
 void calc__8gfCameraFv(void*);
 void setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera(void*, void**);
 }
@@ -479,7 +479,7 @@ extern "C" void setScnAnm__18tyFigDisp1RootTaskFiPv(Owner* self, int index, int*
         gfCameraManager* manager = gfCameraManager::getManager();
         gfCamera* camera = manager->getCamera(lbl_2_rodata_210[index]);
         void* value = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-        setFromNwCameraAllParam__8gfCameraFPQ34nw4r3g3d6Camera(camera, &value);
+        setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera(camera, &value);
         calc__8gfCameraFv(camera);
         void* value2 = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
         setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera(camera, &value2);

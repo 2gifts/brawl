@@ -1,5 +1,7 @@
 // The map names of this unit take the accesser first in reqQuake (and reqCommonEffect), as the sora_enemy effector does.
 #define SO_DAMAGE_EFFECTOR_ACCESSER_FIRST
+// soNull is in no original base list of this unit (soDamageEffector lists only soNullable).
+#define SO_NULL_BASE_PRIVATE
 #include <so/damage/so_damage_effector_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/effect/so_effect_module_impl.h>

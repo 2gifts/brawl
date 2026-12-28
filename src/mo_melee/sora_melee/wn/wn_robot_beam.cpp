@@ -14,7 +14,7 @@
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/robot/wn_robot_beam.h>
 #include <wn/robot/wn_robot_beam_status_uniq_process.h>
-#include <ft/robot/ft_robot_article_pools.h>
+#include <ft/robot/ft_robot_article_info.h>
 #include <wn/wn_class_info_impl.h>
 #include <wn/wn_activate_desc.h>
 #include <wn/wn_kinetic_energy_normal.h>

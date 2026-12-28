@@ -1812,7 +1812,7 @@ bool Fighter::setupChangeSucceedEffect() {
     return false;
 }
 
-bool Fighter::isInclude(float* rect, Vec3f* out) {
+bool Fighter::isInclude(float* rect, Vec3f* out) const {
     float range = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xbe6, 0);
     return soExternalValueAccesser::isIncludeRect(this, rect, out, range, 2.0f * range);
 }
@@ -2259,23 +2259,23 @@ void Fighter::notifyEventPikminFinalAttack(float damage, int attackerTaskId) {
     }
 }
 
-bool Fighter::isHeartSwapEnableCondition() {
+bool Fighter::isHeartSwapEnableCondition() const {
     if (m_moduleAccesser->getWorkManageModule().isFlag(0x12000007) == true ||
-        g_ftCommonDataAccesser.getFtStatusData(getFtKind(), m_moduleAccesser->getStatusModule().getStatusKind())->unk4_0 != 0 ||
+        g_ftCommonDataAccesser.getFtStatusData(const_cast<Fighter*>(this)->getFtKind(), m_moduleAccesser->getStatusModule().getStatusKind())->unk4_0 != 0 ||
         m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) == true) {
         return false;
     }
     return true;
 }
 
-bool Fighter::isTreadPassive() {
+bool Fighter::isTreadPassive() const {
     soModuleAccesser* moduleAccesser = m_moduleAccesser;
     switch (moduleAccesser->getSituationModule().getKind()) {
     case 0:
     case 1:
     case 2: {
         int statusKind = moduleAccesser->getStatusModule().getStatusKind();
-        if (g_ftCommonDataAccesser.getFtStatusData(getFtKind(), statusKind)->unk0_1 == 2) {
+        if (g_ftCommonDataAccesser.getFtStatusData(const_cast<Fighter*>(this)->getFtKind(), statusKind)->unk0_1 == 2) {
             return false;
         }
         return moduleAccesser->getCollisionHitModule().getTotalStatus(0) == 0;
@@ -3453,7 +3453,7 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
         if (power > 0.0f) {
             Vec2f damageSpeed = damage->m_speed;
             angle = soDamageUtilActor::getDamageAngle(
-                moduleAccesser, power, damage->m_lr, damage->m_attackData.m_vector, &damageSpeed);
+                moduleAccesser, power, damage->m_attackData.m_vector, damage->m_lr, &damageSpeed);
             if (moduleAccesser->getSituationModule().getKind() == 0) {
                 if (0.0f == angle) {
                     angle = 1.5707964f;
@@ -8513,50 +8513,6 @@ extern "C" void setupGlow__7FighterFv(Object* self) {
     module->slot13(soValueAccesser::getConstantInt(self->acc, 0x5a50, 0));
     module->slot3(self->acc);
     module->slot29();
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_13F114 {
-extern "C" {
-extern char lbl_27_data_2A924[];
-void* getInstance__13soEventSystemFv();
-void* getManager__13soEventSystemFl(void*, long);
-void __dl__FPv(void*);
-}
-
-struct EvMgr {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f5(s16 a, s16 b);
-    virtual void f6();
-    virtual void f7();
-    virtual u32 f8(s32 id);
-};
-
-struct Obj {
-    void* vtbl;
-    s16 m4;
-    s16 m6;
-    s16 m8;
-};
-
-extern "C" Obj* fn_27_13F114(Obj* p, s32 flag) {
-    if (p != nullptr) {
-        s16 id = p->m4;
-        p->vtbl = lbl_27_data_2A924;
-        if (((EvMgr*)getInstance__13soEventSystemFv())->f8(id) == 1) {
-            EvMgr* mgr = (EvMgr*)getManager__13soEventSystemFl(getInstance__13soEventSystemFv(), p->m4);
-            mgr->f5(p->m6, p->m8);
-        }
-        p->m8 = -1;
-        p->m4 = -1;
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
 }
 }
 

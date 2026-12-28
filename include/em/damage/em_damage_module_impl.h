@@ -46,7 +46,7 @@ public:
     virtual void storeDamage(soDamage* damage, float addedDamage);
     virtual bool isCaptureCut(void* p);
     virtual bool onDamage(u32 damageIndex);
-    virtual float getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const;
     virtual bool isObserv(char group);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int hitPart,

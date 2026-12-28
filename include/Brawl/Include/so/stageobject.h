@@ -73,7 +73,7 @@ public:
     virtual bool checkTransitionStatus(u32);
     virtual void updateNodeSRT();
     virtual void adjustParentGroundCollision(int unk1, float* unk2);
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
     virtual void notifyLostGround(soModuleAccesser*);
 
     virtual bool isObserv(char unk1);

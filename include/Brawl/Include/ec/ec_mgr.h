@@ -39,9 +39,9 @@ public:
     void setRot(u32, Vec3f* rot);
     void setScl(u32, Vec3f* scale);
     void setMdlTexpat(u32, u32);
-    void setMdlAnmIdx(u32, u32, s8);
-    void setMdlEnableUpdate(u32, bool, s8);
-    void setMdlFrame(u32, float, s8);
+    void setMdlAnmIdx(u32, u32, int);
+    void setMdlEnableUpdate(u32, bool, int);
+    void setMdlFrame(u32, float, int);
     void setSlowRate(u32 effectHandleID, u32 slowMagnitude);
     u32 searchResourceID(char* resourceName);
     virtual ~ecMgr();

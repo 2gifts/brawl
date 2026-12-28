@@ -39,10 +39,29 @@ public:
 private:
     T m_instance;
 public:
+#ifdef FT_ARTICLE_HOLDER_INIT
+    wnInstanceHolder(soModuleAccesser* acc) : m_instance FT_ARTICLE_HOLDER_INIT { }
+#else
     wnInstanceHolder(soModuleAccesser* acc);
+#endif
     // HYPOTHESIS: the sub pool reaches the instances of all holders through the same accessor.
     T* getEnergy() { return &m_instance; }
 };
+
+#ifdef FT_ARTICLE_HOLDER_INIT
+// The in-class constructor above is for the fighter's own articles. An article owned by another article (kind category 2,
+// wn/wn_article_pool_lazy.h) is built by the constructor of its owner, in the unit of the owner.
+template <class T, int Kind, class Id>
+class wnInstanceHolder<T, soKindInfoGeneric<2, Kind>, Id> {
+public:
+    virtual ~wnInstanceHolder() { }
+private:
+    T m_instance;
+public:
+    wnInstanceHolder(soModuleAccesser* acc);
+    T* getEnergy() { return &m_instance; }
+};
+#endif
 
 #if !defined(WN_ARTICLE_POOL_INSTANCE_NAMES) && !defined(FT_LINK_ORDER) && !defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) && !defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS) // there the fighter unit defines it (out of line, see below)
 template <class T, class KindInfo, class Id>
@@ -264,15 +283,23 @@ struct soArticleMediatorAssignmentInfo {
 // The mediator counts its active articles with a small functor on the stack: the first word is the address of a thunk that
 // asks the article whether it is active (a weak function shared by the units of one REL), followed by the number of active
 // and of inactive articles seen so far.
+#ifdef WN_ARTICLE_COUNT_CHECK_ACTIVATE // the counter is handed the member function soArticle::checkActivate itself (needs SO_ARTICLE_CHECK_ACTIVATE)
+#define wnArticleIsActive soArticle::checkActivate
+typedef soArticle& wnArticleActiveArg;
+inline soArticle& wnGetArticleActiveArg(soArticle* article) { return *article; }
+#else
 inline bool wnArticleIsActive(soArticle* article) { return article->isActiveArticle(); }
+typedef soArticle* wnArticleActiveArg;
+#define wnGetArticleActiveArg(article) (article)
+#endif
 
 struct wnArticleActiveCounter {
-    bool (*m_isActive)(soArticle*);
+    bool (*m_isActive)(wnArticleActiveArg);
     s32 m_activeNum;
     s32 m_inactiveNum;
     wnArticleActiveCounter() : m_isActive(wnArticleIsActive), m_activeNum(0), m_inactiveNum(0) { }
     void operator()(soArticle* article) {
-        if (m_isActive(article) == true) {
+        if (m_isActive(wnGetArticleActiveArg(article)) == true) {
             ++m_activeNum;
         } else {
             ++m_inactiveNum;
@@ -333,7 +360,7 @@ inline bool wnArticleSlotShoot(soArticle* article, const soIntToType<S>&, const 
 
 // The counter of wnArticleSlotActiveNum: wnArticleActiveCounter's layout as a plain aggregate.
 struct wnArticleSlotCounter {
-    bool (*m_isActive)(soArticle*);
+    bool (*m_isActive)(wnArticleActiveArg);
     s32 m_activeNum;
     s32 m_inactiveNum;
 };
@@ -348,7 +375,7 @@ inline s32 wnArticleSlotActiveNum(Mediator* mediator, const soIntToType<S>& slot
     counter.m_inactiveNum = 0;
     for (s32 i = 0; i < Pool::Num; ++i) {
         Counter* c = &counter;
-        if (c->m_isActive(&static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i))) == true) {
+        if (c->m_isActive(wnGetArticleActiveArg(&static_cast<soArticle&>(*static_cast<Pool&>(mediator->m_pools).getSub().getInstanceAt(i)))) == true) {
             ++c->m_activeNum;
         } else {
             ++c->m_inactiveNum;

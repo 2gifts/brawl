@@ -19,7 +19,7 @@ static_assert(sizeof(WarioBikeNoReactionDamageEvent) == 0x10, "Event payload lay
 
 
 void wnWarioBikeDamageTransactorImpl::setupDamageStatusTurn(
-    soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+    soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     soDamageTransactorActor::setupDamageStatusTurn(moduleAccesser, damage, damageLog);
     // HYPOTHESIS: 0x842 notifies the rider that the bike received turn damage.
     ftWarioBikeLinkEvent event(0x842);
@@ -29,7 +29,7 @@ void wnWarioBikeDamageTransactorImpl::setupDamageStatusTurn(
     moduleAccesser->getKineticModule().reflectSpeed(&reflection, soKineticEnergy::AttributeFlag(1));
 }
 void wnWarioBikeDamageTransactorImpl::setupDamageStatusNoReaction(
-    soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+    soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     soDamageTransactorActor::setupDamageStatusNoReaction(moduleAccesser, damage, damageLog);
     WarioBikeNoReactionDamageEvent event(moduleAccesser->getStopModule().getHitStopRealFrame());
     moduleAccesser->getLinkModule().sendEventParents(3, event);

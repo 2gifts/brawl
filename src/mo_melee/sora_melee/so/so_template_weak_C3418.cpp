@@ -1,3 +1,5 @@
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array members come out last, in this order (see so_array.h)
+#define SO_ARRAY_NULL_CTOR_OUT_OF_CLASS // BYTES: ...and its destructor before them
 #define FT_ARTICLE_MEDIATOR_DTOR_INLINE
 #include <so/article/so_article_dynamic.h>
 #include <types.h>

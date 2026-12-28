@@ -68,5 +68,5 @@ public:
     void activate(int founderTaskId, int team, Vec3f* position, float angle,
                   float powerMul, float speedMul, float scale, bool goodStrike);
     virtual void updateNodeSRT();
-    virtual bool notifyEventCollisionAttackCheck(u32) { return false; }
+    virtual bool notifyEventCollisionAttackCheck(u32);
 };

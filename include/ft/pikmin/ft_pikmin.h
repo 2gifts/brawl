@@ -42,7 +42,11 @@ public:
         return energy->updateEnergy(acc);
     }
 };
+#ifdef FT_PIKMIN_LINK_FORM
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftPikminKineticTransactor, ftKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftPikminKineticModuleBuildConfig;
+#else
 typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftPikminKineticTransactor, ftKineticTransactor> > ftPikminKineticModuleBuildConfig;
+#endif
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.
@@ -108,12 +112,18 @@ public:
             Heaps::HeapType nwMotionInstHeap);
     soArrayVectorAbstract<wnPikminPikminOwnerInfo>& getOwnersVector() { return m_owners; }
     soArrayFixed<wnPikminPikminOwnerInfo>& getOwners() { return m_owners; }
+#ifdef FT_PIKMIN_LINK_FORM
+    virtual ~ftPikmin() { }
+#else
     virtual ~ftPikmin();
+#endif
     virtual void onActivate();
     virtual void onStart(int startKind);
     virtual void postStart(int startKind);
     virtual void processUpdate();
     virtual void processFixCamera();
+    virtual void renderDebug();
+    virtual void updateNodeSRT();
     virtual void notifyArticleEventEject(int unk1, int unk2, int* unk3);
     virtual void notifyArticleEventRemove(int unk1, int* unk2);
     virtual bool notifyEventCaptureStatus(soModuleAccesser* moduleAccesser, int taskId, int unk2, int unk3);

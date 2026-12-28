@@ -1,6 +1,8 @@
 // BYTES: this unit has its own copy of the soItemPickTransactor destructor and expands the soItemPickTransactorImpl one.
 #define SO_ITEM_PICK_TRANSACTOR_INLINE_DTORS
 #define SO_NULLABLE_INLINE_CTOR
+// BYTES: soNull is in none of the base lists of this unit's type information.
+#define SO_NULL_BASE_PRIVATE
 #define SO_ITEM_INFO_BYTE_ATTACH_GROUP
 #include <ft/dedede/ft_dedede_waddledee_search_impl.h>
 #include <it/it_manager.h>
@@ -11,16 +13,13 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
-// TODO(W6): `pickup` is 99.15%: the native code forwards `unk` with `mr r6, r28`,
-// while the qualified base call adds `clrlwi r6, r28, 24`.
-
 // The item pick transactor of King Dedede's item manage module (g_ftDededeItemPickTransactor): a Waddle Dee found by the
 // search counts as a pickable item, and picking it up starts status 0x129.
 class ftDededeWaddledeePickTransactorImpl : public soItemPickTransactorImpl {
 public:
     virtual ~ftDededeWaddledeePickTransactorImpl() { }
     virtual bool check(soItemSearch* search, soItemInfo* info, soModuleAccesser* moduleAccesser);
-    virtual bool pickup(soItemSearch* search, soModuleAccesser* moduleAccesser, u8 unk, itParam::TraitMask mask, u32 unk2,
+    virtual bool pickup(soItemSearch* search, soModuleAccesser* moduleAccesser, int unk, itParam::TraitMask mask, u32 unk2,
                         u32 index);
 };
 
@@ -40,7 +39,7 @@ bool ftDededeWaddledeePickTransactorImpl::check(soItemSearch* search, soItemInfo
 }
 
 // HYPOTHESIS: statuses 0x96/0x97 are the item-catch statuses, status 0x129 lifts the Waddle Dee.
-bool ftDededeWaddledeePickTransactorImpl::pickup(soItemSearch* search, soModuleAccesser* moduleAccesser, u8 unk,
+bool ftDededeWaddledeePickTransactorImpl::pickup(soItemSearch* search, soModuleAccesser* moduleAccesser, int unk,
                                                  itParam::TraitMask mask, u32 unk2, u32 index) {
     if (moduleAccesser->getStatusModule().getStatusKind() != 0x96 &&
         moduleAccesser->getStatusModule().getStatusKind() != 0x97 &&

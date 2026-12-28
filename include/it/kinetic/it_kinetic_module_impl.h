@@ -119,7 +119,7 @@ public:
     // Map name, HYPOTHESIS: signature. It stores five vectors into the AI move energy at 0x130.
     void setAIMoveEnergy(Vec3f* speed, Vec3f* limit, Vec3f* stableSpeed, Vec3f* accel, Vec3f* brake, soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: name and parameters from itValueAccesser::getVariableFloatCore (Var_Float 1024), which reads the slope angle under the item.
-    float getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute);
+    float getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute) const;
     using soKineticModuleImpl::addSpeed;
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: the argument is the item's task-related int at +0x60 (only BaseItem::updateLifeTime calls it).

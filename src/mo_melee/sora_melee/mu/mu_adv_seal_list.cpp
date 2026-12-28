@@ -34,9 +34,8 @@ void muAdvSealList::init(int max, int dispRows, int cols, bool wrap) {
 }
 
 void muAdvSealList::setMax(int max) {
-    // TODO(match): 77.6%; the inlined reset() is exact in init(), here only the scheduling of the int-to-float conversions differs.
-    m_rows = max / m_cols;
     m_max = max;
+    m_rows = max / m_cols;
     reset();
 }
 

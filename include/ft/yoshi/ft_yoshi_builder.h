@@ -28,7 +28,7 @@ typedef soLinkModuleBuildConfigCap<6, soLinkModuleImpl> ftYoshiLinkModuleBuildCo
 typedef soStatusModuleBuildConfig<293, soGeneralWorkBuildConfig<18, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftYoshiStatusModuleBuildConfig;
 
 // Yoshi dispatches his own kinetic modes but updates energies through the shared fighter transactor.
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftYoshiKineticTransactor, ftKineticTransactor> > ftYoshiKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftYoshiKineticTransactor, ftKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftYoshiKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder: the article pools of Yoshi and their mediator.
 #include <ft/yoshi/ft_yoshi_article_pools.h>
@@ -66,6 +66,7 @@ class ftYoshi : public ftFighterBuilder<ftYoshiBuildConfig> {
     soAnimObj m_guardColorAnim; // +0x22288: egg-shield material animation.
 public:
     void** getExtendParam();
+    virtual ~ftYoshi() { }
     virtual void onDeactivate();
     virtual void onStart(int kind);
     virtual void processUpdate();

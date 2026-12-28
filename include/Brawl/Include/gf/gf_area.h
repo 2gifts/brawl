@@ -71,7 +71,7 @@ static_assert(sizeof(gfArea) == 0x48, "Class is wrong size!");
 
 class gfAreaEventReciver {
 public:
-    virtual void reciveEvent(gfArea*, gfArea*);
+    virtual void reciveEvent(gfArea*, const gfArea*);
 };
 
 typedef gfAreaEventReciver gfAreaEventReceiver;

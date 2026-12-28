@@ -132,8 +132,8 @@ extern "C" void* fn_802DAE54(const char* p) { return *(void* const*)(*(const cha
 // TODO: cleanup (shape from jj-link/brawl fn_802DB8A0)
 extern "C" char* fn_802DB8A0(char* p, int i) { return p + i * 16; }
 // hkVector4::set, hkQuaternion::operator=, hkVector4::lengthSquared4, setNeg3, sub4
-// TODO: cleanup (shape from jj-link/brawl fn_802DB6D0)
-extern "C" void fn_802DB6D0(float* p, float a, float b, float c, float d) {
+// TODO: cleanup (shape from jj-link/brawl set__9hkVector4Fffff)
+extern "C" void set__9hkVector4Fffff(float* p, float a, float b, float c, float d) {
     p[0] = a;
     p[1] = b;
     p[2] = c;
@@ -150,8 +150,8 @@ extern "C" void fn_802DAD7C(float* d, const float* s) {
 extern "C" float fn_802DB704(const float* v) {
     return v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3];
 }
-// TODO: cleanup (shape from jj-link/brawl fn_802DB848)
-extern "C" void fn_802DB848(float* d, const float* s) {
+// TODO: cleanup (shape from jj-link/brawl setNeg3__9hkVector4FRC9hkVector4)
+extern "C" void setNeg3__9hkVector4FRC9hkVector4(float* d, const float* s) {
     d[0] = -s[0];
     d[1] = -s[1];
     d[2] = -s[2];
@@ -866,7 +866,7 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
                                           ((PtrFn1)jj_fn_802DBBC8::fn_802DBBC8)((void*)&in.unk44)) +
                                       quatOffset);
         hkQuaternion previous;
-        ((void (*)(void*, float, float, float, float))fn_802DB6D0)(&previous, runtimeQuat[0], runtimeQuat[1],
+        ((void (*)(void*, float, float, float, float))set__9hkVector4Fffff)(&previous, runtimeQuat[0], runtimeQuat[1],
                                                                    runtimeQuat[2], runtimeQuat[3]);
         if (0.0f == ((float (*)(const void*))fn_802DB704)(&previous)) {
             ((VoidFn2)fn_802DAD7C)(&previous, target);
@@ -885,8 +885,8 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
         ((VoidFn3)fn_802DB728)(&rotB, &previousInWorld, &previousError);
         ((VoidFn2)fn_802DB804)(&targetError, &previousError);
         if (*(hkBool*)((char*)((PtrFnI)fn_802DAD64)((char*)self + 0x18, i) + 0x4c)) {
-            ((VoidFn2)fn_802DB848)(&targetError, &targetError);
-            ((VoidFn2)fn_802DB848)(&previousError, &previousError);
+            ((VoidFn2)setNeg3__9hkVector4FRC9hkVector4)(&targetError, &targetError);
+            ((VoidFn2)setNeg3__9hkVector4FRC9hkVector4)(&previousError, &previousError);
         }
         char rotationStorage[0x30] __attribute__((aligned(16)));
         ((PtrFn1)fn_802DB878)(rotationStorage);

@@ -4,8 +4,8 @@
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #include <ft/robot/ft_robot_status_uniq_process_special_gyro.h>
 #include <ft/robot/ft_robot_link_event.h>
-#include <ft/robot/ft_robot_unk8.h>
 #include <ft/ft_common_data_accesser.h>
+#include <it/it_gen_archive.h>
 #include <it/it_manager.h>
 #include <so/article/so_generate_article_manage_module.h>
 #include <so/so_module_accesser.h>
@@ -17,9 +17,9 @@
 //   int   0x20000001 / 0x20000002  motion kinds of the two hands, chosen by how many gyros are already out
 //   flag  0x22000011  the gyro item still has to be created   0x22000013  the stage already holds the maximum gyros
 
-// HYPOTHESIS: the two unused file-local tags the original constructs before the status process (see ft_robot_unk8.h).
-static ftRobotUnk8 s_unkTag0(0xff, 0);
-static ftRobotUnk8 s_unkTag1(0xff, 1);
+// HYPOTHESIS: the two item generation sheet records (level 0 and 1) the original constructs before the status process; nothing reads them.
+static itGenSheetKind s_genSheetKind0(static_cast<Stages::srStageKind>(0xff), 0);
+static itGenSheetKind s_genSheetKind1(static_cast<Stages::srStageKind>(0xff), 1);
 
 static soGenerateArticleManageModule& getArticles(soModuleAccesser* acc) {
     return *static_cast<soGenerateArticleManageModule*>(acc->m_enumerationStart->m_generateArticleManageModule);

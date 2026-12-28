@@ -65,10 +65,8 @@ private:
     wnKirbyStoneParamAccesser m_paramAccesser; // +0x20D0
 public:
     wnKirbyStone(s32 articleId, const wnArticleBuildInfo& info, const wnKirbyStoneData* data);
-    void activate(int founderTaskId, int resourceId, int team, int kind);
-#ifdef FT_KIRBY_ARTICLE_POOLS
+    // The fighter passes its facing as a fifth argument; the stone does not read it.
     void activate(int founderTaskId, int resourceId, int team, int kind, float lr);
-#endif
     virtual void updateNodeSRT();
     virtual ~wnKirbyStone() { }
 };

@@ -31,6 +31,10 @@ typedef soInstanceManagerFullPropertyVector<soKineticEnergy*, 12> ftKineticEnerg
 class soKineticModuleGenericImpl : public soKineticModuleImpl, public soStatusEventObserver {
 public:
     soKineticModuleGenericImpl(soModuleAccesser* acc, ftKineticEnergyManager* manager, void* mediator);
+#ifdef FT_KINETIC_GENERIC_DTOR_INLINE
+    // BYTES, link order: the module's destructor comes out ahead of the energy manager's.
+    virtual ~soKineticModuleGenericImpl() { }
+#endif
     // The overrides forward to the mediator first (so_kinetic_module_generic_impl.cpp).
     virtual void eraseEnergy(int index);
     virtual void eraseEnergyAll();
@@ -442,7 +446,7 @@ public:
 #endif
 };
 
-#if defined(FT_KIRBY_ARTICLE_POOLS)
+#if defined(FT_KIRBY_ARTICLE_POOLS) && !defined(FT_KIRBY_LINK_FORM) // the link form uses the article pools of wn/wn_article_pool.h
 // A user-declared ~soInstancePoolRoot stops MWCC from flattening the hierarchy teardowns.
 // This level keeps that template argument and the vptr-then-sub layout without inheriting it.
 template <typename Info, typename Next, int Index>

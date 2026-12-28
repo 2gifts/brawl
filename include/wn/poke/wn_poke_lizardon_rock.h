@@ -93,6 +93,28 @@ typedef soTypeList<soIntToType<1>, soTypeListNullType> wnPokeLizardonRockMotionT
 
 #include <wn/wn_effect_module_builder_null_arrays.h>
 
+#ifdef WN_POKE_LIZARDON_FIGHTER_TU
+// BYTES: the innermost link of the fighter's own status term chain has the same type list, and this unit builds that link
+// out of line. The rock's teardown expands its one-entry chain, so its array is spelled as an empty list over the pool.
+template <>
+class SO_ARRAY_LINE_HIERARCHY<soTypeListNullType, soArrayPool,
+                              soArrayPool<soIntToType<1>, soArrayPoolRoot<soInstanceUnitFullProperty<soTransitionTerm> > > > :
+    public soArrayPool<soIntToType<1>, soArrayPoolRoot<soInstanceUnitFullProperty<soTransitionTerm> > > {
+public:
+    ~SO_ARRAY_LINE_HIERARCHY() { }
+};
+template <>
+class soJagArray<soInstanceUnitFullProperty<soTransitionTerm>, soTypeList<soIntToType<1>, soTypeListNullType> > :
+    public SO_ARRAY_LINE_HIERARCHY<soTypeListNullType, soArrayPool,
+                                   soArrayPool<soIntToType<1>, soArrayPoolRoot<soInstanceUnitFullProperty<soTransitionTerm> > > > {
+public:
+    enum { Length = 1 };
+    soArray<soInstanceUnitFullProperty<soTransitionTerm> >* getArrayAt(int index) {
+        return this->getArray(index, (int)Length);
+    }
+};
+#endif
+
 // The command threads of the rock: the last unit parameter is 3 for thread 0, 2 for the others, and the uniq thread has 1.
 class wnPokeLizardonRockAnimCmdModuleSubBuildConfig {
 public:

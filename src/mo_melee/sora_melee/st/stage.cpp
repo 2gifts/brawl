@@ -999,7 +999,7 @@ void Stage::setSoundParameters(stAdventure2StageParam* param) {
     }
 }
 
-void Stage::createStagePositions(nw4r::g3d::ResFile* resFile) {
+void Stage::createStagePositions(const nw4r::g3d::ResFile* resFile) {
     m_stagePositions = stPositions::create(*resFile);
     updateStagePositions();
 }

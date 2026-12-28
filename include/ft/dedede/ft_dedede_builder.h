@@ -1,0 +1,111 @@
+#pragma once
+
+// Builder declaration for ft_dedede.cpp (the form the linked unit needs); the other units use ft_dedede.h.
+
+#include <ft/ft_common_data_accesser.h>
+#include <ft/ft_fighter_builder.h>
+#include <sr/sr_common.h>
+#include <types.h>
+
+////////////////////////////////////////
+// Dedede-only builder variants
+////////////////////////////////////////
+
+// HYPOTHESIS: the item manage module takes the waddle dee search (ftDededeWaddledeeSearchImpl, in a later translation unit) and the
+// item pick transactor as global objects in place of the shared null objects.
+extern char g_ftDededeWaddledeeSearchImpl[];
+extern char g_ftDededeItemPickTransactor[];
+
+// Item manage module builder with other capacities.
+template <s32 CapA, s32 CapB, typename T>
+class soItemManageModuleBuildConfigCapsSearch {
+public:
+    typedef T ModuleType;
+};
+
+template <s32 CapA, s32 CapB, typename T>
+class soItemManageModuleBuilder<soItemManageModuleBuildConfigCapsSearch<CapA, CapB, T> > : public soArraySelectHolder<1, soArrayVector<soItemInfo, CapA>, soArrayNull<soItemInfo> > {
+    soArraySelectHolder<1, soArrayVector<soItemInfo, CapB>, soArrayNull<soItemInfo> > m_items2;
+    T m_itemModule;
+public:
+    soItemManageModuleBuilder(soModuleAccesser* acc, void* itemNodeData) :
+        soArraySelectHolder<1, soArrayVector<soItemInfo, CapA>, soArrayNull<soItemInfo> >(CapA, 0), m_items2(), m_itemModule(acc, this->get(), m_items2.get(), itemNodeData, g_ftDededeWaddledeeSearchImpl, g_ftDededeItemPickTransactor) { }
+    T* getModule() { return &m_itemModule; }
+};
+
+////////////////////////////////////////
+// Dedede Build Configuration
+////////////////////////////////////////
+
+typedef soInsideEventManageModuleBuildConfig<
+    32, 40, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, 1, 1, 0, 2, 1, ftInsideEventManageModuleTypes
+> ftDededeInsideEventManageModuleBuildConfig;
+typedef soHeapModuleBuildConfig<soHeapModuleImpl> ftDededeHeapModuleBuildConfig;
+typedef soParamCustomizeModuleBuildConfig<ftParamCustomizeModuleImpl> ftDededeParamCustomizeModuleBuildConfig;
+typedef soResourceModuleBuildConfigDynamic<0, ftResourceIdAccesserImpl, soResourceModuleImpl> ftDededeResourceModuleBuildConfig;
+typedef soModelModuleBuildConfig<8, 3, soModelModuleImpl> ftDededeModelModuleBuildConfig;
+
+typedef ftAnimCmdModuleSubBuildConfig<314, 535> ftDededeAnimCmdModuleSubBuildConfig;
+typedef soMotionModuleBuildConfig<535, soMotionModuleImpl, 2, 1, soTransitionModuleBuildConfig<ftMotionTransitionTypeList>, soMotionAnimObjCacheModuleBuildConfig<5, soMotionAnimObjCacheModuleImpl> > ftDededeMotionModuleBuildConfig;
+typedef soAreaModuleBuildConfigInstances<11, ftAreaModuleImpl> ftDededeAreaModuleBuildConfig;
+typedef soItemManageModuleBuildConfigCapsSearch<7, 4, soItemManageModuleImpl> ftDededeItemManageModuleBuildConfig;
+typedef soCollisionShieldModuleBuildConfigGroups<2, 1, 1, soCollisionShieldEventPresenterShield, soCollisionShieldModuleImpl> ftDededeCollisionShieldModuleBuildConfig;
+typedef soLinkModuleBuildConfigCap<7, soLinkModuleImpl> ftDededeLinkModuleBuildConfig;
+typedef soStatusModuleBuildConfig<314, soGeneralWorkBuildConfig<18, 14, 11>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftDededeStatusModuleBuildConfig;
+typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > ftDededeCollisionSearchModuleBuilder;
+
+// HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
+// units of the REL see an opaque block of the same size.
+#ifdef FT_DEDEDE_ARTICLE_POOLS
+#include <ft/dedede/ft_dedede_article_pools.h>
+typedef ftDededeArticleManageModuleBuilder ftDededeGenerateArticleManageModuleBuilder;
+#else
+typedef ftOpaqueGenerateArticleManageModuleBuilder<0x3F000, Fighter_Dedede> ftDededeGenerateArticleManageModuleBuilder;
+#endif
+
+class ftDededeBuildConfig : public ftCommonBuildConfig {
+public:
+    typedef ftDededeInsideEventManageModuleBuildConfig InsideEventManageModuleBuildConfig;
+    typedef ftDededeHeapModuleBuildConfig HeapModuleBuildConfig;
+    typedef ftDededeParamCustomizeModuleBuildConfig ParamCustomizeModuleBuildConfig;
+    typedef ftDededeResourceModuleBuildConfig ResourceModuleBuildConfig;
+    typedef ftDededeAnimCmdModuleSubBuildConfig AnimCmdModuleSubBuildConfig;
+    typedef ftDededeModelModuleBuildConfig ModelModuleBuildConfig;
+    typedef ftDededeMotionModuleBuildConfig MotionModuleBuildConfig;
+    typedef ftDededeCollisionShieldModuleBuildConfig CollisionShieldModuleBuildConfig;
+    typedef ftDededeAreaModuleBuildConfig AreaModuleBuildConfig;
+    typedef ftDededeItemManageModuleBuildConfig ItemManageModuleBuildConfig;
+    typedef ftDededeLinkModuleBuildConfig LinkModuleBuildConfig;
+    typedef ftDededeStatusModuleBuildConfig StatusModuleBuildConfig;
+    typedef ftDededeCollisionSearchModuleBuilder CollisionSearchModuleBuilder;
+    typedef ftDededeGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
+};
+
+class wnDededeStar;
+class wnDededeJethammer;
+class wnDededeFollower;
+class wnDededeWaddledooBeam;
+
+class ftDedede : public ftFighterBuilder<ftDededeBuildConfig> {
+    soArrayContractibleTable<const soStatusData> m_statusDataTable;
+    ftData* m_data;
+public:
+    ftDedede(s32 entryId,
+            Heaps::HeapType instHeap,
+            Heaps::HeapType nwModelInstHeap,
+            Heaps::HeapType nwMotionInstHeap);
+    virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
+    static bool activeArticle(wnDededeStar* weapon, soModuleAccesser* acc);
+    static bool activeArticle1(wnDededeJethammer* weapon, soModuleAccesser* acc);
+    static bool activeArticle2(wnDededeFollower* weapon, soModuleAccesser* acc);
+    static bool shootArticle(wnDededeFollower* weapon, soModuleAccesser* acc);
+    virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+    virtual bool notifyEventCollisionSearchCheck();
+    virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
+    // BYTES: inline; the original emits it among the vtable's weak copies.
+    virtual ~ftDedede() { }
+    virtual void onStart(int startKind);
+    virtual void notifyArticleEventRemove(int unk1, int* unk2);
+};

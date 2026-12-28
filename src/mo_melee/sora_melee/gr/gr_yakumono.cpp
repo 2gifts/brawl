@@ -199,7 +199,7 @@ void grYakumono::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layer
     grGimmick::startup(data, unk1, layerType);
 }
 
-s8 grYakumono::getPlayerNumber(int* unk1) {
+s8 grYakumono::getPlayerNumber(const int* unk1) {
     int taskId = *unk1;
     ftManager* manager = ftManager::getInstance();
     int entryId = manager->getEntryIdFromTaskId(taskId, NULL);
@@ -214,7 +214,7 @@ s8 grYakumono::getPlayerNumber(int* unk1) {
     return result;
 }
 
-bool grYakumono::isSubFighter(int* unk1) {
+bool grYakumono::isSubFighter(const int* unk1) {
     ftManager* manager = ftManager::getInstance();
     int entryId = manager->getEntryIdFromTaskId(*unk1, NULL);
     if (entryId == -1) {

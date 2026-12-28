@@ -205,7 +205,7 @@ public:
     virtual void setLoupeDamage(bool);
     virtual void setVisibility(int visibility);
     virtual void notifyEventBeat();
-    virtual bool isInclude(float* rect, Vec3f* out);
+    virtual bool isInclude(float* rect, Vec3f* out) const;
     virtual void notifyEventDeadPartner(int index);
     virtual void notifyEventPartnerResourcePrepared();
     virtual void notifyEventWarp();

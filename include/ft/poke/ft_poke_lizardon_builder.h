@@ -1,0 +1,100 @@
+#pragma once
+
+// Builder declaration for ft_poke_lizardon.cpp (the form the linked unit needs); the other units use ft_poke_lizardon.h.
+
+#include <ft/ft_fighter_builder.h>
+#include <sr/sr_common.h>
+#include <ft/poke/ft_pokemon.h>
+#include <types.h>
+
+////////////////////////////////////////
+// PokeLizardon Build Configuration
+////////////////////////////////////////
+
+typedef soInsideEventManageModuleBuildConfig<
+    32, 40, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, 1, 1, 0, 2, 1, ftInsideEventManageModuleTypes
+> ftPokeLizardonInsideEventManageModuleBuildConfig;
+typedef soHeapModuleBuildConfig<soHeapModuleImpl> ftPokeLizardonHeapModuleBuildConfig;
+typedef soParamCustomizeModuleBuildConfig<ftParamCustomizeModuleImpl> ftPokeLizardonParamCustomizeModuleBuildConfig;
+typedef soResourceModuleBuildConfigDynamic<0, ftResourceIdAccesserImpl, soResourceModuleImpl> ftPokeLizardonResourceModuleBuildConfig;
+typedef soModelModuleBuildConfig<8, 3, soModelModuleImpl> ftPokeLizardonModelModuleBuildConfig;
+
+typedef ftAnimCmdModuleSubBuildConfig<281, 477> ftPokeLizardonAnimCmdModuleSubBuildConfig;
+typedef soMotionModuleBuildConfig<477, soMotionModuleImpl, 3, 1, soTransitionModuleBuildConfig<ftMotionTransitionTypeList>, soMotionAnimObjCacheModuleBuildConfig<5, soMotionAnimObjCacheModuleImpl> > ftPokeLizardonMotionModuleBuildConfig;
+typedef soCollisionHitModuleBuildConfig<soCollision::Category_Fighter, 16, 1, soCollisionHitModuleImpl, 0x3ff, true> ftPokeLizardonCollisionHitModuleBuildConfig;
+typedef soCollisionShieldModuleBuildConfigGroups<2, 1, 1, soCollisionShieldEventPresenterShield, soCollisionShieldModuleImpl> ftPokeLizardonCollisionShieldModuleBuildConfig;
+typedef soLinkModuleBuildConfigCap<6, soLinkModuleImpl> ftPokeLizardonLinkModuleBuildConfig;
+typedef soStatusModuleBuildConfig<281, soGeneralWorkBuildConfig<18, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftPokeLizardonStatusModuleBuildConfig;
+
+// HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
+// units of the REL see an opaque block of the same size.
+#ifdef FT_POKELIZARDON_ARTICLE_POOLS
+#include <ft/poke/ft_poke_lizardon_article_pools.h>
+typedef ftPokeLizardonArticleManageModuleBuilder ftPokeLizardonGenerateArticleManageModuleBuilder;
+#else
+typedef ftOpaqueGenerateArticleManageModuleBuilder<0xFDF0, Fighter_PokeLizardon> ftPokeLizardonGenerateArticleManageModuleBuilder;
+#endif
+
+class ftPokeLizardonBuildConfig : public ftCommonBuildConfig {
+public:
+    typedef ftPokeLizardonInsideEventManageModuleBuildConfig InsideEventManageModuleBuildConfig;
+    typedef ftPokeLizardonHeapModuleBuildConfig HeapModuleBuildConfig;
+    typedef ftPokeLizardonParamCustomizeModuleBuildConfig ParamCustomizeModuleBuildConfig;
+    typedef ftPokeLizardonResourceModuleBuildConfig ResourceModuleBuildConfig;
+    typedef ftPokeLizardonAnimCmdModuleSubBuildConfig AnimCmdModuleSubBuildConfig;
+    typedef ftPokeLizardonModelModuleBuildConfig ModelModuleBuildConfig;
+    typedef ftPokeLizardonMotionModuleBuildConfig MotionModuleBuildConfig;
+    typedef ftPokeLizardonCollisionHitModuleBuildConfig CollisionHitModuleBuildConfig;
+    typedef ftPokeLizardonCollisionShieldModuleBuildConfig CollisionShieldModuleBuildConfig;
+    typedef ftPokeLizardonLinkModuleBuildConfig LinkModuleBuildConfig;
+    typedef ftPokeLizardonStatusModuleBuildConfig StatusModuleBuildConfig;
+    typedef ftPokeLizardonGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
+};
+
+class wnPokeLizardonBreath;
+class wnPokeLizardonRock;
+class wnPokeLizardonRockStone;
+
+class ftPokeLizardon : public ftFighterBuilder<ftPokeLizardonBuildConfig> {
+    soArrayContractibleTable<const soStatusData> m_statusTable; // +0x17F90
+    ftData* m_data;                                             // +0x17FA0
+    ftPokemonStaminaModule m_stamina;                           // +0x17FA4
+    ftPokemonEventManageModule m_eventManage;                   // +0x17FBC
+    bool m_unk17FD8;
+    u8 unk17FD9[3];
+public:
+    ftPokeLizardon(s32 entryId,
+            Heaps::HeapType instHeap,
+            Heaps::HeapType nwModelInstHeap,
+            Heaps::HeapType nwMotionInstHeap);
+    // BYTES: inline (below); the original emits it among the vtable's weak copies.
+    virtual ~ftPokeLizardon();
+    virtual void processUpdate();
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
+    // BYTES, link order: inline, over the fighter's own test; both copies follow the command handler that asks first.
+    virtual bool isObserv(char kind) { return Fighter::isObserv(kind) || kind == 101; }
+    virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
+    virtual void onDeadEnd();
+    virtual void onActivate();
+    virtual void onDeactivate();
+    virtual void onStart(int startKind);
+    virtual u32 getChangeSucceedOption() { return 0x850; }
+    virtual void change(void* work, int kind);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual bool notifyEventCollisionAttackCheck(u32 flags);
+    virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeMotion(int motionKind, int unk2, void* motionData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventOnDamage(soDamage* damage, bool unk2, soModuleAccesser* moduleAccesser);
+    // BYTES: both inline; the original emits them among the weak copies, ahead of the destructor. They precede the rumble pair in the vtable.
+    virtual bool notifyEventPokemonRequestChange(Vec3f* pos, float* lr) { return fn_27_3776C8(&m_eventManage, pos, lr); }
+    virtual void notifyEventPokemonTrainerUpdate() { m_eventManage.notifyEventPokemonTrainerUpdate(); }
+    virtual void notifyEventSetRumble(int kind, bool unk2);
+    virtual void notifyEventStopRumble(int kind);
+    // The hooks the article mediator calls to start an article of the pool (HYPOTHESIS: names follow the module map).
+    static bool activeArticle(wnPokeLizardonRock* weapon, soModuleAccesser* acc);
+};
+
+// BYTES: the members' destructors are called, the stamina block's empty one too.
+#pragma dont_inline on
+inline ftPokeLizardon::~ftPokeLizardon() { }
+#pragma dont_inline reset

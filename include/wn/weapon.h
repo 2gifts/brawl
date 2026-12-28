@@ -127,7 +127,7 @@ public:
     virtual void reflectSettingTeam();
     virtual void deactivate(bool);
     virtual void setLogAttackInfo(soLogAttackInfo* logAttackInfo);
-    virtual soLogAttackInfo getLogAttackInfo();
+    virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void updateLogAttackInfo();
     virtual void setAttackPowerMulPattern(float);
     virtual void setPosForce(Vec3f*);

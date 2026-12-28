@@ -50,6 +50,53 @@ int hkTriangleShape::getType() const {
     return HK_SHAPE_TRIANGLE;
 }
 
+// The vertex furthest along the direction; w holds its byte offset from m_vertexA (the vertex id).
+void hkTriangleShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
+    hkVector4 dots;
+    hkReal dy, dz, dx;
+    dx = direction.x;
+    dy = direction.y;
+    dz = direction.z;
+    dots.x = dx * m_vertexA.x + dy * m_vertexA.y + dz * m_vertexA.z;
+    dots.y = dx * m_vertexB.x + dy * m_vertexB.y + dz * m_vertexB.z;
+    dots.z = dx * m_vertexC.x + dy * m_vertexC.y + dz * m_vertexC.z;
+    dots.w = 0.0f;
+    int vertexId;
+    hkReal best;
+    if (dots.z > dots.y) {
+        vertexId = 0x20;
+        best = dots.z;
+    } else {
+        vertexId = 0x10;
+        best = dots.y;
+    }
+    if (dots.x > best) {
+        vertexId = 0;
+    }
+    // TODO: clean up (match-only: the lanes are read one by one, x with the operands of the address swapped; a plain
+    // `out = vertex` copy gives the same code but for two swapped address operands).
+    int vertices = (int)&m_vertexA;
+    out.x = *(const hkReal*)(vertexId + vertices);
+    out.y = ((const hkVector4*)(vertices + vertexId))->y;
+    out.z = ((const hkVector4*)(vertices + vertexId))->z;
+    out.w = ((const hkVector4*)(vertices + vertexId))->w;
+    out.setIntW(vertexId);
+}
+
+// Vertex ids are byte offsets from m_vertexA; w keeps the id.
+void hkTriangleShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
+    const hkVector4* vertices = &m_vertexA;
+    for (numIds = numIds - 1; numIds >= 0; numIds--) {
+        int id = *ids++;
+        const hkVector4& vertex = *(const hkVector4*)((const char*)vertices + id);
+        *out = vertex;
+        out->setIntW(id);
+        out++;
+    }
+}
+
 void hkTriangleShape::getFirstVertex(hkVector4& out) const {
     out.x = m_vertexA.x;
     out.y = m_vertexA.y;
@@ -59,6 +106,59 @@ void hkTriangleShape::getFirstVertex(hkVector4& out) const {
 
 int hkTriangleShape::getNumVertices() const {
     return 3;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_802D6804 {
+extern "C" void setTransformedPos__9hkVector4FRC11hkTransformRC9hkVector4(float *out, void *m, float *v);
+
+extern "C" void getAabb__15hkTriangleShapeCFRC11hkTransformfR6hkAabb(float *a, void *m, float *out, float r)
+{
+    float rad[4] __attribute__((aligned(16)));
+    float c0[4] __attribute__((aligned(16)));
+    float c1[4] __attribute__((aligned(16)));
+    float c2[4] __attribute__((aligned(16)));
+    float *p = a + 4;
+    float t = r + a[3];
+
+    rad[0] = t;
+    rad[1] = t;
+    rad[2] = t;
+    rad[3] = t;
+
+    setTransformedPos__9hkVector4FRC11hkTransformRC9hkVector4(c0, m, p);
+    float *q = a + 8;
+    setTransformedPos__9hkVector4FRC11hkTransformRC9hkVector4(c1, m, q);
+    float *s = a + 12;
+    setTransformedPos__9hkVector4FRC11hkTransformRC9hkVector4(c2, m, s);
+
+    out[0] = (c0[0] < c1[0]) ? c0[0] : c1[0];
+    out[1] = (c0[1] < c1[1]) ? c0[1] : c1[1];
+    out[2] = (c0[2] < c1[2]) ? c0[2] : c1[2];
+    out[3] = (c0[3] < c1[3]) ? c0[3] : c1[3];
+    out[4] = (c0[0] > c1[0]) ? c0[0] : c1[0];
+    out[5] = (c0[1] > c1[1]) ? c0[1] : c1[1];
+    out[6] = (c0[2] > c1[2]) ? c0[2] : c1[2];
+    out[7] = (c0[3] > c1[3]) ? c0[3] : c1[3];
+
+    out[0] = (out[0] < c2[0]) ? out[0] : c2[0];
+    out[1] = (out[1] < c2[1]) ? out[1] : c2[1];
+    out[2] = (out[2] < c2[2]) ? out[2] : c2[2];
+    out[3] = (out[3] < c2[3]) ? out[3] : c2[3];
+    out[4] = (out[4] > c2[0]) ? out[4] : c2[0];
+    out[5] = (out[5] > c2[1]) ? out[5] : c2[1];
+    out[6] = (out[6] > c2[2]) ? out[6] : c2[2];
+    out[7] = (out[7] > c2[3]) ? out[7] : c2[3];
+
+    out[0] = out[0] - rad[0];
+    out[1] = out[1] - rad[1];
+    out[2] = out[2] - rad[2];
+    out[3] = out[3] - rad[3];
+    out[4] = out[4] + rad[0];
+    out[5] = out[5] + rad[1];
+    out[6] = out[6] + rad[2];
+    out[7] = out[7] + rad[3];
+}
 }
 
 void hkTriangleShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const {
@@ -148,7 +248,7 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
 }
 
 // Not yet decompiled in this unit:
-//   0x802D6804   708  getAabb (fn_802D6804 below)
+//   0x802D6804   708  getAabb (getAabb__15hkTriangleShapeCFRC11hkTransformfR6hkAabb below)
 
 static hkStaticTypeInfo hkTriangleShapeTypeInfo("hkTriangleShape", hkTriangleShape::finishLoadedObjecthkTriangleShape, hkTriangleShape::cleanupLoadedObjecthkTriangleShape,
                                       hkTriangleShape::getVtablehkTriangleShape());
@@ -169,105 +269,4 @@ struct hkStatisticsCollectorIface {
 void hkTriangleShape::calcStatistics(hkStatisticsCollector* collector) const {
     ((hkStatisticsCollectorIface*)collector)->addObject("TriangleShp", 1, this);
     ((hkStatisticsCollectorIface*)collector)->unk20();
-}
-
-// TODO: clean up, give variables real names
-namespace jj_802D6804 {
-extern "C" void fn_802878F0(float *out, void *m, float *v);
-
-extern "C" void fn_802D6804(float *a, void *m, float *out, float r)
-{
-    float rad[4] __attribute__((aligned(16)));
-    float c0[4] __attribute__((aligned(16)));
-    float c1[4] __attribute__((aligned(16)));
-    float c2[4] __attribute__((aligned(16)));
-    float *p = a + 4;
-    float t = r + a[3];
-
-    rad[0] = t;
-    rad[1] = t;
-    rad[2] = t;
-    rad[3] = t;
-
-    fn_802878F0(c0, m, p);
-    float *q = a + 8;
-    fn_802878F0(c1, m, q);
-    float *s = a + 12;
-    fn_802878F0(c2, m, s);
-
-    out[0] = (c0[0] < c1[0]) ? c0[0] : c1[0];
-    out[1] = (c0[1] < c1[1]) ? c0[1] : c1[1];
-    out[2] = (c0[2] < c1[2]) ? c0[2] : c1[2];
-    out[3] = (c0[3] < c1[3]) ? c0[3] : c1[3];
-    out[4] = (c0[0] > c1[0]) ? c0[0] : c1[0];
-    out[5] = (c0[1] > c1[1]) ? c0[1] : c1[1];
-    out[6] = (c0[2] > c1[2]) ? c0[2] : c1[2];
-    out[7] = (c0[3] > c1[3]) ? c0[3] : c1[3];
-
-    out[0] = (out[0] < c2[0]) ? out[0] : c2[0];
-    out[1] = (out[1] < c2[1]) ? out[1] : c2[1];
-    out[2] = (out[2] < c2[2]) ? out[2] : c2[2];
-    out[3] = (out[3] < c2[3]) ? out[3] : c2[3];
-    out[4] = (out[4] > c2[0]) ? out[4] : c2[0];
-    out[5] = (out[5] > c2[1]) ? out[5] : c2[1];
-    out[6] = (out[6] > c2[2]) ? out[6] : c2[2];
-    out[7] = (out[7] > c2[3]) ? out[7] : c2[3];
-
-    out[0] = out[0] - rad[0];
-    out[1] = out[1] - rad[1];
-    out[2] = out[2] - rad[2];
-    out[3] = out[3] - rad[3];
-    out[4] = out[4] + rad[0];
-    out[5] = out[5] + rad[1];
-    out[6] = out[6] + rad[2];
-    out[7] = out[7] + rad[3];
-}
-}
-
-
-// The vertex furthest along the direction; w holds its byte offset from m_vertexA (the vertex id).
-void hkTriangleShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
-    hkVector4 dots;
-    hkReal dy, dz, dx;
-    dx = direction.x;
-    dy = direction.y;
-    dz = direction.z;
-    dots.x = dx * m_vertexA.x + dy * m_vertexA.y + dz * m_vertexA.z;
-    dots.y = dx * m_vertexB.x + dy * m_vertexB.y + dz * m_vertexB.z;
-    dots.z = dx * m_vertexC.x + dy * m_vertexC.y + dz * m_vertexC.z;
-    dots.w = 0.0f;
-    int vertexId;
-    hkReal best;
-    if (dots.z > dots.y) {
-        vertexId = 0x20;
-        best = dots.z;
-    } else {
-        vertexId = 0x10;
-        best = dots.y;
-    }
-    if (dots.x > best) {
-        vertexId = 0;
-    }
-    // TODO: clean up (match-only: the lanes are read one by one, x with the operands of the address swapped; a plain
-    // `out = vertex` copy gives the same code but for two swapped address operands).
-    int vertices = (int)&m_vertexA;
-    out.x = *(const hkReal*)(vertexId + vertices);
-    out.y = ((const hkVector4*)(vertices + vertexId))->y;
-    out.z = ((const hkVector4*)(vertices + vertexId))->z;
-    out.w = ((const hkVector4*)(vertices + vertexId))->w;
-    out.setIntW(vertexId);
-}
-
-// Vertex ids are byte offsets from m_vertexA; w keeps the id.
-void hkTriangleShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
-    const hkVector4* vertices = &m_vertexA;
-    for (numIds = numIds - 1; numIds >= 0; numIds--) {
-        int id = *ids++;
-        const hkVector4& vertex = *(const hkVector4*)((const char*)vertices + id);
-        *out = vertex;
-        out->setIntW(id);
-        out++;
-    }
 }

@@ -44,18 +44,37 @@
 #include <ft/builder/ft_instance_pool_root.h>
 #include <so/status/so_status_uniq_process.h>
 #include <ut/ut_list.h>
+#ifdef FT_KIRBY_RESOURCE_ID_ACCESSER_ORDER
+// MATCH-ONLY: place the eight weak accesser methods between soGeneralWorkSimple and soKineticEnergy.
+// Kirby's resource vtable uses the index getters, index setters and ID setters in this emission order.
+class ftKirbyResourceIdAccesserOrderTail : public ftResourceIdAccesserImpl {
+public:
+    ftKirbyResourceIdAccesserOrderTail(soModuleAccesser* acc) : ftResourceIdAccesserImpl(acc) { }
+    virtual ~ftKirbyResourceIdAccesserOrderTail() { }
+};
+#endif
 #undef SO_RESOURCE_FWD
 #include <so/resource/so_resource_module_impl.h>
 #include <so/so_suspend.h>
 #include <so/kinetic/so_kinetic_energy.h>
 #include <so/kinetic/so_kinetic_energy_null.h>
 #include <so/so_value_accesser.h>
+#ifdef FT_CLASS_ORDER_KINETIC_NORMAL // Sonic: the normal energy is defined here, before the article class
+#include <so/so_kinetic_energy_normal.h>
+#endif
 #include <wn/weapon.h>
 #ifdef FT_CLASS_ORDER_GRAVITY // Link and Toon Link: the gravity energy is defined here, before the other energies
 #include <ft/ft_kinetic_energy_gravity.h>
 #endif
+#ifdef SO_DAMAGE_MODULE_ACTOR_FULL // the Pokemon: the unit casts to the actor damage module and holds its type information
+#define SO_DAMAGE_MODULE_PRIVATE_NULL_BASE // the base list of soDamageModule has soNullable only
+#include <so/damage/so_damage_module_impl.h>
+#endif
 #include <so/sound/so_sound_3d_generator_accesser_impl.h>
 #include <ft/ft_area_module_impl.h>
+#ifdef SO_DAMAGE_MODULE_ACTOR_FULL
+#include <so/damage/so_damage_module_actor.h>
+#endif
 #include <ft/ft_status_uniq_process_gimmick.h>
 #include <ft/ft_virtual_node_matrix_pool.h>
 #undef SO_ACC_FWD

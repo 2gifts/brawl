@@ -8,8 +8,6 @@
 struct hkRigidBody : hkEntity {
     hkRigidBody(hkFinishLoadedObjectFlag flag) : hkEntity(flag) {}
     hkRigidBody(const hkRigidBodyCinfo& info);
-    // phShape's view of the same constructor (it hands its construction info over as an int).
-    hkRigidBody(int flag);
     virtual ~hkRigidBody();
     // Fills info with the body's current construction values.
     void getCinfo(hkRigidBodyCinfo& info) const;

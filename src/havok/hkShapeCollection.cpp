@@ -107,9 +107,13 @@ void hkShapeCollection::castRayWithCollector(const hkShapeRayCastInput& input, c
     HK_TIMER_END();
 }
 
-// Function body below is taken from https://github.com/jj-link/brawl (src/havok/fn_802D0818.cpp).
-// Null-checked upcast to the second base at +0xC (unnamed in the map).
-// TODO: cleanup (shape from jj-link/brawl fn_802D0818)
-extern "C" char* fn_802D0818(char* p) {
-    return p ? p + 0xC : p;
+// The collection is its own container (the second base, at 0x0C).
+hkShapeContainer* hkShapeCollection::getContainer() const {
+    return const_cast<hkShapeCollection*>(this);
+}
+
+// HYPOTHESIS: one more function was here that the linker dropped (the collection's statistics, by the look of its
+// only trace): its name string is still at the end of the unit's string pool.
+const char* hkShapeCollectionUnused() {
+    return "Collection";
 }

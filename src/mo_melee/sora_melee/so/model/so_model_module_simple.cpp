@@ -197,7 +197,7 @@ void soModelModuleSimple::setScale(float) { }
 float soModelModuleSimple::getScale() { return 1.0f; }
 Vec3f soModelModuleSimple::getResFileNodeRotation(u32 nodeIndex) { return Vec3f(0, 0, 0); }
 Vec3f soModelModuleSimple::getResFileNodeTranslate(u32 nodeIndex) { return Vec3f(0, 0, 0); }
-int soModelModuleSimple::getTransNNodeId() { return -1; }
+int soModelModuleSimple::getTransNNodeId() const { return -1; }
 const char* soModelModuleSimple::getTransNNodeName() { return nullptr; }
 void soModelModuleSimple::setTransNNodeId(int) { }
 u32 soModelModuleSimple::getNodeNum(bool) const { return 0; }

@@ -100,6 +100,10 @@ public:
         return res;
     }
 #else
+#ifdef MT_VEC2F_SUB_OUT_OF_LINE
+    // BYTES, link order: the unit defines its copy of the subtraction after the helpers it follows in the original.
+    friend Vec2f operator-(const Vec2f& lhs, const Vec2f& rhs) __attribute__((never_inline));
+#else
     friend Vec2f operator-(const Vec2f& lhs, const Vec2f& rhs)
 #ifdef MT_VEC2F_SUB_NOINLINE
         __attribute__((never_inline)) // BYTES: retain an evidenced out-of-line subtraction call.
@@ -110,6 +114,7 @@ public:
         res.m_y = lhs.m_y - rhs.m_y;
         return res;
     }
+#endif
 #endif
 
 #ifdef MT_VEC2F_MUL_SCALE

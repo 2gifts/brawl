@@ -576,7 +576,7 @@ float soDamageModuleImpl::getWeightReactionMul(soCollisionAttackData* attackData
     return 1.0f;
 }
 
-float soDamageModuleImpl::getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) {
+float soDamageModuleImpl::getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const {
     return 1.0f;
 }
 
