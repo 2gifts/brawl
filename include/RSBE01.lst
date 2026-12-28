@@ -13111,6 +13111,7 @@ CC008000:WGPIPE
 8059FA50:ghiThrottleBufferSize
 8059FA54:ghiThrottleTimeDelay
 8059FC28:__NCDVersion
+8059FF20:__RTTI__Q23std9exception
 8059FF28:thandler__3std
 8059FF58:random_next
 8059FF60:strtok_null
@@ -17053,6 +17054,7 @@ CC008000:WGPIPE
 27,1,6C80:getStickMain__6IpNullCFv
 27,1,6CA4:update__6IpNullFv
 27,1,6CA8:isContain__78soInstanceManagerSimple<P14soEventManager,33soInstanceUnit<P14soEventManager>>CFl
+27,1,71BC:__dt__33soInstanceUnit<P14soEventManager>Fv
 27,1,71FC:isEmpty__49soArrayFixed<33soInstanceUnit<P14soEventManager>>CFv
 27,1,7230:soArrayBinarySearch<33soInstanceUnit<P14soEventManager>,60soInstanceUnitIdCompare<33soInstanceUnit<P14soEventManager>>>__FRC33soInstanceUnit<P14soEventManager>PC44soArray<33soInstanceUnit<P14soEventManager>>60soInstanceUnitIdCompare<33soInstanceUnit<P14soEventManager>>ll_l
 27,1,76FC:addObserver__38soEventObserver<19soLinkEventObserver>FsSc
