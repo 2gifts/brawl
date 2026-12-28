@@ -1,5 +1,23 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in;
+// the unit includes st_kart.h after the yk headers)
+#include <StaticAssert.h>
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <gr/gr_gimmick.h>
+#include <gr/gr_yakumono.h>
+#include <math.h>
+#include <mt/mt_matrix.h>
+#include <mt/mt_vector.h>
+#include <nw4r/g3d/g3d_scnobjcallback.h>
+#include <snd/snd_3d_generator.h>
+#include <types.h>
+#include <st/se_util.h>
+struct stKartState;
+class grFixedPathCollection;
+#else
 #include <StaticAssert.h>
 #include <gr/gr_yakumono.h>
 #include <math.h>
@@ -13,6 +31,7 @@
 #include <yk/yakumono.h>
 
 #include <st_kart/st_kart.h>
+#endif
 
 class grCollisionJoint;
 
@@ -88,7 +107,7 @@ public:
         m_rot.m_y = 0.0f;
         m_rot.m_z = 0.0f;
     }
-    virtual ~grKartKartScnObjCallBack() { }
+    virtual ~grKartKartScnObjCallBack();
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
     virtual void SetCallBackCondition(nw4r::g3d::ScnObj* object);
     virtual void setPos(float x, float y, float z);
@@ -128,9 +147,9 @@ public:
     virtual void updateMove(float deltaFrame);
     virtual void updateMoveSpeed(float deltaFrame);
     virtual void updateMoveSide(float deltaFrame);
-    virtual void updateAI(float deltaFrame);
-    virtual void updateCallBack(float deltaFrame);
     virtual void updateSE(float deltaFrame);
+    virtual void updateCallBack(float deltaFrame);
+    virtual void updateAI(float deltaFrame);
     virtual bool setCtrlPosSideRate(float rate, u32 pathA, u32 pathB, u32 point, Vec3f* out);
     virtual bool setCtrlPos(u32 pathNo, u32 point, Vec3f* out);
     virtual u32 getCtrlDistance(float distance, u32 pathNo, u32 point);

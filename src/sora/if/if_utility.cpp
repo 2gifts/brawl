@@ -182,7 +182,7 @@ namespace jj_800FB554 {
 extern "C" void fn_800B9984(void*);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800FB554(unsigned char* self)
+extern "C" void processDefault__Q27utility12StandardMenuFv(unsigned char* self)
 {
     fn_800B9984(self + 0x100);
     *(int*)(self + 0x1a8) = utility::getMenuKey(reinterpret_cast<muMenuController*>(self + 0x100));
@@ -198,7 +198,7 @@ void setInfoCamResAnm__11gfSceneRootFPQ34nw4r3g3d9ResAnmScn(void*, void*);
 extern void* g_gfSceneRoot;
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800FB3B4(void* self) {
+void setupScene__Q27utility12StandardTaskFv(void* self) {
     char* p = (char*)self;
     if (*(void**)(p + 0x48)) {
         void* spC;

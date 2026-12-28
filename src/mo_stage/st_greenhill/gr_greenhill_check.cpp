@@ -1,12 +1,68 @@
+#define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the base array vtables leave isNull pure.
+#define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
+#define YK_CLTARGET_4_FIRST // BYTES: the clTarget constructor writes its second member first.
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
-#define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
-#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays (see so_collision_attack_module_impl.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
 
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define YK_DAMAGE_ARRAY_TOP_LEVEL
+#define SO_DAMAGE_IMPLICIT_DTOR
+
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+template <u32 N> struct ykDamageArray;
 #include <st_greenhill/gr_greenhill.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
+// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
+class soDamage;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiateHitPartArray(soArray<soCollisionHitPart>* array) { return array->size(); }
+inline s32 instantiateHitGroupArray(soArray<soCollisionHitGroup>* array) { return array->size(); }
+inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size(); }
+#include <so/collision/so_collision_hit_part.h> // BYTES: the hit part (its target vector) between the hit and attack arrays
+inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }
+inline s32 instantiateAbsoluteArray(soArrayNull<soCollisionAttackAbsolute>* array) { return static_cast<soArray<soCollisionAttackAbsolute>*>(array)->size(); }
+#include <so/collision/so_collision_attack_part.h> // BYTES: ... the attack part (its target vector) before the damage array
+inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size(); }
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <st_greenhill/gr_greenhill_anim.h>
 #include <gr/gr_calc_world_callback.h>
 #include <ai/ai_mgr.h>
@@ -254,13 +310,7 @@ void grGreenhillCheck::updateActive(float deltaFrame) {
         } else {
             switch (unk15C[0]) {
             case 3:
-                // MATCH-ONLY: the team number of the attacker lives in the collision log of the damage (a signed byte at 0x30).
-struct CheckDamageView {
-    u8 unk00[0x30];
-    s8 m_teamNo;
-};
-
-// A fighter hit the ball: roll.
+                // A fighter hit the ball. Roll.
                 setMotion(3, true, true, &m_motionEndFrame);
                 unk17C = 0.0f;
                 disableHit(0, 0);
@@ -377,6 +427,10 @@ void grGreenhillCheck::setHit() {
     typedef ykNormal<soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true>,
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
+    // MATCH-ONLY: instantiate the absolute part destructor before the array destructors.
+    if (false) {
+        soCollisionAttackAbsolute absolute;
+    }
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
     setYakumono(yakumono);
 }
@@ -391,13 +445,11 @@ void grGreenhillCheck::setAttack() {
     u32 nodeIndex = getNodeIndex(0, "ball");
     Vec3f offset;
     getNodePosition(&offset, 0, nodeIndex);
-    float five = 5.0f;
     offset.m_x = 0.0f;
-    offset.m_y = five;
+    offset.m_y = 5.0f;
     offset.m_z = -offset.m_z;
-    float one = 1.0f;
 
-    setAttackGimmickDetails(&attack, five, one, one, one,
+    setAttackGimmickDetails(&attack, 5.0f, 1.0f, 1.0f, 1.0f,
         10, &offset, 361, 70, 0, 70, nodeIndex,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
@@ -514,24 +566,23 @@ void grGreenhillCheck::setMotion(u32 animId, bool shouldLoop, bool force, float*
     }
 }
 
-// MATCH-ONLY: the team number of the attacker lives in the collision log of the damage (a signed byte at 0x30).
-struct CheckDamageView {
-    u8 unk00[0x30];
-    s8 m_teamNo;
-};
-
 // A fighter hit the ball: remember the attacker's team and let the ball react (state work 3).
+#pragma push
+#pragma optimization_level 2 // BYTES: one load of the team byte, sign-extended separately for each use.
 void grGreenhillCheck::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     m_yakumono->getDamage();
     unk15C[0] = 3;
     m_sndGenerator.playSE(static_cast<SndID>(0x1d16), 0, 0, -1);
     m_sndGenerator.setPos(&unk164[m_order[0]]);
-    CheckDamageView* __restrict hit = reinterpret_cast<CheckDamageView*>(damage);
-    m_hitTeam = hit->m_teamNo;
+    int team = static_cast<s8>(damage->unk30);
+    // MATCH-ONLY: preserve the byte for the second sign extension at the setTeam call.
+    const u8 teamByte = team;
+    m_hitTeam = team;
     if (m_yakumono != NULL) {
-        m_yakumono->setTeam(hit->m_teamNo);
+        m_yakumono->setTeam(static_cast<s8>(teamByte));
     }
 }
+#pragma pop
 
 // TODO: clean up - this only reproduces the loop of the inlined soArrayVectorAbstract<soCollisionAttackPart>::set without its guard;
 // find where the original sets this (it is the state of the optimizer when the weak functions are compiled).

@@ -5466,8 +5466,7 @@ Runtime.PPCEABI.H/NMWException.cpp:
 	extab       start:0x800094CC end:0x80009514
 	extabindex  start:0x8000C4CC end:0x8000C508
 	.text       start:0x803F07D0 end:0x803F0DCC
-	.rodata     start:0x8041F3D8 end:0x8041F3E8
-	.sdata      start:0x8059FF20 end:0x8059FF30
+	.sdata      start:0x8059FF28 end:0x8059FF30
 
 Runtime.PPCEABI.H/ptmf.c:
 	.text       start:0x803F0DCC end:0x803F0E84

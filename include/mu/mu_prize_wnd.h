@@ -72,6 +72,7 @@ public:
     void createObjResFile(const void*, int, nw4r::g3d::ResFile*, int);
     void initMsg(void*);
     virtual void processDefault();
+    virtual ~muPrizeWndTask();
     void setWndSealPrize(int);
     void setWndFigurePrize(int);
     void setWndBGMPrize(int);

@@ -4,7 +4,9 @@
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <gm/gm_global.h>
+#endif
 #include <gr/gr_gimmick.h>
 #include <gr/gr_yakumono.h>
 #include <math.h>
@@ -13,11 +15,25 @@
 #include <nw4r/ut/ut_Color.h>
 #include <nw4r/ut/ut_LinkList.h>
 #include <snd/snd_3d_generator.h>
+#ifdef GR_UNIT_CLASS_FIRST
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <so/so_set.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
+#endif
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+struct ykDataGroup;
+struct ykData;
+struct stPlanktonHamon;
+struct stPlanktonHanenbou;
+struct stPlanktonLeaf;
+class Stage;
+#else
 #include <yk/yakumono.h>
 
 #include <st_plankton/st_plankton.h>
+#endif
 
 // Yakumono::getDamage (sora_melee, unnamed)
 // the stage that is played (sora_melee .bss)
@@ -25,10 +41,12 @@ extern "C" Stage* lbl_27_bss_5668;
 // Ground::isCollisionStatusOwnerTask (sora_melee): the symbol takes an int pointer (the header declares another type)
 extern "C" bool isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(Ground* ground, grCollStatus* collStatus, int* flags);
 
+#ifndef GR_UNIT_CLASS_FIRST
 static inline gmMeleeInitData* planktonMeleeInitData() {
     return &g_GameGlobal->m_modeMelee->m_meleeInitData;
 }
 
+#endif
 // A fighter that is in the water (the id of its entry) and how many frames it counts down until it may make a ripple again.
 class grPlanktonListNode : public nw4r::ut::LinkListNode {
 public:
@@ -172,7 +190,7 @@ public:
     virtual bool setNode();
     virtual void onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo);
     virtual void setTgtNodeTop(const char* name);
-    virtual const char* getTgtNodeTop() { return m_tgtNodeTop; }
+    virtual const char* getTgtNodeTop();
     virtual void initAshibaData();
     static grPlanktonAshibaLeft* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };

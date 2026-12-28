@@ -1,3 +1,4 @@
+#define MU_SNAP_SHOT_UNIT
 #include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <gf/gf_scene.h>
@@ -196,7 +197,9 @@ void muSnapShotTask::controlExit() {
     }
 }
 
-void muSnapShotTask::controlLoadFinish() { }
+bool muCollectionViewer::preLoad() { return true; }
 
-muSnapShotTask::Work::~Work() { }
+inline void muSnapShotTask::controlLoadFinish() { }
+
+inline muSnapShotTask::Work::~Work() { }
 

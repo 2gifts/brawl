@@ -1,3 +1,9 @@
+#define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the base array vtables leave isNull pure.
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_VECTOR_CTORS_FIRST
+#define YK_DAMAGE_ARRAY_TOP_LEVEL
+#define SO_DAMAGE_IMPLICIT_DTOR
 #define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -246,6 +252,10 @@ void grPlanktonAshibaLeft::setTgtNodeTop(const char* name) {
         strcpy(m_tgtNodeTop, "");
         strncpy(m_tgtNodeTop, name, 0x7F);
     }
+}
+
+const char* grPlanktonAshibaLeft::getTgtNodeTop() {
+    return m_tgtNodeTop;
 }
 
 void grPlanktonAshibaLeft::initAshibaData() {
