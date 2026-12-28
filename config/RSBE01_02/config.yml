@@ -14,6 +14,8 @@ force_active:
 - playSentence__17sndDoubutsugoTaskFPs
 - __fini_cpp_exceptions_reference
 - create__12hkScratchpadFv
+- getPos__8MuObjectFP5Vec3f
+- __get_typeid
 - create__13hkSystemClockFv
 - __dt__27hkSingleton<12hkScratchpad>Fv
 - __dt__12hkScratchpadFv

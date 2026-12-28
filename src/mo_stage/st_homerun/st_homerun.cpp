@@ -1461,6 +1461,10 @@ void stHomerun::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, 
     }
 }
 
+inline void homerunReportFigure(int num, u8 kind, u16 var) {
+    OSReport("collection[%d] add Kind %d Variation %d\n", num, kind, var);
+}
+
 // A figure was picked up: it is written down in the collection of the game.
 void stHomerun::entryFigure(u32 instanceId, int itemKind, int variation) {
     if (itemKind != Item_Figure) {
@@ -1477,7 +1481,7 @@ void stHomerun::entryFigure(u32 instanceId, int itemKind, int variation) {
     if (collection->m_num < 0x100) {
         collection->m_kinds[collection->m_num] = itemKind;
         collection->m_variations[collection->m_num] = variation;
-        OSReport("collection[%d] add Kind %d Variation %d\n", collection->m_num, (u8)itemKind, (u16)variation);
+        homerunReportFigure(collection->m_num, itemKind, variation);
         collection->m_num++;
     }
     g_sndSystem->playSE(snd_se_Homerun_figure_get, 0, 0, 0, -1);
