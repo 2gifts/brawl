@@ -134,6 +134,7 @@ Ground::Ground(const char* taskName) : gfTask(taskName, Category_Ground, 3, 2, t
     m_modelAnims(NULL),
     m_collision(NULL),
     m_nextGround(NULL),
+    unk14(NULL),
     m_modelAnimNum(0),
     m_mdlIndex(-1),
     m_stageData(NULL),
@@ -144,9 +145,6 @@ Ground::Ground(const char* taskName) : gfTask(taskName, Category_Ground, 3, 2, t
     m_isEnableCollisionStatus(true),
     m_isEnableCollisionStatusByClipping(true),
     m_isEnableCalcCollision(true),
-    m_hasBindedData(false),
-    m_hasUpdatedG3dCalcWorld(false),
-    m_isUseMdlNameForStartAnim(false),
     m_isCopyVisibility(false),
     m_isValid(true),
     m_noUpdateAnim(false),
@@ -156,6 +154,9 @@ Ground::Ground(const char* taskName) : gfTask(taskName, Category_Ground, 3, 2, t
     m_isEnableBlendColor(false),
     m_isSetup(false),
     m_heapType(Heaps::StageInstance) {
+    m_hasBindedData = false;
+    m_hasUpdatedG3dCalcWorld = false;
+    m_isUseMdlNameForStartAnim = false;
     for (int i = 0; i < 8; i++) {
         m_scnObjOptions[i] = 1;
     }
@@ -510,10 +511,40 @@ void Ground::receiveCollMsg(int direction, grCollStatus* collStatus, grCollision
     }
 }
 
+// MATCH-ONLY: lets startup pass the archive pointer straight to loadGroundData without a ResFile temporary on the stack.
+struct GroundLoadShim {
+    char m_pad[0x3C];
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void loadGroundData(void* resFile, u32 flags, gfSceneRoot::LayerType lt);
+};
+
 void Ground::startup(gfArchive* data, u32 flags, gfSceneRoot::LayerType lt) {
     if (m_mdlIndex >= 0) {
         bindData(data);
-        loadGroundData(nw4r::g3d::ResFile(data->getData(Data_Type_Model, m_mdlIndex, 0xFFFE)), flags, lt);
+        reinterpret_cast<GroundLoadShim*>(this)->loadGroundData(data->getData(Data_Type_Model, m_mdlIndex, 0xFFFE), flags, lt);
         fn_27_228C74(g_Stage->m_shadow, this);
     }
     setNode();
