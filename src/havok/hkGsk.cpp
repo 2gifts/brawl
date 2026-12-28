@@ -375,9 +375,9 @@ int findClosestTriangle(const hkVector4& point, const hkVector4* vertices, hkRea
     e03.setSub4(vertices[3], vertices[0]);
     e13.setSub4(vertices[3], vertices[1]);
     e23.setSub4(vertices[3], vertices[2]);
-    normals[0].setCross(e12, e13);
-    normals[1].setCross(e20, e23);
-    normals[2].setCross(e01, e03);
+    normals[0].setCrossLanes(e12, e13);
+    normals[1].setCrossLanes(e20, e23);
+    normals[2].setCrossLanes(e01, e03);
     d.setSub4(point, vertices[3]);
     d.mul4(scale);
     dists.x = d.dot3(normals[0]);

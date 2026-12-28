@@ -196,7 +196,7 @@ hkSolverResults* hkSimpleContactConstraintData::getSolverResults(hkConstraintRun
 struct hkSimpleCollisionResponse {
     static void solveSingleContact2(hkSimpleContactConstraintData* data, const hkContactPoint& cp,
                                     hkSimpleConstraintUtilCollideParams& params, hkEntity* bodyA, hkEntity* bodyB,
-                                    const hkVelocityAccumulator* accA, const hkVelocityAccumulator* accB,
+                                    hkVelocityAccumulator* accA, hkVelocityAccumulator* accB,
                                     hkReal& impulseOut);
 };
 
@@ -274,7 +274,8 @@ extern "C" void fn_802DDAFC(hkSimpleContactConstraintData* data, const hkConstra
                 params.m_extraSeparatingVelocity = 0.0f;
                 params.m_rollingFriction = 0.0f;
                 hkReal impulse;
-                hkSimpleCollisionResponse::solveSingleContact2(data, *cp, params, entityA, entityB, in.m_bodyA, in.m_bodyB,
+                hkSimpleCollisionResponse::solveSingleContact2(data, *cp, params, entityA, entityB, const_cast<hkVelocityAccumulator*>(static_cast<const hkVelocityAccumulator*>(in.m_bodyA)),
+                                                               const_cast<hkVelocityAccumulator*>(static_cast<const hkVelocityAccumulator*>(in.m_bodyB)),
                                                                impulse);
                 props->m_impulseApplied = 0.0f;
                 props->m_internalDataA = cp->m_normal.w;

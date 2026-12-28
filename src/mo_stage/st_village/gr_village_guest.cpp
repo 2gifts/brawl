@@ -430,6 +430,7 @@ void grVillageGuest::updateFaceMouth(float deltaFrame) {
 
 // The model follows the place of the guest; the head turns to the watched fighter (a little every frame, at most 30 degrees).
 void grVillageGuest::updateCallBack(float deltaFrame) {
+    Vec3f diff;
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
         nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[0];
@@ -456,12 +457,11 @@ void grVillageGuest::updateCallBack(float deltaFrame) {
                     calcWorldCallBack->m_numNodeCallbackData = 2;
                     data = &calcWorldCallBack->m_nodeCallbackDatas[1];
                     bool near = false;
-                    Vec3f diff;
                     diff = m_rotHead - data->m_rot;
                     if (villageNearZero(diff.m_x) && villageNearZero(diff.m_y) && villageNearZero(diff.m_z)) {
                         near = true;
                     }
-                    if (!near) {
+                    if (near != true) {
                         data = &calcWorldCallBack->m_nodeCallbackDatas[1];
                         data->m_rot.m_x += diff.m_x * 0.125f;
                         data->m_rot.m_y += diff.m_y * 0.125f;

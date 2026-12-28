@@ -2747,49 +2747,60 @@ extern "C" u16 fn_8005630C(u8 rarityMask) {
 
 // gmdatacollection::gmLotSealToCollection (the sora map). Same for stickers. HYPOTHESIS: the second argument is the
 // 1-based column of the count table (the caller in gmLotSealToBitset passes rarity + 1).
-extern "C" u16 fn_80056518(u8 rarityMask, u8 column1) {
-    const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
-    if (lbl_805A00E8[0] == 0) {
-        return 0;
-    }
+#pragma push
+#pragma opt_common_subs off
+static inline int sealTotal(const gmCollectionTables* tables, int column, u8 mask) {
     const int (*counts)[5] = tables->stickerCounts;
     const int* order = tables->stickerOrder;
-    int column = column1 - 1;
     int total = 0;
     for (int i = 0; i < 6; i++) {
         int rarity = order[i];
-        if (rarity != -1 && (rarityMask & (1 << i))) {
+        if (rarity != -1 && (mask & (1 << i))) {
             total += counts[rarity][column];
         }
     }
-    int pick = randi(total);
+    return total;
+}
+static inline int sealStart(const gmCollectionTables* tables, int column) {
+    const int (*counts)[5] = tables->stickerCounts;
     int index = 0;
     for (int s = 0; s < 5; s++) {
         if (s == column) {
             break;
         }
-        for (int r = 0; r < 5; r++) {
+        for (int r = 4; r >= 0; r--) {
             index += counts[r][s];
         }
     }
-    index += counts[4][column];
+    return index + counts[4][column];
+}
+extern "C" u16 fn_80056518(u8 rarityMask, u8 column1) {
+    const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
+    if (lbl_805A00E8[0] == 0) {
+        return 0;
+    }
+    int column = column1 - 1;
+    int pick = randi(sealTotal(tables, column, rarityMask));
     int sum = 0;
+    int index = sealStart(tables, column);
+    const int (*counts)[5] = tables->stickerCounts;
+    const int* order = tables->stickerOrder;
     for (int i = 0; i < 6; i++) {
         int rarity = order[i];
         if (rarity == -1) {
             continue;
         }
-        int count = counts[rarity][column];
         if (rarityMask & (1 << i)) {
-            if (sum + count > pick) {
+            if (sum + counts[rarity][column] > pick) {
                 break;
             }
-            sum += count;
+            sum += counts[rarity][column];
         }
-        index += count;
+        index += counts[rarity][column];
     }
     return tables->stickers[index + (pick - sum)].m_id;
 }
+#pragma pop
 
 int gmFig_Id2Index(int id) {
     if (id < 0) {

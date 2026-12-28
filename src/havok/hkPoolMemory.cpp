@@ -217,18 +217,20 @@ static inline void* pmAllocateFromRow(hkPoolMemory* self, int row) {
     return pmAllocateLargeBlock(self, row);
 }
 
+static inline int pmRowForSize(hkPoolMemory* self, int nbytes) {
+    if (nbytes <= 0x200) {
+        return self->m_sizeToRow[nbytes];
+    }
+    return self->m_largeSizeToRow[(nbytes - 1) >> 10];
+}
+
 // TODO: clean up: the target keeps every inlined parameter and local of these helpers in its own stack slot and
 // never shares address arithmetic, which only optimization level 0 reproduces here (MATCH-ONLY); the helper split
 // follows the stack slots of the target (row copies, block size, return temporaries).
 #pragma optimization_level 0
 void* hkPoolMemory::allocateChunk(int nbytes, int cl) {
     if (nbytes <= 0x2000) {
-        int row;
-        if (nbytes <= 0x200) {
-            row = m_sizeToRow[nbytes];
-        } else {
-            row = m_largeSizeToRow[(nbytes - 1) >> 10];
-        }
+        int row = pmRowForSize(this, nbytes);
         m_numFree[row]++;
         m_stats[6] += m_rowToSize[row];
         return pmAllocateFromRow(this, row);

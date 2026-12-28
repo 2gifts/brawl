@@ -9,6 +9,7 @@ soEffectScreen::soEffectScreen(soArray<efScreenHandle>* handles) : m_handles(han
 
 soEffectScreen::~soEffectScreen() { }
 
+#pragma inline_max_auto_size(2000)
 void soEffectScreen::fill(int index, int frames, const GXColor& color, int layer, int priority) {
     GXColor updateSource;
     if (index == -1) {
@@ -50,7 +51,7 @@ void soEffectScreen::clearAll() {
 
 // Screen fill anim cmds: type 0x17 fills (index, frames, r, g, b, a, [layer = 6], [priority = 0x80]; the frame count
 // may be a value-accesser variable), type 0x18 clears (index, frames).
-// TODO: the original inlines fill and clear here; with fill in its exact form MWCC keeps the call.
+// The original inlines fill and clear here (see the pragma above fill).
 bool soEffectScreen::notifyEventAnimCmd(const acAnimCmd* constCmd, soModuleAccesser* accessor) {
     // HYPOTHESIS: the original acAnimCmd getters are const; ours are not, so the const parameter is cast away.
     acAnimCmd* cmd = const_cast<acAnimCmd*>(constCmd);

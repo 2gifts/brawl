@@ -430,7 +430,7 @@ u16 hkSimpleConstraintContactMgr::addContactPoint(const hkCdBody& a, const hkCdB
     hkSimpleGetPointVelocity(entityB, cp.m_position, velB);
     hkVector4 deltaVel;
     deltaVel.setSub4(velA, velB);
-    hkReal projectedVelocity = deltaVel.dot3(cp.m_normal);
+    hkSimdReal projectedVelocity = deltaVel.dot3(cp.m_normal);
 
     cpi->m_friction = hkMath::hkFloatToInt(
         256.0f * hkSimpleSqrt(entityA->m_material.m_friction * entityB->m_material.m_friction));
@@ -441,10 +441,10 @@ u16 hkSimpleConstraintContactMgr::addContactPoint(const hkCdBody& a, const hkCdB
     hkSimpleContactPointAddedEvent event;
     event.m_bodyA = &a;
     event.m_bodyB = &b;
+    event.m_material = cpi;
     event.m_type = 1;
     event.m_contactPoint = &cp;
     event.m_gskCache = cache;
-    event.m_material = cpi;
     event.m_projectedVelocity = projectedVelocity;
     event.m_contactMgr = this;
     event.m_status = 0;
@@ -462,14 +462,14 @@ u16 hkSimpleConstraintContactMgr::addContactPoint(const hkCdBody& a, const hkCdB
         return 0xFFFF;
     }
     m_skipNextNprocessCallbacks = event.m_nextProcessCallbackDelay;
-    if (cpi->m_restitution * (1.0f / 128.0f) == 0.0f && m_world->m_contactListeners.m_size == 0 &&
-        entityA->m_collisionListeners.m_size == 0 && entityB->m_collisionListeners.m_size == 0) {
+    if (cpi->m_restitution * (1.0f / 128.0f) != 0.0f || m_world->m_contactListeners.m_size != 0 ||
+        entityA->m_collisionListeners.m_size != 0 || entityB->m_collisionListeners.m_size != 0) {
+        ((hkConstraintInternal*)m_contactConstraintData.m_constraint->m_internal)->m_unk1B |= 1;
+    } else {
         hkReal sumInvMass = entityA->m_motion.m_inertiaAndMassInv.w + entityB->m_motion.m_inertiaAndMassInv.w;
         cpi->m_impulseApplied = -0.2f * (1.0f / (1e-10f + sumInvMass)) * projectedVelocity;
         cpi->m_internalSolverData = 0.0f;
         cpi->m_internalDataA = cp.m_normal.w;
-    } else {
-        ((hkConstraintInternal*)m_contactConstraintData.m_constraint->m_internal)->m_unk1B |= 1;
     }
     return id;
 }

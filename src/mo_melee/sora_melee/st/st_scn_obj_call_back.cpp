@@ -106,6 +106,13 @@ void stScnObjCallBack::setFogColor(int index, const stFogColor* color) {
 }
 
 
+static inline bool stIsFogColorDelta(const stFogColor& c) {
+    float r = (float)__fabs(c.m_r);
+    float g = (float)__fabs(c.m_g);
+    float bl = (float)__fabs(c.m_b);
+    float al = (float)__fabs(c.m_a);
+    return (r > 0.0001f) | (g > 0.0001f) | (bl > 0.0001f) | (al > 0.0001f);
+}
 void stScnObjCallBack::addFog(const stFogParamSet* fogs) {
     for (u32 i = 0; i < m_fogNum; i++, fogs++) {
         m_fogs[i].m_flags = 0;
@@ -128,9 +135,7 @@ void stScnObjCallBack::addFog(const stFogParamSet* fogs) {
             m_fogs[i].unk14 += x;
             m_fogs[i].unk18 += y;
         }
-        if (((float)__fabs(fogs->m_color.m_r) > 0.0001f) | ((float)__fabs(fogs->m_color.m_g) > 0.0001f) |
-            ((float)__fabs(fogs->m_color.m_b) > 0.0001f) | ((float)__fabs(fogs->m_color.m_a) > 0.0001f))
-        {
+        if (stIsFogColorDelta(fogs->m_color)) {
             m_fogs[i].m_flags |= 8;
             stFogColor add = fogs->m_color;
             stFogParamSet* fog = &m_fogs[i];

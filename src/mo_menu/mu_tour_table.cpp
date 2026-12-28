@@ -34,27 +34,16 @@ static inline void negateVec(register const Vec3f* src, register Vec3f* dst) {
     }
 }
 
-muTourTable::muTourTable(nw4r::g3d::ResFile* texRes, int priority) {
-    for (int i = 0; i < 0x1F; i++) {
-        m_resLineB[i] = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    }
-    for (int i = 0; i < 0x3F; i++) {
-        m_resLineA[i] = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    }
-    m_priority = priority;
-    m_resPlate = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    m_texRes = texRes;
-    m_resTex = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    m_objProc = muObjProcessTask::create(Heaps::MenuInstance);
-    m_objProc->m_objs = m_objs;
-    m_objProc->m_count = 0x5E;
+muTourTable::muTourTable(nw4r::g3d::ResFile* texRes, int priority) : m_priority(priority), m_texRes(texRes) {
+    muObjProcessTask* task = muObjProcessTask::create(Heaps::MenuInstance);
+    m_objProc = task;
+    task->m_objs = m_objs;
+    task->m_count = 0x5E;
     for (int i = 0; i < 0x5E; i++) {
         m_objs[i] = NULL;
     }
-    for (int i = 0; i < 0x20; i++) {
+    for (int i = 0; i < 0x60; i++) {
         m_plateObjs[i] = NULL;
-        m_faceObjs[i] = NULL;
-        m_badgeObjs[i] = NULL;
     }
     m_group = NULL;
     m_archiveReady = false;

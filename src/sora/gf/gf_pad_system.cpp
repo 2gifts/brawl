@@ -696,10 +696,10 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
 
 static inline u32 convButtons(u32 b) {
     u32 r = b & ~0xF00;
-    r |= (-((b >> 8) & 1) & 0x400);
-    r |= (-((b >> 9) & 1) & 0x100);
-    r |= (-((b >> 10) & 1) & 0x800);
-    r |= (-((b >> 11) & 1) & 0x200);
+    r |= (b >> 8 & 1) ? 0x400 : 0;
+    r |= (b >> 9 & 1) ? 0x100 : 0;
+    r |= (b >> 10 & 1) ? 0x800 : 0;
+    r |= (b >> 11 & 1) ? 0x200 : 0;
     return r;
 }
 
@@ -708,11 +708,11 @@ void gfPadStatus::convSysStatusToMenuStatus(gfPadStatus* dest) {
         *dest = *this;
         u32 cur = convButtons(m_buttonsCurrentFrame.bits);
         u32 held = convButtons(m_buttonsHeld.bits);
+        dest->m_buttonsCurrentFrame.bits = cur;
+        dest->m_buttonsCurrentFrame2.bits = cur;
         u32 pressed = convButtons(m_buttonsPressedThisFrame.bits);
         u32 released = convButtons(m_buttonsReleasedThisFrame.bits);
         u32 pressed2 = convButtons(m_buttonsPressedThisFrame2.bits);
-        dest->m_buttonsCurrentFrame.bits = cur;
-        dest->m_buttonsCurrentFrame2.bits = cur;
         dest->m_buttonsHeld.bits = held;
         dest->m_buttonsPressedThisFrame.bits = pressed;
         dest->m_buttonsReleasedThisFrame.bits = released;

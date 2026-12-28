@@ -35,8 +35,7 @@ int fn_8026DBF8(TMCC_ImageInfo* img, TMCC_UsrParam* usr) {
 int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
     int rowTile;
     u16* row;
-    int r, g, b;
-    u8* pY;
+        u8* pY;
     u8* pCb;
     u8* pCr;
     u16* src;
@@ -51,7 +50,7 @@ int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
     w = 32 / usr->unk2C;
     h = 8 / usr->unk2C;
     ySkip = 32 - w;
-    cSkip = ySkip >> 2;
+    cSkip = (32 - w) >> 2;
     xEnd = x + w;
     yEnd = y + h;
     src = usr->unk64;
@@ -61,30 +60,36 @@ int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
         rowTile = (j >> 2) * tileStride;
         row = src + ((j & 3) << 2);
         for (i = x; i < xEnd; i += 4) {
-            g = row[(i & 3) + (((((i >> 2) << 1) + rowTile) + 1) << 4)];
-            r = row[(i & 3) + ((((i >> 2) << 1) + rowTile) << 4)] & 0xFF;
-            b = g & 0xFF;
-            g >>= 8;
+            u16 ar, gb;
+            int r, g, b;
+            ar = row[(i & 3) + ((((i >> 2) << 1) + rowTile) << 4)];
+            gb = row[(i & 3) + (((((i >> 2) << 1) + rowTile) + 1) << 4)];
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
             pY[0] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
             *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
             *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;
 
-            g = row[((i + 1) & 3) + ((((((i + 1) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = row[((i + 1) & 3) + (((((i + 1) >> 2) << 1) + rowTile) << 4)] & 0xFF;
-            b = g & 0xFF;
-            g >>= 8;
+            ar = row[((i + 1) & 3) + (((((i + 1) >> 2) << 1) + rowTile) << 4)];
+            gb = row[((i + 1) & 3) + ((((((i + 1) >> 2) << 1) + rowTile) + 1) << 4)];
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
             pY[1] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
 
-            g = row[((i + 2) & 3) + ((((((i + 2) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = row[((i + 2) & 3) + (((((i + 2) >> 2) << 1) + rowTile) << 4)] & 0xFF;
-            b = g & 0xFF;
-            g >>= 8;
+            ar = row[((i + 2) & 3) + (((((i + 2) >> 2) << 1) + rowTile) << 4)];
+            gb = row[((i + 2) & 3) + ((((((i + 2) >> 2) << 1) + rowTile) + 1) << 4)];
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
             pY[2] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
 
-            g = row[((i + 3) & 3) + ((((((i + 3) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = row[((i + 3) & 3) + (((((i + 3) >> 2) << 1) + rowTile) << 4)] & 0xFF;
-            b = g & 0xFF;
-            g >>= 8;
+            ar = row[((i + 3) & 3) + (((((i + 3) >> 2) << 1) + rowTile) << 4)];
+            gb = row[((i + 3) & 3) + ((((((i + 3) >> 2) << 1) + rowTile) + 1) << 4)];
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
             pY[3] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
             pY += 4;
         }

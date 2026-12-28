@@ -258,7 +258,17 @@ struct Self {
     gfCameraController* controller;
     unsigned char counts[256];
 };
+static inline void initFillV(Data* data, float frames, Color c) {
+    data->flag = 0;
+    data->time = 0.0f;
+    data->duration = frames;
+    data->start = c;
+    data->color = c;
+    data->start.a = 0;
+    data->target = c;
+}
 extern "C" void fn_8005DA68(Self*, Data*);
+
 extern "C" void fn_8005DE38(Self*, unsigned char, int);
 extern "C" float lbl_805A1918;
 
@@ -482,13 +492,7 @@ int efScreen::requestFill(float frames, int layer, int priority, GXColor* color)
         found->active = 1;
         found->unk4 = priority;
         Data* data = &found->data;
-        data->flag = 0;
-        data->time = 0.0f;
-        data->duration = frames;
-        data->start = *fillColor;
-        data->color = *fillColor;
-        data->start.a = 0;
-        data->target = *fillColor;
+        initFillV(data, frames, *fillColor);
         s8 slotId = index;
         Group* fillGroup = &self->groups[layer];
         for (int j = 0; j < 16; j++) {

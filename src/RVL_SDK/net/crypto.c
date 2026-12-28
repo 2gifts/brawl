@@ -116,9 +116,9 @@ void fn_8038F550(NETAESContext* ctx, u32* out, const u32* in) {
 }
 
 void fn_8038F7C8(NETAESContext* ctx, u32* out, const u32* in) {
-    u32 a, b, c, d, na, nb, nc, nd;
-    u32* key = ctx->roundKeys;
+    u32 d, c, b, a, nd, nc, nb, na;
     u32 rounds = ctx->rounds;
+    u32* key = ctx->roundKeys;
 
     key += rounds * 4;
 

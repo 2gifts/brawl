@@ -24,6 +24,8 @@ IfAdvRadar* lbl_805A0348[2] = { 0 };
 // names them in a function that the linker dropped.
 char lbl_8045D470[0x20] = "mcs:/info/adventure/radar.bin";
 char lbl_8045D490[0x1C] = "/info/adventure/radar.brres";
+// The name of a model. The original places it here, ahead of the constants of the member pointers.
+char lbl_8045D4AC[] = "PauseAdvRvl%04d_TopN";
 
 IfAdvRadarData::IfAdvRadarData(void* arg1, void* arg2, void* arg3, void* arg4) {
     unk0 = arg3;
@@ -100,7 +102,7 @@ void IfAdvRadar::createModel() {
     for (u32 i = 0; i < 40; i++) {
         char mdlName[0x40];
         // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-        const char* const& format = "PauseAdvRvl%04d_TopN";
+        const char* const& format = lbl_8045D4AC;
         sprintf(mdlName, format, i);
         MuObject* object;
         if (!resFile.GetResMdl(mdlName).IsValid()) {
@@ -114,7 +116,7 @@ void IfAdvRadar::createModel() {
         {
             char mdlName[0x40];
             // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-            const char* const& format = "PauseAdvRvl%04d_TopN";
+            const char* const& format = lbl_8045D4AC;
             sprintf(mdlName, format, 100);
             MuObject* object;
             if (!resFile.GetResMdl(mdlName).IsValid()) {
@@ -143,8 +145,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
+            void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -152,8 +154,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getVisAnimName;
+            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -161,8 +163,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
+            void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -170,8 +172,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
+            void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -179,8 +181,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getClrAnimName;
+            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -191,7 +193,7 @@ void IfAdvRadar::createModel() {
         {
             char mdlName[0x40];
             // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-            const char* const& format = "PauseAdvRvl%04d_TopN";
+            const char* const& format = lbl_8045D4AC;
             sprintf(mdlName, format, 102);
             MuObject* object;
             if (!resFile.GetResMdl(mdlName).IsValid()) {
@@ -220,8 +222,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
+            void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -229,8 +231,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getVisAnimName;
+            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -238,8 +240,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
+            void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -247,8 +249,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
+            void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -256,8 +258,8 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getClrAnimName;
+            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                 (object->*change)(animName.text);
@@ -273,7 +275,7 @@ void IfAdvRadar::createModel() {
             }
             char mdlName[0x40];
             // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-            const char* const& format = "PauseAdvRvl%04d_TopN";
+            const char* const& format = lbl_8045D4AC;
             sprintf(mdlName, format, no);
             MuObject* object;
             if (!resFile.GetResMdl(mdlName).IsValid()) {
@@ -349,8 +351,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
+                    void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -358,8 +360,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
+                    void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -367,8 +369,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
+                    void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -376,8 +378,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getClrAnimName;
+                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -469,8 +471,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
+                    void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -478,8 +480,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getVisAnimName;
+                    bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -487,8 +489,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
+                    void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -496,8 +498,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
+                    void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);
@@ -505,8 +507,8 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getClrAnimName;
+                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
                         (object->*change)(animName.text);

@@ -229,13 +229,13 @@ hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(hkConst
                                                                        hkConstraintInstance** constraints,
                                                                        int numConstraints) {
     // TODO: clean up (declaration order picked for the register colouring).
-    int prio;
-    hkConstraintInternal* ci;
-    char* jacobians;
-    hkConstraintInstance** end;
-    hkConstraintInstance** c;
     int area;
     char* schemas;
+    char* jacobians;
+    hkConstraintInternal* ci;
+    int prio;
+    hkConstraintInstance** c;
+    hkConstraintInstance** end;
     end = constraints + numConstraints;
     char* results[2];
     results[0] = s.m_region4Cursor;
