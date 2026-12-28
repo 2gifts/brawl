@@ -7,11 +7,20 @@
 #include <new>
 
 typedef soCollisionShieldPart VelaElm;
-typedef soArrayVector<VelaElm, 1> VelaVec;
 
 // TODO: clean up -- MATCH-ONLY helpers that force the vector members out of line into this unit (the element constructor is
 // defined by the unit before it); they should disappear once the owner of the vector is decompiled.
-#pragma dont_inline on
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+
+// This unit holds only the members defined below. The stand-in classes give the compiler the class shape
+// it needs for them, so nothing else is emitted here.
+template <>
+class soArrayFixed<VelaElm> {
+public:
+    virtual void unitKey();
+    virtual void entry1();
+    virtual void entry2();
+    virtual s32 size() const;
+    bool isEmpty() const;
+};
+
+bool soArrayFixed<VelaElm>::isEmpty() const { return this->size() == 0; }

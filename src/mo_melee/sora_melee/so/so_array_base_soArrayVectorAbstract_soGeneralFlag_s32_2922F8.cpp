@@ -15,10 +15,14 @@ template <typename T>
 soGeneralFlag<T>::~soGeneralFlag() { }
 
 typedef soGeneralFlag<s32> VelaElm;
-typedef soArrayVector<VelaElm, 7> VelaVec;
 
-// MATCH-ONLY: constructing the vector forces its vtable and thunks into this unit.
-#pragma dont_inline on
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+// This unit holds only the members defined below. The stand-in classes give the compiler the class shape
+// it needs for them, so nothing else is emitted here.
+template <>
+class soArrayVectorAbstract<VelaElm> {
+public:
+    virtual void unitKey();
+    virtual ~soArrayVectorAbstract();
+};
+
+soArrayVectorAbstract<VelaElm>::~soArrayVectorAbstract() { }
