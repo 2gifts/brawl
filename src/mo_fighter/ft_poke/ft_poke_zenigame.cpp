@@ -51,13 +51,10 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
 // The constructor casts to the actor damage module: this unit holds its type information (ft_class_order.h places it).
 #define SO_DAMAGE_MODULE_ACTOR_FULL
+#define SO_EVENT_PRESENTER_UPDATE_IS_LOOKUP // BYTES: so/event/so_event_presenter.h
 #include <ft/builder/ft_class_order.h>
-#include <so/event/so_event_presenter.h>
-class ftEntryEventObserver;
-// MATCH-ONLY: the entry presenter's lookup is the one its constructor uses (soEventPresenter::lookupObserverList), not the shared
-// updateObserverList body.
-template <>
-bool soEventPresenter<ftEntryEventObserver>::updateObserverList() { return lookupObserverList(); }
+// BYTES, link order: the entry observers' event unit is complete here (its type information follows the sound generator's).
+static_assert(sizeof(soEventUnitWrapper<ftEntryEventObserver>) == 8, "Event unit wrapper extent");
 #include <ft/builder/ft_dol_array_list.h>
 // The capacities of this fighter whose vectors live in sora_melee (the REL calls their constructors and destructors).
 FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 12);
@@ -98,14 +95,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftPokeZenigameNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
-static inline Weapon& ftPokeZenigameArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftPokeZenigameExtendParamAccesser g_ftPokeZenigameExtendParamAccesser;
 

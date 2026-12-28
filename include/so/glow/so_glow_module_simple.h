@@ -7,6 +7,55 @@
 class soModuleAccesser;
 struct soCollisionAttackData;
 
+#ifdef SO_GLOW_MODULE_FULL
+// Opt-in: the whole glow interface (so/glow/so_glow_module.h) and the whole class.
+#include <so/glow/so_glow_module.h>
+
+// The glow module of an article: it keeps only an attack level and a glow flag and, while it references a link connection
+// (m_refLinkNo != -1), takes the glow of the linked parent instead. See so_glow_module_impl.cpp for the full module.
+// so_glow_module_simple.cpp still declares its own copy (its function names in symbols.txt differ).
+class soGlowModuleSimple : public soGlowModule {
+public:
+    soModuleAccesser* m_moduleAccesser; // 0x08
+    int m_refLinkNo;                    // 0x0C: the link connection whose parent glow is used, or -1
+    int m_glowAttack;                   // 0x10
+    bool m_isGlow;                      // 0x14
+    u32 unk18;                          // 0x18
+
+    soGlowModuleSimple(soModuleAccesser* moduleAccesser);
+    virtual ~soGlowModuleSimple();
+    virtual void clear();
+    virtual void setup(soModuleAccesser* moduleAccesser) { }
+    virtual int getGlowDefense(soCollisionAttackData* attackData) { return getGlowDefense(); }
+    virtual int getGlowAttack() const { return m_glowAttack; }
+    virtual void setGlowAttack(int attack);
+    virtual bool isGlow() const;
+    virtual int getGlowDefense();
+    virtual void setGlowDefense(int defense) { }
+    virtual void setGlowEffect(float eff, float min, float max) { }
+    virtual float getGlowEffect() { return 1.0f; }
+    virtual float getGlowDamageMin() { return 1.0f; }
+    virtual float getGlowDamageMax() { return 1.0f; }
+    virtual void setGlowAttackMax(int attackMax) { }
+    virtual int getGlowAttackMax() { return 999; }
+    virtual void setGlowAttackAttr(int attr, int add) { }
+    virtual void setGlowAttackRegion(int region, int add) { }
+    virtual void clearGlowAttackStatus() { }
+    virtual void setGlowAttackStatus(int status, int value) { }
+    virtual void addGlowAttackStatus(int add) { }
+    virtual int getGlowAttackAdd(soCollisionAttackData* attackData) { return 0; }
+    virtual int getGlowAttack(soCollisionAttackData* attackData) const;
+    virtual void setWeaponGlowAttack(int add) { }
+    virtual int getWeaponGlowAttack() { return getGlowAttack(); }
+    virtual void setGlowDefenseAttr(int attr, int add) { }
+    virtual float calcPower(float power, soCollisionAttackData* attackData, int attack) { return power; }
+    virtual float modifyPower(float power, soCollisionAttackData* attackData, soGlowModule* attacker) { return power; }
+    virtual void setRefLinkNo(int refLinkNo) { m_refLinkNo = refLinkNo; }
+    virtual void debugPrint() { }
+    virtual void notifyEventChangeStatus(int status) { }
+};
+static_assert(sizeof(soGlowModuleSimple) == 0x1C, "Simple glow module size");
+#else
 // The initial slots are verified against the Simple vtable and its callers.
 // The remaining glow API is intentionally undeclared until its argument types
 // are recovered; this declaration is used for construction and base teardown.
@@ -103,3 +152,4 @@ static_assert(sizeof(soGlowModuleSimple) == 0x18, "Simple glow module size");
 #else
 static_assert(sizeof(soGlowModuleSimple) == 0x1C, "Simple glow module size");
 #endif
+#endif // SO_GLOW_MODULE_FULL

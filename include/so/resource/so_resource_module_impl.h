@@ -8,6 +8,7 @@ class soResourceModuleImpl;
 #include <StaticAssert.h>
 #include <so/so_null.h>
 #include <so/resource/so_resource_id_accesser.h>
+#include <so/resource/so_resource_id_accesser_null.h>
 #include <gf/gf_archive.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <types.h>

@@ -78,6 +78,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #include <math.h>
 #include <so/collision/so_collision_log.h>
 #include <so/so_slow.h>
+#include <so/turn/so_turn_module.h>
 #include <wn/gamewatch/wn_game_watch_octopus_link_event_collision.h>
 
 // The fighter owns the shared out-of-line kinetic teardown.
@@ -92,10 +93,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
-static inline Weapon& ftGameWatchArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 // The status process instances of the other units of the module.
 extern soStatusUniqProcess g_ftGamewatchStatusUniqProcessSpecialS;
@@ -114,25 +111,6 @@ extern soStatusUniqProcess g_ftGameWatchStatusUniqProcessFinalLanding;
 extern soStatusUniqProcess g_ftGameWatchStatusUniqProcessFinalSwim;
 extern soStatusUniqProcess g_ftGamewatchStatusUniqProcessSpecialLw;
 
-// HYPOTHESIS: the turn module's second interface is not declared yet; the constructor calls slot 0x30 of its vtable with 1
-// (MATCH-ONLY placeholder virtuals put the called slot where the original has it).
-struct ftTurnIface {
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10(int arg);
-};
-static inline void ftTurnModuleCall30(void* module, int arg) {
-    static_cast<ftTurnIface*>(module)->slot10(arg);
-}
-
 ftGameWatchExtendParamAccesser g_ftGameWatchExtendParamAccesser;
 
 // HYPOTHESIS: the item generation sheets of no stage (0xff) at levels 0 and 1 (as in ft_ike); nothing here reads them.
@@ -140,10 +118,6 @@ static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 
 ftClassInfoImpl<Fighter_GameWatch, ftGameWatch> g_ftClassInfoGameWatch;
-
-// MATCH-ONLY: never emitted. Some inline function of the original names ftClassInfo's type information after the class info
-// object; a cast is the only use found that puts the record between gfTask's and soNullable's.
-static inline ftClassInfo* ftGameWatchNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
 
 // ---- the article holders --------------------------------------------------------------------------------------------
 struct ftGameWatchArticleKind : wnArticleKindInfo {
@@ -222,7 +196,7 @@ ftGameWatch::ftGameWatch(s32 entryId,
     soCollisionShieldModule& absorber = m_moduleAccesser->getCollisionAbsorberModule();
     absorber.add(&group, 0);
     absorber.setStatus(0, 0, 0);
-    ftTurnModuleCall30(m_moduleAccesser->m_enumerationStart->m_turnModule, 1);
+    static_cast<soTurnModule*>(m_moduleAccesser->m_enumerationStart->m_turnModule)->setOmitIntermediate(true);
 }
 
 void* ftGameWatch::getExtendParam() { return reinterpret_cast<u8*>(m_data) + 0x7C; }

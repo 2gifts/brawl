@@ -25,6 +25,7 @@ struct wnPikachuCloudData {
 #ifdef FT_LINK_ORDER
 // The fighter unit links byte-identical: the holder of the bolts expands the teardown of the full class.
 #include <wn/pikachu/wn_pikachu_thunder.h>
+#include <wn/wn_owner_weapon.h>
 #else
 // The thunder bolt (the class lives in sora_melee). Opaque shell: the extent is the one of the holders of the cloud's pool
 // (each holder is a vptr plus one bolt).
@@ -111,7 +112,7 @@ private:
         bool value;
         DataFlag(bool v) : pad(v), value(v) { }
     };
-    static Weapon& owner(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(acc->getStageObject()); }
+    static Weapon& owner(soModuleAccesser* acc) { return wnGetOwnerWeapon(acc->getStageObject()); }
     static s32 ownerFighterKind(const Weapon& weapon) { return weapon.getKindInfo().subKind; }
     wnPikachuThunder m_instance;
 };

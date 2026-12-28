@@ -44,15 +44,6 @@
 #include <ft/builder/ft_instance_pool_root.h>
 #include <so/status/so_status_uniq_process.h>
 #include <ut/ut_list.h>
-#ifdef FT_KIRBY_RESOURCE_ID_ACCESSER_ORDER
-// MATCH-ONLY: place the eight weak accesser methods between soGeneralWorkSimple and soKineticEnergy.
-// Kirby's resource vtable uses the index getters, index setters and ID setters in this emission order.
-class ftKirbyResourceIdAccesserOrderTail : public ftResourceIdAccesserImpl {
-public:
-    ftKirbyResourceIdAccesserOrderTail(soModuleAccesser* acc) : ftResourceIdAccesserImpl(acc) { }
-    virtual ~ftKirbyResourceIdAccesserOrderTail() { }
-};
-#endif
 #undef SO_RESOURCE_FWD
 #include <so/resource/so_resource_module_impl.h>
 #include <so/so_suspend.h>

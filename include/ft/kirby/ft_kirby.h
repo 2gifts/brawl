@@ -159,42 +159,8 @@ struct ftKirbyUnk10 {
     ftKirbyUnk10() { }
 };
 
-// Kirby's copy ability state (map: ftKirbyCopyAbilityModule); only the members the fighter calls are declared, their bodies are
-// still the REL's own (not yet reconstructed).
-class soStatusData;
-class soCollisionLog;
-// MATCH-ONLY: the copy ability module's own unit sees the full class instead of this view.
-#ifdef FT_KIRBY_FULL_COPY_ABILITY_MODULE
+// Kirby's copy ability state.
 #include <ft/kirby/ft_kirby_copy_ability_module.h>
-#else
-class ftKirbyCopyAbilityModule {
-    u8 unk0[0xB64];
-public:
-    void changeCopyAbility(int copyKind, int playerNo, bool spycloak, int unk);
-    void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind);
-    void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY);
-    bool notifyEventCollisionShieldCheck();
-#ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
-    void notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
-#else
-    void notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
-#endif
-    bool notifyEventCollisionAttackCheck(u32 flags);
-    void notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser);
-    void processUpdate();
-    void processCollision();
-    void processFixPosition();
-    void notifyArticleEventEject(int unk1, int unk2, int* unk3);
-    void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
-    bool notifyEventCollisionSearchCheck();
-    void prepareCopyAbility(int copyKind);
-    void disposeCopyAbility(int copyKind);
-    void disposeCopyAbilityAll();
-    ftKirbyCopyAbilityModule(soModuleAccesser* moduleAccesser);
-    ~ftKirbyCopyAbilityModule();
-};
-#endif
 
 class ftKirby : public ftFighterBuilder<ftKirbyBuildConfig> {
     ftData* m_data;                                              // +0x1B678
