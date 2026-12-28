@@ -3,6 +3,7 @@
 // The view of the results that the rule writes (m_gameRule is a plain byte there).
 #define GM_RESULT_INFO_GAME_RULE_BYTE
 #include <st/operator/st_operator_rule_melee.h>
+#include <st/operator/st_operator_fighter_rebirth.h>
 #include <ai/ai_mgr.h>
 #include <ft/ft_manager.h>
 #include <gf/gf_application.h>
@@ -2380,87 +2381,34 @@ extern "C" void adjustResultInfo__19stOperatorRuleMeleeFv(void* self) {
 }
 }
 
-// HYPOTHESIS: the state values the function below hands out. TODO: it reads them through the pooled address of the
-// file's data (offset 0x10C from s_initialState); written directly, the pool and the entry swap registers.
-// Six separate objects. TODO: the original most likely has them as function-local statics (one per yield of the
-// coroutine below; the state numbers look like line numbers). Written that way the data is laid out right and the
-// function addresses it through the section base as the original does, but the section base then takes r31 and
-// the entry pointer r30, the reverse of the original. Until that is solved the unit cannot link: the linker only
-// keeps this file's unused type information in place when the code reaches the data through the section base.
-s32 g_stRuleMeleeStateValueA0 = 1;
-s32 g_stRuleMeleeStateValueA1 = 1;
-s32 g_stRuleMeleeStateValueA2 = 1;
-s32 g_stRuleMeleeStateValueA3 = 1;
-s32 g_stRuleMeleeStateValueA4 = 1;
-s32 g_stRuleMeleeStateValueA5 = 1;
+// BYTES: file-scope resume markers form one pool. Indexing m_playersInitData
+// keeps the player pointer live across calls without displacing the pool base.
+ST_OPERATOR_TAG(0xBFD);
+ST_OPERATOR_TAG(0xC0E);
+ST_OPERATOR_TAG(0xC41);
+ST_OPERATOR_TAG(0xC46);
+ST_OPERATOR_TAG(0xC4C);
+ST_OPERATOR_TAG(0xC57);
 
-// TODO: clean up, give variables real names
-namespace jj_24D6A0 {
-
-extern "C" {
-extern Stage* g_Stage;
-}
-
-struct Info {
-    char pad0[8];
-    u8 flags;
-    char pad9[2];
-    u8 flags2;
-    char padc[0xe];
-    u16 stage;
-    char pad1c[0x7d];
-    u8 type;
-    u8 value;
-    u8 index;
-};
-
-struct Status {
-    char pad[0x2e];
-    s8 active;
-    char rest[0x27d];
-};
-
-struct Object {
-    char pad0[0x44];
-    Info* info;
-    char pad48[0x2e];
-    u8 disabled;
-    char pad77[0x35];
-    s32 sound;
-    char padb0[0x1c];
-    Status* status;
-    char padd0[0xc];
-    u8 flag;
-    char paddd[0x158];
-    u8 enabled;
-    char pad236[2];
-    u32 mask;
-    u32 timer;
-    s32 stateData;
-    s32 state;
-};
-
-extern "C" void fn_27_24D6A0(Object* self) {
-    Info* entry;
-    s32* data = &s_initialState;
+extern "C" void fn_27_24D6A0(stOperatorRuleMelee* self) {
+    gmPlayerInitData* entry;
     u32 bit;
     s32 i;
 
-    if (!self->enabled) {
+    if (!self->unk235) {
         return;
     }
-    switch (self->disabled) {
+    switch (self->m_unk76) {
     case 0:
         break;
     default:
         return;
     }
-    switch (self->state) {
+    switch (self->unk240.m_line) {
     case 0:
-        self->stateData = data[0x10C / 4];
-        self->state = 0xbfd;
-    case 0xbfd:
-        switch ((self->info->flags >> 2) & 0x3f) {
+        ST_OPERATOR_SAVE(self->unk240, 0xBFD);
+    case 0xBFD:
+        switch (self->m_condition->m_meleeInitData.m_gameMode) {
         case 0:
         case 1:
         case 14:
@@ -2468,43 +2416,42 @@ extern "C" void fn_27_24D6A0(Object* self) {
         case 24:
         case 28:
         case 33: {
-            u8 en = 0;
-            if (self->flag && !((self->info->flags2 >> 5) & 1)) {
-                en = 1;
+            u8 enabled = 0;
+            if (self->unkDC && !self->m_condition->m_meleeInitData.m_isStamina) {
+                enabled = 1;
             }
-            self->enabled = en;
+            self->unk235 = enabled;
             break;
         }
         default:
-            self->enabled = 0;
+            self->unk235 = 0;
             break;
         }
-        self->stateData = data[0x110 / 4];
-        self->state = 0xc0e;
+        ST_OPERATOR_SAVE(self->unk240, 0xC0E);
         return;
-    case 0xc0e:
-        self->mask = 0;
-    case 0xc57:
+    case 0xC0E:
+        self->unk238 = 0;
+    case 0xC57:
     scan:
         for (i = 0; i < 4; i++) {
-            entry = (Info*)((char*)self->info + i * 0x5c);
-            if (entry->type != 3) {
-                if (self->status[entry->index].active == 0) {
+            entry = &self->m_condition->m_playersInitData[i];
+            if (entry->m_state != 3) {
+                if (self->m_resultInfo->m_playersResultInfo[entry->m_playerNo].m_startStockCount == 0) {
                     bit = 1 << i;
-                    if (!(self->mask & bit)) {
-                        self->mask |= bit;
-                        if (entry->type == 0) {
-                            g_sndSystem->playSE((SndID)(entry->value + 0x1fe8), self->sound, 0, 0, -1);
+                    if (!(self->unk238 & bit)) {
+                        self->unk238 |= bit;
+                        if (entry->m_state == 0) {
+                            g_sndSystem->playSE((SndID)(entry->m_playerId + 0x1fe8), self->unkAC, 0, 0, -1);
                             Stage* stage = g_Stage;
                             u8 vision[4] = { 15, 16, 17, 18 };
-                            stage->setVision(vision[entry->value]);
+                            stage->setVision(vision[entry->m_playerId]);
                         } else {
-                            g_sndSystem->playSE((SndID)0x1fec, self->sound, 0, 0, -1);
+                            g_sndSystem->playSE((SndID)0x1fec, self->unkAC, 0, 0, -1);
                         }
-                        if (self->info->stage == 0x24) {
+                        if (self->m_condition->m_meleeInitData.m_stageKind == 0x24) {
                             g_sndSystem->playSE((SndID)0x1d1e, -1, 0, 0, -1);
                         }
-                        self->timer = 0;
+                        self->unk23C = 0;
                         goto delay1;
                     }
                 } else {
@@ -2513,179 +2460,122 @@ extern "C" void fn_27_24D6A0(Object* self) {
             }
             continue;
         inc41:
-            self->timer++;
-            self->stateData = data[0x114 / 4];
-            self->state = 0xc41;
+            self->unk23C++;
+            ST_OPERATOR_SAVE(self->unk240, 0xC41);
             return;
-        case 0xc41:
+        case 0xC41:
         delay1:
-            if (self->timer < 0x50) {
+            if (self->unk23C < 0x50) {
                 goto inc41;
             }
-            g_sndSystem->playSE((SndID)0x1fed, self->sound, 0, 0, -1);
-            self->stateData = data[0x118 / 4];
-            self->state = 0xc46;
+            g_sndSystem->playSE((SndID)0x1fed, self->unkAC, 0, 0, -1);
+            ST_OPERATOR_SAVE(self->unk240, 0xC46);
             return;
-        case 0xc46:
-            self->timer = 0;
+        case 0xC46:
+            self->unk23C = 0;
             goto check4c;
         inc4c:
-            self->timer++;
-            self->stateData = data[0x11C / 4];
-            self->state = 0xc4c;
+            self->unk23C++;
+            ST_OPERATOR_SAVE(self->unk240, 0xC4C);
             return;
-        case 0xc4c:
+        case 0xC4C:
         check4c:
-            if (self->timer < 0x50) {
+            if (self->unk23C < 0x50) {
                 goto inc4c;
             }
             goto scan;
         clear:
-            self->mask &= ~(1 << i);
+            self->unk238 &= ~(1 << i);
         }
-        self->stateData = data[0x120 / 4];
-        self->state = 0xc57;
+        ST_OPERATOR_SAVE(self->unk240, 0xC57);
         return;
     }
 }
-}
 
-// HYPOTHESIS: the state values the function below hands out (offset 0x1AC from s_initialState, as above).
-s32 g_stRuleMeleeStateValueB0 = 1;
-s32 g_stRuleMeleeStateValueB1 = 1;
-s32 g_stRuleMeleeStateValueB2 = 1;
+ST_OPERATOR_TAG(0xC64);
+ST_OPERATOR_TAG(0xC74);
+ST_OPERATOR_TAG(0xCEF);
 
-// TODO: clean up, give variables real names
-namespace jj_24D9D8 {
-
-struct SlotTask_base { char pad[0x3c]; };
-class SlotTask : public SlotTask_base {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void processCamera();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void renderOpa();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void init();
-    virtual void slot22();
-    virtual void slot23();
-};
-
-extern "C" {
-void sharePlayerStock__6IfMngrFii(void* ifMngr, u8 a, u8 b);
-}
-
-extern "C" void fn_27_24D9D8(char* self) {
-    char* e;
-    s32* data = &s_initialState;
-    if (*(u8*)(self + 0x248) != 0) {
-        switch (*(u8*)(self + 0x76)) {
+extern "C" void fn_27_24D9D8(stOperatorRuleMelee* self) {
+    gmPlayerInitData* player;
+    if (!self->unk248 || self->m_unk76) {
+        return;
+    }
+    switch (self->unk24C.m_line) {
+    case 0:
+        ST_OPERATOR_SAVE(self->unk24C, 0xC64);
+        /* fallthrough */
+    case 0xC64: {
+        gmMeleeInitData& rules = self->m_condition->m_meleeInitData;
+        u32 kind = rules.m_gameMode;
+        switch (kind) {
         case 0:
-            break;
-        default:
-            return;
-        }
-        {
-            switch (*(s32*)(self + 0x250)) {
-            case 0:
-                *(s32*)(self + 0x24C) = data[0x1AC / 4];
-                *(s32*)(self + 0x250) = 0xC64;
-                /* fallthrough */
-            case 0xC64: {
-                char* base = *(char**)(self + 0x44);
-                u32 kind = ((u32)*(u8*)(base + 0x8) >> 2) & 0x3F;
-                switch (kind) {
-                case 0:
-                case 1:
-                case 14:
-                case 23:
-                case 24:
-                case 28:
-                case 33: {
-                    u8 flag = 0;
-                    if ((((u32)*(u8*)(base + 0x9) >> 5) & 7) == 1 && *(u8*)(base + 0x13) == 1) {
-                        flag = 1;
-                    }
-                    *(u8*)(self + 0x248) = flag;
-                    break;
-                }
-                default:
-                    *(u8*)(self + 0x248) = 0;
-                    break;
-                }
-                *(s32*)(self + 0x24C) = data[0x1B0 / 4];
-                *(s32*)(self + 0x250) = 0xC74;
-                return;
+        case 1:
+        case 14:
+        case 23:
+        case 24:
+        case 28:
+        case 33: {
+            u8 flag = 0;
+            if (rules.m_gameRule == Game_Rule_Stock && rules.m_isTeams == true) {
+                flag = 1;
             }
-            case 0xC74:
-            case 0xCEF: {
-                f32 zero = 0.0f;
-                s32 off;
-                char* objp = self;
-                s32 i = 0;
-                off = 0;
-                for (; i < 4; i++, off += 0x5C, objp += 4) {
-                    e = *(char**)(self + 0x44) + off;
-                    if (*(u8*)(e + 0x99) == 0) {
-                        if (*(u8*)(e + 0x9F) != 0) {
-                            char* fighter = *(char**)(self + 0xCC) + *(u8*)(e + 0x9B) * 0x2AC;
-                            if (*(s8*)(fighter + 0x2E) == 0) {
-                                ipPadStatus pad;
-                                ipSwitch::getInstance()->getPadStatus(i, pad);
-                                if (pad.m_button & 0x10) {
-                                    s32 team = *(u8*)(e + 0xA3);
-                                    s32 best = 1;
-                                    char* bestPtr = 0;
-                                    s32 bestJ;
-                                    for (s32 j = 0; j < 4; j++) {
-                                        if (j != i) {
-                                            char* p = *(char**)(self + 0x44) + j * 0x5C;
-                                            char* q = p + 0x98;
-                                            if (*(u8*)(p + 0xA3) == team) {
-                                                char* f = *(char**)(self + 0xCC) + *(u8*)(q + 3) * 0x2AC;
-                                                s8 v = *(s8*)(f + 0x2E);
-                                                if (best < v) {
-                                                    best = v;
-                                                    bestPtr = q;
-                                                    bestJ = j;
-                                                }
-                                            }
+            self->unk248 = flag;
+            break;
+        }
+        default:
+            self->unk248 = 0;
+            break;
+        }
+        ST_OPERATOR_SAVE(self->unk24C, 0xC74);
+        return;
+    }
+    case 0xC74:
+    case 0xCEF: {
+        f32 zero = 0.0f;
+        for (s32 i = 0; i < 4; i++) {
+            player = &self->m_condition->m_playersInitData[i];
+            if (player->m_state == 0) {
+                if ((u8)player->m_controllerNo != 0) {
+                    if (self->m_resultInfo->m_playersResultInfo[player->m_playerNo].m_startStockCount == 0) {
+                        ipPadStatus pad;
+                        ipSwitch::getInstance()->getPadStatus(i, pad);
+                        if (pad.m_button & 0x10) {
+                            // BYTES: read the team as an unsigned byte before comparing it.
+                            s32 team = *reinterpret_cast<const u8*>(&player->m_teamNo);
+                            s32 mostStocks = 1;
+                            gmPlayerInitData* donor = NULL;
+                            s32 donorIndex;
+                            for (s32 j = 0; j < 4; j++) {
+                                if (j != i) {
+                                    gmPlayerInitData* candidate = &self->m_condition->m_playersInitData[j];
+                                    if ((u8)candidate->m_teamNo == team) {
+                                        s8 stockCount = self->m_resultInfo->m_playersResultInfo[candidate->m_playerNo]
+                                                            .m_startStockCount;
+                                        if (mostStocks < stockCount) {
+                                            mostStocks = stockCount;
+                                            donor = candidate;
+                                            donorIndex = j;
                                         }
                                     }
-                                    if (bestPtr != 0) {
-                                        g_sndSystem->playSE((SndID)0x1FD1, *(s32*)(self + 0xAC), 0, 0, -1);
-                                        int entry = g_ftManager->getEntryId(bestJ);
-                                        if (g_ftManager->isValidEntryId(entry)) {
-                                            ftOwner* owner1 = g_ftManager->getOwner(entry);
-                                            int stocks = owner1->getStockCount();
-                                            if (stocks > 1) {
-                                                int entry2 = g_ftManager->getEntryId(i);
-                                                if (g_ftManager->isValidEntryId(entry2)) {
-                                                    ftOwner* owner2 = g_ftManager->getOwner(entry2);
-                                                    owner2->setStockCount(1);
-                                                    owner1->setStockCount(stocks - 1);
-                                                    *(f32*)(*(char**)(objp + 0x58) + 0x48) = zero;
-                                                    ((SlotTask*)*(char**)(objp + 0x58))->slot23();
-                                                    if (g_IfMngr != 0) {
-                                                        sharePlayerStock__6IfMngrFii(g_IfMngr, *(u8*)(bestPtr + 2), *(u8*)(e + 0x9A));
-                                                    }
-                                                }
+                                }
+                            }
+                            if (donor) {
+                                g_sndSystem->playSE((SndID)0x1FD1, self->unkAC, 0, 0, -1);
+                                int entry = g_ftManager->getEntryId(donorIndex);
+                                if (g_ftManager->isValidEntryId(entry)) {
+                                    ftOwner* donorOwner = g_ftManager->getOwner(entry);
+                                    int stocks = donorOwner->getStockCount();
+                                    if (stocks > 1) {
+                                        int recipientId = g_ftManager->getEntryId(i);
+                                        if (g_ftManager->isValidEntryId(recipientId)) {
+                                            ftOwner* recipientOwner = g_ftManager->getOwner(recipientId);
+                                            recipientOwner->setStockCount(1);
+                                            donorOwner->setStockCount(stocks - 1);
+                                            self->m_operatorFighterRebirths[i]->m_rebirthFrames = zero;
+                                            self->m_operatorFighterRebirths[i]->startOperator();
+                                            if (g_IfMngr != 0) {
+                                                g_IfMngr->sharePlayerStock(donor->m_playerId, player->m_playerId);
                                             }
                                         }
                                     }
@@ -2694,14 +2584,12 @@ extern "C" void fn_27_24D9D8(char* self) {
                         }
                     }
                 }
-                *(s32*)(self + 0x24C) = data[0x1B4 / 4];
-                *(s32*)(self + 0x250) = 0xCEF;
-                break;
-            }
             }
         }
+        ST_OPERATOR_SAVE(self->unk24C, 0xCEF);
+        break;
     }
-}
+    }
 }
 
 // TODO: clean up, give variables real names
