@@ -183,12 +183,12 @@ void ftUtil::adjustCeil(soModuleAccesser* acc, float lr, bool flag) {
 
 // HYPOTHESIS: view of the abnormal module the slip rates are read from (kinds 2 to 4 take the chance of the current abnormal
 // state, kind 1 and the fallback of kind 2 interpolate the common constants).
-class ftAbnormalSlipView : private soNull, public soNullable {
+class soAbnormalModule : private soNull, public soNullable {
 public:
-    ftAbnormalSlipView() : soNullable(false) { }
-    virtual ~ftAbnormalSlipView() { }
+    soAbnormalModule() : soNullable(false) { }
+    virtual ~soAbnormalModule() { }
 };
-class ftAbnormalSlipTarget : public ftAbnormalSlipView {
+class ftAbnormalModuleImpl : public soAbnormalModule {
 public:
     u8 m_pad[0xC];
     float m_rate1;
@@ -227,7 +227,7 @@ bool ftUtil::isSlip(float chance, soModuleAccesser* acc, int kind) {
                 }
             }
         } else if (kind == 2) {
-            ftAbnormalSlipTarget& abnormal = dynamic_cast<ftAbnormalSlipTarget&>(*reinterpret_cast<ftAbnormalSlipView*>(acc->m_enumerationStart->m_abnormalModule));
+            ftAbnormalModuleImpl& abnormal = dynamic_cast<ftAbnormalModuleImpl&>(*reinterpret_cast<soAbnormalModule*>(acc->m_enumerationStart->m_abnormalModule));
             if (abnormal.isActive(0) == true) {
                 rate = abnormal.m_rate2;
             }
@@ -247,7 +247,7 @@ bool ftUtil::isSlip(float chance, soModuleAccesser* acc, int kind) {
                 }
             }
         } else if (kind == 3) {
-            ftAbnormalSlipTarget& abnormal = dynamic_cast<ftAbnormalSlipTarget&>(*reinterpret_cast<ftAbnormalSlipView*>(acc->m_enumerationStart->m_abnormalModule));
+            ftAbnormalModuleImpl& abnormal = dynamic_cast<ftAbnormalModuleImpl&>(*reinterpret_cast<soAbnormalModule*>(acc->m_enumerationStart->m_abnormalModule));
             if (abnormal.isActive(0) == true) {
                 rate = abnormal.m_rate1;
             }
@@ -255,7 +255,7 @@ bool ftUtil::isSlip(float chance, soModuleAccesser* acc, int kind) {
                 rate = 1.0f / scale;
             }
         } else if (kind == 4) {
-            ftAbnormalSlipTarget& abnormal = dynamic_cast<ftAbnormalSlipTarget&>(*reinterpret_cast<ftAbnormalSlipView*>(acc->m_enumerationStart->m_abnormalModule));
+            ftAbnormalModuleImpl& abnormal = dynamic_cast<ftAbnormalModuleImpl&>(*reinterpret_cast<soAbnormalModule*>(acc->m_enumerationStart->m_abnormalModule));
             if (abnormal.isActive(0) == true) {
                 rate = abnormal.m_rate3;
             }

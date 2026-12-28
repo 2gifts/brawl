@@ -5718,6 +5718,7 @@ mo_melee/sora_melee/ft/ft_fighter_build_data.cpp:
 
 mo_melee/sora_melee/ft/ft_util.cpp:
 	.text       start:0x00193378 end:0x00196664
+	.rodata     start:0x000026B0 end:0x000026F0
 
 mo_melee/sora_melee/so/so_template_weak_196664.cpp:
 	.text       start:0x00196664 end:0x0019703C
