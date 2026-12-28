@@ -53,7 +53,6 @@ void fn_8002F188(int, const void*, void*);
 void DCStoreRange(void*, unsigned int);
 void GXInitTexObj(void*, void*, unsigned short, unsigned short, int, int, int, unsigned char);
 void GXInitTexObjLOD(void*, int, int, int, int, int, float, float, float);
-extern float lbl_805A1598;
 
 // TODO: clean up, give variables real names
 void fn_8002F4B4(int heap, void* texture, void** out) {
@@ -73,7 +72,7 @@ void fn_8002F4B4(int heap, void* texture, void** out) {
     DCStoreRange(buffer, 0x12C000);
     GXInitTexObj(texture, buffer, 640, 480, 6, 0, 0, 0);
     GXInitTexObjLOD(texture, 1, 1, 0, 0, 0,
-                lbl_805A1598, lbl_805A1598, lbl_805A1598);
+                0.0f, 0.0f, 0.0f);
 }
 }
 }

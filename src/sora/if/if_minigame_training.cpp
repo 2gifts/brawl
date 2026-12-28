@@ -68,30 +68,6 @@ static const IfMinigameTrainingNodeInfo s_nodeInfo[2] = {
     { "InfTraining0001_TopN", 1, 1, 1 },
 };
 
-static const u32 s_speedMsgTbl[6] = { 1, 2, 3, 4, 5, 0 };
-static const u32 s_cpAIMsgTbl[6] = { 6, 7, 8, 9, 10, 11 };
-static const u32 s_cursorMsgTbl[8] = { 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18 };
-
-static const IfMinigameTrainingStepFunc s_stepFuncTbl[4] = {
-    { NULL, NULL },
-    { IfMinigameTraining::initStepAppear, IfMinigameTraining::mainStepAppear },
-    { IfMinigameTraining::initStepMenu, IfMinigameTraining::mainStepMenu },
-    { IfMinigameTraining::initStepLeave, IfMinigameTraining::mainStepLeave },
-};
-
-static const u32 s_cameraMsgTbl[2] = { 12, 13 };
-
-static void (*s_curPosProcTbl[8])(IfMinigameTraining* training) = {
-    IfMinigameTraining::curPosProcSpeed,
-    IfMinigameTraining::curPosProcItem,
-    IfMinigameTraining::curPosProcNumCP,
-    IfMinigameTraining::curPosProcCPAI,
-    IfMinigameTraining::curPosProcCPDamage,
-    IfMinigameTraining::curPosProcCamera,
-    IfMinigameTraining::curPosProcStatusVisible,
-    IfMinigameTraining::curPosProcQuit,
-};
-
 IfMinigameTraining::IfMinigameTraining() {
     init();
 }
@@ -124,12 +100,17 @@ void IfMinigameTraining::init() {
 }
 
 IfMinigameTraining::~IfMinigameTraining() {
-    for (u32 i = 0; i < 2; i++) {
-        if (m_models[i] != NULL) {
-            delete m_models[i];
-            m_models[i] = NULL;
+    // The loop walks from the object itself one pointer at a time and reads the model slot through it.
+    int i = 0;
+    IfMinigameTraining* cur = this;
+    do {
+        if (cur->m_models[0] != NULL) {
+            delete cur->m_models[0];
+            cur->m_models[0] = NULL;
         }
-    }
+        i++;
+        cur = reinterpret_cast<IfMinigameTraining*>(reinterpret_cast<MuObject**>(cur) + 1);
+    } while (i < 2);
     if (m_msg != NULL) {
         delete m_msg;
         m_msg = NULL;
@@ -140,12 +121,14 @@ void IfMinigameTraining::createModel(nw4r::g3d::ResFile* resFile, void* msgData,
                                      u32 itemTblSize) {
     createObjResFile(s_nodeInfo, 2, resFile, 0xC0);
     initMsg(msgData);
-    int i = 0;
+    u32 i = 0;
     {
         utRelocate reloc(itemTblData, itemTblSize);
         const s32* tbl = static_cast<const s32*>(reloc.getPublicAddress("ifTrainingItemTbl"));
-        for (; tbl[i] >= 0; i++) {
-            m_itemTbl[i] = tbl[i];
+        while (*tbl >= 0) {
+            s32 item = *tbl++;
+            i++;
+            m_itemTbl[i - 1] = item;
         }
     }
     m_numItems = i;
@@ -195,29 +178,28 @@ void IfMinigameTraining::initMsg(void* msgData) {
     }
 }
 
-inline void IfMinigameTraining::setStatusVisible(bool visible) {
-    float frame = visible ? 1.0f : 0.0f;
-    m_models[1]->setFrameVisible(frame);
-    if (visible) {
-        m_msg->printIndex(8, s_speedMsgTbl[m_speed]);
-        m_msg->printIndex(9, s_cpAIMsgTbl[m_cpAI]);
-        printStatusDamage(m_damage);
-        printStatusCombo(m_combo);
-        printStatusTotalDamage(m_totalDamage);
-    } else {
-        m_msg->printf(8, "");
-        m_msg->printf(9, "");
-        m_msg->printf(10, "");
-        m_msg->printf(11, "");
-        m_msg->printf(12, "");
-    }
-    m_statusVisible = visible;
-}
+static const u32 s_speedMsgTbl[6] = { 1, 2, 3, 4, 5, 0 };
+static const u32 s_cpAIMsgTbl[6] = { 6, 7, 8, 9, 10, 11 };
+static const u32 s_cursorMsgTbl[8] = { 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18 };
+
+static const IfMinigameTrainingStepFunc s_stepFuncTbl[4] = {
+    { NULL, NULL },
+    { IfMinigameTraining::initStepAppear, IfMinigameTraining::mainStepAppear },
+    { IfMinigameTraining::initStepMenu, IfMinigameTraining::mainStepMenu },
+    { IfMinigameTraining::initStepLeave, IfMinigameTraining::mainStepLeave },
+};
+
+// Defined after startMelee (its place in the constant data comes after the constants of that function).
+extern const u32 s_cameraMsgTbl[2];
+
+// HYPOTHESIS: a file-local inline that startMelee and curPosProcStatusVisible share (same code in both); its body
+// comes after the print functions (the "%d" text precedes its empty text in the data).
+static inline void setStatusVisibleImpl(IfMinigameTraining* self, bool visible);
 
 void IfMinigameTraining::startMelee(nw4r::g3d::ScnGroup* group) {
     m_group = group;
     group->Insert(group->sceneItemsCount, m_models[1]->m_sceneModel);
-    setStatusVisible(m_statusVisible);
+    setStatusVisibleImpl(this, m_statusVisible);
     m_msg->printIndex(0, s_speedMsgTbl[m_speed]);
     int kind;
     if (m_item < 0 || m_item >= m_numItems) {
@@ -252,6 +234,25 @@ void IfMinigameTraining::printStatusTotalDamage(int damage) {
     m_msg->printf(12, "%d", damage < 999 ? damage : 999);
 }
 
+static inline void setStatusVisibleImpl(IfMinigameTraining* self, bool visible) {
+    float frame = visible ? 1.0f : 0.0f;
+    self->m_models[1]->setFrameVisible(frame);
+    if (visible) {
+        self->m_msg->printIndex(8, s_speedMsgTbl[self->m_speed]);
+        self->m_msg->printIndex(9, s_cpAIMsgTbl[self->m_cpAI]);
+        self->printStatusDamage(self->m_damage);
+        self->printStatusCombo(self->m_combo);
+        self->printStatusTotalDamage(self->m_totalDamage);
+    } else {
+        self->m_msg->printf(8, "");
+        self->m_msg->printf(9, "");
+        self->m_msg->printf(10, "");
+        self->m_msg->printf(11, "");
+        self->m_msg->printf(12, "");
+    }
+    self->m_statusVisible = visible;
+}
+
 void IfMinigameTraining::openMenu(int padNo, int playerNo) {
     m_controller.setControllerID(static_cast<u8>(padNo));
     unk2F8 = playerNo;
@@ -262,6 +263,8 @@ void IfMinigameTraining::openMenu(int padNo, int playerNo) {
         s_stepFuncTbl[1].m_init(this);
     }
 }
+
+const u32 s_cameraMsgTbl[2] = { 12, 13 };
 
 void IfMinigameTraining::setCameraType(int type) {
     CameraController* camera = CameraController::getInstance();
@@ -333,6 +336,17 @@ s32 IfMinigameTraining::mainStepAppear(IfMinigameTraining* training) {
 }
 
 void IfMinigameTraining::initStepMenu(IfMinigameTraining* training) { }
+
+static void (*s_curPosProcTbl[8])(IfMinigameTraining* training) = {
+    IfMinigameTraining::curPosProcSpeed,
+    IfMinigameTraining::curPosProcItem,
+    IfMinigameTraining::curPosProcNumCP,
+    IfMinigameTraining::curPosProcCPAI,
+    IfMinigameTraining::curPosProcCPDamage,
+    IfMinigameTraining::curPosProcCamera,
+    IfMinigameTraining::curPosProcStatusVisible,
+    IfMinigameTraining::curPosProcQuit,
+};
 
 s32 IfMinigameTraining::mainStepMenu(IfMinigameTraining* training) {
     u32 repeat = reinterpret_cast<IfMinigameTrainingButtons*>(&training->m_controller)->m_repeat;
@@ -540,7 +554,7 @@ void IfMinigameTraining::curPosProcStatusVisible(IfMinigameTraining* training) {
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
         training->m_statusVisible = next == 1;
         training->m_msg->printIndex(6, training->m_statusVisible ? StatusVisibleMsg_On : StatusVisibleMsg_Off);
-        training->setStatusVisible(training->m_statusVisible);
+        setStatusVisibleImpl(training, training->m_statusVisible);
     }
 }
 
@@ -549,83 +563,5 @@ void IfMinigameTraining::curPosProcQuit(IfMinigameTraining* training) {
         g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
         training->m_quit = true;
     }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_801049E8 {
-class MenuObject {
-    char padding[0x5C];
-
-public:
-    virtual void method(int);
-};
-
-extern "C" {
-extern char lbl_8045D040[];
-void __dt__5MuMsgFv(void*, int);
-void __dl__FPv(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void* fn_801049E8(char* arg0, int arg1) {
-    if (arg0 != 0) {
-        int i = 0;
-        MenuObject** cur = (MenuObject**)arg0;
-        *(char**)(arg0 + 0x300) = lbl_8045D040;
-        do {
-            MenuObject* p = cur[1];
-            if (p != 0) {
-                if (p != 0) {
-                    p->method(1);
-                }
-                cur[1] = 0;
-            }
-            i++;
-            cur++;
-        } while (i < 2);
-
-        if (*(void**)(arg0 + 0xC) != 0) {
-            __dt__5MuMsgFv(*(void**)(arg0 + 0xC), 1);
-            *(void**)(arg0 + 0xC) = 0;
-        }
-
-        if (arg1 > 0) {
-            __dl__FPv(arg0);
-        }
-    }
-    return arg0;
-}
-}
-}
-
-namespace jj_80104AA4 {
-
-extern "C" {
-void createObjResFile__18IfMinigameTrainingFPCvlPQ34nw4r3g3d7ResFilel(void* self, void* table, u32 count, u32 arg, u32 prio);
-void initMsg__18IfMinigameTrainingFPv(void* self, void* data);
-}
-
-extern char lbl_80409218[];
-extern char lbl_8045D008[];
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80104AA4(void* self, u32 arg1, void* arg2, u32 arg3, u8* arg4, u32 arg5) {
-    createObjResFile__18IfMinigameTrainingFPCvlPQ34nw4r3g3d7ResFilel(self, lbl_80409218, 2, arg1, 0xC0);
-    initMsg__18IfMinigameTrainingFPv(self, arg2);
-
-    u32 count = 0;
-    {
-        utRelocate rel(arg4, arg5);
-        s32* src = (s32*)rel.getPublicAddress(lbl_8045D008);
-        u32* dst = (u32*)self;
-        while (*src >= 0) {
-            u32 v = *src++;
-            count++;
-            dst[59] = v;
-            dst++;
-        }
-    }
-    *(u32*)((u8*)self + 0x2EC) = count;
-    *(u32*)((u8*)self + 0x10) = arg3;
-}
 }
 

@@ -61,8 +61,6 @@ public:
     void printStatusDamage(int damage);
     void printStatusCombo(int combo);
     void printStatusTotalDamage(int damage);
-    // HYPOTHESIS: an inline that startMelee and curPosProcStatusVisible share (same code in both).
-    inline void setStatusVisible(bool visible);
     void openMenu(int padNo, int playerNo);
     void setCameraType(int type);
     void closeMenu();

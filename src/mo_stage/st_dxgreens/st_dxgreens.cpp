@@ -398,7 +398,7 @@ void stDxGreens::updateJoint(float deltaFrame) {
                             flags0 |= 0x4000;
                         }
                         break;
-                    case 1:
+                    case 2:
                         if (m_block[column][row].m_index <= 1) {
                             flags1 |= 0x2000;
                         }

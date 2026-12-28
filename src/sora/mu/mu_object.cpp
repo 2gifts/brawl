@@ -1821,11 +1821,13 @@ void fn_800B858C(Parent* p) {
 }
 
 namespace jj_800B8608 {
+// HYPOTHESIS: the shared copy of the destructor of muMenuController: the only unnamed empty destructor of the main.dol,
+// and units that hold a controller match with one but have no copy of their own.
 // Release a heap allocation when requested, preserving its original pointer.
 extern "C" void __dl__FPv(void*);
 
 // TODO: clean up, give variables real names
-extern "C" void* fn_800B8608(void* arg0, int arg1) {
+extern "C" void* __dt__16muMenuControllerFv(void* arg0, int arg1) {
     if (arg0 != 0 && arg1 > 0) {
         __dl__FPv(arg0);
     }
