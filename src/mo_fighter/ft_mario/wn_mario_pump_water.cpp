@@ -14,7 +14,7 @@
 #define MT_VEC2F_CTOR_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
 #include <wn/wn_module_accesser_builder.h>
-// MATCH-ONLY: the native article calls the shared model-node array constructor.
+// BYTES: the original calls the shared model-node array constructor.
 FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 1);
 #include <wn/mario/wn_mario_pump_water.h>
 #include <wn/wn_activate_desc.h>

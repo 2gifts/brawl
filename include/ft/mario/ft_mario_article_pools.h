@@ -62,7 +62,7 @@ public:
     wnInstanceHolder(soModuleAccesser* acc) :
         m_instance(Id::value, ftArticleBuildInfo(ftMarioArticleKind(), &acc->getHeapModule()),
                    static_cast<const wnMarioFireballData*>(g_ftCommonDataAccesser.getWeaponData7(
-                       ftMarioArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))) { }
+                       ftMarioArticleKind().getSubKind(), &ftArticleDataFlags().resourceGroup))) { }
     wnMarioFireball* getEnergy() { return &m_instance; }
 };
 
