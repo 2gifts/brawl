@@ -1,9 +1,64 @@
 #define GR_GIMMICK_PATH_DATA_MDL_INDEX_U8 // the model index of a path record is read as an unsigned byte
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL
-#define YK_STAGE_NO_BIND_TAIL // BYTES: this REL's soDamageTransactorNull vtable stops at checkDownDamage
 #define YK_DATA_INLINE_CTOR
 #define SO_COLLISION_GROUP_ALIGNED
+
+#define YK_STAGE_NO_BIND_TAIL // BYTES: this REL's soDamageTransactorNull vtable stops at checkDownDamage
+#define YK_DAMAGE_NULL_TRANSACTOR_SHARED // BYTES: one null transactor static for every hit object of the REL (see yk_normal.h)
+#define IP_NULL_INPUT_CONT_NO // BYTES: this REL's null input vtable has the contact query (see ip/ip_null.h)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_NULL_CTOR_OUT_OF_CLASS // BYTES: the null arrays' destructors come out before the vectors' members, their other members after (see so_array.h)
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays (see so_collision_attack_module_impl.h)
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define YK_DAMAGE_ARRAY_TOP_LEVEL
+#define SO_DAMAGE_IMPLICIT_DTOR
+#define GR_UNIT_CLASS_FIRST // BYTES: lean shared headers, so the so classes below are defined in the original's order (the ground classes still come last here)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+// BYTES: the original declares these two array templates first (see gr_kart_kart.cpp).
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+#include <sora_adv_stage/gr_adventure_gimmick_id.h> // BYTES: the id tables come first in .bss, ahead of the destructor records of the inline statics
+#include <gf/gf_task.h> // BYTES: the task class is defined before the so classes (its RTTI comes after theirs in .data)
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
+// vector instances in .data in reverse order.
+class soCollisionGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
+class soDamage;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size(); }
+inline s32 instantiateTargetVector(soArrayVectorAbstract<clTarget>* array) { return array->size(); }
+inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }
+inline s32 instantiateAbsoluteArray(soArrayNull<soCollisionAttackAbsolute>* array) { return static_cast<soArray<soCollisionAttackAbsolute>*>(array)->size(); }
+#include <so/collision/so_collision_attack_part.h> // BYTES: ... the attack part (its target vector) next
+inline s32 instantiateDamageNullArray(soArrayNull<soDamage>* array) { return static_cast<soArray<soDamage>*>(array)->size(); } // BYTES: ... then the null damage array
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+#include <sora_adv_stage/gr_adventure_notify_gimmick_trigger_status.h> // BYTES: defined between the hit object and the ground classes
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
+
+#include <sora_adv_stage/yk_normal_attack_only.h>
 #include <yk/yk_normal.h>
 #include <yk/yk_no_hit_normal.h>
 #include <gf/gf_model.h>
@@ -16,10 +71,11 @@
 #include <sora_adv_stage/gr_gimmick_block.h>
 #include <sora_adv_stage/yk_normal_attack_only.h>
 
-extern "C" int lbl_40_data_9550;
-extern "C" int lbl_40_data_9554;
-extern "C" int lbl_40_data_9558;
-extern "C" int lbl_40_data_955C;
+// HYPOTHESIS: start/end motion ids of the two pillar states; only their values are known.
+extern int s_motionA0;
+extern int s_motionA1;
+extern int s_motionB0;
+extern int s_motionB1;
 
 grAdventureFirePillar* grAdventureFirePillar::create(s16 mdlIndex, const char* taskName) {
     grAdventureFirePillar* ground = new (Heaps::StageInstance) grAdventureFirePillar(taskName);
@@ -104,10 +160,17 @@ void grAdventureFirePillar::startup(gfArchive* data, u32 unk1, gfSceneRoot::Laye
     }
 }
 
+#pragma explicit_zero_data on
+int s_motionA0 = 1;
+int s_motionA1 = 0;
+int s_motionB0 = 0;
+int s_motionB1 = 1;
+#pragma explicit_zero_data off
+
 void grAdventureFirePillar::gimmickStop() {
-    unk180 = lbl_40_data_9558 + unk184 * 2;
+    unk180 = s_motionB0 + unk184 * 2;
     m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
-    unk180 = lbl_40_data_955C + unk184 * 2;
+    unk180 = s_motionB1 + unk184 * 2;
     changeNodeAnim(unk180, 0);
     changeTexSrtAnim(0, 0);
     m_modelAnims[0]->setFrame(0.0f);
@@ -226,9 +289,9 @@ void grAdventureFirePillar::frowStopped(float deltaFrame) {
     if (unk174 > unk17C) {
         unk17C += deltaFrame;
     } else if (unk188 == 0) {
-        unk180 = lbl_40_data_9550 + unk184 * 2;
+        unk180 = s_motionA0 + unk184 * 2;
         m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
-        unk180 = lbl_40_data_9554 + unk184 * 2;
+        unk180 = s_motionA1 + unk184 * 2;
         changeNodeAnim(unk180, 0);
         changeTexSrtAnim(0, 0);
         m_modelAnims[0]->setFrame(0.0f);
@@ -251,9 +314,9 @@ void grAdventureFirePillar::notifyEventOnTrigger(int flag) {
 
 void grAdventureFirePillar::notifyEventOffTrigger(int flag) {
     unk188 = 0;
-    unk180 = lbl_40_data_9550 + unk184 * 2;
+    unk180 = s_motionA0 + unk184 * 2;
     m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
-    unk180 = lbl_40_data_9554 + unk184 * 2;
+    unk180 = s_motionA1 + unk184 * 2;
     changeNodeAnim(unk180, 0);
     changeTexSrtAnim(0, 0);
     m_modelAnims[0]->setFrame(0.0f);
