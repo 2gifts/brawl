@@ -1442,7 +1442,7 @@ config.libs = [
             Object(NonMatching, "sora/gf/gf_area.cpp"),
             Object(NonMatching, "sora/gf/gf_area_manager.cpp"),
             Object(NonMatching, "sora/gf/gf_archive.cpp"),
-            Object(NonMatching, "sora/gf/gf_application.cpp"),
+            Object(Matching, "sora/gf/gf_application.cpp"),
             Object(NonMatching, "sora/gf/gf_boot_task.cpp"),
             Object(NonMatching, "sora/gf/gf_camera.cpp"),
             Object(Matching, "sora/gf/gf_draw.cpp"),

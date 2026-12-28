@@ -63,8 +63,8 @@ void fn_8020A37C();
 void fn_800242DC();
 void fn_800244C4(const void* heapInfos);
 void fn_80026B14();
-void fn_80022DE4();
-void fn_80022F84(gfFileIOManager* manager);
+
+
 void fn_80026CBC(gfModuleManager* manager);
 void fn_8002FDF4();
 void fn_800367C8();
@@ -84,15 +84,23 @@ extern gfSRPermitRebootCallback lbl_804953A0;
 extern gfCIOPermitRebootCallback lbl_804976D8;
 extern gfSysRecorder2* lbl_805A0078;
 
+// HYPOTHESIS: the Havok keycode of the game and its value (the solver check in hkSolverCheck.cpp reads both).
+__declspec(section ".sdata") char lbl_8059C490[] = "CLIENT.PhAn.Nintendo";
+unsigned long lbl_8059C4A8 = 0x5BA80498;
+
 // HYPOTHESIS: the registration records of three Havok classes without virtual functions; the table of the linked
 // types points at them.
 hkStaticTypeInfo lbl_80494890("hkCollidable", NULL, NULL, NULL);
 hkStaticTypeInfo lbl_804948A0("hkConstraintInfo", NULL, NULL, NULL);
 hkStaticTypeInfo lbl_804948B0("hkMaterial", NULL, NULL, NULL);
 
+// BYTES: eight bytes of small zero data precede the singleton; nothing in the game reads them.
+u32 lbl_8059FFA4;
+u32 lbl_8059FFA8;
 gfApplication* g_gfApplication;
 // HYPOTHESIS: the singleton of gfErrorManager (stored by gfApplication::init).
 gfErrorManager* lbl_8059FFB0;
+u32 lbl_8059FFB4;
 
 gfApplication::gfApplication() :
     m_sceneManager(NULL),
@@ -233,7 +241,7 @@ void gfApplication::init() {
     gfShutdownManager::initilize();
     gfFileIOManager::create();
     fn_80026B14();
-    fn_80022DE4();
+    gfFileIOManager::ipSwitchCallback();
 
     s32 seed = OSGetTick() & 0x07FFFFFF;
     srand(seed);
@@ -365,7 +373,7 @@ void gfApplication::mainLoopSub() {
             padSystem->m_frameCounter = 0;
             padSystem->clearPadQueue();
             m_skipLowEffect = false;
-            fn_80022F84(g_gfFileIOManager);
+            g_gfFileIOManager->update();
         } else {
             if (self->unkEE_80) {
                 padSystem->m_frameCounter = 0;
@@ -506,7 +514,7 @@ bool gfApplication::gameProc(int frame) {
     if (lbl_8059C4AC && !ipSwitch::getInstance()->update()) {
         return true;
     }
-    fn_80022F84(g_gfFileIOManager);
+    g_gfFileIOManager->update();
     if (!g_gfFileIOManager->m_isIdle) {
         lbl_8059C4AC = false;
         return true;
