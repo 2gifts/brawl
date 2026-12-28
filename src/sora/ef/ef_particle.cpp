@@ -239,6 +239,18 @@ void efParticle::foreachEmitterRestore(void* emitter, u32 param) {
     em->SetMtxDirty();
 }
 
+// Moves a particle towards its backed-up position by the blend rate, between the two position buffers.
+static inline void blendParticle(Particle* particle) {
+    efParticle::ParticleBackup* src = &lbl_805A0130[static_cast<u16>(particle->mObjectID)];
+    efParticle::ParticleBackup* dst = &lbl_805A0134[static_cast<u16>(particle->mObjectID)];
+    float t = lbl_805A0138[0];
+    if (particle->unkDC == 1) {
+        particle->unk30 = 0.0f;
+    } else {
+        particle->mTranslate = src->m_trans + (dst->m_trans - src->m_trans) * t;
+    }
+}
+
 // Blends (param 0), restores (1) or backs up (other) the position of every particle of a particle manager, as the
 // foreachEmitter callbacks above do for the emitters.
 void efParticle::foreachParticleManager(void* particleManager, u32 param) {
@@ -246,16 +258,7 @@ void efParticle::foreachParticleManager(void* particleManager, u32 param) {
     if (param == 0) {
         for (Particle* particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, NULL)); particle != NULL;
              particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, particle))) {
-            ParticleBackup* dst = &lbl_805A0134[static_cast<u16>(particle->mObjectID)];
-            ParticleBackup* src = &lbl_805A0130[static_cast<u16>(particle->mObjectID)];
-            float t = lbl_805A0138[0];
-            if (particle->unkDC == 1) {
-                particle->unk30 = 0.0f;
-            } else {
-                Vec3f diff = dst->m_trans - src->m_trans;
-                Vec3f scaled = diff * t;
-                particle->mTranslate = src->m_trans + scaled;
-            }
+            blendParticle(particle);
         }
     } else if (param == 1) {
         for (Particle* particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, NULL)); particle != NULL;
