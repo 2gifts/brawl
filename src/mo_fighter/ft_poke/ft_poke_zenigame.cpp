@@ -4,7 +4,11 @@
 #define FT_POKEZENIGAME_ARTICLE_POOLS
 #define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the pool's own destructor tears down its sub pool
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define FT_PARAM_ACCESSER_TYPED_DTOR
+// BYTES: the Water Gun destructor expands the parameter and kinetic mediator bases.
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define SO_TEAM_DTOR_WEAK
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/ft_fighter_builder.h>

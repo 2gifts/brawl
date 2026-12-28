@@ -18071,7 +18071,7 @@ CC008000:WGPIPE
 27,1,408BC:extractAnimCmdArg__27soCollisionAttackModuleImplF16soGeneralFlag<b>P16soModuleAccesserP41soArrayContractibleTable<C12acCmdArgConv>PUlPUlP21soCollisionAttackData
 27,1,410F0:extractAnimCmdArg__27soCollisionAttackModuleImplF16soGeneralFlag<b>P16soModuleAccesserP41soArrayContractibleTable<C12acCmdArgConv>P21soCollisionAttackData
 27,1,41244:fn_27_41244__F16soGeneralFlag<b>P9acAnimCmdP21soCollisionAttackDataPUlPUlP16soModuleAccesser
-27,1,41310:extractAnimCmd__27soCollisionAttackModuleImplFP9acAnimCmdP21soCollisionAttackDataPUlPUlP16soModuleAccesser
+27,1,41310:extractAnimCmd__27soCollisionAttackModuleImplF16soGeneralFlag<b>P9acAnimCmdP21soCollisionAttackDataPUlPUlP16soModuleAccesser
 27,1,4139C:renderDebug__27soCollisionAttackModuleImplFv
 27,1,413A0:setRestrict__27soCollisionAttackModuleImplFb
 27,1,413B0:getCollision__27soCollisionAttackModuleImplFv
@@ -34808,7 +34808,11 @@ CC008000:WGPIPE
 27,1,250EC8:startOperator__22stOperatorRuleVsResultFv
 27,1,250F50:__ct__23stOperatorRuleAdventureFv
 27,1,250FF0:__dt__23stOperatorRuleAdventureFv
+27,1,251048:processBegin__23stOperatorRuleAdventureFv
 27,1,251F58:isEnd__23stOperatorRuleAdventureFv
+27,1,25203C:startOperator__23stOperatorRuleAdventureFv
+27,1,25223C:isFinishGameMode__23stOperatorRuleAdventureFv
+27,1,25246C:isStockEmpty__23stOperatorRuleAdventureFv
 27,1,252500:setOpAppearanceHelper__23stOperatorRuleAdventureFPv
 27,1,252508:initEndProduction__23stOperatorRuleAdventureFi
 27,1,2525C0:__ct__25stOperatorRuleTargetBreakFv
@@ -39275,6 +39279,7 @@ CC008000:WGPIPE
 27,1,394B54:processFixPosition__18wnPokeTrainerFinalFv
 27,1,394E64:getFinalPokemonPos__18wnPokeTrainerFinalFi
 27,1,395020:notifyEventCollisionAttackCheck__18wnPokeTrainerFinalFUl
+27,1,395028:notifyEventAnimCmd__18wnPokeTrainerFinalFP9acAnimCmdP16soModuleAccesseri
 27,1,3955B0:getParamFloat__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll
 27,1,3955D0:getParamInt__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll
 27,1,3955F0:getParamIndefinite__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll
@@ -77011,11 +77016,11 @@ CC008000:WGPIPE
 105,1,3C24:__dt__19soGeneralWorkSimpleFv
 105,1,3C80:__dt__21soGeneralWorkAbstractFv
 105,1,3CC0:__dt__107soKineticModuleBuilder<81soKineticModuleBuildConfigMediator<19wnKineticModuleImpl,21soKineticMediatorNull>>Fv
-105,1,3D5C:__dt__18ftFighterBuildDataFv
+105,1,3D5C:__dt__49soInstanceManagerFullProperty<P15soKineticEnergy>Fv
 105,1,3D9C:__dt__19soKineticModuleImplFv
 105,1,3DFC:__dt__175soStatusModuleBuilder<149wnStatusModuleBuildConfig<1,31soGeneralWorkBuildConfig<2,2,1>,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<6>,18soTypeListNullType>>>>Fv
 105,1,3EA0:__dt__18soStatusModuleImplFv
-105,1,3F1C:__dt__41soEventUnitImpl<22soAnimCmdEventObserver>Fv
+105,1,3F1C:__dt__30soCollisionAttackEventObserverFv
 105,1,3F78:__dt__38soArrayQueueImpl<18soArrayVector<l,1>>Fv
 105,1,3FD8:__dt__111soTransitionModuleBuilder<82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<6>,18soTypeListNullType>>>Fv
 105,1,4060:__dt__22soTransitionModuleImplFv
@@ -77048,7 +77053,8 @@ CC008000:WGPIPE
 105,1,4BAC:__dt__178wnArticlePool<13wnPopoIceShot,5,142wnArticleHierarchy<13wnPopoIceBerg,1,101wnArticleHierarchy<12wnPopoRubber,1,62wnArticleHierarchy<17wnPopoIceBergWind,1,18soInstancePoolRoot>>>>Fv
 105,1,4C24:__dt__35wnArticleSubPool<13wnPopoIceShot,5>Fv
 105,1,4C94:__dt__32wnArticleHolder<13wnPopoIceShot>Fv
-105,1,51C4:__dt__40soEventUnitImpl<21soDamageEventObserver>Fv
+105,1,4CF4:__dt__13wnPopoIceShotFv
+105,1,51C4:__dt__21soDamageEventObserverFv
 105,1,5220:__dt__58soInstanceManagerFullPropertyVector<P15soKineticEnergy,12>Fv
 105,1,5290:__dt__26soKineticModuleGenericImplFv
 105,1,52FC:__dt__165soDamageModuleBuilder<139wnDamageModuleBuildConfig<18soDamageModuleImpl,1,43soSingletonHolder<22soDamageTransactorNull>,41soSingletonHolder<20soDamageEffectorNull>>>Fv
@@ -77122,7 +77128,7 @@ CC008000:WGPIPE
 105,1,779C:__dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,5,2,27soCollisionAttackModuleImpl,5,1,1>>Fv
 105,1,7820:__dt__74soTeamModuleBuilder<51soTeamModuleBuildConfig<6ftTeam,16soTeamModuleImpl>>Fv
 105,1,7898:__dt__14ftTeamIndirectFv
-105,1,78F8:__dt__40soEventUnitImpl<21soStatusEventObserver>Fv
+105,1,78F8:__dt__6ftTeamFv
 105,1,7954:__dt__242soMotionModuleBuilder<216soMotionModuleBuildConfig<498,18soMotionModuleImpl,2,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<8>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<5,30soMotionAnimObjCacheModuleImpl>>>Fv
 105,1,7A08:__dt__110soMotionAnimObjCacheModuleBuilder<73soMotionAnimObjCacheModuleBuildConfig<5,30soMotionAnimObjCacheModuleImpl>>Fv
 105,1,7A74:__dt__83soArraySelectHolder<1,19soArrayVector<Ul,5>,36soSingletonHolder<15soArrayNull<Ul>>>Fv
@@ -77181,6 +77187,7 @@ CC008000:WGPIPE
 105,1,A190:processUpdate__6ftPopoFv
 105,1,A240:notifyEventChangeStatus__6ftPopoFiiPC12soStatusDataP16soModuleAccesser
 105,1,A7F0:setAnimCmdData__37ftFighterBuilder<17ftPopoBuildConfig>FiiPPC13acAnimCmdConvl
+105,1,A9F4:getInstance__63soSingletonHolder<42soArrayContractibleNull<PC13acAnimCmdConv>>Fv
 105,1,AA64:notifyUseItem__6ftPopoFP8BaseItemUlPi
 105,1,AAE8:setCursor__6ftPopoFb
 105,1,AB00:setNameCursor__6ftPopoFb
@@ -88699,6 +88706,7 @@ CC008000:WGPIPE
 116,1,162F8:__dt__60wnArticlePool<19wnPokeZenigameWater,10,18soInstancePoolRoot>Fv
 116,1,16358:__dt__42wnArticleSubPool<19wnPokeZenigameWater,10>Fv
 116,1,163C8:__dt__38wnArticleHolder<19wnPokeZenigameWater>Fv
+116,1,16428:__dt__19wnPokeZenigameWaterFv
 116,1,16950:__dt__41wnArticleSubPool<19wnPokeZenigameWater,9>Fv
 116,1,169C0:__dt__41wnArticleSubPool<19wnPokeZenigameWater,8>Fv
 116,1,16A30:__dt__41wnArticleSubPool<19wnPokeZenigameWater,7>Fv
@@ -88837,6 +88845,7 @@ CC008000:WGPIPE
 116,1,1DC18:__dt__107wnArticlePool<20wnPokeFushigisouSeed,3,65wnArticleHierarchy<20wnPokeFushigisouVine,1,18soInstancePoolRoot>>Fv
 116,1,1DC88:__dt__42wnArticleSubPool<20wnPokeFushigisouSeed,3>Fv
 116,1,1DCF4:__dt__39wnArticleHolder<20wnPokeFushigisouSeed>Fv
+116,1,1DD54:__dt__20wnPokeFushigisouSeedFv
 116,1,1E0EC:__dt__42wnArticleSubPool<20wnPokeFushigisouSeed,2>Fv
 116,1,1E158:__dt__42wnArticleSubPool<20wnPokeFushigisouSeed,1>Fv
 116,1,1E1B8:__dt__65wnArticleHierarchy<20wnPokeFushigisouVine,1,18soInstancePoolRoot>Fv
@@ -88956,7 +88965,7 @@ CC008000:WGPIPE
 116,1,261A4:__dt__73soModelModuleBuilder<49soModelModuleBuildConfig<5,0,17soModelModuleImpl>>Fv
 116,1,26210:__dt__180soInsideEventManageModuleBuilder<110soInsideEventManageModuleBuildConfig<16,32,4,2,4,4,4,4,2,4,4,4,4,4,1,1,0,0,0,30wnInsideEventManageModuleTypes>,30wnInsideEventManageModuleTypes>Fv
 116,1,2633C:__dt__33wnPokeFushigisouVineParamAccesserFv
-116,1,2639C:activate__20wnPokeFushigisouVineFiiiiiiP5Vec3ffb
+116,1,2639C:activate__20wnPokeFushigisouVineFiiiiiifP5Vec3fb
 116,1,265EC:notifyEventCollisionAttackCheck__20wnPokeFushigisouVineFUl
 116,1,265F4:getParamFloat__41wnExtendParamAccesser<3999,2,23999,0,0,0>FP16soModuleAccesserll
 116,1,26614:getParamInt__41wnExtendParamAccesser<3999,2,23999,0,0,0>FP16soModuleAccesserll

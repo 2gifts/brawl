@@ -107,9 +107,9 @@ public:
 
     wnPokeFushigisouVine(s32 articleId, const wnArticleBuildInfo& info, const wnPokeFushigisouVineData* data);
     virtual ~wnPokeFushigisouVine() { }
-    // HYPOTHESIS: parameter meanings and the position of the float among them (register use only); the three ints after the
-    // resource id fill descriptor words 0xC..0x14, the flag attaches the vine to the founder.
-    void activate(int founderTaskId, int resourceId, int unkC, int unk10, int unk14, int team, Vec3f* position, float lr,
+    // HYPOTHESIS: parameter meanings. The three ints after the resource id fill descriptor words 0xC..0x14.
+    // The flag attaches the vine to the founder.
+    void activate(int founderTaskId, int resourceId, int unkC, int unk10, int unk14, int team, float lr, Vec3f* position,
                   bool attach);
     virtual bool notifyEventCollisionAttackCheck(u32) { return false; }
 };

@@ -25,7 +25,6 @@
 
 // TODO: clean up - placeholder names of a stOperatorInfo member and of main functions and data.
 extern "C" {
-int fn_800DCA50(IfMngr* mngr); // HYPOTHESIS: the state of the pause menu: 2 closed, 3 closed to leave the stage
 extern IfAdvRadar* lbl_805A0348;
 void fn_800E5174(IfPlayer* player, int mode);
 }
@@ -217,7 +216,7 @@ void stOperatorInfoAdventure::processBegin() {
                     g_gfPadSystem->stopMotorAllForce();
                     IfAdvMngr* advMngr = g_IfAdvMngr;
                     if (g_IfMngr) {
-                        switch (fn_800DCA50(g_IfMngr)) {
+                        switch (g_IfMngr->fn_800DCA50()) {
                         case 2:
                             if (m_pausePadNo == getPauseTriggerAndPadNo()) {
                                 closePauseMenu();

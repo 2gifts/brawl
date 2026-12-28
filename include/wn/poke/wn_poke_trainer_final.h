@@ -127,6 +127,7 @@ public:
     virtual void processUpdate();
     virtual void processFixPosition();
     Vec3f getFinalPokemonPos(int index);
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
 };
 static_assert(sizeof(wnPokeTrainerFinal) == 0x2070, "Final Smash article extent");
