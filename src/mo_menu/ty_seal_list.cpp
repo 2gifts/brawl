@@ -511,7 +511,7 @@ void* getBuffer__14gfFileIOHandleCFv(void*);
 void free__13gfHeapManagerFPv(void*);
 void release__14gfFileIOHandleFv(void*);
 void __dt__5MuMsgFv(void*, int);
-void fn_800AD87C(void*, int);
+void __dt__21tySealListDataManagerFv(void*, int);
 void exit__6gfTaskFv(void*);
 void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
 void __dt__14gfFileIOHandleFv(void*, int);
@@ -598,7 +598,7 @@ void* __dt__14tySealListTaskFv(void* self, int arg1) {
 
         __dt__5MuMsgFv(*(void**)(s + 0x52C8), 1);
         __dt__5MuMsgFv(*(void**)(s + 0x52D0), 1);
-        fn_800AD87C(*(void**)(s + 0x4C), 1);
+        __dt__21tySealListDataManagerFv(*(void**)(s + 0x4C), 1);
         exit__6gfTaskFv(*(void**)(s + 0x52C4));
         *(void**)(s + 0x52C4) = 0;
         exit__6gfTaskFv(*(void**)(s + 0x40));
