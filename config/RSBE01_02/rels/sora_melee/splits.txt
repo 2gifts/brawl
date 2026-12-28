@@ -4343,10 +4343,12 @@ mo_melee/sora_melee/ft/ft_audience_manager.cpp:
 	.bss        start:0x00002E70 end:0x00002E78
 
 mo_melee/sora_melee/ft/ft_audience_impl.cpp:
-	.text       start:0x0010FC94 end:0x00110FC8
+	.text       start:0x0010FC94 end:0x0011102C
+	.rodata     start:0x00000F18 end:0x00000F48
+	.data       start:0x00026D90 end:0x00026E90
 
 mo_melee/sora_melee/ft/ft_owner.cpp:
-	.text       start:0x00110FC8 end:0x00113060
+	.text       start:0x0011102C end:0x00113060
 	.ctors      start:0x00000054 end:0x00000058
 
 mo_melee/sora_melee/ft/ft_entry.cpp:

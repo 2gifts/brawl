@@ -33,7 +33,9 @@ static inline void stopAudienceSe(s32& handle) {
 
 ftAudienceImpl::ftAudienceImpl() : gfTask("ftAudience", Category_None, 0, 0xd, true) {
     m_data = nullptr;
-    m_soundGroup = g_sndSystem->unk6E8 = (u16)(g_sndSystem->unk6E8 + 1);
+    sndSystem* snd = g_sndSystem;
+    snd->unk6E8 = (u16)(snd->unk6E8 + 1);
+    m_soundGroup = snd->unk6E8;
     m_isActive = false;
 }
 
@@ -149,29 +151,6 @@ void ftAudienceImpl::processFixCamera() {
     }
 }
 
-float ftAudienceImpl::correctCheerReaction(float reaction, float damage) {
-    if (damage > m_data->m_cheerReactionMin && damage < m_data->m_cheerReactionMax) {
-        return reaction * m_data->m_cheerReactionMul;
-    }
-    return reaction;
-}
-
-void ftAudienceImpl::reqCallFgmStopCheer() {
-    if (m_callCount < m_data->m_callCountMax) {
-        m_7d = true;
-        m_7e = true;
-    }
-}
-
-// True when the position is within the margin of either end of the floor.
-bool ftAudienceImpl::checkTumultRange(float x) {
-    float margin = m_data->m_tumultEdgeMargin;
-    if (x < lbl_805A0360->m_floorRange.m_left + margin || x > lbl_805A0360->m_floorRange.m_right - margin) {
-        return true;
-    }
-    return false;
-}
-
 // A damaged fighter the audience is not calling yet, and not a computer one, starts a call once the tumult has rested.
 bool ftAudienceImpl::checkCall(float damage, int entryId) {
     if (g_ftManager->isFighterActivate(entryId, -1) == false || m_callEntryId == entryId ||
@@ -225,41 +204,18 @@ void ftAudienceImpl::reqHandclapDead(float damage, bool isLoud) {
     }
 }
 
-bool ftAudienceImpl::checkTumultLanding(float x, float damage, int entryId) {
-    if (checkTumultRange(x) == true) {
-        int level;
-        if (damage >= m_data->m_handclapDamage2) {
-            level = 2;
-        } else if (damage >= m_data->m_handclapDamage1) {
-            level = 1;
-        } else {
-            level = -(!(damage >= m_data->m_handclapDamage0));
-        }
-        if (level == -1) {
-            return false;
-        }
-        reqTumult(this, level, entryId);
-        return true;
+float ftAudienceImpl::correctCheerReaction(float reaction, float damage) {
+    if (damage > m_data->m_cheerReactionMin && damage < m_data->m_cheerReactionMax) {
+        return reaction * m_data->m_cheerReactionMul;
     }
-    return false;
+    return reaction;
 }
 
-bool ftAudienceImpl::checkTumultFallSpecial(float y, int entryId) {
-    float down = lbl_805A0360->m_floorRange.m_down;
-    if (y > down || y < down + m_data->m_fallHeightMin) {
-        return false;
+void ftAudienceImpl::reqCallFgmStopCheer() {
+    if (m_callCount < m_data->m_callCountMax) {
+        m_7d = true;
+        m_7e = true;
     }
-    int level;
-    if (y > down + m_data->m_fallHeight2) {
-        level = 2;
-    } else {
-        level = y > down + m_data->m_fallHeight1;
-    }
-    if (level == -1) {
-        return false;
-    }
-    reqTumult(this, level, entryId);
-    return true;
 }
 
 static inline int getCheerLevel(const ftAudienceData* data, float reaction) {
@@ -323,6 +279,52 @@ void ftAudienceImpl::checkCheer(float, int attackerEntryId, int victimEntryId) {
     m_48 = attackerEntryId;
     m_frame = 0;
     m_50 = reaction;
+}
+
+// True when the position is within the margin of either end of the floor.
+bool ftAudienceImpl::checkTumultRange(float x) {
+    float margin = m_data->m_tumultEdgeMargin;
+    if (x < lbl_805A0360->m_floorRange.m_left + margin || x > lbl_805A0360->m_floorRange.m_right - margin) {
+        return true;
+    }
+    return false;
+}
+
+bool ftAudienceImpl::checkTumultLanding(float x, float damage, int entryId) {
+    if (checkTumultRange(x) == true) {
+        int level;
+        if (damage >= m_data->m_handclapDamage2) {
+            level = 2;
+        } else if (damage >= m_data->m_handclapDamage1) {
+            level = 1;
+        } else {
+            level = -(!(damage >= m_data->m_handclapDamage0));
+        }
+        if (level == -1) {
+            return false;
+        }
+        reqTumult(this, level, entryId);
+        return true;
+    }
+    return false;
+}
+
+bool ftAudienceImpl::checkTumultFallSpecial(float y, int entryId) {
+    float down = lbl_805A0360->m_floorRange.m_down;
+    if (y > down || y < down + m_data->m_fallHeightMin) {
+        return false;
+    }
+    int level;
+    if (y > down + m_data->m_fallHeight2) {
+        level = 2;
+    } else {
+        level = y > down + m_data->m_fallHeight1;
+    }
+    if (level == -1) {
+        return false;
+    }
+    reqTumult(this, level, entryId);
+    return true;
 }
 
 void ftAudienceImpl::checkCheerDefeat(int entryId) {
