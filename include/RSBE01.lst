@@ -1853,6 +1853,7 @@ CC008000:WGPIPE
 8009A0A0:__dt__12hkWorldCinfoFv
 8009A0FC:stepTime__7phWorldFf
 8009A104:__ct__11phInterfaceFv
+8009A1E0:__dt__11phInterfaceFv
 8009A2A8:deleteInstance__11phInterfaceFv
 8009A38C:init__11phInterfaceFv
 8009A4EC:sysAlloc__11phInterfaceFUlUl
@@ -3367,6 +3368,7 @@ CC008000:WGPIPE
 801376B4:drawDebug__12grCollStatusFv
 80137F2C:drawDebugCliff__12grCollStatusFv
 80137FB8:__sinit_\gr_collision_status_cpp
+80137FF0:__dt__16grCollStatusListFv
 8013804C:__ct__19grCollisionRaycheckFv
 8013807C:__dt__19grCollisionRaycheckFv
 801380BC:raycheckSub__19grCollisionRaycheckFP11grCollision
@@ -11940,6 +11942,7 @@ CC008000:WGPIPE
 803EEEB4:pfd_get_media_drv_char
 803EF108:Setup__10DoubutsugoFPQ34nw4r3snd18SoundArchivePlayer
 803EF174:IsAvailable__10DoubutsugoFv
+803EF1C8:getUnk3A__10DoubutsugoFv
 803EF1F0:Init__10DoubutsugoFv
 803EF2AC:StartDirect__10DoubutsugoFPCs
 803EF3CC:Start__10DoubutsugoFPCv

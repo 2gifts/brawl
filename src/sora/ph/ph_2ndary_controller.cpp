@@ -1261,7 +1261,7 @@ void ph2ndaryController::setLastNodeHit(nw4r::math::MTX34* matrices, nw4r::g3d::
 void ph2ndaryController::initCallBack(const nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
     for (int i = 0; i < m_lines.getSize(); i++) {
         const char* name = m_lines[i]->m_nodeName;
-        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[1] : 0;
+        u8 enabled = lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[1] : 0;
         if (enabled) {
             nw4r::g3d::ResNode node = resMdl.GetResNode(name);
             m_lines[i]->m_id = node.IsValid() ? node.ptr()->m_nodeIndex : 0;

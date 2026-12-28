@@ -46,21 +46,28 @@ extern "C" void __ct__12hkWorldCinfoFv(void* info);
 // hkWorld::setCollisionFilter.
 extern "C" void fn_802EFD3C(hkWorld* world, hkCollisionFilter* filter, hkBool runUpdate, int updateMode, int collectionMode);
 
-extern phInterface* lbl_8049DEC8[];
-extern int lbl_8059DC18;
-extern u8 lbl_805A0270;
+// HYPOTHESIS: size of the stack area handed to the thread memory, and the "freshly copied" marks of the two copies.
+int lbl_8059DC18 = 0x4650;
+u8 lbl_8059DC1C = 1;
+u8 lbl_8059DC1D = 1;
+u8 lbl_805A0270;
 
-phInterface* phInterface::s_instance = nullptr;
+// The instance pointer lives in .bss, not in the small data area.
+__declspec(section ".data") phInterface* lbl_8049DEC8[1];
+
+inline phInterfaceFlags::~phInterfaceFlags() {
+    lbl_8049DEC8[0] = 0;
+}
 
 phInterface::phInterface() : gfTask("PhysicsSystem", Category_Physics, 0xe, 0xd, true) {
-    m_flags40[0] = 1;
-    m_flags40[1] = 0;
-    m_flags40[2] = 1;
-    m_flags40[3] = 1;
-    m_flags40[4] = 1;
-    m_flags40[5] = 1;
-    m_flags40[6] = 0;
-    m_flags40[7] = 0;
+    m_flags40.m_values[0] = 1;
+    m_flags40.m_values[1] = 0;
+    m_flags40.m_values[2] = 1;
+    m_flags40.m_values[3] = 1;
+    m_flags40.m_values[4] = 1;
+    m_flags40.m_values[5] = 1;
+    m_flags40.m_values[6] = 0;
+    m_flags40.m_values[7] = 0;
     unk48 = 0;
     unk4C = 0;
     unk50 = 0;
@@ -87,11 +94,6 @@ phInterface::phInterface() : gfTask("PhysicsSystem", Category_Physics, 0xe, 0xd,
 }
 
 phInterface::~phInterface() {
-    reinterpret_cast<hkArray<phIKController*>*>(&m_ikControllers)->~hkArray();
-    reinterpret_cast<hkArray<ph2ndaryController*>*>(&m_2ndaryControllers)->~hkArray();
-    if (m_flags40) {
-        s_instance = nullptr;
-    }
 }
 
 void phInterface::deleteInstance() {
@@ -126,8 +128,8 @@ void phInterface::deleteInstance() {
 // Starts the Havok base system with this game's heap behind it. HYPOTHESIS: the names of the two globals (the size of the
 // stack area and a copy of a physics flag).
 void phInterface::init() {
-    if (!m_flags40[7]) {
-        m_flags40[7] = 1;
+    if (!m_flags40.m_values[7]) {
+        m_flags40.m_values[7] = 1;
         g_hkMalloc = reinterpret_cast<void* (*)(int, int)>(sysAlloc);
         g_hkFree = gfMemFree;
         hkMemory* memory = new (Heaps::Physics) hkPoolMemory();
@@ -138,26 +140,63 @@ void phInterface::init() {
         unk48->setStackArea(unk4C, lbl_8059DC18);
         hkBaseSystem::initThread(unk48);
     }
-    if (m_flags40[7]) {
-        lbl_805A0270 = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[1] : 0;
+    if (m_flags40.m_values[7]) {
+        lbl_805A0270 = lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[1] : 0;
     }
 }
 
-void* phInterface::sysAlloc(size_t a, size_t b) {
-    return gfHeapManager::alloc((Heaps::HeapType)0xd, a + b);
-}
-
-void phInterface::gfMemFree(void* p) {
-    gfHeapManager::free(p);
+void phInterface::removeHavokSystem() {
+    if (m_worldFlag) {
+        unk78 = 1;
+        if (m_2ndaryControllers.m_size == 0) {
+            if (m_2ndaryControllers.mustDeallocate()) {
+                hkThreadMemory::s_instance->deallocateChunk(m_2ndaryControllers.m_data,
+                    m_2ndaryControllers.m_capacityAndFlags << 2, 0x15);
+            }
+            m_2ndaryControllers.m_data = nullptr;
+            m_2ndaryControllers.m_size = 0;
+            m_2ndaryControllers.m_capacityAndFlags =
+                (m_2ndaryControllers.m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG) |
+                hkArrayBase::DONT_DEALLOCATE_FLAG;
+        }
+        if (m_ikControllers.m_size == 0) {
+            if (m_ikControllers.mustDeallocate()) {
+                hkThreadMemory::s_instance->deallocateChunk(m_ikControllers.m_data,
+                    m_ikControllers.m_capacityAndFlags << 2, 0x15);
+            }
+            m_ikControllers.m_data = nullptr;
+            m_ikControllers.m_size = 0;
+            m_ikControllers.m_capacityAndFlags =
+                (m_ikControllers.m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG) |
+                hkArrayBase::DONT_DEALLOCATE_FLAG;
+        }
+        delete2ndaryWorld();
+    } else if (unk78) {
+        if (unk54 != nullptr) {
+            unk54->removeReference();
+            unk54 = nullptr;
+        }
+        delete2ndaryWorld();
+        unk78 = 0;
+    }
+    if (unk54 != nullptr) {
+        unk54->removeReference();
+        unk54 = nullptr;
+    }
+    unk48->setStackArea(nullptr, 0);
+    hkMemory::s_instance->deallocate(unk4C);
+    unk48->removeReference();
+    hkBaseSystem::quit();
+    m_flags40.m_values[7] = 0;
 }
 
 ph2ndaryController* phInterface::get2ndaryController(void* owner, int a, int b) {
     ph2ndaryController* controller = nullptr;
     if (lbl_8049DEC8[0] != nullptr) {
-        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[3] : 0;
+        u8 enabled = lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[3] : 0;
         if (enabled && owner != nullptr) {
             controller = new (Heaps::Physics) ph2ndaryController(owner, a, b);
-            static_cast<hkArray<ph2ndaryController*>*>(&lbl_8049DEC8[0]->m_2ndaryControllers)->pushBack(controller);
+            static_cast<hkArray<ph2ndaryController*>*>(static_cast<hkArrayBase*>(&lbl_8049DEC8[0]->m_2ndaryControllers))->pushBack(controller);
         }
     }
     return controller;
@@ -166,7 +205,7 @@ ph2ndaryController* phInterface::get2ndaryController(void* owner, int a, int b) 
 ph2ndary2Controller* phInterface::get2ndary2Controller(void* a, void* b) {
     ph2ndary2Controller* controller = nullptr;
     if (lbl_8049DEC8[0] != nullptr) {
-        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[3] : 0;
+        u8 enabled = lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[3] : 0;
         if (enabled && a != nullptr) {
             controller = new (Heaps::Physics) ph2ndary2Controller(a, b);
         }
@@ -174,7 +213,6 @@ ph2ndary2Controller* phInterface::get2ndary2Controller(void* a, void* b) {
     return controller;
 }
 
-extern u8 lbl_8059DC1C;
 
 // HYPOTHESIS: by-value accessors of a controller's lines (the copies they leave behind show in the copy functions).
 static inline u8 isLineCopied(ph2ndaryController* controller) {
@@ -268,7 +306,6 @@ void phInterface::copy2ndaryMatrix(ph2ndaryController* from, ph2ndaryController*
     to->unk57 = 6;
 }
 
-extern u8 lbl_8059DC1D;
 
 // Like copy2ndaryMatrix, for lines that keep their relative matrices (unk16C): copies the posture of from's lines in
 // reverse order into to, swapping each line's tip and root.
@@ -319,97 +356,56 @@ void phInterface::copy2ndaryMatrix2(ph2ndaryController* from, ph2ndaryController
     to->unk57 = 6;
 }
 
+// TODO: clean up, give variables real names
+namespace jj_8009B238 {
+struct Vec {
+    void** data;
+    int size;
+    unsigned int capacity;
+    void push(void* value);
+};
+struct Manager {
+    unsigned char pad[0x40];
+    unsigned char active;
+    unsigned char pad41[3];
+    unsigned char enabled;
+    unsigned char pad45[0x27];
+    Vec objects;
+};
+extern "C" Manager* lbl_8049DEC8[];
+extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
+extern "C" void* fn_800966EC(void*, void*);
+extern "C" void _reserveMore__11hkArrayUtilFP11hkArrayBasei(Vec*, int);
+// TODO: clean up, give variables real names
+inline void Vec::push(void* value) {
+    if (size == (int)(capacity & 0x3FFFFFFF))
+        _reserveMore__11hkArrayUtilFP11hkArrayBasei(this, 4);
+    data[size++] = value;
+}
+// TODO: clean up, give variables real names
+extern "C" void* fn_8009B238(void* arg) {
+    if (lbl_8049DEC8[0]) {
+        unsigned char enabled = lbl_8049DEC8[0]->active ? lbl_8049DEC8[0]->enabled : 0;
+        if (enabled && lbl_8049DEC8[0] && arg) {
+            void* obj = __nw__FUlQ25Heaps8HeapType(0x20, 0xD);
+            if (obj)
+                obj = fn_800966EC(obj, arg);
+            if (obj) {
+                lbl_8049DEC8[0]->objects.push(obj);
+                return obj;
+            }
+        }
+    }
+    return 0;
+}
+}
+
 hkArray<ph2ndaryController*>* phInterface::getArray2ndaryController() {
-    return static_cast<hkArray<ph2ndaryController*>*>(&m_2ndaryControllers);
+    return static_cast<hkArray<ph2ndaryController*>*>(static_cast<hkArrayBase*>(&m_2ndaryControllers));
 }
 
 hkArray<phIKController*>* phInterface::getArrayIKController() {
-    return static_cast<hkArray<phIKController*>*>(&m_ikControllers);
-}
-
-void phInterface::delete2ndaryController() {
-    hkArray<ph2ndaryController*>* controllers = static_cast<hkArray<ph2ndaryController*>*>(&m_2ndaryControllers);
-    if (controllers->getSize() == 0) {
-        if (controllers->mustDeallocate()) {
-            hkThreadMemory::s_instance->deallocateChunk(controllers->m_data,
-                                                        (controllers->m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) * 4, 0x15);
-        }
-        controllers->m_data = nullptr;
-        controllers->m_size = 0;
-        controllers->m_capacityAndFlags =
-            (controllers->m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG) | hkArrayBase::DONT_DEALLOCATE_FLAG;
-    }
-}
-
-void phInterface::renderDebug() {
-    for (int i = 0; i < m_2ndaryControllers.m_size; i++) {
-        ((ph2ndaryController**)m_2ndaryControllers.m_data)[i]->draw();
-    }
-}
-
-void phInterface::notifiAllEndCalcWorldTimingC() {
-}
-
-void phInterface::errorReport(const char* msg) {
-    OSReport("[physics]:%s", msg);
-}
-
-ph2ndaryWorld* phInterface::create2ndaryWorld() {
-    if (m_worldFlag && m_2ndaryWorld == nullptr) {
-        m_2ndaryWorld = new (Heaps::Physics) ph2ndaryWorld();
-    }
-}
-
-void phInterface::delete2ndaryWorld() {
-    if (m_2ndaryWorld != nullptr && m_2ndaryControllers.m_size == 0) {
-        delete m_2ndaryWorld;
-        m_2ndaryWorld = nullptr;
-    }
-}
-
-void phInterface::removeHavokSystem() {
-    if (m_worldFlag) {
-        unk78 = 1;
-        if (m_2ndaryControllers.m_size == 0) {
-            if (m_2ndaryControllers.mustDeallocate()) {
-                hkThreadMemory::s_instance->deallocateChunk(m_2ndaryControllers.m_data,
-                    m_2ndaryControllers.m_capacityAndFlags << 2, 0x15);
-            }
-            m_2ndaryControllers.m_data = nullptr;
-            m_2ndaryControllers.m_size = 0;
-            m_2ndaryControllers.m_capacityAndFlags =
-                (m_2ndaryControllers.m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG) |
-                hkArrayBase::DONT_DEALLOCATE_FLAG;
-        }
-        if (m_ikControllers.m_size == 0) {
-            if (m_ikControllers.mustDeallocate()) {
-                hkThreadMemory::s_instance->deallocateChunk(m_ikControllers.m_data,
-                    m_ikControllers.m_capacityAndFlags << 2, 0x15);
-            }
-            m_ikControllers.m_data = nullptr;
-            m_ikControllers.m_size = 0;
-            m_ikControllers.m_capacityAndFlags =
-                (m_ikControllers.m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG) |
-                hkArrayBase::DONT_DEALLOCATE_FLAG;
-        }
-        delete2ndaryWorld();
-    } else if (unk78) {
-        if (unk54 != nullptr) {
-            unk54->removeReference();
-            unk54 = nullptr;
-        }
-        delete2ndaryWorld();
-        unk78 = 0;
-    }
-    if (unk54 != nullptr) {
-        unk54->removeReference();
-        unk54 = nullptr;
-    }
-    unk48->setStackArea(nullptr, 0);
-    hkMemory::s_instance->deallocate(unk4C);
-    unk48->removeReference();
-    hkBaseSystem::quit();
-    m_flags40[7] = 0;
+    return static_cast<hkArray<phIKController*>*>(static_cast<hkArrayBase*>(&m_ikControllers));
 }
 
 // TODO: clean up: the world info is built in a raw buffer through the ctor symbol because the target never runs
@@ -516,93 +512,43 @@ void phInterface::processDefault() {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8009A1E0 {
-extern "C" void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
-extern "C" void __dt__6gfTaskFv(void*, int);
-extern "C" void __dl__FPv(void*);
-
-extern void* lbl_805A0EC8;
-extern void* lbl_8049DEC8[3];
-
-struct Array {
-    void* data;
-    int size;
-    unsigned int raw;
-
-    unsigned int rawValue() const {
-        return raw;
+ph2ndaryWorld* phInterface::create2ndaryWorld() {
+    if (m_worldFlag && m_2ndaryWorld == nullptr) {
+        m_2ndaryWorld = new (Heaps::Physics) ph2ndaryWorld();
     }
-};
+}
 
-struct Object {
-    char pad[0x60];
-    Array a;
-    Array b;
-};
-
-// TODO: clean up, give variables real names
-extern "C" Object* fn_8009A1E0(Object* self, int flag) {
-    if (self) {
-        if ((unsigned int)self + 0x6c != 0 && !(self->b.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, self->b.data, self->b.rawValue() << 2, 0x15);
-        }
-        if ((unsigned int)self + 0x60 != 0 && !(self->a.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, self->a.data, self->a.rawValue() << 2, 0x15);
-        }
-        if ((unsigned int)self + 0x40 != 0) {
-            lbl_8049DEC8[0] = 0;
-        }
-        __dt__6gfTaskFv(self, 0);
-        if (flag > 0) {
-            __dl__FPv(self);
-        }
+void phInterface::delete2ndaryWorld() {
+    if (m_2ndaryWorld != nullptr && m_2ndaryControllers.m_size == 0) {
+        delete m_2ndaryWorld;
+        m_2ndaryWorld = nullptr;
     }
-    return self;
-}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8009B238 {
-struct Vec {
-    void** data;
-    int size;
-    unsigned int capacity;
-    void push(void* value);
-};
-struct Manager {
-    unsigned char pad[0x40];
-    unsigned char active;
-    unsigned char pad41[3];
-    unsigned char enabled;
-    unsigned char pad45[0x27];
-    Vec objects;
-};
-extern "C" Manager* lbl_8049DEC8[];
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void* fn_800966EC(void*, void*);
-extern "C" void _reserveMore__11hkArrayUtilFP11hkArrayBasei(Vec*, int);
-// TODO: clean up, give variables real names
-inline void Vec::push(void* value) {
-    if (size == (int)(capacity & 0x3FFFFFFF))
-        _reserveMore__11hkArrayUtilFP11hkArrayBasei(this, 4);
-    data[size++] = value;
-}
-// TODO: clean up, give variables real names
-extern "C" void* fn_8009B238(void* arg) {
-    if (lbl_8049DEC8[0]) {
-        unsigned char enabled = lbl_8049DEC8[0]->active ? lbl_8049DEC8[0]->enabled : 0;
-        if (enabled && lbl_8049DEC8[0] && arg) {
-            void* obj = __nw__FUlQ25Heaps8HeapType(0x20, 0xD);
-            if (obj)
-                obj = fn_800966EC(obj, arg);
-            if (obj) {
-                lbl_8049DEC8[0]->objects.push(obj);
-                return obj;
-            }
+void phInterface::delete2ndaryController() {
+    hkArray<ph2ndaryController*>* controllers = static_cast<hkArray<ph2ndaryController*>*>(static_cast<hkArrayBase*>(&m_2ndaryControllers));
+    if (controllers->getSize() == 0) {
+        if (controllers->mustDeallocate()) {
+            hkThreadMemory::s_instance->deallocateChunk(controllers->m_data,
+                                                        (controllers->m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) * 4, 0x15);
         }
+        controllers->m_data = nullptr;
+        controllers->m_size = 0;
+        controllers->m_capacityAndFlags =
+            (controllers->m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG) | hkArrayBase::DONT_DEALLOCATE_FLAG;
     }
-    return 0;
 }
+
+void phInterface::renderDebug() {
+    for (int i = 0; i < m_2ndaryControllers.m_size; i++) {
+        ((ph2ndaryController**)m_2ndaryControllers.m_data)[i]->draw();
+    }
+}
+
+void phInterface::notifiAllEndCalcWorldTimingC() {
+}
+
+void phInterface::errorReport(const char* msg) {
+    OSReport("[physics]:%s", msg);
 }
 

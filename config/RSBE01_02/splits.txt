@@ -678,6 +678,7 @@ sora/ph/ph_ik_controller.cpp:
 
 sora/ph/ph_ik_two_joint_solver.cpp:
 	.text       start:0x800985D8 end:0x80099978
+	.sdata2     start:0x805A1D40 end:0x805A1D60
 
 sora/ph/ph_actor.cpp:
 	.text       start:0x80099978 end:0x8009A048
@@ -688,6 +689,11 @@ sora/ph/ph_world.cpp:
 
 sora/ph/ph_Interface.cpp:
 	.text       start:0x8009A104 end:0x8009BA40
+	.data       start:0x80454AF0 end:0x80454B78
+	.bss        start:0x8049DEC8 end:0x8049DED0
+	.sdata      start:0x8059DC18 end:0x8059DC20
+	.sbss       start:0x805A0270 end:0x805A0278
+	.sdata2     start:0x805A1D68 end:0x805A1D78
 
 sora/ph/ph_math.cpp:
 	.text       start:0x8009BA40 end:0x8009BE1C

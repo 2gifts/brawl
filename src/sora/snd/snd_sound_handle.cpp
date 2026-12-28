@@ -6,15 +6,15 @@ unsigned char lbl_805A12C8[0x8] __attribute__((aligned(4))) = { 0 };
 #include <snd/snd_doubutsugo.h>
 #include <nw4r/snd/snd_SoundArchivePlayer.h>
 
-// HYPOTHESIS: these data records hold callbacks tested before starting speech.
-extern void (Doubutsugo::*lbl_804937B8)();
-extern void (Doubutsugo::*lbl_804937C4)();
+// HYPOTHESIS: two member-function pointers to the unk3A getter, tested before starting speech.
+u8 (Doubutsugo::*lbl_804937B8)() = &Doubutsugo::getUnk3A;
+u8 (Doubutsugo::*lbl_804937C4)() = &Doubutsugo::getUnk3A;
 
 
 namespace jj_803EEFCC {
-extern void __construct_array(void*, void (*)(void*), void (*)(void*), unsigned long, int);
-extern void fn_803EF038(void*);
-extern void fn_80072FD4(void*, int);
+extern "C" void __construct_array(void*, void (*)(void*), void (*)(void*), unsigned long, int);
+extern "C" void fn_803EF038(void*);
+extern "C" void* __dt__Q34nw4r3snd11SoundHandleFv(void*, int);
 extern "C" int lbl_805A12C8;
 
 typedef struct Obj {
@@ -29,7 +29,7 @@ typedef struct Obj {
 extern "C" void* fn_803EEFCC(void* arg0) {
     Obj* self = (Obj*)arg0;
     self->unk4 = 0;
-    __construct_array(self->arr, (void (*)(void*))fn_803EF038, (void (*)(void*))fn_80072FD4, 4, 2);
+    __construct_array(self->arr, (void (*)(void*))fn_803EF038, (void (*)(void*))__dt__Q34nw4r3snd11SoundHandleFv, 4, 2);
     self->unk39 = 0;
     self->unk3A = 0;
     lbl_805A12C8 = (int)self;
@@ -57,13 +57,13 @@ typedef struct Object {
     char rest[12];
 } Object;
 
-extern int fn_801C8B20(Owner*);
-extern void* fn_801C96A8(Owner*, int);
-extern void fn_801CAD90(void*, int);
-extern void fn_801CA7E8(void*);
-extern void* fn_80072FD4(void*, int);
-extern void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
-extern void __dl__FPv(void*);
+extern "C" int IsAvailable__Q34nw4r3snd18SoundArchivePlayerCFv(Owner*);
+extern "C" void* GetSoundPlayer__Q34nw4r3snd18SoundArchivePlayerFUl(Owner*, int);
+extern "C" void StopAllSound__Q34nw4r3snd11SoundPlayerFi(void*, int);
+extern "C" void DetachSound__Q34nw4r3snd11SoundHandleFv(void*);
+extern "C" void* __dt__Q34nw4r3snd11SoundHandleFv(void*, int);
+extern "C" void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
+extern "C" void __dl__FPv(void*);
 extern "C" int lbl_805A12C8;
 
 // TODO: clean up, give variables real names
@@ -71,17 +71,17 @@ extern "C" Object* fn_803EF044(Object* self, int flag) {
     u32 i;
     void* p;
     if (self) {
-        if (fn_801C8B20(self->owner)) {
+        if (IsAvailable__Q34nw4r3snd18SoundArchivePlayerCFv(self->owner)) {
             for (i = 0; i < self->owner->count; i++) {
-                fn_801CAD90(fn_801C96A8(self->owner, i), 0);
+                StopAllSound__Q34nw4r3snd11SoundPlayerFi(GetSoundPlayer__Q34nw4r3snd18SoundArchivePlayerFUl(self->owner, i), 0);
             }
         }
         self->owner = 0;
         lbl_805A12C8 = 0;
-        __destroy_arr((char*)self + 8, (void (*)(void*, int))fn_80072FD4, 4, 2);
+        __destroy_arr((char*)self + 8, (void (*)(void*, int))__dt__Q34nw4r3snd11SoundHandleFv, 4, 2);
         p = (char*)self + 4;
         if (p) {
-            fn_801CA7E8(p);
+            DetachSound__Q34nw4r3snd11SoundHandleFv(p);
         }
         if (flag > 0) {
             __dl__FPv(self);
@@ -106,29 +106,28 @@ bool Doubutsugo::IsAvailable() {
 }
 
 namespace jj_803EF188 {
-extern void fn_801C92E4(int);
-extern void fn_803EF640(void);
+extern "C" void Update__Q34nw4r3snd18SoundArchivePlayerFv(int);
+extern "C" void fn_803EF640(void);
 
 // TODO: clean up, give variables real names
 extern "C" void fn_803EF188(int *arg0) {
     if (*arg0 != 0) {
         fn_803EF640();
-        fn_801C92E4(*arg0);
+        Update__Q34nw4r3snd18SoundArchivePlayerFv(*arg0);
     }
 }
 }
 
-// TODO: clean up, give variables real names
-extern "C" unsigned char fn_803EF1C8(void* self) {
-    return *(unsigned char*)((unsigned char*)self + 0x3a);
+u8 Doubutsugo::getUnk3A() {
+    return unk3A;
 }
 
 namespace jj_803EF1D0 {
-extern void fn_801CBFB0(void*, void*, int, int, int, int);
+extern "C" void detail_StartSound__Q34nw4r3snd14SoundStartableFPQ34nw4r3snd11SoundHandleUlPQ54nw4r3snd6detail10BasicSound14AmbientArgInfoPQ44nw4r3snd6detail19ExternalSoundPlayerPCQ44nw4r3snd14SoundStartable9StartInfo(void*, void*, int, int, int, int);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void fn_803EF1D0(int* a) {
-    fn_801CBFB0((void*)(*a + 0xC), a + 2, 0x69, 0, 0, 0);
+    detail_StartSound__Q34nw4r3snd14SoundStartableFPQ34nw4r3snd11SoundHandleUlPQ54nw4r3snd6detail10BasicSound14AmbientArgInfoPQ44nw4r3snd6detail19ExternalSoundPlayerPCQ44nw4r3snd14SoundStartable9StartInfo((void*)(*a + 0xC), a + 2, 0x69, 0, 0, 0);
 }
 }
 void Doubutsugo::Init() {
@@ -232,10 +231,6 @@ void Doubutsugo::SetVolume(f32 volume) {
 namespace jj_803EF4A8 {
 typedef unsigned char u8;
 
-extern "C" float lbl_805A4B04;
-extern "C" float lbl_805A4B0C;
-extern "C" float lbl_805A4B10;
-
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void fn_803EF4A8(u8 *arg0, int arg1) {
     float f;
@@ -277,17 +272,17 @@ extern "C" void fn_803EF4A8(u8 *arg0, int arg1) {
         *(int *)(arg0 + 0x60) = 0xFD;
         return;
     case 0x104:
-        f = lbl_805A4B04;
+        f = 1.0f;
         *(float *)(arg0 + 0x14) = f;
         *(float *)(arg0 + 0x28) = f;
         break;
     case 0x105:
-        f = lbl_805A4B0C;
+        f = 0.8f;
         *(float *)(arg0 + 0x14) = f;
         *(float *)(arg0 + 0x28) = f;
         break;
     case 0x106:
-        f = lbl_805A4B10;
+        f = 1.2f;
         *(float *)(arg0 + 0x14) = f;
         *(float *)(arg0 + 0x28) = f;
         break;
@@ -347,7 +342,6 @@ struct NetObj {
 extern "C" void fn_803EF4A8(void*, int);
 extern "C" int fn_803F004C(void*, int, int, int, int, int);
 extern "C" void detail_StartSound__Q34nw4r3snd14SoundStartableFPQ34nw4r3snd11SoundHandleUlPQ54nw4r3snd6detail10BasicSound14AmbientArgInfoPQ44nw4r3snd6detail19ExternalSoundPlayerPCQ44nw4r3snd14SoundStartable9StartInfo(void*, void*, int, int, int, int);
-extern "C" float lbl_805A4B04;
 inline void setVolume(Object_vptr_0* p, float v) { if (p) p->slot12(v, 0); }
 inline void setPitch(Object_vptr_0* p, float v) { if (p) p->slot13(v); }
 extern "C" void fn_803EF640(NetObj* obj) {
@@ -392,8 +386,8 @@ extern "C" void fn_803EF640(NetObj* obj) {
                 } else {
                     setVolume(obj->ptr1, obj->fC4);
                     setVolume(obj->ptr2, obj->fC4);
-                    if (obj->ptr1) obj->ptr1->slot13(lbl_805A4B04);
-                    if (obj->ptr2) obj->ptr2->slot13(lbl_805A4B04);
+                    if (obj->ptr1) obj->ptr1->slot13(1.0f);
+                    if (obj->ptr2) obj->ptr2->slot13(1.0f);
                 }
                 obj->i4C++;
                 if (ret != 0xC9 && val2 < 0xD0) obj->i4C++;
@@ -445,7 +439,7 @@ extern "C" int fn_803EFA54(void* self, int arg1, int arg2)
 }
 
 namespace jj_803EFEA4 {
-extern int fn_803EFA54(void *, int, int);
+extern "C" int fn_803EFA54(void *, int, int);
 // TODO: clean up, give variables real names
 extern "C" int fn_803EFEA4(void *a, int b, int c, int d) {
  int r;
@@ -512,28 +506,7 @@ typedef struct {
     int x70;
 } Object;
 
-extern int fn_803EFEA4(void *, int, int);
-
-extern "C" const float lbl_805A4B04;
-extern "C" const float lbl_805A4B10;
-extern "C" const float lbl_805A4B14;
-extern "C" const float lbl_805A4B18;
-extern "C" const float lbl_805A4B1C;
-extern "C" const float lbl_805A4B20;
-extern "C" const float lbl_805A4B24;
-extern "C" const float lbl_805A4B28;
-extern "C" const float lbl_805A4B2C;
-extern "C" const float lbl_805A4B30;
-extern "C" const float lbl_805A4B34;
-extern "C" const float lbl_805A4B38;
-extern "C" const float lbl_805A4B3C;
-extern "C" const float lbl_805A4B40;
-extern "C" const float lbl_805A4B44;
-extern "C" const float lbl_805A4B48;
-extern "C" const float lbl_805A4B4C;
-extern "C" const float lbl_805A4B50;
-extern "C" const float lbl_805A4B54;
-extern "C" const float lbl_805A4B58;
+extern "C" int fn_803EFEA4(void *, int, int);
 
 // TODO: clean up, give variables real names
 extern "C" int fn_803F004C(Object *obj, int arg1, int arg2, int arg3, int arg4)
@@ -569,43 +542,43 @@ extern "C" int fn_803F004C(Object *obj, int arg1, int arg2, int arg3, int arg4)
     case 0xcf:
     case 0xd3:
         obj->x6c = 0;
-        obj->x18 = lbl_805A4B04;
-        obj->x2c = lbl_805A4B04;
+        obj->x18 = 1.0f;
+        obj->x2c = 1.0f;
         break;
     }
 
     if (arg1 == 0xc9) {
-        obj->x18 = lbl_805A4B04;
-        obj->x2c = lbl_805A4B04;
+        obj->x18 = 1.0f;
+        obj->x2c = 1.0f;
     } else {
         switch (obj->x6c) {
         default:
-            obj->x18 = lbl_805A4B04;
-            obj->x2c = lbl_805A4B04;
+            obj->x18 = 1.0f;
+            obj->x2c = 1.0f;
             break;
         case 1:
-            obj->x18 = lbl_805A4B10;
-            obj->x2c = lbl_805A4B10;
+            obj->x18 = 1.2f;
+            obj->x2c = 1.2f;
             break;
         case 2:
-            obj->x18 = lbl_805A4B14;
-            obj->x2c = lbl_805A4B14;
+            obj->x18 = 1.16f;
+            obj->x2c = 1.16f;
             break;
         case 3:
-            obj->x18 = lbl_805A4B18;
-            obj->x2c = lbl_805A4B18;
+            obj->x18 = 1.12f;
+            obj->x2c = 1.12f;
             break;
         case 4:
-            obj->x18 = lbl_805A4B1C;
-            obj->x2c = lbl_805A4B1C;
+            obj->x18 = 1.08f;
+            obj->x2c = 1.08f;
             break;
         case 5:
-            obj->x18 = lbl_805A4B20;
-            obj->x2c = lbl_805A4B20;
+            obj->x18 = 1.04f;
+            obj->x2c = 1.04f;
             break;
         case 6:
-            obj->x18 = lbl_805A4B24;
-            obj->x2c = lbl_805A4B24;
+            obj->x18 = 1.1f;
+            obj->x2c = 1.1f;
             break;
         }
         obj->x6c++;
@@ -617,14 +590,14 @@ extern "C" int fn_803F004C(Object *obj, int arg1, int arg2, int arg3, int arg4)
     case 0xcf:
     case 0xd3:
         obj->x64 = 0;
-        obj->x1c = lbl_805A4B04;
-        obj->x30 = lbl_805A4B04;
+        obj->x1c = 1.0f;
+        obj->x30 = 1.0f;
         break;
     }
 
     if (arg1 == 0xc9) {
-        obj->x1c = lbl_805A4B04;
-        obj->x30 = lbl_805A4B04;
+        obj->x1c = 1.0f;
+        obj->x30 = 1.0f;
     } else {
         switch (obj->x60) {
         case 0xfd:
@@ -640,30 +613,30 @@ extern "C" int fn_803F004C(Object *obj, int arg1, int arg2, int arg3, int arg4)
             case 0:
             case 1:
             case 2:
-                obj->x1c = lbl_805A4B28;
-                obj->x30 = lbl_805A4B28;
-                obj->x10 = lbl_805A4B2C;
-                obj->x24 = lbl_805A4B2C;
+                obj->x1c = 1.35f;
+                obj->x30 = 1.35f;
+                obj->x10 = 1.25f;
+                obj->x24 = 1.25f;
                 break;
             case 3:
             case 4:
-                obj->x1c = lbl_805A4B30;
-                obj->x30 = lbl_805A4B30;
-                obj->x10 = lbl_805A4B10;
-                obj->x24 = lbl_805A4B10;
+                obj->x1c = 1.15f;
+                obj->x30 = 1.15f;
+                obj->x10 = 1.2f;
+                obj->x24 = 1.2f;
                 break;
             case 9:
             case 10:
-                obj->x1c = lbl_805A4B10;
-                obj->x30 = lbl_805A4B10;
-                obj->x10 = lbl_805A4B2C;
-                obj->x24 = lbl_805A4B2C;
+                obj->x1c = 1.2f;
+                obj->x30 = 1.2f;
+                obj->x10 = 1.25f;
+                obj->x24 = 1.25f;
                 break;
             default:
-                obj->x1c = lbl_805A4B24;
-                obj->x30 = lbl_805A4B24;
-                obj->x10 = lbl_805A4B34;
-                obj->x24 = lbl_805A4B34;
+                obj->x1c = 1.1f;
+                obj->x30 = 1.1f;
+                obj->x10 = 1.05f;
+                obj->x24 = 1.05f;
                 break;
             }
             break;
@@ -686,20 +659,20 @@ extern "C" int fn_803F004C(Object *obj, int arg1, int arg2, int arg3, int arg4)
             }
 
             if (obj->x70 == 0)
-                value = lbl_805A4B04 - lbl_805A4B38 * (float)obj->x64;
+                value = 1.0f - 0.011f * (float)obj->x64;
             else
-                value = lbl_805A4B24 - lbl_805A4B38 * (float)obj->x64;
-            if (value < lbl_805A4B3C)
-                value = lbl_805A4B3C;
+                value = 1.1f - 0.011f * (float)obj->x64;
+            if (value < 0.65f)
+                value = 0.65f;
             obj->x1c = value;
             obj->x30 = value;
 
             if (obj->x70 == 0)
-                value = lbl_805A4B40 - lbl_805A4B44 * (float)obj->x64;
+                value = 0.9f - 0.0025f * (float)obj->x64;
             else
-                value = lbl_805A4B04 - lbl_805A4B44 * (float)obj->x64;
-            if (value < lbl_805A4B48)
-                value = lbl_805A4B48;
+                value = 1.0f - 0.0025f * (float)obj->x64;
+            if (value < 0.3f)
+                value = 0.3f;
             obj->x10 = value;
             obj->x24 = value;
             break;
@@ -716,47 +689,47 @@ extern "C" int fn_803F004C(Object *obj, int arg1, int arg2, int arg3, int arg4)
             switch (obj->x64) {
             case 0:
             case 1:
-                obj->x1c = lbl_805A4B34;
-                obj->x30 = lbl_805A4B34;
-                obj->x10 = lbl_805A4B34;
-                obj->x24 = lbl_805A4B34;
+                obj->x1c = 1.05f;
+                obj->x30 = 1.05f;
+                obj->x10 = 1.05f;
+                obj->x24 = 1.05f;
                 break;
             case 2:
-                obj->x1c = lbl_805A4B40;
-                obj->x30 = lbl_805A4B40;
-                obj->x10 = lbl_805A4B30;
-                obj->x24 = lbl_805A4B30;
+                obj->x1c = 0.9f;
+                obj->x30 = 0.9f;
+                obj->x10 = 1.15f;
+                obj->x24 = 1.15f;
                 break;
             default:
-                obj->x1c = lbl_805A4B30;
-                obj->x30 = lbl_805A4B30;
-                obj->x10 = lbl_805A4B34;
-                obj->x24 = lbl_805A4B34;
+                obj->x1c = 1.15f;
+                obj->x30 = 1.15f;
+                obj->x10 = 1.05f;
+                obj->x24 = 1.05f;
                 break;
             }
             break;
 
         default:
-            obj->x1c = lbl_805A4B04;
-            obj->x30 = lbl_805A4B04;
-            obj->x10 = lbl_805A4B04;
-            obj->x24 = lbl_805A4B04;
+            obj->x1c = 1.0f;
+            obj->x30 = 1.0f;
+            obj->x10 = 1.0f;
+            obj->x24 = 1.0f;
             break;
         }
     }
 
     if (arg4 != 0x20) {
         if (arg4 > 0x20) {
-            value = obj->x10 + lbl_805A4B4C * (float)(arg4 - 0x20);
-            if (value > lbl_805A4B50)
-                value = lbl_805A4B50;
+            value = obj->x10 + 0.15f * (float)(arg4 - 0x20);
+            if (value > 4.0f)
+                value = 4.0f;
             obj->x10 = value;
             obj->x24 = value;
         } else {
             arg4 = 0x1f - arg4;
-            value = obj->x10 - lbl_805A4B54 * (float)arg4;
-            if (value < lbl_805A4B58)
-                value = lbl_805A4B58;
+            value = obj->x10 - 0.02f * (float)arg4;
+            if (value < 0.2f)
+                value = 0.2f;
             obj->x10 = value;
             obj->x24 = value;
         }
