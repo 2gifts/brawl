@@ -10,7 +10,7 @@
 #include <st_palutena/gr_palutena.h>
 
 grPalutenaAshibaKumo* grPalutenaAshibaKumo::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grPalutenaAshibaKumo* ground = new (Heaps::StageInstance) grPalutenaAshibaKumo(taskName);
+    grPalutenaAshibaKumo* ground = new (Heaps::StageInstance) grPalutenaAshibaKumo(taskName, true);
     if (ground != NULL) {
         ground->setMdlIndex(mdlIndex);
         ground->setTgtNode(tgtNodeName);
@@ -18,9 +18,13 @@ grPalutenaAshibaKumo* grPalutenaAshibaKumo::create(int mdlIndex, const char* tgt
     return ground;
 }
 
+// MATCH-ONLY: create() uses the inline two-argument overload; this copy keeps the base constructor call out of line.
+#pragma push
+#pragma dont_inline on
 grPalutenaAshibaKumo::grPalutenaAshibaKumo(const char* taskName) : grPalutena(taskName) {
     m_posGimmick = NULL;
 }
+#pragma pop
 
 grPalutenaAshibaKumo::~grPalutenaAshibaKumo() {
 }
@@ -59,7 +63,6 @@ grPalutenaAshibaKumoD* grPalutenaAshibaKumoD::create(int mdlIndex, const char* t
 
 grPalutenaAshibaKumoD::grPalutenaAshibaKumoD(const char* taskName) : grPalutenaAshibaKumo(taskName) {
     m_phase = 0;
-    m_landed = 0;
     m_landState = 0;
     m_time = 0.0f;
     m_time2 = 0.0f;

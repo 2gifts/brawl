@@ -789,6 +789,9 @@ void stEarth::updateChappy(float deltaFrame) {
 // size) that it will lie on.
 void stEarth::updatePellet(float deltaFrame) {
     stEarthData* data = static_cast<stEarthData*>(m_stageData);
+    stEarthPelletData* pellet;
+    u8 i;
+    u8 count;
     if (data != NULL) {
         m_timerPellet = m_timerPellet - deltaFrame;
         if (m_timerPellet < 0.0f) {
@@ -808,10 +811,10 @@ void stEarth::updatePellet(float deltaFrame) {
             if (m_timerPellet == 0.0f) {
                 m_timerPellet = data->pelletIntervalMin + (data->pelletIntervalMax - data->pelletIntervalMin) * randf();
                 if (!(randf() > data->pelletChance)) {
-                    u8 count = data->maxPellets;
-                    for (u8 i = 0; i != count; i++) {
+
+                    for (i = 0, count = data->maxPellets; i != count; i++) {
                         bool placed = false;
-                        stEarthPelletData* pellet = &m_pelletData[i];
+                        pellet = &m_pelletData[i];
                         switch (pellet->m_state) {
                         case 0:
                             initPelletData(pellet);
@@ -824,11 +827,7 @@ void stEarth::updatePellet(float deltaFrame) {
                                 if (riding == 0 && m_leafOniyon != 0) {
                                     pellet->m_leaf = 0;
                                     pellet->unk24 = 0.2f + 0.6f * randf();
-                                place:
-                                    m_lastColor = selectPelletColor(m_lastColor);
-                                    placed = true;
-                                    pellet->m_color = m_lastColor;
-                                    pellet->m_state = 2;
+                                    goto place;
                                 }
                             } else if (r < 0.5f) {
                                 if (riding == 0 && m_leafOniyon != 1) {
@@ -847,13 +846,17 @@ void stEarth::updatePellet(float deltaFrame) {
                                 if (isEnableSpacePellet(scale)) {
                                     pellet->m_leaf = 3;
                                     pellet->unk24 = scale;
-                                    goto place;
+                                place:
+                                    m_lastColor = selectPelletColor(m_lastColor);
+                                    placed = true;
+                                    pellet->m_color = m_lastColor;
+                                    pellet->m_state = 2;
                                 }
                             }
                             break;
                         }
                         }
-                        if (placed) {
+                        if (placed == true) {
                             break;
                         }
                     }

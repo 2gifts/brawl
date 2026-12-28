@@ -20,6 +20,7 @@ public:
 
     muWifiCntWndTask();
     virtual ~muWifiCntWndTask();
+    virtual void processDefault();
     void createObjResFile(const void* nodeInfo, int count, nw4r::g3d::ResFile* resFile, int priority, HeapType heap);
     void setWndStyle(int style, int digits);
     void setCounter(int primary, int secondary);
