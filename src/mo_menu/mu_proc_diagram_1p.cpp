@@ -37,6 +37,7 @@ void muProcDiagram1p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd
 }
 
 // Each row gets the KOs its character made of the characters listed; the rows are sorted by them.
+static inline u16 getBeat(const MuCharKind& a, MuCharKind b) { return g_GameGlobal->getGlobalRecordCharaNumDatap(a)->m_beatCount[b]; }
 void muProcDiagram1p::makeRankTbl() {
     MuCharKind chara;
     int i;
@@ -47,8 +48,7 @@ void muProcDiagram1p::makeRankTbl() {
         total = 0;
         m_table->m_rows[i].m_no = i;
         for (j = 0; j < m_table->m_charaNum; j++) {
-            chara = m_table->m_charas[j];
-            total += g_GameGlobal->getGlobalRecordCharaNumDatap(m_table->m_charas[i])->m_beatCount[chara];
+            total += getBeat(m_table->m_charas[i], m_table->m_charas[j]);
         }
         m_table->m_rows[i].m_total = total;
     }

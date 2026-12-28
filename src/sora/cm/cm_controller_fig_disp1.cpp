@@ -17,6 +17,11 @@ cmFigDisp1Controller::cmFigDisp1Controller() : gfCameraController() {
     setCamParamByObjWidth(26.0f);
 }
 
+static inline float s_clamp(float v, float lo, float hi) {
+    v = nw4r::math::FSelect(v - lo, v, lo);
+    return nw4r::math::FSelect(v - hi, hi, v);
+}
+
 void cmFigDisp1Controller::setCamParamByObjWidth(float width) {
     float objWidth;
     float minAngle = 0.040142573f;
@@ -24,8 +29,7 @@ void cmFigDisp1Controller::setCamParamByObjWidth(float width) {
     unkC = 265.0f;
     unk10 = 825.0f;
     float pitch = -unkC / unk10;
-    objWidth = nw4r::math::FSelect(width - 26.0f, width, 26.0f);
-    objWidth = nw4r::math::FSelect(objWidth - 500.0f, 500.0f, objWidth);
+    objWidth = s_clamp(width, 26.0f, 500.0f);
     unk14 = atan(pitch);
     unk18 = 0.0f;
     float angle = atan((objWidth / 3.5f) / (unk10 - objWidth / 2.0f));

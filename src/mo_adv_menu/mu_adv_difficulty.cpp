@@ -219,24 +219,11 @@ void muAdvDifficultyTask::createObjResFile(const muAdvDifficultyModel* models, i
 void muAdvDifficultyTask::mainStepLoadInit(muAdvDifficultyTask* task) { }
 
 // Waits for the files and the menu sound, then creates the models and the texts of the levels.
-int muAdvDifficultyTask::mainStepLoadMain(muAdvDifficultyTask* task) {
-    for (int i = 0; i < 3; i++) {
-        if (!task->m_loaded[i] && task->m_handles[i].m_request != NULL) {
-            if (!task->m_handles[i].isReady()) {
-                return task->m_step;
-            }
-            task->m_loaded[i] = true;
-        }
-    }
-    if (!muMenu::isLoadFinishMenuSound()) {
-        return task->m_step;
-    }
-    task->m_resFile = nw4r::g3d::ResFile(task->m_handles[0].getBuffer());
-    nw4r::g3d::ResFile::Init(&task->m_resFile);
-    task->createObjResFile(sModels, 2, &task->m_resFile);
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
-    for (int i = 0; i < 1; i++) {
-        const muAdvDifficultyScnMdl* entry = &sScnMdls[i];
+static inline void constructScnMdls(muAdvDifficultyTask* task) {
+    MEMAllocator* allocator;
+    const muAdvDifficultyScnMdl* entry = sScnMdls;
+    allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    for (int i = 0; i < 1; i++, entry++) {
         int num = entry->m_end - entry->m_start;
         if (num <= 0) {
             num = 1;
@@ -246,6 +233,9 @@ int muAdvDifficultyTask::mainStepLoadMain(muAdvDifficultyTask* task) {
                 allocator, NULL, entry->m_capacity, task->m_objects[entry->m_objectNo + j]->m_sceneModel);
         }
     }
+}
+
+static inline void setupMsg(muAdvDifficultyTask* task) {
     task->m_msg = MuMsg::create(2, Heaps::MenuInstance, Heaps::MenuResource);
     task->m_msg->allocMsgBuf(0x100, 5);
     task->m_msg->setMsgData(task->m_handles[2].getBuffer());
@@ -261,6 +251,25 @@ int muAdvDifficultyTask::mainStepLoadMain(muAdvDifficultyTask* task) {
     nw4r::g3d::ScnMdl* scnMdl = reinterpret_cast<nw4r::g3d::ScnMdl*>(task->m_scnMdls[0]);
     g_gfSceneRoot->add(gfSceneRoot::Layer_Info, scnMdl);
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(scnMdl, task->m_objects[1]->m_sceneModel, "pos00");
+}
+
+int muAdvDifficultyTask::mainStepLoadMain(muAdvDifficultyTask* task) {
+    for (int i = 0; i < 3; i++) {
+        if (!task->m_loaded[i] && task->m_handles[i].m_request != NULL) {
+            if (!task->m_handles[i].isReady()) {
+                return task->m_step;
+            }
+            task->m_loaded[i] = true;
+        }
+    }
+    if (!muMenu::isLoadFinishMenuSound()) {
+        return task->m_step;
+    }
+    task->m_resFile = nw4r::g3d::ResFile(task->m_handles[0].getBuffer());
+    nw4r::g3d::ResFile::Init(&task->m_resFile);
+    task->createObjResFile(sModels, 2, &task->m_resFile);
+    constructScnMdls(task);
+    setupMsg(task);
     return Step_Appear;
 }
 

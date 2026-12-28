@@ -6,14 +6,14 @@
 
 soJostleManager* soJostleManager::m_instance;
 
-// TODO: clean up - near-miss: the original gives the loop counters the higher registers in both list loops.
+static inline void initLists(nw4r::ut::List* lists) {
+    for (int i = 0; i < 4; i++) {
+        nw4r::ut::List_Init(&lists[i], offsetof(soJostle, m_link));
+    }
+}
 soJostleManager::soJostleManager() : gfTask("Jostle", Category_None, 0, Process_Effect, true) {
-    for (int i = 0; i < 4; i++) {
-        nw4r::ut::List_Init(&m_checkList[i], offsetof(soJostle, m_link));
-    }
-    for (int i = 0; i < 4; i++) {
-        nw4r::ut::List_Init(&m_referList[i], offsetof(soJostle, m_link));
-    }
+    initLists(m_checkList);
+    initLists(m_referList);
     m_count = 0;
 }
 
@@ -59,7 +59,15 @@ void soJostleManager::processBegin() {
     m_count = 0;
 }
 
-// TODO: clean up - near-miss: the original keeps the log offset separate from the stack base when clearing the entries.
+// The log entry viewed as its front and back halves, which is how the clearing code indexes it.
+struct soJostleLogSide {
+    s32 m_no;
+    float m_dist;
+};
+struct soJostleLogSides {
+    soJostleLogSide m_side[2];
+};
+
 void soJostleManager::processEffect() {
     soJostleLog* log = (soJostleLog*)__alloca(m_count * sizeof(soJostleLog));
     s32 logNo = 0;
@@ -67,16 +75,18 @@ void soJostleManager::processEffect() {
         soJostle* jostle = NULL;
         while ((jostle = (soJostle*)nw4r::ut::List_GetNext(&m_checkList[i], jostle)) != NULL) {
             if (jostle->setLogNo(logNo) == true) {
-                log[logNo].m_front = 0;
-                log[logNo].m_back = 0;
+                soJostleLogSides* sides = (soJostleLogSides*)log;
+                sides[logNo].m_side[0].m_no = 0;
+                sides[logNo].m_side[1].m_no = 0;
                 logNo++;
             }
         }
         jostle = NULL;
         while ((jostle = (soJostle*)nw4r::ut::List_GetNext(&m_referList[i], jostle)) != NULL) {
             if (jostle->setLogNo(logNo) == true) {
-                log[logNo].m_front = 0;
-                log[logNo].m_back = 0;
+                soJostleLogSides* sides = (soJostleLogSides*)log;
+                sides[logNo].m_side[0].m_no = 0;
+                sides[logNo].m_side[1].m_no = 0;
                 logNo++;
             }
         }

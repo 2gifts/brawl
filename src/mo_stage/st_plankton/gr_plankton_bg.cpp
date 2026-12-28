@@ -106,6 +106,13 @@ bool grPlanktonBg::isNodeAlready(grPlanktonList* list, int id) {
     return getListNode(list, id) != NULL;
 }
 
+static inline void countDown(grPlanktonList::Iterator it, float deltaFrame) {
+    float previous = it->m_count;
+    it->m_count = previous - deltaFrame;
+    if (previous - deltaFrame < 0.0f) {
+        it->m_count = 0.0f;
+    }
+}
 void grPlanktonBg::subCountList(float deltaFrame, grPlanktonList* list) {
     if (list == NULL) {
         return;
@@ -113,12 +120,7 @@ void grPlanktonBg::subCountList(float deltaFrame, grPlanktonList* list) {
     u32 size = list->GetSize();
     grPlanktonList::Iterator it = list->GetBeginIter();
     for (u32 i = 0; i != size; i++) {
-        grPlanktonListNode* node = &*it;
-        float previous = node->m_count;
-        node->m_count = previous - deltaFrame;
-        if (previous - deltaFrame < 0.0f) {
-            node->m_count = 0.0f;
-        }
+        countDown(it, deltaFrame);
         ++it;
     }
 }
