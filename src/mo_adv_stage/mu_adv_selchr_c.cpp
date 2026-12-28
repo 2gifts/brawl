@@ -1540,18 +1540,34 @@ int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     return task->m_step;
 }
 
-void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
-    int frame = 0;
-    task->m_objects[1]->setFrameVisible(frame);
-    task->m_unkC20 = false;
+static inline void removeLists(muAdvSelchrCTask* task) {
     nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    int i;
     int team = task->m_teamCurPos;
-    for (int i = 0; i < task->m_numTeams; i++) {
+    for (i = 0; i < task->m_numTeams; i++) {
         if (i != team) {
             expand->Remove(task->m_expands[2 + i]);
         }
     }
     expand->Remove(task->m_objects[0x35]->m_sceneModel);
+}
+static inline void printRest(muAdvSelchrCTask* task, int rest) {
+    char buf[0x100];
+    int size;
+    const char* src = task->m_msg->getMsgData(2, &size);
+    memcpy(buf, src, size);
+    int pos = size;
+    size = sprintf(buf + pos, "%d", rest);
+    int end = pos + size;
+    src = task->m_msg->getMsgData(3, &size);
+    memcpy(buf + end, src, size);
+    task->m_msg->printData(0, buf, end + size);
+}
+void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
+    int frame = 0;
+    task->m_objects[1]->setFrameVisible(frame);
+    task->m_unkC20 = false;
+    removeLists(task);
     int count = task->m_teams[task->m_teamCurPos].m_count;
     task->m_maxPick[0] = task->m_unk6FC < count ? task->m_unk6FC : count;
     task->m_maxPick[1] = 0;
@@ -1578,16 +1594,7 @@ void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
         rest += task->m_maxPick[1] - task->m_players[1].m_count;
     }
     if (task->m_msg != NULL) {
-        char buf[0x100];
-        int size;
-        const char* src = task->m_msg->getMsgData(2, &size);
-        memcpy(buf, src, size);
-        int pos = size;
-        size = sprintf(buf + pos, "%d", rest);
-        int end = pos + size;
-        src = task->m_msg->getMsgData(3, &size);
-        memcpy(buf + end, src, size);
-        task->m_msg->printData(0, buf, end + size);
+        printRest(task, rest);
     }
 }
 

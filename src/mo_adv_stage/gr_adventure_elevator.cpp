@@ -69,7 +69,7 @@ inline void grAdventureElevator::setSoundEffect(int index, int soundId, Vec2f of
 void grAdventureElevator::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grYakumono::startup(data, unk1, layerType);
     m_data = static_cast<grAdventureElevatorData*>(getGimmickData());
-    s16 mdlIndex = m_data->unk32;
+    s16 mdlIndex = m_data->unk32 & 0xFF;
     unk154 = grAdventure2::create(mdlIndex, s_emptyNodeName);
     addChildTask(this, unk154);
     unk154->startup(data, 0, static_cast<gfSceneRoot::LayerType>(0));

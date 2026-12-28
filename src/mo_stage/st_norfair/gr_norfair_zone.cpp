@@ -92,8 +92,8 @@ void grNorfairZone::updateArea(float deltaFrame) {
         area.m_down = centerY - 0.5f * height;
         int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, positions, 1);
         if (0 < count) {
-            int* entryId = entryIds;
             Vec3f* position = positions;
+            int* entryId = entryIds;
             for (int i = 0; i != count; i++) {
                 int playerNo = g_ftManager->getPlayerNo(*entryId);
                 if (playerNo < 4 && position->m_x >= area.m_left && position->m_x <= area.m_right && position->m_y >= area.m_down
