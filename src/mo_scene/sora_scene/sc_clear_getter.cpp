@@ -47,14 +47,6 @@ scClearGetter* scClearGetter::create() {
     return new (Heaps::GlobalMode) scClearGetter("scClearGetter");
 }
 
-void scClearGetter::setModule() {
-    setLoadModule("sora_menu_name.rel", false);
-    setLoadModule("sora_menu_rule.rel", false);
-    setLoadModule("sora_menu_sel_char_access.rel", false);
-    setLoadModule("sora_menu_sel_stage.rel", false);
-    setLoadModule("sora_menu_main.rel", false);
-}
-
 static inline muClearGetTask* createTask(int mode, tyFigListDataManager* figMng) { int pad = gmGetMenuDecisionPad(); muClearGetTask* task = new (Heaps::MenuInstance) muClearGetTask(mode, figMng, pad); task->init(); return task; }
 void scClearGetter::start() {
     m_ownFigMng = NULL;
@@ -108,4 +100,12 @@ s32 scClearGetter::exit() {
         delete figMng;
     }
     return 0;
+}
+
+void scClearGetter::setModule() {
+    setLoadModule("sora_menu_name.rel", false);
+    setLoadModule("sora_menu_rule.rel", false);
+    setLoadModule("sora_menu_sel_char_access.rel", false);
+    setLoadModule("sora_menu_sel_stage.rel", false);
+    setLoadModule("sora_menu_main.rel", false);
 }

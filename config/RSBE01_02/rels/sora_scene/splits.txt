@@ -69,6 +69,8 @@ mo_scene/sora_scene/sc_seal_disp.cpp:
 mo_scene/sora_scene/sc_clear_getter.cpp:
 	.text       start:0x000074B4 end:0x00007834
 	.ctors      start:0x00000004 end:0x00000008
+	.data       start:0x00001920 end:0x00001A10
+	.bss        start:0x00000028 end:0x00000038
 
 mo_scene/sora_scene/sc_snap_shot.cpp:
 	.text       start:0x00007834 end:0x00007AA8

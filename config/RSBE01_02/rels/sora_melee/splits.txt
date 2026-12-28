@@ -10709,14 +10709,9 @@ mo_melee/sora_melee/st/st_loader_player.cpp:
 	.data       start:0x0004D1D8 end:0x0004D1E8
 
 mo_melee/sora_melee/st/st_loader_player_d.cpp:
-	.text       start:0x0023B5F0 end:0x0023E614
+	.text       start:0x0023B5F0 end:0x0023EB4C
+	.rodata     start:0x00003978 end:0x00003A28
 	.data       start:0x0004D1E8 end:0x0004D330
-
-mo_melee/sora_melee/st/st_loader_player_b.cpp:
-	.text       start:0x0023E614 end:0x0023E890
-
-mo_melee/sora_melee/st/st_loader_player_start_lr_23E890.cpp:
-	.text       start:0x0023E890 end:0x0023EB4C
 
 mo_melee/sora_melee/st/st_loader_player_c.cpp:
 	.text       start:0x0023EB4C end:0x0023EB6C

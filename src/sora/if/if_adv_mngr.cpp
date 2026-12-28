@@ -118,6 +118,7 @@ struct IfAdvMenuDataView {
 
 // HYPOTHESIS: the IfFigureLoader instance; the second word is the padding of the original object's .sbss.
 IfFigureLoader* lbl_805A0318[2];
+IfAdvMngr* g_IfAdvMngr;
 
 bool IfFigureLoader::Entry::isReady() {
     if (m_state == 2) {
@@ -909,5 +910,3 @@ void IfAdvMngr::setCameraResAnm() {
     Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &anm2);
     g_gfSceneRoot->setInfoCamResAnm(&anm);
 }
-
-IfAdvMngr* g_IfAdvMngr;

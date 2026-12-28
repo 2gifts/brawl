@@ -15,7 +15,7 @@ struct IfWifiprPlayerModel {
     u8 m_priority;
 };
 
-IfWifiprPlayerModel lbl_805A2720 = {"State0000_TopN", 0, 0, 2};
+__declspec(section ".sdata2") IfWifiprPlayerModel lbl_805A2720 = {"State0000_TopN", 0, 0, 2};
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 MuObject* lbl_805A0308;
@@ -55,6 +55,11 @@ void IfWifiprPlayer::startMelee(nw4r::g3d::ScnGroup* group) {
     group->Insert(group->sceneItemsCount, lbl_805A030C);
 }
 
+// TODO: clean up, give variables real names
+extern "C" void fn_800FD648(void* self, u32 value) {
+    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x14) = value;
+}
+
 IfWifiprPlayer::IfWifiprPlayer(int playerNo, int mode) : m_heap(Heaps::InfoInstance) {
     m_object = NULL;
     m_state = 0;
@@ -66,13 +71,15 @@ IfWifiprPlayer::IfWifiprPlayer(int playerNo, int mode) : m_heap(Heaps::InfoInsta
 }
 
 IfWifiprPlayer::~IfWifiprPlayer() {
-    if (m_object != NULL) {
-        delete m_object;
-        m_object = NULL;
+    for (u32 i = 0; i < 1; i++) {
+        if ((&m_object)[i] != NULL) {
+            delete (&m_object)[i];
+            (&m_object)[i] = NULL;
+        }
     }
 }
 
-static const char* const s_names[] = {"WifiInf", "MenSelchr"};
+__declspec(section ".sdata") static const char* const s_names[] = {"WifiInf", "MenSelchr"};
 
 static const IfWifiprPlayer::DispStateFunc s_dispState[] = {
     {IfWifiprPlayer::wifiDispStateNoneInit, NULL},
@@ -83,12 +90,6 @@ static const IfWifiprPlayer::DispStateFunc s_dispState[] = {
     {IfWifiprPlayer::wifiDispStateEscapeInit, IfWifiprPlayer::wifiDispStateEscapeMain},
     {IfWifiprPlayer::wifiDispStateMeleeInit, NULL},
 };
-
-void IfWifiprPlayer::setWifiStatePlayerColor(int color) {
-    MuObject* object = m_object;
-    object->setFrameMatCol(static_cast<float>(color));
-    object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-}
 
 static inline int modelCount(const IfWifiprPlayerModel* info) {
     u8 end = info->m_end;
@@ -118,6 +119,26 @@ void IfWifiprPlayer::createModel(nw4r::g3d::ResFile* res, int priority) {
         (&m_object)[info->m_start + i]->changeAnimN(animName);
     }
     setWifiStatePlayerColor(m_playerNo);
+}
+
+void IfWifiprPlayer::setWifiStatePlayerColor(int color) {
+    MuObject* object = m_object;
+    object->setFrameMatCol(static_cast<float>(color));
+    object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+}
+
+void IfWifiprPlayer::main() {
+    int oldState = m_state;
+    int (*mainFunc)(IfWifiprPlayer*) = s_dispState[oldState].m_main;
+    if (mainFunc != NULL) {
+        m_state = mainFunc(this);
+    }
+    if (m_state != oldState) {
+        void (*init)(IfWifiprPlayer*) = s_dispState[m_state].m_init;
+        if (init != NULL) {
+            init(this);
+        }
+    }
 }
 
 void IfWifiprPlayer::setWifiDispState(int state) {
@@ -210,6 +231,62 @@ void IfWifiprPlayer::wifiDispStateSelCharInit(IfWifiprPlayer* player) {
     object->setFrameTex(1.0f + static_cast<float>(static_cast<int>(player->m_playerNo)));
     object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
     player->unk10 = 2;
+}
+
+int IfWifiprPlayer::wifiDispStateSelCharMain(IfWifiprPlayer* player) {
+    switch (player->unk10) {
+    case 2: {
+        if (player->m_object->isNodeAnimFinished()) {
+            nw4r::g3d::ScnMdl* attached;
+            MuObject* object = player->m_object;
+            nw4r::g3d::ScnMdl* model = object->m_sceneModel;
+            if (player->m_mode == 0) {
+                lbl_805A030C->Remove(model);
+            } else {
+                player->m_scnGroup->Remove(model);
+            }
+            attached = object->m_sceneModel;
+            if (player->m_mode == 0) {
+                char nodeName[8];
+                sprintf(nodeName, "pos%02d", player->m_playerNo + 1);
+                lbl_805A030C->PushBack(attached, nodeName);
+            } else {
+                player->m_scnGroup->Insert(player->m_scnGroup->sceneItemsCount, attached);
+            }
+            object->changeAnimN(3, 3, true, false);
+            object->setFrameTex(1.0f + static_cast<float>(static_cast<int>(player->m_playerNo)));
+            object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            player->unk10 = 3;
+        }
+        break;
+    }
+    case 3: {
+        if (player->m_object->isNodeAnimFinished()) {
+            MuObject* object = player->m_object;
+            nw4r::g3d::ScnMdl* attached;
+            nw4r::g3d::ScnMdl* model = object->m_sceneModel;
+            if (player->m_mode == 0) {
+                lbl_805A030C->Remove(model);
+            } else {
+                player->m_scnGroup->Remove(model);
+            }
+            attached = object->m_sceneModel;
+            if (player->m_mode == 0) {
+                char nodeName[8];
+                sprintf(nodeName, "pos%02d", player->m_playerNo + 1);
+                lbl_805A030C->PushBack(attached, nodeName);
+            } else {
+                player->m_scnGroup->Insert(player->m_scnGroup->sceneItemsCount, attached);
+            }
+            object->changeAnimN(4, 3, true, false);
+            object->setFrameTex(1.0f + static_cast<float>(static_cast<int>(player->m_playerNo)));
+            object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            player->unk10 = 4;
+        }
+        break;
+    }
+    }
+    return player->m_state;
 }
 
 void IfWifiprPlayer::wifiDispStateSelStageInit(IfWifiprPlayer* player) {
@@ -368,156 +445,3 @@ void IfWifiprPlayer::wifiDispStateMeleeInit(IfWifiprPlayer* player) {
     object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
     player->unk10 = 10;
 }
-
-void IfWifiprPlayer::main() {
-    int oldState = m_state;
-    int (*mainFunc)(IfWifiprPlayer*) = s_dispState[oldState].m_main;
-    if (mainFunc != NULL) {
-        m_state = mainFunc(this);
-    }
-    if (m_state != oldState) {
-        void (*init)(IfWifiprPlayer*) = s_dispState[m_state].m_init;
-        if (init != NULL) {
-            init(this);
-        }
-    }
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_800FD648(void* self, u32 value) {
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x14) = value;
-}
-
-namespace jj_800FD698 {
-extern "C" char lbl_8045C768[];
-
-struct Child {
-    u8 pad[0x5C];
-    virtual ~Child();
-};
-
-struct Obj {
-    u8 pad0[0xC];
-    Child* m_c[1];
-    u8 pad10[0xC];
-    void* m_1c;
-};
-
-// TODO: clean up, give variables real names
-extern "C" Obj* fn_800FD698(Obj* p, s32 flags) {
-    if (p != nullptr) {
-        p->m_1c = lbl_8045C768;
-        for (u32 i = 0; i < 1; i++) {
-            if (p->m_c[i]) {
-                delete p->m_c[i];
-                p->m_c[i] = nullptr;
-            }
-        }
-        if (flags > 0) {
-            ::operator delete(p);
-        }
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FDDD4 {
-
-extern "C" {
-int sprintf(char*, const char*, ...);
-int fn_800B61C0(MuObject* obj);
-void fn_800B5854(MuObject* obj, int a, int b, int c, int d);
-void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
-}
-
-extern "C" char lbl_8059E518[8];
-extern "C" nw4r::g3d::ScnMdl* lbl_805A030C;
-extern "C" float lbl_805A2728;
-extern "C" float lbl_805A2740;
-
-class VCall {
-public:
-    virtual void vf0();
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual void vf4();
-    virtual void vf5();
-    virtual void vf6();
-    virtual void vf7();
-    virtual void vf8(float f);
-    virtual void vf9();
-    virtual void vf10(void* a, void* b);
-    virtual void vf11(void* a, void* b);
-    virtual void vf12();
-    virtual void vf13(void* a);
-    char pad4[0xE0];
-    void* unkE4;
-};
-
-struct SelfObj {
-    s32 unk0;
-    u8 unk4;
-    s32 unk8;
-    MuObject* unkC;
-    s32 unk10;
-    VCall* unk14;
-};
-
-// TODO: clean up, give variables real names
-extern "C" int fn_800FDDD4(SelfObj* self) {
-    switch (self->unk10) {
-    case 2: {
-        char sp10[8];
-        if (fn_800B61C0(self->unkC)) {
-            MuObject* obj = self->unkC;
-            void* r30 = obj->m_sceneModel;
-            if (self->unk0 == 0) {
-                ((VCall*)lbl_805A030C)->vf13(r30);
-            } else {
-                self->unk14->vf13(r30);
-            }
-            r30 = obj->m_sceneModel;
-            if (self->unk0 == 0) {
-                sprintf(sp10, lbl_8059E518, self->unk4 + 1);
-                Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(lbl_805A030C, r30, sp10);
-            } else {
-                self->unk14->vf11(self->unk14->unkE4, r30);
-            }
-            fn_800B5854(obj, 3, 3, 1, 0);
-            obj->setFrameTex(lbl_805A2740 + (float)(s32)self->unk4);
-            ((VCall*)obj->m_modelAnim->m_anmObjTexPatRes)->vf8(lbl_805A2728);
-            self->unk10 = 3;
-        }
-        break;
-    }
-    case 3: {
-        char sp8[8];
-        if (fn_800B61C0(self->unkC)) {
-            MuObject* obj = self->unkC;
-            void* r30 = obj->m_sceneModel;
-            if (self->unk0 == 0) {
-                ((VCall*)lbl_805A030C)->vf13(r30);
-            } else {
-                self->unk14->vf13(r30);
-            }
-            r30 = obj->m_sceneModel;
-            if (self->unk0 == 0) {
-                sprintf(sp8, lbl_8059E518, self->unk4 + 1);
-                Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(lbl_805A030C, r30, sp8);
-            } else {
-                self->unk14->vf11(self->unk14->unkE4, r30);
-            }
-            fn_800B5854(obj, 4, 3, 1, 0);
-            obj->setFrameTex(lbl_805A2740 + (float)(s32)self->unk4);
-            ((VCall*)obj->m_modelAnim->m_anmObjTexPatRes)->vf8(lbl_805A2728);
-            self->unk10 = 4;
-        }
-        break;
-    }
-    }
-    return self->unk8;
-}
-}
-
