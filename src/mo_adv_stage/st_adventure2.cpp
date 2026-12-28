@@ -743,9 +743,9 @@ static inline bool getStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntr
 }
 
 // Keeps the state of an object of the step: replaces its record or adds one while there is room.
-static inline void setStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntry* info) {
+static inline void setStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntry* info, adKeepStepFlagEntry*& entry) {
     if (info->m_kind != 0) {
-        adKeepStepFlagEntry* entry = NULL;
+        entry = NULL;
         if (searchStepFlagEntry(stepFlag, info->m_kind, info->m_index, entry)) {
             *entry = *info;
         } else if (stepFlag->m_entryNum < 0x10) {
@@ -761,11 +761,12 @@ static inline void keepGroundState(stAdventure2* stage) {
     adKeepStepFlag* stepFlag = adKeepManager::getInstance()->getStepFlag(stage->m_stepId);
     for (u32 i = 0; i < num; i++) {
         adKeepStepFlagEntry info;
+        adKeepStepFlagEntry* entry;
         memset(&info, 0, sizeof(info));
         // BYTES: Ground::getInitializeInfo takes an int (getInitializeInfo__6GroundFi); the record is passed by address.
         stage->getGround(i)->getInitializeInfo(((int)(&info)));
         info.m_index = i;
-        setStepFlagValue(stepFlag, &info);
+        setStepFlagValue(stepFlag, &info, entry);
     }
 }
 

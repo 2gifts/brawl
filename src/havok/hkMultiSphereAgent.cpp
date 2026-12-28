@@ -511,10 +511,10 @@ void hkMultiSphereTriangleAgent::getClosestPoints(const hkCdBody& a, const hkCdB
 
 void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
     HK_MONITOR_TIMER_COMMAND(lbl_8040FF18);
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    hkVector4 triVertices[3];
     const hkVector4* triVerts = &triB->m_vertexA;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
     hkVector4Util::transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;

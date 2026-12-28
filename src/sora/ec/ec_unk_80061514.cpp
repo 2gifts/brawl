@@ -1726,9 +1726,9 @@ static inline bool ecAnmIndexValid(u32 count, u32 index) {
 extern "C" void fn_80064920(nw4r::g3d::ScnMdl** mdl, gfModelAnimation** anim, ecScnObjCallback** callback,
                             nw4r::g3d::ResFile* file, u32 chr, u32 vis, u32 texPat, u32 texSrt, u32 clr, u32 shp,
                             nw4r::g3d::ScnGroup* group, int heap) {
-    gfModelAnimation* a;
     *anim = NULL;
     u32 flags = 0;
+    gfModelAnimation* a;
     if (file->GetResAnmVisNumEntries() != 0) {
         flags |= 0x40;
     }

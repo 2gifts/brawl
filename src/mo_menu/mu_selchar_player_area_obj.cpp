@@ -32,6 +32,22 @@ static inline int isCharColorUsed(muSelCharPlayerArea* self, muSelCharTask* task
     return 0;
 }
 
+// Same test as isCharColorUsed for the area's own color; the local copy fixes the register order.
+static inline int isOwnColorUsed(muSelCharPlayerArea* self, muSelCharTask* task, int charKind) {
+    muSelCharPlayerArea* other;
+    int color = self->m_charColorNo;
+    for (int i = 0; i < task->m_numPlayerAreas; i++) {
+        if (i == self->m_areaIdx) {
+            continue;
+        }
+        other = task->m_selCharPlayerAreas[i];
+        if (other->m_playerKind != 0 && charKind == other->m_charKind && color == other->m_charColorNo) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static inline bool isSelCharTypeIn(int type, int first, int end) {
     bool in;
     if (type >= first && type < end) {
@@ -777,7 +793,7 @@ void muSelCharPlayerArea::setPlayerKind(int playerKind) {
     if (playerKind != 0 && m_playerKind == 0) {
         int charKind = m_charKind;
         if (!m_selCharTask->m_isTeamBattle && charKind != 0x28 && charKind != 0x29) {
-            if (isCharColorUsed(this, m_selCharTask, charKind, m_charColorNo)) {
+            if (isOwnColorUsed(this, m_selCharTask, charKind)) {
                 if (charKind != 0x28 && charKind != 0x29) {
                     int numColor = getNumCharColor(charKind);
                     muSelCharTask* task = m_selCharTask;

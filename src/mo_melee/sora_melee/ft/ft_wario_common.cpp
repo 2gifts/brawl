@@ -146,12 +146,17 @@ void ftWarioCommon::changeSucceedCore(soModuleAccesser* acc, void* changeSucceed
 }
 
 // The rider is linked to what carries it (link 7); this event moves the link to the task the bike names, if any.
+// The original loads the value a second time for the link call; a getter for the argument reproduces that.
+static inline int getId(const ftWarioLinkEventArgs* args) {
+    return args->m_value;
+}
+
 static inline void relinkParent(soModuleAccesser* acc, ftWarioLinkEventArgs* args) {
     if (acc->getLinkModule().isLink(7)) {
         acc->getLinkModule().unlink(7);
     }
     if (args->m_value != -1) {
-        acc->getLinkModule().link(7, args->m_value);
+        acc->getLinkModule().link(7, getId(args));
     }
 }
 

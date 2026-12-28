@@ -2957,6 +2957,10 @@ static inline int findRow(muSealFigureWork* figure) {
     return 0;
 }
 
+static inline s8 getOrder(const muSealFigureWork* figure, int idx) {
+    return figure->m_orderY[idx];
+}
+
 void muAdvSealWinMount::enter() {
     if (unk16780 < 0) {
         int cur = m_curIdx;
@@ -2997,17 +3001,17 @@ void muAdvSealWinMount::enter() {
         task = s_sealTask;
         if (unk16780 < 0) {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            muAdvSealTask::set_info_anm((figure->m_slotFlags[figure->m_orderY[cur - 2]] & 0xF) == 0 ? 1 : 2);
+            muAdvSealTask::set_info_anm((figure->m_slotFlags[getOrder(figure, cur - 2)] & 0xF) == 0 ? 1 : 2);
         }
         {
             ecMgr* ec = g_ecMgr;
-            s8 slot = m_figures[m_curFigure].m_orderY[cur - 2];
+            s8 slot = getOrder(&m_figures[m_curFigure], cur - 2);
             unk168F2 = -1;
             ec->setMdlAnmIdx(m_sealEffect[slot], 0, 1);
         }
         {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            s8 slot = figure->m_orderY[cur - 2];
+            s8 slot = getOrder(figure, cur - 2);
             figure->m_slotFlags[slot] |= 0x80;
             s_sealTask->unk1B004 = figure->m_entries[slot].m_pos;
             figure->calcEff();
@@ -3027,7 +3031,7 @@ void muAdvSealWinMount::enter() {
         if (m_curIdx >= 2) {
             ecMgr* ec = g_ecMgr;
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            s8 slot = figure->m_orderY[m_curIdx - 2];
+            s8 slot = getOrder(figure, m_curIdx - 2);
             muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
             const muAdvSealRecord* rec = entry->m_seal;
             __typeof__(s_corners) corners = s_corners;
