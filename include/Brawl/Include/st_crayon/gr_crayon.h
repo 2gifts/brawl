@@ -8,7 +8,11 @@
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <nw4r/math/math_types.h>
 #include <snd/snd_3d_generator.h>
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in)
+#include <yk/yk_data.h>
+#else
 #include <yk/yakumono.h>
+#endif
 
 // Yoshi's Story: the background of the stage is made of grounds that follow the season of the stage (the stage keeps the season
 // and the grounds read it through unk150).
