@@ -10966,6 +10966,8 @@ mo_melee/sora_melee/st/st_operator_info_melee.cpp:
 mo_melee/sora_melee/st/st_operator_info_training.cpp:
 	.text       start:0x002575E4 end:0x002585D8
 	.ctors      start:0x000002EC end:0x000002F0
+	.rodata     start:0x00004170 end:0x000041A0
+	.data       start:0x000532B8 end:0x00053438
 	.bss        start:0x000059E8 end:0x000059F8
 
 mo_melee/sora_melee/st/st_operator_info_wifi_melee.cpp:
