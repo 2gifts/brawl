@@ -1,13 +1,28 @@
-#pragma force_active off
 #include <so/event/so_event_system.h>
-#include <new>
 
 class ftEntryEventObserver;
 
-typedef soEventUnitWithWorkArea<ftEntryEventObserver, 4> Unit;
+// MATCH-ONLY: stand-ins whose first virtual is defined nowhere here, so the vtables stay external and the unit
+// emits the event unit destructor alone.
+template <>
+class soEventUnitWrapper<ftEntryEventObserver> {
+public:
+    virtual void unitKey();
+    s16 m_managerID;
+    s16 m_eventID;
+    bool isValid() const { return m_managerID != -1; }
+    virtual ~soEventUnitWrapper() {
+        if (isValid())
+            soEventSystem::getInstance()->getManager(m_managerID)->eraseUnit(m_eventID);
+    }
+};
 
-// MATCH-ONLY: constructing/deleting the unit forces its base-class members into this unit.
-#pragma dont_inline on
-void vela_use(void* p) { new (p) Unit(0, 0); }
-void vela_del(Unit* p) { delete p; }
-#pragma dont_inline reset
+template <>
+class soEventUnitImpl<ftEntryEventObserver> : public soEventUnitWrapper<ftEntryEventObserver> {
+public:
+    virtual void unitKey1();
+    void* m_observerListPtr;
+    virtual ~soEventUnitImpl();
+};
+
+__declspec(weak) soEventUnitImpl<ftEntryEventObserver>::~soEventUnitImpl() { }
