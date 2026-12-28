@@ -882,6 +882,9 @@ void stStadium::notifyEventInfoReady() { }
 
 void stStadium::notifyEventInfoGo() { }
 
+// MATCH-ONLY: the quake sound fade precedes the vision durations in the constant pool.
+static const float quakeFade[] = {2.0f};
+
 // How long (in frames) each picture on the big screen stays up, by kind.
 void stStadium::setVision(u8 kind) {
     u16 frames[20] = {0, 120, 120, 120, 120, 120, 120, 60, 120, 255, 255, 255, 255, 255, 255, 120, 120, 120, 120, 120};
@@ -1006,7 +1009,7 @@ void stStadium::update(float deltaFrame) {
     if (m_eventQuake.isEvent()) {
         if (m_eventQuake.isReadyEnd() == true) {
             cmRemoveQuake(1);
-            stopSeBasic(m_seQuake, 2.0f);
+            stopSeBasic(m_seQuake, quakeFade[0]);
             m_seQuake = -1;
             m_eventQuake.end();
         } else {
