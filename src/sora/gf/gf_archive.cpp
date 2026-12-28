@@ -511,27 +511,31 @@ gfArchive::gfArchive() : m_prevArchive(0), m_nextArchive(0), m_state(0), unk9(fa
 }
 
 // HYPOTHESIS: clones the file image of `source`, or leaves it to update() while the source is still loading.
+static inline void arcClone(gfArchive* arc, gfArchive* source) {
+        int size = source->m_fileSize;
+        void* data = gfMemoryPool::alloc(arc->m_Heap, size, 0x20);
+        memcpy(data, source->m_fileImage, size);
+        OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
+        void* heap = arc->m_Heap;
+        if (arc->m_fileImage != 0) {
+            if (arc->m_hasEffects) {
+                arc->releaseEffect();
+            }
+            if (arc->unk9_1) {
+                gfHeapManager::free(arc->m_fileImage);
+            }
+            arc->m_fileImage = 0;
+        }
+        releaseEntries(arc);
+        arc->setFileImageInternalSub(data, size, heap);
+        strncpy(arc->m_archiveFilePath, source->m_archiveFilePath, 0x40);
+}
+
 gfArchive::gfArchive(HeapType heapType, gfArchive* source) : m_prevArchive(0), m_nextArchive(0), m_state(1), unk9(false), unk9_1(false), unk9_2(true), m_hasEntryArrays(false), m_hasEffects(false), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(source), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
     m_Heap = gfHeapManager::getHeap(heapType);
     m_archiveFilePath[0] = 0;
     if (source->unk9) {
-        int size = source->m_fileSize;
-        void* data = gfMemoryPool::alloc(m_Heap, size, 0x20);
-        memcpy(data, source->m_fileImage, size);
-        OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
-        void* heap = m_Heap;
-        if (m_fileImage != 0) {
-            if (m_hasEffects) {
-                releaseEffect();
-            }
-            if (unk9_1) {
-                gfHeapManager::free(m_fileImage);
-            }
-            m_fileImage = 0;
-        }
-        releaseEntries(this);
-        setFileImageInternalSub(data, size, heap);
-        strncpy(m_archiveFilePath, source->m_archiveFilePath, 0x40);
+        arcClone(this, source);
         m_unk10 = 0;
         unk9_1 = true;
     }
@@ -616,23 +620,7 @@ bool gfArchive::update() {
         if (unk9_2 == true && m_unk10 != 0) {
             gfArchive* source = m_unk10;
             if (source->unk9 == true) {
-                int size = source->m_fileSize;
-                void* data = gfMemoryPool::alloc(m_Heap, size, 0x20);
-                memcpy(data, source->m_fileImage, size);
-                OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
-                void* heap = m_Heap;
-                if (m_fileImage != 0) {
-                    if (m_hasEffects) {
-                        releaseEffect();
-                    }
-                    if (unk9_1) {
-                        gfHeapManager::free(m_fileImage);
-                    }
-                    m_fileImage = 0;
-                }
-                releaseEntries(this);
-                setFileImageInternalSub(data, size, heap);
-                strncpy(m_archiveFilePath, source->m_archiveFilePath, 0x40);
+                arcClone(this, source);
                 m_unk10 = 0;
                 unk9_1 = true;
             }
@@ -646,16 +634,20 @@ bool gfArchive::update() {
                     }
                     void* buffer = m_requestHandle.getBuffer();
                     int size = m_requestHandle.getSize();
+                    u32 rawSize;
+                    void* work;
+                    void* out;
                     if (m_flag7 == true) {
-                        u32 rawSize = CXGetUncompressedSize(buffer);
-                        void* work = gfMemoryPool::alloc(m_unk18, size, 0x20);
+                        rawSize = CXGetUncompressedSize(buffer);
+                        work = gfMemoryPool::alloc(m_unk18, size, 0x20);
                         memcpy(work, buffer, size);
                         gfHeapManager::free(buffer);
-                        buffer = gfMemoryPool::alloc(heap, rawSize, 0x20);
-                        CXUncompressLZ(work, buffer);
-                        DCFlushRange(buffer, rawSize);
+                        out = gfMemoryPool::alloc(heap, rawSize, 0x20);
+                        CXUncompressLZ(work, out);
+                        DCFlushRange(out, rawSize);
                         gfHeapManager::free(work);
                         size = rawSize;
+                        buffer = out;
                         m_entryArray = static_cast<gfArchiveEntryArray*>(gfMemoryPool::alloc(m_Heap, 0x800, 0x20));
                     }
                     if (m_fileImage != 0) {
