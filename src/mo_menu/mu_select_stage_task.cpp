@@ -849,6 +849,8 @@ void muSelectStageTask::makeStageThumbTbl() {
     }
 }
 
+template <class T> static inline T* idn_(T* p) { return p; }
+
 void muSelectStageTask::dispPage(int page) {
     m_expands[0]->Clear();
     if (m_mode != Mode_MyMusic) {
@@ -1009,8 +1011,8 @@ void muSelectStageTask::dispEditLineData(int line, int index) {
     static const float s_typeFrames[] = {0.0f, 1.0f, 2.0f, 0.0f};
     float frame = 0.0f;
     EditEntry* const& entry = static_cast<EditEntry*>(&m_editList[index]);
-    int kind = getEditFileKind(&m_editList[index]);
-    MuObject* obj = m_objs[Obj_EditLine + line];
+    int kind = getEditFileKind(idn_(&m_editList[index]));
+    MuObject* obj = idn_(m_objs[Obj_EditLine + line]);
     if (kind == 0) {
         OSCalendarTime time;
         OSTicksToCalendarTime(s_fileTask->getFileData(entry->m_file)->m_time, &time);
@@ -2334,6 +2336,7 @@ void muSelectStageTask::dispEditPreview(int index) {
 }
 
 // Returns what is at the position (see Article).
+
 int muSelectStageTask::getPointedArticle(const Vec2f* pos) {
     static const u8 s_buttons[2][2] = {{Obj_PageChange, Article_PageChange}, {Obj_Wait, Article_Random}};
     const u8* button = s_buttons[0];
@@ -2364,7 +2367,7 @@ int muSelectStageTask::getPointedArticle(const Vec2f* pos) {
             return Article_ScrollBar;
         }
         if ((m_canScrollUp || m_canScrollDown) && isObjPointed(pos, m_objs[Obj_ScrollBase], -1)) {
-            MuObject* bar = m_objs[Obj_ScrollBar];
+            MuObject* bar = idn_(m_objs[Obj_ScrollBar]);
             Vec3f end;
             end = bar->getGlobalPosition("upN");
             if (end.m_y < pos->m_y) {
@@ -2379,7 +2382,8 @@ int muSelectStageTask::getPointedArticle(const Vec2f* pos) {
         root->scene->CalcWorld();
         int index = (int)m_editScroll;
         for (i = 0; i < m_dispEditNum; i++, index++) {
-            if (getEditFileKind(&m_editList[index]) == 0 && isObjPointed(pos, m_objs[Obj_EditLine + i], -1)) {
+            EditEntry* const& entry = static_cast<EditEntry*>(&m_editList[index]);
+            if (getEditFileKind(entry) == 0 && isObjPointed(pos, m_objs[Obj_EditLine + i], -1)) {
                 return i + Article_EditLine;
             }
         }

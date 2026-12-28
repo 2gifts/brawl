@@ -490,6 +490,26 @@ bool clAABBox2D::checkInclude(const clAABBox2D& other) const {
 
 // True when the segment touches the box: an end point lies inside, or the segment crosses an edge. The
 // corners are first tested against the segment's line (all on one side: no crossing possible).
+static inline void segBounds2(register const clSegment2D* segment, register Vec2f* lo, register Vec2f* hi) {
+    register float diffMax, p0, p1, diffMin, maxPair;
+    asm {
+        psq_l p0, 0(segment), 0, 0
+        psq_l p1, 8(segment), 0, 0
+        ps_sub diffMin, p0, p1
+        ps_sub diffMax, p0, p1
+        ps_sel diffMin, diffMin, p1, p0
+        ps_sel maxPair, diffMax, p0, p1
+        psq_st diffMin, 0(lo), 0, 0
+        psq_st maxPair, 0(hi), 0, 0
+    }
+}
+static inline bool segOverlap(const clAABBox2D* self, const clSegment2D& segment) {
+    Vec2f lo; Vec2f hi;
+    segBounds2(&segment, &lo, &hi);
+    bool r = false;
+    if (!(self->m_unk3 < lo.m_x) && !(self->m_unk1 > hi.m_x) && !(self->m_unk4 < lo.m_y) && !(self->m_unk2 > hi.m_y)) { r = true; }
+    return r;
+}
 bool clAABBox2D::checkIntersect(const clSegment2D& segment) const {
     bool result = false;
     clSegment2D edge;
@@ -498,13 +518,7 @@ bool clAABBox2D::checkIntersect(const clSegment2D& segment) const {
     Vec2f c1;
     Vec2f c2;
     Vec2f c3;
-    clAABBox2D segBox;
-    segmentBox(&segment, &segBox);
-
-    bool overlap = false;
-    if (!(m_unk3 < segBox.m_unk1) && !(m_unk1 > segBox.m_unk3) && !(m_unk4 < segBox.m_unk2) && !(m_unk2 > segBox.m_unk4)) {
-        overlap = true;
-    }
+    bool overlap = segOverlap(this, segment);
     if (overlap) {
         if (checkInclude(segment.m_p0Pos) || checkInclude(segment.m_p1Pos)) {
             result = true;
@@ -722,6 +736,29 @@ static inline void widenBoxByTriangle(register const clTriangle2D* tri, register
     // clang-format on
 }
 
+// MATCH-ONLY: the out-of-line getAABBox reuses diff0 for the minimum.
+static inline void widenOwnBoxByTriangle(register const clTriangle2D* tri, register clAABBox2D* box) {
+    register float diff2, hi1, diff1, v2, hi2, diff0, lo2, diff3, lo1, hi, v1;
+    // clang-format off
+    asm {
+        psq_l  v1, 8(tri), 0, 0
+        psq_l  v2, 16(tri), 0, 0
+        psq_l  hi, 8(box), 0, 0
+        ps_sub diff0, hi, v1
+        ps_sel hi1, diff0, hi, v1
+        psq_l  diff0, 0(box), 0, 0
+        ps_sub diff1, diff0, v1
+        ps_sub diff2, hi1, v2
+        ps_sel lo1, diff1, v1, diff0
+        ps_sel hi2, diff2, hi1, v2
+        ps_sub diff3, lo1, v2
+        psq_st hi2, 8(box), 0, 0
+        ps_sel lo2, diff3, v2, lo1
+        psq_st lo2, 0(box), 0, 0
+    }
+    // clang-format on
+}
+
 // The first vertex is both corners of the box before the others widen it.
 static inline void startBox(const clTriangle2D* tri, clAABBox2D* box) {
     box->m_unk3 = tri->m_vertices[0].m_x;
@@ -733,7 +770,7 @@ static inline void startBox(const clTriangle2D* tri, clAABBox2D* box) {
 // aabBox is (min x, min y, max x, max y).
 void clTriangle2D::getAABBox(clAABBox2D& aabBox) const {
     startBox(this, &aabBox);
-    widenBoxByTriangle(this, &aabBox);
+    widenOwnBoxByTriangle(this, &aabBox);
 }
 
 bool clTriangle2D::checkIntersect(const clAABBox2D& aabBox) const {
@@ -773,11 +810,35 @@ static inline bool isRightArea(const clSegment2D& seg, const Vec2f& pos) {
     return false;
 }
 
+static inline void widenStepByTriangle(register const clTriangle2D* tri, register clAABBox2D* box) {
+    register float d, v1, a, v2, b, c;
+    register void* maxp = &box->m_unk3;
+    register void* minp = &box->m_unk1;
+    asm {
+        psq_l  v1, 8(tri), 0, 0
+        psq_l  v2, 16(tri), 0, 0
+        psq_l  a, 0(maxp), 0, 0
+        ps_sub b, a, v1
+        ps_sel b, b, a, v1
+        psq_l  a, 0(box), 0, 0
+        ps_sub d, a, v1
+        ps_sub c, b, v2
+        psq_st b, 0(maxp), 0, 0
+        ps_sel a, d, v1, a
+        ps_sel c, c, b, v2
+        ps_sub b, a, v2
+        psq_st a, 0(box), 0, 0
+        psq_st c, 0(maxp), 0, 0
+        ps_sel c, b, v2, a
+        psq_st c, 0(box), 0, 0
+    }
+}
 bool clTriangle2D::checkIntersect1(const clCircle2D& circle) const {
     bool result = false;
     clAABBox2D bounds;
     clSegment2D edge;
-    getAABBox(bounds);
+    startBox(this, &bounds);
+    widenStepByTriangle(this, &bounds);
     if (bounds.checkIntersect2(circle)) {
         result = true;
         clSegment2D edge0(m_vertices[0], m_vertices[1]);
@@ -815,14 +876,35 @@ bool clTriangle2D::checkIntersect1(const clCircle2D& circle) const {
 }
 
 // Separating axis test: false when all three vertices of one triangle are on the outer (right) side of an edge of the other.
+static inline void widenPairByTriangle(register const clTriangle2D* tri, register clAABBox2D* box) {
+    register float hi2, diff3, lo2, diff1, t1, v1, t0, diff0, hi, v2, t2;
+    asm {
+        psq_l t1, 0(box), 0, 0
+        psq_l v1, 8(tri), 0, 0
+        ps_sub diff1, t1, v1
+        psq_l hi, 8(box), 0, 0
+        ps_sel diff1, diff1, v1, t1
+        psq_l v2, 16(tri), 0, 0
+        ps_sub diff3, diff1, v2
+        ps_sub diff0, hi, v1
+        ps_sel t0, diff0, hi, v1
+        ps_sub t2, t0, v2
+        ps_sel hi2, t2, t0, v2
+        psq_st hi2, 8(box), 0, 0
+        ps_sel lo2, diff3, v2, diff1
+        psq_st lo2, 0(box), 0, 0
+    }
+}
 bool clTriangle2D::checkIntersect2(const clTriangle2D& other) const {
     bool result = false;
     clAABBox2D bounds;
     clAABBox2D otherBounds;
     clSegment2D edge;
     u32 next;
-    getAABBox(bounds);
-    other.getAABBox(otherBounds);
+    startBox(this, &bounds);
+    widenPairByTriangle(this, &bounds);
+    startBox(&other, &otherBounds);
+    widenPairByTriangle(&other, &otherBounds);
     if (boxesOverlap(bounds, otherBounds)) {
         result = true;
         for (u32 i = 0; i < 3; i++) {

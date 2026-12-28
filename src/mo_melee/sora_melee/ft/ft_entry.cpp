@@ -151,10 +151,11 @@ void ftEntry::exit() {
         }
     }
     for (u8 i = 0; i < m_entryCount; i++) {
-        if (m_instances[i].m_fighter != NULL) {
-            g_ftManager->exitFighter(m_slotIndex, m_instances[i].m_kind);
-            g_ftInstanceManager.remove(m_instances[i].m_fighter);
-            m_instances[i].m_fighter = NULL;
+        ftEntry::Instance& inst = m_instances[i];
+        if (inst.m_fighter != NULL) {
+            g_ftManager->exitFighter(m_slotIndex, inst.m_kind);
+            g_ftInstanceManager.remove(inst.m_fighter);
+            inst.m_fighter = NULL;
         }
     }
     m_entryCount = 0;
@@ -1004,7 +1005,7 @@ extern "C" void* getRankPoint__7ftEntryFv(char* p) {
 // MATCH-ONLY: the dragoon functions call this constructor out of line.
 #pragma auto_inline off
 ftOutsideEventPresenter::ftOutsideEventPresenter(int entryId, s16 manageId) :
-    soEventPresenter<ftOutsideEventObserver>(manageId, 0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
+    soEventPresenter<ftOutsideEventObserver>((int)manageId, (s16)0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
 #pragma auto_inline reset
 
 // TODO: clean up, give variables real names
