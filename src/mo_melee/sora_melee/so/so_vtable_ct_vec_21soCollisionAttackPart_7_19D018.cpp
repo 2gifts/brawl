@@ -1,13 +1,15 @@
 #pragma force_active off
 #define YK_STAGE_INLINE
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <so/collision/templates/so_collision_attack_part.h>
-#include <new>
 
 typedef soCollisionAttackPart VelaElm;
-typedef soArrayVector<VelaElm, 7> VelaVec;
+SO_ARRAY_VECTOR_ELEM_CTOR_UNIT(VelaElm, 7);
 
-// MATCH-ONLY: constructing the vector forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 7>::soArrayVector(s32 size, const VelaElm& element, s32) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) {
+    size = soArrayVectorCalculator::resize(SO_ARRAY_VECTOR_ELEM_UNIT_CALC(*this), size, this->isEmpty(), this->isFull(),
+                                           this->capacity(), this->getTopIndex(), this->getLastIndex());
+    for (s32 i = 0; i < size; i++) {
+        this->push(element);
+    }
+}

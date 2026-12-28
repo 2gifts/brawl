@@ -69,3 +69,41 @@ struct soArrayVectorDtorUnitCalc {
     reinterpret_cast<soArrayVectorCalcInterface&>(static_cast<soArrayVectorCtorUnitCalc&>(self))
 #define SO_ARRAY_VECTOR_DTOR_UNIT_CALC(self) \
     reinterpret_cast<soArrayVectorCalcInterface&>(static_cast<soArrayVectorDtorUnitCalc&>(self))
+
+// A unit that holds the constructor filling the vector with copies of one element calls a few virtual members, so
+// its stand-in names them at the entries the real vector has them: isEmpty, push, capacity and isFull in the primary
+// part, the two index getters after the calculator part.
+#define SO_ARRAY_VECTOR_ELEM_CTOR_UNIT(T, C)                                                                     \
+    struct soArrayVectorElemUnitBase {                                                                          \
+        virtual void entry0(); virtual void entry1(); virtual void entry2(); virtual void entry3();           \
+        virtual bool isEmpty() const;                                                                           \
+        virtual void entry5(); virtual void entry6(); virtual void entry7(); virtual void entry8();           \
+        virtual void entry9();                                                                                  \
+        virtual void push(const T& element);                                                                    \
+        virtual void entry11(); virtual void entry12();                                                        \
+        virtual s32 capacity() const;                                                                           \
+        virtual bool isFull() const;                                                                            \
+        virtual void entry15();                                                                                 \
+    };                                                                                                          \
+    struct soArrayVectorElemUnitCalc {                                                                          \
+        virtual void entry0(); virtual void entry1(); virtual void entry2(); virtual void entry3();           \
+        virtual void entry4(); virtual void entry5(); virtual void entry6(); virtual void entry7();           \
+    };                                                                                                          \
+    template <> class soArrayVector<T, C> : public soArrayVectorElemUnitBase, public soArrayVectorElemUnitCalc { \
+        s32 m_topIndex : sizeof(bit_width<C>) + 1;                                                              \
+        s32 m_lastIndex : sizeof(bit_width<C>) + 1;                                                             \
+        s32 m_size : sizeof(bit_width<C>) + 1;                                                                  \
+        u32 m_isFull : 1;                                                                                       \
+        T m_elements[C];                                                                                        \
+                                                                                                                \
+    public:                                                                                                     \
+        soArrayVector(s32 size);                                                                                \
+        soArrayVector(s32 size, s32);                                                                           \
+        soArrayVector(s32 size, const T& element, s32);                                                         \
+        virtual void unitKey();                                                                                 \
+        virtual s32 getTopIndex() const;                                                                        \
+        virtual s32 getLastIndex() const;                                                                       \
+        virtual ~soArrayVector();                                                                               \
+    }
+#define SO_ARRAY_VECTOR_ELEM_UNIT_CALC(self) \
+    reinterpret_cast<soArrayVectorCalcInterface&>(static_cast<soArrayVectorElemUnitCalc&>(self))
