@@ -1866,76 +1866,148 @@ mo_melee/sora_melee/so/so_event_observer_add_sub_D37BC.cpp:
 	.text       start:0x000D37BC end:0x000D56A8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soLinkEventObserver_1_D56A8.cpp:
-	.text       start:0x000D56A8 end:0x000D5878
+	.text       start:0x000D56A8 end:0x000D57AC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soLinkEventObserver_1_D56A8_dtor.cpp:
+	.text       start:0x000D57AC end:0x000D5878
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soLinkEventObserver_2_D5878.cpp:
-	.text       start:0x000D5878 end:0x000D5A48
+	.text       start:0x000D5878 end:0x000D597C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soLinkEventObserver_2_D5878_dtor.cpp:
+	.text       start:0x000D597C end:0x000D5A48
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_3_D5A48.cpp:
-	.text       start:0x000D5A48 end:0x000D5C18
+	.text       start:0x000D5A48 end:0x000D5B4C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_3_D5A48_dtor.cpp:
+	.text       start:0x000D5B4C end:0x000D5C18
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_4_D5C18.cpp:
-	.text       start:0x000D5C18 end:0x000D5DE8
+	.text       start:0x000D5C18 end:0x000D5D1C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_4_D5C18_dtor.cpp:
+	.text       start:0x000D5D1C end:0x000D5DE8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soDamageEventObserver_1_D5DE8.cpp:
-	.text       start:0x000D5DE8 end:0x000D5FB8
+	.text       start:0x000D5DE8 end:0x000D5EEC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soDamageEventObserver_1_D5DE8_dtor.cpp:
+	.text       start:0x000D5EEC end:0x000D5FB8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soDamageEventObserver_4_D5FB8.cpp:
-	.text       start:0x000D5FB8 end:0x000D6188
+	.text       start:0x000D5FB8 end:0x000D60BC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soDamageEventObserver_4_D5FB8_dtor.cpp:
+	.text       start:0x000D60BC end:0x000D6188
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soMotionEventObserver_1_D6188.cpp:
-	.text       start:0x000D6188 end:0x000D6358
+	.text       start:0x000D6188 end:0x000D628C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soMotionEventObserver_1_D6188_dtor.cpp:
+	.text       start:0x000D628C end:0x000D6358
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_12_D6358.cpp:
-	.text       start:0x000D6358 end:0x000D6528
+	.text       start:0x000D6358 end:0x000D645C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_12_D6358_dtor.cpp:
+	.text       start:0x000D645C end:0x000D6528
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_23_D6528.cpp:
-	.text       start:0x000D6528 end:0x000D66F8
+	.text       start:0x000D6528 end:0x000D662C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_23_D6528_dtor.cpp:
+	.text       start:0x000D662C end:0x000D66F8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_22_D66F8.cpp:
-	.text       start:0x000D66F8 end:0x000D68C8
+	.text       start:0x000D66F8 end:0x000D67FC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_22_D66F8_dtor.cpp:
+	.text       start:0x000D67FC end:0x000D68C8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_37_D68C8.cpp:
-	.text       start:0x000D68C8 end:0x000D6A98
+	.text       start:0x000D68C8 end:0x000D69CC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_37_D68C8_dtor.cpp:
+	.text       start:0x000D69CC end:0x000D6A98
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_1_D6A98.cpp:
-	.text       start:0x000D6A98 end:0x000D6C68
+	.text       start:0x000D6A98 end:0x000D6B9C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_1_D6A98_dtor.cpp:
+	.text       start:0x000D6B9C end:0x000D6C68
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCaptureEventObserver_1_D6C68.cpp:
-	.text       start:0x000D6C68 end:0x000D6E38
+	.text       start:0x000D6C68 end:0x000D6D6C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCaptureEventObserver_1_D6C68_dtor.cpp:
+	.text       start:0x000D6D6C end:0x000D6E38
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soSituationEventObserver_2_D6E38.cpp:
-	.text       start:0x000D6E38 end:0x000D7008
+	.text       start:0x000D6E38 end:0x000D6F3C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soSituationEventObserver_2_D6E38_dtor.cpp:
+	.text       start:0x000D6F3C end:0x000D7008
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_3_D7008.cpp:
-	.text       start:0x000D7008 end:0x000D71D8
+	.text       start:0x000D7008 end:0x000D710C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_3_D7008_dtor.cpp:
+	.text       start:0x000D710C end:0x000D71D8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_4_D71D8.cpp:
-	.text       start:0x000D71D8 end:0x000D73A8
+	.text       start:0x000D71D8 end:0x000D72DC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_4_D71D8_dtor.cpp:
+	.text       start:0x000D72DC end:0x000D73A8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionCatchEventObserver_1_D73A8.cpp:
-	.text       start:0x000D73A8 end:0x000D7578
+	.text       start:0x000D73A8 end:0x000D74AC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionCatchEventObserver_1_D73A8_dtor.cpp:
+	.text       start:0x000D74AC end:0x000D7578
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_3_D7578.cpp:
-	.text       start:0x000D7578 end:0x000D7748
+	.text       start:0x000D7578 end:0x000D767C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_3_D7578_dtor.cpp:
+	.text       start:0x000D767C end:0x000D7748
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_5_D7748.cpp:
-	.text       start:0x000D7748 end:0x000D7918
+	.text       start:0x000D7748 end:0x000D784C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_5_D7748_dtor.cpp:
+	.text       start:0x000D784C end:0x000D7918
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionSearchEventObserver_1_D7918.cpp:
-	.text       start:0x000D7918 end:0x000D7AE8
+	.text       start:0x000D7918 end:0x000D7A1C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionSearchEventObserver_1_D7918_dtor.cpp:
+	.text       start:0x000D7A1C end:0x000D7AE8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionSearchEventObserver_2_D7AE8.cpp:
-	.text       start:0x000D7AE8 end:0x000D7CB8
+	.text       start:0x000D7AE8 end:0x000D7BEC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionSearchEventObserver_2_D7AE8_dtor.cpp:
+	.text       start:0x000D7BEC end:0x000D7CB8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionShieldEventObserver_1_D7CB8.cpp:
-	.text       start:0x000D7CB8 end:0x000D7E88
+	.text       start:0x000D7CB8 end:0x000D7DBC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionShieldEventObserver_1_D7CB8_dtor.cpp:
+	.text       start:0x000D7DBC end:0x000D7E88
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAbsorberEventObserver_1_D7E88.cpp:
-	.text       start:0x000D7E88 end:0x000D8058
+	.text       start:0x000D7E88 end:0x000D7F8C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAbsorberEventObserver_1_D7E88_dtor.cpp:
+	.text       start:0x000D7F8C end:0x000D8058
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionReflectorEventObserver_1_D8058.cpp:
-	.text       start:0x000D8058 end:0x000D8228
+	.text       start:0x000D8058 end:0x000D815C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionReflectorEventObserver_1_D8058_dtor.cpp:
+	.text       start:0x000D815C end:0x000D8228
 
 mo_melee/sora_melee/so/so_template_weak_D8228.cpp:
 	.text       start:0x000D8228 end:0x000D8810
@@ -7035,79 +7107,139 @@ mo_melee/sora_melee/so/so_event_observer_add_sub_1A76C4.cpp:
 	.text       start:0x001A76C4 end:0x001A849C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soLinkEventObserver_4_1A849C.cpp:
-	.text       start:0x001A849C end:0x001A866C
+	.text       start:0x001A849C end:0x001A85A0
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soLinkEventObserver_4_1A849C_dtor.cpp:
+	.text       start:0x001A85A0 end:0x001A866C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_2_1A866C.cpp:
-	.text       start:0x001A866C end:0x001A883C
+	.text       start:0x001A866C end:0x001A8770
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_2_1A866C_dtor.cpp:
+	.text       start:0x001A8770 end:0x001A883C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_4_1A883C.cpp:
-	.text       start:0x001A883C end:0x001A8A0C
+	.text       start:0x001A883C end:0x001A8940
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_4_1A883C_dtor.cpp:
+	.text       start:0x001A8940 end:0x001A8A0C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_6_1A8A0C.cpp:
-	.text       start:0x001A8A0C end:0x001A8BDC
+	.text       start:0x001A8A0C end:0x001A8B10
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_6_1A8A0C_dtor.cpp:
+	.text       start:0x001A8B10 end:0x001A8BDC
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_7_1A8BDC.cpp:
-	.text       start:0x001A8BDC end:0x001A8DAC
+	.text       start:0x001A8BDC end:0x001A8CE0
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_7_1A8BDC_dtor.cpp:
+	.text       start:0x001A8CE0 end:0x001A8DAC
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_8_1A8DAC.cpp:
-	.text       start:0x001A8DAC end:0x001A8F7C
+	.text       start:0x001A8DAC end:0x001A8EB0
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soTurnEventObserver_8_1A8DAC_dtor.cpp:
+	.text       start:0x001A8EB0 end:0x001A8F7C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_5_1A8F7C.cpp:
 	.text       start:0x001A8F7C end:0x001A9090
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_10_1A9090.cpp:
-	.text       start:0x001A9090 end:0x001A9260
+	.text       start:0x001A9090 end:0x001A9194
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_10_1A9090_dtor.cpp:
+	.text       start:0x001A9194 end:0x001A9260
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_11_1A9260.cpp:
-	.text       start:0x001A9260 end:0x001A9430
+	.text       start:0x001A9260 end:0x001A9364
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_11_1A9260_dtor.cpp:
+	.text       start:0x001A9364 end:0x001A9430
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_16_1A9430.cpp:
 	.text       start:0x001A9430 end:0x001A9544
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_17_1A9544.cpp:
-	.text       start:0x001A9544 end:0x001A9714
+	.text       start:0x001A9544 end:0x001A9648
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_17_1A9544_dtor.cpp:
+	.text       start:0x001A9648 end:0x001A9714
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_18_1A9714.cpp:
-	.text       start:0x001A9714 end:0x001A98E4
+	.text       start:0x001A9714 end:0x001A9818
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_18_1A9714_dtor.cpp:
+	.text       start:0x001A9818 end:0x001A98E4
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_32_1A98E4.cpp:
-	.text       start:0x001A98E4 end:0x001A9AB4
+	.text       start:0x001A98E4 end:0x001A99E8
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_32_1A98E4_dtor.cpp:
+	.text       start:0x001A99E8 end:0x001A9AB4
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_17_1A9AB4.cpp:
-	.text       start:0x001A9AB4 end:0x001A9C84
+	.text       start:0x001A9AB4 end:0x001A9BB8
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_17_1A9AB4_dtor.cpp:
+	.text       start:0x001A9BB8 end:0x001A9C84
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_18_1A9C84.cpp:
-	.text       start:0x001A9C84 end:0x001A9E54
+	.text       start:0x001A9C84 end:0x001A9D88
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_18_1A9C84_dtor.cpp:
+	.text       start:0x001A9D88 end:0x001A9E54
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_20_1A9E54.cpp:
-	.text       start:0x001A9E54 end:0x001AA024
+	.text       start:0x001A9E54 end:0x001A9F58
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_20_1A9E54_dtor.cpp:
+	.text       start:0x001A9F58 end:0x001AA024
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_24_1AA024.cpp:
-	.text       start:0x001AA024 end:0x001AA1F4
+	.text       start:0x001AA024 end:0x001AA128
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_24_1AA024_dtor.cpp:
+	.text       start:0x001AA128 end:0x001AA1F4
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_32_1AA1F4.cpp:
 	.text       start:0x001AA1F4 end:0x001AA308
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_33_1AA308.cpp:
-	.text       start:0x001AA308 end:0x001AA4D8
+	.text       start:0x001AA308 end:0x001AA40C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_33_1AA308_dtor.cpp:
+	.text       start:0x001AA40C end:0x001AA4D8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_40_1AA4D8.cpp:
-	.text       start:0x001AA4D8 end:0x001AA6A8
+	.text       start:0x001AA4D8 end:0x001AA5DC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_40_1AA4D8_dtor.cpp:
+	.text       start:0x001AA5DC end:0x001AA6A8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_10_1AA6A8.cpp:
-	.text       start:0x001AA6A8 end:0x001AA878
+	.text       start:0x001AA6A8 end:0x001AA7AC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_10_1AA6A8_dtor.cpp:
+	.text       start:0x001AA7AC end:0x001AA878
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_2_1AA878.cpp:
 	.text       start:0x001AA878 end:0x001AA98C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_5_1AA98C.cpp:
-	.text       start:0x001AA98C end:0x001AAB5C
+	.text       start:0x001AA98C end:0x001AAA90
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soArticleEventObserver_5_1AA98C_dtor.cpp:
+	.text       start:0x001AAA90 end:0x001AAB5C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCaptureEventObserver_4_1AAB5C.cpp:
 	.text       start:0x001AAB5C end:0x001AAC70
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soGimmickEventObserver_8_1AAC70.cpp:
-	.text       start:0x001AAC70 end:0x001AAE40
+	.text       start:0x001AAC70 end:0x001AAD74
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soGimmickEventObserver_8_1AAC70_dtor.cpp:
+	.text       start:0x001AAD74 end:0x001AAE40
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soSituationEventObserver_4_1AAE40.cpp:
 	.text       start:0x001AAE40 end:0x001AAF54
@@ -7116,10 +7248,16 @@ mo_melee/sora_melee/so/so_event_unit_work_area_soItemManageEventObserver_1_1AAF5
 	.text       start:0x001AAF54 end:0x001AB068
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_2_1AB068.cpp:
-	.text       start:0x001AB068 end:0x001AB238
+	.text       start:0x001AB068 end:0x001AB16C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_2_1AB068_dtor.cpp:
+	.text       start:0x001AB16C end:0x001AB238
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_2_1AB238.cpp:
-	.text       start:0x001AB238 end:0x001AB408
+	.text       start:0x001AB238 end:0x001AB33C
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_2_1AB238_dtor.cpp:
+	.text       start:0x001AB33C end:0x001AB408
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAttackEventObserver_4_1AB408.cpp:
 	.text       start:0x001AB408 end:0x001AB51C
@@ -11332,19 +11470,34 @@ mo_melee/sora_melee/it/it_item.cpp:
 	.text       start:0x0027F4D8 end:0x0029065C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_2_29065C.cpp:
-	.text       start:0x0029065C end:0x0029081C
+	.text       start:0x0029065C end:0x00290760
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_2_29065C_dtor.cpp:
+	.text       start:0x00290760 end:0x0029081C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionShieldEventObserver_2_29081C.cpp:
-	.text       start:0x0029081C end:0x002909DC
+	.text       start:0x0029081C end:0x00290920
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionShieldEventObserver_2_29081C_dtor.cpp:
+	.text       start:0x00290920 end:0x002909DC
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soGimmickEventObserver_9_2909DC.cpp:
-	.text       start:0x002909DC end:0x00290B9C
+	.text       start:0x002909DC end:0x00290AE0
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soGimmickEventObserver_9_2909DC_dtor.cpp:
+	.text       start:0x00290AE0 end:0x00290B9C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_30_290B9C.cpp:
-	.text       start:0x00290B9C end:0x00290D5C
+	.text       start:0x00290B9C end:0x00290CA0
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_30_290B9C_dtor.cpp:
+	.text       start:0x00290CA0 end:0x00290D5C
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_20_290D5C.cpp:
-	.text       start:0x00290D5C end:0x00290F1C
+	.text       start:0x00290D5C end:0x00290E60
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_20_290D5C_dtor.cpp:
+	.text       start:0x00290E60 end:0x00290F1C
 
 mo_melee/sora_melee/so/so_array_vector_destructor_BaseItem_10.cpp:
 	.text       start:0x00290F1C end:0x00290F5C
@@ -12969,7 +13122,10 @@ mo_melee/sora_melee/wn/wn_poke_trainer_m_ball.cpp:
 	.text       start:0x0038A180 end:0x0038EFF8
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_19_38EFF8.cpp:
-	.text       start:0x0038EFF8 end:0x0038F1B8
+	.text       start:0x0038EFF8 end:0x0038F0FC
+
+mo_melee/sora_melee/so/so_event_unit_work_area_soAnimCmdEventObserver_19_38EFF8_dtor.cpp:
+	.text       start:0x0038F0FC end:0x0038F1B8
 
 mo_melee/sora_melee/so/so_array_vector_destructor_wnPokeTrainerMBall_ParticleInfo_2.cpp:
 	.text       start:0x0038F1B8 end:0x0038F1F8

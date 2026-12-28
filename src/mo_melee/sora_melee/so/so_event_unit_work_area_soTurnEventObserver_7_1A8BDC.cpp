@@ -1,13 +1,8 @@
 #pragma force_active off
-#include <so/event/so_event_system.h>
-#include <new>
-
+#include <so/event/so_event_unit_work_area_unit.h>
 class soTurnEventObserver;
 
+SO_EVENT_UNIT_WORK_AREA_UNIT(soTurnEventObserver, 7);
 typedef soEventUnitWithWorkArea<soTurnEventObserver, 7> Unit;
 
-// MATCH-ONLY: constructing/deleting the unit forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_use(void* p) { new (p) Unit(0, 0); }
-void vela_del(Unit* p) { delete p; }
-#pragma dont_inline reset
+Unit::soEventUnitWithWorkArea(s16 mgrId, s16 p2) : soEventUnitWorkAreaUnitImpl(mgrId, p2, &m_observerList) { }
