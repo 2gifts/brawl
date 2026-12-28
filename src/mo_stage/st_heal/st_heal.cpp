@@ -129,9 +129,7 @@ extern "C" void qsort(void* base, u32 num, u32 size, int (*compare)(const void*,
 struct PosSort {
     int m_index;
     int m_value;
-    static int compare_int(const void* a, const void* b) {
-        return ((const PosSort*)a)->m_value - ((const PosSort*)b)->m_value;
-    }
+    static int compare_int(const void* a, const void* b);
 };
 
 namespace {
@@ -141,6 +139,14 @@ namespace {
     s32 data_loc_D4 = 1;
     s32 data_loc_D8 = 1;
     s32 data_loc_DC = 2;
+}
+
+static inline bool isPlayerInWarpZone(grPlayerAreaCheck* zone, int index) {
+    return zone->m_playerChecks[index];
+}
+
+int PosSort::compare_int(const void* a, const void* b) {
+    return ((const PosSort*)a)->m_value - ((const PosSort*)b)->m_value;
 }
 
 // The rest area script: hand out the hearts and the figures of the defeated fighters, then wait for a fighter to
@@ -250,8 +256,9 @@ void stHeal::update(float deltaFrame) {
                     }
                 }
             }
-            m_isWarped = m_warpZone->m_playerChecks[0] | m_isWarped;
-            m_isWarped |= m_warpZone->m_playerChecks[1];
+            for (int j = 0; j < 2; j++) {
+                m_isWarped |= isPlayerInWarpZone(m_warpZone, j);
+            }
         checkWarp:
             if (!m_isWarped) {
                 goto notWarped;

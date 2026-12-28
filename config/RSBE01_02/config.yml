@@ -389,7 +389,7 @@ modules:
   hash: 10254ec9bf1766222a2a44b73adead39e46c3b4b
   splits: config/RSBE01_02/rels/st_newpork/splits.txt
   symbols: config/RSBE01_02/rels/st_newpork/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stNewporkFv, HomeBtnIcon]
 - object: files/module/st_village.rel
   hash: 6a7542fa75617d921da42df6a08ce598d2b3051b
   splits: config/RSBE01_02/rels/st_village/splits.txt
@@ -479,7 +479,7 @@ modules:
   hash: c5e0b6cf84f676e01b240c59d4b6f31e14cc16eb
   splits: config/RSBE01_02/rels/st_heal/splits.txt
   symbols: config/RSBE01_02/rels/st_heal/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__6stHealFv, HomeBtnIcon]
 - object: files/module/st_homerun.rel
   hash: e09d4be8b2c07ec94ef0b75dad06e5dd1b23ad24
   splits: config/RSBE01_02/rels/st_homerun/splits.txt

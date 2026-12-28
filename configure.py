@@ -7585,7 +7585,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_heal/st_heal.cpp"),
+            Object(Matching, "mo_stage/st_heal/st_heal.cpp"),
         ],
     },
     {
@@ -7735,7 +7735,8 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_newpork/st_newpork.cpp"),
+            Object(Matching, "mo_stage/st_newpork/st_newpork.cpp"),
+            Object(Matching, "mo_stage/st_newpork/gr_newpork.cpp"),
         ],
     },
     {
