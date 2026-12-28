@@ -78,6 +78,10 @@ static gfVideoWidthMode s_widthModes[6][2] = {
     {{660, 0.95170456f}, {686, 0.9744318f}},
 };
 
+gfVideo* lbl_805A0098;
+// BYTES: one more byte of small zero data follows the pointer; nothing in the game reads it.
+u8 lbl_805A009C;
+
 gfVideo::gfVideo() {
     m_retraceCount = 0;
     m_aspectCorrection = 1.0f;

@@ -291,7 +291,7 @@ sora/gf/gf_homemenu.cpp:
 	.rodata     start:0x80406910 end:0x80406920
 	.data       start:0x804231E0 end:0x80423398
 	.bss        start:0x804953D0 end:0x804976D8
-	.sbss       start:0x805A0090 end:0x805A00A0
+	.sbss       start:0x805A0090 end:0x805A0098
 	.sdata2     start:0x805A1670 end:0x805A16E8
 
 sora/gf/gf_crypto_aes.cpp:
@@ -302,6 +302,7 @@ sora/gf/gf_crypto_aes.cpp:
 gf_video.cpp:
 	.text       start:0x800381E8 end:0x80038684
 	.data       start:0x804233E8 end:0x80423518
+	.sbss       start:0x805A0098 end:0x805A00A0
 	.sdata2     start:0x805A16E8 end:0x805A16F8
 
 sora/gf/gf_system_callback.cpp:
