@@ -7075,7 +7075,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_menu/mu_wifi_time_result.cpp"),
+            Object(Matching, "mo_menu/mu_wifi_time_result.cpp"),
         ],
     },
     {

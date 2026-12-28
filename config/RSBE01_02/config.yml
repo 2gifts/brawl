@@ -149,7 +149,7 @@ modules:
   hash: bd2ee147b9f3ad103064fa9817806189ebe1c609
   splits: config/RSBE01_02/rels/sora_menu_time_result/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_time_result/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, g_muWifiTimeResultUnused1]
 - object: files/module/sora_menu_boot.rel
   hash: 97b93e30fb198093a0a7d4c2c5e3fe938cbc11c7
   splits: config/RSBE01_02/rels/sora_menu_boot/splits.txt
