@@ -105,11 +105,6 @@ ftAreaGimmickTermNull::~ftAreaGimmickTermNull() {
 
 class ftAreaGimmickTermDoor : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermDoor() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        setTermWork(accesser, param);
-        accesser->getStatusModule().changeStatusRequest(0xBF, accesser);
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         int status = accesser->getStatusModule().getStatusKind();
         if (status != 0xBF && checkTermEntry(accesser, param) == true) {
@@ -119,16 +114,14 @@ public:
         }
         return false;
     }
-    virtual ~ftAreaGimmickTermDoor() { }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        accesser->getStatusModule().changeStatusRequest(0xBF, accesser);
+    }
 };
 
 class ftAreaGimmickTermBarrel : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermBarrel() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        setTermWork(accesser, param);
-        accesser->getStatusModule().changeStatusRequest(0xC0, accesser);
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         if (accesser->getStatusModule().getStatusKind() != 0xC0) {
             if (accesser->getWorkManageModule().getInt(0x1000000E) <= 0) {
@@ -141,55 +134,28 @@ public:
         }
         return false;
     }
-    virtual ~ftAreaGimmickTermBarrel() { }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        accesser->getStatusModule().changeStatusRequest(0xC0, accesser);
+    }
 };
 
 class ftAreaGimmickTermCatapult : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermCatapult() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        setTermWork(accesser, param);
-        accesser->getStatusModule().changeStatusRequest(0xC1, accesser);
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         if (accesser->getStatusModule().getStatusKind() != 0xC1 && accesser->getWorkManageModule().getInt(0x1000000F) <= 0) {
             return true;
         }
         return false;
     }
-    virtual ~ftAreaGimmickTermCatapult() { }
-};
-
-class ftAreaGimmickTermLadderBottom : public ftAreaGimmickTerm {
-public:
-    ftAreaGimmickTermLadderBottom() : ftAreaGimmickTerm(false) { }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         setTermWork(accesser, param);
-        accesser->getStatusModule().changeStatusRequest(0x93, accesser);
+        accesser->getStatusModule().changeStatusRequest(0xC1, accesser);
     }
-    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        int status = accesser->getStatusModule().getStatusKind();
-        if (!reinterpret_cast<const ftStatusFlagDataLadder*>(g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(accesser->m_stageObject->soGetSubKind()), status))->isLadder) {
-            return false;
-        }
-        if (accesser->getSituationModule().getKind() == 0 && accesser->getGroundModule().isPassableGround(0) == 1) {
-            float threshold = soValueAccesser::getConstantFloat(accesser, 0xD16, 0);
-            if (accesser->getControllerModule().getStickY() <= -threshold) {
-                return true;
-            }
-        }
-        return false;
-    }
-    virtual ~ftAreaGimmickTermLadderBottom() { }
 };
 
 class ftAreaGimmickTermLadder : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermLadder() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        setTermWork(accesser, param);
-        accesser->getStatusModule().changeStatusRequest(0x92, accesser);
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         int status = accesser->getStatusModule().getStatusKind();
         if (!reinterpret_cast<const ftStatusFlagDataLadder*>(g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(accesser->m_stageObject->soGetSubKind()), status))->isLadder) {
@@ -211,14 +177,36 @@ public:
         }
         return false;
     }
-    virtual ~ftAreaGimmickTermLadder() { }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        accesser->getStatusModule().changeStatusRequest(0x92, accesser);
+    }
+};
+
+class ftAreaGimmickTermLadderBottom : public ftAreaGimmickTerm {
+public:
+    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        int status = accesser->getStatusModule().getStatusKind();
+        if (!reinterpret_cast<const ftStatusFlagDataLadder*>(g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(accesser->m_stageObject->soGetSubKind()), status))->isLadder) {
+            return false;
+        }
+        if (accesser->getSituationModule().getKind() == 0 && accesser->getGroundModule().isPassableGround(0) == 1) {
+            float threshold = soValueAccesser::getConstantFloat(accesser, 0xD16, 0);
+            if (accesser->getControllerModule().getStickY() <= -threshold) {
+                return true;
+            }
+        }
+        return false;
+    }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        accesser->getStatusModule().changeStatusRequest(0x93, accesser);
+    }
 };
 
 // BYTES: keeping Spring's isTerm inline puts the entry threshold before the Toss constants in the float pool.
 class ftAreaGimmickTermSpring : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermSpring() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2);
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         int status = accesser->getStatusModule().getStatusKind();
         if (g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(accesser->m_stageObject->soGetSubKind()), status)->unk4_3) {
@@ -244,36 +232,25 @@ public:
         }
         return false;
     }
-    virtual ~ftAreaGimmickTermSpring() { }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        accesser->getStatusModule().changeStatusRequest(0xC3, accesser);
+    }
 };
 
 class ftAreaGimmickTermTruck : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermTruck() : ftAreaGimmickTerm(false) { }
+    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        return accesser->getStatusModule().getStatusKind() != 0xC2;
+    }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         setTermWork(accesser, param);
         accesser->getStatusModule().changeStatusRequest(0xC2, accesser);
     }
-    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        return accesser->getStatusModule().getStatusKind() != 0xC2;
-    }
-    virtual ~ftAreaGimmickTermTruck() { }
 };
 
 class ftAreaGimmickTermElevator : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermElevator() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        setTermWork(accesser, param);
-        soGimmickEventPresenter presenter(param->m_8, -1);
-        if (m_flag > 0) {
-            soGimmickElevatorEventArgs_Up args;
-            presenter.presentEventGimmick(&args, accesser, -1);
-        } else {
-            soGimmickElevatorEventArgs_Down args;
-            presenter.presentEventGimmick(&args, accesser, -1);
-        }
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         if (accesser->getSituationModule().getKind() == Situation_Ground) {
             m_flag = 0;
@@ -299,43 +276,51 @@ public:
         }
         return false;
     }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        soGimmickEventPresenter presenter(param->m_8, -1);
+        if (m_flag > 0) {
+            soGimmickElevatorEventArgs_Up args;
+            presenter.presentEventGimmick(&args, accesser, -1);
+        } else {
+            soGimmickElevatorEventArgs_Down args;
+            presenter.presentEventGimmick(&args, accesser, -1);
+        }
+    }
     // HYPOTHESIS: runtime state of the elevator term (makes the object 12 bytes, as the original static is laid out)
     s8 m_flag;
     int m_value;
-    virtual ~ftAreaGimmickTermElevator() { }
 };
 
 class ftAreaGimmickTermPeripheralLock : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermPeripheralLock() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        setTermWork(accesser, param);
-        accesser->getStatusModule().changeStatusRequest(0xC6, accesser);
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         if (accesser->getStatusModule().getStatusKind() != 0xC6 && accesser->getCollisionHitModule().getTotalStatus(0) == 0) {
             return true;
         }
         return false;
     }
-    virtual ~ftAreaGimmickTermPeripheralLock() { }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        setTermWork(accesser, param);
+        accesser->getStatusModule().changeStatusRequest(0xC6, accesser);
+    }
 };
 
 class ftAreaGimmickTermTread : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermTread() : ftAreaGimmickTerm(false) { }
-    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
-        accesser->getStatusModule().changeStatusRequest(0x6D, accesser);
-    }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         return ftUtil::checkTread(accesser, 1);
     }
-    virtual ~ftAreaGimmickTermTread() { }
+    virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+        accesser->getStatusModule().changeStatusRequest(0x6D, accesser);
+    }
 };
 
 class ftAreaGimmickTermHeal : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermHeal() : ftAreaGimmickTerm(false) { }
+    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
+        return accesser->getWorkManageModule().getInt(0x10000026) <= 0;
+    }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
         stHitPointEffectData data;
         if (stAreaManager::getInstance()->getHitPointEffect(param2->m_4, &data) == true) {
@@ -355,14 +340,14 @@ public:
             accesser->getWorkManageModule().setInt(data.m_serialHitFrame, 0x10000026);
         }
     }
-    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2);
-    virtual ~ftAreaGimmickTermHeal() { }
 };
 
 // BYTES: the entry checks load the independent area parameters across the prologue stores.
 class ftAreaGimmickTermToss : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermToss() : ftAreaGimmickTerm(false) { }
+    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
+        return checkTermEntry(accesser, param) == true;
+    }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
         stMovementData data;
         if (stAreaManager::getInstance()->getMovementArea(param2->m_4, &data) == true &&
@@ -387,15 +372,13 @@ public:
             accesser->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Attack, &velocity);
         }
     }
-    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
-        return checkTermEntry(accesser, param) == true;
-    }
-    virtual ~ftAreaGimmickTermToss() { }
 };
 
 class ftAreaGimmickTermSimpleBootArea : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermSimpleBootArea() : ftAreaGimmickTerm(false) { }
+    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
+        return checkTermEntry(accesser, param);
+    }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
         // BYTES: a stack word takes the fighter's task id, then its task category, and its address goes out in r6.
         // The stage manager ignores it.
@@ -403,24 +386,18 @@ public:
         task = accesser->getStageObject().m_taskCategory;
         stAreaManager::getInstance()->setValidTriggerfromAreaID(param->m_4, param2->m_4, &task);
     }
-    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
-        return checkTermEntry(accesser, param);
-    }
-    virtual ~ftAreaGimmickTermSimpleBootArea() { }
 };
 
 class ftAreaGimmickTermSimpleBootYakumono : public ftAreaGimmickTerm {
 public:
-    ftAreaGimmickTermSimpleBootYakumono() : ftAreaGimmickTerm(false) { }
+    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
+        return checkTermEntry(accesser, param);
+    }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
         soGimmickEventPresenter presenter(param->m_8, -1);
         soGimmickEventArgs_Boot args;
         presenter.presentEventGimmick(&args, accesser, -1);
     }
-    virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
-        return checkTermEntry(accesser, param);
-    }
-    virtual ~ftAreaGimmickTermSimpleBootYakumono() { }
 };
 
 static ftAreaGimmickTermNull sNull;
@@ -439,6 +416,12 @@ static ftAreaGimmickTermToss sToss;
 static ftAreaGimmickTermSimpleBootArea sSimpleBootArea;
 static ftAreaGimmickTermSimpleBootYakumono sSimpleBootYakumono;
 
+// The two null slots are filled in by the static initializer below.
+ftAreaGimmickTerm* lbl_27_data_2DBE0[16] = {
+    0,        &sDoor,   0,          &sBarrel,         &sCatapult, &sLadder, &sLadderBottom, &sSpring,
+    &sTruck,  &sElevator, &sPeripheralLock, &sTread, &sHeal,     &sToss,   &sSimpleBootArea, &sSimpleBootYakumono,
+};
+
 struct ftAreaGimmickTermTableInit {
     ftAreaGimmickTermTableInit() {
         lbl_27_data_2DBE0[0] = &sNull;
@@ -446,12 +429,3 @@ struct ftAreaGimmickTermTableInit {
     }
 };
 static ftAreaGimmickTermTableInit sTableInit;
-
-void ftAreaGimmickTermSpring::term(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
-    setTermWork(accesser, param);
-    accesser->getStatusModule().changeStatusRequest(0xC3, accesser);
-}
-
-bool ftAreaGimmickTermHeal::isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
-    return accesser->getWorkManageModule().getInt(0x10000026) <= 0;
-}
