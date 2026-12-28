@@ -98,13 +98,14 @@ public:
 #ifdef ST_SHADOW_UNIT
     // Element layout known only from the fields the constructor clears.
     struct Unk9cEntry {
-        u8 _0_80 : 1;
+        u8 unk0_80 : 1; // set: only the shadow object of model unk8 and node unk1 matches
         u8 unk0_40 : 1;
         u8 _0_rest : 6;
-        char _1[3];
-        u8 unk4;
+        u8 unk1;
+        char _2[2];
+        u8 unk4; // shadow texture index
         char _5[3];
-        u32 unk8;
+        void* unk8;
     };
     Unk9cEntry unk9c[36];
     jj_228FD8::Ref unk24C[4];
