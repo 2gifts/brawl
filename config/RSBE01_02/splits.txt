@@ -3924,6 +3924,7 @@ havok/hkTriangleUtil.cpp:
 	extab       start:0x80008654 end:0x8000865C
 	extabindex  start:0x8000B4D0 end:0x8000B4DC
 	.text       start:0x802D7260 end:0x802D7578
+	.sdata2     start:0x805A4190 end:0x805A4198
 
 havok/hkActionClass.cpp:
 	.text       start:0x802D7578 end:0x802D75E0
