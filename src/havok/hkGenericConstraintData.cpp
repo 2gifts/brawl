@@ -557,22 +557,24 @@ extern "C" int lbl_80487A68[];
 // The data vector keeps the last angle (y) and the number of whole turns (z), so the motor sees a continuous
 // angle.
 // TODO: clean up: same hkMotorBuildJacobian cast as setLinearMotorW.
+#pragma push
+#pragma optimization_level 2
 extern "C" void fn_802DD0C8(hkGenericConstraintData* data, const int** commands, hkVector4** values,
                             hkGenericConstraintDataScheme* scheme, hkGenericConstraintDataParameters* params,
                             const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
     hkSolverResults* results = (hkSolverResults*)(void*)in.unk44;
     int axis = *++(*commands);
-    hkVector4* v = (*values)++;
-    int motorIndex = (int)v->x;
+    hkVector4* v = *values;
+    *values = v + 1;
     hkReal lastAngle = v->y;
+    hkReal turns = v->z;
+    hkConstraintMotor* motor = scheme->m_motors[(int)v->x];
     const hkVector4& axisA = (&params->m_basisAw.m_col0)[axis];
     const hkVector4& refA = (&params->m_basisAw.m_col0)[lbl_80487A68[axis + 1]];
     const hkVector4& refB = (&params->m_basisBw.m_col0)[lbl_80487A68[axis + 1]];
     const hkVector4& perpB = (&params->m_basisBw.m_col0)[lbl_80487A68[axis + 2]];
     hkReal sinAngle = perpB.dot3(refA);
     hkReal cosAngle = refB.dot3(refA);
-    hkReal turns = v->z;
-    hkConstraintMotor* motor = scheme->m_motors[motorIndex];
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(-sinAngle, -cosAngle) + 3.1415927f;
     hkReal delta = angle - lastAngle;
     if (delta < -3.1415927f) {
@@ -600,6 +602,7 @@ extern "C" void fn_802DD0C8(hkGenericConstraintData* data, const int** commands,
     }
     params->m_currentResult++;
 }
+#pragma pop
 
 // setConeLimitW: limits the angle between the same column of the two bases. The row axis is their normalized
 // cross product; when the columns are (nearly) parallel no row is built and neither the data stream nor the solver

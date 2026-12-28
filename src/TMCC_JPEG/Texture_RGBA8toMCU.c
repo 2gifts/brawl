@@ -96,33 +96,36 @@ int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
 }
 
 int fn_8026DF60(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
-    int rowTile;
     u16* row;
-    int r, g, b;
+    int rowTile;
+    int j;
+    int g;
+    u16* src;
+    int b;
     u8* pY;
+    int r;
     u8* pCb;
     u8* pCr;
-    u16* src;
-    int i, j;
-    int w, h, xEnd, yEnd;
-    int ySkip, cSkip;
+    int i;
+    int w;
+    int h;
+    int xEnd;
+    int yEnd;
     int tileStride;
 
     pY = (u8*)mcu->data;
     pCb = (u8*)mcu->data + 0x80;
+    tileStride = (usr->unk48 >> 2) << 1;
     pCr = (u8*)mcu->data + 0xC0;
     w = 16 / usr->unk2C;
     h = 8 / usr->unk2C;
-    ySkip = 16 - w;
-    cSkip = ySkip >> 1;
     xEnd = x + w;
     yEnd = y + h;
     src = usr->unk64;
-    tileStride = (usr->unk48 >> 2) << 1;
 
     for (j = y; j < yEnd; j++) {
-        rowTile = (j >> 2) * tileStride;
         row = src + ((j & 3) << 2);
+        rowTile = (j >> 2) * tileStride;
         for (i = x; i < xEnd; i += 2) {
             g = row[(i & 3) + (((((i >> 2) << 1) + rowTile) + 1) << 4)];
             r = row[(i & 3) + ((((i >> 2) << 1) + rowTile) << 4)] & 0xFF;
@@ -139,9 +142,9 @@ int fn_8026DF60(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
             pY[1] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
             pY += 2;
         }
-        pY += ySkip;
-        pCb += cSkip;
-        pCr += cSkip;
+        pY += 16 - w;
+        pCb += (16 - w) >> 1;
+        pCr += (16 - w) >> 1;
     }
     return 0;
 }

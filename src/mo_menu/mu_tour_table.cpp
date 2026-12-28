@@ -347,11 +347,14 @@ bool muTourTable::winnerSet(int slot) {
 }
 
 // Puts the names, the badges and the faces of the fighters in the table, one below the other (as the lines of the first round).
+static inline void tourSetTex(MuObject* obj, const char* material, const char* name, nw4r::g3d::ResFile* texRes) {
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(material)->m_id, name, texRes);
+}
+
 void muTourTable::setName() {
     muTourData* list = reinterpret_cast<muTourData*>(g_GameGlobal->m_tournamentData);
-    const char* material = "lambert87";
-    for (u32 i = 0; i < list->m_count; i++) {
-        muTourEntrant* entrant = &list->m_entrants[i];
+    muTourEntrant* entrant = list->m_entrants;
+    for (u32 i = 0; i < list->m_count; i++, entrant++) {
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_plateObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_faceObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_badgeObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
@@ -373,9 +376,9 @@ void muTourTable::setName() {
         }
         char name[0x40];
         sprintf(name, "InfStc.%03d", face + color);
-        nw4r::g3d::ResFile* texRes = m_texRes;
         MuObject* faceObj = m_faceObjs[entrant->m_slot];
-        faceObj->changeMaterialTex(faceObj->m_resMdl.GetResMat(material)->m_id, name, texRes);
+        nw4r::g3d::ResFile* texRes = m_texRes;
+        tourSetTex(faceObj, "lambert87", name, texRes);
         m_paths[entrant->m_slot].m_order = i;
     }
 }

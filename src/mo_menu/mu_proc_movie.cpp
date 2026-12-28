@@ -319,13 +319,17 @@ void muProcMovie::dispPage(int page) {
     m_objs[Obj_Page]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
 }
 
+static inline int getRowLen(muProcMovie* proc, int row) {
+    return sMovieRows[getPageNum(proc) - 1][row];
+}
+
 // Moves the cursor in the page, and to the next or the previous page at the ends of a row. Returns whether it moved.
 int muProcMovie::moveCursorMain(u32 pad) {
     int moved = 0;
     if ((pad & Pad_Up) && m_row != 0) {
         u8 row = m_row - 1;
         m_row = row;
-        int len = sMovieRows[getPageNum(this) - 1][row];
+        int len = getRowLen(this, row);
         if (m_col >= len) {
             m_col = len - 1;
         }
@@ -335,7 +339,7 @@ int muProcMovie::moveCursorMain(u32 pad) {
         if (m_row < getRowNum(this) - 1) {
             u8 row = m_row + 1;
             m_row = row;
-            int len = sMovieRows[getPageNum(this) - 1][row];
+            int len = getRowLen(this, row);
             if (m_col >= len) {
                 m_col = len - 1;
             }
@@ -354,11 +358,11 @@ int muProcMovie::moveCursorMain(u32 pad) {
                 m_row = rows - 1;
             }
             moved = 1;
-            m_col = sMovieRows[getPageNum(this) - 1][m_row] - 1;
+            m_col = getRowLen(this, m_row) - 1;
         }
     }
     if (pad & Pad_Right) {
-        if (m_col < sMovieRows[getPageNum(this) - 1][m_row] - 1) {
+        if (m_col < getRowLen(this, m_row) - 1) {
             m_col++;
             moved = 1;
         } else if (m_page < (m_count + Slots - 1) / Slots - 1) {
@@ -373,10 +377,10 @@ int muProcMovie::moveCursorMain(u32 pad) {
         }
     }
     if (moved) {
-        nw4r::g3d::ScnObj* cursor = m_objs[Obj_Cursor]->m_sceneModel;
-        getSlotGroup(this)->Remove(cursor);
         u8 row = m_row;
         u8 col = m_col;
+        nw4r::g3d::ScnObj* cursor = m_objs[Obj_Cursor]->m_sceneModel;
+        getSlotGroup(this)->Remove(cursor);
         char name[16];
         sprintf(name, "pos%02d", getCursorNo(this, row, col));
         getSlotGroup(this)->PushBack(cursor, name);

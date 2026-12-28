@@ -250,7 +250,9 @@ void hkSphereBoxAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBod
     hkVector4 offset;
     offset.setSub4(nearest, centre);
     hkReal distSq = offset.lengthSquared3();
-    hkReal radius = sphere->m_radius + box->m_radius;
+    hkReal boxRadius = box->m_radius;
+    hkReal sphereRadius = sphere->m_radius;
+    hkReal radius = sphereRadius + boxRadius;
     if (distSq < radius * radius) {
         ((hkCdBodyPairCollector*)unk3)->addCdBodyPair(unk0, unk1);
     }
