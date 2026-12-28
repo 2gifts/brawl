@@ -38434,6 +38434,7 @@ CC008000:WGPIPE
 27,1,34A3E0:__ct__98wnAnimCmdModuleSubBuilder<69wnAnimCmdModuleSubBuildConfigDefault<1,3,0,0,1,2,0,0,1,2,0,0,1,2,0,0>>FP16soModuleAccesserRC25soModuleAccesserBuildData
 27,1,34B9BC:activate__13wnPopoIceShotFiiiPC5Vec3ffi
 27,1,34BB4C:shoot__13wnPopoIceShotFv
+27,1,34BCA0:processUpdate__13wnPopoIceShotFv
 27,1,34BF64:notifyEventOnDamage__13wnPopoIceShotFP8soDamagebP16soModuleAccesser
 27,1,34C164:notifyEventCollisionAttack__13wnPopoIceShotFfPC14soCollisionLogP16soModuleAccesser
 27,1,34C454:notifyEventCollisionAttackCheck__13wnPopoIceShotFUl
