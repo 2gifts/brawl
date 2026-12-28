@@ -1,3 +1,4 @@
+#define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
 #define MT_VEC3F_CTOR_IN_UNIT
 #include <sora_adv_stage/msl_vector.h>
 #include <sora_adv_stage/gr_adventure_elevator.h>

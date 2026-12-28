@@ -168,16 +168,19 @@ void gfRumble::HSD_PadRumbleRemoveAll() {
     for (int pad = 0; pad < 8; ++pad) HSD_PadRumbleRemove(pad);
 }
 void gfRumble::HSD_PadRumbleRemoveId(s32 pad, s32 id, s32 pattern) {
+    gfRumbleRequest* request;
+    gfRumbleRequest* next;
+    BOOL interrupts;
     const u16* commands = NULL;
     gfRumbleChannel& channel = m_channels[pad];
     if (pattern != -1) {
         if (pad < 4) commands = m_gcPatterns[pattern].commands;
         else commands = m_wiiPatterns[pattern].commands;
     }
-    BOOL interrupts = OSDisableInterrupts();
-    gfRumbleRequest* request = channel.requests;
+    interrupts = OSDisableInterrupts();
+    request = channel.requests;
     while (request) {
-        gfRumbleRequest* next = request->next;
+        next = request->next;
         if (request->id == static_cast<u32>(id)) {
             if (commands != NULL) {
                 if (request->pattern == commands) freeRequest(channel, request);

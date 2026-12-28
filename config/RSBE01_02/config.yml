@@ -399,7 +399,7 @@ modules:
   hash: 1f7777a6e338948f1984fe50476167abd349de12
   splits: config/RSBE01_02/rels/st_metalgear/splits.txt
   symbols: config/RSBE01_02/rels/st_metalgear/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__11stMetalgearFv, HomeBtnIcon]
 - object: files/module/st_greenhill.rel
   hash: 1b1bd2e86ff46d41bad1263cde6bb056fe0bd448
   splits: config/RSBE01_02/rels/st_greenhill/splits.txt
@@ -484,7 +484,7 @@ modules:
   hash: e09d4be8b2c07ec94ef0b75dad06e5dd1b23ad24
   splits: config/RSBE01_02/rels/st_homerun/splits.txt
   symbols: config/RSBE01_02/rels/st_homerun/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stHomerunFv, HomeBtnIcon]
 - object: files/module/st_tbreak.rel
   hash: 211a30aa65a40682c4cdccff9b9a81459b14fb51
   splits: config/RSBE01_02/rels/st_tbreak/splits.txt

@@ -21,11 +21,17 @@ extern ftInfo g_ftInfo;
 // 2 controller, 3 stop, ...) for one kind of status entry. `speed` is the speed the fighter had before the change.
 
 // Clamps a speed to [lo, hi] the way the original inlines it (two selects).
+// MATCH-ONLY: written with fsel directly so the selects use the original registers.
 static inline float clampSpeed(float value, float lo, float hi) {
-    float diffLo = value - lo;
-    float low = nw4r::math::FSelect(diffLo, value, lo);
-    float diffHi = low - hi;
-    return nw4r::math::FSelect(diffHi, hi, low);
+    register float v = value;
+    register float l = lo;
+    register float h = hi;
+    register float diff = v - l;
+    register float ret;
+    asm { fsel v, diff, v, l }
+    diff = v - h;
+    asm { fsel ret, diff, h, v }
+    return ret;
 }
 
 // HYPOTHESIS: an inline of the original that resets and enables the gravity energy (1) with the vertical part of `speed`

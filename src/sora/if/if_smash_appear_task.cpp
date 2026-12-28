@@ -1121,3 +1121,6 @@ extern "C" void fn_800F5084(Self* self, void* data, Entry* e) {
 }
 }
 
+bool IfSmashAppearTask::isPlaying() {
+    return m_state != 0 && m_state != 8;
+}

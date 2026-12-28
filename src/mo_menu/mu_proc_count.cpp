@@ -102,16 +102,15 @@ void muProcCount::initMsg() {
     m_msg = MuMsg::create(1, Heaps::MenuInstance, Msg_Heap);
     m_msg->allocMsgBuf(Msg_Buf, Msg_Count);
     m_msg->setMsgData(m_msgData);
-    u32 line = 0;
     u32 valueLine;
     for (int i = 0; i < Rows; i++) {
+        u32 line = i * 2;
         valueLine = line + 1;
         m_msg->attachScnMdlSimple(line, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Row + i]->m_sceneModel), 0, 0.0625f);
         m_msg->setAlignMode(line, MuMsg::Align_Left);
         m_msg->setWScale(line, 0.8f);
         m_msg->attachScnMdlSimple(valueLine, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Row + i]->m_sceneModel), 1, 0.0625f);
         m_msg->setFontColor(valueLine, 0xC4, 0xCE, 0xFF, 0xFF);
-        line += 2;
     }
     m_msg->attachScnMdlSimple(Msg_Expl, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Arrow]->m_sceneModel), 0, 0.0625f);
 }

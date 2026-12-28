@@ -15,7 +15,7 @@ extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 extern "C" int exchangeMuCharKindToMuStockchkind__6muMenuFiii(int muCharKind);
 
 // HYPOTHESIS: the language test of muMenu::exchangeMuStockchkind2MuCharName (true: the other names are shown too).
-extern "C" int fn_8004D9E8(GameGlobal* global);
+extern "C" int isLanguageJp__10GameGlobalFv(GameGlobal* global);
 // HYPOTHESIS: the name of a character (stock kind) in the other language, as muMenu's names (mu_menu.cpp).
 extern "C" const char* fn_800AFA8C(int stockchkind);
 
@@ -309,7 +309,7 @@ void muProcDiagram3p::dispUpdate(bool arrows) {
     MuCharKind chara = m_charas->m_charas[m_no];
     m_iconObj->setFrameTex(
         muMenu::exchangeGmCharacterKind2Something(exchangeMuCharKindToMuStockchkind__6muMenuFiii(chara)) * 10 + 1);
-    if (fn_8004D9E8(g_GameGlobal)) {
+    if (isLanguageJp__10GameGlobalFv(g_GameGlobal)) {
         m_msg->printf(m_msgWnd + Msg_AltName, fn_800AFA8C(exchangeMuCharKindToMuStockchkind__6muMenuFiii(chara)));
     }
     m_msg->printf(m_msgWnd + Msg_Name,
