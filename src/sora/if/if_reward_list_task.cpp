@@ -11,6 +11,8 @@
 #include <if/if_reward_list_task.h>
 #include <if/if_utility.h>
 #include <mu/mu_msg.h>
+namespace std { template<> inline auto_ptr<MuMsg>::auto_ptr() : unk0(0) {} }
+
 #include <ty/ty_seal_listmng.h>
 #include <string.h>
 #include <stdio.h>
@@ -236,7 +238,7 @@ void IfRewardListTask::controllProc() {
                 /* fallthrough */
             case 2:
                 unk100_6 = false;
-                unk268->setFrameMatCol(0.0f);
+                unk268->setFrameMatCol(1.0f);
                 break;
             }
             unkF0 = 311;

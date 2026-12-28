@@ -35883,6 +35883,7 @@ CC008000:WGPIPE
 27,1,27D4C8:notifyEventSetDamage__9mlFtEventFifUlbb
 27,1,27D6A4:notifyEventRecover__9mlFtEventFii
 27,1,27D78C:notifyEventKnockout__9mlFtEventFi
+27,1,27D810:notifyEventDead__9mlFtEventFiiQ37Fighter4Dead6Reasoni
 27,1,27DA5C:notifyEventBeat__9mlFtEventFii
 27,1,27DC1C:notifyEventSuicide__9mlFtEventFi
 27,1,27DD18:notifyEventAppeal__9mlFtEventFii
@@ -35893,6 +35894,9 @@ CC008000:WGPIPE
 27,1,27E270:notifyEventResetDragoonParts__9mlFtEventFi
 27,1,27E2E8:notifyEventChangeStart__9mlFtEventFiii6ftKind
 27,1,27E2EC:notifyEventChangeEnd__9mlFtEventFiii6ftKind
+27,1,27E498:notifyEventSetCursor__9mlFtEventFiUl
+27,1,27E54C:notifyEventSetNameCursor__9mlFtEventFiUl
+27,1,27E600:notifyEventSetLoupe__9mlFtEventFiUl
 27,1,27E6AC:notifyEventRemoveEntry__9mlFtEventFi
 27,1,27E764:notifyEventGetItem__9mlFtEventFi6itKindiii
 27,1,27E768:notifyEventReEntryRequestFighter__9mlFtEventFv
@@ -40906,6 +40910,7 @@ CC008000:WGPIPE
 27,5,15450:__vt__26soAnimCmdInterpreterEffect
 27,5,15498:__RTTI__26soAnimCmdInterpreterEffect
 27,5,154B8:__RTTI__16acCmdInterpreter
+27,5,1550C:__vt__22soWorkManageModuleImpl
 27,5,155D8:__RTTI__22soWorkManageModuleImpl
 27,5,15614:__vt__16soAreaModuleImpl
 27,5,15750:__RTTI__16soAreaModuleImpl
@@ -60145,15 +60150,21 @@ CC008000:WGPIPE
 71,5,1F38:__RTTI__5Input
 71,5,1F68:__RTTI__22soAnimCmdEventObserver
 71,5,1F98:__RTTI__41soEventObserver<22soAnimCmdEventObserver>
+71,5,2000:__RTTI__26soArrayVectorCalcInterface
 71,5,2028:__RTTI__19soNullableInterface
 71,5,2030:__vt__15grMetalgearWall
 71,5,2370:__RTTI__44soEventUnitWrapper<22soAnimCmdEventObserver>
 71,5,23B8:__RTTI__41soEventUnitWrapper<19soLinkEventObserver>
 71,5,2578:__RTTI__32soArrayVectorAbstract<8soDamage>
 71,5,2750:__RTTI__44soArrayVectorAbstract<19soCollisionHitGroup>
+71,5,2758:__vt__35soArrayVector<16soCollisionGroup,1>
 71,5,2920:__RTTI__41soArrayVectorAbstract<16soCollisionGroup>
 71,5,2C30:__RTTI__23soArrayFixed<8soDamage>
 71,5,2C38:__vt__26soArrayVector<8clTarget,6>
+71,5,2DF0:__RTTI__32soArrayVectorAbstract<8clTarget>
+71,5,2E70:__RTTI__18soArray<8clTarget>
+71,5,2ED8:__RTTI__30soArrayContractible<8clTarget>
+71,5,2F28:__RTTI__23soArrayFixed<8clTarget>
 71,5,3330:__RTTI__32soArrayFixed<16soCollisionGroup>
 71,5,3380:__RTTI__52soEventUnitWrapper<30soCollisionAttackEventObserver>
 71,5,33D0:__vt__17grMetalgearSearch

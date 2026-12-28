@@ -1,3 +1,5 @@
+#define IP_NULL_INPUT_CONT_NO
+#define SO_ARRAY_FIXED_PURE_IS_NULL
 #define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -7,6 +9,61 @@
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 9> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define GR_UNIT_CLASS_FIRST
+#define SO_ARRAY_VECTOR_CTORS_FIRST
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_NULL_IN_CLASS
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define YK_DAMAGE_ARRAY_TOP_LEVEL
+#define SO_DAMAGE_IMPLICIT_DTOR
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+template <u32 N> struct ykDamageArray;
+#include <st_dxyorster/gr_dxyorster.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
+// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
+class soDamage;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiateHitPartArray(soArray<soCollisionHitPart>* array) { return array->size(); }
+inline s32 instantiateHitGroupArray(soArray<soCollisionHitGroup>* array) { return array->size(); }
+inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size(); }
+#include <so/collision/so_collision_hit_part.h> // BYTES: the hit part (its target vector) between the hit and attack arrays
+inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }
+inline s32 instantiateAbsoluteArray(soArrayNull<soCollisionAttackAbsolute>* array) { return static_cast<soArray<soCollisionAttackAbsolute>*>(array)->size(); }
+#include <so/collision/so_collision_attack_part.h> // BYTES: ... the attack part (its target vector) before the damage array
+inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size(); }
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
+
+#include <yk/yk_normal.h>
 
 
 // TODO(link): updateYakumono is 99.45 percent, and the weak soArrayFixed isNull stubs and soArray destructors are

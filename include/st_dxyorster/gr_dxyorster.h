@@ -1,11 +1,21 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <gr/gr_gimmick.h>
+#endif
 #include <StaticAssert.h>
 #include <gr/gr_yakumono.h>
 #include <mt/mt_vector.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <so/collision/so_collision_hit_part.h>
+#endif
 #include <types.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <yk/yakumono.h>
+#endif
 
 // Yoster Island (DX) grounds: Yakumono grounds with a state byte and a timer. The stage hands them the pointers to the
 // data they share through the virtual set...Work functions right after it creates them.

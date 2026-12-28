@@ -64,19 +64,15 @@ public:
     virtual void notifyEventHeartSwapStart(int entryId1, int entryId2);
     virtual void notifyEventHeartSwapEnd(int, int);
     virtual void notifyEventResultWin(int entryId, int winAnim);
+    virtual void notifyEventDead(int entryId, int deadCount, Fighter::Dead::Reason deadReason, int respawnFrames);
+    virtual void notifyEventSetCursor(int entryId, u32 index);
+    virtual void notifyEventSetNameCursor(int entryId, u32 index);
+    virtual void notifyEventSetLoupe(int entryId, u32 index);
     virtual ~mlFtEvent();
     virtual void destroy();
     virtual bool isInfoManager();
 };
 static_assert(sizeof(mlFtEvent) == 0x3C, "Class is wrong size!");
-
-class mlFtEventResult : public mlFtEvent {
-public:
-    static mlFtEventResult* create();
-    virtual ~mlFtEventResult();
-    virtual void notifyEventResultWin(int entryId, int winAnim);
-    virtual bool isInfoManager();
-};
 
 class mlFtEventTraining : public mlFtEvent {
 public:
@@ -94,3 +90,11 @@ public:
     virtual ~mlFtEventTraining();
 };
 static_assert(sizeof(mlFtEventTraining) == 0x50, "Class is wrong size!");
+
+class mlFtEventResult : public mlFtEvent {
+public:
+    static mlFtEventResult* create();
+    virtual ~mlFtEventResult();
+    virtual void notifyEventResultWin(int entryId, int winAnim);
+    virtual bool isInfoManager();
+};

@@ -18,8 +18,6 @@ class IfRewardListTask : public gfTask {
 public:
     class Panel {
     public:
-        Panel() { }
-        ~Panel() { }
 
         std::auto_ptr<MuObject> unk0;
         std::auto_ptr<MuObject> unk4;

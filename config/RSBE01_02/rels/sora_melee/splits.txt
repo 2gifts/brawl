@@ -627,6 +627,8 @@ mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter_effect.cpp:
 
 mo_melee/sora_melee/so/so_work_manage_module_impl.cpp:
 	.text       start:0x000A1DA4 end:0x000A34D4
+	.rodata     start:0x00000CD0 end:0x00000CE8
+	.data       start:0x000154C0 end:0x000155E0
 
 mo_melee/sora_melee/so/area/so_area_module_impl.cpp:
 	.text       start:0x000A34D4 end:0x000A6948

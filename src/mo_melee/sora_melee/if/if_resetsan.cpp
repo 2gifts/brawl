@@ -248,6 +248,9 @@ const IfResetsanTask::MsgDesc s_msgDesc[] = {
 
 extern "C" void setVerticalMode__5MuMsgFUlb(MuMsg*, u32, int);
 void IfResetsanTask::initMsg(void* msgData) {
+    const float hScale = 4.0f / 3.0f;
+    const float hSpace = 4.0f;
+    const int lineNum = 20;
     m_msg = MuMsg::create(0, Heaps::ItemInstance, Heaps::FighterTechqniq);
     m_msg->allocMsgBuf(0x200, 2);
     m_msg->setMsgData(msgData);
@@ -257,8 +260,8 @@ void IfResetsanTask::initMsg(void* msgData) {
         m_msg->getMessage()->setBufField34(i, 7);
         m_msg->setAlignMode(i, static_cast<MuMsg::AlignMode>(desc->m_align));
         setVerticalMode__5MuMsgFUlb(m_msg, i, desc->m_vertical);
-        m_msg->setHScale(i, 1.3333334f);
-        m_msg->getHScale(i, 1.3333334f);
+        m_msg->setHScale(i, hScale);
+        m_msg->getHScale(i, hScale);
         switch (desc->m_colorType) {
         case 1:
             m_msg->setFontColor(i, 0xFF, 0xFF, 0xFF, 0xFF);
@@ -273,7 +276,7 @@ void IfResetsanTask::initMsg(void* msgData) {
             break;
         }
         m_msg->setFontType(i, 3);
-        m_msg->setHSpace(i, 4.0f);
+        m_msg->setHSpace(i, hSpace);
         if (!g_GameGlobal->isLanguageJp()) {
             m_msg->setFontWidthModeProportional(i);
         }
