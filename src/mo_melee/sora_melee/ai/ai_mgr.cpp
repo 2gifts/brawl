@@ -433,6 +433,31 @@ template <> inline float Max<float>(float t1, float t2) { return nw4r::math::FSe
 // Rebuilds the floor blocks from the lines of the stage collision: collects one work entry per run of linked floor
 // lines, splits the entries at the danger zones and at the places that a stage needs, marks the hazards of the
 // stage, and joins the entries that touch into m_blocks. Returns 0 while there is no usable block.
+static inline void setBox(clAABBox2D& box, const Vec2f& a, const Vec2f& b) {
+    float minX = psMinInPlace(a.m_x, b.m_x);
+    float minY = psMinInPlace(a.m_y, b.m_y);
+    box.m_unk1 = minX;
+    box.m_unk2 = minY;
+    float maxX = psMaxInPlace(a.m_x, b.m_x);
+    float maxY = psMaxInPlace(a.m_y, b.m_y);
+    box.m_unk3 = maxX;
+    box.m_unk4 = maxY;
+}
+
+static inline bool takeLine(grCollisionLine** lines, u32 numLines, grCollisionLine* line) {
+    grCollisionLine** it = lines;
+    for (u32 m = 0; m < numLines; it++, m++) {
+        if (line == *it) {
+            lines[m] = NULL;
+            return true;
+        }
+    }
+    return false;
+}
+
+// MATCH-ONLY: the original reloads the counts inside most loops of this function.
+#pragma push
+#pragma opt_loop_invariants off
 int aiMgr::update_cl_blocks() {
     // MATCH-ONLY: here and in the blocks below, the order of the declarations and the separate variables of the scan
     // (jointList, scan, lineIndex) and of the last loop (entry) give the original's registers.
@@ -506,29 +531,11 @@ int aiMgr::update_cl_blocks() {
                 Rect2D range = pass == 0 ? CameraController::getInstance()->m_unk158 : *(0, stage->getAIRange());
                 switch (m_stageKind) {
                     case Stages::MushroomyKingdom: {
-                        const Vec2f& b = Vec2f(range.m_right - 5.0f, 50.0f + range.m_up);
-                        const Vec2f& a = Vec2f(range.m_left + 5.0f, range.m_down + 5.0f);
-                        float minX = psMinInPlace(a.m_x, b.m_x);
-                        float minY = psMinInPlace(a.m_y, b.m_y);
-                        box.m_unk1 = minX;
-                        box.m_unk2 = minY;
-                        float maxX = psMaxInPlace(a.m_x, b.m_x);
-                        float maxY = psMaxInPlace(a.m_y, b.m_y);
-                        box.m_unk3 = maxX;
-                        box.m_unk4 = maxY;
+                        setBox(box, Vec2f(range.m_left + 5.0f, range.m_down + 5.0f), Vec2f(range.m_right - 5.0f, 50.0f + range.m_up));
                         break;
                     }
                     default: {
-                        const Vec2f& b = Vec2f(range.m_right - 5.0f, range.m_up - 5.0f);
-                        const Vec2f& a = Vec2f(range.m_left + 5.0f, range.m_down + 5.0f);
-                        float minX = psMinInPlace(a.m_x, b.m_x);
-                        float minY = psMinInPlace(a.m_y, b.m_y);
-                        box.m_unk1 = minX;
-                        box.m_unk2 = minY;
-                        float maxX = psMaxInPlace(a.m_x, b.m_x);
-                        float maxY = psMaxInPlace(a.m_y, b.m_y);
-                        box.m_unk3 = maxX;
-                        box.m_unk4 = maxY;
+                        setBox(box, Vec2f(range.m_left + 5.0f, range.m_down + 5.0f), Vec2f(range.m_right - 5.0f, range.m_up - 5.0f));
                         break;
                     }
                 }
@@ -680,17 +687,7 @@ int aiMgr::update_cl_blocks() {
                                                     }
                                                     if (line != NULL) {
                                                         // Takes the line out of the jointList; a line of another run ends the walk.
-                                                        bool taken;
-                                                        u32 m;
-                                                        grCollisionLine** it;
-                                                        for (m = 0, it = lines; m < numLines; it++, m++) {
-                                                            if (line == *it) {
-                                                                lines[m] = NULL;
-                                                                break;
-                                                            }
-                                                        }
-                                                        taken = m < numLines ? true : false;
-                                                        if (!taken) {
+                                                        if (!takeLine(lines, numLines, line)) {
                                                             line = NULL;
                                                         }
                                                     }
@@ -708,13 +705,14 @@ int aiMgr::update_cl_blocks() {
                                                 !(scan->m_min.m_y >= box.m_unk4) && !(scan->m_max.m_y <= box.m_unk2) &&
                                                 (m_stageKind != Stages::MushroomyKingdom || (scan->m_flags & 0x2002) != 0x2000))
                                             {
+                                                u32 numOld = m_unk354;
                                                 u32 m;
-                                                for (m = 0; m < m_unk354; m++) {
+                                                for (m = 0; m < numOld; m++) {
                                                     if (works[m].m_line == jointList->m_line) {
                                                         break;
                                                     }
                                                 }
-                                                if (m < m_unk354) {
+                                                if (m < numOld) {
                                                     jointList->m_id = works[m].m_id;
                                                 } else {
                                                     jointList->m_id = m_unk344;
@@ -1893,13 +1891,15 @@ int aiMgr::update_cl_blocks() {
     if (works != NULL) {
         gfHeapManager::free(works);
     }
-    for (i = 0; i < m_numBlocks; i++) {
+    u32 numBlocks = m_numBlocks;
+    for (i = 0; i < numBlocks; i++) {
         if (m_blocks[i].m_flags & 2) {
             return 1;
         }
     }
     return 0;
 }
+#pragma pop
 
 // The next line of a joint walk: left from m_line to m_leftLine, then right from m_line to m_rightLine, then NULL.
 // HYPOTHESIS: an inline of the original (every branch ends in the same assignment).

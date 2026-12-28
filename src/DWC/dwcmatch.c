@@ -5560,9 +5560,13 @@ void DWCi_SetupGameServer_InterChange(int createNew) {
     lbl_805A0FA8->unk21C = 0;
 }
 
+// MATCH-ONLY: the original calls this stub instead of inlining it.
+#pragma push
+#pragma dont_inline on
 int DWCi_SendServerPolling(int unused) {
     return 1;
 }
+#pragma pop
 
 int DWCi_StartupRequestMatching(u8 aid, int suspend, int sendToClients) {
     u8 myAid = DWCi_GetAIDFromProfileID0(lbl_805A0FA8, lbl_805A0FA8->unk218);
