@@ -389,22 +389,26 @@ void muEventTask::dispPadType(int player, bool force) {
     }
 }
 
+static inline bool nameSelectAll(muEventTask* t) {
+    int count = t->m_mode == 0 ? 1 : 2;
+    bool open = false;
+    for (int i = 0; i < count; i++) {
+        if (t->nameSelectMainPlayer(i)) {
+            open = true;
+        }
+    }
+    return open;
+}
+
 void muEventTask::processDefault() {
+    MuObject* arrow;
     int i;
-    bool open;
     bool run = true;
     for (i = 0; i < 3; i++) {
         fn_800B9984(&m_controllers[i]);
     }
     if (static_cast<u32>(m_step - 2) <= 1) {
-        int count = m_mode == 0 ? 1 : 2;
-        open = false;
-        for (i = 0; i < count; i++) {
-            if (nameSelectMainPlayer(i)) {
-                open = true;
-            }
-        }
-        if (open) {
+        if (nameSelectAll(this)) {
             run = false;
         }
     }
@@ -433,7 +437,7 @@ void muEventTask::processDefault() {
             limit = 19.0f;
         }
         if (m_objects[2]->m_modelAnim->m_anmObjChrRes->GetFrame() >= limit) {
-            MuObject* arrow = m_objects[2];
+            arrow = m_objects[2];
             arrow->setFrameNode(sArrowFrames[0]);
             arrow->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
             m_arrowDir = 0;
