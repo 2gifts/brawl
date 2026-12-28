@@ -1205,8 +1205,12 @@ extern "C" void* GXGetTexObjData(const GXTexObj* obj);
 extern "C" void fn_8005F338(ecMgr* self) {
     float frameDelta = g_GameGlobal->getGameFrameDelta();
     bool isJust = g_GameGlobal->isJustGameFrame();
+    u8 nextDepth;
+    ecEffectWork* work;
+    u32 index;
+    int depth;
     if (self->unk6C) {
-        int depth = 0;
+        depth = 0;
         if (isJust) {
             u32 low = self->unk64;
             u32 high = 0;
@@ -1218,9 +1222,9 @@ extern "C" void fn_8005F338(ecMgr* self) {
             self->unk74 = high;
         } else {
             do {
-                u8 nextDepth = 0;
-                u32 index = self->unk70;
-                ecEffectWork* work = &self->unk60[index];
+                nextDepth = 0;
+                index = self->unk70;
+                work = &self->unk60[index];
                 for (; index <= self->unk74; index++, work++) {
                     if (work->unk7C) {
                         if (depth != work->unk80) {

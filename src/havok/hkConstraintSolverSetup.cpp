@@ -131,6 +131,7 @@ struct hkConstraintSchemaInfo {
 // each constraint's result pointer in the write-back array. Constraints of priority 4 write into the second results
 // area. HYPOTHESIS: the region meanings (see hkConstraintSolverResources) and the raw offsets below.
 // TODO: clean up (draft; raw entity / constraint-internal offsets)
+static inline hkMaxSizeMotion* hkMot(hkEntity* e) { return &e->m_motion; }
 void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverResources& s,
                                                           hkConstraintInstance** constraints, int numConstraints,
                                                           hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray) {
@@ -146,8 +147,8 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
     for (; cur < end; cur++) {
         hkConstraintInstance* c = *cur;
         ci = (hkConstraintInternal*)c->m_internal;
-        motions[0] = &((hkEntity*)ci->m_unk04[0])->m_motion;
-        motions[1] = &((hkEntity*)ci->m_unk04[1])->m_motion;
+        motions[0] = hkMot((hkEntity*)ci->m_unk04[0]);
+        motions[1] = hkMot((hkEntity*)ci->m_unk04[1]);
         int area = (u8)c->m_priority == 4;
         in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[0])->m_solverData);
         in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[1])->m_solverData);

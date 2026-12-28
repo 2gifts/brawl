@@ -6,6 +6,8 @@
 #define SO_EVENT_PRESENTER_MGR_FIRST
 // MATCH-ONLY: the event unit records have a destructor, so the manager builds the array through __construct_array.
 #define WN_EVENT_UNIT_DTOR_INLINE
+// MATCH-ONLY: a declared destructor on the fixed instance manager gives create() the original registers.
+#define SO_INSTANCE_MANAGER_FIXED_DTOR_DECLARED
 #include <so/so_dispose_instance_manager.h>
 #include <so/event/so_event_system.h>
 #include <nw4r/g3d/g3d_obj.h>

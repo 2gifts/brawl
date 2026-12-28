@@ -1,20 +1,21 @@
 #pragma force_active off
-#define SO_ARRAY_LIST_CTOR_FLAG // the Pikmin troops manager calls this copy with the ignored argument (so/so_array.h)
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
+
 class wnPikminPikmin;
-#include <new>
 
-typedef wnPikminPikmin* VelaElm;
-typedef soArrayVector<VelaElm, 10> VelaVec;
+// MATCH-ONLY: as SO_ARRAY_VECTOR_CTOR_UNIT, for the constructor that takes an int (the Pikmin troops manager calls it).
+template <>
+class soArrayVector<wnPikminPikmin*, 10> : public soArrayVectorCtorUnitBase, public soArrayVectorCtorUnitCalc {
+    s32 m_topIndex : sizeof(bit_width<10>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<10>) + 1;
+    s32 m_size : sizeof(bit_width<10>) + 1;
+    u32 m_isFull : 1;
+    wnPikminPikmin* m_elements[10];
 
-// The flag constructor (the argument is not used).
-template <class T, s32 C>
-soArrayVector<T, C>::soArrayVector(int) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
+public:
+    soArrayVector(int flag);
+    virtual void unitKey();
+    virtual ~soArrayVector();
+};
 
-// MATCH-ONLY: constructing the vector forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaVec(0); }
-void vela_b(void* p) { new (p) VelaVec(1, 0); }
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+soArrayVector<wnPikminPikmin*, 10>::soArrayVector(int) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }

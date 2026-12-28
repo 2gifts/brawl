@@ -33,7 +33,7 @@ extern "C" grCollisionJoint* getJoint__11grCollisionFUl(grCollision* collision, 
 // The componentwise minimum and maximum of two pairs, written to out (min first, then max).
 // BYTES: paired-single asm, see mt/mt_ps_minmax.h.
 static inline void mergeBounds(register Vec2f* outMin, register Vec2f* outMax, register const Vec2f* minB, register const Vec2f* maxB) {
-    register float a, b, c, d, diffMin, diffMax, resMin, resMax;
+    register float a, b, c, d, diffMax, diffMin, resMin, resMax;
     // clang-format off
     asm {
         psq_l a, 0(outMin), 0, 0
@@ -50,6 +50,9 @@ static inline void mergeBounds(register Vec2f* outMin, register Vec2f* outMax, r
     // clang-format on
 }
 
+static inline float segLength(clSegment2D& s) {
+    return (s.m_p1Pos - s.m_p0Pos).length();
+}
 static inline bool segmentsEqual(const clSegment2D& a, const clSegment2D& b) {
     return a.m_p0Pos.m_x == b.m_p0Pos.m_x && a.m_p0Pos.m_y == b.m_p0Pos.m_y && a.m_p1Pos.m_x == b.m_p1Pos.m_x &&
            a.m_p1Pos.m_y == b.m_p1Pos.m_y;
@@ -80,21 +83,21 @@ bool grCollCollection::addSegment(grCollision* collision) {
                     u16 attr = *(u16*)((char*)line + 0x10);
                     if ((attr & m_unk10) == 0 && (line->m_unkE & categoryBits) != 0) {
                         grCollSegmentEx segment;
-                        clSegment2D trace;
-                        collision->getSegmentTrace1(&segment, &trace, line, jointLineId | index);
-                        if ((segment.m_segment.m_p1Pos - segment.m_segment.m_p0Pos).length() < 0.01f) {
+                        grCollSegmentEx trace;
+                        collision->getSegmentTrace1(&segment, &trace.m_segment, line, jointLineId | index);
+                        if (segLength(segment.m_segment) < 0.01f) {
                             continue;
                         }
                         {
-                            bool hit;
-                            if (!segmentsDiffer(segment.m_segment, trace)) {
+                            bool differ = segmentsDiffer(segment.m_segment, trace.m_segment);
+                            bool hit = false;
+                            if (!differ) {
                                 hit = m_aabb.checkIntersect(segment.m_segment);
                             } else {
-                                hit = false;
                                 clAABBox2D sweep;
                                 clAABBox2D traceBox;
                                 segmentBounds(&segment.m_segment, (Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3);
-                                segmentBounds(&trace, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
+                                segmentBounds(&trace.m_segment, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
                                 mergeBounds((Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
                                 if (m_aabb.checkIntersect1(sweep)) {
                                     hit = true;

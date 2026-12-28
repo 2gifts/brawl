@@ -1,12 +1,14 @@
 #pragma force_active off
-#include <so/so_array.h>
-#include <new>
 class acAnimCmdConv;
+// MATCH-ONLY: stand-in whose first virtual is defined nowhere, so the vtable stays external.
+template <class T>
+class soArrayNull;
+template <>
+class soArrayNull<const acAnimCmdConv*> {
+public:
+    soArrayNull();
+    virtual void unitKey();
+    virtual ~soArrayNull();
+};
 
-typedef const acAnimCmdConv* Elm;
-typedef soArrayNull<Elm> Obj;
-
-// MATCH-ONLY: constructing the object forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_use(void* p) { new (p) Obj(); }
-#pragma dont_inline reset
+soArrayNull<const acAnimCmdConv*>::~soArrayNull() { }

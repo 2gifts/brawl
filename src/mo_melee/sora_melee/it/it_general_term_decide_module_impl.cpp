@@ -36,6 +36,10 @@ itGeneralTermDisideModuleImpl* itGeneralTermDisideModuleImpl::getInstance() {
 
 itGeneralTermDisideModuleImpl::~itGeneralTermDisideModuleImpl() { }
 
+static inline bool isOverGround(soGroundModule* ground, float distance, Vec3f* pos) {
+    return ground->getDistanceFromUnderGrCol(distance, pos, 1) >= 0.0f;
+}
+
 bool itGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm* term,
                                                       soModuleAccesser* moduleAccesser, u32* returnWord,
                                                       soGeneralTermCache* cache) {
@@ -121,7 +125,7 @@ bool itGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
             }
             isOk = ground->isCliffOverPos(reinterpret_cast<Vec2f*>(&pos), lr, 0);
         }
-        bool isGround = isOk && ground->getDistanceFromUnderGrCol(distance, &pos, 1) >= 0.0f;
+        bool isGround = isOk && isOverGround(ground, distance, &pos);
         return isGround || !isOk;
     }
     case 10009: {

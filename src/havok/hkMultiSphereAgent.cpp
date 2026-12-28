@@ -262,6 +262,7 @@ void hkMultiSphereAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, 
 }
 
 void hkMultiSphereAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* target) {
+    int i;
     HK_TIMER_BEGIN("MultiSphere");
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA.m_shape;
     hkMotionState motion;
@@ -272,7 +273,7 @@ void hkMultiSphereAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
     childBody.m_motion = (hkMotion*)childMotion;
     int typeB = bodyB.m_shape->getType();
     const hkVector4* spheres = shape->m_spheres;
-    for (int i = 0; i < shape->m_numSpheres; i++) {
+    for (i = 0; i < shape->m_numSpheres; i++) {
         const hkVector4& s = spheres[i];
         hkVector4 center;
         center._setRotatedDir(motion.m_transform.m_rotation, s);
@@ -329,9 +330,8 @@ void hkMultiSphereAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody&
     hkCdBody childBody(&bodyA);
     childBody.m_motion = (hkMotion*)childMotion;
     int typeB = bodyB.m_shape->getType();
-    const hkVector4* spheres = shape->m_spheres;
     for (int i = 0; i < shape->m_numSpheres; i++) {
-        const hkVector4& s = spheres[i];
+        const hkVector4& s = shape->m_spheres[i];
         hkVector4 center;
         center._setRotatedDir(motion.m_transform.m_rotation, s);
         const hkVector4& pos = ((const hkMotionState*)bodyA.m_motion)->m_transform.m_translation;
@@ -511,10 +511,10 @@ void hkMultiSphereTriangleAgent::getClosestPoints(const hkCdBody& a, const hkCdB
 
 void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
     HK_MONITOR_TIMER_COMMAND(lbl_8040FF18);
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    hkVector4 triVertices[3];
     const hkVector4* triVerts = &triB->m_vertexA;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
     hkVector4Util::transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;
@@ -546,15 +546,14 @@ void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const
 // The pair penetrates when some sphere of A is closer to the triangle B (in world space) than the sum of the radii;
 // the first such sphere reports it. No timer bracket.
 void hkMultiSphereTriangleAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
-    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    const hkVector4* triVerts = &triB->m_vertexA;
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.getShape();
     hkVector4 triVertices[3];
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
-    hkVector4Util::transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkMultiSphereShape* msA = static_cast<const hkMultiSphereShape*>(a.getShape());
+    hkVector4Util::transformPoints(b.getTransform(), triB->getVertices(), 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;
     hkVector4 worldSpheres[8];
-    hkVector4Util::transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkVector4Util::transformPoints(a.getTransform(), localSpheres, numSpheres, worldSpheres);
     hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
     event.m_cdBodyA = &a;
     event.m_cdBodyB = &b;
@@ -612,7 +611,20 @@ extern "C" char lbl_8059EF90[3]; // "Et"
 #pragma push
 #pragma inline_max_auto_size(2000)
 void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_80486EA0);
+    {
+        char* end;
+        char* limit;
+        hkMonitorStream* mStream;
+        mStream = &hkMonitorStream::getInstance();
+        limit = mStream->unkC;
+        end = mStream->unk4;
+        if (hkBool(end < limit)) {
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
+            h->m_name = lbl_80486EA0;
+            h->m_time = hkMonitorStream_getTicks();
+            mStream->unk4 = (char*)(h + 1);
+        }
+    }
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
     const hkVector4* triVerts = &triB->m_vertexA;
     hkVector4 triVertices[3];
@@ -647,7 +659,20 @@ void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdB
             m_contactPointId[i] = 0xFFFF;
         }
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EF90);
+    {
+        char* end;
+        char* limit;
+        hkMonitorStream* mStream;
+        mStream = &hkMonitorStream::getInstance();
+        limit = mStream->unkC;
+        end = mStream->unk4;
+        if (hkBool(end < limit)) {
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
+            h->m_name = lbl_8059EF90;
+            h->m_time = hkMonitorStream_getTicks();
+            mStream->unk4 = (char*)(h + 1);
+        }
+    }
 }
 #pragma pop
 

@@ -812,6 +812,19 @@ void muSelCharTask::faceIconMain() {
 }
 
 // Puts the pictures of the characters of the list on their places.
+#pragma push
+#pragma opt_common_subs off
+static inline int getReferState(int selchKind) {
+    int referred = isCharRefered__6muMenuFiii(exchangeMuSelchkindToMuCharKind__6muMenuFiii(selchKind));
+    int state = 1;
+    if (referred != 0) {
+        state = 2;
+    }
+    return state;
+}
+
+#pragma push
+#pragma opt_lifetimes off
 void muSelCharTask::dispFaceIcon() {
     int num = m_charListNum;
     MuObject* base = m_objs[11];
@@ -820,8 +833,10 @@ void muSelCharTask::dispFaceIcon() {
     nw4r::g3d::ScnMdlExpand* expand = m_expands[1];
     m_scnGroup->Insert(m_scnGroup->sceneItemsCount, expand);
     float size = getFaceSize() + 1;
-    for (int i = 0; i < num; i++) {
-        int kind = m_charList[i];
+    int i;
+    int kind;
+    for (i = 0; i < num; i++) {
+        kind = m_charList[i];
         float frame;
         switch (kind) {
         case 14:
@@ -842,10 +857,7 @@ void muSelCharTask::dispFaceIcon() {
         object->setFrameNode(size);
         expand->PushBack(object->m_sceneModel, node);
         if (kind != 0x29) {
-            int state = 1;
-            if (isCharRefered__6muMenuFiii(exchangeMuSelchkindToMuCharKind__6muMenuFiii(kind))) {
-                state = 2;
-            }
+            int state = getReferState(kind);
             if (state != 2) {
                 object = m_objs[112 + i];
                 object->setFrameNode(size);
@@ -857,6 +869,8 @@ void muSelCharTask::dispFaceIcon() {
         setFaceIconMotion(i, 1);
     }
 }
+#pragma pop
+#pragma pop
 
 // Marks a character as seen and takes the "not seen" picture off its icon.
 void muSelCharTask::setReferFlag(int selchKind) {
@@ -1421,6 +1435,8 @@ static const int sKumiteMsgs[] = { 9, 10, 11, 12, 13, 14 };
 
 // The rule button of the Multi-Man Brawl and the name of its kind. It cannot be touched on a Wi-Fi machine that does not
 // choose the rules.
+#pragma push
+#pragma opt_dead_assignments off
 void muSelCharTask::appearKumiteRule() {
     int type = m_kumiteType;
     int motion = 0;
@@ -1433,6 +1449,7 @@ void muSelCharTask::appearKumiteRule() {
     object->changeAnimN(2, 1, true, false);
     m_scnGroup->Insert(m_scnGroup->sceneItemsCount, object->m_sceneModel);
 }
+#pragma pop
 
 void muSelCharTask::clickKumiteRule() {
     m_objs[Obj_KumiteRule]->changeAnimN(3, 1, true, false);

@@ -212,9 +212,17 @@ static inline bool isPushed(const IfPhoto* photo, u32 mask) {
     return (pad.m_pressed & mask) != 0;
 }
 
+static inline int getTriggerControllerType(const IfPhoto* photo) {
+    gfPadStatus status;
+    g_gfPadSystem->getSysPadStatus(photo->m_padNo, &status);
+    gfPadStatus copy = status;
+    IfPhotoPad pad(*(IfPhotoPad*)&copy);
+    return pad.m_controllerType;
+}
+
 bool IfPhoto::isTriggerPushed(int trigger) {
     u32 mask;
-    int type = getControllerType(this);
+    int type = getTriggerControllerType(this);
     if (type == 4) {
         mask = 0;
     } else {
@@ -689,6 +697,28 @@ static inline void showHelp(IfPhoto* photo, bool isShown) {
 
 // The message below has the name of the function.
 // Writes who paused into the window and shows if a photo can be saved.
+// The camera step's inline copy of getMediaState (the shift of the free size is already folded there).
+static inline void getMediaStateInline(IfSnapSaveMedia* media, int kind) {
+    int status;
+    u32 size;
+    if (kind == 0) {
+        size = 0x1000000;
+        status = 0;
+    } else {
+        status = 1;
+    }
+    switch (status) {
+    case 0:
+        size = 0x1000000 >> 17;
+        status = 0;
+        break;
+    }
+    media->m_status = status;
+    media->m_free = size;
+}
+
+#pragma push
+#pragma opt_propagation off
 void IfPhoto::photoStepCameraMoveInit(IfPhoto* photo) {
     char text[0x10];
     char message[0x30];
@@ -707,8 +737,8 @@ void IfPhoto::photoStepCameraMoveInit(IfPhoto* photo) {
     }
     halfToFull__7MessageFPcPCc(message, text);
     photo->m_msg->printf(0, message);
-    photo->getMediaState(&photo->m_media[1], 1);
-    photo->getMediaState(&photo->m_media[0], 0);
+    getMediaStateInline(&photo->m_media[1], 1);
+    getMediaStateInline(&photo->m_media[0], 0);
     float frame;
     if (photo->getSaveEnable(&photo->m_media[0], 1) || photo->getSaveEnable(&photo->m_media[1], 1)) {
         frame = 0.0f;
@@ -716,6 +746,8 @@ void IfPhoto::photoStepCameraMoveInit(IfPhoto* photo) {
         frame = 1.0f;
     }
     photo->m_objects[0]->setFrameVisible(frame);
-    showHelp(photo, photo->m_isHelpShown);
+    bool shown = photo->m_isHelpShown;
+    showHelp(photo, shown);
     photo->m_inputWait = 30;
 }
+#pragma pop

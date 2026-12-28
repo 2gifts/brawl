@@ -183,12 +183,13 @@ static inline bool isGroundShapeAttachable(soGroundShapeImpl* shape, int mask, g
     return touching;
 }
 
+template <class A> static inline soGroundShapeImpl& getShapeL(A& a, int i) { return a.at(i); }
 void soGroundModuleImpl::setup(void* p0, int taskId, u8 p2) {
     int count = m_groundShapeArray->size();
     for (int i = 0; i < count; i++) {
         grCollStatusEventReceiver* receiver = this;
         soHeapModule* heap = &m_moduleAccesser->getHeapModule();
-        soGroundShapeImpl* shape = &m_groundShapeArray->at(i);
+        soGroundShapeImpl* shape = &getShapeL(*m_groundShapeArray, i);
         shape->setup(taskId, ((soGroundShapeData**)((void**)p0)[0])[i], heap->getInstanceHeap(), p2, receiver);
     }
 }
@@ -481,6 +482,7 @@ bool soGroundModuleImpl::isReferenceModelNode() {
     return false;
 }
 
+static inline void setShapeSpeed(soGroundShapeImpl& shape, soModuleAccesser* const& acc) { Vec2f speed(acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8))); shape.setSpeed(&speed); }
 void soGroundModuleImpl::setCorrect(soGroundShapeImpl::CorrectKind correct, u32 index) {
     u32 kind = correct;
     if (kind != soGroundShapeImpl::Correct_Keep) {
@@ -494,7 +496,7 @@ void soGroundModuleImpl::setCorrect(soGroundShapeImpl::CorrectKind correct, u32 
         if (m_applied == true && prevCorrect == soGroundShapeImpl::Correct_None && kind != soGroundShapeImpl::Correct_None) {
             m_moduleAccesser->m_stageObject->updateNodeSRT();
             soGroundShapeImpl& shape = m_groundShapeArray->at(index);
-            shape.setSpeed(&Vec2f(m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8))));
+            setShapeSpeed(shape, m_moduleAccesser);
             soGroundShapeOperator* op = getShapeOperator(shape.m_correctKind);
             op->setting(&shape, m_moduleAccesser);
             op->update(&shape, m_moduleAccesser, 1);

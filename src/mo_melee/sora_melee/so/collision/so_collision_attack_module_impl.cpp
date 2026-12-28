@@ -1,3 +1,4 @@
+#define SO_COLLISION_ATTACK_MODULE_PURE
 #define SO_EVENT_PRESENTER_LOOKUP_RESULT
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_COLLISION_CTOR_DTOR
@@ -33,6 +34,8 @@ void fn_27_41244(soGeneralFlag<bool> flag, acAnimCmd* command, soCollisionAttack
 void soCollisionSetLogLife(soCollision* collision, soCollisionLog* log, int life, u32 groupIndex);
 void soCollisionResetLogTaskId(soCollision* collision, soCollisionLog* log, u32 groupIndex);
 
+inline soCollisionAttackModule::~soCollisionAttackModule() { }
+
 soCollisionAttackModuleImpl::soCollisionAttackModuleImpl(soModuleAccesser* moduleAccesser, int taskId, gfTask::Category taskCategory,
                                                          soArray<soCollisionAttackPart>* collisionAttackPart, soArray<soCollisionGroup>* collisionGroupArray,
                                                          soArray<soCollisionAttackAbsolute>* collisionAttackAbsoluteArray, soEventObserverRegistrationDesc* registrationDesc, bool unk8) :
@@ -60,17 +63,6 @@ soCollisionAttackModuleImpl::soCollisionAttackModuleImpl(soModuleAccesser* modul
     unk9c_5 = unk8;
 }
 
-soCollisionAttackModule::~soCollisionAttackModule() { }
-
-// TODO: clean up, give variables real names
-namespace jj_39928 {
-extern "C" void* fn_27_39928(void* p, s32 n) {
-    if (p != nullptr && n > 0) {
-        operator delete(p);
-    }
-    return p;
-}
-}
 
 soCollisionAttackModuleImpl::~soCollisionAttackModuleImpl() { }
 
@@ -170,7 +162,7 @@ struct Inner { char pad[4]; void* value; };
 struct Context { char pad[0xd8]; Inner* inner; };
 class soCollisionAttackModuleImpl {
 public:
- virtual ~soCollisionAttackModuleImpl(); virtual void fn_27_39AA4(); virtual void deactivate__27soCollisionAttackModuleImplFv(); virtual void begin__27soCollisionAttackModuleImplFv(); virtual void clearAll__27soCollisionAttackModuleImplFv(); virtual void clear__27soCollisionAttackModuleImplFUl(); virtual void sleep__27soCollisionAttackModuleImplFb(); virtual void fn_27_39EF4(); virtual void set__27soCollisionAttackModuleImplFUlUl(int, int);
+ virtual ~soCollisionAttackModuleImpl(); virtual void fn_27_39AA4(); virtual void deactivate__27soCollisionAttackModuleImplFv(); virtual void begin__27soCollisionAttackModuleImplFv(); virtual void clearAll__27soCollisionAttackModuleImplFv(); virtual void clear__27soCollisionAttackModuleImplFUl(); virtual void sleep__27soCollisionAttackModuleImplFb(); virtual void set__27soCollisionAttackModuleImplFUlUlP21soCollisionAttackData(); virtual void set__27soCollisionAttackModuleImplFUlUl(int, int);
  char pad04[0x24]; Context* context; char pad2c[4]; Object_vptr_0* array; char pad34[0x2c]; float value; char pad64[4]; char work[0x13]; unsigned char flag; char pad7c[0x20]; unsigned int flags;
 };
 extern "C" unsigned int allocateCollision__11soCollisionFUlbUl(void*, int, unsigned int, int);
@@ -178,7 +170,7 @@ extern "C" void* getCollision__11soCollisionCFUlUl(void*, int, int);
 extern "C" void resetStatus__21soCollisionAttackPartFv(Elem*);
 extern "C" void set__21soCollisionAttackPartFP12newCollision(Elem*, void*);
 extern "C" void initPos__21soCollisionAttackPartFP13soModelModuleP12newCollisionf(Elem*, void*, void*, float);
-extern "C" void fn_27_39EF4(soCollisionAttackModuleImpl* self, int index, int arg, Data* data) {
+extern "C" void set__27soCollisionAttackModuleImplFUlUlP21soCollisionAttackData(soCollisionAttackModuleImpl* self, int index, int arg, Data* data) {
  void* result;
  if (allocateCollision__11soCollisionFUlbUl(self->work, index, data->tail[3] >> 31, arg) == 1) {
   if (self->array->slot1(index)->active != 0) resetStatus__21soCollisionAttackPartFv(self->array->slot1(index));
@@ -391,7 +383,7 @@ struct Object {
     Interface* interface;
 };
 
-extern "C" unsigned int fn_27_3A960(const Object* object) {
+extern "C" unsigned int getGroup__27soCollisionAttackModuleImplFUl(const Object* object) {
     return object->interface->get()->value;
 }
 }
@@ -443,7 +435,6 @@ void soCollisionAttackModuleImpl::setReactionAdd(u32 index, int reactionAdd, boo
 
 // TODO: clean up, give variables real names
 namespace jj_3ABC8 {
-extern const float lbl_27_rodata_498;
 
 class Object_vptr_0 {
 public:
@@ -480,8 +471,8 @@ struct Object {
     float factor;
 };
 
-extern "C" float fn_27_3ABC8(const Object* self) {
-    float scale = lbl_27_rodata_498;
+extern "C" float getReactionMul__27soCollisionAttackModuleImplFUl(const Object* self) {
+    float scale = 1.0f;
     Object_vptr_0* module = self->owner->modules->module;
     scale *= module->slot13();
     return scale * self->factor;
@@ -540,7 +531,7 @@ struct Work {
 
 extern "C" ObjC* getCollision__11soCollisionCFUlUl(void*, unsigned int, unsigned int);
 
-extern "C" Vec3 fn_27_3AC30(
+extern "C" Vec3 getCenterPos__27soCollisionAttackModuleImplFUlb(
     Work* arg1, unsigned int arg2, unsigned int arg3)
 {
     if (arg3 == 1U) {
@@ -625,7 +616,7 @@ struct Object {
 
 extern "C" void soCollisionAddAbsolute__FP11soCollisionUlPv(void*, void*, void*);
 
-extern "C" void fn_27_3AF7C(
+extern "C" void hitAbsolute__27soCollisionAttackModuleImplFUlP5Vec3fiii(
     Object* self,
     int index,
     const Vec3* position,
@@ -683,7 +674,7 @@ public:
     virtual void clearAll__27soCollisionAttackModuleImplFv();
     virtual void clear__27soCollisionAttackModuleImplFUl();
     virtual void sleep__27soCollisionAttackModuleImplFb();
-    virtual void fn_27_39EF4();
+    virtual void set__27soCollisionAttackModuleImplFUlUlP21soCollisionAttackData();
     virtual void set__27soCollisionAttackModuleImplFUlUl();
     virtual s32 fn_27_3A270();
 };
@@ -700,7 +691,7 @@ public:
     virtual void slot8();
     virtual void slot9();
 };
-extern "C" void fn_27_3B1A8(void* self, void* vec1, s32 index, void* vec2, float f0, float f1) {
+extern "C" void update__27soCollisionAttackModuleImplFP5Vec2fff13SituationKindP5Vec2f(void* self, void* vec1, s32 index, void* vec2, float f0, float f1) {
     unsigned char* base = (unsigned char*)self;
     u32 flags = *(u32*)(base + 0x9c);
     if (((flags >> 29) & 1) == 1) {
@@ -905,10 +896,10 @@ public:
     virtual void clearAll__27soCollisionAttackModuleImplFv();
     virtual void clear__27soCollisionAttackModuleImplFUl();
     virtual void sleep__27soCollisionAttackModuleImplFb();
-    virtual void fn_27_39EF4();
+    virtual void set__27soCollisionAttackModuleImplFUlUlP21soCollisionAttackData();
     virtual void set__27soCollisionAttackModuleImplFUlUl();
     virtual void fn_27_3A270();
-    virtual void fn_27_3AF7C();
+    virtual void hitAbsolute__27soCollisionAttackModuleImplFUlP5Vec3fiii();
     virtual void hitAbsolute__27soCollisionAttackModuleImplFUliiii();
     virtual void hitAbsolute__27soCollisionAttackModuleImplFUlPCciii();
     virtual void setWhole__27soCollisionAttackModuleImplFUlb();
@@ -925,18 +916,18 @@ public:
     virtual void setNode__27soCollisionAttackModuleImplFUli();
     virtual void fn_27_3A75C();
     virtual float getPower(u8 index, u8 unk);
-    virtual void fn_27_3A960();
+    virtual void getGroup__27soCollisionAttackModuleImplFUl();
     virtual void getReactionEffect__27soCollisionAttackModuleImplFUlb();
     virtual void setReactionEffect__27soCollisionAttackModuleImplFUlib();
     virtual void getReactionFix__27soCollisionAttackModuleImplFUlb();
     virtual void setReactionFix__27soCollisionAttackModuleImplFUlib();
     virtual void getReactionAdd__27soCollisionAttackModuleImplFUlb();
     virtual void setReactionAdd__27soCollisionAttackModuleImplFUlib();
-    virtual void fn_27_3ABC8();
+    virtual void getReactionMul__27soCollisionAttackModuleImplFUl();
     virtual void setPosX__27soCollisionAttackModuleImplFUlf();
     virtual void getPosX__27soCollisionAttackModuleImplFUlb();
     virtual float getPosX();
-    virtual void fn_27_3AC30();
+    virtual void getCenterPos__27soCollisionAttackModuleImplFUlb();
     virtual void getSpeedX__27soCollisionAttackModuleImplFv();
     virtual void getSpeed__27soCollisionAttackModuleImplFv();
     virtual void setSpeed__27soCollisionAttackModuleImplFP5Vec2f();
@@ -953,7 +944,7 @@ public:
     virtual void setReactionMul__27soCollisionAttackModuleImplFf();
     virtual void getLr__27soCollisionAttackModuleImplFv();
     virtual void getPartSize__27soCollisionAttackModuleImplFv();
-    virtual void fn_27_3B1A8();
+    virtual void update__27soCollisionAttackModuleImplFP5Vec2fff13SituationKindP5Vec2f();
     virtual void fn_27_3B3DC();
     virtual void check__27soCollisionAttackModuleImplFv();
     virtual void refLogGroup__27soCollisionAttackModuleImplFUlUl();
@@ -986,12 +977,11 @@ struct Entry {
 };
 
 extern "C" {
-extern float lbl_27_rodata_498;
 void* getCollisionAttackModule__23soExternalValueAccesserFP11StageObject(void*);
 void* getGlowModule__23soExternalValueAccesserFP11StageObject(void*);
 float getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(void* accesser, u32 id, u32 index);
 
-int fn_27_3BAFC(soCollisionAttackModuleImpl* self, Access* accesser, void* task,
+int checkRebound__27soCollisionAttackModuleImplFP16soModuleAccesserP11StageObjectPC14soCollisionLogfPfPf(soCollisionAttackModuleImpl* self, Access* accesser, void* task,
                 Entry* entry, float* out1, float* out2, float value)
 {
     soCollisionAttackModuleImpl* attack = (soCollisionAttackModuleImpl*)getCollisionAttackModule__23soExternalValueAccesserFP11StageObject(task);
@@ -1836,7 +1826,7 @@ struct Params {
     u32 flags;
 };
 
-extern "C" void fn_27_40784(Mod* self, int a1, int a2, Params* p) {
+extern "C" void notifyEventChangeStatus__27soCollisionAttackModuleImplFiiPC12soStatusDataP16soModuleAccesser(Mod* self, int a1, int a2, Params* p) {
     self->m2C->v5(-1);
     u32 flags = p->flags;
     self->m98 = -1;

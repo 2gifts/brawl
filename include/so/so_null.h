@@ -60,7 +60,12 @@ public:
 #else
     soNullable(bool isNull) { m_isNull = isNull; }
 #endif
+#ifdef SO_NULLABLE_EXTERN_ISNULL
+    // MATCH-ONLY: the body and soNullable's table belong to another object.
+    virtual bool isNull() const;
+#else
     virtual bool isNull() const { return m_isNull; }
+#endif
     void setNull(bool is_null) { m_isNull = is_null; }
 
     bool m_isNull;

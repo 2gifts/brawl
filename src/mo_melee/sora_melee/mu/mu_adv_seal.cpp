@@ -1538,18 +1538,21 @@ void muAdvSealTask::set_info_anm(int idx) {
     4.0f; // MATCH-ONLY: makes no code. The original has this constant before the ones of the next functions.
 }
 
+static inline void muSealSetEffectHidden(ecMgr* ec, u32 effect, int hidden) {
+    nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, effect);
+    if (obj != NULL) {
+        setScnObjHidden(obj, hidden);
+    }
+}
+
 void muAdvSealTask::start_result(int state) {
-    nw4r::g3d::ScnMdlSimple* obj;
     ecMgr* ec = g_ecMgr;
     m_resultState = static_cast<u8>(state);
     switch (m_resultState) {
     case 3: {
         unk1AF2A = 0;
         unk1AF29 = 0;
-        obj = fn_800607C8(ec, m_winMount.m_effect16940);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
+        muSealSetEffectHidden(ec, m_winMount.m_effect16940, 1);
         unk1AF18 = IfSnapSaveTask::create(&unk1AF1C, &unk674, unk1AF20, unk1AF24, 0x7C, Heaps::MenuInstance, Heaps::MenuResource, static_cast<Heaps::HeapType>(0xFF));
         g_gfSceneRoot->add(gfSceneRoot::Layer_Info, static_cast<nw4r::g3d::ScnMdl*>(static_cast<nw4r::g3d::ScnObj*>(unk1AF24)));
         break;
@@ -1560,10 +1563,7 @@ void muAdvSealTask::start_result(int state) {
         case 2:
             m_infoAnmState = 3;
             ec->setMdlAnmIdx(s_sealTask->m_effect1AF94, 3, 1);
-            obj = fn_800607C8(ec, m_effect1AFA4);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 0);
-            }
+            muSealSetEffectHidden(ec, m_effect1AFA4, 0);
             m_resultState = 2;
             effect = m_effect1AFA4;
             m_savedSortKind = s_sealTask->m_winList.m_sortKind;
@@ -1571,15 +1571,9 @@ void muAdvSealTask::start_result(int state) {
             unk1AF2A = 0;
             break;
         case 1: {
-            obj = fn_800607C8(ec, m_effect1AFDC);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 0);
-            }
+            muSealSetEffectHidden(ec, m_effect1AFDC, 0);
             if (m_padKind == 0) {
-                obj = fn_800607C8(ec, m_effect1AFE8);
-                if (obj != NULL) {
-                    setScnObjHidden(obj, 0);
-                }
+                muSealSetEffectHidden(ec, m_effect1AFE8, 0);
                 setMuObjHidden(m_modelPtr2[1], 0);
             }
             m_resultState = 1;
@@ -1629,33 +1623,15 @@ void muAdvSealTask::start_result(int state) {
         ec->setMdlFrame(effect, state == 2 ? 2.0f : static_cast<float>(unk1AF29), 0x10);
         for (u32 i = 0; i < 12; i++) {
             ec->setParent(m_effect1AFA8[i], effect, "pos00", false);
-            obj = fn_800607C8(ec, m_effect1AFA8[i]);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 1);
-            }
+            muSealSetEffectHidden(ec, m_effect1AFA8[i], 1);
         }
-        obj = fn_800607C8(ec, m_effect1AFE0);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
-        obj = fn_800607C8(ec, m_effect1AFE4);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
+        muSealSetEffectHidden(ec, m_effect1AFE0, 1);
+        muSealSetEffectHidden(ec, m_effect1AFE4, 1);
         ec->setParent(m_effect1AFD8, effect, "pos00", false);
-        obj = fn_800607C8(ec, m_effect1AFD8);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 0);
-        }
+        muSealSetEffectHidden(ec, m_effect1AFD8, 0);
         ec->setParent(m_effect1AFE0, effect, "pos01", false);
-        obj = fn_800607C8(ec, m_winList.m_effect3D9C);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
-        obj = fn_800607C8(ec, m_winList.m_effect3DA0);
-        if (obj != NULL) {
-            setScnObjHidden(obj, 1);
-        }
+        muSealSetEffectHidden(ec, m_winList.m_effect3D9C, 1);
+        muSealSetEffectHidden(ec, m_winList.m_effect3DA0, 1);
         if (unk6A6 != 0) {
             setMuObjHidden(m_modelPtr1[0], 1);
             for (int i = 0; i < 8; i++) {
@@ -2947,6 +2923,20 @@ void muAdvSealWinMount::init() {
     }
 }
 
+static inline int findRow(muSealFigureWork* figure) {
+    int num = figure->m_num;
+    for (int i = 0; i < 64; i++) {
+        if (figure->m_orderY[i] == figure->m_orderX[num - 1]) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+static inline s8 getOrder(const muSealFigureWork* figure, int idx) {
+    return figure->m_orderY[idx];
+}
+
 void muAdvSealWinMount::enter() {
     if (unk16780 < 0) {
         int cur = m_curIdx;
@@ -2963,15 +2953,7 @@ void muAdvSealWinMount::enter() {
             if (figure->m_num == 0) {
                 change_cur(1, 0, false);
             } else {
-                int row;
-                for (int i = 0; i < 64; i++) {
-                    if (figure->m_orderY[i] == figure->m_orderX[figure->m_num - 1]) {
-                        row = i;
-                        goto found;
-                    }
-                }
-                row = 0;
-            found:
+                int row = findRow(figure);
                 change_cur(row + 2, 0, false);
             }
         }
@@ -2990,21 +2972,22 @@ void muAdvSealWinMount::enter() {
         idx = -1;
     foundSlot:
         change_cur(idx + 2, 0, true);
+        muAdvSealTask* task;
         int cur = m_curIdx;
-        muAdvSealTask* task = s_sealTask;
+        task = s_sealTask;
         if (unk16780 < 0) {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            muAdvSealTask::set_info_anm((figure->m_slotFlags[figure->m_orderY[cur - 2]] & 0xF) == 0 ? 1 : 2);
+            muAdvSealTask::set_info_anm((figure->m_slotFlags[getOrder(figure, cur - 2)] & 0xF) == 0 ? 1 : 2);
         }
         {
             ecMgr* ec = g_ecMgr;
-            s8 slot = m_figures[m_curFigure].m_orderY[cur - 2];
+            s8 slot = getOrder(&m_figures[m_curFigure], cur - 2);
             unk168F2 = -1;
             ec->setMdlAnmIdx(m_sealEffect[slot], 0, 1);
         }
         {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            s8 slot = figure->m_orderY[cur - 2];
+            s8 slot = getOrder(figure, cur - 2);
             figure->m_slotFlags[slot] |= 0x80;
             s_sealTask->unk1B004 = figure->m_entries[slot].m_pos;
             figure->calcEff();
@@ -3024,7 +3007,7 @@ void muAdvSealWinMount::enter() {
         if (m_curIdx >= 2) {
             ecMgr* ec = g_ecMgr;
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            s8 slot = figure->m_orderY[m_curIdx - 2];
+            s8 slot = getOrder(figure, m_curIdx - 2);
             muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
             const muAdvSealRecord* rec = entry->m_seal;
             __typeof__(s_corners) corners = s_corners;
@@ -3451,22 +3434,7 @@ bool muAdvSealWinMount::paste_start(u32 id, bool isRandom) {
     return false;
 }
 
-int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
-    ecMgr* ec = g_ecMgr;
-    muAdvSealTask* task = s_sealTask;
-    {
-        int idx = m_curIdx - 2;
-        muSealFigureWork* figure = &m_figures[m_curFigure];
-        if ((figure->m_slotFlags[figure->m_orderY[idx]] & 0xF) == 0) {
-            muSealFigureWork* figure = &m_figures[m_curFigure];
-            s8 cur = figure->m_orderY[idx];
-            muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
-            task->m_winList.add_seal_num(entry->m_seal->m_id, 1);
-            isPeel = 0;
-        }
-    }
-    {
-        muSealFigureWork* figure = &m_figures[m_curFigure];
+static inline void sealRemoveAll(muSealFigureWork* figure, int slot) {
         if (slot >= 0) {
             int num = figure->m_num;
             int i;
@@ -3486,6 +3454,30 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
             figure->del(slot);
             figure->make_order();
         }
+}
+static inline void sealHide(ecMgr* ec, u32 h) {
+            nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, h);
+            if (obj != NULL) {
+                setScnObjHidden(obj, 1);
+            }
+}
+static inline void sealSub(Vec2f* at, const Vec2f& p, float y, Vec2f* out) { at->sub(&(p + Vec2f(0.0f, y)), out); }
+int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
+    ecMgr* ec = g_ecMgr;
+    muAdvSealTask* task = s_sealTask;
+    {
+        int idx = m_curIdx - 2;
+        muSealFigureWork* figure = &m_figures[m_curFigure];
+        if ((figure->m_slotFlags[figure->m_orderY[idx]] & 0xF) == 0) {
+            muSealFigureWork* figure = &m_figures[m_curFigure];
+            s8 cur = figure->m_orderY[idx];
+            muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
+            task->m_winList.add_seal_num(entry->m_seal->m_id, 1);
+            isPeel = 0;
+        }
+    }
+    {
+        sealRemoveAll(&m_figures[m_curFigure], slot);
     }
     m_figures[m_curFigure].make_order();
     do {
@@ -3503,12 +3495,7 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
                 break;
             }
         }
-        {
-            nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, m_sealEffect[slot]);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 1);
-            }
-        }
+        sealHide(ec, m_sealEffect[slot]);
         task->m_texMgr.un_regist(&m_texHandle[slot]);
         m_texState[slot] = 0;
     } while (0);
@@ -3531,7 +3518,7 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
         s8 cur = figure->m_orderY[i];
         muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
         Vec2f diff;
-        unk16790.sub(&(entry->m_pos + Vec2f(0.0f, entry->m_seal->m_centerY / 10.0f)), &diff);
+        sealSub(&unk16790, entry->m_pos, entry->m_seal->m_centerY / 10.0f, &diff);
         float dist = diff.lengthSq();
         if (nearDist > dist) {
             nearDist = dist;
@@ -3616,9 +3603,13 @@ void muAdvSealWinMount::finish_start() {
     m_isFinish = true;
 }
 
+static inline void sealDiff(Vec2f& from, muSealFigureStatus::Entry* entry, Vec2f& diff) {
+    from.sub(&(entry->m_pos + Vec2f(0.0f, entry->m_seal->m_centerY / 10.0f)), &diff);
+}
+
 int muAdvSealWinMount::change_player_no(int move) {
-    muAdvSealTask* task = s_sealTask;
-    ecMgr* ec = g_ecMgr;
+    ecMgr* ec = (0, g_ecMgr);
+    muAdvSealTask* task = (0, s_sealTask);
     if (task->m_padKind == 0) {
         char face[0x80];
         char name[0x80];
@@ -3663,9 +3654,11 @@ int muAdvSealWinMount::change_player_no(int move) {
     for (int i = 0; i < 64; i++) {
         task->m_texMgr.un_regist(&m_texHandle[i]);
     }
+    const muAdvSealRecord* rec;
     for (int i = 0; i < 64; i++) {
         muSealFigureWork* figure = &m_figures[m_curFigure];
-        const muAdvSealRecord* rec = (i < 0 ? NULL : &figure->m_entries[i])->m_seal;
+        muSealFigureStatus::Entry* e = (i < 0 ? NULL : &figure->m_entries[i]);
+        rec = e->m_seal;
         bool isFound;
         if (rec != NULL) {
             u32 j;
@@ -3692,7 +3685,7 @@ int muAdvSealWinMount::change_player_no(int move) {
     for (int i = 0; i < 64; i++) {
         if (m_texState[i] == 0) {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            const muAdvSealRecord* rec = (i < 0 ? NULL : &figure->m_entries[i])->m_seal;
+            rec = (i < 0 ? NULL : &figure->m_entries[i])->m_seal;
             if (rec != NULL) {
                 m_texHandle[i] = task->m_texMgr.regist(&rec->m_key);
                 m_texState[i] = 1;
@@ -3702,17 +3695,18 @@ int muAdvSealWinMount::change_player_no(int move) {
     redraw_seal();
     int cur = m_curIdx;
     if (cur >= 2) {
+        int i;
         int near = -1;
         float nearDist = 99999.9f * 99999.9f;
         {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            int i = figure->m_num - 1;
+            i = figure->m_num - 1;
             if (i >= 0) {
                 for (; i >= 0; i--) {
                     s8 slot = figure->m_orderY[i];
                     muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
                     Vec2f diff;
-                    unk16790.sub(&(entry->m_pos + Vec2f(0.0f, entry->m_seal->m_centerY / 10.0f)), &diff);
+                    sealDiff(unk16790, entry, diff);
                     float dist = diff.lengthSq();
                     if (nearDist > dist) {
                         nearDist = dist;

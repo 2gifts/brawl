@@ -597,6 +597,22 @@ void stAdventureMenuSavepoint::setSelChar() {
     }
 }
 
+static inline bool removeFrontStock() {
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (static_cast<s8>(adv->unk5FA) > 0) {
+        for (int i = 0; i < static_cast<s8>(adv->unk5FA) - 1; i++) {
+            adv->m_slots[i].m_id = adv->m_slots[i + 1].m_id;
+            adv->m_slots[i].m_value = adv->m_slots[i + 1].m_value;
+        }
+        int last = static_cast<s8>(adv->unk5FA) - 1;
+        adv->m_slots[last].m_id = -1;
+        adv->m_slots[last].m_value = 0xFF;
+        adv->unk5FA--;
+        return true;
+    }
+    return false;
+}
+
 void stAdventureMenuSavepoint::stockReset() {
     gmAdvData* advData = g_GameGlobal->m_advData;
     u8 zombieNum = 0;
@@ -611,20 +627,7 @@ void stAdventureMenuSavepoint::stockReset() {
     }
     bool removed;
     do {
-        gmAdvData* adv = g_GameGlobal->m_advData;
-        if (static_cast<s8>(adv->unk5FA) > 0) {
-            for (int i = 0; i < static_cast<s8>(adv->unk5FA) - 1; i++) {
-                adv->m_slots[i].m_id = adv->m_slots[i + 1].m_id;
-                adv->m_slots[i].m_value = adv->m_slots[i + 1].m_value;
-            }
-            int last = static_cast<s8>(adv->unk5FA) - 1;
-            adv->m_slots[last].m_id = -1;
-            adv->m_slots[last].m_value = 0xFF;
-            adv->unk5FA--;
-            removed = true;
-        } else {
-            removed = false;
-        }
+        removed = removeFrontStock();
     } while (removed);
     if (g_IfAdvMngr != NULL) {
         while (g_IfAdvMngr->removeStock(0, 0) != 0x3E) {
@@ -654,7 +657,7 @@ void stAdventureMenuSavepoint::stockReset() {
     for (int i = 0; i < 2; i++) {
         if (playerSlots[i] != 0x23) {
             for (int j = 0; j < listNum; j++) {
-                s8 kind = advData->m_charList.m_kinds[j];
+                u8 kind = advData->m_charList.m_kinds[j];
                 if (getCharKindSlot(kind) == playerSlots[i]) {
                     kinds[kindNum++] = kind;
                     break;

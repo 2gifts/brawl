@@ -346,6 +346,10 @@ void grCollConv::get_Line2_point(u16 line, s16* vtx0, s16* vtx1) {
     }
 }
 
+static inline grCollConvLineData* collConvLine(grCollConvLineData* lines, int i) {
+    return &lines[i];
+}
+
 void grCollConv::grCollConvCollMakeLine() {
     m_vtxDatas = static_cast<grCollConvVtxData*>(gfHeapManager::alloc(Heaps::StageInstance, m_vtxLen * sizeof(grCollConvVtxData)));
     m_lineDatas = static_cast<grCollConvLineData*>(gfHeapManager::alloc(Heaps::StageInstance, m_lineLen * sizeof(grCollConvLineData)));
@@ -355,7 +359,7 @@ void grCollConv::grCollConvCollMakeLine() {
         m_vtxDatas[i].m_y = s_vtxWork[i].m_y;
     }
     for (u16 i = 0; i < m_lineLen; i++) {
-        grCollConvLineData* data = &m_lineDatas[i];
+        grCollConvLineData* data = collConvLine(m_lineDatas, i);
         s16 vtx0;
         s16 vtx1;
         get_Line2_point(i, &vtx0, &vtx1);
@@ -369,20 +373,19 @@ void grCollConv::grCollConvCollMakeLine() {
         data->m_unkE = 0;
     }
     for (u16 i = 0; i < m_jointLen; i++) {
-        grCollConvJointWork* work = &s_jointWork[i];
-        m_jointDatas[i].m_vtxStart = work->m_vtxStart;
-        m_jointDatas[i].m_vtxLen = work->m_vtxLen;
-        m_jointDatas[i].m_lineStart = work->m_lineStart;
-        m_jointDatas[i].m_lineLen = work->m_lineLen;
+        m_jointDatas[i].m_vtxStart = s_jointWork[i].m_vtxStart;
+        m_jointDatas[i].m_vtxLen = s_jointWork[i].m_vtxLen;
+        m_jointDatas[i].m_lineStart = s_jointWork[i].m_lineStart;
+        m_jointDatas[i].m_lineLen = s_jointWork[i].m_lineLen;
         m_jointDatas[i].m_unk6 = 0;
         m_jointDatas[i].m_unkA = 0;
         m_jointDatas[i].m_unkE = 0;
         m_jointDatas[i].m_unk12 = 0;
-        m_jointDatas[i].m_unk14 = work->m_unkC;
-        m_jointDatas[i].m_unk18 = work->m_unk10;
-        m_jointDatas[i].m_unk1C = work->m_unk14;
-        m_jointDatas[i].m_unk20 = work->m_unk18;
-        m_jointDatas[i].m_nodeIndex = work->m_nodeIndex;
+        m_jointDatas[i].m_unk14 = s_jointWork[i].m_unkC;
+        m_jointDatas[i].m_unk18 = s_jointWork[i].m_unk10;
+        m_jointDatas[i].m_unk1C = s_jointWork[i].m_unk14;
+        m_jointDatas[i].m_unk20 = s_jointWork[i].m_unk18;
+        m_jointDatas[i].m_nodeIndex = s_jointWork[i].m_nodeIndex;
         if (m_jointDatas[i].m_nodeIndex != 0xFFFF) {
             u16 vtx = m_jointDatas[i].m_vtxStart;
             if (s_vtxWork[vtx].m_type == 4) {
@@ -395,14 +398,15 @@ void grCollConv::grCollConvCollMakeLine() {
                 m_vtxDatas[vtx + 3].m_x = 0.5f;
                 m_vtxDatas[vtx + 3].m_y = 0.5f;
             } else {
-                m_vtxDatas[vtx].m_x = s_vtxWork[vtx].m_unk10;
-                m_vtxDatas[vtx].m_y = s_vtxWork[vtx].m_unk14;
-                m_vtxDatas[vtx + 1].m_x = s_vtxWork[vtx + 1].m_unk10;
-                m_vtxDatas[vtx + 1].m_y = s_vtxWork[vtx + 1].m_unk14;
-                m_vtxDatas[vtx + 2].m_x = s_vtxWork[vtx + 2].m_unk10;
-                m_vtxDatas[vtx + 2].m_y = s_vtxWork[vtx + 2].m_unk14;
-                m_vtxDatas[vtx + 3].m_x = s_vtxWork[vtx + 3].m_unk10;
-                m_vtxDatas[vtx + 3].m_y = s_vtxWork[vtx + 3].m_unk14;
+                grCollConvVtxWork* src = &s_vtxWork[vtx];
+                m_vtxDatas[vtx].m_x = src->m_unk10;
+                m_vtxDatas[vtx].m_y = src->m_unk14;
+                m_vtxDatas[vtx + 1].m_x = src[1].m_unk10;
+                m_vtxDatas[vtx + 1].m_y = src[1].m_unk14;
+                m_vtxDatas[vtx + 2].m_x = src[2].m_unk10;
+                m_vtxDatas[vtx + 2].m_y = src[2].m_unk14;
+                m_vtxDatas[vtx + 3].m_x = src[3].m_unk10;
+                m_vtxDatas[vtx + 3].m_y = src[3].m_unk14;
             }
         }
     }

@@ -227,6 +227,12 @@ grAdventurKingStatue* grAdventurKingStatue::create(s16 mdlIndex, const char* tas
 
 grAdventurKingStatue::~grAdventurKingStatue() { }
 
+// BYTES: the unit's own copy of Vec3f::operator=.
+extern "C" Vec3f* fn_40_38C98(Vec3f* self, const Vec3f* orig) {
+    self->operator=(*orig);
+    return self;
+}
+
 static inline int kingGetNumFrame(const nw4r::g3d::ResAnmChr& anmChr) {
     return anmChr.ptr()->m_animLength;
 }

@@ -29,6 +29,7 @@ void hkMatrix4::transpose() {
 }
 
 // this = a * b. a gets transposed into a copy so each result is just a column dot a column
+static inline hkReal dot4(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
 void hkMatrix4::setMul(const hkMatrix4& a, const hkMatrix4& b) {
     // TODO: clean up (98.7: register numbering; the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
@@ -39,9 +40,9 @@ void hkMatrix4::setMul(const hkMatrix4& a, const hkMatrix4& b) {
     for (int c = 0; c < 4; c++) {
         for (int r = 0; r < 4; r++) {
             const hkVector4& av = (&aTrans.m_col0)[r];
-            const hkVector4& bv = (&b.m_col0)[c];
             hkReal* rc = &(&result.m_col0)[c].x;
-            rc[r] = av.x * bv.x + av.y * bv.y + av.z * bv.z + av.w * bv.w;
+            const hkVector4& bv = (&b.m_col0)[c];
+            rc[r] = dot4(av, bv);
         }
     }
 }

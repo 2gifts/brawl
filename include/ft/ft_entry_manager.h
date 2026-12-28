@@ -29,7 +29,7 @@ public:
     bool isValid(int entryId);
     void startSwap(Vec3f* pos, float radius, int frame);
     void endSwap(bool unk);
-#ifdef FT_ENTRY_UNIT
+#if defined(FT_ENTRY_UNIT) || defined(FT_ENTRY_MANAGER_GETTERS)
     void setSwap(bool isStart, int entryId1, int entryId2, bool unk, int frame);
     int getEntryCount() { return m_entryArrayVector.size(); }
     ftEntry* getEntry(int index) { return m_entryArrayVector.at(index); }

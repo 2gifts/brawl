@@ -2953,9 +2953,9 @@ int gfFileIO::copyToNANDCache(gfFileIORequest* request) {
     NANDFileInfo nandInfo;
     DVDFileInfo dvdInfo;
     char localized[0x80];
+    bool nandOpened = false;
     int result = 1;
     bool dvdOpened = false;
-    bool nandOpened = false;
     OSReport("gfFielIO copy file : %s\n", request->m_pFilepath);
     char* filepath = request->m_pFilepath;
     int i = strlen(filepath);
@@ -3048,18 +3048,20 @@ static inline bool nandNeedsRetry(s32 ret) {
 
 // HYPOTHESIS: writes a file to the NAND, creating it first when it does not open.
 // Writes request->m_dest (m_readLen bytes) to the NAND file named by the request, creating it when it does not exist.
+#pragma push
+#pragma opt_lifetimes off
 int gfFileIO::writeNANDFile(gfFileIORequest* request) {
     char* base = lbl_80420FC0;
     gfFileIOLock lock(&lbl_80494910.m_mutex);
     char path[0x80];
     char home[0x80];
     NANDFileInfo info;
-    char* filepath;
-    int offset;
-    int length;
     void* buffer;
-    bool isOpen;
+    int offset;
     s32 result;
+    char* filepath;
+    int length;
+    bool isOpen;
     filepath = request->m_pFilepath;
     isOpen = false;
     length = request->m_readLen;
@@ -3134,6 +3136,7 @@ end:
     }
     return result;
 }
+#pragma pop
 
 // HYPOTHESIS: the find entry as this function sizes it (frame size): 0x444 bytes, where OpenRVL's FAEntryInfo is 0x454.
 // The name offsets are FAEntryInfo's.

@@ -1,4 +1,5 @@
 #define SO_TURN_MODULE_IMPL_FULL
+#define SO_EVENT_PRESENTER_UNIT_ID_ACCESSOR
 #include <so/turn/so_turn_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/posture/so_posture_module_simple.h>
@@ -128,7 +129,7 @@ void soTurnModuleImpl::update(bool active) {
         if (m_changeLr == true && !m_moduleAccesser->getPostureModule().isRotYLrDifferentInnerLr()) {
             m_moduleAccesser->getPostureModule().setLr(-lr);
             m_lrReversed = true;
-            soInstanceManagerFullProperty<soTurnEventObserver*>* list = getObserverList();
+            soInstanceManagerFullProperty<soTurnEventObserver*>* const list = getObserverList();
             int count = list->size();
             for (int i = 0; i < count; i++) {
                 list->atIndex(i)->notifyEventTurn(m_lr, -lr, m_moduleAccesser);
@@ -142,7 +143,7 @@ void soTurnModuleImpl::update(bool active) {
         m_moduleAccesser->getPostureModule().updateRotYLr();
         if (m_changeLr == true && m_lrReversed == false) {
             m_moduleAccesser->getPostureModule().setLr(-lr);
-            soInstanceManagerFullProperty<soTurnEventObserver*>* list = getObserverList();
+            soInstanceManagerFullProperty<soTurnEventObserver*>* const list = getObserverList();
             int count = list->size();
             for (int i = 0; i < count; i++) {
                 list->atIndex(i)->notifyEventTurn(m_lr, -lr, m_moduleAccesser);

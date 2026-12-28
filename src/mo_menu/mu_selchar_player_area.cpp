@@ -454,6 +454,64 @@ void muSelCharPlayerArea::setPoke3(int poke) {
     }
 }
 
+// MATCH-ONLY: the body of changeNormalModeToWifiMode; the two wifiExit functions inline it directly.
+static inline void changeToWifiMode(muSelCharPlayerArea* self) {
+    int areaIdx;
+    muSelCharHand* hand = self->m_selCharCoin->m_hand;
+    if (hand) {
+        areaIdx = self->m_areaIdx;
+        int playerNo = hand->getPlayerNo();
+        if (playerNo != areaIdx) {
+            hand->m_selCharCoin = nullptr;
+            hand->m_scale = 0.75f;
+            hand->updateMtx();
+            muSelCharHand* newHand = self->m_selCharHand;
+            muSelCharCoin* coin = self->m_selCharCoin;
+            newHand->m_selCharCoin = coin;
+            if (!coin) {
+                newHand->m_scale = 0.75f;
+                newHand->updateMtx();
+            } else {
+                newHand->m_scale = 1.0f;
+                newHand->updateMtx();
+            }
+            self->m_selCharCoin->setHand(self->m_selCharHand);
+        }
+    }
+    self->removeSelect();
+    self->m_controllerNo = -1;
+    self->m_selCharHand->updateControllerNo();
+    self->m_selCharCoin->getCursorObj()->m_sceneModel->DetachFromParent();
+    self->unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(self->m_areaIdx);
+    self->unk434 = self->getWifiAID(&self->unk435);
+    self->dispWifiMenuSeq(self->unk420Value, self->unk434, 1);
+    {
+        int seq = self->unk420Value;
+        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+        if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640 && seq != 0) {
+            wchar_t name[6];
+            wifi->getGlobalPlayersOnamae(self->m_areaIdx, name, 0);
+            self->dispWifiFriendName(name, self->isTeamBattle(), self->m_teamColor);
+        }
+    }
+    self->unk424 = false;
+    if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640) {
+        self->addObj(0x25);
+        self->addObj(0x26);
+        self->m_objs[0x26]->changeAnimN(1, 0x10, true, false);
+        int state = sWifiDispStates[self->getWifiStateByWifiCond()];
+        if (state == 0) {
+            int selType = g_GameGlobal->m_selCharData->m_selCharType;
+            if (static_cast<u32>(selType - 13) > 2 && self->m_selCharTask->isWifiGameMaster()) {
+                state = 1;
+            }
+        }
+        self->dispWifiDispState(state);
+    }
+    self->setPlayerKind(0);
+    self->_0 = 1;
+}
+
 // MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
 #pragma inline_max_auto_size(400)
@@ -722,58 +780,7 @@ void muSelCharPlayerArea::changeEntryModeToNormalMode(int controllerNo) {
 #pragma push
 #pragma inline_max_auto_size(400)
 void muSelCharPlayerArea::changeNormalModeToWifiMode() {
-    muSelCharHand* hand = m_selCharCoin->m_hand;
-    if (hand) {
-        int areaIdx = m_areaIdx;
-        if (hand->getPlayerNo() != areaIdx) {
-            hand->m_selCharCoin = nullptr;
-            hand->m_scale = 0.75f;
-            hand->updateMtx();
-            muSelCharHand* newHand = m_selCharHand;
-            muSelCharCoin* coin = m_selCharCoin;
-            newHand->m_selCharCoin = coin;
-            if (!coin) {
-                newHand->m_scale = 0.75f;
-                newHand->updateMtx();
-            } else {
-                newHand->m_scale = 1.0f;
-                newHand->updateMtx();
-            }
-            m_selCharCoin->setHand(m_selCharHand);
-        }
-    }
-    removeSelect();
-    m_controllerNo = -1;
-    m_selCharHand->updateControllerNo();
-    m_selCharCoin->getCursorObj()->m_sceneModel->DetachFromParent();
-    unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx);
-    unk434 = getWifiAID(&unk435);
-    dispWifiMenuSeq(unk420Value, unk434, 1);
-    {
-        int seq = unk420Value;
-        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-        if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640 && seq != 0) {
-            wchar_t name[6];
-            wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
-            dispWifiFriendName(name, isTeamBattle(), m_teamColor);
-        }
-    }
-    unk424 = false;
-    if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640) {
-        addObj(0x25);
-        addObj(0x26);
-        m_objs[0x26]->changeAnimN(1, 0x10, true, false);
-        int state = sWifiDispStates[getWifiStateByWifiCond()];
-        if (state == 0) {
-            int selType = g_GameGlobal->m_selCharData->m_selCharType;
-            if (static_cast<u32>(selType - 13) > 2 && m_selCharTask->isWifiGameMaster()) {
-                state = 1;
-            }
-        }
-        dispWifiDispState(state);
-    }
-    setPlayerKind(0);
-    _0 = 1;
+    changeToWifiMode(this);
 }
 #pragma pop
 
@@ -792,7 +799,7 @@ void muSelCharPlayerArea::wifiRequestPlayerEntry(int entry) {
 #pragma inline_max_auto_size(400)
 void muSelCharPlayerArea::wifiExitPlayer() {
     g_muWifiInterfaceTask->exitNodePlayer(m_areaIdx);
-    changeNormalModeToWifiMode();
+    changeToWifiMode(this);
 }
 #pragma pop
 
@@ -816,7 +823,7 @@ void muSelCharPlayerArea::wifiCPUPlayerEntry() {
 #pragma inline_max_auto_size(400)
 void muSelCharPlayerArea::wifiExitCpuPlayer() {
     g_muWifiInterfaceTask->setCpuPlayerArea(m_areaIdx, 0);
-    changeNormalModeToWifiMode();
+    changeToWifiMode(this);
 }
 #pragma pop
 

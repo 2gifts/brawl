@@ -294,10 +294,10 @@ void scAdvMap::start() {
         m_step = 0;
         m_selMap->m_unk5E6 = true;
     }
-    m_cursor1 = 0;
-    m_scroll1 = 0;
-    m_cursor2 = 0;
-    m_scroll2 = 0;
+    s32 zero = m_cursor1 = 0;
+    m_scroll1 = zero;
+    m_cursor2 = zero;
+    m_scroll2 = zero;
     int maxScroll = g_GameGlobal->getNumName() - 4;
     int count2 = param.m_count2;
     int count1 = param.m_count1;
@@ -307,11 +307,11 @@ void scAdvMap::start() {
             m_scroll1 = maxScroll;
         }
         if (m_scroll1 < 0) {
-            m_scroll1 = 0;
+            m_scroll1 = zero;
         }
         m_cursor1 = count1 - m_scroll1;
         if (m_cursor1 < 0) {
-            m_cursor1 = 0;
+            m_cursor1 = zero;
         }
     }
     if (count2 >= 0) {
@@ -320,11 +320,11 @@ void scAdvMap::start() {
             m_scroll2 = maxScroll;
         }
         if (m_scroll2 < 0) {
-            m_scroll2 = 0;
+            m_scroll2 = zero;
         }
         m_cursor2 = count2 - m_scroll2;
         if (m_cursor2 < 0) {
-            m_cursor2 = 0;
+            m_cursor2 = zero;
         }
     }
     if (m_result != NULL) {

@@ -1,5 +1,8 @@
 // BYTES: the view offset scales its two directions in paired singles, as the camera controllers of this unit family do.
 #define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SCALE_XY_IN_PLACE
+#define MT_VEC3F_ADD_Z_FRESH
+#define MT_VEC3F_ADD_Z_FRESH_RIGHT_Z_FIRST
 #include <cm/cm_controller_fighter_target.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>

@@ -24,14 +24,6 @@
 // stTrigger::setBeltConveyorParam for the triangle belt (sora_melee, unnamed)
 
 // HYPOTHESIS: two small constant objects (an 0xFF marker with an index) that the unit's headers instantiate.
-struct stEarthMarker {
-    int m_a;
-    int m_b;
-    stEarthMarker(int a, int b) : m_a(a), m_b(b) { }
-};
-static stEarthMarker sMarkerA(0xFF, 0);
-static stEarthMarker sMarkerB(0xFF, 1);
-
 stClassInfoImpl<Stages::Earth, stEarth> stEarth::bss_loc_14;
 
 stEarth* stEarth::create() {
@@ -389,23 +381,29 @@ void grEarthHaneMizu::setPosOffsetWork(Vec3f* posOffsetWork) {
 }
 
 // The area of the belt conveyor that carries the fighters on the water of the river (a triangle that follows the stump).
+static inline void setBeltPoint(Vec2f& point, float x, float y) {
+    point.m_x = x;
+    point.m_y = y;
+}
+
+static inline void setBeltArea(stGimmickAreaData& area, float x, float y, float width, float height, gfArea::ShapeType shape) {
+    area.m_offsetPos.m_x = x;
+    area.m_offsetPos.m_y = y;
+    area.m_range.m_x = width;
+    area.m_range.m_y = height;
+    area.m_shapeType = shape;
+}
+
 void stEarth::createObjBeltConv() {
     m_beltData = new (Heaps::StageResource) stEarthBeltData;
     if (m_beltData != NULL) {
         memset(m_beltData, 0, sizeof(stEarthBeltData));
-        m_beltData->m_points[0].m_x = -175.0f;
-        m_beltData->m_points[0].m_y = 60.0f;
-        m_beltData->m_points[1].m_x = -175.0f;
-        m_beltData->m_points[1].m_y = -17.0f;
-        m_beltData->m_points[2].m_x = -24.0f;
-        m_beltData->m_points[2].m_y = -17.0f;
+        setBeltPoint(m_beltData->m_points[0], -175.0f, 60.0f);
+        setBeltPoint(m_beltData->m_points[1], -175.0f, -17.0f);
+        setBeltPoint(m_beltData->m_points[2], -24.0f, -17.0f);
         m_beltData->m_speed = 0.0f;
         m_beltData->m_isRight = true;
-        m_beltData->m_areaData.m_offsetPos.m_x = 0.0f;
-        m_beltData->m_areaData.m_offsetPos.m_y = 0.0f;
-        m_beltData->m_areaData.m_range.m_x = 0.0f;
-        m_beltData->m_areaData.m_range.m_y = 0.0f;
-        m_beltData->m_areaData.m_shapeType = static_cast<gfArea::ShapeType>(2);
+        setBeltArea(m_beltData->m_areaData, 0.0f, 0.0f, 0.0f, 0.0f, static_cast<gfArea::ShapeType>(2));
         m_triggerBelt = g_stTriggerMng->createTrigger(Gimmick::Area_BeltConveyor, -1);
         m_triggerBelt->setBeltConveyorTrigger(m_beltData);
         m_triggerBelt->setAreaSleep(true);

@@ -106,12 +106,14 @@ public:
         return false;
     }
     void notifyEventPokemonTrainerUpdate() {
+        // MATCH-ONLY: the index is declared before the list, which gives the original registers.
+        int i;
 #ifdef FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID
         soInstanceManagerFullProperty<ftEntryEventObserver*>* list = getObserverList(true);
 #else
         soInstanceManagerFullProperty<ftEntryEventObserver*>* list = getObserverList();
 #endif
-        for (int i = 0; i < (s32)list->size(); i++) {
+        for (i = 0; i < (s32)list->size(); i++) {
             list->atIndex(i)->notifyEventPokemonTrainerUpdate();
         }
     }

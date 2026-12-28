@@ -428,10 +428,13 @@ void IfPlayer::destroyModel() {
 
 // Makes the models of the HUD of one player from the HUD resource (res) and puts the stock face, dragoon part
 // and head cursor groups, the loupe and the balloon callbacks and the portrait materials in place.
+static inline void ifSetupPart(MuObject* part, MuObject*& out) {
+    part->m_modelAnim->setUpdateRate(0.0f);
+    out = part;
+}
 void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* res, nw4r::g3d::ResFile* texRes) {
     int i;
     int j;
-    int count;
     int priority;
     char animName[0x40];
     nw4r::g3d::ResMdl faceMdl;
@@ -440,7 +443,7 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
     m_scoreMode = scoreMode;
     m_teamBattle = teamBattle;
     for (i = 0; i < 39; i++, info++) {
-        count = 1;
+        int count = 1;
         if (info->m_start < info->m_end) {
             count = info->m_end - info->m_start;
         }
@@ -507,9 +510,7 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
         }
     }
     for (i = 0; i < 3; i++) {
-        MuObject* part = m_objects[46 + i];
-        part->m_modelAnim->setUpdateRate(0.0f);
-        m_dragoonParts[i].m_object = part;
+        ifSetupPart(m_objects[46 + i], m_dragoonParts[i].m_object);
     }
     faceMdl = m_objects[36]->m_sceneModel->m_resMdl;
     m_portraitRectNodeA = getNodeId(faceMdl.GetResNode("collL"));
@@ -877,17 +878,22 @@ void IfPlayer::disappear() {
     unk0_2 = false;
 }
 
+static inline void ifSetFrame(MuObject** objects, float frame) {
+    for (int i = 2; i < 6; i++) {
+        objects[i]->setFrameNode(frame);
+    }
+}
+static inline void ifSetRate(MuObject** objects, float rate) {
+    for (int i = 2; i < 6; i++) {
+        objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(rate);
+    }
+}
 void IfPlayer::updateDamageHP(u32 damage, int animate) {
-    int i;
     bool changed = unk18 != unk1C;
     if (animate) {
         if (damage != unk18) {
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->setFrameNode(50.0f);
-            }
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-            }
+            ifSetFrame(m_objects, 50.0f);
+            ifSetRate(m_objects, 1.0f);
         }
     } else if (!changed) {
         dispDamageHP(damage, 1, 0);
@@ -964,8 +970,13 @@ void IfPlayer::dispDamageHP(u32 damage, int setColor, int alt) {
     }
 }
 
+static inline void setMatColorFrame(MuObject* obj, float frame, float rate) {
+    obj->setFrameMatCol(frame);
+    obj->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(rate);
+}
 void IfPlayer::setDamageNumColor(u32 damage, int alt) {
     int perDigit;
+    int digit;
     float color;
     if (m_0x0_0) {
         // stamina rule: the digits go from white to red as the health runs out
@@ -979,30 +990,21 @@ void IfPlayer::setDamageNumColor(u32 damage, int alt) {
             color = 100.0f;
         }
     }
-    perDigit = 1;
-    if (alt != 0) {
-        perDigit = 6;
-    }
+    perDigit = alt != 0 ? 6 : 1;
     static const u8 digitTbl[3][2] = { { 3, 6 }, { 4, 12 }, { 5, 18 } };
     if (alt == 0) {
-        for (int digit = 0; digit < 3; digit++) {
-            MuObject* obj = m_objects[digitTbl[digit][0]];
-            obj->setFrameMatCol(color);
-            obj->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+        for (digit = 0; digit < 3; digit++) {
+            setMatColorFrame(m_objects[digitTbl[digit][0]], color, 0.0f);
         }
     } else {
-        for (int digit = 0; digit < 3; digit++) {
+        for (digit = 0; digit < 3; digit++) {
             u8 first = digitTbl[digit][1];
             for (int k = 0; k < perDigit; k++) {
-                MuObject* obj = m_objects[first + k];
-                obj->setFrameMatCol(0.0f);
-                obj->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+                setMatColorFrame(m_objects[first + k], 0.0f, 1.0f);
             }
         }
     }
-    MuObject* percent = m_objects[2];
-    percent->setFrameMatCol(color);
-    percent->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+    setMatColorFrame(m_objects[2], color, 0.0f);
 }
 
 void IfPlayer::updateStockCoin(int amount) {
@@ -1281,30 +1283,34 @@ static inline int isNaN(float f) {
 // while one of the two appear models plays, and the model is taken out of the locator group when it ends), damage,
 // the five stock faces (state machine of the table in if_player.cpp), the dragoon parts and the countdown that
 // removes model 49 from the HUD group.
+static inline void stockFaceMain(IfPlayer* player, int* states) {
+    for (int i = 0; i < 5; i++) {
+        int state = states[i];
+        if (s_stockFaceFuncTbl[state].m_main != NULL) {
+            states[i] = s_stockFaceFuncTbl[state].m_main(i, player);
+        }
+        if (state != states[i]) {
+            if (s_stockFaceFuncTbl[states[i]].m_init != NULL) {
+                s_stockFaceFuncTbl[states[i]].m_init(i, player);
+            }
+        }
+    }
+}
+static inline MuObject* getLabelObject(MuObject** objects, int index) {
+    return objects[index];
+}
 void IfPlayer::main() {
     unk5D0++;
     portriteMain();
     if (unk10 == 1 || unk10 == 2) {
-        MuObject* object = m_objects[unk10 != 2];
+        MuObject* object = getLabelObject(m_objects, unk10 != 2);
         if (object->isAnimFinished()) {
             lbl_805A02DC->Remove(object->m_sceneModel);
             unk10 = 0;
         }
     }
     damageMain();
-    int i;
-    int state;
-    for (i = 0; i < 5; i++) {
-        state = m_stockFaceStates[i];
-        if (s_stockFaceFuncTbl[state].m_main != NULL) {
-            m_stockFaceStates[i] = s_stockFaceFuncTbl[state].m_main(i, this);
-        }
-        if (state != m_stockFaceStates[i]) {
-            if (s_stockFaceFuncTbl[m_stockFaceStates[i]].m_init != NULL) {
-                s_stockFaceFuncTbl[m_stockFaceStates[i]].m_init(i, this);
-            }
-        }
-    }
+    stockFaceMain(this, m_stockFaceStates);
     dragoonPartsMain();
     if (unk554 > 0) {
         unk554--;
@@ -1352,6 +1358,8 @@ void IfPlayer::portriteMain() {
 // Slow path of the portrait fade, run per player while its HUD is shown: the portrait (and its frame) turns
 // translucent while the rectangle of a camera subject in play, projected to the HUD, overlaps it. m_portraitFade
 // moves by 0.1 a frame; the alpha then goes from 255 down to 64 on the face materials.
+#pragma push
+#pragma opt_common_subs off
 void IfPlayer::portriteRenderMain() {
     bool hit = false;
     if (unk0_2) {
@@ -1404,6 +1412,7 @@ void IfPlayer::portriteRenderMain() {
         }
     }
 }
+#pragma pop
 
 // Fast path of the portrait fade, step 1 (once per frame for all players): projects the rectangle of every camera
 // subject that is in play (state 2 or 3, HYPOTHESIS: a fighter on the field) to the HUD with the table-based
@@ -1589,6 +1598,8 @@ void IfPlayer::loupeRenderPreInit() {
 void IfPlayer::loupeRenderPre() { }
 
 // Shows the change of the score: model 0 for a decrease, model 1 for an increase, with the amount as texture frame.
+#pragma push
+#pragma opt_dead_assignments off
 void IfPlayer::setScoreVary(int delta) {
     float amount = delta < 0 ? -delta : delta;
     MuObject* object;
@@ -1612,6 +1623,7 @@ void IfPlayer::setScoreVary(int delta) {
     }
     unk10 = mode;
 }
+#pragma pop
 
 // Runs the callbacks of the current damage state and rolls the displayed damage towards the real one.
 void IfPlayer::damageMain() {
@@ -1637,17 +1649,11 @@ void IfPlayer::damageMain() {
         }
         dispDamageHP(unk1C, 1, 0);
         if (m_objects[3]->m_modelAnim->m_anmObjChrRes->GetFrame() >= 62.0f) {
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->setFrameNode(50.0f);
-            }
+            ifSetFrame(m_objects, 50.0f);
         }
         if (unk1C == unk18) {
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-            }
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->setFrameNode(0.0f);
-            }
+            ifSetRate(m_objects, 0.0f);
+            ifSetFrame(m_objects, 0.0f);
         }
     }
 }
@@ -1758,6 +1764,11 @@ void IfPlayer::damageRumblePost(IfPlayer* player) {
 }
 
 // State 2: the damage digits (object 2 and the 18 pieces from object 6 on) fly apart.
+static inline void setDigitsPos(IfPlayer* player) {
+    for (int i = 0; i < 4; i++) {
+        player->m_objects[2 + i]->setTrans(digitPos(player, i));
+    }
+}
 void IfPlayer::damageBurstInit(IfPlayer* player, int prevState) {
     Vec3f zero(0.0f, 0.0f, 0.0f);
     IfPlayerBurstPiece* pieces = reinterpret_cast<IfPlayerBurstPiece*>(&player->unk12C);
@@ -1766,15 +1777,9 @@ void IfPlayer::damageBurstInit(IfPlayer* player, int prevState) {
         pieces[i].m_velX = 2.0f * lbl_805A0420.randf() - 1.0f;
         pieces[i].m_velY = 2.1f * lbl_805A0420.randf();
     }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-    }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->setFrameNode(0.0f);
-    }
-    for (int i = 0; i < 4; i++) {
-        player->m_objects[2 + i]->setTrans(digitPos(player, i));
-    }
+    ifSetRate(player->m_objects, 0.0f);
+    ifSetFrame(player->m_objects, 0.0f);
+    setDigitsPos(player);
     player->unk1C = player->unk18;
     player->dispDamageHP(player->unk18, 1, 1);
     for (int i = 6; i < 24; i++) {
@@ -2237,6 +2242,34 @@ void IfPlayer::setHeadCursorMode(int mode) {
 }
 
 // Puts the damage (or the remaining health in the stamina rule) in digit models 42 to 44 and the "%" (or "HP") in 41.
+static inline void ifMark(MuObject** objs, nw4r::g3d::ScnMdlExpand* group, bool hp, float color) {
+    MuObject* mark = objs[41];
+    float frame = hp ? 2.0f : 1.0f;
+    mark->setFrameVisible(frame);
+    mark->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+    mark->setFrameMatCol(color);
+    mark->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+    mark->setFrameNode(40.0f);
+    mark->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+    group->PushBack(mark->m_sceneModel, "pos00");
+}
+static inline void ifRemove(MuObject** objs, nw4r::g3d::ScnMdlExpand* group) {
+    for (int i = 41; i < 45; i++) {
+        group->Remove(objs[i]->m_sceneModel);
+    }
+}
+static inline void ifDigit(MuObject* digit, nw4r::g3d::ScnMdlExpand* group, u32 damage, float color) {
+        digit->setFrameTex((float)(damage % 10));
+        digit->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        digit->setFrameMatCol(color);
+        digit->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+        digit->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+        digit->setFrameVisible(1.0f);
+        digit->setFrameNode(40.0f);
+        digit->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+        group->PushBack(digit->m_sceneModel, "pos00");
+
+}
 void IfPlayer::setHeadCursorDamageHP(u32 damage) {
     nw4r::g3d::ScnMdlExpand* group = m_groups[2];
     float color;
@@ -2251,32 +2284,14 @@ void IfPlayer::setHeadCursorDamageHP(u32 damage) {
             color = 100.0f;
         }
     }
-    for (int i = 41; i < 45; i++) {
-        group->Remove(m_objects[i]->m_sceneModel);
+    ifRemove(m_objects, group);
+    damage = damage != 0 ? damage : 0;
+    damage = damage < 999 ? damage : 999;
+    for (int i = 0; i < 3 && (damage != 0 || i <= 0); i++) {
+        ifDigit(m_objects[42 + i], group, damage, color);
+        damage /= 10;
     }
-    u32 shown = damage != 0 ? damage : 0;
-    u32 value = shown < 999 ? shown : 999;
-    for (int i = 0; i < 3 && (value != 0 || i <= 0); i++) {
-        MuObject* digit = m_objects[42 + i];
-        digit->setFrameTex((float)(value % 10));
-        digit->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-        digit->setFrameMatCol(color);
-        digit->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-        digit->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-        digit->setFrameVisible(1.0f);
-        digit->setFrameNode(40.0f);
-        digit->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-        group->PushBack(digit->m_sceneModel, "pos00");
-        value /= 10;
-    }
-    MuObject* mark = m_objects[41];
-    mark->setFrameVisible(m_0x0_0 ? 2.0f : 1.0f);
-    mark->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-    mark->setFrameMatCol(color);
-    mark->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-    mark->setFrameNode(40.0f);
-    mark->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-    group->PushBack(mark->m_sceneModel, "pos00");
+    ifMark(m_objects, group, m_0x0_0, color);
 }
 
 void IfPlayer::setHeadCursorPos(const nw4r::math::VEC3* pos) {

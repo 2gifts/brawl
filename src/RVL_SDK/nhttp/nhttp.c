@@ -1866,7 +1866,7 @@ int fn_80393350(int a, s32* obj, void* data, int* out, int mode) {
     return 1;
 }
 
-int NHTTPi_getHeaderValue(NHTTPHdrRecvBuf*, const char*, int*);
+int NHTTPi_getHeaderValue(const NHTTPHdrRecvBuf*, const char*, int*);
 int NHTTPi_loadFromHdrRecvBuf(void*, void*, int, int);
 
 // NHTTP_GetHeaderField
@@ -3078,25 +3078,25 @@ void NHTTPi_CommThreadProcMain(void* arg) {
 
 int fn_80390E10(NHTTPHdrRecvBuf*, int, int, const char*, int);
 
-int NHTTPi_getHeaderValue(NHTTPHdrRecvBuf* buf, const char* name, int* start) {
+int NHTTPi_getHeaderValue(const NHTTPHdrRecvBuf* buf, const char* name, int* start) {
     int colon;
     int kind = 0;
     int pos;
     int next;
-    pos = fn_80390B20(buf, 12, buf->length, &colon, &kind);
+    pos = fn_80390B20((NHTTPHdrRecvBuf*)buf, 12, buf->length, &colon, &kind);
     while (pos > 0) {
-        next = fn_80390B20(buf, pos, buf->length, &colon, &kind);
-        if (colon > 0 && fn_80390E10(buf, pos, colon, name, 0) == 0) {
+        next = fn_80390B20((NHTTPHdrRecvBuf*)buf, pos, buf->length, &colon, &kind);
+        if (colon > 0 && fn_80390E10((NHTTPHdrRecvBuf*)buf, pos, colon, name, 0) == 0) {
             if (colon + 1 < buf->length) {
                 int end;
-                next = fn_80390B20(buf, colon + 1, buf->length, 0, &kind);
+                next = fn_80390B20((NHTTPHdrRecvBuf*)buf, colon + 1, buf->length, 0, &kind);
                 if (next <= 0) {
                     end = buf->length;
                 } else {
                     if (next < kind) return -1;
                     end = next - kind;
                 }
-                pos = fn_80390D18(buf, colon + 1, end);
+                pos = fn_80390D18((NHTTPHdrRecvBuf*)buf, colon + 1, end);
                 if (pos < 0) pos = end;
                 *start = pos;
                 return end - pos;
@@ -3155,12 +3155,35 @@ int NHTTPi_SendPostData(int mutex, s32* req, u8* buffer, void* body, int socket,
 }
 
 // NHTTP_AddPostDataAscii checks that the multipart delimiter is absent from data.
+static inline int makeBoundary(NHTTPThreadRequest* req, const char* value, int length) {
+    int i;
+    int c;
+    int initial;
+    if (fn_80392E18(value, length, req->boundary + 2, 18) < 0) {
+        return 1;
+    }
+        for (i = 19; i >= 2; i--) {
+            initial = "--t9Sf4yfjf1RtvDu3AA"[i];
+            c = (u8)req->boundary[i];
+            do {
+                int next = (u8)c + 1;
+                if ((u8)next == 'z' + 1) next = '0';
+                else if ((u8)next == 'Z' + 1) next = 'a';
+                else if ((u8)next == '9' + 1) next = 'A';
+                c = (s8)next;
+                req->boundary[i] = next;
+                if (c == initial) break;
+                if (fn_80392E18(value, length, req->boundary + 2, 18) < 0) {
+                    return 1;
+                }
+            } while (1);
+        }
+    return 0;
+}
+
 int NHTTP_AddPostDataAscii(NHTTPThreadRequest* req, void* bgn, const char* name, const char* value) {
     int result = 0;
     int length = 0;
-    int initial;
-    int c;
-    int i;
     int unique;
     if (req->state != 0) return 0;
     if (req->rawPost != 0) {
@@ -3168,29 +3191,7 @@ int NHTTP_AddPostDataAscii(NHTTPThreadRequest* req, void* bgn, const char* name,
         return 0;
     }
     if (value != 0) length = NHTTPi_strlen(value);
-    if (fn_80392E18(value, length, req->boundary + 2, 18) < 0) {
-        unique = 1;
-    } else {
-        for (i = 19; i >= 2; i--) {
-            initial = "--t9Sf4yfjf1RtvDu3AA"[i];
-            c = (u8)req->boundary[i];
-            do {
-                unsigned char next = (u8)c + 1;
-                if (next == 'z' + 1) next = '0';
-                else if (next == 'Z' + 1) next = 'a';
-                else if (next == '9' + 1) next = 'A';
-                c = (s8)next;
-                req->boundary[i] = next;
-                if (c == initial) break;
-                if (fn_80392E18(value, length, req->boundary + 2, 18) < 0) {
-                    unique = 1;
-                    goto checked;
-                }
-            } while (1);
-        }
-        unique = 0;
-    }
-checked:
+    unique = makeBoundary(req, value, length);
     if (unique != 0) {
         result = addHdrList(&req->postData, bgn, name, value);
         if (result != 0) req->postData->next->extra = length;

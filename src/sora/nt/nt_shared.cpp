@@ -2375,10 +2375,10 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
         }
     }
     u16 sequence = buffer[11] + (buffer[10] << 8);
-    u8* data = buffer + 13;
-    int count = buffer[12];
     s32 dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2 + 1];
     s32 stride = dataSize + 3;
+    u8* data = buffer + 13;
+    int count = buffer[12];
     for (; count > 0; count--) {
         SyncRequestNode* node = lbl_805A0390->m_tail;
         while (node != NULL) {
@@ -2780,13 +2780,13 @@ found:
 // round of id, the sync is released (gfFileIOManager::syncCallback) and the entry cleared; otherwise a new round opens.
 void NtShared::ntRecvSyncLoadData(u8 aid, u16 id, u32 arg, u16 frame) {
     char* messages = lbl_8045E018;
+    FileSyncEntry* entry;
     int i;
-    FileSyncEntry* entry = m_fileSyncs;
     u8 bit = 1 << aid;
     u8 lastRound = 0;
     u8 openRound = 0xFF;
     int open = -1;
-    for (i = 0; i < 0x40; i++, entry++) {
+    for (i = 0, entry = m_fileSyncs; i < 0x40; entry++, i++) {
         if (entry->m_mask != 0 && entry->m_id == id) {
             if (entry->m_mask & bit) {
                 if (lastRound < entry->m_round) {

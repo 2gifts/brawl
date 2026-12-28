@@ -47,7 +47,7 @@ extern "C" u32 GetResTexNumEntries__Q34nw4r3g3d7ResFileCFv(const nw4r::g3d::ResF
 extern "C" void changeMaterialTex__8MuObjectFPCcP9_GXTexObj(MuObject* object, const char* material, GXTexObj* texObj);
 
 muAdvTelopTask* muAdvTelopTask::create(const muAdvTelopParam* param) {
-    muAdvTelopTask* task = new (Heaps::MenuInstance) muAdvTelopTask();
+    muAdvTelopTask* task = new (Heaps::MenuInstance) muAdvTelopTask("Telop");
     task->m_hold = param->m_hold;
     task->m_fadeIn = param->m_fadeIn;
     task->m_fadeOut = param->m_fadeOut;

@@ -137,6 +137,11 @@ soModelModuleImpl::~soModelModuleImpl() {
     }
 }
 
+static inline nw4r::g3d::ResMdl getDefaultMdl(const u8* data) {
+    nw4r::g3d::ResFile file(const_cast<u8*>(data));
+    return file.GetResMdl(0);
+}
+
 void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, bool p3, u32 kind, void* resFile,
                                           const char* refFBTexName, const char* envMapMatName, u32 mdlResId,
                                           void* shadowNode, u8 loupeNo, int priorityDrawXlu) {
@@ -185,8 +190,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
             // BYTES: 32-byte aligned; that switches off MWCC's constant propagation in this function (the setters below are
             // called through pointers).
             extern const u8 lbl_27_rodata_80[] __attribute__((aligned(32)));
-            nw4r::g3d::ResFile defaultFile(const_cast<u8*>(lbl_27_rodata_80));
-            nw4r::g3d::ResMdl defaultMdl = defaultFile.GetResMdl(0);
+            nw4r::g3d::ResMdl defaultMdl = getDefaultMdl(lbl_27_rodata_80);
             MEMAllocator* allocator =
                 gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
             u32 size = 0;
@@ -1460,9 +1464,9 @@ void soModelModuleImpl::changeMaterialTex(soResourceModule* resource, const char
                                           nw4r::g3d::ResFileData* resFile) {
     nw4r::g3d::ResMdl resMdl = m_scnMdl->m_resMdl;
     nw4r::g3d::ScnMdl::CopiedMatAccess matAccess(m_scnMdl, resMdl.GetResMat(resMat)->m_id);
+    nw4r::g3d::ResFile texFile;
     nw4r::g3d::ResTexObj resTexObj = matAccess.GetResTexObj(false);
     GXTexObj* texObj = resTexObj.GetTexObj(GX_TEXMAP0);
-    nw4r::g3d::ResFile texFile;
     if (resFile != NULL) {
         texFile = resFile;
     } else {

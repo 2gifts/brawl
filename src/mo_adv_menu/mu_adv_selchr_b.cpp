@@ -401,8 +401,8 @@ static inline void showName(muAdvSelchrBTask* task, int player, int pos) {
         place = 1;
     }
     if (place != 3) {
-        float x;
         float y;
+        float x;
         y = task->m_chars[pos].m_namePos[1];
         x = task->m_chars[pos].m_namePos[0];
         char name[0x100];
@@ -481,6 +481,16 @@ int muAdvSelchrBTask::getNotNumberingPos() {
 }
 
 // Moves the cursor of the player, picks the character that the cursor is on and takes the last pick back.
+static inline int countFree(muAdvSelchrBTask* task) {
+    int freeCount = 0;
+    for (int i = 0; i < task->m_charCount; i++) {
+        if (!task->isNumbered(i)) {
+            freeCount++;
+        }
+    }
+    return freeCount;
+}
+
 void muAdvSelchrBTask::selectMain(int player) {
     int cursor = m_players[player].m_cursor;
     int pos = m_players[player].m_cursor;
@@ -521,13 +531,7 @@ void muAdvSelchrBTask::selectMain(int player) {
         }
     }
     if ((count = m_players[player].m_pickedCount) < m_maxPick[player]) {
-        int freeCount = 0;
-        for (int i = 0; i < m_charCount; i++) {
-            if (!isNumbered(i)) {
-                freeCount++;
-            }
-        }
-        if (freeCount <= 1) {
+        if (countFree(this) <= 1) {
             m_players[player].m_picked[count] = pos;
             m_players[player].m_pickedCount = count + 1;
             putMark(this, player, count, pos);
@@ -675,19 +679,22 @@ int muAdvSelchrBTask::mainStepAppearMain(muAdvSelchrBTask* task) {
 }
 
 // Puts the models of the cursors in the scene, where the cursors are, and shows the names.
+static inline void putCursor(muAdvSelchrBTask* task, int i) {
+    MuObject* cursor = task->m_objects[2 + i];
+    int no = task->m_players[i].m_cursor;
+    Vec3f pos;
+    pos = *getTrans(cursor);
+    Vec2f charPos = task->m_chars[no].getPos();
+    pos.m_x = charPos.m_x;
+    pos.m_y = charPos.m_y;
+    cursor->setTrans(&pos);
+    showName(task, i, no);
+}
 void muAdvSelchrBTask::mainStepSelectInit(muAdvSelchrBTask* task) {
     for (int i = 0; i < 2; i++) {
         if (task->hasPad(i)) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Info, task->m_objects[2 + i]->m_sceneModel);
-            MuObject* cursor = task->m_objects[2 + i];
-            int no = task->m_players[i].m_cursor;
-            Vec3f pos;
-            pos = *getTrans(cursor);
-            Vec2f charPos = task->m_chars[no].getPos();
-            pos.m_x = charPos.m_x;
-            pos.m_y = charPos.m_y;
-            cursor->setTrans(&pos);
-            showName(task, i, no);
+            putCursor(task, i);
         }
     }
     if (task->hasPad(1) && task->m_maxPick[1] <= 0) {

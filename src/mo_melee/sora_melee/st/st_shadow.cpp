@@ -10,6 +10,7 @@
 #include <st_mariopast/nw4r_scnproc.h>
 #include <gr/ground.h>
 #include <st/st_shadow.h>
+#include <memory.h>
 #include <st/stage.h>
 #include <types.h>
 #include <gr/collision/gr_collision.h>
@@ -24,37 +25,58 @@
 
 // HYPOTHESIS: the MSL pointer specialization stores its allocator before the
 // vector of void pointers. The nested vector destroys its elements in reverse.
+// BYTES: this unit's MSL vector of pointers moves the old elements with memcpy and clears them.
 namespace std {
-// HYPOTHESIS: the temporary buffer the growth path builds before swapping it into the vector (as in gf_3d_scene.cpp).
+template<> class __vec_storage<void*, allocator<void*> > : public __vec_deleter<void*, allocator<void*> > {
+protected:
+    u32 grownCapacity(u32 needed) const {
+        u32 capacity = this->capacity_;
+        if (needed > this->max_size() - capacity) {
+            __vector_length_error();
+        }
+        if (capacity < this->max_size() / 3) {
+            return capacity + max<u32>((capacity + 1) * 3 / 5, needed);
+        }
+        if (capacity < this->max_size() / 3 * 2) {
+            return capacity + max<u32>((capacity + 1) / 2, needed);
+        }
+        return this->max_size();
+    }
+
+public:
+    void push_back(void* const& value) {
+        if (this->size_ < this->capacity()) {
+            this->size_ = this->size_ + 1;
+            this->data_[this->size_ - 1] = value;
+        } else {
+            if (this->max_size() - this->capacity_ < 1) {
+                __vector_length_error();
+            }
+            __vec_split_buffer<void*> buffer(this->capacity_);
+            buffer.allocate(grownCapacity(this->size_ + 1 - this->capacity_), this->size_);
+            buffer.push_back(value);
+            void** first = this->data_;
+            void** last = first + this->size_;
+            s32 count = last - first;
+            buffer.front_ -= count;
+            memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
+            memset(first, 0, count * sizeof(void*));
+            this->size_ = 0;
+            buffer.size_ += count;
+            swap(this->capacity_, buffer.capacity_);
+            swap(this->data_, buffer.data_);
+            this->size_ = buffer.size_;
+            buffer.size_ = 0;
+        }
+    }
+};
+}
+
+namespace std {
 template<> class __vec_storage<nw4r::g3d::ScnObj*, allocator<nw4r::g3d::ScnObj*> > : public vector<void*> {
 public:
     ~__vec_storage() {}
     nw4r::g3d::ScnObj* operator[](u32 index) { return static_cast<nw4r::g3d::ScnObj*>(vector<void*>::operator[](index)); }
-    // HYPOTHESIS: the MSL growth path for pointer elements, which moves the old elements with memcpy and clears the
-    // old storage instead of copying them one by one.
-    void push_back(void* const& value) {
-        if (size_ < capacity()) {
-            size_ = size_ + 1;
-            data_[size_ - 1] = value;
-        } else {
-            if (max_size() - capacity_ < 1) {
-                __vector_length_error();
-            }
-            __vec_split_buffer<void*> buffer(capacity_);
-            buffer.allocate(grownCapacity(size_ + 1 - capacity_), size_);
-            buffer.push_back(value);
-            void** first = data_;
-            u32 count = first + size_ - first;
-            buffer.front_ -= count;
-            memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
-            memset(first, 0, count * sizeof(void*));
-            buffer.size_ += count;
-            size_ = 0;
-            swap(capacity_, buffer.capacity_);
-            swap(data_, buffer.data_);
-            swap(size_, buffer.size_);
-        }
-    }
 };
 template<> class vector<nw4r::g3d::ScnObj*> {
     allocator<nw4r::g3d::ScnObj*> allocator_;
@@ -62,9 +84,9 @@ template<> class vector<nw4r::g3d::ScnObj*> {
 public:
     vector() {}
     ~vector() {}
+    void push_back(nw4r::g3d::ScnObj* const& value) { storage_.push_back(reinterpret_cast<void* const&>(value)); }
     u32 size() const { return storage_.size(); }
     nw4r::g3d::ScnObj* operator[](u32 index) { return storage_[index]; }
-    void push_back(nw4r::g3d::ScnObj* const& value) { storage_.push_back(value); }
 };
 
 template<> class __vec_deleter<vector<nw4r::g3d::ScnObj*>,allocator<vector<nw4r::g3d::ScnObj*> > > {

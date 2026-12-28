@@ -534,7 +534,16 @@ void B64Encode(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     }
 }
 
-// TODO(wave10): 99%, the register numbering of the hand-inlined 3-byte chunk copy (src/counter) differs.
+static inline void b64CopyChunk(u8* dst, const u8* src, int n) {
+    int j;
+    for (j = 0; j < n; j++) {
+        dst[j] = src[j];
+    }
+    for (; j < 3; j++) {
+        dst[j] = 0;
+    }
+}
+
 int B64EncodeStream(B64StreamData* stream, char* output) {
     u8* table;
     u8 buf[3];
@@ -550,14 +559,7 @@ int B64EncodeStream(B64StreamData* stream, char* output) {
     }
     {
         int n = (len < 3) ? len : 3;
-        const u8* src = stream->input;
-        int j;
-        for (j = 0; j < n; j++) {
-            buf[j] = src[j];
-        }
-        for (; j < 3; j++) {
-            buf[j] = 0;
-        }
+        b64CopyChunk(buf, stream->input, n);
     }
     output[0] = buf[0] >> 2;
     output[1] = ((buf[1] >> 4) | ((buf[0] & 3) << 4)) & 0x3F;
@@ -657,24 +659,23 @@ gs_hostent* gethostbyname(const char* name) {
         memset(lbl_805A1038, 0, GSI_HOST_CACHE_SLOTS * sizeof(GSIHostCacheEntry*));
     }
 
-    hash = 0;
     len = strlen(name);
+    hash = 0;
     for (i = 0; i < len; i++) {
         hash += (signed char)name[i] << ((i & 7) * 4);
     }
-    cache = lbl_805A1038;
-    slot = hash % GSI_HOST_CACHE_SLOTS;
+    hash %= GSI_HOST_CACHE_SLOTS;
     for (i = 0; i < 15; i++) {
-        GSIHostCacheEntry* entry = cache[(slot + i * i) % GSI_HOST_CACHE_SLOTS];
+        GSIHostCacheEntry* entry = lbl_805A1038[(hash + i * i) % GSI_HOST_CACHE_SLOTS];
         if (entry != NULL && strcmp(entry->key, name) == 0) {
             return &entry->host;
         }
     }
-    if (cache[slot] != NULL) {
+    if (lbl_805A1038[hash] != NULL) {
         for (i = 1; i < 15; i++) {
-            int probe = (slot + i * i) % GSI_HOST_CACHE_SLOTS;
-            if (cache[probe] == NULL) {
-                slot = probe;
+            int probe = (hash + i * i) % GSI_HOST_CACHE_SLOTS;
+            if (lbl_805A1038[probe] == NULL) {
+                hash = probe;
                 break;
             }
         }
@@ -687,23 +688,23 @@ gs_hostent* gethostbyname(const char* name) {
     if (host == NULL) {
         return NULL;
     }
-    cache[slot] = gsimalloc(sizeof(GSIHostCacheEntry));
+    lbl_805A1038[hash] = gsimalloc(sizeof(GSIHostCacheEntry));
     count = 0;
     while (host->h_addr_list[count] != NULL) {
         count++;
     }
-    cache[slot]->host.h_addrtype = 2;
-    cache[slot]->host.h_length = host->h_length;
-    cache[slot]->host.h_name = NULL;
-    cache[slot]->host.h_aliases = NULL;
-    cache[slot]->host.h_addr_list = gsimalloc((count + 1) * sizeof(char*));
+    lbl_805A1038[hash]->host.h_addrtype = 2;
+    lbl_805A1038[hash]->host.h_length = host->h_length;
+    lbl_805A1038[hash]->host.h_name = NULL;
+    lbl_805A1038[hash]->host.h_aliases = NULL;
+    lbl_805A1038[hash]->host.h_addr_list = gsimalloc((count + 1) * sizeof(char*));
     for (i = 0; host->h_addr_list[i] != NULL; i++) {
-        cache[slot]->host.h_addr_list[i] = gsimalloc(host->h_length);
-        memcpy(cache[slot]->host.h_addr_list[i], host->h_addr_list[i], host->h_length);
+        lbl_805A1038[hash]->host.h_addr_list[i] = gsimalloc(host->h_length);
+        memcpy(lbl_805A1038[hash]->host.h_addr_list[i], host->h_addr_list[i], host->h_length);
     }
-    cache[slot]->host.h_addr_list[i] = NULL;
-    cache[slot]->key = gsimalloc(strlen(name) + 1);
-    strcpy(cache[slot]->key, name);
+    lbl_805A1038[hash]->host.h_addr_list[i] = NULL;
+    lbl_805A1038[hash]->key = gsimalloc(strlen(name) + 1);
+    strcpy(lbl_805A1038[hash]->key, name);
     return host;
 }
 

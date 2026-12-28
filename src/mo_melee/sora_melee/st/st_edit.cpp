@@ -114,6 +114,7 @@ static inline u32 stEditSolidSides(const u32* block) {
 
 // The sides of a block that a fighter cannot hang from when it is not at the end of the block.
 static inline u32 stEditHangSides(const u32* block, u32 cellX, u32 cellY) {
+    u32 sides;
     if (((*block >> 10) & 3) == 0) {
         int type = (*block >> 6) & 0xF;
         switch (type) {
@@ -140,7 +141,7 @@ static inline u32 stEditHangSides(const u32* block, u32 cellX, u32 cellY) {
         }
         switch (type) {
         case 2: {
-            u32 sides = 0xF;
+            sides = 0xF;
             if (dx == 0) {
                 sides &= ~(4 << mirror);
             }
@@ -301,8 +302,8 @@ static inline void deleteEditBlocks(stEdit* st) {
         st->m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
-    for (i = 0; i < st->m_seCount; i++) {
-        st->m_snd[i].stopSE(st->m_seHandle[i], 0);
+    for (int j = 0; j < st->m_seCount; j++) {
+        st->m_snd[j].stopSE(st->m_seHandle[j], 0);
     }
 }
 

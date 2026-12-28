@@ -174,14 +174,14 @@ void muFadeTask::setObjectColor(double r, double g, double b, double a) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
         nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);
         GXColor color;
-        color.r = static_cast<int>(255.0f * static_cast<float>(r));
-        color.g = static_cast<int>(255.0f * static_cast<float>(g));
-        color.b = static_cast<int>(255.0f * static_cast<float>(b));
-        color.a = static_cast<int>(255.0f * static_cast<float>(a));
         m_color.m_r = r;
         m_color.m_g = g;
         m_color.m_b = b;
         m_color.m_a = a;
+        color.r = static_cast<int>(255.0f * static_cast<float>(r));
+        color.g = static_cast<int>(255.0f * static_cast<float>(g));
+        color.b = static_cast<int>(255.0f * static_cast<float>(b));
+        color.a = static_cast<int>(255.0f * static_cast<float>(a));
         chan.GXSetChanMatColor(GX_COLOR0A0, color);
     }
 }

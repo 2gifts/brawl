@@ -827,6 +827,8 @@ void BaseItem::deactivate() {
 }
 
 // Puts every module of the item back into the state it has at the start of its life and moves the item to a position.
+static inline int getCameraAdvPri(int kind, int match) { int r = 0; if (kind == match) { r = 2; } return r; }
+
 void BaseItem::reset(Vec3f* pos, float lr, float) {
     soWorkManageModuleImpl& work = m_workManageModule;
     work.clearAll(2);
@@ -1054,19 +1056,13 @@ void BaseItem::reset(Vec3f* pos, float lr, float) {
         case 3:
             activeState = 0;
             pri = 0;
-            advPri = 0;
-            if (cameraKind == 3) {
-                advPri = 2;
-            }
+            advPri = getCameraAdvPri(cameraKind, 3);
             break;
         case 2:
         case 4:
             activeState = 2;
             pri = 0;
-            advPri = 0;
-            if (cameraKind == 4) {
-                advPri = 2;
-            }
+            advPri = getCameraAdvPri(cameraKind, 4);
             break;
         case 0:
         default:

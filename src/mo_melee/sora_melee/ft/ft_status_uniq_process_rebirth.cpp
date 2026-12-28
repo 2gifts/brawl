@@ -34,10 +34,22 @@ void ftStatusUniqProcessRebirth::initStatus(soModuleAccesser* acc) {
         acc->getWorkManageModule().setInt(length, 0x20000001);
         acc->getWorkManageModule().onFlag(0x12000001);
         acc->getWorkManageModule().onFlag(0x22000013);
-        Vec3f offset(0.0f, 0.0f, 0.0f);
-        Vec3f rot(0.0f, 0.0f, 0.0f);
-        Vec3f posRange(0.0f, 0.0f, 0.0f);
-        Vec3f rotRange(0.0f, 0.0f, 0.0f);
+        Vec3f offset;
+        Vec3f rot;
+        Vec3f posRange;
+        Vec3f rotRange;
+        rotRange.m_x = 0.0f;
+        rotRange.m_y = 0.0f;
+        rotRange.m_z = 0.0f;
+        posRange.m_x = 0.0f;
+        posRange.m_y = 0.0f;
+        posRange.m_z = 0.0f;
+        rot.m_x = 0.0f;
+        rot.m_y = 0.0f;
+        rot.m_z = 0.0f;
+        offset.m_x = 0.0f;
+        offset.m_y = 0.0f;
+        offset.m_z = 0.0f;
         acc->getEffectModule().req(static_cast<EfID>(0x104004e), 0x12e, &offset, &rot, 1.0f, &posRange, &rotRange, false, 0);
     } else if (acc->getWorkManageModule().isFlag(0x1200001d) == 1) {
         dynamic_cast<Fighter&>(acc->getStageObject()).dropDragoonAll();

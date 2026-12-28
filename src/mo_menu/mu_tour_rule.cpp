@@ -346,6 +346,17 @@ static inline void makeSlotName(muTourRuleTask* task, char* name, u32 kindMsgNo,
 }
 
 // The main function of the menu: every state of the menu reads the pads and moves on when it should.
+static inline void setPlayersFrames(MuObject** objs, u32 players) {
+    if (players == 2) {
+        objs[OBJ_PLAYERS]->setFrameVisible(2.0f);
+    } else if (players == 4) {
+        objs[OBJ_PLAYERS]->setFrameVisible(1.0f);
+    } else {
+        objs[OBJ_PLAYERS]->setFrameVisible(3.0f);
+    }
+    objs[OBJ_ENTRANTS]->setFrameFlg((float)players, 6);
+}
+
 void muTourRuleTask::processAnim() {
     u8 i;
     bool moved;
@@ -356,15 +367,7 @@ void muTourRuleTask::processAnim() {
         if (m_objs[OBJ_TITLE]->m_modelAnim->getFrame() >= 5.0f) {
             switch (m_state) {
             case State_SelectPlayers: {
-                u32 players = m_playersPerMatch;
-                if (players == 2) {
-                    m_objs[OBJ_PLAYERS]->setFrameVisible(2.0f);
-                } else if (players == 4) {
-                    m_objs[OBJ_PLAYERS]->setFrameVisible(1.0f);
-                } else {
-                    m_objs[OBJ_PLAYERS]->setFrameVisible(3.0f);
-                }
-                m_objs[OBJ_ENTRANTS]->setFrameFlg((float)players, 6);
+                setPlayersFrames(m_objs, m_playersPerMatch);
                 m_objs[2]->setAnimName(&sAnimPlayers[m_playersPerMatch - 2], true);
                 pushbackPanel(1);
                 m_msg->printIndex(0, 0);
@@ -501,15 +504,7 @@ void muTourRuleTask::processAnim() {
                 case Mode_New: {
                     tourAttach(m_root, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_mdls[0]));
                     m_state = State_SelectPlayers;
-                    u32 players = m_playersPerMatch;
-                    if (players == 2) {
-                        m_objs[OBJ_PLAYERS]->setFrameVisible(2.0f);
-                    } else if (players == 4) {
-                        m_objs[OBJ_PLAYERS]->setFrameVisible(1.0f);
-                    } else {
-                        m_objs[OBJ_PLAYERS]->setFrameVisible(3.0f);
-                    }
-                    m_objs[OBJ_ENTRANTS]->setFrameFlg((float)players, 6);
+                    setPlayersFrames(m_objs, m_playersPerMatch);
                     m_objs[2]->setAnimName(&sAnimPlayers[m_playersPerMatch - 2], true);
                     pushbackPanel(1);
                     m_msg->printIndex(0, 0);
@@ -615,15 +610,7 @@ void muTourRuleTask::processAnim() {
             }
             if (moved) {
                 g_sndSystem->playSE(static_cast<SndID>(0x25), -1, 0, 0, -1);
-                u32 players = m_playersPerMatch;
-                if (players == 2) {
-                    m_objs[OBJ_PLAYERS]->setFrameVisible(2.0f);
-                } else if (players == 4) {
-                    m_objs[OBJ_PLAYERS]->setFrameVisible(1.0f);
-                } else {
-                    m_objs[OBJ_PLAYERS]->setFrameVisible(3.0f);
-                }
-                m_objs[OBJ_ENTRANTS]->setFrameFlg((float)players, 6);
+                setPlayersFrames(m_objs, m_playersPerMatch);
                 m_objs[2]->setAnimName(&sAnimPlayers[m_playersPerMatch - 2], true);
                 m_edited = 0;
             }
@@ -1098,7 +1085,7 @@ void muTourRuleTask::processAnim() {
                 bool moving = true;
                 Vec3f pos;
                 tourGetTrans(object, &pos);
-                float x = pos.m_x + (target - pos.m_x) * 0.25f;
+                float x = pos.m_x + (target - pos.m_x) / 4.0f;
                 if ((float)__fabs(target - x) < 0.05f) {
                     pos.m_x = target;
                     moving = false;
@@ -1317,7 +1304,7 @@ void muTourRuleTask::processAnim() {
                 bool moving = true;
                 Vec3f pos;
                 tourGetTrans(object, &pos);
-                float x = pos.m_x + (target - pos.m_x) * 0.25f;
+                float x = pos.m_x + (target - pos.m_x) / 4.0f;
                 if ((float)__fabs(target - x) < 0.05f) {
                     pos.m_x = target;
                     moving = false;

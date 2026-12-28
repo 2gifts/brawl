@@ -1,3 +1,5 @@
+#define SO_AREA_INSTANCE_UNIT
+#define MT_VEC2F_IMPLICIT_ASSIGN
 #define CL_TRIANGLE2D_CTORS
 #include <st/st_trigger_observe.h>
 #include <gf/gf_area.h>
@@ -280,19 +282,24 @@ extern "C" const char lbl_27_data_4C218[]; // "(%f %f) (%f %f) (%f %f)\n"
 
 void stObsTriggerArea::createArea(stGimmickAreaData* areaData, clTriangle2D triangle) {
     m_gimmickAreaData = *areaData;
-    if (m_gimmickAreaData.m_shapeType == gfArea::Shape_Triangle) {
+    switch (m_gimmickAreaData.m_shapeType) {
+    case gfArea::Shape_Triangle: {
         gfAreaTriangle* area = new (Heaps::StageInstance) gfAreaTriangle(Vec2f(0.0f, 0.0f), true);
         area->m_triangle = triangle;
         OSReport(lbl_27_data_4C218, triangle.m_vertices[0].m_x, triangle.m_vertices[0].m_y, triangle.m_vertices[1].m_x,
                  triangle.m_vertices[1].m_y, triangle.m_vertices[2].m_x, triangle.m_vertices[2].m_y);
         area->m_isDrawFill = true;
         setArea(area);
+        break;
+    }
+    default:
+        return;
     }
     gfArea* area = getAreaPointer();
     if (area != NULL) {
         stGimmickAreaData* data = getAreaDataPointer();
         if (data != NULL) {
-            area->_0x1E[1] = 2;
+            area->m_category = 2;
             area->m_group = data->m_group;
             area->m_checkTargetGroup = data->m_checkTargetGroup;
             area->m_checkTargetLocalGroup = data->m_checkTargetLocalGroup;

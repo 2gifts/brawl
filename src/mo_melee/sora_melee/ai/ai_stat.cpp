@@ -1016,7 +1016,7 @@ void aiStat::update(int preparing) {
     // Nana reads Popo's parameters. BYTES: the original converts the kind in an inlined switch in the argument
     // (beq / b); the conditional gives the same order with one branch less. It is the only difference left here.
     ftKind kind = static_cast<ftKind>(m_chrKind);
-    m_unkA8 = g_ftCommonDataAccesser.getParam(kind == Fighter_Nana ? kind = Fighter_Popo : kind)->unk60 - spent;
+    m_unkA8 = g_ftCommonDataAccesser.getParam(kind != Fighter_Nana ? kind : (kind = Fighter_Popo))->unk60 - spent;
     if (manager->unk6c_80 && fighter->unk138_loupeDamage) {
         m_flags |= 0x10000;
     }

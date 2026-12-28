@@ -542,8 +542,10 @@ void csWorld::beginOperation() {
     }
     if (fire) {
         if (shooter->m_coinCount == 0) {
-            if (shooter->m_isSoundReady) {
+            switch (shooter->m_isSoundReady) {
+            case true:
                 g_sndSystem->playSE((SndID)0x1EBA, -1, 0, 0, -1);
+                break;
             }
         } else if (shooter->m_shotDelay == 0) {
             int i;
@@ -701,7 +703,9 @@ void csWorld::beginOperation() {
     camera->m_targetPos.set(target.m_x, target.m_y, target.m_z);
     camera->unkCC = 233.0f;
     camera->unkFA.m_mask |= 0x82;
-    Vec2f rotation(0.017453292f * (-53.0f - sy * 40 / 130.0f), 0.017453292f * (sx * 70 / 130.0f));
+    float rotX = 0.017453292f * (-53.0f - sy * 40 / 130.0f);
+    float rotY = 0.017453292f * (sx * 70 / 130.0f);
+    Vec2f rotation(rotX, rotY);
     camera->m_rot.set(rotation.m_x, rotation.m_y, 0.0f);
     camera->unkFA.m_mask |= 0x40;
     camera->calc();

@@ -851,21 +851,30 @@ void muSelectStageTask::makeStageThumbTbl() {
 
 template <class T> static inline T* idn_(T* p) { return p; }
 
+// Puts the picture of a stage and its shadow on the node of a panel.
+static inline void pushThumbPos(muSelectStageTask* task, MuObject* icon, int index) {
+    pushPagePos(task, icon, index);
+    pushPagePos(task, task->m_objs[muSelectStageTask::Obj_IconShadow + index], index);
+}
+
+// Shows the picture of one stage of the page.
+static inline void setupThumb(muSelectStageTask* task, int page, int index) {
+    MuObject* icon = task->m_objs[muSelectStageTask::Obj_Icon + index];
+    pushThumbPos(task, icon, index);
+    icon->setFrameTex(task->getThumbFrame(page, index));
+    icon->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+}
+
 void muSelectStageTask::dispPage(int page) {
     m_expands[0]->Clear();
     if (m_mode != Mode_MyMusic) {
         m_group->Remove(m_expands[1]);
         m_group->Remove(m_objs[Obj_EditBase]->m_sceneModel);
     }
-    MuObject* icon;
     int i;
     if ((u32)page <= 1) {
         for (i = 0; (u32)i < getThumbNum(page); i++) {
-            icon = m_objs[Obj_Icon + i];
-            pushPagePos(this, icon, i);
-            pushPagePos(this, m_objs[Obj_IconShadow + i], i);
-            icon->setFrameTex(getThumbFrame(page, i));
-            icon->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            setupThumb(this, page, i);
             setThumbAnim(this, i, Pose_Idle);
         }
     } else {

@@ -1,3 +1,4 @@
+#define SO_ANIM_CMD_INTERPRET_CMD_FRAME_SECOND
 #define SO_GENERAL_WORK_SIMPLE_CTOR_INLINE
 // wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
 // wnemSwHolder a small holder that activates a pooled wnemSimple). The unit starts with the holder.
@@ -728,7 +729,7 @@ extern "C" void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int foun
     wnemReport("----- wnemSimple::activate ----- tskID( %u ), linkNo( %d ) === \n",
                article->getTaskId(), arg4);
     wnemReport("-------------------------------------------------------------- \n\n");
-    if (*reinterpret_cast<void**>(article->m_shotWork.unk2C) != NULL) {
+    if (*reinterpret_cast<int*>(article->m_shotWork.unk2C) != 0) {
         dynamic_cast<soAnimCmdModuleImpl&>(article->m_moduleAccesser->getAnimCmdModule())
             .unk44(6, *reinterpret_cast<void**>(article->m_shotWork.unk2C));
     }
@@ -1178,11 +1179,31 @@ void wnemSimple::processHit() {
 
 // A reflected weapon turns back at the reflector's speed multiplier and has its life limit restarted.
 // NONMATCHING: the original negates the factor vector with paired singles.
+static inline void wnemNegate(register Vec3f* pOut, register const Vec3f* v) {
+    register f32 xy, z;
+    asm {
+        psq_l  xy, Vec3f.m_x(v), 0, 0
+        psq_l  z, Vec3f.m_z(v), 1, 0
+        ps_neg xy, xy
+        ps_neg z, z
+        psq_st xy, Vec3f.m_x(pOut), 0, 0
+        psq_st z, Vec3f.m_z(pOut), 1, 0
+    }
+}
+static inline Vec3f wnemNeg(const Vec3f& v) {
+    Vec3f result;
+    wnemNegate(&result, &v);
+    return result;
+}
 bool wnemSimple::reflect() {
     float speedMul = m_moduleAccesser->getReflectModule().getSpeedMul();
     Vec3f factor(speedMul, speedMul, 1.0f);
-    m_speed.m_x *= -factor.m_x;
-    m_speed.m_y *= -factor.m_y;
+    Vec3f neg = wnemNeg(factor);
+    Vec2f n;
+    n.m_x = neg.m_x;
+    n.m_y = neg.m_y;
+    m_speed.m_x *= n.m_x;
+    m_speed.m_y *= n.m_y;
     m_accel.m_x *= -factor.m_x;
     wnemReport(" wnemSimple::reflect : factor( %4f, %4f, %4f ) \n", factor.m_x, factor.m_y, factor.m_z);
     wnemReport(" wnemSimple::reflect : Delta( %4f, %4f ) \n", m_speed.m_x, m_speed.m_y);
@@ -1259,7 +1280,8 @@ bool wnemSimple::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* module
     if (Weapon::notifyEventAnimCmd(animCmd, moduleAccesser, unk3)) {
         return true;
     }
-    if (!isObserv(animCmd->getGroup())) {
+    s8 group = animCmd->getGroup();
+    if (!isObserv(group)) {
         return false;
     }
     if (animCmd->getType() <= -1 || animCmd->getType() >= 0xb) {
@@ -1320,14 +1342,13 @@ void wnemSimple::setupCollisionHitStatus() {
 // Runs the animation commands of the weapon (the sub groups 0x1d while it moves, 0x10 while it is stopped), keeps the
 // ground correction of its shape in line with its situation and then runs the proc function.
 void wnemSimple::processFixPositionPreAnimCmd() {
-    // TODO(nonmatching): the original loads 1.0f before the address of the second branch's attribute (scheduling).
     if (m_moduleAccesser->getStopModule().isStop() == false) {
         soAttributeFlag attr(0x1d);
         soModuleAccesser* acc = m_moduleAccesser;
         soSlowModule* slow = &acc->getSlowModule();
-        acc->getAnimCmdModule().interpretCmd(acc, attr, slow->getRate());
+        acc->getAnimCmdModule().interpretCmd(acc, slow->getRate(), attr);
     } else {
-        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, soAttributeFlag(0x10), 1.0f);
+        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, 1.0f, soAttributeFlag(0x10));
     }
     if (reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_groundData != NULL) {
         if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_None) {

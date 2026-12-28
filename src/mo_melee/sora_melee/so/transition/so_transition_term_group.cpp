@@ -58,11 +58,12 @@ soTransitionTermGroup& soTransitionTermGroup::operator=(const soTransitionTermGr
 // TODO: clean up -- the u16* attribute mask is read through an s16* cast and the target kind through (s16);
 // the term fields should have the signed types, and the "enabled" test should go through a named accessor.
 u32 soTransitionTermGroup::checkEstablish(soModuleAccesser* moduleAccesser, u32* targetKindOut, int* termIDOut, u32* returnWord, u16* attrMask, soGeneralTermCache* generalTermCache) {
+    s32 i = 0;
     *targetKindOut = 0;
     *termIDOut = -1;
     soArray<TermUnit>* arr = m_transitionTermInstanceManager.m_array;
     s32 count = arr->size();
-    for (s32 i = 0; i < count; i++) {
+    for (; i < count; i++) {
         TermUnit& unit = arr->at(i);
         bool skip = false;
         if (*(s16*)attrMask != 0) {
@@ -74,7 +75,7 @@ u32 soTransitionTermGroup::checkEstablish(soModuleAccesser* moduleAccesser, u32*
             continue;
         u32 word = 0;
         if (((TermFlagBits*)&unit.m_element)->enabled) {
-            if (unit.m_element.checkEstablish(moduleAccesser, &word, generalTermCache) == 1) {
+            if (static_cast<u32>(unit.m_element.checkEstablish(moduleAccesser, &word, generalTermCache)) == 1) {
                 *targetKindOut = (s16)unit.m_element.m_targetKind;
                 *termIDOut = unit.m_id;
                 *returnWord = word;

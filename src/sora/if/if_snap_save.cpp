@@ -259,11 +259,14 @@ void IfSnapSaveTask::createModel(nw4r::g3d::ResFile* resFile, int drawPriority, 
         gfHeapManager::getMEMAllocator(heap2), NULL, 2, m_objects[1]->m_sceneModel);
 }
 
+#pragma push
+#pragma opt_propagation off
 void IfSnapSaveTask::destroyModel() {
+    void* nil = NULL;
     MuMsg* msg = m_msg;
     if (m_expand != NULL) {
         m_expand->Destroy();
-        m_expand = NULL;
+        m_expand = (nw4r::g3d::ScnGroup*)nil;
     }
     msg->detachMuObject(m_objects[1]);
     msg->detachMuObject(m_objects[4]);
@@ -276,6 +279,7 @@ void IfSnapSaveTask::destroyModel() {
         }
     }
 }
+#pragma pop
 
 void IfSnapSaveTask::updateMediaFreeState() {
     static const u8 drives[2] = { 0, 1 };
@@ -514,26 +518,39 @@ done:
     return 5;
 }
 
-void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
+static inline u32 snapBlocks(u32 size) {
+    return (size + 0x1FFFF) / 0x20000;
+}
+
+static inline bool snapHasRoom(IfSnapSaveTask* task, int slot) {
+    u32 blocks = snapBlocks(task->m_section.getSize());
+    bool enough = false;
+    if (task->m_media[slot].m_status == 1 && task->m_media[slot].m_free >= blocks) {
+        enough = true;
+    }
+    return enough;
+}
+
+static inline void snapRemoveAll(IfSnapSaveTask* task) {
     for (int i = 0; i < 6; i++) {
         if (task->m_objects[i] != NULL) {
             task->m_scnGroup->Remove(task->m_objects[i]->m_sceneModel);
         }
     }
+}
+
+static inline void snapSelectInit(IfSnapSaveTask* task) {
+    snapRemoveAll(task);
     if (task->m_expand != NULL) {
         task->m_scnGroup->Remove(task->m_expand);
     }
     task->m_scnGroup->Insert(task->m_scnGroup->sceneItemsCount, task->m_objects[0]->m_sceneModel);
     task->m_scnGroup->Insert(task->m_scnGroup->sceneItemsCount, task->m_expand);
     char buf[0x80];
-    int length = fn_800F227C(task, buf, (task->m_section.getSize() + 0x1FFFF) / 0x20000, 0);
+    int length = fn_800F227C(task, buf, snapBlocks(task->m_section.getSize()), 0);
     task->m_msg->printData(0, buf, length);
     {
-        u32 blocks = (task->m_section.getSize() + 0x1FFFF) / 0x20000;
-        bool enough = false;
-        if (task->m_media[1].m_status == 1 && task->m_media[1].m_free >= blocks) {
-            enough = true;
-        }
+        bool enough = snapHasRoom(task, 1);
         MuObject* obj = task->m_objects[3];
         nw4r::g3d::ScnGroup* expand = task->m_expand;
         int disabled = !enough;
@@ -549,11 +566,7 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
         }
     }
     {
-        u32 blocks = (task->m_section.getSize() + 0x1FFFF) / 0x20000;
-        bool enough = false;
-        if (task->m_media[0].m_status == 1 && task->m_media[0].m_free >= blocks) {
-            enough = true;
-        }
+        bool enough = snapHasRoom(task, 0);
         MuObject* obj = task->m_objects[4];
         nw4r::g3d::ScnGroup* expand = task->m_expand;
         int disabled = !enough;
@@ -569,22 +582,10 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
         }
     }
     if (task->unk68 == 2) {
-        u32 blocks = (task->m_section.getSize() + 0x1FFFF) / 0x20000;
-        bool enough = false;
-        if (task->m_media[0].m_status == 1 && task->m_media[0].m_free >= blocks) {
-            enough = true;
-        }
-        if (!enough) {
-            blocks = (task->m_section.getSize() + 0x1FFFF) / 0x20000;
-            enough = false;
-            if (task->m_media[1].m_status == 1 && task->m_media[1].m_free >= blocks) {
-                enough = true;
-            }
-            if (enough) {
-                task->unk68 = 1;
-            } else {
-                task->unk68 = 0;
-            }
+        if (!snapHasRoom(task, 0) && snapHasRoom(task, 1)) {
+            task->unk68 = 1;
+        } else {
+            task->unk68 = 0;
         }
     }
     int cursor = 0;
@@ -592,6 +593,10 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
         cursor = 5;
     }
     task->mediaCursorStateInit(cursor);
+}
+
+void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
+    snapSelectInit(task);
 }
 
 void IfSnapSaveTask::photoStepErrorInit(IfSnapSaveTask* task) {
@@ -1244,8 +1249,9 @@ s32 IfSnapSaveTask::photoStepSelectMediaMain(IfSnapSaveTask* task) {
     if (task->unk68 == 1) {
         cursor = 0;
     }
+    IfSnapSaveTask* self = task;
     for (i = 0; i < 2; i++) {
-        updateMediaPanel(task, i);
+        updateMediaPanel(self, i);
     }
     jj_800F2AEC::PadCopy pad(*(jj_800F2AEC::PadCopy*)&jj_800F2AEC::getRaw());
     int direction = jj_800F2AEC::getDirection();
@@ -1276,9 +1282,31 @@ s32 IfSnapSaveTask::photoStepSelectMediaMain(IfSnapSaveTask* task) {
     return task->m_step;
 }
 
+static inline void panel2(IfSnapSaveTask* task, int index) {
+    IfSnapSaveMedia media = task->m_media[index];
+    u32 blocks = (task->m_section.getSize() + 0x1FFFF) / 0x20000;
+    bool enough = false;
+    if (media.m_status == 1 && media.m_free >= blocks) {
+        enough = true;
+    }
+    nw4r::g3d::ScnGroup* expand = task->m_expand;
+    int disabled = !enough;
+    MuObject* obj = task->m_objects[s_errorTbl[index].m_objIndex];
+    expand->Remove(obj->m_sceneModel);
+    if (disabled) {
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(expand, obj->m_sceneModel, s_errorTbl[index].m_nodeName);
+        obj->setFrameVisible(disabled == 1 ? 0.0f : 1.0f);
+    }
+    if (media.m_status != 0) {
+        task->printMediaStatus(s_mediaMsgTbl[index], index, media.m_status, media.m_free);
+    } else {
+        task->m_msg->printf(s_mediaMsgTbl[index], "");
+    }
+}
+
 s32 IfSnapSaveTask::photoStepConfirmMain(IfSnapSaveTask* task) {
     int media = task->unk68;
-    updateMediaPanel(task, media);
+    panel2(task, media);
     jj_800F2AEC::PadCopy pad(*(jj_800F2AEC::PadCopy*)&jj_800F2AEC::getRaw());
     int direction = jj_800F2AEC::getDirection();
     if (direction == 3 && task->m_stepWork.m_flag) {

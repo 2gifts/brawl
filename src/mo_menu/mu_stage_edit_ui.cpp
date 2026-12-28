@@ -157,16 +157,28 @@ void muStageEditUI::fn_5_924() {
     unk10C = g_sndSystem->loadSoundGroup(static_cast<SndGroupID>(0x69), 1, true);
 }
 
-void muStageEditUI::processAnim() {
-    float limit = 80.0f; // MATCH-ONLY: nothing reads it; the original keeps the constant between those of the constructor and of this function
-    int state = m_state;
-    gfPadStatus status;
-    if (state != 0 && state != 0x19) {
-        gfPadStatus menuStatus;
-        Unk528 models = lbl_5_data_528;
-        g_gfPadSystem->getSysPadStatus(gmGetMenuDecisionPad(), &menuStatus);
+static inline void replaceParts(muStageEditUI* t) {
+                {
+                    Vec3f position;
+                    Vec3f scale;
+                    position = t->unkBC2A8[t->m_settingDataNum]->m_trans;
+                    scale = t->unkBC2A8[t->m_settingDataNum]->getObjScale();
+                    t->m_gridGroup->Remove(t->unkBC2A8[t->m_settingDataNum]->m_scnMdl);
+                    delete t->unkBC2A8[t->m_settingDataNum];
+                    t->unkBC2A8[t->m_settingDataNum] = NULL;
+                    t->unkBC29C = t->unkC4758->getDataId(t->unkBC29C)->unk30;
+                    t->unkBC2A0 = !t->unkBC2A0;
+                    t->unkBC2A8[t->m_settingDataNum] = MuObject::create(&t->unkC43A0[t->unkBC2A0][t->unkBC2A4], 0x11, &t->unkC44C0, 0, Heaps::MenuInstance);
+                    Unk508 names = lbl_5_data_508;
+                    t->m_gridGroup->PushBack(t->unkBC2A8[t->m_settingDataNum]->m_scnMdl, names.unk0[t->m_stageSize]);
+                    t->unkBC2A8[t->m_settingDataNum]->setTrans(&position);
+                    t->unkBC2A8[t->m_settingDataNum]->setObjScale(&scale);
+                }
+}
+
+static inline void updatePadIcons(muStageEditUI* t, gfPadStatus& menuStatus, Unk528& models) {
         for (u32 i = 0; i < 8; ++i) {
-            MuObject* object = unk7D554[models.unk0[i].m_index];
+            MuObject* object = t->unk7D554[models.unk0[i].m_index];
             if (object == NULL) break;
             u8 type = models.unk0[i].m_type;
             float frame;
@@ -183,6 +195,17 @@ void muStageEditUI::processAnim() {
             }
             if (frame >= 0.0f) object->setFrameFlg(frame, type);
         }
+}
+
+void muStageEditUI::processAnim() {
+    float limit = 80.0f; // MATCH-ONLY: nothing reads it; the original keeps the constant between those of the constructor and of this function
+    int state = m_state;
+    gfPadStatus status;
+    if (state != 0 && state != 0x19) {
+        gfPadStatus menuStatus;
+        Unk528 models = lbl_5_data_528;
+        g_gfPadSystem->getSysPadStatus(gmGetMenuDecisionPad(), &menuStatus);
+        updatePadIcons(this, menuStatus, models);
     }
     g_gfPadSystem->getSysPadStatus(0xF0, &status);
     fn_800B9984(&m_controller);
@@ -215,22 +238,7 @@ void muStageEditUI::processAnim() {
         if (m_state != 3 && ((m_controller.m_subRepeat & 1) || (m_controller.m_subRepeat & 2))) {
             g_sndSystem->playSE((SndID)0x1D97, -1, 0, 0, -1);
             if (m_state == 6 || m_state == 7 || m_state == 11 || m_state == 12) {
-                {
-                    Vec3f position;
-                    Vec3f scale;
-                    position = unkBC2A8[m_settingDataNum]->m_trans;
-                    scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                    m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                    delete unkBC2A8[m_settingDataNum];
-                    unkBC2A8[m_settingDataNum] = NULL;
-                    unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                    unkBC2A0 = !unkBC2A0;
-                    unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                    Unk508 names = lbl_5_data_508;
-                    m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                    unkBC2A8[m_settingDataNum]->setTrans(&position);
-                    unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-                }
+                replaceParts(this);
             } else {
                 unk7D168 = static_cast<MirrorState>(unk7D168 == Mirror_Off);
                 bool picking = m_state == 1;
@@ -261,6 +269,15 @@ void muStageEditUI::processAnim() {
 static int s_buttonFrames;
 
 // One step of the editor (m_state).
+static inline void loadPartsModels(muStageEditUI* ui, u32 count) {
+    for (u32 i = 0; i < count; ++i) {
+    ui->unkC43A0[0][i] = nw4r::g3d::ResFile(ui->unkC475C->getData(Data_Type_Model, ui->unkC4758->m_data[ui->unkC4758->m_table[3][0][i]].m_id, 0xFFFE));
+    nw4r::g3d::ResFile::Init(&ui->unkC43A0[0][i]);
+    ui->unkC43A0[1][i] = nw4r::g3d::ResFile(ui->unkC475C->getData(Data_Type_Model, ui->unkC4758->m_data[ui->unkC4758->m_table[3][1][i]].m_id, 0xFFFE));
+    nw4r::g3d::ResFile::Init(&ui->unkC43A0[1][i]);
+    }
+}
+
 void muStageEditUI::processAnimSub() {
     gfPadStatus status;
     char message[0x40];
@@ -303,12 +320,7 @@ void muStageEditUI::processAnimSub() {
         unkC476C[2].release();
         {
             u32 count = unkC4758->m_loaded ? unkC4758->m_categoryNum[3] : 0;
-            for (u32 i = 0; i < count; ++i) {
-                unkC43A0[0][i] = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Model, unkC4758->m_data[unkC4758->m_table[3][0][i]].m_id, 0xFFFE));
-                nw4r::g3d::ResFile::Init(&unkC43A0[0][i]);
-                unkC43A0[1][i] = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Model, unkC4758->m_data[unkC4758->m_table[3][1][i]].m_id, 0xFFFE));
-                nw4r::g3d::ResFile::Init(&unkC43A0[1][i]);
-            }
+            loadPartsModels(this, count);
         }
         unkC44C0 = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Tex, unk104, 0xFFFE));
         nw4r::g3d::ResFile::Init(&unkC44C0);
@@ -1182,8 +1194,9 @@ void muStageEditUI::setTestEnd() {
     m_state = 10;
     m_exitRequest = 0;
     nw4r::g3d::ResFile* sceneRes = &m_cameraResFile;
+    gfSceneRoot& root_ = *g_gfSceneRoot;
+    gfSceneRoot* root = &root_;
     nw4r::g3d::ResAnmScn anm;
-    gfSceneRoot* root = g_gfSceneRoot;
     anm = sceneRes->GetResAnmScn(0);
     anm.Bind(anm);
     root->setUseCameraAnim(true);
@@ -1578,6 +1591,8 @@ void muStageEditUI::calcPalScroll() {
     }
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 void muStageEditUI::setScroll2Palette() {
     m_paletteGroup->PushBack(m_paletteCursor->m_scnMdl, "pos00");
     m_paletteCursorVisible->setFrameVisible(0.0f);
@@ -1603,6 +1618,7 @@ void muStageEditUI::setScroll2Palette() {
     setPalettCursorPos(1);
     setGridPartsCursor(0);
 }
+#pragma pop
 
 // Keep the selected cell/part in the 40 x 32 viewport when changing zoom,
 // then clamp the grid edges so panning does not expose empty space.
@@ -2398,6 +2414,23 @@ void muStageEditUI::calcButton() {
     }
 }
 
+static inline int muIsPartFree(muStageEditUI* t) {
+    u32 halfRows = g_stageEditRows[t->m_stageSize] >> 1;
+    u32 halfColumns = g_stageEditColumns[t->m_stageSize] >> 1;
+    u32 left = (float)halfColumns + t->m_partCell.m_x - (float)(int)(t->m_partSize.m_x / 2.0f);
+    u32 top = (float)halfRows - (t->m_partCell.m_y + (float)(int)(t->m_partSize.m_y / 2.0f));
+    u32 column;
+    u32 row;
+    for (row = 0; row < t->m_partSize.m_y; ++row) {
+        for (column = 0; column < t->m_partSize.m_x; ++column) {
+            if (t->unk7D6A8[top + row][left + column] != -1) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 // The row of buttons while a part is held: zoom, direction and size.
 void muStageEditUI::calcButtonParts() {
     int leave = 0;
@@ -2447,22 +2480,7 @@ void muStageEditUI::calcButtonParts() {
             break;
         case 5:
             g_sndSystem->playSE((SndID)0x1D97, -1, 0, 0, -1);
-            {
-                Vec3f position;
-                Vec3f scale;
-                position = unkBC2A8[m_settingDataNum]->m_trans;
-                scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                delete unkBC2A8[m_settingDataNum];
-                unkBC2A8[m_settingDataNum] = NULL;
-                unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                unkBC2A0 = !unkBC2A0;
-                unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                Unk508 names = lbl_5_data_508;
-                m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                unkBC2A8[m_settingDataNum]->setTrans(&position);
-                unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-            }
+            replaceParts(this);
             break;
         case 6:
             if (unkC44D4 == 2) {
@@ -2471,25 +2489,7 @@ void muStageEditUI::calcButtonParts() {
                 g_sndSystem->playSE((SndID)0x1D96, -1, 0, 0, -1);
             }
             changeSizeSelParts(unkBC29C, 1);
-            int isFree;
-            {
-                u32 halfRows = g_stageEditRows[m_stageSize] >> 1;
-                u32 halfColumns = g_stageEditColumns[m_stageSize] >> 1;
-                u32 left = (float)halfColumns + m_partCell.m_x - (float)(int)(m_partSize.m_x / 2.0f);
-                u32 top = (float)halfRows - (m_partCell.m_y + (float)(int)(m_partSize.m_y / 2.0f));
-                u32 column;
-                u32 row;
-                for (row = 0; row < m_partSize.m_y; ++row) {
-                    for (column = 0; column < m_partSize.m_x; ++column) {
-                        if (unk7D6A8[top + row][left + column] != -1) {
-                            isFree = 0;
-                            goto checked3;
-                        }
-                    }
-                }
-                isFree = 1;
-            }
-checked3:
+            int isFree = muIsPartFree(this);
             if (isFree && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
                 if (unkBC298 != 1) {
                     m_gridPart->changeAnimN(1, 0x12, true, false);
@@ -3309,11 +3309,24 @@ int muStageEditUI::setTotalCostBar(int withPart, int cost) {
 }
 
 // Puts the model of the held part on the cursor (no data: the part that is picked in the palette).
+static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, register float c) {
+    register f32 p, q;
+    asm {
+        psq_l p, Vec3f.m_x(v), 0, 0
+        ps_muls0 q, p, c
+        psq_l p, Vec3f.m_z(v), 1, 0
+        psq_st q, Vec3f.m_x(out), 0, 0
+        ps_muls0 q, p, c
+        psq_st q, Vec3f.m_z(out), 1, 0
+    }
+}
+static inline void muPartsDiv(Vec3f* v, const float c) { muPartsScale(v, v, 1 / c); }
+
 void muStageEditUI::setPartsModel(muStageEditDataManager::Data* data, int size) {
     Vec3f scale(1.0f, 1.0f, 1.0f);
     float x;
     float y;
-    scale /= 5.0f;
+    muPartsDiv(&scale, 5.0f);
     if (data == NULL) {
         MirrorState mirror = unk7D168;
         data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][m_paletteSelection]];
@@ -4245,22 +4258,7 @@ void muStageEditUI::setDoAction() {
         if (unkC4500 == 0) {
             m_settingDataNum--;
             if (unkC4504[0].unk0C.unk08 != unkC4504[1].unk0C.unk08) {
-                {
-                    Vec3f position;
-                    Vec3f scale;
-                    position = unkBC2A8[m_settingDataNum]->m_trans;
-                    scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                    m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                    delete unkBC2A8[m_settingDataNum];
-                    unkBC2A8[m_settingDataNum] = NULL;
-                    unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                    unkBC2A0 = !unkBC2A0;
-                    unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                    Unk508 names = lbl_5_data_508;
-                    m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                    unkBC2A8[m_settingDataNum]->setTrans(&position);
-                    unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-                }
+                replaceParts(this);
             }
             Unk7DA98* to = &unkC4504[0].unk0C;
             Unk7DA98* from = &unkC4504[1].unk0C;

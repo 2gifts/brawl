@@ -445,6 +445,11 @@ mo_melee/sora_melee/so/so_array_vector_abstract_ptr_soArticle.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_P9soArticle_7B2EC.cpp:
 	.text       start:0x0007B2EC end:0x0007B320
 
+mo_melee/sora_melee/so/so_general_term_diside_module_sinit_7B320.cpp:
+	.text       start:0x0007B320 end:0x0007B35C
+	.ctors      start:0x00000018 end:0x0000001C
+	.bss        start:0x00000160 end:0x00000178
+
 mo_melee/sora_melee/so/so_array_vector_thunks_P9soArticle_24.cpp:
 	.text       start:0x0007B35C end:0x0007B384
 
@@ -627,6 +632,8 @@ mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter_effect.cpp:
 
 mo_melee/sora_melee/so/so_work_manage_module_impl.cpp:
 	.text       start:0x000A1DA4 end:0x000A34D4
+	.rodata     start:0x00000CD0 end:0x00000CE8
+	.data       start:0x000154C0 end:0x000155E0
 
 mo_melee/sora_melee/so/area/so_area_module_impl.cpp:
 	.text       start:0x000A34D4 end:0x000A6948
@@ -691,6 +698,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_P46soInstanceUnitFullProperty_
 
 mo_melee/sora_melee/so/so_array_vector_thunks_P46soInstanceUnitFullProperty_16soTransitionTerm_25.cpp:
 	.text       start:0x000ACA84 end:0x000ACAAC
+
+mo_melee/sora_melee/so/so_thunks_soTransitionTerm_manager_ACAAC.cpp:
+	.text       start:0x000ACAAC end:0x000ACAC4
 
 mo_melee/sora_melee/so/so_slope_module_impl.cpp:
 	.text       start:0x000ACAC4 end:0x000AECE8
@@ -771,6 +781,9 @@ mo_melee/sora_melee/so/so_array_vector_accessors_soDisposeInstanceTerm_255_part2
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnitFullProperty_ptr_soDisposeInstanceEventObserver_8.cpp:
 	.text       start:0x000B0410 end:0x000B04D8
+
+mo_melee/sora_melee/so/so_array_vector_dtor_soInstanceUnit_soEventUnit_8_B04D8.cpp:
+	.text       start:0x000B04D8 end:0x000B0540
 
 mo_melee/sora_melee/so/so_array_vector_abstract_layout_soDisposeInstanceTerm_part2.cpp:
 	.text       start:0x000B0540 end:0x000B0B38
@@ -933,11 +946,17 @@ mo_melee/sora_melee/so/so_template_weak_C3BF0.cpp:
 	.data       start:0x00017E20 end:0x00017F40
 	.bss        start:0x00002C20 end:0x00002C30
 
+mo_melee/sora_melee/so/so_event_unit_work_area_soLogEventObserver_1_C4564_dtor.cpp:
+	.text       start:0x000C4564 end:0x000C4628
+
 mo_melee/sora_melee/so/so_array_vector_destructor_soInstanceUnitFullProperty_ptr_soLogEventObserver_1.cpp:
 	.text       start:0x000C4628 end:0x000C4690
 
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_soLogEventObserver_part2.cpp:
 	.text       start:0x000C4690 end:0x000C46A8
+
+mo_melee/sora_melee/so/so_vtable_dt_event_unit_wrapper_soLogEventObserver_C46A8.cpp:
+	.text       start:0x000C46A8 end:0x000C4738
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soLogEventObserver_1_C4738.cpp:
 	.text       start:0x000C4738 end:0x000C4748
@@ -987,6 +1006,9 @@ mo_melee/sora_melee/so/so_event_unit_impl_soLogEventObserver_C513C.cpp:
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnitFullProperty_ptr_soLogEventObserver_1.cpp:
 	.text       start:0x000C51DC end:0x000C52A4
 
+mo_melee/sora_melee/so/so_array_vector_dtor_soInstanceUnit_soEventUnit_1_C52A4.cpp:
+	.text       start:0x000C52A4 end:0x000C530C
+
 mo_melee/sora_melee/so/so_array_vector_abstract_record_soInstanceUnitFullProperty_soLogEventObserver.cpp:
 	.text       start:0x000C530C end:0x000C5A58
 
@@ -1005,6 +1027,7 @@ mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventUnit_
 mo_melee/sora_melee/so/so_log_event_manager.cpp:
 	.text       start:0x000C5B84 end:0x000C5E40
 	.ctors      start:0x00000044 end:0x00000048
+	.data       start:0x00017F40 end:0x000185E0
 	.bss        start:0x00002C30 end:0x00002CB0
 
 mo_melee/sora_melee/so/so_array_vector_thunks_30soInstanceUnit_P11soEventUnit_1.cpp:
@@ -1057,11 +1080,17 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_46soInstanceUnitFullProperty_P
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_soKineticEnergy_part1.cpp:
 	.text       start:0x000C8684 end:0x000C86F0
 
+mo_melee/sora_melee/so/so_array_list_soKineticEnergy_soAnimCmdControlUnit_C86F0.cpp:
+	.text       start:0x000C86F0 end:0x000C8810
+
 mo_melee/sora_melee/so/so_array_list_members_soInstanceUnitFullProperty_soAnimCmdControlUnit_11_part1.cpp:
 	.text       start:0x000C8810 end:0x000C9384
 
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_50soInstanceUnitFullProperty_20soAnimCmdControlUnit_C9384.cpp:
 	.text       start:0x000C9384 end:0x000C93B8
+
+mo_melee/sora_melee/so/so_array_list_unit_ctor_soAnimCmdControlUnit_C93B8.cpp:
+	.text       start:0x000C93B8 end:0x000C93EC
 
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_soAnimCmdControlUnit.cpp:
 	.text       start:0x000C93EC end:0x000C944C
@@ -1087,6 +1116,9 @@ mo_melee/sora_melee/so/so_vtable_ct_vec_11soOtherAnim_1_C9630.cpp:
 mo_melee/sora_melee/so/so_array_vector_accessors_soOtherAnim_1_part1.cpp:
 	.text       start:0x000C9728 end:0x000C97C8
 
+mo_melee/sora_melee/so/so_array_vector_ctor_dtor_soOtherAnim_3_C97C8.cpp:
+	.text       start:0x000C97C8 end:0x000C98C0
+
 mo_melee/sora_melee/so/so_array_vector_accessors_soOtherAnim_3_part1.cpp:
 	.text       start:0x000C98C0 end:0x000C9960
 
@@ -1110,6 +1142,9 @@ mo_melee/sora_melee/so/so_vtable_dt_vec_11soShakeTerm_2_C9BAC.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soShakeTerm_2_part1.cpp:
 	.text       start:0x000C9C14 end:0x000C9CB4
+
+mo_melee/sora_melee/so/so_array_vector_ctor_dtor_soPartialAnim_1_C9CB4.cpp:
+	.text       start:0x000C9CB4 end:0x000C9DAC
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soPartialAnim_1_part1.cpp:
 	.text       start:0x000C9DAC end:0x000C9E4C
@@ -1245,6 +1280,9 @@ mo_melee/sora_melee/so/so_array_vector_accessors_soAreaContactLog_44_part1.cpp:
 
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_16soAreaContactLog_CB6AC.cpp:
 	.text       start:0x000CB6AC end:0x000CB6E0
+
+mo_melee/sora_melee/so/so_array_vector_ctor_dtor_soCollisionGroup_1_2_CB6E0.cpp:
+	.text       start:0x000CB6E0 end:0x000CB868
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionGroup_2_part1.cpp:
 	.text       start:0x000CB868 end:0x000CB908
@@ -1399,6 +1437,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_21soCollisionShieldPart_CD894.
 mo_melee/sora_melee/so/so_vtable_ct_vec_21soTransitionTermGroup_1_CD8C8.cpp:
 	.text       start:0x000CD8C8 end:0x000CDA70
 
+mo_melee/sora_melee/so/so_article_event_observer_dtor_CDA70.cpp:
+	.text       start:0x000CDA70 end:0x000CDB2C
+
 mo_melee/sora_melee/so/so_vtable_ct_vec_22soArticleEventObserver_10_CDB2C.cpp:
 	.text       start:0x000CDB2C end:0x000CDBBC
 
@@ -1407,6 +1448,9 @@ mo_melee/sora_melee/so/so_vtable_dt_vec_22soArticleEventObserver_10_CDBBC.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soArticleEventObserver_10_part1.cpp:
 	.text       start:0x000CDC24 end:0x000CDCC4
+
+mo_melee/sora_melee/so/so_article_event_observer_ctor_CDCC4.cpp:
+	.text       start:0x000CDCC4 end:0x000CDD24
 
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_22soArticleEventObserver_CDD24.cpp:
 	.text       start:0x000CDD24 end:0x000CDD58
@@ -1428,6 +1472,9 @@ mo_melee/sora_melee/so/so_array_vector_interpolation_106_destructor.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_interpolation_106.cpp:
 	.text       start:0x000CE01C end:0x000CE0BC
+
+mo_melee/sora_melee/so/so_array_vector_ctor_soInterpolation_Vec3f_115_CE0BC.cpp:
+	.text       start:0x000CE0BC end:0x000CE150
 
 mo_melee/sora_melee/so/so_array_vector_interpolation_115_destructor.cpp:
 	.text       start:0x000CE150 end:0x000CE1B8
@@ -2021,6 +2068,9 @@ mo_melee/sora_melee/so/so_template_weak_D8834.cpp:
 mo_melee/sora_melee/so/so_instance_unit_full_property_soKineticEnergy_part2.cpp:
 	.text       start:0x000D8E0C end:0x000D8E28
 
+mo_melee/sora_melee/so/so_instance_manager_simple_entity_soEventUnit_19_D8E28.cpp:
+	.text       start:0x000D8E28 end:0x000D8F30
+
 mo_melee/sora_melee/so/so_array_vector_accessors_soArticle_10_part2.cpp:
 	.text       start:0x000D8F30 end:0x000D8F58
 
@@ -2455,6 +2505,9 @@ mo_melee/sora_melee/so/so_event_unit_wrapper_soLinkEventObserver_DB054.cpp:
 
 mo_melee/sora_melee/so/so_event_unit_wrapper_soArticleEventObserver_DB0E4.cpp:
 	.text       start:0x000DB0E4 end:0x000DB174
+
+mo_melee/sora_melee/so/so_array_vector_dtor_soInstanceUnit_soEventUnit_19_DB174.cpp:
+	.text       start:0x000DB174 end:0x000DB1DC
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soInstanceUnitFullProperty_ptr_soCollisionReflectorEventObserver_1.cpp:
 	.text       start:0x000DB1DC end:0x000DB244
@@ -4316,6 +4369,9 @@ mo_melee/sora_melee/so/so_array_vector_accessors_ftEntry_9_part1.cpp:
 mo_melee/sora_melee/so/so_array_vector_destructor_soInstanceUnitFullProperty_ptr_ftOutsideEventObserver_8.cpp:
 	.text       start:0x0010DFC0 end:0x0010E028
 
+mo_melee/sora_melee/so/so_event_observer_empty_add_10E028.cpp:
+	.text       start:0x0010E028 end:0x0010E034
+
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_ftOutsideEventObserver.cpp:
 	.text       start:0x0010E034 end:0x0010E08C
 
@@ -4370,6 +4426,9 @@ mo_melee/sora_melee/so/so_instance_unit_full_property_ftOutsideEventObserver.cpp
 mo_melee/sora_melee/so/so_event_unit_wrapper_ftOutsideEventObserver_10EB58.cpp:
 	.text       start:0x0010EB58 end:0x0010EB60
 
+mo_melee/sora_melee/so/so_instance_manager_full_property_add_forward_10EB60.cpp:
+	.text       start:0x0010EB60 end:0x0010EBAC
+
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnitFullProperty_ptr_ftOutsideEventObserver_8.cpp:
 	.text       start:0x0010EBAC end:0x0010EC74
 
@@ -4381,6 +4440,11 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_53soInstanceUnitFullProperty_P
 
 mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_ftOutsideEventObserver.cpp:
 	.text       start:0x0010F3F4 end:0x0010F428
+
+mo_melee/sora_melee/so/it_gen_sheet_kind_sinit_10F428.cpp:
+	.text       start:0x0010F428 end:0x0010F458
+	.ctors      start:0x00000050 end:0x00000054
+	.bss        start:0x00002E58 end:0x00002E68
 
 mo_melee/sora_melee/so/so_array_vector_thunks_53soInstanceUnitFullProperty_P22ftOutsideEventObserver_8.cpp:
 	.text       start:0x0010F458 end:0x0010F488
@@ -4429,14 +4493,26 @@ mo_melee/sora_melee/so/so_array_vector_abstract_ptr_ftEntry_part1.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P7ftEntry_11AB6C.cpp:
 	.text       start:0x0011AB6C end:0x0011ABAC
 
+mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_record_ftEntryEventObserver_11ABAC.cpp:
+	.text       start:0x0011ABAC end:0x0011ABEC
+
 mo_melee/sora_melee/so/so_array_base_soArray_P7ftEntry_11ABEC.cpp:
 	.text       start:0x0011ABEC end:0x0011AC2C
+
+mo_melee/sora_melee/so/so_array_base_soArray_record_ftEntryEventObserver_11AC2C.cpp:
+	.text       start:0x0011AC2C end:0x0011AC6C
 
 mo_melee/sora_melee/so/so_array_base_soArrayContractible_P7ftEntry_11AC6C.cpp:
 	.text       start:0x0011AC6C end:0x0011ACAC
 
+mo_melee/sora_melee/so/so_array_base_soArrayContractible_51soInstanceUnitFullProperty_P20ftEntryEventObserver_11ACAC.cpp:
+	.text       start:0x0011ACAC end:0x0011ACEC
+
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_P7ftEntry_11ACEC.cpp:
 	.text       start:0x0011ACEC end:0x0011AD2C
+
+mo_melee/sora_melee/so/so_array_base_soArrayFixed_51soInstanceUnitFullProperty_P20ftEntryEventObserver_11AD2C.cpp:
+	.text       start:0x0011AD2C end:0x0011AD6C
 
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_ftEntryEventObserver.cpp:
 	.text       start:0x0011AD6C end:0x0011ADC4
@@ -4494,6 +4570,9 @@ mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_ftEntryEventObserver.c
 
 mo_melee/sora_melee/so/so_event_unit_wrapper_ftEntryEventObserver_11B8C4.cpp:
 	.text       start:0x0011B8C4 end:0x0011B8CC
+
+mo_melee/sora_melee/so/so_virtual_forwarders_11B8CC.cpp:
+	.text       start:0x0011B8CC end:0x0011B918
 
 mo_melee/sora_melee/so/so_array_vector_accessors_ftEntry_9_part2.cpp:
 	.text       start:0x0011B918 end:0x0011B9D0
@@ -4655,6 +4734,9 @@ mo_melee/sora_melee/ft/ft_extend_param_accesser.cpp:
 mo_melee/sora_melee/ft/ft_value_accesser.cpp:
 	.text       start:0x00149E1C end:0x0014B5F8
 	.ctors      start:0x00000074 end:0x00000078
+	.rodata     start:0x000018B8 end:0x000018D0
+	.data       start:0x0002BCA0 end:0x0002BDC8
+	.bss        start:0x00004648 end:0x00004660
 
 mo_melee/sora_melee/ft/ft_param_customize_module_impl.cpp:
 	.text       start:0x0014B5F8 end:0x0014CCEC
@@ -5477,6 +5559,11 @@ mo_melee/sora_melee/so/so_event_unit_work_area_soStatusEventObserver_16_18D788.c
 mo_melee/sora_melee/so/so_event_unit_wrapper_soItemManageEventObserver_18D844.cpp:
 	.text       start:0x0018D844 end:0x0018D8D4
 
+mo_melee/sora_melee/ft/ft_static_init_status_uniq_process_entry_18D8D4.cpp:
+	.text       start:0x0018D8D4 end:0x0018D8FC
+	.ctors      start:0x00000200 end:0x00000204
+	.bss        start:0x00004E90 end:0x00004EA0
+
 mo_melee/sora_melee/ft/ft_status_uniq_process_appeal.cpp:
 	.text       start:0x0018D8FC end:0x0018D96C
 	.ctors      start:0x00000204 end:0x00000208
@@ -5631,15 +5718,24 @@ mo_melee/sora_melee/ft/ft_fighter_build_data.cpp:
 
 mo_melee/sora_melee/ft/ft_util.cpp:
 	.text       start:0x00193378 end:0x00196664
+	.rodata     start:0x000026B0 end:0x000026F0
 
 mo_melee/sora_melee/so/so_template_weak_196664.cpp:
 	.text       start:0x00196664 end:0x0019703C
+	.rodata     start:0x000026F0 end:0x00002708
+	.data       start:0x00032C30 end:0x00032C98
 
 mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part1.cpp:
 	.text       start:0x0019703C end:0x0019731C
 
+mo_melee/sora_melee/so/so_array_list_erase_wnPikminPikmin_10_19731C.cpp:
+	.text       start:0x0019731C end:0x00197324
+
 mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part2.cpp:
 	.text       start:0x00197324 end:0x00197528
+
+mo_melee/sora_melee/so/so_array_list_get_enumerator_wnPikminPikmin_10_197528.cpp:
+	.text       start:0x00197528 end:0x00197558
 
 mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part3.cpp:
 	.text       start:0x00197558 end:0x00197B68
@@ -5726,6 +5822,9 @@ mo_melee/sora_melee/so/so_vtable_ct_vec_12soEffectTime_1_1986BC.cpp:
 mo_melee/sora_melee/so/so_array_vector_accessors_soEffectTime_1_part1.cpp:
 	.text       start:0x001987B4 end:0x00198854
 
+mo_melee/sora_melee/so/so_array_vector_ct_dt_13soPartialAnim_3_198854.cpp:
+	.text       start:0x00198854 end:0x0019894C
+
 mo_melee/sora_melee/so/so_array_vector_accessors_soPartialAnim_3_part1.cpp:
 	.text       start:0x0019894C end:0x001989EC
 
@@ -5803,6 +5902,9 @@ mo_melee/sora_melee/so/so_vtable_ct_vec_16soCollisionGroup_3_1994FC.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionGroup_3_part1.cpp:
 	.text       start:0x001995F4 end:0x00199694
+
+mo_melee/sora_melee/so/so_array_vector_ct_dt_16soCollisionGroup_4_199694.cpp:
+	.text       start:0x00199694 end:0x0019978C
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionGroup_4_part1.cpp:
 	.text       start:0x0019978C end:0x0019982C
@@ -6011,6 +6113,9 @@ mo_melee/sora_melee/so/so_array_vector_destructor_soModelVirtualNode_1.cpp:
 mo_melee/sora_melee/so/so_array_vector_accessors_soModelVirtualNode_1_part1.cpp:
 	.text       start:0x0019BD04 end:0x0019BDA4
 
+mo_melee/sora_melee/so/so_array_vector_ct_dt_19soControllerClatter_1_19BDA4.cpp:
+	.text       start:0x0019BDA4 end:0x0019BE9C
+
 mo_melee/sora_melee/so/so_array_vector_accessors_soControllerClatter_1_part1.cpp:
 	.text       start:0x0019BE9C end:0x0019BF3C
 
@@ -6020,6 +6125,9 @@ mo_melee/sora_melee/so/so_vtable_ct_vec_19soControllerClatter_2_19BF3C.cpp:
 mo_melee/sora_melee/so/so_array_vector_accessors_soControllerClatter_2_part1.cpp:
 	.text       start:0x0019C034 end:0x0019C0D4
 
+mo_melee/sora_melee/so/so_array_vector_ct_dt_20soCollisionCatchPart_1_19C0D4.cpp:
+	.text       start:0x0019C0D4 end:0x0019C27C
+
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionCatchPart_1_part1.cpp:
 	.text       start:0x0019C27C end:0x0019C31C
 
@@ -6028,6 +6136,9 @@ mo_melee/sora_melee/so/so_vtable_ct_vec_20soCollisionCatchPart_4_19C31C.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionCatchPart_4_part1.cpp:
 	.text       start:0x0019C4C4 end:0x0019C564
+
+mo_melee/sora_melee/so/so_array_vector_ct_dt_20soCollisionCatchPart_5_19C564.cpp:
+	.text       start:0x0019C564 end:0x0019C70C
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionCatchPart_5_part1.cpp:
 	.text       start:0x0019C70C end:0x0019C7AC
@@ -6040,6 +6151,9 @@ mo_melee/sora_melee/so/so_vtable_dt_vec_20soTransitionTermPack_1_19C818.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soTransitionTermPack_1_part1.cpp:
 	.text       start:0x0019C880 end:0x0019C920
+
+mo_melee/sora_melee/so/so_transition_term_pack_ct_vector_21soCollisionAttackPart_1_19C920.cpp:
+	.text       start:0x0019C920 end:0x0019CA80
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soCollisionAttackPart_1.cpp:
 	.text       start:0x0019CA80 end:0x0019CAE8
@@ -10859,6 +10973,9 @@ mo_melee/sora_melee/st/st_loader_player_d.cpp:
 mo_melee/sora_melee/st/st_loader_player_c.cpp:
 	.text       start:0x0023EB4C end:0x0023EB6C
 
+mo_melee/sora_melee/st/st_loader_is_load_23EB6C.cpp:
+	.text       start:0x0023EB6C end:0x0023EB70
+
 mo_melee/sora_melee/st/st_loader_sand_bag.cpp:
 	.text       start:0x0023EB70 end:0x0023F008
 	.ctors      start:0x000002BC end:0x000002C0
@@ -12490,6 +12607,8 @@ mo_melee/sora_melee/so/so_instance_manager_free_id_soAnimCmdControlUnit_7.cpp:
 mo_melee/sora_melee/wn/wn_fox_landmaster_319AAC.cpp:
 	.text       start:0x00319AAC end:0x00319DB8
 	.ctors      start:0x000003B0 end:0x000003B4
+	.data       start:0x00084FE0 end:0x00085080
+	.bss        start:0x00007B40 end:0x00007B58
 
 mo_melee/sora_melee/wn/wn_fox_land_master_thunks_319DB8.cpp:
 	.text       start:0x00319DB8 end:0x00319E40
@@ -12565,9 +12684,14 @@ mo_melee/sora_melee/wn/wn_pikachu_thunder_jolt.cpp:
 mo_melee/sora_melee/wn/wn_pikachu_thunder_jolt2.cpp:
 	.text       start:0x003269C4 end:0x00328704
 	.ctors      start:0x000003D0 end:0x000003D4
+	.rodata     start:0x000075A8 end:0x000075C0
+	.data       start:0x00087370 end:0x00087910
+	.bss        start:0x00007C90 end:0x00007CB8
 
 mo_melee/sora_melee/so/so_template_weak_328704.cpp:
 	.text       start:0x00328704 end:0x00328A0C
+	.rodata     start:0x000075C0 end:0x000075C8
+	.data       start:0x00087910 end:0x00087998
 
 mo_melee/sora_melee/ft/ft_luigi_transactor.cpp:
 	.text       start:0x00328A0C end:0x00328BA8
@@ -13027,7 +13151,7 @@ mo_melee/sora_melee/ft/ft_poke_fushigisou_transactor.cpp:
 	.data       start:0x00092920 end:0x000929A0
 
 mo_melee/sora_melee/wn/wn_poke_fushigisou_seed.cpp:
-	.text       start:0x0036E2F8 end:0x00372580
+	.text       start:0x0036E2F8 end:0x003725C8
 	.ctors      start:0x00000490 end:0x00000494
 
 mo_melee/sora_melee/ft/ft_poke_zenigame_transactor.cpp:
@@ -13085,6 +13209,9 @@ mo_melee/sora_melee/ft/ft_poke_trainer_thunks_386514.cpp:
 mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_turn.cpp:
 	.text       start:0x003865CC end:0x0038694C
 	.ctors      start:0x000004A0 end:0x000004A4
+	.rodata     start:0x00007C38 end:0x00007C48
+	.data       start:0x00098FE8 end:0x00099060
+	.bss        start:0x000087E0 end:0x000087F0
 
 mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_run.cpp:
 	.text       start:0x0038694C end:0x00386E00
@@ -13100,6 +13227,9 @@ mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_move.cpp:
 mo_melee/sora_melee/ft/ft_poke_trainer_general_term_decide_module_impl.cpp:
 	.text       start:0x00387034 end:0x00387594
 	.ctors      start:0x000004AC end:0x000004B0
+	.rodata     start:0x00007C68 end:0x00007C78
+	.data       start:0x00099150 end:0x000991C0
+	.bss        start:0x00008810 end:0x00008828
 
 mo_melee/sora_melee/ft/ft_poke_trainer_wandering_module.cpp:
 	.text       start:0x00387594 end:0x00389D54

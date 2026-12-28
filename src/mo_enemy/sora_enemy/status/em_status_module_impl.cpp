@@ -17,7 +17,7 @@ soStatusModuleImpl::~soStatusModuleImpl() { }
 
 emStatusModuleImpl::emStatusModuleImpl(soModuleAccesser* acc, soArrayContractibleTable<const soStatusData>* statusTable,
                                        void* uniqProcs, soGeneralWorkSimple* statusWork, soTransitionModule* transition,
-                                       void* changeRequests, void* preCheckData, int unk1, u8 unk2)
+                                       void* changeRequests, void* preCheckData, int unk1, bool unk2)
     : soStatusModuleImpl(acc, statusTable, static_cast<soArray<soStatusUniqProcess*>*>(uniqProcs), statusWork,
                          transition, changeRequests, preCheckData, unk1, unk2) {
     initAIUpdatePri();

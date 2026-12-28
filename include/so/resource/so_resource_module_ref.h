@@ -22,6 +22,10 @@ public:
     virtual nw4r::g3d::ResFile getAnmFile(u16 fileIndex, u32 anmResId, u32 p3);
     virtual void* getBinFile(u32 binResId, u16 fileIndex, s32 archiveId);
     virtual void* getFile(u32 resId, ARCNodeType nodeType, u16 fileIndex);
+#ifdef SO_RESOURCE_MODULE_REF_DTOR_HERE
+    // BYTES: only the unit that owns the out-of-line copy declares it; everywhere else it stays implicit and is inlined.
+    virtual ~soResourceModuleRef();
+#endif
 #endif
     virtual soResourceIdAccesser* getResourceIdAccesser();
     virtual u32 getGroupNo(int index);

@@ -3673,6 +3673,11 @@ havok/hkMultiRayConvexAgent.cpp:
 	extabindex  start:0x8000A648 end:0x8000A720
 	.text       start:0x802B8E78 end:0x802BAB24
 
+havok/hk_symmetric_agent_multi_ray_convex_dtor_802BAB24.cpp:
+	extab       start:0x80007854 end:0x8000785C
+	extabindex  start:0x8000A720 end:0x8000A72C
+	.text       start:0x802BAB24 end:0x802BABC4
+
 havok/hkMultiSphereAgent.cpp:
 	extab       start:0x8000785C end:0x80007B74
 	extabindex  start:0x8000A72C end:0x8000A90C

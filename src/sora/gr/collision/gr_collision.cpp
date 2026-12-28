@@ -51,11 +51,7 @@ extern grCollStatusNodeList lbl_8049E594;
 extern grCollisionManager* lbl_805A0360;
 
 static inline bool hasTargetCategory(grCollisionLine* line) {
-    bool result = false;
-    if (line->m_isTargetFighter || line->m_isTargetItem || line->m_isTargetOther) {
-        result = true;
-    }
-    return result;
+    return line->m_isTargetFighter || line->m_isTargetItem || line->m_isTargetOther;
 }
 
 grCollisionJoint* grCollision::createJoint(u16 count, grCollData::JointData* jointDatas) {
@@ -297,9 +293,22 @@ void grCollision::updateClippingRange(clAABBox2D* range) {
     }
 }
 
+static inline void statusLines(grCollision* c, grCollisionJoint* joint) {
+    u16 lineLen = joint->m_lineLen;
+    for (u32 j = 0; j < lineLen; j++) {
+        grCollisionLine* line = joint->getLine(j);
+        if (line->m_isRotating) {
+            c->setLineFlags(line);
+        }
+        if (line->m_isHangL | line->m_isHangR) {
+            joint->m_0x55_1 = true;
+        }
+    }
+}
+static inline bool hasAct(const grCollision* c) { return c->m_hasActiveJoint; }
 void grCollision::updateLineStatus() {
     if (m_isEnabled) {
-        if (m_hasActiveJoint) {
+        if (hasAct(this)) {
             bool first = true;
             bool hasHangJoint = false;
             clAABBox2D box;
@@ -307,16 +316,7 @@ void grCollision::updateLineStatus() {
                 grCollisionJoint* joint = &m_joints[i];
                 joint->m_0x55_1 = false;
                 if (joint->m_0x54_6) {
-                    u16 lineLen = joint->m_lineLen;
-                    for (u32 j = 0; j < lineLen; j++) {
-                        grCollisionLine* line = joint->getLine(j);
-                        if (line->m_isRotating) {
-                            setLineFlags(line);
-                        }
-                        if (line->m_isHangL | line->m_isHangR) {
-                            joint->m_0x55_1 = true;
-                        }
-                    }
+                    statusLines(this, joint);
                     if (first) {
                         first = false;
                         __memcpy(&box, &joint->m_aabBox, sizeof(clAABBox2D));
@@ -696,15 +696,32 @@ u32 grCollision::getLineId(grCollisionLine* line) {
     return id.m_whole;
 }
 
+static inline grCollisionJoint* jointOfLine(const grCollision* c, u32 lineIndex) {
+    u32 i; u32 off; grCollisionJoint* joint; u32 start; bool inside; grCollisionJoint* found = NULL;
+    for (i = 0, off = 0; i < c->m_jointLen; off += 0x60, i++) {
+        joint = (grCollisionJoint*)((char*)c->m_joints + off);
+        start = joint->m_lineStart;
+        inside = false;
+        if (start <= lineIndex && lineIndex < start + joint->m_lineLen) {
+            inside = true;
+        }
+        if (inside) {
+            found = joint;
+            break;
+        }
+    }
+    return found;
+}
 bool grCollision::getLineWork(u32* lineId, grCollisionLineWork* out) {
     bool found = false;
     grCollLineIdParts* id = (grCollLineIdParts*)lineId;
     int collisionIndex = id->m_collisionIndex;
     grCollision* collision = lbl_805A0360->getCollision(collisionIndex);
     if (collision != NULL && id->m_lineIndex < collision->m_lineLen) {
-        grCollisionLine* line = collision->getLine(id->m_lineIndex);
+        int lineIndex = id->m_lineIndex;
+        grCollisionLine* line = collision->getLine(lineIndex);
         if (line != NULL) {
-            grCollisionJoint* joint = collision->getJointByLineId((short)id->m_lineIndex);
+            grCollisionJoint* joint = jointOfLine(collision, (short)lineIndex);
             if (joint != NULL) {
                 grCollisionLineWork work(line, joint, collision);
                 *out = work;

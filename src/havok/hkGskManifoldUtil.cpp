@@ -28,8 +28,7 @@ void hkGskManifoldUtil::hkGskManifold_cleanup(hkGskManifold* manifold, void* arg
 }
 
 // Marks the vertex ids the points use, keeps only those (both lists are compacted in place, the first list's new
-// length is the new offset of the old second list) and rewrites every point's offsets. Draft (99.5%): only the
-// remap table base / new count register pair is swapped.
+// length is the new offset of the old second list) and rewrites every point's offsets.
 void hkGskManifoldUtil::hkGskManifold_garbageCollect(hkGskManifold* manifold) {
     u8 used[16] = {0};
     hkGskManifoldEntry* entries = manifold->getEntries();
@@ -62,7 +61,7 @@ void hkGskManifoldUtil::hkGskManifold_garbageCollect(hkGskManifold* manifold) {
             offset += 0x10;
         }
     }
-    int newCountA = (newOffsets[manifold->m_countA] >> 4) & 0xFF;
+    u8 newCountA = (newOffsets[manifold->m_countA] >> 4) & 0xFF;
     manifold->m_countA = newCountA;
     manifold->m_countB = numKept - newCountA;
     hkGskManifoldEntry* e = entries;
@@ -180,7 +179,7 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
         hkGskManifoldEntry& point = manifold.m_points[i];
         hkGskManifoldPointContact contact;
         hkResult result;
-        switch ((point.unk0 << 2) + point.unk1) {
+        switch (point.unk1 + (point.unk0 << 2)) {
         case 0:
             result = 1;
             break;

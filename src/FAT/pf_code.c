@@ -12,6 +12,8 @@ const u16 lbl_8041B120[45][189] = {
 
 // PFCODE_CP932_OEM2Unicode: converts one CP932 character to Unicode; returns the combined widths (CP932 bytes, Unicode
 // bytes). Undefined codes become '_'. Same as VFiPFCODE_CP932_OEM2Unicode of the VF copy (fat.c).
+#pragma push
+#pragma schedule once
 s32 fn_803EAEAC(const s8* cp932_src, u16* uc_dst) {
     s32 i;
     s32 j;
@@ -71,6 +73,7 @@ s32 fn_803EAEAC(const s8* cp932_src, u16* uc_dst) {
     }
     return fn_803D6598(2, 2);
 }
+#pragma pop
 
 // PFCODE_CP932_Unicode2OEM: converts one Unicode character to CP932 by searching the table. Same as
 // VFiPFCODE_CP932_Unicode2OEM of the VF copy (fat.c).

@@ -21,6 +21,7 @@
 #include <so/so_external_value_accesser.h>
 #include <sr/sr_common.h>
 
+template <class T, class U> soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
 // HYPOTHESIS: the structure behind ftManager::m_dataProvider; only the flag read by isUseCompressedMode is known.
 // Evaluated at each use: the entry manager pointer is reloaded after every call in a loop.
 static inline soArray<ftEntry*>& getEntries(const ftManager* manager) {
@@ -380,7 +381,7 @@ bool ftManager::isSubFighterActivate(int entryId) const {
 }
 
 // The sub fighter counts as dead (gone) once it is in the "Unloaded" status (0x10B).
-bool ftManager::isSubFighterDead(int entryId) const {
+bool ftManager::isSubFighterDead(int entryId) {
     Fighter* fighter = getSubFighter(entryId);
     return fighter != NULL && fighter->isActive() && soExternalValueAccesser::getStatusKind(fighter) == 0x10B;
 }
@@ -811,22 +812,22 @@ void ftManager::setDead(int entryId, int unk1, int unk2) {
 
 // Resets the manager to its default (versus) state.
 void ftManager::setDefault() {
-    m_mode = 0;
-    m_paramPattern = 0;
-    unk7c = 0;
-    m_isStamina = 0;
-    unk6c_80 = false;
     m_isGameStarted = false;
-    m_isGameSet = false;
-    unk6c_10 = false;
-    unk6f_80 = false;
-    unk6f_10 = true;
     m_isTeams = false;
     m_isTeamAttack = false;
     m_isDiscretionFinal = false;
     unk6e_10 = false;
     m_noOnePatternOffsett = false;
+    m_mode = 0;
+    m_paramPattern = 0;
+    unk7c = 0;
+    m_isGameSet = false;
+    unk6c_10 = false;
+    m_isStamina = 0;
+    unk6c_80 = false;
     m_isHomerun = false;
+    unk6f_80 = false;
+    unk6f_10 = true;
     unk6e_04 = false;
     unk6b = 0;
     m_gameRule = 0;
@@ -1006,7 +1007,7 @@ static inline s16 getDisposeInstanceManageId() {
 }
 
 ftManager::ftManager(u32 commonResourceA, u32 commonResourceB) :
-    m_mode(0), m_paramPattern(0), m_gameRule(0), unk6b(0),
+    gfTask("ftManager", Category_None, 0, 0, true), m_mode(0), m_paramPattern(0), m_gameRule(0), unk6b(0),
     unk6c_80(false), m_isGameStarted(false), m_isGameSet(false), unk6c_10(false),
     m_isStamina(0),
     m_isTeams(false), m_isTeamAttack(false), m_isDiscretionFinal(false), unk6e_10(true), m_noOnePatternOffsett(true),
@@ -1249,11 +1250,15 @@ bool ftManager::isDispLoupeArrow(int entryId, int instanceIndex) const {
 // How far an entry is behind the best other entry: by stock in stock matches, by points (KOs minus falls, suicides not counted) otherwise.
 int ftManager::getBeatPointDiffFromTop(int entryId) const {
     if (m_gameRule == 1) {
-        int count = getEntries(this).size();
         ftEntry* entry;
-        int own = 0;
-        int top = 0;
-        for (int i = 0; i < count; i++) {
+        int own;
+        int top;
+        int i;
+        int count;
+        top = 0;
+        own = 0;
+        count = getEntries(this).size();
+        for (i = 0; i < count; i++) {
             entry = getEntries(this).at(i);
             int stock = entry->m_owner->getStockCount();
             if (entryId != entry->m_entryId) {
@@ -1386,36 +1391,27 @@ struct ftParamCameraRange {
 };
 
 // Camera focus point and rectangle for a fighter of the given character kind standing at pos facing lr.
+static inline void ftSetRange(float* range, float a, float b, float c, float d) {
+    range[0] = a;
+    range[1] = b;
+    range[2] = c;
+    range[3] = d;
+}
+static inline void ftSetPos(Vec3f* out, float x, float y, float z) {
+    out->m_x = x;
+    out->m_y = y;
+    out->m_z = z;
+}
 void ftManager::getCameraRange(int characterKind, float lr, float scale, Vec3f* pos, float* range, Vec3f* outPos) {
     // HYPOTHESIS: convertKind writes up to four kinds (the Pokemon Trainer); the stack size shows the array.
     ftKind kind[4];
     ftKindConversion::convertKind(static_cast<gmCharacterKind>(characterKind), kind);
     ftParamCameraRange* param = (ftParamCameraRange*)g_ftCommonDataAccesser.getParam(kind[0]);
-    float offsetY = param->unk1F8 * scale;
-    // MATCH-ONLY: these locals and the ones below keep the original load order.
-    float y = pos->m_y;
-    float z = pos->m_z;
-    outPos->m_x = pos->m_x;
-    outPos->m_y = y + offsetY;
-    outPos->m_z = z;
+    ftSetPos(outPos, pos->m_x, pos->m_y + param->unk1F8 * scale, pos->m_z);
     if (lr == 1.0f) {
-        float bottom = param->cameraBottom;
-        float top = param->cameraTop;
-        float front = param->cameraFront;
-        float back = param->cameraBack;
-        range[0] = back;
-        range[1] = front;
-        range[2] = top;
-        range[3] = bottom;
+        ftSetRange(range, param->cameraBack, param->cameraFront, param->cameraTop, param->cameraBottom);
     } else {
-        float back = -param->cameraBack;
-        float front = -param->cameraFront;
-        float bottom = param->cameraBottom;
-        float top = param->cameraTop;
-        range[1] = back;
-        range[0] = front;
-        range[2] = top;
-        range[3] = bottom;
+        ftSetRange(range, -param->cameraFront, -param->cameraBack, param->cameraTop, param->cameraBottom);
     }
     range[0] *= scale;
     range[1] *= scale;

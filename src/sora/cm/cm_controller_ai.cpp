@@ -980,8 +980,10 @@ void cmAIController::update(float deltaFrame) {
         }
         cmViewRange range;
         cmViewRange internalRange;
-        updateTarget(&range, &m_param, m_aspect, xScale, yScale);
-        updateTarget(&internalRange, &m_internalParam, 1.4848485f, 0.875f, 0.85714287f);
+        cmViewRange* pRange = &range;
+        updateTarget(pRange, &m_param, m_aspect, xScale, yScale);
+        cmCameraParam* internalParam = &m_internalParam;
+        updateTarget(&internalRange, internalParam, 1.4848485f, 0.875f, 0.85714287f);
         normalUpdate(&range, &m_param, &unk84, m_aspect, deltaFrame);
         normalUpdate(&internalRange, &m_internalParam, &unk8C, 1.4848485f, deltaFrame);
         if (unk8 == 1) {
@@ -1212,6 +1214,8 @@ inline void cmAIController::getCenterCamera(Vec3f* eye, Vec3f* pos, float* fov, 
 }
 
 // Finds the camera that shows the given targets when a stage starts.
+static inline float stageStartFov(float v) { return v; }
+static inline float stageStartAspect(const gfCamera* c) { return c->m_aspect; }
 void cmAIController::calcStageStartCamPosTarget(Vec3f* eyeOut, Vec3f* posOut, float* fovOut, u32 count, const Vec3f* positions,
                                                 const Rect2D* ranges) {
     if (CameraController::getInstance()->m_currentControllerKind == CameraController::MeleeFixed) {
@@ -1224,8 +1228,8 @@ void cmAIController::calcStageStartCamPosTarget(Vec3f* eyeOut, Vec3f* posOut, fl
     } else {
         gfCamera* camera = &m_cameraManager->m_cameras[0];
         float fov;
-        float aspect = camera->m_aspect;
-        fov = unk138->m_48;
+        float aspect = stageStartAspect(camera);
+        fov = stageStartFov(unk138->m_48);
         cmCameraParam param;
         cmViewRange range;
         Vec3f eye;

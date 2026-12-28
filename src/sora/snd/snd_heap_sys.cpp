@@ -2,6 +2,8 @@
 #include <gf/gf_heap_manager.h>
 #include <types.h>
 
+#pragma push
+#pragma opt_dead_assignments off
 sndHeapSys::sndHeapSys() {
     for (u32 i = 0; i < 30; i++) {
         m_groups[i].m_index = i;
@@ -49,6 +51,7 @@ sndHeapSys::sndHeapSys() {
     m_heapCurrSizeArr[10] = 0;
     m_heapCurrSizeArr[11] = 0;
 }
+#pragma pop
 
 // Heap 11 is only created on demand, so it is the one destroyed under a check.
 sndHeapSys::~sndHeapSys() {
@@ -263,6 +266,7 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
 void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     s32 level = (handle >> 8) & 0xFF;
     s32 count = handle & 0xFF;
+    nw4r::snd::SoundHeap* heap;
     if (slot == 0x1B && handle == 0) {
         m_heapArr[1].LoadState(0);
         for (u32 i = 3; i <= 6; i++) {
@@ -273,8 +277,9 @@ void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     if (level == 0x1B) {
         level = 3;
     }
-    if (m_heapArr[level].GetCurrentLevel() >= count) {
-        m_heapArr[level].LoadState(count);
+    heap = &m_heapArr[level];
+    if (heap->GetCurrentLevel() >= count) {
+        heap->LoadState(count);
     }
     if (level == 11) {
         m_heapArr[11].Destroy();

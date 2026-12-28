@@ -213,11 +213,9 @@ void scTyFigDisp2::setCameraFromScene() {
         break;
     }
     case nw4r::g3d::Camera::POSTURE_ROTATE: {
-        rotate.m_x = posture.cameraRotate.x;
-        rotate.m_y = posture.cameraRotate.y;
-        rotate.m_z = posture.cameraRotate.z;
+        rotate.set(posture.cameraRotate.x, posture.cameraRotate.y, posture.cameraRotate.z);
         flags |= 0x60;
-        camera->m_rot = rotate;
+        camera->m_rot.set(rotate.m_x, rotate.m_y, rotate.m_z);
         camera->unkFA.m_mask |= 0x40;
         break;
     }

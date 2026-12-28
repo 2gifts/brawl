@@ -742,10 +742,35 @@ static void hcisu_usb_acl_write_cback(int result, void *ctx)
 	}
 }
 
+// Clears the endpoint addresses and opens the device on the selected USB host.
+static inline int hcisu_usb_open_dev(UINT32 vid, UINT32 pid)
+{
+	int fd;
+	hcisu_usb_cb.ep_bulk_out = 0;
+	hcisu_usb_cb.ep_bulk_in = 0;
+	hcisu_usb_cb.ep_intr_in = 0;
+	hcisu_usb_cb.ep_unk = 0;
+	if (hcisu_usb_use_which == 1)
+	{
+		if (hcisu_usb_which == 0)
+		{
+			fd = IUSB_OpenDeviceIds("oh0", (UINT16)vid, (UINT16)pid);
+		}
+		else if (hcisu_usb_which == 1)
+		{
+			fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
+		}
+	}
+	else
+	{
+		fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
+	}
+
+	return fd;
+}
 static void hcisu_usb_init(tHCISU_USB_ARGS *p_args)
 {
 	int fd;
-	UINT32 pid, vid;
 
 	memset(&hcisu_usb_cb, 0, 0x4c);
 
@@ -779,30 +804,9 @@ static void hcisu_usb_init(tHCISU_USB_ARGS *p_args)
 		hcisu_usb_cb.product_id = 0x305;
 	}
 
-	pid = hcisu_usb_cb.product_id;
-	vid = hcisu_usb_cb.vendor_id;
 
-	hcisu_usb_cb.ep_bulk_out = 0;
-	hcisu_usb_cb.ep_bulk_in = 0;
-	hcisu_usb_cb.ep_intr_in = 0;
-	hcisu_usb_cb.ep_unk = 0;
 
-	if (hcisu_usb_use_which == 1)
-	{
-		if (hcisu_usb_which == 0)
-		{
-			fd = IUSB_OpenDeviceIds("oh0", (UINT16)vid, (UINT16)pid);
-		}
-		else if (hcisu_usb_which == 1)
-		{
-			fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
-		}
-	}
-	else
-	{
-		fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
-	}
-
+	fd = hcisu_usb_open_dev(hcisu_usb_cb.vendor_id, hcisu_usb_cb.product_id);
 	if (fd >= 0)
 		hcisu_usb_dev = fd;
 

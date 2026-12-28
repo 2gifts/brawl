@@ -20,7 +20,7 @@ static const u8 s_charKindSlotTable[0x2C] = {
 };
 
 stOperatorFighterRebirthAdventure::stOperatorFighterRebirthAdventure() :
-    unk54(0), unk5C(0), unk60(0), unk64(0) {
+    unk54(0), unk58(), unk5C(0), unk60(0), unk64(0) {
     m_state = 0;
     m_rebirthFrames = 0.0f;
     unk58 = 60;

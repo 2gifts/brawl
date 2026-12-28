@@ -34,11 +34,12 @@ void grEarthStump::update(float deltaFrame) {
 }
 
 // The joint of the collision that belongs to the stump is looked for once.
+static inline u16 jointNumL(grCollision* c) { return c->m_jointLen; }
 void grEarthStump::updateJoint(float deltaFrame) {
     if (m_joint == NULL) {
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u16 count = collision->m_jointLen;
+            u16 count = jointNumL(collision);
             u32 index = 0;
             while (index != count) {
                 grCollisionJoint* joint = collision->getJoint(index);

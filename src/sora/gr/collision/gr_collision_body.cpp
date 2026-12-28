@@ -712,6 +712,11 @@ void grCollisionTest::callbackExec(int mode, grCollisionLineWork* prevGround) {
     }
 }
 
+// MATCH-ONLY: the best distance so far is made absolute in double precision.
+static inline double absDouble(double x) {
+    return __fabs(x);
+}
+
 // Puts the shape on the stage when its status is first tested: the floor line under the bottom point (within 10 units) decides
 // between ground and air; a ceiling line close above the floor squeezes the shape (setUD), and two wall lines close on both sides
 // squeeze it horizontally (setLR). The lines found are stored as the status' touch lines. Returns 1.
@@ -840,7 +845,7 @@ int grCollisionTest::initPos() {
                 if (segment.m_segment.m_p0Pos.m_y >= center.m_y && center.m_y >= segment.m_segment.m_p1Pos.m_y) {
                     if (segment.m_segment.projectionY(center, projected)) {
                         float dx = projected.m_x - center.m_x;
-                        if (fabsf(dx) < fabsf(leftDx)) {
+                        if (fabsf(dx) < (float)absDouble(leftDx)) {
                             leftDx = dx;
                             leftWall = lineWork;
                         }
@@ -850,7 +855,7 @@ int grCollisionTest::initPos() {
                 if (segment.m_segment.m_p0Pos.m_y <= center.m_y && center.m_y <= segment.m_segment.m_p1Pos.m_y) {
                     if (segment.m_segment.projectionY(center, projected)) {
                         float dx = projected.m_x - center.m_x;
-                        if (fabsf(dx) < fabsf(rightDx)) {
+                        if (fabsf(dx) < (float)absDouble(rightDx)) {
                             rightDx = dx;
                             rightWall = lineWork;
                         }
@@ -1154,6 +1159,26 @@ static inline void copyTouchLinesToStatus(grCollisionTest& test) {
     }
 }
 
+static inline void followGroundMove(grCollisionTest* test) {
+    float moveX = test->m_unk2c4->getDownPos().m_x - test->m_unk2bc->getDownPos().m_x;
+    Vec2f offset(moveX, 0.0f);
+    test->m_unk2c4->setDownPos(test->m_unk2bc->getDownPos() + offset);
+}
+
+static inline void addIgnoreJoint(grCollisionTest* test, grCollisionJoint* joint) {
+    if (test->m_ignoreJointNum < grCollisionTest::IGNORE_JOINT_MAX) {
+        test->m_ignoreJoints[test->m_ignoreJointNum] = joint;
+        test->m_ignoreJointNum++;
+    }
+}
+
+static inline void resetHitRates(grCollisionTest* test) {
+    for (int i = 0; i < grCollisionTest::TOUCH_NUM; i++) {
+        test->m_touch[i].m_rate = 1.0f;
+    }
+    clearTouchRecord(&test->m_hit);
+}
+
 // The air test: sweeps the shape from its current to its target position against the collected lines. The first hit
 // (m_hit) decides how it is handled: cloud pass-through, break-object event, the static "test collision stop" path, or
 // by touch id (3 ground, 2 right wall, 1 left wall, 0 ceiling) the dedicated wall/ground test. When nothing is hit the shape
@@ -1162,10 +1187,7 @@ int grCollisionTest::testAir() {
     m_unk2D0 = 0;
     grCollCollection* collection = m_collection;
     m_unk2CB = 0;
-    for (int i = 0; i < grCollisionTest::TOUCH_NUM; i++) {
-        m_touch[i].m_rate = 1.0f;
-    }
-    clearTouchRecord(&m_hit);
+    resetHitRates(this);
 
     // The swept area: the box of both shapes, grown by the shape's extents and at least 10 x 10.
     clAABBox2D box;
@@ -1240,10 +1262,7 @@ int grCollisionTest::testAir() {
                 const bool attackPoint = m_collStatus->m_attackPointFlag;
                 u8 breakMask = m_collStatus->m_unk6F;
                 if (notifyEventBreakObject(&breakMask, id) && attackPoint) {
-                    if (m_ignoreJointNum < grCollisionTest::IGNORE_JOINT_MAX) {
-                        m_ignoreJoints[m_ignoreJointNum] = m_hit.m_lineWork.m_collisionJoint;
-                        m_ignoreJointNum++;
-                    }
+                    addIgnoreJoint(this, m_hit.m_lineWork.m_collisionJoint);
                     m_collStatus->setStAir();
                     m_needCollect4 = true;
                     clearTouchRecordsAndMask(this);
@@ -1262,21 +1281,18 @@ int grCollisionTest::testAir() {
             if (id == 3) {
                 setStGroundSimple__12grCollStatusFv(m_collStatus);
                 if (m_collStatus->m_setting == grCollStatus::Setting_Ground) {
-                    float moveX = m_unk2c4->getDownPos().m_x - m_unk2bc->getDownPos().m_x;
-                    m_unk2c4->setDownPos(m_unk2bc->getDownPos() + Vec2f(moveX, 0.0f));
+                    followGroundMove(this);
                 }
             } else if (id == 2) {
                 int result = testRightWallMain();
                 if (m_collStatus->m_setting == grCollStatus::Setting_Ground) {
-                    float moveX = m_unk2c4->getDownPos().m_x - m_unk2bc->getDownPos().m_x;
-                    m_unk2c4->setDownPos(m_unk2bc->getDownPos() + Vec2f(moveX, 0.0f));
+                    followGroundMove(this);
                 }
                 return result;
             } else if (id == 1) {
                 int result = testLeftWallMain();
                 if (m_collStatus->m_setting == grCollStatus::Setting_Ground) {
-                    float moveX = m_unk2c4->getDownPos().m_x - m_unk2bc->getDownPos().m_x;
-                    m_unk2c4->setDownPos(m_unk2bc->getDownPos() + Vec2f(moveX, 0.0f));
+                    followGroundMove(this);
                 }
                 return result;
             } else if (id == 0) {
@@ -1944,6 +1960,30 @@ struct grCollRay2D {
 static const int sCliffLeftTouch[3] = { 1, 4, 6 };
 static const int sCliffRightTouch[3] = { 2, 5, 7 };
 
+// MATCH-ONLY: the end of the next wall line the corner enters it from.
+static inline Vec2f getEntryPoint(grCollSegmentEx& seg, u32 up) {
+    Vec2f entry;
+    if (up) {
+        if (seg.m_segment.m_p0Pos.m_y < seg.m_segment.m_p1Pos.m_y) {
+            entry = seg.m_segment.m_p0Pos;
+        } else {
+            entry = seg.m_segment.m_p1Pos;
+        }
+    } else {
+        if (seg.m_segment.m_p0Pos.m_y < seg.m_segment.m_p1Pos.m_y) {
+            entry = seg.m_segment.m_p1Pos;
+        } else {
+            entry = seg.m_segment.m_p0Pos;
+        }
+    }
+    return entry;
+}
+
+// MATCH-ONLY: the y range of a line (lower, upper).
+static inline void calcRangeY(float a, float b, float& mn, float& mx) {
+    mx = psMax(a, b);
+    mn = psMin(a, b);
+}
 // Right-wall test of the moving shape: slides the right corner along the wall line touched last frame (m_touch[2]),
 // stepping to the connected wall line while the corner leaves the current one, until the swept area hits something.
 // When the wall ends the shape goes to the air (or follows the neighbouring ceiling/floor line). Returns the "touching" bit.
@@ -1988,8 +2028,7 @@ int grCollisionTest::testRightWallMain() {
         float minY;
         float end = seg.m_segment.m_p1Pos.m_y;
         float start = seg.m_segment.m_p0Pos.m_y;
-        minY = psMin(start, end);
-        maxY = psMax(start, end);
+        calcRangeY(start, end, minY, maxY);
         if ((m_unkE & DIR_UP) && target->m_y > maxY) {
             leaves = true;
         } else if ((m_unkE & DIR_DOWN) && target->m_y < minY) {
@@ -2009,22 +2048,7 @@ int grCollisionTest::testRightWallMain() {
                 wall = next;
                 updateTouchLine(touchId, &wall, rate);
                 wall.m_collision->getSegment(&nextSeg, wall.m_collisionLine, 0);
-                Vec2f entry;
-                if (m_unkE & DIR_UP) {
-                    if (nextSeg.m_segment.m_p0Pos.m_y < nextSeg.m_segment.m_p1Pos.m_y) {
-                        entry = nextSeg.m_segment.m_p0Pos;
-                    } else {
-                        entry = nextSeg.m_segment.m_p1Pos;
-                    }
-                } else {
-                    if (nextSeg.m_segment.m_p0Pos.m_y < nextSeg.m_segment.m_p1Pos.m_y) {
-                        entry = nextSeg.m_segment.m_p1Pos;
-                    } else {
-                        entry = nextSeg.m_segment.m_p0Pos;
-                    }
-                }
-                Vec2f pos = entry;
-                m_unk2bc->setRightPos(pos);
+                m_unk2bc->setRightPos(getEntryPoint(nextSeg, m_unkE & DIR_UP));
             } else {
                 // no further wall line: the shape leaves the wall
                 m_collStatus->setStAir();
@@ -2134,8 +2158,7 @@ int grCollisionTest::testLeftWallMain() {
         float minY;
         float end = seg.m_segment.m_p1Pos.m_y;
         float start = seg.m_segment.m_p0Pos.m_y;
-        minY = psMin(start, end);
-        maxY = psMax(start, end);
+        calcRangeY(start, end, minY, maxY);
         if ((m_unkE & DIR_UP) && target->m_y > maxY) {
             leaves = true;
         } else if ((m_unkE & DIR_DOWN) && target->m_y < minY) {
@@ -2155,22 +2178,7 @@ int grCollisionTest::testLeftWallMain() {
                 wall = next;
                 updateTouchLine(touchId, &wall, rate);
                 wall.m_collision->getSegment(&nextSeg, wall.m_collisionLine, 0);
-                Vec2f entry;
-                if (m_unkE & DIR_UP) {
-                    if (nextSeg.m_segment.m_p0Pos.m_y < nextSeg.m_segment.m_p1Pos.m_y) {
-                        entry = nextSeg.m_segment.m_p0Pos;
-                    } else {
-                        entry = nextSeg.m_segment.m_p1Pos;
-                    }
-                } else {
-                    if (nextSeg.m_segment.m_p0Pos.m_y < nextSeg.m_segment.m_p1Pos.m_y) {
-                        entry = nextSeg.m_segment.m_p1Pos;
-                    } else {
-                        entry = nextSeg.m_segment.m_p0Pos;
-                    }
-                }
-                Vec2f pos = entry;
-                m_unk2bc->setLeftPos(pos);
+                m_unk2bc->setLeftPos(getEntryPoint(nextSeg, m_unkE & DIR_UP));
             } else {
                 // no further wall line: the shape leaves the wall
                 m_collStatus->setStAir();
@@ -2234,6 +2242,34 @@ int grCollisionTest::testLeftWallMain() {
     return touching;
 }
 
+static inline Vec2f getTopEntryPoint(grCollSegmentEx& seg, u32 up) {
+    Vec2f entry;
+    if (up) {
+        if (seg.m_segment.m_p0Pos.m_x < seg.m_segment.m_p1Pos.m_x) {
+            entry = seg.m_segment.m_p0Pos;
+        } else {
+            entry = seg.m_segment.m_p1Pos;
+        }
+    } else {
+        if (seg.m_segment.m_p0Pos.m_x < seg.m_segment.m_p1Pos.m_x) {
+            entry = seg.m_segment.m_p1Pos;
+        } else {
+            entry = seg.m_segment.m_p0Pos;
+        }
+    }
+    return entry;
+}
+
+static inline void widenBoxToLine(grCollisionTest* test, clAABBox2D& box, grCollisionLineWork& lineWork, grCollSegmentEx& lineSeg) {
+    float height = test->m_unk2c0->getHeight();
+    Vec2f top = test->m_unk2bc->getTopPos();
+    lineWork.m_collision->getSegment(&lineSeg, lineWork.m_collisionLine, 0);
+    float minY = psMin(lineSeg.m_segment.m_p0Pos.m_y, lineSeg.m_segment.m_p1Pos.m_y);
+    float maxY = psMax(lineSeg.m_segment.m_p0Pos.m_y, lineSeg.m_segment.m_p1Pos.m_y);
+    box.m_unk2 = psMin(box.m_unk2, psMin(minY, top.m_y - height));
+    box.m_unk4 = psMax(box.m_unk4, maxY);
+}
+
 // Ceiling test of the moving shape: slides the top corner along the ceiling line touched last frame (m_touch[0]),
 // stepping to the connected ceiling line while the corner leaves the current one, until the swept area hits something.
 // When the ceiling ends the shape follows the neighbouring wall line or the touch is dropped. Returns the "touching" bit.
@@ -2270,13 +2306,7 @@ int grCollisionTest::testTopMain() {
     }
     if (isActiveLineWork(&status->m_collLineWorkArray[0])) {
         // the status still has an up touch line: widen the sweep box to the line so it is collected too
-        float height = m_unk2c0->getHeight();
-        Vec2f top = m_unk2bc->getTopPos();
-        status->m_collLineWorkArray[0].m_collision->getSegment(&lineSeg, status->m_collLineWorkArray[0].m_collisionLine, 0);
-        float minY = psMin(lineSeg.m_segment.m_p0Pos.m_y, lineSeg.m_segment.m_p1Pos.m_y);
-        float maxY = psMax(lineSeg.m_segment.m_p0Pos.m_y, lineSeg.m_segment.m_p1Pos.m_y);
-        box.m_unk2 = psMin(box.m_unk2, psMin(minY, top.m_y - height));
-        box.m_unk4 = psMax(box.m_unk4, maxY);
+        widenBoxToLine(this, box, status->m_collLineWorkArray[0], lineSeg);
     }
     box.m_unk2 -= m_unk2bc->getCenterPos().m_y - m_unk2bc->getDownPos().m_y;
     box.m_unk1 -= m_unk2bc->getCenterPos().m_x - m_unk2bc->getLeftPos().m_x;
@@ -2292,8 +2322,7 @@ int grCollisionTest::testTopMain() {
         float minX;
         float end = seg.m_segment.m_p1Pos.m_x;
         float start = seg.m_segment.m_p0Pos.m_x;
-        minX = psMin(start, end);
-        maxX = psMax(start, end);
+        calcRangeY(start, end, minX, maxX);
         if ((m_unkE & DIR_RIGHT) && target->m_x > maxX) {
             leaves = true;
         } else if ((m_unkE & DIR_LEFT) && target->m_x < minX) {
@@ -2314,22 +2343,7 @@ int grCollisionTest::testTopMain() {
                 wall = next;
                 updateTouchLine(touchId, &wall, rate);
                 wall.m_collision->getSegment(&nextSeg, wall.m_collisionLine, 0);
-                Vec2f entry;
-                if (m_unkE & DIR_RIGHT) {
-                    if (nextSeg.m_segment.m_p0Pos.m_x < nextSeg.m_segment.m_p1Pos.m_x) {
-                        entry = nextSeg.m_segment.m_p0Pos;
-                    } else {
-                        entry = nextSeg.m_segment.m_p1Pos;
-                    }
-                } else {
-                    if (nextSeg.m_segment.m_p0Pos.m_x < nextSeg.m_segment.m_p1Pos.m_x) {
-                        entry = nextSeg.m_segment.m_p1Pos;
-                    } else {
-                        entry = nextSeg.m_segment.m_p0Pos;
-                    }
-                }
-                Vec2f pos = entry;
-                m_unk2bc->setTopPos(pos);
+                m_unk2bc->setTopPos(getTopEntryPoint(nextSeg, m_unkE & DIR_RIGHT));
             } else {
                 // no further ceiling line: the shape leaves the ceiling
                 m_collStatus->setStAir();

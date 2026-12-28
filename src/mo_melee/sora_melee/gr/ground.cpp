@@ -240,21 +240,24 @@ void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::
 }
 
 // Adds a scene model to the layer, or when none is given, to the layer its model name prefix selects.
+static inline const char* getMdlName(const nw4r::g3d::ResMdlData* mdl) {
+    return mdl->m_toName != 0 ? reinterpret_cast<const char*>(mdl) + mdl->m_toName : NULL;
+}
+
 void Ground::addSceneRoot(nw4r::g3d::ScnMdl* scnMdl, int lt) {
     nw4r::g3d::ResMdlData* mdl = scnMdl->m_resMdl.ptr();
     if (mdl == NULL) {
         return;
     }
     if (lt == 0) {
-        const char* name = mdl->m_toName != 0 ? reinterpret_cast<const char*>(mdl) + mdl->m_toName : NULL;
-        if (strncmp(name, "gr2_", 4) == 0) {
+        if (strncmp(getMdlName(mdl), "gr2_", 4) == 0) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Ground2, scnMdl);
             m_isGr2 = true;
-        } else if (strncmp(name, "grf_", 4) == 0) {
+        } else if (strncmp(getMdlName(mdl), "grf_", 4) == 0) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Special_Stage_Object, scnMdl);
             scnMdl->SetPriorityDrawOpa(0xFF);
             scnMdl->SetPriorityDrawXlu(0xFF);
-        } else if (strncmp(name, "grpf_", 5) == 0) {
+        } else if (strncmp(getMdlName(mdl), "grpf_", 5) == 0) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Effect, scnMdl);
             scnMdl->SetPriorityDrawOpa(0xFF);
             scnMdl->SetPriorityDrawXlu(0xFF);
@@ -954,6 +957,12 @@ static inline int getNumTevStages(const nw4r::g3d::ResMdl& resMdl, u32 matId) {
     return GetResTev__Q34nw4r3g3d6ResMatFv(&resMat).ref().m_numStages;
 }
 
+// HYPOTHESIS: name; inline (the stage count passes through a byte).
+static inline int getNumTevStagesByte(const nw4r::g3d::ResMdl& resMdl, u32 matId) {
+    u8 numStages = getNumTevStages(resMdl, matId);
+    return numStages;
+}
+
 void Ground::setBlendColorEnable() {
     if (m_isGr2) {
         m_isEnableBlendColor = true;
@@ -965,7 +974,7 @@ void Ground::setBlendColorEnable() {
                 GroundResGenMode genMode;
                 u32 numMats = resMdl.GetResMatNumEntries();
                 for (u32 j = 0; j < numMats; j++) {
-                    int numStages = getNumTevStages(resMdl, j);
+                    int numStages = getNumTevStagesByte(resMdl, j);
                     nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, j);
                     genMode = GetResGenMode__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, false);
                     GXSetNumTevStages__Q34nw4r3g3d10ResGenModeFUc(&genMode, numStages);

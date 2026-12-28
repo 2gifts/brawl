@@ -1816,6 +1816,7 @@ void hk3AxisSweep::addObject(hkBroadPhaseHandle* object, const hkAabb& aabb,
 
 // The pairs the object was in are reported (a marker drops the object from its list instead), its endpoints are
 // removed from the axes, and the last node moves into its slot (taking over its id).
+static inline void fnRemove(hkArray<u16>& list, u32 id) { list.removeAt(list.indexOf((u16)id)); }
 void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhaseHandlePair>& pairsOut) {
     // TODO: clean up: the locals are declared up front in the order of the target's register allocation.
     u32* word;
@@ -1857,7 +1858,7 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
                             pairsOut.pushBack(pair);
                         } else {
                             hkArray<u16>& list = candidate->getMarker(m_markers).m_list;
-                            list.removeAt(list.indexOf((u16)id));
+                            fnRemove(list, id);
                         }
                     }
                 }
@@ -1895,7 +1896,8 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
             int maxMarker = (m_axes[0][node.m_index[5]].m_value >> (16 - m_markerBits)) - 1;
             for (int i = minMarker; i <= maxMarker; i++) {
                 hkArray<u16>& list = m_markers[i].m_list;
-                list[list.indexOf((u16)(numNodes - 1))] = id;
+                u32 old = numNodes - 1;
+                list[list.indexOf((u16)old)] = id;
             }
         }
     }
@@ -2095,7 +2097,8 @@ void hk3AxisSweep::removeObjectBatch(hkArray<hkBroadPhaseHandle*>& removeObjectL
         removeObjectList[i]->m_id = 0;
     }
     remap = (int*)hkThreadMemory::s_instance->allocateStack(numNodes * sizeof(int));
-    int last = numNodes - 1;
+    int last = numNodes;
+    last--;
     for (int i = 0; i <= last;) {
         hkBpNode& lastNode = m_nodes[last];
         if (lastNode.m_handle == (hkTypedBroadPhaseHandle*)&removed) {

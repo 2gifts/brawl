@@ -41,7 +41,12 @@ void ftManager::notifyLogEventCollisionHit(float damage, int attackerTaskId, int
     }
     if (attackerEntryId != -1 && target != NULL &&
         (target->m_taskCategory == gfTask::Category_Fighter || target->m_taskCategory == gfTask::Category_Enemy)) {
-        ftOwner* owner = isSubOwner == true ? getSubOwner(attackerEntryId) : getOwner(attackerEntryId);
+        ftOwner* owner;
+        if (isSubOwner == true) {
+            owner = getSubOwner(attackerEntryId);
+        } else {
+            owner = getOwner(attackerEntryId);
+        }
         owner->addLogFloat(damage, 2, 0);
         if ((u32)attackKind == 0x34) {
             owner->addLogFloat(damage, 3, 0);
@@ -53,7 +58,7 @@ void ftManager::notifyLogEventCollisionHit(float damage, int attackerTaskId, int
             int playerNo = getPlayerNo(attackerEntryId);
             ftOwner* targetOwner = getOwner(targetEntryId);
             targetOwner->addLogFloat(damage, 5, playerNo);
-            if (bool(m_isTeams) == true && bool(m_isTeamAttack) == true) {
+            if (bool(m_isTeams) == true && bool(static_cast<u8>(m_isTeamAttack)) == true) {
                 if (owner->getPointTeam() == targetOwner->getPointTeam()) {
                     owner->addLogInt(1, 6, 0);
                 }
@@ -77,8 +82,8 @@ void ftManager::notifyLogEventCollisionHit(float damage, int attackerTaskId, int
             soArticle* article = dynamic_cast<soArticle*>(attacker);
             if (article != NULL) {
                 soLogAttackInfo info = article->getLogAttackInfo();
-                ftLogTransactor::notifyEventAttack(owner, info._0, static_cast<StageObject*>(attacker));
                 serial = info._4;
+                ftLogTransactor::notifyEventAttack(owner, info._0, static_cast<StageObject*>(attacker));
             }
         }
         if (targetEntryId != -1) {
@@ -97,7 +102,7 @@ void ftManager::notifyLogEventDead(int entryId1, int entryId2, int side, int fal
     if (!owner->getLog().m_logDataAccesser.isFlag(0x11, 0)) {
         int count = m_entryManager->m_entryArrayVector.size();
         bool isFirst = true;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0, n = count; i < n; i++) {
             if (m_entryManager->m_entryArrayVector.at(i)->m_owner->getLog().m_logDataAccesser.isFlag(0x11, 0)) {
                 isFirst = false;
             }

@@ -45,4 +45,5 @@ void ftPokeTrainerStatusUniqProcessRun::execFixPos(soModuleAccesser* moduleAcces
 }
 
 void ftPokeTrainerStatusUniqProcessRun::exitStatus(soModuleAccesser* moduleAccesser, int) {
+    moduleAccesser->getPostureModule().setLr(0.0f);
 }

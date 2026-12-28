@@ -584,8 +584,7 @@ const TexCoordGen* Material::GetTexCoordGenAry() const {
         mpGXMem, CalcOffsetTexCoordGenAry(mGXMemCap));
 }
 TexCoordGen* Material::GetTexCoordGenAry() {
-    return detail::ConvertOffsToPtr<TexCoordGen>(
-        mpGXMem, CalcOffsetTexCoordGenAry(mGXMemCap));
+    return detail::ConvertOffsToPtr<TexCoordGen>(mpGXMem, mGXMemCap.texSRT * ROUND_UP(sizeof(TexSRT), 4) + mGXMemCap.texMap * ROUND_UP(sizeof(TexMap), 4));
 }
 
 const ChanCtrl* Material::GetChanCtrlAry() const {

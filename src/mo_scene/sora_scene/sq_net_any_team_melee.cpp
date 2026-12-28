@@ -222,9 +222,13 @@ void fn_1_3B754(char* self) {
 
 // Sets up the stage where the first player trains while the others are looked for.
 void sqNetAnyTeamMelee::setPracticeStart() {
-    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
-    gmSelCharData* selChar = g_GameGlobal->m_selCharData;
-    gmGlobalRecord::MenuData* record = g_GameGlobal->getGlobalRecordMenuDatap();
+    int i;
+    gmGlobalRecord::MenuData* record;
+    gmGlobalModeMelee* mode;
+    gmSelCharData* selChar;
+    mode = g_GameGlobal->m_modeMelee;
+    selChar = g_GameGlobal->m_selCharData;
+    record = g_GameGlobal->getGlobalRecordMenuDatap();
     gmInitGlobalModeMelee(mode);
     mode->m_meleeInitData.m_gameMode = Game_Mode_Net_Team_Practice;
     mode->m_meleeInitData.m_stageKind = Stages::OnlineTraining;
@@ -236,7 +240,7 @@ void sqNetAnyTeamMelee::setPracticeStart() {
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = 0;
     mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = 0;
     mode->m_meleeInitData.m_itemFrequency = 0;
-    for (int i = 0; i < 7; i++) {
+    for (i = 0; i < 7; i++) {
         mode->m_playersInitData[i].m_characterKind = selChar->m_playersInitData[i].m_characterKind;
         mode->m_playersInitData[i].m_state = i == 0 ? selChar->m_playersInitData[i].m_state : 3;
         mode->m_playersInitData[i].m_teamNo = selChar->m_playersInitData[i].m_teamNo;

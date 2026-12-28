@@ -750,6 +750,20 @@ extern "C" void arrangeRawTriangleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self,
 }
 
 // Concentric rings around one figure; `scattered` adds a random radius offset that grows with each ring.
+static inline void placeRing(tyFigDisp1Task* self, tyFigListDataManager* list, int scattered, u16* ids, int count, int& index, float radius, float scatter) {
+    float x;
+    float step;
+    float angle;
+    step = 2.0f * static_cast<float>(asin(6.0f / radius));
+    angle = 0.0f;
+    while (angle + step <= 6.2831855f && index < count) {
+        float r = scattered ? radius + scatter * randf() : radius;
+        x = r * static_cast<float>(cos(angle));
+        putFig__14tyFigDisp1TaskFv(self, list, ids, index, x, 0.0f, r * static_cast<float>(sin(angle)));
+        angle += step;
+        index++;
+    }
+}
 extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigListDataManager* list, int scattered, u16* ids, int count, float* width, float* height) {
     float radius = 0.0f;
     float scatter = radius;
@@ -759,15 +773,7 @@ extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, t
             putFig__14tyFigDisp1TaskFv(self, list, ids, index, 0.0f, 0.0f, 0.0f);
             index++;
         } else {
-            float step = 2.0f * static_cast<float>(asin(6.0f / radius));
-            float angle = 0.0f;
-            while (angle + step <= 6.2831855f && index < count) {
-                float r = scattered ? radius + scatter * randf() : radius;
-                float x = r * static_cast<float>(cos(angle));
-                putFig__14tyFigDisp1TaskFv(self, list, ids, index, x, 0.0f, r * static_cast<float>(sin(angle)));
-                angle += step;
-                index++;
-            }
+            placeRing(self, list, scattered, ids, count, index, radius, scatter);
         }
         if (index >= count) {
             break;
@@ -780,5 +786,7 @@ extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, t
     if (scattered) {
         radius += 12.0f + scatter / 2.0f;
     }
-    *width = *height = 2.0f * radius;
+    float size = 2.0f * radius;
+    *width = size;
+    *height = size;
 }

@@ -212,34 +212,46 @@ void grEarthBranch::receiveCollMsg_Landing(grCollStatus* collStatus, grCollision
 
 // The line of the collision follows the nodes: the joint is turned into a line of five points that are as high as the nodes
 // of the branch.
+struct grEarthBranchLine {
+    u16 m_vtx;
+    u16 m_vtxEnd;
+    s16 m_prevLine;
+    s16 m_nextLine;
+    char _8[10];
+};
+
+#pragma push
+#pragma opt_common_subs off
 void grEarthBranch::translateCollision() {
-    grCollisionJoint* joint = m_joint;
-    if (joint != NULL) {
-        // MATCH-ONLY: the bits 0x30000 of the flags are set on the joint (the other bits of the byte are cleared)
-        u32* flags = reinterpret_cast<u32*>(reinterpret_cast<u8*>(joint) + 0x48);
-        *flags = (*flags & 0xFF00FFFF) | 0x30000;
-        if (joint->m_vtxDatas != NULL && joint->m_lines != NULL) {
-            // The first vertex is the one of the left end of the line, the others are moved with the nodes.
-            float top = 0.0f;
-            u32 count = joint->m_vtxLen;
-            int index = *reinterpret_cast<s16*>(joint);
-            for (u32 i = 0; i != count; i++) {
-                grCollisionLine* line = joint->getLine((u16)index);
-                if (line == NULL) {
-                    return;
-                }
-                u16 vtx = *reinterpret_cast<u16*>(line);
-                float* vtxPos = reinterpret_cast<float*>(reinterpret_cast<u8*>(joint->m_vtxDatas) + vtx * 8);
-                if (i == 0) {
-                    top = vtxPos[1];
-                } else {
-                    vtxPos[1] = top + m_pos[i - 1].m_y;
-                }
-                index = reinterpret_cast<s16*>(line)[3];
-                if (index < 0) {
-                    return;
+    if (m_joint != NULL) {
+        // MATCH-ONLY: the kind of the joint is written as a bit field of the flag word
+        m_joint->m_0x49 = 3;
+        grCollisionJoint* joint = m_joint;
+        if (joint->m_vtxDatas != NULL && joint != NULL) {
+            if (joint->m_lines != NULL) {
+                grEarthBranchLine* lines = reinterpret_cast<grEarthBranchLine*>(joint->m_lines);
+                // The first vertex is the one of the left end of the line, the others are moved with the nodes.
+                int index = static_cast<s16>(joint->m_lineStart);
+                u32 count = joint->m_lineLen;
+                float top = 0.0f;
+                for (u32 i = 0; i != count; i++) {
+                    grEarthBranchLine* line = &lines[index];
+                    if (line == NULL) {
+                        return;
+                    }
+                    float* vtxPos = reinterpret_cast<float*>(&m_joint->m_vtxDatas[line->m_vtx]);
+                    if (i == 0) {
+                        top = vtxPos[1];
+                    } else {
+                        vtxPos[1] = top + m_pos[i - 1].m_y;
+                    }
+                    index = line->m_nextLine;
+                    if (index < 0) {
+                        return;
+                    }
                 }
             }
         }
     }
 }
+#pragma pop

@@ -37,7 +37,6 @@ public:
     virtual s32 process();
     virtual s32 exit();
     virtual ~scButton();
-    virtual int getEndNum();
     virtual void setModule();
     // Gives the object process of the menu the objects it updates.
     void setMenuObjs(MuObject** objs, int num);

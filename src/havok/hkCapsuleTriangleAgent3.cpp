@@ -131,7 +131,8 @@ void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentD
     const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
     int dummy __attribute__((aligned(16))) = 0;
     const hkTransform& tA = bodyA.getTransform();
-    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
+    const hkShape* shapeA = bodyA.getShape();
+    const hkCapsuleShape* capsA = (const hkCapsuleShape*)shapeA;
     const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
     hkVector4 capsPoints[2];
     hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);

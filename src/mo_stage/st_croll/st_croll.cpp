@@ -542,7 +542,8 @@ void stCharacterRoll::createObj() {
         m_panelState = 1;
     }
     float scale = (m_scrollStart - m_scrollEnd) * lbl_90_rodata_18;
-    scale = nw4r::math::FSelect(scale - lbl_90_rodata_C, scale, lbl_90_rodata_C);
+    float low = lbl_90_rodata_C;
+    scale = nw4r::math::FSelect(scale - low, scale, low);
     m_scrollScale = nw4r::math::FSelect(scale - lbl_90_rodata_10, lbl_90_rodata_10, scale);
 
     // The result screen: the digits are textures that are put into the materials of the model.
@@ -2587,6 +2588,12 @@ static void crollSetup2DCamera(gfCamera* camera) {
 }
 
 // Prints a name with the writer and copies it from the frame buffer into the texture of the panel.
+static inline void unionRectL(float* d, float* r) {
+            d[0] = psMin(r[0], d[0]);
+            d[1] = psMin(r[1], d[1]);
+            d[2] = psMax(r[2], d[2]);
+            d[3] = psMax(r[3], d[3]);
+}
 void SoraCharacterRoll::NamePanel::setup(NamePanelGen& gen, const char* name, int kind, u32 color) {
     StRollTexObj& tex = m_tex;
     if (name != NULL && name[0] != '\0') {
@@ -2605,10 +2612,7 @@ void SoraCharacterRoll::NamePanel::setup(NamePanelGen& gen, const char* name, in
             gen.m_rect[2] = rect[2];
             gen.m_rect[3] = rect[3];
         } else {
-            gen.m_rect[0] = psMin(rect[0], gen.m_rect[0]);
-            gen.m_rect[1] = psMin(rect[1], gen.m_rect[1]);
-            gen.m_rect[2] = psMax(rect[2], gen.m_rect[2]);
-            gen.m_rect[3] = psMax(rect[3], gen.m_rect[3]);
+            unionRectL(gen.m_rect, rect);
         }
         gen.m_count++;
         gfCamera camera;

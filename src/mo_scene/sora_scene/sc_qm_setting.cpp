@@ -64,35 +64,42 @@ void scQMSetting::start() {
     }
 }
 
+static inline void qmFill(int* order, int count) {
+    int* p = order;
+    for (int i = 0; i < count; i++) {
+        int r;
+        do {
+            r = randi(count);
+        } while (p[r] != -1);
+        p[r] = i;
+    }
+}
+static inline void qmShuffle(scQMTournament* data) {
+    int order[16];
+    int i;
+    int count = data->m_count;
+    for (i = 0; i < 16; i++) {
+        data->m_seats[i].m_order = -1;
+        order[i] = -1;
+    }
+    qmFill(order, count);
+    int* next;
+    scQMSeat* seat = data->m_seats;
+    next = order;
+    for (i = 0; i < 16; i++) {
+        if (seat->m_kind == 0) {
+            seat->m_order = *next++;
+        }
+        seat++;
+    }
+}
 s32 scQMSetting::process() {
     switch (m_task->m_result) {
     case 1: {
         gfSceneManager* mgr = gfSceneManager::getInstance();
         mgr->unk1 = 1;
         mgr->processStep = 2;
-        scQMTournament* data = reinterpret_cast<scQMTournament*>(g_GameGlobal->m_tournamentData);
-        int count = data->m_count;
-        int order[16];
-        int i;
-        for (i = 0; i < 16; i++) {
-            data->m_seats[i].m_order = -1;
-            order[i] = -1;
-        }
-        for (i = 0; i < count; i++) {
-            int r;
-            do {
-                r = randi(count);
-            } while (order[r] != -1);
-            order[r] = i;
-        }
-        int* next = order;
-        scQMSeat* seat = data->m_seats;
-        for (i = 0; i < 16; i++) {
-            if (seat->m_kind == 0) {
-                seat->m_order = *next++;
-            }
-            seat++;
-        }
+        qmShuffle(reinterpret_cast<scQMTournament*>(g_GameGlobal->m_tournamentData));
         break;
     }
     case 2: {

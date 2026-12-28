@@ -9,7 +9,10 @@ template void soArrayVectorAbstract<soCollisionAttackPart>::push(const soCollisi
 template void soArrayVectorAbstract<soCollisionAttackPart>::pop();
 template void soArrayVectorAbstract<soCollisionAttackPart>::insert(s32, const soCollisionAttackPart&);
 template void soArrayVectorAbstract<soCollisionAttackPart>::erase(s32);
+#pragma push
+#pragma opt_loop_invariants off
 template void soArrayVectorAbstract<soCollisionAttackPart>::set(s32, const soCollisionAttackPart&, s32);
+#pragma pop
 template void soArrayVectorAbstract<soCollisionAttackPart>::clear();
 template bool soArrayVectorAbstract<soCollisionAttackPart>::isNull() const;
 template void soArrayVectorAbstract<soCollisionAttackPart>::substitution(s32, s32);

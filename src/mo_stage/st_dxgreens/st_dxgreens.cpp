@@ -281,6 +281,15 @@ void stDxGreens::updateBlockInit(float deltaFrame) {
 
 // From time to time a new block drops into a random column that has room: it appears at the top of the column and falls
 // to the next free row.
+static inline u8 findFree(stDxGreensBlockData* blocks) {
+    u8 slot;
+    for (slot = 0; slot < 5; slot++) {
+        if (blocks[slot].m_state == 7) {
+            break;
+        }
+    }
+    return slot;
+}
 void stDxGreens::updateBlockDrop(float deltaFrame) {
     if (m_blockInit != 1) {
         m_dropTimer -= deltaFrame;
@@ -290,12 +299,15 @@ void stDxGreens::updateBlockDrop(float deltaFrame) {
         if (m_dropTimer == 0.0f) {
             float* data = static_cast<float*>(m_stageData);
             if (data != NULL) {
-                u8 level = getBlockLevel();
-                float range = (&data[2])[level] * data[1];
+                float range = (&data[2])[getBlockLevel()] * data[1];
                 float rnd = randf();
                 m_dropTimer = data[0] + rnd * range;
-                u8 column = (u8)(randf() * 6.0f);
-                nw4r::ut::LinkList<SListNode, 0>* list = &m_list[column];
+                stDxGreensBlockData* block;
+                u8 slot;
+                nw4r::ut::LinkList<SListNode, 0>* list;
+                u8 column;
+                column = (u8)(randf() * 6.0f);
+                list = &m_list[column];
                 if (list->GetSize() != 5) {
                     SListNode* last = getListEnd(list);
                     if (last != NULL) {
@@ -304,14 +316,9 @@ void stDxGreens::updateBlockDrop(float deltaFrame) {
                         }
                     }
                     stDxGreensBlockData* blocks = m_block[column];
-                    u8 slot;
-                    for (slot = 0; slot < 5; slot++) {
-                        if (blocks[slot].m_state == 7) {
-                            break;
-                        }
-                    }
+                    slot = findFree(blocks);
                     if (slot != 5) {
-                        stDxGreensBlockData* block = &blocks[slot];
+                        block = &blocks[slot];
                         u8 row;
                         if (last != NULL) {
                             row = blocks[last->m_index].m_index + 1;

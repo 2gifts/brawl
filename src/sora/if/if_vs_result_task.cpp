@@ -499,6 +499,29 @@ static inline bool controlWifiPlayers(ifVsResultTask* task) {
     return done;
 }
 
+static inline void vsReplayIcon(ifVsResultTask* t, int i) {
+                int port;
+                gmResultInfo* info = g_GameGlobal->m_resultInfo;
+                if (t->m_unk444C && (t->m_unkC1 & (1 << i)) && (port = info->m_playersResultInfo[i].m_controllerNo) > 0) {
+                    // the replay save icon of the player's controller
+                    t->m_expands[1 + i]->PushBack(t->m_objects[ifVsResultTask::Obj_Replay + i]->m_scnMdl, "pos02");
+                    t->m_objects[ifVsResultTask::Obj_Replay + i]->changeAnimN(0, 4, false, false);
+                    gfPadStatus replayPad;
+                    g_gfPadSystem->getSysPadStatus(port - 1, &replayPad);
+                    setControllerIcon(t->m_objects[ifVsResultTask::Obj_Replay + i], replayPad);
+                }
+}
+static inline void vsContlLoop(ifVsResultTask* t) {
+            gmResultInfo* info = g_GameGlobal->m_resultInfo;
+            for (int i = 0; i < ifVsResultTask::PlayerMax; i++) {
+                int padNo;
+                if ((t->m_unkC1 & (1 << i)) && (padNo = info->m_playersResultInfo[i].m_controllerNo) > 0) {
+                    gfPadStatus padStatus;
+                    g_gfPadSystem->getSysPadStatus(padNo - 1, &padStatus);
+                    setControllerIcon(t->m_objects[ifVsResultTask::Obj_Contl + i], padStatus);
+                }
+            }
+}
 void ifVsResultTask::processAnim() {
     // MATCH-ONLY: the comma stands for an inline getter of the original (it only changes the register that the pointer gets).
     gmResultInfo* resultInfo = (0, g_GameGlobal->m_resultInfo);
@@ -647,15 +670,7 @@ void ifVsResultTask::processAnim() {
         soundProcess();
         m_unk74++;
         if (m_unk74 >= 0x78) {
-            gmResultInfo* info = g_GameGlobal->m_resultInfo;
-            for (i = 0; i < PlayerMax; i++) {
-                int padNo;
-                if ((m_unkC1 & (1 << i)) && (padNo = info->m_playersResultInfo[i].m_controllerNo) > 0) {
-                    gfPadStatus padStatus;
-                    g_gfPadSystem->getSysPadStatus(padNo - 1, &padStatus);
-                    setControllerIcon(m_objects[Obj_Contl + i], padStatus);
-                }
-            }
+            vsContlLoop(this);
             if (m_unk74 == 0x78) {
                 for (i = 0; i < PlayerMax; i++) {
                     if (m_unkC1 & (1 << i)) {
@@ -683,16 +698,7 @@ void ifVsResultTask::processAnim() {
                 if (m_unkC1 & (1 << i)) {
                     m_objects[Obj_Contl + i]->setAnimName(&lbl_8045A980[1], false);
                 }
-                int port;
-                gmResultInfo* info = g_GameGlobal->m_resultInfo;
-                if (m_unk444C && (m_unkC1 & (1 << i)) && (port = info->m_playersResultInfo[i].m_controllerNo) > 0) {
-                    // the replay save icon of the player's controller
-                    m_expands[1 + i]->PushBack(m_objects[Obj_Replay + i]->m_scnMdl, "pos02");
-                    m_objects[Obj_Replay + i]->changeAnimN(0, 4, false, false);
-                    gfPadStatus replayPad;
-                    g_gfPadSystem->getSysPadStatus(port - 1, &replayPad);
-                    setControllerIcon(m_objects[Obj_Replay + i], replayPad);
-                }
+                vsReplayIcon(this, i);
             }
         }
         break;
@@ -1175,6 +1181,7 @@ void ifVsResultTask::drawExt1(int player, int line) {
     } else {
         firstLines = first / 5 + 1;
     }
+    int row = line;
     if (second > 100) {
         second = 100;
     }
@@ -1192,15 +1199,15 @@ void ifVsResultTask::drawExt1(int player, int line) {
         for (u32 k = 0; k < 5; k++) {
             m_objects[lines + 5 * i + k]->setFrameTex(0.0f);
         }
-        if (line == 0) {
+        if (row == 0) {
             m_objects[block]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[0].m_texObj);
-        } else if (line >= 1 && line < firstLines + 1) {
+        } else if (row >= 1 && row < firstLines + 1) {
             if (first == 0) {
                 m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[1].m_texObj);
             } else {
                 clearRowTexture(m_objects[block + i]);
                 for (u32 k = 0; k < 5; k++) {
-                    u32 index = (line - 1) * 5 + k;
+                    u32 index = (row - 1) * 5 + k;
                     if (index >= first || index >= 100) {
                         break;
                     }
@@ -1209,15 +1216,15 @@ void ifVsResultTask::drawExt1(int player, int line) {
                     m_objects[lines + 5 * i + k]->setFrameTex(static_cast<float>(frame));
                 }
             }
-        } else if (line == firstLines + 1) {
+        } else if (row == firstLines + 1) {
             m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[2].m_texObj);
-        } else if (line >= firstLines + 2 && line < secondLines + firstLines + 2) {
+        } else if (row >= firstLines + 2 && row < secondLines + firstLines + 2) {
             if (second == 0) {
                 m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[3].m_texObj);
             } else {
                 clearRowTexture(m_objects[block + i]);
                 for (u32 k = 0; k < 5; k++) {
-                    u32 index = (line - (firstLines + 2)) * 5 + k;
+                    u32 index = (row - (firstLines + 2)) * 5 + k;
                     if (index >= second || index >= 100) {
                         break;
                     }
@@ -1226,14 +1233,14 @@ void ifVsResultTask::drawExt1(int player, int line) {
                     m_objects[lines + 5 * i + k]->setFrameTex(static_cast<float>(frame));
                 }
             }
-        } else if (line == secondLines + firstLines + 2) {
+        } else if (row == secondLines + firstLines + 2) {
             m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[4].m_texObj);
-        } else if (line == secondLines + firstLines + 3) {
+        } else if (row == secondLines + firstLines + 3) {
             m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[5].m_texObj);
         } else {
             clearRowTexture(m_objects[block + i]);
         }
-        line++;
+        row++;
     }
 }
 

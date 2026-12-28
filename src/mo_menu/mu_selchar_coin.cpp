@@ -104,6 +104,7 @@ void muSelCharCoin::updateTeamColor() {
 }
 
 void muSelCharCoin::main() {
+    Vec2f pos;
     if (m_playerArea->_0 != 0) {
         return;
     }
@@ -111,7 +112,7 @@ void muSelCharCoin::main() {
     switch (m_mode) {
     case Mode_Free:
         if (m_hand) {
-            Vec2f pos = m_hand->getPos();
+            pos = m_hand->getPos();
             setPos(pos);
         }
         break;
@@ -132,7 +133,7 @@ void muSelCharCoin::main() {
     } else if (m_playerArea->m_playerKind == 0) {
         visible = false;
     } else {
-        Vec2f pos = getPos();
+        pos = getPos();
         visible = muSelCharTask::getScreenArea(pos) == 1;
     }
     setVisible(visible);

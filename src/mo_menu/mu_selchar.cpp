@@ -175,6 +175,16 @@ void muSelCharTask::sendWifiGameRule(bool force, bool send) {
 extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int charKind);
 
 // Leaves the choices of the players and the rules of the screen for the battle and for the next visit.
+static inline bool isDup(muSelCharTask* t, int charKind, int color, int* kinds, int* colors, int num) {
+    for (int k = 0; k < num; k++) {
+        if (t->isSameChar(charKind, kinds[k]) && color == colors[k]) {
+            return true;
+        }
+    }
+    return false;
+}
+#pragma push
+#pragma opt_lifetimes off
 void muSelCharTask::setToGlobal() {
     static const u32 sRandomMask[] = { 0x60, 0x60, 0x80000, 0x10 };
     gmSelCharData* selCharData = g_GameGlobal->m_selCharData;
@@ -187,7 +197,6 @@ void muSelCharTask::setToGlobal() {
     int charKind;
     int color;
     u16 unk2;
-    int j;
     muSelCharPlayerArea* area;
     for (i = 0; i < m_numPlayerAreas; i++) {
         area = getPlayerArea(i);
@@ -229,26 +238,10 @@ void muSelCharTask::setToGlobal() {
         if (isRandom) {
             charKind = area->unk410Value;
             color = area->unk414;
-            bool used;
-            for (j = 0; j < i; j++) {
-                if (isSameChar(charKind, charKinds[j]) && color == colors[j]) {
-                    used = true;
-                    goto check;
-                }
-            }
-            used = false;
-        check:
+            bool used = isDup(this, charKind, color, charKinds, colors, i);
             if (used) {
                 for (color = 0; color < getNumCharColor__6muMenuFiii(charKind); color++) {
-                    bool usedColor;
-                    for (j = 0; j < i; j++) {
-                        if (isSameChar(charKind, charKinds[j]) && color == colors[j]) {
-                            usedColor = true;
-                            goto checkColor;
-                        }
-                    }
-                    usedColor = false;
-                checkColor:
+                    bool usedColor = isDup(this, charKind, color, charKinds, colors, i);
                     if (!usedColor) {
                         break;
                     }
@@ -387,14 +380,16 @@ void muSelCharTask::setToGlobal() {
     selCharData->m_isDecided = true;
 }
 
+#pragma pop
+
 // A player that took the character and the color of a player of an area before its own gets the next color.
 void muSelCharTask::changeDuplicateCharColor() {
     for (int i = m_numPlayerAreas - 1; i > 0; i--) {
+        muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
         int kinds[4];
         int colors[4];
         int num;
-        muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
-        if (area->_0 == 0 && area->m_playerKind != 0) {
+        if (m_selCharPlayerAreas[i]->_0 == 0 && m_selCharPlayerAreas[i]->m_playerKind != 0) {
             int charKind = area->m_charKind;
             if (charKind != 0x28 && charKind != 0x29) {
                 num = 0;
@@ -409,16 +404,7 @@ void muSelCharTask::changeDuplicateCharColor() {
                     }
                 }
                 int color = area->m_charColorNo;
-                bool same;
-                for (int k = 0; k < num; k++) {
-                    if (isSameChar(charKind, kinds[k]) && color == colors[k]) {
-                        same = true;
-                        goto check;
-                    }
-                }
-                same = false;
-            check:
-                if (same) {
+                if (isDup(this, charKind, color, kinds, colors, num)) {
                     area->incCharColorNo();
                 }
             }
@@ -839,6 +825,60 @@ extern "C" void fn_800CE3F4(muWifiInterfaceTask* self);
 extern "C" bool startMatchingAnybody__19muWifiInterfaceTaskFi(muWifiInterfaceTask* self);
 extern sndBgmRateSystem* lbl_805A01D8;
 
+// MATCH-ONLY: these helpers are written as inline functions for the register allocation of initProc.
+static inline bool isHomerunType(int type) {
+    bool is;
+    if (type == 8 || type == 14) {
+        is = true;
+    } else {
+        is = false;
+    }
+    return is;
+}
+
+static inline bool isKumiteType(int type) {
+    bool is;
+    if (type == 9 || type == 13) {
+        is = true;
+    } else {
+        is = false;
+    }
+    return is;
+}
+
+static inline bool isBossBattleType(int type) {
+    bool is;
+    if (type == 6 || type == 15) {
+        is = true;
+    } else {
+        is = false;
+    }
+    return is;
+}
+
+static inline int getPlayerAreaNum(int type) {
+    if (type == 4 || type == 0x12) {
+        return 1;
+    }
+    if (isHomerunType(type) || isKumiteType(type) || isBossBattleType(type) || type == 7 || type == 11 || type == 5 || type == 10) {
+        return 2;
+    }
+    return 4;
+}
+
+static inline int getMaxClearDiff() {
+    static const int sClearFlags[] = { 0, 8, 9, 10, 11 };
+    const u32* flags = (const u32*)g_GameGlobal->getHideEtcAppFlag();
+    int maxDiff = 0;
+    for (int i = 1; i < 5; i++) {
+        int bit = sClearFlags[i] * 2;
+        if (flags[bit / 32] & (1 << (bit % 32))) {
+            maxDiff = i;
+        }
+    }
+    return maxDiff;
+}
+
 void muSelCharTask::initProc(const scSelCharParam* data) {
     int charKind;
     int charNum;
@@ -932,38 +972,7 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
     initMsg(data->m_data9);
     bindCalcWorldFlag();
     type = getSelCharType();
-    int areas;
-    if (type == 4 || type == 0x12) {
-        areas = 1;
-    } else {
-        areas = 2;
-        bool isHomerun;
-        if (type == 8 || type == 14) {
-            isHomerun = true;
-        } else {
-            isHomerun = false;
-        }
-        if (!isHomerun) {
-            bool isKumite;
-            if (type == 9 || type == 13) {
-                isKumite = true;
-            } else {
-                isKumite = false;
-            }
-            if (!isKumite) {
-                bool isBossBattle;
-                if (type == 6 || type == 15) {
-                    isBossBattle = true;
-                } else {
-                    isBossBattle = false;
-                }
-                if (!isBossBattle && type != 7 && type != 11 && type != 5 && type != 10) {
-                    areas = 4;
-                }
-            }
-        }
-    }
-    m_numPlayerAreas = areas;
+    m_numPlayerAreas = getPlayerAreaNum(type);
     int controllers[4];
     initControllerAssign(controllers);
     type = getSelCharType();
@@ -982,8 +991,9 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
         m_isEntried2P = 1;
     }
     muSelCharPlayerArea::setCharPicTexResArchive(data->m_archive2);
-    for (i = 0; i < m_numPlayerAreas; i++) {
-        initPlayerArea(i, data, controllers[i]);
+    int* ctrl = controllers;
+    for (int i = 0; i < m_numPlayerAreas; ctrl++, i++) {
+        initPlayerArea(i, data, *ctrl);
     }
     muObjProcessTask* objTask = muObjProcessTask::create(Heaps::MenuInstance);
     unk68 = objTask;
@@ -1000,16 +1010,7 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
         sendWifiGameRule(true, send);
     }
     if (getSelCharType() == 7) {
-        static const int sClearFlags[] = { 0, 8, 9, 10, 11 };
-        const u32* flags = (const u32*)g_GameGlobal->getHideEtcAppFlag();
-        int maxDiff = 0;
-        for (int i = 1; i < 5; i++) {
-            int bit = sClearFlags[i] * 2;
-            if (flags[bit / 32] & (1 << (bit % 32))) {
-                maxDiff = i;
-            }
-        }
-        m_maxDiff = maxDiff + 1;
+        m_maxDiff = getMaxClearDiff() + 1;
         if (m_maxDiff <= 0) {
             m_maxDiff = 1;
         }
@@ -1036,6 +1037,39 @@ extern "C" gfTask* fn_800DA15C(int kind, void* resFile, nw4r::g3d::G3dObj* expan
                                HeapType heap1, HeapType heap2);
 
 // Shows the screen as it starts: the background, the rules, and the hands and the coins of the areas in their places.
+static inline void muSelCharStockKind(muSelCharTask* t, muSelCharPlayerArea* area) {
+    int color = area->m_charColorNo;
+    int charKind = area->exchangeCharKindDetail(area->m_charKind);
+    t->setStockCharKind(charKind, color);
+}
+static inline void muSelCharInitObjs(muSelCharTask* t) {
+    {
+        MuObject* obj = t->m_objs[0];
+        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+        t->m_scnGroup->Insert(t->m_scnGroup->sceneItemsCount, obj->m_sceneModel);
+        t->m_scnGroup->Insert(t->m_scnGroup->sceneItemsCount, t->m_expands[0]);
+    }
+    {
+        MuObject* obj = t->m_objs[1];
+        t->setReadyState(0);
+        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+    }
+    {
+        MuObject* obj = t->m_objs[2];
+        t->m_scnGroup->Insert(t->m_scnGroup->sceneItemsCount, obj->m_sceneModel);
+        obj->changeAnimN(1, 2, false, false);
+        float frame = t->isSelCharTypeOnline(t->getSelCharType()) ? 1.0f : 0.0f;
+        obj->setFrameVisible(frame);
+        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+        obj->changeAnimN(1, 1, false, false);
+        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+    }
+}
+static inline void muSelCharPrompt(muSelCharTask* t) {
+    if (t->getSelCharTypeGroup(t->getSelCharType()) == 2 && t->isWifiGameMaster()) {
+        t->dispWifiPrompt(0x1F);
+    }
+}
 void muSelCharTask::initDisp(const scSelCharParam* data) {
     muSelCharPlayerArea* area;
     muSelCharCoin* coin;
@@ -1043,27 +1077,7 @@ void muSelCharTask::initDisp(const scSelCharParam* data) {
     muSelCharHand* hand2;
     int charKind;
 
-    {
-        MuObject* obj = m_objs[0];
-        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, obj->m_sceneModel);
-        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_expands[0]);
-    }
-    {
-        MuObject* obj = m_objs[1];
-        setReadyState(0);
-        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-    }
-    {
-        MuObject* obj = m_objs[2];
-        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, obj->m_sceneModel);
-        obj->changeAnimN(1, 2, false, false);
-        float frame = isSelCharTypeOnline(getSelCharType()) ? 1.0f : 0.0f;
-        obj->setFrameVisible(frame);
-        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-        obj->changeAnimN(1, 1, false, false);
-        obj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-    }
+    muSelCharInitObjs(this);
     dispRule();
     int type = getSelCharType();
     bool isHomerun;
@@ -1104,12 +1118,7 @@ void muSelCharTask::initDisp(const scSelCharParam* data) {
     if (getSelCharType() == 4) {
         initStockObj();
         setVisibleStock(true);
-        {
-            muSelCharPlayerArea* area = m_selCharPlayerAreas[0];
-            int color = area->m_charColorNo;
-            int charKind = area->exchangeCharKindDetail(area->m_charKind);
-            setStockCharKind(charKind, color);
-        }
+        muSelCharStockKind(this, m_selCharPlayerAreas[0]);
         dispNumStock(m_ruleNumStock, false);
     }
     dispFaceIcon();
@@ -1161,9 +1170,7 @@ void muSelCharTask::initDisp(const scSelCharParam* data) {
     if (isSelCharTypeOnline(getSelCharType())) {
         unk614 = fn_800DA15C(2, data->m_data8, m_expands[0], "pos00", 0x7E, Heaps::MenuInstance, Heaps::MenuInstance);
         m_objs[184]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
-        if (getSelCharTypeGroup(getSelCharType()) == 2 && isWifiGameMaster()) {
-            dispWifiPrompt(0x1F);
-        }
+        muSelCharPrompt(this);
     }
     setMeleeKind(m_isTeamBattle);
 }

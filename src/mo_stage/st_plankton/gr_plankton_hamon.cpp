@@ -1,3 +1,4 @@
+#include <nw4r/ut/ut_Color.h>
 #include <gf/gf_model.h>
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
@@ -7,10 +8,10 @@
 #include <st_plankton/gr_plankton_anim.h>
 
 // HYPOTHESIS: the same helpers as nw4r's ScnObj uses to switch the callback timing and ops on (main, unnamed)
-extern "C" void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
-extern "C" void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 op);
+void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
+void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 op);
 
-static const char sHamonMaterial[] = "hamon";
+grPlanktonHamonScnObjCallBack::~grPlanktonHamonScnObjCallBack() { }
 
 void grPlanktonHamonScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
     ScnObj_EnableCallbackTiming(object, 2);
@@ -33,13 +34,13 @@ void grPlanktonHamonScnObjCallBack::ExecCallback_CALC_MAT(nw4r::g3d::ScnObj::Tim
         if (scnMdl != NULL) {
             model = scnMdl->m_resMdl;
             if (model.IsValid()) {
-                mat = model.GetResMat(sHamonMaterial);
+                mat = model.GetResMat("hamon");
                 if (mat.IsValid()) {
                     nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
                     tevColor = access.GetResMatTevColor(0);
                     if (tevColor.IsValid()) {
-                        tevColor.GXSetTevColor(GX_TEVREG0, *m_color[0]);
-                        tevColor.GXSetTevColor(GX_TEVREG1, *m_color[1]);
+                        tevColor.GXSetTevColor(GX_TEVREG0, *reinterpret_cast<nw4r::ut::Color*>(m_color[0]));
+                        tevColor.GXSetTevColor(GX_TEVREG1, *reinterpret_cast<nw4r::ut::Color*>(m_color[1]));
                         tevColor.DCStore(false);
                         mat.DCStore(false);
                     }

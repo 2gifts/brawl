@@ -18,6 +18,8 @@ static inline float hkMotorAbs(float v) { return (float)fabs((double)v); }
 
 static inline float hkMotorClamp(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
+#pragma push
+#pragma scheduling 7400
 void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
     float inv;
     u8* self = (u8*)this;
@@ -26,17 +28,13 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
     case 1: {
         const float* p = *(const float* const*)(in + 0x04);
         float a = hkMotorLdF(in, 0x14);
-        float m1c = hkMotorLdF(self, 0x1c);
-        float s = a * m1c;
-        float m20 = hkMotorLdF(self, 0x20);
-        float p3 = p[3];
+        float d = a * hkMotorLdF(self, 0x1c);
+        float t = hkMotorLdF(self, 0x20) * p[3];
+        float v = d * p[3];
+        d = a - v;
         float in10 = hkMotorLdF(in, 0x10);
-        float t = m20 * p3;
-        float u = s * p3;
-        float d = a - u;
-        float v;
         if (hkMotorAbs(d) > t) {
-            v = u + (d > 0.0f ? t : -t);
+            v += (d > 0.0f ? t : -t);
         } else {
             v = a;
         }
@@ -101,6 +99,7 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
     out[4] = o4;
     out[5] = o5;
 }
+#pragma pop
 
 // hk1dLinearVelocityMotorBeginJacobian (map name): the linear row of a motor along `dir` through one pivot for both
 // bodies; the inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.

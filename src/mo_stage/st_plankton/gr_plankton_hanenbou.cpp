@@ -660,8 +660,6 @@ void grPlanktonHanenbou::playSEWall(float* pos) {
     }
     u32 id;
     switch (idx) {
-    case 0:
-        return;
     case 1:
         id = 0x1D7C;
         break;

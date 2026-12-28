@@ -498,7 +498,8 @@ void muProcSoundTest::printBgmData() {
     m_msg->setMsgData(m_seriesMsgData);
     const char* data = m_msg->getMsgData(0x15, &length);
     memcpy(text, data, length);
-    int headLength = length;
+    int headLength = 0;
+    headLength += length;
     m_msg->setMsgData(m_infoMsgData);
     data = m_msg->getMsgData(title->m_infoMsgIndex, &length);
     memcpy(text + headLength, data, length);

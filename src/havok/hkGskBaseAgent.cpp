@@ -128,8 +128,8 @@ inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBo
     if (gsk.getClosestFeature(shapeA, shapeB, aTb, separation) == 0) {
         gsk.convertFeatureToClosestDistance(separation, out.m_closest);
         out.m_normal.setRotatedDir(bodyA.getTransform().getRotation(), out.m_closest.m_normal);
-        hkReal radiusA = shapeA->m_radius;
         hkReal radiusB = shapeB->m_radius;
+        hkReal radiusA = shapeA->m_radius;
         hkSimdReal dist = out.m_closest.m_distance - radiusA - radiusB;
         out.m_closest.m_distance = dist;
         if (dist < input.getTolerance()) {
@@ -168,16 +168,18 @@ void hkGskBaseAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBod
             const hkRotation& r = t.m_rotation;
             const hkVector4& v = out.m_pointInB;
             hkVector4& o = event.m_contact.m_position;
-            hkReal vy = v.y;
-            hkReal vx = v.x;
-            hkReal vz = v.z;
+            hkReal vz, vy, vx;
+            vy = v.y;
+            vx = v.x;
+            vz = v.z;
             o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
             o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
             o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
             o.w = 0.0f;
         }
+        hkReal d = out.m_closest.m_distance;
         event.m_contact.m_normal = out.m_normal;
-        event.m_contact.m_normal.w = out.m_closest.m_distance;
+        event.m_contact.m_normal.w = d;
         ((hkCdPointCollector*)collector)->addCdPoint(&event);
     }
     HK_TIMER_END();

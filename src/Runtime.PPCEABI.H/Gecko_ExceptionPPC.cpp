@@ -478,7 +478,8 @@ static char* ExPPC_PopStackFrame(ThrowContext* context, MWExceptionInfo* info) {
     }
     if (has_ps) {
         for (i = 32 - saved_fprs, j = 0; i < 32; i++, j++) {
-            context->FPR[i].v[0] = ((MWEFPR*)fp)[j].v[0];
+            float v0 = ((MWEFPR*)fp)[j].v[0];
+            context->FPR[i].v[0] = v0;
             context->FPR[i].v[1] = ((MWEFPR*)fp)[j].v[1];
             context->FPR[i].d = ((MWEFPR*)fp)[j].d;
         }

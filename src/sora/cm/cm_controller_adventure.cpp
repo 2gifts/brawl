@@ -1,3 +1,4 @@
+#define MT_VEC3F_MUL_INLINE
 // MATCH-ONLY: keep both paired sums independent and select the maximum in the difference register.
 #define MT_VEC3F_ADD_Z_FRESH
 #define GR_COLL_LINE_MATERIAL_BYTE
@@ -9,6 +10,7 @@
 #include <gf/gf_pad_system.h>
 #include <gf/gf_pad_status.h>
 #include <math.h>
+#include <gf/gf_application.h>
 #include <mt/mt_ps_minmax.h>
 #include <types.h>
 
@@ -332,6 +334,369 @@ void cmAdventureController::correct_lockzone(Vec2f* pos) {
         position.m_y = bottomBound + lbl_805A1FA0 * verticalRange;
     }
     *pos = position;
+}
+
+// out = |delta.xy * scale.xy| (z keeps the sign), then limited to [low, high].
+static inline void cmScaleAbsClamp(register Vec3f* out, register const Vec3f* delta, register const Vec3f* scale,
+                                   register const Vec3f* low, register const Vec3f* high) {
+    register float dxy, dz, sxy, sz, mxy, mz, absxy, lxy, lz, tlo, tloz, rxy, rz, hxy, hz;
+    asm {
+        psq_l dxy, 0(delta), 0, 0
+        psq_l sxy, 0(scale), 0, 0
+        psq_l dz, 8(delta), 1, 0
+        ps_mul mxy, dxy, sxy
+        psq_l sz, 8(scale), 1, 0
+        ps_abs absxy, mxy
+        psq_l lxy, 0(low), 0, 0
+        ps_mul mz, dz, sz
+        psq_l lz, 8(low), 1, 0
+        ps_sub tlo, absxy, lxy
+        ps_sub tloz, mz, lz
+        ps_sel rxy, tlo, absxy, lxy
+        psq_l hxy, 0(high), 0, 0
+        psq_l hz, 8(high), 1, 0
+        ps_sel rz, tloz, mz, lz
+        ps_sub tlo, rxy, hxy
+        ps_sub tloz, rz, hz
+        ps_sel rxy, tlo, hxy, rxy
+        ps_sel rz, tloz, hz, rz
+        psq_st rxy, 0(out), 0, 0
+        psq_st rz, 8(out), 1, 0
+    }
+}
+
+static inline float cmAverage(const float& average, float value, const s32 count) {
+    float sum = average * count;
+    sum += -average + value;
+    return sum / count;
+}
+static inline void cmAddAsm(register Vec3f* out, register const Vec3f* a, register const Vec3f* b) {
+    register float lxy, rz, rxy, lz, xy, z;
+    asm {
+        psq_l lxy, 0(a), 0, 0
+        psq_l rxy, 0(b), 0, 0
+        psq_l lz, 8(a), 1, 0
+        psq_l rz, 8(b), 1, 0
+        ps_add xy, lxy, rxy
+        ps_add z, lz, rz
+        psq_st xy, 0(out), 0, 0
+        psq_st z, 8(out), 1, 0
+    }
+}
+static inline Vec3f cmAdd(const Vec3f& a, const Vec3f& b) {
+    Vec3f result;
+    cmAddAsm(&result, &a, &b);
+    return result;
+}
+static inline void cmSubAsm(register Vec3f* out, register const Vec3f* a, register const Vec3f* b) {
+    register float lxy, rxy, lz, rz, xy, z;
+    asm {
+        psq_l lxy, 0(a), 0, 0
+        psq_l rxy, 0(b), 0, 0
+        psq_l lz, 8(a), 1, 0
+        psq_l rz, 8(b), 1, 0
+        ps_sub xy, lxy, rxy
+        ps_sub z, lz, rz
+        psq_st xy, 0(out), 0, 0
+        psq_st z, 8(out), 1, 0
+    }
+}
+static inline Vec3f cmSub(const Vec3f& a, const Vec3f& b) {
+    Vec3f result;
+    cmSubAsm(&result, &a, &b);
+    return result;
+}
+extern "C" void fn_800A4278(cmAdventureController* self) {
+    int isRun = 0;
+    if (self->unk9_mode != 1) {
+        float facing;
+        if (self->m_subject != NULL) {
+            self->_128 = self->m_subject->m_facing;
+            facing = self->m_subject->m_facing;
+        } else {
+            facing = self->_128;
+        }
+        if (self->m_subject != NULL) {
+            isRun = self->m_subject->m_isRun;
+        }
+        self->_50 = self->_5C;
+        Vec3f target = self->getTargetPos();
+        if (isRun) {
+            self->_5C = cmAdd(self->_50, cmSub(target, self->_50) * 0.15f);
+        } else {
+            self->_5C = target;
+        }
+        if (self->unkB_4) {
+            self->_6C = self->_E8.m_x;
+            self->_70 = self->_E8.m_y;
+        } else {
+            self->_100 = cmAverage(self->_100, self->_5C.m_y - self->_50.m_y, self->_10C);
+            if (self->unk8_mode == 0) {
+                if (self->_100 < self->_108) {
+                    self->unk8_mode = 1;
+                }
+            } else if (self->unk8_mode == 1) {
+                if (self->_100 >= self->_108) {
+                    self->unk8_mode = 0;
+                }
+            }
+            int index = 0;
+            switch (self->unk8_mode) {
+            case 0:
+                index = 0;
+                break;
+            case 1:
+                index = 1;
+                break;
+            case 2:
+                index = 2;
+                break;
+            }
+            const Vec2f* range = &(&self->_E8)[index];
+            self->_6C = range->m_x;
+            self->_70 = range->m_y;
+        }
+        Vec3f offset;
+        if (self->unk8_mode == 2) {
+offset.set(self->_6C, self->_70, 0.0f);
+        } else {
+offset.set(self->_6C * facing, self->_70, 0.0f);
+        }
+        if (isRun) {
+            self->_68 += 0.1f * (10.0f * facing - self->_68);
+        } else {
+            self->_68 += 0.1f * -self->_68;
+        }
+        offset.m_x += self->_68;
+        self->_20 = self->_38;
+        self->_38 = cmAdd(self->_5C, offset);
+        cmScaleAbsClamp(reinterpret_cast<Vec3f*>(&self->_A4), &cmSub(self->_5C, self->_50), &self->_B0, &self->_BC, &self->_C8);
+    } else {
+        self->_A4 = 1.0f;
+        self->_A8 = 1.0f;
+        self->_AC = 1.0f;
+    }
+    gfCamera* camera = &self->getCameraManager()->m_cameras[0];
+    float aspect = camera->m_aspect;
+    float fov = camera->unkD0;
+    float height = 2.0f * (float)tan(0.5f * fov) * camera->unkCC;
+    self->unk9C = height;
+    self->unk98 = height * aspect;
+}
+
+static inline void cmSub1Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
+    register float a, b, c, d;
+    asm {
+        psq_l a, 0(l), 0, 0
+        psq_l b, 0(r), 0, 0
+        psq_l c, 8(l), 1, 0
+        psq_l d, 8(r), 1, 0
+        ps_sub b, a, b
+        ps_sub c, c, d
+        psq_st b, 0(out), 0, 0
+        psq_st c, 8(out), 1, 0
+    }
+}
+static inline Vec3f cmSub1(const Vec3f& l, const Vec3f& r) {
+    Vec3f result;
+    cmSub1Asm(&result, &l, &r);
+    return result;
+}
+static inline void cmSub2Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
+    register float a, b, c, d;
+    asm {
+        psq_l a, 0(l), 0, 0
+        psq_l b, 0(r), 0, 0
+        psq_l c, 8(l), 1, 0
+        psq_l d, 8(r), 1, 0
+        ps_sub b, a, b
+        ps_sub a, c, d
+        psq_st b, 0(out), 0, 0
+        psq_st a, 8(out), 1, 0
+    }
+}
+static inline Vec3f cmSub2(const Vec3f& l, const Vec3f& r) {
+    Vec3f result;
+    cmSub2Asm(&result, &l, &r);
+    return result;
+}
+static inline void cmSub3Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
+    register float a, b, c, d;
+    asm {
+        psq_l a, 0(l), 0, 0
+        psq_l b, 0(r), 0, 0
+        psq_l c, 8(l), 1, 0
+        psq_l d, 8(r), 1, 0
+        ps_sub a, a, b
+        ps_sub b, c, d
+        psq_st a, 0(out), 0, 0
+        psq_st b, 8(out), 1, 0
+    }
+}
+static inline Vec3f cmSub3(const Vec3f& l, const Vec3f& r) {
+    Vec3f result;
+    cmSub3Asm(&result, &l, &r);
+    return result;
+}
+static inline void cmSub4Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
+    register float a, b, c, d;
+    asm {
+        psq_l a, 0(l), 0, 0
+        psq_l b, 0(r), 0, 0
+        psq_l c, 8(l), 1, 0
+        psq_l d, 8(r), 1, 0
+        ps_sub a, a, b
+        ps_sub b, c, d
+        psq_st a, 0(out), 0, 0
+        psq_st b, 8(out), 1, 0
+    }
+}
+static inline Vec3f cmSub4(const Vec3f& l, const Vec3f& r) {
+    Vec3f result;
+    cmSub4Asm(&result, &l, &r);
+    return result;
+}
+static inline void cmScaleZAsm(register Vec3f* out, register const Vec3f* v, register float c) {
+    register float xy, z, rz, rxy;
+    asm {
+        psq_l z, 8(v), 1, 0
+        psq_l xy, 0(v), 0, 0
+        ps_muls0 rz, z, c
+        ps_muls0 rxy, xy, c
+        psq_st rz, 8(out), 1, 0
+        psq_st rxy, 0(out), 0, 0
+    }
+}
+static inline Vec3f cmScaleZ(const Vec3f& v, float c) {
+    Vec3f result;
+    cmScaleZAsm(&result, &v, c);
+    return result;
+}
+extern "C" void setQuakeAtOffset__21cmAdventureControllerFv(cmAdventureController* self);
+extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
+    gfCamera* camera = &self->getCameraManager()->m_cameras[0];
+    if (g_gfApplication->unkED & 1) {
+        gfPadStatus pad;
+        g_gfPadSystem->getSysPadStatus(0xF0, &pad);
+        pad.clamp();
+        if (pad.m_buttonsPressedThisFrame.bits & 4) {
+            ++self->_E;
+        }
+        self->searchSubject();
+        if (self->unk9_mode == 3) {
+            camera->m_centerPos = self->_138;
+            camera->m_targetPos = self->_38;
+            camera->unkFA.m_mask |= 2;
+            camera->m_0x9C = Vec3f(0.0f, 0.0f, 0.0f);
+            Vec3f rotationOffset;
+            rotationOffset = camera->m_rotationOffset;
+            camera->m_transformFlag.m_mask = 67;
+            camera->calc();
+        } else {
+            fn_800A4278(self);
+            if (self->unk9_mode != 1) {
+                self->calcOtherSubjectEffect();
+            }
+            Vec3f target;
+            if (!self->unkB_5) {
+                target = camera->m_targetPos;
+            } else {
+                camera->m_targetPos = self->_110;
+                camera->unkFA.m_mask |= 2;
+                target = self->_110;
+            }
+            self->m_targetInsteadFighterPosition = target;
+            bool isDamaged = self->unkB_0 && !self->unkB_1;
+            if (isDamaged) {
+                u32 time = (float)self->m_damage * self->_18;
+                if (time > self->_12) {
+                    self->_10 = self->_12;
+                } else {
+                    self->_10 = (u16)time < self->_14 ? self->_14 : (u16)time;
+                }
+                if (self->_1C > 0.0f) {
+                    self->_F = 30;
+                    self->_1C -= delta;
+                } else {
+                    self->_F = 10;
+                }
+            }
+            if (self->unk9_mode != 1) {
+                *reinterpret_cast<Vec3f*>(&self->_74) = cmSub1(self->_38, target);
+                float rate = 1.0f;
+                if (self->_10 != 0 && self->unk9_mode != 1) {
+                    rate = 1.0f / (1.0f + (float)self->m_damage * self->_12C);
+                }
+Vec3f v;
+ v = cmScaleZ(self->_80, (float)(self->_F - 1));
+ Vec3fAdd(&v, &v, &*reinterpret_cast<Vec3f*>(&self->_74));
+ cmScaleZAsm(&v, &v, rate);
+ self->_80 = cmScaleZ(v, 1.0f) / (float)self->_F;
+            } else {
+                self->_80 = *reinterpret_cast<Vec3f*>(&self->_74) =
+                    cmSub2(*reinterpret_cast<Vec3f*>(self->_44), target) / 50.0f;
+            }
+            Vec3f pos;
+            pos.m_x = target.m_x + self->_80.m_x * (self->_A4 * delta);
+            pos.m_y = target.m_y + self->_80.m_y * (self->_A8 * delta);
+            pos.m_z = target.m_z + self->_80.m_z * (self->_AC * delta);
+            if (self->unk9_mode == 2) {
+                self->unk145 = 0;
+                self->correct_lockzone(reinterpret_cast<Vec2f*>(&pos));
+            }
+            Vec3f move = cmSub3(pos, target);
+            if (self->unk9_mode != 0) {
+                float maxMove = 3.0f;
+                if (PSVECMag(reinterpret_cast<const Vec*>(&move)) > maxMove) {
+                    PSVECNormalize(reinterpret_cast<const Vec*>(&move), reinterpret_cast<Vec*>(&move));
+                    move = move * maxMove;
+                    Vec3fAdd(&pos, &move, &target);
+                }
+            }
+            if (self->unkB_5) {
+                pos = self->_110;
+            }
+            self->unkB_5 = 0;
+            if (self->unk9_mode == 0) {
+                self->unk145 = 0;
+                self->correct(reinterpret_cast<Vec2f*>(&pos));
+                if (self->unk145 != 0) {
+                    self->correct(reinterpret_cast<Vec2f*>(&pos));
+                }
+            }
+            if (self->unk9_mode == 1 && self->unk144 == 0) {
+                Vec3f diff = cmSub4(self->_38, *reinterpret_cast<Vec3f*>(self->_44));
+                Vec3fAdd(&pos, &pos, &diff);
+            }
+            *reinterpret_cast<Vec3f*>(self->_44) = self->_38;
+            self->_2C = pos;
+            if (self->unkB_3) {
+                self->debugUpdate();
+                setQuakeAtOffset__21cmAdventureControllerFv(self);
+            }
+            float distance = self->getCameraManager()->m_cameras[0].unkCC;
+            camera->unkCC = distance + 0.05f * (self->_DC - distance);
+            camera->unkFA.m_mask |= 0x80;
+            camera->m_rot.m_x = self->_130.m_x;
+            camera->m_rot.m_y = self->_130.m_y;
+            camera->m_near = 1.0f;
+            camera->m_far = 200000.0f;
+            camera->m_targetPos = pos;
+            camera->unkFA.m_mask |= 2;
+            self->unk144 = 0;
+            camera->m_transformFlag.m_mask = 225;
+            camera->calc();
+            if (self->_10 != 0) {
+                --self->_10;
+            }
+        }
+    } else {
+        if (self->unkB_3) {
+            self->debugUpdate();
+        }
+        camera->m_transformFlag.m_mask = 225;
+        camera->calc();
+    }
 }
 
 void cmAdventureController::resetTarget() {

@@ -35,7 +35,7 @@ void ftRobotStatusUniqProcessSpecialBeam::execStatus(soModuleAccesser* moduleAcc
             }
             float next = tilt + step;
             tilt = next;
-            if (fabs(next) > fabs(limit)) {
+            if (fabs(limit) < fabs(next)) {
                 tilt = limit;
             }
         } else {

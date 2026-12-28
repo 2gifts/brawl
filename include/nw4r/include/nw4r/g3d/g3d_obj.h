@@ -2,7 +2,7 @@
 
 #include <StaticAssert.h>
 
-#ifdef GR_YAKUMONO_UNIT
+#if defined(GR_YAKUMONO_UNIT) || defined(GR_G3D_DYNAMIC_CAST)
 extern int TYPE_NAME__Q34nw4r3g3d6ScnMdl[];
 #endif
 
@@ -17,7 +17,7 @@ namespace nw4r {
             virtual void G3dProc(int unk1, int unk2, int unk3);
             virtual ~G3dObj();
 
-#ifdef GR_YAKUMONO_UNIT
+#if defined(GR_YAKUMONO_UNIT) || defined(GR_G3D_DYNAMIC_CAST)
             struct TypeObj {
                 int* m_typeInfo;
                 TypeObj(int* typeInfo) : m_typeInfo(typeInfo) { }

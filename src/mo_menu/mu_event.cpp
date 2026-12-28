@@ -152,17 +152,23 @@ void muEventTask::initProc(nw4r::g3d::ScnGroup* group, const muEventSetting* set
 // Copies what the player did in each event from the data of the game: the high bits of the word say how far the player got, the
 // rest is the score. The level is cleared when the player got further than the level.
 void muEventTask::setEventRecord() {
+    muEventRecord* records;
     int i;
+    u32 level;
+    u32* data;
+    u32* levelData;
     int set;
-    u32* data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
+    muEventLevel* record;
+    muEventEntry* entries;
+    int eventNo;
+    data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
     for (set = 0; set < 2; set++) {
-        muEventRecord* records = m_records[set];
-        muEventEntry* entries = m_lists[set].m_entries;
+        entries = m_lists[set].m_entries;
         for (i = 0; i < m_lists[set].m_count; i++) {
-            u32* levelData = data;
-            for (u32 level = 0; level < 3; level++) {
-                muEventLevel* record = &records[i].m_levels[level];
-                int eventNo = entries[i].m_eventNo;
+            levelData = data;
+            for (level = 0; level < 3; level++) {
+                eventNo = entries[i].m_eventNo;
+                record = &m_records[set][i].m_levels[level];
                 if ((levelData[eventNo] >> 30) > level) {
                     record->m_cleared = 1;
                 } else {
@@ -604,11 +610,10 @@ static inline int getClearedLevel(const muEventRecord* record) {
 void muEventTask::initPanel(int mode) {
     nw4r::g3d::ScnGroup* panel = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[0]);
     MuObject* icon;
-    int i;
-    for (i = 0; i < 0x40; i++) {
+    for (int i = 0; i < 0x40; i++) {
         panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x11 + i]->m_sceneModel));
     }
-    for (i = 0; i < m_lists[mode].m_count; i++) {
+    for (int i = 0; i < m_lists[mode].m_count; i++) {
         char name[8];
         sprintf(name, "pos%02d", i + 1);
         icon = m_objects[0x11 + i];
@@ -850,6 +855,12 @@ void muEventTask::mainStepSelectEventInit(muEventTask* task) {
     task->setCurEventListPos(task->m_cursor, task->m_mode);
 }
 
+static inline void storeSetting(muEventTask* task) {
+    muEventSetting setting = task->getScEventSetting();
+    scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
+    scene->m_setting = setting;
+}
+
 int muEventTask::mainStepSelectEventMain(muEventTask* task) {
     int count;
     u32 buttons = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(&task->m_controllers[0]) + 0x10);
@@ -919,9 +930,7 @@ int muEventTask::mainStepSelectEventMain(muEventTask* task) {
     }
     gfPadStatus pad2 = getMergedPadStatus(task);
     if ((pad2.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_B) != 0) {
-        muEventSetting setting = task->getScEventSetting();
-        scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
-        scene->m_setting = setting;
+        storeSetting(task);
         g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
         dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
         gfSceneManager* manager = gfSceneManager::getInstance();

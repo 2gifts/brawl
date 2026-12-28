@@ -1,16 +1,66 @@
 #pragma force_active off
-#define SO_INSTANCE_MANAGER_EXTERNAL_SIZE
-#define SO_INSTANCE_MANAGER_EXTERNAL_AT
-#define SO_INSTANCE_MANAGER_EXTERNAL_FREE_ID
-#define SO_INSTANCE_MANAGER_EXTERNAL_IS_CONTAIN
-#include <so/templates/so_instance_manager.h>
+#include <so/so_array_vector_ctor_unit.h>
+
 class soKineticEnergy;
+// MATCH-ONLY: stand-ins with the real layout. Their first virtuals are defined nowhere, so the unit emits the
+// constructor alone, without vtables or weak members.
+template <class T>
+class soInstanceUnitFullProperty;
+template <>
+class soInstanceUnitFullProperty<soKineticEnergy*> {
+    u32 m_data[3];
 
-#include <new>
+public:
+    soInstanceUnitFullProperty();
+    ~soInstanceUnitFullProperty();
+};
 
-typedef soInstanceManagerFullPropertyVector<soKineticEnergy*, 4> VelaMgr;
+template <>
+class soArrayVector<soInstanceUnitFullProperty<soKineticEnergy*>, 4> : public soArrayVectorCtorUnitBase, public soArrayVectorCtorUnitCalc {
+    s32 m_topIndex : sizeof(bit_width<4>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<4>) + 1;
+    s32 m_size : sizeof(bit_width<4>) + 1;
+    u32 m_isFull : 1;
+    soInstanceUnitFullProperty<soKineticEnergy*> m_elements[4];
 
-// MATCH-ONLY: constructing the manager forces its constructor into this unit.
-#pragma dont_inline on
-void vela_a(void* p, bool flag) { new (p) VelaMgr(flag); }
-#pragma dont_inline reset
+public:
+    soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
+    virtual void unitKey();
+    virtual ~soArrayVector();
+};
+
+struct soInstanceManagerUnitBase {
+    virtual void entry0();
+    virtual void entry1();
+    virtual void entry2();
+    virtual void entry3();
+    virtual void entry4();
+    virtual void entry5();
+    virtual void entry6();
+    virtual void entry7();
+    virtual void entry8();
+    virtual void entry9();
+    virtual void entry10();
+    u8 m_unk4;
+    soInstanceManagerUnitBase() : m_unk4(0) { }
+};
+struct soInstanceManagerUnitPart {
+    virtual void part0();
+};
+struct soInstanceManagerUnitTail {
+    virtual void tail0();
+};
+
+template <class T, s32 C>
+class soInstanceManagerFullPropertyVector;
+template <>
+class soInstanceManagerFullPropertyVector<soKineticEnergy*, 4> : public soInstanceManagerUnitBase, public soInstanceManagerUnitPart, public soInstanceManagerUnitTail {
+    soArrayVector<soInstanceUnitFullProperty<soKineticEnergy*>, 4> m_arrayVector;
+    bool m_unk1;
+
+public:
+    soInstanceManagerFullPropertyVector(bool p1);
+    virtual void unitKey();
+};
+
+soInstanceManagerFullPropertyVector<soKineticEnergy*, 4>::soInstanceManagerFullPropertyVector(bool p1) : m_unk1(p1) { }

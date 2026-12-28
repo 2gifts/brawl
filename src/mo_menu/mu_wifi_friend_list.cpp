@@ -1139,25 +1139,31 @@ void muWifiFriendListTask::sortFriendList() {
     }
 }
 
-void muWifiFriendListTask::sortFriendListFriendListMode() {
+static inline void sortFriendsByFriendListMode(muWifiFriendListTask* t) {
     int count = 0;
-    for (u8 i = 0; i < m_numFriends; i++) {
-        if (isJoinable(this, m_friends[i].m_status)) {
-            m_friendOrder[count++] = i;
+    for (u8 i = 0; i < t->m_numFriends; i++) {
+        if (isJoinable(t, t->m_friends[i].m_status)) {
+            t->m_friendOrder[count++] = i;
         }
     }
-    for (u8 i = 0; i < m_numFriends; i++) {
-        int status = m_friends[i].m_status;
-        if (!isJoinable(this, status) && status != 0 && status != 2) {
-            m_friendOrder[count++] = i;
+    for (u8 i = 0; i < t->m_numFriends; i++) {
+        int status = t->m_friends[i].m_status;
+        if (!isJoinable(t, status) && status != 0 && status != 2) {
+            t->m_friendOrder[count++] = i;
         }
     }
-    for (u8 i = 0; i < m_numFriends; i++) {
-        if (!isOnline(this, m_friends[i].m_status)) {
-            m_friendOrder[count++] = i;
+    for (u8 i = 0; i < t->m_numFriends; i++) {
+        if (!isOnline(t, t->m_friends[i].m_status)) {
+            t->m_friendOrder[count++] = i;
         }
     }
 }
+#pragma push
+#pragma auto_inline off
+void muWifiFriendListTask::sortFriendListFriendListMode() {
+    sortFriendsByFriendListMode(this);
+}
+#pragma pop
 
 // TODO: clean up, give variables real names
 namespace jj_13CC {
@@ -1897,6 +1903,7 @@ extern "C" void baseMain__20muWifiFriendListTaskFv(void* self) {
 }
 
 // MATCH-ONLY: the callers do not inline it.
+static inline int getScrollCursorSlot(int c, bool bar, int scroll, float pos, MuObject*& o) { if (c >= 0 && c < 3 && !bar) { int r = c + 2; if (scroll > pos) r++; o->setFrameVisible(0.0f); return r; } return 7; }
 #pragma auto_inline off
 void muWifiFriendListTask::friendListScrollMain() {
     float pos = m_scrollPos;
@@ -1911,15 +1918,7 @@ void muWifiFriendListTask::friendListScrollMain() {
     setFriendListScrollPosDirect(pos);
     if (m_unk24E0 == 1) {
         int cursor;
-        if (m_friendListCursor >= 0 && m_friendListCursor < 3 && !m_isScrollBar) {
-            cursor = m_friendListCursor + 2;
-            if (m_friendListScroll > pos) {
-                cursor++;
-            }
-            m_obj88->setFrameVisible(0.0f);
-        } else {
-            cursor = 7;
-        }
+        cursor = getScrollCursorSlot(m_friendListCursor, m_isScrollBar, m_friendListScroll, pos, m_obj88);
         dispCursor(cursor);
         if (m_isScrollBar) {
             m_obj88->setFrameVisible(1.0f);

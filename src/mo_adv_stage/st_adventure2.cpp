@@ -743,9 +743,9 @@ static inline bool getStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntr
 }
 
 // Keeps the state of an object of the step: replaces its record or adds one while there is room.
-static inline void setStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntry* info) {
+static inline void setStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntry* info, adKeepStepFlagEntry*& entry) {
     if (info->m_kind != 0) {
-        adKeepStepFlagEntry* entry = NULL;
+        entry = NULL;
         if (searchStepFlagEntry(stepFlag, info->m_kind, info->m_index, entry)) {
             *entry = *info;
         } else if (stepFlag->m_entryNum < 0x10) {
@@ -761,11 +761,12 @@ static inline void keepGroundState(stAdventure2* stage) {
     adKeepStepFlag* stepFlag = adKeepManager::getInstance()->getStepFlag(stage->m_stepId);
     for (u32 i = 0; i < num; i++) {
         adKeepStepFlagEntry info;
+        adKeepStepFlagEntry* entry;
         memset(&info, 0, sizeof(info));
         // BYTES: Ground::getInitializeInfo takes an int (getInitializeInfo__6GroundFi); the record is passed by address.
         stage->getGround(i)->getInitializeInfo(((int)(&info)));
         info.m_index = i;
-        setStepFlagValue(stepFlag, &info);
+        setStepFlagValue(stepFlag, &info, entry);
     }
 }
 
@@ -1120,6 +1121,7 @@ void stAdventure2::clearHeap(bool keepManagers) {
 
 void stAdventure2::changeStep() {
     gmAdvData* adv = m_advData;
+    bool isSameBgm;
     if (adv->m_saveRequest == 1) {
         switch (lbl_40_bss_16C) {
             case 0:
@@ -1152,8 +1154,9 @@ void stAdventure2::changeStep() {
                         m_advData->unk62C = jump->m_stepId;
                         memset(m_advData->m_nextStartPosNodeName, 0, sizeof(m_advData->m_nextStartPosNodeName));
                         strncpy(m_advData->m_nextStartPosNodeName, jump->m_startPosNodeName, 0x1F);
-                        bool isSameBgm = false;
-                        if (getBgmID(m_advData->unk62C) == getNowStepBgmID()) {
+                        isSameBgm = false;
+                        int now = getNowStepBgmID();
+                        if (now == getBgmID(m_advData->unk62C)) {
                             isSameBgm = true;
                         }
                         m_flag550_6 = isSameBgm;
@@ -2619,20 +2622,27 @@ void stAdventure2::setGimmickNodeVisibilityEffect(grGimmickNodeVisibilityData& d
     }
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 bool stAdventure2::setGimmickNodeVisibility(grGimmickNodeVisibilityData& data, Vec3f* outPos) {
+    bool found = false;
     u32 groundNum = getGroundNum();
     for (u32 i = 0; i < groundNum; i++) {
+        u32 modelIndex;
         Ground* ground = getGround(i);
         if (data.m_mdlIndex == ground->getMdlIndex()) {
-            for (u32 modelIndex = 0; modelIndex < ground->getModelCount(); modelIndex++) {
+            for (modelIndex = 0; modelIndex < ground->getModelCount(); modelIndex++) {
                 ground->setNodeVisibility(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true, false);
                 ground->setNodeCollision(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true);
-                ground->getNodePosition(outPos, modelIndex, data.m_nodeName);
+                if (ground->getNodePosition(outPos, modelIndex, data.m_nodeName)) {
+                    found = true;
+                }
             }
         }
     }
     return true;
 }
+#pragma pop
 
 void stAdventure2::changeGimmickCameraPath(grAdventureChangeCameraPathData& data) {
     u8 pathIndex = data.m_pathIndex;
@@ -2895,6 +2905,28 @@ void stAdventure2::setFighterWarp(const char* nodeName, bool isSecondWarped) {
     g_efScreen->reset();
 }
 
+extern "C" void startFighter__9ftManagerFib(ftManager* mng, int entryId, int mode);
+
+static inline bool getFighterPosInl(int playerNo, Vec3f* outPos) {
+    Fighter* ft;
+    int entryId = g_ftManager->getEntryId(playerNo);
+    if (entryId == -1) {
+        return false;
+    }
+    ft = g_ftManager->getFighter(entryId, -1);
+    if (ft == NULL) {
+        return false;
+    }
+    if (!g_ftManager->isFighterActivate(entryId, -1)) {
+        return false;
+    }
+    if (!g_ftManager->isFighterPositionAccessable(entryId, -1)) {
+        return false;
+    }
+    *outPos = soExternalValueAccesser::getPos(ft);
+    return true;
+}
+
 bool stAdventure2::helperStarWarp(bool force) {
     bool isOutOfView = true;
     int entryId = g_ftManager->getEntryId(1);
@@ -2912,7 +2944,7 @@ bool stAdventure2::helperStarWarp(bool force) {
         } else {
             if (!force) {
                 Vec3f pos;
-                if (getFighterPos(1, &pos)) {
+                if (getFighterPosInl(1, &pos)) {
                     gfCamera::ClipSphere sphere;
                     sphere.center.set(pos.m_x, pos.m_y, pos.m_z);
                     sphere.radius = 0.0f;
@@ -2927,7 +2959,7 @@ bool stAdventure2::helperStarWarp(bool force) {
                 }
                 g_ftManager->standbyFighterAdvFollow(entryId);
                 // TODO(wave10): the original passes 3 to startFighter's bool parameter.
-                g_ftManager->startFighter(entryId, true);
+                startFighter__9ftManagerFib(g_ftManager, entryId, 3);
                 isWarped = true;
             }
         }
@@ -3256,6 +3288,27 @@ void stAdventure2::initStagePositionData() {
     updateStagePositions();
 }
 
+// Hands the start position of the first fighter to the adventure camera.
+static inline void advSetStarts(cmAdventureController* ctrl, const Vec3f& from, gmAdvData* adv, gmGlobalModeMelee* melee) {
+    if (adv->m_mode == 0) {
+        Vec2f pos;
+        pos.m_x = from.m_x;
+        pos.m_y = from.m_y;
+        // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
+        fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
+    } else {
+        Vec2f pos;
+        pos.m_x = from.m_x;
+        pos.m_y = from.m_y;
+        fn_800A58C0(ctrl, &pos, 0, 0.0f);
+    }
+}
+
+// MATCH-ONLY: the degree-to-radian helper keeps the register order of initCameraParam.
+static inline float advToRad(float deg) {
+    return 0.017453292f * deg;
+}
+
 void stAdventure2::initCameraParam() {
     cmAIController* aiController = dynamic_cast<cmAIController*>(CameraController::getInstance()->m_currentController);
     cmAdventureController* advController =
@@ -3279,8 +3332,8 @@ void stAdventure2::initCameraParam() {
         m_cameraParam1->m_horizontalRotationFactor = m_advStageParam->m_horizontalRotationFactor;
         m_cameraParam1->m_minZ = m_advStageParam->m_minZ;
         m_cameraParam1->m_maxZ = m_advStageParam->m_maxZ;
-        m_cameraParam1->m_48 = 0.017453292f * m_advStageParam->m_cameraAngle48;
-        m_cameraParam1->m_fighterBubbleBufferMultiplier = 0.017453292f * m_advStageParam->m_cameraAngle2C;
+        m_cameraParam1->m_48 = advToRad(m_advStageParam->m_cameraAngle48);
+        m_cameraParam1->m_fighterBubbleBufferMultiplier = advToRad(m_advStageParam->m_cameraAngle2C);
     }
     switch (m_advData->m_mode) {
         case 0:
@@ -3305,14 +3358,7 @@ void stAdventure2::initCameraParam() {
         if (ctrl != NULL) {
             Vec3f startPos;
             getFighterStartPos(&startPos, 0);
-            if (m_advData->m_mode == 0) {
-                Vec2f pos(startPos.m_x, startPos.m_y);
-                // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
-                fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
-            } else {
-                Vec2f pos(startPos.m_x, startPos.m_y);
-                fn_800A58C0(ctrl, &pos, 0, 0.0f);
-            }
+            advSetStarts(ctrl, startPos, m_advData, melee);
             if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
                 m_rebirthPos.m_x = startPos.m_x;
                 m_rebirthPos.m_y = startPos.m_y;

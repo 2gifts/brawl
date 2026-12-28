@@ -701,40 +701,48 @@ int SOGetHostID(void) {
     return rv;
 }
 
-// true when [buf, buf + len) can go straight to the ipc layer without a bounce copy
+static inline BOOL SOiIsMem2(const void *buf) {
+    u32 addr = (u32)buf & 0x1FFFFFFF;
+    BOOL inRange = FALSE;
+
+    if (addr >= 0x10000000 && addr < 0x18000000) {
+        inRange = TRUE;
+    }
+    return inRange;
+}
+static inline BOOL SOiIsAligned(const void *buf, int len) {
+    BOOL aligned = FALSE;
+
+    if (((u32)buf & 0x1F) == 0 && (len % 32) == 0) {
+        aligned = TRUE;
+    }
+    return aligned;
+}
+static inline BOOL SOiCheckMem2Range(const void *buf) {
+    BOOL mem2ok = TRUE;
+
+    if (SOiGetCheckMem2()) {
+        if (!SOiIsMem2(buf)) {
+            mem2ok = FALSE;
+        }
+    }
+    return mem2ok;
+}
+static inline BOOL SOiIsDmaBuffer(const void *buf, int len) {
+    BOOL ok = FALSE;
+
+    if (SOiIsAligned(buf, len)) {
+        if (SOiCheckMem2Range(buf)) {
+            ok = TRUE;
+        }
+    }
+    return ok;
+}
 static inline BOOL SOiCanDmaDirect(void *buf, int len) {
     BOOL direct = TRUE;
 
     if (len != 0) {
-        BOOL ok = FALSE;
-        BOOL aligned = FALSE;
-
-        if (((u32)buf & 0x1F) == 0 && (len % 32) == 0) {
-            aligned = TRUE;
-        }
-
-        if (aligned) {
-            BOOL mem2ok = TRUE;
-
-            if (SOiGetCheckMem2()) {
-                BOOL inRange = FALSE;
-                u32 addr = (u32)buf & 0x1FFFFFFF;
-
-                if (addr >= 0x10000000 && addr < 0x18000000) {
-                    inRange = TRUE;
-                }
-
-                if (!inRange) {
-                    mem2ok = FALSE;
-                }
-            }
-
-            if (mem2ok) {
-                ok = TRUE;
-            }
-        }
-
-        if (!ok) {
+        if (!SOiIsDmaBuffer(buf, len)) {
             direct = FALSE;
         }
     }
@@ -751,6 +759,7 @@ int SOiRecvFrom(int unused, int s, void *buf, int len, int flags, SOSockAddr *fr
     BOOL direct;
     int rv;
     u8 *addr;
+    u8 *block;
 
     if (len > 0x8000) {
         len = 0x8000;
@@ -768,21 +777,18 @@ int SOiRecvFrom(int unused, int s, void *buf, int len, int flags, SOSockAddr *fr
             argSize = ((from == NULL ? 0 : from->len) + 0x5F) & ~0x1F;
 
             args = (u8 *)SOiAlloc(SO_MEM_IPC, argSize);
-            if (direct) {
-                data = (u8 *)buf;
-            } else {
-                data = (u8 *)SOiAlloc(13, (len + 0x1F) & ~0x1F);
-            }
+            data = !direct ? (u8 *)SOiAlloc(13, (len + 0x1F) & ~0x1F) : (u8 *)buf;
 
             if (args == NULL || data == NULL) {
                 rv = SO_ENOMEM;
             } else {
                 v = (IOSIoVector *)args;
-                *(int *)(args + 0x20) = s;
-                *(int *)(args + 0x24) = flags;
-                addr = args + 0x40;
+                block = args + 0x20;
+                *(int *)block = s;
+                *(int *)(block + 4) = flags;
+                addr = block + 0x20;
 
-                v[0].base = args + 0x20;
+                v[0].base = block;
                 v[0].length = 8;
                 v[1].base = data;
                 v[1].length = len;
@@ -800,11 +806,7 @@ int SOiRecvFrom(int unused, int s, void *buf, int len, int flags, SOSockAddr *fr
                     if (rv >= 0) {
                         u32 n = from->len;
 
-                        if (n > addr[0]) {
-                            n = addr[0];
-                        }
-
-                        memcpy(from, addr, n);
+                        memcpy(from, addr, n > addr[0] ? addr[0] : n);
                     }
                 }
 
@@ -832,6 +834,7 @@ int SOiSendTo(int unused, int s, const void *buf, int len, int flags, const SOSo
     BOOL direct;
     u8 *data;
     u8 *args;
+    u8 *block;
 
     rv = SOiEnter(unused, &fd);
     if (rv == 0) {
@@ -843,24 +846,21 @@ int SOiSendTo(int unused, int s, const void *buf, int len, int flags, const SOSo
             direct = SOiCanDmaDirect((void *)buf, len);
 
             args = (u8 *)SOiAlloc(SO_MEM_IPC, 0x60);
-            if (direct) {
-                data = (u8 *)buf;
-            } else {
-                data = (u8 *)SOiAlloc(14, (len + 0x1F) & ~0x1F);
-            }
+            data = !direct ? (u8 *)SOiAlloc(14, (len + 0x1F) & ~0x1F) : (u8 *)buf;
 
             if (args == NULL || data == NULL) {
                 rv = SO_ENOMEM;
             } else {
                 // args + 0x00: two iovecs, args + 0x20: the NETSoSend block (sock, flags, validAddr, addr)
+                block = args + 0x20;
                 *(int *)(args + 0x20) = s;
                 *(int *)(args + 0x24) = flags;
 
                 if (to == NULL) {
-                    *(int *)(args + 0x28) = 0;
+                    *(int *)(block + 8) = 0;
                 } else {
-                    *(int *)(args + 0x28) = 1;
-                    memcpy(args + 0x2C, to, to->len);
+                    *(int *)(block + 8) = 1;
+                    memcpy(block + 0xC, to, to->len);
                 }
 
                 if (!direct) {
@@ -869,7 +869,7 @@ int SOiSendTo(int unused, int s, const void *buf, int len, int flags, const SOSo
 
                 ((IOSIoVector *)args)[0].base = data;
                 ((IOSIoVector *)args)[0].length = len;
-                ((IOSIoVector *)args)[1].base = args + 0x20;
+                ((IOSIoVector *)args)[1].base = block;
                 ((IOSIoVector *)args)[1].length = 0x28;
                 rv = IOS_Ioctlv(fd, NET_SO_SENDTO, 2, 0, (IOSIoVector *)args);
             }
@@ -1213,6 +1213,12 @@ int SOiEnterConfig(int unused, int *fd, int *flag) {
             case -0x1D:
                 rv = SO_EINPROGRESS;
                 break;
+            case -2:
+                rv = SO_ENETRESET;
+                break;
+            case -0xF:
+                rv = -0x30;
+                break;
             case -28:
             case -27:
             case -26:
@@ -1228,12 +1234,6 @@ int SOiEnterConfig(int unused, int *fd, int *flag) {
             case -16:
             default:
                 rv = SO_ERR_NETRM_NOTAVAIL;
-                break;
-            case -0xF:
-                rv = -0x30;
-                break;
-            case -2:
-                rv = SO_ENETRESET;
                 break;
             }
 
@@ -1270,14 +1270,14 @@ int SOiEnterConfig(int unused, int *fd, int *flag) {
 
 int SOiGetInterfaceOpt(int unused, int level, int optname, void *optval, int *optlen) {
     int *hdr;
-    u8 *data;
     int fd;
     int len;
     int size;
+    int rv;
     int flag;
     u8 *args;
     int *lenBuf;
-    int rv;
+    u8 *data;
 
     rv = SOiEnterConfig(0, &fd, &flag);
     if (rv == 0) {
@@ -1292,11 +1292,11 @@ int SOiGetInterfaceOpt(int unused, int level, int optname, void *optval, int *op
                 rv = SO_ENOMEM;
             } else {
                 hdr = (int *)(args + 0x20);
-                lenBuf = (int *)(args + 0x40);
-                data = args + 0x60;
+                lenBuf = hdr + 8;
+                data = (u8 *)(lenBuf + 8);
 
-                hdr[0] = level;
-                hdr[1] = optname;
+                ((int *)(args + 0x20))[0] = level;
+                ((int *)(args + 0x20))[1] = optname;
                 *lenBuf = (optlen == NULL || *optlen < 0) ? 0 : *optlen;
 
                 ((IOSIoVector *)args)[0].base = (u8 *)hdr;
@@ -1413,23 +1413,30 @@ int SOiWaitConfig(u32 timeoutMs) {
 }
 
 int SOStartupEx(u32 timeoutMs) {
-    s64 deadline = 0;
-    int retries = 4;
     int rv;
     int out;
+    s64 deadline = 0;
+    int retries = 4;
 
     if (timeoutMs != 0) {
         deadline = __OSGetSystemTime() + timeoutMs * TICKS_PER_MS;
     }
+
+    retries = 4;
 
     do {
         BOOL enabled = OSDisableInterrupts();
         int link;
         int r;
 
-        rv = 0;
-
         switch (state) {
+        case 0:
+        default:
+            rv = SO_ENETRESET;
+            break;
+        case 2:
+            rv = SO_EALREADY;
+            break;
         case 1:
             if (lib.status > -2) {
                 rv = SO_EBUSY;
@@ -1446,68 +1453,75 @@ int SOStartupEx(u32 timeoutMs) {
                         break;
                     }
 
-                    OSSleepTicks(OSMillisecondsToTicks((s64)10));
+                    OSSleepTicks(OSMillisecondsToTicks((s64)100));
                     if (deadline != 0 && __OSGetSystemTime() > deadline) {
-                        rv = (link == 1) ? -0x79 : SO_ERR_NETRM_NOTAVAIL;
+                        if (link == 1) {
+                            rv = -0x79;
+                        } else {
+                            rv = SO_ERR_NETRM_NOTAVAIL;
+                        }
+                        goto done;
+                    }
+                }
+
+                if (link < 0) {
+                    rv = SO_ERR_NETRM_NOTAVAIL;
+                    goto done;
+                }
+
+                if (link == 2) {
+                    rv = -0x2D;
+                    goto done;
+                }
+
+                // open the ip resource manager, it may still be busy coming up
+                for (;;) {
+                    lib.fd = IOS_Open("/dev/net/ip/top", 0);
+                    if (lib.fd != -6) {
+                        break;
+                    }
+
+                    OSSleepTicks(OSMillisecondsToTicks((s64)100));
+                    if (deadline != 0 && __OSGetSystemTime() > deadline) {
+                        rv = SO_ERR_NETRM_NOTAVAIL;
+                        goto done;
+                    }
+                }
+
+                if (lib.fd < 0) {
+                    rv = SO_ERR_NETRM_NOTAVAIL;
+                    goto done;
+                }
+
+                rv = 0;
+                out = 0;
+
+                for (;;) {
+                    r = NWC24iExecCmd6(&out);
+                    if (r != -0x1D) {
+                        break;
+                    }
+
+                    OSSleepTicks(OSMillisecondsToTicks((s64)100));
+                    if (deadline != 0 && __OSGetSystemTime() > deadline) {
+                        rv = SO_ERR_NETRM_NOTAVAIL;
                         break;
                     }
                 }
 
                 if (rv == 0) {
-                    if (link < 0) {
+                    rv = SOiMapKdError(r, out);
+                }
+
+                if (rv != 0) {
+                    if (IOS_Close(lib.fd) < 0) {
                         rv = SO_ERR_NETRM_NOTAVAIL;
-                    } else if (link == 2) {
-                        rv = -0x2D;
                     } else {
-                        // open the ip resource manager, it may still be busy coming up
-                        for (;;) {
-                            lib.fd = IOS_Open("/dev/net/ip/top", 0);
-                            if (lib.fd != -6) {
-                                break;
-                            }
-
-                            OSSleepTicks(OSMillisecondsToTicks((s64)10));
-                            if (deadline != 0 && __OSGetSystemTime() > deadline) {
-                                rv = SO_ERR_NETRM_NOTAVAIL;
-                                break;
-                            }
-                        }
-
-                        if (rv == 0 && lib.fd < 0) {
-                            rv = SO_ERR_NETRM_NOTAVAIL;
-                        }
-
-                        if (rv == 0) {
-                            out = 0;
-
-                            for (;;) {
-                                r = NWC24iExecCmd6(&out);
-                                if (r != -0x1D) {
-                                    break;
-                                }
-
-                                OSSleepTicks(OSMillisecondsToTicks((s64)10));
-                                if (deadline != 0 && __OSGetSystemTime() > deadline) {
-                                    rv = SO_ERR_NETRM_NOTAVAIL;
-                                    break;
-                                }
-                            }
-
-                            if (rv == 0) {
-                                rv = SOiMapKdError(r, out);
-                            }
-
-                            if (rv != 0) {
-                                if (IOS_Close(lib.fd) < 0) {
-                                    rv = SO_ERR_NETRM_NOTAVAIL;
-                                } else {
-                                    lib.fd = -1;
-                                }
-                            }
-                        }
+                        lib.fd = -1;
                     }
                 }
 
+            done:
                 enabled = OSDisableInterrupts();
                 if (rv == 0) {
                     state = 2;
@@ -1520,12 +1534,6 @@ int SOStartupEx(u32 timeoutMs) {
                     }
                 }
             }
-            break;
-        case 2:
-            rv = SO_EALREADY;
-            break;
-        default:
-            rv = SO_ENETRESET;
             break;
         }
 
@@ -1553,7 +1561,7 @@ int SOStartupEx(u32 timeoutMs) {
         }
 
         SO_SAVE_ERROR(rv);
-    } while (rv == -0x70 && retries-- > 0);
+    } while (rv == -0x70 && --retries >= 0);
 
     return rv;
 }

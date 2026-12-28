@@ -229,6 +229,10 @@ inline float clampValue(float value, float lo, float hi) {
 // attacks (m_unk8A = frames until the next look), the reaction after a hit, recovering, the handler of the mode (md_*),
 // then corrections of the stick and the buttons, the micro-game rules, and the input of the sub-character (Nana).
 // HYPOTHESIS: the meaning of the modes, actions, situations and rates follows the handlers and the fields they use.
+static inline void setStick(Vec2f& dst, const Vec2f& v) {
+    dst = Vec2f(v);
+}
+
 void aiInput::update() {
     if (!(m_flags & 0x8000)) {
         if (g_aiMgr->chkIpHumanUpdate(&m_chrIdx) || m_cpuType == 0x19) {
@@ -257,7 +261,7 @@ void aiInput::update() {
             walk.m_x = -0.6f;
         }
         aiInput* child = m_child;
-        m_stickMain = Vec2f(walk);
+        setStick(m_stickMain, walk);
         m_button.m_mask = 0x8000;
         if (child != NULL && !(child->m_flags & 8)) {
             aiStat* childStat = aiMgr::get_aiStat(&child->m_chrIdx);
@@ -268,7 +272,7 @@ void aiInput::update() {
             } else if (childStat->m_pos.m_x > 10.0f + parent->m_pos.m_x) {
                 childWalk.m_x = -0.6f;
             }
-            child->m_stickMain = Vec2f(childWalk);
+            setStick(child->m_stickMain, childWalk);
             child->m_button.m_mask = 0x8000;
         }
         return;

@@ -180,6 +180,8 @@ void muVCTrialTask::loadResource() {
     m_msgFile.request("/menu/msg/vc_trial.msbin", Heaps::MenuResource, 0);
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 void muVCTrialTask::createModel() {
     muVCTrialName<17> pos("pos0");
     gfSceneRoot* root = g_gfSceneRoot;
@@ -244,6 +246,7 @@ void muVCTrialTask::createModel() {
     }
     initTitles();
 }
+#pragma pop
 
 void muVCTrialTask::dispInfo() {
     const Title& title = sTitles[getCurTitleNo()];

@@ -453,11 +453,12 @@ void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
     }
     for (int i = 0; i < 3; i++) {
         int objIdx = Obj_RemoteIcon + i;
+        MuObject*& obj = task->m_objects[objIdx];
         char posName[8];
         sprintf(posName, "pos%02d", sRemoteItems[i][1]);
         // HYPOTHESIS: sRemoteModels places the three MenRemote0001_TopN buttons at indices 13..15 (Obj_RemoteIcon + i).
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(models, task->m_objects[objIdx]->m_sceneModel, posName);
-        task->m_objects[objIdx]->changeAnimN(!task->m_remoteFlags[i], 0x11, false, false);
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(models, obj->m_sceneModel, posName);
+        obj->changeAnimN(!task->m_remoteFlags[i], 0x11, false, false);
         const u8* color = sRemoteItemColors[task->m_remoteFlags[i] != 0];
         int msgIdx = 7 + i;
         task->m_msg->setFontColor(msgIdx, color[0], color[1], color[2], 0xFF);

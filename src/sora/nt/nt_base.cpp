@@ -146,10 +146,14 @@ int NtBase::setSIDPlayer(u8 station, u8 count) {
     u8* slot = &lbl_805A0418[station * 2];
     slot[1] = count;
     int sum = 0;
-    for (int i = 0; i < 4; i++) {
-        lbl_805A0418[i * 2] = sum;
-        sum += lbl_805A0418[i * 2 + 1];
-    }
+    lbl_805A0418[0] = sum;
+    sum += lbl_805A0418[1];
+    lbl_805A0418[2] = sum;
+    sum += lbl_805A0418[3];
+    lbl_805A0418[4] = sum;
+    sum += lbl_805A0418[5];
+    lbl_805A0418[6] = sum;
+    sum += lbl_805A0418[7];
     return sum;
 }
 

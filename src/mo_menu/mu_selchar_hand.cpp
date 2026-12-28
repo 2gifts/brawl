@@ -446,6 +446,7 @@ struct muSelCharHandPadUse {
 };
 static const muSelCharHandPadUse sPadUse[] = { { 1, 1 }, { 1, 1 }, { 1, 0 }, { 1, 1 } };
 
+static inline int ab(int x){ int s = x >> 31; return (s ^ x) - s; }
 // The stick of the controller of the player, or its direction buttons (they speed up while they are held).
 Vec2f muSelCharHand::getControllerStick(int controllerNo) {
     Vec2f result(0.0f, 0.0f);
@@ -507,14 +508,14 @@ Vec2f muSelCharHand::getControllerStick(int controllerNo) {
     }
     if (useStick) {
         int max = 0x50;
-        int value = __abs(pad.m_stickX);
+        int value = ab(pad.m_stickX);
         if (value > 15.0f) {
             stick.m_x = ((float)(value < max ? value : max) - 15.0f) / ((float)max - 15.0f);
             if (pad.m_stickX < 0) {
                 stick.m_x = -stick.m_x;
             }
         }
-        value = __abs(pad.m_stickY);
+        value = ab(pad.m_stickY);
         if (value > 15.0f) {
             stick.m_y = ((float)(value < max ? value : max) - 15.0f) / ((float)max - 15.0f);
             if (pad.m_stickY < 0) {

@@ -219,7 +219,7 @@ extern VFNandFuncs lbl_80563798[26];
 // NAND retry policy: number of attempts and the delay between them (ms)
 extern s32 lbl_805A1228;
 extern s32 lbl_805A122C;
-extern struct PDM_FUNCTBL lbl_8041AC68;  // nanddrv function table
+extern const struct PDM_FUNCTBL lbl_8041AC68;  // nanddrv function table
 s32 VFi_nanddrv_init_drv_tbl(PDM_DISK_TBL* p_disk_tbl, u32 ui_ext);
 
 s32 VFi_NandCreate(const char* path, u8 perm, u8 attr);

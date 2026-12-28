@@ -36,17 +36,46 @@ DvdLockedFileStream::DvdLockedFileStream(const DVDFileInfo* pInfo, bool close)
 
 DvdLockedFileStream::~DvdLockedFileStream() {}
 
+static inline bool LockMutex_(OSMutex* pMutex, OSThreadQueue* pQueue, const bool& rCancel) {
+    BOOL enabled = OSDisableInterrupts();
+
+    while (!OSTryLockMutex(pMutex)) {
+        OSSleepThread(pQueue);
+
+        if (rCancel) {
+            OSRestoreInterrupts(enabled);
+            return false;
+        }
+    }
+
+    OSRestoreInterrupts(enabled);
+    return true;
+}
+
+static inline void UnlockMutex_(OSMutex* pMutex, OSThreadQueue* pQueue) {
+    BOOL enabled = OSDisableInterrupts();
+    OSUnlockMutex(pMutex);
+    OSWakeupThread(pQueue);
+    OSRestoreInterrupts(enabled);
+}
+
 s32 DvdLockedFileStream::Read(void* pDst, u32 size) {
-    OSLockMutex(&sMutex);
+    if (!LockMutex_(&sMutex, &sThreadQueue, mCancelFlag)) {
+        return -3;
+    }
+
     s32 result = DvdFileStream::Read(pDst, size);
-    OSUnlockMutex(&sMutex);
+    UnlockMutex_(&sMutex, &sThreadQueue);
     return result;
 }
 
 s32 DvdLockedFileStream::Peek(void* pDst, u32 size) {
-    OSLockMutex(&sMutex);
+    if (!LockMutex_(&sMutex, &sThreadQueue, mCancelFlag)) {
+        return -3;
+    }
+
     s32 result = DvdFileStream::Peek(pDst, size);
-    OSUnlockMutex(&sMutex);
+    UnlockMutex_(&sMutex, &sThreadQueue);
     return result;
 }
 

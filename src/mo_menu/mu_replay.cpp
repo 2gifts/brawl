@@ -89,9 +89,13 @@ inline muReplayTask::Work::Work(const char* name) : muCollectionViewer::Work(0x1
     m_unk1CF8 = 0x32;
 }
 
+static inline muReplayTask::Work* newReplayWork() {
+    return new (Heaps::MenuInstance) muReplayTask::Work("snap_PhotoMat");
+}
+
 muReplayTask* muReplayTask::create(scReplay* scene) {
     muReplayTask* task = new (Heaps::MenuInstance) muReplayTask("Replay");
-    Work* work = new (Heaps::MenuInstance) Work("snap_PhotoMat");
+    Work* work = newReplayWork();
     task->m_work = work;
     work->m_scene = scene;
     return task;
@@ -347,18 +351,26 @@ int muReplayTask::dispThumbnail(MuObject* __restrict object, void* __restrict su
 }
 
 void muReplayTask::dispPreviewCore(void* infoPtr) {
-    const muReplayInfo* info = static_cast<muReplayInfo*>(infoPtr);
+    int index;
+    int kind;
+    MuObject* object;
+    int offset;
+    u32 i;
+    const muReplayInfo* info;
+    int count;
+    int slot;
+    info = static_cast<muReplayInfo*>(infoPtr);
     dispPreviewStage(static_cast<muReplayInfo*>(infoPtr));
-    int count = 0;
-    int offset = 0;
-    for (u32 i = 0; i < 4; i++) {
-        int slot = info->m_slotKind[i];
+    count = 0;
+    offset = 0;
+    for (i = 0; i < 4; i++) {
+        slot = info->m_slotKind[i];
         if (!slot || slot == 1) {
-            int kind = info->m_charKind[i];
+            kind = info->m_charKind[i];
             if (kind >= 0 || kind < 0x3E) {
                 nw4r::g3d::ScnMdlExpand* expand = m_work->m_unk184[4];
-                MuObject* object = m_work->m_objs[26 + offset / 4];
-                int index = count;
+                object = m_work->m_objs[26 + offset / 4];
+                index = count;
                 count++;
                 offset += 4;
                 expand->Remove(object->m_sceneModel);

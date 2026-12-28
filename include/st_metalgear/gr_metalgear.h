@@ -1,20 +1,34 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <gr/gr_gimmick.h>
+#endif
 #include <StaticAssert.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <gm/gm_global.h>
+#endif
 #include <gr/gr_gimmick.h>
 #include <gr/gr_yakumono.h>
 #include <math.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <so/collision/so_collision_hit_part.h>
+#endif
 #include <st/se_util.h>
 #include <types.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <yk/yakumono.h>
+#endif
 
+#ifndef GR_UNIT_CLASS_FIRST
 #include <st_metalgear/st_metalgear.h>
+#endif
 
 // Yakumono::getDamage (sora_melee, unnamed)
 

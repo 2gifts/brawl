@@ -1,7 +1,7 @@
 #pragma force_active off
-#include <so/so_array.h>
+#include <types.h>
 
-// TODO: clean up - a minimal stand-in of itManager (the full header drags in the whole item manager); only the nested ItemInfo is needed.
+// MATCH-ONLY: only the name and size of the nested record are needed.
 class itManager {
 public:
     struct ItemInfo {
@@ -9,12 +9,21 @@ public:
         u32 m_kind : 16;
     };
 };
-#include <new>
 
-typedef soArrayList<itManager::ItemInfo, 12> VelaList;
+// MATCH-ONLY: stand-ins with the real layout. Their first virtual is defined nowhere, so no vtable or weak member
+// comes out here.
+template <class T>
+class soArrayFixed;
+template <>
+class soArrayFixed<itManager::ItemInfo> {
+public:
+    virtual bool isNull() const;
+    virtual itManager::ItemInfo& at(s32 index);
+    virtual const itManager::ItemInfo& at(s32 index) const;
+    virtual s32 size() const;
+    bool isEmpty() const;
+};
 
-// MATCH-ONLY: constructing/deleting the list forces its base-class members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaList(); }
-void vela_del(VelaList* p) { delete p; }
-#pragma dont_inline reset
+bool soArrayFixed<itManager::ItemInfo>::isEmpty() const {
+    return this->size() == 0;
+}

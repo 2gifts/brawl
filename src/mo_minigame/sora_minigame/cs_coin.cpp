@@ -72,21 +72,16 @@ static inline void phToMtx34(nw4r::math::MTX34* out, const hkMatrix4& in) {
     out->_23 = c3.z;
 }
 
-class csElementInterface {
+class csElement {
 public:
-    virtual ~csElementInterface() { }
-};
-
-class csElement : public csElementInterface {
-public:
-    u8 m_isActive; // 0x04
-
     csElement();
     csElement(int group);
     virtual ~csElement();
     virtual void beginOperation() = 0;
     virtual void afterOperation() = 0;
     virtual void debugDraw() = 0;
+
+    u8 m_isActive; // 0x04
 };
 
 class csWorld : public csElement, public phWorld {
@@ -201,6 +196,7 @@ public:
     virtual void applyDestroy();
     void makeNewCoin();
     inline void addListeners(hkRigidBody* rigidBody);
+    inline void resetCoin();
 };
 
 csCoin::csCoin() {
@@ -214,6 +210,27 @@ csCoin::csCoin() {
 }
 
 csCoin::~csCoin() {
+}
+
+// Puts the coin back above the field, at rest, where it waits to be shot.
+inline void csCoin::resetCoin() {
+    csCoinshooter* game = lbl_20_bss_8;
+    hkVector4 position(0.0f, 4.2f, 100.0f);
+    hkVector4 velocity;
+    m_rigidBody->setPosition(position);
+    m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
+    m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
+    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
+    m_rigidBody->setLinearVelocity(velocity);
+    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
+    m_rigidBody->setAngularVelocity(velocity);
+    m_rigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 1;
+    game->m_groupFilter.disableCollisionsBetween(1, 2);
+    fn_802EFD3C(m_rigidBody->m_world, &game->m_groupFilter, true, 0, 1);
+    m_unk3C = 0;
+    m_unk3E = 0;
+    m_unk3F = 0;
+    m_unk3D = 0;
 }
 
 void csCoin::beginOperation() {
@@ -497,47 +514,11 @@ void csCoin::beginOperation() {
                     seHandle = 0;
                 }
             } else if (position.y < -50.0f) {
-                {
-                    csCoinshooter* game = lbl_20_bss_8;
-                    hkVector4 position(0.0f, 4.2f, 100.0f);
-                    hkVector4 velocity;
-                    m_rigidBody->setPosition(position);
-                    m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
-                    m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
-                    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
-                    m_rigidBody->setLinearVelocity(velocity);
-                    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
-                    m_rigidBody->setAngularVelocity(velocity);
-                    m_rigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 1;
-                    game->m_groupFilter.disableCollisionsBetween(1, 2);
-                    fn_802EFD3C(m_rigidBody->m_world, &game->m_groupFilter, true, 0, 1);
-                    m_unk3C = 0;
-                    m_unk3E = 0;
-                    m_unk3F = 0;
-                    m_unk3D = 0;
-                }
+                resetCoin();
                 break;
             } else if (speed < 4.0f) {
                 fn_8005F7FC(g_ecMgr, ef_ptc_coinshooter_coin_erase, 0x131, &effectPos, &effectRot, &effectScale);
-                {
-                    csCoinshooter* game = lbl_20_bss_8;
-                    hkVector4 position(0.0f, 4.2f, 100.0f);
-                    hkVector4 velocity;
-                    m_rigidBody->setPosition(position);
-                    m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
-                    m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
-                    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
-                    m_rigidBody->setLinearVelocity(velocity);
-                    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
-                    m_rigidBody->setAngularVelocity(velocity);
-                    m_rigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 1;
-                    game->m_groupFilter.disableCollisionsBetween(1, 2);
-                    fn_802EFD3C(m_rigidBody->m_world, &game->m_groupFilter, true, 0, 1);
-                    m_unk3C = 0;
-                    m_unk3E = 0;
-                    m_unk3F = 0;
-                    m_unk3D = 0;
-                }
+                resetCoin();
                 break;
             } else if ((float)__fabs(rotation.x) >= 0.62831855f) {
                 // MATCH-ONLY: here and below the comma operator loads the body before the constant.
@@ -570,25 +551,7 @@ void csCoin::beginOperation() {
                 hkVector4 position = m_rigidBody->getMotion()->m_motionState.m_transform.m_translation;
                 Vec3f effectPos(position.x, position.y, position.z);
                 fn_8005F7FC(g_ecMgr, ef_ptc_coinshooter_coin_erase, 0x131, &effectPos, &effectRot, &effectScale);
-                {
-                    csCoinshooter* game = lbl_20_bss_8;
-                    hkVector4 position(0.0f, 4.2f, 100.0f);
-                    hkVector4 velocity;
-                    m_rigidBody->setPosition(position);
-                    m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
-                    m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
-                    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
-                    m_rigidBody->setLinearVelocity(velocity);
-                    velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
-                    m_rigidBody->setAngularVelocity(velocity);
-                    m_rigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 1;
-                    game->m_groupFilter.disableCollisionsBetween(1, 2);
-                    fn_802EFD3C(m_rigidBody->m_world, &game->m_groupFilter, true, 0, 1);
-                    m_unk3C = 0;
-                    m_unk3E = 0;
-                    m_unk3F = 0;
-                    m_unk3D = 0;
-                }
+                resetCoin();
             }
             break;
     }

@@ -1,17 +1,36 @@
 #pragma force_active off
-#define YK_STAGE_INLINE
+#define WN_MARIO_FIREBALL_UNIT // BYTES: signed index, members set in the initializer list
+#include <so/so_array_vector_ctor_unit.h>
+#include <so/so_array_vector_ctor_unit.h>
+#include <so/collision/so_collision.h>
+
+// MATCH-ONLY: stand-in for the target vector: its vtable and members stay external.
+template <>
+class soArrayVector<clTarget, 6> : public soArrayVectorCtorUnitBase, public soArrayVectorCtorUnitCalc {
+    s32 m_topIndex : sizeof(bit_width<6>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<6>) + 1;
+    s32 m_size : sizeof(bit_width<6>) + 1;
+    u32 m_isFull : 1;
+    clTarget m_elements[6];
+
+public:
+    soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
+    virtual void unitKey();
+    virtual ~soArrayVector();
+};
+
 #include <revolution/gx.h>
-#include <so/so_array.h>
 #include <so/collision/templates/so_collision_hit_part.h>
-#include <new>
 
 typedef soCollisionHitPart VelaElm;
-typedef soArrayVector<VelaElm, 10> VelaVec;
+SO_ARRAY_VECTOR_ELEM_CTOR_UNIT(VelaElm, 10);
 
 soCollisionHitPart::soCollisionHitPart() { }
 
-// TODO: clean up -- MATCH-ONLY helper that forces the vector constructor out of line into this unit; it should disappear
-// once the owner of the vector (the hit module) is decompiled.
-#pragma dont_inline on
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 10>::soArrayVector(s32 size, const VelaElm& element, s32) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) {
+    size = soArrayVectorCalculator::resize(SO_ARRAY_VECTOR_ELEM_UNIT_CALC(*this), size, this->isEmpty(), this->isFull(),
+                                           this->capacity(), this->getTopIndex(), this->getLastIndex());
+    for (s32 i = 0; i < size; i++) {
+        this->push(element);
+    }
+}

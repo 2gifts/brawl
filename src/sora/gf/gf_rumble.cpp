@@ -58,8 +58,7 @@ void gfRumble::_lbInitRumble(const char* symbol) {
     }
     image = archive.getData(Data_Type_Misc, 1, &size, 0xFFFE);
     _HSD_ArchiveSetup(&m_wiiArchive, image, size);
-    count = m_wiiArchive.publicCount;
-    for (u32 i = 0; i < count; ++i) {
+    for (u32 i = 0; i < m_wiiArchive.publicCount; ++i) {
         gfRumblePublic* symbols = m_wiiArchive.publicSymbols;
         if (strcmp(m_wiiArchive.strings + symbols[i].nameOffset, symbol) == 0) {
             m_wiiPatterns = reinterpret_cast<gfRumblePattern*>(m_wiiArchive.data + symbols[i].dataOffset);

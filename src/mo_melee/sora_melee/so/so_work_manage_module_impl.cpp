@@ -10,6 +10,79 @@
 #define WORK_OF(index) m_generalWorks[(index) >> 28]
 #define WORK_VAR(index) ((index) & 0xFFFFFF)
 
+#include <so/anim/so_anim_cmd_event_presenter.h>
+// TODO: clean up, give variables real names
+namespace jj_A1DA4 {
+
+
+extern "C" u8 __vt__18soWorkManageModule[];
+extern "C" u8 __vt__22soWorkManageModuleImpl[];
+extern "C" u8 __vt__22soAnimCmdEventObserver[];
+
+struct Module {
+    u8 pad[0x80];
+    void* object;
+};
+
+struct Owner {
+    u8 pad[0xD8];
+    Module* module;
+};
+
+struct Getter {
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual void f3();
+    virtual void f4();
+    virtual void f5();
+    virtual void f6();
+    virtual s16 target(Owner*, s32, void*);
+};
+
+struct Self {
+    void* vtable;
+    u8 flag;
+    u8 pad05[3];
+    s32 f8;
+    s32 fC;
+    soAnimCmdEventObserver observer;
+    s32 f1C;
+    s32 f20;
+    s32 f24;
+    s32 field_28;
+    s32 f2C;
+};
+
+extern "C" Self* __ct__22soWorkManageModuleImplFP16soModuleAccesserPv(Self* self, Owner* owner, s32 arg2) {
+    self->flag = 0;
+    self->f8 = 0;
+    self->fC = 0;
+    self->vtable = &__vt__18soWorkManageModule;
+
+    s16 id = ((Getter*)((u8*)owner->module->object + 8))->target(owner, arg2, &__vt__18soWorkManageModule);
+
+    self->observer.m_manageID = -1;
+    self->observer.m_unitID = 5;
+    self->observer.m_sendID = -1;
+    *(void**)&self->observer = __vt__22soAnimCmdEventObserver;
+    self->observer.addObserver((short)id, -1);
+
+    self->field_28 = arg2;
+    self->vtable = &__vt__22soWorkManageModuleImpl;
+    *(void**)&self->observer = __vt__22soWorkManageModuleImpl + 0x68;
+    self->f2C = 0;
+    self->f1C = 0;
+    self->f20 = 0;
+    self->f24 = 0;
+    return self;
+}
+}
+
+// MATCH-ONLY: the original inlines the empty base destructor here (the header only declares it).
+inline soWorkManageModule::~soWorkManageModule() { }
+soWorkManageModuleImpl::~soWorkManageModuleImpl() { }
+
 // Clears every general work and releases the lock counters.
 void soWorkManageModuleImpl::activate() {
     for (int i = 0; i < 3; i++) {
@@ -51,14 +124,6 @@ void soWorkManageModuleImpl::decInt(u32 index) {
     WORK_OF(index)->decIntWork(WORK_VAR(index));
 }
 
-void soWorkManageModuleImpl::addInt(int addValue, u32 index) {
-    WORK_OF(index)->addIntWork(addValue, WORK_VAR(index));
-}
-
-void soWorkManageModuleImpl::subInt(int subtractValue, u32 index) {
-    WORK_OF(index)->subIntWork(subtractValue, WORK_VAR(index));
-}
-
 // Counts the variable down by one while it is above the threshold; true on the step that reaches the threshold.
 u32 soWorkManageModuleImpl::countDownInt(u32 index, int threshold) {
     int value = getInt(index);
@@ -67,6 +132,14 @@ u32 soWorkManageModuleImpl::countDownInt(u32 index, int threshold) {
         return value - 1 == threshold;
     }
     return 0;
+}
+
+void soWorkManageModuleImpl::addInt(int addValue, u32 index) {
+    WORK_OF(index)->addIntWork(addValue, WORK_VAR(index));
+}
+
+void soWorkManageModuleImpl::subInt(int subtractValue, u32 index) {
+    WORK_OF(index)->subIntWork(subtractValue, WORK_VAR(index));
 }
 
 float soWorkManageModuleImpl::getFloat(u32 index) {
@@ -353,76 +426,3 @@ void soWorkManageModuleImpl::setFlag(bool on, u32 index) {
     else
         offFlag(index);
 }
-
-#include <so/anim/so_anim_cmd_event_presenter.h>
-// TODO: clean up, give variables real names
-namespace jj_A1DA4 {
-
-
-extern "C" u8 __vt__18soWorkManageModule[];
-extern "C" u8 lbl_27_data_1550C[];
-extern "C" u8 __vt__22soAnimCmdEventObserver[];
-
-struct Module {
-    u8 pad[0x80];
-    void* object;
-};
-
-struct Owner {
-    u8 pad[0xD8];
-    Module* module;
-};
-
-struct Getter {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual s16 target(Owner*, s32, void*);
-};
-
-struct Self {
-    void* vtable;
-    u8 flag;
-    u8 pad05[3];
-    s32 f8;
-    s32 fC;
-    soAnimCmdEventObserver observer;
-    s32 f1C;
-    s32 f20;
-    s32 f24;
-    s32 field_28;
-    s32 f2C;
-};
-
-extern "C" Self* __ct__22soWorkManageModuleImplFP16soModuleAccesserPv(Self* self, Owner* owner, s32 arg2) {
-    self->flag = 0;
-    self->f8 = 0;
-    self->fC = 0;
-    self->vtable = &__vt__18soWorkManageModule;
-
-    s16 id = ((Getter*)((u8*)owner->module->object + 8))->target(owner, arg2, &__vt__18soWorkManageModule);
-
-    self->observer.m_manageID = -1;
-    self->observer.m_unitID = 5;
-    self->observer.m_sendID = -1;
-    *(void**)&self->observer = __vt__22soAnimCmdEventObserver;
-    self->observer.addObserver((short)id, -1);
-
-    self->field_28 = arg2;
-    self->vtable = &lbl_27_data_1550C;
-    *(void**)&self->observer = lbl_27_data_1550C + 0x68;
-    self->f2C = 0;
-    self->f1C = 0;
-    self->f20 = 0;
-    self->f24 = 0;
-    return self;
-}
-}
-
-// MATCH-ONLY: the original inlines the empty base destructor here (the header only declares it).
-inline soWorkManageModule::~soWorkManageModule() { }
-soWorkManageModuleImpl::~soWorkManageModuleImpl() { }

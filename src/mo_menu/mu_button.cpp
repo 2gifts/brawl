@@ -523,16 +523,18 @@ void muButtonTask::setSelectAnim(int anim) {
 
 // Hangs the button texts (and the switches) of a controller kind on its model and prints the actions.
 void muButtonTask::setupButtons(int padKind) {
-    for (int i = 0; i < PadKind_Num; i++) {
-        nw4r::g3d::ScnMdlExpand* group = m_work->m_groups[sPadInfos[i].m_group];
-        while (!group->Empty()) {
-            group->PopBack();
+    nw4r::g3d::ScnMdlExpand* group;
+    const PadInfo* info;
+    int i;
+    for (int k = 0; k < PadKind_Num; k++) {
+        nw4r::g3d::ScnMdlExpand* g = m_work->m_groups[sPadInfos[k].m_group];
+        while (!g->Empty()) {
+            g->PopBack();
         }
     }
-    const PadInfo* info = &sPadInfos[padKind];
-    nw4r::g3d::ScnMdlExpand* group = m_work->m_groups[info->m_group];
-    int num = info->m_buttonNum;
-    for (int i = 0; i < num; i++) {
+    info = &sPadInfos[padKind];
+    group = m_work->m_groups[info->m_group];
+    for (i = 0; i < info->m_buttonNum; i++) {
         char nodeName[16];
         sprintf(nodeName, "pos%02d", i);
         group->PushBack(m_work->m_objs[9 + i]->m_sceneModel, nodeName);
@@ -544,7 +546,7 @@ void muButtonTask::setupButtons(int padKind) {
         group->PushBack(m_work->m_objs[7]->m_sceneModel, "pos20");
         group->PushBack(m_work->m_objs[8]->m_sceneModel, "pos21");
     }
-    for (int i = 0; i < info->m_buttonNum; i++) {
+    for (i = 0; i < info->m_buttonNum; i++) {
         printButton(padKind, i, i + 5, m_work->m_edit.m_buttons[i], false);
     }
     if (info->m_stickKind >= 1) {

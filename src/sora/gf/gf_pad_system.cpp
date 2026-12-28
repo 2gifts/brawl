@@ -722,17 +722,21 @@ void gfPadStatus::convSysStatusToMenuStatus(gfPadStatus* dest) {
     }
 }
 
+static inline void updatePads(gfPadStatus* src, gfPadStatus* dest) {
+    gfPadStatus* r = src;
+    gfPadStatus* d = dest;
+    for (u32 i = 0; i < 8; i++) {
+        d->update(r);
+        d++;
+        r++;
+    }
+}
+
 void gfPadSystem::updateSystem() {
     m_flags34.f1 = m_flags34.f2;
     m_flags34.f2 = 0;
     BOOL intr = OSDisableInterrupts();
-    gfPadStatus* sys = m_sysPads;
-    gfPadStatus* dbg = m_debugPads;
-    for (u32 i = 0; i < 8; i++) {
-        dbg->update(sys);
-        dbg++;
-        sys++;
-    }
+    updatePads(m_sysPads, m_debugPads);
     OSRestoreInterrupts(intr);
     for (u32 i = 0; i < 8; i++) {
         m_debugPads[i].convSysStatusToMenuStatus(&m_menuPads[i]);
@@ -742,7 +746,8 @@ void gfPadSystem::updateSystem() {
     m_repeatDelay = (u8)t < 100 ? t : 100;
     t = m_repeatBits > 1 ? m_repeatBits : 1;
     m_repeatBits = (u8)t < 7 ? t : 7;
-    for (int i = 0; i < 8; i++) {
+    int i;
+    for (i = 0; i < 8; i++) {
         gfPadStatus* pad = &m_debugPads[i];
         u8* row = m_repeatCount[i];
         u8 mask = (1 << m_repeatBits) - 1;
@@ -766,7 +771,7 @@ void gfPadSystem::updateSystem() {
     merge(m_debugPads, 8, (u16)~m_sysExcludedPadMask, &m_sysPadMerged);
     merge(m_debugPads, 8, m_debugPadMask, &m_debugPadMerged);
     merge(m_menuPads, 8, 0xFF, &m_menuPadMerged);
-    for (int i = 0; i < 8; i++) {
+    for (i = 0; i < 8; i++) {
         if (m_padMotorMasks[i] != 0 && m_padMotorMasks[i] != 0xFFFF) {
             m_padMotorMasks[i]--;
             if (m_padMotorMasks[i] == 0 && m_flags35.f6) {

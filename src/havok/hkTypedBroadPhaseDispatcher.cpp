@@ -176,12 +176,11 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
     if (shorter < 32) {
         for (int d = 0; d < delPairs.getSize(); d++) {
             for (int n = 0; n < newPairs.getSize(); n++) {
-                hkBroadPhaseHandlePair& b = delPairs[d];
                 hkBroadPhaseHandlePair& a = newPairs[n];
+                hkBroadPhaseHandlePair& b = delPairs[d];
                 if ((a.m_a == b.m_a && a.m_b == b.m_b) || (a.m_b == b.m_a && a.m_a == b.m_b)) {
                     newPairs.removeAt(n);
-                    delPairs.removeAt(d);
-                    d--;
+                    delPairs.removeAt(d--);
                     break;
                 }
             }
@@ -189,9 +188,10 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
         return;
     }
 
+    int i;
     hkPointerMapBase<u64> map;
     map.reserve(newPairs.getSize());
-    for (int i = 0; i < newPairs.getSize(); i++) {
+    for (i = 0; i < newPairs.getSize(); i++) {
         const hkBroadPhaseHandlePair& p = newPairs[i];
         hkBroadPhaseHandlePair key;
         key.m_a = p.m_a;
@@ -210,7 +210,7 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
         }
     }
 
-    for (int i = 0; i < delPairs.getSize(); i++) {
+    for (i = 0; i < delPairs.getSize(); i++) {
         const hkBroadPhaseHandlePair& p = delPairs[i];
         hkBroadPhaseHandlePair key;
         key.m_a = p.m_a;
@@ -233,7 +233,7 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
     }
 
     int numKept = 0;
-    for (int i = 0; i < newPairs.getSize(); i++) {
+    for (i = 0; i < newPairs.getSize(); i++) {
         if (newPairs[i].m_a != 0) {
             newPairs[numKept] = newPairs[i];
             numKept++;

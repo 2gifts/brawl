@@ -890,6 +890,14 @@ void muAdvSelchrCTask::prepareTeamPanel() {
     }
 }
 
+static inline void removeOthers(muAdvSelchrCTask* task, nw4r::g3d::ScnMdlExpand* list, int team) {
+    for (int i = 0; i < task->m_numTeams; i++) {
+        if (i != team) {
+            list->Remove(getT(task, i));
+        }
+    }
+    list->Remove(task->m_objects[0x35]->m_sceneModel);
+}
 void muAdvSelchrCTask::initDisp() {
     g_gfSceneRoot->setClearDepthBufferState(gfSceneRoot::Layer_Info, true);
     for (int i = 0; i < 40; i++) {
@@ -930,14 +938,7 @@ void muAdvSelchrCTask::initDisp() {
                 }
             }
         }
-        nw4r::g3d::ScnMdlExpand* list = m_expands[1];
-        int team = m_teamCurPos;
-        for (i = 0; i < m_numTeams; i++) {
-            if (i != team) {
-                list->Remove(m_expands[2 + i]);
-            }
-        }
-        list->Remove(m_objects[0x35]->m_sceneModel);
+        removeOthers(this, m_expands[1], m_teamCurPos);
     }
 }
 
@@ -955,12 +956,19 @@ void muAdvSelchrCTask::mainStepAppearInit(muAdvSelchrCTask* task) {
     }
 }
 
+static inline bool isAllReady(gfFileIOHandle* handles) {
+    for (int handle = 0; handle < 5; handle++) {
+        if (!handles[handle].isReady()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void muAdvSelchrCTask::processDefault() {
     if (!m_loaded) {
-        for (int handle = 0; handle < 5; handle++) {
-            if (!m_handles[handle].isReady()) {
-                return;
-            }
+        if (!isAllReady(m_handles)) {
+            return;
         }
         {
         nw4r::g3d::ResFile file1(static_cast<void*>(NULL));
@@ -1439,12 +1447,7 @@ bool muAdvSelchrCTask::selCharMain(int player) {
 }
 #pragma pop
 
-void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
-    task->prepareTeamPanel();
-    int team = task->m_teamCurPos;
-    {
-    MuObject* cursor = task->m_objects[0x35];
-    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+static inline void teamCursorL(muAdvSelchrCTask* task, nw4r::g3d::ScnMdlExpand* expand, MuObject* cursor, int team) {
     expand->Remove(cursor->m_sceneModel);
     cursor->setFrameNode(task->getNumTeamLine(team) - 1);
     int line = 0;
@@ -1455,7 +1458,25 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
     char nodeName[8];
     sprintf(nodeName, "pos%02d", line);
     expand->PushBack(cursor->m_sceneModel, nodeName);
+}
+static inline void panL(muAdvSelchrCTask* task, int team) {
+    for (int i = 0; i < 10; i++) {
+        MuObject* panel = task->m_objects[3 + i];
+        if (i == team) {
+            panel->m_scnMdl->SetPriorityDrawOpa(0x4C);
+            panel->m_scnMdl->SetPriorityDrawXlu(0x4C);
+        } else {
+            panel->m_scnMdl->SetPriorityDrawOpa(i + 0x43);
+            panel->m_scnMdl->SetPriorityDrawXlu(i + 0x43);
+        }
     }
+}
+void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
+    task->prepareTeamPanel();
+    int team = task->m_teamCurPos;
+    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    MuObject* cursor = task->m_objects[0x35];
+    teamCursorL(task, expand, cursor, team);
     int isPrev = team > 0 ? 1 : 0;
     int isNext = team < task->m_numTeams - 1 ? 1 : 0;
     int frame = 0;
@@ -1466,7 +1487,7 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
         frame |= 1;
     }
     task->m_objects[1]->setFrameVisible(frame);
-    pan(task, team);
+    panL(task, team);
     task->m_unkC20 = true;
     int rest = task->m_unk6FC;
     char buf[0x100];
@@ -1481,11 +1502,33 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
     task->m_msg->printData(0, buf, pos + size);
 }
 
+static inline void panTeam(muAdvSelchrCTask* task, int team) {
+    for (int i = 0; i < 10; i++) {
+        MuObject* panel = task->m_objects[3 + i];
+        if (i == team) {
+            panel->m_scnMdl->SetPriorityDrawOpa(0x4C);
+            panel->m_scnMdl->SetPriorityDrawXlu(0x4C);
+        } else {
+            panel->m_scnMdl->SetPriorityDrawOpa(i + 0x43);
+            panel->m_scnMdl->SetPriorityDrawXlu(i + 0x43);
+        }
+    }
+}
+static inline int getLineStart(muAdvSelchrCTask* task, int team) {
+    int line = 0;
+    for (int i = 0; i < team; i++) {
+        int lines = task->getNumTeamLine(i);
+        line += lines;
+    }
+    return line;
+}
 int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     muMenuController* controller = &task->m_players[0].m_controller;
     u32 trigger = controller->m_trigger;
     gfPadStatus status;
     status = ::getPadStatus(controller);
+    nw4r::g3d::ScnMdlExpand* expand;
+    MuObject* cursor;
     int team = task->m_teamCurPos;
     int next = team;
     if ((trigger & 8) && team > 0) {
@@ -1497,15 +1540,11 @@ int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     if (next != team) {
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     {
-    MuObject* cursor = task->m_objects[0x35];
-    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    cursor = task->m_objects[0x35];
+    expand = task->m_expands[1];
     expand->Remove(cursor->m_sceneModel);
     cursor->setFrameNode(task->getNumTeamLine(next) - 1);
-    int line = 0;
-    for (int i = 0; i < next; i++) {
-        int lines = task->getNumTeamLine(i);
-        line += lines;
-    }
+    int line = getLineStart(task, next);
     char nodeName[8];
     sprintf(nodeName, "pos%02d", line);
     expand->PushBack(cursor->m_sceneModel, nodeName);
@@ -1521,7 +1560,7 @@ int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     }
     task->m_objects[1]->setFrameVisible(frame);
     task->m_teamCurPos = next;
-    pan(task, next);
+    panTeam(task, next);
     }
     u32 pressed = status.m_buttonsPressedThisFrame.bits;
     if (pressed & 0x1100) {
@@ -1540,18 +1579,34 @@ int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     return task->m_step;
 }
 
-void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
-    int frame = 0;
-    task->m_objects[1]->setFrameVisible(frame);
-    task->m_unkC20 = false;
+static inline void removeLists(muAdvSelchrCTask* task) {
     nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    int i;
     int team = task->m_teamCurPos;
-    for (int i = 0; i < task->m_numTeams; i++) {
+    for (i = 0; i < task->m_numTeams; i++) {
         if (i != team) {
             expand->Remove(task->m_expands[2 + i]);
         }
     }
     expand->Remove(task->m_objects[0x35]->m_sceneModel);
+}
+static inline void printRest(muAdvSelchrCTask* task, int rest) {
+    char buf[0x100];
+    int size;
+    const char* src = task->m_msg->getMsgData(2, &size);
+    memcpy(buf, src, size);
+    int pos = size;
+    size = sprintf(buf + pos, "%d", rest);
+    int end = pos + size;
+    src = task->m_msg->getMsgData(3, &size);
+    memcpy(buf + end, src, size);
+    task->m_msg->printData(0, buf, end + size);
+}
+void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
+    int frame = 0;
+    task->m_objects[1]->setFrameVisible(frame);
+    task->m_unkC20 = false;
+    removeLists(task);
     int count = task->m_teams[task->m_teamCurPos].m_count;
     task->m_maxPick[0] = task->m_unk6FC < count ? task->m_unk6FC : count;
     task->m_maxPick[1] = 0;
@@ -1578,17 +1633,31 @@ void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
         rest += task->m_maxPick[1] - task->m_players[1].m_count;
     }
     if (task->m_msg != NULL) {
-        char buf[0x100];
-        int size;
-        const char* src = task->m_msg->getMsgData(2, &size);
-        memcpy(buf, src, size);
-        int pos = size;
-        size = sprintf(buf + pos, "%d", rest);
-        int end = pos + size;
-        src = task->m_msg->getMsgData(3, &size);
-        memcpy(buf + end, src, size);
-        task->m_msg->printData(0, buf, end + size);
+        printRest(task, rest);
     }
+}
+
+static inline void removeAllNumbers(muAdvSelchrCTask* task, int player) {
+    for (int number = 0; number < 40; number++) {
+        task->removeNumber(player, number + 1);
+    }
+}
+
+static inline bool isStartPushed(muAdvSelchrCTask* task) {
+    gfPadStatus status;
+    status = task->getPadStatus(0);
+    return status.m_buttonsPressedThisFrame.bits & lbl_40_rodata_A20[status.m_controllerType];
+}
+
+// MATCH-ONLY: copy of moveCharCursor with the cursor declared first, which is how its expansion here is allocated.
+static inline void moveCharCursorStep(muAdvSelchrCTask* task, int player, int pos) {
+    MuObject* cursor;
+    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
+    cursor = task->m_objects[player == 0 ? muAdvSelchrCTask::Obj_Cursor : muAdvSelchrCTask::Obj_Cursor2];
+    expand->Remove(cursor->m_sceneModel);
+    char nodeName[8];
+    sprintf(nodeName, "pos%02d", pos);
+    expand->PushBack(cursor->m_sceneModel, nodeName);
 }
 
 int muAdvSelchrCTask::mainStepSelectCharMain(muAdvSelchrCTask* task) {
@@ -1601,9 +1670,7 @@ int muAdvSelchrCTask::mainStepSelectCharMain(muAdvSelchrCTask* task) {
                 for (int player = 0; player < 2; player++) {
                     nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
                     faces->Remove(task->m_objects[player == 0 ? Obj_Cursor : Obj_Cursor2]->m_sceneModel);
-                    for (int number = 0; number < 40; number++) {
-                        task->removeNumber(player, number + 1);
-                    }
+                    removeAllNumbers(task, player);
                 }
                 g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
                 task->m_players[0].m_count = 0;
@@ -1623,13 +1690,13 @@ int muAdvSelchrCTask::mainStepSelectCharMain(muAdvSelchrCTask* task) {
                 nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
                 faces->Remove(task->m_objects[i == 0 ? Obj_Cursor : Obj_Cursor2]->m_sceneModel);
             } else {
-                task->moveCharCursor(i, task->m_players[i].m_cursor);
+                moveCharCursorStep(task, i, task->m_players[i].m_cursor);
             }
         } else {
             if ((task->m_players[i].m_count < task->m_maxPick[i]
                  || (task->m_maxPick[1] <= 0 && task->m_players[0].m_count < task->m_maxPick[0]))
                 && task->isPlayerJoined(i)) {
-                task->moveCharCursor(i, task->m_players[i].m_cursor);
+                moveCharCursorStep(task, i, task->m_players[i].m_cursor);
             } else {
                 nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
                 faces->Remove(task->m_objects[i == 0 ? Obj_Cursor : Obj_Cursor2]->m_sceneModel);
@@ -1640,9 +1707,7 @@ int muAdvSelchrCTask::mainStepSelectCharMain(muAdvSelchrCTask* task) {
         return Step_Selected;
     }
     if (task->m_unkC28[1]) {
-        gfPadStatus status;
-        status = task->getPadStatus(0);
-        if (status.m_buttonsPressedThisFrame.bits & lbl_40_rodata_A20[status.m_controllerType]) {
+        if (isStartPushed(task)) {
             g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
             task->storeResult();
             task->m_state = 4;

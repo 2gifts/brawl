@@ -411,6 +411,22 @@ void stMarioPast::getBamperVector(Vec3f* vec) {
 
 // Builds the two block grounds (one per model node group): the blocks are read from the model nodes, their collision is
 // built from the nodes' positions and the ground gets pointers to both.
+static inline grCollision* mpMakeColl(stMarioPast* stage, stCollisionWork* work, grMarioPastBlockPosLite* ground, u32 count, stMarioPastBlockDt* blocks) {
+    if (work == NULL) {
+        return NULL;
+    }
+    if (ground == NULL) {
+        return NULL;
+    }
+    grCollData* collData = new (Heaps::StageInstance) grCollData;
+    if (collData == NULL) {
+        return NULL;
+    }
+    stage->initCollDatafromCollWorkBlock(collData, work, ground, count, blocks);
+    grCollision* collision = grCollision::create(stage, collData, ground, 1);
+    delete collData;
+    return collision;
+}
 void stMarioPast::createObjBlockPos(int) {
     float* stageData = static_cast<float*>(m_stageData);
     if (stageData != NULL) {
@@ -452,25 +468,7 @@ void stMarioPast::createObjBlockPos(int) {
                     ground->m_num = count;
                     ground->m_blocks = blocks;
                     ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
-                    grCollision* collision;
-                    stCollisionWork* work = &m_collWork[i];
-                    // MATCH-ONLY: both are read again after the startup call.
-                    blocks = m_blockWork.m_start[i];
-                    count = m_blockWork.m_num[i];
-                    if (work == NULL) {
-                        collision = NULL;
-                    } else if (ground == NULL) {
-                        collision = NULL;
-                    } else {
-                        grCollData* collData = new (Heaps::StageInstance) grCollData;
-                        if (collData == NULL) {
-                            collision = NULL;
-                        } else {
-                            initCollDatafromCollWorkBlock(collData, work, ground, count, blocks);
-                            collision = grCollision::create(this, collData, ground, 1);
-                            delete collData;
-                        }
-                    }
+                    grCollision* collision = mpMakeColl(this, &m_collWork[i], ground, m_blockWork.m_num[i], m_blockWork.m_start[i]);
                     if (collision != NULL) {
                         ground->m_joints = collision->getJoint(0);
                         ground->initCollisionJoint();

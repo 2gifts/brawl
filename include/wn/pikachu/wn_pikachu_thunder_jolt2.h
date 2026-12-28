@@ -76,7 +76,7 @@ class wnPikachuThunderJolt2 : public wnWeaponBuilder<wnPikachuThunderJolt2Module
     wnPikachuThunderJolt2StatusUniqProcessRegular m_uniqRegular; // +0x1FBC
 public:
     wnPikachuThunderJolt2(s32 articleId, const wnArticleBuildInfo& info, const wnPikachuThunderJolt2Data* data);
-    virtual ~wnPikachuThunderJolt2() { }
+    virtual ~wnPikachuThunderJolt2();
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     void setPosition(Vec3f* position, const Vec2f* direction, bool resetFrame, float lr);
 };

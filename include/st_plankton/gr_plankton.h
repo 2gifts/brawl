@@ -238,7 +238,7 @@ public:
         m_color[0] = NULL;
         m_color[1] = NULL;
     }
-    virtual ~grPlanktonHamonScnObjCallBack() { }
+    virtual ~grPlanktonHamonScnObjCallBack();
     virtual void ExecCallback_CALC_MAT(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
     virtual void SetCallBackCondition(nw4r::g3d::ScnObj* object);
     virtual void setColor(u8 index, GXColor* color);

@@ -2285,6 +2285,9 @@ bool Fighter::isTreadPassive() const {
     }
 }
 
+static inline float square(float v) {
+    return v * v;
+}
 bool Fighter::isEnableWarp() {
     soModuleAccesser* moduleAccesser = m_moduleAccesser;
     if (getCaptureModule(moduleAccesser).unk1C() == true ||
@@ -2293,7 +2296,7 @@ bool Fighter::isEnableWarp() {
     }
     if (!moduleAccesser->getWorkManageModule().isFlag(0x12000034)) {
         float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xce2, 0);
-        if (moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().lengthSq() > limit * limit) {
+        if (moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().lengthSq() > square(limit)) {
             return false;
         }
     }
@@ -3415,7 +3418,8 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
             base = soValueAccesser::getConstantInt(moduleAccesser, 0x5a67, 0);
             float mul = soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0);
             percent = rate * static_cast<int>(damage->m_damageAdd + mul * base);
-            for (int i = count - 1; i >= 0; i--) {
+            int i = count;
+            for (i--; i >= 0; i--) {
                 if (randi(100) < percent) {
                     variation = g_ftManager->getDragoonVariation(m_entryId, static_cast<u8>(i));
                     g_ftManager->removeDragoon(m_entryId, static_cast<u8>(variation));
@@ -3791,6 +3795,8 @@ void Fighter::touchItem(soLinkTouchItemEventArgs* args) {
 
 // Takes over the state of the fighter this one replaces (Zelda and Sheik, Samus and Zero Suit Samus, the Pokemon...).
 // Each bit of getChangeSucceedOption enables one part.
+#pragma push
+#pragma opt_dead_assignments off
 void Fighter::changeSucceedCore(void* changeSucceedWork, int statusKind) {
     soModuleAccesser* moduleAccesser = getModuleAccesser();
     u32 option = getChangeSucceedOption();
@@ -3931,6 +3937,7 @@ void Fighter::changeSucceedCore(void* changeSucceedWork, int statusKind) {
         unk139_1 = moduleAccesser->getGroundModule().isCrush(1.0f, 0);
     }
 }
+#pragma pop
 
 void Fighter::processDamageFlySe() {
     int statusKind = getModuleAccesser()->getStatusModule().getStatusKind();

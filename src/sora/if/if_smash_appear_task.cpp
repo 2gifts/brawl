@@ -127,9 +127,11 @@ void IfSmashAppearTask::createModel(ModelData* data, s32 count) {
 
 // Destroys the message window and the models of createModel (map name, sora main.dol).
 void IfSmashAppearTask::destroyModel() {
-    if (unkE4 != NULL) {
-        unkE4->Destroy();
-        unkE4 = NULL;
+    for (int j = 0; j < 1; j++) {
+        if ((&unkE4)[j] != NULL) {
+            (&unkE4)[j]->Destroy();
+            (&unkE4)[j] = NULL;
+        }
     }
     if (m_msg != NULL) {
         m_msg->detachMuObject(m_objects[0].m_object);

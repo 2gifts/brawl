@@ -48,13 +48,16 @@ void grPictchatBg::updateJoint(float deltaFrame) {
     if (m_joint != NULL) {
         int flag = 0;
         if (*m_pictIDWork == 0x13) {
-            flag |= 0x2000;
+            // MATCH-ONLY: the post-increment keeps the zero in its own register (li r0,0; ori r5,r0).
+            int none = 0;
+            flag = none++ | 0x2000;
         }
         m_joint->m_0x52 = flag;
     } else {
+        u16 count;
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u16 count = collision->m_jointLen;
+            count = collision->m_jointLen;
             u32 index = 0;
             grCollisionJoint* joint = reinterpret_cast<grCollisionJoint*>(this);
             while (index != count) {
@@ -73,6 +76,15 @@ void grPictchatBg::updateJoint(float deltaFrame) {
 
 // The name of a fighter who is playing is shown on the board: the first time a player is picked at random from those that are
 // not out of the game (the state 3), and the name is written with the name of the fighter in the font of the stage.
+static inline u32 pictClamp(u32 v, u32 lo, u32 hi) {
+    v = (v > lo) ? v : lo;
+    return (v < hi) ? v : hi;
+}
+
+static inline int pictRandi(u32 n) {
+    return static_cast<int>(static_cast<float>(n) * randf());
+}
+
 void grPictchatBg::updateMessage(float deltaFrame) {
     switch (m_state) {
     case 0:
@@ -83,12 +95,7 @@ void grPictchatBg::updateMessage(float deltaFrame) {
         m_message->allocMsgBuf(0x400, 1, Heaps::StageInstance);
         m_message->attachMsgBuf(0, m_sceneModels[0], "pictchat_font", 1, 3, 0.0625f);
         m_state = 1;
-        break;
-    case 1:
-        break;
-    default:
-        return;
-    }
+    case 1: {
     m_message->changeMsgBuf(0);
     m_message->clearMsgBuf();
     m_message->setWindow(-1700.0f, 0.0f, 1700.0f, 570.0f);
@@ -99,7 +106,7 @@ void grPictchatBg::updateMessage(float deltaFrame) {
     if (melee == NULL) {
         return;
     }
-    u32 player = m_charIndex;
+    u8 player = m_charIndex;
     if (player == 0xFF) {
         u8 players[8];
         u8 count = 0;
@@ -116,36 +123,36 @@ void grPictchatBg::updateMessage(float deltaFrame) {
         if (count == 0) {
             return;
         }
-        int picked = static_cast<int>(static_cast<float>(count) * randf());
-        u8 last = count - 1;
+        int picked = pictRandi(count);
         m_charIndex = picked;
-        u32 index = picked & 0xFF;
-        index = (index > 0) ? index : 0;
-        if (index < last) {
-            last = index;
-        }
-        player = players[last];
-        m_charIndex = player;
-        if (melee->m_playersInitData[player].m_state == 3) {
+        u8 last = pictClamp(static_cast<u8>(picked), 0, static_cast<u8>(count - 1));
+        u32 next = players[last];
+        player = next;
+        m_charIndex = next;
+        if (melee->m_playersInitData[next].m_state == 3) {
             return;
         }
     }
     int kind = muMenu::exchangeGmCharacterKind2MuStockchkind(melee->m_playersInitData[player].m_characterKind);
-    if (kind == 0x17) {
+    switch (kind) {
+    case 0x17:
         kind = 3;
+        break;
     }
+    float cursorY;
     float cursorX = 0.0f;
     float scale = 20.0f;
     if (g_GameGlobal->isLanguageJp() == 1) {
         cursorX = 800.0f;
-    } else if (fn_8004D9FC(g_GameGlobal) == 1) {
+    } else if (fn_8004D9FC(g_GameGlobal) == 1u) {
         cursorX = 1200.0f;
     }
-    float cursorY = 200.0f;
+    cursorY = 200.0f;
     m_message->setScale(scale, scale);
     m_message->setCursorX(cursorX);
     m_message->setCursorY(cursorY);
-    if (g_GameGlobal->getLanguage() == 0) {
+    switch (g_GameGlobal->getLanguage()) {
+    case 0: {
         char text[0x80];
         char suffix[8];
         char* str;
@@ -159,7 +166,14 @@ void grPictchatBg::updateMessage(float deltaFrame) {
         memcpy(suffix, str, len);
         sprintf(text, "%s%s", muMenu::exchangeMuStockchkind2MuCharName(kind), suffix);
         m_message->printf(text);
-    } else {
+        break;
+    }
+    default:
         m_message->printf(muMenu::exchangeMuStockchkind2MuCharName(kind));
     }
+        break;
+    }
+        break;
+    }
+
 }

@@ -15,4 +15,4 @@
 
 soLogEventManager g_soLogEventManager;
 
-soLogEventManager::~soLogEventManager() { }
+inline soLogEventManager::~soLogEventManager() { }

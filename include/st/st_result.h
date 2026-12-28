@@ -36,6 +36,9 @@ struct unkStruct {
     float m_camY[3];
 };
 
+#ifdef ST_RESULT_NO_FIGHTER_DATA
+extern unkStruct fighterResultData[];
+#else
 unkStruct fighterResultData[] = {
     {Character_SelectNone,          1.0f,  0.0f, 0.0f, 0.0f},
     {Character_Mario,               1.0f,  4.2f, 2.8f, 4.8f},
@@ -89,6 +92,7 @@ unkStruct fighterResultData[] = {
     {Character_Zako_Child,          1.0f,  0.0f, 0.0f, 0.0f},
     {Character_Zako_Ball,           1.0f,  0.0f, 0.0f, 0.0f}
 };
+#endif
 
 class stResult : public stMelee {
     friend class mlFtEventResult;

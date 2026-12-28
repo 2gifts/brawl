@@ -856,9 +856,12 @@ static inline s32 pdm_disk_check_handle(u32 handle) {
     return i >= 26;
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 s32 VFipdm_disk_check_disk_handle(PDM_DISK* p_disk) {
     return pdm_disk_check_handle((u32)p_disk);
 }
+#pragma pop
 
 s32 VFipdm_disk_release_part_permission(PDM_DISK* p_disk, u32 mode) {
     u32 index;
@@ -10392,6 +10395,8 @@ s32 VFiPFFILE_Cursor_Write(struct PF_FILE* p_file, u8* p_buf, u32 size, u32* p_s
 
 // Converts one CP932 character to Unicode; returns the combined widths (CP932 bytes, Unicode bytes). Undefined codes become
 // '_'.
+#pragma push
+#pragma schedule once
 s32 VFiPFCODE_CP932_OEM2Unicode(const s8* cp932_src, u16* uc_dst) {
     s32 i;
     s32 j;
@@ -10451,6 +10456,7 @@ s32 VFiPFCODE_CP932_OEM2Unicode(const s8* cp932_src, u16* uc_dst) {
     }
     return VFiPFCODE_Combine_Width(2, 2);
 }
+#pragma pop
 
 s32 VFiPFCODE_CP932_Unicode2OEM(const u16* uc_src, s8* cp932_dst) {
     s32 i;

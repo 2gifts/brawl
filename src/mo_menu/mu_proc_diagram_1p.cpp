@@ -140,6 +140,8 @@ void muProcDiagram1p::initMsg() {
     for (int row = 0; row < RowNum; row++) {
         int wnd = m_msgWnd + row;
         int valueWnd;
+        int off;
+        int column;
         m_msg->attachScnMdlSimple(
             wnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Row + row]->m_sceneModel), 0, 1.0f / 16.0f);
         m_msg->setFontType(wnd, 1);
@@ -156,10 +158,10 @@ void muProcDiagram1p::initMsg() {
         m_msg->setAlignMode(wnd, MuMsg::AlignMode(2));
         m_msg->setFontWidthModeFixed(wnd, 20.0f);
 
-        for (int column = 0; column < ColumnNum; column++) {
+        for (column = 0, off = 0; column < ColumnNum; column++, off += 4) {
             valueWnd = m_msgWnd + (column + (row * ColumnNum + Msg_Value));
             m_msg->attachScnMdlSimple(
-                valueWnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Column + column]->m_sceneModel), row,
+                valueWnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>((*reinterpret_cast<MuObject**>(reinterpret_cast<u8*>(m_objs) + off + Obj_Column * 4))->m_sceneModel), row,
                 1.0f / 16.0f);
             m_msg->setFontColor(valueWnd, 0xE5, 0xE5, 0xE5, 0xFF);
             m_msg->setHScale(valueWnd, 0.75f);
@@ -327,14 +329,13 @@ void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
     m_objs[Obj_Row + line]->setFrameTex(muMenu::exchangeGmCharacterKind2Something(stock) * 10 + 1);
 
     column = m_column;
-    int valueWnd = line * ColumnNum + Msg_Value;
-    for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++, valueWnd++) {
+    for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++) {
         MuCharKind chara = m_table->m_charas[column];
         u32 count = g_GameGlobal->getGlobalRecordCharaNumDatap(data->m_chara)->m_beatCount[chara];
         if (count > 99999) {
             count = 99999;
         }
-        m_msg->printf(m_msgWnd + valueWnd, "%d", count);
+        m_msg->printf(m_msgWnd + (line * ColumnNum + Msg_Value) + i, "%d", count);
     }
 }
 

@@ -451,7 +451,8 @@ void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIs
     if (oldIndex != 0) {
         hkArray<hkSimulationIsland*>& activeIslands = *(hkArray<hkSimulationIsland*>*)&world->m_unk28;
         first = activeIslands[0];
-        if (island->m_entities.getSize() > first->m_entities.getSize()) {
+        int size = island->m_entities.m_size;
+        if (size > first->m_entities.m_size) {
             island->m_storageIndex = 0;
             first->m_storageIndex = oldIndex;
             activeIslands[0] = island;
@@ -758,7 +759,8 @@ void hkWorldOperationUtil::replaceMotionObject(hkRigidBody* body, hkMotion::Moti
                 if (world != 0) {
                     time = world->m_simulation->m_unk10;
                 } else {
-                    time = st.m_centerOfMass0(3) + 1.0f / invDeltaTime;
+                    hkReal base = st.m_centerOfMass0(3);
+                    time = base + 1.0f / invDeltaTime;
                 }
                 hkSweptTransformUtil::freezeMotionState(time, motion->m_motionState);
             }

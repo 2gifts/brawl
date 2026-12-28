@@ -787,6 +787,9 @@ void ecTrace::set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, 
 // bends a's direction into b's. angle is the angle between the two directions when the caller knows it (NULL: computed
 // here).
 // MATCH-ONLY: __restrict (here and on create_new_seg2_test) lets the loads from a and b move over the stores to out.
+static inline f32 ecDot(const Vec3f& a, const Vec3f& b) {
+    return a.m_x * b.m_x + a.m_y * b.m_y + a.m_z * b.m_z;
+}
 void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf* __restrict b, f32* angle) {
     Vec3f dir;
     Vec3f dirA;
@@ -801,7 +804,7 @@ void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf
         if (lengthProduct == 0.0f) {
             theta = 0.0f;
         } else {
-            f32 dot = dirA.m_x * dirB.m_x + dirA.m_y * dirB.m_y + dirA.m_z * dirB.m_z;
+            f32 dot = ecDot(dirA, dirB);
             f32 cosine = dot * rsqrtf(lengthProduct);
             cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
             cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
@@ -906,7 +909,7 @@ void ecTrace::draw_tube(f32* angles, const Vec3f* rotations, s32 side, const Vec
         positions += div;
     }
     if (index < 0) {
-        seg = &unk0[unk8 - 1];
+        seg = unk0 + unk8 - 1;
         for (; i < count; i++, angles++) {
             f32 segLen = seg->b.distance(&seg->a);
             local.a = edge0 * segLen;
