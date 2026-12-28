@@ -1608,3 +1608,8 @@ template <>
 __declspec(weak) soInsideEventManageModuleBuilder<
     soInsideEventManageModuleBuildConfig<11, 19, 0, 1, 0, 0, 2, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnAllInsideEventManageModuleTypes>,
     wnAllInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder() { }
+
+template <>
+__declspec(weak) soInsideEventManageModuleBuilder<
+    soInsideEventManageModuleBuildConfig<12, 20, 0, 1, 0, 0, 3, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnAllInsideEventManageModuleTypes>,
+    wnAllInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder() { }
