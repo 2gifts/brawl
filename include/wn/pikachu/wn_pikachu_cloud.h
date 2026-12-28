@@ -22,6 +22,7 @@ struct wnPikachuCloudData {
     u8 unk4[0x30];
 };
 
+#include <wn/wn_owner_weapon.h>
 #ifdef FT_LINK_ORDER
 // The fighter unit links byte-identical: the holder of the bolts expands the teardown of the full class.
 #include <wn/pikachu/wn_pikachu_thunder.h>
@@ -111,7 +112,7 @@ private:
         bool value;
         DataFlag(bool v) : pad(v), value(v) { }
     };
-    static Weapon& owner(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(acc->getStageObject()); }
+    static Weapon& owner(soModuleAccesser* acc) { return wnGetOwnerWeapon(acc->getStageObject()); }
     static s32 ownerFighterKind(const Weapon& weapon) { return weapon.getKindInfo().subKind; }
     wnPikachuThunder m_instance;
 };

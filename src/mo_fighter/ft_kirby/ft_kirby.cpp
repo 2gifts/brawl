@@ -17,7 +17,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
 #define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_KIRBY_LINK_FORM
-#define FT_KIRBY_RESOURCE_ID_ACCESSER_ORDER // BYTES: the place and order of the weak soResourceIdAccesser functions (ft/builder/ft_class_order.h)
 #define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the original soArrayFixed leaves isNull pure (no weak copy after setupDisguiseList)
 #define FT_LINK_ORDER_CTOR_FIRST // BYTES: the constructor comes before the destructors of its builders (ft/builder/ft_builder_animcmd.h)
 #define WN_ARTICLE_COUNT_CHECK_ACTIVATE // BYTES: the slot counters are handed soArticle::checkActivate (no wnArticleIsActive copy in this unit)
@@ -39,8 +38,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define SO_KINETIC_ENERGY_INLINE_CTOR
 #define SO_KINETIC_ENERGY_ABSTRACT
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
-#define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE // MATCH-ONLY: the article destructors call the soParamAccesser destructor out of line
-#define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the article sound builder's destructor expands the empty accesser teardown.
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
@@ -66,10 +63,6 @@ template <> soArrayVector<ftAnimCmdConvPtr, 448>::~soArrayVector();
 // BYTES: included after the parameter accesser (as in ft_peach.cpp); ftClassInfo's type information then comes ahead of
 // the accesser's vtable in .data.
 #include <ft/ft_class_info_impl.h>
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftKirbyNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
 ftKirbyExtendParamAccesser g_ftKirbyExtendParamAccesser;
 #include <mt/mt_prng.h>
 #include <so/so_slow.h>
@@ -455,7 +448,7 @@ void* ftKirby::getExtendParam() { return reinterpret_cast<u8*>(m_data) + 0x7C; }
 void ftKirby::onStart(int param) {
     Fighter::onStart(param);
     soModuleAccesser* acc = m_moduleAccesser;
-    soWorkManageModule* work = acc->m_enumerationStart->m_workManageModule; // MATCH-ONLY: the accessor's reference changes the register order
+    soWorkManageModule* const work = &acc->getWorkManageModule();
     work->offFlag(0x12000042);
     work->offFlag(0x12000043);
     work->setInt(-1, 0x10000048);

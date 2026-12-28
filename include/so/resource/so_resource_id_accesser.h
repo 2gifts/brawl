@@ -91,23 +91,3 @@ public:
     virtual u32 getBinArchiveId() { return getArchiveId(); }
 };
 static_assert(sizeof(soResourceIdAccesserImpl) == 0x18, "Class is the wrong size!");
-
-class soResourceIdAccesserNull : public soResourceIdAccesser {
-public:
-    soResourceIdAccesserNull() : soResourceIdAccesser(true) { }
-    virtual ~soResourceIdAccesserNull() { }
-    virtual u32 getTexResId() { return 0xFFFF; }
-    virtual u32 getMdlResId() const { return 0xFFFF; }
-    virtual u32 getAnmResId() const { return 0xFFFF; }
-    virtual u32 getBinResId() const { return 0xFFFF; }
-    virtual u32 getEtcResId() const { return 0xFFFF; }
-    virtual u32 getArchiveId() const { return 0xFFFFFFFF; }
-    virtual u32 getMdlArchiveId() { return 0xFFFFFFFF; }
-    virtual u32 getTexArchiveId() { return 0xFFFFFFFF; }
-    virtual u32 getAnmArchiveId() const { return 0xFFFFFFFF; }
-    virtual u32 getEtcArchiveId() const { return 0xFFFFFFFF; }
-    virtual u32 getBinArchiveId() { return 0xFFFFFFFF; }
-};
-static_assert(sizeof(soResourceIdAccesserNull) == 0x8, "Class is the wrong size!");
-
-extern soResourceIdAccesserNull g_soResourceIdAccesserNull;

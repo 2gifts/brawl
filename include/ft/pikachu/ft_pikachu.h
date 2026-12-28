@@ -25,20 +25,16 @@ typedef soStatusModuleBuildConfig<288, soGeneralWorkBuildConfig<18, 14, 2>, 274,
 
 class ftKineticEnergyController;
 
-// Modes 0x64..0x6B. Each case keeps its own dead false flag (a volatile so the store survives).
+// Modes 0x64..0x6B. Each mode's sub takes an empty tag object (ftKineticModeTag, ft/builder/ft_builder_kinetic.h).
 // Only Quick Attack aim (0x64) on the controller energy calls updateEnergySub; the specialization is in the fighter TU.
 template <int Mode, typename Energy>
 struct ftPikachuEnergyModeUpdate {
-    static void update(Energy* energy, soModuleAccesser* acc) {
-        volatile bool dead = false;
-        energy->updateEnergy(acc);
-    }
+    static void updateSub(const ftKineticModeTag&, Energy* energy, soModuleAccesser* acc) { energy->updateEnergy(acc); }
+    static void update(Energy* energy, soModuleAccesser* acc) { updateSub(ftKineticModeTag(), energy, acc); }
 };
 
 template <>
-struct ftPikachuEnergyModeUpdate<0x64, ftKineticEnergyController> {
-    static void update(ftKineticEnergyController* energy, soModuleAccesser* acc);
-};
+inline void ftPikachuEnergyModeUpdate<0x64, ftKineticEnergyController>::updateSub(const ftKineticModeTag&, ftKineticEnergyController* energy, soModuleAccesser* acc);
 
 // HYPOTHESIS: this fighter has its own kinetic transactor (updateEnergy and changeKinetic)
 class ftPikachuKineticTransactor : public ftKineticTransactor {

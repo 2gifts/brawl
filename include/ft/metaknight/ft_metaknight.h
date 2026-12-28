@@ -24,6 +24,10 @@ typedef soCollisionShieldModuleBuildConfigGroups<2, 1, 1, soCollisionShieldEvent
 typedef soLinkModuleBuildConfigCap<12, soLinkModuleImpl> ftMetaknightLinkModuleBuildConfig;
 typedef soStatusModuleBuildConfig<290, soGeneralWorkBuildConfig<28, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftMetaknightStatusModuleBuildConfig;
 
+// The fighter's own kinetic transactor changes the kinetic mode and updates the energies (RTTI string of the mediator).
+#include <ft/metaknight/ft_metaknight_kinetic_transactor.h>
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftMetaknightKineticTransactor, ftMetaknightKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftMetaknightKineticModuleBuildConfig;
+
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (wnMetaknightMantle pool). Only the fighter unit builds the real pool; the
 // other units of the REL see an opaque block of the same size.
 #ifdef FT_METAKNIGHT_ARTICLE_POOLS
@@ -33,8 +37,8 @@ typedef ftMetaknightArticleManageModuleBuilder ftMetaknightGenerateArticleManage
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x2178, Fighter_MetaKnight> ftMetaknightGenerateArticleManageModuleBuilder;
 #endif
 
-// MATCH-ONLY: Meta Knight's effect module builder keeps two screen handles; the symbol names are the same as in the other fighters
-// (the build config has the same name), so the difference is expressed as a specialization local to this fighter.
+// BYTES: Meta Knight's effect module builder keeps two screen handles (the original's type name is soArrayVector<efScreenHandle, 2>)
+// while its build config has the same name as in the other fighters, so this fighter specializes the config.
 // HYPOTHESIS: the second handle is for the screen effect of the final smash.
 template <>
 class soEffectModuleBuildConfig<soEffectModuleImpl> {
@@ -56,6 +60,7 @@ public:
     typedef ftMetaknightCollisionShieldModuleBuildConfig CollisionShieldModuleBuildConfig;
     typedef ftMetaknightLinkModuleBuildConfig LinkModuleBuildConfig;
     typedef ftMetaknightStatusModuleBuildConfig StatusModuleBuildConfig;
+    typedef ftMetaknightKineticModuleBuildConfig KineticModuleBuildConfig;
     typedef ftMetaknightGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
 };
 
@@ -70,7 +75,8 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
-    virtual ~ftMetaknight();
+    // BYTES: inline; the original emits it among the vtable's weak copies.
+    virtual ~ftMetaknight() { }
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);

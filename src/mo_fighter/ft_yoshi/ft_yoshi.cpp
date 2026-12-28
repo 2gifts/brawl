@@ -26,8 +26,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_YOSHI_ARTICLE_POOLS
 #define FT_YOSHI_FULL_ARTICLES
 #define FT_YOSHI_LINK_FORM
-// MATCH-ONLY: the weapon kinetic builder inlines the empty mediator destructor.
-#define WN_KINETIC_MEDIATOR_INLINE_DTOR
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the kinetic module builder destructor of the weapons inlines the null mediator teardown
 // BYTES: the fire breath calls the weak copy of the three-float vector constructor.
 #define MT_VEC3F_CTOR_NOINLINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
@@ -96,14 +95,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftYoshiNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
-static inline Weapon& ftYoshiArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 // The absolute value the egg throw and the fire breath call out of line.
 namespace ftyoshi {
@@ -400,9 +391,6 @@ bool ftYoshi::activeArticle(wnYoshiFireCannon* article, soModuleAccesser* acc) {
 
 // Guard statuses create this animation once and remove it on exit. The work
 // flag is kept separate from the bundle's own resource-ownership flags.
-// MATCH-ONLY: the native register order of the guard colour functions needs the propagation pass off.
-#pragma push
-#pragma opt_propagation off
 // BYTES: the animation file and the model reach the animation object as copies on the stack, in the order of by-value
 // parameters of an inline function.
 static inline void ftYoshiCreateAnimObj(soAnimObj* obj, nw4r::g3d::ResFile file, nw4r::g3d::ResMdl mdl, soHeapModule& heap) {
@@ -410,7 +398,7 @@ static inline void ftYoshiCreateAnimObj(soAnimObj* obj, nw4r::g3d::ResFile file,
 }
 
 void ftYoshi::createGuardColorAnim() {
-    soModuleAccesser* acc = m_moduleAccesser;
+    soModuleAccesser* acc = getModuleAccesser();
     if (!acc->getWorkManageModule().isFlag(0x1200003D)) {
         soResourceModule& resource = acc->getResourceModule();
         nw4r::g3d::ResFile animation(resource.getFile(
@@ -424,7 +412,7 @@ void ftYoshi::createGuardColorAnim() {
 }
 
 void ftYoshi::deleteGuardColorAnim() {
-    soModuleAccesser* acc = m_moduleAccesser;
+    soModuleAccesser* acc = getModuleAccesser();
     if (acc->getWorkManageModule().isFlag(0x1200003D)) {
         m_guardColorAnim.remove();
         m_guardColorAnim.destroy();
@@ -433,7 +421,7 @@ void ftYoshi::deleteGuardColorAnim() {
 }
 
 void ftYoshi::updateGuardColorAnim() {
-    soModuleAccesser* acc = m_moduleAccesser;
+    soModuleAccesser* acc = getModuleAccesser();
     if (acc->getWorkManageModule().isFlag(0x1200003D)) {
         soWorkManageModule& work = acc->getWorkManageModule();
         // HYPOTHESIS: constant 0xCA1 is the reference shield strength. Native
@@ -445,8 +433,6 @@ void ftYoshi::updateGuardColorAnim() {
         m_guardColorAnim.setFrame(frame);
     }
 }
-
-#pragma pop
 
 // ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 Star, 1 Egg, 2 Wing, 3 Fire breath, 4 Fire cannon (the rest are unused).

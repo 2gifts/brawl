@@ -505,7 +505,10 @@ class soEventPresenter {
 #else
     bool updateObserverList() {
 #endif
-#ifdef FT_ENTRY_UNIT
+#ifdef SO_EVENT_PRESENTER_UPDATE_IS_LOOKUP
+        // BYTES (opt-in, the three Pokemon): the update is the constructor's lookup.
+        return lookupObserverList();
+#elif defined(FT_ENTRY_UNIT)
         // MATCH-ONLY (opt-in, ftEntry's notify functions): the contain test and the manager lookup share one fresh
         // read of the manage ID.
         s16 mId;

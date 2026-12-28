@@ -50,6 +50,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#define SO_GLOW_MODULE_FULL
 #include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/captain/ft_captain.h>
@@ -329,39 +330,14 @@ bool ftCaptain::activeArticle1(wnCaptainFinalBg* weapon, soModuleAccesser* acc) 
     return true;
 }
 
-// HYPOTHESIS: the glow module (soModuleEnumeration::m_glowModule) slot 0x50 takes a status kind and a
-// frame count (Sonic's analyzeSeal calls the same slot); the earlier slots are not called here.
-class ftCaptainGlowModule {
-public:
-    virtual void unk08();
-    virtual void unk0C();
-    virtual void unk10();
-    virtual void unk14();
-    virtual void unk18();
-    virtual void unk1C();
-    virtual void unk20();
-    virtual void unk24();
-    virtual void unk28();
-    virtual void unk2C();
-    virtual void unk30();
-    virtual void unk34();
-    virtual void unk38();
-    virtual void unk3C();
-    virtual void unk40();
-    virtual void unk44();
-    virtual void unk48();
-    virtual void unk4C();
-    virtual void setGlow(int statusKind, int frames);
-};
-
 // A sticker (seal) of kind 0x3E powers up the Falcon Punch (status 0x112) and the Raptor Boost (0x117).
 void ftCaptain::analyzeSeal(void* seal) {
     ftOwnerSeal* record = static_cast<ftOwnerSeal*>(seal);
     if (record->m_kind == 0x3e) {
-        int frames = (int)(record->m_value / 2.0f);
-        static_cast<ftCaptainGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->setGlow(0x112, frames);
-        frames = (int)(record->m_value / 2.0f);
-        static_cast<ftCaptainGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->setGlow(0x117, frames);
+        int add = (int)(record->m_value / 2.0f);
+        static_cast<soGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->setGlowAttackStatus(0x112, add);
+        add = (int)(record->m_value / 2.0f);
+        static_cast<soGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->setGlowAttackStatus(0x117, add);
     }
 }
 
