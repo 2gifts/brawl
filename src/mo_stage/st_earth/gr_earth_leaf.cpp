@@ -354,12 +354,8 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
         pos->m_x = 0.0f;
         pos->m_y = 0.0f;
         pos->m_z = 0.0f;
-        if (rate < 0.0f) {
-            rate = 0.0f;
-        }
-        if (rate > 1.0f) {
-            rate = 1.0f;
-        }
+        rate = rate < 0.0f ? 0.0f : rate;
+        rate = rate > 1.0f ? 1.0f : rate;
         Vec3f end;
         Vec3f start;
         switch (m_type) {

@@ -274,13 +274,15 @@ void soCameraSubject::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* 
     if (scale <= 0.0f) {
         return;
     }
-    float offsetX = m_offset.m_x * scale;
+    float rr = range->m_right;
+    float rl = range->m_left;
+    float down = range->m_down;
     float offsetY = m_offset.m_y;
     float up = range->m_up;
-    float down = range->m_down;
-    float left = (range->m_right - pos.m_x - offsetX) / scale;
+    float offsetX = m_offset.m_x * scale;
+    float left = (rr - pos.m_x - offsetX) / scale;
     m_range.m_range.m_left = left;
-    float right = (range->m_left - pos.m_x - offsetX) / scale;
+    float right = (rl - pos.m_x - offsetX) / scale;
     m_range.m_range.m_right = right;
     m_range.m_range.m_up = (up - pos.m_y - scale * (offsetY + m_rangeData->unk0)) / scale;
     m_range.m_range.m_down = (down - pos.m_y - scale * (offsetY + m_rangeData->unk0)) / scale;

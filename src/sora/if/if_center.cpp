@@ -645,6 +645,7 @@ s32 IfCenter::centerGoalMain(IfCenter* center) {
 extern "C" int fn_800AF904(int kind);
 
 void IfCenter::dispCorps(const CorpsEntry* corps, int count, nw4r::g3d::ResFile* res) {
+    MuObject* obj;
     nw4r::g3d::ScnMdlExpand* group = static_cast<nw4r::g3d::ScnMdlExpand*>(m_expands[2]);
     while (group->sceneItemsCount != 0) {
         if (group->sceneItemsCount != 0) {
@@ -662,7 +663,7 @@ void IfCenter::dispCorps(const CorpsEntry* corps, int count, nw4r::g3d::ResFile*
         }
         char texName[16];
         sprintf(texName, "InfStc.%03d", texture + costume);
-        MuObject* obj = m_models[25 + i];
+        obj = m_models[25 + i];
         obj->changeMaterialTex(obj->m_resMdl.GetResMat("lambert124").ref().m_id, texName, res);
         char nodeName[8];
         sprintf(nodeName, "pos%02d", i);

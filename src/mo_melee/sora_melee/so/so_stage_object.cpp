@@ -411,7 +411,7 @@ void StageObject::activate(Vec3f* pos, float lr, float damage, bool updateTaskId
     updateNodeSRT();
     float scale = acc->getPostureModule().getScale();
     SituationKind kind = acc->getSituationModule().getKind();
-    Vec2f center(*pos);
+    Vec2f center(pos->m_x, pos->m_y);
     acc->getCollisionAttackModule().activate(scale, lr, m_taskId, &center, kind, true);
     acc->getCollisionHitModule().activate(pos->m_x, scale, lr, static_cast<int>(m_taskId), kind);
     acc->getCollisionShieldModule().activate(pos->m_x, scale, lr, m_taskId);
