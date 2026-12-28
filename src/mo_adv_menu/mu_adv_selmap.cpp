@@ -831,8 +831,9 @@ void muAdvSelmapTask::initScene() {
     mapMdl->SetScnObjOption(0x30001, 0);
     char mask[] = "map_mask01";
     u8 order[9] = {9, 6, 7, 8, 1, 2, 3, 4, 5};
-    for (u32 i = 1; i <= 9; i++) {
-        mask[9] = '0' + order[i - 1];
+    u8* p = order + 1;
+    for (u32 i = 1; i <= 9; i++, p++) {
+        mask[9] = '0' + p[-1];
         nw4r::g3d::ScnMdl::CopiedVisAccess access(mapMdl, getNodeID__8MuObjectFPCc(mapObj, mask));
         if ((adv->m_mapFlags & (1 << i)) != 0) {
             SetVisibilityEx__Q44nw4r3g3d6ScnMdl15CopiedVisAccessFb(&access, true);
@@ -846,10 +847,11 @@ void muAdvSelmapTask::initScene() {
         nw4r::g3d::ScnMdl* panelMdl = panelObj->m_scnMdl;
         panelMdl->SetScnObjOption(0x30001, 0);
         const char* hideNames[5] = {"base_2", "button_frame_2", "cursor2", "EN01", "shadow3"};
-        for (u32 i = 0; i < 5; i++) {
+        const char** h = hideNames;
+        for (u32 i = 0; i < 5; i++, h++) {
             nw4r::g3d::ResMdl resMdl(*reinterpret_cast<void**>(reinterpret_cast<u8*>(panelObj->m_sceneModel) + 0xE8));
-            if (resMdl.GetResNode(hideNames[i]).IsValid()) {
-                nw4r::g3d::ScnMdl::CopiedVisAccess access(panelMdl, getNodeID__8MuObjectFPCc(panelObj, hideNames[i]));
+            if (resMdl.GetResNode(*h).IsValid()) {
+                nw4r::g3d::ScnMdl::CopiedVisAccess access(panelMdl, getNodeID__8MuObjectFPCc(panelObj, *h));
                 SetVisibilityEx__Q44nw4r3g3d6ScnMdl15CopiedVisAccessFb(&access, false);
             }
         }
