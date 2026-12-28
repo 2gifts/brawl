@@ -830,26 +830,31 @@ int gfFileIO::readSDFile(gfFileIORequest* request) {
     gfFileIOLock lock(&lbl_80494910.m_mutex);
     FAStat stat;
     char path[0x80];
+    char* filepath;
+    u32 length;
+    void* heap;
     bool isOpen;
+    int offset;
     int result;
-    void* heap = const_cast<void*>(request->m_heap);
-    char* filepath = request->m_pFilepath;
-    int offset = request->m_offset;
+    FAHandle* file;
+    heap = const_cast<void*>(request->m_heap);
+    filepath = request->m_pFilepath;
     isOpen = false;
+    offset = request->m_offset;
     result = 1;
     strcpy(path, &lbl_8059C598);
     if (*filepath == '/') {
         path[2] = 0;
     }
     strncat(path, filepath, 0x80);
-    FAHandle* file = FAFopen(path, lbl_8059C590);
+    file = FAFopen(path, lbl_8059C590);
     if (file) {
         isOpen = true;
         if (FAFstat(path, &stat) != 0) {
             FAErrnum();
             result = 1;
         } else {
-            u32 length = stat.filesize;
+            length = stat.filesize;
             if (length == 0) {
                 result = 1;
             } else if (offset != 0 && FAFseek(file, offset, 0) != 0) {
