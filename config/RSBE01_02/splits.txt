@@ -671,6 +671,8 @@ sora/ph/ph_ik_solver.cpp:
 
 sora/ph/ph_ik_controller.cpp:
 	.text       start:0x800966EC end:0x800985D8
+	.sdata      start:0x8059DC10 end:0x8059DC18
+	.sdata2     start:0x805A1D28 end:0x805A1D40
 
 sora/ph/ph_ik_two_joint_solver.cpp:
 	.text       start:0x800985D8 end:0x80099978

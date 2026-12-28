@@ -46,26 +46,6 @@ static inline phIkSetupCopy& phIkSetup(phIkTwoJointSolver* solver) {
     return *(phIkSetupCopy*)((char*)solver + 0x10);
 }
 
-void phIkController::setEnable(int idx, bool enable) {
-    m_solvers[idx]->m_enable = enable;
-}
-
-void phIkController::setStressReferencePoint(int idx, const f32* pos) {
-    phIkTwoJointSolver* solver = m_solvers[idx];
-    solver->m_stressRef[0] = pos[0];
-    solver->m_stressRef[1] = pos[1];
-    solver->m_stressRef[2] = pos[2];
-}
-
-void phIkController::resetToeAngle(int idx) {
-    m_solvers[idx]->applyParam();
-}
-
-void phIkController::setSolverParamData(int idx, const f32* data) {
-    m_solvers[idx]->setSolverParamData(data);
-    m_solvers[idx]->savedParam();
-}
-
 // TODO: clean up, give variables real names
 namespace jj_800966EC {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
@@ -93,135 +73,88 @@ extern "C" void* fn_800966EC(void* self, int arg) {
 }
 
 // TODO: clean up, give variables real names
-namespace jj_80098188 {
-struct S {
-    int a;
-    short b, c, d, e;
-    float f0 __attribute__((aligned(16)));
-    float f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19;
-    S() {}
-    S(const S& o) { *this = o; }
-    S& operator=(const S& o) {
-        a = o.a; b = o.b; c = o.c; d = o.d; e = o.e;
-        f0 = o.f0; f1 = o.f1; f2 = o.f2; f3 = o.f3; f4 = o.f4; f5 = o.f5;
-        f6 = o.f6; f7 = o.f7; f8 = o.f8; f9 = o.f9; f10 = o.f10; f11 = o.f11;
-        f12 = o.f12; f13 = o.f13; f14 = o.f14; f15 = o.f15; f16 = o.f16;
-        f17 = o.f17; f18 = o.f18; f19 = o.f19;
-        return *this;
+namespace jj_80096774 {
+extern "C" void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
+extern "C" void __dl__FPv(void*);
+extern "C" void relAll__11phContainerFv(void*);
+extern "C" void __dt__11phContainerFv(void*, int);
+extern "C" void* s_instance__14hkThreadMemory;
+extern "C" void* lbl_8049DEC8[3];
+
+struct Array {
+    void* data;
+    int size;
+    unsigned int raw;
+    unsigned int rawValue() const { return raw; }
+};
+struct Child { char pad[0x114]; Array a; };
+struct Object { void* unk; void* p; Array a; Array b; };
+struct List { Object** data; int size; unsigned int raw; unsigned int rawValue() const { return raw; } int sizeValue() const { return size; } };
+extern "C" List* getArrayIKController__11phInterfaceFv(void*);
+extern "C" Object* __dt__14phIkControllerFv(Object* self, int flag) {
+    if (self) {
+        Child* child;
+        int offset;
+        int i = 0;
+        offset = 0;
+        for (; i < self->a.size; offset += 4, i++) {
+            child = *(Child**)((char*)self->a.data + offset);
+            if (child) {
+                if ((unsigned int)child + 0x114 != 0 && !(child->a.raw & 0x80000000)) {
+                    deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, child->a.data, (child->a.rawValue() & 0x3fffffff) * 0x30, 0x15);
+                }
+                __dl__FPv(child);
+            }
+        }
+        if (!(self->a.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
+        }
+        self->a.data = 0;
+        self->a.size = 0;
+        self->a.raw = (self->a.raw & 0x40000000) | 0x80000000;
+        if (!(self->b.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 3, 0x15);
+        }
+        self->b.data = 0;
+        self->b.size = 0;
+        self->b.raw = (self->b.raw & 0x40000000) | 0x80000000;
+        List* list = getArrayIKController__11phInterfaceFv(lbl_8049DEC8[0]);
+        int index;
+        int byteOffset;
+        index = 0;
+        byteOffset = 0;
+        for (int j = 0; j < list->size; byteOffset += 4, index++, j++) {
+            if (*(Object**)((char*)list->data + byteOffset) == self) {
+                if (list->sizeValue() == 1) {
+                    if (!(list->raw & 0x80000000)) {
+                        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, list->data, list->rawValue() << 2, 0x15);
+                    }
+                    list->data = 0;
+                    list->size = 0;
+                    list->raw = (list->raw & 0x40000000) | 0x80000000;
+                } else {
+                    list->size--;
+                    list->data[index] = list->data[list->size];
+                }
+                break;
+            }
+        }
+        relAll__11phContainerFv(self->p);
+        __dt__11phContainerFv(self->p, 1);
+        if ((unsigned int)self + 0x14 != 0 && !(self->b.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 3, 0x15);
+        }
+        if ((unsigned int)self + 8 != 0 && !(self->a.raw & 0x80000000)) {
+            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
+        }
+        if (flag > 0) __dl__FPv(self);
     }
-};
-struct Obj { char pad[0x10]; S s; };
-struct Mgr { char pad[8]; Obj** objs; };
-
-// TODO: clean up, give variables real names
-// setGain
-extern "C" void fn_80098188(Mgr* m, int i, float v) {
-    Obj* o = m->objs[i];
-    S tmp = o->s;
-    tmp.f6 = v;
-    tmp.f7 = v;
-    o->s = tmp;
+    return self;
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800977F0 {
-struct S {
- int a; short b,c,d,e;
- float f0 __attribute__((aligned(16)));
- float f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17,f18,f19;
- S() {}
- S(const S& o) { *this=o; }
- S& operator=(const S& o) {
- a=o.a;b=o.b;c=o.c;d=o.d;e=o.e;
- f0=o.f0;f1=o.f1;f2=o.f2;f3=o.f3;f4=o.f4;f5=o.f5;f6=o.f6;f7=o.f7;f8=o.f8;f9=o.f9;
- f10=o.f10;f11=o.f11;f12=o.f12;f13=o.f13;f14=o.f14;f15=o.f15;f16=o.f16;f17=o.f17;f18=o.f18;f19=o.f19;
- return *this;
- }
-};
-struct Obj { u8 flags[2]; char pad[14]; S s; char pad2[0xA0]; float out; };
-struct Entry { short id; short pad; int pos; };
-struct Mgr { char pad[8]; Obj** objs; int count; int pad2; Entry* entries; int n; };
-struct Mat {
- float a,b,c,d,e,f,g,h,i,j,k,l;
- Mat& operator=(const Mat& o) { a=o.a;b=o.b;c=o.c;d=o.d;e=o.e;f=o.f;g=o.g;h=o.h;i=o.i;j=o.j;k=o.k;l=o.l;return *this; }
-};
-struct V { float x,y,z; V() {} V(const V& o) {x=o.x;y=o.y;z=o.z;} V& operator=(const V& o) {x=o.x;y=o.y;z=o.z;return *this;} };
-extern "C" Mat** accessPoseModelSpace__6hkPoseFv(void*);
-extern "C" int isHaveNodeFromhkIndex__18phIkTwoJointSolverCFi(void*,s32);
-extern "C" void get4x4ColumnMajor__9hkMatrix4CFPf(float*,float*);
-extern "C" void set4x4ColumnMajor__13hkQsTransformFPCf(Mat*,float*);
-extern "C" void copy__6MatrixCFP6Matrix(const Mat*,Mat*);
-extern "C" void getScalingFactor__FPC6MatrixP5Vec3f(const Mat*,V*);
-static inline V getScale(const Mat* m) { V v; getScalingFactor__FPC6MatrixP5Vec3f(m,&v); return v; }
-extern "C" Mat lbl_804864C0;
-extern "C" float lbl_805A1D28,lbl_805A1D2C;
-// TODO: clean up, give variables real names
-static inline Obj* find(Mgr* m,int id) {
- for(int i=0;i<m->count;++i) {
-  Obj* o=m->objs[i];
-  if(o && isHaveNodeFromhkIndex__18phIkTwoJointSolverCFi(o,id)) return o;
- }
- return 0;
-}
-static inline bool contains(Mgr* m,int id) {
- for(int i=0;i<m->count;++i) {
-  S s=m->objs[i]->s;
-  if(s.b==id || s.c==id || s.d==id || s.e==id) return true;
- }
- return false;
-}
-struct Row {
- float x,y,z,w;
- Row(float a,float b,float c,float d) {x=a;y=b;z=c;w=d;}
-} __attribute__((aligned(16)));
-struct Mat4 {
- float in[16];
- void set(const Row& a,const Row& b,const Row& c,const Row& d) {
- in[0]=a.x;in[1]=b.x;in[2]=c.x;in[3]=d.x;
- in[4]=a.y;in[5]=b.y;in[6]=c.y;in[7]=d.y;
- in[8]=a.z;in[9]=b.z;in[10]=c.z;in[11]=d.z;
- in[12]=a.w;in[13]=b.w;in[14]=c.w;in[15]=d.w;
- }
-} __attribute__((aligned(16)));
-// TODO: clean up, give variables real names
-extern "C" void fn_800977F0(Mgr* self,Mat* matrices,void* arg) {
- Mat** result=accessPoseModelSpace__6hkPoseFv(arg);
- Mat converted;
- float out[16];
- Mat4 in;
- Mat copy;
- V v2;
- V v1;
- V v;
- Mat4* inPtr=&in;
- float one,zero;
- zero=lbl_805A1D28;
- one=lbl_805A1D2C;
- for(int i=0;i<self->n;++i) {
-  Entry* entry=&self->entries[i];
-  int id=entry->id;
-  int pos=entry->pos;
-  Obj* found=find(self,id);
-  if(found && contains(self,id) && found->flags[1]) {
-   Mat* src=&matrices[pos];
-   const Row& a=Row(src->a,src->b,src->c,src->d);
-   const Row& b=Row(src->e,src->f,src->g,src->h);
-   const Row& c=Row(src->i,src->j,src->k,src->l);
-   const Row& d=Row(zero,zero,zero,one);
-   inPtr->set(a,b,c,d);
-   get4x4ColumnMajor__9hkMatrix4CFPf(inPtr->in,out);
-   set4x4ColumnMajor__13hkQsTransformFPCf(&converted,out);
-   (*result)[id]=converted;
-   copy__6MatrixCFP6Matrix(&matrices[pos],&copy);
-   v1=getScale(&copy);
-   v2=v1;
-   found->out=v2.y;
-  } else {
-   (*result)[id]=lbl_804864C0;
-  }
- }
-}
+void phIkController::setEnable(int idx, bool enable) {
+    m_solvers[idx]->m_enable = enable;
 }
 
 namespace jj_800969E0 {
@@ -274,7 +207,7 @@ void get4x4ColumnMajor__13hkQsTransformCFPf(void* src, float* dst);
 void* getPoseModelSpace__6hkPoseFv(void* buf);
 void setToReferencePose__6hkPoseFv(void* buf);
 }
-extern "C" s32 lbl_805A0EC8;
+extern "C" s32 s_instance__14hkThreadMemory;
 
 static inline s32 flags(const Arr& arr) {
     return arr.cap & 0x80000000;
@@ -392,173 +325,14 @@ extern "C" void fn_800969E0(Ctx* self, void* dst) {
     }
 
     if (flags(buf.a2) == 0)
-        deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, buf.a2.data, buf.a2.cap & 0x3FFFFFFF, 0x15);
+        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, buf.a2.data, buf.a2.cap & 0x3FFFFFFF, 0x15);
     if (flags(buf.a1) == 0)
-        deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, buf.a1.data, (buf.a1.cap & 0x3FFFFFFF) * 0x30, 0x15);
+        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, buf.a1.data, (buf.a1.cap & 0x3FFFFFFF) * 0x30, 0x15);
     if (flags(buf.a0) == 0)
-        deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, buf.a0.data, (buf.a0.cap & 0x3FFFFFFF) * 0x30, 0x15);
+        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, buf.a0.data, (buf.a0.cap & 0x3FFFFFFF) * 0x30, 0x15);
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_80096774 {
-extern "C" void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
-extern "C" void __dl__FPv(void*);
-extern "C" void relAll__11phContainerFv(void*);
-extern "C" void __dt__11phContainerFv(void*, int);
-extern "C" void* s_instance__14hkThreadMemory;
-extern "C" void* lbl_8049DEC8[3];
-
-struct Array {
-    void* data;
-    int size;
-    unsigned int raw;
-    unsigned int rawValue() const { return raw; }
-};
-struct Child { char pad[0x114]; Array a; };
-struct Object { void* unk; void* p; Array a; Array b; };
-struct List { Object** data; int size; unsigned int raw; unsigned int rawValue() const { return raw; } int sizeValue() const { return size; } };
-extern "C" List* getArrayIKController__11phInterfaceFv(void*);
-extern "C" Object* __dt__14phIkControllerFv(Object* self, int flag) {
-    if (self) {
-        Child* child;
-        int offset;
-        int i = 0;
-        offset = 0;
-        for (; i < self->a.size; offset += 4, i++) {
-            child = *(Child**)((char*)self->a.data + offset);
-            if (child) {
-                if ((unsigned int)child + 0x114 != 0 && !(child->a.raw & 0x80000000)) {
-                    deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, child->a.data, (child->a.rawValue() & 0x3fffffff) * 0x30, 0x15);
-                }
-                __dl__FPv(child);
-            }
-        }
-        if (!(self->a.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
-        }
-        self->a.data = 0;
-        self->a.size = 0;
-        self->a.raw = (self->a.raw & 0x40000000) | 0x80000000;
-        if (!(self->b.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 3, 0x15);
-        }
-        self->b.data = 0;
-        self->b.size = 0;
-        self->b.raw = (self->b.raw & 0x40000000) | 0x80000000;
-        List* list = getArrayIKController__11phInterfaceFv(lbl_8049DEC8[0]);
-        int index;
-        int byteOffset;
-        index = 0;
-        byteOffset = 0;
-        for (int j = 0; j < list->size; byteOffset += 4, index++, j++) {
-            if (*(Object**)((char*)list->data + byteOffset) == self) {
-                if (list->sizeValue() == 1) {
-                    if (!(list->raw & 0x80000000)) {
-                        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, list->data, list->rawValue() << 2, 0x15);
-                    }
-                    list->data = 0;
-                    list->size = 0;
-                    list->raw = (list->raw & 0x40000000) | 0x80000000;
-                } else {
-                    list->size--;
-                    list->data[index] = list->data[list->size];
-                }
-                break;
-            }
-        }
-        relAll__11phContainerFv(self->p);
-        __dt__11phContainerFv(self->p, 1);
-        if ((unsigned int)self + 0x14 != 0 && !(self->b.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->b.data, self->b.rawValue() << 3, 0x15);
-        }
-        if ((unsigned int)self + 8 != 0 && !(self->a.raw & 0x80000000)) {
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->a.data, self->a.rawValue() << 2, 0x15);
-        }
-        if (flag > 0) __dl__FPv(self);
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80098388 {
-extern "C" float lbl_805A1D38;
-struct S {
-    int a;
-    short b, c, d, e;
-    float f0 __attribute__((aligned(16)));
-    float f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19;
-    S() {}
-    S(const S& o) { *this = o; }
-    S& operator=(const S& o) {
-        a = o.a; b = o.b; c = o.c; d = o.d; e = o.e;
-        f0 = o.f0; f1 = o.f1; f2 = o.f2; f3 = o.f3; f4 = o.f4; f5 = o.f5;
-        f6 = o.f6; f7 = o.f7; f8 = o.f8; f9 = o.f9; f10 = o.f10; f11 = o.f11;
-        f12 = o.f12; f13 = o.f13; f14 = o.f14; f15 = o.f15; f16 = o.f16;
-        f17 = o.f17; f18 = o.f18; f19 = o.f19;
-        return *this;
-    }
-};
-struct Obj { char pad[0x10]; S s; };
-struct Mgr { char pad[8]; Obj** objs; };
-extern "C" void setToeAngle__14phIkControllerFif(Mgr* m, int i, float v) {
-    Obj* o = m->objs[i];
-    S tmp = o->s;
-    tmp.f16 = tmp.f17 = lbl_805A1D38 * v;
-    o->s = tmp;
-}
-}
-
-
-// setHeelPoint
-extern "C" void fn_80097C94(phIkController* self, int idx, const f32* pos) {
-    phIkTwoJointSolver* solver = self->m_solvers[idx];
-    phIkSetupCopy info = phIkSetup(solver);
-    hkReal z = pos[2];
-    hkReal y = pos[1];
-    hkReal x = pos[0];
-    info.v30 = hkVector4(x, y, z, 0.0f);
-    phIkSetup(solver) = info;
-}
-
-// setToePoint
-extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
-    phIkTwoJointSolver* solver = self->m_solvers[idx];
-    phIkSetupCopy info = phIkSetup(solver);
-    hkReal z = pos[2];
-    hkReal y = pos[1];
-    hkReal x = pos[0];
-    info.v40 = hkVector4(x, y, z, 0.0f);
-    phIkSetup(solver) = info;
-}
-
-// Reciprocal square root (one Newton step on the estimate), +infinity for x <= 0; same as in ph_math.cpp.
-// BYTES: the estimate is held in a double, so its rounding gets a register of its own.
-static inline hkReal phSqrtInverse(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double e = __frsqrte(x);
-    hkReal r = (hkReal)e;
-    return (0.5f * r) * (3.0f - r * (x * r));
-}
-
-// Sets the solver's ground normal (w kept) and scales it to unit length.
-void phIkController::setNormal(int idx, const f32* normal) {
-    phIkTwoJointSolver* solver = m_solvers[idx];
-    solver->m_normal.x = normal[0];
-    solver->m_normal.y = normal[1];
-    solver->m_normal.z = normal[2];
-    hkVector4& n = solver->m_normal;
-    hkReal inv = 0.0f;
-    hkReal lenSq = n.lengthSquared3();
-    if (lenSq != inv) {
-        inv = phSqrtInverse(lenSq);
-    }
-    n.mul4(inv);
-}
 
 // Havok skeleton utilities (hkSkeletonUtils.o, lane C; declared here until a header exists).
 struct hkSkeletonUtils {
@@ -675,4 +449,228 @@ extern "C" int fn_80096FB0(phIkController* self, const char* name0, const char* 
         }
     }
     return index;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_800977F0 {
+struct S {
+ int a; short b,c,d,e;
+ float f0 __attribute__((aligned(16)));
+ float f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17,f18,f19;
+ S() {}
+ S(const S& o) { *this=o; }
+ S& operator=(const S& o) {
+ a=o.a;b=o.b;c=o.c;d=o.d;e=o.e;
+ f0=o.f0;f1=o.f1;f2=o.f2;f3=o.f3;f4=o.f4;f5=o.f5;f6=o.f6;f7=o.f7;f8=o.f8;f9=o.f9;
+ f10=o.f10;f11=o.f11;f12=o.f12;f13=o.f13;f14=o.f14;f15=o.f15;f16=o.f16;f17=o.f17;f18=o.f18;f19=o.f19;
+ return *this;
+ }
+};
+struct Obj { u8 flags[2]; char pad[14]; S s; char pad2[0xA0]; float out; };
+struct Entry { short id; short pad; int pos; };
+struct Mgr { char pad[8]; Obj** objs; int count; int pad2; Entry* entries; int n; };
+struct Mat {
+ float a,b,c,d,e,f,g,h,i,j,k,l;
+ Mat& operator=(const Mat& o) { a=o.a;b=o.b;c=o.c;d=o.d;e=o.e;f=o.f;g=o.g;h=o.h;i=o.i;j=o.j;k=o.k;l=o.l;return *this; }
+};
+struct V { float x,y,z; V() {} V(const V& o) {x=o.x;y=o.y;z=o.z;} V& operator=(const V& o) {x=o.x;y=o.y;z=o.z;return *this;} };
+extern "C" Mat** accessPoseModelSpace__6hkPoseFv(void*);
+extern "C" int isHaveNodeFromhkIndex__18phIkTwoJointSolverCFi(void*,s32);
+extern "C" void get4x4ColumnMajor__9hkMatrix4CFPf(float*,float*);
+extern "C" void set4x4ColumnMajor__13hkQsTransformFPCf(Mat*,float*);
+extern "C" void copy__6MatrixCFP6Matrix(const Mat*,Mat*);
+extern "C" void getScalingFactor__FPC6MatrixP5Vec3f(const Mat*,V*);
+static inline V getScale(const Mat* m) { V v; getScalingFactor__FPC6MatrixP5Vec3f(m,&v); return v; }
+extern "C" Mat lbl_804864C0;
+// TODO: clean up, give variables real names
+static inline Obj* find(Mgr* m,int id) {
+ for(int i=0;i<m->count;++i) {
+  Obj* o=m->objs[i];
+  if(o && isHaveNodeFromhkIndex__18phIkTwoJointSolverCFi(o,id)) return o;
+ }
+ return 0;
+}
+static inline bool contains(Mgr* m,int id) {
+ for(int i=0;i<m->count;++i) {
+  S s=m->objs[i]->s;
+  if(s.b==id || s.c==id || s.d==id || s.e==id) return true;
+ }
+ return false;
+}
+struct Row {
+ float x,y,z,w;
+ Row(float a,float b,float c,float d) {x=a;y=b;z=c;w=d;}
+} __attribute__((aligned(16)));
+struct Mat4 {
+ float in[16];
+ void set(const Row& a,const Row& b,const Row& c,const Row& d) {
+ in[0]=a.x;in[1]=b.x;in[2]=c.x;in[3]=d.x;
+ in[4]=a.y;in[5]=b.y;in[6]=c.y;in[7]=d.y;
+ in[8]=a.z;in[9]=b.z;in[10]=c.z;in[11]=d.z;
+ in[12]=a.w;in[13]=b.w;in[14]=c.w;in[15]=d.w;
+ }
+} __attribute__((aligned(16)));
+// TODO: clean up, give variables real names
+extern "C" void fn_800977F0(Mgr* self,Mat* matrices,void* arg) {
+ Mat** result=accessPoseModelSpace__6hkPoseFv(arg);
+ Mat converted;
+ float out[16];
+ Mat4 in;
+ Mat copy;
+ V v2;
+ V v1;
+ V v;
+ Mat4* inPtr=&in;
+ float one,zero;
+ zero=0.0f;
+ one=1.0f;
+ for(int i=0;i<self->n;++i) {
+  Entry* entry=&self->entries[i];
+  int id=entry->id;
+  int pos=entry->pos;
+  Obj* found=find(self,id);
+  if(found && contains(self,id) && found->flags[1]) {
+   Mat* src=&matrices[pos];
+   const Row& a=Row(src->a,src->b,src->c,src->d);
+   const Row& b=Row(src->e,src->f,src->g,src->h);
+   const Row& c=Row(src->i,src->j,src->k,src->l);
+   const Row& d=Row(zero,zero,zero,one);
+   inPtr->set(a,b,c,d);
+   get4x4ColumnMajor__9hkMatrix4CFPf(inPtr->in,out);
+   set4x4ColumnMajor__13hkQsTransformFPCf(&converted,out);
+   (*result)[id]=converted;
+   copy__6MatrixCFP6Matrix(&matrices[pos],&copy);
+   v1=getScale(&copy);
+   v2=v1;
+   found->out=v2.y;
+  } else {
+   (*result)[id]=lbl_804864C0;
+  }
+ }
+}
+}
+
+
+// setHeelPoint
+extern "C" void fn_80097C94(phIkController* self, int idx, const f32* pos) {
+    phIkTwoJointSolver* solver = self->m_solvers[idx];
+    phIkSetupCopy info = phIkSetup(solver);
+    hkReal z = pos[2];
+    hkReal y = pos[1];
+    hkReal x = pos[0];
+    info.v30 = hkVector4(x, y, z, 0.0f);
+    phIkSetup(solver) = info;
+}
+
+// setToePoint
+extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
+    phIkTwoJointSolver* solver = self->m_solvers[idx];
+    phIkSetupCopy info = phIkSetup(solver);
+    hkReal z = pos[2];
+    hkReal y = pos[1];
+    hkReal x = pos[0];
+    info.v40 = hkVector4(x, y, z, 0.0f);
+    phIkSetup(solver) = info;
+}
+
+// Reciprocal square root (one Newton step on the estimate), +infinity for x <= 0; same as in ph_math.cpp.
+// BYTES: the estimate is held in a double, so its rounding gets a register of its own.
+static inline hkReal phSqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * (3.0f - r * (x * r));
+}
+
+// Sets the solver's ground normal (w kept) and scales it to unit length.
+void phIkController::setNormal(int idx, const f32* normal) {
+    phIkTwoJointSolver* solver = m_solvers[idx];
+    solver->m_normal.x = normal[0];
+    solver->m_normal.y = normal[1];
+    solver->m_normal.z = normal[2];
+    hkVector4& n = solver->m_normal;
+    hkReal inv = 0.0f;
+    hkReal lenSq = n.lengthSquared3();
+    if (lenSq != inv) {
+        inv = phSqrtInverse(lenSq);
+    }
+    n.mul4(inv);
+}
+void phIkController::setStressReferencePoint(int idx, const f32* pos) {
+    phIkTwoJointSolver* solver = m_solvers[idx];
+    solver->m_stressRef[0] = pos[0];
+    solver->m_stressRef[1] = pos[1];
+    solver->m_stressRef[2] = pos[2];
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80098188 {
+struct S {
+    int a;
+    short b, c, d, e;
+    float f0 __attribute__((aligned(16)));
+    float f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19;
+    S() {}
+    S(const S& o) { *this = o; }
+    S& operator=(const S& o) {
+        a = o.a; b = o.b; c = o.c; d = o.d; e = o.e;
+        f0 = o.f0; f1 = o.f1; f2 = o.f2; f3 = o.f3; f4 = o.f4; f5 = o.f5;
+        f6 = o.f6; f7 = o.f7; f8 = o.f8; f9 = o.f9; f10 = o.f10; f11 = o.f11;
+        f12 = o.f12; f13 = o.f13; f14 = o.f14; f15 = o.f15; f16 = o.f16;
+        f17 = o.f17; f18 = o.f18; f19 = o.f19;
+        return *this;
+    }
+};
+struct Obj { char pad[0x10]; S s; };
+struct Mgr { char pad[8]; Obj** objs; };
+
+// TODO: clean up, give variables real names
+// setGain
+extern "C" void fn_80098188(Mgr* m, int i, float v) {
+    Obj* o = m->objs[i];
+    S tmp = o->s;
+    tmp.f6 = v;
+    tmp.f7 = v;
+    o->s = tmp;
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80098388 {
+struct S {
+    int a;
+    short b, c, d, e;
+    float f0 __attribute__((aligned(16)));
+    float f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19;
+    S() {}
+    S(const S& o) { *this = o; }
+    S& operator=(const S& o) {
+        a = o.a; b = o.b; c = o.c; d = o.d; e = o.e;
+        f0 = o.f0; f1 = o.f1; f2 = o.f2; f3 = o.f3; f4 = o.f4; f5 = o.f5;
+        f6 = o.f6; f7 = o.f7; f8 = o.f8; f9 = o.f9; f10 = o.f10; f11 = o.f11;
+        f12 = o.f12; f13 = o.f13; f14 = o.f14; f15 = o.f15; f16 = o.f16;
+        f17 = o.f17; f18 = o.f18; f19 = o.f19;
+        return *this;
+    }
+};
+struct Obj { char pad[0x10]; S s; };
+struct Mgr { char pad[8]; Obj** objs; };
+extern "C" void setToeAngle__14phIkControllerFif(Mgr* m, int i, float v) {
+    Obj* o = m->objs[i];
+    S tmp = o->s;
+    tmp.f16 = tmp.f17 = 0.017453292f * v;
+    o->s = tmp;
+}
+}
+
+void phIkController::resetToeAngle(int idx) {
+    m_solvers[idx]->applyParam();
+}
+
+void phIkController::setSolverParamData(int idx, const f32* data) {
+    m_solvers[idx]->setSolverParamData(data);
+    m_solvers[idx]->savedParam();
 }

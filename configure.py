@@ -1357,7 +1357,7 @@ config.libs = [
             Object(NonMatching, "sora/ph/ph_shape.cpp"),
             Object(Matching, "sora/ph/ph_capsule_shape.cpp"),
             Object(Matching, "sora/ph/ph_ik_solver.cpp"),
-            Object(NonMatching, "sora/ph/ph_ik_controller.cpp"),
+            Object(Matching, "sora/ph/ph_ik_controller.cpp"),
             Object(NonMatching, "sora/ph/ph_ik_two_joint_solver.cpp"),
             Object(Matching, "sora/ph/ph_actor.cpp"),
             Object(NonMatching, "sora/ph/ph_world.cpp"),
