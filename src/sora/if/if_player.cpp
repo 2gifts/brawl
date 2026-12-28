@@ -976,6 +976,7 @@ static inline void setMatColorFrame(MuObject* obj, float frame, float rate) {
 }
 void IfPlayer::setDamageNumColor(u32 damage, int alt) {
     int perDigit;
+    int digit;
     float color;
     if (m_0x0_0) {
         // stamina rule: the digits go from white to red as the health runs out
@@ -989,17 +990,14 @@ void IfPlayer::setDamageNumColor(u32 damage, int alt) {
             color = 100.0f;
         }
     }
-    perDigit = 1;
-    if (alt != 0) {
-        perDigit = 6;
-    }
+    perDigit = alt != 0 ? 6 : 1;
     static const u8 digitTbl[3][2] = { { 3, 6 }, { 4, 12 }, { 5, 18 } };
     if (alt == 0) {
-        for (int digit = 0; digit < 3; digit++) {
+        for (digit = 0; digit < 3; digit++) {
             setMatColorFrame(m_objects[digitTbl[digit][0]], color, 0.0f);
         }
     } else {
-        for (int digit = 0; digit < 3; digit++) {
+        for (digit = 0; digit < 3; digit++) {
             u8 first = digitTbl[digit][1];
             for (int k = 0; k < perDigit; k++) {
                 setMatColorFrame(m_objects[first + k], 0.0f, 1.0f);

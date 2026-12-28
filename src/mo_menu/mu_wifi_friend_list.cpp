@@ -1139,25 +1139,31 @@ void muWifiFriendListTask::sortFriendList() {
     }
 }
 
-void muWifiFriendListTask::sortFriendListFriendListMode() {
+static inline void sortFriendsByFriendListMode(muWifiFriendListTask* t) {
     int count = 0;
-    for (u8 i = 0; i < m_numFriends; i++) {
-        if (isJoinable(this, m_friends[i].m_status)) {
-            m_friendOrder[count++] = i;
+    for (u8 i = 0; i < t->m_numFriends; i++) {
+        if (isJoinable(t, t->m_friends[i].m_status)) {
+            t->m_friendOrder[count++] = i;
         }
     }
-    for (u8 i = 0; i < m_numFriends; i++) {
-        int status = m_friends[i].m_status;
-        if (!isJoinable(this, status) && status != 0 && status != 2) {
-            m_friendOrder[count++] = i;
+    for (u8 i = 0; i < t->m_numFriends; i++) {
+        int status = t->m_friends[i].m_status;
+        if (!isJoinable(t, status) && status != 0 && status != 2) {
+            t->m_friendOrder[count++] = i;
         }
     }
-    for (u8 i = 0; i < m_numFriends; i++) {
-        if (!isOnline(this, m_friends[i].m_status)) {
-            m_friendOrder[count++] = i;
+    for (u8 i = 0; i < t->m_numFriends; i++) {
+        if (!isOnline(t, t->m_friends[i].m_status)) {
+            t->m_friendOrder[count++] = i;
         }
     }
 }
+#pragma push
+#pragma auto_inline off
+void muWifiFriendListTask::sortFriendListFriendListMode() {
+    sortFriendsByFriendListMode(this);
+}
+#pragma pop
 
 // TODO: clean up, give variables real names
 namespace jj_13CC {
