@@ -278,7 +278,8 @@ public:
 
 // Passes an event another link module sent on to the link observers of this module's owner.
 void soLinkModuleImpl::onNotifyEvent(soLinkModuleImpl* sender, soLinkEventArgs* args, int linkNo) {
-    soLinkEventPresenter presenter(static_cast<soEventManager&>(m_moduleAccesser->getEventManageModule()).getManageId());
+    int manageId = static_cast<soEventManager&>(m_moduleAccesser->getEventManageModule()).getManageId();
+    soLinkEventPresenter presenter(manageId);
     StageObject* senderObject = sender->m_moduleAccesser->m_stageObject;
     presenter.notify(args, m_moduleAccesser, senderObject, linkNo);
 }
