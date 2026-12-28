@@ -95,8 +95,8 @@ void muWifiFriendListTask::setNameLineFrame(int caret, bool isApeal) {
 
 // Moves the list of the icons to m_iconScrollTop.
 void muWifiFriendListTask::iconListWndScrollMain() {
-    float distance = (float)m_iconScrollTop - m_iconScrollPos;
-    if (0.0f != distance) {
+    float distance;
+    if (0.0f != (distance = (float)m_iconScrollTop - m_iconScrollPos)) {
         if (nw4r::math::FAbs(distance) >= 0.01f) {
             m_iconScrollPos += distance / 5.0f;
         } else {
@@ -109,22 +109,29 @@ void muWifiFriendListTask::iconListWndScrollMain() {
 
 // Shows the icons with the row of the number pos (it can be between two rows) at the top, and moves the scroll bar.
 void muWifiFriendListTask::dispIconList(float pos) {
-    int numIcons = m_numIcons;
-    nw4r::g3d::ScnMdlExpand* icons = m_groups[Group_Icons];
+    int numRows;
+    nw4r::g3d::ScnMdlExpand* icons;
+    MuObject* posObj;
+    int row;
+    int objNo;
+    int iconNo;
+    int numIcons;
+    numIcons = m_numIcons;
+    icons = m_groups[Group_Icons];
     Vec3f nodePos;
     for (int i = 0; i < NumIconObjs; i++) {
         icons->Remove(m_objs[Obj_Icon + i]->m_sceneModel);
     }
 
-    int numRows = NumVisibleIconRows;
+    numRows = NumVisibleIconRows;
     float offset = fmod(pos, 1.0);
     if (0.0f != offset) {
         numRows = NumVisibleIconRows + 1;
     }
-    MuObject* posObj = m_objs[Obj_IconPos];
-    int objNo = 0;
-    int iconNo = (int)pos * IconColumns;
-    for (int row = 0; row < numRows && iconNo < numIcons; row++) {
+    posObj = m_objs[Obj_IconPos];
+    objNo = 0;
+    iconNo = (int)pos * IconColumns;
+    for (row = 0; row < numRows && iconNo < numIcons; row++) {
         for (int column = 0; column < IconColumns; column++, iconNo++, objNo++) {
             char node[8];
             sprintf(node, "pos%02d", objNo);

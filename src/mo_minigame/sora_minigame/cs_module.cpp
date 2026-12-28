@@ -108,6 +108,24 @@ csModule::~csModule() {
     OSReport("destruct module \n");
 }
 
+// BYTES: the original compiled hkArray::insertAt inline here; the shared one is never_inline, so these are
+// inline copies of its two forms.
+template <typename T>
+inline void insertArr(hkArray<T>& arr, int i, const hkArray<T>& other) {
+    int n = other.m_size;
+    int newSize = n + arr.m_size;
+    int numToMove = arr.m_size - i;
+    arr.reserve(newSize);
+    hkArray_copyBackwards<T>((T*)arr.m_data + i + n, (T*)arr.m_data + i, numToMove);
+    hkArray_copyBackwards<T>((T*)arr.m_data + i, (const T*)other.m_data, n);
+    arr.m_size = newSize;
+}
+template <typename T>
+inline void insertOne(hkArray<T>& arr, int i, const T& t) {
+    hkArray<T> one((T*)&t, 1, 1);
+    insertArr(arr, i, one);
+}
+
 bool csModule::entryElement(csElement* element, const int& group) {
     csElementEntry entry;
     entry.m_element = element;
@@ -115,15 +133,7 @@ bool csModule::entryElement(csElement* element, const int& group) {
     // Elements are kept in descending group order: the entry goes in front of the first element whose group is not above it.
     for (int i = 0; i < m_elements.getSize(); i++) {
         if (m_elements[i].m_group <= group) {
-            // BYTES: the original compiled insertAt inline here; the shared hkArray::insertAt is never_inline.
-            hkArray<csElementEntry> single(&entry, 1, 1);
-            int count = single.m_size;
-            int numToMove = m_elements.m_size - i;
-            int newSize = count + m_elements.m_size;
-            m_elements.reserve(newSize);
-            hkArray_copyBackwards<csElementEntry>(m_elements.begin() + i + count, m_elements.begin() + i, numToMove);
-            hkArray_copyBackwards<csElementEntry>(m_elements.begin() + i, single.begin(), count);
-            m_elements.m_size = newSize;
+            insertOne(m_elements, i, entry);
             return true;
         }
     }
