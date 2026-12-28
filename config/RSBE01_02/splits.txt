@@ -3180,10 +3180,58 @@ TMCC_JPEG/tmcc_jpeg_decoder.c:
 	.rodata     start:0x8040DBE0 end:0x8040DE50
 	.sdata2     start:0x805A3AD0 end:0x805A3AD8
 
-TMCC_JPEG/tmcc_jpeg_encoder.c:
-	.text       start:0x8026927C end:0x8026F4D4
-	.rodata     start:0x8040DE50 end:0x8040E738
+TMCC_JPEG/stream.c:
+	.text       start:0x8026927C end:0x802698AC
+	.rodata     start:0x8040DE50 end:0x8040DE60
+
+TMCC_JPEG/enc_block_fast.c:
+	.text       start:0x802698AC end:0x80269C44
+	.rodata     start:0x8040DE60 end:0x8040DE88
+
+TMCC_JPEG/enc_edge_mcu.c:
+	.text       start:0x80269C44 end:0x8026A28C
+
+TMCC_JPEG/enc_frm.c:
+	.text       start:0x8026A28C end:0x8026A3B8
+
+TMCC_JPEG/enc_image.c:
+	.text       start:0x8026A3B8 end:0x8026A62C
+
+TMCC_JPEG/enc_main.c:
+	.text       start:0x8026A62C end:0x8026B6FC
+
+TMCC_JPEG/enc_mcu.c:
+	.text       start:0x8026B6FC end:0x8026BB2C
+
+TMCC_JPEG/enc_scan.c:
+	.text       start:0x8026BB2C end:0x8026BBF0
+
+TMCC_JPEG/fdct_block_a4.c:
+	.text       start:0x8026BBF0 end:0x8026BFFC
+
+TMCC_JPEG/huffman.c:
+	.text       start:0x8026BFFC end:0x8026C45C
+	.rodata     start:0x8040DE88 end:0x8040E038
+
+TMCC_JPEG/quant.c:
+	.text       start:0x8026C45C end:0x8026C7D4
+	.rodata     start:0x8040E038 end:0x8040E738
+
+TMCC_JPEG/enc_main_rate_control.c:
+	.text       start:0x8026C7D4 end:0x8026CE80
 	.sdata2     start:0x805A3AD8 end:0x805A3AE8
+
+TMCC_JPEG/enc_block_fast_rate_control.c:
+	.text       start:0x8026CE80 end:0x8026D53C
+
+TMCC_JPEG/enc_edge_rate_control.c:
+	.text       start:0x8026D53C end:0x8026DBF8
+
+TMCC_JPEG/Texture_RGBA8toMCU.c:
+	.text       start:0x8026DBF8 end:0x8026E8C0
+
+TMCC_JPEG/Texture_RGB565toMCU.c:
+	.text       start:0x8026E8C0 end:0x8026F4D4
 
 HBM/HBMBase.cpp:
 	.text       start:0x8026F4D4 end:0x80278AF0

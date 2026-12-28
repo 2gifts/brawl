@@ -45,6 +45,71 @@ public:
 };
 static StageScreenNotify s_stageScreenNotify;
 
+#include <gf/gf_3d_scene.h>
+#include <revolution/OS/OSFastCast.h>
+// TODO: clean up, give variables real names
+namespace jj_238BDC {
+extern "C" {
+void __ct__15stCommonGimmickFPCcQ26Stages11srStageKind(void*, const char*, int);
+extern char __vt__7stMelee[];
+extern char* g_GameGlobal;
+}
+struct SceneFlags { unsigned char high:1; unsigned char copy:1; unsigned char low:6; };
+struct stMelee {
+char pad0[0x3C]; char* unk3C; char pad40[0x160];
+int unk1A0, unk1A4, unk1A8;
+unsigned char unk1AC, unk1AD; char pad1AE[6];
+int unk1B4, unk1B8, unk1BC, unk1C0, unk1C4, unk1C8, unk1CC;
+float unk1D0, unk1D4;
+};
+extern "C" stMelee* __ct__7stMeleeFPCcQ26Stages11srStageKind(stMelee* self, const char* name, int kind) {
+__ct__15stCommonGimmickFPCcQ26Stages11srStageKind(self,name,kind);
+self->unk3C=__vt__7stMelee;
+self->unk1D0=0.0f;
+self->unk1D4=0.0f;
+self->unk1AC=0; self->unk1A0=0; self->unk1A4=0; self->unk1A8=0;
+self->unk1AD=0; self->unk1C4=0; self->unk1C8=0;
+self->unk1B4=0; self->unk1B8=1; self->unk1BC=2; self->unk1C0=3;
+unsigned char* st=*(unsigned char**)(g_GameGlobal+8);
+unsigned int t=(st[8]>>2)&0x3F;
+switch(t) {
+case 0: case 1: case 14: case 23: case 24: case 28: case 33: {
+int var=0;
+if(st[0x99]!=3) var=1;
+if(st[0xF5]!=3) var+=1;
+if(st[0x151]!=3) var+=1;
+if(st[0x1AD]!=3) var+=1;
+unsigned int ia,m;
+int n=var-1;
+int k=3;
+if(n<=3) k=n;
+if(k>0) {
+m=(unsigned int)(k+1);
+for(int cnt=0;cnt<0x20;cnt++) {
+ia=(unsigned int)randi(m);
+if(ia>=(unsigned int)k) ia=(unsigned int)k;
+unsigned int ib=(unsigned int)randi(m);
+if(ib>=(unsigned int)k) ib=(unsigned int)k;
+char* pa=(char*)self+ia*4;
+char* pb=(char*)self+ib*4;
+int tmp=*(int*)(pa+0x1B4);
+*(int*)(pa+0x1B4)=*(int*)(pb+0x1B4);
+*(int*)(pb+0x1B4)=tmp;
+}
+}
+break;
+}
+}
+((SceneFlags*)((char*)g_gfSceneRoot+0x464))->copy=true;
+g_soWorld->m_gravityUp=1.0f;
+g_soWorld->m_gravityDown=1.0f;
+s_stageScreenNotify.m_stage=(Stage*)self;
+g_efScreen->m_notify=&s_stageScreenNotify;
+self->unk1CC=0xFFFF;
+return self;
+}
+}
+
 void stMelee::setPlayerPositionIndexSerial() {
     m_playerPositionIndex[0] = 0;
     m_playerPositionIndex[1] = 1;
@@ -76,67 +141,6 @@ void stMelee::setGravityNormal() {
 void stMelee::setGravityHalf() {
     g_soWorld->m_gravityUp = 0.5f;
     g_soWorld->m_gravityDown = 0.5f;
-}
-
-float rsqrtf(float);
-
-static inline bool isSmall(float value) {
-    double absolute = __fabs(value);
-    float magnitude = absolute;
-    bool result = false;
-    if (magnitude < 0.00001f) {
-        result = true;
-    }
-    return result;
-}
-
-// A vector all of whose components are under 0.00001 in size.
-static inline bool isNearZero(Vec3f& v) {
-    bool result = false;
-    if (isSmall(v.m_x) && isSmall(v.m_y) && isSmall(v.m_z)) {
-        result = true;
-    }
-    return result;
-}
-
-// HYPOTHESIS: the vector is turned into its length with the reciprocal square root, zero for a vector of nothing.
-static inline float vecLength(Vec3f& v) {
-    float lengthSq = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
-    double absolute = __fabs(lengthSq);
-    float magnitude = absolute;
-    if (magnitude <= 1.17549435e-38f) {
-        return 0.0f;
-    }
-    return lengthSq * rsqrtf(lengthSq);
-}
-
-// Moves a point from "from" towards "to" by the fraction t (limited to 0..1), eased by the kind: 1 follows a sine and 2 a
-// cosine over a quarter turn (the keyframes of the Home-Run Contest stage call this by its address).
-extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to, float t, u8 ease) {
-    if (out != NULL && from != NULL && to != NULL) {
-        if (t < 0.0f) {
-            t = 0.0f;
-        }
-        if (t > 1.0f) {
-            t = 1.0f;
-        }
-        Vec3f delta;
-        delta = *to - *from;
-        if (isNearZero(delta) != true) {
-            switch (ease) {
-            case 1:
-                t = nw4r::math::SinIdx(nw4r::math::F32ToU16(t * 16384.0f));
-                break;
-            case 2:
-                t = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(nw4r::math::F32ToU16(t * 16384.0f))));
-                break;
-            }
-            float length = vecLength(delta);
-            delta.normalize();
-            delta.scale(length * t);
-        }
-        *out = *from + delta;
-    }
 }
 
 // Builds the collision data of a chain of points laid out 10 units apart along x (one line between each pair of points, the
@@ -313,6 +317,17 @@ bool stMelee::createWind2ndOnly() {
 void stMelee::updateWind2ndOnly() {
     if (m_wind2ndTrigger && m_wind2ndData) {
         m_wind2ndTrigger->setWindParam(m_wind2ndData, 0);
+    }
+}
+
+void stMelee::resetCameraLimitRange() {
+    cmAIController* camera = g_cmAIController;
+    if (camera) {
+        camera->unk94_02 = 0;
+        camera->unk188.m_left = -3.4028235e38f;
+        camera->unk188.m_right = 3.4028235e38f;
+        camera->unk188.m_up = 3.4028235e38f;
+        camera->unk188.m_down = -3.4028235e38f;
     }
 }
 
@@ -525,73 +540,6 @@ void stMelee::calcCamera(Vec3f* eye, Vec3f* target, float roll, float fov) {
     }
 }
 
-#include <gf/gf_3d_scene.h>
-#include <revolution/OS/OSFastCast.h>
-// TODO: clean up, give variables real names
-namespace jj_238BDC {
-extern "C" {
-void __ct__15stCommonGimmickFPCcQ26Stages11srStageKind(void*, const char*, int);
-extern char __vt__7stMelee[];
-extern const float lbl_27_rodata_3930;
-extern const float lbl_27_rodata_3934;
-extern char* g_GameGlobal;
-}
-struct SceneFlags { unsigned char high:1; unsigned char copy:1; unsigned char low:6; };
-struct stMelee {
-char pad0[0x3C]; char* unk3C; char pad40[0x160];
-int unk1A0, unk1A4, unk1A8;
-unsigned char unk1AC, unk1AD; char pad1AE[6];
-int unk1B4, unk1B8, unk1BC, unk1C0, unk1C4, unk1C8, unk1CC;
-float unk1D0, unk1D4;
-};
-extern "C" stMelee* __ct__7stMeleeFPCcQ26Stages11srStageKind(stMelee* self, const char* name, int kind) {
-__ct__15stCommonGimmickFPCcQ26Stages11srStageKind(self,name,kind);
-self->unk3C=__vt__7stMelee;
-self->unk1D0=lbl_27_rodata_3930;
-self->unk1D4=lbl_27_rodata_3930;
-self->unk1AC=0; self->unk1A0=0; self->unk1A4=0; self->unk1A8=0;
-self->unk1AD=0; self->unk1C4=0; self->unk1C8=0;
-self->unk1B4=0; self->unk1B8=1; self->unk1BC=2; self->unk1C0=3;
-unsigned char* st=*(unsigned char**)(g_GameGlobal+8);
-unsigned int t=(st[8]>>2)&0x3F;
-switch(t) {
-case 0: case 1: case 14: case 23: case 24: case 28: case 33: {
-int var=0;
-if(st[0x99]!=3) var=1;
-if(st[0xF5]!=3) var+=1;
-if(st[0x151]!=3) var+=1;
-if(st[0x1AD]!=3) var+=1;
-unsigned int ia,m;
-int n=var-1;
-int k=3;
-if(n<=3) k=n;
-if(k>0) {
-m=(unsigned int)(k+1);
-for(int cnt=0;cnt<0x20;cnt++) {
-ia=(unsigned int)randi(m);
-if(ia>=(unsigned int)k) ia=(unsigned int)k;
-unsigned int ib=(unsigned int)randi(m);
-if(ib>=(unsigned int)k) ib=(unsigned int)k;
-char* pa=(char*)self+ia*4;
-char* pb=(char*)self+ib*4;
-int tmp=*(int*)(pa+0x1B4);
-*(int*)(pa+0x1B4)=*(int*)(pb+0x1B4);
-*(int*)(pb+0x1B4)=tmp;
-}
-}
-break;
-}
-}
-((SceneFlags*)((char*)g_gfSceneRoot+0x464))->copy=true;
-g_soWorld->m_gravityUp=lbl_27_rodata_3934;
-g_soWorld->m_gravityDown=lbl_27_rodata_3934;
-s_stageScreenNotify.m_stage=(Stage*)self;
-g_efScreen->m_notify=&s_stageScreenNotify;
-self->unk1CC=0xFFFF;
-return self;
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_2394CC {
 struct Rect {
@@ -727,13 +675,63 @@ void StageScreenNotify::notify(int state, GXColor* color) {
     }
 }
 
-void stMelee::resetCameraLimitRange() {
-    cmAIController* camera = g_cmAIController;
-    if (camera) {
-        camera->unk94_02 = 0;
-        camera->unk188.m_left = -3.4028235e38f;
-        camera->unk188.m_right = 3.4028235e38f;
-        camera->unk188.m_up = 3.4028235e38f;
-        camera->unk188.m_down = -3.4028235e38f;
+float rsqrtf(float);
+
+static inline bool isSmall(float value) {
+    double absolute = __fabs(value);
+    float magnitude = absolute;
+    bool result = false;
+    if (magnitude < 0.00001f) {
+        result = true;
+    }
+    return result;
+}
+
+// A vector all of whose components are under 0.00001 in size.
+static inline bool isNearZero(Vec3f& v) {
+    bool result = false;
+    if (isSmall(v.m_x) && isSmall(v.m_y) && isSmall(v.m_z)) {
+        result = true;
+    }
+    return result;
+}
+
+// HYPOTHESIS: the vector is turned into its length with the reciprocal square root, zero for a vector of nothing.
+static inline float vecLength(Vec3f& v) {
+    float lengthSq = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
+    double absolute = __fabs(lengthSq);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSq * rsqrtf(lengthSq);
+}
+
+// Moves a point from "from" towards "to" by the fraction t (limited to 0..1), eased by the kind: 1 follows a sine and 2 a
+// cosine over a quarter turn (the keyframes of the Home-Run Contest stage call this by its address).
+extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to, float t, u8 ease) {
+    if (out != NULL && from != NULL && to != NULL) {
+        if (t < 0.0f) {
+            t = 0.0f;
+        }
+        if (t > 1.0f) {
+            t = 1.0f;
+        }
+        Vec3f delta;
+        delta = *to - *from;
+        if (isNearZero(delta) != true) {
+            switch (ease) {
+            case 1:
+                t = nw4r::math::SinIdx(nw4r::math::F32ToU16(t * 16384.0f));
+                break;
+            case 2:
+                t = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(nw4r::math::F32ToU16(t * 16384.0f))));
+                break;
+            }
+            float length = vecLength(delta);
+            delta.normalize();
+            delta.scale(length * t);
+        }
+        *out = *from + delta;
     }
 }

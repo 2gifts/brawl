@@ -2082,7 +2082,7 @@ struct Menu {
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
 
-extern "C" void putCorpsPutMember__19stOperatorRuleMeleeFPvUlUlUcb(Menu* self, Object_vptr_3c* obj, s32 kind, s32 costume, s32 arg4, s32 flag)
+extern "C" void putCorpsPutMember__19stOperatorRuleMeleeFP14stLoaderPlayerUlUlScb(Menu* self, Object_vptr_3c* obj, s32 kind, s32 costume, s32 arg4, s32 flag)
 {
     Rec* r = obj->slot37();
     r->kind = (u8)kind;

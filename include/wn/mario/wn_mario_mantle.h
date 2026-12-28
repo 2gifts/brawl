@@ -31,7 +31,10 @@ public:
 // The article unit itself (WN_MARIO_MANTLE_GENERIC_BUILDER) instantiates the class template with
 // WN_WEAPON_NO_COMMON_ENERGIES, the same class: as a template its teardown tree is emitted from the top (wnWeaponBuilder
 // first), as in the original.
-#ifndef WN_MARIO_MANTLE_GENERIC_BUILDER
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the fighter unit in its link order form (wn/wn_module_accesser_builder.h)
+template <>
+struct wnWeaponBuilderEnergies<wnMarioMantleModuleAccesserBuildConfig> : wnWeaponBuilderNoEnergies { };
+#elif !defined(WN_MARIO_MANTLE_GENERIC_BUILDER)
 template <>
 class wnWeaponBuilder<wnMarioMantleModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -39,15 +42,8 @@ protected:
     // HYPOTHESIS: trailing alignment of the animation-command storage, as in the no-common-energies builder.
     u32 m_modulesPad;
 public:
-#ifdef FT_LINK_ORDER
-    // BYTES, link order: a member template, as the Pump's: the type information of this class follows the cape's.
-    template <class BuildData>
-    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const BuildData& bd,
-                    bool weaponFlag = true) :
-#else
     wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd,
                     bool weaponFlag = true) :
-#endif
         Weapon(name, bd.m_kind, bd.m_data, articleId, &info, m_modules.getModuleAccesser(), weaponFlag), m_modules(this, bd) {
         Weapon::initialize();
     }

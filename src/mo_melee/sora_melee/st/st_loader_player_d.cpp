@@ -68,7 +68,6 @@ extern scMeleeCurrentBootParam lbl_1_bss_1738;
 
 // TODO: clean up - placeholder fn_ name: the facing at the start point (see st_loader_player_start_lr_23E890.cpp).
 extern "C" float fn_27_23E890(gmGlobalModeMelee* melee, u32 idx);
-extern "C" int fn_80107A70(IfAdvMngr* mngr, int arg, bool flag);
 
 // HYPOTHESIS: the argument block of the ftManager method at 0x109760, which makes the entry of a fighter.
 struct fn_27_109760_Arg {
@@ -1026,7 +1025,7 @@ void stLoaderPlayer::entryEntityRebirthAdventure(u8 mode) {
                     g_IfAdvMngr->m_players[initData->m_playerId]->updateDamageHP((u16)initData->m_startDamage, 0);
                     g_IfAdvMngr->m_players[initData->m_playerId]->setDamageState(3);
                     g_IfAdvMngr->unk55 = m_playerId;
-                    fn_80107A70(g_IfAdvMngr, 1, true);
+                    g_IfAdvMngr->removeStock(1, true);
                 }
                 if (g_IfMngr != NULL && g_GameGlobal->m_advData->m_flags.m_unk1) {
                     g_IfMngr->m_ifPlayers[g_IfMngr->unk68[initData->m_playerId]]->updateDamageHP((u16)initData->m_startDamage, 0);
@@ -1064,7 +1063,7 @@ void stLoaderPlayer::entryEntityRebirthAdventure(u8 mode) {
                 entryInfo(true);
                 if (g_IfAdvMngr != NULL) {
                     g_IfAdvMngr->unk55 = m_playerId;
-                    fn_80107A70(g_IfAdvMngr, 1, true);
+                    g_IfAdvMngr->removeStock(1, true);
                 }
                 stLoader::entryEntity();
             }

@@ -36,7 +36,6 @@ extern "C" {
 s32 playSE__9sndSystemF5SndIDiiii(sndSystem*, SndID, int, int, bool, int);
 int fn_80110310(int* trigger, int* padNo);
 bool fn_801100F4(int padMask);
-int fn_800DCA50(IfMngr* mngr);
 void fn_800790FC(void* system, int a);
 }
 
@@ -139,7 +138,7 @@ void stOperatorInfoMelee::processBegin() {
                                 goto wait;
                     case 219:
                                 g_gfPadSystem->stopMotorAllForce();
-                                switch (m_bb ? fn_800DCA50(g_IfMngr) : 2) {
+                                switch (m_bb ? g_IfMngr->fn_800DCA50() : 2) {
                                 case 2:
                                     g_gfHomeMenu->setBan(0, 1);
                                     g_gfHomeMenu->loadResource();

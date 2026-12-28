@@ -122,6 +122,9 @@ public:
 #if defined(SO_EVENT_UNIT_NULL_OUTLINE_DTOR) || defined(WN_SIMPLE_UNIT)
     // opt-in: wn_poke_trainer_m_ball and wn_simple emit this destructor out of line; elsewhere it stays implicit
     ~soEventUnitNull() __attribute__((never_inline)) { }
+#elif defined(FT_POKETRAINER_ARTICLE_POOLS) && defined(WN_EVENT_UNIT_DTOR_INLINE)
+    // BYTES: the fighter calls the null destructor, its two article builders expand it.
+    ~soEventUnitNull() { }
 #endif
 #elif defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_ARTICLE_BUILDER_CTOR_INLINE) && !defined(WN_POKE_FUSHIGISOU_SEED_UNIT) // the bow units (and the Pokemon seed unit) expand the empty units
     soEventUnitNull();

@@ -1,3 +1,4 @@
+#define SO_EVENT_PRESENTER_LOOKUP_RESULT
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_COLLISION_CTOR_DTOR
 #define SO_GLOW_MODULE_ATTACK_API
@@ -1043,7 +1044,7 @@ bool soCollisionAttackModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAc
         u32 index = -1;
         u32 groupIndex = -1;
         if (acmd->getType() == 21) {
-            extractAnimCmd(acmd, &data, &index, &groupIndex, moduleAccesser);
+            extractAnimCmd(soGeneralFlag<bool>(false), acmd, &data, &index, &groupIndex, moduleAccesser);
         } else {
             fn_27_41244(soGeneralFlag<bool>(false), acmd, &data, &index, &groupIndex, moduleAccesser);
         }
@@ -1056,7 +1057,7 @@ bool soCollisionAttackModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAc
         u32 index = -1;
         u32 groupIndex = -1;
         if (acmd->getType() == 44) {
-            extractAnimCmd(acmd, &data, &index, &groupIndex, moduleAccesser);
+            extractAnimCmd(soGeneralFlag<bool>(false), acmd, &data, &index, &groupIndex, moduleAccesser);
         } else {
             fn_27_41244(soGeneralFlag<bool>(false), acmd, &data, &index, &groupIndex, moduleAccesser);
         }
@@ -1960,7 +1961,7 @@ void fn_27_41244(soGeneralFlag<bool> flag, acAnimCmd* command, soCollisionAttack
     attackData->m_shapeType = 0;
 }
 
-void soCollisionAttackModuleImpl::extractAnimCmd(acAnimCmd* command, soCollisionAttackData* attackData, u32* index, u32* groupIndex, soModuleAccesser* moduleAccesser) {
+void soCollisionAttackModuleImpl::extractAnimCmd(soGeneralFlag<bool> flag, acAnimCmd* command, soCollisionAttackData* attackData, u32* index, u32* groupIndex, soModuleAccesser* moduleAccesser) {
     soArrayContractibleTable<const acCmdArgConv> args = command->getArgList();
     extractAnimCmdArg(soGeneralFlag<bool>(false), moduleAccesser, &args, index, groupIndex, attackData);
     extractAnimCmdArg(soGeneralFlag<bool>(false), moduleAccesser, &args, attackData);

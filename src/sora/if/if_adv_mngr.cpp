@@ -746,22 +746,22 @@ void IfAdvMngr::setBossMoveDispFlag(bool flag) {
 }
 
 // HYPOTHESIS: the second parameter is not read.
-extern "C" bool fn_80107914(IfAdvMngr* mngr, u8 kind, int arg) {
-    if (!mngr->m_gauge) {
+bool IfAdvMngr::addStock(int kind, bool flag) {
+    if (!m_gauge) {
         return false;
     }
-    if (mngr->m_gauge) {
-        mngr->m_gauge->drawStockBase(1);
+    if (m_gauge) {
+        m_gauge->drawStockBase(1);
     }
-    if (++mngr->m_stockNum >= 99) {
+    if (++m_stockNum >= 99) {
         return false;
     }
-    mngr->m_stock[mngr->m_stockNum] = kind;
-    if (mngr->m_gauge) {
-        reinterpret_cast<u8*>(mngr->m_gauge)[0x360] = 1;
+    m_stock[m_stockNum] = kind;
+    if (m_gauge) {
+        m_gauge->m_isStockFaceMoving = true;
     }
-    if (mngr->m_gauge) {
-        fn_8010CA94(mngr->m_gauge, mngr->m_stockNum, mngr->m_stock);
+    if (m_gauge) {
+        fn_8010CA94(m_gauge, m_stockNum, m_stock);
     }
     return true;
 }
@@ -791,66 +791,66 @@ bool IfAdvMngr::addStockSmb() {
 }
 
 // HYPOTHESIS: the first parameter is not read.
-extern "C" int fn_80107A70(IfAdvMngr* mngr, int arg, bool flag) {
+int IfAdvMngr::removeStock(int arg, bool flag) {
     u8 stock[100] = { 0 };
-    if (!mngr->m_gauge) {
+    if (!m_gauge) {
         return 0x3E;
     }
     for (int i = 0; i < 0x10; i++) {
-        if (mngr->unk48_20) {
-            if (++mngr->unk54 == 0x10) {
-                mngr->unk54 = 0;
-                mngr->unk48_20 = false;
+        if (unk48_20) {
+            if (++unk54 == 0x10) {
+                unk54 = 0;
+                unk48_20 = false;
             }
-            float scale = muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(mngr->m_stock[0])) * 10 + 1;
-            if (mngr->m_gauge) {
-                fn_8010CCE0(mngr->m_gauge, scale, mngr->unk54, mngr->m_players[mngr->unk55], mngr->unk56);
+            float scale = muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(m_stock[0])) * 10 + 1;
+            if (m_gauge) {
+                fn_8010CCE0(m_gauge, scale, unk54, m_players[unk55], unk56);
             }
         }
-        if (mngr->unk48_10) {
-            if (++mngr->unk57 == 10) {
-                mngr->unk57 = 0;
-                mngr->unk48_10 = false;
-                if (mngr->m_gauge) {
-                    fn_8010CA94(mngr->m_gauge, mngr->m_stockNum, mngr->m_stock);
+        if (unk48_10) {
+            if (++unk57 == 10) {
+                unk57 = 0;
+                unk48_10 = false;
+                if (m_gauge) {
+                    fn_8010CA94(m_gauge, m_stockNum, m_stock);
                 }
             }
-            if (mngr->unk57 != 0 && mngr->unk57 < 10 && mngr->m_gauge) {
-                mngr->m_gauge->deleteStockSlotFirstIcon();
+            if (unk57 != 0 && unk57 < 10 && m_gauge) {
+                m_gauge->deleteStockSlotFirstIcon();
             }
-            if (mngr->m_gauge) {
-                mngr->m_gauge->drawStockSlotAnime(mngr->unk57);
+            if (m_gauge) {
+                m_gauge->drawStockSlotAnime(unk57);
             }
         }
     }
-    for (int i = 0; i < mngr->m_stockNum; i++) {
-        stock[i] = mngr->m_stock[i + 1];
+    for (int i = 0; i < m_stockNum; i++) {
+        stock[i] = m_stock[i + 1];
     }
-    memset(mngr->m_stock, 0, sizeof(mngr->m_stock));
-    for (int i = 0; i < mngr->m_stockNum; i++) {
-        mngr->m_stock[i] = stock[i];
+    memset(m_stock, 0, sizeof(m_stock));
+    for (int i = 0; i < m_stockNum; i++) {
+        m_stock[i] = stock[i];
     }
-    if (mngr->m_stockNum >= 0 && flag) {
-        mngr->unk48_20 = true;
-        mngr->unk48_10 = true;
+    if (m_stockNum >= 0 && flag) {
+        unk48_20 = true;
+        unk48_10 = true;
     }
-    if (mngr->m_gauge && flag) {
-        reinterpret_cast<u8*>(mngr->m_gauge)[0x360] = 1;
+    if (m_gauge && flag) {
+        m_gauge->m_isStockFaceMoving = true;
     }
     int kind;
-    if (mngr->m_stockNum <= 0) {
+    if (m_stockNum <= 0) {
         kind = 0x3E;
     } else {
-        kind = mngr->m_stock[mngr->m_stockIndex];
+        kind = m_stock[m_stockIndex];
     }
     if (kind != 0x3E) {
-        if (++mngr->m_stockIndex >= 99) {
-            mngr->m_stockIndex = 0;
+        if (++m_stockIndex >= 99) {
+            m_stockIndex = 0;
         }
-        mngr->m_stockNum--;
+        m_stockNum--;
     }
-    if (mngr->m_stockNum == 0 && mngr->m_gauge) {
-        mngr->m_gauge->drawStockBase(0);
+    if (m_stockNum == 0 && m_gauge) {
+        m_gauge->drawStockBase(0);
     }
     return kind;
 }
