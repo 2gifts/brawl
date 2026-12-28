@@ -13113,6 +13113,9 @@ mo_melee/sora_melee/wn/wn_diddy_gun.cpp:
 
 mo_melee/sora_melee/so/so_template_weak_36677C.cpp:
 	.text       start:0x003667BC end:0x003684DC
+	.rodata     start:0x00007B10 end:0x00007B18
+	.data       start:0x000918A0 end:0x00091F00
+	.bss        start:0x00008298 end:0x000082A8
 
 mo_melee/sora_melee/wn/wn_diddy_peanuts_status_uniq_process.cpp:
 	.text       start:0x003684DC end:0x00368968
