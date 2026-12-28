@@ -126,6 +126,9 @@ void muWifiTimeResultTask::createObjResFile(const muWifiTimeResultModel* models,
     }
 }
 
+// MATCH-ONLY: The playback rate precedes the message scales in the literal pool.
+static const float sPlaybackRate[] = {1.0f};
+
 void muWifiTimeResultTask::initMsg() {
     char buffer[10] = {0};
     m_msg = MuMsg::create(3, Heaps::MenuInstance, 0x2B);
@@ -219,7 +222,7 @@ void muWifiTimeResultTask::processDefault() {
         g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_object->m_sceneModel));
         MuObject* object = m_object;
         object->setFrame(0.0f);
-        object->m_modelAnim->setUpdateRate(1.0f);
+        object->m_modelAnim->setUpdateRate(sPlaybackRate[0]);
     }
     MuObject* object = m_object;
     g_gfSceneRoot->layerUpdateFrame(8);
