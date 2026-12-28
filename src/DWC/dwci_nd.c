@@ -53,7 +53,7 @@ int SCGetProductArea(void);
 void NETGetWirelessMacAddress(u8*);
 
 int NHTTPStartup(void* (*)(int, int), void (*)(void*), int);
-void fn_803962D4(void (*)(void));
+void NHTTPCleanupAsync(void (*)(void));
 int NHTTPCreateConnection(const char*, int, void*, int,
                           int (*)(void*, int, NdHttpEvent*), NdHttpParam*);
 int NHTTPStartConnection(int);
@@ -65,13 +65,13 @@ int NHTTPAddHeaderField(int, const char*, const char*);
 int NHTTPAddPostDataAscii(int, const char*, const char*);
 int NHTTPi_strToInt(const char*, int);
 int NHTTPi_intToStr(char*, int);
-int fn_80395E04(int);
-int fn_8039602C(int);
+int NHTTPDeleteConnection(int);
+int NHTTPCancelConnection(int);
 NdHttpParam* fn_80396188(void*);
-int fn_803968E4(void*, const char*, char**);
-int fn_80396A18(int, int);
-int fn_80396D18(int);
-int fn_80396D78(int);
+int NHTTPGetHeaderField(void*, const char*, char**);
+int NHTTPSetVerifyOption(int, int);
+int NHTTPSetRootCADefault(int);
+int NHTTPSetClientCertDefault(int);
 
 void* DWC_Alloc(int, unsigned long);
 void DWC_Free(s32, void*, s32);
@@ -95,9 +95,10 @@ void freeHttpParam(NdHttpParam*);
 int fn_80358490(void*, NdHttpParam*);
 
 // MATCH-ONLY: these constants are read from the original's data labels.
-extern const char lbl_80415720[0x41];
-extern const char lbl_8041577C[13];
-extern const char lbl_8059F518[4];
+static const char lbl_80415720[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-";
+static const char lbl_80415764[] = "Y291bnQ*";
+static const char lbl_80415770[] = "bGlzdA**";
+static const char lbl_8041577C[] = "Y29udGVudHM*";
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss and .sbss of this unit, sizes and order from the
 // original layout.
@@ -111,18 +112,17 @@ char lbl_80534550[0x10] = { 0 };
 char lbl_80534560[0x20] = { 0 };
 OSMutex lbl_80534580 __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_80534598[0x80] __attribute__((aligned(8))) = { 0 };
-int lbl_805A0FF8;
-int lbl_805A0FFC;
-void (*lbl_805A1000)(void);
-int lbl_805A1004;
+int lbl_805A0FF8 = 0;
+int lbl_805A0FFC = 0;
+void (*lbl_805A1000)(void) = 0;
+int lbl_805A1004 = 0;
 unsigned char lbl_805A1008[0x8] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1010[0x8] __attribute__((aligned(4))) = { 0 };
-void* lbl_805A1018;
-void* lbl_805A101C;
-void (*lbl_805A1020)(int, int, int);
-void (*lbl_805A1024)(void*);
-void* (*lbl_805A1028[2])(int, int);
-void* lbl_805A1030[2];
+void* lbl_805A1018 = 0;
+void* lbl_805A101C = 0;
+void (*lbl_805A1020)(int, int, int) = 0;
+void (*lbl_805A1024)(void*) = 0;
+void* (*lbl_805A1028[2])(int, int) = { 0 };
 
 // Function bodies below are taken from https://github.com/jj-link/brawl.
 
@@ -416,7 +416,7 @@ int DWCi_NdStartup(void* (*alloc)(int, int), void (*release)(void*),
         if (country) {
             fn_80356738((s8*)lbl_805A1008, country, 2);
         } else {
-            fn_80356738((s8*)lbl_805A1008, lbl_8059F518, 2);
+            fn_80356738((s8*)lbl_805A1008, "", 2);
         }
         lbl_805A0FF8 = 1;
         return 1;
@@ -460,16 +460,18 @@ void DWCi_NdCleanupAsync(void (*callback)(void)) {
     OSLockMutex(&lbl_805344D8);
     if (connection) {
         NHTTPGetConnectionStatus(connection);
-        if (fn_80395E04(connection) == 0) {
+        if (NHTTPDeleteConnection(connection) == 0) {
             connection = 0;
         }
     }
     OSUnlockMutex(&lbl_805344D8);
-    fn_803962D4(nhttpCleanupCallback);
+    NHTTPCleanupAsync(nhttpCleanupCallback);
 }
 
 void DWCi_NdSetError(int error, int code) {
     switch (error) {
+    case 0:
+        break;
     case 1:
         DWC_Printf(2, "Memory allocation failed.\n");
         DWCi_SetError(9, -31001);
@@ -526,7 +528,7 @@ int DWCi_NdCancelAsync(void) {
         OSLockMutex(&lbl_805344D8);
         conn = lbl_805A1004;
         OSUnlockMutex(&lbl_805344D8);
-        return fn_8039602C(conn) == 0;
+        return NHTTPCancelConnection(conn) == 0;
     }
     OSLockMutex(&lbl_80534580);
     lbl_805A0FFC = 0;
@@ -566,7 +568,7 @@ int req_callback(void* connection, int event, NdHttpEvent* data) {
         int httpStatus;
         if (NHTTPGetConnectionError(connection) == 8) {
             error = 6;
-        } else if (fn_803968E4(connection, "HTTPSTATUSCODE", &status) != 3) {
+        } else if (NHTTPGetHeaderField(connection, "HTTPSTATUSCODE", &status) != 3) {
             error = 3;
         } else {
             httpStatus = NHTTPi_strToInt(status, 3);
@@ -737,7 +739,7 @@ int setupHttp(NdHttpParam** outParam, int* outRequest, const char* action, void*
     if (previous) {
         int busy;
         NHTTPGetConnectionStatus(previous);
-        busy = fn_80395E04(previous) != 0;
+        busy = NHTTPDeleteConnection(previous) != 0;
         if (busy) {
             available = 0;
         }
@@ -760,8 +762,8 @@ int setupHttp(NdHttpParam** outParam, int* outRequest, const char* action, void*
     }
     *outParam = param;
     *outRequest = request;
-    if (fn_80396D18(request) != -1 && fn_80396D78(request) != -1 &&
-        fn_80396A18(request, 2) != -1 &&
+    if (NHTTPSetRootCADefault(request) != -1 && NHTTPSetClientCertDefault(request) != -1 &&
+        NHTTPSetVerifyOption(request, 2) != -1 &&
         NHTTPAddHeaderField(request, "User-Agent", lbl_80534504) != -1 &&
         NHTTPAddPostDataAscii(request, "gamecd", lbl_80534550) != -1 &&
         NHTTPAddPostDataAscii(request, "rhgamecd", lbl_80534528) != -1 &&
@@ -799,7 +801,7 @@ int setupHttp(NdHttpParam** outParam, int* outRequest, const char* action, void*
     OSLockMutex(&lbl_805344D8);
     if (failed) {
         NHTTPGetConnectionStatus(failed);
-        if (!fn_80395E04(failed)) {
+        if (!NHTTPDeleteConnection(failed)) {
             failed = 0;
         }
     }
@@ -817,7 +819,7 @@ int DWCi_NdGetFileListNumAsync(int arg) {
     int request;
     int connection;
     int started;
-    if (!setupHttp(&param, &request, "Y291bnQ*", lbl_80534598, 0x80)) {
+    if (!setupHttp(&param, &request, lbl_80415764, lbl_80534598, 0x80)) {
         return 0;
     }
     param->type = 1;
@@ -886,7 +888,7 @@ int DWCi_NdGetFileListAsync(void* entries, int offset, int count) {
     }
     written = fn_80356738((s8*)countText, digits, countLength);
     countText[written] = 0;
-    if (!setupHttp(&param, &request, "bGlzdA**", buffer, size)) {
+    if (!setupHttp(&param, &request, lbl_80415770, buffer, size)) {
         lbl_805A1024(countText);
         lbl_805A1024(offsetText);
         lbl_805A1024(buffer);
@@ -927,7 +929,7 @@ int DWCi_NdGetFileListAsync(void* entries, int offset, int count) {
     OSLockMutex(&lbl_805344D8);
     if (connection) {
         NHTTPGetConnectionStatus(connection);
-        if (!fn_80395E04(connection)) {
+        if (!NHTTPDeleteConnection(connection)) {
             connection = 0;
         }
     }
@@ -1010,7 +1012,7 @@ failed:
     OSLockMutex(&lbl_805344D8);
     if (connection) {
         NHTTPGetConnectionStatus(connection);
-        if (!fn_80395E04(connection)) {
+        if (!NHTTPDeleteConnection(connection)) {
             connection = 0;
         }
     }
@@ -1041,7 +1043,7 @@ int fn_80358490(void* arg0, NdHttpParam* ctx) {
     unsigned int len;
     Entry* entry;
     memset(ctx->entries, 0, ctx->unk10 * 0xb0);
-    if (fn_803968E4(arg0, "Content-Length", &value) > 0 && value[0] == '0' && value[1] == 0) return 1;
+    if (NHTTPGetHeaderField(arg0, "Content-Length", &value) > 0 && value[0] == '0' && value[1] == 0) return 1;
     size = NHTTPGetBodyBuffer(arg0, &body, &ignored);
     if (size > 0) {
         pos = 0;
@@ -1107,68 +1109,3 @@ reset:
 done:
     return result;
 }
-
-// The DWC_Svl functions below belong to dwc_svl.o in the original link map.
-int DWC_SvlInit(void) {
-    lbl_805A1030[0] = 0;
-    return 1;
-}
-
-void DWC_SvlCleanup(void) {
-    lbl_805A1030[0] = 0;
-}
-
-int fn_8035874C(const char* service, SvlResult* result) {
-    lbl_805A1030[0] = result;
-    return fn_80352260(service, (void*)DWC_Alloc, (void*)DWC_Free);
-}
-
-char lbl_8048E660[] = "[svl] Unknown Error Code:%d\n";
-
-int fn_80358764(void) {
-    SvlResult* result;
-    int error;
-    if (DWCi_Auth_IsFinished()) {
-        if (DWCi_Auth_IsSucceeded()) {
-            result = (SvlResult*)lbl_805A1030[0];
-            if (result != 0) {
-                *result = *fn_80352BE0();
-            }
-            if (strlen(result->token) == 0) {
-                DWCi_SetError(16, -24101);
-                return 4;
-            }
-            return 3;
-        }
-        error = DWCi_Auth_GetErrorCode();
-        switch (error) {
-        case -20100:
-        case -20101:
-        case -20102:
-        case -20103:
-        case -20104:
-        case -20105:
-        case -20106:
-        case -20107:
-        case -20108:
-        case -20109:
-        case -20110:
-            error -= 4000;
-            break;
-        default:
-            if (error <= -20111 && error >= -20999) {
-                error -= 4000;
-            } else if (error <= -23000 && error >= -23999) {
-                error -= 2000;
-            } else {
-                DWC_Printf(0x1000000, lbl_8048E660, error);
-            }
-            break;
-        }
-        DWCi_SetError(16, error);
-        return 4;
-    }
-    DWCi_Auth_ProcessAuthentication();
-    return 2;
-}
-

@@ -3190,6 +3190,7 @@ HBM/HBMBase.cpp:
 	.rodata     start:0x8040E738 end:0x8040E9E8
 	.data       start:0x804852F0 end:0x80485EE0
 	.bss        start:0x80532150 end:0x80532188
+	.sdata      start:0x8059EE58 end:0x8059EF28
 	.sbss       start:0x805A0E80 end:0x805A0E88
 	.sdata2     start:0x805A3AE8 end:0x805A3B68
 

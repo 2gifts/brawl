@@ -545,7 +545,7 @@ config.libs = [
             Object(NonMatching, "DWC/dwc_stats_http.c"),
             Object(Matching, "DWC/dwc_nd.c"),
             Object(Matching, "DWC/dwci_scutil.c"),
-            Object(NonMatching, "DWC/dwci_nd.c"),
+            Object(Matching, "DWC/dwci_nd.c"),
             Object(Matching, "DWC/dwc_svl.c"),
         ],
     },
@@ -682,7 +682,7 @@ config.libs = [
         "cflags": [*cflags_g3d, "-lang c++", "-i include/ogws/nw4r", "-i include/ogws/homebuttonMiniLib"],
         "host": False,
         "objects": [
-            Object(NonMatching, "HBM/HBMBase.cpp"),
+            Object(Matching, "HBM/HBMBase.cpp"),
             Object(Matching, "HBM/HBMAnmController.cpp"),
             Object(Matching, "HBM/HBMFrameController.cpp"),
             Object(Matching, "HBM/HBMGUIManager.cpp"),
