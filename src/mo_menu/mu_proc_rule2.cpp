@@ -118,6 +118,10 @@ inline void muProcRule2::setMessage() {
     m_panel->setMsg(msg, 1, 0);
 }
 
+static inline void setRulePriority(MuObject* object, int priority) {
+    object->m_scnMdl->SetPriorityDrawOpa(priority);
+    object->m_scnMdl->SetPriorityDrawXlu(priority);
+}
 void muProcRule2::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     u8* setting = getRuleBytes();
@@ -181,11 +185,7 @@ void muProcRule2::init(nw4r::g3d::ScnGroup* group, int from) {
         setAnimFrame(i, 1.0f, 2);
         if (m_cursor == 0) {
             setAnimFrame(i, 1.0f, 0x10);
-            MuObject* object;
-            int priority = m_priority + 7;
-            object = m_objs[i];
-            object->m_scnMdl->SetPriorityDrawOpa(priority);
-            object->m_scnMdl->SetPriorityDrawXlu(priority);
+            setRulePriority(m_objs[i], m_priority + 7);
         } else {
             setAnimFrame(i, 0.0f, 0x10);
         }
@@ -197,11 +197,7 @@ void muProcRule2::init(nw4r::g3d::ScnGroup* group, int from) {
     for (int i = 0; i < Entry_Count; i++) {
         if (i == m_cursor) {
             m_objs[0x12 + i]->setAnimName(&sAnims[i][0], true);
-            MuObject* object;
-            int priority = m_priority + 5;
-            object = m_objs[0x12 + i];
-            object->m_scnMdl->SetPriorityDrawOpa(priority);
-            object->m_scnMdl->SetPriorityDrawXlu(priority);
+            setRulePriority(m_objs[0x12 + i], m_priority + 5);
         } else {
             m_objs[0x12 + i]->setAnimName(&sAnims[i][1], true);
         }
