@@ -4938,15 +4938,17 @@ int muAdvSealWinNotice::input(u32 held, u32 trigger) {
 }
 
 muAdvSealTexMgr::muAdvSealTexMgr() {
-    for (int i = 0; i < 65; i++) {
-        Entry* e = m_entries;
-        e += i;
-        m_entries[i].m_index = i;
-        m_entries[i].m_refCount = 0;
-        m_entries[i].m_key = NULL;
-        m_entries[i].m_prev = e - 1;
-        m_entries[i].m_next = e + 1;
-        m_entries[i].m_tex = NULL;
+    int i;
+    Entry* e;
+    for (i = 0; i < 65; i++) {
+m_entries[i].m_index = i;
+ m_entries[i].m_refCount = 0;
+ m_entries[i].m_key = NULL;
+e = m_entries;
+ e += i;
+ m_entries[i].m_prev = e - 1;
+ m_entries[i].m_next = e + 1;
+ m_entries[i].m_tex = NULL;
     }
     m_entries[0].m_prev = NULL;
     m_entries[64].m_next = NULL;

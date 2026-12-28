@@ -26,23 +26,22 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
     float o0, o1, o2, o3, o4, o5;
     switch (*(s8*)(self + 0x08)) {
     case 1: {
+        float g, r, in10, lo, v, hi, a, d, c, t;
         const float* p = *(const float* const*)(in + 0x04);
-        float a = hkMotorLdF(in, 0x14);
-        float d = a * hkMotorLdF(self, 0x1c);
-        float t = hkMotorLdF(self, 0x20) * p[3];
-        float v = d * p[3];
+        a = hkMotorLdF(in, 0x14);
+        v = a * hkMotorLdF(self, 0x1c) * p[3];
+        t = hkMotorLdF(self, 0x20) * p[3];
         d = a - v;
-        float in10 = hkMotorLdF(in, 0x10);
+        in10 = hkMotorLdF(in, 0x10);
         if (hkMotorAbs(d) > t) {
             v += (d > 0.0f ? t : -t);
         } else {
             v = a;
         }
-        float c = hkMotorLdF(in, 0x0C);
-        float g = hkMotorAbs(a);
-        float hi = g - c;
-        float lo = -g - c;
-        float r;
+        c = hkMotorLdF(in, 0x0C);
+        g = hkMotorAbs(a);
+        hi = g - c;
+        lo = -g - c;
         if (v < lo) {
             r = lo;
         } else if (v > hi) {

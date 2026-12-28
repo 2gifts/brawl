@@ -1,4 +1,5 @@
 #define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
+#define SO_INSTANCE_MANAGER_FIXED_DTOR_DECLARED // MATCH-ONLY: see so_instance_manager.h.
 #define SO_INSTANCE_UNIT_PTR_DTOR
 #define SO_TEMPLATE_WEAK_8FA24
 #include <so/event/so_event_system.h>
@@ -13,8 +14,6 @@ template <class T, class U>
 soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
 
 // The registry of the event managers: the fighters, items and stage objects add theirs and look the others up by id.
-// TODO: getInstance is 96%: in the inlined manager constructor the original keeps the simple manager's table in r6
-// and stores it after the other tables are loaded; ours loads it first, into r3.
 soEventSystem* soEventSystem::getInstance() {
     static soEventSystem instance;
     return &instance;

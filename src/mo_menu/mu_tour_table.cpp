@@ -401,7 +401,8 @@ void muTourTable::resetTablePos(bool apply) {
 
 // Moves the table a bit to where it should be (see moveTable), and returns true when it is there.
 static inline float absFloat(float v) {
-    return static_cast<float>(fabs(v));
+    double a = __fabs(v);
+    return a;
 }
 
 bool muTourTable::calcTablePos() {
