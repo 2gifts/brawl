@@ -228,9 +228,9 @@ bool grYakumono::isSubFighter(const int* unk1) {
 }
 
 int grYakumono::getPlayerNumber(grCollStatus* collStatus) {
-    int taskId = gfTask::getTask(collStatus->m_taskId)->m_taskId;
+    gfTask* task = gfTask::getTask(collStatus->m_taskId);
     ftManager* manager = ftManager::getInstance();
-    int entryId = manager->getEntryIdFromTaskId(taskId, NULL);
+    int entryId = manager->getEntryIdFromTaskId(task->m_taskId, NULL);
     if (entryId == -1) {
         return -1;
     }

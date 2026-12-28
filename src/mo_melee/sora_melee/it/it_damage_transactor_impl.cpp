@@ -86,6 +86,7 @@ bool itDamageTransactorImpl::isSpeedDamage(soModuleAccesser* moduleAccesser) {
 // ground normal, no direction) goes to damageItem without telling the item.
 // TODO(wave10): 68%. The original keeps this/accesser/damage/log/hit stop in r26-r30 in that order and the facing in f31, the frame in f30; the flag bit stores group differently.
 void itDamageTransactorImpl::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
+    float lr;
     float frame = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
     int level = soDamageUtilActor::getDamageLevel(moduleAccesser, frame);
     moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, const_cast<soCollisionAttackData*>(&damage->m_attackData));
@@ -96,7 +97,7 @@ void itDamageTransactorImpl::setupDamageStatusNoReaction(soModuleAccesser* modul
     if (moduleAccesser->getSituationModule().getKind() == 0) {
         moduleAccesser->getDamageModule().clearAttackerInfo();
     }
-    float lr = damage->m_lr;
+    lr = damage->m_lr;
     Vec2f speed;
     Vec2f groundNormalCopy;
     Vec2f groundNormal;
