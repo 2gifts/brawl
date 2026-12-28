@@ -116,7 +116,7 @@ public:
     virtual void notifyLostGround(soModuleAccesser*);
 
     virtual bool isObserv(char unk1);
-#if defined(FT_FIGHTER_ANIMCMD_LONG) || defined(YK_STAGE_FULL)
+#if (defined(FT_FIGHTER_ANIMCMD_LONG) || defined(YK_STAGE_FULL)) && !defined(WN_EM_SIMPLE_UNIT)
     // HYPOTHESIS: the fighter override serves this slot and soAnimCmdEventObserver's (long) with one function (thunk at -0x48).
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
 #else

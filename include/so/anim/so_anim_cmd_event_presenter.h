@@ -36,7 +36,7 @@ public:
 // type for it everywhere; our headers still say int (WN_ARTICLE_ANIMCMD_INT units) or s32 (int and long give the same
 // code, only the mangled names differ). The s32 declarations of the classes em/enemy.h embeds use soAnimCmdEventS32,
 // which is s32 except in a pure-observer unit, so no other unit's names change.
-#ifdef SO_ANIM_CMD_EVENT_OBSERVER_PURE
+#if defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(WN_EM_SIMPLE_UNIT)
 typedef int soAnimCmdEventS32;
 #else
 typedef s32 soAnimCmdEventS32;

@@ -12780,6 +12780,7 @@ CC008000:WGPIPE
 80497EC8:mLoadingTexture__Q22ms10CharWriter
 8049DC00:g_thpObject
 8049E01C:g_MuMsgFontMngr
+8049E550:s_list__Q27utility27AutoList<Q27utility6Loader>
 8049E57C:g_grCollisionList
 8049EA40:g_NtReport
 8049EB50:s_ReportMutex__8NtReport
@@ -47438,7 +47439,7 @@ CC008000:WGPIPE
 41,1,33544:setDamage__10wnemSimpleFf
 41,1,33578:notifyEventCollisionSearchCheck__10wnemSimpleFv
 41,1,33580:notifyEventCollisionSearch__10wnemSimpleFP14soCollisionLogP16soModuleAccesser
-41,1,33624:notifyEventAnimCmd__10wnemSimpleFP9acAnimCmdP16soModuleAccesserl
+41,1,33624:notifyEventAnimCmd__10wnemSimpleFP9acAnimCmdP16soModuleAccesseri
 41,1,336FC:isObserv__6WeaponFc
 41,1,33718:OnDead__10wnemSimpleFv
 41,1,33A3C:reqCommonEffect__10wnemSimpleFl

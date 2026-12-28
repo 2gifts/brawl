@@ -4452,8 +4452,11 @@ mo_melee/sora_melee/so/so_array_vector_thunks_53soInstanceUnitFullProperty_P22ft
 mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_ftOutsideEventObserver_8.cpp:
 	.text       start:0x0010F488 end:0x0010F4A0
 
+mo_melee/sora_melee/ft/ft_manager_thunks_10F4A0.cpp:
+	.text       start:0x0010F4A0 end:0x0010F4E0
+
 mo_melee/sora_melee/ft/ft_manager_part2.cpp:
-	.text       start:0x0010F4A0 end:0x0010FB1C
+	.text       start:0x0010F4E0 end:0x0010FB1C
 
 mo_melee/sora_melee/ft/ft_audience_manager.cpp:
 	.text       start:0x0010FB1C end:0x0010FC94
@@ -11414,6 +11417,9 @@ mo_melee/sora_melee/so/so_array_vector_accessors_soAreaContactLog_8.cpp:
 mo_melee/sora_melee/so/so_array_vector_thunks_16soAreaContactLog_8.cpp:
 	.text       start:0x00268AB0 end:0x00268AD8
 
+mo_melee/sora_melee/gr/gr_yakumono_thunks_268AD8.cpp:
+	.text       start:0x00268AD8 end:0x00268B18
+
 mo_melee/sora_melee/gr/gr_yakumono_punch_slider.cpp:
 	.text       start:0x00268B18 end:0x00269C40
 	.rodata     start:0x000042E8 end:0x00004328
@@ -13398,6 +13404,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_16soModelNodeSetUp_4.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_thunks_16soCollisionGroup_7.cpp:
 	.text       start:0x00395914 end:0x0039593C
+
+mo_melee/sora_melee/wn/wn_poke_trainer_final_thunks_39593C.cpp:
+	.text       start:0x0039593C end:0x00395984
 
 mo_melee/sora_melee/ft/ft_dedede_transactor.cpp:
 	.text       start:0x00395984 end:0x003960B0

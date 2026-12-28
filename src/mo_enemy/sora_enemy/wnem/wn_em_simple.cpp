@@ -9,7 +9,7 @@
 #define GF_GAMEFRAME_COUNTER_INLINE_CTOR // the counters' constructor is a weak copy of this unit
 #define SO_ANIM_CMD_INTERPRET_CMD1_FRAME_LAST
 #define SO_ANIM_CMD_RESET_INTERPRETER2_FRAME_LAST
-#define WN_WEAPON_ANIMCMD_LONG
+#define WN_ARTICLE_ANIMCMD_INT
 #define IP_NULL_INPUT_CONT_NO
 #define SO_ARTICLE_DTOR_INLINE // the holder emits the article base destructor as a weak copy
 #define WN_WEAPON_BUILDER
@@ -1276,7 +1276,7 @@ void wnemSimple::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModul
     }
 }
 
-bool wnemSimple::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* moduleAccesser, s32 unk3) {
+bool wnemSimple::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3) {
     if (Weapon::notifyEventAnimCmd(animCmd, moduleAccesser, unk3)) {
         return true;
     }
