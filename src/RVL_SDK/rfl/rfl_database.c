@@ -531,12 +531,12 @@ int RFLiGetCharInfo(RFLiCharInfo* info, u16 index) {
     convertRaw2InfoCore_(raw, info);
     memcpy(info->personal.creator, raw->creatorName, sizeof(raw->creatorName));
     // MATCH-ONLY: keeps the zero in a register across the check, as the original does (terminator and result share it)
-    term = 0;
-    info->personal.creator[10] = term;
-    if (!fn_803D5B90(info)) {
-        term = 7;
+    info->personal.creator[10] = 0;
+    term = info->personal.creator[10];
+    if (fn_803D5B90(info)) {
+        return term;
     }
-    return term;
+    return 7;
 }
 
 BOOL RFLIsAvailableOfficialData(u32 index) {

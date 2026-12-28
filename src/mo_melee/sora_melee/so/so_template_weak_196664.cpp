@@ -78,27 +78,25 @@ void ftAbnormalModuleImpl::update() {
     }
     if (randf() < m_rate) {
         int situation = m_moduleAccesser->getSituationModule().getKind();
-        int sleepWeight = m_param1.m_weights.m_weights[0];
-        int dizzyWeight = m_param1.m_weights.m_weights[1];
-        int appealWeight = m_param1.m_weights.m_weights[2];
-        int flowerWeight = m_param1.m_weights.m_weights[3];
-        int damageWeight = m_param1.m_weights.m_weights[4];
-        int slowWeight = m_param1.m_weights.m_weights[5];
+        int weights[6];
+        for (int i = 0; i < 6; i++) {
+            weights[i] = m_param1.m_weights.m_weights[i];
+        }
         switch (situation) {
         case Situation_Ground:
             break;
         case Situation_Air:
-            appealWeight = 0;
-            sleepWeight = 0;
+            weights[2] = 0;
+            weights[0] = 0;
             break;
         case 1:
         case 3:
         case 4:
         case 5:
         case 6:
-            appealWeight = 0;
-            dizzyWeight = 0;
-            sleepWeight = 0;
+            weights[2] = 0;
+            weights[1] = 0;
+            weights[0] = 0;
             break;
         }
         switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
@@ -124,44 +122,26 @@ void ftAbnormalModuleImpl::update() {
         case 24:
             break;
         default:
-            appealWeight = 0;
-            dizzyWeight = 0;
-            sleepWeight = 0;
+            weights[2] = 0;
+            weights[1] = 0;
+            weights[0] = 0;
             break;
         }
         int total = 0;
-        total += sleepWeight;
-        total += dizzyWeight;
-        total += appealWeight;
-        total += flowerWeight;
-        total += damageWeight;
-        total += slowWeight;
+        for (int i = 0; i < 6; i++) {
+            total += weights[i];
+        }
         if (total > 0) {
             int roll = randi(total);
-            int action = 0;
-            if (roll >= sleepWeight) {
-                int sum = sleepWeight;
-                action = 1;
-                if (roll >= sum + dizzyWeight) {
-                    sum += dizzyWeight;
-                    action = 2;
-                    if (roll >= sum + appealWeight) {
-                        sum += appealWeight;
-                        action = 3;
-                        if (roll >= sum + flowerWeight) {
-                            sum += flowerWeight;
-                            action = 4;
-                            if (roll >= sum + damageWeight) {
-                                sum += damageWeight;
-                                action = 5;
-                                if (roll >= sum + slowWeight) {
-                                    action = 6;
-                                }
-                            }
-                        }
-                    }
+            int sum = 0;
+            int action;
+            for (action = 0; action < 6; action++) {
+                if (roll < sum + weights[action]) {
+                    break;
                 }
+                sum += weights[action];
             }
+
             switch (action) {
             case 0:
                 m_moduleAccesser->getStatusModule().changeStatusRequest(Fighter::Status::Damage_Song_Start, m_moduleAccesser);
@@ -180,7 +160,7 @@ void ftAbnormalModuleImpl::update() {
                 m_moduleAccesser->getWorkManageModule().offFlag(0x2200000E);
                 break;
             case 3:
-                dynamic_cast<Fighter*>(&m_moduleAccesser->getStageObject())->setFlower(true, m_param1.m_14, 0.0f, false, false);
+                dynamic_cast<Fighter&>(m_moduleAccesser->getStageObject()).setFlower(true, m_param1.m_14, 0.0f, false, false);
                 break;
             case 4:
                 m_moduleAccesser->getDamageModule().addDamage(m_param1.m_10, 0);

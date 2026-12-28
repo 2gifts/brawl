@@ -140,6 +140,8 @@ void gfArchive::createEntryArrayAll(gfArchiveFileHeader* header, void* heap) {
     m_entries = first;
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 void gfArchive::setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* header) {
     gfArchiveNode* node = static_cast<gfArchiveNode*>(header->getDataChunk());
     u32 count = header->m_nodeCount;
@@ -153,8 +155,9 @@ void gfArchive::setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* head
         void* data = node + 1;
         info.m_data = data;
         info.m_size = node->m_size;
-        if (node->m_refIndex != 0xFFFF) {
-            gfArchiveEntry* source = &array->unk8[node->m_refIndex];
+        u16 refIndex = node->m_refIndex;
+        if (refIndex != 0xFFFF) {
+            gfArchiveEntry* source = &array->unk8[refIndex];
             info.m_size = source->unkC;
             info.m_data = source->unk8;
         }
@@ -175,6 +178,7 @@ void gfArchive::setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* head
     }
 }
 
+#pragma pop
 bool gfArchive::isExistEffect() {
     int index = 0;
     u32 resourceId;
