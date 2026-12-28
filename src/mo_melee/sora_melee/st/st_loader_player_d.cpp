@@ -562,6 +562,18 @@ void stLoaderPlayer::processBegin() {
 }
 
 // TODO: clean up - placeholder fn_ name; makes the ftManager entry of the player and sets up its owner from the init data.
+static inline int getColor(gmPlayerInitData* watchData) {
+    int color = (u8)watchData->m_colorFileNo;
+    if (watchData->m_0x1D_4) {
+        color = 0xc;
+    } else if (watchData->m_0x1D_3) {
+        color = 0xd;
+    }
+    if (watchData->m_isSpycloak) {
+        color |= 0x80;
+    }
+    return color;
+}
 void stLoaderPlayer::fn_27_23BC0C() {
     float lr = 1.0f;
     int operationType = 2;
@@ -594,16 +606,7 @@ void stLoaderPlayer::fn_27_23BC0C() {
             controllerNo = m_playerId | 0x10;
         }
     }
-    gmPlayerInitData* watchData = getWatchPlayerInitData();
-    int color = (u8)watchData->m_colorFileNo;
-    if (((u8)watchData->_0x1D[0] >> 4) & 1) {
-        color = 0xc;
-    } else if (((u8)watchData->_0x1D[0] >> 3) & 1) {
-        color = 0xd;
-    }
-    if (watchData->m_isSpycloak) {
-        color |= 0x80;
-    }
+    int color = getColor(getWatchPlayerInitData());
     _0x5b[1] = color;
     fn_27_109760_Arg arg(m_playerId, m_playerId, controllerNo, color, unk21, team, operationType, initData->m_characterKind,
                          initData->m_cpuType, m_56, m_mode, m_slotId);
@@ -792,6 +795,7 @@ void stLoaderPlayer::fn_27_23BC0C() {
 }
 
 // HYPOTHESIS: picks the start point (the pose place) of a player on the result screen from the ranks and the teams.
+#pragma opt_loop_invariants off
 void stLoaderPlayer::entryEntityResult() {
     if (isLoad()) {
         if (m_entryId == -1) {
@@ -969,6 +973,7 @@ void stLoaderPlayer::entryEntityResult() {
         stLoader::entryEntity();
     }
 }
+#pragma opt_loop_invariants reset
 
 void stLoaderPlayer::entryEntityRebirth() {
     gmPlayerInitData* initData = getWatchPlayerInitData();

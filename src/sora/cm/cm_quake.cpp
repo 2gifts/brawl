@@ -109,12 +109,13 @@ void cmQuake::reqQuake(Amplitude amplitude, Vec3f* offset) {
 // cmQuake's per-frame update (no name in the map; src/sora/cm/cm_camera_controller.cpp calls it by this stand-in name):
 // moves the requests of this frame to the history, then plays the longest requested amplitude from its animation.
 // TODO(wave10): 89.6%, the frame wrap picks other float registers.
+struct QReq { struct { u32 a; u32 b; } pos; u32 unk8; u32 unkC; };
+struct QBlock { char pad[44]; QReq current[16]; QReq history[16]; };
 extern "C" void fn_8009D744(cmQuake* self, float delta) {
     // BYTES: the history array directly follows the current one; the original walks both off one pointer.
-    cmQuake::Request* current = self->unk2C;
-    for (int index = 0; index < 16; ++index, ++current) {
-        current[16] = *current;
-        current->unkC = 0;
+    for (int index = 0; index < 16; ++index) {
+        reinterpret_cast<QBlock*>(self)->history[index] = reinterpret_cast<QBlock*>(self)->current[index];
+        reinterpret_cast<QBlock*>(self)->current[index].unkC = 0;
     }
     u32 requested = self->unk270 & 0x1F;
     if (requested == 0) {
@@ -145,9 +146,10 @@ extern "C" void fn_8009D744(cmQuake* self, float delta) {
     }
     if (requested & 1) {
         self->unk26C += delta;
+        float limit = self->unk244[0];
         float loop = self->unk26C;
-        if (loop >= self->unk244[0]) {
-            loop -= self->unk244[0];
+        if (loop >= limit) {
+            loop -= limit;
         }
         self->unk26C = loop;
     }
