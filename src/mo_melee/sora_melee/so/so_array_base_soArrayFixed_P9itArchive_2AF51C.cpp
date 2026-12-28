@@ -6,8 +6,16 @@ class itArchive;
 typedef itArchive* VelaElm;
 typedef soArrayList<VelaElm, 128> VelaList;
 
-// MATCH-ONLY: constructing/deleting the list forces its base-class members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaList(); }
-void vela_del(VelaList* p) { delete p; }
-#pragma dont_inline reset
+// This unit holds only the members defined below. The stand-in classes give the compiler the class shape
+// it needs for them, so nothing else is emitted here.
+template <>
+class soArrayFixed<VelaElm> {
+public:
+    virtual void unitKey();
+    virtual void entry1();
+    virtual void entry2();
+    virtual s32 size() const;
+    bool isEmpty() const;
+};
+
+bool soArrayFixed<VelaElm>::isEmpty() const { return this->size() == 0; }
