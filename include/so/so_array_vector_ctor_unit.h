@@ -44,3 +44,7 @@ struct soArrayVectorCtorUnitCalc {
         soArrayVector(s32 size, const T& element, s32);                                              \
         virtual ~soArrayVector();                                                                    \
     }
+
+// The calculator part of a stand-in vector, as the shared calculator expects it.
+#define SO_ARRAY_VECTOR_CTOR_UNIT_CALC(self) \
+    reinterpret_cast<soArrayVectorCalcInterface&>(static_cast<soArrayVectorCtorUnitCalc&>(self))

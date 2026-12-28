@@ -1,15 +1,10 @@
 #pragma force_active off
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <so/templates/so_array_value_soArticleEventObserver.h>
-#include <new>
 
 typedef soArticleEventObserver VelaElm;
-typedef soArrayVector<VelaElm, 25> VelaVec;
+SO_ARRAY_VECTOR_CTOR_UNIT(VelaElm, 25);
 
-// MATCH-ONLY: constructing the vector forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaVec(); }
-void vela_b(void* p) { new (p) VelaVec(1, 0); }
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 25>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(SO_ARRAY_VECTOR_CTOR_UNIT_CALC(*this), size, 25);
+}
