@@ -24,6 +24,11 @@
 #define FT_REL_LINK_EXTERN
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
+#include <it/it_gen_archive.h>
+
+static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
+static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
+
 #include <wn/wn_module_accesser_builder.h>
 #include <em/em_weapon_manager.h>
 #include <em/wnem/wn_em_report.h>
@@ -50,7 +55,6 @@
 #include <wn/wn_em_simple.h>
 #include <wn/wn_em_sw_holder.h>
 #include <so/article/so_article_mediator.h>
-#include <it/it_gen_archive.h>
 #include <wn/wn_module_accesser_build_data.h>
 #include <em/wnem/wn_em_heap_module_impl.h>
 #include <so/so_singleton_concrete.h>
@@ -437,9 +441,6 @@ struct soArticleConstructInfo {
     operator const wnArticleBuildInfo&() const { return reinterpret_cast<const wnArticleBuildInfo&>(*this); }
 };
 
-static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
-static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
-static u8 s_genSheetKindPad[0x18];
 static soKindInfo s_kindInfo(2, 0);
 
 #pragma auto_inline off
