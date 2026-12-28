@@ -337,3 +337,9 @@ int muAdvDifficultyTask::mainStepSelectedMain(muAdvDifficultyTask* task) {
     }
     return task->m_step;
 }
+
+// BYTES: the original object ends its .rodata with the words 2 and 1 that nothing refers to. They are
+// two separate 4-byte objects: an 8-byte array would be aligned to 8 and land 4 bytes later.
+// HYPOTHESIS: unused constants for the two results set by mainStepSelectedMain; the real names are unknown.
+extern const int g_muAdvDifficultyUnused2 = 2;
+extern const int g_muAdvDifficultyUnused1 = 1;

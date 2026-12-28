@@ -44408,6 +44408,10 @@ CC008000:WGPIPE
 // .dtors
 32,3,0:_dtors
 
+// .rodata
+32,4,5C:g_muAdvDifficultyUnused2
+32,4,60:g_muAdvDifficultyUnused1
+
 // .data
 32,5,F0:__vt__19muAdvDifficultyTask
 32,5,178:__RTTI__19muAdvDifficultyTask
