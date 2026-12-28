@@ -64,24 +64,25 @@ void scQMSetting::start() {
     }
 }
 
-static inline void qmFill(int* order, scQMTournament* d) {
-    int count = d->m_count;
+static inline void qmFill(int* order, int count) {
+    int* p = order;
     for (int i = 0; i < count; i++) {
         int r;
         do {
             r = randi(count);
-        } while (order[r] != -1);
-        order[r] = i;
+        } while (p[r] != -1);
+        p[r] = i;
     }
 }
 static inline void qmShuffle(scQMTournament* data) {
     int order[16];
     int i;
+    int count = data->m_count;
     for (i = 0; i < 16; i++) {
         data->m_seats[i].m_order = -1;
         order[i] = -1;
     }
-    qmFill(order, data);
+    qmFill(order, count);
     int* next;
     scQMSeat* seat = data->m_seats;
     next = order;

@@ -580,10 +580,10 @@ void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const w
     *str2 = NULL;
     *wstr1 = NULL;
     *wstr2 = NULL;
-    int i;
     int count = 0;
     ftManager* manager = g_ftManager;
     Fighter** cursor = fighters;
+    int i;
     for (i = 0; i < 4; i++) {
         int entryId = manager->getEntryId(i);
         if (manager->isValidEntryId(entryId)) {

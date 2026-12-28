@@ -1764,6 +1764,11 @@ void IfPlayer::damageRumblePost(IfPlayer* player) {
 }
 
 // State 2: the damage digits (object 2 and the 18 pieces from object 6 on) fly apart.
+static inline void setDigitsPos(IfPlayer* player) {
+    for (int i = 0; i < 4; i++) {
+        player->m_objects[2 + i]->setTrans(digitPos(player, i));
+    }
+}
 void IfPlayer::damageBurstInit(IfPlayer* player, int prevState) {
     Vec3f zero(0.0f, 0.0f, 0.0f);
     IfPlayerBurstPiece* pieces = reinterpret_cast<IfPlayerBurstPiece*>(&player->unk12C);
@@ -1772,15 +1777,9 @@ void IfPlayer::damageBurstInit(IfPlayer* player, int prevState) {
         pieces[i].m_velX = 2.0f * lbl_805A0420.randf() - 1.0f;
         pieces[i].m_velY = 2.1f * lbl_805A0420.randf();
     }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-    }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->setFrameNode(0.0f);
-    }
-    for (int i = 0; i < 4; i++) {
-        player->m_objects[2 + i]->setTrans(digitPos(player, i));
-    }
+    ifSetRate(player->m_objects, 0.0f);
+    ifSetFrame(player->m_objects, 0.0f);
+    setDigitsPos(player);
     player->unk1C = player->unk18;
     player->dispDamageHP(player->unk18, 1, 1);
     for (int i = 6; i < 24; i++) {

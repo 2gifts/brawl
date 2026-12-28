@@ -1534,23 +1534,27 @@ static inline bool forceBindInfo(ResTexPlttInfo info, ResTexObj texObj, const Re
 
         if (nameLen == name.GetLength() && std::strcmp(name.GetName(), pName) == 0 && (!info.IsCIFmt() || tex.IsCIFmt())) {
             info.BindTex_(tex, texObj);
-            return true;
+        } else {
+            return false;
         }
-        return false;
     }
     return true;
+}
+static inline u32 forceBindAll(ResMat* mat, const ResTex tex, const char* pName, u32 nameLen, u32 num) {
+    u32 i;
+    u32 bindNum = 0;
+    for (i = 0; i < num; i++) {
+        if (forceBindInfo(mat->GetResTexPlttInfo(i), mat->GetResTexObj(), tex, pName, nameLen)) {
+            bindNum++;
+        }
+    }
+    return bindNum;
 }
 bool ResMat::ForceBindTex(const ResTex tex, const char* pName) {
     u32 nameLen = std::strlen(pName);
     ResTex bindTex = tex;
-    u32 bindNum = 0;
     u32 texPlttInfoNum = GetNumResTexPlttInfo();
-    for (u32 i = 0; i < texPlttInfoNum; i++) {
-        if (forceBindInfo(GetResTexPlttInfo(i), GetResTexObj(), bindTex, pName, nameLen)) {
-            bindNum++;
-        }
-    }
-
+    u32 bindNum = forceBindAll(this, bindTex, pName, nameLen, texPlttInfoNum);
     return bindNum == texPlttInfoNum;
 }
 
