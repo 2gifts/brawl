@@ -81,7 +81,7 @@ static inline u32 pictClamp(u32 v, u32 lo, u32 hi) {
     return (v < hi) ? v : hi;
 }
 
-static inline int pictRandi(int n) {
+static inline int pictRandi(u32 n) {
     return static_cast<int>(static_cast<float>(n) * randf());
 }
 
@@ -106,7 +106,7 @@ void grPictchatBg::updateMessage(float deltaFrame) {
     if (melee == NULL) {
         return;
     }
-    u32 player = m_charIndex;
+    u8 player = m_charIndex;
     if (player == 0xFF) {
         u8 players[8];
         u8 count = 0;
@@ -126,9 +126,10 @@ void grPictchatBg::updateMessage(float deltaFrame) {
         int picked = pictRandi(count);
         m_charIndex = picked;
         u8 last = pictClamp(static_cast<u8>(picked), 0, static_cast<u8>(count - 1));
-        player = players[last];
-        m_charIndex = player;
-        if (melee->m_playersInitData[player].m_state == 3) {
+        u32 next = players[last];
+        player = next;
+        m_charIndex = next;
+        if (melee->m_playersInitData[next].m_state == 3) {
             return;
         }
     }

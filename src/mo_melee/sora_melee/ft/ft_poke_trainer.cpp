@@ -576,13 +576,16 @@ void ftPokeTrainer::processUpdate() {
         acc->getWorkManageModule().countDownInt(0x10000045, 0);
         acc->getWorkManageModule().countDownInt(0x10000046, 0);
         m_entryEventPresenter.notifyEventPokemonTrainerUpdate();
+        int effectHandle;
         soModuleAccesser* acc2 = m_moduleAccesser;
-        int effectHandle = acc2->getWorkManageModule().getInt(Work_Int_TrainerEffect);
+        effectHandle = acc2->getWorkManageModule().getInt(Work_Int_TrainerEffect);
         if (effectHandle != 0) {
             Vec3f follow;
             Vec3f pos = acc2->getPostureModule().getPos();
-            Vec2f diff(pos.m_x - m_advFollowPos.m_x, (10.0f + pos.m_y) - m_advFollowPos.m_y);
-            if (diff.m_y * diff.m_y + diff.m_x * diff.m_x < 25.0f) {
+            float dy = (10.0f + pos.m_y) - m_advFollowPos.m_y;
+            float dx = pos.m_x - m_advFollowPos.m_x;
+            Vec2f diff(dx, dy);
+            if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 25.0f) {
                 soModuleAccesser* acc3 = m_moduleAccesser;
                 int handle = acc3->getWorkManageModule().getInt(Work_Int_TrainerEffect);
                 if (handle != 0) {
@@ -607,13 +610,14 @@ void ftPokeTrainer::processUpdate() {
                 zero.pos.m_x = 0.0f;
                 zero.pos.m_y = 0.0f;
                 zero.pos.m_z = 0.0f;
-                acc3->getEffectModule().req(static_cast<EfID>(0x1030039), 0x12E, &zero.pos, &zero.rot, 1.0f, &zero.posRange, &zero.rotRange, false, 0);
-                acc3->getVisibilityModule().setWhole(true);
-                m_wandering.setDirectionTarget(acc3);
+                acc2->getEffectModule().req(static_cast<EfID>(0x1030039), 0x12E, &zero.pos, &zero.rot, 1.0f, &zero.posRange, &zero.rotRange, false, 0);
+                acc2->getVisibilityModule().setWhole(true);
+                m_wandering.setDirectionTarget(acc2);
             } else {
-                follow.m_z = pos.m_z;
+                float z = pos.m_z;
                 float y = m_advFollowPos.m_y + 0.1f * diff.m_y;
                 float x = m_advFollowPos.m_x + 0.1f * diff.m_x;
+                follow.m_z = z;
                 follow.m_y = y;
                 follow.m_x = x;
                 m_advFollowPos.m_x = x;
