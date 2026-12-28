@@ -14145,11 +14145,17 @@ CC008000:WGPIPE
 2,1,1528:calcCamera__13tyFigListTaskFv
 2,1,2628:__dt__13tyFigListTaskFv
 2,1,28A4:initMdlData__13tyFigListTaskFv
+2,1,2FA0:__ct__15tyFigListFigureFP8MuObject
+2,1,300C:__dt__Q34nw4r3g3d18ICalcWorldCallbackFv
+2,1,304C:__dt__16tyFigRotCallbackFv
 2,1,31F0:updateText__15tyFigListFigureFScScb
 2,1,37E0:updateCamera__15tyFigListFigureFP5Vec3fP5Vec3fbb
 2,1,3BC0:__dt__15tyFigListFigureFv
 2,1,3C80:setModel__15tyFigListFigureFv
 2,1,40AC:ExecCallbackA__16tyFigRotCallbackFPQ34nw4r3g3d12ChrAnmResultQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld
+2,1,4160:ExecCallbackC__Q34nw4r3g3d18ICalcWorldCallbackFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld
+2,1,4164:ExecCallbackB__Q34nw4r3g3d18ICalcWorldCallbackFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld
+2,1,4168:ExecCallbackA__Q34nw4r3g3d18ICalcWorldCallbackFPQ34nw4r3g3d12ChrAnmResultQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld
 2,1,419C:__ct__14tyFigTableTaskFPQ34nw4r3g3d7ResFilePvPvP20tyFigListDataManager
 2,1,4A88:processAnim__14tyFigTableTaskFv
 2,1,507C:calcSelectPad__14tyFigTableTaskFv
@@ -14739,13 +14745,19 @@ CC008000:WGPIPE
 // .data
 2,5,6F8:__RTTI__21cmMenuFixedController
 2,5,718:__RTTI__18gfCameraController
+2,5,720:__vt__13tyFigListTask
 2,5,7A0:__RTTI__13tyFigListTask
+2,5,7A8:__vt__16tyFigRotCallback
 2,5,7E0:__RTTI__16tyFigRotCallback
 2,5,7F0:__RTTI__6gfTask
+2,5,7F8:__vt__Q34nw4r3g3d18ICalcWorldCallback
+2,5,830:__RTTI__Q34nw4r3g3d18ICalcWorldCallback
 2,5,840:g_tyFigWideSigns
 2,5,878:g_tyFigWideDigits
 2,5,EE8:__RTTI__18tyFigDisp1RootTask
 2,5,1338:__RTTI__14tyFigDisp2Task
+2,5,18E8:__vt__14tySealListTask
+2,5,1968:__RTTI__14tySealListTask
 2,5,19A0:__RTTI__10muMenuMain
 2,5,19C0:__RTTI__6muMenu
 2,5,19D0:__RTTI__7gfScene

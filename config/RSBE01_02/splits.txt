@@ -3507,6 +3507,8 @@ havok/hkVehicleFrictionSolver.cpp:
 	extabindex  start:0x80009BD4 end:0x80009BE0
 	.text       start:0x802A0BCC end:0x802A0C68
 	.ctors      start:0x8040661C end:0x80406620
+	.sbss       start:0x805A0F00 end:0x805A0F08
+	.sdata2     start:0x805A3EB0 end:0x805A3EC0
 
 havok/hkBoxBoxAgent.cpp:
 	extab       start:0x800067E0 end:0x80006844

@@ -3,7 +3,12 @@
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
 
+// MATCH-ONLY: this unit has an empty ExecCallbackA in the vtable of nw4r::g3d::ICalcWorldCallback.
+#define NW4R_G3D_CALC_WORLD_CALLBACK_A_EMPTY
+
 #include <types.h>
+// before gf_task.h: the type record of gfTask comes ahead of the callback table in the data
+#include <nw4r/g3d/g3d_calcworld.h>
 
 // HYPOTHESIS: a pair that the figure menus keep two of in every unit (an id that is 0xFF while it is not used, and a
 // state); the pairs are made when the unit starts.
@@ -17,11 +22,9 @@ struct muFigPair {
 static muFigPair s_pair0(0xFF, 0);
 static muFigPair s_pair1(0xFF, 1);
 
-#include <cm/cm_camera_controller.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
 #include <gf/gf_camera.h>
-#include <gf/gf_camera_controller.h>
 #include <gf/gf_file_io_handle.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_pad_status.h>
@@ -68,20 +71,6 @@ static inline void Vec3fMul(register Vec3f* pOut, register const Vec3f* lhs, reg
     }
     // clang-format on
 }
-
-// The controller of the fixed menu camera (cm_controller_menu_fixed.cpp).
-class cmMenuFixedController : public gfCameraController {
-    bool unk8 : 1;
-    float unkC;
-    Vec3f unk10;
-    float unk1C;
-public:
-    cmMenuFixedController();
-    void storeDefault();
-    void init();
-    virtual void update(float);
-};
-static_assert(sizeof(cmMenuFixedController) == 0x20, "Class is wrong size!");
 
 // Function names come from the sora_menu_main map.
 // Turns the trophy: the callback of the node "rotN" of the model of the trophy.
@@ -163,6 +152,24 @@ public:
     void initMdlData();
 };
 static_assert(sizeof(tyFigListTask) == 0x650, "Class is wrong size!");
+
+// The camera controllers come after the classes of this unit: their type records are first in the data.
+#include <cm/cm_camera_controller.h>
+#include <gf/gf_camera_controller.h>
+
+// The controller of the fixed menu camera (cm_controller_menu_fixed.cpp).
+class cmMenuFixedController : public gfCameraController {
+    bool unk8 : 1;
+    float unkC;
+    Vec3f unk10;
+    float unk1C;
+public:
+    cmMenuFixedController();
+    void storeDefault();
+    void init();
+    virtual void update(float);
+};
+static_assert(sizeof(cmMenuFixedController) == 0x20, "Class is wrong size!");
 
 extern "C" void fn_2_3C8(tyFigListTask* task);
 extern "C" void fn_2_308C(tyFigListFigure* figure, tyFigListData* data, nw4r::g3d::ScnMdlExpand* parent);
@@ -1133,61 +1140,10 @@ void tyFigListTask::initMdlData() {
     unk4C = new (Heaps::MenuInstance) tyFigListFigure(unk5B4[2]);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2FA0 {
-typedef unsigned int u32;
-
-extern "C" {
-extern char* g_GameGlobal;
-extern char lbl_2_data_7A8[];
-extern const float lbl_2_rodata_98;
-
-u32* fn_2_2FA0(u32* self, u32 arg) {
-    u32 z = 0;
-    self[0] = z;
-    self[2] = z;
-    self[4] = arg;
-    self[5] = z;
-    self[13] = z;
-    self[14] = z;
-    self[16] = (u32)lbl_2_data_7A8;
-    self[21] = 0x270f;
-    self[22] = 0x270f;
-    self[23] = 0x270f;
-    self[24] = z;
-    self[25] = z;
-    self[15] = z;
-    float f = lbl_2_rodata_98;
-    *(float*)(*(char**)(g_GameGlobal + 0x44) + 0x4) = f;
-    *(float*)(*(char**)(g_GameGlobal + 0x44) + 0x8) = f;
-    return self;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_300C {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_2_300C(void* ptr, int flag)
-{
-    if ((int)ptr != 0) {
-        if (flag > 0) {
-            __dl__FPv(ptr);
-        }
-    }
-    return ptr;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_304C {
-extern "C" void* fn_2_304C(void* p, s32 size) {
-    if (p != nullptr && size > 0) {
-        operator delete(p);
-    }
-    return p;
-}
+tyFigListFigure::tyFigListFigure(MuObject* stand) : unk0(0), unk8(NULL), unk10(stand), unk14(NULL), unk34(0), unk54(9999), unk58(9999), unk5C(9999), unk60(0), unk64(0) {
+    unk3C = nw4r::g3d::ResFile((void*)NULL);
+    g_GameGlobal->m_stageData->m_motionRatio = 1.0f;
+    g_GameGlobal->m_stageData->m_motionSubRatio = 1.0f;
 }
 
 // TODO: clean up, give variables real names
@@ -1630,19 +1586,3 @@ void tyFigRotCallback::ExecCallbackA(nw4r::g3d::ChrAnmResult* result, nw4r::g3d:
     out->m[2][3] = rotTrans.m[2][3];
     result->SetRotTrans(out);
 }
-
-// TODO: clean up, give variables real names
-namespace jj_4160 {
-extern "C" void fn_2_4160(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_4164 {
-extern "C" void fn_2_4164(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_4168 {
-extern "C" void fn_2_4168(void) {}
-}
-
