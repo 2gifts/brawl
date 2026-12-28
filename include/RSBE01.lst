@@ -34810,8 +34810,11 @@ CC008000:WGPIPE
 27,1,248C78:setOperatorController__14stOperatorRuleFPv
 27,1,248C80:setOperatorNetwork__14stOperatorRuleFPv
 27,1,248C88:setOperatorBgm__14stOperatorRuleFPv
+27,1,248C90:__ct__19stOperatorRuleMeleeFUc
+27,1,248FA8:__dt__19stOperatorRuleMeleeFv
 27,1,249068:processBegin__19stOperatorRuleMeleeFv
 27,1,2498C8:isEnd__19stOperatorRuleMeleeFv
+27,1,2498DC:notifyEventStartStage__19stOperatorRuleMeleeFv
 27,1,249A5C:startOperator__19stOperatorRuleMeleeFv
 27,1,249AE0:notifyEventKnockout__19stOperatorRuleMeleeFUl
 27,1,249B14:notifyEventDead__19stOperatorRuleMeleeFiUli
@@ -34828,6 +34831,9 @@ CC008000:WGPIPE
 27,1,24C108:margeResultInfo__19stOperatorRuleMeleeFP12gmResultInfoP12gmResultInfo
 27,1,24C6D8:notifyEventSetupCorps__19stOperatorRuleMeleeFv
 27,1,24C6FC:initCorpsRule__19stOperatorRuleMeleeFP13gmGlobalCorps
+27,1,24CBD8:getNextCorpsPutMemberCharaKind__19stOperatorRuleMeleeFPUcPUc
+27,1,24CC58:searchCorpsPutMember__19stOperatorRuleMeleeFUliPUlPUlPUc
+27,1,24CDE4:putCorpsPutMember__19stOperatorRuleMeleeFPvUlUlUcb
 27,1,24D18C:getMyAID__7NetworkFv
 27,1,24D198:deletePlayer__19stOperatorRuleMeleeFUlUl
 27,1,24D28C:networkWriteRanking__19stOperatorRuleMeleeFv
@@ -34835,6 +34841,7 @@ CC008000:WGPIPE
 27,1,24D368:getPlayerStock__19stOperatorRuleMeleeFi
 27,1,24D39C:getTeamTotalStock__19stOperatorRuleMeleeFPiPiPi
 27,1,24D450:getExistTeam__19stOperatorRuleMeleeFPi
+27,1,24D4B8:adjustResultInfo__19stOperatorRuleMeleeFv
 27,1,24DF60:__sinit_\st_operator_rule_melee_cpp
 27,1,24DFA4:__ct__18stOperatorRuleTimeFv
 27,1,24DFF4:__dt__18stOperatorRuleTimeFv
@@ -37005,6 +37012,7 @@ CC008000:WGPIPE
 27,1,2B2764:getData__9itArchiveFi11ARCNodeTypeii
 27,1,2B2800:__sinit_\it_archive_cpp
 27,1,2B2830:__ct__12itGenArchiveF14itGenSheetKindPCci
+27,1,2B2A30:__dt__12itGenArchiveFv
 27,1,2B2A9C:isComp__12itGenArchiveFv
 27,1,2B2AF4:isFailed__12itGenArchiveFv
 27,1,2B2B4C:isRemovable__12itGenArchiveFv
@@ -41440,8 +41448,13 @@ CC008000:WGPIPE
 27,5,2ACF8:__RTTI__18ftCancelModuleImpl
 27,5,2AD00:__vt__14ftCancelModule
 27,5,2AD38:__RTTI__14ftCancelModule
+27,5,2BAC0:__vt__14ftDataProvider
 27,5,2BAE0:__RTTI__14ftDataProvider
+27,5,2BAE8:__vt__Q214ftDataProvider18ftDataTaskResource
 27,5,2BB30:__RTTI__Q214ftDataProvider18ftDataTaskResource
+27,5,2BB38:__vt__Q214ftDataProvider10ftDataTask
+27,5,2BB70:__RTTI__Q214ftDataProvider10ftDataTask
+27,5,2BB78:__vt__5utRef
 27,5,2BB90:__RTTI__5utRef
 27,5,2BBE0:s_dummyFighterShape
 27,5,2BBF0:s_dummyFighterShapeGroup
@@ -42869,6 +42882,7 @@ CC008000:WGPIPE
 27,5,77F80:__RTTI__26itRipStickFlowerCustomizer
 27,5,790B0:__vt__9itArchive
 27,5,790C8:__RTTI__9itArchive
+27,5,790D0:__vt__12itGenArchive
 27,5,790F0:__RTTI__12itGenArchive
 27,5,790F8:__vt__20itDamageEffectorImpl
 27,5,79168:__RTTI__20itDamageEffectorImpl
