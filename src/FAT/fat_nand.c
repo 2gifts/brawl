@@ -626,9 +626,22 @@ s32 nanddrv_get_disk_info(PDM_DISK* p_disk, PDM_DISK_INFO* p_disk_info) {
     return 0;
 }
 
+// The driver functions in the order of PDM_FUNCTBL (init, finalize, mount, unmount, format, physical read and write,
+// disk info); VFi_nanddrv_init_drv_tbl hands this table to the disk.
+const struct PDM_FUNCTBL lbl_8041AC68 = {
+    (long (*)(struct PDM_DISK*))nanddrv_init,
+    (long (*)(struct PDM_DISK*))nanddrv_finalize,
+    (long (*)(struct PDM_DISK*))nanddrv_mount,
+    (long (*)(struct PDM_DISK*))nanddrv_unmount,
+    (long (*)(struct PDM_DISK*, unsigned char*))nanddrv_format,
+    (long (*)(struct PDM_DISK*, unsigned char*, unsigned long, unsigned long, unsigned long*))nanddrv_pread,
+    (long (*)(struct PDM_DISK*, unsigned char*, unsigned long, unsigned long, unsigned long*))nanddrv_pwrite,
+    (long (*)(struct PDM_DISK*, struct PDM_DISK_INFO*))nanddrv_get_disk_info,
+};
+
 s32 VFi_nanddrv_init_drv_tbl(PDM_DISK_TBL* p_disk_tbl, u32 ui_ext) {
     p_disk_tbl->ui_ext = ui_ext;
-    p_disk_tbl->p_func = &lbl_8041AC68;
+    p_disk_tbl->p_func = (struct PDM_FUNCTBL*)&lbl_8041AC68;
     return 0;
 }
 

@@ -649,7 +649,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "FAT/fat.c"),
-            Object(NonMatching, "FAT/fat_nand.c"),
+            Object(Matching, "FAT/fat_nand.c"),
             Object(Matching, "FAT/sd_host.c"),
             Object(Matching, "FAT/pf_clib.c"),
             Object(Matching, "FAT/pf_str.c"),
@@ -7301,7 +7301,7 @@ config.libs = [
             Object(Matching, "mo_scene/sora_scene/sc_adv_ending.cpp"),
             Object(Matching, "mo_scene/sora_scene/sq_sequence_init.cpp"),
             Object(Matching, "mo_scene/sora_scene/sq_challenger.cpp"),
-            Object(NonMatching, "mo_scene/sora_scene/sc_memory_change.cpp"),
+            Object(Matching, "mo_scene/sora_scene/sc_memory_change.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_intro.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_ending.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_gameover.cpp"),
