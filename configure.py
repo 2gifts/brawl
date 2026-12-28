@@ -5518,7 +5518,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_util.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_effector_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_value_accesser.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/damage/so_damage_module_actor.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_module_actor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/damage/so_damage_transactor_actor.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/reflect/so_reflect_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_heap_module_impl.cpp"),

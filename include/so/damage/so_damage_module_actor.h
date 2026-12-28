@@ -28,5 +28,17 @@ public:
     virtual void clearDamageLog();
     virtual bool isCheckGroundDamage();
     virtual float getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const;
+    // The overrides the virtual table holds besides those above (so_damage_module_actor.cpp defines them under their
+    // linker names until they are written as members).
+    virtual bool isCatchCut();
+    virtual float getCaptureDamage();
+    virtual bool isCaptureCut();
+    virtual bool isCaptureCut(void*);
+    virtual bool preProcessCheckDamage();
+    virtual bool onDamage(u32 damageIndex);
+    virtual bool onGroundDamage(u32 damageIndex);
+    virtual float getReactionSub(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getWeightReactionMul(soCollisionAttackData* attackData);
+    virtual float getDamageMul();
 };
 static_assert(sizeof(soDamageModuleActor) == 0x104, "Class is wrong size!");
