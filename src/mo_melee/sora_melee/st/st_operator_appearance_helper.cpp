@@ -12,6 +12,7 @@
 #include <revolution/OS.h>
 #include <st/operator/st_operator_appearance_helper.h>
 #include <st/stage.h>
+#include <stddef.h>
 #include <types.h>
 
 // TODO: clean up - the symbol takes three integers, the callers pass one (see sq_lib.cpp).
@@ -92,7 +93,10 @@ void stOperatorAppearanceHelper::processBegin() {
                     isRumble = g_GameGlobal->getNameRumbleSwitch(nameIndex);
                 } else {
                     config = &defaultConfig;
-                    isRumble = g_GameGlobal->getGlobalRecordMenuDatap()->m_unk10[padNo] != 0; // the rumble setting of the pad
+                    // BYTES: add the pad index first, then load the rumble setting at the member offset.
+                    u32 menu = reinterpret_cast<u32>(g_GameGlobal->getGlobalRecordMenuDatap());
+                    const u8* indexedMenu = reinterpret_cast<const u8*>(padNo + menu);
+                    isRumble = indexedMenu[offsetof(gmGlobalRecord::MenuData, m_unk10)] != 0;
                 }
                 gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
                 melee->m_playersInitData[1].m_0x1B_6 = isRumble;
@@ -103,7 +107,7 @@ void stOperatorAppearanceHelper::processBegin() {
                 if (melee->m_playersInitData[1].m_0x1B_6) {
                     motorMask |= 2;
                 }
-                g_gfPadSystem->maskMotor(static_cast<u8>(motorMask) ^ 0xFF);
+                g_gfPadSystem->maskMotor(motorMask ^ 0xFF);
                 ipPadConfig::getInstance()->setButtonConfig(1, padNo, config);
                 ipPadConfig::getInstance()->createPadNo2PlayerNoTable();
                 m_step = Step_Setup;

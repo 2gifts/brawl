@@ -7,8 +7,7 @@
 #include <revolution/OS.h>
 #include <types.h>
 
-// The Wi-Fi practice info operator (sora_melee 0x258FBC..0x25A62C; processBegin, the constructor and the network error check
-// are not decompiled yet).
+// The Wi-Fi practice info operator (sora_melee 0x258FBC..0x25A62C). processBegin remains in the original object.
 class stOperatorInfoWifiPractice : public stOperatorInfo {
 public:
     char _11b;
@@ -137,11 +136,15 @@ u32 stOperatorInfoWifiPractice::getEndType() const {
     return m_endType;
 }
 
+static inline IfWifiprMngr* getWifiManager() {
+    return g_IfWifiprMngr;
+}
+
 // Shows the Wi-Fi state of one player area on the HUD when
 // it changed (or always, when forced; a forced update is silent). True when the area has any state but "accept".
 bool stOperatorInfoWifiPractice::updateDispPlayerWifiMenuSeq(int area, bool isForced) {
     muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-    IfWifiprMngr* mngr = g_IfWifiprMngr;
+    IfWifiprMngr* mngr = getWifiManager();
     int state = task->getMeleeMenuSeq(area);
     if (state == 0 && task->isCloseMatching()) {
         state = 5;
