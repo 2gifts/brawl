@@ -64,6 +64,9 @@ int grCollisionTestCircle::testStaticCorrectionLast(const grCollisionLineWork* l
     return 0;
 }
 
+static inline float grFabs(float x) {
+    return (float)__fabs(x);
+}
 int grCollisionTestCircle::testCollisionNotMove(const grCollisionLineWork* lineWork) {
     clCircle2D start;
     start.m_centerPos.m_x = m_shape1.m_circle.m_centerPos.m_x;
@@ -80,19 +83,19 @@ int grCollisionTestCircle::testCollisionNotMove(const grCollisionLineWork* lineW
     if (result) {
         m_unk8 = rate;
         Vec2f normal = m_unk378 - m_unk370;
-        if ((float)__fabs(normal.m_y) < 0.00001f) {
+        if (grFabs(normal.m_y) < 0.00001f) {
             if (normal.m_x < 0.0f) {
                 updateTouchLine(2, lineWork, rate);
             } else {
                 updateTouchLine(1, lineWork, rate);
             }
-        } else if ((float)__fabs(normal.m_x) < 0.00001f) {
+        } else if (grFabs(normal.m_x) < 0.00001f) {
             if (normal.m_y < 0.0f) {
                 updateTouchLine(0, lineWork, rate);
             } else {
                 updateTouchLine(3, lineWork, rate);
             }
-        } else if ((float)__fabs(normal.m_y / normal.m_x) < 1.0f) {
+        } else if (grFabs(normal.m_y / normal.m_x) < 1.0f) {
             if (normal.m_x > 0.0f) {
                 updateTouchLine(1, lineWork, rate);
             } else {

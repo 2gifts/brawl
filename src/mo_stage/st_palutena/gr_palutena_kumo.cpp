@@ -128,6 +128,21 @@ void grPalutenaAshibaKumoD::update(float deltaFrame) {
 // The cloud flies in at an angle (state 1 picks the way), slows down (2 / 3), turns to follow the line to the chain's end
 // (4) and shrinks away (5) when it leaves the picture.
 void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
+    // MATCH-ONLY: mention the later constants first so the literal pool has the original order.
+    (void)0.25f;
+    (void)2.0f;
+    (void)0.017453292f;
+    (void)32768.0f;
+    (void)(1.0f / 256.0f);
+    (void)0.75f;
+    (void)16384.0f;
+    (void)0.024543693f;
+    (void)57.29578f;
+    (void)360.0f;
+    (void)180.0f;
+    (void)210.0f;
+    (void)-1.0f;
+    (void)0.125f;
     stPalutenaData* data = static_cast<stPalutenaData*>(getStageData());
     if (data == NULL) {
         return;
@@ -232,7 +247,7 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
         // the cloud turns towards the line that runs from one end of the chain to the other
         Vec3f* ends = m_posGimmick;
         Vec3f line(ends[0].m_x - ends[1].m_x, ends[0].m_y - ends[1].m_y, ends[0].m_z - ends[1].m_z);
-        float degree = nw4r::math::Atan2FIdx(line.m_y, line.m_x) * 0.02454369f * 57.29578f;
+        float degree = nw4r::math::Atan2FIdx(line.m_y, line.m_x) * 0.024543693f * 57.29578f;
         if (degree < 0.0f) {
             degree = degree + 360.0f;
         }
@@ -338,7 +353,8 @@ void grPalutenaAshibaKumoD::updateLanding(float deltaFrame) {
         break;
     case 1: {
         m_landTime = m_landTime + deltaFrame;
-        float rate = 0.125f * m_landTime;
+        float rate = m_landTime;
+        rate *= 0.125f;
         if (rate < 0.0f) {
             rate = 0.0f;
         }
