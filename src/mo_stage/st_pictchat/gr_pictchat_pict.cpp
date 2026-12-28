@@ -1,3 +1,5 @@
+#define GR_G3D_DYNAMIC_CAST
+#define GR_GROUND_GET_MODEL // Ground::getModel is called from here
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -306,7 +308,7 @@ void grPictchatPict::setHit() {
     m_data->m_dataGroups = NULL;
     ykInitInfo info = { 0, 0, 0x10, 0, 0 };
     info.m_ground = this;
-    info.m_node = ykDynamicCastScnMdl(m_sceneModels[0]);
+    info.m_node = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnMdl*>(getModel(0));
     info.m_pos = &pos;
     info.m_work = m_data;
     Yakumono* yakumono;

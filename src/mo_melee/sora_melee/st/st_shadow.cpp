@@ -5,6 +5,7 @@
 #include <st_mariopast/nw4r_scnproc.h>
 #include <gr/ground.h>
 #include <st/st_shadow.h>
+#include <memory.h>
 #include <st/stage.h>
 #include <types.h>
 #include <gr/collision/gr_collision.h>
@@ -18,6 +19,53 @@
 
 // HYPOTHESIS: the MSL pointer specialization stores its allocator before the
 // vector of void pointers. The nested vector destroys its elements in reverse.
+// BYTES: this unit's MSL vector of pointers moves the old elements with memcpy and clears them.
+namespace std {
+template<> class __vec_storage<void*, allocator<void*> > : public __vec_deleter<void*, allocator<void*> > {
+protected:
+    u32 grownCapacity(u32 needed) const {
+        u32 capacity = this->capacity_;
+        if (needed > this->max_size() - capacity) {
+            __vector_length_error();
+        }
+        if (capacity < this->max_size() / 3) {
+            return capacity + max<u32>((capacity + 1) * 3 / 5, needed);
+        }
+        if (capacity < this->max_size() / 3 * 2) {
+            return capacity + max<u32>((capacity + 1) / 2, needed);
+        }
+        return this->max_size();
+    }
+
+public:
+    void push_back(void* const& value) {
+        if (this->size_ < this->capacity()) {
+            this->size_ = this->size_ + 1;
+            this->data_[this->size_ - 1] = value;
+        } else {
+            if (this->max_size() - this->capacity_ < 1) {
+                __vector_length_error();
+            }
+            __vec_split_buffer<void*> buffer(this->capacity_);
+            buffer.allocate(grownCapacity(this->size_ + 1 - this->capacity_), this->size_);
+            buffer.push_back(value);
+            void** first = this->data_;
+            void** last = first + this->size_;
+            s32 count = last - first;
+            buffer.front_ -= count;
+            memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
+            memset(first, 0, count * sizeof(void*));
+            this->size_ = 0;
+            buffer.size_ += count;
+            swap(this->capacity_, buffer.capacity_);
+            swap(this->data_, buffer.data_);
+            this->size_ = buffer.size_;
+            buffer.size_ = 0;
+        }
+    }
+};
+}
+
 namespace std {
 template<> class __vec_storage<nw4r::g3d::ScnObj*, allocator<nw4r::g3d::ScnObj*> > : public vector<void*> {
 public:
@@ -30,6 +78,7 @@ template<> class vector<nw4r::g3d::ScnObj*> {
 public:
     vector() {}
     ~vector() {}
+    void push_back(nw4r::g3d::ScnObj* const& value) { storage_.push_back(reinterpret_cast<void* const&>(value)); }
     u32 size() const { return storage_.size(); }
     nw4r::g3d::ScnObj* operator[](u32 index) { return storage_[index]; }
 };
@@ -551,6 +600,54 @@ extern "C" s32 fn_27_228C74(stShadow* shadow, Ground* ground) {
     }
     return registered;
 }
+}
+
+// The layout of a shadow material record (see jj_228C74::GroundInfo).
+struct stShadowMaterialSlot {
+    u8 collisionCheck : 1;
+    u8 used : 1;
+    u8 : 6;
+    u8 modelIndex;
+    u8 matIndex;
+    u8 texIndex;
+    u8 refIndex;
+    u8 pad5[3];
+    Ground* ground;
+};
+
+static inline bool stShadowIsTarget(const stShadowMaterialSlot& slot, const stShadow::ShadowObject* object) {
+    bool result = false;
+    if (!slot.collisionCheck) {
+        result = true;
+    } else if (object->unk20 && slot.ground == object->unk20 && slot.modelIndex == object->unk24) {
+        result = true;
+    }
+    return result;
+}
+
+// Adds each shadow object's scene object to the list of every shadow texture that one of the materials uses.
+void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
+    for (ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead()); object;
+         object = static_cast<ShadowObject*>(object->m_next)) {
+        bool added[4];
+        added[0] = false;
+        added[1] = false;
+        added[2] = false;
+        added[3] = false;
+        stShadowMaterialSlot* slot = reinterpret_cast<stShadowMaterialSlot*>(unk9c);
+        for (u32 i = 0; i < 36; ++i, ++slot) {
+            if (stShadowIsTarget(*slot, object)) {
+                u8 index = slot->refIndex;
+                if (!added[index]) {
+                    if (lists[index].size() < unk46) {
+                        ++unk24C[index].unkE;
+                        lists[index].push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
+                        added[index] = true;
+                    }
+                }
+            }
+        }
+    }
 }
 
 extern "C" u32 fn_80111C70(grCollision*, grCollisionLine*);

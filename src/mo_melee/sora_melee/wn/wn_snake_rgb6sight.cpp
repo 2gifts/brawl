@@ -43,6 +43,9 @@
 #include <so/motion/so_motion_module_impl.h>
 #include <so/effect/so_effect_module_impl.h>
 #include <so/link/so_link_module_impl.h>
+#include <so/so_slow.h>
+#include <so/work/so_work_manage_module_impl.h>
+#include <so/controller/so_controller_module_impl.h>
 
 // BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
 inline soTeam::~soTeam() { }
@@ -110,6 +113,105 @@ void wnSnakeRgb6Sight::activate(int founderTaskId, int finalResourceId, int team
         }
     }
 }
+
+static inline float sightSelect(register float a, register float b, register float c) {
+    register float result;
+    // clang-format off
+    asm { fsel result, a, b, c }
+    // clang-format on
+    return result;
+}
+
+static inline float sightClampRate(float x, float lo, float hi) {
+    x = sightSelect(x - lo, x, lo);
+    return sightSelect(x - hi, hi, x);
+}
+
+static inline float sightAbs(float x) { return static_cast<float>(__fabs(x)); }
+
+// Componentwise clamp of a point to [lo, hi] with paired-single selects.
+static inline void sightClamp(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
+    register float diff, z, xy, loXY, loZ, hiXY, hiZ, vXY, vZ;
+    // clang-format off
+    asm {
+        psq_l vZ, Vec3f.m_z(v), 1, 0
+        psq_l loZ, Vec3f.m_z(lo), 1, 0
+        ps_sub diff, vZ, loZ
+        ps_sel z, diff, vZ, loZ
+        psq_l hiZ, Vec3f.m_z(hi), 1, 0
+        ps_sub diff, z, hiZ
+        ps_sel z, diff, hiZ, z
+        psq_l vXY, Vec3f.m_x(v), 0, 0
+        psq_l loXY, Vec3f.m_x(lo), 0, 0
+        ps_sub diff, vXY, loXY
+        ps_sel xy, diff, vXY, loXY
+        psq_l hiXY, Vec3f.m_x(hi), 0, 0
+        ps_sub diff, xy, hiXY
+        ps_sel xy, diff, hiXY, xy
+        psq_st z, Vec3f.m_z(v), 1, 0
+        psq_st xy, Vec3f.m_x(v), 0, 0
+    }
+    // clang-format on
+}
+
+#pragma push
+#pragma pool_data off
+void wnSnakeRgb6Sight::processUpdate() {
+    Weapon::processUpdate();
+    if (soSlow::getInstance()->isEstimate() != true) {
+        return;
+    }
+    if (m_moduleAccesser->getWorkManageModule().isFlag(0x12000003)) {
+        return;
+    }
+    Vec2f aim(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001),
+              m_moduleAccesser->getWorkManageModule().getFloat(0x11000002));
+    Vec2f stick(m_moduleAccesser->getControllerModule().getStickX(), m_moduleAccesser->getControllerModule().getStickY());
+    cmAIController* ai = g_cmAIController;
+    if (ai == NULL) {
+        return;
+    }
+    gfCamera* camera = CameraController::getInstance()->getCameraInternal();
+    if (camera == NULL) {
+        return;
+    }
+    Vec3f target(0.0f, 0.0f, 0.0f);
+    Vec3f center(0.0f, 0.0f, 0.0f);
+    Vec3f offset(0.0f, 0.0f, 0.0f);
+    target.m_x = camera->m_targetPos.m_x;
+    target.m_y = camera->m_targetPos.m_y;
+    target.m_z = camera->m_targetPos.m_z;
+    center.m_x = camera->m_centerPos.m_x;
+    center.m_y = camera->m_centerPos.m_y;
+    center.m_z = camera->m_centerPos.m_z;
+    offset.m_x = camera->m_0x9C.m_x;
+    offset.m_y = camera->m_0x9C.m_y;
+    offset.m_z = camera->m_0x9C.m_z;
+    Vec2f speedMin(soValueAccesser::getConstantFloat(m_moduleAccesser, 4000, 0),
+                   soValueAccesser::getConstantFloat(m_moduleAccesser, 4001, 0));
+    Vec2f speedRange(soValueAccesser::getConstantFloat(m_moduleAccesser, 4002, 0),
+                     soValueAccesser::getConstantFloat(m_moduleAccesser, 4003, 0));
+    float depth = sightAbs(center.m_z + offset.m_z);
+    float rate = depth - soValueAccesser::getConstantFloat(m_moduleAccesser, 4005, 0);
+    if (rate <= 0.0f) {
+        rate = 0.0f;
+    } else {
+        soModuleAccesser* accesser = m_moduleAccesser;
+        rate /= soValueAccesser::getConstantFloat(accesser, 4005, 0) - soValueAccesser::getConstantFloat(accesser, 4004, 0);
+    }
+    rate = sightClampRate(rate, 0.0f, 1.0f);
+    Vec2f speed = speedMin + speedRange * rate;
+    aim += Vec2f(stick.m_x * speed.m_x, stick.m_y * speed.m_y);
+    Vec3f pos(target.m_x + aim.m_x, target.m_y + aim.m_y, 0.0f);
+    Vec3f lo(ai->unk16C.m_left, ai->unk16C.m_down, 0.0f);
+    Vec3f hi(ai->unk16C.m_right, ai->unk16C.m_up, 0.0f);
+    sightClamp(&pos, &lo, &hi);
+    m_moduleAccesser->getWorkManageModule().setFloat(pos.m_x - target.m_x, 0x11000001);
+    m_moduleAccesser->getWorkManageModule().setFloat(pos.m_y - target.m_y, 0x11000002);
+    m_moduleAccesser->getWorkManageModule().setFloat(pos.m_x, 0x11000003);
+    m_moduleAccesser->getWorkManageModule().setFloat(pos.m_y, 0x11000004);
+}
+#pragma pop
 
 // Places the sight on screen: the aim point (work floats 0x11000001/0x11000002, relative to the camera target) is
 // projected through the scene camera and the screen offset from the viewport centre scaled into the sight's

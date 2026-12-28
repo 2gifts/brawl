@@ -34490,6 +34490,7 @@ CC008000:WGPIPE
 27,1,2344E8:setFrameTrigger__9stTriggerFf
 27,1,234574:setCameraTrigger__9stTriggerFP16grDefaultTrigger
 27,1,2346EC:setObserveFlag__9stTriggerFb
+27,1,234804:__sinit_\st_trigger_cpp
 27,1,234AF0:__ct__14stObsTriggerCBFPbb
 27,1,234B10:resetTrigger__14stObsTriggerCBFv
 27,1,234BD0:userProc__18stObsNumTriggerCB2Fv
@@ -47475,6 +47476,7 @@ CC008000:WGPIPE
 41,1,34340:set__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>FRC20soAnimCmdControlUnitl
 41,1,3438C:size__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>CFv
 41,1,3439C:isContain__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>CFl
+41,1,343C4:getAttributeArray__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>F15soAttributeFlagR32soArray<P20soAnimCmdControlUnit>
 41,1,34498:getAttribute__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>CFl
 41,1,34510:getPriorityArray__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>FR32soArray<P20soAnimCmdControlUnit>
 41,1,345A0:getId__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>Fl
@@ -60898,7 +60900,7 @@ CC008000:WGPIPE
 73,1,41D4:__ct__5Vec3fFfff
 73,1,41D8:set__5Vec3fFfff
 73,1,41E8:__ct__6ykDataFv
-73,1,41F8:DynamicCast<PQ34nw4r3g3d6ScnMdl>__Q34nw4r3g3d6G3dObjFPQ34nw4r3g3d6G3dObj
+73,1,41F8:DynamicCast<PQ34nw4r3g3d6ScnMdl>__Q34nw4r3g3d6G3dObjFPQ34nw4r3g3d6G3dObj_PQ34nw4r3g3d6ScnMdl
 73,1,4274:__ct__94ykNoHitNormal<77soCollisionAttackModuleBuildConfig<6,6,0,27soCollisionAttackModuleImpl,1,0,1>>FP10ykInitInfo
 73,1,4518:__dt__25soCollisionAttackAbsoluteFv
 73,1,4558:__ct__94ykNoHitNormal<77soCollisionAttackModuleBuildConfig<6,2,0,27soCollisionAttackModuleImpl,1,0,1>>FP10ykInitInfo

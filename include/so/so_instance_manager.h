@@ -395,7 +395,7 @@ public:
         for (s32 i = 0; i < sz; i++) {
             soAttributeFlag attrFlag = m_arrayVector.at(i).getAttribute();
 #ifdef WN_EM_SIMPLE_PROPERTY_COPY
-            s32 mask = targetAttr.m_mask;
+            const s32& mask = targetAttr.m_mask;
             if (bool(attrFlag.m_mask & mask) == true) {
 #else
             if (attrFlag.m_mask & targetAttr.m_mask) {

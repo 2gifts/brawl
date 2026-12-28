@@ -8,6 +8,7 @@
 #include <st/stage.h>
 #include <string.h>
 #include <types.h>
+#include <sora_adv_stage/gr_adventure_gimmick_id.h> // the unit's static initializer builds the two id tables
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
 extern "C" {
