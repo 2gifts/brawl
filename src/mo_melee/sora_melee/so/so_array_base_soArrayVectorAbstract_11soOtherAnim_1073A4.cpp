@@ -1,13 +1,22 @@
 #pragma force_active off
-#include <so/so_array.h>
-#include <so/templates/so_array_value_soOtherAnim.h>
+#pragma RTTI off
+#include <types.h>
 #include <new>
+#include <so/templates/so_array_value_soOtherAnim.h>
 
-typedef soOtherAnim VelaElm;
-typedef soArrayVector<VelaElm, 1> VelaVec;
+template <class T> class soArrayVectorAbstract;
 
-// MATCH-ONLY: constructing/deleting the vector forces its base-class members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaVec(); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+struct ThunkUnitA { virtual void a0() { } };
+struct ThunkUnitB { virtual void substitution(s32, s32) { } };
+
+template <>
+class soArrayVectorAbstract<soOtherAnim> : public ThunkUnitA, public ThunkUnitB {
+public:
+    virtual void substitution(s32, s32);
+};
+
+struct ThunkUnitEmit : public soArrayVectorAbstract<soOtherAnim> {
+    ThunkUnitEmit() { }
+};
+__declspec(weak) void thunkUnitEmit(void* p);
+void thunkUnitEmit(void* p) { new (p) ThunkUnitEmit; }
