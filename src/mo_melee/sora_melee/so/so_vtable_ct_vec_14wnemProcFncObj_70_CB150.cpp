@@ -1,13 +1,11 @@
 #pragma force_active off
 #define SO_ARRAY_INLINE_ELEMENT_CTOR
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <so/templates/so_array_value_wnemProcFncObj.h>
-#include <new>
 
-typedef soArrayVector<wnemProcFncObj, 70> VelaVec;
+typedef wnemProcFncObj VelaElm;
+SO_ARRAY_VECTOR_CTOR_UNIT(VelaElm, 70);
 
-// TODO: clean up -- MATCH-ONLY helper that forces the vector constructor out of line into this unit; it should disappear once
-// the owner of the vector (the enemy process module) is decompiled.
-#pragma dont_inline on
-void vela_a(void* p, s32 size) { new (p) VelaVec(size, 0); }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 70>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(SO_ARRAY_VECTOR_CTOR_UNIT_CALC(*this), size, 70);
+}
