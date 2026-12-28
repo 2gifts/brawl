@@ -107,6 +107,7 @@ void muWifiFriendListTask::iconListWndScrollMain() {
     }
 }
 
+static inline MuObject* getObj(MuObject** objs, int no) { return objs[no]; }
 // Shows the icons with the row of the number pos (it can be between two rows) at the top, and moves the scroll bar.
 void muWifiFriendListTask::dispIconList(float pos) {
     int numRows;
@@ -150,7 +151,7 @@ void muWifiFriendListTask::dispIconList(float pos) {
     if (numAllRows > NumVisibleIconRows) {
         // the length for the rows that are seen, then the position
         const float barHeight = -32.0f;
-        MuObject* bar = m_objs[Obj_IconScrollBar];
+        MuObject* bar = getObj(m_objs, Obj_IconScrollBar);
         bar->getPos(&nodePos, "downN");
         float ratio = 6.0f / (float)numAllRows;
         nodePos.m_y = -2.0f + barHeight * ratio;

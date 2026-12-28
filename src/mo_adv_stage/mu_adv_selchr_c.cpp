@@ -890,6 +890,14 @@ void muAdvSelchrCTask::prepareTeamPanel() {
     }
 }
 
+static inline void removeOthers(muAdvSelchrCTask* task, nw4r::g3d::ScnMdlExpand* list, int team) {
+    for (int i = 0; i < task->m_numTeams; i++) {
+        if (i != team) {
+            list->Remove(getT(task, i));
+        }
+    }
+    list->Remove(task->m_objects[0x35]->m_sceneModel);
+}
 void muAdvSelchrCTask::initDisp() {
     g_gfSceneRoot->setClearDepthBufferState(gfSceneRoot::Layer_Info, true);
     for (int i = 0; i < 40; i++) {
@@ -930,14 +938,7 @@ void muAdvSelchrCTask::initDisp() {
                 }
             }
         }
-        nw4r::g3d::ScnMdlExpand* list = m_expands[1];
-        int team = m_teamCurPos;
-        for (i = 0; i < m_numTeams; i++) {
-            if (i != team) {
-                list->Remove(m_expands[2 + i]);
-            }
-        }
-        list->Remove(m_objects[0x35]->m_sceneModel);
+        removeOthers(this, m_expands[1], m_teamCurPos);
     }
 }
 

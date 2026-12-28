@@ -92,14 +92,16 @@ static inline bool notifyAnimCmdObservers(soAnimCmdInterpreter* interpreter, s8 
     if (interpreter->m_moduleAccesser == nullptr) {
         return false;
     }
-    soInstanceManagerFullProperty<soAnimCmdEventObserver*>* list = interpreter->getObserverList();
-    soAnimCmdEventObserver* observer;
-    int num = list->size();
-    for (int i = 0; i < num; i++) {
-        observer = list->atIndexFast(i);
-        if (observer->isObserv(group) == true
-            && observer->notifyEventAnimCmd(const_cast<acAnimCmd*>(cmd), interpreter->m_moduleAccesser, interpreter->m_kind) == true) {
-            return true;
+    if (interpreter->m_moduleAccesser != nullptr) {
+        soInstanceManagerFullProperty<soAnimCmdEventObserver*>* list = interpreter->getObserverList();
+        soAnimCmdEventObserver* observer;
+        int num = list->size();
+        for (int i = 0; i < num; i++) {
+            observer = list->atIndexFast(i);
+            if (observer->isObserv(group) == true
+                && observer->notifyEventAnimCmd(const_cast<acAnimCmd*>(cmd), interpreter->m_moduleAccesser, interpreter->m_kind) == true) {
+                return true;
+            }
         }
     }
     return false;
