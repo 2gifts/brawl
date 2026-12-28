@@ -619,9 +619,13 @@ bool GameGlobal::getRumbleSetting(int player) {
 
 // HYPOTHESIS: the native code reaches the rumble switches through GameGlobal::getGlobalRecordMenuDatap() inlined (the
 // compiler keeps the menu pointer in a register before indexing); a direct access to the record folds the offsets.
+#pragma push
+#pragma opt_propagation off
 void GameGlobal::setRumbleSetting(int player, u8 value) {
-    m_record->m_menuData.m_unk10[player] = value;
+    gmGlobalRecord::MenuData* menu = &m_record->m_menuData;
+    menu->m_unk10[player] = value;
 }
+#pragma pop
 
 // ---- 0x8004DAC4-0x8004F294 ----
 

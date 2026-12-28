@@ -130,7 +130,8 @@ void gfFileIOManager::setSyncMode(bool enable) {
 
 // A sync command from the replay recorder: marks the pending read request with the matching checksum as released, or
 // queues the command when no such request exists yet.
-void gfFileIOManager::callback(u8 command, u16 value) {
+void gfFileIOManager::callback(u8 command, u16 value_) {
+    u16 value = value_ & 0xFFFF;
     bool found = false;
     OSLockMutex(&m_queue1->m_mtx);
     u16 count1 = m_queue1->m_queue->getCount();

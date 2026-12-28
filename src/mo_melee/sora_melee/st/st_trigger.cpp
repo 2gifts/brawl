@@ -716,18 +716,31 @@ void stTrigger::setFrameTrigger(float frame) {
     m_obsTriggerCB = cb;
 }
 
+static inline float mn_(register float a, register float b) {
+    register float r;
+    asm {
+        ps_sub r, a, b
+        ps_sel r, r, b, a
+    }
+    return r;
+}
+static inline float mx_(register float a, register float b) {
+    register float r;
+    asm {
+        ps_sub r, a, b
+        ps_sel r, r, a, b
+    }
+    return r;
+}
+static inline void makeArea_(Rect2D& area, const Vec2f& p1, const Vec2f& p2) {
+    area.m_left = mn_(p1.m_x, p2.m_x);
+    area.m_right = mn_(p1.m_y, p2.m_y);
+    area.m_up = mx_(p1.m_x, p2.m_x);
+    area.m_down = mx_(p1.m_y, p2.m_y);
+}
 void stTrigger::setCameraTrigger(grDefaultTrigger* data) {
-    // HYPOTHESIS: the two corners are first copied into a Rect2D (second corner first), then ordered into the area.
     Rect2D area;
-    Rect2D corners;
-    corners.m_left = data->m_pos2.m_x;
-    corners.m_right = data->m_pos2.m_y;
-    corners.m_up = data->m_pos1.m_x;
-    corners.m_down = data->m_pos1.m_y;
-    area.m_right = psMin(corners.m_down, corners.m_right);
-    area.m_down = psMax(corners.m_down, corners.m_right);
-    area.m_left = psMin(corners.m_up, corners.m_left);
-    area.m_up = psMax(corners.m_up, corners.m_left);
+    makeArea_(area, Vec2f(data->m_pos1.m_x, data->m_pos1.m_y), Vec2f(data->m_pos2.m_x, data->m_pos2.m_y));
     stObsTriggerCameraReactionCB* cb =
         new (Heaps::StageInstance) stObsTriggerCameraReactionCB(&m_isValid, &area, static_cast<u8>(data->_1[0]));
     if (m_obsTriggerCB != nullptr) {

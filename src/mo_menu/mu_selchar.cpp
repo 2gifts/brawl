@@ -388,13 +388,21 @@ void muSelCharTask::setToGlobal() {
 }
 
 // A player that took the character and the color of a player of an area before its own gets the next color.
+static inline bool isDup(muSelCharTask* t, int charKind, int color, int* kinds, int* colors, int num) {
+    for (int k = 0; k < num; k++) {
+        if (t->isSameChar(charKind, kinds[k]) && color == colors[k]) {
+            return true;
+        }
+    }
+    return false;
+}
 void muSelCharTask::changeDuplicateCharColor() {
     for (int i = m_numPlayerAreas - 1; i > 0; i--) {
+        muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
         int kinds[4];
         int colors[4];
         int num;
-        muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
-        if (area->_0 == 0 && area->m_playerKind != 0) {
+        if (m_selCharPlayerAreas[i]->_0 == 0 && m_selCharPlayerAreas[i]->m_playerKind != 0) {
             int charKind = area->m_charKind;
             if (charKind != 0x28 && charKind != 0x29) {
                 num = 0;
@@ -409,16 +417,7 @@ void muSelCharTask::changeDuplicateCharColor() {
                     }
                 }
                 int color = area->m_charColorNo;
-                bool same;
-                for (int k = 0; k < num; k++) {
-                    if (isSameChar(charKind, kinds[k]) && color == colors[k]) {
-                        same = true;
-                        goto check;
-                    }
-                }
-                same = false;
-            check:
-                if (same) {
+                if (isDup(this, charKind, color, kinds, colors, num)) {
                     area->incCharColorNo();
                 }
             }

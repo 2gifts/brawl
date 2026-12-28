@@ -421,15 +421,25 @@ struct StringLess {
 };
 } // namespace
 
+#pragma push
+#pragma opt_lifetimes off
 char* muCollection::FileInfo::copyFileName(Heaps::HeapType heap) const {
     if (m_count == 0) {
         return 0;
     }
+    const char** names;
     const char** it;
-    const char** names = (const char**)gfHeapManager::alloc(heap, m_count * sizeof(char*));
-    u32 total = 0;
-    it = names;
-    for (u32 i = 0; i < m_count; i++) {
+    u32 i;
+    u32 len;
+    u32 j;
+    u32 total;
+    char* out;
+    char* dst;
+    u32 n;
+    const char* name;
+    names = (const char**)gfHeapManager::alloc(heap, m_count * sizeof(char*));
+    total = 0;
+    for (i = 0, it = names; i < m_count; i++) {
         *it = (char*)m_names.unk0 + total;
         total += strlen(*it) + 1;
         it++;
@@ -441,13 +451,13 @@ char* muCollection::FileInfo::copyFileName(Heaps::HeapType heap) const {
         return 0;
     }
     std::sort(names, names + m_count, StringLess());
-    char* out = (char*)gfHeapManager::alloc(heap, total);
-    char* dst = out;
+    out = (char*)gfHeapManager::alloc(heap, total);
+    dst = out;
     it = names;
-    for (u32 i = 0; i < m_count; i++) {
-        const char* name = *it;
-        u32 n = strlen(name);
-        u32 len = n < 0x40 ? n : 0x40;
+    for (j = 0; j < m_count; j++) {
+        name = *it;
+        n = strlen(name);
+        len = n < 0x40 ? n : 0x40;
         memcpy(dst, name, len + 1);
         dst[len] = 0;
         dst += len + 1;
@@ -458,6 +468,7 @@ char* muCollection::FileInfo::copyFileName(Heaps::HeapType heap) const {
     }
     return out;
 }
+#pragma pop
 
 muCollection::FileHandle::FileHandle(const char* name) {
     m_name[0] = 0;

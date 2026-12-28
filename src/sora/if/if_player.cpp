@@ -1601,6 +1601,8 @@ void IfPlayer::loupeRenderPreInit() {
 void IfPlayer::loupeRenderPre() { }
 
 // Shows the change of the score: model 0 for a decrease, model 1 for an increase, with the amount as texture frame.
+#pragma push
+#pragma opt_dead_assignments off
 void IfPlayer::setScoreVary(int delta) {
     float amount = delta < 0 ? -delta : delta;
     MuObject* object;
@@ -1624,6 +1626,7 @@ void IfPlayer::setScoreVary(int delta) {
     }
     unk10 = mode;
 }
+#pragma pop
 
 // Runs the callbacks of the current damage state and rolls the displayed damage towards the real one.
 void IfPlayer::damageMain() {

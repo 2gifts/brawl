@@ -72,10 +72,15 @@ void soLinkEventObserver::addObserver(short manageId, s8 p2) {
     addObserverSub(manageId, this, p2);
 }
 
+// MATCH-ONLY: the original addresses the guard, the object and its destructor record separately.
+#pragma push
+#pragma pool_data off
 Input* StageObject::getInput() {
     static IpNull sNullInput;
     return &sNullInput;
 }
+
+#pragma pop
 
 bool StageObject::isTreadPassive() const {
     return false;

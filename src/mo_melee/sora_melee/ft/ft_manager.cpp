@@ -1250,11 +1250,15 @@ bool ftManager::isDispLoupeArrow(int entryId, int instanceIndex) const {
 // How far an entry is behind the best other entry: by stock in stock matches, by points (KOs minus falls, suicides not counted) otherwise.
 int ftManager::getBeatPointDiffFromTop(int entryId) const {
     if (m_gameRule == 1) {
-        int count = getEntries(this).size();
         ftEntry* entry;
-        int own = 0;
-        int top = 0;
-        for (int i = 0; i < count; i++) {
+        int own;
+        int top;
+        int i;
+        int count;
+        top = 0;
+        own = 0;
+        count = getEntries(this).size();
+        for (i = 0; i < count; i++) {
             entry = getEntries(this).at(i);
             int stock = entry->m_owner->getStockCount();
             if (entryId != entry->m_entryId) {
@@ -1387,36 +1391,27 @@ struct ftParamCameraRange {
 };
 
 // Camera focus point and rectangle for a fighter of the given character kind standing at pos facing lr.
+static inline void ftSetRange(float* range, float a, float b, float c, float d) {
+    range[0] = a;
+    range[1] = b;
+    range[2] = c;
+    range[3] = d;
+}
+static inline void ftSetPos(Vec3f* out, float x, float y, float z) {
+    out->m_x = x;
+    out->m_y = y;
+    out->m_z = z;
+}
 void ftManager::getCameraRange(int characterKind, float lr, float scale, Vec3f* pos, float* range, Vec3f* outPos) {
     // HYPOTHESIS: convertKind writes up to four kinds (the Pokemon Trainer); the stack size shows the array.
     ftKind kind[4];
     ftKindConversion::convertKind(static_cast<gmCharacterKind>(characterKind), kind);
     ftParamCameraRange* param = (ftParamCameraRange*)g_ftCommonDataAccesser.getParam(kind[0]);
-    float offsetY = param->unk1F8 * scale;
-    // MATCH-ONLY: these locals and the ones below keep the original load order.
-    float y = pos->m_y;
-    float z = pos->m_z;
-    outPos->m_x = pos->m_x;
-    outPos->m_y = y + offsetY;
-    outPos->m_z = z;
+    ftSetPos(outPos, pos->m_x, pos->m_y + param->unk1F8 * scale, pos->m_z);
     if (lr == 1.0f) {
-        float bottom = param->cameraBottom;
-        float top = param->cameraTop;
-        float front = param->cameraFront;
-        float back = param->cameraBack;
-        range[0] = back;
-        range[1] = front;
-        range[2] = top;
-        range[3] = bottom;
+        ftSetRange(range, param->cameraBack, param->cameraFront, param->cameraTop, param->cameraBottom);
     } else {
-        float back = -param->cameraBack;
-        float front = -param->cameraFront;
-        float bottom = param->cameraBottom;
-        float top = param->cameraTop;
-        range[1] = back;
-        range[0] = front;
-        range[2] = top;
-        range[3] = bottom;
+        ftSetRange(range, -param->cameraFront, -param->cameraBack, param->cameraTop, param->cameraBottom);
     }
     range[0] *= scale;
     range[1] *= scale;

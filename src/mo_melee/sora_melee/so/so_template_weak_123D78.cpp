@@ -1,3 +1,4 @@
+#define FT_ENTRY_MANAGER_GETTERS
 #define SO_INPUT_NULL_CTOR
 #define FT_INPUT_UNIT
 #define FT_INSTANCE_INFO_DTOR
@@ -110,7 +111,7 @@ inline void ftInput::updateEnable() {
     aiMgr::setEnablePlayer(player, enable, 1);
     if (fn_27_11581C(m_entry) == 0) {
         aiMgr* mgr = g_aiMgr;
-        int state;
+        s8 state;
         if (player < 0 || (u32)player >= 14) {
             state = -1;
         } else {
@@ -222,11 +223,11 @@ void ftInput::process() {
 }
 
 void ftInput::syncManager() {
-    ftEntryManager* manager = g_ftEntryManager;
+    ftEntryManager& manager = *g_ftEntryManager;
     s32 count = 0;
-    s32 num = manager->m_entryArrayVector.size();
+    s32 num = manager.getEntryCount();
     for (s32 i = 0; i < num; i++) {
-        ftInput* input = manager->m_entryArrayVector.at(i)->m_input;
+        ftInput* input = manager.getEntry(i)->m_input;
         if (input->isEnable()) {
             count++;
         }

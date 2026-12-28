@@ -2619,20 +2619,27 @@ void stAdventure2::setGimmickNodeVisibilityEffect(grGimmickNodeVisibilityData& d
     }
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 bool stAdventure2::setGimmickNodeVisibility(grGimmickNodeVisibilityData& data, Vec3f* outPos) {
+    bool found = false;
     u32 groundNum = getGroundNum();
     for (u32 i = 0; i < groundNum; i++) {
+        u32 modelIndex;
         Ground* ground = getGround(i);
         if (data.m_mdlIndex == ground->getMdlIndex()) {
-            for (u32 modelIndex = 0; modelIndex < ground->getModelCount(); modelIndex++) {
+            for (modelIndex = 0; modelIndex < ground->getModelCount(); modelIndex++) {
                 ground->setNodeVisibility(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true, false);
                 ground->setNodeCollision(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true);
-                ground->getNodePosition(outPos, modelIndex, data.m_nodeName);
+                if (ground->getNodePosition(outPos, modelIndex, data.m_nodeName)) {
+                    found = true;
+                }
             }
         }
     }
     return true;
 }
+#pragma pop
 
 void stAdventure2::changeGimmickCameraPath(grAdventureChangeCameraPathData& data) {
     u8 pathIndex = data.m_pathIndex;

@@ -278,17 +278,12 @@ void ResTev::GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a,
 void ResTev::GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
                          GXTevScale scale, GXBool clamp, GXTevRegID out) {
     u8* pCmd = ref().dl.dl.var[stage / TEV_STAGES_PER_DL].dl.tevColorCalc[stage % TEV_STAGES_PER_DL];
-    u32 cmd;
 
     if (op <= GX_TEV_SUB) {
-        cmd = (out << 22) | (scale << 20) | (clamp << 19) | bias << 16 |
-              ((op & 1) << 18) | (stage * 2 + 0xC0) << 24;
+        detail::ResWriteBPCmd(pCmd, ((out << 22) | ((scale << 20) | ((clamp << 19) | ((bias << 16) | ((op & 1) << 18))))) | (stage * 2 + 0xC0) << 24, 0xFFFF0000);
     } else {
-        cmd = (out << 22) | ((op & 6) << 19) | ((op & 1) << 18) |
-              (clamp << 19) | (3 << 16) | (stage * 2 + 0xC0) << 24;
+        detail::ResWriteBPCmd(pCmd, ((out << 22) | (((op & 6) << 19) | ((clamp << 19) | ((3 << 16) | ((op & 1) << 18))))) | (stage * 2 + 0xC0) << 24, 0xFFFF0000);
     }
-
-    detail::ResWriteBPCmd(pCmd, cmd, 0xFFFF0000);
 }
 
 void ResTev::SetNumTevStages(u8 num) {

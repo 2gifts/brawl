@@ -1421,6 +1421,8 @@ static const int sKumiteMsgs[] = { 9, 10, 11, 12, 13, 14 };
 
 // The rule button of the Multi-Man Brawl and the name of its kind. It cannot be touched on a Wi-Fi machine that does not
 // choose the rules.
+#pragma push
+#pragma opt_dead_assignments off
 void muSelCharTask::appearKumiteRule() {
     int type = m_kumiteType;
     int motion = 0;
@@ -1433,6 +1435,7 @@ void muSelCharTask::appearKumiteRule() {
     object->changeAnimN(2, 1, true, false);
     m_scnGroup->Insert(m_scnGroup->sceneItemsCount, object->m_sceneModel);
 }
+#pragma pop
 
 void muSelCharTask::clickKumiteRule() {
     m_objs[Obj_KumiteRule]->changeAnimN(3, 1, true, false);
