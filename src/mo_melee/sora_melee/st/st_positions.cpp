@@ -516,10 +516,9 @@ void stPositions::getPlayerReStartPos(int index, Vec3f* pos) {
             mtx.getPosition(pos);
             Vec3fAdd(pos, pos, &m_centerPos);
         } else {
-            float x = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_x;
-            float y = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_y;
-            float z = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_z;
-            pos->set(x, y, z);
+            pos->m_x = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_x;
+            pos->m_y = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_y;
+            pos->m_z = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_z;
             Vec3f sum = *pos + m_centerPos;
             *pos = sum;
         }
