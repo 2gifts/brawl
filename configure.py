@@ -1502,7 +1502,7 @@ config.libs = [
             Object(NonMatching, "sora/nt/nt_base.cpp"),
             Object(NonMatching, "sora/nt/nt_match.cpp"),
             Object(Matching, "sora/nt/nt_friendinfo.cpp", extra_cflags=["-RTTI off"]),
-            Object(NonMatching, "sora/nt/nt_etc_nwc24.cpp", extra_cflags=["-RTTI off"]),
+            Object(Matching, "sora/nt/nt_etc_nwc24.cpp", extra_cflags=["-RTTI off"]),
             Object(Matching, "sora/nt/nt_etc_xchg.cpp", extra_cflags=["-RTTI off"]),
             Object(Matching, "sora/nt/nt_etc_global.cpp", extra_cflags=["-RTTI off"]),
             Object(Matching, "sora/nt/nt_etc_nd.cpp", extra_cflags=["-RTTI off"]),

@@ -3,7 +3,7 @@
 #include <types.h>
 
 // TODO: Determine if this data is referenced anywhere
-extern const u32 g_80409650[3] = { 0, 2, 11 };
+extern const u32 g_80409650[4] = { 0, 2, 11, 0xFFFFFFFF };
 
 acCmdArg g_acCmdArg;
 acAnimCmdNull g_acAnimCmdNull;

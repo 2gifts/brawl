@@ -1193,7 +1193,7 @@ sora/ac/ac_anim_cmd_impl.cpp:
 sora/ac/ac_null.cpp:
 	.text       start:0x8013CF04 end:0x8013D004
 	.ctors      start:0x80406554 end:0x80406558
-	.rodata     start:0x80409650 end:0x8040965C
+	.rodata     start:0x80409650 end:0x80409660
 	.data       start:0x8045DF78 end:0x8045DFD0
 	.bss        start:0x8049EA10 end:0x8049EA20
 	.sdata      start:0x8059E718 end:0x8059E720
@@ -1270,7 +1270,7 @@ sora/nt/d_net_connect.cpp:
 sora/nt/nt_etc_nwc24.cpp:
 	.text       start:0x8014CD5C end:0x8014E344
 	.ctors      start:0x8040656C end:0x80406570
-	.rodata     start:0x8040965C end:0x80409770
+	.rodata     start:0x80409660 end:0x80409770
 	.data       start:0x80460E00 end:0x80461030
 	.bss        start:0x8049ECB8 end:0x8049ECE0
 	.sdata      start:0x8059E7D0 end:0x8059E7E0
