@@ -1578,6 +1578,8 @@ void muStageEditUI::calcPalScroll() {
     }
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 void muStageEditUI::setScroll2Palette() {
     m_paletteGroup->PushBack(m_paletteCursor->m_scnMdl, "pos00");
     m_paletteCursorVisible->setFrameVisible(0.0f);
@@ -1603,6 +1605,7 @@ void muStageEditUI::setScroll2Palette() {
     setPalettCursorPos(1);
     setGridPartsCursor(0);
 }
+#pragma pop
 
 // Keep the selected cell/part in the 40 x 32 viewport when changing zoom,
 // then clamp the grid edges so panning does not expose empty space.
