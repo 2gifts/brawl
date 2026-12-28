@@ -10,8 +10,13 @@
 #include <it/it_gen_archive.h>
 #ifndef ST_TRIGGER_CB_OWN_WORD
 #include <sora_adv_stage/st_act_trigger_kind.h>
-#endif
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
+#else
+struct grAdventureSimpleStepJump;
+struct grGimmickCameraScroll;
+struct grGimmickQuakeData;
+struct grGimmickEffectData;
+#endif
 #include <st/st_scn_obj_call_back.h>
 #include <st/st_trigger.h>
 #include <types.h>
@@ -217,6 +222,29 @@ public:
     virtual void userProc();
 };
 static_assert(sizeof(stActTriggerCreateFixedItem) == 0x18, "Class is wrong size!");
+
+#ifdef ST_TRIGGER_CB_OWN_WORD
+// HYPOTHESIS: the member names; the offsets come from the constructor and the callbacks.
+class stActTriggerChangeScene : public stTriggerCB {
+public:
+    nw4r::g3d::ResAnmScn m_anmScn;     // 0xC
+    grGimmickChangeSceneData* m_data;  // 0x10
+    stAmbLightParamSet* m_ambLights;   // 0x14
+    stDifLightParamSet* m_difLights;   // 0x18
+    stSpecLightParamSet* m_specLights; // 0x1C
+    stFogParamSet* m_fogs;             // 0x20
+    bool m_isValidEdge;                // 0x24
+    float m_frame;                     // 0x28
+    bool m_isStarted;                  // 0x2C
+    stScnObjCallBack m_callBack;       // 0x30
+
+    stActTriggerChangeScene(void* sceneData, grGimmickChangeSceneData* data, bool isValidEdge);
+    virtual ~stActTriggerChangeScene();
+    virtual void userProc();
+    virtual void updateEnd();
+};
+static_assert(sizeof(stActTriggerChangeScene) == 0x54, "Class is wrong size!");
+#endif
 
 class stActTriggerQuake : public stTriggerCB ST_TRIGGER_CB_ZERO_BASE {
 public:

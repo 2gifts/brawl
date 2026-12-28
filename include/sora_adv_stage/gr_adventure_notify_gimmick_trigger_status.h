@@ -19,6 +19,9 @@ class stActTriggerGimmickStatus : public stTriggerCB ST_TRIGGER_CB_ZERO_BASE {
 
 public:
     stActTriggerGimmickStatus(grAdventureNotifyGimmickTriggerStatus* owner, int index, bool isValid, int flag);
+#ifdef ST_TRIGGER_CB_OWN_WORD
+    virtual ~stActTriggerGimmickStatus();
+#endif
     virtual void userProc();
 };
 static_assert(sizeof(stActTriggerGimmickStatus) == 0x20, "Class is wrong size!");
