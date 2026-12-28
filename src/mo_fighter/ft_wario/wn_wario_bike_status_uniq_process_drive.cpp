@@ -5,6 +5,7 @@
 #include <wn/wario/wn_wario_bike_status_uniq_process.h>
 #include <so/so_module_accesser.h>
 #include <wn/wario/wn_wario_bike_link_event.h>
+#include <mt/mt_abs.h>
 
 void wnWarioBikeStatusUniqProcessDrive::initStatus(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
@@ -69,7 +70,7 @@ void wnWarioBikeStatusUniqProcessDrive::execFixPos(soModuleAccesser* a) {
     float launchSpeed = 0.0f;
     if (work.isFlag(0x22000002)) {
         if (front || rear) {
-            float difference = wnWarioBikeKineticTransactor::ABS(angle - groundAngle);
+            float difference = ABS(angle - groundAngle);
             if (difference > param->unk48 && !work.isFlag(0x22000007)) {
                 work.onFlag(0x22000007);
                 launchSpeed = difference / 90.0f * param->landingBounceHeight;
@@ -104,16 +105,13 @@ void wnWarioBikeStatusUniqProcessDrive::execFixPos(soModuleAccesser* a) {
             status.changeStatusRequest(3, a);
             angle += increase;
         } else {
-            // MATCH-ONLY: initialize before the sign test so the native zero can serve both uses.
             float acceleration = 0.0f;
-            int stickSign = stickX < 0.0f ? -1 : 1;
-            if (lr == (float)stickSign)
-                acceleration = param->unk54 * stickX;
+            if (lr == (float)(stickX < 0.0f ? -1 : 1)) acceleration = param->unk54 * stickX;
             normal.m_accel = Vec2f(acceleration, 0.0f);
             if (!work.isFlag(0x2200000c) && stickX * lr >= param->unk94) {
                 work.onFlag(0x2200000c);
                 a->getSoundModule().playSENo3d(SndID(0x12ba), false);
-            } else if (work.isFlag(0x2200000c) && wnWarioBikeKineticTransactor::ABS(stickX) <= param->unk98)
+            } else if (work.isFlag(0x2200000c) && ABS(stickX) <= param->unk98)
                 work.offFlag(0x2200000c);
             if (touch) {
                 if (angle > groundAngle) {
@@ -125,7 +123,7 @@ void wnWarioBikeStatusUniqProcessDrive::execFixPos(soModuleAccesser* a) {
                 }
             } else if (!front && rear) {
                 angle -= param->unk64;
-                // MATCH-ONLY: retain the native support test in each wheel-only path.
+                // The original tests touch again in both one-wheel paths, although it is always false here.
                 if (touch) {
                     if (angle < groundAngle) angle = groundAngle;
                 } else if (angle < -45.0f) angle = -45.0f;
@@ -135,14 +133,14 @@ void wnWarioBikeStatusUniqProcessDrive::execFixPos(soModuleAccesser* a) {
                     if (angle > groundAngle) angle = groundAngle;
                 } else if (angle > 45.0f) angle = 45.0f;
             }
-            if (touch && 0.0f != wnWarioBikeKineticTransactor::ABS(stickX) && lr != (float)(stickX < 0.0f ? -1 : 1))
+            if (touch && 0.0f != ABS(stickX) && lr != (float)(stickX < 0.0f ? -1 : 1))
                 status.changeStatusRequest(5, a);
         }
     } else if (lr == (float)(stickX < 0.0f ? -1 : 1)) {
-        angle -= param->airRotationSpeed * wnWarioBikeKineticTransactor::ABS(stickX);
+        angle -= param->airRotationSpeed * ABS(stickX);
         if (angle < -45.0f) angle = -45.0f;
-    } else if (wnWarioBikeKineticTransactor::ABS(stickX) > 0.0f) {
-        angle += param->airRotationSpeed * wnWarioBikeKineticTransactor::ABS(stickX);
+    } else if (ABS(stickX) > 0.0f) {
+        angle += param->airRotationSpeed * ABS(stickX);
         if (angle > 45.0f) angle = 45.0f;
     }
     work.setFloat(angle, 0x21000000);
