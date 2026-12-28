@@ -579,6 +579,7 @@ void ftPokeTrainer::processUpdate() {
         soModuleAccesser* acc2 = m_moduleAccesser;
         int effectHandle = acc2->getWorkManageModule().getInt(Work_Int_TrainerEffect);
         if (effectHandle != 0) {
+            Vec3f follow;
             Vec3f pos = acc2->getPostureModule().getPos();
             Vec2f diff(pos.m_x - m_advFollowPos.m_x, (10.0f + pos.m_y) - m_advFollowPos.m_y);
             if (diff.m_y * diff.m_y + diff.m_x * diff.m_x < 25.0f) {
@@ -589,33 +590,34 @@ void ftPokeTrainer::processUpdate() {
                     acc3->getWorkManageModule().setInt(0, Work_Int_TrainerEffect);
                 }
                 struct {
-                    Vec3f rotRange;
-                    Vec3f posRange;
-                    Vec3f rot;
                     Vec3f pos;
+                    Vec3f rot;
+                    Vec3f posRange;
+                    Vec3f rotRange;
                 } zero;
-                zero.pos.m_x = 0.0f;
-                zero.pos.m_y = 0.0f;
-                zero.pos.m_z = 0.0f;
-                zero.rot.m_x = 0.0f;
-                zero.rot.m_y = 0.0f;
-                zero.rot.m_z = 0.0f;
-                zero.posRange.m_x = 0.0f;
-                zero.posRange.m_y = 0.0f;
-                zero.posRange.m_z = 0.0f;
                 zero.rotRange.m_x = 0.0f;
                 zero.rotRange.m_y = 0.0f;
                 zero.rotRange.m_z = 0.0f;
+                zero.posRange.m_x = 0.0f;
+                zero.posRange.m_y = 0.0f;
+                zero.posRange.m_z = 0.0f;
+                zero.rot.m_x = 0.0f;
+                zero.rot.m_y = 0.0f;
+                zero.rot.m_z = 0.0f;
+                zero.pos.m_x = 0.0f;
+                zero.pos.m_y = 0.0f;
+                zero.pos.m_z = 0.0f;
                 acc3->getEffectModule().req(static_cast<EfID>(0x1030039), 0x12E, &zero.pos, &zero.rot, 1.0f, &zero.posRange, &zero.rotRange, false, 0);
                 acc3->getVisibilityModule().setWhole(true);
                 m_wandering.setDirectionTarget(acc3);
             } else {
-                Vec3f follow;
                 follow.m_z = pos.m_z;
-                follow.m_y = m_advFollowPos.m_y + 0.1f * diff.m_y;
-                follow.m_x = m_advFollowPos.m_x + 0.1f * diff.m_x;
-                m_advFollowPos.m_x = follow.m_x;
-                m_advFollowPos.m_y = follow.m_y;
+                float y = m_advFollowPos.m_y + 0.1f * diff.m_y;
+                float x = m_advFollowPos.m_x + 0.1f * diff.m_x;
+                follow.m_y = y;
+                follow.m_x = x;
+                m_advFollowPos.m_x = x;
+                m_advFollowPos.m_y = y;
                 acc2->getEffectModule().setPos(effectHandle, &follow);
             }
         }

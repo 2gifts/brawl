@@ -1583,10 +1583,11 @@ Matrix tyFigDisp2Task::getFigStandNodeMatrix(int slot) {
     return result;
 }
 
-// MATCH-ONLY: declared here and defined after getStick, which puts it behind the conversion constant in the pool.
-extern const float lbl_2_rodata_388[1];
+// MATCH-ONLY: the pool has 98.0f and the int->float constant ahead of -1.0f.
 
 void tyFigDisp2Task::getStick(float* x, float* y) {
+    (void)98.0f;
+    (void)4503601774854144.0;
     float stickX = 0.0f;
     float stickY = 0.0f;
     for (int i = 0; i < 8 && 0.0f == stickX && 0.0f == stickY; i++) {
@@ -1595,10 +1596,10 @@ void tyFigDisp2Task::getStick(float* x, float* y) {
         if (status.m_error == gfPadError::NONE) {
             if (status.m_buttonsCurrentFrame2.bits & 0xF) {
                 if (status.m_buttonsCurrentFrame2.bits & 8) stickY = 1.0f;
-                if (status.m_buttonsCurrentFrame2.bits & 4) stickY = lbl_2_rodata_388[0];
+                if (status.m_buttonsCurrentFrame2.bits & 4) stickY = -1.0f;
                 if (status.m_buttonsCurrentFrame2.bits & 8) stickY = 1.0f;
                 if (status.m_buttonsCurrentFrame2.bits & 2) stickX = 1.0f;
-                if (status.m_buttonsCurrentFrame2.bits & 1) stickX = lbl_2_rodata_388[0];
+                if (status.m_buttonsCurrentFrame2.bits & 1) stickX = -1.0f;
             } else if (status.m_controllerType != gfPadType::WIIMOTE) {
                 s8 absX = status.m_stickX < 0 ? -status.m_stickX : status.m_stickX;
                 if (absX > 30) {
@@ -1621,8 +1622,6 @@ void tyFigDisp2Task::getStick(float* x, float* y) {
     *y = stickY;
 }
 
-const float lbl_2_rodata_388[1] = { -1.0f };
-
 float tyFigDisp2Task::getRotControl() {
     float rot = 0.0f;
     for (int i = 0; i < 8 && 0.0f == rot; i++) {
@@ -1643,11 +1642,11 @@ float tyFigDisp2Task::getRotControl() {
             }
             case gfPadType::NUNCHUK:
                 if (status.m_buttonsCurrentFrame2.bits & 0x400) rot = 1.0f;
-                if (status.m_buttonsCurrentFrame2.bits & 0x10) rot = lbl_2_rodata_388[0];
+                if (status.m_buttonsCurrentFrame2.bits & 0x10) rot = -1.0f;
                 break;
             case gfPadType::WIIMOTE:
                 if (status.m_buttonsCurrentFrame2.bits & 0x200000) rot = 1.0f;
-                if (status.m_buttonsCurrentFrame2.bits & 0x400000) rot = lbl_2_rodata_388[0];
+                if (status.m_buttonsCurrentFrame2.bits & 0x400000) rot = -1.0f;
                 break;
             }
         }

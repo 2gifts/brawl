@@ -2,6 +2,8 @@
 #include <gf/gf_heap_manager.h>
 #include <types.h>
 
+#pragma push
+#pragma opt_dead_assignments off
 sndHeapSys::sndHeapSys() {
     for (u32 i = 0; i < 30; i++) {
         m_groups[i].m_index = i;
@@ -49,6 +51,7 @@ sndHeapSys::sndHeapSys() {
     m_heapCurrSizeArr[10] = 0;
     m_heapCurrSizeArr[11] = 0;
 }
+#pragma pop
 
 // Heap 11 is only created on demand, so it is the one destroyed under a check.
 sndHeapSys::~sndHeapSys() {

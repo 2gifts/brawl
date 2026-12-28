@@ -560,6 +560,22 @@ inline void bounds(Rect* out, f32* e) {
         out->v[2] = t3; out->v[3] = t0;
     }
 }
+// fn_800129FC needs one register set for both corners (fn_80012660 needs the two-scope form above).
+inline void boundsShared(Rect* out, f32* e) {
+    register f32 u0, u3, t0, p1, p2, t3, p4, p5;
+    p4 = e[2]; p5 = e[0]; p1 = e[3]; p2 = e[1];
+    asm { ps_sub t3, p5, p4 }
+    asm { ps_sub t0, p2, p1 }
+    asm { ps_sel t3, t3, p4, p5 }
+    asm { ps_sel t0, t0, p1, p2 }
+    out->v[0] = t3; out->v[1] = t0;
+    p4 = e[2]; p5 = e[0]; p1 = e[3]; p2 = e[1];
+    asm { ps_sub u3, p5, p4 }
+    asm { ps_sub u0, p2, p1 }
+    asm { ps_sel u3, u3, p5, p4 }
+    asm { ps_sel u0, u0, p2, p1 }
+    out->v[2] = u3; out->v[3] = u0;
+}
 // TODO: clean up, give variables real names
 inline void process(Tree* c) {
     Class_804207E4* end = (Class_804207E4*)&c->head;
@@ -583,20 +599,22 @@ extern "C" void fn_800129FC(Tree* root) {
     Rect r;
     Rect tmp;
     Bounds b;
-    Class_804207E4* end = (Class_804207E4*)&root->head;
-    Class_804207E4* n = root->head;
+    Bounds* bp;
+    Class_804207E4* n;
     Tree* t;
-    Bounds* bp = &b;
-    while (n != end) {
+    Tree* c2;
+    bp = &b;
+    n = root->head;
+    while (n != (Class_804207E4*)&root->head) {
         n->update__6gfAreaFv();
         if (n->dirty) {
             t = root;
             b = n->bounds;
-            bounds(&r, root->rect);
+            boundsShared(&r, root->rect);
         loop_parent:
             if (t->parent != 0 && checkInclude__10clAABBox2DCFRC10clAABBox2D(&r, bp) == 0) {
                 t = t->parent;
-                bounds(&tmp, t->rect);
+                boundsShared(&tmp, t->rect);
                 r = tmp;
                 goto loop_parent;
             }
@@ -620,8 +638,8 @@ extern "C" void fn_800129FC(Tree* root) {
         n = n->next;
     }
     for (u32 i = 0; i < 4; i++) {
-        Tree* c = root->children[0];
-        if (c != 0) process(c);
+        c2 = root->children[0];
+        if (c2 != 0) process(c2);
         root = (Tree*)((char*)root + 4);
     }
 }

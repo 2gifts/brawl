@@ -133,8 +133,8 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     const hkCdBody& bodyA = unk0;
     const hkCdBody& bodyB = unk1;
     HK_TIMER_BEGIN("multiRay-cvx");
-    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
     const hkShape* convex = bodyB.m_shape;
+    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
     int numRays = shape->m_rays.getSize();
@@ -177,21 +177,36 @@ extern "C" char lbl_8059EF88[3]; // "Et"
 // BYTES: the symmetric processCollision below inlines this whole body (the unit's auto-inline limit is raised for it).
 #pragma push
 #pragma inline_max_auto_size(2000)
+static inline void tp(hkVector4& o, const hkTransform& t, const hkVector4& v) {
+    const hkRotation& r = t.m_rotation;
+    hkReal vx = v.x; hkReal vy = v.y; hkReal vz = v.z;
+    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
+    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
+    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
+    o.w = 0.0f;
+}
 void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     HK_MONITOR_TIMER_COMMAND(lbl_80486DA0);
-    const hkShape* convex = bodyB.m_shape;
-    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    const hkMultiRayShape* shape;
+    const hkShape* convex;
+    int numRays;
+    hkProcessCdPoint* point;
+    const hkMultiRayShape::Ray* ray;
+    int i;
+    convex = bodyB.m_shape;
+    shape = (const hkMultiRayShape*)bodyA.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    int numRays = shape->m_rays.getSize();
+    numRays = shape->m_rays.getSize();
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
-    if (numRays > 0) for (int i = 0; i < numRays; ray++, i++) {
+    ray = shape->m_rays.begin();
+    i = 0;
+    if (numRays > 0) for (; i < numRays; ray++, i++) {
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
+        tp(rayInput.m_to, aTb, ray->m_end);
         hkShapeRayCastOutput rayOutput;
         if (!convex->castRay(rayInput, rayOutput).m_bool) {
             if (m_contactPointIds[i] != 0xFFFF) {
@@ -199,19 +214,19 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
                 m_contactPointIds[i] = 0xFFFF;
             }
         } else {
-            hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+            point = output.m_firstFreeContactPoint;
             hkVector4 hitPoint;
             hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, rayOutput.m_hitFraction);
-            point.m_contact.m_position.setTransformedPos(*(const hkTransform*)bodyB.m_motion, hitPoint);
-            point.m_contact.m_normal.setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, rayOutput.m_normal);
+            point->m_contact.m_position.setTransformedPos(*(const hkTransform*)bodyB.m_motion, hitPoint);
+            point->m_contact.m_normal.setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, rayOutput.m_normal);
             hkReal pen = shape->m_rayPenetrationDistance;
-            point.m_contact.m_normal.w = pen + (rayOutput.m_hitFraction - 1.0f) * ray->m_start.w;
+            point->m_contact.m_normal.w = pen + (rayOutput.m_hitFraction - 1.0f) * ray->m_start.w;
             if (m_contactPointIds[i] == 0xFFFF) {
-                m_contactPointIds[i] = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+                m_contactPointIds[i] = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point->m_contact);
             }
             if (m_contactPointIds[i] != 0xFFFF) {
                 output.m_firstFreeContactPoint++;
-                point.m_contactPointId = m_contactPointIds[i];
+                point->m_contactPointId = m_contactPointIds[i];
             }
         }
     }

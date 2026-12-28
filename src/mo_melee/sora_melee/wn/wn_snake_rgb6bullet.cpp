@@ -49,6 +49,8 @@ inline soTeam::~soTeam() { }
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
+#pragma push
+#pragma opt_dead_assignments off
 wnSnakeRgb6Bullet::wnSnakeRgb6Bullet(s32 articleId, const wnArticleBuildInfo& info, const wnSnakeRgb6BulletData* data) :
     wnWeaponBuilder<wnSnakeRgb6BulletModuleAccesserBuildConfig>(
         "SnakeRgb6Bullet", articleId, info,
@@ -59,6 +61,7 @@ wnSnakeRgb6Bullet::wnSnakeRgb6Bullet(s32 articleId, const wnArticleBuildInfo& in
     m_moduleAccesser->getKineticModule().addEnergy(&m_energy3f, 2, soKineticEnergy::AttributeFlag(1), -1);
     Weapon::deactivate(false);
 }
+#pragma pop
 
 #define WN_ZELDA_BUILDER_CTOR_WEAK
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSnakeRgb6BulletModuleAccesserBuildConfig

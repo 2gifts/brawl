@@ -76,8 +76,7 @@ void wnSimple::activate(s32 founderTaskId, s32 resourceId, const wnSimpleData* d
                         bool unk12) {
     m_data = data;
     wnActivateDesc desc(founderTaskId, resourceId, static_cast<u32>(unk3) == 0xFFFF ? resourceId : unk3,
-                        static_cast<u32>(unk2) == 0xFFFF ? resourceId : unk2, static_cast<u8>(data->m_resGroupNo),
-                        static_cast<u8>(data->m_resGroupNo), unk8, 0, position, 0.0f, -1, 0, unk10, unk11, 0, 0x35F, unk4);
+ unk2 == 0xFFFF ? resourceId : unk2, static_cast<u8>(data->m_resGroupNo), static_cast<u8>(data->m_resGroupNo), unk8, 0, position, 0.0f, -1, 0, unk10, unk11, 0, 0x35F, unk4);
     desc.unk14 = unk7;
     desc.flagsHighPair = 3;
     desc.flagsMidPair = 0;

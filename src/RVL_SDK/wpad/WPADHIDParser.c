@@ -993,6 +993,8 @@ void __a1_22_ack(u8 chan, u8 *data) {
 
 // fills obj[] of the status from the raw ir bytes (basic = 2 points per 5 bytes, extended = 3 bytes per point),
 // then applies the rotation/shift calibration that getDevConfig worked out
+#pragma push
+#pragma opt_propagation off
 static void __parse_dpd_data(s32 chan, WPADStatus **p_status, u8 fmt, u8 *p_data, u8 len) {
     u8 i;
     u8 x;
@@ -1063,6 +1065,7 @@ static void __parse_dpd_data(s32 chan, WPADStatus **p_status, u8 fmt, u8 *p_data
         }
     }
 }
+#pragma pop
 
 // report 0x30: buttons only
 void __a1_30_data_type(u8 chan, u8 *data) {

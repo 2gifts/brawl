@@ -147,8 +147,9 @@ class __vec_storage : public __vec_deleter<T, Allocator> {
 protected:
     // 60 percent more room up to a third of the maximum, 50 percent up to two thirds, else the maximum.
     u32 grownCapacity(u32 needed) const {
+        u32 room = this->max_size() - this->capacity_;
         u32 capacity = this->capacity_;
-        if (needed > this->max_size() - capacity) {
+        if (needed > room) {
             __vector_length_error();
         }
         if (capacity < this->max_size() / 3) {

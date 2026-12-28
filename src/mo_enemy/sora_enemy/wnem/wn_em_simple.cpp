@@ -1,3 +1,4 @@
+#define SO_ANIM_CMD_INTERPRET_CMD_FRAME_SECOND
 #define SO_GENERAL_WORK_SIMPLE_CTOR_INLINE
 // wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
 // wnemSwHolder a small holder that activates a pooled wnemSimple). The unit starts with the holder.
@@ -1341,14 +1342,13 @@ void wnemSimple::setupCollisionHitStatus() {
 // Runs the animation commands of the weapon (the sub groups 0x1d while it moves, 0x10 while it is stopped), keeps the
 // ground correction of its shape in line with its situation and then runs the proc function.
 void wnemSimple::processFixPositionPreAnimCmd() {
-    // TODO(nonmatching): the original loads 1.0f before the address of the second branch's attribute (scheduling).
     if (m_moduleAccesser->getStopModule().isStop() == false) {
         soAttributeFlag attr(0x1d);
         soModuleAccesser* acc = m_moduleAccesser;
         soSlowModule* slow = &acc->getSlowModule();
-        acc->getAnimCmdModule().interpretCmd(acc, attr, slow->getRate());
+        acc->getAnimCmdModule().interpretCmd(acc, slow->getRate(), attr);
     } else {
-        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, soAttributeFlag(0x10), 1.0f);
+        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, 1.0f, soAttributeFlag(0x10));
     }
     if (reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_groundData != NULL) {
         if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_None) {

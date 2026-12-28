@@ -445,6 +445,15 @@ extern "C" void dispDataPoint__20muCollectXchgWndTaskFv(
 }
 }
 
+static inline int countSel(muCollectXchgWndTask* self) {
+    int count = 0;
+    for (int i = 0; i < self->m_numFriend; i++) {
+        if (self->m_friends[i].m_selected) {
+            count++;
+        }
+    }
+    return count;
+}
 int muCollectXchgWndTask::selectFriendList() {
     int cursor = m_cursor;
     int top = m_topFriend;
@@ -473,13 +482,7 @@ int muCollectXchgWndTask::selectFriendList() {
     }
     if (buttons & 2) {
         row = 1;
-        int count = 0;
-        for (int i = 0; i < m_numFriend; i++) {
-            if (m_friends[i].m_selected) {
-                count++;
-            }
-        }
-        if (count <= 0) {
+        if (countSel(this) <= 0) {
             col = 1;
         }
     }

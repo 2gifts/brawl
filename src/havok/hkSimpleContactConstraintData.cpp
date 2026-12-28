@@ -75,6 +75,16 @@ static inline void subConstraintInfo(hkConstraintInstance* constraint, const hkC
 // Reads the constraint member again for each access (a macro-like check in the original).
 #define MARK_ISLANDS_FOR_WRITE()                                                           if (((hkSimulationIsland*)m_constraint->m_owner)->m_world->m_unk9C) {                     m_constraint->getEntityA()->m_simulationIsland->markForWrite();                       m_constraint->getEntityB()->m_simulationIsland->markForWrite();                   }
 
+static inline int newIdL(hkDynamicsCpIdMgr& m, int index) {
+    for (int i = m.m_values.getSize() - 1; i >= 0; i--) {
+        if (m.m_values[i] == 0xFF) {
+            m.m_values[i] = index;
+            return i;
+        }
+    }
+m.m_values.pushBack(index);
+ return m.m_values.getSize() - 1;
+}
 int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut) {
     int index;
     hkConstraintInfo extra;
@@ -119,7 +129,7 @@ int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, 
         fn_802F58CC(m_constraint, oldAtom, m_atom, m_atom->m_sizeOfAllAtoms);
     }
 
-    return (u16)m_idMgrA.newId(index);
+    return (u16)newIdL(m_idMgrA, index);
 }
 
 void hkSimpleContactConstraintData::freeContactPoint(u16 id) {

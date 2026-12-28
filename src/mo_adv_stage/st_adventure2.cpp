@@ -1120,6 +1120,7 @@ void stAdventure2::clearHeap(bool keepManagers) {
 
 void stAdventure2::changeStep() {
     gmAdvData* adv = m_advData;
+    bool isSameBgm;
     if (adv->m_saveRequest == 1) {
         switch (lbl_40_bss_16C) {
             case 0:
@@ -1152,8 +1153,9 @@ void stAdventure2::changeStep() {
                         m_advData->unk62C = jump->m_stepId;
                         memset(m_advData->m_nextStartPosNodeName, 0, sizeof(m_advData->m_nextStartPosNodeName));
                         strncpy(m_advData->m_nextStartPosNodeName, jump->m_startPosNodeName, 0x1F);
-                        bool isSameBgm = false;
-                        if (getBgmID(m_advData->unk62C) == getNowStepBgmID()) {
+                        isSameBgm = false;
+                        int now = getNowStepBgmID();
+                        if (now == getBgmID(m_advData->unk62C)) {
                             isSameBgm = true;
                         }
                         m_flag550_6 = isSameBgm;

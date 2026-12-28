@@ -83,17 +83,16 @@ void ftWarioCommon::processUpdate(ftWarioSpecialLwParam* param, soModuleAccesser
     if (soSlow::getInstance()->isEstimate() && !acc->getStopModule().isStop() &&
         !acc->getWorkManageModule().isFlag(Work_Flag_Unk40)) {
         soWorkManageModule& work = acc->getWorkManageModule();
-        int level = 0;
         int charge = work.getInt(Work_Int_WaftCharge);
+        int level = 0;
         soStatusModule& status = acc->getStatusModule();
         // The gauge builds up, except while the Waft itself is charged (statuses 0x115 and 0x12f).
         if (status.getStatusKind() != 0x115 && status.getStatusKind() != 0x12F) {
             charge++;
         }
-        int chargeMax = param->chargeSecondsMax * 60;
-        if (charge >= chargeMax) {
+        if (charge >= param->chargeSecondsMax * 60) {
             level = 3;
-            charge = chargeMax;
+            charge = param->chargeSecondsMax * 60;
             if (!work.isFlag(Work_Flag_WaftFull)) {
                 work.onFlag(Work_Flag_WaftFull);
                 acc->getEffectModule().reqCommon(0x27, 0.0f);
@@ -105,7 +104,9 @@ void ftWarioCommon::processUpdate(ftWarioSpecialLwParam* param, soModuleAccesser
         }
         work.setInt(charge, Work_Int_WaftCharge);
         work.setInt(level, Work_Int_WaftLevel);
-        animObj->setFrame(100.0f * ((float)charge / (float)(param->chargeSecondsMax * 60)));
+        float rate = (float)charge / (float)(param->chargeSecondsMax * 60);
+        rate *= 100.0f;
+        animObj->setFrame(rate);
         if (!acc->getLinkModule().isLink(7)) {
             work.incInt(Work_Int_BikeFrames);
         }

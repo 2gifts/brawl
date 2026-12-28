@@ -256,18 +256,22 @@ extern "C" void fn_800B04AC(MenuRoot* root) {
 // HYPOTHESIS: MenuRoot::overwriteMatAlpha() (map name; kept fn_ like its visibility twin above).
 // Scales the alpha channel of a material by an overwrite value (0xFF leaves it alone).
 // The other channels of the written color are zero (an alpha channel ignores them).
+static inline void setMatAlpha(MuObject* object, u32 index, u8 a) {
+    GXColor scaled = {0, 0, 0, 0};
+    scaled.a = a;
+    nw4r::g3d::ScnMdl::CopiedMatAccess writeAccess(object->m_scnMdl, index);
+    nw4r::g3d::ResMatChan writeChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&writeAccess, true);
+    writeChan.GXSetChanMatColor(GX_ALPHA0, scaled);
+}
 static inline void scaleMatAlpha(MuObject* object, u32 index, u8 alpha) {
     GXColor color;
     nw4r::g3d::ScnMdl::CopiedMatAccess readAccess(object->m_scnMdl, index);
     nw4r::g3d::ResMatChan readChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&readAccess, true);
     readChan.GXGetChanMatColor(GX_ALPHA0, &color);
-    GXColor scaled = {0, 0, 0, 0};
-    scaled.a = (color.a * alpha) / 0xFF;
-    nw4r::g3d::ScnMdl::CopiedMatAccess writeAccess(object->m_scnMdl, index);
-    nw4r::g3d::ResMatChan writeChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&writeAccess, true);
-    writeChan.GXSetChanMatColor(GX_ALPHA0, scaled);
+    setMatAlpha(object, index, (color.a * alpha) / 0xFF);
 }
-
+#pragma push
+#pragma opt_strength_reduction off
 extern "C" void fn_800B05A0(MenuRoot* root) {
     u32 j;
     if (root->m_objects != NULL) {
@@ -288,6 +292,7 @@ extern "C" void fn_800B05A0(MenuRoot* root) {
         }
     }
 }
+#pragma pop
 
 void MenuRoot::processAnim() { }
 

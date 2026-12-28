@@ -30,7 +30,13 @@ void fn_27_116CCC(ftEntry* entry, u32 a, u32 b);
 extern const u8 lbl_27_rodata_1E18[];
 
 // HYPOTHESIS: the inline that builds one CPU-capable controller (the arguments are evaluated before the allocation).
-static inline aiInput* createInput(u32 contNo, int entryId, int player, int kind, int state, aiInput* parent, Heaps::HeapType heap) {
+static inline aiInput* createInput(ftEntry* entry, int kind, int state, aiInput* parent, Heaps::HeapType heap) {
+    u32 contNo;
+    int entryId;
+    int player;
+    player = entry->m_playerNo;
+    entryId = entry->m_entryId;
+    contNo = entry->m_contNo;
     return new (heap) aiInput(contNo, entryId, player, kind, state, parent, heap);
 }
 
@@ -43,25 +49,27 @@ ftInput::ftInput(ftEntry* entry, Heaps::HeapType heap) {
     aiInput* input = 0;
     aiInput* inputSub = 0;
     switch (entry->m_inputType) {
+    case 2:
+        break;
     case 0:
         switch (entry->m_characterKind) {
         case Fighter_Nana:
-            input = createInput(entry->m_contNo, entry->m_entryId, entry->m_playerNo, entry->m_instances[0].m_kind, 0, 0, heap);
-            inputSub = createInput(entry->m_contNo, entry->m_entryId, entry->m_playerNo, Fighter_Nana, 1, input, heap);
+            input = createInput(entry, entry->m_instances[0].m_kind, 0, 0, heap);
+            inputSub = createInput(entry, Fighter_Nana, 1, input, heap);
             break;
         default:
-            input = createInput(entry->m_contNo, entry->m_entryId, entry->m_playerNo, entry->m_instances[0].m_kind, 0, 0, heap);
+            input = createInput(entry, entry->m_instances[0].m_kind, 0, 0, heap);
             break;
         }
         break;
     case 1:
         switch (entry->m_characterKind) {
         case Fighter_Nana:
-            input = createInput(entry->m_contNo, entry->m_entryId, entry->m_playerNo, entry->m_instances[0].m_kind, 1, 0, heap);
-            inputSub = createInput(entry->m_contNo, entry->m_entryId, entry->m_playerNo, Fighter_Nana, 1, input, heap);
+            input = createInput(entry, entry->m_instances[0].m_kind, 1, 0, heap);
+            inputSub = createInput(entry, Fighter_Nana, 1, input, heap);
             break;
         default:
-            input = createInput(entry->m_contNo, entry->m_entryId, entry->m_playerNo, entry->m_instances[0].m_kind, 1, 0, heap);
+            input = createInput(entry, entry->m_instances[0].m_kind, 1, 0, heap);
             break;
         }
         break;

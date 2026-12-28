@@ -117,12 +117,16 @@ void muProcCount::initMsg() {
 
 // Writes the lines of the page that starts at top, and shows the arrows of the pages before and after it.
 void muProcCount::dispPage(int top) {
-    const muProcCountItem* item = &sCountItems[top];
-    u32 line = 0;
-    for (int i = 0; i < Rows; i++) {
-        u32 valueLine = line + 1;
+    u32 line;
+    u32 valueLine;
+    int i;
+    u32 value;
+    const muProcCountItem* item;
+    item = &sCountItems[top];
+    for (i = 0, line = 0; i < Rows; i++) {
+        valueLine = line + 1;
         m_msg->printIndex(line, item->m_titleMsg, NULL);
-        u32 value = item->m_get(this);
+        value = item->m_get(this);
         switch (item->m_kind) {
         case muProcCountItem::Kind_Number:
             if (value > Number_Max) {

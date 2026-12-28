@@ -151,9 +151,11 @@ void stMelee::initCollData_fromCollWork(grCollData* collData, stCollisionWork* c
         u16 vtxNum = collisionWork->m_vtxLen;
         float minX, maxX, minY, maxY;
         minX = maxX = minY = maxY = 0.0f;
-        u16 lineNum = vtxNum - 1;
+        u16 lineNum;
         if (collisionWork->m_isClosed == true) {
             lineNum = vtxNum;
+        } else {
+            lineNum = vtxNum - 1;
         }
         collisionWork->m_vtxDatas = new (Heaps::StageResource) grCollData::VtxData[vtxNum];
         collisionWork->m_lineDatas = new (Heaps::StageResource) grCollData::LineData[lineNum];
@@ -162,7 +164,7 @@ void stMelee::initCollData_fromCollWork(grCollData* collData, stCollisionWork* c
         memset(collisionWork->m_lineDatas, 0, lineNum * sizeof(grCollData::LineData));
         memset(collisionWork->m_jointDatas, 0, sizeof(grCollData::JointData));
         grCollData::VtxData* prev = NULL;
-        for (u16 i = 0; i != collisionWork->m_vtxLen; i++) {
+        for (u16 i = 0, num = collisionWork->m_vtxLen; i != num; i++) {
             grCollData::VtxData* vtx = &collisionWork->m_vtxDatas[i];
             if (i != 0 && prev != NULL) {
                 vtx->m_pos.m_x = prev->m_pos.m_x + 10.0f;

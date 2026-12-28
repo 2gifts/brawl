@@ -1,3 +1,5 @@
+#define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
+#define GR_COLL_LINE_MATERIAL_BYTE
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_ADD_FRESH_REGS
 #include <cm/cm_camera_controller.h>
@@ -110,6 +112,9 @@ void cmTechController::start(cmSubject* subject, u16 frame, const Vec2f& rotatio
 }
 #pragma pop
 
+#pragma push
+#pragma opt_lifetimes off
+#pragma opt_propagation off
 void cmTechController::start(cmSubject* subject, u16 frame, const Vec2f& rotation, const Vec2f& startRotation, float zoom,
                              float distance) {
     m_target = subject;
@@ -157,6 +162,46 @@ void cmTechController::start(cmSubject* subject, u16 frame, const Vec2f& rotatio
         }
     }
 }
+#pragma pop
+
+static inline void calcEye(Vec3f* eye, Vec3f& at, const Vec3f& dir, float d) {
+    Vec3f sum = at + dir * d;
+    *eye = sum;
+}
+
+static inline float cvV(cmSubject* subject, gfCamera* camera) {
+    float halfWidth = 0.5f * (subject->m_range.m_right - subject->m_range.m_left);
+    float fov = camera->unkD0;
+    float halfFov = 0.5f * fov;
+    float halfHeight = 0.5f * (subject->m_range.m_up - subject->m_range.m_down);
+    float aspect;
+    float tangent = tan(halfFov);
+    aspect = camera->m_aspect;
+    float widthDistance = halfWidth / (tangent * aspect);
+    float heightDistance = halfHeight / (float)tan(halfFov);
+    return psMax(widthDistance, heightDistance);
+}
+
+static inline float clampMin(float v) {
+    return psMax(v, 0.1f);
+}
+
+static inline void cmBlend(register Vec3f* pOut, register const Vec3f* from, register const Vec3f* to, register float t) {
+    register f32 rest = 1.0f - t;
+    register f32 fromXY, fromZ, outZ, toXY, outXY, toZ, prodXY, prodZ;
+    asm {
+        psq_l     fromXY, Vec3f.m_x(from), 0, 0
+        psq_l     fromZ, Vec3f.m_z(from), 1, 0
+        psq_l     toXY, Vec3f.m_x(to), 0, 0
+        psq_l     toZ, Vec3f.m_z(to), 1, 0
+        ps_muls0  prodXY, fromXY, rest
+        ps_muls0  prodZ, fromZ, rest
+        ps_madds0 outXY, toXY, t, prodXY
+        ps_madds0 outZ, toZ, t, prodZ
+        psq_st    outXY, Vec3f.m_x(pOut), 0, 0
+        psq_st    outZ, Vec3f.m_z(pOut), 1, 0
+    }
+}
 
 void cmTechController::update(float deltaFrame) {
     gfCamera* camera = m_cameraManager->getCamera(0);
@@ -168,10 +213,10 @@ void cmTechController::update(float deltaFrame) {
             } else {
                 rate = 1.0f;
             }
-            m_viewDistance = calcViewDistance(m_target, camera);
-            m_viewDistance = psMax(m_viewDistance, 0.1f);
+            m_viewDistance = cvV(m_target, camera);
+            m_viewDistance = clampMin(m_viewDistance);
             m_endAt = m_target->m_pos;
-            m_endEye = m_endAt + m_eyeDirection * m_viewDistance;
+            calcEye(&m_endEye, m_endAt, m_eyeDirection, m_viewDistance);
 
             bool isVisible = true;
             CameraController* controller = CameraController::getInstance();
@@ -187,8 +232,8 @@ void cmTechController::update(float deltaFrame) {
                 Vec3f eye;
                 Vec3f at;
                 Vec3f offset;
-                Vec3fBlend(&eye, &m_startEye, &m_endEye, rate);
-                Vec3fBlend(&at, &m_startAt, &m_endAt, rate);
+                cmBlend(&eye, &m_startEye, &m_endEye, rate);
+                cmBlend(&at, &m_startAt, &m_endAt, rate);
                 Vec3f line = eye - at;
                 if (line.m_x * line.m_x + line.m_y * line.m_y + line.m_z * line.m_z < 0.01f) {
                     eye.m_z += 0.1f;

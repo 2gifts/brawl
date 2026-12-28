@@ -180,7 +180,7 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
         hkGskManifoldEntry& point = manifold.m_points[i];
         hkGskManifoldPointContact contact;
         hkResult result;
-        switch ((point.unk0 << 2) + point.unk1) {
+        switch (point.unk1 + (point.unk0 << 2)) {
         case 0:
             result = 1;
             break;

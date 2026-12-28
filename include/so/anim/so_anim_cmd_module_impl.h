@@ -227,7 +227,13 @@ public:
     virtual bool isInterpreterAnimCmd(int group);
 #else
     // HYPOTHESIS: signature from soStatusModuleImpl (frame 0 or 1 with an attribute mask of the command groups to run).
+#ifdef SO_ANIM_CMD_INTERPRET_CMD_FRAME_SECOND
+    // The frame precedes the attribute mask: the unscheduled caller wnemSimple loads the frame constant before the
+    // address of the mask temporary. The argument registers (r4, r5, f1) are the same either way.
+    virtual void interpretCmd(soModuleAccesser* moduleAccesser, float frame, const soAttributeFlag& attr);
+#else
     virtual void interpretCmd(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame);
+#endif
     virtual void interpretCmdAdjust();
 #ifdef SO_ANIM_CMD_INTERPRET_CMD1_FRAME_LAST
     // The frame is the last parameter: every unscheduled caller (the sora_enemy REL: Enemy::activate, the AI module and

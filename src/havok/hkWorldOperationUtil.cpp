@@ -759,7 +759,8 @@ void hkWorldOperationUtil::replaceMotionObject(hkRigidBody* body, hkMotion::Moti
                 if (world != 0) {
                     time = world->m_simulation->m_unk10;
                 } else {
-                    time = st.m_centerOfMass0(3) + 1.0f / invDeltaTime;
+                    hkReal base = st.m_centerOfMass0(3);
+                    time = base + 1.0f / invDeltaTime;
                 }
                 hkSweptTransformUtil::freezeMotionState(time, motion->m_motionState);
             }

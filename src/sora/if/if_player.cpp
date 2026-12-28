@@ -2246,6 +2246,34 @@ void IfPlayer::setHeadCursorMode(int mode) {
 }
 
 // Puts the damage (or the remaining health in the stamina rule) in digit models 42 to 44 and the "%" (or "HP") in 41.
+static inline void ifMark(MuObject** objs, nw4r::g3d::ScnMdlExpand* group, bool hp, float color) {
+    MuObject* mark = objs[41];
+    float frame = hp ? 2.0f : 1.0f;
+    mark->setFrameVisible(frame);
+    mark->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+    mark->setFrameMatCol(color);
+    mark->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+    mark->setFrameNode(40.0f);
+    mark->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+    group->PushBack(mark->m_sceneModel, "pos00");
+}
+static inline void ifRemove(MuObject** objs, nw4r::g3d::ScnMdlExpand* group) {
+    for (int i = 41; i < 45; i++) {
+        group->Remove(objs[i]->m_sceneModel);
+    }
+}
+static inline void ifDigit(MuObject* digit, nw4r::g3d::ScnMdlExpand* group, u32 damage, float color) {
+        digit->setFrameTex((float)(damage % 10));
+        digit->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        digit->setFrameMatCol(color);
+        digit->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+        digit->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+        digit->setFrameVisible(1.0f);
+        digit->setFrameNode(40.0f);
+        digit->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+        group->PushBack(digit->m_sceneModel, "pos00");
+
+}
 void IfPlayer::setHeadCursorDamageHP(u32 damage) {
     nw4r::g3d::ScnMdlExpand* group = m_groups[2];
     float color;
@@ -2260,32 +2288,14 @@ void IfPlayer::setHeadCursorDamageHP(u32 damage) {
             color = 100.0f;
         }
     }
-    for (int i = 41; i < 45; i++) {
-        group->Remove(m_objects[i]->m_sceneModel);
+    ifRemove(m_objects, group);
+    damage = damage != 0 ? damage : 0;
+    damage = damage < 999 ? damage : 999;
+    for (int i = 0; i < 3 && (damage != 0 || i <= 0); i++) {
+        ifDigit(m_objects[42 + i], group, damage, color);
+        damage /= 10;
     }
-    u32 shown = damage != 0 ? damage : 0;
-    u32 value = shown < 999 ? shown : 999;
-    for (int i = 0; i < 3 && (value != 0 || i <= 0); i++) {
-        MuObject* digit = m_objects[42 + i];
-        digit->setFrameTex((float)(value % 10));
-        digit->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-        digit->setFrameMatCol(color);
-        digit->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-        digit->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-        digit->setFrameVisible(1.0f);
-        digit->setFrameNode(40.0f);
-        digit->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-        group->PushBack(digit->m_sceneModel, "pos00");
-        value /= 10;
-    }
-    MuObject* mark = m_objects[41];
-    mark->setFrameVisible(m_0x0_0 ? 2.0f : 1.0f);
-    mark->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-    mark->setFrameMatCol(color);
-    mark->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-    mark->setFrameNode(40.0f);
-    mark->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-    group->PushBack(mark->m_sceneModel, "pos00");
+    ifMark(m_objects, group, m_0x0_0, color);
 }
 
 void IfPlayer::setHeadCursorPos(const nw4r::math::VEC3* pos) {

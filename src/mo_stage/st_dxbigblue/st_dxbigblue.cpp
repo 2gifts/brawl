@@ -657,9 +657,10 @@ void stDxBigBlue::updateCarPos(float deltaFrame) {
         Vec3f normal;
         if (!carRayCheck(&hit, &normal, id) || normal.m_y <= 0.0f) {
             if (car->unk30 == 0) {
+                Vec3f b; Vec3f a;
+                a.m_z = 0.0f; b.m_z = 0.0f; a.m_x = 0.0f;
                 car->unk30 = 1;
-                Vec3f a(0.0f, car->unk14, 0.0f);
-                Vec3f b(data->unk6C, car->unk08, 0.0f);
+                a.m_y = car->unk14; b.m_x = data->unk6C; b.m_y = car->unk08;
                 Vec3f d;
                 d = b - a;
                 d.normalize();

@@ -32,6 +32,8 @@ static inline void applyTrailSample(soModuleAccesser* moduleAccesser, wnFoxIllus
 
 // TODO: clean up - activate differs from the original only in where the status module pointer is loaded (the original loads it after
 // the status argument is computed, this version hoists it above the compare); find the source form that keeps it late.
+#pragma push
+#pragma opt_dead_assignments off
 void wnFoxIllusionUtil::activate(soModuleAccesser* moduleAccesser, u8 situationKind, s32 followUp) {
     u32 isFollowUp = followUp;
     int status = isFollowUp == 1 ? 2 : situationKind == 2;
@@ -52,6 +54,7 @@ void wnFoxIllusionUtil::activate(soModuleAccesser* moduleAccesser, u8 situationK
     }
     moduleAccesser->getStageObject().updateNodeSRT();
 }
+#pragma pop
 
 void wnFoxIllusionUtil::processUpdate(soModuleAccesser* moduleAccesser) {
     if (soSlow::getInstance()->isEstimate() == true && moduleAccesser->getStopModule().isStop() == 0) {

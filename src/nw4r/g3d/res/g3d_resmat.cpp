@@ -1528,34 +1528,25 @@ void ResMat::Release() {
     }
 }
 
+static inline bool forceBindInfo(ResTexPlttInfo info, ResTexObj texObj, const ResTex tex, const char* pName, u32 nameLen) {
+    if (info.ref().pTexData == NULL) {
+        ResName name = info.GetTexResName();
+
+        if (nameLen == name.GetLength() && std::strcmp(name.GetName(), pName) == 0 && (!info.IsCIFmt() || tex.IsCIFmt())) {
+            info.BindTex_(tex, texObj);
+            return true;
+        }
+        return false;
+    }
+    return true;
+}
 bool ResMat::ForceBindTex(const ResTex tex, const char* pName) {
     u32 nameLen = std::strlen(pName);
-    // BYTES: a local copy of the texture handle; the original loads tex once before the loop and passes that copy.
     ResTex bindTex = tex;
     u32 bindNum = 0;
-
     u32 texPlttInfoNum = GetNumResTexPlttInfo();
     for (u32 i = 0; i < texPlttInfoNum; i++) {
-        bool bound;
-        ResTexPlttInfo info = GetResTexPlttInfo(i);
-        ResTexObj texObj = GetResTexObj();
-
-        if (info.ref().pTexData == NULL) {
-            ResName name = info.GetTexResName();
-
-            if (nameLen == name.GetLength() &&
-                std::strcmp(name.GetName(), pName) == 0 &&
-                (!info.IsCIFmt() || bindTex.IsCIFmt())) {
-                info.BindTex_(bindTex, texObj);
-                bound = true;
-            } else {
-                bound = false;
-            }
-        } else {
-            bound = true;
-        }
-
-        if (bound) {
+        if (forceBindInfo(GetResTexPlttInfo(i), GetResTexObj(), bindTex, pName, nameLen)) {
             bindNum++;
         }
     }
