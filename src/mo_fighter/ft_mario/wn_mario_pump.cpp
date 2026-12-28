@@ -65,7 +65,7 @@ struct wnMarioPumpOwnerKindView { u8 unk0[0xC4]; wnArticleKindInfo kindInfo; };
 // HYPOTHESIS: original helper spelling for the owner-kind snapshot.
 static inline ftKind waterOwnerKind(soModuleAccesser* acc) {
     return static_cast<ftKind>(reinterpret_cast<wnMarioPumpOwnerKindView*>(
-        &dynamic_cast<Weapon&>(acc->getStageObject()))->kindInfo.subKind);
+        &wnMarioPump::owner(acc))->kindInfo.subKind);
 }
 struct wnMarioPumpWaterArgs {
     wnArticleBuildInfo info;
@@ -87,7 +87,7 @@ template <>
 inline wnInstanceHolder<wnMarioPumpWater, wnMarioPumpKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0,
         wnMarioPumpWaterArgs(
-            reinterpret_cast<wnMarioPumpOwnerKindView*>(&dynamic_cast<Weapon&>(acc->getStageObject()))->kindInfo,
+            reinterpret_cast<wnMarioPumpOwnerKindView*>(&wnMarioPump::owner(acc))->kindInfo,
             &acc->getHeapModule()).info,
         g_ftCommonDataAccesser.getWeaponData<wnMarioPumpWaterData>(waterOwnerKind(acc),
                     &wnMarioPumpWaterDataArgs().get().resourceGroup)) { }

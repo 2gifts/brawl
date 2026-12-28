@@ -148,7 +148,9 @@ public:
     wnMarioPump(s32 articleId, const wnArticleBuildInfo& info, const wnMarioPumpData* data);
     virtual ~wnMarioPump() { }
     void activate(int founderTaskId, int modelResourceId, int team, int etcResourceId);
+    void activate(int founderTaskId, soResourceModule& resources, Fighter& fighter);
     void setCharge(float charge);
     static bool activeArticle(wnMarioPumpWater*, soModuleAccesser*);
+    static Weapon& owner(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(acc->getStageObject()); }
 };
 static_assert(sizeof(wnMarioPump) == 0x18A28, "Mario F.L.U.D.D. article layout");
