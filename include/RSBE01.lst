@@ -14107,6 +14107,8 @@ CC008000:WGPIPE
 1,5,4D60:__vt__13adList<Ul,42>
 1,5,4DC0:__RTTI__13adList<Ul,42>
 1,5,4DE8:__RTTI__19adListInterface<Ul>
+1,5,4F54:__vt__10muMenuMain
+1,5,4F90:__RTTI__10muMenuMain
 1,5,5BB0:__RTTI__30IKeyRecord_SyncCommandCallback
 1,5,5C48:__RTTI__14scSimpleResult
 1,5,5CA0:__RTTI__10scVsResult
@@ -14128,6 +14130,8 @@ CC008000:WGPIPE
 1,5,66B8:__vt__13scAdvGameover
 1,5,66F0:__RTTI__13scAdvGameover
 1,5,6B88:__RTTI__10gfSequence
+1,5,79C0:__vt__15sqSingleAllstar
+1,5,79F8:__RTTI__15sqSingleAllstar
 1,5,9C40:HomeBtnIcon
 
 // .bss
@@ -45991,6 +45995,8 @@ CC008000:WGPIPE
 40,5,9080:__vt__29grAdventureMotionAttackGround
 40,5,9298:__RTTI__29grAdventureMotionAttackGround
 40,5,92E0:__RTTI__23grAdventureMotionGround
+40,5,B070:__vt__16grAdventureTruck
+40,5,B270:__RTTI__16grAdventureTruck
 40,5,B568:__vt__22grAdventureStaticModel
 40,5,B9D8:__vt__21grAdventureRebirthPos
 40,5,BB88:__RTTI__21grAdventureRebirthPos

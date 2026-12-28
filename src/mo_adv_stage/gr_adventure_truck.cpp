@@ -4,6 +4,7 @@
 #include <gr/gr_gimmick_motion_path.h>
 #include <so/so_external_value_accesser.h>
 #include <sora_adv_stage/gr_adventure_common.h>
+#include <sora_adv_stage/gr_adventure_effect_info.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <sora_adv_stage/gr_adventure_truck.h>
 #include <sora_adv_stage/st_adventure2.h>
@@ -19,40 +20,6 @@ grAdventureTruck* grAdventureTruck::create(s16 mdlIndex, const char* taskName) {
 }
 
 grAdventureTruck::~grAdventureTruck() { }
-
-// BYTES: the "effect_locator" node name. The original's inline set-up helper keeps it in a weak @STRING group that the
-// linker shares between the stage units (this one reads the copy that sits in gr_adventure_block_mng's .data); naming
-// the shared string here gives the same relocation without a second copy in this unit.
-extern "C" const char lbl_40_data_4BF0[];
-
-// The sound and effect slot set-ups that the melee gimmicks share (an id of 0 or less leaves the slot unused).
-static inline void setSoundEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data,
-                                      Vec2f offset = Vec2f(0.0f, 0.0f)) {
-    if (data->m_id > 0) {
-        gimmick->m_soundEffects[index].m_id = data->m_id;
-        gimmick->m_soundEffects[index].m_repeatFrame = data->m_repeatFrame;
-        gimmick->m_soundEffects[index].m_nodeIndex = (u32)data->m_nodeIndex;
-        gimmick->m_soundEffects[index].m_endFrame = data->m_endFrame;
-        gimmick->m_soundEffects[index].m_generatorIndex = 0;
-        gimmick->m_soundEffects[index].m_offsetPos = offset;
-    }
-}
-
-static inline void setEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data,
-                                      Vec2f offset = Vec2f(0.0f, 0.0f), float scale = 1.0f) {
-    if (data->m_id > 0) {
-        gimmick->m_effects[index].m_id = data->m_id;
-        gimmick->m_effects[index].m_repeatFrame = data->m_repeatFrame;
-        if (data->m_nodeIndex == 0) {
-            gimmick->m_effects[index].m_nodeIndex = gimmick->getNodeIndex(0, lbl_40_data_4BF0);
-        } else {
-            gimmick->m_effects[index].m_nodeIndex = data->m_nodeIndex;
-        }
-        gimmick->m_effects[index].m_endFrame = data->m_endFrame;
-        gimmick->m_effects[index].m_offsetPos = offset;
-        gimmick->m_effects[index].m_scale = scale;
-    }
-}
 
 static inline void setDefaultSoundEffect(grGimmick* gimmick, u32 index, int soundId, Vec2f offset = Vec2f(0.0f, 0.0f)) {
     gimmick->m_soundEffects[index].m_id = soundId;
@@ -147,22 +114,6 @@ void grAdventureTruck::setInitializeFlag() {
     }
 }
 
-void grAdventureTruck::setVisibilityByClipping(u32 visible) {
-    if (m_resFile.ptr()) {
-        Ground::setVisibilityByClipping(visible, unk154);
-        m_isVisibleByClipping = visible;
-    }
-}
-
-void grAdventureTruck::setVisibilityAttachedEffect(u32 visible) {
-    if (visible == 1) {
-        addSceneRoot(m_sceneModels[unk154], 0);
-    } else {
-        g_gfSceneRoot->remove(m_sceneModels[unk154]);
-    }
-    setVisibility(visible);
-}
-
 void grAdventureTruck::update(float deltaFrame) {
     grGimmick::update(deltaFrame);
     if (unk170) {
@@ -194,39 +145,19 @@ void grAdventureTruck::update(float deltaFrame) {
     grGimmick::updateCallback(unk154);
 }
 
-void grAdventureTruck::startTruck() {
-    m_gimmickMotionPath->startMove();
-    changeNodeAnim(0, 0);
-    m_modelAnims[0]->setUpdateRate(m_data->m_motionPathData.m_motionRatio);
-    Fighter* fighter = g_ftManager->getFighter(g_ftManager->getEntryId(0), -1);
-    if (fighter != NULL) {
-        int team = soExternalValueAccesser::getTeamNo(fighter);
-        u32 owner = soExternalValueAccesser::getTeamOwnerId(fighter);
-        grYakumono::setTeamYakumono(team, owner);
-    }
-    u32 nodeIndex = 0;
-    getNodeIndex(&nodeIndex, 0, "FrontPosition");
-    grYakumono::setAttackGimmick(0, 0, nodeIndex, &m_data->unk1EC, NULL);
-    startGimmickSE(1);
-    startGimmickSE(2);
-    startGimmickSE(3);
-    startGimmickSE(4);
-    startGimmickSE(5);
-    startGimmickSE(6);
-    startGimmickSE(7);
-    startGimmickSE(10);
-    startGimmickEffect(0);
-    startGimmickEffect(1);
-    startGimmickEffect(2);
-    startGimmickEffect(3);
-    startGimmickEffect(4);
-    g_stTriggerMng->setTriggerFlag(&m_data->unk270);
-}
-
 inline soGimmickTruckEventArgs_Pos::soGimmickTruckEventArgs_Pos(grGimmick* truck)
     : soGimmickTruckEventArgs(Gimmick::Truck_Event_Pos, 0, Vec3f(0, 0, 0)) {
     m_pos = truck->getPos();
     m_pos.m_y += 4.0f;
+}
+
+// The attack of the crash as words (the adventure record is 0x5C bytes). It is defined after startTruck: its place in
+// the data is after the node name of that function.
+struct grAdventureTruckAttackWords {
+    u32 words[23];
+};
+namespace {
+extern grAdventureTruckAttackWords s_defaultAttack;
 }
 
 void grAdventureTruck::processFixPosition() {
@@ -258,14 +189,11 @@ void grAdventureTruck::processFixPosition() {
 
             // BYTES: the adventure record is 0x5C bytes. The crash copies its 23 words,
             // then replaces the offset with a word-wise copy of the zero vector.
-            struct AttackData {
-                u32 words[23];
-            };
             union {
-                AttackData params;
+                grAdventureTruckAttackWords params;
                 grGimmick::AttackData data;
 
-                void operator=(const AttackData& source) {
+                void operator=(const grAdventureTruckAttackWords& source) {
                     params = source;
                     union {
                         Vec3f pos;
@@ -279,12 +207,7 @@ void grAdventureTruck::processFixPosition() {
                     params.words[3] = offset.values[2];
                 }
             } attack;
-            // Damage 1.0, radius 15.0, angle 90. Keep the packed flags in their original words.
-            static AttackData defaultAttack = {
-                { 0x3F800000, 0, 0, 0, 0x41700000, 90, 20, 0, 100, 0, 0, 0x101, 100,
-                  0, 0, 0, 0, 0, 0, 0x01000000, 0, 0, 0 }
-            };
-            attack = defaultAttack;
+            attack = s_defaultAttack;
             grYakumono::setTeamYakumono(0x10, -1);
             grYakumono::setAttackGimmick(0, 0, 0, &attack.data, NULL);
             stopGimmickSE(1);
@@ -300,6 +223,43 @@ void grAdventureTruck::processFixPosition() {
         break;
     }
     unk15C += deltaFrame;
+}
+
+void grAdventureTruck::startTruck() {
+    m_gimmickMotionPath->startMove();
+    changeNodeAnim(0, 0);
+    m_modelAnims[0]->setUpdateRate(m_data->m_motionPathData.m_motionRatio);
+    Fighter* fighter = g_ftManager->getFighter(g_ftManager->getEntryId(0), -1);
+    if (fighter != NULL) {
+        int team = soExternalValueAccesser::getTeamNo(fighter);
+        u32 owner = soExternalValueAccesser::getTeamOwnerId(fighter);
+        grYakumono::setTeamYakumono(team, owner);
+    }
+    u32 nodeIndex = 0;
+    getNodeIndex(&nodeIndex, 0, "FrontPosition");
+    grYakumono::setAttackGimmick(0, 0, nodeIndex, &m_data->unk1EC, NULL);
+    startGimmickSE(1);
+    startGimmickSE(2);
+    startGimmickSE(3);
+    startGimmickSE(4);
+    startGimmickSE(5);
+    startGimmickSE(6);
+    startGimmickSE(7);
+    startGimmickSE(10);
+    startGimmickEffect(0);
+    startGimmickEffect(1);
+    startGimmickEffect(2);
+    startGimmickEffect(3);
+    startGimmickEffect(4);
+    g_stTriggerMng->setTriggerFlag(&m_data->unk270);
+}
+
+namespace {
+// Damage 1.0, radius 15.0, angle 90. Keep the packed flags in their original words.
+grAdventureTruckAttackWords s_defaultAttack = {
+    { 0x3F800000, 0, 0, 0, 0x41700000, 90, 20, 0, 100, 0, 0, 0x101, 100,
+      0, 0, 0, 0, 0, 0, 0x01000000, 0, 0, 0 }
+};
 }
 
 void grAdventureTruck::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) {
@@ -338,4 +298,23 @@ void grAdventureTruck::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId
             unk1C0--;
             break;
     }
+}
+
+void grAdventureTruck::setVisibilityByClipping(u32 visible) {
+    if (m_resFile.ptr()) {
+        Ground::setVisibilityByClipping(visible, unk154);
+        m_isVisibleByClipping = visible;
+    }
+}
+
+void grAdventureTruck::setVisibilityAttachedEffect(u32 visible) {
+    // MATCH-ONLY: two constants that no code of the unit reads are at the end of its constants.
+    (void)1.5f;
+    (void)0.5f;
+    if (visible == 1) {
+        addSceneRoot(m_sceneModels[unk154], 0);
+    } else {
+        g_gfSceneRoot->remove(m_sceneModels[unk154]);
+    }
+    setVisibility(visible);
 }
