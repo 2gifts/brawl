@@ -39,7 +39,7 @@ extern "C" u16 fn_800516F0();
 // CameraController::setStageParamPaused
 extern "C" void fn_8009D158(CameraController* camera, cmStageParamPaused* param);
 extern "C" u32 fn_800DCD94(IfMngr* mngr);
-extern "C" void fn_800DCDD4(IfMngr* mngr, int kind, float distance);
+extern "C" void fn_800DCDD4(IfMngr* mngr, int kind, int teamA, float distance);
 // IfPlayer::updateDamageHP / setDamageState (the barrier shows its health on the damage gauge of the player)
 extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to, float t, u8 ease);
 extern "C" void fn_27_239E58(stMelee* stage, float* out, float from, float to, float t, u8 ease);
@@ -575,7 +575,7 @@ static inline void homerunShowHistory(gmGlobalModeMelee* melee, const float& dis
     if (teamA == 1 && teamB == 1) {
         kind = 3;
     }
-    fn_800DCDD4(g_IfMngr, kind, distance);
+    fn_800DCDD4(g_IfMngr, kind, teamA, distance);
 }
 
 // The flow of a throw: set the sandbag and the bat up (phase 1), wait for "Go!" (3), watch the flight while the
