@@ -72,12 +72,14 @@ muAdvTelopTask::~muAdvTelopTask() {
 // The steps: create the model, fade in, hold, fade out, remove the model from the scene, delete it.
 void muAdvTelopTask::processDefault() {
     switch (m_step) {
-    case Step_Create:
+    case Step_Create: {
         createData(m_archive);
+        Step next = Step_FadeIn;
         m_unk71 = 0xFF;
         m_alpha = 0.0f;
-        m_step = Step_FadeIn;
+        m_step = next;
         m_alphaStep = 255.0f / static_cast<float>(m_fadeIn);
+    }
         // fall through
     case Step_FadeIn:
         m_alpha = m_alpha + m_alphaStep;
