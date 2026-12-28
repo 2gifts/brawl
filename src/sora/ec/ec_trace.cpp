@@ -909,7 +909,7 @@ void ecTrace::draw_tube(f32* angles, const Vec3f* rotations, s32 side, const Vec
         positions += div;
     }
     if (index < 0) {
-        seg = &unk0[unk8 - 1];
+        seg = unk0 + unk8 - 1;
         for (; i < count; i++, angles++) {
             f32 segLen = seg->b.distance(&seg->a);
             local.a = edge0 * segLen;

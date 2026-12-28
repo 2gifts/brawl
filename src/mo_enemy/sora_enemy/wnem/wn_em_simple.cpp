@@ -729,7 +729,7 @@ extern "C" void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int foun
     wnemReport("----- wnemSimple::activate ----- tskID( %u ), linkNo( %d ) === \n",
                article->getTaskId(), arg4);
     wnemReport("-------------------------------------------------------------- \n\n");
-    if (*reinterpret_cast<void**>(article->m_shotWork.unk2C) != NULL) {
+    if (*reinterpret_cast<int*>(article->m_shotWork.unk2C) != 0) {
         dynamic_cast<soAnimCmdModuleImpl&>(article->m_moduleAccesser->getAnimCmdModule())
             .unk44(6, *reinterpret_cast<void**>(article->m_shotWork.unk2C));
     }
