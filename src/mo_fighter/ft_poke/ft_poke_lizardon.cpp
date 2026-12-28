@@ -318,65 +318,20 @@ void ftPokeLizardon::notifyEventOnDamage(soDamage* damage, bool unk2, soModuleAc
 #include <so/resource/so_resource_module_impl.h>
 #include <so/resource/so_resource_id_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
-// TODO: clean up, give variables real names
-namespace jj_9FF0 {
-
-
-struct Local {
-    float x, y, z;
-    Local(const Local&);
-};
-
-class Object_vptr_0 {
-public:
-    virtual void isNull__10soNullableCFv();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual Local slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual float slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-};
-
-extern "C" {
-extern const char __RTTI__7Fighter[], __RTTI__11StageObject[];
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-int getTeam__7ftOwnerFv(ftOwner*);
-void activate__18wnPokeLizardonRockFUlUliRC5Vec3fff(Weapon*, unsigned, unsigned, int, const Local*, float, float);
-}
-
-extern "C" int activeArticle__14ftPokeLizardonFP18wnPokeLizardonRockP16soModuleAccesser(Weapon* self, soModuleAccesser* accesser) {
-    Object_vptr_0* node;
-    soResourceModule* resource;
+bool ftPokeLizardon::activeArticle(wnPokeLizardonRock* weapon, soModuleAccesser* acc) {
     int taskId;
-    StageObject* obj;
-    const soModuleEnumeration* modules = accesser->m_enumerationStart;
-    node = reinterpret_cast<Object_vptr_0*>(modules->m_postureModule);
-    obj = accesser->m_stageObject;
-    resource = modules->m_resourceModule;
-    taskId = obj->m_taskId;
-    float vf;
-    float cf;
-    cf = soValueAccesser::getConstantFloat(accesser, 0xFB1, 0);
-    vf = node->slot9();
-    Local local = node->slot4();
-    Fighter* fighter = static_cast<Fighter*>(__dynamic_cast(obj, 0x3C, __RTTI__7Fighter, __RTTI__11StageObject, 1));
-    node = reinterpret_cast<Object_vptr_0*>(getTeam__7ftOwnerFv(fighter->getOwner()));
-    int iv = resource->getResourceIdAccesser()->getEtcResId();
-    activate__18wnPokeLizardonRockFUlUliRC5Vec3fff(self, taskId, iv, reinterpret_cast<int>(node), &local, vf, cf);
-    int value = self->getTaskId();
-    accesser->m_enumerationStart->m_workManageModule->setInt(value, 0x10000041);
-    return 1;
-}
+    soPostureModule& posture = acc->getPostureModule();
+    StageObject* object = acc->m_stageObject;
+    soResourceModule& resource = acc->getResourceModule();
+    taskId = object->getTaskId();
+    float angle = soValueAccesser::getConstantFloat(acc, 0xfb1, 0);
+    const float& lr = posture.getLr();
+    Vec3f pos = posture.getPos();
+    Fighter& owner = dynamic_cast<Fighter&>(*object);
+    weapon->activate(taskId, resource.getResourceIdAccesser()->getEtcResId(), owner.getOwner()->getTeam(), pos, lr, angle);
+    int weaponId = weapon->getTaskId();
+    acc->getWorkManageModule().setInt(weaponId, 0x10000041);
+    return true;
 }
 
 // ---- the article mediator -------------------------------------------------------------------------------------------

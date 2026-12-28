@@ -1,3 +1,4 @@
+#define MT_VEC3F_ASSIGN_NOINLINE // BYTES: the original calls the out-of-line Vec3f assignment.
 #include <if/if_mngr.h>
 #include <if/if_marth_final.h>
 #include <mt/mt_vector.h>
@@ -27,35 +28,22 @@ struct MarthWindowModelData {
 static const MarthWindowModelData windowModels[] = {{"InfWeapon0017_TopN", 0, 0, 128, 0}};
 static MuAnimNameData windowAnimation = {0.0f, 60.0f, 0.0f, "InfWeapon0017_TopN__0", 8};
 
-extern "C" void fn_106_D4E4(Vec3f* dst, const Vec3f* src);
-
 // Convert the captured stage position once at the first world-calculation timing.
 void IfMarthFinalObjCallback::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32, void*) {
     if (timing == nw4r::g3d::ScnObj::CALLBACK_TIMING_A && m_executed == 0) {
         Vec3f position;
         Vec3f rotation;
         Vec3f scale;
-        scale.m_x = 1.0f;
-        scale.m_y = 1.0f;
-        scale.m_z = 1.0f;
-        Vec3f converted = Vec3f::IfCommon_exchangeStageObjPosToInfoPos(&m_position, 2);
-        fn_106_D4E4(&position, &converted);
-        // MATCH-ONLY: retain the zero temporary and the original load order.
-        float zero = 0.0f;
+        scale.set(1.0f, 1.0f, 1.0f);
+        position = Vec3f::IfCommon_exchangeStageObjPosToInfoPos(&m_position, 2);
+        // HYPOTHESIS: the turn of the window; the original loads its zero before it builds the matrix.
+        float angle = 0.0f;
         Matrix matrix;
-        rotation.m_x = 0.0f;
-        rotation.m_y = 0.0f;
-        rotation.m_z = zero;
+        rotation.set(0.0f, 0.0f, angle);
         matrix.setSRT(scale, rotation, position);
         ScnMdl_SetNodeMtx(static_cast<nw4r::g3d::ScnMdl*>(object), 0, &matrix);
         m_executed = 1;
     }
-}
-
-void fn_106_D4E4(Vec3f* dst, const Vec3f* src) {
-    dst->m_x = src->m_x;
-    dst->m_y = src->m_y;
-    dst->m_z = src->m_z;
 }
 
 IfMarthFinalTask* IfMarthFinalTask::create(void* resourceData, HeapType heap, int priority) {
@@ -95,12 +83,10 @@ void IfMarthFinalTask::initWork() {
     for (int i = 0; i < 1; i++) m_sceneObjects[i] = NULL;
 }
 
-#pragma dont_inline on
 IfMarthFinalTask::~IfMarthFinalTask() {
     destroyModel();
     if (m_group != NULL) m_group->Destroy();
 }
-#pragma dont_inline off
 
 void IfMarthFinalTask::createModel(nw4r::g3d::ResFile* resource, int priority, HeapType heap) {
     int i, j;
@@ -149,19 +135,16 @@ void IfMarthFinalTask::dispOff(int) {
     }
 }
 
-// BYTES: preserve the shared out-of-line scene-removal helper.
-#pragma dont_inline on
 inline void IfMngr::removeGame2DObj(nw4r::g3d::ScnObj* object) {
     if (m_game2DGroup != NULL) m_game2DGroup->Remove(object);
 }
-#pragma dont_inline off
 
 void IfMarthFinalTask::setPos(Vec3f* position, int index) {
     m_objects[index]->setTrans(position);
 }
 
 void IfMarthFinalTask::setPosConv(const Vec3f* position) {
-    fn_106_D4E4(&m_callback.m_position, position);
+    m_callback.m_position = *position;
 }
 
 Vec3f IfMarthFinalTask::getGlobalPos(int index) {
