@@ -37,6 +37,11 @@ static inline hkReal hkVector4_sqrtInverse(hkReal x) {
 
 // 16-byte aligned 4-float vector (x, y, z, w). Layout from the hk*Class reflection units.
 // Member names are the usual Havok names for x/y/z/w (HYPOTHESIS: the original names are not in the image).
+// MATCH-ONLY: taking the lane through an inline gives the registers of the weak setAbs4 copy.
+inline hkReal hkAbsLane(hkReal v) {
+    return (hkReal)fabs(v);
+}
+
 struct hkVector4 {
     hkReal x; // 0x00
     hkReal y; // 0x04
@@ -81,10 +86,14 @@ struct hkVector4 {
     }
     // Lane order x..w through the double fabs (fabs + frsp), like its weak copy in hkSimpleContactConstraintInfo.
     void setAbs4(const hkVector4& a) {
-        x = (hkReal)fabs(a.x);
-        y = (hkReal)fabs(a.y);
-        z = (hkReal)fabs(a.z);
-        w = (hkReal)fabs(a.w);
+        hkReal fx = hkAbsLane(a.x);
+        hkReal fy = hkAbsLane(a.y);
+        hkReal fz = hkAbsLane(a.z);
+        hkReal fw = hkAbsLane(a.w);
+        x = fx;
+        y = fy;
+        z = fz;
+        w = fw;
     }
     // BYTES: the lane form is the image's out-of-line copy (0x802DB848) and what the inlined flips need.
     void setNeg3(const hkVector4& a) {

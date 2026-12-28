@@ -26830,7 +26830,7 @@ CC008000:WGPIPE
 27,1,10A5A4:getSubFighter__9ftManagerCFi
 27,1,10A620:isFighterActivate__9ftManagerCFii
 27,1,10A6E4:isSubFighterActivate__9ftManagerCFi
-27,1,10A78C:isSubFighterDead__9ftManagerCFi
+27,1,10A78C:isSubFighterDead__9ftManagerFi
 27,1,10A848:isFighterPositionAccessable__9ftManagerCFii
 27,1,10A920:isSubFighterPositionAccessable__9ftManagerCFi
 27,1,10A9DC:isFighterEnableWarp__9ftManagerCFi

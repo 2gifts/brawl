@@ -48,13 +48,16 @@ void grPictchatBg::updateJoint(float deltaFrame) {
     if (m_joint != NULL) {
         int flag = 0;
         if (*m_pictIDWork == 0x13) {
-            flag |= 0x2000;
+            // MATCH-ONLY: the post-increment keeps the zero in its own register (li r0,0; ori r5,r0).
+            int none = 0;
+            flag = none++ | 0x2000;
         }
         m_joint->m_0x52 = flag;
     } else {
+        u16 count;
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u16 count = collision->m_jointLen;
+            count = collision->m_jointLen;
             u32 index = 0;
             grCollisionJoint* joint = reinterpret_cast<grCollisionJoint*>(this);
             while (index != count) {

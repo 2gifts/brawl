@@ -381,7 +381,7 @@ bool ftManager::isSubFighterActivate(int entryId) const {
 }
 
 // The sub fighter counts as dead (gone) once it is in the "Unloaded" status (0x10B).
-bool ftManager::isSubFighterDead(int entryId) const {
+bool ftManager::isSubFighterDead(int entryId) {
     Fighter* fighter = getSubFighter(entryId);
     return fighter != NULL && fighter->isActive() && soExternalValueAccesser::getStatusKind(fighter) == 0x10B;
 }

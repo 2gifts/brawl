@@ -406,7 +406,7 @@ public:
     int getFighterGmKind(int entryId) const;
     int getResultFighterGmKind(int entryId) const;
     bool isSubFighterActivate(int entryId) const;
-    bool isSubFighterDead(int entryId) const;
+    bool isSubFighterDead(int entryId);
     bool isFighterPositionAccessable(int entryId, int instanceIndex) const;
     bool isSubFighterPositionAccessable(int entryId) const;
     bool isFighterEnableWarp(int entryId) const;
