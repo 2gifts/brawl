@@ -302,8 +302,8 @@ static inline void deleteEditBlocks(stEdit* st) {
         st->m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
-    for (i = 0; i < st->m_seCount; i++) {
-        st->m_snd[i].stopSE(st->m_seHandle[i], 0);
+    for (int j = 0; j < st->m_seCount; j++) {
+        st->m_snd[j].stopSE(st->m_seHandle[j], 0);
     }
 }
 

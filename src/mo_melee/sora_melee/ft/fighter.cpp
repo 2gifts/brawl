@@ -3795,6 +3795,8 @@ void Fighter::touchItem(soLinkTouchItemEventArgs* args) {
 
 // Takes over the state of the fighter this one replaces (Zelda and Sheik, Samus and Zero Suit Samus, the Pokemon...).
 // Each bit of getChangeSucceedOption enables one part.
+#pragma push
+#pragma opt_dead_assignments off
 void Fighter::changeSucceedCore(void* changeSucceedWork, int statusKind) {
     soModuleAccesser* moduleAccesser = getModuleAccesser();
     u32 option = getChangeSucceedOption();
@@ -3935,6 +3937,7 @@ void Fighter::changeSucceedCore(void* changeSucceedWork, int statusKind) {
         unk139_1 = moduleAccesser->getGroundModule().isCrush(1.0f, 0);
     }
 }
+#pragma pop
 
 void Fighter::processDamageFlySe() {
     int statusKind = getModuleAccesser()->getStatusModule().getStatusKind();

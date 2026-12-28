@@ -175,6 +175,16 @@ void muSelCharTask::sendWifiGameRule(bool force, bool send) {
 extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int charKind);
 
 // Leaves the choices of the players and the rules of the screen for the battle and for the next visit.
+static inline bool isDup(muSelCharTask* t, int charKind, int color, int* kinds, int* colors, int num) {
+    for (int k = 0; k < num; k++) {
+        if (t->isSameChar(charKind, kinds[k]) && color == colors[k]) {
+            return true;
+        }
+    }
+    return false;
+}
+#pragma push
+#pragma opt_lifetimes off
 void muSelCharTask::setToGlobal() {
     static const u32 sRandomMask[] = { 0x60, 0x60, 0x80000, 0x10 };
     gmSelCharData* selCharData = g_GameGlobal->m_selCharData;
@@ -187,7 +197,6 @@ void muSelCharTask::setToGlobal() {
     int charKind;
     int color;
     u16 unk2;
-    int j;
     muSelCharPlayerArea* area;
     for (i = 0; i < m_numPlayerAreas; i++) {
         area = getPlayerArea(i);
@@ -229,26 +238,10 @@ void muSelCharTask::setToGlobal() {
         if (isRandom) {
             charKind = area->unk410Value;
             color = area->unk414;
-            bool used;
-            for (j = 0; j < i; j++) {
-                if (isSameChar(charKind, charKinds[j]) && color == colors[j]) {
-                    used = true;
-                    goto check;
-                }
-            }
-            used = false;
-        check:
+            bool used = isDup(this, charKind, color, charKinds, colors, i);
             if (used) {
                 for (color = 0; color < getNumCharColor__6muMenuFiii(charKind); color++) {
-                    bool usedColor;
-                    for (j = 0; j < i; j++) {
-                        if (isSameChar(charKind, charKinds[j]) && color == colors[j]) {
-                            usedColor = true;
-                            goto checkColor;
-                        }
-                    }
-                    usedColor = false;
-                checkColor:
+                    bool usedColor = isDup(this, charKind, color, charKinds, colors, i);
                     if (!usedColor) {
                         break;
                     }
@@ -387,15 +380,9 @@ void muSelCharTask::setToGlobal() {
     selCharData->m_isDecided = true;
 }
 
+#pragma pop
+
 // A player that took the character and the color of a player of an area before its own gets the next color.
-static inline bool isDup(muSelCharTask* t, int charKind, int color, int* kinds, int* colors, int num) {
-    for (int k = 0; k < num; k++) {
-        if (t->isSameChar(charKind, kinds[k]) && color == colors[k]) {
-            return true;
-        }
-    }
-    return false;
-}
 void muSelCharTask::changeDuplicateCharColor() {
     for (int i = m_numPlayerAreas - 1; i > 0; i--) {
         muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
