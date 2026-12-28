@@ -584,14 +584,16 @@ void IfCenter::centerSuccessInit(IfCenter* center) {
     center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
 }
 
+// MATCH-ONLY: keep the branch on the animation result.
+#pragma push
+#pragma opt_rebuildconditionals off
 s32 IfCenter::centerSuccessMain(IfCenter* center) {
-    switch (center->m_models[20]->isAnimFinished()) {
-    default:
-        return 0;
-    case 0:
+    if (!center->m_models[20]->isAnimFinished()) {
         return 9;
     }
+    return 0;
 }
+#pragma pop
 
 void IfCenter::centerGameStartInit(IfCenter* center) {
     MuObject* obj = center->m_models[21];
