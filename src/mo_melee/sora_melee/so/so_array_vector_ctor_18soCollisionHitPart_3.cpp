@@ -1,14 +1,16 @@
 #pragma force_active off
 #define WN_MARIO_FIREBALL_UNIT // BYTES: the fill constructor counts with a signed index and initializes the members in its initializer list
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <revolution/gx.h>
 #include <so/collision/templates/so_collision_hit_part.h>
-#include <new>
 
 typedef soCollisionHitPart VelaElm;
-typedef soArrayVector<VelaElm, 3> VelaVec;
+SO_ARRAY_VECTOR_ELEM_CTOR_UNIT(VelaElm, 3);
 
-// MATCH-ONLY: constructing the vector forces its constructor into this unit.
-#pragma dont_inline on
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 3>::soArrayVector(s32 size, const VelaElm& element, s32) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) {
+    size = soArrayVectorCalculator::resize(SO_ARRAY_VECTOR_ELEM_UNIT_CALC(*this), size, this->isEmpty(), this->isFull(),
+                                           this->capacity(), this->getTopIndex(), this->getLastIndex());
+    for (s32 i = 0; i < size; i++) {
+        this->push(element);
+    }
+}
