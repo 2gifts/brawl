@@ -317,7 +317,7 @@ public:
 
         int numEffects = mLeastEffect;
         Effect* pEffects = NULL;
-        if (numEffects > 0) {
+        if (mLeastEffect > 0) {
             pEffects = new (AllocHeap(sizeof(Effect) * numEffects + 32)) Effect[numEffects];
         }
         mEffectOM = new (AllocHeap(sizeof(MemoryManagerTmp<Effect>)))
@@ -325,7 +325,7 @@ public:
 
         int numEmitters = mLeastEmitter;
         Emitter* pEmitters = NULL;
-        if (numEmitters > 0) {
+        if (mLeastEmitter > 0) {
             pEmitters = new (AllocHeap(sizeof(Emitter) * numEmitters + 32)) Emitter[numEmitters];
         }
         mEmitterOM = new (AllocHeap(sizeof(MemoryManagerTmp<Emitter>)))
@@ -333,7 +333,7 @@ public:
 
         int numParticleManagers = mLeastParticleManager;
         ParticleManager* pParticleManagers = NULL;
-        if (numParticleManagers > 0) {
+        if (mLeastParticleManager > 0) {
             pParticleManagers = new (AllocHeap(sizeof(ParticleManager) * numParticleManagers + 32))
                 ParticleManager[numParticleManagers];
         }
@@ -342,7 +342,7 @@ public:
 
         int numParticles = mLeastParticle;
         Particle* pParticles = NULL;
-        if (numParticles > 0) {
+        if (mLeastParticle > 0) {
             pParticles = new (AllocHeap(sizeof(Particle) * numParticles + 32)) Particle[numParticles];
         }
         mParticleOM = new (AllocHeap(sizeof(MemoryManagerTmp<Particle>)))

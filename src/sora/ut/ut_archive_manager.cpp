@@ -241,12 +241,15 @@ inline void utArchiveManager::unloadTask(LoadTask* task) {
 }
 
 void utArchiveManager::process() {
+    {
+    LoadTask* next;
     LoadTask* task = static_cast<LoadTask*>(m_loadingList.m_head);
     while (task != nullptr) {
-        LoadTask* next = static_cast<LoadTask*>(task->m_next);
+        next = static_cast<LoadTask*>(task->m_next);
         if (task->m_archive->unk9 == true) {
+            s32 status = task->m_archive->getReturnStatus();
             s32 result = 2;
-            if (task->m_archive->getReturnStatus() == 0) {
+            if (status == 0) {
                 result = 1;
             }
             task->m_observer->notifyComp(task->m_resourceId, result);
@@ -256,10 +259,13 @@ void utArchiveManager::process() {
         }
         task = next;
     }
+    }
 
-    task = static_cast<LoadTask*>(m_removeList.m_head);
+    {
+    LoadTask* next;
+    LoadTask* task = static_cast<LoadTask*>(m_removeList.m_head);
     while (task != nullptr) {
-        LoadTask* next = static_cast<LoadTask*>(task->m_next);
+        next = static_cast<LoadTask*>(task->m_next);
         bool waiting = false;
         if (getWaitingCopy(&m_loadingList, task->m_resourceId) != nullptr ||
             getWaitingCopy(&m_removeList, task->m_resourceId) != nullptr) {
@@ -270,14 +276,17 @@ void utArchiveManager::process() {
         }
         task = next;
     }
+    }
 
-    task = static_cast<LoadTask*>(m_cancelList.m_head);
+    {
+    LoadTask* task = static_cast<LoadTask*>(m_cancelList.m_head);
     while (task != nullptr) {
         LoadTask* next = static_cast<LoadTask*>(task->m_next);
         if (task->m_archive->unk9 == true || task->m_archive->isCanceled() == 1) {
             releaseTask(task);
         }
         task = next;
+    }
     }
 }
 

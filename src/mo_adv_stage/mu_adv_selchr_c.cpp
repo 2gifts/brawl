@@ -1494,11 +1494,33 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
     task->m_msg->printData(0, buf, pos + size);
 }
 
+static inline void panTeam(muAdvSelchrCTask* task, int team) {
+    for (int i = 0; i < 10; i++) {
+        MuObject* panel = task->m_objects[3 + i];
+        if (i == team) {
+            panel->m_scnMdl->SetPriorityDrawOpa(0x4C);
+            panel->m_scnMdl->SetPriorityDrawXlu(0x4C);
+        } else {
+            panel->m_scnMdl->SetPriorityDrawOpa(i + 0x43);
+            panel->m_scnMdl->SetPriorityDrawXlu(i + 0x43);
+        }
+    }
+}
+static inline int getLineStart(muAdvSelchrCTask* task, int team) {
+    int line = 0;
+    for (int i = 0; i < team; i++) {
+        int lines = task->getNumTeamLine(i);
+        line += lines;
+    }
+    return line;
+}
 int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     muMenuController* controller = &task->m_players[0].m_controller;
     u32 trigger = controller->m_trigger;
     gfPadStatus status;
     status = ::getPadStatus(controller);
+    nw4r::g3d::ScnMdlExpand* expand;
+    MuObject* cursor;
     int team = task->m_teamCurPos;
     int next = team;
     if ((trigger & 8) && team > 0) {
@@ -1510,15 +1532,11 @@ int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     if (next != team) {
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     {
-    MuObject* cursor = task->m_objects[0x35];
-    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    cursor = task->m_objects[0x35];
+    expand = task->m_expands[1];
     expand->Remove(cursor->m_sceneModel);
     cursor->setFrameNode(task->getNumTeamLine(next) - 1);
-    int line = 0;
-    for (int i = 0; i < next; i++) {
-        int lines = task->getNumTeamLine(i);
-        line += lines;
-    }
+    int line = getLineStart(task, next);
     char nodeName[8];
     sprintf(nodeName, "pos%02d", line);
     expand->PushBack(cursor->m_sceneModel, nodeName);
@@ -1534,7 +1552,7 @@ int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     }
     task->m_objects[1]->setFrameVisible(frame);
     task->m_teamCurPos = next;
-    pan(task, next);
+    panTeam(task, next);
     }
     u32 pressed = status.m_buttonsPressedThisFrame.bits;
     if (pressed & 0x1100) {

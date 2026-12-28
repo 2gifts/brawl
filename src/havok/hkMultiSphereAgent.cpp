@@ -546,15 +546,14 @@ void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const
 // The pair penetrates when some sphere of A is closer to the triangle B (in world space) than the sum of the radii;
 // the first such sphere reports it. No timer bracket.
 void hkMultiSphereTriangleAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
-    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    const hkVector4* triVerts = &triB->m_vertexA;
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.getShape();
     hkVector4 triVertices[3];
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
-    hkVector4Util::transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkMultiSphereShape* msA = static_cast<const hkMultiSphereShape*>(a.getShape());
+    hkVector4Util::transformPoints(b.getTransform(), triB->getVertices(), 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;
     hkVector4 worldSpheres[8];
-    hkVector4Util::transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkVector4Util::transformPoints(a.getTransform(), localSpheres, numSpheres, worldSpheres);
     hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
     event.m_cdBodyA = &a;
     event.m_cdBodyB = &b;

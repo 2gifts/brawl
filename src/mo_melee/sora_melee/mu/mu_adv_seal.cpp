@@ -2947,6 +2947,16 @@ void muAdvSealWinMount::init() {
     }
 }
 
+static inline int findRow(muSealFigureWork* figure) {
+    int num = figure->m_num;
+    for (int i = 0; i < 64; i++) {
+        if (figure->m_orderY[i] == figure->m_orderX[num - 1]) {
+            return i;
+        }
+    }
+    return 0;
+}
+
 void muAdvSealWinMount::enter() {
     if (unk16780 < 0) {
         int cur = m_curIdx;
@@ -2963,15 +2973,7 @@ void muAdvSealWinMount::enter() {
             if (figure->m_num == 0) {
                 change_cur(1, 0, false);
             } else {
-                int row;
-                for (int i = 0; i < 64; i++) {
-                    if (figure->m_orderY[i] == figure->m_orderX[figure->m_num - 1]) {
-                        row = i;
-                        goto found;
-                    }
-                }
-                row = 0;
-            found:
+                int row = findRow(figure);
                 change_cur(row + 2, 0, false);
             }
         }
@@ -2990,8 +2992,9 @@ void muAdvSealWinMount::enter() {
         idx = -1;
     foundSlot:
         change_cur(idx + 2, 0, true);
+        muAdvSealTask* task;
         int cur = m_curIdx;
-        muAdvSealTask* task = s_sealTask;
+        task = s_sealTask;
         if (unk16780 < 0) {
             muSealFigureWork* figure = &m_figures[m_curFigure];
             muAdvSealTask::set_info_anm((figure->m_slotFlags[figure->m_orderY[cur - 2]] & 0xF) == 0 ? 1 : 2);
@@ -3667,9 +3670,11 @@ int muAdvSealWinMount::change_player_no(int move) {
     for (int i = 0; i < 64; i++) {
         task->m_texMgr.un_regist(&m_texHandle[i]);
     }
+    const muAdvSealRecord* rec;
     for (int i = 0; i < 64; i++) {
         muSealFigureWork* figure = &m_figures[m_curFigure];
-        const muAdvSealRecord* rec = (i < 0 ? NULL : &figure->m_entries[i])->m_seal;
+        muSealFigureStatus::Entry* e = (i < 0 ? NULL : &figure->m_entries[i]);
+        rec = e->m_seal;
         bool isFound;
         if (rec != NULL) {
             u32 j;
@@ -3696,7 +3701,7 @@ int muAdvSealWinMount::change_player_no(int move) {
     for (int i = 0; i < 64; i++) {
         if (m_texState[i] == 0) {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            const muAdvSealRecord* rec = (i < 0 ? NULL : &figure->m_entries[i])->m_seal;
+            rec = (i < 0 ? NULL : &figure->m_entries[i])->m_seal;
             if (rec != NULL) {
                 m_texHandle[i] = task->m_texMgr.regist(&rec->m_key);
                 m_texState[i] = 1;
