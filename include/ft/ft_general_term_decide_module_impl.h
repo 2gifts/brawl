@@ -8,7 +8,11 @@ class ftGeneralTermDisideModuleImpl : public soGeneralTermDisideModuleImpl {
 public:
     virtual bool checkEstablishSub(int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,
                                    soGeneralTermCache* cache);
+#ifdef FT_GENERAL_TERM_INLINE_DTOR
+    virtual ~ftGeneralTermDisideModuleImpl() { } // BYTES: derived destructors expand this one.
+#else
     virtual ~ftGeneralTermDisideModuleImpl();
+#endif
 };
 
 extern ftGeneralTermDisideModuleImpl g_ftGeneralTermDecideModuleImpl;

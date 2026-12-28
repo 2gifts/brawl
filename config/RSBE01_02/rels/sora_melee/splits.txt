@@ -4655,6 +4655,9 @@ mo_melee/sora_melee/ft/ft_extend_param_accesser.cpp:
 mo_melee/sora_melee/ft/ft_value_accesser.cpp:
 	.text       start:0x00149E1C end:0x0014B5F8
 	.ctors      start:0x00000074 end:0x00000078
+	.rodata     start:0x000018B8 end:0x000018D0
+	.data       start:0x0002BCA0 end:0x0002BDC8
+	.bss        start:0x00004648 end:0x00004660
 
 mo_melee/sora_melee/ft/ft_param_customize_module_impl.cpp:
 	.text       start:0x0014B5F8 end:0x0014CCEC
@@ -12490,6 +12493,8 @@ mo_melee/sora_melee/so/so_instance_manager_free_id_soAnimCmdControlUnit_7.cpp:
 mo_melee/sora_melee/wn/wn_fox_landmaster_319AAC.cpp:
 	.text       start:0x00319AAC end:0x00319DB8
 	.ctors      start:0x000003B0 end:0x000003B4
+	.data       start:0x00084FE0 end:0x00085080
+	.bss        start:0x00007B40 end:0x00007B58
 
 mo_melee/sora_melee/wn/wn_fox_land_master_thunks_319DB8.cpp:
 	.text       start:0x00319DB8 end:0x00319E40
@@ -13085,6 +13090,9 @@ mo_melee/sora_melee/ft/ft_poke_trainer_thunks_386514.cpp:
 mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_turn.cpp:
 	.text       start:0x003865CC end:0x0038694C
 	.ctors      start:0x000004A0 end:0x000004A4
+	.rodata     start:0x00007C38 end:0x00007C48
+	.data       start:0x00098FE8 end:0x00099060
+	.bss        start:0x000087E0 end:0x000087F0
 
 mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_run.cpp:
 	.text       start:0x0038694C end:0x00386E00
@@ -13100,6 +13108,9 @@ mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_move.cpp:
 mo_melee/sora_melee/ft/ft_poke_trainer_general_term_decide_module_impl.cpp:
 	.text       start:0x00387034 end:0x00387594
 	.ctors      start:0x000004AC end:0x000004B0
+	.rodata     start:0x00007C68 end:0x00007C78
+	.data       start:0x00099150 end:0x000991C0
+	.bss        start:0x00008810 end:0x00008828
 
 mo_melee/sora_melee/ft/ft_poke_trainer_wandering_module.cpp:
 	.text       start:0x00387594 end:0x00389D54

@@ -13613,7 +13613,7 @@ CC008000:WGPIPE
 1,1,7ED4:setCamAnm__8scButtonFPQ34nw4r3g3d9ResAnmScn
 1,1,7EE0:updateFrame__8scButtonFv
 1,1,7F20:setContNo__8scButtonFi
-1,1,7F9C:getEndNum__8scButtonFv
+1,1,7F9C:getEndNum__7scMeleeFv
 1,1,7FA4:__sinit_\sc_button_cpp
 1,1,7FD4:create__12scEditSelectFv
 1,1,8060:setModule__12scEditSelectFv
@@ -14120,6 +14120,7 @@ CC008000:WGPIPE
 1,5,1C10:__RTTI__8scButton
 1,5,1C30:__RTTI__7scMelee
 1,5,1DC8:__RTTI__10scEditMenu
+1,5,1E00:__vt__21stOperatorNetworkNull
 1,5,1ED8:__RTTI__21stOperatorNetworkNull
 1,5,1F08:__RTTI__17stOperatorNetwork
 1,5,1F28:__RTTI__10stOperator
@@ -39224,7 +39225,8 @@ CC008000:WGPIPE
 27,1,386FC8:exitStatus__34ftPokeTrainerStatusUniqProcessMoveFP16soModuleAccesseri
 27,1,386FCC:__dt__34ftPokeTrainerStatusUniqProcessMoveFv
 27,1,38700C:__sinit_\ft_poke_trainer_status_uniq_process_move_cpp
-27,1,3872F0:checkEstablishSub__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache
+27,1,387034:checkEstablishSub__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache
+27,1,3872F0:checkEstablishSubRecover__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache
 27,1,387518:__dt__40ftPokeTrainerGeneralTermDecideModuleImplFv
 27,1,387558:__sinit_\ft_poke_trainer_general_term_decide_module_impl_cpp
 27,1,387594:__ct__28ftPokeTrainerWanderingModuleFUc
@@ -40334,6 +40336,7 @@ CC008000:WGPIPE
 27,5,8E80:__vt__22soTransitionModuleImpl
 27,5,8EE8:__RTTI__22soTransitionModuleImpl
 27,5,8F08:__RTTI__18soTransitionModule
+27,5,9098:__RTTI__29soGeneralTermDisideModuleImpl
 27,5,90C8:__RTTI__25soGeneralTermDecideModule
 27,5,90D0:__vt__29soArrayVector<P9soArticle,24>
 27,5,91B8:__RTTI__29soArrayVector<P9soArticle,24>
@@ -44210,6 +44213,7 @@ CC008000:WGPIPE
 27,6,87EC:g_ftPokeTrainerStatusUniqProcessTurn
 27,6,87FC:g_ftPokeTrainerStatusUniqProcessRun
 27,6,880C:g_ftPokeTrainerStatusUniqProcessMove
+27,6,8820:s_ftPokeTrainerGeneralTermDecideModuleNull
 27,6,88CC:g_ftDededeStatusUniqProcessSpecialN
 27,6,88EC:g_ftDededeStatusUniqProcessSpecialNDrinkItem
 27,6,88FC:g_ftDededeStatusUniqProcessSpecialNSpit

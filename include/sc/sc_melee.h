@@ -177,6 +177,6 @@ public:
     virtual s32 process();
     virtual s32 exit();
     virtual ~scMelee();
-    virtual int getEndNum();
+    virtual int getEndNum() { return m_endNum; }
 };
 static_assert(sizeof(scMelee) == 256, "Class is wrong size!");

@@ -62,7 +62,7 @@ public:
     scVsResultData* m_result;           // 0x100
     u8 m_unk104;                        // 0x104 HYPOTHESIS: the next scene is the character select (end number 1, else 3)
 
-    scVsResult() : scMelee("scVsResult"), m_result(NULL), m_unk104(1) { clearInstance(); }
+    scVsResult();
     static scVsResult* create();
     virtual void start();
     virtual s32 process();
@@ -71,6 +71,8 @@ public:
     virtual int getEndNum();
 };
 static_assert(sizeof(scVsResult) == 0x108, "Class is wrong size!");
+
+scVsResult::scVsResult() : scMelee("scVsResult"), m_result(NULL), m_unk104(1) { clearInstance(); }
 
 scVsResult* scVsResult::create() {
     return new (Heaps::GlobalMode) scVsResult();

@@ -1,4 +1,5 @@
 #define SO_GENERAL_TERM_DECIDE_MODULE_INLINE_DTOR
+#define FT_GENERAL_TERM_INLINE_DTOR
 #include <types.h>
 #include <ft/ft_poke_trainer_general_term_decide_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -44,12 +45,16 @@ public:
  virtual void fn_27_16CA8(); virtual void fn_27_16CB0(); virtual void fn_27_1CB80(); virtual unsigned int fn_27_16CB8();
 };
 
-// ftGeneralTermDisideModuleImpl::checkEstablishSub, called by its symbol with the arguments this stand-in passes.
-extern "C" int checkEstablishSub__29ftGeneralTermDisideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(void*, int, int, soModuleAccesser*);
-extern "C" int checkEstablishSub__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(void*, bool*);
+} // namespace jj_387034
+using jj_387034::Class_1250;
+using jj_387034::Class_20E8;
 
-extern "C" int fn_27_387034(void* self, int id, int arg, soModuleAccesser* accesser) {
- if (id <= 0x4e1f) return checkEstablishSub__29ftGeneralTermDisideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(self, id, arg, accesser);
+// MATCH-ONLY: the helper is handed only the address of a local flag.
+extern "C" bool checkEstablishSubRecover__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(void*, bool*);
+
+bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
+    int id, soGeneralTerm* term, soModuleAccesser* accesser, u32* returnWord, soGeneralTermCache* cache) {
+ if (id <= 0x4e1f) return ftGeneralTermDisideModuleImpl::checkEstablishSub(id, term, accesser, returnWord, cache);
  switch (id) {
  case 0x4e20: {
   if (!accesser->m_enumerationStart->m_workManageModule->isFlag(0x1200003e)) return 0;
@@ -62,7 +67,7 @@ extern "C" int fn_27_387034(void* self, int id, int arg, soModuleAccesser* acces
   float diff = (float)(double)nw4r::math::FAbs(clamped - previous);
   return diff > soValueAccesser::getConstantFloat(accesser, 0xfa0, 0);
  }
- case 0x4e21: { bool value = false; return checkEstablishSub__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(self, &value); }
+ case 0x4e21: { bool value = false; return checkEstablishSubRecover__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(this, &value); }
  case 0x4e22: return accesser->m_enumerationStart->m_situationModule->getKind() == 5;
  case 0x4e23: {
   bool result = false;
@@ -86,9 +91,8 @@ extern "C" int fn_27_387034(void* self, int id, int arg, soModuleAccesser* acces
  default: return 1;
  }
 }
-}
 
-bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
+bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSubRecover(
     int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
     u32* returnWord, soGeneralTermCache* cache)
 {
@@ -124,4 +128,4 @@ bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
 
 
 // HYPOTHESIS: the unit's one shared instance (the null general term decide module of the Pokemon Trainer's fighters).
-static ftPokeTrainerGeneralTermDecideModuleImpl s_ftPokeTrainerGeneralTermDecideModuleNull;
+ftPokeTrainerGeneralTermDecideModuleImpl s_ftPokeTrainerGeneralTermDecideModuleNull;

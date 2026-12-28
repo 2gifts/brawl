@@ -168,7 +168,3 @@ bool scButton::setContNo(int contNo) {
     manager->setContNo(manager->getEntryId(0), contNo);
     return true;
 }
-
-int scButton::getEndNum() {
-    return m_endNum;
-}

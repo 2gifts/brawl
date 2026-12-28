@@ -30,13 +30,15 @@ static scCharacterRollEntry s_entryShown(0xFF, 1);
 // The scene of the staff roll (module sora_scene): a melee scene on the staff roll stage (stCharacterRoll).
 class scCharacterRoll : public scMelee {
 public:
-    scCharacterRoll() : scMelee("scCharacterRoll") { }
+    scCharacterRoll();
     static scCharacterRoll* create();
     virtual void start();
     virtual s32 exit();
     virtual ~scCharacterRoll();
 };
 static_assert(sizeof(scCharacterRoll) == 0x100, "Class is wrong size!");
+
+scCharacterRoll::scCharacterRoll() : scMelee("scCharacterRoll") { }
 
 scCharacterRoll* scCharacterRoll::create() {
     return new (Heaps::GlobalMode) scCharacterRoll();

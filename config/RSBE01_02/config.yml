@@ -181,7 +181,7 @@ modules:
   hash: 0a07201ba849db974c7c4675ca92e39091b57044
   splits: config/RSBE01_02/rels/sora_melee/splits.txt
   symbols: config/RSBE01_02/rels/sora_melee/symbols.txt
-  force_active: [HomeBtnIcon, __ct__15itValueAccesserFv, __ct__15wnValueAccesserFv, __ct__21itExtendParamAccesserFv]
+  force_active: [HomeBtnIcon, __ct__15ftValueAccesserFv, __ct__15itValueAccesserFv, __ct__15wnValueAccesserFv, __ct__21itExtendParamAccesserFv]
 - object: files/module/sora_adv_menu_name.rel
   hash: 3374586cb627245058a49987866e5037df4b2584
   splits: config/RSBE01_02/rels/sora_adv_menu_name/splits.txt
