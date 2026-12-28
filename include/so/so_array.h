@@ -1417,7 +1417,7 @@ template <class T>
 class soArrayNull : public soArray<T> {
 
 public:
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(SO_ARRAY_NULL_CTOR_OUT_OF_CLASS)
     soArrayNull();
 #else
     soArrayNull() { }
@@ -1448,7 +1448,7 @@ public:
 };
 template <class T>
 soArrayNull<T>::~soArrayNull() { }
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(SO_ARRAY_NULL_CTOR_OUT_OF_CLASS)
 // BYTES: with the constructor outside the class too, the destructors of all instances come out before their other members.
 template <class T>
 soArrayNull<T>::soArrayNull() { }

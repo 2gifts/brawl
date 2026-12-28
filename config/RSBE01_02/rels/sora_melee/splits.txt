@@ -923,6 +923,8 @@ mo_melee/sora_melee/so/glow/so_glow_module_simple.cpp:
 
 mo_melee/sora_melee/so/so_template_weak_C3418.cpp:
 	.text       start:0x000C3418 end:0x000C3C00
+	.data       start:0x00017D10 end:0x00017E20
+	.bss        start:0x00002C00 end:0x00002C1C
 
 mo_melee/sora_melee/so/so_template_weak_C3BF0.cpp:
 	.text       start:0x000C3C00 end:0x000C4434

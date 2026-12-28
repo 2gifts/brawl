@@ -6819,7 +6819,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_general_term_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/glow/so_glow_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/glow/so_glow_module_simple.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_template_weak_C3418.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_template_weak_C3418.cpp"),
             Object(Matching, "mo_melee/sora_melee/if/if_pokemon_final_task.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/wn/wn_poke_trainer_m_ball.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/wn/wn_poke_trainer_m_ball_vtable_thunks.cpp"),
