@@ -176,16 +176,9 @@ static inline void replaceParts(muStageEditUI* t) {
                 }
 }
 
-void muStageEditUI::processAnim() {
-    float limit = 80.0f; // MATCH-ONLY: nothing reads it; the original keeps the constant between those of the constructor and of this function
-    int state = m_state;
-    gfPadStatus status;
-    if (state != 0 && state != 0x19) {
-        gfPadStatus menuStatus;
-        Unk528 models = lbl_5_data_528;
-        g_gfPadSystem->getSysPadStatus(gmGetMenuDecisionPad(), &menuStatus);
+static inline void updatePadIcons(muStageEditUI* t, gfPadStatus& menuStatus, Unk528& models) {
         for (u32 i = 0; i < 8; ++i) {
-            MuObject* object = unk7D554[models.unk0[i].m_index];
+            MuObject* object = t->unk7D554[models.unk0[i].m_index];
             if (object == NULL) break;
             u8 type = models.unk0[i].m_type;
             float frame;
@@ -202,6 +195,17 @@ void muStageEditUI::processAnim() {
             }
             if (frame >= 0.0f) object->setFrameFlg(frame, type);
         }
+}
+
+void muStageEditUI::processAnim() {
+    float limit = 80.0f; // MATCH-ONLY: nothing reads it; the original keeps the constant between those of the constructor and of this function
+    int state = m_state;
+    gfPadStatus status;
+    if (state != 0 && state != 0x19) {
+        gfPadStatus menuStatus;
+        Unk528 models = lbl_5_data_528;
+        g_gfPadSystem->getSysPadStatus(gmGetMenuDecisionPad(), &menuStatus);
+        updatePadIcons(this, menuStatus, models);
     }
     g_gfPadSystem->getSysPadStatus(0xF0, &status);
     fn_800B9984(&m_controller);

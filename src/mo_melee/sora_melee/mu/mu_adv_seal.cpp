@@ -3623,9 +3623,13 @@ void muAdvSealWinMount::finish_start() {
     m_isFinish = true;
 }
 
+static inline void sealDiff(Vec2f& from, muSealFigureStatus::Entry* entry, Vec2f& diff) {
+    from.sub(&(entry->m_pos + Vec2f(0.0f, entry->m_seal->m_centerY / 10.0f)), &diff);
+}
+
 int muAdvSealWinMount::change_player_no(int move) {
-    muAdvSealTask* task = s_sealTask;
-    ecMgr* ec = g_ecMgr;
+    ecMgr* ec = (0, g_ecMgr);
+    muAdvSealTask* task = (0, s_sealTask);
     if (task->m_padKind == 0) {
         char face[0x80];
         char name[0x80];
@@ -3711,17 +3715,18 @@ int muAdvSealWinMount::change_player_no(int move) {
     redraw_seal();
     int cur = m_curIdx;
     if (cur >= 2) {
+        int i;
         int near = -1;
         float nearDist = 99999.9f * 99999.9f;
         {
             muSealFigureWork* figure = &m_figures[m_curFigure];
-            int i = figure->m_num - 1;
+            i = figure->m_num - 1;
             if (i >= 0) {
                 for (; i >= 0; i--) {
                     s8 slot = figure->m_orderY[i];
                     muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
                     Vec2f diff;
-                    unk16790.sub(&(entry->m_pos + Vec2f(0.0f, entry->m_seal->m_centerY / 10.0f)), &diff);
+                    sealDiff(unk16790, entry, diff);
                     float dist = diff.lengthSq();
                     if (nearDist > dist) {
                         nearDist = dist;

@@ -1249,8 +1249,9 @@ s32 IfSnapSaveTask::photoStepSelectMediaMain(IfSnapSaveTask* task) {
     if (task->unk68 == 1) {
         cursor = 0;
     }
+    IfSnapSaveTask* self = task;
     for (i = 0; i < 2; i++) {
-        updateMediaPanel(task, i);
+        updateMediaPanel(self, i);
     }
     jj_800F2AEC::PadCopy pad(*(jj_800F2AEC::PadCopy*)&jj_800F2AEC::getRaw());
     int direction = jj_800F2AEC::getDirection();
