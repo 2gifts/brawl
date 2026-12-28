@@ -15,145 +15,12 @@
 
 // TODO: the rule processing, result and corps members.
 
-bool stOperatorRuleMelee::isEnd() {
-    return m_state == 5;
-}
-
-void stOperatorRuleMelee::updateExtraInfo() { }
-
-bool stOperatorRuleMelee::checkExtraRule() {
-    return false;
-}
-
-void stOperatorRuleMelee::decisionExtraRule() { }
-
-void stOperatorRuleMelee::calcScore() {
-    setNormalResultInfo();
-}
-
-// The corps rule (HYPOTHESIS: corps kind 4) is set up from the global corps data.
-void stOperatorRuleMelee::notifyEventSetupCorps() {
-    if (m_condition->m_meleeInitData.m_corpsKind == 4) {
-        initCorpsRule(g_GameGlobal->m_corps);
-    }
-}
-
 static inline int getStock(gmPlayerResultInfo* info) {
     s8 stock = info->m_startStockCount;
     if (stock < 0) {
         return 1;
     }
     return stock;
-}
-
-// The stocks left of the human players with a controller (a negative count counts as one).
-int stOperatorRuleMelee::getLocalHumanTotalStock() {
-    int total = 0;
-    for (int i = 0; i < m_numPlayers; i++) {
-        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i];
-        if (info->m_state == 0 && info->m_hasController) {
-            total += getStock(info);
-        }
-    }
-    return total;
-}
-
-int stOperatorRuleMelee::getPlayerStock(int playerNo) {
-    return getStock(&m_resultInfo->m_playersResultInfo[m_condition->m_playersInitData[playerNo].m_playerNo]);
-}
-
-// Per team: the members, and the stocks left of the members still in (and the count of teams with stocks left).
-void stOperatorRuleMelee::getTeamTotalStock(int* numTeams, int* teamStocks, int* teamMembers) {
-    *numTeams = 0;
-    teamStocks[0] = 0;
-    teamMembers[0] = 0;
-    teamStocks[1] = 0;
-    teamMembers[1] = 0;
-    teamStocks[2] = 0;
-    teamMembers[2] = 0;
-    for (int i = 0; i < m_numPlayers; i++) {
-        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i];
-        if (info->m_state != 3) {
-            u8 team = info->m_teamNo;
-            teamMembers[team]++;
-            if (info->m_startStockCount != 0) {
-                if (teamStocks[team] == 0) {
-                    (*numTeams)++;
-                }
-                int stock = info->m_startStockCount;
-                teamStocks[team] += stock < 1 ? 1 : stock;
-            }
-        }
-    }
-}
-
-void stOperatorRuleMelee::getExistTeam(int* numTeams) {
-    *numTeams = 0;
-    u32 teams = 0;
-    for (int i = 0; i < m_numPlayers; i++) {
-        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i];
-        if (info->m_state != 3) {
-            u32 bit = 1 << info->m_teamNo;
-            if (!(teams & bit)) {
-                teams |= bit;
-                (*numTeams)++;
-            }
-        }
-    }
-}
-
-// A tie in the time-type modes goes to sudden death (not in corps matches).
-bool stOperatorRuleMelee::isSuddenDeath() {
-    switch (m_condition->m_meleeInitData.m_gameMode) {
-    case 0:
-    case 1:
-    case 0xe:
-    case 0x17:
-    case 0x18:
-    case 0x1c:
-        if (m_condition->m_meleeInitData.m_corpsKind == 0) {
-            if (m_resultInfo->m_isTeams == false) {
-                return m_resultInfo->m_numWinners > 1;
-            }
-            return m_resultInfo->m_unk10 > 1;
-        }
-        break;
-    }
-    return false;
-}
-
-// HYPOTHESIS: the high score record of the solo modes 2 and 4: the time in seconds, the damage given (by both players when
-// the second one is in) and the time in frames.
-void stOperatorRuleMelee::calcHighScore() {
-    u32 mode = m_condition->m_meleeInitData.m_gameMode;
-    if (mode == 4 || mode == 2) {
-        gmResultInfo* info = m_resultInfo;
-        u32 frames = m_remainingFrameTime;
-        u32 damage = info->m_playersResultInfo[0].m_giveDamage;
-        if (info->m_playersResultInfo[1].m_state == 0) {
-            damage += info->m_playersResultInfo[1].m_giveDamage;
-        }
-        info->m_playersResultInfo[0].m_unk240 = (int)frames / 60;
-        info->m_playersResultInfo[0].m_unk244 = damage;
-        *reinterpret_cast<u32*>(info->m_playersResultInfo[0]._248) = 0;
-        *reinterpret_cast<u32*>(info->m_playersResultInfo[0]._248 + 4) = m_remainingFrameTime;
-    }
-}
-
-// HYPOTHESIS: +0x224 is the network flag of the match; byte +0xF of each player's result goes to the Wi-Fi task's bytes at +0xFDF.
-void stOperatorRuleMelee::networkWriteRanking() {
-    if (*(reinterpret_cast<u8*>(this) + 0x224) != 0) {
-        u8* rank = reinterpret_cast<u8*>(g_muWifiInterfaceTask) + 0xFDF;
-        for (int i = 0; i < m_numPlayers; i++) {
-            gmPlayerInitData* player = &m_condition->m_playersInitData[i];
-            if (player->m_state != 3) {
-                int playerNo = player->m_playerNo;
-                if (playerNo >= 0 && playerNo < 4) {
-                    rank[i] = m_resultInfo->m_playersResultInfo[playerNo].m_unkF;
-                }
-            }
-        }
-    }
 }
 
 // HYPOTHESIS: the pause/stall bits at the top of the application word at +0xEC.
@@ -188,94 +55,7 @@ static inline u8* byteAt(void* object, int offset) {
     return reinterpret_cast<u8*>(object) + offset;
 }
 
-// HYPOTHESIS: +0xF4 is the time step (60 over the application frame rate at +0xF8, a halfword), +0xD5 is set unless flag
-// 0x08 of the mode byte +0xF is.
-void stOperatorRuleMelee::startOperator() {
-    stOperatorRule::startOperator();
-    m_isStart = true;
-    *reinterpret_cast<float*>(byteAt(this, 0xF4)) = 60.0f / *reinterpret_cast<u16*>(byteAt(g_gfApplication, 0xF8));
-    *reinterpret_cast<bool*>(byteAt(this, 0xD5)) = reinterpret_cast<stRuleMeleeModeFlagsView*>(m_condition)->m_flag08 == 0;
-}
-
-// The frame counters advance by whole frames of the accumulated time step (paused games and HYPOTHESIS: the network
-// stall flags at +0x75 and the application's +0xEC word stop them); they saturate at six hours.
-void stOperatorRuleMelee::updateFrameCounter() {
-    if (*byteAt(this, 0x75) != 0 && (getAppFlags()->m_stop & 4)) {
-        return;
-    }
-    if (!m_isStart) {
-        return;
-    }
-    if (!(*byteAt(m_condition, 0xC) & 1) && getAppFlags()->m_stop != 0) {
-        return;
-    }
-    float* time = reinterpret_cast<float*>(byteAt(this, 0xEC));
-    *time += *reinterpret_cast<float*>(byteAt(this, 0xF4));
-    float whole = floor(*time);
-    *time -= whole;
-    int frames = whole;
-    if (frames != 0) {
-        if (m_remainingFrameTime > frames) {
-            m_remainingFrameTime -= frames;
-        } else {
-            m_remainingFrameTime = 0;
-        }
-        m_framesElapsed += frames;
-        m_framesElapsed = m_framesElapsed < 21599999 ? m_framesElapsed : 21599999;
-        if (*byteAt(this, 0xD7) != 0) {
-            m_frameCounter += frames;
-            m_frameCounter = m_frameCounter < 21599999 ? m_frameCounter : 21599999;
-        }
-    }
-}
-
-// Removes the players still in that are not in the mask: as a CPU (mode 1) or leaving (state 3).
-// HYPOTHESIS: flag 0x04 of +0x1D of the init data marks a removed player; +0x1E/+0x1F are its CPU type and rank.
-void stOperatorRuleMelee::deletePlayer(u32 mode, u32 keepMask) {
-    for (int i = 0; i < m_numPlayers; i++) {
-        gmPlayerInitData* player = &m_condition->m_playersInitData[i];
-        if (player->m_state == 0) {
-            stRuleMeleePlayerFlagsView* flags = reinterpret_cast<stRuleMeleePlayerFlagsView*>(player);
-            if (!flags->m_isRemoved && !(keepMask & (1 << i))) {
-                flags->m_isRemoved = true;
-                if (mode == 1) {
-                    int entryId = g_ftManager->getEntryId(i);
-                    if (entryId != -1) {
-                        g_ftManager->setFighterOperationType(entryId, 1);
-                        g_ftManager->setFighterOperationCpuType(entryId, flags->m_cpuType);
-                        g_aiMgr->setCpuRank(i, flags->m_cpuRank);
-                    }
-                } else {
-                    player->m_state = 3;
-                }
-            }
-        }
-    }
-}
-
-// HYPOTHESIS: +0x74 stops the bookkeeping (a replay or a network spectator).
-void stOperatorRuleMelee::notifyEventKnockout(u32 playerIndex) {
-    if (*byteAt(this, 0x74) == 0 && (int)playerIndex < m_numPlayers) {
-        m_0x124[playerIndex] = m_framesElapsed;
-        m_playersLastDeadSleepFrame[playerIndex] = 0;
-    }
-}
-
-// Logs the KO in both players' results (the last 100 of each), then the common bookkeeping.
-void stOperatorRuleMelee::notifyEventBeat(u32 playerIndex1, u32 playerIndex2) {
-    if (*byteAt(this, 0x74) == 0) {
-        gmPlayerResultInfo* winner = &m_resultInfo->m_playersResultInfo[m_condition->m_playersInitData[playerIndex1].m_playerNo];
-        gmPlayerResultInfo* loser = &m_resultInfo->m_playersResultInfo[m_condition->m_playersInitData[playerIndex2].m_playerNo];
-        int koIndex = m_0x15C[playerIndex1]++ % 100;
-        winner->m_koTargets[koIndex] = loser->m_characterKind;
-        winner->m_koCauses[koIndex] = loser->_3[0];
-        int deadIndex = m_0x178[playerIndex2]++ % 100;
-        loser->m_deadTargets[deadIndex] = winner->m_characterKind;
-        loser->m_deadCauses[deadIndex] = winner->_3[0];
-        stOperatorRule::notifyEventBeat(playerIndex1, playerIndex2);
-    }
-}
-
+#include <gf/gf_file_io_manager.h>
 #include <ip/ip_switch.h>
 #include <revolution/OS/OSError.h>
 #include <snd/snd_system.h>
@@ -284,14 +64,30 @@ void stOperatorRuleMelee::notifyEventBeat(u32 playerIndex1, u32 playerIndex2) {
 
 // The static callback object registered with the key recorder (class name from the RTTI string).
 // HYPOTHESIS: it latches a player removal of the replay (deletePlayer's mode and mask) until processBegin runs it.
-struct stOperatorRuleMelee_IKeyRecord_SyncCommandCallback : ipKeyRecorder::CallBack {
+struct stOperatorRuleMelee_IKeyRecord_SyncCommandCallback : IKeyRecord_SyncCommandCallback {
     bool m_isRequested; // 0x4
     u8 m_mode;          // 0x5
     u16 m_keepMask;     // 0x6
 
-    virtual int process(u8 command, u16 value);
+    virtual int notify_SyncCommand(u8 command, u16 value) {
+        if (command != 1 && command != 2) {
+            return false;
+        }
+        m_mode = command;
+        m_isRequested = true;
+        m_keepMask = value;
+        return true;
+    }
 };
 stOperatorRuleMelee_IKeyRecord_SyncCommandCallback lbl_27_bss_59A0;
+// HYPOTHESIS: the running rule object (set at stage start, cleared by the constructor and destructor).
+// Defined at the end of the file: the functions reach it directly, not through the pooled address of the file's data.
+extern void* lbl_27_bss_59A8;
+
+// HYPOTHESIS: the initial value of the two state words (it sits in the data section, zero as it is).
+#pragma explicit_zero_data on
+s32 s_initialState = 0;
+#pragma explicit_zero_data off
 
 // TODO: clean up, give variables real names
 namespace jj_248C90 {
@@ -306,17 +102,14 @@ struct Self {
 };
 struct GameGlobal { int pad[6]; int f18; };
 extern "C" void __ct__14stOperatorRuleFv(void*);
-extern "C" char lbl_27_data_4F290[];
-extern "C" int lbl_27_bss_59A8;
-extern "C" int lbl_27_data_4F050;
-extern "C" const float lbl_27_rodata_4028;
+extern "C" char __vt__19stOperatorRuleMelee[];
 extern "C" GameGlobal* g_GameGlobal;
 extern "C" Self* __ct__19stOperatorRuleMeleeFUc(Self* self, int arg1) {
     int one = 1;
     int four = 4;
     __ct__14stOperatorRuleFv(self);
-    float fl = lbl_27_rodata_4028;
-    self->f3c = lbl_27_data_4F290;
+    float fl = 0.0f;
+    self->f3c = __vt__19stOperatorRuleMelee;
     self->bytes_d0[0] = 0;
     self->bytes_d0[1] = 0;
     self->bytes_d0[2] = 0;
@@ -354,10 +147,10 @@ extern "C" Self* __ct__19stOperatorRuleMeleeFUc(Self* self, int arg1) {
     self->f230 = 0;
     self->f234 = 0;
     self->f235 = one;
-    self->f240 = lbl_27_data_4F050;
+    self->f240 = s_initialState;
     self->f244 = 0;
     self->f248 = one;
-    self->f24c = lbl_27_data_4F050;
+    self->f24c = s_initialState;
     self->f250 = 0;
     self->f258 = 0;
     lbl_27_bss_59A8 = 0;
@@ -366,7 +159,7 @@ extern "C" Self* __ct__19stOperatorRuleMeleeFUc(Self* self, int arg1) {
             lbl_27_bss_59A0.m_isRequested = false;
             lbl_27_bss_59A0.m_mode = 0;
             lbl_27_bss_59A0.m_keepMask = 0;
-            ipSwitch::getInstance()->m_keyRecorder->addCallBack(&lbl_27_bss_59A0);
+            ipSwitch::getInstance()->m_keyRecorder->addCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59A0));
         }
     }
     self->f40 = 0;
@@ -403,6 +196,7 @@ extern "C" Self* __ct__19stOperatorRuleMeleeFUc(Self* self, int arg1) {
 }
 }
 
+
 // TODO: clean up, give variables real names
 namespace jj_248FA8 {
 typedef unsigned char u8;
@@ -416,18 +210,17 @@ struct IpSwitchObj {
 
 extern "C" void __dt__14stOperatorRuleFv(void*, int);
 extern "C" void __dl__FPv(void*);
-extern "C" u8 lbl_27_data_4F290[];
-extern "C" s32 lbl_27_bss_59A8;
+extern "C" u8 __vt__19stOperatorRuleMelee[];
 
 extern "C" IpSwitchObj* __dt__19stOperatorRuleMeleeFv(IpSwitchObj* self, int deleting) {
     if (self != 0) {
-        self->unk3C = lbl_27_data_4F290;
+        self->unk3C = __vt__19stOperatorRuleMelee;
         if (ipSwitch::getInstance() != 0) {
             if (ipSwitch::getInstance()->m_keyRecorder != 0) {
                 lbl_27_bss_59A0.m_isRequested = false;
                 lbl_27_bss_59A0.m_mode = 0;
                 lbl_27_bss_59A0.m_keepMask = 0;
-                ipSwitch::getInstance()->m_keyRecorder->removeCallBack(&lbl_27_bss_59A0);
+                ipSwitch::getInstance()->m_keyRecorder->removeCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59A0));
             }
         }
         lbl_27_bss_59A8 = 0;
@@ -644,6 +437,10 @@ void stOperatorRuleMelee::processBegin() {
     }
 }
 
+bool stOperatorRuleMelee::isEnd() {
+    return m_state == 5;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_2498DC {
 typedef unsigned char u8;
@@ -691,7 +488,6 @@ struct Obj {
 
 extern "C" void notifyEventStartStage__14stOperatorRuleFv(Obj*);
 extern "C" void fn_27_24AC3C(Obj*);
-extern "C" Obj* lbl_27_bss_59A8;
 
 inline bool special(Data* p) {
     return (((u32)p->mode >> 5) & 7) == 2 &&
@@ -727,6 +523,23 @@ extern "C" void notifyEventStartStage__19stOperatorRuleMeleeFv(Obj* p) {
     p->flagBit = 0;
     p->active = true;
 }
+}
+
+// HYPOTHESIS: +0xF4 is the time step (60 over the application frame rate at +0xF8, a halfword), +0xD5 is set unless flag
+// 0x08 of the mode byte +0xF is.
+void stOperatorRuleMelee::startOperator() {
+    stOperatorRule::startOperator();
+    m_isStart = true;
+    *reinterpret_cast<float*>(byteAt(this, 0xF4)) = 60.0f / *reinterpret_cast<u16*>(byteAt(g_gfApplication, 0xF8));
+    *reinterpret_cast<bool*>(byteAt(this, 0xD5)) = reinterpret_cast<stRuleMeleeModeFlagsView*>(m_condition)->m_flag08 == 0;
+}
+
+// HYPOTHESIS: +0x74 stops the bookkeeping (a replay or a network spectator).
+void stOperatorRuleMelee::notifyEventKnockout(u32 playerIndex) {
+    if (*byteAt(this, 0x74) == 0 && (int)playerIndex < m_numPlayers) {
+        m_0x124[playerIndex] = m_framesElapsed;
+        m_playersLastDeadSleepFrame[playerIndex] = 0;
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -795,7 +608,6 @@ struct Work {
 };
 extern "C" int getScoreEntryId__9ftManagerCFi(ftManager*, int);
 extern "C" void checkDispCorps__14stOperatorRuleFv(Work*);
-extern "C" char lbl_27_data_4F0BC[];
 
 extern "C" int notifyEventDead__19stOperatorRuleMeleeFiUli(Work* self, int entry, int player, int reason) {
     if (self->disabled)
@@ -813,7 +625,7 @@ extern "C" int notifyEventDead__19stOperatorRuleMeleeFiUli(Work* self, int entry
             self->sleep[no] = value;
             sleep = &self->sleep[no];
         }
-        OSReport(lbl_27_data_4F0BC, no, *sleep, sleep);
+        OSReport("stOperatorRuleMelee::notifyEventDead _nSleepFrame[%d] = %d\n", no, *sleep, sleep);
         if (self->data->player[player].kind < 0x2e)
             self->reasons[player] = reason;
         else
@@ -850,6 +662,21 @@ extern "C" int notifyEventDead__19stOperatorRuleMeleeFiUli(Work* self, int entry
 }
 }
 
+// Logs the KO in both players' results (the last 100 of each), then the common bookkeeping.
+void stOperatorRuleMelee::notifyEventBeat(u32 playerIndex1, u32 playerIndex2) {
+    if (*byteAt(this, 0x74) == 0) {
+        gmPlayerResultInfo* winner = &m_resultInfo->m_playersResultInfo[m_condition->m_playersInitData[playerIndex1].m_playerNo];
+        gmPlayerResultInfo* loser = &m_resultInfo->m_playersResultInfo[m_condition->m_playersInitData[playerIndex2].m_playerNo];
+        int koIndex = m_0x15C[playerIndex1]++ % 100;
+        winner->m_koTargets[koIndex] = loser->m_characterKind;
+        winner->m_koCauses[koIndex] = loser->_3[0];
+        int deadIndex = m_0x178[playerIndex2]++ % 100;
+        loser->m_deadTargets[deadIndex] = winner->m_characterKind;
+        loser->m_deadCauses[deadIndex] = winner->_3[0];
+        stOperatorRule::notifyEventBeat(playerIndex1, playerIndex2);
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_249E78 {
 extern "C" void fn_27_249E78(void *unused, s32 n, u8 *buf) {
@@ -871,6 +698,46 @@ extern "C" void fn_27_249E78(void *unused, s32 n, u8 *buf) {
         }
     }
 }
+}
+
+void stOperatorRuleMelee::updateExtraInfo() { }
+
+bool stOperatorRuleMelee::checkExtraRule() {
+    return false;
+}
+
+void stOperatorRuleMelee::decisionExtraRule() { }
+
+// The frame counters advance by whole frames of the accumulated time step (paused games and HYPOTHESIS: the network
+// stall flags at +0x75 and the application's +0xEC word stop them); they saturate at six hours.
+void stOperatorRuleMelee::updateFrameCounter() {
+    if (*byteAt(this, 0x75) != 0 && (getAppFlags()->m_stop & 4)) {
+        return;
+    }
+    if (!m_isStart) {
+        return;
+    }
+    if (!(*byteAt(m_condition, 0xC) & 1) && getAppFlags()->m_stop != 0) {
+        return;
+    }
+    float* time = reinterpret_cast<float*>(byteAt(this, 0xEC));
+    *time += *reinterpret_cast<float*>(byteAt(this, 0xF4));
+    float whole = floor(*time);
+    *time -= whole;
+    int frames = whole;
+    if (frames != 0) {
+        if (m_remainingFrameTime > frames) {
+            m_remainingFrameTime -= frames;
+        } else {
+            m_remainingFrameTime = 0;
+        }
+        m_framesElapsed += frames;
+        m_framesElapsed = m_framesElapsed < 21599999 ? m_framesElapsed : 21599999;
+        if (*byteAt(this, 0xD7) != 0) {
+            m_frameCounter += frames;
+            m_frameCounter = m_frameCounter < 21599999 ? m_frameCounter : 21599999;
+        }
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -1079,6 +946,48 @@ extern "C" int fn_27_24A338(Context* self) {
 }
 }
 
+
+// A tie in the time-type modes goes to sudden death (not in corps matches).
+bool stOperatorRuleMelee::isSuddenDeath() {
+    switch (m_condition->m_meleeInitData.m_gameMode) {
+    case 0:
+    case 1:
+    case 0xe:
+    case 0x17:
+    case 0x18:
+    case 0x1c:
+        if (m_condition->m_meleeInitData.m_corpsKind == 0) {
+            if (m_resultInfo->m_isTeams == false) {
+                return m_resultInfo->m_numWinners > 1;
+            }
+            return m_resultInfo->m_unk10 > 1;
+        }
+        break;
+    }
+    return false;
+}
+
+void stOperatorRuleMelee::calcScore() {
+    setNormalResultInfo();
+}
+
+// HYPOTHESIS: the high score record of the solo modes 2 and 4: the time in seconds, the damage given (by both players when
+// the second one is in) and the time in frames.
+void stOperatorRuleMelee::calcHighScore() {
+    u32 mode = m_condition->m_meleeInitData.m_gameMode;
+    if (mode == 4 || mode == 2) {
+        gmResultInfo* info = m_resultInfo;
+        u32 frames = m_remainingFrameTime;
+        u32 damage = info->m_playersResultInfo[0].m_giveDamage;
+        if (info->m_playersResultInfo[1].m_state == 0) {
+            damage += info->m_playersResultInfo[1].m_giveDamage;
+        }
+        info->m_playersResultInfo[0].m_unk240 = (int)frames / 60;
+        info->m_playersResultInfo[0].m_unk244 = damage;
+        *reinterpret_cast<u32*>(info->m_playersResultInfo[0]._248) = 0;
+        *reinterpret_cast<u32*>(info->m_playersResultInfo[0]._248 + 4) = m_remainingFrameTime;
+    }
+}
 
 // Updates the match displays: the time left with the count-down of the last five seconds (or the time that passed), the
 // KOs of a corps match, and the coins or the stocks of the players.
@@ -1565,6 +1474,73 @@ extern "C" void fn_27_24BFA4(H* p) {
 }
 }
 
+// Merges the result of a sudden death into the result of the match before it: the sudden death decides the places
+// among the players (and teams) that were tied for first, the others move down by the number that took part.
+void stOperatorRuleMelee::margeResultInfo(gmResultInfo* normalInfo, gmResultInfo* suddenDeathInfo) {
+    u8 decisionKind = suddenDeathInfo->m_decisionKind;
+    if (decisionKind == 9 || decisionKind == 10) {
+        normalInfo->m_decisionKind = decisionKind;
+    }
+    if (normalInfo->m_unk11 == 0) {
+        normalInfo->m_unk20 = suddenDeathInfo->m_unk20;
+    }
+    if (suddenDeathInfo->m_numWinners > 1) {
+        for (int i = 0; i < MAX_PLAYERS; i++) {
+            if (suddenDeathInfo->m_playersResultInfo[i].m_state != 3) {
+                suddenDeathInfo->m_playersResultInfo[i].m_rank =
+                    normalInfo->m_playersResultInfo[i].m_rank + suddenDeathInfo->m_playersResultInfo[i].m_unkF;
+            }
+        }
+    }
+    if (suddenDeathInfo->m_unk10 > 1) {
+        for (int i = 0; i < 3; i++) {
+            if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
+                suddenDeathInfo->m_teamResultInfo[i].m_rank =
+                    normalInfo->m_teamResultInfo[i].m_rank + suddenDeathInfo->m_teamResultInfo[i].m_unk2D;
+            }
+        }
+    }
+    int numPlayers = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        if (suddenDeathInfo->m_playersResultInfo[i].m_state != 3) {
+            numPlayers++;
+        }
+    }
+    if (!normalInfo->m_isTeams && normalInfo->m_numWinners > 1) {
+        for (int i = 0; i < MAX_PLAYERS; i++) {
+            if (normalInfo->m_playersResultInfo[i].m_state != 3 && normalInfo->m_playersResultInfo[i].m_rank == 0) {
+                if (suddenDeathInfo->m_playersResultInfo[i].m_state == 3) {
+                    normalInfo->m_playersResultInfo[i].m_rank += numPlayers;
+                    normalInfo->m_playersResultInfo[i].m_unkF += numPlayers;
+                } else {
+                    normalInfo->m_playersResultInfo[i].m_rank = suddenDeathInfo->m_playersResultInfo[i].m_rank;
+                    normalInfo->m_playersResultInfo[i].m_unkF = suddenDeathInfo->m_playersResultInfo[i].m_unkF;
+                }
+            }
+        }
+    }
+    int numTeams = 0;
+    for (int i = 0; i < 3; i++) {
+        if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
+            numTeams++;
+        }
+    }
+    if (normalInfo->m_unk10 > 1) {
+        for (int i = 0; i < 3; i++) {
+            if (normalInfo->m_teamResultInfo[i].m_isPlaying && normalInfo->m_teamResultInfo[i].m_rank == 0) {
+                if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
+                    normalInfo->m_teamResultInfo[i].m_rank = suddenDeathInfo->m_teamResultInfo[i].m_rank;
+                    normalInfo->m_teamResultInfo[i].m_unk2D = suddenDeathInfo->m_teamResultInfo[i].m_unk2D;
+                } else {
+                    normalInfo->m_teamResultInfo[i].m_rank += numTeams;
+                    normalInfo->m_teamResultInfo[i].m_unk2D += numTeams;
+                }
+            }
+        }
+    }
+    OSReport("stOperatorRuleMelee::margeResultInfo( pNormalInfo:%p , pSuddenDeathInfo:%p )\n", normalInfo, suddenDeathInfo);
+}
+
 // TODO: clean up, give variables real names
 namespace jj_24C498 {
 
@@ -1629,6 +1605,13 @@ extern "C" void fn_27_24C498(Object* self, int kind, int alternate) {
         system->playSE((SndID)id, -1, 0, 0, -1);
     }
 }
+}
+
+// The corps rule (HYPOTHESIS: corps kind 4) is set up from the global corps data.
+void stOperatorRuleMelee::notifyEventSetupCorps() {
+    if (m_condition->m_meleeInitData.m_corpsKind == 4) {
+        initCorpsRule(g_GameGlobal->m_corps);
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -2240,22 +2223,114 @@ extern "C" unsigned char getMyAID__7NetworkFv() {
 }
 }
 
+// Removes the players still in that are not in the mask: as a CPU (mode 1) or leaving (state 3).
+// HYPOTHESIS: flag 0x04 of +0x1D of the init data marks a removed player; +0x1E/+0x1F are its CPU type and rank.
+void stOperatorRuleMelee::deletePlayer(u32 mode, u32 keepMask) {
+    for (int i = 0; i < m_numPlayers; i++) {
+        gmPlayerInitData* player = &m_condition->m_playersInitData[i];
+        if (player->m_state == 0) {
+            stRuleMeleePlayerFlagsView* flags = reinterpret_cast<stRuleMeleePlayerFlagsView*>(player);
+            if (!flags->m_isRemoved && !(keepMask & (1 << i))) {
+                flags->m_isRemoved = true;
+                if (mode == 1) {
+                    int entryId = g_ftManager->getEntryId(i);
+                    if (entryId != -1) {
+                        g_ftManager->setFighterOperationType(entryId, 1);
+                        g_ftManager->setFighterOperationCpuType(entryId, flags->m_cpuType);
+                        g_aiMgr->setCpuRank(i, flags->m_cpuRank);
+                    }
+                } else {
+                    player->m_state = 3;
+                }
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: +0x224 is the network flag of the match; byte +0xF of each player's result goes to the Wi-Fi task's bytes at +0xFDF.
+void stOperatorRuleMelee::networkWriteRanking() {
+    if (*(reinterpret_cast<u8*>(this) + 0x224) != 0) {
+        u8* rank = reinterpret_cast<u8*>(g_muWifiInterfaceTask) + 0xFDF;
+        for (int i = 0; i < m_numPlayers; i++) {
+            gmPlayerInitData* player = &m_condition->m_playersInitData[i];
+            if (player->m_state != 3) {
+                int playerNo = player->m_playerNo;
+                if (playerNo >= 0 && playerNo < 4) {
+                    rank[i] = m_resultInfo->m_playersResultInfo[playerNo].m_unkF;
+                }
+            }
+        }
+    }
+}
+
+// The stocks left of the human players with a controller (a negative count counts as one).
+int stOperatorRuleMelee::getLocalHumanTotalStock() {
+    int total = 0;
+    for (int i = 0; i < m_numPlayers; i++) {
+        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i];
+        if (info->m_state == 0 && info->m_hasController) {
+            total += getStock(info);
+        }
+    }
+    return total;
+}
+
+int stOperatorRuleMelee::getPlayerStock(int playerNo) {
+    return getStock(&m_resultInfo->m_playersResultInfo[m_condition->m_playersInitData[playerNo].m_playerNo]);
+}
+
+// Per team: the members, and the stocks left of the members still in (and the count of teams with stocks left).
+void stOperatorRuleMelee::getTeamTotalStock(int* numTeams, int* teamStocks, int* teamMembers) {
+    *numTeams = 0;
+    teamStocks[0] = 0;
+    teamMembers[0] = 0;
+    teamStocks[1] = 0;
+    teamMembers[1] = 0;
+    teamStocks[2] = 0;
+    teamMembers[2] = 0;
+    for (int i = 0; i < m_numPlayers; i++) {
+        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i];
+        if (info->m_state != 3) {
+            u8 team = info->m_teamNo;
+            teamMembers[team]++;
+            if (info->m_startStockCount != 0) {
+                if (teamStocks[team] == 0) {
+                    (*numTeams)++;
+                }
+                int stock = info->m_startStockCount;
+                teamStocks[team] += stock < 1 ? 1 : stock;
+            }
+        }
+    }
+}
+
+void stOperatorRuleMelee::getExistTeam(int* numTeams) {
+    *numTeams = 0;
+    u32 teams = 0;
+    for (int i = 0; i < m_numPlayers; i++) {
+        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i];
+        if (info->m_state != 3) {
+            u32 bit = 1 << info->m_teamNo;
+            if (!(teams & bit)) {
+                teams |= bit;
+                (*numTeams)++;
+            }
+        }
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_24D4B8 {
 extern "C" {
-extern char lbl_27_rodata_4028[];
 void fn_27_249E78(void*, void*, void*);
 unsigned int __cvt_fp2unsigned(float);
 }
 
 extern "C" void adjustResultInfo__19stOperatorRuleMeleeFv(void* self) {
     char* elem = (char*)0;
-    float scale2 = *(float*)(lbl_27_rodata_4028 + 0x24);
     int offset;
     char* ptr = (char*)self;
     int i = 0;
-    float scale1 = *(float*)(lbl_27_rodata_4028 + 0x20);
-    float threshold = *(float*)(lbl_27_rodata_4028 + 0x1C);
     offset = 0;
 
     while (i < *(int*)((char*)self + 0x104)) {
@@ -2263,26 +2338,26 @@ extern "C" void adjustResultInfo__19stOperatorRuleMeleeFv(void* self) {
         elem = (char*)*(void**)((char*)self + 0xCC) + offset;
         float val = *(float*)((char*)ref + 0x50);
 
-        if (threshold != val) {
+        if (1.0f != val) {
             *(unsigned int*)(elem + 0x204) *= 2;
             *(unsigned int*)(elem + 0x208) *= 2;
             *(unsigned int*)(elem + 0x20C) *= 2;
             *(unsigned int*)(elem + 0x23C) *= 2;
             *(unsigned int*)(elem + 0x240) *= 2;
-            *(float*)(elem + 0x2C8) *= scale1;
-            *(float*)(elem + 0x2CC) *= scale1;
+            *(float*)(elem + 0x2C8) *= 0.5f;
+            *(float*)(elem + 0x2CC) *= 0.5f;
 
             ref = *(void**)((char*)self + 0x44);
             val = *(float*)((char*)ref + 0x50);
 
-            if (threshold < val) {
+            if (1.0f < val) {
                 *(unsigned int*)(elem + 0x204) /= 3;
                 *(unsigned int*)(elem + 0x208) /= 3;
                 *(unsigned int*)(elem + 0x20C) /= 3;
                 *(unsigned int*)(elem + 0x23C) /= 3;
                 *(unsigned int*)(elem + 0x240) /= 3;
-                *(float*)(elem + 0x2C8) *= scale2;
-                *(float*)(elem + 0x2CC) *= scale2;
+                *(float*)(elem + 0x2C8) *= 3.0f;
+                *(float*)(elem + 0x2CC) *= 3.0f;
             }
 
             *(unsigned int*)(elem + 0x234) =
@@ -2305,12 +2380,24 @@ extern "C" void adjustResultInfo__19stOperatorRuleMeleeFv(void* self) {
 }
 }
 
+// HYPOTHESIS: the state values the function below hands out. TODO: it reads them through the pooled address of the
+// file's data (offset 0x10C from s_initialState); written directly, the pool and the entry swap registers.
+// Six separate objects. TODO: the original most likely has them as function-local statics (one per yield of the
+// coroutine below; the state numbers look like line numbers). Written that way the data is laid out right and the
+// function addresses it through the section base as the original does, but the section base then takes r31 and
+// the entry pointer r30, the reverse of the original. Until that is solved the unit cannot link: the linker only
+// keeps this file's unused type information in place when the code reaches the data through the section base.
+s32 g_stRuleMeleeStateValueA0 = 1;
+s32 g_stRuleMeleeStateValueA1 = 1;
+s32 g_stRuleMeleeStateValueA2 = 1;
+s32 g_stRuleMeleeStateValueA3 = 1;
+s32 g_stRuleMeleeStateValueA4 = 1;
+s32 g_stRuleMeleeStateValueA5 = 1;
+
 // TODO: clean up, give variables real names
 namespace jj_24D6A0 {
 
 extern "C" {
-extern int lbl_27_data_4F050[];
-extern const u8 lbl_27_rodata_4050[];
 extern Stage* g_Stage;
 }
 
@@ -2355,7 +2442,7 @@ struct Object {
 
 extern "C" void fn_27_24D6A0(Object* self) {
     Info* entry;
-    int* data = lbl_27_data_4F050;
+    s32* data = &s_initialState;
     u32 bit;
     s32 i;
 
@@ -2370,7 +2457,7 @@ extern "C" void fn_27_24D6A0(Object* self) {
     }
     switch (self->state) {
     case 0:
-        self->stateData = data[0x10c / 4];
+        self->stateData = data[0x10C / 4];
         self->state = 0xbfd;
     case 0xbfd:
         switch ((self->info->flags >> 2) & 0x3f) {
@@ -2409,8 +2496,7 @@ extern "C" void fn_27_24D6A0(Object* self) {
                         if (entry->type == 0) {
                             g_sndSystem->playSE((SndID)(entry->value + 0x1fe8), self->sound, 0, 0, -1);
                             Stage* stage = g_Stage;
-                            const u8* table = lbl_27_rodata_4050;
-                            u8 vision[4] = { *table++, table[0], table[1], table[2] };
+                            u8 vision[4] = { 15, 16, 17, 18 };
                             stage->setVision(vision[entry->value]);
                         } else {
                             g_sndSystem->playSE((SndID)0x1fec, self->sound, 0, 0, -1);
@@ -2445,7 +2531,7 @@ extern "C" void fn_27_24D6A0(Object* self) {
             goto check4c;
         inc4c:
             self->timer++;
-            self->stateData = data[0x11c / 4];
+            self->stateData = data[0x11C / 4];
             self->state = 0xc4c;
             return;
         case 0xc4c:
@@ -2463,6 +2549,11 @@ extern "C" void fn_27_24D6A0(Object* self) {
     }
 }
 }
+
+// HYPOTHESIS: the state values the function below hands out (offset 0x1AC from s_initialState, as above).
+s32 g_stRuleMeleeStateValueB0 = 1;
+s32 g_stRuleMeleeStateValueB1 = 1;
+s32 g_stRuleMeleeStateValueB2 = 1;
 
 // TODO: clean up, give variables real names
 namespace jj_24D9D8 {
@@ -2497,14 +2588,12 @@ public:
 };
 
 extern "C" {
-extern f32 lbl_27_rodata_4028;
-extern s32 lbl_27_data_4F050[];
 void sharePlayerStock__6IfMngrFii(void* ifMngr, u8 a, u8 b);
 }
 
 extern "C" void fn_27_24D9D8(char* self) {
     char* e;
-    s32* data = lbl_27_data_4F050;
+    s32* data = &s_initialState;
     if (*(u8*)(self + 0x248) != 0) {
         switch (*(u8*)(self + 0x76)) {
         case 0:
@@ -2546,7 +2635,7 @@ extern "C" void fn_27_24D9D8(char* self) {
             }
             case 0xC74:
             case 0xCEF: {
-                f32 zero = lbl_27_rodata_4028;
+                f32 zero = 0.0f;
                 s32 off;
                 char* objp = self;
                 s32 i = 0;
@@ -2663,83 +2752,4 @@ extern "C" void fn_27_24DD38(void* self) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_24DF74 {
-extern "C" int fn_27_24DF74(unsigned char* p, unsigned int a, unsigned short b) {
-    if (a != 1 && a != 2)
-        return 0;
-
-    p[5] = static_cast<unsigned char>(a);
-    p[4] = 1;
-    *reinterpret_cast<unsigned short*>(p + 6) = b;
-    return 1;
-}
-}
-
-// Merges the result of a sudden death into the result of the match before it: the sudden death decides the places
-// among the players (and teams) that were tied for first, the others move down by the number that took part.
-void stOperatorRuleMelee::margeResultInfo(gmResultInfo* normalInfo, gmResultInfo* suddenDeathInfo) {
-    u8 decisionKind = suddenDeathInfo->m_decisionKind;
-    if (decisionKind == 9 || decisionKind == 10) {
-        normalInfo->m_decisionKind = decisionKind;
-    }
-    if (normalInfo->m_unk11 == 0) {
-        normalInfo->m_unk20 = suddenDeathInfo->m_unk20;
-    }
-    if (suddenDeathInfo->m_numWinners > 1) {
-        for (int i = 0; i < MAX_PLAYERS; i++) {
-            if (suddenDeathInfo->m_playersResultInfo[i].m_state != 3) {
-                suddenDeathInfo->m_playersResultInfo[i].m_rank =
-                    normalInfo->m_playersResultInfo[i].m_rank + suddenDeathInfo->m_playersResultInfo[i].m_unkF;
-            }
-        }
-    }
-    if (suddenDeathInfo->m_unk10 > 1) {
-        for (int i = 0; i < 3; i++) {
-            if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
-                suddenDeathInfo->m_teamResultInfo[i].m_rank =
-                    normalInfo->m_teamResultInfo[i].m_rank + suddenDeathInfo->m_teamResultInfo[i].m_unk2D;
-            }
-        }
-    }
-    int numPlayers = 0;
-    for (int i = 0; i < MAX_PLAYERS; i++) {
-        if (suddenDeathInfo->m_playersResultInfo[i].m_state != 3) {
-            numPlayers++;
-        }
-    }
-    if (!normalInfo->m_isTeams && normalInfo->m_numWinners > 1) {
-        for (int i = 0; i < MAX_PLAYERS; i++) {
-            if (normalInfo->m_playersResultInfo[i].m_state != 3 && normalInfo->m_playersResultInfo[i].m_rank == 0) {
-                if (suddenDeathInfo->m_playersResultInfo[i].m_state == 3) {
-                    normalInfo->m_playersResultInfo[i].m_rank += numPlayers;
-                    normalInfo->m_playersResultInfo[i].m_unkF += numPlayers;
-                } else {
-                    normalInfo->m_playersResultInfo[i].m_rank = suddenDeathInfo->m_playersResultInfo[i].m_rank;
-                    normalInfo->m_playersResultInfo[i].m_unkF = suddenDeathInfo->m_playersResultInfo[i].m_unkF;
-                }
-            }
-        }
-    }
-    int numTeams = 0;
-    for (int i = 0; i < 3; i++) {
-        if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
-            numTeams++;
-        }
-    }
-    if (normalInfo->m_unk10 > 1) {
-        for (int i = 0; i < 3; i++) {
-            if (normalInfo->m_teamResultInfo[i].m_isPlaying && normalInfo->m_teamResultInfo[i].m_rank == 0) {
-                if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
-                    normalInfo->m_teamResultInfo[i].m_rank = suddenDeathInfo->m_teamResultInfo[i].m_rank;
-                    normalInfo->m_teamResultInfo[i].m_unk2D = suddenDeathInfo->m_teamResultInfo[i].m_unk2D;
-                } else {
-                    normalInfo->m_teamResultInfo[i].m_rank += numTeams;
-                    normalInfo->m_teamResultInfo[i].m_unk2D += numTeams;
-                }
-            }
-        }
-    }
-    OSReport("stOperatorRuleMelee::margeResultInfo( pNormalInfo:%p , pSuddenDeathInfo:%p )
-", normalInfo, suddenDeathInfo);
-}
+void* lbl_27_bss_59A8;

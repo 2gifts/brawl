@@ -10886,6 +10886,9 @@ mo_melee/sora_melee/st/st_operator_rule.cpp:
 mo_melee/sora_melee/st/st_operator_rule_melee.cpp:
 	.text       start:0x00248C90 end:0x0024DFA4
 	.ctors      start:0x000002DC end:0x000002E0
+	.rodata     start:0x00004028 end:0x00004058
+	.data       start:0x0004F050 end:0x0004F488
+	.bss        start:0x000059A0 end:0x000059B0
 
 mo_melee/sora_melee/st/st_operator_rule_time.cpp:
 	.text       start:0x0024DFA4 end:0x0024E71C
