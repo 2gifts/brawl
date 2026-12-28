@@ -6670,7 +6670,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_dedede_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_purin_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_sonic_transactor.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_template_weak_3BBC90.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_template_weak_3BBC90.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_snake_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_popo_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_kind_conversion.cpp"),

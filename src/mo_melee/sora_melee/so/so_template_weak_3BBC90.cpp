@@ -519,6 +519,15 @@ void fn_27_3BD914(ftKineticEnergyStop* energy, const soIntToType<104>&, soModule
     }
 }
 
+// The update runs first; the absolute x speed is then kept in work float 0x21000005.
+void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyController* energy, const soIntToType<108>&, soModuleAccesser* acc) {
+    if (energy->isEnable() == true && !energy->isSuspend()) {
+        energy->updateEnergy(acc);
+    }
+    double speed = fabs(energy->getSpeed().m_x);
+    acc->getWorkManageModule().setFloat(speed, 0x21000005);
+}
+
 // On the ground (touch mask 8) the acceleration and the speed limit follow the floor normal, scaled by 0xfc6/0xfc7 when
 // moving along it and by 0xfc8/0xfc9 against it; the speed then brakes towards zero and the facing follows the speed.
 void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyStop* energy, const soIntToType<107>&, soModuleAccesser* acc) {
@@ -559,28 +568,8 @@ void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyStop* energy, cons
     acc->getWorkManageModule().setFloat(speed, 0x21000004);
 }
 
-// The update runs first; the absolute x speed is then kept in work float 0x21000005.
-void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyController* energy, const soIntToType<108>&, soModuleAccesser* acc) {
-    if (energy->isEnable() == true && !energy->isSuspend()) {
-        energy->updateEnergy(acc);
-    }
-    double speed = fabs(energy->getSpeed().m_x);
-    acc->getWorkManageModule().setFloat(speed, 0x21000005);
-}
-
 void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyGravity* energy, const soIntToType<114>&, soModuleAccesser* acc) {
     updateGravityByWork(energy, acc);
-}
-
-// Work flag 0x22000016 asks (once) for the brake to be scaled by the constant 0xfe4.
-void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyController* energy, const soIntToType<117>&, soModuleAccesser* acc) {
-    if (acc->getWorkManageModule().isFlag(0x22000016) == true) {
-        acc->getWorkManageModule().offFlag(0x22000016);
-        energy->m_brake = energy->m_brake * soValueAccesser::getConstantFloat(acc, 0xfe4, 0);
-    }
-    if (energy->isEnable() == true && !energy->isSuspend()) {
-        energy->updateEnergy(acc);
-    }
 }
 
 // The speed heads for the position in work floats 0x21000004/0x21000005, spread over work int 0x20000003 frames
@@ -599,4 +588,15 @@ void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyStop* energy, cons
         dir.m_y *= dist / frames;
     }
     energy->m_speed = dir;
+}
+
+// Work flag 0x22000016 asks (once) for the brake to be scaled by the constant 0xfe4.
+void ftSonicKineticTransactor::updateEnergySub(ftKineticEnergyController* energy, const soIntToType<117>&, soModuleAccesser* acc) {
+    if (acc->getWorkManageModule().isFlag(0x22000016) == true) {
+        acc->getWorkManageModule().offFlag(0x22000016);
+        energy->m_brake = energy->m_brake * soValueAccesser::getConstantFloat(acc, 0xfe4, 0);
+    }
+    if (energy->isEnable() == true && !energy->isSuspend()) {
+        energy->updateEnergy(acc);
+    }
 }
