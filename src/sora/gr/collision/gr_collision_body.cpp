@@ -1302,6 +1302,34 @@ int grCollisionTest::testAir() {
 // Validates the lines the shape is attached to (grCollStatus + 0x6D: bit n = touch id n). A touch is dropped when its
 // line work is no longer valid/enabled or the line no longer faces the touch direction; with nothing left the status
 // goes to the air, otherwise (calc-line-move status) the shape is re-projected onto the line of the first remaining touch.
+static inline void snapTop(grCollShape*& shape, grCollSegmentEx& segment) {
+    Vec2f pos = shape->getTopPos();
+    Vec2f onTop;
+    segment.m_segment.projectionX(pos, onTop);
+    shape->setTopPos(onTop);
+}
+
+static inline void snapLeft(grCollShape*& shape, grCollSegmentEx& segment) {
+    Vec2f pos = shape->getLeftPos();
+    Vec2f onLeft;
+    segment.m_segment.projectionY(pos, onLeft);
+    shape->setLeftPos(onLeft);
+}
+
+static inline void snapRight(grCollShape*& shape, grCollSegmentEx& segment) {
+    Vec2f pos = shape->getRightPos();
+    Vec2f onRight;
+    segment.m_segment.projectionY(pos, onRight);
+    shape->setRightPos(onRight);
+}
+
+static inline void snapDown(grCollShape*& shape, grCollSegmentEx& segment) {
+    Vec2f pos = shape->getDownPos();
+    Vec2f onDown;
+    segment.m_segment.projectionX(pos, onDown);
+    shape->setDownPos(onDown);
+}
+
 void grCollisionTest::testAttached() {
     u32 bit;
     int attached = m_collStatus->m_unk6D;
@@ -1353,9 +1381,7 @@ void grCollisionTest::testAttached() {
                 case 0: {
                     grCollSegmentEx segment;
                     lineWork->m_collision->getSegment(&segment, lineWork->m_collisionLine, 0);
-                    Vec2f onTop;
-                    segment.m_segment.projectionX(Vec2f(m_unk2bc->getTopPos()), onTop);
-                    m_unk2bc->setTopPos(onTop);
+                    snapTop(m_unk2bc, segment);
                     calcOffsetVector(lineWork, addressOf(m_unk2bc->getTopPos()), &offsetPos, &offset);
                     m_unk2c0->setTopPos(offsetPos);
                     break;
@@ -1363,9 +1389,7 @@ void grCollisionTest::testAttached() {
                 case 1: {
                     grCollSegmentEx segment;
                     lineWork->m_collision->getSegment(&segment, lineWork->m_collisionLine, 0);
-                    Vec2f onLeft;
-                    segment.m_segment.projectionY(Vec2f(m_unk2bc->getLeftPos()), onLeft);
-                    m_unk2bc->setLeftPos(onLeft);
+                    snapLeft(m_unk2bc, segment);
                     calcOffsetVector(lineWork, addressOf(m_unk2bc->getLeftPos()), &offsetPos, &offset);
                     m_unk2c0->setLeftPos(offsetPos);
                     break;
@@ -1373,9 +1397,7 @@ void grCollisionTest::testAttached() {
                 case 2: {
                     grCollSegmentEx segment;
                     lineWork->m_collision->getSegment(&segment, lineWork->m_collisionLine, 0);
-                    Vec2f onRight;
-                    segment.m_segment.projectionY(Vec2f(m_unk2bc->getRightPos()), onRight);
-                    m_unk2bc->setRightPos(onRight);
+                    snapRight(m_unk2bc, segment);
                     calcOffsetVector(lineWork, addressOf(m_unk2bc->getRightPos()), &offsetPos, &offset);
                     m_unk2c0->setRightPos(offsetPos);
                     break;
@@ -1383,9 +1405,7 @@ void grCollisionTest::testAttached() {
                 case 3: {
                     grCollSegmentEx segment;
                     lineWork->m_collision->getSegment(&segment, lineWork->m_collisionLine, 0);
-                    Vec2f onDown;
-                    segment.m_segment.projectionX(Vec2f(m_unk2bc->getDownPos()), onDown);
-                    m_unk2bc->setDownPos(onDown);
+                    snapDown(m_unk2bc, segment);
                     calcOffsetVector(lineWork, addressOf(m_unk2bc->getDownPos()), &offsetPos, &offset);
                     m_unk2c0->setDownPos(offsetPos);
                     break;

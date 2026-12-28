@@ -74,6 +74,8 @@ public:
         memcpy(&m_text[m_textLen], text, len);
         m_textLen += len;
     }
+    inline void build_0x4F();
+    inline void build_0x6F();
     inline void appendName(int kind, const char* str, const wchar_t* wstr) {
         char* text = m_text;
         if (wstr != NULL && wstr[0] != 0) {

@@ -983,7 +983,7 @@ void ftManager::setSuicide(int entryId) {
         redirected = false;
     }
     if (redirected == false) {
-        ftOwner* owner = m_entryManager->getEntity(ownerEntryId)->m_owner;
+        ftOwner* owner = getOwner(ownerEntryId);
         owner->setSuicideCount(owner->getSuicideCount() + 1);
         ftOutsideEventPresenter presenter(m_eventManageModule.getManageId(), entryId);
         presenter.notifyOutsideEventSuicide(ownerEntryId);

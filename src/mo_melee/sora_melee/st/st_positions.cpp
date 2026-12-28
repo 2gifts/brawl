@@ -3,7 +3,7 @@
 #define ST_POSITIONS_IMPL
 // MATCH-ONLY: the position sums keep their separate paired-single register lifetimes (see mt_vector.h).
 #define MT_VEC3F_ADD_FRESH_REGS
-#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #define NW4R_G3D_RESFILE_GETRESANMCHR_INT
 #include <gf/gf_camera.h>
 #include <gf/gf_heap_manager.h>
@@ -245,6 +245,52 @@ void stPositions::update() {
     }
 }
 
+// Componentwise minimum and maximum of two points with paired singles.
+static inline void setRect(Rect2D* range, float left, float right, float up, float down) {
+    range->m_left = left;
+    range->m_right = right;
+    range->m_up = up;
+    range->m_down = down;
+}
+
+static inline void addOffset(Vec3f* pos, const Vec3f* offset) {
+    Vec3f sum;
+    Vec3fAdd(&sum, pos, offset);
+    *pos = sum;
+}
+
+static inline void vec3fMin(register const Vec3f* a, register const Vec3f* b, register Vec3f* out) {
+    register float aXY, bXY, aZ, bZ, dXY, dZ, rXY, rZ;
+    asm {
+        psq_l aXY, 0(a), 0, 0
+        psq_l bXY, 0(b), 0, 0
+        psq_l aZ, 8(a), 1, 0
+        psq_l bZ, 8(b), 1, 0
+        ps_sub dXY, aXY, bXY
+        ps_sub dZ, aZ, bZ
+        ps_sel rXY, dXY, bXY, aXY
+        ps_sel rZ, dZ, bZ, aZ
+        psq_st rXY, 0(out), 0, 0
+        psq_st rZ, 8(out), 1, 0
+    }
+}
+
+static inline void vec3fMax(register const Vec3f* a, register const Vec3f* b, register Vec3f* out) {
+    register float aXY, bXY, aZ, bZ, dXY, dZ, rXY, rZ;
+    asm {
+        psq_l aXY, 0(a), 0, 0
+        psq_l bXY, 0(b), 0, 0
+        psq_l aZ, 8(a), 1, 0
+        psq_l bZ, 8(b), 1, 0
+        ps_sub dXY, aXY, bXY
+        ps_sub dZ, aZ, bZ
+        ps_sel rXY, dXY, aXY, bXY
+        ps_sel rZ, dZ, aZ, bZ
+        psq_st rXY, 0(out), 0, 0
+        psq_st rZ, 8(out), 1, 0
+    }
+}
+
 // HYPOTHESIS: the camera center is the scene-model node position plus the stage center, and the stage offset once
 // the node has been found.
 void stPositions::getCameraCenter(Vec3f* pos) {
@@ -270,11 +316,15 @@ void stPositions::getCameraCenter(Vec3f* pos) {
 // the compiler does not emit from C++; the limits are compared as scalars here.
 void stPositions::getCameraRange(Rect2D* range) {
     if (unk61 == 1) {
-        *range = sDefaultAdvPositions.m_ranges.m_camera;
+        const Rect2D& d = sDefaultAdvPositions.m_ranges.m_camera;
+            setRect(range, d.m_left, d.m_right, d.m_up, d.m_down);
     } else if (unk4 == 1) {
         Vec3f limit0;
         Vec3f limit1;
-        Vec3f center(0.0f, 0.0f, 0.0f);
+        Vec3f lo;
+        Vec3f hi;
+        Vec3f center;
+        center.m_x = center.m_y = center.m_z = 0.0f;
         Matrix limit0Mtx(true);
         m_scnMdl->GetScnMtxPos(&limit0Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk2E[0]);
         limit0Mtx.getPosition(&limit0);
@@ -287,12 +337,12 @@ void stPositions::getCameraRange(Rect2D* range) {
         m_scnMdl->GetScnMtxPos(&centerMtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
         centerMtx.getPosition(&center);
         Vec3fAdd(&center, &center, &m_centerPos);
-        range->m_left = (limit0.m_x < limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
-        range->m_right = (limit0.m_x > limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
-        range->m_up = (limit0.m_y > limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
-        range->m_down = (limit0.m_y < limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
+        vec3fMin(&limit0, &limit1, &lo);
+        vec3fMax(&limit0, &limit1, &hi);
+        setRect(range, lo.m_x - center.m_x, hi.m_x - center.m_x, hi.m_y - center.m_y, lo.m_y - center.m_y);
     } else {
-        *range = sDefaultPositions.m_ranges.m_camera;
+        const Rect2D& d = sDefaultPositions.m_ranges.m_camera;
+            setRect(range, d.m_left, d.m_right, d.m_up, d.m_down);
     }
 }
 
@@ -311,12 +361,16 @@ void stPositions::getDeadRange(Rect2D* range) {
             unk0->m_ranges.m_dead.m_down = (-halfHeight + m_centerPos.m_y) - 100.0f;
             *range = unk0->m_ranges.m_dead;
         } else {
-            *range = sDefaultAdvPositions.m_ranges.m_dead;
+            const Rect2D& d = sDefaultAdvPositions.m_ranges.m_dead;
+            setRect(range, d.m_left, d.m_right, d.m_up, d.m_down);
         }
     } else if (unk4 == 1) {
         Vec3f limit0;
         Vec3f limit1;
-        Vec3f center(0.0f, 0.0f, 0.0f);
+        Vec3f lo;
+        Vec3f hi;
+        Vec3f center;
+        center.m_x = center.m_y = center.m_z = 0.0f;
         Matrix limit0Mtx(true);
         m_scnMdl->GetScnMtxPos(&limit0Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[0]);
         limit0Mtx.getPosition(&limit0);
@@ -329,12 +383,12 @@ void stPositions::getDeadRange(Rect2D* range) {
         m_scnMdl->GetScnMtxPos(&centerMtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
         centerMtx.getPosition(&center);
         Vec3fAdd(&center, &center, &m_centerPos);
-        range->m_left = (limit0.m_x < limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
-        range->m_right = (limit0.m_x > limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
-        range->m_up = (limit0.m_y > limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
-        range->m_down = (limit0.m_y < limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
+        vec3fMin(&limit0, &limit1, &lo);
+        vec3fMax(&limit0, &limit1, &hi);
+        setRect(range, lo.m_x - center.m_x, hi.m_x - center.m_x, hi.m_y - center.m_y, lo.m_y - center.m_y);
     } else {
-        *range = sDefaultPositions.m_ranges.m_dead;
+        const Rect2D& d = sDefaultPositions.m_ranges.m_dead;
+            setRect(range, d.m_left, d.m_right, d.m_up, d.m_down);
     }
 }
 
@@ -343,7 +397,22 @@ void stPositions::getCollisionRange(Rect2D* range) {
     if (unk61 == 1) {
         getDeadRange(range);
         Vec3f center;
-        getCameraCenter(&center);
+        center.m_x = center.m_y = center.m_z = 0.0f;
+        u32 found = 0;
+        if (unk4 == 1) {
+            Matrix mtx(true);
+            found = m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
+            mtx.getPosition(&center);
+            Vec3fAdd(&center, &center, &m_centerPos);
+            if (found == 1) {
+                addOffset(&center, &m_offsetPos);
+            }
+        }
+        if (found == 0) {
+            center.m_x = 0.0f;
+            center.m_y = 20.0f;
+            center.m_z = 0.0f;
+        }
         range->m_left += center.m_x;
         range->m_right += center.m_x;
         range->m_up += center.m_y;
@@ -359,12 +428,14 @@ void stPositions::getCollisionRange(Rect2D* range) {
         m_scnMdl->GetScnMtxPos(&limit1Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[1]);
         limit1Mtx.getPosition(&limit1);
         Vec3fAdd(&limit1, &limit1, &m_centerPos);
-        range->m_left = limit0.m_x < limit1.m_x ? limit0.m_x : limit1.m_x;
-        range->m_right = limit0.m_x > limit1.m_x ? limit0.m_x : limit1.m_x;
-        range->m_up = limit0.m_y > limit1.m_y ? limit0.m_y : limit1.m_y;
-        range->m_down = limit0.m_y < limit1.m_y ? limit0.m_y : limit1.m_y;
+        Vec3f lo;
+        Vec3f hi;
+        vec3fMin(&limit0, &limit1, &lo);
+        vec3fMax(&limit0, &limit1, &hi);
+        setRect(range, lo.m_x, hi.m_x, hi.m_y, lo.m_y);
     } else {
-        *range = sDefaultPositions.m_ranges.m_dead;
+        const Rect2D& d = sDefaultPositions.m_ranges.m_dead;
+        setRect(range, d.m_left, d.m_right, d.m_up, d.m_down);
     }
 }
 

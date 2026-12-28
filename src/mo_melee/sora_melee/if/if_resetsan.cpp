@@ -246,6 +246,7 @@ const IfResetsanTask::MsgDesc s_msgDesc[] = {
 
 } // namespace
 
+extern "C" void setVerticalMode__5MuMsgFUlb(MuMsg*, u32, int);
 void IfResetsanTask::initMsg(void* msgData) {
     m_msg = MuMsg::create(0, Heaps::ItemInstance, Heaps::FighterTechqniq);
     m_msg->allocMsgBuf(0x200, 2);
@@ -255,7 +256,7 @@ void IfResetsanTask::initMsg(void* msgData) {
         m_msg->attachScnMdlSimple(i, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objects[desc->m_objIdx]->m_sceneModel), desc->m_boneIdx, 0.0625f);
         m_msg->getMessage()->setBufField34(i, 7);
         m_msg->setAlignMode(i, static_cast<MuMsg::AlignMode>(desc->m_align));
-        m_msg->setVerticalMode(i, desc->m_vertical);
+        setVerticalMode__5MuMsgFUlb(m_msg, i, desc->m_vertical);
         m_msg->setHScale(i, 1.3333334f);
         m_msg->getHScale(i, 1.3333334f);
         switch (desc->m_colorType) {
@@ -299,6 +300,7 @@ void IfResetsanTask::destroyModel() {
 }
 #pragma dont_inline reset
 
+extern "C" void endPrint__5MuMsgFv(MuMsg*, u32);
 void IfResetsanTask::processDefault() {
     if (g_gfApplication->m_pauseState != 0 || g_gfApplication->unkEE_80) {
         return;
@@ -309,9 +311,9 @@ void IfResetsanTask::processDefault() {
     if (m_state == 3) {
         if (m_objects[0]->isNodeAnimFinished()) {
             m_msg->printf(0, "");
-            m_msg->endPrint();
+            endPrint__5MuMsgFv(m_msg, 0);
             m_msg->printf(1, "");
-            m_msg->endPrint();
+            endPrint__5MuMsgFv(m_msg, 1);
             m_state = 4;
         }
     } else if (m_state == 1 || m_state == 2) {
@@ -348,6 +350,32 @@ void IfResetsanTask::processDefault() {
     }
 }
 
+inline void IfResetsanTask::build_0x4F() {
+    char* text;
+        text = m_text;
+        m_textLen = 0;
+        m_textLen += Message::writeTagClear(text);
+        appendText(0x60);
+        appendName(m_nameKind1, m_nameStr1, m_nameWStr1);
+        appendText(0x61);
+        appendName(m_nameKind2, m_nameStr2, m_nameWStr2);
+        appendText(0x62);
+        text[m_textLen] = 0;
+        m_msg->printData(1, m_text, m_textLen);
+}
+
+inline void IfResetsanTask::build_0x6F() {
+    char* text;
+        text = m_text;
+        m_textLen = 0;
+        m_textLen += Message::writeTagClear(text);
+        appendText(0x83);
+        appendName(m_nameKind1, m_nameStr1, m_nameWStr1);
+        appendText(0x84);
+        text[m_textLen] = 0;
+        m_msg->printData(1, m_text, m_textLen);
+}
+
 void IfResetsanTask::setMessage(int msgId, float delay1, float delay3, float delay4, float delay2, float wait, float posY) {
     if (delay1 == 0.0f) {
         delay1 = 2.0f;
@@ -362,7 +390,7 @@ void IfResetsanTask::setMessage(int msgId, float delay1, float delay3, float del
         m_objects[0]->changeAnimN(0, 3, false, false);
         m_objects[0]->m_modelAnim->setUpdateRate(1.0f);
         m_msg->printIndex(0, 0, NULL);
-        m_msg->endPrint();
+        endPrint__5MuMsgFv(m_msg, 0);
     }
     unk60 = msgId;
     unk64 = false;
@@ -422,33 +450,16 @@ void IfResetsanTask::setMessage(int msgId, float delay1, float delay3, float del
     trans.m_y = posY;
     m_objects[0]->setTrans(&trans);
     m_msg->setDelayPrint(1, delay1, delay2, delay3, delay4);
-    char* text;
     switch (msgId) {
     case 0x4F:
-        text = m_text;
-        m_textLen = 0;
-        m_textLen += Message::writeTagClear(text);
-        appendText(0x60);
-        appendName(m_nameKind1, m_nameStr1, m_nameWStr1);
-        appendText(0x61);
-        appendName(m_nameKind2, m_nameStr2, m_nameWStr2);
-        appendText(0x62);
-        text[m_textLen] = 0;
-        m_msg->printData(1, m_text, m_textLen);
+        build_0x4F();
         break;
     case 0x6F:
-        text = m_text;
-        m_textLen = 0;
-        m_textLen += Message::writeTagClear(text);
-        appendText(0x83);
-        appendName(m_nameKind1, m_nameStr1, m_nameWStr1);
-        appendText(0x84);
-        text[m_textLen] = 0;
-        m_msg->printData(1, m_text, m_textLen);
+        build_0x6F();
         break;
     default:
         m_msg->printIndex(1, msgId, NULL);
         break;
     }
-    m_msg->endPrint();
+    endPrint__5MuMsgFv(m_msg, 1);
 }

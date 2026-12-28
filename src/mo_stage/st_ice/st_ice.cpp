@@ -1,3 +1,5 @@
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_NATIVE_ORDER
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <ft/ft_external_value_accesser.h>
@@ -718,6 +720,10 @@ void stIce::updateWater(float deltaFrame) {
 
 // The fish: after the wait, when a fighter is in the water (or one that is outside of the part of the stage the ledges cover
 // is below the water line), the fish chooses a fighter and jumps where it is.
+static inline int grIceClamp(int v, int lo, int hi) {
+    int r = v > lo ? v : lo;
+    return r < hi ? r : hi;
+}
 void stIce::updateFish(float deltaFrame) {
     if (m_triggerWater == NULL) {
         return;
@@ -753,19 +759,24 @@ void stIce::updateFish(float deltaFrame) {
             if (randf() > data->unk88) {
                 float random = randf();
                 m_fishState = 0;
-                m_fishTimer = data->unk80 + (data->unk84 - data->unk80) * random;
+                float high = data->unk84;
+                float low = data->unk80;
+                float range = high - low;
+                m_fishTimer = range * random + low;
             } else {
-                u32 count = 0;
-                int found[4];
-                memset(found, -1, sizeof(found));
+
+
+                Vec3f playerPos;
                 Vec3f posWater = reinterpret_cast<Matrix*>(m_mtxGimmick[4])->getTranslation();
                 Vec3f pos8 = reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getTranslation();
                 Vec3f pos10 = reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getTranslation();
+                int found[4];
+                int count = 0;
+                memset(found, -1, sizeof(found));
                 int* slot = found;
                 for (int i = 0; i < 4; i++) {
-                    Vec3f playerPos;
                     if (getPlayerPosition(i, &playerPos) == 1 && playerPos.m_y < posWater.m_y &&
-                        (playerPos.m_x < pos8.m_x || pos10.m_x < playerPos.m_x)) {
+                        (playerPos.m_x < pos8.m_x || playerPos.m_x > pos10.m_x)) {
                         *slot = i;
                         slot++;
                         count++;
@@ -774,24 +785,16 @@ void stIce::updateFish(float deltaFrame) {
                 if (count == 0) {
                     float random = randf();
                     m_fishState = 0;
-                    m_fishTimer = data->unk80 + (data->unk84 - data->unk80) * random;
+                    float high = data->unk84;
+                float low = data->unk80;
+                float range = high - low;
+                m_fishTimer = range * random + low;
                 } else {
                     float random = randf();
                     int pick = (int)(random * (float)count);
-                    if (pick < 0) {
-                        pick = 0;
-                    }
-                    u32 chosen = count - 1;
-                    if (pick < (int)(count - 1)) {
-                        chosen = pick;
-                    }
-                    int fighter = found[chosen];
+                    int fighter = found[grIceClamp(pick, 0, count - 1)];
                     m_fishIndex = fighter;
-                    Vec3f target;
-                    getPlayerPosition(fighter, &target);
-                    m_posFishX[0] = target.m_x;
-                    m_posFishX[1] = target.m_y;
-                    m_posFishX[2] = target.m_z;
+                    getPlayerPosition(fighter, reinterpret_cast<Vec3f*>(m_posFishX));
                     m_fishStateWork = 5;
                     m_fishState = 3;
                 }
@@ -805,19 +808,15 @@ void stIce::updateFish(float deltaFrame) {
         if (m_fishIndex != -1) {
             Vec3f pos8 = reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getTranslation();
             Vec3f pos10 = reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getTranslation();
-            Vec3f target;
-            if (!getPlayerPosition(m_fishIndex, &target)) {
+            if (!getPlayerPosition(m_fishIndex, reinterpret_cast<Vec3f*>(m_posFishX))) {
                 m_fishIndex = -1;
             }
-            m_posFishX[0] = target.m_x;
-            m_posFishX[1] = target.m_y;
-            m_posFishX[2] = target.m_z;
             float x = m_posFishX[0];
-            if (pos8.m_x < x && x < pos10.m_x) {
-                if (pos10.m_x - x <= x - pos8.m_x) {
-                    m_posFishX[0] = pos10.m_x;
-                } else {
+            if (x > pos8.m_x && x < pos10.m_x) {
+                if (x - pos8.m_x < pos10.m_x - x) {
                     m_posFishX[0] = pos8.m_x;
+                } else {
+                    m_posFishX[0] = pos10.m_x;
                 }
             }
         }
@@ -825,16 +824,44 @@ void stIce::updateFish(float deltaFrame) {
             float random = randf();
             m_fishIndex = -1;
             m_fishState = 0;
-            m_fishTimer = data->unk80 + (data->unk84 - data->unk80) * random;
+            float high = data->unk84;
+                float low = data->unk80;
+                float range = high - low;
+                m_fishTimer = range * random + low;
         }
         break;
     }
 }
 
 // HYPOTHESIS: an inline zero test of a vector (each part gets its own flag in the original).
-static inline bool grIceIsZero(const Vec3f& v) {
-    return __fabs(v.m_x) < 1e-05f && __fabs(v.m_y) < 1e-05f && __fabs(v.m_z) < 1e-05f;
+static inline void grIceScale(Vec3f& v, float s) {
+    v.m_x = v.m_x * s;
+    v.m_y = v.m_y * s;
+    v.m_z = v.m_z * s;
 }
+static inline bool grIceSmall(float f) {
+    bool small = false;
+    double d = __fabs(f);
+    float m = d;
+    if (m < 1e-05f) {
+        small = true;
+    }
+    return small;
+}
+static inline bool grIceIsZero(const Vec3f& v) {
+    bool result = false;
+    if (grIceSmall(v.m_x) && grIceSmall(v.m_y) && grIceSmall(v.m_z)) {
+        result = true;
+    }
+    return result;
+}
+static inline float grIceLen(Vec3f* v) {
+    float sq = v->m_z * v->m_z + (v->m_x * v->m_x + v->m_y * v->m_y);
+    float mag = (float)__fabs(sq);
+    if (mag <= 1.17549435e-38f) return 0.0f;
+    return sq * rsqrtf(sq);
+}
+
 
 // The vegetables: after the wait one drops at a place on the line the stage gives (if no fighter is near it the chance is
 // lower), when the items are on and the vegetable is one of them.
@@ -866,13 +893,17 @@ void stIce::updateYasai(float deltaFrame) {
                 float high = data->foodSpawnMax;
                 float low = data->foodSpawnMin;
                 m_yasaiState = 1;
-                m_yasaiTimer = low + (high - low) * random;
+                float range = high - low;
+                m_yasaiTimer = range * random + low;
             }
         }
         break;
     case 1:
-        melee = &g_GameGlobal->m_modeMelee->m_meleeInitData;
-        if (m_yasaiTimer == 0.0f && g_GameGlobal->m_modeMelee != NULL) {
+        if (m_yasaiTimer == 0.0f) {
+            melee = &g_GameGlobal->m_modeMelee->m_meleeInitData;
+            if (g_GameGlobal->m_modeMelee == NULL) {
+                break;
+            }
             if (melee->m_itemFrequency == 0 || !fn_8005136C(Item_Stage_Yasai)) {
                 m_yasaiState = 3;
             } else {
@@ -891,12 +922,9 @@ void stIce::updateYasai(float deltaFrame) {
                         pos.m_y = start.m_y;
                         pos.m_z = start.m_z;
                     } else {
-                        float length = grIceVecLength(&dir);
+                        float length = grIceLen(&dir);
                         dir.normalize();
-                        float factor = length * randf();
-                        dir.m_x = dir.m_x * factor;
-                        dir.m_y = dir.m_y * factor;
-                        dir.m_z = dir.m_z * factor;
+                        grIceScale(dir, length * randf());
                         pos = end + dir;
                     }
                     if (g_ftManager->searchNearFighter(&pos, 0.0f, data->unk68, -1, 0) == NULL) {
