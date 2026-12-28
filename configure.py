@@ -6703,7 +6703,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_metaknight_kinetic_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_entry.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_slot.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_operator_rule_melee.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_operator_rule_melee.cpp"),
             Object(Matching, "mo_melee/sora_melee/it/it_damage_effector_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/it/it_damage_transactor_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_add_soTurnEventObserver_6.cpp"),
