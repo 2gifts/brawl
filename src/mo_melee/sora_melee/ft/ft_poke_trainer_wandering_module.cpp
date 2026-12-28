@@ -547,6 +547,12 @@ void ftPokeTrainerWanderingModule::preprocessFixPosition(ftPokeTrainer* trainer,
 }
 
 // Adventure stages: warps the trainer to the nearest unused point ahead that is just off camera. True when it warped.
+static inline float ptwDist(Vec2f& p, const Vec2f& t) {
+    Vec2f d;
+    p.sub(&t, &d);
+    return d.lengthSq();
+}
+
 bool ftPokeTrainerWanderingModule::checkWarpAdv(ftPokeTrainer* trainer, soModuleAccesser* acc) {
     Vec3f pos = acc->getPostureModule().getPos();
     Vec3f target(acc->getWorkManageModule().getFloat(0x11000013), acc->getWorkManageModule().getFloat(0x11000014), 0.0f);
@@ -556,9 +562,7 @@ bool ftPokeTrainerWanderingModule::checkWarpAdv(ftPokeTrainer* trainer, soModule
     for (s32 i = m_visitedPoints.size() - 1; i > 0; i--) {
         Stage* const& stage = static_cast<Stage*>(g_Stage);
         stage->getPokeTrainerPointData(&point, m_visitedPoints.at(i));
-        Vec2f diff;
-        point.sub(&Vec2f(target), &diff);
-        if (diff.lengthSq() > 250000.0f) {
+        if (ptwDist(point, Vec2f(target)) > 250000.0f) {
             m_visitedPoints.erase(i);
         }
     }

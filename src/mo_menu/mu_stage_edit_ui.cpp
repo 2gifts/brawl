@@ -157,6 +157,25 @@ void muStageEditUI::fn_5_924() {
     unk10C = g_sndSystem->loadSoundGroup(static_cast<SndGroupID>(0x69), 1, true);
 }
 
+static inline void replaceParts(muStageEditUI* t) {
+                {
+                    Vec3f position;
+                    Vec3f scale;
+                    position = t->unkBC2A8[t->m_settingDataNum]->m_trans;
+                    scale = t->unkBC2A8[t->m_settingDataNum]->getObjScale();
+                    t->m_gridGroup->Remove(t->unkBC2A8[t->m_settingDataNum]->m_scnMdl);
+                    delete t->unkBC2A8[t->m_settingDataNum];
+                    t->unkBC2A8[t->m_settingDataNum] = NULL;
+                    t->unkBC29C = t->unkC4758->getDataId(t->unkBC29C)->unk30;
+                    t->unkBC2A0 = !t->unkBC2A0;
+                    t->unkBC2A8[t->m_settingDataNum] = MuObject::create(&t->unkC43A0[t->unkBC2A0][t->unkBC2A4], 0x11, &t->unkC44C0, 0, Heaps::MenuInstance);
+                    Unk508 names = lbl_5_data_508;
+                    t->m_gridGroup->PushBack(t->unkBC2A8[t->m_settingDataNum]->m_scnMdl, names.unk0[t->m_stageSize]);
+                    t->unkBC2A8[t->m_settingDataNum]->setTrans(&position);
+                    t->unkBC2A8[t->m_settingDataNum]->setObjScale(&scale);
+                }
+}
+
 void muStageEditUI::processAnim() {
     float limit = 80.0f; // MATCH-ONLY: nothing reads it; the original keeps the constant between those of the constructor and of this function
     int state = m_state;
@@ -215,23 +234,7 @@ void muStageEditUI::processAnim() {
         if (m_state != 3 && ((m_controller.m_subRepeat & 1) || (m_controller.m_subRepeat & 2))) {
             g_sndSystem->playSE((SndID)0x1D97, -1, 0, 0, -1);
             if (m_state == 6 || m_state == 7 || m_state == 11 || m_state == 12) {
-                {
-                    Vec3f position;
-                    Unk508 names;
-                    Vec3f scale;
-                    position = unkBC2A8[m_settingDataNum]->m_trans;
-                    scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                    m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                    delete unkBC2A8[m_settingDataNum];
-                    unkBC2A8[m_settingDataNum] = NULL;
-                    unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                    unkBC2A0 = !unkBC2A0;
-                    unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                    names = lbl_5_data_508;
-                    m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                    unkBC2A8[m_settingDataNum]->setTrans(&position);
-                    unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-                }
+                replaceParts(this);
             } else {
                 unk7D168 = static_cast<MirrorState>(unk7D168 == Mirror_Off);
                 bool picking = m_state == 1;
@@ -4263,22 +4266,7 @@ void muStageEditUI::setDoAction() {
         if (unkC4500 == 0) {
             m_settingDataNum--;
             if (unkC4504[0].unk0C.unk08 != unkC4504[1].unk0C.unk08) {
-                {
-                    Vec3f position;
-                    Vec3f scale;
-                    position = unkBC2A8[m_settingDataNum]->m_trans;
-                    scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                    m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                    delete unkBC2A8[m_settingDataNum];
-                    unkBC2A8[m_settingDataNum] = NULL;
-                    unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                    unkBC2A0 = !unkBC2A0;
-                    unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                    Unk508 names = lbl_5_data_508;
-                    m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                    unkBC2A8[m_settingDataNum]->setTrans(&position);
-                    unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-                }
+                replaceParts(this);
             }
             Unk7DA98* to = &unkC4504[0].unk0C;
             Unk7DA98* from = &unkC4504[1].unk0C;

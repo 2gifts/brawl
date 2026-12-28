@@ -132,6 +132,15 @@ void scMemoryChange::start() {
 // Runs the change of the memory layout step by step: waits for the fighters, removes what the new layout has no heaps
 // for, makes the new heaps and loads the modules and the loaders again.
 // HYPOTHESIS: the original is a coroutine whose steps are source line numbers (they are kept).
+static inline void scRemoveSlots(scMemoryChange* self) {
+    for (int i = 0; i < 4; i++) {
+        if (self->m_slots[i] != -1) {
+            g_ftManager->removeSlot(self->m_slots[i]);
+            self->m_slots[i] = -1;
+        }
+    }
+}
+
 s32 scMemoryChange::process() {
     u32 request[1];
     request[0] = *g_stLoaderManager->unk40;
@@ -224,12 +233,7 @@ s32 scMemoryChange::process() {
             }
         }
         if (m_isZakoSlots == 1 && m_layout != 9) {
-            for (int i = 0; i < 4; i++) {
-                if (m_slots[i] != -1) {
-                    g_ftManager->removeSlot(m_slots[i]);
-                    m_slots[i] = -1;
-                }
-            }
+            scRemoveSlots(this);
             m_isZakoSlots = 0;
         }
         request[0] &= ~0x100;
@@ -930,7 +934,7 @@ s32 scMemoryChange::process() {
             fn_80024790(lbl_80421CB8);
         }
         fn_800244C4(lbl_80421AD8);
-        bool watch = m_isLayout17;
+        bool watch = m_isLayout17 ? true : false;
         fn_800244C4(lbl_804220A0);
         if (!m_isFont15) {
             g_MuMsgFontMngr.m_locked = false;

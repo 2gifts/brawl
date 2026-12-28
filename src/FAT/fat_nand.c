@@ -41,6 +41,10 @@ void fn_803C74C8(void* dst, u32 size, u32 version, u8 flag);
 
 // HYPOTHESIS: create/delete dispatch like VFi_NandOpenSp: the drive's NAND functions, else the normal
 // (handle index -10) or private namespace.
+static inline s32 VFi_NandCreateNormal(const char* path, u8 perm, u8 attr) {
+    return VFi_NandCreate(path, perm, attr);
+}
+
 static inline s32 VFi_NandCreateSp(const char* path, u8 perm, u8 attr, u32 i_handleIdx) {
     if (i_handleIdx < 26) {
         if (lbl_80563798[i_handleIdx].create != NULL) {
@@ -49,7 +53,7 @@ static inline s32 VFi_NandCreateSp(const char* path, u8 perm, u8 attr, u32 i_han
         return VFi_NandCreate(path, perm, attr);
     }
     if (i_handleIdx == (u32)-10) {
-        return VFi_NandCreate(path, perm, attr);
+        return VFi_NandCreateNormal(path, perm, attr);
     }
     return VFi_NandPrivateCreate(path, perm, attr);
 }

@@ -1347,6 +1347,39 @@ void muQueueMeleePlayer::setCtrlFrame(bool isVisible) {
 }
 
 // Makes the models of the screen and puts the players at their places.
+static inline void muQueueLineUp(muQueueMeleeEntryTask* t, u32 end) {
+    nw4r::g3d::ScnMdlExpand* group;
+            u32 seat = 1;
+            for (u32 place = 0; seat < end; seat++, place++) {
+                muQueueMeleePlayer* player = &t->unk54[t->unk1168[seat]];
+                group = t->unk1308[0];
+                if (player->unk0 == 0 || player->unk0 == 8) {
+                    player->unkE4->Remove(player->unkE0);
+                    char name[8];
+                    sprintf(name, "pos%02d", place);
+                    group->PushBack(player->unkE0, name);
+                    player->unk0 = 0;
+                    player->unkC4->setAnimName(&lbl_4_data_C64[0], true);
+                    player->unkC4->setUpdateRateFlg(0.0f, 0x13);
+                    if (place == 4 || place == 9) {
+                        MuObject* const& object = static_cast<MuObject*>(player->unkC4);
+                        object->m_scnMdl->SetPriorityDrawOpa(0x12);
+                        object->m_scnMdl->SetPriorityDrawXlu(0x12);
+                        MuObject* const& other = static_cast<MuObject*>(player->unkC8);
+                        other->m_scnMdl->SetPriorityDrawOpa(0x13);
+                        other->m_scnMdl->SetPriorityDrawXlu(0x13);
+                    } else {
+                        MuObject* const& object = static_cast<MuObject*>(player->unkC4);
+                        object->m_scnMdl->SetPriorityDrawOpa(0x14);
+                        object->m_scnMdl->SetPriorityDrawXlu(0x14);
+                        MuObject* const& other = static_cast<MuObject*>(player->unkC8);
+                        other->m_scnMdl->SetPriorityDrawOpa(0x15);
+                        other->m_scnMdl->SetPriorityDrawXlu(0x15);
+                    }
+                }
+            }
+}
+
 void muQueueMeleeEntryTask::initMdlData() {
     unk1218[0] = MuObject::create(&unk1210, "MenTrnChng0000_TopN", 0x10, NULL, Heaps::MenuInstance);
     unk1218[1] = MuObject::create(&unk1210, "MenTrnChng0001_TopN", 0x10, NULL, Heaps::MenuInstance);
@@ -1660,35 +1693,7 @@ void muQueueMeleeEntryTask::initMdlData() {
             first->unkC4->setAnimName(&lbl_4_data_C64[0], true);
             first->unk0 = 7;
             unk1218[1]->setAnimName(&lbl_4_data_860[unk1208], true);
-            u32 seat = 1;
-            for (u32 place = 0; seat < end; seat++, place++) {
-                muQueueMeleePlayer* player = &unk54[unk1168[seat]];
-                group = unk1308[0];
-                if (player->unk0 == 0 || player->unk0 == 8) {
-                    player->unkE4->Remove(player->unkE0);
-                    char name[8];
-                    sprintf(name, "pos%02d", place);
-                    group->PushBack(player->unkE0, name);
-                    player->unk0 = 0;
-                    player->unkC4->setAnimName(&lbl_4_data_C64[0], true);
-                    player->unkC4->setUpdateRateFlg(0.0f, 0x13);
-                    if (place == 4 || place == 9) {
-                        MuObject* const& object = static_cast<MuObject*>(player->unkC4);
-                        object->m_scnMdl->SetPriorityDrawOpa(0x12);
-                        object->m_scnMdl->SetPriorityDrawXlu(0x12);
-                        MuObject* const& other = static_cast<MuObject*>(player->unkC8);
-                        other->m_scnMdl->SetPriorityDrawOpa(0x13);
-                        other->m_scnMdl->SetPriorityDrawXlu(0x13);
-                    } else {
-                        MuObject* const& object = static_cast<MuObject*>(player->unkC4);
-                        object->m_scnMdl->SetPriorityDrawOpa(0x14);
-                        object->m_scnMdl->SetPriorityDrawXlu(0x14);
-                        MuObject* const& other = static_cast<MuObject*>(player->unkC8);
-                        other->m_scnMdl->SetPriorityDrawOpa(0x15);
-                        other->m_scnMdl->SetPriorityDrawXlu(0x15);
-                    }
-                }
-            }
+            muQueueLineUp(this, end);
         }
         break;
     }
