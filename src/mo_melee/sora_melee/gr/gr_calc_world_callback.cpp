@@ -64,8 +64,12 @@ int grCalcWorldCallBack::clearAll() {
     return true;
 }
 
+static inline int getNodeIndex(const grCalcWorldCallBack* self) {
+    return self->m_index;
+}
+
 void grCalcWorldCallBack::ExecCallbackA(nw4r::g3d::ChrAnmResult* result, nw4r::g3d::ResMdl mdl, nw4r::g3d::FuncObjCalcWorld* funcObj) {
-    if ((int)m_index < (int)m_numNodeCallbackData && m_nodeCallbackDatas != NULL) {
+    if (getNodeIndex(this) < (int)m_numNodeCallbackData && m_nodeCallbackDatas != NULL) {
         if (m_nodeCallbackDatas[m_index].m_flags & 0x1) {
             result->SetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&m_nodeCallbackDatas[m_index].m_pos));
         }

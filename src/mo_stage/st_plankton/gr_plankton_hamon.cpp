@@ -8,8 +8,8 @@
 #include <st_plankton/gr_plankton_anim.h>
 
 // HYPOTHESIS: the same helpers as nw4r's ScnObj uses to switch the callback timing and ops on (main, unnamed)
-extern "C" void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
-extern "C" void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 op);
+void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
+void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 op);
 
 static const char sHamonMaterial[] = "hamon";
 

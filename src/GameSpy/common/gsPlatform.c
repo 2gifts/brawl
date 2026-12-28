@@ -534,7 +534,16 @@ void B64Encode(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     }
 }
 
-// TODO(wave10): 99%, the register numbering of the hand-inlined 3-byte chunk copy (src/counter) differs.
+static inline void b64CopyChunk(u8* dst, const u8* src, int n) {
+    int j;
+    for (j = 0; j < n; j++) {
+        dst[j] = src[j];
+    }
+    for (; j < 3; j++) {
+        dst[j] = 0;
+    }
+}
+
 int B64EncodeStream(B64StreamData* stream, char* output) {
     u8* table;
     u8 buf[3];
@@ -550,14 +559,7 @@ int B64EncodeStream(B64StreamData* stream, char* output) {
     }
     {
         int n = (len < 3) ? len : 3;
-        const u8* src = stream->input;
-        int j;
-        for (j = 0; j < n; j++) {
-            buf[j] = src[j];
-        }
-        for (; j < 3; j++) {
-            buf[j] = 0;
-        }
+        b64CopyChunk(buf, stream->input, n);
     }
     output[0] = buf[0] >> 2;
     output[1] = ((buf[1] >> 4) | ((buf[0] & 3) << 4)) & 0x3F;

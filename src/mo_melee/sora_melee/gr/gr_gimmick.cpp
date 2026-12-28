@@ -118,6 +118,8 @@ void grGimmick::processUpdate() {
     fixedPosition(frame * ratio);
 }
 
+#pragma push
+#pragma opt_common_subs off
 void grGimmick::update(float deltaFrame) {
     if (m_gimmickMotionPath != NULL) {
         if (m_motionPathFlags & 1) {
@@ -131,6 +133,7 @@ void grGimmick::update(float deltaFrame) {
         updateProduction(deltaFrame);
     }
 }
+#pragma pop
 
 // Moves the 3D generator of a playing sound to the gimmick, or to the node the sound is bound to.
 static inline void updateSoundPos(grGimmick* self, u32 index) {

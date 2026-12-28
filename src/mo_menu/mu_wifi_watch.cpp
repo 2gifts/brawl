@@ -419,6 +419,20 @@ static void unkInline12(muWifiWatchTask* task, int step) {
     }
 }
 
+static inline void initNodes(muWifiWatchTask::WatchNode* nodes) {
+    muWifiWatchTask::WatchNode* prev = NULL;
+    for (int i = 0; i < 30; i++) {
+        nodes[i].unk0 = i + 17;
+        nodes[i].unk1C = prev;
+        if (i < 29) {
+            nodes[i].unk18 = &nodes[i + 1];
+        } else {
+            nodes[i].unk18 = NULL;
+        }
+        prev = &nodes[i];
+    }
+}
+
 void muWifiWatchTask::initProc(void* data) {
     Args* param = static_cast<Args*>(data);
     unk40 = param->unk300;
@@ -470,17 +484,7 @@ void muWifiWatchTask::initProc(void* data) {
     unk950 = pos.m_x;
     initMsg(param->unk10);
 
-    WatchNode* prev = NULL;
-    for (int i = 0; i < 30; i++) {
-        unk97C[i].unk0 = i + 17;
-        unk97C[i].unk1C = prev;
-        if (i < 29) {
-            unk97C[i].unk18 = &unk97C[i + 1];
-        } else {
-            unk97C[i].unk18 = NULL;
-        }
-        prev = &unk97C[i];
-    }
+    initNodes(unk97C);
     unkD3C = unk97C;
     unkD40 = NULL;
     if (!m_downloaded) {
