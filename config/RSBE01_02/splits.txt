@@ -663,6 +663,7 @@ sora/ph/ph_2ndary_controller.cpp:
 
 sora/ph/ph_shape.cpp:
 	.text       start:0x80095FC4 end:0x800962E0
+	.data       start:0x80454A90 end:0x80454AA0
 
 sora/ph/ph_capsule_shape.cpp:
 	.text       start:0x800962E0 end:0x80096690
@@ -686,6 +687,7 @@ sora/ph/ph_actor.cpp:
 
 sora/ph/ph_world.cpp:
 	.text       start:0x8009A048 end:0x8009A104
+	.data       start:0x80454AE0 end:0x80454AF0
 
 sora/ph/ph_Interface.cpp:
 	.text       start:0x8009A104 end:0x8009BA40
@@ -3401,6 +3403,8 @@ havok/hkQuaternion.cpp:
 	.text       start:0x8028564C end:0x80285A6C
 	.ctors      start:0x8040660C end:0x80406610
 	.rodata     start:0x8040F880 end:0x8040F890
+	.bss        start:0x80532500 end:0x80532510
+	.sdata2     start:0x805A3D38 end:0x805A3D48
 
 havok/hkRotation.cpp:
 	.text       start:0x80285A6C end:0x80285CCC

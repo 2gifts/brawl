@@ -128,6 +128,7 @@ public:
     int unkB4;
 #endif
 
+    cmPhotoController();
     void clearControl();
     virtual void update(float deltaFrame);
     void updateShot();

@@ -75,7 +75,12 @@ struct hkWorldCinfo : hkReferencedObject {
     hkWorldCinfo(hkFinishLoadedObjectFlag flag);
 #ifndef SORA_MINIGAME_HK_WORLD_CINFO_NO_DTOR
     // BYTES: csSampleModule's constructor does not destroy its local hkWorldCinfo.
+#ifdef HK_WORLD_CINFO_INLINE_DTOR
+    // BYTES: ph_world.o carries a weak copy of the destructor and no vtable.
+    virtual ~hkWorldCinfo() { }
+#else
     virtual ~hkWorldCinfo();
+#endif
 #endif
     static void operator delete(void* p);
 

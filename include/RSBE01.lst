@@ -1827,6 +1827,7 @@ CC008000:WGPIPE
 80095F94:applyFeedback__19ph2ndary2ControllerFfiQ34nw4r3g3d6ResMdlP5Vec3f
 80095FC4:__ct__7phShapeFi
 80096048:__dt__7phShapeFv
+8009616C:draw__7phShapeFv
 80096690:__ct__Q34nw4r4math5MTX34Fv
 80096694:__ct__Q34nw4r4math4VEC3Ffff
 800966A4:__cl__9hkVector4Fi
@@ -1983,11 +1984,14 @@ CC008000:WGPIPE
 800A69AC:update__21cmMenuFixedControllerFf
 800A6A78:__ct__15cmPhotoCallBackFv
 800A6A94:__dt__15cmPhotoCallBackFv
+800A6AD4:__ct__17cmPhotoControllerFv
+800A6CF4:photoExit__15cmPhotoCallBackFPb
 800A6CF8:storeCameraParam__17cmPhotoControllerFv
 800A6E78:getModeParam__17cmPhotoControllerFv
 800A709C:initCameraParam__17cmPhotoControllerFi
 800A7500:update__17cmPhotoControllerFf
 800A7528:updateShot__17cmPhotoControllerFv
+800A7D5C:photoMoved__15cmPhotoCallBackFPb
 800A7D60:clampCoord__17cmPhotoControllerFPC5Vec3fib
 800A8270:getMoveRange__17cmPhotoControllerFP6Rect2D
 800A85AC:updateMoveFig__17cmPhotoControllerFv
@@ -12463,6 +12467,7 @@ CC008000:WGPIPE
 80454858:__vt__14phStreamReader
 80454890:__vt__18hkReferencedObject
 80454A90:__vt__7phShape
+80454AE0:__vt__7phWorld
 80454CC0:__vt__19cmDefaultController
 80454D50:__vt__14cmAIController
 80454DA0:__vt__25cmFighterTargetController
