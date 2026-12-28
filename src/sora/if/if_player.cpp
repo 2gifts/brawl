@@ -877,17 +877,22 @@ void IfPlayer::disappear() {
     unk0_2 = false;
 }
 
+static inline void ifSetFrame(MuObject** objects, float frame) {
+    for (int i = 2; i < 6; i++) {
+        objects[i]->setFrameNode(frame);
+    }
+}
+static inline void ifSetRate(MuObject** objects, float rate) {
+    for (int i = 2; i < 6; i++) {
+        objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(rate);
+    }
+}
 void IfPlayer::updateDamageHP(u32 damage, int animate) {
-    int i;
     bool changed = unk18 != unk1C;
     if (animate) {
         if (damage != unk18) {
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->setFrameNode(50.0f);
-            }
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-            }
+            ifSetFrame(m_objects, 50.0f);
+            ifSetRate(m_objects, 1.0f);
         }
     } else if (!changed) {
         dispDamageHP(damage, 1, 0);
@@ -1281,30 +1286,34 @@ static inline int isNaN(float f) {
 // while one of the two appear models plays, and the model is taken out of the locator group when it ends), damage,
 // the five stock faces (state machine of the table in if_player.cpp), the dragoon parts and the countdown that
 // removes model 49 from the HUD group.
+static inline void stockFaceMain(IfPlayer* player, int* states) {
+    for (int i = 0; i < 5; i++) {
+        int state = states[i];
+        if (s_stockFaceFuncTbl[state].m_main != NULL) {
+            states[i] = s_stockFaceFuncTbl[state].m_main(i, player);
+        }
+        if (state != states[i]) {
+            if (s_stockFaceFuncTbl[states[i]].m_init != NULL) {
+                s_stockFaceFuncTbl[states[i]].m_init(i, player);
+            }
+        }
+    }
+}
+static inline MuObject* getLabelObject(MuObject** objects, int index) {
+    return objects[index];
+}
 void IfPlayer::main() {
     unk5D0++;
     portriteMain();
     if (unk10 == 1 || unk10 == 2) {
-        MuObject* object = m_objects[unk10 != 2];
+        MuObject* object = getLabelObject(m_objects, unk10 != 2);
         if (object->isAnimFinished()) {
             lbl_805A02DC->Remove(object->m_sceneModel);
             unk10 = 0;
         }
     }
     damageMain();
-    int i;
-    int state;
-    for (i = 0; i < 5; i++) {
-        state = m_stockFaceStates[i];
-        if (s_stockFaceFuncTbl[state].m_main != NULL) {
-            m_stockFaceStates[i] = s_stockFaceFuncTbl[state].m_main(i, this);
-        }
-        if (state != m_stockFaceStates[i]) {
-            if (s_stockFaceFuncTbl[m_stockFaceStates[i]].m_init != NULL) {
-                s_stockFaceFuncTbl[m_stockFaceStates[i]].m_init(i, this);
-            }
-        }
-    }
+    stockFaceMain(this, m_stockFaceStates);
     dragoonPartsMain();
     if (unk554 > 0) {
         unk554--;
@@ -1637,17 +1646,11 @@ void IfPlayer::damageMain() {
         }
         dispDamageHP(unk1C, 1, 0);
         if (m_objects[3]->m_modelAnim->m_anmObjChrRes->GetFrame() >= 62.0f) {
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->setFrameNode(50.0f);
-            }
+            ifSetFrame(m_objects, 50.0f);
         }
         if (unk1C == unk18) {
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-            }
-            for (i = 2; i < 6; i++) {
-                m_objects[i]->setFrameNode(0.0f);
-            }
+            ifSetRate(m_objects, 0.0f);
+            ifSetFrame(m_objects, 0.0f);
         }
     }
 }
