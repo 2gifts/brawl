@@ -1186,12 +1186,14 @@ void grGimmick::createSimpleEffectData(SimpleEffectData* simpleEffectData, int e
 
 void grGimmick::dbDispInvalidatedByCameraClippingSphere() { }
 
+extern "C" void setEnableCollisionStatusByClipping__6GroundFb(Ground* self, u32 enable);
+
 void grGimmick::setTransparency(u32 flag, u32 settings) {
     if (settings & 0x10) {
         setVisibilityByClipping(flag);
     }
     if (settings & 1) {
-        setEnableCollisionStatusByClipping(flag);
+        setEnableCollisionStatusByClipping__6GroundFb(this, flag);
     }
     reinterpret_cast<char&>(m_transparencyFlag) = flag; // BYTES: the raw byte is stored, not a normalized bool
 }

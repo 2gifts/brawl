@@ -42,38 +42,61 @@ cmDemoController::~cmDemoController() { }
 
 // HYPOTHESIS: type 0 is the default camera of the AI controller, 1-4 look at the fighter of that player from a random
 // side, 5-8 frame the fighter of that player (or the middle of the camera when he is out of reach), 9 keeps the view.
+static inline bool isInStageBounds2(const Vec3f& pos) {
+    CameraController* controller = CameraController::getInstance();
+    if (pos.m_x < controller->m_stageCameraBounds.m_left || pos.m_x > controller->m_stageCameraBounds.m_right ||
+        pos.m_y > controller->m_stageCameraBounds.m_up || pos.m_y < controller->m_stageCameraBounds.m_down) {
+        return false;
+    }
+    return true;
+}
+
+struct cmRaw3 { int x, y, z; };
+static inline void makeRect(Rect2D& d, float l, float r, float u, float n) { d.m_left = l; d.m_right = r; d.m_up = u; d.m_down = n; }
+static inline Rect2D getRange(cmSubject* subject) {
+    Rect2D range = { -10.0f, 10.0f, 10.0f, -10.0f };
+    if (subject != NULL) {
+        makeRect(range, subject->unk74.m_left, subject->unk74.m_right, subject->unk74.m_up, subject->unk74.m_down);
+    }
+    return range;
+}
 void cmDemoController::setTargetType(int type) {
     gfCameraManager* manager = m_cameraManager;
     m_targetType = type;
     m_frame = 0.0f;
-    if (manager != NULL && (type < 5 || type > 9)) {
-        manager->m_cameras[0].m_0x9C = Vec3f(0.0f, 0.0f, 0.0f);
-        manager->m_cameras[0].m_rotationOffset = Vec3f(0.0f, 0.0f, 0.0f);
+    if (manager != NULL) {
+        Vec3f zero(0.0f, 0.0f, 0.0f);
+        if (type < 5 || type > 9) {
+            manager->m_cameras[0].m_0x9C = zero;
+            manager->m_cameras[0].m_rotationOffset = zero;
+        }
     }
     switch (type) {
-    case 0:
-        if (!g_cmAIController->unk94_10) {
-            g_cmAIController->unk94_10 = true;
+    case 0: {
+        cmAIController* ai = g_cmAIController;
+        if (!ai->unk94_10) {
+            ai->unk94_10 = true;
         }
-        g_cmAIController->setOffsetCompFrame(10.0f);
+        ai->setOffsetCompFrame(10.0f);
         break;
+    }
     case 1:
     case 2:
     case 3:
     case 4: {
-        if (m_isFrontView == 0) {
-            m_rotation.m_y = (randf() * 2.0f - 1.0f) * 0.6108652f;
-            m_rotation.m_x = -(randf() * 0.2617994f);
-        } else {
+        if (m_isFrontView) {
             m_rotation.m_x = 0.0f;
             m_rotation.m_y = 0.0f;
+        } else {
+            m_rotation.m_y = (randf() * 2.0f - 1.0f) * 0.6108652f;
+            m_rotation.m_x = -randf() * 0.2617994f;
         }
         cmSubject* subject = getFighterSubject(type - 1);
         float distance;
-        if (subject == NULL) {
-            distance = 35.0f;
-        } else {
+        if (subject != NULL) {
             distance = subject->unk6C;
+        } else {
+            distance = 35.0f;
         }
         m_distance = distance;
         break;
@@ -83,32 +106,17 @@ void cmDemoController::setTargetType(int type) {
     case 7:
     case 8: {
         cmSubject* subject = getFighterSubject(type - 5);
-        Vec2f position;
-        if (subject == NULL || !subject->m_isLoupeTarget) {
+        Vec3f position;
+        if (subject != NULL && subject->m_isLoupeTarget) {
+            *reinterpret_cast<cmRaw3*>(&position) = *reinterpret_cast<const cmRaw3*>(&subject->m_pos);
+        } else {
             position.m_x = 0.0f;
             position.m_y = 0.0f;
-        } else {
-            position.m_x = subject->m_pos.m_x;
-            position.m_y = subject->m_pos.m_y;
+            position.m_z = 0.0f;
         }
-        Rect2D range = { -10.0f, 10.0f, 10.0f, -10.0f };
-        if (subject != NULL) {
-            range = subject->unk74;
-        }
-        m_framedRange = range;
-        bool inside = false;
-        if (subject != NULL && subject->m_isLoupeTarget) {
-            CameraController* controller = CameraController::getInstance();
-            if (!(position.m_x < controller->m_stageCameraBounds.m_left ||
-                  controller->m_stageCameraBounds.m_right < position.m_x ||
-                  controller->m_stageCameraBounds.m_up < position.m_y ||
-                  position.m_y < controller->m_stageCameraBounds.m_down)) {
-                inside = true;
-            }
-        }
-        if (!inside) {
-            position.m_x = manager->m_cameras[0].m_targetPos.m_x;
-            position.m_y = manager->m_cameras[0].m_targetPos.m_y;
+        m_framedRange = getRange(subject);
+        if (subject == NULL || !subject->m_isLoupeTarget || !isInStageBounds2(position)) {
+            position = m_cameraManager->m_cameras[0].m_targetPos;
         }
         m_framedPosition.m_x = position.m_x;
         m_framedPosition.m_y = position.m_y;
@@ -116,8 +124,9 @@ void cmDemoController::setTargetType(int type) {
         m_rotation.m_x = -0.17453292f;
         float fov = 1.047198f;
         CameraController* controller = CameraController::getInstance();
-        if (&controller->m_stageCameraParam != NULL) {
-            fov = controller->m_stageCameraParam.m_48;
+        __typeof__(&controller->m_stageCameraParam) param = &controller->m_stageCameraParam;
+        if (param != NULL) {
+            fov = param->m_48;
         }
         m_fov = fov;
         break;
@@ -125,8 +134,9 @@ void cmDemoController::setTargetType(int type) {
     case 9: {
         float fov = 1.047198f;
         CameraController* controller = CameraController::getInstance();
-        if (&controller->m_stageCameraParam != NULL) {
-            fov = controller->m_stageCameraParam.m_48;
+        __typeof__(&controller->m_stageCameraParam) param = &controller->m_stageCameraParam;
+        if (param != NULL) {
+            fov = param->m_48;
         }
         m_fov = fov;
         break;
