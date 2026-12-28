@@ -883,6 +883,7 @@ void __OSLaunchTitlelForSystem(void) {
 
 void OSLaunchDisk(void) {
     OSReport("OSLaunchDisk(): You can't call this API from DVD application.  \n");
+    OSPanic("OSExec.c", 0, ""); // the empty message sits ahead of __OSBootDol's "%d" in .sdata
     OSReport("OSLaunchDisk(): You must call DVDPrepareDisk before launching disc.\n");
     OSReport("OSLaunchDisk(): Specified id is different from one specified to DVDPrepareDisk.\n");
     OSReport("0000000000000000");
