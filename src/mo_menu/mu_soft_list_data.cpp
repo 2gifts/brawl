@@ -13,6 +13,10 @@
 
 // The flag n of the save data (two for each title, see gmGlobalRecord::m_softFlags).
 // BYTES: written as a ternary; with `!= 0` the loop of setData is unrolled eight times instead of the original's two.
+// BYTES: two words holding 5 sit in the constant data of this file and nothing in the module refers to them.
+// HYPOTHESIS: an unused table of the entry count per page or per category.
+extern const int g_muSoftListDataUnused[2] = { 5, 5 };
+
 static inline bool isSoftFlag(u32* flags, int n) {
     return (flags[n / 32] & (1 << (n % 32))) ? true : false;
 }
@@ -21,6 +25,13 @@ static inline void clearSoftFlag(u32* flags, int n) {
     flags[n / 32] &= ~(1 << (n % 32));
 }
 
+static inline void readSoftFlags(u8* unlocked, u8* isNew) {
+    u32* flags = g_GameGlobal->m_record->m_softFlags;
+    for (int i = 0; i < 532; i++) {
+        unlocked[i] = isSoftFlag(flags, i * 2);
+        isNew[i] = isSoftFlag(flags, i * 2 + 1);
+    }
+}
 muSoftListDataManager::muSoftListDataManager() {
     m_list = NULL;
 }
@@ -46,11 +57,7 @@ void muSoftListDataManager::setData(u8* file, u32 size) {
     memset(m_categorySofts, 0, sizeof(m_categorySofts));
     memset(m_unlocked, 0, sizeof(m_unlocked));
     memset(m_new, 0, sizeof(m_new));
-    u32* flags = g_GameGlobal->m_record->m_softFlags;
-    for (int i = 0; i < SoftMax; i++) {
-        m_unlocked[i] = isSoftFlag(flags, i * 2);
-        m_new[i] = isSoftFlag(flags, i * 2 + 1);
-    }
+    readSoftFlags(m_unlocked, m_new);
 
     utRelocate relocate(file, size);
     m_list = static_cast<muSoftListData*>(relocate.getPublicAddress("muSoftDataList"));

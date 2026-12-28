@@ -56,7 +56,7 @@ public:
     // 10
     Ground* m_nextGround;
     // 14
-    char _spacer2[0x4];
+    void* unk14;
     // 18
     u32 m_modelAnimNum;
     // 1C

@@ -55,7 +55,7 @@ public:
     soModuleAccesser* m_moduleAccesser;
     soArray<soCollisionSearchPart>* m_collisionSearchPartArray;
     float m_48;
-#ifdef GR_UNIT_CLASS_FIRST
+#if defined(GR_UNIT_CLASS_FIRST) && !defined(SO_COLLISION_SEARCH_GROUP_VECTOR_FIRST) // (opt-out: some RELs instantiate the group vector here, ahead of the attack parts)
     // BYTES: opaque here (the stage units never touch it), so soArrayVector<soCollisionGroup, 1> is first instantiated by the unit's own hit object, as in the original data order.
     u32 m_collisionGroupArrayVector[0x84 / 4];
 #else

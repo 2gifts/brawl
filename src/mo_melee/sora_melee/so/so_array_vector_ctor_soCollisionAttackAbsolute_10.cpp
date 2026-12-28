@@ -1,12 +1,12 @@
 #pragma force_active off
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <so/collision/so_collision_attack_part.h>
-#include <new>
 
-typedef soArrayVector<soCollisionAttackAbsolute, 10> VelaVec;
+typedef soCollisionAttackAbsolute VelaElm;
+SO_ARRAY_VECTOR_CTOR_DTOR_UNIT(VelaElm, 10);
 
-// MATCH-ONLY: constructing the vector forces its constructor and destructor into this unit.
-#pragma dont_inline on
-void vela_a(void* p, s32 size) { new (p) VelaVec(size, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 10>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(SO_ARRAY_VECTOR_DTOR_UNIT_CALC(*this), size, 10);
+}
+
+soArrayVector<VelaElm, 10>::~soArrayVector() { }

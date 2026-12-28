@@ -1,5 +1,29 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in;
+// the unit includes st_earth.h and gr_earth_item.h after the yk headers)
+#include <StaticAssert.h>
+#include <cm/cm_subject.h>
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <gr/gr_gimmick.h>
+#include <gr/gr_yakumono.h>
+#include <math.h>
+#include <mt/mt_matrix.h>
+#include <mt/mt_vector.h>
+#include <snd/snd_3d_generator.h>
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <string.h>
+#include <types.h>
+class grCollisionJoint;
+class stTrigger;
+class itManager;
+class Stage;
+struct stEarthData;
+struct stEarthPelletData;
+struct stEarthBeltData;
+#else
 #include <StaticAssert.h>
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
@@ -33,14 +57,8 @@ extern "C" bool isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(Ground* gr
 #include <yk/yakumono.h>
 
 #include <st_earth/st_earth.h>
-
-// Drops a random item from the stage's item table (the kind is the stage kind, variation 0).
-static inline void grEarthLotCreateStageItem(itManager* items, itGenId genId, Vec3f* pos) {
-    ItemKind kind;
-    kind.m_kind = static_cast<itKind>(g_Stage->m_stageKind);
-    kind.m_variation = 0;
-    items->lotCreateItem(reinterpret_cast<itGenSheetKind&>(kind), genId, pos, -1, -1, static_cast<itKind>(-1));
-}
+#include <st_earth/gr_earth_item.h>
+#endif
 
 // The length of a vector (the originals have it inline: the sum of the squares is turned into the length with the reciprocal
 // square root, and zero for a vector of nothing).

@@ -14,6 +14,8 @@ force_active:
 - playSentence__17sndDoubutsugoTaskFPs
 - __fini_cpp_exceptions_reference
 - create__12hkScratchpadFv
+- getPos__8MuObjectFP5Vec3f
+- __get_typeid
 - create__13hkSystemClockFv
 - __dt__27hkSingleton<12hkScratchpad>Fv
 - __dt__12hkScratchpadFv
@@ -54,7 +56,7 @@ modules:
   hash: 468b91c4db3ff2c4de13e599549545f1e634f20d
   splits: config/RSBE01_02/rels/sora_menu_main/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_main/symbols.txt
-  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi]
+  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi, g_muSoftListDataUnused]
 - object: files/module/sora_menu_tour.rel
   hash: f43a1e3a1d3e9f1d2595843b58014571b929f6a1
   splits: config/RSBE01_02/rels/sora_menu_tour/splits.txt
@@ -149,7 +151,7 @@ modules:
   hash: bd2ee147b9f3ad103064fa9817806189ebe1c609
   splits: config/RSBE01_02/rels/sora_menu_time_result/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_time_result/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, g_muWifiTimeResultUnused1]
 - object: files/module/sora_menu_boot.rel
   hash: 97b93e30fb198093a0a7d4c2c5e3fe938cbc11c7
   splits: config/RSBE01_02/rels/sora_menu_boot/splits.txt
@@ -204,7 +206,7 @@ modules:
   hash: 781a464b464ae33c848197656f8332eea22d7b10
   splits: config/RSBE01_02/rels/sora_adv_menu_difficulty/splits.txt
   symbols: config/RSBE01_02/rels/sora_adv_menu_difficulty/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, g_muAdvDifficultyUnused2, g_muAdvDifficultyUnused1]
 - object: files/module/sora_adv_menu_game_over.rel
   hash: f0d0f5b2a32dfeb8966d6f3b78702736482c8440
   splits: config/RSBE01_02/rels/sora_adv_menu_game_over/splits.txt
@@ -389,7 +391,7 @@ modules:
   hash: 10254ec9bf1766222a2a44b73adead39e46c3b4b
   splits: config/RSBE01_02/rels/st_newpork/splits.txt
   symbols: config/RSBE01_02/rels/st_newpork/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stNewporkFv, HomeBtnIcon]
 - object: files/module/st_village.rel
   hash: 6a7542fa75617d921da42df6a08ce598d2b3051b
   splits: config/RSBE01_02/rels/st_village/splits.txt
@@ -399,7 +401,7 @@ modules:
   hash: 1f7777a6e338948f1984fe50476167abd349de12
   splits: config/RSBE01_02/rels/st_metalgear/splits.txt
   symbols: config/RSBE01_02/rels/st_metalgear/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__11stMetalgearFv, HomeBtnIcon]
 - object: files/module/st_greenhill.rel
   hash: 1b1bd2e86ff46d41bad1263cde6bb056fe0bd448
   splits: config/RSBE01_02/rels/st_greenhill/splits.txt
@@ -479,12 +481,12 @@ modules:
   hash: c5e0b6cf84f676e01b240c59d4b6f31e14cc16eb
   splits: config/RSBE01_02/rels/st_heal/splits.txt
   symbols: config/RSBE01_02/rels/st_heal/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__6stHealFv, HomeBtnIcon]
 - object: files/module/st_homerun.rel
   hash: e09d4be8b2c07ec94ef0b75dad06e5dd1b23ad24
   splits: config/RSBE01_02/rels/st_homerun/splits.txt
   symbols: config/RSBE01_02/rels/st_homerun/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stHomerunFv, HomeBtnIcon]
 - object: files/module/st_tbreak.rel
   hash: 211a30aa65a40682c4cdccff9b9a81459b14fb51
   splits: config/RSBE01_02/rels/st_tbreak/splits.txt

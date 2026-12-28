@@ -19,9 +19,24 @@ mo_stage/st_donkey/st_donkey.cpp:
 	.bss        start:0x00000008 end:0x00000018
 
 mo_stage/st_donkey/gr_donkey.cpp:
-	.text       start:0x00001F70 end:0x00003DC4
-	.rodata     start:0x00000058 end:0x000000A0
-	.data       start:0x00000828 end:0x00001520
+	.text       start:0x00001F70 end:0x00002350
+	.rodata     start:0x00000058 end:0x00000068
+	.data       start:0x00000828 end:0x00000AA8
+
+mo_stage/st_donkey/gr_donkey_main_bg.cpp:
+	.text       start:0x00002350 end:0x000032A4
+	.rodata     start:0x00000068 end:0x00000078
+	.data       start:0x00000AA8 end:0x000010D0
+
+mo_stage/st_donkey/gr_donkey_lift.cpp:
+	.text       start:0x000032A4 end:0x000038CC
+	.rodata     start:0x00000078 end:0x00000088
+	.data       start:0x000010D0 end:0x000012F0
+
+mo_stage/st_donkey/gr_donkey_score.cpp:
+	.text       start:0x000038CC end:0x00003DC4
+	.rodata     start:0x00000088 end:0x000000A0
+	.data       start:0x000012F0 end:0x00001520
 
 mo_stage/st_donkey/gr_donkey_kong.cpp:
 	.text       start:0x00003DC4 end:0x00008734

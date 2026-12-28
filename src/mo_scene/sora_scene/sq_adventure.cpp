@@ -537,6 +537,62 @@ inline gmAdvData* getAdvData() {
     return g_GameGlobal->m_advData;
 }
 
+static inline int selchKindToKind(int selchKind) {
+    int kind;
+    if (selchKind == 0x1B) {
+        gmAdvData* advData = g_GameGlobal->m_advData;
+        if (advData->unk4898[0x1D]) {
+            kind = 0x1D;
+        } else if (advData->unk4898[0x21]) {
+            kind = 0x21;
+        } else {
+            kind = 0x1F;
+        }
+    } else {
+        kind = muMenu::exchangeMuSelchkind2GmCharacterKind(selchKind);
+    }
+    return kind;
+}
+
+static inline void setFigures(gmAdvData* figureData) {
+    for (u32 j = 0; j < figureData->unk4898.size(); j++) {
+        if (figureData->unk4898[j]) {
+            int kind = j;
+            int figure;
+            if (kind < 0 || kind > 0x2B) {
+                figure = 0x23;
+            } else {
+                figure = lbl_1_rodata_D70[kind];
+            }
+            figureData->unk48A0[figure] = true;
+        }
+    }
+}
+
+static inline s32 getPadNo(int i) {
+    gmAdvData::PadInfo pad;
+    gmAdvData::PadInfo info;
+    gmAdvData::PadInfo none;
+    if (g_GameGlobal->m_advData) {
+        info = g_GameGlobal->m_advData->m_padInfo[i];
+    } else {
+        none.m_flag.m_isSet = false;
+        none.m_padNo = -1;
+        info = none;
+    }
+    pad = info;
+    return pad.m_padNo;
+}
+
+static inline void resetSlots() {
+    for (int i = 0; i < 99; i++) {
+        gmAdvData* advData = getAdvData();
+        gmAdvData::Slot* slot = &advData->m_slots[i];
+        slot->m_id = -1;
+        slot->m_value = 0xFF;
+    }
+}
+
 void sqAdventure::start() {
     int i;
     u32 j;
@@ -572,12 +628,7 @@ void sqAdventure::start() {
         }
         g_GameGlobal->m_advData->unk5FA = 0;
         g_GameGlobal->m_advData->_5FB = 0;
-        for (i = 0; i < 99; i++) {
-            gmAdvData* advData = getAdvData();
-            gmAdvData::Slot* slot = &advData->m_slots[i];
-            slot->m_id = -1;
-            slot->m_value = 0xFF;
-        }
+        resetSlots();
         advData->unk606_6 = 0;
         advData->unk606_5 = 1;
         advData->_607[0] |= 0x30;
@@ -617,18 +668,7 @@ void sqAdventure::start() {
     setTeamMember(0);
     figureData = g_GameGlobal->m_advData;
     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-    for (j = 0; j < figureData->unk4898.size(); j++) {
-        if (figureData->unk4898[j]) {
-            int kind = j;
-            int figure;
-            if (kind < 0 || kind > 0x2B) {
-                figure = 0x23;
-            } else {
-                figure = lbl_1_rodata_D70[kind];
-            }
-            figureData->unk48A0[figure] = true;
-        }
-    }
+    setFigures(figureData);
     gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
     for (i = 0; i < 4; i++) {
         mode->m_playersInitData[i].m_state = 3;
@@ -1892,12 +1932,7 @@ void sqAdventure::setNext() {
                         }
                         g_GameGlobal->m_advData->unk5FA = 0;
                         g_GameGlobal->m_advData->_5FB = 0;
-                        for (int i = 0; i < 99; i++) {
-                            gmAdvData* advData = getAdvData();
-                            gmAdvData::Slot* slot = &advData->m_slots[i];
-                            slot->m_id = -1;
-                            slot->m_value = 0xFF;
-                        }
+                        resetSlots();
                         advData->unk606_6 = 0;
                         advData->unk606_5 = 1;
                         advData->_607[0] |= 0x30;
@@ -2916,18 +2951,7 @@ void sqAdventure::setAdventureMeleeCondition() {
     if (mode->m_playersInitData[0].m_nameIndex != 0x78) {
         g_GameGlobal->getNameUTF16(mode->m_playersInitData[0].m_nameIndex, mode->m_playersInitData[0].m_name);
     }
-    gmAdvData::PadInfo pad;
-    gmAdvData::PadInfo none;
-    gmAdvData::PadInfo info;
-    if (g_GameGlobal->m_advData) {
-        info = g_GameGlobal->m_advData->m_padInfo[0];
-    } else {
-        none.m_flag.m_isSet = false;
-        none.m_padNo = -1;
-        info = none;
-    }
-    pad = info;
-    mode->m_playersInitData[0].m_controllerNo = pad.m_padNo + 1;
+    mode->m_playersInitData[0].m_controllerNo = getPadNo(0) + 1;
     u32 stageParam = 0;
     gmItSwitch* itSwitch = NULL;
     switch (lbl_1_bss_1A50) {
@@ -2992,31 +3016,14 @@ void sqAdventure::setSelChar() {
         }
         g_GameGlobal->m_advData->unk5FA = 0;
         g_GameGlobal->m_advData->_5FB = 0;
-        for (int i = 0; i < 99; i++) {
-            gmAdvData* advData = getAdvData();
-            gmAdvData::Slot* slot = &advData->m_slots[i];
-            slot->m_id = -1;
-            slot->m_value = 0xFF;
-        }
+        resetSlots();
         advData->unk606_6 = 0;
         advData->unk606_5 = 1;
         advData->_607[0] |= 0x30;
     }
     {
         int selchKind = unk24->m_kind[0];
-        int kind;
-        if (selchKind == 0x1B) {
-            gmAdvData* advData = g_GameGlobal->m_advData;
-            if (advData->unk4898[0x1D]) {
-                kind = 0x1D;
-            } else if (advData->unk4898[0x21]) {
-                kind = 0x21;
-            } else {
-                kind = 0x1F;
-            }
-        } else {
-            kind = muMenu::exchangeMuSelchkind2GmCharacterKind(selchKind);
-        }
+        int kind = selchKindToKind(selchKind);
         gmAdvData::CharList* charList;
         gmAdvData* advData = g_GameGlobal->m_advData;
         charList = &advData->m_charList;
@@ -3028,19 +3035,7 @@ void sqAdventure::setSelChar() {
     }
     if (unk24->m_kind2 != 0x28) {
         int selchKind = unk24->m_kind2;
-        int kind;
-        if (selchKind == 0x1B) {
-            gmAdvData* advData = g_GameGlobal->m_advData;
-            if (advData->unk4898[0x1D]) {
-                kind = 0x1D;
-            } else if (advData->unk4898[0x21]) {
-                kind = 0x21;
-            } else {
-                kind = 0x1F;
-            }
-        } else {
-            kind = muMenu::exchangeMuSelchkind2GmCharacterKind(selchKind);
-        }
+        int kind = selchKindToKind(selchKind);
         if (unk24->m_kind[0] != unk24->m_kind2) {
             gmAdvData::CharList* charList;
             gmAdvData* advData = g_GameGlobal->m_advData;
@@ -3057,19 +3052,7 @@ void sqAdventure::setSelChar() {
     }
     for (int i = 1; i < unk24->m_count; i++) {
         int selchKind = unk24->m_kind[i];
-        int kind;
-        if (selchKind == 0x1B) {
-            gmAdvData* advData = g_GameGlobal->m_advData;
-            if (advData->unk4898[0x1D]) {
-                kind = 0x1D;
-            } else if (advData->unk4898[0x21]) {
-                kind = 0x21;
-            } else {
-                kind = 0x1F;
-            }
-        } else {
-            kind = muMenu::exchangeMuSelchkind2GmCharacterKind(selchKind);
-        }
+        int kind = selchKindToKind(selchKind);
         gmAdvData::CharList* charList;
         gmAdvData* advData = g_GameGlobal->m_advData;
         charList = &advData->m_charList;
@@ -3088,12 +3071,7 @@ void sqAdventure::restartStcok() {
     list->m_index = 0;
     g_GameGlobal->m_advData->unk5FA = 0;
     g_GameGlobal->m_advData->_5FB = 0;
-    for (int i = 0; i < 99; i++) {
-        gmAdvData* advData = getAdvData();
-        gmAdvData::Slot* slot = &advData->m_slots[i];
-        slot->m_id = -1;
-        slot->m_value = 0xFF;
-    }
+    resetSlots();
     num = list->m_num;
     list->m_num = 0;
     for (int i = 0; i < num; i++) {

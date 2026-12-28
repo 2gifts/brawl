@@ -371,9 +371,35 @@ int RFLiBootLoadDatabaseAsync(void (*callback)(void)) {
 }
 
 // HYPOTHESIS: returns the raw record for a slot, or NULL when the database is unusable or the slot is empty.
+static inline int isValidIDInline(void* arg0) {
+    int var_r4;
+    if (arg0 == NULL)
+        return 0;
+    var_r4 = 0;
+    if (*(int*)arg0 != 0 || *(int*)((char*)arg0 + 4) != 0)
+        var_r4 = 1;
+    return var_r4;
+}
+
+static inline int dbUsable(void) {
+    int ok;
+    if (!RFLAvailable()) {
+        ok = 0;
+    } else if (RFLiGetDBManager() == NULL) {
+        ok = 0;
+    } else {
+        ok = 0;
+        if (!RFLiNeedRepairError() && !RFLiNotFoundError()) {
+            ok = 1;
+        }
+    }
+    return ok;
+}
+
 u8* RFLiGetCharData(u32 index) {
     u8 info[0x50];
     u8* raw;
+    u8* id;
     u32* mgr;
     int ok;
 
@@ -384,27 +410,21 @@ u8* RFLiGetCharData(u32 index) {
         return NULL;
     }
     mgr = RFLiGetDBManager();
-    if (mgr == NULL || !RFLAvailable()) {
-        ok = 0;
-    } else if (RFLiGetDBManager() == NULL) {
-        ok = 0;
-    } else {
-        ok = 0;
-        if (!RFLiNeedRepairError() && !RFLiNotFoundError()) {
-            ok = 1;
-        }
-    }
-    if (!ok) {
+    if (mgr == NULL || !dbUsable()) {
         return NULL;
     }
-    raw = (u8*)mgr[0] + index * 0x4A + 4;
-    if (!RFLiIsValidID(raw + 0x18)) {
+    raw = (u8*)(mgr[0] + 4 + index * 0x4A);
+    id = raw + 0x18;
+    if (!isValidIDInline(id)) {
         return NULL;
     }
     convertRaw2InfoCore_((const RFLiCharData*)raw, (RFLiCharInfo*)info);
     memcpy(info + 0x2E, raw + 0x36, 0x14);
     *(u16*)(info + 0x42) = 0;
-    return fn_803D5B90(info) ? raw : NULL;
+    if (!fn_803D5B90(info)) {
+        return NULL;
+    }
+    return raw;
 }
 
 static void convertRaw2InfoCore_(const RFLiCharData* raw, RFLiCharInfo* info) {
@@ -511,12 +531,12 @@ int RFLiGetCharInfo(RFLiCharInfo* info, u16 index) {
     convertRaw2InfoCore_(raw, info);
     memcpy(info->personal.creator, raw->creatorName, sizeof(raw->creatorName));
     // MATCH-ONLY: keeps the zero in a register across the check, as the original does (terminator and result share it)
-    term = 0;
-    info->personal.creator[10] = term;
-    if (!fn_803D5B90(info)) {
-        term = 7;
+    info->personal.creator[10] = 0;
+    term = info->personal.creator[10];
+    if (fn_803D5B90(info)) {
+        return term;
     }
-    return term;
+    return 7;
 }
 
 BOOL RFLIsAvailableOfficialData(u32 index) {

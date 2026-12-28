@@ -999,7 +999,7 @@ static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInte
     // capacity check; the comparison goes through (u8) and (char) before the hkBool test.
     hkConstraintInstance* instance = (hkConstraintInstance*)ci->m_unk00;
     if (hkBool((char)(u8)((u8)instance->m_priority >= maxPriority))) {
-        hkEntity* other = (hkEntity*)(ci->m_unk04 ^ ci->m_unk08 ^ (hkUlong)entity);
+        hkEntity* other = (hkEntity*)(ci->m_unk04[0] ^ ci->m_unk04[1] ^ (hkUlong)entity);
         if (other->isFixed()) {
             constraintsToCheck.pushBack(*(hkConstraintInstance**)&ci->m_unk00);
         } else if ((*entityState)[other->m_storageIndex] != 8) {
@@ -1177,10 +1177,10 @@ struct hkSimpleCollisionResponse {
                                    SolveSingleOutput& output);
 };
 
-extern "C" float lbl_805A4800;
-extern "C" float lbl_805A4828;
-extern "C" float lbl_805A482C;
-extern "C" float lbl_805A4830;
+extern "C" const float lbl_805A4800;
+extern "C" const float lbl_805A4828;
+extern "C" const float lbl_805A482C;
+extern "C" const float lbl_805A4830;
 
 static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
     return e->getMotion()->m_type == hkMotion::MOTION_FIXED || e->getMotion()->m_type == hkMotion::MOTION_KEYFRAMED;

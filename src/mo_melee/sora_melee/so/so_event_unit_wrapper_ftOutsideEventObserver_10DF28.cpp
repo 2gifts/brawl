@@ -1,13 +1,21 @@
-#pragma force_active off
 #include <so/event/so_event_system.h>
-#include <new>
 
 class ftOutsideEventObserver;
 
-typedef soEventUnitWithWorkArea<ftOutsideEventObserver, 8> Unit;
+// Stand-in for the wrapper: only the functions that live in this unit are defined here.
+template <>
+class soEventUnitWrapper<ftOutsideEventObserver> : public soEventUnit {
+public:
+    virtual s16 getEventId();
+    virtual ~soEventUnitWrapper();
 
-// MATCH-ONLY: constructing/deleting the unit forces its base-class members into this unit.
-#pragma dont_inline on
-void vela_use(void* p) { new (p) Unit(0, 0); }
-void vela_del(Unit* p) { delete p; }
-#pragma dont_inline reset
+    bool isValid() const { return m_managerID != -1; }
+
+    s16 m_managerID;
+    s16 m_eventID;
+};
+
+__declspec(weak) soEventUnitWrapper<ftOutsideEventObserver>::~soEventUnitWrapper() {
+    if (isValid())
+        soEventSystem::getInstance()->getManager(m_managerID)->eraseUnit(m_eventID);
+}

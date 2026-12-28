@@ -342,7 +342,7 @@ static void ExPPC_FindExceptionRecord(char* returnaddr, MWExceptionInfo* info) {
         }
     }
 
-    info->current_function = (unsigned long)fragment.code_start + p->functionoffset;
+    info->current_function = *(unsigned long*)&fragment.code_start + p->functionoffset;
     info->current_exception_table = ETI_GetDirectStore(p->eti_field)
         ? (ExceptionTableSmall*)&p->exceptionoffset
         : (ExceptionTableSmall*)(fragment.data_start + p->exceptionoffset);

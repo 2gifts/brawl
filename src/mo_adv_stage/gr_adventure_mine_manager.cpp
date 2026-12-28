@@ -1,10 +1,12 @@
 #define GR_UNIT_CLASS_FIRST // BYTES: the so/yk classes are included in the original's definition order (below)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
 #define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
 #define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays
 #define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays
 #define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances
 #define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
 #define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define YK_DAMAGE_NULL_TRANSACTOR_SHARED // BYTES: one null transactor static for every hit object of the REL (see yk_normal.h)
 #define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit
 #define ST_TRIGGER_CB_VIRTUAL_UPDATES // the trigger callback vtable of this REL has the three update members
 #define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here
@@ -406,3 +408,5 @@ void grAdventureMineManager::createInvalidCameraClippingSphere() {
 void grAdventureMineManager::dbDispInvalidatedByCameraClippingSphere() {
     grGimmick::dbDispInvalidatedByCameraClippingSphere();
 }
+
+grAdventureMineManager::~grAdventureMineManager() { }

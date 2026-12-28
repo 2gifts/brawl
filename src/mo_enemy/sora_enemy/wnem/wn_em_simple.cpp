@@ -80,6 +80,7 @@ inline soInstanceUnit<soAnimCmdControlUnit>::soInstanceUnit(soAnimCmdControlUnit
 // utWeaponObjectBase::~utWeaponObjectBase).
 inline utWeaponObjectBase::~utWeaponObjectBase() { }
 
+
 // ---- wnemSwHolder ---------------------------------------------------------------------------------------------------
 
 // HYPOTHESIS: the presenter ids of the article base (manage id -1, unit id 0xB) are constants of the holder; the second

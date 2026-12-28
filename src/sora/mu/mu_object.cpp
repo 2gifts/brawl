@@ -19,10 +19,8 @@
 #include <new>
 
 // Animation frame policy function table (lives in gf_model_animation.cpp).
-extern void* lbl_8059C648[2];
 
-// "%s__%d"
-extern char lbl_8059DF20[7];
+extern "C" char lbl_8059DF20[] = "%s__%d";
 extern "C" int sprintf(char* str, const char* fmt, ...);
 
 // ResFile name lookups that are not declared in the BrawlHeaders ResFile class.
@@ -50,6 +48,24 @@ GXTlutObj* GetTlut__Q34nw4r3g3d10ResTlutObjF7_GXTlut(void** tlutObj, int id);
 
 void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* mdl, u32 nodeId, const Matrix* mtx);
 
+// The data of the CalcSkipper (the ScnObj callback that enableSkipMatrix installs). Its virtual functions are the
+// extern "C" functions at the end of this file; the destructor is folded with the one of muMenuController.
+extern "C" {
+void __dt__16muMenuControllerFv(void);
+void fn_800B858C(void);
+void fn_800B807C(void);
+void fn_800B8350(void);
+void fn_800B805C(void);
+void fn_800B803C(void);
+extern u32 lbl_8059DB08[2];
+extern u32 lbl_8059DF28[2];
+void* lbl_80455D18[8] = { lbl_8059DF28, 0, (void*)__dt__16muMenuControllerFv, (void*)fn_800B858C,
+                          (void*)fn_800B807C, (void*)fn_800B8350, (void*)fn_800B805C, (void*)fn_800B803C };
+char lbl_80455D38[] = "@unnamed@mu_object_cpp@::CalcSkipper";
+u32* lbl_80455D60[4] = { lbl_8059DB08, 0, 0, 0 };
+u32 lbl_8059DF28[2] = { (u32)lbl_80455D38, (u32)lbl_80455D60 };
+}
+
 struct MuAnimIdxData {
     float m_frame;      // 0x00
     float m_endFrame;   // 0x04
@@ -76,13 +92,6 @@ public:
     virtual ~MuObjProcessTask();
 };
 
-struct MuObjTaskHolder {
-    MuObjProcessTask* m_task;
-    MuObjTaskHolder() { m_task = NULL; }
-    ~MuObjTaskHolder() {
-        delete m_task;
-    }
-};
 
 class MuObject {
 public:
@@ -102,7 +111,7 @@ public:
     Vec3f m_trans;                   // 0x3c
     Vec3f m_rot;                     // 0x48
     Heaps::HeapType m_heapType;      // 0x54
-    MuObjTaskHolder m_task;          // 0x58
+    MuObjProcessTask* m_task;          // 0x58
 
     MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, bool isByName, Heaps::HeapType heapType);
     MuObject(nw4r::g3d::ResFile* modelSource, int animNode, int modelNode, nw4r::g3d::ResFile* textureSource, bool isByIndex, Heaps::HeapType heapType);
@@ -216,14 +225,339 @@ static inline u32 getRootNodeId(nw4r::g3d::ResMdl* mdl) {
     return node.GetID();
 }
 
+
+muObjProcessTask* muObjProcessTask::create(Heaps::HeapType type) {
+    muObjProcessTask* task = new (type) muObjProcessTask;
+    task->init();
+    return task;
+}
+
+void muObjProcessTask::init() {
+    m_objs = NULL;
+    unk2C_b1 = false;
+    m_count = 0;
+}
+
+
+void muObjProcessTask::processAnim() {
+    MuAnimRefData* ref;
+    MuAnimIdxData* idxData;
+    MuAnimNameData* nameData;
+    u32 i;
+    for (i = 0; i < m_count; i++) {
+        if (m_objs[i] != NULL) {
+            ref = m_objs[i]->m_unk18;
+            if (ref != NULL) {
+                if (ref->unk14 == 0) {
+                    if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetUpdateRate() > 0.0f) {
+                        const float& end = ref->m_endFrame;
+                        if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetFrame() >= end) {
+                            if (ref->m_loop == 1) {
+                                m_objs[i]->setFrameNode(ref->m_frame);
+                            } else {
+                                m_objs[i]->setFrameNode(ref->m_endFrame);
+                                m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+                            }
+                        }
+                    }
+                }
+                if (ref->unk14 == 2) {
+                    if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetUpdateRate() > 0.0f) {
+                        const float& end = ref->m_endFrame;
+                        if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetFrame() >= end) {
+                            if (ref->m_loop == 1) {
+                                m_objs[i]->setFrameMatCol(ref->m_frame);
+                            } else {
+                                m_objs[i]->setFrameMatCol(ref->m_endFrame);
+                                m_objs[i]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                            }
+                        }
+                    }
+                }
+                if (ref->unk14 == 6) {
+                    if (m_objs[i]->m_modelAnim->getUpdateRate() > 0.0f) {
+                        const float& end = ref->m_endFrame;
+                        if (m_objs[i]->m_modelAnim->getFrame() >= end) {
+                            if (ref->m_loop == 1) {
+                                m_objs[i]->setFrame(ref->m_frame);
+                            } else {
+                                m_objs[i]->setFrame(ref->m_endFrame);
+                                m_objs[i]->m_modelAnim->setUpdateRate(0.0f);
+                            }
+                        }
+                    }
+                }
+            } else {
+                idxData = m_objs[i]->m_animIdxData;
+                if (idxData != NULL) {
+                    if (idxData->m_flags & 1) {
+                        if (m_objs[i]->m_modelAnim->m_anmObjChrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjChrRes->GetUpdateRate() > 0.0f) {
+                            const float& end = idxData->m_endFrame;
+                            if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetFrame() >= end) {
+                                if (idxData->m_loop == 1) {
+                                    m_objs[i]->setFrameNode(idxData->m_frame);
+                                } else {
+                                    m_objs[i]->setFrameNode(idxData->m_endFrame);
+                                    m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+                                }
+                            }
+                        }
+                    }
+                    if (idxData->m_flags & 2) {
+                        if (m_objs[i]->m_modelAnim->m_anmObjVisRes != NULL && m_objs[i]->m_modelAnim->m_anmObjVisRes->GetUpdateRate() > 0.0f) {
+                            const float& end = idxData->m_endFrame;
+                            if (m_objs[i]->m_modelAnim->m_anmObjVisRes->GetFrame() >= end) {
+                                if (idxData->m_loop == 1) {
+                                    m_objs[i]->setFrameVisible(idxData->m_frame);
+                                } else {
+                                    m_objs[i]->setFrameVisible(idxData->m_endFrame);
+                                    m_objs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+                                }
+                            }
+                        }
+                    }
+                    if (idxData->m_flags & 4) {
+                        if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetUpdateRate() > 0.0f) {
+                            const float& end = idxData->m_endFrame;
+                            if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetFrame() >= end) {
+                                if (idxData->m_loop == 1) {
+                                    m_objs[i]->setFrameTex(idxData->m_frame);
+                                } else {
+                                    m_objs[i]->setFrameTex(idxData->m_endFrame);
+                                    m_objs[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+                                }
+                            }
+                        }
+                    }
+                    if (idxData->m_flags & 8) {
+                        if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetUpdateRate() > 0.0f) {
+                            const float& end = idxData->m_endFrame;
+                            if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetFrame() >= end) {
+                                if (idxData->m_loop == 1) {
+                                    m_objs[i]->setFrameTexSrt(idxData->m_frame);
+                                } else {
+                                    m_objs[i]->setFrameTexSrt(idxData->m_endFrame);
+                                    m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(0.0f);
+                                }
+                            }
+                        }
+                    }
+                    if (idxData->m_flags & 16) {
+                        if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetUpdateRate() > 0.0f) {
+                            const float& end = idxData->m_endFrame;
+                            if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetFrame() >= end) {
+                                if (idxData->m_loop == 1) {
+                                    m_objs[i]->setFrameMatCol(idxData->m_frame);
+                                } else {
+                                    m_objs[i]->setFrameMatCol(idxData->m_endFrame);
+                                    m_objs[i]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    nameData = m_objs[i]->m_animNameData;
+                    if (nameData != NULL) {
+                        if (nameData->m_flags & 1) {
+                            if (m_objs[i]->m_modelAnim->m_anmObjChrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjChrRes->GetUpdateRate() > 0.0f) {
+                                const float& end = nameData->m_endFrame;
+                                if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetFrame() >= end) {
+                                    if (nameData->m_loop == 1) {
+                                        m_objs[i]->setFrameNode(nameData->m_frame);
+                                    } else {
+                                        m_objs[i]->setFrameNode(nameData->m_endFrame);
+                                        m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+                                    }
+                                }
+                            }
+                        }
+                        if (nameData->m_flags & 2) {
+                            if (m_objs[i]->m_modelAnim->m_anmObjVisRes != NULL && m_objs[i]->m_modelAnim->m_anmObjVisRes->GetUpdateRate() > 0.0f) {
+                                const float& end = nameData->m_endFrame;
+                                if (m_objs[i]->m_modelAnim->m_anmObjVisRes->GetFrame() >= end) {
+                                    if (nameData->m_loop == 1) {
+                                        m_objs[i]->setFrameVisible(nameData->m_frame);
+                                    } else {
+                                        m_objs[i]->setFrameVisible(nameData->m_endFrame);
+                                        m_objs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+                                    }
+                                }
+                            }
+                        }
+                        if (nameData->m_flags & 4) {
+                            if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetUpdateRate() > 0.0f) {
+                                const float& end = nameData->m_endFrame;
+                                if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetFrame() >= end) {
+                                    if (nameData->m_loop == 1) {
+                                        m_objs[i]->setFrameTex(nameData->m_frame);
+                                    } else {
+                                        m_objs[i]->setFrameTex(nameData->m_endFrame);
+                                        m_objs[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+                                    }
+                                }
+                            }
+                        }
+                        if (nameData->m_flags & 8) {
+                            if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetUpdateRate() > 0.0f) {
+                                const float& end = nameData->m_endFrame;
+                                if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetFrame() >= end) {
+                                    if (nameData->m_loop == 1) {
+                                        m_objs[i]->setFrameTexSrt(nameData->m_frame);
+                                    } else {
+                                        m_objs[i]->setFrameTexSrt(nameData->m_endFrame);
+                                        m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(0.0f);
+                                    }
+                                }
+                            }
+                        }
+                        if (nameData->m_flags & 16) {
+                            if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetUpdateRate() > 0.0f) {
+                                const float& end = nameData->m_endFrame;
+                                if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetFrame() >= end) {
+                                    if (nameData->m_loop == 1) {
+                                        m_objs[i]->setFrameMatCol(nameData->m_frame);
+                                    } else {
+                                        m_objs[i]->setFrameMatCol(nameData->m_endFrame);
+                                        m_objs[i]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// TODO: clean up, give variables real names
+namespace jj_800B20B0 {
+extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
+extern "C" void ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(void*, int);
+extern "C" void ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
+extern "C" void ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
+struct Owner;
+struct Node { virtual ~Node(); Node* next; Owner* owner; };
+struct Model {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void set(int, int);
+    char pad[0xD0];
+    Node* head;
+};
+struct Owner { char pad[0x10]; Model* model; char pad2[0x40]; int heap; Node* node; };
+extern "C" void enableSkipMatrix__8MuObjectFb(Owner* self, int enabled) {
+    Model* current;
+    Model* model = self->model;
+    if (enabled != 0) {
+        if (self->node == 0) {
+            Node* node = (Node*)__nw__FUlQ25Heaps8HeapType(12, self->heap);
+            if (node != 0) {
+                Node* next = model->head;
+                *(void**)node = lbl_80455D18;
+                node->next = next;
+                node->owner = self;
+            }
+            model->head = node;
+            ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(model, 4);
+            if (self->node != node) {
+                delete self->node;
+                self->node = node;
+            }
+        }
+        ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 4);
+    } else {
+        ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 4);
+        current = self->model;
+        current->set(2, 0);
+        current->set(5, 0);
+    }
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_800B21C4 {
+extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
+extern "C" void ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(void*, int);
+extern "C" void ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
+extern "C" void ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
+
+
+struct Owner;
+
+struct Node {
+    virtual ~Node();
+    Node* next;
+    Owner* owner;
+};
+
+struct Model {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void set(int, int);
+
+    char pad[0xD0];
+    Node* head;
+};
+
+struct Owner {
+    char pad[0x10];
+    Model* model;
+    char pad2[0x40];
+    int heap;
+    Node* node;
+};
+
+extern "C" void enableSkipMaterial__8MuObjectFb(Owner* self, int enabled) {
+    Model* model = self->model;
+    if (enabled != 0) {
+        if (self->node == 0) {
+            Node* node = (Node*)__nw__FUlQ25Heaps8HeapType(12, self->heap);
+            if (node != 0) {
+                Node* next = model->head;
+                *(void**)node = lbl_80455D18;
+                node->next = next;
+                node->owner = self;
+            }
+            model->head = node;
+            ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(model, 4);
+            if (self->node != node) {
+                delete self->node;
+                self->node = node;
+            }
+        }
+        ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 2);
+    } else {
+        ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 2);
+        Model* current = self->model;
+        current->set(3, 0);
+    }
+}
+}
+
 void MuObject::calcMatrix() {
     nw4r::g3d::ScnMdl* scnMdl = getSceneModel();
     scnMdl->SetScnObjOption(2, 0);
     scnMdl->SetScnObjOption(5, 0);
 }
 
+MuObject* MuObject::copy(int drawPriority, int node, Heaps::HeapType heapType) {
+    return new (heapType) MuObject(NULL, drawPriority, node, this, NULL, heapType);
+}
+
+MuObject* MuObject::create(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, Heaps::HeapType type) {
+    return new (type) MuObject(modelSource, modelNode, drawPriority, textureSource, true, type);
+}
+
+MuObject* MuObject::create(nw4r::g3d::ResFile* modelSource, int modelNode, nw4r::g3d::ResFile* textureSource, int animNode, Heaps::HeapType type) {
+    return new (type) MuObject(modelSource, animNode, modelNode, textureSource, true, type);
+}
 MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, bool isByName, Heaps::HeapType heapType)
-    : m_flag(1), m_resFile(static_cast<void*>(NULL)), m_resMdl(NULL), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_unk18(NULL), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b) {
+    : m_flag(1), m_resFile(static_cast<void*>(NULL)), m_resMdl(NULL), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_unk18(NULL), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b), m_task(NULL) {
     nw4r::g3d::ScnMdl* scnMdl;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heapType);
     m_heapType = heapType;
@@ -264,7 +598,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int d
 }
 
 MuObject::MuObject(nw4r::g3d::ResFile* modelSource, int node, int drawPriority, nw4r::g3d::ResFile* textureSource, bool isByIndex, Heaps::HeapType heapType)
-    : m_flag(1), m_resFile(static_cast<void*>(NULL)), m_resMdl(NULL), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_unk18(NULL), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b) {
+    : m_flag(1), m_resFile(static_cast<void*>(NULL)), m_resMdl(NULL), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_unk18(NULL), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b), m_task(NULL) {
     nw4r::g3d::ScnMdl* scnMdl;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heapType);
     m_heapType = heapType;
@@ -338,7 +672,7 @@ static inline void destroyModelAnim(gfModelAnimation* anim) {
 }
 
 MuObject::MuObject(const char* path, int drawPriority, int node, MuObject* src, nw4r::g3d::ResFile* textureSource, Heaps::HeapType heapType)
-    : m_flag(1), m_resFile(static_cast<void*>(NULL)), m_resMdl(NULL), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_unk18(NULL), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff) {
+    : m_flag(1), m_resFile(static_cast<void*>(NULL)), m_resMdl(NULL), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_unk18(NULL), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_task(NULL) {
     m_heapType = heapType;
     if (src == NULL) {
         initFromFile(path, drawPriority, node, textureSource, heapType);
@@ -361,10 +695,12 @@ MuObject::~MuObject() {
         ((nw4r::g3d::G3dObj*)m_sceneModel)->Destroy();
         m_sceneModel = NULL;
     }
+    // the member sits at 0x58; the original tests its address before deleting the task
+    if (&m_task != NULL) {
+        delete m_task;
+    }
 }
 
-void MuObject::vfunc1() {
-}
 
 static inline void* readFileBuffer(const char* path, Heaps::HeapType heapType) {
     gfFileIOHandle handle;
@@ -425,27 +761,21 @@ void MuObject::initFromObject(MuObject* src, int drawPriority, int node, Heaps::
     anim->setFrame(0.0f);
 }
 
-MuObject* MuObject::create(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, Heaps::HeapType type) {
-    return new (type) MuObject(modelSource, modelNode, drawPriority, textureSource, true, type);
-}
 
-MuObject* MuObject::create(nw4r::g3d::ResFile* modelSource, int modelNode, nw4r::g3d::ResFile* textureSource, int animNode, Heaps::HeapType type) {
-    return new (type) MuObject(modelSource, animNode, modelNode, textureSource, true, type);
-}
+float muObjPlayPolicyOneTime(float frame, float end, float start);
 
-MuObject* MuObject::createAlt(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, Heaps::HeapType type) {
-    return new (type) MuObject(modelSource, modelNode, drawPriority, textureSource, false, type);
-}
-
-// The link maps of three modules list a clampf of their own.
-static inline float clampf(float value, float min, float max) {
-    float low = nw4r::math::FSelect(min - value, min, value);
-    return nw4r::math::FSelect(low - max, max, low);
-}
-
-// Frame policy used when a binding is replaced: clamp the frame into [start, end - epsilon].
-float muObjPlayPolicyOneTime(float frame, float end, float start) {
-    return clampf(frame, start, end - 1.0f);
+namespace nw4r {
+    namespace g3d {
+        // same as ogws/nw4r/g3d/g3d_anmobj.h; the table itself belongs to gf_model_animation
+        enum AnmPolicy { ANM_POLICY_ONETIME, ANM_POLICY_LOOP, ANM_POLICY_MAX };
+        f32 PlayPolicy_Onetime(f32 start, f32 end, f32 frame);
+        f32 PlayPolicy_Loop(f32 start, f32 end, f32 frame);
+        typedef f32 (*PlayPolicyFunc)(f32 start, f32 end, f32 frame);
+        inline PlayPolicyFunc GetAnmPlayPolicy(AnmPolicy policy) {
+            static PlayPolicyFunc policyTable[ANM_POLICY_MAX] = {PlayPolicy_Onetime, PlayPolicy_Loop};
+            return policyTable[policy];
+        }
+    }
 }
 
 static inline void setPolicy(void* obj, u32 policy) {
@@ -453,7 +783,7 @@ static inline void setPolicy(void* obj, u32 policy) {
     if (policy == 0) {
         fn = (void*)muObjPlayPolicyOneTime;
     } else {
-        fn = lbl_8059C648[policy];
+        fn = (void*)nw4r::g3d::GetAnmPlayPolicy((nw4r::g3d::AnmPolicy)policy);
     }
     *(void**)((u8*)obj + 0x28) = fn;
 }
@@ -568,67 +898,6 @@ static inline void setClrAnimIdx(u32 animId, nw4r::g3d::ResMdl model, gfModelAni
     }
 }
 
-static inline void bindNodeAnimImpl(MuObject* self, nw4r::g3d::ResAnmChr anim) {
-    self->m_modelAnim->unbindNodeAnim(self->m_sceneModel);
-    setChrAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
-    self->m_modelAnim->bindNodeAnim(self->m_sceneModel);
-    nw4r::g3d::AnmObjChrRes* o = self->m_modelAnim->m_anmObjChrRes;
-    setPolicy(o, o->m_anmChrFile->m_loopMode);
-    self->calcMatrix();
-}
-
-void MuObject::changeNodeAnimN(const char* animName) {
-    nw4r::g3d::ResAnmChr anim = m_resFile.GetResAnmChr(animName);
-    if (anim.IsValid()) {
-        bindNodeAnimImpl(this, anim);
-    }
-}
-
-bool MuObject::changeNodeAnimNIf(const char* animName) {
-    nw4r::g3d::ResAnmChr anim = m_resFile.GetResAnmChr(animName);
-    if (!anim.IsValid()) {
-        return false;
-    }
-    m_modelAnim->unbindNodeAnim(m_sceneModel);
-    setChrAnim(anim, m_modelAnim, m_resMdl, m_heapType);
-    m_modelAnim->bindNodeAnim(m_sceneModel);
-    nw4r::g3d::AnmObjChrRes* o = m_modelAnim->m_anmObjChrRes;
-    setPolicy(o, o->m_anmChrFile->m_loopMode);
-    calcMatrix();
-    return true;
-}
-
-static inline void bindVisAnimImpl(MuObject* self, nw4r::g3d::ResAnmVis anim) {
-    self->m_modelAnim->unbindVisibleAnim(self->m_sceneModel);
-    setVisAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
-    self->m_modelAnim->bindVisibleAnim(self->m_sceneModel);
-    nw4r::g3d::AnmObjVisRes* o = self->m_modelAnim->m_anmObjVisRes;
-    setPolicy(o, o->m_anmVisFile->m_loopMode);
-    self->calcMatrix();
-}
-
-void MuObject::changeVisAnimN(const char* animName) {
-    nw4r::g3d::ResAnmVis anim = m_resFile.GetResAnmVis(animName);
-    if (anim.IsValid()) {
-        bindVisAnimImpl(this, anim);
-    }
-}
-
-bool MuObject::changeVisAnimNIf(const char* animName) {
-    nw4r::g3d::ResAnmVis anim = m_resFile.GetResAnmVis(animName);
-    if (!anim.IsValid()) {
-        return false;
-    }
-    m_modelAnim->unbindVisibleAnim(m_sceneModel);
-    setVisAnim(anim, m_modelAnim, m_resMdl, m_heapType);
-    m_modelAnim->bindVisibleAnim(m_sceneModel);
-    nw4r::g3d::AnmObjVisRes* o = m_modelAnim->m_anmObjVisRes;
-    setPolicy(o, o->m_anmVisFile->m_loopMode);
-    calcMatrix();
-    return true;
-}
-
-
 static inline void changeNodeAnimIdx(MuObject* self, u32 index) {
     if (index < self->m_resFile.GetResAnmChrNumEntries()) {
         self->m_modelAnim->unbindNodeAnim(self->m_sceneModel);
@@ -673,6 +942,296 @@ static inline void changeClrAnimIdx(MuObject* self, u32 index) {
     }
 }
 
+static inline const char* ResMdl_GetName(nw4r::g3d::ResMdl& mdl) {
+    u8* data = (u8*)mdl.ptr();
+    u32 off = *(u32*)(data + 0x3c);
+    return off != 0 ? (const char*)(data + off) : NULL;
+}
+
+static inline void bindNodeAnimImpl(MuObject* self, nw4r::g3d::ResAnmChr anim) {
+    self->m_modelAnim->unbindNodeAnim(self->m_sceneModel);
+    setChrAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
+    self->m_modelAnim->bindNodeAnim(self->m_sceneModel);
+    nw4r::g3d::AnmObjChrRes* o = self->m_modelAnim->m_anmObjChrRes;
+    setPolicy(o, o->m_anmChrFile->m_loopMode);
+    self->calcMatrix();
+}
+
+static inline void bindVisAnimImpl(MuObject* self, nw4r::g3d::ResAnmVis anim) {
+    self->m_modelAnim->unbindVisibleAnim(self->m_sceneModel);
+    setVisAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
+    self->m_modelAnim->bindVisibleAnim(self->m_sceneModel);
+    nw4r::g3d::AnmObjVisRes* o = self->m_modelAnim->m_anmObjVisRes;
+    setPolicy(o, o->m_anmVisFile->m_loopMode);
+    self->calcMatrix();
+}
+
+static inline void bindTexPatAnimImpl(MuObject* self, nw4r::g3d::ResAnmTexPat anim) {
+    self->m_modelAnim->unbindTexAnim(self->m_sceneModel);
+    setTexPatAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
+    self->m_modelAnim->bindTexAnim(self->m_sceneModel);
+    nw4r::g3d::AnmObjTexPatRes* o = self->m_modelAnim->m_anmObjTexPatRes;
+    setPolicy(o, o->m_anmTexPatFile->m_loopMode);
+    self->m_sceneModel->SetScnObjOption(3, 0);
+}
+
+static inline void bindTexSrtAnimImpl(MuObject* self, nw4r::g3d::ResAnmTexSrt anim) {
+    self->m_modelAnim->unbindTexSrtAnim(self->m_sceneModel);
+    setTexSrtAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
+    self->m_modelAnim->bindTexSrtAnim(self->m_sceneModel);
+    nw4r::g3d::AnmObjTexSrtRes* o = self->m_modelAnim->m_anmObjTexSrtRes;
+    setPolicy(o, o->m_anmTexSrtFile->m_loopMode);
+    self->m_sceneModel->SetScnObjOption(3, 0);
+}
+
+static inline void bindClrAnimImpl(MuObject* self, nw4r::g3d::ResAnmClr anim) {
+    self->m_modelAnim->unbindMatColAnim(self->m_sceneModel);
+    setClrAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
+    self->m_modelAnim->bindMatColAnim(self->m_sceneModel);
+    nw4r::g3d::AnmObjMatClrRes* o = self->m_modelAnim->m_anmObjMatClrRes;
+    setPolicy(o, o->m_anmMatClrFile->m_loopMode);
+    self->m_sceneModel->SetScnObjOption(3, 0);
+}
+
+void MuObject::setAnimIdx(MuAnimIdxData* data, bool force) {
+    bool changed = false;
+    if (force) {
+        if (m_animIdxData != NULL) {
+            if (m_animIdxData->m_index != data->m_index) {
+                changed = true;
+            }
+        } else {
+            changed = true;
+        }
+    }
+    m_animIdxData = data;
+    if (m_animIdxData->m_flags & 1) {
+        if (m_modelAnim->m_anmObjChrRes != NULL) {
+            if (changed) {
+                changeNodeAnimIdx(this, data->m_index);
+            }
+            setFrameNode(data->m_frame);
+            m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+        }
+    }
+    if (m_animIdxData->m_flags & 2) {
+        if (m_modelAnim->m_anmObjVisRes != NULL) {
+            if (changed) {
+                changeVisAnimIdx(this, data->m_index);
+            }
+            setFrameVisible(data->m_frame);
+            m_modelAnim->m_anmObjVisRes->SetUpdateRate(1.0f);
+        }
+    }
+    if (m_animIdxData->m_flags & 4) {
+        if (m_modelAnim->m_anmObjTexPatRes != NULL) {
+            if (changed) {
+                changeTexPatAnim(data->m_index);
+            }
+            setFrameTex(data->m_frame);
+            m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(1.0f);
+        }
+    }
+    if (m_animIdxData->m_flags & 8) {
+        if (m_modelAnim->m_anmObjTexSrtRes != NULL) {
+            if (changed) {
+                changeTexSrtAnimIdx(this, data->m_index);
+            }
+            setFrameTexSrt(data->m_frame);
+            m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(1.0f);
+        }
+    }
+    if (m_animIdxData->m_flags & 16) {
+        if (m_modelAnim->m_anmObjMatClrRes != NULL) {
+            if (changed) {
+                changeClrAnimIdx(this, data->m_index);
+            }
+            setFrameMatCol(data->m_frame);
+            m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+        }
+    }
+}
+
+void MuObject::setAnimName(MuAnimNameData* data, bool force) {
+    const char* name;
+    bool changed = false;
+    if (force) {
+        if (m_animNameData != NULL) {
+            if (strcmp(m_animNameData->m_name, data->m_name) != 0) {
+                changed = true;
+            }
+        } else {
+            changed = true;
+        }
+    }
+    m_animNameData = data;
+    name = data->m_name;
+    {
+        bool valid = true;
+        if (m_animNameData->m_flags & 1) {
+            if (changed || m_modelAnim->m_anmObjChrRes == NULL) {
+                nw4r::g3d::ResAnmChr anim = m_resFile.GetResAnmChr(name);
+                if (!anim.IsValid()) {
+                    valid = false;
+                } else {
+                    bindNodeAnimImpl(this, anim);
+                    valid = true;
+                }
+            }
+            if (valid) {
+                setFrameNode(data->m_frame);
+                m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+            }
+        }
+    }
+    {
+        bool valid = true;
+        if (m_animNameData->m_flags & 2) {
+            if (changed || m_modelAnim->m_anmObjVisRes == NULL) {
+                nw4r::g3d::ResAnmVis anim = m_resFile.GetResAnmVis(name);
+                if (!anim.IsValid()) {
+                    valid = false;
+                } else {
+                    bindVisAnimImpl(this, anim);
+                    valid = true;
+                }
+            }
+            if (valid) {
+                setFrameVisible(data->m_frame);
+                m_modelAnim->m_anmObjVisRes->SetUpdateRate(1.0f);
+            }
+        }
+    }
+    {
+        bool valid = true;
+        if (m_animNameData->m_flags & 4) {
+            if (changed || m_modelAnim->m_anmObjTexPatRes == NULL) {
+                nw4r::g3d::ResAnmTexPat anim = m_resFile.GetResAnmTexPat(name);
+                if (!anim.IsValid()) {
+                    valid = false;
+                } else {
+                    bindTexPatAnimImpl(this, anim);
+                    valid = true;
+                }
+            }
+            if (valid) {
+                setFrameTex(data->m_frame);
+                m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(1.0f);
+            }
+        }
+    }
+    {
+        bool valid = true;
+        if (m_animNameData->m_flags & 8) {
+            if (changed || m_modelAnim->m_anmObjTexSrtRes == NULL) {
+                nw4r::g3d::ResAnmTexSrt anim = m_resFile.GetResAnmTexSrt(name);
+                if (!anim.IsValid()) {
+                    valid = false;
+                } else {
+                    bindTexSrtAnimImpl(this, anim);
+                    valid = true;
+                }
+            }
+            if (valid) {
+                setFrameTexSrt(data->m_frame);
+                m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(1.0f);
+            }
+        }
+    }
+    {
+        bool valid = true;
+        if (m_animNameData->m_flags & 16) {
+            if (changed || m_modelAnim->m_anmObjMatClrRes == NULL) {
+                nw4r::g3d::ResAnmClr anim = m_resFile.GetResAnmClr(name);
+                if (!anim.IsValid()) {
+                    valid = false;
+                } else {
+                    bindClrAnimImpl(this, anim);
+                    valid = true;
+                }
+            }
+            if (valid) {
+                setFrameMatCol(data->m_frame);
+                m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+            }
+        }
+    }
+}
+
+
+
+
+// The link maps of three modules list a clampf of their own.
+static inline float clampf(float value, float min, float max) {
+    float low = nw4r::math::FSelect(min - value, min, value);
+    return nw4r::math::FSelect(low - max, max, low);
+}
+
+// Frame policy used when a binding is replaced: clamp the frame into [start, end - epsilon].
+float muObjPlayPolicyOneTime(float frame, float end, float start) {
+    return clampf(frame, start, end - 1.0f);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+void MuObject::changeNodeAnimN(const char* animName) {
+    nw4r::g3d::ResAnmChr anim = m_resFile.GetResAnmChr(animName);
+    if (anim.IsValid()) {
+        bindNodeAnimImpl(this, anim);
+    }
+}
+
+bool MuObject::changeNodeAnimNIf(const char* animName) {
+    nw4r::g3d::ResAnmChr anim = m_resFile.GetResAnmChr(animName);
+    if (!anim.IsValid()) {
+        return false;
+    }
+    m_modelAnim->unbindNodeAnim(m_sceneModel);
+    setChrAnim(anim, m_modelAnim, m_resMdl, m_heapType);
+    m_modelAnim->bindNodeAnim(m_sceneModel);
+    nw4r::g3d::AnmObjChrRes* o = m_modelAnim->m_anmObjChrRes;
+    setPolicy(o, o->m_anmChrFile->m_loopMode);
+    calcMatrix();
+    return true;
+}
+
+
+void MuObject::changeVisAnimN(const char* animName) {
+    nw4r::g3d::ResAnmVis anim = m_resFile.GetResAnmVis(animName);
+    if (anim.IsValid()) {
+        bindVisAnimImpl(this, anim);
+    }
+}
+
+bool MuObject::changeVisAnimNIf(const char* animName) {
+    nw4r::g3d::ResAnmVis anim = m_resFile.GetResAnmVis(animName);
+    if (!anim.IsValid()) {
+        return false;
+    }
+    m_modelAnim->unbindVisibleAnim(m_sceneModel);
+    setVisAnim(anim, m_modelAnim, m_resMdl, m_heapType);
+    m_modelAnim->bindVisibleAnim(m_sceneModel);
+    nw4r::g3d::AnmObjVisRes* o = m_modelAnim->m_anmObjVisRes;
+    setPolicy(o, o->m_anmVisFile->m_loopMode);
+    calcMatrix();
+    return true;
+}
+
+
+
+
+
+
 void MuObject::changeTexPatAnim(u32 index) {
     if (index < m_resFile.GetResAnmTexPatNumEntries()) {
         m_modelAnim->unbindTexAnim(m_sceneModel);
@@ -684,14 +1243,6 @@ void MuObject::changeTexPatAnim(u32 index) {
     }
 }
 
-static inline void bindTexPatAnimImpl(MuObject* self, nw4r::g3d::ResAnmTexPat anim) {
-    self->m_modelAnim->unbindTexAnim(self->m_sceneModel);
-    setTexPatAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
-    self->m_modelAnim->bindTexAnim(self->m_sceneModel);
-    nw4r::g3d::AnmObjTexPatRes* o = self->m_modelAnim->m_anmObjTexPatRes;
-    setPolicy(o, o->m_anmTexPatFile->m_loopMode);
-    self->m_sceneModel->SetScnObjOption(3, 0);
-}
 
 void MuObject::changeTexPatAnimN(const char* animName) {
     nw4r::g3d::ResAnmTexPat anim = m_resFile.GetResAnmTexPat(animName);
@@ -714,14 +1265,6 @@ bool MuObject::changeTexPatAnimNIf(const char* animName) {
     return true;
 }
 
-static inline void bindTexSrtAnimImpl(MuObject* self, nw4r::g3d::ResAnmTexSrt anim) {
-    self->m_modelAnim->unbindTexSrtAnim(self->m_sceneModel);
-    setTexSrtAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
-    self->m_modelAnim->bindTexSrtAnim(self->m_sceneModel);
-    nw4r::g3d::AnmObjTexSrtRes* o = self->m_modelAnim->m_anmObjTexSrtRes;
-    setPolicy(o, o->m_anmTexSrtFile->m_loopMode);
-    self->m_sceneModel->SetScnObjOption(3, 0);
-}
 
 void MuObject::changeTexSrtAnimN(const char* animName) {
     nw4r::g3d::ResAnmTexSrt anim = m_resFile.GetResAnmTexSrt(animName);
@@ -744,14 +1287,6 @@ bool MuObject::changeTexSrtAnimNIf(const char* animName) {
     return true;
 }
 
-static inline void bindClrAnimImpl(MuObject* self, nw4r::g3d::ResAnmClr anim) {
-    self->m_modelAnim->unbindMatColAnim(self->m_sceneModel);
-    setClrAnim(anim, self->m_modelAnim, self->m_resMdl, self->m_heapType);
-    self->m_modelAnim->bindMatColAnim(self->m_sceneModel);
-    nw4r::g3d::AnmObjMatClrRes* o = self->m_modelAnim->m_anmObjMatClrRes;
-    setPolicy(o, o->m_anmMatClrFile->m_loopMode);
-    self->m_sceneModel->SetScnObjOption(3, 0);
-}
 
 void MuObject::changeClrAnimN(const char* animName) {
     nw4r::g3d::ResAnmClr anim = m_resFile.GetResAnmClr(animName);
@@ -811,6 +1346,47 @@ void MuObject::changeAnimN(const char* animName) {
         nw4r::g3d::ResAnmClr anim = m_resFile.GetResAnmClr(animName);
         if (anim.IsValid()) {
             bindClrAnimImpl(this, anim);
+        }
+    }
+}
+
+void MuObject::changeAnimN(int animId, u32 flags, bool play, bool reset) {
+    char name[0x40];
+    sprintf(name, lbl_8059DF20, ResMdl_GetName(m_resMdl), animId);
+    float rate = play ? 1.0f : 0.0f;
+    if (flags & 1) {
+        changeNodeAnimN(name);
+        m_modelAnim->m_anmObjChrRes->SetUpdateRate(rate);
+        if (reset) {
+            setFrameNode(0.0f);
+        }
+    }
+    if (flags & 2) {
+        changeVisAnimN(name);
+        m_modelAnim->m_anmObjVisRes->SetUpdateRate(rate);
+        if (reset) {
+            setFrameVisible(0.0f);
+        }
+    }
+    if (flags & 4) {
+        changeTexPatAnimN(name);
+        m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(rate);
+        if (reset) {
+            setFrameTex(0.0f);
+        }
+    }
+    if (flags & 8) {
+        changeTexSrtAnimN(name);
+        m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(rate);
+        if (reset) {
+            setFrameTexSrt(0.0f);
+        }
+    }
+    if (flags & 0x10) {
+        changeClrAnimN(name);
+        m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(rate);
+        if (reset) {
+            setFrameMatCol(0.0f);
         }
     }
 }
@@ -1032,26 +1608,25 @@ void MuObject::setTrans(Vec3f* __restrict trans) {
     calcMatrix();
 }
 
-void MuObject::getRect3D(Rect2D* rect, int nodeA, int nodeB) {
-    Vec3f a;
-    a = nwSMGetGlobalPosition(m_sceneModel, nodeA);
-    Vec3f b;
-    b = nwSMGetGlobalPosition(m_sceneModel, nodeB);
-    // MATCH-ONLY: the comma and the two locals settle the registers of the differences.
-    rect->m_left = nw4r::math::FSelect((0, a.m_x - b.m_x), b.m_x, a.m_x);
-    rect->m_right = nw4r::math::FSelect(a.m_x - b.m_x, a.m_x, b.m_x);
-    float ay = a.m_y;
-    float dy = b.m_y - ay;
-    rect->m_up = nw4r::math::FSelect(dy, b.m_y, ay);
-    rect->m_down = nw4r::math::FSelect(dy, ay, b.m_y);
-}
-
+static inline float mn(float x, float y) { return nw4r::math::FSelect(x - y, y, x); }
+static inline float mx(float x, float y) { return nw4r::math::FSelect(x - y, x, y); }
 void MuObject::getRect3D(Rect2D* rect, const char* nodeNameA, const char* nodeNameB) {
     nw4r::g3d::ResMdl mdl = m_sceneModel->m_resMdl;
     nw4r::g3d::ResNode nodeA = mdl.GetResNode(nodeNameA);
     nw4r::g3d::ResNode nodeB = mdl.GetResNode(nodeNameB);
     getRect3D(rect, nodeA.IsValid() ? nodeA->m_nodeIndex : 0, nodeB.IsValid() ? nodeB->m_nodeIndex : 0);
 }
+void MuObject::getRect3D(Rect2D* rect, int nodeA, int nodeB) {
+    Vec3f a;
+    a = nwSMGetGlobalPosition(m_sceneModel, nodeA);
+    Vec3f b;
+    b = nwSMGetGlobalPosition(m_sceneModel, nodeB);
+    rect->m_left = mn(a.m_x, b.m_x);
+    rect->m_right = mx(a.m_x, b.m_x);
+    rect->m_up = mx(b.m_y, a.m_y);
+    rect->m_down = mn(b.m_y, a.m_y);
+}
+
 
 nw4r::g3d::ResNode MuObject::getNode(const char* nodeName) {
     nw4r::g3d::ResMdl mdl = m_sceneModel->m_resMdl;
@@ -1186,41 +1761,6 @@ void MuObject::setScale(const char* nodeName, Vec3f* scale) {
     SetRotate__Q34nw4r3g3d7ResNodeFfff(&node, scale->m_x, scale->m_y, scale->m_z);
 }
 
-void MuObject::setFrameNode(float frame) {
-    if (frame != m_modelAnim->m_anmObjChrRes->GetFrame()) {
-        calcMatrix();
-    }
-    m_modelAnim->m_anmObjChrRes->SetFrame(frame);
-}
-
-void MuObject::setFrameVisible(float frame) {
-    if (frame != m_modelAnim->m_anmObjVisRes->GetFrame()) {
-        calcMatrix();
-    }
-    m_modelAnim->m_anmObjVisRes->SetFrame(frame);
-}
-
-void MuObject::setFrameTex(float frame) {
-    if (frame != m_modelAnim->m_anmObjTexPatRes->GetFrame()) {
-        m_sceneModel->SetScnObjOption(3, 0);
-    }
-    m_modelAnim->m_anmObjTexPatRes->SetFrame(frame);
-}
-
-void MuObject::setFrameTexSrt(float frame) {
-    if (frame != m_modelAnim->m_anmObjTexSrtRes->GetFrame()) {
-        m_sceneModel->SetScnObjOption(3, 0);
-    }
-    m_modelAnim->m_anmObjTexSrtRes->SetFrame(frame);
-}
-
-void MuObject::setFrameMatCol(float frame) {
-    if (frame != m_modelAnim->m_anmObjMatClrRes->GetFrame()) {
-        m_sceneModel->SetScnObjOption(3, 0);
-    }
-    m_modelAnim->m_anmObjMatClrRes->SetFrame(frame);
-}
-
 void MuObject::changeMaterialTex(const char* matName, GXTexObj* srcObj) {
     u32 matId = m_resMdl.GetResMat(matName)->m_id;
     nw4r::g3d::ScnMdl::CopiedMatAccess access(m_scnMdl, matId);
@@ -1235,16 +1775,6 @@ void MuObject::changeMaterialTex(const char* matName, GXTexObj* srcObj) {
     GXTexObj* obj = texObj.GetTexObj(GX_TEXMAP0);
     GXGetTexObjAll(srcObj, &image, &width, &height, &fmt, &wrapS, &wrapT, &mipmap);
     GXInitTexObj(obj, image, width, height, fmt, wrapS, wrapT, mipmap);
-}
-
-void MuObject::changeMaterialTex(const char* matName, void* image, u16 width, u16 height) {
-    nw4r::g3d::ResTexObj texObj(NULL);
-    u32 matId = m_resMdl.GetResMat(matName)->m_id;
-    nw4r::g3d::ScnMdl::CopiedMatAccess access(m_scnMdl, matId);
-    texObj = nw4r::g3d::ResTexObj(access.GetResTexObj(false));
-    GXTexObj* obj = texObj.GetTexObj(GX_TEXMAP0);
-    GXInitTexObj(obj, image, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, false);
-    GXLoadTexObj(obj, GX_TEXMAP0);
 }
 
 void MuObject::changeMaterialTex(const char* matName, int texIndex, nw4r::g3d::ResFile* texFile) {
@@ -1302,6 +1832,20 @@ void MuObject::changeMaterialTex(u32 matId, const char* texName, nw4r::g3d::ResF
     }
 }
 
+void MuObject::changeMaterialTex(const char* matName, void* image, u16 width, u16 height) {
+    nw4r::g3d::ResTexObj texObj(NULL);
+    u32 matId = m_resMdl.GetResMat(matName)->m_id;
+    nw4r::g3d::ScnMdl::CopiedMatAccess access(m_scnMdl, matId);
+    texObj = nw4r::g3d::ResTexObj(access.GetResTexObj(false));
+    GXTexObj* obj = texObj.GetTexObj(GX_TEXMAP0);
+    GXInitTexObj(obj, image, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, false);
+    GXLoadTexObj(obj, GX_TEXMAP0);
+}
+
+MuObject* MuObject::createAlt(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, Heaps::HeapType type) {
+    return new (type) MuObject(modelSource, modelNode, drawPriority, textureSource, false, type);
+}
+
 void MuObject::setFrame(float frame) {
     if (m_modelAnim->m_anmObjChrRes != NULL) {
         setFrameNode(frame);
@@ -1319,987 +1863,40 @@ void MuObject::setFrame(float frame) {
         setFrameMatCol(frame);
     }
 }
-
-void muObjProcessTask::processAnim() {
-    MuAnimRefData* ref;
-    MuAnimIdxData* idxData;
-    MuAnimNameData* nameData;
-    u32 i;
-    for (i = 0; i < m_count; i++) {
-        if (m_objs[i] != NULL) {
-            ref = m_objs[i]->m_unk18;
-            if (ref != NULL) {
-                if (ref->unk14 == 0) {
-                    if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetUpdateRate() > 0.0f) {
-                        const float& end = ref->m_endFrame;
-                        if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetFrame() >= end) {
-                            if (ref->m_loop == 1) {
-                                m_objs[i]->setFrameNode(ref->m_frame);
-                            } else {
-                                m_objs[i]->setFrameNode(ref->m_endFrame);
-                                m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-                            }
-                        }
-                    }
-                }
-                if (ref->unk14 == 2) {
-                    if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetUpdateRate() > 0.0f) {
-                        const float& end = ref->m_endFrame;
-                        if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetFrame() >= end) {
-                            if (ref->m_loop == 1) {
-                                m_objs[i]->setFrameMatCol(ref->m_frame);
-                            } else {
-                                m_objs[i]->setFrameMatCol(ref->m_endFrame);
-                                m_objs[i]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-                            }
-                        }
-                    }
-                }
-                if (ref->unk14 == 6) {
-                    if (m_objs[i]->m_modelAnim->getUpdateRate() > 0.0f) {
-                        const float& end = ref->m_endFrame;
-                        if (m_objs[i]->m_modelAnim->getFrame() >= end) {
-                            if (ref->m_loop == 1) {
-                                m_objs[i]->setFrame(ref->m_frame);
-                            } else {
-                                m_objs[i]->setFrame(ref->m_endFrame);
-                                m_objs[i]->m_modelAnim->setUpdateRate(0.0f);
-                            }
-                        }
-                    }
-                }
-            } else {
-                idxData = m_objs[i]->m_animIdxData;
-                if (idxData != NULL) {
-                    if (idxData->m_flags & 1) {
-                        if (m_objs[i]->m_modelAnim->m_anmObjChrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjChrRes->GetUpdateRate() > 0.0f) {
-                            const float& end = idxData->m_endFrame;
-                            if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetFrame() >= end) {
-                                if (idxData->m_loop == 1) {
-                                    m_objs[i]->setFrameNode(idxData->m_frame);
-                                } else {
-                                    m_objs[i]->setFrameNode(idxData->m_endFrame);
-                                    m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-                                }
-                            }
-                        }
-                    }
-                    if (idxData->m_flags & 2) {
-                        if (m_objs[i]->m_modelAnim->m_anmObjVisRes != NULL && m_objs[i]->m_modelAnim->m_anmObjVisRes->GetUpdateRate() > 0.0f) {
-                            const float& end = idxData->m_endFrame;
-                            if (m_objs[i]->m_modelAnim->m_anmObjVisRes->GetFrame() >= end) {
-                                if (idxData->m_loop == 1) {
-                                    m_objs[i]->setFrameVisible(idxData->m_frame);
-                                } else {
-                                    m_objs[i]->setFrameVisible(idxData->m_endFrame);
-                                    m_objs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-                                }
-                            }
-                        }
-                    }
-                    if (idxData->m_flags & 4) {
-                        if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetUpdateRate() > 0.0f) {
-                            const float& end = idxData->m_endFrame;
-                            if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetFrame() >= end) {
-                                if (idxData->m_loop == 1) {
-                                    m_objs[i]->setFrameTex(idxData->m_frame);
-                                } else {
-                                    m_objs[i]->setFrameTex(idxData->m_endFrame);
-                                    m_objs[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-                                }
-                            }
-                        }
-                    }
-                    if (idxData->m_flags & 8) {
-                        if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetUpdateRate() > 0.0f) {
-                            const float& end = idxData->m_endFrame;
-                            if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetFrame() >= end) {
-                                if (idxData->m_loop == 1) {
-                                    m_objs[i]->setFrameTexSrt(idxData->m_frame);
-                                } else {
-                                    m_objs[i]->setFrameTexSrt(idxData->m_endFrame);
-                                    m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(0.0f);
-                                }
-                            }
-                        }
-                    }
-                    if (idxData->m_flags & 16) {
-                        if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetUpdateRate() > 0.0f) {
-                            const float& end = idxData->m_endFrame;
-                            if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetFrame() >= end) {
-                                if (idxData->m_loop == 1) {
-                                    m_objs[i]->setFrameMatCol(idxData->m_frame);
-                                } else {
-                                    m_objs[i]->setFrameMatCol(idxData->m_endFrame);
-                                    m_objs[i]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    nameData = m_objs[i]->m_animNameData;
-                    if (nameData != NULL) {
-                        if (nameData->m_flags & 1) {
-                            if (m_objs[i]->m_modelAnim->m_anmObjChrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjChrRes->GetUpdateRate() > 0.0f) {
-                                const float& end = nameData->m_endFrame;
-                                if (m_objs[i]->m_modelAnim->m_anmObjChrRes->GetFrame() >= end) {
-                                    if (nameData->m_loop == 1) {
-                                        m_objs[i]->setFrameNode(nameData->m_frame);
-                                    } else {
-                                        m_objs[i]->setFrameNode(nameData->m_endFrame);
-                                        m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-                                    }
-                                }
-                            }
-                        }
-                        if (nameData->m_flags & 2) {
-                            if (m_objs[i]->m_modelAnim->m_anmObjVisRes != NULL && m_objs[i]->m_modelAnim->m_anmObjVisRes->GetUpdateRate() > 0.0f) {
-                                const float& end = nameData->m_endFrame;
-                                if (m_objs[i]->m_modelAnim->m_anmObjVisRes->GetFrame() >= end) {
-                                    if (nameData->m_loop == 1) {
-                                        m_objs[i]->setFrameVisible(nameData->m_frame);
-                                    } else {
-                                        m_objs[i]->setFrameVisible(nameData->m_endFrame);
-                                        m_objs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-                                    }
-                                }
-                            }
-                        }
-                        if (nameData->m_flags & 4) {
-                            if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetUpdateRate() > 0.0f) {
-                                const float& end = nameData->m_endFrame;
-                                if (m_objs[i]->m_modelAnim->m_anmObjTexPatRes->GetFrame() >= end) {
-                                    if (nameData->m_loop == 1) {
-                                        m_objs[i]->setFrameTex(nameData->m_frame);
-                                    } else {
-                                        m_objs[i]->setFrameTex(nameData->m_endFrame);
-                                        m_objs[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-                                    }
-                                }
-                            }
-                        }
-                        if (nameData->m_flags & 8) {
-                            if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes != NULL && m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetUpdateRate() > 0.0f) {
-                                const float& end = nameData->m_endFrame;
-                                if (m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->GetFrame() >= end) {
-                                    if (nameData->m_loop == 1) {
-                                        m_objs[i]->setFrameTexSrt(nameData->m_frame);
-                                    } else {
-                                        m_objs[i]->setFrameTexSrt(nameData->m_endFrame);
-                                        m_objs[i]->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(0.0f);
-                                    }
-                                }
-                            }
-                        }
-                        if (nameData->m_flags & 16) {
-                            if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes != NULL && m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetUpdateRate() > 0.0f) {
-                                const float& end = nameData->m_endFrame;
-                                if (m_objs[i]->m_modelAnim->m_anmObjMatClrRes->GetFrame() >= end) {
-                                    if (nameData->m_loop == 1) {
-                                        m_objs[i]->setFrameMatCol(nameData->m_frame);
-                                    } else {
-                                        m_objs[i]->setFrameMatCol(nameData->m_endFrame);
-                                        m_objs[i]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+void MuObject::setFrameNode(float frame) {
+    if (frame != m_modelAnim->m_anmObjChrRes->GetFrame()) {
+        calcMatrix();
     }
+    m_modelAnim->m_anmObjChrRes->SetFrame(frame);
 }
 
-static inline const char* ResMdl_GetName(nw4r::g3d::ResMdl& mdl) {
-    u8* data = (u8*)mdl.ptr();
-    u32 off = *(u32*)(data + 0x3c);
-    return off != 0 ? (const char*)(data + off) : NULL;
-}
-
-void MuObject::changeAnimN(int animId, u32 flags, bool play, bool reset) {
-    char name[0x40];
-    sprintf(name, lbl_8059DF20, ResMdl_GetName(m_resMdl), animId);
-    float rate = play ? 1.0f : 0.0f;
-    if (flags & 1) {
-        changeNodeAnimN(name);
-        m_modelAnim->m_anmObjChrRes->SetUpdateRate(rate);
-        if (reset) {
-            setFrameNode(0.0f);
-        }
+void MuObject::setFrameVisible(float frame) {
+    if (frame != m_modelAnim->m_anmObjVisRes->GetFrame()) {
+        calcMatrix();
     }
-    if (flags & 2) {
-        changeVisAnimN(name);
-        m_modelAnim->m_anmObjVisRes->SetUpdateRate(rate);
-        if (reset) {
-            setFrameVisible(0.0f);
-        }
+    m_modelAnim->m_anmObjVisRes->SetFrame(frame);
+}
+
+void MuObject::setFrameTex(float frame) {
+    if (frame != m_modelAnim->m_anmObjTexPatRes->GetFrame()) {
+        m_sceneModel->SetScnObjOption(3, 0);
     }
-    if (flags & 4) {
-        changeTexPatAnimN(name);
-        m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(rate);
-        if (reset) {
-            setFrameTex(0.0f);
-        }
+    m_modelAnim->m_anmObjTexPatRes->SetFrame(frame);
+}
+
+void MuObject::setFrameTexSrt(float frame) {
+    if (frame != m_modelAnim->m_anmObjTexSrtRes->GetFrame()) {
+        m_sceneModel->SetScnObjOption(3, 0);
     }
-    if (flags & 8) {
-        changeTexSrtAnimN(name);
-        m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(rate);
-        if (reset) {
-            setFrameTexSrt(0.0f);
-        }
+    m_modelAnim->m_anmObjTexSrtRes->SetFrame(frame);
+}
+
+void MuObject::setFrameMatCol(float frame) {
+    if (frame != m_modelAnim->m_anmObjMatClrRes->GetFrame()) {
+        m_sceneModel->SetScnObjOption(3, 0);
     }
-    if (flags & 0x10) {
-        changeClrAnimN(name);
-        m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(rate);
-        if (reset) {
-            setFrameMatCol(0.0f);
-        }
-    }
+    m_modelAnim->m_anmObjMatClrRes->SetFrame(frame);
 }
-
-void MuObject::setAnimIdx(MuAnimIdxData* data, bool force) {
-    bool changed = false;
-    if (force) {
-        if (m_animIdxData != NULL) {
-            if (m_animIdxData->m_index != data->m_index) {
-                changed = true;
-            }
-        } else {
-            changed = true;
-        }
-    }
-    m_animIdxData = data;
-    if (m_animIdxData->m_flags & 1) {
-        if (m_modelAnim->m_anmObjChrRes != NULL) {
-            if (changed) {
-                changeNodeAnimIdx(this, data->m_index);
-            }
-            setFrameNode(data->m_frame);
-            m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-        }
-    }
-    if (m_animIdxData->m_flags & 2) {
-        if (m_modelAnim->m_anmObjVisRes != NULL) {
-            if (changed) {
-                changeVisAnimIdx(this, data->m_index);
-            }
-            setFrameVisible(data->m_frame);
-            m_modelAnim->m_anmObjVisRes->SetUpdateRate(1.0f);
-        }
-    }
-    if (m_animIdxData->m_flags & 4) {
-        if (m_modelAnim->m_anmObjTexPatRes != NULL) {
-            if (changed) {
-                changeTexPatAnim(data->m_index);
-            }
-            setFrameTex(data->m_frame);
-            m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(1.0f);
-        }
-    }
-    if (m_animIdxData->m_flags & 8) {
-        if (m_modelAnim->m_anmObjTexSrtRes != NULL) {
-            if (changed) {
-                changeTexSrtAnimIdx(this, data->m_index);
-            }
-            setFrameTexSrt(data->m_frame);
-            m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(1.0f);
-        }
-    }
-    if (m_animIdxData->m_flags & 16) {
-        if (m_modelAnim->m_anmObjMatClrRes != NULL) {
-            if (changed) {
-                changeClrAnimIdx(this, data->m_index);
-            }
-            setFrameMatCol(data->m_frame);
-            m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
-        }
-    }
-}
-
-void MuObject::setAnimName(MuAnimNameData* data, bool force) {
-    const char* name;
-    bool changed = false;
-    if (force) {
-        if (m_animNameData != NULL) {
-            if (strcmp(m_animNameData->m_name, data->m_name) != 0) {
-                changed = true;
-            }
-        } else {
-            changed = true;
-        }
-    }
-    m_animNameData = data;
-    name = data->m_name;
-    {
-        bool valid = true;
-        if (m_animNameData->m_flags & 1) {
-            if (changed || m_modelAnim->m_anmObjChrRes == NULL) {
-                nw4r::g3d::ResAnmChr anim = m_resFile.GetResAnmChr(name);
-                if (!anim.IsValid()) {
-                    valid = false;
-                } else {
-                    bindNodeAnimImpl(this, anim);
-                    valid = true;
-                }
-            }
-            if (valid) {
-                setFrameNode(data->m_frame);
-                m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-            }
-        }
-    }
-    {
-        bool valid = true;
-        if (m_animNameData->m_flags & 2) {
-            if (changed || m_modelAnim->m_anmObjVisRes == NULL) {
-                nw4r::g3d::ResAnmVis anim = m_resFile.GetResAnmVis(name);
-                if (!anim.IsValid()) {
-                    valid = false;
-                } else {
-                    bindVisAnimImpl(this, anim);
-                    valid = true;
-                }
-            }
-            if (valid) {
-                setFrameVisible(data->m_frame);
-                m_modelAnim->m_anmObjVisRes->SetUpdateRate(1.0f);
-            }
-        }
-    }
-    {
-        bool valid = true;
-        if (m_animNameData->m_flags & 4) {
-            if (changed || m_modelAnim->m_anmObjTexPatRes == NULL) {
-                nw4r::g3d::ResAnmTexPat anim = m_resFile.GetResAnmTexPat(name);
-                if (!anim.IsValid()) {
-                    valid = false;
-                } else {
-                    bindTexPatAnimImpl(this, anim);
-                    valid = true;
-                }
-            }
-            if (valid) {
-                setFrameTex(data->m_frame);
-                m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(1.0f);
-            }
-        }
-    }
-    {
-        bool valid = true;
-        if (m_animNameData->m_flags & 8) {
-            if (changed || m_modelAnim->m_anmObjTexSrtRes == NULL) {
-                nw4r::g3d::ResAnmTexSrt anim = m_resFile.GetResAnmTexSrt(name);
-                if (!anim.IsValid()) {
-                    valid = false;
-                } else {
-                    bindTexSrtAnimImpl(this, anim);
-                    valid = true;
-                }
-            }
-            if (valid) {
-                setFrameTexSrt(data->m_frame);
-                m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(1.0f);
-            }
-        }
-    }
-    {
-        bool valid = true;
-        if (m_animNameData->m_flags & 16) {
-            if (changed || m_modelAnim->m_anmObjMatClrRes == NULL) {
-                nw4r::g3d::ResAnmClr anim = m_resFile.GetResAnmClr(name);
-                if (!anim.IsValid()) {
-                    valid = false;
-                } else {
-                    bindClrAnimImpl(this, anim);
-                    valid = true;
-                }
-            }
-            if (valid) {
-                setFrameMatCol(data->m_frame);
-                m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
-            }
-        }
-    }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800B85AC {
-extern "C" void fn_800B85AC(void) {}
-}
-
-namespace jj_800B092C {
-struct Obj {
-    u8 pad[0x2c];
-    u8 flags;
-    u8 pad2[0x40 - 0x2d];
-    u32 unk40;
-    u32 unk44;
-};
-
-extern "C" {
-void fn_800B092C(Obj* p) {
-    p->unk40 = 0;
-    p->flags &= ~2;
-    p->unk44 = 0;
-}
-}
-}
-
-namespace jj_800B803C {
-extern "C" {
-
-struct Obj {
-    virtual s32 v0();
-    virtual s32 v1();
-    virtual s32 v2();
-    virtual s32 v3();
-    virtual s32 v4();
-    virtual s32 v5();
-};
-
-struct Holder {
-    s32 pad0;
-    Obj* target;
-};
-
-// TODO: clean up, give variables real names
-s32 fn_800B803C(Holder* h) {
-    Obj* t = h->target;
-    if (t)
-        return t->v5();
-    return (s32)t;
-}
-
-}
-}
-
-namespace jj_800B805C {
-class A {
-public:
-    virtual void m0();
-    virtual void m1();
-    virtual void m2();
-    virtual void m3();
-    virtual void m4();
-};
-
-// TODO: clean up, give variables real names
-extern "C" void fn_800B805C(int* self) {
-    A* obj = *(A**)(self + 1);
-    if (!obj)
-        return;
-    obj->m4();
-}
-}
-
-namespace jj_800B858C {
-class Child {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-};
-
-class Parent {
-public:
-    char pad[4];
-    Child* m_child;
-};
-
-extern "C" {
-// TODO: clean up, give variables real names
-void fn_800B858C(Parent* p) {
-    if (p->m_child) {
-        p->m_child->v1();
-    }
-}
-}
-}
-
-namespace jj_800B8608 {
-// Release a heap allocation when requested, preserving its original pointer.
-extern "C" void __dl__FPv(void*);
-
-// TODO: clean up, give variables real names
-extern "C" void* fn_800B8608(void* arg0, int arg1) {
-    if (arg0 != 0 && arg1 > 0) {
-        __dl__FPv(arg0);
-    }
-    return arg0;
-}
-}
-
-namespace jj_800B85B0 {
-extern "C" {
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-}
-
-// TODO: clean up, give variables real names
-extern "C" void* fn_800B85B0(void* p, int n) {
-    if (p) {
-        __dt__6gfTaskFv(p, 0);
-        if (n > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-
-namespace jj_800B8350 {
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef int s32;
-typedef float f32;
-
-extern "C" f32 lbl_805A2200;
-
-struct G {
-    u8 p0[0x1C];
-    u16 h1c;
-    u8 p1[2];
-    s32 w20;
-};
-
-class VT {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual f32 v6();
-    virtual void v7();
-    virtual void v8();
-    virtual f32 v9();
-    u8 pad[0x28];
-    G* g;
-};
-
-class Iface {
-public:
-    virtual void i0();
-    virtual void i1();
-    virtual void i2();
-    virtual void i3();
-    virtual void i4();
-    virtual void i5();
-    virtual void i6(s32, s32);
-};
-
-struct C {
-    u8 p0[8];
-    VT* y;
-    VT* x;
-};
-
-struct B {
-    u8 p0[0x14];
-    C* c;
-};
-
-struct Obj {
-    u32 p0;
-    VT* a;
-    B* b;
-};
-
-extern "C" {
-// TODO: clean up, give variables real names
-void fn_800B8350(Obj* self, s32 arg1, Iface* arg2) {
-    C* c;
-    VT* z;
-    G* g;
-    s32 r0;
-
-    if (self->a != 0) {
-        self->a->v3();
-    }
-    if (arg1 == 4) {
-        c = self->b->c;
-        if (c == 0) {
-            r0 = 1;
-        } else {
-            z = c->x;
-            if (z == 0) {
-                r0 = 1;
-            } else {
-                g = z->g;
-                u16 h1;
-                if (g->w20 != 1 && ((h1 = g->h1c), 1) && z->v6() >= (f32)(h1 - 1)) {
-                    r0 = 1;
-                } else {
-                    r0 = 0;
-                }
-            }
-        }
-        s32 f1 = 1;
-        if (r0 == 0) {
-            if (lbl_805A2200 != self->b->c->x->v9()) {
-                f1 = 0;
-            }
-        }
-        c = self->b->c;
-        if (c == 0) {
-            r0 = 1;
-        } else {
-            z = c->y;
-            if (z == 0) {
-                r0 = 1;
-            } else {
-                g = z->g;
-                u16 h2;
-                if (g->w20 != 1 && ((h2 = g->h1c), 1) && z->v6() >= (f32)(h2 - 1)) {
-                    r0 = 1;
-                } else {
-                    r0 = 0;
-                }
-            }
-        }
-        s32 f2 = 1;
-        if (r0 == 0) {
-            if (lbl_805A2200 != self->b->c->y->v9()) {
-                f2 = 0;
-            }
-        }
-        arg2->i6(2, f1 && f2);
-        arg2->i6(5, f1);
-    }
-}
-}
-}
-
-namespace jj_800B807C {
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef int s32;
-typedef float f32;
-
-struct G {
-    u8 p0[0x1C];
-    u16 h1c;
-    u8 p1[2];
-    s32 w20;
-    s32 w24;
-    u8 p2[4];
-    u16 h2c;
-    u8 p3[6];
-    s32 w34;
-};
-
-class VT {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual f32 v6();
-    virtual void v7();
-    virtual void v8();
-    virtual f32 v9();
-    u8 pad[0x28];
-    G* g;
-};
-
-class Iface {
-public:
-    virtual void i0();
-    virtual void i1();
-    virtual void i2();
-    virtual void i3();
-    virtual void i4();
-    virtual void i5();
-    virtual void i6(s32, s32);
-};
-
-struct C {
-    u8 p0[0x10];
-    VT* z;
-    VT* d;
-    VT* f;
-};
-
-struct B {
-    u8 p0[0x14];
-    C* c;
-};
-
-struct Obj {
-    u32 p0;
-    VT* a;
-    B* b;
-};
-
-extern "C" {
-extern "C" f32 lbl_805A2200;
-
-// TODO: clean up, give variables real names
-void fn_800B807C(Obj* self, s32 arg1, Iface* arg2) {
-    s32 r0;
-    s32 flag;
-    u16 h;
-    C* c;
-    VT* z;
-    VT* d;
-    VT* f;
-    G* g;
-
-    if (self->a != 0) {
-        self->a->v2();
-    }
-    if (arg1 == 4) {
-        c = self->b->c;
-        if (c == 0) {
-            r0 = 1;
-        } else {
-            z = c->z;
-            if (z == 0) {
-                r0 = 1;
-            } else {
-                g = z->g;
-                if (g->w34 != 1 && ((h = g->h2c), 1) && z->v6() >= (f32)(h - 1)) {
-                    r0 = 1;
-                } else {
-                    r0 = 0;
-                }
-            }
-        }
-        flag = 1;
-        if (r0 == 0) {
-            if (lbl_805A2200 != self->b->c->z->v9()) {
-                flag = 0;
-            }
-        }
-        if (flag != 0) {
-            c = self->b->c;
-            if (c == 0) {
-                r0 = 1;
-            } else {
-                d = c->d;
-                if (d == 0) {
-                    r0 = 1;
-                } else {
-                    g = d->g;
-                    if (g->w24 != 1 && ((h = g->h1c), 1) && d->v6() >= (f32)(h - 1)) {
-                        r0 = 1;
-                    } else {
-                        r0 = 0;
-                    }
-                }
-            }
-            flag = 1;
-            if (r0 == 0) {
-                if (lbl_805A2200 != self->b->c->d->v9()) {
-                    flag = 0;
-                }
-            }
-        }
-        if (flag != 0) {
-            c = self->b->c;
-            if (c == 0) {
-                r0 = 1;
-            } else {
-                f = c->f;
-                if (f == 0) {
-                    r0 = 1;
-                } else {
-                    g = f->g;
-                    if (g->w20 != 1 && ((h = g->h1c), 1) && f->v6() >= (f32)(h - 1)) {
-                        r0 = 1;
-                    } else {
-                        r0 = 0;
-                    }
-                }
-            }
-            flag = 1;
-            if (r0 == 0) {
-                if (lbl_805A2200 != self->b->c->f->v9()) {
-                    flag = 0;
-                }
-            }
-        }
-        arg2->i6(3, flag);
-    }
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800B08A8 {
-
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
-extern "C" s8 lbl_8059DF40;
-extern "C" char lbl_80455D8C[];
-
-struct TBase {
-    char pad0[0x2C];
-    u8 unk2C;
-    char pad2D[0xF];
-};
-
-struct TTask : public TBase {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-};
-
-extern "C" TTask* create__16muObjProcessTaskFQ25Heaps8HeapType(int arg0) {
-    TTask* task = (TTask*)__nw__FUlQ25Heaps8HeapType(0x48, arg0);
-    if (task) {
-        __ct__6gfTaskFPCcQ26gfTask8Categoryiib(task, (const char*)&lbl_8059DF40, 8, 0xF, 8, true);
-        *(char**)((char*)task + 0x3C) = lbl_80455D8C;
-        task->unk2C &= ~2;
-    }
-    task->v21();
-    return task;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800B20B0 {
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(void*, int);
-extern "C" void ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
-extern "C" void ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
-extern "C" int lbl_80455D18[8];
-struct Owner;
-struct Node { virtual ~Node(); Node* next; Owner* owner; };
-struct Model {
-    virtual void v0(); virtual void v1(); virtual void v2();
-    virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void set(int, int);
-    char pad[0xD0];
-    Node* head;
-};
-struct Owner { char pad[0x10]; Model* model; char pad2[0x40]; int heap; Node* node; };
-extern "C" void enableSkipMatrix__8MuObjectFb(Owner* self, int enabled) {
-    Model* current;
-    Model* model = self->model;
-    if (enabled != 0) {
-        if (self->node == 0) {
-            Node* node = (Node*)__nw__FUlQ25Heaps8HeapType(12, self->heap);
-            if (node != 0) {
-                Node* next = model->head;
-                *(void**)node = lbl_80455D18;
-                node->next = next;
-                node->owner = self;
-            }
-            model->head = node;
-            ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(model, 4);
-            if (self->node != node) {
-                delete self->node;
-                self->node = node;
-            }
-        }
-        ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 4);
-    } else {
-        ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 4);
-        current = self->model;
-        current->set(2, 0);
-        current->set(5, 0);
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800B21C4 {
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(void*, int);
-extern "C" void ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
-extern "C" void ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(void*, int);
-
-extern "C" int lbl_80455D18[8];
-
-struct Owner;
-
-struct Node {
-    virtual ~Node();
-    Node* next;
-    Owner* owner;
-};
-
-struct Model {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void set(int, int);
-
-    char pad[0xD0];
-    Node* head;
-};
-
-struct Owner {
-    char pad[0x10];
-    Model* model;
-    char pad2[0x40];
-    int heap;
-    Node* node;
-};
-
-extern "C" void enableSkipMaterial__8MuObjectFb(Owner* self, int enabled) {
-    Model* model = self->model;
-    if (enabled != 0) {
-        if (self->node == 0) {
-            Node* node = (Node*)__nw__FUlQ25Heaps8HeapType(12, self->heap);
-            if (node != 0) {
-                Node* next = model->head;
-                *(void**)node = lbl_80455D18;
-                node->next = next;
-                node->owner = self;
-            }
-            model->head = node;
-            ScnObj_EnableCallbackExecOp__FPQ34nw4r3g3d6ScnObjUl(model, 4);
-            if (self->node != node) {
-                delete self->node;
-                self->node = node;
-            }
-        }
-        ScnObj_EnableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 2);
-    } else {
-        ScnObj_DisableCallbackTiming__FPQ34nw4r3g3d6ScnObjUl(model, 2);
-        Model* current = self->model;
-        current->set(3, 0);
-    }
-}
-}
-
-MuObject* MuObject::copy(int drawPriority, int node, Heaps::HeapType heapType) {
-    return new (heapType) MuObject(NULL, drawPriority, node, this, NULL, heapType);
-}
-
 // TODO: clean up, give variables real names
 namespace jj_800B7AA4 {
 class Object_vptr_0 {
@@ -2462,3 +2059,380 @@ extern "C" void setUpdateRateFlg__8MuObjectFfUc(ModelOwner* self, u32 flags, flo
 }
 }
 
+namespace jj_800B803C {
+extern "C" {
+
+struct Obj {
+    virtual s32 v0();
+    virtual s32 v1();
+    virtual s32 v2();
+    virtual s32 v3();
+    virtual s32 v4();
+    virtual s32 v5();
+};
+
+struct Holder {
+    s32 pad0;
+    Obj* target;
+};
+
+// TODO: clean up, give variables real names
+s32 fn_800B803C(Holder* h) {
+    Obj* t = h->target;
+    if (t)
+        return t->v5();
+    return (s32)t;
+}
+
+}
+}
+
+namespace jj_800B805C {
+class A {
+public:
+    virtual void m0();
+    virtual void m1();
+    virtual void m2();
+    virtual void m3();
+    virtual void m4();
+};
+
+// TODO: clean up, give variables real names
+extern "C" void fn_800B805C(int* self) {
+    A* obj = *(A**)(self + 1);
+    if (!obj)
+        return;
+    obj->m4();
+}
+}
+
+namespace jj_800B807C {
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef float f32;
+
+struct G {
+    u8 p0[0x1C];
+    u16 h1c;
+    u8 p1[2];
+    s32 w20;
+    s32 w24;
+    u8 p2[4];
+    u16 h2c;
+    u8 p3[6];
+    s32 w34;
+};
+
+class VT {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual f32 v6();
+    virtual void v7();
+    virtual void v8();
+    virtual f32 v9();
+    u8 pad[0x28];
+    G* g;
+};
+
+class Iface {
+public:
+    virtual void i0();
+    virtual void i1();
+    virtual void i2();
+    virtual void i3();
+    virtual void i4();
+    virtual void i5();
+    virtual void i6(s32, s32);
+};
+
+struct C {
+    u8 p0[0x10];
+    VT* z;
+    VT* d;
+    VT* f;
+};
+
+struct B {
+    u8 p0[0x14];
+    C* c;
+};
+
+struct Obj {
+    u32 p0;
+    VT* a;
+    B* b;
+};
+
+extern "C" {
+extern "C" f32 lbl_805A2200;
+
+// TODO: clean up, give variables real names
+void fn_800B807C(Obj* self, s32 arg1, Iface* arg2) {
+    s32 r0;
+    s32 flag;
+    u16 h;
+    C* c;
+    VT* z;
+    VT* d;
+    VT* f;
+    G* g;
+
+    if (self->a != 0) {
+        self->a->v2();
+    }
+    if (arg1 == 4) {
+        c = self->b->c;
+        if (c == 0) {
+            r0 = 1;
+        } else {
+            z = c->z;
+            if (z == 0) {
+                r0 = 1;
+            } else {
+                g = z->g;
+                if (g->w34 != 1 && ((h = g->h2c), 1) && z->v6() >= (f32)(h - 1)) {
+                    r0 = 1;
+                } else {
+                    r0 = 0;
+                }
+            }
+        }
+        flag = 1;
+        if (r0 == 0) {
+            if (0.0f != self->b->c->z->v9()) {
+                flag = 0;
+            }
+        }
+        if (flag != 0) {
+            c = self->b->c;
+            if (c == 0) {
+                r0 = 1;
+            } else {
+                d = c->d;
+                if (d == 0) {
+                    r0 = 1;
+                } else {
+                    g = d->g;
+                    if (g->w24 != 1 && ((h = g->h1c), 1) && d->v6() >= (f32)(h - 1)) {
+                        r0 = 1;
+                    } else {
+                        r0 = 0;
+                    }
+                }
+            }
+            flag = 1;
+            if (r0 == 0) {
+                if (0.0f != self->b->c->d->v9()) {
+                    flag = 0;
+                }
+            }
+        }
+        if (flag != 0) {
+            c = self->b->c;
+            if (c == 0) {
+                r0 = 1;
+            } else {
+                f = c->f;
+                if (f == 0) {
+                    r0 = 1;
+                } else {
+                    g = f->g;
+                    if (g->w20 != 1 && ((h = g->h1c), 1) && f->v6() >= (f32)(h - 1)) {
+                        r0 = 1;
+                    } else {
+                        r0 = 0;
+                    }
+                }
+            }
+            flag = 1;
+            if (r0 == 0) {
+                if (0.0f != self->b->c->f->v9()) {
+                    flag = 0;
+                }
+            }
+        }
+        arg2->i6(3, flag);
+    }
+}
+}
+}
+
+namespace jj_800B8350 {
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef float f32;
+
+extern "C" f32 lbl_805A2200;
+
+struct G {
+    u8 p0[0x1C];
+    u16 h1c;
+    u8 p1[2];
+    s32 w20;
+};
+
+class VT {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual f32 v6();
+    virtual void v7();
+    virtual void v8();
+    virtual f32 v9();
+    u8 pad[0x28];
+    G* g;
+};
+
+class Iface {
+public:
+    virtual void i0();
+    virtual void i1();
+    virtual void i2();
+    virtual void i3();
+    virtual void i4();
+    virtual void i5();
+    virtual void i6(s32, s32);
+};
+
+struct C {
+    u8 p0[8];
+    VT* y;
+    VT* x;
+};
+
+struct B {
+    u8 p0[0x14];
+    C* c;
+};
+
+struct Obj {
+    u32 p0;
+    VT* a;
+    B* b;
+};
+
+extern "C" {
+// TODO: clean up, give variables real names
+void fn_800B8350(Obj* self, s32 arg1, Iface* arg2) {
+    C* c;
+    VT* z;
+    G* g;
+    s32 r0;
+
+    if (self->a != 0) {
+        self->a->v3();
+    }
+    if (arg1 == 4) {
+        c = self->b->c;
+        if (c == 0) {
+            r0 = 1;
+        } else {
+            z = c->x;
+            if (z == 0) {
+                r0 = 1;
+            } else {
+                g = z->g;
+                u16 h1;
+                if (g->w20 != 1 && ((h1 = g->h1c), 1) && z->v6() >= (f32)(h1 - 1)) {
+                    r0 = 1;
+                } else {
+                    r0 = 0;
+                }
+            }
+        }
+        s32 f1 = 1;
+        if (r0 == 0) {
+            if (0.0f != self->b->c->x->v9()) {
+                f1 = 0;
+            }
+        }
+        c = self->b->c;
+        if (c == 0) {
+            r0 = 1;
+        } else {
+            z = c->y;
+            if (z == 0) {
+                r0 = 1;
+            } else {
+                g = z->g;
+                u16 h2;
+                if (g->w20 != 1 && ((h2 = g->h1c), 1) && z->v6() >= (f32)(h2 - 1)) {
+                    r0 = 1;
+                } else {
+                    r0 = 0;
+                }
+            }
+        }
+        s32 f2 = 1;
+        if (r0 == 0) {
+            if (0.0f != self->b->c->y->v9()) {
+                f2 = 0;
+            }
+        }
+        arg2->i6(2, f1 && f2);
+        arg2->i6(5, f1);
+    }
+}
+}
+}
+
+namespace jj_800B858C {
+class Child {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+};
+
+class Parent {
+public:
+    char pad[4];
+    Child* m_child;
+};
+
+extern "C" {
+// TODO: clean up, give variables real names
+void fn_800B858C(Parent* p) {
+    if (p->m_child) {
+        p->m_child->v1();
+    }
+}
+}
+}
+
+void MuObject::vfunc1() {
+}
+
+muObjProcessTask::~muObjProcessTask() {
+}
+
+namespace jj_800B8608 {
+// HYPOTHESIS: the shared copy of the destructor of muMenuController: the only unnamed empty destructor of the main.dol,
+// and units that hold a controller match with one but have no copy of their own.
+// Release a heap allocation when requested, preserving its original pointer.
+extern "C" void __dl__FPv(void*);
+
+// TODO: clean up, give variables real names
+extern "C" void* __dt__16muMenuControllerFv(void* arg0, int arg1) {
+    if (arg0 != 0 && arg1 > 0) {
+        __dl__FPv(arg0);
+    }
+    return arg0;
+}
+}

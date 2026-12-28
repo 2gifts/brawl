@@ -33,7 +33,7 @@ wnPikachuThunderJolt2::wnPikachuThunderJolt2(s32 articleId, const wnArticleBuild
         wnModuleAccesserBuildData(10, data, info.getHeapModule()->getInstanceHeap(),
             info.getHeapModule()->getNWModelInstanceHeap(), info.getHeapModule()->getNWMotionInstanceHeap(),
             static_cast<u8>(data->m_resGroupNo), -1, &g_soParamAccesserNull, 0, 0, 0, 0, 0, 0, 0)),
-    m_param(data->m_param), m_uniqRegular(data->m_param) {
+    m_param(data->m_param), m_uniqRegular(*data->m_param) {
     soStatusUniqProcess* uniqProcs[1];
     uniqProcs[0] = &m_uniqRegular;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 1);

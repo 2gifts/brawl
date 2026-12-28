@@ -226,24 +226,29 @@ void MenuRoot::processUpdate() {
 }
 
 // HYPOTHESIS: MenuRoot::overwriteVisibility() (map name; kept fn_ while its register allocation differs).
+static inline void hideNodes(MuObject* object) {
+    u32 count = object->m_resMdl.GetResNodeNumEntries();
+    for (u32 j = 0; j < count; j++) {
+        nw4r::g3d::ScnMdl::CopiedVisAccess access(object->m_scnMdl, j);
+        access.SetVisibility(false);
+    }
+}
+static inline void hideNode(MenuRoot::OverwriteNode* node) {
+    nw4r::g3d::ScnMdl::CopiedVisAccess access(node->m_object->m_scnMdl, node->m_index);
+    access.SetVisibility(false);
+}
 extern "C" void fn_800B04AC(MenuRoot* root) {
-    u32 j;
     if (root->m_objects != NULL) {
         for (u32 i = 0; i < root->m_objectCount; i++) {
             MuObject* object = root->m_objects[i];
             if (object != NULL && !object->m_flag) {
-                u32 count = object->m_resMdl.GetResNodeNumEntries();
-                for (j = 0; j < count; j++) {
-                    nw4r::g3d::ScnMdl::CopiedVisAccess access(object->m_scnMdl, j);
-                    access.SetVisibility(false);
-                }
+                hideNodes(object);
             }
         }
     }
     for (MenuRoot::OverwriteNode* node = root->m_visibilityList; node != NULL; node = node->m_next) {
         if (node->m_value == 0) {
-            nw4r::g3d::ScnMdl::CopiedVisAccess access(node->m_object->m_scnMdl, node->m_index);
-            access.SetVisibility(false);
+            hideNode(node);
         }
     }
 }

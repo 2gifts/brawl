@@ -166,13 +166,13 @@ public:
     virtual bool isCombi();
     virtual bool isVs();
     virtual bool isVsEnd();
-    virtual void setReadyGo(bool readyGo);
-    virtual void setRePlay(bool rePlay);
+    virtual void setReadyGo(bool readyGo) { m_readyGo = readyGo; }
+    virtual void setRePlay(bool rePlay) { m_rePlay = rePlay; }
     virtual float getScore();
     virtual u32 getScoreU32();
-    virtual void setScoreBest(u8 index, float score);
-    virtual void setScoreBestCombi(float score);
-    virtual void setItemSandBag(BaseItem* sandBag);
+    virtual void setScoreBest(u8 index, float score) { m_scoreBest[index] = score; }
+    virtual void setScoreBestCombi(float score) { m_scoreBestCombi = score; }
+    virtual void setItemSandBag(BaseItem* sandBag) { m_sandBag = sandBag; }
     virtual void entryFigure(u32 instanceId, int itemKind, int variation);
     virtual void interpolateSub(Vec3f* out, stHomerunKey3* key);
     virtual void interpolateSub1(float* out, stHomerunKey1* key);

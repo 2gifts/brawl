@@ -1,3 +1,4 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
@@ -7,12 +8,14 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
+// The rule of the last title demo fight (-1 before the first one); the head of the unit's .data.
+int lbl_1_data_6D60 = -1;
+
+extern "C" void fn_1_2268C(void*);
 
 sqTitle* sqTitle::create() {
     return new (Heaps::GlobalMode) sqTitle("sqTitle");
 }
-
-void sqTitle::exit() { }
 
 // TODO: clean up, give variables real names
 namespace jj_22134 {
@@ -36,16 +39,22 @@ struct SceneManager {
 };
 
 extern "C" {
-    unsigned long OSGetTick();
     void srandi__Fl(long);
     void initSelCharData__10GameGlobalFv(void*);
     SceneManager* getInstance__14gfSceneManagerFv();
     extern void* g_GameGlobal;
     extern Application* g_gfApplication;
-    void fn_1_22134(Scene* self);
+}
 }
 
-void fn_1_22134(Scene* self) {
+void sqTitle::start() {
+    using jj_22134::Scene;
+    using jj_22134::srandi__Fl;
+    using jj_22134::initSelCharData__10GameGlobalFv;
+    using jj_22134::getInstance__14gfSceneManagerFv;
+    using jj_22134::g_GameGlobal;
+    using jj_22134::g_gfApplication;
+    Scene* self = (Scene*)this;
     self->state = 2;
     self->value = 0;
     srandi__Fl(OSGetTick());
@@ -62,7 +71,6 @@ void fn_1_22134(Scene* self) {
         break;
     }
 }
-}
 
 // TODO: clean up, give variables real names
 namespace jj_221D0 {
@@ -76,11 +84,7 @@ struct LMgr {
 
 extern "C" {
 void* getInstance__14gfSceneManagerFv();
-void setNextScene__14gfSceneManagerFv(void* mgr, const char* name, int arg);
-void setNextSequence__14gfSceneManagerFv(void* mgr, const char* name, int arg);
-void fn_1_2268C(void*);
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
-extern const char lbl_1_data_6D60[];
 extern LMgr* g_stLoaderManager;
 extern void** g_GameGlobal;
 extern char* g_gfApplication;
@@ -90,130 +94,136 @@ extern char* g_gfApplication;
 #define SETALL() do { SETF(0); SETF(1); SETF(2); SETF(3); } while (0)
 #define CLRALL() do { CLRF(0); CLRF(1); CLRF(2); CLRF(3); } while (0)
 
-void fn_1_221D0(char* self) {
-    const char* str = lbl_1_data_6D60;
+}
+}
+
+void sqTitle::setNext() {
+    using namespace jj_221D0;
+    using jj_221D0::g_GameGlobal;
+    using jj_221D0::g_gfApplication;
+    using jj_221D0::g_stLoaderManager;
     char* mgr = (char*)getInstance__14gfSceneManagerFv();
     int cont = 1;
     while (cont) {
         cont = 0;
-        switch (*(unsigned int*)(self + 8)) {
+        switch (*(unsigned int*)(((char*)this) + 8)) {
         default:
-            *(int*)(self + 8) = 2;
-            *(int*)(self + 0x14) = 1;
+            *(int*)(((char*)this) + 8) = 2;
+            *(int*)(((char*)this) + 0x14) = 1;
         case 0:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x10, *(unsigned char*)(self + 0x10));
-            *(int*)(self + 8) = 1;
+            ((gfSceneManager*)mgr)->setNextScene("scMemoryChange", *(unsigned char*)(((char*)this) + 0x10));
+            *(int*)(((char*)this) + 8) = 1;
             break;
         case 1:
             cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 0xC);
+            *(int*)(((char*)this) + 8) = *(int*)(((char*)this) + 0xC);
             break;
         case 2:
-            *(int*)(self + 8) = 0;
+            *(int*)(((char*)this) + 8) = 0;
             cont = 1;
-            *(int*)(self + 0xC) = 3;
-            *(unsigned char*)(self + 0x10) = 0xD;
+            *(int*)(((char*)this) + 0xC) = 3;
+            *(unsigned char*)(((char*)this) + 0x10) = 0xD;
             break;
         case 3:
-            fn_1_2268C(self);
+            fn_1_2268C(((char*)this));
             SETALL();
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x20, *(int*)(self + 0x14));
-            *(int*)(self + 8) = 4;
+            ((gfSceneManager*)mgr)->setNextScene("scTitle", *(int*)(((char*)this) + 0x14));
+            *(int*)(((char*)this) + 8) = 4;
             break;
         case 4:
             switch (*(int*)(mgr + 0x284)) {
             case 0:
-                *(int*)(self + 0xC) = 0xC;
-                *(unsigned char*)(self + 0x10) = 2;
+                *(int*)(((char*)this) + 0xC) = 0xC;
+                *(unsigned char*)(((char*)this) + 0x10) = 2;
                 gmInitGlobalModeMelee__FP17gmGlobalModeMelee(g_GameGlobal[2]);
                 break;
             case 1:
-                switch (*(int*)(self + 0x18)) {
+                switch (*(int*)(((char*)this) + 0x18)) {
                 case 0:
-                    *(int*)(self + 0xC) = 5;
-                    *(int*)(self + 0x18) = *(int*)(self + 0x18) + 1;
+                    *(int*)(((char*)this) + 0xC) = 5;
+                    *(int*)(((char*)this) + 0x18) = *(int*)(((char*)this) + 0x18) + 1;
                     break;
                 case 1:
-                    *(int*)(self + 0xC) = 7;
-                    *(int*)(self + 0x18) = 0;
+                    *(int*)(((char*)this) + 0xC) = 7;
+                    *(int*)(((char*)this) + 0x18) = 0;
                     break;
                 }
-                *(unsigned char*)(self + 0x10) = 0xD;
+                *(unsigned char*)(((char*)this) + 0x10) = 0xD;
                 break;
             }
-            *(int*)(self + 8) = 0;
+            *(int*)(((char*)this) + 8) = 0;
             cont = 1;
             CLRALL();
             break;
         case 5:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x28, 1);
-            *(int*)(self + 8) = 6;
+            ((gfSceneManager*)mgr)->setNextScene("scStrap", 1);
+            *(int*)(((char*)this) + 8) = 6;
             break;
         case 6:
             switch (*(int*)(mgr + 0x284)) {
             default:
-                *(int*)(self + 8) = 9;
+                *(int*)(((char*)this) + 8) = 9;
                 break;
             case 0:
-                *(int*)(self + 8) = 0xC;
+                *(int*)(((char*)this) + 8) = 0xC;
                 break;
             case 1:
-                *(int*)(self + 8) = 2;
-                *(int*)(self + 0x14) = 1;
+                *(int*)(((char*)this) + 8) = 2;
+                *(int*)(((char*)this) + 0x14) = 1;
                 break;
             }
             cont = 1;
             break;
         case 7:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x30, 0);
-            *(int*)(self + 8) = 8;
+            ((gfSceneManager*)mgr)->setNextScene("scHowToPlay", 0);
+            *(int*)(((char*)this) + 8) = 8;
             break;
         case 8:
             switch (*(int*)(mgr + 0x284)) {
             default:
-                *(int*)(self + 8) = 9;
+                *(int*)(((char*)this) + 8) = 9;
                 break;
             case 0:
-                *(int*)(self + 8) = 0xC;
+                *(int*)(((char*)this) + 8) = 0xC;
                 break;
             case 1:
-                *(int*)(self + 8) = 2;
-                *(int*)(self + 0x14) = 1;
+                *(int*)(((char*)this) + 8) = 2;
+                *(int*)(((char*)this) + 0x14) = 1;
                 break;
             }
             cont = 1;
             break;
         case 9:
-            *(int*)(self + 8) = 0;
-            *(int*)(self + 0xC) = 0xA;
-            *(unsigned char*)(self + 0x10) = 0;
+            *(int*)(((char*)this) + 8) = 0;
+            *(int*)(((char*)this) + 0xC) = 0xA;
+            *(unsigned char*)(((char*)this) + 0x10) = 0;
             CLRALL();
             cont = 1;
             break;
         case 10:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x40, 0);
-            *(int*)(self + 8) = 0xB;
+            ((gfSceneManager*)mgr)->setNextScene("scMelee", 0);
+            *(int*)(((char*)this) + 8) = 0xB;
             break;
         case 11:
             switch (*(int*)(mgr + 0x284)) {
             case 2:
                 break;
             case 3:
-                *(int*)(self + 8) = 0xC;
+                *(int*)(((char*)this) + 8) = 0xC;
                 break;
             case 1:
-                *(int*)(self + 8) = 2;
-                *(int*)(self + 0x14) = 1;
+                *(int*)(((char*)this) + 8) = 2;
+                *(int*)(((char*)this) + 0x14) = 1;
                 break;
             case 0:
-                switch (*(int*)(self + 0x18)) {
+                switch (*(int*)(((char*)this) + 0x18)) {
                 case 1:
-                    *(int*)(self + 8) = 2;
-                    *(int*)(self + 0x14) = 1;
+                    *(int*)(((char*)this) + 8) = 2;
+                    *(int*)(((char*)this) + 0x14) = 1;
                     break;
                 default:
-                    *(int*)(self + 8) = 2;
-                    *(int*)(self + 0x14) = 0;
+                    *(int*)(((char*)this) + 8) = 2;
+                    *(int*)(((char*)this) + 0x14) = 0;
                     break;
                 }
                 break;
@@ -223,14 +233,18 @@ void fn_1_221D0(char* self) {
         case 12:
             gmInitGlobalModeMelee__FP17gmGlobalModeMelee(g_GameGlobal[2]);
             CLRALL();
-            g_gfApplication[0x110] = *(unsigned char*)(self + 0x1C);
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x48, 0);
-            *(int*)(self + 8) = 0xD;
+            g_gfApplication[0x110] = *(unsigned char*)(((char*)this) + 0x1C);
+            ((gfSceneManager*)mgr)->setNextSequence("sqMenuMain", 0);
+            *(int*)(((char*)this) + 8) = 0xD;
             break;
         }
     }
 }
 
+void sqTitle::exit() { }
+
+namespace jj_221D0 {
+extern "C" {
 extern int randi__Fl(long);
 extern int fn_1_229A4();
 extern int fn_1_22B28();
@@ -257,10 +271,8 @@ struct LoaderFlags {
     u8 rest : 7;
 };
 
-#define LAST_RULE (*(int*)lbl_1_data_6D60)
+#define LAST_RULE lbl_1_data_6D60
 
-// TODO(match): about 99%. Only the load of the byte at 0x0A is scheduled later than in the original (ours reuses r0
-// after the store to 0x09; the original loads it into r4 first).
 void fn_1_2268C(void*) {
     u8* mode = (u8*)g_GameGlobal[2];
     TitleMeleeFlags* flags = (TitleMeleeFlags*)mode;
@@ -302,8 +314,8 @@ void fn_1_2268C(void*) {
     int zero = 0;
     mode[0x14] = zero;
     mode[0x13] = zero;
-    flags->flag9_2 = 1;
     flags->flagA_80 = 1;
+    flags->flag9_2 = 1;
     flags->flagA_20 = 1;
     *(float*)(mode + 0x4C) = 1.0f;
     flags->flagB_02 = 0;
@@ -356,9 +368,9 @@ void fn_1_2268C(void*) {
 namespace jj_229A4 {
 extern "C" {
 
-extern int lbl_1_bss_17A0[35];
-extern int lbl_1_data_6DE8[35];
-extern int lbl_1_bss_182C;
+int lbl_1_bss_17A0[35];
+int lbl_1_data_6DE8[35] = {0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 35, 36, 37, 38, 39, 40, 41, 42, 43, 72, 73, 74};
+int lbl_1_bss_182C;
 
 int randi__Fl(long);
 bool gmCheckChKindUseEnable__F15gmCharacterKind(int);
@@ -423,9 +435,9 @@ namespace jj_22B28 {
 extern "C" {
 int gmCheckSrStageKind__FQ26Stages11srStageKind(int);
 int randi__Fl(long);
-extern int lbl_1_bss_1830[31];
-extern int lbl_1_bss_18AC;
-extern int lbl_1_data_6E74[31];
+int lbl_1_bss_1830[31];
+int lbl_1_bss_18AC;
+int lbl_1_data_6E74[31] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 51};
 
 int fn_1_22B28() {
     int result = 0xFF;

@@ -1,13 +1,21 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
 #include <gr/gr_gimmick_ladder.h>
 #include <gr/gr_yakumono.h>
 #include <mt/mt_vector.h>
 #include <st/se_util.h>
 #include <snd/snd_3d_generator.h>
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+// BYTES: the unit that defines the stage class before the so/yk classes only needs the name here
+class Yakumono;
+#else
 #include <yk/yakumono.h>
+#endif
 
 // 8 bytes of work memory the hit objects allocate for their hit setup (HYPOTHESIS: filled in by the module builder).
 struct grDonkeyWork {
@@ -113,8 +121,8 @@ public:
     grDonkeyKong(const char* taskName);
     virtual ~grDonkeyKong();
     virtual void update(float deltaFrame);
-    virtual void updateColor(float deltaFrame);
     virtual void updateMove(float deltaFrame);
+    virtual void updateColor(float deltaFrame);
     virtual void updateYakumono();
     virtual void setHit();
     virtual void setAttack();

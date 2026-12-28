@@ -51,6 +51,16 @@ template <u32 N>
 ykDamageArray<N>::ykDamageArray(s32 a, s32 b) : m_vector(a, b) { }
 #endif
 
+#ifdef YK_DAMAGE_NULL_TRANSACTOR_FREE
+// BYTES: the null transactor getter as a plain inline function (opt-in). The compiler makes the record of a static object
+// of a plain function where the function is defined (here), and the one of a template member where the member is first
+// used; a unit that has static objects of its own between the two places needs this form (gr_crayon_yakumono_h).
+inline soDamageTransactor* ykGetNullDamageTransactor() {
+    static soDamageTransactorNull sNull;
+    return &sNull;
+}
+#endif
+
 template <u32 N>
 class ykDamageModuleBuilder {
 #ifdef YK_DAMAGE_ARRAY_TOP_LEVEL
@@ -87,6 +97,8 @@ private:
     static soDamageTransactor* getNullTransactor() {
 #ifdef YK_DAMAGE_NULL_TRANSACTOR_MODULE // sora_melee's own units share the null damage module's transactor (opt-in)
         return g_soDamageModuleNull.getTransactor();
+#elif defined(YK_DAMAGE_NULL_TRANSACTOR_FREE)
+        return ykGetNullDamageTransactor();
 #else
         static soDamageTransactorNull sNull;
         return &sNull;

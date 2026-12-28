@@ -493,20 +493,20 @@ void grYakumono::setAttackTargetCategory(int index, soCollision::CategoryMask ca
     m_yakumono->setAttackTargetCategory(index, categoryMask);
 }
 
-void grYakumono::setAttackGimmickDetails(soCollisionAttackData* attackData, float size, float tripRate,
+extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataffffiP5Vec3fiiiiUlUlUlbUlQ221soCollisionAttackData9AttributeQ221soCollisionAttackData10SoundLevelQ221soCollisionAttackData14SoundAttributebbbbbbUlUlbbbQ221soCollisionAttackData7LrCheckbbbbbQ221soCollisionAttackData6Regionb(grYakumono* self, soCollisionAttackData* attackData, float size, float tripRate,
                                           float hitstopMultiplier, float sdiMultiplier, int power, Vec3f* offsetPos,
                                           int vector, int reactionEffect, int reactionFix, int reactionAdd,
                                           u32 nodeIndex, soCollision::CategoryMask collisionCategoryMask,
-                                          soCollision::SituationMask collisionSituationMask, bool unk1,
+                                          soCollision::SituationMask collisionSituationMask, u32 unk1,
                                           soCollision::PartMask collisionPartMask,
                                           soCollisionAttackData::Attribute attribute,
                                           soCollisionAttackData::SoundLevel soundLevel,
-                                          soCollisionAttackData::SoundAttribute soundAttr, bool isClankable, bool unk2,
-                                          bool unk3, bool isShieldable, bool isReflectable, bool isAbsorbable,
-                                          u32 addedShieldDamage, u32 detectionRate, bool unk5, bool ignoreInvincibility,
-                                          bool ignoreIntangibility, soCollisionAttackData::LrCheck lrCheck, bool unk6,
-                                          bool unk7, bool disableHitstop, bool disableHitGfx, bool disableFlinch,
-                                          soCollisionAttackData::Region region, bool isShapeCapsule) {
+                                          soCollisionAttackData::SoundAttribute soundAttr, u32 isClankable, u32 unk2,
+                                          u32 unk3, u32 isShieldable, u32 isReflectable, u32 isAbsorbable,
+                                          u32 addedShieldDamage, u32 detectionRate, u32 unk5, u32 ignoreInvincibility,
+                                          u32 ignoreIntangibility, soCollisionAttackData::LrCheck lrCheck, u32 unk6,
+                                          u32 unk7, u32 disableHitstop, u32 disableHitGfx, u32 disableFlinch,
+                                          soCollisionAttackData::Region region, u32 isShapeCapsule) {
     if (attackData != NULL) {
         attackData->m_power = power;
         attackData->m_offsetPos = *offsetPos;

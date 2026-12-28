@@ -684,6 +684,8 @@ extern "C" void overwriteIf1000__12muCollectionFQ212muCollection7FileKeyii(muCol
 
 // The save step: the confirmed snapshot, replay or stage is written through the collection (an edited stage that was
 // already saved is overwritten), and the result of the request picks the next step.
+static inline gmStageEditData* getStageEditData_() { return g_GameGlobal->m_stageEditData; }
+static inline bool isSaved_(muCollection* c) { return c->m_result == 0; }
 s32 IfSnapSaveTask::photoStepSavingMain(IfSnapSaveTask* task) {
     gmStageEditData* stageEdit;
     bool isSaved;
@@ -712,7 +714,7 @@ s32 IfSnapSaveTask::photoStepSavingMain(IfSnapSaveTask* task) {
         break;
     case 1:
         if (task->m_collection->m_busy == 0) {
-            stageEdit = g_GameGlobal->m_stageEditData;
+            stageEdit = getStageEditData_();
             isSaved = task->m_collection->m_result == 0;
             if (task->unkD8 != 0 && isSaved) {
                 task->m_collection->erase(*reinterpret_cast<muCollection::FileKey*>(&stageEdit->m_cursor));

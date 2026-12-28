@@ -23,8 +23,11 @@ public:
     MuObject** m_objs;      // 0x40 the objects that the task updates
     int m_count;            // 0x44
 
+    muObjProcessTask() : gfTask("Menu", Category_Menu, 0xF, 8, true) { unk2C_b1 = false; }
+
     static muObjProcessTask* create(HeapType type);
     virtual void processAnim();
+    virtual void init();
     virtual ~muObjProcessTask();
 };
 static_assert(sizeof(muObjProcessTask) == 0x48, "Class is wrong size!");

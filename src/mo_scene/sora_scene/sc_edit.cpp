@@ -5,6 +5,7 @@
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
 #include <gm/gm_global_mode_melee.h>
+#include <ml/ml_ft_event.h>
 #include <sc/sc_melee.h>
 #include <sc/sc_melee_local.h>
 #include <sr/sr_common.h>
@@ -18,6 +19,7 @@
 #include <st/operator/st_operator_null_go.h>
 #include <st/operator/st_operator_rule_edit_protocol.h>
 #include <types.h>
+inline stOperatorNetwork::~stOperatorNetwork() { }
 
 // A static pair of the module that its initializer function fills in (the same shape as the one of scButton).
 // HYPOTHESIS: the names; the pairs are not read in this unit.
@@ -93,7 +95,7 @@ void scEdit::start() {
     }
     aiMgr::setAdventureMd(0);
     CameraController::getInstance()->changeInput(CameraController::AI);
-    m_stageEvent = fn_27_27CBE0();
+    m_stageEvent = mlFtEvent::create();
     m_operatorAppearanceFighter = new (Heaps::System) stOperatorAppearanceFighterNull();
     m_operatorReadyGo = new (Heaps::System) stOperatorNullGo(false);
     m_operatorNetwork = new (Heaps::System) stOperatorNetworkNull();

@@ -286,15 +286,12 @@ void grDxGreensBlockPos::setHit() {
 
 // The block breaks: it makes the stage shake and burns an attack of its own when it is a hard one.
 void grDxGreensBlockPos::setAttack(u8 column, u8 row) {
-    u32 idx = column * 5 + row;
-    if (m_attackOn[idx] != 1) {
+    if (reinterpret_cast<u8(*)[5]>(m_attackOn)[column][row] != 1) {
         soCollisionAttackData attack(1.0f);
+        u32 idx = column * 5 + row;
         stDxGreensBlockData* block = &m_blockData[idx];
         if (block != NULL) {
-            Vec3f offset;
-            offset.m_x = block->m_pos.m_x;
-            offset.m_y = block->m_pos.m_y;
-            offset.m_z = 0.0f;
+            Vec3f offset(block->m_pos.m_x, block->m_pos.m_y, 0.0f);
             setAttackGimmickDetails(&attack, 15.0f, 1.0f, 1.0f, 1.0f,
                 20, &offset, 361, 50, 0, 78, 0,
                 0x3FF, 7, false, 15,
@@ -304,7 +301,7 @@ void grDxGreensBlockPos::setAttack(u8 column, u8 row) {
                 false, false, false, soCollisionAttackData::Lr_Check_Pos,
                 false, false, false, false, false, soCollisionAttackData::Region_None, false);
             m_yakumonoAttack->setAttack(idx, 0, &attack);
-            m_attackOn[idx] = 1;
+            reinterpret_cast<u8(*)[5]>(m_attackOn)[column][row] = 1;
         }
     }
 }

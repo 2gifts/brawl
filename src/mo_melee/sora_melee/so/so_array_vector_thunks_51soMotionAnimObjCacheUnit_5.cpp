@@ -1,9 +1,42 @@
 #pragma force_active off
+#pragma RTTI off
 #include <so/so_array.h>
 #include <so/templates/so_array_value_soMotionAnimObjCacheUnit.h>
 #include <new>
 
 typedef soArrayVector<soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes>, 5> VelaVec;
 
-// MATCH-ONLY: constructing the vector forces the vtable and its adjustor thunks into this unit.
-void vela_use(void* p) { new (p) VelaVec(); }
+// This unit holds only adjustor thunks. The stand-in classes below give the compiler the class shape it
+// needs to emit them; everything else they produce is weak, unreferenced and dropped by the linker.
+struct ThunkUnitBase0 {
+    virtual void unused0() { }
+};
+struct ThunkUnitBase1 {
+    virtual void substitution(s32, s32) { }
+    virtual void onFull() { }
+    virtual void offFull() { }
+    virtual void setTopIndex(s32) { }
+    virtual void setLastIndex(s32) { }
+    virtual ~ThunkUnitBase1() { }
+};
+
+template <>
+class soArrayVectorAbstract<soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes> > : public ThunkUnitBase0, public ThunkUnitBase1 {
+public:
+    virtual void substitution(s32, s32);
+};
+
+template <>
+class soArrayVector<soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes>, 5> : public soArrayVectorAbstract<soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes> > {
+public:
+    soArrayVector() { }
+    inline virtual void onFull();
+    inline virtual void offFull();
+    inline virtual void setTopIndex(s32);
+    inline virtual void setLastIndex(s32);
+    inline virtual ~soArrayVector();
+};
+
+typedef soArrayVector<soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes>, 5> ThunkUnitEmitType;
+__declspec(weak) void thunkUnitEmit(void* p);
+void thunkUnitEmit(void* p) { new (p) ThunkUnitEmitType; }

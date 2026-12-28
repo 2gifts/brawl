@@ -11,8 +11,7 @@ const u8 lbl_80409798[48] = {
 
 // adSealInfoResult::adSealInfoResult() (no name in the map): src/sora/ad/ad_keep_manager.cpp calls it by this stand-in name.
 // TODO(wave10): 96%, the row counter and row pointer registers are numbered differently.
-extern "C" adSealInfoResult* fn_8015B0E0(adSealInfoResult* self) {
-    self->unk0 = NULL;
+static inline void initAll(adSealInfoResult* self) {
     for (u32 fighter = 0; fighter < 35; ++fighter) {
         for (u32 seal = 0; seal < 40; ++seal) {
             self->unk4[fighter][seal].unk0 = -1;
@@ -20,6 +19,11 @@ extern "C" adSealInfoResult* fn_8015B0E0(adSealInfoResult* self) {
             self->unk4[fighter][seal].unkC = 0.0f;
         }
     }
+}
+
+extern "C" adSealInfoResult* fn_8015B0E0(adSealInfoResult* self) {
+    self->unk0 = NULL;
+    initAll(self);
     return self;
 }
 
@@ -37,43 +41,15 @@ bool adSealInfoResult::isLoadFinish() {
     return unk0->isLoadFinish();
 }
 
-u32 adSealInfoResult::getFighterSealInfoNum(s32 index) {
-    u32 count = 0;
-    u32 fighter;
-    if (index < 0 || index > 43) {
-        fighter = 35;
-    } else {
-        fighter = lbl_80409798[index];
-    }
-    for (u32 seal = 0; seal < 40; ++seal) {
-        if (unk4[fighter][seal].unk0 == -1) {
-            break;
-        }
-        ++count;
-    }
-    return count;
-}
-
-void* adSealInfoResult::getFighterSealInfo(s32 index) {
-    u32 fighter;
-    if (index < 0 || index > 43) {
-        fighter = 35;
-    } else {
-        fighter = lbl_80409798[index];
-    }
-    return unk4[fighter];
-}
-
 // TODO: clean up, give variables real names
 namespace jj_8015B230 {
 struct Slot { float f0; int id; int data; float f1; };
 struct Record { Slot slots[40]; };
 struct Result { char pad[0x24]; int data; char pad28[4]; int id; float f30; float f34; };
 struct GameGlobal { char pad[0x30]; void* data; };
-extern "C" float lbl_805A2BA8;
 extern "C" GameGlobal* g_GameGlobal;
 extern "C" Result* getSealDataId__21tySealListDataManagerFUl(void*, int);
-extern "C" void fn_800AD87C(void*, int);
+extern "C" void __dt__21tySealListDataManagerFv(void*, int);
 inline int find(int id, int i, Slot* p, int count) {
  for (; i<count; ++p, ++i) {
   if(p->id == -1) return i;
@@ -83,7 +59,7 @@ inline int find(int id, int i, Slot* p, int count) {
 }
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void fn_8015B230(Record* self) {
- float sentinel=lbl_805A2BA8;
+ float sentinel=0.0f;
  int invalid=-1;
  unsigned int row=0;
  Record* current=self;
@@ -121,8 +97,35 @@ extern "C" void fn_8015B230(Record* self) {
  }
  }
  }
- fn_800AD87C(*(void**)self,1);
+ __dt__21tySealListDataManagerFv(*(void**)self,1);
  *(void**)self=0;
 }
 }
 
+
+u32 adSealInfoResult::getFighterSealInfoNum(s32 index) {
+    u32 count = 0;
+    u32 fighter;
+    if (index < 0 || index > 43) {
+        fighter = 35;
+    } else {
+        fighter = lbl_80409798[index];
+    }
+    for (u32 seal = 0; seal < 40; ++seal) {
+        if (unk4[fighter][seal].unk0 == -1) {
+            break;
+        }
+        ++count;
+    }
+    return count;
+}
+
+void* adSealInfoResult::getFighterSealInfo(s32 index) {
+    u32 fighter;
+    if (index < 0 || index > 43) {
+        fighter = 35;
+    } else {
+        fighter = lbl_80409798[index];
+    }
+    return unk4[fighter];
+}

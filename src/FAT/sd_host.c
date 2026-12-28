@@ -792,6 +792,7 @@ s32 ISD_ReadCardRegister(ISDCard* p_card, s32 reg, void* buf, u32 size) {
     s32 rc;
     u32 response_type = SD_RESPONSE_R2;
     u32 rca = p_card->rca;
+    s32 cmd = reg;
 
     if (lbl_8059FE98 < 0) {
         rc = ISD_ERR_FAILED;
@@ -849,7 +850,7 @@ s32 ISD_ReadCardRegister(ISDCard* p_card, s32 reg, void* buf, u32 size) {
         lbl_805A1234 = 0;
         goto done;
     }
-    rc = sduCommand(p_card->fd, reg, SD_CMD_TYPE_AC, response_type, rca, NULL, 0, 0, 0, buf, NULL, NULL);
+    rc = sduCommand(p_card->fd, cmd, SD_CMD_TYPE_AC, response_type, rca, NULL, 0, 0, 0, buf, NULL, NULL);
     lbl_805A1234 = 0;
 done:
     if (rc != 0) {

@@ -14,7 +14,7 @@ extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 
 // HYPOTHESIS: GameGlobal tests whether the language of the game is 0 (main.dol 0x8004D9E8, lbz 0x82A == 0); its map name is
 // unclear (isLanguage / isLanguageJp). The diagrams then give distances in metres, otherwise in feet.
-extern "C" int fn_8004D9E8(GameGlobal* global);
+extern "C" int isLanguageJp__10GameGlobalFv(GameGlobal* global);
 
 static u32 muDiagGetTotalBeatChar(MuCharKind kind);
 static u32 muDiagGetTotalBeatName(int nameNo);
@@ -334,7 +334,7 @@ int muDiagTransformDataValue(char* buf, int* unitMsgId, MuDiagDataKind kind, u32
         break;
     case MuDiagValue_Distance:
         value *= 10;
-        if (fn_8004D9E8(g_GameGlobal)) {
+        if (isLanguageJp__10GameGlobalFv(g_GameGlobal)) {
             if (value >= 100000) {
                 msgId = 0x95;
                 value /= 100000;
@@ -424,10 +424,12 @@ void muProcDiagram::init(nw4r::g3d::ScnGroup* group, int from) {
     m_msg = MuMsg::create(3, Heaps::MenuInstance, 0x2B);
     m_msg->allocMsgBuf(0x100, 0x6C);
     m_msg->setMsgData(msgData);
-    for (int i = 0; i < Msg_PageWndNum; i++) {
-        m_msg->attachScnMdlSimple(sBarMsgBone[i][0],
+    int i = 0;
+    const u8 (*bone)[2] = sBarMsgBone;
+    for (; i < Msg_PageWndNum; i++, bone++) {
+        m_msg->attachScnMdlSimple((*bone)[0],
                                   reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Bar]->m_sceneModel),
-                                  sBarMsgBone[i][1], 1.0f / 16.0f);
+                                  (*bone)[1], 1.0f / 16.0f);
     }
     m_msg->setFontType(Msg_PrevPage, 1);
     m_msg->setFontType(Msg_NextPage, 1);

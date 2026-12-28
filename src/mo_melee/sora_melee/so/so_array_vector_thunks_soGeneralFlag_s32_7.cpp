@@ -1,4 +1,5 @@
 #pragma force_active off
+#pragma RTTI off
 #define IT_GENERAL_FLAG_OOL // BYTES: the element constructors stay out of line
 #define IT_GENERAL_FLAG_DEFAULT
 #define IT_GENERAL_FLAG_DTOR
@@ -17,8 +18,30 @@ soGeneralFlag<T>::~soGeneralFlag() { }
 typedef soGeneralFlag<s32> VelaElm;
 typedef soArrayVector<VelaElm, 7> VelaVec;
 
-// MATCH-ONLY: constructing the vector forces its vtable and thunks into this unit.
-#pragma dont_inline on
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+// This unit holds only adjustor thunks. The stand-in classes below give the compiler the class shape it
+// needs to emit them; everything else they produce is weak, unreferenced and dropped by the linker.
+struct ThunkUnitBase0 {
+    virtual void unused0() { }
+};
+struct ThunkUnitBase1 {
+    virtual void onFull() { }
+    virtual void offFull() { }
+    virtual void setTopIndex(s32) { }
+    virtual void setLastIndex(s32) { }
+    virtual ~ThunkUnitBase1() { }
+};
+
+template <>
+class soArrayVector<VelaElm, 7> : public ThunkUnitBase0, public ThunkUnitBase1 {
+public:
+    soArrayVector() { }
+    inline virtual void onFull();
+    inline virtual void offFull();
+    inline virtual void setTopIndex(s32);
+    inline virtual void setLastIndex(s32);
+    inline virtual ~soArrayVector();
+};
+
+typedef soArrayVector<VelaElm, 7> ThunkUnitEmitType;
+__declspec(weak) void thunkUnitEmit(void* p);
+void thunkUnitEmit(void* p) { new (p) ThunkUnitEmitType; }

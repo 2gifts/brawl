@@ -1,3 +1,4 @@
+#define SO_REFLECT_COUNT_MAX
 #define SO_VISIBILITY_WHOLE_BOOL
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define MT_VEC3F_SCALE_XY_IN_PLACE
@@ -629,7 +630,7 @@ bool Weapon::notifyEventCollisionAttackCheck(u32 flags) {
         return true;
     }
     if ((flags & 8) != 0 && m_moduleAccesser->getReflectModule().isReflect() == true) {
-        if (!m_keepOnReflectLimit && m_moduleAccesser->getReflectModule().isCountMax() == true) {
+        if (!m_keepOnReflectLimit && m_moduleAccesser->getReflectModule().isCountMax(m_moduleAccesser) == true) {
             soArticle::setNotifyArticleEventRemove(m_moduleAccesser);
             if (isActive() == true) {
                 deactivate(false);

@@ -14,6 +14,7 @@
 // instantiated in this unit, with the default pointer records that leave the element untouched.
 #define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
 #define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
+#define SO_INSTANCE_UNIT_PTR_DTOR
 #include <so/catch/so_catch_manager.h>
 #include <so/stageobject.h>
 #include <so/collision/so_collision.h>
@@ -617,7 +618,8 @@ void StageObject::processUpdate() {
         updateNodeSRT();
     }
     getPhysicsModule(acc).unk30(1);
-    acc->getGroundModule().update(soSlow::getInstance()->isAdjust() == 1);
+    bool adjust = soSlow::getInstance()->isAdjust() == 1;
+    acc->getGroundModule().update(adjust);
     acc->getGroundModule().updateGrCollisionMatrix();
 }
 
@@ -701,20 +703,10 @@ extern "C" void* __dt__19soMotionChangeParamFv(void* p, s32 n) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_71BC {
-extern "C" {
-void __dl__FPv(void* p);
-void* fn_27_71BC(void* p, s32 n);
-}
-
-void* fn_27_71BC(void* p, s32 n) {
-    if (p != nullptr && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
-}
-}
+#include <so/event/so_event_system.h>
+#include <so/templates/so_instance_manager_simple_impl.h>
+// The event manager record destructor (sora_melee 0x71BC) belongs to this unit.
+template soInstanceUnit<soEventManager*>::~soInstanceUnit();
 
 
 
@@ -723,6 +715,4 @@ template <typename T>
 soGeneralFlag<T>::~soGeneralFlag() { }
 template soGeneralFlag<short>::~soGeneralFlag();
 
-#include <so/event/so_event_system.h>
-#include <so/templates/so_instance_manager_simple_impl.h>
 template bool soInstanceManagerSimple<soEventManager*, soInstanceUnit<soEventManager*> >::isContain(s32) const;

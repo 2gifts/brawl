@@ -2,8 +2,14 @@
 
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines this class before the so/yk classes (lean includes, opt-in)
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
 #include <yk/yakumono.h>
+#endif
 
 #include <st_mansion/gr_mansion.h>
 

@@ -198,6 +198,8 @@ void hkBvTreeStreamAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLin
 hkBvTreeStreamAgent::hkBvTreeStreamAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                          hkContactMgr* contactMgr)
     : hkCollisionAgent((int)contactMgr) {
+    // BYTES: a dead hkSimdReal copy of the input tolerance turns on the no-dead-store mode (see TIPS).
+    hkSimdReal tolerance = input.getTolerance();
     unkC = (int)input.m_dispatcher;
     unk10[3] = 0.0f;
     unk10[2] = 0.0f;

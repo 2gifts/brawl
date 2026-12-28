@@ -68,6 +68,8 @@ static MuAnimIdxData sCountArrowAnims[2] = {
     { 10.0f, 19.0f, 0, 0, 0x1 },
 };
 
+#pragma push
+#pragma opt_dead_assignments off
 void muProcCount::init(nw4r::g3d::ScnGroup* group, int from) {
     m_panelState = Panel_None;
     m_group = group;
@@ -91,23 +93,24 @@ void muProcCount::init(nw4r::g3d::ScnGroup* group, int from) {
     makeCharStatistics();
     dispPage(m_top);
     setCursorRow(m_row);
-    m_msg->printIndex(Msg_Expl, sCountItems[m_top + m_row].m_explMsg, NULL);
+    int top = m_top;
+    m_msg->printIndex(Msg_Expl, sCountItems[top + m_row].m_explMsg, NULL);
 }
 
+#pragma pop
 void muProcCount::initMsg() {
     m_msg = MuMsg::create(1, Heaps::MenuInstance, Msg_Heap);
     m_msg->allocMsgBuf(Msg_Buf, Msg_Count);
     m_msg->setMsgData(m_msgData);
-    u32 line = 0;
     u32 valueLine;
     for (int i = 0; i < Rows; i++) {
+        u32 line = i * 2;
         valueLine = line + 1;
         m_msg->attachScnMdlSimple(line, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Row + i]->m_sceneModel), 0, 0.0625f);
         m_msg->setAlignMode(line, MuMsg::Align_Left);
         m_msg->setWScale(line, 0.8f);
         m_msg->attachScnMdlSimple(valueLine, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Row + i]->m_sceneModel), 1, 0.0625f);
         m_msg->setFontColor(valueLine, 0xC4, 0xCE, 0xFF, 0xFF);
-        line += 2;
     }
     m_msg->attachScnMdlSimple(Msg_Expl, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Arrow]->m_sceneModel), 0, 0.0625f);
 }
@@ -233,6 +236,8 @@ void muProcCount::exit() {
 
 // Moves the cursor up or down a row, or scrolls the page at its ends; the arrow that was used flashes and the
 // explanation follows the cursor.
+#pragma push
+#pragma opt_dead_assignments off
 int muProcCount::moveCursor(u32 pad) {
     // MATCH-ONLY: mention the later flash thresholds first so the literal pool is 5, 10, 6.
     (void)5.0f;
@@ -283,11 +288,14 @@ int muProcCount::moveCursor(u32 pad) {
     }
 
     if (moved) {
-        m_msg->printIndex(Msg_Expl, sCountItems[m_top + m_row].m_explMsg, NULL);
+        int top = m_top;
+        m_msg->printIndex(Msg_Expl, sCountItems[top + m_row].m_explMsg, NULL);
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     }
     return moved;
 }
+
+#pragma pop
 
 int muProcCount::proc() {
     int result = 0;

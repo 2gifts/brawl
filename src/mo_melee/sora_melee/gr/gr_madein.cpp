@@ -472,7 +472,8 @@ bool grMadein::isFrameOffset(float offset) {
     return false;
 }
 
-void grMadein::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+// MATCH-ONLY: __restrict keeps the two loads in the original order.
+void grMadein::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* __restrict attackerInfo) {
     if (attackerInfo->m_indirectSoKind == 0) {
         int playerNo = g_ftManager->getPlayerNo(attackerInfo->m_indirectEntryId);
         if (playerNo != -1) {

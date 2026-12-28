@@ -746,6 +746,8 @@ void ecMgr::endEffectGroup(u32 group, u32 mask) {
     }
 }
 
+struct Record;
+extern "C" void end__12ecEffectWorkFbb(Record*, int, int);
 void ecMgr::killEffect(u32 handleId, u32 immediate, u32 release) {
     ecEffectWork* work;
     if (handleId && unk6C) {
@@ -766,7 +768,7 @@ void ecMgr::killEffect(u32 handleId, u32 immediate, u32 release) {
     work = 0;
 workFound:
     if (work) {
-        work->end(immediate, release);
+        end__12ecEffectWorkFbb(reinterpret_cast<Record*>(work), immediate, release);
     }
 }
 

@@ -4,10 +4,15 @@
 #include <if/if_mngr.h>
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
+#include <if/if_adv_mngr.h>
 #include <if/if_center.h>
+#include <if/if_mngr.h>
+#include <revolution/OS/OSTime.h>
+#include <snd/snd_system.h>
 #include <st/operator/st_operator_appearance_helper.h>
 #include <st/operator/st_operator_bgm.h>
 #include <st/operator/st_operator_rule_adventure.h>
+#include <st/st_trigger.h>
 #include <st/stage.h>
 #include <types.h>
 #include <ad/ad_keep_manager.h>

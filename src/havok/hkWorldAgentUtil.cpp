@@ -56,9 +56,9 @@ hkAgentNnEntry* hkWorldAgentUtil::addAgent(hkLinkedCollidable* collA, hkLinkedCo
         collA = collB;
         collB = tmp;
     }
-    hkContactMgr* mgr = input.m_dispatcher
-                            ->m_contactMgrFactory[entityA->m_material.m_responseType][entityB->m_material.m_responseType]
-                            ->createContactMgr(*collA, *collB, input);
+    hkMaterial::ResponseType typeA = (hkMaterial::ResponseType)entityA->m_material.m_responseType;
+    hkMaterial::ResponseType typeB = (hkMaterial::ResponseType)entityB->m_material.m_responseType;
+    hkContactMgr* mgr = input.m_dispatcher->m_contactMgrFactory[typeA][typeB]->createContactMgr(*collA, *collB, input);
     return hkAgentNnMachine_CreateAgent(island->m_agentTrack, collA, collB, agentType, in, mgr);
 }
 

@@ -1,4 +1,3 @@
-#define MT_VEC2F_SET_INLINE
 #define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
@@ -231,15 +230,13 @@ void grDonkeyFireBall::updateCallBack(float deltaFrame) {
             data->m_rot.m_x = m_rot.m_x;
             data->m_rot.m_y = m_rot.m_y;
             data->m_rot.m_z = m_rot.m_z;
-            Vec2f zone[2];
-            Vec3f scale = m_scaleBase * 0.9f;
             data = calcWorldCallBack->m_nodeCallbackDatas;
-            data->m_scale.m_x = scale.m_x;
-            data->m_scale.m_y = scale.m_y;
-            data->m_scale.m_z = scale.m_z;
+            data->m_scale = m_scaleBase * 0.9f;
             // The AI is warned of the area around the ball.
-            zone[0].set(m_pos.m_x - 20.0f, m_pos.m_y - 20.0f);
-            zone[1].set(m_pos.m_x + 20.0f, m_pos.m_y + 20.0f);
+            Vec2f zone[2] = {
+                Vec2f(m_pos.m_x - 20.0f, m_pos.m_y - 20.0f),
+                Vec2f(m_pos.m_x + 20.0f, m_pos.m_y + 20.0f),
+            };
             m_dangerZone = g_aiMgr->setDangerZone(&zone[0], &zone[1], m_dangerZone, false, false);
         }
     }

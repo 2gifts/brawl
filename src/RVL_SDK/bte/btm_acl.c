@@ -137,8 +137,10 @@ void btm_acl_created(BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn, UINT16 hci_handle,
 							                  &btm_cb.btm_def_link_policy);
 						}
 
-						BTM_SetLinkSuperTout(p->remote_addr,
-						                     btm_cb.btm_def_link_super_tout);
+						{
+							UINT16 tout = btm_cb.btm_def_link_super_tout;
+							BTM_SetLinkSuperTout(p->remote_addr, tout);
+						}
 
 						if (btm_cb.p_acl_changed_cb)
 						{
@@ -517,8 +519,10 @@ void btm_read_remote_features_complete(UINT8 *p)
 					                  &btm_cb.btm_def_link_policy);
 				}
 
-				BTM_SetLinkSuperTout(p_acl_cb->remote_addr,
-				                     btm_cb.btm_def_link_super_tout);
+				{
+					UINT16 tout = btm_cb.btm_def_link_super_tout;
+					BTM_SetLinkSuperTout(p_acl_cb->remote_addr, tout);
+				}
 
 				if (btm_cb.p_acl_changed_cb)
 				{

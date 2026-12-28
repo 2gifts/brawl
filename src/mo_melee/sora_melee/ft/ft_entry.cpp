@@ -151,10 +151,11 @@ void ftEntry::exit() {
         }
     }
     for (u8 i = 0; i < m_entryCount; i++) {
-        if (m_instances[i].m_fighter != NULL) {
-            g_ftManager->exitFighter(m_slotIndex, m_instances[i].m_kind);
-            g_ftInstanceManager.remove(m_instances[i].m_fighter);
-            m_instances[i].m_fighter = NULL;
+        ftEntry::Instance& inst = m_instances[i];
+        if (inst.m_fighter != NULL) {
+            g_ftManager->exitFighter(m_slotIndex, inst.m_kind);
+            g_ftInstanceManager.remove(inst.m_fighter);
+            inst.m_fighter = NULL;
         }
     }
     m_entryCount = 0;
@@ -379,12 +380,16 @@ void ftEntry::exitFinal(int unk) {
     }
 }
 
+static inline void notifyAdd_(ftEntry* entry, u32 variation) {
+    ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+        .notifyOutsideEventAddDragoonParts(variation);
+}
+
 bool ftEntry::addDragoon(u32 variation, bool partner) {
     if (partner == true && m_heartSwapEntryId != -1) {
         ftEntry* entry = getEntry(m_heartSwapEntryId);
         entry->m_owner->addDragoon(variation);
-        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
-            .notifyOutsideEventAddDragoonParts(variation);
+        notifyAdd_(entry, variation);
         if ((u8)entry->m_owner->getDragoonCount() > 2) {
             ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
                 .notifyOutsideEventCompDragoonParts();
@@ -1000,7 +1005,7 @@ extern "C" void* getRankPoint__7ftEntryFv(char* p) {
 // MATCH-ONLY: the dragoon functions call this constructor out of line.
 #pragma auto_inline off
 ftOutsideEventPresenter::ftOutsideEventPresenter(int entryId, s16 manageId) :
-    soEventPresenter<ftOutsideEventObserver>(manageId, 0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
+    soEventPresenter<ftOutsideEventObserver>((int)manageId, (s16)0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
 #pragma auto_inline reset
 
 // TODO: clean up, give variables real names
@@ -1351,6 +1356,27 @@ inline void ftEntry::endChangeSucceed() {
     }
 }
 
+static inline void startAt_(ftEntry* e) {
+    Vec3f pos = e->m_owner->getStartPos();
+    float lr = e->m_owner->getStartLr();
+    if (e->_0xe & 1) {
+        Vec3f trainerPos = e->m_owner->getTrainerStartPos();
+        e->m_instances[3].m_fighter->trainerStart(lr, &trainerPos, &pos, 0, false);
+    } else {
+        e->startFighter(&pos, lr, 0, false);
+    }
+}
+
+static inline void restartAt_(ftEntry* e) {
+    Vec3f pos = e->m_owner->getStartPos();
+    float lr = e->m_owner->getStartLr();
+    if (e->_0xe & 1) {
+        e->m_instances[3].m_fighter->trainerRestart(lr, &pos.m_x, true, false);
+    } else {
+        e->startFighter(&pos, lr, 1, true);
+    }
+}
+
 void ftEntry::startGame() {
     ftOwner* owner;
     switch (unkC) {
@@ -1358,14 +1384,7 @@ void ftEntry::startGame() {
         m_input->setEnable(false);
         owner = m_owner;
         owner->setDamage(owner->getStartDamage(), false);
-        Vec3f pos = m_owner->getStartPos();
-        float lr = m_owner->getStartLr();
-        if (_0xe & 1) {
-            Vec3f trainerPos = m_owner->getTrainerStartPos();
-            m_instances[3].m_fighter->trainerStart(lr, &trainerPos, &pos, 0, false);
-        } else {
-            startFighter(&pos, lr, 0, false);
-        }
+        startAt_(this);
         m_input->setEnable(true);
         unkF = 6;
         break;
@@ -1401,13 +1420,7 @@ void ftEntry::startGame() {
         m_input->setEnable(false);
         owner = m_owner;
         owner->setDamage(owner->getStartDamage(), false);
-        Vec3f pos = m_owner->getStartPos();
-        float lr = m_owner->getStartLr();
-        if (_0xe & 1) {
-            m_instances[3].m_fighter->trainerRestart(lr, &pos.m_x, true, false);
-        } else {
-            startFighter(&pos, lr, 1, true);
-        }
+        restartAt_(this);
         m_input->setEnable(true);
         unkF = 6;
         break;

@@ -72,6 +72,11 @@ extern IfStgeditMngr* lbl_805A0350;
 extern gfKeepFrameBuffer* lbl_805A0008;
 
 extern "C" {
+// BYTES: split the allocation and constructor to keep the archive live in r29, with the new UI in r28.
+muStageEditUI* __ct__13muStageEditUIFP9gfArchiveP18muStageEditUIParamPQ213muStageEditUI6Unk110(
+    muStageEditUI*, gfArchive*, muStageEditUIParam*, muStageEditUI::Unk110*);
+// MATCH-ONLY: a narrow fourth sound argument lets MWCC reuse the zero used to clear the camera flag.
+s32 playSE__9sndSystemF5SndIDiiii(sndSystem*, SndID, int, int, bool, int);
 // HYPOTHESIS: the parameters of these functions.
 void fn_27_22FD24(stEdit* stage);
 void fn_27_23087C(stEdit* stage);
@@ -294,12 +299,15 @@ inline void stOperatorRuleEditProtocol::createStage() {
     stage->setScene((u8)unkE4);
 }
 
+// HYPOTHESIS: both calls pass a third argument of zero. The implementation ignores it.
+extern "C" void setPlayerStartRestartPos__6stEditFPA2_f(stEdit*, float (*)[2], int);
+
 inline void stOperatorRuleEditProtocol::startStage() {
     stEdit* stage = static_cast<stEdit*>(g_Stage);
     stage->startGimmickSE();
     stage->enableGimmickBlocks();
-    // HYPOTHESIS: the original passes one more argument, a zero that stEdit::setPlayerStartRestartPos ignores.
-    stage->setPlayerStartRestartPos(static_cast<float (*)[2]>(static_cast<void*>(unkD4->getCharaAppearPos())));
+    setPlayerStartRestartPos__6stEditFPA2_f(
+        stage, static_cast<float (*)[2]>(static_cast<void*>(unkD4->getCharaAppearPos())), 0);
     gfCameraManager* manager = gfCameraManager::getManager();
     if (manager) {
         Vec3f pos;
@@ -330,10 +338,10 @@ inline void stOperatorRuleEditProtocol::endTest() {
 }
 
 void stOperatorRuleEditProtocol::processBegin() {
+    gfArchive* archive;
     switch (m_state) {
     case 1: {
         stEditSaveFile* save = (stEditSaveFile*)g_GameGlobal->m_stageEditData;
-        gfArchive* archive;
         muStageEditUI* ui;
         muStageEditUI::Unk110* parts = 0;
         const char* name = 0;
@@ -363,7 +371,11 @@ void stOperatorRuleEditProtocol::processBegin() {
         param.unk18 = (u16)unkEC;
         param.unk08 = 0;
         archive = static_cast<stEdit*>(m_loaderStage->getStage())->m_fileData;
-        ui = new (Heaps::MenuInstance) muStageEditUI(archive, &param, parts);
+        ui = static_cast<muStageEditUI*>(operator new(sizeof(muStageEditUI), Heaps::MenuInstance));
+        if (ui != NULL) {
+            ui = __ct__13muStageEditUIFP9gfArchiveP18muStageEditUIParamPQ213muStageEditUI6Unk110(
+                ui, archive, &param, parts);
+        }
         ui->init();
         unkD4 = ui;
         stEdit* stage = static_cast<stEdit*>(g_Stage);
@@ -425,9 +437,7 @@ void stOperatorRuleEditProtocol::processBegin() {
                     if (getPadProxy(3)) {
                         endTest();
                         unkD8 = 4;
-                        // HYPOTHESIS: the original's fourth parameter is a bool: its zero is the one that clears unk94_10,
-                        // which MWCC reuses for bool, u8 and u16 arguments but not for int.
-                        g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+                        playSE__9sndSystemF5SndIDiiii(g_sndSystem, static_cast<SndID>(2), -1, 0, false, -1);
                     }
                     break;
                 case 4:
@@ -505,7 +515,8 @@ void stOperatorRuleEditProtocol::fn_27_2506D4() {
         }
         createStage();
         stEdit* stage = static_cast<stEdit*>(g_Stage);
-        stage->setPlayerStartRestartPos(static_cast<float (*)[2]>(static_cast<void*>(unkD4->getCharaAppearPos())));
+        setPlayerStartRestartPos__6stEditFPA2_f(
+            stage, static_cast<float (*)[2]>(static_cast<void*>(unkD4->getCharaAppearPos())), 0);
         CameraController::getInstance()->changeInput(CameraController::AI);
         g_cmAIController->unk94_10 = 0;
         gfCameraManager* manager = gfCameraManager::getManager();

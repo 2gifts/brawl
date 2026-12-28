@@ -2,6 +2,7 @@
 #include <ef/ef_screen.h>
 #include <ft/ft_manager.h>
 #include <gf/gf_application.h>
+#include <gf/gf_file_io_manager.h>
 #include <gf/gf_homemenu.h>
 #include <gf/gf_pad_system.h>
 #include <gf/gf_rumble.h>
@@ -17,17 +18,25 @@
 #include <types.h>
 
 // The static callback object registered with the key recorder (class name from the RTTI string).
-struct stOperatorInfoMelee_IKeyRecord_SyncCommandCallback : ipKeyRecorder::CallBack {
-    virtual int process(u8 command, u16 value);
+struct stOperatorInfoMelee_IKeyRecord_SyncCommandCallback : IKeyRecord_SyncCommandCallback {
+    virtual int notify_SyncCommand(u8 command, u16 value) {
+        if (command != 5) {
+            return false;
+        }
+        g_gfApplication->setPause(value != 0, 3);
+        return true;
+    }
 };
 
 extern stOperatorRuleMelee* lbl_27_bss_59A8;
 
 extern "C" {
+// MATCH-ONLY: the two confirmation calls pass false in the fourth argument. A narrow
+// argument preserves the original assignment order when the pause flags are cleared.
+s32 playSE__9sndSystemF5SndIDiiii(sndSystem*, SndID, int, int, bool, int);
 int fn_80110310(int* trigger, int* padNo);
 bool fn_801100F4(int padMask);
 void fn_800790FC(void* system, int a);
-void fn_27_256838(stOperatorInfo* info);
 }
 
 // The callback object is a static of this unit: its static initializer stores the vtable.
@@ -38,7 +47,7 @@ stOperatorInfoMelee::stOperatorInfoMelee()
       m_11b_3(false), m_11b_2(false), m_11b_1(true), m_11b_0(false), m_11c_7(false), m_138(-1), m_seq(), m_seqPaused(),
       m_seqMelee() {
     if (ipSwitch::getInstance() && ipSwitch::getInstance()->m_keyRecorder) {
-        ipSwitch::getInstance()->m_keyRecorder->addCallBack(&lbl_27_bss_59E0);
+        ipSwitch::getInstance()->m_keyRecorder->addCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59E0));
     }
 }
 
@@ -48,7 +57,7 @@ inline stOperatorInfo::~stOperatorInfo() { }
 
 stOperatorInfoMelee::~stOperatorInfoMelee() {
     if (ipSwitch::getInstance() && ipSwitch::getInstance()->m_keyRecorder) {
-        ipSwitch::getInstance()->m_keyRecorder->removeCallBack(&lbl_27_bss_59E0);
+        ipSwitch::getInstance()->m_keyRecorder->removeCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59E0));
     }
 }
 
@@ -68,7 +77,7 @@ void stOperatorInfoMelee::processBegin() {
         m_seq = stOperatorInfoMeleeSeq(1, 110);
     case 110:
         unk2C_b1 = false;
-        fn_27_256838(this);
+        checkOnamaeForcePut();
         setLocalPlayerPadMask();
         if (m_c0 & 0x80) {
             m_11b_1 = true;
@@ -240,7 +249,7 @@ void stOperatorInfoMelee::processBegin() {
                         m_11b_5 = true;
                         m_11b_4 = true;
                         m_11b_3 = false;
-                        g_sndSystem->playSE(snd_se_system_fixed, 0x10000, 0, 0, -1);
+                        playSE__9sndSystemF5SndIDiiii(g_sndSystem, snd_se_system_fixed, 0x10000, 0, false, -1);
                         break;
                     }
                     if (fn_801100F4(0xff)) {
@@ -266,7 +275,7 @@ void stOperatorInfoMelee::processBegin() {
                         m_11b_5 = true;
                         m_11b_4 = true;
                         m_11b_3 = false;
-                        g_sndSystem->playSE(snd_se_system_fixed, 0x10000, 0, 0, -1);
+                        playSE__9sndSystemF5SndIDiiii(g_sndSystem, snd_se_system_fixed, 0x10000, 0, false, -1);
                     }
                 }
                 m_seq = stOperatorInfoMeleeSeq(1, 429);

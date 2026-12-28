@@ -19,6 +19,10 @@ u16 RFLGetAvailableOfficialDataNum(void);
 RFLErrcode RFLGetStoreData(RFLStoreData* storeData, RFLDataSource source, u16 index);
 }
 
+static float s_miiSamples[5][2] = {
+    { 0.0f, 0.0f }, { -0.5f, -0.5f }, { -0.5f, 0.5f }, { 0.5f, -0.5f }, { 0.5f, 0.5f }
+};
+
 gfMii* lbl_805A0088;
 
 gfMii* gfMii::create(Heaps::HeapType heap, u16 maxMiis) {
@@ -147,11 +151,12 @@ void gfMii::renderXlu() {
     OSGetTime();
     _clearZBuffer();
     u16 left = m_maxMiis;
+    gfMiiModelArray* models;
     if (m_myMiiCreate.m_isActive) {
         _createMyMiiCandidate(&m_myMiiCreate);
         _clearZBuffer();
     }
-    gfMiiModelArray* models = &m_myMiiCreate.m_models;
+    models = &m_myMiiCreate.m_models;
     if (models->m_count != 0) {
         u16 num = _renderTexture(models, &m_myMiiTextures, left);
         // takes the finished Miis out of the array
@@ -181,7 +186,7 @@ void gfMii::renderXlu() {
             _createFriendMii(&m_friendMiiCreate);
             _clearZBuffer();
         }
-        gfMiiModelArray* models = &m_friendMiiCreate.m_models;
+        models = &m_friendMiiCreate.m_models;
         if (models->m_count != 0) {
             u16 num = _renderTexture(models, &m_friendMiiTextures, left);
             for (u16 i = 0; i < num; i++) {
@@ -430,27 +435,231 @@ bool gfMii::getFriendMiiTexture(u16 index, GXTexObj* texObj) {
     return result;
 }
 
-void gfMii::_drawBGTile_Pre(Mtx mtx) {
-    GXLoadPosMtxImm(mtx, GX_PNMTX1);
-    GXSetCurrentMtx(GX_PNMTX1);
+extern "C" void GXPeekZ(u16 x, u16 y, u32* z);
+
+static inline u16 tileX(int index) {
+    if (index >= 24) {
+        return 0xFFFF;
+    }
+    return (index % 6) * 96;
+}
+
+static inline u16 tileY(int index) {
+    if (index >= 24) {
+        return 0xFFFF;
+    }
+    return (index / 6) * 96;
+}
+
+static inline void setTileCamera(gfMii* mii, Mtx view, float x, float y) {
+    Vec up = { 0.0f, 1.0f, 0.0f };
+    Vec eye = { 0.0f, 0.0f, 300.0f };
+    Vec target = { 0.0f, 0.0f, 0.0f };
+    // BYTES: compute the two offsets before loading the common scale.
+    float offX = x;
+    float offY = y;
+    float scale = 0.65f;
+    target.x = offX * scale;
+    target.y = offY * scale;
+    Mtx44 projection;
+    C_MTXOrtho(projection, mii->m_efbHeight, 0.0f, 0.0f, mii->m_efbWidth, 0.5f, 1000.0f);
+    GXSetProjection(projection, GX_ORTHOGRAPHIC);
+    GXSetViewport(0.0f, 0.0f, mii->m_efbWidth, mii->m_efbHeight, 0.0f, 1.0f);
+    C_MTXLookAt(view, &eye, &up, &target);
+}
+
+static inline void drawMiiTile(float x, float y, float width, GXColor color) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+    GXPosition3f32(x, y, -100.0f);
+    GXColor4u8(color.r, color.g, color.b, color.a);
+    GXPosition3f32(x + width, y, -100.0f);
+    GXColor4u8(color.r, color.g, color.b, color.a);
+    GXPosition3f32(x + width, y - 64.0f, -100.0f);
+    GXColor4u8(color.r, color.g, color.b, color.a);
+    GXPosition3f32(x, y - 64.0f, -100.0f);
+    GXColor4u8(color.r, color.g, color.b, color.a);
+    GXEnd();
+}
+
+static inline void setBodyLighting(GXColor ambient) {
     GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
     GXSetColorUpdate(TRUE);
-    GXSetChanCtrl(GX_COLOR0A0, FALSE, GX_SRC_VTX, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-    GXColor color = {0xFF, 0xFF, 0xFF, 0xFF};
-    GXSetFog(GX_FOG_ORTHO_LIN, color, -1000.0f, 700.0f, 0.5f, 1000.0f);
-    GXClearVtxDesc();
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetNumTexGens(0);
-    GXSetNumChans(1);
-    GXSetVtxDesc(GX_VA_TEX0, GX_NONE);
-    GXSetTevOp(GX_TEVSTAGE0, GX_BLEND);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
     GXSetZMode(TRUE, GX_LEQUAL, TRUE);
     GXSetZCompLoc(FALSE);
-    GXSetCullMode(GX_CULL_BACK);
+    GXSetNumTevStages(1);
+    GXSetNumIndStages(0);
+    GXSetNumTexGens(0);
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, TRUE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT0, GX_DF_CLAMP, GX_AF_NONE);
+    GXSetChanAmbColor(GX_COLOR0A0, ambient);
+    GXSetTevOp(GX_TEVSTAGE0, GX_BLEND);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+}
+
+static inline void drawMiiBody(Mtx view, float x, float y, GXColor color) {
+    Mtx temp, transform;
+    PSMTXIdentity(temp);
+    PSMTXTrans(temp, x, y, 0.0f);
+    PSMTXConcat(view, temp, transform);
+    PSMTXRotRad(temp, 'y', 0.0f);
+    PSMTXConcat(transform, temp, transform);
+    PSMTXScale(temp, 20.0f, 10.0f, 5.0f);
+    PSMTXConcat(transform, temp, transform);
+    GXLoadPosMtxImm(transform, GX_PNMTX1);
+    GXSetCurrentMtx(GX_PNMTX1);
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    GXDrawSphere(8, 12);
+}
+
+static inline void setMiiTransform(Mtx view, float x, float y, gfMii* mii, gfMiiModel* first, u16 i) {
+    Mtx temp, transform;
+    PSMTXIdentity(temp);
+    PSMTXTrans(temp, x, 5.0f + y, 0.0f);
+    PSMTXConcat(view, temp, transform);
+    PSMTXRotRad(temp, 'y', 0.017453292f * mii->unkCC);
+    PSMTXConcat(transform, temp, transform);
+    PSMTXScale(temp, 0.8f, 0.8f, 0.8f);
+    PSMTXConcat(transform, temp, transform);
+    RFLSetMtx(&first[i].m_model, transform);
+}
+
+static inline void disableTileFog() {
+    GXColor black = { 0, 0, 0, 255 };
+    GXSetFog(GX_FOG_NONE, black, 0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+// The 64-pixel captures are spaced 96 pixels apart in a six-column grid.
+// Each pass draws the background straight on and shifts the camera for the models.
+u16 gfMii::_renderTexture(gfMiiModelArray* models, gfMiiTextureArray* textures, u16 count) {
+    if (models->m_count == 0) {
+        return 0;
+    }
+    _clearZBuffer();
+
+    GXInitLightColor(&m_faceLight, unkBC);
+    GXInitLightPos(&m_faceLight, unkC0, unkC4, unkC8);
+    GXInitLightAttn(&m_faceLight, 0.0f, 0.0f, 1.0f, 1.5f, 0.0f, -0.5f);
+    Vec3f dir(-unkC0, -unkC4, -unkC8);
+    dir.normalize();
+    GXInitLightDir(&m_faceLight, dir.m_x, dir.m_y, dir.m_z);
+    GXInitLightColor(&m_bodyLight, unkD4);
+    GXInitLightPos(&m_bodyLight, unkD8, unkDC, unkE0);
+    GXInitLightAttn(&m_bodyLight, 0.0f, 0.0f, 1.0f, 1.5f, 0.0f, -0.5f);
+    dir.set(-unkD8, -unkDC, -unkE0);
+    dir.normalize();
+    GXInitLightDir(&m_bodyLight, dir.m_x, dir.m_y, dir.m_z);
+    RFLDrawSetting setting;
+    setting.lightEnable = TRUE;
+    setting.lightMask = GX_LIGHT0;
+    setting.diffuse = GX_DF_CLAMP;
+    setting.attn = GX_AF_NONE;
+    setting.ambColor = unkB8;
+
+    Mtx view;
+    setTileCamera(this, view, 0.0f, 0.0f);
+    float (*offsets)[2] = s_miiSamples;
+    u16 done = 0;
+    for (;;) {
+        if (count <= done) {
+            break;
+        }
+        u16 batch = 24;
+        if (count < 24) {
+            batch = count;
+        }
+        if (models->m_count - done < batch) {
+            batch = models->m_count - done;
+        }
+        if (!batch) {
+            break;
+        }
+        gfMiiModel* first = &models->m_models[done];
+        int bytes = m_maxMiis * 0x2000;
+        memset(unk70, 0, bytes);
+        memset(unk74, 0, bytes);
+        memset(unk78, 0, bytes);
+        for (u16 pass = 0; pass < 5; pass++) {
+            setTileCamera(this, view, 0.0f, 0.0f);
+            _drawBGTile_Pre(view);
+            for (u16 i = 0; i < batch; i++) {
+                float x = tileX(i);
+                float y = (float)m_efbHeight - tileY(i);
+                GXColor favorite = RFLGetFavoriteColor((RFLFavoriteColor)first[i].m_favoriteColor);
+                drawMiiTile(x, y, 64.0f, favorite);
+            }
+            disableTileFog();
+            setTileCamera(this, view, offsets[pass][0], offsets[pass][1]);
+            if (unkE4) {
+                GXLoadLightObjImm(&m_bodyLight, GX_LIGHT0);
+                setBodyLighting(unkD0);
+                for (u16 i = 0; i < batch; i++) {
+                    float x = 32.0f + tileX(i);
+                    float y = m_efbHeight - 64.0f - tileY(i);
+                    GXColor color = RFLGetFavoriteColor((RFLFavoriteColor)first[i].m_favoriteColor);
+                    drawMiiBody(view, x, y, color);
+                }
+            }
+            for (u16 i = 0; i < batch; i++) {
+                float x = 32.0f + tileX(i);
+                float y = m_efbHeight - 64.0f - tileY(i);
+                setMiiTransform(view, x, y, this, first, i);
+            }
+            GXLoadLightObjImm(&m_faceLight, GX_LIGHT0);
+            setting.compLoc = TRUE;
+            RFLLoadDrawSetting(&setting);
+            for (u16 i = 0; i < batch; i++) {
+                if (first[i].m_buffer != NULL) {
+                    RFLDrawOpa(&first[i].m_model);
+                }
+            }
+            setting.compLoc = FALSE;
+            RFLLoadDrawSetting(&setting);
+            for (u16 i = 0; i < batch; i++) {
+                if (first[i].m_buffer != NULL) {
+                    RFLDrawXlu(&first[i].m_model);
+                }
+            }
+            GXDrawDone();
+
+            u16* red = static_cast<u16*>(unk70);
+            u16* green = static_cast<u16*>(unk74);
+            u16* blue = static_cast<u16*>(unk78);
+            u16 x, y;
+            for (u16 i = 0; i < batch; i++) {
+                u16 left = tileX(i);
+                y = tileY(i);
+                for (u32 row = 0; row < 64; row++, y++) {
+                    x = left;
+                    for (u32 col = 0; col < 64; col++) {
+                        u32 pixel;
+                        GXPeekZ(x++, y, &pixel);
+                        *red++ += (pixel >> 16) & 0xFF;
+                        *green++ += (pixel >> 8) & 0xFF;
+                        *blue++ += pixel & 0xFF;
+                    }
+                }
+            }
+            _clearZBuffer();
+        }
+        int pixels = m_maxMiis * 0x1000;
+        for (int i = 0; i < pixels; i++) {
+            static_cast<u16*>(unk70)[i] /= 5;
+            static_cast<u16*>(unk74)[i] /= 5;
+            static_cast<u16*>(unk78)[i] /= 5;
+        }
+        for (u16 i = 0; i < batch; i++) {
+            if (first[i].m_buffer != NULL) {
+                _capture(i, reinterpret_cast<u16*>(textures->m_textures[textures->m_count].m_image));
+                textures->m_textures[textures->m_count].m_isValid = true;
+            } else {
+                textures->m_textures[textures->m_count].m_isValid = false;
+            }
+            textures->m_textures[textures->m_count].m_createId = first[i].m_createId;
+            textures->m_count++;
+        }
+        done += batch;
+    }
+    return done;
 }
 
 void gfMii::_clearZBuffer() {
@@ -527,4 +736,27 @@ void gfMii::_capture(int index, u16* texture) {
         }
     }
     DCStoreRange(texture, 0x2000);
+}
+
+void gfMii::_drawBGTile_Pre(Mtx mtx) {
+    GXLoadPosMtxImm(mtx, GX_PNMTX1);
+    GXSetCurrentMtx(GX_PNMTX1);
+    GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
+    GXSetColorUpdate(TRUE);
+    GXSetChanCtrl(GX_COLOR0A0, FALSE, GX_SRC_VTX, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
+    GXColor color = {0xFF, 0xFF, 0xFF, 0xFF};
+    GXSetFog(GX_FOG_ORTHO_LIN, color, -1000.0f, 700.0f, 0.5f, 1000.0f);
+    GXClearVtxDesc();
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetNumTexGens(0);
+    GXSetNumChans(1);
+    GXSetVtxDesc(GX_VA_TEX0, GX_NONE);
+    GXSetTevOp(GX_TEVSTAGE0, GX_BLEND);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetZMode(TRUE, GX_LEQUAL, TRUE);
+    GXSetZCompLoc(FALSE);
+    GXSetCullMode(GX_CULL_BACK);
 }

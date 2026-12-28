@@ -281,15 +281,9 @@ bool grPlanktonHanenbou::checkWall() {
 
 // Do the line from a to b and the line from c to d cross? Where (out)?
 bool grPlanktonHanenbou::chackLineCross(float* a, float* b, float* c, float* d, float* out) {
-    float dx = c[0] - d[0];
-    float ex = d[0] - b[0];
-    float ay = a[1] - b[1];
-    float ax = a[0] - b[0];
-    float ey = d[1] - b[1];
-    float dy = c[1] - d[1];
-    float det = dx * ay - ax * dy;
-    float cross = ax * ey - ex * ay;
-    if ((float)fabs(det) < 0.00001f) {
+    float det = (c[0] - d[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - d[1]);
+    float cross = (a[0] - b[0]) * (d[1] - b[1]) - (d[0] - b[0]) * (a[1] - b[1]);
+    if (__fabsf(det) < 0.00001f) {
         return false;
     }
     float t = cross / det;
@@ -298,9 +292,9 @@ bool grPlanktonHanenbou::chackLineCross(float* a, float* b, float* c, float* d, 
     }
     float u;
     if (a[0] != b[0]) {
-        u = (t * dx + ex) / ax;
+        u = (t * (c[0] - d[0]) + (d[0] - b[0])) / (a[0] - b[0]);
     } else {
-        u = (t * dy + ey) / ay;
+        u = (t * (c[1] - d[1]) + (d[1] - b[1])) / (a[1] - b[1]);
     }
     if (u < 0.0f || u > 1.0f) {
         return false;

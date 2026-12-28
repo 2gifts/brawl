@@ -177,7 +177,7 @@ namespace jj_800C0330 {
 class MenuObject { char pad[0x5c]; public: virtual void method(int); };
 extern "C" {
 extern char __vt__14muPrizeWndTask[];
-void fn_800AD87C(void*, int);
+void __dt__21tySealListDataManagerFv(void*, int);
 void __dt__5MuMsgFv(void*, int);
 void __dt__24muPrizeWndTask7TexLoadFvFv(void*, int);
 void __destroy_arr(void*, void (*)(void*, int), int, int);
@@ -201,7 +201,7 @@ void* __dt__14muPrizeWndTaskFv(unsigned char* self, int flag) {
    handle->cancelRequest();
    if (*(void**)(cursor + 0x238)) gfHeapManager::free(*(void**)(cursor + 0x238));
   }
-  if (*(void**)(self + 0x2b8)) fn_800AD87C(*(void**)(self + 0x2b8), 1);
+  if (*(void**)(self + 0x2b8)) __dt__21tySealListDataManagerFv(*(void**)(self + 0x2b8), 1);
   ((gfFileIOHandle*)(self + 0x2bc))->cancelRequest();
   if (*(void**)(self + 0x2c0)) gfHeapManager::free(*(void**)(self + 0x2c0));
   cursor = self + 0x2c4;

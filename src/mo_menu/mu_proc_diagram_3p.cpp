@@ -15,7 +15,7 @@ extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 extern "C" int exchangeMuCharKindToMuStockchkind__6muMenuFiii(int muCharKind);
 
 // HYPOTHESIS: the language test of muMenu::exchangeMuStockchkind2MuCharName (true: the other names are shown too).
-extern "C" int fn_8004D9E8(GameGlobal* global);
+extern "C" int isLanguageJp__10GameGlobalFv(GameGlobal* global);
 // HYPOTHESIS: the name of a character (stock kind) in the other language, as muMenu's names (mu_menu.cpp).
 extern "C" const char* fn_800AFA8C(int stockchkind);
 
@@ -182,6 +182,9 @@ void muProcDiagram34pBase::main() {
 // mu_proc_diagram_2p.cpp).
 const u8 muProcDiagram34pBase::sStateAnimIdx[State_Num] = { 0, 1, 2, 3, 5, 4 };
 
+// Unreferenced in the original (.rodata).
+extern const int g_muProcDiagram3pUnused[2] = { 2, 1 };
+
 MuAnimIdxData muProcDiagram34pBase::sStateAnims[State_Num] = {
     { 0.0f, 0.0f, 0, 0, 0x1 },
     { 9.0f, 9.0f, 0, 0, 0x1 },
@@ -275,11 +278,18 @@ void muProcDiagram3p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd
 
     // The characters that can be used, in the order of the diagrams
     m_charas = static_cast<CharaList*>(gfHeapManager::alloc(Heaps::MenuInstance, sizeof(CharaList)));
-    int num = 0;
-    for (int i = 0; i < CharaNum; i++) {
-        MuCharKind chara = muDiagGetMuCharKindRaw(i);
+    MuCharKind chara;
+    int num;
+    int i;
+    int off;
+    num = 0;
+    i = 0;
+    off = 0;
+    for (; i < CharaNum; i++) {
+        chara = muDiagGetMuCharKindRaw(i);
         if (isCharUsable__6muMenuFiii(chara)) {
-            m_charas->m_charas[num] = chara;
+            *reinterpret_cast<MuCharKind*>(reinterpret_cast<char*>(m_charas->m_charas) + off) = chara;
+            off += sizeof(MuCharKind);
             num++;
         }
     }
@@ -302,7 +312,7 @@ void muProcDiagram3p::dispUpdate(bool arrows) {
     MuCharKind chara = m_charas->m_charas[m_no];
     m_iconObj->setFrameTex(
         muMenu::exchangeGmCharacterKind2Something(exchangeMuCharKindToMuStockchkind__6muMenuFiii(chara)) * 10 + 1);
-    if (fn_8004D9E8(g_GameGlobal)) {
+    if (isLanguageJp__10GameGlobalFv(g_GameGlobal)) {
         m_msg->printf(m_msgWnd + Msg_AltName, fn_800AFA8C(exchangeMuCharKindToMuStockchkind__6muMenuFiii(chara)));
     }
     m_msg->printf(m_msgWnd + Msg_Name,
@@ -712,18 +722,7 @@ void muProcDiagram4p::dispValue(MuDiagDataKind kind, int value, int line) {
     MuObject* icon;
     const char* text;
     if (kind < MuDiagData_Unk24) {
-        m_msg->printIndex(line + m_msgWnd + Msg_Title, muDiagGetDataTitleMsgID(kind));
-        u32 max = getMaxValue(kind);
-        const int bufSize = 0x80;
-        char buf[bufSize];
-        int unitMsgId;
-        int length = muDiagTransformDataValue(buf, &unitMsgId, kind, value, max);
-        m_msg->printData(line + m_msgWnd + Msg_Value, buf, length + 1);
-        if (unitMsgId != -1) {
-            m_msg->printIndex(line + m_msgWnd + Msg_Unit, unitMsgId);
-        } else {
-            m_msg->printf(line + m_msgWnd + Msg_Unit, "");
-        }
+        muProcDiagram34pBase::dispValue(kind, value, line);
         return;
     }
     m_msg->printIndex(line + m_msgWnd + Msg_Title, muDiagGetDataTitleMsgID(kind));

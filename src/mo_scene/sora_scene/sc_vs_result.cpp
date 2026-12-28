@@ -5,6 +5,7 @@
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
 #include <gm/gm_global_mode_melee.h>
+#include <ml/ml_ft_event.h>
 #include <sc/sc_melee.h>
 #include <sc/sc_melee_local.h>
 #include <snd/snd_bgm.h>
@@ -23,7 +24,6 @@
 // More helpers of the scene module and the main module that have no names yet.
 // TODO: clean up - name them.
 extern "C" void fn_800790FC(sndBgmRateSystem* system, int fade);
-extern "C" void* fn_27_27F0A8();
 extern "C" void fn_80110410(gmGlobalModeMelee* melee);
 
 // The result of the fight as stOperatorRuleVsResult keeps it (sora_melee).
@@ -130,7 +130,7 @@ void scVsResult::start() {
     m_operatorReadyGo = new (Heaps::StageInstance) stOperatorNullGo(false);
     m_operatorNetwork = new (Heaps::StageInstance) stOperatorNetworkNull();
     m_operatorRuleGameMode = new (Heaps::StageInstance) stOperatorRuleVsResult();
-    m_stageEvent = fn_27_27F0A8();
+    m_stageEvent = mlFtEventResult::create();
     for (int i = 0; i < 7; i++) {
         if (m_loaderPlayers[i] != NULL) {
             static_cast<stLoaderPlayer*>(m_loaderPlayers[i])->m_mode = stLoaderPlayer::Mode_Result;

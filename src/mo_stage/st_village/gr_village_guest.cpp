@@ -982,8 +982,8 @@ void grVillageGuestFuta::updateActive(float deltaFrame) {
                 } else {
                     setMotionCommon(0, true, true, &m_frameCount);
                     setMotionFrame(m_frameCount * randf(), 0);
-                    m_state = 4;
                     m_timer = randf() * 600.0f + 600.0f;
+                    m_state = 4;
                 }
                 break;
             }

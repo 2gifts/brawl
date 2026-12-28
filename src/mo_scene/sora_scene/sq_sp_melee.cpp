@@ -17,6 +17,7 @@ static int s_savedSelector = -1;
 static scSelStage* s_selStage; // the stage select scene, found by start
 
 void gmMeleeDest(bool isStamina, bool isOnline);
+extern "C" void gmMeleeDest__Fbb(u8 isStamina, bool isOnline);
 extern "C" int fn_8005541C();       // gmSetRuleSelStage
 extern "C" void fn_80056E68();      // gmCheckVSMeleeHideElement
 extern "C" void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
@@ -41,6 +42,10 @@ void sqSpMelee::start() {
         g_GameGlobal->initSelCharData();
         g_GameGlobal->m_modeMelee->gmInitVSMelee();
     }
+}
+
+static inline int getSelector() {
+    return sqGetModeMelee(g_GameGlobal)->unk0;
 }
 
 void sqSpMelee::setNext() {
@@ -99,8 +104,8 @@ void sqSpMelee::setNext() {
         case Step_SelStage: {
             mgr->setNextScene("scSelStage", 0);
             s_savedSelector = sqGetModeMelee(g_GameGlobal)->unk0;
-            int mode = fn_8005541C();
-            int playerNo = sqGetModeMelee(g_GameGlobal)->unk0;
+int mode = fn_8005541C();
+            int playerNo = getSelector();
             int padNo;
             if (playerNo == -1) {
                 padNo = 0xF0;
@@ -155,7 +160,7 @@ void sqSpMelee::setNext() {
             if (mode->m_meleeInitData.m_gameRule == 1) {
                 result->m_stockCount = sqGetSetRule(g_GameGlobal)->m_stockCount;
             }
-            gmMeleeDest(sqGetSetRule(g_GameGlobal)->m_spMeleeSetting1 == 2, false);
+            gmMeleeDest__Fbb(sqGetSetRule(g_GameGlobal)->m_spMeleeSetting1 == 2, false);
             loadMemory(Step_Result, 3);
             isNext = true;
             break;
@@ -207,11 +212,11 @@ void sqSpMelee::exit() { }
 
 // Sets up the match from the select screens and the settings of the Special Brawl.
 void sqSpMelee::setupSpMelee(u32 stageKind) {
-    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
-    gmSelCharData* selChar = g_GameGlobal->m_selCharData;
+    gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
+    gmSelCharData* selChar = sqGetSelCharData(g_GameGlobal);
     gmSelStageData* selStage = g_GameGlobal->m_selStageData;
     gmGlobalRecord::MenuData* menu = g_GameGlobal->getGlobalRecordMenuDatap();
-    gmSetRule* rule = g_GameGlobal->m_setRule;
+    gmSetRule* rule = sqGetSetRule(g_GameGlobal);
     gmInitGlobalModeMelee(mode);
     mode->gmSetRuleToGlobalModeMelee();
     if (stageKind == 0) {
@@ -362,27 +367,26 @@ void sqSpMelee::setupSpMelee(u32 stageKind) {
     mode->m_meleeInitData.m_0x5a_5 = true;
     // The items whose effect all fighters have already do not appear.
     // BYTES: the bits are cleared in one word of the mask, not in the whole mask.
-    u32* itemMask = reinterpret_cast<u32*>(&items->m_item);
     items->m_item.m_mask = ~0ULL;
     switch (rule->m_spMeleeSetting3) {
     case 1:
-        itemMask[1] &= ~0x400000;   // the flower
+        reinterpret_cast<u32*>(&items->m_item)[1] &= ~0x400000;   // the flower
         break;
     case 2:
-        itemMask[1] &= ~0x8000;     // the Bunny Hood
+        reinterpret_cast<u32*>(&items->m_item)[1] &= ~0x8000;     // the Bunny Hood
         break;
     }
     switch (rule->m_spMeleeSetting4) {
     case 1:
-        itemMask[1] &= ~0x4000;     // the Metal Box
+        reinterpret_cast<u32*>(&items->m_item)[1] &= ~0x4000;     // the Metal Box
         break;
     }
     switch (rule->m_spMeleeSetting5) {
     case 1:
-        itemMask[1] &= ~0x10000;    // the Superspicy Curry
+        reinterpret_cast<u32*>(&items->m_item)[1] &= ~0x10000;    // the Superspicy Curry
         break;
     case 2:
-        itemMask[0] &= ~0x8000;     // the Franklin Badge
+        reinterpret_cast<u32*>(&items->m_item)[0] &= ~0x8000;     // the Franklin Badge
         break;
     }
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask &= items->m_item.m_mask;

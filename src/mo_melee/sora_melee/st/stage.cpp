@@ -900,6 +900,11 @@ void Stage::loadStageAttackData(gfArchive* archive, int fileIndex, u8 attackRate
     m_collisionAttrParam.m_attackRate = attackRate;
 }
 
+// MATCH-ONLY (stripped by the linker): the original pools 0.01f and the unsigned conversion bias before 10.0f.
+float stageSoundVolumePoolOrder(u8 volume) {
+    return 0.01f * volume;
+}
+
 void Stage::setSoundParameters(stParam* stpm) {
     if (stpm != NULL) {
         resetSoundListener();
@@ -1285,6 +1290,49 @@ int StSeUtil::playSe(int sndId, float pan) {
 void grPokeTrainer::setPosWork(Vec3f* posWork) { m_posWork = posWork; }
 void grPokeTrainer::setPosDstWork(Vec3f* posDstWork) { m_posDstWork = posDstWork; }
 
+static inline int passF(float previous, float frame, float start) {
+    return previous < start && start <= frame;
+}
+
+static inline int passB(float previous, float frame, float start) {
+    return previous < start || start <= frame;
+}
+
+static inline int inF(float previous, float frame, float start, float end) {
+    return (previous < start && start <= frame) || (previous < end && end <= frame) ||
+            (start < previous && previous < end) || (start <= frame && frame <= end);
+}
+
+static inline int inB(float previous, float frame, float start, float end) {
+    return (start < previous && previous < end) || (start <= frame && frame <= end);
+}
+
+static inline s32 getFlags(float previous, float frame, float start, float end) {
+    if (end == 0.0f) {
+        if (previous <= frame) {
+            return passF(previous, frame, start) != 0;
+        } else {
+            return passB(previous, frame, start) != 0;
+        }
+    } else {
+        if (previous <= frame) {
+            int inside = inF(previous, frame, start, end);
+            s32 flags = 0;
+            if (inside != 0) {
+                flags = 2;
+            }
+            return flags;
+        } else {
+            int inside = inB(previous, frame, start, end);
+            s32 flags = 0;
+            if (inside != 0) {
+                flags = 2;
+            }
+            return flags;
+        }
+    }
+}
+
 // HYPOTHESIS: unk4 holds the sound sequences (a UnkStruct array per index), unk1C the frame of the previous call. A sound
 // of the sequence is flagged when the frame range (start unk8, end unkC of its UnkStruct) was entered or passed since the
 // previous frame: 1 for a sound without an end (played once), 2 for one with an end (kept playing, stopped when it leaves).
@@ -1298,38 +1346,13 @@ void StSeUtil::SeSeq::playFrame(s32 unk2, float frame) {
         if (entry->unk8 != 0) {
             UnkStruct* sound = entry->unk0;
             size_t soundNum = entry->unk4;
-            for (size_t j = 0; j < soundNum; j++, sound++) {
+            for (size_t j = 0; j < soundNum; sound++, j++) {
                 size_t slot = entry->unk8[j];
                 if (slot != -1) {
                     float start = sound->unk8;
                     float end = sound->unkC;
                     previous = unk1C;
-                    s32 flags;
-                    if (end == 0.0f) {
-                        int crossed = 0;
-                        if (previous <= frame) {
-                            if (previous < start && start <= frame) {
-                                crossed = 1;
-                            }
-                        } else if (previous < start || start <= frame) {
-                            crossed = 1;
-                        }
-                        flags = (crossed != 0);
-                    } else {
-                        int inside = 0;
-                        if (previous <= frame) {
-                            if ((previous < start && start <= frame) || (previous < end && end <= frame) ||
-                                (start < previous && previous < end) || (start <= frame && frame <= end)) {
-                                inside = 1;
-                            }
-                        } else if ((start < previous && previous < end) || (start <= frame && frame <= end)) {
-                            inside = 1;
-                        }
-                        flags = 0;
-                        if (inside != 0) {
-                            flags = 2;
-                        }
-                    }
+                    s32 flags = getFlags(previous, frame, start, end);
                     if (flags != 0) {
                         unkC[slot].unk8 |= flags;
                         unkC[slot].unkC = sound;
@@ -1339,7 +1362,7 @@ void StSeUtil::SeSeq::playFrame(s32 unk2, float frame) {
         }
     }
     UnkStruct3* slot = unkC;
-    for (size_t i = 0; i < unk10; i++, slot++) {
+    for (size_t i = 0; i < unk10; slot++, i++) {
         s32 handle = slot->unk4;
         if (handle != -1) {
             if (slot->unk8 == 0) {
@@ -1355,9 +1378,10 @@ void StSeUtil::SeSeq::playFrame(s32 unk2, float frame) {
             if (m_sndGenerator != NULL) {
                 slot->unk4 = m_sndGenerator->playSE(slot->id, -1, 0, -1);
             } else {
+                SndID id = slot->id;
                 float pan = slot->unkC->unk4;
                 if (handle == -1) {
-                    slot->unk4 = g_sndSystem->prepareSE(slot->id, -1, -1);
+                    slot->unk4 = g_sndSystem->prepareSE(id, -1, -1);
                     if (slot->unk4 != -1) {
                         g_sndSystem->setPan(slot->unk4, pan);
                         g_sndSystem->startSE(slot->unk4, 0, 0);
@@ -1371,11 +1395,7 @@ void StSeUtil::SeSeq::playFrame(s32 unk2, float frame) {
                 m_sndGenerator->playSE(slot->id, -1, 0, -1);
             } else {
                 float pan = slot->unkC->unk4;
-                s32 playing = g_sndSystem->prepareSE(slot->id, -1, -1);
-                if (playing != -1) {
-                    g_sndSystem->setPan(playing, pan);
-                    g_sndSystem->startSE(playing, 0, 0);
-                }
+                StSeUtil::playSe(slot->id, pan);
             }
         }
     }

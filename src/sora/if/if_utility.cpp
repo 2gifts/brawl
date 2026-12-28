@@ -83,6 +83,7 @@ utility::DepthClearer::~DepthClearer() {
 }
 
 float utility::adjustStick(int stick, float low, float high) {
+    float result, weighted, sign, ramp, blend;
     float value = 0.0078125f * stick;
     float magnitude = __fabsf(value);
     float speed = high;
@@ -93,11 +94,11 @@ float utility::adjustStick(int stick, float low, float high) {
             speed = -speed;
         }
     } else {
-        float ramp = (magnitude - 0.1f) / 0.6f;
-        float weighted = ramp * 0.25f;
-        float sign = 1.0f;
-        float blend = weighted / (weighted + (1.0f - ramp));
-        float result = low * (1.0f - blend) + speed * blend;
+        ramp = (magnitude - 0.1f) / 0.6f;
+        weighted = ramp / 4.0f;
+        sign = 1.0f;
+        blend = weighted / (weighted + (1.0f - ramp));
+        result = low * (1.0f - blend) + speed * blend;
         if (value < 0.0f) {
             sign = -1.0f;
         }
@@ -402,32 +403,31 @@ u32 utility::getMenuKey(muMenuController* controller) {
         if (pads & (1 << pad)) {
             gfPadStatus status;
             g_gfPadSystem->getSysPadStatus(pad, &status);
+            u32 outside;
             u32 bit = 1;
-            const MenuKeyEntry* entry = sMenuKeys;
             for (int i = 0; i < 9; i++) {
+                const MenuKeyEntry* entry = &sMenuKeys[i];
                 const MenuKeyCombo* combo;
                 switch (status.m_controllerType) {
-                case gfPadType::NUNCHUK:
-                    combo = &entry->m_combo[2];
+                case gfPadType::GCC:
+                case gfPadType::WII_CLASSIC:
+                default:
+                    combo = &entry->m_combo[0];
                     break;
                 case gfPadType::WIIMOTE:
                     combo = &entry->m_combo[1];
                     break;
-                default:
-                    combo = &entry->m_combo[0];
+                case gfPadType::NUNCHUK:
+                    combo = &entry->m_combo[2];
                     break;
                 }
-                u32 pressed = status.m_buttonsPressedThisFrame.bits;
-                if (entry->m_useRepeat) {
-                    pressed = status.m_buttonsPressedThisFrame2.bits;
-                }
-                u32 outside = ~combo->m_mask;
+                u32 pressed = entry->m_useRepeat ? status.m_buttonsPressedThisFrame2.bits : status.m_buttonsPressedThisFrame.bits;
+                outside = ~combo->m_mask;
                 if (combo->m_buttons == (status.m_buttonsCurrentFrame2.bits & outside) && pressed != 0 &&
                     (pressed & outside) == 0) {
                     keys |= bit;
                 }
                 bit <<= 1;
-                entry++;
             }
         }
     }
@@ -441,6 +441,8 @@ u32 utility::getMenuKey(muMenuController* controller) {
 
 // The state is the upper half of the word at 0x40: 0x147 loads the resources, 0x14f waits for them and builds the
 // menu, 0x166 runs it.
+// MATCH-ONLY: builds the resource name through the buffer pointer, as the target does.
+static inline const char* appendResSuffix(utility::Path& p, u8 wide) { char* dst = p.m_str; const char* suffix = ".brres"; if (wide) suffix = "Wide.brres"; strcat(dst, suffix); return p.m_str; }
 void utility::StandardTask::processDefault() {
     switch (m_unk40) {
     case 0:
@@ -452,12 +454,7 @@ void utility::StandardTask::processDefault() {
         if (m_resHeap != Heaps::Invalid && m_cameraRes.ptr() == NULL) {
             Path path = m_cameraPath;
             u8 isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
-            const char* suffix = ".brres";
-            if (isWidescreen) {
-                suffix = "Wide.brres";
-            }
-            strcat(path.m_str, suffix);
-            m_cameraRes.request(path.m_str, m_resHeap, 0);
+            m_cameraRes.request(appendResSuffix(path, isWidescreen), m_resHeap, 0);
         } else {
             m_cameraRes.unlink();
         }
@@ -465,10 +462,7 @@ void utility::StandardTask::processDefault() {
         m_unk40 = 0x14F;
         break;
     case 0x14F:
-        if (!Loader::isLoadFinish()) {
-            return;
-        }
-        if (!checkLoadFinish()) {
+        if (!Loader::isLoadFinish() || !checkLoadFinish()) {
             return;
         }
         setupScene();

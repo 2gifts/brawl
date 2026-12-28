@@ -72,6 +72,7 @@ void grMetalgearAttack::updateYakumono(float deltaFrame) {
 
 // The collision line of the wall tower follows the tower while it breaks (the wall gives how far it is) and the attack is on
 // while the tower is in its movement.
+static inline grCollData::VtxData* getVtx(grCollisionJoint* j, u32 i) { return &j->m_vtxDatas[i]; }
 void grMetalgearAttack::updateCollision(float deltaFrame) {
     if (m_collision != NULL) {
         grCollisionJoint* joint = m_collision->getJoint(0);
@@ -80,8 +81,7 @@ void grMetalgearAttack::updateCollision(float deltaFrame) {
             if (line != NULL) {
                 joint->m_0x49 = 3;
                 u32 point = static_cast<u16>(line->m_point0Index);
-                grCollData::VtxData* vtxA = &joint->m_vtxDatas[point];
-                grCollData::VtxData* vtxB = &joint->m_vtxDatas[static_cast<u16>(point + 1)];
+grCollData::VtxData* vtxA = getVtx(joint, point); grCollData::VtxData* vtxB = getVtx(joint, static_cast<u16>(point + 1));
                 switch (m_type) {
                 case 7: {
                     float x = m_posWork[0].m_x - (1.0f - m_posWork[0].m_z) * (m_posWork[0].m_x - m_posLimitWork[0].m_x);

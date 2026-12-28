@@ -26,7 +26,7 @@ struct wnPikachuThunderJolt2Data {
 class wnPikachuThunderJolt2StatusUniqProcessRegular : public soStatusUniqProcess {
     const wnPikachuThunderJolt2Param* m_param; // HYPOTHESIS: kept but unused, the process reads the article's copy
 public:
-    wnPikachuThunderJolt2StatusUniqProcessRegular(const wnPikachuThunderJolt2Param* param) : m_param(param) { }
+    wnPikachuThunderJolt2StatusUniqProcessRegular(const wnPikachuThunderJolt2Param& param) : m_param(&param) { }
     virtual ~wnPikachuThunderJolt2StatusUniqProcessRegular() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
 };

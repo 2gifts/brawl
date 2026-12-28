@@ -67,6 +67,10 @@ static inline float maxFloat(register float a, register float b) {
 
 extern "C" void fn_27_258260(stOperatorInfoTraining* self);
 
+static inline int getControllerNo(const gmPlayerInitData* player) {
+    return static_cast<u8>(player->m_controllerNo);
+}
+
 // The marker of a coroutine that has not started yet.
 #pragma explicit_zero_data on
 static u32 sNoTag = 0;
@@ -76,9 +80,7 @@ static u32 sNoTag = 0;
 // then calls ~stOperator directly; the header declares it out of line, so this unit redeclares it inline.
 inline stOperatorInfo::~stOperatorInfo() { }
 
-stOperatorInfoTraining::~stOperatorInfoTraining() { }
-
-stOperatorInfoTraining::stOperatorInfoTraining() : stOperatorInfo("stOperatorInfoTraining") {
+stOperatorInfoTraining::stOperatorInfoTraining() : stOperatorInfo("StOperatorInfoTraining") {
     m_isEnableOperation = false;
     m_isStopRequest = false;
     m_isEnd = false;
@@ -88,6 +90,8 @@ stOperatorInfoTraining::stOperatorInfoTraining() : stOperatorInfo("stOperatorInf
     m_sequence.m_tag = sNoTag;
     m_sequence.m_line = 0;
 }
+
+stOperatorInfoTraining::~stOperatorInfoTraining() { }
 
 // The CPU type of each behavior in the menu. HYPOTHESIS: the third behavior hands the player to a human.
 static const int sCpuTypes[] = {3, 14, 25, 1, 2, 4};
@@ -310,11 +314,32 @@ void stOperatorInfoTraining::processBegin() {
     }
 }
 
-// Gives every player a pad of its own: the three pads the first player does not use, a free Wii Remote for a player whose
-// pad is not connected, and none for an empty slot.
+void stOperatorInfoTraining::startOperator() {
+    m_isEnableOperation = true;
+    m_sequence.m_tag = sNoTag;
+    m_sequence.m_line = 0;
+}
+
+bool stOperatorInfoTraining::isEnableOperation() {
+    return m_isEnableOperation;
+}
+
+u32 stOperatorInfoTraining::getEndType() const {
+    if (m_isEnd) {
+        return 3;
+    }
+    return 1;
+}
+
+u32 stOperatorInfoTraining::getErrorLevel() {
+    return 0;
+}
+
+// Reassign disconnected pads to free Wii Remotes, skipping empty slots.
 extern "C" void fn_27_258260(stOperatorInfoTraining* self) {
     // The other three pads for each pad the first player may use.
-    static const u8 sOtherPads[4][3] = {{1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}};
+    // BYTES: the table lives in writable data beside the sequence markers.
+    static u8 sOtherPads[4][3] = {{1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}};
 
     int controllerNo = static_cast<u8>(g_GameGlobal->m_modeMelee->m_playersInitData[0].m_controllerNo);
     if (controllerNo == 0) {
@@ -356,9 +381,8 @@ extern "C" void fn_27_258260(stOperatorInfoTraining* self) {
         for (int j = 0; j < 4; j++) {
             gmPlayerInitData* other = &g_GameGlobal->m_modeMelee->m_playersInitData[j];
             if (other->m_state != 3) {
-                int otherNo = static_cast<u8>(other->m_controllerNo);
-                if (otherNo >= 5 && otherNo <= 8) {
-                    usedRemotes |= 1 << (otherNo - 5);
+                if (getControllerNo(other) >= 5 && getControllerNo(other) <= 8) {
+                    usedRemotes |= 1 << (getControllerNo(other) - 5);
                 }
             }
         }
@@ -396,27 +420,6 @@ extern "C" void fn_27_258260(stOperatorInfoTraining* self) {
             g_ftManager->setContNo(entryId, static_cast<u8>(g_GameGlobal->m_modeMelee->m_playersInitData[i].m_controllerNo) - 1);
         }
     }
-}
-
-void stOperatorInfoTraining::startOperator() {
-    m_isEnableOperation = true;
-    m_sequence.m_tag = sNoTag;
-    m_sequence.m_line = 0;
-}
-
-bool stOperatorInfoTraining::isEnableOperation() {
-    return m_isEnableOperation;
-}
-
-u32 stOperatorInfoTraining::getEndType() const {
-    if (m_isEnd) {
-        return 3;
-    }
-    return 1;
-}
-
-u32 stOperatorInfoTraining::getErrorLevel() {
-    return 0;
 }
 
 void stOperatorInfoTraining::stopOperatorRequest() {

@@ -58,6 +58,20 @@ void gmSetCoinNum(u32 num);
 int gmLotCD();
 void gmIncAnybodyWatchCount();
 
+static inline void pushPrize(scNetWatchBet* s, u16 id) {
+    u32 count = s->m_prize.m_seals.m_count;
+    if (count < 100) {
+        s->m_prize.m_seals.m_ids[count++] = id;
+        s->m_prize.m_seals.m_count = count;
+    }
+}
+static inline void pushSeal(scNetWatchBet* s, u16 id) {
+    u32 count = s->m_seals.m_count;
+    if (count < 100) {
+        s->m_seals.m_ids[count++] = id;
+        s->m_seals.m_count = count;
+    }
+}
 sqNetAnyWatch* sqNetAnyWatch::create() {
     return new (Heaps::GlobalMode) sqNetAnyWatch("sqNetAnyWatch");
 }
@@ -277,7 +291,7 @@ void sqNetAnyWatch::setupNetWatchBet() {
         lbl_1_bss_1B94.m_sealCount = count;
         for (int i = 0; i < count; i++) {
             u16 seal = fn_80051844(2);
-            lbl_1_bss_1B90->addPrizeSeal(seal);
+            pushPrize(lbl_1_bss_1B90, seal);
             lbl_1_bss_1B94.m_seals[i] = seal;
         }
         break;
@@ -312,7 +326,7 @@ void sqNetAnyWatch::setupNetWatchBet() {
         }
         for (int i = 0; i < count; i++) {
             u16 seal = fn_80051844(2);
-            lbl_1_bss_1B90->addSeal(seal);
+            pushSeal(lbl_1_bss_1B90, seal);
             fn_80052AC0(seal, 1);
         }
     }

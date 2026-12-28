@@ -5,6 +5,7 @@
 #include <StaticAssert.h>
 #include <gm/gm_result_info.h>
 #include <st/operator/st_operator_rule.h>
+#include <st/operator/st_operator_sequence.h>
 #include <types.h>
 
 class gmGlobalCorps;
@@ -85,7 +86,14 @@ public:
             int unk22C;    // HYPOTHESIS: the kind of the event's score: 1 time, 2 KOs, 3 damage of the CPU players
             int unk230;    // HYPOTHESIS: the score of the event
             bool unk234;   // HYPOTHESIS: the event was cleared
-            char _235[0x1F];
+            u8 unk235;
+            char _236[2];
+            u32 unk238; // HYPOTHESIS: players already announced
+            u32 unk23C; // HYPOTHESIS: wait between announcements
+            stOperatorSequence unk240;
+            u8 unk248;
+            char _249[3];
+            stOperatorSequence unk24C;
         };
     };
     DecisionKind m_decisionKind;

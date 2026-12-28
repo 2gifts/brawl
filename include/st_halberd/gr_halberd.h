@@ -9,9 +9,15 @@
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+// BYTES: the unit that defines the stage class before the so/yk classes only needs the names here
+class Yakumono;
+#include <st_halberd/st_halberd_mtx.h>
+#else
 #include <yk/yakumono.h>
 
 #include <st_halberd/st_halberd.h>
+#endif
 
 // The two words of data the Yakumono of the attacks is given (nothing is read from it).
 struct grHalberdWork {

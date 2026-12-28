@@ -842,6 +842,7 @@ int gfFileIO::readSDFile(gfFileIORequest* request) {
     filepath = request->m_pFilepath;
     offset = request->m_offset;
     isOpen = false;
+    offset = request->m_offset;
     result = 1;
     strcpy(path, &lbl_8059C598);
     if (*filepath == '/') {

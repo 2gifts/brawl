@@ -46,6 +46,18 @@ static const DamageMotionKinds sDamageMotionKinds = { {
     { 0, 0, 0 },
 } };
 
+// MATCH-ONLY: the original call leaves f1 unset.
+class ftAudienceNoFloatView {
+public:
+    virtual ~ftAudienceNoFloatView() { }
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void checkCheer(int entryId1, int entryId2);
+};
+
 ftStatusUniqProcessDamage::ftStatusUniqProcessDamage() { }
 
 ftStatusUniqProcessDamage g_ftStatusUniqProcessDamage;
@@ -345,7 +357,7 @@ void ftStatusUniqProcessDamage::leaveStop(soModuleAccesser* moduleAccesser, int 
         int entryId = moduleAccesser->getWorkManageModule().getInt(0x1000003f);
         if (entryId != -1) {
             audience = g_ftAudienceManager->m_audience;
-            audience->checkCheer(0.0f, entryId, moduleAccesser->getWorkManageModule().getInt(0x10000000));
+            reinterpret_cast<ftAudienceNoFloatView*>(audience)->checkCheer(entryId, moduleAccesser->getWorkManageModule().getInt(0x10000000));
             moduleAccesser->getWorkManageModule().setInt(-1, 0x1000003f);
         }
     }

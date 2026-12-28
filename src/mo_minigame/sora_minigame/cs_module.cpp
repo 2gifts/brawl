@@ -61,16 +61,8 @@ struct csElementEntry {
     int m_group;
 };
 
-class csModuleInterface {
+class csModule {
 public:
-    virtual ~csModuleInterface() { }
-};
-
-class csModule : public csModuleInterface {
-public:
-    hkArray<csElementEntry> m_elements; // 0x04
-    csWorld* m_world;                   // 0x10
-
     csModule();
     virtual ~csModule();
     virtual void initLoadParam();
@@ -79,6 +71,9 @@ public:
     csElement* getElement(const int& index);
     bool entryElement(csElement* element, const int& group);
     bool removeElement(csElement* element);
+
+    hkArray<csElementEntry> m_elements; // 0x04
+    csWorld* m_world;                   // 0x10
 };
 
 csModule::csModule() {
@@ -108,29 +103,6 @@ csModule::~csModule() {
     OSReport("destruct module \n");
 }
 
-bool csModule::entryElement(csElement* element, const int& group) {
-    csElementEntry entry;
-    entry.m_element = element;
-    entry.m_group = group;
-    // Elements are kept in descending group order: the entry goes in front of the first element whose group is not above it.
-    for (int i = 0; i < m_elements.getSize(); i++) {
-        if (m_elements[i].m_group <= group) {
-            // BYTES: the original compiled insertAt inline here; the shared hkArray::insertAt is never_inline.
-            hkArray<csElementEntry> single(&entry, 1, 1);
-            int count = single.m_size;
-            int numToMove = m_elements.m_size - i;
-            int newSize = count + m_elements.m_size;
-            m_elements.reserve(newSize);
-            hkArray_copyBackwards<csElementEntry>(m_elements.begin() + i + count, m_elements.begin() + i, numToMove);
-            hkArray_copyBackwards<csElementEntry>(m_elements.begin() + i, single.begin(), count);
-            m_elements.m_size = newSize;
-            return true;
-        }
-    }
-    m_elements.pushBack(entry);
-    return true;
-}
-
 csElement* csModule::getElement(const int& index) {
     if (m_elements.getSize() > index) {
         return m_elements[index].m_element;
@@ -138,10 +110,37 @@ csElement* csModule::getElement(const int& index) {
     return NULL;
 }
 
-void csModule::removeWork() {
+// BYTES: the original compiled hkArray::insertAt inline here; the shared one is never_inline, so these are
+// inline copies of its two forms.
+template <typename T>
+inline void insertArr(hkArray<T>& arr, int i, const hkArray<T>& other) {
+    int n = other.m_size;
+    int newSize = n + arr.m_size;
+    int numToMove = arr.m_size - i;
+    arr.reserve(newSize);
+    hkArray_copyBackwards<T>((T*)arr.m_data + i + n, (T*)arr.m_data + i, numToMove);
+    hkArray_copyBackwards<T>((T*)arr.m_data + i, (const T*)other.m_data, n);
+    arr.m_size = newSize;
+}
+template <typename T>
+inline void insertOne(hkArray<T>& arr, int i, const T& t) {
+    hkArray<T> one((T*)&t, 1, 1);
+    insertArr(arr, i, one);
 }
 
-void csModule::initLoadParam() {
+bool csModule::entryElement(csElement* element, const int& group) {
+    csElementEntry entry;
+    entry.m_element = element;
+    entry.m_group = group;
+    // Elements are kept in descending group order: the entry goes in front of the first element whose group is not above it.
+    for (int i = 0; i < m_elements.getSize(); i++) {
+        if (m_elements[i].m_group <= group) {
+            insertOne(m_elements, i, entry);
+            return true;
+        }
+    }
+    m_elements.pushBack(entry);
+    return true;
 }
 
 bool csModule::removeElement(csElement* element) {
@@ -152,4 +151,10 @@ bool csModule::removeElement(csElement* element) {
         }
     }
     return false;
+}
+
+void csModule::removeWork() {
+}
+
+void csModule::initLoadParam() {
 }

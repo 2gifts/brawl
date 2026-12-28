@@ -1,4 +1,5 @@
 #define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
 #include <types.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_archive.h>
@@ -117,6 +118,7 @@ struct IfAdvMenuDataView {
 
 // HYPOTHESIS: the IfFigureLoader instance; the second word is the padding of the original object's .sbss.
 IfFigureLoader* lbl_805A0318[2];
+IfAdvMngr* g_IfAdvMngr;
 
 bool IfFigureLoader::Entry::isReady() {
     if (m_state == 2) {
@@ -254,27 +256,48 @@ bool IfFigureLoader::waitForIdle() {
     return true;
 }
 
-void IfFigureLoader::adjustModel(u32 id, MuObject* model, MuObject* base) {
-    tyFigListData* data = m_listMgr->getFigDataId(id);
-    Vec3f pos;
+// MATCH-ONLY: componentwise paired-single product (would belong in mt_vector.h as Vec3fMul).
+static inline void vecMul(register Vec3f* out, register const Vec3f* a, register const Vec3f* b) {
+    register f32 bxy, bz, z, xy;
+    asm {
+        psq_l xy, 0(a), 0, 0
+        psq_l z, 8(a), 1, 0
+        psq_l bz, 8(b), 1, 0
+        psq_l bxy, 0(b), 0, 0
+        ps_mul z, z, bz
+        ps_mul bxy, xy, bxy
+        psq_st z, 8(out), 1, 0
+        psq_st bxy, 0(out), 0, 0
+    }
+}
+static inline void mulScale2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(d->unk34, d->unk34, d->unk34); vecMul(p, p, &t); }
+static inline void addRot2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(0.0f, d->unk3C, 0.0f); Vec3fAdd(p, p, &t); }
+static inline void addOfs2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(d->unk28.m_x, d->unk28.m_y, d->unk28.m_z); Vec3fAdd(p, p, &t); }
+static inline void adjBody(tyFigListData* data, MuObject* model, MuObject* base) {
+    Vec3f baseVec;
+    Vec3f scale, rot, pos;
+    Vec3f scaleMul, rotOfs, posOfs;
     model->getPos(&pos, "transN");
-    Vec3f rot;
     model->getRotate(&rot, "transN");
-    Vec3f scale;
     model->getAnimScale(&scale, "transN");
-    Vec3fAdd(&pos, &pos, &Vec3f(data->unk28.m_x, data->unk28.m_y, data->unk28.m_z));
+    addOfs2(&pos, posOfs, data);
     model->setPos(&pos, "transN");
-    Vec3fAdd(&rot, &rot, &Vec3f(0.0f, data->unk3C, 0.0f));
+    addRot2(&rot, rotOfs, data);
     model->setScale("transN", &rot);
-    float s = data->unk34;
-    scale = Vec3f(scale.m_x * s, scale.m_y * s, scale.m_z * s);
+    mulScale2(&scale, scaleMul, data);
     model->setObjScale(&scale);
     float baseScale = data->unk38;
     if (baseScale < 1.1920929e-7f) {
         baseScale = 1.0f;
     }
-    Vec3f baseVec(baseScale, baseScale, baseScale);
+    baseVec.m_x = baseScale;
+    baseVec.m_y = baseScale;
+    baseVec.m_z = baseScale;
     base->setObjScale(&baseVec);
+}
+void IfFigureLoader::adjustModel(u32 id, MuObject* model, MuObject* base) {
+    tyFigListData* data = m_listMgr->getFigDataId(id);
+    adjBody(data, model, base);
 }
 
 inline IfAdvRadarDataOwner::~IfAdvRadarDataOwner() {
@@ -887,5 +910,3 @@ void IfAdvMngr::setCameraResAnm() {
     Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &anm2);
     g_gfSceneRoot->setInfoCamResAnm(&anm);
 }
-
-IfAdvMngr* g_IfAdvMngr;

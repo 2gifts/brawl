@@ -39,7 +39,7 @@ extern "C" u16 fn_800516F0();
 // CameraController::setStageParamPaused
 extern "C" void fn_8009D158(CameraController* camera, cmStageParamPaused* param);
 extern "C" u32 fn_800DCD94(IfMngr* mngr);
-extern "C" void fn_800DCDD4(IfMngr* mngr, int kind, float distance);
+extern "C" void fn_800DCDD4(IfMngr* mngr, int kind, int teamA, float distance);
 // IfPlayer::updateDamageHP / setDamageState (the barrier shows its health on the damage gauge of the player)
 extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to, float t, u8 ease);
 extern "C" void fn_27_239E58(stMelee* stage, float* out, float from, float to, float t, u8 ease);
@@ -552,12 +552,6 @@ void stHomerun::updateBeltConv(float deltaFrame) {
     }
 }
 
-void stHomerun::processFixPosition() {
-    fixposSandBag();
-    fixposFigure();
-    fixposCamera();
-}
-
 // Which of the four result rows (one player, or the two teams in either order) the versus history shows.
 static inline void homerunShowHistory(gmGlobalModeMelee* melee, const float& distance) {
     int teamA = melee->m_meleeInitData.m_homerunTeamA;
@@ -575,7 +569,7 @@ static inline void homerunShowHistory(gmGlobalModeMelee* melee, const float& dis
     if (teamA == 1 && teamB == 1) {
         kind = 3;
     }
-    fn_800DCDD4(g_IfMngr, kind, distance);
+    fn_800DCDD4(g_IfMngr, kind, teamA, distance);
 }
 
 // The flow of a throw: set the sandbag and the bat up (phase 1), wait for "Go!" (3), watch the flight while the
@@ -1046,6 +1040,12 @@ void stHomerun::updateFigure(float deltaFrame) {
     }
 }
 
+void stHomerun::processFixPosition() {
+    fixposSandBag();
+    fixposFigure();
+    fixposCamera();
+}
+
 static inline float homerunClamp(float value, float lo, float hi) {
     value = nw4r::math::FSelect(value - lo, value, lo);
     return nw4r::math::FSelect(value - hi, hi, value);
@@ -1461,6 +1461,10 @@ void stHomerun::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, 
     }
 }
 
+inline void homerunReportFigure(int num, u8 kind, u16 var) {
+    OSReport("collection[%d] add Kind %d Variation %d\n", num, kind, var);
+}
+
 // A figure was picked up: it is written down in the collection of the game.
 void stHomerun::entryFigure(u32 instanceId, int itemKind, int variation) {
     if (itemKind != Item_Figure) {
@@ -1477,7 +1481,7 @@ void stHomerun::entryFigure(u32 instanceId, int itemKind, int variation) {
     if (collection->m_num < 0x100) {
         collection->m_kinds[collection->m_num] = itemKind;
         collection->m_variations[collection->m_num] = variation;
-        OSReport("collection[%d] add Kind %d Variation %d\n", collection->m_num, (u8)itemKind, (u16)variation);
+        homerunReportFigure(collection->m_num, itemKind, variation);
         collection->m_num++;
     }
     g_sndSystem->playSE(snd_se_Homerun_figure_get, 0, 0, 0, -1);
@@ -1548,24 +1552,4 @@ void stHomerun::calcCameraParam(float t, Vec3f* out, Vec3f* eye, Vec3f* angle) {
         dir.m_z *= t;
         *out = *eye + dir;
     }
-}
-
-void stHomerun::setReadyGo(bool readyGo) {
-    m_readyGo = readyGo;
-}
-
-void stHomerun::setRePlay(bool rePlay) {
-    m_rePlay = rePlay;
-}
-
-void stHomerun::setScoreBest(u8 index, float score) {
-    m_scoreBest[index] = score;
-}
-
-void stHomerun::setScoreBestCombi(float score) {
-    m_scoreBestCombi = score;
-}
-
-void stHomerun::setItemSandBag(BaseItem* sandBag) {
-    m_sandBag = sandBag;
 }

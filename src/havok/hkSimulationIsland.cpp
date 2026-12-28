@@ -154,9 +154,9 @@ hkBool hkSimulationIsland::isFullyConnected(hkUnionFind& checkConnectivityOutput
             hkEntity* entity = m_entities[e];
             for (int i = 0; i < entity->m_constraintsMaster.getSize(); i++) {
                 hkConstraintInternal* ci = &entity->m_constraintsMaster[i];
-                if (!(bool)((hkEntity*)ci->m_unk04)->isFixed() && !(bool)((hkEntity*)ci->m_unk08)->isFixed()) {
-                    checkConnectivityOutput.addEdge(((hkEntity*)ci->m_unk04)->m_storageIndex,
-                                                    ((hkEntity*)ci->m_unk08)->m_storageIndex);
+                if (!(bool)((hkEntity*)ci->m_unk04[0])->isFixed() && !(bool)((hkEntity*)ci->m_unk04[1])->isFixed()) {
+                    checkConnectivityOutput.addEdge(((hkEntity*)ci->m_unk04[0])->m_storageIndex,
+                                                    ((hkEntity*)ci->m_unk04[1])->m_storageIndex);
                     if (checkConnectivityOutput.isOneGroup()) {
                         return true;
                     }

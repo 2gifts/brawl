@@ -1,3 +1,5 @@
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo in this REL, so the vtable of Input is local
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -7,6 +9,62 @@
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays (see so_collision_attack_module_impl.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define YK_DAMAGE_ARRAY_TOP_LEVEL
+#define SO_DAMAGE_IMPLICIT_DTOR
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+template <u32 N> struct ykDamageArray;
+#include <st_mansion/gr_mansion_pillar.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
+// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
+class soDamage;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiateHitPartArray(soArray<soCollisionHitPart>* array) { return array->size(); }
+inline s32 instantiateHitGroupArray(soArray<soCollisionHitGroup>* array) { return array->size(); }
+inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size(); }
+#include <so/collision/so_collision_hit_part.h> // BYTES: the hit part (its target vector) between the hit and attack arrays
+inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }
+inline s32 instantiateAbsoluteArray(soArrayNull<soCollisionAttackAbsolute>* array) { return static_cast<soArray<soCollisionAttackAbsolute>*>(array)->size(); }
+#include <so/collision/so_collision_attack_part.h> // BYTES: ... the attack part (its target vector) before the damage array
+inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size(); }
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
+
+#include <yk/yk_normal.h>
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
 #include <gr/gr_calc_world_callback.h>
@@ -16,7 +74,6 @@
 #include <snd/snd_system.h>
 #include <types.h>
 #include <so/damage/so_damage.h>
-#include <yk/yk_normal.h>
 
 #include <st_mansion/gr_mansion_pillar.h>
 #include <st_mansion/gr_mansion_util.h>
@@ -220,9 +277,33 @@ void grMansionPillar::updateDestroy(float deltaFrame) {
 }
 
 // The node of the pillar is moved by the shake and scaled by how far the collapse is.
+// BYTES: the node data of the callback is written through inline setters (the callback pointer takes the
+// top saved register only that way). HYPOTHESIS: their names and where they are declared.
+static inline void pillarSetPos(grCalcWorldCallBack* cb, int index, const Vec3f* pos) {
+    grNodeCallbackData* data = &cb->m_nodeCallbackDatas[index];
+    data->m_pos.m_x = pos->m_x;
+    data->m_pos.m_y = pos->m_y;
+    data->m_pos.m_z = pos->m_z;
+}
+static inline void pillarSetOffset(grCalcWorldCallBack* cb, int index, const Vec3f* offset) {
+    grNodeCallbackData* data = &cb->m_nodeCallbackDatas[index];
+    data->m_offsetPos.m_x = offset->m_x;
+    data->m_offsetPos.m_y = offset->m_y;
+    data->m_offsetPos.m_z = offset->m_z;
+}
+static inline void pillarSetScale(grCalcWorldCallBack* cb, int index, float x, float y, float z) {
+    grNodeCallbackData* data = &cb->m_nodeCallbackDatas[index];
+    data->m_scale.m_x = x;
+    data->m_scale.m_y = y;
+    data->m_scale.m_z = z;
+}
+
 void grMansionPillar::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
+        Vec3f soundPos;
+        float scale;
+        float rate;
         nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[m_unk1];
         if (scnMdl != NULL) {
             calcWorldCallBack->m_index = 0;
@@ -232,28 +313,26 @@ void grMansionPillar::updateCallBack(float deltaFrame) {
             scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
         }
         Vec3f pos = getPos();
-        grNodeCallbackData* posData = calcWorldCallBack->m_nodeCallbackDatas;
-        posData->m_pos.m_x = pos.m_x;
-        posData->m_pos.m_y = pos.m_y;
-        posData->m_pos.m_z = pos.m_z;
-        grNodeCallbackData* shakeData = calcWorldCallBack->m_nodeCallbackDatas;
-        shakeData->m_offsetPos.m_x = unk174;
-        shakeData->m_offsetPos.m_y = unk178;
-        shakeData->m_offsetPos.m_z = unk17C;
-        float rate;
+        pillarSetPos(calcWorldCallBack, 0, &pos);
+        pillarSetOffset(calcWorldCallBack, 0, reinterpret_cast<const Vec3f*>(&unk174)); // the three floats of the shake
         if (unk184 == 1) {
             rate = 1.0f - *unk16C;
         } else {
             rate = *unk16C;
         }
-        float scale = unk180;
+        scale = unk180;
         float clamped = mansionClamp(rate, 0.001f, 1.0f);
-        grNodeCallbackData* scaleData = calcWorldCallBack->m_nodeCallbackDatas;
-        scaleData->m_scale.m_x = scale;
-        scaleData->m_scale.m_y = scale * clamped;
-        scaleData->m_scale.m_z = scale;
+        pillarSetScale(calcWorldCallBack, 0, scale, scale * clamped, scale);
         Vec3f soundPos2 = getPos();
-        Vec3f soundPos(soundPos2.m_x, soundPos2.m_y, soundPos2.m_z);
+        float soundZ;
+        float soundY;
+        float soundX;
+        soundX = soundPos2.m_x;
+        soundY = soundPos2.m_y;
+        soundZ = soundPos2.m_z;
+        soundPos.m_x = soundX;
+        soundPos.m_y = soundY;
+        soundPos.m_z = soundZ;
         unk1A8.setPos(&soundPos);
     }
 }
@@ -294,6 +373,7 @@ void grMansionPillar::setHit() {
     typedef ykNormal<soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true>,
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
+    if (false) { soCollisionAttackAbsolute absolute; } // BYTES: places the destructor of the absolute attack right after this function
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
     setYakumono(yakumono);
 }

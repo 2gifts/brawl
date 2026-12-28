@@ -885,7 +885,7 @@ void createModel__7IfPhotoFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3
 void* __ct__17IfMinigameHomerunFv(void*);
 void createModel__17IfMinigameHomerunFPQ34nw4r3g3d7ResFile(void*, void*);
 void* __ct__18IfMinigameTrainingFv(void*);
-void fn_80104AA4(void*, void*, int, int, int, int);
+void createModel__18IfMinigameTrainingFPQ34nw4r3g3d7ResFilePvPvPUcUl(void*, void*, int, int, int, int);
 void createLocator__9IfAdvBossFPQ34nw4r3g3d7ResFile(void*);
 void* create__9IfAdvBossFPv(void*);
 void createModel__9IfAdvBossFPQ34nw4r3g3d7ResFile(void*, void*);
@@ -991,7 +991,7 @@ void fn_800DBF08(char* self, const unsigned char* arg2) {
             obj5 = __ct__18IfMinigameTrainingFv(obj5);
         }
         *(void**)(self + 0x78) = obj5;
-        fn_80104AA4(obj5, self + 0x38, *(int*)(self + 0x7c),
+        createModel__18IfMinigameTrainingFPQ34nw4r3g3d7ResFilePvPvPUcUl(obj5, self + 0x38, *(int*)(self + 0x7c),
                     *(int*)(self + 0x80), *(int*)(self + 0x84),
                     *(int*)(self + 0x88));
     }

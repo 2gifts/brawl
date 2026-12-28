@@ -173,8 +173,8 @@ public:
     virtual void createObj();
     virtual bool loading();
     virtual void update(float deltaFrame);
-    virtual bool isBamperVector() { return true; }
     virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
+    virtual bool isBamperVector() { return true; }
 
     // The Chimera cannot walk across the hole the broken plank leaves, so it leaves when that is about to happen.
     bool isChimeraBlockedByPlank() {

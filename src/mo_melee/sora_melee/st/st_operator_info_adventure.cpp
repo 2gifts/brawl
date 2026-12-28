@@ -148,6 +148,11 @@ inline void stOperatorInfoAdventure::closePauseMenu() {
     resumeGame();
 }
 
+// BYTES: the two pause checks keep their own adventure data pointer across calls.
+static inline gmAdvData* getAdventureData() {
+    return g_GameGlobal->m_advData;
+}
+
 // Runs the pause menu of the Subspace Emissary: opens it with the pause button of a player in the adventure when nothing
 // else is going on, keeps the radar map up to date and counts the play time. The function is a coroutine: each resume point
 // is a "case" in the middle of it.
@@ -211,7 +216,7 @@ void stOperatorInfoAdventure::processBegin() {
                 g_GameGlobal->m_modeMelee->m_playersInitData[1].m_state = 3;
             }
             if (m_bb) {
-                gmAdvData* advData = g_GameGlobal->m_advData;
+                gmAdvData* advData = getAdventureData();
                 if (g_gfApplication->m_pauseState != 0) {
                     g_gfPadSystem->stopMotorAllForce();
                     IfAdvMngr* advMngr = g_IfAdvMngr;
@@ -280,14 +285,14 @@ void stOperatorInfoAdventure::processBegin() {
                     }
                     if (playerNo != -1 && m_condition->m_meleeInitData.m_allowPause && !advData->m_flags.m_unk5) {
                         bool isAllowed = false;
-                        gmAdvData* flagData = g_GameGlobal->m_advData;
-                        if (flagData->m_flags.m_unk0 && g_IfMngr && static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state == 0) {
+                        gmAdvData::Flags* flags = &g_GameGlobal->m_advData->m_flags;
+                        if (flags->m_unk0 && g_IfMngr && static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->m_state == 0) {
                             isAllowed = true;
                         }
-                        if (flagData->m_flags.m_unk1 && g_IfMngr && g_Stage && g_Stage->unk19E) {
+                        if (flags->m_unk1 && g_IfMngr && g_Stage && g_Stage->unk19E) {
                             isAllowed = true;
                         }
-                        if (!flagData->m_flags.m_unk0 && !flagData->m_flags.m_unk1 && g_IfAdvMngr &&
+                        if (!flags->m_unk0 && !flags->m_unk1 && g_IfAdvMngr &&
                             g_IfAdvMngr->m_center->m_state == 0) {
                             isAllowed = true;
                         }
@@ -306,11 +311,10 @@ void stOperatorInfoAdventure::processBegin() {
     case 0x154:;
                             }
                             g_gfHomeMenu->releaseResource();
-                            gmAdvData* menuData = g_GameGlobal->m_advData;
+                            gmAdvData* menuData = getAdventureData();
                             if (!menuData->m_flags.m_unk5) {
-                                IfAdvRadar* radar = lbl_805A0348;
-                                if (radar) {
-                                    updateRadar(radar);
+                                if (lbl_805A0348) {
+                                    updateRadar(lbl_805A0348);
                                 }
                                 if (menuData->m_saveRequest != 7) {
                                     IfAdvMngr* mngr = g_IfAdvMngr;
@@ -553,7 +557,9 @@ void stOperatorInfoAdventure::updatePlayerCursor(bool active) {
             } else {
                 if (g_IfAdvMngr) {
                     if (m_playerDamage[i] >= 50) {
-                        fn_800E5174(g_IfAdvMngr->m_players[player], m_98[player] < 120.0f ? 1 : 2);
+                        // MATCH-ONLY: delay the HUD pointer load until after the cursor mode comparison.
+                        fn_800E5174(static_cast<IfPlayer* volatile*>(g_IfAdvMngr->m_players)[player],
+                                    m_98[player] < 120.0f ? 1 : 2);
                     } else {
                         fn_800E5174(g_IfAdvMngr->m_players[player], 1);
                     }
@@ -570,8 +576,9 @@ void stOperatorInfoAdventure::updatePlayerCursor(bool active) {
                     g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorPos((const nw4r::math::VEC3*)&pos);
                 }
                 m_98[player] += delta;
-                if (240.0f <= m_98[player]) {
-                    m_98[player] -= 240.0f;
+                static const float period = 240.0f;
+                if (period <= m_98[player]) {
+                    m_98[player] -= period;
                 }
             }
         } else {

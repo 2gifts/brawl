@@ -1064,6 +1064,20 @@ static inline void setScl(grGimmick* gimmick, u32 index, Vec3f* scale) {
     }
 }
 
+static inline void addFresh(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
+    register f32 leftZ, rightXY, rightZ, resultXY, leftXY, resultZ;
+    asm {
+        psq_l leftXY, Vec3f.m_x(lhs), 0, 0
+        psq_l rightXY, Vec3f.m_x(rhs), 0, 0
+        psq_l leftZ, Vec3f.m_z(lhs), 1, 0
+        psq_l rightZ, Vec3f.m_z(rhs), 1, 0
+        ps_add resultXY, leftXY, rightXY
+        ps_add resultZ, leftZ, rightZ
+        psq_st resultXY, Vec3f.m_x(pOut), 0, 0
+        psq_st resultZ, Vec3f.m_z(pOut), 1, 0
+    }
+}
+static inline Vec3f addPos(const Vec3f& a, const Vec3f& b) { Vec3f result; addFresh(&result, &a, &b); return result; }
 void grGimmick::setPRSGimmickEffect(u32 index) {
     u32 nodeIndex = (u16)m_effects[index].m_nodeIndex;
     Matrix matrix(true);
@@ -1073,7 +1087,7 @@ void grGimmick::setPRSGimmickEffect(u32 index) {
     if (nodeIndex == 0) {
         scale = getScale() * m_effects[index].m_scale;
         Vec3f baseRot = getRot() * 3.1415927f / 180.0f;
-        setPosGimmickEffect(index, &(getPos() + Vec3f(m_effects[index].m_offsetPos, 0.0f)));
+        setPosGimmickEffect(index, &addPos(getPos(), Vec3f(m_effects[index].m_offsetPos, 0.0f)));
         ::setRot(this, index, &baseRot);
         ::setScl(this, index, &scale);
     } else {
@@ -1172,12 +1186,14 @@ void grGimmick::createSimpleEffectData(SimpleEffectData* simpleEffectData, int e
 
 void grGimmick::dbDispInvalidatedByCameraClippingSphere() { }
 
+extern "C" void setEnableCollisionStatusByClipping__6GroundFb(Ground* self, u32 enable);
+
 void grGimmick::setTransparency(u32 flag, u32 settings) {
     if (settings & 0x10) {
         setVisibilityByClipping(flag);
     }
     if (settings & 1) {
-        setEnableCollisionStatusByClipping(flag);
+        setEnableCollisionStatusByClipping__6GroundFb(this, flag);
     }
     reinterpret_cast<char&>(m_transparencyFlag) = flag; // BYTES: the raw byte is stored, not a normalized bool
 }
