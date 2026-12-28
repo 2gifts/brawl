@@ -1,3 +1,6 @@
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #define GR_COLL_DATA_BUILD_FIELDS
 #include <ec/ec_mgr.h>
 #include <ef/ef_screen.h>
@@ -724,7 +727,8 @@ extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to,
         if (isNearZero(delta) != true) {
             switch (ease) {
             case 1:
-                t = nw4r::math::SinIdx(nw4r::math::F32ToU16(t * 16384.0f));
+                t = 16384.0f * t;
+                t = nw4r::math::SinIdx(nw4r::math::F32ToU16(t));
                 break;
             case 2:
                 t = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(nw4r::math::F32ToU16(t * 16384.0f))));

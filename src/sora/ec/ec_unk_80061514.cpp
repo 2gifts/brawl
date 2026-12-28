@@ -707,6 +707,15 @@ static inline void bindTex(nw4r::g3d::ResFile& file, nw4r::g3d::ResFile* texFile
 
 // Registers resource id: its particle and texture files with the effect list (as "id<id>"), then binds every model
 // file named by the effect rows, once per model slot, to the resource's texture file.
+static inline void bindModel(void* model, nw4r::g3d::ResFile* texFile, nw4r::g3d::ResFile& dst) {
+    nw4r::g3d::ResFile file(model);
+    void* data = file.ptr();
+    if (data) {
+        bindTex(file, texFile);
+        dst = nw4r::g3d::ResFile(data);
+    }
+}
+
 void ecResource::regist(u32 id) {
     void* ptcl;
     void* tex;
@@ -742,12 +751,7 @@ void ecResource::regist(u32 id) {
                                 bound[row->unk2] = 1;
                                 nw4r::g3d::ResFile& dst = unk4[row->unk2];
                                 nw4r::g3d::ResFile* texFile = unk8;
-                                nw4r::g3d::ResFile file(unk0->getData(Data_Type_Model, row->unk0, 0xFFFE));
-                                void* data = file.ptr();
-                                if (data) {
-                                    bindTex(file, texFile);
-                                    dst = nw4r::g3d::ResFile(data);
-                                }
+                                bindModel(unk0->getData(Data_Type_Model, row->unk0, 0xFFFE), texFile, dst);
                             }
                         }
                     }
