@@ -143,15 +143,31 @@ struct ftKirbyLinkEventIn : soLinkEventArgs {
     };
 };
 
-// HYPOTHESIS: entry of the Final Ray table in the fighter data (stage kind, limit) and the query of the check.
+// HYPOTHESIS: entry of the Final Ray table in the fighter data (stage kind, limit).
 struct ftKirbyFinalRayEntry {
     int stageKind;
     float limit;
 };
-struct ftKirbyFinalRayQuery {
-    int unk0;
-    float limit;
+
+// HYPOTHESIS: Kirby's ftData continues past extendParam, as for Samus and Link.
+struct ftKirbyData : ftData {
+#ifndef FT_KIRBY_ARTICLE_POOLS // with it, ftData itself goes up to 0x150
+    u8 unk94[0x140 - sizeof(ftData)];
+    // The tables of the abilities that replace his body, one entry per body.
+    u32*** copyNodeConvertData;            // 0x140
+    soVisibilityData** copyVisibilityData; // 0x144
+    void** copyModelData;                  // 0x148
+    const s32* unk14C;
+#endif
+    u8 unk150[0xc];
+    soCollisionShieldGroupData shieldGroup; // 0x15C: Stone and Hammer
+    u8 unk168[0x4];
+    void* reflectorData; // 0x16C
+    u8 unk170[0xc];
+    soSet<soAreaData> areas; // 0x17C
+    soSet<ftKirbyFinalRayEntry> finalRayEntries; // 0x184
 };
+static_assert(sizeof(ftKirbyData) == 0x18c, "Kirby's data has the wrong size!");
 
 // HYPOTHESIS: 16 byte records with an empty constructor (two arrays of four follow the status table).
 struct ftKirbyUnk10 {
@@ -230,7 +246,7 @@ public:
     int getCopyKind();
     int getCopySlotNo();
     bool isCopyStatus();
-    bool checkKirbyFinalRayCheck(ftKirbyFinalRayQuery* query);
+    bool checkKirbyFinalRayCheck(Vec3f pos);
     // (overrides of the ftEntryEventObserver events: they get their own slots in the primary vtable)
     virtual void notifyEventKirbyResourceLoaded(int index);
     virtual void notifyEventKirbyResourceUnLoaded(int index);
