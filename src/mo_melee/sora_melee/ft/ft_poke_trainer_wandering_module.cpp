@@ -94,6 +94,20 @@ ftPokeTrainerWanderingModule::ftPokeTrainerWanderingModule(u8 slot) :
     m_candidatePoints.clear();
 }
 
+static inline void ftPokeTrainerRelocate(soModuleAccesser* acc, const Vec3f& pos) {
+    Vec3f groundPos(pos);
+    groundPos.m_y += 1.0f;
+    acc->getGroundModule().relocate(groundPos.xy(), 0);
+    groundPos.m_y -= 500.0f;
+    acc->getPostureModule().setPos(&groundPos);
+    acc->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
+    acc->getGroundModule().update(1);
+    acc->getGroundModule().setTestCollStopStatus(true, 0);
+    acc->getGroundModule().test(0);
+    Vec3f correctPos = acc->getGroundModule().getCorrectPos(0);
+    acc->getPostureModule().setPos(&correctPos);
+}
+
 // Chooses the state (1: on the stage's trainer line, 2: adventure stages, beside the partner) and places the trainer.
 void ftPokeTrainerWanderingModule::start(ftPokeTrainer* trainer, const Vec3f* pos, const Vec3f* targetPos, soModuleAccesser* acc) {
     m_flags = 0;
@@ -131,17 +145,7 @@ void ftPokeTrainerWanderingModule::start(ftPokeTrainer* trainer, const Vec3f* po
         if (gfTaskScheduler::getInstance()->getProcessType() <= gfTask::Process_Begin) {
             acc->getModelModule().begin(true);
         }
-        Vec3f groundPos(startPos);
-        groundPos.m_y += 1.0f;
-        acc->getGroundModule().relocate(groundPos.xy(), 0);
-        groundPos.m_y -= 500.0f;
-        acc->getPostureModule().setPos(&groundPos);
-        acc->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
-        acc->getGroundModule().update(1);
-        acc->getGroundModule().setTestCollStopStatus(true, 0);
-        acc->getGroundModule().test(0);
-        Vec3f correctPos = acc->getGroundModule().getCorrectPos(0);
-        acc->getPostureModule().setPos(&correctPos);
+        ftPokeTrainerRelocate(acc, startPos);
         if (acc->getGroundModule().isTouch(8, 0) == true) {
             acc->getSituationModule().setKind(Situation_Ground, false);
         } else {
@@ -609,17 +613,7 @@ bool ftPokeTrainerWanderingModule::checkWarpAdv(ftPokeTrainer* trainer, soModule
                 sphere.radius = 80.0f;
                 if (camera->isClipIn(&sphere) == true) {
                     Vec3f warpPos(point.m_x, point.m_y, pos.m_z);
-                    Vec3f groundPos(warpPos);
-                    groundPos.m_y += 1.0f;
-                    acc->getGroundModule().relocate(groundPos.xy(), 0);
-                    groundPos.m_y -= 500.0f;
-                    acc->getPostureModule().setPos(&groundPos);
-                    acc->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
-                    acc->getGroundModule().update(1);
-                    acc->getGroundModule().setTestCollStopStatus(true, 0);
-                    acc->getGroundModule().test(0);
-                    Vec3f correctPos = acc->getGroundModule().getCorrectPos(0);
-                    acc->getPostureModule().setPos(&correctPos);
+                    ftPokeTrainerRelocate(acc, warpPos);
                     if (acc->getGroundModule().isTouch(8, 0) == true) {
                         acc->getSituationModule().setKind(Situation_Ground, false);
                         acc->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground_Cliff_Stop, 0);

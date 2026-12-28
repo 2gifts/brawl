@@ -843,6 +843,11 @@ static inline itArchive* findKindArchive(itManager* manager, int kind, int varia
 }
 
 // Loads the archive of an item kind (all of its variations when variation is 5000), then the kinds it depends on.
+// MATCH-ONLY (stripped by the linker): the original pools "" before "Common".
+const char* itArchiveEmptyNamePoolOrder() {
+    return "";
+}
+
 itArchive* itManager::preloadItemKindArchive(itKind kind, u32 variation, itArchive::Type archiveType, bool withGroup) {
     int state = itManagerField<int>(this, 0x4C);
     if (state == 3 || state == 4) {
@@ -910,11 +915,11 @@ itArchive* itManager::preloadItemKindArchive(itKind kind, u32 variation, itArchi
     int archiveKind = kind;
     int refKind = getItemKindArchiveRefBrresItKind(kind, false);
     if (kind == -3 || archiveIdOf(this, kind) >= 0) {
-        dir = "";
-        refDir = "";
         refName = "Common";
+        dir = "";
+        refDir = dir;
         archiveKind = -3;
-        name = "Common";
+        name = refName;
     } else {
         dir = lbl_27_data_72790[kind];
         name = lbl_27_data_731C0[kind];
@@ -2734,24 +2739,25 @@ int itManager::removeRequestTrainingItem(int kind) {
 
 // Whether the item archive for a kind (and variation, 5000 meaning "all variations") has finished loading, including the
 // archives it depends on (the short list at lbl_27_rodata_53A0 and, with recurseGroup, the lottery group's kind).
+static inline int isCompVariationNum(itKind kind) {
+    bool valid = false;
+    if (kind > -1 && kind < NUM_IT_KINDS) {
+        valid = true;
+    }
+    if (!valid) {
+        return 0;
+    }
+    int value = lbl_27_rodata_47C8[kind];
+    return value & ~(value >> 31);
+}
+
 bool itManager::isCompItemKindArchive(itKind kind, u32 variation, bool recurseGroup) {
     if ((int)variation == 5000) {
-        bool valid = false;
-        if (kind > -1 && kind < NUM_IT_KINDS) {
-            valid = true;
-        }
-        int v;
-        int count;
-        if (!valid) {
-            count = 0;
-        } else {
-            int value = lbl_27_rodata_47C8[kind];
-            count = value & ~(value >> 31);
-        }
+        int count = isCompVariationNum(kind);
         if (!(count > 0)) {
             variation = 0;
         } else {
-            for (v = 0; v < count; v++) {
+            for (int v = 0; v < count; v++) {
                 if (!isCompItemKindArchive(kind, v, recurseGroup)) {
                     return false;
                 }

@@ -792,11 +792,11 @@ float itKineticModuleImpl::getSlopeAngle(soModuleAccesser* moduleAccesser, int a
 
 // HYPOTHESIS: an inline of the original: the angle in degrees brought into 0..360.
 static inline float clampDegValue(float degree) {
-    float result = fmod(degree, 360.0);
-    if (result < 0.0f) {
-        result += 360.0f;
+    degree = fmod(degree, 360.0);
+    if (degree < 0.0f) {
+        degree += 360.0f;
     }
-    return result;
+    return degree;
 }
 
 // Map: Vec3f::interporateRot (HYPOTHESIS: signature): the rotation (in degrees) turned toward another one the short

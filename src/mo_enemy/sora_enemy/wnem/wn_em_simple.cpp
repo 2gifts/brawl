@@ -26,6 +26,9 @@
 #define FT_REL_LINK_EXTERN
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
+#include <it/it_gen_archive.h>
+static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
+static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 #include <wn/wn_module_accesser_builder.h>
 #include <em/em_weapon_manager.h>
 #include <em/wnem/wn_em_report.h>
@@ -52,7 +55,6 @@
 #include <wn/wn_em_simple.h>
 #include <wn/wn_em_sw_holder.h>
 #include <so/article/so_article_mediator.h>
-#include <it/it_gen_archive.h>
 #include <wn/wn_module_accesser_build_data.h>
 #include <em/wnem/wn_em_heap_module_impl.h>
 #include <so/so_singleton_concrete.h>
@@ -77,6 +79,7 @@ inline soInstanceUnit<soAnimCmdControlUnit>::soInstanceUnit(soAnimCmdControlUnit
 // The base of the pooled weapons has an empty destructor; the unit carries its weak copy (map name
 // utWeaponObjectBase::~utWeaponObjectBase).
 inline utWeaponObjectBase::~utWeaponObjectBase() { }
+
 
 // ---- wnemSwHolder ---------------------------------------------------------------------------------------------------
 
@@ -439,9 +442,6 @@ struct soArticleConstructInfo {
     operator const wnArticleBuildInfo&() const { return reinterpret_cast<const wnArticleBuildInfo&>(*this); }
 };
 
-static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
-static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
-static u8 s_genSheetKindPad[0x18];
 static soKindInfo s_kindInfo(2, 0);
 
 #pragma auto_inline off
@@ -1222,6 +1222,19 @@ void wnemSimple::notifyEventCollisionAttack(float power, const soCollisionLog* c
         }
     }
 }
+
+// MATCH-ONLY (stripped): the messages of notifyEventCollisionAttackCheck, not yet written, keep the string offsets.
+void wnemCollisionAttackCheckStringOrder() {
+    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeShell) : Infliction kind(%d) \012");
+    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeShell) : inflict_kind SO_COLLISION_KIND_MASK_ATTACK > RequestDeactive \012");
+    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck : WEAPON_TYPE_SHELL > inflict_kind SO_COLLISION_KIND_MASK_ABSORBER \012");
+    wnemReport(" wnemSimple::notifyEventCollisionAttack : WEAPON_TYPE_SHELL(!_bPierce) > RequestDeactive \012");
+    wnemReport("wnemSimple::notifyEventCollisionAttackCheck : call changeProcFnc( pProcFunc_ShellHit ) \012");
+    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : Infliction kind(%d) \012");
+    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : inflict_kind SO_COLLISION_KIND_MASK_ATTACK > RequestDeactive \012");
+    wnemReport("wnemSimple::notifyEventOnDamage : catch event(WN_EM_LINK_EVENT_ID_PARTS_HITSTOP) \012");
+}
+
 
 // The link events the enemy that owns the weapon sends: the weapon follows its owner's facing and is switched off with
 // the constraint, and the events of its own link id drive its proc function, motion, hp, parameters and anim cmds.
