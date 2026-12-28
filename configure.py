@@ -7456,7 +7456,7 @@ config.libs = [
             Object(NonMatching, "mo_stage/st_earth/gr_earth_chappy.cpp"),
             Object(NonMatching, "mo_stage/st_earth/gr_earth_leaf.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_mainbg.cpp"),
-            Object(NonMatching, "mo_stage/st_earth/gr_earth_oniyon.cpp"),
+            Object(Matching, "mo_stage/st_earth/gr_earth_oniyon.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_pellet.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_pelletflower.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_river.cpp"),
@@ -7691,7 +7691,7 @@ config.libs = [
         "objects": [
             Object(Matching, "mo_stage/st_mansion/st_mansion.cpp"),
             Object(Matching, "mo_stage/st_mansion/gr_mansion.cpp"),
-            Object(NonMatching, "mo_stage/st_mansion/gr_mansion_pillar.cpp"),
+            Object(Matching, "mo_stage/st_mansion/gr_mansion_pillar.cpp"),
             Object(Matching, "mo_stage/st_mansion/gr_mansion_area.cpp"),
             Object(Matching, "mo_stage/st_mansion/gr_mansion_area_up.cpp"),
             Object(Matching, "mo_stage/st_mansion/gr_mansion_area_down.cpp"),
