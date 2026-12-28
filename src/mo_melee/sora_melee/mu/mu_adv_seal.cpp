@@ -3451,22 +3451,7 @@ bool muAdvSealWinMount::paste_start(u32 id, bool isRandom) {
     return false;
 }
 
-int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
-    ecMgr* ec = g_ecMgr;
-    muAdvSealTask* task = s_sealTask;
-    {
-        int idx = m_curIdx - 2;
-        muSealFigureWork* figure = &m_figures[m_curFigure];
-        if ((figure->m_slotFlags[figure->m_orderY[idx]] & 0xF) == 0) {
-            muSealFigureWork* figure = &m_figures[m_curFigure];
-            s8 cur = figure->m_orderY[idx];
-            muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
-            task->m_winList.add_seal_num(entry->m_seal->m_id, 1);
-            isPeel = 0;
-        }
-    }
-    {
-        muSealFigureWork* figure = &m_figures[m_curFigure];
+static inline void sealRemoveAll(muSealFigureWork* figure, int slot) {
         if (slot >= 0) {
             int num = figure->m_num;
             int i;
@@ -3486,6 +3471,30 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
             figure->del(slot);
             figure->make_order();
         }
+}
+static inline void sealHide(ecMgr* ec, u32 h) {
+            nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, h);
+            if (obj != NULL) {
+                setScnObjHidden(obj, 1);
+            }
+}
+static inline void sealSub(Vec2f* at, const Vec2f& p, float y, Vec2f* out) { at->sub(&(p + Vec2f(0.0f, y)), out); }
+int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
+    ecMgr* ec = g_ecMgr;
+    muAdvSealTask* task = s_sealTask;
+    {
+        int idx = m_curIdx - 2;
+        muSealFigureWork* figure = &m_figures[m_curFigure];
+        if ((figure->m_slotFlags[figure->m_orderY[idx]] & 0xF) == 0) {
+            muSealFigureWork* figure = &m_figures[m_curFigure];
+            s8 cur = figure->m_orderY[idx];
+            muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
+            task->m_winList.add_seal_num(entry->m_seal->m_id, 1);
+            isPeel = 0;
+        }
+    }
+    {
+        sealRemoveAll(&m_figures[m_curFigure], slot);
     }
     m_figures[m_curFigure].make_order();
     do {
@@ -3503,12 +3512,7 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
                 break;
             }
         }
-        {
-            nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, m_sealEffect[slot]);
-            if (obj != NULL) {
-                setScnObjHidden(obj, 1);
-            }
-        }
+        sealHide(ec, m_sealEffect[slot]);
         task->m_texMgr.un_regist(&m_texHandle[slot]);
         m_texState[slot] = 0;
     } while (0);
@@ -3531,7 +3535,7 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
         s8 cur = figure->m_orderY[i];
         muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
         Vec2f diff;
-        unk16790.sub(&(entry->m_pos + Vec2f(0.0f, entry->m_seal->m_centerY / 10.0f)), &diff);
+        sealSub(&unk16790, entry->m_pos, entry->m_seal->m_centerY / 10.0f, &diff);
         float dist = diff.lengthSq();
         if (nearDist > dist) {
             nearDist = dist;

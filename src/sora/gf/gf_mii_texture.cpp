@@ -725,18 +725,22 @@ void gfMii::_capture(int index, u16* texture) {
     u16* red = static_cast<u16*>(unk70) + index * 0x1000;
     u16* green = static_cast<u16*>(unk74) + index * 0x1000;
     u16* blue = static_cast<u16*>(unk78) + index * 0x1000;
+    u16 row;
     for (u16 y = 0; y < 64; y++) {
+        row = (y / 4) * 16;
         for (u16 x = 0; x < 64; x++) {
-            u16 tile = (y / 4) * 16 + x / 4;
-            u16 offset = tile * 16 + (y % 4) * 4 + x % 4;
-            u16 pixel = (red[y * 64 + x] << 8) & 0xF800;
-            pixel |= (green[y * 64 + x] << 3) & 0x07E0;
-            pixel |= (blue[y * 64 + x] >> 3) & 0x001F;
+            u16 tile = row + x / 4;
+            u16 fine = x % 4 + (y % 4) * 4;
+            u16 offset = tile * 16;
+            offset += fine;
+            u16 pixel = ((red[y * 64 + x] << 8) & 0xF800) | ((green[y * 64 + x] << 3) & 0x07E0) |
+                        ((blue[y * 64 + x] >> 3) & 0x001F);
             texture[offset] = pixel;
         }
     }
     DCStoreRange(texture, 0x2000);
 }
+
 
 void gfMii::_drawBGTile_Pre(Mtx mtx) {
     GXLoadPosMtxImm(mtx, GX_PNMTX1);

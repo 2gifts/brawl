@@ -568,19 +568,23 @@ void itResetsanCustomizer::onConstruct(BaseItem* item) {
 
 void itResetsanCustomizer::onReset(BaseItem* item) { item->m_moduleAccesser->getJostleModule().unk44(9); }
 
+#pragma push
+#pragma opt_lifetimes off
 void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const wchar_t** wstr1, int* kind2,
                                           const char** str2, const wchar_t** wstr2) {
+    Fighter* fighters[4];
+    gmGlobalModeMelee* mode;
     *kind1 = -1;
     *kind2 = -1;
     *str1 = NULL;
     *str2 = NULL;
     *wstr1 = NULL;
     *wstr2 = NULL;
-    ftManager* manager = g_ftManager;
-    Fighter* fighters[4];
-    Fighter** cursor = fighters;
+    int i;
     int count = 0;
-    for (int i = 0; i < 4; i++) {
+    ftManager* manager = g_ftManager;
+    Fighter** cursor = fighters;
+    for (i = 0; i < 4; i++) {
         int entryId = manager->getEntryId(i);
         if (manager->isValidEntryId(entryId)) {
             Fighter* fighter = manager->getFighter(entryId, -1);
@@ -591,7 +595,7 @@ void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const w
             }
         }
     }
-    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
+    mode = g_GameGlobal->m_modeMelee;
     if (count > 0 && mode != NULL) {
         int pick = randi(count);
         Fighter* fighter = fighters[pick];
@@ -613,6 +617,7 @@ void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const w
         }
     }
 }
+#pragma pop
 
 // Hooks that read the item's work variables; the bullet / result counts are int work 0x10000000.
 static inline soWorkManageModule& itWork(BaseItem* item) {

@@ -969,6 +969,10 @@ void IfPlayer::dispDamageHP(u32 damage, int setColor, int alt) {
     }
 }
 
+static inline void setMatColorFrame(MuObject* obj, float frame, float rate) {
+    obj->setFrameMatCol(frame);
+    obj->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(rate);
+}
 void IfPlayer::setDamageNumColor(u32 damage, int alt) {
     int perDigit;
     float color;
@@ -991,23 +995,17 @@ void IfPlayer::setDamageNumColor(u32 damage, int alt) {
     static const u8 digitTbl[3][2] = { { 3, 6 }, { 4, 12 }, { 5, 18 } };
     if (alt == 0) {
         for (int digit = 0; digit < 3; digit++) {
-            MuObject* obj = m_objects[digitTbl[digit][0]];
-            obj->setFrameMatCol(color);
-            obj->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+            setMatColorFrame(m_objects[digitTbl[digit][0]], color, 0.0f);
         }
     } else {
         for (int digit = 0; digit < 3; digit++) {
             u8 first = digitTbl[digit][1];
             for (int k = 0; k < perDigit; k++) {
-                MuObject* obj = m_objects[first + k];
-                obj->setFrameMatCol(0.0f);
-                obj->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+                setMatColorFrame(m_objects[first + k], 0.0f, 1.0f);
             }
         }
     }
-    MuObject* percent = m_objects[2];
-    percent->setFrameMatCol(color);
-    percent->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+    setMatColorFrame(m_objects[2], color, 0.0f);
 }
 
 void IfPlayer::updateStockCoin(int amount) {

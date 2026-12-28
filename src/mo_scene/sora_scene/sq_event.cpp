@@ -753,8 +753,7 @@ extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
 
 // sqEvent::setupFighterColor (sora_scene.map): moves the players' colors off the ones the event fighters use, recolors
 // the corps fighters the same way, and gives every player without a start point the first free one.
-extern "C" void fn_1_33C08(void* self) {
-    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+static inline void sqFixColors(gmGlobalModeMelee* melee) {
     // BYTES: the whole byte at 0x08 of the melee init data (play mode bit and event id) is compared with 20.
     if (reinterpret_cast<u8*>(&melee->m_meleeInitData)[8] != 20) {
         for (int i = s_numPlayers; i < 4; i++) {
@@ -771,6 +770,10 @@ extern "C" void fn_1_33C08(void* self) {
             }
         }
     }
+}
+extern "C" void fn_1_33C08(void* self) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    sqFixColors(melee);
     if (melee->m_meleeInitData.m_corpsKind == 4) {
         gmGlobalCorps* corps = g_GameGlobal->m_corps;
         gmPlayerCorpsInitData* fighter = corps->m_playersInitData;

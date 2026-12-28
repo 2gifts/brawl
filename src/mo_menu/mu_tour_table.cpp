@@ -1,3 +1,7 @@
+#define MT_VEC3F_DIV_SCALE
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_SUB_FRESH_REGS
 #include <gf/gf_archive.h>
 #include <gf/gf_heap_manager.h>
 #include <gm/gm_global.h>
@@ -396,18 +400,23 @@ void muTourTable::resetTablePos(bool apply) {
 }
 
 // Moves the table a bit to where it should be (see moveTable), and returns true when it is there.
+static inline float absFloat(float v) {
+    return static_cast<float>(fabs(v));
+}
+
 bool muTourTable::calcTablePos() {
     bool done = false;
-    Vec3f cur = m_objs[0]->m_trans;
-    Vec3f diff = m_pos - cur;
-    Vec3f step = Vec3f(diff.m_x * (1.0f / 3.8f), diff.m_y * (1.0f / 3.8f), diff.m_z * (1.0f / 3.8f));
-    Vec3f next = cur + step;
-    Vec3f rest = m_pos - next;
-    if (static_cast<float>(fabs(rest.m_x)) < 0.05f && static_cast<float>(fabs(rest.m_y)) < 0.05f) {
+    Vec3f cur;
+    cur = m_objs[0]->m_trans;
+    Vec3f step;
+    step = (m_pos - cur) / 3.8f;
+    Vec3f rest;
+    rest = m_pos - (cur + step);
+    if (absFloat(rest.m_x) < 0.05f && absFloat(rest.m_y) < 0.05f) {
         cur = m_pos;
         done = true;
     } else {
-        cur = cur + step;
+        Vec3fAdd(&cur, &cur, &step);
     }
     m_objs[0]->setTrans(&cur);
     return done;

@@ -240,21 +240,24 @@ void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::
 }
 
 // Adds a scene model to the layer, or when none is given, to the layer its model name prefix selects.
+static inline const char* getMdlName(const nw4r::g3d::ResMdlData* mdl) {
+    return mdl->m_toName != 0 ? reinterpret_cast<const char*>(mdl) + mdl->m_toName : NULL;
+}
+
 void Ground::addSceneRoot(nw4r::g3d::ScnMdl* scnMdl, int lt) {
     nw4r::g3d::ResMdlData* mdl = scnMdl->m_resMdl.ptr();
     if (mdl == NULL) {
         return;
     }
     if (lt == 0) {
-        const char* name = mdl->m_toName != 0 ? reinterpret_cast<const char*>(mdl) + mdl->m_toName : NULL;
-        if (strncmp(name, "gr2_", 4) == 0) {
+        if (strncmp(getMdlName(mdl), "gr2_", 4) == 0) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Ground2, scnMdl);
             m_isGr2 = true;
-        } else if (strncmp(name, "grf_", 4) == 0) {
+        } else if (strncmp(getMdlName(mdl), "grf_", 4) == 0) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Special_Stage_Object, scnMdl);
             scnMdl->SetPriorityDrawOpa(0xFF);
             scnMdl->SetPriorityDrawXlu(0xFF);
-        } else if (strncmp(name, "grpf_", 5) == 0) {
+        } else if (strncmp(getMdlName(mdl), "grpf_", 5) == 0) {
             g_gfSceneRoot->add(gfSceneRoot::Layer_Effect, scnMdl);
             scnMdl->SetPriorityDrawOpa(0xFF);
             scnMdl->SetPriorityDrawXlu(0xFF);

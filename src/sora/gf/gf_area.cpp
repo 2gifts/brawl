@@ -168,9 +168,10 @@ void gfAreaCircle::setShape(const Vec2f& center, float radius) {
 
 bool gfAreaCircle::testIntersectShape(gfArea* other) {
     bool result = false;
+    Vec2f pos = m_pos;
     clCircle2D shape;
-    shape.m_centerPos.m_x = m_circle.m_centerPos.m_x + m_pos.m_x;
-    shape.m_centerPos.m_y = m_circle.m_centerPos.m_y + m_pos.m_y;
+    shape.m_centerPos = m_circle.m_centerPos;
+    shape.m_centerPos += pos;
     shape.m_radius = m_circle.m_radius;
     switch (other->m_shapeType) {
     case Shape_Rectangle:
@@ -187,13 +188,15 @@ bool gfAreaCircle::testIntersectShape(gfArea* other) {
     }
     case Shape_Triangle: {
         gfAreaTriangle* triangle = static_cast<gfAreaTriangle*>(other);
+        float x = triangle->m_pos.m_x;
+        float y = triangle->m_pos.m_y;
         clTriangle2D otherShape = triangle->m_triangle;
-        otherShape.m_vertices[0].m_x = otherShape.m_vertices[0].m_x + triangle->m_pos.m_x;
-        otherShape.m_vertices[0].m_y = otherShape.m_vertices[0].m_y + triangle->m_pos.m_y;
-        otherShape.m_vertices[1].m_x = otherShape.m_vertices[1].m_x + triangle->m_pos.m_x;
-        otherShape.m_vertices[1].m_y = otherShape.m_vertices[1].m_y + triangle->m_pos.m_y;
-        otherShape.m_vertices[2].m_x = otherShape.m_vertices[2].m_x + triangle->m_pos.m_x;
-        otherShape.m_vertices[2].m_y = otherShape.m_vertices[2].m_y + triangle->m_pos.m_y;
+        otherShape.m_vertices[0].m_x += x;
+        otherShape.m_vertices[0].m_y += y;
+        otherShape.m_vertices[1].m_x += x;
+        otherShape.m_vertices[1].m_y += y;
+        otherShape.m_vertices[2].m_x += x;
+        otherShape.m_vertices[2].m_y += y;
         result = shape.checkIntersect2(otherShape);
         break;
     }
@@ -240,13 +243,15 @@ void gfAreaTriangle::update() {
 
 bool gfAreaTriangle::testIntersectShape(gfArea* other) {
     bool result = false;
+    float x = m_pos.m_x;
+    float y = m_pos.m_y;
     clTriangle2D shape = m_triangle;
-    shape.m_vertices[0].m_x = shape.m_vertices[0].m_x + m_pos.m_x;
-    shape.m_vertices[0].m_y = shape.m_vertices[0].m_y + m_pos.m_y;
-    shape.m_vertices[1].m_x = shape.m_vertices[1].m_x + m_pos.m_x;
-    shape.m_vertices[1].m_y = shape.m_vertices[1].m_y + m_pos.m_y;
-    shape.m_vertices[2].m_x = shape.m_vertices[2].m_x + m_pos.m_x;
-    shape.m_vertices[2].m_y = shape.m_vertices[2].m_y + m_pos.m_y;
+        shape.m_vertices[0].m_x += x;
+        shape.m_vertices[0].m_y += y;
+        shape.m_vertices[1].m_x += x;
+        shape.m_vertices[1].m_y += y;
+        shape.m_vertices[2].m_x += x;
+        shape.m_vertices[2].m_y += y;
     switch (other->m_shapeType) {
     case Shape_Rectangle:
         result = shape.checkIntersect(dynamic_cast<gfAreaRectangle*>(other)->m_aabBox);
@@ -262,13 +267,15 @@ bool gfAreaTriangle::testIntersectShape(gfArea* other) {
     }
     case Shape_Triangle: {
         gfAreaTriangle* triangle = static_cast<gfAreaTriangle*>(other);
+        float x = triangle->m_pos.m_x;
+        float y = triangle->m_pos.m_y;
         clTriangle2D otherShape = triangle->m_triangle;
-        otherShape.m_vertices[0].m_x = otherShape.m_vertices[0].m_x + triangle->m_pos.m_x;
-        otherShape.m_vertices[0].m_y = otherShape.m_vertices[0].m_y + triangle->m_pos.m_y;
-        otherShape.m_vertices[1].m_x = otherShape.m_vertices[1].m_x + triangle->m_pos.m_x;
-        otherShape.m_vertices[1].m_y = otherShape.m_vertices[1].m_y + triangle->m_pos.m_y;
-        otherShape.m_vertices[2].m_x = otherShape.m_vertices[2].m_x + triangle->m_pos.m_x;
-        otherShape.m_vertices[2].m_y = otherShape.m_vertices[2].m_y + triangle->m_pos.m_y;
+        shape.m_vertices[0].m_x += x;
+        shape.m_vertices[0].m_y += y;
+        shape.m_vertices[1].m_x += x;
+        shape.m_vertices[1].m_y += y;
+        shape.m_vertices[2].m_x += x;
+        shape.m_vertices[2].m_y += y;
         result = shape.checkIntersect2(otherShape);
         break;
     }
