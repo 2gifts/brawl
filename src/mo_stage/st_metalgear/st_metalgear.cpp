@@ -1128,7 +1128,3 @@ void stMetalgear::forceStopAppear() {
     }
 }
 
-GXColor stMetalgear::getFinalTechniqColor() {
-    u32 packed = 0x1400047D;
-    return *reinterpret_cast<GXColor*>(&packed);
-}

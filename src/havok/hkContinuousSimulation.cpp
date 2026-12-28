@@ -1177,10 +1177,10 @@ struct hkSimpleCollisionResponse {
                                    SolveSingleOutput& output);
 };
 
-extern "C" float lbl_805A4800;
-extern "C" float lbl_805A4828;
-extern "C" float lbl_805A482C;
-extern "C" float lbl_805A4830;
+extern "C" const float lbl_805A4800;
+extern "C" const float lbl_805A4828;
+extern "C" const float lbl_805A482C;
+extern "C" const float lbl_805A4830;
 
 static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
     return e->getMotion()->m_type == hkMotion::MOTION_FIXED || e->getMotion()->m_type == hkMotion::MOTION_KEYFRAMED;

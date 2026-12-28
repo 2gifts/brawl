@@ -97,17 +97,16 @@ void ipPadConfig::reset() {
     for (u32 i = 0; i < 4; ++i) copyConfig(m_wii[i], defaults.wii);
     for (u32 i = 0; i < 4; ++i) m_playerPads[i] = i;
     for (u32 i = 0; i < 8; ++i) {
-        ipCorePadState& s = m_coreState[i];
-        s.attackHistory = 0;
-        s.specialHistory = 0;
-        s.downHold = 0;
-        s.leftHistory = 0;
-        s.rightHistory = 0;
-        s.upHistory = 0;
-        s.downHistory = 0;
-        s.stickX = 0;
-        s.stickY = 0;
-        s.downFrames = 0;
+        m_coreState[i].attackHistory = 0;
+        m_coreState[i].specialHistory = 0;
+        m_coreState[i].downHold = 0;
+        m_coreState[i].leftHistory = 0;
+        m_coreState[i].rightHistory = 0;
+        m_coreState[i].upHistory = 0;
+        m_coreState[i].downHistory = 0;
+        m_coreState[i].stickX = 0;
+        m_coreState[i].stickY = 0;
+        m_coreState[i].downFrames = 0;
     }
     for (u32 i = 0; i < 8; ++i) {
         ipSubstickState& s = m_substickState[i];

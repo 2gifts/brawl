@@ -14,7 +14,7 @@ extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 
 // HYPOTHESIS: GameGlobal tests whether the language of the game is 0 (main.dol 0x8004D9E8, lbz 0x82A == 0); its map name is
 // unclear (isLanguage / isLanguageJp). The diagrams then give distances in metres, otherwise in feet.
-extern "C" int fn_8004D9E8(GameGlobal* global);
+extern "C" int isLanguageJp__10GameGlobalFv(GameGlobal* global);
 
 static u32 muDiagGetTotalBeatChar(MuCharKind kind);
 static u32 muDiagGetTotalBeatName(int nameNo);
@@ -334,7 +334,7 @@ int muDiagTransformDataValue(char* buf, int* unitMsgId, MuDiagDataKind kind, u32
         break;
     case MuDiagValue_Distance:
         value *= 10;
-        if (fn_8004D9E8(g_GameGlobal)) {
+        if (isLanguageJp__10GameGlobalFv(g_GameGlobal)) {
             if (value >= 100000) {
                 msgId = 0x95;
                 value /= 100000;

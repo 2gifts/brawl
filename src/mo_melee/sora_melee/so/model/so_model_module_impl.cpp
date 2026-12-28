@@ -1,3 +1,4 @@
+#define SO_EVENT_PRESENTER_LOOKUP_RESULT
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
@@ -338,6 +339,18 @@ nw4r::g3d::ScnMdl* soModelModuleImpl::getScnMdl(bool shadow) const {
     return m_shadowScnMdl;
 }
 
+static inline void shiftMats(nw4r::g3d::ResMdl mdl2) {
+                int half = mdl2.GetResMatNumEntries() >> 1;
+                for (u32 i = 0; i < 2; i++) {
+                    soModelDrawByteCode* code = reinterpret_cast<soModelDrawByteCode*>(mdl2.GetResByteCode(g_drawByteCodeNames[i]));
+                    if (code != NULL && code->getMatId() >= half) {
+                        while (code->m_op != 1) {
+                            code->setMatId(code->getMatId() - half);
+                            code++;
+                        }
+                    }
+                }
+}
 void soModelModuleImpl::constructScnMdl(soResourceModule* resource, gfSceneRoot::LayerType lt, u32 flags,
                                         void* resFile, const char* refFBTexName, const char* envMapMatName,
                                         u32 mdlResId) {
@@ -380,22 +393,11 @@ void soModelModuleImpl::constructScnMdl(soResourceModule* resource, gfSceneRoot:
             if (suffix != NULL && strcmp(suffix + 1, envMapMatName) == 0) {
                 mdl.ptr()->m_needTexMtxArray = true;
                 m_isAddEnvMapMat = true;
-                nw4r::g3d::ResMdl mdl2 = mdl;
-                int half = mdl2.GetResMatNumEntries() >> 1;
-                for (u32 i = 0; i < 2; i++) {
-                    soModelDrawByteCode* code = reinterpret_cast<soModelDrawByteCode*>(mdl2.GetResByteCode(g_drawByteCodeNames[i]));
-                    if (code != NULL && code->getMatId() >= half) {
-                        while (code->m_op != 1) {
-                            code->setMatId(code->getMatId() - half);
-                            code++;
-                        }
-                    }
-                }
+                shiftMats(mdl);
             }
         }
     }
 
-    u8* texData = NULL;
     u32 size = 0;
     nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, mdl, flags, 1, ScnMdlMod::NewScnMdlMod);
     unkC0 = 1;
@@ -407,9 +409,7 @@ void soModelModuleImpl::constructScnMdl(soResourceModule* resource, gfSceneRoot:
 
     if (refFBTex.ptr() != NULL) {
         // Point every texture object that samples the reference-framebuffer texture at the copy-EFB texture.
-        if (refFBTex.ptr()->m_dataOffset != 0) {
-            texData = reinterpret_cast<u8*>(refFBTex.ptr()) + refFBTex.ptr()->m_dataOffset;
-        }
+        u8* texData = refFBTex.ptr()->m_dataOffset != 0 ? reinterpret_cast<u8*>(refFBTex.ptr()) + refFBTex.ptr()->m_dataOffset : NULL;
         u32 texDataPhys = reinterpret_cast<u32>(texData) & 0x1FFFFFFF;
         GXTexObj copyEFBTex;
         if (gfCopyEFBMgr::getInstance()->isValid(1) == true) {

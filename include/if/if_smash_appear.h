@@ -94,7 +94,7 @@ public:
     virtual void dead();
     virtual void stop(s32 immediate);
     virtual void removeInfo();
-    virtual bool isPlaying() { return m_state != 0 && m_state != 8; }
+    virtual bool isPlaying();
     virtual float getRate();
     virtual void onOpen();
     virtual void onClose();

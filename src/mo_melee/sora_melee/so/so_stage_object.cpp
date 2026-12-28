@@ -617,7 +617,8 @@ void StageObject::processUpdate() {
         updateNodeSRT();
     }
     getPhysicsModule(acc).unk30(1);
-    acc->getGroundModule().update(soSlow::getInstance()->isAdjust() == 1);
+    bool adjust = soSlow::getInstance()->isAdjust() == 1;
+    acc->getGroundModule().update(adjust);
     acc->getGroundModule().updateGrCollisionMatrix();
 }
 

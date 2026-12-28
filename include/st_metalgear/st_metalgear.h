@@ -122,9 +122,12 @@ public:
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
     virtual bool isAppear();
     virtual bool isStartAppearTimming();
-    virtual bool isBamperVector() { return true; }
+    virtual GXColor getFinalTechniqColor() {
+        u32 packed = 0x1400047D;
+        return *reinterpret_cast<GXColor*>(&packed);
+    }
     virtual void notifyEventInfoGo();
-    virtual GXColor getFinalTechniqColor();
+    virtual bool isBamperVector() { return true; }
     virtual void createObjBg(int index);
     virtual void createObjEtc(int index);
     virtual void createObjWall(int index);

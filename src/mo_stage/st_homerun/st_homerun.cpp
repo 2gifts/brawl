@@ -552,12 +552,6 @@ void stHomerun::updateBeltConv(float deltaFrame) {
     }
 }
 
-void stHomerun::processFixPosition() {
-    fixposSandBag();
-    fixposFigure();
-    fixposCamera();
-}
-
 // Which of the four result rows (one player, or the two teams in either order) the versus history shows.
 static inline void homerunShowHistory(gmGlobalModeMelee* melee, const float& distance) {
     int teamA = melee->m_meleeInitData.m_homerunTeamA;
@@ -1044,6 +1038,12 @@ void stHomerun::updateFigure(float deltaFrame) {
         break;
     }
     }
+}
+
+void stHomerun::processFixPosition() {
+    fixposSandBag();
+    fixposFigure();
+    fixposCamera();
 }
 
 static inline float homerunClamp(float value, float lo, float hi) {
@@ -1548,24 +1548,4 @@ void stHomerun::calcCameraParam(float t, Vec3f* out, Vec3f* eye, Vec3f* angle) {
         dir.m_z *= t;
         *out = *eye + dir;
     }
-}
-
-void stHomerun::setReadyGo(bool readyGo) {
-    m_readyGo = readyGo;
-}
-
-void stHomerun::setRePlay(bool rePlay) {
-    m_rePlay = rePlay;
-}
-
-void stHomerun::setScoreBest(u8 index, float score) {
-    m_scoreBest[index] = score;
-}
-
-void stHomerun::setScoreBestCombi(float score) {
-    m_scoreBestCombi = score;
-}
-
-void stHomerun::setItemSandBag(BaseItem* sandBag) {
-    m_sandBag = sandBag;
 }
