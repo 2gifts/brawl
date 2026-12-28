@@ -89,10 +89,6 @@ inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 // function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
 static inline ftClassInfo* ftMarioNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
 
-// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
-// the first data of the unit.
-static inline Weapon& ftMarioArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
-
 ftMarioExtendParamAccesser g_ftMarioExtendParamAccesser;
 ftMarioDExtendParamAccesser g_ftMarioDExtendParamAccesser;
 
@@ -255,19 +251,16 @@ bool ftMario::activeArticle1(wnMarioMantle* weapon, soModuleAccesser* acc) {
     return true;
 }
 
-// The Pump starts with the model resource of the fighter.
-// HYPOTHESIS: original helper spelling.
-// MATCH-ONLY: the inline helper retains the native callback's argument lifetimes.
-static inline bool activatePump(wnMarioPump* weapon, soModuleAccesser* acc) {
-    Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
-    soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getMdlResId(), fighter.getOwner()->getTeam(), resources.getResourceIdAccesser()->getEtcResId());
-    return true;
+// HYPOTHESIS: the name and the arguments. The registers of the callback point to an inline step between it and the full activate.
+inline void wnMarioPump::activate(int founderTaskId, soResourceModule& resources, Fighter& fighter) {
+    activate(founderTaskId, resources.getResourceIdAccesser()->getMdlResId(), fighter.getOwner()->getTeam(), resources.getResourceIdAccesser()->getEtcResId());
 }
 
+// The Pump starts with the model resource of the fighter.
 bool ftMario::activeArticle2(wnMarioPump* weapon, soModuleAccesser* acc) {
-    return activatePump(weapon, acc);
+    Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
+    weapon->activate(acc->getStageObject().m_taskId, acc->getResourceModule(), fighter);
+    return true;
 }
 
 // The Final Smash flame starts at the stage object of the fighter with its team and the facing.

@@ -1,6 +1,5 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
-// MATCH-ONLY: native Cape setup calls the shared vector constructor/assignment.
-#define MT_VEC3F_CTOR_NOINLINE
+// BYTES: the original calls the shared vector assignment.
 #define MT_VEC2F_ASSIGN_NOINLINE
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
@@ -51,7 +50,7 @@ void ftMarioStatusUniqProcessSpecialS::execStatus(soModuleAccesser* moduleAccess
         if (moduleAccesser->getWorkManageModule().isFlag(0x22000011) == true) {
             if (moduleAccesser->getWorkManageModule().isFlag(0x22000012) == false) {
                 moduleAccesser->getWorkManageModule().onFlag(0x22000012);
-                // MATCH-ONLY: materialize the native vector return before the flag checks.
+                // The original reads the speed before the flag check, though both branches replace it.
                 float speedY = gravity.getSpeed().m_y;
                 if (moduleAccesser->getWorkManageModule().isFlag(0x1200003D) == false) {
                     moduleAccesser->getWorkManageModule().onFlag(0x1200003D);

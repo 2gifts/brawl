@@ -1,5 +1,5 @@
 #define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL
-// MATCH-ONLY: retain the native one-word null-input result.
+// BYTES: IpNull::getButton returns the raw button mask, not a struct copy.
 #define IP_INPUT_BUTTON_RAW
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
