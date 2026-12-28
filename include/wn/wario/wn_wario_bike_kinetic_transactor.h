@@ -44,7 +44,6 @@ public:
     void changeKineticSub7(wnWarioBikeKineticPools* pools, soModuleAccesser* accesser);
     void changeKineticSub8(wnWarioBikeKineticPools* pools, soModuleAccesser* accesser);
 
-    static float ABS(float) __attribute__((never_inline));
     static void updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* accesser);
     static void updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* accesser);
 };

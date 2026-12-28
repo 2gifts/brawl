@@ -15,6 +15,7 @@
 #include <so/so_value_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <wn/wn_kinetic_transactor.h>
+#include <mt/mt_abs.h>
 
 // The Wario bike kinetic transactor: its own unit after the article (its float literals start a new pool).
 
@@ -347,10 +348,6 @@ void wnWarioBikeKineticTransactor::updateEnergy(soKineticEnergyNormal* energy, s
         }
     }
     energy->updateEnergy(acc);
-}
-
-float wnWarioBikeKineticTransactor::ABS(float value) {
-    return __fabsf(value);
 }
 
 void wnWarioBikeKineticTransactor::updateEnergy(

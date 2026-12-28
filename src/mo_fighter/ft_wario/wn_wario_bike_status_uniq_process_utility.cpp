@@ -6,7 +6,7 @@
 #include <so/so_module_accesser.h>
 #include <st/st_utility.h>
 #include <math.h>
-
+#include <mt/mt_abs.h>
 
 // BYTES: the pitch vector is filled by member stores (every other Vec3f of the unit is built by the out-of-line
 // constructor) and its stack slot lies below all locals of execMapCorrection, the place of an inline helper's local.
@@ -97,22 +97,22 @@ void wnWarioBikeStatusUniqProcessUtility::execMapCorrection(soModuleAccesser* a)
     node11.rot(&axis, difference, &rotated11);
     Vec3f probe17 = pos + rotated17;
     Vec3f probe11 = pos + rotated11;
-    float cosine = wnWarioBikeKineticTransactor::ABS((float)cos(0.017453292f * angle));
-    if (wnWarioBikeKineticTransactor::ABS(cosine) < 1.1920929e-7f) cosine = 1.0f;
+    float cosine = ABS((float)cos(0.017453292f * angle));
+    if (ABS(cosine) < 1.1920929e-7f) cosine = 1.0f;
     float extent17 = 0.1f + (2.4f * a->getPostureModule().getScale() + 2.4f * a->getPostureModule().getScale() / cosine);
     float extent11 = 0.1f + (5.5f * a->getPostureModule().getScale() + 5.5f * a->getPostureModule().getScale() / cosine);
-    extent17 += wnWarioBikeKineticTransactor::ABS(rotated17.m_y - node17.m_y);
-    extent11 += wnWarioBikeKineticTransactor::ABS(rotated11.m_y - node11.m_y);
+    extent17 += ABS(rotated17.m_y - node17.m_y);
+    extent11 += ABS(rotated11.m_y - node11.m_y);
     Vec3f down(0.0f, -1000.0f, 0.0f);
     probe17.m_y += 2.4f * a->getPostureModule().getScale();
-    if (stRayCheck(&probe17, &down, &hit17, &normal17, true, 0, false, 1) && wnWarioBikeKineticTransactor::ABS(hit17.m_y - probe17.m_y) <= extent17) {
+    if (stRayCheck(&probe17, &down, &hit17, &normal17, true, 0, false, 1) && ABS(hit17.m_y - probe17.m_y) <= extent17) {
         // The first probe's angle calculation has an observable call in the original,
         // but its returned angle is unused; only the second probe updates angle11.
         (void)atan2f(-(normal17.m_x * lr), normal17.m_y);
         contact17 = true;
     }
     probe11.m_y += 5.5f * a->getPostureModule().getScale();
-    if (stRayCheck(&probe11, &down, &hit11, &normal11, true, 0, false, 1) && wnWarioBikeKineticTransactor::ABS(hit11.m_y - probe11.m_y) <= extent11) {
+    if (stRayCheck(&probe11, &down, &hit11, &normal11, true, 0, false, 1) && ABS(hit11.m_y - probe11.m_y) <= extent11) {
         angle11 = 57.29578f * atan2f(-(normal11.m_x * lr), normal11.m_y);
         contact11 = true;
     }
@@ -122,14 +122,14 @@ void wnWarioBikeStatusUniqProcessUtility::execMapCorrection(soModuleAccesser* a)
     if (touch && !wheelie) {
         if (contact17 && contact11) {
             Vec3f difference = hit17 - hit11;
-            groundAngle = 57.29578f * atan2f(difference.m_y, wnWarioBikeKineticTransactor::ABS(difference.m_x));
+            groundAngle = 57.29578f * atan2f(difference.m_y, ABS(difference.m_x));
         } else {
             Vec2f normal = ground.getTouchNormal((grCollStatus::TouchMask)8, 0);
             groundAngle = 57.29578f * atan2f(-(normal.m_x * lr), normal.m_y);
         }
     } else if (contact17 && contact11 && !wheelie) {
         Vec3f difference = hit17 - hit11;
-        groundAngle = 57.29578f * atan2f(difference.m_y, wnWarioBikeKineticTransactor::ABS(difference.m_x));
+        groundAngle = 57.29578f * atan2f(difference.m_y, ABS(difference.m_x));
     } else if (contact11) {
         groundAngle = angle11;
         pos.m_y = hit11.m_y - rotated11.m_y + 5.5f * a->getPostureModule().getScale();
@@ -171,7 +171,7 @@ void wnWarioBikeStatusUniqProcessUtility::execFixPosCounter(soModuleAccesser* a)
             }
         } else {
             float stick = a->getControllerModule().getStickX();
-            if (wnWarioBikeKineticTransactor::ABS(stick) <= 0.5f) {
+            if (ABS(stick) <= 0.5f) {
                 if (effectKind != 0x16000e) {
                     if (handle >= 0) effects.kill(handle, false, true);
                     handle = effects.reqFollow((EfID)0x16000e, 0x10, &Vec3f(0.0f, 0.0f, 0.0f),
