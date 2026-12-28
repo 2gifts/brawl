@@ -25,9 +25,7 @@ extern "C" void* fn_27_27CBE0();
 extern gmGlobalModeMelee lbl_1_bss_90;
 #else
 struct scMeleeModeCopy {
-    s8 unk0;
-    s8 unk1;
-    s8 unk2;
+    s8 unk0[3];
     gmMeleeInitData m_meleeInitData;
     gmPlayerInitData m_playersInitData[MAX_PLAYERS];
 };

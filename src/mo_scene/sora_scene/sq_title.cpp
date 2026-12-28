@@ -259,8 +259,6 @@ struct LoaderFlags {
 
 #define LAST_RULE (*(int*)lbl_1_data_6D60)
 
-// TODO(match): about 99%. Only the load of the byte at 0x0A is scheduled later than in the original (ours reuses r0
-// after the store to 0x09; the original loads it into r4 first).
 void fn_1_2268C(void*) {
     u8* mode = (u8*)g_GameGlobal[2];
     TitleMeleeFlags* flags = (TitleMeleeFlags*)mode;
@@ -302,8 +300,8 @@ void fn_1_2268C(void*) {
     int zero = 0;
     mode[0x14] = zero;
     mode[0x13] = zero;
-    flags->flag9_2 = 1;
     flags->flagA_80 = 1;
+    flags->flag9_2 = 1;
     flags->flagA_20 = 1;
     *(float*)(mode + 0x4C) = 1.0f;
     flags->flagB_02 = 0;

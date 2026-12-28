@@ -52,6 +52,7 @@ void sqVsMelee::start() {
 // The sequence of a plain Brawl (VS) match: the select screens, the melee, the results and the prize check.
 // TODO(match): the only difference is in state 6, where the original keeps the first player in r5 and the global data in r6
 // (ours: r6 and r5).
+static inline int getFirst() { return g_GameGlobal->m_modeMelee->unk0; }
 void sqVsMelee::setNext() {
     int repeat = 1;
     while (repeat) {
@@ -95,7 +96,7 @@ void sqVsMelee::setNext() {
             unk14->setNextScene("scSelStage", 0);
             s_savedMeleeMode = g_GameGlobal->m_modeMelee->unk0;
             int stage = fn_8005541C();
-            int firstPlayer = g_GameGlobal->m_modeMelee->unk0;
+            int firstPlayer = getFirst();
             int controller;
             if (firstPlayer == -1) {
                 controller = 0xF0;

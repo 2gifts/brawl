@@ -75,13 +75,16 @@ void sndBgmRateSystem::setupBGMRate() {
 }
 
 // Only the clear loop's register allocation differs.
-void sndBgmRateSystem::setupBGMList() {
+static inline void clearList(u32* count, u32 (*list)[50]) {
     for (int i = 0; i < 24; i++) {
-        m_seriesCount[i] = 0;
+        count[i] = 0;
         for (int j = 0; j < 50; j++) {
-            m_seriesList[i][j] = 0;
+            list[i][j] = 0;
         }
     }
+}
+void sndBgmRateSystem::setupBGMList() {
+    clearList(m_seriesCount, m_seriesList);
     m_enabledTitleCount = 0;
     utRelocate relocate(static_cast<u8*>(m_titleArchive), m_titleArchiveSize);
     m_titleData = static_cast<sndBgmTitleData*>(relocate.getPublicAddress("sndBgmTitleData"));
