@@ -177,13 +177,16 @@ inline utArchiveManager::LoadTask* utArchiveManager::getTask(gfArchive* archive)
 }
 
 // HYPOTHESIS: utArchiveManager::addNoManageArchive(gfArchive*); em_manager.cpp still calls it by this name.
+static inline utArchiveManager::LoadTask* utFree(utArchiveManager* manager) {
+    return static_cast<utArchiveManager::LoadTask*>(manager->m_freeList.getNode(0));
+}
 extern "C" u32 fn_800455E0(utArchiveManager* manager, gfArchive* archive) {
     utArchiveManager::LoadTask* found = manager->getTask(archive);
     if (found != nullptr) {
         found->m_refCount++;
         return found->m_resourceId;
     }
-    utArchiveManager::LoadTask* task = static_cast<utArchiveManager::LoadTask*>(manager->m_freeList.getNode(0));
+    utArchiveManager::LoadTask* task = utFree(manager);
     if (task != nullptr) {
         manager->m_freeList.remove(task);
         task->init();
