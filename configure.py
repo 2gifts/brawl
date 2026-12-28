@@ -6930,7 +6930,8 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_menu/ty_fig_list.cpp"),
-            Object(NonMatching, "mo_menu/ty_fig_table.cpp"),
+            Object(Matching, "mo_menu/ty_fig_wide_text.cpp"),
+            Object(Matching, "mo_menu/ty_fig_table.cpp"),
             Object(NonMatching, "mo_menu/ty_fig_disp1.cpp"),
             Object(NonMatching, "mo_menu/ty_fig_disp2.cpp"),
             Object(NonMatching, "mo_menu/ty_seal_list.cpp"),
@@ -7252,7 +7253,8 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_battle/st_battlefield.cpp"),
+            Object(Matching, "mo_stage/st_battle/st_battlefield.cpp"),
+            Object(Matching, "mo_stage/st_battle/st_battlefield_ground.cpp"),
             Object(Matching, "mo_stage/st_battle/gr_battlefield.cpp"),
         ],
     },
@@ -7580,7 +7582,7 @@ config.libs = [
             Object(NonMatching, "mo_stage/st_halberd/gr_halberd_laser.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_target.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_hero2hou.cpp"),
-            Object(NonMatching, "mo_stage/st_halberd/gr_halberd_hero2dan.cpp"),
+            Object(Matching, "mo_stage/st_halberd/gr_halberd_hero2dan.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_arm.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_warning.cpp"),
         ],
@@ -7768,7 +7770,8 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_oldin/st_oldin.cpp"),
+            Object(Matching, "mo_stage/st_oldin/st_oldin.cpp"),
+            Object(Matching, "mo_stage/st_oldin/gr_oldin.cpp"),
         ],
     },
     {

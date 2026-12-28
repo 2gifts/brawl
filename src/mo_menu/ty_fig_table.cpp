@@ -23,10 +23,8 @@ int isMovePageBack__14tyFigTableTaskFv(tyFigTableTask* self, int execute, int is
 int isChangeCategory__14tyFigTableTaskFv(tyFigTableTask* self, int isBack, int execute);
 }
 
-// Two wide signs (UTF-8): the wave dash and the sign before the count of a trophy.
-// HYPOTHESIS: this table and the one of the wide digits after it (.data 0x838 to 0x8A8 of the module) are the data of
-// another file: the code does not address them through the base of the data of this file.
-extern const char* lbl_2_data_840[2];
+// The wide signs of ty_fig_wide_text.cpp: the wave dash and the sign before the count of a trophy.
+extern const char* g_tyFigWideSigns[2];
 
 // HYPOTHESIS: the animations of the models of the table.
 static MuAnimNameData lbl_2_data_8C0[2] = {
@@ -391,7 +389,7 @@ void tyFigTableTask::drawListPage() {
                 unk148[i + 15]->setFrameVisible(0.0f);
             }
             unk204->printIndex(i + 4, data->unk14, NULL);
-            sprintf(text, "%s%d", lbl_2_data_840[1], unk20C[unk50[i]]);
+            sprintf(text, "%s%d", g_tyFigWideSigns[1], unk20C[unk50[i]]);
             unk204->printf(i + 16, text);
             char texName[0x20];
             MuObject* object;

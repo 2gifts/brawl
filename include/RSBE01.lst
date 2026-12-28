@@ -14739,6 +14739,8 @@ CC008000:WGPIPE
 2,5,7A0:__RTTI__13tyFigListTask
 2,5,7E0:__RTTI__16tyFigRotCallback
 2,5,7F0:__RTTI__6gfTask
+2,5,840:g_tyFigWideSigns
+2,5,878:g_tyFigWideDigits
 2,5,EE8:__RTTI__18tyFigDisp1RootTask
 2,5,1338:__RTTI__14tyFigDisp2Task
 2,5,19A0:__RTTI__10muMenuMain

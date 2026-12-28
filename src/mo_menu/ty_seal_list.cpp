@@ -893,7 +893,7 @@ bool tySealListTask::selectSeal(int direction) {
 // muMenu helpers of main.dol whose symbols take three ints; the callers set only the first (as the matched units do)
 extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int gmCharacterKind);
-extern "C" const char* lbl_2_data_878[]; // the full-width digits, the slash (10) and the space (11) of ty_fig_table.cpp
+extern const char* g_tyFigWideDigits[]; // the full-width digits, the slash (10) and the space (11) of ty_fig_table.cpp
 
 void tySealListTask::drawSealData() {
     char text[0x100];
@@ -903,7 +903,7 @@ void tySealListTask::drawSealData() {
     int length;
     numberPrint(text, unk54 + unk31F4[unk108] + 1, 4);
     numberPrint(total, unk5160, -1);
-    sprintf(text, "%s%s%s", text, lbl_2_data_878[10], total);
+    sprintf(text, "%s%s%s", text, g_tyFigWideDigits[10], total);
     unk52D0->printf(0, text);
     unk52C8->printIndex(6, unk10C[unk54]->unkC, unk52D0->getBinary());
     if (unk10C[unk54]->unk34 == 0.0f) {
@@ -989,7 +989,7 @@ int tySealListTask::numberPrint(char* out, u32 value, int width) {
 loop:
     if (value >= place) {
         u32 next = place * 10;
-        result = sprintf(buffer, "%s%s", lbl_2_data_878[(value % next) / place], out);
+        result = sprintf(buffer, "%s%s", g_tyFigWideDigits[(value % next) / place], out);
         sprintf(out, "%s", buffer);
         place = next;
         digits++;
@@ -999,7 +999,7 @@ loop:
     if (digits < width) {
         count = width - digits;
         for (i = 0; i < count; i++) {
-            result = sprintf(buffer, "%s%s", lbl_2_data_878[11], out);
+            result = sprintf(buffer, "%s%s", g_tyFigWideDigits[11], out);
             sprintf(out, "%s", buffer);
         }
     }
