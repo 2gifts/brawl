@@ -51,7 +51,7 @@ extern "C" void fn_800613B8(Matrix* out, nw4r::g3d::ScnMdlSimple* mdl, u16 node,
 extern "C" void fn_800ADD1C(tySealListDataManager* mgr, int kind, int skip);
 extern "C" int fn_800AE200(tySealListDataManager* mgr, int kind, int unk);
 extern "C" void fn_800AEC70(tySealListDataManager* mgr);
-extern "C" void fn_800AD87C(tySealListDataManager* mgr, int flag);
+extern "C" void __dt__21tySealListDataManagerFv(tySealListDataManager* mgr, int flag);
 // main, unnamed: makes a scene group / reads a resource file of an archive / GameGlobal: stores adventure save data
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, int maxChildren);
 extern "C" void* fn_800B03F0(gfArchive* arc, int index);
@@ -272,7 +272,7 @@ muAdvSealTask::~muAdvSealTask() {
         unk1AF24->Destroy();
     }
     if (m_sealList != NULL) {
-        fn_800AD87C(m_sealList, 1);
+        __dt__21tySealListDataManagerFv(m_sealList, 1);
         m_sealList = NULL;
     }
 }

@@ -417,7 +417,7 @@ public:
 extern "C" {
 extern u8 lbl_33_data_164[];
 extern void* g_efScreen;
-void fn_800AD87C(void*, int);
+void __dt__21tySealListDataManagerFv(void*, int);
 void __dt__14gfFileIOHandleFv(void*, int);
 void __dl__FPv(void*);
 void reset__8efScreenFv(void*);
@@ -453,7 +453,7 @@ void* fn_33_708(u8* object, int deleting) {
             p = *(MenuObject**)(cursor + 0x270);
             if (p) delete p;
         }
-        if (*(void**)(object + 0x280)) fn_800AD87C(*(void**)(object + 0x280), 1);
+        if (*(void**)(object + 0x280)) __dt__21tySealListDataManagerFv(*(void**)(object + 0x280), 1);
         gfArchive* archive = *(gfArchive**)(object + 0x3f0);
         if (archive) {
             delete archive;

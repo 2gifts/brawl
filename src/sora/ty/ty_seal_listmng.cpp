@@ -250,7 +250,7 @@ void __dl__FPv(void*);
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void* fn_800AD87C(char* self, int flag) {
+extern "C" void* __dt__21tySealListDataManagerFv(char* self, int flag) {
     if (self) {
         unsigned char flagByte = self[0x3EB0];
         if (flagByte == 0) {

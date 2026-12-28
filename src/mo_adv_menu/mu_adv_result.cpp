@@ -28,7 +28,7 @@ inline nw4r::g3d::ResCommon<nw4r::g3d::ResFileData>::ResCommon() { }
 
 // main.dol functions with names that the shared headers do not declare.
 // The manager of the sticker list: the destructor (with a flag)
-extern "C" void fn_800AD87C(void* manager, int flag);
+extern "C" void __dt__21tySealListDataManagerFv(void* manager, int flag);
 // The list of names that the screen shows: create(description, heap, heap), add(...), show() and isLoadFinish()
 struct muAdvResultListDesc;
 extern "C" IfRewardListTask* fn_800F7CCC(muAdvResultListDesc* desc, int heap, int heap2);
@@ -145,7 +145,7 @@ muAdvResultTask::~muAdvResultTask() {
         g_sndSystem->stopSE(static_cast<s32>(m_seHandle), 0);
         m_seHandle = static_cast<u32>(-1);
     }
-    fn_800AD87C(m_sealMng, 1);
+    __dt__21tySealListDataManagerFv(m_sealMng, 1);
     for (int i = 0; i < ObjNum; i++) {
         delete m_objects[i];
     }
