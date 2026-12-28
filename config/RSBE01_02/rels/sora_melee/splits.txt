@@ -893,6 +893,8 @@ mo_melee/sora_melee/so/color/so_color_light.cpp:
 
 mo_melee/sora_melee/so/so_jostle_manager.cpp:
 	.text       start:0x000C152C end:0x000C1A30
+	.data       start:0x00017A10 end:0x00017AA8
+	.bss        start:0x00002BD8 end:0x00002BE0
 
 mo_melee/sora_melee/so/so_jostle.cpp:
 	.text       start:0x000C1A30 end:0x000C20D8
