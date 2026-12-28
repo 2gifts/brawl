@@ -243,12 +243,7 @@ void grPalutenaAshiba::updatePreBuild(float deltaFrame) {
         float time = unk154;
         float start = data->platformRespawnFrames - data->platformStretchFrames;
         if (!(time < start)) {
-            float rate = (time - start) / data->platformStretchFrames;
-            m_offset.m_x = 0.0f;
-            m_offset.m_z = 0.0f;
-            m_scale.m_x = 1.0f;
-            m_scale.m_z = 1.0f;
-            float grown = palutenaClamp(rate, 0.001f, 1.0f);
+float rate = (time - start) / data->platformStretchFrames; float grown = palutenaClamp(rate, 0.001f, 1.0f); m_scale.m_x = 1.0f; m_scale.m_z = 1.0f; m_offset.m_x = 0.0f; m_offset.m_z = 0.0f; 
             m_scale.m_y = grown;
             m_offset.m_y = grown * 6.0f + -6.0f;
             *m_hpWork = data->m_hp;

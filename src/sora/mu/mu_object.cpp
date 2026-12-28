@@ -1032,18 +1032,17 @@ void MuObject::setTrans(Vec3f* __restrict trans) {
     calcMatrix();
 }
 
+static inline float mn(float x, float y) { return nw4r::math::FSelect(x - y, y, x); }
+static inline float mx(float x, float y) { return nw4r::math::FSelect(x - y, x, y); }
 void MuObject::getRect3D(Rect2D* rect, int nodeA, int nodeB) {
     Vec3f a;
     a = nwSMGetGlobalPosition(m_sceneModel, nodeA);
     Vec3f b;
     b = nwSMGetGlobalPosition(m_sceneModel, nodeB);
-    // MATCH-ONLY: the comma and the two locals settle the registers of the differences.
-    rect->m_left = nw4r::math::FSelect((0, a.m_x - b.m_x), b.m_x, a.m_x);
-    rect->m_right = nw4r::math::FSelect(a.m_x - b.m_x, a.m_x, b.m_x);
-    float ay = a.m_y;
-    float dy = b.m_y - ay;
-    rect->m_up = nw4r::math::FSelect(dy, b.m_y, ay);
-    rect->m_down = nw4r::math::FSelect(dy, ay, b.m_y);
+    rect->m_left = mn(a.m_x, b.m_x);
+    rect->m_right = mx(a.m_x, b.m_x);
+    rect->m_up = mx(b.m_y, a.m_y);
+    rect->m_down = mn(b.m_y, a.m_y);
 }
 
 void MuObject::getRect3D(Rect2D* rect, const char* nodeNameA, const char* nodeNameB) {

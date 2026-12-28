@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
 #include <gr/gr_calc_world_callback.h>
@@ -332,8 +333,8 @@ void grDonkeyLift::update(float deltaFrame) {
                         Vec3fSub(&diff, &ends[1], &ends[0]);
                         dir = diff;
                     }
-                    float length = dir.m_z * dir.m_z + dir.m_x * dir.m_x + dir.m_y * dir.m_y;
-                    if ((float)fabs(length) <= 1.17549435e-38f) {
+                    float length = dir.m_z * dir.m_z + (dir.m_x * dir.m_x + dir.m_y * dir.m_y);
+                    if ((float)fabs(length) <= 1.0e-5f) {
                         length = 0.0f;
                     } else {
                         length = length * rsqrtf(length);
@@ -345,15 +346,11 @@ void grDonkeyLift::update(float deltaFrame) {
                     dir.m_z = dir.m_z * scale;
                     if (m_rate > 0.0f) {
                         ends = m_posWork;
-                        m_pos.m_x = ends[1].m_x;
-                        m_pos.m_y = ends[1].m_y + dir.m_y;
-                        m_pos.m_z = ends[1].m_z;
+m_pos.set(ends[1].m_x, ends[1].m_y + dir.m_y, ends[1].m_z);
                     }
                     if (m_rate < 0.0f) {
                         ends = m_posWork;
-                        m_pos.m_x = ends[0].m_x;
-                        m_pos.m_y = ends[0].m_y + dir.m_y;
-                        m_pos.m_z = ends[0].m_z;
+m_pos.set(ends[0].m_x, ends[0].m_y + dir.m_y, ends[0].m_z);
                     }
                     m_state = 1;
                 }
@@ -367,13 +364,13 @@ void grDonkeyLift::update(float deltaFrame) {
                     m_pos.m_y = m_pos.m_y - data[16] * deltaFrame;
                 }
                 bool arrived = false;
-                if (m_rate > 0.0f && m_posWork[0].m_y < m_pos.m_y) {
+                if (m_rate > 0.0f && m_pos.m_y > m_posWork[0].m_y) {
                     arrived = true;
                 }
                 if (m_rate < 0.0f && m_pos.m_y < m_posWork[1].m_y) {
                     arrived = true;
                 }
-                if (arrived) {
+                if (arrived != false && arrived == true) {
                     setVisibility(false);
                     setEnableCollisionStatus(false);
                     if (m_rate > 0.0f) {
@@ -383,7 +380,7 @@ void grDonkeyLift::update(float deltaFrame) {
                         m_pos.m_y = m_posWork[0].m_y;
                     }
                     m_state = 2;
-                    m_timer = 1.0f;
+                    m_timer = 0.9f;
                 }
                 break;
             case 2:

@@ -1493,6 +1493,10 @@ extern "C" s32 fn_80059C00(s32 condition);
 extern "C" s32 fn_80059F94(s32 condition);
 
 // TODO(wave10): 99%, the word-offset temporary of the flag test is numbered r27 instead of r21.
+static inline u32 isInfoFlag(u32* f, int bit) { int w = bit / 32; u32 m = 1 << (bit % 32); u32 v = f[w]; return m & v; }
+static inline void setInfoFlag(u32* f, int bit) { f[bit / 32] |= 1 << (bit % 32); }
+#pragma push
+#pragma opt_dead_assignments off
 void gmCheckInfoCondition() {
     u32* infoFlags = (u32*)g_GameGlobal->getInfoAppFlag();
     u32* charaFlags = g_GameGlobal->getCharaAppFlag();
@@ -1502,7 +1506,7 @@ void gmCheckInfoCondition() {
         bool opened = false;
         for (int index = 0; index < 128; index++) {
             int bit = index * 2;
-            if (!(infoFlags[bit / 32] & (1 << (bit % 32)))) {
+            if (!isInfoFlag(infoFlags, bit)) {
                 bool satisfied = false;
                 switch (index) {
             case 0:
@@ -2009,7 +2013,7 @@ void gmCheckInfoCondition() {
                 break;
                 }
                 if (satisfied) {
-                    infoFlags[bit / 32] |= 1 << (bit % 32);
+                    setInfoFlag(infoFlags, bit);
                     opened = true;
                 }
             }
@@ -2019,4 +2023,6 @@ void gmCheckInfoCondition() {
         }
     }
 }
+
+#pragma pop
 }

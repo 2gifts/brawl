@@ -325,6 +325,8 @@ void grCollisionTestRhombus::updateIgnoreLine() {
 // edge in. The edges are stored in m_unk2EC (up) / m_unk2F4 (down) / m_unk2FC (left) / m_unk304 (right); outSpace = (width, height).
 // The floor that closes the box from below becomes the ground line m_unk31C.
 void grCollisionTestRhombus::calcSpace(const Vec2f* pos, Vec2f* outSpace) {
+    grCollisionLine* groundLine;
+    u32 off;
     u16 num = m_collection->m_lineWorks.m_num;
     u16 mask = createCheckMaskStatic();
     clAABBox2D* area = (clAABBox2D*)m_collection;
@@ -345,12 +347,14 @@ void grCollisionTestRhombus::calcSpace(const Vec2f* pos, Vec2f* outSpace) {
     float rightX = m_unk2bc->getRightPos().m_x; // not used
     grCollisionLineWork lineWork;
     grCollisionLineWork neighbor;
-    grCollisionLine* groundLine = m_touch[3].m_lineWork.m_collisionLine;
+    groundLine = m_touch[3].m_lineWork.m_collisionLine;
     grCollisionJoint* groundJoint = m_touch[3].m_lineWork.m_collisionJoint;
     grCollision* groundCollision = m_touch[3].m_lineWork.m_collision;
     bool onGround = m_collStatus->m_setting == grCollStatus::Setting_Ground && isActiveLineWork(groundLine, groundJoint, groundCollision);
-    for (u32 i = 0; i < num; i++) {
-        lineWork = m_collection->m_lineWorks.m_works[i];
+    u32 i = 0;
+    off = 0;
+    for (; i < num; off += sizeof(grCollisionLineWork), i++) {
+        lineWork = *reinterpret_cast<grCollisionLineWork*>(reinterpret_cast<char*>(&m_collection->m_lineWorks.m_works[0]) + off);
         if ((lineWork.m_collisionLine->m_unkE & mask) != 0 && lineWork.m_unkC == 0 &&
             (!lineWork.m_collisionLine->m_isUnder || fn_80137114(m_collStatus, &lineWork) == 0)) {
             clSegment2D segment;

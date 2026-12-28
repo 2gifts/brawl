@@ -424,10 +424,12 @@ void muProcDiagram::init(nw4r::g3d::ScnGroup* group, int from) {
     m_msg = MuMsg::create(3, Heaps::MenuInstance, 0x2B);
     m_msg->allocMsgBuf(0x100, 0x6C);
     m_msg->setMsgData(msgData);
-    for (int i = 0; i < Msg_PageWndNum; i++) {
-        m_msg->attachScnMdlSimple(sBarMsgBone[i][0],
+    int i = 0;
+    const u8 (*bone)[2] = sBarMsgBone;
+    for (; i < Msg_PageWndNum; i++, bone++) {
+        m_msg->attachScnMdlSimple((*bone)[0],
                                   reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Bar]->m_sceneModel),
-                                  sBarMsgBone[i][1], 1.0f / 16.0f);
+                                  (*bone)[1], 1.0f / 16.0f);
     }
     m_msg->setFontType(Msg_PrevPage, 1);
     m_msg->setFontType(Msg_NextPage, 1);
