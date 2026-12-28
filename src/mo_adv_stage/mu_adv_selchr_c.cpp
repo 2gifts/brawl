@@ -220,14 +220,17 @@ static inline int getSamusFlag(int kind) {
 // Makes the teams of the menu. param[0] has a bit for each team of the adventure data that the menu shows; 0x400 puts all
 // of them in one list, and 0 lists every character that has joined.
 void muAdvSelchrCTask::setMenuData(const u32* param) {
+    int team;
+    int i;
+    int count;
     int numTeams = 0;
     bool pokeTrainerSeen = false;
     bool zeldaSeen = false;
     bool samusSeen = false;
     if (param[0] != 0) {
-        for (int team = 0; team < 10; team++) {
+        for (team = 0; team < 10; team++) {
             if (param[0] & (1 << team)) {
-                for (int i = 0; i < 40; i++) {
+                for (i = 0; i < 40; i++) {
                     int kind = getTeamMemberKind(g_GameGlobal->m_advData, team, i);
                     if (kind == CharKind_None) {
                         break;
@@ -239,7 +242,7 @@ void muAdvSelchrCTask::setMenuData(const u32* param) {
             }
         }
         int count = 0;
-        for (int team = 0; team < 10; team++) {
+        for (team = 0; team < 10; team++) {
             if (param[0] & (1 << team)) {
                 if (param[0] & 0x400) {
                     m_teams[numTeams].m_id = 0;
@@ -247,7 +250,7 @@ void muAdvSelchrCTask::setMenuData(const u32* param) {
                     m_teams[numTeams].m_id = team;
                     count = 0;
                 }
-                for (int i = 0; i < 40; i++) {
+                for (i = 0; i < 40; i++) {
                     int kind = getTeamMemberKind(g_GameGlobal->m_advData, team, i);
                     if (kind == CharKind_None) {
                         break;
@@ -270,7 +273,7 @@ void muAdvSelchrCTask::setMenuData(const u32* param) {
         }
         m_numTeams = numTeams;
     } else {
-        for (int i = 0; i < 40; i++) {
+        for (i = 0; i < 40; i++) {
             int kind = getOpenMemberKind(g_GameGlobal->m_advData, i);
             if (kind == CharKind_None) {
                 break;
@@ -280,8 +283,8 @@ void muAdvSelchrCTask::setMenuData(const u32* param) {
             unkC2E |= getSamusFlag(kind);
         }
         m_teams[0].m_id = 0;
-        int count = 0;
-        for (int i = 0; i < 40; i++) {
+        count = 0;
+        for (i = 0; i < 40; i++) {
             int kind = getOpenMemberKind(g_GameGlobal->m_advData, i);
             if (kind == CharKind_None) {
                 break;
