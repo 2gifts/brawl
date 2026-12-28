@@ -29113,6 +29113,7 @@ CC008000:WGPIPE
 27,1,18D788:__dt__51soEventUnitWithWorkArea<21soStatusEventObserver,16>Fv
 27,1,18D844:__dt__47soEventUnitWrapper<25soItemManageEventObserver>Fv
 27,1,18D8CC:getEventId__47soEventUnitWrapper<25soItemManageEventObserver>Fv
+27,1,18D8D4:__sinit_\ft_static_init_status_uniq_process_entry_18D8D4_cpp
 27,1,18D8FC:initStatus__25ftStatusUniqProcessAppealFP16soModuleAccesser
 27,1,18D900:exitStatus__25ftStatusUniqProcessAppealFP16soModuleAccesseri
 27,1,18D904:__dt__25ftStatusUniqProcessAppealFv
@@ -42042,6 +42043,9 @@ CC008000:WGPIPE
 27,5,38C68:__RTTI__40soArrayVector<21soCollisionAttackPart,8>
 27,5,38C70:__vt__40soArrayVector<21soCollisionAttackPart,7>
 27,5,38D60:__RTTI__40soArrayVector<21soCollisionAttackPart,7>
+27,5,38D68:__vt__39soArrayVector<20soCollisionCatchPart,5>
+27,5,38E60:__vt__39soArrayVector<20soCollisionCatchPart,1>
+27,5,38F58:__vt__38soArrayVector<19soControllerClatter,1>
 27,5,39050:__vt__37soArrayVector<18soCollisionHitPart,8>
 27,5,39140:__RTTI__37soArrayVector<18soCollisionHitPart,8>
 27,5,39148:__vt__38soArrayVector<18soCollisionHitPart,20>
@@ -42072,6 +42076,7 @@ CC008000:WGPIPE
 27,5,39D90:__RTTI__36soArrayVector<16soLinkConnection,12>
 27,5,39D98:__vt__35soArrayVector<16soControllerImpl,1>
 27,5,39E80:__RTTI__35soArrayVector<16soControllerImpl,1>
+27,5,39E88:__vt__35soArrayVector<16soCollisionGroup,4>
 27,5,39F78:__vt__35soArrayVector<16soAreaContactLog,7>
 27,5,3A060:__RTTI__35soArrayVector<16soAreaContactLog,7>
 27,5,3A068:__vt__35soArrayVector<16soAreaContactLog,4>
@@ -42086,6 +42091,7 @@ CC008000:WGPIPE
 27,5,3A510:__RTTI__33soArrayVector<14efScreenHandle,2>
 27,5,3A518:__vt__32soArrayVector<13soPartialAnim,4>
 27,5,3A600:__RTTI__32soArrayVector<13soPartialAnim,4>
+27,5,3A608:__vt__32soArrayVector<13soPartialAnim,3>
 27,5,3A6F8:__vt__30soArrayVector<11soOtherAnim,2>
 27,5,3A7E0:__RTTI__30soArrayVector<11soOtherAnim,2>
 27,5,3A7E8:__vt__29soArrayVector<10soItemInfo,7>
