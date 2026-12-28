@@ -85,10 +85,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
-// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
-// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
-static inline ftClassInfo* ftMarioNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
 ftMarioExtendParamAccesser g_ftMarioExtendParamAccesser;
 ftMarioDExtendParamAccesser g_ftMarioDExtendParamAccesser;
 

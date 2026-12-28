@@ -1,7 +1,7 @@
 #pragma once
 
-// Builder view of ftSnake for ft_snake.cpp only. The status units include ft_snake.h, whose Fighter-based
-// declaration keeps the same layout; their status-process headers cannot coexist with the builder headers.
+// The real ftSnake, over its module builder. Include it before the status and module headers: ft/builder/ft_dol_array_list.h
+// must come before any header that instantiates one of its arrays.
 #include <ft/ft_fighter_builder.h>
 #include <sr/sr_common.h>
 #include <types.h>
@@ -66,7 +66,11 @@ class wnSnakeRgb6;
 class wnSnakeRgb6Sight;
 class wnSnakeRgb6Clip;
 class wnSnakeRgb6Bullet;
+class wnSimple;
 class soArticle;
+
+// link order: after the builder headers, so that ft_snake.cpp writes its type information in the original order
+#include <so/so_photo_call_back.h>
 
 class ftSnake : public ftFighterBuilder<ftSnakeBuildConfig>, public soPhotoCallBack {
     soArrayContractibleTable<const soStatusData> m_statusDataTable;

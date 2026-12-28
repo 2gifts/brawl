@@ -1,32 +1,25 @@
 // Save normal draw priority and activate the Final Smash photo and depth-scale policy.
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+#include <ft/snake/ft_snake_builder.h> // before the headers that use the builder's arrays
 #include <ft/snake/ft_snake_status_uniq_process_final.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <so/so_module_accesser.h>
-#include <so/so_photo_call_back.h>
 #include <so/so_value_accesser.h>
 #include <so/posture/so_posture_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
-extern char __RTTI__7ftSnake[], __RTTI__11StageObject[];
-// HYPOTHESIS: the native call ABI sign-extends the final argument from a short.
-extern "C" void* __dynamic_cast(void*, int, void*, void*, short);
 
 ftSnakeStatusUniqProcessFinalEntry g_ftSnakeStatusUniqProcessFinalEntry;
 void ftSnakeStatusUniqProcessFinalEntry::initStatus(soModuleAccesser* acc) {
     acc->getPostureModule().setScale(1.0f);
-    void* snake = __dynamic_cast(&acc->getStageObject(), 0x3C,
-        __RTTI__7ftSnake, __RTTI__11StageObject, 0);
+    ftSnake* snake = dynamic_cast<ftSnake*>(&acc->getStageObject());
     if (snake) {
-        reinterpret_cast<soPhotoCallBack*>(
-            reinterpret_cast<unsigned char*>(snake) + 0x2D020)->addCallback();
+        snake->addCallback();
         acc->getModelModule().setScaleZ(1.0f);
         acc->getEffectModule().ignoreScaleZ(true);
         nw4r::g3d::ScnObj* node =
             acc->getModelModule().getScnMdl(false);
         if (node) {
-            const u8* savedPriority = reinterpret_cast<const u8*>(
-                reinterpret_cast<unsigned char*>(node) + 0xD0);
-            acc->getWorkManageModule().setInt(*savedPriority, 0x10000041);
+            acc->getWorkManageModule().setInt(node->m_priorityDrawOpa, 0x10000041);
             node->SetPriorityDrawOpa(0xFF);
         }
         acc->getModelModule().resetLayerType(gfSceneRoot::Layer_Effect_Fighter);
