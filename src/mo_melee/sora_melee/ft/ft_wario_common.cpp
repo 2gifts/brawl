@@ -259,8 +259,8 @@ bool ftWarioCommon::activeArticle(StageObject* bike, soModuleAccesser* acc) {
     int riderTaskId = acc->getWorkManageModule().getInt(Work_Int_BikeRiderTaskId);
     soTeamModule& team = acc->getTeamModule();
     soResourceModule& resource = acc->getResourceModule();
+    int ownerTaskId = acc->getStageObject().getTaskId();
     soPostureModule& posture = acc->getPostureModule();
-    const int& ownerTaskId = acc->m_stageObject->m_taskId;
     float lr = posture.getLr();
     Vec3f pos = posture.getPos();
     static_cast<wnWarioBike*>(bike)->activate(ownerTaskId, riderTaskId, resource.getResourceIdAccesser()->getEtcResId(), team.getTeam()->getNo(), &pos, lr);

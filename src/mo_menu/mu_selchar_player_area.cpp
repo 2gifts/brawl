@@ -722,9 +722,10 @@ void muSelCharPlayerArea::changeEntryModeToNormalMode(int controllerNo) {
 #pragma push
 #pragma inline_max_auto_size(400)
 void muSelCharPlayerArea::changeNormalModeToWifiMode() {
+    int areaIdx;
     muSelCharHand* hand = m_selCharCoin->m_hand;
     if (hand) {
-        int areaIdx = m_areaIdx;
+        areaIdx = m_areaIdx;
         if (hand->getPlayerNo() != areaIdx) {
             hand->m_selCharCoin = nullptr;
             hand->m_scale = 0.75f;

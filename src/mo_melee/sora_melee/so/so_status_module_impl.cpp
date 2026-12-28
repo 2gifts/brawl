@@ -26,7 +26,7 @@ static inline s16 getStatusEventManageId(soModuleAccesser* moduleAccesser) {
 soStatusModuleImpl::soStatusModuleImpl(soModuleAccesser* moduleAccesser, soArrayContractibleTable<const soStatusData>* statusTable,
                                        soArray<soStatusUniqProcess*>* uniqProcs, soGeneralWorkAbstract* generalWork,
                                        soTransitionModule* transitionModule, void* changeRequestQueue, void* preCheckAnimCmds,
-                                       int numStatusKinds, int unk) :
+                                       int numStatusKinds, bool unk) :
     soEventPresenter<soStatusEventObserver>(getStatusEventManageId(moduleAccesser), 4, soEventPresenterLocalStore),
     soAnimCmdEventObserver(getStatusEventManageId(moduleAccesser), (s8)-1),
     soCollisionAttackEventObserver(getStatusEventManageId(moduleAccesser), (s8)-1),
@@ -36,7 +36,7 @@ soStatusModuleImpl::soStatusModuleImpl(soModuleAccesser* moduleAccesser, soArray
     // HYPOTHESIS: the parameter names are guesses; the stores mirror the original constructor.
     m_statusHistory = (soArray<s32>**)changeRequestQueue;
     m_unk7c = false;
-    m_unk7d = (u8)unk;
+    m_unk7d = unk;
     m_isChanged = true;
     m_isCollisionAttackOccer = false;
     moduleAccesser->getWorkManageModule().setWork(2, generalWork);

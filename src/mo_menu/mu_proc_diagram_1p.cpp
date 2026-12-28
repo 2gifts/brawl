@@ -140,6 +140,8 @@ void muProcDiagram1p::initMsg() {
     for (int row = 0; row < RowNum; row++) {
         int wnd = m_msgWnd + row;
         int valueWnd;
+        int off;
+        int column;
         m_msg->attachScnMdlSimple(
             wnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Row + row]->m_sceneModel), 0, 1.0f / 16.0f);
         m_msg->setFontType(wnd, 1);
@@ -156,10 +158,10 @@ void muProcDiagram1p::initMsg() {
         m_msg->setAlignMode(wnd, MuMsg::AlignMode(2));
         m_msg->setFontWidthModeFixed(wnd, 20.0f);
 
-        for (int column = 0; column < ColumnNum; column++) {
+        for (column = 0, off = 0; column < ColumnNum; column++, off += 4) {
             valueWnd = m_msgWnd + (column + (row * ColumnNum + Msg_Value));
             m_msg->attachScnMdlSimple(
-                valueWnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Column + column]->m_sceneModel), row,
+                valueWnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>((*reinterpret_cast<MuObject**>(reinterpret_cast<u8*>(m_objs) + off + Obj_Column * 4))->m_sceneModel), row,
                 1.0f / 16.0f);
             m_msg->setFontColor(valueWnd, 0xE5, 0xE5, 0xE5, 0xFF);
             m_msg->setHScale(valueWnd, 0.75f);

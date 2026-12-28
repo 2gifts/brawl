@@ -1362,8 +1362,7 @@ void muWifiWatchTask::initStepBet(muWifiWatchTask* task) {
     task->unk24C->printIndex(2, task->unk434.unk0 == 0 ? 2 : 3);
     base->changeAnimN(0, 1, false, false);
     base->setFrameNode(9.0f);
-    int bet = task->unk514 == 0 ? 0 : task->unk520;
-    task->unk520 = bet;
+    int bet = task->unk520 = task->unk514 == 0 ? 0 : task->unk520;
     task->m_obj4C[11]->changeAnimN(0, 0x10, false, false);
     task->dispNumBetCoin(bet);
     task->m_obj4C[11]->setFrameVisible(bet);

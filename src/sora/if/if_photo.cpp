@@ -212,9 +212,17 @@ static inline bool isPushed(const IfPhoto* photo, u32 mask) {
     return (pad.m_pressed & mask) != 0;
 }
 
+static inline int getTriggerControllerType(const IfPhoto* photo) {
+    gfPadStatus status;
+    g_gfPadSystem->getSysPadStatus(photo->m_padNo, &status);
+    gfPadStatus copy = status;
+    IfPhotoPad pad(*(IfPhotoPad*)&copy);
+    return pad.m_controllerType;
+}
+
 bool IfPhoto::isTriggerPushed(int trigger) {
     u32 mask;
-    int type = getControllerType(this);
+    int type = getTriggerControllerType(this);
     if (type == 4) {
         mask = 0;
     } else {

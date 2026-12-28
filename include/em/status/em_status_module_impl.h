@@ -18,10 +18,10 @@ public:
     int m_aiUpdatePriMax; // 0xB0
 
     // HYPOTHESIS: the three trailing values mirror soStatusModuleImpl's preCheck data, status kind count and flag. The
-    // last one is a byte (the constructor reads it with lbz from its stack word), so it is u8 here, not int.
+    // last one is a byte (the constructor reads it with lbz from its stack word), so it is bool here, not int.
     emStatusModuleImpl(soModuleAccesser* acc, soArrayContractibleTable<const soStatusData>* statusTable, void* uniqProcs,
                        soGeneralWorkSimple* statusWork, soTransitionModule* transition, void* changeRequests, void* preCheckData,
-                       int unk1, u8 unk2);
+                       int unk1, bool unk2);
     virtual ~emStatusModuleImpl();
     virtual bool checkTransition(soModuleAccesser* moduleAccesser);
 

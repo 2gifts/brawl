@@ -118,11 +118,7 @@ public:
     soArrayVector<s32, 8> m_changeRequestQueue;            // +0x4c
     soArray<s32>** m_statusHistory;                        // +0x78 (HYPOTHESIS)
     bool m_unk7c;                                          // +0x7c
-#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
-    u8 m_unk7d; // +0x7d MATCH-ONLY: the constructor stores its last int argument as a byte
-#else
     bool m_unk7d; // +0x7d
-#endif
     bool m_isChanged;                                      // +0x7e
     bool m_isCollisionAttackOccer;                         // +0x7f
     soStatusCollisionLogCopy m_collisionLog;               // +0x80
@@ -133,7 +129,7 @@ public:
     soStatusModuleImpl(soModuleAccesser* moduleAccesser, soArrayContractibleTable<const soStatusData>* statusTable,
                        soArray<soStatusUniqProcess*>* uniqProcs, soGeneralWorkAbstract* generalWork,
                        soTransitionModule* transitionModule, void* changeRequestQueue, void* preCheckAnimCmds,
-                       int numStatusKinds, int unk);
+                       int numStatusKinds, bool unk);
 #endif
 
     virtual void activate(soModuleAccesser* moduleAccesser);

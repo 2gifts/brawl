@@ -1,3 +1,4 @@
+#include <nw4r/ut/ut_Color.h>
 #include <gf/gf_model.h>
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
@@ -38,8 +39,8 @@ void grPlanktonHamonScnObjCallBack::ExecCallback_CALC_MAT(nw4r::g3d::ScnObj::Tim
                     nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
                     tevColor = access.GetResMatTevColor(0);
                     if (tevColor.IsValid()) {
-                        tevColor.GXSetTevColor(GX_TEVREG0, *m_color[0]);
-                        tevColor.GXSetTevColor(GX_TEVREG1, *m_color[1]);
+                        tevColor.GXSetTevColor(GX_TEVREG0, *reinterpret_cast<nw4r::ut::Color*>(m_color[0]));
+                        tevColor.GXSetTevColor(GX_TEVREG1, *reinterpret_cast<nw4r::ut::Color*>(m_color[1]));
                         tevColor.DCStore(false);
                         mat.DCStore(false);
                     }

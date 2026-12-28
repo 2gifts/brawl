@@ -1361,6 +1361,8 @@ void IfPlayer::portriteMain() {
 // Slow path of the portrait fade, run per player while its HUD is shown: the portrait (and its frame) turns
 // translucent while the rectangle of a camera subject in play, projected to the HUD, overlaps it. m_portraitFade
 // moves by 0.1 a frame; the alpha then goes from 255 down to 64 on the face materials.
+#pragma push
+#pragma opt_common_subs off
 void IfPlayer::portriteRenderMain() {
     bool hit = false;
     if (unk0_2) {
@@ -1413,6 +1415,7 @@ void IfPlayer::portriteRenderMain() {
         }
     }
 }
+#pragma pop
 
 // Fast path of the portrait fade, step 1 (once per frame for all players): projects the rectangle of every camera
 // subject that is in play (state 2 or 3, HYPOTHESIS: a fighter on the field) to the HUD with the table-based
