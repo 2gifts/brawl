@@ -137,6 +137,16 @@ void hkSphereSphereAgent::staticGetClosestPoints(const hkCdBody& unk0, const hkC
 
 // Keeps one contact point while the spheres are within the tolerance: written straight into the output's next free
 // point, registered with the contact manager the first time, and removed again once the spheres separate.
+static inline hkReal sqrtInvL(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+static inline hkReal radL(const hkSphereShape* a) { return a->m_radius; }
 void hkSphereSphereAgent::processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2,
                                            void* unk3) {
     HK_TIMER_BEGIN("SphereSphere");
@@ -154,19 +164,20 @@ void hkSphereSphereAgent::processCollision(const hkCdBody& unk0, const hkCdBody&
     const hkVector4& posB = tB->m_translation;
     hkVector4 vec;
     vec.setSub4(posA, posB);
-    hkReal radiusSum = sphereB->m_radius + sphereA->m_radius;
-    hkReal checkRadius = ((hkCollisionInput&)unk2).getTolerance() + radiusSum;
     hkReal distSquared = vec.lengthSquared3();
+    hkReal t = ((hkCollisionInput&)unk2).getTolerance();
+    hkReal rB = sphereB->m_radius;
+    hkReal checkRadius = t + (sphereA->m_radius + rB);
     if (distSquared < checkRadius * checkRadius) {
         hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
         hkReal dist;
         if (distSquared > 0.0f) {
-            hkReal invDist = hkVector4_sqrtInverse(distSquared);
+            hkReal invDist = sqrtInvL(distSquared);
             point.m_contact.m_normal.setMul4(invDist, vec);
-            dist = distSquared * invDist - (sphereB->m_radius + sphereA->m_radius);
+            dist = distSquared * invDist - (radL(sphereA) + radL(sphereB));
         } else {
             point.m_contact.m_normal = hkTransform::getIdentity().getColumn(0);
-            dist = -(sphereB->m_radius + sphereA->m_radius);
+            dist = -(radL(sphereA) + radL(sphereB));
         }
         point.m_contact.m_position.setAddMul4(posB, point.m_contact.m_normal, sphereB->m_radius);
         point.m_contact.m_normal.w = dist;

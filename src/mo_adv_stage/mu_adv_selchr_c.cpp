@@ -1439,12 +1439,7 @@ bool muAdvSelchrCTask::selCharMain(int player) {
 }
 #pragma pop
 
-void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
-    task->prepareTeamPanel();
-    int team = task->m_teamCurPos;
-    {
-    MuObject* cursor = task->m_objects[0x35];
-    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+static inline void teamCursorL(muAdvSelchrCTask* task, nw4r::g3d::ScnMdlExpand* expand, MuObject* cursor, int team) {
     expand->Remove(cursor->m_sceneModel);
     cursor->setFrameNode(task->getNumTeamLine(team) - 1);
     int line = 0;
@@ -1455,7 +1450,25 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
     char nodeName[8];
     sprintf(nodeName, "pos%02d", line);
     expand->PushBack(cursor->m_sceneModel, nodeName);
+}
+static inline void panL(muAdvSelchrCTask* task, int team) {
+    for (int i = 0; i < 10; i++) {
+        MuObject* panel = task->m_objects[3 + i];
+        if (i == team) {
+            panel->m_scnMdl->SetPriorityDrawOpa(0x4C);
+            panel->m_scnMdl->SetPriorityDrawXlu(0x4C);
+        } else {
+            panel->m_scnMdl->SetPriorityDrawOpa(i + 0x43);
+            panel->m_scnMdl->SetPriorityDrawXlu(i + 0x43);
+        }
     }
+}
+void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
+    task->prepareTeamPanel();
+    int team = task->m_teamCurPos;
+    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    MuObject* cursor = task->m_objects[0x35];
+    teamCursorL(task, expand, cursor, team);
     int isPrev = team > 0 ? 1 : 0;
     int isNext = team < task->m_numTeams - 1 ? 1 : 0;
     int frame = 0;
@@ -1466,7 +1479,7 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
         frame |= 1;
     }
     task->m_objects[1]->setFrameVisible(frame);
-    pan(task, team);
+    panL(task, team);
     task->m_unkC20 = true;
     int rest = task->m_unk6FC;
     char buf[0x100];

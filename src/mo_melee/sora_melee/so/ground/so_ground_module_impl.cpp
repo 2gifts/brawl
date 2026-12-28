@@ -183,12 +183,13 @@ static inline bool isGroundShapeAttachable(soGroundShapeImpl* shape, int mask, g
     return touching;
 }
 
+template <class A> static inline soGroundShapeImpl& getShapeL(A& a, int i) { return a.at(i); }
 void soGroundModuleImpl::setup(void* p0, int taskId, u8 p2) {
     int count = m_groundShapeArray->size();
     for (int i = 0; i < count; i++) {
         grCollStatusEventReceiver* receiver = this;
         soHeapModule* heap = &m_moduleAccesser->getHeapModule();
-        soGroundShapeImpl* shape = &m_groundShapeArray->at(i);
+        soGroundShapeImpl* shape = &getShapeL(*m_groundShapeArray, i);
         shape->setup(taskId, ((soGroundShapeData**)((void**)p0)[0])[i], heap->getInstanceHeap(), p2, receiver);
     }
 }
