@@ -6625,7 +6625,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_P19soStatusUniqProcess_314_1A4650.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_P19soStatusUniqProcess_448_1A4858.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_P9soArticle_4_1A5488.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_PC13acAnimCmdConv_288_1A60B8.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_PC13acAnimCmdConv_288_1A60B8.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_PC13acAnimCmdConv_289_1A61BC.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_link_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_toon_link_transactor.cpp"),
