@@ -341,7 +341,12 @@ public:
 #else
     virtual void getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int variantID, gfArchive** commonParam = NULL, itCustomizerInterface** customizer = NULL); // Note: Optional parameters for modding purposes to use custom itmParams and customizers
 #endif
+#ifdef IT_GEN_ARCHIVE_UNIT
+    // HYPOTHESIS: the caller at 0x2B2830 passes a copy of the sheet in addition to the output pointer.
+    virtual void getItemGenPac(gfArchive** archive, itGenSheetKind sheet);
+#else
     virtual void getItemGenPac(gfArchive** archive);
+#endif
     virtual void getItemPacEnemyFigure(gfArchive** archive);
     virtual void getEnemyPac(gfArchive** brres, gfArchive** param, gfArchive** enmCommon, gfArchive** primFaceBrres, EnemyKind enemyKind);
     virtual void getAdvRadarData(gfArchive**, gfArchive**);

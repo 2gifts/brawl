@@ -62,7 +62,7 @@ struct Obj {
     s32 w2b4;
 };
 
-extern "C" void fn_27_2498DC(Obj* p);
+extern "C" void notifyEventStartStage__19stOperatorRuleMeleeFv(Obj* p);
 extern "C" void createRandomMyCharaList__20stOperatorRuleKumiteFUl(Obj* p, int v);
 extern "C" int gmCheckCharaAccept__FUxi(int a, int b, int bit);
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
@@ -70,7 +70,7 @@ extern "C" int getNumCharColor__6muMenuFiii(int kind);
 extern "C" s32 lbl_27_data_52980[];
 
 extern "C" void fn_27_253194(Obj* self) {
-    fn_27_2498DC(self);
+    notifyEventStartStage__19stOperatorRuleMeleeFv(self);
     Info* info = self->info;
     self->w2a8 = info->b98;
     self->w2b0 = info->b9e;

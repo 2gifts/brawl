@@ -311,7 +311,7 @@ extern "C" int lbl_27_bss_59A8;
 extern "C" int lbl_27_data_4F050;
 extern "C" const float lbl_27_rodata_4028;
 extern "C" GameGlobal* g_GameGlobal;
-extern "C" Self* fn_27_248C90(Self* self, int arg1) {
+extern "C" Self* __ct__19stOperatorRuleMeleeFUc(Self* self, int arg1) {
     int one = 1;
     int four = 4;
     __ct__14stOperatorRuleFv(self);
@@ -419,7 +419,7 @@ extern "C" void __dl__FPv(void*);
 extern "C" u8 lbl_27_data_4F290[];
 extern "C" s32 lbl_27_bss_59A8;
 
-extern "C" IpSwitchObj* fn_27_248FA8(IpSwitchObj* self, int deleting) {
+extern "C" IpSwitchObj* __dt__19stOperatorRuleMeleeFv(IpSwitchObj* self, int deleting) {
     if (self != 0) {
         self->unk3C = lbl_27_data_4F290;
         if (ipSwitch::getInstance() != 0) {
@@ -698,7 +698,7 @@ inline bool special(Data* p) {
            (((u32)p->kind >> 2) & 63) == 7;
 }
 
-extern "C" void fn_27_2498DC(Obj* p) {
+extern "C" void notifyEventStartStage__19stOperatorRuleMeleeFv(Obj* p) {
     notifyEventStartStage__14stOperatorRuleFv(p);
     fn_27_24AC3C(p);
     lbl_27_bss_59A8 = p;
@@ -1912,7 +1912,7 @@ struct Fn27Obj {
     u8 m_1e0;
 };
 
-extern "C" s32 fn_27_24CBD8(Fn27Obj* self, u8* out1, u8* out2) {
+extern "C" s32 getNextCorpsPutMemberCharaKind__19stOperatorRuleMeleeFPUcPUc(Fn27Obj* self, u8* out1, u8* out2) {
     if (self->m_1d4 < self->m_1d8) {
         if (self->m_1dc[4] == 0) {
             *out1 = self->m_1dc[10];
@@ -1943,7 +1943,7 @@ struct Self {
     int cnt[7];
 };
 
-extern "C" int fn_27_24CC58(Self* self, unsigned int arg1, int arg2, stLoaderPlayer** outObj, int* outIdx, u8* outFlag) {
+extern "C" int searchCorpsPutMember__19stOperatorRuleMeleeFUliPUlPUlPUc(Self* self, unsigned int arg1, int arg2, stLoaderPlayer** outObj, int* outIdx, u8* outFlag) {
     int i;
     stLoaderPlayer* obj;
     if (self->flag != 0) {
@@ -2098,7 +2098,7 @@ struct Menu {
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
 
-extern "C" void fn_27_24CDE4(Menu* self, Object_vptr_3c* obj, s32 kind, s32 costume, s32 arg4, s32 flag)
+extern "C" void putCorpsPutMember__19stOperatorRuleMeleeFPvUlUlUcb(Menu* self, Object_vptr_3c* obj, s32 kind, s32 costume, s32 arg4, s32 flag)
 {
     Rec* r = obj->slot37();
     r->kind = (u8)kind;
@@ -2248,7 +2248,7 @@ void fn_27_249E78(void*, void*, void*);
 unsigned int __cvt_fp2unsigned(float);
 }
 
-extern "C" void fn_27_24D4B8(void* self) {
+extern "C" void adjustResultInfo__19stOperatorRuleMeleeFv(void* self) {
     char* elem = (char*)0;
     float scale2 = *(float*)(lbl_27_rodata_4028 + 0x24);
     int offset;

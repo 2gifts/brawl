@@ -4579,6 +4579,9 @@ mo_melee/sora_melee/ft/ft_cancel_module_impl.cpp:
 mo_melee/sora_melee/ft/ft_data_provider.cpp:
 	.text       start:0x00141448 end:0x00145478
 	.ctors      start:0x0000006C end:0x00000070
+	.rodata     start:0x000010C0 end:0x000014A0
+	.data       start:0x0002AD40 end:0x0002BBB0
+	.bss        start:0x000031E8 end:0x000031F8
 
 mo_melee/sora_melee/ft/ft_common_data_accesser.cpp:
 	.text       start:0x00145478 end:0x00149BD8
@@ -10724,10 +10727,11 @@ mo_melee/sora_melee/st/st_loader_common_adventure.cpp:
 
 mo_melee/sora_melee/st/st_loader_player.cpp:
 	.text       start:0x0023B4F4 end:0x0023B5F0
-	.data       start:0x0004D1D8 end:0x0004D330
+	.data       start:0x0004D1D8 end:0x0004D1E8
 
 mo_melee/sora_melee/st/st_loader_player_d.cpp:
 	.text       start:0x0023B5F0 end:0x0023E614
+	.data       start:0x0004D1E8 end:0x0004D330
 
 mo_melee/sora_melee/st/st_loader_player_b.cpp:
 	.text       start:0x0023E614 end:0x0023E890
@@ -10929,8 +10933,8 @@ mo_melee/sora_melee/st/st_operator_rule_adventure.cpp:
 
 mo_melee/sora_melee/st/st_operator_rule_targetbreak.cpp:
 	.text       start:0x002525C0 end:0x002530D4
-	.rodata     start:0x000040E0 end:0x00004100
-	.data       start:0x0004FB38 end:0x0004FE60
+	.rodata     start:0x000040E0 end:0x000040F8
+	.data       start:0x0004FB38 end:0x0004FE30
 
 mo_melee/sora_melee/st/st_operator_rule_kumite.cpp:
 	.text       start:0x002530D4 end:0x002544C8
@@ -11945,6 +11949,9 @@ mo_melee/sora_melee/it/it_archive.cpp:
 mo_melee/sora_melee/it/it_gen_archive.cpp:
 	.text       start:0x002B2830 end:0x002B2E10
 	.ctors      start:0x00000328 end:0x0000032C
+	.rodata     start:0x00005E88 end:0x00005E98
+	.data       start:0x000790D0 end:0x000790F8
+	.bss        start:0x00007130 end:0x00007140
 
 mo_melee/sora_melee/it/it_damage_effector_impl.cpp:
 	.text       start:0x002B2E10 end:0x002B32A8
@@ -12957,6 +12964,8 @@ mo_melee/sora_melee/so/so_array_vector_thunks_l_4.cpp:
 
 mo_melee/sora_melee/if/if_pokemon_final_task.cpp:
 	.text       start:0x00389E84 end:0x0038A180
+	.rodata     start:0x00007D00 end:0x00007D10
+	.data       start:0x00099478 end:0x00099588
 
 mo_melee/sora_melee/wn/wn_poke_trainer_m_ball.cpp:
 	.text       start:0x0038A180 end:0x0038EFF8
