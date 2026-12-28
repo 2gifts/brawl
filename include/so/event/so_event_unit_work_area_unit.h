@@ -1,11 +1,11 @@
 #pragma once
 #include <so/event/so_event_system.h>
 
-// MATCH-ONLY: sora_melee keeps the constructor and observer count of some event units in units of their own. Such a
-// unit declares the event unit and the parts it is made of as explicit specializations over stand-in bases whose
-// virtual members and destructors are defined nowhere in the unit: every vtable is then external, so the unit emits
-// its constructor and observer count alone, without vtables, thunks or weak members. A unit that holds the
-// destructor cannot use this: the destructors of the parts would have to be written here and would come out too.
+// MATCH-ONLY: sora_melee keeps the constructor, destructor and observer count of some event units in units of
+// their own. Such a unit declares the event unit and the parts it is made of as explicit specializations over
+// stand-in bases whose virtual members are defined nowhere in the unit: every vtable is then external, so the unit
+// emits its own members alone, without vtables, thunks or weak members. A unit that holds both the constructor and
+// the destructor cannot use this: the destructors of the parts would be emitted with the constructor.
 
 // The first part of an instance manager: eleven entries, the observer count at the fifth.
 struct soEventUnitWorkAreaUnitManager {
@@ -26,7 +26,7 @@ struct soEventUnitWorkAreaUnitVector {
 };
 struct soEventUnitWorkAreaUnitCalc { virtual void entry0(); };
 
-#define SO_EVENT_UNIT_WORK_AREA_UNIT(T, C)                                                                          \
+#define SO_EVENT_UNIT_WORK_AREA_UNIT_PARTS(T, C, VECTOR_DTOR, MANAGER_DTOR, WRAPPER_DTOR, IMPL_DTOR)                \
     /* The observer records are built and destroyed by members that live in other units. */                        \
     template <> class soInstanceUnitFullProperty<T*> {                                                              \
         u32 m_words[3];                                                                                             \
@@ -46,7 +46,7 @@ struct soEventUnitWorkAreaUnitCalc { virtual void entry0(); };
     public:                                                                                                         \
         virtual void unitKey();                                                                                     \
         soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }                             \
-        ~soArrayVector();                                                                                           \
+        ~soArrayVector() VECTOR_DTOR                                                                               \
     };                                                                                                              \
     template <> class soInstanceManagerFullPropertyVector<T*, C> : public soEventUnitWorkAreaUnitManager,           \
                                                                   public soEventUnitWorkAreaUnitPriority,          \
@@ -57,7 +57,7 @@ struct soEventUnitWorkAreaUnitCalc { virtual void entry0(); };
     public:                                                                                                         \
         virtual void unitKey();                                                                                     \
         soInstanceManagerFullPropertyVector() : soEventUnitWorkAreaUnitManager(false), m_unk1(false) { }            \
-        ~soInstanceManagerFullPropertyVector();                                                                     \
+        ~soInstanceManagerFullPropertyVector() MANAGER_DTOR                                                        \
     };                                                                                                              \
     template <> class soEventUnitWrapper<T> {                                                                       \
     public:                                                                                                         \
@@ -72,14 +72,15 @@ struct soEventUnitWorkAreaUnitCalc { virtual void entry0(); };
                     m_eventID = eid;                                                                                \
             }                                                                                                       \
         }                                                                                                           \
-        ~soEventUnitWrapper();                                                                                      \
+        bool isValid() const { return m_managerID != -1; }                                                          \
+        ~soEventUnitWrapper() WRAPPER_DTOR                                                                         \
     };                                                                                                              \
     struct soEventUnitWorkAreaUnitImpl : public soEventUnitWrapper<T> {                                             \
         virtual void unitKey1();                                                                                    \
         void* m_observerListPtr;                                                                                    \
         soEventUnitWorkAreaUnitImpl(s16 mgrId, s16 p2, void* list)                                                  \
             : soEventUnitWrapper<T>(mgrId, p2), m_observerListPtr(list) { }                                         \
-        ~soEventUnitWorkAreaUnitImpl();                                                                             \
+        ~soEventUnitWorkAreaUnitImpl() IMPL_DTOR                                                                   \
     };                                                                                                              \
     template <> class soEventUnitWithWorkArea<T, C> : public soEventUnitWorkAreaUnitImpl {                          \
         soInstanceManagerFullPropertyVector<T*, C> m_observerList;                                                  \
@@ -90,3 +91,14 @@ struct soEventUnitWorkAreaUnitCalc { virtual void entry0(); };
         virtual ~soEventUnitWithWorkArea();                                                                         \
         virtual u32 getObserverNum() const;                                                                         \
     }
+
+// A unit with the constructor: the destructors of the parts are only declared. If they were inline here, the
+// compiler would emit them next to the constructor.
+#define SO_EVENT_UNIT_WORK_AREA_UNIT(T, C) SO_EVENT_UNIT_WORK_AREA_UNIT_PARTS(T, C, ;, ;, ;, ;)
+
+// A unit with the destructor alone: the destructors of the parts are inline and not virtual, so they are folded
+// into the event unit's destructor and are not emitted on their own.
+#define SO_EVENT_UNIT_WORK_AREA_DTOR_UNIT(T, C)                                                                     \
+    SO_EVENT_UNIT_WORK_AREA_UNIT_PARTS(                                                                             \
+        T, C, { }, { },                                                                                             \
+        { if (isValid()) soEventSystem::getInstance()->getManager(m_managerID)->eraseUnit(m_eventID); }, { })
