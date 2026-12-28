@@ -297,23 +297,35 @@ static inline csCoin* addCoin(csCoinshooter* shooter) {
     return NULL;
 }
 
-static inline s8 cameraStick(const char& stick) {
-    s8 v = stick;
-    if (v < 0) {
-        v = -v;
-    }
+static inline s8 cameraStick(char input, const char& stick) {
+    s8 v = (s8)input < 0 ? -(s8)input : (s8)input;
     if (v < sStickMin) {
         v = 0;
     } else {
         v -= sStickMin;
     }
-    if (v > sStickMax - sStickMin) {
+    if (sStickMax - sStickMin < v) {
         v = sStickMax - sStickMin;
     }
     if ((s8)stick < 0) {
         v = -v;
     }
     return v;
+}
+
+static inline void updateGravity(csCoinshooter* shooter) {
+    hkWorld* world = lbl_20_bss_8->m_module->m_world->m_hkWorld;
+    hkSimdReal gravityY = -98.0f * shooter->m_unk390.m_x;
+    hkVector4 gravity;
+    gravity.set(0.0f, gravityY, 0.0f, 0.0f);
+    world->setGravity(gravity);
+}
+
+static inline Vec2f quakeOffset(cmQuake* quake) {
+    float x = quake->unk0;
+    float y = quake->unk4;
+    float amplitude = quake->unk8;
+    return Vec2f(x * amplitude, y * amplitude);
 }
 
 void csWorld::beginOperation() {
@@ -509,12 +521,13 @@ void csWorld::beginOperation() {
     gfPadStatus pad;
     g_gfPadSystem->getSysPadStatus(shooter->m_padNo, &pad);
     bool fire = false;
+    // BYTES: extract individual button bits from the full word. The named fields use halfword loads.
     if (!sChargeShot) {
         shooter->m_speed = shooter->m_maxSpeed;
-        if (pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) {
+        if ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) >> 8) {
             fire = true;
         }
-    } else if (pad.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_A) {
+    } else if ((pad.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_A) >> 8) {
         if (!shooter->m_shotDelay) {
             if (++shooter->m_charge > shooter->m_maxCharge) {
                 shooter->m_charge = shooter->m_maxCharge;
@@ -565,19 +578,22 @@ void csWorld::beginOperation() {
         if (pad.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT) {
             shooter->m_angle += 2.0f;
         }
-        if (pad.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) {
+        if ((pad.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) >> 1) {
             shooter->m_angle -= 2.0f;
         }
+        // MATCH-ONLY: preserve the two press checks whose result is discarded in the original.
+        (void)((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT) ||
+               ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) >> 1));
     } else {
-        s8 x = pad.m_stickX;
-        if (x >= -16 && x <= 16) {
+        char x = pad.m_stickX;
+        if ((s8)x >= -16 && (s8)x <= 16) {
             x = 0;
-        } else if (x < 0) {
+        } else if ((s8)x < 0) {
             x += 16;
         } else {
             x -= 16;
         }
-        shooter->m_angle = (int)(-x * 100 / 130.0f);
+        shooter->m_angle = (int)(-(s8)x * 100 / 130.0f);
     }
     if ((float)__fabs(shooter->m_angle) > shooter->m_angleLimit) {
         if (shooter->m_angle < 0.0f) {
@@ -591,11 +607,7 @@ void csWorld::beginOperation() {
         g_sndSystem->playSE((SndID)0x1EB6, -1, 0, 0, -1);
     }
     SetRotate__Q34nw4r3g3d7ResNodeFfff(&shooter->m_cannon, 0.0f, shooter->m_angle, 0.0f);
-    hkWorld* world = lbl_20_bss_8->m_module->m_world->m_hkWorld;
-    hkSimdReal gravityY = -98.0f * shooter->m_unk390.m_x;
-    hkVector4 gravity;
-    gravity.set(0.0f, gravityY, 0.0f, 0.0f);
-    world->setGravity(gravity);
+    updateGravity(shooter);
     if (numCoins != 0) {
         coins[0]->m_unk2C = shooter->m_unk390.m_y;
         coins[0]->m_unk30 = shooter->m_unk390.m_z;
@@ -677,20 +689,20 @@ void csWorld::beginOperation() {
         }
     }
 
-    s8 sx = cameraStick(pad.m_subStickX);
-    s8 sy = cameraStick(pad.m_subStickY);
+    char inputX = pad.m_subStickX;
+    char inputY = pad.m_subStickY;
+    s8 sx = cameraStick(inputX, pad.m_subStickX);
+    s8 sy = cameraStick(inputY, pad.m_subStickY);
     gfCamera* camera = &gfCameraManager::getManager()->m_cameras[0];
-    cmQuake* quake = shooter->m_quake;
-    Vec2f offset;
-    offset.m_x = quake->unk0 * quake->unk8;
-    offset.m_y = quake->unk4 * quake->unk8;
-    Vec2f shake = offset;
-    Vec3f target(shake.m_x * 0.5f, shake.m_y * 0.5f, -70.0f);
+    Vec2f shake = quakeOffset(shooter->m_quake);
+    float scale = 0.5f;
+    Vec3f target(shake.m_x * scale, shake.m_y * scale, -70.0f);
     camera->m_transformFlag.m_mask = 0xE1;
     camera->m_targetPos.set(target.m_x, target.m_y, target.m_z);
     camera->unkCC = 233.0f;
     camera->unkFA.m_mask |= 0x82;
-    camera->m_rot.set(0.017453292f * (-53.0f - sy * 40 / 130.0f), 0.017453292f * (sx * 70 / 130.0f), 0.0f);
+    Vec2f rotation(0.017453292f * (-53.0f - sy * 40 / 130.0f), 0.017453292f * (sx * 70 / 130.0f));
+    camera->m_rot.set(rotation.m_x, rotation.m_y, 0.0f);
     camera->unkFA.m_mask |= 0x40;
     camera->calc();
 }
