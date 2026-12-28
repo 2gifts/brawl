@@ -1,5 +1,7 @@
 // Shared Final Smash camera distance and restoration of the fighter render state.
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+#include <ft/ft_event_unit_instance.h> // before the event system headers (ft/ft_manager.h is included below)
+#include <ft/snake/ft_snake_builder.h> // before the headers that use the builder's arrays
 #include <ft/snake/ft_snake_status_uniq_process_final.h>
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
@@ -9,15 +11,11 @@
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <so/effect/so_effect_module_impl.h>
 #include <so/so_module_accesser.h>
-#include <so/so_photo_call_back.h>
 #include <so/so_value_accesser.h>
 #include <so/so_world.h>
 #include <math.h>
 
-extern char __RTTI__7ftSnake[], __RTTI__11StageObject[];
 extern float g_referenceFovDeg; // The field of view (30 degrees) the camera offsets were made for (HYPOTHESIS name).
-// HYPOTHESIS: the native call ABI sign-extends the final argument from a short.
-extern "C" void* __dynamic_cast(void*, int, void*, void*, short);
 
 void ftSnakeStatusUniqProcessFinalCommon::setCameraOffsetZ(
     soModuleAccesser* acc, float scale) {
@@ -45,12 +43,9 @@ void ftSnakeStatusUniqProcessFinalCommon::exitStatusCommon(
     soModelModule& model = acc->getModelModule();
     model.resetLayerType(spycloak == true
         ? gfSceneRoot::Layer_Effect_Fighter : gfSceneRoot::Layer_Ground_And_Chara);
-    void* snake = __dynamic_cast(&acc->getStageObject(), 0x3C,
-        __RTTI__7ftSnake, __RTTI__11StageObject, 0);
+    ftSnake* snake = dynamic_cast<ftSnake*>(&acc->getStageObject());
     if (snake) {
-        // Native Snake owns its Final Smash photo callback at this offset.
-        reinterpret_cast<soPhotoCallBack*>(
-            reinterpret_cast<unsigned char*>(snake) + 0x2D020)->removeCallBack();
+        snake->removeCallBack();
         float scaleZ = g_soWorld->m_8;
         acc->getModelModule().setScaleZ(scaleZ);
         acc->getEffectModule().ignoreScaleZ(false);
