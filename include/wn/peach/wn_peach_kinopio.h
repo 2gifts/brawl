@@ -22,6 +22,7 @@ struct wnArticleBuildInfo;
 #include <wn/wn_article_manage_module.h>
 #include <wn/wn_kinetic_mediator_impl.h>
 #include <wn/wn_kinetic_transactor.h>
+#include <wn/wn_owner_weapon.h>
 #include <so/controller/so_controller_module_link_ref.h>
 #include <ft/ft_common_data_accesser.h>
 
@@ -327,7 +328,7 @@ private:
         bool value;
         DataFlag(bool v) : value(v) { }
     };
-    static Weapon& owner(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(acc->getStageObject()); }
+    static Weapon& owner(soModuleAccesser* acc) { return wnGetOwnerWeapon(acc->getStageObject()); }
     // BYTES: by value, so the kind is read right after the first cast.
     static s32 ownerFighterKind(const Weapon& weapon) { return weapon.getKindInfo().subKind; }
     wnPeachKinopioSpore m_instance;

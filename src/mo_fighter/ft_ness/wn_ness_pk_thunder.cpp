@@ -23,6 +23,7 @@
 #undef soLineHierarchy
 #include <wn/ness/wn_ness_pk_thunder.h>
 #include <wn/wn_activate_desc.h>
+#include <wn/wn_owner_weapon.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/fighter.h>
 #include <so/so_module_accesser.h>
@@ -32,7 +33,7 @@
 extern soStatusUniqProcess g_wnNessPKThunderStatusUniqProcessMove;
 
 // The bolts are built with the kind pair of their owner, the head of the bolt (a Weapon).
-static inline Weapon& ownerWeapon(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(*acc->m_stageObject); }
+static inline Weapon& ownerWeapon(soModuleAccesser* acc) { return wnGetOwnerWeapon(*acc->m_stageObject); }
 // By value, so the kind is read right after the first cast.
 static inline ftKind ownerFighterKind(const Weapon& weapon) { return static_cast<ftKind>(weapon.getKindInfo().subKind); }
 

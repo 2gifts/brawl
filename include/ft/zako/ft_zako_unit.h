@@ -52,10 +52,6 @@ inline ftTeam::~ftTeam() { }
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftZakoNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
 // The body of one unit; the global objects come first, as in the original .bss.
 #define FT_ZAKO_UNIT_BODY(NAME)                                                \
     ftZako##NAME##ExtendParamAccesser g_ftZako##NAME##ExtendParamAccesser;     \

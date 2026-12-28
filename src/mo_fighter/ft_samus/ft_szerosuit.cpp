@@ -85,14 +85,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
-// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
-// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
-static inline ftClassInfo* ftSZerosuitNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
-// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
-// the first data of the unit.
-static inline Weapon& ftSZerosuitArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
-
 ftSZerosuitExtendParamAccesser g_ftSZerosuitExtendParamAccesser;
 
 // HYPOTHESIS: item generation sheets of the fighter kind (level 0 and 1) that the TU keeps as records.

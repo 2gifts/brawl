@@ -90,14 +90,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftRobotNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
-static inline Weapon& ftRobotArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
-
 ftRobotExtendParamAccesser g_ftRobotExtendParamAccesser;
 
 // HYPOTHESIS: item generation sheets of the fighter kind (level 0 and 1) that the TU keeps as records.

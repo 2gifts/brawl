@@ -94,10 +94,6 @@ extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
 
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftFalcoNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
 ftFalcoExtendParamAccesser g_ftFalcoExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_Falco, ftFalco> g_ftClassInfoFalco;

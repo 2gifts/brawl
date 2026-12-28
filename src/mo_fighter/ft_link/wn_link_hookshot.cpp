@@ -21,6 +21,7 @@ WN_STATUS_PROC_VECTOR_ARG_CTOR(9);
 #include <ft/purin/ft_purin_article.h>
 #include <wn/wn_activate_desc.h>
 #include <wn/wn_lasso_status_view.h>
+#include <wn/wn_owner_weapon.h>
 #include <so/so_module_accesser.h>
 
 // The status unique processes of the hookshot (named Lasso in the object).
@@ -33,7 +34,7 @@ extern soStatusUniqProcess g_wnLassoStatusUniqProcessReach;
 
 // The claw tip is built with the kind pair of the hookshot itself (the owner weapon's build kind).
 static inline const wnSimpleKindInfo& ownerKindInfo(soModuleAccesser* acc) {
-    return dynamic_cast<Weapon&>(*acc->m_stageObject).getKindInfo();
+    return wnGetOwnerWeapon(*acc->m_stageObject).getKindInfo();
 }
 static inline ftKind ownerSubKind(soModuleAccesser* acc) {
     return static_cast<ftKind>(ownerKindInfo(acc).subKind);
