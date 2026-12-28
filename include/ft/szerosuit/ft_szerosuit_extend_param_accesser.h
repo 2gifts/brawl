@@ -1,44 +1,71 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <ft/ft_common_data_accesser.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_extend_param_accesser.h>
 #include <types.h>
 
 // TODO: identify the moves the ExtendParam groups are for
-// TODO: Match without the const_cast hack (the Cast accessors load the group pointer again)
 // TODO: UBFIX endianness
 
-class ftSZerosuitExtendParamAccesser : public ftExtendParamAccesserEx<3999, 13, 23999, 1> {
-    const u8* group1Cast(const u8* base) { return *(const u8**)(base + 0x7C); }
-    const u8* group1(const u8* base) { return *(const u8* const*)(base + 0x7C); }
-    const u8* group4(const u8* base) { return *(const u8* const*)(base + 0x88); }
-    const u8* group2Cast(const u8* base) { return *(const u8**)(base + 0x80); }
-    const u8* group3(const u8* base) { return *(const u8* const*)(base + 0x84); }
-    const u8* group3Cast(const u8* base) { return *(const u8**)(base + 0x84); }
-    const u8* group4Cast(const u8* base) { return *(const u8**)(base + 0x88); }
+struct ftSZerosuitExtendParamClass1 {
+    float unk0;
+    float unk4;
+};
 
+struct ftSZerosuitExtendParamClass2 {
+    float unk0;
+};
+
+struct ftSZerosuitExtendParamClass3 {
+    float unk0;
+    int unk4;
+    float unk8;
+    float unkC;
+    float unk10;
+    float unk14;
+    float unk18;
+    float unk1C;
+    float unk20;
+};
+
+struct ftSZerosuitExtendParamClass4 {
+    float unk0;
+    float unk4;
+};
+
+// SZerosuit's part of ftData: what the extendParam[] slots of its data point to.
+struct ftSZerosuitExtendParams {
+    const ftSZerosuitExtendParamClass1* group1;
+    const ftSZerosuitExtendParamClass2* group2;
+    const ftSZerosuitExtendParamClass3* group3;
+    const ftSZerosuitExtendParamClass4* group4;
+};
+
+class ftSZerosuitExtendParamAccesser : public ftExtendParamAccesserEx<3999, 13, 23999, 1> {
 public:
     ftSZerosuitExtendParamAccesser() : ftExtendParamAccesserEx(Fighter_SZeroSuit) { }
     virtual ~ftSZerosuitExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
         ftExtendParamAccesserEx::setup(extData);
+        const ftSZerosuitExtendParams& params = *reinterpret_cast<const ftSZerosuitExtendParams*>(reinterpret_cast<const ftData*>(extData)->extendParam);
         for (s32 i = 0; i < NumVariations; i++) {
-            m_floats[i][0] = (const float*)(group1Cast(extData) + 0x0);
-            m_floats[i][1] = (const float*)(group1(extData) + 0x4);
-            m_floats[i][2] = (const float*)(group2Cast(extData) + 0x0);
-            m_floats[i][3] = (const float*)(group3Cast(extData) + 0x0);
-            m_floats[i][4] = (const float*)(group3(extData) + 0x8);
-            m_floats[i][5] = (const float*)(group3(extData) + 0xC);
-            m_floats[i][6] = (const float*)(group3(extData) + 0x10);
-            m_floats[i][7] = (const float*)(group3(extData) + 0x14);
-            m_floats[i][8] = (const float*)(group3(extData) + 0x18);
-            m_floats[i][9] = (const float*)(group3(extData) + 0x1C);
-            m_floats[i][10] = (const float*)(group3(extData) + 0x20);
-            m_floats[i][11] = (const float*)(group4Cast(extData) + 0x0);
-            m_floats[i][12] = (const float*)(group4(extData) + 0x4);
-            m_ints[i][0] = (const int*)(group3(extData) + 0x4);
+            m_floats[i][0] = &params.group1->unk0;
+            m_floats[i][1] = &params.group1->unk4;
+            m_floats[i][2] = &params.group2->unk0;
+            m_floats[i][3] = &params.group3->unk0;
+            m_floats[i][4] = &params.group3->unk8;
+            m_floats[i][5] = &params.group3->unkC;
+            m_floats[i][6] = &params.group3->unk10;
+            m_floats[i][7] = &params.group3->unk14;
+            m_floats[i][8] = &params.group3->unk18;
+            m_floats[i][9] = &params.group3->unk1C;
+            m_floats[i][10] = &params.group3->unk20;
+            m_floats[i][11] = &params.group4->unk0;
+            m_floats[i][12] = &params.group4->unk4;
+            m_ints[i][0] = &params.group3->unk4;
         }
     }
 };
