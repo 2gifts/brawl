@@ -63,6 +63,7 @@ public:
 #include <so/so_kinetic_energy_normal.h>
 #endif
 #include <wn/weapon.h>
+#include <wn/wn_owner_weapon.h>
 #ifdef FT_CLASS_ORDER_GRAVITY // Link and Toon Link: the gravity energy is defined here, before the other energies
 #include <ft/ft_kinetic_energy_gravity.h>
 #endif

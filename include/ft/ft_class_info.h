@@ -29,8 +29,13 @@ class ftClassInfoNull : public ftClassInfo {
 public:
     ftClassInfoNull() : ftClassInfo(true) { }
 
+#ifdef FT_LINK_ORDER // BYTES: in the class for the fighter main units (it places ftClassInfo's type information); sora_melee has the bodies
+    virtual ~ftClassInfoNull() { }
+    virtual Fighter* create(s32 entryId, Heaps::HeapType instHeap, Heaps::HeapType nwModelInstHeap, Heaps::HeapType nwMotionInstHeap) const { return nullptr; }
+#else
     virtual ~ftClassInfoNull();
     virtual Fighter* create(s32 entryId, Heaps::HeapType instHeap, Heaps::HeapType nwModelInstHeap, Heaps::HeapType nwMotionInstHeap) const;
+#endif
 };
 static_assert(sizeof(ftClassInfoNull) == 0xC, "Class is the wrong size!");
 

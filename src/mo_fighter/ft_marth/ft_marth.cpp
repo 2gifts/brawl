@@ -23,7 +23,7 @@ template <typename BC> class ftFighterBuilder;
 #define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
 #define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
 #define FT_KINETIC_IMPL_DTOR_INLINE
-#define FT_FIGHTER_ANIMCMD_LONG // MATCH-ONLY: Fighter::notifyEventAnimCmd(long) overrides StageObject's slot (thunk at -0x48 for soAnimCmdEventObserver)
+#define FT_FIGHTER_ANIMCMD_LONG // BYTES: Fighter::notifyEventAnimCmd(long) overrides StageObject's slot (thunk at -0x48 for soAnimCmdEventObserver)
 #define SO_KINETIC_ENERGY_INLINE_CTOR
 #define FT_MARTH_PHOTO_CALLBACK_NOINLINE // BYTES: the photo callback base is torn down by sora_melee's destructor
 #define FT_MARTH_COLLISION_VEC3F_NOINLINE
@@ -57,10 +57,6 @@ inline ftTeam::~ftTeam() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftMarthNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
 
 ftMarthExtendParamAccesser g_ftMarthExtendParamAccesser;
 
