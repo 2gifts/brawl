@@ -14748,6 +14748,7 @@ CC008000:WGPIPE
 2,4,14FC:sNunchukMasks__12muButtonTask
 2,4,1528:sWiiRemoteMasks__12muButtonTask
 2,4,1548:sClassicMasks__12muButtonTask
+2,4,1628:g_muSoftListDataUnused
 2,4,1698:sStepFuncs__17muWifiCnctWndTask
 2,4,1700:sWndModels__17muWifiCnctWndTask
 2,4,1710:sKeyModels__17muWifiCnctWndTask
@@ -14865,6 +14866,7 @@ CC008000:WGPIPE
 2,5,4208:__RTTI__12muButtonTask
 2,5,451C:__vt__19muMainPanelCtrlTask
 2,5,45C8:__RTTI__19muMainPanelCtrlTask
+2,5,47E8:sCategoryNames__21muSoftListDataManager
 2,5,4FB0:__vt__13muVCTrialTask
 2,5,5058:__RTTI__13muVCTrialTask
 2,5,50C8:__vt__Q27utility8AutoFile
@@ -16590,6 +16592,7 @@ CC008000:WGPIPE
 20,5,8:__vt__9csElement
 20,5,30:__RTTI__9csElement
 20,5,90:__RTTI__8csModule
+20,5,A0:__vt__7csWorld
 20,5,E8:__RTTI__7csWorld
 20,5,118:__vt__9csArticle
 20,5,1A8:__RTTI__9csArticle

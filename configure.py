@@ -6947,7 +6947,7 @@ config.libs = [
             Object(NonMatching, "mo_menu/mu_proc_wifi_opt.cpp"),
             Object(NonMatching, "mo_menu/mu_button.cpp"),
             Object(Matching, "mo_menu/mu_main_panel_ctrl.cpp"),
-            Object(NonMatching, "mo_menu/mu_soft_list_data.cpp"),
+            Object(Matching, "mo_menu/mu_soft_list_data.cpp"),
             Object(NonMatching, "mo_menu/mu_soft_list.cpp"),
             Object(NonMatching, "mo_menu/mu_wifi_cnct_wnd.cpp"),
             Object(NonMatching, "mo_menu/mu_vc_trial.cpp"),
@@ -7133,7 +7133,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(Matching, "mo_minigame/sora_minigame/cs_element.cpp"),
-            Object(NonMatching, "mo_minigame/sora_minigame/cs_module.cpp"),
+            Object(Matching, "mo_minigame/sora_minigame/cs_module.cpp"),
             Object(NonMatching, "mo_minigame/sora_minigame/cs_world.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_article.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_figure.cpp"),
