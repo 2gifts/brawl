@@ -84,8 +84,11 @@ muWifiTimeResultTask::muWifiTimeResultTask()
 }
 
 muWifiTimeResultTask::~muWifiTimeResultTask() {
-    if (m_object != NULL) {
-        delete m_object;
+    // HYPOTHESIS: the objects are a one-element array (createObjResFile indexes it the same way).
+    for (int j = 0; j < 1; j++) {
+        if ((&m_object)[j] != NULL) {
+            delete (&m_object)[j];
+        }
     }
     g_gfSceneRoot->removeInfoCamResAnm();
     for (int i = 0; i < FileNum; i++) {
@@ -245,3 +248,7 @@ void muWifiTimeResultTask::processDefault() {
     }
     updatePanel(this);
 }
+
+// BYTES: the original object ends its .rodata with the word 1 that nothing refers to.
+// HYPOTHESIS: an unused constant; the real name is unknown.
+extern const int g_muWifiTimeResultUnused1 = 1;

@@ -16637,6 +16637,9 @@ CC008000:WGPIPE
 // .dtors
 21,3,0:_dtors
 
+// .rodata
+21,4,30:g_muWifiTimeResultUnused1
+
 // .data
 21,5,1D0:__vt__20muWifiTimeResultTask
 21,5,258:__RTTI__20muWifiTimeResultTask
