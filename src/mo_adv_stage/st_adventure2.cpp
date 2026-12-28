@@ -3287,6 +3287,27 @@ void stAdventure2::initStagePositionData() {
     updateStagePositions();
 }
 
+// Hands the start position of the first fighter to the adventure camera.
+static inline void advSetStarts(cmAdventureController* ctrl, const Vec3f& from, gmAdvData* adv, gmGlobalModeMelee* melee) {
+    if (adv->m_mode == 0) {
+        Vec2f pos;
+        pos.m_x = from.m_x;
+        pos.m_y = from.m_y;
+        // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
+        fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
+    } else {
+        Vec2f pos;
+        pos.m_x = from.m_x;
+        pos.m_y = from.m_y;
+        fn_800A58C0(ctrl, &pos, 0, 0.0f);
+    }
+}
+
+// MATCH-ONLY: the degree-to-radian helper keeps the register order of initCameraParam.
+static inline float advToRad(float deg) {
+    return 0.017453292f * deg;
+}
+
 void stAdventure2::initCameraParam() {
     cmAIController* aiController = dynamic_cast<cmAIController*>(CameraController::getInstance()->m_currentController);
     cmAdventureController* advController =
@@ -3310,8 +3331,8 @@ void stAdventure2::initCameraParam() {
         m_cameraParam1->m_horizontalRotationFactor = m_advStageParam->m_horizontalRotationFactor;
         m_cameraParam1->m_minZ = m_advStageParam->m_minZ;
         m_cameraParam1->m_maxZ = m_advStageParam->m_maxZ;
-        m_cameraParam1->m_48 = 0.017453292f * m_advStageParam->m_cameraAngle48;
-        m_cameraParam1->m_fighterBubbleBufferMultiplier = 0.017453292f * m_advStageParam->m_cameraAngle2C;
+        m_cameraParam1->m_48 = advToRad(m_advStageParam->m_cameraAngle48);
+        m_cameraParam1->m_fighterBubbleBufferMultiplier = advToRad(m_advStageParam->m_cameraAngle2C);
     }
     switch (m_advData->m_mode) {
         case 0:
@@ -3336,14 +3357,7 @@ void stAdventure2::initCameraParam() {
         if (ctrl != NULL) {
             Vec3f startPos;
             getFighterStartPos(&startPos, 0);
-            if (m_advData->m_mode == 0) {
-                Vec2f pos(startPos.m_x, startPos.m_y);
-                // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
-                fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
-            } else {
-                Vec2f pos(startPos.m_x, startPos.m_y);
-                fn_800A58C0(ctrl, &pos, 0, 0.0f);
-            }
+            advSetStarts(ctrl, startPos, m_advData, melee);
             if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
                 m_rebirthPos.m_x = startPos.m_x;
                 m_rebirthPos.m_y = startPos.m_y;
