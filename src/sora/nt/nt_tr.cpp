@@ -994,3 +994,105 @@ void NtTr::taskSend(u8 aid) {
         return;
     }
 }
+
+extern "C" void fn_8013FB0C(void);
+extern "C" void report__8NtReportFPCce(const char* fmt, ...);
+extern "C" bool stock__Q24NtTr11ntTrRecvQueFUcUcPCvUl(void* self, u8 aid, u8 type, const void* command, u32 size, u16 sequence);
+
+struct ntTrCmdHeader {
+    u8 m_magic;
+    u8 m_unk1;
+    u8 _2[2];
+    u8 m_type;
+    u8 _5;
+    u16 m_size;
+    u16 m_sequence;
+    u8 _A[2];
+    u32 m_time;
+};
+
+static inline void ntTrReply(u8 aid, const u8* buffer, u8 type) {
+    ntTrCmdHeader header;
+    header.m_magic = 9;
+    header.m_unk1 = 247;
+    header.m_size = sizeof(header);
+    header.m_type = type;
+    header.m_sequence = *(const u16*)(buffer + 8);
+    header.m_time = *(const u32*)(buffer + 12);
+    g_NtSend->pushback(aid, &header, sizeof(header));
+}
+
+typedef void (*ntTrRecvCallback)(u8 aid, const void* data, s32 size, u16 sequence);
+
+extern "C" void decodeCmd__4NtTrFUcPUcl(u8 aid, u8* buffer, s32 size) {
+    const char* messages = lbl_8045E7E8;
+    if (buffer[0] == 9) {
+        if (aid >= 4) {
+            netReport(messages + 0x108, aid);
+            return;
+        }
+        __typeof__(lbl_805A03A8->unk44[0])* queue = &lbl_805A03A8->unk44[aid];
+        if (queue->unk0 == 0) {
+            netReport(messages + 0x118, aid);
+            return;
+        }
+        u8 type = buffer[4];
+        switch (type) {
+        case 1:
+            queue->unk8 = *(u16*)(buffer + 8);
+            ntTrReply(aid, buffer, 2);
+            lbl_805A03A8->init(true);
+            fn_8013FB0C();
+            break;
+        case 2:
+        case 3: {
+            __typeof__(queue->unk1CData[0])* packet = queue->unk14 == queue->unk18 ? NULL : &queue->unk1CData[queue->unk14];
+            if (packet && *(u16*)(buffer + 8) == *(u16*)((u8*)packet + 14)) {
+                if (type == 2)
+                    *(s32*)&packet->unk0 = 3;
+                else
+                    *(s32*)&packet->unk0 = 4;
+                float elapsed = (u32)(OSGetTick() - *(u32*)(buffer + 12));
+                if (0.0f == queue->unk4)
+                    queue->unk4 = elapsed;
+                else
+                    queue->unk4 = 0.9f * queue->unk4 + 0.1f * elapsed;
+            }
+            break;
+        }
+        default:
+            if (type == 6) {
+                queue->unk8 = *(u16*)(buffer + 8);
+                netReport(messages + 0x130, aid, *(u16*)(buffer + 8));
+            }
+            if ((s16)(*(u16*)(buffer + 8) - queue->unk8) <= 0) {
+                ntTrReply(aid, buffer, 2);
+                return;
+            }
+            if (lbl_805A03A8->unk3984.unk8 == 0) {
+                ntTrReply(aid, buffer, 3);
+                return;
+            }
+            ntTrReply(aid, buffer, 2);
+            queue->unk8 = *(u16*)(buffer + 8);
+            netReport(messages + 0x14C, aid, buffer[4], *(u16*)(buffer + 8));
+            if (lbl_805A03E8 != 0) {
+                return;
+            }
+            if (buffer[4] < 28) {
+                NtTr::handleTrSystemCmd(aid, buffer, size);
+            } else if (buffer[4] == 28) {
+                ntTrRecvCallback callback = *(ntTrRecvCallback*)((u8*)lbl_805A03A8 + 0x14);
+                if (callback) {
+                    callback(aid, buffer + 16, size, *(u16*)(buffer + 8));
+                } else {
+                    report__8NtReportFPCce(messages + 0x16C, buffer[0]);
+                }
+            } else if (buffer[4] > 28) {
+                stock__Q24NtTr11ntTrRecvQueFUcUcPCvUl(&lbl_805A03A8->unk3984, aid, buffer[4], buffer, (u16)size,
+                                                      *(u16*)(buffer + 8));
+            }
+            break;
+        }
+    }
+}

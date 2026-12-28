@@ -11,7 +11,7 @@
 void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
 void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 op);
 
-static const char sHamonMaterial[] = "hamon";
+grPlanktonHamonScnObjCallBack::~grPlanktonHamonScnObjCallBack() { }
 
 void grPlanktonHamonScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
     ScnObj_EnableCallbackTiming(object, 2);
@@ -34,7 +34,7 @@ void grPlanktonHamonScnObjCallBack::ExecCallback_CALC_MAT(nw4r::g3d::ScnObj::Tim
         if (scnMdl != NULL) {
             model = scnMdl->m_resMdl;
             if (model.IsValid()) {
-                mat = model.GetResMat(sHamonMaterial);
+                mat = model.GetResMat("hamon");
                 if (mat.IsValid()) {
                     nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
                     tevColor = access.GetResMatTevColor(0);

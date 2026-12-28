@@ -7959,7 +7959,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_plankton/gr_plankton_ashiba.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_ashiba_left.cpp"),
             Object(NonMatching, "mo_stage/st_plankton/gr_plankton_hanenbou.cpp"),
-            Object(NonMatching, "mo_stage/st_plankton/gr_plankton_hamon.cpp"),
+            Object(Matching, "mo_stage/st_plankton/gr_plankton_hamon.cpp"),
         ],
     },
     {

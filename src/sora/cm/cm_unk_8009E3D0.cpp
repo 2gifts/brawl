@@ -3,6 +3,8 @@
 #include <cm/cm_controller_demo.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>
+#include <gf/gf_pad_status.h>
+#include <gf/gf_pad_system.h>
 #include <nw4r/math/math_arithmetic.h>
 
 struct cmUnkParam {
@@ -36,6 +38,221 @@ static inline float cmClamp(float value, float low, float high) {
     value = nw4r::math::FSelect(diff, value, low);
     diff = value - high;
     return nw4r::math::FSelect(diff, high, value);
+}
+
+static inline void cmMaxAbs(int& x, int& y, int stickX, int stickY) {
+if (__abs(stickX) > __abs(x)) { x = stickX; }
+if (__abs(stickY) > __abs(y)) { y = stickY; }
+}
+extern "C" void fn_8009E3F4(cmUnkParam* param) {
+    int i;
+    int y;
+    int x;
+    u32 held;
+    u32 pressed;
+    pressed = 0;
+    held = 0;
+    x = 0;
+    y = 0;
+    for (i = 0; i < 8; i++) {
+        gfPadStatus status;
+        g_gfPadSystem->getSysPadStatus(i, &status);
+        if (status.m_error != gfPadError::NONE) {
+            continue;
+        }
+        switch (status.m_controllerType) {
+        case gfPadType::GCC:
+        case gfPadType::WII_CLASSIC: {
+            u32 bits = status.m_buttonsCurrentFrame2.bits;
+            if (bits & 0x20) {
+                held |= 1;
+            }
+            if (bits & 0x40) {
+                held |= 2;
+            }
+            if (bits & 0x400) {
+                held |= 4;
+            }
+            if (bits & 0x800) {
+                held |= 8;
+            }
+            bits = status.m_buttonsPressedThisFrame.bits;
+            if (bits & 0x20) {
+                pressed |= 1;
+            }
+            if (bits & 0x40) {
+                pressed |= 2;
+            }
+            if (bits & 0x400) {
+                pressed |= 4;
+            }
+            if (bits & 0x800) {
+                pressed |= 8;
+            }
+int stickX = status.m_stickX;
+int stickY = status.m_stickY;
+cmMaxAbs(x, y, stickX, stickY);
+            break;
+        }
+        case gfPadType::WIIMOTE: {
+            u32 bits = status.m_buttonsCurrentFrame2.bits;
+            if (bits & 0x10000) {
+                if (bits & 0x2) {
+                    held |= 1;
+                }
+                if (bits & 0x1) {
+                    held |= 2;
+                }
+                if (bits & 0x8) {
+                    held |= 4;
+                }
+                if (bits & 0x4) {
+                    held |= 8;
+                }
+                bits = status.m_buttonsPressedThisFrame.bits;
+                if (bits & 0x10000) {
+                    pressed |= held;
+                } else {
+                    if (bits & 0x2) {
+                        pressed |= 1;
+                    }
+                    if (bits & 0x1) {
+                        pressed |= 2;
+                    }
+                    if (bits & 0x8) {
+                        pressed |= 4;
+                    }
+                    if (bits & 0x4) {
+                        pressed |= 8;
+                    }
+                }
+            } else {
+int stickX;
+ int stickY;
+ stickY = 0;
+ stickX = 0;
+                if (bits & 0x2) {
+                    stickX = 127;
+                }
+                if (bits & 0x1) {
+                    stickX = -127;
+                }
+                if (bits & 0x8) {
+                    stickY = 127;
+                }
+                if (bits & 0x4) {
+                    stickY = -127;
+                }
+                cmMaxAbs(x, y, stickX, stickY);
+            }
+            break;
+        }
+        case gfPadType::NUNCHUK: {
+            u32 bits = status.m_buttonsCurrentFrame2.bits;
+            if (bits & 0x10000) {
+                held |= 1;
+            }
+            if (bits & 0x20000) {
+                held |= 2;
+            }
+            if (bits & 0x200) {
+                held |= 4;
+            }
+            if (bits & 0x10) {
+                held |= 8;
+            }
+            bits = status.m_buttonsPressedThisFrame.bits;
+            if (bits & 0x10000) {
+                pressed |= 1;
+            }
+            if (bits & 0x20000) {
+                pressed |= 2;
+            }
+            if (bits & 0x200) {
+                pressed |= 4;
+            }
+            if (bits & 0x10) {
+                pressed |= 8;
+            }
+int stickX = status.m_stickX;
+int stickY = status.m_stickY;
+cmMaxAbs(x, y, stickX, stickY);
+            break;
+        }
+        }
+    }
+    if (__abs(x) <= 10) {
+        x = 0;
+    }
+    if (__abs(y) <= 10) {
+        y = 0;
+    }
+    if (held == 0 && x == 0 && y == 0) {
+        return;
+    }
+    float minDist;
+    float maxDist;
+    float maxPitch;
+    float minPitch;
+    float maxYaw;
+    float minYaw;
+    cmStageParamPaused* stageParam = &CameraController::getInstance()->m_stageCameraParamPaused;
+    if (stageParam != NULL) {
+        minDist = stageParam->m_zoomIn;
+        maxDist = stageParam->m_zoomOUt;
+        maxPitch = 0.017453292f * stageParam->m_rotYMin;
+        minPitch = -(0.017453292f * stageParam->m_rotYMax);
+        minYaw = -(0.017453292f * stageParam->m_rotXMax);
+        maxYaw = 0.017453292f * stageParam->m_rotXMin;
+    } else {
+        minDist = 50.0f;
+        maxDist = 500.0f;
+        maxPitch = 0.5235988f;
+        minPitch = -0.5235988f;
+        minYaw = -0.7853982f;
+        maxYaw = 0.7853982f;
+    }
+    if (pressed & 3) {
+        int type = param->m_mode & 7;
+        param->m_mode &= ~7;
+        u8 mask = CameraController::getInstance()->unk45;
+        if (pressed & 1) {
+            for (; type < 7; type++) {
+                if (!(mask & (1 << type)) && cmDemoController::getFighterSubject(type) != NULL) {
+                    param->m_mode |= type + 1;
+                    break;
+                }
+            }
+        } else if (pressed & 2) {
+            type -= 2;
+            if (type <= -2) {
+                type = 6;
+            }
+            for (; type >= 0; type--) {
+                if (!(mask & (1 << type)) && cmDemoController::getFighterSubject(type) != NULL) {
+                    param->m_mode |= type + 1;
+                    break;
+                }
+            }
+        }
+        param->m_pitch = cmClamp(-0.08726647f, minPitch, maxPitch);
+        param->m_dist = cmClamp(80.0f, minDist, maxDist);
+        param->m_zero = cmClamp(0.0f, minYaw, maxYaw);
+    }
+    if (param->m_mode & 7) {
+        if (held & 0xC) {
+            if (held & 4) {
+                param->m_dist *= 0.96f;
+            } else if (held & 8) {
+                param->m_dist *= 1.04f;
+            }
+            param->m_dist = cmClamp(param->m_dist, minDist, maxDist);
+        }
+        if (x != 0 || y != 0) {
+            param->m_pitch = cmClamp(param->m_pitch + 0.00023622048f * -y, minPitch, maxPitch);
+            param->m_zero = cmClamp(param->m_zero + 0.00047244097f * x, minYaw, maxYaw);
+        }
+    }
 }
 
 // HYPOTHESIS: the debug view that follows the targeted fighter: it places the camera on the parameters and keeps the
