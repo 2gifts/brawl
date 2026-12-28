@@ -1,21 +1,11 @@
 #pragma force_active off
 // MATCH-ONLY: the size constructor is defined out of the class (see so_array.h), the callers pass 0.
-#define SO_ARRAY_SPLIT_VECTOR_CTOR
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 class acAnimCmdConv;
-#include <new>
 
 typedef const acAnimCmdConv* VelaElm;
+SO_ARRAY_VECTOR_CTOR_UNIT(VelaElm, 305);
 typedef soArrayVector<VelaElm, 305> VelaVec;
 
 // The constructor takes a size and ignores it (map name soArrayVector<...,305>::__ct): ft_wario_man passes 0.
-template <>
-inline VelaVec::soArrayVector(s32) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
-
-// MATCH-ONLY: constructing the vector forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaVec(0); }
-void vela_b(void* p) { new (p) VelaVec(1, 0); }
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+VelaVec::soArrayVector(s32) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
