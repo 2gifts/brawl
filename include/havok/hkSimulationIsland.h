@@ -50,7 +50,12 @@ struct hkConstraintOwner : hkReferencedObject {
 
     virtual void addConstraintToCriticalLockedIsland(hkConstraintInstance* constraint) = 0;
     virtual void removeConstraintFromCriticalLockedIsland(hkConstraintInstance* constraint) = 0;
+#ifdef HK_CONSTRAINT_OWNER_CHECK_ACCESS_RW_LATE
+    // hkSimulationIsland.cpp defines it at its end (where the image has the copy).
+    virtual void checkAccessRw();
+#else
     virtual void checkAccessRw() {}
+#endif
 };
 
 struct hkSimulationIsland : hkConstraintOwner {

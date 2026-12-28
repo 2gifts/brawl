@@ -29,9 +29,6 @@ void hkMeshShape::cleanupLoadedObjecthkMeshShape(void* p) {
     ((hkBaseObject*)p)->~hkBaseObject();
 }
 
-hkMeshShape::~hkMeshShape() {
-}
-
 #pragma push
 #pragma auto_inline off
 const void* hkMeshShape::getVtablehkMeshShape() {
@@ -58,6 +55,86 @@ hkMeshShape::hkMeshShape(const hkFinishLoadedObjectFlag& flag) : m_subparts(flag
 
 int hkMeshShape::getType() const {
     return HK_SHAPE_TRIANGLE_COLLECTION;
+}
+
+
+
+#include <havok/hkTriangleShape.h>
+
+// hkTriangleUtil::isDegenerate (hkTriangleUtil.o) and its default tolerance (an .sdata float, 1e-7).
+// TODO: clean up: declare both in an hkTriangleUtil header and name them in symbols.txt.
+extern "C" hkBool isDegenerate__14hkTriangleUtilFRC9hkVector4RC9hkVector4RC9hkVector4f(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tolerance);
+extern "C" hkReal lbl_8059EFC8;
+
+// The first key whose triangle is not degenerate.
+int hkMeshShape::getFirstKey() const {
+    ShapeBuffer buffer;
+    const hkTriangleShape* triangle = (const hkTriangleShape*)getChildShape(0, buffer);
+    if (!isDegenerate__14hkTriangleUtilFRC9hkVector4RC9hkVector4RC9hkVector4f(triangle->m_vertexA, triangle->m_vertexB, triangle->m_vertexC, lbl_8059EFC8)) {
+        return 0;
+    }
+    return getNextKey(0);
+}
+
+// Keys hold the subpart index in the top m_numBitsForSubpartIndex bits and the triangle index below; degenerate
+// triangles are skipped, -1 ends the walk.
+int hkMeshShape::getNextKey(int key) const {
+    u32 subpart = (u32)key >> (32 - m_numBitsForSubpartIndex);
+    int triangleIndex = key & (0xFFFFFFFF >> m_numBitsForSubpartIndex);
+    int nextKey;
+    do {
+        triangleIndex++;
+        if (triangleIndex >= m_subparts[subpart].m_numTriangles) {
+            subpart++;
+            if (subpart >= (u32)m_subparts.m_size) {
+                return -1;
+            }
+            triangleIndex = 0;
+        }
+        nextKey = triangleIndex | (subpart << (32 - m_numBitsForSubpartIndex));
+        ShapeBuffer buffer;
+        const hkTriangleShape* triangle = (const hkTriangleShape*)getChildShape(nextKey, buffer);
+        if (!isDegenerate__14hkTriangleUtilFRC9hkVector4RC9hkVector4RC9hkVector4f(triangle->m_vertexA, triangle->m_vertexB, triangle->m_vertexC, lbl_8059EFC8)) {
+            break;
+        }
+    } while (true);
+    return nextKey;
+}
+
+#include <havok/hkTriangleShape.h>
+
+// Builds the key's triangle (scaled vertices, w = 0) in the buffer.
+const hkShape* hkMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) const {
+    // TODO: clean up (the aligned local only switches copy propagation off: the materialized striding-type test).
+    int dummy __attribute__((aligned(16))) = 0;
+    int triangleIndex = key & (0xffffffff >> m_numBitsForSubpartIndex);
+    int subpartIndex = key >> (32 - m_numBitsForSubpartIndex);
+    const hkMeshShapeSubpart& part = m_subparts[subpartIndex];
+    const hkReal* p0;
+    const hkReal* p1;
+    const hkReal* p2;
+    if (part.m_stridingType == hkMeshShapeSubpart::INDICES_INT16) {
+        const u16* tri = (const u16*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        p0 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[0]);
+        p1 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[1]);
+        p2 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[2]);
+    } else {
+        const int* tri = (const int*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        p0 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[0]);
+        p1 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[1]);
+        p2 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[2]);
+    }
+    hkVector4 v0;
+    v0.set(p0[0] * m_scaling.x, p0[1] * m_scaling.y, p0[2] * m_scaling.z, 0.0f);
+    hkVector4 v1;
+    v1.set(p1[0] * m_scaling.x, p1[1] * m_scaling.y, p1[2] * m_scaling.z, 0.0f);
+    hkVector4 v2;
+    v2.set(p2[0] * m_scaling.x, p2[1] * m_scaling.y, p2[2] * m_scaling.z, 0.0f);
+    hkTriangleShape* triangle = ::new (buffer) hkTriangleShape(m_radius);
+    triangle->m_vertexA = v0;
+    triangle->m_vertexB = v1;
+    triangle->m_vertexC = v2;
+    return triangle;
 }
 
 // A key holds the subpart index in its top m_numBitsForSubpartIndex bits and the triangle index below them.
@@ -132,42 +209,6 @@ void hkMeshShape::getAabb(const hkTransform& localToWorld, hkReal tolerance, hkA
     out.m_max.add4(tol4);
 }
 
-#include <havok/hkTriangleShape.h>
-
-// Builds the key's triangle (scaled vertices, w = 0) in the buffer.
-const hkShape* hkMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) const {
-    // TODO: clean up (the aligned local only switches copy propagation off: the materialized striding-type test).
-    int dummy __attribute__((aligned(16))) = 0;
-    int triangleIndex = key & (0xffffffff >> m_numBitsForSubpartIndex);
-    int subpartIndex = key >> (32 - m_numBitsForSubpartIndex);
-    const hkMeshShapeSubpart& part = m_subparts[subpartIndex];
-    const hkReal* p0;
-    const hkReal* p1;
-    const hkReal* p2;
-    if (part.m_stridingType == hkMeshShapeSubpart::INDICES_INT16) {
-        const u16* tri = (const u16*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
-        p0 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[0]);
-        p1 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[1]);
-        p2 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[2]);
-    } else {
-        const int* tri = (const int*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
-        p0 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[0]);
-        p1 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[1]);
-        p2 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[2]);
-    }
-    hkVector4 v0;
-    v0.set(p0[0] * m_scaling.x, p0[1] * m_scaling.y, p0[2] * m_scaling.z, 0.0f);
-    hkVector4 v1;
-    v1.set(p1[0] * m_scaling.x, p1[1] * m_scaling.y, p1[2] * m_scaling.z, 0.0f);
-    hkVector4 v2;
-    v2.set(p2[0] * m_scaling.x, p2[1] * m_scaling.y, p2[2] * m_scaling.z, 0.0f);
-    hkTriangleShape* triangle = ::new (buffer) hkTriangleShape(m_radius);
-    triangle->m_vertexA = v0;
-    triangle->m_vertexB = v1;
-    triangle->m_vertexC = v2;
-    return triangle;
-}
-
 // A subpart without materials points its material base and index base at a zero vector (one material).
 void hkMeshShape::addSubpart(const hkMeshShapeSubpart& part) {
     hkMeshShapeSubpart& sp = m_subparts.expandOne();
@@ -207,69 +248,3 @@ void hkMeshShape::calcStatistics(hkStatisticsCollector* collector) const {
 
 hkStaticTypeInfo hkMeshShapeTypeInfo("hkMeshShape", hkMeshShape::finishLoadedObjecthkMeshShape, hkMeshShape::cleanupLoadedObjecthkMeshShape,
                                       hkMeshShape::getVtablehkMeshShape());
-
-#include <types.h>
-
-// fn_802D5CAC: body from https://github.com/jj-link/brawl src/havok/fn_802D5CAC.cpp (namespaced).
-namespace jj_fn_802D5CAC {
-// TODO: cleanup: the container interface thunk of getChildShape (shape from jj-link/brawl fn_802D5CAC)
-extern "C" const hkShape* fn_802D5CAC(void* self, u32 key, hkShapeContainer::ShapeBuffer& buffer) {
-    return ((const hkMeshShape*)(reinterpret_cast<u8*>(self) - 0xc))->hkMeshShape::getChildShape(key, buffer);
-}
-} // namespace jj_fn_802D5CAC
-
-// fn_802D5CB4: body from https://github.com/jj-link/brawl src/havok/fn_802D5CB4.cpp (namespaced).
-namespace jj_fn_802D5CB4 {
-// MATCH-ONLY: secondary-base this-adjusting thunk; the callee is bound by its mangled name until the
-// owning class (hkShapeContainer base at +0xC) is modelled.
-extern "C" void __dt__11hkMeshShapeFv(void*);
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D5CB4)
-extern "C" void fn_802D5CB4(void* self) {
-    __dt__11hkMeshShapeFv(reinterpret_cast<u8*>(self) - 0xc);
-}
-} // namespace jj_fn_802D5CB4
-
-
-
-#include <havok/hkTriangleShape.h>
-
-// hkTriangleUtil::isDegenerate (hkTriangleUtil.o) and its default tolerance (an .sdata float, 1e-7).
-// TODO: clean up: declare both in an hkTriangleUtil header and name them in symbols.txt.
-extern "C" hkBool fn_802D7260(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tolerance);
-extern "C" hkReal lbl_8059EFC8;
-
-// The first key whose triangle is not degenerate.
-int hkMeshShape::getFirstKey() const {
-    ShapeBuffer buffer;
-    const hkTriangleShape* triangle = (const hkTriangleShape*)getChildShape(0, buffer);
-    if (!fn_802D7260(triangle->m_vertexA, triangle->m_vertexB, triangle->m_vertexC, lbl_8059EFC8)) {
-        return 0;
-    }
-    return getNextKey(0);
-}
-
-// Keys hold the subpart index in the top m_numBitsForSubpartIndex bits and the triangle index below; degenerate
-// triangles are skipped, -1 ends the walk.
-int hkMeshShape::getNextKey(int key) const {
-    u32 subpart = (u32)key >> (32 - m_numBitsForSubpartIndex);
-    int triangleIndex = key & (0xFFFFFFFF >> m_numBitsForSubpartIndex);
-    int nextKey;
-    do {
-        triangleIndex++;
-        if (triangleIndex >= m_subparts[subpart].m_numTriangles) {
-            subpart++;
-            if (subpart >= (u32)m_subparts.m_size) {
-                return -1;
-            }
-            triangleIndex = 0;
-        }
-        nextKey = triangleIndex | (subpart << (32 - m_numBitsForSubpartIndex));
-        ShapeBuffer buffer;
-        const hkTriangleShape* triangle = (const hkTriangleShape*)getChildShape(nextKey, buffer);
-        if (!fn_802D7260(triangle->m_vertexA, triangle->m_vertexB, triangle->m_vertexC, lbl_8059EFC8)) {
-            break;
-        }
-    } while (true);
-    return nextKey;
-}

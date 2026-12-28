@@ -3774,6 +3774,8 @@ havok/hkShapeCollection.cpp:
 	extab       start:0x800083B8 end:0x800083D0
 	extabindex  start:0x8000B104 end:0x8000B128
 	.text       start:0x802D01B0 end:0x802D0828
+	.rodata     start:0x804104B8 end:0x80410520
+	.sdata2     start:0x805A4098 end:0x805A40A0
 
 havok/hkShapeCollectionClass.cpp:
 	extab       start:0x800083D0 end:0x800083D8
@@ -3787,6 +3789,7 @@ havok/hkConvexShape.cpp:
 	extab       start:0x800083D8 end:0x800083E8
 	extabindex  start:0x8000B134 end:0x8000B14C
 	.text       start:0x802D0890 end:0x802D0A2C
+	.data       start:0x80487448 end:0x80487488
 	.sdata2     start:0x805A40A0 end:0x805A40A8
 
 havok/hkConvexShapeClass.cpp:
@@ -3851,11 +3854,15 @@ havok/hkFastMeshShape.cpp:
 	extabindex  start:0x8000B308 end:0x8000B344
 	.text       start:0x802D46F4 end:0x802D4AB4
 	.ctors      start:0x80406680 end:0x80406684
+	.rodata     start:0x804109A8 end:0x804109B8
+	.data       start:0x80487588 end:0x804875E0
+	.bss        start:0x80532820 end:0x80532830
 
 havok/hkShape.cpp:
 	extab       start:0x8000854C end:0x80008554
 	extabindex  start:0x8000B344 end:0x8000B350
 	.text       start:0x802D4AB4 end:0x802D4C7C
+	.data       start:0x804875E0 end:0x80487608
 	.sdata2     start:0x805A4128 end:0x805A4138
 
 havok/hkShapeClass.cpp:
@@ -3894,6 +3901,10 @@ havok/hkMeshShape.cpp:
 	extabindex  start:0x8000B398 end:0x8000B410
 	.text       start:0x802D51F4 end:0x802D5CBC
 	.ctors      start:0x80406690 end:0x80406694
+	.rodata     start:0x80410C88 end:0x80410CA8
+	.data       start:0x80487688 end:0x804876E0
+	.bss        start:0x805328B0 end:0x805328C0
+	.sdata2     start:0x805A4138 end:0x805A4148
 
 havok/hkMeshShapeClass.cpp:
 	extab       start:0x800085D4 end:0x800085DC
@@ -3933,6 +3944,10 @@ havok/hkTriangleShape.cpp:
 	extabindex  start:0x8000B47C end:0x8000B4D0
 	.text       start:0x802D650C end:0x802D7260
 	.ctors      start:0x804066A4 end:0x804066A8
+	.rodata     start:0x80410FB0 end:0x80410FE0
+	.data       start:0x80487828 end:0x80487868
+	.bss        start:0x80532968 end:0x80532978
+	.sdata2     start:0x805A4178 end:0x805A4190
 
 havok/hkTriangleUtil.cpp:
 	extab       start:0x80008654 end:0x8000865C
@@ -4234,6 +4249,9 @@ havok/hkPhysicsSystemClass.cpp:
 
 havok/hkSimulationIsland.cpp:
 	.text       start:0x802E9BFC end:0x802EA88C
+	.rodata     start:0x804133C8 end:0x80413438
+	.data       start:0x80488300 end:0x80488320
+	.sdata2     start:0x805A4428 end:0x805A4430
 
 havok/hkWorld.cpp:
 	.text       start:0x802EA88C end:0x802F004C
@@ -4522,6 +4540,8 @@ havok/hkTwoJointsIkSolver.cpp:
 	extab       start:0x80009170 end:0x80009180
 	extabindex  start:0x8000BFF8 end:0x8000C010
 	.text       start:0x8032E138 end:0x8032E740
+	.rodata     start:0x80414A70 end:0x80414AA8
+	.sdata2     start:0x805A48E0 end:0x805A4900
 
 havok/hkSkeletonMapperClass.cpp:
 	extab       start:0x80009180 end:0x80009188

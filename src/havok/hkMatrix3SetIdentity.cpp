@@ -5,7 +5,7 @@
 #include <types.h>
 namespace jj_fn_8032BD74 {
 // TODO: cleanup (shape from jj-link/brawl fn_8032BD74)
-extern "C" void fn_8032BD74(float *p)
+extern "C" void setIdentity__9hkMatrix3Fv(float *p)
 {
     float arr[4] __attribute__((aligned(16)));
     float zero = 0.0f;

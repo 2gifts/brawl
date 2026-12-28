@@ -47,7 +47,8 @@ struct hkMeshShape : hkShapeCollection {
     int m_pad[3];                           // 0x44
 
     hkMeshShape(const hkFinishLoadedObjectFlag& flag) __attribute__((never_inline)); // finish-loading ctor: vtables and refcount only
-    virtual ~hkMeshShape();
+    // Inline: the first copy is in hkFastMeshShape.o (the unit ahead of hkMeshShape.o).
+    virtual ~hkMeshShape() {}
 
     static void finishLoadedObjecthkMeshShape(void* p);
     static void cleanupLoadedObjecthkMeshShape(void* p);

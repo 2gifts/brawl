@@ -193,21 +193,21 @@ extern "C" u32 fn_80099B74(phActor* actor, const hkReal* a, const hkReal* b, con
 // Deleting destructors of Havok objects with a trivial destructor: the chunk goes back to the Havok memory system
 // (size from the object's m_memSizeAndFlags, class 0x25).
 // TODO: clean up: the classes are not identified.
-extern "C" void* fn_80099EB8(void* arg0, int arg1) {
+extern "C" void* __dt__7hkShapeFv(void* arg0, int arg1) {
     if (arg0 != 0 && arg1 > 0) {
         hkMemory::s_instance->deallocateChunk(arg0, *(unsigned short*)((char*)arg0 + 4), 0x25);
     }
     return arg0;
 }
 
-extern "C" void* fn_80099F14(void* arg0, s32 arg1) {
+extern "C" void* __dt__16hkSphereRepShapeFv(void* arg0, s32 arg1) {
     if (arg0 != 0 && arg1 > 0) {
         hkMemory::s_instance->deallocateChunk(arg0, *(unsigned short*)((char*)arg0 + 4), 0x25);
     }
     return arg0;
 }
 
-extern "C" void* dtor_80099F70(void* p, s32 flags) {
+extern "C" void* __dt__13hkConvexShapeFv(void* p, s32 flags) {
     if (p != NULL && flags > 0) {
         hkMemory::s_instance->deallocateChunk(p, *(u16*)((char*)p + 4), 0x25);
     }
