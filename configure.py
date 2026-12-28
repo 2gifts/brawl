@@ -4704,7 +4704,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_members_soCollisionAbsorberEventObserver_4_part1.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_members_soCollisionAbsorberEventObserver_4_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_members_soCollisionAbsorberEventObserver_4_part3.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_event_observer_add_observer_soArticleEventObserver_D9CF0.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_event_observer_add_observer_soArticleEventObserver_D9CF0.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_members_soCollisionReflectorEventObserver_1_part1.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_members_soCollisionReflectorEventObserver_1_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_members_soCollisionReflectorEventObserver_1_part3.cpp"),
