@@ -500,11 +500,11 @@ VEC3* VEC3TransformCoord(VEC3* pOut, const MTX44* pMtx, const VEC3* pVec) {
     f32 invW;
     VEC3 transformed;
 
-    invW = pVec->x * pMtx->_30 + pVec->y * pMtx->_31 + pVec->z * pMtx->_32 + pMtx->_33;
+    transformed.x = pMtx->_00 * pVec->x + pMtx->_01 * pVec->y + pMtx->_02 * pVec->z + pMtx->_03;
+    transformed.y = pMtx->_10 * pVec->x + pMtx->_11 * pVec->y + pMtx->_12 * pVec->z + pMtx->_13;
+    transformed.z = pMtx->_20 * pVec->x + pMtx->_21 * pVec->y + pMtx->_22 * pVec->z + pMtx->_23;
+    invW = pMtx->_30 * pVec->x + pMtx->_31 * pVec->y + pMtx->_32 * pVec->z + pMtx->_33;
     invW = 1.0f / invW;
-    transformed.x = pVec->x * pMtx->_00 + pVec->y * pMtx->_01 + pVec->z * pMtx->_02 + pMtx->_03;
-    transformed.y = pVec->x * pMtx->_10 + pVec->y * pMtx->_11 + pVec->z * pMtx->_12 + pMtx->_13;
-    transformed.z = pVec->x * pMtx->_20 + pVec->y * pMtx->_21 + pVec->z * pMtx->_22 + pMtx->_23;
     pOut->x = invW * transformed.x;
     pOut->y = invW * transformed.y;
     pOut->z = invW * transformed.z;

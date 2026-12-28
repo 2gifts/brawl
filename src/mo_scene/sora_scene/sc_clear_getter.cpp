@@ -55,6 +55,7 @@ void scClearGetter::setModule() {
     setLoadModule("sora_menu_main.rel", false);
 }
 
+static inline muClearGetTask* createTask(int mode, tyFigListDataManager* figMng) { int pad = gmGetMenuDecisionPad(); muClearGetTask* task = new (Heaps::MenuInstance) muClearGetTask(mode, figMng, pad); task->init(); return task; }
 void scClearGetter::start() {
     m_ownFigMng = NULL;
     m_memoryLayout = gfSceneManager::getInstance()->m_memoryLayout;
@@ -69,15 +70,9 @@ void scClearGetter::start() {
         m_ownFigMng = figMng;
     }
     if (m_memoryLayout != 1) {
-        pad = gmGetMenuDecisionPad();
-        task = new (Heaps::MenuInstance) muClearGetTask(0, figMng, pad);
-        task->init();
-        m_task = task;
+        m_task = createTask(0, figMng);
     } else {
-        pad = gmGetMenuDecisionPad();
-        task = new (Heaps::MenuInstance) muClearGetTask(1, figMng, pad);
-        task->init();
-        m_task = task;
+        m_task = createTask(1, figMng);
     }
     if (m_memoryLayout == 1) {
         for (int i = 0; i < muClearGetTask::BoxNum; i++) {

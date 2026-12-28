@@ -612,8 +612,8 @@ extern "C" void fn_802DCE20(hkGenericConstraintData* data, const int** commands,
     info.m_tau = 0.5f;
     hkVector4 axisA = (&params->m_basisAw.m_col0)[axis];
     hkVector4 axisB = (&params->m_basisBw.m_col0)[axis];
-    info.m_constrainedDofW.setCross(axisA, axisB);
     info.m_tau = 0.5f;
+    info.m_constrainedDofW.setCross(axisA, axisB);
     if (info.m_constrainedDofW.lengthSquared3() < 1.1920929e-7f) {
         return;
     }

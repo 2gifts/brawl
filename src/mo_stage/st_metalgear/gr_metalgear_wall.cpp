@@ -358,22 +358,23 @@ void grMetalgearWall::updateShake(float deltaFrame) {
 
 // The collision of the wall follows its animation: the vertices are moved over the angle of the wall (the stage knows it).
 void grMetalgearWall::updateCollision(float deltaFrame) {
+    grCollData::VtxData* vtxB;
+    grCollData::VtxData* vtxA;
     switch (m_type) {
     case 0:
-        break;
-    case 1:
-        return;
     case 2:
         break;
+    case 1:
     default:
         return;
     }
     if (m_joint == NULL) {
+        u16 count;
         grCollision* collision = m_collision;
         if (collision == NULL) {
             return;
         }
-        u16 count = collision->m_jointLen;
+        count = collision->m_jointLen;
         u32 i = 0;
         grCollisionJoint* joint;
         for (; i != count; i++) {
@@ -389,13 +390,14 @@ void grMetalgearWall::updateCollision(float deltaFrame) {
         joint->m_0x49 = 3;
         u16* line = reinterpret_cast<u16*>(joint->getLine(0));
         int index = 0;
-        for (u32 n = joint->m_vtxLen; n != 0; n--) {
+        u32 len = joint->m_vtxLen;
+        for (u32 i = 0; i != len; i++) {
             Vec2f vtx = joint->m_vtxDatas[(u16)(*line + index)].m_pos;
-            if (130.0f < vtx.m_y) {
+            if (vtx.m_y > 130.0f) {
                 m_vtxIndex = index;
                 m_collPoint[0] = vtx.m_x;
                 m_collPoint[1] = 43.0f;
-                Vec2f next = joint->m_vtxDatas[(u16)(*line + index + 1)].m_pos;
+                Vec2f next = joint->m_vtxDatas[(u16)(*line + (index + 1))].m_pos;
                 m_collPoint[2] = next.m_x;
                 m_collPoint[3] = 43.0f;
                 break;
@@ -409,19 +411,20 @@ void grMetalgearWall::updateCollision(float deltaFrame) {
             float reach;
             float reachNext;
             if (m_state == 5) {
-                reach = metalgearClamp((getMotionFrame(0) - 150.0f) / (m_frameCount - 150.0f), 0.0f, 1.0f);
-                reachNext = metalgearClamp((getMotionFrame(0) - 150.0f) / ((m_frameCount - 150.0f) - 60.0f), 0.0f, 1.0f);
+                float t = (getMotionFrame(0) - 150.0f) / (m_frameCount - 150.0f);
+                reach = metalgearClamp(t, 0.0f, 1.0f);
+                float u = (getMotionFrame(0) - 150.0f) / ((m_frameCount - 150.0f) - 60.0f);
+                reachNext = metalgearClamp(u, 0.0f, 1.0f);
             } else {
                 reach = 1.0f;
                 reachNext = reach;
             }
-            int base = *line + m_vtxIndex;
-            grCollData::VtxData* vtxA = &m_joint->m_vtxDatas[(u16)base];
-            grCollData::VtxData* vtxB = &m_joint->m_vtxDatas[(u16)(base + 1)];
+            vtxA = &m_joint->m_vtxDatas[(u16)(*line + m_vtxIndex)];
+            vtxB = &m_joint->m_vtxDatas[(u16)(*line + (m_vtxIndex + 1))];
             float sine;
             float cosine;
-            if (m_type != 1) {
-                if (m_type == 0) {
+            switch (m_type) {
+            case 0: {
                     nw4r::math::SinCosFIdx(&sine, &cosine, (180.0f - reach * 90.0f) * 0.7111111f);
                     if (m_rotZWork != NULL) {
                         *m_rotZWork = 180.0f - reach * 90.0f;
@@ -436,7 +439,11 @@ void grMetalgearWall::updateCollision(float deltaFrame) {
                     vtxA->m_pos.m_y = m_collPoint[1] + sine * 200.0f;
                     vtxB->m_pos.m_x = m_collPoint[2] + cosine * 200.0f;
                     vtxB->m_pos.m_y = m_collPoint[3] + sine * 200.0f;
-                } else if (m_type < 3) {
+                    break;
+                }
+            case 1:
+                break;
+            case 2: {
                     nw4r::math::SinCosFIdx(&sine, &cosine, (reach * 90.0f) * 0.7111111f);
                     if (m_rotZWork != NULL) {
                         *m_rotZWork = reach * 90.0f;
@@ -451,7 +458,8 @@ void grMetalgearWall::updateCollision(float deltaFrame) {
                     vtxA->m_pos.m_y = m_collPoint[1] + sine * 200.0f;
                     vtxB->m_pos.m_x = m_collPoint[2] + cosine * 200.0f;
                     vtxB->m_pos.m_y = m_collPoint[3] + sine * 200.0f;
-                }
+                break;
+            }
             }
         }
     }

@@ -24,10 +24,12 @@ muWifiCntWndTask::muWifiCntWndTask()
     unk54 = 0;
 }
 
-// TODO(wave10): 90%, the original stores the vtable pointer before it loads the group pointer.
 muWifiCntWndTask::~muWifiCntWndTask() {
-    if (unk54 != NULL) {
-        unk54->Destroy();
+    // unk54 and unk58 behave as one array of models; only the first is destroyed here
+    for (int j = 0; j < 1; j++) {
+        if ((&unk54)[j] != NULL) {
+            (&unk54)[j]->Destroy();
+        }
     }
     for (int i = 0; i < 5; i++) {
         if (unk40[i] != NULL) {

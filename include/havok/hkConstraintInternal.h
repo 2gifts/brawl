@@ -7,8 +7,7 @@
 // (memberwise copy by size); names are not recovered (hkEntity::getConstraint reads the constraint at 0x00).
 struct hkConstraintInternal {
     u32 m_unk00;   // 0x00
-    u32 m_unk04;   // 0x04
-    u32 m_unk08;   // 0x08
+    u32 m_unk04[2]; // 0x04
     u32 m_unk0C;   // 0x0C
     u16 m_unk10;   // 0x10
     u8 m_unk12;    // 0x12

@@ -192,7 +192,14 @@ grMadein::grMadein(const char* taskName) : grSeqYakumono(taskName) {
     setPos(0.0f, 0.0f, 0.0f);
     setRot(0.0f, 0.0f, 0.0f);
     setScale(1.0f, 1.0f, 1.0f);
-    m_flags = 0;
+    m_300_7 = 0;
+    m_hasAttack = 0;
+    m_hasHitPoint = 0;
+    m_isHit = 0;
+    m_hitEnemy = 0;
+    m_hitWall = 0;
+    m_isLandedOn = 0;
+    m_useLandCheck = 0;
     m_stageHitData = NULL;
     m_304 = 0.0f;
     m_attackPower = 10;
