@@ -385,7 +385,7 @@ void* utArchiveManager::getPublicAddress(u32 paramArcId, const char* nodeName, u
     return nullptr;
 }
 
-void utArchiveManager::resolveReference(u32 paramArcId, u32 emCommonArcId, u32 p3, u32 p4, u32 p5, u32 p6) {
+void utArchiveManager::resolveReference(u32 paramArcId, u32 emCommonArcId, u32 p3, u32 p4, u32 p5, u32 p6) const {
     int size = 0;
     utRelocate relocate(static_cast<u8*>(getData(paramArcId, Data_Type_Misc, p3, &size, p5, -1)), size);
     int commonSize = 0;
@@ -393,7 +393,7 @@ void utArchiveManager::resolveReference(u32 paramArcId, u32 emCommonArcId, u32 p
     relocate.resolveReference(&common);
 }
 
-void utArchiveManager::resolveReferenceExternalData(u8* data, u32 size, u32 resourceId, u32 fileIndex, u32 groupID) {
+void utArchiveManager::resolveReferenceExternalData(u8* data, u32 size, u32 resourceId, u32 fileIndex, u32 groupID) const {
     utRelocate relocate(data, size);
     int externalSize = 0;
     utRelocate external(static_cast<u8*>(getData(resourceId, Data_Type_Misc, fileIndex, &externalSize, groupID, -1)),

@@ -1,9 +1,11 @@
 // MATCH-ONLY: built without FT_MODULE_BUILDER (configure.py): the module-builder header layouts change the inlined soKineticEnergy destructors here.
 // MATCH-ONLY: native final-move updates call the scalar Vec2 assignment.
 #define MT_VEC2F_ASSIGN_NOINLINE
-// BYTES: the energy reset expands soKineticEnergyNormal's five-vector constructor (and the base one) inline, which the
-// header does only under this switch.
+// BYTES: inline the base constructor and use this unit's normal energy constructor and assignment below.
 #define FT_KINETIC_STOP_IMPLEMENTATION
+#define WN_KINETIC_NORMAL_EXTERN
+// BYTES: the destructor of the base energy is a call here (the temporary energy of the reset stays on the stack).
+#define SO_KINETIC_ENERGY_DTOR_EXTERN
 #include <wn/sonic/wn_sonic_super_sonic_kinetic_transactor.h>
 #include <wn/wn_kinetic_transactor.h>
 #include <so/so_module_accesser.h>
@@ -11,24 +13,45 @@
 #include <so/controller/so_controller_impl.h>
 #include <math.h>
 
+// BYTES: constructing the five vectors in place lets MWCC form the temporary's address at destruction.
+inline soKineticEnergyNormal::soKineticEnergyNormal(const Vec2f& speed, const Vec2f& accel, const Vec2f& target,
+                                                   const Vec2f& brake, const Vec2f& limit, bool unk30, bool friction)
+    : soKineticEnergy(false), m_speed(speed), m_accel(accel), m_speedTarget(target), m_brake(brake), m_speedLimit(limit) {
+    m_unk30 = unk30;
+    m_considerGroundFriction = friction;
+    m_unk32 = true;
+}
+
+// MATCH-ONLY: as in so_kinetic_energy_normal.h, the assignment copies each vector as two words.
+inline soKineticEnergyNormal& soKineticEnergyNormal::operator=(const soKineticEnergyNormal& other) {
+    soKineticEnergy::operator=(other);
+    Vec2f::copy(m_speed, other.m_speed);
+    Vec2f::copy(m_accel, other.m_accel);
+    Vec2f::copy(m_speedTarget, other.m_speedTarget);
+    Vec2f::copy(m_brake, other.m_brake);
+    Vec2f::copy(m_speedLimit, other.m_speedLimit);
+    m_unk30 = other.m_unk30;
+    m_considerGroundFriction = other.m_considerGroundFriction;
+    m_unk32 = other.m_unk32;
+    return *this;
+}
+
 // The original family owns these finite-value and near-zero helpers.
 // HYPOTHESIS: public spelling is map-derived; behavior is proved by both callers.
-#pragma dont_inline on
-bool mtIsNormal(float value) {
+inline bool mtIsNormal(float value) __attribute__((never_inline)) {
     union { float value; u32 bits; } data;
     data.value = value;
     bool result = true;
     if (((data.bits >> 23) & 0xff) == 0xff) result = false;
     return result;
 }
-bool mtIsZero(float value) {
+inline bool mtIsZero(float value) __attribute__((never_inline)) {
     bool result = false;
     double magnitude = __fabs(value);
     value = magnitude;
     if (value < 0.00001f) result = true;
     return result;
 }
-#pragma dont_inline reset
 
 // HYPOTHESIS: the transactor reaches each energy of its instance pools through an overload selected by an empty
 // soIntToType<pool level> tag; the value-initialized one-byte tag temporary is the zero byte stored before each lookup
@@ -38,6 +61,15 @@ static inline soKineticEnergyNormal* getEnergy(wnSonicSuperSonicNormalEnergyPool
 }
 static inline wnKineticEnergyGravity* getEnergy(wnSonicSuperSonicKineticPools* pools, const soIntToType<1>&) {
     return pools->getSub().getInstanceAt(0);
+}
+
+static inline void setFinalMoveSpeedLimit(soKineticEnergyNormal* normalEnergy, soModuleAccesser* acc) {
+    Vec2f speedLimit(soValueAccesser::getConstantFloat(acc, 0xfa1, 0), soValueAccesser::getConstantFloat(acc, 0xfa3, 0));
+    normalEnergy->m_speedLimit = speedLimit;
+}
+static inline void setFinalMoveSpeedTarget(soKineticEnergyNormal* normalEnergy, soModuleAccesser* acc) {
+    Vec2f speedTarget(soValueAccesser::getConstantFloat(acc, 0xfa1, 0), soValueAccesser::getConstantFloat(acc, 0xfa3, 0));
+    normalEnergy->m_speedTarget = speedTarget;
 }
 
 // Kinetic 0x20 initializes the Final Move energy; 0x21 adds the vertical
@@ -66,13 +98,10 @@ void wnSonicSuperSonicKineticTransactor::changeKinetic(
 // Move mode, then reset the normal energy's targets from the article parameters.
 void wnSonicSuperSonicKineticTransactor::changeKineticFinalMoveCommon(
     wnSonicSuperSonicKineticPools* pools, soModuleAccesser* acc) {
-    soKineticEnergy::AttributeFlag mainEnergy(soKineticEnergy::ATTRIBUTE_MASK_MAIN);
-    Vec2f previousSpeed = acc->getKineticModule().getSumSpeed(mainEnergy);
+    Vec2f previousSpeed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN));
     acc->getKineticModule().unableEnergyAll();
 
     soKineticEnergyNormal* normalEnergy = getEnergy(pools, soIntToType<0>());
-    // TODO(match): 82.75%; the original reloads the new energy from its stack copy for the assignment, ours forwards
-    // the vector words in registers, and its getSumSpeed result takes a different stack slot.
     *normalEnergy = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
                                           Vec2f(-1.0f, -1.0f), false, false);
 
@@ -81,14 +110,9 @@ void wnSonicSuperSonicKineticTransactor::changeKineticFinalMoveCommon(
         normalEnergy->m_speed = previousSpeed;
     }
 
-    float speedLimitY = soValueAccesser::getConstantFloat(acc, 0xfa3, 0);
-    float speedLimitX = soValueAccesser::getConstantFloat(acc, 0xfa1, 0);
-    Vec2f speedLimit(speedLimitX, speedLimitY);
-    normalEnergy->m_speedLimit = speedLimit;
-    float speedTargetY = soValueAccesser::getConstantFloat(acc, 0xfa3, 0);
-    float speedTargetX = soValueAccesser::getConstantFloat(acc, 0xfa1, 0);
-    Vec2f speedTarget(speedTargetX, speedTargetY);
-    normalEnergy->m_speedTarget = speedTarget;
+    setFinalMoveSpeedLimit(normalEnergy, acc);
+    setFinalMoveSpeedTarget(normalEnergy, acc);
+    normalEnergy->enable();
 }
 
 // The aerial sub-mode keeps the common normal energy and enables vertical
@@ -109,33 +133,35 @@ void wnSonicSuperSonicKineticTransactor::updateEnergy(soKineticEnergyNormal* ene
     else
         energy->updateEnergy(acc);
 }
+static inline bool isNormalVec(const Vec2f& v) {
+    bool result = mtIsNormal(v.m_x);
+    if (result) result = mtIsNormal(v.m_y);
+    return result;
+}
+static inline bool isZeroVec(const Vec2f& v) {
+    bool result = false;
+    if (mtIsZero(v.m_x) && mtIsZero(v.m_y)) result = true;
+    return result;
+}
+static inline bool isMoving(soKineticEnergyNormal* energy) {
+    return isNormalVec(energy->getSpeed()) == true && isZeroVec(energy->getSpeed()) == false;
+}
 void wnSonicSuperSonicKineticTransactor::updateEnergyFinalMoveCommon(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
     float stickX = acc->getControllerModule().getStickX();
     float stickY = acc->getControllerModule().getStickY();
+    float magnitude;
     float brake = 0.0f;
-    {
-        Vec2f speed = energy->getSpeed();
-        bool finite = false;
-        if (mtIsNormal(speed.m_x)) finite = mtIsNormal(speed.m_y) == true;
-        if (finite) {
-            Vec2f speed = energy->getSpeed();
-            bool zero = false;
-            if (mtIsZero(speed.m_x) && mtIsZero(speed.m_y)) zero = true;
-            if (!zero) {
-                Vec2f speed = energy->getSpeed();
-                float factor = soValueAccesser::getConstantFloat(acc, 0xfa5, 0);
-                brake = speed.length() * factor;
-            }
-        }
+    if (isNormalVec(energy->getSpeed()) == true && isZeroVec(energy->getSpeed()) == false) {
+        brake = energy->getSpeed().length() * soValueAccesser::getConstantFloat(acc, 0xfa5, 0);
     }
     Vec2f braking(0.0f, 0.0f);
     Vec2f target(-1.0f, -1.0f);
     Vec2f acceleration(0.0f, 0.0f);
     Vec2f retainedSpeed = energy->getSpeed();
     float priorLength = energy->getSpeed().length();
-    double absoluteX = __fabs(stickX);
-    float magnitudeX = absoluteX;
-    if (magnitudeX < soValueAccesser::getConstantFloat(acc, 0xfa4, 0)) {
+    double absolute = __fabs(stickX);
+    magnitude = absolute;
+    if (magnitude < soValueAccesser::getConstantFloat(acc, 0xfa4, 0)) {
         braking.m_x = brake;
         target.m_x = 0.0f;
     } else {
@@ -144,9 +170,9 @@ void wnSonicSuperSonicKineticTransactor::updateEnergyFinalMoveCommon(soKineticEn
     if (acc->getKineticModule().getKineticType() == 0x20 && stickY < soValueAccesser::getConstantFloat(acc, 0xfa4, 0)) {
         retainedSpeed.m_y = 0.0f;
     } else {
-        double absoluteY = __fabs(stickY);
-        float magnitudeY = absoluteY;
-        if (magnitudeY < soValueAccesser::getConstantFloat(acc, 0xfa4, 0)) {
+        absolute = __fabs(stickY);
+        magnitude = absolute;
+        if (magnitude < soValueAccesser::getConstantFloat(acc, 0xfa4, 0)) {
             braking.m_y = brake;
             target.m_y = 0.0f;
         } else {
@@ -164,9 +190,7 @@ void wnSonicSuperSonicKineticTransactor::updateEnergyFinalMoveCommon(soKineticEn
     if (energy->isEnable() == true && !energy->isSuspend()) energy->updateEnergy(acc);
     bool stop = false;
     if (energy->getSpeed().length() < priorLength) {
-        Vec2f updated = energy->getSpeed();
-        float cutoff = soValueAccesser::getConstantFloat(acc, 0xfa6, 0);
-        if (updated.length() < cutoff) stop = true;
+        if (energy->getSpeed().length() < soValueAccesser::getConstantFloat(acc, 0xfa6, 0)) stop = true;
     }
     if (stop) energy->m_speed = Vec2f(0.0f, 0.0f);
 }

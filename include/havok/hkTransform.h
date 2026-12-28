@@ -29,6 +29,10 @@ struct hkTransform {
 
     // Out-of-line copy (a bare blr) in hkPoweredChainData.o.
     const hkRotation& getRotation() const { return m_rotation; }
+#ifdef HK_TRANSFORM_NONCONST_GETROTATION
+    // The non-const overload (out-of-line copy at 0x8031351C); opt-in so other units keep calling the const one.
+    hkRotation& getRotation() { return m_rotation; }
+#endif
     // Column i of the rotation (out-of-line copy in hkSimpleContactConstraintInfo.o).
     const hkVector4& getColumn(int i) const { return (&m_rotation.m_col0)[i]; }
     // The identity transform in .data (out-of-line copy in hkSimpleContactConstraintInfo.o).

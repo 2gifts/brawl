@@ -22,6 +22,7 @@ public:
     virtual ~ftPokeZenigameExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
+        ftExtendParamAccesserEx<3999, 40, 23999, 5>::setup(extData);
         for (s32 i = 0; i < NumVariations; i++) {
             m_floats[i][0] = (const float*)(group1(extData) + 0x4);
             m_floats[i][1] = (const float*)(group1(extData) + 0x8);

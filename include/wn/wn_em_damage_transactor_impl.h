@@ -26,15 +26,15 @@ public:
     virtual bool isSlip(soModuleAccesser* moduleAccesser, float slipChance);
     virtual bool isSleepStatus(soModuleAccesser* moduleAccesser);
     virtual bool isParalyzeDamage(soModuleAccesser* moduleAccesser);
-    virtual void addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage);
-    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
+    virtual void addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage);
+    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
     virtual void setFlagDownDamage3(soModuleAccesser* moduleAccesser, bool flag);
     virtual bool isCheckGroundDamage(soModuleAccesser* moduleAccesser);
     virtual void onGroundDamageAfter(soModuleAccesser* moduleAccesser);
-    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level);
-    virtual bool onDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk);
+    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level);
+    virtual bool onDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk);
 #ifndef SO_DAMAGE_TRANSACTOR_ACTOR_INLINE_TAIL
     // Without the inline actor tail (so/damage/so_damage_transactor_actor.h) the weak copy is declared here.
     virtual bool isSpeedDamage(soModuleAccesser* moduleAccesser) { return true; }

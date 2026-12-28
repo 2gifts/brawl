@@ -1708,22 +1708,23 @@ void ftEntryManager::setSwap(bool isStart, int entryId1, int entryId2, bool unk,
     ftHeartSwapInfo infos[2] = { 0 };
     infos[0].set(entryId1, entry1);
     infos[1].set(entryId2, entry2);
+    ftHeartSwapInfo* other;
     for (u32 i = 0; i < 2; i++) {
-        ftHeartSwapInfo& other = infos[i == 0];
+        other = &infos[i == 0];
         ftEntry* entry = getEntity(infos[i].m_entryId);
-        entry->m_owner->setHitPointMax(other.m_hitPointMax);
-        entry->m_owner->setDamage(other.m_damage, false);
-        entry->m_input->setType(other.m_inputType);
-        entry->m_input->setCpuType(other.m_cpuType);
-        entry->m_input->setCpuRank(other.m_cpuRank);
+        entry->m_owner->setHitPointMax(other->m_hitPointMax);
+        entry->m_owner->setDamage(other->m_damage, false);
+        entry->m_input->setType(other->m_inputType);
+        entry->m_input->setCpuType(other->m_cpuType);
+        entry->m_input->setCpuRank(other->m_cpuRank);
         if (isStart == true) {
-            getActiveFighter(entry)->setHeartSwap(other.m_entryId, -1, unk);
-            entry->setTeam(other.m_team, other.m_playerNo, false);
-            fn_27_124830(entry->m_input, other.m_contNo);
-            entry->m_heartSwapEntryId = other.m_entryId;
+            getActiveFighter(entry)->setHeartSwap(other->m_entryId, -1, unk);
+            entry->setTeam(other->m_team, other->m_playerNo, false);
+            fn_27_124830(entry->m_input, other->m_contNo);
+            entry->m_heartSwapEntryId = other->m_entryId;
         } else {
             entry->m_heartSwapEntryId = -1;
-            getActiveFighter(entry)->setHeartSwap(-1, other.m_entryId, unk);
+            getActiveFighter(entry)->setHeartSwap(-1, other->m_entryId, unk);
             entry->setTeam(infos[i].m_team, infos[i].m_playerNo, true);
             fn_27_124830(entry->m_input, infos[i].m_contNo);
         }

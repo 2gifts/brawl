@@ -1,3 +1,6 @@
+// The observer base declares its int handler here, the one soDamageModuleImpl overrides.
+#define WN_ARTICLE_ANIMCMD_INT
+#define SO_DAMAGE_MODULE_PRIVATE_NULL_BASE // the base list of soDamageModule has soNullable only
 #include <so/damage/so_damage_module_actor.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
@@ -20,35 +23,6 @@ void soDamageModuleActor::toDamageFlyRollStatus(float angle, float speed) {
     getTransactor()->setupDamageFlyRollStatus(angle, speed, m_moduleAccesser, &m_damageLog);
 }
 
-bool soDamageModuleActor::isCheckGroundDamage() {
-    return getTransactor()->isCheckGroundDamage(m_moduleAccesser);
-}
-
-void soDamageModuleActor::clearDamageLog() {
-    m_damageLog.m_reaction = 0.0f;
-    m_damageLog.m_level = soDamage::Level_FlyRoll;
-    m_damageLog.m_height = -1;
-    m_damageLog.m_speed = Vec2f(0.0f, 0.0f);
-    m_damageLog.m_angle = 0.0f;
-    m_damageLog.m_lr = 1.0f;
-    m_damageLog.m_frame = 0.0f;
-    m_damageLog.m_hitStopFrame = 0;
-    m_damageLog.m_attribute = (soCollisionAttackData::Attribute)0;
-    m_damageLog.m_damageAdd = 0.0f;
-    m_damageLog.m_attackerTaskId = -1;
-    m_damageLog.m_attackerTeamNo = -1;
-    m_damageLog.m_hitStopDelay = 1.0f;
-    m_damageLog.m_isDamageAir = false;
-    m_damageLog.m_unk26 = false;
-    m_damageLog.m_isCollisionAbsolute = false;
-    m_damageLog.m_isMeteor = false;
-    m_damageLog.m_isAttackDirect = false;
-    m_damageLog.m_isVector365 = false;
-}
-
-soDamageLog* soDamageModuleActor::getDamageLog() {
-    return &m_damageLog;
-}
 
 #include <so/so_value_accesser.h>
 // TODO: clean up, give variables real names
@@ -126,7 +100,7 @@ struct Object : Base {
     unsigned int value;
 };
 
-extern "C" void fn_27_615E0(Object* self, unsigned int arg1, unsigned int arg2) {
+extern "C" void preProcessCheckDamage__19soDamageModuleActorFv(Object* self, unsigned int arg1, unsigned int arg2) {
     Receiver* receiver = self->getReceiver();
     receiver->invoke(self->value, arg1, arg2);
 }
@@ -227,7 +201,7 @@ public:
     u8 flags;            // 0x101
 };
 
-extern "C" void fn_27_61654(Self* self) {
+extern "C" void onDamage__19soDamageModuleActorFUl(Self* self) {
     void* temp = self->obj1->slot1();
     self->flags = self->flags & ~0x20;
     Obj3* result = self->slot39();
@@ -322,7 +296,7 @@ struct Main : Base {
     u8 flags;
 };
 
-extern "C" s32 fn_27_616D8(Main* self) {
+extern "C" s32 onGroundDamage__19soDamageModuleActorFUl(Main* self) {
     s32 count = self->inner->getCount();
     self->flags |= 0x20;
     s32 result = self->getHandler()->start(self->field3C, count, self->sub);
@@ -330,6 +304,33 @@ extern "C" s32 fn_27_616D8(Main* self) {
     return result;
 }
 }
+
+bool soDamageModuleActor::isCheckGroundDamage() {
+    return getTransactor()->isCheckGroundDamage(m_moduleAccesser);
+}
+
+void soDamageModuleActor::clearDamageLog() {
+    m_damageLog.m_reaction = 0.0f;
+    m_damageLog.m_level = soDamage::Level_FlyRoll;
+    m_damageLog.m_height = -1;
+    m_damageLog.m_speed = Vec2f(0.0f, 0.0f);
+    m_damageLog.m_angle = 0.0f;
+    m_damageLog.m_lr = 1.0f;
+    m_damageLog.m_frame = 0.0f;
+    m_damageLog.m_hitStopFrame = 0;
+    m_damageLog.m_attribute = (soCollisionAttackData::Attribute)0;
+    m_damageLog.m_damageAdd = 0.0f;
+    m_damageLog.m_attackerTaskId = -1;
+    m_damageLog.m_attackerTeamNo = -1;
+    m_damageLog.m_hitStopDelay = 1.0f;
+    m_damageLog.m_isDamageAir = false;
+    m_damageLog.m_unk26 = false;
+    m_damageLog.m_isCollisionAbsolute = false;
+    m_damageLog.m_isMeteor = false;
+    m_damageLog.m_isAttackDirect = false;
+    m_damageLog.m_isVector365 = false;
+}
+
 
 // TODO: clean up, give variables real names
 namespace jj_61860 {
@@ -413,7 +414,7 @@ struct Object : Base {
     unsigned int value;
 };
 
-extern "C" void fn_27_61860(Object* object, unsigned int a,
+extern "C" void getReactionSub__19soDamageModuleActorFP21soCollisionAttackDataUli(Object* object, unsigned int a,
                             unsigned int b, unsigned int c) {
     object->getTarget()->invoke(object->value, a, b, c);
 }
@@ -454,24 +455,26 @@ public:
     virtual void slot24();
     virtual void slot25();
     virtual float getReactionSub(soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
-    virtual float getReactionMul(soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getReactionMul(soModuleAccesser* moduleAccesser, const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
 };
 
 } // namespace
 
-float soDamageModuleActor::getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) {
+// BYTES: a const member that takes the attack data as const: only then are the attribute words read ahead of the
+// register saves (the compiler moves loads through pointers to const past the stores).
+float soDamageModuleActor::getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const {
     float mul = 1.0f;
     if (attackData->m_attribute == m_reactionMulAttribute0) {
         mul *= m_reactionMul0;
     } else if (attackData->m_attribute == m_reactionMulAttribute1) {
         mul *= m_reactionMul1;
     }
-    soDamageTransactorReactionView* transactor = reinterpret_cast<soDamageTransactorReactionView*>(getTransactor());
+    // HYPOTHESIS: getTransactor() is not const in the map's name, so the const is cast away here.
+    soDamageTransactorReactionView* transactor =
+        reinterpret_cast<soDamageTransactorReactionView*>(const_cast<soDamageModuleActor*>(this)->getTransactor());
     mul *= transactor->getReactionMul(m_moduleAccesser, attackData, damageIndex, hitIndex);
     return mul;
 }
-
-// TODO(wave10): getReactionMul (fn_27_618DC) needs the transactor's real 4-argument signature in so_damage_transactor_actor.h (landing).
 
 // TODO: clean up, give variables real names
 namespace jj_619B0 {
@@ -557,7 +560,7 @@ struct Object : ObjectBase {
     void* value;
 };
 
-extern "C" void fn_27_619B0(Object* self, int argument) {
+extern "C" void getWeightReactionMul__19soDamageModuleActorFP21soCollisionAttackData(Object* self, int argument) {
     Module* module = self->getModule();
     module->invoke(self->value, argument);
 }
@@ -566,16 +569,14 @@ extern "C" void fn_27_619B0(Object* self, int argument) {
 // TODO: clean up, give variables real names
 namespace jj_61A0C {
 extern "C" {
-extern const float lbl_27_rodata_8B4;
 float getWeightReactionMul__18soDamageTransactorFP16soModuleAccesser() {
-    return lbl_27_rodata_8B4;
+    return 1.0f;
 }
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_61A18 {
-extern const float lbl_27_rodata_8B4;
 
 struct Interface {
     virtual void unused0();
@@ -660,8 +661,8 @@ struct Object : ObjectPrefix {
     int value;
 };
 
-extern "C" float fn_27_61A18(Object* self, int a, int b, int c) {
-    float result = lbl_27_rodata_8B4;
+extern "C" float getDamageMul__19soDamageModuleActorFv(Object* self, int a, int b, int c) {
+    float result = 1.0f;
     Interface* interface = self->getInterface();
     result *= interface->invoke(self->value, a, b, c);
     return result;
@@ -670,7 +671,6 @@ extern "C" float fn_27_61A18(Object* self, int a, int b, int c) {
 
 // TODO: clean up, give variables real names
 namespace jj_61AB4 {
-extern const float lbl_27_rodata_8B0;
 
 struct Elem {
     char pad[0xC];
@@ -718,10 +718,10 @@ public:
     Arr* arr;
 };
 
-extern "C" int fn_27_61AB4(Owner* self) {
+extern "C" int isCatchCut__19soDamageModuleActorFv(Owner* self) {
     for (int i = 0; i < self->arr->size(); i++) {
         Elem* e = self->arr->at(i);
-        if (e->m_f >= lbl_27_rodata_8B0) {
+        if (e->m_f >= 0.0f) {
             if (self->check(e) == 0)
                 return 1;
         }
@@ -734,7 +734,6 @@ extern "C" int fn_27_61AB4(Owner* self) {
 namespace jj_61B78 {
 typedef float f32;
 typedef int s32;
-extern const float lbl_27_rodata_8B0;
 
 struct Item {
     char pad0[4];
@@ -786,8 +785,8 @@ struct Outer {
     Sub* sub;
 };
 
-extern "C" f32 fn_27_61B78(Outer* self) {
-    f32 sum = lbl_27_rodata_8B0;
+extern "C" f32 getCaptureDamage__19soDamageModuleActorFv(Outer* self) {
+    f32 sum = 0.0f;
     for (int i = 0; i < self->sub->size(); i++) {
         Item* it = self->sub->get(i);
         Ret* r = self->x->z->q->f13(0);
@@ -802,7 +801,6 @@ extern "C" f32 fn_27_61B78(Outer* self) {
 // TODO: clean up, give variables real names
 namespace jj_61C48 {
 
-extern const float lbl_27_rodata_8B0;
 
 struct Item {
     char pad0[0x4];
@@ -862,10 +860,10 @@ struct Outer {
     ItemList* list;
 };
 
-extern "C" int fn_27_61C48(Outer* self) {
+extern "C" int isCaptureCut__19soDamageModuleActorFv(Outer* self) {
     for (int i = 0; i < self->list->size(); i++) {
         Item* it = self->list->get(i);
-        if (it->fc >= lbl_27_rodata_8B0) {
+        if (it->fc >= 0.0f) {
             if ((it->u6c & 0x1F) == 7) {
                 return 1;
             }
@@ -887,7 +885,6 @@ extern "C" int fn_27_61C48(Outer* self) {
 // TODO: clean up, give variables real names
 namespace jj_61D74 {
 
-extern const float lbl_27_rodata_8B0;
 
 struct Item {
     char pad0[0x4];
@@ -959,11 +956,11 @@ struct Outer {
     ItemList* list;
 };
 
-extern "C" int fn_27_61D74(Outer* self, u8* arg1) {
+extern "C" int isCaptureCut__19soDamageModuleActorFPv(Outer* self, u8* arg1) {
     *arg1 = 0;
     for (int i = 0; i < self->list->deactivate__18soDamageModuleImplFv(); i++) {
         Item* it = self->list->__dt__19soDamageModuleActorFv(i);
-        if (it->fc >= lbl_27_rodata_8B0) {
+        if (it->fc >= 0.0f) {
             if ((it->u6c & 0x1F) == 7) {
                 return 1;
             }
@@ -986,3 +983,6 @@ extern "C" int fn_27_61D74(Outer* self, u8* arg1) {
 }
 }
 
+soDamageLog* soDamageModuleActor::getDamageLog() {
+    return &m_damageLog;
+}

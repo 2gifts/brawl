@@ -479,6 +479,7 @@ void StrmPlayer::Update() {
     }
 
     if (mVoice != NULL) {
+        f32 zero = 0.0f; // BYTES: unused; 0.0f sits ahead of 1.0f in .sdata2
         f32 volume = 1.0f;
         volume *= GetVolume();
 

@@ -12,6 +12,7 @@
 class gfHomeMenu : public gfTriggerCallback, public gfReturnStatusCallback {
 public:
     gfHomeMenu();
+    ~gfHomeMenu();
     bool setBan(u32 p1, u32 p2);
     void kill();
     void start();

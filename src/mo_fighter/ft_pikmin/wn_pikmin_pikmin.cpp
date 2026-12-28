@@ -1,4 +1,5 @@
 #define IP_INPUT_BUTTON_RAW
+#define SO_VISIBILITY_WHOLE_BOOL
 #define IP_NULL_STICK_ZERO_FIELDS
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
@@ -230,7 +231,7 @@ wnAnimCmdModuleSubBuilder<wnPikminAnimCmdModuleSubBuildConfig>::wnAnimCmdModuleS
     m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)), m_unit4(acc),
     m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
-void wnPikminPikmin::activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
+void wnPikminPikmin::activate(int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, float lr, int initStatus,
                               float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale) {
     wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, variation, 0, *pos, lr, team, 0, 2,
                         0x80, 0, 0x35F, 0);
@@ -1165,7 +1166,7 @@ void wnPikminPikmin::setJostlePriority(int priority) {
     m_moduleAccesser->getJostleModule().unk44(priority);
 }
 
-void wnPikminPikmin::setVisible(u8 visible) {
+void wnPikminPikmin::setVisible(bool visible) {
     m_moduleAccesser->getVisibilityModule().setWhole(visible);
 }
 

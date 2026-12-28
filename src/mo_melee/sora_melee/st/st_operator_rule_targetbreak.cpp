@@ -13,9 +13,7 @@ stOperatorRuleTargetBreak::stOperatorRuleTargetBreak() : stOperatorRuleMelee(0) 
 
 stOperatorRuleTargetBreak::~stOperatorRuleTargetBreak() { }
 
-// TODO: clean up - placeholder names. stOperatorRuleMelee::notifyEventStartStage and calcScore (sora_melee), gmLotSeal
-// (main) and the text "collection[%d] add Kind %d Variation %d\n" that the units of the module share.
-extern "C" void fn_27_2498DC(stOperatorRuleMelee* rule);
+// HYPOTHESIS: gmLotSeal, from the map.
 extern "C" u16 fn_80051844(u8 kind);
 extern const char lbl_27_data_4D330[];
 
@@ -27,7 +25,7 @@ inline void stOperatorRuleTargetBreak::addEntryPlayer(int player) {
 }
 
 void stOperatorRuleTargetBreak::notifyEventStartStage() {
-    fn_27_2498DC(this);
+    stOperatorRuleMelee::notifyEventStartStage();
     m_entryNum = 0;
     m_entryPlayers[0] = 0;
     m_entryPlayers[1] = 0;

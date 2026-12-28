@@ -47,7 +47,7 @@ class soArticle : public soNullable, public soEventPresenter<soArticleEventObser
     virtual bool isSyncOwnerStatus() = 0;
     virtual void setSyncOwnerStatus(bool) = 0;
     virtual void setLogAttackInfo(soLogAttackInfo* logAttackInfo);
-    virtual soLogAttackInfo getLogAttackInfo();
+    virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void updateLogAttackInfo();
     virtual void intrudeLogAttackInfo();
     virtual float getActiveGlobalFrame();

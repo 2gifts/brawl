@@ -40,7 +40,7 @@ bool soDamageUtilActor::checkDamageMeteor(soModuleAccesser* moduleAccesser, int 
     return false;
 }
 
-float soDamageUtilActor::getDamageAngle(soModuleAccesser* moduleAccesser, double reaction, double lr, int attackVector,
+float soDamageUtilActor::getDamageAngle(soModuleAccesser* moduleAccesser, double reaction, int attackVector, double lr,
                                         Vec2f* __restrict speed) {
     Vec2f attackSpeed = *speed;
     soSituationModule* situationModule = &moduleAccesser->getSituationModule();

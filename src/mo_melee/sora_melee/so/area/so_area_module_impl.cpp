@@ -555,7 +555,7 @@ void soAreaModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationK
     }
 }
 
-void soAreaModuleImpl::reciveEvent(gfArea* area, gfArea* other) {
+void soAreaModuleImpl::reciveEvent(gfArea* area, const gfArea* other) {
     int capacity = m_areaContactLogArray->capacity();
     int size = m_areaContactLogArray->size();
     if (size < capacity) {

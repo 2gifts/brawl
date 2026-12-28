@@ -52,10 +52,10 @@ public:
     void setBossDeathDisp(int index);
     void setBossMoveDispFlag(bool flag);
     bool addStockSmb();
-    // HYPOTHESIS: parameter and return types (stAdventure2::entryLocalData passes a slot value and true, and removes
+    // HYPOTHESIS: parameter types (stAdventure2::entryLocalData passes a slot value and true, and removes
     // stock until 0x3E comes back).
-    void addStock(int value, bool flag);
-    int removeStock(int arg1, int arg2);
+    bool addStock(int kind, bool flag);
+    int removeStock(int arg, bool flag);
     bool addCorps();
     bool removeCorps();
     // HYPOTHESIS: bool parameters (callers pass a keep-manager flag and a comparison result).
@@ -86,11 +86,16 @@ public:
     u32 unk3C;                          // 0x3C
     void* unk40;                        // 0x40
     nw4r::g3d::ScnGroup* m_group;       // 0x44
-    u8 unk48_80 : 1;                    // 0x48
-    u8 unk48_40 : 1;
-    u8 unk48_20 : 1;
-    u8 unk48_10 : 1;
-    u8 : 4;
+    union {
+        u8 unk48;
+        struct {
+            u8 unk48_80 : 1;                    // 0x48
+            u8 unk48_40 : 1;
+            u8 unk48_20 : 1;
+            u8 unk48_10 : 1;
+            u8 : 4;
+        };
+    };
     u8 unk49[3];
     s32 unk4C;                          // 0x4C
     u32 unk50;                          // 0x50

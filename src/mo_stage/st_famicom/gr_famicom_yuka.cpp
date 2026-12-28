@@ -261,16 +261,6 @@ void grFamicomYuka::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
     }
 }
 
-bool grFamicomYuka::isValidResTex() {
-    bool result;
-    if (m_resFile.ptr() != NULL && m_resFile.HasResTex()) {
-        result = true;
-    } else {
-        result = false;
-    }
-    return result;
-}
-
 // Writes one vertex of a block: the corners 0 - 7 are the corners of the box of the block (the first four are at the top,
 // the other four are lower by the height), the corner 8 is a point on the front of the block.
 void grFamicomYuka::drawProcYuka(float width, float height, Vec3f* pos0, Vec3f* pos1, int corner) {

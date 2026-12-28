@@ -241,7 +241,7 @@ void CameraController::clearDisablePlayerNo(int playerNo)
     }
 }
 
-void CameraController::startZoomIn(cmSubject* subject, u16 frame, const Vec2f& rotation, const Vec2f& targetRotation, float zoom, float distance)
+void CameraController::startZoomIn(cmSubject* subject, u16 frame, float zoom, const Vec2f& rotation, const Vec2f& targetRotation, float distance)
 {
     cmTechController* controller = static_cast<cmTechController*>(lbl_805A0278[0]->m_techController);
     controller->start(subject, frame, rotation, targetRotation, zoom, distance);
@@ -670,7 +670,7 @@ void* create__14cmAIControllerFv();
 void* __ct__25cmFighterTargetControllerFv(void*);
 void* __ct__21cmAdventureControllerFv(void*);
 void* __ct__25cmAdventureFreeControllerFv(void*);
-void* fn_800A6AD4(void*);
+void* __ct__17cmPhotoControllerFv(void*);
 void* __ct__19cmMenuPadControllerFv(void*);
 void* __ct__21cmMenuFixedControllerFv(void*);
 void* __ct__20cmFigDisp1ControllerFv(void*);
@@ -802,7 +802,7 @@ extern "C" gfTask* __ct__16CameraControllerFv(gfTask* self) {
     PTR(0x64) = p;
     *(void**)PTR(0x64) = gfCameraManager::getManager();
     p = operator new(0x104, Heaps::System);
-    if (p) p = fn_800A6AD4(p);
+    if (p) p = __ct__17cmPhotoControllerFv(p);
     PTR(0x68) = p;
     *(void**)PTR(0x68) = gfCameraManager::getManager();
     p = operator new(0x28, Heaps::System);

@@ -20,13 +20,13 @@ public:
     virtual bool isSlip(soModuleAccesser*, float);
     virtual bool isSleepStatus(soModuleAccesser*);
     virtual bool isParalyzeDamage(soModuleAccesser*);
-    virtual void addSleepTime(soModuleAccesser*, soDamage*, soDamageLog*);
-    virtual void onFlowerDamage(soModuleAccesser*, soDamage*);
-    virtual void onParalyzeDamage(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void addSleepTime(soModuleAccesser*, const soDamage*, soDamageLog*);
+    virtual void onFlowerDamage(soModuleAccesser*, const soDamage*);
+    virtual void onParalyzeDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
     virtual void setFlagDownDamage3(soModuleAccesser*, bool);
     virtual bool isCheckGroundDamage(soModuleAccesser*);
     virtual void onGroundDamageAfter(soModuleAccesser*);
-    virtual bool onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int);
+    virtual bool onCompositionDamageSpeed(soModuleAccesser*, const soDamage*, Vec2f*, int);
     // The follower's own slot ahead of the damage-stop callback (name from the link map).
     // HYPOTHESIS: the parameter list; the body only returns false.
     virtual bool onHealDamage(soModuleAccesser*) { return false; }

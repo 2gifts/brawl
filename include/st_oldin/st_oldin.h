@@ -163,8 +163,13 @@ public:
     virtual void createObj();
     virtual bool loading();
     virtual void update(float deltaFrame);
+    // BYTES: the packed word avoids the weak nw4r Color destructor that a Color temporary would add (see st_mansion.h).
+    virtual GXColor getFinalTechniqColor() {
+        u32 packed = 0x14000496;
+        return *reinterpret_cast<GXColor*>(&packed);
+    }
+    // BYTES: declared after getFinalTechniqColor: the weak copies come out in reverse declaration order.
     virtual bool isBamperVector() { return true; }
-    virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
 
     void LordBullboStart(const Matrix* matrix, bool full);
     void LordBullboUpdate(float deltaFrame);

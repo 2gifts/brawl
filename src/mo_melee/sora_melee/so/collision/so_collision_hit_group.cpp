@@ -9,19 +9,10 @@
 // stores the pose, re-initialises the logs and updates every part.
 void soCollisionUpdateGroupSituation(soCollision* collision, float posX, float posY, u32 groupIndex, u8 situation);
 
-// HYPOTHESIS: the larger of the whole-group status and the global status (fn_27_428E0 below is the same body).
-static inline int soCollisionHitGroupTotalStatus(soCollisionHitGroup* group) {
-    int total = 0;
-    int whole = group->m_whole;
-    if (whole > total) {
-        total = whole;
-    }
-    int global = group->m_global;
-    if (global > total) {
-        total = global;
-    }
-    return total;
-}
+// The total status of a group is the larger of its whole-group status and its global status.
+// BYTES: the two functions that compute it (fn_27_4238C, fn_27_428E0) loop over the two adjacent words; the compiler
+// unrolls the loop and keeps the first compare against the zero in a register. A straight-line form, or the loop in
+// an inline helper, folds that compare to cmpwi.
 
 soCollisionHitGroup::soCollisionHitGroup() {
     m_index = -1;
@@ -304,7 +295,13 @@ extern "C" bool fn_27_4238C(soCollisionHitGroup* group, soCollision* collision, 
     group->m_situationKind = situationKind;
     group->m_lr = lr;
     if (group->m_index != -1) {
-        int status = soCollisionHitGroupTotalStatus(group);
+        int status = 0;
+        int* statuses = &group->m_whole;
+        for (int j = 0; j < 2; j++) {
+            if (statuses[j] > status) {
+                status = statuses[j];
+            }
+        }
         collision->initLog(group->m_index);
         if (status != 3) {
             soCollision::Situation situation = soCollision::getSituation(group->m_situationKind);
@@ -407,7 +404,14 @@ int soCollisionHitGroup::getPartStatus(soArray<soCollisionHitPart>* parts, u32 i
 
 // HYPOTHESIS: name (the linker map leaves it unnamed); soCollisionHitModuleImpl::getTotalStatus returns it.
 extern "C" int fn_27_428E0(soCollisionHitGroup* group) {
-    return soCollisionHitGroupTotalStatus(group);
+    int total = 0;
+    int* status = &group->m_whole;
+    for (int i = 0; i < 2; i++) {
+        if (status[i] > total) {
+            total = status[i];
+        }
+    }
+    return total;
 }
 
 void soCollisionHitGroup::setMultiSituation(SituationKind situation) {

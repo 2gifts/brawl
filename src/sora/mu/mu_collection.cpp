@@ -1515,12 +1515,12 @@ struct Stuct1 {
 
 extern "C" {
 
-int fn_800390C8(void*);
+int isDropReady__14gfCollectionIOCFv(void*);
 
 // TODO: clean up, give variables real names
 int fn_800C39D8(const Stuct1* p) {
     int result = 0;
-    if (p->flag == 0 && fn_800390C8(p->resource)) {
+    if (p->flag == 0 && isDropReady__14gfCollectionIOCFv(p->resource)) {
         result = 1;
     }
     return result;

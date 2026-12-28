@@ -79,9 +79,12 @@ static stOldinParam sParam = {900.0f, 600.0f, 1200.0f, 0.6666667f, 180.0f, {5.0f
         }                                                   \
     }
 
+// The class info creates the stage itself, so nothing in this module calls create(): keep it from being stripped.
+#pragma force_active on
 stOldin* stOldin::create() {
     return new (Heaps::StageInstance) stOldin;
 }
+#pragma force_active reset
 
 stOldin::stOldin()
     : stMelee("stOldin", Stages::Oldin), m_lordSeq(), m_kingMtx(true), m_lordMtx(true),
@@ -1399,18 +1402,4 @@ void stOldin::setLRHang(bool hang) {
             }
         }
     }
-}
-
-grOldin* grOldin::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grOldin* ground = new (Heaps::StageInstance) grOldin(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->m_heapType = Heaps::StageInstance;
-        ground->makeCalcuCallback(1, Heaps::StageInstance);
-        ground->setCalcuCallbackRoot(7);
-    }
-    return ground;
-}
-
-grOldin::~grOldin() {
 }

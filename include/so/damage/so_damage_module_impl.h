@@ -176,7 +176,7 @@ public:
     virtual bool isCheckGroundDamage();
     virtual bool onGroundDamage(u32 damageIndex);
     virtual float getReactionSub(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
-    virtual float getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const;
     virtual float getWeightReactionMul(soCollisionAttackData* attackData);
     virtual float getDamageMul();
     virtual void reqDamageEffect();

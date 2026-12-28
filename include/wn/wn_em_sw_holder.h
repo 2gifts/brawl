@@ -47,7 +47,7 @@ public:
     virtual float getActiveGlobalFrame();
     virtual void intrudeLogAttackInfo();
     virtual void updateLogAttackInfo();
-    virtual soLogAttackInfo getLogAttackInfo();
+    virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void setLogAttackInfo(soLogAttackInfo*);
     virtual u32 getFounderTaskId();
     virtual int getOwnerDeactiveTreatType();

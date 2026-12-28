@@ -1,49 +1,107 @@
-// TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
-#define FT_PARAM_ACCESSER_TYPED_DTOR // BYTES: the empty parameter-accesser base destructor is out of line here.
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
-#define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
+#define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define WN_KINETIC_GRAVITY_DTOR_NEVER_INLINE_DIDDY_BARREL_HOLDER // BYTES: the unit owns the weak gravity destructor, which the PK Flash and PK Fire teardown call out of line (wn/wn_kinetic_energy_gravity.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_NESS_ARTICLE_POOLS
-#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: the module's copy of soKineticEnergyNormal::getRotation writes three float zeros
-#define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the article sound builder destructor expands the empty generator teardown
+#define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_NO_REFLECTOR_INSTANTIATION
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+#define MT_VEC3F_FROM_ARRAY_CTOR_NOINLINE // BYTES: the absorber handler copies the position of the collision log through this constructor
 #define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE // BYTES: soKineticEnergy::getSpeed3f and the articles call this constructor
+// PK Thunder's pool of bolts under the original template names (wn/wn_article_pool_lazy.h): this unit owns its holder teardown.
 #define WN_NESS_PK_THUNDER_LAZY_POOLS
-#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
 #define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
-#define SO_CONTROLLER_LINK_REF_INLINE_DTOR
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftNessArticleKindInfo
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: so/so_kinetic_energy_normal.h
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
 #include <math.h>
+#include <so/so_null.h>
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
-#include <ft/ft_class_info_impl.h>
-#include <ft/ft_reflector_group.h>
 #include <ft/ness/ft_ness_builder.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
+#include <ft/ness/ft_ness_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <ft/ness/ft_ness_transactor.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/ft_reflector_group.h>
 #include <ft/ft_owner.h>
+#include <ft/ft_util.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <ft/builder/ft_builder_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <wn/wn_article_pool.h>
 #include <wn/wn_lasso_status_view.h>
 #include <mt/mt_prng.h>
 #include <so/so_slow.h>
 #include <cm/cm_camera_controller.h>
-#include <ft/ness/ft_ness_extend_param_accesser.h>
 
-#define FT_NO_REFLECTOR_INSTANTIATION
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftNessBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
-#pragma dont_inline on
-template soCollisionShieldModuleBuilder<ftNessCollisionReflectorBaseModuleBuildConfig>::soCollisionShieldModuleBuilder(soModuleAccesser*, int, gfTask::Category);
-template soCollisionShieldModuleBuilder<ftNessCollisionAbsorberModuleBuildConfig>::soCollisionShieldModuleBuilder(soModuleAccesser*, int, gfTask::Category);
-#pragma dont_inline off
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// PK Thunder's controller teardown inlines this destructor.
+inline soControllerModuleLinkRef::~soControllerModuleLinkRef() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftNessNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftNessArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftNessExtendParamAccesser g_ftNessExtendParamAccesser;
 
@@ -64,6 +122,33 @@ extern soStatusUniqProcess g_ftNessStatusUniqProcessSpecialLwHold;
 extern soStatusUniqProcess g_ftStatusUniqProcessAttackAirInheritJumpAerialMotion;
 extern soStatusUniqProcess g_ftStatusUniqProcessEscapeAirInheritJumpAerialMotion;
 extern soStatusUniqProcess g_ftNessStatusUniqProcessSpecialLw;
+
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Articles borrow the owner's kind record and heap while their constructors run.
+// The data lookup receives a separate snapshot of the owner's fighter kind.
+struct ftNessArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftNessArticleKind() {
+        kind = 0;
+        subKind = Fighter_Ness;
+    }
+};
+
+// Keep explicit holder bodies where the pool calls them out of line.
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKFlash, const wnNessPKFlashData, 0, ftNessArticleKind, getWeaponData121)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKFire, const wnNessPKFireData, 1, ftNessArticleKind, getWeaponData122)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKThunder, const wnNessPKThunderData, 2, ftNessArticleKind, getWeaponData123)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKStarStorm, const wnNessPKStarStormData, 3, ftNessArticleKind, getWeaponData125)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessYoyo, const wnNessYoyoData, 4, ftNessArticleKind, getWeaponData126)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessYoyoHead, const wnNessYoyoHeadData, 5, ftNessArticleKind, getWeaponData127)
 
 ftNess::ftNess(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -143,347 +228,8 @@ void ftNess::processUpdate() {
     unk4AE24 = 0;
 }
 
-// FIXME: Test code present only to emit the shared builder functions; delete once ftNess is done
-void testBuilder() {
-    soInsideEventManageModuleBuilder<ftNessInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
-    soResourceIdAccesserImpl idAccImpl(0, 1, 2);
-}
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
-u8 fn_101_92E8(u8* p) { return *(u8*)(p + 0x4); }
-void fn_101_B58C() {}
-int fn_101_CC78() { return 0; }
-void fn_101_CE18() {}
-void fn_101_D0C8() {}
-void fn_101_D0CC() {}
-void fn_101_D0D0() {}
-void fn_101_D0D4() {}
-int fn_101_D0D8() { return 0; }
-void fn_101_D11C() {}
-void fn_101_D120() {}
-void fn_101_D124() {}
-void fn_101_D128() {}
-int fn_101_D144() { return 0; }
-void fn_101_D14C() {}
-int fn_101_D15C() { return 0; }
-int fn_101_D164() { return 0; }
-u8* fn_101_D240(u8* p) { return p + 0x458; }
-u8* fn_101_D248(u8* p) { return p + 0x3C8; }
-u8* fn_101_D250(u8* p) { return p + 0x8; }
-int fn_101_D2E8(u8* p) { return *(int*)(p + 0x20); }
-int fn_101_D3C4(u8* p) { return *(int*)(p + 0x18); }
-int fn_101_D45C(u8* p) { return *(int*)(p + 0x10); }
-u8* fn_101_EE84(u8* p) { return p + 0x4A874; }
-u8* fn_101_EEA4(u8* p) { return p + 0x4A8B0; }
-u8* fn_101_EEB0(u8* p) { return p + 0x4AD68; }
-void fn_101_FE20() {}
-void fn_101_FF08(u8* p) { *(u8*)(p + 0x31) = 0; }
-void fn_101_FF14(u8* p) { *(u8*)(p + 0x31) = 1; }
-int fn_101_10660() { return 0; }
-int fn_101_10748() { return 0; }
-int fn_101_10830() { return 0; }
-int fn_101_10918() { return 0; }
-int fn_101_10A00() { return 0; }
-int fn_101_10AE8() { return 0; }
-int fn_101_10BD0() { return 0; }
-int fn_101_10CB8() { return 0; }
-
-}
-
-// Placeholders for weak inline methods of library classes (their names exist in sora_melee, so the REL copies cannot be renamed): the shim calls the inline method.
-extern "C" {
-
-bool fn_101_D364(const soGeneralWorkSimple* p, u32 a0, u32 a1) { return p->soGeneralWorkSimple::isFlag(a0, a1); }
-void fn_101_D380(soGeneralWorkSimple* p, u32 a0, u32 a1) { p->soGeneralWorkSimple::offFlag(a0, a1); }
-void fn_101_D398(soGeneralWorkSimple* p, u32 a0) { p->soGeneralWorkSimple::clearFlag(a0); }
-void fn_101_D3AC(soGeneralWorkSimple* p, u32 a0, u32 a1) { p->soGeneralWorkSimple::onFlag(a0, a1); }
-void fn_101_D3F4(soGeneralWorkSimple* p, float a0, u32 a1) { p->soGeneralWorkSimple::mulFloatWork(a0, a1); }
-void fn_101_D40C(soGeneralWorkSimple* p, float a0, u32 a1) { p->soGeneralWorkSimple::subFloatWork(a0, a1); }
-void fn_101_D424(soGeneralWorkSimple* p, float a0, u32 a1) { p->soGeneralWorkSimple::addFloatWork(a0, a1); }
-void fn_101_D43C(soGeneralWorkSimple* p, float a0, u32 a1) { p->soGeneralWorkSimple::setFloatWork(a0, a1); }
-float fn_101_D44C(const soGeneralWorkSimple* p, u32 a0) { return p->soGeneralWorkSimple::getFloatWork(a0); }
-void fn_101_D464(soGeneralWorkSimple* p, u32 a0) { p->soGeneralWorkSimple::decIntWork(a0); }
-void fn_101_D47C(soGeneralWorkSimple* p, u32 a0) { p->soGeneralWorkSimple::incIntWork(a0); }
-void fn_101_D494(soGeneralWorkSimple* p, s32 a0, u32 a1) { p->soGeneralWorkSimple::divIntWork(a0, a1); }
-void fn_101_D4B4(soGeneralWorkSimple* p, s32 a0, u32 a1) { p->soGeneralWorkSimple::mulIntWork(a0, a1); }
-void fn_101_D4CC(soGeneralWorkSimple* p, s32 a0, u32 a1) { p->soGeneralWorkSimple::subIntWork(a0, a1); }
-void fn_101_D4E4(soGeneralWorkSimple* p, s32 a0, u32 a1) { p->soGeneralWorkSimple::addIntWork(a0, a1); }
-void fn_101_D4FC(soGeneralWorkSimple* p, s32 a0, u32 a1) { p->soGeneralWorkSimple::setIntWork(a0, a1); }
-Vec2f fn_101_FF38(soKineticEnergyNormal* p) { return p->soKineticEnergyNormal::getSpeed(); }
-
-}
-
-// Small helpers of this unit (map names in parentheses). The native callers reach them with a call.
-#pragma dont_inline on
-extern "C" {
-
-// (ftness__ABS_f_): __fabsf on float
-float fn_101_CA34(float x) { return __fabsf(x); }
-// (Vec3f____ct) copy constructor, out of line in the original
-Vec3f* fn_101_BD60(Vec3f* p, const Vec3f* src) {
-    p->m_x = src->m_x;
-    p->m_y = src->m_y;
-    p->m_z = src->m_z;
-    return p;
-}
-
-}
-#pragma dont_inline off
-
-// Fighter event thunks: adjust `this` back to the Fighter base, then tail-call the Fighter method.
-extern "C" {
-void fn_101_10EDC(u8* self, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) { ((Fighter*)(self - 0x54))->Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4); }
-void fn_101_10EE4(u8* self, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x64))->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser); }
-bool fn_101_10EEC(u8* self) { return ((Fighter*)(self - 0xA0))->Fighter::notifyEventCollisionReflectorCheck(); }
-bool fn_101_10EFC(u8* self) { return ((Fighter*)(self - 0xAC))->Fighter::notifyEventCollisionAbsorberCheck(); }
-void fn_101_10EF4(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xA0))->Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-void fn_101_10F04(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xAC))->Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-} // extern "C"
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-void* fn_101_2078(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_3F84(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_4324(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_4784(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_4A6C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_4AAC(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_5D14(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_5D54(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_101_5D94(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-} // extern "C"
-#pragma dont_inline on
-soParamAccesser::~soParamAccesser() { }
-soTeam::~soTeam() { }
-soResourceIdAccesser::~soResourceIdAccesser() { }
-#pragma dont_inline off
-ftKineticEnergyController::~ftKineticEnergyController() { }
-
-// ---- the article holders --------------------------------------------------------------------------------------------
-// Articles borrow the owner's kind record and heap while their constructors run.
-// The data lookup receives a separate snapshot of the owner's fighter kind.
-#include <ft/builder/ft_builder_article.h>
-
-struct ftNessArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftNessArticleKind() {
-        kind = 0;
-        subKind = Fighter_Ness;
-    }
-};
-
-// Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKFlash, const wnNessPKFlashData, 0, ftNessArticleKind, getWeaponData121)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKFire, const wnNessPKFireData, 1, ftNessArticleKind, getWeaponData122)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKThunder, const wnNessPKThunderData, 2, ftNessArticleKind, getWeaponData123)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessPKStarStorm, const wnNessPKStarStormData, 3, ftNessArticleKind, getWeaponData125)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessYoyo, const wnNessYoyoData, 4, ftNessArticleKind, getWeaponData126)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnNessYoyoHead, const wnNessYoyoHeadData, 5, ftNessArticleKind, getWeaponData127)
-
-// ---- the articles of Ness and their mediator ------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnNessPKFlash>::~wnArticleHolder();
-template wnArticleHolder<wnNessPKFire>::~wnArticleHolder();
-template wnArticleHolder<wnNessPKThunder>::~wnArticleHolder();
-template wnArticleHolder<wnNessPKStarStorm>::~wnArticleHolder();
-template wnArticleHolder<wnNessYoyo>::~wnArticleHolder();
-template wnArticleHolder<wnNessYoyoHead>::~wnArticleHolder();
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftNessArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftNessArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftNessArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftNessArticleMediator::~ftNessArticleMediator() { }
-#pragma dont_inline off
-soArticleMediator::~soArticleMediator() { }
-
-s32 ftNessArticleMediator::getMediateNum() { return 6; }
-void ftNessArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-// ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 PK Flash, 1 PK Fire, 2 PK Thunder, 3 PK Starstorm, 4 Yo-Yo, 5 Yo-Yo head (the rest are unused).
-
-#define FT_NESS_POOL_FLASH_BASE static_cast<wnArticlePool<wnNessPKFlash, 1, ftNessFirePool>&>(m_pools)
-#define FT_NESS_POOL_FLASH FT_NESS_POOL_FLASH_BASE.getSub()
-#define FT_NESS_POOL_FIRE_BASE static_cast<wnArticlePool<wnNessPKFire, 2, ftNessThunderPool>&>(m_pools)
-#define FT_NESS_POOL_FIRE FT_NESS_POOL_FIRE_BASE.getSub()
-#define FT_NESS_POOL_THUNDER_BASE static_cast<wnArticlePool<wnNessPKThunder, 2, ftNessStarStormPool>&>(m_pools)
-#define FT_NESS_POOL_THUNDER FT_NESS_POOL_THUNDER_BASE.getSub()
-#define FT_NESS_POOL_STAR_STORM_BASE static_cast<wnArticlePool<wnNessPKStarStorm, 16, ftNessYoyoPool>&>(m_pools)
-#define FT_NESS_POOL_STAR_STORM FT_NESS_POOL_STAR_STORM_BASE.getSub()
-#define FT_NESS_POOL_YOYO_BASE static_cast<wnArticlePool<wnNessYoyo, 1, ftNessYoyoHeadPool>&>(m_pools)
-#define FT_NESS_POOL_YOYO FT_NESS_POOL_YOYO_BASE.getSub()
-#define FT_NESS_POOL_YOYO_HEAD_BASE static_cast<wnArticlePool<wnNessYoyoHead, 1, soInstancePoolRoot>&>(m_pools)
-#define FT_NESS_POOL_YOYO_HEAD FT_NESS_POOL_YOYO_HEAD_BASE.getSub()
-
-#define FT_NESS_UNUSED_SLOTS(value) \
-    WN_ARTICLE_UNUSED_SLOT(6, value) \
-    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
-    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
-    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
-    WN_ARTICLE_UNUSED_SLOT(16, value)
-
-template <class W> struct ftNessArticleActivator;
-template <> struct ftNessArticleActivator<wnNessPKFlash> {
-    static bool activate(wnNessPKFlash* weapon, soModuleAccesser* acc) {
-        return ftNessTransactor::getInstance()->activeArticle1(weapon, acc);
-    }
-};
-template <> struct ftNessArticleActivator<wnNessPKFire> {
-    static bool activate(wnNessPKFire* weapon, soModuleAccesser* acc) { return ftNess::activeArticle(weapon, acc); }
-};
-template <> struct ftNessArticleActivator<wnNessPKThunder> {
-    static bool activate(wnNessPKThunder* weapon, soModuleAccesser* acc) { return ftNess::activeArticle1(weapon, acc); }
-};
-template <> struct ftNessArticleActivator<wnNessPKStarStorm> {
-    static bool activate(wnNessPKStarStorm* weapon, soModuleAccesser* acc) { return ftNess::activeArticle2(weapon, acc); }
-};
-template <> struct ftNessArticleActivator<wnNessYoyo> {
-    static bool activate(wnNessYoyo* weapon, soModuleAccesser* acc) { return ftNess::activeArticle3(weapon, acc); }
-};
-template <> struct ftNessArticleActivator<wnNessYoyoHead> {
-    static bool activate(wnNessYoyoHead* weapon, soModuleAccesser* acc) { return ftNess::activeArticle4(weapon, acc); }
-};
-
-void ftNessArticleMediator::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnNessPKFlash* weapon = FT_NESS_POOL_FLASH.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnNessPKFire* weapon = FT_NESS_POOL_FIRE.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnNessPKThunder* weapon = FT_NESS_POOL_THUNDER.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 16; ++i) {
-        wnNessPKStarStorm* weapon = FT_NESS_POOL_STAR_STORM.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnNessYoyo* weapon = FT_NESS_POOL_YOYO.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnNessYoyoHead* weapon = FT_NESS_POOL_YOYO_HEAD.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 ftNessArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerateMaxNum(16, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 5: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    FT_NESS_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftNessActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftNessArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnNessPKFlash, 1, ftNessFirePool>, ftNessActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnNessPKFire, 2, ftNessThunderPool>, ftNessActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnNessPKThunder, 2, ftNessStarStormPool>, ftNessActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<wnArticlePool<wnNessPKStarStorm, 16, ftNessYoyoPool>, ftNessActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotActiveNum<wnArticlePool<wnNessYoyo, 1, ftNessYoyoHeadPool>, ftNessActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 5: return wnArticleSlotActiveNum<wnArticlePool<wnNessYoyoHead, 1, soInstancePoolRoot>, ftNessActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_NESS_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftNessArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessPKFlash, 1, ftNessFirePool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessPKFire, 2, ftNessThunderPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessPKThunder, 2, ftNessStarStormPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessPKStarStorm, 16, ftNessYoyoPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessYoyo, 1, ftNessYoyoHeadPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 5: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessYoyoHead, 1, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_NESS_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-soArticle* ftNessArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKFlash> >(static_cast<wnArticlePool<wnNessPKFlash, 1, ftNessFirePool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKFire> >(static_cast<wnArticlePool<wnNessPKFire, 2, ftNessThunderPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKThunder> >(static_cast<wnArticlePool<wnNessPKThunder, 2, ftNessStarStormPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKStarStorm> >(static_cast<wnArticlePool<wnNessPKStarStorm, 16, ftNessYoyoPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessYoyo> >(static_cast<wnArticlePool<wnNessYoyo, 1, ftNessYoyoHeadPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 5: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessYoyoHead> >(static_cast<wnArticlePool<wnNessYoyoHead, 1, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_NESS_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-// Shooting only type-checks the article; the unused slots accept anything.
-template <int S, int L>
-inline bool ftNessShootSlot0(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-        return ftNessTransactor::getInstance()->shootArticle1(&dynamic_cast<wnNessPKFlash&>(*article), acc);
-}
-
-bool ftNessArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return ftNessShootSlot0(acc, article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotShoot<wnNessPKFire>(article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnNessPKThunder>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotShoot<wnNessPKStarStorm>(article, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotShoot<wnNessYoyo>(article, WN_ARTICLE_SLOT_TAGS);
-    case 5: return wnArticleSlotShoot<wnNessYoyoHead>(article, WN_ARTICLE_SLOT_TAGS);
-    FT_NESS_UNUSED_SLOTS(true)
-    default: return false;
-    }
-}
-
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftNessTransactor* ftNessTransactor::getInstance() {
-    static ftNessTransactor instance;
-    return &instance;
-}
-#pragma pool_data reset
+// The absolute-value helper the other Ness units also call (placeholder name: they declare it extern "C").
+extern "C" float fn_101_CA34(float x) __attribute__((never_inline));
 
 // ---- fighter events ---------------------------------------------------------------------------------------------------
 // HYPOTHESIS: work variables (names from how the statuses use them): flag 0x1200003d, floats 0x11000015 and 0x11000016, int
@@ -548,8 +294,6 @@ void ftNess::toDead(Dead::Reason deadReason) {
 // PSI Magnet (shared with Lucas): a hit that lands in the absorber is turned into healing (stored in the work module for the absorber check) and
 // the effect of the hit flows towards the fighter. HYPOTHESIS: the log position is the hit position; the table behind
 // the the instance data +0x88 holds the heal scale (+0x14) and its cap (+0x18).
-extern "C" Vec3f* fn_101_BD60(Vec3f* p, const Vec3f* src);
-
 void ftNess::notifyEventCollisionAbsorber(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
     if (groupIndex == 0) {
         soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
@@ -575,9 +319,7 @@ void ftNess::notifyEventCollisionAbsorber(soCollisionAttackModule* attackModule,
         Vec3fAdd(&pos, &pos, &node);
         Vec3f delta;
         Vec3f rot;
-        Vec3f hitCopy;
-        Vec3f effectPos;
-        Vec3fSub(&delta, &pos, fn_101_BD60(&hitCopy, &collisionLog->m_pos));
+        Vec3fSub(&delta, &pos, &Vec3f(&collisionLog->m_pos.m_x));
         float angle = atan2f(delta.m_y, delta.m_x);
         rot.m_x = 0.0f;
         rot.m_y = 0.0f;
@@ -591,7 +333,7 @@ void ftNess::notifyEventCollisionAbsorber(soCollisionAttackModule* attackModule,
         }
         float scale = length / 10.0f;
         soEffectModule& effect = moduleAccesser->getEffectModule();
-        effect.req((EfID)0x7a, fn_101_BD60(&effectPos, &collisionLog->m_pos), &rot, scale, 0, -1);
+        effect.req((EfID)0x7a, &Vec3f(&collisionLog->m_pos.m_x), &rot, scale, 0, -1);
     }
     Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
 }
@@ -705,6 +447,22 @@ void ftNess::notifyEventChangeStatus(int statusKind, int prevStatusKind, const s
 
 // ---- the activators of the articles ---------------------------------------------------------------------------------
 
+// PK Flash starts through the transactor.
+// BYTES: a plain static function ahead of the transactor's accessor: it is inlined into the article mediator and dropped,
+// and its use is what makes the compiler write the inline accessor here instead of after the mediator.
+static bool ftNessActivatePKFlash(wnNessPKFlash* weapon, soModuleAccesser* acc) {
+    return ftNessTransactor::getInstance()->activeArticle1(weapon, acc);
+}
+
+// BYTES: inline, so the static is a weak object at the end of .bss, after the null array's (link order); the function
+// addresses the guard, the object and the destructor registration separately instead of from one pooled BSS base.
+#pragma pool_data off
+inline ftNessTransactor* ftNessTransactor::getInstance() {
+    static ftNessTransactor instance;
+    return &instance;
+}
+#pragma pool_data reset
+
 // PK Fire: leaves from the hand with the speed and the angle of the fighter data (one pair in the air, one on the ground).
 // HYPOTHESIS: the floats behind data+0x80 are, in order, air angle / air speed / ground angle / ground speed / hand offset.
 bool ftNess::activeArticle(wnNessPKFire* weapon, soModuleAccesser* acc) {
@@ -737,7 +495,7 @@ bool ftNess::activeArticle(wnNessPKFire* weapon, soModuleAccesser* acc) {
 }
 
 // PK Thunder: the head leaves from the hand and is linked to the fighter.
-bool ftNess::activeArticle1(wnNessPKThunder* weapon, soModuleAccesser* acc) {
+bool ftNess::activeArticle(wnNessPKThunder* weapon, soModuleAccesser* acc) {
     s32 taskId;
     Fighter* founder = &dynamic_cast<Fighter&>(*acc->m_stageObject);
     Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x2a, false);
@@ -770,9 +528,7 @@ struct ftNessStarStormParam {
     s32 centerChance;
 };
 
-extern "C" float fn_101_CA34(float x);
-
-bool ftNess::activeArticle2(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
+bool ftNess::activeArticle(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
     s32 taskId;
     soWorkManageModule& work = acc->getWorkManageModule();
     Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
@@ -836,7 +592,11 @@ bool ftNess::activeArticle2(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
 }
 
 // Yo-Yo: the string is started with the resource id of the fighter; it is not shown while the fighter is in status 0x2d.
-bool ftNess::activeArticle3(wnNessYoyo* weapon, soModuleAccesser* acc) {
+extern "C" float fn_101_CA34(float x) {
+    return __fabsf(x);
+}
+
+bool ftNess::activeArticle(wnNessYoyo* weapon, soModuleAccesser* acc) {
     Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
     s32 taskId;
     bool flag = true;
@@ -850,7 +610,7 @@ bool ftNess::activeArticle3(wnNessYoyo* weapon, soModuleAccesser* acc) {
 }
 
 // Yo-Yo head: leaves from the hand node, facing the way of the fighter (mirrored in status 0x2d).
-bool ftNess::activeArticle4(wnNessYoyoHead* weapon, soModuleAccesser* acc) {
+bool ftNess::activeArticle(wnNessYoyoHead* weapon, soModuleAccesser* acc) {
     Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
     s32 taskId;
     bool flag = true;
@@ -866,20 +626,122 @@ bool ftNess::activeArticle4(wnNessYoyoHead* weapon, soModuleAccesser* acc) {
     return true;
 }
 
-// The holders and sub pools of the article pools (soKindInfoGeneric<0, 10>); the mediator destroys them out of line.
-#pragma dont_inline on
-template wnInstanceHolder<wnNessPKFire, soKindInfoGeneric<0, 10>, soIntToType<1> >::~wnInstanceHolder();
-#pragma dont_inline off
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 PK Flash, 1 PK Fire, 2 PK Thunder, 3 PK Starstorm, 4 Yo-Yo, 5 Yo-Yo head (the rest are unused).
 
-// ftManager::setParamPattern selects the shared parameter-table variation.
-extern int g_soValueVariation;
-#pragma dont_inline on
-int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-#pragma dont_inline off
+#define FT_NESS_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(6, value) \
+    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
+    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
+    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
+    WN_ARTICLE_UNUSED_SLOT(16, value)
 
-void operator delete(void*);
-// The weak controller builder destructor of the articles that read their owner's controller (PK Thunder).
-template <typename T>
-soControllerModuleBuilder<wnControllerModuleBuildConfig<T, 0, 0> >::~soControllerModuleBuilder() { }
-template soControllerModuleBuilder<wnControllerModuleBuildConfig<soControllerModuleLinkRef, 0, 0> >::~soControllerModuleBuilder();
+template <class W> struct ftNessArticleActivator;
+template <> struct ftNessArticleActivator<wnNessPKFlash> {
+    static bool activate(wnNessPKFlash* weapon, soModuleAccesser* acc) {
+        return ftNessActivatePKFlash(weapon, acc);
+    }
+};
+template <> struct ftNessArticleActivator<wnNessPKFire> {
+    static bool activate(wnNessPKFire* weapon, soModuleAccesser* acc) { return ftNess::activeArticle(weapon, acc); }
+};
+template <> struct ftNessArticleActivator<wnNessPKThunder> {
+    static bool activate(wnNessPKThunder* weapon, soModuleAccesser* acc) { return ftNess::activeArticle(weapon, acc); }
+};
+template <> struct ftNessArticleActivator<wnNessPKStarStorm> {
+    static bool activate(wnNessPKStarStorm* weapon, soModuleAccesser* acc) { return ftNess::activeArticle(weapon, acc); }
+};
+template <> struct ftNessArticleActivator<wnNessYoyo> {
+    static bool activate(wnNessYoyo* weapon, soModuleAccesser* acc) { return ftNess::activeArticle(weapon, acc); }
+};
+template <> struct ftNessArticleActivator<wnNessYoyoHead> {
+    static bool activate(wnNessYoyoHead* weapon, soModuleAccesser* acc) { return ftNess::activeArticle(weapon, acc); }
+};
 
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKFlash> >(static_cast<ftNessFlashLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKFire> >(static_cast<ftNessFireLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKThunder> >(static_cast<ftNessThunderLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessPKStarStorm> >(static_cast<ftNessStarStormLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessYoyo> >(static_cast<ftNessYoyoLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 5: return wnArticleSlotGenerate<ftNessArticleActivator<wnNessYoyoHead> >(static_cast<ftNessYoyoHeadLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_NESS_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftNessFlashLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftNessFireLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftNessThunderLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftNessStarStormLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return isGeneratableSlot<ftNessYoyoLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 5: return isGeneratableSlot<ftNessYoyoHeadLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_NESS_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftNessFlashLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftNessFireLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftNessThunderLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftNessStarStormLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return getActiveNumSlot<ftNessYoyoLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 5: return getActiveNumSlot<ftNessYoyoHeadLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_NESS_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerateMaxNum(16, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 5: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    FT_NESS_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+// Shooting only type-checks the articles, except PK Flash, which the transactor shoots.
+template <int S, int L>
+inline bool ftNessShootSlot0(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
+    return ftNessTransactor::getInstance()->shootArticle1(&dynamic_cast<wnNessPKFlash&>(*article), acc);
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return ftNessShootSlot0(acc, article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return shootSlot<wnNessPKFire>(article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnNessPKThunder>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return shootSlot<wnNessPKStarStorm>(article, WN_ARTICLE_SLOT_TAGS);
+    case 4: return shootSlot<wnNessYoyo>(article, WN_ARTICLE_SLOT_TAGS);
+    case 5: return shootSlot<wnNessYoyoHead>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_NESS_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 6; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftNessArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

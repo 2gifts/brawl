@@ -79,8 +79,8 @@ sora/gf/gf_application.cpp:
 	.text       start:0x800167C4 end:0x80017A38
 	.ctors      start:0x804064E8 end:0x804064EC
 	.data       start:0x804209D0 end:0x80420A00
-	.bss        start:0x80494890 end:0x804948A0
-	.sdata      start:0x8059C4AC end:0x8059C4B0
+	.bss        start:0x80494890 end:0x804948C0
+	.sdata      start:0x8059C490 end:0x8059C4B0
 	.sbss       start:0x8059FFA4 end:0x8059FFB8
 	.sdata2     start:0x805A13C0 end:0x805A13F8
 
@@ -291,7 +291,7 @@ sora/gf/gf_homemenu.cpp:
 	.rodata     start:0x80406910 end:0x80406920
 	.data       start:0x804231E0 end:0x80423398
 	.bss        start:0x804953D0 end:0x804976D8
-	.sbss       start:0x805A0090 end:0x805A00A0
+	.sbss       start:0x805A0090 end:0x805A0098
 	.sdata2     start:0x805A1670 end:0x805A16E8
 
 sora/gf/gf_crypto_aes.cpp:
@@ -302,6 +302,7 @@ sora/gf/gf_crypto_aes.cpp:
 gf_video.cpp:
 	.text       start:0x800381E8 end:0x80038684
 	.data       start:0x804233E8 end:0x80423518
+	.sbss       start:0x805A0098 end:0x805A00A0
 	.sdata2     start:0x805A16E8 end:0x805A16F8
 
 sora/gf/gf_system_callback.cpp:
@@ -543,10 +544,15 @@ sora/ms/ms_font.cpp:
 	.sbss       start:0x805A0170 end:0x805A01C0
 
 sora/ms/ms_tag_processor.cpp:
-	.text       start:0x8006CD8C end:0x8006EBCC
+	.text       start:0x8006CD8C end:0x8006E7E0
 	.data       start:0x804541F8 end:0x804543B8
 	.sdata      start:0x8059DB48 end:0x8059DB58
-	.sdata2     start:0x805A1A38 end:0x805A1A70
+	.sdata2     start:0x805A1A38 end:0x805A1A68
+
+sora/ms/ms_tag_processor_base.cpp:
+	.text       start:0x8006E7E0 end:0x8006EBCC
+	.data       start:0x804543B8 end:0x804543D8
+	.sdata2     start:0x805A1A68 end:0x805A1A70
 
 sora/ms/ms_char_writer.cpp:
 	.text       start:0x8006EBCC end:0x80070AC8
@@ -655,12 +661,15 @@ sora/ph/ph_2ndary_constraint.cpp:
 
 sora/ph/ph_2ndary_world.cpp:
 	.text       start:0x80082438 end:0x8008AC5C
+	.sdata2     start:0x805A1BB8 end:0x805A1C98
 
 sora/ph/ph_2ndary_controller.cpp:
 	.text       start:0x8008AC5C end:0x80095FC4
+	.sdata2     start:0x805A1C98 end:0x805A1D08
 
 sora/ph/ph_shape.cpp:
 	.text       start:0x80095FC4 end:0x800962E0
+	.data       start:0x80454A90 end:0x80454AA0
 
 sora/ph/ph_capsule_shape.cpp:
 	.text       start:0x800962E0 end:0x80096690
@@ -671,9 +680,12 @@ sora/ph/ph_ik_solver.cpp:
 
 sora/ph/ph_ik_controller.cpp:
 	.text       start:0x800966EC end:0x800985D8
+	.sdata      start:0x8059DC10 end:0x8059DC18
+	.sdata2     start:0x805A1D28 end:0x805A1D40
 
 sora/ph/ph_ik_two_joint_solver.cpp:
 	.text       start:0x800985D8 end:0x80099978
+	.sdata2     start:0x805A1D40 end:0x805A1D60
 
 sora/ph/ph_actor.cpp:
 	.text       start:0x80099978 end:0x8009A048
@@ -681,9 +693,15 @@ sora/ph/ph_actor.cpp:
 
 sora/ph/ph_world.cpp:
 	.text       start:0x8009A048 end:0x8009A104
+	.data       start:0x80454AE0 end:0x80454AF0
 
 sora/ph/ph_Interface.cpp:
 	.text       start:0x8009A104 end:0x8009BA40
+	.data       start:0x80454AF0 end:0x80454B78
+	.bss        start:0x8049DEC8 end:0x8049DED0
+	.sdata      start:0x8059DC18 end:0x8059DC20
+	.sbss       start:0x805A0270 end:0x805A0278
+	.sdata2     start:0x805A1D68 end:0x805A1D78
 
 sora/ph/ph_math.cpp:
 	.text       start:0x8009BA40 end:0x8009BE1C
@@ -1176,7 +1194,7 @@ sora/ac/ac_anim_cmd_impl.cpp:
 sora/ac/ac_null.cpp:
 	.text       start:0x8013CF04 end:0x8013D004
 	.ctors      start:0x80406554 end:0x80406558
-	.rodata     start:0x80409650 end:0x8040965C
+	.rodata     start:0x80409650 end:0x80409660
 	.data       start:0x8045DF78 end:0x8045DFD0
 	.bss        start:0x8049EA10 end:0x8049EA20
 	.sdata      start:0x8059E718 end:0x8059E720
@@ -1253,7 +1271,7 @@ sora/nt/d_net_connect.cpp:
 sora/nt/nt_etc_nwc24.cpp:
 	.text       start:0x8014CD5C end:0x8014E344
 	.ctors      start:0x8040656C end:0x80406570
-	.rodata     start:0x8040965C end:0x80409770
+	.rodata     start:0x80409660 end:0x80409770
 	.data       start:0x80460E00 end:0x80461030
 	.bss        start:0x8049ECB8 end:0x8049ECE0
 	.sdata      start:0x8059E7D0 end:0x8059E7E0
@@ -3162,16 +3180,65 @@ TMCC_JPEG/tmcc_jpeg_decoder.c:
 	.rodata     start:0x8040DBE0 end:0x8040DE50
 	.sdata2     start:0x805A3AD0 end:0x805A3AD8
 
-TMCC_JPEG/tmcc_jpeg_encoder.c:
-	.text       start:0x8026927C end:0x8026F4D4
-	.rodata     start:0x8040DE50 end:0x8040E738
+TMCC_JPEG/stream.c:
+	.text       start:0x8026927C end:0x802698AC
+	.rodata     start:0x8040DE50 end:0x8040DE60
+
+TMCC_JPEG/enc_block_fast.c:
+	.text       start:0x802698AC end:0x80269C44
+	.rodata     start:0x8040DE60 end:0x8040DE88
+
+TMCC_JPEG/enc_edge_mcu.c:
+	.text       start:0x80269C44 end:0x8026A28C
+
+TMCC_JPEG/enc_frm.c:
+	.text       start:0x8026A28C end:0x8026A3B8
+
+TMCC_JPEG/enc_image.c:
+	.text       start:0x8026A3B8 end:0x8026A62C
+
+TMCC_JPEG/enc_main.c:
+	.text       start:0x8026A62C end:0x8026B6FC
+
+TMCC_JPEG/enc_mcu.c:
+	.text       start:0x8026B6FC end:0x8026BB2C
+
+TMCC_JPEG/enc_scan.c:
+	.text       start:0x8026BB2C end:0x8026BBF0
+
+TMCC_JPEG/fdct_block_a4.c:
+	.text       start:0x8026BBF0 end:0x8026BFFC
+
+TMCC_JPEG/huffman.c:
+	.text       start:0x8026BFFC end:0x8026C45C
+	.rodata     start:0x8040DE88 end:0x8040E038
+
+TMCC_JPEG/quant.c:
+	.text       start:0x8026C45C end:0x8026C7D4
+	.rodata     start:0x8040E038 end:0x8040E738
+
+TMCC_JPEG/enc_main_rate_control.c:
+	.text       start:0x8026C7D4 end:0x8026CE80
 	.sdata2     start:0x805A3AD8 end:0x805A3AE8
+
+TMCC_JPEG/enc_block_fast_rate_control.c:
+	.text       start:0x8026CE80 end:0x8026D53C
+
+TMCC_JPEG/enc_edge_rate_control.c:
+	.text       start:0x8026D53C end:0x8026DBF8
+
+TMCC_JPEG/Texture_RGBA8toMCU.c:
+	.text       start:0x8026DBF8 end:0x8026E8C0
+
+TMCC_JPEG/Texture_RGB565toMCU.c:
+	.text       start:0x8026E8C0 end:0x8026F4D4
 
 HBM/HBMBase.cpp:
 	.text       start:0x8026F4D4 end:0x80278AF0
 	.rodata     start:0x8040E738 end:0x8040E9E8
 	.data       start:0x804852F0 end:0x80485EE0
 	.bss        start:0x80532150 end:0x80532188
+	.sdata      start:0x8059EE58 end:0x8059EF28
 	.sbss       start:0x805A0E80 end:0x805A0E88
 	.sdata2     start:0x805A3AE8 end:0x805A3B68
 
@@ -3391,6 +3458,8 @@ havok/hkQuaternion.cpp:
 	.text       start:0x8028564C end:0x80285A6C
 	.ctors      start:0x8040660C end:0x80406610
 	.rodata     start:0x8040F880 end:0x8040F890
+	.bss        start:0x80532500 end:0x80532510
+	.sdata2     start:0x805A3D38 end:0x805A3D48
 
 havok/hkRotation.cpp:
 	.text       start:0x80285A6C end:0x80285CCC
@@ -3486,6 +3555,8 @@ havok/hkVehicleFrictionSolver.cpp:
 	extabindex  start:0x80009BD4 end:0x80009BE0
 	.text       start:0x802A0BCC end:0x802A0C68
 	.ctors      start:0x8040661C end:0x80406620
+	.sbss       start:0x805A0F00 end:0x805A0F08
+	.sdata2     start:0x805A3EB0 end:0x805A3EC0
 
 havok/hkBoxBoxAgent.cpp:
 	extab       start:0x800067E0 end:0x80006844
@@ -3760,6 +3831,8 @@ havok/hkShapeCollection.cpp:
 	extab       start:0x800083B8 end:0x800083D0
 	extabindex  start:0x8000B104 end:0x8000B128
 	.text       start:0x802D01B0 end:0x802D0828
+	.rodata     start:0x804104B8 end:0x80410520
+	.sdata2     start:0x805A4098 end:0x805A40A0
 
 havok/hkShapeCollectionClass.cpp:
 	extab       start:0x800083D0 end:0x800083D8
@@ -3773,6 +3846,7 @@ havok/hkConvexShape.cpp:
 	extab       start:0x800083D8 end:0x800083E8
 	extabindex  start:0x8000B134 end:0x8000B14C
 	.text       start:0x802D0890 end:0x802D0A2C
+	.data       start:0x80487448 end:0x80487488
 	.sdata2     start:0x805A40A0 end:0x805A40A8
 
 havok/hkConvexShapeClass.cpp:
@@ -3837,11 +3911,15 @@ havok/hkFastMeshShape.cpp:
 	extabindex  start:0x8000B308 end:0x8000B344
 	.text       start:0x802D46F4 end:0x802D4AB4
 	.ctors      start:0x80406680 end:0x80406684
+	.rodata     start:0x804109A8 end:0x804109B8
+	.data       start:0x80487588 end:0x804875E0
+	.bss        start:0x80532820 end:0x80532830
 
 havok/hkShape.cpp:
 	extab       start:0x8000854C end:0x80008554
 	extabindex  start:0x8000B344 end:0x8000B350
 	.text       start:0x802D4AB4 end:0x802D4C7C
+	.data       start:0x804875E0 end:0x80487608
 	.sdata2     start:0x805A4128 end:0x805A4138
 
 havok/hkShapeClass.cpp:
@@ -3880,6 +3958,10 @@ havok/hkMeshShape.cpp:
 	extabindex  start:0x8000B398 end:0x8000B410
 	.text       start:0x802D51F4 end:0x802D5CBC
 	.ctors      start:0x80406690 end:0x80406694
+	.rodata     start:0x80410C88 end:0x80410CA8
+	.data       start:0x80487688 end:0x804876E0
+	.bss        start:0x805328B0 end:0x805328C0
+	.sdata2     start:0x805A4138 end:0x805A4148
 
 havok/hkMeshShapeClass.cpp:
 	extab       start:0x800085D4 end:0x800085DC
@@ -3919,11 +4001,16 @@ havok/hkTriangleShape.cpp:
 	extabindex  start:0x8000B47C end:0x8000B4D0
 	.text       start:0x802D650C end:0x802D7260
 	.ctors      start:0x804066A4 end:0x804066A8
+	.rodata     start:0x80410FB0 end:0x80410FE0
+	.data       start:0x80487828 end:0x80487868
+	.bss        start:0x80532968 end:0x80532978
+	.sdata2     start:0x805A4178 end:0x805A4190
 
 havok/hkTriangleUtil.cpp:
 	extab       start:0x80008654 end:0x8000865C
 	extabindex  start:0x8000B4D0 end:0x8000B4DC
 	.text       start:0x802D7260 end:0x802D7578
+	.sdata2     start:0x805A4190 end:0x805A4198
 
 havok/hkActionClass.cpp:
 	.text       start:0x802D7578 end:0x802D75E0
@@ -4219,6 +4306,9 @@ havok/hkPhysicsSystemClass.cpp:
 
 havok/hkSimulationIsland.cpp:
 	.text       start:0x802E9BFC end:0x802EA88C
+	.rodata     start:0x804133C8 end:0x80413438
+	.data       start:0x80488300 end:0x80488320
+	.sdata2     start:0x805A4428 end:0x805A4430
 
 havok/hkWorld.cpp:
 	.text       start:0x802EA88C end:0x802F004C
@@ -4507,6 +4597,8 @@ havok/hkTwoJointsIkSolver.cpp:
 	extab       start:0x80009170 end:0x80009180
 	extabindex  start:0x8000BFF8 end:0x8000C010
 	.text       start:0x8032E138 end:0x8032E740
+	.rodata     start:0x80414A70 end:0x80414AA8
+	.sdata2     start:0x805A48E0 end:0x805A4900
 
 havok/hkSkeletonMapperClass.cpp:
 	extab       start:0x80009180 end:0x80009188
@@ -5422,8 +5514,7 @@ Runtime.PPCEABI.H/NMWException.cpp:
 	extab       start:0x800094CC end:0x80009514
 	extabindex  start:0x8000C4CC end:0x8000C508
 	.text       start:0x803F07D0 end:0x803F0DCC
-	.rodata     start:0x8041F3D8 end:0x8041F3E8
-	.sdata      start:0x8059FF20 end:0x8059FF30
+	.sdata      start:0x8059FF28 end:0x8059FF30
 
 Runtime.PPCEABI.H/ptmf.c:
 	.text       start:0x803F0DCC end:0x803F0E84

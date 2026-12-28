@@ -15,7 +15,6 @@ struct phShapeHolder {
 // Layout: 0x00 m_rigidBody, 0x04 vptr.
 struct phShape : phShapeHolder {
     phShape(int flag); // HYPOTHESIS: word forwarded to the rigid body constructor (target passes it in r4 unchanged)
-    virtual void draw(); // HYPOTHESIS: slot 0x08
-    virtual ~phShape();
-    virtual void getMatrixPosture(phPostureSource* const* src); // HYPOTHESIS: slot 0x0C
+    virtual void draw(); // slot 0x08, the only virtual: sets up the debug line state
+    ~phShape();
 };

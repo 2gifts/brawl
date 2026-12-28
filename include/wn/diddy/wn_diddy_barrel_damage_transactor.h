@@ -24,13 +24,13 @@ public:
     virtual bool isSlip(soModuleAccesser*, float);
     virtual bool isSleepStatus(soModuleAccesser*);
     virtual bool isParalyzeDamage(soModuleAccesser*);
-    virtual void addSleepTime(soModuleAccesser*, soDamage*, soDamageLog*);
-    virtual void onFlowerDamage(soModuleAccesser*, soDamage*);
-    virtual void onParalyzeDamage(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void addSleepTime(soModuleAccesser*, const soDamage*, soDamageLog*);
+    virtual void onFlowerDamage(soModuleAccesser*, const soDamage*);
+    virtual void onParalyzeDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
     virtual void setFlagDownDamage3(soModuleAccesser*, bool);
     virtual bool isCheckGroundDamage(soModuleAccesser*);
     virtual void onGroundDamageAfter(soModuleAccesser*);
-    virtual bool onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int);
+    virtual bool onCompositionDamageSpeed(soModuleAccesser*, const soDamage*, Vec2f*, int);
     virtual float getReactionSub(soModuleAccesser*) { return lbl_115_rodata_138; }
     virtual float getReactionMul(soModuleAccesser*) { return lbl_115_rodata_13C; }
     virtual float getDamageMul(soModuleAccesser*) { return lbl_115_rodata_13C; }

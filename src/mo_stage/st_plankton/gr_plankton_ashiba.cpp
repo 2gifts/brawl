@@ -1,4 +1,15 @@
-#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
+#define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the base array vtables leave isNull pure.
+#define MT_VEC3F_SUB_FRESH_REGS
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays (see so_collision_hit_module_impl.h)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here (map: Input__getContNo), so Input's vtable is local
+#define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit (as in the Rumble Falls grounds)
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: the damage record's destructor is generated late (see so_damage.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -6,6 +17,48 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage array comes last in the pending-template sweep
+
+#include <st_plankton/gr_plankton.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes ahead of the vectors that derive from them
+// (their RTTI follow the vector instances in .data, in reverse order of these uses, and the isEmpty copies of the
+// vector sweep follow the same order): the group, part and hit group arrays before the hit part class (which
+// instantiates its target vector), the damage array after it.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soDamage;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiateHitPartArray(soArray<soCollisionHitPart>* array) { return array->size(); }
+inline s32 instantiateHitGroupArray(soArray<soCollisionHitGroup>* array) { return array->size(); }
+#include <so/collision/so_collision_hit_part.h>
+inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size(); }
+
+#include <gm/gm_global.h>
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
+
+static inline gmMeleeInitData* planktonMeleeInitData() {
+    return &g_GameGlobal->m_modeMelee->m_meleeInitData;
+}
 
 #include <ec/ec_mgr.h>
 #include <gm/gm_global.h>
@@ -22,7 +75,7 @@
 #include <yk/yk_no_hit_normal.h>
 #include <yk/yk_normal.h>
 
-#include <st_plankton/gr_plankton.h>
+#include <st_plankton/st_plankton.h>
 
 grPlanktonAshiba* grPlanktonAshiba::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grPlanktonAshiba* ground = new (Heaps::StageInstance) grPlanktonAshiba(taskName);

@@ -1,42 +1,73 @@
-#define FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE // BYTES: this unit owns the weak copy of the articles' builder destructor (0x4B98)
-// TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
-#define SO_KINETIC_ROTATION_FIELDWISE_ZERO
-#define FT_ARTICLE_MEDIATOR_DTOR_INLINE
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
-#define FT_PIKACHU_ARTICLE_POOLS
-#define FT_PIKACHU_SELECT_HOLDER_NAME
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
+#define FT_LINK_ARTICLE_POOLS
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftPikachuArticleKindInfo
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
-#define FT_PIKACHU_WEAPON_MOTION_DTOR
-#define FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE
-#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder teardown expands the empty module destructor
-#define WN_ARTICLE_BUILDER_DTORS
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
 #define FT_TEAM_TYPED_INTERFACE
-#define FT_WEAK_KEPT_OBSERVERS
-// The article headers define the rotational-energy destructor inline. This unit emits it out of line.
-#define FT_ROT_ENERGY_DTOR_OUT_OF_LINE
-// The teardowns of the one-command builders (bolts, jolts, cloud) are functions of this unit; the vortex expands its own.
-#define WN_ANIMCMD_SUB_DTOR_LATE
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
+#include <ft/pikachu/ft_pikachu.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
+#include <ft/pikachu/ft_pikachu_extend_param_accesser.h>
+#pragma force_active reset
 #include <ft/ft_class_info_impl.h>
-#include <ft/fighter.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/ft_kinetic_energy_controller.h>
 #include <ft/ft_owner.h>
 #include <ft/ft_resource_id_accesser_impl.h>
-#include <ft/pikachu/ft_pikachu.h>
-#include <ft/pikachu/ft_pikachu_status_uniq_process.h>
-#include <ft/pikachu/ft_pikachu_extend_param_accesser.h>
-#include <so/article/so_article_mediator.h>
-#include <ft/pikachu/ft_pikachu_transactor.h>
-#include <so/so_value_accesser.h>
-#include <so/so_value_accesser.h>
 #include <ft/ft_common_data_accesser.h>
-#include <wn/pikachu/wn_pikachu_thunder_jolt2.h>
-#include <ft/ft_kinetic_energy_controller.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/builder/ft_builder_article.h>
+#include <ft/pikachu/ft_pikachu_status_uniq_process.h>
+#include <ft/pikachu/ft_pikachu_transactor.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <so/so_value_accesser.h>
+#include <wn/wn_article_pool.h>
 
 // Quick Attack aim: the controller energy takes the stick speed. The other modes keep a dead flag and update normally.
 // Defined before the builder instantiations so the call inlines into updateEnergy.
@@ -46,31 +77,60 @@ inline void ftPikachuEnergyModeUpdate<0x64, ftKineticEnergyController>::update(f
     ftPikachuKineticTransactor::updateEnergySub(energy, &passed, acc);
 }
 
-// ftManager::setParamPattern selects the shared parameter-table variation (same accessor as ft_marth.cpp).
-extern int g_soValueVariation;
-#pragma dont_inline on
-int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-#pragma dont_inline off
-
-#define FT_BC ftPikachuBuildConfig
 #undef WN_ARTICLE_NATIVE_BUILDERS
+#define FT_BC ftPikachuBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftPikachuNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftPikachuArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
+
+ftPikachuExtendParamAccesser g_ftPikachuExtendParamAccesser;
+
+ftClassInfoImpl<Fighter_Pikachu, ftPikachu> g_ftClassInfoPikachu;
 
 extern "C" {
 extern soStatusUniqProcess g_ftPikachuStatusUniqProcessSpecialThunderJolt;
 }
 
-ftPikachuExtendParamAccesser g_ftPikachuExtendParamAccesser;
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
 
-ftClassInfoImpl<Fighter_Pikachu, ftPikachu> g_ftClassInfoPikachu;
+// ---- the article holders --------------------------------------------------------------------------------------------
+// What the constructor of one of the articles is given: the kind record of the owner (kind 0, sub kind Pikachu, copied into the
+// descriptor), the heap module and the data block of the fighter kind.
+struct ftPikachuArticleKind : wnArticleKindInfo {
+    ftPikachuArticleKind() {
+        kind = 0;
+        subKind = Fighter_Pikachu;
+    }
+    s32 getSubKind() const { return subKind; }
+};
+
+// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
+
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPikachuThunderJolt, wnPikachuThunderJoltData, 0, ftPikachuArticleKind, getWeaponData30)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnPikachuCloud, const wnPikachuCloudData, 1, ftPikachuArticleKind, getWeaponData<wnPikachuCloudData>)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnPikachuVortex, const wnPikachuVortexData, 2, ftPikachuArticleKind, getWeaponData<wnPikachuVortexData>)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPikachuThunderJolt2, wnPikachuThunderJolt2Data, 3, ftPikachuArticleKind, getWeaponData31)
 
 ftPikachu::ftPikachu(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -101,393 +161,6 @@ ftPikachu::ftPikachu(s32 entryId,
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 14);
 }
 
-// The status-data table lives past the builder tail; its destructor is the sora_melee function.
-ftPikachu::~ftPikachu() { }
-
-// The Thunder Jolt starts through the transactor of the fighter with the effect resource of the fighter.
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-bool ftPikachu::activeArticle(wnPikachuThunderJolt* weapon, soModuleAccesser* acc) {
-    static ftPikachuTransactor instance;
-    return instance.activeArticle(weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getEtcResId());
-}
-#pragma pool_data reset
-
-// ---- the article holders --------------------------------------------------------------------------------------------
-// What the constructor of one of the articles is given: the kind record of the owner (kind 0, sub kind Pikachu, copied into the
-// descriptor), the heap module and the data block of the fighter kind.
-struct ftPikachuArticleKind : wnArticleKindInfo {
-    ftPikachuArticleKind() {
-        kind = 0;
-        subKind = Fighter_Pikachu;
-    }
-    s32 getSubKind() const { return subKind; }
-};
-
-// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-
-#include <ft/builder/ft_builder_article.h>
-FT_DEFINE_ARTICLE_HOLDER(, wnPikachuThunderJolt, wnPikachuThunderJoltData, 0, ftPikachuArticleKind, getWeaponData30)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPikachuCloud, const wnPikachuCloudData, 1, ftPikachuArticleKind, getWeaponData<wnPikachuCloudData>)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnPikachuVortex, const wnPikachuVortexData, 2, ftPikachuArticleKind, getWeaponData<wnPikachuVortexData>)
-FT_DEFINE_ARTICLE_HOLDER(, wnPikachuThunder, wnPikachuThunderData, 3, ftPikachuArticleKind, getWeaponData31)
-
-// ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnPikachuThunderJolt>::~wnArticleHolder();
-template wnArticleHolder<wnPikachuCloud>::~wnArticleHolder();
-template wnArticleHolder<wnPikachuVortex>::~wnArticleHolder();
-template <class Mediator>
-soSelectInstanceHolderArticle<Mediator>::~soSelectInstanceHolderArticle() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template soSelectInstanceHolderArticle<ftPikachuArticleMediator>::~soSelectInstanceHolderArticle();
-template wnArticleManageModuleBuilder<ftPikachuArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftPikachuArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-// The module accesser builders of the articles are destroyed out of line by the article destructors.
-soSlowModuleBuilder<soSlowModuleBuildConfig<soSlowModuleSimple> >::~soSlowModuleBuilder() { }
-soGlowModuleBuilder<soGlowModuleBuildConfig<soGlowModuleSimple> >::~soGlowModuleBuilder() { }
-template <class T> void ftBuilderDtorUse(T* p) { p->~T(); }
-typedef soStopModuleBuilder<soStopModuleBuildConfig<soStopModuleImpl> > ftPikachuArticleStopBuilder;
-template void ftBuilderDtorUse<ftPikachuArticleStopBuilder>(ftPikachuArticleStopBuilder*);
-typedef soReflectModuleBuilder<soReflectModuleBuildConfig<0, soReflectModuleImpl> > ftPikachuArticleReflectBuilder;
-template void ftBuilderDtorUse<ftPikachuArticleReflectBuilder>(ftPikachuArticleReflectBuilder*);
-typedef soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, -1, soEffectModuleImpl> > ftPikachuArticleEffectBuilder;
-template void ftBuilderDtorUse<ftPikachuArticleEffectBuilder>(ftPikachuArticleEffectBuilder*);
-typedef wnAnimCmdModuleSubBuilder<wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0> > ftPikachuArticleAnimCmdSubBuilder;
-template void ftBuilderDtorUse<ftPikachuArticleAnimCmdSubBuilder>(ftPikachuArticleAnimCmdSubBuilder*);
-typedef soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfigUniq<4, 8> > ftPikachuArticleAnimCmdUniqBuilder;
-template void ftBuilderDtorUse<ftPikachuArticleAnimCmdUniqBuilder>(ftPikachuArticleAnimCmdUniqBuilder*);
-// Weapon-module teardowns the thunder article calls out of line.
-typedef soGeneralWorkBuilder<soGeneralWorkBuildConfig<2, 2, 1> > ftPikachuWeaponWorkBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponWorkBuilder>(ftPikachuWeaponWorkBuilder*);
-typedef soVisibilityModuleBuilder<soVisibilityModuleBuildConfig<soVisibilityModuleSimple, 1> > ftPikachuWeaponVisibilityBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponVisibilityBuilder>(ftPikachuWeaponVisibilityBuilder*);
-typedef soShakeModuleBuilder<soShakeModuleBuildConfig<0, soShakeModuleSimple> > ftPikachuWeaponShakeBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponShakeBuilder>(ftPikachuWeaponShakeBuilder*);
-typedef soTeamModuleBuilder<soTeamModuleBuildConfig<soTeamImpl, soTeamModuleImpl> > ftPikachuWeaponTeamBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponTeamBuilder>(ftPikachuWeaponTeamBuilder*);
-typedef soAnimCmdModuleBuilder<soAnimCmdModuleBuildConfig<6, soAnimCmdModuleImpl> > ftPikachuWeaponAnimCmdBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponAnimCmdBuilder>(ftPikachuWeaponAnimCmdBuilder*);
-typedef soModelModuleBuilder<soModelModuleBuildConfig<5, 0, soModelModuleImpl> > ftPikachuWeaponModelBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponModelBuilder>(ftPikachuWeaponModelBuilder*);
-typedef soLinkModuleBuilder<soLinkModuleBuildConfigCap<5, soLinkModuleImpl> > ftPikachuWeaponLinkBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponLinkBuilder>(ftPikachuWeaponLinkBuilder*);
-typedef soKineticModuleBuilder<soKineticModuleBuildConfigMediator<wnKineticModuleImpl, soKineticMediatorNull> > ftPikachuWeaponKineticBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponKineticBuilder>(ftPikachuWeaponKineticBuilder*);
-typedef soSoundModuleBuilder<wnSoundModuleBuildConfig<0, soSound3dGeneratorAccesserImpl, soSoundModuleImpl> > ftPikachuWeaponSoundBuilder;
-typedef soTransitionModuleBuilder<soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > ftPikachuWeaponStatusTransitionBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponStatusTransitionBuilder>(ftPikachuWeaponStatusTransitionBuilder*);
-typedef soTransitionModuleBuilder<soTransitionModuleBuildConfig<wnMotionTransitionTypeList> > ftPikachuWeaponMotionTransitionBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponMotionTransitionBuilder>(ftPikachuWeaponMotionTransitionBuilder*);
-// The one-status article builder's teardown is its own function. The primary template inlines it into the caller.
-template <>
-class soStatusModuleBuilder<wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<2, 2, 1>, 1, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > > {
-    soArrayContractibleTable<const soStatusData> m_statusTable;
-    soGeneralWorkBuilder<soGeneralWorkBuildConfig<2, 2, 1> > m_generalWorkBuilder;
-    soTransitionModuleBuilder<soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > m_transitionBuilder;
-    soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 1>, soArrayNull<soStatusUniqProcess*> > m_uniqProcs;
-    soArrayQueueImpl<soArrayVector<s32, 1> > m_changeRequests;
-    soStatusModuleImpl m_module;
-public:
-    ~soStatusModuleBuilder();
-};
-typedef soStatusModuleBuilder<wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<2, 2, 1>, 1, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > > ftPikachuWeaponStatusBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponStatusBuilder>(ftPikachuWeaponStatusBuilder*);
-typedef soMotionModuleBuilder<soMotionModuleBuildConfig<1, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>, soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > > ftPikachuWeaponMotionBuilder;
-// BYTES: the unit owns the weak motion builder destructor, and it is emitted in this place in the original.
-template <u32 DataNum, typename T, typename TransitionConfig>
-__declspec(weak) soMotionModuleBuilder<soMotionModuleBuildConfig<DataNum, T, 0, 0, TransitionConfig, soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > >::~soMotionModuleBuilder() { }
-template void ftBuilderDtorUse<ftPikachuWeaponMotionBuilder>(ftPikachuWeaponMotionBuilder*);
-typedef soResourceModuleBuilder<soResourceModuleBuildConfig<0, soResourceIdAccesserImpl, soResourceModuleImpl> > ftPikachuWeaponResourceBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponResourceBuilder>(ftPikachuWeaponResourceBuilder*);
-typedef soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 1, 0, soCollisionAttackModuleImpl, 1, false, true> > ftPikachuWeaponAttackBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponAttackBuilder>(ftPikachuWeaponAttackBuilder*);
-typedef soInsideEventManageModuleBuilder<soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0, wnInsideEventManageModuleTypes>, wnInsideEventManageModuleTypes> ftPikachuWeaponInsideEventBuilder;
-template void ftBuilderDtorUse<ftPikachuWeaponInsideEventBuilder>(ftPikachuWeaponInsideEventBuilder*);
-#pragma dont_inline off
-
-// The article sound builder destroys only the module. The generator teardown is empty and has to inline.
-inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
-template void ftBuilderDtorUse<ftPikachuWeaponSoundBuilder>(ftPikachuWeaponSoundBuilder*);
-
-// Outside dont_inline so the process-array holder inlines and leaves the vector teardown call.
-template <>
-__declspec(weak) soStatusModuleBuilder<wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<2, 2, 1>, 1, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > >::~soStatusModuleBuilder() { }
-
-// Outside dont_inline so the empty soArticleMediator base inlines and the pool base inlines to wnArticlePool.
-ftPikachuArticleMediator::~ftPikachuArticleMediator() { }
-
-// The original names these on soArticleMediatorImpl. Keep the bodies, and keep them weak so they are not a second global.
-__declspec(weak) s32 ftPikachuArticleMediator::getMediateNum() { return 4; }
-__declspec(weak) void ftPikachuArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-// Empty out-of-line teardowns. The base destructors do the work.
-ftKineticEnergyController::~ftKineticEnergyController() { }
-soKineticEnergyRotNormal::~soKineticEnergyRotNormal() { }
-
-// Thunder Jolt 2's pool lives in this unit (three instances, kind info <0, 7>, index 3).
-// HYPOTHESIS: the parent of this level is the non-polymorphic pool root. The primary templates define these
-// destructors inline, so each level is specialized here and the teardown is only the member destructors.
-typedef soKindInfoGeneric<0, 7> ftPikachuJolt2Kind;
-typedef soIntToType<3> ftPikachuJolt2Index;
-typedef soInstancePoolInfo<wnPikachuThunderJolt2, 1, wnInstanceHolder, ftPikachuJolt2Index> ftPikachuJolt2Info1;
-typedef soInstancePoolInfo<wnPikachuThunderJolt2, 2, wnInstanceHolder, ftPikachuJolt2Index> ftPikachuJolt2Info2;
-typedef soInstancePoolInfo<wnPikachuThunderJolt2, 3, wnInstanceHolder, ftPikachuJolt2Index> ftPikachuJolt2Info3;
-
-template <>
-class wnInstanceHolder<wnPikachuThunderJolt2, ftPikachuJolt2Kind, ftPikachuJolt2Index> {
-public:
-    virtual ~wnInstanceHolder();
-private:
-    wnPikachuThunderJolt2 m_instance;
-};
-
-template <>
-class soInstancePoolSub<ftPikachuJolt2Info1, ftPikachuJolt2Kind> {
-public:
-    virtual ~soInstancePoolSub();
-private:
-    soInstancePoolSubNull<wnPikachuThunderJolt2> m_next;
-    wnInstanceHolder<wnPikachuThunderJolt2, ftPikachuJolt2Kind, ftPikachuJolt2Index> m_holder;
-};
-
-template <>
-class soInstancePoolSub<ftPikachuJolt2Info2, ftPikachuJolt2Kind> {
-public:
-    virtual ~soInstancePoolSub();
-private:
-    soInstancePoolSub<ftPikachuJolt2Info1, ftPikachuJolt2Kind> m_next;
-    wnInstanceHolder<wnPikachuThunderJolt2, ftPikachuJolt2Kind, ftPikachuJolt2Index> m_holder;
-};
-
-template <>
-class soInstancePoolSub<ftPikachuJolt2Info3, ftPikachuJolt2Kind> {
-public:
-    virtual ~soInstancePoolSub();
-private:
-    soInstancePoolSub<ftPikachuJolt2Info2, ftPikachuJolt2Kind> m_next;
-    wnInstanceHolder<wnPikachuThunderJolt2, ftPikachuJolt2Kind, ftPikachuJolt2Index> m_holder;
-};
-
-template <>
-class soInstancePool<ftPikachuJolt2Info3, soInstancePoolRoot, ftPikachuJolt2Kind, 3> : public soInstancePoolRoot {
-public:
-    virtual ~soInstancePool();
-private:
-    soInstancePoolSub<ftPikachuJolt2Info3, ftPikachuJolt2Kind> m_sub;
-};
-
-// Weak: the primary pool templates also emit these teardowns. A strong copy here is a second global.
-#pragma force_active on
-__declspec(weak) wnInstanceHolder<wnPikachuThunderJolt2, ftPikachuJolt2Kind, ftPikachuJolt2Index>::~wnInstanceHolder() { }
-__declspec(weak) soInstancePoolSub<ftPikachuJolt2Info1, ftPikachuJolt2Kind>::~soInstancePoolSub() { }
-__declspec(weak) soInstancePoolSub<ftPikachuJolt2Info2, ftPikachuJolt2Kind>::~soInstancePoolSub() { }
-__declspec(weak) soInstancePoolSub<ftPikachuJolt2Info3, ftPikachuJolt2Kind>::~soInstancePoolSub() { }
-__declspec(weak) soInstancePool<ftPikachuJolt2Info3, soInstancePoolRoot, ftPikachuJolt2Kind, 3>::~soInstancePool() { }
-#pragma force_active reset
-
-// ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 ThunderJolt, 1 Cloud, 2 Vortex, 3 Thunder (the rest are unused).
-
-#define FT_PIKACHU_POOL_THUNDERJOLT_BASE static_cast<wnArticlePool<wnPikachuThunderJolt, 3, ftPikachuCloudPool>&>(m_pools)
-#define FT_PIKACHU_POOL_THUNDERJOLT FT_PIKACHU_POOL_THUNDERJOLT_BASE.getSub()
-#define FT_PIKACHU_POOL_CLOUD_BASE static_cast<wnArticlePool<wnPikachuCloud, 2, ftPikachuVortexPool>&>(m_pools)
-#define FT_PIKACHU_POOL_CLOUD FT_PIKACHU_POOL_CLOUD_BASE.getSub()
-#define FT_PIKACHU_POOL_VORTEX_BASE static_cast<wnArticlePool<wnPikachuVortex, 1, ftPikachuThunderPool>&>(m_pools)
-#define FT_PIKACHU_POOL_VORTEX FT_PIKACHU_POOL_VORTEX_BASE.getSub()
-#define FT_PIKACHU_POOL_THUNDER_BASE static_cast<wnArticlePool<wnPikachuThunder, 3, soInstancePoolRoot>&>(m_pools)
-#define FT_PIKACHU_POOL_THUNDER FT_PIKACHU_POOL_THUNDER_BASE.getSub()
-
-#define FT_PIKACHU_UNUSED_SLOTS(value) \
-    WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
-    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
-    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
-    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
-    WN_ARTICLE_UNUSED_SLOT(16, value)
-
-void ftPikachuArticleMediator::deactivate() {
-    for (s32 i = 0; i < 3; ++i) {
-        wnPikachuThunderJolt* weapon = FT_PIKACHU_POOL_THUNDERJOLT.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnPikachuCloud* weapon = FT_PIKACHU_POOL_CLOUD.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnPikachuVortex* weapon = FT_PIKACHU_POOL_VORTEX.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 3; ++i) {
-        wnPikachuThunder* weapon = FT_PIKACHU_POOL_THUNDER.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 ftPikachuArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
-    FT_PIKACHU_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftPikachuActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftPikachuArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnPikachuThunderJolt, 3, ftPikachuCloudPool>, ftPikachuActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnPikachuCloud, 2, ftPikachuVortexPool>, ftPikachuActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnPikachuVortex, 1, ftPikachuThunderPool>, ftPikachuActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<wnArticlePool<wnPikachuThunder, 3, soInstancePoolRoot>, ftPikachuActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_PIKACHU_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftPikachuArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnPikachuThunderJolt, 3, ftPikachuCloudPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnPikachuCloud, 2, ftPikachuVortexPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnPikachuVortex, 1, ftPikachuThunderPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<wnArticlePool<wnPikachuThunder, 3, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_PIKACHU_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftPikachuArticleActivator;
-template <> struct ftPikachuArticleActivator<wnPikachuThunderJolt> {
-    static bool activate(wnPikachuThunderJolt* weapon, soModuleAccesser* acc) { return ftPikachu::activeArticle(weapon, acc); }
-};
-template <> struct ftPikachuArticleActivator<wnPikachuCloud> {
-    static bool activate(wnPikachuCloud* weapon, soModuleAccesser* acc) { return ftPikachu::activeArticle1(weapon, acc); }
-};
-template <> struct ftPikachuArticleActivator<wnPikachuVortex> {
-    static bool activate(wnPikachuVortex* weapon, soModuleAccesser* acc) { return ftPikachu::activeArticle2(weapon, acc); }
-};
-template <> struct ftPikachuArticleActivator<wnPikachuThunder> {
-    static bool activate(wnPikachuThunder* weapon, soModuleAccesser* acc) { return weapon->activeArticle(acc); }
-};
-
-soArticle* ftPikachuArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuThunderJolt> >(static_cast<wnArticlePool<wnPikachuThunderJolt, 3, ftPikachuCloudPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuCloud> >(static_cast<wnArticlePool<wnPikachuCloud, 2, ftPikachuVortexPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuVortex> >(static_cast<wnArticlePool<wnPikachuVortex, 1, ftPikachuThunderPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuThunder> >(static_cast<wnArticlePool<wnPikachuThunder, 3, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_PIKACHU_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-bool ftPikachuArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnPikachuThunderJolt>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotShoot<wnPikachuCloud>(article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnPikachuVortex>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotShoot<wnPikachuThunder>(article, WN_ARTICLE_SLOT_TAGS);
-    FT_PIKACHU_UNUSED_SLOTS(true)
-    default: return false;
-    }
-}
-
-
-// FIXME: Test code present only to emit the shared builder functions; delete once ftPikachu is done
-__declspec(weak) void testBuilder() {
-    soInsideEventManageModuleBuilder<ftPikachuInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
-    soResourceIdAccesserImpl idAccImpl(0, 1, 2);
-}
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
-void fn_98_9AAC() {}
-void fn_98_9C24() {}
-u8 fn_98_9C28(u8* p) { return *(u8*)(p + 0x44); }
-void fn_98_9C30() {}
-void fn_98_9C70() {}
-void fn_98_9C74() {}
-void fn_98_9D04() {}
-void fn_98_9D30() {}
-void fn_98_9D34() {}
-void fn_98_9D38() {}
-void fn_98_9D3C() {}
-void fn_98_9D40() {}
-void fn_98_9D44() {}
-void fn_98_9D48() {}
-void fn_98_9D4C() {}
-void fn_98_9D50() {}
-void fn_98_9D54() {}
-void fn_98_9D58() {}
-void fn_98_9D5C() {}
-void fn_98_9D60() {}
-void fn_98_9D64() {}
-void fn_98_9D68() {}
-void fn_98_9D74() {}
-void fn_98_9D78() {}
-void fn_98_9D7C() {}
-void fn_98_9D80() {}
-void fn_98_9DAC() {}
-void fn_98_9DB0() {}
-void fn_98_9DB4() {}
-void fn_98_9DB8() {}
-void fn_98_9DBC() {}
-int fn_98_9DC0(u8* p) { return *(int*)(p + 0x110); }
-void fn_98_9DE0() {}
-void fn_98_9DE4() {}
-void fn_98_9DE8() {}
-int fn_98_9DEC() { return 0x0; }
-int fn_98_9DF4() { return 0x0; }
-void fn_98_9DFC() {}
-void fn_98_9E00() {}
-void fn_98_9E04() {}
-void fn_98_9E08() {}
-void fn_98_9E0C() {}
-void fn_98_9E10() {}
-int fn_98_9F84(u8* p) { return *(int*)(p + 0x20); }
-int fn_98_A060(u8* p) { return *(int*)(p + 0x18); }
-int fn_98_A0F8(u8* p) { return *(int*)(p + 0x10); }
-int fn_98_B59C() { return 0x4; }
-void fn_98_C430() {}
-void fn_98_CCDC() {}
-int fn_98_CD18() { return 0x8; }
-
-// soArticleMediatorImpl<...wnPikachuThunderJolt...>::setAutoRecycle: stores the flag at this+0x22A2C.
-void fn_98_B5A4(u8* p, u8 flag) { *(u8*)(p + 0x22A2C) = flag; }
-
-// ftPikachu::notify_thunder_reflect / adjust_camera_subject: forward this+0x60 to the thunder-hit process handlers.
-void ftPikachu::notify_thunder_reflect() { ftPikachuStatusUniqProcessSpecialThunderHit::notifyReflect(m_moduleAccesser); }
-void ftPikachu::adjust_camera_subject(soCameraModule* source) { ftPikachuStatusUniqProcessSpecialVortexAttack::adjust_camera_subject(m_moduleAccesser, source); }
-
 void ftPikachu::onActivate() {
     m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000042);
 }
@@ -509,12 +182,19 @@ void ftPikachu::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, 
 
 void** ftPikachu::getExtendParam() { return m_data->extendParam; }
 
-__declspec(weak) void* ftPikachu::getThunderParam() {
+// The Thunder block of the common fighter data.
+void* ftPikachu::getThunderParam() {
     return g_ftCommonDataAccesser.getData(Fighter_Pikachu)->extendParam[3];
 }
 
+// The Thunder Jolt starts through the transactor of the fighter with the effect resource of the fighter.
+// BYTES: the instance is the shared holder's weak static: it comes after the null array's in .bss.
+bool ftPikachu::activeArticle(wnPikachuThunderJolt* weapon, soModuleAccesser* acc) {
+    return soSingletonHolder<ftPikachuTransactor>::getInstance()->activeArticle(weapon, acc, acc->getResourceModule().getResourceIdAccesser()->getEtcResId());
+}
+
 // The cloud of Thunder starts at the fighter and is remembered in the fighter's work area.
-bool ftPikachu::activeArticle1(wnPikachuCloud* weapon, soModuleAccesser* acc) {
+bool ftPikachu::activeArticle(wnPikachuCloud* weapon, soModuleAccesser* acc) {
     // BYTES: declare the saved ID before the other persistent locals.
     s32 founderTaskId;
     ftPikachu& pikachu = dynamic_cast<ftPikachu&>(acc->getStageObject());
@@ -528,7 +208,7 @@ bool ftPikachu::activeArticle1(wnPikachuCloud* weapon, soModuleAccesser* acc) {
 }
 
 // The Final Smash vortex: the fighter's work area keeps the article's task, the vortex starts at the fighter.
-bool ftPikachu::activeArticle2(wnPikachuVortex* weapon, soModuleAccesser* acc) {
+bool ftPikachu::activeArticle(wnPikachuVortex* weapon, soModuleAccesser* acc) {
     // BYTES: the task id is declared before the cast so it keeps r30 and the fighter keeps r29.
     s32 founderTaskId;
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
@@ -546,37 +226,112 @@ void ftPikachu::rec_cloud_pointer(wnPikachuCloud* cloud) {
     m_moduleAccesser->getWorkManageModule().setInt(reinterpret_cast<int>(cloud), 0x10000043);
 }
 
-wnPikachuCloud* ftPikachu::get_cloud_pointer(soModuleAccesser* acc) {
-    return reinterpret_cast<wnPikachuCloud*>(acc->getWorkManageModule().getInt(0x10000043));
-}
-
 void ftPikachu::rec_cloud_pointer1(soModuleAccesser* acc, wnPikachuCloud* cloud) {
     acc->getWorkManageModule().setInt(reinterpret_cast<int>(cloud), 0x10000043);
 }
 
-// soKineticMediatorImpl::addSpeed:forwards to the transactor with the pools at this+4.
-void fn_98_CCE0(u8* p, void* speed, soModuleAccesser* acc) { ftKineticTransactor::addSpeed(speed, p + 4, acc); }
-
-// ftPikachu::getThunderParam:the common fighter data entry for Pikachu, field at 0x88.
-void* fn_98_9540() { return *(void**)((u8*)g_ftCommonDataAccesser.getData(Fighter_Pikachu) + 0x88); }
-
+wnPikachuCloud* ftPikachu::get_cloud_pointer(soModuleAccesser* acc) {
+    return reinterpret_cast<wnPikachuCloud*>(acc->getWorkManageModule().getInt(0x10000043));
 }
 
-// The situation-change thunk is still named by address. The other Fighter thunks are the real virtuals.
-extern "C" {
-void fn_98_E454(u8* self, SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x70))->Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser); }
-} // extern "C"
+// ftPikachu::notify_thunder_reflect / adjust_camera_subject: forward this+0x60 to the thunder-hit process handlers.
+void ftPikachu::notify_thunder_reflect() { ftPikachuStatusUniqProcessSpecialThunderHit::notifyReflect(m_moduleAccesser); }
 
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-void* fn_98_1DD8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_98_4048(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* __dt__6soTeamFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* __dt__20soResourceIdAccesserFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_98_4DA0(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_98_4DE0(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-} // extern "C"
+void ftPikachu::adjust_camera_subject(soCameraModule* source) { ftPikachuStatusUniqProcessSpecialVortexAttack::adjust_camera_subject(m_moduleAccesser, source); }
 
-// The teardowns of the one-command builders, defined after every use: the articles call them.
-template <>
-__declspec(weak) ftPikachuArticleAnimCmdSubBuilder::~wnAnimCmdModuleSubBuilder() { }
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 Thunder Jolt (3), 1 the cloud of Thunder (2), 2 the vortex of Volt Tackle, 3 the second stage of the Thunder Jolt (3);
+// 4..16 unused.
+#define FT_PIKACHU_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
+    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
+    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
+    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
+    WN_ARTICLE_UNUSED_SLOT(16, value)
+
+template <class W> struct ftPikachuArticleActivator;
+template <> struct ftPikachuArticleActivator<wnPikachuThunderJolt> {
+    static bool activate(wnPikachuThunderJolt* weapon, soModuleAccesser* acc) { return ftPikachu::activeArticle(weapon, acc); }
+};
+template <> struct ftPikachuArticleActivator<wnPikachuCloud> {
+    static bool activate(wnPikachuCloud* weapon, soModuleAccesser* acc) { return ftPikachu::activeArticle(weapon, acc); }
+};
+template <> struct ftPikachuArticleActivator<wnPikachuVortex> {
+    static bool activate(wnPikachuVortex* weapon, soModuleAccesser* acc) { return ftPikachu::activeArticle(weapon, acc); }
+};
+template <> struct ftPikachuArticleActivator<wnPikachuThunderJolt2> {
+    static bool activate(wnPikachuThunderJolt2* weapon, soModuleAccesser* acc) { return wnPikachuThunderJolt::activeArticle(weapon, acc); }
+};
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuThunderJolt> >(static_cast<ftPikachuThunderJoltLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuCloud> >(static_cast<ftPikachuCloudLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuVortex> >(static_cast<ftPikachuVortexLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftPikachuArticleActivator<wnPikachuThunderJolt2> >(static_cast<ftPikachuThunderJolt2Level&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_PIKACHU_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser* acc, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftPikachuThunderJoltLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftPikachuCloudLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftPikachuVortexLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftPikachuThunderJolt2Level>(WN_ARTICLE_SLOT_TAGS);
+    FT_PIKACHU_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser* acc, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPikachuThunderJoltLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftPikachuCloudLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftPikachuVortexLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftPikachuThunderJolt2Level>(WN_ARTICLE_SLOT_TAGS);
+    FT_PIKACHU_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
+    FT_PIKACHU_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+// Shooting only type-checks the articles; the unused slots accept anything.
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnPikachuThunderJolt>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return shootSlot<wnPikachuCloud>(article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnPikachuVortex>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return shootSlot<wnPikachuThunderJolt2>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_PIKACHU_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 4; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPikachuArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

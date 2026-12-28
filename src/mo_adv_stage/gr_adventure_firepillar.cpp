@@ -1,3 +1,4 @@
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits getContNo from Input in this unit.
 #define GR_GIMMICK_PATH_DATA_MDL_INDEX_U8 // the model index of a path record is read as an unsigned byte
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL
@@ -16,10 +17,14 @@
 #include <sora_adv_stage/gr_gimmick_block.h>
 #include <sora_adv_stage/yk_normal_attack_only.h>
 
-extern "C" int lbl_40_data_9550;
-extern "C" int lbl_40_data_9554;
-extern "C" int lbl_40_data_9558;
-extern "C" int lbl_40_data_955C;
+// BYTES: the path node and animation indices precede the vtables.
+static char s_pathLocator[] = "path_locator";
+#pragma explicit_zero_data on
+static int s_startMotion = 1;
+static int s_startNodeAnim = 0;
+static int s_stopMotion = 0;
+static int s_stopNodeAnim = 1;
+#pragma explicit_zero_data reset
 
 grAdventureFirePillar* grAdventureFirePillar::create(s16 mdlIndex, const char* taskName) {
     grAdventureFirePillar* ground = new (Heaps::StageInstance) grAdventureFirePillar(taskName);
@@ -100,14 +105,14 @@ void grAdventureFirePillar::startup(gfArchive* data, u32 unk1, gfSceneRoot::Laye
     if (pillarData->m_motionPathData.m_mdlIndex != 0xFF) {
         pillarData->m_motionPathData.m_motionRatio = pillarData->m_pathMotionRatios[advGetDifficultyLevel()];
         grGimmickMotionPathInfo motionPathInfo = { data, &pillarData->m_motionPathData, true, true, NULL, NULL, NULL, NULL, NULL, NULL };
-        createAttachMotionPath(&motionPathInfo, &pillarData->m_pathTrigger, "path_locator");
+        createAttachMotionPath(&motionPathInfo, &pillarData->m_pathTrigger, s_pathLocator);
     }
 }
 
 void grAdventureFirePillar::gimmickStop() {
-    unk180 = lbl_40_data_9558 + unk184 * 2;
+    unk180 = s_stopMotion + unk184 * 2;
     m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
-    unk180 = lbl_40_data_955C + unk184 * 2;
+    unk180 = s_stopNodeAnim + unk184 * 2;
     changeNodeAnim(unk180, 0);
     changeTexSrtAnim(0, 0);
     m_modelAnims[0]->setFrame(0.0f);
@@ -226,9 +231,9 @@ void grAdventureFirePillar::frowStopped(float deltaFrame) {
     if (unk174 > unk17C) {
         unk17C += deltaFrame;
     } else if (unk188 == 0) {
-        unk180 = lbl_40_data_9550 + unk184 * 2;
+        unk180 = s_startMotion + unk184 * 2;
         m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
-        unk180 = lbl_40_data_9554 + unk184 * 2;
+        unk180 = s_startNodeAnim + unk184 * 2;
         changeNodeAnim(unk180, 0);
         changeTexSrtAnim(0, 0);
         m_modelAnims[0]->setFrame(0.0f);
@@ -251,9 +256,9 @@ void grAdventureFirePillar::notifyEventOnTrigger(int flag) {
 
 void grAdventureFirePillar::notifyEventOffTrigger(int flag) {
     unk188 = 0;
-    unk180 = lbl_40_data_9550 + unk184 * 2;
+    unk180 = s_startMotion + unk184 * 2;
     m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
-    unk180 = lbl_40_data_9554 + unk184 * 2;
+    unk180 = s_startNodeAnim + unk184 * 2;
     changeNodeAnim(unk180, 0);
     changeTexSrtAnim(0, 0);
     m_modelAnims[0]->setFrame(0.0f);

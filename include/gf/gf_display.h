@@ -28,11 +28,8 @@ public:
 
     void* getNextRenderableXFB();
     void* getCurrentDispBuffer();
-    void setBuffer(u8 numBuffers, u16 width, u16 height, void* base);
-#ifdef GF_APPLICATION_LAYOUT
-    // HYPOTHESIS: the original parameters are 32-bit (gfApplication::init passes them without truncation).
+    // HYPOTHESIS: the width and height are 32-bit (gfApplication::init passes them without truncation).
     void setBuffer(u8 numBuffers, u32 width, u32 height, void* base);
-#endif
 
     u16 m_height;        // 0x0
     u16 m_width;         // 0x2
@@ -69,10 +66,7 @@ public:
     gfFrameBuffer();
 
     static gfFrameBuffer* getInstance();
-    void setEFB(u16 width, u16 height, void* buffer1, void* buffer2);
-#ifdef GF_APPLICATION_LAYOUT
     void setEFB(u32 width, u32 height, void* buffer1, void* buffer2);
-#endif
     void sync();
     void nextFrame();
     static void vsyncCallback(u32 retraceCount);

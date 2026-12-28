@@ -63,6 +63,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftMario();
     virtual void onStart(int startKind);
     virtual void onDeadEnd();
     virtual void processUpdate();
@@ -76,6 +77,8 @@ public:
     static bool activeArticle1(wnMarioMantle* weapon, soModuleAccesser* acc);
     static bool activeArticle2(wnMarioPump* weapon, soModuleAccesser* acc);
     static bool activeArticle3(wnMarioHugeFlame* weapon, soModuleAccesser* acc);
+    static bool isActiveArticle(wnMarioHugeFlame* weapon);
+    static bool shootArticle(wnMarioHugeFlame* weapon, soModuleAccesser* acc);
 };
 
 // Dr. Mario: same class, created through its own class info

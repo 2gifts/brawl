@@ -99,7 +99,7 @@ public:
     // BYTES, link order: the weak copies come out last declared first.
     virtual u32 getChangeSucceedOption() { return 0x7fa3; }
     virtual bool setMetal(bool setStatus, float health, int unk3) { return false; }
-    virtual bool isHeartSwapEnableCondition() { return false; }
+    virtual bool isHeartSwapEnableCondition() const { return false; }
     // The hook the article mediator calls to start the breath (HYPOTHESIS: the name follows the module map).
     static bool activeArticle(wnGKoopaBreath* weapon, soModuleAccesser* acc);
 };

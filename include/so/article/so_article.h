@@ -119,7 +119,7 @@ public:
     virtual bool isSyncOwnerStatus() = 0;
     virtual void setSyncOwnerStatus(bool) = 0;
     virtual void setLogAttackInfo(soLogAttackInfo* logAttackInfo);
-    virtual soLogAttackInfo getLogAttackInfo();
+    virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void updateLogAttackInfo();
 #ifdef SO_ARTICLE_LOG_HELPER_LATE
     // HYPOTHESIS: opt-in (ft_peach wn_peach_kassar.cpp): the helper overload is declared after the virtual one; the first

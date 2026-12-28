@@ -1,14 +1,57 @@
-// TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
-#define WN_KINETIC_MEDIATOR_INLINE_DTOR
-#define FT_TEAM_TYPED_INTERFACE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_POKELIZARDON_ARTICLE_POOLS
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
+#define FT_POKELIZARDON_LINK_FORM
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the kinetic module builder destructor of the weapons inlines the null mediator teardown
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_NO_REFLECTOR_INSTANTIATION
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftPokeLizardonArticleKindInfo
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+// The constructor casts to the actor damage module: this unit holds its type information (ft_class_order.h places it).
+#define SO_DAMAGE_MODULE_ACTOR_FULL
+#include <ft/builder/ft_class_order.h>
 #include <so/event/so_event_presenter.h>
 class ftEntryEventObserver;
 // MATCH-ONLY: the entry presenter's lookup is the one its constructor uses (soEventPresenter::lookupObserverList), not the shared
@@ -16,23 +59,48 @@ class ftEntryEventObserver;
 template <>
 bool soEventPresenter<ftEntryEventObserver>::updateObserverList() { return lookupObserverList(); }
 #include <ft/builder/ft_dol_array_list.h>
-// The 281-entry command list and the 16-entry hit part list are sora_melee instances (declared here, so no other unit is affected).
-template <> soArrayVector<ftAnimCmdConvPtr, 281>::~soArrayVector();
-FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 16);
-FT_DOL_ARRAY_VECTOR(soInstanceUnitFullProperty<soKineticEnergy*>, 2);
-#include <ft/ft_class_info_impl.h>
-#include <ft/poke/ft_poke_lizardon.h>
+#include <ft/poke/ft_poke_lizardon_builder.h>
+#include <ft/ft_entry.h>
+#include <ft/ft_extend_param_accesser.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/poke/ft_poke_lizardon_extend_param_accesser.h>
-#include <so/article/so_article_mediator.h>
-#include <so/so_value_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <ft/poke/ft_poke_lizardon_transactor.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/ft_reflector_group.h>
 #include <ft/ft_owner.h>
+#include <ft/ft_util.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <ft/builder/ft_builder_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <wn/wn_article_pool.h>
 #include <so/so_slow.h>
-
+#include <so/so_value_accesser.h>
 #include <so/glow/so_glow_module_simple.h>
 
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftPokeLizardonBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftPokeLizardonNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftPokeLizardonArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftPokeLizardonExtendParamAccesser g_ftPokeLizardonExtendParamAccesser;
 
@@ -41,19 +109,31 @@ ftClassInfoImpl<Fighter_PokeLizardon, ftPokeLizardon> g_ftClassInfoPokeLizardon;
 extern soStatusUniqProcess g_ftPokeLizardonStatusUniqProcessBreath;
 extern soStatusUniqProcess g_ftPokeLizardonStatusUniqProcessCrushRock;
 
-// HYPOTHESIS: the damage module of this fighter is the actor module; the constructor sets two (kind, value) pairs in it (the
-// field names are unknown).
-class ftPokeLizardonDamageActorView : public soDamageModule {
-public:
-    u8 unk[0xAC - sizeof(soDamageModule)];
-    int unkAC;
-    float unkB0;
-    int unkB4;
-    float unkB8;
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Articles borrow the owner's kind record and heap while their constructors run.
+// The data lookup receives a separate snapshot of the owner's fighter kind.
+struct ftPokeLizardonArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftPokeLizardonArticleKind() {
+        kind = 0;
+        subKind = Fighter_PokeLizardon;
+    }
 };
 
-// The rock's sound builder inlines this empty destructor (same form as ft_diddy.cpp).
-inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeLizardonBreath, 0, ftPokeLizardonArticleKind,
+    g_ftCommonDataAccesser.getWeaponData<wnPokeLizardonBreathData>(ftPokeLizardonArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeLizardonRock, 1, ftPokeLizardonArticleKind,
+    g_ftCommonDataAccesser.getWeaponData<wnPokeLizardonRockData>(ftPokeLizardonArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeLizardonRockStone, 2, ftPokeLizardonArticleKind,
+    g_ftCommonDataAccesser.getWeaponData<wnPokeLizardonRockStoneData>(ftPokeLizardonArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))
 
 ftPokeLizardon::ftPokeLizardon(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -73,187 +153,15 @@ ftPokeLizardon::ftPokeLizardon(s32 entryId,
     processes[1] = &g_ftPokeLizardonStatusUniqProcessCrushRock;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 7);
 
-    ftPokeLizardonDamageActorView& damage = dynamic_cast<ftPokeLizardonDamageActorView&>(m_moduleAccesser->getDamageModule());
+    soDamageModuleActor& damage = dynamic_cast<soDamageModuleActor&>(m_moduleAccesser->getDamageModule());
     // The extend parameter block pointer is read again for each pair: the stores may alias it.
     float scaleA = ((float*)m_data->extendParam[0])[7];
-    damage.unkAC = 0x12;
-    damage.unkB0 = scaleA;
+    damage.m_reactionMulAttribute0 = 0x12;
+    damage.m_reactionMul0 = scaleA;
     float scaleB = ((float*)m_data->extendParam[0])[8];
-    damage.unkB4 = 0x11;
-    damage.unkB8 = scaleB;
+    damage.m_reactionMulAttribute1 = 0x11;
+    damage.m_reactionMul1 = scaleB;
 }
-
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftPokeLizardonTransactor* ftPokeLizardonTransactor::getInstance() {
-    static ftPokeLizardonTransactor instance;
-    return &instance;
-}
-#pragma pool_data reset
-
-// ---- the article holders --------------------------------------------------------------------------------------------
-// Articles borrow the owner's kind record and heap while their constructors run.
-// The data lookup receives a separate snapshot of the owner's fighter kind.
-#include <ft/builder/ft_builder_article.h>
-
-struct ftPokeLizardonArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftPokeLizardonArticleKind() {
-        kind = 0;
-        subKind = Fighter_PokeLizardon;
-    }
-};
-
-// Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPokeLizardonBreath, const wnPokeLizardonBreathData, 0, ftPokeLizardonArticleKind, getWeaponData<wnPokeLizardonBreathData>)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPokeLizardonRock, const wnPokeLizardonRockData, 1, ftPokeLizardonArticleKind, getWeaponData<wnPokeLizardonRockData>)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPokeLizardonRockStone, const wnPokeLizardonRockStoneData, 2, ftPokeLizardonArticleKind, getWeaponData<wnPokeLizardonRockStoneData>)
-
-// ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnPokeLizardonBreath>::~wnArticleHolder();
-template wnArticleHolder<wnPokeLizardonRock>::~wnArticleHolder();
-template wnArticleHolder<wnPokeLizardonRockStone>::~wnArticleHolder();
-template wnArticleHolder<wnPokeLizardonBreath>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnPokeLizardonRock>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnPokeLizardonRockStone>::wnArticleHolder(soModuleAccesser*);
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftPokeLizardonArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftPokeLizardonArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftPokeLizardonArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftPokeLizardonArticleMediator::~ftPokeLizardonArticleMediator() { }
-#pragma dont_inline off
-
-s32 ftPokeLizardonArticleMediator::getMediateNum() { return 3; }
-void ftPokeLizardonArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-// ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 Breath, 1 Rock, 2 RockStone (the rest are unused).
-
-#define FT_POKELIZARDON_POOL_BREATH_BASE static_cast<wnArticlePool<wnPokeLizardonBreath, 5, ftPokeLizardonRockPool>&>(m_pools)
-#define FT_POKELIZARDON_POOL_BREATH FT_POKELIZARDON_POOL_BREATH_BASE.getSub()
-#define FT_POKELIZARDON_POOL_ROCK_BASE static_cast<wnArticlePool<wnPokeLizardonRock, 2, ftPokeLizardonRockStonePool>&>(m_pools)
-#define FT_POKELIZARDON_POOL_ROCK FT_POKELIZARDON_POOL_ROCK_BASE.getSub()
-#define FT_POKELIZARDON_POOL_ROCKSTONE_BASE static_cast<wnArticlePool<wnPokeLizardonRockStone, 4, soInstancePoolRoot>&>(m_pools)
-#define FT_POKELIZARDON_POOL_ROCKSTONE FT_POKELIZARDON_POOL_ROCKSTONE_BASE.getSub()
-
-#define FT_POKELIZARDON_UNUSED_SLOTS(value) \
-    WN_ARTICLE_UNUSED_SLOT(3, value) WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) \
-    WN_ARTICLE_UNUSED_SLOT(6, value) WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) \
-    WN_ARTICLE_UNUSED_SLOT(9, value) WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) \
-    WN_ARTICLE_UNUSED_SLOT(12, value) WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) \
-    WN_ARTICLE_UNUSED_SLOT(15, value) WN_ARTICLE_UNUSED_SLOT(16, value)
-
-void ftPokeLizardonArticleMediator::deactivate() {
-    for (s32 i = 0; i < 5; ++i) {
-        wnPokeLizardonBreath* weapon = FT_POKELIZARDON_POOL_BREATH.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 2; ++i) {
-        wnPokeLizardonRock* weapon = FT_POKELIZARDON_POOL_ROCK.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 4; ++i) {
-        wnPokeLizardonRockStone* weapon = FT_POKELIZARDON_POOL_ROCKSTONE.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 ftPokeLizardonArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(5, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
-    FT_POKELIZARDON_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftPokeLizardonActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftPokeLizardonArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnPokeLizardonBreath, 5, ftPokeLizardonRockPool>, ftPokeLizardonActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnPokeLizardonRock, 2, ftPokeLizardonRockStonePool>, ftPokeLizardonActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnPokeLizardonRockStone, 4, soInstancePoolRoot>, ftPokeLizardonActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKELIZARDON_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftPokeLizardonArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeLizardonBreath, 5, ftPokeLizardonRockPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeLizardonRock, 2, ftPokeLizardonRockStonePool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeLizardonRockStone, 4, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKELIZARDON_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftPokeLizardonArticleActivator;
-template <> struct ftPokeLizardonArticleActivator<wnPokeLizardonBreath> {
-    static bool activate(wnPokeLizardonBreath* weapon, soModuleAccesser* acc) { return ftPokeLizardonTransactor::getInstance()->activeArticle1(weapon, acc); }
-};
-template <> struct ftPokeLizardonArticleActivator<wnPokeLizardonRock> {
-    static bool activate(wnPokeLizardonRock* weapon, soModuleAccesser* acc) { return ftPokeLizardon::activeArticle(weapon, acc); }
-};
-template <> struct ftPokeLizardonArticleActivator<wnPokeLizardonRockStone> {
-    static bool activate(wnPokeLizardonRockStone* weapon, soModuleAccesser* acc) { return wnPokeLizardonRock::activeArticle(weapon, acc); }
-};
-
-soArticle* ftPokeLizardonArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftPokeLizardonArticleActivator<wnPokeLizardonBreath> >(static_cast<wnArticlePool<wnPokeLizardonBreath, 5, ftPokeLizardonRockPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftPokeLizardonArticleActivator<wnPokeLizardonRock> >(static_cast<wnArticlePool<wnPokeLizardonRock, 2, ftPokeLizardonRockStonePool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftPokeLizardonArticleActivator<wnPokeLizardonRockStone> >(static_cast<wnArticlePool<wnPokeLizardonRockStone, 4, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_POKELIZARDON_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-template <int S, int L>
-inline bool ftPokeLizardonShootSlot1(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-    wnPokeLizardonRock& rock = dynamic_cast<wnPokeLizardonRock&>(*article);
-    rock.shoot(acc->getWorkManageModule().isFlag(0x22000013));
-    return false;
-}
-
-bool ftPokeLizardonArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnPokeLizardonBreath>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftPokeLizardonShootSlot1(acc, article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnPokeLizardonRockStone>(article, WN_ARTICLE_SLOT_TAGS);
-    FT_POKELIZARDON_UNUSED_SLOTS(true)
-    default: return false;
-    }
-}
-
 
 // HYPOTHESIS: the motion data of the motion change; bit 3 of its second byte asks for the wing partial animations.
 struct ftPokeLizardonMotionDataView {
@@ -290,6 +198,12 @@ void ftPokeLizardon::onStart(int startKind) {
         soEffectModule* const effect = &acc->getEffectModule();
         effect->reqFollow(static_cast<EfID>(0x1e0001), 0x14, &Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, true, 0x10, 0, -1);
     }
+}
+
+// BYTES: inline, so its static is a weak object at the end of .bss, after the null array's (link order).
+inline ftPokeLizardonTransactor* ftPokeLizardonTransactor::getInstance() {
+    static ftPokeLizardonTransactor instance;
+    return &instance;
 }
 
 void ftPokeLizardon::change(void* work, int kind) {
@@ -377,11 +291,8 @@ bool ftPokeLizardon::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* modul
     return Fighter::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
 }
 
-bool ftPokeLizardon::isObserv(char kind) {
-    return kind == 12 || kind == 101;
-}
-
 void ftPokeLizardon::notifyEventChangeMotion(int motionKind, int unk2, void* motionData, soModuleAccesser* moduleAccesser) {
+    soMotionEventObserver::notifyEventChangeMotion(motionKind, unk2, motionData, moduleAccesser);
     if (static_cast<ftPokeLizardonMotionDataView*>(motionData)->m_flags & 0x8) {
         if (!m_unk17FD8) {
             m_unk17FD8 = true;
@@ -415,262 +326,9 @@ void ftPokeLizardon::notifyEventOnDamage(soDamage* damage, bool unk2, soModuleAc
     Fighter::notifyEventOnDamage(damage, unk2, moduleAccesser);
 }
 
-bool ftPokeLizardon::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
-    return fn_27_3776C8(&m_eventManage, pos, lr);
-}
-
-void ftPokeLizardon::notifyEventPokemonTrainerUpdate() {
-    m_eventManage.notifyEventPokemonTrainerUpdate();
-}
-
-#pragma dont_inline on
-ftPokeLizardon::~ftPokeLizardon() { }
-#pragma dont_inline off
-
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
-u8 fn_116_7384(u8* p) { return *(u8*)(p + 0x4); }
-void fn_116_929C() {}
-void fn_116_9718() {}
-void fn_116_9A98() {}
-void fn_116_9DA4() {}
-void fn_116_9EC4() {}
-int fn_116_A148(u8* p) { return *(int*)(p + 0x28); }
-int fn_116_A150() { return 0x0; }
-void fn_116_A274() {}
-void fn_116_A408() {}
-u8 fn_116_A40C(u8* p) { return *(u8*)(p + 0x44); }
-void fn_116_A414() {}
-void fn_116_A454() {}
-void fn_116_A458() {}
-void fn_116_A510() {}
-void fn_116_A514() {}
-void fn_116_A518() {}
-void fn_116_A51C() {}
-void fn_116_A520() {}
-void fn_116_A524() {}
-void fn_116_A528() {}
-void fn_116_A52C() {}
-void fn_116_A530() {}
-void fn_116_A534() {}
-void fn_116_A538() {}
-void fn_116_A53C() {}
-void fn_116_A540() {}
-void fn_116_A56C() {}
-void fn_116_A570() {}
-void fn_116_A574() {}
-void fn_116_A578() {}
-void fn_116_A57C() {}
-int fn_116_A580(u8* p) { return *(int*)(p + 0x110); }
-int fn_116_A598() { return 0x0; }
-void fn_116_A5A0() {}
-void fn_116_A5A4() {}
-void fn_116_A5A8() {}
-int fn_116_A5AC() { return 0x0; }
-void fn_116_A5B4() {}
-void fn_116_A5B8() {}
-void fn_116_A5BC() {}
-void fn_116_A5C8() {}
-void fn_116_A5CC() {}
-void fn_116_A5D0() {}
-int fn_116_A5D4() { return 0x0; }
-void fn_116_A5DC() {}
-int fn_116_A5E0() { return 0x0; }
-void fn_116_A5E8() {}
-void fn_116_A5EC() {}
-int fn_116_A760(u8* p) { return *(int*)(p + 0x20); }
-int fn_116_A83C(u8* p) { return *(int*)(p + 0x18); }
-int fn_116_A8D4(u8* p) { return *(int*)(p + 0x10); }
-int fn_116_BC58() { return 0x3; }
-void fn_116_CB00() {}
-void fn_116_D290() {}
-int fn_116_D33C() { return 0x0; }
-void fn_116_D378() {}
-int fn_116_D424() { return 0x0; }
-void fn_116_D460() {}
-int fn_116_D50C() { return 0x0; }
-void fn_116_D548() {}
-int fn_116_D5F4() { return 0x0; }
-void fn_116_D630() {}
-int fn_116_D6DC() { return 0x0; }
-void fn_116_D718() {}
-int fn_116_D7C4() { return 0x0; }
-void fn_116_D800() {}
-int fn_116_D8AC() { return 0x0; }
-void fn_116_D8E8() {}
-int fn_116_D994() { return 0x0; }
-
-}
-
-// Deleting-destructor wrappers and trivial delete helpers of this translation unit.
-extern "C" {
-
-
-void* fn_27_1988E4(void* p, s16 flags);
-void __dt__15soKineticEnergyFv(void* p, s16 flags);
-
-// Plain delete helpers: delete the object when the flag is positive.
-#pragma dont_inline on
-void* fn_116_1E04(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-
-#pragma dont_inline reset
-
-// Destructor wrappers: destroy the subobject(s), then delete when the flag is positive.
-void* fn_116_6DB0(void* p, s16 flags) {
-    if (p != 0) {
-        fn_27_1988E4(p, -1);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
-void* __dt__24soKineticEnergyRotNormalFv(void* p, s16 flags) {
-    if (p != 0) {
-        __dt__15soKineticEnergyFv(p, 0);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
-
-}
-
-// Virtual-base thunks: subtract the subobject offset from this and tail-call the Fighter member.
-extern "C" {
-
-void* fn_116_B938(void* p, int flags);
-void* fn_116_DBA0(void* p, int flags) { return fn_116_B938((u8*)p - 0x4, flags); }
-
-bool fn_116_DBB8(u8* p, acAnimCmd* a, soModuleAccesser* m, int u) { return ((Fighter*)((u8*)p - 0x48))->Fighter::notifyEventAnimCmd(a, m, u); }
-// Non-inline Fighter::isObserv symbol (the header body is inline, so the member call cannot be used here)
-extern "C" bool isObserv__7FighterFc(void* self, int c);
-bool fn_116_DBC0(u8* p, int c) { return isObserv__7FighterFc((u8*)p - 0x48, c); }
-void fn_116_DBC8(u8* p, soLinkEventArgs* e, soModuleAccesser* m, StageObject* o, int u) { ((Fighter*)((u8*)p - 0x54))->Fighter::notifyEventLink(e, m, o, u); }
-void fn_116_DBD0(u8* p, int a, int b, soStatusData* s, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0x64))->Fighter::notifyEventChangeStatus(a, b, s, m); }
-bool fn_116_DBD8(u8* p, u32 f) { return ((Fighter*)((u8*)p - 0x7C))->Fighter::notifyEventCollisionAttackCheck(f); }
-void fn_116_DBE0(u8* p, float pw, soCollisionLog* l, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0x7C))->Fighter::notifyEventCollisionAttack(pw, l, m); }
-void fn_116_DBE8(u8* p, soDamage* d, bool b, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0xE8))->Fighter::notifyEventOnDamage(d, b, m); }
-void fn_116_DC18(u8* p, SituationKind k, SituationKind pk, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0x70))->Fighter::notifyEventChangeSituation(k, pk, m); }
-void fn_116_DC30(u8* p, int i, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0x88))->Fighter::notifyEventChangeCollisionHit(i, m); }
-bool fn_116_DC38(u8* p) { return ((Fighter*)((u8*)p - 0x94))->Fighter::notifyEventCollisionShieldCheck(); }
-void fn_116_DC40(u8* p, soCollisionSearchModule* s, soCollisionLog* l, u32 g, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0x94))->Fighter::notifyEventCollisionShieldSearch(s, l, g, m); }
-bool fn_116_DC50(u8* p) { return ((Fighter*)((u8*)p - 0xA0))->Fighter::notifyEventCollisionReflectorCheck(); }
-void fn_116_DC58(u8* p, soCollisionSearchModule* s, soCollisionLog* l, u32 g, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0xA0))->Fighter::notifyEventCollisionReflectorSearch(s, l, g, m); }
-bool fn_116_DC68(u8* p) { return ((Fighter*)((u8*)p - 0xAC))->Fighter::notifyEventCollisionAbsorberCheck(); }
-bool fn_116_DC78(u8* p) { return ((Fighter*)((u8*)p - 0xB8))->Fighter::notifyEventCollisionSearchCheck(); }
-void fn_116_DC80(u8* p, soCollisionLog* l, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0xB8))->Fighter::notifyEventCollisionSearch(l, m); }
-bool fn_116_DC88(u8* p, soModuleAccesser* m, int t, int a, int b) { return ((Fighter*)((u8*)p - 0xC4))->Fighter::notifyEventCaptureStatus(m, t, a, b); }
-void fn_116_DC90(u8* p, BaseItem* item, int a, bool b, u8 c) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyVisibilityItem(item, a, b, c); }
-void fn_116_DC98(u8* p, BaseItem* item, u32 i, bool b) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyEjectAttachItem(item, i, b); }
-void fn_116_DCA0(u8* p, BaseItem* item, u32 i, bool b) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyEjectItem(item, i, b); }
-void fn_116_DCA8(u8* p, BaseItem* item) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyShootBulletItem(item); }
-void fn_116_DCB0(u8* p, BaseItem* item) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyDropItem(item); }
-void fn_116_DCB8(u8* p, BaseItem* item, u32 n, int* ip) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyThrowItem(item, n, ip); }
-void fn_116_DCC0(u8* p, BaseItem* item, u32 n, int* ip) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyUseItem(item, n, ip); }
-void fn_116_DCC8(u8* p, BaseItem* item, u32 n, u32 an, bool a, bool b) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyAttachItem(item, n, an, a, b); }
-void fn_116_DCD0(u8* p, itParam::SizeKind k, BaseItem* item, u32 n, u32 i, bool b) { ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyHaveItem(k, item, n, i, b); }
-bool fn_116_DCD8(u8* p, BaseItem* item, bool* b) { return ((Fighter*)((u8*)p - 0xD0))->Fighter::notifyHaveItemPreCheck(item, b); }
-void fn_116_DCE8(u8* p, soDamage* d, soModuleAccesser* m) { ((Fighter*)((u8*)p - 0xE8))->Fighter::notifyEventAddDamage(d, m); }
-
-}
-
-// Destructor chains of the soInstancePool / soArticleMediator subobjects: each step destroys one subobject, then deletes when the flag is positive.
-extern "C" {
-
-
-
-// Remaining tail-call thunks into module-27 functions and a plain setter.
-void fn_116_BC60(u8* p, u8 v) { *(u8*)(p + 0xFD34) = v; }
-
-}
-
-// soInstancePoolSub getInstanceAt: select the pooled subobject by index.
-extern "C" {
-void* fn_116_BD30(u8* p, int i) {
-    if (i == 1) { return p + 0x1900; }
-    if (i == 0) { return p + 0x10; }
-    return 0;
-}
-void* fn_116_BCE8(u8* p, int i) {
-    if (i == 3) { return p + 0x44B8; }
-    if (i == 2) { return p + 0x2DD8; }
-    if (i == 1) { return p + 0x16F8; }
-    if (i == 0) { return p + 0x18; }
-    return 0;
-}
-void* fn_116_BD58(u8* p, int i) {
-    if (i == 4) { return p + 0x595C; }
-    if (i == 3) { return p + 0x430C; }
-    if (i == 2) { return p + 0x2CBC; }
-    if (i == 1) { return p + 0x166C; }
-    if (i == 0) { return p + 0x1C; }
-    return 0;
-}
-extern int g_soValueVariation;
-int fn_116_AC5C() { return g_soValueVariation; }
-}
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-void fn_116_DC48(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x94))->Fighter::notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-void fn_116_DC60(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xA0))->Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-void fn_116_DC70(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xAC))->Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-void fn_116_DCF8(u8* self, float unk1, int unk2) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventPikminFinalAttack(unk1, unk2); }
-void fn_116_DD20(u8* self) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventChangeAdvUnit(); }
-void fn_116_DD28(u8* self) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventBeat(); }
-void fn_116_DD30(u8* self, float unk1) { ((Fighter*)(self - 0xF4))->Fighter::notifyEventSetDamage(unk1); }
-void fn_116_DD38(u8* self, float unk1, float unk2, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x100))->Fighter::notifyEventTurn(unk1, unk2, moduleAccesser); }
-} // extern "C"
-
-#include <wn/weapon.h>
-#include <ft/fighter.h>
 #include <so/resource/so_resource_module_impl.h>
 #include <so/resource/so_resource_id_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
-// TODO: clean up, give variables real names
-namespace jj_98D8 {
-struct Obj {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
-    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
-    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
-    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
-    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
-    virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
-    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
-    virtual void v55(int, int, int, int);
-};
-
-extern "C" void fn_116_98D8(void* self, int a, int b)
-{
-    char* p = (char*)self;
-    p = *(char**)(p + 0x60);
-    p = *(char**)(p + 0xd8);
-    Obj* o = *(Obj**)(p + 0x5c);
-    o->v55(a, 0, b, -1);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_9F2C {
-extern "C" {
-extern const float lbl_116_rodata_8;
-void fn_27_3772A8(void*);
-void notifyEventCollisionAttackCheck__7FighterFUl(void*, unsigned int);
-
-void fn_116_9F2C(void* self, unsigned int flags) {
-    if (lbl_116_rodata_8 != *reinterpret_cast<float*>(
-            static_cast<unsigned char*>(self) + 0x114)) {
-        fn_27_3772A8(static_cast<unsigned char*>(self) + 0x17FBC);
-    }
-    notifyEventCollisionAttackCheck__7FighterFUl(self, flags);
-}
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_9FF0 {
 
@@ -732,25 +390,96 @@ extern "C" int activeArticle__14ftPokeLizardonFP18wnPokeLizardonRockP16soModuleA
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_DD08 {
-extern "C" void fn_116_98D8(void*);
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 Breath, 1 Rock, 2 RockStone (the rest are unused).
+#define FT_POKELIZARDON_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(3, value) WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) \
+    WN_ARTICLE_UNUSED_SLOT(6, value) WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) \
+    WN_ARTICLE_UNUSED_SLOT(9, value) WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) \
+    WN_ARTICLE_UNUSED_SLOT(12, value) WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) \
+    WN_ARTICLE_UNUSED_SLOT(15, value) WN_ARTICLE_UNUSED_SLOT(16, value)
 
-extern "C" void fn_116_DD08(void* self) {
-    fn_116_98D8(reinterpret_cast<u8*>(self) - 0xf4);
+template <class W> struct ftPokeLizardonArticleActivator;
+template <> struct ftPokeLizardonArticleActivator<wnPokeLizardonBreath> {
+    static bool activate(wnPokeLizardonBreath* weapon, soModuleAccesser* acc) { return ftPokeLizardonTransactor::getInstance()->activeArticle1(weapon, acc); }
+};
+template <> struct ftPokeLizardonArticleActivator<wnPokeLizardonRock> {
+    static bool activate(wnPokeLizardonRock* weapon, soModuleAccesser* acc) { return ftPokeLizardon::activeArticle(weapon, acc); }
+};
+template <> struct ftPokeLizardonArticleActivator<wnPokeLizardonRockStone> {
+    static bool activate(wnPokeLizardonRockStone* weapon, soModuleAccesser* acc) { return wnPokeLizardonRock::activeArticle(weapon, acc); }
+};
+
+template <int S, int L>
+inline bool ftPokeLizardonShootSlot1(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
+    wnPokeLizardonRock& rock = dynamic_cast<wnPokeLizardonRock&>(*article);
+    rock.shoot(acc->getWorkManageModule().isFlag(0x22000013));
+    return false;
 }
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftPokeLizardonArticleActivator<wnPokeLizardonBreath> >(static_cast<ftPokeLizardonBreathLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftPokeLizardonArticleActivator<wnPokeLizardonRock> >(static_cast<ftPokeLizardonRockLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftPokeLizardonArticleActivator<wnPokeLizardonRockStone> >(static_cast<ftPokeLizardonRockStoneLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_POKELIZARDON_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
 }
 
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftPokeLizardonBreathLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftPokeLizardonRockLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftPokeLizardonRockStoneLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKELIZARDON_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-template soArrayVector<s32, 8>::~soArrayVector();
-soTeam::~soTeam() { }
-#pragma dont_inline off
-ftKineticEnergyController::~ftKineticEnergyController() { }
-soStatusModuleImpl::~soStatusModuleImpl() { }
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPokeLizardonBreathLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftPokeLizardonRockLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftPokeLizardonRockStoneLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKELIZARDON_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
 
-#pragma dont_inline on
-soResourceIdAccesser::~soResourceIdAccesser() { }
-#pragma dont_inline off
-soArticleMediator::~soArticleMediator() { }
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(5, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(4, WN_ARTICLE_SLOT_TAGS);
+    FT_POKELIZARDON_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnPokeLizardonBreath>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return ftPokeLizardonShootSlot1(acc, article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnPokeLizardonRockStone>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_POKELIZARDON_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 3; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeLizardonArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

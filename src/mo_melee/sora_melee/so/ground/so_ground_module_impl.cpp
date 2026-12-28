@@ -1106,8 +1106,8 @@ u32 isTouch__12grCollStatusFQ212grCollStatus7TouchId(void* p, u32 idx);
 u32 getTouchLineId__12grCollStatusFQ212grCollStatus7TouchId(void* p, u32 idx);
 u32 getLineWork__11grCollisionFPUlP19grCollisionLineWork(void* q, void* line);
 void fn_80135FA0(void* p, u32 idx, Vec2f* out, float f);
-float getCrushRateUD__17soGroundShapeImplFv(void* obj);
-float getCrushRateLR__17soGroundShapeImplFv(void* obj);
+float getCrushRateUD__17soGroundShapeImplCFv(void* obj);
+float getCrushRateLR__17soGroundShapeImplCFv(void* obj);
 }
 
 static inline s32 check(Object* obj, u32 mode) {
@@ -1146,7 +1146,7 @@ extern "C" s32 isCrush__18soGroundModuleImplFfUl(Self self, float farg0) {
     Object* obj = self.m_28->slot1();
 
     if (isTouch__12grCollStatusFQ212grCollStatus7TouchId(obj->data, 0) == 1 && isTouch__12grCollStatusFQ212grCollStatus7TouchId(obj->data, 3) == 1 &&
-        farg0 >= getCrushRateUD__17soGroundShapeImplFv(obj)) {
+        farg0 >= getCrushRateUD__17soGroundShapeImplCFv(obj)) {
         s32 ok = (check(obj, 0) == 1);
         if (ok == 0)
             ok = (check(obj, 3) == 1);
@@ -1170,7 +1170,7 @@ extern "C" s32 isCrush__18soGroundModuleImplFfUl(Self self, float farg0) {
     }
 
     if (isTouch__12grCollStatusFQ212grCollStatus7TouchId(obj->data, 2) == 1 && isTouch__12grCollStatusFQ212grCollStatus7TouchId(obj->data, 1) == 1 &&
-        farg0 >= getCrushRateLR__17soGroundShapeImplFv(obj)) {
+        farg0 >= getCrushRateLR__17soGroundShapeImplCFv(obj)) {
         s32 ok = (check(obj, 2) == 1);
         if (ok == 0)
             ok = (check(obj, 1) == 1);

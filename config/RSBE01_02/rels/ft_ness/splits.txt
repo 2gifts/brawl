@@ -15,6 +15,8 @@ mo_fighter/ft_ness/ft_ness.cpp:
 	.text       start:0x00000070 end:0x00011034
 	.ctors      start:0x00000000 end:0x00000004
 	.rodata     start:0x00000000 end:0x00000028
+	.data       start:0x00000000 end:0x000088F0
+	.bss        start:0x00000008 end:0x000001D0
 
 mo_fighter/ft_ness/ft_ness_status_uniq_process_attack_hi4_start.cpp:
 	.text       start:0x00011034 end:0x000113E4

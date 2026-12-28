@@ -211,7 +211,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         space.unk2C = data->m_unk12C;
         space.unk30 = 0.0f;
         space.unk34 = 0.0f;
-        if (lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[1] : 0) {
+        if (lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[1] : 0) {
             hkVector4 twistA;
             hkVector4 planeA;
             hkVector4 crossA;

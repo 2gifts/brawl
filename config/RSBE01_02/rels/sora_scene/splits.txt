@@ -185,6 +185,9 @@ mo_scene/sora_scene/sc_fig_get_demo.cpp:
 
 mo_scene/sora_scene/mu_menu_main.cpp:
 	.text       start:0x00010720 end:0x00013884
+	.rodata     start:0x00000718 end:0x00000898
+	.data       start:0x00004DF0 end:0x00004FE0
+	.bss        start:0x00000078 end:0x00000080
 
 mo_scene/sora_scene/sc_melee.cpp:
 	.text       start:0x00013884 end:0x0001B004

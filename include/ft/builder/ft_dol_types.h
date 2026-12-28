@@ -168,7 +168,9 @@ FT_DOL_POLY_BEGIN(soShakeModuleImpl, 0x1C);
     soShakeModuleImpl(soModuleAccesser* acc, soArray<soShakeTerm>* terms, void* shakeData);
 FT_DOL_POLY_END;
 
-#ifndef IT_ITEM_OBSERVER_CTORS // it_item.cpp uses the full class: so/damage/so_damage_module_actor.h
+// it_item.cpp uses the full class (so/damage/so_damage_module_actor.h), and so does a fighter unit that casts to it
+// (SO_DAMAGE_MODULE_ACTOR_FULL: the cast emits the type information with the whole base list).
+#if !defined(IT_ITEM_OBSERVER_CTORS) && !defined(SO_DAMAGE_MODULE_ACTOR_FULL)
 FT_DOL_POLY_BEGIN(soDamageModuleActor, 0x104);
     soDamageModuleActor(soModuleAccesser* acc, soArray<soDamage>* damages, void* null1, void* null2, soEventObserverRegistrationDesc* regDesc);
 FT_DOL_POLY_END;

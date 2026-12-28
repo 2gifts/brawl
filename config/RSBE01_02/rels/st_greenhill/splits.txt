@@ -25,10 +25,15 @@ mo_stage/st_greenhill/gr_greenhill_bg.cpp:
 
 mo_stage/st_greenhill/gr_greenhill_check.cpp:
 	.text       start:0x00001ACC end:0x00009D54
-	.data       start:0x00001078 end:0x000012B0
+	.rodata     start:0x00000040 end:0x00000080
+	.data       start:0x00000A70 end:0x00002240
+	.bss        start:0x00000018 end:0x00000140
 
 mo_stage/st_greenhill/gr_greenhill_break.cpp:
 	.text       start:0x00009D54 end:0x0000C06C
+	.rodata     start:0x00000080 end:0x000000E0
+	.data       start:0x00002240 end:0x00004290
+	.bss        start:0x00000140 end:0x0000014C
 
 mo_stage/st_greenhill/gr_greenhill_guest_glue.cpp:
 	.text       start:0x0000C06C end:0x0000CD70

@@ -54,11 +54,11 @@ bool wnDededeFollowerDamageTransactorImpl::isSleepStatus(soModuleAccesser*) { re
 
 bool wnDededeFollowerDamageTransactorImpl::isParalyzeDamage(soModuleAccesser*) { return false; }
 
-void wnDededeFollowerDamageTransactorImpl::addSleepTime(soModuleAccesser*, soDamage*, soDamageLog*) { }
+void wnDededeFollowerDamageTransactorImpl::addSleepTime(soModuleAccesser*, const soDamage*, soDamageLog*) { }
 
-void wnDededeFollowerDamageTransactorImpl::onFlowerDamage(soModuleAccesser*, soDamage*) { }
+void wnDededeFollowerDamageTransactorImpl::onFlowerDamage(soModuleAccesser*, const soDamage*) { }
 
-void wnDededeFollowerDamageTransactorImpl::onParalyzeDamage(soModuleAccesser*, soDamage*, soDamageLog*) { }
+void wnDededeFollowerDamageTransactorImpl::onParalyzeDamage(soModuleAccesser*, const soDamage*, soDamageLog*) { }
 
 void wnDededeFollowerDamageTransactorImpl::setFlagDownDamage3(soModuleAccesser*, bool) { }
 
@@ -68,6 +68,6 @@ void wnDededeFollowerDamageTransactorImpl::onLeaveDamageStop(soModuleAccesser*) 
 
 void wnDededeFollowerDamageTransactorImpl::onGroundDamageAfter(soModuleAccesser*) { }
 
-bool wnDededeFollowerDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int) { return false; }
+bool wnDededeFollowerDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser*, const soDamage*, Vec2f*, int) { return false; }
 
 wnDededeFollowerDamageTransactorImpl g_wnDededeFollowerDamageTransactorImpl;

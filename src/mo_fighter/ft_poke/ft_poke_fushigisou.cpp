@@ -1,41 +1,140 @@
-// Ivysaur (PokeFushigisou), the second Pokemon of the Pokemon Trainer: the fighter class, the pools of Razor Leaf, Bullet
-// Seed and the vine, and the vine grab. The builder instances it shares with PokeLizardon live in that unit (the first of
-// the REL).
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_POOL_ROOT_NONPOLYMORPHIC
+#define SO_GENERAL_WORK_BOUNDED_CLEAR
+#define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_POKEFUSHIGISOU_ARTICLE_POOLS
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
+#define FT_POKEFUSHIGISOU_LINK_FORM
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the kinetic module builder destructor of the weapons inlines the null mediator teardown
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_NO_REFLECTOR_INSTANTIATION
+#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftPokeFushigisouArticleKindInfo
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_GENERIC_DTOR_INLINE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+// The constructor casts to the actor damage module: this unit holds its type information (ft_class_order.h places it).
+#define SO_DAMAGE_MODULE_ACTOR_FULL
+#include <ft/builder/ft_class_order.h>
+#include <so/event/so_event_presenter.h>
+class ftEntryEventObserver;
+// MATCH-ONLY: the entry presenter's lookup is the one its constructor uses (soEventPresenter::lookupObserverList), not the shared
+// updateObserverList body.
+template <>
+bool soEventPresenter<ftEntryEventObserver>::updateObserverList() { return lookupObserverList(); }
 #include <ft/builder/ft_dol_array_list.h>
-// The 283-entry command list and the 8-entry hit part list are sora_melee instances (declared here, so no other unit is affected).
-FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 283);
+// The capacities of this fighter whose vectors live in sora_melee (the REL calls their constructors and destructors).
 FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 8);
-#include <ft/ft_class_info_impl.h>
-#include <ft/poke/ft_poke_fushigisou.h>
+template <>
+soArrayVector<ftAnimCmdConvPtr, 283>::~soArrayVector();
+#include <ft/poke/ft_poke_fushigisou_builder.h>
+#include <ft/ft_entry.h>
+#include <ft/ft_extend_param_accesser.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/poke/ft_poke_fushigisou_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <ft/poke/ft_poke_fushigisou_transactor.h>
-#include <so/article/so_article_mediator.h>
-#include <so/so_value_accesser.h>
+#include <ft/ft_kinetic_energy.h>
+#include <ft/builder/ft_builder_animcmd.h>
+#include <ft/ft_reflector_group.h>
 #include <ft/ft_owner.h>
+#include <ft/ft_util.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <ft/builder/ft_builder_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <wn/wn_article_pool.h>
 #include <so/so_slow.h>
+#include <so/so_value_accesser.h>
+#include <so/glow/so_glow_module_simple.h>
 
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftPokeFushigisouBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+
+// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftPokeFushigisouNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
+// names of the article among the first data of the unit (link order).
+static inline Weapon& ftPokeFushigisouArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftPokeFushigisouExtendParamAccesser g_ftPokeFushigisouExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_PokeFushigisou, ftPokeFushigisou> g_ftClassInfoPokeFushigisou;
 
-// HYPOTHESIS: the damage module of this fighter is the actor module; the constructor sets two (kind, value) pairs in it (the
-// field names are unknown). Same view as PokeLizardon's.
-class ftPokeLizardonDamageActorView : public soDamageModule {
-public:
-    u8 unk[0xAC - sizeof(soDamageModule)];
-    int unkAC;
-    float unkB0;
-    int unkB4;
-    float unkB8;
+// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
+// holder's destructor.
+template <>
+inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
+    static soArrayNull<const acAnimCmdConv*> instance;
+    return &instance;
+}
+
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Articles borrow the owner's kind record and heap while their constructors run.
+// The data lookup receives a separate snapshot of the owner's fighter kind.
+struct ftPokeFushigisouArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftPokeFushigisouArticleKind() {
+        kind = 0;
+        subKind = Fighter_PokeFushigisou;
+    }
 };
+
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeFushigisouLeafCutter, 0, ftPokeFushigisouArticleKind,
+    static_cast<const wnPokeFushigisouLeafCutterData*>(g_ftCommonDataAccesser.getWeaponData38(ftPokeFushigisouArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup)))
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeFushigisouSeed, 1, ftPokeFushigisouArticleKind,
+    g_ftCommonDataAccesser.getWeaponData<wnPokeFushigisouSeedData>(ftPokeFushigisouArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup))
+FT_DEFINE_ARTICLE_HOLDER_IMPL(inline, wnPokeFushigisouVine, 2, ftPokeFushigisouArticleKind,
+    static_cast<const wnPokeFushigisouVineData*>(g_ftCommonDataAccesser.getWeaponData40(ftPokeFushigisouArticleKind().getSubKind(), &ftArticleDataFlags().get().resourceGroup)))
 
 ftPokeFushigisou::ftPokeFushigisou(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -52,14 +151,14 @@ ftPokeFushigisou::ftPokeFushigisou(s32 entryId,
     m_logGroups(2, 0),
     // HYPOTHESIS: the share module takes the vector as an soArray<int> (the s32 elements are the same words).
     m_logGroupShare(reinterpret_cast<soArray<int>*>(&m_logGroups), 2) {
-    ftPokeLizardonDamageActorView& damage = dynamic_cast<ftPokeLizardonDamageActorView&>(m_moduleAccesser->getDamageModule());
+    soDamageModuleActor& damage = dynamic_cast<soDamageModuleActor&>(m_moduleAccesser->getDamageModule());
     // The extend parameter block pointer is read again for each pair: the stores may alias it.
     float scaleA = ((float*)m_data->extendParam[0])[7];
-    damage.unkAC = 0x5;
-    damage.unkB0 = scaleA;
+    damage.m_reactionMulAttribute0 = 0x5;
+    damage.m_reactionMul0 = scaleA;
     float scaleB = ((float*)m_data->extendParam[0])[8];
-    damage.unkB4 = 0x12;
-    damage.unkB8 = scaleB;
+    damage.m_reactionMulAttribute1 = 0x12;
+    damage.m_reactionMul1 = scaleB;
 }
 
 void ftPokeFushigisou::onActivate() {
@@ -234,14 +333,16 @@ bool ftPokeFushigisou::activeArticle(wnPokeFushigisouLeafCutter* weapon, soModul
     return false;
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base (same as PokeLizardon's transactor).
-#pragma pool_data off
-bool ftPokeFushigisou::activeArticle(wnPokeFushigisouSeed* weapon, soModuleAccesser* acc) {
+// BYTES: the transactor singleton is the local static of an inline getter (a weak object at the end of .bss, after the null
+// array's); the getter itself is expanded here.
+inline ftPokeFushigisouTransactor* ftPokeFushigisouTransactor::getInstance() {
     static ftPokeFushigisouTransactor instance;
-    return instance.activeArticle1(weapon, acc, 0);
+    return &instance;
 }
-#pragma pool_data reset
+
+bool ftPokeFushigisou::activeArticle(wnPokeFushigisouSeed* weapon, soModuleAccesser* acc) {
+    return ftPokeFushigisouTransactor::getInstance()->activeArticle1(weapon, acc, 0);
+}
 
 // The vine leaves from model node 0x1e and stays attached to the fighter in status 0x114.
 bool ftPokeFushigisou::activeArticle(wnPokeFushigisouVine* weapon, soModuleAccesser* acc) {
@@ -253,74 +354,14 @@ bool ftPokeFushigisou::activeArticle(wnPokeFushigisouVine* weapon, soModuleAcces
     const int& taskId = (int)owner.m_taskId;
     weapon->activate(taskId, resource.getResourceIdAccesser()->getMdlResId(),
                      resource.getResourceIdAccesser()->getTexResId(), 1, 0,
-                     owner.getOwner()->getTeam(), &pos, lr, statusKind == 0x114);
+                     owner.getOwner()->getTeam(), lr, &pos, statusKind == 0x114);
     return true;
 }
 
-bool ftPokeFushigisou::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
-    return fn_27_3776C8(&m_eventManage, pos, lr);
-}
-
-void ftPokeFushigisou::notifyEventPokemonTrainerUpdate() {
-    m_eventManage.notifyEventPokemonTrainerUpdate();
-}
-
-#pragma dont_inline on
-ftPokeFushigisou::~ftPokeFushigisou() { }
-#pragma dont_inline off
-
-// ---- the article holders --------------------------------------------------------------------------------------------
-#include <ft/builder/ft_builder_article.h>
-
-struct ftPokeFushigisouArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftPokeFushigisouArticleKind() {
-        kind = 0;
-        subKind = Fighter_PokeFushigisou;
-    }
-};
-
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPokeFushigisouLeafCutter, const wnPokeFushigisouLeafCutterData, 0, ftPokeFushigisouArticleKind, getWeaponData38)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnPokeFushigisouSeed, const wnPokeFushigisouSeedData, 1, ftPokeFushigisouArticleKind, getWeaponData<wnPokeFushigisouSeedData>)
-FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnPokeFushigisouVine, const wnPokeFushigisouVineData, 2, ftPokeFushigisouArticleKind, getWeaponData40)
-
-// ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnPokeFushigisouLeafCutter>::~wnArticleHolder();
-template wnArticleHolder<wnPokeFushigisouSeed>::~wnArticleHolder();
-template wnArticleHolder<wnPokeFushigisouVine>::~wnArticleHolder();
-template wnArticleHolder<wnPokeFushigisouLeafCutter>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnPokeFushigisouSeed>::wnArticleHolder(soModuleAccesser*);
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftPokeFushigisouArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftPokeFushigisouArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftPokeFushigisouArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftPokeFushigisouArticleMediator::~ftPokeFushigisouArticleMediator() { }
-#pragma dont_inline off
-
-s32 ftPokeFushigisouArticleMediator::getMediateNum() { return 3; }
-void ftPokeFushigisouArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
+#include <so/resource/so_resource_module_impl.h>
+#include <so/resource/so_resource_id_accesser.h>
+// ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 LeafCutter, 1 Seed, 2 Vine (the rest are unused).
-#define FT_POKEFUSHIGISOU_POOL_LEAF_BASE static_cast<wnArticlePool<wnPokeFushigisouLeafCutter, 2, ftPokeFushigisouSeedPool>&>(m_pools)
-#define FT_POKEFUSHIGISOU_POOL_LEAF FT_POKEFUSHIGISOU_POOL_LEAF_BASE.getSub()
-#define FT_POKEFUSHIGISOU_POOL_SEED_BASE static_cast<wnArticlePool<wnPokeFushigisouSeed, 3, ftPokeFushigisouVinePool>&>(m_pools)
-#define FT_POKEFUSHIGISOU_POOL_SEED FT_POKEFUSHIGISOU_POOL_SEED_BASE.getSub()
-#define FT_POKEFUSHIGISOU_POOL_VINE_BASE static_cast<wnArticlePool<wnPokeFushigisouVine, 1, soInstancePoolRoot>&>(m_pools)
-#define FT_POKEFUSHIGISOU_POOL_VINE FT_POKEFUSHIGISOU_POOL_VINE_BASE.getSub()
-
 #define FT_POKEFUSHIGISOU_UNUSED_SLOTS(value) \
     WN_ARTICLE_UNUSED_SLOT(3, value) WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) \
     WN_ARTICLE_UNUSED_SLOT(6, value) WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) \
@@ -328,28 +369,46 @@ void ftPokeFushigisouArticleMediator::setAutoRecycle(bool enabled) { m_autoRecyc
     WN_ARTICLE_UNUSED_SLOT(12, value) WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) \
     WN_ARTICLE_UNUSED_SLOT(15, value) WN_ARTICLE_UNUSED_SLOT(16, value)
 
-void ftPokeFushigisouArticleMediator::deactivate() {
-    for (s32 i = 0; i < 2; ++i) {
-        wnPokeFushigisouLeafCutter* weapon = FT_POKEFUSHIGISOU_POOL_LEAF.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 3; ++i) {
-        wnPokeFushigisouSeed* weapon = FT_POKEFUSHIGISOU_POOL_SEED.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnPokeFushigisouVine* weapon = FT_POKEFUSHIGISOU_POOL_VINE.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
+template <class W> struct ftPokeFushigisouArticleActivator {
+    static bool activate(W* weapon, soModuleAccesser* acc) { return ftPokeFushigisou::activeArticle(weapon, acc); }
+};
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftPokeFushigisouArticleActivator<wnPokeFushigisouLeafCutter> >(static_cast<ftPokeFushigisouLeafCutterLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftPokeFushigisouArticleActivator<wnPokeFushigisouSeed> >(static_cast<ftPokeFushigisouSeedLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftPokeFushigisouArticleActivator<wnPokeFushigisouVine> >(static_cast<ftPokeFushigisouVineLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_POKEFUSHIGISOU_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
     }
 }
 
-s32 ftPokeFushigisouArticleMediator::getGenerateMaxNum(s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftPokeFushigisouLeafCutterLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftPokeFushigisouSeedLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftPokeFushigisouVineLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKEFUSHIGISOU_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPokeFushigisouLeafCutterLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftPokeFushigisouSeedLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftPokeFushigisouVineLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKEFUSHIGISOU_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
     switch (articleId) {
     case 0: return wnArticleSlotGenerateMaxNum(2, WN_ARTICLE_SLOT_TAGS);
     case 1: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
@@ -359,64 +418,24 @@ s32 ftPokeFushigisouArticleMediator::getGenerateMaxNum(s32 articleId) {
     }
 }
 
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftPokeFushigisouActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftPokeFushigisouArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnPokeFushigisouLeafCutter, 2, ftPokeFushigisouSeedPool>, ftPokeFushigisouActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnPokeFushigisouSeed, 3, ftPokeFushigisouVinePool>, ftPokeFushigisouActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnPokeFushigisouVine, 1, soInstancePoolRoot>, ftPokeFushigisouActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKEFUSHIGISOU_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftPokeFushigisouArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeFushigisouLeafCutter, 2, ftPokeFushigisouSeedPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeFushigisouSeed, 3, ftPokeFushigisouVinePool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnPokeFushigisouVine, 1, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKEFUSHIGISOU_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftPokeFushigisouArticleActivator {
-    static bool activate(W* weapon, soModuleAccesser* acc) { return ftPokeFushigisou::activeArticle(weapon, acc); }
-};
-
-soArticle* ftPokeFushigisouArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftPokeFushigisouArticleActivator<wnPokeFushigisouLeafCutter> >(static_cast<wnArticlePool<wnPokeFushigisouLeafCutter, 2, ftPokeFushigisouSeedPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftPokeFushigisouArticleActivator<wnPokeFushigisouSeed> >(static_cast<wnArticlePool<wnPokeFushigisouSeed, 3, ftPokeFushigisouVinePool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftPokeFushigisouArticleActivator<wnPokeFushigisouVine> >(static_cast<wnArticlePool<wnPokeFushigisouVine, 1, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_POKEFUSHIGISOU_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-bool ftPokeFushigisouArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
     switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnPokeFushigisouLeafCutter>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotShoot<wnPokeFushigisouSeed>(article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnPokeFushigisouVine>(article, WN_ARTICLE_SLOT_TAGS);
+    case 0: return shootSlot<wnPokeFushigisouLeafCutter>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return shootSlot<wnPokeFushigisouSeed>(article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnPokeFushigisouVine>(article, WN_ARTICLE_SLOT_TAGS);
     FT_POKEFUSHIGISOU_UNUSED_SLOTS(true)
     default: return false;
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_21410 {
-extern "C" void* getInstanceAt__21ftPurinArticleSubPoolFl(void* object, int index) {
-    if (index == 0) {
-        return static_cast<char*>(object) + 0x0c;
-    }
-    return 0;
-}
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
 }
 
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 3; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeFushigisouArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

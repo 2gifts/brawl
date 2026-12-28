@@ -53,8 +53,7 @@ public:
         m_dispCur.y = m_cur.y - m_scroll.y;
         m_dispCurPos.y = m_dispCur.y;
         m_dispCurSpeed.y = 0.0f;
-        m_flags &= 0xFC;
-        m_isChanged = true;
+        m_flags = (m_flags & 0xFC) | 8;
         m_scrollPos.x = m_scroll.x;
         m_scrollSpeed.x = 0.0f;
         m_dispCur.x = m_cur.x - m_scroll.x;

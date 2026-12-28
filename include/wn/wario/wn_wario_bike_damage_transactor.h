@@ -32,17 +32,17 @@ public:
     virtual bool isSlip(soModuleAccesser* moduleAccesser, float slipChance) WN_WARIO_BIKE_INLINE(return false;)
     virtual bool isSleepStatus(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return false;)
     virtual bool isParalyzeDamage(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return false;)
-    virtual void addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
-    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage) WN_WARIO_BIKE_INLINE()
-    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
+    virtual void addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
+    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage) WN_WARIO_BIKE_INLINE()
+    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
     virtual void setFlagDownDamage3(soModuleAccesser* moduleAccesser, bool flag) WN_WARIO_BIKE_INLINE()
     virtual bool isCheckGroundDamage(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return false;)
     virtual void onGroundDamageAfter(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE()
-    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level) WN_WARIO_BIKE_INLINE(return false;)
-    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk) WN_WARIO_BIKE_INLINE()
-    virtual void setupDamageStatusTurn(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void setupSpeedDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
-    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
+    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level) WN_WARIO_BIKE_INLINE(return false;)
+    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) WN_WARIO_BIKE_INLINE()
+    virtual void setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
+    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
     virtual void setupDamageFlyRollStatus(float angle, float speed, soModuleAccesser* moduleAccesser, soDamageLog* damageLog) WN_WARIO_BIKE_INLINE()
     virtual float getReactionSub(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return 0.0f;)
     virtual float getReactionMul(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return 1.0f;)
@@ -52,7 +52,7 @@ public:
     virtual bool isBindStatus(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return false;)
     virtual bool isBuryStatus(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return false;)
     virtual bool isSpeedDamage(soModuleAccesser* moduleAccesser) WN_WARIO_BIKE_INLINE(return true;)
-    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage) WN_WARIO_BIKE_INLINE(return true;)
+    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage) WN_WARIO_BIKE_INLINE(return true;)
 };
 #undef WN_WARIO_BIKE_INLINE
 #undef WN_WARIO_BIKE_UNCOPYABLE

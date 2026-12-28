@@ -41,7 +41,7 @@ public:
     void unload(int cancel);
     bool isExistEffect();
     nw4r::g3d::ResFileData* getResFile(ARCNodeType type, u32 p2, u32 p3, u32 p4);
-    void* getData(ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId);
+    void* getData(ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) const;
     void* getData(const char* nodeName);
 };
 static_assert(sizeof(soArchiveItem) == 0x8, "Class is wrong size!");

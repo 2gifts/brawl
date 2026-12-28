@@ -168,7 +168,7 @@ public:
     virtual float getHitPoint() const;
     // HYPOTHESIS: s32/int parameters, as in the ftOwnerImpl::ftSubOwnerImpl overrides (map ...Fll, ...Ffii).
     virtual void setBeatCount(s32 playerIndex, s32 beatCount);
-    virtual u32 getCheerDefeatFrame();
+    virtual u32 getCheerDefeatFrame() { return m_data->m_cheerDefeatFrame; }
     virtual void setSuicideCount(u16 suicideCount);
     virtual void setLogFloat(float, int index1, int index2);
     virtual void addLogFloat(float, int index1, int index2);
@@ -206,7 +206,7 @@ public:
     int getBeatCount(int playerIndex);
     int getBeatCountTotal();
     void process();
-    void setController(int kind, u64* buttons0, u64* buttons1);
+    void setController(int kind, const u64* buttons0, const u64* buttons1);
     bool sameCheckController(int kind, u64* buttons0, u64* buttons1);
     int getSuicideCount();
     int getStockCount();

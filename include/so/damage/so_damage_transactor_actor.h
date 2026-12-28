@@ -27,23 +27,23 @@ public:
     virtual bool isSlip(soModuleAccesser* moduleAccesser, float slipChance) = 0;
     virtual bool isSleepStatus(soModuleAccesser* moduleAccesser) = 0;
     virtual bool isParalyzeDamage(soModuleAccesser* moduleAccesser) = 0;
-    virtual void addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) = 0;
-    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage) = 0;
-    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) = 0;
+    virtual void addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) = 0;
+    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage) = 0;
+    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) = 0;
     virtual void setFlagDownDamage3(soModuleAccesser* moduleAccesser, bool flag) = 0;
     virtual bool isCheckGroundDamage(soModuleAccesser* moduleAccesser) = 0;
     virtual void onGroundDamageAfter(soModuleAccesser* moduleAccesser) = 0;
-    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level) = 0;
+    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level) = 0;
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
     virtual bool preProcessCheckDamage(soModuleAccesser* moduleAccesser, soDamage* damage);
     #else
     virtual bool preProcessCheckDamage(soModuleAccesser* moduleAccesser, soDamage* damage) { return false; }
     #endif
-    virtual bool onDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) = 0;
-    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk) = 0;
-    virtual void setupDamageStatusTurn(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) = 0;
-    virtual void setupSpeedDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) = 0;
-    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) = 0;
+    virtual bool onDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) = 0;
+    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) = 0;
+    virtual void setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) = 0;
+    virtual void setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) = 0;
+    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) = 0;
     virtual void setupDamageFlyRollStatus(float angle, float speed, soModuleAccesser* moduleAccesser, soDamageLog* damageLog) = 0;
     virtual float getReactionSub(soModuleAccesser* moduleAccesser) = 0;
     virtual float getReactionMul(soModuleAccesser* moduleAccesser) = 0;
@@ -60,7 +60,7 @@ public:
 #else
     virtual float getDamageForReaction(float damage, soModuleAccesser* moduleAccesser) = 0;
 #endif
-    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage) = 0;
+    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage) = 0;
     virtual int checkDownDamage(float reaction, float speed, soModuleAccesser* moduleAccesser) = 0;
 #if !defined(WN_DAMAGE_ACTOR_INTERFACE) && !defined(YK_STAGE_NO_BIND_TAIL) && !defined(SO_NULL_UNIT) // YK_STAGE_NO_BIND_TAIL (opt-in): the Rumble Falls grounds' vtables stop at checkDownDamage
 #ifdef YK_STAGE_FULL // MATCH-ONLY: the stage RELs emit these three as plain inline functions of the base
@@ -87,18 +87,18 @@ public:
     virtual bool isSlip(soModuleAccesser* moduleAccesser, float slipChance);
     virtual bool isSleepStatus(soModuleAccesser* moduleAccesser);
     virtual bool isParalyzeDamage(soModuleAccesser* moduleAccesser);
-    virtual void addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage);
-    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
+    virtual void addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage);
+    virtual void onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
     virtual void setFlagDownDamage3(soModuleAccesser* moduleAccesser, bool flag);
     virtual bool isCheckGroundDamage(soModuleAccesser* moduleAccesser);
     virtual void onGroundDamageAfter(soModuleAccesser* moduleAccesser);
-    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level);
-    virtual bool onDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk);
-    virtual void setupDamageStatusTurn(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void setupSpeedDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
-    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog);
+    virtual bool onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level);
+    virtual bool onDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk);
+    virtual void setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
+    virtual void setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog);
     virtual void setupDamageFlyRollStatus(float angle, float speed, soModuleAccesser* moduleAccesser, soDamageLog* damageLog);
 #ifndef SO_DAMAGE_TRANSACTOR_ACTOR_INLINE_TAIL
     virtual float getReactionSub(soModuleAccesser* moduleAccesser);
@@ -106,7 +106,7 @@ public:
     virtual float getDamageMul(soModuleAccesser* moduleAccesser);
     virtual void checkCheer(float reaction, float angle, soModuleAccesser* moduleAccesser, soDamageLog* damageLog);
     virtual float getDamageForReaction(float damage, soModuleAccesser* moduleAccesser);
-    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage);
+    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage);
 #endif
     virtual int checkDownDamage(float reaction, float speed, soModuleAccesser* moduleAccesser);
 #ifdef SO_DAMAGE_TRANSACTOR_ACTOR_INLINE_TAIL
@@ -123,11 +123,11 @@ public:
     virtual void checkCheer(float reaction, float angle, soModuleAccesser* moduleAccesser, soDamageLog* damageLog) { }
     virtual float getHitStopMul(soModuleAccesser* moduleAccesser) { return 1.0f; }
     virtual float getDamageForReaction(float damage, soModuleAccesser* moduleAccesser) { return damage; }
-    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage) { return true; }
+    virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage) { return true; }
 #else
     virtual bool isBindStatus(soModuleAccesser* moduleAccesser);
     virtual bool isBuryStatus(soModuleAccesser* moduleAccesser);
 #endif
 
-    bool onDamageSub(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, bool* isNotFlinch);
+    bool onDamageSub(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, bool* isNotFlinch);
 };

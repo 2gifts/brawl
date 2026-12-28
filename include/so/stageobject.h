@@ -109,9 +109,9 @@ public:
     virtual void adjustParentGroundCollision(int unk1, float* unk2);
 #endif
 #if defined(YK_STAGE_FULL) || defined(WN_WEAPON_BUILDER)
-    virtual bool isTreadPassive() { return false; }
+    virtual bool isTreadPassive() const { return false; }
 #else
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
 #endif
     virtual void notifyLostGround(soModuleAccesser*);
 

@@ -15,9 +15,9 @@ extern void abort();
 }
 
 namespace std {
-static void dthandler() { abort(); }
+void dthandler() { abort(); }
 
-static terminate_handler thandler = dthandler;
+terminate_handler thandler = dthandler;
 
 extern terminate_handler set_terminate(terminate_handler handler) {
     terminate_handler old = thandler;

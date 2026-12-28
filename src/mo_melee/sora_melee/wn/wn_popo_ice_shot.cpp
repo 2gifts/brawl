@@ -1,3 +1,6 @@
+#define WN_DAMAGE_TRANSACTOR_NULL_ACCESSOR // The transactor singleton precedes the null article mediator.
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: emit the command builder after the other module constructors.
+#define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL // The slope limit is supplied by the shared build data.
 #define SO_COLLISION_GROUP_ALIGNED // BYTES: the hit builder places its collision groups 4-aligned (so_collision_group.h)
 #define FT_MODULE_BUILDER
 #define SO_DAMAGE_OBSERVER_GENERIC_BASE // BYTES: the article unit expands the observer base constructor and initialize
@@ -57,6 +60,14 @@ public:
     }
 };
 
+// BYTES: the normal energy mediator is instantiated before the parameter accesser. Its vtable follows the accesser's.
+class wnPopoIceShotKineticTransactor;
+typedef soTypeList<wnPopoIceShotKineticEnergyPoolInfo, soTypeListNullType> wnPopoIceShotKineticEnergyTypeList;
+typedef soKineticTransactorInfo<wnPopoIceShotKineticTransactor, wnPopoIceShotKineticTransactor, wnKineticTransactor,
+                                soKineticTransactHelper> wnPopoIceShotKineticTransactorInfo;
+static_assert(sizeof(soKineticMediatorImpl<wnPopoIceShotKineticEnergyTypeList, wnPopoIceShotKineticTransactorInfo>) == 0x48,
+              "Ice Shot kinetic mediator layout");
+
 #include <wn/popo/wn_popo_ice_shot.h>
 #include <wn/wn_activate_desc.h>
 #include <wn/wn_class_info_impl.h>
@@ -64,6 +75,10 @@ public:
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <so/collision/so_collision_attack_module_impl.h>
+#include <new>
+#include <so/collision/so_collision_hit_module_impl.h>
+#include <nw4r/math/math_types.h>
+#include <so/so_enable.h>
 #include <so/link/so_link_module_impl.h>
 #include <so/posture/so_posture_module_simple.h>
 #include <so/status/so_status_module_impl.h>
@@ -74,8 +89,14 @@ inline soTeam::~soTeam() { }
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
-#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPopoIceShotModuleAccesserBuildConfig
-#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+// Registers the Popo ice shot article class (kind 109) in the class info table during static initialization.
+wnClassInfoImpl<109, wnPopoIceShot, wnPopoIceShotData> g_wnPopoIceShotClassInfo;
+
+// BYTES: the builder teardowns follow the weapon builder, before its constructor helpers.
+#define WN_ARTICLE_BUILDER_DTOR_IN_CLASS
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnPopoIceShotModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
 
 wnPopoIceShot::wnPopoIceShot(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceShotData* data) :
     wnWeaponBuilder<wnPopoIceShotModuleAccesserBuildConfig>(
@@ -87,8 +108,24 @@ wnPopoIceShot::wnPopoIceShot(s32 articleId, const wnArticleBuildInfo& info, cons
     soDamageEventObserver(ftGetManageId(m_moduleAccesser), -1),
     soCollisionAttackEventObserver(ftGetManageId(m_moduleAccesser), -1), m_param(data->m_param), m_paramAccesser(data->m_param) {
     m_moduleAccesser->getCollisionHitModule().add(reinterpret_cast<soSet<soCollisionHitData>*>(const_cast<u8*>(data->unk38)), 0);
+    // MATCH-ONLY: the constant pool starts with 1.0 and 0.0 before the normal energy limit of -1.0.
+    float one = 1.0f;
+    float zero = 0.0f;
     Weapon::deactivate(false);
 }
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPopoIceShotModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+
+template <>
+wnAnimCmdModuleSubBuilder<wnPopoIceShotModuleAccesserBuildConfig::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
 void wnPopoIceShot::activate(int founderTaskId, int resourceId, int team, const Vec3f* pos, float lr, int unk40) {
     // HYPOTHESIS: the throw and the Blizzard activation share the descriptor setup; the ice shot then sets its extra id
@@ -123,153 +160,50 @@ void wnPopoIceShot::shoot() {
     m_moduleAccesser->getLinkModule().setAttribute(3, soLinkConnection::Attribute(0xd), false);
 }
 
+#pragma fp_contract off
 void wnPopoIceShot::processUpdate() {
+    // BYTES: declaring the module pointers here keeps the posture pointer live in r27 across both calls.
+    int threshold;
+    soWorkManageModule* work;
+    soWorkManageModule* attackWork;
+    soModuleAccesser* moduleAccesser;
+    soPostureModule* posture;
     Weapon::processUpdate();
-    if (m_moduleAccesser->getStatusModule().getStatusKind() == 1) {
-        if (m_moduleAccesser->getWorkManageModule().getInt(0x10000005) >= 0) {
-            m_moduleAccesser->getWorkManageModule().decInt(0x10000005);
+    if (m_moduleAccesser->m_enumerationStart->m_statusModule->getStatusKind() == 1) {
+        if (m_moduleAccesser->m_enumerationStart->m_workManageModule->getInt(0x10000005) >= 0) {
+            m_moduleAccesser->m_enumerationStart->m_workManageModule->decInt(0x10000005);
         }
-        if (m_moduleAccesser->getWorkManageModule().getInt(0x10000005) < soValueAccesser::getConstantInt(m_moduleAccesser, 0x5dc4, 0)) {
-            soPostureModule& posture = m_moduleAccesser->getPostureModule();
-            posture.setScale(posture.getBaseScale() * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xfa5, 0));
-            if (m_moduleAccesser->getCollisionAttackModule().isAttack(0, false) == true) {
-                float power = m_moduleAccesser->getWorkManageModule().getFloat(0x11000001);
+        work = m_moduleAccesser->m_enumerationStart->m_workManageModule;
+        threshold = soValueAccesser::getConstantInt(m_moduleAccesser, 0x5dc4, 0);
+        if (work->getInt(0x10000005) < threshold) {
+            posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+            float scale = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xfa5, 0);
+            float baseScale = posture->getBaseScale();
+            posture->setScale(baseScale * scale);
+            if (m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->isAttack(0, false) == true) {
+                float power = m_moduleAccesser->m_enumerationStart->m_workManageModule->getFloat(0x11000001);
                 power = power * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xfa6, 0);
-                m_moduleAccesser->getWorkManageModule().setFloat(power, 0x11000001);
-                m_moduleAccesser->getCollisionAttackModule().setPower(0, power, false);
-                soModuleAccesser* moduleAccesser = m_moduleAccesser;
-                if (moduleAccesser->getWorkManageModule().getInt(0x10000005) <
-                    soValueAccesser::getConstantInt(moduleAccesser, 0x5dc4, 0) - soValueAccesser::getConstantInt(moduleAccesser, 0x5dc3, 0)) {
-                    m_moduleAccesser->getCollisionAttackModule().setReactionEffect(0, 0, false);
-                    m_moduleAccesser->getCollisionAttackModule().setReactionFix(0, 0, false);
-                    m_moduleAccesser->getCollisionAttackModule().setReactionAdd(0, 0, false);
+                m_moduleAccesser->m_enumerationStart->m_workManageModule->setFloat(power, 0x11000001);
+                m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->setPower(0, power, false);
+                moduleAccesser = m_moduleAccesser;
+                attackWork = moduleAccesser->m_enumerationStart->m_workManageModule;
+                threshold = soValueAccesser::getConstantInt(moduleAccesser, 0x5dc4, 0);
+                threshold -= soValueAccesser::getConstantInt(moduleAccesser, 0x5dc3, 0);
+                if (attackWork->getInt(0x10000005) < threshold) {
+                    m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->setReactionEffect(0, 0, false);
+                    m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->setReactionFix(0, 0, false);
+                    m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->setReactionAdd(0, 0, false);
                 }
             }
         }
     }
 }
 
-bool wnPopoIceShot::notifyEventCollisionAttackCheck(u32 flags) {
-    bool result = false;
-    if (m_moduleAccesser->getStatusModule().getStatusKind() == 1 &&
-        m_moduleAccesser->getWorkManageModule().isFlag(0x12000005) == false &&
-        m_moduleAccesser->getWorkManageModule().isFlag(0x12000006) == true) {
-        m_moduleAccesser->getStatusModule().changeStatusRequest(2, m_moduleAccesser);
-        result = true;
-    }
-    m_moduleAccesser->getWorkManageModule().offFlag(0x12000005);
-    m_moduleAccesser->getWorkManageModule().offFlag(0x12000006);
-    return result;
-}
-
-void wnPopoIceShot::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-    Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
-}
-
-void wnPopoIceShot::updatePosture(bool update) {
-    StageObject::updatePosture(update);
-}
-
-template class wnExtendParamAccesser<3999, 11, 23999, 7, 0, 0>;
-
-// Registers the Popo ice shot article class (kind 109) in the class info table during static initialization.
-wnClassInfoImpl<109, wnPopoIceShot, wnPopoIceShotData> g_wnPopoIceShotClassInfo;
-
-#include <new>
-#include <so/collision/so_collision_hit_module_impl.h>
-#include <nw4r/math/math_types.h>
-#include <so/so_enable.h>
-// TODO: clean up, give variables real names
-namespace jj_34BCA0 {
-#pragma fp_contract off
-class Object_vptr_0 {
-public:
-virtual void slot0();
-virtual void slot1();
-virtual void slot2();
-virtual void slot3();
-virtual int slot4(unsigned);
-virtual void slot5();
-virtual void slot6();
-virtual void slot7();
-virtual void slot8(unsigned);
-virtual void slot9();
-virtual void slot10();
-virtual void slot11();
-virtual float slot12(unsigned);
-virtual void slot13(unsigned, float);
-virtual unsigned slot14(int,int);
-virtual void slot15();
-virtual int slot16();
-virtual void slot17(int,int,int);
-virtual void slot18();
-virtual void slot19();
-virtual void slot20();
-virtual float slot21();
-virtual void slot22();
-virtual void slot23(float);
-virtual void slot24();
-virtual void slot25();
-virtual void slot26();
-virtual void slot27();
-virtual void slot28();
-virtual void slot29(int,int,int);
-virtual void slot30();
-virtual void slot31(int,int,int);
-virtual void slot32();
-virtual void slot33(int,int,int);
-};
-struct Modules {
-char pad0[0xc]; Object_vptr_0* posture;
-char pad10[0xc]; Object_vptr_0* motion;
-char pad20[0x44]; Object_vptr_0* work;
-char pad68[8]; Object_vptr_0* status;
-};
-struct Access { char pad[0xd8]; Modules* modules; };
-struct Self { char pad[0x60]; Access* access; };
-extern "C" void processUpdate__6WeaponFv(void*);
-extern "C" void fn_27_34BCA0(Self* self) {
-int max;
-Object_vptr_0* work;
-Object_vptr_0* work2;
-Access* access2;
-Object_vptr_0* posture;
-processUpdate__6WeaponFv(self);
-if (self->access->modules->status->slot16() == 1) {
-if (self->access->modules->work->slot4(0x10000005) >= 0)
-self->access->modules->work->slot8(0x10000005);
-work = self->access->modules->work;
-max = soValueAccesser::getConstantInt((soModuleAccesser*)self->access,0x5dc4,0);
-if (work->slot4(0x10000005) < max) {
-posture = self->access->modules->posture;
-float scale = soValueAccesser::getConstantFloat((soModuleAccesser*)self->access,0xfa5,0);
-float v = posture->slot21();
-posture->slot23(v * scale);
-if (self->access->modules->motion->slot14(0,0) == 1) {
-float value = self->access->modules->work->slot12(0x11000001);
-value *= soValueAccesser::getConstantFloat((soModuleAccesser*)self->access,0xfa6,0);
-self->access->modules->work->slot13(0x11000001,value);
-self->access->modules->motion->slot17(0,(int)value,0);
-access2 = self->access;
-work2 = access2->modules->work;
-max = soValueAccesser::getConstantInt((soModuleAccesser*)access2,0x5dc4,0);
-max -= soValueAccesser::getConstantInt((soModuleAccesser*)access2,0x5dc3,0);
-if (work2->slot4(0x10000005) < max) {
-self->access->modules->motion->slot29(0,0,0);
-self->access->modules->motion->slot31(0,0,0);
-self->access->modules->motion->slot33(0,0,0);
-}
-}
-}
-}
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_34BF64 {
 #pragma scheduling on
 using namespace nw4r::math;
-extern "C" float lbl_27_rodata_78DC;
+
 class Object_vptr_0 {
 public:
 virtual void slot0();
@@ -310,7 +244,7 @@ struct Mod { char pad[0xd8]; Data* data; };
 struct Fighter { char pad[0x60]; Mod* mod; };
 struct Input { char pad[4]; float y,z; char pad2[0x74]; VEC3 pos; };
 inline void subtractPosition(const VEC3* pos,const VEC3* target,VEC3* out) { VEC3Sub(out,target,pos); }
-inline float directionSign(float v) { return v < lbl_27_rodata_78DC ? -1 : 1; }
+inline float directionSign(float v) { return v < 0.0f ? -1 : 1; }
 extern "C" void notifyEventOnDamage__13wnPopoIceShotFP8soDamagebP16soModuleAccesser(Fighter* self,Input in) {
 int value=(int)in.y;
 self->mod->data->obj64->slot10(value,0x10000006);
@@ -318,7 +252,7 @@ if(self->mod->data->obj64->slot4(0x10000006)<0) {
 self->mod->data->obj70->slot3(2,self->mod);
 return;
 }
-if(in.z>lbl_27_rodata_78DC) {
+if(in.z>0.0f) {
 VEC3 diff;
 VEC3 pos=self->mod->data->c->slot4();
 short flag=-1;
@@ -326,7 +260,7 @@ subtractPosition(&pos,&in.pos,&diff);
 VEC2 delta;
 delta.x=diff.x; delta.y=diff.y;
 _VEC2 vec=self->mod->data->obj7C->slot13(&flag);
-float a=vec.x<lbl_27_rodata_78DC ? -1 : 1;
+float a=vec.x<0.0f ? -1 : 1;
 float b=directionSign(delta.x);
 bool match=b==a;
 if(match) self->mod->data->obj64->slot18(0x12000004,self->mod);
@@ -334,8 +268,8 @@ if(match) self->mod->data->obj64->slot18(0x12000004,self->mod);
 }
 }
 
-extern "C" float lbl_27_rodata_78DC;
-inline float directionSign(float v) { return v < lbl_27_rodata_78DC ? -1 : 1; }
+
+inline float directionSign(float v) { return v < 0.0f ? -1 : 1; }
 void wnPopoIceShot::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
     if (collisionLog != nullptr) {
         u8 kind = collisionLog->m_kind;
@@ -359,7 +293,7 @@ void wnPopoIceShot::notifyEventCollisionAttack(float power, const soCollisionLog
                 Vec3fSub(&diff, &target, &pos);
                 delta.m_x = diff.m_x;
                 delta.m_y = diff.m_y;
-                float a = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(flag)).m_x < lbl_27_rodata_78DC ? -1 : 1;
+                float a = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(flag)).m_x < 0.0f ? -1 : 1;
                 float b = directionSign(delta.m_x);
                 bool match = b == a;
                 if (match) {
@@ -372,3 +306,28 @@ void wnPopoIceShot::notifyEventCollisionAttack(float power, const soCollisionLog
         }
     }
 }
+
+#pragma scheduling reset
+#pragma fp_contract reset
+bool wnPopoIceShot::notifyEventCollisionAttackCheck(u32 flags) {
+    bool result = false;
+    if (m_moduleAccesser->getStatusModule().getStatusKind() == 1 &&
+        m_moduleAccesser->getWorkManageModule().isFlag(0x12000005) == false &&
+        m_moduleAccesser->getWorkManageModule().isFlag(0x12000006) == true) {
+        m_moduleAccesser->getStatusModule().changeStatusRequest(2, m_moduleAccesser);
+        result = true;
+    }
+    m_moduleAccesser->getWorkManageModule().offFlag(0x12000005);
+    m_moduleAccesser->getWorkManageModule().offFlag(0x12000006);
+    return result;
+}
+
+void wnPopoIceShot::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
+}
+
+void wnPopoIceShot::updatePosture(bool update) {
+    StageObject::updatePosture(update);
+}
+
+template class wnExtendParamAccesser<3999, 11, 23999, 7, 0, 0>;

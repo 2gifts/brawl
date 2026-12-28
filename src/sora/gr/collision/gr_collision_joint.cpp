@@ -83,7 +83,7 @@ void grCollisionJoint::getSegment(u16 index, grCollSegmentEx* out) {
     m_collision->getSegment(out, getLine(index), 0);
 }
 
-void grCollisionJoint::getWorldMatrix(Matrix* out) {
+void grCollisionJoint::getWorldMatrix(Matrix* out) const {
     if (m_0x54_3 == 1 && m_matrix != NULL) {
         *out = *m_matrix;
         return;

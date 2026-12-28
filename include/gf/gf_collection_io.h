@@ -10,22 +10,11 @@
 
 class gfCollectionIO;
 class gfCollSummaryCommon;
+class gfCollectionIO_DSThread;
 // HYPOTHESIS: opaque; only its constructor and destructor are used here.
 class nteWiiConnect24;
 
-class gfCollectionIO_DSThread : public gfThread {
-public:
-    gfCollectionIO* m_owner; // 0x340
-    u8 unk344[0x4];
-
-    gfCollectionIO_DSThread(gfCollectionIO* owner, Heaps::HeapType heap)
-        : gfThread(this, 0xF, 0x1000, heap), m_owner(owner) {
-        OSResumeThread(&m_thread);
-    }
-    virtual void run();
-};
-static_assert(sizeof(gfCollectionIO_DSThread) == 0x348, "Class is the wrong size!");
-
+// BYTES: the classes are declared in the reverse of the order of their vtables in the original .data.
 class gfCIOPermitRebootCallback : public gfReturnStatusCallback {
 public:
     gfCIOPermitRebootCallback() : m_canReturn(true) { }
@@ -35,6 +24,86 @@ public:
     virtual bool returnStatus() const;
 };
 static_assert(sizeof(gfCIOPermitRebootCallback) == 0xC, "Class is the wrong size!");
+
+// HYPOTHESIS: layouts only as far as the destructors show them.
+class gfCollSummaryCommon {
+public:
+    union {
+        u8 unk0[0x50];
+        // HYPOTHESIS: the fields muSelectStageFileTask::copyFileData reads.
+        struct {
+            // HYPOTHESIS: an OSTime, so the class is 8-aligned (the original allocates gfCollSummaryStageEdit with 0x88
+            // bytes; the members of the derived classes still start in the tail padding at 0x54).
+            s64 m_time;             // 0x00 the time of the file
+            u8 m_type;              // 0x08
+            u8 _pad9;
+            wchar_t m_unkA[0xA];    // 0x0A cleared by gfCollectionIO::_processSummary
+            wchar_t m_name[0x19];   // 0x1E
+        };
+    };
+
+    gfCollSummaryCommon() { memset(unk0, 0, sizeof(unk0)); }
+    virtual ~gfCollSummaryCommon() { }
+};
+
+class gfCollSummarySnapShot : public gfCollSummaryCommon {
+public:
+    union {
+        u8 unk54[0x8];
+        struct {
+            u8 m_kind;              // 0x54
+            u32 m_imageSize;        // 0x58 the size of the image at unk5C
+        };
+    };
+    void* unk5C;
+
+    gfCollSummarySnapShot() { memset(unk54, 0, sizeof(unk54) + sizeof(unk5C)); }
+    virtual ~gfCollSummarySnapShot();
+};
+
+class gfCollSummaryReplay : public gfCollSummaryCommon {
+public:
+    union {
+        u8 unk54[0x70];
+        // HYPOTHESIS: copied from the rules of the recorded match and from its stage by gfCollectionIO::_processSummary.
+        struct {
+            u8 m_gameMode;              // 0x54
+            u8 m_numPlayers;            // 0x55
+            u8 m_characterKinds[4];     // 0x56
+            u8 m_playerStates[4];       // 0x5A
+            u8 m_colorFileNos[4];       // 0x5E
+            wchar_t m_playerNames[4][6]; // 0x62
+            u8 m_level;                 // 0x92
+            u16 m_stageKind;            // 0x94
+            u16 _pad96;
+            wchar_t m_stageComment[0x12]; // 0x98 the rest is of the edited stage
+            u8 m_stageUnkBC;            // 0xBC
+            u32 m_stageImageSize;       // 0xC0
+        };
+    };
+    void* unkC4;
+
+    gfCollSummaryReplay() { memset(unk54, 0, sizeof(unk54) + sizeof(unkC4)); }
+    virtual ~gfCollSummaryReplay();
+};
+
+class gfCollSummaryStageEdit : public gfCollSummaryCommon {
+public:
+    union {
+        u8 unk54[0x2C];
+        // HYPOTHESIS: the fields muSelectStageFileTask::copyFileData reads.
+        struct {
+            wchar_t m_comment[0x12];  // 0x54
+            u8 m_unk78;               // 0x78
+            u8 _pad79[3];
+            u32 m_dataSize;           // 0x7C the size of the compressed image at unk80
+        };
+    };
+    void* unk80;
+
+    gfCollSummaryStageEdit() { memset(unk54, 0, sizeof(unk54) + sizeof(unk80)); }
+    virtual ~gfCollSummaryStageEdit();
+};
 
 class gfCollectionIO : public gfRunnable, public gfTask {
 public:
@@ -91,7 +160,7 @@ public:
     virtual ~gfCollectionIO();
     virtual void run();
 
-    bool isDropReady();
+    bool isDropReady() const;
     static void getBasePathVF(int fileType, char* path);
     // HYPOTHESIS: parameter types from the callers (file type, file name, data, size, flag).
     bool requestNewFileNameVF(int fileType);
@@ -114,6 +183,19 @@ public:
 };
 static_assert(sizeof(gfCollectionIO) == 0x194, "Class is the wrong size!");
 
+class gfCollectionIO_DSThread : public gfThread {
+public:
+    gfCollectionIO* m_owner; // 0x340
+    u8 unk344[0x4];
+
+    gfCollectionIO_DSThread(gfCollectionIO* owner, Heaps::HeapType heap)
+        : gfThread(this, 0xF, 0x1000, heap), m_owner(owner) {
+        OSResumeThread(&m_thread);
+    }
+    virtual void run();
+};
+static_assert(sizeof(gfCollectionIO_DSThread) == 0x348, "Class is the wrong size!");
+
 // HYPOTHESIS: the state of the SD card and of the console's memory that gfCollectionIO keeps.
 struct gfDriveState {
     bool m_isReady;      // 0x0
@@ -122,83 +204,3 @@ struct gfDriveState {
     u32 m_vfFreeBlocks;  // 0xC the same for the console
 };
 extern "C" gfDriveState g_gfCollectionIODriveState;
-
-// HYPOTHESIS: layouts only as far as the destructors show them.
-class gfCollSummaryCommon {
-public:
-    union {
-        u8 unk0[0x50];
-        // HYPOTHESIS: the fields muSelectStageFileTask::copyFileData reads.
-        struct {
-            // HYPOTHESIS: an OSTime, so the class is 8-aligned (the original allocates gfCollSummaryStageEdit with 0x88
-            // bytes; the members of the derived classes still start in the tail padding at 0x54).
-            s64 m_time;             // 0x00 the time of the file
-            u8 m_type;              // 0x08
-            u8 _pad9;
-            wchar_t m_unkA[0xA];    // 0x0A cleared by gfCollectionIO::_processSummary
-            wchar_t m_name[0x19];   // 0x1E
-        };
-    };
-
-    gfCollSummaryCommon() { memset(unk0, 0, sizeof(unk0)); }
-    virtual ~gfCollSummaryCommon() { }
-};
-
-class gfCollSummaryStageEdit : public gfCollSummaryCommon {
-public:
-    union {
-        u8 unk54[0x2C];
-        // HYPOTHESIS: the fields muSelectStageFileTask::copyFileData reads.
-        struct {
-            wchar_t m_comment[0x12];  // 0x54
-            u8 m_unk78;               // 0x78
-            u8 _pad79[3];
-            u32 m_dataSize;           // 0x7C the size of the compressed image at unk80
-        };
-    };
-    void* unk80;
-
-    gfCollSummaryStageEdit() { memset(unk54, 0, sizeof(unk54) + sizeof(unk80)); }
-    virtual ~gfCollSummaryStageEdit();
-};
-
-class gfCollSummaryReplay : public gfCollSummaryCommon {
-public:
-    union {
-        u8 unk54[0x70];
-        // HYPOTHESIS: copied from the rules of the recorded match and from its stage by gfCollectionIO::_processSummary.
-        struct {
-            u8 m_gameMode;              // 0x54
-            u8 m_numPlayers;            // 0x55
-            u8 m_characterKinds[4];     // 0x56
-            u8 m_playerStates[4];       // 0x5A
-            u8 m_colorFileNos[4];       // 0x5E
-            wchar_t m_playerNames[4][6]; // 0x62
-            u8 m_level;                 // 0x92
-            u16 m_stageKind;            // 0x94
-            u16 _pad96;
-            wchar_t m_stageComment[0x12]; // 0x98 the rest is of the edited stage
-            u8 m_stageUnkBC;            // 0xBC
-            u32 m_stageImageSize;       // 0xC0
-        };
-    };
-    void* unkC4;
-
-    gfCollSummaryReplay() { memset(unk54, 0, sizeof(unk54) + sizeof(unkC4)); }
-    virtual ~gfCollSummaryReplay();
-};
-
-class gfCollSummarySnapShot : public gfCollSummaryCommon {
-public:
-    union {
-        u8 unk54[0x8];
-        struct {
-            u8 m_kind;              // 0x54
-            u32 m_imageSize;        // 0x58 the size of the image at unk5C
-        };
-    };
-    void* unk5C;
-
-    gfCollSummarySnapShot() { memset(unk54, 0, sizeof(unk54) + sizeof(unk5C)); }
-    virtual ~gfCollSummarySnapShot();
-};

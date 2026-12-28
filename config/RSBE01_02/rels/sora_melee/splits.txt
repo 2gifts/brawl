@@ -318,6 +318,7 @@ mo_melee/sora_melee/so/damage/so_damage_util.cpp:
 mo_melee/sora_melee/so/damage/so_damage_effector_impl.cpp:
 	.text       start:0x00060CDC end:0x00061334
 	.rodata     start:0x00000890 end:0x000008B0
+	.data       start:0x00006E48 end:0x00006F30
 
 mo_melee/sora_melee/so/damage/so_damage_value_accesser.cpp:
 	.text       start:0x00061334 end:0x00061454
@@ -658,29 +659,8 @@ mo_melee/sora_melee/so/so_target_search_module_impl.cpp:
 	.data       start:0x00015970 end:0x00015A30
 
 mo_melee/sora_melee/so/so_gimmick_event_presenter.cpp:
-	.text       start:0x000AA42C end:0x000AA8E8
+	.text       start:0x000AA42C end:0x000AB128
 	.data       start:0x00015A30 end:0x00015CB0
-
-mo_melee/sora_melee/so/so_array_vector_destructor_soGimmickEventObserver_12.cpp:
-	.text       start:0x000AA8E8 end:0x000AA928
-
-mo_melee/sora_melee/so/so_array_vector_abstract_ptr_soGimmickEventObserver_part1.cpp:
-	.text       start:0x000AA928 end:0x000AAA1C
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soGimmickEventObserver_12.cpp:
-	.text       start:0x000AAA1C end:0x000AAAE4
-
-mo_melee/sora_melee/so/so_array_vector_abstract_ptr_soGimmickEventObserver_part2.cpp:
-	.text       start:0x000AAAE4 end:0x000AB0C4
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_P22soGimmickEventObserver_AB0C4.cpp:
-	.text       start:0x000AB0C4 end:0x000AB0F8
-
-mo_melee/sora_melee/so/so_array_vector_thunks_P22soGimmickEventObserver_12.cpp:
-	.text       start:0x000AB0F8 end:0x000AB120
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P22soGimmickEventObserver_AB120.cpp:
-	.text       start:0x000AB120 end:0x000AB128
 
 mo_melee/sora_melee/so/transition/so_transition_term_group.cpp:
 	.text       start:0x000AB128 end:0x000ABB44
@@ -943,6 +923,8 @@ mo_melee/sora_melee/so/glow/so_glow_module_simple.cpp:
 
 mo_melee/sora_melee/so/so_template_weak_C3418.cpp:
 	.text       start:0x000C3418 end:0x000C3C00
+	.data       start:0x00017D10 end:0x00017E20
+	.bss        start:0x00002C00 end:0x00002C1C
 
 mo_melee/sora_melee/so/so_template_weak_C3BF0.cpp:
 	.text       start:0x000C3C00 end:0x000C4434
@@ -1024,6 +1006,11 @@ mo_melee/sora_melee/so/so_event_unit_wrapper_soLogEventObserver_C5AB4.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventUnit_1.cpp:
 	.text       start:0x000C5ABC end:0x000C5B84
+
+mo_melee/sora_melee/so/so_log_event_manager.cpp:
+	.text       start:0x000C5B84 end:0x000C5E40
+	.ctors      start:0x00000044 end:0x00000048
+	.bss        start:0x00002C30 end:0x00002CB0
 
 mo_melee/sora_melee/so/so_array_vector_thunks_30soInstanceUnit_P11soEventUnit_1.cpp:
 	.text       start:0x000C5E40 end:0x000C5E68
@@ -4343,10 +4330,12 @@ mo_melee/sora_melee/ft/ft_audience_manager.cpp:
 	.bss        start:0x00002E70 end:0x00002E78
 
 mo_melee/sora_melee/ft/ft_audience_impl.cpp:
-	.text       start:0x0010FC94 end:0x00110FC8
+	.text       start:0x0010FC94 end:0x0011102C
+	.rodata     start:0x00000F18 end:0x00000F48
+	.data       start:0x00026D90 end:0x00026E90
 
 mo_melee/sora_melee/ft/ft_owner.cpp:
-	.text       start:0x00110FC8 end:0x00113060
+	.text       start:0x0011102C end:0x00113060
 	.ctors      start:0x00000054 end:0x00000058
 
 mo_melee/sora_melee/ft/ft_entry.cpp:
@@ -4576,6 +4565,9 @@ mo_melee/sora_melee/ft/ft_cancel_module_impl.cpp:
 mo_melee/sora_melee/ft/ft_data_provider.cpp:
 	.text       start:0x00141448 end:0x00145478
 	.ctors      start:0x0000006C end:0x00000070
+	.rodata     start:0x000010C0 end:0x000014A0
+	.data       start:0x0002AD40 end:0x0002BBB0
+	.bss        start:0x000031E8 end:0x000031F8
 
 mo_melee/sora_melee/ft/ft_common_data_accesser.cpp:
 	.text       start:0x00145478 end:0x00149BD8
@@ -4667,6 +4659,9 @@ mo_melee/sora_melee/ft/ft_stop_module_impl.cpp:
 mo_melee/sora_melee/ft/ft_area_gimmick_term.cpp:
 	.text       start:0x00154194 end:0x00156788
 	.ctors      start:0x00000090 end:0x00000094
+	.rodata     start:0x00001F10 end:0x00001F30
+	.data       start:0x0002DBE0 end:0x0002E198
+	.bss        start:0x000046E0 end:0x00004848
 
 mo_melee/sora_melee/ft/ft_sound_id_exchanger_impl.cpp:
 	.text       start:0x00156788 end:0x00156C00
@@ -5189,6 +5184,9 @@ mo_melee/sora_melee/ft/ft_status_uniq_process_clung_captain.cpp:
 mo_melee/sora_melee/ft/ft_status_uniq_process_swallowed.cpp:
 	.text       start:0x001837F4 end:0x0018446C
 	.ctors      start:0x00000190 end:0x00000194
+	.rodata     start:0x00002470 end:0x00002490
+	.data       start:0x00030AA0 end:0x00030B18
+	.bss        start:0x00004C80 end:0x00004C90
 
 mo_melee/sora_melee/ft/ft_status_uniq_process_swallowed_drink.cpp:
 	.text       start:0x0018446C end:0x00184668
@@ -10718,10 +10716,11 @@ mo_melee/sora_melee/st/st_loader_common_adventure.cpp:
 
 mo_melee/sora_melee/st/st_loader_player.cpp:
 	.text       start:0x0023B4F4 end:0x0023B5F0
-	.data       start:0x0004D1D8 end:0x0004D330
+	.data       start:0x0004D1D8 end:0x0004D1E8
 
 mo_melee/sora_melee/st/st_loader_player_d.cpp:
 	.text       start:0x0023B5F0 end:0x0023E614
+	.data       start:0x0004D1E8 end:0x0004D330
 
 mo_melee/sora_melee/st/st_loader_player_b.cpp:
 	.text       start:0x0023E614 end:0x0023E890
@@ -10923,8 +10922,8 @@ mo_melee/sora_melee/st/st_operator_rule_adventure.cpp:
 
 mo_melee/sora_melee/st/st_operator_rule_targetbreak.cpp:
 	.text       start:0x002525C0 end:0x002530D4
-	.rodata     start:0x000040E0 end:0x00004100
-	.data       start:0x0004FB38 end:0x0004FE60
+	.rodata     start:0x000040E0 end:0x000040F8
+	.data       start:0x0004FB38 end:0x0004FE30
 
 mo_melee/sora_melee/st/st_operator_rule_kumite.cpp:
 	.text       start:0x002530D4 end:0x002544C8
@@ -11939,6 +11938,9 @@ mo_melee/sora_melee/it/it_archive.cpp:
 mo_melee/sora_melee/it/it_gen_archive.cpp:
 	.text       start:0x002B2830 end:0x002B2E10
 	.ctors      start:0x00000328 end:0x0000032C
+	.rodata     start:0x00005E88 end:0x00005E98
+	.data       start:0x000790D0 end:0x000790F8
+	.bss        start:0x00007130 end:0x00007140
 
 mo_melee/sora_melee/it/it_damage_effector_impl.cpp:
 	.text       start:0x002B2E10 end:0x002B32A8
@@ -12338,7 +12340,14 @@ mo_melee/sora_melee/wn/wn_fox_land_master_thunks_319DB8.cpp:
 	.text       start:0x00319DB8 end:0x00319E40
 
 mo_melee/sora_melee/wn/wn_fox_landmaster_ground_319E40.cpp:
-	.text       start:0x00319E40 end:0x0031AF40
+	.text       start:0x00319E40 end:0x0031A13C
+	.rodata     start:0x000074D0 end:0x000074D8
+	.data       start:0x00085080 end:0x00085330
+
+mo_melee/sora_melee/wn/wn_fox_land_master_kinetic_transactor.cpp:
+	.text       start:0x0031A13C end:0x0031AF40
+	.rodata     start:0x000074D8 end:0x000074F0
+	.data       start:0x00085330 end:0x00085350
 
 mo_melee/sora_melee/wn/wn_fox_land_master_status_uniq_process_common.cpp:
 	.text       start:0x0031AF40 end:0x0031D1BC
@@ -12605,6 +12614,9 @@ mo_melee/sora_melee/ft/ft_popo_kinetic_transactor.cpp:
 mo_melee/sora_melee/wn/wn_popo_ice_shot.cpp:
 	.text       start:0x00348538 end:0x0034CF20
 	.ctors      start:0x00000420 end:0x00000424
+	.rodata     start:0x000078D8 end:0x000078F0
+	.data       start:0x0008CF88 end:0x0008D758
+	.bss        start:0x00007ED8 end:0x00007F28
 
 mo_melee/sora_melee/wn/wn_popo_ice_shot_kinetic_transactor.cpp:
 	.text       start:0x0034CF20 end:0x0034D904
@@ -12948,6 +12960,8 @@ mo_melee/sora_melee/so/so_array_vector_thunks_l_4.cpp:
 
 mo_melee/sora_melee/if/if_pokemon_final_task.cpp:
 	.text       start:0x00389E84 end:0x0038A180
+	.rodata     start:0x00007D00 end:0x00007D10
+	.data       start:0x00099478 end:0x00099588
 
 mo_melee/sora_melee/wn/wn_poke_trainer_m_ball.cpp:
 	.text       start:0x0038A180 end:0x0038EFF8
@@ -13322,6 +13336,8 @@ mo_melee/sora_melee/ft/ft_sonic_transactor.cpp:
 
 mo_melee/sora_melee/so/so_template_weak_3BBC90.cpp:
 	.text       start:0x003BBC90 end:0x003BE670
+	.rodata     start:0x00008048 end:0x00008080
+	.data       start:0x000A1F50 end:0x000A1F98
 
 mo_melee/sora_melee/ft/ft_purin_transactor.cpp:
 	.text       start:0x003BE670 end:0x003BE8B4

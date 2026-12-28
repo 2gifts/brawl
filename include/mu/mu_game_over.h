@@ -2,10 +2,8 @@
 
 #include <StaticAssert.h>
 #include <gf/gf_archive.h>
-#include <gf/gf_scene.h>
 #include <gf/gf_task.h>
 #include <memory.h>
-#include <mu/menu.h>
 #include <mu/mu_msg.h>
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_resfile.h>

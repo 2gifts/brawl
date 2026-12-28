@@ -1,3 +1,6 @@
+// BYTES: first, so that muGameOverTask is defined before gfScene and muMenu (type info comes out in reverse order).
+#include <mu/mu_game_over.h>
+
 #include <gf/gf_application.h>
 #include <gf/gf_keep_fb.h>
 #include <gf/gf_pad_status.h>
@@ -14,7 +17,6 @@
 #include <string.h>
 #include <types.h>
 
-#include <mu/mu_game_over.h>
 #include <mu/mu_menu_controller.h>
 
 // MuMsg::setFontWidthModeFixed(msg, width): the shared header lacks the argument
@@ -175,6 +177,10 @@ void muGameOverTask::initMsg(void* msgData) {
     msg->setEdge(3, 0, 0, 0, 3.0f);
 }
 
+// The format of the numbers of the screen.
+// BYTES: an array defined here, because the original keeps this string ahead of the animation name format below.
+static char sNumberFormat[] = "%d";
+
 // Starts the animation of an action (node, visibility and color animation; the last one plays from its end).
 void muGameOverTask::setGameOverObjAction(int action) {
     // The animation (suffix of the model animation names) of each action.
@@ -237,10 +243,10 @@ int muGameOverTask::mainStepLoadingMain(muGameOverTask* task) {
     nw4r::g3d::ScnGroup* root = scene->getScnRoot();
     root->Insert(root->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(scnMdl));
     int score = task->m_score;
-    task->m_msg->printf(0, "%d", clampDigits(score, 8));
+    task->m_msg->printf(0, sNumberFormat, clampDigits(score, 8));
     int coins = task->m_coins;
-    task->m_msg->printf(1, "%d", clampDigits(coins, 4));
-    task->m_msg->printf(2, "%d", clampDigits(-task->m_cost, 3));
+    task->m_msg->printf(1, sNumberFormat, clampDigits(coins, 4));
+    task->m_msg->printf(2, sNumberFormat, clampDigits(-task->m_cost, 3));
     if (task->m_cost > task->m_coins || task->m_noContinue != 0) {
         return Step_GameOverStart;
     }
@@ -340,8 +346,8 @@ int muGameOverTask::mainStepContinueMain(muGameOverTask* task) {
         coinsDone = true;
         task->m_cost = 0;
     }
-    task->m_msg->printf(1, "%d", clampDigits(task->m_coins, 4));
-    task->m_msg->printf(2, "%d", clampDigits(-task->m_cost, 3));
+    task->m_msg->printf(1, sNumberFormat, clampDigits(task->m_coins, 4));
+    task->m_msg->printf(2, sNumberFormat, clampDigits(-task->m_cost, 3));
     task->m_score += task->m_scoreStep;
     if (task->m_scoreStep > 0) {
         if (task->m_score >= task->m_scoreAfter) {
@@ -352,7 +358,7 @@ int muGameOverTask::mainStepContinueMain(muGameOverTask* task) {
         task->m_score = task->m_scoreAfter;
         scoreDone = true;
     }
-    task->m_msg->printf(0, "%d", clampDigits(task->m_score, 8));
+    task->m_msg->printf(0, sNumberFormat, clampDigits(task->m_score, 8));
     if (coinsDone && scoreDone && task->m_object->isNodeAnimFinished() && ++task->m_endWait >= 2) {
         dynamic_cast<scGameover*>(gfSceneManager::getInstance()->m_currentScene);
         gfSceneManager* manager = gfSceneManager::getInstance();
@@ -394,7 +400,7 @@ void muGameOverTask::mainStepGameOverStartInit(muGameOverTask* task) {
     int size;
     task->setGameOverObjAction(6);
     if (task->m_unk6C > 0) {
-        int length = sprintf(text, "%d", task->m_unk6C);
+        int length = sprintf(text, sNumberFormat, task->m_unk6C);
         const char* msgData = task->m_msg->getMsgData(0, &size);
         memcpy(text + length, msgData, size);
         text[length + size] = '\0';
@@ -415,6 +421,8 @@ void muGameOverTask::mainStepGameOverButtonInit(muGameOverTask* task) { }
 
 // A, B or Start (or the corresponding buttons) leaves the screen.
 int muGameOverTask::mainStepGameOverButtonMain(muGameOverTask* task) {
+    // MATCH-ONLY: three words the original keeps at the end of its constants; nothing reads them.
+    static const u32 unusedTail[3] = {0x100, 0x41F00000, 1};
     muGameOverPadCopy padCopy;
     gfPadStatus pad;
     g_gfPadSystem->getSysPadStatus(0xF0, &pad);

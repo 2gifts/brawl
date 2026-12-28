@@ -37,7 +37,11 @@ public:
         unkc.bits.condition = condition;
         unkc.bytes.unkd = option;
     }
+#ifdef FT_PIKMIN_OWNER_INFO_DTOR_OUT_OF_LINE
+    ~wnPikminPikminOwnerInfo() __attribute__((never_inline)); // BYTES, link order: the fighter unit defines it after its vector helpers
+#else
     ~wnPikminPikminOwnerInfo() __attribute__((never_inline)) { } // the fighter unit emits the destructor out of line
+#endif
 #elif defined(FT_PIKMIN_OWNER_INFO_DTOR)
     ~wnPikminPikminOwnerInfo() { }
 #endif

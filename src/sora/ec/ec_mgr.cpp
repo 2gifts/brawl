@@ -586,7 +586,7 @@ workFound:
     }
 }
 
-void ecMgr::setMdlAnmIdx(u32 handleId, u32 anmIdx, s8 anmKind) {
+void ecMgr::setMdlAnmIdx(u32 handleId, u32 anmIdx, int anmKind) {
     ecEffectWork* work;
     if (handleId && unk6C) {
         if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {
@@ -610,7 +610,7 @@ workFound:
     }
 }
 
-void ecMgr::setMdlEnableUpdate(u32 handleId, bool enable, s8 anmKind) {
+void ecMgr::setMdlEnableUpdate(u32 handleId, bool enable, int anmKind) {
     ecEffectWork* work;
     if (handleId && unk6C) {
         if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {
@@ -634,7 +634,7 @@ workFound:
     }
 }
 
-void ecMgr::setMdlFrame(u32 handleId, float frame, s8 anmKind) {
+void ecMgr::setMdlFrame(u32 handleId, float frame, int anmKind) {
     ecEffectWork* work;
     if (handleId && unk6C) {
         if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {

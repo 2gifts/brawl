@@ -41,10 +41,9 @@ static inline float vec2Angle(const Vec2f& a, const Vec2f& b) {
     return angle;
 }
 
-bool soDamageTransactorActor::onDamageSub(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, bool* isNotFlinch) {
-    float reaction = damage->m_reaction;
+bool soDamageTransactorActor::onDamageSub(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, bool* isNotFlinch) {
     *isNotFlinch = true;
-    if (0.0f == reaction && damage->m_powerMax <= 0.0f) {
+    if (0.0f == damage->m_reaction && damage->m_powerMax <= 0.0f) {
         return false;
     }
     if (damage->m_attackData.m_noTransaction == 1) {
@@ -74,16 +73,16 @@ bool soDamageTransactorActor::onDamageSub(soModuleAccesser* moduleAccesser, soDa
     return false;
 }
 
-void soDamageTransactorActor::onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage) {
+void soDamageTransactorActor::onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage) {
 }
 
-bool soDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+bool soDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     bool isNotFlinch = false;
     if (onDamageSub(moduleAccesser, damage, damageLog, &isNotFlinch) == 0) {
         if (isNotFlinch == true && damage->m_isFlinchFlag == 0) {
             return false;
         }
-        if (moduleAccesser->getStatusModule().checkDamage(moduleAccesser, damage) == 1) {
+        if (moduleAccesser->getStatusModule().checkDamage(moduleAccesser, const_cast<soDamage*>(damage)) == 1) {
             setupDamageStatusNoReaction(moduleAccesser, damage, damageLog);
             return true;
         }
@@ -92,7 +91,7 @@ bool soDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, soDamag
     return true;
 }
 
-void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk) {
+void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) {
     float speedMul;
     float newLr;
     Vec2f groundNormal;
@@ -110,7 +109,7 @@ void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     float frameReaction = reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
     int level = soDamageUtilActor::getDamageLevel(moduleAccesser, frameReaction);
     Vec2f attackSpeed = damage->m_speed;
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_lr, damage->m_attackData.m_vector, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
     bool isMeteor = soDamageUtilActor::checkDamageMeteor(moduleAccesser, damage->m_attackData.m_vector);
     float damageLr = damage->m_lr;
     newLr = damageLr;
@@ -234,7 +233,7 @@ void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     if (statusKind == 4) {
         statusKind = soDamageUtilActor::getDamageFlyStatus(moduleAccesser, damage->m_damage, angle);
     }
-    int hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, damage, 1.0f, false);
+    int hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, const_cast<soDamage*>(damage), 1.0f, false);
     float hitStopMul = getHitStopMul(moduleAccesser);
     if (1.0f != hitStopMul) {
         hitStopFrame = (int)((float)hitStopFrame * hitStopMul);
@@ -311,14 +310,14 @@ void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     if ((u32)damage->m_collisionLog.m_taskId != 0xFFFFFFFF) {
         checkCheer(reaction, angle, moduleAccesser, damageLog);
     }
-    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, &damage->m_attackData);
-    moduleAccesser->getDamageModule().getEffector()->reqDamageEffectParam(damage->m_damageAdd, reaction, moduleAccesser, &damage->m_attackData);
+    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, const_cast<soCollisionAttackData*>(&damage->m_attackData));
+    moduleAccesser->getDamageModule().getEffector()->reqDamageEffectParam(damage->m_damageAdd, reaction, moduleAccesser, const_cast<soCollisionAttackData*>(&damage->m_attackData));
     if (attribute == 20) {
         onParalyzeDamage(moduleAccesser, damage, damageLog);
     }
     moduleAccesser->getDamageModule().getEffector()->reqQuake(frameReaction, moduleAccesser, level);
     if (damage->m_reaction > 0.0f && hitStopFrame > 0) {
-        moduleAccesser->getDamageModule().getEffector()->reqShake(moduleAccesser, situationKind, &groundNormal, &damage->m_attackData, hitStopFrame);
+        moduleAccesser->getDamageModule().getEffector()->reqShake(moduleAccesser, situationKind, &groundNormal, const_cast<soCollisionAttackData*>(&damage->m_attackData), hitStopFrame);
     }
 }
 
@@ -330,7 +329,7 @@ float soDamageTransactorActor::getHitStopMul(soModuleAccesser* moduleAccesser) {
     return 1.0f;
 }
 
-bool soDamageTransactorActor::onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level) {
+bool soDamageTransactorActor::onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level) {
     return false;
 }
 
@@ -350,16 +349,16 @@ bool soDamageTransactorActor::isBuryStatus(soModuleAccesser* moduleAccesser) {
     return false;
 }
 
-void soDamageTransactorActor::addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void soDamageTransactorActor::addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
 }
 
 void soDamageTransactorActor::checkCheer(float reaction, float angle, soModuleAccesser* moduleAccesser, soDamageLog* damageLog) {
 }
 
-void soDamageTransactorActor::onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void soDamageTransactorActor::onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
 }
 
-void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     int situationKind = moduleAccesser->getSituationModule().getKind();
     const soModuleEnumeration* modules = moduleAccesser->m_enumerationStart;
     soTurnModuleLocal* turnModule = (soTurnModuleLocal*)modules->m_turnModule;
@@ -368,7 +367,7 @@ void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAcce
     moduleAccesser->getStopModule().setOtherStop(turnModule->getTurnFrame());
     Vec2f speed;
     Vec2f attackSpeed = damage->m_speed;
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_lr, damage->m_attackData.m_vector, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
     speed.m_x = damage->m_lr * (float)cos(angle);
     speed.m_y = sin(angle);
     if (situationKind == 0) {
@@ -385,11 +384,11 @@ void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAcce
     moduleAccesser->getDamageModule().toTurnDamage();
 }
 
-void soDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void soDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     Vec2f speed;
     Vec2f attackSpeed;
     Vec2f::copy(attackSpeed, damage->m_speed);
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_lr, damage->m_attackData.m_vector, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
     speed.m_x = -damage->m_lr * (float)cos(angle);
     speed.m_y = sin(angle);
     float mul = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2010, 0);
@@ -405,11 +404,11 @@ void soDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser,
     moduleAccesser->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Attack, &speed3);
 }
 
-void soDamageTransactorActor::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void soDamageTransactorActor::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     float frameMul = soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
     int level = soDamageUtilActor::getDamageLevel(moduleAccesser, damage->m_reaction * frameMul);
-    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, &damage->m_attackData);
-    int hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, damage, 1.0f, true);
+    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, const_cast<soCollisionAttackData*>(&damage->m_attackData));
+    int hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, const_cast<soDamage*>(damage), 1.0f, true);
     if (hitStopFrame > 0) {
         moduleAccesser->getStopModule().setHitStopFrame(hitStopFrame, true);
     }
@@ -470,7 +469,7 @@ int soDamageTransactorActor::checkDownDamage(float reaction, float angle, soModu
     return ret;
 }
 
-bool soDamageTransactorActor::checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage) {
+bool soDamageTransactorActor::checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage) {
     return true;
 }
 

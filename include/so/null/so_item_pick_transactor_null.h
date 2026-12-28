@@ -11,5 +11,5 @@ public:
     soItemPickTransactorNull() : soItemPickTransactor(true) { }
     virtual ~soItemPickTransactorNull() { }
     virtual bool check(soItemSearch*, soItemInfo*, soModuleAccesser*) { return false; }
-    virtual bool pickup(soItemSearch*, soModuleAccesser*, u8, itParam::TraitMask, u32, u32 index) { return false; }
+    virtual bool pickup(soItemSearch*, soModuleAccesser*, int, itParam::TraitMask, u32, u32 index) { return false; }
 };

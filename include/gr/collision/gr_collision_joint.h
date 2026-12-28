@@ -160,7 +160,7 @@ public:
     void updatePos(bool init);
     void clearVLink();
     void updateStatus();
-    void getWorldMatrix(Matrix* out) __attribute__((never_inline)); // BYTES: the original calls it out of line from updatePos
+    void getWorldMatrix(Matrix* out) const __attribute__((never_inline)); // BYTES: the original calls it out of line from updatePos
     void getSegment(u16 index, grCollSegmentEx* out);
 };
 static_assert(sizeof(grCollisionJoint) == 96, "Class is wrong size!");

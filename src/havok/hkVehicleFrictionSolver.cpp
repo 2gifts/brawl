@@ -15,6 +15,11 @@ struct hkMath {
     static float min2(float a, float b);
 };
 
+// MATCH-ONLY: the solver code the linker removed used 1.0f before hkMath::sqrt, so 1.0f comes first in the constant pool.
+float hkVehicleFrictionSolver_one() {
+    return 1.0f;
+}
+
 float hkMath::fabs(float x) {
     return (float)__fabs((double)x);
 }

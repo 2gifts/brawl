@@ -40,7 +40,7 @@ phShape::phShape(int flag) {
     hkReferencedObject* allocation = (hkReferencedObject*)hkMemory::getInstance().allocateChunk(0x1F0, 0x2B);
     allocation->m_memSizeAndFlags = 0x1F0;
     hkRigidBody* rigidBody = (hkRigidBody*)allocation;
-    m_rigidBody = new (rigidBody) hkRigidBody(flag);
+    m_rigidBody = new (rigidBody) hkRigidBody(*(const hkRigidBodyCinfo*)flag);
 }
 
 phShape::~phShape() {
@@ -53,63 +53,12 @@ phShape::~phShape() {
     }
 }
 
-void phShape::getMatrixPosture(phPostureSource* const* src) {
-    phPostureSource* p = *src;
-    hkQuaternion q(p->m_120[0], p->m_120[1], p->m_120[2], p->m_120[3]);
-    hkQuaternion unused(p->m_e0[0], p->m_e0[1], p->m_e0[2], p->m_e0[3]);
-    hkRotation rot;
-    rot.set(q);
-    ((hkMatrix4*)this)->set(rot);
-}
-
-// Unnamed helpers called from draw (names not recovered yet).
-extern "C" void fn_801F471C(int);
-extern "C" void fn_801F4748(int);
-// Fog colour and parameters (data not recovered yet).
-extern u8 lbl_805A1D08;
-extern u8 lbl_805A1D09;
-extern u8 lbl_805A1D0A;
-extern u8 lbl_805A1D0B;
-extern float lbl_805A1D0C;
-extern float lbl_805A1D10;
-extern float lbl_805A1D14;
-
-void G3DState_Invalidate(unsigned long flags);
-
-void phShape::draw() {
-    G3DState_Invalidate(0x7FF);
-    GXClearVtxDesc();
-    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-    fn_801F471C(1);
-    fn_801F4748(0);
-    GXSetBlendMode(GX_BM_BLEND, (GXBlendFactor)4, (GXBlendFactor)5, (GXLogicOp)5);
-    GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
-    GXSetZMode(1, GX_LEQUAL, 1);
-    GXSetZCompLoc(0);
-    GXSetNumTexGens(0);
-    GXSetNumTevStages(1);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
-    GXSetTevOp(GX_TEVSTAGE0, (GXTevMode)4);
-    GXSetChanCtrl(GX_COLOR0A0, 0, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
-    GXSetNumChans(1);
-    GXSetCullMode(GX_CULL_NONE);
-    GXColor fogColor;
-    fogColor.r = lbl_805A1D08;
-    fogColor.g = lbl_805A1D09;
-    fogColor.b = lbl_805A1D0A;
-    fogColor.a = lbl_805A1D0B;
-    GXSetFog(GX_FOG_NONE, fogColor, lbl_805A1D0C, lbl_805A1D10, lbl_805A1D14, lbl_805A1D10);
-    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-    GXSetCurrentMtx(GX_PNMTX0);
-    GXSetLineWidth(6, 5);
-}
-
 // TODO: clean up, give variables real names
 namespace jj_800960C8 {
-extern "C" void fn_80285A6C(void*, float*, void*, float, float, float, float);
-extern "C" void fn_80283E28(int, void*);
+// hkRotation::set(const hkQuaternion&) and hkMatrix4::set(const hkTransform&), declared with the registers the
+// target loads before the calls.
+extern "C" void set__10hkRotationFRC12hkQuaternion(void*, float*, void*, float, float, float, float);
+extern "C" void set__9hkMatrix4FRC11hkTransform(int, void*);
 
 struct Buffer {
     float args[4];
@@ -145,38 +94,33 @@ extern "C" void fn_800960C8(int arg0, void** arg1) {
     buffer.duplicate[2] = buffer.source[2];
     buffer.duplicate[3] = buffer.source[3];
 
-    fn_80285A6C(buffer.output, buffer.args, object,
+    set__10hkRotationFRC12hkQuaternion(buffer.output, buffer.args, object,
                 buffer.source[3], buffer.source[2],
                 buffer.source[1], buffer.source[0]);
-    fn_80283E28(arg0, buffer.output);
+    set__9hkMatrix4FRC11hkTransform(arg0, buffer.output);
 }
 }
 
-// TODO: clean up, give variables real names
+// MATCH-ONLY: GXSetFog with the colour passed by address (the GXColor argument of the real declaration makes a copy).
 namespace jj_8009616C {
-#define GXSetFog GXSetFog_decl
-#undef GXSetFog
 extern "C" void GXSetFog(int, unsigned char*, float, float, float, float);
-
+}
+// Fog colour and parameters (data not recovered yet).
 extern "C" {
-void fn_801A12AC(unsigned int);
-void fn_801EFB10();
-void fn_801EFB44(int, int, int, int, int);
-void fn_801F471C(int);
-void fn_801F4748(int);
-void fn_801EF280(int, int);
-void fn_801F52E4(int);
 extern unsigned char lbl_805A1D08, lbl_805A1D09, lbl_805A1D0A, lbl_805A1D0B;
 extern float lbl_805A1D0C, lbl_805A1D10, lbl_805A1D14;
+}
+void G3DState_Invalidate(unsigned long flags);
 
+// Sets up the state for drawing the debug lines.
 // TODO: clean up, give variables real names
-void fn_8009616C() {
-    fn_801A12AC(0x7ff);
-    fn_801EFB10();
-    fn_801EFB44(1, 9, 1, 4, 0);
-    fn_801EFB44(1, 11, 1, 5, 0);
-    fn_801F471C(1);
-    fn_801F4748(0);
+void phShape::draw() {
+    G3DState_Invalidate(0x7ff);
+    GXClearVtxDesc();
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetColorUpdate(1);
+    GXSetAlphaUpdate(0);
     GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)5, (GXLogicOp)5);
     GXSetAlphaCompare((GXCompare)4, 0, (GXAlphaOp)0, (GXCompare)4, 0);
     GXSetZMode(1, (GXCompare)3, 1);
@@ -193,12 +137,10 @@ void fn_8009616C() {
     color[1] = lbl_805A1D09;
     color[2] = lbl_805A1D0A;
     color[3] = lbl_805A1D0B;
-    GXSetFog(0, color, lbl_805A1D0C, lbl_805A1D10, lbl_805A1D14, lbl_805A1D10);
-    fn_801EF280(9, 1);
-    fn_801EF280(11, 1);
-    fn_801F52E4(0);
+    jj_8009616C::GXSetFog(0, color, lbl_805A1D0C, lbl_805A1D10, lbl_805A1D14, lbl_805A1D10);
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetCurrentMtx(GX_PNMTX0);
     GXSetLineWidth(6, 5);
-}
-}
 }
 

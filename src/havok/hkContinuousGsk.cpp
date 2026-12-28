@@ -53,8 +53,8 @@ void hkGsk::checkForChangesAndUpdateCache(void* arg) {
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
 // hkTransform::getRotation (bare blr), hkMotionState::getSweptTransform (+0x40)
-// TODO: cleanup (shape from jj-link/brawl fn_8031351C)
-extern "C" void* fn_8031351C(void* t) { return t; }
+// TODO: cleanup (shape from jj-link/brawl getRotation__11hkTransformFv)
+extern "C" void* getRotation__11hkTransformFv(void* t) { return t; }
 // TODO: cleanup (shape from jj-link/brawl fn_80313514)
 extern "C" char* fn_80313514(char* p) { return p + 0x40; }
 
@@ -503,7 +503,7 @@ struct hk4dGskTolerances {
 extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskTolerances& tol, hkGsk& gsk, int gskStatus,
                               const hkVector4& lastNormal, const hkVector4* angularMotion,
                               hkProcessCollisionOutput& output, hkReal tPrev, hkReal t, hkReal distPrev, hkReal dist);
-extern "C" void fn_802915BC(hkBool* self, unsigned char value);
+extern "C" void __ct__6hkBoolFb(hkBool* self, unsigned char value);
 void hkBoolAssign(hkBool* b, bool v);
 namespace jj_80313520 {
 extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, float* out);
@@ -535,9 +535,9 @@ void hk4dGskCollideCalcToi(const hkAgent3ProcessInput& in, hkReal allowedPenetra
     pin.m_vertices = 0;
     // TODO: clean up: raw storage so no default constructor is called (the target calls hkBool(bool) out of line)
     char normalUpdated[1];
-    fn_802915BC((hkBool*)normalUpdated, false);
+    __ct__6hkBoolFb((hkBool*)normalUpdated, false);
     char pointsChecked[1];
-    fn_802915BC((hkBool*)pointsChecked, false);
+    __ct__6hkBoolFb((hkBool*)pointsChecked, false);
     jj_fn_803144D4::fn_803144D4((const jj_fn_803144D4::Data*)msA, (const jj_fn_803144D4::Data*)msB,
                                 &pin.m_deltaAngleA.x, &pin.m_deltaAngleB.x, in.m_input->m_stepInfo.m_deltaTime);
     int numIter = 0;
@@ -601,7 +601,7 @@ void hk4dGskCollideCalcToi(const hkAgent3ProcessInput& in, hkReal allowedPenetra
         hk4dGskCalcSeparatingNormal(tA, tB, shapeA, shapeB, gsk, separatingNormal, pin.unk30);
         gskStatus = gsk.unk14;
         hkBoolAssign((hkBool*)normalUpdated, true);
-        pin.unk20._setRotatedInverseDir(*(const hkRotation*)fn_8031351C(&tB), separatingNormal);
+        pin.unk20._setRotatedInverseDir(*(const hkRotation*)getRotation__11hkTransformFv(&tB), separatingNormal);
     }
     if (pin.m_vertices) {
         jj_fn_8031574C::fn_8031574C((u32)pin.m_vertices);

@@ -550,7 +550,7 @@ isActiveArticle__6WeaponFv = .text:0x00010860; // type:function size:0x10
 isSyncOwnerStatus__6WeaponFv = .text:0x00010870; // type:function size:0x14
 setSyncOwnerStatus__6WeaponFb = .text:0x00010884; // type:function size:0x10
 isObserv__6WeaponFc = .text:0x00010894; // type:function size:0x1C
-isTreadPassive__11StageObjectFv = .text:0x000108B0; // type:function size:0x8
+isTreadPassive__11StageObjectCFv = .text:0x000108B0; // type:function size:0x8
 checkTransitionStatus__11StageObjectFUl = .text:0x000108B8; // type:function size:0x8
 getInput__11StageObjectFv = .text:0x000108C0; // type:function size:0x84
 __dt__5InputFv = .text:0x00010944; // type:function size:0x40
@@ -646,7 +646,7 @@ deactivateDescendantForce__58wnWeaponBuilder<39wnWolfIllusionModuleAccesserBuild
 @136@setAttackPowerMulPattern__6WeaponFf = .text:0x00010E1C; // type:function size:0x8
 @136@getActiveGlobalFrame__6WeaponFv = .text:0x00010E24; // type:function size:0x8
 @136@updateLogAttackInfo__6WeaponFv = .text:0x00010E2C; // type:function size:0x8
-@136@getLogAttackInfo__6WeaponFv = .text:0x00010E34; // type:function size:0x8
+@136@getLogAttackInfo__6WeaponCFv = .text:0x00010E34; // type:function size:0x8
 @136@setLogAttackInfo__6WeaponFP15soLogAttackInfo = .text:0x00010E3C; // type:function size:0x8
 @136@setSyncOwnerStatus__6WeaponFb = .text:0x00010E44; // type:function size:0x8
 @136@isSyncOwnerStatus__6WeaponFv = .text:0x00010E4C; // type:function size:0x8

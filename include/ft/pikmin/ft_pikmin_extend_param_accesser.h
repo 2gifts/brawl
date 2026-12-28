@@ -32,6 +32,9 @@ public:
     virtual ~ftPikminExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
+#ifdef FT_PIKMIN_LINK_FORM
+        ftExtendParamAccesserEx::setup(extData); // BYTES, link order: the empty base setup follows this one
+#endif
         for (s32 i = 0; i < NumVariations; i++) {
             m_floats[i][0] = (const float*)(group1Cast(extData) + 0x0);
             m_floats[i][1] = (const float*)(group1(extData) + 0x4);

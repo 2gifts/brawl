@@ -15,6 +15,7 @@
 //   0x802EA884     4  markForWrite
 //   0x802EA888     4  checkAccessRw
 
+#define HK_CONSTRAINT_OWNER_CHECK_ACCESS_RW_LATE
 #include <havok/hkSimulationIsland.h>
 #include <havok/hkEntity.h>
 #include <havok/hkEntityDeactivator.h>
@@ -64,6 +65,43 @@ void hkSimulationIsland::internalRemoveEntity(hkEntity* entity) {
     entity->m_storageIndex = 0xFFFF;
     // HYPOTHESIS: bits 0xC0 of 0x26 hold the island's state; "entity removed" sets it to 1 (a split check).
     m_flags.m_stateA = 1;
+}
+
+#include <havok/hkConstraintInstance.h>
+#include <havok/hkConstraintInternal.h>
+
+#include <havok/hkAgentMachineUtil.h>
+#include <havok/hkStatisticsCollector.h>
+
+// The island's entities with their constraint arrays, its actions and the agent track.
+void hkSimulationIsland::calcStatistics(hkStatisticsCollector* collector) const {
+    collector->beginObject(0, 8, this);
+    collector->addArrayStorage("EntityPtrs", 8, m_entities, sizeof(hkEntity*));
+    for (int i = 0; i < m_entities.getSize(); i++) {
+        hkEntity* entity = m_entities[i];
+        collector->addChildObject("Entity", 2, entity);
+        collector->pushDir("Constraints");
+        collector->addArrayStorage("ConMstPtr", 8, entity->m_constraintsMaster, sizeof(hkConstraintInternal));
+        collector->addArrayStorage("ConSlvPtr", 8, entity->m_constraintsSlave, sizeof(hkConstraintInstance*));
+        for (int j = 0; j < entity->m_constraintsMaster.getSize(); j++) {
+            // TODO: clean up: the first word of hkConstraintInternal is the constraint (name the member).
+            hkConstraintInstance* constraint = (hkConstraintInstance*)entity->m_constraintsMaster[j].m_unk00;
+            collector->addChildObject("ConInstance", 2, constraint);
+            collector->addChildObject("ConData", 1,
+                                      ((hkConstraintInstance*)entity->m_constraintsMaster[j].m_unk00)->m_data);
+        }
+        collector->addArrayStorage("Runtime", 4, entity->m_constraintRuntime, sizeof(u8));
+        collector->popDir();
+    }
+    collector->addArrayStorage("ActionPtrs", 8, m_actions, sizeof(hkAction*));
+    for (int k = 0; k < m_actions.getSize(); k++) {
+        collector->addChildObject("Actions", 2, m_actions[k]);
+    }
+    hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(m_agentTrack, collector);
+    collector->pushDir("CollAgents");
+    hkAgentMachineUtil::calcNnStatistics(m_agentTrack, collector);
+    collector->popDir();
+    collector->endObject();
 }
 
 void hkSimulationIsland::addAction(hkAction* action) {
@@ -232,39 +270,6 @@ void hkSimulationIsland::mergeConstraintInfo(const hkSimulationIsland* other) {
 void hkSimulationIsland::markForWrite() {
 }
 
-#include <havok/hkConstraintInstance.h>
-#include <havok/hkConstraintInternal.h>
-
-#include <havok/hkAgentMachineUtil.h>
-#include <havok/hkStatisticsCollector.h>
-
-// The island's entities with their constraint arrays, its actions and the agent track.
-void hkSimulationIsland::calcStatistics(hkStatisticsCollector* collector) const {
-    collector->beginObject(0, 8, this);
-    collector->addArrayStorage("EntityPtrs", 8, m_entities, sizeof(hkEntity*));
-    for (int i = 0; i < m_entities.getSize(); i++) {
-        hkEntity* entity = m_entities[i];
-        collector->addChildObject("Entity", 2, entity);
-        collector->pushDir("Constraints");
-        collector->addArrayStorage("ConMstPtr", 8, entity->m_constraintsMaster, sizeof(hkConstraintInternal));
-        collector->addArrayStorage("ConSlvPtr", 8, entity->m_constraintsSlave, sizeof(hkConstraintInstance*));
-        for (int j = 0; j < entity->m_constraintsMaster.getSize(); j++) {
-            // TODO: clean up: the first word of hkConstraintInternal is the constraint (name the member).
-            hkConstraintInstance* constraint = (hkConstraintInstance*)entity->m_constraintsMaster[j].m_unk00;
-            collector->addChildObject("ConInstance", 2, constraint);
-            collector->addChildObject("ConData", 1,
-                                      ((hkConstraintInstance*)entity->m_constraintsMaster[j].m_unk00)->m_data);
-        }
-        collector->addArrayStorage("Runtime", 4, entity->m_constraintRuntime, sizeof(u8));
-        collector->popDir();
-    }
-    collector->addArrayStorage("ActionPtrs", 8, m_actions, sizeof(hkAction*));
-    for (int k = 0; k < m_actions.getSize(); k++) {
-        collector->addChildObject("Actions", 2, m_actions[k]);
-    }
-    hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(m_agentTrack, collector);
-    collector->pushDir("CollAgents");
-    hkAgentMachineUtil::calcNnStatistics(m_agentTrack, collector);
-    collector->popDir();
-    collector->endObject();
+// The empty check is defined behind everything else: its copy is the last function of the unit.
+inline void hkConstraintOwner::checkAccessRw() {
 }

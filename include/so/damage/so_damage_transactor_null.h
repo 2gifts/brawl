@@ -65,19 +65,19 @@ public:
     virtual bool isParalyzeDamage(soModuleAccesser*) { return false; }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void addSleepTime(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void addSleepTime(soModuleAccesser*, const soDamage*, soDamageLog*);
     #else
-    virtual void addSleepTime(soModuleAccesser*, soDamage*, soDamageLog*) { }
+    virtual void addSleepTime(soModuleAccesser*, const soDamage*, soDamageLog*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void onFlowerDamage(soModuleAccesser*, soDamage*);
+    virtual void onFlowerDamage(soModuleAccesser*, const soDamage*);
     #else
-    virtual void onFlowerDamage(soModuleAccesser*, soDamage*) { }
+    virtual void onFlowerDamage(soModuleAccesser*, const soDamage*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void onParalyzeDamage(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void onParalyzeDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
     #else
-    virtual void onParalyzeDamage(soModuleAccesser*, soDamage*, soDamageLog*) { }
+    virtual void onParalyzeDamage(soModuleAccesser*, const soDamage*, soDamageLog*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
     virtual void setFlagDownDamage3(soModuleAccesser*, bool);
@@ -95,34 +95,34 @@ public:
     virtual void onGroundDamageAfter(soModuleAccesser*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual bool onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int);
+    virtual bool onCompositionDamageSpeed(soModuleAccesser*, const soDamage*, Vec2f*, int);
     #else
-    virtual bool onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int) { return false; }
+    virtual bool onCompositionDamageSpeed(soModuleAccesser*, const soDamage*, Vec2f*, int) { return false; }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual bool onDamage(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual bool onDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
     #else
-    virtual bool onDamage(soModuleAccesser*, soDamage*, soDamageLog*) { return false; }
+    virtual bool onDamage(soModuleAccesser*, const soDamage*, soDamageLog*) { return false; }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void setupDamageStatusNormal(soModuleAccesser*, soDamage*, soDamageLog*, int);
+    virtual void setupDamageStatusNormal(soModuleAccesser*, const soDamage*, soDamageLog*, int);
     #else
-    virtual void setupDamageStatusNormal(soModuleAccesser*, soDamage*, soDamageLog*, int) { }
+    virtual void setupDamageStatusNormal(soModuleAccesser*, const soDamage*, soDamageLog*, int) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void setupDamageStatusTurn(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void setupDamageStatusTurn(soModuleAccesser*, const soDamage*, soDamageLog*);
     #else
-    virtual void setupDamageStatusTurn(soModuleAccesser*, soDamage*, soDamageLog*) { }
+    virtual void setupDamageStatusTurn(soModuleAccesser*, const soDamage*, soDamageLog*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void setupSpeedDamage(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void setupSpeedDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
     #else
-    virtual void setupSpeedDamage(soModuleAccesser*, soDamage*, soDamageLog*) { }
+    virtual void setupSpeedDamage(soModuleAccesser*, const soDamage*, soDamageLog*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void setupDamageStatusNoReaction(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual void setupDamageStatusNoReaction(soModuleAccesser*, const soDamage*, soDamageLog*);
     #else
-    virtual void setupDamageStatusNoReaction(soModuleAccesser*, soDamage*, soDamageLog*) { }
+    virtual void setupDamageStatusNoReaction(soModuleAccesser*, const soDamage*, soDamageLog*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
     virtual void setupDamageFlyRollStatus(float, float, soModuleAccesser*, soDamageLog*);
@@ -155,9 +155,9 @@ public:
     virtual float getDamageForReaction(float damage, soModuleAccesser*) { return damage; }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual bool checkNoReaction(soModuleAccesser*, soDamage*);
+    virtual bool checkNoReaction(soModuleAccesser*, const soDamage*);
     #else
-    virtual bool checkNoReaction(soModuleAccesser*, soDamage*) { return true; }
+    virtual bool checkNoReaction(soModuleAccesser*, const soDamage*) { return true; }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
     virtual int checkDownDamage(float, float, soModuleAccesser*);

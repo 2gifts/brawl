@@ -12,7 +12,6 @@
 #include <revolution/GX.h>
 
 // phShape::draw (sets up the debug line state) and phShape::getMatrixPosture (returns the body's posture matrix).
-extern "C" void fn_8009616C(phShape* shape);
 extern "C" void fn_800960C8(hkMatrix4* out, phShape* shape);
 
 // The debug drawing calls are compiled out of this build; their arguments are still built (address-taken locals).
@@ -48,7 +47,7 @@ static inline void phToMtx34(nw4r::math::MTX34* out, const hkMatrix4& in) {
 // TODO: clean up: the class and member names (phCapsuleShape::draw) are not recovered; the aligned dummy only switches
 // copy propagation off (the posture address stays in a register) and the posture pointer is match-only.
 extern "C" void fn_800962E0(phShape* self) {
-    fn_8009616C(self);
+    self->phShape::draw();
     hkRigidBody* body = self->m_rigidBody;
     if (body == NULL) {
         return;

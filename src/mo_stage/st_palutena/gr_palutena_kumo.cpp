@@ -135,27 +135,7 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
     m_time = m_time + deltaFrame;
     m_time2 = m_time2 + deltaFrame;
     u8 phase = m_phase;
-    if (phase == 3) {
-        Vec3f pos = m_translate;
-        float rate = m_time2 / (m_flyTime * (1.0f - m_flyRate) + unk188 * m_flyTime * m_flyRate);
-        if (rate < 0.0f) {
-            rate = 0.0f;
-        }
-        if (1.0f < rate) {
-            rate = 1.0f;
-        }
-        float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 16384.0f))));
-        float distance = m_scale * (1.0f - eased) * (m_speed * deltaFrame);
-        float sine;
-        float cosine;
-        mtSinCosf(m_angle, &sine, &cosine);
-        pos.m_x = pos.m_x + cosine * distance;
-        pos.m_y = pos.m_y + sine * distance;
-        m_translate = pos;
-        if (m_flyTime <= m_time) {
-            m_phase = 1;
-        }
-    } else if (phase < 3) {
+    if (phase < 3) {
         if (phase == 1) {
             m_flyTime = data->unk30 + (data->unk34 - data->unk30) * randf();
             m_flyRate = data->unk38 + (data->unk3C - data->unk38) * randf();
@@ -228,6 +208,26 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
             m_scale = m_scale * eased;
             m_landed = 1;
         }
+    } else if (phase == 3) {
+        Vec3f pos = m_translate;
+        float rate = m_time2 / (m_flyTime * (1.0f - m_flyRate) + unk188 * m_flyTime * m_flyRate);
+        if (rate < 0.0f) {
+            rate = 0.0f;
+        }
+        if (1.0f < rate) {
+            rate = 1.0f;
+        }
+        float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 16384.0f))));
+        float distance = m_scale * (1.0f - eased) * (m_speed * deltaFrame);
+        float sine;
+        float cosine;
+        mtSinCosf(m_angle, &sine, &cosine);
+        pos.m_x = pos.m_x + cosine * distance;
+        pos.m_y = pos.m_y + sine * distance;
+        m_translate = pos;
+        if (m_flyTime <= m_time) {
+            m_phase = 1;
+        }
     } else if (phase < 5) {
         // the cloud turns towards the line that runs from one end of the chain to the other
         Vec3f* ends = m_posGimmick;
@@ -242,8 +242,9 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
         }
         float target;
         if (210.0f <= degree) {
+            float turn = current * 0.125f * -1.0f;
             if (240.0f <= degree) {
-                degree = degree + current * 0.125f * -1.0f;
+                degree = degree + turn;
                 if (degree - 240.0f < 0.0f) {
                     degree = 240.0f;
                 }
@@ -338,7 +339,7 @@ void grPalutenaAshibaKumoD::updateLanding(float deltaFrame) {
         break;
     case 1: {
         m_landTime = m_landTime + deltaFrame;
-        float rate = 0.125f * m_landTime;
+        float rate = m_landTime / 8.0f;
         if (rate < 0.0f) {
             rate = 0.0f;
         }

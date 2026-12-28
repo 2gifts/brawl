@@ -455,7 +455,7 @@ extern "C" void fn_80297B4C(const hkSolverInfo& info, hkSolverStepTemp& temp, u8
 
 extern "C" int fn_80298258(const int* p);
 extern "C" void fn_80297720(float* out, const float* v, float s);
-extern "C" void fn_80297444(float* a, const float* b);
+extern "C" void add4__9hkVector4FRC9hkVector4(float* a, const float* b);
 extern "C" char* fn_8029E670(char* p, int offset);
 
 #define HK_SCHEMA(s) ((hkJacobianSchema*)(s))
@@ -685,9 +685,9 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
                 float x, y, z, w;
             } __attribute__((aligned(16))) dv;
             fn_80297720(&dv.x, (const float*)jac, *fn_80297488(&info.m_integrateVelocityFactor.x, 0) * (hkReal)fn_80298258(&temp.m_step));
-            fn_80297444(&a->m_linearVel.x, (const float*)jac);
-            fn_80297444(&a->m_linearVel.x, &dv.x);
-            fn_80297444(&a->getSumLinearVel()->x, &dv.x);
+            add4__9hkVector4FRC9hkVector4(&a->m_linearVel.x, (const float*)jac);
+            add4__9hkVector4FRC9hkVector4(&a->m_linearVel.x, &dv.x);
+            add4__9hkVector4FRC9hkVector4(&a->getSumLinearVel()->x, &dv.x);
             jac = (hkJacobianElement*)fn_80296ED8((int)jac, 0x10);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadVelocityAccumulators(a, b);
@@ -962,9 +962,9 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 float x, y, z, w;
             } __attribute__((aligned(16))) dv;
             fn_80297720(&dv.x, (const float*)jac, *fn_80297488(&info.m_integrateVelocityFactor.x, 0) * (hkReal)fn_80298258(&temp.m_step));
-            fn_80297444(&a->m_linearVel.x, (const float*)jac);
-            fn_80297444(&a->m_linearVel.x, &dv.x);
-            fn_80297444(&a->getSumLinearVel()->x, &dv.x);
+            add4__9hkVector4FRC9hkVector4(&a->m_linearVel.x, (const float*)jac);
+            add4__9hkVector4FRC9hkVector4(&a->m_linearVel.x, &dv.x);
+            add4__9hkVector4FRC9hkVector4(&a->getSumLinearVel()->x, &dv.x);
             jac = (hkJacobianElement*)fn_80296ED8((int)jac, 0x10);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadVelocityAccumulators(a, b);
@@ -1202,8 +1202,8 @@ extern "C" void fn_80297720(float* out, const float* v, float s) {
     out[3] = s * v[3];
 }
 // hkVector4::add4
-// TODO: cleanup (shape from jj-link/brawl fn_80297444)
-extern "C" void fn_80297444(float* a, const float* b) {
+// TODO: cleanup (shape from jj-link/brawl add4__9hkVector4FRC9hkVector4)
+extern "C" void add4__9hkVector4FRC9hkVector4(float* a, const float* b) {
     a[0] += b[0];
     a[1] += b[1];
     a[2] += b[2];

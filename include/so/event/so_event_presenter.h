@@ -652,7 +652,7 @@ class soEventPresenter {
     bool lookupObserverList() {
 #ifdef SO_EVENT_PRESENTER_LOOKUP_ONE_MANAGE_ID
         // MATCH-ONLY (opt-in, Kirby's hammer): both tests share one read of the manage ID.
-        const s16 manageId = m_manageID;
+        const s16 manageId = static_cast<int>(m_manageID);
         if (manageId <= -1 || !soEventSystem::getInstance()->getInstanceManager().isContain(manageId))
             return false;
 #else

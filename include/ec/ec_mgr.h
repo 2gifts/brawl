@@ -133,16 +133,16 @@ public:
     void init_attach();
     void set_delay(int);
     void set_slow_rate(u32);
-    void set_mdl_enable_update(bool, s8);
-    // HYPOTHESIS: kinds is a bit mask (bit 0 chr ... bit 5 shape); int, as the old stand-in had it (ecMgr::setMdlAnmIdx
-    // passes its s8 without the sign extension MWCC adds for s8, char and int alike, so the type is unresolved).
+    void set_mdl_enable_update(bool, int);
+    // kinds is a bit mask (bit 0 chr ... bit 5 shape), -1 for all. int throughout: ecMgr::setMdlAnmIdx, setMdlEnableUpdate
+    // and setMdlFrame pass it on without a sign extension.
     void set_mdl_anm_idx(u32 index, int kinds);
     void set_visible(bool);
     void set_pos(const Vec3f*);
     void set_rot(const Vec3f*);
     void set_scl(const Vec3f*);
     void set_mdl_texpat(u32);
-    void set_mdl_frame(float, s8);
+    void set_mdl_frame(float, int);
     void set_mdl_calc_mtx(void (*)(nw4r::g3d::ScnMdl*, void*), void*);
     void set_ground_attach(grCollisionLineWork* lineWork);
     void change_mdl_tex(const char*, const char*, nw4r::g3d::ResFile*, int);
@@ -232,9 +232,9 @@ public:
     void setRot(u32, Vec3f* rot);
     void setScl(u32, Vec3f* scale);
     void setMdlTexpat(u32, u32);
-    void setMdlAnmIdx(u32, u32, s8);
-    void setMdlEnableUpdate(u32, bool, s8);
-    void setMdlFrame(u32, float, s8);
+    void setMdlAnmIdx(u32, u32, int);
+    void setMdlEnableUpdate(u32, bool, int);
+    void setMdlFrame(u32, float, int);
     void setSlowRate(u32 effectHandleID, u32 slowMagnitude);
     u32 searchResourceID(char* resourceName);
     virtual ~ecMgr();

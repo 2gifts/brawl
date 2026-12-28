@@ -19,6 +19,7 @@
 //   0x8032D380   172  shiftInertiaFromCom
 // MATCH-ONLY: hkArray<hkMassElement>::pushBack needs the capacity in its own aligned local (see hkArray.h).
 #define HK_ARRAY_PUSH_BACK_CAPACITY_IN_LOCAL
+#define HK_TRANSFORM_NONCONST_GETROTATION
 #include <havok/hkInertiaTensorComputer.h>
 #include <havok/hkTransform.h>
 #include <havok/hkMath.h>
@@ -62,6 +63,8 @@ hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(hkReal radiu
     result.m_inertiaTensor.m_col1.y = inertia;
     result.m_inertiaTensor.m_col2.z = inertia;
     result.m_centerOfMass.setZero4();
+    // MATCH-ONLY: 1.0 is pooled between 0.4 and the volume factor in the original; nothing here uses it.
+    hkReal one = 1.0f;
     result.m_volume = radius * (4.0f / 3.0f * 3.14159265f * radius * radius);
     result.m_mass = mass;
     return HK_SUCCESS;
@@ -70,6 +73,16 @@ hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(hkReal radiu
 // BYTES: compiled without inlining; every vector, transform and array call goes to its out-of-line copy.
 #pragma push
 #pragma dont_inline on
+// HYPOTHESIS: an unused function sat here (the linker stripped it): its out-of-line copies of the mass properties
+// constructor and the matrix assignment are still in the image right behind the sphere function, and 0.5 and 3.0 are
+// pooled ahead of the capsule function's own constants.
+void hkInertiaTensorComputerUnused(hkMassProperties& result) {
+    hkMassProperties properties;
+    result.m_inertiaTensor = properties.m_inertiaTensor;
+    result.m_volume *= 0.5f;
+    result.m_mass /= 3.0f;
+}
+
 // A capsule is a cylinder along the axis plus two half spheres; the mass is split by volume. The capsule frame has
 // its z axis along startAxis->endAxis and its origin halfway between them.
 hkResult hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(const hkVector4& startAxis,

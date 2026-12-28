@@ -115,9 +115,9 @@ public:
     grCollData::VtxData* getSrcVtx(grCollisionJoint* joint, int index);
     Vec2f* getDstVtx(grCollisionJoint* joint, int index);
     void getSegment(clSegment2D* outSegment, grCollisionLine* line);
-    void getSegment(grCollSegmentEx* outSegment, grCollisionLine* line, int unk);
+    void getSegment(grCollSegmentEx* outSegment, const grCollisionLine* line, int unk) const;
     void getPreSegment(clSegment2D* outSegment, grCollisionLine* line);
-    void getPreSegment1(grCollSegmentEx* outSegment, grCollisionLine* line, int unk);
+    void getPreSegment1(grCollSegmentEx* outSegment, const grCollisionLine* line, int unk) const;
     void getSegmentTrace(clSegment2D* outSegment, clSegment2D* outTrace, grCollisionLine* line);
     void getSegmentTrace1(grCollSegmentEx* outSegment, clSegment2D* outTrace, grCollisionLine* line, int unk);
 };

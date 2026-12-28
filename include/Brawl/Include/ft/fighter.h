@@ -1389,7 +1389,7 @@ public:
     virtual soKind soGetKind();
     virtual int soGetSubKind();
     virtual bool checkTransitionStatus(u32);
-    virtual bool isTreadPassive();
+    virtual bool isTreadPassive() const;
     virtual bool isObserv(char unk1);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventLink(soLinkEventArgs *eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
@@ -1430,13 +1430,13 @@ public:
     virtual void onSetMetal(bool);
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
     virtual void dropItemCheck(soDamage *, bool);
-    virtual bool isHeartSwapEnableCondition();
+    virtual bool isHeartSwapEnableCondition() const;
     virtual void analyzeSeal(void*);
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionAttackFighter(void* unk, soModuleAccesser* moduleAccesser);
     virtual ftOwner* getOwner();
     virtual ftKind getFtKind();
-    virtual bool isInclude(float* rect, Vec3f* out);
+    virtual bool isInclude(float* rect, Vec3f* out) const;
     virtual void eatItem(soLinkTouchItemEventArgs *);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);

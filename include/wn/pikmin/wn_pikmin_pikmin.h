@@ -110,7 +110,7 @@ struct wnPikminLinkEvent : soLinkEventArgs {
 
 // Link events that reach a Pikmin from its parent (HYPOTHESIS: names and layouts follow how the receiver reads them).
 struct wnPikminLinkEventVisibility : soLinkEventArgs {
-    u8 visible; // 0x5
+    bool visible; // 0x5
     wnPikminLinkEventVisibility(int kind) : soLinkEventArgs(kind), visible(0) { }
 };
 struct wnPikminLinkEventBind : soLinkEventArgs {
@@ -333,6 +333,7 @@ template <typename T> class soSingletonConcrete;
 // and the builder's destructor calls it by name, so it is declared only here.
 // HYPOTHESIS: the last template argument; the link map cuts the name after `soSingletonConcrete<42so` and
 // soArrayContractibleNull<const acAnimCmdConv*> is the sora_melee class of that length.
+#ifndef SO_ANIMCMD_SELECT_HOLDER_DEFINED
 template <>
 class soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
                              soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > {
@@ -345,6 +346,7 @@ public:
     ~soSelectInstanceHolder();
 #endif
 };
+#endif
 typedef soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
                                soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > wnPikminAnimCmdSecondTable;
 #else
@@ -524,7 +526,7 @@ public:
     wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, const wnPikminPikminData* data);
     virtual ~wnPikminPikmin() { }
 #endif
-    void activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
+    void activate(int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, float lr, int initStatus,
                   float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale);
     virtual void onDeactivate();
     virtual void processUpdate();
@@ -581,7 +583,7 @@ public:
     void unRefLogGroup();
     int getCatchKind();
     void setJostlePriority(int priority);
-    void setVisible(u8 visible);
+    void setVisible(bool visible);
     void setOwnerInfo(wnPikminPikminOwnerInfo* owner, wnPikminPikminOwnerInfo* follow);
     void updateBloomState();
     void updateAutonomy();

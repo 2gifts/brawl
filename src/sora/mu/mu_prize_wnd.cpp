@@ -17,30 +17,90 @@
 
 extern "C" int exchangeMuSelchkindToMuCharKind__6muMenuFiii(int selchKind);
 extern "C" int getInfoMsgID__6muMenuFiii(int info);
-extern const char lbl_8059E0FC[4];
-extern const char lbl_8059E100[6];
-extern const u8 lbl_804080E8[16];
+extern "C" {
+    void fn_800C11F0(muPrizeWndTask*);
+    int fn_800C11F4(muPrizeWndTask*);
+    void fn_800C137C(muPrizeWndTask*);
+    int fn_800C1380(muPrizeWndTask*);
+    void fn_800C15AC(muPrizeWndTask*);
+    int fn_800C1890(muPrizeWndTask*);
+}
 
-extern struct {
-    const char* unk0;
-    u8 unk4;
-    u8 unk5;
-    u8 unk6;
-    u8 unk7;
-} lbl_804080C0[];
+typedef void (*PrizeInit)(muPrizeWndTask*);
+typedef int (*PrizeMain)(muPrizeWndTask*);
 
-extern const struct {
-    void (*unk0)(muPrizeWndTask*);
-    int (*unk4)(muPrizeWndTask*);
-} lbl_80407C28[];
+struct PrizeStep {
+    PrizeInit init;
+    PrizeMain main;
+};
 
-extern const struct {
+static const PrizeStep s_steps[] = {
+    {fn_800C11F0, fn_800C11F4},
+    {fn_800C137C, fn_800C1380},
+    {fn_800C15AC, muPrizeWndTask::mainStepAppearMain},
+    {muPrizeWndTask::mainStepSelectingInit, muPrizeWndTask::mainStepSelectingMain},
+    {muPrizeWndTask::mainStepLeaveInit, fn_800C1890},
+    {NULL, NULL},
+};
+
+struct PrizeMusic {
     int unk0;
-    int unk4;
-} lbl_80407C58[];
+    int bgmId;
+};
 
-extern const char lbl_80456DD8[];
-extern const char lbl_8059E0F8[4];
+static const PrizeMusic s_music[] = {
+    {4, 10344}, {4, 10344}, {4, 10344}, {4, 10344}, {4, 10344}, {4, 10344},
+    {4, 10344}, {4, 10344}, {4, 10344}, {4, 10344}, {4, 10344}, {4, 10344},
+    {4, 10344}, {4, 10344}, {3, 10347}, {3, 10347}, {3, 10347}, {3, 10347},
+    {3, 10347}, {3, 10347}, {3, 10347}, {3, 10347}, {3, 10346}, {3, 10346},
+    {3, 10346}, {3, 10346}, {2, 10344}, {2, 10344}, {2, 10346}, {2, 10346},
+    {7, 10346}, {7, 10346}, {7, 10346}, {9, 10346}, {9, 10346}, {9, 10346},
+    {9, 10346}, {9, 10346}, {9, 10346}, {8, 10346}, {8, 10346}, {8, 10346},
+    {6, 10346}, {6, 10346}, {6, 10346}, {6, 10346}, {6, 10346}, {10, 10346},
+    {10, 10346}, {10, 10346}, {10, 10346}, {10, 10346}, {10, 10346}, {10, 10346},
+    {10, 10346}, {10, 10346}, {10, 10346}, {10, 10346}, {12, 10347}, {12, 10347},
+    {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346},
+    {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346},
+    {13, 10346}, {13, 10346}, {13, 10346}, {11, 10346}, {11, 10347}, {11, 10346},
+    {11, 10346}, {11, 10347}, {11, 10346}, {11, 10347}, {11, 10346}, {11, 10346},
+    {11, 10346}, {11, 10346}, {11, 10346}, {11, 10347}, {11, 10347}, {11, 10347},
+    {11, 10344}, {11, 10344}, {11, 10347}, {11, 10347}, {11, 10346}, {11, 10344},
+    {11, 10346}, {11, 10344}, {12, 10344}, {12, 10344}, {12, 10344}, {12, 10344},
+    {12, 10344}, {12, 10344}, {12, 10347}, {12, 10344}, {12, 10347}, {12, 10347},
+    {12, 10347}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10347},
+    {13, 10347}, {13, 10345}, {13, 10345}, {0, 10343}, {0, 10344}, {5, 10346},
+    {5, 10346}, {1, 10346}, {1, 10346}, {5, 10346}, {5, 10347}, {5, 10344},
+    {0, 10347}, {0, 10344}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346},
+    {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346}, {13, 10346},
+    {13, 10346}, {0, 10346}, {0, 10346},
+};
+
+static char s_taskName[] = "MuPrizeWnd";
+
+struct PrizeModel {
+    const char* name;
+    u8 first;
+    u8 end;
+    u8 priority;
+    u8 unk7;
+};
+
+static const PrizeModel s_models[] = {
+    {"MenCmnPrize0000_TopN", 0, 0, 0, 0},
+    {"MenCmnPrize0001_TopN", 1, 1, 2, 0},
+    {"MenCmnPrize0002_TopN", 2, 2, 1, 0},
+    {"MenCmnPrize0003_TopN", 3, 3, 1, 0},
+    {"MenCmnPrize0004_TopN", 4, 4, 1, 0},
+};
+
+static const u8 s_visibleFrames[] = {0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0, 0};
+extern "C" u8 s_sceneModel[4];
+
+static char s_figureList[] = "/toy/fig/ty_fig_name_list.msbin";
+static char s_sealList[] = "/toy/seal/ty_seal_name_list.msbin";
+static char s_titleList[] = "/menu/msg/snd_title.msbin";
+static char s_sealPath[] = "/toy/seal/%s";
+static char s_bustPath[] = "/menu/common/char_bust_tex/MenSelchrFaceB%02d0.brres";
 
 // TODO: clean up, give variables real names
 namespace jj_800C001C {
@@ -51,14 +111,12 @@ void fn_800B96E8(void*, int);
 void createObjResFile__14muPrizeWndTaskFPCviPQ34nw4r3g3d7ResFilei(void*, void*, int, void*, int);
 void fn_800C0670(void*, void*);
 int changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
-extern char lbl_804080C0[];
-extern unsigned char lbl_805A22D0;
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void* fn_800C001C(void* a0, void* a1, void* a2, int a3, void* a4, int a5)
 {
-    void* heap;
+    MEMAllocator* heap;
     unsigned char* tbl;
     int count;
     int i;
@@ -75,8 +133,8 @@ extern "C" void* fn_800C001C(void* a0, void* a1, void* a2, int a3, void* a4, int
         obj[0x2B4] = 1;
     }
     fn_800B96E8(obj + 0x60, 0xF0);
-    createObjResFile__14muPrizeWndTaskFPCviPQ34nw4r3g3d7ResFilei(obj, lbl_804080C0, 5, a0, a3);
-    tbl = (unsigned char*)&lbl_805A22D0;
+    createObjResFile__14muPrizeWndTaskFPCviPQ34nw4r3g3d7ResFilei(obj, (void*)s_models, 5, a0, a3);
+    tbl = (unsigned char*)&s_sceneModel;
     heap = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2A);
     count = tbl[1] - tbl[0];
     if (count <= 0) {
@@ -84,7 +142,8 @@ extern "C" void* fn_800C001C(void* a0, void* a1, void* a2, int a3, void* a4, int
     }
     for (i = 0; i < count; i++) {
         void* model = ((void**)(obj + 0x40))[tbl[2] + i];
-        void* r = nw4r::g3d::ScnMdl::Construct(heap, 0, tbl[3], *(void**)((char*)model + 0x10));
+        void* r = nw4r::g3d::ScnMdlExpand::Construct(
+            heap, 0, tbl[3], *(nw4r::g3d::ScnMdl**)((char*)model + 0x10));
         ((void**)(obj + 0x54))[tbl[0] + i] = r;
     }
     fn_800C0670(obj, a1);
@@ -93,8 +152,11 @@ extern "C" void* fn_800C001C(void* a0, void* a1, void* a2, int a3, void* a4, int
 }
 }
 
+// BYTES: MWCC folds the scene model loop away when the table is defined as const.
+extern "C" __declspec(section ".sdata2") u8 s_sceneModel[] = {0, 0, 0, 2};
+
 muPrizeWndTask::muPrizeWndTask()
-    : gfTask(lbl_80456DD8, Category_Menu, 15, 8, true),
+    : gfTask(s_taskName, Category_Menu, 15, 8, true),
       unk58(NULL), unk5C(NULL), unk108(true), unk10C(5), unk110(6),
       unk114(0), unk118(0), unk21C(0), unk220(0), unk224(NULL), unk228(NULL),
       unk22C(0), unk230(0), unk2B4(false), unk2B8(NULL), unk2BC(NULL),
@@ -114,7 +176,7 @@ muPrizeWndTask7TexLoadFv::~muPrizeWndTask7TexLoadFv() {}
 namespace jj_800C0330 {
 class MenuObject { char pad[0x5c]; public: virtual void method(int); };
 extern "C" {
-extern char lbl_80456F5C[];
+extern char __vt__14muPrizeWndTask[];
 void fn_800AD87C(void*, int);
 void __dt__5MuMsgFv(void*, int);
 void __dt__24muPrizeWndTask7TexLoadFvFv(void*, int);
@@ -123,9 +185,9 @@ void __dt__14gfFileIOHandleFv(void*, int);
 void __dt__6gfTaskFv(void*, int);
 void __dl__FPv(void*);
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void* fn_800C0330(unsigned char* self, int flag) {
+void* __dt__14muPrizeWndTaskFv(unsigned char* self, int flag) {
  if (self) {
-  *(void**)(self + 0x3c) = lbl_80456F5C;
+  *(void**)(self + 0x3c) = __vt__14muPrizeWndTask;
   if (!self[0x2b4]) {
    tyFigListDataManager* p = *(tyFigListDataManager**)(self + 0x228);
    if (p) delete p;
@@ -183,20 +245,20 @@ void muPrizeWndTask::createObjResFile(const void* models, int count,
     int num;
     int i;
     int j;
-    const __typeof__(lbl_804080C0[0])* model =
-        static_cast<const __typeof__(lbl_804080C0[0])*>(models);
+    const PrizeModel* model =
+        static_cast<const PrizeModel*>(models);
     for (i = 0; i < count; i++, model++) {
         num = 1;
-        if (model->unk4 < model->unk5) {
-            num = model->unk5 - model->unk4;
+        if (model->first < model->end) {
+            num = model->end - model->first;
         }
         for (j = 0; j < num; j++) {
-            MuObject* object = MuObject::create(resFile, model->unk0,
-                model->unk6 + priority, NULL, Heaps::MenuInstance);
-            unk40[model->unk4 + j] = object;
+            MuObject* object = MuObject::create(resFile, model->name,
+                model->priority + priority, NULL, Heaps::MenuInstance);
+            unk40[model->first + j] = object;
             char animName[0x40];
-            strcpy(animName, model->unk0);
-            strcat(animName, lbl_8059E0F8);
+            strcpy(animName, model->name);
+            strcat(animName, "__0");
             object->changeAnimN(animName);
             if (object->m_modelAnim != NULL) {
                 object->m_modelAnim->setUpdateRate(0.0f);
@@ -213,8 +275,6 @@ struct Inner { char pad[0x10]; void* m10; };
 struct Self { char pad0[0x40]; Inner* p40; char pad1[0x18]; void* msg; };
 
 extern "C" {
-extern float lbl_805A22D8;
-extern float lbl_805A22DC;
 void* create__5MuMsgFUlQ25Heaps8HeapTypeUl(u32, u32, u32);
 void allocMsgBuf__5MuMsgFUlUl(void*, u32, u32);
 void setMsgData__5MuMsgFPv(void*, void*);
@@ -230,15 +290,15 @@ void fn_800C0670(Self* self, void* data) {
     self->msg = msg;
     allocMsgBuf__5MuMsgFUlUl(msg, 0x168, 4);
     p = self->p40;
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 0, p->m10, 0, lbl_805A22D8);
-    getWScale__5MuMsgFUlf(msg, 0, lbl_805A22DC);
+    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 0, p->m10, 0, 0.0625f);
+    getWScale__5MuMsgFUlf(msg, 0, 48.0f);
     setFontColor__5MuMsgFUlUcUcUcUc(msg, 0, 0, 0, 0, 0xff);
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 1, p->m10, 1, lbl_805A22D8);
-    getWScale__5MuMsgFUlf(msg, 1, lbl_805A22DC);
+    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 1, p->m10, 1, 0.0625f);
+    getWScale__5MuMsgFUlf(msg, 1, 48.0f);
     setFontColor__5MuMsgFUlUcUcUcUc(msg, 1, 0, 0, 0, 0xff);
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 2, p->m10, 2, lbl_805A22D8);
+    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 2, p->m10, 2, 0.0625f);
     setFontColor__5MuMsgFUlUcUcUcUc(msg, 2, 0, 0, 0, 0xff);
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 3, p->m10, 3, lbl_805A22D8);
+    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 3, p->m10, 3, 0.0625f);
     setFontColor__5MuMsgFUlUcUcUcUc(msg, 3, 0, 0, 0, 0xff);
 }
 }
@@ -253,7 +313,6 @@ void loadRequest__20tyFigListDataManagerFv(void*);
 void readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(void* self, const char* name, int heap, int a, int b);
 void* __ct__21tySealListDataManagerFb(void*, int);
 void fn_800AD8F8(void*);
-extern const char lbl_80456DD8[];
 }
 
 struct Elem {
@@ -290,7 +349,6 @@ static s32 hasId(const Self* s, s32 val) {
 
 // TODO: clean up, give variables real names
 extern "C" void fn_800C07D0(void* self) {
-    const char* base = lbl_80456DD8;
     Self* s = (Self*)self;
 
     if (hasId(s, 0)) {
@@ -302,7 +360,7 @@ extern "C" void fn_800C07D0(void* self) {
             s->figManager = p;
             loadRequest__20tyFigListDataManagerFv(p);
         }
-        readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(&s->fh1, base + 0x88, 0x2B, 0, 0);
+        readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(&s->fh1, s_figureList, 0x2B, 0, 0);
     }
 
     if (hasId(s, 1)) {
@@ -312,11 +370,11 @@ extern "C" void fn_800C07D0(void* self) {
         }
         s->obj2 = p;
         fn_800AD8F8(p);
-        readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(&s->fh2, base + 0xA8, 0x2B, 0, 0);
+        readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(&s->fh2, s_sealList, 0x2B, 0, 0);
     }
 
     if (hasId(s, 2)) {
-        readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(&s->fh3, base + 0xCC, 0x2B, 0, 0);
+        readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(&s->fh3, s_titleList, 0x2B, 0, 0);
     }
 
     s->f10C = 0;
@@ -326,13 +384,13 @@ extern "C" void fn_800C07D0(void* self) {
 void muPrizeWndTask::processDefault() {
     fn_800B9984(&unk60);
     if (unk110 != unk10C) {
-        if (lbl_80407C28[unk10C].unk0 != NULL) {
-            lbl_80407C28[unk10C].unk0(this);
+        if (s_steps[unk10C].init != NULL) {
+            s_steps[unk10C].init(this);
         }
         unk110 = unk10C;
     }
-    if (lbl_80407C28[unk10C].unk4 != NULL) {
-        unk10C = lbl_80407C28[unk10C].unk4(this);
+    if (s_steps[unk10C].main != NULL) {
+        unk10C = s_steps[unk10C].main(this);
     }
 }
 
@@ -347,10 +405,10 @@ void muPrizeWndTask::openWnd(int index) {
     group->Remove(unk40[2]->m_sceneModel);
     group->Remove(unk40[3]->m_sceneModel);
     group->Remove(unk40[4]->m_sceneModel);
-    unk5C->printf(0, lbl_8059E0FC);
-    unk5C->printf(1, lbl_8059E0FC);
-    unk5C->printf(2, lbl_8059E0FC);
-    unk5C->printf(3, lbl_8059E0FC);
+    unk5C->printf(0, "");
+    unk5C->printf(1, "");
+    unk5C->printf(2, "");
+    unk5C->printf(3, "");
     switch (entry.unk0) {
     case 0:
         setWndFigurePrize(index);
@@ -369,7 +427,7 @@ void muPrizeWndTask::openWnd(int index) {
         nw4r::g3d::ScnMdlExpand* characterGroup = unk54[0];
         character->changeMaterialTex("Character_dammy_Mat", 0, &texture.unk4);
         character->changeMaterialTex("Character_dammy_shadow_Mat", 0, &texture.unk4);
-        characterGroup->PushBack(character->m_sceneModel, lbl_8059E100);
+        characterGroup->PushBack(character->m_sceneModel, "pos00");
         int menuKind = exchangeMuSelchkindToMuCharKind__6muMenuFiii(characterKind);
         int message = getInfoMsgID__6muMenuFiii(static_cast<u8>(gmRetIfKindMenukind(menuKind)));
         unk5C->printIndex(0, message, NULL);
@@ -379,7 +437,7 @@ void muPrizeWndTask::openWnd(int index) {
     case 4: {
         frameIndex = entry.unkC_word;
         unk5C->printIndex(0, entry.unk8, NULL);
-        unk40[0]->setFrameVisible(lbl_804080E8[frameIndex]);
+        unk40[0]->setFrameVisible(s_visibleFrames[frameIndex]);
         break;
     }
     }
@@ -389,9 +447,6 @@ void muPrizeWndTask::openWnd(int index) {
     }
 }
 
-extern const char lbl_80456F38[]; // "Figure_dammy_Mat"
-// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; 0.1f is read from the original's data label.
-extern const float lbl_805A22F0;
 
 void muPrizeWndTask::setWndFigurePrize(int index) {
     // MATCH-ONLY: these locals are declared (here and apart from their assignments) in the order that reproduces the
@@ -407,13 +462,13 @@ void muPrizeWndTask::setWndFigurePrize(int index) {
     group = unk54[0];
     char texName[0x20];
     static_cast<tyFigListDataManager*>(unk228)->getBilTexNameFigId(figId, texName);
-    figObj->changeMaterialTex(figObj->m_resMdl.GetResMat(lbl_80456F38).ref().m_id, texName, &figTex.unk4);
-    group->PushBack(unk40[1]->m_sceneModel, lbl_8059E100);
-    group->PushBack(figObj->m_sceneModel, lbl_8059E100);
+    figObj->changeMaterialTex(figObj->m_resMdl.GetResMat("Figure_dammy_Mat").ref().m_id, texName, &figTex.unk4);
+    group->PushBack(unk40[1]->m_sceneModel, "pos00");
+    group->PushBack(figObj->m_sceneModel, "pos00");
     nw4r::g3d::ResTex texture = static_cast<const nw4r::g3d::ResFile&>(figTex.unk4).GetResTex(texName);
     Vec2f texSize;
-    texSize.m_x = lbl_805A22F0 * (float)texture.ref().m_width;
-    texSize.m_y = lbl_805A22F0 * (float)texture.ref().m_height;
+    texSize.m_x = 0.1f * (float)texture.ref().m_width;
+    texSize.m_y = 0.1f * (float)texture.ref().m_height;
     tyFigListData* figData = static_cast<tyFigListDataManager*>(unk228)->getFigDataId(figId);
     const float* placement = reinterpret_cast<const float*>(figData->unk50); // HYPOTHESIS: offset (x, y) then scale (x, y)
     Vec2f offset;
@@ -449,7 +504,6 @@ void muPrizeWndTask::setWndFigurePrize(int index) {
     unk40[0]->setFrameVisible(2.0f);
 }
 
-extern const char lbl_80456F4C[]; // "Seal_dammy_Mat"
 
 void muPrizeWndTask::setWndSealPrize(int index) {
     u16 sealId = prizeList[index].unk8_id;
@@ -461,10 +515,10 @@ void muPrizeWndTask::setWndSealPrize(int index) {
     int pos;
     int end;
     nw4r::g3d::ScnMdlExpand* group = unk54[0];
-    sealObj->changeMaterialTex(lbl_80456F4C, 0, &sealTex.unk4);
-    group->PushBack(sealObj->m_sceneModel, lbl_8059E100);
+    sealObj->changeMaterialTex("Seal_dammy_Mat", 0, &sealTex.unk4);
+    group->PushBack(sealObj->m_sceneModel, "pos00");
     nw4r::g3d::ResTex texture = static_cast<const nw4r::g3d::ResFile&>(sealTex.unk4).GetResTex(0);
-    Vec3f rotate(lbl_805A22F0 * (float)texture.ref().m_width, lbl_805A22F0 * (float)texture.ref().m_height, 1.0f);
+    Vec3f rotate(0.1f * (float)texture.ref().m_width, 0.1f * (float)texture.ref().m_height, 1.0f);
     sealObj->setRotate(&rotate);
     void* sealData = static_cast<tySealListDataManager*>(unk2B8)->getSealDataId(sealId);
     line = static_cast<__typeof__(static_cast<tySealListDataManager*>(unk2B8)->unk0)>(sealData)->unkC;
@@ -494,13 +548,10 @@ extern "C" {
 extern char* lbl_805A01D8;
 void* getBgmTitleDataPlayId__16sndBgmRateSystemFUl(void*, unsigned int);
 void printData__5MuMsgFUlPCvi(MuMsg*, unsigned long, char*, unsigned long);
-const char* getMsgData__5MuMsgFUlPPv(MuMsg*, unsigned long, void**);
-extern const float lbl_805A22F4;
-extern const float lbl_805A22FC;
 }
 extern "C" void setWndBGMPrize__14muPrizeWndTaskFi(unsigned char* self, int index) {
     char buffer[1024];
-    void* size;
+    int size;
     unsigned long len;
     const char* text;
     unsigned long pos;
@@ -509,25 +560,25 @@ extern "C" void setWndBGMPrize__14muPrizeWndTaskFi(unsigned char* self, int inde
     void* message;
     unsigned long id = *(unsigned long*)((char*)getBgmTitleDataPlayId__16sndBgmRateSystemFUl(lbl_805A01D8, *(unsigned long*)(p + 0x124)) + 0x10);
     message = *(void**)(self + 0x348);
-    text = getMsgData__5MuMsgFUlPPv(*(MuMsg**)(self + 0x5c), 0x79, &size);
+    text = (*(MuMsg**)(self + 0x5c))->getMsgData(0x79, &size);
     memcpy(buffer, text, (unsigned long)size);
     pos = (unsigned long)size;
     Message::getPrintIndexData(message, id, (char**)&text, &len);
     memcpy(buffer + pos, text, len);
     unsigned long end = pos + len;
-    text = getMsgData__5MuMsgFUlPPv(*(MuMsg**)(self + 0x5c), 0x7a, &size);
+    text = (*(MuMsg**)(self + 0x5c))->getMsgData(0x7a, &size);
     memcpy(buffer + end, text, (unsigned long)size);
     end += (unsigned long)size;
     buffer[end] = 0;
     printData__5MuMsgFUlPCvi(*(MuMsg**)(self + 0x5c), flag != 0, buffer, end + 1);
     if (flag) {
-        (*(MuObject**)(self + 0x40))->setFrameMatCol(lbl_805A22F4);
+        (*(MuObject**)(self + 0x40))->setFrameMatCol(1.0f);
         (*(MuMsg**)(self + 0x5c))->printIndex(2, 0x8b, 0);
         (*(MuMsg**)(self + 0x5c))->printIndex(3, 0x8c, 0);
     }
-    (*(MuObject**)(self + 0x40))->setFrameVisible(lbl_805A22FC);
+    (*(MuObject**)(self + 0x40))->setFrameVisible(3.0f);
     if (flag) {
-        float frame = lbl_805A22F4;
+        float frame = 1.0f;
         (*(MuObject**)(self + 0x40))->setFrameMatCol(frame);
         self[0x108] = 1;
     }
@@ -543,20 +594,19 @@ bool muPrizeWndTask::appendPrizeList(const muPrizeWndEntry* entry) {
 }
 
 // TODO: clean up, give variables real names
-extern "C" void fn_800C11F0(void) {}
+extern "C" void fn_800C11F0(muPrizeWndTask*) {}
 
 namespace jj_800C11F4 {
 
 extern "C" {
 int isLoadFinish__21tySealListDataManagerFv(void*);
 char* getSealDataId__21tySealListDataManagerFUl(void*, unsigned short);
-extern char lbl_80456EC0[];
-extern char lbl_80456ED0[];
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" int fn_800C11F4(char* self)
+extern "C" int fn_800C11F4(muPrizeWndTask* task)
 {
+    char* self = reinterpret_cast<char*>(task);
     if (*(tyFigListDataManager**)(self + 0x228) &&
         !(*(tyFigListDataManager**)(self + 0x228))->isLoadFinish()) {
         return *(int*)(self + 0x10c);
@@ -582,7 +632,7 @@ extern "C" int fn_800C11F4(char* self)
             break;
         }
         case 1: {
-            sprintf(names + 0x20, lbl_80456EC0,
+            sprintf(names + 0x20, s_sealPath,
                 *(char**)(getSealDataId__21tySealListDataManagerFUl(*(void**)(self + 0x2b8), *(unsigned short*)(entry + 8)) + 8));
             ((gfFileIOHandle*)sealHandle)->readRequest(names + 0x20, (HeapType)0x2b, 0, 0);
             break;
@@ -590,7 +640,7 @@ extern "C" int fn_800C11F4(char* self)
         case 2:
             break;
         case 3: {
-            sprintf(names + 0x60, lbl_80456ED0, muMenu::exchangeGmCharacterKind2Something(
+            sprintf(names + 0x60, s_bustPath, muMenu::exchangeGmCharacterKind2Something(
                 muMenu::exchangeMuSelchkind2MuStockchkind(*(int*)(entry + 8))));
             ((gfFileIOHandle*)faceHandle)->readRequest(names + 0x60, (HeapType)0x2b, 0, 0);
             break;
@@ -605,7 +655,7 @@ extern "C" int fn_800C11F4(char* self)
 }
 }
 
-extern "C" void fn_800C137C(void) {}
+extern "C" void fn_800C137C(muPrizeWndTask*) {}
 
 // TODO: clean up, give variables real names
 namespace jj_800C1380 {
@@ -637,7 +687,8 @@ struct Self {
 };
 
 // TODO: clean up, give variables real names
-extern "C" int fn_800C1380(Self* self) {
+extern "C" int fn_800C1380(muPrizeWndTask* task) {
+    Self* self = reinterpret_cast<Self*>(task);
     IOPair* p;
     int r0;
     int idx = self->index220;
@@ -724,7 +775,8 @@ public:
 };
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800C15AC(void* self) {
+extern "C" void fn_800C15AC(muPrizeWndTask* task) {
+    void* self = reinterpret_cast<void*>(task);
     char* s = (char*)self;
     *(int*)(s + 0x3cc) = g_sndSystem->getBGMId();
     openWnd__14muPrizeWndTaskFi(self, *(int*)(s + 0x220));
@@ -852,7 +904,8 @@ struct Self {
 };
 
 // TODO: clean up, give variables real names
-extern "C" int fn_800C1890(Self* self) {
+extern "C" int fn_800C1890(muPrizeWndTask* task) {
+    Self* self = reinterpret_cast<Self*>(task);
     IOPair* p;
     int r0;
 
@@ -948,13 +1001,13 @@ done:
 }
 
 void muPrizeWndTask::setBgmID(int index, muPrizeWndEntry* entry) {
-    entry->unk4 = lbl_80407C58[index].unk4;
+    entry->unk4 = s_music[index].bgmId;
 }
 
 // TODO: clean up, give variables real names
 namespace jj_800C1B20 {
 extern "C" {
-extern int lbl_80407C58[][2];
+
 
 struct Entry {
     int pad[2];
@@ -963,7 +1016,7 @@ struct Entry {
 };
 
 void fn_800C1B20(void* unused, Entry* p) {
-    p->value = lbl_80407C58[p->key][0];
+    p->value = s_music[p->key].unk0;
 }
 }
 }

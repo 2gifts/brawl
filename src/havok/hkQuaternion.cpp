@@ -8,9 +8,6 @@
 #include <havok/hkRotation.h>
 #include <math.h>
 
-// HYPOTHESIS: identity quaternion held in a static (static initialisation in __sinit_).
-static hkQuaternion s_identityQuaternion(0.0f, 0.0f, 0.0f, 1.0f);
-
 // IEEE single-precision +infinity (0x7F800000), used when the square root argument is not positive.
 static hkReal hkInfinity() {
     union {
@@ -30,6 +27,16 @@ void hkQuaternion::setAxisAngle(const hkVector4& axis, hkReal angle) {
     m_vec.z = s * axis.z;
     m_vec.w = s * axis.w;
     m_vec.w = (hkReal)cos(half);
+}
+
+// The identity quaternion (other units read it); static initialisation in __sinit_.
+// TODO: clean up: the name of the original is not recovered.
+hkQuaternion lbl_80532500(0.0f, 0.0f, 0.0f, 1.0f);
+
+// HYPOTHESIS: the constant pool holds 1.0 ahead of 0.0, and every function of the unit asks for 0.0 first: a function
+// that used 1.0 stood here and the linker dropped it as unused. What it did is not known.
+void hkQuaternionUnused(hkQuaternion& q) {
+    q.m_vec.w = 1.0f;
 }
 
 // 1/sqrt(x) with the hardware estimate and one Newton step; +infinity for non-positive x.

@@ -52,7 +52,7 @@ bool ftDamageTransactorImpl::isUseTurnDamage(soModuleAccesser* moduleAccesser) {
     return true;
 }
 
-void ftDamageTransactorImpl::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void ftDamageTransactorImpl::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     soDamageTransactorActor::setupDamageStatusTurn(moduleAccesser, damage, damageLog);
     moduleAccesser->getControllerModule().setReverseXFrame(soValueAccesser::getConstantInt(moduleAccesser, 0x5A02, 0), true);
 }
@@ -105,22 +105,22 @@ bool ftDamageTransactorImpl::isParalyzeDamage(soModuleAccesser* moduleAccesser) 
     return moduleAccesser->getWorkManageModule().isFlag(0x12000011);
 }
 
-void ftDamageTransactorImpl::addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void ftDamageTransactorImpl::addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     damageLog->m_hitStopFrame = 0;
     damageLog->m_frame = 0.0f;
     damageLog->m_speed = Vec2f(0.0f, 0.0f);
 }
 
-void ftDamageTransactorImpl::onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage) {
+void ftDamageTransactorImpl::onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage) {
     float rate = soValueAccesser::getConstantFloat(moduleAccesser, 0xD85, 0);
     Fighter& fighter = dynamic_cast<Fighter&>(moduleAccesser->getStageObject());
     setFlower__7FighterFbffbb(&fighter, true, rate * damage->m_damageAdd, damage->m_damageAdd, false, false);
 }
 
-void ftDamageTransactorImpl::onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void ftDamageTransactorImpl::onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     float rotY = damage->m_lr == -1.0f ? 1.5707964f : -1.5707964f;
     Vec3f rot(0.0f, rotY, 0.0f);
-    u32 handle = moduleAccesser->getEffectModule().req(static_cast<EfID>(0x190007), &damage->m_pos, &rot, 1.0f, 1, -1);
+    u32 handle = moduleAccesser->getEffectModule().req(static_cast<EfID>(0x190007), const_cast<Vec3f*>(&damage->m_pos), &rot, 1.0f, 1, -1);
     moduleAccesser->getWorkManageModule().setInt(handle, 0x20000003);
     moduleAccesser->getWorkManageModule().onFlag(0x22000015);
     moduleAccesser->getWorkManageModule().onFlag(0x12000011);
@@ -140,7 +140,7 @@ void ftDamageTransactorImpl::onGroundDamageAfter(soModuleAccesser* moduleAccesse
     moduleAccesser->getWorkManageModule().setInt(frame, 0x10000010);
 }
 
-bool ftDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level) {
+bool ftDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level) {
     soKineticEnergy* energy = moduleAccesser->getKineticModule().getEnergy(4);
     Vec2f energySpeed = energy->getSpeed();
     float length = energySpeed.length();
@@ -198,7 +198,7 @@ float ftDamageTransactorImpl::getDamageForReaction(float damage, soModuleAccesse
     return damage;
 }
 
-bool ftDamageTransactorImpl::checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage) {
+bool ftDamageTransactorImpl::checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage) {
     u32 attribute = damage->m_attackData.m_attribute;
     if (attribute - soCollisionAttackData::Attribute_Sleep <= 1 && moduleAccesser->getDamageModule().isNoReactionModePerfect() == false) {
         return false;

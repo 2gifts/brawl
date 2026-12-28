@@ -80,9 +80,9 @@ public:
     // HYPOTHESIS: parameter types from the gfArchive::getData call.
     void* getData(u32 resourceId, ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) const;
     void* getPublicAddress(u32 paramArcId, const char* nodeName, u16 fileIndex, u32 groupID, u32 endian) const;
-    void resolveReference(u32 paramArcId, u32 emCommonArcId, u32 p3, u32 p4, u32 p5, u32 p6);
+    void resolveReference(u32 paramArcId, u32 emCommonArcId, u32 p3, u32 p4, u32 p5, u32 p6) const;
     // HYPOTHESIS: parameter types from the utRelocate constructor and resolveReference.
-    void resolveReferenceExternalData(u8* data, u32 size, u32 resourceId, u32 fileIndex, u32 groupID);
+    void resolveReferenceExternalData(u8* data, u32 size, u32 resourceId, u32 fileIndex, u32 groupID) const;
     nw4r::g3d::ResFileData* getResFileFromId(s32 p1, ARCNodeType type, u32 p3, u32 p4, u32 p5) const;
     bool isExistEffect(u32 resourceId);
 

@@ -76,7 +76,7 @@ Input* StageObject::getInput() {
     return &sNullInput;
 }
 
-bool StageObject::isTreadPassive() {
+bool StageObject::isTreadPassive() const {
     return false;
 }
 

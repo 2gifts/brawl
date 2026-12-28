@@ -30,6 +30,7 @@ enum HBMAllocatorType {
 };
 
 static MEMAllocator sAllocator;
+static MEMAllocator sSoundAllocator;
 static MEMAllocator* spAllocator = &sAllocator;
 
 DECOMP_FORCEACTIVE(HBMBase_cpp, (GXColor){0, 0, 0, 255});
@@ -85,6 +86,16 @@ void HBMCreate(const HBMDataInfo* pDataInfo) {
     homebutton::HomeButton::getInstance()->create();
 }
 
+void HBMDelete() {
+    const HBMDataInfo* pDataInfo = homebutton::HomeButton::getInstance()->getHBMDataInfo();
+
+    homebutton::HomeButton::deleteInstance();
+
+    if (getAllocatorType(pDataInfo) == HBM_ALLOCATOR_LOCAL) {
+        MEMDestroyExpHeap(spAllocator->heap);
+    }
+}
+
 void HBMInit() {
     OSRegisterVersion(__HBMVersion);
     homebutton::HomeButton::getInstance()->init();
@@ -119,24 +130,14 @@ BOOL HBMIsReassignedControllers() {
     return homebutton::HomeButton::getInstance()->getReassignedFlag();
 }
 
-void HBMDelete() {
-    const HBMDataInfo* pDataInfo = homebutton::HomeButton::getInstance()->getHBMDataInfo();
-
-    homebutton::HomeButton::deleteInstance();
-
-    if (getAllocatorType(pDataInfo) == HBM_ALLOCATOR_LOCAL) {
-        MEMDestroyExpHeap(spAllocator->heap);
-    }
-}
-
 void HBMCreateMemorySound(const void* pArchive, void* pMem, u32 size) {
     MEMiHeapHead* hFrmHeap = MEMCreateFrmHeapEx(pMem, size, 0);
-    MEMInitAllocatorForFrmHeap(&sAllocator, hFrmHeap, 32);
+    MEMInitAllocatorForFrmHeap(&sSoundAllocator, hFrmHeap, 32);
 
     homebutton::HomeButton* pHBObj = homebutton::HomeButton::getInstance();
     nw4r::ut::detail::AutoLock<OSMutex> lock(homebutton::HomeButton::sMutex);
 
-    void* pMemory = MEMAllocFromAllocator(&sAllocator, sizeof(nw4r::snd::MemorySoundArchive));
+    void* pMemory = MEMAllocFromAllocator(&sSoundAllocator, sizeof(nw4r::snd::MemorySoundArchive));
     if (pMemory != NULL) {
         pHBObj->mpMemorySoundArchive = new (pMemory) nw4r::snd::MemorySoundArchive();
     }
@@ -146,7 +147,7 @@ void HBMCreateMemorySound(const void* pArchive, void* pMem, u32 size) {
 
 void HBMDeleteSound() {
     homebutton::HomeButton::getInstance()->delete_sound();
-    MEMDestroyFrmHeap(sAllocator.heap);
+    MEMDestroyFrmHeap(sSoundAllocator.heap);
 }
 
 void HBMUpdateSound() {
@@ -309,6 +310,125 @@ void HomeButton::deleteInstance() {
 HomeButton* HomeButton::getInstance() {
     return spHomeButtonObj;
 }
+
+} // namespace homebutton
+
+#include <revolution/OS/OSMutex.h>
+// TODO: clean up, give variables real names
+namespace jj_8026FAE4 {
+extern "C" {
+void OSCancelAlarm(void*);
+void* __dt__Q34nw4r3lyt8DrawInfoFv(void*, int);
+void MEMFreeToAllocator(void*, void*);
+void* __dt__Q210homebutton10ControllerFv(void*, int);
+void __dl__FPv(void*);
+}
+
+class VObj {
+public:
+    virtual void m1(int);
+    virtual void m2(int);
+    virtual void m3(int);
+    virtual void m4(int);
+    virtual void m5(int);
+    virtual void m6(int);
+};
+
+struct VBase { char pad[0x1f0]; };
+class VObj1f0 : public VBase {
+public:
+    virtual void m1(int);
+};
+
+extern "C" void* __dt__Q210homebutton10HomeButtonFv(void* self, int arg1) {
+    char* s = (char*)self;
+    if (self != 0) {
+        ((VObj*)*(void**)(s + 0x1fc))->m1(-1);
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0x1fc));
+        ((VObj*)*(void**)(s + 0x1e8))->m1(-1);
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0x1e8));
+        if (*(int*)(*(char**)(s + 4) + 0x20) == 0) {
+            int i;
+            char* p;
+            p = s;
+            i = 0;
+            do {
+                ((VObj*)*(void**)(p + 0x1ec))->m1(-1);
+                MEMFreeToAllocator(spAllocator, *(void**)(p + 0x1ec));
+                i++;
+                p += 4;
+            } while (i < 4);
+        }
+        {
+            char* p2 = s;
+            int j;
+            for (j = 0; j < *(int*)(s + 0xc); j++) {
+                ((VObj*)*(void**)(p2 + 0x270))->m1(-1);
+                MEMFreeToAllocator(spAllocator, *(void**)(p2 + 0x270));
+                p2 += 4;
+            }
+        }
+        {
+            char* p2 = s;
+            int j;
+            for (j = 0; j < 0xf; j++) {
+                ((VObj*)*(void**)(p2 + 0x3c8))->m1(-1);
+                MEMFreeToAllocator(spAllocator, *(void**)(p2 + 0x3c8));
+                p2 += 4;
+            }
+        }
+        {
+            char* p2 = s;
+            int j;
+            for (j = 0; j < 0x4a; j++) {
+                ((VObj*)*(void**)(p2 + 0x2a0))->m1(-1);
+                MEMFreeToAllocator(spAllocator, *(void**)(p2 + 0x2a0));
+                p2 += 4;
+            }
+        }
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0x204));
+        ((VObj*)*(void**)(s + 0x200))->m6(-1);
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0x200));
+        {
+            char* p2 = s;
+            int j;
+            for (j = 0; j < 4; j++) {
+                __dt__Q210homebutton10ControllerFv(*(void**)(p2 + 0x25c), -1);
+                MEMFreeToAllocator(spAllocator, *(void**)(p2 + 0x25c));
+                p2 += 4;
+            }
+        }
+        ((VObj1f0*)*(void**)(s + 0x26c))->m1(-1);
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0x26c));
+        *(void**)(s + 0x26c) = 0;
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0xa8));
+        MEMFreeToAllocator(spAllocator, *(void**)(s + 0xac));
+        {
+            char* b;
+            char* a;
+            int k;
+            a = s + 0x418;
+            b = s + 0x4d8;
+            for (k = 0; k < 4; k++) {
+                OSCancelAlarm(a);
+                OSCancelAlarm(b);
+                a += 0x30;
+                b += 0x30;
+            }
+        }
+        OSCancelAlarm(s + 0x598);
+        __dt__Q34nw4r3lyt8DrawInfoFv(s + 0x208, -1);
+        if (arg1 > 0) {
+            __dl__FPv(s);
+        }
+    }
+    return self;
+}
+}
+
+// TODO: clean up, give variables real names
+
+namespace homebutton {
 
 void HomeButton::create() {
     int i;
@@ -960,7 +1080,7 @@ void HomeButton::calc(const HBMControllerData* pController) {
             getController(i)->setEnableRumble(true);
         }
 
-        mSimpleSyncFlag = WPADStartFastSimpleSync();
+        mSimpleSyncFlag = WPADStartSimpleSync();
 
         if (!mSimpleSyncFlag) {
             setSimpleSyncAlarm(eSyncType_Start);
@@ -1495,7 +1615,7 @@ static void RetrySimpleSyncCallback(OSAlarm* pAlarm,
     bool retrySuccessFlag = false;
 
     if (type == HomeButton::eSyncType_Start) {
-        if (WPADStartFastSimpleSync()) {
+        if (WPADStartSimpleSync()) {
             pHBObj->setSimpleSyncFlag(true);
             retrySuccessFlag = true;
         }
@@ -3101,26 +3221,26 @@ const int HomeButton::scDvdThreadPrio = 3;
 void HomeButton::create_sound(nw4r::snd::SoundArchive* pArchive, bool loadGroup) {
     u32 heapSize;
     void* streamBuffer;
-    if (void* memory = MEMAllocFromAllocator(&sAllocator, sizeof(nw4r::snd::SoundArchivePlayer))) {
+    if (void* memory = MEMAllocFromAllocator(&sSoundAllocator, sizeof(nw4r::snd::SoundArchivePlayer))) {
         mpSoundArchivePlayer = new (memory) nw4r::snd::SoundArchivePlayer();
     }
     u32 requiredSize = mpSoundArchivePlayer->GetRequiredMemSize(pArchive);
     u32 streamSize = mpSoundArchivePlayer->GetRequiredStrmBufferSize(pArchive);
-    streamBuffer = MEMAllocFromAllocator(&sAllocator, streamSize);
-    void* archiveBuffer = MEMAllocFromAllocator(&sAllocator, requiredSize);
+    streamBuffer = MEMAllocFromAllocator(&sSoundAllocator, streamSize);
+    void* archiveBuffer = MEMAllocFromAllocator(&sSoundAllocator, requiredSize);
     mpSoundArchivePlayer->Setup(pArchive, archiveBuffer, requiredSize, streamBuffer, streamSize);
-    if (void* memory = MEMAllocFromAllocator(&sAllocator, sizeof(nw4r::snd::SoundHandle))) {
+    if (void* memory = MEMAllocFromAllocator(&sSoundAllocator, sizeof(nw4r::snd::SoundHandle))) {
         mpSoundHandle = new (memory) nw4r::snd::SoundHandle();
     }
     if (loadGroup) {
-        if (void* memory = MEMAllocFromAllocator(&sAllocator, sizeof(nw4r::snd::SoundHeap))) {
+        if (void* memory = MEMAllocFromAllocator(&sSoundAllocator, sizeof(nw4r::snd::SoundHeap))) {
             mpSoundHeap = new (memory) nw4r::snd::SoundHeap();
         }
         heapSize = scSoundHeapSize_but3;
         if (mButtonNum == 2) {
             heapSize = scSoundHeapSize_but2;
         }
-        void* heapBuffer = MEMAllocFromAllocator(&sAllocator, heapSize);
+        void* heapBuffer = MEMAllocFromAllocator(&sSoundAllocator, heapSize);
         mpSoundHeap->Create(heapBuffer, heapSize);
         mpSoundArchivePlayer->LoadGroup(0, mpSoundHeap, 0);
     } else {
@@ -3174,121 +3294,6 @@ void HomeButton::fadeout_sound(f32 gain) {
 
 } // namespace homebutton
 
-#include <revolution/OS/OSMutex.h>
-// TODO: clean up, give variables real names
-namespace jj_8026FAE4 {
-extern "C" {
-void OSCancelAlarm(void*);
-void* __dt__Q34nw4r3lyt8DrawInfoFv(void*, int);
-void MEMFreeToAllocator(void*, void*);
-void* __dt__Q210homebutton10ControllerFv(void*, int);
-void __dl__FPv(void*);
-extern "C" void* lbl_8059EE5C;
-}
-
-class VObj {
-public:
-    virtual void m1(int);
-    virtual void m2(int);
-    virtual void m3(int);
-    virtual void m4(int);
-    virtual void m5(int);
-    virtual void m6(int);
-};
-
-struct VBase { char pad[0x1f0]; };
-class VObj1f0 : public VBase {
-public:
-    virtual void m1(int);
-};
-
-extern "C" void* __dt__Q210homebutton10HomeButtonFv(void* self, int arg1) {
-    char* s = (char*)self;
-    if (self != 0) {
-        ((VObj*)*(void**)(s + 0x1fc))->m1(-1);
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0x1fc));
-        ((VObj*)*(void**)(s + 0x1e8))->m1(-1);
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0x1e8));
-        if (*(int*)(*(char**)(s + 4) + 0x20) == 0) {
-            int i;
-            char* p;
-            p = s;
-            i = 0;
-            do {
-                ((VObj*)*(void**)(p + 0x1ec))->m1(-1);
-                MEMFreeToAllocator(lbl_8059EE5C, *(void**)(p + 0x1ec));
-                i++;
-                p += 4;
-            } while (i < 4);
-        }
-        {
-            char* p2 = s;
-            int j;
-            for (j = 0; j < *(int*)(s + 0xc); j++) {
-                ((VObj*)*(void**)(p2 + 0x270))->m1(-1);
-                MEMFreeToAllocator(lbl_8059EE5C, *(void**)(p2 + 0x270));
-                p2 += 4;
-            }
-        }
-        {
-            char* p2 = s;
-            int j;
-            for (j = 0; j < 0xf; j++) {
-                ((VObj*)*(void**)(p2 + 0x3c8))->m1(-1);
-                MEMFreeToAllocator(lbl_8059EE5C, *(void**)(p2 + 0x3c8));
-                p2 += 4;
-            }
-        }
-        {
-            char* p2 = s;
-            int j;
-            for (j = 0; j < 0x4a; j++) {
-                ((VObj*)*(void**)(p2 + 0x2a0))->m1(-1);
-                MEMFreeToAllocator(lbl_8059EE5C, *(void**)(p2 + 0x2a0));
-                p2 += 4;
-            }
-        }
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0x204));
-        ((VObj*)*(void**)(s + 0x200))->m6(-1);
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0x200));
-        {
-            char* p2 = s;
-            int j;
-            for (j = 0; j < 4; j++) {
-                __dt__Q210homebutton10ControllerFv(*(void**)(p2 + 0x25c), -1);
-                MEMFreeToAllocator(lbl_8059EE5C, *(void**)(p2 + 0x25c));
-                p2 += 4;
-            }
-        }
-        ((VObj1f0*)*(void**)(s + 0x26c))->m1(-1);
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0x26c));
-        *(void**)(s + 0x26c) = 0;
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0xa8));
-        MEMFreeToAllocator(lbl_8059EE5C, *(void**)(s + 0xac));
-        {
-            char* b;
-            char* a;
-            int k;
-            a = s + 0x418;
-            b = s + 0x4d8;
-            for (k = 0; k < 4; k++) {
-                OSCancelAlarm(a);
-                OSCancelAlarm(b);
-                a += 0x30;
-                b += 0x30;
-            }
-        }
-        OSCancelAlarm(s + 0x598);
-        __dt__Q34nw4r3lyt8DrawInfoFv(s + 0x208, -1);
-        if (arg1 > 0) {
-            __dl__FPv(s);
-        }
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
 namespace jj_802789B4 {
 class Object_vptr_0 {
 public:
@@ -3308,7 +3313,6 @@ struct Owner {
     Object_vptr_0* e;
     void* f;
 };
-extern "C" OSMutex lbl_80532170;
 extern "C" {
 void Close__Q34nw4r3snd15DvdSoundArchiveFv(void*);
 void Shutdown__Q34nw4r3snd18MemorySoundArchiveFv(void*);
@@ -3321,7 +3325,7 @@ inline void cleanup(void* p) {
     if (p) DetachSound__Q34nw4r3snd11SoundHandleFv(p);
 }
 extern "C" void delete_sound__Q210homebutton10HomeButtonFv(Owner* self) {
-    OSMutex* mutex = &lbl_80532170;
+    OSMutex* mutex = &homebutton::HomeButton::sMutex;
     OSLockMutex(mutex);
     if (self->b) {
         Close__Q34nw4r3snd15DvdSoundArchiveFv(self->b);

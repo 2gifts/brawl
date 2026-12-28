@@ -42,7 +42,7 @@ void* gfXFBManager::getCurrentDispBuffer() {
 }
 
 // Carves numBuffers frame buffers of width x height (rows padded to 16 pixels, 2 bytes per pixel) out of base.
-void gfXFBManager::setBuffer(u8 numBuffers, u16 width, u16 height, void* base) {
+void gfXFBManager::setBuffer(u8 numBuffers, u32 width, u32 height, void* base) {
     m_numBuffers = numBuffers;
     m_height = height;
     m_width = width;
@@ -82,7 +82,7 @@ gfFrameBuffer* gfFrameBuffer::getInstance() {
     return m_instance;
 }
 
-void gfFrameBuffer::setEFB(u16 width, u16 height, void* buffer1, void* buffer2) {
+void gfFrameBuffer::setEFB(u32 width, u32 height, void* buffer1, void* buffer2) {
     m_efbBuffer1 = buffer1;
     m_efbBuffer2 = buffer2;
     m_efbWidth = width;

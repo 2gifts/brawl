@@ -62,7 +62,7 @@ wnDededeStar::wnDededeStar(s32 articleId, const wnArticleBuildInfo& info, const 
 wnDededeStar::~wnDededeStar() { }
 
 // The star is thrown from the position at the angle (degrees, mirrored when flipped) with the speed of 1.5 scaled by dir.
-void wnDededeStar::activate(int founderTaskId, int unused, int team, const Vec3f* position, bool flip, float dir, float angle) {
+void wnDededeStar::activate(int founderTaskId, int unused, int team, const Vec3f* position, float dir, float angle, bool flip) {
     float lr;
     if (flip) {
         m_moduleAccesser->getWorkManageModule().onFlag(0x22000000);

@@ -190,7 +190,16 @@ public:
     virtual void setPosWork(Vec3f* posWork) { m_posWork = posWork; }
     virtual void setEnemyDataWork(stFamicomEnemyData* enemyDataWork) { m_enemyDataWork = enemyDataWork; }
     virtual void setYukaTossData(stFamicomYukaToss* tossData) { m_tossData = tossData; }
-    virtual bool isValidResTex();
+    // Inline: the original emits it with the other getters, in the order drawProc first calls them.
+    virtual bool isValidResTex() {
+        bool result;
+        if (m_resFile.ptr() != NULL && m_resFile.HasResTex()) {
+            result = true;
+        } else {
+            result = false;
+        }
+        return result;
+    }
     virtual nw4r::g3d::ResTex getResTex(const char* name) { return m_resFile.GetResTex(name); }
     virtual grFamicomYukaVtx* getYukaData(int index) { return &m_vtx[index]; }
     virtual void setType(u8 type) { m_type = type; }

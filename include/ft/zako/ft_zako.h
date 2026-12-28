@@ -85,7 +85,7 @@ class ftZakoBallBuildConfig : public ftZakoBuildConfig { };
         virtual bool checkTransitionStatus(u32 status);                     \
         virtual void onActivate();                                          \
         virtual bool setMetal(bool setStatus, float health, int unk3) { return false; } \
-        virtual bool isHeartSwapEnableCondition() { return false; }         \
+        virtual bool isHeartSwapEnableCondition() const { return false; }         \
     };
 
 FT_ZAKO_CLASS(Boy)

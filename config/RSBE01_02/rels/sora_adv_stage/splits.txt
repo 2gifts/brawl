@@ -22,6 +22,9 @@ mo_adv_stage/st_trigger_observe_adv.cpp:
 mo_adv_stage/st_trigger_actor.cpp:
 	.text       start:0x0000E554 end:0x00012278
 	.ctors      start:0x00000008 end:0x0000000C
+	.rodata     start:0x00000120 end:0x000001B0
+	.data       start:0x00001E08 end:0x00002960
+	.bss        start:0x000002C0 end:0x00000400
 
 mo_adv_stage/st_trigger_actor_enemy.cpp:
 	.text       start:0x00012278 end:0x00013FB0

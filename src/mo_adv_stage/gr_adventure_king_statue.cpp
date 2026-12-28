@@ -1,3 +1,5 @@
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits getContNo from Input in this unit.
+#define YK_STAGE_NO_BIND_TAIL // The damage transactor vtables stop at checkDownDamage.
 #define NW4R_G3D_RESFILE_GETRESANMCHR_INT // the statue calls the int-indexed GetResAnmChr
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL
