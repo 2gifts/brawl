@@ -293,9 +293,22 @@ void grCollision::updateClippingRange(clAABBox2D* range) {
     }
 }
 
+static inline void statusLines(grCollision* c, grCollisionJoint* joint) {
+    u16 lineLen = joint->m_lineLen;
+    for (u32 j = 0; j < lineLen; j++) {
+        grCollisionLine* line = joint->getLine(j);
+        if (line->m_isRotating) {
+            c->setLineFlags(line);
+        }
+        if (line->m_isHangL | line->m_isHangR) {
+            joint->m_0x55_1 = true;
+        }
+    }
+}
+static inline bool hasAct(const grCollision* c) { return c->m_hasActiveJoint; }
 void grCollision::updateLineStatus() {
     if (m_isEnabled) {
-        if (m_hasActiveJoint) {
+        if (hasAct(this)) {
             bool first = true;
             bool hasHangJoint = false;
             clAABBox2D box;
@@ -303,16 +316,7 @@ void grCollision::updateLineStatus() {
                 grCollisionJoint* joint = &m_joints[i];
                 joint->m_0x55_1 = false;
                 if (joint->m_0x54_6) {
-                    u16 lineLen = joint->m_lineLen;
-                    for (u32 j = 0; j < lineLen; j++) {
-                        grCollisionLine* line = joint->getLine(j);
-                        if (line->m_isRotating) {
-                            setLineFlags(line);
-                        }
-                        if (line->m_isHangL | line->m_isHangR) {
-                            joint->m_0x55_1 = true;
-                        }
-                    }
+                    statusLines(this, joint);
                     if (first) {
                         first = false;
                         __memcpy(&box, &joint->m_aabBox, sizeof(clAABBox2D));

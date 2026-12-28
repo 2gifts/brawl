@@ -1182,8 +1182,9 @@ void muStageEditUI::setTestEnd() {
     m_state = 10;
     m_exitRequest = 0;
     nw4r::g3d::ResFile* sceneRes = &m_cameraResFile;
+    gfSceneRoot& root_ = *g_gfSceneRoot;
+    gfSceneRoot* root = &root_;
     nw4r::g3d::ResAnmScn anm;
-    gfSceneRoot* root = g_gfSceneRoot;
     anm = sceneRes->GetResAnmScn(0);
     anm.Bind(anm);
     root->setUseCameraAnim(true);
