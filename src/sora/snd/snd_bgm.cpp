@@ -41,6 +41,67 @@ sndBgmRateSystem* sndBgmRateSystem::create() {
     return lbl_805A01D8;
 }
 
+// TODO: clean up, give variables real names
+namespace jj_80078648 {
+
+struct BgmInfo {
+    char pad[4];
+    unsigned short frame;
+};
+
+struct Self {
+    char pad0[0x170];
+    BgmInfo* info;
+    char pad174[4];
+    int bgmId;
+    unsigned int endFrame;
+    unsigned int frame;
+    char pad184[8];
+    unsigned char enabled;
+    char pad18D[0x1333];
+    int state;
+    char pad14C4[8];
+    int ready1;
+    char pad14D0[4];
+    int ready2;
+};
+
+extern "C" void setupBGMRate__16sndBgmRateSystemFv(Self*);
+extern "C" void setupBGMList__16sndBgmRateSystemFv(Self*);
+extern "C" void startBGM__9sndSystemFii(sndSystem*, int, unsigned int);
+
+// TODO: clean up, give variables real names
+extern "C" void fn_80078648(Self* self) {
+    switch (self->state) {
+    case 0:
+        self->state = 1;
+        break;
+    case 1:
+        if (self->ready1 != 0 && self->ready2 != 0) {
+            self->state = 2;
+        }
+        break;
+    case 2:
+        setupBGMRate__16sndBgmRateSystemFv(self);
+        setupBGMList__16sndBgmRateSystemFv(self);
+        self->state = 3;
+        break;
+    case 3:
+        self->frame++;
+        if (self->info != 0 && self->info->frame != 0 &&
+            self->info->frame != 0xFFFF && self->info->frame == self->frame) {
+            startBGM__9sndSystemFii(g_sndSystem, self->bgmId, self->endFrame);
+        } else if (self->enabled != 0 && self->frame == self->endFrame) {
+            self->enabled = 0;
+            g_sndSystem->playBGM(self->bgmId, 0, false);
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+}
+
 void sndBgmRateSystem::setupBGMRate() {
     m_rateData = reinterpret_cast<sndBgmRateData*>(g_GameGlobal->m_record->_358C);  // HYPOTHESIS: the rate table of sndBgmRateSystem
     {
@@ -137,6 +198,132 @@ u8 sndBgmRateSystem::getRate(int category, u32 bgmId) {
 
 u32 sndBgmRateSystem::getBgmId(int category, int index) {
     return m_rateData[m_categoryStart[category] + index].m_bgmId;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80078DAC {
+
+struct Inner {
+    char pad[4];
+    unsigned short value;
+};
+struct Obj {
+    char pad[0x170];
+    Inner* inner;
+    char pad174[4];
+    int id;
+    unsigned int fade;
+    int unk180;
+    char pad184[0xC];
+    int saved;
+};
+extern "C" int setBgmId__16sndBgmRateSystemFiUli(Obj*, int, int, int);
+extern "C" int prepareBGM__9sndSystemFii(sndSystem*, int, int);
+
+extern "C" int playBGM__16sndBgmRateSystemFiUli(Obj* self, int arg1, int arg2, unsigned int arg3) {
+    if ((unsigned int)(arg2 + 0x10000) != 0xffff) {
+        int result = setBgmId__16sndBgmRateSystemFiUli(self, arg1, arg2, 0);
+        if (result == -1) {
+            self->id = 0;
+            return -1;
+        }
+        self->id = result;
+        if (arg1 == 0x2a) {
+            if (arg2 == 0)
+                self->id = self->saved;
+            else
+                self->saved = result;
+        }
+    }
+    if (self->id == 0)
+        return -1;
+    if (self->inner->value == 0) {
+        if (!g_sndSystem->playBGM(self->id, arg3, true))
+            return -1;
+    } else {
+        self->fade = arg3;
+        self->unk180 = 0;
+        if (!prepareBGM__9sndSystemFii(g_sndSystem, self->id, 1))
+            return -1;
+    }
+    return self->id;
+}
+}
+
+void sndBgmRateSystem::bgmStateChange(u32 state, int fade) {
+    switch (m_bgmId) {
+        case 0x2751:
+            if (state == 2 || state == 3) {
+                g_sndSystem->stopBGM(fade);
+                m_bgmId = 0x2756;
+                m_frame = 0;
+                unk18C = true;
+                unk17C = 120;
+            }
+            break;
+        case 0x2756:
+            if (state == 0 || state == 1) {
+                g_sndSystem->stopBGM(fade);
+                m_bgmId = 0x2751;
+                m_frame = 0;
+                unk18C = true;
+                unk17C = 120;
+            }
+            break;
+        case 0x27A1: {
+            g_sndSystem->stopBGM(fade);
+            int bgmId;
+            switch (state) {
+                case 0: bgmId = 0x27A9; break;
+                case 1: bgmId = 0x27AA; break;
+                case 2: bgmId = 0x27AB; break;
+                case 3: bgmId = 0x27AC; break;
+                case 4: bgmId = 0x27AD; break;
+                case 5: bgmId = 0x27AE; break;
+                case 6: bgmId = 0x27AF; break;
+                case 7: bgmId = 0x27B0; break;
+                case 8: bgmId = 0x27B1; break;
+                case 9: bgmId = 0x27B2; break;
+                default: bgmId = 0x27A1; break;
+            }
+            m_bgmId = bgmId;
+            g_sndSystem->playBGM(bgmId, fade, true);
+            break;
+        }
+        case 0x27A9:
+        case 0x27AA:
+        case 0x27AB:
+        case 0x27AC:
+        case 0x27AD:
+        case 0x27AE:
+        case 0x27AF:
+        case 0x27B0:
+        case 0x27B1:
+        case 0x27B2:
+            g_sndSystem->stopBGM(fade);
+            if (state == 10) {
+                m_bgmId = 0x27A1;
+                g_sndSystem->playBGM(0x27A1, fade, true);
+            } else {
+                int bgmId;
+                switch (state) {
+                case 0: bgmId = 0x27A9; break;
+                case 1: bgmId = 0x27AA; break;
+                case 2: bgmId = 0x27AB; break;
+                case 3: bgmId = 0x27AC; break;
+                case 4: bgmId = 0x27AD; break;
+                case 5: bgmId = 0x27AE; break;
+                case 6: bgmId = 0x27AF; break;
+                case 7: bgmId = 0x27B0; break;
+                case 8: bgmId = 0x27B1; break;
+                case 9: bgmId = 0x27B2; break;
+                    default: bgmId = 0x27A1; break;
+                }
+                m_bgmId = bgmId;
+                g_sndSystem->playBGM(bgmId, fade, true);
+            }
+            break;
+    }
 }
 
 // HYPOTHESIS: sndBgmRateSystem::stopBGM; st_madein.cpp still calls it by this address name.
@@ -265,191 +452,3 @@ u32 sndBgmRateSystem::getSeriesId(u32 key) {
     }
     return i;
 }
-
-void sndBgmRateSystem::bgmStateChange(u32 state, int fade) {
-    switch (m_bgmId) {
-        case 0x2751:
-            if (state == 2 || state == 3) {
-                g_sndSystem->stopBGM(fade);
-                m_bgmId = 0x2756;
-                m_frame = 0;
-                unk18C = true;
-                unk17C = 120;
-            }
-            break;
-        case 0x2756:
-            if (state == 0 || state == 1) {
-                g_sndSystem->stopBGM(fade);
-                m_bgmId = 0x2751;
-                m_frame = 0;
-                unk18C = true;
-                unk17C = 120;
-            }
-            break;
-        case 0x27A1: {
-            g_sndSystem->stopBGM(fade);
-            int bgmId;
-            switch (state) {
-                case 0: bgmId = 0x27A9; break;
-                case 1: bgmId = 0x27AA; break;
-                case 2: bgmId = 0x27AB; break;
-                case 3: bgmId = 0x27AC; break;
-                case 4: bgmId = 0x27AD; break;
-                case 5: bgmId = 0x27AE; break;
-                case 6: bgmId = 0x27AF; break;
-                case 7: bgmId = 0x27B0; break;
-                case 8: bgmId = 0x27B1; break;
-                case 9: bgmId = 0x27B2; break;
-                default: bgmId = 0x27A1; break;
-            }
-            m_bgmId = bgmId;
-            g_sndSystem->playBGM(bgmId, fade, true);
-            break;
-        }
-        case 0x27A9:
-        case 0x27AA:
-        case 0x27AB:
-        case 0x27AC:
-        case 0x27AD:
-        case 0x27AE:
-        case 0x27AF:
-        case 0x27B0:
-        case 0x27B1:
-        case 0x27B2:
-            g_sndSystem->stopBGM(fade);
-            if (state == 10) {
-                m_bgmId = 0x27A1;
-                g_sndSystem->playBGM(0x27A1, fade, true);
-            } else {
-                int bgmId;
-                switch (state) {
-                case 0: bgmId = 0x27A9; break;
-                case 1: bgmId = 0x27AA; break;
-                case 2: bgmId = 0x27AB; break;
-                case 3: bgmId = 0x27AC; break;
-                case 4: bgmId = 0x27AD; break;
-                case 5: bgmId = 0x27AE; break;
-                case 6: bgmId = 0x27AF; break;
-                case 7: bgmId = 0x27B0; break;
-                case 8: bgmId = 0x27B1; break;
-                case 9: bgmId = 0x27B2; break;
-                    default: bgmId = 0x27A1; break;
-                }
-                m_bgmId = bgmId;
-                g_sndSystem->playBGM(bgmId, fade, true);
-            }
-            break;
-    }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80078648 {
-
-struct BgmInfo {
-    char pad[4];
-    unsigned short frame;
-};
-
-struct Self {
-    char pad0[0x170];
-    BgmInfo* info;
-    char pad174[4];
-    int bgmId;
-    unsigned int endFrame;
-    unsigned int frame;
-    char pad184[8];
-    unsigned char enabled;
-    char pad18D[0x1333];
-    int state;
-    char pad14C4[8];
-    int ready1;
-    char pad14D0[4];
-    int ready2;
-};
-
-extern "C" void setupBGMRate__16sndBgmRateSystemFv(Self*);
-extern "C" void setupBGMList__16sndBgmRateSystemFv(Self*);
-extern "C" void startBGM__9sndSystemFii(sndSystem*, int, unsigned int);
-
-// TODO: clean up, give variables real names
-extern "C" void fn_80078648(Self* self) {
-    switch (self->state) {
-    case 0:
-        self->state = 1;
-        break;
-    case 1:
-        if (self->ready1 != 0 && self->ready2 != 0) {
-            self->state = 2;
-        }
-        break;
-    case 2:
-        setupBGMRate__16sndBgmRateSystemFv(self);
-        setupBGMList__16sndBgmRateSystemFv(self);
-        self->state = 3;
-        break;
-    case 3:
-        self->frame++;
-        if (self->info != 0 && self->info->frame != 0 &&
-            self->info->frame != 0xFFFF && self->info->frame == self->frame) {
-            startBGM__9sndSystemFii(g_sndSystem, self->bgmId, self->endFrame);
-        } else if (self->enabled != 0 && self->frame == self->endFrame) {
-            self->enabled = 0;
-            g_sndSystem->playBGM(self->bgmId, 0, false);
-        }
-        break;
-    case 4:
-        break;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80078DAC {
-
-struct Inner {
-    char pad[4];
-    unsigned short value;
-};
-struct Obj {
-    char pad[0x170];
-    Inner* inner;
-    char pad174[4];
-    int id;
-    unsigned int fade;
-    int unk180;
-    char pad184[0xC];
-    int saved;
-};
-extern "C" int setBgmId__16sndBgmRateSystemFiUli(Obj*, int, int, int);
-extern "C" int prepareBGM__9sndSystemFii(sndSystem*, int, int);
-
-extern "C" int playBGM__16sndBgmRateSystemFiUli(Obj* self, int arg1, int arg2, unsigned int arg3) {
-    if ((unsigned int)(arg2 + 0x10000) != 0xffff) {
-        int result = setBgmId__16sndBgmRateSystemFiUli(self, arg1, arg2, 0);
-        if (result == -1) {
-            self->id = 0;
-            return -1;
-        }
-        self->id = result;
-        if (arg1 == 0x2a) {
-            if (arg2 == 0)
-                self->id = self->saved;
-            else
-                self->saved = result;
-        }
-    }
-    if (self->id == 0)
-        return -1;
-    if (self->inner->value == 0) {
-        if (!g_sndSystem->playBGM(self->id, arg3, true))
-            return -1;
-    } else {
-        self->fade = arg3;
-        self->unk180 = 0;
-        if (!prepareBGM__9sndSystemFii(g_sndSystem, self->id, 1))
-            return -1;
-    }
-    return self->id;
-}
-}
-
