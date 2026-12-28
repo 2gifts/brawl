@@ -34739,6 +34739,7 @@ CC008000:WGPIPE
 27,1,244638:__ct__33stOperatorAppearanceFighterKumiteFUc
 27,1,244690:__dt__33stOperatorAppearanceFighterKumiteFv
 27,1,2446E8:startAppearance__33stOperatorAppearanceFighterKumiteFv
+27,1,244974:processBegin__33stOperatorAppearanceFighterKumiteFv
 27,1,244B50:isEnd__33stOperatorAppearanceFighterKumiteFv
 27,1,244B58:processBegin__26stOperatorAppearanceHelperFv
 27,1,245034:startOperator__26stOperatorAppearanceHelperFv
@@ -34850,6 +34851,7 @@ CC008000:WGPIPE
 27,1,24D450:getExistTeam__19stOperatorRuleMeleeFPi
 27,1,24D4B8:adjustResultInfo__19stOperatorRuleMeleeFv
 27,1,24DF60:__sinit_\st_operator_rule_melee_cpp
+27,1,24DF74:notify_SyncCommand__50stOperatorRuleMelee_IKeyRecord_SyncCommandCallbackFUcUs
 27,1,24DFA4:__ct__18stOperatorRuleTimeFv
 27,1,24DFF4:__dt__18stOperatorRuleTimeFv
 27,1,24E04C:processBegin__18stOperatorRuleTimeFv
@@ -34890,7 +34892,9 @@ CC008000:WGPIPE
 27,1,250EC8:startOperator__22stOperatorRuleVsResultFv
 27,1,250F50:__ct__23stOperatorRuleAdventureFv
 27,1,250FF0:__dt__23stOperatorRuleAdventureFv
+27,1,251048:processBegin__23stOperatorRuleAdventureFv
 27,1,251F58:isEnd__23stOperatorRuleAdventureFv
+27,1,25203C:startOperator__23stOperatorRuleAdventureFv
 27,1,252500:setOpAppearanceHelper__23stOperatorRuleAdventureFPv
 27,1,252508:initEndProduction__23stOperatorRuleAdventureFi
 27,1,2525C0:__ct__25stOperatorRuleTargetBreakFv
@@ -35006,6 +35010,7 @@ CC008000:WGPIPE
 27,1,25756C:getErrorLevel__19stOperatorInfoMeleeFv
 27,1,257574:stopOperatorRequest__19stOperatorInfoMeleeFv
 27,1,257584:__sinit_\st_operator_info_melee_cpp
+27,1,257598:notify_SyncCommand__50stOperatorInfoMelee_IKeyRecord_SyncCommandCallbackFUcUs
 27,1,2575E4:__ct__22stOperatorInfoTrainingFv
 27,1,25765C:__dt__22stOperatorInfoTrainingFv
 27,1,2576B8:processBegin__22stOperatorInfoTrainingFv
@@ -42589,6 +42594,7 @@ CC008000:WGPIPE
 27,5,4E4B8:__RTTI__33stOperatorAppearanceFighterResult
 27,5,4E4C0:__vt__33stOperatorAppearanceFighterKumite
 27,5,4E570:__RTTI__33stOperatorAppearanceFighterKumite
+27,5,4E578:__vt__26stOperatorAppearanceHelper
 27,5,4E610:__RTTI__26stOperatorAppearanceHelper
 27,5,4E634:__vt__24stOperatorFighterRebirth
 27,5,4E6D0:__RTTI__24stOperatorFighterRebirth
@@ -42613,6 +42619,8 @@ CC008000:WGPIPE
 27,5,4EF40:__vt__14stOperatorRule
 27,5,4F018:__RTTI__14stOperatorRule
 27,5,4F390:__RTTI__19stOperatorRuleMelee
+27,5,4F448:__RTTI__50stOperatorRuleMelee_IKeyRecord_SyncCommandCallback
+27,5,4F450:__vt__30IKeyRecord_SyncCommandCallback
 27,5,4F480:__RTTI__30IKeyRecord_SyncCommandCallback
 27,5,4F488:__vt__18stOperatorRuleTime
 27,5,4F568:__RTTI__18stOperatorRuleTime
@@ -42625,6 +42633,7 @@ CC008000:WGPIPE
 27,5,4F920:__vt__22stOperatorRuleVsResult
 27,5,4FA08:__RTTI__22stOperatorRuleVsResult
 27,5,4FA48:__vt__23stOperatorRuleAdventure
+27,5,4FB30:__RTTI__23stOperatorRuleAdventure
 27,5,4FC84:__vt__25stOperatorRuleTargetBreak
 27,5,4FD90:__RTTI__25stOperatorRuleTargetBreak
 27,5,529B0:__vt__20stOperatorRuleKumite
