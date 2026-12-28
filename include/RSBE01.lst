@@ -69915,7 +69915,7 @@ CC008000:WGPIPE
 96,1,E010:getCopyKind__7ftKirbyFv
 96,1,E090:getCopySlotNo__7ftKirbyFv
 96,1,E110:isCopyStatus__7ftKirbyFv
-96,1,E18C:checkKirbyFinalRayCheck__7ftKirbyFP20ftKirbyFinalRayQuery
+96,1,E18C:checkKirbyFinalRayCheck__7ftKirbyF5Vec3f
 96,1,E240:getParamIndefinite__21ftExtendParamAccesserFP16soModuleAccesserll
 96,1,E248:setup__26ftKirbyExtendParamAccesserFPCUc
 96,1,EF10:setup__42ftExtendParamAccesserEx<3999,291,23999,78>FPCUc

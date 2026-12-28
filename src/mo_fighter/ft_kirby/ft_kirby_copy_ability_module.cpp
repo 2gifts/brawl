@@ -360,13 +360,6 @@ void ftFighterBuilder<ftKirbyBuildConfig>::setAnimCmdDataDisguise(s32 unit, s32 
     }
 }
 
-// Kirby's fighter data goes on with the tables of the abilities that replace his body, one entry per body.
-struct ftKirbyData : ftData {
-    u8 unk94[0xAC];
-    u32*** copyNodeConvertData;            // 0x140
-    soVisibilityData** copyVisibilityData; // 0x144
-    void** copyModelData;                  // 0x148
-};
 extern char g_soMotionAnimObjCacheModuleNull[]; // the null animation object cache module (soMotionAnimObjCacheModuleNull)
 
 // Starts the motion again on the new body where the old body's motion stood.

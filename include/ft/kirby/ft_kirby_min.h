@@ -2,8 +2,6 @@
 
 #include <ft/fighter.h>
 
-struct ftKirbyFinalRayQuery;
-
 // Minimal view of Kirby for the status processes of his REL: the real class is declared in ft_kirby.h, whose builder headers cannot be
 // combined with the status headers. Only the non-virtual members the statuses call are listed.
 class ftKirby : public Fighter {
@@ -14,5 +12,5 @@ public:
     void* getExtendParam();
     void decisionStoneMetamorphosis();
     u8* getWorkStone();
-    bool checkKirbyFinalRayCheck(ftKirbyFinalRayQuery* query);
+    bool checkKirbyFinalRayCheck(Vec3f pos);
 };

@@ -3,8 +3,8 @@
 #define MT_VEC3F_ADD_NOINLINE // BYTES: ... and the out-of-line sum and difference.
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_MUL_INLINE
-#define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: the original's sum and difference write over the right-hand registers.
-#define MT_VEC3F_SUB_NATIVE_ORDER // MATCH-ONLY: as above.
+#define MT_VEC3F_ADD_NATIVE_ORDER // BYTES: unit-wide operator variant (mt_vector.h): the sum and the difference stay in the right operand registers.
+#define MT_VEC3F_SUB_NATIVE_ORDER // BYTES: as above.
 #include <ft/fighter.h>
 #include <ft/ft_external_value_accesser.h>
 #include <so/ground/so_ground_util.h>
@@ -24,11 +24,9 @@
 #include <so/status/so_status_module_impl.h>
 #include <wn/weapon.h>
 #include <types.h>
+#include <mt/mt_abs.h>
 
 void ftKineticEnergyDisableAndClear(int index, soModuleAccesser* moduleAccesser);
-
-// HYPOTHESIS: the map names a free function template ABS<f> (no class or namespace) emitted in this unit.
-template <class T> T ABS(T x) __attribute__((never_inline)); // MATCH-ONLY: the original calls its out-of-line instantiation
 
 static ftKirbyUnk8 g_ftKirbyUnk8A(0xff, 0);
 static ftKirbyUnk8 g_ftKirbyUnk8B(0xff, 1);
@@ -187,7 +185,7 @@ void ftKirbyStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
             reach = reach * soValueAccesser::getConstantFloat(moduleAccesser, 0xfc4, 0);
             Vec3f nodePos = moduleAccesser->getLinkModule().getParentModelNodeGlobalPosition(6, u32(0), false);
             Vec3f pos = moduleAccesser->getPostureModule().getPos();
-            float distance = ABS<float>(nodePos.m_x - pos.m_x);
+            float distance = ABS(nodePos.m_x - pos.m_x);
             if (distance < reach) {
                 float remaining = reach - distance;
                 if (remaining < maxMove) {
@@ -217,13 +215,13 @@ void ftKirbyStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
             }
         }
         {
-            soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-            if (work.getInt(0x20000008) == work.getInt(0x20000006)) {
+            soWorkManageModule* const work = &moduleAccesser->getWorkManageModule();
+            if (work->getInt(0x20000008) == work->getInt(0x20000006)) {
                 moduleAccesser->getWorkManageModule().onFlag(0x22000014);
             } else {
-                soWorkManageModule& work2 = moduleAccesser->getWorkManageModule();
-                int count2 = work2.getInt(0x20000006);
-                if (work2.getInt(0x20000020) >= count2) {
+                soWorkManageModule* const work2 = &moduleAccesser->getWorkManageModule();
+                int count2 = work2->getInt(0x20000006);
+                if (work2->getInt(0x20000020) >= count2) {
                     moduleAccesser->getWorkManageModule().onFlag(0x22000014);
                 }
             }
@@ -260,9 +258,8 @@ void ftKirbyStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
         break;
     case 0x12f:
         if (moduleAccesser->getWorkManageModule().isFlag(0x22000019)) {
-            // MATCH-ONLY: the reference to the pointer gives the original's saved register.
-            soWorkManageModule* const& workX = &moduleAccesser->getWorkManageModule();
-            workX->setFloat(moduleAccesser->getPostureModule().getPos().m_x, 0x21000006);
+            soWorkManageModule& workX = moduleAccesser->getWorkManageModule();
+            workX.setFloat(moduleAccesser->getPostureModule().getPos().m_x, 0x21000006);
             soWorkManageModule& workY = moduleAccesser->getWorkManageModule();
             workY.setFloat(moduleAccesser->getPostureModule().getPos().m_y, 0x21000007);
             soMotionModule& motion = moduleAccesser->getMotionModule();
@@ -311,12 +308,6 @@ void ftKirbyStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
         break;
     }
 }
-
-template <class T> T ABS(T x) {
-    return __fabsf(x);
-}
-
-template float ABS<float>(float);
 
 void ftKirbyStatusUniqProcessFinal::execStop(soModuleAccesser* moduleAccesser) {
 }
@@ -675,12 +666,18 @@ void ftKirbyStatusUniqProcessFinal::execFixPosAttack(soModuleAccesser* moduleAcc
     }
 }
 
+// BYTES: where the pot hits a fighter, the original keeps the link module in another register than the accesser's own getter gives.
+static inline soLinkModule& getLinkModule(soModuleAccesser* moduleAccesser) {
+    soLinkModule* const link = &moduleAccesser->getLinkModule();
+    return *link;
+}
+
 // HYPOTHESIS: drops the swallowed fighters and food items into the pot one at a time (0x2000000e counts the steps done out of
 // 0x2000000f, 0x2000000d is the wait between two drops, 0x20000016/0x20000017 are the next fighter and item).
 void ftKirbyStatusUniqProcessFinal::execFixPosDownNabe(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000012)) {
-        soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-        if (work.getInt(0x2000000e) < work.getInt(0x2000000f)) {
+        soWorkManageModule* const work = &moduleAccesser->getWorkManageModule();
+        if (work->getInt(0x2000000e) < work->getInt(0x2000000f)) {
             moduleAccesser->getWorkManageModule().subInt(1, 0x2000000d);
             if (moduleAccesser->getWorkManageModule().getInt(0x2000000d) <= 0) {
                 bool fighterPhase = false;
@@ -721,12 +718,11 @@ void ftKirbyStatusUniqProcessFinal::execFixPosDownNabe(soModuleAccesser* moduleA
                     } while (true);
                     if (taskId != -1) {
                         int pick = randi(2);
-                        // MATCH-ONLY: the references to the module pointers give the original's saved registers.
-                        soCollisionAttackModule* const& attack = &moduleAccesser->getCollisionAttackModule();
+                        soCollisionAttackModule* const attack = &moduleAccesser->getCollisionAttackModule();
                         attack->hitAbsolute(pick, &moduleAccesser->getLinkModule().getParentModelNodeGlobalPosition(6, u32(0), false), taskId, 0, 0);
-                        soLinkModule* const& link = &moduleAccesser->getLinkModule();
-                        soEffectModule* const& effect = &moduleAccesser->getEffectModule();
-                        effect->req(EfID(0xe60008), &link->getParentModelNodeGlobalPosition(6, u32(0), false), &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
+                        soLinkModule& link = getLinkModule(moduleAccesser);
+                        soEffectModule& effect = moduleAccesser->getEffectModule();
+                        effect.req(EfID(0xe60008), &link.getParentModelNodeGlobalPosition(6, u32(0), false), &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
                         moduleAccesser->getWorkManageModule().addInt(1, 0x20000016);
                         moduleAccesser->getWorkManageModule().addInt(1, 0x2000000e);
                         switch (soValueAccesser::getConstantInt(moduleAccesser, 0x59e8, 0)) {
@@ -884,7 +880,7 @@ Vec3f ftKirbyStatusUniqProcessFinal::getCurvePosition(Vec3f* start, Vec3f* mid, 
     Vec3f r = *end;
     bool spread = false;
     float det = (p.m_x - r.m_x) * (p.m_x * p.m_x - q.m_x * q.m_x) - (p.m_x - q.m_x) * (p.m_x * p.m_x - r.m_x * r.m_x);
-    if (0.0f == det || ABS<float>(p.m_x - r.m_x) < 0.1f) {
+    if (0.0f == det || ABS(p.m_x - r.m_x) < 0.1f) {
         q.m_x = 0.05f + p.m_x;
         r.m_x = 0.05f + q.m_x;
         det = (p.m_x - r.m_x) * (p.m_x * p.m_x - q.m_x * q.m_x) - (p.m_x - q.m_x) * (p.m_x * p.m_x - r.m_x * r.m_x);
@@ -982,9 +978,7 @@ void ftKirbyStatusUniqProcessFinal::removeCallingWeaponAll() {
 bool ftKirbyStatusUniqProcessFinal::checkNabePositionRayCheck(soModuleAccesser* moduleAccesser) {
     Vec3f pos = moduleAccesser->getLinkModule().getParentModelNodeGlobalPosition(6, u32(0), false);
     ftKirby& kirby = dynamic_cast<ftKirby&>(moduleAccesser->getStageObject());
-    // MATCH-ONLY: the original passes the position by value; the declared query is its first eight bytes.
-    Vec3f query = pos;
-    return kirby.checkKirbyFinalRayCheck(reinterpret_cast<ftKirbyFinalRayQuery*>(&query));
+    return kirby.checkKirbyFinalRayCheck(pos);
 }
 
 ftKirbyStatusUniqProcessFinal g_ftKirbyStatusUniqProcessFinal;

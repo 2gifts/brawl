@@ -366,16 +366,15 @@ ftKirby::ftKirby(s32 entryId,
         m_copyAbility.prepareCopyAbility(g_ftManager->getKirbyCopyResourceKind(m_entryId, i));
     }
 
-    // HYPOTHESIS: the common data record holds the shield group at +0x15c (Stone / Hammer shields), group 1, the reflector
-    // record at +0x16c (group 2) and the area definitions at +0x17c.
-    m_moduleAccesser->getCollisionShieldModule().add(reinterpret_cast<soCollisionShieldGroupData*>(reinterpret_cast<u8*>(m_data) + 0x15c), 1);
+    // HYPOTHESIS: the shield is group 1 and the reflector is group 2.
+    m_moduleAccesser->getCollisionShieldModule().add(&static_cast<ftKirbyData*>(m_data)->shieldGroup, 1);
     u8 shape[0x20];
     ftReflectorGroupDraft group;
     FT_REFLECTOR_GROUP_CLEAR(group);
-    ftUtil::convertReflectorData(*reinterpret_cast<void**>(reinterpret_cast<u8*>(m_data) + 0x16c), shape, &group);
+    ftUtil::convertReflectorData(static_cast<ftKirbyData*>(m_data)->reflectorData, shape, &group);
     m_moduleAccesser->getCollisionReflectorModule().add(reinterpret_cast<soCollisionReflectorGroupData*>(&group), 2);
     m_moduleAccesser->getCollisionReflectorModule().setStatus(0, 0, 2);
-    m_moduleAccesser->getAreaModule().addArea(reinterpret_cast<soSet<soAreaData>*>(reinterpret_cast<u8*>(m_data) + 0x17c));
+    m_moduleAccesser->getAreaModule().addArea(&static_cast<ftKirbyData*>(m_data)->areas);
     m_moduleAccesser->getAreaModule().enableArea(9, false, -1);
     m_moduleAccesser->getAreaModule().enableArea(10, false, -1);
     m_moduleAccesser->getAreaModule().enableArea(11, false, -1);
@@ -443,7 +442,7 @@ void ftKirby::onDeactivate() {
     Fighter::onDeactivate();
 }
 
-void* ftKirby::getExtendParam() { return reinterpret_cast<u8*>(m_data) + 0x7C; }
+void* ftKirby::getExtendParam() { return m_data->extendParam; }
 
 void ftKirby::onStart(int param) {
     Fighter::onStart(param);
@@ -1173,14 +1172,14 @@ bool ftKirby::isCopyStatus() {
 }
 
 // HYPOTHESIS: the fighter data holds a table of up to 0x35 (stage kind, limit) pairs; the check passes when the current stage
-// has an entry whose limit is at least the value of the query.
-bool ftKirby::checkKirbyFinalRayCheck(ftKirbyFinalRayQuery* query) {
+// has an entry whose limit is at least the height of the position.
+bool ftKirby::checkKirbyFinalRayCheck(Vec3f pos) {
     ftKirbyFinalRayEntry* entries;
-    u32 count = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(m_data) + 0x188);
+    u32 count = static_cast<ftKirbyData*>(m_data)->finalRayEntries.m_size;
     if (count > 0x35) {
         return false;
     }
-    entries = *reinterpret_cast<ftKirbyFinalRayEntry**>(reinterpret_cast<u8*>(m_data) + 0x184);
+    entries = static_cast<ftKirbyData*>(m_data)->finalRayEntries.m_elements;
     if (entries == NULL) {
         return false;
     }
@@ -1189,7 +1188,7 @@ bool ftKirby::checkKirbyFinalRayCheck(ftKirbyFinalRayQuery* query) {
         if (entry.stageKind < 0 || entry.stageKind > 0x35) {
             return false;
         }
-        if (entry.stageKind == g_Stage->m_stageKind && query->limit <= entry.limit) {
+        if (entry.stageKind == g_Stage->m_stageKind && pos.m_y <= entry.limit) {
             return true;
         }
     }
