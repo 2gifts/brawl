@@ -5697,6 +5697,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/sound/so_sound_util.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soDisposeInstanceEventObserver_8.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLogEventObserver_1.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_log_event_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_log_event_C5EB0.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_cut_in_manager.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLinkEventObserver_1.cpp"),

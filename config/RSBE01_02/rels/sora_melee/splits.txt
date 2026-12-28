@@ -1025,6 +1025,11 @@ mo_melee/sora_melee/so/so_event_unit_wrapper_soLogEventObserver_C5AB4.cpp:
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventUnit_1.cpp:
 	.text       start:0x000C5ABC end:0x000C5B84
 
+mo_melee/sora_melee/so/so_log_event_manager.cpp:
+	.text       start:0x000C5B84 end:0x000C5E40
+	.ctors      start:0x00000044 end:0x00000048
+	.bss        start:0x00002C30 end:0x00002CB0
+
 mo_melee/sora_melee/so/so_array_vector_thunks_30soInstanceUnit_P11soEventUnit_1.cpp:
 	.text       start:0x000C5E40 end:0x000C5E68
 

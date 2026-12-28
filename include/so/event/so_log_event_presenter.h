@@ -9,6 +9,20 @@
 #include <so/event/so_event_manage_module_impl.h>
 #include <types.h>
 
+#ifdef SO_LOG_EVENT_MANAGER_BUILDER
+class soLogEventObserver;
+class soLogEventManager {
+public:
+    soInstanceManagerSimpleEntity<soEventUnit*, soArrayVector<soInstanceUnit<soEventUnit*>, 1> > m_unitList;
+    soEventManageModuleImpl m_module;
+    soEventUnitWithWorkArea<soLogEventObserver, 1> m_eventUnit;
+
+    soLogEventManager() : m_module(&m_unitList), m_eventUnit(m_module.getManageId(), 0) { }
+    ~soLogEventManager();
+};
+static_assert(sizeof(soLogEventManager) == 0x74, "Class is wrong size!");
+extern soLogEventManager g_soLogEventManager;
+#else
 // HYPOTHESIS: name of the static event manager of sologeventmanager.cpp (entity, then an soEventManageModuleImpl at 0x28)
 class soLogEventManagerStatic {
 public:
@@ -18,6 +32,7 @@ public:
 };
 static_assert(sizeof(soLogEventManagerStatic) == 0x74, "Class is wrong size!");
 extern soLogEventManagerStatic g_soLogEventManager;
+#endif
 
 #ifdef SO_LOG_EVENT_PRESENTER_FULL
 class soLogEventObserver;
