@@ -99,12 +99,12 @@ static inline bool stFogColorDiffers(const stFogColor& a, stFogColor b) {
 }
 
 void stScnObjCallBack::setFogColor(int index, const stFogColor* color) {
-    stFogParamSet* fog = &m_fogs[index];
-    if (stFogColorDiffers(fog->m_color, *color)) {
-        fog->m_flags |= 8;
+    if (stFogColorDiffers(m_fogs[index].m_color, *color)) {
+        m_fogs[index].m_flags |= 8;
         m_fogs[index].m_color = *color;
     }
 }
+
 
 void stScnObjCallBack::addFog(const stFogParamSet* fogs) {
     for (u32 i = 0; i < m_fogNum; i++, fogs++) {

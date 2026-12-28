@@ -47,8 +47,8 @@ void adAutoSave::init() {
         advData->m_playTicksHi = playTicks >> 32;
         game->m_advData->m_totalTicksLo = (u32)totalTicks;
         game->m_advData->m_totalTicksHi = totalTicks >> 32;
-        game->m_advData->m_playFrames = game->m_advData->m_playFrames + playElapsed / (OS_TIME_SPEED / 60);
-        g_GameGlobal->m_advData->m_playFramesTotal = g_GameGlobal->m_advData->m_playFramesTotal + totalElapsed / (OS_TIME_SPEED / 60);
+        game->m_advData->m_playFrames += playElapsed / frameTicks;
+        g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
         if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
             g_GameGlobal->m_advData->m_playFrames = 2159996400U;
         }

@@ -144,6 +144,7 @@ void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, i
     srSystemGetDebugLevel();
 }
 
+static inline void* poolEnd_(gfMemoryPool* p) { return p->m_end; }
 void gfHeapManager::destroyHeap(int heapId) {
     HeapInfo* info = &g_HeapInfos[heapId];
     gfMemoryPool* pool = info->m_memoryPool;
@@ -163,19 +164,19 @@ void gfHeapManager::destroyHeap(int heapId) {
         PPCHalt();
     }
     if (((reinterpret_cast<u32>(pool) >> 24) & 0xF0) == 0x80) {
-        if (pool->m_end != OSGetMEM1ArenaLo()) {
-            OSReport("end address error mem1 %08x %08x\n", pool->m_end, OSGetMEM1ArenaLo());
+        if (poolEnd_(pool) != OSGetMEM1ArenaLo()) {
+            OSReport("end address error mem1 %08x %08x\n", poolEnd_(pool), OSGetMEM1ArenaLo());
             PPCHalt();
         }
-        if (pool->m_end == OSGetMEM1ArenaLo()) {
+        if (poolEnd_(pool) == OSGetMEM1ArenaLo()) {
             OSSetMEM1ArenaLo(pool->m_start);
         }
     } else {
-        if (pool->m_end != OSGetMEM2ArenaLo()) {
-            OSReport("end address error mem2 %08x %08x\n", pool->m_end, OSGetMEM2ArenaLo());
+        if (poolEnd_(pool) != OSGetMEM2ArenaLo()) {
+            OSReport("end address error mem2 %08x %08x\n", poolEnd_(pool), OSGetMEM2ArenaLo());
             PPCHalt();
         }
-        if (pool->m_end == OSGetMEM2ArenaLo()) {
+        if (poolEnd_(pool) == OSGetMEM2ArenaLo()) {
             OSSetMEM2ArenaLo(pool->m_start);
         }
     }
