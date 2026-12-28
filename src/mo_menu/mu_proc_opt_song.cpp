@@ -297,8 +297,9 @@ void muProcOptSong::exit() {
 }
 
 bool muProcOptSong::selectProc(int dir) {
+    bool down;
     bool up = false;
-    bool down = false;
+    down = false;
     u32 scroll = m_bgmCount > RowCount;
     if (scroll == 1) {
         up = true;
@@ -346,10 +347,10 @@ bool muProcOptSong::selectProc(int dir) {
                     priority = object->m_scnMdl->m_priorityDrawOpa - 2;
                     object->m_scnMdl->SetPriorityDrawOpa(priority);
                     object->m_scnMdl->SetPriorityDrawXlu(priority);
-                    object = m_objs[Obj_Row0 + m_row];
-                    priority = object->m_scnMdl->m_priorityDrawOpa + 2;
-                    object->m_scnMdl->SetPriorityDrawOpa(priority);
-                    object->m_scnMdl->SetPriorityDrawXlu(priority);
+                    MuObject* selected = m_objs[Obj_Row0 + m_row];
+                    int selectedPriority = selected->m_scnMdl->m_priorityDrawOpa + 2;
+                    selected->m_scnMdl->SetPriorityDrawOpa(selectedPriority);
+                    selected->m_scnMdl->SetPriorityDrawXlu(selectedPriority);
                 }
                 m_objs[Obj_Cursor0 + m_row]->setAnimIdx(&sSongCursorAnims[3], true);
                 m_objs[Obj_Row0 + m_row]->setAnimIdx(&sSongRowAnims[2], false);
@@ -380,10 +381,10 @@ bool muProcOptSong::selectProc(int dir) {
                     priority = object->m_scnMdl->m_priorityDrawOpa - 2;
                     object->m_scnMdl->SetPriorityDrawOpa(priority);
                     object->m_scnMdl->SetPriorityDrawXlu(priority);
-                    object = m_objs[Obj_Row0 + m_row];
-                    priority = object->m_scnMdl->m_priorityDrawOpa + 2;
-                    object->m_scnMdl->SetPriorityDrawOpa(priority);
-                    object->m_scnMdl->SetPriorityDrawXlu(priority);
+                    MuObject* selected = m_objs[Obj_Row0 + m_row];
+                    int selectedPriority = selected->m_scnMdl->m_priorityDrawOpa + 2;
+                    selected->m_scnMdl->SetPriorityDrawOpa(selectedPriority);
+                    selected->m_scnMdl->SetPriorityDrawXlu(selectedPriority);
                 }
                 m_objs[Obj_Cursor0 + m_row]->setAnimIdx(&sSongCursorAnims[3], true);
                 m_objs[Obj_Row0 + m_row]->setAnimIdx(&sSongRowAnims[2], false);
