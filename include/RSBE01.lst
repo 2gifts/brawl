@@ -34186,7 +34186,9 @@ CC008000:WGPIPE
 27,1,2282B0:__ct__20grGimmickDamageFloorFv
 27,1,2282B4:setCollisionAttackData__20stCollisionAttrParamFP20grGimmickDamageFloor
 27,1,2283F0:create__8stShadowFii
+27,1,228454:__ct__8stShadowFii
 27,1,22890C:__ct__Q28stShadow12ShadowObjectFv
+27,1,22891C:__dt__8stShadowFv
 27,1,228A44:clearShadowObject__8stShadowFv
 27,1,228AD0:addShadowObject__8stShadowFUlPC5Vec3ffUlfUl
 27,1,228C04:eraseShadowObject__8stShadowFPQ34nw4r3g3d6ScnMdl
@@ -41767,6 +41769,7 @@ CC008000:WGPIPE
 27,5,4A408:__vt__11stClassInfo
 27,5,4A428:__RTTI__11stClassInfo
 27,5,4A728:sCollisionAttrMagic
+27,5,4A770:__vt__8stShadow
 27,5,4A7F0:__RTTI__8stShadow
 27,5,4A828:__vt__13stAreaManager
 27,5,4A8A8:__RTTI__13stAreaManager
