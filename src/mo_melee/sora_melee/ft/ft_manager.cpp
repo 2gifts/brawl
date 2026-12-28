@@ -21,6 +21,7 @@
 #include <so/so_external_value_accesser.h>
 #include <sr/sr_common.h>
 
+template <class T, class U> soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
 // HYPOTHESIS: the structure behind ftManager::m_dataProvider; only the flag read by isUseCompressedMode is known.
 // Evaluated at each use: the entry manager pointer is reloaded after every call in a loop.
 static inline soArray<ftEntry*>& getEntries(const ftManager* manager) {
@@ -1006,7 +1007,7 @@ static inline s16 getDisposeInstanceManageId() {
 }
 
 ftManager::ftManager(u32 commonResourceA, u32 commonResourceB) :
-    m_mode(0), m_paramPattern(0), m_gameRule(0), unk6b(0),
+    gfTask("ftManager", Category_None, 0, 0, true), m_mode(0), m_paramPattern(0), m_gameRule(0), unk6b(0),
     unk6c_80(false), m_isGameStarted(false), m_isGameSet(false), unk6c_10(false),
     m_isStamina(0),
     m_isTeams(false), m_isTeamAttack(false), m_isDiscretionFinal(false), unk6e_10(true), m_noOnePatternOffsett(true),

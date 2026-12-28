@@ -217,17 +217,12 @@ inline ftOutsideEventPresenter::ftOutsideEventPresenter(s16 manageId, int entryI
 #endif
 // FT_ENTRY_UNIT: the (entry ID, manage ID) constructor is an ordinary out-of-line function of ft_entry.cpp.
 
-class ftManagerAbstract : public soNull, public gfTask, public ftOutsideEventObserver, public soDisposeInstanceEventObserver, public soLogEventObserver {
-    // Note: Done so that vtable placement is proper
-public:
-    ftManagerAbstract() : gfTask("ftManager", Category_None, 0, 0, true) { }
-};
-
 class ftManager;
 extern ftManager* g_ftManager;
-class ftManager : public ftManagerAbstract {
+class ftManager : public soNull, public gfTask, public ftOutsideEventObserver, public soDisposeInstanceEventObserver, public soLogEventObserver {
 
 public:
+    virtual ~ftManager();
     u8 m_mode; // 0x68: 0 or 1 (setMode); mode 1 is the adventure mode (ftUtil scales speeds by the adventure multipliers)
     u8 m_paramPattern; // 0x69: setParamPattern
     u8 m_gameRule; // GameRule (read as a plain byte by the code: 1 is stock, 2 is coin/bonus)
@@ -285,7 +280,6 @@ public:
 
     ftManager(u32 commonResourceA, u32 commonResourceB);
 
-    virtual ~ftManager();
 
     virtual void processBegin();
     virtual void processUpdate();
