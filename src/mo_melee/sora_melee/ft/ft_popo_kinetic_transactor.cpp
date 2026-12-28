@@ -379,11 +379,12 @@ void fn_27_3478AC(ftKineticEnergyController* energy, soModuleAccesser* acc) {
 // The Squall Hammer gravity (types 101-104): on the first frame after work flag 0x22000012 the energy takes the summed
 // main speed, and while the hammer spins (work int 0x20000002 past constant 24000) a press of the button hops it up
 // (0xfb7, or 0xfb8 with work flag 0x22000010) once.
+static inline float getMax_(ftKineticEnergyGravity* e) { return e->m_fallSpeedMax; }
 void fn_27_347C5C(ftKineticEnergyGravity* energy, soModuleAccesser* acc) {
     if (acc->getWorkManageModule().isFlag(0x22000012) == true) {
         Vec2f sum = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN));
         soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, sum.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
-        if (energy->getSpeed().m_y < 0.0f && energy->m_fallSpeedMax > energy->getSpeed().m_y) {
+        if (energy->getSpeed().m_y < 0.0f && energy->getSpeed().m_y < getMax_(energy)) {
             energy->m_speedY = -energy->m_fallSpeedMax;
         }
         acc->getWorkManageModule().offFlag(0x22000012);

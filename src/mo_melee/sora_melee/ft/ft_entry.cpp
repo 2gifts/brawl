@@ -379,12 +379,16 @@ void ftEntry::exitFinal(int unk) {
     }
 }
 
+static inline void notifyAdd_(ftEntry* entry, u32 variation) {
+    ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+        .notifyOutsideEventAddDragoonParts(variation);
+}
+
 bool ftEntry::addDragoon(u32 variation, bool partner) {
     if (partner == true && m_heartSwapEntryId != -1) {
         ftEntry* entry = getEntry(m_heartSwapEntryId);
         entry->m_owner->addDragoon(variation);
-        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
-            .notifyOutsideEventAddDragoonParts(variation);
+        notifyAdd_(entry, variation);
         if ((u8)entry->m_owner->getDragoonCount() > 2) {
             ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
                 .notifyOutsideEventCompDragoonParts();
@@ -1351,6 +1355,27 @@ inline void ftEntry::endChangeSucceed() {
     }
 }
 
+static inline void startAt_(ftEntry* e) {
+    Vec3f pos = e->m_owner->getStartPos();
+    float lr = e->m_owner->getStartLr();
+    if (e->_0xe & 1) {
+        Vec3f trainerPos = e->m_owner->getTrainerStartPos();
+        e->m_instances[3].m_fighter->trainerStart(lr, &trainerPos, &pos, 0, false);
+    } else {
+        e->startFighter(&pos, lr, 0, false);
+    }
+}
+
+static inline void restartAt_(ftEntry* e) {
+    Vec3f pos = e->m_owner->getStartPos();
+    float lr = e->m_owner->getStartLr();
+    if (e->_0xe & 1) {
+        e->m_instances[3].m_fighter->trainerRestart(lr, &pos.m_x, true, false);
+    } else {
+        e->startFighter(&pos, lr, 1, true);
+    }
+}
+
 void ftEntry::startGame() {
     ftOwner* owner;
     switch (unkC) {
@@ -1358,14 +1383,7 @@ void ftEntry::startGame() {
         m_input->setEnable(false);
         owner = m_owner;
         owner->setDamage(owner->getStartDamage(), false);
-        Vec3f pos = m_owner->getStartPos();
-        float lr = m_owner->getStartLr();
-        if (_0xe & 1) {
-            Vec3f trainerPos = m_owner->getTrainerStartPos();
-            m_instances[3].m_fighter->trainerStart(lr, &trainerPos, &pos, 0, false);
-        } else {
-            startFighter(&pos, lr, 0, false);
-        }
+        startAt_(this);
         m_input->setEnable(true);
         unkF = 6;
         break;
@@ -1401,13 +1419,7 @@ void ftEntry::startGame() {
         m_input->setEnable(false);
         owner = m_owner;
         owner->setDamage(owner->getStartDamage(), false);
-        Vec3f pos = m_owner->getStartPos();
-        float lr = m_owner->getStartLr();
-        if (_0xe & 1) {
-            m_instances[3].m_fighter->trainerRestart(lr, &pos.m_x, true, false);
-        } else {
-            startFighter(&pos, lr, 1, true);
-        }
+        restartAt_(this);
         m_input->setEnable(true);
         unkF = 6;
         break;

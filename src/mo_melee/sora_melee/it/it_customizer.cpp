@@ -1563,6 +1563,8 @@ void itNintendogsHiCustomizer::onDestruct(BaseItem* item) {
 
 // Keeps the item at its offset (float works 0x11000000-0x11000002) in front of the camera, facing it, with the depth
 // and the model scale adjusted to the camera's field of view and near distance.
+static inline float deg_(float r) { return 57.29578f * r; }
+
 void itNintendogsHiCustomizer::onProcessFixCamera(BaseItem* item) {
     soPostureModule* posture = &item->m_moduleAccesser->getPostureModule();
     soWorkManageModule* work = &itWork(item);
@@ -1585,7 +1587,7 @@ void itNintendogsHiCustomizer::onProcessFixCamera(BaseItem* item) {
         Vec3f cameraRot;
         mtx.getRotate(&cameraRot);
         posture->setPos(&pos);
-        Vec3f rot(57.29578f * cameraRot.m_x, 57.29578f * cameraRot.m_y, 57.29578f * cameraRot.m_z);
+        Vec3f rot(deg_(cameraRot.m_x), deg_(cameraRot.m_y), deg_(cameraRot.m_z));
         rot.m_y -= 90.0f;
         posture->setRot(&rot, 0);
         item->updateNodeSRT();

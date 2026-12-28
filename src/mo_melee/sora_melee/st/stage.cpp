@@ -900,6 +900,11 @@ void Stage::loadStageAttackData(gfArchive* archive, int fileIndex, u8 attackRate
     m_collisionAttrParam.m_attackRate = attackRate;
 }
 
+// MATCH-ONLY (stripped by the linker): the original pools 0.01f and the unsigned conversion bias before 10.0f.
+float stageSoundVolumePoolOrder(u8 volume) {
+    return 0.01f * volume;
+}
+
 void Stage::setSoundParameters(stParam* stpm) {
     if (stpm != NULL) {
         resetSoundListener();
