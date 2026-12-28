@@ -275,11 +275,18 @@ void muProcDiagram3p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd
 
     // The characters that can be used, in the order of the diagrams
     m_charas = static_cast<CharaList*>(gfHeapManager::alloc(Heaps::MenuInstance, sizeof(CharaList)));
-    int num = 0;
-    for (int i = 0; i < CharaNum; i++) {
-        MuCharKind chara = muDiagGetMuCharKindRaw(i);
+    MuCharKind chara;
+    int num;
+    int i;
+    int off;
+    num = 0;
+    i = 0;
+    off = 0;
+    for (; i < CharaNum; i++) {
+        chara = muDiagGetMuCharKindRaw(i);
         if (isCharUsable__6muMenuFiii(chara)) {
-            m_charas->m_charas[num] = chara;
+            *reinterpret_cast<MuCharKind*>(reinterpret_cast<char*>(m_charas->m_charas) + off) = chara;
+            off += sizeof(MuCharKind);
             num++;
         }
     }

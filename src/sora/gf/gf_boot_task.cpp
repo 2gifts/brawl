@@ -84,10 +84,10 @@ void gfBootTask::processDefault() {
         fn_800244C4(lbl_804221E8);
         m_handle44.readRequest("/system/common2.pac", Heaps::InfoExtraResource, 0, 0);
     case 0x8A:
-        if (!m_handle44.isReady()) {
+        while (!m_handle44.isReady()) {
             unk7C = lbl_8059C4B8;
             unk80 = 0x8A;
-            break;
+            return;
         }
         nodeSize = CXGetUncompressedSize(m_handle44.getBuffer());
         unk84 = gfHeapManager::alloc(Heaps::MenuResource, nodeSize);
@@ -98,6 +98,12 @@ void gfBootTask::processDefault() {
         unk54 = new (Heaps::MenuResource) gfArchive;
         unk54->m_Heap = gfHeapManager::getHeap(Heaps::MenuResource);
         unk54->setFileImage(unk84, nodeSize, Heaps::MenuResource);
+        void* copy2;
+        void* data2;
+        void* data3;
+        void* copy3;
+        void* copy;
+        void* data;
         void* quake = unk54->getData(Data_Type_Misc, 2, &nodeSize, 0xFFFE);
         fn_8009D2DC()->loadResource(quake, nodeSize, Heaps::SystemFW);
         lbl_805A0058 = unk54->getData(Data_Type_Misc, 5, &nodeSize, 0xFFFE);
@@ -105,20 +111,20 @@ void gfBootTask::processDefault() {
         g_gfPadSystem->createRumbleSystem();
         lbl_805A0058 = NULL;
         lbl_805A005C = 0;
-        void* data = unk54->getData(Data_Type_Misc, 6, &nodeSize, 0xFFFE);
-        void* copy = gfHeapManager::alloc(Heaps::HeapType(0x2E), nodeSize);
-        memcpy(copy, data, nodeSize);
-        lbl_804948C0[2].addr = static_cast<u8*>(copy);
+        data2 = unk54->getData(Data_Type_Misc, 6, &nodeSize, 0xFFFE);
+        copy2 = gfHeapManager::alloc(Heaps::HeapType(0x2E), nodeSize);
+        memcpy(copy2, data2, nodeSize);
+        lbl_804948C0[2].addr = static_cast<u8*>(copy2);
         lbl_804948C0[2].size = nodeSize;
-        data = unk54->getData(Data_Type_Misc, 7, &nodeSize, 0xFFFE);
-        copy = gfHeapManager::alloc(Heaps::HeapType(0x2E), nodeSize);
-        memcpy(copy, data, nodeSize);
-        lbl_804948C0[0].addr = static_cast<u8*>(copy);
+        data3 = unk54->getData(Data_Type_Misc, 7, &nodeSize, 0xFFFE);
+        copy2 = gfHeapManager::alloc(Heaps::HeapType(0x2E), nodeSize);
+        memcpy(copy2, data3, nodeSize);
+        lbl_804948C0[0].addr = static_cast<u8*>(copy2);
         lbl_804948C0[0].size = nodeSize;
         data = unk54->getData(Data_Type_Misc, 8, &nodeSize, 0xFFFE);
-        copy = gfHeapManager::alloc(Heaps::HeapType(0x2E), nodeSize);
-        memcpy(copy, data, nodeSize);
-        lbl_804948C0[1].addr = static_cast<u8*>(copy);
+        copy3 = gfHeapManager::alloc(Heaps::HeapType(0x2E), nodeSize);
+        memcpy(copy3, data, nodeSize);
+        lbl_804948C0[1].addr = static_cast<u8*>(copy3);
         lbl_804948C0[1].size = nodeSize;
         data = unk54->getData(Data_Type_Misc, 9, &nodeSize, 0xFFFE);
         copy = gfHeapManager::alloc(Heaps::HeapType(0x30), nodeSize);
@@ -132,19 +138,22 @@ void gfBootTask::processDefault() {
         g_MuMsgFontMngr.loadFont(2, 0xFF, 0);
         g_MuMsgFontMngr.loadFont(8, 0xFF, 0);
         g_MuMsgFontMngr.m_locked = true;
-        g_cmAIController->setCameraParam(static_cast<const float*>(unk54->getData(Data_Type_Misc, 1, &nodeSize, 0xFFFE)));
+        cmAIController* aiController = g_cmAIController;
+        aiController->setCameraParam(static_cast<const float*>(unk54->getData(Data_Type_Misc, 1, &nodeSize, 0xFFFE)));
         data = unk54->getData(Data_Type_Misc, 14, &nodeSize, 0xFFFE);
         copy = gfHeapManager::alloc(Heaps::Sound, nodeSize);
         memcpy(copy, data, nodeSize);
+        int rateSize = nodeSize;
         sndBgmRateSystem* rateSystem = lbl_805A01D8;
         rateSystem->m_rateArchive = copy;
-        rateSystem->m_rateArchiveSize = nodeSize;
+        rateSystem->m_rateArchiveSize = rateSize;
         data = unk54->getData(Data_Type_Misc, 13, &nodeSize, 0xFFFE);
         copy = gfHeapManager::alloc(Heaps::Sound, nodeSize);
         memcpy(copy, data, nodeSize);
-        rateSystem = lbl_805A01D8;
-        rateSystem->m_titleArchive = copy;
-        rateSystem->m_titleArchiveSize = nodeSize;
+        int titleSize = nodeSize;
+        sndBgmRateSystem* titleSystem = lbl_805A01D8;
+        titleSystem->m_titleArchive = copy;
+        titleSystem->m_titleArchiveSize = titleSize;
         g_gfModuleManager->setTempolaryLoadHeap(Heaps::MenuResource);
         gfModuleHeader* header = static_cast<gfModuleHeader*>(unk54->getData(Data_Type_Misc, 11, &nodeSize, 0xFFFE));
         // BYTES: the callee's mangled name says int*, but the original passes the size itself.

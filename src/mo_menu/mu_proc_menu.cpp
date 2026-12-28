@@ -197,21 +197,23 @@ void muProcMenu::setAnimFrame(int obj, float frame, u32 flags) {
     if (flags == 0x1F) {
         m_objs[obj]->setFrame(frame);
     } else {
-        gfModelAnimation* anim = m_objs[obj]->m_modelAnim;
+        gfModelAnimation* anim;
+        int off = obj * 4;
+        anim = (*reinterpret_cast<MuObject**>(reinterpret_cast<char*>(m_objs) + off))->m_modelAnim;
         if ((flags & 1) && anim->m_anmObjChrRes != NULL) {
-            m_objs[obj]->setFrameNode(frame);
+            (*reinterpret_cast<MuObject**>(reinterpret_cast<char*>(m_objs) + off))->setFrameNode(frame);
         }
         if ((flags & 2) && anim->m_anmObjVisRes != NULL) {
-            m_objs[obj]->setFrameVisible(frame);
+            (*reinterpret_cast<MuObject**>(reinterpret_cast<char*>(m_objs) + off))->setFrameVisible(frame);
         }
         if ((flags & 4) && anim->m_anmObjTexPatRes != NULL) {
-            m_objs[obj]->setFrameTex(frame);
+            (*reinterpret_cast<MuObject**>(reinterpret_cast<char*>(m_objs) + off))->setFrameTex(frame);
         }
         if ((flags & 8) && anim->m_anmObjTexSrtRes != NULL) {
-            m_objs[obj]->setFrameTexSrt(frame);
+            (*reinterpret_cast<MuObject**>(reinterpret_cast<char*>(m_objs) + off))->setFrameTexSrt(frame);
         }
         if ((flags & 0x10) && anim->m_anmObjMatClrRes != NULL) {
-            m_objs[obj]->setFrameMatCol(frame);
+            (*reinterpret_cast<MuObject**>(reinterpret_cast<char*>(m_objs) + off))->setFrameMatCol(frame);
         }
     }
 }

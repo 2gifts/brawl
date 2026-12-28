@@ -67,7 +67,7 @@ int fn_803E5F58(PF_STR* p_path, PF_STR* p_dir_path, PF_STR* p_filename, u32 wild
 
     switch (err) { case 0: break; default: return err; }
 
-    if (token.p_head != NULL && (u16)fn_803D68B8(&token) == 0) {
+    if (token.p_head == NULL || (u16)fn_803D68B8(&token) == 0) {
         return 2;
     }
 
@@ -75,7 +75,7 @@ int fn_803E5F58(PF_STR* p_path, PF_STR* p_dir_path, PF_STR* p_filename, u32 wild
         return 2;
     }
 
-    token_prev = token;
+    { f64 d1; f64 d0; d0 = ((f64*)&token)[0]; d1 = ((f64*)&token)[1]; ((f64*)&token_prev)[0] = d0; ((f64*)&token_prev)[1] = d1; }
 
     while (1) {
         if (PFSTR_StrNCmp(&token, &lbl_8059FEE4, 2, 0, 1) == 0) {
@@ -100,7 +100,7 @@ int fn_803E5F58(PF_STR* p_path, PF_STR* p_dir_path, PF_STR* p_filename, u32 wild
 
         p_tail_prev = (s8*)token_prev.p_tail;
         p = p_tail_prev;
-        token_prev = token;
+        { f64 d1; f64 d0; d0 = ((f64*)&token)[0]; d1 = ((f64*)&token)[1]; ((f64*)&token_prev)[0] = d0; ((f64*)&token_prev)[1] = d1; }
     }
 
     p_dir_path->p_head = p_path->p_head;
