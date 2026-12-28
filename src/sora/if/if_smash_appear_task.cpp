@@ -18,8 +18,6 @@
 
 // nw4r::g3d::ScnGroup::Construct(allocator, size, capacity)
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
-// HYPOTHESIS: a GameGlobal query that selects the full-size message layout (map name missing).
-extern "C" int fn_8004D9E8(GameGlobal* global);
 // MuMsg::endPrint is not in the BrawlHeaders MuMsg.
 // HYPOTHESIS: the original passes a message index (0) to endPrint.
 extern "C" void endPrint__5MuMsgFv(MuMsg* msg, u32 msgIndex);
@@ -46,6 +44,9 @@ static inline void* getArchivePublicAddress(gfArchive* archive, int fileIndex, c
     }
     return NULL;
 }
+
+static char nameFormat[] = "%s";
+static char numberedFormat[] = "%s_%02d";
 
 IfSmashAppearTask::IfSmashAppearTask(const char* name, gfArchive* archive, bool delayPrint, s32 drawPriority)
     : gfTask(name, Category_Info, 0xE, 6, true), m_archive(archive) {
@@ -79,8 +80,10 @@ IfSmashAppearTask::IfSmashAppearTask(const char* name, gfArchive* archive, bool 
     m_fontType = 4;
 }
 
-// MATCH-ONLY: inline, so the subclass destructors expand the base destructor as the original does.
-inline IfSmashAppearTask::~IfSmashAppearTask() {
+// BYTES: emit the base destructor here and expand it into each derived destructor.
+#pragma push
+#pragma inline_max_auto_size(256)
+IfSmashAppearTask::~IfSmashAppearTask() {
     if (m_scnGroup != NULL) {
         destroyModel();
         m_scnGroup->Destroy();
@@ -94,6 +97,7 @@ inline IfSmashAppearTask::~IfSmashAppearTask() {
         }
     }
 }
+#pragma pop
 
 void IfSmashAppearTask::createModel(ModelData* data, s32 count) {
     if (m_archive == NULL || data == NULL || count <= 0) {
@@ -126,6 +130,86 @@ void IfSmashAppearTask::createModel(ModelData* data, s32 count) {
 }
 
 // Destroys the message window and the models of createModel (map name, sora main.dol).
+
+// TODO: clean up, give variables real names
+namespace jj_800F5084 {
+typedef unsigned char u8;
+typedef unsigned int u32;
+
+struct Entry {
+    int id;
+    int unk4;
+    float x, y, w, h;
+    u8 color; char pad[3];
+    float hs, ws1, ws2;
+    int align;
+    int unk2c;
+};
+
+struct MsgObj { char pad[8]; void* unk8; };
+
+extern "C" {
+MsgObj* create__5MuMsgFUlQ25Heaps8HeapTypeUl(u32, u32, u32);
+void allocMsgBuf__5MuMsgFUlUl(MsgObj*, u32, u32);
+void setMsgData__5MuMsgFPv(MsgObj*, void*);
+void attachMuObject__5MuMsgFUlP8MuObjectPCcfffff(MsgObj*, int, void*, int, float, float, float, float, float);
+void setBufField34__7MessageFii(void*, int, int);
+void setAlignMode__5MuMsgFUlQ25MuMsg9AlignMode(MsgObj*, int, int);
+void setVerticalMode__5MuMsgFUlb(MsgObj*, int, int);
+void setHScale__5MuMsgFUlf(MsgObj*, int, float);
+void getHScale__5MuMsgFUlf(MsgObj*, int, float);
+void setFontColor__5MuMsgFUlUcUcUcUc(MsgObj*, int, u8, u8, u8, u8);
+void setEdgeEnable__5MuMsgFUlb(MsgObj*, int, int);
+void setEdge__5MuMsgFUlUcUcUcf(MsgObj*, int, u8, u8, u8, float);
+void setFontType__5MuMsgFUlUl(MsgObj*, int, int);
+void getWScale__5MuMsgFUlf(MsgObj*, int, float);
+void setFontWidthModeProportional__5MuMsgFUl(MsgObj*, int);
+void setWScale__5MuMsgFUlf(MsgObj*, int, float);
+}
+
+struct Self {
+    char pad[0x9c];
+    struct { void* p; int q; } items[(0xe8 - 0x9c) / 8];
+    char pad2[0xe8 - 0x9c - ((0xe8 - 0x9c) / 8) * 8];
+    MsgObj* msg;
+    char pad3[0x424 - 0xec];
+    int unk424;
+};
+
+extern "C" void fn_800F5084(Self* self, void* data, Entry* e) {
+    self->msg = create__5MuMsgFUlQ25Heaps8HeapTypeUl(8, 0xf, 0xf);
+    allocMsgBuf__5MuMsgFUlUl(self->msg, 0x200, 1);
+    setMsgData__5MuMsgFPv(self->msg, data);
+    for (int i = 0; ; e++, i++) {
+        if (e->id == -1) break;
+        attachMuObject__5MuMsgFUlP8MuObjectPCcfffff(self->msg, i, self->items[e->id].p, e->unk4, e->x, e->y,
+                    e->x + e->w, e->y + e->h, 0.0625f);
+        setBufField34__7MessageFii(self->msg->unk8, i, 7);
+        setAlignMode__5MuMsgFUlQ25MuMsg9AlignMode(self->msg, i, e->align);
+        setVerticalMode__5MuMsgFUlb(self->msg, i, e->unk2c);
+        setHScale__5MuMsgFUlf(self->msg, i, e->hs);
+        getHScale__5MuMsgFUlf(self->msg, i, e->hs);
+        switch (e->color) {
+        case 1:
+            setFontColor__5MuMsgFUlUcUcUcUc(self->msg, i, 0xff, 0xff, 0xff, 0xff);
+            setEdgeEnable__5MuMsgFUlb(self->msg, i, 1);
+            setEdge__5MuMsgFUlUcUcUcf(self->msg, i, 0, 0, 0, 3.0f);
+            break;
+        case 2:
+            setFontColor__5MuMsgFUlUcUcUcUc(self->msg, i, 0x80, 0x80, 0x80, 0xff);
+            break;
+        case 3:
+            setFontColor__5MuMsgFUlUcUcUcUc(self->msg, i, 0xff, 0xff, 0xff, 0xff);
+            break;
+        }
+        setFontType__5MuMsgFUlUl(self->msg, i, self->unk424);
+        getWScale__5MuMsgFUlf(self->msg, i, e->ws1);
+        setFontWidthModeProportional__5MuMsgFUl(self->msg, i);
+        setWScale__5MuMsgFUlf(self->msg, i, e->ws2);
+    }
+}
+}
+
 void IfSmashAppearTask::destroyModel() {
     for (int j = 0; j < 1; j++) {
         if ((&unkE4)[j] != NULL) {
@@ -260,7 +344,7 @@ void IfSmashAppearTask::setMessage(s32 msgIndex, s32 face, s32 openFrames, s32 c
         waitFrames = unk100;
     }
     unkFC = waitFrames;
-    if (fn_8004D9E8(g_GameGlobal) == 0) {
+    if (g_GameGlobal->isLanguageJp() == 0) {
         openFrames *= 0.5f;
         closeFrames *= 0.5f;
     }
@@ -371,7 +455,7 @@ float IfSmashAppearTask::getRate() {
 
 void IfSmashAppearTask::onOpen() {
     char name[0x40];
-    sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), 1);
+    sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), 1);
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(false);
     m_objects[0].m_object->m_modelAnim->setUpdateRate(getRate());
@@ -379,7 +463,7 @@ void IfSmashAppearTask::onOpen() {
 
 void IfSmashAppearTask::onClose() {
     char name[0x40];
-    sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), 3);
+    sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), 3);
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(false);
     m_objects[0].m_object->m_modelAnim->setUpdateRate(getRate());
@@ -387,7 +471,7 @@ void IfSmashAppearTask::onClose() {
 
 void IfSmashAppearTask::onLoop() {
     char name[0x40];
-    sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), 2);
+    sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), 2);
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(true);
     m_objects[0].m_object->m_modelAnim->setUpdateRate(getRate());
@@ -403,6 +487,55 @@ int IfSmashAppearTask::onEndMessage() {
 
 void IfSmashAppearTask::onDead() {
     stop(0);
+}
+
+bool IfSmashAppearTask::setScript(ScriptStep* script, s32 id) {
+    if (script == NULL) {
+        return false;
+    }
+    m_stepCount = 0;
+    unk408 = -1;
+    unk410 = 0.0f;
+    unk40C = -1.0f;
+    u32 soundGroup = -1;
+    int conversation = 0;
+    for (;; script++) {
+        if (script->m_msgIndex == -2) {
+            break;
+        }
+        if (script->m_msgIndex == -1) {
+            if (id == conversation) {
+                if (soundGroup != 0xFFFFFFFF && m_sndGroupId == 0xFFFFFFFF) {
+                    m_sndGroupId = soundGroup;
+                    unk420 = 0.0f;
+                    if (m_sndGroup < 0) {
+                        bool loading = !g_sndSystem->isFinishLoad1(soundGroup);
+                        if (!loading && !g_sndSystem->isSoundGroupLoaded((SndGroupID)m_sndGroupId)) {
+                            m_sndGroup = g_sndSystem->loadSoundGroup((SndGroupID)m_sndGroupId, 1, true);
+                            if (m_sndGroup >= 0) {
+                                unk420 = 60.0f;
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+            conversation++;
+        } else if (conversation == id) {
+            if (script->m_msgIndex == -3) {
+                soundGroup = script->m_se;
+            } else if (script->m_msgIndex == -4) {
+                unk40C = 60.0f + script->m_face;
+            } else {
+                if (m_stepCount >= sizeof(m_steps) / sizeof(m_steps[0])) {
+                    return false;
+                }
+                m_steps[m_stepCount] = *script;
+                m_stepCount++;
+            }
+        }
+    }
+    return false;
 }
 
 // HYPOTHESIS: the start counters of the conversation scripts of each task (.sbss of this unit).
@@ -436,7 +569,7 @@ IfFoxSmashAppearTask::IfFoxSmashAppearTask(gfArchive* archive)
     float wScale = 52.0f;
     float offset = 0.0f;
     int file = 0;
-    if (fn_8004D9E8(g_GameGlobal) == 0) {
+    if (g_GameGlobal->isLanguageJp() == 0) {
         file = 1;
         wScale *= 0.8f * 0.8f;
         offset += -1.5f;
@@ -488,7 +621,7 @@ void IfFoxSmashAppearTask::processDefault() {
 
 void IfFoxSmashAppearTask::onClose() {
     char name[0x40];
-    sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), 3);
+    sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), 3);
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(false);
     m_objects[0].m_object->m_modelAnim->setUpdateRate(getRate());
@@ -511,7 +644,7 @@ void IfFoxSmashAppearTask::onChangeFace(s32 face) {
         m_objects[index].m_isInGroup = true;
     }
     char name[0x40];
-    sprintf(name, "%s", ResMdl_GetName(m_objects[index].m_object->m_resMdl));
+    sprintf(name, nameFormat, ResMdl_GetName(m_objects[index].m_object->m_resMdl));
     m_objects[index].m_object->changeAnimN(name);
     m_objects[index].m_object->m_modelAnim->setLoop(true);
     m_objects[index].m_object->m_modelAnim->setUpdateRate(getRate());
@@ -535,7 +668,7 @@ IfDxFoxSmashAppearTask::IfDxFoxSmashAppearTask(gfArchive* archive)
     float hScale = 2.3f;
     float wScale = 70.0f;
     int file = 0;
-    if (fn_8004D9E8(g_GameGlobal) == 0) {
+    if (g_GameGlobal->isLanguageJp() == 0) {
         file = 1;
         hScale = 2.1f * 0.9f;
         wScale *= 0.9f;
@@ -663,7 +796,7 @@ IfSnakeSmashAppearTask::IfSnakeSmashAppearTask(gfArchive* archive)
     float hScale = 1.4f;
     float wScale = 48.0f;
     int file = 0x3F0;
-    if (fn_8004D9E8(g_GameGlobal) == 0) {
+    if (g_GameGlobal->isLanguageJp() == 0) {
         file = 0x3F1;
         hScale = 1.25f;
     }
@@ -749,9 +882,9 @@ void IfSnakeSmashAppearTask::onOpen() {
     }
     char name[0x40];
     if (base + 1 == 0) {
-        sprintf(name, "%s", ResMdl_GetName(m_objects[0].m_object->m_resMdl));
+        sprintf(name, nameFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl));
     } else {
-        sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), base + 1);
+        sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), base + 1);
     }
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(false);
@@ -777,9 +910,9 @@ void IfSnakeSmashAppearTask::onClose() {
     }
     char name[0x40];
     if (base + 3 == 0) {
-        sprintf(name, "%s", ResMdl_GetName(m_objects[0].m_object->m_resMdl));
+        sprintf(name, nameFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl));
     } else {
-        sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), base + 3);
+        sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), base + 3);
     }
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(false);
@@ -805,89 +938,13 @@ void IfSnakeSmashAppearTask::onLoop() {
     }
     char name[0x40];
     if (base + 2 == 0) {
-        sprintf(name, "%s", ResMdl_GetName(m_objects[0].m_object->m_resMdl));
+        sprintf(name, nameFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl));
     } else {
-        sprintf(name, "%s_%02d", ResMdl_GetName(m_objects[0].m_object->m_resMdl), base + 2);
+        sprintf(name, numberedFormat, ResMdl_GetName(m_objects[0].m_object->m_resMdl), base + 2);
     }
     m_objects[0].m_object->changeAnimN(name);
     m_objects[0].m_object->m_modelAnim->setLoop(true);
     m_objects[0].m_object->m_modelAnim->setUpdateRate(getRate());
-}
-
-void IfSnakeSmashAppearTask::onDead() {
-    m_isDead = true;
-    m_face = -1;
-    ScriptStep* script = (ScriptStep*)getArchivePublicAddress(m_archive, 0x3EF, "scripts");
-    s32 id = -1;
-    switch (m_talker) {
-        case 0:
-            id = 0xD;
-            break;
-        case 1:
-            id = 0x26;
-            break;
-        case 2:
-            id = 0x1A;
-            break;
-        case 3:
-            id = 0x28;
-            break;
-    }
-    if (id >= 0) {
-        setScript(script, id);
-        m_state = 3;
-        m_stateFrame = 0;
-        onLoop();
-    }
-}
-
-bool IfSmashAppearTask::setScript(ScriptStep* script, s32 id) {
-    if (script == NULL) {
-        return false;
-    }
-    m_stepCount = 0;
-    unk408 = -1;
-    unk410 = 0.0f;
-    unk40C = -1.0f;
-    u32 soundGroup = -1;
-    int conversation = 0;
-    for (;; script++) {
-        if (script->m_msgIndex == -2) {
-            break;
-        }
-        if (script->m_msgIndex == -1) {
-            if (id == conversation) {
-                if (soundGroup != 0xFFFFFFFF && m_sndGroupId == 0xFFFFFFFF) {
-                    m_sndGroupId = soundGroup;
-                    unk420 = 0.0f;
-                    if (m_sndGroup < 0) {
-                        bool loading = !g_sndSystem->isFinishLoad1(soundGroup);
-                        if (!loading && !g_sndSystem->isSoundGroupLoaded((SndGroupID)m_sndGroupId)) {
-                            m_sndGroup = g_sndSystem->loadSoundGroup((SndGroupID)m_sndGroupId, 1, true);
-                            if (m_sndGroup >= 0) {
-                                unk420 = 60.0f;
-                            }
-                        }
-                    }
-                }
-                return true;
-            }
-            conversation++;
-        } else if (conversation == id) {
-            if (script->m_msgIndex == -3) {
-                soundGroup = script->m_se;
-            } else if (script->m_msgIndex == -4) {
-                unk40C = 60.0f + script->m_face;
-            } else {
-                if (m_stepCount >= sizeof(m_steps) / sizeof(m_steps[0])) {
-                    return false;
-                }
-                m_steps[m_stepCount] = *script;
-                m_stepCount++;
-            }
-        }
-    }
-    return false;
 }
 
 // TODO: clean up, give variables real names
@@ -969,9 +1026,7 @@ public:
 };
 
 extern "C" {
-extern char lbl_8059E3E0[3];
-extern char lbl_8059E3E8[8];
-void setLoop__16gfModelAnimationFd(gfModelAnimation*, bool);
+void setLoop__16gfModelAnimationFb(gfModelAnimation*, bool);
 }
 
 inline void unbindEntry(gfTask* self, Entry* e) {
@@ -999,7 +1054,7 @@ inline void playAnim(gfTask* self, Entry* e, int sel) {
             name = (char*)inner + inner->off;
         else
             name = 0;
-        sprintf(buf, lbl_8059E3E0, name);
+        sprintf(buf, nameFormat, name);
     } else {
         Inner* inner = *(Inner**)&e->mu->m_resMdl;
         char* name;
@@ -1007,16 +1062,16 @@ inline void playAnim(gfTask* self, Entry* e, int sel) {
             name = (char*)inner + inner->off;
         else
             name = 0;
-        sprintf(buf, lbl_8059E3E8, name, suffix);
+        sprintf(buf, numberedFormat, name, suffix);
     }
     e->mu->changeAnimN(buf);
-    setLoop__16gfModelAnimationFd(e->mu->m_modelAnim, true);
+    setLoop__16gfModelAnimationFb(e->mu->m_modelAnim, true);
     float rate = self->fn_800F5CBC();
     e->mu->m_modelAnim->setUpdateRate(rate);
 }
 
 // TODO: clean up, give variables real names
-extern "C" void fn_800F7880(gfTask* self, int index) {
+extern "C" void onChangeFace__22IfSnakeSmashAppearTaskFl(gfTask* self, s32 index) {
     for (int i = 0; i < 9; i++) {
         if (i != 0)
             unbindEntry(self, &self->entries[i]);
@@ -1042,85 +1097,31 @@ extern "C" void fn_800F7880(gfTask* self, int index) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800F5084 {
-typedef unsigned char u8;
-typedef unsigned int u32;
-
-struct Entry {
-    int id;
-    int unk4;
-    float x, y, w, h;
-    u8 color; char pad[3];
-    float hs, ws1, ws2;
-    int align;
-    int unk2c;
-};
-
-struct MsgObj { char pad[8]; void* unk8; };
-
-extern "C" {
-MsgObj* create__5MuMsgFUlQ25Heaps8HeapTypeUl(u32, u32, u32);
-void allocMsgBuf__5MuMsgFUlUl(MsgObj*, u32, u32);
-void setMsgData__5MuMsgFPv(MsgObj*, void*);
-void attachMuObject__5MuMsgFUlP8MuObjectPCcfffff(MsgObj*, int, void*, int, float, float, float, float, float);
-void setBufField34__7MessageFii(void*, int, int);
-void setAlignMode__5MuMsgFUlQ25MuMsg9AlignMode(MsgObj*, int, int);
-void setVerticalMode__5MuMsgFUlb(MsgObj*, int, int);
-void setHScale__5MuMsgFUlf(MsgObj*, int, float);
-void getHScale__5MuMsgFUlf(MsgObj*, int, float);
-void setFontColor__5MuMsgFUlUcUcUcUc(MsgObj*, int, u8, u8, u8, u8);
-void FUN_800b9448__5MuMsgFUlb(MsgObj*, int, int);
-void FUN_800b9460__5MuMsgFUlUcUcUcf(MsgObj*, int, u8, u8, u8, float);
-void setFontType__5MuMsgFUlUl(MsgObj*, int, int);
-void getWScale__5MuMsgFUlf(MsgObj*, int, float);
-void setFontWidthModeProportional__5MuMsgFUl(MsgObj*, int);
-void setWScale__5MuMsgFUlf(MsgObj*, int, float);
-extern float lbl_805A2618;
-extern float lbl_805A261C;
-}
-
-struct Self {
-    char pad[0x9c];
-    struct { void* p; int q; } items[(0xe8 - 0x9c) / 8];
-    char pad2[0xe8 - 0x9c - ((0xe8 - 0x9c) / 8) * 8];
-    MsgObj* msg;
-    char pad3[0x424 - 0xec];
-    int unk424;
-};
-
-extern "C" void fn_800F5084(Self* self, void* data, Entry* e) {
-    self->msg = create__5MuMsgFUlQ25Heaps8HeapTypeUl(8, 0xf, 0xf);
-    allocMsgBuf__5MuMsgFUlUl(self->msg, 0x200, 1);
-    setMsgData__5MuMsgFPv(self->msg, data);
-    for (int i = 0; ; e++, i++) {
-        if (e->id == -1) break;
-        attachMuObject__5MuMsgFUlP8MuObjectPCcfffff(self->msg, i, self->items[e->id].p, e->unk4, e->x, e->y,
-                    e->x + e->w, e->y + e->h, lbl_805A2618);
-        setBufField34__7MessageFii(self->msg->unk8, i, 7);
-        setAlignMode__5MuMsgFUlQ25MuMsg9AlignMode(self->msg, i, e->align);
-        setVerticalMode__5MuMsgFUlb(self->msg, i, e->unk2c);
-        setHScale__5MuMsgFUlf(self->msg, i, e->hs);
-        getHScale__5MuMsgFUlf(self->msg, i, e->hs);
-        switch (e->color) {
+void IfSnakeSmashAppearTask::onDead() {
+    m_isDead = true;
+    m_face = -1;
+    ScriptStep* script = (ScriptStep*)getArchivePublicAddress(m_archive, 0x3EF, "scripts");
+    s32 id = -1;
+    switch (m_talker) {
+        case 0:
+            id = 0xD;
+            break;
         case 1:
-            setFontColor__5MuMsgFUlUcUcUcUc(self->msg, i, 0xff, 0xff, 0xff, 0xff);
-            FUN_800b9448__5MuMsgFUlb(self->msg, i, 1);
-            FUN_800b9460__5MuMsgFUlUcUcUcf(self->msg, i, 0, 0, 0, lbl_805A261C);
+            id = 0x26;
             break;
         case 2:
-            setFontColor__5MuMsgFUlUcUcUcUc(self->msg, i, 0x80, 0x80, 0x80, 0xff);
+            id = 0x1A;
             break;
         case 3:
-            setFontColor__5MuMsgFUlUcUcUcUc(self->msg, i, 0xff, 0xff, 0xff, 0xff);
+            id = 0x28;
             break;
-        }
-        setFontType__5MuMsgFUlUl(self->msg, i, self->unk424);
-        getWScale__5MuMsgFUlf(self->msg, i, e->ws1);
-        setFontWidthModeProportional__5MuMsgFUl(self->msg, i);
-        setWScale__5MuMsgFUlf(self->msg, i, e->ws2);
     }
-}
+    if (id >= 0) {
+        setScript(script, id);
+        m_state = 3;
+        m_stateFrame = 0;
+        onLoop();
+    }
 }
 
 bool IfSmashAppearTask::isPlaying() {

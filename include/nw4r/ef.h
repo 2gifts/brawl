@@ -235,6 +235,12 @@ public:
     u32 GetNumFreeObject() const { return ut::List_GetSize(&mFreeList); }
 };
 
+// BYTES: instantiate the four pool types before MemoryManager so their vtables follow its own.
+static_assert(sizeof(MemoryManagerTmp<Effect>) == 0x24, "MemoryManagerTmp<Effect> size");
+static_assert(sizeof(MemoryManagerTmp<Emitter>) == 0x24, "MemoryManagerTmp<Emitter> size");
+static_assert(sizeof(MemoryManagerTmp<ParticleManager>) == 0x24, "MemoryManagerTmp<ParticleManager> size");
+static_assert(sizeof(MemoryManagerTmp<Particle>) == 0x24, "MemoryManagerTmp<Particle> size");
+
 // HYPOTHESIS: member names from the Wii Sports decompilation (ogws ef_memorymanagerimpl.h).
 class MemoryManager : public MemoryManagerBase {
 public:

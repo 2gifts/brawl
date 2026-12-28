@@ -10,15 +10,15 @@ struct soTurnData {
 class soTurnModule {
 public:
     virtual ~soTurnModule();
-    virtual void activate();
-    virtual void set(const soTurnData* data, bool changeLr, bool isExtern, float lr);
-    virtual void end();
-    virtual void update(bool active);
+    virtual void activate() = 0;
+    virtual void set(const soTurnData* data, bool changeLr, bool isExtern, float lr) = 0;
+    virtual void end() = 0;
+    virtual void update(bool active) = 0;
     // HYPOTHESIS: the reflector status asks whether a turn is already running before it starts another one.
-    virtual bool isTurn();
-    virtual bool isExtern();
-    virtual float getRY();
-    virtual float getRYLr();
-    virtual unsigned int getEndFrame();
-    virtual void setOmitIntermediate(bool omit);
+    virtual bool isTurn() = 0;
+    virtual bool isExtern() = 0;
+    virtual float getRY() = 0;
+    virtual float getRYLr() = 0;
+    virtual unsigned int getEndFrame() = 0;
+    virtual void setOmitIntermediate(bool omit) = 0;
 };

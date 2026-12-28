@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX
 #include <st_mariopast/gr_mariopast.h>
 
 grMarioPast::grMarioPast(const char* taskName) : grYakumono(taskName) {

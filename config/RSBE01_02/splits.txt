@@ -969,7 +969,7 @@ sora/if/if_snap_save.cpp:
 sora/if/if_smash_appear_task.cpp:
 	.text       start:0x800F4C34 end:0x800F7CCC
 	.rodata     start:0x80408D88 end:0x804090A8
-	.data       start:0x8045B970 end:0x8045BE88
+	.data       start:0x8045B970 end:0x8045BEA8
 	.sdata      start:0x8059E3E0 end:0x8059E468
 	.sbss       start:0x805A02E8 end:0x805A02F8
 	.sdata2     start:0x805A2610 end:0x805A2678

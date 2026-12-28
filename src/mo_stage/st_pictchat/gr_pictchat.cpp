@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX
 #include <memory.h>
 #include <stdio.h>
 #include <mt/mt_prng.h>

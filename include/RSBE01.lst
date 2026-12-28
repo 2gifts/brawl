@@ -1231,6 +1231,7 @@ CC008000:WGPIPE
 8005B46C:__dt__Q34nw4r2ut21LinkList<8efEffect,0>Fv
 8005B4C4:__dt__9efManagerFv
 8005B584:processBegin__9efManagerFv
+8005B6F0:processEffect__9efManagerFv
 8005B830:renderPre__9efManagerFv
 8005B834:processDebug__9efManagerFv
 8005BB58:addEffect__9efManagerFP8efEffect
@@ -1264,6 +1265,7 @@ CC008000:WGPIPE
 8005C534:__dt__Q34nw4r2ef13MemoryManagerFv
 8005C574:__sinit_\ef_manager_cpp
 8005C5B0:__dt__20efPostRenderCallbackFv
+8005C5F0:userProc__20efPostRenderCallbackFv
 8005C634:setSlowParam__10efParticleFPvPvPvPv
 8005C650:create__10efParticleFPCcUc
 8005C6A4:__ct__10efParticleFPCcUc
@@ -2784,6 +2786,7 @@ CC008000:WGPIPE
 800F7538:onOpen__22IfSnakeSmashAppearTaskFv
 800F7650:onClose__22IfSnakeSmashAppearTaskFv
 800F7768:onLoop__22IfSnakeSmashAppearTaskFv
+800F7880:onChangeFace__22IfSnakeSmashAppearTaskFl
 800F7B6C:onDead__22IfSnakeSmashAppearTaskFv
 800F7CAC:isPlaying__17IfSmashAppearTaskFv
 800F7D30:__ct__16IfRewardListTaskFPCQ216IfRewardListTask5ParamQ25Heaps8HeapTypeQ25Heaps8HeapType
@@ -12500,6 +12503,11 @@ CC008000:WGPIPE
 8042E980:__vt__8efEffect
 8042E9C0:__vt__9efManager
 8042EA40:__vt__Q34nw4r2ef13MemoryManager
+8042EACC:__vt__Q34nw4r2ef37MemoryManagerTmp<Q34nw4r2ef8Particle>
+8042EB08:__vt__Q34nw4r2ef45MemoryManagerTmp<Q34nw4r2ef15ParticleManager>
+8042EB4C:__vt__Q34nw4r2ef36MemoryManagerTmp<Q34nw4r2ef7Emitter>
+8042EB88:__vt__Q34nw4r2ef35MemoryManagerTmp<Q34nw4r2ef6Effect>
+8042EBE0:__vt__20efPostRenderCallback
 8042EC30:__vt__10efParticle
 80453E40:__vt__16ecScnObjCallback
 804540E0:__vt__16msScnObjCallback
@@ -12538,6 +12546,10 @@ CC008000:WGPIPE
 8045B4B8:__vt__Q27utility8AutoFile
 8045B500:__vt__Q27utility6Loader
 8045B824:__vt__7IfPhoto
+8045BB98:__vt__22IfSnakeSmashAppearTask
+8045BC60:__vt__22IfDxFoxSmashAppearTask
+8045BD28:__vt__20IfFoxSmashAppearTask
+8045BDF0:__vt__17IfSmashAppearTask
 8045BFC8:__vt__16IfRewardListTask
 8045C4BC:__vt__Q27utility11AutoResFile
 8045C678:TaskName__12ifWifiprTask
@@ -13020,6 +13032,14 @@ CC008000:WGPIPE
 8059CE48:s_heap
 8059CE50:__RTTI__9gmSysSave
 8059CE58:__RTTI__13gmSysSaveTask
+8059CE68:__RTTI__9efManager
+8059CE70:__RTTI__Q34nw4r2ef13MemoryManager
+8059CE78:__RTTI__Q34nw4r2ef37MemoryManagerTmp<Q34nw4r2ef8Particle>
+8059CE80:__RTTI__Q34nw4r2ef45MemoryManagerTmp<Q34nw4r2ef15ParticleManager>
+8059CE88:__RTTI__Q34nw4r2ef36MemoryManagerTmp<Q34nw4r2ef7Emitter>
+8059CE90:__RTTI__Q34nw4r2ef35MemoryManagerTmp<Q34nw4r2ef6Effect>
+8059CE98:__RTTI__Q34nw4r2ef17MemoryManagerBase
+8059CEA0:__RTTI__20efPostRenderCallback
 8059DB58:mFormatBufferSize__Q22ms17TextWriterBase<c>
 8059DB60:__RTTI__8msTexObj
 8059DB68:__RTTI__9sndSystem
@@ -13042,6 +13062,10 @@ CC008000:WGPIPE
 8059E328:__RTTI__Q37utility27AutoList<Q27utility6Loader>4Node
 8059E330:__RTTI__Q37utility23List<Q27utility6Loader>4Node
 8059E3B8:__RTTI__7IfPhoto
+8059E448:__RTTI__22IfSnakeSmashAppearTask
+8059E450:__RTTI__22IfDxFoxSmashAppearTask
+8059E458:__RTTI__20IfFoxSmashAppearTask
+8059E460:__RTTI__17IfSmashAppearTask
 8059E478:__RTTI__16IfRewardListTask
 8059E4E8:__RTTI__12ifWifiprTask
 8059E5F0:__RTTI__9ifAdvTask
@@ -19175,6 +19199,7 @@ CC008000:WGPIPE
 27,1,68F4C:notifyEventAnimCmd__17soShakeModuleImplFP9acAnimCmdP16soModuleAccesserl
 27,1,693F4:__ct__16soTurnModuleImplFP16soModuleAccesser
 27,1,69604:__dt__12soTurnModuleFv
+27,1,69644:__dt__39soEventPresenter<19soTurnEventObserver>Fv
 27,1,69684:__dt__16soTurnModuleImplFv
 27,1,69748:activate__16soTurnModuleImplFv
 27,1,69758:set__16soTurnModuleImplFPC10soTurnDatabbf
@@ -40335,7 +40360,10 @@ CC008000:WGPIPE
 27,5,7940:__vt__17soShakeModuleImpl
 27,5,79C0:__RTTI__17soShakeModuleImpl
 27,5,7A08:__RTTI__41soEventUnitWrapper<19soTurnEventObserver>
+27,5,7A10:__vt__16soTurnModuleImpl
 27,5,7AA8:__RTTI__16soTurnModuleImpl
+27,5,7AB0:__vt__39soEventPresenter<19soTurnEventObserver>
+27,5,7AE8:__RTTI__39soEventPresenter<19soTurnEventObserver>
 27,5,7AF0:__vt__12soTurnModule
 27,5,7B38:__RTTI__12soTurnModule
 27,5,7B98:__RTTI__20soLinkEventPresenter
@@ -46222,6 +46250,10 @@ CC008000:WGPIPE
 40,5,D268:__vt__41soArrayVector<21soCollisionAttackPart,13>
 40,5,D358:__RTTI__41soArrayVector<21soCollisionAttackPart,13>
 40,5,F160:__RTTI__27grAdventureAttackSwitchOnce
+40,5,101D0:__vt__125ykNormal<38soCollisionAttackModuleBuildConfigNull,72soCollisionHitModuleBuildConfig<1,1,1,24soCollisionHitModuleImpl,1023,1>>
+40,5,103B0:__RTTI__125ykNormal<38soCollisionAttackModuleBuildConfigNull,72soCollisionHitModuleBuildConfig<1,1,1,24soCollisionHitModuleImpl,1023,1>>
+40,5,103B8:__vt__23grAdventureEnemyCreator
+40,5,105C0:__RTTI__23grAdventureEnemyCreator
 40,5,11D98:__vt__21grAdventureElasticity
 40,5,11F40:__RTTI__21grAdventureElasticity
 40,5,11F70:__vt__17grAdventureTikuwa

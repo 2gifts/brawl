@@ -39,9 +39,12 @@ static inline stMarioPastCameraFlags* mpCameraFlagBits() {
     return reinterpret_cast<stMarioPastCameraFlags*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
 }
 
+// BYTES: the class info inlines creation, but the standalone factory is also present.
+#pragma force_active on
 stMarioPast* stMarioPast::create() {
     return new (Heaps::StageInstance) stMarioPast;
 }
+#pragma force_active reset
 
 stMarioPast::stMarioPast() : stMelee("stMarioPast", Stages::MarioPast) {
     m_frame = 0.0f;
@@ -113,8 +116,8 @@ void stMarioPast::createObj() {
         createObjBgLocator(0);
         createObjBg(1);
         createCollision(m_fileData, 2, NULL);
-        createObjLift(2);
-        createObjBlockPos(3);
+        createObjBlockPos(2);
+        createObjLift(3);
         initCameraParam();
 
         void* posData = m_fileData->getData(Data_Type_Model, 100, 0xFFFE);
@@ -700,14 +703,6 @@ GXColor stMarioPast::getFinalTechniqColor() {
     return *reinterpret_cast<GXColor*>(&packed);
 }
 
-bool stMarioPast::isBamperVector() {
+inline bool stMarioPast::isBamperVector() {
     return true;
 }
-
-// TODO: clean up, give variables real names
-namespace jj_1F20 {
-extern "C" void setMdlIndex__6GroundFi(void* self, u16 value) {
-    *reinterpret_cast<u16*>(reinterpret_cast<u8*>(self) + 0x5c) = value;
-}
-}
-
