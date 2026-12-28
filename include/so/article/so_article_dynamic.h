@@ -5,10 +5,10 @@
 #include <so/so_array.h>
 #include <types.h>
 
-// HYPOTHESIS: one generated batch of articles (a wnClassInfoImpl-style pool unit): an id plus up to 24 article slots.
+// HYPOTHESIS: one generated batch of articles (a wnClassInfoImpl-style pool unit): an id plus up to 20 article slots.
 class soArticleDynamicUnit {
     s32 m_id;
-    soArrayVector<soArticle*, 24> m_articles;
+    soArrayVector<soArticle*, 20> m_articles;
 
 public:
     soArticleDynamicUnit(s32 id) __attribute__((never_inline));

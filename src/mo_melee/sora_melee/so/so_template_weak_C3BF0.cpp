@@ -1,3 +1,4 @@
+#define SO_ARRAY_VECTOR_NATIVE 1
 #include <revolution/OS/OSError.h>
 #include <so/article/so_article_dynamic.h>
 #include <types.h>

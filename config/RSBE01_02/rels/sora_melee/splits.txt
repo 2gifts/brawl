@@ -927,16 +927,9 @@ mo_melee/sora_melee/so/so_template_weak_C3418.cpp:
 	.bss        start:0x00002C00 end:0x00002C1C
 
 mo_melee/sora_melee/so/so_template_weak_C3BF0.cpp:
-	.text       start:0x000C3C00 end:0x000C4434
-
-mo_melee/sora_melee/so/so_array_vector_destructor_soArticle_20.cpp:
-	.text       start:0x000C4434 end:0x000C4474
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soArticle_20.cpp:
-	.text       start:0x000C4474 end:0x000C453C
-
-mo_melee/sora_melee/so/so_array_vector_thunks_P9soArticle_20.cpp:
-	.text       start:0x000C453C end:0x000C4564
+	.text       start:0x000C3C00 end:0x000C4564
+	.data       start:0x00017E20 end:0x00017F40
+	.bss        start:0x00002C20 end:0x00002C30
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soInstanceUnitFullProperty_ptr_soLogEventObserver_1.cpp:
 	.text       start:0x000C4628 end:0x000C4690
