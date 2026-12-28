@@ -134,9 +134,9 @@ extern "C" {
 void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 }
 
-// HYPOTHESIS: a global of another sora_enemy unit (bss 0x1C8, not split yet); the shoot / addParts anim cmds only run
-// while it is set.
-extern void* lbl_41_bss_1C8;
+// The weapon manager singleton (em_weapon_manager); the shoot / addParts anim cmds only run while it exists.
+class emWeaponManager;
+extern emWeaponManager* g_emWeaponManager;
 
 // HYPOTHESIS: the node the enemy's center is taken from (getCenterPos reads its global position).
 static const u32 ValueInt_CenterNodeId = 0x59e6;
@@ -1781,7 +1781,7 @@ bool Enemy::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser
         if (argNum == 3) {
             arg2 = getCmdArg(args, 2).getIntData();
         }
-        if (lbl_41_bss_1C8 != NULL) {
+        if (g_emWeaponManager != NULL) {
             shoot(arg1, shotId, arg2);
         }
         return true;
@@ -1850,7 +1850,7 @@ bool Enemy::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser
         if (argNum == 2) {
             arg1 = getCmdArg(args, 1).getIntData();
         }
-        if (lbl_41_bss_1C8 != NULL) {
+        if (g_emWeaponManager != NULL) {
             addParts(arg1, partsId, 0);
         }
         return true;
