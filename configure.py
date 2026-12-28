@@ -7920,7 +7920,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_village/gr_village_guest_totakeke.cpp"),
             Object(Matching, "mo_stage/st_village/gr_village_path_move.cpp"),
             Object(Matching, "mo_stage/st_village/gr_village_live_deco.cpp"),
-            Object(NonMatching, "mo_stage/st_village/gr_village_balloon.cpp"),
+            Object(Matching, "mo_stage/st_village/gr_village_balloon.cpp"),
             Object(Matching, "mo_stage/st_village/gr_village_clock.cpp"),
             Object(Matching, "mo_stage/st_village/gr_village_sky.cpp"),
         ],

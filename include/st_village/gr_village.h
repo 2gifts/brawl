@@ -1,5 +1,23 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in;
+// the unit includes st_village.h after the yk headers)
+#include <StaticAssert.h>
+#include <cm/cm_subject.h>
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <gr/gr_gimmick.h>
+#include <gr/gr_yakumono.h>
+#include <math.h>
+#include <mt/mt_vector.h>
+#include <snd/snd_3d_generator.h>
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <st/se_util.h>
+#include <types.h>
+class soDamage;
+class soDamageAttackerInfo;
+#else
 #include <StaticAssert.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
@@ -71,6 +89,7 @@ static inline void grVillageFreeModelAnim(gfModelAnimation* anim) {
         delete anim;
     }
 }
+#endif
 
 // The base ground of the stage. The scene (time of day), the state of the stage and the places of the guests are shared
 // with the stage by pointer.
