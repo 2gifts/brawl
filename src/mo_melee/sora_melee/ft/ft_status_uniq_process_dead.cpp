@@ -299,6 +299,20 @@ void ftStatusUniqProcessDead::initStatus(soModuleAccesser* moduleAccesser) {
 }
 
 // Runs the star KO (kind 1: the fighter flies away) and the screen KO (kind 2: hit, slide down, fall); result 2 ends the status.
+static inline void dropDeadCoin(ftStatusUniqProcessDead* self, soModuleAccesser* moduleAccesser) {
+    int creator;
+    bool isOnlyBill;
+    ftManager* manager;
+                    Vec3f pos = moduleAccesser->getPostureModule().getPos();
+                    int coin = self->decCoin(moduleAccesser);
+                    if (coin > 0) {
+                        Vec2f speed(0.0f, 0.0f);
+                        manager = g_ftManager;
+                        creator = moduleAccesser->m_stageObject->m_taskId;
+                        isOnlyBill = manager->getOwner(moduleAccesser->getWorkManageModule().getInt(0x10000000))->isDropOnlyBill();
+                        itManager::getInstance()->createMoney(creator, &pos, &speed, coin, 0, isOnlyBill);
+                    }
+}
 void ftStatusUniqProcessDead::execStatus(soModuleAccesser* moduleAccesser) {
     int result = moduleAccesser->getWorkManageModule().getInt(0x20000004);
     int deadKind = moduleAccesser->getWorkManageModule().getInt(0x10000029);
@@ -357,17 +371,9 @@ void ftStatusUniqProcessDead::execStatus(soModuleAccesser* moduleAccesser) {
                     rumbleManager->setControllerRumbleAll(7, soValueAccesser::getConstantInt(moduleAccesser, 0x5a39, 0), 0, 0);
                     moduleAccesser->getControllerModule().stopRumbleKind(7, -1);
                     moduleAccesser->getControllerModule().setRumble(6, soValueAccesser::getConstantInt(moduleAccesser, 0x5a38, 0), false, -1);
-                    Vec3f pos = moduleAccesser->getPostureModule().getPos();
-                    int coin = decCoin(moduleAccesser);
-                    if (coin > 0) {
-                        Vec2f speed(0.0f, 0.0f);
-                        ftManager* manager = g_ftManager;
-                        int creator = moduleAccesser->m_stageObject->m_taskId;
-                        bool isOnlyBill = manager->getOwner(moduleAccesser->getWorkManageModule().getInt(0x10000000))->isDropOnlyBill();
-                        itManager::getInstance()->createMoney(creator, &pos, &speed, coin, 0, isOnlyBill);
-                    }
-                    soSoundModule::SoundIdList* lists = moduleAccesser->getSoundModule().getSoundIdData()->soundIdLists;
-                    moduleAccesser->getSoundModule().playSE(lists[1].sndIDs[randi(lists[1].numSndIDs)], false, false, 0);
+                    dropDeadCoin(this, moduleAccesser);
+                    soSoundModule::SoundIdList& list = moduleAccesser->getSoundModule().getSoundIdData()->soundIdLists[1];
+                    moduleAccesser->getSoundModule().playSE(list.sndIDs[randi(list.numSndIDs)], false, false, 0);
                 } else {
                     Vec3f screenPos(moduleAccesser->getWorkManageModule().getFloat(0x21000008) + moduleAccesser->getWorkManageModule().getFloat(0x21000004), moduleAccesser->getWorkManageModule().getFloat(0x21000009) + moduleAccesser->getWorkManageModule().getFloat(0x21000005), moduleAccesser->getWorkManageModule().getFloat(0x2100000a) + moduleAccesser->getWorkManageModule().getFloat(0x21000006));
                 moduleAccesser->getWorkManageModule().setFloat(screenPos.m_x, 0x21000008);

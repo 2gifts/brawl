@@ -2097,7 +2097,8 @@ void hk3AxisSweep::removeObjectBatch(hkArray<hkBroadPhaseHandle*>& removeObjectL
         removeObjectList[i]->m_id = 0;
     }
     remap = (int*)hkThreadMemory::s_instance->allocateStack(numNodes * sizeof(int));
-    int last = numNodes - 1;
+    int last = numNodes;
+    last--;
     for (int i = 0; i <= last;) {
         hkBpNode& lastNode = m_nodes[last];
         if (lastNode.m_handle == (hkTypedBroadPhaseHandle*)&removed) {

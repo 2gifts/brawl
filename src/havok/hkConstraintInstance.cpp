@@ -50,9 +50,12 @@ static inline hkReal hkSimpleCollisionResponse_sqrtInverse(hkReal x) {
 
 // Unit-less vector perpendicular to `in` (zero at the smallest component of `in`).
 static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& in, hkVector4& out) {
-    int i2 = 2;
-    int i1 = 1;
-    int i0 = 0;
+    int i2;
+    int i1;
+    int i0;
+    i0 = 0;
+    i1 = 1;
+    i2 = 2;
     hkReal az = (hkReal)fabs(in.z);
     hkReal ay = (hkReal)fabs(in.y);
     hkReal ax = (hkReal)fabs(in.x);
@@ -73,7 +76,9 @@ static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& 
 
 // Center of mass of the swept transform at `time` (w = base time and inverse delta time of the step).
 static inline void hkSweptTransform_getCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
-    hkReal t = (time - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
+    hkReal t0 = st.m_centerOfMass0.w;
+    hkReal invDt = st.m_centerOfMass1.w;
+    hkReal t = (time - t0) * invDt;
     com.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1, t);
 }
 

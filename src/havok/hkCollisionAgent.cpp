@@ -146,14 +146,14 @@ void hkIterativeLinearCastAgent::linearCast(const hkCdBody& bodyA, const hkCdBod
 void hkIterativeLinearCastAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                   hkLinearCastCollisionInput& input, void* target, void* d) {
     typedef void (*QueryFunc)(const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
-    hkCdPointCollector& collector = *(hkCdPointCollector*)target;
-    hkCdPointCollector* startCollector = (hkCdPointCollector*)d;
     hkSimpleClosestContactCollector closest;
     hkCollisionInput in = input;
     in.unk8 = in.unk8 + input.unk24;
     hkSimpleClosestContactCollector* cp = &closest; // TODO: clean up (match-only: the address is kept in a register)
     int typeA = bodyA.m_shape->getType();
     int typeB = bodyB.m_shape->getType();
+    hkCdPointCollector& collector = *(hkCdPointCollector*)target;
+    hkCdPointCollector* startCollector = (hkCdPointCollector*)d;
     QueryFunc getClosest = (QueryFunc)input.m_dispatcher->getGetClosestPointsFunc(typeA, typeB);
     getClosest(bodyA, bodyB, in, cp);
     if (!(bool)closest.m_hit) {

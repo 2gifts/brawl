@@ -217,6 +217,7 @@ void muStageEditUI::processAnim() {
             if (m_state == 6 || m_state == 7 || m_state == 11 || m_state == 12) {
                 {
                     Vec3f position;
+                    Unk508 names;
                     Vec3f scale;
                     position = unkBC2A8[m_settingDataNum]->m_trans;
                     scale = unkBC2A8[m_settingDataNum]->getObjScale();
@@ -226,7 +227,7 @@ void muStageEditUI::processAnim() {
                     unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
                     unkBC2A0 = !unkBC2A0;
                     unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                    Unk508 names = lbl_5_data_508;
+                    names = lbl_5_data_508;
                     m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
                     unkBC2A8[m_settingDataNum]->setTrans(&position);
                     unkBC2A8[m_settingDataNum]->setObjScale(&scale);
