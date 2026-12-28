@@ -1,3 +1,4 @@
+#define SO_ARRAY_LIST_CTOR_FLAG_DEFINE // the Pikmin troops manager calls this copy with the ignored argument (so/so_array.h)
 #include <ft/ft_abnormal_module_impl.h>
 #include <so/so_array.h>
 #include <types.h>
@@ -16,7 +17,7 @@ void matchOnlyFt196664Ctors(soCollisionHitStatus* p, void* q) {
     soArrayContractibleTable<const soCollisionHitStatus> b(p, 0);
 }
 void matchOnlyFt196664List() {
-    soArrayList<wnPikminPikmin*, 10> list;
+    soArrayList<wnPikminPikmin*, 10> list(0);
 }
 #pragma dont_inline reset
 
