@@ -7283,7 +7283,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_crayon/gr_crayon_gimic.cpp"),
             Object(Matching, "mo_stage/st_crayon/gr_crayon_kumo.cpp"),
             Object(Matching, "mo_stage/st_crayon/gr_crayon_yakumono.cpp"),
-            Object(NonMatching, "mo_stage/st_crayon/gr_crayon_yakumono_h.cpp"),
+            Object(Matching, "mo_stage/st_crayon/gr_crayon_yakumono_h.cpp"),
         ],
     },
     {
