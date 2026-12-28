@@ -603,13 +603,15 @@ static inline int getClearedLevel(const muEventRecord* record) {
 // Puts the icons of the events of the list on the panel: the icon is lit when the event was cleared.
 void muEventTask::initPanel(int mode) {
     nw4r::g3d::ScnGroup* panel = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[0]);
-    for (int i = 0; i < 0x40; i++) {
+    MuObject* icon;
+    int i;
+    for (i = 0; i < 0x40; i++) {
         panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x11 + i]->m_sceneModel));
     }
-    for (int i = 0; i < m_lists[mode].m_count; i++) {
+    for (i = 0; i < m_lists[mode].m_count; i++) {
         char name[8];
         sprintf(name, "pos%02d", i + 1);
-        MuObject* icon = m_objects[0x11 + i];
+        icon = m_objects[0x11 + i];
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(panel, icon->m_sceneModel, name);
         int level = getClearedLevel(&m_records[mode][i]);
         icon->setFrameTex(level != 3 ? 1.0f : 0.0f);
@@ -849,8 +851,9 @@ void muEventTask::mainStepSelectEventInit(muEventTask* task) {
 }
 
 int muEventTask::mainStepSelectEventMain(muEventTask* task) {
+    int count;
     u32 buttons = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(&task->m_controllers[0]) + 0x10);
-    int count = task->m_lists[task->m_mode].m_count;
+    count = task->m_lists[task->m_mode].m_count;
     int dir = 3;
     if (buttons & GF_PAD_BUTTON_BIT_DPAD_RIGHT) {
         if (task->m_cursor < count - 1) {
@@ -921,8 +924,9 @@ int muEventTask::mainStepSelectEventMain(muEventTask* task) {
         scene->m_setting = setting;
         g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
         dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
-        gfSceneManager::getInstance()->unk1 = 0;
-        gfSceneManager::getInstance()->processStep = 2;
+        gfSceneManager* manager = gfSceneManager::getInstance();
+        manager->unk1 = 0;
+        manager->processStep = 2;
     }
     return task->m_step;
 }

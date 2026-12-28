@@ -838,8 +838,8 @@ s32 VFipdm_disk_convert_block_into_sector(PDM_DISK* p_disk, u32 block, u32 num_b
 // (bits 8-15: 3 = disk, 4 = partition) and the slot signature (bits 16-31).
 // TODO: clean up, give variables real names
 static inline s32 pdm_disk_check_handle(u32 handle) {
-    u32 index = handle & 0xFF;
     u32 kind = handle & 0xFF00;
+    u32 index = handle & 0xFF;
     u32 signature = handle >> 16;
     PDM_DISK* p_disk;
     u16 i;
@@ -9009,6 +9009,7 @@ static inline u32 pfhash_name_length(const s8* name) {
 
 int _MakeWStr(const s8* i_Name) {
     u16* dst;
+    const s8* p;
     u32 i;
     u32 length;
     s32 skip;
@@ -9019,13 +9020,14 @@ int _MakeWStr(const s8* i_Name) {
         for (i = 0, skip = 0; i < length; i++) {
             if (skip) skip = 0;
             else {
-                if (lbl_8053B248.codeset.is_oem_mb_char(i_Name[i], 1)) {
+                p = i_Name + i;
+                if (lbl_8053B248.codeset.is_oem_mb_char(*p, 1)) {
                     skip = 1;
-                    *dst = (u16)i_Name[i + 1];
-                    *dst |= i_Name[i] << 8;
-                } else *dst = i_Name[i];
-                dst++;
+                    *dst = (u16)p[1];
+                    *dst |= p[0] << 8;
+                } else *dst = *p;
             }
+            dst++;
         }
         ((u16*)lbl_80563350)[7] = 0;
         ((u16*)lbl_80563350)[i] = 0;

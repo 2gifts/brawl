@@ -1985,8 +1985,9 @@ void muSelCharTask::selectingMain() {
 
 // The lists that the hand of an area works on.
 void muSelCharTask::handModeProc(int areaIdx) {
+    int controllerNo;
     muSelCharPlayerArea* handArea = m_selCharPlayerAreas[areaIdx];
-    int controllerNo = handArea->m_controllerNo;
+    controllerNo = handArea->m_controllerNo;
     muSelCharHand* hand = handArea->m_selCharHand;
     if (controllerNo >= 0) {
         gfPadStatus pad;
