@@ -2731,7 +2731,7 @@ config.libs = [
             Object(Matching, "mo_adv_stage/gr_adventure_move_circle_attack_ground.cpp"),
             Object(Matching, "mo_adv_stage/gr_adventure_fallingrock.cpp"),
             Object(Matching, "mo_adv_stage/gr_adventure_motion_attack_ground.cpp"),
-            Object(NonMatching, "mo_adv_stage/gr_adventure_firepillar.cpp"),
+            Object(Matching, "mo_adv_stage/gr_adventure_firepillar.cpp"),
             Object(Matching, "mo_adv_stage/gr_adventure_truck.cpp"),
             Object(Matching, "mo_adv_stage/gr_adventure_static.cpp"),
             Object(Matching, "mo_adv_stage/gr_adventure_savepoint.cpp"),

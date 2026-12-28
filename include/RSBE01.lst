@@ -46036,6 +46036,12 @@ CC008000:WGPIPE
 40,5,9080:__vt__29grAdventureMotionAttackGround
 40,5,9298:__RTTI__29grAdventureMotionAttackGround
 40,5,92E0:__RTTI__23grAdventureMotionGround
+40,5,9550:s_motionA0
+40,5,9554:s_motionA1
+40,5,9558:s_motionB0
+40,5,955C:s_motionB1
+40,5,9750:__vt__21grAdventureFirePillar
+40,5,9998:__RTTI__21grAdventureFirePillar
 40,5,B070:__vt__16grAdventureTruck
 40,5,B270:__RTTI__16grAdventureTruck
 40,5,B568:__vt__22grAdventureStaticModel
