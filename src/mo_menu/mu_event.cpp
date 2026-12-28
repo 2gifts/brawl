@@ -604,11 +604,10 @@ static inline int getClearedLevel(const muEventRecord* record) {
 void muEventTask::initPanel(int mode) {
     nw4r::g3d::ScnGroup* panel = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[0]);
     MuObject* icon;
-    int i;
-    for (i = 0; i < 0x40; i++) {
+    for (int i = 0; i < 0x40; i++) {
         panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x11 + i]->m_sceneModel));
     }
-    for (i = 0; i < m_lists[mode].m_count; i++) {
+    for (int i = 0; i < m_lists[mode].m_count; i++) {
         char name[8];
         sprintf(name, "pos%02d", i + 1);
         icon = m_objects[0x11 + i];

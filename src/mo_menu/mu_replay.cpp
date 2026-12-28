@@ -89,9 +89,13 @@ inline muReplayTask::Work::Work(const char* name) : muCollectionViewer::Work(0x1
     m_unk1CF8 = 0x32;
 }
 
+static inline muReplayTask::Work* newReplayWork() {
+    return new (Heaps::MenuInstance) muReplayTask::Work("snap_PhotoMat");
+}
+
 muReplayTask* muReplayTask::create(scReplay* scene) {
     muReplayTask* task = new (Heaps::MenuInstance) muReplayTask("Replay");
-    Work* work = new (Heaps::MenuInstance) Work("snap_PhotoMat");
+    Work* work = newReplayWork();
     task->m_work = work;
     work->m_scene = scene;
     return task;

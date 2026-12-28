@@ -299,8 +299,9 @@ void soCameraSubject::setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser*
     }
     Vec3f pos = moduleAccesser->getPostureModule().getPos();
     float centerX = (range->m_right + range->m_left) * 0.5f;
+    centerX -= pos.m_x;
     float centerY = (range->m_up + range->m_down) * 0.5f;
-    m_offset.m_x = (centerX - pos.m_x) / scale;
+    m_offset.m_x = centerX / scale;
     m_offset.m_y = (centerY - pos.m_y - m_rangeData->unk0 * scale) / scale;
     // MATCH-ONLY: the original adds the previous offset to the new one with a paired-single add and stores the sum to a
     // stack slot nothing reads; without this line the function is 14 instructions shorter.

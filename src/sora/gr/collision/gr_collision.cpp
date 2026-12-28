@@ -696,15 +696,32 @@ u32 grCollision::getLineId(grCollisionLine* line) {
     return id.m_whole;
 }
 
+static inline grCollisionJoint* jointOfLine(const grCollision* c, u32 lineIndex) {
+    u32 i; u32 off; grCollisionJoint* joint; u32 start; bool inside; grCollisionJoint* found = NULL;
+    for (i = 0, off = 0; i < c->m_jointLen; off += 0x60, i++) {
+        joint = (grCollisionJoint*)((char*)c->m_joints + off);
+        start = joint->m_lineStart;
+        inside = false;
+        if (start <= lineIndex && lineIndex < start + joint->m_lineLen) {
+            inside = true;
+        }
+        if (inside) {
+            found = joint;
+            break;
+        }
+    }
+    return found;
+}
 bool grCollision::getLineWork(u32* lineId, grCollisionLineWork* out) {
     bool found = false;
     grCollLineIdParts* id = (grCollLineIdParts*)lineId;
     int collisionIndex = id->m_collisionIndex;
     grCollision* collision = lbl_805A0360->getCollision(collisionIndex);
     if (collision != NULL && id->m_lineIndex < collision->m_lineLen) {
-        grCollisionLine* line = collision->getLine(id->m_lineIndex);
+        int lineIndex = id->m_lineIndex;
+        grCollisionLine* line = collision->getLine(lineIndex);
         if (line != NULL) {
-            grCollisionJoint* joint = collision->getJointByLineId((short)id->m_lineIndex);
+            grCollisionJoint* joint = jointOfLine(collision, (short)lineIndex);
             if (joint != NULL) {
                 grCollisionLineWork work(line, joint, collision);
                 *out = work;

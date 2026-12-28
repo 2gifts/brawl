@@ -433,10 +433,18 @@ struct hkToiEventProperties {
 // Queues the time of impact the agent of entry reported: when, the contact, both entities, the impact's properties
 // and the contact manager (removeCollisionInformationForAgent finds the agent's events by it).
 // Called out of line by the narrow phase below.
+static inline hkToiEvent& expandToi(hkArray<hkToiEvent>& array) {
+    int capacity = array.getCapacity();
+    if (array.getSize() == capacity) {
+        hkArrayUtil::_reserveMore(&array, sizeof(hkToiEvent));
+    }
+    return ((hkToiEvent*)array.m_data)[array.m_size++];
+}
+
 #pragma push
 #pragma auto_inline off
 void hkContinuousSimulation::addToiEvent(const hkProcessCollisionOutput& output, const hkAgentNnEntry& entry) {
-    hkToiEvent& event = m_toiEvents.expandOne();
+    hkToiEvent& event = expandToi(m_toiEvents);
     event.unk00 = output.m_toi.m_time;
     event.unk0C = output.m_toi.unk24;
     event.unk20 = output.m_toi.m_contact.m_position;
