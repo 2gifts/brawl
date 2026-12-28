@@ -155,16 +155,6 @@ bool grFamicomYuka::setNode() {
     }
     return result;
 }
-// BYTES: a weak inline in the original (it is emitted with the other inline getters, after drawProc).
-inline bool grFamicomYuka::isValidResTex() {
-    bool result;
-    if (m_resFile.ptr() != NULL && m_resFile.HasResTex()) {
-        result = true;
-    } else {
-        result = false;
-    }
-    return result;
-}
 
 void grFamicomYuka::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
     if (proc != NULL && opa) {
