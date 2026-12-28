@@ -179,6 +179,7 @@ bool grCollisionLineWork::getNextSameAttr(grCollisionLineWork* out) const {
 }
 
 // Walks from this line along the left (prev) links, at most once around the joint, and reports whether `target` is met.
+static inline bool grSameJoint(const grCollisionLineWork* a, const grCollisionLineWork& b) { return a->m_collisionJoint == b.m_collisionJoint; }
 bool grCollisionLineWork::isLinkPrev(const grCollisionLineWork* target) const {
     grCollisionLineWork cur = *this;
     grCollisionLineWork next;
@@ -189,7 +190,7 @@ bool grCollisionLineWork::isLinkPrev(const grCollisionLineWork* target) const {
                 break;
             }
             bool valid = next.m_collisionLine != NULL && next.m_collisionJoint != NULL && next.m_collision != NULL;
-            if (valid && m_collisionJoint == next.m_collisionJoint && m_collisionLine != next.m_collisionLine) {
+            if (valid && grSameJoint(this, next) && m_collisionLine != next.m_collisionLine) {
                 if (next.m_collisionLine == target->m_collisionLine) {
                     result = true;
                     break;
@@ -214,7 +215,7 @@ bool grCollisionLineWork::isLinkNext(const grCollisionLineWork* target) const {
                 break;
             }
             bool valid = next.m_collisionLine != NULL && next.m_collisionJoint != NULL && next.m_collision != NULL;
-            if (valid && m_collisionJoint == next.m_collisionJoint && m_collisionLine != next.m_collisionLine) {
+            if (valid && grSameJoint(this, next) && m_collisionLine != next.m_collisionLine) {
                 if (next.m_collisionLine == target->m_collisionLine) {
                     result = true;
                     break;

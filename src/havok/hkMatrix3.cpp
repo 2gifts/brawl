@@ -123,7 +123,7 @@ hkResult hkMatrix3::invert(float epsilon) {
 
 void hkMatrix3::invertSymmetric() {
     hkVector4 r0;
-    r0.setCrossLegacy(m_col1, m_col2);
+    r0.setCross(m_col1, m_col2);
     hkVector4 r1;
     r1.setCross(m_col2, m_col0);
     hkVector4 r2;

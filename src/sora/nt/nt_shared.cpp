@@ -2375,10 +2375,10 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
         }
     }
     u16 sequence = buffer[11] + (buffer[10] << 8);
-    u8* data = buffer + 13;
-    int count = buffer[12];
     s32 dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2 + 1];
     s32 stride = dataSize + 3;
+    u8* data = buffer + 13;
+    int count = buffer[12];
     for (; count > 0; count--) {
         SyncRequestNode* node = lbl_805A0390->m_tail;
         while (node != NULL) {
