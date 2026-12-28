@@ -3,6 +3,7 @@
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
+#include <mt/mt_abs.h>
 
 // Local view of soGenerateArticleManageModule with the two-argument removal at vtable slot 0x48 (see the Mario
 // special-S unit for the same layout).
@@ -43,8 +44,6 @@ void ftNessStatusUniqProcessSpecialHi::initStatus(soModuleAccesser* moduleAccess
     work.setInt(1, 0x20000003);
 }
 
-// ABS<f> (the map name); src/mo_fighter/ft_ness/ft_ness.cpp calls it by this stand-in name.
-extern "C" float fn_101_CA34(float x);
 void ftNessStatusUniqProcessSpecialHi::execFixPosCounter(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
     soSituationModule& situation = a->getSituationModule();
@@ -65,8 +64,8 @@ void ftNessStatusUniqProcessSpecialHi::execFixPosCounter(soModuleAccesser* a) {
     Vec3f targetPos = link.getParentModelNodeGlobalPosition(6, parentNode, false);
     link.getParentModelNodeGlobalPosition(6, parentNode, true);
     fighterPos.m_y += 5.0f * scale;
-    if (fn_101_CA34(fighterPos.m_x - targetPos.m_x) < 8.333333f * scale &&
-        fn_101_CA34(fighterPos.m_y - targetPos.m_y) < 12.333333f * scale) {
+    if (ABS(fighterPos.m_x - targetPos.m_x) < 8.333333f * scale &&
+        ABS(fighterPos.m_y - targetPos.m_y) < 12.333333f * scale) {
         inAimWindow = true;
     }
 

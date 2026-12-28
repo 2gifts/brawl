@@ -322,8 +322,9 @@ void ftSnake::updateNodeSRT() {
     }
 }
 
-extern float lbl_27_rodata_EF8; // Shared 30-degree reference camera angle (see ft_snake_status_uniq_process_final_common.cpp).
-extern float lbl_27_rodata_EFC;
+// The field of view (30 degrees) and the aspect ratio the camera offsets were made for; both live in sora_melee (HYPOTHESIS names).
+extern float g_referenceFovDeg;
+extern float g_referenceAspect;
 
 // While the grenade launcher is raised the fighter follows the camera: he stands at the offset of the constants in front of
 // the main camera and turns with it.
@@ -352,11 +353,11 @@ void ftSnake::processFixCamera() {
                     Vec3f position;
                     Vec3f offset(soValueAccesser::getConstantFloat(acc, 0xFA9, 0), soValueAccesser::getConstantFloat(acc, 0xFAA, 0),
                                  soValueAccesser::getConstantFloat(acc, 0xFAB, 0));
-                    float reference = static_cast<float>(tan(0.017453292f * lbl_27_rodata_EF8));
+                    float reference = static_cast<float>(tan(0.017453292f * g_referenceFovDeg));
                     float tangent = static_cast<float>(tan(camera->unkD0));
                     float correction = tangent <= 0.0f ? 1.0f : reference / tangent;
                     offset.m_z *= correction;
-                    float divisor = lbl_27_rodata_EFC;
+                    float divisor = g_referenceAspect;
                     offset.m_x *= camera->m_aspect / divisor;
                     inverse.mulPos(&offset, &position);
                     Vec3f rotation;

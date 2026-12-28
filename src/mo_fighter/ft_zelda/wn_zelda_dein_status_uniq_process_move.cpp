@@ -4,13 +4,13 @@
 #include <wn/zelda/wn_zelda_dein_view.h>
 #include <math.h>
 #include <types.h>
+#include <mt/mt_abs.h>
 
 class wnZeldaDeinStatusUniqProcessMove : public soStatusUniqProcess {
 public:
     virtual ~wnZeldaDeinStatusUniqProcessMove() { }
     virtual void execStatus(soModuleAccesser* moduleAccesser);
 private:
-    static float ABS(float value);
 };
 
 wnZeldaDeinStatusUniqProcessMove g_wnZeldaDeinStatusUniqProcessMove;
@@ -61,8 +61,3 @@ void wnZeldaDeinStatusUniqProcessMove::execStatus(soModuleAccesser* a) {
     posture.setScale(scale);
 }
 
-#pragma dont_inline on
-float wnZeldaDeinStatusUniqProcessMove::ABS(float value) {
-    return __fabsf(value);
-}
-#pragma dont_inline reset

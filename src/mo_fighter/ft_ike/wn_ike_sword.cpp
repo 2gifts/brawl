@@ -97,7 +97,7 @@ wnActivateDesc::wnActivateDesc(u32 founderTaskId_, u32 resourceId_, bool flagBit
     unk4DHigh = 0;
 }
 
-void wnIkeSword::toShoot(Vec3f* start, Vec3f* mid, Vec3f* end, int frames, float lr, float angle) {
+void wnIkeSword::toShoot(Vec3f* start, float lr, Vec3f* mid, Vec3f* end, int frames, float angle) {
     getModuleAccesser()->getPostureModule().init(start, lr);
     getModuleAccesser()->getLinkModule().removeModelConstraint(true);
     getModuleAccesser()->getWorkManageModule().setFloat(end->m_x, 0x21000000);

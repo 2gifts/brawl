@@ -25,6 +25,7 @@ public:
 class wnIkeSword : public wnWeaponBuilder<wnIkeSwordModuleAccesserBuildConfig> {
 public:
     wnIkeSword(s32 articleId, const wnArticleBuildInfo& info, const wnIkeSwordData* data);
+    void toShoot(Vec3f* start, float lr, Vec3f* mid, Vec3f* end, int frames, float angle);
     virtual ~wnIkeSword();
     void activate(int founderTaskId, int resourceId, int team, Vec3f* position, float lr, int situationKind, bool followUp, bool unk);
 };

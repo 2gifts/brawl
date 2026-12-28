@@ -131,8 +131,6 @@ struct ftWolfArticleKind : wnArticleKindInfo {
 
 // The data blocks of the articles come from the common data accessor of sora_melee (the numbers of its getters are their
 // order in the module; only declared here).
-// BYTES: the link map names these ftCommonDataAccesser::getWeaponData51/56/57, but sora_melee's
-// ft_common_data_accesser.cpp still defines them under these fn_27_ names; renaming must happen there first.
 
 // Keep explicit holder bodies where the pool calls them out of line.
 FT_DEFINE_ARTICLE_HOLDER(inline, wnWolfBlaster, wnWolfBlasterData, 0, ftWolfArticleKind, getWeaponData56)

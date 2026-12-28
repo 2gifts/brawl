@@ -13,19 +13,8 @@
 #include <so/link/so_link_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
+#include <ft/ike/ft_ike_status_uniq_process_final.h>
 #include <types.h>
-
-class ftIkeStatusUniqProcessFinal : public soStatusUniqProcess {
-public:
-    virtual ~ftIkeStatusUniqProcessFinal() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStop(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
-    // HYPOTHESIS: parameter types; the caller in ft_ike passes the addresses of two local positions.
-    static float getTargetLr(Vec3f* targetPos, Vec3f* pos, soModuleAccesser* moduleAccesser);
-};
 
 // HYPOTHESIS: the link event Great Aether sends to its linked nodes when it ends early.
 struct ftIkeFinalLinkEventArgs : public soLinkEventArgs {

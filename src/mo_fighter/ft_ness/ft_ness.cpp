@@ -82,6 +82,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftNessBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+#include <mt/mt_abs.h>
 
 // The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
@@ -219,9 +220,6 @@ void ftNess::processUpdate() {
     unk4AE25 = 0;
     unk4AE24 = 0;
 }
-
-// The absolute-value helper the other Ness units also call (placeholder name: they declare it extern "C").
-extern "C" float fn_101_CA34(float x) __attribute__((never_inline));
 
 // ---- fighter events ---------------------------------------------------------------------------------------------------
 // HYPOTHESIS: work variables (names from how the statuses use them): flag 0x1200003d, floats 0x11000015 and 0x11000016, int
@@ -545,17 +543,17 @@ bool ftNess::activeArticle(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
         }
         work.setFloat(side, 0x11000018);
         if (1.0f == side) {
-            spread = 0.5f * fn_101_CA34(camera->right - camera2->right2);
+            spread = 0.5f * ABS(camera->right - camera2->right2);
             center = camera->right + spread;
             spread = 1.0f;
         } else {
-            spread = 0.5f * fn_101_CA34(camera->left - camera2->left2);
+            spread = 0.5f * ABS(camera->left - camera2->left2);
             center = camera->left - spread;
             spread = -1.0f;
         }
     } else {
         side = work.getFloat(0x11000017);
-        spread = 0.5f * fn_101_CA34(camera->right - camera->left);
+        spread = 0.5f * ABS(camera->right - camera->left);
         center = spread + camera->left;
         spread = side * (spread * randf());
         float next = 1.0f;
@@ -584,9 +582,6 @@ bool ftNess::activeArticle(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
 }
 
 // Yo-Yo: the string is started with the resource id of the fighter; it is not shown while the fighter is in status 0x2d.
-extern "C" float fn_101_CA34(float x) {
-    return __fabsf(x);
-}
 
 bool ftNess::activeArticle(wnNessYoyo* weapon, soModuleAccesser* acc) {
     Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);

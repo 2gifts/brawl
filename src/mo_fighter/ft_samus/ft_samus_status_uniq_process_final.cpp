@@ -8,8 +8,7 @@
 #include <so/article/so_generate_article_manage_module.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
-
-static float absValue(float value) __attribute__((never_inline));
+#include <mt/mt_abs.h>
 
 // Zero Laser (final smash).
 void ftSamusStatusUniqProcessFinal::initStatus(soModuleAccesser* moduleAccesser) {
@@ -91,7 +90,7 @@ void ftSamusStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
         }
         float angle = work.getFloat(ftSamusWork::Final_Angle);
         float stickY = moduleAccesser->getControllerModule().getStickY();
-        if (absValue(stickY) > 0.5f) {
+        if (ABS(stickY) > 0.5f) {
             angle += param->angleAccel * stickY * moduleAccesser->getPostureModule().getLr();
             // BYTES: nw4r::math::FSelect is never expanded at the fighter units' optimization level (-O2,s) and the __fsel
             // intrinsic adds two frsp, so the two selects of the clamp are written with the instruction (as in Lucario and Bowser).
@@ -128,13 +127,11 @@ void ftSamusStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
                 motion.add2ndAnimChr(motionKind, false, frame, 1.0f);
                 work.setInt(motionKind, ftSamusWork::Final_AimMotion);
             }
-            motion.setWeight(1.0f - 0.5f * absValue(angle / param->angleMax));
+            motion.setWeight(1.0f - 0.5f * ABS(angle / param->angleMax));
         }
         break;
     }
 }
-
-static float absValue(float value) { return __fabsf(value); }
 
 void ftSamusStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
     int statusKind = moduleAccesser->getStatusModule().getStatusKind();
@@ -222,6 +219,5 @@ void ftSamusStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser,
     }
     }
 }
-
 
 ftSamusStatusUniqProcessFinal g_ftSamusStatusUniqProcessFinal;

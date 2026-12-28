@@ -11,14 +11,11 @@
 #include <so/stageobject.h>
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
+#include <mt/mt_abs.h>
 
 // HYPOTHESIS: the two unused file-local item sheets the original constructs before the status process.
 static itGenSheetKind g_unkItemSheet0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind g_unkItemSheet1(Stages::srStageKind(0xff), 1);
-
-// ABS<float> (map name); its weak copy in this unit keeps the shared stand-in name.
-// MATCH-ONLY: never_inline; the original calls its out-of-line copy (as ft_kirby_status_uniq_process_final.cpp).
-extern "C" float fn_115_E59C(float value) __attribute__((never_inline));
 
 class ftDiddyStatusUniqProcessSpecialPopGun : public soStatusUniqProcess {
 public:
@@ -71,7 +68,7 @@ void ftDiddyStatusUniqProcessSpecialPopGun::execFixPos(soModuleAccesser* moduleA
     case 0x118:
         if (!moduleAccesser->getWorkManageModule().isFlag(0x22000012)) {
             moduleAccesser->getWorkManageModule().onFlag(0x22000012);
-            float range = fn_115_E59C(moduleAccesser->getConstantFloatKirby(0xfa0) - moduleAccesser->getConstantFloatKirby(0xfa1));
+            float range = ABS(moduleAccesser->getConstantFloatKirby(0xfa0) - moduleAccesser->getConstantFloatKirby(0xfa1));
             float angle = range * (moduleAccesser->getWorkManageModule().getFloat(0x21000004) / 60.0f);
             angle = moduleAccesser->getConstantFloatKirby(0xfa0) - angle;
             if (angle < 0.0f) {
@@ -79,12 +76,12 @@ void ftDiddyStatusUniqProcessSpecialPopGun::execFixPos(soModuleAccesser* moduleA
             }
             float speed;
             if (moduleAccesser->getWorkManageModule().isFlag(0x22000011)) {
-                range = fn_115_E59C(moduleAccesser->getConstantFloatKirby(0xfa5) - moduleAccesser->getConstantFloatKirby(0xfa3));
+                range = ABS(moduleAccesser->getConstantFloatKirby(0xfa5) - moduleAccesser->getConstantFloatKirby(0xfa3));
                 speed = moduleAccesser->getConstantFloatKirby(0xfa3) +
                     range * (moduleAccesser->getWorkManageModule().getFloat(0x21000005) / 100.0f);
                 angle = moduleAccesser->getConstantFloatKirby(0xfa1);
             } else {
-                range = fn_115_E59C(moduleAccesser->getConstantFloatKirby(0xfa3) - moduleAccesser->getConstantFloatKirby(0xfa2));
+                range = ABS(moduleAccesser->getConstantFloatKirby(0xfa3) - moduleAccesser->getConstantFloatKirby(0xfa2));
                 speed = moduleAccesser->getConstantFloatKirby(0xfa2) +
                     range * (moduleAccesser->getWorkManageModule().getFloat(0x21000004) / 60.0f);
             }
@@ -113,10 +110,6 @@ void ftDiddyStatusUniqProcessSpecialPopGun::execFixPos(soModuleAccesser* moduleA
         }
         break;
     }
-}
-// The weak ABS<f> copy follows its first caller, execFixPos.
-extern "C" float fn_115_E59C(float value) {
-    return __fabsf(value);
 }
 
 void ftDiddyStatusUniqProcessSpecialPopGun::execStop(soModuleAccesser* moduleAccesser) {}

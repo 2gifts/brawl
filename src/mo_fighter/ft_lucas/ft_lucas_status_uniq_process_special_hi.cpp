@@ -7,6 +7,7 @@
 #include <so/so_external_value_accesser.h>
 #include <so/ground/so_ground_module_impl.h>
 #include <mt/mt_vector.h>
+#include <mt/mt_abs.h>
 
 void ftLucasStatusUniqProcessSpecialHi::initStatus(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
@@ -14,7 +15,6 @@ void ftLucasStatusUniqProcessSpecialHi::initStatus(soModuleAccesser* a) {
     g_ftCommonDataAccesser.getData(Fighter_Lucas);
     work.setInt(1, 0x20000003);
 }
-extern "C" float fn_114_C4CC(float x);
 void ftLucasStatusUniqProcessSpecialHi::execFixPosCounter(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
     soSituationModule& situation = a->getSituationModule();
@@ -35,8 +35,8 @@ void ftLucasStatusUniqProcessSpecialHi::execFixPosCounter(soModuleAccesser* a) {
     Vec3f targetPos = link.getParentModelNodeGlobalPosition(6, parentNode, false);
     link.getParentModelNodeGlobalPosition(6, parentNode, true);
     fighterPos.m_y += 5.0f * scale;
-    if (fn_114_C4CC(fighterPos.m_x - targetPos.m_x) < 8.333333f * scale &&
-        fn_114_C4CC(fighterPos.m_y - targetPos.m_y) < 12.333333f * scale) {
+    if (ABS(fighterPos.m_x - targetPos.m_x) < 8.333333f * scale &&
+        ABS(fighterPos.m_y - targetPos.m_y) < 12.333333f * scale) {
         inAimWindow = true;
     }
 

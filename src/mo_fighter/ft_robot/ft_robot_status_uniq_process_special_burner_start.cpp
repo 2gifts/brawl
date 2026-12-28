@@ -4,9 +4,7 @@
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <math.h>
-
-// HYPOTHESIS: shared absolute value helper of the ft_robot REL (emitted once as an 8-byte function in the first user).
-inline float absValue(float value) __attribute__((never_inline)) { return __fabsf(value); }
+#include <mt/mt_abs.h>
 
 // Work variables: see ftRobotStatusUniqProcessSpecialBurner (0x11000015 fuel, 0x22000012 thrust input held).
 //   flag 0x22000017  the start motion asked for the burner partial animation (HYPOTHESIS)
@@ -21,7 +19,7 @@ void ftRobotStatusUniqProcessSpecialBurnerStart::initStatus(soModuleAccesser* mo
     Vec2f speed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     if (moduleAccesser->getWorkManageModule().getFloat(0x11000015) > 0.0f) {
         // Limit the vertical speed carried into the thrust, boosting it on the ground and softening a fall in the air.
-        if (absValue(speed.m_y) > soValueAccesser::getConstantFloat(moduleAccesser, 0xfc3, 0)) {
+        if (ABS(speed.m_y) > soValueAccesser::getConstantFloat(moduleAccesser, 0xfc3, 0)) {
             int sign = (speed.m_y < 0.0f) ? -1 : 1;
             float signF = sign;
             float limitY = soValueAccesser::getConstantFloat(moduleAccesser, 0xfc3, 0);
@@ -35,7 +33,7 @@ void ftRobotStatusUniqProcessSpecialBurnerStart::initStatus(soModuleAccesser* mo
         gravity.resetEnergy(0, Vec2f(0.0f, speed.m_y), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
         gravity.enable();
         controllerMode = ftKineticEnergyController::ResetType_11;
-        if (absValue(speed.m_x) > soValueAccesser::getConstantFloat(moduleAccesser, 0xfc2, 0)) {
+        if (ABS(speed.m_x) > soValueAccesser::getConstantFloat(moduleAccesser, 0xfc2, 0)) {
             int sign = (speed.m_x < 0.0f) ? -1 : 1;
             float signF = sign;
             float limitX = soValueAccesser::getConstantFloat(moduleAccesser, 0xfc2, 0);

@@ -24,10 +24,9 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
+#include <mt/mt_abs.h>
 
 void ftKineticEnergyDisableAndClear(int, soModuleAccesser*);
-// HYPOTHESIS: the weak ABS<f> copy that the module map places in the pop-gun unit (still unnamed there).
-extern "C" float fn_115_E59C(float);
 
 // HYPOTHESIS: roles of the work and parameter IDs are inferred from their use here.
 class ftDiddyStatusUniqProcessFinal : public soStatusUniqProcess {
@@ -237,7 +236,7 @@ void ftDiddyStatusUniqProcessFinal::updateControl(soModuleAccesser* moduleAccess
     } else {
         angleSpeed = angle;
         float returnSpeed = soValueAccesser::getConstantFloat(moduleAccesser, 0xfc9, 0);
-        if (fn_115_E59C(angle) > returnSpeed) {
+        if (ABS(angle) > returnSpeed) {
             sign = (angle < 0.0f ? -1 : 1);
             angleSpeed = sign * soValueAccesser::getConstantFloat(moduleAccesser, 0xfc9, 0);
         }
@@ -271,9 +270,9 @@ void ftDiddyStatusUniqProcessFinal::updateControl(soModuleAccesser* moduleAccess
     } else {
         moduleAccesser->getMotionModule().setRate(1.0f);
     }
-    lift += soValueAccesser::getConstantFloat(moduleAccesser, 0xfc0, 0) * fn_115_E59C(angle / angleMax);
+    lift += soValueAccesser::getConstantFloat(moduleAccesser, 0xfc0, 0) * ABS(angle / angleMax);
     Vec2f thrust(0.0f, lift);
-    if (fn_115_E59C(angle) > 0.0f) {
+    if (ABS(angle) > 0.0f) {
         angle *= lr;
         if (angle < 0.0f) {
             angle += 360.0f;
@@ -302,7 +301,7 @@ float ftDiddyStatusUniqProcessFinal::updateSpeed(float speed, float accel, float
     }
     if (accel * friction <= 0.0f) {
         result = speed + (accel + friction);
-        if (fn_115_E59C(accel) < fn_115_E59C(friction)) {
+        if (ABS(accel) < ABS(friction)) {
             result = result + (accel + friction);
             if (friction < 0.0f) {
                 if (result < 0.0f) {
@@ -315,7 +314,7 @@ float ftDiddyStatusUniqProcessFinal::updateSpeed(float speed, float accel, float
     } else {
         result = speed + (accel + friction);
     }
-    if (fn_115_E59C(result) > limit) {
+    if (ABS(result) > limit) {
         result = limit * (result < 0.0f ? -1 : 1);
     }
     return result;
@@ -323,7 +322,7 @@ float ftDiddyStatusUniqProcessFinal::updateSpeed(float speed, float accel, float
 
 void ftDiddyStatusUniqProcessFinal::updateControlJetEffect(soModuleAccesser* moduleAccesser) {
     float stickX = moduleAccesser->getControllerModule().getStickX();
-    if (moduleAccesser->getControllerModule().getStickY() > 0.0f || fn_115_E59C(stickX) > 0.1f) {
+    if (moduleAccesser->getControllerModule().getStickY() > 0.0f || ABS(stickX) > 0.1f) {
         if (moduleAccesser->getWorkManageModule().isFlag(0x2200001a)) {
             int handle = moduleAccesser->getWorkManageModule().getInt(0x20000001);
             if (moduleAccesser->getEffectModule().isExistEffect(handle)) {

@@ -85,8 +85,9 @@ public:
 #else
     virtual ~wnIkeSword() { }
 #endif
-    // HYPOTHESIS: signature of toShoot (three points of the sword's arc, a frame count and the spin angle).
-    void toShoot(Vec3f* start, Vec3f* mid, Vec3f* end, int frames, float lr, float angle);
+    // HYPOTHESIS: signature of toShoot (the start, the facing, the other two points of the arc, a frame count and the spin angle).
+    // Both the caller and the definition keep their arguments in this order.
+    void toShoot(Vec3f* start, float lr, Vec3f* mid, Vec3f* end, int frames, float angle);
     void activate(int founderTaskId, int resourceId, int team, Vec3f* pos, float lr, int holdKind, bool thrown, bool unk14);
 #ifdef WN_IKE_SWORD_ATTACK_CHECK
     virtual bool notifyEventCollisionAttackCheck(u32 flags);

@@ -485,7 +485,7 @@ create__28ftClassInfoImpl<35,7ftRobot>CFlQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25He
 @256@notifyEventTurn__7FighterFffP16soModuleAccesser = .text:0x0000CFB4; // type:function size:0x8
 initStatus__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser = .text:0x0000CFBC; // type:function size:0x524
 execStatus__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser = .text:0x0000D4E0; // type:function size:0x99C
-absValue__Ff = .text:0x0000DE7C; // type:function size:0x8
+ABS<f>__Ff_f = .text:0x0000DE7C; // type:function size:0x8
 execStop__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser = .text:0x0000DE84; // type:function size:0xD8
 exitStatus__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesseri = .text:0x0000DF5C; // type:function size:0x18
 setEventCollisionAttack__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser = .text:0x0000DF74; // type:function size:0xA4
