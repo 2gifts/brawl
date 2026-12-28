@@ -543,10 +543,15 @@ sora/ms/ms_font.cpp:
 	.sbss       start:0x805A0170 end:0x805A01C0
 
 sora/ms/ms_tag_processor.cpp:
-	.text       start:0x8006CD8C end:0x8006EBCC
+	.text       start:0x8006CD8C end:0x8006E7E0
 	.data       start:0x804541F8 end:0x804543B8
 	.sdata      start:0x8059DB48 end:0x8059DB58
-	.sdata2     start:0x805A1A38 end:0x805A1A70
+	.sdata2     start:0x805A1A38 end:0x805A1A68
+
+sora/ms/ms_tag_processor_base.cpp:
+	.text       start:0x8006E7E0 end:0x8006EBCC
+	.data       start:0x804543B8 end:0x804543D8
+	.sdata2     start:0x805A1A68 end:0x805A1A70
 
 sora/ms/ms_char_writer.cpp:
 	.text       start:0x8006EBCC end:0x80070AC8
