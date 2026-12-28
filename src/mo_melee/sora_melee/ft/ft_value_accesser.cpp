@@ -76,9 +76,12 @@ enum ftKind {
     ftKind_None = -1
 };
 
+class ftExtendParamAccesser;
+extern "C" ftExtendParamAccesser* getAccesser__21ftExtendParamAccesserF6ftKind(ftKind kind);
+
 class ftExtendParamAccesser {
 public:
-    static ftExtendParamAccesser* getAccesser(ftKind kind);
+    static ftExtendParamAccesser* getAccesser(ftKind kind) { return getAccesser__21ftExtendParamAccesserF6ftKind(kind); }
 };
 
 class Fighter {
@@ -345,10 +348,14 @@ public:
     virtual int s40(int a);
 };
 
+class IpHuman;
+extern "C" unsigned int isWinPoseIndicate__7IpHumanCFv(const IpHuman* self);
+extern "C" int getWinPose__7IpHumanCFv(const IpHuman* self);
+
 class IpHuman {
 public:
-    unsigned int isWinPoseIndicate() const;
-    int getWinPose() const;
+    unsigned int isWinPoseIndicate() const { return isWinPoseIndicate__7IpHumanCFv(this); }
+    int getWinPose() const { return getWinPose__7IpHumanCFv(this); }
 };
 
 struct OwnerRec {
@@ -356,14 +363,17 @@ struct OwnerRec {
     void* f4;
 };
 
+class ftManager;
+extern "C" OwnerRec* getOwner__9ftManagerCFi(const ftManager* self, int id);
+
 class ftManager {
 public:
-    OwnerRec* getOwner(int id);
+    OwnerRec* getOwner(int id) { return getOwner__9ftManagerCFi(this, id); }
 };
 
-extern ftManager* g_ftManager;
-extern char lbl_27_data_2BDE0[];
-extern char lbl_27_data_350[];
+extern "C" ftManager* g_ftManager;
+extern "C" char lbl_27_data_2BDE0[];
+extern "C" char __RTTI__5Input[];
 
 extern "C" {
 int getVariableIntCore__15soValueAccesserFP16soModuleAccesserUlUl(void);
@@ -373,7 +383,8 @@ unsigned int isOperationCpu__7ftOwnerFv(void);
 int getTeam__7ftOwnerFv(void);
 void* __dynamic_cast(void*, long, const void*, const void*, long);
 }
-int randi(long);
+extern "C" int randi__Fl(long n);
+static inline int randi(long n) { return randi__Fl(n); }
 
 static inline void* subOf(void* self) { return *(void**)((char*)self + 0xd8); }
 static inline Obj* objAt(void* p, int off) { return *(Obj**)((char*)p + off); }
@@ -511,7 +522,7 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
         return getItemSquatWaitMotion__6ftUtilFPC16soModuleAccesser(self);
     case 0x5224: {
         int r = objAt(subOf(self), 0x64)->s4(0x10000000);
-        IpHuman* h = (IpHuman*)__dynamic_cast(g_ftManager->getOwner(r)->f4, 4, lbl_27_data_2BDE0, lbl_27_data_350, 1);
+        IpHuman* h = (IpHuman*)__dynamic_cast(g_ftManager->getOwner(r)->f4, 4, lbl_27_data_2BDE0, __RTTI__5Input, 1);
         if (h->isWinPoseIndicate() == 1U) {
             return h->getWinPose() - 1;
         }
@@ -596,8 +607,8 @@ extern "C" void* getSwimDrownFrameAdd__7ftOwnerFv(void*);
 extern "C" u8 getRank__9ftManagerCFi(void*, s32);
 extern "C" u32 getParamCommonInt__20ftCommonDataAccesserCFUlUl(void*,s32);
 extern "C" u32 getConstInt__6ftInfoFii(void*,s32,s32);
-extern s32 g_soValueVariation;
-extern u32 g_ftInfo[3];
+extern "C" s32 g_soValueVariation;
+extern "C" u32 g_ftInfo[3];
 class VFunc18 { public: virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual s32 call(u32); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual s32 call44(s32,s32,s32); };
 struct VBase { char pad[0x3C]; };
 class VFuncA8 : public VBase { public: virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void a27(); virtual void a28(); virtual void a29(); virtual void a30(); virtual void a31(); virtual void a32(); virtual void a33(); virtual void a34(); virtual void a35(); virtual void a36(); virtual void a37(); virtual void a38(); virtual void a39(); virtual s32 call(); };

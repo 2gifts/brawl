@@ -68,14 +68,16 @@ hkBool hkPointerMapBase<T>::isValid(int index) const {
 
 template <typename T>
 void hkPointerMapBase<T>::remove(int index) {
+    int mod;
     T i = (unsigned int)index;
     m_numElems--;
     m_elem[i] = 0;
-    T lo = (i + m_hashMod) & m_hashMod;
+    mod = m_hashMod;
+    T lo = (i + mod) & mod;
     while (m_elem[lo] != 0) {
-        lo = (lo + m_hashMod) & m_hashMod;
+        lo = (lo + mod) & mod;
     }
-    lo = (lo + 1) & m_hashMod;
+    lo = (lo + 1) & mod;
     T empty = i;
     for (i = (i + 1) & m_hashMod; m_elem[i] != 0; i = (i + 1) & m_hashMod) {
         T hash = m_hashMod & ((m_elem[i] >> 4) * 0x9E3779B1);
