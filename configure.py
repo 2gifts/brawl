@@ -5046,7 +5046,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_14soAreaInstance_9_CAF4C.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_accessors_soAreaInstance_8_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_accessors_soAreaInstance_9_part1.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_vtable_ct_vec_14wnemProcFncObj_70_CB150.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_14wnemProcFncObj_70_CB150.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_accessors_soAreaInstance_9_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_accessors_wnemProcFncObj_70_part1.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_accessors_wnemProcFncObj_70_part2.cpp"),
