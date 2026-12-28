@@ -876,7 +876,7 @@ void BaseItem::reset(Vec3f* pos, float lr, float) {
     m_effectModule.setSyncScale(syncScale == 1);
     m_areaModule.clean();
     int areaNodeIndex = 0;
-    int areaMask = 0;
+    s16 areaMask = 0;
     if (m_kind == 0x53) {
         areaNodeIndex = work.getInt(Instance::Work::Int_Have_Node_Index);
         areaMask |= soAreaData::SHAPE_MASK_LR;
