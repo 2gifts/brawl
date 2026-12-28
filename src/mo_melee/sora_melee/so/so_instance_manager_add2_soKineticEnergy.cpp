@@ -1,16 +1,40 @@
 #pragma force_active off
-#define SO_INSTANCE_MANAGER_EXTERNAL_SIZE
-#define SO_INSTANCE_MANAGER_EXTERNAL_AT
-#define SO_INSTANCE_MANAGER_EXTERNAL_FREE_ID
-#define SO_INSTANCE_MANAGER_EXTERNAL_IS_CONTAIN
-#include <so/templates/so_instance_manager.h>
+#include <types.h>
+
 class soKineticEnergy;
-#include <new>
+// MATCH-ONLY: stand-in that names only the virtual the two-argument add forwards to (vtable offset 0x50).
+struct soInstanceManagerUnitAttribute {
+    u16 m_value;
+    soInstanceManagerUnitAttribute() : m_value(0) { }
+};
 
-typedef soInstanceManagerFullPropertyVector<soKineticEnergy*, 4> VelaMgr;
+template <class T>
+class soInstanceManagerFullProperty;
+template <>
+class soInstanceManagerFullProperty<soKineticEnergy*> {
+public:
+    virtual void entry0();
+    virtual void entry1();
+    virtual void entry2();
+    virtual void entry3();
+    virtual void entry4();
+    virtual void entry5();
+    virtual void entry6();
+    virtual void entry7();
+    virtual void entry8();
+    virtual void entry9();
+    virtual void entry10();
+    virtual void entry11();
+    virtual void entry12();
+    virtual void entry13();
+    virtual void entry14();
+    virtual void entry15();
+    virtual void entry16();
+    virtual void entry17();
+    virtual void add(soKineticEnergy*& element, s32 id, const soInstanceManagerUnitAttribute& attribute, s32 index);
+    void add(soKineticEnergy*& element, s32 id);
+};
 
-// MATCH-ONLY: constructing/deleting the manager forces its base-class members into this unit.
-#pragma dont_inline on
-void vela_a(void* p) { new (p) VelaMgr(false); }
-void vela_del(VelaMgr* p) { delete p; }
-#pragma dont_inline reset
+void soInstanceManagerFullProperty<soKineticEnergy*>::add(soKineticEnergy*& element, s32 id) {
+    add(element, id, soInstanceManagerUnitAttribute(), -1);
+}

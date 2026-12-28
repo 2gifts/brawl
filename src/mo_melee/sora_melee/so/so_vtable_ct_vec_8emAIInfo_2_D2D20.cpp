@@ -1,15 +1,26 @@
 #pragma force_active off
-#define YK_STAGE_INLINE // MATCH-ONLY: the fill constructor element loop
-#include <em/em_ai_module_impl.h>
-#include <new>
+#define WN_MARIO_FIREBALL_UNIT // BYTES: signed index, members set in the initializer list
+#include <so/so_array_vector_ctor_unit.h>
+class emAIInfo {
+public:
+    int m_unitIndex;
+    int unk4;
+    emAIInfo();
+    ~emAIInfo();
+};
 
 typedef emAIInfo VelaElm;
-typedef soArrayVector<VelaElm, 2> VelaVec;
+SO_ARRAY_VECTOR_ELEM_CTOR_UNIT(VelaElm, 2);
 
-// MATCH-ONLY: constructing an element and the vector forces their constructors and destructors into this unit.
-#pragma dont_inline on
-void vela_e(void* p) { new (p) VelaElm(); }
-void vela_edel(VelaElm* p) { delete p; }
-void vela_c(void* p, const VelaElm& e) { new (p) VelaVec(1, e, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+emAIInfo::emAIInfo() : m_unitIndex(-2), unk4(-1) { }
+emAIInfo::~emAIInfo() { }
+
+soArrayVector<VelaElm, 2>::soArrayVector(s32 size, const VelaElm& element, s32) : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) {
+    size = soArrayVectorCalculator::resize(SO_ARRAY_VECTOR_ELEM_UNIT_CALC(*this), size, this->isEmpty(), this->isFull(),
+                                           this->capacity(), this->getTopIndex(), this->getLastIndex());
+    for (s32 i = 0; i < size; i++) {
+        this->push(element);
+    }
+}
+
+soArrayVector<VelaElm, 2>::~soArrayVector() { }

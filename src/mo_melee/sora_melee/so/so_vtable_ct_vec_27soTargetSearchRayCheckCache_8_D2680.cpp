@@ -1,11 +1,9 @@
 #pragma force_active off
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <mt/mt_vector.h>
-#include <new>
 
-// HYPOTHESIS: four cached ray points and two flags. Declared here with the Vec3f members that the constructor sets;
-// so/templates/so_array_value_soTargetSearchRayCheckCache.h keeps the word layout that the array copies need.
-// TODO: clean up: one declaration of the cache.
+extern const float lbl_27_rodata_F04; // the shared 0.0f of another unit
+
 class soTargetSearchRayCheckCache {
 public:
     Vec3f m_pos0;
@@ -17,10 +15,10 @@ public:
 
     void clear() {
         unk30 = 0;
-        m_pos0 = Vec3f(0.0f, 0.0f, 0.0f);
-        m_pos1 = Vec3f(0.0f, 0.0f, 0.0f);
-        m_pos2 = Vec3f(0.0f, 0.0f, 0.0f);
-        m_pos3 = Vec3f(0.0f, 0.0f, 0.0f);
+        m_pos0 = Vec3f(lbl_27_rodata_F04, lbl_27_rodata_F04, lbl_27_rodata_F04);
+        m_pos1 = Vec3f(lbl_27_rodata_F04, lbl_27_rodata_F04, lbl_27_rodata_F04);
+        m_pos2 = Vec3f(lbl_27_rodata_F04, lbl_27_rodata_F04, lbl_27_rodata_F04);
+        m_pos3 = Vec3f(lbl_27_rodata_F04, lbl_27_rodata_F04, lbl_27_rodata_F04);
         unk31 = 0;
     }
     soTargetSearchRayCheckCache();
@@ -32,10 +30,10 @@ soTargetSearchRayCheckCache::soTargetSearchRayCheckCache() {
 }
 
 typedef soTargetSearchRayCheckCache VelaElm;
-typedef soArrayVector<VelaElm, 8> VelaVec;
+SO_ARRAY_VECTOR_CTOR_DTOR_UNIT(VelaElm, 8);
 
-// TODO: clean up -- MATCH-ONLY helpers that force the vector members out of line into this unit.
-#pragma dont_inline on
-void vela_b(void* p) { new (p) VelaVec(1, 0); }
-void vela_del(VelaVec* p) { delete p; }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 8>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(SO_ARRAY_VECTOR_DTOR_UNIT_CALC(*this), size, 8);
+}
+
+soArrayVector<VelaElm, 8>::~soArrayVector() { }

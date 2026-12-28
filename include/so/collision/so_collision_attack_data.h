@@ -338,9 +338,16 @@ struct soCollisionAttackData {
     }
 
     inline soCollisionAttackData() {
+#ifdef SO_ATTACK_DATA_SHARED_ONE // BYTES: the 1.0f is a constant of another unit
+        extern const float SO_ATTACK_DATA_SHARED_ONE;
+        m_slipChance = SO_ATTACK_DATA_SHARED_ONE;
+        m_hitStopFrame = SO_ATTACK_DATA_SHARED_ONE;
+        m_hitStopDelay = SO_ATTACK_DATA_SHARED_ONE;
+#else
         m_slipChance = 1.0;
         m_hitStopFrame = 1.0;
         m_hitStopDelay = 1.0;
+#endif
         m_region = Region_None;
     }
 
