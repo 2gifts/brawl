@@ -1,12 +1,10 @@
 #pragma force_active off
-#include <so/so_array.h>
+#include <so/so_array_vector_ctor_unit.h>
 #include <so/posture/so_posture_module_impl.h>
-#include <new>
 
 typedef soInterpolation<Vec3f> VelaElm;
-typedef soArrayVector<VelaElm, 146> VelaVec;
+SO_ARRAY_VECTOR_CTOR_UNIT(VelaElm, 146);
 
-// MATCH-ONLY: constructing the vector forces its vtable and special members into this unit.
-#pragma dont_inline on
-void vela_b(void* p) { new (p) VelaVec(1, 0); }
-#pragma dont_inline reset
+soArrayVector<VelaElm, 146>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(SO_ARRAY_VECTOR_CTOR_UNIT_CALC(*this), size, 146);
+}
