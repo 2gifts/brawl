@@ -43,7 +43,7 @@
 #define SO_EVENT_OBSERVER_DTOR_INLINE
 #define SO_ARTICLE_EVENT_OBSERVER_FULL
 #define WN_EVENT_UNIT_NULL_CTOR_OWNER
-#define SO_EVENT_UNIT_NULL_OUTLINE_DTOR
+#define WN_EVENT_UNIT_DTOR_INLINE // BYTES: the article builders expand the event unit list destructors.
 #define WN_TRANSITION_CTOR_INLINE
 #define WN_TRANSITION_INFO_BARE
 #define SO_EFFECT_CONTINUAL_CTOR
@@ -1599,3 +1599,12 @@ extern "C" void* fn_27_37B128(void* p, int flag) {
 }
 }
 
+// The article event capacities come from wnPokeTrainerMBallModuleAccesserBuildConfig and
+// wnPokeTrainerFinalModuleAccesserBuildConfig. The Trainer wrapper units also emit these specializations.
+#define WN_ARTICLE_BUILDER_DTOR_OWNER
+#include <wn/wn_inside_event_all_units.h>
+
+template <>
+__declspec(weak) soInsideEventManageModuleBuilder<
+    soInsideEventManageModuleBuildConfig<11, 19, 0, 1, 0, 0, 2, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnAllInsideEventManageModuleTypes>,
+    wnAllInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder() { }
