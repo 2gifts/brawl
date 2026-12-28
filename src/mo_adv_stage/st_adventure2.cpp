@@ -2895,6 +2895,28 @@ void stAdventure2::setFighterWarp(const char* nodeName, bool isSecondWarped) {
     g_efScreen->reset();
 }
 
+extern "C" void startFighter__9ftManagerFib(ftManager* mng, int entryId, int mode);
+
+static inline bool getFighterPosInl(int playerNo, Vec3f* outPos) {
+    Fighter* ft;
+    int entryId = g_ftManager->getEntryId(playerNo);
+    if (entryId == -1) {
+        return false;
+    }
+    ft = g_ftManager->getFighter(entryId, -1);
+    if (ft == NULL) {
+        return false;
+    }
+    if (!g_ftManager->isFighterActivate(entryId, -1)) {
+        return false;
+    }
+    if (!g_ftManager->isFighterPositionAccessable(entryId, -1)) {
+        return false;
+    }
+    *outPos = soExternalValueAccesser::getPos(ft);
+    return true;
+}
+
 bool stAdventure2::helperStarWarp(bool force) {
     bool isOutOfView = true;
     int entryId = g_ftManager->getEntryId(1);
@@ -2912,7 +2934,7 @@ bool stAdventure2::helperStarWarp(bool force) {
         } else {
             if (!force) {
                 Vec3f pos;
-                if (getFighterPos(1, &pos)) {
+                if (getFighterPosInl(1, &pos)) {
                     gfCamera::ClipSphere sphere;
                     sphere.center.set(pos.m_x, pos.m_y, pos.m_z);
                     sphere.radius = 0.0f;
@@ -2927,7 +2949,7 @@ bool stAdventure2::helperStarWarp(bool force) {
                 }
                 g_ftManager->standbyFighterAdvFollow(entryId);
                 // TODO(wave10): the original passes 3 to startFighter's bool parameter.
-                g_ftManager->startFighter(entryId, true);
+                startFighter__9ftManagerFib(g_ftManager, entryId, 3);
                 isWarped = true;
             }
         }
