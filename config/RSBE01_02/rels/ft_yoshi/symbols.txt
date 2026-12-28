@@ -255,7 +255,7 @@ notifyEventChangeSituation__7ftYoshiF13SituationKind13SituationKindP16soModuleAc
 activeArticle__7ftYoshiFP11wnYoshiStarP16soModuleAccesser = .text:0x0000A490; // type:function size:0x13C
 activeArticle1__7ftYoshiFP13wnYoshiTamagoP16soModuleAccesser = .text:0x0000A5CC; // type:function size:0xB0
 activeArticle__7ftYoshiFP13wnYoshiTamagoP16soModuleAccesser = .text:0x0000A67C; // type:function size:0x238
-ABS<f>__7ftyoshiFf_f = .text:0x0000A8B4; // type:function size:0x8
+ABS<f>__Ff_f = .text:0x0000A8B4; // type:function size:0x8
 activeArticle__7ftYoshiFP11wnYoshiWingP16soModuleAccesser = .text:0x0000A8BC; // type:function size:0xB8
 activeArticle__7ftYoshiFP17wnYoshiFireBreathP16soModuleAccesser = .text:0x0000A974; // type:function size:0x240
 __ct__5Vec3fFfff = .text:0x0000ABB4; // type:function size:0x10

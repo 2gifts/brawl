@@ -6,7 +6,7 @@
 #include <so/so_module_accesser.h>
 #include <so/model/so_model_module_impl.h>
 #include <so/motion/so_motion_change_param.h>
-namespace ftyoshi { template <class T> T ABS(T); }
+#include <mt/mt_abs.h>
 
 void ftYoshiStatusUniqProcessSpecialSLoop::initStatus(soModuleAccesser* acc) {
     soSituationModule& situation = acc->getSituationModule();
@@ -35,7 +35,7 @@ void ftYoshiStatusUniqProcessSpecialSLoop::execStatus(soModuleAccesser* acc) {
     ftYoshiStatusUniqProcessSpecialSUtility::setBodyScale(acc);
     ftYoshiStatusUniqProcessSpecialSUtility::setAttack(acc);
     ftYoshiStatusUniqProcessSpecialSUtility::setPower(acc);
-    work.setFloat(angle + 0.25132743f * (param->rollRotationMultiplier * ftyoshi::ABS(speed)), 0x21000005);
+    work.setFloat(angle + 0.25132743f * (param->rollRotationMultiplier * ABS(speed)), 0x21000005);
     ftYoshiStatusUniqProcessSpecialSUtility::setRot(acc);
     if (ftYoshiStatusUniqProcessSpecialSUtility::checkLife(acc)) work.setInt(0x11A, 0x20000008);
     if (ftYoshiStatusUniqProcessSpecialSUtility::checkCancel(acc)) {
@@ -61,7 +61,7 @@ void ftYoshiStatusUniqProcessSpecialSLoop::execFixPosCounter(soModuleAccesser* a
     if (grounded) {
         int groundedFrames = work.getInt(0x20000006);
         float stick = controller.getStickX();
-        if (groundedFrames != 0 && velocity.m_x != 0.0f && ftyoshi::ABS(stick) > param->turnStickThreshold) {
+        if (groundedFrames != 0 && velocity.m_x != 0.0f && ABS(stick) > param->turnStickThreshold) {
             float requestedLr = stick > 0.0f ? 1.0f : -1.0f;
             if (lr != requestedLr) {
                 acc->getCollisionAttackModule().clearAll();
@@ -89,22 +89,22 @@ void ftYoshiStatusUniqProcessSpecialSLoop::execFixPosCounter(soModuleAccesser* a
         grounded = false;
     } else if (situation.isSituationChanged()) {
         if (grounded) {
-            velocity.m_y = ftyoshi::ABS(velocity.m_y * param->landingBounceMultiplier);
+            velocity.m_y = ABS(velocity.m_y * param->landingBounceMultiplier);
             if (velocity.m_y < param->landingBounceThreshold) {
                 soMotionChangeParam change(0x1D5, motion.getFrame(), 0.0f, 0, 1, 0, 0);
                 motion.changeMotionRequest(&change);
                 ftYoshiStatusUniqProcessSpecialSUtility::audioDash(acc);
-                if (ftyoshi::ABS(speed) < 0.01f) speed = 0.01f;
+                if (ABS(speed) < 0.01f) speed = 0.01f;
                 velocity.m_x = speed * lr;
                 velocity.m_y = 0.0f;
-                work.setFloat(angle + 0.25132743f * (param->rollRotationMultiplier * ftyoshi::ABS(speed)), 0x21000005);
+                work.setFloat(angle + 0.25132743f * (param->rollRotationMultiplier * ABS(speed)), 0x21000005);
                 ftYoshiStatusUniqProcessSpecialSUtility::setRot(acc);
             } else {
                 grounded = false;
                 float stick = controller.getStickX();
-                if (ftyoshi::ABS(stick) > param->turnStickThreshold) {
+                if (ABS(stick) > param->turnStickThreshold) {
                     lr = stick > 0.0f ? 1.0f : -1.0f;
-                    speed = param->unk74 * ftyoshi::ABS(stick);
+                    speed = param->unk74 * ABS(stick);
                     velocity.m_x = speed * lr;
                     posture.setLr(lr);
                     posture.updateRotYLr();
@@ -119,7 +119,7 @@ void ftYoshiStatusUniqProcessSpecialSLoop::execFixPosCounter(soModuleAccesser* a
             ftYoshiStatusUniqProcessSpecialSUtility::setRot(acc);
         }
     }
-    work.setFloat(ftyoshi::ABS(velocity.m_x), 0x21000006);
+    work.setFloat(ABS(velocity.m_x), 0x21000006);
     if (grounded) {
         situation.setKind(Situation_Ground, false);
         ground.setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(1), 0);

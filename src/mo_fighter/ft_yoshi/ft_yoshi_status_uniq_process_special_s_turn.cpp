@@ -1,5 +1,3 @@
-// MATCH-ONLY: preserve the original DF08 vector-assignment calls.
-#define MT_VEC2F_ASSIGN_NOINLINE
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/yoshi/ft_yoshi_status_uniq_process.h>
 #include <ft/yoshi/ft_yoshi_special_s_param.h>
@@ -7,7 +5,7 @@
 #include <ft/ft_kinetic_energy.h>
 #include <so/so_module_accesser.h>
 #include <math.h>
-namespace ftyoshi { template <class T> T ABS(T); }
+#include <mt/mt_abs.h>
 
 // BYTES: a function-local `const float` makes MWCC emit a separate 4-byte .rodata object that the original lacks;
 // a file-scope constant is folded into the shared constant pool instead.
@@ -44,37 +42,37 @@ void ftYoshiStatusUniqProcessSpecialSTurn::execStatus(soModuleAccesser* acc) {
     float nextAngle = angle + 0.25132743f * param->turnRotation;
     work.setFloat(nextAngle, 0x21000005);
     ftYoshiStatusUniqProcessSpecialSUtility::setRot(acc);
-    float oldMagnitude = ftyoshi::ABS(oldSpeed);
-    float magnitude = ftyoshi::ABS(velocity.m_x);
+    float oldMagnitude = ABS(oldSpeed);
+    float magnitude = ABS(velocity.m_x);
     // BUG: the original computes this product and discards it (without it the function does not match).
-    ftyoshi::ABS(param->turnModelAngle) * halfTurn;
-    float modelAngle = ftyoshi::ABS(param->turnModelAngle);
+    ABS(param->turnModelAngle) * halfTurn;
+    float modelAngle = ABS(param->turnModelAngle);
     if (oldSpeed > 0.0f) {
         if (velocity.m_x <= 0.0f) oldMagnitude *= 0.7f;
     } else if (velocity.m_x >= 0.0f) oldMagnitude *= 0.7f;
-    float transitionMagnitude = 0.7f * ftyoshi::ABS(oldSpeed);
-    float originalMagnitude = ftyoshi::ABS(oldSpeed);
+    float transitionMagnitude = 0.7f * ABS(oldSpeed);
+    float originalMagnitude = ABS(oldSpeed);
     float denominator = originalMagnitude + transitionMagnitude;
     float yaw;
     if (oldSpeed > 0.0f) {
         float delta;
         if (velocity.m_x > 0.0f) {
-            float currentMagnitude = ftyoshi::ABS(velocity.m_x);
-            delta = ftyoshi::ABS(oldSpeed) - currentMagnitude;
+            float currentMagnitude = ABS(velocity.m_x);
+            delta = ABS(oldSpeed) - currentMagnitude;
         } else {
-            float currentMagnitude = ftyoshi::ABS(velocity.m_x);
-            float originalMagnitude = ftyoshi::ABS(oldSpeed);
+            float currentMagnitude = ABS(velocity.m_x);
+            float originalMagnitude = ABS(oldSpeed);
             delta = originalMagnitude + currentMagnitude;
         }
         yaw = 1.5707964f + halfTurn * (delta / denominator);
     } else {
         float delta;
         if (velocity.m_x < 0.0f) {
-            float currentMagnitude = ftyoshi::ABS(velocity.m_x);
-            delta = ftyoshi::ABS(oldSpeed) - currentMagnitude;
+            float currentMagnitude = ABS(velocity.m_x);
+            delta = ABS(oldSpeed) - currentMagnitude;
         } else {
-            float currentMagnitude = ftyoshi::ABS(velocity.m_x);
-            float originalMagnitude = ftyoshi::ABS(oldSpeed);
+            float currentMagnitude = ABS(velocity.m_x);
+            float originalMagnitude = ABS(oldSpeed);
             delta = originalMagnitude + currentMagnitude;
         }
         yaw = 4.712389f + halfTurn * (delta / denominator);
@@ -85,7 +83,7 @@ void ftYoshiStatusUniqProcessSpecialSTurn::execStatus(soModuleAccesser* acc) {
     float bankAngle = -param->turnModelAngle + modelAngle * (magnitude / oldMagnitude);
     model.setNodeRotateZ(2, bankAngle * 57.29578f);
     if (ftYoshiStatusUniqProcessSpecialSUtility::checkLife(acc) || ftYoshiStatusUniqProcessSpecialSUtility::checkCancel(acc)) work.setInt(0x11A, 0x20000008);
-    else if (((oldSpeed > 0.0f && velocity.m_x < 0.0f) || (oldSpeed <= 0.0f && velocity.m_x > 0.0f)) && ftyoshi::ABS(velocity.m_x) > 0.7f * ftyoshi::ABS(oldSpeed)) {
+    else if (((oldSpeed > 0.0f && velocity.m_x < 0.0f) || (oldSpeed <= 0.0f && velocity.m_x > 0.0f)) && ABS(velocity.m_x) > 0.7f * ABS(oldSpeed)) {
         work.setInt(0x119, 0x20000008);
         ftYoshiStatusUniqProcessSpecialSUtility::audioDash(acc);
         float lr = work.getFloat(0x21000008);
@@ -130,13 +128,13 @@ void ftYoshiStatusUniqProcessSpecialSTurn::execFixPosCounter(soModuleAccesser* a
         float lr = work.getFloat(0x21000008);
         if (lr != 0.0f) {
             posture.setLr(lr);
-            work.setFloat(ftyoshi::ABS(speed.m_x), 0x21000006);
+            work.setFloat(ABS(speed.m_x), 0x21000006);
         }
         model.setNodeRotateY(3, 0.0f);
         model.setNodeRotateZ(2, 0.0f);
     }
     if (grounded) {
-        if (ftyoshi::ABS(speed.m_x) > param->groundCorrectThreshold)
+        if (ABS(speed.m_x) > param->groundCorrectThreshold)
             ground.setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(1), 0);
         else
             ground.setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(2), 0);

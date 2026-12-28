@@ -86,6 +86,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftYoshiBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+#include <mt/mt_abs.h>
 
 // The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
@@ -95,13 +96,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// The absolute value the egg throw and the fire breath call out of line.
-namespace ftyoshi {
-template <class T> inline T ABS(T x) __attribute__((never_inline)) {
-    return __fabsf(x);
-}
-}
 
 ftYoshiExtendParamAccesser g_ftYoshiExtendParamAccesser;
 
@@ -315,7 +309,7 @@ bool ftYoshi::activeArticle(wnYoshiTamago* article, soModuleAccesser* acc) {
     // Horizontal input tilts the arc away from its default angle. Keep the
     // ordered comparisons, including their behavior for non-finite input.
     float stick = input.getStickX();
-    float angle = ftyoshi::ABS(stick) / param->throwStickFull;
+    float angle = ABS(stick) / param->throwStickFull;
     if (angle > 1.0f) angle = 1.0f;
     angle *= param->throwStickAngle;
     if (angle < param->throwAngleDeadzone) angle = 0.0f;
@@ -368,7 +362,7 @@ bool ftYoshi::activeArticle(wnYoshiFireBreath* article, soModuleAccesser* acc) {
     // after reaching either edge, retaining the native overshoot for this shot.
     float step = work.getFloat(0x21000009);
     angle += param->unk3C * step;
-    if (ftyoshi::ABS(param->unk34 - angle) >= param->unk38) step = -step;
+    if (ABS(param->unk34 - angle) >= param->unk38) step = -step;
     work.setFloat(angle, 0x21000008);
     work.setFloat(step, 0x21000009);
     return false;
