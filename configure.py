@@ -1458,7 +1458,7 @@ config.libs = [
             Object(NonMatching, "sora/gf/gf_mii_texture.cpp"),
             Object(NonMatching, "sora/gf/gf_homemenu.cpp"),
             Object(Matching, "sora/gf/gf_crypto_aes.cpp"),
-            Object(NonMatching, "sora/gf/gf_collection_io.cpp"),
+            Object(Matching, "sora/gf/gf_collection_io.cpp"),
             Object(Matching, "sora/gf/gf_crypto_esp.cpp"),
             Object(NonMatching, "sora/vc/vc_boot_param.cpp"),
             Object(NonMatching, "sora/mt/mt_spline.cpp"),

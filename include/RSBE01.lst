@@ -709,6 +709,7 @@ CC008000:WGPIPE
 80038AC8:__dt__14gfCollectionIOFv
 80038DA4:run__14gfCollectionIOFv
 80038F6C:processDefault__14gfCollectionIOFv
+800390C8:isDropReady__14gfCollectionIOCFv
 80039180:requestNewFileNameVF__14gfCollectionIOFi
 800392C0:requestNewFileNameSD__14gfCollectionIOFi
 800393C0:requestSaveVF__14gfCollectionIOFiPCcPvib
@@ -727,6 +728,7 @@ CC008000:WGPIPE
 8003A224:getSampleFileName__14gfCollectionIOFii
 8003A23C:_processNewFileName__14gfCollectionIOFPQ214gfCollectionIO7Request
 8003C000:_processSummary__14gfCollectionIOFPQ214gfCollectionIO7Request
+8003C4A4:__dt__19gfCollSummaryCommonFv
 8003CD14:getBasePathVF__14gfCollectionIOFiPc
 8003CD6C:isEnableVFSaveLoad__14gfCollectionIOFv
 8003CD94:__dt__22gfCollSummaryStageEditFv
@@ -12442,6 +12444,7 @@ CC008000:WGPIPE
 80421720:__vt__22gfFileIOReplayCallback
 80422E98:__vt__15gfPadReadThread
 80422F08:__vt__6gfTask
+804230FC:__vt__22gfReturnStatusCallback
 8042316C:__vt__5gfMii
 804232A0:__vt__10gfHomeMenu
 80423518:__vt__16gfJpegEncodeWork
