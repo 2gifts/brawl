@@ -2,6 +2,11 @@
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_heap_manager.h>
+#include <gf/gf_draw.h>
+#include <revolution/GX.h>
+#include <math.h>
+#include <nw4r/math/math_arithmetic.h>
+#include <nw4r/ut/ut_Color.h>
 #include <st_mariopast/nw4r_scnproc.h>
 #include <gr/ground.h>
 #include <st/st_shadow.h>
@@ -14,6 +19,7 @@
 #include <mt/mt_ps_minmax.h>
 #undef GR_COLL_LINE_MATERIAL_BYTE
 #include <revolution/OS/OSTime.h>
+#include <revolution/OS/OSFastCast.h>
 #include <gr/collision/gr_collision_test_types.h>
 
 // HYPOTHESIS: the MSL pointer specialization stores its allocator before the
@@ -195,6 +201,7 @@ void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
         }
     }
 }
+
 
 // Builds the shadow pool: numObjects shadow objects on the free list, one shadow texture (with numObjects
 // object slots) per layer, and the two draw procedures for the adventure shadows of the ground layers.
@@ -616,17 +623,15 @@ extern "C" s32 fn_27_228C74(stShadow* shadow, Ground* ground) {
 }
 
 extern "C" u32 fn_80111C70(grCollision*, grCollisionLine*);
-extern const float lbl_27_rodata_3708[];
 
 // HYPOTHESIS: find the highest eligible floor beneath this shadow and remember its ground and model.
 int stShadow::fn_27_229644(ShadowObject* object) {
     // BYTES: the original loads the bounds and height limits from one constant pool base.
-    const float* values = lbl_27_rodata_3708;
-    float top = values[5]; // 0.1
-    float best = values[4]; // -2000
+    float best = -2000.0f;
+    float top = 0.1f;
     float radius = object->unk18;
     clAABBox2D bounds;
-    bounds.m_unk2 = object->unk10 - values[6]; // 110
+    bounds.m_unk2 = object->unk10 - 110.0f;
     bounds.m_unk4 = object->unk10 + top;
     bounds.m_unk1 = object->unkC - radius;
     bounds.m_unk3 = object->unkC + radius;
@@ -663,7 +668,7 @@ int stShadow::fn_27_229644(ShadowObject* object) {
                     continue;
                 if (a.m_x < x && x <= b.m_x) {
                     float height = a.m_y + (b.m_y - a.m_y) * ((x - a.m_x) / (b.m_x - a.m_x));
-                    if (values[3] + y > height && height > best) { // 5 units above the object
+                    if (5.0f + y > height && height > best) { // 5 units above the object
                         object->unk1c = fn_80111C70(collision, line);
                         best = height;
                         if (joint->m_ground) {
@@ -676,4 +681,126 @@ int stShadow::fn_27_229644(ShadowObject* object) {
         }
     }
     return 0;
+}
+
+extern "C" void fn_8001AA88(GXTexObj* texObj, nw4r::g3d::ResTex tex); // map name: gfTexObjSetResTex
+
+// HYPOTHESIS: the float clamp the stage units share (gr_mansion_util.h, gr_dxbigblue_util.h, gr_jungle.h).
+static inline float stShadowClamp(float value, float lo, float hi) {
+    value = nw4r::math::FSelect(value - lo, value, lo);
+    return nw4r::math::FSelect(value - hi, hi, value);
+}
+
+// HYPOTHESIS: a collision line id, the collision's index and the line's index in one word (0xFFFF: no line), as in
+// so_ground_tracer_impl.cpp; the shadow object keeps the two halves.
+struct stShadowLineId {
+    union {
+        u32 value;
+        struct {
+            u16 hi;
+            u16 lo;
+        };
+    };
+};
+
+// HYPOTHESIS: an inline wrapper that takes the line id by value (the original passes a copy of it).
+static inline bool stShadowGetLineWork(stShadowLineId lineId, grCollisionLineWork* work) {
+    return grCollision::getLineWork(&lineId.value, work);
+}
+
+// Draws the adventure shadow of every active shadow object of the given ground layer (0: ground, 1: gr2 grounds) as
+// a triangle strip along the floor line under it. The strip widens with the object's size, fades with its height above
+// the line and is not drawn at all once the object is almost the full fade height above it.
+void stShadow::drawADVShadow(u32 gr2) {
+    ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead());
+    nw4r::g3d::ResTex shadowTex(NULL);
+    if (g_Stage) {
+        shadowTex = g_Stage->m_shadowTex;
+    }
+    if (shadowTex.IsValid()) {
+        gfDrawSetVtxPosColorTexPrimEnvironment();
+        gfCameraManager::getManager()->m_cameras[0].setGX();
+        GXSetZMode(true, GX_LEQUAL, false);
+        GXSetColorUpdate(true);
+        GXSetZCompLoc(true);
+        GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+        GXSetCullMode(GX_CULL_NONE);
+        GXTexObj texObj;
+        fn_8001AA88(&texObj, shadowTex);
+        GXLoadTexObj(&texObj, GX_TEXMAP0);
+        nw4r::ut::Color fogColor(0xFF, 0xFF, 0xFF, 0xFF);
+        GXSetFog(GX_FOG_NONE, fogColor, 0.0f, 1000.0f, 1.0f, 1000.0f);
+        grCollisionLineWork lineWork;
+        for (; object; object = static_cast<ShadowObject*>(object->m_next)) {
+            u32 isGr2 = 0;
+            stShadowLineId lineId;
+            // BYTES: the object's line id is read as its two halfwords.
+            lineId.hi = reinterpret_cast<const u16*>(&object->unk1c)[0];
+            lineId.lo = reinterpret_cast<const u16*>(&object->unk1c)[1];
+            if (object->unk20 && static_cast<Ground*>(object->unk20)->m_isGr2) {
+                isGr2 = 1;
+            }
+            if (isGr2 != gr2 || lineId.value == 0xFFFF) {
+                continue;
+            }
+            stShadowGetLineWork(lineId, &lineWork);
+            bool valid = false;
+            bool hasJoint = false;
+            if (lineWork.m_collisionLine && lineWork.m_collisionJoint) {
+                hasJoint = true;
+            }
+            if (hasJoint && lineWork.m_collision) {
+                valid = true;
+            }
+            if (!valid) {
+                continue;
+            }
+            grCollSegmentEx segment;
+            lineWork.m_collision->getSegment(&segment, lineWork.m_collisionLine, 0);
+            float z = object->unk14;
+            float y = object->unk10;
+            Vec2f floor;
+            // BYTES: the position is read as a Vec3f (the pool entry's x, y, z are copied from one).
+            Vec2f pos(reinterpret_cast<const Vec3f&>(object->unkC));
+            segment.m_segment.projectionX(pos, floor);
+            float fade = ((float)__fabs(y - floor.m_y) - object->unk2C) / 70.0f;
+            fade = stShadowClamp(fade, 0.0f, 1.0f);
+            if (fade >= 0.99f) {
+                continue;
+            }
+            float halfSize = 0.5f * object->unk18;
+            u32 numPoints = 16;
+            float halfWidth = (1.0f - fade) * halfSize;
+            float depth = stShadowClamp(halfSize, 0.01f, 15.0f);
+            float right = object->unkC + halfWidth;
+            float left = object->unkC - halfWidth;
+            Vec2f points[16];
+            float texS[16];
+            calcAdvShadowPoints(&lineWork, left, right, points, &numPoints);
+            for (u32 i = 0; i < numPoints; i++) {
+                texS[i] = (points[i].m_x - left) / (right - left);
+                points[i].m_y += 0.5f;
+            }
+            float alpha = (object->unk2C + (60.0f - (float)__fabs(y - floor.m_y))) / (60.0f + object->unk2C);
+            alpha = stShadowClamp(alpha, 0.0f, 1.0f);
+            float halfDepth = depth * (1.0f - fade);
+            GXColor color;
+            color.r = 0xFF;
+            color.g = 0xFF;
+            color.b = 0xFF;
+            color.a = __OSf32tou8(102.0f * alpha);
+            float back = z - halfDepth;
+            float front = z + halfDepth;
+            GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, numPoints * 2);
+            for (u32 i = 0; i < numPoints; i++) {
+                GXPosition3f32(points[i].m_x, points[i].m_y, front);
+                GXColor1u32(reinterpret_cast<u32&>(color));
+                GXTexCoord2f32(texS[i], 0.0f);
+                GXPosition3f32(points[i].m_x, points[i].m_y, back);
+                GXColor1u32(reinterpret_cast<u32&>(color));
+                GXTexCoord2f32(texS[i], 1.0f);
+            }
+        }
+    }
 }
