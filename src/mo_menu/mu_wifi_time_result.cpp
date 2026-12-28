@@ -33,8 +33,7 @@ struct muWifiMenuBits {
     bool m_isWide : 1;
 };
 
-// The models of the menu: the panel.
-static const muWifiTimeResultModel sModels[1] = {{"MenWifiTime0000_TopN", 0, 0, 0}};
+extern const char* lbl_21_data_120[5];
 
 muWifiTimeResultTask* muWifiTimeResultTask::create(const muWifiTimeResultTaskParam* param) {
     muWifiTimeResultTask* task = new (Heaps::MenuInstance) muWifiTimeResultTask();
@@ -47,18 +46,26 @@ muWifiTimeResultTask* muWifiTimeResultTask::create(const muWifiTimeResultTaskPar
     task->m_unk6C = param->m_unk14;
     task->m_frame = param->m_unk18;
     char facePath[0x40];
-    sprintf(facePath, "/menu/common/char_bust_tex/MenSelchrFaceB%03d.brres",
-            static_cast<u32>(static_cast<float>(muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(task->m_charKind)) * 10 + 1)) - 1);
+    u32 face = static_cast<u32>(static_cast<float>(
+        muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(task->m_charKind)) * 10 + 1)) - 1;
+    sprintf(facePath, "/menu/common/char_bust_tex/MenSelchrFaceB%03d.brres", face);
     char cameraPath[0x40];
     if (!reinterpret_cast<muWifiMenuBits*>(g_GameGlobal->getGlobalRecordMenuDatap())->m_isWide) {
         sprintf(cameraPath, "/menu/defaultcamera/CharacterSelect.brres");
     } else {
         sprintf(cameraPath, "/menu/defaultcamera/CharacterSelectWide.brres");
     }
-    const char* paths[FileNum] = {facePath, "/menu/tournament/TourGame.brres", "/menu/wifi/wifi_time_result.brres", cameraPath,
-                                  "/menu/msg/wifi_time_result.msbin"};
-    for (int i = 0; i < FileNum; i++) {
-        task->m_handles[i].readRequest(paths[i], Heaps::MenuResource, 0, 0);
+    const char* paths[FileNum];
+    __memcpy(paths, lbl_21_data_120, sizeof(paths));
+    paths[0] = facePath;
+    paths[3] = cameraPath;
+    int i;
+    const char** path;
+    gfFileIOHandle* handle;
+    path = paths;
+    handle = task->m_handles;
+    for (i = 0; i < FileNum; i++, path++, handle++) {
+        handle->readRequest(*path, Heaps::MenuResource, 0, 0);
     }
     sprintf(task->m_nameTex, "MenSelchrChrNm.%03d",
             static_cast<u32>(static_cast<float>(muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeGmCharacterKind2MuStockchkind(task->m_charKind)) * 10 + 1)));
@@ -87,6 +94,12 @@ muWifiTimeResultTask::~muWifiTimeResultTask() {
         m_handles[i].release();
     }
 }
+
+const char* lbl_21_data_120[5] = {NULL, "/menu/tournament/TourGame.brres", "/menu/wifi/wifi_time_result.brres", NULL,
+                                  "/menu/msg/wifi_time_result.msbin"};
+
+// The models of the menu: the panel.
+static const muWifiTimeResultModel sModels[1] = {{"MenWifiTime0000_TopN", 0, 0, 0}};
 
 void muWifiTimeResultTask::createObjResFile(const muWifiTimeResultModel* models, int count, nw4r::g3d::ResFile* resFile, int priority) {
     int num;
