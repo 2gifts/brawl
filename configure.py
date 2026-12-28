@@ -3151,7 +3151,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/st/st_operator_network.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_controller.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_info.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_operator_info_melee.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_operator_info_melee.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_operator_info_adventure.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_defeat_boss.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_event_rule_grow_up.cpp"),
