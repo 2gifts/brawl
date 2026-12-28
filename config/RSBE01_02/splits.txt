@@ -655,9 +655,11 @@ sora/ph/ph_2ndary_constraint.cpp:
 
 sora/ph/ph_2ndary_world.cpp:
 	.text       start:0x80082438 end:0x8008AC5C
+	.sdata2     start:0x805A1BB8 end:0x805A1C98
 
 sora/ph/ph_2ndary_controller.cpp:
 	.text       start:0x8008AC5C end:0x80095FC4
+	.sdata2     start:0x805A1C98 end:0x805A1D08
 
 sora/ph/ph_shape.cpp:
 	.text       start:0x80095FC4 end:0x800962E0
