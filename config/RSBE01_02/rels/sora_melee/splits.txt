@@ -659,29 +659,8 @@ mo_melee/sora_melee/so/so_target_search_module_impl.cpp:
 	.data       start:0x00015970 end:0x00015A30
 
 mo_melee/sora_melee/so/so_gimmick_event_presenter.cpp:
-	.text       start:0x000AA42C end:0x000AA8E8
+	.text       start:0x000AA42C end:0x000AB128
 	.data       start:0x00015A30 end:0x00015CB0
-
-mo_melee/sora_melee/so/so_array_vector_destructor_soGimmickEventObserver_12.cpp:
-	.text       start:0x000AA8E8 end:0x000AA928
-
-mo_melee/sora_melee/so/so_array_vector_abstract_ptr_soGimmickEventObserver_part1.cpp:
-	.text       start:0x000AA928 end:0x000AAA1C
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soGimmickEventObserver_12.cpp:
-	.text       start:0x000AAA1C end:0x000AAAE4
-
-mo_melee/sora_melee/so/so_array_vector_abstract_ptr_soGimmickEventObserver_part2.cpp:
-	.text       start:0x000AAAE4 end:0x000AB0C4
-
-mo_melee/sora_melee/so/so_array_base_soArrayFixed_P22soGimmickEventObserver_AB0C4.cpp:
-	.text       start:0x000AB0C4 end:0x000AB0F8
-
-mo_melee/sora_melee/so/so_array_vector_thunks_P22soGimmickEventObserver_12.cpp:
-	.text       start:0x000AB0F8 end:0x000AB120
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P22soGimmickEventObserver_AB120.cpp:
-	.text       start:0x000AB120 end:0x000AB128
 
 mo_melee/sora_melee/so/transition/so_transition_term_group.cpp:
 	.text       start:0x000AB128 end:0x000ABB44
