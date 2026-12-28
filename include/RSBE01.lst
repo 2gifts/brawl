@@ -18621,6 +18621,7 @@ CC008000:WGPIPE
 27,1,560F0:reset__30soCollisionLogGroupShareModuleFv
 27,1,561E0:__ct__17soSoundModuleImplFP16soModuleAccesserP26soSound3dGeneratorAccesserP18soSoundIdExchangerbbP31soEventObserverRegistrationDesc
 27,1,564F4:__dt__13soSoundModuleFv
+27,1,56534:__dt__24soSituationEventObserverFv
 27,1,565F0:__dt__17soSoundModuleImplFv
 27,1,567F8:activate__17soSoundModuleImplFP5Vec3f
 27,1,5680C:deactivate__17soSoundModuleImplFv
@@ -18632,6 +18633,7 @@ CC008000:WGPIPE
 27,1,56AC8:playStatusSE__17soSoundModuleImplF5SndIDbi
 27,1,56B88:setSEVol__17soSoundModuleImplFifi
 27,1,56B94:getSEVol__17soSoundModuleImplFi
+27,1,56BA0:setSEPitch__17soSoundModuleImplFUlf
 27,1,56BAC:stopStatusSE__17soSoundModuleImplFv
 27,1,56BC4:stopSE__17soSoundModuleImplFii
 27,1,56BE0:stopSEHandle__17soSoundModuleImplFii
@@ -18639,8 +18641,10 @@ CC008000:WGPIPE
 27,1,56C30:setSESpeed__17soSoundModuleImplFif
 27,1,56C3C:isPlay__17soSoundModuleImplFi
 27,1,56C48:isObserv__17soSoundModuleImplFc
+27,1,56C5C:notifyEventAnimCmd__17soSoundModuleImplFP9acAnimCmdP16soModuleAccesseri
 27,1,57528:setPlayHitSEFlag__17soSoundModuleImplFb
 27,1,57530:setFixGeneratorStatus__17soSoundModuleImplFv
+27,1,5753C:notifyEventChangeStatus__17soSoundModuleImplFiiPC12soStatusDataP16soModuleAccesser
 27,1,57590:playHitSE__17soSoundModuleImplFfPv
 27,1,575E4:notifyEventCollisionHit__17soSoundModuleImplFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog
 27,1,576A4:getPlayHitSEFlag__17soSoundModuleImplFv
@@ -18655,6 +18659,7 @@ CC008000:WGPIPE
 27,1,57B90:getSEPitch__17soSoundModuleImplFv
 27,1,57B98:setSEPitch__17soSoundModuleImplFf
 27,1,57BA0:__dt__43soEventObserver<24soSituationEventObserver>Fv
+27,1,57C58:addObserver__43soEventObserver<24soSituationEventObserver>FsSc
 27,1,57C5C:addObserver__46soEventObserver<27soCollisionHitEventObserver>FsSc
 27,1,57C88:initialize__14soSoundManagerFiQ25Heaps8HeapType
 27,1,57D38:__ct__Q214soSoundManager17GeneratorInstanceFv
@@ -40204,6 +40209,7 @@ CC008000:WGPIPE
 27,5,57E0:__RTTI__38soInstanceManagerFixed<P11soEventUnit>
 27,5,57E8:__vt__30soCollisionLogGroupShareModule
 27,5,5818:__RTTI__30soCollisionLogGroupShareModule
+27,5,5858:__vt__17soSoundModuleImpl
 27,5,59A0:__vt__24soSituationEventObserver
 27,5,59D8:__RTTI__24soSituationEventObserver
 27,5,5A10:__RTTI__43soEventObserver<24soSituationEventObserver>
@@ -40212,6 +40218,7 @@ CC008000:WGPIPE
 27,5,5A90:__RTTI__46soEventObserver<27soCollisionHitEventObserver>
 27,5,5A98:__vt__13soSoundModule
 27,5,5B28:__RTTI__13soSoundModule
+27,5,5B30:__vt__43soEventObserver<24soSituationEventObserver>
 27,5,5B3C:__vt__46soEventObserver<27soCollisionHitEventObserver>
 27,5,5B70:__vt__14soSoundManager
 27,5,5B90:__RTTI__14soSoundManager

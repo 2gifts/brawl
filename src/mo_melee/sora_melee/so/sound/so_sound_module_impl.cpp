@@ -4,13 +4,18 @@
 // once the header landing is applied.
 #define WN_EM_SIMPLE_UNIT
 #define SO_SITUATION_OBSERVER_CTOR_INLINE
-#define SO_EVENT_OBSERVER_DTOR_EXTERN
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
+#define SO_SOUND_MODULE_PURE
+#define SO_EVENT_OBSERVER_ADD_OUT_OF_CLASS
+#define SO_SOUND_SEPITCH_FLOAT
+#define SO_SOUND_MODULE_FIRST
+#define WN_ARTICLE_ANIMCMD_INT
+#include <so/sound/so_sound_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_system.h>
 #include <so/collision/so_collision_attack_part.h>
 #include <so/collision/so_collision_log.h>
-#include <so/sound/so_sound_module_impl.h>
 #include <so/sound/so_sound_util.h>
 #include <types.h>
 
@@ -100,8 +105,6 @@ soSoundModuleImpl::soSoundModuleImpl(soModuleAccesser* moduleAccesser, soSound3d
 }
 #pragma pop
 
-soSoundModule::~soSoundModule() { }
-
 soSoundModuleImpl::~soSoundModuleImpl() { }
 
 void soSoundModuleImpl::activate(Vec3f* pos) {
@@ -179,7 +182,7 @@ float soSoundModuleImpl::getSEVol(int handle) {
     return g_sndSystem->getVol(handle);
 }
 
-void soSoundModuleImpl::setSEPitch(u32 handle, double pitch) {
+void soSoundModuleImpl::setSEPitch(u32 handle, float pitch) {
     g_sndSystem->setPitch(handle, pitch);
 }
 
@@ -214,149 +217,7 @@ bool soSoundModuleImpl::isObserv(char unk1) {
     return unk1 == 10;
 }
 
-void soSoundModuleImpl::setPlayHitSEFlag(bool flag) {
-    m_playHitSEFlag = flag;
-}
-
-void soSoundModuleImpl::setFixGeneratorStatus() {
-    m_generatorStatus = 1;
-}
-
-void soSoundModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-    m_generatorStatus = 0;
-    if (!reinterpret_cast<const soSoundStatusDataView*>(statusData)->m_keepStatusSE) {
-        stopStatusSE();
-    }
-    m_sndID = (SndID)-1;
-}
-
-void soSoundModuleImpl::playHitSE(float power, void* data) {
-    soCollisionAttackData* attackData = static_cast<soCollisionAttackData*>(data);
-    if (attackData->m_soundAttribute != 0) {
-        if (power > 0.0f) {
-            playDamageSE(attackData->m_soundAttribute, attackData->m_soundLevel);
-        } else {
-            playSE((SndID)0xF, false, false, 0);
-        }
-    }
-}
-
-void soSoundModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
-    if (getPlayHitSEFlag() && attackData->m_soundAttribute != 0) {
-        if (collisionLog->_41 == true) {
-            playSE((SndID)0xBD, false, false, 0);
-        } else {
-            playHitSE(power, attackData);
-        }
-    }
-}
-
-bool soSoundModuleImpl::getPlayHitSEFlag() {
-    return m_playHitSEFlag;
-}
-
-void soSoundModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
-    if (kind == Situation_Ground) {
-        playLandingSE();
-    }
-}
-
-void soSoundModuleImpl::playLandingSE() {
-    if ((u32)m_sndID != 0xFFFFFFFF) {
-        playSE(m_sndID, false, false, 0);
-    }
-}
-
-int soSoundModuleImpl::getCheckSoundGroup() {
-    return m_checkSoundGroup;
-}
-
-void soSoundModuleImpl::setCheckSoundGroup(int group) {
-    m_checkSoundGroup = group;
-}
-
-soSoundModule::SoundIdData* soSoundModuleImpl::getSoundIdData() {
-    return m_soundIdData;
-}
-
-void soSoundModuleImpl::setSoundIdData(SoundIdData* data) {
-    m_soundIdData = data;
-}
-
-float soSoundModuleImpl::getSEPitch() {
-    return m_sePitch;
-}
-
-void soSoundModuleImpl::setSEPitch(float pitch) {
-    m_sePitch = pitch;
-}
-
-#include <so/event/so_event_system.h>
-#include <so/so_instance_manager.h>
-// TODO: clean up, give variables real names
-namespace jj_56534 {
-extern "C" char lbl_27_data_5B30[];
-extern "C" void* getInstance__13soEventSystemFv();
-extern "C" void* getManager__13soEventSystemFl(void*, long);
-extern "C" void __dl__FPv(void* p);
-
-struct SoEventSystem {
-    virtual void fn0();
-    virtual void fn1();
-    virtual void fn2();
-    virtual void fn3();
-    virtual void fn4();
-    virtual void fn5();
-    virtual u32 fn6(s16);
-};
-
-struct EventManager {
-    virtual void fn0();
-    virtual void fn1();
-    virtual void fn2();
-    virtual void fn3(s16, s16);
-};
-
-struct Obj {
-    void* vtbl;
-    s16 m4;
-    s16 m6;
-    s16 m8;
-};
-
-extern "C" void* fn_27_56534(void* p, s32 flag) {
-    if (p) {
-        if (p) {
-            s16 id = ((Obj*)p)->m4;
-            *(void**)p = (void*)lbl_27_data_5B30;
-            if (((SoEventSystem*)getInstance__13soEventSystemFv())->fn6(id) == 1) {
-                ((EventManager*)getManager__13soEventSystemFl(
-                    getInstance__13soEventSystemFv(), ((Obj*)p)->m4))
-                    ->fn3(((Obj*)p)->m6, ((Obj*)p)->m8);
-            }
-            ((Obj*)p)->m8 = -1;
-            ((Obj*)p)->m4 = -1;
-        }
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_56BA0 {
-struct SoundSystem;
-
-extern "C" SoundSystem *g_sndSystem;
-extern "C" void setPitch__9sndSystemFlf(SoundSystem *);
-
-extern "C" void fn_27_56BA0()
-{
-    setPitch__9sndSystemFlf(g_sndSystem);
-}
-}
+extern u8* g_Stage;
 
 // TODO: clean up, give variables real names
 namespace jj_56C5C {
@@ -388,7 +249,6 @@ struct Ent {
     s32 f44;
 };
 
-extern u8* g_Stage;
 extern "C" Ent* getCollisionAttrParamSet__20stCollisionAttrParamFi(u8* p, s32 n);
 extern "C" int getValueInt__15soValueAccesserFP16soModuleAccesserUlUl(void* acc, u32 id, u32 arg);
 
@@ -488,7 +348,13 @@ public:
     s32 m48;
 };
 
-extern "C" int fn_27_56C5C(SelfB* self, CmdA* cmd, Acc* acc) {
+}
+
+bool soSoundModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    using namespace jj_56C5C;
+    Acc* acc = reinterpret_cast<Acc*>(moduleAccesser);
+    CmdA* cmd = reinterpret_cast<CmdA*>(acmd);
+    SelfB* self = reinterpret_cast<SelfB*>(this);
     u8 nul;
     s32 k = cmd->slot1();
     if (self->hC8((s8)k) == 0) {
@@ -668,51 +534,61 @@ extern "C" int fn_27_56C5C(SelfB* self, CmdA* cmd, Acc* acc) {
     }
     return 0;
 }
+
+void soSoundModuleImpl::setPlayHitSEFlag(bool flag) {
+    m_playHitSEFlag = flag;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_5753C {
-class Object {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void reset();
+void soSoundModuleImpl::setFixGeneratorStatus() {
+    m_generatorStatus = 1;
+}
 
-    unsigned char pad04[0x44];
-    int state;
-    unsigned char pad4C[0x0D];
-    bool flag;
-};
-
-struct Params {
-    unsigned char pad00[0x0C];
-    unsigned int flags;
-};
-
-extern "C" void fn_27_5753C(Object* self, void*, void*, Params params) {
-    self->flag = 0;
-    if (!((params.flags >> 4) & 1)) {
-        self->reset();
+void soSoundModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    m_generatorStatus = 0;
+    if (!reinterpret_cast<const soSoundStatusDataView*>(statusData)->m_keepStatusSE) {
+        stopStatusSE();
     }
-    self->state = -1;
-}
+    m_sndID = (SndID)-1;
 }
 
-// TODO: clean up, give variables real names
+void soSoundModuleImpl::playHitSE(float power, void* data) {
+    soCollisionAttackData* attackData = static_cast<soCollisionAttackData*>(data);
+    if (attackData->m_soundAttribute != 0) {
+        if (power > 0.0f) {
+            playDamageSE(attackData->m_soundAttribute, attackData->m_soundLevel);
+        } else {
+            playSE((SndID)0xF, false, false, 0);
+        }
+    }
+}
+
+void soSoundModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+    if (getPlayHitSEFlag() && attackData->m_soundAttribute != 0) {
+        if (collisionLog->_41 == true) {
+            playSE((SndID)0xBD, false, false, 0);
+        } else {
+            playHitSE(power, attackData);
+        }
+    }
+}
+
+bool soSoundModuleImpl::getPlayHitSEFlag() {
+    return m_playHitSEFlag;
+}
+
+void soSoundModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
+    if (kind == Situation_Ground) {
+        playLandingSE();
+    }
+}
+
+void soSoundModuleImpl::playLandingSE() {
+    if ((u32)m_sndID != 0xFFFFFFFF) {
+        playSE(m_sndID, false, false, 0);
+    }
+}
+
 namespace jj_576F8 {
-
-extern "C" {
-extern char lbl_27_data_3CB8[];
-extern char __RTTI__11soEventUnit[];
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-}
 
 struct Self {
     void* vt;
@@ -721,88 +597,11 @@ struct Self {
     s16 c;
 };
 
-class Class_3CB8 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual s16 slot6(Self*, s8);
-    virtual void slot7();
-    virtual void slot8();
-};
 
-extern "C" void addObserver__27soCollisionHitEventObserverFsSc(Self* self, s32 arg1, s8 arg2) {
-    soEventManager* mgr;
-    u32 f31 = 0;
-    s32 f30 = 0;
-    s32 f4 = 0;
-    s32 f5 = 0;
-    s16 ret;
-    s16 id;
-    s16 a = self->a;
-
-    if (a >= 0 && self->b >= 0) {
-        f5 = 1;
-    }
-    if (f5 != 0 && self->c > -1) {
-        f4 = 1;
-    }
-    if (f4 != 0) {
-        if (soEventSystem::getInstance()->getInstanceManager().isContain(a) == 1) {
-            f30 = 1;
-        }
-    }
-    if (f30 != 0) {
-        if (soEventSystem::getInstance()->getManager(self->a)->getObserverCapacity(self->b) == 1) {
-            f31 = 1;
-        }
-    }
-    if (f31 == 1) {
-        id = self->a;
-        if (soEventSystem::getInstance()->getInstanceManager().isContain(id) == 1) {
-            soEventSystem::getInstance()->getManager(self->a)->eraseObserver(self->b, self->c);
-        }
-        self->c = -1;
-        self->a = -1;
-    }
-    if (arg1 > -1 && self->b > -1) {
-        if (soEventSystem::getInstance()->getInstanceManager().isContain(arg1) != 0) {
-            if (soEventSystem::getInstance()->getManager(arg1)->isNullUnit(self->b) != 1) {
-                mgr = soEventSystem::getInstance()->getManager(arg1);
-                if (mgr->getObserverCapacity(self->b) == 0) {
-                    ret = -1;
-                } else {
-                    soEventUnit* unit = mgr->getEventUnit(self->b);
-                    Class_3CB8* cast = (Class_3CB8*)__dynamic_cast(unit, 0, lbl_27_data_3CB8, __RTTI__11soEventUnit, 0);
-                    if (cast == 0) {
-                        ret = -1;
-                    } else {
-                        ret = cast->slot6(self, arg2);
-                    }
-                }
-                self->c = ret;
-                if (ret > -1 && ret > -1) {
-                    self->a = (s16)arg1;
-                }
-            }
-        }
-    }
 }
-}
-
-// TODO: clean up, give variables real names
 namespace jj_57934 {
 
 
-extern "C" {
-extern char lbl_27_data_32A8[];
-extern char __RTTI__11soEventUnit[];
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-}
-
 struct Self {
     void* vt;
     s16 a;
@@ -810,20 +609,11 @@ struct Self {
     s16 c;
 };
 
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual s16 slot6(Self*, s8);
-    virtual void slot7();
-    virtual void slot8();
-};
 
-extern "C" void addObserver__24soSituationEventObserverFsSc(Self* self, s32 arg1, s8 arg2) {
+}
+
+void soCollisionHitEventObserver::addObserver(s16 arg1, s8 arg2) {
+    using namespace jj_576F8;
     soEventManager* mgr;
     u32 f31 = 0;
     s32 f30 = 0;
@@ -831,12 +621,12 @@ extern "C" void addObserver__24soSituationEventObserverFsSc(Self* self, s32 arg1
     s32 f5 = 0;
     s16 ret;
     s16 id;
-    s16 a = self->a;
+    s16 a = reinterpret_cast<Self*>(this)->a;
 
-    if (a >= 0 && self->b >= 0) {
+    if (a >= 0 && reinterpret_cast<Self*>(this)->b >= 0) {
         f5 = 1;
     }
-    if (f5 != 0 && self->c > -1) {
+    if (f5 != 0 && reinterpret_cast<Self*>(this)->c > -1) {
         f4 = 1;
     }
     if (f4 != 0) {
@@ -845,61 +635,126 @@ extern "C" void addObserver__24soSituationEventObserverFsSc(Self* self, s32 arg1
         }
     }
     if (f30 != 0) {
-        if (soEventSystem::getInstance()->getManager(self->a)->getObserverCapacity(self->b) == 1) {
+        if (soEventSystem::getInstance()->getManager(reinterpret_cast<Self*>(this)->a)->getObserverCapacity(reinterpret_cast<Self*>(this)->b) == 1) {
             f31 = 1;
         }
     }
     if (f31 == 1) {
-        id = self->a;
+        id = reinterpret_cast<Self*>(this)->a;
         if (soEventSystem::getInstance()->getInstanceManager().isContain(id) == 1) {
-            soEventSystem::getInstance()->getManager(self->a)->eraseObserver(self->b, self->c);
+            soEventSystem::getInstance()->getManager(reinterpret_cast<Self*>(this)->a)->eraseObserver(reinterpret_cast<Self*>(this)->b, reinterpret_cast<Self*>(this)->c);
         }
-        self->c = -1;
-        self->a = -1;
+        reinterpret_cast<Self*>(this)->c = -1;
+        reinterpret_cast<Self*>(this)->a = -1;
     }
-    if (arg1 > -1 && self->b > -1) {
+    if (arg1 > -1 && reinterpret_cast<Self*>(this)->b > -1) {
         if (soEventSystem::getInstance()->getInstanceManager().isContain(arg1) != 0) {
-            if (soEventSystem::getInstance()->getManager(arg1)->isNullUnit(self->b) != 1) {
+            if (soEventSystem::getInstance()->getManager(arg1)->isNullUnit(reinterpret_cast<Self*>(this)->b) != 1) {
                 mgr = soEventSystem::getInstance()->getManager(arg1);
-                if (mgr->getObserverCapacity(self->b) == 0) {
+                if (mgr->getObserverCapacity(reinterpret_cast<Self*>(this)->b) == 0) {
                     ret = -1;
                 } else {
-                    soEventUnit* unit = mgr->getEventUnit(self->b);
-                    Object_vptr_0* cast = (Object_vptr_0*)__dynamic_cast(
-                        unit, 0, lbl_27_data_32A8, __RTTI__11soEventUnit, 0);
+                    soEventUnit* unit = mgr->getEventUnit(reinterpret_cast<Self*>(this)->b);
+                    soEventUnitWrapper<soCollisionHitEventObserver>* cast =
+                        dynamic_cast<soEventUnitWrapper<soCollisionHitEventObserver>*>(unit);
                     if (cast == 0) {
                         ret = -1;
                     } else {
-                        ret = cast->slot6(self, arg2);
+                        ret = cast->addObserverSub(this, arg2);
                     }
                 }
-                self->c = ret;
+                reinterpret_cast<Self*>(this)->c = ret;
                 if (ret > -1 && ret > -1) {
-                    self->a = (s16)arg1;
+                    reinterpret_cast<Self*>(this)->a = (s16)arg1;
                 }
             }
         }
     }
 }
+
+void soSituationEventObserver::addObserver(s16 arg1, s8 arg2) {
+    using namespace jj_57934;
+    soEventManager* mgr;
+    u32 f31 = 0;
+    s32 f30 = 0;
+    s32 f4 = 0;
+    s32 f5 = 0;
+    s16 ret;
+    s16 id;
+    s16 a = reinterpret_cast<Self*>(this)->a;
+
+    if (a >= 0 && reinterpret_cast<Self*>(this)->b >= 0) {
+        f5 = 1;
+    }
+    if (f5 != 0 && reinterpret_cast<Self*>(this)->c > -1) {
+        f4 = 1;
+    }
+    if (f4 != 0) {
+        if (soEventSystem::getInstance()->getInstanceManager().isContain(a) == 1) {
+            f30 = 1;
+        }
+    }
+    if (f30 != 0) {
+        if (soEventSystem::getInstance()->getManager(reinterpret_cast<Self*>(this)->a)->getObserverCapacity(reinterpret_cast<Self*>(this)->b) == 1) {
+            f31 = 1;
+        }
+    }
+    if (f31 == 1) {
+        id = reinterpret_cast<Self*>(this)->a;
+        if (soEventSystem::getInstance()->getInstanceManager().isContain(id) == 1) {
+            soEventSystem::getInstance()->getManager(reinterpret_cast<Self*>(this)->a)->eraseObserver(reinterpret_cast<Self*>(this)->b, reinterpret_cast<Self*>(this)->c);
+        }
+        reinterpret_cast<Self*>(this)->c = -1;
+        reinterpret_cast<Self*>(this)->a = -1;
+    }
+    if (arg1 > -1 && reinterpret_cast<Self*>(this)->b > -1) {
+        if (soEventSystem::getInstance()->getInstanceManager().isContain(arg1) != 0) {
+            if (soEventSystem::getInstance()->getManager(arg1)->isNullUnit(reinterpret_cast<Self*>(this)->b) != 1) {
+                mgr = soEventSystem::getInstance()->getManager(arg1);
+                if (mgr->getObserverCapacity(reinterpret_cast<Self*>(this)->b) == 0) {
+                    ret = -1;
+                } else {
+                    soEventUnit* unit = mgr->getEventUnit(reinterpret_cast<Self*>(this)->b);
+                    soEventUnitWrapper<soSituationEventObserver>* cast =
+                        dynamic_cast<soEventUnitWrapper<soSituationEventObserver>*>(unit);
+                    if (cast == 0) {
+                        ret = -1;
+                    } else {
+                        ret = cast->addObserverSub(this, arg2);
+                    }
+                }
+                reinterpret_cast<Self*>(this)->c = ret;
+                if (ret > -1 && ret > -1) {
+                    reinterpret_cast<Self*>(this)->a = (s16)arg1;
+                }
+            }
+        }
+    }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_57C58 {
-extern "C" void fn_27_57C58(void) {}
+int soSoundModuleImpl::getCheckSoundGroup() {
+    return m_checkSoundGroup;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_57C68 {
-extern "C" void fn_27_56C5C(void*);
-
-extern "C" void fn_27_57C68(void* self) {
-    fn_27_56C5C(reinterpret_cast<u8*>(self) - 0x10);
-}
+void soSoundModuleImpl::setCheckSoundGroup(int group) {
+    m_checkSoundGroup = group;
 }
 
-
-template <class T>
-soEventObserver<T>::~soEventObserver() {
-    removeObserver(m_manageID);
+soSoundModule::SoundIdData* soSoundModuleImpl::getSoundIdData() {
+    return m_soundIdData;
 }
-template soEventObserver<soSituationEventObserver>::~soEventObserver();
+
+void soSoundModuleImpl::setSoundIdData(SoundIdData* data) {
+    m_soundIdData = data;
+}
+
+float soSoundModuleImpl::getSEPitch() {
+    return m_sePitch;
+}
+
+void soSoundModuleImpl::setSEPitch(float pitch) {
+    m_sePitch = pitch;
+}
+
+#include <so/event/so_event_system.h>
+#include <so/so_instance_manager.h>

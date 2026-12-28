@@ -5726,7 +5726,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_thunks_53soInstanceUnitFullProperty_P22soAnimCmdEventObserver_19.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_util.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_log_group_share_module.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/sound/so_sound_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/sound/so_sound_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/sound/so_sound_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/sound/so_sound_3d_generator_accesser_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/sound/so_sound_util.cpp"),

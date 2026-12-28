@@ -5,6 +5,11 @@
 
 #include <StaticAssert.h>
 #include <mt/mt_vector.h>
+#ifdef SO_SOUND_MODULE_FIRST // BYTES: declaration order soSoundModule, collision hit observer, situation observer
+#include <snd/snd_system.h>
+#include <so/sound/so_sound_module.h>
+#include <so/collision/so_collision_hit_event_presenter.h>
+#endif
 #include <so/event/so_event_presenter.h>
 #include <so/so_null.h>
 #include <so/sound/so_sound_3d_generator_accesser_impl.h>
@@ -22,58 +27,8 @@ class soSoundIdExchanger;
 #include <so/null/so_sound_id_exchanger_null.h>
 #endif
 
-class soSoundModule {
-public:
-    class SoundIdList {
-    public:
-        SndID* sndIDs;
-        u32 numSndIDs;
-    };
+#include <so/sound/so_sound_module.h>
 
-    class SoundIdData {
-    public:
-        SoundIdList* soundIdLists;
-        u32 numSoundIdLists;
-    };
-
-    // TODO: Verify params
-    virtual ~soSoundModule();
-    virtual void update(Vec3f* pos);
-    virtual void deactivate();
-    virtual void activate(Vec3f* pos);
-    virtual void setPos(Vec3f* pos, int);
-    // HYPOTHESIS: bool spelling; both controls are tested against true by the
-    // implementation (pitch scaling and selection of the default sound source).
-    virtual int playSE(SndID sndId, bool, bool, int);
-    virtual int playSENo3d(SndID sndId, bool);
-    virtual int playSEPos(SndID sndId, Vec3f* pos, bool, bool, int);
-    virtual int playStatusSE(SndID sndId, bool, int);
-    virtual void stopStatusSE();
-    virtual void setPlayHitSEFlag(bool);
-    virtual bool getPlayHitSEFlag();
-    virtual void playHitSE(float, void*);
-    virtual void playDamageSE(u32 index1, u32 index2);
-    virtual void setSEVol(int handle, float volume, int); // HYPOTHESIS: order from the argument evaluation in Ike Quick Draw.
-    virtual float getSEVol(int);
-    virtual void setSEPitch(float);
-#ifdef FT_FIGHTER_FIELDS
-    virtual void setSEPitch(u32, float); // HYPOTHESIS: the callers in Fighter load a float constant (lfs).
-#else
-    virtual void setSEPitch(u32, double);
-#endif
-    virtual float getSEPitch();
-    virtual void stopSE(int, int);
-    virtual void stopSEHandle(int, int);
-    virtual void setSESpeed(int, float);
-    virtual void playLandingSE();
-    virtual void setSoundIdData(SoundIdData*);
-    virtual SoundIdData* getSoundIdData();
-    virtual void setFixGeneratorStatus();
-    virtual void setCheckSoundGroup(int);
-    virtual int getCheckSoundGroup();
-    virtual bool isPlay(int);
-};
-static_assert(sizeof(soSoundModule) == 4, "Class is wrong size!");
 
 class soSoundModuleImpl : public soSoundModule, public soStatusEventObserver, public soAnimCmdEventObserver, public soCollisionHitEventObserver, public soSituationEventObserver {
 #if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(IT_ITEM_OBSERVER_CTORS)
@@ -115,7 +70,7 @@ public:
     virtual void setSEVol(int handle, float volume, int); // HYPOTHESIS: order from the argument evaluation in Ike Quick Draw.
     virtual float getSEVol(int);
     virtual void setSEPitch(float);
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_SOUND_SEPITCH_FLOAT)
     virtual void setSEPitch(u32, float); // HYPOTHESIS: the callers in Fighter load a float constant (lfs).
 #else
     virtual void setSEPitch(u32, double);
