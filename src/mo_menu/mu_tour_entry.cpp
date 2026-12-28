@@ -1239,6 +1239,9 @@ void muTourEntryTask::setVsState() {
         player->m_nameIndex = m_fighters[i].m_nameTag;
         memcpy(player->m_name, name, sizeof(name));
         player->m_controllerNo = m_pad[i] + 1;
+        // BYTES: the original keeps an unused pair {0x78, 0} after the alternatives (0x78 is the tag of a fighter without a name).
+        // HYPOTHESIS: its type and name.
+        const int noNameTag[2] = {0x78, 0};
         if (m_fighters[i].m_nameTag == 0x78) {
             if (player->m_state == 0) {
                 player->m_0x1B_6 =
