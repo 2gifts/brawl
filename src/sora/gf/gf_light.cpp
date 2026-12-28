@@ -97,33 +97,39 @@ void gfLoupe::setup() {
 // HYPOTHESIS: where the line through the segment leaves the screen rectangle (0, 0) - (width, height), measured from
 // the first end point; written to out. A (nearly) vertical line leaves through the middle of the top or bottom edge.
 extern "C" void fn_8002503C(clSegment2D* segment, Vec2f* out, float width, float height) {
-    Vec2f origin = segment->m_p0Pos;
-    Vec2f dir = segment->m_p1Pos - segment->m_p0Pos;
-    // BYTES: the original takes the absolute value as a double (fabs) and rounds it back to float.
-    float absDx = __fabs(dir.m_x);
+    // MATCH-ONLY: the original builds the point in every branch and recomputes the direction after the first write to out.
+    float dx = segment->m_p1Pos.m_x - segment->m_p0Pos.m_x;
+    float dy = segment->m_p1Pos.m_y - segment->m_p0Pos.m_y;
+    float absDx = __fabs(dx);
     if (absDx < 0.01f) {
         out->m_x = 0.5f * width;
-        out->m_y = dir.m_y < 0.0f ? 0.0f : height;
+        if (dy < 0.0f) {
+            out->m_y = 0.0f;
+            return;
+        }
+        out->m_y = height;
         return;
     }
-    float t;
-    if (dir.m_x > 0.0f) {
-        t = (width - origin.m_x) / dir.m_x;
+    if (0.0f < dx) {
+        float t = (width - segment->m_p0Pos.m_x) / dx;
+        *out = segment->m_p0Pos + Vec2f(dx, dy) * t;
+        if (0.0f <= out->m_y && out->m_y < height) {
+            return;
+        }
     } else {
-        t = -origin.m_x / dir.m_x;
+        float t = -segment->m_p0Pos.m_x / dx;
+        *out = segment->m_p0Pos + Vec2f(dx, dy) * t;
+        if (0.0f <= out->m_y && out->m_y < height) {
+            return;
+        }
     }
-    *out = origin + dir * t;
-    if (out->m_y >= 0.0f && out->m_y < height) {
-        return;
-    }
-    // MATCH-ONLY: the original recomputes the direction here; the first one was folded into the horizontal case.
-    Vec2f dir2 = segment->m_p1Pos - segment->m_p0Pos;
-    if (dir2.m_y > 0.0f) {
-        t = (height - origin.m_y) / dir2.m_y;
+    if (0.0f < dy) {
+        float t = (height - segment->m_p0Pos.m_y) / dy;
+        *out = segment->m_p0Pos + (segment->m_p1Pos - segment->m_p0Pos) * t;
     } else {
-        t = -origin.m_y / dir2.m_y;
+        float t = -segment->m_p0Pos.m_y / dy;
+        *out = segment->m_p0Pos + (segment->m_p1Pos - segment->m_p0Pos) * t;
     }
-    *out = origin + dir2 * t;
 }
 
 void gfLoupe::grabLoupeBGColor() {

@@ -1,9 +1,15 @@
 #include <so/motion/so_motion_change_param.h>
+#include <so/kinetic/so_kinetic_module_impl.h>
+#include <so/link/so_link_module_impl.h>
+#include <so/so_external_value_accesser.h>
+#include <so/so_value_accesser.h>
 #include <so/motion/so_motion_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
+
+static inline float runAbs(float x) { double r = __fabs(x); return r; }
 
 class ftPokeTrainerStatusUniqProcessRun : public soStatusUniqProcess {
 public:
@@ -41,7 +47,47 @@ void ftPokeTrainerStatusUniqProcessRun::initStatus(soModuleAccesser* moduleAcces
 void ftPokeTrainerStatusUniqProcessRun::execStatus(soModuleAccesser* moduleAccesser) {
 }
 
+// Stops the run (status 0x120) when the trainer has reached the point to turn around or wait.
 void ftPokeTrainerStatusUniqProcessRun::execFixPos(soModuleAccesser* moduleAccesser) {
+    float lr = moduleAccesser->getWorkManageModule().getFloat(0x11000019);
+    float distance = moduleAccesser->getWorkManageModule().getFloat(0x1100001b);
+    float direction = moduleAccesser->getWorkManageModule().getFloat(0x11000016);
+    float wallDistance = moduleAccesser->getWorkManageModule().getFloat(0x1100001e);
+    bool stop = false;
+    if (runAbs(distance) < soValueAccesser::getConstantFloat(moduleAccesser, 4005, 0)) {
+        stop = true;
+    }
+    if (direction * lr < 0.0f) {
+        stop = true;
+    }
+    if (stop == true) {
+        if (runAbs(distance) < moduleAccesser->getWorkManageModule().getFloat(0x11000020)) {
+            StageObject* parent = moduleAccesser->getLinkModule().getParent(6);
+            if (parent != nullptr) {
+                Vec2f parentSpeed =
+                    soExternalValueAccesser::getKineticModule(parent)->getSumSpeed(soKineticEnergy::AttributeFlag(1));
+                if (parentSpeed.m_x * parentSpeed.m_x + parentSpeed.m_y * parentSpeed.m_y > 0.25f) {
+                    Vec2f speed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
+                    if (speed.m_x * parentSpeed.m_x > 0.0f) {
+                        stop = false;
+                    }
+                }
+            }
+        }
+    }
+    if (runAbs(wallDistance) < soValueAccesser::getConstantFloat(moduleAccesser, 4005, 0)) {
+        if (lr == moduleAccesser->getWorkManageModule().getFloat(0x1100001f)) {
+            stop = true;
+        }
+    } else {
+        float range = soValueAccesser::getConstantFloat(moduleAccesser, 4005, 0);
+        if (moduleAccesser->getGroundModule().isNearCliff(lr, range, 0) == true) {
+            stop = true;
+        }
+    }
+    if (stop == true) {
+        moduleAccesser->getStatusModule().changeStatusRequest(0x120, moduleAccesser);
+    }
 }
 
 void ftPokeTrainerStatusUniqProcessRun::exitStatus(soModuleAccesser* moduleAccesser, int) {

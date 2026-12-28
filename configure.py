@@ -4744,6 +4744,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/gr/gr_poke_trainer.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/gr/gr_calc_world_callback.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/yk/yakumono.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/yk/yakumono_thunks_264C68.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part1.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part3.cpp"),

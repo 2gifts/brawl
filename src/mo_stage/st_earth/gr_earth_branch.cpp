@@ -177,33 +177,37 @@ void grEarthBranch::receiveCollMsg_Landing(grCollStatus* collStatus, grCollision
         Vec2f fighterPos;
         collStatus->getPos(&fighterPos);
         Vec3f nodePos[5];
-        for (int i = 0; i < 5; i++) {
-            getNodePosition(&nodePos[i], 0, m_node[i]);
-        }
-        u32 nearest = 0xFFFFFFFF;
+        getNodePosition(&nodePos[0], 0, m_node[0]);
+        getNodePosition(&nodePos[1], 0, m_node[1]);
+        getNodePosition(&nodePos[2], 0, m_node[2]);
+        getNodePosition(&nodePos[3], 0, m_node[3]);
+        getNodePosition(&nodePos[4], 0, m_node[4]);
+        int nearest = -1;
         float best = 1000000.0f;
         for (int i = 0; i < 5; i++) {
             if (__fabsf(fighterPos.m_x - nodePos[i].m_x) < best) {
-                nearest = i;
                 best = __fabsf(fighterPos.m_x - nodePos[i].m_x);
+                nearest = i;
             }
         }
-        if (nearest != 0xFFFFFFFF) {
+        if (nearest != -1) {
             m_posLeft = nodePos[0];
-            m_posLeft.m_x = nodePos[0].m_x - 15.0f;
+            m_posLeft.m_x -= 15.0f;
             m_posRight = nodePos[4];
-            m_posRight.m_x = nodePos[4].m_x + 15.0f;
-            float origin = nodePos[nearest].m_x;
+            m_posRight.m_x += 15.0f;
+            float left = m_posLeft.m_x - nodePos[nearest].m_x;
+            float right = m_posRight.m_x - nodePos[nearest].m_x;
             for (u8 i = 0; i < 5; i++) {
                 if (nearest == i) {
                     m_phase[i] = 0.0f;
-                } else if (static_cast<int>(nearest) < static_cast<int>(i)) {
-                    m_phase[i] = (nodePos[i].m_x - nodePos[nearest].m_x) / ((nodePos[4].m_x + 15.0f) - origin);
-                } else if (static_cast<int>(i) < static_cast<int>(nearest)) {
-                    m_phase[i] = (nodePos[i].m_x - nodePos[nearest].m_x) / ((nodePos[0].m_x - 15.0f) - origin);
+                } else if (nearest < i) {
+                    m_phase[i] = (nodePos[i].m_x - nodePos[nearest].m_x) / right;
+                } else if (nearest > i) {
+                    m_phase[i] = (nodePos[i].m_x - nodePos[nearest].m_x) / left;
                 }
             }
-            m_swing = lbl_27_data_547E0 * -3.5f;
+            float speed = lbl_27_data_547E0;
+            m_swing = speed * -3.5f;
             m_state = 2;
             m_swingSpeed = 0.25f;
         }

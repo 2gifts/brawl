@@ -98,19 +98,20 @@ void scQMEntry::start() {
     }
     for (u32 i = 0; i < 16; i++) {
         scQMEntrySeat* seat = &data->m_seats[i];
-        slots[i].m_order = seat->m_order;
+        int player = seat->m_order;
+        slots[i].m_order = player;
         slots[i].m_number = seat->m_number;
         if (layout == 0) {
             seat->m_character = 0x28;
             seat->m_number = i + 1;
             slots[i].m_number = i + 1;
         }
-        int player = seat->m_order;
         if (layout != 0 && player < data->m_playing && player >= 0) {
             u8* sel = reinterpret_cast<u8*>(g_GameGlobal->m_selCharData);
+            u8* coll = sel + player * 0x5C;
             seat->m_character = sel[player * 4 + 0xA];
-            seat->m_costume = sel[player * 0x5C + 0xBD];
-            u8 tag = sel[player * 0x5C + 0xD0];
+            seat->m_costume = coll[0xBD];
+            u8 tag = coll[0xD0];
             if (seat->m_tag != tag && tag != 0x78) {
                 seat->m_tag = tag;
                 g_GameGlobal->getName(tag, seat->m_name);
@@ -121,29 +122,40 @@ void scQMEntry::start() {
         slots[i].m_character = seat->m_character;
         slots[i].m_costume = seat->m_costume;
     }
-    int playing = data->m_playing;
     switch (layout) {
     case 0:
-        order[0] = order[1] = order[2] = order[3] = 0;
+        order[0] = 0;
+        order[1] = 0;
+        order[2] = 0;
+        order[3] = 0;
         break;
     case 1: {
-        int split = data->m_count - playing;
-        if (static_cast<u32>(split) >= data->m_limit) {
-            split = data->m_limit;
+        u32 playing = data->m_playing;
+        u32 split = data->m_limit;
+        if (static_cast<u32>(data->m_count - data->m_playing) < split) {
+            split = data->m_count - data->m_playing;
         }
-        scQMEntryResult* results = reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo);
         for (u8 i = 0; i < playing; i++) {
-            results[i].m_rank = results[i].m_nextRank;
+            reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_rank =
+                reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_nextRank;
         }
-        int i;
+        u32 i;
         if (data->m_unk02 == 0) {
-            split = playing - split;
+            int first = playing - split;
             for (i = 0; i < playing; i++) {
-                order[i] = split > results[i].m_rank ? 1 : 2;
+                if (first > reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_rank) {
+                    order[i] = 1;
+                } else {
+                    order[i] = 2;
+                }
             }
         } else {
             for (i = 0; i < playing; i++) {
-                order[i] = static_cast<u32>(split) > results[i].m_rank ? 2 : 1;
+                if (split > reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_rank) {
+                    order[i] = 2;
+                } else {
+                    order[i] = 1;
+                }
             }
         }
         for (; i < 4; i++) {
@@ -155,12 +167,16 @@ void scQMEntry::start() {
     case 3:
     case 4:
     case 5:
-        order[0] = order[1] = order[2] = order[3] = 1;
+        order[0] = 1;
+        order[1] = 1;
+        order[2] = 1;
+        order[3] = 1;
         order[layout - 2] = 3;
         break;
     }
-    muQueueMeleeEntryTask* task =
-        new (Heaps::MenuInstance) muQueueMeleeEntryTask(slots, order, data->m_count, data->m_playing);
+    int playingCount = data->m_playing;
+    int count = data->m_count;
+    muQueueMeleeEntryTask* task = new (Heaps::MenuInstance) muQueueMeleeEntryTask(slots, order, count, playingCount);
     task->init();
     m_task = task;
 }
