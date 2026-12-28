@@ -74,6 +74,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #include <gf/gf_task_scheduler.h>
 #include <it/item.h>
 #include <it/it_gen_archive.h>
+#include <it/kinetic/it_kinetic_energy.h>
 #include <so/so_external_value_accesser.h>
 #include <ft/ft_external_value_accesser.h>
 
@@ -89,14 +90,6 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
-static inline ftClassInfo* ftIkeNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
-
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
-static inline Weapon& ftIkeArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 // The damage motions of the targets of the final smash loop.
 static const int s_loopDamageMotions[4] = { 0xa4, 0xa5, 0xa6, 0xa7 };
@@ -232,32 +225,25 @@ bool ftIke::activeArticle(wnIkeSword* weapon, soModuleAccesser* acc) {
 #include <so/so_module_accesser.h>
 #include <cmath>
 #include <mt/mt_vector.h>
-// TODO: clean up, give variables real names
-namespace jj_7980 {
+#include <mt/mt_abs.h>
 
-extern "C" {
-Vec3f getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser(soModuleAccesser*);
-float fn_119_7C5C(float);
-// wnIkeSword::toShoot(start, middle, end, frames, lr, angle).
-// MATCH-ONLY: declared with the argument order of the call (self, start, lr, middle, end, angle, frames) instead of the
-// member's; the register assignment is the same, and only this order gives the original scheduling of the float moves.
-void toShoot__10wnIkeSwordFP5Vec3fP5Vec3fP5Vec3fiff(void*, Vec3f*, float, Vec3f*, Vec3f*, float, int);
-}
-
-extern "C" int shootArticle__5ftIkeFP10wnIkeSwordP16soModuleAccesser(void* self, soModuleAccesser* accesser) {
-    float scale = accesser->getPostureModule().getLr();
+// The sword flies in an arc from the hand to the target of the final smash. The top of the arc lies half way between the two; its
+// height is taken from the lower end when the ends are far apart in height, or else from the higher one.
+// HYPOTHESIS: the meaning of the constants.
+bool ftIke::shootArticle(wnIkeSword* weapon, soModuleAccesser* acc) {
+    float lr = acc->getPostureModule().getLr();
     Vec3f start;
     Vec3f offset;
     offset.m_x = 0.0f;
-    offset.m_y = soValueAccesser::getConstantFloat(accesser, 0xfcd, 0);
-    offset.m_z = soValueAccesser::getConstantFloat(accesser, 0xfcc, 0);
-    start = accesser->getModelModule().getNodeGlobalPosition(0, &offset, false, false);
-    Vec3f end = getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser(accesser);
-    float lr = accesser->getPostureModule().getScale();
-    float work = accesser->getWorkManageModule().getFloat(0x2100000b);
-    float x = lr * soValueAccesser::getConstantFloat(accesser, 0xfc3, 0);
-    end.m_x += x * work;
-    end.m_y += lr * soValueAccesser::getConstantFloat(accesser, 0xfc4, 0);
+    offset.m_y = soValueAccesser::getConstantFloat(acc, 0xfcd, 0);
+    offset.m_z = soValueAccesser::getConstantFloat(acc, 0xfcc, 0);
+    start = acc->getModelModule().getNodeGlobalPosition(0, &offset, false, false);
+    Vec3f end = getFinalTargetPosBaseWork(acc);
+    float scale = acc->getPostureModule().getScale();
+    float side = acc->getWorkManageModule().getFloat(0x2100000b);
+    float distance = scale * soValueAccesser::getConstantFloat(acc, 0xfc3, 0);
+    end.m_x += distance * side;
+    end.m_y += scale * soValueAccesser::getConstantFloat(acc, 0xfc4, 0);
     Vec3f middle;
     middle.m_x = start.m_x + 0.5f * (end.m_x - start.m_x);
     float high;
@@ -268,29 +254,21 @@ extern "C" int shootArticle__5ftIkeFP10wnIkeSwordP16soModuleAccesser(void* self,
     } else {
         high = end.m_y;
     }
-    float limit = soValueAccesser::getConstantFloat(accesser, 0xfca, 0);
-    if (fn_119_7C5C(end.m_y - start.m_y) >= limit) {
-        middle.m_y = high + soValueAccesser::getConstantFloat(accesser, 0xfcb, 0);
+    float limit = soValueAccesser::getConstantFloat(acc, 0xfca, 0);
+    if (ABS(end.m_y - start.m_y) >= limit) {
+        middle.m_y = high + soValueAccesser::getConstantFloat(acc, 0xfcb, 0);
     } else {
-        middle.m_y = low + soValueAccesser::getConstantFloat(accesser, 0xfca, 0);
-        float other = soValueAccesser::getConstantFloat(accesser, 0xfcb, 0);
-        if (fn_119_7C5C(high - middle.m_y) < other)
-            middle.m_y = high + soValueAccesser::getConstantFloat(accesser, 0xfcb, 0);
+        middle.m_y = low + soValueAccesser::getConstantFloat(acc, 0xfca, 0);
+        float margin = soValueAccesser::getConstantFloat(acc, 0xfcb, 0);
+        if (ABS(high - middle.m_y) < margin) {
+            middle.m_y = high + soValueAccesser::getConstantFloat(acc, 0xfcb, 0);
+        }
     }
     middle.m_z = start.m_z;
-    float value = soValueAccesser::getConstantFloat(accesser, 0xfce, 0);
-    int id = soValueAccesser::getConstantInt(accesser, 0x5dc9, 0);
-    toShoot__10wnIkeSwordFP5Vec3fP5Vec3fP5Vec3fiff(self, &start, scale, &middle, &end, value, id);
-    return 1;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_7C5C {
-
-extern "C" float fn_119_7C5C(float value) {
-    return __fabsf(value);
-}
+    float angle = soValueAccesser::getConstantFloat(acc, 0xfce, 0);
+    int frames = soValueAccesser::getConstantInt(acc, 0x5dc9, 0);
+    weapon->toShoot(&start, lr, &middle, &end, frames, angle);
+    return true;
 }
 
 void ftIke::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
@@ -371,35 +349,9 @@ void ftIke::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soMo
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8398 {
-
-struct IkeEvent {
-    int kind;
-    char flag;
-    char pad[3];
-    int target;
-    int action;
-    int owner;
-    float value;
-    char extra[8];
-};
-
-extern "C" {
-extern char __RTTI__11StageObject[], __RTTI__6gfTask[];
-
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-void sub__5Vec3fFPC5Vec3fP5Vec3f(const Vec3f*, const Vec3f*, Vec3f*);
-float length__5Vec3fFv(Vec3f*);
-void __ct__19soLinkEventIkeFinalFii(IkeEvent*, int, int);
-
-Vec3f getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser(soModuleAccesser*);
-float getTargetLr__27ftIkeStatusUniqProcessFinalFP5Vec3fP5Vec3fP16soModuleAccesser(Vec3f*, Vec3f*, soModuleAccesser*);
-}
-}
+#include <ft/ike/ft_ike_status_uniq_process_final.h>
 
 bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
-    using namespace jj_8398;
     soModuleAccesser* accesser = m_moduleAccesser;
 
     if (accesser->getWorkManageModule().isFlag(0x22000014)) {
@@ -407,43 +359,39 @@ bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
             accesser->getStatusModule().getStatusKind() == 0x124) {
             Vec3f position = accesser->getPostureModule().getPos();
             int count = accesser->getWorkManageModule().getInt(0x20000001);
-            IkeEvent event;
-            unsigned int ids[6];
+            u32 ids[6];
             float distances[6];
 
-            long i = 0;
+            s32 i = 0;
             while (i < count) {
-                (ids + i)[0] =
-                    accesser->getWorkManageModule().getInt(0x20000002 + i);
-                gfTask* task = gfTaskScheduler::getInstance()->getTaskById(
-                    (gfTask::Category)10, i[ids]);
-                StageObject* object = (StageObject*)__dynamic_cast(
-                    task, 0x3c, jj_8398::__RTTI__11StageObject, jj_8398::__RTTI__6gfTask, 1);
-                Vec3f target = soExternalValueAccesser::getPos(object);
+                ids[i] = accesser->getWorkManageModule().getInt(0x20000002 + i);
+                gfTask* task = gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Fighter, ids[i]);
+                StageObject& object = dynamic_cast<StageObject&>(*task);
+                Vec3f target = soExternalValueAccesser::getPos(&object);
                 Vec3f delta;
-                sub__5Vec3fFPC5Vec3fP5Vec3f(&target, &position, &delta);
+                target.sub(&position, &delta);
                 delta.m_z = 0.0f;
                 delta.m_y = 0.0f;
-                i[distances] = length__5Vec3fFv(&delta);
+                distances[i] = delta.length();
                 i++;
             }
 
-            __ct__19soLinkEventIkeFinalFii(&event, 0x28, -1);
+            soLinkEventIkeFinal event(0x28, -1);
             if (accesser->getWorkManageModule().isFlag(0x22000015)) {
-                event.action = 0xf9;
+                event.unkC = 0xf9;
                 accesser->getWorkManageModule().offFlag(0x22000015);
             } else if (accesser->getStatusModule().getStatusKind() == 0x116) {
-                event.action = 0xf7;
+                event.unkC = 0xf7;
                 if (count > 1) {
-                    unsigned int id;
-                    for (long i = 0; i < count - 1; i++) {
+                    u32 id;
+                    for (s32 i = 0; i < count - 1; i++) {
                         int j = i + 1;
                         float distance;
                         while (j < count) {
                             if (distances[j] < distances[i]) {
-                                id = i[ids];
+                                id = ids[i];
                                 distance = distances[i];
-                                i[ids] = ids[j];
+                                ids[i] = ids[j];
                                 distances[i] = distances[j];
                                 ids[j] = id;
                                 distances[j] = distance;
@@ -453,18 +401,18 @@ bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
                     }
                 }
 
-                Vec3f point = getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser(accesser);
+                Vec3f point = getFinalTargetPosBaseWork(accesser);
                 soWorkManageModule& work = accesser->getWorkManageModule();
                 work.setFloat(
-                    getTargetLr__27ftIkeStatusUniqProcessFinalFP5Vec3fP5Vec3fP16soModuleAccesser(&point, &position, accesser), 0x21000011);
+                    ftIkeStatusUniqProcessFinal::getTargetLr(&point, &position, accesser), 0x21000011);
             } else if (accesser->getStatusModule().getStatusKind() == 0x124) {
-                event.action = 0xf8;
+                event.unkC = 0xf8;
             }
 
             if (accesser->getWorkManageModule().isFlag(0x22000017))
-                event.target = accesser->getWorkManageModule().getInt(0x20000008);
+                event.unk8 = accesser->getWorkManageModule().getInt(0x20000008);
 
-            event.owner = *(int*)((char*)accesser->m_stageObject + 0x28);
+            event.unk10 = accesser->getStageObject().m_taskId;
             float multiplier =
                 accesser->getWorkManageModule().getFloat(0x21000011);
             float previous = 1.0f;
@@ -472,10 +420,10 @@ bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
             for (int i = 0;
                  i < accesser->getWorkManageModule().getInt(0x20000001);
                  i++) {
-                accesser->getLinkModule().link(6, i[ids]);
+                accesser->getLinkModule().link(6, ids[i]);
 
                 if (accesser->getWorkManageModule().isFlag(0x22000018))
-                    event.target = getLoopDamageMotionVariation();
+                    event.unk8 = getLoopDamageMotionVariation();
 
                 if (i == 0) {
                     accesser->getWorkManageModule().setFloat(
@@ -493,7 +441,7 @@ bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
 
                 previous = accesser->getLinkModule().getParentScale(6);
                 accesser->getLinkModule().sendEventParents(
-                    6, *(soLinkEventArgs*)&event);
+                    6, event);
                 accesser->getLinkModule().unlink(6);
             }
         } else {
@@ -507,15 +455,9 @@ bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
     return Fighter::notifyEventCollisionAttackCheck(flags);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8958 {
-
-extern "C" void sub__5Vec3fFPC5Vec3fP5Vec3f(const Vec3f* lhs, const Vec3f* rhs, Vec3f* pOut)
-{
-    Vec3fSub(pOut, lhs, rhs);
+void Vec3f::sub(const Vec3f* other, Vec3f* out) {
+    Vec3fSub(out, this, other);
 }
-}
-
 
 float Vec3f::length() {
     float lengthSquared = m_z * m_z + (m_x * m_x + m_y * m_y);
@@ -562,16 +504,20 @@ int ftIke::getLoopDamageMotionVariation() {
     return s_loopDamageMotions[variation];
 }
 
-#pragma push
-#pragma opt_common_subs off
+// HYPOTHESIS: the original asked the stage through an inline function like this one; the name is a guess.
+static inline void getStageFinalPos(Stage& stage, Vec3f* pos, u32 index) {
+    stage.getKirifudaPos(pos, index);
+}
+
+// Where the final smash is aimed: on three stages the nearer of two positions (at the height of the main one), else the main one.
 Vec3f ftIke::getFinalTargetPosBase(soModuleAccesser* moduleAccesser) {
     Vec3f fighterPos = moduleAccesser->getModelModule().getNodeGlobalPosition(0, false);
     Vec3f result;
     if (g_Stage->m_stageKind == 0x33 || g_Stage->m_stageKind == 0x23 || g_Stage->m_stageKind == 0x2a) {
         Vec3f posA;
         Vec3f posB;
-        g_Stage->getKirifudaPos(&posA, 3);
-        g_Stage->getKirifudaPos(&posB, 4);
+        getStageFinalPos(*g_Stage, &posA, 3);
+        getStageFinalPos(*g_Stage, &posB, 4);
         Vec3f diffA;
         posA.sub(&fighterPos, &diffA);
         float distA = diffA.length();
@@ -583,14 +529,13 @@ Vec3f ftIke::getFinalTargetPosBase(soModuleAccesser* moduleAccesser) {
         } else {
             result = posB;
         }
-        g_Stage->getKirifudaPos(&posA, 1);
+        getStageFinalPos(*g_Stage, &posA, 1);
         result.m_y = posA.m_y;
     } else {
-        g_Stage->getKirifudaPos(&result, 1);
+        getStageFinalPos(*g_Stage, &result, 1);
     }
     return result;
 }
-#pragma pop
 
 void ftIke::setFinalTargetPosBaseWork(soModuleAccesser* moduleAccesser, const Vec3f& position) {
     moduleAccesser->getWorkManageModule().setFloat(position.m_x, 0x2100000c);
@@ -635,15 +580,6 @@ void ftIke::sendFinalFinishEvent(soModuleAccesser* moduleAccesser) {
         i++;
         task = gfTaskScheduler::getInstance()->getTask(gfTask::Category_Fighter, i);
     }
-}
-
-// MATCH-ONLY: never emitted. The original refers to the kinetic energy's speed getter and destructor here, ahead of the
-// class vtables.
-static Vec3f ftIkeKineticSpeed(const soKineticEnergy* energy) {
-    return energy->soKineticEnergy::getSpeed3f();
-}
-static void ftIkeKineticEnd(soKineticEnergy* energy) {
-    energy->soKineticEnergy::~soKineticEnergy();
 }
 
 // ---- the article mediator -------------------------------------------------------------------------------------------

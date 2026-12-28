@@ -13,6 +13,7 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 #include <wn/dedede/wn_dedede_follower.h>
+#include <mt/mt_abs.h>
 
 // Native per-unit item sheets are initialized even in the article path.
 static itGenSheetKind g_unkItemSheet0(Stages::srStageKind(0xff), 0);
@@ -26,8 +27,6 @@ public:
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
 };
-
-float ftDededeWaddledeeThrowABS(float value);
 
 // HYPOTHESIS: these common-param words are read at the observed offsets; their meanings are unknown.
 struct ftDededeWaddledeeThrowCommonParamView {
@@ -152,15 +151,15 @@ void ftDededeStatusUniqProcessSpecialWaddledeeThrow::execStatus(soModuleAccesser
     float delta;
     if (stickY < 0.0f) {
         if (soValueAccesser::getConstantFloat(moduleAccesser, 0xFAD, 0) < 0.0f) {
-            delta = angle + ftDededeWaddledeeThrowABS(
+            delta = angle + ABS(
                 soValueAccesser::getConstantFloat(moduleAccesser, 0xFAD, 0));
         } else {
             delta = angle - soValueAccesser::getConstantFloat(moduleAccesser, 0xFAD, 0);
         }
-        angle = angle - delta * ftDededeWaddledeeThrowABS(stickY);
+        angle = angle - delta * ABS(stickY);
     } else if (stickY > 0.0f) {
         delta = soValueAccesser::getConstantFloat(moduleAccesser, 0xFAE, 0) - angle;
-        angle = angle + delta * ftDededeWaddledeeThrowABS(stickY);
+        angle = angle + delta * ABS(stickY);
     }
 
     if (angle < 0.0f) {
@@ -169,13 +168,6 @@ void ftDededeStatusUniqProcessSpecialWaddledeeThrow::execStatus(soModuleAccesser
 
     moduleAccesser->getWorkManageModule().setFloat(angle, 0x21000004);
 }
-
-// HYPOTHESIS: source name for the map's file-local ABS_f helper.
-#pragma dont_inline on
-float ftDededeWaddledeeThrowABS(float value) {
-    return __fabsf(value);
-}
-#pragma dont_inline reset
 
 void ftDededeStatusUniqProcessSpecialWaddledeeThrow::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().getInt(0x20000000) == 3) {

@@ -39894,6 +39894,8 @@ CC008000:WGPIPE
 27,4,730:s_sideAngle
 27,4,750:unused_floats__29so_controller_module_link_ref
 27,4,75C:s_buttonMasks
+27,4,EF8:g_referenceFovDeg
+27,4,EFC:g_referenceAspect
 27,4,14A4:s_dummyFighterData
 27,4,18F0:s_kindNames
 27,4,19CC:s_motionNum
@@ -68027,7 +68029,7 @@ CC008000:WGPIPE
 94,1,11160:__ct__32ftSamusStatusUniqProcessSpecialSFv
 94,1,11170:initStatus__29ftSamusStatusUniqProcessFinalFP16soModuleAccesser
 94,1,11558:execStatus__29ftSamusStatusUniqProcessFinalFP16soModuleAccesser
-94,1,11894:absValue__Ff
+94,1,11894:ABS<f>__Ff_f
 94,1,1189C:exitStatus__29ftSamusStatusUniqProcessFinalFP16soModuleAccesseri
 94,1,11BE0:__dt__29ftSamusStatusUniqProcessFinalFv
 94,1,11C20:__sinit_\ft_samus_status_uniq_process_final_cpp
@@ -74572,6 +74574,7 @@ CC008000:WGPIPE
 101,1,C3E4:activeArticle__6ftNessFP12wnNessPKFireP16soModuleAccesser
 101,1,C5C4:activeArticle__6ftNessFP15wnNessPKThunderP16soModuleAccesser
 101,1,C6C0:activeArticle__6ftNessFP17wnNessPKStarStormP16soModuleAccesser
+101,1,CA34:ABS<f>__Ff_f
 101,1,CA3C:activeArticle__6ftNessFP10wnNessYoyoP16soModuleAccesser
 101,1,CB28:activeArticle__6ftNessFP14wnNessYoyoHeadP16soModuleAccesser
 101,1,CC78:getParamIndefinite__21ftExtendParamAccesserFP16soModuleAccesserll
@@ -77840,7 +77843,7 @@ CC008000:WGPIPE
 104,1,13280:getParamIndefinite__42wnExtendParamAccesser<3999,12,23999,0,0,0>FP16soModuleAccesserll
 104,1,13298:deactivateDescendantForce__55wnWeaponBuilder<36wnZeldaDeinModuleAccesserBuildConfig>Fv
 104,1,13408:execStatus__32wnZeldaDeinStatusUniqProcessMoveFP16soModuleAccesser
-104,1,136DC:ABS__32wnZeldaDeinStatusUniqProcessMoveFf
+104,1,136DC:ABS<f>__Ff_f
 104,1,136E4:__dt__32wnZeldaDeinStatusUniqProcessMoveFv
 104,1,13724:__sinit_\wn_zelda_dein_status_uniq_process_move_cpp
 104,1,1376C:__ct__32wnZeldaDeinStatusUniqProcessMoveFv
@@ -79821,7 +79824,7 @@ CC008000:WGPIPE
 106,1,B5C8:__ct__32ftMarthStatusUniqProcessSpecialSFv
 106,1,B5D8:initStatus__33ftMarthStatusUniqProcessSpecialHiFP16soModuleAccesser
 106,1,B8E8:execStatus__33ftMarthStatusUniqProcessSpecialHiFP16soModuleAccesser
-106,1,BE30:absValue__Ff
+106,1,BE30:ABS<f>__Ff_f
 106,1,BE38:execStop__33ftMarthStatusUniqProcessSpecialHiFP16soModuleAccesser
 106,1,BE3C:execFixPos__33ftMarthStatusUniqProcessSpecialHiFP16soModuleAccesser
 106,1,BE40:exitStatus__33ftMarthStatusUniqProcessSpecialHiFP16soModuleAccesseri
@@ -87620,6 +87623,7 @@ CC008000:WGPIPE
 114,1,BE7C:activeArticle__7ftLucasFP13wnLucasPKFireP16soModuleAccesser
 114,1,C05C:activeArticle__7ftLucasFP16wnLucasPKThunderP16soModuleAccesser
 114,1,C158:activeArticle__7ftLucasFP18wnLucasPKStarStormP16soModuleAccesser
+114,1,C4CC:ABS<f>__Ff_f
 114,1,C4D4:__ct__5Vec3fFRC5Vec2ff
 114,1,C4EC:activeArticle__7ftLucasFP15wnLucasHimohebiP16soModuleAccesser
 114,1,C6AC:getTaskId__6WeaponFv
@@ -88895,6 +88899,7 @@ CC008000:WGPIPE
 115,1,DE24:initStatus__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesser
 115,1,E02C:execStatus__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesser
 115,1,E100:execFixPos__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesser
+115,1,E59C:ABS<f>__Ff_f
 115,1,E5A4:execStop__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesser
 115,1,E5A8:exitStatus__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesseri
 115,1,E660:__dt__37ftDiddyStatusUniqProcessSpecialPopGunFv
@@ -91108,7 +91113,7 @@ CC008000:WGPIPE
 117,1,1013C:__ct__41ftDededeStatusUniqProcessSpecialJetHammerFv
 117,1,1014C:initStatus__46ftDededeStatusUniqProcessSpecialWaddledeeThrowFP16soModuleAccesser
 117,1,10608:execStatus__46ftDededeStatusUniqProcessSpecialWaddledeeThrowFP16soModuleAccesser
-117,1,10770:ftDededeWaddledeeThrowABS__Ff
+117,1,10770:ABS<f>__Ff_f
 117,1,10778:execFixPos__46ftDededeStatusUniqProcessSpecialWaddledeeThrowFP16soModuleAccesser
 117,1,10B18:exitStatus__46ftDededeStatusUniqProcessSpecialWaddledeeThrowFP16soModuleAccesseri
 117,1,10D20:__dt__46ftDededeStatusUniqProcessSpecialWaddledeeThrowFv
@@ -92802,6 +92807,7 @@ CC008000:WGPIPE
 119,1,77FC:activeArticle__5ftIkeFP10wnIkeSwordP16soModuleAccesser
 119,1,7980:shootArticle__5ftIkeFP10wnIkeSwordP16soModuleAccesser
 119,1,7C40:__as__5Vec3fFRC5Vec3f
+119,1,7C5C:ABS<f>__Ff_f
 119,1,7C64:notifyEventCollisionShield__5ftIkeFP23soCollisionAttackModulefP14soCollisionLogiffP16soModuleAccesser
 119,1,7E50:notifyEventCollisionShieldCheck__5ftIkeFv
 119,1,7FAC:notifyEventCollisionSearch__5ftIkeFP14soCollisionLogP16soModuleAccesser
@@ -93141,7 +93147,7 @@ CC008000:WGPIPE
 119,1,12B68:__dt__10wnIkeSwordFv
 119,1,12BD8:activate__10wnIkeSwordFiiiP5Vec3ffibb
 119,1,12DE4:__ct__14wnActivateDescFUlUlbRC5Vec3ffiiiiiiUlUlibi
-119,1,12ED0:toShoot__10wnIkeSwordFP5Vec3fP5Vec3fP5Vec3fiff
+119,1,12ED0:toShoot__10wnIkeSwordFP5Vec3ffP5Vec3fP5Vec3fif
 119,1,13238:notifyEventCollisionAttackCheck__10wnIkeSwordFUl
 119,1,13240:getArticleId__6WeaponFv
 119,1,13248:getTaskId__6WeaponFv
@@ -93895,7 +93901,7 @@ CC008000:WGPIPE
 120,1,CDDC:create__28ftClassInfoImpl<35,7ftRobot>CFlQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType
 120,1,CFBC:initStatus__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser
 120,1,D4E0:execStatus__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser
-120,1,DE7C:absValue__Ff
+120,1,DE7C:ABS<f>__Ff_f
 120,1,DE84:execStop__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser
 120,1,DF5C:exitStatus__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesseri
 120,1,DF74:setEventCollisionAttack__38ftRobotStatusUniqProcessSpecialArmSpinFP16soModuleAccesser

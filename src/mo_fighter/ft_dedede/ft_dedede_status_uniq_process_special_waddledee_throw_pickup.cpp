@@ -12,8 +12,7 @@
 #include <so/so_value_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
-
-float ftDededeWaddledeeThrowABS(float value);
+#include <mt/mt_abs.h>
 
 // HYPOTHESIS: these local event views extend the public event header with the
 // two float payload words carried by Dedede's Waddle Dee throw link event.
@@ -66,15 +65,15 @@ void ftDededeStatusUniqProcessSpecialWaddledeeThrowPickup::execStatus(soModuleAc
     float delta;
     if (stickY < 0.0f) {
         if (soValueAccesser::getConstantFloat(moduleAccesser, 0xFAD, 0) < 0.0f) {
-            delta = angle + ftDededeWaddledeeThrowABS(
+            delta = angle + ABS(
                 soValueAccesser::getConstantFloat(moduleAccesser, 0xFAD, 0));
         } else {
             delta = angle - soValueAccesser::getConstantFloat(moduleAccesser, 0xFAD, 0);
         }
-        angle = angle - delta * ftDededeWaddledeeThrowABS(stickY);
+        angle = angle - delta * ABS(stickY);
     } else if (stickY > 0.0f) {
         delta = soValueAccesser::getConstantFloat(moduleAccesser, 0xFAE, 0) - angle;
-        angle = angle + delta * ftDededeWaddledeeThrowABS(stickY);
+        angle = angle + delta * ABS(stickY);
     }
 
     if (angle < 0.0f) {

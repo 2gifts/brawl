@@ -9,6 +9,7 @@
 #include <so/so_kinetic_energy_normal.h>
 #include <so/stageobject.h>
 #include <math.h>
+#include <mt/mt_abs.h>
 
 // The up-special extend parameters of Lucas (extendParam[2] of his fighter data).
 // HYPOTHESIS: names from how the flight uses them.
@@ -20,8 +21,6 @@ struct ftLucasSpecialHiParam {
     u8 unk24[0x4];
     float maxTurnAngle; // +0x28, degrees past 90 the flight may turn along a surface
 };
-
-extern "C" float fn_114_C4CC(float x); // the REL's 8-byte absolute value helper (ft_lucas.cpp)
 
 void ftLucasStatusUniqProcessSpecialHiAttack::initStatus(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
@@ -225,13 +224,13 @@ void ftLucasStatusUniqProcessSpecialHiAttack::exitStatus(soModuleAccesser* a, in
     if (nextStatus == 0x11e) {
         Vec2f speed = dynamic_cast<ftKineticEnergyStop&>(*a->getKineticModule().getEnergy(3)).getSpeed();
         float angle = atan2f(speed.m_y, speed.m_x * a->getPostureModule().getLr());
-        float spin = fn_114_C4CC(0.1f * angle);
+        float spin = ABS(0.1f * angle);
         a->getWorkManageModule().setFloat(angle, 0x21000004);
         a->getWorkManageModule().setFloat(spin, 0x21000006);
     } else if (nextStatus == 0x11b) {
         Vec2f speed = dynamic_cast<ftKineticEnergyStop&>(*a->getKineticModule().getEnergy(3)).getSpeed();
         float angle = 1.5707964f - atan2f(speed.m_y, speed.m_x * a->getPostureModule().getLr());
-        float spin = fn_114_C4CC(0.1f * angle);
+        float spin = ABS(0.1f * angle);
         a->getWorkManageModule().setFloat(angle, 0x21000004);
         a->getWorkManageModule().setFloat(spin, 0x21000006);
     } else {
@@ -242,6 +241,4 @@ void ftLucasStatusUniqProcessSpecialHiAttack::exitStatus(soModuleAccesser* a, in
 }
 ftLucasStatusUniqProcessSpecialHiAttack::~ftLucasStatusUniqProcessSpecialHiAttack() {}
 ftLucasStatusUniqProcessSpecialHiAttack g_ftLucasStatusUniqProcessSpecialHiAttack;
-
-
 

@@ -3,6 +3,7 @@
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <types.h>
+#include <mt/mt_abs.h>
 
 void ftKineticEnergyDisableAndClear(int index, soModuleAccesser* moduleAccesser);
 
@@ -32,13 +33,9 @@ void ftMarthStatusUniqProcessSpecialHi::initStatus(soModuleAccesser* moduleAcces
     }
 }
 
-#pragma dont_inline on
-static float absValue(float value);
-#pragma dont_inline off
-
 void ftMarthStatusUniqProcessSpecialHi::execStatus(soModuleAccesser* moduleAccesser) {
     ftKineticEnergyMotion& motion = dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
-    float stickMagnitude = absValue(moduleAccesser->getControllerModule().getStickX());
+    float stickMagnitude = ABS(moduleAccesser->getControllerModule().getStickX());
     if (!moduleAccesser->getWorkManageModule().isFlag(ftMarthWork::SpecialHi_LrChanged)) {
         float threshold = soValueAccesser::getConstantFloat(moduleAccesser, ftMarthParam::SpecialHi_StickThreshold, 0);
         if (stickMagnitude > threshold) {
@@ -51,8 +48,8 @@ void ftMarthStatusUniqProcessSpecialHi::execStatus(soModuleAccesser* moduleAcces
             }
             // Keep the strongest stick-derived angle sampled during the launch window.
             float previousAngle = moduleAccesser->getWorkManageModule().getFloat(ftMarthWork::SpecialHi_StickAngle);
-            float previousMagnitude = absValue(previousAngle);
-            if (absValue(angle) > previousMagnitude) previousAngle = angle;
+            float previousMagnitude = ABS(previousAngle);
+            if (ABS(angle) > previousMagnitude) previousAngle = angle;
             moduleAccesser->getWorkManageModule().setFloat(previousAngle, ftMarthWork::SpecialHi_StickAngle);
         }
     }
@@ -93,9 +90,6 @@ void ftMarthStatusUniqProcessSpecialHi::execStatus(soModuleAccesser* moduleAcces
     }
 }
 
-#pragma dont_inline on
-static float absValue(float value) { return __fabsf(value); }
-#pragma dont_inline off
 void ftMarthStatusUniqProcessSpecialHi::execStop(soModuleAccesser*) {}
 void ftMarthStatusUniqProcessSpecialHi::execFixPos(soModuleAccesser*) {}
 

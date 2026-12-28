@@ -12,8 +12,7 @@
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
-
-extern "C" float fn_114_C4CC(float x);
+#include <mt/mt_abs.h>
 
 // The status of the head of PK Thunder while it flies: Lucas steers it with the control stick (HYPOTHESIS names), and every
 // frame the head adds a trailing bolt behind it.
@@ -37,7 +36,7 @@ void wnLucasPKThunderStatusUniqProcessMove::execStatus(soModuleAccesser* moduleA
     *reinterpret_cast<Vec2f*>(&heading) = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
     heading.m_z = 0.0f;
     Vec3f stick(controller.getStickX(), controller.getStickY(), 0.0f);
-    if (fn_114_C4CC(stick.m_x) > param->m_aimTolerance || fn_114_C4CC(stick.m_y) > param->m_aimTolerance) {
+    if (ABS(stick.m_x) > param->m_aimTolerance || ABS(stick.m_y) > param->m_aimTolerance) {
         stick.normalize();
         heading.normalize();
         float dot = heading.m_z * stick.m_z + (heading.m_x * stick.m_x + heading.m_y * stick.m_y);

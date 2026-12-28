@@ -15,9 +15,7 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
-
-// HYPOTHESIS: the weak ABS<f> copy that the module map places in the pop-gun unit (still unnamed there).
-extern "C" float fn_115_E59C(float);
+#include <mt/mt_abs.h>
 
 // HYPOTHESIS: the fighter attribute block is copied whole (0x2E4 bytes); the four floats at 0x64 seed the air gravity.
 struct ftDiddyAirParam {
@@ -109,7 +107,7 @@ void ftDiddyStatusUniqProcessSpecialBarrelJetJump::execStatus(soModuleAccesser* 
         float rotation = moduleAccesser->getWorkManageModule().getFloat(0x2100000d);
         float spin = moduleAccesser->getWorkManageModule().getFloat(0x2100000e);
         rotation += spin;
-        if (fn_115_E59C(rotation) > 360.0f) {
+        if (ABS(rotation) > 360.0f) {
             rotation = 360.0f * (spin < 0.0f ? -1 : 1);
         }
         setNodeRotation(moduleAccesser, 5, rotation);
@@ -137,13 +135,13 @@ void ftDiddyStatusUniqProcessSpecialBarrelJetJump::execFixPos(soModuleAccesser* 
             moduleAccesser->getWorkManageModule().onFlag(0x22000014);
         }
         if (moduleAccesser->getWorkManageModule().isFlag(0x22000016)) {
-            if (fn_115_E59C(moduleAccesser->getWorkManageModule().getFloat(0x2100000d)) >= 12.0f) {
+            if (ABS(moduleAccesser->getWorkManageModule().getFloat(0x2100000d)) >= 12.0f) {
                 moduleAccesser->getStatusModule().changeStatusRequest(0x12a, moduleAccesser);
             }
         }
         break;
     case 0x12a:
-        if (360.0f == fn_115_E59C(moduleAccesser->getWorkManageModule().getFloat(0x2100000d))) {
+        if (360.0f == ABS(moduleAccesser->getWorkManageModule().getFloat(0x2100000d))) {
             moduleAccesser->getStatusModule().changeStatusRequest(0x10, moduleAccesser);
         }
         break;
@@ -172,15 +170,15 @@ float ftDiddyStatusUniqProcessSpecialBarrelJetJump::setBodyRotationMoveDir(soMod
     float lr = moduleAccesser->getPostureModule().getLr();
     float target = lr * (57.29578f * atan2f(dir.m_x, dir.m_y));
     float current = moduleAccesser->getWorkManageModule().getFloat(0x2100000d);
-    float absTarget = fn_115_E59C(target);
-    float diff = fn_115_E59C(current) - absTarget;
-    if (0.0f == current && 180.0f == fn_115_E59C(diff)) {
+    float absTarget = ABS(target);
+    float diff = ABS(current) - absTarget;
+    if (0.0f == current && 180.0f == ABS(diff)) {
         moduleAccesser->getWorkManageModule().onFlag(0x22000018);
     }
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000018)) {
-        target = fn_115_E59C(target);
+        target = ABS(target);
     }
-    if (fn_115_E59C(diff) > maxStep) {
+    if (ABS(diff) > maxStep) {
         target = current + maxStep * (target < 0.0f ? -1 : 1);
     }
     Vec3f rotation = moduleAccesser->getModelModule().getNodeRotate(5);

@@ -209,19 +209,6 @@ inline ftLucarioTransactor* ftLucarioTransactor::getInstance() {
     return &instance;
 }
 
-// Placeholders for weak inline methods of library classes (their names exist in sora_melee, so the REL copies cannot be renamed): the shim calls the inline method.
-extern "C" {
-
-}
-
-// Fighter event thunks: adjust `this` back to the Fighter base, then tail-call the Fighter method.
-extern "C" {
-} // extern "C"
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-} // extern "C"
-
 void ftLucario::setMachValidity(soModuleAccesser* moduleAccesser, bool valid) {
     ftLucario& fighter = dynamic_cast<ftLucario&>(moduleAccesser->getStageObject());
     fighter.m_moduleAccesser->getWorkManageModule().setFlag(valid, 0x1200003F);
@@ -394,11 +381,6 @@ float ftLucario::getAuraPowerRateHpMode(soModuleAccesser* moduleAccesser) {
     float handicap = clampf(soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0), -1.0f, 1.0f);
     rate /= 1.0f + 0.5f * handicap;
     return clampf(rate, parameters[6], parameters[5]);
-}
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
 }
 
 void ftLucario::effect_suspend() {

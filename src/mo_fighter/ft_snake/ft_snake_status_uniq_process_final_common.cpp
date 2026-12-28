@@ -15,7 +15,7 @@
 #include <math.h>
 
 extern char __RTTI__7ftSnake[], __RTTI__11StageObject[];
-extern float lbl_27_rodata_EF8; // Shared 30-degree reference camera angle.
+extern float g_referenceFovDeg; // The field of view (30 degrees) the camera offsets were made for (HYPOTHESIS name).
 // HYPOTHESIS: the native call ABI sign-extends the final argument from a short.
 extern "C" void* __dynamic_cast(void*, int, void*, void*, short);
 
@@ -25,7 +25,7 @@ void ftSnakeStatusUniqProcessFinalCommon::setCameraOffsetZ(
     gfCamera* camera = CameraController::getInstance()->getCameraInternal();
     if (ai || camera) {
         scale *= soValueAccesser::getConstantFloat(acc, 0xFB1, 0);
-        float reference = static_cast<float>(tan(0.017453292f * lbl_27_rodata_EF8));
+        float reference = static_cast<float>(tan(0.017453292f * g_referenceFovDeg));
         float tangent = static_cast<float>(tan(camera->unkD0));
         float correction = tangent <= 0.0f ? 1.0f : reference / tangent;
         scale *= correction;

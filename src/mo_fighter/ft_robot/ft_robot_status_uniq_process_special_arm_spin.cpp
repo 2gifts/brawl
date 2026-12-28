@@ -6,6 +6,7 @@
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <math.h>
+#include <mt/mt_abs.h>
 
 void ftKineticEnergyDisableAndClear(int index, soModuleAccesser* moduleAccesser);
 
@@ -19,10 +20,6 @@ struct ftArmSpinCommonParamView {
 inline ftArmSpinCommonParamView* getCommonParamView() {
     return reinterpret_cast<ftArmSpinCommonParamView*>(g_ftCommonDataAccesser.getParamCommon());
 }
-
-// HYPOTHESIS: shared absolute value helper of the ft_robot REL (emitted once as an 8-byte function).
-inline float absValue(float value) __attribute__((never_inline)) { return __fabsf(value); }
-inline float absValueInline(float value) { return __fabsf(value); }
 
 // Work variables (HYPOTHESIS names, from how the status uses them):
 //   int   0x20000000  frames since the spin started
@@ -193,14 +190,14 @@ void ftRobotStatusUniqProcessSpecialArmSpin::execStatus(soModuleAccesser* module
         rot.m_x = work.getFloat(0x21000009);
         float stickX = moduleAccesser->getControllerModule().getStickX();
         float sway = moduleAccesser->getWorkManageModule().getFloat(0x21000007);
-        if (absValue(stickX) > 0.0f) {
+        if (ABS(stickX) > 0.0f) {
             float lr = moduleAccesser->getPostureModule().getLr();
             float swayRate = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb7, 0);
             float push = stickX * -swayRate;
             float step = push * lr;
             float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb6, 0);
             sway += step;
-            if (absValue(sway) > limit) {
+            if (ABS(sway) > limit) {
                 if (sway < 0.0f) {
                     limit = -limit;
                 }

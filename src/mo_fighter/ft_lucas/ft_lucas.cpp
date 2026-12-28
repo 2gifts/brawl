@@ -86,6 +86,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftLucasBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+#include <mt/mt_abs.h>
 
 // The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
@@ -202,11 +203,6 @@ ftLucas::ftLucas(s32 entryId,
 
 void** ftLucas::getExtendParam() {
     return m_commonData->extendParam;
-}
-
-// The absolute-value helper the other Lucas units also call (placeholder name: they declare it extern "C").
-extern "C" inline float fn_114_C4CC(float x) __attribute__((never_inline)) {
-    return __fabsf(x);
 }
 
 // ---- fighter events ---------------------------------------------------------------------------------------------------
@@ -575,17 +571,17 @@ bool ftLucas::activeArticle(wnLucasPKStarStorm* weapon, soModuleAccesser* acc) {
         }
         work.setFloat(side, 0x11000018);
         if (1.0f == side) {
-            spread = 0.5f * fn_114_C4CC(camera->right - camera2->right2);
+            spread = 0.5f * ABS(camera->right - camera2->right2);
             center = camera->right + spread;
             spread = 1.0f;
         } else {
-            spread = 0.5f * fn_114_C4CC(camera->left - camera2->left2);
+            spread = 0.5f * ABS(camera->left - camera2->left2);
             center = camera->left - spread;
             spread = -1.0f;
         }
     } else {
         side = work.getFloat(0x11000017);
-        spread = 0.5f * fn_114_C4CC(camera->right - camera->left);
+        spread = 0.5f * ABS(camera->right - camera->left);
         center = spread + camera->left;
         spread = side * (spread * randf());
         float next = 1.0f;

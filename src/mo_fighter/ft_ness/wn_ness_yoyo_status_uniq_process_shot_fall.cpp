@@ -14,10 +14,10 @@
 #include <types.h>
 #include <wn/ness/wn_ness_yoyo.h>
 #include <wn/wn_lasso_status_view.h>
+#include <mt/mt_abs.h>
 
 // The yo-yo string while the head is falling: the string follows the head, segment by segment. HYPOTHESIS: all work variable
 // meanings.
-extern "C" float fn_101_CA34(float x); // fabsf (weak helper of the fighter unit)
 
 class wnNessYoyoStatusUniqProcessShotFall : public soStatusUniqProcess {
 public:
@@ -51,8 +51,8 @@ void wnNessYoyoStatusUniqProcessShotFall::initStatus(soModuleAccesser* moduleAcc
 void wnNessYoyoStatusUniqProcessShotFall::execStatus(soModuleAccesser* moduleAccesser) { }
 
 // The paired-single subtraction (out = this - other). The fighter module's copy lives in this unit, right after its first
-// caller and ahead of the other weak Vec3f operators: an inline member that is not expanded.
-inline void Vec3f::sub(const Vec3f* other, Vec3f* out) __attribute__((never_inline)) {
+// caller and ahead of the other weak Vec3f operators: an inline member with inline assembly, which the compiler does not expand.
+inline void Vec3f::sub(const Vec3f* other, Vec3f* out) {
     Vec3fSub(out, this, other);
 }
 
@@ -110,14 +110,14 @@ void wnNessYoyoStatusUniqProcessShotFall::execFixPos(soModuleAccesser* moduleAcc
             wnNessYoyoDrop(pos, vel);
             vel += acc;
             // The velocities snap to +- the limit when they exceed it.
-            if (fn_101_CA34(vel.m_x) > limit.m_x) {
+            if (ABS(vel.m_x) > limit.m_x) {
                 if (vel.m_x > 0.0f) {
                     vel.m_x = limit.m_x;
                 } else if (vel.m_x < 0.0f) {
                     vel.m_x = -limit.m_x;
                 }
             }
-            if (fn_101_CA34(vel.m_y) > limit.m_y) {
+            if (ABS(vel.m_y) > limit.m_y) {
                 if (vel.m_y > 0.0f) {
                     vel.m_y = limit.m_y;
                 } else if (vel.m_y < 0.0f) {
@@ -149,8 +149,8 @@ void wnNessYoyoStatusUniqProcessShotFall::execFixPos(soModuleAccesser* moduleAcc
             work.setFloat(event.unkC.m_y, 0x21000005);
             work.setFloat(event.unk14.m_x, 0x21000006);
             work.setFloat(event.unk14.m_y, 0x21000007);
-            work.setFloat(fn_101_CA34(event.unk1C.m_x), 0x21000008);
-            work.setFloat(fn_101_CA34(event.unk1C.m_y), 0x21000009);
+            work.setFloat(ABS(event.unk1C.m_x), 0x21000008);
+            work.setFloat(ABS(event.unk1C.m_y), 0x21000009);
         }
         work.setFloat(pos.m_x, 0x21000002);
         work.setFloat(pos.m_y, 0x21000003);
