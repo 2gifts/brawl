@@ -37,6 +37,8 @@
 #include <havok/hkProcessCollisionOutput.h>
 #include <havok/hkConstraintInternal.h>
 
+#pragma push
+#pragma opt_propagation off
 hkSimpleConstraintContactMgr::hkSimpleConstraintContactMgr(hkWorld* world, hkRigidBody* bodyA, hkRigidBody* bodyB)
     : m_contactConstraintData(&m_constraint), m_constraint(hkConstraintInstance::PRIORITY_PSI) {
     m_constraint.m_data = &m_contactConstraintData;
@@ -47,13 +49,14 @@ hkSimpleConstraintContactMgr::hkSimpleConstraintContactMgr(hkWorld* world, hkRig
     m_reservedContactPoints = 0;
     m_contactConstraintData.m_memSizeAndFlags = 0;
     m_constraint.m_memSizeAndFlags = 0;
+    int qa = bodyA->m_collidable.m_broadPhaseHandle.m_objectQualityType;
     hkCollisionDispatcher* dispatcher = world->m_collisionDispatcher;
-    int index = dispatcher->getCollisionQualityIndex(bodyA->m_collidable.m_broadPhaseHandle.m_objectQualityType,
-                                                     bodyB->m_collidable.m_broadPhaseHandle.m_objectQualityType);
-    m_constraint.setPriority(
-        (hkConstraintInstance::ConstraintPriority)dispatcher->getCollisionQualityInfo(index)->unk38);
+    int qb = bodyB->m_collidable.m_broadPhaseHandle.m_objectQualityType;
+    int index = dispatcher->getCollisionQualityIndex(qa, qb);
+    m_constraint.setPriority((hkConstraintInstance::ConstraintPriority)dispatcher->getCollisionQualityInfo(index)->unk38);
 }
 
+#pragma pop
 hkSimpleConstraintContactMgr::~hkSimpleConstraintContactMgr() {
     if (m_contactConstraintData.m_atom->m_numContactPoints != 0) {
         hkWorldOperationUtil::removeConstraintImmediately(m_world, &m_constraint, true);
