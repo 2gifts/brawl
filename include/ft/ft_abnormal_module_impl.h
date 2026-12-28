@@ -10,6 +10,14 @@
 
 #define FT_ABNORMAL_MODULE_IMPL_FULL
 
+// MATCH-ONLY (opt-in, the unit with these bodies): the table and type information belong to another object. Pure
+// virtuals are never the key function, so isStatus (defined elsewhere) becomes it; slot order is unchanged.
+#ifdef FT_ABNORMAL_MODULE_UNIT
+#define FT_ABNORMAL_UNIT_PURE = 0
+#else
+#define FT_ABNORMAL_UNIT_PURE
+#endif
+
 class soModuleAccesser;
 
 // HYPOTHESIS: the names. Parameters of ailment 0 (the power and reaction multipliers it applies).
@@ -72,11 +80,11 @@ struct ftAbnormalSlot {
 class ftAbnormalModuleImpl : public soNull, public soNullable {
 public:
     ftAbnormalModuleImpl(soModuleAccesser* moduleAccesser);
-    virtual ~ftAbnormalModuleImpl();
-    virtual void activate();
-    virtual void update();
-    virtual float getAttackPowerMul();
-    virtual float getDamageReactionMul();
+    virtual ~ftAbnormalModuleImpl() FT_ABNORMAL_UNIT_PURE;
+    virtual void activate() FT_ABNORMAL_UNIT_PURE;
+    virtual void update() FT_ABNORMAL_UNIT_PURE;
+    virtual float getAttackPowerMul() FT_ABNORMAL_UNIT_PURE;
+    virtual float getDamageReactionMul() FT_ABNORMAL_UNIT_PURE;
     virtual bool isStatus(int index);
     virtual void set(int index, int kind, int subKind, void* param);
     virtual void clear(int index, int subKind);

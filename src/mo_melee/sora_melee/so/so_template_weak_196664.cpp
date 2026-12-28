@@ -1,4 +1,7 @@
-#define SO_ARRAY_LIST_CTOR_FLAG_DEFINE // the Pikmin troops manager calls this copy with the ignored argument (so/so_array.h)
+#define SO_ARRAY_LIST_CTOR_FLAG_DEFINE
+#define FT_ABNORMAL_MODULE_UNIT
+#define SO_NULLABLE_EXTERN_ISNULL
+#define FT_FIGHTER_FIELDS
 #include <ft/ft_abnormal_module_impl.h>
 #include <so/so_array.h>
 #include <types.h>
@@ -11,15 +14,97 @@ enum soCollisionHitStatus { soCollisionHitStatus_Unk0 };
 struct acAnimCmdConv;
 class wnPikminPikmin;
 
-#pragma dont_inline on
-void matchOnlyFt196664Ctors(soCollisionHitStatus* p, void* q) {
-    soArrayContractibleNull<const acAnimCmdConv*> a;
-    soArrayContractibleTable<const soCollisionHitStatus> b(p, 0);
-}
-void matchOnlyFt196664List() {
-    soArrayList<wnPikminPikmin*, 10> list(0);
-}
-#pragma dont_inline reset
+// MATCH-ONLY: the reference dynamic_cast spelled as its runtime call; the operator would emit weak copies of the
+// Fighter type information here.
+extern "C" void* __dynamic_cast(void* object, long vtableOffset, const void* target, const void* source, int isReference);
+extern "C" const char __RTTI__7Fighter[];
+extern "C" const char __RTTI__11StageObject[];
+
+// MATCH-ONLY: stand-ins with the real layout. Their key virtuals are defined nowhere in this unit, so no vtable or
+// weak member comes out here.
+template <>
+class soArrayContractibleNull<const acAnimCmdConv*> {
+public:
+    virtual void unitKey();
+    soArrayContractibleNull();
+};
+
+class VelaTableSlotsconstsoCollisionHitStatus {
+public:
+    virtual bool isNull() const;
+    virtual const soCollisionHitStatus& at(s32 index);
+    virtual const soCollisionHitStatus& at(s32 index) const;
+    virtual s32 size() const;
+    virtual bool isEmpty() const;
+    virtual void dtorSlot();
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual const soCollisionHitStatus& atSub(s32 index) const;
+};
+
+template <>
+class soArrayContractibleTable<const soCollisionHitStatus> : public VelaTableSlotsconstsoCollisionHitStatus, public soConnectable<soArrayContractibleTable<const soCollisionHitStatus> > {
+    const soCollisionHitStatus* m_elements;
+    s32 m_size;
+
+public:
+    virtual void unitKey();
+    soArrayContractibleTable(const soCollisionHitStatus* elmnts, s32 size);
+    virtual ~soArrayContractibleTable();
+    virtual const soCollisionHitStatus& at(s32 index);
+    virtual const soCollisionHitStatus& at(s32 index) const;
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual s32 size() const;
+    virtual bool isNull() const;
+    virtual const soCollisionHitStatus& atSub(s32 index) const;
+};
+
+template <>
+class soArrayFixed<const soCollisionHitStatus> {
+public:
+    virtual bool isNull() const;
+    virtual const soCollisionHitStatus& at(s32 index);
+    virtual const soCollisionHitStatus& at(s32 index) const;
+    virtual s32 size() const;
+    bool isEmpty() const;
+};
+
+template <>
+class soArrayListUnit<wnPikminPikmin*, s8> {
+    u32 m_data[3];
+
+public:
+    soArrayListUnit();
+    ~soArrayListUnit();
+};
+
+template <>
+class soArrayList<wnPikminPikmin*, 10> {
+public:
+    virtual bool isNull() const;
+    virtual void entry1();
+    virtual void entry2();
+    virtual void entry3();
+    virtual void entry4();
+    virtual void entry5();
+    virtual void entry6();
+    virtual void entry7();
+    virtual void clear();
+
+private:
+    s32 m_freeIndex : sizeof(bit_width<10>) + 1;
+    s32 m_topIndex : sizeof(bit_width<10>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<10>) + 1;
+    s32 m_size : sizeof(bit_width<10>) + 1;
+    soArrayListUnit<wnPikminPikmin*, s8> m_units[10];
+
+public:
+    soArrayList(s32 flag);
+    virtual ~soArrayList();
+};
 
 ftAbnormalModuleImpl::ftAbnormalModuleImpl(soModuleAccesser* moduleAccesser) : m_moduleAccesser(moduleAccesser) {
     activate();
@@ -161,7 +246,7 @@ void ftAbnormalModuleImpl::update() {
                 m_moduleAccesser->getWorkManageModule().offFlag(0x2200000E);
                 break;
             case 3:
-                dynamic_cast<Fighter&>(m_moduleAccesser->getStageObject()).setFlower(true, m_param1.m_14, 0.0f, false, false);
+                static_cast<Fighter*>(__dynamic_cast(&m_moduleAccesser->getStageObject(), 0x3C, __RTTI__7Fighter, __RTTI__11StageObject, 1))->setFlower(true, m_param1.m_14, 0.0f, false, false);
                 break;
             case 4:
                 m_moduleAccesser->getDamageModule().addDamage(m_param1.m_10, 0);
@@ -191,3 +276,70 @@ float ftAbnormalModuleImpl::getAttackPowerMul() {
     }
     return 1.0f;
 }
+
+soArrayContractibleNull<const acAnimCmdConv*>::soArrayContractibleNull() { }
+soArrayContractibleTable<const soCollisionHitStatus>::soArrayContractibleTable(const soCollisionHitStatus* elmnts, s32 size) : m_elements(elmnts), m_size(size) {
+    if (!elmnts) {
+        m_size = 0;
+    }
+}
+soArrayContractibleTable<const soCollisionHitStatus>::~soArrayContractibleTable() { }
+const soCollisionHitStatus& soArrayContractibleTable<const soCollisionHitStatus>::at(s32 index) {
+    return atSub(index);
+}
+const soCollisionHitStatus& soArrayContractibleTable<const soCollisionHitStatus>::at(s32 index) const {
+    return atSub(index);
+}
+void soArrayContractibleTable<const soCollisionHitStatus>::shift() {
+    if (!this->isEmpty()) {
+        if (m_size > 0) {
+            if (--m_size <= 0) {
+                m_elements = nullptr;
+            } else {
+                m_elements++;
+            }
+        } else if (this->m_link) {
+            this->m_link->shift();
+        }
+    }
+}
+void soArrayContractibleTable<const soCollisionHitStatus>::pop() {
+    if (this->m_link && !this->m_link->isEmpty()) {
+        this->m_link->pop();
+    } else if (m_size > 0) {
+        m_size--;
+    }
+}
+void soArrayContractibleTable<const soCollisionHitStatus>::clear() {
+    if (this->m_link) {
+        this->m_link->clear();
+    }
+    m_elements = nullptr;
+    m_size = 0;
+}
+s32 soArrayContractibleTable<const soCollisionHitStatus>::size() const {
+    s32 res = m_size;
+    if (!m_elements) {
+        res = 0;
+    }
+    if (this->m_link) {
+        return res + this->m_link->size();
+    }
+    return res;
+}
+bool soArrayContractibleTable<const soCollisionHitStatus>::isNull() const {
+    return false;
+}
+const soCollisionHitStatus& soArrayContractibleTable<const soCollisionHitStatus>::atSub(s32 index) const {
+    if (index >= m_size && this->m_link) {
+        return this->m_link->at(index - m_size);
+    }
+    return m_elements[index];
+}
+bool soArrayFixed<const soCollisionHitStatus>::isEmpty() const {
+    return this->size() == 0;
+}
+soArrayList<wnPikminPikmin*, 10>::soArrayList(s32) : m_freeIndex(-1), m_topIndex(-1), m_lastIndex(-1) {
+    clear();
+}
+soArrayList<wnPikminPikmin*, 10>::~soArrayList() { }

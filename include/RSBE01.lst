@@ -44095,6 +44095,10 @@ CC008000:WGPIPE
 27,6,501C:g_ftStatusUniqProcessCaptureBucyulus
 27,6,502C:g_ftStatusUniqProcessAttackAirInheritJumpAerialMotion
 27,6,503C:g_ftStatusUniqProcessEscapeAirInheritJumpAerialMotion
+27,6,5050:velaStackDataAtGuard
+27,6,5054:velaStackDataAtElement
+27,6,5068:velaStackDataAtConstGuard
+27,6,506C:velaStackDataAtConstElement
 27,6,50B0:g_wnValueAccesser
 27,6,50C4:g_wnDamageEffectorImpl
 27,6,50DC:g_wnLassoStatusUniqProcessShoot

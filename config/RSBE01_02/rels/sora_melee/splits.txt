@@ -5722,6 +5722,8 @@ mo_melee/sora_melee/ft/ft_util.cpp:
 
 mo_melee/sora_melee/so/so_template_weak_196664.cpp:
 	.text       start:0x00196664 end:0x0019703C
+	.rodata     start:0x000026F0 end:0x00002708
+	.data       start:0x00032C30 end:0x00032C98
 
 mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part1.cpp:
 	.text       start:0x0019703C end:0x0019731C
