@@ -1249,10 +1249,10 @@ bool ftManager::isDispLoupeArrow(int entryId, int instanceIndex) const {
 // How far an entry is behind the best other entry: by stock in stock matches, by points (KOs minus falls, suicides not counted) otherwise.
 int ftManager::getBeatPointDiffFromTop(int entryId) const {
     if (m_gameRule == 1) {
-        int top = 0;
-        int own = 0;
         int count = getEntries(this).size();
         ftEntry* entry;
+        int own = 0;
+        int top = 0;
         for (int i = 0; i < count; i++) {
             entry = getEntries(this).at(i);
             int stock = entry->m_owner->getStockCount();
@@ -1266,9 +1266,9 @@ int ftManager::getBeatPointDiffFromTop(int entryId) const {
         }
         return top - own;
     }
-    ftEntry* entry;
-    ftOwner* owner;
     int top = 0;
+    ftOwner* owner;
+    ftEntry* entry;
     int own = 0;
     int count = getEntries(this).size();
     for (int i = 0; i < count; i++) {

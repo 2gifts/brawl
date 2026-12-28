@@ -240,8 +240,10 @@ void hkWorldOperationUtil::removeEntitySI(hkWorld* world, hkEntity* entity) {
 void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, hkEntity* entity,
                                                                 hkArray<hkAction*>& actionsToBeMoved) {
     hkAction* action;
-    for (int i = 0; i < entity->m_actions.getSize(); i++) {
-        action = entity->m_actions[i];
+    int off;
+    int i;
+    for (i = 0, off = 0; i < entity->m_actions.getSize(); off += 4, i++) {
+        action = *(hkAction**)((char*)entity->m_actions.begin() + off);
         if (action->m_island == world->m_fixedIsland) {
             actionsToBeMoved.pushBack(action);
             action->addReference();
@@ -265,10 +267,12 @@ void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, 
 void hkWorldOperationUtil::removeAttachedActionsFromDynamicIsland(hkWorld* world, hkEntity* entity,
                                                                   hkArray<hkAction*>& actionsToBeMoved) {
     hkAction* action;
+    int off;
     hkSimulationIsland* island = entity->m_simulationIsland;
     hkInplaceArray<hkEntity*, 16> actionEntities;
-    for (int i = 0; i < entity->m_actions.getSize(); i++) {
-        action = entity->m_actions[i];
+    int i;
+    for (i = 0, off = 0; i < entity->m_actions.getSize(); off += 4, i++) {
+        action = *(hkAction**)((char*)entity->m_actions.begin() + off);
         action->getEntities(actionEntities);
 
         hkBool moveAction = true;
@@ -661,8 +665,12 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, u8 newMotio
 
         if (newType != hkMotion::MOTION_FIXED) {
             hkArray<hkLinkedCollidable::CollisionEntry>& entries = body->m_collidable.m_collisionEntries;
-            for (int i = 0; i < entries.getSize(); i++) {
-                hkLinkedCollidable* partnerCollidable = entries[i].m_partner;
+            hkLinkedCollidable::CollisionEntry* entry;
+            int off;
+            int i;
+            for (i = 0, off = 0; i < entries.getSize(); off += sizeof(hkLinkedCollidable::CollisionEntry), i++) {
+                entry = (hkLinkedCollidable::CollisionEntry*)((char*)entries.begin() + off);
+                hkLinkedCollidable* partnerCollidable = entry->m_partner;
                 hkEntity* partner = (hkEntity*)partnerCollidable->getOwner();
                 // MATCH-ONLY: the body is read once per entry (its address is taken below, so it lives on the stack).
                 hkRigidBody* entity = body;
