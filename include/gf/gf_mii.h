@@ -199,7 +199,8 @@ public:
     float unkE0;
     bool unkE4;
     gfFileIOHandle unkE8;
-    u8 unkEC[0x16C - 0xEC];
+    GXLightObj m_faceLight; // 0xEC
+    GXLightObj m_bodyLight; // 0x12C
 
     static gfMii* create(Heaps::HeapType heap, u16 maxMiis);
     static void drop();
