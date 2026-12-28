@@ -38866,6 +38866,7 @@ CC008000:WGPIPE
 27,1,37A2D0:__dt__18wnPokeTrainerFinalFv
 27,1,37A6D4:__dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,7,0,27soCollisionAttackModuleImpl,1,0,1>>Fv
 27,1,37A770:__dt__241soMotionModuleBuilder<215soMotionModuleBuildConfig<19,18soMotionModuleImpl,0,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
+27,1,37A844:__dt__186soInsideEventManageModuleBuilder<113soInsideEventManageModuleBuildConfig<12,20,0,1,0,0,3,4,1,0,1,0,0,0,0,0,0,7,0,33wnAllInsideEventManageModuleTypes>,33wnAllInsideEventManageModuleTypes>Fv
 27,1,37AC68:__dt__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<76,35,3>>Fv
 27,1,37ACA8:__dt__82soKineticModuleBuilder<56soKineticModuleBuildConfig<26soKineticModuleGenericImpl>>Fv
 27,1,37AE10:__dt__216soStatusModuleBuilder<190soStatusModuleBuildConfig<299,33soGeneralWorkBuildConfig<18,14,2>,274,13,113soTransitionModuleBuildConfig<80soTypeList<14soIntToType<8>,49soTypeList<14soIntToType<1>,18soTypeListNullType>>>>>Fv
