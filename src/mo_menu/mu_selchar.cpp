@@ -838,6 +838,60 @@ extern "C" void fn_800CE3F4(muWifiInterfaceTask* self);
 extern "C" bool startMatchingAnybody__19muWifiInterfaceTaskFi(muWifiInterfaceTask* self);
 extern sndBgmRateSystem* lbl_805A01D8;
 
+// MATCH-ONLY: these helpers are written as inline functions for the register allocation of initProc.
+static inline bool isHomerunType(int type) {
+    bool is;
+    if (type == 8 || type == 14) {
+        is = true;
+    } else {
+        is = false;
+    }
+    return is;
+}
+
+static inline bool isKumiteType(int type) {
+    bool is;
+    if (type == 9 || type == 13) {
+        is = true;
+    } else {
+        is = false;
+    }
+    return is;
+}
+
+static inline bool isBossBattleType(int type) {
+    bool is;
+    if (type == 6 || type == 15) {
+        is = true;
+    } else {
+        is = false;
+    }
+    return is;
+}
+
+static inline int getPlayerAreaNum(int type) {
+    if (type == 4 || type == 0x12) {
+        return 1;
+    }
+    if (isHomerunType(type) || isKumiteType(type) || isBossBattleType(type) || type == 7 || type == 11 || type == 5 || type == 10) {
+        return 2;
+    }
+    return 4;
+}
+
+static inline int getMaxClearDiff() {
+    static const int sClearFlags[] = { 0, 8, 9, 10, 11 };
+    const u32* flags = (const u32*)g_GameGlobal->getHideEtcAppFlag();
+    int maxDiff = 0;
+    for (int i = 1; i < 5; i++) {
+        int bit = sClearFlags[i] * 2;
+        if (flags[bit / 32] & (1 << (bit % 32))) {
+            maxDiff = i;
+        }
+    }
+    return maxDiff;
+}
+
 void muSelCharTask::initProc(const scSelCharParam* data) {
     int charKind;
     int charNum;
@@ -931,38 +985,7 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
     initMsg(data->m_data9);
     bindCalcWorldFlag();
     type = getSelCharType();
-    int areas;
-    if (type == 4 || type == 0x12) {
-        areas = 1;
-    } else {
-        areas = 2;
-        bool isHomerun;
-        if (type == 8 || type == 14) {
-            isHomerun = true;
-        } else {
-            isHomerun = false;
-        }
-        if (!isHomerun) {
-            bool isKumite;
-            if (type == 9 || type == 13) {
-                isKumite = true;
-            } else {
-                isKumite = false;
-            }
-            if (!isKumite) {
-                bool isBossBattle;
-                if (type == 6 || type == 15) {
-                    isBossBattle = true;
-                } else {
-                    isBossBattle = false;
-                }
-                if (!isBossBattle && type != 7 && type != 11 && type != 5 && type != 10) {
-                    areas = 4;
-                }
-            }
-        }
-    }
-    m_numPlayerAreas = areas;
+    m_numPlayerAreas = getPlayerAreaNum(type);
     int controllers[4];
     initControllerAssign(controllers);
     type = getSelCharType();
@@ -981,8 +1004,9 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
         m_isEntried2P = 1;
     }
     muSelCharPlayerArea::setCharPicTexResArchive(data->m_archive2);
-    for (i = 0; i < m_numPlayerAreas; i++) {
-        initPlayerArea(i, data, controllers[i]);
+    int* ctrl = controllers;
+    for (int i = 0; i < m_numPlayerAreas; ctrl++, i++) {
+        initPlayerArea(i, data, *ctrl);
     }
     muObjProcessTask* objTask = muObjProcessTask::create(Heaps::MenuInstance);
     unk68 = objTask;
@@ -999,16 +1023,7 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
         sendWifiGameRule(true, send);
     }
     if (getSelCharType() == 7) {
-        static const int sClearFlags[] = { 0, 8, 9, 10, 11 };
-        const u32* flags = (const u32*)g_GameGlobal->getHideEtcAppFlag();
-        int maxDiff = 0;
-        for (int i = 1; i < 5; i++) {
-            int bit = sClearFlags[i] * 2;
-            if (flags[bit / 32] & (1 << (bit % 32))) {
-                maxDiff = i;
-            }
-        }
-        m_maxDiff = maxDiff + 1;
+        m_maxDiff = getMaxClearDiff() + 1;
         if (m_maxDiff <= 0) {
             m_maxDiff = 1;
         }

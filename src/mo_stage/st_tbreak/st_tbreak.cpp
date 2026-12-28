@@ -77,6 +77,11 @@ static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId
     gimmick->m_soundEffects[index].m_offsetPos = offset;
 }
 
+// MATCH-ONLY: the same, taking the offset by reference (one more temporary copy).
+static inline void setSoundEffectSlotRef(grGimmick* gimmick, u32 index, u32 soundId, const Vec2f& offset) {
+    setSoundEffectSlot(gimmick, index, soundId, offset);
+}
+
 // HYPOTHESIS: the coroutine markers of the level (see NEWPORK_SAVE in st_newpork.cpp): the stage saves the number of
 // the source line to resume at together with a marker whose value is always 1.
 #define TBREAK_SAVE(seq, lineNumber)         \
@@ -338,10 +343,10 @@ void stTargetBreak::createObj() {
         catapultData->m_useNoHelperWarp = true;
         m_catapult = createGimmickCatapult(catapultData, m_fileData);
         setSoundEffectSlot(m_catapult, 0, snd_se_Target_Catapult_on, Vec2f(0.0f, 0.0f));
-        setSoundEffectSlot(m_catapult, 1, snd_se_Target_Catapult_start, Vec2f(0.0f, 0.0f));
+        setSoundEffectSlotRef(m_catapult, 1, snd_se_Target_Catapult_start, Vec2f(0.0f, 0.0f));
+        setSoundEffectSlot(m_catapult, 3, snd_se_Target_Catapult_shoot, Vec2f(0.0f, 0.0f));
         // HYPOTHESIS, MATCH-ONLY: a third offset that the original builds and never uses.
         Vec2f(0.0f, 0.0f);
-        setSoundEffectSlot(m_catapult, 3, snd_se_Target_Catapult_shoot, Vec2f(0.0f, 0.0f));
     }
 
     // The trampoline (only in some levels).
@@ -359,8 +364,8 @@ void stTargetBreak::createObj() {
         springData->m_bounce = 5.0f;
         springData->m_mdlIndex = level->m_spring;
         springData->m_collIndex = level->m_unk20[0];
-        int mdlIndex = springData->m_mdlIndex;
         gfArchive* const fileData = m_fileData;
+        int mdlIndex = springData->m_mdlIndex;
         const char* name = "TBSprintg";
         grGimmickTargetBreakSpring* spring = new (Heaps::StageInstance) grGimmickTargetBreakSpring(name);
         if (spring != NULL) {

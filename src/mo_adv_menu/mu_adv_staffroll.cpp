@@ -101,6 +101,35 @@ void updateCamera(muAdvStaffCamera* camera) {
     }
 }
 
+// MATCH-ONLY: these inline helpers give the stack temporaries of processDefault their original order.
+static inline void startMove(muAdvStaffCamera* camera, float x, float y, int frames) {
+    camera->m_active = true;
+    camera->m_from = camera->m_cur;
+    camera->m_to = nw4r::math::VEC3(x, y, 0.0f);
+    camera->m_total = frames;
+    camera->m_count = 0;
+}
+
+static inline void setTextPosV(MenuRoot* root, Mtx mtx, Vec3f pos) {
+    PSMTXIdentity(mtx);
+    PSMTXTransApply(mtx, mtx, pos.m_x, pos.m_y, pos.m_z);
+    ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(root->scene, 0, mtx);
+}
+
+static inline void scrollTextPosV(MenuRoot* root, Mtx mtx, Vec3f pos) {
+    GetMtx__Q34nw4r3g3d6ScnObjCFQ44nw4r3g3d6ScnObj13ScnObjMtxTypePQ34nw4r4math5MTX34(root->scene, 0, mtx);
+    PSMTXTransApply(mtx, mtx, pos.m_x, pos.m_y, pos.m_z);
+    ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(root->scene, 0, mtx);
+}
+
+static inline void setTextPos(MenuRoot* root, Mtx mtx, float x, float y, float z) {
+    setTextPosV(root, mtx, Vec3f(x, y, z));
+}
+
+static inline void scrollTextPos(MenuRoot* root, Mtx mtx, float x, float y, float z) {
+    scrollTextPosV(root, mtx, Vec3f(x, y, z));
+}
+
 void muAdvStaffrollTask::processDefault() {
     gfPadStatus pad;
     g_gfPadSystem->getSysPadStatus(0xF0, &pad);
@@ -161,11 +190,7 @@ void muAdvStaffrollTask::processDefault() {
                         toY[0] = m_rootMove[i[0]].m_toY;
                         muAdvStaffCamera* camera = (0, cameras[m_rootMove[i[0]].m_target]);
                         int frames = m_rootMove[i[0]].m_frameNum;
-                        camera->m_active = true;
-                        camera->m_from = camera->m_cur;
-                        camera->m_to = nw4r::math::VEC3(toX, toY[0], 0.0f);
-                        camera->m_total = frames;
-                        camera->m_count = 0;
+                        startMove(camera, toX, toY[0], frames);
                     }
                 }
             }
@@ -195,20 +220,10 @@ void muAdvStaffrollTask::processDefault() {
                     }
                 }
             }
-            MenuRoot* root0 = m_textRoot;
-            Vec3f tmp0(0.0f, 0.0f, 0.0f);
-            Vec3f pos0 = tmp0;
             Mtx mtx0;
-            PSMTXIdentity(mtx0);
-            PSMTXTransApply(mtx0, mtx0, pos0.m_x, pos0.m_y, pos0.m_z);
-            ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(root0->scene, 0, mtx0);
-            MenuRoot* root1 = m_textRoot;
-            Vec3f tmp1(0.0f, m_scrollY, 0.0f);
-            Vec3f pos1 = tmp1;
+            setTextPos(m_textRoot, mtx0, 0.0f, 0.0f, 0.0f);
             Mtx mtx1;
-            GetMtx__Q34nw4r3g3d6ScnObjCFQ44nw4r3g3d6ScnObj13ScnObjMtxTypePQ34nw4r4math5MTX34(root1->scene, 0, mtx1);
-            PSMTXTransApply(mtx1, mtx1, pos1.m_x, pos1.m_y, pos1.m_z);
-            ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(root1->scene, 0, mtx1);
+            scrollTextPos(m_textRoot, mtx1, 0.0f, m_scrollY, 0.0f);
             MenuRoot* root2 = m_textRoot;
             nw4r::math::VEC3 pos2 = m_cameras[0].m_cur;
             Mtx mtx2;
