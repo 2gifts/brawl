@@ -1,9 +1,15 @@
+// MATCH-ONLY: keep the list query external and the native array vtable and weak member order.
+#define SO_ARRAY_LIST_EXTERNAL_size
+#define SO_ARRAY_FIXED_PURE_IS_NULL
+#define SO_ARRAY_VECTOR_NATIVE
 #define ST_ADVENTURE2_IMPL
 #define ST_TRIGGER_CB_OWN_WORD
 #define ST_STAGE_OUT_EFFECT_INIT_FLAG
 #define IT_GEN_SHEET_KIND_INLINE_CTOR
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
+// MATCH-ONLY: class declaration order sets the order of the callback and scene RTTI.
+#include <gf/gf_callback.h>
 #include <ft/ft_manager.h>
 #include <ad/ad_keep_manager.h>
 #include <cm/cm_camera_controller.h>
@@ -14,7 +20,6 @@
 #include <em/em_manager.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_camera.h>
-#include <gf/gf_scene.h>
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
 #include <gm/gm_global_mode_melee.h>
@@ -27,15 +32,17 @@
 #include <it/item.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/g3d/g3d_scnroot.h>
-#include <sc/sc_melee.h>
 #include <snd/snd_system.h>
 #include <so/so_array.h>
 #include <so/so_external_value_accesser.h>
-#include <sora_adv_stage/gr_adventure_move4_ground.h>
+#include <sora_adv_stage/st_trigger_actor.h>
+#include <sora_adv_stage/st_adventure2_gimmick_data.h>
 #include <sora_adv_stage/gr_adventure_notify_gimmick_trigger_status.h>
+#include <gf/gf_scene.h>
+#include <sc/sc_melee.h>
+#include <sora_adv_stage/gr_adventure_move4_ground.h>
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
-#include <sora_adv_stage/st_trigger_actor.h>
 #include <sr/sr_common.h>
 #include <st/operator/st_operator_fighter_rebirth.h>
 #include <st/st_scn_obj_call_back.h>
@@ -534,32 +541,12 @@ void stActTriggerCreateFixedItem::userProc() {
     soArrayVector<BaseItem*, 10> items;
     itManager::getInstance()->lotCreateItem(&items, m_sheetKind, m_data->m_genId, &m_data->m_pos, -1, -1, (itKind)-1);
     for (int i = 0; i < items.size(); i++) {
-        items.at(i)->action(1, 1.0f);
-        items.at(i)->warp(&m_data->m_pos);
-        items.at(i)->setRenderPriority(m_data->m_renderPriority);
+        soArray<BaseItem*>& list = items;
+        list.at(i)->action(1, 1.0f);
+        list.at(i)->warp(&m_data->m_pos);
+        list.at(i)->setRenderPriority(m_data->m_renderPriority);
     }
 }
-
-// HYPOTHESIS: the member names; the offsets come from the constructor and the callbacks.
-class stActTriggerChangeScene : public stTriggerCB {
-public:
-    nw4r::g3d::ResAnmScn m_anmScn;     // 0xC
-    grGimmickChangeSceneData* m_data;  // 0x10
-    stAmbLightParamSet* m_ambLights;   // 0x14
-    stDifLightParamSet* m_difLights;   // 0x18
-    stSpecLightParamSet* m_specLights; // 0x1C
-    stFogParamSet* m_fogs;             // 0x20
-    bool m_isValidEdge;                // 0x24
-    float m_frame;                     // 0x28
-    bool m_isStarted;                  // 0x2C
-    stScnObjCallBack m_callBack;       // 0x30
-
-    stActTriggerChangeScene(void* sceneData, grGimmickChangeSceneData* data, bool isValidEdge);
-    virtual ~stActTriggerChangeScene();
-    virtual void userProc();
-    virtual void updateEnd();
-};
-static_assert(sizeof(stActTriggerChangeScene) == 0x54, "Class is wrong size!");
 
 stActTriggerChangeScene::stActTriggerChangeScene(void* sceneData, grGimmickChangeSceneData* data, bool isValidEdge) :
     m_data(data), m_frame(0.0f), m_isStarted(false) {
@@ -894,6 +881,8 @@ void stActTriggerGimmickStatus::userProc() {
     }
 }
 #pragma pop
+
+stActTriggerGimmickStatus::~stActTriggerGimmickStatus() { }
 
 stActTriggerStockReset::~stActTriggerStockReset() { }
 
