@@ -13,8 +13,7 @@
 #include <wn/wn_activate_desc.h>
 #include <so/so_module_accesser.h>
 #include <wn/wn_kinetic_energy_normal.h>
-
-namespace ftyoshi { template <class T> T ABS(T); }
+#include <mt/mt_abs.h>
 
 wnYoshiFireBreath::wnYoshiFireBreath(s32 articleId, const wnArticleBuildInfo& info, const wnYoshiFireBreathData* data) :
     wnWeaponBuilder<wnYoshiFireBreathModuleAccesserBuildConfig>(
@@ -76,7 +75,7 @@ void wnYoshiFireBreath::activate(int founderTaskId, int team, const Vec3f* posit
     normal.m_speed = speed;
     normal.m_accel = accel;
     // The braking vector is a temporary bound to the reference parameter of the inline setter (lowest stack slot).
-    setBrake(normal, Vec2f(ftyoshi::ABS(accel.m_x), ftyoshi::ABS(accel.m_y)));
+    setBrake(normal, Vec2f(ABS(accel.m_x), ABS(accel.m_y)));
     normal.m_speedTarget = speed;
     normal.m_speedLimit = speed;
     normal.enable();

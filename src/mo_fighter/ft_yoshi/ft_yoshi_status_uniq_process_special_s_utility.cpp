@@ -1,19 +1,12 @@
-// MATCH-ONLY: use the existing vector guard to preserve both original constructor calls.
-#define FT_MARTH_COLLISION_VEC3F_NOINLINE
-// BYTES: preserve the shared out-of-line vector constructor calls.
-#pragma dont_inline on
-#include <mt/mt_vector.h>
-#pragma dont_inline reset
+#define MT_VEC3F_CTOR_NOINLINE // BYTES: the original calls the out-of-line Vec3f constructor.
 #include <ft/yoshi/ft_yoshi_status_uniq_process.h>
 #include <ft/yoshi/ft_yoshi_special_s_param.h>
 #include <ft/ft_common_data_accesser.h>
 #include <so/so_module_accesser.h>
 #include <so/model/so_model_module_impl.h>
 #include <math.h>
+#include <mt/mt_abs.h>
 
-// Original module-owned template specialization, identified by map and call relocations.
-// HYPOTHESIS: source namespace spelling inferred from the original map.
-namespace ftyoshi { template <class T> T ABS(T); }
 int g_ftYoshiSpecialSBodyChange[15] = {0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1};
 float g_ftYoshiSpecialSBodyScaleY[4] = {0.65f, 0.7f, 0.8f, 1.0f};
 float g_ftYoshiSpecialSBodyScaleZ[4] = {1.1f, 1.35f, 1.3f, 1.2f};
@@ -100,7 +93,7 @@ void ftYoshiStatusUniqProcessSpecialSUtility::procHit(soModuleAccesser* acc) {
     if (acc->getStatusModule().getStatusKind() == 0x119) {
         life -= param->hitLifeCost;
         float minimum = situation.getKind() == 2 ? param->minimumAirSpeed : param->minimumGroundSpeed;
-        if (ftyoshi::ABS(speed) > minimum) {
+        if (ABS(speed) > minimum) {
             if (speed > 0.0f) { speed -= param->hitSpeedDeceleration; if (speed < minimum) speed = minimum; }
             else { speed += param->hitSpeedDeceleration; if (speed > -minimum) speed = -minimum; }
         } else if (speed == 0.0f) speed = minimum * acc->getPostureModule().getLr();
@@ -146,7 +139,7 @@ void ftYoshiStatusUniqProcessSpecialSUtility::setPower(soModuleAccesser* acc) {
     ftYoshiSpecialSParam* param = static_cast<ftYoshiSpecialSParam*>(g_ftCommonDataAccesser.getData(Fighter_Yoshi)->extendParam[0]);
     if (attack.isAttack(0, false)) {
         Vec2f speed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1));
-        int power = (param->attackPowerBase + ftyoshi::ABS(speed.m_x)) * param->attackPowerMultiplier;
+        int power = (param->attackPowerBase + ABS(speed.m_x)) * param->attackPowerMultiplier;
         if (power < 1) power = 1;
         attack.setPower(0, power, false);
         attack.setPower(1, power, false);
