@@ -700,6 +700,8 @@ config.libs = [
             Object(Matching, "TMCC_JPEG/tmcc_jpeg_api.c"),
             Object(NonMatching, "TMCC_JPEG/tmcc_jpeg_decoder.c"),
             Object(NonMatching, "TMCC_JPEG/tmcc_jpeg_encoder.c"),
+            Object(Matching, "TMCC_JPEG/quant.c"),
+            Object(NonMatching, "TMCC_JPEG/tmcc_jpeg_encoder_C7D4.c"),
         ],
     },
     {
