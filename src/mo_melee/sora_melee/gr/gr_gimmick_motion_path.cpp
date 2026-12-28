@@ -69,7 +69,7 @@ grGimmickMotionPath::grGimmickMotionPath(const char* taskName, const char* nodeN
     unk168 = 1.0f;
     unk16C = 1.0f;
     unk170 = 1.0f;
-    m_endThreshold = 0.001f;
+    m_endThreshold = 0.1f;
     unk178 = 0;
     m_nodeIndex = 0;
     memset(m_nodeName, 0, sizeof(m_nodeName));
@@ -249,16 +249,18 @@ void grGimmickMotionPath::clearFrame() {
 void grGimmickMotionPath::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::LayerType layerType) {
     grGimmickMotionPathData* data = static_cast<grGimmickMotionPathData*>(getGimmickData());
     if (data != NULL) {
+        u32 size;
+        nw4r::g3d::ScnMdl* scnMdl;
         MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::StageInstance);
-        m_resFile = resFile;
+        // Takes the address of the parameter, as the original code does.
+        nw4r::g3d::ResFile file(&resFile);
+        m_resFile = file;
         m_modelAnimNum = m_resFile.GetResMdlNumEntries();
         m_sceneModels = new (Heaps::StageInstance) nw4r::g3d::ScnMdl*;
         m_modelAnims = new (Heaps::StageInstance) gfModelAnimation*;
-        nw4r::g3d::ResMdl resMdl = resFile.GetResMdl((u8)data->m_index);
-        u32 size;
-        nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, flags, 1, nw4r::g3d::ScnMdl::NewScnMdl);
-        nw4r::g3d::ResMdl animMdl = resMdl;
-        gfModelAnimation* modelAnim = new (Heaps::StageInstance) gfModelAnimation(&resFile, &animMdl, true, static_cast<u32>((u8)data->m_index), Heaps::StageInstance);
+        nw4r::g3d::ResMdl resMdl = file.GetResMdl((u8)data->m_index);
+        scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, flags, 1, nw4r::g3d::ScnMdl::NewScnMdl);
+        gfModelAnimation* modelAnim = new (Heaps::StageInstance) gfModelAnimation(&nw4r::g3d::ResFile(file), &nw4r::g3d::ResMdl(resMdl), true, static_cast<u32>((u8)data->m_index), Heaps::StageInstance);
         modelAnim->_spacer[0] = 0;
         gfModelAnimation::bind(scnMdl, modelAnim);
         m_sceneModels[0] = scnMdl;
@@ -380,3 +382,7 @@ void grGimmickMotionPath::processAnim() {
         setTRS();
     }
 }
+
+// Radians-to-degrees factor. It sits after every other constant of this file
+// in the original, so it is defined here, after its use in setTRS.
+extern const float lbl_27_rodata_43C0[2] = { 57.29578f, 0.0f };
