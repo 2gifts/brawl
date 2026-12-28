@@ -43205,6 +43205,7 @@ CC008000:WGPIPE
 27,5,86A80:__RTTI__20wnPikachuThunderJolt
 27,5,86B50:__RTTI__64wnWeaponBuilder<45wnPikachuThunderJoltModuleAccesserBuildConfig>
 27,5,86C00:__RTTI__21wnPikachuThunderJolt2
+27,5,86CD0:__RTTI__65wnWeaponBuilder<46wnPikachuThunderJolt2ModuleAccesserBuildConfig>
 27,5,86CD8:__vt__19ftPikachuTransactor
 27,5,86D48:__RTTI__19ftPikachuTransactor
 27,5,86DD0:__RTTI__44ftPikachuStatusUniqProcessSpecialThunderJolt
@@ -43214,6 +43215,7 @@ CC008000:WGPIPE
 27,5,87338:__RTTI__68wnClassInfoImpl<9,20wnPikachuThunderJolt,24wnPikachuThunderJoltData>
 27,5,87860:__vt__71wnClassInfoImpl<10,21wnPikachuThunderJolt2,25wnPikachuThunderJolt2Data>
 27,5,878D8:__RTTI__71wnClassInfoImpl<10,21wnPikachuThunderJolt2,25wnPikachuThunderJolt2Data>
+27,5,87910:__vt__45wnPikachuThunderJolt2StatusUniqProcessRegular
 27,5,87998:__vt__17ftLuigiTransactor
 27,5,87A18:__RTTI__17ftLuigiTransactor
 27,5,87A20:__vt__15wnLuigiFireball

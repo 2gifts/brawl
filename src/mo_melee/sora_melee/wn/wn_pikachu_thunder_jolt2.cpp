@@ -7,6 +7,7 @@
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
 #define WN_PIKACHU_THUNDER_JOLT2_UNIT // the article unit mode of this source (the real class and its builders)
 #define WN_WEAPON_BUILDER
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_STATUS_NO_TAIL
 #define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk, as in the original
@@ -42,38 +43,10 @@ wnPikachuThunderJolt2::wnPikachuThunderJolt2(s32 articleId, const wnArticleBuild
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPikachuThunderJolt2ModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+inline wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
 
 // Registers the Pikachu thunder jolt 2 article class (kind 10) in the class info table during static initialization.
 wnClassInfoImpl<10, wnPikachuThunderJolt2, wnPikachuThunderJolt2Data> g_wnPikachuThunderJolt2ClassInfo;
-
-void wnPikachuThunderJolt2::setPosition(Vec3f* position, const Vec2f* direction, bool resetFrame, float lr) {
-    soModuleAccesser* accesser = m_moduleAccesser;
-    accesser->getPostureModule().setPos(position);
-    if (resetFrame) {
-        accesser->getMotionModule().setFrame(0.0f);
-    }
-    if (lr == 0.0f) {
-        lr = accesser->getPostureModule().getLr();
-    }
-    float angle = atan2f(direction->m_x, direction->m_y);
-    Vec3f rotation(57.29578f * (lr * angle), 0.0f, 0.0f);
-    accesser->getPostureModule().setRot(&rotation, 0);
-}
-
-// HYPOTHESIS: a hit of kind 3 puts the jolt on the hit point, at the ground's depth, facing forward.
-void wnPikachuThunderJolt2::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog,
-                                                               soModuleAccesser* moduleAccesser) {
-    switch (collisionLog->m_kind) {
-    case 3:
-        Vec2f dir(1.0f, 0.0f);
-        Vec3f pos;
-        pos = collisionLog->m_pos;
-        pos.m_z = moduleAccesser->getGroundModule().getZ();
-        dir.m_x *= moduleAccesser->getPostureModule().getLr();
-        setPosition(&pos, &dir, true, moduleAccesser->getPostureModule().getLr());
-        break;
-    }
-}
 
 // TODO: clean up, give variables real names
 namespace jj_327E0C {
@@ -170,6 +143,37 @@ void activate__21wnPikachuThunderJolt2FiiPC5Vec3fif(Object* object, int resource
  module->slot5(*object->P,0x10000004);
  access->modules->Y->slot34(0,access);
 }
+}
+
+wnPikachuThunderJolt2::~wnPikachuThunderJolt2() { }
+
+// HYPOTHESIS: a hit of kind 3 puts the jolt on the hit point, at the ground's depth, facing forward.
+void wnPikachuThunderJolt2::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog,
+                                                               soModuleAccesser* moduleAccesser) {
+    switch (collisionLog->m_kind) {
+    case 3:
+        Vec2f dir(1.0f, 0.0f);
+        Vec3f pos;
+        pos = collisionLog->m_pos;
+        pos.m_z = moduleAccesser->getGroundModule().getZ();
+        dir.m_x *= moduleAccesser->getPostureModule().getLr();
+        setPosition(&pos, &dir, true, moduleAccesser->getPostureModule().getLr());
+        break;
+    }
+}
+
+void wnPikachuThunderJolt2::setPosition(Vec3f* position, const Vec2f* direction, bool resetFrame, float lr) {
+    soModuleAccesser* accesser = m_moduleAccesser;
+    accesser->getPostureModule().setPos(position);
+    if (resetFrame) {
+        accesser->getMotionModule().setFrame(0.0f);
+    }
+    if (lr == 0.0f) {
+        lr = accesser->getPostureModule().getLr();
+    }
+    float angle = atan2f(direction->m_x, direction->m_y);
+    Vec3f rotation(57.29578f * (lr * angle), 0.0f, 0.0f);
+    accesser->getPostureModule().setRot(&rotation, 0);
 }
 }
 
