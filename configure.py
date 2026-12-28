@@ -5016,7 +5016,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_article_event_observer_dtor_CDA70.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_article_event_observer_ctor_CDCC4.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_ctor_soInterpolation_Vec3f_115_CE0BC.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_simple_entity_soEventUnit_19_D8E28.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_simple_entity_soEventUnit_19_D8E28.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_dtor_soInstanceUnit_soEventUnit_19_DB174.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_event_observer_empty_add_10E028.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_full_property_add_forward_10EB60.cpp"),
