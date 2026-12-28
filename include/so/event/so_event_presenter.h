@@ -639,7 +639,13 @@ class soEventPresenter {
     // Fetches the list of the presenter's unit: null when the unit has no observers or is not a unit of this observer type.
     void lookupObserverListSub(soInstanceManagerFullProperty<T*>*& result) {
         s16 uid = getPresenterUnitId();
+#ifdef SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY
+        // BYTES: constructInstance reads the manage ID too before it asks for the event system.
+        const s16 mId = m_manageID;
+        soEventManager* mgr = soEventSystem::getInstance()->getManager(mId);
+#else
         soEventManager* mgr = soEventSystem::getInstance()->getManager(m_manageID);
+#endif
         if (mgr->SO_EVENT_MANAGER_IS_EXIST(uid) == 0) {
             result = NULL;
             return;

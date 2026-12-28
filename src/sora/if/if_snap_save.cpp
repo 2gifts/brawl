@@ -1280,9 +1280,31 @@ s32 IfSnapSaveTask::photoStepSelectMediaMain(IfSnapSaveTask* task) {
     return task->m_step;
 }
 
+static inline void panel2(IfSnapSaveTask* task, int index) {
+    IfSnapSaveMedia media = task->m_media[index];
+    u32 blocks = (task->m_section.getSize() + 0x1FFFF) / 0x20000;
+    bool enough = false;
+    if (media.m_status == 1 && media.m_free >= blocks) {
+        enough = true;
+    }
+    nw4r::g3d::ScnGroup* expand = task->m_expand;
+    int disabled = !enough;
+    MuObject* obj = task->m_objects[s_errorTbl[index].m_objIndex];
+    expand->Remove(obj->m_sceneModel);
+    if (disabled) {
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(expand, obj->m_sceneModel, s_errorTbl[index].m_nodeName);
+        obj->setFrameVisible(disabled == 1 ? 0.0f : 1.0f);
+    }
+    if (media.m_status != 0) {
+        task->printMediaStatus(s_mediaMsgTbl[index], index, media.m_status, media.m_free);
+    } else {
+        task->m_msg->printf(s_mediaMsgTbl[index], "");
+    }
+}
+
 s32 IfSnapSaveTask::photoStepConfirmMain(IfSnapSaveTask* task) {
     int media = task->unk68;
-    updateMediaPanel(task, media);
+    panel2(task, media);
     jj_800F2AEC::PadCopy pad(*(jj_800F2AEC::PadCopy*)&jj_800F2AEC::getRaw());
     int direction = jj_800F2AEC::getDirection();
     if (direction == 3 && task->m_stepWork.m_flag) {

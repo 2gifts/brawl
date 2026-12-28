@@ -54,10 +54,16 @@ void grPiratesLionKing::update(float deltaFrame) {
 void grPiratesLionKing::updateJoint(float deltaFrame) {
     if (unk178 != NULL && unk17C != NULL) {
         int state = *m_stateWork;
-        if (state >= 5 && state < 7) {
+        switch (state) {
+        case 5:
+        case 6:
             unk178->m_0x55_3 = true;
-        } else {
+            break;
+        case 3:
+        case 4:
+        default:
             unk178->m_0x55_3 = false;
+            break;
         }
         switch (*m_stateWork) {
         case 6:
@@ -78,21 +84,25 @@ void grPiratesLionKing::updateJoint(float deltaFrame) {
             break;
         }
     } else {
-        grCollision* collision = m_collision;
+        u16 nodeIndex;
+        grCollision* collision;
+        u32 i;
+        u32 jointLen;
+        collision = m_collision;
         if (collision != NULL) {
-            u32 jointLen = (u16)collision->m_jointLen;
-            for (u32 i = 0; i != jointLen; i++) {
+            jointLen = (u16)collision->m_jointLen;
+            for (i = 0; i != jointLen; i++) {
                 grCollisionJoint* joint = collision->getJoint(i);
                 if (joint == NULL) {
                     break;
                 }
                 if (joint->m_ground == this && joint->_0x4E == 0) {
-                    u16 nodeIndex = joint->m_nodeIndex;
+                    nodeIndex = joint->m_nodeIndex;
                     if (nodeIndex == getNodeIndex(0, "B_RED_SHIP")) {
                         unk178 = joint;
                     } else {
-                        u16 nodeIndex2 = joint->m_nodeIndex;
-                        if (nodeIndex2 == getNodeIndex(0, "RedRotateN")) {
+                        nodeIndex = joint->m_nodeIndex;
+                        if (nodeIndex == getNodeIndex(0, "RedRotateN")) {
                             unk17C = joint;
                             joint->m_0x56_7 = true;
                         }

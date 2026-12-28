@@ -329,14 +329,13 @@ void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
     m_objs[Obj_Row + line]->setFrameTex(muMenu::exchangeGmCharacterKind2Something(stock) * 10 + 1);
 
     column = m_column;
-    int valueWnd = line * ColumnNum + Msg_Value;
-    for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++, valueWnd++) {
+    for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++) {
         MuCharKind chara = m_table->m_charas[column];
         u32 count = g_GameGlobal->getGlobalRecordCharaNumDatap(data->m_chara)->m_beatCount[chara];
         if (count > 99999) {
             count = 99999;
         }
-        m_msg->printf(m_msgWnd + valueWnd, "%d", count);
+        m_msg->printf(m_msgWnd + (line * ColumnNum + Msg_Value) + i, "%d", count);
     }
 }
 

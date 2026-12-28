@@ -3313,11 +3313,24 @@ int muStageEditUI::setTotalCostBar(int withPart, int cost) {
 }
 
 // Puts the model of the held part on the cursor (no data: the part that is picked in the palette).
+static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, register float c) {
+    register f32 p, q;
+    asm {
+        psq_l p, Vec3f.m_x(v), 0, 0
+        ps_muls0 q, p, c
+        psq_l p, Vec3f.m_z(v), 1, 0
+        psq_st q, Vec3f.m_x(out), 0, 0
+        ps_muls0 q, p, c
+        psq_st q, Vec3f.m_z(out), 1, 0
+    }
+}
+static inline void muPartsDiv(Vec3f* v, const float c) { muPartsScale(v, v, 1 / c); }
+
 void muStageEditUI::setPartsModel(muStageEditDataManager::Data* data, int size) {
     Vec3f scale(1.0f, 1.0f, 1.0f);
     float x;
     float y;
-    scale /= 5.0f;
+    muPartsDiv(&scale, 5.0f);
     if (data == NULL) {
         MirrorState mirror = unk7D168;
         data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][m_paletteSelection]];

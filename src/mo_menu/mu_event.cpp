@@ -849,6 +849,12 @@ void muEventTask::mainStepSelectEventInit(muEventTask* task) {
     task->setCurEventListPos(task->m_cursor, task->m_mode);
 }
 
+static inline void storeSetting(muEventTask* task) {
+    muEventSetting setting = task->getScEventSetting();
+    scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
+    scene->m_setting = setting;
+}
+
 int muEventTask::mainStepSelectEventMain(muEventTask* task) {
     int count;
     u32 buttons = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(&task->m_controllers[0]) + 0x10);
@@ -918,9 +924,7 @@ int muEventTask::mainStepSelectEventMain(muEventTask* task) {
     }
     gfPadStatus pad2 = getMergedPadStatus(task);
     if ((pad2.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_B) != 0) {
-        muEventSetting setting = task->getScEventSetting();
-        scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
-        scene->m_setting = setting;
+        storeSetting(task);
         g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
         dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
         gfSceneManager* manager = gfSceneManager::getInstance();

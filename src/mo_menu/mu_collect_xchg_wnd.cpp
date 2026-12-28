@@ -59,7 +59,6 @@ void initMsg__20muCollectXchgWndTaskFv(muCollectXchgWndTask* self, void* msgData
 
 muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile* objResFile, void* wndMsgData, void* msgData,
                                                    nw4r::g3d::ResFile* resFile, void* scnRoot, int priority) {
-    int i;
     muCollectXchgWndTask* task = new (Heaps::MenuInstance) muCollectXchgWndTask();
     task->m_scnGroup = static_cast<nw4r::g3d::ScnGroup*>(scnRoot);
     task->m_resFile = resFile;
@@ -67,8 +66,10 @@ muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile*
     task->m_unk75C = io;
     task->m_msgData = msgData;
     createObjResFile__20muCollectXchgWndTaskFv(task, lbl_6_rodata_5E0, 4, objResFile, priority, Heaps::MenuResource);
+    MEMAllocator* allocator;
+    int i;
     const muCollectXchgWndExpand* expand = lbl_6_rodata_600;
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
+    allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
     for (i = 0; i < 2; i++, expand++) {
         int num = expand->m_last - expand->m_first;
         if (num <= 0) {
