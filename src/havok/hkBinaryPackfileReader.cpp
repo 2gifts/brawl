@@ -382,6 +382,13 @@ hkResult hkBinaryPackfileReader::loadSectionHeadersNoSeek(hkStreamReader* reader
     return HK_FAILURE;
 }
 
+static inline void loadImports(hkPackfileSectionHeader* h, void* buffer, hkPackfileData* const& data) {
+    hkArray<hkPackfileData::Import> imports;
+    h->getImports(buffer, imports);
+    for (int ii = 0; ii < imports.getSize(); ii++) {
+        data->addImport(imports[ii].m_name, imports[ii].m_object);
+    }
+}
 hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int sectionIndex, void* buffer) {
     hkPackfileData* d; // TODO: clean up (hoisted declaration picks the register numbering)
     hkPackfileSectionHeader* h = &m_sectionHeaders[sectionIndex];
@@ -407,13 +414,7 @@ hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int s
                 m_data->addExport(exports[ei].m_name, exports[ei].m_object);
             }
         }
-        {
-            hkArray<hkPackfileData::Import> imports;
-            h->getImports(buffer, imports);
-            for (int ii = 0; ii < imports.getSize(); ii++) {
-                m_data->addImport(imports[ii].m_name, imports[ii].m_object);
-            }
-        }
+        loadImports(h, buffer, m_data);
         m_sections[sectionIndex] = buffer;
         int classSection = m_header->m_contentsClassNameSectionIndex;
         int classOffset = m_header->m_contentsClassNameSectionOffset;

@@ -79,6 +79,8 @@ static inline bool usesSituationObserver(bool flag, soEventObserverRegistrationD
     return use;
 }
 
+#pragma push
+#pragma optimization_level 3
 soSoundModuleImpl::soSoundModuleImpl(soModuleAccesser* moduleAccesser, soSound3dGeneratorAccesser* generatorAccesser, soSoundIdExchanger* idExchanger, bool playHitSEFlag, bool situationFlag, soEventObserverRegistrationDesc* registrationDesc)
     : soStatusEventObserver(registrationDesc->checkStatus() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
       soAnimCmdEventObserver(registrationDesc->checkAnimCmd() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
@@ -96,6 +98,7 @@ soSoundModuleImpl::soSoundModuleImpl(soModuleAccesser* moduleAccesser, soSound3d
     m_playHitSEFlag = playHitSEFlag;
     m_generatorStatus = 0;
 }
+#pragma pop
 
 soSoundModule::~soSoundModule() { }
 

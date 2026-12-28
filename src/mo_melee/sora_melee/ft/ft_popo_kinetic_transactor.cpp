@@ -367,9 +367,11 @@ void fn_27_3478AC(ftKineticEnergyController* energy, soModuleAccesser* acc) {
     updateIfActive(energy, acc);
     if ((energy->getSpeed().m_x >= 0.0f && acc->getGroundModule().isTouch(4, 0)) ||
         (energy->getSpeed().m_x <= 0.0f && acc->getGroundModule().isTouch(2, 0))) {
-        if (fabsFloat(energy->getSpeed().m_x) < soValueAccesser::getConstantFloat(acc, 0xfba, 0)) {
-            float sign = signOf(energy->getSpeed().m_x);
-            energy->m_speed = Vec2f(soValueAccesser::getConstantFloat(acc, 0xfba, 0) * -sign, 0.0f);
+        float value = fabsFloat(energy->getSpeed().m_x);
+        if (value < soValueAccesser::getConstantFloat(acc, 0xfba, 0)) {
+            value = signOf(energy->getSpeed().m_x);
+            float speed = soValueAccesser::getConstantFloat(acc, 0xfba, 0);
+            energy->m_speed = Vec2f(speed * -value, 0.0f);
         } else {
             energy->m_speed = Vec2f(energy->getSpeed().m_x * -soValueAccesser::getConstantFloat(acc, 0xfb9, 0), 0.0f);
         }

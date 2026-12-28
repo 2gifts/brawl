@@ -481,6 +481,7 @@ bool soGroundModuleImpl::isReferenceModelNode() {
     return false;
 }
 
+static inline void setShapeSpeed(soGroundShapeImpl& shape, soModuleAccesser* const& acc) { Vec2f speed(acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8))); shape.setSpeed(&speed); }
 void soGroundModuleImpl::setCorrect(soGroundShapeImpl::CorrectKind correct, u32 index) {
     u32 kind = correct;
     if (kind != soGroundShapeImpl::Correct_Keep) {
@@ -494,7 +495,7 @@ void soGroundModuleImpl::setCorrect(soGroundShapeImpl::CorrectKind correct, u32 
         if (m_applied == true && prevCorrect == soGroundShapeImpl::Correct_None && kind != soGroundShapeImpl::Correct_None) {
             m_moduleAccesser->m_stageObject->updateNodeSRT();
             soGroundShapeImpl& shape = m_groundShapeArray->at(index);
-            shape.setSpeed(&Vec2f(m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8))));
+            setShapeSpeed(shape, m_moduleAccesser);
             soGroundShapeOperator* op = getShapeOperator(shape.m_correctKind);
             op->setting(&shape, m_moduleAccesser);
             op->update(&shape, m_moduleAccesser, 1);

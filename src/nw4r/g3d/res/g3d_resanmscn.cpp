@@ -245,15 +245,13 @@ ResAnmCamera ResAnmScn::GetResAnmCameraByRefNumber(u32 refNumber) const {
                                                                     : NULL);
 }
 
+// MATCH-ONLY: the lookup has to go through an inline taking the name data first.
+inline void* GetTopLevelDicEntry(const void* n, const ResAnmScn& s) { return ResDic(s.ofs_to_obj<ResDic>(s.ref().toScnTopLevelDic))[ResName(n)]; }
 inline ResLightSet ResAnmScn::GetResLightSet(int idx) const {
-    ResName name(&ResNameData_LightSet);
-    void* pResLightSetDicData = ResDic(ofs_to_obj<ResDic>(
-        ref().toScnTopLevelDic))[name];
-
-    if (pResLightSetDicData != NULL) {
-        return ResLightSet(ResDic(pResLightSetDicData)[idx]);
+    void* p = GetTopLevelDicEntry(&ResNameData_LightSet, *this);
+    if (p != NULL) {
+        return ResLightSet(ResDic(p)[idx]);
     }
-
     return ResLightSet(NULL);
 }
 

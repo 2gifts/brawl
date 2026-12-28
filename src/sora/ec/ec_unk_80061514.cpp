@@ -695,6 +695,16 @@ void fn_8001ACC4(void* list, const char* name, void* ptcl, void* tex, bool isCom
 int sprintf(char*, const char*, ...);
 }
 
+static inline void bindTex(nw4r::g3d::ResFile& file, nw4r::g3d::ResFile* texFile) {
+    if (!texFile->ptr()) {
+        nw4r::g3d::ResFile::Init(&file);
+        file.Bind(file);
+    } else {
+        nw4r::g3d::ResFile::Init(&file);
+        file.Bind(*texFile);
+    }
+}
+
 // Registers resource id: its particle and texture files with the effect list (as "id<id>"), then binds every model
 // file named by the effect rows, once per model slot, to the resource's texture file.
 void ecResource::regist(u32 id) {
@@ -735,13 +745,7 @@ void ecResource::regist(u32 id) {
                                 nw4r::g3d::ResFile file(unk0->getData(Data_Type_Model, row->unk0, 0xFFFE));
                                 void* data = file.ptr();
                                 if (data) {
-                                    if (!texFile->ptr()) {
-                                        nw4r::g3d::ResFile::Init(&file);
-                                        file.Bind(file);
-                                    } else {
-                                        nw4r::g3d::ResFile::Init(&file);
-                                        file.Bind(*texFile);
-                                    }
+                                    bindTex(file, texFile);
                                     dst = nw4r::g3d::ResFile(data);
                                 }
                             }

@@ -1460,9 +1460,9 @@ void soModelModuleImpl::changeMaterialTex(soResourceModule* resource, const char
                                           nw4r::g3d::ResFileData* resFile) {
     nw4r::g3d::ResMdl resMdl = m_scnMdl->m_resMdl;
     nw4r::g3d::ScnMdl::CopiedMatAccess matAccess(m_scnMdl, resMdl.GetResMat(resMat)->m_id);
+    nw4r::g3d::ResFile texFile;
     nw4r::g3d::ResTexObj resTexObj = matAccess.GetResTexObj(false);
     GXTexObj* texObj = resTexObj.GetTexObj(GX_TEXMAP0);
-    nw4r::g3d::ResFile texFile;
     if (resFile != NULL) {
         texFile = resFile;
     } else {

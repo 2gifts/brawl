@@ -64,6 +64,8 @@ static inline bool isInStageCameraBounds(const Vec3f& pos) {
     return true;
 }
 
+#pragma push
+#pragma opt_lifetimes off
 void cmTechController::start(cmSubject* subject, u16 frame, const Vec2f& rotation, float zoom) {
     m_target = subject;
     gfCamera* camera = m_cameraManager->getCamera(0);
@@ -106,6 +108,7 @@ void cmTechController::start(cmSubject* subject, u16 frame, const Vec2f& rotatio
         }
     }
 }
+#pragma pop
 
 void cmTechController::start(cmSubject* subject, u16 frame, const Vec2f& rotation, const Vec2f& startRotation, float zoom,
                              float distance) {

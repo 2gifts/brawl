@@ -2072,6 +2072,8 @@ void itDragoonSightCustomizer::onNotifyEventLink(BaseItem* item, void* unk1, soM
 }
 
 // The sight is drawn on screen at the point its Dragoon set (item 0x15) aims at; it disappears once the set fires.
+#pragma push
+#pragma opt_lifetimes off
 bool itDragoonSightCustomizer::onProcessFixPosition(BaseItem* item) {
     Vec3f translate(0.0f, 0.0f, 0.0f);
     BaseItem* creater = item->getCreaterItem();
@@ -2134,6 +2136,7 @@ bool itDragoonSightCustomizer::onProcessFixPosition(BaseItem* item) {
     item->updateNodeSRT();
     return true;
 }
+#pragma pop
 
 // The link event (kind 0x451) the Warp Star sends its rider once.
 struct itWarpstarLinkEventArgs : public soLinkEventArgs {

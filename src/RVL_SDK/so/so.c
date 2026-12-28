@@ -783,9 +783,9 @@ int SOiRecvFrom(int unused, int s, void *buf, int len, int flags, SOSockAddr *fr
                 rv = SO_ENOMEM;
             } else {
                 v = (IOSIoVector *)args;
-                *(int *)(args + 0x20) = s;
-                *(int *)(args + 0x24) = flags;
                 block = args + 0x20;
+                *(int *)block = s;
+                *(int *)(block + 4) = flags;
                 addr = block + 0x20;
 
                 v[0].base = block;

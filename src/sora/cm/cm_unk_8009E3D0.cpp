@@ -32,12 +32,16 @@ static inline bool cmIsInside(const Vec3f& pos, const float& left, const float& 
 }
 
 static inline float cmClamp(float value, float low, float high) {
-    float result = nw4r::math::FSelect(value - low, value, low);
-    return nw4r::math::FSelect(result - high, high, result);
+    float diff = value - low;
+    value = nw4r::math::FSelect(diff, value, low);
+    diff = value - high;
+    return nw4r::math::FSelect(diff, high, value);
 }
 
 // HYPOTHESIS: the debug view that follows the targeted fighter: it places the camera on the parameters and keeps the
 // centre inside the stage limits.
+#pragma push
+#pragma opt_lifetimes off
 extern "C" void fn_8009EA18(cmUnkParam* param, gfCamera* camera) {
     if (camera == NULL) {
         return;
@@ -84,3 +88,4 @@ extern "C" void fn_8009EA18(cmUnkParam* param, gfCamera* camera) {
         camera->calc();
     }
 }
+#pragma pop

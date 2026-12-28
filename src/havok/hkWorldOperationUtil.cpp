@@ -451,7 +451,8 @@ void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIs
     if (oldIndex != 0) {
         hkArray<hkSimulationIsland*>& activeIslands = *(hkArray<hkSimulationIsland*>*)&world->m_unk28;
         first = activeIslands[0];
-        if (island->m_entities.getSize() > first->m_entities.getSize()) {
+        int size = island->m_entities.m_size;
+        if (size > first->m_entities.m_size) {
             island->m_storageIndex = 0;
             first->m_storageIndex = oldIndex;
             activeIslands[0] = island;
