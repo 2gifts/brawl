@@ -6507,7 +6507,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/st/st_loader_player_d.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_info_training.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_info_wifi_melee.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_operator_info_wifi_practice.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_operator_info_wifi_practice.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_list_members_ItemInfo_12_2AE644.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_list_unit_ItemInfo_2ADFF0.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_dtors_ItemInfo_2ADDB8.cpp"),

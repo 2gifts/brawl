@@ -10973,6 +10973,8 @@ mo_melee/sora_melee/st/st_operator_info_wifi_melee.cpp:
 
 mo_melee/sora_melee/st/st_operator_info_wifi_practice.cpp:
 	.text       start:0x00258FBC end:0x0025A62C
+	.data       start:0x000536E8 end:0x00053998
+	.bss        start:0x000059F8 end:0x00005A08
 
 mo_melee/sora_melee/st/st_operator_info_adventure.cpp:
 	.text       start:0x0025A62C end:0x0025BE08
