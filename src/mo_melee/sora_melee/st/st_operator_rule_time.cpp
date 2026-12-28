@@ -1,3 +1,5 @@
+// BYTES: calcScore stores the game rule with a byte store.
+#define GM_RESULT_INFO_GAME_RULE_BYTE
 #include <ft/ft_manager.h>
 #include <gm/gm_global.h>
 #include <if/if_center.h>
@@ -17,10 +19,6 @@ stOperatorRuleTime::stOperatorRuleTime() {
 }
 
 stOperatorRuleTime::~stOperatorRuleTime() { }
-
-bool stOperatorRuleTime::isEnd() {
-    return m_state == 5;
-}
 
 void stOperatorRuleTime::processBegin() {
     if (m_isPause == true) {
@@ -62,6 +60,10 @@ void stOperatorRuleTime::processBegin() {
     }
 }
 
+bool stOperatorRuleTime::isEnd() {
+    return m_state == 5;
+}
+
 void stOperatorRuleTime::startOperator() {
     m_state = 1;
     u32 timeLimit = g_GameGlobal->m_modeMelee->m_meleeInitData.m_timeLimitFrames;
@@ -81,6 +83,11 @@ bool stOperatorRuleTime::isSuddenDeath() {
     }
 }
 
+// BYTES: both lookups use the same inline getter to keep the result in r28.
+static inline gmResultInfo* getMatchResult() {
+    return g_GameGlobal->m_resultInfo;
+}
+
 // The result of a time match: every player scores the KOs of the others minus the falls, and each self-destruct (taken
 // out of the falls) costs a point; a player's rank counts the players with a higher score. The players ranked first
 // are the winners.
@@ -91,7 +98,7 @@ void stOperatorRuleTime::calcScore() {
     // 16-byte clear and does not match); harmless, every entry used is written below.
     memset(scores, 0, 4);
     memset(ranks, 0, 4);
-    gmResultInfo* result = g_GameGlobal->m_resultInfo;
+    gmResultInfo* result = getMatchResult();
     if (result == NULL) {
         return;
     }
@@ -126,7 +133,7 @@ void stOperatorRuleTime::calcScore() {
             }
         }
     }
-    result = g_GameGlobal->m_resultInfo;
+    result = getMatchResult();
     if (result == NULL) {
         return;
     }
@@ -135,7 +142,7 @@ void stOperatorRuleTime::calcScore() {
     result->m_stockCount = static_cast<s8>(g_GameGlobal->m_setRule->m_stockCount);
     result->m_decisionKind = gmResultInfo::Decision_Timeup;
     result->m_numWinners = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i != 4; i++) {
         gmPlayerInitData* initData = &m_condition->m_playersInitData[i];
         u8 playerNo = initData->m_playerNo;
         gmPlayerResultInfo* info = &result->m_playersResultInfo[playerNo];
@@ -153,13 +160,18 @@ void stOperatorRuleTime::calcScore() {
             info->m_deadCount = deadCounts[i];
             info->m_suicideCount = suicideCounts[i];
             // HYPOTHESIS: m_unk13 starts the list of the winning players.
-            if (static_cast<GameRule>(m_condition->m_meleeInitData.m_gameRule) == Game_Rule_Time && ranks[i] == 0) {
-                (&result->m_unk13)[result->m_numWinners] = playerNo;
-                result->m_numWinners++;
+            switch (static_cast<GameRule>(m_condition->m_meleeInitData.m_gameRule)) {
+            case Game_Rule_Time:
+                if (ranks[i] == 0) {
+                    (&result->m_unk13)[result->m_numWinners] = playerNo;
+                    result->m_numWinners++;
+                }
+                break;
             }
         }
     }
-    if (static_cast<GameRule>(m_condition->m_meleeInitData.m_gameRule) == Game_Rule_Stock) {
+    switch (static_cast<GameRule>(m_condition->m_meleeInitData.m_gameRule)) {
+    case Game_Rule_Stock:
         for (i = 0; i < 4; i++) {
             gmPlayerInitData* initData = &m_condition->m_playersInitData[i];
             int playerNo = initData->m_playerNo;
