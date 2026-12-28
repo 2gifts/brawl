@@ -104,6 +104,22 @@ enum hkUpdateCollectionFilterMode {
     HK_UPDATE_COLLECTION_FILTER_PROCESS_SHAPE_COLLECTIONS = 1,
 };
 
+// The quality lookups take the two quality types as enum values.
+enum hkCollidableQualityType { HK_COLLIDABLE_QUALITY_FIXED, HK_COLLIDABLE_QUALITY_MAX = 100 };
+
+static inline int getQualityIndex(const hkCollisionDispatcher* dispatcher, hkCollidableQualityType a,
+                                  hkCollidableQualityType b) {
+    return dispatcher->m_collisionQualityIndex[a][b];
+}
+
+static inline int getQualityIndex(const hkCollisionDispatcher* dispatcher, const hkCollidable& collA,
+                                  const hkCollidable& collB) {
+    hkCollidableQualityType b, a;
+    a = (hkCollidableQualityType)collA.m_broadPhaseHandle.m_objectQualityType;
+    b = (hkCollidableQualityType)collB.m_broadPhaseHandle.m_objectQualityType;
+    return dispatcher->m_collisionQualityIndex[a][b];
+}
+
 // Re-runs the collision filter over the whole world. A full check re-filters every entity, then every phantom;
 // otherwise each existing agent is checked: agents the filter (or the collision quality table) now rejects are
 // removed and their island is marked for a split check, the others refresh their shape collection filter if asked.
@@ -156,9 +172,7 @@ void hkWorld::updateCollisionFilterOnWorld(u8 updateMode, u8 updateShapeCollecti
                                               : (hkAgentNnEntry*)((char*)entry + track.m_sectorSize);
                     for (; entry < end; entry = (hkAgentNnEntry*)((char*)entry + entry->m_size)) {
                         if (m_collisionFilter->isCollisionEnabled(*entry->m_collidable[0], *entry->m_collidable[1])) {
-                            if (m_collisionDispatcher->getCollisionQualityIndex(
-                                    entry->m_collidable[0]->m_broadPhaseHandle.m_objectQualityType,
-                                    entry->m_collidable[1]->m_broadPhaseHandle.m_objectQualityType)) {
+                            if (getQualityIndex(m_collisionDispatcher, *entry->m_collidable[0], *entry->m_collidable[1])) {
                                 if ((hkUpdateCollectionFilterMode)updateShapeCollections ==
                                     HK_UPDATE_COLLECTION_FILTER_PROCESS_SHAPE_COLLECTIONS) {
                                     hkAgentNnMachine_UpdateShapeCollectionFilter(entry, *m_collisionInput);
@@ -294,8 +308,8 @@ void hkWorld::updateCollisionFilterOnEntity(hkEntity* entity, u8 updateMode, u8 
         for (int i = 0; i < entity->m_collidable.m_collisionEntries.getSize(); i++) {
             hkLinkedCollidable::CollisionEntry& entry = entity->m_collidable.m_collisionEntries[i];
             if (m_collisionFilter->isCollisionEnabled(entity->m_collidable, *entry.m_partner)) {
-                if (m_collisionDispatcher->m_collisionQualityIndex[entityQuality]
-                                                                  [entry.m_partner->m_broadPhaseHandle.m_objectQualityType]) {
+                if (getQualityIndex(m_collisionDispatcher, (hkCollidableQualityType)entityQuality,
+                                    (hkCollidableQualityType)entry.m_partner->m_broadPhaseHandle.m_objectQualityType)) {
                     if ((hkUpdateCollectionFilterMode)updateShapeCollections ==
                         HK_UPDATE_COLLECTION_FILTER_PROCESS_SHAPE_COLLECTIONS) {
                         hkAgentNnMachine_UpdateShapeCollectionFilter(entry.m_agentEntry, *m_collisionInput);

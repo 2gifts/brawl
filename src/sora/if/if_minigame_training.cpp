@@ -27,10 +27,7 @@ extern "C" void setTargetType__16cmDemoControllerFi(cmDemoController* controller
 
 // HYPOTHESIS: the screen range of the demo camera; offsets from setCameraType.
 struct IfMinigameTrainingCameraRange {
-    float m_left;
-    float m_right;
-    float m_top;
-    float m_bottom;
+float m_left; float m_right; float m_top; float m_bottom; void operator=(const IfMinigameTrainingCameraRange& o) { m_left=o.m_left; m_right=o.m_right; m_top=o.m_top; m_bottom=o.m_bottom; }
 };
 class cmDemoController {
 public:

@@ -122,7 +122,6 @@ void* hkThreadMemory::allocateChunk(int nbytes, int cl) {
     return m_memory->allocateChunk(nbytes, cl);
 }
 
-void hkThreadMemory::onAllocate() {}
 
 void hkThreadMemory::deallocateChunk(void* p, int nbytes, int cl) {
     if (nbytes <= 0x2000 && m_maxFreeListSize != 0) {
@@ -144,7 +143,6 @@ void hkThreadMemory::deallocateChunk(void* p, int nbytes, int cl) {
     m_memory->deallocateChunk(p, nbytes, cl);
 }
 
-void hkThreadMemory::onDeallocate() {}
 #pragma dont_inline reset
 
 void* hkThreadMemory::onStackOverflow(int nbytes) {

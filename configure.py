@@ -5854,7 +5854,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_dt_vec_22soArticleEventObserver_7_19F7F4.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_dt_vec_22soArticleEventObserver_8_19F98C.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_10soAreaWind_3_C94F0.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_shake_term_ctor_C9960.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_shake_term_ctor_C9960.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_11soShakeTerm_1_C9984.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_11soShakeTerm_2_C9B1C.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_14efScreenHandle_1_C9FE4.cpp"),

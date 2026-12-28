@@ -61,8 +61,6 @@ struct hkThreadMemory {
         }
     }
 
-    void onAllocate();
-    void onDeallocate();
     void* allocateChunk(int nbytes, int cl);
     void deallocateChunk(void* p, int nbytes, int cl);
     static void replaceInstance(hkThreadMemory* m);
