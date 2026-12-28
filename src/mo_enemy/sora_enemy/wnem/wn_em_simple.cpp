@@ -2,9 +2,7 @@
 // wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
 // wnemSwHolder a small holder that activates a pooled wnemSimple). The unit starts with the holder.
 //
-// Status: NonMatching. notifyEventLink differs only in string offsets and reflect still needs the paired-single vector
-// negation. The string literals of the unit's .data pool line up as far as reflect; past it, strings of functions that
-// still read them through lbl_41_data_4018 are missing from the pool.
+// The attack check and link callbacks share a string pool. The attack reports precede the link reports.
 // The Enemy unit's header setup (see em/prim/em_prim.cpp): StageObject's long animation command slot, which Weapon overrides.
 #define YK_STAGE_FULL
 #define GF_GAMEFRAME_COUNTER_INLINE_CTOR // the counters' constructor is a weak copy of this unit
@@ -27,8 +25,10 @@
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
 #include <it/it_gen_archive.h>
+
 static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
+
 #include <wn/wn_module_accesser_builder.h>
 #include <em/em_weapon_manager.h>
 #include <em/wnem/wn_em_report.h>
@@ -1223,171 +1223,6 @@ void wnemSimple::notifyEventCollisionAttack(float power, const soCollisionLog* c
     }
 }
 
-// MATCH-ONLY (stripped): the messages of notifyEventCollisionAttackCheck, not yet written, keep the string offsets.
-void wnemCollisionAttackCheckStringOrder() {
-    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeShell) : Infliction kind(%d) \012");
-    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeShell) : inflict_kind SO_COLLISION_KIND_MASK_ATTACK > RequestDeactive \012");
-    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck : WEAPON_TYPE_SHELL > inflict_kind SO_COLLISION_KIND_MASK_ABSORBER \012");
-    wnemReport(" wnemSimple::notifyEventCollisionAttack : WEAPON_TYPE_SHELL(!_bPierce) > RequestDeactive \012");
-    wnemReport("wnemSimple::notifyEventCollisionAttackCheck : call changeProcFnc( pProcFunc_ShellHit ) \012");
-    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : Infliction kind(%d) \012");
-    wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : inflict_kind SO_COLLISION_KIND_MASK_ATTACK > RequestDeactive \012");
-    wnemReport("wnemSimple::notifyEventOnDamage : catch event(WN_EM_LINK_EVENT_ID_PARTS_HITSTOP) \012");
-}
-
-
-// The link events the enemy that owns the weapon sends: the weapon follows its owner's facing and is switched off with
-// the constraint, and the events of its own link id drive its proc function, motion, hp, parameters and anim cmds.
-void wnemSimple::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {
-    switch (eventInfo->m_eventKind) {
-    case 0:
-        if (isConstraint(false)) {
-            deactivate(false);
-            return;
-        }
-        break;
-    case 2:
-        break;
-    case 5:
-    {
-        float lr = moduleAccesser->getLinkModule().getParentLr(unk4);
-        moduleAccesser->getPostureModule().setLr(lr);
-        break;
-    }
-    }
-    if (static_cast<wnemLinkEventArgs*>(eventInfo)->m_param != m_linkId) {
-        return;
-    }
-    switch (eventInfo->m_eventKind) {
-    case 0x13ED:
-        setVisibilityWhole(1);
-        break;
-    case 0x13EE:
-        setVisibilityWhole(0);
-        break;
-    }
-    soAnimCmdArgList* argList;
-    switch (eventInfo->m_eventKind) {
-    case 0x13EF: {
-        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
-        if (argList != NULL) {
-            if (argList->m_argList.argList.size() == 2) {
-                return;
-            }
-            int procId = argList->getInt(2);
-            bool isForce = false;
-            if (argList->m_argList.argList.size() == 4) {
-                isForce = argList->getInt(3) != 0;
-            }
-            if (!isForce && m_procFnc != NULL) {
-                return;
-            }
-            changeProcFnc(procId, 1);
-            wnemReport("wnemSimple::notifyEventLink : event(WN_EM_LINK_EVENT_ID_SET_PROC_FUNC) \n");
-        }
-        break;
-    }
-    case 0x13F0: {
-        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
-        if (argList != NULL) {
-            changeMotion(argList->getInt(2), false);
-        }
-        break;
-    }
-    case 0x13F1: {
-        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
-        if (argList != NULL) {
-            float damage = argList->getFloat(3);
-            setDamage(damage);
-            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_DAMAGE(float) : hp: %f / %f   damage: %f \n",
-                       unk21D4, unk21D8, damage);
-        }
-        break;
-    }
-    case 0x13F8: {
-        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
-        if (argList != NULL) {
-            u32 strength = argList->getInt(2);
-            m_moduleAccesser->getWorkManageModule().setFloat(static_cast<float>(strength), 0x11000000);
-            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_STRENGTH : strength = %d \n", strength);
-            setupGlowModule();
-        }
-        break;
-    }
-    case 0x13F2: {
-        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
-        if (argList != NULL) {
-            int index = argList->getInt(2);
-            int value = argList->getInt(3);
-            m_intParams.at(index) = value;
-            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_GNEERAL_WORK_INT : index %d, value %d \n", index,
-                       value);
-        }
-        break;
-    }
-    case 0x13F3: {
-        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
-        if (argList != NULL) {
-            int index = argList->getInt(2);
-            float value = argList->getFloat(3);
-            m_floatParams.at(index) = value;
-            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_GNEERAL_WORK_FLOAT : index %d, value %f \n", index,
-                       value);
-        }
-        break;
-    }
-    }
-    switch (eventInfo->m_eventKind) {
-    case 0x13F4: {
-        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
-        if (cmd != NULL) {
-            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_EXEC_ONE_SHOT_ANIM_CMD ) \n");
-            executeAnimCmd((s32)cmd, 4, 1);
-        }
-        break;
-    }
-    case 0x13F5: {
-        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
-        if (cmd != NULL) {
-            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_MOT_EFFECT_ANIM_CMD ) \n");
-            executeAnimCmd((s32)cmd, 2, 0);
-        }
-        break;
-    }
-    case 0x13F6: {
-        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
-        if (cmd != NULL) {
-            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_MOT_SOUND_ANIM_CMD ) \n");
-            executeAnimCmd((s32)cmd, 3, 0);
-        }
-        break;
-    }
-    }
-}
-
-void wnemSimple::OnDead() {
-    wnemReport("wnemSimple::notifyEventOnDamage OnDead \n");
-    m_moduleAccesser->getCollisionAttackModule().clearAll();
-    m_moduleAccesser->getCollisionHitModule().setXluGlobal(0);
-    if (unk21D4 <= lbl_41_rodata_E54) {
-        unk21D4 = 0.0f;
-    }
-    if (m_procFncHpZero == NULL) {
-        m_requestDeactive = true;
-    } else {
-        wnemReport("wnemSimple::OnDead changeProcFnc( _pProcFunc_HpZero ) \n");
-        changeProcFnc1(m_procFncHpZero, 1);
-    }
-}
-
-// Requests the common effect of the id: group 6 of the animation commands runs the effect table.
-// HYPOTHESIS: the id names a common effect entry (the string says "reqCommonEffect : id").
-void wnemSimple::reqCommonEffect(s32 id) {
-    wnemReport("wnemSimple::reqCommonEffect : id = %d \n", id);
-    m_moduleAccesser->getAnimCmdModule().resetInterpreter2(6, m_moduleAccesser, id, 0.0f);
-    m_moduleAccesser->getAnimCmdModule().interpretCmd1(6, m_moduleAccesser, 0.0f);
-}
-
 void wnemSimple::initialize() {
     Weapon::initialize();
 }
@@ -2031,7 +1866,6 @@ char pad2216[3];
 unsigned char flag2219;
 };
 extern "C" {
-extern char lbl_41_data_4018[];
 extern const float lbl_41_rodata_E28;
 extern const float lbl_41_rodata_E30;
 void reqCommonEffect__10wnemSimpleFl(Object*, int);
@@ -2039,33 +1873,32 @@ int changeProcFnc1__10wnemSimpleFPvl(Object*, unsigned int, int);
 void setHitStop__6WeaponFfbf(Inner*, float, int, float);
 }
 extern "C" int fn_41_32D1C(Object* self, unsigned int flags) {
-char* base = lbl_41_data_4018;
 switch (self->state) {
 case 0: break;
 case 1:
 if (flags & 0x17) {
-wnemReport(base + 0xc1a);
+wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeShell) : Infliction kind(%d) \n");
 self->flag2215 = 1;
 if (flags & 1) {
-wnemReport(base + 0xc6a);
+wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeShell) : inflict_kind SO_COLLISION_KIND_MASK_ATTACK > RequestDeactive \n");
 reqCommonEffect__10wnemSimpleFl(self, 0x17);
 self->flag2219 = 1;
 return 1;
 }
 if (flags & 0x10) {
-wnemReport(base + 0xce3);
+wnemReport(" wnemSimple::notifyEventCollisionAttackCheck : WEAPON_TYPE_SHELL > inflict_kind SO_COLLISION_KIND_MASK_ABSORBER \n");
 self->flag2219 = 1;
 return 1;
 }
 if (self->proc == 0) {
 if (self->flag21b6 == 0) {
 self->flag2219 = 1;
-wnemReport(base + 0xd55);
+wnemReport(" wnemSimple::notifyEventCollisionAttack : WEAPON_TYPE_SHELL(!_bPierce) > RequestDeactive \n");
 }
 } else {
 self->accesser->modules->m1c->slot4();
 changeProcFnc1__10wnemSimpleFPvl(self, self->proc, 1);
-wnemReport(base + 0xdb0);
+wnemReport("wnemSimple::notifyEventCollisionAttackCheck : call changeProcFnc( pProcFunc_ShellHit ) \n");
 }
 return 1;
 }
@@ -2078,10 +1911,10 @@ return self->finish();
 break;
 case 2:
 if (flags & 0x17) {
-wnemReport(base + 0xe09);
+wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : Infliction kind(%d) \n");
 self->flag2215 = 1;
 if (flags & 1) {
-wnemReport(base + 0xe59);
+wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : inflict_kind SO_COLLISION_KIND_MASK_ATTACK > RequestDeactive \n");
 self->accesser->modules->m1c->slot4();
 return 1;
 }
@@ -2094,7 +1927,7 @@ msg.result = 0;
 msg.type = 3;
 self->accesser->modules->m54->setFlagDownDamage3__24wnemDamageTransactorImplFP16soModuleAccesserb(3, &msg);
 if (msg.result == 1) {
-wnemReport(base + 0xed2);
+wnemReport("wnemSimple::notifyEventOnDamage : catch event(WN_EM_LINK_EVENT_ID_PARTS_HITSTOP) \n");
 }
 }
 }
@@ -2103,6 +1936,158 @@ break;
 }
 return 0;
 }
+}
+
+// The link events the enemy that owns the weapon sends: the weapon follows its owner's facing and is switched off with
+// the constraint, and the events of its own link id drive its proc function, motion, hp, parameters and anim cmds.
+void wnemSimple::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {
+    switch (eventInfo->m_eventKind) {
+    case 0:
+        if (isConstraint(false)) {
+            deactivate(false);
+            return;
+        }
+        break;
+    case 2:
+        break;
+    case 5:
+    {
+        float lr = moduleAccesser->getLinkModule().getParentLr(unk4);
+        moduleAccesser->getPostureModule().setLr(lr);
+        break;
+    }
+    }
+    if (static_cast<wnemLinkEventArgs*>(eventInfo)->m_param != m_linkId) {
+        return;
+    }
+    switch (eventInfo->m_eventKind) {
+    case 0x13ED:
+        setVisibilityWhole(1);
+        break;
+    case 0x13EE:
+        setVisibilityWhole(0);
+        break;
+    }
+    soAnimCmdArgList* argList;
+    switch (eventInfo->m_eventKind) {
+    case 0x13EF: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            if (argList->m_argList.argList.size() == 2) {
+                return;
+            }
+            int procId = argList->getInt(2);
+            bool isForce = false;
+            if (argList->m_argList.argList.size() == 4) {
+                isForce = argList->getInt(3) != 0;
+            }
+            if (!isForce && m_procFnc != NULL) {
+                return;
+            }
+            changeProcFnc(procId, 1);
+            wnemReport("wnemSimple::notifyEventLink : event(WN_EM_LINK_EVENT_ID_SET_PROC_FUNC) \n");
+        }
+        break;
+    }
+    case 0x13F0: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            changeMotion(argList->getInt(2), false);
+        }
+        break;
+    }
+    case 0x13F1: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            float damage = argList->getFloat(3);
+            setDamage(damage);
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_DAMAGE(float) : hp: %f / %f   damage: %f \n",
+                       unk21D4, unk21D8, damage);
+        }
+        break;
+    }
+    case 0x13F8: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            u32 strength = argList->getInt(2);
+            m_moduleAccesser->getWorkManageModule().setFloat(static_cast<float>(strength), 0x11000000);
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_STRENGTH : strength = %d \n", strength);
+            setupGlowModule();
+        }
+        break;
+    }
+    case 0x13F2: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            int index = argList->getInt(2);
+            int value = argList->getInt(3);
+            m_intParams.at(index) = value;
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_GNEERAL_WORK_INT : index %d, value %d \n", index,
+                       value);
+        }
+        break;
+    }
+    case 0x13F3: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            int index = argList->getInt(2);
+            float value = argList->getFloat(3);
+            m_floatParams.at(index) = value;
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_GNEERAL_WORK_FLOAT : index %d, value %f \n", index,
+                       value);
+        }
+        break;
+    }
+    }
+    switch (eventInfo->m_eventKind) {
+    case 0x13F4: {
+        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
+        if (cmd != NULL) {
+            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_EXEC_ONE_SHOT_ANIM_CMD ) \n");
+            executeAnimCmd((s32)cmd, 4, 1);
+        }
+        break;
+    }
+    case 0x13F5: {
+        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
+        if (cmd != NULL) {
+            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_MOT_EFFECT_ANIM_CMD ) \n");
+            executeAnimCmd((s32)cmd, 2, 0);
+        }
+        break;
+    }
+    case 0x13F6: {
+        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
+        if (cmd != NULL) {
+            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_MOT_SOUND_ANIM_CMD ) \n");
+            executeAnimCmd((s32)cmd, 3, 0);
+        }
+        break;
+    }
+    }
+}
+
+void wnemSimple::OnDead() {
+    wnemReport("wnemSimple::notifyEventOnDamage OnDead \n");
+    m_moduleAccesser->getCollisionAttackModule().clearAll();
+    m_moduleAccesser->getCollisionHitModule().setXluGlobal(0);
+    if (unk21D4 <= lbl_41_rodata_E54) {
+        unk21D4 = 0.0f;
+    }
+    if (m_procFncHpZero == NULL) {
+        m_requestDeactive = true;
+    } else {
+        wnemReport("wnemSimple::OnDead changeProcFnc( _pProcFunc_HpZero ) \n");
+        changeProcFnc1(m_procFncHpZero, 1);
+    }
+}
+
+// Requests the common effect of the id: group 6 of the animation commands runs the effect table.
+// HYPOTHESIS: the id names a common effect entry (the string says "reqCommonEffect : id").
+void wnemSimple::reqCommonEffect(s32 id) {
+    wnemReport("wnemSimple::reqCommonEffect : id = %d \n", id);
+    m_moduleAccesser->getAnimCmdModule().resetInterpreter2(6, m_moduleAccesser, id, 0.0f);
+    m_moduleAccesser->getAnimCmdModule().interpretCmd1(6, m_moduleAccesser, 0.0f);
 }
 
 // TODO: clean up, give variables real names

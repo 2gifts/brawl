@@ -112,7 +112,10 @@ public:
 // local to its config so the water articles in the same unit retain their energies.
 // The pump unit itself is built without the common energies (WN_WEAPON_NO_COMMON_ENERGIES): there the generic template
 // gives this layout, with its members instantiated at the end of the unit as in the original.
-#ifndef WN_WEAPON_NO_COMMON_ENERGIES
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the fighter unit in its link order form (wn/wn_module_accesser_builder.h)
+template <>
+struct wnWeaponBuilderEnergies<wnMarioPumpModuleAccesserBuildConfig> : wnWeaponBuilderNoEnergies { };
+#elif !defined(WN_WEAPON_NO_COMMON_ENERGIES)
 template <>
 class wnWeaponBuilder<wnMarioPumpModuleAccesserBuildConfig> : public Weapon {
 protected:

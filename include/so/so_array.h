@@ -306,7 +306,8 @@ public:
     virtual s32 size() const {
         return 0;
     }
-#ifdef SO_NULL_UNIT
+// Popo's setAnimCmdData uses the constructor and destructor in sora_melee.
+#if defined(SO_NULL_UNIT) || (defined(FT_POPO_ARTICLE_POOLS) && defined(SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN))
     soArrayContractibleNull();
     virtual ~soArrayContractibleNull();
 #else

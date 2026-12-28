@@ -9,6 +9,7 @@
 #include <types.h>
 
 class gmGlobalCorps;
+class stLoaderPlayer;
 
 class stOperatorRuleMelee : public stOperatorRule {
 public:
@@ -65,12 +66,18 @@ public:
         struct {
             int unk1B0;
             DecisionKind unk1B4; // the decision of a corps match that was won
-            char _1B8[0xC];
+            int unk1B8;    // HYPOTHESIS: the number of players against the corps; its members take the entries from here
+            int unk1BC;    // HYPOTHESIS: the end of the entries of the corps members
+            int unk1C0;
             int unk1C4;    // HYPOTHESIS: the corps members beaten so far
             int unk1C8;    // HYPOTHESIS: the corps members to beat (0 for no limit)
-            char _1CC[0x10];
+            char _1CC[4];
+            int unk1D0;    // HYPOTHESIS: how many corps members are out at a time
+            int unk1D4;    // the place in the list of the corps members
+            int unk1D8;
             gmGlobalCorps* unk1DC;
-            char _1E0[0x44];
+            bool unk1E0;   // the list of the corps members goes on
+            char _1E1[0x43];
             bool unk224;   // a network match
             bool unk225;
             bool unk226;
@@ -123,8 +130,8 @@ public:
     virtual bool checkExtraRule();
     virtual void decisionExtraRule();
     virtual void calcHighScore();
-    virtual bool getNextCorpsPutMemberCharaKind(u8*, u8*);
+    virtual bool getNextCorpsPutMemberCharaKind(u8* characterKind, u8* colorNo);
     virtual bool searchCorpsPutMember(u32, int, u32*, u32*, u8*);
-    virtual void putCorpsPutMember(void*, u32 characterKind, u32 costumeId, u8, bool);
+    virtual void putCorpsPutMember(stLoaderPlayer* loader, u32 characterKind, u32 colorNo, s8 playerNo, bool);
 };
 static_assert(sizeof(stOperatorRuleMelee) == 604, "Class is wrong size!");

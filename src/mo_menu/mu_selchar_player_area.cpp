@@ -25,7 +25,6 @@ extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int);
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
 extern "C" int getCharColorNo__6muMenuFii(int, int);
-extern "C" int fn_800C9F14(muWifiInterfaceTask* self, int index);
 extern "C" void fn_800CA498(void*, int, int, int);
 // HYPOTHESIS: takes the computer off an area.
 extern "C" int fn_800D7C0C(muWifiInterfaceTask* self, int slot, int flag);
@@ -279,7 +278,7 @@ void muSelCharPlayerArea::initDisp() {
         break;
     case 1:
         fn_800FD648(unk41C, m_scnGroup);
-        unk420Value = fn_800C9F14(g_muWifiInterfaceTask, m_areaIdx);
+        unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx);
         unk434 = getWifiAID(&unk435);
         dispWifiMenuSeq(unk420Value, unk434, 1);
         {
@@ -469,7 +468,7 @@ void muSelCharPlayerArea::main() {
         fn_800B9984(&m_menuController);
         charPicEffectMain();
         if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && m_playerKind == 2 &&
-            fn_800C9F14(g_muWifiInterfaceTask, m_areaIdx) != 0) {
+            g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx) != 0) {
             fn_800D7C0C(g_muWifiInterfaceTask, m_areaIdx, 0);
             changeNormalModeToWifiMode();
         }
@@ -479,7 +478,7 @@ void muSelCharPlayerArea::main() {
             wifiFriendMain();
         }
         if (!unk424) {
-            int seq = fn_800C9F14(g_muWifiInterfaceTask, m_areaIdx);
+            int seq = g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx);
             u8 localPlayer;
             u8 aid = getWifiAID(&localPlayer);
             if (unk420Value != seq || unk434 != aid || unk435 != localPlayer) {
@@ -675,7 +674,7 @@ int muSelCharPlayerArea::getWifiStateByWifiCond() {
         return 1;
     }
     muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-    if (!fn_800C9F14(wifi, m_areaIdx)) {
+    if (!wifi->getMeleeMenuSeq(m_areaIdx)) {
         return 0;
     }
     if (wifi->isExchangingFriendKey(m_areaIdx)) {
@@ -747,7 +746,7 @@ void muSelCharPlayerArea::changeNormalModeToWifiMode() {
     m_controllerNo = -1;
     m_selCharHand->updateControllerNo();
     m_selCharCoin->getCursorObj()->m_sceneModel->DetachFromParent();
-    unk420Value = fn_800C9F14(g_muWifiInterfaceTask, m_areaIdx);
+    unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx);
     unk434 = getWifiAID(&unk435);
     dispWifiMenuSeq(unk420Value, unk434, 1);
     {

@@ -293,8 +293,15 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
     bool m_unk1;
 
     s32 unkFindIndex(s32 p4) const {
+#ifdef WN_EM_SIMPLE_PROPERTY_COPY
+        // MATCH-ONLY: the inlined search in wnemSimple allocates the index before the size.
+        s32 i;
+        s32 sz = size();
+        for (i = 0; i < sz; i++) {
+#else
         s32 sz = size();
         for (s32 i = 0; i < sz; i++) {
+#endif
             s32 r0 = m_arrayVector.at(i).m_10;
             if (r0 <= -1)
                 return i;
@@ -430,7 +437,11 @@ public:
     virtual s32 getIndex(s32 id) const { return searchIndex(id); }
 
 private:
-    s32 getFreeId() const __attribute__((never_inline)) {
+    s32 getFreeId() const
+#ifndef WN_EM_SIMPLE_PROPERTY_COPY
+        __attribute__((never_inline))
+#endif
+    {
         if (m_arrayVector.isFull() == true)
             return 0x7FFF;
         if (this->isEmpty() == true)
@@ -440,13 +451,22 @@ private:
             end = m_arrayVector.size() - 1;
             return m_arrayVector.at(end).m_id + 1;
         }
+#ifdef WN_EM_SIMPLE_PROPERTY_COPY
+        // MATCH-ONLY: keep the preceding ID across the second virtual access.
+        s32 prev;
+#endif
         for (s32 i = m_arrayVector.size() - 1; i >= 0; i--) {
             if (i == 0) {
                 if (m_arrayVector.at(i).m_id == 0)
                     return -1;
                 return m_arrayVector.at(i).m_id - 1;
             }
+#ifdef WN_EM_SIMPLE_PROPERTY_COPY
+            prev = m_arrayVector.at(i - 1).m_id;
+            if (m_arrayVector.at(i).m_id - 1 > prev)
+#else
             if (m_arrayVector.at(i).m_id - 1 > m_arrayVector.at(i - 1).m_id)
+#endif
                 return m_arrayVector.at(i).m_id - 1;
         }
         return -1;

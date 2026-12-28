@@ -10,8 +10,6 @@
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
 #define FT_REL_LINK_EXTERN
-#define SO_ARTICLE_CHECK_ACTIVATE
-#define WN_ARTICLE_COUNT_CHECK_ACTIVATE
 // HYPOTHESIS: ft_builder_transition.h declares a 3-parameter soLineHierarchy (the transition term pools); the pool
 // hierarchy of the mediator needs the 5-parameter one under the same name (wn/wn_article_pool_lazy.h), so the builders
 // see it renamed (as in src/mo_melee/sora_melee/wn/wn_peach_kinopio.cpp).

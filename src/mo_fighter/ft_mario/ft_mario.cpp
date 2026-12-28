@@ -24,13 +24,11 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
 #define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_MARIO_ARTICLE_POOLS
-#define FT_NOINLINE_SEARCH_BUILDER
-#define FT_DISGUISE_NULL_ENTRIES_INLINE // BYTES, link order: ft/builder/ft_builder_animcmd.h
-#define WN_STATUS_PROC_ARG_HOLDER_DTOR_NOINLINE
-#define WN_PARAM_CUSTOMIZE_INLINE_DTOR
 // F.L.U.D.D.'s water pool under the original template names (wn/wn_article_pool_lazy.h): this unit owns its holder teardown.
 #define WN_MARIO_PUMP_LAZY_POOLS
 #define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR
+#define WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the cape and the Pump have no movement energies (wn/wn_module_accesser_builder.h)
 // The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
 // weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
 #define WN_ARTICLE_POOL_INSTANCE_NAMES
@@ -43,7 +41,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define SO_TEAM_DTOR_WEAK
 #define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
 #define FT_ARTICLE_KIND_INFO ftMarioArticleKindInfo
-#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: so/so_kinetic_energy_normal.h
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define FT_WEAK_KINETIC_ENERGY_DTOR
 #define FT_FIGHTER_ANIMCMD_LONG
@@ -51,56 +48,49 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define SO_KINETIC_ENERGY_INLINE_CTOR
 #define SO_KINETIC_ENERGY_ABSTRACT
 #define FT_TEAM_TYPED_INTERFACE
-// The general form of the article holder's constructor is the fireball's, the one the builder calls out of line (five
-// fireballs). BYTES, link order: it is defined inside the class, or it would come out after the fighter's own functions.
-#define FT_ARTICLE_HOLDER_INIT (1, ftMarioArticleBuildInfo(ftMarioArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
-               static_cast<const wnMarioFireballData*>(g_ftCommonDataAccesser.getWeaponData7(static_cast<ftKind>(ftMarioArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup)))
-#define FT_KINETIC_GENERIC_DTOR_INLINE
-#define SO_ARTICLE_CHECK_ACTIVATE
-#define WN_ARTICLE_COUNT_CHECK_ACTIVATE
+#define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
+#define FT_NOINLINE_SEARCH_BUILDER
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: getRotation stores its three zeros in place (so/so_kinetic_energy_normal.h)
+#define FT_LINK_ORDER_CTOR_FIRST // BYTES: the constructor comes before the destructors of its builders (ft/builder/ft_builder_animcmd.h)
 #define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/ft_event_unit_instance.h>
 #include <ft/builder/ft_class_order.h>
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/mario/ft_mario.h>
-// BYTES: the original REL keeps the parameter accessers' weak copies (Ex setup and destructor) that nothing references.
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
 #pragma force_active on
 #include <ft/mario/ft_mario_extend_param_accesser.h>
 #pragma force_active reset
 #include <ft/ft_class_info_impl.h>
+#include <ft/ft_reflector_group.h>
 #include <ft/mario/ft_mario_transactor.h>
 #include <ft/ft_kinetic_energy.h>
-#include <ft/builder/ft_builder_animcmd.h>
-#include <ft/ft_reflector_group.h>
 #include <ft/ft_owner.h>
-#include <ft/ft_util.h>
+#include <ac/ac_anim_cmd_impl.h>
 #include <ft/ft_resource_id_accesser_impl.h>
-#include <ft/builder/ft_builder_article.h>
 #include <so/article/so_generate_article_manage_module.h>
-#include <wn/wn_article_pool.h>
-#include <so/link/so_link_event_presenter.h>
+#include <so/so_value_accesser.h>
 
+// The fighter owns the shared out-of-line kinetic teardown.
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftMarioBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
-
-// The articles' sound builder teardown inlines this empty destructor (same form as ft_pit.cpp and ft_snake.cpp).
+// The articles' sound builder inlines this empty destructor (same form as ft_fox.cpp).
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
-inline soStatusModuleImpl::~soStatusModuleImpl() { }
-
-// The Pump's controller teardown inlines this destructor.
 inline soControllerModuleLinkRef::~soControllerModuleLinkRef() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
 
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
-// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
-// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
+// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
 static inline ftClassInfo* ftMarioNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
 
-// MATCH-ONLY: an inline function in a header of the original casts a stage object to the article class; the cast puts the type
-// names of the article among the first data of the unit (link order).
+// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
+// the first data of the unit.
 static inline Weapon& ftMarioArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
 
 ftMarioExtendParamAccesser g_ftMarioExtendParamAccesser;
@@ -108,6 +98,9 @@ ftMarioDExtendParamAccesser g_ftMarioDExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_Mario, ftMario> g_ftClassInfoMario;
 ftClassInfoImpl<Fighter_MarioD, ftMarioD> g_ftClassInfoMarioD;
+
+// BYTES: this command-pointer vector uses the shared sora_melee destructor.
+template <> soArrayVector<ftAnimCmdConvPtr, 281>::~soArrayVector();
 
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
@@ -118,46 +111,9 @@ extern soStatusUniqProcess g_ftMarioStatusUniqProcessSpecialLwShoot;
 }
 
 // ---- the article holders --------------------------------------------------------------------------------------------
-// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-
-// The kind record of the owner (kind 0, sub kind Mario) and the heap the articles are built from.
-// The descriptor keeps the address of the caller's kind temporary (taken by reference: a by-value copy would add a
-// stack slot the holder and builder frames do not have).
-struct ftMarioArticleKind : wnArticleKindInfo {
-    ftMarioArticleKind() {
-        kind = 0;
-        subKind = Fighter_Mario;
-    }
-    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling, as in ft_snake
-};
-struct ftMarioArticleBuildInfo : wnArticleBuildInfo {
-    ftMarioArticleBuildInfo(const ftMarioArticleKind& kindArg, soHeapModule* heap) {
-        kindInfo = &kindArg;
-        heapModule = heap;
-    }
-};
-
-// BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
-// holder's destructor.
-template <>
-inline soArrayNull<const acAnimCmdConv*>* soAnimCmdNullArrayHolder::getInstance() {
-    static soArrayNull<const acAnimCmdConv*> instance;
-    return &instance;
-}
-
-// The other holders are inlined into the builder.
-template <>
-inline wnInstanceHolder<wnMarioMantle, ftMarioArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(0, ftMarioArticleBuildInfo(ftMarioArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               static_cast<const wnMarioMantleData*>(g_ftCommonDataAccesser.getWeaponData8(static_cast<ftKind>(ftMarioArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup))) { }
-template <>
-inline wnInstanceHolder<wnMarioPump, ftMarioArticleKindInfo, soIntToType<2> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(2, ftMarioArticleBuildInfo(ftMarioArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               static_cast<const wnMarioPumpData*>(g_ftCommonDataAccesser.getWeaponData9(static_cast<ftKind>(ftMarioArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup))) { }
-template <>
-inline wnInstanceHolder<wnMarioHugeFlame, ftMarioArticleKindInfo, soIntToType<3> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(3, ftMarioArticleBuildInfo(ftMarioArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-               static_cast<const wnMarioHugeFlameData*>(g_ftCommonDataAccesser.getWeaponData11(static_cast<ftKind>(ftMarioArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup))) { }
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnMarioMantle, const wnMarioMantleData, 0, ftMarioArticleKind, getWeaponData8)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnMarioPump, const wnMarioPumpData, 2, ftMarioArticleKind, getWeaponData9)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnMarioHugeFlame, const wnMarioHugeFlameData, 3, ftMarioArticleKind, getWeaponData11)
 
 ftMario::ftMario(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -177,8 +133,8 @@ ftMario::ftMario(s32 entryId,
     processes[2] = &g_ftMarioStatusUniqProcessSpecialHi;
     processes[6] = &g_ftMarioStatusUniqProcessSpecialLwShoot;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 7);
-    // The cape: build the reflector group from the common data record (+0x8c) and install it as group 2.
-    void* reflectorRecord = *reinterpret_cast<void**>(reinterpret_cast<u8*>(m_data) + 0x8c);
+    // The cape: build the reflector group from the common data record and install it as group 2.
+    void* reflectorRecord = m_data->extendParam[4];
     u8 shape[0x20];
     ftReflectorGroupDraft group;
     FT_REFLECTOR_GROUP_CLEAR(group);
@@ -284,7 +240,6 @@ bool ftMario::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, s32 inde
 }
 
 // The fireball starts through the transactor with the effect resource of the fighter at model node 0x1b.
-// BYTES: the transactor is the shared holder's weak static, which comes after the null array's in .bss.
 bool ftMario::activeArticle(wnMarioFireball* weapon, soModuleAccesser* acc) {
     ftMarioTransactor* transactor = soSingletonHolder<ftMarioTransactor>::getInstance();
     u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
@@ -292,7 +247,7 @@ bool ftMario::activeArticle(wnMarioFireball* weapon, soModuleAccesser* acc) {
 }
 
 // The cape starts at the stage object of the fighter with its team and the situation.
-bool ftMario::activeArticle(wnMarioMantle* weapon, soModuleAccesser* acc) {
+bool ftMario::activeArticle1(wnMarioMantle* weapon, soModuleAccesser* acc) {
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
     soResourceModule& resources = acc->getResourceModule();
     int founderTaskId = acc->getStageObject().m_taskId;
@@ -311,20 +266,29 @@ static inline bool activatePump(wnMarioPump* weapon, soModuleAccesser* acc) {
     return true;
 }
 
-bool ftMario::activeArticle(wnMarioPump* weapon, soModuleAccesser* acc) {
+bool ftMario::activeArticle2(wnMarioPump* weapon, soModuleAccesser* acc) {
     return activatePump(weapon, acc);
 }
 
-
 // The Final Smash flame starts at the stage object of the fighter with its team and the facing.
-bool ftMario::activeArticle(wnMarioHugeFlame* weapon, soModuleAccesser* acc) {
+bool ftMario::activeArticle3(wnMarioHugeFlame* weapon, soModuleAccesser* acc) {
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
     soResourceModule& resources = acc->getResourceModule();
     int founderTaskId = acc->getStageObject().m_taskId;
     weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), fighter.getOwner()->getTeam(), acc->getPostureModule().getLr());
-    // MATCH-ONLY, link order: a direct call of this inline function, unused, leaves its weak copy right after the fighter's
-    // own functions as in the original (the caller there is not known).
-    fighter.StageObject::isActive();
+    return true;
+}
+
+// HYPOTHESIS: nothing calls this function and the linker dropped it from the original REL. What is known is that a function at
+// this place uses the inline StageObject::isActive: the weak copy of it comes out here.
+bool ftMario::isActiveArticle(wnMarioHugeFlame* weapon) {
+    return weapon->StageObject::isActive();
+}
+
+// The Final Smash flame flies off from the position of the fighter.
+bool ftMario::shootArticle(wnMarioHugeFlame* weapon, soModuleAccesser* acc) {
+    Vec3f position = acc->getPostureModule().getPos();
+    weapon->toFly(&position);
     return true;
 }
 
@@ -339,16 +303,16 @@ bool ftMario::activeArticle(wnMarioHugeFlame* weapon, soModuleAccesser* acc) {
 
 template <class W> struct ftMarioArticleActivator;
 template <> struct ftMarioArticleActivator<wnMarioMantle> {
-    static bool activate(wnMarioMantle* weapon, soModuleAccesser* acc) { return ftMario::activeArticle(weapon, acc); }
+    static bool activate(wnMarioMantle* weapon, soModuleAccesser* acc) { return ftMario::activeArticle1(weapon, acc); }
 };
 template <> struct ftMarioArticleActivator<wnMarioFireball> {
     static bool activate(wnMarioFireball* weapon, soModuleAccesser* acc) { return ftMario::activeArticle(weapon, acc); }
 };
 template <> struct ftMarioArticleActivator<wnMarioPump> {
-    static bool activate(wnMarioPump* weapon, soModuleAccesser* acc) { return ftMario::activeArticle(weapon, acc); }
+    static bool activate(wnMarioPump* weapon, soModuleAccesser* acc) { return ftMario::activeArticle2(weapon, acc); }
 };
 template <> struct ftMarioArticleActivator<wnMarioHugeFlame> {
-    static bool activate(wnMarioHugeFlame* weapon, soModuleAccesser* acc) { return ftMario::activeArticle(weapon, acc); }
+    static bool activate(wnMarioHugeFlame* weapon, soModuleAccesser* acc) { return ftMario::activeArticle3(weapon, acc); }
 };
 
 // Defined in the order of the original code.
@@ -400,13 +364,10 @@ s32 soArticleMediatorImpl<ftMarioArticleList, AssignmentList, KindInfo, Extra>::
     }
 }
 
-// Shooting only type-checks the articles, except the Final Smash flame, which flies off from the position of the fighter.
+// Shooting only type-checks the articles, except the Final Smash flame.
 template <int S, int L>
-inline bool ftMarioShootSlot3(soModuleAccesser* acc, soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-    wnMarioHugeFlame& flame = dynamic_cast<wnMarioHugeFlame&>(*article);
-    Vec3f pos = acc->getPostureModule().getPos();
-    flame.toFly(&pos);
-    return true;
+inline bool ftMarioShootSlot3(soArticle* article, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
+    return ftMario::shootArticle(&dynamic_cast<wnMarioHugeFlame&>(*article), acc);
 }
 
 template <class AssignmentList, class KindInfo, class Extra>
@@ -415,7 +376,7 @@ bool soArticleMediatorImpl<ftMarioArticleList, AssignmentList, KindInfo, Extra>:
     case 0: return shootSlot<wnMarioMantle>(article, WN_ARTICLE_SLOT_TAGS);
     case 1: return shootSlot<wnMarioFireball>(article, WN_ARTICLE_SLOT_TAGS);
     case 2: return shootSlot<wnMarioPump>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return ftMarioShootSlot3(acc, article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return ftMarioShootSlot3(article, acc, WN_ARTICLE_SLOT_TAGS);
     FT_MARIO_UNUSED_SLOTS(true)
     default: return false;
     }

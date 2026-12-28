@@ -23,6 +23,7 @@
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/poke/wn_poke_trainer_final.h>
 #include <so/so_module_accesser.h>
+#include <so/collision/so_collision_attack_module_impl.h>
 #include <so/model/so_model_module_impl.h>
 #include <so/status/so_status_module_impl.h>
 #include <so/so_slow.h>
@@ -242,5 +243,84 @@ Vec3f wnPokeTrainerFinal::getFinalPokemonPos(int index) {
 }
 
 bool wnPokeTrainerFinal::notifyEventCollisionAttackCheck(u32 flags) {
+    return false;
+}
+
+bool wnPokeTrainerFinal::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    // MATCH-ONLY: preserve the order of the original float pool beginning at 0x7D68.
+    static const float pool[] = {1.0f, 20.0f, 0.0f, 10.0f, 180.0f};
+    const float* constants = pool;
+    s8 group = acmd->getGroup();
+    if (isObserv(group) == false) {
+        return false;
+    }
+    if (acmd->getType() <= 10 || acmd->getType() >= 16) {
+        return Weapon::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
+    }
+    switch (acmd->getType()) {
+    case 11: {
+        wnPokeTrainerFinalEndEvent event(0x458, Vec3f(constants[2], constants[2], constants[2]));
+        event.m_pos = moduleAccesser->getPostureModule().getPos();
+        moduleAccesser->getLinkModule().sendEventParents(3, event);
+        return true;
+    }
+    case 14: {
+        u32 taskId = m_moduleAccesser->getWorkManageModule().getInt(0x1000000B);
+        if (taskId != 0) {
+            gfTask* task = gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Info, taskId);
+            if (task != nullptr) {
+                task->exit();
+            }
+            m_moduleAccesser->getWorkManageModule().setInt(0, 0x1000000B);
+        }
+        return true;
+    }
+    case 12:
+        for (u32 i = 0; i < 3; i++) {
+            if (m_pokemonEffects[i].m_effectHandle == 0) {
+                float lr = moduleAccesser->getPostureModule().getLr();
+                float z = moduleAccesser->getWorkManageModule().getFloat(0x11000003);
+                float y = moduleAccesser->getWorkManageModule().getFloat(0x11000002);
+                Vec3f offset(constants[2], y, z);
+                Vec3f pos = moduleAccesser->getModelModule().getNodeGlobalPosition(0, &offset, false, false);
+                float rot = lr > constants[2] ? moduleAccesser->getWorkManageModule().getFloat(0x11000001) :
+                                         moduleAccesser->getWorkManageModule().getFloat(0x11000001) - constants[4];
+                m_pokemonEffects[i].m_effectHandle = moduleAccesser->getEffectModule().req(
+                    static_cast<EfID>(0xFA0014), &pos, &Vec3f(constants[2], rot, constants[2]), constants[0], 0, -1);
+                m_pokemonEffects[i].m_offset = pos;
+                m_pokemonEffects[i].m_frame = constants[2];
+                break;
+            }
+        }
+        return true;
+    case 13: {
+        soCollisionAttackData data(constants[0]);
+        u32 index = -1, groupIndex = -1;
+        soCollisionAttackModuleImpl::extractAnimCmd(soGeneralFlag<bool>(false), acmd, &data, &index, &groupIndex, moduleAccesser);
+        for (u32 i = 0; i < 3; i++) {
+            if (m_pokemonEffects[i].m_effectHandle != 0 && m_pokemonEffects[i].m_attackIndex == 0) {
+                int k;
+                for (k = 4; k < 7; k++) {
+                    u32 j;
+                    for (j = 0; j < 3; j++) {
+                        if (k == int(m_pokemonEffects[j].m_attackIndex)) break;
+                    }
+                    if (j == 3) break;
+                }
+                m_pokemonEffects[i].m_attackIndex = k;
+                m_pokemonEffects[i].m_nodeId = (data.m_nodeIndex = k - 3);
+                moduleAccesser->getCollisionAttackModule().set(k, k, &data);
+                break;
+            }
+        }
+        return true;
+    }
+    case 15:
+        if (!moduleAccesser->getModelModule().isRefFB()) {
+            moduleAccesser->getEffectModule().reqFollow(static_cast<EfID>(0x1E0001), 42, &Vec3f(constants[2], constants[2], constants[2]),
+                &Vec3f(constants[2], constants[2], constants[2]), constants[0], true, 0, 0, -1);
+        }
+        return true;
+    }
     return false;
 }

@@ -30,6 +30,8 @@ public:
 
     stOperatorRuleAdventure();
     void initEndProduction(int);
+    bool isFinishGameMode();
+    bool isStockEmpty();
     virtual void processBegin();
     virtual ~stOperatorRuleAdventure();
     virtual bool isEnd();

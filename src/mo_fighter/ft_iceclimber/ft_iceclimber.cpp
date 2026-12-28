@@ -64,6 +64,7 @@ soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 template <>
 soArrayVector<s32, 8>::~soArrayVector();
 soStatusModuleImpl::~soStatusModuleImpl() { }
+soArticleMediator::~soArticleMediator() { }
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
 #include <ai/ai_mgr.h>
@@ -148,11 +149,9 @@ FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ft
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
-// The Ice Shot and Iceberg destructors call the local observer teardown, which forwards to the shared base.
-inline soDamageEventObserver::~soDamageEventObserver() { }
-
 // The native ownership chain calls these destructors out of line.
 #pragma dont_inline on
+soDamageEventObserver::~soDamageEventObserver() { }
 template <class W>
 wnArticleHolder<W>::~wnArticleHolder() { }
 template <class W, int N>
@@ -424,7 +423,6 @@ void* fn_105_41E8(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operat
 __declspec(weak) void* __dt__6soTeamFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soTeam____dt
 __declspec(weak) void* __dt__20soResourceIdAccesserFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soResourceIdAccesser____dt
 __declspec(weak) void* fn_105_4918(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soParamCustomizeModuleBuilder dt
-void* __dt__17soArticleMediatorFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleMediator____dt
 void* fn_105_62CC(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleOperator____dt
 void* fn_105_630C(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleGenerator____dt
 #pragma dont_inline reset
@@ -454,7 +452,6 @@ __declspec(weak) void* fn_105_F530(u8* p, s32 index) {
 
 // Fighter-base this-adjusting thunks: subtract the sub-object offset, then tail call the Fighter method.
 extern "C" {
-void* fn_105_12E68(void* p, s32 flags) { return __dt__17soArticleMediatorFv((u8*)p - 0x4, flags); } // Fighter-base dtor thunk for soArticleMediator
 __declspec(weak) void fn_105_12E88(u8* p, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) { ((Fighter*)(p - 0x54))->Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObject, unk4); } // Fighter::notifyEventLink
 __declspec(weak) void fn_105_12E90(u8* p, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x64))->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser); } // Fighter::notifyEventChangeStatus
 void fn_105_12E98(u8* p, SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x70))->Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser); } // Fighter::notifyEventChangeSituation
@@ -526,7 +523,6 @@ void* fn_105_42F0(void* p, s32 flags) { if (p != 0) { fn_27_5AE44(p, -1); if ((s
 void* fn_105_4418(void* p, s32 flags) { if (p != 0) { fn_27_6880C((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soShakeModuleBuilder dt
 void* fn_105_43B8(void* p, s32 flags) { if (p != 0) { __dt__17soSoundModuleImplFv((u8*)p + 0xc, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSoundModuleBuilder dt
 void* fn_105_4478(void* p, s32 flags) { if (p != 0) { __dt__16soStopModuleImplFv(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soStopModuleBuilder dt
-__declspec(weak) void* fn_105_78F8(void* p, s32 flags) { if (p != 0) { __dt__6soTeamFv(p, 0); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // ftTeam dt
 #pragma dont_inline reset
 }
 
@@ -1327,8 +1323,6 @@ extern "C" void fn_105_A5A4(IceClimber* self) {
 
 }
 
-extern "C" void* fn_105_A9F4(); // the null table array singleton, defined below
-
 // Points one command table of an animation command unit at other fighter data.
 template <>
 void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, const acAnimCmdConv** data, s32 size) {
@@ -1337,37 +1331,37 @@ void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, co
     case 1:
         switch (index) {
         case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit1.m_table.m_member; break;
-        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
         break;
     case 2:
         switch (index) {
         case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit2.m_table.m_member; break;
-        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
         break;
     case 3:
         switch (index) {
         case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit3.m_table.m_member; break;
-        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
         break;
     case 4:
         switch (index) {
         case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit4.m_table.m_member; break;
-        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
         break;
     default:
-        array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4());
+        array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance();
         break;
     }
     soArrayContractibleTable<const acAnimCmdConv*>* table = dynamic_cast<soArrayContractibleTable<const acAnimCmdConv*>*>(array);
@@ -1375,27 +1369,6 @@ void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, co
         table->clear();
         *table = soArrayContractibleTable<const acAnimCmdConv*>(data, size);
     }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_A9F4 {
-extern "C" {
-extern signed char lbl_105_bss_260;
-extern char lbl_105_bss_264[];
-extern char lbl_105_bss_240[];
-void fn_27_196C84(void* p);
-void* fn_27_82644(void* ptr, int size);
-void* __register_global_object(void* object, void* destructor, void* chain);
-
-void* fn_105_A9F4() {
-    if (!lbl_105_bss_260) {
-        fn_27_196C84(lbl_105_bss_264);
-        __register_global_object(lbl_105_bss_264, (void*)fn_27_82644, lbl_105_bss_240);
-        lbl_105_bss_260 = 1;
-    }
-    return lbl_105_bss_264;
-}
-}
 }
 
 // TODO: clean up, give variables real names
@@ -1604,7 +1577,6 @@ extern "C" void __ct__5Vec2fFff(float*, float, float);
 extern "C" void reqSummonsEffect__6ftPopoFv();
 extern "C" const float lbl_105_rodata_8;
 extern "C" const float lbl_105_rodata_10;
-extern ftManager* g_ftManager;
 
 inline int getSelfEntry(int otherTask, const s32& selfTask, int& entry,
                         int* taskCopy = 0) {

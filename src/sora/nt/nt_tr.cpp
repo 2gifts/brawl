@@ -6,6 +6,8 @@
 #include <nt/nt_match.h>
 #include <nt/nt_net_report.h>
 #include <nt/nt_tr.h>
+#include <nt/nt_offline.h>
+#include <nt/network.h>
 #include <types.h>
 
 // HYPOTHESIS: the matching manager instance (the map leaves it unnamed; nt_match.cpp types it as its own view).
@@ -93,7 +95,7 @@ extern char lbl_8045EE20[0x44];
 extern char lbl_8045EEA4[0x2B];
 extern char lbl_8045EED0[0x2EC];
 
-bool NtTr::refSendCmd(u8 aid, void** command, u16 size, u16* sequence, u8 type) {
+bool NtTr::refSendCmd(u8 aid, void** command, u32 size, u16* sequence, u8 type) {
     __typeof__(unk44[0].unk1CData[0])* packet;
     u16 packetSize = size + 0x10;
     __typeof__(unk44[0])* queue = &unk44[aid];
@@ -122,14 +124,205 @@ bool NtTr::refSendCmd(u8 aid, void** command, u16 size, u16* sequence, u8 type) 
 
 bool NtTr::isSendQueueEmpty() {
     unsigned int aid;
+    // MATCH-ONLY: take the array address before testing the AID bitmap in each inlined check.
+    __typeof__(lbl_805A03A8->unk44[0])* q = lbl_805A03A8->unk44;
     for (aid = 0; aid < 4; ++aid) {
         u8 destination = aid;
         if (aid != lbl_8059E742 && (g_NtAIDBitmap & (1 << destination))) {
-            if (lbl_805A03A8->unk44[aid].unk14 != lbl_805A03A8->unk44[aid].unk18)
+            if (q[aid].unk14 != q[aid].unk18)
                 break;
         }
     }
     return aid == 4;
+}
+
+extern u8 lbl_805A0410[4];
+extern u8 lbl_805A0414;
+
+void NtTr::task() {
+    int i;
+    u8* dest;
+    bool active = g_NtMatchingStatus >= 7 && g_NtMatchingStatus <= 9;
+    if (!active)
+        return;
+
+    // MATCH-ONLY: retain the reservation result on failure and reload the write index through a reference.
+    if (unk3EBits.unk3E_b5 && isSendQueueEmpty()) {
+        unk3EBits.unk3E_b5 = 0;
+        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+        u8 me = Network::getMyAID();
+        if (me == 255)
+            me = 4;
+        const void* data = wifi->m_aidInfos[me].unk1D8;
+        for (u8 aid = 0; aid < 4; ++aid) {
+            bool sent;
+            void* out;
+            if (!(g_NtAIDBitmap & (1 << aid))) {
+                sent = false;
+            } else {
+                bool ok = refSendCmd(aid, &out, 56, NULL, 18);
+                if (!ok) {
+                    sent = ok;
+                } else {
+                    memcpy(out, data, 56);
+                    __typeof__(unk44[0])* q = &unk44[aid];
+                    s32& write = q->unk18;
+                    void* packet = 3 - (q->unk18 + 4 - q->unk14) % 4 < 1 ? NULL : q->unk1C[q->unk18];
+                    if (!packet) {
+                        sent = false;
+                    } else {
+                        q->unk18 = (write + 1) % 4;
+                        sent = true;
+                    }
+                }
+            }
+            if (sent)
+                netReport("\226\274\221O\202\360AID%d\202\311\221\227\202\350\202\334\202\265\202\275\201B\012", aid);
+        }
+    }
+
+    if (unk3EBits.unk3E_b3 && isSendQueueEmpty()) {
+        unk3EBits.unk3E_b3 = 0;
+        const void* data = &g_muWifiInterfaceTask->unk1000[0];
+        for (u8 aid = 0; aid < 4; ++aid) {
+            if (aid == lbl_8059E742)
+                continue;
+            bool sent;
+            void* out;
+            if (!(g_NtAIDBitmap & (1 << aid))) {
+                sent = false;
+            } else {
+                bool ok = refSendCmd(aid, &out, 36, NULL, 21);
+                if (!ok) {
+                    sent = ok;
+                } else {
+                    memcpy(out, data, 36);
+                    __typeof__(unk44[0])* q = &unk44[aid];
+                    s32& write = q->unk18;
+                    void* packet = 3 - (q->unk18 + 4 - q->unk14) % 4 < 1 ? NULL : q->unk1C[q->unk18];
+                    if (!packet) {
+                        sent = false;
+                    } else {
+                        q->unk18 = (write + 1) % 4;
+                        sent = true;
+                    }
+                }
+            }
+            if (sent)
+                netReport("\203\213\201[\203\213\220\335\222\350\216\322\202\252\203\213\201[\203\213\202\360AID%d\202\311\221\227\202\350\202\334\202\265\202\275\201B\012", aid);
+        }
+    }
+
+    if (unk3EBits.unk3E_b2 && isSendQueueEmpty()) {
+        unk3EBits.unk3E_b2 = 0;
+        const void* data = &g_muWifiInterfaceTask->unk1000[1];
+        for (u8 aid = 0; aid < 4; ++aid) {
+            if (aid == lbl_8059E742)
+                continue;
+            bool sent;
+            void* out;
+            if (!(g_NtAIDBitmap & (1 << aid))) {
+                sent = false;
+            } else {
+                bool ok = refSendCmd(aid, &out, 36, NULL, 22);
+                if (!ok) {
+                    sent = ok;
+                } else {
+                    memcpy(out, data, 36);
+                    __typeof__(unk44[0])* q = &unk44[aid];
+                    s32& write = q->unk18;
+                    void* packet = 3 - (q->unk18 + 4 - q->unk14) % 4 < 1 ? NULL : q->unk1C[q->unk18];
+                    if (!packet) {
+                        sent = false;
+                    } else {
+                        q->unk18 = (write + 1) % 4;
+                        sent = true;
+                    }
+                }
+            }
+            if (sent)
+                netReport("\220e\202\252\203\213\201[\203\213\202\360AID%d\202\311\224z\225z\202\265\202\334\202\265\202\275\201B\012", aid);
+        }
+    }
+
+    if (unk3EBits.unk3E_b6 && isSendQueueEmpty()) {
+        unk3EBits.unk3E_b6 = 0;
+        const void* data = ntFriendInfo::getInstance()->unk0->unk450;
+        for (u8 aid = 0; aid < 4; ++aid) {
+            if (aid == lbl_8059E742)
+                continue;
+            bool sent;
+            void* out;
+            if (!(g_NtAIDBitmap & (1 << aid))) {
+                sent = false;
+            } else {
+                bool ok = refSendCmd(aid, &out, 160, NULL, 19);
+                if (!ok) {
+                    sent = ok;
+                } else {
+                    memcpy(out, data, 160);
+                    __typeof__(unk44[0])* q = &unk44[aid];
+                    s32& write = q->unk18;
+                    void* packet = 3 - (q->unk18 + 4 - q->unk14) % 4 < 1 ? NULL : q->unk1C[q->unk18];
+                    if (!packet) {
+                        sent = false;
+                    } else {
+                        q->unk18 = (write + 1) % 4;
+                        sent = true;
+                    }
+                }
+            }
+            if (sent)
+                netReport("\203V\203\207\201[\203g\203\201\203b\203Z\201[\203W\202\360AID%d\202\311\221\227\202\350\202\334\202\265\202\275\201B\012", aid);
+        }
+    }
+
+    if (unk3EBits.unk3E_b7) {
+        // MATCH-ONLY: the queue check produces a boolean on both exits before testing it.
+        bool full;
+        __typeof__(unk44[0])* q = lbl_805A03A8->unk44;
+        u8 aid;
+        u8 mine = lbl_8059E742;
+        u32 bitmap = g_NtAIDBitmap;
+        for (aid = 0; aid < 4; ++aid, ++q) {
+            if (aid != mine && (bitmap & (1 << aid)) && 3 - (q->unk18 + 4 - q->unk14) % 4 < 1) {
+                full = true;
+                goto checked;
+            }
+        }
+        full = false;
+    checked:
+        if (!full) {
+            i = 0;
+            dest = lbl_805A0410;
+            for (; i < lbl_805A0414; ++dest, ++i) {
+                u8 aid = *dest;
+                void* out;
+                if (aid != lbl_8059E742 && (g_NtAIDBitmap & (1 << aid)) && refSendCmd(aid, &out, 0, NULL, 15)) {
+                    __typeof__(unk44[0])* q = &unk44[aid];
+                    int end = q->unk18;
+                    s32& write = q->unk18;
+                    void* packet = 3 - (end + 4 - q->unk14) % 4 < 1 ? NULL : q->unk1C[end];
+                    if (packet)
+                        q->unk18 = (write + 1) % 4;
+                }
+            }
+            unk3EBits.unk3E_b7 = 0;
+        }
+    }
+    if (unk34) {
+        unk34 = 0;
+        unk1C |= unk38;
+        unk1C &= ~(1 << lbl_8059E742);
+        unk18 = 1;
+        unk30 = OSGetTick();
+    }
+    if (unk18)
+        broadcastTask();
+    for (u8 aid = 0; aid < 4; aid++) {
+        if ((g_NtAIDBitmap & (1 << aid)) && aid != lbl_8059E742)
+            taskSend(aid);
+    }
 }
 
 void NtTr::broadcastMyShortComment() {
@@ -165,7 +358,7 @@ bool NtTr::ntTrRecvQue::stock(u8 aid, u8 type, const void* command, u32 size) {
 }
 
 void NtTr::defineBroadcastArea(void* area, u32 size0, u32 size1, u32 size2) {
-    unk20 = (u32)area;
+    unk20 = static_cast<u8*>(area);
     unk24 = size0;
     unk28 = size1;
     unk2C = size2;
@@ -363,98 +556,61 @@ extern "C" int fn_80145B98(NtRecv* self, unsigned int arg1) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_80143D80 {
-
-extern "C" int refSendCmd__4NtTrFUcPPvUsPUsUc(void* self, int idx, void** out, int a, int b, int c);
-extern "C" void watchResetNodeMissMatch__10NtMatchingFv(int* p);
-extern "C" void clearShortComment__19muWifiInterfaceTaskFi(char* base, int idx);
-
-extern "C" const float lbl_805A2B50;
-extern "C" unsigned int g_NtAIDBitmap;
-extern "C" int* lbl_805A0434;
-extern "C" char* g_muWifiInterfaceTask;
-
-union FlagByte {
-    unsigned char flag;
-    unsigned char bits : 8;
-};
-
-struct Entry {
-    FlagByte fb;
-    unsigned char b1;
-    unsigned char b2;
-    unsigned char pad0;
-    float value;
-    unsigned short w8;
-    unsigned short pad1[3];
-    unsigned short w10;
-    unsigned short pad2;
-    int w14;
-    int w18;
-    unsigned char data[0xE30];
-    unsigned char tail[4];
-};
-
-struct Object {
-    unsigned char prefix[0x44];
-    Entry entries[4];
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80143D80(unsigned char* self, int idx) {
+// NtTr::openAID. Keep its current symbol until nt_match.cpp can call the member directly.
+extern "C" void fn_80143D80(NtTr* self, u8 idx) {
     unsigned char* entry = NULL;
-    Entry* e = &((Object*)self)->entries[idx];
+    __typeof__(self->unk44[0])* e = &self->unk44[idx];
     void* out1;
     void* out2;
     int mask;
+    s32& write = e->unk18;
 
-    e->fb.bits = 0;
-    e->b1 = 0;
-    e->b2 = 0;
-    e->value = lbl_805A2B50;
-    e->w8 = 0;
-    e->w10 = 0;
-    e->w18 = 0;
-    e->w14 = e->w18;
-    memset(e->data, 0, sizeof(e->data));
+    e->unk0 = 0;
+    e->unk1 = 0;
+    e->unk2 = 0;
+    e->unk4 = lbl_805A2B50;
+    e->unk8 = 0;
+    e->unk10 = 0;
+    e->unk18 = 0;
+    e->unk14 = e->unk18;
+    memset(e->unk1C, 0, sizeof(e->unk1C));
 
     mask = 1;
-    e->fb.bits = mask;
-    e->w10 = (unsigned short)(OSGetTick() % 10000);
+    e->unk0 = mask;
+    e->unk10 = (unsigned short)(OSGetTick() % 10000);
     mask <<= idx;
 
     if (g_NtAIDBitmap & mask) {
-        if (refSendCmd__4NtTrFUcPPvUsPUsUc(self, idx, &out1, 0, 0, 6) != 0) {
-            if (3 - ((e->w18 + 4 - e->w14) % 4) < 1) {
+        if (self->refSendCmd(idx, &out1, 0, 0, 6) != 0) {
+            if (3 - ((e->unk18 + 4 - e->unk14) % 4) < 1) {
                 entry = NULL;
             } else {
-                entry = &e->data[e->w18 * 0x38C];
+                entry = e->unk1C[e->unk18];
             }
             if (entry != NULL) {
-                e->w18 = (*(int*)((char*)e + 0x18) + 1) % 4;
+                e->unk18 = (write + 1) % 4;
             }
         }
     }
 
     if (g_NtAIDBitmap & mask) {
-        if (refSendCmd__4NtTrFUcPPvUsPUsUc(self, idx, &out2, 0, 0, 6) != 0) {
+        if (self->refSendCmd(idx, &out2, 0, 0, 6) != 0) {
             unsigned char* p;
-            if (3 - ((e->w18 + 4 - e->w14) % 4) < 1) {
+            if (3 - ((e->unk18 + 4 - e->unk14) % 4) < 1) {
                 p = NULL;
             } else {
-                p = &e->data[e->w18 * 0x38C];
+                p = e->unk1C[e->unk18];
             }
             if (p != NULL) {
-                e->w18 = (1 + *(int*)((char*)e + 0x18)) % 4;
+                e->unk18 = (1 + write) % 4;
             }
         }
     }
 
-    watchResetNodeMissMatch__10NtMatchingFv(lbl_805A0434);
-    clearShortComment__19muWifiInterfaceTaskFi(g_muWifiInterfaceTask, idx);
+    lbl_805A0434->watchResetNodeMissMatch();
+    g_muWifiInterfaceTask->clearShortComment(idx);
 }
-}
+
 
 namespace jj_801454A4 {
 typedef unsigned char u8;
@@ -559,104 +715,57 @@ extern "C" void fn_801454A4(u8 arg0, int arg1, int arg2) {
 }
 }
 
-namespace jj_80145D38 {
+extern char lbl_8045EE80[];
 
-extern "C" int refSendCmd__4NtTrFUcPPvUsPUsUc(void* self, int idx, void** out, int size, int a, int b);
-extern "C" void netReport__FPCce(const char*, ...);
-extern "C" unsigned int g_NtAIDBitmap;
-extern "C" unsigned char lbl_8059E742;
-extern "C" char lbl_8045EE80[];
-
-struct Entry {
-    unsigned char pad[0x14];
-    int w14;
-    int w18;
-    unsigned char data[0xE50 - 0x1C];
-};
-
-struct Object {
-    unsigned char pad0[0x18];
-    int state;
-    unsigned int mask;
-    char* buf;
-    int stride;
-    int size;
-    unsigned char pad2[0x44 - 0x2C];
-    Entry entries[4];
-};
-
-extern "C" Object* lbl_805A03A8;
-
-// TODO: clean up, give variables real names
-static inline bool isPending(unsigned int aid) {
-    Entry* e = &lbl_805A03A8->entries[aid];
-    return e->w14 != e->w18;
-}
-
-// TODO: clean up, give variables real names
-static inline unsigned int findBusy() {
-    unsigned int i;
-    for (i = 0; i < 4; i++) {
-        unsigned char a = i;
-        if (i != lbl_8059E742 && (g_NtAIDBitmap & (1 << a)) && isPending(i))
-            break;
-    }
-    return i;
-}
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-static inline int sendTo(Object* self, unsigned char aid, void* src, int size) {
-    void* out;
-    int ret;
-    if (!(g_NtAIDBitmap & (1 << aid)))
-        return 0;
-    ret = refSendCmd__4NtTrFUcPPvUsPUsUc(self, aid, &out, size, 0, 0xE);
-    if (ret == 0)
-        return ret;
-    if (size != 0)
-        memcpy(out, src, size);
-    Entry* e = &self->entries[aid];
-    unsigned char* p;
-    if (3 - ((e->w18 + 4 - e->w14) % 4) < 1) {
-        p = NULL;
-    } else {
-        p = &e->data[e->w18 * 0x38C];
-    }
-    if (p == NULL)
-        return 0;
-    e->w18 = (*(int*)((char*)e + 0x18) + 1) % 4;
-    return 1;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_80145D38(Object* self) {
-    switch (self->state) {
+void NtTr::broadcastTask() {
+    switch (unk18) {
     case 1: {
-        if (findBusy() != 4)
+        if (!isSendQueueEmpty())
             return;
-        self->mask &= g_NtAIDBitmap;
-        if (self->mask == 0) {
-            self->state = 0;
+        unk1C &= g_NtAIDBitmap;
+        if (unk1C == 0) {
+            unk18 = 0;
             return;
         }
-        char* src = self->buf + lbl_8059E742 * self->stride;
-        unsigned char i;
-        for (i = 0; i < 4; i++) {
-            if ((g_NtAIDBitmap & (1 << i)) && (self->mask & (1 << i))) {
-                if (sendTo(self, i, src, self->size))
-                    netReport__FPCce(lbl_8045EE80, i);
+        u8* src = unk20 + lbl_8059E742 * unk24;
+        for (u8 i = 0; i < 4; i++) {
+            if ((g_NtAIDBitmap & (1 << i)) && (unk1C & (1 << i))) {
+                void* out;
+                bool sent;
+                int size = unk28;
+                if (!(g_NtAIDBitmap & (1 << i))) {
+                    sent = false;
+                } else {
+                    bool ok = refSendCmd(i, &out, size, NULL, 14);
+                    if (!ok) {
+                        sent = ok;
+                    } else {
+                        if (size != 0)
+                            memcpy(out, src, size);
+                        __typeof__(unk44[0])* q = &unk44[i];
+                        s32& write = q->unk18;
+                        void* packet = 3 - (q->unk18 + 4 - q->unk14) % 4 < 1 ? NULL : q->unk1C[q->unk18];
+                        if (!packet) {
+                            sent = false;
+                        } else {
+                            q->unk18 = (write + 1) % 4;
+                            sent = true;
+                        }
+                    }
+                }
+                if (sent)
+                    netReport(lbl_8045EE80, i);
             }
         }
-        self->mask = 0;
-        self->state = 2;
+        unk1C = 0;
+        unk18 = 2;
         break;
     }
     case 2:
-        if (findBusy() == 4)
-            self->state = 0;
+        if (isSendQueueEmpty())
+            unk18 = 0;
         break;
     }
-}
 }
 
 extern "C" int lbl_805A03E8;
@@ -667,7 +776,7 @@ extern "C" bool fn_8014592C(NtTr* self) {
     if (lbl_805A03E8 != 0) {
         return true;
     }
-    if (jj_80145D38::findBusy() != 4) {
+    if (!NtTr::isSendQueueEmpty()) {
         return false;
     }
     if (self->unk18 != 0) {

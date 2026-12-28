@@ -1,5 +1,13 @@
-#define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
 #define MT_VEC3F_CTOR_IN_UNIT
+
+// BYTES: the empty model name, floor prefix and vector diagnostic precede the sort locals in .data.
+#pragma explicit_zero_data on
+static char s_emptyNodeName[] = "";
+#pragma explicit_zero_data reset
+static char s_floorName[] = "Floor";
+static char s_vectorLengthError[] = "vector length error";
+
+#define MSL_VECTOR_LENGTH_ERROR_TEXT s_vectorLengthError
 #include <sora_adv_stage/msl_vector.h>
 #include <sora_adv_stage/gr_adventure_elevator.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
@@ -62,7 +70,7 @@ void grAdventureElevator::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerT
     grYakumono::startup(data, unk1, layerType);
     m_data = static_cast<grAdventureElevatorData*>(getGimmickData());
     s16 mdlIndex = m_data->unk32;
-    unk154 = grAdventure2::create(mdlIndex, "");
+    unk154 = grAdventure2::create(mdlIndex, s_emptyNodeName);
     addChildTask(this, unk154);
     unk154->startup(data, 0, static_cast<gfSceneRoot::LayerType>(0));
     if (m_modelAnims != NULL) {
@@ -115,7 +123,7 @@ void grAdventureElevator::getFloorData() {
     u32 nodeNum = resMdl.GetResNodeNumEntries();
     for (u32 i = 0; i < nodeNum; i++) {
         nw4r::g3d::ResNode node = resMdl.GetResNode(i);
-        if (strncmp(node.GetName(), "Floor", 5) == 0) {
+        if (strncmp(node.GetName(), s_floorName, 5) == 0) {
             Vec3f pos;
             pos = node.ptr()->m_translation;
             floors.push_back(pos);

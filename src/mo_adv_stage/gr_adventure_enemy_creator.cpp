@@ -17,7 +17,9 @@
 #include <gf/gf_model.h>
 #include <gr/gr_adventure_motion_ground.h>
 #include <gr/gr_gimmick_motion_path.h>
+#define GR_COLL_LINE_MATERIAL_BYTE // Select each bound in the paired-single difference register.
 #include <mt/mt_ps_minmax.h>
+#undef GR_COLL_LINE_MATERIAL_BYTE
 #include <st/st_trigger.h>
 #include <yk/yk_normal.h>
 #include <sora_adv_stage/gr_adventure_common.h>
@@ -54,8 +56,6 @@ grAdventureEnemyCreator::~grAdventureEnemyCreator() { }
 
 // BYTES: HYPOTHESIS name; an inline helper with both corners as arguments: the getPos() temporaries are one group on the
 // stack and the second corner is evaluated first.
-// TODO(match): the original selects into the difference's own register (psMinInPlace / psMaxInPlace of gf_3d_scene.cpp);
-// with mt_ps_minmax.h two instructions (0x6A8, 0x6B8) use f0 instead of f1.
 inline void setPopArea(Rect2D* area, const Vec2f& p1, const Vec2f& p2) {
     area->m_left = psMin(p1.m_x, p2.m_x);
     area->m_right = psMin(p1.m_y, p2.m_y);
