@@ -202,6 +202,10 @@ void soGroundModuleImpl::clean() {
     }
 }
 
+static inline void setFrontShapeCollision(soArray<soGroundShapeImpl>* shapes, grCollision* collision) {
+    shapes->at(0).m_collStatus->m_collision = collision;
+}
+
 void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Heaps::HeapType heap, u8 flag0, u8 flag1, u8 flag2) {
     if (m_collision != NULL || m_collData != NULL) return;
     {
@@ -229,7 +233,7 @@ void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Hea
                         m_56_1 = flag1 & 1;
                         m_56_2 = flag2 & 1;
                         m_collisionOn = true;
-                        u32 jointCount = m_collision->m_jointLen;
+                        const u32& jointCount = m_collision->m_jointLen;
                         if (m_collision->m_jointLen != 0) {
                             soModelModule& model = m_moduleAccesser->getModelModule();
                             m_matrixData = new (heap) u8[jointCount * sizeof(Matrix)];
@@ -256,7 +260,7 @@ void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Hea
                             }
                         }
                         if (m_groundShapeArray->size() > 0) {
-                            m_groundShapeArray->at(0).m_collStatus->m_collision = m_collision;
+                            setFrontShapeCollision(m_groundShapeArray, m_collision);
                         }
                     }
                 }
