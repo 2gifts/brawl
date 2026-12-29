@@ -16972,7 +16972,7 @@ CC008000:WGPIPE
 25,1,1424:setEnableFade__10muFadeTaskFb
 25,1,142C:setObjectFadeColor__10muFadeTaskFffff
 25,1,14A0:setColor__12CLinearColorF10CFadeColor
-25,1,14C4:setObjectColor__10muFadeTaskFdddd
+25,1,14C4:setObjectColor__10muFadeTaskFffff
 25,1,166C:create__17muTitleSunsetTaskFv
 25,1,16A0:__ct__17muTitleSunsetTaskFv
 25,1,2010:__dt__17muTitleSunsetTaskFv

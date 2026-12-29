@@ -92,6 +92,6 @@ public:
     void setFade(CFadeColor start, CFadeColor end, float frames);
     void setEnableFade(bool enable);
     void setObjectFadeColor(float r, float g, float b, float a);
-    void setObjectColor(double r, double g, double b, double a);
+    void setObjectColor(float r, float g, float b, float a);
 };
 static_assert(sizeof(muFadeTask) == 0xB8, "Class is wrong size!");

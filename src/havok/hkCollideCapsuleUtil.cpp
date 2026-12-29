@@ -21,6 +21,12 @@
 //   0x80325034   336  closestPointLineSeg
 
 
+// getRow (weak copy in this unit) adds each column offset to `this` before indexing: hkMatrix3 is read with
+// copy propagation off.
+#pragma push
+#pragma opt_propagation off
+#include <havok/hkMatrix3.h>
+#pragma pop
 #include <havok/hkCollideTriangleUtil.h>
 #include <havok/hkContactPoint.h>
 #include <havok/hkCdPoint.h>
