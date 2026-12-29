@@ -291,25 +291,27 @@ static inline u8 findFree(stDxGreensBlockData* blocks) {
     return slot;
 }
 void stDxGreens::updateBlockDrop(float deltaFrame) {
+    nw4r::ut::LinkList<SListNode, 0>* list;
+    float* data;
     if (m_blockInit != 1) {
         m_dropTimer -= deltaFrame;
         if (m_dropTimer < 0.0f) {
             m_dropTimer = 0.0f;
         }
         if (m_dropTimer == 0.0f) {
-            float* data = static_cast<float*>(m_stageData);
+            data = static_cast<float*>(m_stageData);
             if (data != NULL) {
                 float range = (&data[2])[getBlockLevel()] * data[1];
                 float rnd = randf();
                 m_dropTimer = data[0] + rnd * range;
                 stDxGreensBlockData* block;
-                u8 slot;
-                nw4r::ut::LinkList<SListNode, 0>* list;
                 u8 column;
-                column = (u8)(randf() * 6.0f);
+                u32 slot;
+                SListNode* last;
+                column = randf() * 6.0f;
                 list = &m_list[column];
                 if (list->GetSize() != 5) {
-                    SListNode* last = getListEnd(list);
+                    last = getListEnd(list);
                     if (last != NULL) {
                         if (m_posBlock[column][4].m_y == m_block[column][last->m_index].m_posTgt.m_y) {
                             return;
