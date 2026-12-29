@@ -32,6 +32,8 @@ force_active:
 - fn_8038F428
 - OSLink # Unreferenced in the DOL, but not stripped in the original link
 block_relocations:
+# Collection figure IDs 513 and 514 (rarity 2) form the address of the hkFixedRigidMotion vtable.
+- source: .data:0x8042D360
 # OSInit: arena fallback 0x80004000 is a constant, not __check_pad3
 - source: .text:0x801D5D94
 - source: .text:0x801D5E0C

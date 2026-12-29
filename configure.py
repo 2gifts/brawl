@@ -1452,6 +1452,7 @@ config.libs = [
             Object(NonMatching, "sora/ip/ip_replay.cpp"),
             Object(NonMatching, "sora/gm/gm_global.cpp"),
             Object(NonMatching, "sora/gm/gm_common.cpp"),
+            Object(Matching, "sora/gm/gm_data_collection.cpp"),
             Object(Matching, "sora/snd/snd_sound_handle.cpp"),
             Object(NonMatching, "sora/gf/gf_3d_scene.cpp"),
             Object(NonMatching, "sora/gf/gf_area.cpp"),
