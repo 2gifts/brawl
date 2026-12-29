@@ -72,8 +72,8 @@ void gfThumbnail::drawSetup() {
 }
 
 // The frame is halved twice: each pass copies the EFB at half size and draws the copy back for the next one.
-static inline bool shrinkFrame(u8 passes, u32 jpegBufferSize, u32* jpegSize, void* pool, void** image, void** jpeg,
-                               GXTexObj* texObj) {
+
+extern "C" bool fn_8002F9E8(int, u32 jpegBufferSize, u32* jpegSize, void* pool, void** image, void** jpeg, GXTexObj* texObj) {
     u16 width = gfFrameBuffer::getInstance()->m_efbWidth;
     u16 height = gfFrameBuffer::getInstance()->m_efbHeight;
     u32 copySize = (width >> 1) * (height >> 1) * 4;
@@ -81,6 +81,7 @@ static inline bool shrinkFrame(u8 passes, u32 jpegBufferSize, u32* jpegSize, voi
     void* imageBuffer = gfMemoryPool::alloc(pool, imageSize, 0x20);
     void* jpegBuffer = gfMemoryPool::alloc(pool, jpegBufferSize, 0x20);
     void* copyBuffer = gfMemoryPool::alloc(pool, copySize, 0x20);
+    int passes = 2;
     gfThumbnail::drawSetup();
     GXTexObj copyTex;
     GXInitTexObj(&copyTex, copyBuffer, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, FALSE);
@@ -132,12 +133,6 @@ static inline bool shrinkFrame(u8 passes, u32 jpegBufferSize, u32* jpegSize, voi
     GXInitTexObj(texObj, imageBuffer, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, FALSE);
     GXInitTexObjLOD(texObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, FALSE, FALSE, GX_ANISO_1);
     return true;
-}
-
-// gfThumbnail::createThumbnailImage; it keeps its address name because st_operator_rule_edit_protocol.cpp calls it by that.
-// HYPOTHESIS: the first parameter is the number of passes; the callers give 2 and the code does not read it.
-extern "C" bool fn_8002F9E8(int, u32 jpegBufferSize, u32* jpegSize, void* pool, void** image, void** jpeg, GXTexObj* texObj) {
-    return shrinkFrame(2, jpegBufferSize, jpegSize, pool, image, jpeg, texObj);
 }
 
 static gfCopyEFBMgr* lbl_805A0070;

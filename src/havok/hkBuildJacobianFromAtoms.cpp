@@ -637,22 +637,22 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVec
 
 // One ragdoll motor row: the motor's begin-Jacobian, motor data and commit, then the stored target angle.
 static inline void hkRagdollMotorBuildRow(const hkVector4& motorAxis, hkReal currentAngle, hkReal targetAngle,
-                                          hkConstraintMotor* motor, u8* initialized, hkReal* previousTargetAngle,
+                                          hkConstraintMotor* motor, u8* initialized, hkReal* previousTargetAngles, int i,
                                           const hkSolverResults& lastResults, hkConstraintMotorInput& motorIn,
                                           const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
         if (!*initialized) {
-            *previousTargetAngle = currentAngle;
+            previousTargetAngles[i] = currentAngle;
             *initialized = 1;
         }
         hk1dAngularVelocityMotorBeginJacobianBody(motorAxis, in, out.m_jacobians, &motorIn);
         motorIn.m_lastResults = lastResults;
-        motorIn.m_deltaTarget = targetAngle - *previousTargetAngle;
-        motorIn.m_positionError = *previousTargetAngle - currentAngle;
+        motorIn.m_deltaTarget = targetAngle - previousTargetAngles[i];
+        motorIn.m_positionError = previousTargetAngles[i] - currentAngle;
         hk1dAngularVelocityMotorInfo info;
         ((hkMotorBuildJacobian*)motor)->hkCalcMotorData((const u8*)&motorIn, (float*)&info);
         hk1dAngularVelocityMotorCommitJacobian(info, in, out);
-        if (*previousTargetAngle != targetAngle) {
-            *previousTargetAngle = targetAngle;
+        if (previousTargetAngles[i] != targetAngle) {
+            previousTargetAngles[i] = targetAngle;
         }
 }
 
@@ -689,7 +689,7 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
                                             baseB.getColumn(refs.m_index[i]), targetFrame.getColumn(refs.m_index[i]),
                                             motorAxis);
                 hkRagdollMotorBuildRow(motorAxis, currentAngle, targetAngle, motor, &initialized[i],
-                                       &previousTargetAngles[i], ((const hkSolverResults*)(void*)in.unk44)[i], motorIn,
+                                       previousTargetAngles, i, ((const hkSolverResults*)(void*)in.unk44)[i], motorIn,
                                        in, out);
             } else {
                 hkSkipSolverResults(1, out);

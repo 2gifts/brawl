@@ -1067,6 +1067,35 @@ static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
     out.w = a.w;
 }
 
+// Puts a slow rigid body to sleep once it has stayed below its thresholds for enough steps.
+static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVelocityAccumulator* acc) {
+                hkVector4 one;
+                one.setAll(info.m_one);
+                hkVector4 absLin;
+                hkVector4 absAng;
+                absLin.setAbs4(acc->m_linearVel);
+                absAng.setAbs4(acc->m_angularVel);
+                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
+                hkVector4 t;
+                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
+                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
+                if ((one.compareLessThan4(t) & 0xE) == 0) {
+                    hkVector4 rel;
+                    rel.setAll(di.m_relativeSleepVelocityThreshold);
+                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
+                        if (acc->unk4 != 0) {
+                            acc->unk4--;
+                        }
+                        acc->m_angularVel.setZero4();
+                        acc->m_linearVel.setZero4();
+                        return;
+                    }
+                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
+                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
+                }
+                acc->unk4 = di.m_stepsToDeactivate;
+}
+
 // Moves one accumulator's velocity delta into its summed velocities: the summed velocities gain the delta times the
 // integrate factor; on the last step they are damped and the delta stays in the velocities, otherwise the velocities
 // become delta + sum (+ the velocity field on the linear part).
@@ -1105,6 +1134,8 @@ static inline void hkSolver_integrateAccumulator(const hkSolverInfo& info, hkVel
 // marker (type 2): rigid bodies (type 0) first run the deactivation check of their class (the int at 0x08) and
 // integrate with the velocity field, fixed / keyframed ones (type 1) integrate without it.
 // TODO: clean up (draft).
+#pragma push
+#pragma auto_inline off
 extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int lastStep, hkVector4* damping,
                             hkVelocityAccumulator* acc) {
     for (;;) {
@@ -1115,32 +1146,7 @@ extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int l
             break;
         case 0:
             do {
-                hkVector4 one;
-                one.setAll(info.m_one);
-                hkVector4 absLin;
-                hkVector4 absAng;
-                absLin.setAbs4(acc->m_linearVel);
-                absAng.setAbs4(acc->m_angularVel);
-                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
-                hkVector4 t;
-                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
-                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
-                if ((one.compareLessThan4(t) & 0xE) == 0) {
-                    hkVector4 rel;
-                    rel.setAll(di.m_relativeSleepVelocityThreshold);
-                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
-                        if (acc->unk4 != 0) {
-                            acc->unk4--;
-                        }
-                        acc->m_angularVel.setZero4();
-                        acc->m_linearVel.setZero4();
-                        goto integrate;
-                    }
-                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
-                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
-                }
-                acc->unk4 = di.m_stepsToDeactivate;
-            integrate:
+                hkSolver_checkDeactivation(info, acc);
                 hkSolver_integrateAccumulator(info, acc, *velField, lastStep, damping);
                 acc++;
             } while (hkBool(acc->m_type == 0));
@@ -1150,6 +1156,7 @@ extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int l
         }
     }
 }
+#pragma pop
 
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).

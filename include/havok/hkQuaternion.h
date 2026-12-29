@@ -36,8 +36,14 @@ struct hkQuaternion {
         const hkVector4& qI = q1.m_vec;
         hkVector4 vec;
         vec.setCross(rI, qI);
+#ifdef HK_QUATERNION_SETMUL_REAL_REFS
+        // BYTES: opt-in; the weak copy in hkPoweredChainData reads the real parts through references.
+        const hkReal& rR = q0.m_vec.w;
+        const hkReal& qR = q1.m_vec.w;
+#else
         const hkReal rR = q0.m_vec.w;
         const hkReal qR = q1.m_vec.w;
+#endif
         vec.addMul4(rR, qI);
         vec.addMul4(qR, rI);
         const hkReal w = rR * qR - rI.dot3(qI);

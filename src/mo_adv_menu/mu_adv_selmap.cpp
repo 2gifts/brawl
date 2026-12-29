@@ -135,11 +135,10 @@ static inline gmAdvData* getAdvData() {
 // Whether the second part of the adventure mode is open.
 // HYPOTHESIS: the two words say which of the places after the first part were opened.
 static inline bool isAdvOpen(gmAdvData* adv) {
-    if (adv->unk4898[2] != 0) {
-        return true;
-    }
-    if (adv->unk4898[3] != 0) {
-        return true;
+    for (int i = 2; i < 4; i++) {
+        if (adv->unk4898[i] != 0) {
+            return true;
+        }
     }
     return false;
 }

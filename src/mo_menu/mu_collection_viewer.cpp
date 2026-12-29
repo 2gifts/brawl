@@ -818,21 +818,15 @@ void muCollectionViewer::checkBackgroundLoading() {
             }
             m_work->m_msg->printf(0xB, "%d", getNumPic(m_work->m_curMedia == 0));
             if (getNumPic(m_work->m_curMedia) != 0) {
-                switch (m_work->m_panelState) {
-                case 2:
-                case 3:
-                case 4:
-                case 5:
-                    break;
-                default: {
+                if (m_work->m_panelState != 2 && m_work->m_panelState != 3 && m_work->m_panelState != 4 && m_work->m_panelState != 5) {
                     int cur = getCurFileID();
-                    cur = cur < 0 ? 0 : cur;
+                    cur = cur > 0 ? cur : 0;
                     int num = getNumPic(m_work->m_curMedia);
                     SummaryMap* map = &m_work->m_summaries;
                     int max = m_work->m_unk1CF8;
                     muCollectionFileName next;
                     int half = num / 2;
-                    int range = (max - 2) / 2 < half ? (max - 2) / 2 : half;
+                    int range = (max - 2) / 2 < num / 2 ? (max - 2) / 2 : num / 2;
                     for (int i = 0; i <= range; i++) {
                         int offset = -i;
                         for (int j = 0; j < 2; j++) {
@@ -848,11 +842,11 @@ void muCollectionViewer::checkBackgroundLoading() {
                             }
                             offset = i;
                         }
-                        if (strcmp(next.m_name, "") != 0) {
+                        if (next != "") {
                             break;
                         }
                     }
-                    if (strcmp(next.m_name, "") != 0) {
+                    if (next != "") {
                         if (map->m_num >= max) {
                             const char* names = static_cast<const char*>(m_work->m_drives[m_work->m_curMedia].m_names.unk0);
                             SummaryMap::Iterator it = map->begin();
@@ -890,15 +884,11 @@ void muCollectionViewer::checkBackgroundLoading() {
                             }
                         }
                         if (!(*map)[next].m_isLoaded) {
-                            muCollectionFileName file;
-                            strcat(file.m_name, next.m_name);
-                            m_work->m_collection->readSummary(m_work->m_curMedia, file);
+                            m_work->m_collection->readSummary(m_work->m_curMedia, next);
                             m_work->m_reading.m_name[0] = 0;
                             strcat(m_work->m_reading.m_name, next.m_name);
                         }
                     }
-                    break;
-                }
                 }
             }
         } else {

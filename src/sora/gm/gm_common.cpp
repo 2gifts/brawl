@@ -10,6 +10,7 @@
 #include <gm/gm_global_corps.h>
 #include <gf/gf_scene.h>
 #include <gf/gf_file_io_handle.h>
+#include <sq/sq_global.h>
 
 // ---- gmlib 0x8004F294-0x80050BB0 ----
 
@@ -1606,8 +1607,7 @@ void gmAddOnlineAnybodyTimeCount(u32 time) {
 // gmCountMeleeCoin coins, the rate depending on how many such players there are. The sum goes to the record's
 // figure coin counter (capped at 99999) and to the total of collected coins (capped at u32 max).
 void gmAddMeleeCoin() {
-    GameGlobal* global = g_GameGlobal;
-    gmResultInfo* result = global->m_resultInfo;
+    gmResultInfo* result = sqGetResultInfo(g_GameGlobal);
     u32 coins = 0;
     int humans = 0;
     for (int i = 0; i < 4; i++) {
@@ -1621,12 +1621,7 @@ void gmAddMeleeCoin() {
                 coins += gmCountMeleeCoin(humans + 3, result->m_playersResultInfo[i].m_unk22C);
             }
         }
-        u32* figCoin = g_GameGlobal->getGlobalRecordFigCoinDatap();
-        u32* getFigCoin = g_GameGlobal->getGlobalRecordGetFigCoinDatap();
-        u32 cur = *figCoin;
-        *figCoin = (99999 - cur > coins) ? cur + coins : 99999;
-        cur = *getFigCoin;
-        *getFigCoin = (0xFFFFFFFF - cur > coins) ? cur + coins : 0xFFFFFFFF;
+        fn_80051440(coins);
     }
 }
 
