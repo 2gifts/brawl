@@ -198,40 +198,6 @@ void scSelStage::start() {
     memset(m_clearColor, 0, sizeof(m_clearColor));
 }
 
-s32 scSelStage::exit() {
-    u8 r, g, b, a;
-    if (m_task != NULL) {
-        m_task->exit();
-        m_task = NULL;
-    }
-    if (m_unk364 != NULL) {
-        m_unk364->exit();
-        m_unk364 = NULL;
-    }
-    if (m_archive != NULL) {
-        delete m_archive;
-        m_archive = NULL;
-    }
-    scResourceLoaderEx* loader = m_loader;
-    if (loader != NULL) {
-        delete loader;
-        m_loader = NULL;
-    }
-    g_gfApplication->unkD0.startKeepScreen();
-    if (m_mode == 0) {
-        a = m_clearColor[3];
-        b = m_clearColor[2];
-        g = m_clearColor[1];
-        r = m_clearColor[0];
-        gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
-        frameBuffer->m_clearColor.r = r;
-        frameBuffer->m_clearColor.g = g;
-        frameBuffer->m_clearColor.b = b;
-        frameBuffer->m_clearColor.a = a;
-    }
-    return 0;
-}
-
 // Runs the stage selection screen; when it decides, the choice is written to the data of the game and the scene ends.
 // HYPOTHESIS: the same accessor family as sq/sq_global.h.
 static inline gmSelStageData* sqGetSelStageData(GameGlobal* global) { return global->m_selStageData; }
@@ -269,7 +235,7 @@ s32 scSelStage::process() {
             stage = 0;
         }
         OSReport("Selected stage = %d\n", stage);
-        OSReport("Selected sub-stage = %d\n", reinterpret_cast<u8*>(m_task)[0x25C]);
+        OSReport("Selected sub-stage = %d\n", m_task->m_altButton);
         int next;
         if (m_task->m_selKind == 3) {
             next = 3;
@@ -283,9 +249,10 @@ s32 scSelStage::process() {
             } else {
                 id = 0;
             }
+            // BYTES: A direct halfword store avoids the read-modify-write MWCC emits for the m_stageKind bitfield.
             *reinterpret_cast<u16*>(reinterpret_cast<u8*>(data) + 0x22) = id;
             next = 1;
-            data->m_subStageKind = reinterpret_cast<u8*>(m_task)[0x25C];
+            data->m_subStageKind = m_task->m_altButton;
         }
         gfSceneManager* mgr = gfSceneManager::getInstance();
         mgr->unk1 = next;
@@ -314,8 +281,8 @@ muSelectStageTask* scSelStage::createTask(int load) {
     scSelStageParam param;
     nw4r::g3d::ScnGroup* group = NULL;
     int special;
-    u8* rule = reinterpret_cast<u8*>(g_GameGlobal->m_selCharData);
-    int kind = rule[4];
+    gmSelCharData* rule = g_GameGlobal->m_selCharData;
+    int kind = rule->m_selCharType;
     if (kind >= 12 && kind < 19) {
         special = 1;
     } else {
@@ -346,7 +313,7 @@ muSelectStageTask* scSelStage::createTask(int load) {
         param.m_unk40 = m_unk3A4;
         param.m_unk44 = &m_unk3A0;
         param.m_unk48 = 0x4B0;
-        param.m_unk4C = rule[6] != 0;
+        param.m_unk4C = static_cast<u8>(rule->_5[1]) != 0;
     }
     param.m_data1 = &m_unk3B0;
     param.m_data2 = m_unk3B8;
@@ -355,4 +322,38 @@ muSelectStageTask* scSelStage::createTask(int load) {
     param.m_unk20 = m_unk35C;
     param.m_padNo = m_padNo;
     return muSelectStageTask::create(reinterpret_cast<muSelectStageTask::Param*>(&param));
+}
+
+s32 scSelStage::exit() {
+    u8 r, g, b, a;
+    if (m_task != NULL) {
+        m_task->exit();
+        m_task = NULL;
+    }
+    if (m_unk364 != NULL) {
+        m_unk364->exit();
+        m_unk364 = NULL;
+    }
+    if (m_archive != NULL) {
+        delete m_archive;
+        m_archive = NULL;
+    }
+    scResourceLoaderEx* loader = m_loader;
+    if (loader != NULL) {
+        delete loader;
+        m_loader = NULL;
+    }
+    g_gfApplication->unkD0.startKeepScreen();
+    if (m_mode == 0) {
+        a = m_clearColor[3];
+        b = m_clearColor[2];
+        g = m_clearColor[1];
+        r = m_clearColor[0];
+        gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
+        frameBuffer->m_clearColor.r = r;
+        frameBuffer->m_clearColor.g = g;
+        frameBuffer->m_clearColor.b = b;
+        frameBuffer->m_clearColor.a = a;
+    }
+    return 0;
 }

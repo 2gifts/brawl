@@ -41,8 +41,6 @@ const void* hkFastMeshShape::getVtablehkFastMeshShape() {
 
 // The fast mesh has one subpart with 16-bit indices: the key is the triangle index.
 const hkShape* hkFastMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) const {
-    // TODO: clean up (the aligned local only switches copy propagation off: with it the base vtable stores stay).
-    int dummy __attribute__((aligned(16))) = 0;
     const hkVector4* v0;
     const hkVector4* v1;
     const hkMeshShapeSubpart& part = m_subparts[0];
@@ -51,7 +49,9 @@ const hkShape* hkFastMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) cons
     v0 = (const hkVector4*)(base + part.m_vertexStriding * indices[0]);
     v1 = (const hkVector4*)(base + part.m_vertexStriding * indices[1]);
     const hkVector4* v2 = (const hkVector4*)(base + part.m_vertexStriding * indices[2]);
-    hkTriangleShape* triangle = ::new (buffer) hkTriangleShape(m_radius);
+    // BYTES: The hkSimdReal reference preserves the base vtable stores in the inlined constructor.
+    const hkSimdReal& radius = m_radius;
+    hkTriangleShape* triangle = ::new (buffer) hkTriangleShape(radius);
     triangle->m_vertexA.setMul4(*v0, m_scaling);
     triangle->m_vertexB.setMul4(*v1, m_scaling);
     triangle->m_vertexC.setMul4(*v2, m_scaling);
