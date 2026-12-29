@@ -66,11 +66,9 @@ inline void __msl_error(const char* message) {
 }
 
 #ifdef MSL_VECTOR_LENGTH_ERROR_TEXT
-// BYTES: st_adventure2 has the text as local data between its gimmick names, so the unit passes its own string.
-static inline void __vector_length_error() {
-    fprintf(__files + 0xA0, MSL_VECTOR_LENGTH_ERROR_TEXT);
-    abort();
-}
+// BYTES: units whose text sits among their own data pass it in; through __msl_error so the argument is set up as in the
+// original.
+static inline void __vector_length_error() { __msl_error(MSL_VECTOR_LENGTH_ERROR_TEXT); }
 #else
 inline void __vector_length_error() { __msl_error("vector length error"); }
 #endif

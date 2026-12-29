@@ -125,7 +125,10 @@ static char s_grAdventureMoveAttackGroundName[] = "grAdventureMoveAttackGround";
 static char s_grAdventureMoveCircleAttackGroundName[] = "grAdventureMoveCircleAttackGround";
 static char s_grAdventureMotionAttackGroundName[] = "grAdventureMotionAttackGround";
 static char s_grAdventureBreakFloorName[] = "grAdventureBreakFloor";
-static char s_vectorLengthError[] = "vector length error";
+// HYPOTHESIS: the name. Stripped by the linker; its literal puts the std::vector error text between the gimmick names.
+const char* stVectorLengthErrorText() {
+    return "vector length error";
+}
 static char s_pathLocator[] = "path_locator";
 static char s_grGimmickForceScrollName[] = "grGimmickForceScroll";
 static char s_grGimmickForceScrollRibirthPosName[] = "grGimmickForceScrollRibirthPos";
@@ -150,7 +153,7 @@ static char s_emptyNodeName[] = ""; // BYTES: the original has the empty name in
 #pragma explicit_zero_data reset
 static char s_grAdventureFinalName[] = "grAdventureFinal";
 
-#define MSL_VECTOR_LENGTH_ERROR_TEXT s_vectorLengthError
+#define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
 #include <sora_adv_stage/msl_vector.h>
 
 // Forward declaration matching src/mo_adv_stage/st_adv_versus_item_drop.cpp
