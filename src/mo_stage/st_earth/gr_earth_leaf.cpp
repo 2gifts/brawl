@@ -351,18 +351,22 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
         pos->m_x = 0.0f;
         pos->m_y = 0.0f;
         pos->m_z = 0.0f;
-        rate = rate < 0.0f ? 0.0f : rate;
-        rate = rate > 1.0f ? 1.0f : rate;
+        if (rate < 0.0f) {
+            rate = 0.0f;
+        }
+        if (rate > 1.0f) {
+            rate = 1.0f;
+        }
         Vec3f end;
         Vec3f start;
         switch (m_type) {
-        case 1:
-            getNodePosition(&start, 0, "ashibaPelletCP1");
-            getNodePosition(&end, 0, "ashibaPelletCP2");
-            break;
         case 0:
             getNodePosition(&start, 0, "ashibaPelletLP1");
             getNodePosition(&end, 0, "ashibaPelletLP2");
+            break;
+        case 1:
+            getNodePosition(&start, 0, "ashibaPelletCP1");
+            getNodePosition(&end, 0, "ashibaPelletCP2");
             break;
         case 2:
             getNodePosition(&start, 0, "ashibaPelletRP1");
@@ -374,11 +378,11 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
         Vec3f dir;
         dir = end - start;
         float length = grEarthVecLength(&dir);
-        float distance = rate * length;
+        rate *= length;
         dir.normalize();
-        dir.m_x *= distance;
-        dir.m_y *= distance;
-        dir.m_z *= distance;
+        dir.m_x *= rate;
+        dir.m_y *= rate;
+        dir.m_z *= rate;
         Vec3f place = start + dir;
         pos->m_x = place.m_x;
         pos->m_y = place.m_y;

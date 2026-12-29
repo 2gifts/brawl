@@ -697,6 +697,14 @@ void muEventTask::pasteThumb(int pos, int mode) {
     }
 }
 
+static inline int getShownLevel(const muEventRecord& record) {
+    int level = getClearedLevel(&record);
+    if (level == 3) {
+        level = 3;
+    }
+    return level;
+}
+
 // Shows the best score of the level of the event under the cursor.
 static inline void showHighScore(muEventTask* task, int cursor, int mode, int level) {
     const muEventEntry* entry = &task->m_lists[mode].m_entries[cursor];
@@ -704,8 +712,8 @@ static inline void showHighScore(muEventTask* task, int cursor, int mode, int le
     bool hasScore;
     u32 score;
     if (level != 3) {
-        hasScore = task->m_records[mode][cursor].m_levels[level].m_cleared;
         score = task->m_records[mode][cursor].m_levels[level].m_score;
+        hasScore = task->m_records[mode][cursor].m_levels[level].m_cleared;
     } else {
         score = 0;
         hasScore = false;
@@ -726,7 +734,7 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
     panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(cursor->m_sceneModel));
     sprintf(index, "pos%02d", pos + 1);
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(panel, cursor->m_sceneModel, index);
-    muEventEntry* entry = &m_lists[mode].m_entries[pos];
+    const muEventEntry* entry = &m_lists[mode].m_entries[pos];
     int length = sprintf(name, "#%d ", pos + 1);
     int msgLength;
     const char* title = m_msg->getMsgData(entry->m_msgNo, &msgLength);
@@ -734,10 +742,7 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
     msgLength += length;
     m_msg->printData(0, name, msgLength);
     m_msg->printIndex(3, entry->m_descNo, NULL);
-    int level = getClearedLevel(&m_records[mode][pos]);
-    if (level == 3) {
-        level = 3;
-    }
+    int level = getShownLevel(m_records[mode][pos]);
     showHighScore(this, pos, mode, level);
     int stock;
     float frame;
