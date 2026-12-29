@@ -762,12 +762,17 @@ static inline int getHumanAverage(gmResultInfo* result) {
     int sum = 0;
     int humans = 0;
     for (int i = 0; i < 7; i++) {
+        int value = result->m_playersResultInfo[i].m_unk22C;
         if (result->m_playersResultInfo[i].m_state == 0) {
-            sum += result->m_playersResultInfo[i].m_unk22C;
+            sum += value;
             humans++;
         }
     }
-    return humans != 0 ? sum / humans : 0;
+    int average = 0;
+    if (humans != 0) {
+        average = sum / humans;
+    }
+    return average;
 }
 
 // Decides at random, from the server settings and the finished match, whether to upload it (map name
@@ -803,13 +808,13 @@ bool nteWatching::_judgeUpload(s32* winCount) {
         }
         if (stage < 32) {
             netReport("32 より小さいステージです\n");
-            if (!((u32)stageMask & bit)) {
+            if (!(reinterpret_cast<u32*>(&stageMask)[1] & bit)) {
                 netReport("Uploadしてはいけないステージでした\n");
                 return false;
             }
         } else {
             netReport("32 より大きいステージです\n");
-            if (!((u32)(stageMask >> 32) & bit)) {
+            if (!(reinterpret_cast<u32*>(&stageMask)[0] & bit)) {
                 netReport("Uploadしてはいけないステージでした\n");
                 return false;
             }
@@ -913,7 +918,7 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     for (int i = 0; i < 46; i++) {
         total += winCount[i];
     }
-    int average = total / 46;
+    int average = total / 35;
 
     int winner = 0x3E;
     gmResultInfo* winResult = g_GameGlobal->m_resultInfo;
@@ -993,12 +998,16 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     int hitSum = 0;
     int hitHumans = 0;
     for (int i = 0; i < 7; i++) {
+        int value = result->m_playersResultInfo[i].m_unk22C;
         if (result->m_playersResultInfo[i].m_state == 0) {
-            hitSum += result->m_playersResultInfo[i].m_unk22C;
+            hitSum += value;
             hitHumans++;
         }
     }
-    int hitAverage = hitHumans != 0 ? hitSum / hitHumans : 0;
+    int hitAverage = 0;
+    if (hitHumans != 0) {
+        hitAverage = hitSum / hitHumans;
+    }
     int hitRate = 0;
     if (hitAverage >= setting->m_rates.m_hitThreshold[0]) {
         hitRate = correct + 100;
