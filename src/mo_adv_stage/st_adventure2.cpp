@@ -1438,6 +1438,9 @@ inline void createGimmickCreateItem(stAdventure2* stage, grGimmickItem* data) {
 }
 
 inline void createGimmickChangeScene(stAdventure2* stage, grGimmickChangeSceneData* data) {
+    // MATCH-ONLY: the original pools -1000 and 10 (createPokeTrainerRebirthList) before 9192.
+    (void)-1000.0f;
+    (void)10.0f;
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x17), &data->m_trigger);
     trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerChangeScene(
         stage->m_fileData->getData(Data_Type_Scene, data->m_onAnmIndex, 0xFFFE), data, true));
@@ -2501,6 +2504,7 @@ void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container)
     Vec3f hitPos;
     Vec3f hitNormal;
     dir.set(0.0f, -1000.0f, 0.0f);
+    stDataContainer* sub;
     u32 nodeIdx = 0;
     getFighterStartPos(&pos, 0);
     for (u32 i = 0; i < getCollisionNum(); i++) {
@@ -2522,7 +2526,6 @@ void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container)
         }
     }
     if (container != NULL) {
-        stDataContainer* sub;
         while ((sub = container->searchContainer(s_gimmickMagics[55], nodeIdx++)) != NULL) {
             for (u32 i = 0; i < sub->getDataNum(); i++) {
                 grGimmickLockZone* zone = ((grGimmickLockZone*)(sub->getData(i)));
@@ -2549,7 +2552,7 @@ void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container)
     }
     m_pokeTrainerPointNum = points.size();
     m_pokeTrainerPointData = new (Heaps::StageInstance) Vec2f[m_pokeTrainerPointNum];
-    for (u8 i = 0; i < m_pokeTrainerPointNum; i++) {
+    for (u8 i = 0; i < (u32)m_pokeTrainerPointNum; i++) {
         points[i].m_y += 10.0f;
         m_pokeTrainerPointData[i] = points[i];
     }

@@ -861,10 +861,11 @@ void muEventTask::mainStepSelectEventInit(muEventTask* task) {
     task->setCurEventListPos(task->m_cursor, task->m_mode);
 }
 
-static inline void storeSetting(muEventTask* task) {
+static inline scSelEvent* storeSetting(muEventTask* task) {
     muEventSetting setting = task->getScEventSetting();
     scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
     scene->m_setting = setting;
+    return scene;
 }
 
 int muEventTask::mainStepSelectEventMain(muEventTask* task) {
@@ -997,53 +998,59 @@ int muEventTask::mainStepSelectLevelMain(muEventTask* task) {
 
 // The event is decided: the fighters of the event are set up in the scene (the ones that the event leaves open are picked at
 // random) and the music is faded out.
+// The fighters that a random kind is picked from.
+static u8 s_a[] = { 0x1D, 0x1F, 0x21 };
+static u8 s_b[] = { 0x0E, 0x0F };
+static u8 s_c[] = { 0x03, 0x04 };
+static inline int getEventColor(int kind, u8 costume) {
+    int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
+    if (selchk == 0x28) {
+        return 0;
+    }
+    return muMenu::getFighterColorFileNo(selchk, costume);
+}
 void muEventTask::mainStepDecidedInit(muEventTask* task) {
     bool noFighter = false;
     gfSequence* sequence = gfSceneManager::getInstance()->searchSequence("sqEvent");
     scEventFighters fighters;
     if (sequence != NULL) {
-        muEventSetting setting = task->getScEventSetting();
+        muEventSetting setting;
+        setting = task->getScEventSetting();
         static_cast<sqEvent*>(sequence)->checkEventSetting(setting.m_eventNo, setting.m_level, setting.m_playerCount, &fighters);
-        scEventFighter* fighter = fighters.m_fighters;
-        for (int i = 0; i < fighters.m_count; i++, fighter++) {
-            u8 kind = fighter->m_kind;
+        for (int i = 0; i < fighters.m_count; i++) {
+            int kind = fighters.m_fighters[i].m_kind;
             if (kind == 0x3E) {
                 continue;
             }
             switch (kind) {
             case 0x48:
-                kind = "\x1D\x1F\x21"[randi(3)];
+                kind = s_a[randi(3)];
                 break;
             case 0x4A:
-                kind = "\x0E\x0F"[randi(2)];
+                kind = s_b[randi(2)];
                 break;
             case 0x49:
-                kind = "\x03\x04"[randi(2)];
+                kind = s_c[randi(2)];
                 break;
             }
-            fighter->m_kind = kind;
-            u8 costume = fighter->m_costume;
-            int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
-            int color;
-            if (selchk == 0x28) {
-                color = 0;
-            } else {
-                color = muMenu::getFighterColorFileNo(selchk, costume);
-            }
-            scMemoryChange::requestPreloadCharacter(i, kind, color);
+            fighters.m_fighters[i].m_kind = kind;
+            u8 color = getEventColor(kind, fighters.m_fighters[i].m_costume);
+            scMemoryChange::requestPreloadCharacter(i, static_cast<u8>(kind), color);
         }
         if (fighters.m_fighters[0].m_kind == 0x3E) {
             noFighter = true;
         }
     }
     task->m_objects[0x10]->changeAnimN(1, 0x10, !noFighter, false);
-    muEventSetting setting2 = task->getScEventSetting();
-    scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
-    scene->m_setting = setting2;
+    scSelEvent* scene = storeSetting(task);
     if (&fighters != NULL) {
         scene->m_fighters = fighters;
     }
-    task->m_unk17E9 = !noFighter;
+    if (!noFighter) {
+        task->m_unk17E9 = true;
+    } else {
+        task->m_unk17E9 = false;
+    }
     task->m_wait = 2;
     if (task->m_unk17E9) {
         g_sndSystem->stopBGM(0);
