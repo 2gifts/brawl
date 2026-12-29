@@ -61,9 +61,15 @@ stActTriggerEnemyPop::stActTriggerEnemyPop(stActTriggerEnemyPopData* data, stTri
     g_stTriggerMng->addEnemyCreatePointerList((stTriggerEnemyCreator*)this);
 }
 
+// BYTES: a file-local inline keeps this string in the ordinary pool (a string written inside the member inline
+// becomes a weak object at the end of .data, which shifts everything after it).
+static inline void reportListFull() {
+    srReportLessRelease("createEnemy:  Enemy list is full.\n");
+}
+
 inline int stActTriggerEnemyPop::searchBlankSlot(stActTriggerEnemyPopData* data) {
     if (g_stEnemyIdManager != NULL && g_stEnemyIdManager->isFull()) {
-        srReportLessRelease("createEnemy:  Enemy list is full.\n");
+        reportListFull();
         return -1;
     }
     for (int i = 0; i < data->m_slotNum; i++) {
