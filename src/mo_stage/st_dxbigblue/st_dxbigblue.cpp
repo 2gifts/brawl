@@ -1,3 +1,4 @@
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
 #define MT_VEC3F_BIKE_UTILITY_OPERATORS // the stage uses the operators with the register order of the native Utility code
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_3d_scene.h>
@@ -553,9 +554,10 @@ void stDxBigBlue::updateBg(float deltaFrame) {
             Vec3f normal;
             if (!stRayCheck(&from, &dir, &hit, &normal, true, getCollision(0), false, 1) || normal.m_y <= 0.0f) {
                 if (unk218 == 0) {
-                    Vec3f a(0.0f, -m_posBgPrev.m_y, 0.0f);
-                    Vec3f b(data->unk6C, -m_posBg.m_y, 0.0f);
                     unk218 = 1;
+                    Vec3f b;
+                    Vec3f a(0.0f, -m_posBgPrev.m_y, 0.0f);
+                    b.set(data->unk6C, -m_posBg.m_y, 0.0f);
                     Vec3f d;
                     d = b - a;
                     d.normalize();
@@ -565,25 +567,23 @@ void stDxBigBlue::updateBg(float deltaFrame) {
                     d.m_z *= scale;
                     unk214 = d.m_y;
                 }
-                float v = unk214 - data->unk78 * deltaFrame;
+                unk214 -= data->unk78 * deltaFrame;
                 m_posBgPrev = m_posBg;
-                unk214 = v;
-                m_posBg.m_y = m_posBg.m_y - v * deltaFrame;
+                m_posBg.m_y -= unk214 * deltaFrame;
             } else {
                 if (unk218 == 1) {
-                    float y = m_posBg.m_y;
-                    float v = unk214 - data->unk78 * deltaFrame;
+                    unk214 -= data->unk78 * deltaFrame;
                     m_posBgPrev = m_posBg;
-                    unk214 = v;
-                    float newY = m_posBg.m_y - v * deltaFrame;
+                    float y = m_posBgPrev.m_y;
+                    float newY = m_posBg.m_y - unk214 * deltaFrame;
                     m_posBg.m_y = newY;
                     if (data->unk00 < hit.m_y + (newY - y)) {
                         unk218 = 0;
                         m_posBg.m_y = y + (data->unk00 - hit.m_y);
                     }
                 } else {
-                    float y = m_posBg.m_y;
                     m_posBgPrev = m_posBg;
+                    float y = m_posBgPrev.m_y;
                     float newY = m_posBg.m_y + (data->unk00 - hit.m_y);
                     m_posBg.m_y = newY;
                     if (newY - y > 20.0f) {

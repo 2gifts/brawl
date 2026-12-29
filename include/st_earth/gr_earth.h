@@ -63,10 +63,18 @@ extern "C" bool isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(Ground* gr
 // The length of a vector (the originals have it inline: the sum of the squares is turned into the length with the reciprocal
 // square root, and zero for a vector of nothing).
 static inline float grEarthVecLength(Vec3f* v) {
+#ifdef GR_EARTH_VEC_LENGTH_FABS_FRSP
+    // MATCH-ONLY: opt-in for a unit whose original keeps the frsp after fabs and adds z * z to the x-y sum.
+    float lengthSq = v->m_z * v->m_z + (v->m_x * v->m_x + v->m_y * v->m_y);
+    if ((float)__fabs(lengthSq) <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+#else
     float lengthSq = v->m_z * v->m_z + v->m_x * v->m_x + v->m_y * v->m_y;
     if (__fabsf(lengthSq) <= 1.17549435e-38f) {
         return 0.0f;
     }
+#endif
     return lengthSq * rsqrtf(lengthSq);
 }
 

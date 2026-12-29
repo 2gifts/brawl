@@ -1,3 +1,8 @@
+// Opt-in variants for getPosPellet (register order of the Vec3f subtract and add, and the inline vector length).
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define GR_EARTH_VEC_LENGTH_FABS_FRSP
 #include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
 #include <gr/gr_calc_world_callback.h>
@@ -357,39 +362,34 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
         if (rate > 1.0f) {
             rate = 1.0f;
         }
-        Vec3f end;
-        Vec3f start;
+        Vec3f nodes[2]; // the start and end nodes of the track
         switch (m_type) {
         case 0:
-            getNodePosition(&start, 0, "ashibaPelletLP1");
-            getNodePosition(&end, 0, "ashibaPelletLP2");
+            getNodePosition(&nodes[0], 0, "ashibaPelletLP1");
+            getNodePosition(&nodes[1], 0, "ashibaPelletLP2");
             break;
         case 1:
-            getNodePosition(&start, 0, "ashibaPelletCP1");
-            getNodePosition(&end, 0, "ashibaPelletCP2");
+            getNodePosition(&nodes[0], 0, "ashibaPelletCP1");
+            getNodePosition(&nodes[1], 0, "ashibaPelletCP2");
             break;
         case 2:
-            getNodePosition(&start, 0, "ashibaPelletRP1");
-            getNodePosition(&end, 0, "ashibaPelletRP2");
+            getNodePosition(&nodes[0], 0, "ashibaPelletRP1");
+            getNodePosition(&nodes[1], 0, "ashibaPelletRP2");
             break;
         default:
             return;
         }
         Vec3f dir;
-        dir = end - start;
-        float length = grEarthVecLength(&dir);
-        rate *= length;
+        dir = nodes[1] - nodes[0];
+        float dist = rate * grEarthVecLength(&dir);
         dir.normalize();
-        dir.m_x *= rate;
-        dir.m_y *= rate;
-        dir.m_z *= rate;
-        Vec3f place = start + dir;
-        pos->m_x = place.m_x;
-        pos->m_y = place.m_y;
-        pos->m_z = place.m_z;
-        pos->m_x = place.m_x + m_posOffsetWork->m_x;
-        pos->m_y = place.m_y + m_posOffsetWork->m_y;
-        pos->m_z = (place.m_z + m_posOffsetWork->m_z) - 10.0f;
+        dir.m_x *= dist;
+        dir.m_y *= dist;
+        dir.m_z *= dist;
+        *pos = nodes[0] + dir;
+        pos->m_x = pos->m_x + m_posOffsetWork->m_x;
+        pos->m_y = pos->m_y + m_posOffsetWork->m_y;
+        pos->m_z = (pos->m_z + m_posOffsetWork->m_z) - 10.0f;
     }
 }
 
