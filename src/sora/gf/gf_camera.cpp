@@ -1,3 +1,5 @@
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS 3
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_UNARY_MINUS
@@ -64,15 +66,47 @@ static inline float cameraVectorLength(const Vec3f& v) {
 }
 
 // The transform mask names the supplied inputs. Derive the missing camera basis and angles.
+static inline float cameraDivide(float a, float c) { return a / c; }
+static inline void gfCameraForward(Matrix& rotation, const Vec3f& rot, Vec3f* out) {
+    Vec3f forward(0.0f, 0.0f, -1.0f);
+    rotation.setRotateY(rot.m_y);
+    fn_8003EA9C(&rotation, rot.m_x);
+    rotation.mulVec(&forward, out);
+}
+static inline void gfCameraRight(Matrix& rotation, const Vec3f& rot, float roll, Vec3f* out) {
+    Vec3f right(1.0f, 0.0f, 0.0f);
+    rotation.setRotateY(rot.m_y);
+    fn_8003EA9C(&rotation, rot.m_x);
+    fn_8003EBF4(&rotation, -roll);
+    rotation.mulVec(&right, out);
+}
+static inline float gfCameraRoll(Matrix& rotation, const Vec3f& rot, const Vec3f* up) {
+    Vec3f right(1.0f, 0.0f, 0.0f);
+    rotation.setRotateX(-rot.m_x);
+    rotation.rotY(-rot.m_y);
+    rotation.mulVec(up, &right);
+    float x = right.m_x;
+    float y = right.m_y;
+    return atan2(y, x);
+}
 void gfCamera::calc() {
-    int flags = m_transformFlag.m_mask;
+    float tangentY;
+    float scale;
+    float roll0;
+    float pitch;
+    float yaw;
+    float angleX;
+    float fov;
+    float roll;
+    int flags;
+    float halfFov;
+    float tangentX;
+    Matrix view(true);
+    flags = m_transformFlag.m_mask;
     if (!(flags & 4)) {
         if (flags & 0x20) {
-            Vec3f forward(0.0f, 0.0f, -1.0f);
             Matrix rotation(true);
-            rotation.setRotateY(m_rot.m_y);
-            fn_8003EA9C(&rotation, m_rot.m_x);
-            rotation.mulVec(&forward, &m_direction);
+            gfCameraForward(rotation, m_rot, &m_direction);
             flags |= 4;
         } else if ((flags & 2) && (flags & 1)) {
             m_direction = m_targetPos - m_centerPos;
@@ -95,11 +129,13 @@ void gfCamera::calc() {
         flags |= 0x80;
     }
     if (!(flags & 0x20)) {
-        float value = m_direction.m_y / cameraVectorLength(m_direction);
+        float value = cameraDivide(m_direction.m_y, cameraVectorLength(m_direction));
         if (value > 1.0f) value = 1.0f;
         if (value < -1.0f) value = -1.0f;
         m_rot.m_x = asin(value);
-        m_rot.m_y = atan2(-m_direction.m_x, -m_direction.m_z);
+        float z = -m_direction.m_z;
+        float x = -m_direction.m_x;
+        m_rot.m_y = atan2(x, z);
         flags |= 0x20;
     }
     if (!(flags & 0x10)) {
@@ -109,13 +145,9 @@ void gfCamera::calc() {
             m_0x90.m_z = m_direction.m_x * m_up.m_y - m_direction.m_y * m_up.m_x;
             m_0x90.normalize();
         } else if (flags & 0x40) {
-            float roll0 = m_rot.m_z;
-            Vec3f right(1.0f, 0.0f, 0.0f);
+            roll0 = m_rot.m_z;
             Matrix rotation(true);
-            rotation.setRotateY(m_rot.m_y);
-            fn_8003EA9C(&rotation, m_rot.m_x);
-            fn_8003EBF4(&rotation, -roll0);
-            rotation.mulVec(&right, &m_0x90);
+            gfCameraRight(rotation, m_rot, roll0, &m_0x90);
             m_0x90.normalize();
         }
         flags |= 0x10;
@@ -127,27 +159,25 @@ void gfCamera::calc() {
         flags |= 8;
     }
     if (!(flags & 0x40)) {
-        Vec3f right(1.0f, 0.0f, 0.0f);
         Matrix rotation(true);
-        rotation.setRotateX(-m_rot.m_x);
-        rotation.rotY(-m_rot.m_y);
-        rotation.mulVec(&m_0x90, &right);
-        m_rot.m_z = -float(atan2(right.m_y, right.m_x));
+        m_rot.m_z = -gfCameraRoll(rotation, m_rot, &m_0x90);
     }
     // FSelect retains the native saturation, including unordered inputs.
-    float scale = m_fovScale;
-    float fov = unkD0;
+    fov = unkD0;
     fov = nw4r::math::FSelect(fov - 0.01f, fov, 0.01f);
+    fov = nw4r::math::FSelect(fov - 3.1315928f, 3.1315928f, fov);
+    scale = m_fovScale;
     scale = nw4r::math::FSelect(scale - 0.01f, scale, 0.01f);
-    unkD0 = nw4r::math::FSelect(fov - 3.1315928f, 3.1315928f, fov);
-    m_fovScale = nw4r::math::FSelect(scale - 10.0f, 10.0f, scale);
-    m_fovY = float(atan(float(tan(unkD0 * 0.5f)) / m_fovScale)) * 2.0f;
+    scale = nw4r::math::FSelect(scale - 10.0f, 10.0f, scale);
+    unkD0 = fov;
+    m_fovScale = scale;
+    float ang = atan(float(tan(unkD0 * 0.5f)) / m_fovScale);
+    m_fovY = ang * 2.0f;
     Vec3f translation = -m_centerPos;
-    if (unkFC == 0) { Vec3f offset = m_0x9C * -1.0f; Vec3fAdd(&translation, &translation, &offset); }
-    float pitch = m_rot.m_x + m_rotationOffset.m_x;
-    float yaw = m_rot.m_y + m_rotationOffset.m_y;
-    float roll = m_rot.m_z;
-    Matrix view(true);
+    if (unkFC == 0) { Vec3fAdd(&translation, &translation, &(m_0x9C * -1.0f)); }
+    pitch = m_rot.m_x + m_rotationOffset.m_x;
+    yaw = m_rot.m_y + m_rotationOffset.m_y;
+    roll = m_rot.m_z;
     if (unkFC == 1) view.setTrans(m_0x9C.m_x, m_0x9C.m_y, m_0x9C.m_z);
     else view.setIdentity();
     fn_8003EBF4(&view, roll);
@@ -156,10 +186,10 @@ void gfCamera::calc() {
     fn_8003F074(&view, translation.m_x, translation.m_y, translation.m_z);
     *reinterpret_cast<Matrix*>(m_view) = view;
     view.inverse(reinterpret_cast<Matrix*>(m_inverseView));
-    float halfFov = m_fovY * 0.5f;
-    float tangentY = tan(halfFov);
-    float tangentX = tangentY * m_aspect;
-    float angleX = atan(tangentX);
+    halfFov = m_fovY * 0.5f;
+    tangentY = tan(halfFov);
+    tangentX = tangentY * m_aspect;
+    angleX = atan(tangentX);
     m_tanHalfFovY = tangentY; m_tanHalfFovX = tangentX;
     m_secHalfFovX = 1.0f / float(cos(angleX));
     m_secHalfFovY = 1.0f / float(cos(halfFov));
