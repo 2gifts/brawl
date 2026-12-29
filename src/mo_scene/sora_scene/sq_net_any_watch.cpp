@@ -177,8 +177,9 @@ void sqNetAnyWatch::setNext() {
                 bool isWin = false;
                 gmResultInfo* result = sqGetResultInfo(g_GameGlobal);
                 gmIncAnybodyWatchCount();
-                bool isTeams = lbl_1_bss_1B90->m_unk628 != 0;
-                if (lbl_1_bss_1B90->m_betCoin != 0) {
+                int coin = lbl_1_bss_1B90->m_betCoin;
+                bool isTeams = lbl_1_bss_1B90->m_unk628 ? true : false;
+                if (coin) {
                     if (isTeams == true) {
                         if (result->m_teamResultInfo[lbl_1_bss_1B90->m_betTeam].m_rank == 0) {
                             isWin = true;

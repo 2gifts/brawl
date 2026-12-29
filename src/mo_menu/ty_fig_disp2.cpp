@@ -1009,10 +1009,7 @@ void tyFigDisp2Task::createModel() {
     };
     for (i = 0; i < 14; i++) {
         const lbl_2_rodata_2A8_t* model = &models[i];
-        count = 1;
-        if (model->m_first < model->m_end) {
-            count = model->m_end - model->m_first;
-        }
+        count = model->m_first < model->m_end ? model->m_end - model->m_first : 1;
         name = model->m_name;
         int first = model->m_first;
         for (j = 0; j < count; j++) {
