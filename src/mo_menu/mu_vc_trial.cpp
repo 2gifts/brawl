@@ -276,13 +276,16 @@ void muVCTrialTask::dispInfo() {
 }
 
 // The titles of the first two consoles are played on a Wii Remote.
-static inline bool usesWiiRemote(int console) {
-    switch (console) {
-    case muVCTrialTask::Console_NES:
-    case muVCTrialTask::Console_SNES:
-        return true;
+static inline int usesWiiRemote(int console) {
+    int remote = 0;
+    if (console == muVCTrialTask::Console_NES || console == muVCTrialTask::Console_SNES) {
+        remote = 1;
     }
-    return false;
+    return remote != 0;
+}
+
+static inline void changeClr(MuObject* object, int no) {
+    object->changeClrAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
 }
 
 void muVCTrialTask::setPage(int cursor, int page) {
@@ -291,11 +294,11 @@ void muVCTrialTask::setPage(int cursor, int page) {
         if (m_page >= 0) {
             if (page < m_page) {
                 MuObject* info = m_info.get();
-                info->changeClrAnimNIf(getAnimName(info, 1).m_str);
+                changeClr(info, 1);
                 m_pageAnim = 1;
             } else if (page > m_page) {
                 MuObject* info = m_info.get();
-                info->changeClrAnimNIf(getAnimName(info, 2).m_str);
+                changeClr(info, 2);
                 m_pageAnim = 2;
             }
             int count = m_numTitles - page * NumPanels;
@@ -334,7 +337,11 @@ void muVCTrialTask::setPage(int cursor, int page) {
         arrows |= 2;
     }
     if (!m_info->isClrAnimFinished()) {
-        arrows |= m_pageAnim == 1 ? 1 : 2;
+        int arrow = 2;
+        if (m_pageAnim == 1) {
+            arrow = 1;
+        }
+        arrows |= arrow;
     }
     m_info->setFrameVisible(arrows);
 

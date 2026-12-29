@@ -2491,6 +2491,9 @@ void BaseItem::processFixCamera() {
 
 // Items that end up outside the dead area (or too high, or far away in the "Free" mode) are lost; the mode comes from the
 // item manager (the field at +0x50) and the item parameters.
+static inline float itemFAbs(float v) {
+    return __fabs(v);
+}
 void BaseItem::processGameProc() {
     m_customizer->onProcessGameProc(this);
     if (soSlow::getInstance()->isEstimate() == 1 && moduleAccesser.getStatusModule().getStatusKind() != 0 &&
@@ -2532,8 +2535,8 @@ void BaseItem::processGameProc() {
         }
         if (*reinterpret_cast<int*>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x50) == 2) {
             Vec3f far = m_postureModule.getPos();
-            if (static_cast<float>(__fabs(far.m_x)) > 4096.0f || static_cast<float>(__fabs(far.m_y)) > 4096.0f ||
-                static_cast<float>(__fabs(far.m_z)) > 4096.0f) {
+            if (itemFAbs(far.m_x) > 4096.0f || itemFAbs(far.m_y) > 4096.0f ||
+                itemFAbs(far.m_z) > 4096.0f) {
                 m_statusModule.changeStatusRequest(6, &moduleAccesser);
             }
         }
