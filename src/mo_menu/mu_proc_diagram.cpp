@@ -586,6 +586,13 @@ void muProcDiagramPageBase::main() { }
 
 const u8 muProcDiagram::sPadTypeFrame[4] = { 0, 2, 3, 1 };
 
+void muProcDiagram::exit() {
+    m_msg->detachMuObject(m_objs[Obj_Bar]);
+    delete m_msg;
+    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objs[Obj_Panel]->m_sceneModel));
+    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Bar]));
+}
+
 void muProcDiagram::setPanelState(int state) {
     if (state == m_panelState) {
         return;
@@ -746,6 +753,11 @@ void muProcDiagram::movePageMain() {
     }
 }
 
+// BYTES: a separate table of the four page titles precedes the title and name pairs.
+#pragma force_active on
+extern const u32 sPageTitles[] = { 0x52, 0x53, 0x54, 0x55 };
+#pragma force_active reset
+
 const muProcDiagram::PageMsg muProcDiagram::sPageMsg[Page_Num] = {
     { 0x52, 0x56 },
     { 0x53, 0x57 },
@@ -755,11 +767,9 @@ const muProcDiagram::PageMsg muProcDiagram::sPageMsg[Page_Num] = {
 
 void muProcDiagramPageBase::post(int side) { }
 
-void muProcDiagram::exit() {
-    m_msg->detachMuObject(m_objs[Obj_Bar]);
-    delete m_msg;
-    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objs[Obj_Panel]->m_sceneModel));
-    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Bar]));
-}
-
 void muProcDiagram::playSE_CursorMove() { }
+
+// BYTES: the last read-only word is retained without a reference.
+#pragma force_active on
+extern const u32 lbl_2_rodata_E40 = 3;
+#pragma force_active reset

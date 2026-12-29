@@ -8,6 +8,7 @@
 #include <gf/gf_task.h>
 #include <mt/mt_vector.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
+#include <nw4r/g3d/g3d_scnobjcallback.h>
 #ifdef GR_UNIT_CLASS_FIRST
 class soGroundModule;
 class grCollisionLineWork;
@@ -24,12 +25,12 @@ class efEffect;
 class gfArchive;
 class gfModelAnimation;
 namespace nw4r { namespace g3d { class ScnGroup; class ResFile; } }
-class ecScnObjCallback {
+class ecScnObjCallback : public nw4r::g3d::IScnObjCallback {
 public:
     // Takes over obj's scene callback slot and turns its callbacks off (the same steps as the destructor).
     ecScnObjCallback(nw4r::g3d::ScnObj* obj);
     virtual ~ecScnObjCallback();
-    // HYPOTHESIS: parameter type from boolean condition check in SetCallbackCondition.
+    virtual void ExecCallback_CALC_VIEW(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* obj, u32 param, void* info);
     void SetCallbackCondition(bool);
 
     nw4r::g3d::ScnObj* unk4;

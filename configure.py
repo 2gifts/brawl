@@ -1563,7 +1563,7 @@ config.libs = [
             Object(Matching, "sora/cm/cm_controller_photo.cpp"),
             Object(NonMatching, "sora/cm/cm_controller_fig_disp1.cpp"),
             Object(Matching, "sora/gm/gm_unk_800568C8.cpp"),
-            Object(NonMatching, "sora/ec/ec_unk_80061514.cpp"),
+            Object(Matching, "sora/ec/ec_unk_80061514.cpp"),
         ],
     },
     # HAVOK-BEGIN
@@ -7085,7 +7085,7 @@ config.libs = [
             Object(Matching, "mo_menu/mu_proc_special.cpp"),
             Object(Matching, "mo_menu/mu_proc_stadium.cpp"),
             Object(Matching, "mo_menu/mu_proc_sound_test.cpp"),
-            Object(NonMatching, "mo_menu/mu_proc_diagram.cpp"),
+            Object(Matching, "mo_menu/mu_proc_diagram.cpp"),
             Object(NonMatching, "mo_menu/mu_proc_diagram_1p.cpp"),
             Object(NonMatching, "mo_menu/mu_proc_diagram_2p.cpp"),
             Object(Matching, "mo_menu/mu_proc_diagram_3p.cpp"),
