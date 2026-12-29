@@ -3,6 +3,15 @@
 #include <st_pirates/gr_pirates_lion_king.h>
 #include <st_pirates/gr_pirates_util.h>
 
+grPiratesLionKing* grPiratesLionKing::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesLionKing* ground = new (Heaps::StageInstance) grPiratesLionKing(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesLionKing::grPiratesLionKing(const char* taskName) : grPirates(taskName) {
     unk160 = 0;
     unk161 = 0;
@@ -22,15 +31,6 @@ grPiratesLionKing::grPiratesLionKing(const char* taskName) : grPirates(taskName)
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 8;
-}
-
-grPiratesLionKing* grPiratesLionKing::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesLionKing* ground = new (Heaps::StageInstance) grPiratesLionKing(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesLionKing::~grPiratesLionKing() { }
