@@ -521,6 +521,15 @@ closeFile:
     return result;
 }
 
+// stripped by the linker
+// HYPOTHESIS: an earlier function used these messages; the data layout of the unit puts them here.
+void gfFileIOStrippedReadMessages() {
+    OSReport("NAND seek error:%d(%s)\n");
+    OSReport("NAND Open Failed: (%d)");
+    OSReport("gfNANDSeek() ret=%d\n");
+    OSReport("> Return Status:%d\n");
+}
+
 int gfFileIO::createDirNAND(gfFileIORequest* request) {
     gfFileIOLock lock(&lbl_80494910.m_mutex);
     char path[0x80];
@@ -1458,7 +1467,7 @@ extern "C" s32 fn_800207FC(u8* arg0) {
             retry = 0;
             if ((u32)(status + 3) <= 1) {
                 OSSleepTicks((u64)((*(u32*)0x800000F8 >> 2) / 1000) << 4);
-                retry = 1;
+                retry = true;
             } else if (status != -0xC) {
                 gfFileIO::gfNandErrorCheck(status, 0);
             }
@@ -2788,10 +2797,10 @@ struct Lock {
 
 // TODO: clean up, give variables real names
 inline int retryNAND(int status) {
-    int retry = 0;
+    bool retry = false;
     if ((u32)(status + 3) <= 1) {
         OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 16);
-        retry = 1;
+        retry = true;
     } else if (status != -12) {
         gfFileIO::gfNandErrorCheck(status, 0);
     }
@@ -3148,19 +3157,19 @@ static inline bool nandNeedsRetry(s32 ret) {
 // HYPOTHESIS: writes a file to the NAND, creating it first when it does not open.
 // Writes request->m_dest (m_readLen bytes) to the NAND file named by the request, creating it when it does not exist.
 #pragma push
-#pragma opt_lifetimes off
 int gfFileIO::writeNANDFile(gfFileIORequest* request) {
-    char* base = lbl_80420FC0;
-    gfFileIOLock lock(&lbl_80494910.m_mutex);
-    char path[0x80];
-    char home[0x80];
-    NANDFileInfo info;
-    void* buffer;
     int offset;
+    NANDFileInfo info;
+    s32 created;
+    char path[0x80];
     s32 result;
     char* filepath;
+    char home[0x80];
+    s32 ret;
+    u8 isOpen;
     int length;
-    bool isOpen;
+    void* buffer;
+    gfFileIOLock lock(&lbl_80494910.m_mutex);
     filepath = request->m_pFilepath;
     isOpen = false;
     length = request->m_readLen;
@@ -3177,24 +3186,22 @@ int gfFileIO::writeNANDFile(gfFileIORequest* request) {
         strcat(path, filepath);
     }
 
-    s32 ret;
     do {
         ret = NANDOpen(path, &info, 2);
     } while (nandNeedsRetry(ret));
     if (ret != NAND_RESULT_OK) {
-        s32 created;
         do {
             created = NANDCreate(path, 0x34, 0);
         } while (nandNeedsRetry(created));
         if (created != NAND_RESULT_OK) {
-            OSReport(base + 0x2D0, created);
+            OSReport("NAND Open Failed: (%d)", created);
             goto end;
         }
         do {
             ret = NANDOpen(path, &info, 2);
         } while (nandNeedsRetry(ret));
         if (ret != NAND_RESULT_OK) {
-            OSReport(base + 0x2D0, ret);
+            OSReport("NAND Open Failed: (%d)", ret);
             goto end;
         }
     }
@@ -3204,7 +3211,7 @@ int gfFileIO::writeNANDFile(gfFileIORequest* request) {
             ret = NANDSeek(&info, offset, NAND_SEEK_BEG);
         } while (nandNeedsRetry(ret));
         if (ret < 0) {
-            OSReport(base + 0x2E8, ret);
+            OSReport("gfNANDSeek() ret=%d\n", ret);
             gfFileIO::gfNandErrorCheck(ret, 1);
         }
     }
@@ -3216,13 +3223,11 @@ int gfFileIO::writeNANDFile(gfFileIORequest* request) {
         } while (nandNeedsRetry(result));
     }
     if (static_cast<u32>(result) >= request->m_readLen) {
-        char** messages = reinterpret_cast<char**>(base + 0x1D8);
-        OSReport(messages[4], &lbl_8059C584, filepath, length, buffer);
+        OSReport(lbl_80421198[4], &lbl_8059C584, filepath, length, buffer);
         result = 0;
     } else {
-        char** messages = reinterpret_cast<char**>(base + 0x1D8);
-        OSReport(messages[7], &lbl_8059C584, filepath);
-        OSReport(base + 0x300, ret);
+        OSReport(lbl_80421198[7], &lbl_8059C584, filepath);
+        OSReport("> Return Status:%d\n", ret);
         result = 3;
         request->m_readLen = length;
     }
@@ -3230,8 +3235,7 @@ end:
     if (isOpen) {
         while (nandNeedsRetry(NANDClose(&info))) { }
     } else {
-        char** messages = reinterpret_cast<char**>(base + 0x1D8);
-        OSReport(messages[5], &lbl_8059C584, filepath);
+        OSReport(lbl_80421198[5], &lbl_8059C584, filepath);
     }
     return result;
 }
