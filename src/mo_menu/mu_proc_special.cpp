@@ -68,17 +68,14 @@ muProcSpecial::muProcSpecial(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* ms
 
 // TODO(match): 96.77%; only the scheduling of the first instructions differs (the original compares `from` after the
 // stores to the first two fields, we hoist the compare).
+#pragma push
+#pragma opt_propagation off
 void muProcSpecial::init(nw4r::g3d::ScnGroup* group, int from) {
-    m_cursor = 0;
     m_group = group;
-    m_settings[0] = 0;
-    m_settings[1] = 0;
-    m_settings[2] = 0;
-    m_settings[3] = 0;
-    m_settings[4] = 0;
-    m_settings[5] = 0;
-    m_settings[6] = 0;
-    m_settings[7] = 0;
+    m_cursor = 0;
+    for (int i = 0; i < SettingCount; i++) {
+        m_settings[i] = 0;
+    }
     m_unk690 = 0;
     if (static_cast<u32>(from) != 1) {
         // Back from the match: the settings of the last one
@@ -137,6 +134,8 @@ void muProcSpecial::init(nw4r::g3d::ScnGroup* group, int from) {
     printRuleMsg();
     printHelp(this);
 }
+
+#pragma pop
 
 int muProcSpecial::proc() {
     switch (m_unk664) {

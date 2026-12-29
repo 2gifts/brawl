@@ -3556,6 +3556,11 @@ stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) {
     return param != NULL ? *param : defaultParam;
 }
 
+// BYTES: the table is read through this reference, so the search loop reloads the member instead of hoisting it.
+static inline u8 dropItemGroupAt(stVersusDropItemParamCommon** const& items, u32 i) {
+    return items[i]->unk0;
+}
+
 stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
     stVersusDropItemParamCommon defaultParam;
     if (m_versusDropItems == NULL) {
@@ -3564,9 +3569,10 @@ stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
     if (m_advStageParam == NULL) {
         return defaultParam;
     }
-    u8 group = m_advStageParam->m_versusDropItemGroup[GmGetAdventureGameLevel()];
+    stAdventure2StageParam* stageParam = m_advStageParam;
+    u8 group = stageParam->m_versusDropItemGroup[GmGetAdventureGameLevel()];
     for (u32 i = 0; i < m_versusDropItemCount; i++) {
-        if (group == m_versusDropItems[i]->unk0) {
+        if (group == dropItemGroupAt(m_versusDropItems, i)) {
             stVersusDropItemParamCommon param;
             param = *m_versusDropItems[i];
             // HYPOTHESIS: unk1 marks the default parameters (the constructor sets it), so a found record clears it.
