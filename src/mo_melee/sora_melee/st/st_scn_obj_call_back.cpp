@@ -1,3 +1,4 @@
+#define NW4R_G3D_FOG_TYPE_NEARFAR_SETTERS
 #include <memory.h>
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <nw4r/g3d/g3d_scnroot.h>
@@ -150,9 +151,12 @@ void stScnObjCallBack::addFog(const stFogParamSet* fogs) {
 void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* obj, u32 param, void* arg) {
     if (obj != NULL && timing == nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
         stScnRootLightView* root = reinterpret_cast<stScnRootLightView*>(obj);
+        nw4r::g3d::LightObj* light;
+        nw4r::g3d::ScnRoot* scnRoot = static_cast<nw4r::g3d::ScnRoot*>(obj);
         u32 lightObjNum = root->m_lightObjNum;
         GXColor* ambColor = root->m_ambColors;
-        for (u32 i = 0; i < m_ambLightNum; i++, ambColor++) {
+        u32 i;
+        for (i = 0; i < m_ambLightNum; i++, ambColor++) {
             if (i < lightObjNum) {
                 if (m_ambLights[i].m_flags & 1) {
                     ambColor->r = m_ambLights[i].m_color[0];
@@ -163,8 +167,8 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                 m_ambLights[i].m_flags = 0;
             }
         }
-        nw4r::g3d::LightObj* light = root->m_lightObjs;
-        for (u32 i = 0; i < m_difLightNum; i++, light++) {
+        light = root->m_lightObjs;
+        for (i = 0; i < m_difLightNum; i++, light++) {
             if (i < lightObjNum) {
                 if (m_difLights[i].m_flags & 1) {
                     GXColor color = { (u8)m_difLights[i].m_color[0], (u8)m_difLights[i].m_color[1], (u8)m_difLights[i].m_color[2],
@@ -180,31 +184,24 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                 m_difLights[i].m_flags = 0;
             }
         }
-        nw4r::g3d::ScnRoot* scnRoot = reinterpret_cast<nw4r::g3d::ScnRoot*>(obj);
-        for (u32 i = 0; i < m_fogNum; i++) {
-            nw4r::g3d::FogData* fog = scnRoot->GetFog(m_fogs[i].m_fogIndex).ptr();
-            if ((m_fogs[i].m_flags & 1) && fog != NULL) {
-                fog->type = static_cast<GXFogType>(m_fogs[i].m_type);
+        for (i = 0; i < m_fogNum; i++) {
+            nw4r::g3d::Fog fog = scnRoot->GetFog(m_fogs[i].m_fogIndex);
+            if (m_fogs[i].m_flags & 1) {
+                fog.SetFogType(static_cast<GXFogType>(m_fogs[i].m_type));
             }
             if (m_fogs[i].m_flags & 2) {
                 if (m_fogs[i].m_start >= m_fogs[i].m_end) {
                     m_fogs[i].m_start = m_fogs[i].m_end - 1.0f;
                 }
-                if (fog != NULL) {
-                    fog->startz = m_fogs[i].m_start;
-                    fog->endz = m_fogs[i].m_end;
-                }
+                fog.SetZ(m_fogs[i].m_start, m_fogs[i].m_end);
             }
-            if ((m_fogs[i].m_flags & 4) && fog != NULL) {
-                fog->nearz = m_fogs[i].unk14;
-                fog->farz = m_fogs[i].unk18;
+            if (m_fogs[i].m_flags & 4) {
+                fog.SetNearFar(m_fogs[i].unk14, m_fogs[i].unk18);
             }
             if (m_fogs[i].m_flags & 8) {
                 GXColor color = { (u8)m_fogs[i].m_color.m_r, (u8)m_fogs[i].m_color.m_g, (u8)m_fogs[i].m_color.m_b,
                                   (u8)m_fogs[i].m_color.m_a };
-                if (fog != NULL) {
-                    fog->color = color;
-                }
+                fog.SetFogColor(color);
             }
         }
     }
