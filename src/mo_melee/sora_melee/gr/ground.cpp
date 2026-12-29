@@ -128,6 +128,9 @@ extern "C" grCollisionJoint* fn_80110C78(grCollision* collision, Ground* ground,
 // HYPOTHESIS: stShadow::addGroundInfo (unnamed in st_shadow.cpp), the counterpart of fn_27_228FD8.
 extern "C" void fn_27_228C74(stShadow* shadow, Ground* ground);
 
+stGameFrame g_stGameFrame = { 1.0f };
+bool g_stIsJustGameFrame = true;
+
 Ground::Ground(const char* taskName) : gfTask(taskName, Category_Ground, 3, 2, true),
     m_resFile(),
     m_sceneModels(NULL),
@@ -253,9 +256,14 @@ void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::
     }
 }
 
+// MATCH-ONLY (stripped by the linker): the original pools ".brres" before the model name prefixes.
+const char* groundResFileExtension() {
+    return ".brres";
+}
+
 // Adds a scene model to the layer, or when none is given, to the layer its model name prefix selects.
 void Ground::addSceneRoot(nw4r::g3d::ScnMdl* scnMdl, int lt) {
-    nw4r::g3d::ResMdlData* mdl = scnMdl->m_resMdl.ptr();
+    nw4r::g3d::ResMdlData* mdl = scnMdl->GetResMdl().ptr();
     if (mdl == NULL) {
         return;
     }

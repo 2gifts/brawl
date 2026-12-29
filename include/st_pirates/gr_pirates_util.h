@@ -117,6 +117,12 @@ static inline void piratesJointDisable(grCollisionJoint* joint) {
     joint->m_0x54_6 = joint->m_0x54_4 = joint->m_0x54_7 = false;
 }
 
+// The joint's node index as a value: an inline getter call is evaluated before the virtual getNodeIndex on the other side of
+// the comparison, which is the load order of the original.
+static inline u16 piratesJointNodeIndex(const grCollisionJoint* joint) {
+    return joint->m_nodeIndex;
+}
+
 // A random number between two values of the stage data (the random number is taken first, then the upper value, then the lower).
 #define PIRATES_RANDF_RANGE(result, hiExpr, loExpr) \
     {                                               \

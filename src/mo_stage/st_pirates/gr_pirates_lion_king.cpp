@@ -84,7 +84,6 @@ void grPiratesLionKing::updateJoint(float deltaFrame) {
             break;
         }
     } else {
-        u16 nodeIndex;
         grCollision* collision;
         u32 i;
         u32 jointLen;
@@ -97,12 +96,10 @@ void grPiratesLionKing::updateJoint(float deltaFrame) {
                     break;
                 }
                 if (joint->m_ground == this && joint->_0x4E == 0) {
-                    nodeIndex = joint->m_nodeIndex;
-                    if (nodeIndex == getNodeIndex(0, "B_RED_SHIP")) {
+                    if (piratesJointNodeIndex(joint) == getNodeIndex(0, "B_RED_SHIP")) {
                         unk178 = joint;
                     } else {
-                        nodeIndex = joint->m_nodeIndex;
-                        if (nodeIndex == getNodeIndex(0, "RedRotateN")) {
+                        if (piratesJointNodeIndex(joint) == getNodeIndex(0, "RedRotateN")) {
                             unk17C = joint;
                             joint->m_0x56_7 = true;
                         }
