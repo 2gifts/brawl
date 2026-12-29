@@ -323,7 +323,8 @@ public:
     void requestCreateMiiTex() __attribute__((never_inline));
     void flushMyProfile();
     int makeIconList(IconEntry* list, int max, u8* data, u32 dataSize);
-    void pasteIconListTex(int objNo, const IconEntry* icon);
+    // The picture is an IconEntry; the unit that defines this takes it as const void*.
+    void pasteIconListTex(int objNo, const void* icon);
     void setMyIconList(const void* icon);
     void getMyName(char* dst);
     void setMyName(const char* src);
