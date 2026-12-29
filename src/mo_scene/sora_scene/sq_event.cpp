@@ -361,13 +361,19 @@ extern "C" void fn_1_32C3C(char* self) {
 
 // Sets up the match of the chosen event. Returns true when the player has to choose the fighter.
 bool sqEvent::setupEvent() {
-    gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
     gmGlobalCorps* corps;
+    gmSelCharData* selChar;
+    u32 stageParam;
+    gmGlobalModeMelee* mode;
+    bool isSelChar;
     int i;
-    EventEntry* entry;
-    bool isSelChar = false;
-    u32 stageParam = 0;
     scSelEvent* scene;
+    EventEntry* entry;
+    int numCorps;
+    int num;
+    mode = sqGetModeMelee(g_GameGlobal);
+    isSelChar = false;
+    stageParam = 0;
     gmInitGlobalModeMelee(mode);
     mode->m_meleeInitData.m_gameMode = 7;
     for (i = 0; i < 4; i++) {
@@ -481,8 +487,7 @@ bool sqEvent::setupEvent() {
             *reinterpret_cast<u16*>(&corps->_6[2]) = 0;
             corps->m_figureCount = 0;
             corps->m_heartMask = 0;
-            int num;
-            int numCorps = 0;
+            numCorps = 0;
             switch (entry->m_type) {
             case 1:
                 num = 9;
@@ -491,7 +496,6 @@ bool sqEvent::setupEvent() {
                 num = 38;
                 break;
             }
-            gmPlayerCorpsInitData* member = corps->m_playersInitData;
             for (int i = 0; i < num; i++) {
                 int kind;
                 if (i < entry->m_count) {
@@ -523,17 +527,17 @@ bool sqEvent::setupEvent() {
                     }
                     isSelChar = mode->m_playersInitData[i].m_characterKind == 0x3E;
                 } else if (kind != 0x3E) {
-                    member->m_characterKind = kind;
+                    gmPlayerCorpsInitData& m = corps->m_playersInitData[numCorps];
+                    m.m_characterKind = kind;
+                    m.m_scale = entry->m_fighters[i].m_scale;
+                    m.m_costumeId = entry->m_fighters[i].m_levels[m_level].m_colorNo;
+                    m.m_stockCount = entry->m_fighters[i].m_levels[m_level].m_stockCount;
+                    m.m_cpuType = entry->m_fighters[i].m_levels[m_level].m_cpuType;
+                    m.m_cpuRank = entry->m_fighters[i].m_levels[m_level].m_cpuRank;
+                    m.m_attackReactionMul = entry->m_fighters[i].m_levels[m_level].m_attackReaction / 100.0f;
+                    m.m_damageReactionMul = entry->m_fighters[i].m_levels[m_level].m_damageReaction / 100.0f;
+                    m._1[0] = 0;
                     numCorps++;
-                    member->m_scale = entry->m_fighters[i].m_scale;
-                    member->m_costumeId = entry->m_fighters[i].m_levels[m_level].m_colorNo;
-                    member->m_stockCount = entry->m_fighters[i].m_levels[m_level].m_stockCount;
-                    member->m_cpuType = entry->m_fighters[i].m_levels[m_level].m_cpuType;
-                    member->m_cpuRank = entry->m_fighters[i].m_levels[m_level].m_cpuRank;
-                    member->m_attackReactionMul = entry->m_fighters[i].m_levels[m_level].m_attackReaction / 100.0f;
-                    member->m_damageReactionMul = entry->m_fighters[i].m_levels[m_level].m_damageReaction / 100.0f;
-                    member->_1[0] = 0;
-                    member++;
                 }
             }
             corps->m_numFightersToBeat = numCorps;
@@ -545,15 +549,12 @@ bool sqEvent::setupEvent() {
         break;
     }
     }
-    gmSelCharData* selChar = sqGetSelCharData(g_GameGlobal);
+    selChar = sqGetSelCharData(g_GameGlobal);
     for (int i = 0; i < s_numPlayers; i++) {
         int controllerNo = scene->m_setting.m_pad[i] + 1;
         mode->m_playersInitData[i].m_controllerNo = controllerNo;
         selChar->m_playersInitData[i].m_controllerNo = controllerNo;
-        int name = 0x78;
-        if (scene->m_setting.m_name[i] != -1) {
-            name = scene->m_setting.m_name[i];
-        }
+        int name = scene->m_setting.m_name[i] != -1 ? scene->m_setting.m_name[i] : 0x78;
         mode->m_playersInitData[i].m_nameIndex = name;
         selChar->m_playersInitData[i].m_nameIndex = name;
         if (mode->m_playersInitData[i].m_nameIndex != 0x78) {
