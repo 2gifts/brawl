@@ -1074,19 +1074,21 @@ static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
 
 // Puts a slow rigid body to sleep once it has stayed below its thresholds for enough steps.
 static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVelocityAccumulator* acc) {
-                hkVector4 one;
-                one.setAll(info.m_one);
+                // BYTES: the four vectors take their stack slots in declaration order; the class index is read once and
+                // the entry is indexed at each use, and the "one" vector is filled after the threshold sum.
+                hkVector4 t;
                 hkVector4 absLin;
                 hkVector4 absAng;
+                hkVector4 one;
                 absLin.setAbs4(acc->m_linearVel);
                 absAng.setAbs4(acc->m_angularVel);
-                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
-                hkVector4 t;
-                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
-                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
+                int cls = *(int*)acc->unk08;
+                t.setMul4(info.m_deactivationInfo[cls].m_linearVelocityThresholdInv, absLin);
+                t.addMul4(info.m_deactivationInfo[cls].m_angularVelocityThresholdInv, absAng);
+                one.setAll(info.m_one);
                 if ((one.compareLessThan4(t) & 0xE) == 0) {
                     hkVector4 rel;
-                    rel.setAll(di.m_relativeSleepVelocityThreshold);
+                    rel.setAll(info.m_deactivationInfo[cls].m_relativeSleepVelocityThreshold);
                     if ((rel.compareLessThan4(t) & 0xE) == 0) {
                         if (acc->unk4 != 0) {
                             acc->unk4--;
@@ -1095,10 +1097,10 @@ static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVeloci
                         acc->m_linearVel.setZero4();
                         return;
                     }
-                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
-                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
+                    acc->m_angularVel.mul4(info.m_deactivationInfo[cls].m_slowObjectVelocityMultiplier);
+                    acc->m_linearVel.mul4(info.m_deactivationInfo[cls].m_slowObjectVelocityMultiplier);
                 }
-                acc->unk4 = di.m_stepsToDeactivate;
+                acc->unk4 = info.m_deactivationInfo[cls].m_stepsToDeactivate;
 }
 
 // Moves one accumulator's velocity delta into its summed velocities: the summed velocities gain the delta times the

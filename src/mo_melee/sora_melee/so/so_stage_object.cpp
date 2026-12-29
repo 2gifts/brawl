@@ -8,6 +8,9 @@
 #define IT_GENERAL_FLAG_DTOR // the short flag's destructor is defined in this unit
 #define SO_EVENT_OBSERVER_CHECK_ORDER
 #define FT_FIGHTER_ANIMCMD_LONG // the animation command callback takes a long, as in the original symbol
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: updatePosture's vector adds keep separate loaded halves and sums,
+#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST // with the sums declared first and the halves in reverse,
+#define MT_VEC3F_SCALE_FRESH_REGS 2 // and its scales allocate the products before the loads.
 #define MT_VEC3F_MUL_INLINE // paired-single Vec3f scale, as in the original code
 #define SO_INPUT_NULL_CTOR // IpNull is built here (StageObject::getInput), its constructor needs Input(bool)
 // MATCH-ONLY: the event system's manager-id lookup (soInstanceManagerSimple<soEventManager*>::isContain) is
@@ -450,28 +453,24 @@ void StageObject::updatePosture(bool honourSlow) {
     if (honourSlow == 1) {
         float rate = acc->getSlowModule().getRate();
         if (rate == 1.0f) {
-            Vec3f speed = acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(0xFFF7));
-            Vec3fAdd(&pos, &pos, &speed);
-            Vec3f rotSpeed = acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(0xFFF7));
-            Vec3fAdd(&rot, &rot, &rotSpeed);
+            Vec3fAdd(&pos, &pos, &acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(0xFFF7)));
+            Vec3fAdd(&rot, &rot, &acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(0xFFF7)));
         } else {
             Vec3f scaled = acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(1));
             Vec3fScale(&scaled, &scaled, rate);
             Vec3fAdd(&pos, &pos, &scaled);
-            Vec3f fixedSpeed = acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(0xFFF6));
-            Vec3fAdd(&pos, &pos, &fixedSpeed);
+            Vec3fAdd(&pos, &pos, &acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(0xFFF6)));
             scaled = acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(1));
             Vec3fScale(&scaled, &scaled, rate);
             Vec3fAdd(&rot, &rot, &scaled);
-            Vec3f fixedRot = acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(0xFFF6));
-            Vec3fAdd(&rot, &rot, &fixedRot);
+            Vec3fAdd(&rot, &rot, &acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(0xFFF6)));
         }
     }
-    Vec3f lastSpeed = acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(8));
-    Vec3fAdd(&pos, &pos, &lastSpeed);
+    Vec3f last = acc->getKineticModule().getSumSpeed3f(soKineticEnergy::AttributeFlag(8));
+    Vec3fAdd(&pos, &pos, &last);
     acc->getPostureModule().setPos(&pos);
-    Vec3f lastRot = acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(8));
-    Vec3fAdd(&rot, &rot, &lastRot);
+    last = acc->getKineticModule().getSumRotation(soKineticEnergy::AttributeFlag(8));
+    Vec3fAdd(&rot, &rot, &last);
     acc->getPostureModule().setRot(&rot, 0);
 }
 
