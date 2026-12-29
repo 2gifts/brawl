@@ -1276,6 +1276,7 @@ CC008000:WGPIPE
 8005C9B4:stopEmitter__10efParticleFv
 8005CA18:updateRootMatrix__10efParticleFv
 8005CAA0:update__10efParticleFf
+8005CE70:render__10efParticleFv
 8005D118:foreachEmitterBlend__10efParticleFPvUl
 8005D27C:foreachEmitterBackup__10efParticleFPvUl
 8005D2E4:foreachEmitterRestore__10efParticleFPvUl
@@ -1295,9 +1296,14 @@ CC008000:WGPIPE
 8005E898:__ct__10ecResourceFv
 8005E8B0:__dt__10ecResourceFv
 8005E908:__ct__12ecEffectWorkFv
+8005E920:__dt__5ecMgrFv
 8005EC64:searchResourceID__5ecMgrFPc
 8005EFF4:registResource__5ecMgrFPcPvii
+8005F338:processEffect__5ecMgrFv
+8005F660:renderPre__5ecMgrFv
+8005F664:renderXlu__5ecMgrFv
 8005F668:render__5ecMgrFv
+8005F704:renderDebug__5ecMgrFv
 8005F708:pushsetCurrentGroup__5ecMgrFUl
 8005F72C:popCurrentGroup__5ecMgrFv
 8005F758:setHeapInstance__5ecMgrFi
@@ -12536,6 +12542,7 @@ CC008000:WGPIPE
 8042EB88:__vt__Q34nw4r2ef35MemoryManagerTmp<Q34nw4r2ef6Effect>
 8042EBE0:__vt__20efPostRenderCallback
 8042EC30:__vt__10efParticle
+80453DB8:__vt__5ecMgr
 80453E40:__vt__16ecScnObjCallback
 804540E0:__vt__16msScnObjCallback
 80454120:__vt__7Message
@@ -13079,6 +13086,7 @@ CC008000:WGPIPE
 8059CE48:s_heap
 8059CE50:__RTTI__9gmSysSave
 8059CE58:__RTTI__13gmSysSaveTask
+8059CE60:__RTTI__8efEffect
 8059CE68:__RTTI__9efManager
 8059CE70:__RTTI__Q34nw4r2ef13MemoryManager
 8059CE78:__RTTI__Q34nw4r2ef37MemoryManagerTmp<Q34nw4r2ef8Particle>
@@ -13087,6 +13095,8 @@ CC008000:WGPIPE
 8059CE90:__RTTI__Q34nw4r2ef35MemoryManagerTmp<Q34nw4r2ef6Effect>
 8059CE98:__RTTI__Q34nw4r2ef17MemoryManagerBase
 8059CEA0:__RTTI__20efPostRenderCallback
+8059CEA8:__RTTI__10efParticle
+8059DAE0:__RTTI__5ecMgr
 8059DB08:__RTTI__Q34nw4r3g3d15IScnObjCallback
 8059DB58:mFormatBufferSize__Q22ms17TextWriterBase<c>
 8059DB60:__RTTI__8msTexObj
