@@ -1459,16 +1459,17 @@ class itFigureArchive;
 template s32 soArrayList<itFigureArchive*, 64>::size() const;
 template s32 soArrayList<itFigureArchive*, 64>::capacity() const;
 
+static inline bool itIsFigureFull(itFigureManager* manager) {
+    return manager->m_archives.size() >= manager->m_archives.capacity() || manager->m_archives.size() >= manager->m_preloadMax;
+}
+
+#pragma push
+#pragma opt_propagation off
 bool itFigureCustomizer::onProcessFixPosition(BaseItem* item) {
-    itFigureManager* manager = itManager::getInstance()->m_figureManager;
     soWorkManageModule* work = &itWork(item);
+    itFigureManager* manager = itManager::getInstance()->m_figureManager;
     if (!work->isFlag(0x12000003)) {
-        bool full = false;
-        int capacity = manager->m_archives.capacity();
-        if (manager->m_archives.size() >= capacity || manager->m_archives.size() >= manager->m_preloadMax) {
-            full = true;
-        }
-        if (!full) {
+        if (!itIsFigureFull(manager)) {
             if (manager->preloadFigureTex(itGetFigureId(item), true)) {
                 work->onFlag(0x12000003);
             }
@@ -1486,6 +1487,7 @@ bool itFigureCustomizer::onProcessFixPosition(BaseItem* item) {
     }
     return true;
 }
+#pragma pop
 
 // A trophy that touches the Home-Run Contest sandbag is entered on the stage and removed.
 // TODO: clean up - the original falls off the end after removing the trophy (no return value on that path).

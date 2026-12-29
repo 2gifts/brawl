@@ -2143,6 +2143,8 @@ template void stAdventure2::createGimmickFunc<grGimmickLockZone, &createGimmickC
 template void stAdventure2::createGimmickFunc<grGimmickLockZone, &createGimmickScrollLock>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grAdventurePluralTriggerData, &createGimmickPluralTrigger>(u32, stDataMultiContainer*);
 
+#pragma push
+#pragma opt_lifetimes off
 void stAdventure2::entryGimmick() {
     getGround(0)->setVisibility(1);
     getGround(0)->m_isPauseAnim = false;
@@ -2299,6 +2301,7 @@ void stAdventure2::entryGimmick() {
         delete soundContainer;
     }
 }
+#pragma pop
 
 // Sets up a fighter of a versus stage from its record. Fifteen records in a row belong to one fighter, one per
 // difficulty level: the first one sets everything, the one of the current level the strength.

@@ -1350,8 +1350,9 @@ void muAdvSealTask::write_savedata() {
     if (buffer != NULL) {
         g_GameGlobal->getAdventureSaveData(buffer);
         gmAdvData* data = static_cast<gmAdvData*>(static_cast<void*>(static_cast<u8*>(buffer) + static_cast<u32*>(buffer)[1]));
+        int i = 0;
         muSealFigureWork* figure = m_winMount.m_figures;
-        for (int i = 0; i < m_winMount.m_numFigures; i++, figure++) {
+        for (; i < m_winMount.m_numFigures; i++, figure++) {
             int chara = figure->m_chara - 1;
             int no;
             if (chara < 0 || chara > 0x2B) {
@@ -1380,11 +1381,11 @@ void muAdvSealTask::write_savedata() {
             gfHeapManager::free(buffer);
         }
     }
-    fn_800ADD1C(m_sealList, 0, 1);
     muAdvSealWinList::Item* item = m_winList.m_items;
+    fn_800ADD1C(m_sealList, 0, 1);
     for (int i = 0; i < m_winList.m_numItems; i++, item++) {
-        int count = item->m_count;
         int saved = item->m_savedCount;
+        int count = item->m_count;
         if (count != saved) {
             if (count > saved) {
                 for (int j = count - saved; j > 0; j--) {

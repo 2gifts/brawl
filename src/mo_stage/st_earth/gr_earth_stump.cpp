@@ -92,12 +92,11 @@ void grEarthStump::getPosPellet(float rate, Vec3f* pos) {
         getNodePosition(&end, 0, "taibokuPelletP2");
         Vec3f dir;
         dir = end - start;
-        float length = grEarthVecLength(&dir);
-        float distance = rate * length;
+        rate *= grEarthVecLength(&dir);
         dir.normalize();
-        dir.m_x *= distance;
-        dir.m_y *= distance;
-        dir.m_z *= distance;
+        dir.m_x *= rate;
+        dir.m_y *= rate;
+        dir.m_z *= rate;
         Vec3f place = start + dir;
         pos->m_z = place.m_z;
         pos->m_x = place.m_x;

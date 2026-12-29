@@ -517,41 +517,41 @@ void grCollision::setVLinkUpdateStatus(bool status) {
     }
 }
 
+static inline float grFlagsAbs(float v) { return (float)__fabs(v); }
 void grCollision::setLineFlags(grCollisionLine* line) {
     grCollSegmentEx segment;
     getSegment(&segment, line, 0);
     // MATCH-ONLY: the direction flags are the low nibble of the byte at +0xF; they are rebuilt from the way the line points
-    u8* flagsByte = (u8*)line + 0xF;
-    u8 flags = *flagsByte & 0xF0;
+    s8* flagsByte = (s8*)line + 0xF;
     float dx = segment.m_segment.m_p1Pos.m_x - segment.m_segment.m_p0Pos.m_x;
     float dy = segment.m_segment.m_p1Pos.m_y - segment.m_segment.m_p0Pos.m_y;
-    *flagsByte = flags;
-    if ((float)__fabs(dy) < 0.00001f) {
-        if ((float)__fabs(dx) < 0.00001f) {
+    *flagsByte &= ~0xF;
+    if (grFlagsAbs(dy) < 0.00001f) {
+        if (grFlagsAbs(dx) < 0.00001f) {
             // a line without length
             *((u8*)line + 0xE) |= 0x80;
         } else if (dx > 0.0f) {
-            *flagsByte = flags | 0x1; // m_isUnder
+            *flagsByte |= 0x1; // m_isUnder
         } else {
-            *flagsByte = flags | 0x2; // m_isUpper
+            *flagsByte |= 0x2; // m_isUpper
         }
-    } else if ((float)__fabs(dx) < 0.00001f) {
+    } else if (grFlagsAbs(dx) < 0.00001f) {
         if (dy > 0.0f) {
-            *flagsByte = flags | 0x8; // m_isRight
+            *flagsByte |= 0x8; // m_isRight
         } else {
-            *flagsByte = flags | 0x4; // m_isLeft
+            *flagsByte |= 0x4; // m_isLeft
         }
-    } else if ((float)__fabs(dx / dy) > 1.0f) {
+    } else if (grFlagsAbs(dx / dy) > 1.0f) {
         if (dx > 0.0f) {
-            *flagsByte = flags | 0x1;
+            *flagsByte |= 0x1;
         } else {
-            *flagsByte = flags | 0x2;
+            *flagsByte |= 0x2;
         }
     } else {
         if (dy > 0.0f) {
-            *flagsByte = flags | 0x8;
+            *flagsByte |= 0x8;
         } else {
-            *flagsByte = flags | 0x4;
+            *flagsByte |= 0x4;
         }
     }
 }

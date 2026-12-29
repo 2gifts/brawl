@@ -353,13 +353,15 @@ void stPositions::getDeadRange(Rect2D* range) {
         if (!unk62 && cameraManager != NULL) {
             gfCamera* camera = cameraManager->getCamera(0);
             float distance = camera->unkCC;
-            float halfHeight = distance * static_cast<float>(tan(0.5f * camera->unkD0));
+            float fov = camera->unkD0;
+            float halfHeight = distance * static_cast<float>(tan(0.5f * fov));
             float halfWidth = halfHeight * camera->m_aspect + 80.0f;
             unk0->m_ranges.m_dead.m_left = -halfWidth + m_centerPos.m_x;
             unk0->m_ranges.m_dead.m_right = halfWidth + m_centerPos.m_x;
-            unk0->m_ranges.m_dead.m_up = 100.0f + (halfHeight + m_centerPos.m_y);
+            unk0->m_ranges.m_dead.m_up = (halfHeight + m_centerPos.m_y) + 100.0f;
             unk0->m_ranges.m_dead.m_down = (-halfHeight + m_centerPos.m_y) - 100.0f;
-            *range = unk0->m_ranges.m_dead;
+            const Rect2D& dead = unk0->m_ranges.m_dead;
+            setRect(range, dead.m_left, dead.m_right, dead.m_up, dead.m_down);
         } else {
             const Rect2D& d = sDefaultAdvPositions.m_ranges.m_dead;
             setRect(range, d.m_left, d.m_right, d.m_up, d.m_down);

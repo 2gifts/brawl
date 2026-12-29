@@ -122,7 +122,7 @@ extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const 
     } else {
         jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
     }
-    crossB.setCrossLegacy(dir, relB);
+    crossB.setCrossLanes(dir, relB);
     if (bodyB->m_matrixIsIdentity) {
         jac->m_angular[1] = crossB;
     } else {

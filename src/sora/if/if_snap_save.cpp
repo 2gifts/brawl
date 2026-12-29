@@ -602,13 +602,15 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
     snapSelectInit(task);
 }
 
+#pragma push
+#pragma opt_propagation off
 void IfSnapSaveTask::photoStepErrorInit(IfSnapSaveTask* task) {
-    const IfSnapSaveErrorData* data = &s_errorTbl[task->unk68];
-    IfSnapSaveMedia* media = &task->m_media[task->unk68];
+    u32 index = task->unk68;
+    IfSnapSaveMedia* media = &task->m_media[index];
+    MuObject* obj = task->m_objects[s_errorTbl[index].m_objIndex];
     nw4r::g3d::ScnGroup* expand = task->m_expand;
-    MuObject* obj = task->m_objects[data->m_objIndex];
     expand->Remove(obj->m_sceneModel);
-    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(expand, obj->m_sceneModel, data->m_nodeName);
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(expand, obj->m_sceneModel, s_errorTbl[index].m_nodeName);
     obj->setFrameVisible(1.0f);
     u32 lineIndex;
     switch (media->m_status) {
@@ -638,6 +640,7 @@ void IfSnapSaveTask::photoStepErrorInit(IfSnapSaveTask* task) {
     task->m_msg->printIndex(msgIndex, lineIndex);
     task->m_stepWork.m_count = 0;
 }
+#pragma pop
 
 void IfSnapSaveTask::photoStepConfirmStartInit(IfSnapSaveTask* task) {
     task->mediaCursorStateInit(task->unk68 == 0 ? 6 : 1);

@@ -1,5 +1,7 @@
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_UNARY_MINUS
+#define MT_VEC3F_UNARY_MINUS_INLINE
 #include <gf/gf_camera.h>
 #include <gf/gf_draw.h>
 #include <gf/gf_heap_manager.h>
@@ -107,11 +109,12 @@ void gfCamera::calc() {
             m_0x90.m_z = m_direction.m_x * m_up.m_y - m_direction.m_y * m_up.m_x;
             m_0x90.normalize();
         } else if (flags & 0x40) {
+            float roll0 = m_rot.m_z;
             Vec3f right(1.0f, 0.0f, 0.0f);
             Matrix rotation(true);
             rotation.setRotateY(m_rot.m_y);
             fn_8003EA9C(&rotation, m_rot.m_x);
-            fn_8003EBF4(&rotation, -m_rot.m_z);
+            fn_8003EBF4(&rotation, -roll0);
             rotation.mulVec(&right, &m_0x90);
             m_0x90.normalize();
         }
@@ -132,16 +135,18 @@ void gfCamera::calc() {
         m_rot.m_z = -float(atan2(right.m_y, right.m_x));
     }
     // FSelect retains the native saturation, including unordered inputs.
-    float fov = nw4r::math::FSelect(unkD0 - 0.01f, unkD0, 0.01f);
-    float scale = nw4r::math::FSelect(m_fovScale - 0.01f, m_fovScale, 0.01f);
+    float scale = m_fovScale;
+    float fov = unkD0;
+    fov = nw4r::math::FSelect(fov - 0.01f, fov, 0.01f);
+    scale = nw4r::math::FSelect(scale - 0.01f, scale, 0.01f);
     unkD0 = nw4r::math::FSelect(fov - 3.1315928f, 3.1315928f, fov);
     m_fovScale = nw4r::math::FSelect(scale - 10.0f, 10.0f, scale);
     m_fovY = float(atan(float(tan(unkD0 * 0.5f)) / m_fovScale)) * 2.0f;
-    Vec3f translation(-m_centerPos.m_x, -m_centerPos.m_y, -m_centerPos.m_z);
-    if (unkFC == 0) translation += m_0x9C * -1.0f;
+    Vec3f translation = -m_centerPos;
+    if (unkFC == 0) { Vec3f offset = m_0x9C * -1.0f; Vec3fAdd(&translation, &translation, &offset); }
     float pitch = m_rot.m_x + m_rotationOffset.m_x;
-    float roll = m_rot.m_z;
     float yaw = m_rot.m_y + m_rotationOffset.m_y;
+    float roll = m_rot.m_z;
     Matrix view(true);
     if (unkFC == 1) view.setTrans(m_0x9C.m_x, m_0x9C.m_y, m_0x9C.m_z);
     else view.setIdentity();
