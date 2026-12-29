@@ -418,12 +418,10 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                 continue;
             }
             case 0x18: {
-                u8 a = p[1];
-                u8 b = p[2];
-                u32 aLow = a & 3;
-                u32 bLow = b & 3;
-                SetDrawFlag((GetDrawFlag() & ~(((b << 4) & 0x300) + (bLow + ((b << 2) & 0x30)))) | (((a << 4) & 0x300) + (aLow + ((a << 2) & 0x30))));
-                if (bLow != 0 && aLow == 0) {
+                u32 a = p[1];
+                u32 b = p[2];
+                SetDrawFlag((GetDrawFlag() & ~(((b << 4) & 0x300) + ((b & 3) + ((b << 2) & 0x30)))) | (((a << 4) & 0x300) + ((a & 3) + ((a << 2) & 0x30))));
+                if ((b & 3) != 0 && (a & 3) == 0) {
                     SetCursorX(0.0f);
                 }
                 p += 3;

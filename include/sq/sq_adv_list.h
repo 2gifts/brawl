@@ -6,6 +6,20 @@
 #include <gm/gm_global.h>
 #include <types.h>
 
+static inline gmAdvData* sqGetAdvData() {
+    return g_GameGlobal->m_advData;
+}
+
+// Empties every slot of the fighter list.
+static inline void sqResetAdvSlots() {
+    for (int i = 0; i < 99; i++) {
+        gmAdvData* advData = sqGetAdvData();
+        gmAdvData::Slot* slot = &advData->m_slots[i];
+        slot->m_id = -1;
+        slot->m_value = 0xFF;
+    }
+}
+
 // Empties the list.
 static inline void sqClearAdvFighters() {
     gmAdvData* advData = g_GameGlobal->m_advData;
@@ -23,11 +37,7 @@ static inline void sqClearAdvFighters() {
     }
     g_GameGlobal->m_advData->unk5FA = 0;
     g_GameGlobal->m_advData->_5FB = 0;
-    for (i = 0; i < 99; i++) {
-        gmAdvData::Slot& slot = g_GameGlobal->m_advData->m_slots[i];
-        slot.m_id = -1;
-        slot.m_value = 0xFF;
-    }
+    sqResetAdvSlots();
 }
 
 // Adds a fighter to the end of the list.

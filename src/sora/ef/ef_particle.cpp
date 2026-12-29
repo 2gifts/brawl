@@ -160,7 +160,9 @@ void efParticle::update(float frames) {
         float frame = floor(m_nextFrame);
         if (frame < m_nextFrame) {
             unk54_b5 = true;
-            unk5C = m_nextFrame - frame++;
+            float prev = frame;
+            frame = 1.0f + frame;
+            unk5C = m_nextFrame - prev;
         } else {
             unk54_b5 = false;
             unk5C = 1.0f;

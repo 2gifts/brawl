@@ -244,8 +244,7 @@ void grDxBigBlueCar::updateActiveStay(float deltaFrame) {
         CameraController* camera = CameraController::getInstance();
         u32 top = *m_indexTopWork;
         Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
-        Vec3f lo(range->m_left, range->m_up, 0.0f);
-        Vec3f hi(range->m_right, range->m_down, 0.0f);
+        Vec3f corner[2] = { Vec3f(range->m_left, range->m_up, 0.0f), Vec3f(range->m_right, range->m_down, 0.0f) };
         u32 slot0 = top;
         if (top >= 30) {
             slot0 = top - 30;
@@ -264,29 +263,29 @@ void grDxBigBlueCar::updateActiveStay(float deltaFrame) {
         }
         bool inFront = false;
         index = m_index;
-        float step = (hi.m_x - lo.m_x) / 12.0f;
+        float step = (corner[1].m_x - corner[0].m_x) / 12.0f;
         if (index == slot0) {
-            if (car->unk04 < lo.m_x + step * 3.0f) {
+            if (car->unk04 < corner[0].m_x + step * 3.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 3.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 3.0f) {
                 inFront = false;
             }
         } else if (index == slot1) {
-            if (car->unk04 < lo.m_x + step * 5.0f) {
+            if (car->unk04 < corner[0].m_x + step * 5.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 5.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 5.0f) {
                 inFront = false;
             }
         } else if (index == slot2) {
-            if (car->unk04 < lo.m_x + step * 7.0f) {
+            if (car->unk04 < corner[0].m_x + step * 7.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 7.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 7.0f) {
                 inFront = false;
             }
         } else if (index == slot3) {
-            if (car->unk04 < lo.m_x + step * 9.0f) {
+            if (car->unk04 < corner[0].m_x + step * 9.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 9.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 9.0f) {
                 inFront = false;
             }
         }
