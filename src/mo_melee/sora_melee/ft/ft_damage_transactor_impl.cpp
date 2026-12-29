@@ -68,10 +68,15 @@ bool ftDamageTransactorImpl::isApplyTurnDamage(soModuleAccesser* moduleAccesser)
     return reinterpret_cast<const ftStatusTurnFlagData*>(g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(stageObject->soGetSubKind()), status))->unk27 == 0;
 }
 
+#pragma push
+#pragma opt_propagation off
+// MATCH-ONLY: the index is widened before the call, which keeps the shift unmasked.
 int ftDamageTransactorImpl::getDamageHeight(soModuleAccesser* moduleAccesser, u8 damageIndex) {
+    int index = damageIndex;
     soSet<soCollisionHitData>* hitData = static_cast<soSet<soCollisionHitData>*>(soValueAccesser::getConstantIndefinite(moduleAccesser, 0xA803, 0));
-    return hitData->elements()[damageIndex].m_height & 3;
+    return hitData->elements()[index].m_height & 3;
 }
+#pragma pop
 
 float ftDamageTransactorImpl::getHitStopMul(soModuleAccesser* moduleAccesser) {
     float mul = 1.0f;

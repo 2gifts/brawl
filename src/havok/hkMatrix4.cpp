@@ -29,20 +29,18 @@ void hkMatrix4::transpose() {
 }
 
 // this = a * b. a gets transposed into a copy so each result is just a column dot a column
-static inline hkReal dot4(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+// MATCH-ONLY: the hkSimdReal return value turns copy propagation off in setMul.
+static inline hkSimdReal dot4(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+static inline const hkVector4& getColumn(const hkMatrix4& m, int c) { return (&m.m_col0)[c]; }
+static inline hkVector4& getColumn(hkMatrix4& m, int c) { return (&m.m_col0)[c]; }
 void hkMatrix4::setMul(const hkMatrix4& a, const hkMatrix4& b) {
-    // TODO: clean up (98.7: register numbering; the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
     hkMatrix4 aTrans = a;
     aTrans.transpose();
 
     hkMatrix4& result = *this;
     for (int c = 0; c < 4; c++) {
         for (int r = 0; r < 4; r++) {
-            const hkVector4& av = (&aTrans.m_col0)[r];
-            hkReal* rc = &(&result.m_col0)[c].x;
-            const hkVector4& bv = (&b.m_col0)[c];
-            rc[r] = dot4(av, bv);
+            getColumn(result, c)(r) = dot4(getColumn(aTrans, r), getColumn(b, c));
         }
     }
 }
