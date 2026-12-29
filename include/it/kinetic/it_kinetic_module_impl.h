@@ -121,7 +121,13 @@ public:
     // HYPOTHESIS: name and parameters from itValueAccesser::getVariableFloatCore (Var_Float 1024), which reads the slope angle under the item.
     float getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute) const;
     using soKineticModuleImpl::addSpeed;
+#ifdef IT_KINETIC_MODULE_IMPL_VTABLE
+    // Inline here so that activate is the key function: the original emits the vtable and its thunks in
+    // it_kinetic_module_impl.o. The other units keep the declaration (it_item.o defines the function).
+    virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser) { addSpeed(speed, true, moduleAccesser); }
+#else
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser);
+#endif
     // HYPOTHESIS: the argument is the item's task-related int at +0x60 (only BaseItem::updateLifeTime calls it).
     bool isTouchDown(soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: refreshes the on-ground flag of the kinetic energies (called from BaseItem::processFixPosition).

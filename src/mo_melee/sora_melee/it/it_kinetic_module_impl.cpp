@@ -10,6 +10,8 @@
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define IT_KINETIC_MODULE_IMPL_FULL
+#define IT_KINETIC_MODULE_IMPL_VTABLE
+#define WN_ARTICLE_ANIMCMD_INT // the item kinetic module overrides notifyEventAnimCmd with an int index
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
 #define IT_KINETIC_ENERGY3F_CLEAR_CHAIN
 #define SO_KINETIC_MODULE_IMPL_CTOR_2
