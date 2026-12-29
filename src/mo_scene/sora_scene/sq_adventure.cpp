@@ -2492,7 +2492,7 @@ void sqAdventure::setAdventureConditionSpecial() {
 }
 
 // Sets up the next fight of the script: the players from the list of fighters, and the stage step.
-static inline void shiftSlots() {
+static inline bool shiftSlots() {
 
         gmAdvData* stockData = g_GameGlobal->m_advData;
         if ((s8)stockData->unk5FA > 0) {
@@ -2504,7 +2504,9 @@ static inline void shiftSlots() {
             slot->m_id = -1;
             slot->m_value = 0xFF;
             stockData->unk5FA--;
+            return true;
         }
+        return false;
 }
 
 void sqAdventure::setAdventureCondition() {
@@ -2682,38 +2684,12 @@ void sqAdventure::setAdventureCondition() {
         if (mode->m_playersInitData[0].m_nameIndex != 0x78) {
             g_GameGlobal->getNameUTF16(mode->m_playersInitData[0].m_nameIndex, mode->m_playersInitData[0].m_name);
         }
-        gmAdvData::PadInfo info;
-        gmAdvData::PadInfo pad;
-        gmAdvData::PadInfo none;
-        if (g_GameGlobal->m_advData) {
-            info = g_GameGlobal->m_advData->m_padInfo[0];
-        } else {
-            none.m_flag.m_isSet = false;
-            none.m_padNo = -1;
-            info = none;
-        }
-        pad = info;
-        mode->m_playersInitData[0].m_controllerNo = pad.m_padNo + 1;
+        mode->m_playersInitData[0].m_controllerNo = getPadNo(0) + 1;
     }
     setAdventureConditionSpecial();
     if (isNew) {
         if (advData->m_charList._2[0] != -1) {
-            bool isTaken;
-            gmAdvData* stockData = g_GameGlobal->m_advData;
-            if ((s8)stockData->unk5FA > 0) {
-                for (int i = 0; i < (s8)stockData->unk5FA - 1; i++) {
-                    stockData->m_slots[i].m_id = stockData->m_slots[i + 1].m_id;
-                    stockData->m_slots[i].m_value = stockData->m_slots[i + 1].m_value;
-                }
-                gmAdvData::Slot* slot = &stockData->m_slots[(s8)stockData->unk5FA - 1];
-                slot->m_id = -1;
-                slot->m_value = 0xFF;
-                stockData->unk5FA--;
-                isTaken = true;
-            } else {
-                isTaken = false;
-            }
-            if (isTaken == true) {
+            if (shiftSlots() == true) {
                 mode->m_playersInitData[1].m_characterKind = advData->m_charList._2[0];
                 if (advData->unk606_7) {
                     mode->m_playersInitData[1].m_state = 0;
@@ -2721,36 +2697,10 @@ void sqAdventure::setAdventureCondition() {
                     mode->m_playersInitData[1].m_0x1C_5 = true;
                     mode->m_playersInitData[1].m_state = 1;
                 }
-                gmAdvData::PadInfo pad;
-                gmAdvData::PadInfo none;
-                gmAdvData::PadInfo info;
-                if (g_GameGlobal->m_advData) {
-                    info = g_GameGlobal->m_advData->m_padInfo[1];
-                } else {
-                    none.m_flag.m_isSet = false;
-                    none.m_padNo = -1;
-                    info = none;
-                }
-                pad = info;
-                mode->m_playersInitData[1].m_controllerNo = pad.m_padNo + 1;
+                mode->m_playersInitData[1].m_controllerNo = getPadNo(1) + 1;
             }
         } else if (advData->unk606_7) {
-            bool isTaken;
-            gmAdvData* stockData = g_GameGlobal->m_advData;
-            if ((s8)stockData->unk5FA > 0) {
-                for (int i = 0; i < (s8)stockData->unk5FA - 1; i++) {
-                    stockData->m_slots[i].m_id = stockData->m_slots[i + 1].m_id;
-                    stockData->m_slots[i].m_value = stockData->m_slots[i + 1].m_value;
-                }
-                gmAdvData::Slot* slot = &stockData->m_slots[(s8)stockData->unk5FA - 1];
-                slot->m_id = -1;
-                slot->m_value = 0xFF;
-                stockData->unk5FA--;
-                isTaken = true;
-            } else {
-                isTaken = false;
-            }
-            if (isTaken == true) {
+            if (shiftSlots() == true) {
                 {
                     gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
                     u8 index = list->m_index;
@@ -2781,18 +2731,7 @@ void sqAdventure::setAdventureCondition() {
                 if (mode->m_playersInitData[1].m_nameIndex != 0x78) {
                     g_GameGlobal->getNameUTF16(mode->m_playersInitData[1].m_nameIndex, mode->m_playersInitData[1].m_name);
                 }
-                gmAdvData::PadInfo pad;
-                gmAdvData::PadInfo none;
-                gmAdvData::PadInfo info;
-                if (g_GameGlobal->m_advData) {
-                    info = g_GameGlobal->m_advData->m_padInfo[1];
-                } else {
-                    none.m_flag.m_isSet = false;
-                    none.m_padNo = -1;
-                    info = none;
-                }
-                pad = info;
-                mode->m_playersInitData[1].m_controllerNo = pad.m_padNo + 1;
+                mode->m_playersInitData[1].m_controllerNo = getPadNo(1) + 1;
             }
         }
         int num = advData->m_charList.m_num;
