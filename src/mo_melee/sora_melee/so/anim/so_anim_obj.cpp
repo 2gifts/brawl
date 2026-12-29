@@ -40,7 +40,7 @@ void soAnimObj::setFrame(float frame) {
 }
 
 float soAnimObj::getEndFrame() const {
-    if (m_emptyFlag == 0) {
+    if (!isEmpty()) {
         if (m_anmVisRes) {
             return (s32)m_anmVisRes->m_anmVisFile->m_animLength - 1.0f;
         }
@@ -319,7 +319,7 @@ void destroy__9soAnimObjFv(u8* self) {
 // Advances the animation by its rate times the frame step: a looping animation wraps past the end, another one stops
 // there, and a reversed one plays from the end backwards.
 void soAnimObj::updateFrame(float rate) {
-    if (m_emptyFlag) {
+    if (isEmpty()) {
         return;
     }
     m_animFrame += m_rate * rate;

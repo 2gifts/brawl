@@ -163,11 +163,11 @@ extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
 // HYPOTHESIS: parameter and return types come from the call sites only.
 
 // The result of gmCharaFlag::setGlobalCharaData: a class with a copy constructor, so it comes back through a hidden pointer.
-struct gmCharaFlagResult : gmCharaFlagWords {
+struct gmCharaFlagResult {
+    u64 m_mask;
     gmCharaFlagResult() {}
     gmCharaFlagResult(const gmCharaFlagResult& other) {
-        m_word0 = other.m_word0;
-        m_word1 = other.m_word1;
+        m_mask = other.m_mask;
     }
 };
 extern "C" gmCharaFlagResult setGlobalCharaData__11gmCharaFlagFv();                                   // gmCharaFlag::setGlobalCharaData
@@ -494,7 +494,7 @@ void gmInitMeleeDataDefault(gmMeleeInitData* melee) {
     melee->m_itSwitch.m_item.m_mask = 0xFFFFFFFFFFFFFFFFULL;
     melee->m_itSwitch.m_pokemon.m_mask = 0xFFFFFFFF;
     melee->m_itSwitch.m_assist.m_mask = 0xFFFFFFFF;
-    melee->m_charaFlags = setGlobalCharaData__11gmCharaFlagFv();
+    melee->m_charaMask = setGlobalCharaData__11gmCharaFlagFv().m_mask;
     melee->m_itemFrequency = gmItSwitch::Frequency_Medium;
     melee->m_0x10 = 0x78;
     melee->m_cameraShakeScale = 1.0f;

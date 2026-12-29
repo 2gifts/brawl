@@ -270,21 +270,22 @@ static inline void scaleMatAlpha(MuObject* object, u32 index, u8 alpha) {
     readChan.GXGetChanMatColor(GX_ALPHA0, &color);
     setMatAlpha(object, index, (color.a * alpha) / 0xFF);
 }
-static inline void scaleObject(MuObject* object) {
-    u8 alpha = object->m_alpha;
+static inline void scaleObject(MuObject* object, u8 alpha) {
     u32 count = object->m_resMdl.GetResMatNumEntries();
     for (u32 j = 0; j < count; j++) {
         scaleMatAlpha(object, j, alpha);
     }
 }
 #pragma push
-#pragma opt_strength_reduction off
 extern "C" void fn_800B05A0(MenuRoot* root) {
     if (root->m_objects != NULL) {
         for (u32 i = 0; i < root->m_objectCount; i++) {
             MuObject* object = root->m_objects[i];
-            if (object != NULL && object->m_alpha != 0xFF) {
-                scaleObject(object);
+            if (object != NULL) {
+                u8 alpha = object->m_alpha;
+                if (alpha != 0xFF) {
+                    scaleObject(object, alpha);
+                }
             }
         }
     }
