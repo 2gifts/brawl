@@ -346,26 +346,23 @@ void grPlanktonHanenbou::getRotPos(float angle, float x, float y, float* out) {
 
 // The sound of a leaf that hits a platform: it depends on how often the platform was hit (five groups of fourteen sounds),
 // and on the angle of the hit (fourteen bands).
+// The direction in degrees from the point p to (x, y). MATCH-ONLY: the references keep the original's load order.
+static inline float hanenbouDeg(const float& x, const float& y, const float* p) { float dx = x - p[0]; float dy = y - p[1]; return nw4r::math::Atan2FIdx(dy, dx) * 1.40625f; }
 void grPlanktonHanenbou::playSELeaf(float* pos, u8 leafIndex) {
     if (pos == NULL) {
         return;
     }
-    float dx = m_data->m_prevX - pos[0];
-    float dy = m_data->m_prevY - pos[1];
-    float incoming = nw4r::math::Atan2FIdx(dy, dx) * 1.40625f;
+    float incoming = hanenbouDeg(m_data->m_prevX, m_data->m_prevY, pos);
     if (__fabsf(incoming) > 90.0f) {
         incoming = 180.0f - __fabsf(incoming);
     }
-    stPlanktonLeaf* leaf = &m_leaf[leafIndex];
-    float angleTop = nw4r::math::Atan2FIdx(leaf->m_posA.m_y - pos[1], leaf->m_posA.m_x - pos[0]) * 1.40625f;
-    float angleBase = nw4r::math::Atan2FIdx(leaf->m_posB.m_y - pos[1], leaf->m_posB.m_x - pos[0]) * 1.40625f;
-    if (__fabsf(angleTop) < __fabsf(angleBase)) {
-        angleBase = angleTop;
-    }
-    bool negative = angleBase <= 0.0f;
+    float angleTop = hanenbouDeg(m_leaf[leafIndex].m_posA.m_x, m_leaf[leafIndex].m_posA.m_y, pos);
+    float angleBottom = hanenbouDeg(m_leaf[leafIndex].m_posB.m_x, m_leaf[leafIndex].m_posB.m_y, pos);
+    float angleBase = __fabsf(angleTop) < __fabsf(angleBottom) ? angleTop : angleBottom;
+    bool positive = angleBase > 0.0f;
     if (__fabsf(angleBase) > 90.0f) {
         angleBase = 180.0f - __fabsf(angleBase);
-        if (negative) {
+        if (!positive) {
             angleBase *= -1.0f;
         }
     }
@@ -379,214 +376,11 @@ void grPlanktonHanenbou::playSELeaf(float* pos, u8 leafIndex) {
         }
     }
     u32 id;
-    u8 hits = m_leaf[leafIndex].m_hitCount;
-    if (hits > 8) {
-        if (hits > 14) {
-            return;
-        }
-        if (hits > 11) {
-            switch (idx) {
-            case 0:
-                return;
-            case 1:
-                id = 0x1D6E;
-                break;
-            case 2:
-                id = 0x1D6F;
-                break;
-            case 3:
-                id = 0x1D70;
-                break;
-            case 4:
-                id = 0x1D71;
-                break;
-            case 5:
-                id = 0x1D72;
-                break;
-            case 6:
-                id = 0x1D73;
-                break;
-            case 7:
-                id = 0x1D74;
-                break;
-            case 8:
-                id = 0x1D75;
-                break;
-            case 9:
-                id = 0x1D76;
-                break;
-            case 10:
-                id = 0x1D77;
-                break;
-            case 11:
-                id = 0x1D78;
-                break;
-            case 12:
-                id = 0x1D79;
-                break;
-            case 13:
-                id = 0x1D7A;
-                break;
-            case 14:
-                id = 0x1D7B;
-                break;
-            default:
-                return;
-            }
-        } else {
-            switch (idx) {
-            case 0:
-                return;
-            case 1:
-                id = 0x1D60;
-                break;
-            case 2:
-                id = 0x1D61;
-                break;
-            case 3:
-                id = 0x1D62;
-                break;
-            case 4:
-                id = 0x1D63;
-                break;
-            case 5:
-                id = 0x1D64;
-                break;
-            case 6:
-                id = 0x1D65;
-                break;
-            case 7:
-                id = 0x1D66;
-                break;
-            case 8:
-                id = 0x1D67;
-                break;
-            case 9:
-                id = 0x1D68;
-                break;
-            case 10:
-                id = 0x1D69;
-                break;
-            case 11:
-                id = 0x1D6A;
-                break;
-            case 12:
-                id = 0x1D6B;
-                break;
-            case 13:
-                id = 0x1D6C;
-                break;
-            case 14:
-                id = 0x1D6D;
-                break;
-            default:
-                return;
-            }
-        }
-    } else if (hits > 2) {
-        if (hits > 5) {
-            switch (idx) {
-            case 0:
-                return;
-            case 1:
-                id = 0x1D52;
-                break;
-            case 2:
-                id = 0x1D53;
-                break;
-            case 3:
-                id = 0x1D54;
-                break;
-            case 4:
-                id = 0x1D55;
-                break;
-            case 5:
-                id = 0x1D56;
-                break;
-            case 6:
-                id = 0x1D57;
-                break;
-            case 7:
-                id = 0x1D58;
-                break;
-            case 8:
-                id = 0x1D59;
-                break;
-            case 9:
-                id = 0x1D5A;
-                break;
-            case 10:
-                id = 0x1D5B;
-                break;
-            case 11:
-                id = 0x1D5C;
-                break;
-            case 12:
-                id = 0x1D5D;
-                break;
-            case 13:
-                id = 0x1D5E;
-                break;
-            case 14:
-                id = 0x1D5F;
-                break;
-            default:
-                return;
-            }
-        } else {
-            switch (idx) {
-            case 0:
-                return;
-            case 1:
-                id = 0x1D44;
-                break;
-            case 2:
-                id = 0x1D45;
-                break;
-            case 3:
-                id = 0x1D46;
-                break;
-            case 4:
-                id = 0x1D47;
-                break;
-            case 5:
-                id = 0x1D48;
-                break;
-            case 6:
-                id = 0x1D49;
-                break;
-            case 7:
-                id = 0x1D4A;
-                break;
-            case 8:
-                id = 0x1D4B;
-                break;
-            case 9:
-                id = 0x1D4C;
-                break;
-            case 10:
-                id = 0x1D4D;
-                break;
-            case 11:
-                id = 0x1D4E;
-                break;
-            case 12:
-                id = 0x1D4F;
-                break;
-            case 13:
-                id = 0x1D50;
-                break;
-            case 14:
-                id = 0x1D51;
-                break;
-            default:
-                return;
-            }
-        }
-    } else {
+    switch (m_leaf[leafIndex].m_hitCount) {
+    case 0:
+    case 1:
+    case 2:
         switch (idx) {
-        case 0:
-            return;
         case 1:
             id = 0x1D36;
             break;
@@ -632,6 +426,209 @@ void grPlanktonHanenbou::playSELeaf(float* pos, u8 leafIndex) {
         default:
             return;
         }
+        break;
+    case 3:
+    case 4:
+    case 5:
+        switch (idx) {
+        case 1:
+            id = 0x1D44;
+            break;
+        case 2:
+            id = 0x1D45;
+            break;
+        case 3:
+            id = 0x1D46;
+            break;
+        case 4:
+            id = 0x1D47;
+            break;
+        case 5:
+            id = 0x1D48;
+            break;
+        case 6:
+            id = 0x1D49;
+            break;
+        case 7:
+            id = 0x1D4A;
+            break;
+        case 8:
+            id = 0x1D4B;
+            break;
+        case 9:
+            id = 0x1D4C;
+            break;
+        case 10:
+            id = 0x1D4D;
+            break;
+        case 11:
+            id = 0x1D4E;
+            break;
+        case 12:
+            id = 0x1D4F;
+            break;
+        case 13:
+            id = 0x1D50;
+            break;
+        case 14:
+            id = 0x1D51;
+            break;
+        default:
+            return;
+        }
+        break;
+    case 6:
+    case 7:
+    case 8:
+        switch (idx) {
+        case 1:
+            id = 0x1D52;
+            break;
+        case 2:
+            id = 0x1D53;
+            break;
+        case 3:
+            id = 0x1D54;
+            break;
+        case 4:
+            id = 0x1D55;
+            break;
+        case 5:
+            id = 0x1D56;
+            break;
+        case 6:
+            id = 0x1D57;
+            break;
+        case 7:
+            id = 0x1D58;
+            break;
+        case 8:
+            id = 0x1D59;
+            break;
+        case 9:
+            id = 0x1D5A;
+            break;
+        case 10:
+            id = 0x1D5B;
+            break;
+        case 11:
+            id = 0x1D5C;
+            break;
+        case 12:
+            id = 0x1D5D;
+            break;
+        case 13:
+            id = 0x1D5E;
+            break;
+        case 14:
+            id = 0x1D5F;
+            break;
+        default:
+            return;
+        }
+        break;
+    case 9:
+    case 10:
+    case 11:
+        switch (idx) {
+        case 1:
+            id = 0x1D60;
+            break;
+        case 2:
+            id = 0x1D61;
+            break;
+        case 3:
+            id = 0x1D62;
+            break;
+        case 4:
+            id = 0x1D63;
+            break;
+        case 5:
+            id = 0x1D64;
+            break;
+        case 6:
+            id = 0x1D65;
+            break;
+        case 7:
+            id = 0x1D66;
+            break;
+        case 8:
+            id = 0x1D67;
+            break;
+        case 9:
+            id = 0x1D68;
+            break;
+        case 10:
+            id = 0x1D69;
+            break;
+        case 11:
+            id = 0x1D6A;
+            break;
+        case 12:
+            id = 0x1D6B;
+            break;
+        case 13:
+            id = 0x1D6C;
+            break;
+        case 14:
+            id = 0x1D6D;
+            break;
+        default:
+            return;
+        }
+        break;
+    case 12:
+    case 13:
+    case 14:
+        switch (idx) {
+        case 1:
+            id = 0x1D6E;
+            break;
+        case 2:
+            id = 0x1D6F;
+            break;
+        case 3:
+            id = 0x1D70;
+            break;
+        case 4:
+            id = 0x1D71;
+            break;
+        case 5:
+            id = 0x1D72;
+            break;
+        case 6:
+            id = 0x1D73;
+            break;
+        case 7:
+            id = 0x1D74;
+            break;
+        case 8:
+            id = 0x1D75;
+            break;
+        case 9:
+            id = 0x1D76;
+            break;
+        case 10:
+            id = 0x1D77;
+            break;
+        case 11:
+            id = 0x1D78;
+            break;
+        case 12:
+            id = 0x1D79;
+            break;
+        case 13:
+            id = 0x1D7A;
+            break;
+        case 14:
+            id = 0x1D7B;
+            break;
+        default:
+            return;
+        }
+        break;
+    default:
+        return;
     }
     Vec3f soundPos(pos[0], pos[1], 0.0f);
     m_snd.setPos(&soundPos);

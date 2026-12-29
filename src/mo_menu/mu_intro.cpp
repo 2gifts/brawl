@@ -203,8 +203,11 @@ muIntroTask::muIntroTask()
 }
 
 muIntroTask::~muIntroTask() {
-    if (m_scnMdl != NULL) {
-        m_scnMdl->Destroy();
+    // MATCH-ONLY: a one-pass loop over the single model keeps the load after the vtable store.
+    for (int i = 0; i < 1; i++) {
+        if ((&m_scnMdl)[i] != NULL) {
+            (&m_scnMdl)[i]->Destroy();
+        }
     }
     for (int i = 0; i < ObjNum; i++) {
         delete m_objects[i];

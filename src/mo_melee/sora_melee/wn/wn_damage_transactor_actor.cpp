@@ -1,7 +1,7 @@
-#define MT_VEC2F_MEMBER_COPY // MATCH-ONLY: see mt_vector.h.
 #define WN_DAMAGE_ACTOR_INTERFACE
 #include <wn/wn_damage_transactor_actor.h>
 #include <so/damage/so_damage_util_actor.h>
+#include <so/damage/so_damage_speed.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <nw4r/math/math_arithmetic.h>
@@ -156,18 +156,15 @@ void wnDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAcce
 
 void wnDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     Vec2f speed;
-    Vec2f attackSpeed;
-    Vec2f::copy(attackSpeed, damage->m_speed);
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
+    float angle = getSpeedDamageAngle(moduleAccesser, damage, damage->m_speed);
     speed.m_x = -damage->m_lr * (float)cos(angle);
     speed.m_y = sin(angle);
     float mul = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2010, 0);
     soKineticEnergy::AttributeFlag attr(soKineticEnergy::ATTRIBUTE_MASK_DAMAGE);
     speed.m_x *= mul;
     speed.m_y *= mul;
-    Vec2f sum;
-    sum = moduleAccesser->getKineticModule().getSumSpeed(attr);
-    if (sum.m_x * speed.m_x + sum.m_y * speed.m_y >= 0.0f) {
+    Vec2f sum = moduleAccesser->getKineticModule().getSumSpeed(attr);
+    if (dot2(sum, speed) >= 0.0f) {
         speed = speed - sum;
     }
     Vec3f speed3(speed.m_x, speed.m_y, 0.0f);

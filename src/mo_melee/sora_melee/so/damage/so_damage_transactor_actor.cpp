@@ -1,6 +1,7 @@
 #define MT_VEC2F_LENGTH_SQ_CONST // MATCH-ONLY: see mt_vector.h; the angle helper takes const vectors
 #include <so/damage/so_damage_transactor_actor.h>
 #include <so/damage/so_damage_util_actor.h>
+#include <so/damage/so_damage_speed.h>
 #include <so/damage/so_damage_effector_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
@@ -384,10 +385,6 @@ void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAcce
     moduleAccesser->getDamageModule().toTurnDamage();
 }
 
-static inline float dot2(const Vec2f& a, const Vec2f& b) { return a.m_x * b.m_x + a.m_y * b.m_y; }
-static inline float getSpeedDamageAngle(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f attackSpeed) {
-    return soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
-}
 void soDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     Vec2f speed;
     float angle = getSpeedDamageAngle(moduleAccesser, damage, damage->m_speed);
