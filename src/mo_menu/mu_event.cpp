@@ -625,19 +625,25 @@ void muEventTask::initPanel(int mode) {
 
 // Puts the thumbnails of the events around the cursor on the list (the cursor is the fifth row), with their numbers and the
 // mark of the level that was cleared.
+static inline void popBack(nw4r::g3d::ScnGroup* list) {
+    if (list->sceneItemsCount != 0) {
+        list->Remove(static_cast<u32>(list->sceneItemsCount - 1));
+    }
+}
+
 void muEventTask::pasteThumb(int pos, int mode) {
     nw4r::g3d::ScnGroup* list = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
     char name[0x10];
     char full[0xC];
     char text[4];
     while (list->sceneItemsCount != 0) {
-        list->Remove(static_cast<u32>(list->sceneItemsCount - 1));
+        popBack(list);
     }
+    int index = pos;
+    const muEventRecord* record = &m_records[mode][pos];
     int object = 3;
     int msg = 4;
     int row = 5;
-    int index = pos;
-    const muEventRecord* record = &m_records[mode][pos];
     while (row < 0xB && index < m_lists[mode].m_count) {
         MuObject* thumb = m_objects[object];
         sprintf(name, "pos%02d", row);

@@ -127,7 +127,7 @@ static inline float sightClampRate(float x, float lo, float hi) {
     return sightSelect(x - hi, hi, x);
 }
 
-static inline float sightAbs(float x) { return static_cast<float>(__fabs(x)); }
+static inline double sightAbs(float x) { return __fabs(x); }
 
 // Componentwise clamp of a point to [lo, hi] with paired-single selects.
 static inline void sightClamp(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
