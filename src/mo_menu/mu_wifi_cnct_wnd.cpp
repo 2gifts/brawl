@@ -434,6 +434,7 @@ void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
     static const u32 sDeliveryMsgs[3] = {0x29, 0x2A, 0x2B};
     int pos;
     int msgNo;
+    u64 code;
     bool haveErrorCode = false;
     switch (task->m_result) {
     case Result_Done:
@@ -448,7 +449,8 @@ void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
         haveErrorCode = muWifiInterfaceTask::haveErrorCode(task->m_errorIndex);
         break;
     }
-    task->m_objects[Obj_Wnd]->setFrameVisible(0.0f);
+    float frame = 0.0f;
+    task->m_objects[Obj_Wnd]->setFrameVisible(frame);
     task->m_msg->printf(2, "");
     task->m_msg->printf(3, "");
     task->m_msg->printIndex(1, msgNo);
@@ -465,7 +467,7 @@ void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
     if (task->m_mode == 0 && task->m_result == Result_Done) {
         if (task->m_isNewUser) {
             // The friend code of the new Wi-Fi user, in three groups of four digits.
-            u64 code = g_muWifiInterfaceTask->getUserID();
+            code = g_muWifiInterfaceTask->getUserID();
             int digits3 = code % 10000;
             code /= 10000;
             const char* data = task->m_msg->getMsgData(0x14, &len);
