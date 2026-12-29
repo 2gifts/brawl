@@ -1,8 +1,15 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <st_gw/gr_gw.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
 #include <st_gw/gr_gw.h>
 #include <yk/yakumono.h>
+#endif
 
 // The cooking scene: four chefs stand at four places, each with a pan (the "meal") that burns step by step and hurts fighters
 // that are near. When the chef takes enough damage he flies away (the stage ends the scene). A hit object has one capsule for
