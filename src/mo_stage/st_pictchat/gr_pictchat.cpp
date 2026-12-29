@@ -9,6 +9,12 @@
 // GameGlobal (main, unnamed): the two checks that say which language the font of the names is for
 extern "C" int fn_8004D9FC(GameGlobal*);
 
+// MATCH-ONLY: the original emits the weak Ground::setMdlIndex before the constructor, as if a function using it came
+// first and was dropped; this unused static helper reproduces that position (same as gr_norfair.cpp, gr_earth.cpp).
+static void unusedSetMdlIndex(grPictchat* ground) {
+    ground->setMdlIndex(0);
+}
+
 grPictchat::grPictchat(const char* taskName) : grYakumono(taskName) {
     m_state = 0;
     m_timer = 0.0f;
