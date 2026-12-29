@@ -1360,20 +1360,23 @@ void muSelCharTask::wifiProc(int areaIdx) {
     }
 }
 
+#pragma push
+#pragma opt_common_subs off
 int muSelCharTask::isWifiGameMaster() {
     u8 aid;
-    muWifiInterfaceTask& wifi = *g_muWifiInterfaceTask;
-    int master = wifi.unkFCA_b5;
+    muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+    int master = wifi->unkFCA_b5;
     if (!master) {
         aid = Network::getMyAID();
         if (aid == 0xFF) {
             aid = 4;
         }
-        u8 masterAid = wifi.getRuleMasterAID();
+        u8 masterAid = wifi->getRuleMasterAID();
         master = masterAid == aid;
     }
     return master;
 }
+#pragma pop
 
 int muSelCharTask::isPushedUnusedControllerStartButton() {
     bool used[8];
