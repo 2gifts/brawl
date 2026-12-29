@@ -346,8 +346,10 @@ void stDxGreens::updateBlockDrop(float deltaFrame) {
 void stDxGreens::updateBlockDamage(float deltaFrame) {
     if (m_blockInit != 1) {
         for (u8 column = 0; column < 6; column++) {
+            nw4r::ut::LinkList<SListNode, 0>* list = &m_list[column];
+            u8 row;
             s8 lowest = -1;
-            for (u8 row = 0; row != 5; row++) {
+            for (row = 0; row != 5; row++) {
                 stDxGreensBlockData* block = &m_block[column][row];
                 if (block->m_state == 5) {
                     if (lowest == -1) {
@@ -356,7 +358,7 @@ void stDxGreens::updateBlockDamage(float deltaFrame) {
                     if (lowest > row) {
                         lowest = block->m_index;
                     }
-                    clearList(row, &m_list[column]);
+                    clearList(row, list);
                     block->m_state = 7;
                 }
             }

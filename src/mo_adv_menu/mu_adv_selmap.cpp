@@ -239,16 +239,18 @@ static inline Vec2f getNodePos(muAdvSelmapTask* task, int node) {
 // how well the direction fits and how near they are.
 int muAdvSelmapTask::getNextNode(int player, int node) {
     float best = 0.0f;
-    int next = node;
+    int direction;
     gmAdvData::Level* target = getAdvData()->m_levels;
-    int direction = *reinterpret_cast<int*>(reinterpret_cast<u8*>(&m_controllers[player]) + 0x94);
+    int i;
+    int next = node;
+    direction = *reinterpret_cast<int*>(reinterpret_cast<u8*>(&m_controllers[player]) + 0x94);
     if (direction == 8) {
         return node;
     }
     Vec2f dir = muMenuController::exchangeDir8ToVec(direction);
     Vec2f delta;
     Vec2f current = getNodePos(this, node);
-    for (int i = 0; i < 34; i++, target++) {
+    for (i = 0; i < 34; i++, target++) {
         if (i == node) {
             continue;
         }

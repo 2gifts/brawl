@@ -497,14 +497,14 @@ struct J { V angularA, angularB; };
 extern "C" float fn_802A021C(const B* a, const B* b, const J* j, float fa, float fb) {
     V sum;
     V tb;
-    sum.x = a->angular.x * j->angularA.x;
     sum.z = a->angular.z * j->angularA.z;
+    sum.x = a->angular.x * j->angularA.x;
     sum.y = a->angular.y * j->angularA.y;
-    sum.w = a->angular.w * j->angularA.w;
     tb.x = b->angular.x * j->angularB.x;
     tb.y = b->angular.y * j->angularB.y;
     tb.z = j->angularB.z * b->angular.z;
-    tb.w = j->angularB.w * b->angular.w;
+    tb.w = b->angular.w * j->angularB.w;
+    sum.w = a->angular.w * j->angularA.w;
     sum.x += tb.x;
     sum.y += tb.y;
     sum.z += tb.z;
