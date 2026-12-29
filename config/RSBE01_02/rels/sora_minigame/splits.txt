@@ -34,6 +34,9 @@ mo_minigame/sora_minigame/cs_figure.cpp:
 mo_minigame/sora_minigame/coinshooter.cpp:
 	.text       start:0x00006DF4 end:0x0000916C
 	.ctors      start:0x00000000 end:0x00000004
+	.rodata     start:0x00000130 end:0x00000178
+	.data       start:0x00000438 end:0x000008F0
+	.bss        start:0x00000008 end:0x00000020
 
 mo_minigame/sora_minigame/cs_sample_module.cpp:
 	.text       start:0x0000916C end:0x0000B358

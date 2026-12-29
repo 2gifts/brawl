@@ -81,52 +81,6 @@ inline int stActTriggerEnemyPop::searchBlankSlot(stActTriggerEnemyPopData* data)
     return -1;
 }
 
-void stActTriggerEnemyPop::updateEnd() {
-    for (u32 i = 0; i < m_data->m_slotNum; i++) {
-        stActTriggerEnemyPopSlot* slot = &m_slots[i];
-        if (slot->m_state == 5) {
-            if (emManager::getInstance()->isEnemyExist(slot->m_enemyId)) {
-                emManager::getInstance()->removeEnemy(slot->m_enemyId);
-                if (m_data->m_unk69 == 1) {
-                    m_createdNum--;
-                }
-            }
-            slot->m_state = 0;
-        }
-    }
-    if (m_effectSlot >= 0) {
-        setCreateEnemyEffect(&m_slots[m_effectSlot]);
-        m_effectSlot = -1;
-    }
-}
-
-bool stActTriggerEnemyPop::isEnemyCreate() {
-    for (int i = 0; i < m_data->m_slotNum; i++) {
-        if (m_slots[i].m_state == 3) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool stActTriggerEnemyPop::isEnemyCreateBlank(u16 id) {
-    if (m_data->m_trigger.m_triggerId != id) {
-        return false;
-    }
-    return searchBlankSlot(m_data) >= 0;
-}
-
-int stActTriggerEnemyPop::enemyCreateMessage(u16 id, int param) {
-    if (m_data->m_trigger.m_triggerId != id) {
-        return -1;
-    }
-    int slot = searchBlankSlot(m_data);
-    if (slot >= 0) {
-        return createEnemy(slot, param);
-    }
-    return -1;
-}
-
 stActTriggerEnemyPop::~stActTriggerEnemyPop() {
     if (m_motionPath != NULL) {
         m_motionPath->exit();
@@ -305,6 +259,25 @@ void stActTriggerEnemyPop::deleteEnemyClipping(stActTriggerEnemyPopSlot* slot) {
         if (slot->unk18 > 360.0f) {
             slot->m_state = 5;
         }
+    }
+}
+
+void stActTriggerEnemyPop::updateEnd() {
+    for (u32 i = 0; i < m_data->m_slotNum; i++) {
+        stActTriggerEnemyPopSlot* slot = &m_slots[i];
+        if (slot->m_state == 5) {
+            if (emManager::getInstance()->isEnemyExist(slot->m_enemyId)) {
+                emManager::getInstance()->removeEnemy(slot->m_enemyId);
+                if (m_data->m_unk69 == 1) {
+                    m_createdNum--;
+                }
+            }
+            slot->m_state = 0;
+        }
+    }
+    if (m_effectSlot >= 0) {
+        setCreateEnemyEffect(&m_slots[m_effectSlot]);
+        m_effectSlot = -1;
     }
 }
 
@@ -522,6 +495,33 @@ void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
             g_Stage->unk199 = true;
         }
     }
+}
+
+bool stActTriggerEnemyPop::isEnemyCreateBlank(u16 id) {
+    if (m_data->m_trigger.m_triggerId != id) {
+        return false;
+    }
+    return searchBlankSlot(m_data) >= 0;
+}
+
+int stActTriggerEnemyPop::enemyCreateMessage(u16 id, int param) {
+    if (m_data->m_trigger.m_triggerId != id) {
+        return -1;
+    }
+    int slot = searchBlankSlot(m_data);
+    if (slot >= 0) {
+        return createEnemy(slot, param);
+    }
+    return -1;
+}
+
+bool stActTriggerEnemyPop::isEnemyCreate() {
+    for (int i = 0; i < m_data->m_slotNum; i++) {
+        if (m_slots[i].m_state == 3) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void stActTriggerEnemyPop::setCreateEnemyEffect(stActTriggerEnemyPopSlot* slot) {

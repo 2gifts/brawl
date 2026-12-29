@@ -2774,7 +2774,7 @@ config.libs = [
             Object(NonMatching, "mo_adv_stage/st_adventure2.cpp"),
             Object(Matching, "mo_adv_stage/st_trigger_observe_adv.cpp"),
             Object(Matching, "mo_adv_stage/st_trigger_actor.cpp"),
-            Object(NonMatching, "mo_adv_stage/st_trigger_actor_enemy.cpp"),
+            Object(Matching, "mo_adv_stage/st_trigger_actor_enemy.cpp"),
             Object(Matching, "mo_adv_stage/st_trigger_actor_sound.cpp"),
             Object(Matching, "mo_adv_stage/st_trigger_actor_area_sound.cpp"),
             Object(Matching, "mo_adv_stage/st_adv_versus_item_drop.cpp"),
@@ -7024,7 +7024,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_menu/mu_intro.cpp"),
+            Object(Matching, "mo_menu/mu_intro.cpp"),
         ],
     },
     {
@@ -7250,7 +7250,7 @@ config.libs = [
             Object(NonMatching, "mo_minigame/sora_minigame/cs_world.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_article.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_figure.cpp"),
-            Object(NonMatching, "mo_minigame/sora_minigame/coinshooter.cpp"),
+            Object(Matching, "mo_minigame/sora_minigame/coinshooter.cpp"),
             Object(NonMatching, "mo_minigame/sora_minigame/cs_sample_module.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_coin.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_motion_path.cpp"),
