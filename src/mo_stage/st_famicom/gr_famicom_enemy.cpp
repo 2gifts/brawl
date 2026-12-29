@@ -927,6 +927,12 @@ bool grFamicomEnemy::isTurnGround() {
 }
 
 // Another enemy (or an item on the floor) right in front of the enemy makes it turn around.
+// Number of the items in the manager's list (kept in a local, the register allocation of isTurn() depends on it).
+static inline int famicomItemCount(itManager* items) {
+    int count = items->m_itemArrayList.size();
+    return count;
+}
+
 bool grFamicomEnemy::isTurn() {
     if (m_enemyData[m_index].m_timer != 0.0f) {
         return false;
@@ -956,7 +962,7 @@ bool grFamicomEnemy::isTurn() {
         return false;
     }
     int j = 0;
-    int count = items->m_itemArrayList.size();
+    int count = famicomItemCount(items);
     for (; j != count; j++) {
         BaseItem* item = items->getSafeItemFromIndex(j);
         if (item != NULL) {

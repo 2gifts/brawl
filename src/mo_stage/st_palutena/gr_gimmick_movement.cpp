@@ -1,8 +1,6 @@
-#define MT_VEC3F_LENGTH_SQ_INLINE // the travelled length reads the difference through Vec3f::lengthSq (z + (x + y))
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
-#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
-#define MT_VEC3F_LENGTH_SQ_INLINE
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <memory.h>
@@ -41,9 +39,9 @@ void grGimmickMovement::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerTyp
 // Moves the gimmick from the start to the goal point: either with a speed (state 2: the speed grows by the acceleration) or
 // in a given time (state 3: the position follows a sine or a cosine curve); when it arrives (state 4) it rests again.
 // BYTES: the early return (not a guarded assignment) gives the original branch layout; same form as Vec2f::length.
-// TODO(match): updateMove still differs in the float registers of the copy of the sum into next, of the length of the
-// scaled difference and of the second paired-single sum (REGPERM).
-static inline float lengthFromSquare(float lengthSq) {
+// The sum is z + (x + y), and the vector is read through the reference in the helper.
+static inline float lengthOf(const Vec3f& v) {
+    float lengthSq = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
     if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
         return 0.0f;
     }
@@ -68,7 +66,7 @@ void grGimmickMovement::updateMove(float deltaFrame) {
         if (diff.m_z + (diff.m_x + diff.m_y) == 0.0f) {
             m_state = 4;
         } else {
-            float remaining = lengthFromSquare(diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y));
+            float remaining = lengthOf(diff);
             diff.normalize();
             diff.m_x *= moved;
             diff.m_y *= moved;
@@ -77,7 +75,7 @@ void grGimmickMovement::updateMove(float deltaFrame) {
             if (diff.m_z + (diff.m_x + diff.m_y) == 0.0f) {
                 m_state = 4;
             } else {
-                float travelled = lengthFromSquare(diff.lengthSq());
+                float travelled = lengthOf(diff);
                 if (travelled > remaining) {
                     setPos(&m_data->m_goal);
                     m_state = 4;
@@ -112,7 +110,7 @@ void grGimmickMovement::updateMove(float deltaFrame) {
         if (diff.m_z + (diff.m_x + diff.m_y) != 0.0f) {
             m_state = 4;
         } else {
-            float length = lengthFromSquare(diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y));
+            float length = lengthOf(diff);
             diff.normalize();
             float distance = length * rate;
             diff.m_x *= distance;
