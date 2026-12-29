@@ -7,6 +7,9 @@
 #define FT_KIRBY_ARTICLE_POOLS
 #include <ft/ft_event_unit_instance.h>
 #include <ft/ft_fighter_builder.h>
+// BYTES: declare the entry process between Weapon and wnSimple for the original RTTI order.
+#include <wn/weapon.h>
+#include <ft/ft_status_uniq_process_entry.h>
 #include <wn/wn_simple.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
@@ -23,19 +26,24 @@
 #include <ft/ft_info.h>
 #include <so/article/so_generate_article_manage_module.h>
 #include <types.h>
-#include <wn/weapon.h>
 
 extern ftInfo g_ftInfo;
-// MATCH-ONLY: default entry data at the start of the original literal pool.
+
+// HYPOTHESIS: the motion module reads these as soMotionData records.
+struct EntryMotion {
+    u32 unk0;
+    const char* name;
+};
+
+static EntryMotion s_entryMotions[] = {
+    { 0, "EntryL" },
+    { 0, "EntryR" },
+};
+
+// BYTES: the default data shares the read-only pool used by initStatus.
 #pragma push
 #pragma section data_type ".rodata" ".rodata"
-// HYPOTHESIS: a default wnSimpleData with two motions, otherwise zero.
-static wnSimpleData lbl_27_rodata_2588 = {{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 2
-}};
+static wnSimpleData s_entryData = { 0, { 0 }, s_entryMotions, { 0 }, NULL, { 0 }, 2 };
 #pragma pop
 
 // MATCH-ONLY: this unit emits the simple article destructor with the table destructor inlined.
@@ -69,16 +77,6 @@ inline soTransitionInfo::~soTransitionInfo() { }
 inline soGeneralWorkAbstract::~soGeneralWorkAbstract() { }
 inline soResourceIdAccesser::~soResourceIdAccesser() { }
 inline wnSimple::~wnSimple() { }
-
-class ftStatusUniqProcessEntry : public soStatusUniqProcess {
-public:
-    virtual ~ftStatusUniqProcessEntry() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
-};
-
-ftStatusUniqProcessEntry g_ftStatusUniqProcessEntry;
 
 void ftStatusUniqProcessEntry::initStatus(soModuleAccesser* acc) {
     int kind = acc->getStageObject().soGetSubKind();
@@ -130,9 +128,9 @@ void ftStatusUniqProcessEntry::initStatus(soModuleAccesser* acc) {
             soGenerateArticleManageModule& articles = acc->getGenerateArticleManageModule();
             wnSimple* article;
             if (data->unk68 == NULL) {
-                article = new (Heaps::FighterTechqniq) wnSimple(articleId, info, &lbl_27_rodata_2588, false);
+                article = new (Heaps::FighterTechqniq) wnSimple(articleId, info, &s_entryData, false);
                 if (!article->isNull()) {
-                    article->activate(acc->getStageObject().getTaskId(), resId, &lbl_27_rodata_2588, flag3, true,
+                    article->activate(acc->getStageObject().getTaskId(), resId, &s_entryData, flag3, true,
                                       acc->getPostureModule().getPos(), resId1, resId2, 0, flag1, flag2, index, 0, false, 2, 0, flag4);
                 }
             } else {
@@ -182,3 +180,5 @@ void ftStatusUniqProcessEntry::exitStatus(soModuleAccesser* moduleAccesser, int 
         }
     }
 }
+
+ftStatusUniqProcessEntry::~ftStatusUniqProcessEntry() { }

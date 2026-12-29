@@ -41953,6 +41953,7 @@ CC008000:WGPIPE
 27,5,31908:__vt__25ftStatusUniqProcessKinoko
 27,5,31970:__RTTI__25ftStatusUniqProcessKinoko
 27,5,31AD8:__RTTI__8wnSimple
+27,5,31B98:__RTTI__52wnWeaponBuilder<33wnSimpleModuleAccesserBuildConfig>
 27,5,31BA0:__vt__24ftStatusUniqProcessEntry
 27,5,31C08:__RTTI__24ftStatusUniqProcessEntry
 27,5,31C10:__vt__47soEventUnitWrapper<25soItemManageEventObserver>
