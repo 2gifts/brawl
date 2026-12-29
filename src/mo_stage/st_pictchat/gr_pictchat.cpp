@@ -1,3 +1,8 @@
+// The Ground chain's type information stops at Ground and refers to gfTask, which st_pictchat.cpp already emitted.
+#pragma RTTI off
+#include <gf/gf_task.h>
+#pragma RTTI on
+
 #include <memory.h>
 #include <stdio.h>
 #include <mt/mt_prng.h>

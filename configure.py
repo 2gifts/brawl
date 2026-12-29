@@ -7913,7 +7913,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(Matching, "mo_stage/st_pictchat/st_pictchat.cpp"),
-            Object(NonMatching, "mo_stage/st_pictchat/gr_pictchat.cpp"),
+            Object(Matching, "mo_stage/st_pictchat/gr_pictchat.cpp"),
             Object(NonMatching, "mo_stage/st_pictchat/gr_pictchat_pict.cpp"),
             Object(Matching, "mo_stage/st_pictchat/gr_pictchat_ladder.cpp"),
             Object(Matching, "mo_stage/st_pictchat/gr_pictchat_spring.cpp"),
