@@ -8,11 +8,6 @@
 // of sora_melee is ...FP12grCollStatusPi).
 extern "C" bool isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(Ground* ground, grCollStatus* collStatus, int* flag);
 
-// MATCH-ONLY: passing the offset by value reproduces the original's temporary copies (same idiom as grGreenhillBreak).
-static inline void assignVec2f(Vec2f& dst, Vec2f src) {
-    dst = src;
-}
-
 static int sLandCategoryFighter = 1;
 static int sLandCategoryItem = 4;
 
@@ -25,8 +20,6 @@ grDxOnettAshiba* grDxOnettAshiba::create(int mdlIndex, const char* tgtNodeName, 
     return ground;
 }
 
-// TODO(match): 99.5%; only the scheduling of the Vec2f(0, 0) temporary against the sound-effect field stores differs (stfs of
-// the temporary comes before the first int store in the original). Reordering the stores or dropping assignVec2f is worse.
 grDxOnettAshiba::grDxOnettAshiba(const char* taskName) : grDxOnett(taskName) {
     m_type = 2;
     m_offsetX = 0.0f;

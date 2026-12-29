@@ -606,7 +606,26 @@ void muCollectionViewer::setPicCursorArrow(int left, int right) {
     m_work->m_objs[23]->setFrameTex((float)flags);
 }
 
+static inline void setMark(muCollectionViewer::Unk1C04* mark, const char* node, nw4r::g3d::ScnMdlExpand* panel, bool on) {
+    mark->m_on = on;
+    mark->m_object->m_sceneModel->DetachFromParent();
+    if (on || mark->m_count > 0) {
+        panel->PushBack(mark->m_object->m_sceneModel, node);
+    }
+}
+
 void muCollectionViewer::updateNotice(int media) {
+    muCollection::FileInfo* drive;
+    nw4r::g3d::ScnMdlExpand* panel;
+    bool on;
+    bool send;
+    bool contribute;
+    bool noMedia;
+    bool move;
+    nw4r::g3d::ScnMdlExpand* menu;
+    int other;
+    muCollection::FileInfo* otherDrive;
+    bool empty;
     int id = getCurFileID();
     bool noFile = true;
     bool noErase = true;
@@ -616,7 +635,7 @@ void muCollectionViewer::updateNotice(int media) {
         muCollectionFileName name = getFileHandle(id);
         const char* const& str = name.m_name;
         SummaryMap::Iterator it = m_work->m_summaries.find(str);
-        if (it != m_work->m_summaries.end()) {
+        if (!isEnd(&m_work->m_summaries, it)) {
             if (it->m_isLoaded) {
                 if (it->m_info.get() != 0) {
                     if (it->m_info->m_type != 2) {
@@ -631,73 +650,31 @@ void muCollectionViewer::updateNotice(int media) {
             }
         }
     }
-    muCollection::FileInfo* drive = &m_work->m_collection->m_drives[media];
-    nw4r::g3d::ScnMdlExpand* panel = m_work->m_unk184[0];
-    bool on = noFile || id < 0 || drive->m_count == 0;
-    Unk1C04* mark = &m_work->m_unk1C04;
-    const char* markNode = "pos10";
-    mark->m_on = on;
-    mark->m_object->m_sceneModel->DetachFromParent();
-    if (on || mark->m_count > 0) {
-        panel->PushBack(mark->m_object->m_sceneModel, markNode);
-    }
-    bool send = noSend || on;
-    Unk1C04* sendMark = &m_work->m_unk1C54;
-    const char* sendMarkNode = "pos13";
-    sendMark->m_on = send;
-    sendMark->m_object->m_sceneModel->DetachFromParent();
-    if (send || sendMark->m_count > 0) {
-        panel->PushBack(sendMark->m_object->m_sceneModel, sendMarkNode);
-    }
-    bool contribute = noContribute || on;
+    drive = &m_work->m_collection->m_drives[media];
+    panel = m_work->m_unk184[0];
+    on = noFile || id < 0 || drive->m_count == 0;
+    setMark(&m_work->m_unk1C04, "pos10", panel, on);
+    send = noSend || on;
+    setMark(&m_work->m_unk1C54, "pos13", panel, send);
+    contribute = noContribute || on;
     if (!m_work->m_flag1C74) {
         contribute = false;
     }
-    Unk1C04* contributeMark = &m_work->m_unk1C64;
-    const char* contributeMarkNode = "pos14";
-    contributeMark->m_on = contribute;
-    contributeMark->m_object->m_sceneModel->DetachFromParent();
-    if (contribute || contributeMark->m_count > 0) {
-        panel->PushBack(contributeMark->m_object->m_sceneModel, contributeMarkNode);
-    }
-    bool noMedia = !m_work->m_collection->m_drives[m_work->m_curMedia == 0].unk0;
-    Unk1C04* mediaMark = &m_work->m_unk1C14;
-    const char* mediaMarkNode = "pos12";
-    mediaMark->m_on = noMedia;
-    mediaMark->m_object->m_sceneModel->DetachFromParent();
-    if (noMedia || mediaMark->m_count > 0) {
-        m_work->m_unk184[0]->PushBack(mediaMark->m_object->m_sceneModel, mediaMarkNode);
-    }
-    bool move = (noErase || m_work->m_unk1C04.m_on) || m_work->m_unk1C14.m_on;
+    setMark(&m_work->m_unk1C64, "pos14", panel, contribute);
+    noMedia = !m_work->m_collection->m_drives[m_work->m_curMedia == 0].unk0;
+    setMark(&m_work->m_unk1C14, "pos12", m_work->m_unk184[0], noMedia);
+    move = (noErase || m_work->m_unk1C04.m_on) || m_work->m_unk1C14.m_on;
     int menuIndex = 2;
     if (media == 0) {
         menuIndex = 1;
     }
-    nw4r::g3d::ScnMdlExpand* menu = m_work->m_unk184[menuIndex];
-    Unk1C04* copyMark = &m_work->m_unk1C24;
-    const char* copyMarkNode = "pos00";
-    copyMark->m_on = move;
-    copyMark->m_object->m_sceneModel->DetachFromParent();
-    if (move || copyMark->m_count > 0) {
-        menu->PushBack(copyMark->m_object->m_sceneModel, copyMarkNode);
-    }
-    Unk1C04* moveMark = &m_work->m_unk1C34;
-    const char* moveMarkNode = "pos01";
-    moveMark->m_on = move;
-    moveMark->m_object->m_sceneModel->DetachFromParent();
-    if (move || moveMark->m_count > 0) {
-        menu->PushBack(moveMark->m_object->m_sceneModel, moveMarkNode);
-    }
-    int other = m_work->m_curMedia == 0;
-    muCollection::FileInfo* otherDrive = &m_work->m_collection->m_drives[other];
-    bool empty = getNumPanel(other) == 0 || !otherDrive->unk0;
-    Unk1C04* emptyMark = &m_work->m_unk1C44;
-    const char* emptyMarkNode = "pos02";
-    emptyMark->m_on = empty;
-    emptyMark->m_object->m_sceneModel->DetachFromParent();
-    if (empty || emptyMark->m_count > 0) {
-        menu->PushBack(emptyMark->m_object->m_sceneModel, emptyMarkNode);
-    }
+    menu = m_work->m_unk184[menuIndex];
+    setMark(&m_work->m_unk1C24, "pos00", menu, move);
+    setMark(&m_work->m_unk1C34, "pos01", menu, move);
+    other = m_work->m_curMedia == 0;
+    otherDrive = &m_work->m_collection->m_drives[other];
+    empty = getNumPanel(other) == 0 || !otherDrive->unk0;
+    setMark(&m_work->m_unk1C44, "pos02", menu, empty);
 }
 
 static inline void unk_4A8C_0(nw4r::g3d::ScnGroup* group) {
