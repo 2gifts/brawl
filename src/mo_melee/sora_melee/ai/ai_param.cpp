@@ -139,6 +139,18 @@ void aiParam::setRank(int rank, u32 force, int update) {
     }
 }
 
+static inline u32 aiFlipDir(u32 x) {
+    u32 r = 0x71;
+    if (x == 0x71) {
+        r = 0x72;
+    }
+    return r;
+}
+
+static inline u8* aiGetSit(aiParData* par, int sit) {
+    return (u8*)par + par->m_situationList[sit];
+}
+
 // Picks an action: a situation entry of the situation kind is chosen with select_situation; a single action is
 // taken with the chance of its rank-weighted ratio, otherwise one of up to 64 actions is drawn by ratio. If none is
 // left the next entries are tried; then the action is adjusted for the CPU level, the stage edges and the state.
@@ -160,6 +172,8 @@ struct aiActRec { tag_AI_PAR_ACT m_ratio; u16 m_actId; };
 struct aiSitEntry { u8 m_head[4]; aiActRec m_act[64]; };
 
 u32 aiParam::select_action(int situation, aiChrIdx* chr, aiChrIdx* target, u16 flags, aiAct* act, int unk) {
+    s8 rank;
+    float roll;
     aiStat* stat = aiMgr::get_aiStat(chr);
     if (!aiChrIdx::IsValid(target)) {
         return 0x10;
@@ -185,12 +199,13 @@ u32 aiParam::select_action(int situation, aiChrIdx* chr, aiChrIdx* target, u16 f
     u8 ratios[64];
     while (true) {
         sit = select_situation(start, end, chr, target);
-        u8* entry = (u8*)m_par + m_par->m_situationList[sit];
+        u8* entry = aiGetSit(m_par, sit);
         if (entry[3] <= 1) {
             u16 actId = *(u16*)(entry + 8);
             actId = aiConvAct(actId, flags);
             s8 rank = m_rank;
-            float roll = 100.0f * randf();
+            float max = 100.0f;
+            roll = max * randf();
             if (((tag_AI_PAR_ACT*)(entry + 4))->getRatio(rank, 0.01f * rank * act->getSelActRatioRate(actId)) >= roll && stat->ai_chk_useless_action(this, target, actId, flags, act) == 0) {
                 id = actId;
             } else {
@@ -207,7 +222,7 @@ u32 aiParam::select_action(int situation, aiChrIdx* chr, aiChrIdx* target, u16 f
                 if (stat->ai_chk_useless_action(this, target, actId, flags, act) != 0) {
                     ratios[i] = 0;
                 } else {
-                    s8 rank = m_rank;
+                    rank = m_rank;
                     ratios[i] = ((aiSitEntry*)entry)->m_act[i].m_ratio.getRatio(rank, 0.01f * rank * act->getSelActRatioRate(actId));
                     total += ratios[i];
                 }
@@ -240,10 +255,10 @@ u32 aiParam::select_action(int situation, aiChrIdx* chr, aiChrIdx* target, u16 f
         float dir = id == 0x71 ? stat->m_lr : -stat->m_lr;
         if (dir > 0.0f) {
             if (stat->m_pos.m_x > g_aiMgr->m_areaRight - 40.0f) {
-                id = id == 0x71 ? 0x72 : 0x71;
+                id = aiFlipDir(id);
             }
         } else if (stat->m_pos.m_x < 40.0f + g_aiMgr->m_areaLeft) {
-            id = id == 0x71 ? 0x72 : 0x71;
+            id = aiFlipDir(id);
         }
     } else if (stat->m_flags & 0x100) {
         if (id == 0x2050) {

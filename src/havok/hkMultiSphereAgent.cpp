@@ -571,20 +571,23 @@ void hkMultiSphereTriangleAgent::getPenetrations(const hkCdBody& a, const hkCdBo
 }
 
 void hkMultiSphereTriangleAgent::staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
-    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    // MATCH-ONLY: these two are declared first (register assignment).
+    const hkTriangleShape* triB;
+    const hkVector4* triVerts;
+    triB = (const hkTriangleShape*)b.m_shape;
     const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
     hkVector4 triVertices[3];
-    const hkVector4* triVerts = &triB->m_vertexA;
+    triVerts = &triB->m_vertexA;
     hkVector4Util::transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;
     hkVector4 worldSpheres[8];
     hkVector4Util::transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    u8 cache[16];
+    hkCollideTriangleUtil::setupClosestPointTriangleCache(&triB->m_vertexA, (hkVector4*)cache);
     hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
     event.m_cdBodyA = &a;
     event.m_cdBodyB = &b;
-    u8 cache[16];
-    hkCollideTriangleUtil::setupClosestPointTriangleCache(&triB->m_vertexA, (hkVector4*)cache);
     for (int i = 0; i < numSpheres; i++) {
         const hkVector4& spherePos = worldSpheres[i];
         hkReal sphereRadius = localSpheres[i].w;
