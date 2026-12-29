@@ -17,7 +17,7 @@ extern "C" void fn_8005EA4C(ecMgr* mgr, int resourceId, void* data, u32 size, in
 Mtx lbl_80497810 __attribute__((aligned(8))) = { 0 };
 const void** lbl_80497840[0x138] __attribute__((aligned(8))) = { 0 };
 extern const u8 lbl_80407060[];
-extern const void* lbl_80449F98[];
+#include "ec/ec_mgr_tables.inc"
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 ecMgr* g_ecMgr = 0;
@@ -153,11 +153,40 @@ static const char* s_assistNames[] = {
     "heririn", "barbara", "robin", "saki", "kururi",
 };
 
+// Weapon trace names (.data 0x23DD0); not referenced by the decompiled code of this unit yet.
+const char* g_ecTraceNames[] = {
+    "None", "LINK_SWORD", "LINK_ARROW", "PIT_SWORD", "IKE_SWORD", "DEDEDE_HAMMER", "CMN_HAMMER", "CMN_SWORD",
+    "CMN_BEAMSWORD", "MARTH_SWORD", "PIT_ARROW", "LUCARIO_SHINSOKU", "ROBOT_BEAM_S", "ROBOT_BEAM_L", "CYBORG_ZANZOU01",
+    "CYBORG_ZANZOU02", "CYBORG_ZANZOU03", "CYBORG_ZANZOU04", "SAKI_ZANZOU01", "SAKI_ZANZOU02", "SAKI_ZANZOU03",
+    "LIN_ZANZOU01", "ARMAN_ZANZOU01", "KOKKON_ZANZOU01", "PRIM_ZANZOU01", "MARTH_CMB_H", "MARTH_CMB_M", "MARTH_CMB_L",
+    "MARTH_S_BREAK", "LIN_ZANZOU02", "LIN_ZANZOU03", "LIN_ZANZOU04", "ARMAN_ZANZOU02", "KOKKON_ZANZOU02",
+    "KOKKON_ZANZOU03", "PRIM_ZANZOU02", "GYRAAN_ZANZOU01", "GYRAAN_ZANZOU02", "FINDONKEY_ZANZOU01",
+    "FINDONKEY_ZANZOU02", "FINDONKEY_ZANZOU03", "FINMARTH_ZANZOU01", "FINMARTH_ZANZOU02", "FINMARTH_ZANZOU03",
+    "CRAZYHAND_ZANZOU01", "CRAZYHAND_ZANZOU02", "CRAZYHAND_ZANZOU03", "MASTERHAND_ZANZOU01", "MASTERHAND_ZANZOU02",
+    "MASTERHAND_ZANZOU03", "GALLEOM_ZANZOU01", "GALLEOM_ZANZOU02", "GALLEOM_ZANZOU03", "PORKY_ZANZOU01",
+    "PORKY_ZANZOU02", "PORKY_ZANZOU03", "RAYQUAZA_ZANZOU01", "RAYQUAZA_ZANZOU02", "RAYQUAZA_ZANZOU03", "TABOO_ZANZOU01",
+    "TABOO_ZANZOU02", "TABOO_ZANZOU03", "CATAGUARD_ZANZOU01", "CATAGUARD_ZANZOU02", "CATAGUARD_ZANZOU03",
+    "CYMAL_ZANZOU01", "CYMAL_ZANZOU02", "CYMAL_ZANZOU03", "JDUS_ZANZOU01", "JDUS_ZANZOU02", "JDUS_ZANZOU03",
+    "PACCI_ZANZOU01", "PACCI_ZANZOU02", "PACCI_ZANZOU03", "SIRALAMOS_ZANZOU01", "SIRALAMOS_ZANZOU02",
+    "SIRALAMOS_ZANZOU03", "goroh_ZANZOU01", "goroh_ZANZOU02", "goroh_ZANZOU03", "Bosspackun_ZANZOU01",
+    "Bosspackun_ZANZOU02", "Bosspackun_ZANZOU03", "Bosspackun_ZANZOU04", "Bosspackun_ZANZOU05", "Bosspackun_ZANZOU06",
+    "Bosspackun_ZANZOU07", "Bosspackun_ZANZOU08", "Bosspackun_ZANZOU09", "Bosspackun_ZANZOU10", "Duon_ZANZOU01",
+    "Duon_ZANZOU02", "Duon_ZANZOU03", "Duon_ZANZOU04", "Duon_ZANZOU05", "Duon_ZANZOU06", "Duon_ZANZOU07",
+    "Duon_ZANZOU08", "Duon_ZANZOU09", "Duon_ZANZOU10", "Ridley_ZANZOU01", "Ridley_ZANZOU02", "Ridley_ZANZOU03",
+    "Ridley_ZANZOU04", "Ridley_ZANZOU05", "Ridley_ZANZOU06", "Ridley_ZANZOU07", "Ridley_ZANZOU08", "Ridley_ZANZOU09",
+    "Ridley_ZANZOU10", "Metaridley_ZANZOU01", "Metaridley_ZANZOU02", "Metaridley_ZANZOU03", "Metaridley_ZANZOU04",
+    "Metaridley_ZANZOU05", "Metaridley_ZANZOU06", "Metaridley_ZANZOU07", "Metaridley_ZANZOU08", "Metaridley_ZANZOU09",
+    "Metaridley_ZANZOU10", "PRIM_ZANZOU03", "PRIM_ZANZOU04", "PRIM_ZANZOU05", "PRIM_ZANZOU06", "TOONLINK_SWORD",
+    "TOONLINK_ARROW", "IKE_FIN_SWORD1", "IKE_FIN_SWORD2", "KBLINK_ARROWTRACE", "KBTOONLINK_ARROWTRACE",
+    "KBPIT_ARROWTRACE", "KBROBOT_BEAMSTRACE", "KBROBOT_BEAMLTRACE", "KBMARTH_SHIELDBREAKER", "TEST",
+};
+
 // Maps an effect resource name to its resource ID: the menu and Target Smash names, then "ef_Stg<stage>",
 // "ef_Adv<stage>", "ef_common", "ef_advcommon", "ef_pokemon" and "ef_<fighter, enemy, assist trophy, Final Smash,
 // Kirby hat or item name>"; 0x137 when it is unknown.
 u32 ecMgr::searchResourceID(char* name) {
     int id = 0x137;
+    int j;
     if (strcmp(name, "mu_seal") == 0) {
         id = 0x134;
     } else if (strcmp(name, "mu_sldisplay") == 0) {
@@ -176,9 +205,9 @@ u32 ecMgr::searchResourceID(char* name) {
             }
         }
         if (name[3] == 'A' && name[4] == 'd' && name[5] == 'v') {
-            for (u32 i = 0; i < sizeof(s_advStageNames) / sizeof(s_advStageNames[0]); i++) {
-                if (strcmp(name + 6, s_advStageNames[i]) == 0) {
-                    id = i + 0x67;
+            for (j = 0; j < sizeof(s_advStageNames) / sizeof(s_advStageNames[0]); j++) {
+                if (strcmp(name + 6, s_advStageNames[j]) == 0) {
+                    id = j + 0x67;
                     break;
                 }
             }
@@ -189,57 +218,56 @@ u32 ecMgr::searchResourceID(char* name) {
         } else if (strcmp(name + 3, "pokemon") == 0) {
             id = 0x104;
         } else {
-            int i;
-            for (i = 0; i < 0x31; i++) {
-                if (strcmp(name + 3, s_fighterNames[i]) == 0) {
-                    id = i + 1;
+            for (j = 0; j < 0x31; j++) {
+                if (strcmp(name + 3, s_fighterNames[j]) == 0) {
+                    id = j + 1;
                     break;
                 }
             }
             if (id >= 0x137) {
-                for (; i < sizeof(s_fighterNames) / sizeof(s_fighterNames[0]); i++) {
-                    if (strcmp(name + 3, s_fighterNames[i]) == 0) {
-                        id = i + 0xFB;
+                for (; j < sizeof(s_fighterNames) / sizeof(s_fighterNames[0]); j++) {
+                    if (strcmp(name + 3, s_fighterNames[j]) == 0) {
+                        id = j + 0xFB;
                         break;
                     }
                 }
             }
             if (id >= 0x137) {
-                for (u32 i = 0; i < sizeof(s_enemyNames) / sizeof(s_enemyNames[0]); i++) {
-                    if (strcmp(name + 3, s_enemyNames[i]) == 0) {
-                        id = i + 0x7D;
+                for (j = 0; j < sizeof(s_enemyNames) / sizeof(s_enemyNames[0]); j++) {
+                    if (strcmp(name + 3, s_enemyNames[j]) == 0) {
+                        id = j + 0x7D;
                         break;
                     }
                 }
             }
             if (id >= 0x137) {
-                for (u32 i = 0; i < sizeof(s_assistNames) / sizeof(s_assistNames[0]); i++) {
-                    if (strcmp(name + 3, s_assistNames[i]) == 0) {
-                        id = i + 0xC5;
+                for (j = 0; j < sizeof(s_assistNames) / sizeof(s_assistNames[0]); j++) {
+                    if (strcmp(name + 3, s_assistNames[j]) == 0) {
+                        id = j + 0xC5;
                         break;
                     }
                 }
             }
             if (id >= 0x137) {
-                for (int i = 0xE0; i <= 0x102; i++) {
-                    if (strcmp(name + 3, s_effectResourceNames[i]) == 0) {
-                        id = i;
+                for (j = 0xE0; j <= 0x102; j++) {
+                    if (strcmp(name + 3, s_effectResourceNames[j]) == 0) {
+                        id = j;
                         break;
                     }
                 }
             }
             if (id >= 0x137) {
-                for (int i = 0x105; i <= 0x12A; i++) {
-                    if (strcmp(name + 3, s_effectResourceNames[i]) == 0) {
-                        id = i;
+                for (j = 0x105; j <= 0x12A; j++) {
+                    if (strcmp(name + 3, s_effectResourceNames[j]) == 0) {
+                        id = j;
                         break;
                     }
                 }
             }
             if (id >= 0x137) {
-                for (int i = 0x131; i <= 0x133; i++) {
-                    if (strcmp(name + 3, s_effectResourceNames[i]) == 0) {
-                        id = i;
+                for (j = 0x131; j <= 0x133; j++) {
+                    if (strcmp(name + 3, s_effectResourceNames[j]) == 0) {
+                        id = j;
                         break;
                     }
                 }

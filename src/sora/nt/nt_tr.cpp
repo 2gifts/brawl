@@ -1012,14 +1012,15 @@ struct ntTrCmdHeader {
 };
 
 static inline void ntTrReply(u8 aid, const u8* buffer, u8 type) {
-    ntTrCmdHeader header;
-    header.m_magic = 9;
-    header.m_unk1 = 247;
-    header.m_size = sizeof(header);
-    header.m_type = type;
-    header.m_sequence = *(const u16*)(buffer + 8);
-    header.m_time = *(const u32*)(buffer + 12);
-    g_NtSend->pushback(aid, &header, sizeof(header));
+    u8 packet[sizeof(ntTrCmdHeader)];
+    ntTrCmdHeader* header = (ntTrCmdHeader*)packet;
+    header->m_magic = 9;
+    header->m_unk1 = 247;
+    header->m_size = sizeof(packet);
+    header->m_type = type;
+    header->m_sequence = *(const u16*)(buffer + 8);
+    header->m_time = *(const u32*)(buffer + 12);
+    g_NtSend->pushback(aid, packet, sizeof(packet));
 }
 
 typedef void (*ntTrRecvCallback)(u8 aid, const void* data, s32 size, u16 sequence);
