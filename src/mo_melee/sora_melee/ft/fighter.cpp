@@ -163,7 +163,7 @@ extern soStatusUniqProcess g_ftStatusUniqProcessAppeal;
 extern soStatusUniqProcess g_ftStatusUniqProcessTestMotion;
 // HYPOTHESIS: three more processes without a recovered name (empty statuses 0xbd, 0xec and 0x10e).
 extern "C" {
-extern soStatusUniqProcess lbl_27_bss_4ADC;
+extern soStatusUniqProcess g_ftStatusUniqProcessDead;
 extern soStatusUniqProcess g_ftStatusUniqProcessYoshiEgg;
 extern soStatusUniqProcess lbl_27_bss_4E9C;
 }
@@ -756,7 +756,7 @@ void Fighter::postInitialize() {
     processes[0xba] = &g_ftStatusUniqProcessSwim;
     processes[0xbb] = &g_ftStatusUniqProcessSwim;
     processes[0xbc] = &g_ftStatusUniqProcessSwim;
-    processes[0xbd] = &lbl_27_bss_4ADC;
+    processes[0xbd] = &g_ftStatusUniqProcessDead;
     processes[0xbe] = &g_ftStatusUniqProcessRebirth;
     processes[0xbf] = static_cast<ftStatusGimmickUniqProcessPool*>(getStatusGimmickUniqProcessPool())->getUniqProcessDoor();
     processes[0xc0] = static_cast<ftStatusGimmickUniqProcessPool*>(getStatusGimmickUniqProcessPool())->getUniqProcessBarrel();

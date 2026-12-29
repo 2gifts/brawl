@@ -3,6 +3,7 @@
 #define ST_ADVENTURE2_IMPL
 #define ST_TRIGGER_DATA_BYTE_VIEW
 #define IT_GEN_SHEET_KIND_INLINE_CTOR
+#include <sq/sq_global.h>
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
 #include <ad/ad_keep_manager.h>
@@ -503,7 +504,7 @@ void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
         boss->notifyDead(createId);
         stAdventureInfoEmZako* zako = stAdventureInfoMediation::getInstance()->getEmZako();
         zako->notifyDead(createId);
-        gmAdvData* adv = g_GameGlobal->m_advData;
+        gmAdvData* adv = sqGetAdvData(g_GameGlobal);
         if (enemy) {
             bool isScored = boss->isBoss(createId) || (!boss->isBoss(createId) && zako->unk58);
             if (adKeepManager::getInstance()->getAdGotRareItemNum() <= 220 && !emExternalValueAccesser::isFigure(enemy) && isScored) {
