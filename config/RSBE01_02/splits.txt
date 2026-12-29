@@ -1616,6 +1616,8 @@ nw4r/ef/drawstrategy/ef_drawstripestrategy.cpp:
 nw4r/ef/drawstrategy/ef_drawsmoothstripestrategy.cpp:
 	.text       start:0x8017E24C end:0x80182760
 	.data       start:0x804655E8 end:0x80465688
+	.bss        start:0x804A4468 end:0x804A4498
+	.sbss       start:0x805A04F8 end:0x805A0500
 	.sdata2     start:0x805A3070 end:0x805A30B0
 
 nw4r/lyt/lyt_pane.cpp:

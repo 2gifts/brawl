@@ -25,7 +25,11 @@ class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 3>, soSingleton
     soSingletonHolder<soArrayNull<soStatusUniqProcess*> > m_holder;
 public:
     soArraySelectHolder() { }
+#ifdef WN_POKE_FUSHIGISOU_FIGHTER_TU
     soArray<soStatusUniqProcess*>* get() { return soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance(); }
+#else
+    soArray<soStatusUniqProcess*>* get();
+#endif
     ~soArraySelectHolder() { }
 };
 
@@ -68,7 +72,11 @@ public:
         m_floats[0] = &param->unk4;
         m_ints[0] = &param->unk0;
     }
+#ifdef WN_POKE_FUSHIGISOU_FIGHTER_TU
     virtual ~wnPokeFushigisouSeedParamAccesser() { }
+#else
+    virtual ~wnPokeFushigisouSeedParamAccesser();
+#endif
 };
 static_assert(sizeof(wnPokeFushigisouSeedParamAccesser) == 0x30, "Pokemon seed parameter accesser extent");
 

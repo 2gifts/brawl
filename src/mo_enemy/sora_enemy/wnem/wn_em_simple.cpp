@@ -1,12 +1,6 @@
-// MATCH-ONLY: the holder's article base constructor inlines the presenter lookup.
-#define SO_ARTICLE_CTOR_DEFAULT_NULLABLE
-#define SO_PRESENTER_CTOR_PARAM_ID
-#define SO_PRESENTER_CTOR_PARAM_ID_S16
 #define SO_ANIM_CMD_INTERPRET_CMD_FRAME_SECOND
 #define SO_GENERAL_WORK_SIMPLE_CTOR_INLINE
-// wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
-// wnemSwHolder a small holder that activates a pooled wnemSimple). The unit starts with the holder.
-//
+
 // The attack check and link callbacks share a string pool. The attack reports precede the link reports.
 // The Enemy unit's header setup (see em/prim/em_prim.cpp): StageObject's long animation command slot, which Weapon overrides.
 #define YK_STAGE_FULL
@@ -15,7 +9,6 @@
 #define SO_ANIM_CMD_RESET_INTERPRETER2_FRAME_LAST
 #define WN_ARTICLE_ANIMCMD_INT
 #define IP_NULL_INPUT_CONT_NO
-#define SO_ARTICLE_DTOR_INLINE // the holder emits the article base destructor as a weak copy
 #define WN_WEAPON_BUILDER
 #define WN_BUILD_CONFIG_DECIDE_MODULES // the enemy weapon has another null switch decide module than the articles
 #define FT_MODULE_BUILDER
@@ -64,9 +57,6 @@ static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 #include <em/wnem/wn_em_heap_module_impl.h>
 #include <so/so_singleton_concrete.h>
 
-// This shared constant is owned by the original unit's read-only pool.
-extern const float lbl_41_rodata_E54;
-
 template <>
 inline soAttributeFlag soInstanceUnitFullProperty<soAnimCmdControlUnit>::getAttribute() const {
     return soAttributeFlag(m_attribute.m_mask);
@@ -84,143 +74,6 @@ inline soInstanceUnit<soAnimCmdControlUnit>::soInstanceUnit(soAnimCmdControlUnit
 // The base of the pooled weapons has an empty destructor; the unit carries its weak copy (map name
 // utWeaponObjectBase::~utWeaponObjectBase).
 inline utWeaponObjectBase::~utWeaponObjectBase() { }
-
-
-// ---- wnemSwHolder ---------------------------------------------------------------------------------------------------
-
-// HYPOTHESIS: the presenter ids of the article base (manage id -1, unit id 0xB) are constants of the holder; the second
-// constructor argument is not used.
-wnemSwHolder::wnemSwHolder(s32 articleId, s16 manageId, const soArticleConstructInfo& info, const wnemDummy_Param* param) :
-    soArticle(-1, 0xB), m_weapon(NULL), m_articleId(articleId) { }
-
-wnemSwHolder::~wnemSwHolder() { }
-
-// Takes a wnemSimple from the weapon pool and starts it with the shot.
-void wnemSwHolder::active(Vec3f* pos, float lr, int team, int p10, int founderTaskId, int resourceId, wnemSimple_Data* work,
-                          float speed, bool flag, u32 life) {
-    if (m_weapon == NULL) {
-        wnemSimple* wnem = static_cast<wnemSimple*>(emWeaponManager::getInstance()->getObject(true));
-        if (wnem != NULL) {
-            emWeaponManager::getInstance()->activateObject(wnem, founderTaskId, resourceId, work, 0, pos, lr, team, speed,
-                                                          p10, flag, life, -1);
-            wnem->m_holder = this;
-            wnem->m_isFromPool = true;
-            m_isActive = true;
-            m_weapon = wnem;
-        }
-    }
-}
-
-void wnemSwHolder::deactivate() {
-    if (m_weapon != NULL) {
-        m_weapon->m_holder = NULL;
-        m_weapon = NULL;
-    }
-    m_isActive = false;
-}
-
-s16 wnemSwHolder::getArticleEventManageId() {
-    if (m_weapon != NULL) {
-        return m_weapon->getArticleEventManageId();
-    }
-    return -1;
-}
-
-void wnemSwHolder::linkOwner(int ownerId, int p2) {
-    if (m_weapon != NULL) {
-        m_weapon->linkOwner(ownerId, p2);
-    }
-}
-
-void wnemSwHolder::unlinkOwner(int ownerId) {
-    if (m_weapon != NULL) {
-        m_weapon->unlinkOwner(ownerId);
-    }
-}
-
-void wnemSwHolder::have(int, int, int) { }
-
-bool wnemSwHolder::isConstraint(bool unk) {
-    if (m_weapon != NULL) {
-        return m_weapon->isConstraint(unk);
-    }
-    return false;
-}
-
-void wnemSwHolder::setAttackPowerMulPattern(float) { }
-
-// MATCH-ONLY: the original keeps this -1.0f apart from the unit's literal pool (its own label, ahead of the pool base).
-extern const float lbl_41_rodata_E20[2];
-
-float wnemSwHolder::getActiveGlobalFrame() {
-    return lbl_41_rodata_E20[0];
-}
-
-void wnemSwHolder::intrudeLogAttackInfo() { }
-
-void wnemSwHolder::updateLogAttackInfo() { }
-
-soLogAttackInfo wnemSwHolder::getLogAttackInfo() const {
-    return soLogAttackInfo(0, 0);
-}
-
-void wnemSwHolder::setLogAttackInfo(soLogAttackInfo*) { }
-
-u32 wnemSwHolder::getFounderTaskId() {
-    return -1;
-}
-
-int wnemSwHolder::getOwnerDeactiveTreatType() {
-    return 0;
-}
-
-void wnemSwHolder::deactivateDescendantForce() { }
-
-void wnemSwHolder::setSituationKind(SituationKind) { }
-
-void wnemSwHolder::action(int, float) { }
-
-void wnemSwHolder::set2nd(u8) { }
-
-void wnemSwHolder::setVisibility(int, int) { }
-
-void wnemSwHolder::setVisibilityWhole(bool) { }
-
-void wnemSwHolder::changeStatus(int) { }
-
-void wnemSwHolder::setRate(float) { }
-
-void wnemSwHolder::setFrame(float) { }
-
-bool wnemSwHolder::isActive() {
-    return m_isActive;
-}
-
-void wnemSwHolder::deactivateArticle() {
-    deactivate();
-}
-
-bool wnemSwHolder::isActiveArticle() {
-    return isActive();
-}
-
-void wnemSwHolder::setSyncOwnerStatus(bool) { }
-
-bool wnemSwHolder::isSyncOwnerStatus() {
-    return false;
-}
-
-int wnemSwHolder::getTaskId() {
-    return m_weapon->m_taskId;
-}
-
-int wnemSwHolder::getArticleId() {
-    return m_articleId;
-}
-
-void wnemSwHolder::remove() {
-    deactivate();
-}
 
 // ---- wnemSimple -----------------------------------------------------------------------------------------------------
 
@@ -363,16 +216,6 @@ u32 wnemSimple::getFrameCounter(s32 index) {
     return m_frameCounters[index].getCounter();
 }
 
-// Reduces the hit points; the weapon dies when they run out.
-void wnemSimple::setDamage(float damage) {
-    if (unk21D4 > lbl_41_rodata_E54) {
-        unk21D4 -= damage;
-        if (unk21D4 <= lbl_41_rodata_E54) {
-            OnDead();
-        }
-    }
-}
-
 // HYPOTHESIS: the float work value the weapon's scaled values grow with (the Enemy's helpers use ValueFloat_LevelScale,
 // 0x1100000c; the weapon's accesser reads the first float of the same group, Weapon's Float_Active_Global_Frame).
 static const u32 WeaponValueFloat_Scale = 0x11000000;
@@ -418,7 +261,7 @@ struct wnemHitDataSetInit {
 };
 static wnemHitDataSetInit s_defaultHitDataSet = { s_defaultHitData, 2 };
 static wnemVec2Init s_groundPts[5] = {
-    { 0.0f, 1.0f }, { -2.5f, -1.0f }, { -1.5f, 1.5f }, { 2.5f, -1.5f }, { 1.5f, 0.0f }
+    { 0.0f, 0.0f }, { 1.0f, -2.5f }, { -1.0f, -1.5f }, { 1.5f, 2.5f }, { -1.5f, 1.5f }
 };
 static wnemGroundDataInit s_groundData = { s_groundPts, 5, false, true };
 
@@ -1887,8 +1730,6 @@ char pad2216[3];
 unsigned char flag2219;
 };
 extern "C" {
-extern const float lbl_41_rodata_E28;
-extern const float lbl_41_rodata_E30;
 void reqCommonEffect__10wnemSimpleFl(Object*, int);
 int changeProcFnc1__10wnemSimpleFPvl(Object*, unsigned int, int);
 void setHitStop__6WeaponFfbf(Inner*, float, int, float);
@@ -1939,8 +1780,8 @@ wnemReport(" wnemSimple::notifyEventCollisionAttackCheck(TypeParts) : inflict_ki
 self->accesser->modules->m1c->slot4();
 return 1;
 }
-if (self->value > lbl_41_rodata_E28) {
-setHitStop__6WeaponFfbf(&self->inner, self->inner.getValue(), 0, lbl_41_rodata_E30);
+if (self->value > 0.0f) {
+setHitStop__6WeaponFfbf(&self->inner, self->inner.getValue(), 0, 1.0f);
 if (self->accesser->modules->m44->slot15() > 0 && self->state == 2) {
 Message msg;
 msg.id = 0x13f7;
@@ -2088,11 +1929,21 @@ void wnemSimple::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* m
     }
 }
 
+// The weapon dies when its hit points run out.
+void wnemSimple::setDamage(float damage) {
+    if (unk21D4 > 0.00001f) {
+        unk21D4 -= damage;
+        if (unk21D4 <= 0.00001f) {
+            OnDead();
+        }
+    }
+}
+
 void wnemSimple::OnDead() {
     wnemReport("wnemSimple::notifyEventOnDamage OnDead \n");
     m_moduleAccesser->getCollisionAttackModule().clearAll();
     m_moduleAccesser->getCollisionHitModule().setXluGlobal(0);
-    if (unk21D4 <= lbl_41_rodata_E54) {
+    if (unk21D4 <= 0.00001f) {
         unk21D4 = 0.0f;
     }
     if (m_procFncHpZero == NULL) {
@@ -2103,23 +1954,12 @@ void wnemSimple::OnDead() {
     }
 }
 
-// Requests the common effect of the id: group 6 of the animation commands runs the effect table.
-// HYPOTHESIS: the id names a common effect entry (the string says "reqCommonEffect : id").
-void wnemSimple::reqCommonEffect(s32 id) {
-    wnemReport("wnemSimple::reqCommonEffect : id = %d \n", id);
-    m_moduleAccesser->getAnimCmdModule().resetInterpreter2(6, m_moduleAccesser, id, 0.0f);
-    m_moduleAccesser->getAnimCmdModule().interpretCmd1(6, m_moduleAccesser, 0.0f);
-}
-
 // TODO: clean up, give variables real names
 namespace jj_337E8 {
 typedef unsigned int u32;
 typedef unsigned char u8;
 
 extern "C" {
-extern float lbl_41_rodata_E28;
-extern char lbl_41_data_4018[];
-void wnemReport__FPCce(const char*, ...);
 float getValueFloat__15soValueAccesserFP16soModuleAccesserUlUl(void*, u32, u32);
 float mtCosf__Ff(float);
 float mtSinf__Ff(float);
@@ -2156,18 +1996,12 @@ struct WnemSelf {
 };
 
 extern "C" void fn_41_337E8(WnemSelf* self, char* arg1, void* dummy, void* accp) {
-    char* base;
-    float* rodata;
-
-    rodata = &lbl_41_rodata_E28;
-    base = lbl_41_data_4018;
-
     if (self->f21b8 == 0) return;
 
-    wnemReport__FPCce(base + 0x1259);
+    wnemReport("wnemSimple::notifyEventOnDamage OnEnter event \n");
 
     float f31 = *(float*)(arg1 + 0xc);
-    float f30 = rodata[1] * *(float*)(arg1 + 0x7c);
+    float f30 = -1.0f * *(float*)(arg1 + 0x7c);
 
     float f29 = getValueFloat__15soValueAccesserFP16soModuleAccesserUlUl(accp, 0x7d6, 0);
     float f28 = getValueFloat__15soValueAccesserFP16soModuleAccesserUlUl(accp, 0x7d8, 0);
@@ -2189,18 +2023,26 @@ extern "C" void fn_41_337E8(WnemSelf* self, char* arg1, void* dummy, void* accp)
     self->obj224c.get(1)[0] = f31;
 
     float* p2 = self->obj224c.get(2);
-    *p2 = rodata[12];
+    *p2 = 4.0f;
     float* p3 = self->obj224c.get(3);
-    *p3 = rodata[0];
+    *p3 = 0.0f;
 
-    wnemReport__FPCce(base + 0x1289, f26);
-    wnemReport__FPCce(base + 0x12be, f30);
+    wnemReport("wnemSimple::notifyEventOnDamage  damageAngle = %4f \n", f26);
+    wnemReport("wnemSimple::notifyEventOnDamage  damage_lr   = %4f \n", f30);
 
     self->f2216 = 1;
     setDamage__10wnemSimpleFf(self, *(float*)(arg1 + 0x4));
-    wnemReport__FPCce(base + 0x12f3, self->f21d4, self->f21d8,
-                      *(float*)(arg1 + 0x4));
+    wnemReport("wnemSimple::notifyEventOnDamage : hp: %f / %f   damage: %f \n", self->f21d4, self->f21d8,
+               *(float*)(arg1 + 0x4));
 }
+}
+
+// Requests the common effect of the id: group 6 of the animation commands runs the effect table.
+// HYPOTHESIS: the id names a common effect entry (the string says "reqCommonEffect : id").
+void wnemSimple::reqCommonEffect(s32 id) {
+    wnemReport("wnemSimple::reqCommonEffect : id = %d \n", id);
+    m_moduleAccesser->getAnimCmdModule().resetInterpreter2(6, m_moduleAccesser, id, 0.0f);
+    m_moduleAccesser->getAnimCmdModule().interpretCmd1(6, m_moduleAccesser, 0.0f);
 }
 
 // Map name wnemSimple::getValueInt / getValueFloat: the scaled value for the enemy of the accesser, as the Enemy's own

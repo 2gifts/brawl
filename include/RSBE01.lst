@@ -41776,6 +41776,8 @@ CC008000:WGPIPE
 27,5,2F780:__RTTI__33ftStatusUniqProcessCliffCatchMove
 27,5,2F788:__vt__24ftStatusUniqProcessTread
 27,5,2F7F0:__RTTI__24ftStatusUniqProcessTread
+27,5,2F7F8:__vt__23ftStatusUniqProcessDead
+27,5,2F860:__RTTI__23ftStatusUniqProcessDead
 27,5,2F868:__vt__26ftStatusUniqProcessRebirth
 27,5,2F8D8:__RTTI__26ftStatusUniqProcessRebirth
 27,5,2F8E0:__vt__26ftStatusUniqProcessGimmick
@@ -43603,6 +43605,7 @@ CC008000:WGPIPE
 27,5,92C24:__vt__64wnWeaponBuilder<45wnPokeFushigisouSeedModuleAccesserBuildConfig>
 27,5,92E90:__vt__33wnPokeFushigisouSeedParamAccesser
 27,5,92EF8:__RTTI__33wnPokeFushigisouSeedParamAccesser
+27,5,92F48:__RTTI__41wnExtendParamAccesser<3999,1,23999,1,0,0>
 27,5,92F50:__vt__69wnClassInfoImpl<74,20wnPokeFushigisouSeed,24wnPokeFushigisouSeedData>
 27,5,92FC0:__RTTI__69wnClassInfoImpl<74,20wnPokeFushigisouSeed,24wnPokeFushigisouSeedData>
 27,5,93098:__RTTI__19wnPokeZenigameWater
@@ -44107,6 +44110,7 @@ CC008000:WGPIPE
 27,6,4A9C:g_ftStatusUniqProcessCliff
 27,6,4AAC:g_ftStatusUniqProcessCliffCatchMove
 27,6,4ABC:g_ftStatusUniqProcessTread
+27,6,4ADC:g_ftStatusUniqProcessDead
 27,6,4AEC:g_ftStatusUniqProcessRebirth
 27,6,4AFC:g_ftStatusUniqProcessCatchPull
 27,6,4B0C:g_ftStatusUniqProcessCatchWait
@@ -48899,6 +48903,9 @@ CC008000:WGPIPE
 41,5,3EA0:__RTTI__15wnemDummy_Param
 41,5,3EA8:__vt__22wnemResourceModuleImpl
 41,5,3F14:__RTTI__22wnemResourceModuleImpl
+41,5,3F20:__vt__12wnemSwHolder
+41,5,4004:__RTTI__44soEventUnitWrapper<22soArticleEventObserver>
+41,5,400C:__vt__42soEventPresenter<22soArticleEventObserver>
 41,5,5720:__RTTI__10wnemSimple
 41,5,5A50:__RTTI__55wnWeaponBuilder<36wnemSimple_ModuleAccesserBuildConfig>
 41,5,5BC8:__RTTI__22soParamCustomizeModule
