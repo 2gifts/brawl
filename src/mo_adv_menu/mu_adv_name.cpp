@@ -58,8 +58,8 @@ muAdvNameTask::muAdvNameTask()
     : gfTask("muAdvName", Category_Menu, 0xF, 8, true), m_choice(0), m_wait(0), m_pad0(0), m_is2P(false), m_resFile(static_cast<void*>(NULL)),
       m_unk164(0), m_step(Step_Load), m_stepPrev(Step_Count) {
     m_started = false;
-    m_resFile = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     m_unk351 = false;
+    m_resFile = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     m_unk164 = 0;
     m_msg = NULL;
     m_objects[0] = NULL;
@@ -74,24 +74,17 @@ muAdvNameTask::muAdvNameTask()
     m_scnMdls[0] = NULL;
     m_scnMdls[1] = NULL;
     m_scnMdls[2] = NULL;
-    m_result[0] = 0;
-    m_players[0].m_unkA8 = 0;
-    m_players[0].m_listState = 0;
-    m_players[0].m_yesNoState = 0;
-    m_players[0].m_stContState = 0;
-    m_cursor[0] = 0;
-    m_scroll[0] = 0;
-    m_sel[0] = 0;
-    m_sel2[0] = 0;
-    m_result[1] = 0;
-    m_players[1].m_unkA8 = 0;
-    m_players[1].m_listState = 0;
-    m_players[1].m_yesNoState = 0;
-    m_players[1].m_stContState = 0;
-    m_cursor[1] = 0;
-    m_scroll[1] = 0;
-    m_sel[1] = 0;
-    m_sel2[1] = 0;
+    for (int i = 0; i < 2; i++) {
+        m_result[i] = 0;
+        m_players[i].m_unkA8 = 0;
+        m_players[i].m_listState = 0;
+        m_players[i].m_yesNoState = 0;
+        m_players[i].m_stContState = 0;
+        m_cursor[i] = 0;
+        m_scroll[i] = 0;
+        m_sel[i] = 0;
+        m_sel2[i] = 0;
+    }
     m_name2[0] = 0x7F;
     m_name1[0] = 0x7F;
     m_name2[1] = 0x7E;
