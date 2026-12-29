@@ -301,7 +301,6 @@ void ftStatusUniqProcessDead::initStatus(soModuleAccesser* moduleAccesser) {
 // Runs the star KO (kind 1: the fighter flies away) and the screen KO (kind 2: hit, slide down, fall); result 2 ends the status.
 static inline void dropDeadCoin(ftStatusUniqProcessDead* self, soModuleAccesser* moduleAccesser) {
     int creator;
-    bool isOnlyBill;
     ftManager* manager;
                     Vec3f pos = moduleAccesser->getPostureModule().getPos();
                     int coin = self->decCoin(moduleAccesser);
@@ -309,8 +308,7 @@ static inline void dropDeadCoin(ftStatusUniqProcessDead* self, soModuleAccesser*
                         Vec2f speed(0.0f, 0.0f);
                         manager = g_ftManager;
                         creator = moduleAccesser->m_stageObject->m_taskId;
-                        isOnlyBill = manager->getOwner(moduleAccesser->getWorkManageModule().getInt(0x10000000))->isDropOnlyBill();
-                        itManager::getInstance()->createMoney(creator, &pos, &speed, coin, 0, isOnlyBill);
+                        itManager::getInstance()->createMoney(creator, &pos, &speed, coin, 0, manager->getOwner(moduleAccesser->getWorkManageModule().getInt(0x10000000))->isDropOnlyBill());
                     }
 }
 void ftStatusUniqProcessDead::execStatus(soModuleAccesser* moduleAccesser) {

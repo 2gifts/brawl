@@ -212,7 +212,8 @@ static inline void setEyeType(RFLiCharInfo* dst, const RFLiCharInfo* src, int ty
     int rotate;
 
     dst->eye.type = type;
-    rotate = lbl_8041AE00[src->eye.type] - lbl_8041AE00[dst->eye.type] + dst->eye.rotate;
+    rotate = lbl_8041AE00[src->eye.type] - lbl_8041AE00[dst->eye.type];
+    rotate = rotate + dst->eye.rotate;
     if (rotate < 0) {
         dst->eye.rotate = 0;
     } else if (rotate > 7) {
@@ -223,7 +224,8 @@ static inline void setEyeType(RFLiCharInfo* dst, const RFLiCharInfo* src, int ty
 }
 
 static inline void turnEye(RFLiCharInfo* dst, int amount) {
-    int rotate = dst->eye.rotate + amount;
+    int rotate = dst->eye.rotate;
+    rotate += amount;
 
     if (rotate < 0) {
         dst->eye.rotate = 0;
@@ -235,7 +237,8 @@ static inline void turnEye(RFLiCharInfo* dst, int amount) {
 }
 
 static inline void turnEyebrow(RFLiCharInfo* dst, int amount) {
-    int rotate = dst->eyebrow.rotate + amount;
+    int rotate = dst->eyebrow.rotate;
+    rotate += amount;
 
     if (rotate < 0) {
         dst->eyebrow.rotate = 0;
@@ -248,6 +251,7 @@ static inline void turnEyebrow(RFLiCharInfo* dst, int amount) {
 
 // Draws the face parts of every requested expression and copies them to the mask textures.
 void RFLiMakeTexture(const RFLiCharInfo* info, u8** buffers, u32 resolution) {
+    int i;
     RFLiCharInfo infos[RFLExp_Max];
     RFLiFaceParts faces[RFLExp_Max];
     void** eyeBuffers[RFLExp_Max];
@@ -287,7 +291,6 @@ void RFLiMakeTexture(const RFLiCharInfo* info, u8** buffers, u32 resolution) {
     int maskSize;
     u32 bufferSize;
     int first;
-    int i;
 
     eyeBuffers[RFLExp_Normal] = &eyeBuffer;
     eyeBuffers[RFLExp_Smile] = &eyeSmileBuffer;
@@ -325,37 +328,43 @@ void RFLiMakeTexture(const RFLiCharInfo* info, u8** buffers, u32 resolution) {
         infos[RFLExp_Normal] = *info;
     }
     if (buffers[RFLExp_Smile] != NULL) {
-        RFLiCharInfo* expInfo = &infos[RFLExp_Smile];
+        RFLExpression exp = RFLExp_Smile;
+        RFLiCharInfo* expInfo = &infos[exp];
         *expInfo = *info;
         setEyeType(expInfo, info, 48);
     }
     if (buffers[RFLExp_Anger] != NULL) {
-        RFLiCharInfo* expInfo = &infos[RFLExp_Anger];
+        RFLExpression exp = RFLExp_Anger;
+        RFLiCharInfo* expInfo = &infos[exp];
         *expInfo = *info;
         turnEyebrow(expInfo, 2);
         turnEye(expInfo, 2);
         expInfo->mouth.type = 10;
     }
     if (buffers[RFLExp_Sorrow] != NULL) {
-        RFLiCharInfo* expInfo = &infos[RFLExp_Sorrow];
+        RFLExpression exp = RFLExp_Sorrow;
+        RFLiCharInfo* expInfo = &infos[exp];
         *expInfo = *info;
         turnEyebrow(expInfo, -2);
         turnEye(expInfo, -2);
         expInfo->mouth.type = 12;
     }
     if (buffers[RFLExp_Surprise] != NULL) {
-        RFLiCharInfo* expInfo = &infos[RFLExp_Surprise];
+        RFLExpression exp = RFLExp_Surprise;
+        RFLiCharInfo* expInfo = &infos[exp];
         *expInfo = *info;
         expInfo->eyebrow.y -= 2;
         setEyeType(expInfo, info, 49);
     }
     if (buffers[RFLExp_Blink] != NULL) {
-        RFLiCharInfo* expInfo = &infos[RFLExp_Blink];
+        RFLExpression exp = RFLExp_Blink;
+        RFLiCharInfo* expInfo = &infos[exp];
         *expInfo = *info;
         setEyeType(expInfo, info, 26);
     }
     if (buffers[RFLExp_OpenMouth] != NULL) {
-        RFLiCharInfo* expInfo = &infos[RFLExp_OpenMouth];
+        RFLExpression exp = RFLExp_OpenMouth;
+        RFLiCharInfo* expInfo = &infos[exp];
         *expInfo = *info;
         expInfo->mouth.type = 24;
     }
