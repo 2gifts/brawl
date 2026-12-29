@@ -13,19 +13,6 @@
 #include <so/controller/so_controller_impl.h>
 #include <st_madein/st_madein.h>
 
-extern "C" u32 lbl_27_bss_5528[2];
-extern "C" u32 lbl_27_bss_5530[2];
-
-extern "C" void fn_27_20C56C() {
-    lbl_27_bss_5528[0] = 0xFF;
-    lbl_27_bss_5528[1] = 0;
-    lbl_27_bss_5530[0] = 0xFF;
-    lbl_27_bss_5530[1] = 1;
-}
-
-// MATCH-ONLY: the module calls this initializer through the original .ctors entry.
-__declspec(section ".ctors") extern void (*const fn_27_20C56C_ctor)() = fn_27_20C56C;
-
 // MATCH-ONLY: opt_propagation off gives the zero and the table address the registers of the original.
 #pragma push
 #pragma opt_propagation off

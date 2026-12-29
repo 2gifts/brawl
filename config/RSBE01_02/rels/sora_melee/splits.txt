@@ -10859,13 +10859,15 @@ mo_melee/sora_melee/ai/ai_input.cpp:
 	.rodata     start:0x00002CF0 end:0x00002F68
 
 mo_melee/sora_melee/ai/ai_stat.cpp:
-	.text       start:0x00206D94 end:0x0020C56C
+	.text       start:0x00206D94 end:0x0020C59C
+	.ctors      start:0x0000029C end:0x000002A0
 	.rodata     start:0x00002F68 end:0x00003000
+	.bss        start:0x00005528 end:0x00005658
 
 mo_melee/sora_melee/ai/ai_act.cpp:
-	.text       start:0x0020C56C end:0x00217590
-	.ctors      start:0x0000029C end:0x000002A0
+	.text       start:0x0020C59C end:0x00217590
 	.rodata     start:0x00003000 end:0x000031B8
+	.data       start:0x00048F50 end:0x00049A90
 
 mo_melee/sora_melee/ai/ai_weapon.cpp:
 	.text       start:0x00217590 end:0x0021BE00
