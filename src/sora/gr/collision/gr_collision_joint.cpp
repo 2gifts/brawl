@@ -305,6 +305,11 @@ void grCollisionJoint::updatePosInit(Matrix* matrix) {
     m_0x54_1 = true;
 }
 
+// Transforms a source vertex, placed at depth z, into world space.
+static inline void transformVertex(Matrix* matrix, const grCollData::VtxData* src, float z, Vec3f& world) {
+    Vec3f local(src->m_pos.m_x, src->m_pos.m_y, z);
+    matrix->mulPos(&local, &world);
+}
 void grCollisionJoint::updatePosNormal(Matrix* matrix) {
     Vec2f* dst;
     u32 count;
@@ -331,12 +336,10 @@ void grCollisionJoint::updatePosNormal(Matrix* matrix) {
     if (i < count) {
         float z = 0.0f;
         grCollJointBoundsLoad();
-        for (; i < count; i++, dst += 2, src++) {
+        for (; i < count; i++, dst += 2) {
             Vec3f world;
-            float y = src->m_pos.m_y;
-            float x = src->m_pos.m_x;
-            Vec3f local(x, y, z);
-            matrix->mulPos(&local, &world);
+            transformVertex(matrix, src, z, world);
+            src++;
             dst[1] = dst[0];
             copy2(dst[0], *(Vec2f*)&world);
             grCollJointBoundsAdd(dst, d0);
