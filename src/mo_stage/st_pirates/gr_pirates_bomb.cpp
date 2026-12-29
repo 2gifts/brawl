@@ -1,3 +1,5 @@
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #include <cm/cm_quake.h>
@@ -106,9 +108,9 @@ void grPiratesBomb::updateMove(float deltaFrame) {
             setAttack();
             float* target = m_posTgtWork;
             Matrix* cannon = m_mtxWork + (*m_matrixIndex + 8);
-            float startZ = cannon->m[2][3];
             float startX = cannon->m[0][3] + 25.0f;
             float startY = cannon->m[1][3];
+            float startZ = cannon->m[2][3];
             unk188.m_y = startY;
             unk188.m_z = startZ;
             unk188.m_x = startX;
@@ -189,8 +191,8 @@ void grPiratesBomb::updateMove(float deltaFrame) {
                     rate = 1.0f;
                 }
                 Vec3f diff = unk194 - unk188;
-                float length = piratesLength(diff);
                 path = diff;
+                float length = piratesLength(diff);
                 path.normalize();
                 float distance = length * rate;
                 path.m_x *= distance;

@@ -751,10 +751,8 @@ extern "C" void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int foun
     if (article->m_moduleAccesser->getColorBlendModule().isNull() == false) {
         modelFlag |= 0x108;
     }
-    u32 resIdx = 2;
-    if (static_cast<u32>(resourceId) != 0xffff) {
-        resIdx = 1;
-    }
+    enum { wnemResKind_1 = 1, wnemResKind_2 = 2 } resIdx =
+        static_cast<u32>(resourceId) != 0xffff ? wnemResKind_1 : wnemResKind_2;
     article->m_moduleAccesser->getModelModule().constructInstance(
         static_cast<gfSceneRoot::LayerType>(2),
         modelFlag, false, resIdx,
