@@ -10879,8 +10879,13 @@ mo_melee/sora_melee/so/so_array_list_members_Ul_32_part1.cpp:
 	.text       start:0x0021CB30 end:0x0021CD58
 
 mo_melee/sora_melee/ai/ai_param.cpp:
-	.text       start:0x0021CD58 end:0x00220150
-	.rodata     start:0x00003290 end:0x00003320
+	.text       start:0x0021CD58 end:0x0021FF08
+	.rodata     start:0x00003290 end:0x00003318
+	.data       start:0x0004A008 end:0x0004A158
+
+mo_melee/sora_melee/ai/ai_ip_buf.cpp:
+	.text       start:0x0021FF08 end:0x00220150
+	.rodata     start:0x00003318 end:0x00003320
 
 mo_melee/sora_melee/ai/ai_act_wait_220150.cpp:
 	.text       start:0x00220150 end:0x00221A24

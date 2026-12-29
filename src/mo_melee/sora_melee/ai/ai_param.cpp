@@ -1,6 +1,5 @@
 #include <ai/ai_act.h>
 #include <ai/ai_cl_block.h>
-#include <ai/ai_ip_buf.h>
 #include <ai/ai_mgr.h>
 #include <ai/ai_param.h>
 #include <ai/ai_stat.h>
@@ -35,6 +34,31 @@ aiParam::aiParam() {
     m_rank = aiClampRank(100);
     m_rankRate = aiRankToRate(m_rank);
     m_disableCmds = 0;
+}
+
+// Binds the parameter block of a character's AI pac. The attack data is only taken when its block starts with the
+// "ATKD" tag.
+void aiParam::init_par(aiParData* par, int kind, char* atkData) {
+    if (kind == -1 || par == NULL) {
+        m_par = NULL;
+        m_atkData = NULL;
+        return;
+    }
+    m_par = par;
+    m_atkData = NULL;
+    if (atkData != NULL && atkData[0] == 'A' && atkData[1] == 'T' && atkData[2] == 'K' && atkData[3] == 'D') {
+        m_atkData = atkData;
+        get_motnum_chr((ftKind)kind);
+    }
+    par_work_update();
+}
+
+bool aiParam::check_revision(char* data) {
+    if (data != NULL && data[0] == 'A' && data[1] == 'I' && data[2] == 'P' && data[3] == 'D'
+        && *(u32*)(data + 4) == 12) {
+        return true;
+    }
+    return false;
 }
 
 // Blends the working parameters 0x14-0x7E between the rank 100 and rank 0 sets of m_par by the rank, then applies
@@ -325,81 +349,6 @@ int aiParam::select_situation(int start, int end, aiChrIdx* chr, aiChrIdx* targe
         }
     }
     return i;
-}
-
-// Binds the parameter block of a character's AI pac. The attack data is only taken when its block starts with the
-// "ATKD" tag.
-void aiParam::init_par(aiParData* par, int kind, char* atkData) {
-    if (kind == -1 || par == NULL) {
-        m_par = NULL;
-        m_atkData = NULL;
-        return;
-    }
-    m_par = par;
-    m_atkData = NULL;
-    if (atkData != NULL && atkData[0] == 'A' && atkData[1] == 'T' && atkData[2] == 'K' && atkData[3] == 'D') {
-        m_atkData = atkData;
-        get_motnum_chr((ftKind)kind);
-    }
-    par_work_update();
-}
-
-bool aiParam::check_revision(char* data) {
-    if (data != NULL && data[0] == 'A' && data[1] == 'I' && data[2] == 'P' && data[3] == 'D'
-        && *(u32*)(data + 4) == 12) {
-        return true;
-    }
-    return false;
-}
-
-float aiParam::get_down_atk_r(aiChrIdx* chr) {
-    if (!aiChrIdx::IsPlayer(chr)) {
-        return aiMgr::getAiReferPar(0)->m_downAtkRate;
-    }
-    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_downAtkRate;
-}
-
-u8 aiParam::get_down_atk_f(aiChrIdx* chr) {
-    if (!aiChrIdx::IsPlayer(chr)) {
-        return aiMgr::getAiReferPar(0)->m_downAtkFlag;
-    }
-    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_downAtkFlag;
-}
-
-float aiParam::get_cliff_atk_r(aiChrIdx* chr) {
-    if (!aiChrIdx::IsPlayer(chr)) {
-        return aiMgr::getAiReferPar(0)->m_cliffAtkRate;
-    }
-    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_cliffAtkRate;
-}
-
-u8 aiParam::get_cliff_atk_f(aiChrIdx* chr) {
-    if (!aiChrIdx::IsPlayer(chr)) {
-        return aiMgr::getAiReferPar(0)->m_cliffAtkFlag;
-    }
-    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_cliffAtkFlag;
-}
-
-float aiParam::get_width(aiChrIdx* chr) {
-    if (aiChrIdx::IsPlayer(chr)) {
-        float scale = aiMgr::get_aiStat(chr)->m_scale.m_x;
-        aiReferPar* par = aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind);
-        return par->m_width * scale;
-    }
-    float scale = aiMgr::get_aiStat(chr)->m_scale.m_x;
-    aiReferPar* par = aiMgr::getAiReferPar(0);
-    return par->m_width * scale;
-}
-
-float aiParam::get_height(aiChrIdx* chr) {
-    if (aiChrIdx::IsPlayer(chr)) {
-        float scale = aiMgr::get_aiStat(chr)->m_scale.m_y;
-        aiReferPar* par = aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind);
-        return par->m_height * scale;
-    }
-    float scale = aiMgr::get_aiStat(chr)->m_scale.m_y;
-    aiReferPar* par = aiMgr::getAiReferPar(0);
-    return par->m_height * scale;
 }
 
 // Whether condition `kind` of a situation entry (or of a script's if command) holds for the character and its target.
@@ -829,6 +778,56 @@ int aiStat::ai_chk_useless_action(aiParam* param, aiChrIdx* targetIdx, int id, u
     return 0;
 }
 
+float aiParam::get_down_atk_r(aiChrIdx* chr) {
+    if (!aiChrIdx::IsPlayer(chr)) {
+        return aiMgr::getAiReferPar(0)->m_downAtkRate;
+    }
+    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_downAtkRate;
+}
+
+u8 aiParam::get_down_atk_f(aiChrIdx* chr) {
+    if (!aiChrIdx::IsPlayer(chr)) {
+        return aiMgr::getAiReferPar(0)->m_downAtkFlag;
+    }
+    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_downAtkFlag;
+}
+
+float aiParam::get_cliff_atk_r(aiChrIdx* chr) {
+    if (!aiChrIdx::IsPlayer(chr)) {
+        return aiMgr::getAiReferPar(0)->m_cliffAtkRate;
+    }
+    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_cliffAtkRate;
+}
+
+u8 aiParam::get_cliff_atk_f(aiChrIdx* chr) {
+    if (!aiChrIdx::IsPlayer(chr)) {
+        return aiMgr::getAiReferPar(0)->m_cliffAtkFlag;
+    }
+    return aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind)->m_cliffAtkFlag;
+}
+
+float aiParam::get_width(aiChrIdx* chr) {
+    if (aiChrIdx::IsPlayer(chr)) {
+        float scale = aiMgr::get_aiStat(chr)->m_scale.m_x;
+        aiReferPar* par = aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind);
+        return par->m_width * scale;
+    }
+    float scale = aiMgr::get_aiStat(chr)->m_scale.m_x;
+    aiReferPar* par = aiMgr::getAiReferPar(0);
+    return par->m_width * scale;
+}
+
+float aiParam::get_height(aiChrIdx* chr) {
+    if (aiChrIdx::IsPlayer(chr)) {
+        float scale = aiMgr::get_aiStat(chr)->m_scale.m_y;
+        aiReferPar* par = aiMgr::getAiReferPar(aiMgr::get_aiStat(chr)->m_chrKind);
+        return par->m_height * scale;
+    }
+    float scale = aiMgr::get_aiStat(chr)->m_scale.m_y;
+    aiReferPar* par = aiMgr::getAiReferPar(0);
+    return par->m_height * scale;
+}
+
 float aiParam::get_air_high(aiChrIdx* chr) {
     aiStat* stat = aiMgr::get_aiStat(chr);
     float high;
@@ -960,18 +959,6 @@ u16 aiParam::enum_act_list_id(int list, int n) {
     return 0;
 }
 
-bool aiParam::chkCmdRevise(int cmd) {
-    return m_par->m_reviseCmds & (1 << cmd);
-}
-
-bool aiParam::chkCmdFall(int cmd) {
-    return m_par->m_fallCmds & (1 << cmd);
-}
-
-bool aiParam::chkCmdReflect(int cmd) {
-    return m_par->m_reflectCmds & (1 << cmd);
-}
-
 void aiParam::calc_command_param(u8* hold, u8* mode, u8* param, int cmd) {
     u32 bit = 1 << cmd;
     if ((m_par->m_holdModeCmds & bit) || (m_par->m_modeCmds & bit)) {
@@ -1013,6 +1000,18 @@ void aiParam::calc_command_param(u8* hold, u8* mode, u8* param, int cmd) {
             *param = 0;
         }
     }
+}
+
+bool aiParam::chkCmdRevise(int cmd) {
+    return m_par->m_reviseCmds & (1 << cmd);
+}
+
+bool aiParam::chkCmdFall(int cmd) {
+    return m_par->m_fallCmds & (1 << cmd);
+}
+
+bool aiParam::chkCmdReflect(int cmd) {
+    return m_par->m_reflectCmds & (1 << cmd);
 }
 
 u8 tag_AI_PAR_ACT::getRatio(s8 rank, float adjust) {
@@ -1161,54 +1160,4 @@ int get_motnum_chr(ftKind kind) {
     default:
         return -1;
     }
-}
-
-// aiIpBuf: a 16-frame history of the stick and buttons a CPU character pressed.
-
-aiIpBuf::aiIpBuf() {
-    for (int i = 0; i < 16; i++) {
-        m_stick[i] = Vec2f(0.0f, 0.0f);
-        m_button[i] = 0;
-    }
-    m_index = 0;
-}
-
-// MATCH-ONLY: __restrict lets the loads move across the stores as in the original (the map name has no const).
-void aiIpBuf::update(Vec2f* __restrict stick, u32* __restrict button) {
-    m_index++;
-    if (m_index >= 16) {
-        m_index = 0;
-    }
-    m_stick[m_index] = *stick;
-    m_button[m_index] = *button;
-}
-
-void aiIpBuf::getData(int framesBack, Vec2f* stick, u32* button) {
-    if (framesBack < 0) {
-        framesBack = 0;
-    } else if (framesBack >= 16) {
-        framesBack = 15;
-    }
-    framesBack = m_index - framesBack;
-    if (framesBack < 0) {
-        framesBack += 16;
-    }
-    if (stick != NULL) {
-        *stick = m_stick[framesBack];
-    }
-    if (button != NULL) {
-        *button = m_button[framesBack];
-    }
-}
-
-Vec2f aiIpBuf::getStick(int framesBack) {
-    Vec2f stick;
-    getData(framesBack, &stick, NULL);
-    return stick;
-}
-
-u32 aiIpBuf::getButton(int framesBack) {
-    u32 button;
-    getData(framesBack, NULL, &button);
-    return button;
 }
