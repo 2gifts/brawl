@@ -556,6 +556,8 @@ extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataff
     }
 }
 
+#pragma push
+#pragma optimization_level 1
 // HYPOTHESIS: the three arguments are really soDamage*, soDamageAttackerInfo* and the gimmick's hit record (callers cast
 // them to u32); isEnableAttackAttribute likewise takes the addresses of two attribute words.
 bool grYakumono::isEnableAttackPersonAttacked(u32 unk1, u32 unk2, u32 unk3) {
@@ -588,10 +590,14 @@ bool grYakumono::isEnableAttackPersonAttacked(u32 unk1, u32 unk2, u32 unk3) {
         default:
             break;
     }
-    u32 damageAttribute = damage->m_attackData.m_attribute;
-    u32 hitAttribute = hit->m_attribute;
+    // the two words are read into temporaries first, so that both are loaded before either is stored
+    int attribute = damage->m_attackData.m_attribute;
+    u8 targetAttribute = hit->m_attribute;
+    u32 damageAttribute = attribute;
+    u32 hitAttribute = targetAttribute;
     return isEnableAttackAttribute(reinterpret_cast<u32>(&damageAttribute), reinterpret_cast<u32>(&hitAttribute));
 }
+#pragma pop
 
 bool grYakumono::isEnableAttackAttribute(u32 unk1, u32 unk2) {
     u32 targetAttr = *reinterpret_cast<u32*>(unk2);

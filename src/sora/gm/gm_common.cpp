@@ -469,27 +469,28 @@ void gmInitPlayerDataDefault(gmPlayerInitData* player, int playerNo) {
 // HYPOTHESIS: the defaults of one match: 2 minute time limit, four players, all items on, medium item frequency.
 void gmInitMeleeDataDefault(gmMeleeInitData* melee) {
     memset(melee, 0, sizeof(gmMeleeInitData));
-    melee->m_0x2_7 = true;
-    melee->m_0x2_1 = false;
+    float defaultRatio = 1.0f;
     melee->m_gameRule = Game_Rule_Time;
     melee->m_numPlayers = 4;
-    melee->m_0x1_1 = true;
+    melee->m_0x2_7 = true;
+    melee->m_0x2_1 = false;
     melee->m_0x1_0 = false;
+    melee->m_0x1_1 = true;
+    melee->m_0x3_2 = true;
     melee->m_timeLimitFrames = 7200;
+    melee->m_allowPause = true;
     melee->m_isTeams = false;
     melee->m_stageKind = 0;
-    melee->m_subStageKind = 0;
-    melee->m_damageRatio = 1.0f;
-    melee->m_suicideScoreMultiplier = -1;
-    melee->m_gameSpeed = 1.0f;
     melee->m_0x5_5 = false;
+    melee->m_subStageKind = 0;
+    melee->m_damageRatio = defaultRatio;
+    melee->m_suicideScoreMultiplier = -1;
+    melee->m_0x3_0 = false;
+    melee->m_gameSpeed = 1.0f;
     melee->m_0x5_4 = false;
     melee->m_0x5_3 = false;
     melee->m_corpsKind = Corps_None;
-    melee->m_allowPause = true;
-    melee->m_0x3_2 = true;
     melee->m_hideDamageGauge = false;
-    melee->m_0x3_0 = false;
     melee->m_scoreDisplay = false;
     melee->m_itSwitch.m_item.m_mask = 0xFFFFFFFFFFFFFFFFULL;
     melee->m_itSwitch.m_pokemon.m_mask = 0xFFFFFFFF;
