@@ -272,7 +272,14 @@ static_assert(sizeof(soTeamModuleBuilder<wnSimpleTeamBuildConfig>) == 0x64, "WN 
 
 // HYPOTHESIS: source spelling of these disabled module selections.
 // Separate empty members account for the native byte slots, not padding arrays.
-struct wnDisabledModuleBuilder { };
+struct wnDisabledModuleBuilder {
+#ifdef WN_SIMPLE_UNIT // BYTES: a disabled selection still receives (and ignores) its build-data queries
+    wnDisabledModuleBuilder() { }
+    template <class A> explicit wnDisabledModuleBuilder(A) { }
+    template <class A, class B> wnDisabledModuleBuilder(A, B) { }
+    template <class A, class B, class C> wnDisabledModuleBuilder(A, B, C) { }
+#endif
+};
 #ifndef WN_SIMPLE_AFTER_ARTICLE_BUILDERS
 // Storage and base identity verified through construction, teardown and RTTI.
 // Remaining shake virtual methods are not yet declared here; this view is used
@@ -379,13 +386,24 @@ static_assert(sizeof(soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 1, 0,
 static_assert(sizeof(soGeneralWorkBuilder<soGeneralWorkBuildConfig<7,6,1> >)==0x5C,"WN work extent");
 // HYPOTHESIS: the four thread-selection configs are still unnamed.
 // Native construction enables only thread2, with command table capacity2.
+#ifdef WN_SIMPLE_UNIT
+#include <wn/wn_module_accesser_build_data.h>
+#endif
 struct wnSimpleAnimCmdSubBuilder {
     wnDisabledModuleBuilder m_unit0,m_unit1;
     soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<2,2,2,0,0,1,0,8> > m_unit2;
     wnDisabledModuleBuilder m_unit3;
 #ifdef WN_SIMPLE_UNIT
-    wnSimpleAnimCmdSubBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2) :
-        m_unit2(acc, data0, data1, data2) { }
+    wnDisabledModuleBuilder m_unit4, m_unit5;
+#endif
+#ifdef WN_SIMPLE_UNIT
+    wnSimpleAnimCmdSubBuilder(soModuleAccesser* acc, const wnModuleAccesserBuildData& bd) :
+        m_unit0(bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+        m_unit1(bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+        m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+        m_unit3(bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+        m_unit4(acc),
+        m_unit5(bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 #endif
     ~wnSimpleAnimCmdSubBuilder() { }
 };
@@ -525,18 +543,32 @@ public:
         m_model(&m_accesser, bd.getModelScale(), bd.getModelExtendNodeTable(), FT_NULL_OBSERVER_DESC),
         m_motion(&m_accesser, bd.getMotionData()),
         m_posture(&m_accesser, FT_NULL_OBSERVER_DESC),
+        m_ground(bd.getGroundConditionChecker()),
+        m_situation(ftGetManageId(&m_accesser)),
         m_team(bd.getTeam(), &m_accesser),
         m_shake(&m_accesser, bd.getShakeData()),
+        m_sound(bd.getSoundIdExchanger()),
         m_link(&m_accesser),
         m_visibility(&m_accesser, bd.getVisibilityData()),
+        m_controller(ftGetManageId(&m_accesser)),
+        m_camera(bd.getCameraRangeSet(), bd.getCameraClipSphereSet()),
         m_workManage(&m_accesser, bd.getParamAccesser()),
         m_animCmd(ftGetManageId(&m_accesser)),
+        m_status(bd.getStatusData(), bd.getPreCheckAnimCmdData()),
         m_generalWork(),
         m_effect(&m_accesser, bd.getEffectNodeData(), bd.getEffectEmitData(), bd.getEffectCommonData(), bd.getEffectScreenData(), FT_NULL_OBSERVER_DESC),
-        m_physics(&m_accesser, bd.getIkData()),
+        m_area(bd.getAreaCategory()),
+        m_physics(&m_accesser, (bd.getTerritoryRect(), bd.getTerritoryParam(), bd.getTargetSearchParam(), bd.getIkData())),
+        m_slope(bd.getSlopeAngleLimit()),
         m_shadow(&m_accesser),
+        m_item(bd.getItemNodeData()),
         m_color(&m_accesser),
-        m_slow(&m_accesser) { }
+        m_jostle(bd.getJostleData()),
+        m_slow(&m_accesser) {
+        // Register the common work bank only when the build config owns one.
+        if (m_generalWork.getModule()->isNull() == false)
+            m_accesser.getWorkManageModule().setWork(1, m_generalWork.getModule());
+    }
 #endif
     ~soModuleAccesserBuilder() { }
 };
@@ -547,7 +579,7 @@ public:
 #ifdef WN_SIMPLE_UNIT
     wnModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd) :
         soModuleAccesserBuilder<wnSimpleModuleAccesserBuildConfig>(owner, bd),
-        m_animCmdSub(&m_accesser, bd.getAnimCmdData(2, 2), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 0)) { }
+        m_animCmdSub(&m_accesser, bd) { }
 #endif
     ~wnModuleAccesserBuilder() { }
 };
@@ -556,15 +588,17 @@ template <> class wnWeaponBuilder<wnSimpleModuleAccesserBuildConfig> : public We
 public:
     wnModuleAccesserBuilder<wnSimpleModuleAccesserBuildConfig> m_modules;
     // HYPOTHESIS: flag meanings unresolved. Native constructor writes +169A.
+#ifndef WN_SIMPLE_UNIT // BYTES: this unit declares these in wnSimple, whose initializer writes +169A
     u16 unk1698;
     bool unk169A;
     u8 unk169B;
-#ifdef WN_SIMPLE_UNIT
-    wnWeaponBuilder(const char* name, s32 subKind, const void* data, s32 articleId, const void* kindInfo,
-                    int unkA4Bits, const wnModuleAccesserBuildData& bd, bool flag) :
-        Weapon(name, subKind, data, articleId, kindInfo, &m_modules.m_accesser, unkA4Bits),
-        m_modules(this, bd),
-        unk1698(0), unk169A(flag), unk169B(0) { }
+#else
+    wnWeaponBuilder(const char* name, s32 articleId, const void* kindInfo,
+                    int unkA4Bits, const wnModuleAccesserBuildData& bd) :
+        Weapon(name, bd.m_kind, bd.m_data, articleId, kindInfo, &m_modules.m_accesser, unkA4Bits),
+        m_modules(this, bd) {
+        Weapon::initialize();
+    }
 #endif
     virtual ~wnWeaponBuilder() { }
     // HYPOTHESIS: no own article generator; the descendants resolve to the shared null mediator.
@@ -572,7 +606,9 @@ public:
         soSingletonHolder<soArticleMediatorNull>::getInstance()->deactivate();
     }
 };
+#ifndef WN_SIMPLE_UNIT
 static_assert(sizeof(wnWeaponBuilder<wnSimpleModuleAccesserBuildConfig>)==0x169C,"WN weapon builder extent");
+#endif
 
 static_assert(sizeof(soModuleAccesserBuilder<wnSimpleModuleAccesserBuildConfig>)==0x1498,"Simple weapon module storage");
 

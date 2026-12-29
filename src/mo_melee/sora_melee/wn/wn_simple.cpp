@@ -10,6 +10,8 @@
 #define SO_OTHER_ANIM_CTOR
 #define SO_EVENT_OBSERVER_DTOR_INLINE
 #define WN_SIMPLE_UNIT
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stack stays in a saved register across getManageId
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: the reset-mode temporary takes a word-aligned slot
 #define SO_ANIM_CMD_UNK44_ARGS // activate hands its address packs to slot 0x44
 #define WN_TRANSITION_CTOR_INLINE // BYTES: the motion builder expands the transition setup in its own constructor.
 #define WN_TRANSITION_INFO_BARE // BYTES: the expanded target constructor stores transition-info fields directly.
@@ -177,17 +179,16 @@ soShakeModuleBuilder<soShakeModuleBuildConfig<0, soShakeModuleSimple> >::soShake
 #pragma auto_inline off
 wnSimple::wnSimple(s32 articleId, const wnSimpleConstructionInfo& info, wnSimpleData* data, bool unk) :
     wnWeaponBuilder<wnSimpleModuleAccesserBuildConfig>(
-        "wnSimple", 0x85, data, articleId, &info, 1,
+        "wnSimple", articleId, &info, 1,
         wnModuleAccesserBuildData(0x85, data,
-            reinterpret_cast<soHeapModule*>(info.heapModule)->getInstanceHeap(),
-            reinterpret_cast<soHeapModule*>(info.heapModule)->getNWModelInstanceHeap(),
-            reinterpret_cast<soHeapModule*>(info.heapModule)->getNWMotionInstanceHeap(),
-            0, -1, &g_soParamAccesserNull, 0, 0, 0, 0, 0, 0, 0),
-        unk),
+            reinterpret_cast<const wnArticleBuildInfo&>(info).getHeapModule()->getInstanceHeap(),
+            reinterpret_cast<const wnArticleBuildInfo&>(info).getHeapModule()->getNWModelInstanceHeap(),
+            reinterpret_cast<const wnArticleBuildInfo&>(info).getHeapModule()->getNWMotionInstanceHeap(),
+            0, -1, &g_soParamAccesserNull, 0, 0, 0, 0, 0, 0, 0)),
+    unk169A(unk),
     m_pack(reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&m_table),
-           reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
-           reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance)) {
-    Weapon::initialize();
+           reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayFixedNull<const acAnimCmdConv*> >::ms_instance),
+           reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayFixedNull<const acAnimCmdConv*> >::ms_instance)) {
     Weapon::deactivate(false);
 }
 #pragma auto_inline on

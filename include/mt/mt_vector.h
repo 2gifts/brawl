@@ -800,7 +800,8 @@ public:
 #endif
         return *this;
     }
-#ifdef MU_MENU_CONTROLLER_STATIC_A_BUTTON
+#if defined(MU_MENU_CONTROLLER_STATIC_A_BUTTON) || defined(MT_VEC3F_DIV_ASSIGN_IN_PLACE)
+    // BYTES: divide in place (the tournament table halves a line's end where it is stored).
     Vec3f& operator/=(const float c) {
         Vec3fScale(this, this, 1 / c);
         return *this;
