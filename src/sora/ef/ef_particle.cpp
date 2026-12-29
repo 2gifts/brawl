@@ -157,7 +157,7 @@ void efParticle::update(float frames) {
             getWorldMatrix(&mtx);
             effect->SetRootMtx(mtx);
         }
-        float frame = floor(m_nextFrame);
+        float frame = floorf(m_nextFrame);
         if (frame < m_nextFrame) {
             unk54_b5 = true;
             float prev = frame;

@@ -47,9 +47,9 @@ static inline void addConstraintInfo(hkConstraintInstance* constraint, const hkC
     info.m_numSolverResults += delta.m_numSolverResults;
     hkConstraintInternal* internal = (hkConstraintInternal*)constraint->m_internal;
     if (internal) {
-        u16 results = internal->m_unk18 + delta.m_numSolverResults;
         u16 schemas = internal->m_unk16 + delta.m_sizeOfSchemas;
-        u16 jacobians = internal->m_unk14 + delta.m_sizeOfJacobians;
+        int jacobians = internal->m_unk14 + delta.m_sizeOfJacobians;
+        u16 results = internal->m_unk18 + delta.m_numSolverResults;
         internal->m_unk18 = results;
         internal->m_unk14 = jacobians;
         internal->m_unk16 = schemas;

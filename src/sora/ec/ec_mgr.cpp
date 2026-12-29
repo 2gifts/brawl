@@ -28,7 +28,6 @@ unsigned char lbl_805A0158[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A015C[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A0160[0x4] __attribute__((aligned(4))) = { 0 };
 ecEffectWork* lbl_805A0164 = 0;
-unsigned char lbl_805A0168[0x8] __attribute__((aligned(4))) = { 0 };
 extern const char lbl_8059DAD0[3];
 
 ecResource::ecResource() {
@@ -1231,6 +1230,7 @@ extern "C" void* GXGetTexObjData(const GXTexObj* obj);
 // effect parented to another one updates after it), then the traces; on a just frame it also points the "FB"
 // effect texture at the frame-buffer copy once.
 extern "C" void fn_8005F338(ecMgr* self) {
+    static bool s_isFrameBufferTexSet = false;
     float frameDelta = g_GameGlobal->getGameFrameDelta();
     bool isJust = g_GameGlobal->isJustGameFrame();
     u8 nextDepth;
@@ -1272,7 +1272,7 @@ extern "C" void fn_8005F338(ecMgr* self) {
         self->m_traceMgr.update_odd(frameDelta);
     } else {
         self->m_traceMgr.update_just();
-        if (!lbl_805A0168[0]) {
+        if (!s_isFrameBufferTexSet) {
             GXTexObj texObj;
             bool valid = gfCopyEFBMgr::getInstance()->isValid(1);
             if (valid == true) {
@@ -1284,10 +1284,8 @@ extern "C" void fn_8005F338(ecMgr* self) {
                     tex.mData->format = GXGetTexObjFmt(&texObj);
                     tex.mData->width = GXGetTexObjWidth(&texObj);
                     tex.mData->height = GXGetTexObjHeight(&texObj);
-                    void* texData = GXGetTexObjData(&texObj);
-                    nw4r::ef::TextureData* data = tex.mData;
-                    lbl_805A0168[0] = 1;
-                    data->texture = texData;
+                    tex.mData->texture = GXGetTexObjData(&texObj);
+                    s_isFrameBufferTexSet = true;
                 }
             }
         }
