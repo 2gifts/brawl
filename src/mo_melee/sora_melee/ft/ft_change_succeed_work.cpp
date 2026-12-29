@@ -125,7 +125,7 @@ void ftChangeSucceedWork::exit() {
     }
     if (m_dummyFighter != NULL) {
         m_dummyFighter->deactivate(false);
-        delete m_dummyFighter;
+        delete static_cast<Weapon*>(m_dummyFighter); // BYTES: through the base: this function does not refer to the inline destructor (weak order)
         m_dummyFighter = NULL;
     }
     if (m_heapModule != NULL) {
@@ -139,6 +139,9 @@ void ftChangeSucceedWork::createDummyFighter(Heaps::HeapType instHeap, Heaps::He
         m_heapModule = new (instHeap) soHeapModuleImpl(instHeap, modelInstHeap, motionInstHeap, 0);
         m_dummyFighter = new (instHeap) wnDummyFighter(-1, ftChangeSucceedWorkArticleBuildInfo(ftChangeSucceedWorkArticleKind(), m_heapModule),
                                                        g_ftCommonDataAccesser.getDummyFighterData());
+        if (false) { // MATCH-ONLY: dead code; it makes this unit emit the inline destructor here, where the original has it
+            wnDummyFighter fighter(-1, ftChangeSucceedWorkArticleBuildInfo(ftChangeSucceedWorkArticleKind(), m_heapModule), NULL);
+        }
     }
 }
 
