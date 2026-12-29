@@ -84,8 +84,12 @@ mo_adv_stage/st_adventure_menu_savepoint.cpp:
 	.ctors      start:0x0000001C end:0x00000020
 
 mo_adv_stage/gr_adventure.cpp:
-	.text       start:0x00019740 end:0x00019CA8
-	.data       start:0x00003AB8 end:0x00003E48
+	.text       start:0x00019740 end:0x00019AAC
+	.data       start:0x00003AB8 end:0x00003CD8
+
+mo_adv_stage/gr_adventure_fighter_pos.cpp:
+	.text       start:0x00019AAC end:0x00019CA8
+	.data       start:0x00003CD8 end:0x00003E48
 
 mo_adv_stage/gr_adventure_background.cpp:
 	.text       start:0x00019CA8 end:0x0001A240

@@ -7,10 +7,8 @@
 #include <string.h>
 #include <types.h>
 
-extern const char* lbl_8059C770[2];
-extern u32 lbl_8059C778;
-extern u32 lbl_8059C77C;
-extern char lbl_80423958[0x28];
+static const char* s_titleCode = "RSBJ";
+static u64 s_partitionId = 0x0001000000000000ULL;
 
 // OSLaunchPartitionl (the map name); src/RVL_SDK/os/OSExec.c calls it by this stand-in name.
 extern "C" void fn_801DB2B8(u64 tid, u32 argValue, char* arg0, ...);
@@ -22,7 +20,7 @@ void VC_setup(u32* params, u8 key, u8 language, int duration, bool widescreen)
     memset(params, 0, 0x4C);
     u8* bytes = (u8*)params;
     bytes[0] = key;
-    memcpy(bytes + 1, lbl_8059C770[0], 4);
+    memcpy(bytes + 1, s_titleCode, 4);
     bytes[6] = language;
     params[2] = duration;
     bytes[5] = widescreen ? 2 : 1;
@@ -64,12 +62,9 @@ void VC_launch(const char* title, int duration)
     char encoded[0x4D];
     VC_encode(encoded, params.bytes, sizeof(params));
     int titleId = (title[3] | (title[2] << 8)) | ((title[0] << 24) | (title[1] << 16));
-    u64 partitionId = ((u64)lbl_8059C778 << 32) | lbl_8059C77C;
-    partitionId |= titleId;
-    lbl_8059C77C = partitionId;
-    lbl_8059C778 = partitionId >> 32;
-    OSReport(lbl_80423958, partitionId, title);
-    fn_801DB2B8(((u64)lbl_8059C778 << 32) | lbl_8059C77C, 0, encoded, 0);
+    s_partitionId |= titleId;
+    OSReport("\x1b[34mVC_launch: %016llx(%s)\n\x1b[00m", s_partitionId, title);
+    fn_801DB2B8(s_partitionId, 0, encoded, 0);
 }
 
 void vcBootParam::init(int argc, const char* argv[])
