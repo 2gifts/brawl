@@ -28,6 +28,8 @@ static inline u32 getAttackDataWord(const soDamage* damage, int offset) {
 
 // The article version of the damage status: no attribute statuses, a ground hit only keeps the article's own direction
 // and the stop frames are applied after the status request.
+#pragma push
+#pragma optimization_level 2
 void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) {
     float speedMul;
     Vec2f speed;
@@ -148,6 +150,7 @@ void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
         moduleAccesser->getStopModule().setHitStopFrame(hitStopFrame, true);
     }
 }
+#pragma pop
 
 void wnDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) { }
 

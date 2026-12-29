@@ -419,12 +419,12 @@ void grCollision::updateLinkVirtual1(grCollision* target) {
 int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* jointB) {
     Vec2f margin(1.0f, 1.0f);
     int linkCount = 0;
+    short startB = jointB->m_lineStart;
     short lineIdA = jointA->m_lineStart;
     u16 lenA = jointA->m_lineLen;
-    short startB = jointB->m_lineStart;
     u16 lenB = jointB->m_lineLen;
-    u32 collisionA = jointA->getCollisionId();
-    u32 collisionB = jointB->getCollisionId();
+    u8 collisionA = jointA->getCollisionId();
+    u8 collisionB = jointB->getCollisionId();
     for (u16 i = 0; i < lenA; i++, lineIdA++) {
         grCollisionLine* lineA = jointA->getLine(i);
         grCollSegmentEx segmentExA;
@@ -783,6 +783,8 @@ static inline void grCollisionGetPreSegmentU(grCollision* coll, grCollSegmentEx*
     outSegment->m_unk10 = unk;
 }
 
+#pragma push
+#pragma opt_common_subs off
 void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec) {
     if (work->m_collisionJoint->m_0x54_4) {
         grCollSegmentEx prev;
@@ -812,6 +814,7 @@ void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Ve
         outVec->m_x = 0.0f;
     }
 }
+#pragma pop
 
 void grCollision::initWorkVtxPos(u16 index, Vec2f* pos) {
     float y; // MATCH-ONLY: y declared first and *pos read once, to reproduce the original load order.

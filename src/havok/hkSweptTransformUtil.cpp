@@ -245,6 +245,9 @@ void hkSweptTransformUtil::warpTo(const hkTransform& transform, hkMotionState& m
     st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
 }
 
+#pragma push
+#pragma peephole off
+
 void hkSweptTransformUtil::warpToPosition(const hkVector4& position, hkMotionState& ms) {
     const hkRotation& currentRotation = ms.m_transform.m_rotation;
     hkSweptTransform& st = ms.m_sweptTransform;
@@ -265,6 +268,7 @@ void hkSweptTransformUtil::warpToPosition(const hkVector4& position, hkMotionSta
     st.m_centerOfMass0.w = baseTime;
     st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
 }
+#pragma pop
 
 void hkSweptTransformUtil::warpToRotation(const hkQuaternion& rotation, hkMotionState& ms) {
     warpTo(ms.m_transform.m_translation, rotation, ms);

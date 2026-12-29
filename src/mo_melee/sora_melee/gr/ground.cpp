@@ -216,19 +216,24 @@ void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::
     m_isCopyVisibility = true;
     m_modelAnims = new (m_heapType) gfModelAnimation*[m_modelAnimNum];
     u32 numModels = m_modelAnimNum;
-    for (u32 i = 0; i < numModels; i++) {
+    for (u32 i = 0; i != numModels; i++) {
         nw4r::g3d::ResMdl resMdl = m_resFile.GetResMdl(i);
         u32 size;
         nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, flags, 1, nw4r::g3d::ScnMdl::NewScnMdl);
         gfModelAnimation* modelAnim;
         if (m_isUseMdlNameForStartAnim == true) {
             nw4r::g3d::ResMdl namedMdl = m_resFile.GetResMdl(i);
-            const char* mdlName = namedMdl.ptr()->m_toName != 0 ? reinterpret_cast<const char*>(namedMdl.ptr()) + namedMdl.ptr()->m_toName : NULL;
+            const char* mdlName = NULL;
+            if (namedMdl.ptr()->m_toName != 0) {
+                mdlName = reinterpret_cast<const char*>(namedMdl.ptr()) + namedMdl.ptr()->m_toName;
+            }
             nw4r::g3d::ResMdl animMdl = m_resFile.GetResMdl(i);
-            modelAnim = new (m_heapType) gfModelAnimation(&m_resFile, &animMdl, true, mdlName, m_heapType);
+            nw4r::g3d::ResFile animFile = m_resFile;
+            modelAnim = new (m_heapType) gfModelAnimation(&animFile, &animMdl, true, mdlName, m_heapType);
         } else {
             nw4r::g3d::ResMdl animMdl = m_resFile.GetResMdl(i);
-            modelAnim = new (m_heapType) gfModelAnimation(&m_resFile, &animMdl, true, static_cast<u32>(0), m_heapType);
+            nw4r::g3d::ResFile animFile = m_resFile;
+            modelAnim = new (m_heapType) gfModelAnimation(&animFile, &animMdl, true, static_cast<u32>(0), m_heapType);
         }
         modelAnim->_spacer[0] = 0; // the byte after the resource: the animation does not own the file (as in st_village/gr_village.h)
         gfModelAnimation::bind(scnMdl, modelAnim);

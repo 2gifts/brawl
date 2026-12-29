@@ -565,23 +565,19 @@ void soAreaModuleImpl::reciveEvent(gfArea* area, const gfArea* other) {
     if (size < capacity) {
         int index = getAreaIndexFromId(area->m_id);
         if (bool(m_areaInstanceArray->at(index).m_isEnable) == true) {
-            float x = 0.5f * ((other->m_aabBox.m_unk1 + other->m_aabBox.m_unk3) - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3));
-            float y = 0.5f * ((other->m_aabBox.m_unk2 + other->m_aabBox.m_unk4) - (area->m_aabBox.m_unk2 + area->m_aabBox.m_unk4));
             float height = other->m_aabBox.m_unk2 - area->m_aabBox.m_unk2;
             float hi = 127.0f;
             float lo = -128.0f;
             height = nw4r::math::FSelect(height - lo, height, lo);
             height = nw4r::math::FSelect(height - hi, hi, height);
-            s8 category = other->m_category;
-            u8 group = other->m_group;
-            int ownerId = other->m_ownerId;
-            int areaId = other->m_id;
+            float x = 0.5f * ((other->m_aabBox.m_unk1 + other->m_aabBox.m_unk3) - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3));
+            float y = 0.5f * ((other->m_aabBox.m_unk2 + other->m_aabBox.m_unk4) - (area->m_aabBox.m_unk2 + area->m_aabBox.m_unk4));
             soAreaContactLog log = { 0 };
             log.m_area = index;
-            log.m_areaId = areaId;
-            log.unk8 = ownerId;
-            log.m_category = category;
-            log.unkD = group;
+            log.m_areaId = other->m_id;
+            log.unk8 = other->m_ownerId;
+            log.m_category = other->m_category;
+            log.unkD = other->m_group;
             log.unk10 = x;
             log.unk14 = y;
             log.unkE = height;
