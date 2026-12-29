@@ -1,3 +1,4 @@
+#include <gf/gf_scene.h>
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_photo.h>
 #include <gf/gf_3d_scene.h>
@@ -7,7 +8,6 @@
 #include <nw4r/g3d/g3d_scnroot.h>
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
-#include <gf/gf_scene.h>
 #include <gf/gf_task.h>
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>

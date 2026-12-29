@@ -6,7 +6,7 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
-extern const char lbl_804224D8[];
+HeapInfo g_HeapInfos[0x47];
 
 // HYPOTHESIS: layout of the heap tables that gfApplication and gfBootTask pass in, ended by a NULL name.
 struct gfHeapCreateInfo {
@@ -16,19 +16,86 @@ struct gfHeapCreateInfo {
     int m_heapSize;
 };
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-unsigned char lbl_805A0000[0x8] __attribute__((aligned(4))) = { 0 };
-unsigned char lbl_805A0008[0x8] __attribute__((aligned(4))) = { 0 };
+// HYPOTHESIS: the first byte is the heap initialization flag.
+u8 lbl_805A0000;
+unsigned char lbl_805A0008[0x8] __attribute__((aligned(8))) = { 0 };
 
 void gfHeapManager::init() {
-    for (int i = 0; i < 0x47; i++) {
-        HeapInfo* info = &g_HeapInfos[i];
-        info->m_name = NULL;
-        info->m_memoryPool = NULL;
-        info->m_size = 0;
+    int i;
+    for (i = 0; i < 0x40; i += 16) {
+        HeapInfo* p = &g_HeapInfos[i];
+        p[0].m_name = 0;
+        p[0].m_memoryPool = 0;
+        p[0].m_size = 0;
+        p[1].m_name = 0;
+        p[1].m_memoryPool = 0;
+        p[1].m_size = 0;
+        p[2].m_name = 0;
+        p[2].m_memoryPool = 0;
+        p[2].m_size = 0;
+        p[3].m_name = 0;
+        p[3].m_memoryPool = 0;
+        p[3].m_size = 0;
+        p[4].m_name = 0;
+        p[4].m_memoryPool = 0;
+        p[4].m_size = 0;
+        p[5].m_name = 0;
+        p[5].m_memoryPool = 0;
+        p[5].m_size = 0;
+        p[6].m_name = 0;
+        p[6].m_memoryPool = 0;
+        p[6].m_size = 0;
+        p[7].m_name = 0;
+        p[7].m_memoryPool = 0;
+        p[7].m_size = 0;
+        p[8].m_name = 0;
+        p[8].m_memoryPool = 0;
+        p[8].m_size = 0;
+        p[9].m_name = 0;
+        p[9].m_memoryPool = 0;
+        p[9].m_size = 0;
+        p[10].m_name = 0;
+        p[10].m_memoryPool = 0;
+        p[10].m_size = 0;
+        p[11].m_name = 0;
+        p[11].m_memoryPool = 0;
+        p[11].m_size = 0;
+        p[12].m_name = 0;
+        p[12].m_memoryPool = 0;
+        p[12].m_size = 0;
+        p[13].m_name = 0;
+        p[13].m_memoryPool = 0;
+        p[13].m_size = 0;
+        p[14].m_name = 0;
+        p[14].m_memoryPool = 0;
+        p[14].m_size = 0;
+        p[15].m_name = 0;
+        p[15].m_memoryPool = 0;
+        p[15].m_size = 0;
     }
-    // HYPOTHESIS: the first .sbss byte is an initialized flag.
-    *reinterpret_cast<bool*>(lbl_805A0000) = true;
+    HeapInfo* q = &g_HeapInfos[i];
+    q[0].m_name = 0;
+    q[0].m_memoryPool = 0;
+    q[0].m_size = 0;
+    q[1].m_name = 0;
+    q[1].m_memoryPool = 0;
+    q[1].m_size = 0;
+    q[2].m_name = 0;
+    q[2].m_memoryPool = 0;
+    q[2].m_size = 0;
+    q[3].m_name = 0;
+    q[3].m_memoryPool = 0;
+    q[3].m_size = 0;
+    q[4].m_name = 0;
+    q[4].m_memoryPool = 0;
+    q[4].m_size = 0;
+    q[5].m_name = 0;
+    q[5].m_memoryPool = 0;
+    q[5].m_size = 0;
+    q[6].m_name = 0;
+    q[6].m_memoryPool = 0;
+    q[6].m_size = 0;
+    lbl_805A0000 = 1;
 }
 
 MEMAllocator* gfHeapManager::getMEMAllocator(Heaps::HeapType heapType) {
@@ -78,28 +145,7 @@ extern "C" void fn_800244C4(const gfHeapCreateInfo* infos) {
     OSGetMEM2ArenaHi();
 }
 
-extern "C" void fn_80024790(const gfHeapCreateInfo* infos) {
-    const gfHeapCreateInfo* info = infos;
-    for (;;) {
-        if (info->m_name == NULL) {
-            break;
-        }
-        info++;
-    }
-    do {
-        int heapId = info[-1].m_heapId;
-        info--;
-        if (g_HeapInfos[heapId].m_size != 0) {
-            gfHeapManager::destroyHeap(info->m_heapId);
-        }
-    } while (info != infos);
-    OSGetMEM1ArenaLo();
-    OSGetMEM1ArenaHi();
-    OSGetMEM2ArenaLo();
-    OSGetMEM2ArenaHi();
-}
-
-static const char* const lbl_8059C638[] = { "MEM1", "MEM2" };
+static const char* s_arenaNames[] = { "MEM1", "MEM2" };
 
 void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, int heapSize) {
     void* mem = NULL;
@@ -122,7 +168,7 @@ void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, i
         s32 mem1Size = reinterpret_cast<u32>(OSGetMEM1ArenaHi()) - reinterpret_cast<u32>(OSGetMEM1ArenaLo());
         s32 mem2Size = reinterpret_cast<u32>(OSGetMEM2ArenaHi()) - reinterpret_cast<u32>(OSGetMEM2ArenaLo());
         OSReport("========================================================================\n");
-        OSReport("Can't Alloc Heap(%-24s) :  %5.1fMB : %s \n", heapName, sizeMB, lbl_8059C638[memArena]);
+        OSReport("Can't Alloc Heap(%-24s) :  %5.1fMB : %s \n", heapName, sizeMB, s_arenaNames[memArena]);
         OSReport("Rest Free Arena Size \n MEM1: 0x%08x(%4.2f) , MEM2: 0x%08x(%4.2f)\n", mem1Size, mem2Size, static_cast<float>(mem1Size) / 1048576.0f,
                  static_cast<float>(mem2Size) / 1048576.0f);
         OSReport("========================================================================\n");
@@ -132,7 +178,7 @@ void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, i
     gfMemoryPool* pool = gfMemoryPool::create(mem, heapSize, heapName);
     pool->m_useMutex = true;
     if (g_HeapInfos[heapId].m_name != NULL) {
-        OSReport("already  Heap(%-24s) :  %5.2fMB : %s (0x%08x, 0x%08x, 0x%08x)\n", heapName, sizeMB, lbl_8059C638[memArena], mem,
+        OSReport("already  Heap(%-24s) :  %5.2fMB : %s (0x%08x, 0x%08x, 0x%08x)\n", heapName, sizeMB, s_arenaNames[memArena], mem,
                  static_cast<u8*>(mem) + heapSize, heapSize);
         PPCHalt();
     }
@@ -142,6 +188,27 @@ void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, i
     g_HeapInfos[heapId].m_arena = memArena;
     pool->createMEMAllocator(heapId, 0);
     srSystemGetDebugLevel();
+}
+
+extern "C" void fn_80024790(const gfHeapCreateInfo* infos) {
+    const gfHeapCreateInfo* info = infos;
+    for (;;) {
+        if (info->m_name == NULL) {
+            break;
+        }
+        info++;
+    }
+    do {
+        int heapId = info[-1].m_heapId;
+        info--;
+        if (g_HeapInfos[heapId].m_size != 0) {
+            gfHeapManager::destroyHeap(info->m_heapId);
+        }
+    } while (info != infos);
+    OSGetMEM1ArenaLo();
+    OSGetMEM1ArenaHi();
+    OSGetMEM2ArenaLo();
+    OSGetMEM2ArenaHi();
 }
 
 static inline void* poolEnd_(gfMemoryPool* p) { return p->m_end; }
@@ -221,15 +288,14 @@ void gfHeapManager::free(void* ptr) {
 }
 
 void gfHeapManager::dumpAll() {
-    const char* strs = lbl_804224D8; // MATCH-ONLY: keeps the string table base in a saved register
     HeapInfo* info;
     gfMemoryPool* pool;
     s32 total = 0;
     s32 i;
 
-    OSReport(strs + 0x1EC);
-    OSReport(strs + 0x228);
-    OSReport(strs + 0x1EC);
+    OSReport("========================================================\n");
+    OSReport("==Heap Dump                                           ==\n");
+    OSReport("========================================================\n");
 
     info = g_HeapInfos;
     for (i = 0; i < 0x47; i++) {
@@ -241,12 +307,11 @@ void gfHeapManager::dumpAll() {
         info++;
     }
 
-    OSReport(strs + 0x268, total);
-    OSReport(strs + 0x1EC);
+    OSReport("Heap Total Size : %08x\n", total);
+    OSReport("========================================================\n");
 }
 
 void gfHeapManager::dumpList() {
-    const char* strs = lbl_804224D8; // MATCH-ONLY: keeps the string table base in a saved register
     u32 size;
     HeapInfo* info;
     gfMemoryPool* pool;
@@ -265,12 +330,12 @@ void gfHeapManager::dumpList() {
 
     mem1Size = reinterpret_cast<u32>(OSGetMEM1ArenaHi()) - reinterpret_cast<u32>(OSGetMEM1ArenaLo());
     mem2Size = reinterpret_cast<u32>(OSGetMEM2ArenaHi()) - reinterpret_cast<u32>(OSGetMEM2ArenaLo());
-    OSReport(strs + 0x280);
+    OSReport("===========================================================\n");
     for (mem = 0; mem < 2; mem++) {
         totalSize = 0;
         totalUsed = 0;
-        OSReport(strs + 0x2C0, mem + 1);
-        OSReport(strs + 0x280);
+        OSReport("==MEM-%d LAYOUT                                           ==\n", mem + 1);
+        OSReport("===========================================================\n");
         info = g_HeapInfos;
         for (i = 0; i < 0x47; i++) {
             pool = info->m_memoryPool;
@@ -279,7 +344,7 @@ void gfHeapManager::dumpList() {
                 used = size - pool->getMaxFreeBlockSize();
                 sizeMB = static_cast<float>(size) / 1048576.0f;
                 usedMB = static_cast<float>(used) / 1048576.0f;
-                OSReport(strs + 0x300, i, info->m_name, sizeMB, usedMB, 100.0f * (usedMB / sizeMB),
+                OSReport("%02d : %-24s :  %5.2fMB Used %5.2fMB (%3.0f%%) adr S %08x E %08x SIZE %08x \n", i, info->m_name, sizeMB, usedMB, 100.0f * (usedMB / sizeMB),
                          pool->m_start, pool->m_end, static_cast<u8*>(pool->m_end) - static_cast<u8*>(pool->m_start));
                 totalSize += size;
                 totalUsed += used;
@@ -293,102 +358,14 @@ void gfHeapManager::dumpList() {
         } else {
             reservedMB = static_cast<float>(mem1Size) / 1048576.0f;
         }
-        OSReport(strs + 0x350, totalMB, usedMB, 100.0f * (usedMB / totalMB));
-        OSReport(strs + 0x390, reservedMB);
+        OSReport("Total    Size                 : %5.2fMB Used %5.2fMB (%3.0f%)\n", totalMB, usedMB, 100.0f * (usedMB / totalMB));
+        OSReport("Reserved Size                 : %5.2fMB\n", reservedMB);
         if (mem != 0) {
             lack = totalMB - reservedMB;
             if (lack > 64.0f) {
-                OSReport(strs + 0x3BC, 64.0f - lack);
+                OSReport("Lack capacity                 : %5.2fMB\n", 64.0f - lack);
             }
         }
-        OSReport(strs + 0x280);
+        OSReport("===========================================================\n");
     }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_800242DC {
-
-extern "C" {
-extern u8 lbl_805A0000;
-
-// TODO: clean up, give variables real names
-void fn_800242DC(void) {
-    int i;
-    for (i = 0; i < 0x40; i += 16) {
-        HeapInfo* p = &g_HeapInfos[i];
-        p[0].m_name = 0;
-        p[0].m_memoryPool = 0;
-        p[0].m_size = 0;
-        p[1].m_name = 0;
-        p[1].m_memoryPool = 0;
-        p[1].m_size = 0;
-        p[2].m_name = 0;
-        p[2].m_memoryPool = 0;
-        p[2].m_size = 0;
-        p[3].m_name = 0;
-        p[3].m_memoryPool = 0;
-        p[3].m_size = 0;
-        p[4].m_name = 0;
-        p[4].m_memoryPool = 0;
-        p[4].m_size = 0;
-        p[5].m_name = 0;
-        p[5].m_memoryPool = 0;
-        p[5].m_size = 0;
-        p[6].m_name = 0;
-        p[6].m_memoryPool = 0;
-        p[6].m_size = 0;
-        p[7].m_name = 0;
-        p[7].m_memoryPool = 0;
-        p[7].m_size = 0;
-        p[8].m_name = 0;
-        p[8].m_memoryPool = 0;
-        p[8].m_size = 0;
-        p[9].m_name = 0;
-        p[9].m_memoryPool = 0;
-        p[9].m_size = 0;
-        p[10].m_name = 0;
-        p[10].m_memoryPool = 0;
-        p[10].m_size = 0;
-        p[11].m_name = 0;
-        p[11].m_memoryPool = 0;
-        p[11].m_size = 0;
-        p[12].m_name = 0;
-        p[12].m_memoryPool = 0;
-        p[12].m_size = 0;
-        p[13].m_name = 0;
-        p[13].m_memoryPool = 0;
-        p[13].m_size = 0;
-        p[14].m_name = 0;
-        p[14].m_memoryPool = 0;
-        p[14].m_size = 0;
-        p[15].m_name = 0;
-        p[15].m_memoryPool = 0;
-        p[15].m_size = 0;
-    }
-    HeapInfo* q = &g_HeapInfos[i];
-    q[0].m_name = 0;
-    q[0].m_memoryPool = 0;
-    q[0].m_size = 0;
-    q[1].m_name = 0;
-    q[1].m_memoryPool = 0;
-    q[1].m_size = 0;
-    q[2].m_name = 0;
-    q[2].m_memoryPool = 0;
-    q[2].m_size = 0;
-    q[3].m_name = 0;
-    q[3].m_memoryPool = 0;
-    q[3].m_size = 0;
-    q[4].m_name = 0;
-    q[4].m_memoryPool = 0;
-    q[4].m_size = 0;
-    q[5].m_name = 0;
-    q[5].m_memoryPool = 0;
-    q[5].m_size = 0;
-    q[6].m_name = 0;
-    q[6].m_memoryPool = 0;
-    q[6].m_size = 0;
-    lbl_805A0000 = 1;
-}
-}
-}
-

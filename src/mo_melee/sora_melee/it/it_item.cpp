@@ -4102,7 +4102,7 @@ extern char g_soAbnormalModuleNull[];
 extern char g_soMotionAnimObjCacheModuleNull[];
 extern char lbl_27_bss_6414[];
 extern itDamageEffectorImpl g_itDamageEffectorImpl; // defined in it_damage_effector_impl.cpp
-extern char lbl_27_bss_7164[];
+extern itDamageTransactorImpl g_itDamageTransactorImpl;
 extern char lbl_27_bss_6404[];
 extern char lbl_27_bss_63F4[];
 extern char lbl_27_bss_6430[];
@@ -4131,7 +4131,7 @@ itGroundConditionCheckerImpl* itGroundConditionCheckerImpl::getInstance() {
 
 void* itDamageEffectorImpl::getInstance() { return &g_itDamageEffectorImpl; }
 
-void* itDamageTransactorImpl::getInstance() { return lbl_27_bss_7164; }
+void* itDamageTransactorImpl::getInstance() { return &g_itDamageTransactorImpl; }
 
 itStatusUniqProcessStandby* itStatusUniqProcessStandby::getInstance() {
     return reinterpret_cast<itStatusUniqProcessStandby*>(lbl_27_bss_6404);

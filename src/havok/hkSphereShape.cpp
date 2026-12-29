@@ -106,7 +106,7 @@ static inline hkReal hkSphereShape_sqrtInverse(hkReal x) {
 }
 
 // Ray against the sphere around the origin: solves |from + t * dir|^2 = r^2 for the first t in [0, hitFraction).
-// A start point far away (B^2 > 1000 A r^2) is first moved onto the closest point of the ray, for precision.
+// A start point far away (B^2 > 100 A r^2) is first moved onto the closest point of the ray, for precision.
 hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcSphere");
     {
@@ -121,7 +121,7 @@ hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOu
 
         hkVector4 from;
         hkReal offset;
-        if (B * B > 1000.0f * (A * radius2)) {
+        if (B * B > 100.0f * (A * radius2)) {
             if (A < radius2) {
                 goto rayMissed;
             }
@@ -186,5 +186,5 @@ void hkSphereShape::calcStatistics(hkStatisticsCollector* collector) const {
     ((hkStatisticsCollectorIface*)collector)->unk20();
 }
 
-static hkStaticTypeInfo hkSphereShapeTypeInfo("hkSphereShape", hkSphereShape::finishLoadedObjecthkSphereShape, hkSphereShape::cleanupLoadedObjecthkSphereShape,
+hkStaticTypeInfo hkSphereShapeTypeInfo("hkSphereShape", hkSphereShape::finishLoadedObjecthkSphereShape, hkSphereShape::cleanupLoadedObjecthkSphereShape,
                                       hkSphereShape::getVtablehkSphereShape());

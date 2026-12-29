@@ -1,9 +1,9 @@
 // Havok translation unit hkSphereBoxAgent.o (main.dol 0x802C23B8-0x802C3E88).
 // Functions in address order:
 //   0x802C23B8   204  registerAgent
-//   0x802C2484   120  createBoxSphereAgent
+//   0x802C2484   120  createSphereBoxAgent
 //   0x802C24FC    92  __dt
-//   0x802C2558   120  createSphereBoxAgent
+//   0x802C2558   120  createBoxSphereAgent
 //   0x802C25D0   104  cleanup
 //   0x802C2638  1536  processCollision
 //   0x802C2C38  1424  getClosestPoints
@@ -31,8 +31,6 @@
 #include <havok/hkTransform.h>
 #include <havok/hkSymmetricAgentProcessCollision.h>
 
-// Stand-in for the symmetric linear cast (staticLinearCast, not written yet).
-// Stand-in for hkIterativeLinearCastAgent::staticLinearCast (other unit).
 void hkSphereBoxAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     hkAgentFuncs box;
     box.create = (hkAgentFunc)createSphereBoxAgent;
@@ -53,12 +51,12 @@ void hkSphereBoxAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     dispatcher->registerCollisionAgent(&sphere, HK_SHAPE_SPHERE, HK_SHAPE_BOX);
 }
 
-hkSphereBoxAgent* hkSphereBoxAgent::createBoxSphereAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
-    return new hkSphereBoxAgent(contactMgr);
-}
-
 hkSphereBoxAgent* hkSphereBoxAgent::createSphereBoxAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
     return new hkSymmetricAgentLinearCast<hkSphereBoxAgent>(contactMgr);
+}
+
+hkSphereBoxAgent* hkSphereBoxAgent::createBoxSphereAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
+    return new hkSphereBoxAgent(contactMgr);
 }
 
 void hkSphereBoxAgent::cleanup() {
@@ -67,10 +65,6 @@ void hkSphereBoxAgent::cleanup() {
         ((hkContactMgr*)unk8)->removeContactPoint(slot);
     }
     delete this;
-}
-
-void hkSphereBoxAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
-    staticGetPenetrations(unk0, unk1, unk2, unk3);
 }
 
 #include <havok/hkCdPoint.h>
@@ -258,4 +252,8 @@ void hkSphereBoxAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBod
         ((hkCdBodyPairCollector*)unk3)->addCdBodyPair(unk0, unk1);
     }
     HK_TIMER_END();
+}
+
+void hkSphereBoxAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
+    staticGetPenetrations(unk0, unk1, unk2, unk3);
 }

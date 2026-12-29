@@ -170,7 +170,7 @@ sora/gf/gf_light.cpp:
 	.text       start:0x80024E50 end:0x800259A4
 	.ctors      start:0x804064F8 end:0x804064FC
 	.rodata     start:0x804068B8 end:0x804068F8
-	.bss        start:0x80494DE0 end:0x80495380
+	.bss        start:0x80494DE0 end:0x80495380 align:32
 	.sbss       start:0x805A0010 end:0x805A0030
 	.sdata2     start:0x805A1500 end:0x805A1520
 
@@ -3708,6 +3708,9 @@ havok/hkSphereBoxAgent.cpp:
 	extab       start:0x80007D00 end:0x80007DE0
 	extabindex  start:0x8000AA68 end:0x8000AB28
 	.text       start:0x802C23B8 end:0x802C3EE4
+	.rodata     start:0x8040FF50 end:0x8040FF60
+	.data       start:0x80486FB0 end:0x80487028
+	.sdata2     start:0x805A3FA8 end:0x805A3FC0
 
 havok/hkSphereCapsuleAgent.cpp:
 	extab       start:0x80007DE0 end:0x80007EC0
@@ -3986,6 +3989,10 @@ havok/hkSphereShape.cpp:
 	extabindex  start:0x8000B41C end:0x8000B464
 	.text       start:0x802D5D88 end:0x802D6454
 	.ctors      start:0x80406698 end:0x8040669C
+	.rodata     start:0x80410F60 end:0x80410F88
+	.data       start:0x804877E8 end:0x80487828
+	.bss        start:0x80532908 end:0x80532918
+	.sdata2     start:0x805A4160 end:0x805A4178
 
 havok/hkSphereShapeClass.cpp:
 	extab       start:0x8000860C end:0x80008614
@@ -4324,6 +4331,11 @@ havok/hkSimulationIsland.cpp:
 havok/hkWorld.cpp:
 	.text       start:0x802EA88C end:0x802F004C
 	.ctors      start:0x80406738 end:0x8040673C
+	.rodata     start:0x80413438 end:0x80413748
+	.data       start:0x80488320 end:0x80488390
+	.sdata      start:0x8059EFF8 end:0x8059F000
+	.sbss       start:0x805A0F20 end:0x805A0F28
+	.sdata2     start:0x805A4430 end:0x805A4488
 
 havok/hkWorldCinfo.cpp:
 	.text       start:0x802F004C end:0x802F03A8
@@ -4371,9 +4383,11 @@ havok/hkSimulation.cpp:
 
 havok/hkBroadPhaseBorderListener.cpp:
 	.text       start:0x802F3290 end:0x802F3420
+	.data       start:0x80488690 end:0x804886A8
 
 havok/hkEntityEntityBroadPhaseListener.cpp:
 	.text       start:0x802F3420 end:0x802F34F0
+	.data       start:0x804886A8 end:0x804886C0
 
 havok/hkWorldAgentUtil.cpp:
 	.text       start:0x802F34F0 end:0x802F5D5C

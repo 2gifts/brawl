@@ -4,14 +4,12 @@
 #include <gm/gm_global.h>
 #include <gm/gm_stage_edit_data.h>
 #include <mu/mu_select_stage_file_task.h>
-#include <mu/mu_stage_table.h>
 #include <nt/nt_etc_file.h>
 #include <revolution/OS.h>
 #include <string.h>
 #include <types.h>
 
-// The task of the stage selection that lists and loads the custom stage files (module sora_menu_sel_stage), and the
-// table of the stages on the pages of the stage selection.
+// The task of the stage selection that lists and loads the custom stage files (module sora_menu_sel_stage).
 
 // gfCollectionIO::isDropReady()
 extern "C" int isDropReady__14gfCollectionIOCFv(gfCollectionIO* io);
@@ -457,41 +455,4 @@ int muSelectStageFileTask::mainStepEditDataLoading(muSelectStageFileTask* task) 
     task->m_edit.m_error = error;
     task->m_edit.m_state = 0;
     return State_Idle;
-}
-
-// The stages on the pages of the stage selection, in the order of the icons.
-static MuStageTblEntry s_brawlStages[] = {
-    {0x00, 0x8000}, {0x01, 0x8000}, {0x02, 0x8000}, {0x03, 0x8000}, {0x04, 0x8000}, {0x05, 0x8000},
-    {0x07, 0x8000}, {0x09, 0x8000}, {0x08, 0x8000}, {0x0A, 0x8000}, {0x0B, 0x8000}, {0x0C, 0x8000},
-    {0x0D, 0x8000}, {0x0E, 0x8000}, {0x0F, 0x8000}, {0x10, 0x8000}, {0x11, 0x8000}, {0x14, 0x8000},
-    {0x15, 0x8000}, {0x16, 0x8000}, {0x1A, 0x8000}, {0x19, 0x8000}, {0x12, 0x8000}, {0x17, 0x8000},
-    {0x06, 0x8000}, {0x18, 0x8000}, {0x13, 0x8000}, {0x1D, 0x8000}, {0x1E, 0x8000}, {0x1B, 0x8000},
-    {0x1C, 0x8000},
-};
-
-static MuStageTblEntry s_meleeStages[] = {
-    {0x1F, 0x8000}, {0x20, 0x8000}, {0x21, 0x8000}, {0x22, 0x8000}, {0x25, 0x8000}, {0x24, 0x8000},
-    {0x23, 0x8000}, {0x26, 0x8000}, {0x27, 0x8000}, {0x28, 0x8000},
-};
-
-static MuStageTblEntry s_customStages[] = {
-    {0x01, 0x8000},
-};
-
-static const MuStageTblPage s_stagePages[] = {
-    {s_brawlStages, ARRAY_SIZE(s_brawlStages)},
-    {s_meleeStages, ARRAY_SIZE(s_meleeStages)},
-    {s_customStages, ARRAY_SIZE(s_customStages)},
-};
-
-int MuStageTblPage::MuStageTblAcces_GetNumStageInPage(int page) {
-    return s_stagePages[page].m_num;
-}
-
-int MuStageTblPage::MuStageTblAcces_GetStageKind(int page, int index) {
-    return s_stagePages[page].m_stages[index].m_stageKind;
-}
-
-int MuStageTblPage::MuStageTblAcces_GetForceExistFlag(int page, int index) {
-    return 0;
 }

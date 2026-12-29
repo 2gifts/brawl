@@ -1,10 +1,11 @@
 // Havok translation unit hkBroadPhaseBorderListener.o (main.dol 0x802F3290-0x802F3420).
-// The broad-phase listener hkWorld creates for its border phantoms (vtable lbl_80488690); its deleting destructor sits in hkWorld.o.
+// The broad-phase listener hkWorld creates for its border phantoms (vtable at 0x80488690); its deleting destructor sits in hkWorld.o.
 
 #include <types.h>
 #include <havok/hkWorld.h>
 #include <havok/hkLinkedCollidable.h>
 #include <havok/hkBroadPhase.h>
+#include <havok/hkBroadPhaseListeners.h>
 #include <havok/hkPhantom.h>
 
 // Collidable owning a typed broad-phase handle (the handle keeps a signed byte offset back to it).
@@ -15,15 +16,6 @@ static inline hkLinkedCollidable* collidableOfHandle(hkTypedBroadPhaseHandle* ha
 // Broad-phase type of the border phantoms (hkWorldObject's types: entity 1, phantom 2, border 3).
 enum {
     HK_BROAD_PHASE_BORDER_ID = 3,
-};
-
-// Tells the border phantom on either side of a pair about the other side (pairs of two border phantoms are dropped).
-struct hkBroadPhaseBorderListener : hkReferencedObject {
-    HK_DECLARE_REF_ALLOCATOR(0x1f)
-
-    virtual ~hkBroadPhaseBorderListener();
-    virtual void addCollisionPair(hkBroadPhaseHandlePair& pair);
-    virtual void removeCollisionPair(hkBroadPhaseHandlePair& pair);
 };
 
 static inline hkPhantom* phantomOfCollidable(hkCollidable* collidable) {

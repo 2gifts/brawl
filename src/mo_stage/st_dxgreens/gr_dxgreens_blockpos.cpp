@@ -1,3 +1,9 @@
+#define YK_DAMAGE_NULL_TRANSACTOR_LATE
+#define YK_DAMAGE_NULL_TRANSACTOR_FREE
+#define SO_ARRAY_FIXED_PURE_IS_NULL
+#define SO_COLLISION_ATTACK_ABSOLUTE_DTOR_OUT_OF_LINE
+#define SO_ARRAY_NULL_IN_CLASS
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS
 #define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -7,21 +13,69 @@
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 30> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays (see so_collision_hit_module_impl.h)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here, so Input's vtable is local
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: the damage record's destructor is generated late (see so_damage.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: emit the attack observer wrapper last
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
 
+// BYTES: declare both bases first so each template's destructors stay together.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+#include <types.h>
+template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage array comes last in the pending-template sweep
 
-// TODO(link): setAttack is not exact (75.3 percent), and the exact weak
-// soArrayFixed isNull stubs and soArray destructors are folded by the original linker (identical-code folding), so .text
-// is 0x1C and .data 0x40 away from the original.
+#include <st_dxgreens/gr_dxgreens.h>
+#include <so/so_array.h>
+
+// BYTES: the interfaces instantiate before the target vectors. RTTI is emitted in reverse order.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soDamage;
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Array interface size");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Array interface size");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Array interface size");
+#include <so/collision/so_collision_hit_part.h>
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+static_assert(sizeof(soArray<soCollisionAttackPart>) == 4, "Array interface size");
+static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "Null array size");
+#include <so/collision/so_collision_attack_part.h>
+static_assert(sizeof(soArray<soDamage>) == 4, "Array interface size");
+
+#include <gm/gm_global.h>
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <snd/snd_system.h>
 #include <string.h>
+#include <so/collision/so_collision_hit_module_impl.h>
+
+// BYTES: the no-hit specialization emits its methods before the hit object's destructor.
+template <class TAttackConfig, class THitConfig> class ykNormal;
+template <class TAttackConfig, soCollision::Category Cat, u32 P, u32 G, class M, u32 Mask, bool b1>
+class ykNormal<TAttackConfig, soCollisionHitModuleBuildConfig<Cat, P, G, M, Mask, b1> >;
 #include <yk/yk_no_hit_normal.h>
 #include <yk/yk_normal.h>
 
-#include <st_dxgreens/gr_dxgreens.h>
+#include <st_dxgreens/st_dxgreens.h>
 
 // MATCH-ONLY: a flag of the Yakumono the gimmick switches on after creating it
 struct dxgreensYakumonoFlags {
@@ -283,6 +337,14 @@ void grDxGreensBlockPos::setHit() {
 }
 
 // The block breaks: it makes the stage shake and burns an attack of its own when it is a hard one.
+// BYTES: the two transactor destructors follow the absolute attack destructor.
+soCollisionAttackAbsolute::~soCollisionAttackAbsolute() { }
+
+inline soDamageTransactor* ykGetNullDamageTransactor() {
+    static soDamageTransactorNull sNull;
+    return &sNull;
+}
+
 void grDxGreensBlockPos::setAttack(u8 column, u8 row) {
     if (reinterpret_cast<u8(*)[5]>(m_attackOn)[column][row] != 1) {
         soCollisionAttackData attack(1.0f);

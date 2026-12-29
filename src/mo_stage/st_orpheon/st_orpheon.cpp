@@ -1,3 +1,4 @@
+#include <st/st_melee.h>
 #include <ai/ai_mgr.h>
 #include <ft/ft_manager.h>
 #include <gf/gf_3d_scene.h>
@@ -12,7 +13,6 @@
 #include <snd/snd_id.h>
 #include <st/se_util.h>
 #include <st/st_class_info.h>
-#include <st/st_melee.h>
 #include <types.h>
 
 #include <st_orpheon/st_orpheon.h>
@@ -35,9 +35,12 @@ StSeUtil::UnkStruct data_loc_seq1[] = {
 
 stClassInfoImpl<Stages::Orpheon, stOrpheon> stOrpheon::bss_loc_14;
 
+// BYTES: the class info inlines create, but the module retains its standalone copy.
+#pragma force_active on
 stOrpheon* stOrpheon::create() {
     return new (Heaps::StageInstance) stOrpheon;
 }
+#pragma force_active reset
 
 stOrpheon::stOrpheon() : stMelee("stOrpheon", Stages::Orpheon) {
     m_spinAngle = 0.0f;
