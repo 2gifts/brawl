@@ -18100,7 +18100,7 @@ CC008000:WGPIPE
 27,1,36FE0:check__11soCollisionFP11soCollisionb
 27,1,3786C:getSituation__11soCollisionFi
 27,1,37880:updateGroup__11soCollisionFffUl
-27,1,378D0:soCollisionUpdateGroupSituation__FP11soCollisionffUlUc
+27,1,378D0:soCollisionUpdateGroupSituation__FP11soCollisionUlbff
 27,1,37960:setPosX__11soCollisionFfUl
 27,1,379A0:getPosX__11soCollisionCFUl
 27,1,379D4:soCollisionSetGroupUnk50__FP11soCollisionfUl
