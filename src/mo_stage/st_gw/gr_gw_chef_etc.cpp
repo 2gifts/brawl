@@ -385,75 +385,75 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
     float* data = static_cast<float*>(getStageData());
     if (data != NULL) {
         for (u8 i = 0; i < 4; i++) {
+            Meal& meal = m_meal[i];
             m_meal[i].m_timer -= deltaFrame;
             if (m_meal[i].m_timer < 0.0f) {
                 m_meal[i].m_timer = 0.0f;
             }
-            switch (m_meal[i].m_state) {
+            switch (meal.m_state) {
             case 2:
-                if (m_meal[i].m_timer == 0.0f) {
+                if (meal.m_timer == 0.0f) {
                     float r = randf();
                     if (r < data[34]) {
-                        setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+                        setNodeVisibility(true, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                         setDangerZoneMeal(i);
-                        m_meal[i].m_timer = data[31];
-                        m_meal[i].m_state = 4;
+                        meal.m_timer = data[31];
+                        meal.m_state = 4;
                     } else {
-                        m_meal[i].m_timer = data[33];
+                        meal.m_timer = data[33];
                     }
                 }
                 break;
             case 4:
                 if (m_played == 1) {
                     setAttackMeal(i);
-                    m_meal[i].m_attackOn = 1;
+                    meal.m_attackOn = 1;
                 }
-                if (m_meal[i].m_timer == 0.0f) {
-                    if (m_meal[i].m_stage == 4 && isTurnMeal(i) == 1) {
-                        m_meal[i].m_timer = data[31];
-                        m_meal[i].m_state = 3;
+                if (meal.m_timer == 0.0f) {
+                    if (meal.m_stage == 4 && isTurnMeal(i) == 1) {
+                        meal.m_timer = data[31];
+                        meal.m_state = 3;
                     } else {
-                        setNodeVisibility(false, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+                        setNodeVisibility(false, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                         disableAttack(i);
-                        m_meal[i].m_attackOn = 0;
-                        m_meal[i].m_stage++;
-                        if (m_meal[i].m_stage == 5) {
+                        meal.m_attackOn = 0;
+                        meal.m_stage++;
+                        if (meal.m_stage == 5) {
                             disableAttack(i);
-                            m_meal[i].m_state = 5;
-                            m_meal[i].m_stage = 4;
-                            m_meal[i].m_repeat = 15;
-                            m_meal[i].m_timer = 4.0f;
-                            m_meal[i].m_attackOn = 0;
+                            meal.m_state = 5;
+                            meal.m_stage = 4;
+                            meal.m_repeat = 15;
+                            meal.m_timer = 4.0f;
+                            meal.m_attackOn = 0;
                         } else {
-                            setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+                            setNodeVisibility(true, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                             setAttackMeal(i);
-                            m_meal[i].m_attackOn = 1;
+                            meal.m_attackOn = 1;
                             setDangerZoneMeal(i);
-                            m_meal[i].m_timer = data[31];
+                            meal.m_timer = data[31];
                         }
                     }
                 }
                 break;
             case 3:
-                if (m_meal[i].m_timer == 0.0f) {
-                    if (m_meal[i].m_stage == 0) {
-                        m_meal[i].m_timer = data[32];
-                        m_meal[i].m_state = 4;
+                if (meal.m_timer == 0.0f) {
+                    if (meal.m_stage == 0) {
+                        meal.m_timer = data[32];
+                        meal.m_state = 4;
                     } else {
-                        setNodeVisibility(false, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+                        setNodeVisibility(false, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                         disableAttack(i);
-                        m_meal[i].m_attackOn = 0;
-                        m_meal[i].m_stage--;
-                        setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+                        meal.m_attackOn = 0;
+                        meal.m_stage--;
+                        setNodeVisibility(true, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                         setAttackMeal(i);
-                        m_meal[i].m_attackOn = 1;
+                        meal.m_attackOn = 1;
                         setDangerZoneMeal(i);
-                        m_meal[i].m_timer = data[31];
+                        meal.m_timer = data[31];
                     }
                 }
                 break;
-            case 5: {
-                Meal& meal = m_meal[i];
+            case 5:
                 if (meal.m_timer > 2.0f) {
                     setNodeVisibility(true, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                 } else {
@@ -474,7 +474,6 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
                     }
                 }
                 break;
-            }
             }
         }
     }
