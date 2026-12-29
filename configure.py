@@ -7457,7 +7457,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_dxbigblue/st_dxbigblue.cpp"),
+            Object(Matching, "mo_stage/st_dxbigblue/st_dxbigblue.cpp"),
             Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue.cpp"),
             Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue_bg.cpp"),
             Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue_course.cpp"),
@@ -7579,7 +7579,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_earth/gr_earth.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_branch.cpp"),
             Object(NonMatching, "mo_stage/st_earth/gr_earth_chappy.cpp"),
-            Object(NonMatching, "mo_stage/st_earth/gr_earth_leaf.cpp"),
+            Object(Matching, "mo_stage/st_earth/gr_earth_leaf.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_mainbg.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_oniyon.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_pellet.cpp"),

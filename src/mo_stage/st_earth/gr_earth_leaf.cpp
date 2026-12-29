@@ -26,6 +26,15 @@ struct grEarthLeafMarker {
 static grEarthLeafMarker sMarkerA(0xFF, 0);
 static grEarthLeafMarker sMarkerB(0xFF, 1);
 
+grEarthLeaf* grEarthLeaf::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grEarthLeaf* ground = new (Heaps::StageInstance) grEarthLeaf(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grEarthLeaf::grEarthLeaf(const char* taskName) : grEarth(taskName), m_snd() {
     m_type = 3;
     m_stateDown = 0;
@@ -52,15 +61,6 @@ grEarthLeaf::grEarthLeaf(const char* taskName) : grEarth(taskName), m_snd() {
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 0x10;
-}
-
-grEarthLeaf* grEarthLeaf::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grEarthLeaf* ground = new (Heaps::StageInstance) grEarthLeaf(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grEarthLeaf::~grEarthLeaf() {
@@ -396,7 +396,3 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
 float grEarthLeaf::getDownLimit() {
     return m_downLimit;
 }
-
-
-
-

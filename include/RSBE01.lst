@@ -63772,7 +63772,7 @@ CC008000:WGPIPE
 81,1,3ED0:getList__11stDxBigBlueFUcPQ34nw4r2ut37LinkList<Q211stDxBigBlue9SListNode,0>
 81,1,3F00:getListTop__11stDxBigBlueFPQ34nw4r2ut37LinkList<Q211stDxBigBlue9SListNode,0>
 81,1,3F08:getListEnd__11stDxBigBlueFPQ34nw4r2ut37LinkList<Q211stDxBigBlue9SListNode,0>
-81,1,3F40:isEventEnd__11stDxBigBlueFv
+81,1,3F40:isEventEnd__11stDxBigBlueFiPiPi
 81,1,3F54:startFighterEvent__5StageFv
 81,1,3F58:initializeFighterAttackRatio__5StageFv
 81,1,3F60:helperStarWarp__5StageFv
