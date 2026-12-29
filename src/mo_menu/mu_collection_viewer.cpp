@@ -82,15 +82,16 @@ muCollectionViewer::~muCollectionViewer() {
     delete m_work;
 }
 
-// MATCH-ONLY: HashMap::find is just over the size that is inlined by itself (the original has the hash of a name as an
-// inline function of its own, without a name in the maps).
-#pragma inline_max_auto_size(19)
+template <class M, class I>
+static inline bool isEnd(M* map, const I& it) {
+    return it == map->end();
+}
 
 template <class T, int N>
 T& utility::HashMap<T, N>::operator[](const Key& name) {
     u32 hash;
     Iterator it = find(name.m_name, hash);
-    if (it != end()) {
+    if (!isEnd(this, it)) {
         return *it.operator->();
     }
     u32 index = 0;

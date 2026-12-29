@@ -22,6 +22,17 @@ class muCollectCntrbWndTask;
 
 namespace utility {
 
+// HYPOTHESIS: the hash of a name is an inline function of its own (it has no name in the maps).
+template <int N>
+static inline u32 hashName(const char* name) {
+    const char* c = name;
+    u32 value = 0;
+    for (; *c != 0; c++) {
+        value = *c + value * 0x89;
+    }
+    return value % N;
+}
+
 // A hash table of N values with the names of files as keys (open addressing; N is a prime number and there is one entry
 // more than that). HYPOTHESIS: the map gives the name (utility::HashMap<muCollectionViewer...>, 42 characters: that fits
 // HashMap<Q218muCollectionViewer7Summary,61>); the names of the members are placeholders except operator[].
@@ -88,11 +99,7 @@ public:
 
 template <class T, int N>
 typename HashMap<T, N>::Iterator HashMap<T, N>::find(const char* name, u32& hash) {
-    u32 value = 0;
-    for (const char* c = name; *c != 0; c++) {
-        value = *c + value * 0x89;
-    }
-    hash = value % N;
+    hash = hashName<N>(name);
     for (u32 i = 0; i < N + 1; i++) {
         Entry* entry = &m_entries[(hash + i) % (N + 1)];
         if (entry->m_hash == N && entry->m_name == "") {
