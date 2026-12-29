@@ -433,21 +433,32 @@ static inline void ifSetupPart(MuObject* part, MuObject*& out) {
     out = part;
 }
 void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* res, nw4r::g3d::ResFile* texRes) {
-    int i;
+    // MATCH-ONLY: the declaration order follows the saved registers of the original; the (u32) index in the last
+    // loop keeps it indexing by offset.
+    nw4r::g3d::ScnObj* scnObj;
     int j;
-    int priority;
-    char animName[0x40];
+    MEMAllocator* allocator;
+    MuObject* object;
+    int count;
+    int i;
+    bool keepMatrix;
+    const char* scoreName;
     nw4r::g3d::ResMdl faceMdl;
-    const IfPlayerModelInfo* info = s_modelInfo;
+    const IfPlayerModelInfo* info;
+    int capacity;
+    char animName[0x40];
+    nw4r::g3d::ResFile* tex;
+    int k;
+    int priority;
+    info = s_modelInfo;
     init();
     m_scoreMode = scoreMode;
     m_teamBattle = teamBattle;
     for (i = 0; i < 39; i++, info++) {
-        int count = 1;
+        count = 1;
         if (info->m_start < info->m_end) {
             count = info->m_end - info->m_start;
         }
-        nw4r::g3d::ResFile* tex;
         if (info->m_useTexRes) {
             tex = texRes;
         } else {
@@ -459,19 +470,18 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
             priority += info->m_priorityPerPlayer * unk1;
         }
         for (j = 0; j < count; j++) {
-            MuObject* object = MuObject::create(res, info->m_name, priority, tex, Heaps::InfoInstance);
+            object = MuObject::create(res, info->m_name, priority, tex, Heaps::InfoInstance);
             m_objects[info->m_start + j] = object;
             object->changeAnimN(animName);
         }
     }
-    const char* scoreName = s_scoreModelNames[m_scoreMode];
+    scoreName = s_scoreModelNames[m_scoreMode];
     m_objects[24] = MuObject::create(res, scoreName, 0x1A, NULL, Heaps::InfoInstance);
     sprintf(animName, "%s__0", scoreName);
     m_objects[24]->enableSkipMatrix(true);
     m_objects[24]->enableSkipMaterial(true);
     m_objects[24]->changeAnimN(animName);
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::InfoInstance);
-    int capacity;
+    allocator = gfHeapManager::getMEMAllocator(Heaps::InfoInstance);
     switch (m_scoreMode) {
     case 0:
         capacity = 5;
@@ -534,7 +544,7 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
 
     // The loupe pair, the head cursor and the balloon follow the position that the callbacks are given.
     m_loupeCallback.m_mode = 1;
-    nw4r::g3d::ScnObj* scnObj = m_objects[37]->m_sceneModel;
+    scnObj = m_objects[37]->m_sceneModel;
     scnObj->m_callback = &m_loupeCallback;
     ScnObj_EnableCallbackExecOp(scnObj, 2);
     ScnObj_EnableCallbackTiming(scnObj, 1);
@@ -560,9 +570,9 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
     GXInitTexObj(&loupeTexObj, m_loupeTexture, 0x40, 0x40, GX_TF_RGB565, GX_CLAMP, GX_CLAMP, 0);
     m_objects[38]->changeMaterialTex("loupe00texM", &loupeTexObj);
 
-    for (i = 0; i < 50; i++) {
-        bool keepMatrix = isLoupeOrCursorModel(i) || isHeadCursorDigit(i);
-        MuObject* object = m_objects[i];
+    for (k = 0; k < 50; k++) {
+        keepMatrix = isLoupeOrCursorModel(k) || isHeadCursorDigit(k);
+        object = m_objects[(u32)k];
         object->enableSkipMatrix(!keepMatrix);
         object->enableSkipMaterial(true);
         setDrawMode(object, 0);

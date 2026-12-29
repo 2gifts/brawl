@@ -4,9 +4,6 @@
 
 // utArchiveManager members of main.dol that symbols.txt has not named yet (sora.map names in the comments).
 extern "C" {
-// utArchiveManager::reqLoad
-u32 reqLoad__16utArchiveManagerFPCcQ25Heaps8HeapTypeUliiUlP22utArchiveEventObserverb(utArchiveManager* manager, const char* path, Heaps::HeapType heap, u32 mode, int offset, int size, u32 id,
-                utArchiveEventObserver* observer, bool async);
 // utArchiveManager::addNoManageArchive
 u32 fn_8004570C(utArchiveManager* manager, void* data, int size, Heaps::HeapType heap);
 // utArchiveManager::unload
@@ -29,9 +26,17 @@ void soArchiveItem::init() {
     m_resourceId = 0xFFFF;
 }
 
-void soArchiveItem::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, int offset, int size, u32 id, bool async) {
-    m_resourceId = reqLoad__16utArchiveManagerFPCcQ25Heaps8HeapTypeUliiUlP22utArchiveEventObserverb(lbl_27_bss_120[m_index], path, heap, mode, offset, size, id, &lbl_805A00C0, async);
+// HYPOTHESIS: an index-taking wrapper around utArchiveManager::reqLoad (no out-of-line copy exists).
+static inline u32 reqLoadArchive(u32 index, const char* path, Heaps::HeapType heap, u32 mode, int offset, int size, u32 id, bool async) {
+    return lbl_27_bss_120[index]->reqLoad(path, heap, mode, offset, size, id, &lbl_805A00C0, async);
 }
+
+#pragma push
+#pragma opt_propagation off
+void soArchiveItem::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, int offset, int size, u32 id, bool async) {
+    m_resourceId = reqLoadArchive(m_index, path, heap, mode, offset, size, id, async);
+}
+#pragma pop
 
 void soArchiveItem::add(void* data, int size, Heaps::HeapType heap) {
     m_resourceId = fn_8004570C(lbl_27_bss_120[m_index], data, size, heap);
