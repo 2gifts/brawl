@@ -4769,15 +4769,17 @@ void fn_80264F68(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
 
 #pragma use_lmw_stmw on
 
+#pragma push
+#pragma opt_propagation off
 s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
+    u8* p;
     TMCC_JPEGDEC_ExifTagInfo* info = (TMCC_JPEGDEC_ExifTagInfo*)infoPtr;
     u16 endian;
     u16 magic;
     u32 offset;
-    u8* p;
     u16 rem;
-    u16 count;
     u16 i;
+    u16 count;
 
     info->tiffBase = data;
     info->tiffEnd = data + size;
@@ -4876,6 +4878,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
 
     return 0;
 }
+#pragma pop
 
 #pragma use_lmw_stmw off
 
