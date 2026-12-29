@@ -160,10 +160,6 @@ public:
     u8 _pad06[2];
 #endif
 
-// HYPOTHESIS: inline constructor of the term built by the general-term anim cmd (a temporary argument of addTerm).
-#ifdef SO_TRANSITION_TERM_KIND_CTOR
-    soTransitionTerm(u16 targetKind) : m_targetKind(targetKind), m_generalTermIndex(-1) { m_flags |= 0x80; }
-#endif
 #ifdef SO_TRANSITION_TERM_GROUP_UNIT
     soTransitionTerm() { }
     // Out-of-line copy constructor (fn_27_7756C) used when the term groups copy a record by value.

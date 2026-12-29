@@ -1,4 +1,3 @@
-#define SO_TRANSITION_TERM_KIND_CTOR
 #define IT_KINETIC_MODULE_IMPL_FULL
 #include <so/transition/so_transition_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -138,7 +137,11 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
         }
         acShiftCmdArg(args);
         u16 attr = *option;
-        addTerm(groupID, &soTransitionTerm(value), unitID, kind, &attr);
+        soTransitionTerm term;
+        term.m_flags |= 0x80;
+        term.m_targetKind = value;
+        term.m_generalTermIndex = -1;
+        addTerm(groupID, &term, unitID, kind, &attr);
         addGeneralTermLastTerm(groupID, (soGeneralTerm*) &args);
         return 1;
     }
