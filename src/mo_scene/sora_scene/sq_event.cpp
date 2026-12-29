@@ -753,6 +753,17 @@ void setupData(u8* data, u32 size) {
 
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
 
+// The corps fighters of an event are recolored like the players.
+static inline void sqFixCorpsColors(gmGlobalModeMelee* melee) {
+    if (melee->m_meleeInitData.m_corpsKind == 4) {
+        gmGlobalCorps* corps = g_GameGlobal->m_corps;
+        gmPlayerCorpsInitData* fighter = corps->m_playersInitData;
+        for (int i = 0; i < corps->m_numFightersToBeat; fighter++, i++) {
+            fighter->m_costumeId = sqGetPatchInfoColor(static_cast<gmCharacterKind>(fighter->m_characterKind), fighter->m_costumeId, -1);
+        }
+    }
+}
+
 // sqEvent::setupFighterColor (sora_scene.map): moves the players' colors off the ones the event fighters use, recolors
 // the corps fighters the same way, and gives every player without a start point the first free one.
 static inline void sqFixColors(gmGlobalModeMelee* melee) {
@@ -772,32 +783,24 @@ static inline void sqFixColors(gmGlobalModeMelee* melee) {
             }
         }
     }
+    sqFixCorpsColors(melee);
 }
 extern "C" void fn_1_33C08(void* self) {
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     sqFixColors(melee);
-    if (melee->m_meleeInitData.m_corpsKind == 4) {
-        gmGlobalCorps* corps = g_GameGlobal->m_corps;
-        gmPlayerCorpsInitData* fighter = corps->m_playersInitData;
-        for (int i = 0; i < corps->m_numFightersToBeat; fighter++, i++) {
-            fighter->m_costumeId = sqGetPatchInfoColor(static_cast<gmCharacterKind>(fighter->m_characterKind), fighter->m_costumeId, -1);
-        }
-    }
-    int i;
     u32 usedPoints = 0;
-    for (i = s_numPlayers; i < 4; i++) {
+    for (int i = s_numPlayers; i < 4; i++) {
         s8 point = melee->m_playersInitData[i].m_startPointIdx;
         if (point >= 0) {
             usedPoints |= 1 << point;
         }
     }
-    for (i = s_numPlayers; i < 4; i++) {
+    for (int i = s_numPlayers; i < 4; i++) {
         if (melee->m_playersInitData[i].m_startPointIdx < 0) {
             for (int point = 0; point < 4; point++) {
-                u32 bit = 1 << point;
-                if (!(usedPoints & bit)) {
+                if (!(usedPoints & (1 << point))) {
                     melee->m_playersInitData[i].m_startPointIdx = point;
-                    usedPoints |= bit;
+                    usedPoints |= 1 << point;
                     break;
                 }
             }
