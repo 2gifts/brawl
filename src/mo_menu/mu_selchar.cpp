@@ -869,8 +869,9 @@ static inline int getPlayerAreaNum(int type) {
 static inline int getMaxClearDiff() {
     static const int sClearFlags[] = { 0, 8, 9, 10, 11 };
     const u32* flags = (const u32*)g_GameGlobal->getHideEtcAppFlag();
+    int i;
     int maxDiff = 0;
-    for (int i = 1; i < 5; i++) {
+    for (i = 1; i < 5; i++) {
         int bit = sClearFlags[i] * 2;
         if (flags[bit / 32] & (1 << (bit % 32))) {
             maxDiff = i;
