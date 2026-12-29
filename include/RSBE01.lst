@@ -2147,6 +2147,8 @@ CC008000:WGPIPE
 800B0254:attachScnAnm__8MenuRootFPv
 800B0440:processDefault__8MenuRootFv
 800B04A4:processUpdate__8MenuRootFv
+800B04AC:overwriteVisibility__8MenuRootFv
+800B05A0:overwriteMatAlpha__8MenuRootFv
 800B0790:processAnim__8MenuRootFv
 800B0794:renderPre__8MenuRootFv
 800B0854:renderOpa__8MenuRootFv
@@ -13106,6 +13108,7 @@ CC008000:WGPIPE
 8059DEE8:__RTTI__22cmMeleeFixedController
 8059DEF0:__RTTI__16cmDemoController
 8059DF00:__RTTI__6muMenu
+8059DF18:__RTTI__8MenuRoot
 8059E110:__RTTI__14muPrizeWndTask
 8059E318:__RTTI__Q27utility8AutoFile
 8059E320:__RTTI__Q27utility6Loader
