@@ -639,7 +639,7 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.m_x = m_armGoal.m_x - m_armStart.m_x;
         dir.m_y = m_armGoal.m_y - m_armStart.m_y;
         dir.m_z = m_armGoal.m_z - m_armStart.m_z;
-        float dist = dir.length();
+        float dist = grHalberdLength(dir);
         dir.normalize();
         float step = dist * sine;
         m_armPos.m_z = m_armStart.m_z + dir.m_z * step;
@@ -681,7 +681,7 @@ void stHalberd::updateArm(float deltaFrame) {
         m_armOffset.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
         m_armOffset.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
         m_armOffset.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
-        if (m_armOffset.length() > 137.5f) {
+        if (grHalberdLength(m_armOffset) > 137.5f) {
             int player = static_cast<int>(randf() * 4.0f);
             if (stMelee::getPlayerPosition(player, &playerPos) == 1) {
                 m_target = player;
@@ -771,7 +771,7 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
         dir.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
         dir.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
-        if (dir.length() >= 192.5f) {
+        if (grHalberdLength(dir) >= 192.5f) {
             m_armPos.m_z -= deltaFrame * 0.125f;
         } else {
             m_armPos.m_z += deltaFrame * 0.125f;
@@ -925,7 +925,7 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.m_x = m_armGoal.m_x - m_armStart.m_x;
         dir.m_y = m_armGoal.m_y - m_armStart.m_y;
         dir.m_z = m_armGoal.m_z - m_armStart.m_z;
-        float dist = dir.length();
+        float dist = grHalberdLength(dir);
         dir.normalize();
         float step = dist * sine;
         m_armPos.m_z = m_armStart.m_z + dir.m_z * step;

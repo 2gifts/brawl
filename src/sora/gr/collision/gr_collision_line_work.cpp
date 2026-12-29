@@ -68,6 +68,13 @@ static inline bool segmentsDiffer(const clSegment2D& a, const clSegment2D& b) {
 
 // Adds the line works of the collision's lines that the query box meets: the line must be allowed by the category mask,
 // not carry an excluded attribute, be at least a minimum long and the box must touch the area it swept this frame.
+// The maximum corner of a box, as the pair following the minimum corner.
+static inline Vec2f* boxMaxPair(clAABBox2D* box) {
+    Vec2f* p = (Vec2f*)box;
+    p++;
+    return p;
+}
+
 bool grCollCollection::addSegment(grCollision* collision) {
     u32 jointLen = collision->m_jointLen;
     u16 categoryBits = m_unk12 << 4;
@@ -95,7 +102,7 @@ bool grCollCollection::addSegment(grCollision* collision) {
                             } else {
                                 clAABBox2D sweep;
                                 clAABBox2D traceBox;
-                                segmentBounds(&segment.m_segment, (Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3);
+                                segmentBounds(&segment.m_segment, (Vec2f*)&sweep, boxMaxPair(&sweep));
                                 segmentBounds(&trace.m_segment, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
                                 mergeBounds((Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
                                 if (m_aabb.checkIntersect1(sweep)) {
@@ -103,12 +110,7 @@ bool grCollCollection::addSegment(grCollision* collision) {
                                 }
                             }
                             if (hit) {
-                                grCollisionLineWork work;
-                                work.m_collisionLine = line;
-                                work.m_collisionJoint = joint;
-                                work.m_collision = collision;
-                                work.m_unkC = 0;
-                                work.m_unkD = false;
+                                grCollisionLineWork work(line, joint, collision);
                                 if (m_lineWorks.m_num < m_lineWorks.m_capacity) {
                                     m_lineWorks.m_works[m_lineWorks.m_num] = work;
                                     m_lineWorks.m_num++;
