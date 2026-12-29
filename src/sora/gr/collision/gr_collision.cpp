@@ -222,8 +222,17 @@ const char* grCollision::getJointNodeName(u32 nodeIndex) {
     return m_collData->getJointNodeName(nodeIndex);
 }
 
+static inline grCollisionJoint* jointAt(grCollisionJoint* joints, u32 i) { return &joints[i]; }
+static inline void setBox(clAABBox2D& box) {
+        Vec2f a(0.01f, 0.01f);
+        Vec2f b(-0.01f, 0.01f);
+    box.m_unk1 = psMin(b.m_x, a.m_x);
+    box.m_unk2 = psMin(a.m_y, b.m_y);
+    box.m_unk3 = psMax(b.m_x, a.m_x);
+    box.m_unk4 = psMax(a.m_y, b.m_y);
+}
+
 void grCollision::update() {
-    grCollisionJoint* joint;
     if (m_enablePending) {
         m_isEnabled = true;
         m_enablePending = false;
@@ -237,7 +246,7 @@ void grCollision::update() {
         bool first = true;
         clAABBox2D* box = &m_aabBox;
         for (u32 i = 0; i < m_jointLen; i++) {
-            joint = &m_joints[i];
+            grCollisionJoint* joint = jointAt(m_joints, i);
             joint->updateStatus();
             if (joint->m_0x54_6) {
                 joint->updatePos(firstUpdate);
@@ -263,12 +272,7 @@ void grCollision::update() {
     }
     if (emptyBox) {
         // HYPOTHESIS: a collision without an active joint keeps a tiny box so that box tests stay valid
-        Vec2f a(0.01f, 0.01f);
-        Vec2f b(-0.01f, 0.01f);
-        m_aabBox.m_unk1 = psMin(b.m_x, a.m_x);
-        m_aabBox.m_unk2 = psMin(a.m_y, b.m_y);
-        m_aabBox.m_unk3 = psMax(b.m_x, a.m_x);
-        m_aabBox.m_unk4 = psMax(a.m_y, b.m_y);
+        setBox(m_aabBox);
     }
 }
 

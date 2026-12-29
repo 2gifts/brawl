@@ -1208,7 +1208,7 @@ int SOiEnterConfig(int unused, int *fd, int *flag) {
 
             enabled = OSDisableInterrupts();
         } else {
-            // dense on purpose: the original is a jump table over every kd error code
+            // a jump table needs enough separate case ranges: the listed kd codes share the default
             switch (r) {
             case -0x1D:
                 rv = SO_EINPROGRESS;
@@ -1220,18 +1220,8 @@ int SOiEnterConfig(int unused, int *fd, int *flag) {
                 rv = -0x30;
                 break;
             case -28:
-            case -27:
             case -26:
-            case -25:
-            case -24:
-            case -23:
-            case -22:
-            case -21:
-            case -20:
-            case -19:
-            case -18:
-            case -17:
-            case -16:
+            case -1:
             default:
                 rv = SO_ERR_NETRM_NOTAVAIL;
                 break;

@@ -263,10 +263,14 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
 }
 
 // Rolls the heap of the handle back to the state it had before the group was loaded.
+static inline void loadTo(nw4r::snd::SoundHeap* heap, s32 count) {
+    if (heap->GetCurrentLevel() >= count) {
+        heap->LoadState(count);
+    }
+}
 void sndHeapSys::freeGroup(s32 handle, s32 slot) {
-    s32 level = (handle >> 8) & 0xFF;
     s32 count = handle & 0xFF;
-    nw4r::snd::SoundHeap* heap;
+    s32 level = (handle >> 8) & 0xFF;
     if (slot == 0x1B && handle == 0) {
         m_heapArr[1].LoadState(0);
         for (u32 i = 3; i <= 6; i++) {
@@ -277,10 +281,7 @@ void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     if (level == 0x1B) {
         level = 3;
     }
-    heap = &m_heapArr[level];
-    if (heap->GetCurrentLevel() >= count) {
-        heap->LoadState(count);
-    }
+    loadTo(&m_heapArr[level], count);
     if (level == 11) {
         m_heapArr[11].Destroy();
         gfHeapManager::free(m_heapAddresses[11]);
