@@ -295,10 +295,10 @@ void grCollisionJoint::updatePosInit(Matrix* matrix) {
 }
 
 void grCollisionJoint::updatePosNormal(Matrix* matrix) {
-    u32 count;
     Vec2f* dst;
-    u32 i;
+    u32 count;
     grCollData::VtxData* src;
+    u32 i;
     src = m_collision->getSrcVtx(this, 0);
     dst = m_collision->getDstVtx(this, 0);
     count = m_vtxLen;
@@ -307,20 +307,24 @@ void grCollisionJoint::updatePosNormal(Matrix* matrix) {
     Vec2f minPrev;
     Vec2f maxPrev;
     Vec3f world;
-    Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+    float y = src->m_pos.m_y;
+    float x = src->m_pos.m_x;
+    Vec3f local(x, y, 0.0f);
     matrix->mulPos(&local, &world);
     src++;
     dst[1] = dst[0];
     copy2(dst[0], *(Vec2f*)&world);
-    dst += 2;
-    minCur = maxCur = dst[-2];
-    minPrev = maxPrev = dst[-1];
+    minCur = maxCur = *dst++;
+    minPrev = maxPrev = *dst++;
     i = 1;
     if (i < count) {
+        float z = 0.0f;
         grCollJointBoundsLoad();
-        for (; i < count; i++, src++, dst += 2) {
+        for (; i < count; i++, dst += 2, src++) {
             Vec3f world;
-            Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+            float y = src->m_pos.m_y;
+            float x = src->m_pos.m_x;
+            Vec3f local(x, y, z);
             matrix->mulPos(&local, &world);
             dst[1] = dst[0];
             copy2(dst[0], *(Vec2f*)&world);
