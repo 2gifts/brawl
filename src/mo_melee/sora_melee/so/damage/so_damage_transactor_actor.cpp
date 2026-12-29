@@ -92,6 +92,33 @@ bool soDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, const s
     return true;
 }
 
+// Writes the hit into the damage log. The ground normal is passed by value (the original copies it before the stores).
+static inline void setDamageLogMain(soDamageLog* damageLog, float reaction, int level, int height, const Vec2f& speed, float angle, float damageLr, float frameReaction, int hitStopFrame, Vec2f groundNormal, bool isGround, const soDamage* damage, bool isDamageAir, bool isMeteor) {
+    damageLog->m_reaction = reaction;
+    damageLog->m_level = (soDamage::Level)level;
+    damageLog->m_height = height;
+    damageLog->m_speed = speed;
+    damageLog->m_angle = angle;
+    damageLog->m_lr = damageLr;
+    damageLog->m_frame = frameReaction;
+    damageLog->m_hitStopFrame = hitStopFrame;
+    damageLog->m_groundTouchNormal = groundNormal;
+    damageLog->m_isSituationGround = isGround;
+    damageLog->m_damageAdd = damage->m_damageAdd;
+    damageLog->m_attackerTaskId = damage->m_collisionLog.m_taskId;
+    damageLog->m_isDamageAir = isDamageAir;
+    damageLog->m_unk26 = false;
+    damageLog->m_attackerTeamOwnerId = damage->m_attackerTeamOwnerId;
+    *((u8*)damageLog + 0x44) = *((u8*)damage + 0x32); // MATCH-ONLY: byte copy of the task category bitfield
+    damageLog->m_attackerTeamNo = damage->m_collisionLog.m_teamNo;
+    damageLog->m_attribute = (soCollisionAttackData::Attribute)damage->m_attackData.m_attribute;
+    damageLog->m_isCollisionAbsolute = damage->m_collisionLog.m_isAbsolute;
+    damageLog->m_isMeteor = isMeteor;
+    damageLog->m_isAttackDirect = damage->m_attackData.m_isDirect;
+    damageLog->m_hitStopDelay = damage->m_attackData.m_hitStopDelay;
+    damageLog->m_isVector365 = damage->m_attackData.m_vector == 365;
+}
+
 void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) {
     float speedMul;
     float newLr;
@@ -275,29 +302,7 @@ void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     if (doHitStop == true) {
         moduleAccesser->getStopModule().setHitStopFrame(hitStopFrame, true);
     }
-    damageLog->m_reaction = reaction;
-    damageLog->m_level = (soDamage::Level)level;
-    damageLog->m_height = height;
-    damageLog->m_speed = speed;
-    damageLog->m_angle = angle;
-    damageLog->m_lr = damageLr;
-    damageLog->m_frame = frameReaction;
-    damageLog->m_hitStopFrame = hitStopFrame;
-    damageLog->m_groundTouchNormal = Vec2f(groundNormal);
-    damageLog->m_isSituationGround = isGround;
-    damageLog->m_damageAdd = damage->m_damageAdd;
-    damageLog->m_attackerTaskId = damage->m_collisionLog.m_taskId;
-    damageLog->m_attackerTeamOwnerId = damage->m_attackerTeamOwnerId;
-    *((u8*)damageLog + 0x44) = *((u8*)damage + 0x32); // MATCH-ONLY: byte copy of the task category bitfield
-    damageLog->m_attackerTeamNo = damage->m_collisionLog.m_teamNo;
-    damageLog->m_attribute = (soCollisionAttackData::Attribute)damage->m_attackData.m_attribute;
-    damageLog->m_hitStopDelay = damage->m_attackData.m_hitStopDelay;
-    damageLog->m_isDamageAir = isDamageAir;
-    damageLog->m_unk26 = false;
-    damageLog->m_isCollisionAbsolute = damage->m_collisionLog.m_isAbsolute;
-    damageLog->m_isMeteor = isMeteor;
-    damageLog->m_isAttackDirect = damage->m_attackData.m_isDirect;
-    damageLog->m_isVector365 = damage->m_attackData.m_vector == 365;
+    setDamageLogMain(damageLog, reaction, level, height, speed, angle, damageLr, frameReaction, hitStopFrame, groundNormal, isGround, damage, isDamageAir, isMeteor);
     if (statusKind != 0) {
         if (statusKind == 11) {
             addSleepTime(moduleAccesser, damage, damageLog);

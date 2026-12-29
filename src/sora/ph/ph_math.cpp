@@ -51,8 +51,6 @@ f32 phMath::getAngleForNW2VectorVerAcos(nw4r::math::VEC3* a, nw4r::math::VEC3* b
 }
 
 // Rotation matrix for an axis-angle rotation; the identity when the axis is (near) zero.
-// TODO: clean up: draft (93.7): the float copies of the three fabs results and the half angle of the cosine land one
-// register off from the target.
 extern "C" void fn_8009BC34(nw4r::math::MTX34* out, nw4r::math::VEC3 axis, const f32& angle) {
     PSMTXIdentity(*out);
     f64 ay = fabs(axis.y);
@@ -61,13 +59,9 @@ extern "C" void fn_8009BC34(nw4r::math::MTX34* out, nw4r::math::VEC3 axis, const
     if ((f32)ax + (f32)ay + (f32)az >= 1e-16) {
         nw4r::math::VEC3Normalize(&axis, &axis);
         f32 s = nw4r::math::SinRad(0.5f * angle);
-        f32 c = nw4r::math::CosRad(angle / 2.0f);
-        nw4r::math::VEC3Scale(&axis, &axis, s);
-        nw4r::math::QUAT q;
-        q.x = axis.x;
-        q.y = axis.y;
-        q.z = axis.z;
-        q.w = c;
+        f32 c = nw4r::math::CosRad(0.5f * angle);
+        axis *= s;
+        nw4r::math::QUAT q(axis.x, axis.y, axis.z, c);
         nw4r::math::QUATToMTX34(out, &q);
     }
 }
