@@ -29,6 +29,7 @@ public:
     wnPikachuThunderJolt2StatusUniqProcessRegular(const wnPikachuThunderJolt2Param& param) : m_param(&param) { }
     virtual ~wnPikachuThunderJolt2StatusUniqProcessRegular() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void execMapCorrection(soModuleAccesser* moduleAccesser);
 };
 
 // The first jolt's configuration (wn/pikachu/wn_pikachu_thunder_jolt.h) with two attack parts and the null generate
@@ -72,6 +73,7 @@ static_assert(sizeof(soModuleAccesserBuilder<wnPikachuThunderJolt2ModuleAccesser
               "jolt 2 module builder extent");
 
 class wnPikachuThunderJolt2 : public wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig> {
+    friend class wnPikachuThunderJolt2StatusUniqProcessRegular;
     const wnPikachuThunderJolt2Param* m_param;                   // +0x1FB8
     wnPikachuThunderJolt2StatusUniqProcessRegular m_uniqRegular; // +0x1FBC
 public:

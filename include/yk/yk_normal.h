@@ -55,10 +55,14 @@ ykDamageArray<N>::ykDamageArray(s32 a, s32 b) : m_vector(a, b) { }
 // BYTES: the null transactor getter as a plain inline function (opt-in). The compiler makes the record of a static object
 // of a plain function where the function is defined (here), and the one of a template member where the member is first
 // used; a unit that has static objects of its own between the two places needs this form (gr_crayon_yakumono_h).
+#ifdef YK_DAMAGE_NULL_TRANSACTOR_LATE
+inline soDamageTransactor* ykGetNullDamageTransactor();
+#else
 inline soDamageTransactor* ykGetNullDamageTransactor() {
     static soDamageTransactorNull sNull;
     return &sNull;
 }
+#endif
 #endif
 
 template <u32 N>

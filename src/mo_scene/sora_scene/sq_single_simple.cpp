@@ -596,6 +596,7 @@ void sqSingleSimple::setSimpleSetting() {
 // Sets up the match of the current stage: the rule, the opponents and the allies from the stage table that was drawn for
 // it, or the list of the team battle.
 void sqSingleSimple::setStageSetting() {
+    SqStageRow::Fighter* fighter;
     gmGlobalModeMelee* melee = g_GameGlobal->getGlobalVsMeleeCondition();
     SqStageRow* table = lbl_1_bss_18FC[unk14];
     melee->m_meleeInitData.m_stageKind = lbl_1_bss_1930[unk14];
@@ -650,8 +651,8 @@ void sqSingleSimple::setStageSetting() {
         unk18++;
     }
     if (table->m_type == 2) {
-        gmGlobalCorps* corps = (0, g_GameGlobal->m_corps);
-        SqStageRow::Fighter* fighter = &table->m_fighters[0];
+        gmGlobalCorps* corps = g_GameGlobal->m_corps;
+        fighter = &table->m_fighters[0];
         for (int i = 1; i < 4; i++) {
             melee->m_playersInitData[i].m_characterKind = 0x3E;
             melee->m_playersInitData[i].m_state = 3;

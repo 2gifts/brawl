@@ -34,13 +34,53 @@ inline ph2ndaryLine::ph2ndaryLine()
       unk34(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk40(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)),
       unk70(nw4r::math::VEC3(1.0f, 1.0f, 1.0f)), unk7C(0.0f), unk80(0.0f), unk84(0.0f), unk88(0.0f),
       // MATCH-ONLY: the calls stand in the initialisers because the later members are initialised after them.
-      unkB0((hkString::memSet(m_nodeName, 0, sizeof(m_nodeName)), 0.0f)), unkB4(0.0f), unkBC(0.0f),
+      unkB0((hkString::memSet(m_nodeName, 0, sizeof(m_nodeName)), 0.0f)), unkB4(0.0f),
+      unkBC(0.0f),
       unkC0(hkVector4(0.0f, 0.0f, 0.0f, 0.0f)),
+
       m_id((PSMTXIdentity(unkDC), PSMTXIdentity(unk13C), PSMTXIdentity(unk16C), 0)), unk1A4(1.0f), unk1A8(0),
       unk1AC(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1B8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), m_winding(0),
       unk1C8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1D4(0.5f), unk1D8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1E4(0.4f),
       unk1E8(0.1f), unk1EC(0.0f), unk1F4(1), unk1F5(1), unk1F6(1), m_block(nullptr) {
 }
+
+static inline void ph2ndaryLinesSetCapsule(ph2ndaryLine* parent, hkRigidBody* parentBody, ph2ndaryLine* child,
+                                           hkRigidBody* childBody) {
+    hkRigidBodyCinfo parentInfo;
+    hkRigidBodyCinfo childInfo;
+    parentBody->getCinfo(parentInfo);
+    childBody->getCinfo(childInfo);
+    if (parentInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
+        hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(parentInfo.m_shape);
+        hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
+        parent->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
+        parent->unk00 = 0;
+    }
+    if (childInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
+        hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(childInfo.m_shape);
+        hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
+        child->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
+        child->unk00 = 0;
+    }
+}
+
+struct ph2ndarySpace {
+    ph2ndarySpace() {
+        unk0C = 0.0f;
+        unk10 = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        unk1C = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        unk28 = 0.0f;
+        unk2C = 0.0f;
+    }
+    nw4r::math::VEC3 unk00;
+    f32 unk0C;
+    nw4r::math::VEC3 unk10;
+    nw4r::math::VEC3 unk1C;
+    f32 unk28;
+    f32 unk2C;
+    f32 unk30;
+    f32 unk34;
+};
 
 ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller) {
     phContainer container;
@@ -145,24 +185,8 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
                 break;
             }
         }
-        hkRigidBody* childBody = static_cast<hkRigidBody*>(constraint->getEntityA());
-        hkRigidBody* parentBody = static_cast<hkRigidBody*>(constraint->getEntityB());
-        hkRigidBodyCinfo childInfo;
-        hkRigidBodyCinfo parentInfo;
-        parentBody->getCinfo(parentInfo);
-        childBody->getCinfo(childInfo);
-        if (parentInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
-            hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(parentInfo.m_shape);
-            hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
-            parent->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
-            parent->unk00 = 0;
-        }
-        if (childInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
-            hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(childInfo.m_shape);
-            hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
-            child->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
-            child->unk00 = 0;
-        }
+        ph2ndaryLinesSetCapsule(parent, static_cast<hkRigidBody*>(constraint->getEntityB()), child,
+                                static_cast<hkRigidBody*>(constraint->getEntityA()));
         parent->unk04 = parent->unk34;
         parent->unk10 = parent->unk40;
         child->unk04 = child->unk34;
@@ -184,21 +208,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         parent->unk88 = parent->unk80;
         child->unk88 = child->unk80;
         hkRagdollConstraintData* data = static_cast<hkRagdollConstraintData*>(constraint->getData());
-        struct {
-            nw4r::math::VEC3 unk00;
-            f32 unk0C;
-            nw4r::math::VEC3 unk10;
-            nw4r::math::VEC3 unk1C;
-            f32 unk28;
-            f32 unk2C;
-            f32 unk30;
-            f32 unk34;
-        } space;
-        space.unk0C = 0.0f;
-        space.unk10 = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-        space.unk1C = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-        space.unk28 = 0.0f;
-        space.unk2C = 0.0f;
+        ph2ndarySpace space;
         hkMatrix3 frameA;
         hkMatrix3 frameB;
         data->getConstraintFrameA(&frameA);

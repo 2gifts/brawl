@@ -34,27 +34,16 @@ static inline void negateVec(register const Vec3f* src, register Vec3f* dst) {
     }
 }
 
-muTourTable::muTourTable(nw4r::g3d::ResFile* texRes, int priority) {
-    for (int i = 0; i < 0x1F; i++) {
-        m_resLineB[i] = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    }
-    for (int i = 0; i < 0x3F; i++) {
-        m_resLineA[i] = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    }
-    m_priority = priority;
-    m_resPlate = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    m_texRes = texRes;
-    m_resTex = nw4r::g3d::ResFile(static_cast<void*>(NULL));
-    m_objProc = muObjProcessTask::create(Heaps::MenuInstance);
-    m_objProc->m_objs = m_objs;
-    m_objProc->m_count = 0x5E;
+muTourTable::muTourTable(nw4r::g3d::ResFile* texRes, int priority) : m_priority(priority), m_texRes(texRes) {
+    muObjProcessTask* task = muObjProcessTask::create(Heaps::MenuInstance);
+    m_objProc = task;
+    task->m_objs = m_objs;
+    task->m_count = 0x5E;
     for (int i = 0; i < 0x5E; i++) {
         m_objs[i] = NULL;
     }
-    for (int i = 0; i < 0x20; i++) {
+    for (int i = 0; i < 0x60; i++) {
         m_plateObjs[i] = NULL;
-        m_faceObjs[i] = NULL;
-        m_badgeObjs[i] = NULL;
     }
     m_group = NULL;
     m_archiveReady = false;
@@ -347,11 +336,14 @@ bool muTourTable::winnerSet(int slot) {
 }
 
 // Puts the names, the badges and the faces of the fighters in the table, one below the other (as the lines of the first round).
+static inline void tourSetTex(MuObject* obj, const char* material, const char* name, nw4r::g3d::ResFile* texRes) {
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(material)->m_id, name, texRes);
+}
+
 void muTourTable::setName() {
     muTourData* list = reinterpret_cast<muTourData*>(g_GameGlobal->m_tournamentData);
-    const char* material = "lambert87";
-    for (u32 i = 0; i < list->m_count; i++) {
-        muTourEntrant* entrant = &list->m_entrants[i];
+    muTourEntrant* entrant = list->m_entrants;
+    for (u32 i = 0; i < list->m_count; i++, entrant++) {
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_plateObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_faceObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_badgeObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
@@ -373,9 +365,9 @@ void muTourTable::setName() {
         }
         char name[0x40];
         sprintf(name, "InfStc.%03d", face + color);
-        nw4r::g3d::ResFile* texRes = m_texRes;
         MuObject* faceObj = m_faceObjs[entrant->m_slot];
-        faceObj->changeMaterialTex(faceObj->m_resMdl.GetResMat(material)->m_id, name, texRes);
+        nw4r::g3d::ResFile* texRes = m_texRes;
+        tourSetTex(faceObj, "lambert87", name, texRes);
         m_paths[entrant->m_slot].m_order = i;
     }
 }
@@ -401,7 +393,8 @@ void muTourTable::resetTablePos(bool apply) {
 
 // Moves the table a bit to where it should be (see moveTable), and returns true when it is there.
 static inline float absFloat(float v) {
-    return static_cast<float>(fabs(v));
+    double a = __fabs(v);
+    return a;
 }
 
 bool muTourTable::calcTablePos() {

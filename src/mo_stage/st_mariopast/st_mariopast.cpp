@@ -39,9 +39,12 @@ static inline stMarioPastCameraFlags* mpCameraFlagBits() {
     return reinterpret_cast<stMarioPastCameraFlags*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
 }
 
+// BYTES: the class info inlines creation, but the standalone factory is also present.
+#pragma force_active on
 stMarioPast* stMarioPast::create() {
     return new (Heaps::StageInstance) stMarioPast;
 }
+#pragma force_active reset
 
 stMarioPast::stMarioPast() : stMelee("stMarioPast", Stages::MarioPast) {
     m_frame = 0.0f;
@@ -698,4 +701,8 @@ GXColor stMarioPast::getFinalTechniqColor() {
         packed = 0x140004B8;
     }
     return *reinterpret_cast<GXColor*>(&packed);
+}
+
+inline bool stMarioPast::isBamperVector() {
+    return true;
 }

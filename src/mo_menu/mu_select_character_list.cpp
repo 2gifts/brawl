@@ -194,8 +194,10 @@ void MuSelctChrList::dispList(int cursor) {
         }
 
         int msgIndex = m_msgBase + i;
+        int msgNo;
+        int name;
         bool disabled = false;
-        if (m_kind == Kind_Name && line > 0 && isDisableName(m_names[line - 1])) {
+        if (m_kind == Kind_Name && line > 0 && (name = m_names[line - 1], isDisableName(name))) {
             disabled = true;
         }
         u8 r, g, b;
@@ -217,7 +219,7 @@ void MuSelctChrList::dispList(int cursor) {
         m_msg->setFontColor(msgIndex + Item_Num * 2, r, g, b, 0xFF);
 
         char str[40];
-        int msgNo = getListStr(str, line);
+        msgNo = getListStr(str, line);
         if (msgNo >= 0) {
             if (m_kind == Kind_CpLevel) {
                 m_msg->printf(msgIndex, "");

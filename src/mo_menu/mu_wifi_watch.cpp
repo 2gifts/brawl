@@ -471,9 +471,10 @@ void muWifiWatchTask::initProc(void* data) {
             if (count <= 0) {
                 count = 1;
             }
+            u16 first = group->unk4;
             for (j = 0; j < count; j++) {
-                num = j;
-                num += group->unk4;
+                num = first;
+                num += j;
                 m_group190[group->unk0 + j] =
                     nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, group->unk6, m_obj4C[num]->m_sceneModel);
             }

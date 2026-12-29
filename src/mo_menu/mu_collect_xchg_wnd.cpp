@@ -824,25 +824,26 @@ s32 mainStepMakeFriendListMain__20muCollectXchgWndTaskFv(void* self)
 }
 }
 
-void muCollectXchgWndTask::mainStepAppearInit() {
-    int index = m_topFriend;
-    for (int i = 0; i < 7 && index < m_numFriend; i++, index++) {
+#pragma push
+#pragma opt_propagation off
+// BYTES: the original copies the line number before the conversion call; the loop and the cursor update live in inline
+// helpers so that their registers are numbered like the original's.
+static inline void setFriendNames(muCollectXchgWndTask* task, int top) {
+    int index = top;
+    for (int i = 0; i < 7 && index < task->m_numFriend; i++, index++) {
+        int line = i + 4;
         char name[0x30];
-        Message::utf16to8(name, m_friends[index].m_name);
-        m_msg->printf(i + 4, name);
-        m_objs[2 + i]->setFrameMatCol(m_friends[index].m_selected ? 1.0f : 0.0f);
+        Message::utf16to8(name, task->m_friends[index].m_name);
+        task->m_msg->printf(line, name);
+        task->m_objs[2 + i]->setFrameMatCol(task->m_friends[index].m_selected ? 1.0f : 0.0f);
     }
-    if (m_numFriend <= 0) {
-        m_unk748 = 1;
-        m_unk74C = 1;
-    } else {
-        m_unk748 = 0;
-        m_cursor = 0;
-    }
-    int row = m_unk748;
-    int col = m_unk74C;
-    int cursor = m_cursor;
-    MuObject* object = m_objs[9];
+}
+
+static inline void setCursorFrame(muCollectXchgWndTask* task) {
+    int row = task->m_unk748;
+    int col = task->m_unk74C;
+    int cursor = task->m_cursor;
+    MuObject* object = task->m_objs[9];
     float frame;
     if (row == 0) {
         frame = 1.0f + cursor;
@@ -851,10 +852,23 @@ void muCollectXchgWndTask::mainStepAppearInit() {
     }
     object->setFrameNode(frame);
     object->setFrameVisible(frame);
+}
+
+void muCollectXchgWndTask::mainStepAppearInit() {
+    setFriendNames(this, m_topFriend);
+    if (m_numFriend <= 0) {
+        m_unk748 = 1;
+        m_unk74C = 1;
+    } else {
+        m_unk748 = 0;
+        m_cursor = 0;
+    }
+    setCursorFrame(this);
     m_scnGroup->Insert(m_scnGroup->Size(), m_expands[0]);
     m_objs[0]->setFrameNode(0.0f);
     m_objs[0]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
 }
+#pragma pop
 
 int muCollectXchgWndTask::mainStepAppearMain() {
     if (m_objs[0]->isNodeAnimFinished()) {

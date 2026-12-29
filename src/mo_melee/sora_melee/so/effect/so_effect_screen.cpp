@@ -9,10 +9,11 @@ soEffectScreen::soEffectScreen(soArray<efScreenHandle>* handles) : m_handles(han
 
 soEffectScreen::~soEffectScreen() { }
 
+#pragma inline_max_auto_size(2000)
 void soEffectScreen::fill(int index, int frames, const GXColor& color, int layer, int priority) {
     GXColor updateSource;
     if (index == -1) {
-        GXColor fillColor = color;
+        GXColor fillColor(color);
         efScreenHandle handle;
         handle.unk0 = (u32)g_efScreen->requestFill(0.0f, layer, priority, &fillColor) >> 24;
         g_efScreen->cancelFill(&handle, frames);
@@ -50,15 +51,16 @@ void soEffectScreen::clearAll() {
 
 // Screen fill anim cmds: type 0x17 fills (index, frames, r, g, b, a, [layer = 6], [priority = 0x80]; the frame count
 // may be a value-accesser variable), type 0x18 clears (index, frames).
-// TODO: the original inlines fill and clear here; with fill in its exact form MWCC keeps the call.
+// The original inlines fill and clear here (see the pragma above fill).
 bool soEffectScreen::notifyEventAnimCmd(const acAnimCmd* constCmd, soModuleAccesser* accessor) {
     // HYPOTHESIS: the original acAnimCmd getters are const; ours are not, so the const parameter is cast away.
+    int index;
+    int frames;
     acAnimCmd* cmd = const_cast<acAnimCmd*>(constCmd);
     switch (cmd->getType()) {
     case 0x17: {
         soArrayContractibleTable<const acCmdArgConv> args = cmd->getArgList();
-        int index = acGetCmdArg(args, 0).getIntData();
-        int frames;
+        index = acGetCmdArg(args, 0).getIntData();
         if (acGetCmdArg(args, 1).getArgType() == 5) {
             frames = soValueAccesser::getValueInt(accessor, acGetCmdArg(args, 1).getValueIndexData(), 0);
         } else {
@@ -77,13 +79,13 @@ bool soEffectScreen::notifyEventAnimCmd(const acAnimCmd* constCmd, soModuleAcces
         if (cmd->getArgNum() > 7) {
             priority = acGetCmdArg(args, 7).getIntData();
         }
-        fill(index, frames, color, layer, priority);
+        fill(index, frames, color, layer, (u8)priority);
         return true;
     }
     case 0x18: {
         soArrayContractibleTable<const acCmdArgConv> args = cmd->getArgList();
-        int index = acGetCmdArg(args, 0).getIntData();
-        int frames = acGetCmdArg(args, 1).getIntData();
+        index = acGetCmdArg(args, 0).getIntData();
+        frames = acGetCmdArg(args, 1).getIntData();
         clear(index, frames);
         return true;
     }

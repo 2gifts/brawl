@@ -55,12 +55,6 @@ public:
     virtual void Draw(const DrawInfo& rInfo,
                       ParticleManager* pManager); // at 0xC
 
-    virtual GetFirstDrawParticleFunc
-    GetGetFirstDrawParticleFunc(int drawOrder); // at 0x10
-
-    virtual GetNextDrawParticleFunc
-    GetGetNextDrawParticleFunc(int drawOrder); // at 0x14
-
     virtual CalcAheadFunc
     GetCalcAheadFunc(ParticleManager* pManager); // at 0x18
 

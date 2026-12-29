@@ -607,13 +607,13 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
     texSrt.ref().m_flags = (texSrt.ref().m_flags & ~0xF) | 0xF;
     texSrt.ref().m_flags = (texSrt.ref().m_flags & ~0xF0) | 0xF0;
 
-    GXColorS10 offsetColor = {-90, 0, -114, 135};
+    static const GXColorS10 offsetColor = {-90, 0, -114, 135};
     tevColor.GXSetTevColorS10(GX_TEVREG0, offsetColor);
-    GXColor konst0 = {0, 0, 226, 88};
+    static const GXColor konst0 = {0, 0, 226, 88};
     tevColor.GXSetTevKColor(GX_KCOLOR0, konst0);
-    GXColor konst1 = {179, 0, 0, 182};
+    static const GXColor konst1 = {179, 0, 0, 182};
     tevColor.GXSetTevKColor(GX_KCOLOR1, konst1);
-    GXColor konst2 = {255, 0, 255, 128};
+    static const GXColor konst2 = {255, 0, 255, 128};
     tevColor.GXSetTevKColor(GX_KCOLOR2, konst2);
     tevColor.DCStore(false);
 

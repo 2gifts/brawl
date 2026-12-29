@@ -1,3 +1,7 @@
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define MT_VEC3F_LENGTH_SQ_INLINE
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <memory.h>
@@ -152,176 +156,181 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
     }
     m_time = m_time + deltaFrame;
     m_time2 = m_time2 + deltaFrame;
-    u8 phase = m_phase;
-    if (phase < 3) {
-        if (phase == 1) {
-            m_flyTime = data->unk30 + (data->unk34 - data->unk30) * randf();
-            m_flyRate = data->unk38 + (data->unk3C - data->unk38) * randf();
-            float angle;
-            if (m_fromLeft == 1) {
-                angle = data->unk48 + data->unk4C * 0.25f + data->unk4C * randf();
-            } else {
-                angle = (data->unk48 - data->unk4C) + (data->unk4C * 2.0f) * randf();
-            }
-            m_fromLeft = 0;
-            m_scale = 1.0f;
-            m_angle = angle * 0.017453292f;
-            unk16E = 0;
-            m_flyOut = 0;
-            m_unk170 = 0;
-            float speedRate = randf();
-            m_landed = 0;
-            m_time = 0.0f;
-            m_time2 = 0.0f;
-            m_phase = 2;
-            m_speed = data->unk40 + (data->unk44 - data->unk40) * speedRate;
-        } else if (phase == 0) {
-            if (m_flyTime <= m_time) {
-                m_phase = 1;
-            }
-        } else {
-            Vec3f pos = m_translate;
-            float rate = m_time2 / (m_flyTime * m_flyRate);
-            if (rate < 0.0f) {
-                rate = 0.0f;
-            }
-            if (1.0f < rate) {
-                rate = 1.0f;
-            }
-            float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
-            float distance = eased * (m_speed * deltaFrame);
-            if (m_time2 < m_flyTime * m_flyRate * 0.75f) {
-                float sine;
-                float cosine;
-                mtSinCosf(m_angle, &sine, &cosine);
-                pos.m_x = pos.m_x + cosine * distance;
-                pos.m_y = pos.m_y + sine * distance;
-                m_translate = pos;
-                if (m_flyTime <= m_time) {
-                    m_phase = 1;
-                }
-            } else {
-                m_time2 = 0.0f;
-                m_speed = distance;
-                m_phase = 3;
-                unk188 = 0.25f;
-                m_landed = 1;
-            }
+    switch (m_phase) {
+    case 0: {
+        if (m_time >= m_flyTime) {
+            m_phase = 1;
         }
-    } else if (phase == 5) {
-        if (m_landed == 1) {
-            m_phase = 3;
+        break;
+    }
+    case 1: {
+        m_flyTime = data->unk30 + (data->unk34 - data->unk30) * randf();
+        m_flyRate = data->unk38 + (data->unk3C - data->unk38) * randf();
+        float angle;
+        if (m_fromLeft == 1) {
+            angle = data->unk48 + data->unk4C * 0.25f + data->unk4C * randf();
         } else {
-            float rate = m_time2 / (m_flyTime * m_flyRate);
-            if (rate < 0.0f) {
-                rate = 0.0f;
-            }
-            if (1.0f < rate) {
-                rate = 1.0f;
-            }
-            float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
-            m_phase = 3;
-            m_time2 = 0.0f;
-            unk188 = 1.0f - eased;
-            m_scale = m_scale * eased;
-            m_landed = 1;
+            angle = (data->unk48 - data->unk4C) + (data->unk4C * 2.0f) * randf();
         }
-    } else if (phase == 3) {
-        Vec3f pos = m_translate;
-        float rate = m_time2 / (m_flyTime * (1.0f - m_flyRate) + unk188 * m_flyTime * m_flyRate);
+        m_fromLeft = 0;
+        float radian = angle * 0.017453292f;
+        m_scale = 1.0f;
+        m_angle = radian;
+        unk16E = 0;
+        m_flyOut = 0;
+        m_unk170 = 0;
+        float speed = data->unk40 + (data->unk44 - data->unk40) * randf();
+        m_landed = 0;
+        m_time = 0.0f;
+        m_time2 = 0.0f;
+        m_speed = speed;
+        m_phase = 2;
+        break;
+    }
+    case 2: {
+        Vec3f pos;
+        pos.m_x = m_translate.m_x;
+        pos.m_y = m_translate.m_y;
+        pos.m_z = m_translate.m_z;
+        float rate = m_time2 / (m_flyTime * m_flyRate);
         if (rate < 0.0f) {
             rate = 0.0f;
         }
-        if (1.0f < rate) {
+        if (rate > 1.0f) {
+            rate = 1.0f;
+        }
+        float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
+        float distance = eased * (m_speed * deltaFrame);
+        if (m_time2 >= m_flyTime * m_flyRate * 0.75f) {
+            m_time2 = 0.0f;
+            m_speed = distance;
+            m_phase = 3;
+            unk188 = 0.25f;
+            m_landed = 1;
+        } else {
+            float sine;
+            float cosine;
+            mtSinCosf(m_angle, &sine, &cosine);
+            pos.m_x = pos.m_x + cosine * distance;
+            pos.m_y = pos.m_y + sine * distance;
+            m_translate = pos;
+            if (m_time >= m_flyTime) {
+                m_phase = 1;
+            }
+        }
+        break;
+    }
+    case 3: {
+        Vec3f pos;
+        pos.m_x = m_translate.m_x;
+        pos.m_y = m_translate.m_y;
+        pos.m_z = m_translate.m_z;
+        float rate = m_time2 / (m_flyTime * (1.0f - m_flyRate) + unk188 * (m_flyTime * m_flyRate));
+        if (rate < 0.0f) {
+            rate = 0.0f;
+        }
+        if (rate > 1.0f) {
             rate = 1.0f;
         }
         float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 16384.0f))));
-        float distance = m_scale * (1.0f - eased) * (m_speed * deltaFrame);
+        float distance = m_scale * ((1.0f - eased) * (m_speed * deltaFrame));
         float sine;
         float cosine;
         mtSinCosf(m_angle, &sine, &cosine);
         pos.m_x = pos.m_x + cosine * distance;
         pos.m_y = pos.m_y + sine * distance;
         m_translate = pos;
-        if (m_flyTime <= m_time) {
+        if (m_time >= m_flyTime) {
             m_phase = 1;
         }
-    } else if (phase < 5) {
+        break;
+    }
+    case 4: {
         // the cloud turns towards the line that runs from one end of the chain to the other
         Vec3f* ends = m_posGimmick;
-        Vec3f line(ends[0].m_x - ends[1].m_x, ends[0].m_y - ends[1].m_y, ends[0].m_z - ends[1].m_z);
+        Vec3f line;
+        line = ends[0] - ends[1];
         float degree = nw4r::math::Atan2FIdx(line.m_y, line.m_x) * 0.024543693f * 57.29578f;
         if (degree < 0.0f) {
-            degree = degree + 360.0f;
+            degree += 360.0f;
         }
         float current = m_angle * 57.29578f;
         if (180.0f < current) {
             current = current - 360.0f;
         }
         float target;
-        if (210.0f <= degree) {
-            float turn = current * 0.125f * -1.0f;
-            if (240.0f <= degree) {
-                degree = degree + turn;
-                if (degree - 240.0f < 0.0f) {
-                    degree = 240.0f;
-                }
-                target = 270.0f;
-                if (degree - 270.0f < 0.0f) {
-                    target = degree;
-                }
-            } else {
-                degree = degree + current * 0.35f * -1.0f;
-                if (degree - 210.0f < 0.0f) {
-                    degree = 210.0f;
-                }
-                target = 240.0f;
-                if (degree - 240.0f < 0.0f) {
-                    target = degree;
-                }
-            }
+        if (degree < 210.0f) {
+            degree = degree + current * 0.125f * -1.0f;
+            degree = nw4r::math::FSelect(degree - 180.0f, degree, 180.0f);
+            target = nw4r::math::FSelect(degree - 210.0f, 210.0f, degree);
+        } else if (degree < 240.0f) {
+            degree = degree + current * 0.35f * -1.0f;
+            degree = nw4r::math::FSelect(degree - 210.0f, degree, 210.0f);
+            target = nw4r::math::FSelect(degree - 240.0f, 240.0f, degree);
         } else {
             degree = degree + current * 0.125f * -1.0f;
-            if (degree - 180.0f < 0.0f) {
-                degree = 180.0f;
-            }
-            target = 210.0f;
-            if (degree - 210.0f < 0.0f) {
-                target = degree;
-            }
+            degree = nw4r::math::FSelect(degree - 240.0f, degree, 240.0f);
+            target = nw4r::math::FSelect(degree - 270.0f, 270.0f, degree);
         }
         m_angle = target * 0.017453292f;
         if (m_landed == 1) {
-            m_phase = 3;
             m_speed = m_speed * data->unk50;
+            m_phase = 3;
         } else {
             float rate = m_time2 / (m_flyTime * m_flyRate);
             if (rate < 0.0f) {
                 rate = 0.0f;
             }
-            if (1.0f < rate) {
+            if (rate > 1.0f) {
                 rate = 1.0f;
             }
             float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
+            float speed = m_speed * eased;
             m_time2 = 0.0f;
             unk188 = 1.0f - eased;
             m_phase = 3;
             m_landed = 1;
-            m_speed = m_speed * eased * data->unk50;
+            m_speed = speed * data->unk50;
         }
-        Vec3f soundPos(m_translate.m_x + m_landing.m_x, m_translate.m_y + m_landing.m_y, m_translate.m_z + m_landing.m_z);
+        Vec3f soundPos;
+        soundPos = m_translate + m_landing;
         m_snd.setPos(&soundPos);
         m_snd.playSE(static_cast<SndID>(0x1CE0), 0, 0, -1);
+        break;
+    }
+    case 5: {
+        if (m_landed == 1) {
+            m_phase = 3;
+        } else {
+            float rate = m_time2 / (m_flyTime * m_flyRate);
+            if (rate < 0.0f) {
+                rate = 0.0f;
+            }
+            if (rate > 1.0f) {
+                rate = 1.0f;
+            }
+            float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
+            m_phase = 3;
+            m_speed *= eased;
+            m_time2 = 0.0f;
+            unk188 = 1.0f - eased;
+            m_landed = 1;
+        }
+        break;
+    }
     }
     if (m_unk170 != 1) {
         Vec3f* ends = m_posGimmick;
-        Vec3f line(ends[1].m_x - ends[0].m_x, ends[1].m_y - ends[0].m_y, ends[1].m_z - ends[0].m_z);
-        float length = 0.0f;
-        float lengthSq = line.m_z * line.m_z + (line.m_x * line.m_x + line.m_y * line.m_y);
-        if (!((float)fabs(lengthSq) <= 1.17549435e-38f)) {
+        Vec3f line;
+        line = ends[1] - ends[0];
+        float length;
+        float lengthSq = line.lengthSq();
+        if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+            length = 0.0f;
+        } else {
             length = lengthSq * rsqrtf(lengthSq);
         }
-        if (unk174 <= length) {
+        if (length >= unk174) {
             m_phase = 4;
             m_unk170 = 1;
         }
@@ -332,11 +341,11 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
             m_scale = 0.0f;
         }
     } else {
-        if (m_angle < 0.0f && -3.1415927f < m_angle && m_posGimmick[1].m_y < unk178) {
+        if (m_angle < 0.0f && m_angle > -3.1415927f && m_posGimmick[1].m_y < unk178) {
             m_fromLeft = 1;
             m_flyOut = 1;
         }
-        if ((1.5707964f < m_angle || m_angle < -1.5707964f) && m_posGimmick[1].m_x < unk17C) {
+        if ((m_angle > 1.5707964f || m_angle < -1.5707964f) && m_posGimmick[1].m_x < unk17C) {
             unk16E = 1;
             m_flyOut = 1;
         }

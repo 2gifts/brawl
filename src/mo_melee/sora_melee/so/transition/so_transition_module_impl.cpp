@@ -1,3 +1,4 @@
+#define IT_KINETIC_MODULE_IMPL_FULL
 #include <so/transition/so_transition_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
@@ -186,8 +187,7 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
         }
         return 1;
     case 12: {
-        const acCmdArg& arg = acGetCmdArg(args, 0);
-        s32 groupID = arg.getIntData();
+        s32 groupID = acGetCmdArg(args, 0).getIntData();
         if (groupID > -1) {
             m_groupID = groupID;
         }

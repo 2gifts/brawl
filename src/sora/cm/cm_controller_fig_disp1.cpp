@@ -192,22 +192,28 @@ void cmFigDisp1Controller::update(float) {
     if (input.buttonMask & 4) {
         setCamParamByObjWidth(unk38);
     }
-    float fov = unk1C;
-    float scale = fov / 0.2617994f;
-    float pitch = unk14 + scale * (input.y * 0.008726646f);
-    float yaw = unk18 + scale * (-input.x * 0.008726646f);
-    pitch = nw4r::math::FSelect(pitch - unk28, pitch, unk28);
-    yaw = nw4r::math::FSelect(yaw - unk20, yaw, unk20);
-    unk14 = nw4r::math::FSelect(pitch - unk2C, unk2C, pitch);
-    unk18 = nw4r::math::FSelect(yaw - unk24, unk24, yaw);
+    float addPitch;
+    float yaw;
+    float scale;
+    float fov;
+    float pitch;
+    float addYaw;
+    scale = unk1C / 0.2617994f;
+    addYaw = -input.x * mtConvDegToRad(0.5f);
+    addPitch = input.y * mtConvDegToRad(0.5f);
+    fov = unk1C;
+    yaw = unk18 + scale * addYaw;
+    pitch = unk14 + scale * addPitch;
+    unk18 = s_clamp(yaw, unk20, unk24);
+    unk14 = s_clamp(pitch, unk28, unk2C);
     if (input.buttonMask & 1) {
-        unk1C = fov - scale * 0.0034906585f;
+        unk1C = fov - scale * mtConvDegToRad(0.2f);
         if (unk1C < unk30) {
             unk1C = unk30;
         }
     }
     if (input.buttonMask & 2) {
-        unk1C = unk1C + scale * 0.0034906585f;
+        unk1C = unk1C + scale * mtConvDegToRad(0.2f);
         if (unk1C > unk34) {
             unk1C = unk34;
         }
@@ -227,8 +233,9 @@ void cmFigDisp1Controller::update(float) {
     camera->m_rot.m_x = unk14;
     camera->m_rot.m_y = unk18;
     camera->m_rot.m_z = 0.0f;
+    u16 mask = camera->unkFA.m_mask;
     camera->unkCC = 10.0f;
-    camera->unkFA.m_mask |= 0xC0;
+    camera->unkFA.m_mask = mask | 0xC0;
     camera->m_transformFlag.m_mask = 0xE2;
     camera->calc();
 }

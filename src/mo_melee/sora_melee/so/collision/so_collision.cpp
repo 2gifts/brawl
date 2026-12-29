@@ -535,7 +535,7 @@ void soCollision::updateGroup(float posX, float posY, u32 groupIndex) {
 }
 
 // HYPOTHESIS: the same with the situation the group's hits count for.
-void soCollisionUpdateGroupSituation(soCollision* collision, float posX, float posY, u32 groupIndex, u8 situation) {
+void soCollisionUpdateGroupSituation(soCollision* collision, u32 groupIndex, bool situation, float posX, float posY) {
     soCollisionGroupImpl& group = getGroup(collision->m_collisionGroupArray, groupIndex);
     group.m_posX = posX;
     group.m_posY = posY;

@@ -70,7 +70,7 @@ bool ftDamageTransactorImpl::isApplyTurnDamage(soModuleAccesser* moduleAccesser)
 
 int ftDamageTransactorImpl::getDamageHeight(soModuleAccesser* moduleAccesser, u8 damageIndex) {
     soSet<soCollisionHitData>* hitData = static_cast<soSet<soCollisionHitData>*>(soValueAccesser::getConstantIndefinite(moduleAccesser, 0xA803, 0));
-    return hitData->elements()[damageIndex].m_height;
+    return hitData->elements()[damageIndex].m_height & 3;
 }
 
 float ftDamageTransactorImpl::getHitStopMul(soModuleAccesser* moduleAccesser) {

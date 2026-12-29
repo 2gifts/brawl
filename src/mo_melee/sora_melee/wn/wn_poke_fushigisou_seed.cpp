@@ -1,3 +1,5 @@
+#define WN_ARTICLE_BUILDER_DTOR_OWNER // BYTES: this unit defines the builder destructors, in the original order
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the anim cmd sub builder constructor is emitted after the module builders
 #define WN_STATUS_MODULE_KIND_COUNT_ZERO // BYTES: the status module is built with a status kind count of 0 (ft_builder_status.h)
 #define WN_ANIM_CMD_UNIQ_STACK_OF_UNIT0 // the uniq animation command thread has the stack capacity of thread 0 (wn_anim_cmd_full_property.h)
 #define WN_ZELDA_BUILDER_CTOR_WEAK // the module accesser builder constructor is a weak symbol of this unit
@@ -14,6 +16,7 @@
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
+#define SO_INSTANCE_MANAGER_SIMPLE_NATIVE // BYTES: the simple manager base owns the fixed view; the derived vtable is stored last
 #define WN_STATUS_NO_TAIL
 #define WN_TRANSITION_CTOR_INLINE
 #define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: without it the hierarchy destructor is never_inline
@@ -39,6 +42,9 @@ inline soTeam::~soTeam() { }
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
+// Registers the Pokemon seed article class (kind 74) in the class info table during static initialization.
+wnClassInfoImpl<74, wnPokeFushigisouSeed, wnPokeFushigisouSeedData> g_wnPokeFushigisouSeedClassInfo;
+
 wnPokeFushigisouSeed::wnPokeFushigisouSeed(s32 articleId, const wnArticleBuildInfo& info, const wnPokeFushigisouSeedData* data) :
     wnWeaponBuilder<wnPokeFushigisouSeedModuleAccesserBuildConfig>(
         "PokeFushigisouSeed", articleId, info,
@@ -49,24 +55,35 @@ wnPokeFushigisouSeed::wnPokeFushigisouSeed(s32 articleId, const wnArticleBuildIn
     Weapon::deactivate(false);
 }
 
-template class wnExtendParamAccesser<3999, 1, 23999, 1, 0, 0>;
-
-// The weak builders this unit owns in the link order (the other units with the same configurations reuse them).
+// BYTES: the destructors that the article destructors call, in the original order.
 typedef wnPokeFushigisouSeedModuleAccesserBuildConfig SfBC;
-template soInsideEventManageModuleBuilder<SfBC::InsideEventManageModuleBuildConfig, SfBC::InsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
-// BYTES: the original addresses each singleton's destructor-chain record by its own address (no pooled anchor).
-#pragma push
-#pragma pool_data off
-template soMotionModuleBuilder<SfBC::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
-#pragma pop
-template soStatusModuleBuilder<SfBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
+template <>
+soStatusModuleBuilder<SfBC::StatusModuleBuildConfig>::~soStatusModuleBuilder() { }
+template <>
+soInsideEventManageModuleBuilder<SfBC::InsideEventManageModuleBuildConfig, SfBC::InsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder() { }
+
+wnPokeFushigisouSeedParamAccesser::~wnPokeFushigisouSeedParamAccesser() { }
+
+template class wnExtendParamAccesser<3999, 1, 23999, 1, 0, 0>;
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPokeFushigisouSeedModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
+template <>
+wnAnimCmdModuleSubBuilder<SfBC::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
-// Registers the Pokemon seed article class (kind 74) in the class info table during static initialization.
-wnClassInfoImpl<74, wnPokeFushigisouSeed, wnPokeFushigisouSeedData> g_wnPokeFushigisouSeedClassInfo;
+// BYTES: instantiate the status singleton after the motion singletons so their destructor records follow registration.
+inline soArray<soStatusUniqProcess*>* soArraySelectHolder<
+    1, soArrayVector<soStatusUniqProcess*, 3>, soSingletonHolder<soArrayNull<soStatusUniqProcess*> > >::get() {
+    return soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance();
+}
 
 // Launches the seed straight up at the given speed; the kind flag selects the Kirby variant of the effect.
 void wnPokeFushigisouSeed::activate(int founderTaskId, int team, const Vec3f* position, int unk, bool kind, float lr, float speed) {
@@ -120,4 +137,3 @@ void wnPokeFushigisouSeed::notifyEventChangeStatus(int statusKind, int prevStatu
     }
     }
 }
-

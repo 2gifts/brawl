@@ -234,17 +234,20 @@ bool clSegment2D::checkIntersect(const clSegment2D* seg, const clSegment2D* othe
 // the other one lies inside the first one (t is not written then).
 int clSegment2D::checkIntersect1(clSegment2D* seg, clSegment2D* other, f32* t) {
     int hit = 0;
+    Vec2f c;
+    Vec2f n;
+    Vec2f m;
     Vec2f a;
     Vec2f b;
-    Vec2f n;
+    Vec2f d;
+    segNormal(*seg, n);
     a = other->m_p0Pos - seg->m_p0Pos;
     b = other->m_p1Pos - seg->m_p0Pos;
-    n.m_x = -(seg->m_p1Pos - seg->m_p0Pos).m_y;
-    n.m_y = (seg->m_p1Pos - seg->m_p0Pos).m_x;
+    d = seg->m_p1Pos - seg->m_p0Pos;
     float na = vecDot(n, a);
     float nb = vecDot(n, b);
     if (!(na * nb > 0.0f)) {
-        Vec2f d = seg->m_p1Pos - seg->m_p0Pos;
+
         if ((float)__fabs(na) < 1.1920929e-7f && (float)__fabs(nb) < 1.1920929e-7f) {
             // collinear
             hit = 1;
@@ -262,10 +265,8 @@ int clSegment2D::checkIntersect1(clSegment2D* seg, clSegment2D* other, f32* t) {
             Vec2f e = other->m_p1Pos - other->m_p0Pos;
             float u = -vecDot(n, other->m_p0Pos - seg->m_p0Pos) / vecDot(n, e);
             if (!(u < 0.0f) && !(u > 1.0f)) {
-                Vec2f m;
-                m.m_x = -e.m_y;
-                m.m_y = e.m_x;
-                Vec2f c = seg->m_p0Pos - other->m_p0Pos;
+                segNormal(*other, m);
+                c = seg->m_p0Pos - other->m_p0Pos;
                 float s = -vecDot(m, c) / vecDot(m, d);
                 *t = s;
                 if (!(s < 0.0f) && !(s > 1.0f)) {
@@ -1174,32 +1175,35 @@ void clRhombus2D::interpolate(const clRhombus2D& target, clRhombus2D& out, float
     register const clRhombus2D* to = &target;
     register clRhombus2D* dst = &out;
     register float t = rate;
-    register float inv = 1.0f - rate;
-    register float cenA, cen, cenTo, up, upTo, downS, downTo, down, leftA, leftS, leftTo, left, rightA, rightS, rightTo, right;
+    register float invLeft;
+    register float up, down, scaled, leftTo, point, cen, right, corner, rightTo, upTo, rightA;
+    invLeft = 1.0f - rate;
     // out = from * (1 - rate) + to * rate for every point
+    // BYTES: the native code reuses registers across points (point: each loaded end point; scaled / corner: scaled
+    // sources; invLeft: 1 - rate, then the left corner), and the declaration order picks the FPRs.
     // clang-format off
     asm {
-        psq_l    cenA, 0(from), 0, 0
+        psq_l    point, 0(from), 0, 0
+        psq_l    scaled, 16(from), 0, 0
         psq_l    up, 8(from), 0, 0
-        psq_l    downS, 16(from), 0, 0
-        ps_muls0 cen, cenA, inv
-        psq_l    cenTo, 0(to), 0, 0
-        ps_muls0 up, up, inv
+        ps_muls0 cen, point, invLeft
+        psq_l    point, 0(to), 0, 0
+        ps_muls0 up, up, invLeft
         psq_l    upTo, 8(to), 0, 0
-        ps_muls0 downS, downS, inv
-        psq_l    leftA, 24(from), 0, 0
-        ps_madds0 cen, cenTo, t, cen
-        psq_l    downTo, 16(to), 0, 0
+        ps_muls0 scaled, scaled, invLeft
+        psq_l    corner, 24(from), 0, 0
+        ps_madds0 cen, point, t, cen
+        psq_l    point, 16(to), 0, 0
         ps_madds0 up, upTo, t, up
         psq_l    rightA, 32(from), 0, 0
-        ps_madds0 down, downTo, t, downS
         psq_l    leftTo, 24(to), 0, 0
+        ps_madds0 down, point, t, scaled
         psq_st   cen, 0(dst), 0, 0
-        ps_muls0 leftS, leftA, inv
-        ps_muls0 rightS, rightA, inv
+        ps_muls0 scaled, corner, invLeft
+        ps_muls0 corner, rightA, invLeft
         psq_l    rightTo, 32(to), 0, 0
-        ps_madds0 left, leftTo, t, leftS
-        ps_madds0 right, rightTo, t, rightS
+        ps_madds0 invLeft, leftTo, t, scaled
+        ps_madds0 right, rightTo, t, corner
     }
     // clang-format on
     // the box starts as the centre and grows to the four corners
@@ -1209,32 +1213,32 @@ void clRhombus2D::interpolate(const clRhombus2D& target, clRhombus2D& out, float
     lo = out.m_centerPos;
     register Vec2f* hiPtr = &hi;
     register Vec2f* loPtr = &lo;
-    register float hiV, loV, d0, d1, d2, d3, d4, d5, d6, d7, hi1, lo1, hi2, lo2, hi3, lo3, hi4, lo4;
+    register float lo1, lo2, d5, loV, d3, lo3, hi3, d6, hi2, d7, d4, hi1, lo4, hi4, d2, hiV;
     // clang-format off
     asm {
         psq_l  hiV, 0(hiPtr), 0, 0
-        ps_sub d0, up, hiV
+        ps_sub hi1, up, hiV
+        ps_sel hi1, hi1, up, hiV
         psq_l  loV, 0(loPtr), 0, 0
-        ps_sel hi1, d0, up, hiV
-        ps_sub d1, up, loV
         psq_st up, 8(dst), 0, 0
+        ps_sub lo1, up, loV
         ps_sub d2, down, hi1
-        ps_sel lo1, d1, loV, up
+        ps_sel lo1, lo1, loV, up
         psq_st down, 16(dst), 0, 0
         ps_sel hi2, d2, down, hi1
         ps_sub d3, down, lo1
-        psq_st left, 24(dst), 0, 0
-        ps_sub d4, left, hi2
+        psq_st invLeft, 24(dst), 0, 0
         ps_sel lo2, d3, lo1, down
+        ps_sub d4, invLeft, hi2
         psq_st right, 32(dst), 0, 0
-        ps_sel hi3, d4, left, hi2
-        ps_sub d5, left, lo2
+        ps_sel hi3, d4, invLeft, hi2
         ps_sub d6, right, hi3
-        ps_sel lo3, d5, lo2, left
+        ps_sub d5, invLeft, lo2
+        ps_sel lo3, d5, lo2, invLeft
         ps_sel hi4, d6, right, hi3
         ps_sub d7, right, lo3
-        psq_st hi4, 0(hiPtr), 0, 0
         ps_sel lo4, d7, lo3, right
+        psq_st hi4, 0(hiPtr), 0, 0
         psq_st lo4, 0(loPtr), 0, 0
     }
     // clang-format on

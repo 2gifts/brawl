@@ -79,6 +79,10 @@
 #include <so/so_module_accesser.h>
 #include <types.h>
 
+// BYTES: the inline destructor emits the vtable here. The earlier ft_poke_trainer
+// unit supplies the destructor used by the linked module.
+inline ftPokeTrainerWanderingModule::~ftPokeTrainerWanderingModule() { }
+
 // ftPokeTrainerWanderingModule (sora_melee 0x387594..0x389D54): the Pokemon Trainer walking beside the stage.
 
 // TODO: clean up - MATCH-ONLY: placeholder labels (no map names) for four named constants at the start of the unit's
@@ -712,3 +716,19 @@ void ftPokeTrainerWanderingModule::processFixPosition(ftPokeTrainer* trainer, Fi
         break;
     }
 }
+
+// BYTES: this unit emits the first weak copies for the four visited points.
+// Keep their order in sync with the destructor and accessor units that follow.
+template soArrayVector<s32, 4>::~soArrayVector();
+template bool soArrayVector<s32, 4>::isFull() const;
+template s32 soArrayVector<s32, 4>::size() const;
+template s32 soArrayVector<s32, 4>::getTopIndex() const;
+template void soArrayVector<s32, 4>::setTopIndex(s32);
+template s32 soArrayVector<s32, 4>::getLastIndex() const;
+template void soArrayVector<s32, 4>::setLastIndex(s32);
+template s32& soArrayVector<s32, 4>::getArrayValueConst(s32);
+template void soArrayVector<s32, 4>::onFull();
+template void soArrayVector<s32, 4>::offFull();
+template s32 soArrayVector<s32, 4>::capacity() const;
+template s32& soArrayVector<s32, 4>::atFastAbstractSub(s32) const;
+template void soArrayVector<s32, 4>::setSize(s32);

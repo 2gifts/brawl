@@ -56,6 +56,7 @@ public:
     void startMelee(nw4r::g3d::ScnGroup* scnGroup);
     static CameraController* getCameraController();
     gfPadStatus getPadStatus();
+    void dispHelp(bool isShown);
     void removeAllObj();
     bool haveSnapHelp();
     bool haveRetryHelp();
@@ -66,9 +67,11 @@ public:
     bool isTriggerPushed(int trigger) __attribute__((never_inline));
     bool checkReset() __attribute__((never_inline));
     bool checkRetry() __attribute__((never_inline));
+    static void photoStepNoneInit(IfPhoto* photo);
     static void photoStepCameraMoveInit(IfPhoto* photo);
-    void photoStepSnapSaveInit();
-    s32 photoStepSnapSaveMain();
+    static s32 photoStepCameraMoveMain(IfPhoto* photo);
+    static void photoStepSnapSaveInit(IfPhoto* photo);
+    static s32 photoStepSnapSaveMain(IfPhoto* photo);
 
     virtual ~IfPhoto();
 };

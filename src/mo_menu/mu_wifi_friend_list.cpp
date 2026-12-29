@@ -1906,9 +1906,9 @@ extern "C" void baseMain__20muWifiFriendListTaskFv(void* self) {
 #pragma auto_inline off
 void muWifiFriendListTask::friendListScrollMain() {
     float pos = m_scrollPos;
-    float diff = m_friendListScroll - pos;
-    if (0.0f != diff) {
-        if (__fabsf(diff) >= 0.01f) {
+    float diff;
+    if (0.0f != (diff = (float)m_friendListScroll - pos)) {
+        if (nw4r::math::FAbs(diff) >= 0.01f) {
             pos += diff / 5.0f;
         } else {
             pos = m_friendListScroll;

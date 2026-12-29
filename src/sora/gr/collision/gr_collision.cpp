@@ -1,3 +1,4 @@
+#define GR_COLL_PSMINMAX_IN_PLACE // The box of an empty collision is built with the in-place selects.
 #include <types.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_task_scheduler.h>
@@ -222,8 +223,17 @@ const char* grCollision::getJointNodeName(u32 nodeIndex) {
     return m_collData->getJointNodeName(nodeIndex);
 }
 
+static inline grCollisionJoint* jointAt(grCollisionJoint* joints, u32 i) { return &joints[i]; }
+static inline void setBox(clAABBox2D& box) {
+        Vec2f a(0.01f, 0.01f);
+        Vec2f b(-0.01f, 0.01f);
+    box.m_unk1 = psMin(b.m_x, a.m_x);
+    box.m_unk2 = psMin(a.m_y, b.m_y);
+    box.m_unk3 = psMax(b.m_x, a.m_x);
+    box.m_unk4 = psMax(a.m_y, b.m_y);
+}
+
 void grCollision::update() {
-    grCollisionJoint* joint;
     if (m_enablePending) {
         m_isEnabled = true;
         m_enablePending = false;
@@ -237,7 +247,7 @@ void grCollision::update() {
         bool first = true;
         clAABBox2D* box = &m_aabBox;
         for (u32 i = 0; i < m_jointLen; i++) {
-            joint = &m_joints[i];
+            grCollisionJoint* joint = jointAt(m_joints, i);
             joint->updateStatus();
             if (joint->m_0x54_6) {
                 joint->updatePos(firstUpdate);
@@ -263,12 +273,7 @@ void grCollision::update() {
     }
     if (emptyBox) {
         // HYPOTHESIS: a collision without an active joint keeps a tiny box so that box tests stay valid
-        Vec2f a(0.01f, 0.01f);
-        Vec2f b(-0.01f, 0.01f);
-        m_aabBox.m_unk1 = psMin(b.m_x, a.m_x);
-        m_aabBox.m_unk2 = psMin(a.m_y, b.m_y);
-        m_aabBox.m_unk3 = psMax(b.m_x, a.m_x);
-        m_aabBox.m_unk4 = psMax(a.m_y, b.m_y);
+        setBox(m_aabBox);
     }
 }
 
@@ -419,12 +424,12 @@ void grCollision::updateLinkVirtual1(grCollision* target) {
 int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* jointB) {
     Vec2f margin(1.0f, 1.0f);
     int linkCount = 0;
+    short startB = jointB->m_lineStart;
     short lineIdA = jointA->m_lineStart;
     u16 lenA = jointA->m_lineLen;
-    short startB = jointB->m_lineStart;
     u16 lenB = jointB->m_lineLen;
-    u32 collisionA = jointA->getCollisionId();
-    u32 collisionB = jointB->getCollisionId();
+    u8 collisionA = jointA->getCollisionId();
+    u8 collisionB = jointB->getCollisionId();
     for (u16 i = 0; i < lenA; i++, lineIdA++) {
         grCollisionLine* lineA = jointA->getLine(i);
         grCollSegmentEx segmentExA;
@@ -432,10 +437,11 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
         clSegment2D& segmentA = segmentExA.m_segment;
         // the box around segment A, grown by the link tolerance
         clAABBox2D boxA;
-        boxA.m_unk1 = psMin(segmentA.m_p0Pos.m_x, segmentA.m_p1Pos.m_x) - margin.m_x;
-        boxA.m_unk2 = psMin(segmentA.m_p0Pos.m_y, segmentA.m_p1Pos.m_y) - margin.m_y;
-        boxA.m_unk3 = psMax(segmentA.m_p0Pos.m_x, segmentA.m_p1Pos.m_x) + margin.m_x;
-        boxA.m_unk4 = psMax(segmentA.m_p0Pos.m_y, segmentA.m_p1Pos.m_y) + margin.m_y;
+        segmentBounds(&segmentA, (Vec2f*)&boxA.m_unk1, (Vec2f*)&boxA.m_unk3);
+        boxA.m_unk1 -= margin.m_x;
+        boxA.m_unk3 += margin.m_x;
+        boxA.m_unk4 += margin.m_y;
+        boxA.m_unk2 -= margin.m_y;
         if (boxA.checkIntersect1(jointB->m_aabBox)) {
             // bit 0: the p0 end of the line has no virtual link yet, bit 1: the p1 end has none
             u32 freeA = (lineA->m_unkA == -1) | ((lineA->m_unkC == -1) << 1);
@@ -512,41 +518,41 @@ void grCollision::setVLinkUpdateStatus(bool status) {
     }
 }
 
+static inline float grFlagsAbs(float v) { return (float)__fabs(v); }
 void grCollision::setLineFlags(grCollisionLine* line) {
     grCollSegmentEx segment;
     getSegment(&segment, line, 0);
     // MATCH-ONLY: the direction flags are the low nibble of the byte at +0xF; they are rebuilt from the way the line points
-    u8* flagsByte = (u8*)line + 0xF;
-    u8 flags = *flagsByte & 0xF0;
+    s8* flagsByte = (s8*)line + 0xF;
     float dx = segment.m_segment.m_p1Pos.m_x - segment.m_segment.m_p0Pos.m_x;
     float dy = segment.m_segment.m_p1Pos.m_y - segment.m_segment.m_p0Pos.m_y;
-    *flagsByte = flags;
-    if ((float)__fabs(dy) < 0.00001f) {
-        if ((float)__fabs(dx) < 0.00001f) {
+    *flagsByte &= ~0xF;
+    if (grFlagsAbs(dy) < 0.00001f) {
+        if (grFlagsAbs(dx) < 0.00001f) {
             // a line without length
             *((u8*)line + 0xE) |= 0x80;
         } else if (dx > 0.0f) {
-            *flagsByte = flags | 0x1; // m_isUnder
+            *flagsByte |= 0x1; // m_isUnder
         } else {
-            *flagsByte = flags | 0x2; // m_isUpper
+            *flagsByte |= 0x2; // m_isUpper
         }
-    } else if ((float)__fabs(dx) < 0.00001f) {
+    } else if (grFlagsAbs(dx) < 0.00001f) {
         if (dy > 0.0f) {
-            *flagsByte = flags | 0x8; // m_isRight
+            *flagsByte |= 0x8; // m_isRight
         } else {
-            *flagsByte = flags | 0x4; // m_isLeft
+            *flagsByte |= 0x4; // m_isLeft
         }
-    } else if ((float)__fabs(dx / dy) > 1.0f) {
+    } else if (grFlagsAbs(dx / dy) > 1.0f) {
         if (dx > 0.0f) {
-            *flagsByte = flags | 0x1;
+            *flagsByte |= 0x1;
         } else {
-            *flagsByte = flags | 0x2;
+            *flagsByte |= 0x2;
         }
     } else {
         if (dy > 0.0f) {
-            *flagsByte = flags | 0x8;
+            *flagsByte |= 0x8;
         } else {
-            *flagsByte = flags | 0x4;
+            *flagsByte |= 0x4;
         }
     }
 }
@@ -782,6 +788,8 @@ static inline void grCollisionGetPreSegmentU(grCollision* coll, grCollSegmentEx*
     outSegment->m_unk10 = unk;
 }
 
+#pragma push
+#pragma opt_common_subs off
 void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec) {
     if (work->m_collisionJoint->m_0x54_4) {
         grCollSegmentEx prev;
@@ -811,18 +819,16 @@ void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Ve
         outVec->m_x = 0.0f;
     }
 }
+#pragma pop
 
+static inline void setXY(Vec2f* v, float x, float y) { v->m_x = x; v->m_y = y; }
 void grCollision::initWorkVtxPos(u16 index, Vec2f* pos) {
-    float y; // MATCH-ONLY: y declared first and *pos read once, to reproduce the original load order.
+    float y; // MATCH-ONLY: y declared first, and setXY stores, to reproduce the original load order.
     float x;
     x = pos->m_x;
     y = pos->m_y;
-    grCollVtxPair* pair = &((grCollVtxPair*)m_vtxPositions)[index];
-    pair->prev.m_x = x;
-    pair->prev.m_y = y;
-    pair = &((grCollVtxPair*)m_vtxPositions)[index];
-    pair->pos.m_x = x;
-    pair->pos.m_y = y;
+    setXY(&((grCollVtxPair*)m_vtxPositions)[index].prev, x, y);
+    setXY(&((grCollVtxPair*)m_vtxPositions)[index].pos, x, y);
 }
 
 void grCollision::setWorkVtxPos(u16 index, Vec2f* pos) {

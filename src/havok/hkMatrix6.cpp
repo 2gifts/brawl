@@ -14,9 +14,9 @@ static inline const hkVector4* cols(const hkMatrix3& m) { return &m.m_col0; }
 
 // a -= b, all 12 floats (yes the w lanes too, the asm does them)
 static inline void subBlock(hkMatrix3& a, const hkMatrix3& b) {
-    cols(a)[0].setSub4(cols(a)[0], cols(b)[0]);
-    cols(a)[1].setSub4(cols(a)[1], cols(b)[1]);
-    cols(a)[2].setSub4(cols(a)[2], cols(b)[2]);
+    cols(a)[0].sub4(cols(b)[0]);
+    cols(a)[1].sub4(cols(b)[1]);
+    cols(a)[2].sub4(cols(b)[2]);
 }
 
 // a += b, same deal
@@ -131,9 +131,12 @@ void hkMatrix6::setTranspose(const hkMatrix6& other) {
 
 extern "C" {
 
+#pragma push
+#pragma opt_propagation off
 void hkMatrix6Sub(hkMatrix6& out, const hkMatrix6& b) {
     out.sub(b);
 }
+#pragma pop
 
 void hkMatrix6SetMul(hkMatrix6& out, const hkMatrix6& a, const hkMatrix6& b) {
     out.setMul(a, b);

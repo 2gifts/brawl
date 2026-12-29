@@ -1,23 +1,41 @@
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
+#define SO_ARRAY_FIXED_PURE_IS_NULL
+#define SO_EVENT_OBSERVER_INLINE
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+#define SO_ARRAY_VECTOR_NATIVE
 #define SO_STATUS_MODULE_IMPL_DEFINE_CTOR
-#include <gf/gf_task.h>
+
+// BYTES: the queue interface precedes the observers in the original type information.
+#include <so/status/so_status_module.h>
+#include <so/so_array.h>
+static_assert(sizeof(soArray<s32>) == 4, "Status history array interface");
+
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+class Input;
+#define SO_ACC_FWD
+#include <so/stageobject.h>
+#undef SO_ACC_FWD
+#include <so/status/so_status_module_impl.h>
 #include <gf/gf_task_scheduler.h>
 #include <so/so_module_accesser.h>
 #include <so/so_module_hyp.h>
-#include <so/stageobject.h>
-#include <so/status/so_status_module_impl.h>
-#include <types.h>
+
+template <class T>
+s32 soArrayContractibleTable<T>::size() const {
+    s32 res = m_size;
+    if (!m_elements) {
+        res = 0;
+    }
+    if (this->m_link) {
+        return res + this->m_link->size();
+    }
+    return res;
+}
 
 static inline soLockable& getWorkLock(soModuleAccesser* moduleAccesser) {
     return static_cast<soLockable&>(static_cast<soWorkManageModuleImpl&>(moduleAccesser->getWorkManageModule()));
 }
-
-// MATCH-ONLY: explicit instantiations stand in for the vtable of the soArrayVector<s32, 8> member
-// (emitted by the not yet decompiled constructor in the original).
-template class soArrayVector<s32, 8>;
-template class soArrayVectorAbstract<s32>;
-template class soArray<s32>;
-template class soArrayContractible<s32>;
-template class soArrayFixed<s32>;
 
 static inline s16 getStatusEventManageId(soModuleAccesser* moduleAccesser) {
     return static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId();
@@ -43,110 +61,145 @@ soStatusModuleImpl::soStatusModuleImpl(soModuleAccesser* moduleAccesser, soArray
     m_collisionLog.m_taskId = -1;
 }
 
-int soStatusModuleImpl::getStatusKind() {
-    return m_statusKind;
+void soStatusModuleImpl::activate(soModuleAccesser* moduleAccesser) {
+    (*m_statusHistory)->clear();
+    m_transitionModule->clearTransitionTermAll(0);
+    changeStatusForce(-1, moduleAccesser);
+    m_changeRequestQueue.clear();
+}
+
+void soStatusModuleImpl::deactivate(soModuleAccesser* moduleAccesser) {
+    (*m_statusHistory)->clear();
+    m_transitionModule->clearTransitionTermAll(0);
+    changeStatusForce(-1, moduleAccesser);
+}
+
+// HYPOTHESIS: m_unk7d is set once the module is active (guards the per-frame exec* callbacks).
+#define SO_STATUS_EXEC(name, slot) \
+    void soStatusModuleImpl::name(soModuleAccesser* moduleAccesser) { \
+        if (m_unk7d == true) { \
+            int status = m_statusKind; \
+            if (status >= 0 && status < m_statusUniqProcessArr->size()) { \
+                soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status); \
+                if (proc != 0) { \
+                    proc->slot(moduleAccesser); \
+                } \
+            } \
+        } \
+    }
+
+SO_STATUS_EXEC(execStatus, execStatus)
+SO_STATUS_EXEC(execStop, execStop)
+SO_STATUS_EXEC(execMapCorrection, execMapCorrection)
+SO_STATUS_EXEC(execFixPosCounter, execFixPosCounter)
+SO_STATUS_EXEC(execFixPos, execFixPos)
+SO_STATUS_EXEC(execFixCamera, execFixCamera)
+#undef SO_STATUS_EXEC
+
+bool soStatusModuleImpl::checkDamage(soModuleAccesser* moduleAccesser, void* arg) {
+    int status = m_statusKind;
+    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
+        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
+        if (proc != 0) {
+            if (proc->checkDamage(moduleAccesser, arg) == true) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void soStatusModuleImpl::checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog* arg, float power) {
+    int status = m_statusKind;
+    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
+        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
+        if (proc != 0) {
+            proc->checkAttack(moduleAccesser, arg, power);
+        }
+    }
+}
+
+bool soStatusModuleImpl::onChangeLr(soModuleAccesser* moduleAccesser, float prevLr, float lr) {
+    int status = m_statusKind;
+    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
+        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
+        if (proc != 0) {
+            if (proc->onChangeLr(moduleAccesser, prevLr, lr) == true) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void soStatusModuleImpl::leaveStop(soModuleAccesser* moduleAccesser, int a, bool b) {
+    int status = m_statusKind;
+    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
+        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
+        if (proc != 0) {
+            proc->leaveStop(moduleAccesser, a, b);
+        }
+    }
+}
+
+static inline acCmdArg makeCmdArg(const acCmdArgConv* conv) {
+    acCmdArg arg;
+    arg.setDataPtr(conv);
+    arg.setNull(false);
+    return arg;
+}
+
+bool soStatusModuleImpl::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* moduleAccesser, s32 unk3) {
+    s8 group = animCmd->getGroup();
+    if (!isObserv(group)) {
+        return false;
+    }
+    if (animCmd->getType() <= -1 || animCmd->getType() >= 0xf) {
+        return false;
+    }
+    // HYPOTHESIS: maps the status anim cmd type to the transition module command kind.
+    static const int kCommandKinds[15] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, -1, 13};
+    switch (animCmd->getType()) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 14: {
+        u8 option = animCmd->getOption();
+        return m_transitionModule->notifyEventAnimCmd(kCommandKinds[animCmd->getType()], animCmd->getArgList(), &option, moduleAccesser);
+    }
+    case 13: {
+        acCmdArg arg2 = makeCmdArg(&static_cast<const soArrayFixed<const acCmdArgConv>&>(animCmd->getArgList()).at(0));
+        m_nextStatusKind = arg2.getIntData();
+        return true;
+    }
+    }
+    return false;
 }
 
 bool soStatusModuleImpl::isObserv(char unk1) {
     return unk1 == 2;
 }
 
-char* soStatusModuleImpl::getStatusName() {
-    return "UNKNOWN";
+// BYTES: the destructor record comes before the guard and the shared transition cache.
+inline soGeneralTermCache& getGeneralTermCache() {
+    static soGeneralTermCache termCache;
+    return termCache;
 }
 
-char* soStatusModuleImpl::getStatusName(int status) {
-    if (status == -1) {
-        return "None";
-    }
-    if (status < 0 || status >= m_statusDataArr->size()) {
-        return "Error!";
-    }
-    return "UNKNOWN";
-}
-
-u32 soStatusModuleImpl::getStatusGroundCorrect(int status) {
-    if (status == -1) {
-        status = m_statusKind;
-    }
-    if (status < 0 || status >= m_statusDataArr->size()) {
-        return 0;
-    }
-    // HYPOTHESIS: soStatusData has a 4 bit ground-correct field in the top nibble-pair of the word at +0xC.
-    const soStatusData& data = m_statusDataArr->at(status);
-    return (*(const u32*)((const char*)&data + 0xC) >> 24) & 0xF;
-}
-
-void soStatusModuleImpl::addRangeUniqProc(soStatusUniqProcess** uniqProcs, u32 numUniqProcs) {
-    if (uniqProcs == 0 || (s32)numUniqProcs <= 0) {
-        return;
-    }
-    for (s32 i = 0; i < (s32)numUniqProcs; i++) {
-        m_statusUniqProcessArr->push(uniqProcs[i]);
-    }
-}
-
-void soStatusModuleImpl::begin() {
-    m_unk7c = false;
-}
-
-int soStatusModuleImpl::getPrevStatusKind(u32 index) {
-    if (index >= (*m_statusHistory)->size() || (*m_statusHistory)->size() <= 0) {
-        return -1;
-    }
-    return (*m_statusHistory)->at(index);
-}
-
-void soStatusModuleImpl::setUniqProc(u32 index, soStatusUniqProcess* uniqProc) {
-    m_statusUniqProcessArr->at(index) = uniqProc;
-}
-
-void soStatusModuleImpl::unableTransitionTerm(int a, int b) {
-    m_transitionModule->unableTerm(a, b);
-}
-
-void* soStatusModuleImpl::getLastStatusTransitionInfo() {
-    return m_transitionModule->getLastTransitionInfo();
-}
-
-void soStatusModuleImpl::clearTransitionTermAll(int groupID) {
-    m_transitionModule->clearTransitionTermAll(groupID);
-}
-
-void soStatusModuleImpl::enableTransitionTermAll(int groupID) {
-    m_transitionModule->enableTermAll(groupID);
-}
-
-bool soStatusModuleImpl::isEnableTransitionTermGroup(int groupID) {
-    return m_transitionModule->isEnableTermGroup(groupID);
-}
-
-void soStatusModuleImpl::unableTransitionTermGroup(int groupID) {
-    m_transitionModule->unableTermGroup(groupID);
-}
-
-void soStatusModuleImpl::enableTransitionTermGroup(int groupID) {
-    m_transitionModule->enableTermGroup(groupID);
-}
-
-bool soStatusModuleImpl::isChanged() {
-    return m_isChanged;
-}
-
-void soStatusModuleImpl::startWatchChange() {
-    m_isChanged = false;
-}
-
-bool soStatusModuleImpl::isCollisionAttackOccer() {
-    return m_isCollisionAttackOccer;
-}
-
-// MATCH-ONLY: inline gives the static cache and its guard symbols of their own instead of offsets into the unit's .bss.
-inline bool soStatusModuleImpl::checkTransition(soModuleAccesser* moduleAccesser) {
+bool soStatusModuleImpl::checkTransition(soModuleAccesser* moduleAccesser) {
     s32 target = -1;
     moduleAccesser->getControllerModule().setPrev(0);
-    static soGeneralTermCache termCache;
-    soGeneralTermCache& cache = termCache;
+    soGeneralTermCache& cache = getGeneralTermCache();
     cache.clearAll();
     soTransitionTerm::AttributeFlag attr(0);
     bool established = m_transitionModule->checkEstablish(moduleAccesser, (u32*)&target, -1, &attr.m_mask, &cache) == 1;
@@ -199,48 +252,78 @@ inline bool soStatusModuleImpl::checkTransition(soModuleAccesser* moduleAccesser
     return false;
 }
 
-static inline acCmdArg makeCmdArg(const acCmdArgConv* conv) {
-    acCmdArg arg;
-    arg.setDataPtr(conv);
-    arg.setNull(false);
-    return arg;
+char* soStatusModuleImpl::getStatusName() {
+    return "UNKNOWN";
 }
 
-bool soStatusModuleImpl::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* moduleAccesser, s32 unk3) {
-    s8 group = animCmd->getGroup();
-    if (!isObserv(group)) {
-        return false;
+char* soStatusModuleImpl::getStatusName(int status) {
+    if (status == -1) {
+        return "None";
     }
-    if (animCmd->getType() <= -1 || animCmd->getType() >= 0xf) {
-        return false;
+    if (status < 0 || status >= m_statusDataArr->size()) {
+        return "Error!";
     }
-    // HYPOTHESIS: maps the status anim cmd type to the transition module command kind.
-    static const int kCommandKinds[15] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, -1, 13};
-    switch (animCmd->getType()) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 14: {
-        u8 option = animCmd->getOption();
-        return m_transitionModule->notifyEventAnimCmd(kCommandKinds[animCmd->getType()], animCmd->getArgList(), &option, moduleAccesser);
+    return "UNKNOWN";
+}
+
+u32 soStatusModuleImpl::getStatusGroundCorrect(int status) {
+    if (status == -1) {
+        status = m_statusKind;
     }
-    case 13: {
-        acCmdArg arg2 = makeCmdArg(&static_cast<const soArrayFixed<const acCmdArgConv>&>(animCmd->getArgList()).at(0));
-        m_nextStatusKind = arg2.getIntData();
+    if (status < 0 || status >= m_statusDataArr->size()) {
+        return 0;
+    }
+    // HYPOTHESIS: soStatusData has a 4 bit ground-correct field in the top nibble-pair of the word at +0xC.
+    const soStatusData& data = m_statusDataArr->at(status);
+    return (*(const u32*)((const char*)&data + 0xC) >> 24) & 0xF;
+}
+
+void soStatusModuleImpl::addRangeUniqProc(soStatusUniqProcess** uniqProcs, u32 numUniqProcs) {
+    if (uniqProcs == 0 || (s32)numUniqProcs <= 0) {
+        return;
+    }
+    for (s32 i = 0; i < (s32)numUniqProcs; i++) {
+        m_statusUniqProcessArr->push(uniqProcs[i]);
+    }
+}
+
+// Common body of changeStatusRequest / changeStatusForce.
+static inline void changeStatusSub(soStatusModuleImpl* self, int status, soModuleAccesser* moduleAccesser) {
+    if (moduleAccesser->getStageObject().checkTransitionStatus(status)) {
+        getWorkLock(moduleAccesser).lock();
+        self->m_nextStatusKind = status;
+        if (self->m_preCheckAnimCmdArr != 0 && status > -1 && status < self->m_preCheckAnimCmdNum
+            && self->m_preCheckAnimCmdArr[status] != 0) {
+            moduleAccesser->getAnimCmdModule().resetInterpreter4(soAttributeFlag(1), self->m_preCheckAnimCmdArr[status], moduleAccesser, 1, 0);
+        }
+        self->changeStatus(self->m_nextStatusKind, moduleAccesser);
+        getWorkLock(moduleAccesser).unlock();
+    }
+}
+
+bool soStatusModuleImpl::changeStatusRequest(int status, soModuleAccesser* moduleAccesser) {
+    // MATCH-ONLY: keeps the requested status memory-resident like the original.
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    if (scheduler != 0 && (scheduler->getProcessType() <= 1 || scheduler->getProcessType() >= 6)) {
+        if (m_changeRequestQueue.isEmpty() != true) {
+            while (m_changeRequestQueue.isEmpty() == false) {
+                int next = m_changeRequestQueue.at(0);
+                m_changeRequestQueue.shift();
+                changeStatusSub(this, next, moduleAccesser);
+            }
+        }
+        m_unk7c = true;
+        changeStatusSub(this, (&status)[0], moduleAccesser);
         return true;
     }
+    if (m_changeRequestQueue.isFull() != true) {
+        m_changeRequestQueue.push((const s32&)(&status)[0]);
     }
     return false;
+}
+
+void soStatusModuleImpl::changeStatusForce(int status, soModuleAccesser* moduleAccesser) {
+    changeStatusSub(this, status, moduleAccesser);
 }
 
 // HYPOTHESIS: the presenter side of soStatusEventObserver::notifyEventChangeStatus, inlined into changeStatus.
@@ -251,6 +334,11 @@ static inline void notifyEventChangeStatus(soEventPresenter<soStatusEventObserve
     for (s32 i = 0; i < num; i++) {
         list->atIndex(i)->notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     }
+}
+
+// BYTES: the accessor has a weak out-of-line copy in the original.
+inline int soStatusModuleImpl::getStatusKind() {
+    return m_statusKind;
 }
 
 void soStatusModuleImpl::changeStatus(int status, soModuleAccesser* moduleAccesser) {
@@ -297,8 +385,6 @@ void soStatusModuleImpl::changeStatus(int status, soModuleAccesser* moduleAccess
     }
 }
 
-soStatusModuleImpl::~soStatusModuleImpl() { }
-
 // HYPOTHESIS: soStatusData starts with three masks selecting which flag/int/float work values survive a status change.
 void soStatusModuleImpl::succeedStatusWork(const soStatusData* statusData) {
     const u32* masks = (const u32*)statusData;
@@ -333,73 +419,40 @@ void soStatusModuleImpl::succeedStatusWork(const soStatusData* statusData) {
     }
 }
 
-// HYPOTHESIS: m_unk7d is set once the module is active (guards the per-frame exec* callbacks).
-#define SO_STATUS_EXEC(name, slot)     void soStatusModuleImpl::name(soModuleAccesser* moduleAccesser) {         if (m_unk7d == true) {             int status = m_statusKind;             if (status >= 0 && status < m_statusUniqProcessArr->size()) {                 soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);                 if (proc != 0) {                     proc->slot(moduleAccesser);                 }             }         }     }
-
-SO_STATUS_EXEC(execStatus, execStatus)
-SO_STATUS_EXEC(execStop, execStop)
-SO_STATUS_EXEC(execMapCorrection, execMapCorrection)
-SO_STATUS_EXEC(execFixPosCounter, execFixPosCounter)
-SO_STATUS_EXEC(execFixPos, execFixPos)
-SO_STATUS_EXEC(execFixCamera, execFixCamera)
-
-bool soStatusModuleImpl::checkDamage(soModuleAccesser* moduleAccesser, void* arg) {
-    int status = m_statusKind;
-    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
-        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
-        if (proc != 0) {
-            if (proc->checkDamage(moduleAccesser, arg) == true) {
-                return true;
-            }
-        }
+void soStatusModuleImpl::processFixPosition(soModuleAccesser* moduleAccesser, bool unk) {
+    if (unk == true) {
+        moduleAccesser->getAnimCmdModule().interpretCmd(moduleAccesser, soAttributeFlag(1), 0.0f);
+        return;
     }
-    return false;
-}
-
-void soStatusModuleImpl::checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog* arg, float power) {
-    int status = m_statusKind;
-    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
-        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
-        if (proc != 0) {
-            proc->checkAttack(moduleAccesser, arg, power);
+    bool processed;
+    if (m_changeRequestQueue.isEmpty() == true) {
+        processed = false;
+    } else {
+        while (m_changeRequestQueue.isEmpty() == false) {
+            int next = m_changeRequestQueue.at(0);
+            m_changeRequestQueue.shift();
+            changeStatusSub(this, next, moduleAccesser);
+        }
+        processed = true;
+    }
+    if (processed == false && m_unk7c == false) {
+        if (moduleAccesser->getStopModule().isStop() == false) {
+            moduleAccesser->getAnimCmdModule().interpretCmd(moduleAccesser, soAttributeFlag(0x1d), 1.0f);
+        } else {
+            moduleAccesser->getAnimCmdModule().interpretCmd(moduleAccesser, soAttributeFlag(0x10), 1.0f);
         }
     }
 }
 
-bool soStatusModuleImpl::onChangeLr(soModuleAccesser* moduleAccesser, float prevLr, float lr) {
-    int status = m_statusKind;
-    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
-        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
-        if (proc != 0) {
-            if (proc->onChangeLr(moduleAccesser, prevLr, lr) == true) {
-                return true;
-            }
-        }
+void soStatusModuleImpl::begin() {
+    m_unk7c = false;
+}
+
+int soStatusModuleImpl::getPrevStatusKind(u32 index) {
+    if (index >= (*m_statusHistory)->size() || (*m_statusHistory)->size() <= 0) {
+        return -1;
     }
-    return false;
-}
-
-void soStatusModuleImpl::leaveStop(soModuleAccesser* moduleAccesser, int a, bool b) {
-    int status = m_statusKind;
-    if (status >= 0 && status < m_statusUniqProcessArr->size()) {
-        soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);
-        if (proc != 0) {
-            proc->leaveStop(moduleAccesser, a, b);
-        }
-    }
-}
-
-void soStatusModuleImpl::activate(soModuleAccesser* moduleAccesser) {
-    (*m_statusHistory)->clear();
-    m_transitionModule->clearTransitionTermAll(0);
-    changeStatusForce(-1, moduleAccesser);
-    m_changeRequestQueue.clear();
-}
-
-void soStatusModuleImpl::deactivate(soModuleAccesser* moduleAccesser) {
-    (*m_statusHistory)->clear();
-    m_transitionModule->clearTransitionTermAll(0);
-    changeStatusForce(-1, moduleAccesser);
+    return (*m_statusHistory)->at(index);
 }
 
 void soStatusModuleImpl::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
@@ -426,71 +479,52 @@ bool soStatusModuleImpl::isCollisionAttackTarget(u32* collisionAttackCategory) c
     return (*collisionAttackCategory & (1 << stageObject->soGetKind())) != 0;
 }
 
+void soStatusModuleImpl::unableTransitionTerm(int a, int b) {
+    m_transitionModule->unableTerm(a, b);
+}
+
+void soStatusModuleImpl::setUniqProc(u32 index, soStatusUniqProcess* uniqProc) {
+    m_statusUniqProcessArr->at(index) = uniqProc;
+}
+
+soStatusModuleImpl::~soStatusModuleImpl() { }
+
 void soStatusModuleImpl::connectStatusDataList(void* list) {
     m_statusDataArr->connect((soArrayContractibleTable<const soStatusData>*)list);
 }
 
-
-// Common body of changeStatusRequest / changeStatusForce.
-static inline void changeStatusSub(soStatusModuleImpl* self, int status, soModuleAccesser* moduleAccesser) {
-    if (moduleAccesser->getStageObject().checkTransitionStatus(status)) {
-        getWorkLock(moduleAccesser).lock();
-        self->m_nextStatusKind = status;
-        if (self->m_preCheckAnimCmdArr != 0 && status > -1 && status < self->m_preCheckAnimCmdNum
-            && self->m_preCheckAnimCmdArr[status] != 0) {
-            moduleAccesser->getAnimCmdModule().resetInterpreter4(soAttributeFlag(1), self->m_preCheckAnimCmdArr[status], moduleAccesser, 1, 0);
-        }
-        self->changeStatus(self->m_nextStatusKind, moduleAccesser);
-        getWorkLock(moduleAccesser).unlock();
-    }
+void* soStatusModuleImpl::getLastStatusTransitionInfo() {
+    return m_transitionModule->getLastTransitionInfo();
 }
 
-bool soStatusModuleImpl::changeStatusRequest(int status, soModuleAccesser* moduleAccesser) {
-    // MATCH-ONLY: keeps the requested status memory-resident like the original.
-    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
-    if (scheduler != 0 && (scheduler->getProcessType() <= 1 || scheduler->getProcessType() >= 6)) {
-        if (m_changeRequestQueue.isEmpty() != true) {
-            while (m_changeRequestQueue.isEmpty() == false) {
-                int next = m_changeRequestQueue.at(0);
-                m_changeRequestQueue.shift();
-                changeStatusSub(this, next, moduleAccesser);
-            }
-        }
-        m_unk7c = true;
-        changeStatusSub(this, (&status)[0], moduleAccesser);
-        return true;
-    }
-    if (m_changeRequestQueue.isFull() != true) {
-        m_changeRequestQueue.push((const s32&)(&status)[0]);
-    }
-    return false;
+void soStatusModuleImpl::clearTransitionTermAll(int groupID) {
+    m_transitionModule->clearTransitionTermAll(groupID);
 }
 
-void soStatusModuleImpl::processFixPosition(soModuleAccesser* moduleAccesser, bool unk) {
-    if (unk == true) {
-        moduleAccesser->getAnimCmdModule().interpretCmd(moduleAccesser, soAttributeFlag(1), 0.0f);
-        return;
-    }
-    bool processed;
-    if (m_changeRequestQueue.isEmpty() == true) {
-        processed = false;
-    } else {
-        while (m_changeRequestQueue.isEmpty() == false) {
-            int next = m_changeRequestQueue.at(0);
-            m_changeRequestQueue.shift();
-            changeStatusSub(this, next, moduleAccesser);
-        }
-        processed = true;
-    }
-    if (processed == false && m_unk7c == false) {
-        if (moduleAccesser->getStopModule().isStop() == false) {
-            moduleAccesser->getAnimCmdModule().interpretCmd(moduleAccesser, soAttributeFlag(0x1d), 1.0f);
-        } else {
-            moduleAccesser->getAnimCmdModule().interpretCmd(moduleAccesser, soAttributeFlag(0x10), 1.0f);
-        }
-    }
+void soStatusModuleImpl::enableTransitionTermAll(int groupID) {
+    m_transitionModule->enableTermAll(groupID);
 }
 
-void soStatusModuleImpl::changeStatusForce(int status, soModuleAccesser* moduleAccesser) {
-    changeStatusSub(this, status, moduleAccesser);
+bool soStatusModuleImpl::isEnableTransitionTermGroup(int groupID) {
+    return m_transitionModule->isEnableTermGroup(groupID);
+}
+
+void soStatusModuleImpl::unableTransitionTermGroup(int groupID) {
+    m_transitionModule->unableTermGroup(groupID);
+}
+
+void soStatusModuleImpl::enableTransitionTermGroup(int groupID) {
+    m_transitionModule->enableTermGroup(groupID);
+}
+
+bool soStatusModuleImpl::isChanged() {
+    return m_isChanged;
+}
+
+void soStatusModuleImpl::startWatchChange() {
+    m_isChanged = false;
+}
+
+bool soStatusModuleImpl::isCollisionAttackOccer() {
+    return m_isCollisionAttackOccer;
 }

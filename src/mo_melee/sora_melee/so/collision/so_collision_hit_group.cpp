@@ -7,7 +7,7 @@
 
 // HYPOTHESIS: name and parameters (the linker map leaves this one unnamed). It is the group's per-frame update: it
 // stores the pose, re-initialises the logs and updates every part.
-void soCollisionUpdateGroupSituation(soCollision* collision, float posX, float posY, u32 groupIndex, u8 situation);
+void soCollisionUpdateGroupSituation(soCollision* collision, u32 groupIndex, bool situation, float posX, float posY);
 
 // The total status of a group is the larger of its whole-group status and its global status.
 // BYTES: the two functions that compute it (fn_27_4238C, fn_27_428E0) loop over the two adjacent words; the compiler
@@ -288,6 +288,8 @@ extern "C" unsigned int fn_27_42348(const A* a, const B* b, int i) {
 }
 }
 
+// BYTES: the scale is the first argument so that it is loaded before the other arguments are moved into place.
+static inline bool updatePart(soCollisionHitPart* p, float scale, soModelModule* m, newCollision* c, int st, u32 sit, soCollisionHitGroup* g) { return p->update(m, c, st, sit, g->m_globalOffset, g->m_multiSituation, scale); }
 extern "C" bool fn_27_4238C(soCollisionHitGroup* group, soCollision* collision, soArray<soCollisionHitPart>* parts,
                             soModelModule* modelModule, float posX, float scale, float lr, SituationKind situationKind) {
     group->m_posX = posX;
@@ -306,14 +308,14 @@ extern "C" bool fn_27_4238C(soCollisionHitGroup* group, soCollision* collision, 
         if (status != 3) {
             soCollision::Situation situation = soCollision::getSituation(group->m_situationKind);
             bool updated = false;
+            soCollisionHitPart* part;
             if (group->m_partSize > 1) {
                 u32 nodes[200];
                 int numNodes = 0;
-                u32* node = nodes;
                 for (int i = 0; i < group->m_partSize; i++) {
                     u32 nodeIndex = parts->at(group->m_partStart + i).getNodeIndex();
                     if (nodeIndex != 0xFFFFFFFF) {
-                        *node++ = nodeIndex;
+                        nodes[numNodes] = nodeIndex;
                         numNodes++;
                     }
                 }
@@ -322,13 +324,12 @@ extern "C" bool fn_27_4238C(soCollisionHitGroup* group, soCollision* collision, 
                 }
             }
             for (int i = 0; i < group->m_partSize; i++) {
-                soCollisionHitPart& part = parts->at(group->m_partStart + i);
-                if (part.update(modelModule, collision->getCollision(i, group->m_index), status, situation,
-                                group->m_globalOffset, group->m_multiSituation, group->m_scale) == true) {
+                part = &parts->at(group->m_partStart + i);
+                if (updatePart(part, group->m_scale, modelModule, collision->getCollision(i, group->m_index), status, situation, group) == true) {
                     updated = true;
                 }
             }
-            soCollisionUpdateGroupSituation(collision, group->m_posX, lr, group->m_index, status == 1);
+            soCollisionUpdateGroupSituation(collision, group->m_index, status == 1, group->m_posX, lr);
             return updated;
         }
     }

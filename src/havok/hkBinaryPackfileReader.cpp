@@ -205,11 +205,10 @@ hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
     int* p;
     const hkClass** c;
     hkVersionRegistry* versions;
-    const hkClass* k;
+    int* fix;
     if (m_header->m_fileVersion >= 4 || hkString::strCmp(m_header->m_contentsVersion, "Havok-4.0.0-b1") == 0) {
         // every virtual fixup whose class is "hkClass" is a class object in the file
         registry = new hkClassNameRegistry();
-        int* fix;
         for (int i = 0; i < m_header->m_numSections; i++) {
             char* data = (char*)m_sections[i];
             if (data != 0) {
@@ -240,8 +239,9 @@ hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
                 if (p[0] == -1) {
                     break;
                 }
-                k = (const hkClass*)getSectionDataByIndex(p[0], p[1]);
-                if (k != 0) {
+                void* object = getSectionDataByIndex(p[0], p[1]);
+                if (object != 0) {
+                    const hkClass* k = (const hkClass*)object;
                     numClasses++;
                     registry->registerClass(k, k->getName());
                 }

@@ -326,7 +326,7 @@ void __AXOutQuit(void) {
     DSPCancelTask(&__AXDSPTask);
     OSSleepThread(&__AXOutThreadQueue);
     AIStopDMA();
-    __AXOutputBufferMode = 0;
+    __AXExceedCallback = NULL;
 
     OSRestoreInterrupts(enabled);
 }

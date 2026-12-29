@@ -1,3 +1,5 @@
+// BYTES: the next array-list unit supplies size and capacity after getArrayIndex.
+#define SO_ARRAY_LIST_EXTERNAL_QUERY_MEMBERS
 #define MT_VEC3F_SUB_COMPACT
 #include <ai/ai_enemy.h>
 #include <ai/ai_mgr.h>
@@ -26,6 +28,8 @@ void aiEnemyMgr::reset() {
     }
 }
 
+#pragma push
+#pragma opt_common_subs off
 void aiEnemyMgr::update() {
     if (g_aiMgr->m_stageKind != Stages::Madein &&
         g_stEnemyIdManager == NULL) {
@@ -34,15 +38,20 @@ void aiEnemyMgr::update() {
 
     // Retire first, recycle next frame: existing target references must be
     // removed before a new object can take the same CPU target slot.
-    aiEnemy* current = m_enemies;
-    for (int i = 0; i < 32; i++, current++) {
+    int i;
+    aiEnemy* current;
+    int slot;
+    aiEnemy* enemy;
+    current = m_enemies;
+    for (i = 0; i < 32; i++, current++) {
         if ((current->m_flags & aiEnemy::Retired) != 0) {
             current->m_flags = 0;
         }
     }
     bool missing[32];
-    for (int i = 0; i < 32; i++) {
-        missing[i] = m_enemies[i].m_flags & aiEnemy::Active;
+    current = m_enemies;
+    for (i = 0; i < 32; i++, current++) {
+        missing[i] = (current->m_flags & aiEnemy::Active) ? true : false;
     }
 
     if (g_aiMgr->m_stageKind == Stages::Madein) {
@@ -73,8 +82,7 @@ void aiEnemyMgr::update() {
                     }
                     pos.m_z = 0.0f;
 
-                    int slot;
-                    aiEnemy* enemy = m_enemies;
+                    enemy = m_enemies;
                     for (slot = 0; slot < 32; slot++, enemy++) {
                         if (missing[slot] && enemy->m_objId == objId) {
                             break;
@@ -103,10 +111,9 @@ void aiEnemyMgr::update() {
         }
     } else if (g_stEnemyIdManager != NULL) {
         int count = g_stEnemyIdManager->getNumEnemies();
-        for (int i = 0; i < count; i++) {
+        for (i = 0; i < count; i++) {
             u32 objId = g_stEnemyIdManager->getEnemyId(i);
-            int slot;
-            aiEnemy* enemy = m_enemies;
+            enemy = m_enemies;
             for (slot = 0; slot < 32; slot++, enemy++) {
                 if (missing[slot] && enemy->m_objId == objId) {
                     break;
@@ -131,7 +138,7 @@ void aiEnemyMgr::update() {
         }
     }
 
-    for (int i = 0; i < 32; i++) {
+    for (i = 0; i < 32; i++) {
         if (missing[i]) {
             // Fighter and partner slots occupy 0..13; enemies begin at 14.
             g_aiMgr->removeTgtRefer(i + 14, 0);
@@ -140,6 +147,8 @@ void aiEnemyMgr::update() {
         }
     }
 }
+
+#pragma pop
 
 aiEnemy* aiEnemyMgr::getEnemy(int index) {
     if (index >= 0 && index < 32) {

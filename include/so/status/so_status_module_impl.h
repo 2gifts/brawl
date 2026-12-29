@@ -53,51 +53,7 @@ class soStatusUniqProcessNull;
 #include <so/null/so_status_uniq_process_null.h>
 #endif
 
-class soStatusModule : public soNullable {
-public:
-#ifdef SO_NULL_UNIT
-    soStatusModule(bool isNull = false) : soNullable(isNull) { }
-#endif
-    virtual void activate(soModuleAccesser* moduleAccesser);
-    virtual void deactivate(soModuleAccesser* moduleAccesser);
-    virtual bool changeStatusRequest(int status, soModuleAccesser* moduleAccesser);
-    virtual void processFixPosition(soModuleAccesser* moduleAccesser, bool);
-    virtual void begin();
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStop(soModuleAccesser* moduleAccesser);
-    virtual void execMapCorrection(soModuleAccesser* moduleAccesser);
-    virtual void execFixPosCounter(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void execFixCamera(soModuleAccesser* moduleAccesser);
-    virtual bool checkDamage(soModuleAccesser* moduleAccesser, void*);
-    virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float);
-    virtual bool onChangeLr(soModuleAccesser* moduleAccesser, float, float);
-    virtual void leaveStop(soModuleAccesser* moduleAccesser, int, bool);
-    virtual int getStatusKind();
-    virtual bool isCollisionAttackOccer();
-    virtual bool isCollisionAttackTarget(u32* collisionAttackCategory) const;
-    virtual void startWatchChange();
-    virtual bool isChanged();
-    virtual bool checkTransition(soModuleAccesser* moduleAccesser);
-    virtual void enableTransitionTermGroup(int groupID);
-    virtual void unableTransitionTermGroup(int groupID);
-    virtual bool isEnableTransitionTermGroup(int groupID);
-    virtual void enableTransitionTermAll(int);
-    virtual void clearTransitionTermAll(int);
-    virtual void* getLastStatusTransitionInfo();
-    virtual void addRangeUniqProc(soStatusUniqProcess** uniqProcs, u32 numUniqProcs);
-    virtual char* getStatusName();
-    virtual char* getStatusName(int);
-    virtual u32 getStatusGroundCorrect(int);
-    virtual int getPrevStatusKind(u32);
-    virtual void connectStatusDataList(void*);
-    virtual void changeStatusForce(int status, soModuleAccesser* moduleAccesser);
-    virtual void unableTransitionTerm(int, int);
-    virtual void setUniqProc(u32 index, soStatusUniqProcess* uniqProc);
-    virtual ~soStatusModule() { }
-    virtual void changeStatus(int status, soModuleAccesser* moduleAccesser);
-};
-static_assert(sizeof(soStatusModule) == 8, "Class is wrong size!");
+#include <so/status/so_status_module.h>
 
 #if defined(FT_MODULE_BUILDER) && defined(FT_REL_LINK_EXTERN) && !defined(WN_MARIO_FIREBALL_UNIT)
 // BYTES: the fighter RELs call the sora_melee constructor/destructor of the change request queue.
@@ -147,7 +103,11 @@ public:
     virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float);
     virtual bool onChangeLr(soModuleAccesser* moduleAccesser, float, float);
     virtual void leaveStop(soModuleAccesser* moduleAccesser, int, bool);
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    virtual int getStatusKind() __attribute__((never_inline));
+#else
     virtual int getStatusKind();
+#endif
     virtual bool isCollisionAttackOccer();
     virtual bool isCollisionAttackTarget(u32* collisionAttackCategory) const;
     virtual void startWatchChange();

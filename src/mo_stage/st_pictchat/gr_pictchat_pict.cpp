@@ -112,22 +112,22 @@ void grPictchatPict::updateJoint(float deltaFrame) {
                             model = (*m_sceneModels)->m_resMdl;
                             if (model.IsValid()) {
                                 u32 nodeNum = 0;
+                                u32 i = 0;
                                 u32 numEntries = model.GetResNodeNumEntries();
-                                for (u32 i = 0; i != numEntries; i++) {
+                                for (; i != numEntries; i++) {
                                     nw4r::g3d::ResNode node = model.GetResNode(i);
                                     if (node.IsValid()) {
                                         // (the name of a node is at an offset from the node data)
-                                        const char* nodeName = NULL;
-                                        if (node->m_nodeNameStrOffset != 0) {
-                                            nodeName = reinterpret_cast<const char*>(node.ptr()) + node->m_nodeNameStrOffset;
-                                        }
+                                        const char* nodeName = node.GetName();
                                         if (strstr(nodeName, "collision") != NULL) {
                                             nodeNum++;
                                         }
                                     }
                                 }
-                                if (m_pictID == 0x14) {
+                                switch (m_pictID) {
+                                case 0x14:
                                     nodeNum <<= 1;
+                                    break;
                                 }
                                 grCollisionJoint* prev = NULL;
                                 u32 jointCount = 0;
@@ -135,28 +135,29 @@ void grPictchatPict::updateJoint(float deltaFrame) {
                                     char name[0x100];
                                     u32 nodeIndex;
                                     strcpy(name, "");
-                                    if (m_pictID == 0x14) {
+                                    switch (m_pictID) {
+                                    case 0x14:
                                         sprintf(name, "%s%s%.2d", m_nodeHeader, "collision", static_cast<int>(0.5f * n) + 1);
-                                    } else {
+                                        break;
+                                    default:
                                         sprintf(name, "%s%s%.2d", m_nodeHeader, "collision", n + 1);
+                                        break;
                                     }
-                                    grCollisionJoint* found = prev;
                                     if (getNodeIndex(&nodeIndex, 0, name) == 1) {
                                         u16 jointLen = collision->m_jointLen;
                                         for (u32 j = 0; j != jointLen; j++) {
-                                            found = collision->getJoint(j);
+                                            grCollisionJoint* found = collision->getJoint(j);
                                             if (found != NULL && found->m_ground == reinterpret_cast<Ground*>(this) && found->_0x4E == 0 &&
                                                 nodeIndex == found->m_nodeIndex && found != prev) {
+                                                prev = found;
                                                 found->m_0x56_7 = true;
                                                 found->m_0x54_6 = found->m_0x54_4 = found->m_0x54_7 = false;
                                                 m_joints[jointCount] = found;
                                                 jointCount++;
                                                 break;
                                             }
-                                            found = prev;
                                         }
                                     }
-                                    prev = found;
                                 }
                             }
                         }
@@ -301,8 +302,10 @@ void grPictchatPict::updateCallBack(float deltaFrame) {
 }
 
 // The hit object of the pictures that hurt: the number of the attack parts depends on the picture.
+#pragma dont_inline on
 void grPictchatPict::setHit() {
-    Vec3f pos(0.0f, 0.0f, 0.0f);
+    Vec3f pos;
+    pos.set(0.0f, 0.0f, 0.0f);
     m_data = new (Heaps::StageInstance) ykData;
     m_data->m_dataGroupNum = 0;
     m_data->m_dataGroups = NULL;
@@ -337,6 +340,7 @@ void grPictchatPict::setHit() {
     }
     setYakumono(yakumono);
 }
+#pragma dont_inline reset
 
 void grPictchatPict::clearAttackAll() {
     if (m_yakumono != NULL) {
@@ -1564,24 +1568,6 @@ namespace jj_39CC {
 extern "C" int getModel__6GroundFUl(void* obj, int index) {
     int** slot = (int**)((char*)obj + 0x44);
     return (*slot)[index];
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_41D4 {
-extern "C" void __ct__5Vec3fFfff(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_41D8 {
-struct Vec3f {
-    float x, y, z;
-};
-
-extern "C" void set__5Vec3fFfff(Vec3f* v, float x, float y, float z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
 }
 }
 

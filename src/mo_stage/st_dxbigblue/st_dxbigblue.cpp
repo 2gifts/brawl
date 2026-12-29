@@ -566,20 +566,16 @@ void stDxBigBlue::updateBg(float deltaFrame) {
                     unk214 = d.m_y;
                 }
                 float v = unk214 - data->unk78 * deltaFrame;
-                m_posBgPrev.m_x = m_posBg.m_x;
-                m_posBgPrev.m_y = m_posBg.m_y;
+                m_posBgPrev = m_posBg;
                 unk214 = v;
-                m_posBgPrev.m_z = m_posBg.m_z;
                 m_posBg.m_y = m_posBg.m_y - v * deltaFrame;
             } else {
                 if (unk218 == 1) {
                     float y = m_posBg.m_y;
                     float v = unk214 - data->unk78 * deltaFrame;
-                    m_posBgPrev.m_x = m_posBg.m_x;
-                    m_posBgPrev.m_y = y;
+                    m_posBgPrev = m_posBg;
                     unk214 = v;
                     float newY = m_posBg.m_y - v * deltaFrame;
-                    m_posBgPrev.m_z = m_posBg.m_z;
                     m_posBg.m_y = newY;
                     if (data->unk00 < hit.m_y + (newY - y)) {
                         unk218 = 0;
@@ -587,9 +583,7 @@ void stDxBigBlue::updateBg(float deltaFrame) {
                     }
                 } else {
                     float y = m_posBg.m_y;
-                    m_posBgPrev.m_x = m_posBg.m_x;
-                    m_posBgPrev.m_y = y;
-                    m_posBgPrev.m_z = m_posBg.m_z;
+                    m_posBgPrev = m_posBg;
                     float newY = m_posBg.m_y + (data->unk00 - hit.m_y);
                     m_posBg.m_y = newY;
                     if (newY - y > 20.0f) {

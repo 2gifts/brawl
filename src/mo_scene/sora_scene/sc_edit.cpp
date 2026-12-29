@@ -1,3 +1,6 @@
+// scEdit is declared before the operator classes: MWCC emits the vtables and RTTI in the reverse order of the
+// declarations, and the original has those of stOperatorNetworkNull, stOperatorNetwork and stOperator first.
+#define SC_MELEE_FORWARD_OPERATORS
 #include <sc/sc_edit.h>
 
 #include <ai/ai_mgr.h>
@@ -8,7 +11,6 @@
 #include <gm/gm_global.h>
 #include <gm/gm_global_mode_melee.h>
 #include <ml/ml_ft_event.h>
-#include <sc/sc_melee.h>
 #include <sc/sc_melee_local.h>
 #include <sr/sr_common.h>
 #include <st/loader/st_loader_manager.h>

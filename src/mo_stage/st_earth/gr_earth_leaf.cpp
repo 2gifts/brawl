@@ -71,6 +71,12 @@ void grEarthLeaf::update(float deltaFrame) {
     }
 }
 
+// Branchless clamp of a rate to its range.
+static inline float leafClamp(float value, float low, float high) {
+    value = nw4r::math::FSelect(value - low, value, low);
+    return nw4r::math::FSelect(value - high, high, value);
+}
+
 // The leaf goes down when a fighter lands on it (the steps: 1 starts, 2 goes down fast, 3 slows down, 4 waits, 5 goes down
 // further the heavier the fighter is).
 void grEarthLeaf::updateDown(float deltaFrame) {
@@ -82,30 +88,11 @@ void grEarthLeaf::updateDown(float deltaFrame) {
                 m_timerDown = 0.0f;
             }
             switch (m_stateDown) {
-            case 3: {
-                float rate = 1.0f - m_timerDown / 15.0f;
-                if (rate < 0.0f) {
-                    rate = 0.0f;
-                }
-                if (1.0f < rate) {
-                    rate = 1.0f;
-                }
-                if (rate == 1.0f) {
-                    m_stateDown = 4;
-                    m_timerDown = 4.0f;
-                }
-                float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 8192.0f + 8192.0f))) * (1.0f / 256.0f));
-                m_posOffsetWork->m_y = m_posBase.m_y + (m_downAmount * 0.65f) * sine;
-                if (m_posOffsetWork->m_y < m_downLimit) {
-                    m_posOffsetWork->m_y = m_downLimit;
-                }
-                break;
-            }
             case 1: {
                 Vec3f* offset = m_posOffsetWork;
                 float y = offset->m_y;
-                m_speedY = 0.0f;
                 m_downAmount = y + (m_downLimit - y) * 0.5f;
+                m_speedY = 0.0f;
                 m_speedBack = data->unk7C;
                 m_decay = data->unk84;
                 m_stateReturn = 0;
@@ -121,54 +108,64 @@ void grEarthLeaf::updateDown(float deltaFrame) {
                 break;
             }
             case 2: {
-                float rate = 1.0f - m_timerDown * 0.125f;
+                float rate = 1.0f - m_timerDown / 8.0f;
                 if (rate < 0.0f) {
                     rate = 0.0f;
                 }
-                if (1.0f < rate) {
+                if (rate > 1.0f) {
                     rate = 1.0f;
                 }
-                if (0.5f <= rate) {
+                if (rate >= 0.5f) {
                     m_stateDown = 3;
                     m_timerDown = 15.0f;
                 }
-                float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
+                float sine = nw4r::math::SinFIdx(nw4r::math::U16ToF32(static_cast<u16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
                 m_posOffsetWork->m_y = m_posBase.m_y + (m_downAmount * 0.65f) * sine;
                 if (m_posOffsetWork->m_y < m_downLimit) {
                     m_posOffsetWork->m_y = m_downLimit;
                 }
                 break;
             }
+            case 3: {
+                float rate = 1.0f - m_timerDown / 15.0f;
+                rate = leafClamp(rate, 0.0f, 1.0f);
+                if (1.0f == rate) {
+                    m_stateDown = 4;
+                    m_timerDown = 4.0f;
+                }
+                float sine = nw4r::math::SinFIdx(nw4r::math::U16ToF32(static_cast<u16>(static_cast<int>(rate * 8192.0f + 8192.0f))) * (1.0f / 256.0f));
+                m_posOffsetWork->m_y = m_posBase.m_y + (m_downAmount * 0.65f) * sine;
+                if (m_posOffsetWork->m_y < m_downLimit) {
+                    m_posOffsetWork->m_y = m_downLimit;
+                }
+                break;
+            }
+            case 4:
+                if (m_timerDown == 0.0f) {
+                    m_stateDown = 5;
+                }
+                break;
             case 5:
-                if (m_downAmount + m_downAmount * 0.125f < m_posOffsetWork->m_y) {
+                if (m_posOffsetWork->m_y <= m_downAmount + m_downAmount * 0.125f) {
+                    m_speedDown = m_speedDown - data->unk78 * deltaFrame;
+                    if (m_speedDown < 0.0f) {
+                        m_speedDown = 0.0f;
+                    }
+                } else {
                     float weight = m_weight - 70.0f;
                     if (weight < 0.0f) {
                         weight = 0.0f;
                     }
                     float rate = weight / 50.0f;
-                    if (rate < 0.0f) {
-                        rate = 0.0f;
-                    }
-                    if (1.0f < rate) {
-                        rate = 1.0f;
-                    }
-                    m_speedDown = m_speedDown + deltaFrame * (data->unk78 * (rate + 0.5f));
-                } else {
-                    m_speedDown = m_speedDown - data->unk78 * deltaFrame;
-                    if (m_speedDown < 0.0f) {
-                        m_speedDown = 0.0f;
-                    }
+                    rate = leafClamp(rate, 0.0f, 1.0f);
+                    rate += 0.5f;
+                    m_speedDown = m_speedDown + deltaFrame * (data->unk78 * rate);
                 }
                 m_posOffsetWork->m_y = m_posOffsetWork->m_y - m_speedDown;
                 if (m_posOffsetWork->m_y < m_downLimit) {
                     m_posOffsetWork->m_y = m_downLimit;
                 }
                 m_posY = m_posOffsetWork->m_y;
-                break;
-            case 4:
-                if (m_timerDown == 0.0f) {
-                    m_stateDown = 5;
-                }
                 break;
             }
         }
@@ -363,13 +360,13 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
         Vec3f end;
         Vec3f start;
         switch (m_type) {
-        case 1:
-            getNodePosition(&start, 0, "ashibaPelletCP1");
-            getNodePosition(&end, 0, "ashibaPelletCP2");
-            break;
         case 0:
             getNodePosition(&start, 0, "ashibaPelletLP1");
             getNodePosition(&end, 0, "ashibaPelletLP2");
+            break;
+        case 1:
+            getNodePosition(&start, 0, "ashibaPelletCP1");
+            getNodePosition(&end, 0, "ashibaPelletCP2");
             break;
         case 2:
             getNodePosition(&start, 0, "ashibaPelletRP1");
@@ -381,11 +378,11 @@ void grEarthLeaf::getPosPellet(float rate, Vec3f* pos) {
         Vec3f dir;
         dir = end - start;
         float length = grEarthVecLength(&dir);
-        float distance = rate * length;
+        rate *= length;
         dir.normalize();
-        dir.m_x *= distance;
-        dir.m_y *= distance;
-        dir.m_z *= distance;
+        dir.m_x *= rate;
+        dir.m_y *= rate;
+        dir.m_z *= rate;
         Vec3f place = start + dir;
         pos->m_x = place.m_x;
         pos->m_y = place.m_y;

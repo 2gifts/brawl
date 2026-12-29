@@ -1,10 +1,12 @@
 #define MT_VEC2F_LENGTH_SQ_CONST // MATCH-ONLY: see mt_vector.h; the angle helper takes const vectors
 #include <so/damage/so_damage_transactor_actor.h>
 #include <so/damage/so_damage_util_actor.h>
+#include <so/damage/so_damage_speed.h>
 #include <so/damage/so_damage_effector_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <nw4r/math/math_arithmetic.h>
+#include <so/damage/so_damage_transactor_log.h>
 #include <types.h>
 
 // HYPOTHESIS: reconstructed interface of the turn module (only the slots called here are known)
@@ -21,25 +23,6 @@ public:
     virtual void unk28();
     virtual u32 getTurnFrame();
 };
-
-// Angle between two 2D vectors in radians (acos of the clamped normalized dot product).
-// HYPOTHESIS: inline helper in the original (the same code appears in soDamageModuleImpl).
-static inline float vec2Angle(const Vec2f& a, const Vec2f& b) {
-    float angle;
-    float lengthProduct = a.lengthSq() * b.lengthSq();
-    if (0.0f == lengthProduct) {
-        angle = 0.0f;
-    } else {
-        float dot = a.m_x * b.m_x + a.m_y * b.m_y;
-        float c = dot * rsqrtf(lengthProduct);
-        float hi = 1.0f;
-        float lo = -1.0f;
-        lo = nw4r::math::FSelect(c - lo, c, lo);
-        lo = nw4r::math::FSelect(lo - hi, hi, lo);
-        angle = acos(lo);
-    }
-    return angle;
-}
 
 bool soDamageTransactorActor::onDamageSub(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, bool* isNotFlinch) {
     *isNotFlinch = true;
@@ -274,29 +257,7 @@ void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     if (doHitStop == true) {
         moduleAccesser->getStopModule().setHitStopFrame(hitStopFrame, true);
     }
-    damageLog->m_reaction = reaction;
-    damageLog->m_level = (soDamage::Level)level;
-    damageLog->m_height = height;
-    damageLog->m_speed = speed;
-    damageLog->m_angle = angle;
-    damageLog->m_lr = damageLr;
-    damageLog->m_frame = frameReaction;
-    damageLog->m_hitStopFrame = hitStopFrame;
-    damageLog->m_groundTouchNormal = Vec2f(groundNormal);
-    damageLog->m_isSituationGround = isGround;
-    damageLog->m_damageAdd = damage->m_damageAdd;
-    damageLog->m_attackerTaskId = damage->m_collisionLog.m_taskId;
-    damageLog->m_attackerTeamOwnerId = damage->m_attackerTeamOwnerId;
-    *((u8*)damageLog + 0x44) = *((u8*)damage + 0x32); // MATCH-ONLY: byte copy of the task category bitfield
-    damageLog->m_attackerTeamNo = damage->m_collisionLog.m_teamNo;
-    damageLog->m_attribute = (soCollisionAttackData::Attribute)damage->m_attackData.m_attribute;
-    damageLog->m_hitStopDelay = damage->m_attackData.m_hitStopDelay;
-    damageLog->m_isDamageAir = isDamageAir;
-    damageLog->m_unk26 = false;
-    damageLog->m_isCollisionAbsolute = damage->m_collisionLog.m_isAbsolute;
-    damageLog->m_isMeteor = isMeteor;
-    damageLog->m_isAttackDirect = damage->m_attackData.m_isDirect;
-    damageLog->m_isVector365 = damage->m_attackData.m_vector == 365;
+    setDamageLogMain(damageLog, reaction, level, height, speed, angle, damageLr, frameReaction, hitStopFrame, groundNormal, isGround, damage, isDamageAir, isMeteor);
     if (statusKind != 0) {
         if (statusKind == 11) {
             addSleepTime(moduleAccesser, damage, damageLog);
@@ -386,18 +347,15 @@ void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAcce
 
 void soDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     Vec2f speed;
-    Vec2f attackSpeed;
-    Vec2f::copy(attackSpeed, damage->m_speed);
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
+    float angle = getSpeedDamageAngle(moduleAccesser, damage, damage->m_speed);
     speed.m_x = -damage->m_lr * (float)cos(angle);
     speed.m_y = sin(angle);
     float mul = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2010, 0);
     soKineticEnergy::AttributeFlag attr(soKineticEnergy::ATTRIBUTE_MASK_DAMAGE);
     speed.m_x *= mul;
     speed.m_y *= mul;
-    Vec2f sum;
-    sum = moduleAccesser->getKineticModule().getSumSpeed(attr);
-    if (sum.m_x * speed.m_x + sum.m_y * speed.m_y >= 0.0f) {
+    Vec2f sum = moduleAccesser->getKineticModule().getSumSpeed(attr);
+    if (dot2(sum, speed) >= 0.0f) {
         speed = speed - sum;
     }
     Vec3f speed3(speed.m_x, speed.m_y, 0.0f);

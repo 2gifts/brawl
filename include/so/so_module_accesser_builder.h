@@ -33,7 +33,7 @@ public:
     // before the builder address); the overload above is kept for the other users.
     soHeapModuleBuilder(Heaps::HeapType instHeap, Heaps::HeapType nwModelInstHeap, Heaps::HeapType nwMotionInstHeap, s32 slotNo) :
         m_heapModule(instHeap, nwModelInstHeap, nwMotionInstHeap, slotNo) { }
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) && !defined(WN_SIMPLE_BUILDER_DTORS_INLINE)
     ~soHeapModuleBuilder() __attribute__((never_inline)) { }
 #endif
 #ifdef WN_MARIO_FIREBALL_UNIT

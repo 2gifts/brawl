@@ -9,7 +9,7 @@
 #include <mt/mt_prng.h>
 #include <gm/gm_global_corps.h>
 #include <gf/gf_scene.h>
-#include <gf/gf_file_io_handle.h>
+#include <sq/sq_global.h>
 
 // ---- gmlib 0x8004F294-0x80050BB0 ----
 
@@ -468,27 +468,28 @@ void gmInitPlayerDataDefault(gmPlayerInitData* player, int playerNo) {
 // HYPOTHESIS: the defaults of one match: 2 minute time limit, four players, all items on, medium item frequency.
 void gmInitMeleeDataDefault(gmMeleeInitData* melee) {
     memset(melee, 0, sizeof(gmMeleeInitData));
-    melee->m_0x2_7 = true;
-    melee->m_0x2_1 = false;
+    float defaultRatio = 1.0f;
     melee->m_gameRule = Game_Rule_Time;
     melee->m_numPlayers = 4;
-    melee->m_0x1_1 = true;
+    melee->m_0x2_7 = true;
+    melee->m_0x2_1 = false;
     melee->m_0x1_0 = false;
+    melee->m_0x1_1 = true;
+    melee->m_0x3_2 = true;
     melee->m_timeLimitFrames = 7200;
+    melee->m_allowPause = true;
     melee->m_isTeams = false;
     melee->m_stageKind = 0;
-    melee->m_subStageKind = 0;
-    melee->m_damageRatio = 1.0f;
-    melee->m_suicideScoreMultiplier = -1;
-    melee->m_gameSpeed = 1.0f;
     melee->m_0x5_5 = false;
+    melee->m_subStageKind = 0;
+    melee->m_damageRatio = defaultRatio;
+    melee->m_suicideScoreMultiplier = -1;
+    melee->m_0x3_0 = false;
+    melee->m_gameSpeed = 1.0f;
     melee->m_0x5_4 = false;
     melee->m_0x5_3 = false;
     melee->m_corpsKind = Corps_None;
-    melee->m_allowPause = true;
-    melee->m_0x3_2 = true;
     melee->m_hideDamageGauge = false;
-    melee->m_0x3_0 = false;
     melee->m_scoreDisplay = false;
     melee->m_itSwitch.m_item.m_mask = 0xFFFFFFFFFFFFFFFFULL;
     melee->m_itSwitch.m_pokemon.m_mask = 0xFFFFFFFF;
@@ -1606,8 +1607,7 @@ void gmAddOnlineAnybodyTimeCount(u32 time) {
 // gmCountMeleeCoin coins, the rate depending on how many such players there are. The sum goes to the record's
 // figure coin counter (capped at 99999) and to the total of collected coins (capped at u32 max).
 void gmAddMeleeCoin() {
-    GameGlobal* global = g_GameGlobal;
-    gmResultInfo* result = global->m_resultInfo;
+    gmResultInfo* result = sqGetResultInfo(g_GameGlobal);
     u32 coins = 0;
     int humans = 0;
     for (int i = 0; i < 4; i++) {
@@ -1621,12 +1621,7 @@ void gmAddMeleeCoin() {
                 coins += gmCountMeleeCoin(humans + 3, result->m_playersResultInfo[i].m_unk22C);
             }
         }
-        u32* figCoin = g_GameGlobal->getGlobalRecordFigCoinDatap();
-        u32* getFigCoin = g_GameGlobal->getGlobalRecordGetFigCoinDatap();
-        u32 cur = *figCoin;
-        *figCoin = (99999 - cur > coins) ? cur + coins : 99999;
-        cur = *getFigCoin;
-        *getFigCoin = (0xFFFFFFFF - cur > coins) ? cur + coins : 0xFFFFFFFF;
+        fn_80051440(coins);
     }
 }
 
@@ -2655,196 +2650,6 @@ gmItSwitch* gmGetItemSwitchData_Kumite() {
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
 }
-
-// HYPOTHESIS: a collection record packs the figure or sticker id and its rarity into one halfword.
-struct gmCollectionData {
-    u16 m_id : 10;
-    u16 m_rarity : 4;
-    u16 m_unk : 2;
-};
-
-extern const gmCollectionData lbl_8042D180[];
-extern const gmCollectionData lbl_8042D5C0[];
-extern const u16 lbl_8042DBC0[];
-extern int lbl_8059CE40;
-extern int lbl_8059CE44;
-extern unsigned char lbl_805A00E8[1];
-
-// HYPOTHESIS: the figure table is sorted by rarity class: the first counts[0] + counts[1] entries are not drawn by
-// the lottery, then come the classes of the draw order in turn, each with counts[class] figures. The sticker table
-// is grouped by sticker set; within a set class 4 (empty) comes first, then the classes in draw order (-1 skips a
-// slot). The original reaches these tables as fixed offsets of the figure table (+0x9B8, +0xA58 for
-// figures; +0x440 sticker table, +0x9DC, +0xA80 for stickers), i.e. through one base register; the two lotteries
-// therefore read them through the gmCollectionTables view below, while the other users keep the separate declarations.
-extern const int lbl_8042DB38[9];
-extern const int lbl_8042DBD8[6];
-extern const int lbl_8042DB5C[5][5];
-extern const int lbl_8042DC00[6];
-
-// The tables of the two lotteries as one block that starts at the figure table (the original addresses all of them
-// as offsets of one base register, which separate declarations do not give).
-struct gmCollectionTables {
-    gmCollectionData figures[0x220];  // 0x000
-    gmCollectionData stickers[0x2BC]; // 0x440
-    int figureCounts[9];              // 0x9B8
-    int stickerCounts[5][5];          // 0x9DC
-    u16 figureRarity[12];             // 0xA40
-    int figureOrder[6];               // 0xA58
-    int unkA70[4];                    // 0xA70
-    int stickerOrder[6];              // 0xA80
-};
-static_assert(sizeof(gmCollectionTables) == 0xA98, "Class is wrong size!");
-
-// BYTES: gm_data_collection.o was its own translation unit in the original, so gm_lib.o calls these out of line.
-#pragma push
-#pragma auto_inline off
-
-void gmMakeCollectionRareTable() {
-    lbl_805A00E8[0] = 1;
-}
-
-u16 gmCheckFigureRarityToCollection(u32 id) {
-    u16 rarity = 9;
-    for (int i = 0; i < lbl_8059CE40; i++) {
-        if (id == lbl_8042D180[i].m_id) {
-            rarity = lbl_8042D180[i].m_rarity;
-            break;
-        }
-    }
-    return lbl_8042DBC0[rarity];
-}
-
-// gmdatacollection::gmLotFigureToCollection (the sora map). Draws a figure at random among the rarity classes selected
-// in the bit mask (bit i = i-th class in draw order).
-extern "C" u16 fn_8005630C(u8 rarityMask) {
-    const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
-    if (lbl_805A00E8[0] == 0) {
-        return 0;
-    }
-    const int* counts = tables->figureCounts;
-    const int* order = tables->figureOrder;
-    int total = 0;
-    for (int i = 0; i < 6; i++) {
-        if (rarityMask & (1 << i)) {
-            total += counts[order[i]];
-        }
-    }
-    int pick = randi(total);
-    int index = counts[0] + counts[1];
-    int sum = 0;
-    for (int i = 0; i < 6; i++) {
-        int count = counts[order[i]];
-        if (rarityMask & (1 << i)) {
-            if (sum + count > pick) {
-                break;
-            }
-            sum += count;
-        }
-        index += count;
-    }
-    return tables->figures[index + (pick - sum)].m_id;
-}
-
-// gmdatacollection::gmLotSealToCollection (the sora map). Same for stickers. HYPOTHESIS: the second argument is the
-// 1-based column of the count table (the caller in gmLotSealToBitset passes rarity + 1).
-extern "C" u16 fn_80056518(u8 rarityMask, u8 column1) {
-    const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
-    if (lbl_805A00E8[0] == 0) {
-        return 0;
-    }
-    const int (*counts)[5] = tables->stickerCounts;
-    const int* order = tables->stickerOrder;
-    int column = column1 - 1;
-    int total = 0;
-    for (int i = 0; i < 6; i++) {
-        int rarity = order[i];
-        if (rarity != -1 && (rarityMask & (1 << i))) {
-            total += counts[rarity][column];
-        }
-    }
-    int pick = randi(total);
-    int index = 0;
-    for (int s = 0; s < 5; s++) {
-        if (s == column) {
-            break;
-        }
-        for (int r = 0; r < 5; r++) {
-            index += counts[r][s];
-        }
-    }
-    index += counts[4][column];
-    int sum = 0;
-    for (int i = 0; i < 6; i++) {
-        int rarity = order[i];
-        if (rarity == -1) {
-            continue;
-        }
-        int count = counts[rarity][column];
-        if (rarityMask & (1 << i)) {
-            if (sum + count > pick) {
-                break;
-            }
-            sum += count;
-        }
-        index += count;
-    }
-    return tables->stickers[index + (pick - sum)].m_id;
-}
-
-int gmFig_Id2Index(int id) {
-    if (id < 0) {
-        return -1;
-    }
-    for (u16 i = 0; i < lbl_8059CE40; i++) {
-        if (id == lbl_8042D180[i].m_id) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int gmFig_Index2Id(int index) {
-    int id = -1;
-    if (index >= 0 && index < lbl_8059CE40) {
-        id = lbl_8042D180[index].m_id;
-    }
-    return id;
-}
-
-int gmSeal_Id2Index(int id) {
-    if (id < 0) {
-        return -1;
-    }
-    for (u16 i = 0; i < lbl_8059CE44; i++) {
-        if (id == lbl_8042D5C0[i].m_id) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int gmSeal_Index2Id(int index) {
-    int id = -1;
-    if (index >= 0 && index < lbl_8059CE44) {
-        id = lbl_8042D5C0[index].m_id;
-    }
-    return id;
-}
-
-int gmGetFigMaxCount() {
-    return lbl_8059CE40;
-}
-
-int gmGetSealMaxCount() {
-    return lbl_8059CE44;
-}
-
-#pragma pop
-
-// The collection lists keep a file handle for loading; nothing else about it is known.
-// HYPOTHESIS: the static object of gm_data_collection.cpp, constructed by this unit's __sinit_.
-gfFileIOHandle g_gmDataCollectionFileHandle;
-
 
 // Whether the item may appear in a match with this item switch. Items that have no switch bit are always allowed.
 bool gmItSwitch::gmCheckItemSwitch(itKind kind) {

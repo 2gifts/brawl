@@ -423,32 +423,41 @@ int muWifiCnctWndTask::mainStepDisconnectMain(muWifiCnctWndTask* task) {
     return task->m_step;
 }
 
+static inline void playObjectAnim(MuObject* obj, int anim) {
+    obj->changeAnimN(anim, 0x18, false, false);
+    obj->setFrame(0.0f);
+    obj->m_modelAnim->setUpdateRate(1.0f);
+}
+
 void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
     // The names of the kinds of data that the connection received (nteGlobal::isGotDeliveryData 2, 1 and 4).
     static const u32 sDeliveryMsgs[3] = {0x29, 0x2A, 0x2B};
+    int pos;
     int msgNo;
+    u64 code;
     bool haveErrorCode = false;
     switch (task->m_result) {
     case Result_Done:
-        task->m_timer = 120;
         msgNo = task->m_mode == 0 ? 4 : 5;
+        task->m_timer = 120;
+        break;
+    case Result_BadName:
+        msgNo = muWifiInterfaceTask::getBadNameErrorMsgID();
         break;
     case Result_Error:
         msgNo = muWifiInterfaceTask::getErrorMsgID(task->m_errorIndex);
         haveErrorCode = muWifiInterfaceTask::haveErrorCode(task->m_errorIndex);
         break;
-    case Result_BadName:
-        msgNo = muWifiInterfaceTask::getBadNameErrorMsgID();
-        break;
     }
-    task->m_objects[Obj_Wnd]->setFrameVisible(0.0f);
+    float frame = 0.0f;
+    task->m_objects[Obj_Wnd]->setFrameVisible(frame);
     task->m_msg->printf(2, "");
     task->m_msg->printf(3, "");
     task->m_msg->printIndex(1, msgNo);
-    bool got[3];
     int len;
-    u8 text[0x100];
+    bool got[3];
     char buf[0x100];
+    u8 text[0x100];
     if (task->m_result == Result_Error && haveErrorCode) {
         const char* data = task->m_msg->getMsgData(0x13, &len);
         memcpy(buf, data, len);
@@ -458,12 +467,12 @@ void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
     if (task->m_mode == 0 && task->m_result == Result_Done) {
         if (task->m_isNewUser) {
             // The friend code of the new Wi-Fi user, in three groups of four digits.
-            u64 code = g_muWifiInterfaceTask->getUserID();
+            code = g_muWifiInterfaceTask->getUserID();
             int digits3 = code % 10000;
             code /= 10000;
             const char* data = task->m_msg->getMsgData(0x14, &len);
             memcpy(buf, data, len);
-            int pos = len;
+            pos = len;
             pos += sprintf(buf + pos, " %04d-%04d-%04d ", (u16)(code / 10000 % 10000), (u16)(code % 10000), (u16)digits3);
             data = task->m_msg->getMsgData(0x15, &len);
             memcpy(buf + pos, data, len);
@@ -474,10 +483,11 @@ void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
             got[2] = nteGlobal::isGotDeliveryData(4);
             if (got[0] || got[1] || got[2]) {
                 task->m_hasDelivery = true;
-                buf[0] = '\n';
+                pos = 0;
+                buf[pos++] = '\n';
                 const char* data = task->m_msg->getMsgData(0x17, &len);
-                memcpy(buf + 1, data, len);
-                int pos = len + 1;
+                memcpy(buf + pos, data, len);
+                pos += len;
                 buf[pos++] = '\n';
                 for (int i = 0; i < 3; i++) {
                     if (got[i]) {
@@ -506,10 +516,7 @@ void muWifiCnctWndTask::mainStepDoneInit(muWifiCnctWndTask* task) {
             anim = 2;
         }
     }
-    MuObject* icon = task->m_objects[Obj_Icon];
-    icon->changeAnimN(anim, 0x18, false, false);
-    icon->setFrame(0.0f);
-    icon->m_modelAnim->setUpdateRate(1.0f);
+    playObjectAnim(task->m_objects[Obj_Icon], anim);
 }
 
 // A or START closes the window (after a connection it also closes by itself, unless it lists received data); after

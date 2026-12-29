@@ -407,14 +407,17 @@ void stEdit::setPokeTrainerBasePos(Vec3f* pos) {
         m_pokeTrainerBase->updateG3dProcCalcWorldForce();
     }
     if (m_pokeTrainerPos != NULL) {
-        float left = pos->m_x - 15.0f;
-        float right = pos->m_x + 15.0f;
+        float width = 15.0f;
+        float depth = 10.0f;
+        float step = -6.6666665f;
+        float left = pos->m_x - width;
+        float right = pos->m_x + width;
+        float z = pos->m_z + depth;
         float y = pos->m_y;
-        float z = pos->m_z + 10.0f;
         for (int i = 0; i < 4; i++) {
             m_pokeTrainerPos[i * 2].set(left, y, z);
             m_pokeTrainerPos[i * 2 + 1].set(right, y, z);
-            z += -6.6666665f;
+            z += step;
         }
     }
 }

@@ -1,36 +1,53 @@
-#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
-#define GR_UNIT_CLASS_FIRST // BYTES: the so/yk classes are included in the original's definition order (below)
 #define GR_ADVENTURE_ENEMY_CREATOR_IMPL // the members and the data record that only this unit describes
 #define ST_TRIGGER_DATA_BYTE_VIEW
-#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here, so Input's vtable is in this unit's .data
-#define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit
-// BYTES: the four below set the order of the weak vtables in .data (see the headers that read them)
-#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
-#define YK_DAMAGE_ARRAY_TOP_LEVEL
-#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
-#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL
+#define SO_COLLISION_HIT_DATA_FLAG_WORD // startup fills the flag word of the hit sphere
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED
-#define SO_COLLISION_HIT_DATA_FLAG_WORD // startup fills the flag word of the hit sphere
+#define YK_STAGE_NO_BIND_TAIL // BYTES: this REL's soDamageTransactorNull vtable stops at checkDownDamage
+#define IP_NULL_INPUT_CONT_NO // BYTES: this REL's null input vtable has the contact query (see ip/ip_null.h)
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays (see so_collision_attack_module_impl.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+#define YK_DAMAGE_ARRAY_TOP_LEVEL
+#define SO_DAMAGE_IMPLICIT_DTOR
+
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
 
 #include <types.h>
-#include <st/st_trigger.h>
-#include <so/so_null.h>
+template <u32 N> struct ykDamageArray;
+#include <gf/gf_task.h>
 #include <so/so_array.h>
 
-// BYTES: the array and so classes in the original's definition order, as in gr_adventure_mine_manager.cpp (their RTTI and
-// vtables are placed in reverse order in .data). The size checks instantiate the array classes.
+// BYTES: the size checks instantiate the array types in their original order (RTTI follows in reverse).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
 class soDamage;
-static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Class is wrong size!");
-static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Class is wrong size!");
-static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Class is wrong size!");
-#include <so/collision/so_collision_hit_part.h>
-static_assert(sizeof(soArray<soDamage>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Array interface size");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Array interface size");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Array interface size");
+static_assert(sizeof(soArray<clTarget>) == 4, "Array interface size");
+#include <so/collision/so_collision_hit_part.h> // BYTES: the hit part (its target vector) between the hit and attack arrays
+static_assert(sizeof(soArray<soCollisionAttackPart>) == 4, "Array interface size");
+static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "Array interface size");
+#include <so/collision/so_collision_attack_part.h> // BYTES: ... the attack part (its target vector) before the damage array
+static_assert(sizeof(soArray<soDamage>) == 4, "Array interface size");
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
 #include <so/event/so_event_system.h>
 #include <so/anim/so_anim_cmd_event_presenter.h>
 #include <ip/input.h>
@@ -42,7 +59,9 @@ static_assert(sizeof(soArray<soDamage>) == 4, "Class is wrong size!");
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
+#include <gr/gr_calc_world_callback.h>
 #include <gr/gr_gimmick.h>
+#include <gr/gr_yakumono.h>
 
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_model.h>

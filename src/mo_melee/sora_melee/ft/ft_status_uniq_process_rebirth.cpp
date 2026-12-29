@@ -80,9 +80,7 @@ void ftStatusUniqProcessRebirth::initStatus(soModuleAccesser* acc) {
     } else {
         int length = soValueAccesser::getConstantInt(acc, 0x5a3c, 0);
         acc->getCameraModule().setWhole(false);
-        float startY = 100.0f + pos.m_y;
-        pos.m_y = startY;
-        pos.m_z = 0.0f;
+        pos.set(pos.m_x, 100.0f + pos.m_y, 0.0f);
         acc->getPostureModule().setPos(&pos);
         acc->getStageObject().updateNodeSRT();
         acc->getWorkManageModule().setInt(0, 0x20000000);

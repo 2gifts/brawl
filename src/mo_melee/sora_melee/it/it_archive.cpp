@@ -8,6 +8,10 @@
 #include <gf/gf_memory_pool.h>
 #include <st/stage.h>
 
+static const char allParam[] = "allParam";
+static const char animParam[] = "animParam";
+static const char subParam[] = "subParam";
+
 // HYPOTHESIS: utArchiveManager's release of one resource (main, unnamed).
 extern "C" void fn_80045E64(utArchiveManager* manager, u32 resourceId);
 
@@ -171,17 +175,12 @@ struct itAllParamTable {
     u8** m_entries;
 };
 
-// The names are named constants: they sit in .rodata, not in the string pool.
-static const char s_allParam[] = "allParam";
-static const char s_animParam[] = "animParam";
-static const char s_subParam[] = "subParam";
-
 void* itArchive::getAllParam(int index, u32 archiveId) {
     itAllParamTable* table = static_cast<itAllParamTable*>(
-        soArchiveDb::getManager(2)->getPublicAddress(m_commonParamId, s_allParam, 0, 0, -1));
+        soArchiveDb::getManager(2)->getPublicAddress(m_commonParamId, allParam, 0, 0, -1));
     u8* entry = table->m_entries[index];
-    *reinterpret_cast<void**>(entry + 0xE8) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, s_animParam, 0, 0, archiveId);
-    *reinterpret_cast<void**>(entry + 0xEC) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, s_subParam, 0, 0, archiveId);
+    *reinterpret_cast<void**>(entry + 0xE8) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, animParam, 0, 0, archiveId);
+    *reinterpret_cast<void**>(entry + 0xEC) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, subParam, 0, 0, archiveId);
     return table;
 }
 

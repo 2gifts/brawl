@@ -451,9 +451,15 @@ static inline u16 tileY(int index) {
     return (index / 6) * 96;
 }
 
-static inline void setTileCamera(gfMii* mii, Mtx view, float x, float y) {
-    Vec up = { 0.0f, 1.0f, 0.0f };
-    Vec eye = { 0.0f, 0.0f, 300.0f };
+// BYTES: each camera vector is addressed separately. The out-of-line copy orders
+// the projection and conversion constants ahead of the light and fog settings.
+#pragma push
+#pragma pool_data off
+__declspec(weak) void setTileCamera(gfMii* mii, Mtx view, float x, float y, int farClip = 1000) {
+    static Vec s_up = { 0.0f, 1.0f, 0.0f };
+    static Vec s_eye = { 0.0f, 0.0f, 300.0f };
+    Vec up = s_up;
+    Vec eye = s_eye;
     Vec target = { 0.0f, 0.0f, 0.0f };
     // BYTES: compute the two offsets before loading the common scale.
     float offX = x;
@@ -462,7 +468,7 @@ static inline void setTileCamera(gfMii* mii, Mtx view, float x, float y) {
     target.x = offX * scale;
     target.y = offY * scale;
     Mtx44 projection;
-    C_MTXOrtho(projection, mii->m_efbHeight, 0.0f, 0.0f, mii->m_efbWidth, 0.5f, 1000.0f);
+    C_MTXOrtho(projection, mii->m_efbHeight, 0.0f, 0.0f, mii->m_efbWidth, 0.5f, farClip);
     GXSetProjection(projection, GX_ORTHOGRAPHIC);
     GXSetViewport(0.0f, 0.0f, mii->m_efbWidth, mii->m_efbHeight, 0.0f, 1.0f);
     C_MTXLookAt(view, &eye, &up, &target);
@@ -661,6 +667,7 @@ u16 gfMii::_renderTexture(gfMiiModelArray* models, gfMiiTextureArray* textures, 
     }
     return done;
 }
+#pragma pop
 
 void gfMii::_clearZBuffer() {
     int width = m_efbWidth;

@@ -153,7 +153,8 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     hkVector4& n = contact.m_normal;
     hkVector4& m = n;
     {
-        hkReal nLenSq = m.lengthSquared3();
+        hkReal nLenSq;
+        nLenSq = m.x * m.x + m.y * m.y + m.z * m.z;
         hkReal inv = 0.0f;
         if (nLenSq != inv) {
             inv = hkSphereCapsuleAgent_sqrtInverse(nLenSq);

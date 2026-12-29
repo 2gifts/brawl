@@ -135,11 +135,10 @@ static inline gmAdvData* getAdvData() {
 // Whether the second part of the adventure mode is open.
 // HYPOTHESIS: the two words say which of the places after the first part were opened.
 static inline bool isAdvOpen(gmAdvData* adv) {
-    if (adv->unk4898[2] != 0) {
-        return true;
-    }
-    if (adv->unk4898[3] != 0) {
-        return true;
+    for (int i = 2; i < 4; i++) {
+        if (adv->unk4898[i] != 0) {
+            return true;
+        }
     }
     return false;
 }
@@ -240,16 +239,18 @@ static inline Vec2f getNodePos(muAdvSelmapTask* task, int node) {
 // how well the direction fits and how near they are.
 int muAdvSelmapTask::getNextNode(int player, int node) {
     float best = 0.0f;
-    int next = node;
+    int direction;
     gmAdvData::Level* target = getAdvData()->m_levels;
-    int direction = *reinterpret_cast<int*>(reinterpret_cast<u8*>(&m_controllers[player]) + 0x94);
+    int i;
+    int next = node;
+    direction = *reinterpret_cast<int*>(reinterpret_cast<u8*>(&m_controllers[player]) + 0x94);
     if (direction == 8) {
         return node;
     }
     Vec2f dir = muMenuController::exchangeDir8ToVec(direction);
     Vec2f delta;
     Vec2f current = getNodePos(this, node);
-    for (int i = 0; i < 34; i++, target++) {
+    for (i = 0; i < 34; i++, target++) {
         if (i == node) {
             continue;
         }

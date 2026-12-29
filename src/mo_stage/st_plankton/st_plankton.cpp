@@ -618,14 +618,14 @@ void stPlankton::updateWaterCtrlWave(float deltaFrame) {
         } else if (i == 191) {
             height = wave->m_height + (m_wave[i - 1].m_prev + (wave->m_prev + wave->m_prev)) / 3.6f;
         } else {
-            height = wave->m_height + (m_wave[i - 1].m_prev + wave->m_prev + m_wave[i + 1].m_prev) / 3.6f;
+            height = wave->m_height + (m_wave[i - 1].m_prev + (wave->m_prev + m_wave[i + 1].m_prev)) / 3.6f;
         }
         height = height - height / 50.0f;
         wave->m_height = height - wave->m_prev;
-        if (height <= 252.0f) {
-            wave->m_next = height;
-        } else {
+        if (height > 252.0f) {
             wave->m_next = 252.0f;
+        } else {
+            wave->m_next = height;
         }
         wave++;
     }

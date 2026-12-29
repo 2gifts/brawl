@@ -64,6 +64,8 @@ bool muBootPad::isPressStrapSkipButton() {
 #pragma dont_inline on
 // Whether a pad pressed a button that skips the strap (any button but a few: L and R of the GameCube controller, the
 // button 0x800000 of the classic controller, and the button 0x2000).
+#pragma push
+#pragma optimization_level 1
 bool muBootPad::isPressStrapSkipButton1(const gfPadStatus* pad) {
     if (pad->m_buttonsPressedThisFrame.bits != 0) {
         u32 buttons = pad->m_buttonsPressedThisFrame.bits;
@@ -84,11 +86,14 @@ bool muBootPad::isPressStrapSkipButton1(const gfPadStatus* pad) {
                 return false;
             }
             break;
+        case gfPadType::WIIMOTE:
+            break;
         }
         return true;
     }
     return false;
 }
+#pragma pop
 
 #pragma dont_inline reset
 

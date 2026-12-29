@@ -46,38 +46,6 @@ void ftKineticTransactor::changeKineticSub1(bool*, void*, Vec2f* speed, soModule
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 6, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub3(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity = *speed;
-    float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCA, 0);
-    velocity.m_x = stickScale * moduleAccesser->getControllerModule().getStickX();
-    float baseY = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC9, 0);
-    velocity.m_y = baseY * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0);
-    resetGravityAndControllerEnergy(moduleAccesser, velocity);
-}
-
-void ftKineticTransactor::changeKineticSub4(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity = *speed;
-    float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCA, 0);
-    velocity.m_x = stickScale * moduleAccesser->getControllerModule().getStickX();
-    float baseY = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC9, 0);
-    velocity.m_y = baseY * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0);
-    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-    soKineticUtility::resetEnableEnergy(0, moduleAccesser, 5, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-}
-
-void ftKineticTransactor::changeKineticSub5(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-    soKineticUtility::resetEnableEnergy(0, moduleAccesser, 8, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-}
-
-void ftKineticTransactor::changeKineticSub7(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity = *speed;
-    float lrScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF1, 0);
-    velocity.m_x += lrScale * moduleAccesser->getPostureModule().getLr();
-    velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF2, 0);
-    resetGravityAndControllerEnergy(moduleAccesser, velocity);
-}
-
 void ftKineticTransactor::changeKineticSub8(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     velocity.m_x = 0.0f;
@@ -557,6 +525,40 @@ void ftKineticTransactor::changeKineticSub2(bool*, void*, const Vec2f* speed, so
         }
     }
     resetGravityAndControllerEnergy(moduleAccesser, velocity, controllerMode);
+}
+
+// changeKineticSub3 to 5 and 7 follow changeKineticSub2 as in the original; changeKineticSub3 only compiles to the
+// original instruction order here.
+void ftKineticTransactor::changeKineticSub3(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    Vec2f velocity = *speed;
+    float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCA, 0);
+    velocity.m_x = stickScale * moduleAccesser->getControllerModule().getStickX();
+    float baseY = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC9, 0);
+    velocity.m_y = baseY * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0);
+    resetGravityAndControllerEnergy(moduleAccesser, velocity);
+}
+
+void ftKineticTransactor::changeKineticSub4(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    Vec2f velocity = *speed;
+    float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCA, 0);
+    velocity.m_x = stickScale * moduleAccesser->getControllerModule().getStickX();
+    float baseY = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC9, 0);
+    velocity.m_y = baseY * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0);
+    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    soKineticUtility::resetEnableEnergy(0, moduleAccesser, 5, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
+void ftKineticTransactor::changeKineticSub5(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    soKineticUtility::resetEnableEnergy(0, moduleAccesser, 8, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
+void ftKineticTransactor::changeKineticSub7(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    Vec2f velocity = *speed;
+    float lrScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF1, 0);
+    velocity.m_x += lrScale * moduleAccesser->getPostureModule().getLr();
+    velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF2, 0);
+    resetGravityAndControllerEnergy(moduleAccesser, velocity);
 }
 
 void ftKineticTransactor::changeKineticSub42(bool*, void* pools, Vec2f* speed, soModuleAccesser* moduleAccesser) {

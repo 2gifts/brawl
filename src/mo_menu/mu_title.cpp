@@ -16,6 +16,8 @@ struct ResVtxClrData {
     s32 m_dataOffset;               // 0x08 from the start of the data
     char m_unkC[0x12];
     u16 m_numColors;                // 0x1E
+
+    u16 GetNumVtxClr() const { return m_numColors; }
 };
 }  // namespace g3d
 }  // namespace nw4r
@@ -298,16 +300,21 @@ void muTitleTask::requestTimeOut() {
 
 // Keeps a copy of the vertex colors of the background (their alpha changes when the background fades).
 void muTitleTask::initVertexColorParam() {
-    nw4r::g3d::ResMdl* mdl = &m_background->m_resMdl;
-    m_vertexColorCount = GetResVtxClrNumEntries__Q34nw4r3g3d6ResMdlCFv(mdl);
+    m_vertexColorCount = GetResVtxClrNumEntries__Q34nw4r3g3d6ResMdlCFv(&m_background->m_resMdl);
     m_vertexColors = new (Heaps::MenuInstance) u8*[m_vertexColorCount];
-    for (u32 i = 0; i < m_vertexColorCount; i++) {
-        nw4r::g3d::ResVtxClrData* vtxClr = GetResVtxClr__Q34nw4r3g3d6ResMdlCFi(mdl, i);
-        u16 count = vtxClr->m_numColors;
-        int size = count * 4;
+    int size;
+    u32 i;
+    for (i = 0; i < m_vertexColorCount; i++) {
+        nw4r::g3d::ResVtxClrData* vtxClr = GetResVtxClr__Q34nw4r3g3d6ResMdlCFi(&m_background->m_resMdl, i);
+        u16 count = vtxClr->GetNumVtxClr();
+        size = count * 4;
         m_vertexColors[i] = new (Heaps::MenuInstance) u8[size];
-        memset(m_vertexColors[i], 0, count * 4);
-        const u8* src = vtxClr->m_dataOffset != 0 ? reinterpret_cast<u8*>(vtxClr) + vtxClr->m_dataOffset : NULL;
+        memset(m_vertexColors[i], 0, count * sizeof(u32));
+        // The start of the colors, or NULL without an offset (a mask, no branch)
+        s32 ofs = vtxClr->m_dataOffset;
+        u32 adr = reinterpret_cast<u32>(vtxClr) + ofs;
+        adr &= -(ofs != 0);
+        const u8* src = reinterpret_cast<u8*>(adr);
         for (int j = 0; j < size; j++) {
             m_vertexColors[i][j] = src[j];
         }

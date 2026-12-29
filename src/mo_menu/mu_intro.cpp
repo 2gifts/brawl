@@ -203,8 +203,11 @@ muIntroTask::muIntroTask()
 }
 
 muIntroTask::~muIntroTask() {
-    if (m_scnMdl != NULL) {
-        m_scnMdl->Destroy();
+    // MATCH-ONLY: a one-pass loop over the single model keeps the load after the vtable store.
+    for (int i = 0; i < 1; i++) {
+        if ((&m_scnMdl)[i] != NULL) {
+            (&m_scnMdl)[i]->Destroy();
+        }
     }
     for (int i = 0; i < ObjNum; i++) {
         delete m_objects[i];
@@ -525,43 +528,46 @@ void muIntroTask::dispEnemy(int introNo) {
 
 // First waits until everything is loaded and puts the models into the scene; then plays the sound script and ends the
 // scene when it is done.
-void muIntroTask::processDefault() {
+static inline void startIntro(muIntroTask* task) {
     char animName[0x1C];
-    if (!m_started) {
-        if (isLoadFinished()) {
-            loadResFile(&m_handles[0], &m_resFileCmn);
-            createObjResFile(sMapModel, 1, &m_resFileCmn);
-            if (getMiniNo() < 0) {
-                createCharModel();
+            loadResFile(&task->m_handles[0], &task->m_resFileCmn);
+            task->createObjResFile(sMapModel, 1, &task->m_resFileCmn);
+            if (task->getMiniNo() < 0) {
+                task->createCharModel();
             } else {
-                loadResFile(&m_handles[5], &m_resFileMini);
-                m_objects[4] = MuObject::create(&m_resFileMini, 0x12, NULL, 0, Heaps::MenuInstance);
+                loadResFile(&task->m_handles[5], &task->m_resFileMini);
+                task->m_objects[4] = MuObject::create(&task->m_resFileMini, 0x12, NULL, 0, Heaps::MenuInstance);
             }
             g_gfApplication->unkD0.endKeepScreen();
-            MuObject* object = m_objects[0];
-            sprintf(animName, "ItrSimpleMap0000_TopN__%d", m_introNo + 1);
+            MuObject* object = task->m_objects[0];
+            sprintf(animName, "ItrSimpleMap0000_TopN__%d", task->m_introNo + 1);
             object->changeNodeAnimNIf(animName);
             object->changeVisAnimNIf(animName);
             object->changeTexPatAnimNIf(animName);
             object->changeClrAnimNIf(animName);
             object->m_modelAnim->setUpdateRate(1.0f);
             insertToScene(object->m_sceneModel);
-            if (getMiniNo() < 0) {
-                dispEnemy(m_introNo);
+            if (task->getMiniNo() < 0) {
+                task->dispEnemy(task->m_introNo);
             } else {
-                object = m_objects[4];
+                object = task->m_objects[4];
                 object->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
                 object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
                 insertToScene(object->m_sceneModel);
             }
-            u32 setting = getScene()->m_rumbleSetting;
+            int setting = getScene()->m_rumbleSetting;
             if (setting == 0x78) {
                 setting = -1;
             }
             muMenu::startRumbleController(getScene()->m_rumbleController, 0x14, setting);
             g_sndSystem->playSE(static_cast<SndID>(0x2B), -1, 0, 0, -1);
-            m_unkE4 = 0;
-            m_started = true;
+            task->m_unkE4 = 0;
+            task->m_started = true;
+}
+void muIntroTask::processDefault() {
+    if (!m_started) {
+        if (isLoadFinished()) {
+            startIntro(this);
         }
     } else {
         Sound* sound = &m_sounds[m_soundIdx];
@@ -569,13 +575,13 @@ void muIntroTask::processDefault() {
             g_sndSystem->playSE(static_cast<SndID>(sound->m_id), -1, 0, 0, -1);
         }
         m_soundFrame++;
-        if (sound->m_frames <= m_soundFrame) {
+        if (static_cast<u32>(m_soundFrame) >= sound->m_frames) {
             m_soundIdx++;
             if (m_soundIdx < m_soundNum) {
                 m_soundFrame = 0;
             }
         }
-        if (m_soundNum <= m_soundIdx) {
+        if (m_soundIdx >= m_soundNum) {
             getScene();
             gfSceneManager* manager = gfSceneManager::getInstance();
             manager->unk1 = 0;

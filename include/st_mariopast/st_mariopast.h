@@ -108,7 +108,7 @@ public:
     virtual int getScrollDir(Vec3f* dir);
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
     virtual void getBamperVector(Vec3f* vec);
-    virtual bool isBamperVector() { return true; }
+    virtual bool isBamperVector();
     virtual GXColor getFinalTechniqColor();
 
     void initCollDatafromCollWorkBlock(grCollData* data, stCollisionWork* work, Ground* ground, u32 count, stMarioPastBlockDt* blocks);

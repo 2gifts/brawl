@@ -103,7 +103,7 @@ ftInfo g_ftInfo;
 static int s_unkInit;
 
 // HYPOTHESIS: purpose unknown (statically initialised int table indexed by kind).
-static int s_unk[55] = {
+static const int s_unk[55] = {
     63, 63, 80, 48, 78, 61, 68, 48,
     63, 65, 67, 77, 106, 104, 63, 46,
     46, 71, 98, 72, 70, 79, 77, 92,

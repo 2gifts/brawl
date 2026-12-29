@@ -876,7 +876,7 @@ void BaseItem::reset(Vec3f* pos, float lr, float) {
     m_effectModule.setSyncScale(syncScale == 1);
     m_areaModule.clean();
     int areaNodeIndex = 0;
-    int areaMask = 0;
+    s16 areaMask = 0;
     if (m_kind == 0x53) {
         areaNodeIndex = work.getInt(Instance::Work::Int_Have_Node_Index);
         areaMask |= soAreaData::SHAPE_MASK_LR;
@@ -2119,19 +2119,13 @@ void BaseItem::notifyEventChangeStatus(int statusKind, int prevStatusKind, const
             case 3:
                 activeState = 0;
                 pri = 0;
-                advPri = 0;
-                if (mode == 3) {
-                    advPri = 2;
-                }
+                advPri = getCameraAdvPri(mode, 3);
                 break;
             case 2:
             case 4:
                 activeState = 2;
                 pri = 0;
-                advPri = 0;
-                if (mode == 4) {
-                    advPri = 2;
-                }
+                advPri = getCameraAdvPri(mode, 4);
                 break;
             case 0:
             default:
@@ -2165,7 +2159,7 @@ void BaseItem::notifyEventChangeStatus(int statusKind, int prevStatusKind, const
             }
             m_groundModule.setGrCollisionMode(false);
             if (m_linkModule.isLink(Link::No_Have)) {
-                u8 visible = m_linkModule.getParentAttachItemVisibility(Link::No_Have);
+                bool visible = m_linkModule.getParentAttachItemVisibility(Link::No_Have);
                 if (m_kind != 0x9E) {
                     setVisibilityWhole(visible);
                 }
@@ -2491,6 +2485,9 @@ void BaseItem::processFixCamera() {
 
 // Items that end up outside the dead area (or too high, or far away in the "Free" mode) are lost; the mode comes from the
 // item manager (the field at +0x50) and the item parameters.
+static inline float itemFAbs(float v) {
+    return __fabs(v);
+}
 void BaseItem::processGameProc() {
     m_customizer->onProcessGameProc(this);
     if (soSlow::getInstance()->isEstimate() == 1 && moduleAccesser.getStatusModule().getStatusKind() != 0 &&
@@ -2532,8 +2529,8 @@ void BaseItem::processGameProc() {
         }
         if (*reinterpret_cast<int*>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x50) == 2) {
             Vec3f far = m_postureModule.getPos();
-            if (static_cast<float>(__fabs(far.m_x)) > 4096.0f || static_cast<float>(__fabs(far.m_y)) > 4096.0f ||
-                static_cast<float>(__fabs(far.m_z)) > 4096.0f) {
+            if (itemFAbs(far.m_x) > 4096.0f || itemFAbs(far.m_y) > 4096.0f ||
+                itemFAbs(far.m_z) > 4096.0f) {
                 m_statusModule.changeStatusRequest(6, &moduleAccesser);
             }
         }
@@ -4099,7 +4096,7 @@ extern char g_soAbnormalModuleNull[];
 extern char g_soMotionAnimObjCacheModuleNull[];
 extern char lbl_27_bss_6414[];
 extern itDamageEffectorImpl g_itDamageEffectorImpl; // defined in it_damage_effector_impl.cpp
-extern char lbl_27_bss_7164[];
+extern itDamageTransactorImpl g_itDamageTransactorImpl;
 extern char lbl_27_bss_6404[];
 extern char lbl_27_bss_63F4[];
 extern char lbl_27_bss_6430[];
@@ -4128,7 +4125,7 @@ itGroundConditionCheckerImpl* itGroundConditionCheckerImpl::getInstance() {
 
 void* itDamageEffectorImpl::getInstance() { return &g_itDamageEffectorImpl; }
 
-void* itDamageTransactorImpl::getInstance() { return lbl_27_bss_7164; }
+void* itDamageTransactorImpl::getInstance() { return &g_itDamageTransactorImpl; }
 
 itStatusUniqProcessStandby* itStatusUniqProcessStandby::getInstance() {
     return reinterpret_cast<itStatusUniqProcessStandby*>(lbl_27_bss_6404);

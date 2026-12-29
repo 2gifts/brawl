@@ -246,8 +246,8 @@ int muProcOptWifi::proc() {
         OSReport("OpenDialog\n");
         m_wnd = fn_800BEEB8(3, m_msg->getBinary(), 0x1E, m_resFile, m_group, 0x20, -1, Heaps::MenuInstance, 0x2B, 0,
                             0, 0xF0);
-        m_unk664 = Step_WaitWnd;
         m_frame = 0;
+        m_unk664 = Step_WaitWnd;
         return 0;
     case Step_WaitWnd:
         if (m_exchange->m_jobDone == true && m_frame >= 60) {
@@ -305,6 +305,7 @@ int muProcOptWifi::proc() {
             m_wnd->exit();
             m_wnd = NULL;
             m_unk664 = Step_Select;
+            return 0;
         }
         return 0;
     case Step_Leave:

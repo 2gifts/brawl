@@ -41,7 +41,12 @@ namespace nw4r {
 
         class ResFile : public ResCommon<ResFileData> {
         public:
+#ifdef NW4R_G3D_RES_FILE_ZERO_INIT
+            // Opt-in per unit: ResFile objects stay zeroed even with NW4R_G3D_RES_COMMON_NO_INIT.
+            inline ResFile() : ResCommon(static_cast<void*>(NULL)) {}
+#else
             inline ResFile() : ResCommon() {}
+#endif
             inline ResFile(ResFileData* data) : ResCommon(data) {}
             inline ResFile(void* data) : ResCommon(data) {}
 

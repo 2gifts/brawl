@@ -199,14 +199,12 @@ static inline void addStickBits(u32& bits, int value, u32 negative, u32 positive
 
 // Steps the auto-repeat of a direction that is held (or resets it); returns whether it repeats in this frame.
 static inline bool stepRepeat(muMenuController::RepeatCounter* counter, bool held, bool tick) {
-    bool repeat;
     if (!held) {
         counter->unk0 = 0;
-        repeat = false;
         counter->unk4 = 0;
         counter->unk5 = 0;
-    } else {
-        repeat = false;
+        return false;
+    }
         if (tick) {
             u8 timer = counter->unk4 + 1;
             counter->unk4 = timer;
@@ -221,11 +219,10 @@ static inline bool stepRepeat(muMenuController::RepeatCounter* counter, bool hel
                         counter->unk0 = step + 1;
                     }
                 }
-                repeat = true;
+                return true;
             }
         }
-    }
-    return repeat;
+    return false;
 }
 
 // muMenuController::main() (no name in the map; the menus call it by this stand-in name): reads the pad, turns the sticks into

@@ -18,14 +18,12 @@ class Loader;
 class AutoFile;
 }
 
-// The list that every utility::Loader is on while it exists (utility::AutoList<utility::Loader>), and one more word.
-// HYPOTHESIS: the list belongs to AutoList<Loader>; it has no name in the maps (defined in if_utility.cpp).
-struct utLoaderList {
-    utList m_list;
+// The list that every node of one kind is on (utility::AutoList<T>::s_list), and one more word.
+struct utLoaderList : utList {
     u32 m_unkC;
-};
-extern utLoaderList lbl_8049E550;
 
+    utLoaderList() { resetTailFirst(); }
+};
 
 namespace utility {
 
@@ -62,7 +60,9 @@ public:
 template <class T>
 class AutoList {
 public:
-    static utList& getList();
+    // Defined in if_utility.cpp only, so that no other unit instantiates it.
+    static utLoaderList s_list;
+    static utList& getList() { return s_list; }
 
     class Node : public List<T>::Node {
     public:
@@ -90,11 +90,6 @@ public:
     virtual ~Loader() { }
     static bool isLoadFinish();
 };
-
-template <>
-inline utList& AutoList<Loader>::getList() {
-    return lbl_8049E550.m_list;
-}
 
 // A file that is read in the background.
 class AutoFile : public Loader {

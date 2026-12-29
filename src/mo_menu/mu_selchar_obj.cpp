@@ -440,9 +440,9 @@ void muSelCharTask::dispRule() {
                 m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_objs[6]->m_sceneModel);
             }
             MuObject* object;
-            int rule = unk5D4;
+            int rule;
             int num;
-            if (rule == 1) {
+            if ((rule = unk5D4) == 1) {
                 num = m_ruleNumStock;
             } else {
                 num = unk5D8;

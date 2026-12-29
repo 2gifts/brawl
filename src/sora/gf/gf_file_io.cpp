@@ -406,6 +406,127 @@ int gfFileIO::createDirSD(gfFileIORequest* request) {
     return result;
 }
 
+int gfFileIO::readDirNAND(gfFileIORequest* request) {
+    gfFileIOLock lock(&lbl_80494910.m_mutex);
+    char path[0x80];
+    char home[0x80];
+    u32 count;
+    char* filepath = request->m_pFilepath;
+    int result = 5;
+    path[0] = 0;
+    if (strncmp(filepath, &lbl_8059C57C, 4) == 0) {
+        strcat(path, filepath);
+    } else {
+        NANDGetHomeDir(home);
+        strncpy(path, home, 0x40);
+        strcat(path, filepath);
+    }
+    s32 ret = NANDReadDir(path, NULL, &count);
+    if (ret != 0) {
+        gfNandErrorCheck(ret, 0);
+        OSReport("NAND Create Dir: (%s)", path);
+    } else {
+        u32 size = (count * 13 + 31) & ~31;
+        if (size) {
+            char* buffer = (char*)gfMemoryPool::alloc(const_cast<void*>(request->m_heap), size, 32);
+            if (!buffer) {
+                OSReport(lbl_80421198[2], &lbl_8059C584, filepath, size);
+                result = 4;
+            } else {
+                ret = NANDReadDir(path, buffer, &count);
+                if (ret != 0) {
+                    gfNandErrorCheck(ret, 0);
+                    OSReport("NAND Create Dir: (%s)", path);
+                } else {
+                    result = 0;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+// HYPOTHESIS: the find entry as this function sizes it (frame size): 0x444 bytes, where OpenRVL's FAEntryInfo is 0x454.
+// The name offsets are FAEntryInfo's.
+struct FindEntry {
+    char _0x0[0x22D];
+    char shortname[0xD];
+    char name[0x38];
+    char unk[0x1D2];
+};
+
+// HYPOTHESIS: reads the names of the directory entries that match path, one per line, into a buffer from the heap
+// of the request.
+// The messages of the failure paths name other operations, as in the original. Defined here, between the directory
+// functions, so that they are pooled where the original has them.
+// map: gfFileIO::readDirVFSub; keeps its address name until it is exact (the constness of path is not evidenced).
+extern "C" int fn_8001E10C(const char* path, gfFileIORequest* request) {
+    FindEntry info;
+    int result = 5;
+    int status = VFFileSearchFirst((FAEntryInfo*)&info, path, 0x40);
+    if (status != 0) {
+        gfFileIO::gfNandErrorCheck(status, 0);
+        OSReport("NAND Create Dir: (%s)", path);
+    } else {
+        int count = 1;
+        // HYPOTHESIS: a bug of the original: both loops run only while the search fails, so only the first entry is used.
+        while (status != 0) {
+            status = VFFileSearchNext((FAEntryInfo*)&info);
+            if (status != 0) {
+                gfFileIO::gfNandErrorCheck(status, 0);
+                OSReport("NAND Create Dir: (%s)", path);
+                break;
+            }
+            count++;
+        }
+        u32 size = count << 7;
+        if (size != 0) {
+            char* names = static_cast<char*>(gfMemoryPool::alloc(const_cast<void*>(request->m_heap), size, 0x20));
+            if (names == NULL) {
+                OSReport(lbl_80421198[2], &lbl_8059C594, request->m_pFilepath, size);
+                result = 4;
+            } else {
+                request->m_dest = names;
+                status = VFFileSearchFirst((FAEntryInfo*)&info, path, 0x40);
+                if (status != 0) {
+                    gfFileIO::gfNandErrorCheck(status, 0);
+                    OSReport("VF Read Dir: (%s)", path);
+                } else {
+                    const char* name = info.name;
+                    if (info.name[0] == 0) {
+                        name = info.shortname;
+                    }
+                    u32 length = strlen(name);
+                    strcpy(names, name);
+                    names += length;
+                    *names = '\n';
+                    names++;
+                    while (status != 0) {
+                        status = VFFileSearchNext((FAEntryInfo*)&info);
+                        if (status == 0) {
+                            const char* next = info.name;
+                            if (info.name[0] == 0) {
+                                next = info.shortname;
+                            }
+                            u32 nextLength = strlen(next);
+                            strcpy(names, next);
+                            names += nextLength;
+                            *names = '\n';
+                            names++;
+                        } else {
+                            gfFileIO::gfVFErrorCheck(status);
+                            OSReport("NAND Create Dir: (%s)", path);
+                            break;
+                        }
+                    }
+                    result = 0;
+                }
+            }
+        }
+    }
+    return result;
+}
+
 int gfFileIO::checkDirVF(gfFileIORequest* request) {
     gfFileIOLock lock(&lbl_80494910.m_mutex);
     char path[0x80];
@@ -977,46 +1098,6 @@ int gfFileIO::writeSDFile(gfFileIORequest* request) {
         FAFclose(file);
     } else {
         OSReport(lbl_80421198[5], &lbl_8059C59C, filepath);
-    }
-    return result;
-}
-
-int gfFileIO::readDirNAND(gfFileIORequest* request) {
-    gfFileIOLock lock(&lbl_80494910.m_mutex);
-    char path[0x80];
-    char home[0x80];
-    u32 count;
-    char* filepath = request->m_pFilepath;
-    int result = 5;
-    path[0] = 0;
-    if (strncmp(filepath, &lbl_8059C57C, 4) == 0) {
-        strcat(path, filepath);
-    } else {
-        NANDGetHomeDir(home);
-        strncpy(path, home, 0x40);
-        strcat(path, filepath);
-    }
-    s32 ret = NANDReadDir(path, NULL, &count);
-    if (ret != 0) {
-        gfNandErrorCheck(ret, 0);
-        OSReport("NAND Create Dir: (%s)", path);
-    } else {
-        u32 size = (count * 13 + 31) & ~31;
-        if (size) {
-            char* buffer = (char*)gfMemoryPool::alloc(const_cast<void*>(request->m_heap), size, 32);
-            if (!buffer) {
-                OSReport(lbl_80421198[2], &lbl_8059C584, filepath, size);
-                result = 4;
-            } else {
-                ret = NANDReadDir(path, buffer, &count);
-                if (ret != 0) {
-                    gfNandErrorCheck(ret, 0);
-                    OSReport("NAND Create Dir: (%s)", path);
-                } else {
-                    result = 0;
-                }
-            }
-        }
     }
     return result;
 }
@@ -3137,84 +3218,3 @@ end:
     return result;
 }
 #pragma pop
-
-// HYPOTHESIS: the find entry as this function sizes it (frame size): 0x444 bytes, where OpenRVL's FAEntryInfo is 0x454.
-// The name offsets are FAEntryInfo's.
-struct FindEntry {
-    char _0x0[0x22D];
-    char shortname[0xD];
-    char name[0x38];
-    char unk[0x1D2];
-};
-
-// HYPOTHESIS: reads the names of the directory entries that match path, one per line, into a buffer from the heap
-// of the request.
-// map: gfFileIO::readDirVFSub; keeps its address name until it is exact (the constness of path is not evidenced).
-extern "C" int fn_8001E10C(const char* path, gfFileIORequest* request) {
-    FindEntry info;
-    char* base = lbl_80420FC0;
-    int result = 5;
-    int status = VFFileSearchFirst((FAEntryInfo*)&info, path, 0x40);
-    if (status != 0) {
-        gfFileIO::gfNandErrorCheck(status, 0);
-        OSReport(base + 0x354, path);
-    } else {
-        int count = 1;
-        // HYPOTHESIS: a bug of the original: both loops run only while the search fails, so only the first entry is used.
-        while (status != 0) {
-            status = VFFileSearchNext((FAEntryInfo*)&info);
-            if (status != 0) {
-                gfFileIO::gfNandErrorCheck(status, 0);
-                OSReport(base + 0x354, path);
-                break;
-            }
-            count++;
-        }
-        u32 size = count << 7;
-        if (size != 0) {
-            char* names = static_cast<char*>(gfMemoryPool::alloc(const_cast<void*>(request->m_heap), size, 0x20));
-            if (names == NULL) {
-                char** messages = reinterpret_cast<char**>(base + 0x1D8);
-                OSReport(messages[2], &lbl_8059C594, request->m_pFilepath, size);
-                result = 4;
-            } else {
-                request->m_dest = names;
-                status = VFFileSearchFirst((FAEntryInfo*)&info, path, 0x40);
-                if (status != 0) {
-                    gfFileIO::gfNandErrorCheck(status, 0);
-                    OSReport(base + 0x36C, path);
-                } else {
-                    const char* name = info.name;
-                    if (info.name[0] == 0) {
-                        name = info.shortname;
-                    }
-                    u32 length = strlen(name);
-                    strcpy(names, name);
-                    names += length;
-                    *names = '\n';
-                    names++;
-                    while (status != 0) {
-                        status = VFFileSearchNext((FAEntryInfo*)&info);
-                        if (status == 0) {
-                            const char* next = info.name;
-                            if (info.name[0] == 0) {
-                                next = info.shortname;
-                            }
-                            u32 nextLength = strlen(next);
-                            strcpy(names, next);
-                            names += nextLength;
-                            *names = '\n';
-                            names++;
-                        } else {
-                            gfFileIO::gfVFErrorCheck(status);
-                            OSReport(base + 0x354, path);
-                            break;
-                        }
-                    }
-                    result = 0;
-                }
-            }
-        }
-    }
-    return result;
-}

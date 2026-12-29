@@ -311,7 +311,9 @@ public:
     soSlowModuleSimple m_module;
 #ifdef WN_SIMPLE_UNIT
     soSlowModuleBuilder(soModuleAccesser* acc) : m_module(acc) { }
+#ifndef WN_SIMPLE_BUILDER_DTORS_INLINE
     ~soSlowModuleBuilder() __attribute__((never_inline)) { }
+#endif
 #endif
 };
 #endif

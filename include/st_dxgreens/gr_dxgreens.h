@@ -3,12 +3,23 @@
 #include <StaticAssert.h>
 #include <gr/gr_yakumono.h>
 #include <mt/mt_vector.h>
+#ifdef GR_UNIT_CLASS_FIRST
+#include <so/collision/templates/so_collision_hit_data.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
+#endif
 #include <st/st_trigger_observe.h>
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+struct ykDataGroup;
+struct ykData;
+struct stDxGreensBlockData;
+#else
 #include <yk/yakumono.h>
 
 #include <st_dxgreens/st_dxgreens.h>
+#endif
 
 class stTrigger;
 

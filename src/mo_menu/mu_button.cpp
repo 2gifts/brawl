@@ -522,6 +522,13 @@ void muButtonTask::setSelectAnim(int anim) {
 }
 
 // Hangs the button texts (and the switches) of a controller kind on its model and prints the actions.
+// HYPOTHESIS: name. Hangs the text of every button of the pad on its line (inlined into setupButtons).
+static inline void printAllButtons(muButtonTask* task, const muButtonTask::PadInfo* info, int padKind) {
+    for (int i = 0; i < info->m_buttonNum; i++) {
+        task->printButton(padKind, i, i + 5, task->m_work->m_edit.m_buttons[i], false);
+    }
+}
+
 void muButtonTask::setupButtons(int padKind) {
     nw4r::g3d::ScnMdlExpand* group;
     const PadInfo* info;
@@ -546,13 +553,12 @@ void muButtonTask::setupButtons(int padKind) {
         group->PushBack(m_work->m_objs[7]->m_sceneModel, "pos20");
         group->PushBack(m_work->m_objs[8]->m_sceneModel, "pos21");
     }
-    for (i = 0; i < info->m_buttonNum; i++) {
-        printButton(padKind, i, i + 5, m_work->m_edit.m_buttons[i], false);
-    }
-    if (info->m_stickKind >= 1) {
+    printAllButtons(this, info, padKind);
+    int stickKind = info->m_stickKind;
+    if (stickKind >= 1u) {
         bool on = m_work->m_edit.m_flickJump == 1;
         int obj;
-        switch (info->m_stickKind) {
+        switch (stickKind) {
         case 1:
             obj = 6;
             break;

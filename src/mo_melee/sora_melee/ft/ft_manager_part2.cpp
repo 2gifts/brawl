@@ -1,3 +1,6 @@
+// BYTES: the entry array accessors belong to the entry manager.
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_VECTOR_SIZE
 // The fighter manager's log-event notifications (the second text run of the original ft_manager unit, after its weak
 // template code): they keep the battle logs of the owners up to date when a fighter hits or dies. The run starts with the
 // this-adjusting thunks of ftManager's observer overrides, which come with the vtable of ft_manager.cpp and are not
@@ -11,8 +14,6 @@
 #include <so/article/so_article.h>
 #include <so/so_external_value_accesser.h>
 
-// TODO: 97%: the original keeps this in r24 and the attack kind in r25 (ours r25/r26), normalizes the team-attack bit
-// to a bool as it does the team bit, and is three instructions longer.
 // A hit between two tasks: the damage the attacker's owner dealt (all, with the kinds counted apart), the damage the
 // target took from that player, team hits, and the attack the hit belongs to.
 // HYPOTHESIS: the meaning of the log indices and of the attack kinds 0x34 and 0x5C/0x5D; work flag 0x1200002E marks a

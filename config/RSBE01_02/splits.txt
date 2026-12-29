@@ -170,7 +170,7 @@ sora/gf/gf_light.cpp:
 	.text       start:0x80024E50 end:0x800259A4
 	.ctors      start:0x804064F8 end:0x804064FC
 	.rodata     start:0x804068B8 end:0x804068F8
-	.bss        start:0x80494DE0 end:0x80495380
+	.bss        start:0x80494DE0 end:0x80495380 align:32
 	.sbss       start:0x805A0010 end:0x805A0030
 	.sdata2     start:0x805A1500 end:0x805A1520
 
@@ -453,14 +453,20 @@ sora/gm/gm_global.cpp:
 	.sdata2     start:0x805A1860 end:0x805A1888
 
 sora/gm/gm_common.cpp:
-	.text       start:0x8004F294 end:0x800568C8
-	.ctors      start:0x8040651C end:0x80406520
+	.text       start:0x8004F294 end:0x80056298
 	.rodata     start:0x80406968 end:0x80406E28
-	.data       start:0x8042B858 end:0x8042DC18
-	.bss        start:0x804977E0 end:0x80497800
-	.sdata      start:0x8059C810 end:0x8059CE48
-	.sbss       start:0x805A00E8 end:0x805A00F0
+	.data       start:0x8042B858 end:0x8042D180
+	.bss        start:0x804977E0 end:0x804977F0
+	.sdata      start:0x8059C810 end:0x8059CE40
 	.sdata2     start:0x805A1888 end:0x805A18B0
+
+sora/gm/gm_data_collection.cpp:
+	.text       start:0x80056298 end:0x800568C8
+	.ctors      start:0x8040651C end:0x80406520
+	.data       start:0x8042D180 end:0x8042DC18
+	.bss        start:0x804977F0 end:0x80497800
+	.sdata      start:0x8059CE40 end:0x8059CE48
+	.sbss       start:0x805A00E8 end:0x805A00F0
 
 sora/gm/gm_unk_800568C8.cpp:
 	.text       start:0x800568C8 end:0x8005A0E4
@@ -969,7 +975,7 @@ sora/if/if_snap_save.cpp:
 sora/if/if_smash_appear_task.cpp:
 	.text       start:0x800F4C34 end:0x800F7CCC
 	.rodata     start:0x80408D88 end:0x804090A8
-	.data       start:0x8045B970 end:0x8045BE88
+	.data       start:0x8045B970 end:0x8045BEA8
 	.sdata      start:0x8059E3E0 end:0x8059E468
 	.sbss       start:0x805A02E8 end:0x805A02F8
 	.sdata2     start:0x805A2610 end:0x805A2678
@@ -1410,7 +1416,7 @@ nw4r/ut/ut_DvdLockedFileStream.cpp:
 	.ctors      start:0x80406588 end:0x8040658C
 	.data       start:0x80464610 end:0x80464678
 	.bss        start:0x8049ED58 end:0x8049ED70
-	.sbss       start:0x805A0490 end:0x805A0498
+	.sbss       start:0x805A0490 end:0x805A04A8
 
 nw4r/ut/ut_LockedCache.cpp:
 	.text       start:0x8015D72C end:0x8015D8DC
@@ -1616,6 +1622,8 @@ nw4r/ef/drawstrategy/ef_drawstripestrategy.cpp:
 nw4r/ef/drawstrategy/ef_drawsmoothstripestrategy.cpp:
 	.text       start:0x8017E24C end:0x80182760
 	.data       start:0x804655E8 end:0x80465688
+	.bss        start:0x804A4468 end:0x804A4498
+	.sbss       start:0x805A04F8 end:0x805A0500
 	.sdata2     start:0x805A3070 end:0x805A30B0
 
 nw4r/lyt/lyt_pane.cpp:
@@ -3599,9 +3607,6 @@ havok/hkBvTreeStreamAgent.cpp:
 	extab       start:0x80006DF4 end:0x80006F1C
 	extabindex  start:0x8000A00C end:0x8000A0E4
 	.text       start:0x802A99B0 end:0x802AA9B8
-	.rodata     start:0x8040FBE8 end:0x8040FC20
-	.data       start:0x804868E8 end:0x80486960
-	.sdata2     start:0x805A3F00 end:0x805A3F08
 
 havok/hkCapsuleCapsuleAgent.cpp:
 	extab       start:0x80006F1C end:0x80006F5C
@@ -3711,6 +3716,9 @@ havok/hkSphereBoxAgent.cpp:
 	extab       start:0x80007D00 end:0x80007DE0
 	extabindex  start:0x8000AA68 end:0x8000AB28
 	.text       start:0x802C23B8 end:0x802C3EE4
+	.rodata     start:0x8040FF50 end:0x8040FF60
+	.data       start:0x80486FB0 end:0x80487028
+	.sdata2     start:0x805A3FA8 end:0x805A3FC0
 
 havok/hkSphereCapsuleAgent.cpp:
 	extab       start:0x80007DE0 end:0x80007EC0
@@ -3989,6 +3997,10 @@ havok/hkSphereShape.cpp:
 	extabindex  start:0x8000B41C end:0x8000B464
 	.text       start:0x802D5D88 end:0x802D6454
 	.ctors      start:0x80406698 end:0x8040669C
+	.rodata     start:0x80410F60 end:0x80410F88
+	.data       start:0x804877E8 end:0x80487828
+	.bss        start:0x80532908 end:0x80532918
+	.sdata2     start:0x805A4160 end:0x805A4178
 
 havok/hkSphereShapeClass.cpp:
 	extab       start:0x8000860C end:0x80008614
@@ -4379,9 +4391,11 @@ havok/hkSimulation.cpp:
 
 havok/hkBroadPhaseBorderListener.cpp:
 	.text       start:0x802F3290 end:0x802F3420
+	.data       start:0x80488690 end:0x804886A8
 
 havok/hkEntityEntityBroadPhaseListener.cpp:
 	.text       start:0x802F3420 end:0x802F34F0
+	.data       start:0x804886A8 end:0x804886C0
 
 havok/hkWorldAgentUtil.cpp:
 	.text       start:0x802F34F0 end:0x802F5D5C

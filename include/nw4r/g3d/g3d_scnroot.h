@@ -35,6 +35,22 @@ public:
     void Init();
     void GetFog(GXFogType* pType, f32* pStartZ, f32* pEndZ, f32* pNearZ, f32* pFarZ, GXColor* pColor);
 
+#ifdef NW4R_G3D_FOG_TYPE_NEARFAR_SETTERS
+    void SetFogType(GXFogType type) {
+        if (!IsValid()) {
+            return;
+        }
+        ref().type = type;
+    }
+    void SetNearFar(f32 nearZ, f32 farZ) {
+        if (!IsValid()) {
+            return;
+        }
+        ref().nearz = nearZ;
+        ref().farz = farZ;
+    }
+#endif
+
     void SetZ(f32 startZ, f32 endZ) {
         if (!IsValid()) {
             return;

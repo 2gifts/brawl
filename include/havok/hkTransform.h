@@ -48,9 +48,15 @@ inline const hkTransform& hkTransform::getIdentity() {
 
 inline void hkVector4::_setTransformedPos(const hkTransform& t, const hkVector4& v) {
     const hkRotation& r = t.m_rotation;
+#ifdef HK_TRANSFORM_POS_LOAD_XYZ // MATCH-ONLY opt-in: hkSphereBoxAgent reads the lanes of v in x, y, z order.
+    hkReal vx = v.x;
+    hkReal vy = v.y;
+    hkReal vz = v.z;
+#else
     hkReal vz = v.z;
     hkReal vy = v.y;
     hkReal vx = v.x;
+#endif
     x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
     y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
     z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);

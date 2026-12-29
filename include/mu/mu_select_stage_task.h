@@ -323,7 +323,7 @@ public:
     float getThumbFrame(int page, int index) const;
     int getNextPage(int page) const;
     int getEditFileKind(const EditEntry* entry) const;
-    int findEditEntry(int index) const;
+    int findEditEntry(int index);
     void deleteEditFiles(int begin, int end);
     void scrollLineUp();
     void scrollLineDown();

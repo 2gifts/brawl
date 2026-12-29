@@ -10,6 +10,7 @@
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define FT_GENERAL_WORK_ABSTRACT_DTOR_INLINE
 #define WN_DUMMY_FIGHTER_FULL_BUILDER // this unit owns the dummy fighter's destructor
+#define WN_DUMMY_FIGHTER_DTOR_OUT_OF_CLASS
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/dummy/wn_dummy_fighter.h>
 #include <ec/ec_mgr.h>
@@ -125,7 +126,7 @@ void ftChangeSucceedWork::exit() {
     }
     if (m_dummyFighter != NULL) {
         m_dummyFighter->deactivate(false);
-        delete static_cast<Weapon*>(m_dummyFighter); // BYTES: through the base: this function does not refer to the inline destructor (weak order)
+        delete m_dummyFighter;
         m_dummyFighter = NULL;
     }
     if (m_heapModule != NULL) {
@@ -139,11 +140,10 @@ void ftChangeSucceedWork::createDummyFighter(Heaps::HeapType instHeap, Heaps::He
         m_heapModule = new (instHeap) soHeapModuleImpl(instHeap, modelInstHeap, motionInstHeap, 0);
         m_dummyFighter = new (instHeap) wnDummyFighter(-1, ftChangeSucceedWorkArticleBuildInfo(ftChangeSucceedWorkArticleKind(), m_heapModule),
                                                        g_ftCommonDataAccesser.getDummyFighterData());
-        if (false) { // MATCH-ONLY: dead code; it makes this unit emit the inline destructor here, where the original has it
-            wnDummyFighter fighter(-1, ftChangeSucceedWorkArticleBuildInfo(ftChangeSucceedWorkArticleKind(), m_heapModule), NULL);
-        }
     }
 }
+
+inline wnDummyFighter::~wnDummyFighter() { }
 
 void ftChangeSucceedWork::activateDummyFighter(Vec3f* pos, float scale, float lr, Vec2f* speed, float* unk1, float* unk2, int flags) {
     if (m_dummyFighter != NULL) {

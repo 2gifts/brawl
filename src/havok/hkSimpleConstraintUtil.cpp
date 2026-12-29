@@ -89,19 +89,26 @@ void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, con
     bodyB.m_linear.w = 0.0f;
 }
 
+static inline void rot(hkVector4& o, const hkRotation& r, const hkVector4& v) {
+    o.x = v.x * r.m_col0.x + v.y * r.m_col1.x + v.z * r.m_col2.x;
+    o.y = v.x * r.m_col0.y + v.y * r.m_col1.y + v.z * r.m_col2.y;
+    o.z = v.x * r.m_col0.z + v.y * r.m_col1.z + v.z * r.m_col2.z;
+    o.w = 0.0f;
+}
+
 // Map name hkSimpleConstraintUtil_getPointVelocity: relative velocity of the two bodies at the constraint point, in the
 // constraint frame.
 void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info, hkBodyVelocity& bodyA, hkBodyVelocity& bodyB,
                                              hkVector4& out) {
     hkVector4 angular;
-    angular._setRotatedDir(info.m_bodyInfo[0].m_jacT, bodyA.m_angular);
+    rot(angular, info.m_bodyInfo[0].m_jacT, bodyA.m_angular);
     hkVector4 angB;
-    angB._setRotatedDir(info.m_bodyInfo[1].m_jacT, bodyB.m_angular);
-    angular.sub4(angB);
+    rot(angB, info.m_bodyInfo[1].m_jacT, bodyB.m_angular);
     hkVector4 linear;
     linear.setSub4(bodyA.m_linear, bodyB.m_linear);
+    angular.sub4(angB);
     linear.set(linear.dot3(info.m_base.m_col0), linear.dot3(info.m_base.m_col1), linear.dot3(info.m_base.m_col2), 0.0f);
-    out.setAdd4(linear, angular);
+    out.setAdd4(angular, linear);
 }
 
 // Map name hkSimpleConstraintUtil_Collide: one collision response along the constraint frame's x axis (normal) with a

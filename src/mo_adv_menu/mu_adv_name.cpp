@@ -1,3 +1,5 @@
+#include <mu/mu_adv_name.h>
+
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
@@ -14,7 +16,6 @@
 #include <types.h>
 
 #include <mu/menu.h>
-#include <mu/mu_adv_name.h>
 #include <sc/sc_adv_saveload.h>
 
 // main.dol functions with names that the shared headers do not declare.
@@ -58,8 +59,8 @@ muAdvNameTask::muAdvNameTask()
     : gfTask("muAdvName", Category_Menu, 0xF, 8, true), m_choice(0), m_wait(0), m_pad0(0), m_is2P(false), m_resFile(static_cast<void*>(NULL)),
       m_unk164(0), m_step(Step_Load), m_stepPrev(Step_Count) {
     m_started = false;
-    m_resFile = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     m_unk351 = false;
+    m_resFile = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     m_unk164 = 0;
     m_msg = NULL;
     m_objects[0] = NULL;
@@ -74,24 +75,17 @@ muAdvNameTask::muAdvNameTask()
     m_scnMdls[0] = NULL;
     m_scnMdls[1] = NULL;
     m_scnMdls[2] = NULL;
-    m_result[0] = 0;
-    m_players[0].m_unkA8 = 0;
-    m_players[0].m_listState = 0;
-    m_players[0].m_yesNoState = 0;
-    m_players[0].m_stContState = 0;
-    m_cursor[0] = 0;
-    m_scroll[0] = 0;
-    m_sel[0] = 0;
-    m_sel2[0] = 0;
-    m_result[1] = 0;
-    m_players[1].m_unkA8 = 0;
-    m_players[1].m_listState = 0;
-    m_players[1].m_yesNoState = 0;
-    m_players[1].m_stContState = 0;
-    m_cursor[1] = 0;
-    m_scroll[1] = 0;
-    m_sel[1] = 0;
-    m_sel2[1] = 0;
+    for (int i = 0; i < 2; i++) {
+        m_result[i] = 0;
+        m_players[i].m_unkA8 = 0;
+        m_players[i].m_listState = 0;
+        m_players[i].m_yesNoState = 0;
+        m_players[i].m_stContState = 0;
+        m_cursor[i] = 0;
+        m_scroll[i] = 0;
+        m_sel[i] = 0;
+        m_sel2[i] = 0;
+    }
     m_name2[0] = 0x7F;
     m_name1[0] = 0x7F;
     m_name2[1] = 0x7E;
@@ -155,6 +149,10 @@ static const muAdvNameScnMdl sScnMdls[] = {
     {1, 1, 1, 1},
     {2, 2, 2, 1},
 };
+
+static const int sModelCount = sizeof(sModels) / sizeof(sModels[0]);
+static const int sScnMdlCount = sizeof(sScnMdls) / sizeof(sScnMdls[0]);
+
 void muAdvNameTask::initProc(const muAdvNameTaskParam* param) {
     unk2C_b1 = false;
     m_unk34C = param->m_unkC;
@@ -643,8 +641,8 @@ int muAdvNameTask::mainStepLoadMain(muAdvNameTask* task) {
     }
     task->m_resFile = nw4r::g3d::ResFile(task->m_handles[0].getBuffer());
     nw4r::g3d::ResFile::Init(&task->m_resFile);
-    task->createObjResFile(sModels, 7, &task->m_resFile);
-    task->createExpMdl(sScnMdls, 3);
+    task->createObjResFile(sModels, sModelCount, &task->m_resFile);
+    task->createExpMdl(sScnMdls, sScnMdlCount);
     task->initMsg();
     int next;
     if (task->m_unk34C == 0) {
@@ -1115,3 +1113,10 @@ int muAdvNameTask::mainStep2POnlyMain(muAdvNameTask* task) {
     }
     return task->m_step;
 }
+
+// HYPOTHESIS: The final two words match the counts passed to createObjResFile and createExpMdl.
+// BYTES: The calls use immediates, but both counts remain at the end of .rodata.
+#pragma force_active on
+extern const int muAdvNameModelCount = sModelCount;
+extern const int muAdvNameScnMdlCount = sScnMdlCount;
+#pragma force_active reset

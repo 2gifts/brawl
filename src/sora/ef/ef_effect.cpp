@@ -99,8 +99,11 @@ static inline void checkMatrixFinite(Matrix* m) {
     float* row = &(*m)(0, 0);
     for (int i = 0; i < 9; i += 3, row += 4) {
         for (int col = 0; col < 4; col++) {
+            // BYTES: the absolute value is declared ahead of f; this gives the float registers of the target.
+            float a;
             float f = row[col];
-            if ((float)__fabs(f) > 100000000.0f || !isFinite(f)) {
+            a = __fabs(f);
+            if (a > 100000000.0f || !isFinite(f)) {
                 return;
             }
         }
@@ -147,6 +150,7 @@ void efEffect::getParentWorldMatrix(Matrix* out) {
         checkMatrixFinite(out);
     }
 }
+
 
 // TODO: clean up, give variables real names
 namespace jj_8005ACE8 {

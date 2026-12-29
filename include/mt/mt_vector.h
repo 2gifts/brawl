@@ -407,7 +407,11 @@ public:
         }
         // clang-format on
     }
-    Vec3f operator-() const __attribute__((never_inline)) {
+    Vec3f operator-() const
+#ifndef MT_VEC3F_UNARY_MINUS_INLINE
+        __attribute__((never_inline))
+#endif
+    {
         Vec3f result;
         Vec3fNegate(&result, this);
         return result;

@@ -341,7 +341,6 @@ extern "C" void clear__Q27utility8AutoFileFv(void*);
 extern "C" void removeExist__6utListFP10utListNode(void*, void*);
 extern "C" void __dl__FPv(void*);
 extern "C" u8 lbl_40_data_182F8[];
-extern "C" u8 lbl_8049E550[];
 
 extern "C" StageObject* fn_40_43710(StageObject* self, int deleting) {
     if (self != 0) {
@@ -351,7 +350,7 @@ extern "C" StageObject* fn_40_43710(StageObject* self, int deleting) {
         self->handle.~gfFileIOHandle();
         if (self != 0) {
             if (self != 0) {
-                removeExist__6utListFP10utListNode(lbl_8049E550, self);
+                removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, self);
                 self->node = 0;
                 if (self != 0) {
                     if (self->node != 0) {
@@ -401,7 +400,6 @@ void fn_40_436B8(void*, int);
 extern char lbl_40_data_181C0[];
 extern char lbl_40_data_182F8[];
 extern char __vt__Q27utility11AutoResFile[];
-extern char lbl_8049E550[];
 extern char* g_gfSceneRoot;
 }
 
@@ -477,7 +475,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             __dt__14gfFileIOHandleFv(s + 0x1558, -1);
             if ((void*)(s + 0x1548)) {
                 if ((void*)(s + 0x1548)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x1548);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x1548);
                     *(void**)(s + 0x1550) = 0;
                     if ((void*)(s + 0x1548)) {
                         if (*(void**)(s + 0x1550)) {
@@ -495,7 +493,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             __dt__14gfFileIOHandleFv(s + 0x1540, -1);
             if ((void*)(s + 0x1530)) {
                 if ((void*)(s + 0x1530)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x1530);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x1530);
                     *(void**)(s + 0x1538) = 0;
                     if ((void*)(s + 0x1530)) {
                         if (*(void**)(s + 0x1538)) {
@@ -513,7 +511,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             __dt__14gfFileIOHandleFv(s + 0x1528, -1);
             if ((void*)(s + 0x1518)) {
                 if ((void*)(s + 0x1518)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x1518);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x1518);
                     *(void**)(s + 0x1520) = 0;
                     if ((void*)(s + 0x1518)) {
                         if (*(void**)(s + 0x1520)) {
@@ -537,7 +535,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
                 __dt__14gfFileIOHandleFv(s + 0x1508, -1);
                 if ((void*)(s + 0x14F8)) {
                     if ((void*)(s + 0x14F8)) {
-                        removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x14F8);
+                        removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x14F8);
                         *(void**)(s + 0x1500) = 0;
                         if ((void*)(s + 0x14F8)) {
                             if (*(void**)(s + 0x1500)) {
@@ -550,7 +548,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             }
             if ((void*)(s + 0x14E8)) {
                 if ((void*)(s + 0x14E8)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x14E8);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x14E8);
                     *(void**)(s + 0x14F0) = 0;
                     if ((void*)(s + 0x14E8)) {
                         if (*(void**)(s + 0x14F0)) {
@@ -574,7 +572,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
                 __dt__14gfFileIOHandleFv(s + 0x14D4, -1);
                 if ((void*)(s + 0x14C4)) {
                     if ((void*)(s + 0x14C4)) {
-                        removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x14C4);
+                        removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x14C4);
                         *(void**)(s + 0x14CC) = 0;
                         if ((void*)(s + 0x14C4)) {
                             if (*(void**)(s + 0x14CC)) {
@@ -587,7 +585,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             }
             if ((void*)(s + 0x14B4)) {
                 if ((void*)(s + 0x14B4)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x14B4);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x14B4);
                     *(void**)(s + 0x14BC) = 0;
                     if ((void*)(s + 0x14B4)) {
                         if (*(void**)(s + 0x14BC)) {
@@ -611,7 +609,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
                 __dt__14gfFileIOHandleFv(s + 0x14A0, -1);
                 if ((void*)(s + 0x1490)) {
                     if ((void*)(s + 0x1490)) {
-                        removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x1490);
+                        removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x1490);
                         *(void**)(s + 0x1498) = 0;
                         if ((void*)(s + 0x1490)) {
                             if (*(void**)(s + 0x1498)) {
@@ -624,7 +622,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             }
             if ((void*)(s + 0x1480)) {
                 if ((void*)(s + 0x1480)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x1480);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x1480);
                     *(void**)(s + 0x1488) = 0;
                     if ((void*)(s + 0x1480)) {
                         if (*(void**)(s + 0x1488)) {
@@ -648,7 +646,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
                 __dt__14gfFileIOHandleFv(s + 0x146C, -1);
                 if ((void*)(s + 0x145C)) {
                     if ((void*)(s + 0x145C)) {
-                        removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x145C);
+                        removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x145C);
                         *(void**)(s + 0x1464) = 0;
                         if ((void*)(s + 0x145C)) {
                             if (*(void**)(s + 0x1464)) {
@@ -661,7 +659,7 @@ extern "C" void* fn_40_43A04(void* self, int arg) {
             }
             if ((void*)(s + 0x144C)) {
                 if ((void*)(s + 0x144C)) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x144C);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x144C);
                     *(void**)(s + 0x1454) = 0;
                     if ((void*)(s + 0x144C)) {
                         if (*(void**)(s + 0x1454)) {

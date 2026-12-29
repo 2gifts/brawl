@@ -2,6 +2,8 @@
 #define ST_STAGE_OUT_EFFECT_INIT_FLAG
 #define ST_ADVENTURE2_IMPL
 #define ST_TRIGGER_DATA_BYTE_VIEW
+#define IT_GEN_SHEET_KIND_INLINE_CTOR
+#include <sq/sq_global.h>
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
 #include <ad/ad_keep_manager.h>
@@ -24,6 +26,8 @@
 #include <st/st_trigger.h>
 #include <types.h>
 
+static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
+static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 extern "C" grGimmickMotionPath* lbl_40_bss_548;
 
 stActTriggerEnemyPop::stActTriggerEnemyPop(stActTriggerEnemyPopData* data, stTrigger* trigger, gfArchive* archive,
@@ -58,61 +62,21 @@ stActTriggerEnemyPop::stActTriggerEnemyPop(stActTriggerEnemyPopData* data, stTri
     g_stTriggerMng->addEnemyCreatePointerList((stTriggerEnemyCreator*)this);
 }
 
+// BYTES: a file-local inline keeps this string in the ordinary pool (a string written inside the member inline
+// becomes a weak object at the end of .data, which shifts everything after it).
+static inline void reportListFull() {
+    srReportLessRelease("createEnemy:  Enemy list is full.\n");
+}
+
 inline int stActTriggerEnemyPop::searchBlankSlot(stActTriggerEnemyPopData* data) {
     if (g_stEnemyIdManager != NULL && g_stEnemyIdManager->isFull()) {
-        srReportLessRelease("createEnemy:  Enemy list is full.\n");
+        reportListFull();
         return -1;
     }
     for (int i = 0; i < data->m_slotNum; i++) {
         if (m_slots[i].m_isUsed == 0) {
             return i;
         }
-    }
-    return -1;
-}
-
-void stActTriggerEnemyPop::updateEnd() {
-    for (u32 i = 0; i < m_data->m_slotNum; i++) {
-        stActTriggerEnemyPopSlot* slot = &m_slots[i];
-        if (slot->m_state == 5) {
-            if (emManager::getInstance()->isEnemyExist(slot->m_enemyId)) {
-                emManager::getInstance()->removeEnemy(slot->m_enemyId);
-                if (m_data->m_unk69 == 1) {
-                    m_createdNum--;
-                }
-            }
-            slot->m_state = 0;
-        }
-    }
-    if (m_effectSlot >= 0) {
-        setCreateEnemyEffect(&m_slots[m_effectSlot]);
-        m_effectSlot = -1;
-    }
-}
-
-bool stActTriggerEnemyPop::isEnemyCreate() {
-    for (int i = 0; i < m_data->m_slotNum; i++) {
-        if (m_slots[i].m_state == 3) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool stActTriggerEnemyPop::isEnemyCreateBlank(u16 id) {
-    if (m_data->m_trigger.m_triggerId != id) {
-        return false;
-    }
-    return searchBlankSlot(m_data) >= 0;
-}
-
-int stActTriggerEnemyPop::enemyCreateMessage(u16 id, int param) {
-    if (m_data->m_trigger.m_triggerId != id) {
-        return -1;
-    }
-    int slot = searchBlankSlot(m_data);
-    if (slot >= 0) {
-        return createEnemy(slot, param);
     }
     return -1;
 }
@@ -295,6 +259,25 @@ void stActTriggerEnemyPop::deleteEnemyClipping(stActTriggerEnemyPopSlot* slot) {
         if (slot->unk18 > 360.0f) {
             slot->m_state = 5;
         }
+    }
+}
+
+void stActTriggerEnemyPop::updateEnd() {
+    for (u32 i = 0; i < m_data->m_slotNum; i++) {
+        stActTriggerEnemyPopSlot* slot = &m_slots[i];
+        if (slot->m_state == 5) {
+            if (emManager::getInstance()->isEnemyExist(slot->m_enemyId)) {
+                emManager::getInstance()->removeEnemy(slot->m_enemyId);
+                if (m_data->m_unk69 == 1) {
+                    m_createdNum--;
+                }
+            }
+            slot->m_state = 0;
+        }
+    }
+    if (m_effectSlot >= 0) {
+        setCreateEnemyEffect(&m_slots[m_effectSlot]);
+        m_effectSlot = -1;
     }
 }
 
@@ -494,7 +477,7 @@ void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
         boss->notifyDead(createId);
         stAdventureInfoEmZako* zako = stAdventureInfoMediation::getInstance()->getEmZako();
         zako->notifyDead(createId);
-        gmAdvData* adv = g_GameGlobal->m_advData;
+        gmAdvData* adv = sqGetAdvData(g_GameGlobal);
         if (enemy) {
             bool isScored = boss->isBoss(createId) || (!boss->isBoss(createId) && zako->unk58);
             if (adKeepManager::getInstance()->getAdGotRareItemNum() <= 220 && !emExternalValueAccesser::isFigure(enemy) && isScored) {
@@ -512,6 +495,33 @@ void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
             g_Stage->unk199 = true;
         }
     }
+}
+
+bool stActTriggerEnemyPop::isEnemyCreateBlank(u16 id) {
+    if (m_data->m_trigger.m_triggerId != id) {
+        return false;
+    }
+    return searchBlankSlot(m_data) >= 0;
+}
+
+int stActTriggerEnemyPop::enemyCreateMessage(u16 id, int param) {
+    if (m_data->m_trigger.m_triggerId != id) {
+        return -1;
+    }
+    int slot = searchBlankSlot(m_data);
+    if (slot >= 0) {
+        return createEnemy(slot, param);
+    }
+    return -1;
+}
+
+bool stActTriggerEnemyPop::isEnemyCreate() {
+    for (int i = 0; i < m_data->m_slotNum; i++) {
+        if (m_slots[i].m_state == 3) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void stActTriggerEnemyPop::setCreateEnemyEffect(stActTriggerEnemyPopSlot* slot) {

@@ -254,7 +254,9 @@ template soEffectModuleBuilder<
     wnFoxLandMasterModuleAccesserBuildConfig::EffectModuleBuildConfig>::soEffectModuleBuilder(soModuleAccesser*, void*, void*, void*, void*, soEventObserverRegistrationDesc*);
 template soGenerateArticleManageModuleBuilder<wnFoxLandMasterArticleBuildConfig>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
 
+#ifndef WN_FOX_LAND_MASTER_THUNKS
 wnFoxLandMasterParamAccesser::~wnFoxLandMasterParamAccesser() { }
+#endif
 
 // BYTES: the original's module accesser builder destructor is compact: the big module builder destructors stay calls.
 #pragma dont_inline on
@@ -271,12 +273,19 @@ wnWeaponBuilder<wnFoxLandMasterModuleAccesserBuildConfig>::wnWeaponBuilder(
 
 inline wnWeaponBuilder<wnFoxLandMasterModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
 
+#ifndef WN_FOX_LAND_MASTER_THUNKS
 void wnWeaponBuilder<wnFoxLandMasterModuleAccesserBuildConfig>::deactivateDescendantForce() {
     wnDeactivateArticleDescendants(m_modules.m_generateArticleBuilder);
 }
 
+#endif
+
 // TODO: same operations as the original; the parameter accesser's pointers and the status table differ in registers and
 // order. The original keeps the zero stores of uniqProcs[4] to [9], MWCC removes all but the last one here.
+#ifdef WN_FOX_LAND_MASTER_THUNKS
+// BYTES: only the adjustor thunks survive from this copy of the article and its builders.
+__declspec(weak)
+#endif
 wnFoxLandMaster::wnFoxLandMaster(s32 articleId, const wnArticleBuildInfo& info, const wnFoxLandMasterData* data) :
     wnWeaponBuilder<wnFoxLandMasterModuleAccesserBuildConfig>(
         "FoxLandMaster", articleId, info,
@@ -296,7 +305,12 @@ wnFoxLandMaster::wnFoxLandMaster(s32 articleId, const wnArticleBuildInfo& info, 
     Weapon::deactivate(false);
 }
 
+#ifdef WN_FOX_LAND_MASTER_THUNKS
+__declspec(weak)
+#endif
 wnFoxLandMaster::~wnFoxLandMaster() { }
+
+#ifndef WN_FOX_LAND_MASTER_THUNKS
 
 // HYPOTHESIS: the status change notice the Landmaster sends to its link parents (event 0x83A with the new status kind).
 class wnFoxLandMasterChangeStatusEvent : public soLinkEventArgs {
@@ -785,4 +799,4 @@ default: return g_soArticleNull;
 }
 }
 }
-
+#endif

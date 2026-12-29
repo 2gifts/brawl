@@ -236,7 +236,6 @@ extern "C" void* fn_33_44(void* arg0, const muAdvGameOverTaskParam* args) {
 // TODO: clean up, give variables real names
 namespace jj_45C {
 extern "C" {
-extern char lbl_8049E550[];
 extern char lbl_33_data_2D0[];
 extern char lbl_33_data_280[];
 extern char __vt__Q27utility11AutoResFile[];
@@ -246,29 +245,30 @@ void removeExist__6utListFP10utListNode(void* list, void* node);
 void* fn_33_45C(void* self) {
     char* s = (char*)self;
     char* n = s + 4;
-    char* L = lbl_8049E550;
+#define LOADERS ((char*)&utility::AutoList<utility::Loader>::s_list)
     *(void**)(s + 0x0) = 0;
     *(void**)(s + 0xC) = 0;
     *(void**)(n + 0x0) = 0;
     *(void**)(n + 0x4) = 0;
-    addTail__6utListFP10utListNode(L, n);
+    addTail__6utListFP10utListNode(LOADERS, n);
     *(void**)(n + 0xC) = lbl_33_data_2D0;
-    *(void**)(n + 0x8) = L;
+    *(void**)(n + 0x8) = LOADERS;
     *(void**)(s + 0x30) = __vt__Q27utility11AutoResFile;
     *(void**)(s + 0x10) = __vt__Q27utility11AutoResFile + 8;
     *(void**)(s + 0x1C) = 0;
     *(void**)(s + 0x14) = 0;
     *(void**)(s + 0x18) = 0;
     char* m = s + 0x14;
-    addTail__6utListFP10utListNode(L, m);
-    *(void**)(m + 0x8) = L;
+    addTail__6utListFP10utListNode(LOADERS, m);
+    *(void**)(m + 0x8) = LOADERS;
     *(void**)(m + 0xC) = lbl_33_data_280;
     *(void**)(m + 0x10) = 0;
     *(char*)(m + 0x14) = 0;
     *(char*)(s + 0x2C) = 0;
-    removeExist__6utListFP10utListNode(L, m);
+    removeExist__6utListFP10utListNode(LOADERS, m);
     *(void**)(s + 0x1C) = 0;
     return self;
+#undef LOADERS
 }
 }
 }
@@ -288,7 +288,6 @@ extern "C" void clear__Q27utility8AutoFileFv(void*);
 extern "C" void removeExist__6utListFP10utListNode(void*, void*);
 extern "C" void __dl__FPv(void*);
 extern "C" u8 lbl_33_data_280[];
-extern "C" u8 lbl_8049E550[];
 
 extern "C" GameOverObject* fn_33_528(GameOverObject* self, int deleting) {
     if (self != 0) {
@@ -298,7 +297,7 @@ extern "C" GameOverObject* fn_33_528(GameOverObject* self, int deleting) {
         self->handle.~gfFileIOHandle();
         if (self != 0) {
             if (self != 0) {
-                removeExist__6utListFP10utListNode(lbl_8049E550, self);
+                removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, self);
                 self->node = 0;
                 if (self != 0) {
                     if (self->node != 0) {
@@ -351,7 +350,6 @@ void removeExist__6utListFP10utListNode(void*, void*);
 void __dl__FPv(void*);
 extern u8 __vt__Q27utility11AutoResFile[];
 extern u8 lbl_33_data_280[];
-extern u8 lbl_8049E550[];
 }
 
 extern "C" void* fn_33_5E8(Obj* object, int deleting) {
@@ -372,7 +370,7 @@ extern "C" void* fn_33_5E8(Obj* object, int deleting) {
             object->sub.handle.~gfFileIOHandle();
             if (&object->sub != 0) {
                 if (&object->sub != 0) {
-                    removeExist__6utListFP10utListNode(lbl_8049E550, &object->sub);
+                    removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, &object->sub);
                     object->sub.node = (void*)zero;
                     if (&object->sub != 0) {
                         if (object->sub.node != 0) {
@@ -386,7 +384,7 @@ extern "C" void* fn_33_5E8(Obj* object, int deleting) {
 
         if (&object->sub2 != 0) {
             if (&object->sub2 != 0) {
-                removeExist__6utListFP10utListNode(lbl_8049E550, &object->sub2);
+                removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, &object->sub2);
                 int zero2 = 0;
                 object->sub2.node = (void*)zero2;
                 if (&object->sub2 != 0) {
@@ -510,7 +508,6 @@ void fn_1_3C68(void*, int, const void*, void*, int);
 void clear__Q27utility8AutoFileFv(void*);
 void request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(void*, const void*, int, int);
 void loadMenuSound__6muMenuFv(void);
-extern utList lbl_8049E550;
 }
 struct FigMenuData { unsigned int fields[7]; bool flag1 : 1; bool flag2 : 1; bool flag3 : 1; unsigned char other : 5; };
 extern "C" void fn_33_9F0(char* self) {
@@ -537,7 +534,7 @@ extern "C" void fn_33_9F0(char* self) {
             *(int*)(pb + 0x2C0) = zero;
             *(unsigned char*)(pb + 0x2EC) = zero;
             request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(pc + 0x14, buf, 0x2B, zero);
-        } else { lbl_8049E550.removeExist(pd); *(int*)((char*)pd + 8) = zero; }
+        } else { utility::AutoList<utility::Loader>::s_list.removeExist(pd); *(int*)((char*)pd + 8) = zero; }
     }
     loadMenuSound__6muMenuFv();
 }

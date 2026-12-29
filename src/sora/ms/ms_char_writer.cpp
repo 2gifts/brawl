@@ -297,6 +297,7 @@ void ms::CharWriter::PrintGlyph(float x, float y, float z, const void* pGlyph) {
         x2 = drawScale * (x + w);
         y1 = -y * drawScale;
         y2 = drawScale * -(y + h);
+        zOffset = 0.01f;
     } else {
         float h = m_scale.y * ((float)rGlyph.height * m_adjustFontScale);
         float w = m_unknownFontWidthModifier * (m_scale.x * ((float)rGlyph.widths.glyphWidth * m_adjustFontScale));
@@ -304,9 +305,8 @@ void ms::CharWriter::PrintGlyph(float x, float y, float z, const void* pGlyph) {
         x2 = x + w;
         y1 = y;
         y2 = y + h;
+        zOffset = 0.0f;
     }
-    zOffset = m_isDrawScaled ? 0.01f : 0.0f;
-
     LoadTexture(rGlyph, GX_TEXMAP0);
 
     if (0.0f == m_edgeWidth || _84 != 0) {

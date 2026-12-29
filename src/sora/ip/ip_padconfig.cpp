@@ -125,16 +125,20 @@ void ipPadConfig::reset() {
 // almost to center before it can fire again. A fresh attack/special tilt needs
 // the full eight-bit history to equal one, not just its newest two samples.
 void ipPadConfig::setupPadSubstick(ipPadStatus* out, const gfPadStatus* in, int action, ipSubstickState* state) {
-    int x = (s8)in->m_subStickX;
-    int y = (s8)in->m_subStickY;
+    u8 rx = in->m_subStickX;
+    u8 ry = in->m_subStickY;
+    int x = (s8)rx;
+    int y = (s8)ry;
     // MATCH-ONLY: retain the native pre-threshold float initialization;
     // the raw integer axes remain the output for a fresh special tilt.
     Vec2f stick(x, y);
     int lengthSquared;
     int motionHistory;
     int history;
-    motionHistory = (u8)(state->motionHistory << 1);
-    history = (u8)(state->history << 1);
+    motionHistory = state->motionHistory;
+    history = state->history;
+    motionHistory <<= 1; motionHistory &= 0xFF;
+    history <<= 1; history &= 0xFF;
     lengthSquared = x * x + y * y;
     if (lengthSquared > 2500) {
         history |= 1;
@@ -516,7 +520,9 @@ void ipPadConfig::setupPadStatusWiiCore(ipPadStatus* out, const gfPadStatus* in,
 }
 
 // MATCH-ONLY: preserve the original scalar profile-copy schedule.
+#pragma push
 #pragma scheduling off
+#pragma schedule once
 void ipPadConfig::setButtonConfig(int player, u32 pad, const ipButtonConfig* config) {
     m_playerPads[player] = pad;
     if (pad < 4) copyConfig(m_gc[pad], config->gc);
@@ -527,6 +533,7 @@ void ipPadConfig::setButtonConfig(int player, u32 pad, const ipButtonConfig* con
 }
 
 #pragma scheduling reset
+#pragma pop
 
 void ipPadConfig::getPadInput(int player, const gfPadStatus* in, ipPadStatus* out) {
     u32 pad = m_playerPads[player];

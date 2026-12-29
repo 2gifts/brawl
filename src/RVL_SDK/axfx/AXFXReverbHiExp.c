@@ -144,7 +144,7 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE *update, AXFX_REVERBHI_EXP *fx) {
     f32 fused;
     f32 xtalk;
     f32 allpass;
-    int i;
+    u32 i;
     int c;
 
     if (fx->active) {
@@ -234,13 +234,14 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE *update, AXFX_REVERBHI_EXP *fx) {
             lastOld = fx->lastAllpassLine[c][fx->lastAllpassPos[c]];
             lastNew = val + lastOld * allpass;
             fx->lastAllpassLine[c][fx->lastAllpassPos[c]] = lastNew;
-            val = lastOld - lastNew * allpass;
+            chanOut[c] = lastOld - lastNew * allpass;
             fx->lastAllpassPos[c]++;
             if (fx->lastAllpassPos[c] >= fx->lastAllpassLength[c]) {
                 fx->lastAllpassPos[c] = 0;
             }
 
-            chanOut[c] = val * fused + early;
+            chanOut[c] *= fused;
+            chanOut[c] += early;
         }
 
         mixed[0] = chanOut[0] + (chanOut[1] + chanOut[2]) * xtalk;
@@ -257,17 +258,11 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE *update, AXFX_REVERBHI_EXP *fx) {
             *outS++ = (s32)(mixed[2] * fx->sendGain);
         }
 
-        fx->earlyPos[0]++;
-        if (fx->earlyPos[0] >= fx->earlyLength) {
-            fx->earlyPos[0] = 0;
-        }
-        fx->earlyPos[1]++;
-        if (fx->earlyPos[1] >= fx->earlyLength) {
-            fx->earlyPos[1] = 0;
-        }
-        fx->earlyPos[2]++;
-        if (fx->earlyPos[2] >= fx->earlyLength) {
-            fx->earlyPos[2] = 0;
+        for (c = 0; c < 3; c++) {
+            fx->earlyPos[c]++;
+            if (fx->earlyPos[c] >= fx->earlyLength) {
+                fx->earlyPos[c] = 0;
+            }
         }
 
         if (fx->preDelayLength != 0) {
@@ -277,26 +272,18 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE *update, AXFX_REVERBHI_EXP *fx) {
             }
         }
 
-        fx->combPos[0]++;
-        if (fx->combPos[0] >= fx->combLength[0]) {
-            fx->combPos[0] = 0;
-        }
-        fx->combPos[1]++;
-        if (fx->combPos[1] >= fx->combLength[1]) {
-            fx->combPos[1] = 0;
-        }
-        fx->combPos[2]++;
-        if (fx->combPos[2] >= fx->combLength[2]) {
-            fx->combPos[2] = 0;
+        for (c = 0; c < 3; c++) {
+            fx->combPos[c]++;
+            if (fx->combPos[c] >= fx->combLength[c]) {
+                fx->combPos[c] = 0;
+            }
         }
 
-        fx->allpassPos[0]++;
-        if (fx->allpassPos[0] >= fx->allpassLength[0]) {
-            fx->allpassPos[0] = 0;
-        }
-        fx->allpassPos[1]++;
-        if (fx->allpassPos[1] >= fx->allpassLength[1]) {
-            fx->allpassPos[1] = 0;
+        for (c = 0; c < 2; c++) {
+            fx->allpassPos[c]++;
+            if (fx->allpassPos[c] >= fx->allpassLength[c]) {
+                fx->allpassPos[c] = 0;
+            }
         }
     }
 }

@@ -1459,16 +1459,17 @@ class itFigureArchive;
 template s32 soArrayList<itFigureArchive*, 64>::size() const;
 template s32 soArrayList<itFigureArchive*, 64>::capacity() const;
 
+static inline bool itIsFigureFull(itFigureManager* manager) {
+    return manager->m_archives.size() >= manager->m_archives.capacity() || manager->m_archives.size() >= manager->m_preloadMax;
+}
+
+#pragma push
+#pragma opt_propagation off
 bool itFigureCustomizer::onProcessFixPosition(BaseItem* item) {
-    itFigureManager* manager = itManager::getInstance()->m_figureManager;
     soWorkManageModule* work = &itWork(item);
+    itFigureManager* manager = itManager::getInstance()->m_figureManager;
     if (!work->isFlag(0x12000003)) {
-        bool full = false;
-        int capacity = manager->m_archives.capacity();
-        if (manager->m_archives.size() >= capacity || manager->m_archives.size() >= manager->m_preloadMax) {
-            full = true;
-        }
-        if (!full) {
+        if (!itIsFigureFull(manager)) {
             if (manager->preloadFigureTex(itGetFigureId(item), true)) {
                 work->onFlag(0x12000003);
             }
@@ -1486,6 +1487,7 @@ bool itFigureCustomizer::onProcessFixPosition(BaseItem* item) {
     }
     return true;
 }
+#pragma pop
 
 // A trophy that touches the Home-Run Contest sandbag is entered on the stage and removed.
 // TODO: clean up - the original falls off the end after removing the trophy (no return value on that path).
@@ -1969,8 +1971,42 @@ void itDragoonSetCustomizer::onProcessHit(BaseItem* item) {
     }
 }
 
+// Componentwise clamp of a point to [lo, hi] with paired-single selects (x/y as a pair, z alone).
+static inline void itClampPoint(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
+    register float xy, diffXY, loXY, diffZ, z, vZ, hiZ, hiXY, loZ, vXY;
+    // clang-format off
+    asm {
+        psq_l  vXY, Vec3f.m_x(v), 0, 0
+        psq_l  loXY, Vec3f.m_x(lo), 0, 0
+        ps_sub diffXY, vXY, loXY
+        psq_l  vZ, Vec3f.m_z(v), 1, 0
+        psq_l  loZ, Vec3f.m_z(lo), 1, 0
+        ps_sel xy, diffXY, vXY, loXY
+        psq_l  hiXY, Vec3f.m_x(hi), 0, 0
+        ps_sub diffZ, vZ, loZ
+        ps_sub diffXY, xy, hiXY
+        psq_l  hiZ, Vec3f.m_z(hi), 1, 0
+        ps_sel z, diffZ, vZ, loZ
+        ps_sub diffZ, z, hiZ
+        ps_sel xy, diffXY, hiXY, xy
+        ps_sel z, diffZ, hiZ, z
+        psq_st z, Vec3f.m_z(v), 1, 0
+        psq_st xy, Vec3f.m_x(v), 0, 0
+    }
+    // clang-format on
+}
+
+static inline float itClampRate(float x, float lo, float hi) {
+    float d = x - lo;
+    x = nw4r::math::FSelect(d, x, lo);
+    d = x - hi;
+    return nw4r::math::FSelect(d, hi, x);
+}
+
 // The set steers the camera's aim point by the stick (params 0x13BA-0x13BF, faster the further the camera is) inside
 // the camera range; the attack button sets flag 0x12000000.
+#pragma push
+#pragma opt_lifetimes off
 bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     if (!soSlow::getInstance()->isAdjust()) {
         return true;
@@ -1995,26 +2031,23 @@ bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     center = camera->m_centerPos;
     float speedMin = item->getParamFloat(0x13BA);
     float speedAdd = item->getParamFloat(0x13BB);
-    float depth = 0.002f * (float)fabs(center.m_z);
-    depth = nw4r::math::FSelect(depth - 0.0f, depth, 0.0f);
-    depth = nw4r::math::FSelect(depth - 1.0f, 1.0f, depth);
+    float dist = (float)fabs(center.m_z);
+    float depth = itClampRate(0.002f * dist, 0.0f, 1.0f);
     float speed = speedMin + speedAdd * depth;
     offset.m_x += speed * (controller->getStickX() * item->getParamFloat(0x13BC));
     offset.m_y += speed * (controller->getStickY() * item->getParamFloat(0x13BD));
     Vec3f pos(offset.m_x + target.m_x, offset.m_y + target.m_y, 0.0f);
+    Vec3f itemPos;
     Vec2f margin(item->getParamFloat(0x13BE), item->getParamFloat(0x13BF));
     Vec3f posMin(cameraController->unk16C.m_left - margin.m_x, cameraController->unk16C.m_down - margin.m_y, 0.0f);
     Vec3f posMax(cameraController->unk16C.m_right + margin.m_x, cameraController->unk16C.m_up + margin.m_y, 0.0f);
-    pos.m_x = pos.m_x - posMin.m_x >= 0.0f ? pos.m_x : posMin.m_x;
-    pos.m_y = pos.m_y - posMin.m_y >= 0.0f ? pos.m_y : posMin.m_y;
-    pos.m_x = pos.m_x - posMax.m_x >= 0.0f ? posMax.m_x : pos.m_x;
-    pos.m_y = pos.m_y - posMax.m_y >= 0.0f ? posMax.m_y : pos.m_y;
+    itClampPoint(&pos, &posMin, &posMax);
     work->setFloat(pos.m_x - target.m_x, 0x11000000);
     work->setFloat(pos.m_y - target.m_y, 0x11000001);
     work->setFloat(pos.m_x, 0x11000007);
     work->setFloat(pos.m_y, 0x11000008);
     soPostureModule* posture = &item->m_moduleAccesser->getPostureModule();
-    Vec3f itemPos(pos.m_x, pos.m_y, posture->getPos().m_z);
+    itemPos.set(pos.m_x, pos.m_y, posture->getPos().m_z);
     posture->setPos(&itemPos);
     item->updateNodeSRT();
     if (controller->getTrigger() & soController::getButtonMask(soController::Pad_Button_Attack)) {
@@ -2022,6 +2055,7 @@ bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     }
     return true;
 }
+#pragma pop
 
 void itDragoonSetCustomizer::onRenderDebug(BaseItem* item) {
     int kind = item->m_moduleAccesser->getMotionModule().getKind();
@@ -2099,6 +2133,7 @@ bool itDragoonSightCustomizer::onProcessFixPosition(BaseItem* item) {
         target = camera->m_targetPos;
         Vec2f offset(work->getFloat(0x11000000), work->getFloat(0x11000001));
         Vec3f pos(offset.m_x + target.m_x, offset.m_y + target.m_y, 0.0f);
+    Vec3f itemPos;
         gfCamera* screenCamera = gfCameraManager::getManager() != NULL ? gfCameraManager::getManager()->getCamera(0) : NULL;
         if (screenCamera == NULL) {
             return false;
@@ -2219,7 +2254,9 @@ void itCurryShotCustomizer::onThrowAttack(BaseItem* item, float*, Vec3f* speed, 
     float scale = speedMin + (speedMax - speedMin) * randf();
     Vec3fScale(speed, speed, scale);
     itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
-    Vec3f dir(static_cast<float>(fabs(speed->m_x)), static_cast<float>(fabs(speed->m_y)), 0.0f);
+    double dy = fabs(speed->m_y);
+    double dx = fabs(speed->m_x);
+    Vec3f dir(dx, dy, 0.0f);
     dir.normalize();
     Vec3fScale(&dir, &dir, item->getParamFloat(0x12F4));
     Vec3f zero(0.0f, 0.0f, 0.0f);

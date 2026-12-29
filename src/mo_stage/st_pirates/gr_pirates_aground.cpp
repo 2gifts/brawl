@@ -2,6 +2,15 @@
 #include <st_pirates/gr_pirates_aground.h>
 #include <st_pirates/gr_pirates_util.h>
 
+grPiratesAground* grPiratesAground::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesAground* ground = new (Heaps::StageInstance) grPiratesAground(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesAground::grPiratesAground(const char* taskName) : grPirates(taskName) {
     m_mtxGimmickWork = NULL;
     unk164 = 0;
@@ -15,15 +24,6 @@ grPiratesAground::grPiratesAground(const char* taskName) : grPirates(taskName) {
     unk180 = NULL;
     unk184 = NULL;
     unk190 = 0;
-}
-
-grPiratesAground* grPiratesAground::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesAground* ground = new (Heaps::StageInstance) grPiratesAground(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesAground::~grPiratesAground() { }
@@ -49,6 +49,12 @@ void grPiratesAground::update(float deltaFrame) {
     }
 }
 
+// The joint's node index as a value: an inline getter call is evaluated before the virtual getNodeIndex on the other side of
+// the comparison, which is the load order of the original.
+static inline u16 piratesJointNodeIndex(const grCollisionJoint* joint) {
+    return joint->m_nodeIndex;
+}
+
 // Finds the three collision joints of the reef the first time they exist (the shadow, the reef and the moving reef); after
 // that the joints of the reef only count while the ship has run aground.
 void grPiratesAground::updateJoint(float deltaFrame) {
@@ -67,25 +73,21 @@ void grPiratesAground::updateJoint(float deltaFrame) {
     } else {
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u32 jointLen = (u16)collision->m_jointLen;
-            for (u32 i = 0; i != jointLen; i++) {
+            for (u32 i = 0, jointLen = (u16)collision->m_jointLen; i != jointLen; i++) {
                 grCollisionJoint* joint = collision->getJoint(i);
                 if (joint == NULL) {
                     break;
                 }
                 if (joint->m_ground == this && joint->_0x4E == 0) {
-                    u16 nodeIndexA = joint->m_nodeIndex;
-                    if (nodeIndexA == getNodeIndex(0, "NShadow1")) {
+                    if (piratesJointNodeIndex(joint) == getNodeIndex(0, "NShadow1")) {
                         joint->m_0x56_7 = true;
                         piratesJointDisable(joint);
                         unk17C = joint;
                     }
-                    u16 nodeIndexB = joint->m_nodeIndex;
-                    if (nodeIndexB == getNodeIndex(0, "iwa")) {
+                    if (piratesJointNodeIndex(joint) == getNodeIndex(0, "iwa")) {
                         unk180 = joint;
                     }
-                    u16 nodeIndexC = joint->m_nodeIndex;
-                    if (nodeIndexC == getNodeIndex(0, "iwamoveN")) {
+                    if (piratesJointNodeIndex(joint) == getNodeIndex(0, "iwamoveN")) {
                         joint->m_0x56_7 = true;
                         piratesJointDisable(joint);
                         unk184 = joint;

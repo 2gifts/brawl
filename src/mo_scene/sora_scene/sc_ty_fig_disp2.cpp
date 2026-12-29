@@ -1,3 +1,4 @@
+#include <gf/gf_scene.h>
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_photo.h>
 #include <gf/gf_3d_scene.h>
@@ -7,7 +8,6 @@
 #include <nw4r/g3d/g3d_scnroot.h>
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
-#include <gf/gf_scene.h>
 #include <gf/gf_task.h>
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
@@ -194,7 +194,7 @@ void scTyFigDisp2::setCameraFromScene() {
     Vec3f up;
     Vec3f lookTarget;
     Vec3f aimTarget;
-    Vec3f rotate;
+    Vec2f rotate;
     nw4r::g3d::Camera::PostureInfo posture;
     nwCamera.GetPosture(&posture);
     switch (posture.tp) {
@@ -213,9 +213,13 @@ void scTyFigDisp2::setCameraFromScene() {
         break;
     }
     case nw4r::g3d::Camera::POSTURE_ROTATE: {
-        rotate.set(posture.cameraRotate.x, posture.cameraRotate.y, posture.cameraRotate.z);
+        rotate.m_y = posture.cameraRotate.y;
+        rotate.m_x = posture.cameraRotate.x;
         flags |= 0x60;
-        camera->m_rot.set(rotate.m_x, rotate.m_y, rotate.m_z);
+        camera->m_rot.m_x = rotate.m_x;
+        camera->m_rot.m_y = rotate.m_y;
+        float z = posture.cameraRotate.z;
+        camera->m_rot.m_z = z;
         camera->unkFA.m_mask |= 0x40;
         break;
     }
@@ -226,7 +230,8 @@ void scTyFigDisp2::setCameraFromScene() {
         flags |= 0x41;
         camera->m_targetPos = aimTarget;
         camera->unkFA.m_mask |= 2;
-        camera->m_rot.m_z = posture.cameraTwist;
+        float twist = posture.cameraTwist;
+        camera->m_rot.m_z = twist;
         camera->unkFA.m_mask |= 0x40;
         break;
     }

@@ -34,6 +34,7 @@
 //   0x802DB97C     8  __ct
 //   0x802DB984    12  __as
 
+#define HK_QUATERNION_SETMUL_REAL_REFS
 #include <havok/hkPoweredChainData.h>
 #include <types.h>
 

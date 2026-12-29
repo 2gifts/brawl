@@ -106,8 +106,7 @@ static inline hkReal hkSphereShape_sqrtInverse(hkReal x) {
 }
 
 // Ray against the sphere around the origin: solves |from + t * dir|^2 = r^2 for the first t in [0, hitFraction).
-// A start point far away (B^2 > 1000 A r^2) is first moved onto the closest point of the ray, for precision.
-// TODO: clean up: draft (96.72); the zero constant and the w lanes of from / to are coloured differently.
+// A start point far away (B^2 > 100 A r^2) is first moved onto the closest point of the ray, for precision.
 hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcSphere");
     {
@@ -122,13 +121,21 @@ hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOu
 
         hkVector4 from;
         hkReal offset;
-        if (B * B > 1000.0f * (A * radius2)) {
+        if (B * B > 100.0f * (A * radius2)) {
             if (A < radius2) {
                 goto rayMissed;
             }
             offset = -B;
+            hkReal u;
             hkReal t = offset / A;
-            from.setInterpolate4(input.m_from, input.m_to, t);
+            // BYTES: lane interpolation written through references (setInterpolate4 colours the w lane differently).
+            const hkVector4& a = input.m_from;
+            const hkVector4& b = input.m_to;
+            u = 1.0f - t;
+            from.x = u * a.x + t * b.x;
+            from.y = u * a.y + t * b.y;
+            from.z = u * a.z + t * b.z;
+            from.w = u * a.w + t * b.w;
             B = 0.0f;
         } else {
             offset = 0.0f;
@@ -141,7 +148,8 @@ hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOu
             goto rayMissed;
         }
         hkReal s = 1.0f / hkSphereShape_sqrtInverse(det);
-        hkReal t = (-B - s) + offset;
+        hkReal root = -B - s;
+        hkReal t = root + offset;
         if (t >= A * results.m_hitFraction) {
             goto rayMissed;
         }
@@ -178,5 +186,5 @@ void hkSphereShape::calcStatistics(hkStatisticsCollector* collector) const {
     ((hkStatisticsCollectorIface*)collector)->unk20();
 }
 
-static hkStaticTypeInfo hkSphereShapeTypeInfo("hkSphereShape", hkSphereShape::finishLoadedObjecthkSphereShape, hkSphereShape::cleanupLoadedObjecthkSphereShape,
+hkStaticTypeInfo hkSphereShapeTypeInfo("hkSphereShape", hkSphereShape::finishLoadedObjecthkSphereShape, hkSphereShape::cleanupLoadedObjecthkSphereShape,
                                       hkSphereShape::getVtablehkSphereShape());

@@ -69,8 +69,12 @@ static const int sShotPower[2] = {30, 5};
 static Vec3f sBeamAPos(-44.0f, 0.0f, 0.0f);
 static Vec3f sBeamGPos(-104.0f, 0.0f, 0.0f);
 static Vec3f sCanonPos(16.0f, 0.0f, 0.0f);
-static Vec3f sCanonPosSpare;
 static snd3DGenerator sBeamSound;
+
+// BYTES: the module retains eight unreferenced bytes after the sound generator. Their type is unknown.
+#pragma force_active on
+u8 lbl_82_bss_50[8];
+#pragma force_active reset
 
 // Which of the three stretches the terrain's animation (and so the stage) is in, `offset` frames ahead.
 static inline int terrainPhase(grDxCorneria* terrain, int offset) {
@@ -109,9 +113,12 @@ inline stDxCorneria::stDxCorneria() : stMelee(sStageName, Stages::DxCorneria), m
     m_appearKind = 0;
 }
 
+// BYTES: the class info inlines create, but the module retains its standalone copy.
+#pragma force_active on
 stDxCorneria* stDxCorneria::create() {
     return new (Heaps::StageInstance) stDxCorneria;
 }
+#pragma force_active reset
 
 stDxCorneria::~stDxCorneria() {
     releaseArchive();
@@ -134,8 +141,8 @@ bool stDxCorneria::loading() {
 
 void stDxCorneria::createObj() {
     CameraController* camera = CameraController::getInstance();
-    reinterpret_cast<u8*>(camera)[0x44] |= 0x2;
-    *reinterpret_cast<float*>(reinterpret_cast<u8*>(camera) + 0x190) = 1.308997f;
+    camera->unk44 |= 0x2;
+    camera->m_zoomRotLimit = 1.308997f;
     testStageParamInit(m_fileData, 10);
     testStageDataInit(m_fileData, 0x14, 0x8C);
     stDxCorneriaParam* param = &sParam;
@@ -749,6 +756,23 @@ bool stDxCorneria::GetArwingTarget(Vec3f* target) {
 }
 
 // The splashes at both sides of the Great Fox: an effect appears where the line between two nodes crosses the water.
+static inline bool getSplashPos(Vec3f level, Vec3f* points, int num, Vec3f* out) {
+    float y = level.m_y;
+    if (points[0].m_y < y) {
+        *out = points[0];
+        return true;
+    }
+    for (int i = 0; i < num - 1; i++) {
+        if (points[i + 1].m_y < y) {
+            *out = points[i + 1] - points[i];
+            Vec3fScale(out, out, (y - points[i].m_y) / (points[i + 1].m_y - points[i].m_y));
+            Vec3fAdd(out, out, &points[i]);
+            return true;
+        }
+    }
+    return false;
+}
+
 void stDxCorneria::WaterSplashUpdate() {
     Matrix mtx(true);
     m_terrain->getNodeMatrix(&mtx, 0, m_waterHighNode);
@@ -773,29 +797,7 @@ void stDxCorneria::WaterSplashUpdate() {
 
     Vec3f splashA;
     Vec3f splashB;
-    bool inWaterA;
-    bool inWaterB;
-    {
-        Vec3f level = water;
-        Vec3f* points = pointsA;
-        if (points[0].m_y < level.m_y) {
-            inWaterA = true;
-            splashA = points[0];
-        } else {
-            for (int i = 0; i < 2; i++) {
-                if (points[i + 1].m_y < level.m_y) {
-                    inWaterA = true;
-                    float t = (level.m_y - points[i].m_y) / (points[i + 1].m_y - points[i].m_y);
-                    splashA = points[i + 1] - points[i];
-                    Vec3fScale(&splashA, &splashA, t);
-                    Vec3fAdd(&splashA, &splashA, &points[i]);
-                    goto foundA;
-                }
-            }
-            inWaterA = false;
-        }
-    }
-foundA:
+    bool inWaterA = getSplashPos(water, pointsA, 3, &splashA);
     if (m_splashAActive) {
         if (!inWaterA) {
             g_ecMgr->endEffect(m_splashAEffect);
@@ -809,27 +811,7 @@ foundA:
     }
     m_splashAActive = inWaterA;
 
-    {
-        Vec3f level = water;
-        Vec3f* points = pointsB;
-        if (points[0].m_y < level.m_y) {
-            inWaterB = true;
-            splashB = points[0];
-        } else {
-            for (int i = 0; i < 1; i++) {
-                if (points[i + 1].m_y < level.m_y) {
-                    inWaterB = true;
-                    float t = (level.m_y - points[i].m_y) / (points[i + 1].m_y - points[i].m_y);
-                    splashB = points[i + 1] - points[i];
-                    Vec3fScale(&splashB, &splashB, t);
-                    Vec3fAdd(&splashB, &splashB, &points[i]);
-                    goto foundB;
-                }
-            }
-            inWaterB = false;
-        }
-    }
-foundB:
+    bool inWaterB = getSplashPos(water, pointsB, 2, &splashB);
     if (m_splashBActive) {
         if (!inWaterB) {
             g_ecMgr->endEffect(m_splashBEffect);
@@ -1176,8 +1158,12 @@ void stDxCorneria::PTBaseUpdate(float deltaFrame) {
 }
 
 // The hit box of an Arwing's beam.
+// MATCH-ONLY: the pointer with propagation off gives the original's register order.
+#pragma push
+#pragma opt_propagation off
 void stDxCorneria::setBeamAAttack(grDxCorneriaBeam* beam) {
-    beam->setAttack(0.5f, &sBeamAPos);
+    Vec3f* pos = &sBeamAPos;
+    beam->setAttack(0.5f, pos);
     beam->m_angle = sBeamAPos.m_x;
     soCollisionAttackData* attack = beam->getOverwriteAttackData();
     attack->m_nodeIndex = 0;
@@ -1215,6 +1201,7 @@ void stDxCorneria::setBeamAAttack(grDxCorneriaBeam* beam) {
     attack->m_shapeType = soCollision::Shape_Capsule;
     beam->setAttackPreset(grMadein::Attack_Overwrite);
 }
+#pragma pop
 
 // The hit box of a shot of the Great Fox.
 void stDxCorneria::setBeamGAttack(grDxCorneriaBeam* beam) {
@@ -1260,8 +1247,11 @@ void stDxCorneria::setBeamGAttack(grDxCorneriaBeam* beam) {
 }
 
 // The hit box of the Great Fox's cannon.
+#pragma push
+#pragma opt_propagation off
 void stDxCorneria::setGFoxCanonAttack(grDxCorneria* ground) {
-    ground->setAttack(4.0f, &sCanonPos);
+    Vec3f* pos = &sCanonPos;
+    ground->setAttack(4.0f, pos);
     soCollisionAttackData* attack = ground->getOverwriteAttackData();
     attack->m_nodeIndex = 0;
     attack->m_power = 30;
@@ -1274,30 +1264,32 @@ void stDxCorneria::setGFoxCanonAttack(grDxCorneria* ground) {
     attack->m_offsetPos.m_y = sCanonPos.m_y;
     attack->m_offsetPos.m_z = sCanonPos.m_z;
     attack->m_attribute = soCollisionAttackData::Attribute_Electric;
-    attack->m_targetSituation = soCollision::SITUATION_MASK_ALL;
-    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
     attack->m_setOffKind = soCollisionAttackData::SetOff_Off;
     attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_targetSituation = soCollision::SITUATION_MASK_ALL;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_targetLr = 0;
     attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Fire;
     attack->m_noScale = 0;
     attack->m_isDirect = 0;
-    attack->m_targetLr = 0;
-    attack->m_targetPart = soCollision::PART_MASK_ALL;
     attack->m_isShieldable = 1;
-    attack->m_isReflectable = 0;
+    attack->m_targetPart = soCollision::PART_MASK_ALL;
     attack->m_isAbsorbable = 0;
     attack->m_serialHitFrame = 16;
-    attack->m_isInvalidInvincible = 0;
     attack->m_isInvalidXlu = 0;
+    attack->m_isInvalidInvincible = 0;
     attack->m_lrCheck = soCollisionAttackData::Lr_Check_Lr;
-    attack->m_isCatch = 0;
     attack->m_noTeam = 0;
+    attack->m_isReflectable = 0;
+    attack->m_isCatch = 0;
     attack->m_noHitStop = 1;
     attack->m_noEffect = 0;
     attack->m_noTransaction = 0;
     attack->m_shapeType = soCollision::Shape_Capsule;
+
     ground->setAttackPreset(grMadein::Attack_Overwrite);
 }
+#pragma pop
 
 void stDxCorneria::setAppearKind(u8 kind) {
     m_appearKind = kind;
@@ -1338,8 +1330,4 @@ void stDxCorneria::forceStopAppear() {
     if (m_appearTask != NULL) {
         m_appearTask->stop(1);
     }
-}
-
-IfSmashAppearTask* stDxCorneria::getAppearTask() {
-    return m_appearTask;
 }

@@ -290,13 +290,23 @@ static const muFigureGetModel sModels[] = {
     {"FigureGet0012_TopN", 3, 103, 0x21},
 };
 
+static inline void figSetTex(MuObject* obj, const char* material, const char* name, nw4r::g3d::ResFile* texRes) {
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(material)->m_id, name, texRes);
+}
+
 // Creates the models and puts the trophies on their places: six in a row, from left to right and from top to bottom.
 void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
+    MuObject* frame0;
+    MuObject* frame1;
+    MuObject* frame2;
+    int i;
+    int column;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    column = 0;
     task->createObjResFile(sModels, 5, &task->m_resFileFigGet);
-    MuObject* frame0 = task->m_objects[0];
-    MuObject* frame1 = task->m_objects[1];
-    MuObject* frame2 = task->m_objects[2];
+    frame0 = task->m_objects[0];
+    frame1 = task->m_objects[1];
+    frame2 = task->m_objects[2];
     frame0->changeAnimN("FigureGet0000_TopN__0");
     frame0->setFrame(0.0f);
     frame0->m_modelAnim->setUpdateRate(1.0f);
@@ -312,39 +322,33 @@ void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
     g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(task->m_scnMdls[1]));
     task->m_scnMdls[2] = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(allocator, NULL, 1, frame2->m_sceneModel);
     g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(task->m_scnMdls[2]));
-    int column = 0;
+    Vec3f position;
     MuObject* cards[FigMax];
     MuObject* figures[FigMax];
-    for (int i = 0; i < task->m_figNum; i++) {
+    for (i = 0; i < task->m_figNum; i++) {
         MuObject* figure = task->m_objects[103 + i];
         MuObject* card = task->m_objects[3 + i];
-        figures[i] = figure;
         cards[i] = card;
+        figures[i] = figure;
         task->m_scnMdlFigs[i] = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(allocator, NULL, 1, figure->m_sceneModel);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(task->m_scnMdlFigs[i], cards[i]->m_sceneModel, "stand");
         char texName[0x40];
         task->m_figMng->getBilTexNameFigId(task->m_figIds[i], texName);
-        u8* tex = reinterpret_cast<u8*>(GetResTex__Q34nw4r3g3d7ResFileCFPCc(&task->m_resFileFigs[i], texName));
-        Vec3f cardScale;
-        cardScale.m_y = 0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1E));
-        cardScale.m_x = 0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1C));
-        cardScale.m_z = 1.0f;
+        nw4r::g3d::ResFile* resFile = &task->m_resFileFigs[i];
+        u8* tex = reinterpret_cast<u8*>(GetResTex__Q34nw4r3g3d7ResFileCFPCc(resFile, texName));
+        Vec3f cardScale(0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1C)),
+                        0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1E)), 1.0f);
         cards[i]->setObjScale(&cardScale);
-        Vec3f figureScale;
-        figureScale.m_x = 3.0f;
-        figureScale.m_y = 3.0f;
-        figureScale.m_z = 3.0f;
+        Vec3f figureScale(3.0f, 3.0f, 3.0f);
         figures[i]->setObjScale(&figureScale);
-        nw4r::g3d::ResMat mat = cards[i]->m_resMdl.GetResMat("Figure_Dammy_Mat");
-        cards[i]->changeMaterialTex(mat.ptr()->m_id, texName, &task->m_resFileFigs[i]);
+        figSetTex(cards[i], "Figure_Dammy_Mat", texName, resFile);
         int row = (i - i % 6) / 6;
         if (row < 0) {
             row = 0;
         }
-        Vec3f position;
         position.m_x = static_cast<float>(column * 0x12 - 0x2D);
-        position.m_y = static_cast<float>(-0x1D - row * 0x19);
-        position.m_z = 0.5f;
+        position.m_y = 0.5f;
+        position.m_z = static_cast<float>(-0x1D - row * 0x19);
         column++;
         if (column == 6) {
             column = 0;
@@ -360,10 +364,11 @@ void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(task->m_scnMdls[0], task->m_scnMdlStand, "pos00");
     u8* cameraManager = getManager__15gfCameraManagerFv();
     void* scnRoot = *reinterpret_cast<void**>(reinterpret_cast<u8*>(g_gfSceneRoot) + 0x44);
+    gfCamera* gameCamera = reinterpret_cast<gfCamera*>(cameraManager + 0x604);
     void* camera = GetCamera__Q34nw4r3g3d7ScnRootFi(scnRoot, 0);
-    reinterpret_cast<gfCamera*>(cameraManager + 0x604)->setFromNwCameraAllParam(reinterpret_cast<nw4r::g3d::Camera*>(&camera));
-    camera = GetCamera__Q34nw4r3g3d7ScnRootFi(scnRoot, 0);
-    reinterpret_cast<gfCamera*>(cameraManager + 0x604)->setNwCamera(reinterpret_cast<nw4r::g3d::Camera*>(&camera));
+    gameCamera->setFromNwCameraAllParam(reinterpret_cast<nw4r::g3d::Camera*>(&camera));
+    void* camera2 = GetCamera__Q34nw4r3g3d7ScnRootFi(scnRoot, 0);
+    gameCamera->setNwCamera(reinterpret_cast<nw4r::g3d::Camera*>(&camera2));
 }
 
 // The trophy comes down on its stand; a sound plays on three frames of the animation.

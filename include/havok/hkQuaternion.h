@@ -36,8 +36,14 @@ struct hkQuaternion {
         const hkVector4& qI = q1.m_vec;
         hkVector4 vec;
         vec.setCross(rI, qI);
+#ifdef HK_QUATERNION_SETMUL_REAL_REFS
+        // BYTES: opt-in; the weak copy in hkPoweredChainData reads the real parts through references.
+        const hkReal& rR = q0.m_vec.w;
+        const hkReal& qR = q1.m_vec.w;
+#else
         const hkReal rR = q0.m_vec.w;
         const hkReal qR = q1.m_vec.w;
+#endif
         vec.addMul4(rR, qI);
         vec.addMul4(qR, rI);
         const hkReal w = rR * qR - rI.dot3(qI);
@@ -65,16 +71,27 @@ extern const hkQuadReal hkQuadRealMinusHalf;
 
 // this = q * v * conjugate(q): 2 * ((w*w - 1/2) v + (q.v) q + w (q x v)), all four lanes (the weak copy in
 // hkFootPlacementIkSolver.o; inlined by hkLookAtIkSolver).
+// MATCH-ONLY opt-in: HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE makes this body the out-of-line setRotatedDir (hkFootPlacementIkSolver).
+#ifdef HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE
+void hkVector4::setRotatedDir(const hkQuaternion& quat, const hkVector4& direction) {
+#else
 inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4& direction) {
+#endif
     hkVector4 minusHalf;
     minusHalf = reinterpret_cast<const hkVector4&>(hkQuadRealMinusHalf);
     hkVector4 qreal;
     qreal.setAll(quat.m_vec.w);
     hkVector4 q2minus1;
     q2minus1.setAddMul4(minusHalf, qreal, qreal);
+#ifdef HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE
+    const hkReal imagDotDir = direction.dot3(quat.m_vec);
+    hkVector4 ret;
+    ret.setMul4(direction, q2minus1);
+#else
     hkVector4 ret;
     ret.setMul4(direction, q2minus1);
     const hkReal imagDotDir = quat.m_vec.dot3(direction);
+#endif
     ret.addMul4(imagDotDir, quat.m_vec);
     hkVector4 imagCrossDir;
     imagCrossDir.HK_QUATERNION_ROTATED_DIR_CROSS(quat.m_vec, direction);

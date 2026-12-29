@@ -70,5 +70,6 @@ static inline stOperatorController* newOperatorController(Heaps::HeapType heap) 
 class stOperatorNetworkNull : public stOperatorNetwork {
 public:
     stOperatorNetworkNull() : stOperatorNetwork("StOperatorNetworkNull") { }
+
 };
 

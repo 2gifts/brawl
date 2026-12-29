@@ -118,25 +118,7 @@ class ykAreaNormal : public Yakumono, public soGimmickEventObserver {
     soEventUnitWithWorkArea<soGimmickEventObserver, 8> m_eventUnit;
 
 public:
-    ykAreaNormal(ykInitInfo* info)
-        : Yakumono(info, "ykAreaNormal", ykAttackStorage<TAttackConfig>::getModule(m_attackConfig),
-                   ykHitStorage<THitConfig>::getModule(m_hitConfig), m_damageBuilder.getModule(),
-                   m_areaBuilder.getModule(), g_soSoundModuleNull),
-          soGimmickEventObserver(-1, -1),
-          m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
-                         ykGetObserverRegistrationDesc()),
-          m_hitConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
-                      ykGetObserverRegistrationDesc()),
-          m_damageBuilder(&moduleAccesser, g_ykDamageEffectorImpl, ykGetObserverRegistrationDesc()),
-          m_areaBuilder(&moduleAccesser, soAreaData::Category_Yakumono, ykGetObserverRegistrationDesc()),
-          m_eventUnit(static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), 3) {
-        soGimmickEventObserver::addObserver(
-            static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), -1);
-        static_cast<soAreaModule*>(m_areaBuilder.getModule())
-            ->addArea(static_cast<ykAreaData*>(info->m_work)->m_areaDataSet);
-        postInitialize();
-        activate(info->m_pos, -1.0f, 0.0f);
-    }
+    ykAreaNormal(ykInitInfo* info);
 
     virtual ~ykAreaNormal() { }
 
@@ -152,6 +134,32 @@ public:
     }
 };
 
+
+template <class TAttackConfig, class THitConfig, class TAreaConfig>
+#ifndef GR_YAKUMONO_THUNKS
+inline
+#endif
+ykAreaNormal<TAttackConfig, THitConfig, TAreaConfig>::ykAreaNormal(ykInitInfo* info)
+    : Yakumono(info, "ykAreaNormal", ykAttackStorage<TAttackConfig>::getModule(m_attackConfig),
+               ykHitStorage<THitConfig>::getModule(m_hitConfig), m_damageBuilder.getModule(),
+               m_areaBuilder.getModule(), g_soSoundModuleNull),
+      soGimmickEventObserver(-1, -1),
+      m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
+                     ykGetObserverRegistrationDesc()),
+      m_hitConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
+                  ykGetObserverRegistrationDesc()),
+      m_damageBuilder(&moduleAccesser, g_ykDamageEffectorImpl, ykGetObserverRegistrationDesc()),
+      m_areaBuilder(&moduleAccesser, soAreaData::Category_Yakumono, ykGetObserverRegistrationDesc()),
+      m_eventUnit(static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), 3) {
+    soGimmickEventObserver::addObserver(
+        static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), -1);
+    static_cast<soAreaModule*>(m_areaBuilder.getModule())
+        ->addArea(static_cast<ykAreaData*>(info->m_work)->m_areaDataSet);
+    postInitialize();
+    activate(info->m_pos, -1.0f, 0.0f);
+}
+
+#ifndef GR_YAKUMONO_THUNKS
 grYakumono::grYakumono(const char* taskName) : grGimmick(taskName), m_yakumono(NULL) { }
 
 grYakumono::~grYakumono() { }
@@ -227,10 +235,10 @@ bool grYakumono::isSubFighter(const int* unk1) {
     return *unk1 == subFighter->m_taskId;
 }
 
-int grYakumono::getPlayerNumber(grCollStatus* collStatus) {
-    int taskId = gfTask::getTask(collStatus->m_taskId)->m_taskId;
+int grYakumono::getPlayerNumber(grCollStatus* __restrict collStatus) {
+    gfTask* task = gfTask::getTask(collStatus->m_taskId);
     ftManager* manager = ftManager::getInstance();
-    int entryId = manager->getEntryIdFromTaskId(taskId, NULL);
+    int entryId = manager->getEntryIdFromTaskId(task->m_taskId, NULL);
     if (entryId == -1) {
         return -1;
     }
@@ -548,6 +556,8 @@ extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataff
     }
 }
 
+#pragma push
+#pragma optimization_level 1
 // HYPOTHESIS: the three arguments are really soDamage*, soDamageAttackerInfo* and the gimmick's hit record (callers cast
 // them to u32); isEnableAttackAttribute likewise takes the addresses of two attribute words.
 bool grYakumono::isEnableAttackPersonAttacked(u32 unk1, u32 unk2, u32 unk3) {
@@ -580,10 +590,14 @@ bool grYakumono::isEnableAttackPersonAttacked(u32 unk1, u32 unk2, u32 unk3) {
         default:
             break;
     }
-    u32 damageAttribute = damage->m_attackData.m_attribute;
-    u32 hitAttribute = hit->m_attribute;
+    // the two words are read into temporaries first, so that both are loaded before either is stored
+    int attribute = damage->m_attackData.m_attribute;
+    u8 targetAttribute = hit->m_attribute;
+    u32 damageAttribute = attribute;
+    u32 hitAttribute = targetAttribute;
     return isEnableAttackAttribute(reinterpret_cast<u32>(&damageAttribute), reinterpret_cast<u32>(&hitAttribute));
 }
+#pragma pop
 
 bool grYakumono::isEnableAttackAttribute(u32 unk1, u32 unk2) {
     u32 targetAttr = *reinterpret_cast<u32*>(unk2);
@@ -616,3 +630,4 @@ void grYakumono::preExit() {
 void grYakumono::setSituationODD() {
     m_yakumono->setSituationKind(Situation_ODD);
 }
+#endif

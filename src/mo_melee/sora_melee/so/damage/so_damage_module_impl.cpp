@@ -429,6 +429,7 @@ bool soDamageModuleImpl::onGroundDamage(u32 damageIndex) {
     return false;
 }
 
+#pragma opt_propagation off
 bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restrict pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
     u32 defenderTaskId = m_moduleAccesser->m_stageObject->m_taskId;
     soDamage* damage;
@@ -491,9 +492,9 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
         log.m_pos[0] = damage->m_pos.m_x;
         log.m_pos[1] = damage->m_pos.m_y;
         log.m_pos[2] = damage->m_pos.m_z;
-        log._8 = 0;
         log.m_taskId = stageObject->m_taskId;
         log.m_taskCategory = (gfTask::Category)stageObject->m_taskCategory;
+        log._8 = 0;
         log.m_teamNo = -1;
         log.m_kind = 0;
         log._35 = 0;
@@ -515,8 +516,9 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
             m_effector->reqCommonEffect(m_moduleAccesser, damage->m_powerMax, damage->m_reaction, damage->m_lr, attackData, &damage->m_collisionLog);
         }
         if (m_isDamageLock == 0) {
+            int i;
             soInstanceManagerFullProperty<soDamageEventObserver*>* observerList = soEventPresenter<soDamageEventObserver>::getObserverList();
-            for (int i = 0; i < static_cast<int>(observerList->size()); i++) {
+            for (i = 0; i < static_cast<int>(observerList->size()); i++) {
                 observerList->atIndex(i)->notifyEventOnDamage(damage, damaged, m_moduleAccesser);
             }
         }
@@ -526,6 +528,7 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
     }
     return damaged;
 }
+#pragma opt_propagation reset
 
 bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, int nodeId, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
     int correctNodeId = m_moduleAccesser->getModelModule().getCorrectNodeId(nodeId);

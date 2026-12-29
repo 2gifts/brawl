@@ -1,16 +1,16 @@
-// The shared null event observer lists of the fighters (the module map names this unit ftnull.cpp): what a presenter without
-// observers iterates over.
-#include <so/so_instance_manager.h>
-#include <types.h>
+#define SO_NULL_UNIT
+#define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
+#define SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_DTOR
+#define SO_ATTRIBUTE_FLAG_TRIVIAL_DTOR
+#define SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_CTOR
+#include <so/event/so_event_presenter.h>
 
+// The shared lists returned by presenters with no fighter observers.
 class ftOutsideEventObserver;
 class ftEntryEventObserver;
 
-#include <so/so_singleton_concrete.h>
-
-// BYTES: explicit specializations: the compiler still guards their construction, but the instances are not weak and are
-// addressed from the unit's own .bss.
+// BYTES: explicit specializations keep both lists and their construction guards in the same pool.
 template <>
-soInstanceManagerFullPropertyNull<ftOutsideEventObserver*> soSingletonConcrete<soInstanceManagerFullPropertyNull<ftOutsideEventObserver*> >::ms_instance;
+soInstanceManagerFullPropertyNull<ftOutsideEventObserver*> soEventPresenter<ftOutsideEventObserver>::g_nullObserverList;
 template <>
-soInstanceManagerFullPropertyNull<ftEntryEventObserver*> soSingletonConcrete<soInstanceManagerFullPropertyNull<ftEntryEventObserver*> >::ms_instance;
+soInstanceManagerFullPropertyNull<ftEntryEventObserver*> soEventPresenter<ftEntryEventObserver>::g_nullObserverList;

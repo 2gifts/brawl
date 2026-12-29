@@ -1345,20 +1345,23 @@ void muAdvSealTask::processDefault() {
     fn_27_2CAAA4(&pad);
 }
 
+#pragma push
+#pragma opt_strength_reduction off
+static inline int muAdvSealSaveNo(int chara) {
+    if (chara < 0 || chara > 0x2B) {
+        return 0x23;
+    }
+    return s_charaToSave[chara];
+}
 void muAdvSealTask::write_savedata() {
     void* buffer = gfHeapManager::calloc(static_cast<Heaps::HeapType>(0xC), GameGlobal::getAdventureSaveDataSize());
     if (buffer != NULL) {
         g_GameGlobal->getAdventureSaveData(buffer);
         gmAdvData* data = static_cast<gmAdvData*>(static_cast<void*>(static_cast<u8*>(buffer) + static_cast<u32*>(buffer)[1]));
+        int i = 0;
         muSealFigureWork* figure = m_winMount.m_figures;
-        for (int i = 0; i < m_winMount.m_numFigures; i++, figure++) {
-            int chara = figure->m_chara - 1;
-            int no;
-            if (chara < 0 || chara > 0x2B) {
-                no = 0x23;
-            } else {
-                no = s_charaToSave[chara];
-            }
+        for (; i < m_winMount.m_numFigures; i++, figure++) {
+            int no = muAdvSealSaveNo(figure->m_chara - 1);
             __typeof__(data->unk6F8[0][0])* out = data->unk6F8[no];
             int j;
             for (j = 0; j < 40; j++, out++) {
@@ -1380,11 +1383,11 @@ void muAdvSealTask::write_savedata() {
             gfHeapManager::free(buffer);
         }
     }
-    fn_800ADD1C(m_sealList, 0, 1);
     muAdvSealWinList::Item* item = m_winList.m_items;
+    fn_800ADD1C(m_sealList, 0, 1);
     for (int i = 0; i < m_winList.m_numItems; i++, item++) {
-        int count = item->m_count;
         int saved = item->m_savedCount;
+        int count = item->m_count;
         if (count != saved) {
             if (count > saved) {
                 for (int j = count - saved; j > 0; j--) {
@@ -1401,6 +1404,7 @@ void muAdvSealTask::write_savedata() {
     }
     fn_800AEC70(m_sealList);
 }
+#pragma pop
 
 void muAdvSealTask::set_info(const muAdvSealRecord* rec, int num) {
     // MATCH-ONLY: the comma expressions `(0, x)` and the locals declared up here only fix the register and stack order
@@ -3511,18 +3515,24 @@ int muAdvSealWinMount::delete_seal(int slot, int isPeel, int se) {
         g_sndSystem->playSE(static_cast<SndID>(0x1EEA), -1, 0, 0, -1);
         break;
     }
+    int i;
     int near = -1;
     float nearDist = 99999.9f * 99999.9f;
-    for (int i = m_figures[m_curFigure].m_num - 1; i >= 0; i--) {
+    {
         muSealFigureWork* figure = &m_figures[m_curFigure];
-        s8 cur = figure->m_orderY[i];
-        muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
-        Vec2f diff;
-        sealSub(&unk16790, entry->m_pos, entry->m_seal->m_centerY / 10.0f, &diff);
-        float dist = diff.lengthSq();
-        if (nearDist > dist) {
-            nearDist = dist;
-            near = i;
+        i = figure->m_num - 1;
+        if (i >= 0) {
+            for (; i >= 0; i--) {
+                s8 cur = figure->m_orderY[i];
+                muSealFigureStatus::Entry* entry = cur < 0 ? NULL : &figure->m_entries[cur];
+                Vec2f diff;
+                sealSub(&unk16790, entry->m_pos, entry->m_seal->m_centerY / 10.0f, &diff);
+                float dist = diff.lengthSq();
+                if (nearDist > dist) {
+                    nearDist = dist;
+                    near = i;
+                }
+            }
         }
     }
     return near + 2;
@@ -3655,14 +3665,17 @@ int muAdvSealWinMount::change_player_no(int move) {
         task->m_texMgr.un_regist(&m_texHandle[i]);
     }
     const muAdvSealRecord* rec;
+    muSealFigureStatus::Entry* e;
+    muAdvSealTexMgr::Entry* tex;
+    u32 j;
+    muSealFigureWork* figure;
+    bool isFound;
     for (int i = 0; i < 64; i++) {
-        muSealFigureWork* figure = &m_figures[m_curFigure];
-        muSealFigureStatus::Entry* e = (i < 0 ? NULL : &figure->m_entries[i]);
+        figure = &m_figures[m_curFigure];
+        e = (i < 0 ? NULL : &figure->m_entries[i]);
         rec = e->m_seal;
-        bool isFound;
         if (rec != NULL) {
-            u32 j;
-            muAdvSealTexMgr::Entry* tex = task->m_texMgr.m_entries;
+            tex = task->m_texMgr.m_entries;
             for (j = 0; j < 65; j++, tex++) {
                 if (tex->m_key != NULL && tex->m_key->m_id == rec->m_key.m_id) {
                     break;
@@ -4938,15 +4951,17 @@ int muAdvSealWinNotice::input(u32 held, u32 trigger) {
 }
 
 muAdvSealTexMgr::muAdvSealTexMgr() {
-    for (int i = 0; i < 65; i++) {
-        Entry* e = m_entries;
-        e += i;
-        m_entries[i].m_index = i;
-        m_entries[i].m_refCount = 0;
-        m_entries[i].m_key = NULL;
-        m_entries[i].m_prev = e - 1;
-        m_entries[i].m_next = e + 1;
-        m_entries[i].m_tex = NULL;
+    int i;
+    Entry* e;
+    for (i = 0; i < 65; i++) {
+m_entries[i].m_index = i;
+ m_entries[i].m_refCount = 0;
+ m_entries[i].m_key = NULL;
+e = m_entries;
+ e += i;
+ m_entries[i].m_prev = e - 1;
+ m_entries[i].m_next = e + 1;
+ m_entries[i].m_tex = NULL;
     }
     m_entries[0].m_prev = NULL;
     m_entries[64].m_next = NULL;

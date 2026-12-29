@@ -152,7 +152,7 @@ inline int muSelectStageTask::getEditFileKind(const EditEntry* entry) const {
 }
 
 // The line of the custom stage with that number in the list of the NAND.
-inline int muSelectStageTask::findEditEntry(int index) const {
+inline int muSelectStageTask::findEditEntry(int index) {
     int num = m_editNum;
     const EditEntry* entry = m_editList;
     for (int i = 0; i < num; i++, entry++) {

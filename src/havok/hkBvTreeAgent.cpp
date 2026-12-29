@@ -469,7 +469,9 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
             arm.setSub4(center, msB->m_sweptTransform.m_centerOfMassLocal);
             hkVector4 rotation;
             rotation.setCross(arm, msB->m_deltaAngle);
-            linearTimInfo.addMul4(input.m_stepInfo.m_deltaTime * msB->m_sweptTransform.m_centerOfMass1.w, rotation);
+            const hkReal w = msB->m_sweptTransform.m_centerOfMass1.w;
+            const hkReal scale = input.m_stepInfo.m_deltaTime * w;
+            linearTimInfo.addMul4(scale, rotation);
         }
         hkVector4 zero;
         zero.setZero4();

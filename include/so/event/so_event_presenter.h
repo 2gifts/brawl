@@ -1,7 +1,9 @@
 #pragma once
 
 #include <StaticAssert.h>
+#ifndef SO_STATUS_MODULE_IMPL_DEFINE_CTOR // The status module includes gfTask after its observers for RTTI order.
 #include <gf/gf_task.h>
+#endif
 #include <so/event/so_event_system.h>
 #include <so/so_null.h>
 #include <types.h>
@@ -745,7 +747,12 @@ public:
         // MATCH-ONLY (opt-in): soDisposeInstanceManager::create keeps the constructor argument in a register for the
         // contain test instead of reloading the member.
         if (m_manageID > 0) {
+#ifdef SO_PRESENTER_CTOR_PARAM_ID_S16
+            // MATCH-ONLY (opt-in, wn_em_simple.cpp): wnemSwHolder keeps the ID in its own width.
+            const s16 id = m_manageID;
+#else
             const s32 id = m_manageID;
+#endif
             if (id > -1 && soEventSystem::getInstance()->getInstanceManager().isContain(id)) {
                 if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
                     m_obsrvrList = nullptr;

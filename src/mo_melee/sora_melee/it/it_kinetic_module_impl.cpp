@@ -10,6 +10,8 @@
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define IT_KINETIC_MODULE_IMPL_FULL
+#define IT_KINETIC_MODULE_IMPL_VTABLE
+#define WN_ARTICLE_ANIMCMD_INT // the item kinetic module overrides notifyEventAnimCmd with an int index
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
 #define IT_KINETIC_ENERGY3F_CLEAR_CHAIN
 #define SO_KINETIC_MODULE_IMPL_CTOR_2
@@ -33,6 +35,7 @@
 #include <string.h>
 #include <types.h>
 
+#ifndef IT_KINETIC_MODULE_THUNKS
 // HYPOTHESIS: the item status data keeps the kinetic type of the status in bits 11-18 of its word at +0xC.
 struct itStatusData : public soStatusData {
     char unk0[0xC];
@@ -80,6 +83,8 @@ itKineticModuleImpl::itKineticModuleImpl(soModuleAccesser* moduleAccesser)
     m_unk30C = 0xFFFF;
 }
 
+#endif
+
 // HYPOTHESIS: inlines of the energies in the original (the wind energy's virtual init is their out-of-line counterpart):
 // every energy back to its default state.
 static inline void init(itKineticEnergy3f* energy) {
@@ -116,6 +121,10 @@ static inline void init(soKineticEnergyGroundMovement* energy) {
     energy->m_rotationEnabled = false;
 }
 
+#ifdef IT_KINETIC_MODULE_THUNKS
+// BYTES: only the adjustor thunks belong to this range. The key virtual emits them with the vtable.
+__declspec(weak)
+#endif
 void itKineticModuleImpl::activate() {
     soKineticModuleImpl::activate();
     m_kineticType = -1;
@@ -160,6 +169,7 @@ void itKineticModuleImpl::activate() {
     m_unk306 = 0;
 }
 
+#ifndef IT_KINETIC_MODULE_THUNKS
 void itKineticModuleImpl::setSlopeType(itParam::SlopeType slopeType) {
     m_slopeType = slopeType;
 }
@@ -1038,8 +1048,10 @@ void itKineticModuleImpl::updateNormal(soModuleAccesser* moduleAccesser) {
                     break;
                 case itParam::Slope_Slant_Keep_Y_Rot: {
                     Vec3f diff = posture.getRot(0) - m_unk2F8;
+                    float z = diff.m_z;
+                    float rad = 0.01745329f * z;
                     Vec2f dir(0.0f, 0.0f);
-                    mtSinCosf(0.01745329f * diff.m_z, &dir.m_y, &dir.m_x);
+                    mtSinCosf(rad, &dir.m_y, &dir.m_x);
                     float now = 57.29578f * dir.angle(&Vec2f(1.0f, 0.0f)) - 0.01f;
                     float next = 0.0f;
                     bool isTurn = false;
@@ -1941,3 +1953,4 @@ void itKineticModuleImpl_useEnergies(void* p, itKineticEnergy3f* e3f, itKineticE
     delete (soArrayList<soInstanceUnitFullProperty<soKineticEnergy*>, 11>*)p;
 }
 #pragma dont_inline reset
+#endif

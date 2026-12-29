@@ -198,13 +198,16 @@ void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param
 
 // Builds "checksum ^ d" + header + data, scrambles everything after the checksum with the session's
 // linear congruential generator (seeded from the checksum) and writes it base64-encoded to dst.
+#pragma push
+#pragma opt_strength_reduction off
 int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* data, int size) {
+    u32 bufLen;
     int len = size + hdrLen;
-    u32 bufLen = len + 4;
     u8* buf;
     u32 sum = 0;
     int i;
 
+    bufLen = len + 4;
     buf = (u8*)DWC_Alloc(8, bufLen);
     if (buf == NULL) {
         return 2;
@@ -212,8 +215,11 @@ int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* dat
     for (i = 0; i < hdrLen; i++) {
         buf[4 + i] = hdr[i];
     }
-    for (i = 0; i < size; i++) {
-        (buf + hdrLen)[4 + i] = ((const u8*)data)[i];
+    {
+        const u8* src = (const u8*)data;
+        for (i = 0; i < size; i++) {
+            (buf + hdrLen)[4 + i] = src[i];
+        }
     }
     for (i = 0; i < len; i++) {
         sum += buf[4 + i];
@@ -221,7 +227,7 @@ int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* dat
     lbl_805A0FE4 = sum | (sum << 16);
     for (i = 0; i < len; i++) {
         lbl_805A0FE4 = (lbl_8048DC08.a * lbl_805A0FE4 + lbl_8048DC08.b) % lbl_8048DC08.c;
-        buf[4 + i] ^= (u8)(lbl_805A0FE4 >> 16);
+        buf[4 + i] = buf[4 + i] ^ (u8)(lbl_805A0FE4 >> 16);
     }
     sum ^= lbl_8048DC08.d;
     buf[0] = sum >> 24;
@@ -234,6 +240,7 @@ int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* dat
     return 0;
 }
 
+#pragma pop
 static const char* sUrl;
 
 void DWCi_EncSessionInitialize(int mode, const char* name) {

@@ -117,6 +117,11 @@ void muWifiFriendListTask::dispIconList(float pos) {
     int objNo;
     int iconNo;
     int numIcons;
+    const float rowHeight = 6.4f;
+    const float rowBase = 2.6f;
+    const float barBottom = -34.0f;
+    const float barTop = -2.0f;
+
     numIcons = m_numIcons;
     icons = m_groups[Group_Icons];
     Vec3f nodePos;
@@ -142,7 +147,7 @@ void muWifiFriendListTask::dispIconList(float pos) {
                 icons->PushBack(m_objs[obj]->m_sceneModel, node);
             }
             posObj->getPos(&nodePos, node);
-            nodePos.m_y = 2.6f + 6.4f * ((float)-row + offset);
+            nodePos.m_y = rowBase + rowHeight * ((float)-row + offset);
             posObj->setPos(&nodePos, node);
         }
     }
@@ -150,14 +155,13 @@ void muWifiFriendListTask::dispIconList(float pos) {
     int numAllRows = getNumIconRows();
     if (numAllRows > NumVisibleIconRows) {
         // the length for the rows that are seen, then the position
-        const float barHeight = -32.0f;
         MuObject* bar = getObj(m_objs, Obj_IconScrollBar);
         bar->getPos(&nodePos, "downN");
         float ratio = 6.0f / (float)numAllRows;
-        nodePos.m_y = -2.0f + barHeight * ratio;
+        nodePos.m_y = barTop + (barBottom - barTop) * ratio;
         bar->setPos(&nodePos, "downN");
         bar->getPos(&nodePos, "upN");
-        float height = nw4r::math::FAbs(barHeight);
+        float height = nw4r::math::FAbs(barBottom - barTop);
         float barLength = height * ratio;
         nodePos.m_y = pos / (float)(numAllRows - NumVisibleIconRows) * -(height - barLength);
         bar->setPos(&nodePos, "upN");

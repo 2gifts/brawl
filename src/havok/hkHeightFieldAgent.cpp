@@ -229,20 +229,21 @@ void hkHeightFieldAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
 
     HK_TIMER_SPLIT_LIST("examine");
     {
+        hkCdPoint point;
+        hkCdPoint* pointPtr = &point;
         hkReal tolerance = input.getTolerance();
-        const hkVector4* sphere = sphereBuffer;
         const hkVector4* o = output;
+        const hkVector4* sphere = sphereBuffer;
         for (int i = numSpheres - 1; i >= 0; i--) {
             if (o->w <= tolerance) {
-                hkCdPoint point;
-                point.m_cdBodyA = &bodyA;
-                point.m_cdBodyB = &bodyB;
+                pointPtr->m_cdBodyA = &bodyA;
+                pointPtr->m_cdBodyB = &bodyB;
                 hkVector4 cpPos;
                 cpPos.setAddMul4(*sphere, *o, -sphere->w - o->w);
-                point.m_contact.m_position._setTransformedPos(bodyB.getTransform(), cpPos);
-                point.m_contact.m_normal._setRotatedDir(bodyB.getTransform().getRotation(), *o);
-                point.m_contact.m_normal.w = o->w;
-                ((hkCdPointCollector*)target)->addCdPoint(&point);
+                pointPtr->m_contact.m_position._setTransformedPos(bodyB.getTransform(), cpPos);
+                pointPtr->m_contact.m_normal._setRotatedDir(bodyB.getTransform().getRotation(), *o);
+                pointPtr->m_contact.m_normal.w = o->w;
+                ((hkCdPointCollector*)target)->addCdPoint(pointPtr);
             }
             sphere++;
             o++;

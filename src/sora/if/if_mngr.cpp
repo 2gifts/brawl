@@ -201,12 +201,13 @@ bool IfMngr::isLoadResourceFinished() {
 
 void IfMngr::startMelee(gmGlobalModeMelee* melee) {
     gmMeleeInitData* init = &melee->m_meleeInitData;
+    u8 gameMode = init->m_gameMode;
     unk0_0 = false;
     for (int i = 0; i < 7; i++) {
         unk68[i] = i;
     }
     int mode;
-    if (init->m_gameMode == 6 && init->m_0x1_0) {
+    if (gameMode == 6 && init->m_0x1_0) {
         mode = 2;
     } else if (init->m_0x2_7) {
         if (init->m_0x1_0) {
@@ -217,7 +218,7 @@ void IfMngr::startMelee(gmGlobalModeMelee* melee) {
     } else {
         mode = 0;
     }
-    reinterpret_cast<IfCenter*>(m_ifCenter)->startMelee(m_hudGroup, mode, static_cast<int>(init->m_0x2_1), init->m_timeLimitFrames, m_timeGroup);
+    reinterpret_cast<IfCenter*>(m_ifCenter)->startMelee(m_hudGroup, mode, static_cast<u8>(init->m_0x2_1), init->m_timeLimitFrames, m_timeGroup);
     IfPlayer::startMelee(m_hudGroup);
     if (m_ifWifiIntrMenu != NULL) {
         static_cast<IfWifiIntrMenu*>(m_ifWifiIntrMenu)->startMelee(m_hudGroup);

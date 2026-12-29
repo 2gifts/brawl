@@ -466,6 +466,7 @@ static inline int isFinite(float f) {
 // Squeezes the rhombus into the free box left by calcSpace (m_unk2FC.x .. m_unk304.x): the left and right corners go to the box
 // edges (less a margin) and the centre column to the position that keeps the original left/width proportion.
 int grCollisionTestRhombus::calcShapeMin(clRhombus2D* rhombus) {
+    float centerX, maxX, minX, ratio;
     float left = m_cornerOffsetLeft.m_x;
     float right = m_cornerOffsetRight.m_x;
     float width = right - left;
@@ -473,14 +474,14 @@ int grCollisionTestRhombus::calcShapeMin(clRhombus2D* rhombus) {
         width = 0.2f;
         left = 0.5f;
     }
-    float ratio = (float)__fabs(left) / width;
-    float minX = 0.01f + m_unk2FC.m_x;
-    float maxX = m_unk304.m_x - 0.01f;
+    ratio = (float)__fabs(left) / width;
+    minX = 0.01f + m_unk2FC.m_x;
+    maxX = m_unk304.m_x - 0.01f;
     rhombus->m_leftPos.m_x = minX;
     rhombus->m_rightPos.m_x = maxX;
     rhombus->m_aabBox.m_unk1 = minX;
     rhombus->m_aabBox.m_unk2 = rhombus->m_downPos.m_y;
-    float centerX = minX + (maxX - minX) * ratio;
+    centerX = minX + (maxX - minX) * ratio;
     rhombus->m_aabBox.m_unk3 = maxX;
     rhombus->m_aabBox.m_unk4 = rhombus->m_upPos.m_y;
     rhombus->m_centerPos.m_x = centerX;

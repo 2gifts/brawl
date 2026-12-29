@@ -463,15 +463,13 @@ extern "C" char* fn_8029E670(char* p, int offset);
 
 // Map name hkSolver__hkSolveStepJacobians: the stepper with everything inlined, for a single step (step 0).
 // TODO: clean up (draft): same body as the out-of-line stepper below.
-extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
-    hkSolverStepTemp temp;
-    hkVelocityAccumulator* a;
+static inline void hkSolveStepBody(const hkSolverInfo& info, hkSolverStepTemp& temp, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
     int delayed = 0;
-    hkJacobianElement* jac;
-    char* schema = schemas;
+    hkVelocityAccumulator* a;
     hkVelocityAccumulator* b;
-    temp.m_firstFactor = 0.0f;
-    temp.m_step = 0;
+    char* schema = schemas;
+    hkJacobianElement* jac;
+
     goto header;
     for (;;) {
         switch (HK_SCHEMA(schema)->getSchemaType()) {
@@ -524,8 +522,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         }
         case 9:
             fn_8029A6C0(info, schema, jac, a, b, sum, &delayed);
-            jac = (hkJacobianElement*)((hk2AngJacobian*)((u8*)jac + 0x60))->next(1);
             sum += 3;
+            jac = (hkJacobianElement*)((hk2AngJacobian*)((u8*)jac + 0x60))->next(1);
             {
                 int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
                 schema += 0x1C;
@@ -706,8 +704,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         case 22:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_8029673C(info, temp, base, schema, jac, sum);
-            sum += ((hkJacobianStiffSpringChainSchema*)schema)->m_numChains;
-            jac = (hkJacobianElement*)((hkJacobianStiffSpringChainSchema*)schema)->getEnd((u8*)jac);
+            sum += ((const hkJacobianStiffSpringChainSchema*)schema)->m_numChains;
+            jac = (hkJacobianElement*)((const hkJacobianStiffSpringChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
@@ -715,8 +713,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         case 23:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297758(info, temp, base, (hkJacobianBallSocketChainSchema*)schema, jac, sum);
-            sum += (((hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((hkJacobianBallSocketChainSchema*)schema)->m_numChains;
-            jac = (hkJacobianElement*)((hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
+            sum += (((const hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((const hkJacobianBallSocketChainSchema*)schema)->m_numChains;
+            jac = (hkJacobianElement*)((const hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
@@ -725,7 +723,7 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297B4C(info, temp, base, (const hkJacobianPoweredChainSchema*)schema, jac, sum);
             sum += *(int*)(schema + 8) * 6;
-            jac = (hkJacobianElement*)((hkJacobianPoweredChainSchema*)schema)->getEnd((u8*)jac);
+            jac = (hkJacobianElement*)((const hkJacobianPoweredChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
@@ -735,6 +733,13 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             return;
         }
     }
+}
+
+extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
+    hkSolverStepTemp temp;
+    temp.m_firstFactor = 0.0f;
+    temp.m_step = 0;
+    hkSolveStepBody(info, temp, schemas, base, jacobians, sum);
 }
 
 // Map name hkSolver__stepJacobian: one pass over the schema stream. Header schemas switch the body pair (storing the
@@ -1067,6 +1072,35 @@ static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
     out.w = a.w;
 }
 
+// Puts a slow rigid body to sleep once it has stayed below its thresholds for enough steps.
+static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVelocityAccumulator* acc) {
+                hkVector4 one;
+                one.setAll(info.m_one);
+                hkVector4 absLin;
+                hkVector4 absAng;
+                absLin.setAbs4(acc->m_linearVel);
+                absAng.setAbs4(acc->m_angularVel);
+                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
+                hkVector4 t;
+                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
+                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
+                if ((one.compareLessThan4(t) & 0xE) == 0) {
+                    hkVector4 rel;
+                    rel.setAll(di.m_relativeSleepVelocityThreshold);
+                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
+                        if (acc->unk4 != 0) {
+                            acc->unk4--;
+                        }
+                        acc->m_angularVel.setZero4();
+                        acc->m_linearVel.setZero4();
+                        return;
+                    }
+                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
+                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
+                }
+                acc->unk4 = di.m_stepsToDeactivate;
+}
+
 // Moves one accumulator's velocity delta into its summed velocities: the summed velocities gain the delta times the
 // integrate factor; on the last step they are damped and the delta stays in the velocities, otherwise the velocities
 // become delta + sum (+ the velocity field on the linear part).
@@ -1105,6 +1139,8 @@ static inline void hkSolver_integrateAccumulator(const hkSolverInfo& info, hkVel
 // marker (type 2): rigid bodies (type 0) first run the deactivation check of their class (the int at 0x08) and
 // integrate with the velocity field, fixed / keyframed ones (type 1) integrate without it.
 // TODO: clean up (draft).
+#pragma push
+#pragma auto_inline off
 extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int lastStep, hkVector4* damping,
                             hkVelocityAccumulator* acc) {
     for (;;) {
@@ -1115,32 +1151,7 @@ extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int l
             break;
         case 0:
             do {
-                hkVector4 one;
-                one.setAll(info.m_one);
-                hkVector4 absLin;
-                hkVector4 absAng;
-                absLin.setAbs4(acc->m_linearVel);
-                absAng.setAbs4(acc->m_angularVel);
-                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
-                hkVector4 t;
-                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
-                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
-                if ((one.compareLessThan4(t) & 0xE) == 0) {
-                    hkVector4 rel;
-                    rel.setAll(di.m_relativeSleepVelocityThreshold);
-                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
-                        if (acc->unk4 != 0) {
-                            acc->unk4--;
-                        }
-                        acc->m_angularVel.setZero4();
-                        acc->m_linearVel.setZero4();
-                        goto integrate;
-                    }
-                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
-                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
-                }
-                acc->unk4 = di.m_stepsToDeactivate;
-            integrate:
+                hkSolver_checkDeactivation(info, acc);
                 hkSolver_integrateAccumulator(info, acc, *velField, lastStep, damping);
                 acc++;
             } while (hkBool(acc->m_type == 0));
@@ -1150,6 +1161,7 @@ extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int l
         }
     }
 }
+#pragma pop
 
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
@@ -1248,7 +1260,19 @@ extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* 
                              const hkSolverInfo& info, hkReal tau, hkReal damping);
 
 // J . (vA - vB) of one linear row, the velocities taken by value.
-static inline void hkSolver_linearDot(hkVector4& out, hkVector4 la, hkVector4 aa, hkVector4 lb, hkVector4 ab,
+// A velocity row copied as two doubles (as the velocity field is in hkSolveConstraints).
+struct hkSolverVelD : public hkVector4 {
+    hkSolverVelD() {}
+    hkSolverVelD(const hkVector4& v) { copy(v); }
+    hkSolverVelD(const hkSolverVelD& v) { copy(v); }
+    void copy(const hkVector4& v) {
+        ((double*)this)[0] = ((const double*)&v)[0];
+        ((double*)this)[1] = ((const double*)&v)[1];
+    }
+};
+
+template <class Vel>
+static inline void hkSolver_linearDot(hkVector4& out, Vel la, Vel aa, Vel lb, Vel ab,
                                       const hkVector4* jac) {
     hkVector4 d;
     hkVector4 pa;
@@ -1279,6 +1303,7 @@ static inline void hkSolver_linearDotRef(hkVector4& out, const hkVector4& la, co
 // the current step's part scaled by the damping plus the summed part scaled by tau and the solver's factor.
 // HYPOTHESIS: the roles of tau / damping (they come from the chain schema).
 // TODO: clean up (draft).
+template <class Vel>
 static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                                                const hkSolverInfo& info, hkReal tau, hkReal damping) {
     hkVector4 v;
@@ -1301,7 +1326,7 @@ static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVel
     v.setAdd4(pa1, d1);
 
     hkVector4 s;
-    hkSolver_linearDot(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
+    hkSolver_linearDot<Vel>(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
     s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
     v.mul4(damping);
     hkVector4 r;
@@ -1311,7 +1336,7 @@ static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVel
 
 extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping) {
-    return hkSolver_linearDv0UserTau(jac, a, b, info, tau, damping);
+    return hkSolver_linearDv0UserTau<hkSolverVelD>(jac, a, b, info, tau, damping);
 }
 
 // The body of applyImpulse (fn_80297498) for the callers that inline it.
@@ -1364,7 +1389,7 @@ extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, vo
     for (int i = 0; i < n; i++) {
         hkVelocityAccumulator* b = (hkVelocityAccumulator*)offsets[i + 1].getAccumulator((u8*)accumulators);
         hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
-        hkReal dv = hkSolver_linearDv0UserTau(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
+        hkReal dv = hkSolver_linearDv0UserTau<hkVector4>(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
         t[i] = (dv - lu[i * 3] * t[i - 1]) / lu[i * 3 + 1];
     }
     hkReal x = 0.0f;
@@ -1753,7 +1778,7 @@ extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schemaDa
     v.setAdd4(pa1, d1);
 
     hkVector4 s;
-    hkSolver_linearDot(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
+    hkSolver_linearDot<hkSolverVelD>(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
     s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
     v.mul4(damping);
     hkVector4 r;

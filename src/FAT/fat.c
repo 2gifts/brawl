@@ -9104,13 +9104,17 @@ s32 VFiPFVOL_DoMountVolume(PF_VOLUME* p_vol) {
     return err;
 }
 
+#pragma push
+#pragma opt_propagation off
 s32 fn_803B1E20(PF_STR* p_path) {
-    PF_VOLUME* p_vol;
+    PF_FILE* p_file;
     s32 err;
+    PF_VOLUME* p_vol;
     if (p_path == NULL) {
         lbl_8053B248.last_error = 10;
         return 10;
     }
+    p_file = NULL;
     if (VFiPFSTR_StrNCmp(p_path, lbl_8059FE30, 1, 0, 1) == 0) {
         lbl_8053B248.last_error = 10;
         return 10;
@@ -9126,7 +9130,7 @@ s32 fn_803B1E20(PF_STR* p_path) {
         p_vol->last_error = err;
         return err;
     }
-    p_vol->cache.signature = NULL;
+    p_vol->cache.signature = p_file;
     err = fn_803B0920(p_vol, p_path, 0, 0);
     if (err != 0) {
         lbl_8053B248.last_error = err;
@@ -9147,6 +9151,7 @@ s32 fn_803B1E20(PF_STR* p_path) {
     p_vol->cache.signature = NULL;
     return err;
 }
+#pragma pop
 
 void VFiPFPATH_getLongNameformShortName(s8* short_name, s8* long_name, u8 flag) {
     s32 i;

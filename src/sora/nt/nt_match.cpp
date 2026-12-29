@@ -2290,6 +2290,11 @@ static inline bool isCloseMatchingNotified(muWifiInterfaceTask* task) {
 
 // HYPOTHESIS: takes the error that DWC reports: some are only cleared, the light ones cancel the matching and the
 // others end the session.
+// BYTES: the type is taken by reference here; it keeps the value from being held in a register, and the original reads it again.
+static inline bool isLightError(const s32& errorType) {
+    return errorType == 1;
+}
+
 static inline void checkDWCError(char* base) {
     s32 errorType;
     s32 errorCode;
@@ -2299,8 +2304,7 @@ static inline void checkDWCError(char* base) {
         DWC_ClearError();
         return;
     }
-    switch (errorType) {
-    case 1:
+    if (isLightError(errorType)) {
         switch (error) {
         case 11:
         case 13:
@@ -2310,7 +2314,6 @@ static inline void checkDWCError(char* base) {
             requestShutdown(g_muWifiInterfaceTask);
             return;
         }
-        break;
     }
     lbl_805A03EC = error;
     lbl_805A03E8 = 7;

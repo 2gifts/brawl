@@ -2347,16 +2347,41 @@ void NtShared::create(s32 size) {
     netReport(lbl_8045E044, total);
 }
 
+// The request node of a sequence that can still take data (command 3 or 4), or NULL.
+static inline NtShared::SyncRequestNode* findRequest(u16 sequence) {
+    NtShared::SyncRequestNode* node = lbl_805A0390->m_tail;
+    while (node != NULL) {
+        if (node->m_sequence == sequence) {
+            if ((u32)(node->m_command - 3) > 1) {
+                break;
+            }
+            return node;
+        }
+        node = node->m_previous;
+    }
+    return NULL;
+}
+
 // Stores the data packet of a console: its acknowledged sequence, the round-trip time of the echoed tick and, for every
 // sequence in the packet that has not arrived yet, the status bytes and the input data.
 int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
+    s32 dataSize;
+    NtShared::SyncPeer* peer;
+    u16 acknowledged;
+    u32 tick;
+    NtShared::SyncInfo* player;
+    NtShared::SyncRequestNode* node;
+    u16 sequence;
+    u8* data;
+    int count;
+    s32 stride;
     if (lbl_805A0390->m_status == 4) {
         lbl_805A0390->m_status = 5;
         return size;
     }
-    u16 acknowledged = buffer[9] + (buffer[8] << 8);
+    acknowledged = buffer[9] + (buffer[8] << 8);
     lbl_805A0390->m_peers[aid].m_unk1C = acknowledged;
-    SyncRequestNode* node = lbl_805A0390->m_tail;
+    node = lbl_805A0390->m_tail;
     while (node != NULL) {
         if ((s16)(acknowledged - node->m_sequence) < 0) {
             break;
@@ -2364,9 +2389,9 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
         node->m_players[aid].m_priority = 1;
         node = node->m_previous;
     }
-    u32 tick = buffer[7] + (buffer[6] << 8) + ((buffer[4] << 24) + (buffer[5] << 16));
+    tick = buffer[7] + (buffer[6] << 8) + ((buffer[4] << 24) + (buffer[5] << 16));
     if (tick != 0) {
-        SyncPeer* peer = &lbl_805A0390->m_peers[aid];
+        peer = &lbl_805A0390->m_peers[aid];
         peer->m_roundTripTime = OSGetTick() - tick;
         if (0.0f == peer->m_unkC) {
             peer->m_unkC = peer->m_roundTripTime;
@@ -2374,27 +2399,15 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
             peer->m_unkC = 0.9916667f * peer->m_unkC + 0.008333334f * peer->m_roundTripTime;
         }
     }
-    u16 sequence = buffer[11] + (buffer[10] << 8);
-    s32 dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2 + 1];
-    s32 stride = dataSize + 3;
-    u8* data = buffer + 13;
-    int count = buffer[12];
+    count = buffer[12];
+    sequence = buffer[11] + (buffer[10] << 8);
+    data = buffer + 13;
+    dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2 + 1];
+    stride = dataSize + 3;
     for (; count > 0; count--) {
-        SyncRequestNode* node = lbl_805A0390->m_tail;
-        while (node != NULL) {
-            if (node->m_sequence == sequence) {
-                if ((u32)(node->m_command - 3) > 1) {
-                    goto invalid;
-                }
-                goto found;
-            }
-            node = node->m_previous;
-        }
-    invalid:
-        node = NULL;
-    found:
+        SyncRequestNode* node = findRequest(sequence);
         if (node != NULL) {
-            SyncInfo* player = &node->m_players[aid];
+            player = &node->m_players[aid];
             if (player->m_mask == 0) {
                 player->m_mask = 1;
                 player->m_unkC = lbl_805A0390->m_unk194;

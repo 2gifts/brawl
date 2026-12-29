@@ -4,6 +4,7 @@
 #define MT_VEC2F_IMPLICIT_ASSIGN
 #define SO_ANIM_CMD_ARG_LIST_FLOAT
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
 #include <so/ground/so_ground_module_impl.h>
 #include <gr/collision/gr_collision.h>
 #include <so/so_heap_module.h>
@@ -202,8 +203,8 @@ void soGroundModuleImpl::clean() {
 }
 
 void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Heaps::HeapType heap, u8 flag0, u8 flag1, u8 flag2) {
-    if (m_collision == NULL) {
-        if (m_collData != NULL) return;
+    if (m_collision != NULL || m_collData != NULL) return;
+    {
         {
             void* bin = m_moduleAccesser->getResourceModule().getBinFile(resourceId, fileIndex, -1);
             grCollData* file = static_cast<grCollData*>(bin);
@@ -229,7 +230,7 @@ void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Hea
                         m_56_2 = flag2 & 1;
                         m_collisionOn = true;
                         u32 jointCount = m_collision->m_jointLen;
-                        if (jointCount != 0) {
+                        if (m_collision->m_jointLen != 0) {
                             soModelModule& model = m_moduleAccesser->getModelModule();
                             m_matrixData = new (heap) u8[jointCount * sizeof(Matrix)];
                             for (u32 i = 0; i < jointCount; i++) {
@@ -1321,12 +1322,16 @@ float soGroundModuleImpl::getDownFriction(u32 index) {
     return friction;
 }
 
+#pragma push
+#pragma opt_propagation off
 bool soGroundModuleImpl::rayCheckTarget(StageObject* stageObject, bool p1) {
     Vec3f from(getCenterPos(0), 0.0f);
     Vec3f to(soExternalValueAccesser::getGroundModule(stageObject)->getCenterPos(0), 0.0f);
+    soModuleAccesser* acc = m_moduleAccesser;
     Vec3f dir = to - from;
-    return soGroundUtil::rayCheck(m_moduleAccesser, &from, &dir, p1);
+    return soGroundUtil::rayCheck(acc, &from, &dir, p1);
 }
+#pragma pop
 
 bool soGroundModuleImpl::rayCheck(Vec3f* p0, Vec3f* p1, bool p2) { return soGroundUtil::rayCheck(m_moduleAccesser, p0, p1, p2); }
 
@@ -1517,7 +1522,8 @@ float soGroundModuleImpl::getDistanceFromUnderGrCol(float distance, Vec3f* pos, 
     Vec3f direction(0.0f, -magnitudeY, 0.0f);
     Vec3f hit, normal;
     if (!stRayCheck__FP5Vec3fP5Vec3fP5Vec3fP5Vec3fbP11grCollisionbUc(pos, &direction, &hit, &normal, through, NULL, false, 1)) return -1.0f;
-    Vec3f delta = *pos - hit;
+    Vec3f delta;
+    Vec3fSubOperator(&delta, pos, &hit);
     float squared = delta.m_z * delta.m_z + (delta.m_x * delta.m_x + delta.m_y * delta.m_y);
     float magnitude = __fabs(squared);
     if (magnitude <= 1.17549435e-38f) return 0.0f;

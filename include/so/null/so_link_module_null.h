@@ -81,7 +81,7 @@ public:
     virtual float getParentWeaponGlowEff(u32 index) const { return 0.0f; }
     virtual float getParentWeaponGlowDamageMin(u32 index) const { return 0.0f; }
     virtual float getParentWeaponGlowDamageMax(u32 index) const { return 0.0f; }
-    virtual u8 getParentAttachItemVisibility(u32 index) const { return 0; }
+    virtual bool getParentAttachItemVisibility(u32 index) const { return 0; }
     virtual bool correctParent2ndBoth(u32 index, Vec3f*, float) const { return false; }
     virtual void setParentHitStopFrame(u32, u32, bool) { }
     virtual void setParentAttackerInfo(u32 index, StageObject*) { }

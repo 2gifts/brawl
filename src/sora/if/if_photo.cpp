@@ -1,10 +1,11 @@
 #include <snd/snd_system.h>
 #include <revolution/OS/OSError.h>
 #include <cm/cm_camera_controller.h>
+// BYTES: this declaration order places the IfPhoto vtable between the two controller type names.
+#include <if/if_photo.h>
 #include <cm/cm_controller_photo.h>
 #include <gf/gf_pad_system.h>
 #include <gf/gf_task_scheduler.h>
-#include <if/if_photo.h>
 #include <if/if_snap_save.h>
 #include <memory.h>
 #include <mu/mu_adv_name.h>
@@ -12,27 +13,12 @@
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <types.h>
+#include <gm/gm_global.h>
+#include <stdio.h>
+#include <stddef.h>
 
-// HYPOTHESIS: each photo state has initialization and update callbacks.
-extern const struct {
-    void (*unk0)(IfPhoto* photo);
-    s32 (*unk4)(IfPhoto* photo);
-} lbl_80408C08[4];
-
-void IfPhoto::main() {
-    s32 previousStep = m_step;
-    if (lbl_80408C08[previousStep].unk4 != NULL) {
-        m_step = lbl_80408C08[previousStep].unk4(this);
-    }
-    if (m_step != previousStep) {
-        if (lbl_80408C08[m_step].unk0 != NULL) {
-            lbl_80408C08[m_step].unk0(this);
-        }
-    }
-}
-
-// IfSnapSaveTask::getState (map name; still unnamed in if_snap_save.cpp)
-extern "C" s32 fn_800F2894(IfSnapSaveTask* task);
+// Message::halfToFull(dst, src); the header of Message does not declare it.
+extern "C" int halfToFull__7MessageFPcPCc(char* dst, const char* src);
 
 // The models of the photo mode: the window, the help of the photo and the help of the reset for each kind of controller.
 static const muAdvNameModel s_windowModels[1] = {
@@ -52,6 +38,82 @@ static const muAdvNameModel s_resetHelpModels[5] = {
     { "InfReset0013_TopN", 9, 9, 0xC0 },
     { "InfReset0019_TopN", 10, 10, 0xC0 },
 };
+
+// The two columns are the snapshot and help buttons for each controller type.
+static const u32 s_photoButtons[4][2] = {
+    { 0x10, 0x200 },
+    { 0xC000, 0x200 },
+    { 0x200000, 0x40 },
+    { 0x200000, 0x400 },
+};
+
+struct PhotoStep {
+    void (*m_init)(IfPhoto* photo);
+    s32 (*m_main)(IfPhoto* photo);
+};
+static const PhotoStep s_photoSteps[4] = {
+    { IfPhoto::photoStepNoneInit, NULL },
+    { IfPhoto::photoStepCameraMoveInit, IfPhoto::photoStepCameraMoveMain },
+    { IfPhoto::photoStepSnapSaveInit, IfPhoto::photoStepSnapSaveMain },
+    { NULL, NULL },
+};
+
+static const u32 s_resetButtons[4] = { 0x1160, 0x1160, 0x1340, 0x11210 };
+static const u32 s_retryButtons[4] = { 0x10, 0xC000, 0x200000, 0x100 };
+
+IfPhoto::IfPhoto() {
+    init();
+}
+
+void IfPhoto::init() {
+    m_scnGroup = NULL;
+    for (int i = 0; i < 11; i++) {
+        m_objects[i] = NULL;
+    }
+    m_msg = NULL;
+    m_step = 0;
+    m_media[0].m_status = 0;
+    m_media[0].m_free = 0;
+    m_media[1].m_status = 0;
+    m_media[1].m_free = 0;
+    m_padNo = 0;
+    m_playerNo = 0;
+    m_cameraInput = 2;
+    m_resFile = nw4r::g3d::ResFile();
+    m_msgData = NULL;
+    m_snapSaveTask = NULL;
+    m_state = 0;
+    m_inputWait = 0;
+    m_isHelpShown = true;
+    m_resFile2 = nw4r::g3d::ResFile();
+    m_helpFlags = 0;
+}
+
+IfPhoto::~IfPhoto() {
+    if (m_snapSaveTask != NULL) {
+        m_snapSaveTask->exit();
+        m_snapSaveTask = NULL;
+    }
+    m_msg->detachMuObject(m_objects[0]);
+
+    // BYTES: the loop advances the base of the object by one pointer at a time.
+    // Starting at m_objects instead changes the displacement of both accesses.
+    int i = 0;
+    u8* base = reinterpret_cast<u8*>(this);
+    do {
+        MuObject*& object = *reinterpret_cast<MuObject**>(base + offsetof(IfPhoto, m_objects));
+        if (object != NULL) {
+            delete object;
+            object = NULL;
+        }
+        ++i;
+        base += sizeof(MuObject*);
+    } while (i < 11);
+    if (m_msg != NULL) {
+        delete m_msg;
+        m_msg = NULL;
+    }
+}
 
 void IfPhoto::createModel(nw4r::g3d::ResFile* modelFile, nw4r::g3d::ResFile* resFile,
                           void* msgData, nw4r::g3d::ResFile* resFile2, u32 helpFlags) {
@@ -123,34 +185,6 @@ void IfPhoto::initMsg() {
     }
 }
 
-IfPhoto::IfPhoto() {
-    init();
-}
-
-void IfPhoto::init() {
-    m_scnGroup = NULL;
-    for (int i = 0; i < 11; i++) {
-        m_objects[i] = NULL;
-    }
-    m_msg = NULL;
-    m_step = 0;
-    m_media[0].m_status = 0;
-    m_media[0].m_free = 0;
-    m_media[1].m_status = 0;
-    m_media[1].m_free = 0;
-    m_padNo = 0;
-    m_playerNo = 0;
-    m_cameraInput = 2;
-    m_resFile = nw4r::g3d::ResFile();
-    m_msgData = NULL;
-    m_snapSaveTask = NULL;
-    m_state = 0;
-    m_inputWait = 0;
-    m_isHelpShown = true;
-    m_resFile2 = nw4r::g3d::ResFile();
-    m_helpFlags = 0;
-}
-
 void IfPhoto::startMelee(nw4r::g3d::ScnGroup* scnGroup) {
     m_scnGroup = scnGroup;
 }
@@ -159,17 +193,52 @@ CameraController* IfPhoto::getCameraController() {
     return static_cast<CameraController*>(gfTaskScheduler::getInstance()->getTask("Camera"));
 }
 
+extern "C" void fn_800A8DA8(cmPhotoController*, s32);
+
+// HYPOTHESIS: enter the pause camera, saving the current input for exitPause.
+extern "C" void fn_800F00D4(void* self, int padNo, int playerNo, int lockNo, bool seamless) {
+    CameraController* camera = IfPhoto::getCameraController();
+    IfPhoto* photo = static_cast<IfPhoto*>(self);
+    photo->m_state = 1;
+    photo->m_cameraInput = camera->m_currentControllerKind;
+    photo->m_isHelpShown = true;
+    cmPhotoController* controller = dynamic_cast<cmPhotoController*>(camera->getCameraController(CameraController::Photo));
+    if (controller->unk60 <= 0) {
+        camera->changeInput(CameraController::Photo);
+        controller->setSeamless(seamless);
+        fn_800A8DA8(controller, 0);
+        if (lockNo >= 0) {
+            controller->unk28_0.unk18 = lockNo;
+            controller->initCameraParam(lockNo);
+        }
+    }
+    photo->m_padNo = padNo;
+    photo->m_playerNo = playerNo;
+    IfPhoto::photoStepCameraMoveInit(photo);
+    photo->m_step = 1;
+}
+
+extern "C" CameraController::Kind fn_800F01B8(CameraController* camera) {
+    return camera->m_currentControllerKind;
+}
+
+void IfPhoto::exitPause() {
+    if (m_snapSaveTask) {
+        m_snapSaveTask->exit();
+        m_snapSaveTask = NULL;
+    }
+    CameraController* camera = getCameraController();
+    cmPhotoController* photo = dynamic_cast<cmPhotoController*>(camera->getCameraController(CameraController::Photo));
+    if (photo->unk60 <= 0) {
+        camera->changeInput(static_cast<CameraController::Kind>(m_cameraInput));
+    }
+}
+
 gfPadStatus IfPhoto::getPadStatus() {
     gfPadStatus status;
     g_gfPadSystem->getSysPadStatus(m_padNo, &status);
     return status;
 }
-
-// HYPOTHESIS: the buttons (gfPadButtons bits) of the two snap triggers per controller kind (the last kind has none).
-extern const u32 lbl_80408BE8[4][2];
-// The buttons that must be held together for the reset and for the retry request, per controller kind.
-extern const u32 lbl_80408C28[4];
-extern const u32 lbl_80408C38[4];
 
 // BYTES: the state of a pad as it is copied by value: the integers and the bytes word by word and byte by byte and the
 // three stick vectors as floats (the lfs/stfs pairs of the original).
@@ -207,11 +276,6 @@ static inline int getControllerType(const IfPhoto* photo) {
     return pad.m_controllerType;
 }
 
-static inline bool isPushed(const IfPhoto* photo, u32 mask) {
-    IfPhotoPad pad(*(IfPhotoPad*)&readPad(photo));
-    return (pad.m_pressed & mask) != 0;
-}
-
 static inline int getTriggerControllerType(const IfPhoto* photo) {
     gfPadStatus status;
     g_gfPadSystem->getSysPadStatus(photo->m_padNo, &status);
@@ -226,7 +290,7 @@ bool IfPhoto::isTriggerPushed(int trigger) {
     if (type == 4) {
         mask = 0;
     } else {
-        mask = lbl_80408BE8[type][trigger];
+        mask = s_photoButtons[type][trigger];
     }
     if (mask == 0) {
         return false;
@@ -234,6 +298,52 @@ bool IfPhoto::isTriggerPushed(int trigger) {
     IfPhotoPad pad(*(IfPhotoPad*)&readPad(this));
     return (pad.m_pressed & mask) != 0;
 }
+
+// The help model for each kind of controller.
+static const u8 s_photoHelpObjects[4] = { 1, 2, 4, 3 };
+static const u8 s_resetHelpObjects[4] = { 6, 7, 9, 8 };
+
+// BYTES: the camera step inlines the complete help display routine during initialization.
+#pragma push
+#pragma inline_max_auto_size(1000)
+void IfPhoto::dispHelp(bool isShown) {
+    nw4r::g3d::ScnGroup* group = m_scnGroup;
+    while (group->sceneItemsCount != 0) {
+        if (group->sceneItemsCount != 0) {
+            group->Remove((u32)(group->sceneItemsCount - 1));
+        }
+    }
+    if (isShown) {
+        m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_objects[0]->m_sceneModel);
+        if ((m_helpFlags & 1) || (m_helpFlags & 2)) {
+            gfPadStatus raw;
+            g_gfPadSystem->getSysPadStatus(m_padNo, &raw);
+            gfPadStatus copy = raw;
+            IfPhotoPad pad(*(IfPhotoPad*)&copy);
+            int index;
+            if (pad.m_controllerType >= 0 && pad.m_controllerType < 4) {
+                index = s_photoHelpObjects[pad.m_controllerType];
+            } else {
+                index = 5;
+            }
+            m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_objects[index]->m_sceneModel);
+        }
+        if (m_helpFlags & 4) {
+            gfPadStatus raw;
+            g_gfPadSystem->getSysPadStatus(m_padNo, &raw);
+            gfPadStatus copy = raw;
+            IfPhotoPad pad(*(IfPhotoPad*)&copy);
+            int index;
+            if (pad.m_controllerType >= 0 && pad.m_controllerType < 4) {
+                index = s_resetHelpObjects[pad.m_controllerType];
+            } else {
+                index = 10;
+            }
+            m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_objects[index]->m_sceneModel);
+        }
+    }
+}
+#pragma pop
 
 void IfPhoto::removeAllObj() {
     nw4r::g3d::ScnGroup* group = m_scnGroup;
@@ -257,64 +367,6 @@ bool IfPhoto::haveResetHelp() {
     return (m_helpFlags >> 2) & 1;
 }
 
-bool IfPhoto::getSaveEnable(IfSnapSaveMedia* media, u32 size) {
-    bool enable = false;
-    if (media->m_status == 0 && media->m_free >= size) {
-        enable = true;
-    }
-    return enable;
-}
-
-bool IfPhoto::checkReset() {
-    IfPhotoPad pad(*(IfPhotoPad*)&readPad(this));
-    int type = getControllerType(this);
-    if (type == 4) {
-        return false;
-    }
-    u32 mask = lbl_80408C28[type];
-    return (pad.m_held & mask) == mask;
-}
-
-bool IfPhoto::checkRetry() {
-    IfPhotoPad pad(*(IfPhotoPad*)&readPad(this));
-    int type = getControllerType(this);
-    if (type == 4) {
-        return false;
-    }
-    u32 mask = lbl_80408C38[type];
-    return (mask & pad.m_held) != 0;
-}
-
-void IfPhoto::photoStepSnapSaveInit() {
-    m_snapSaveTask = IfSnapSaveTask::create(&m_resFile, &m_resFile2, m_msgData, m_scnGroup, 0xC4,
-            Heaps::MenuInstance, Heaps::MenuInstance, Heaps::Network);
-}
-
-s32 IfPhoto::photoStepSnapSaveMain() {
-    if (fn_800F2894(m_snapSaveTask) != 0) {
-        m_snapSaveTask->exit();
-        m_snapSaveTask = NULL;
-        return 1;
-    }
-    return m_step;
-}
-
-void IfPhoto::exitPause() {
-    if (m_snapSaveTask) {
-        m_snapSaveTask->exit();
-        m_snapSaveTask = NULL;
-    }
-    CameraController* camera = getCameraController();
-    cmPhotoController* photo = dynamic_cast<cmPhotoController*>(camera->getCameraController(CameraController::Photo));
-    if (photo->unk60 <= 0) {
-        camera->changeInput(static_cast<CameraController::Kind>(m_cameraInput));
-    }
-}
-
-void cmPhotoController::clearControl() {
-    memset(unk14, 0, sizeof(unk14));
-}
-
 void IfPhoto::getMediaState(IfSnapSaveMedia* media, int kind) {
     // HYPOTHESIS: the nonzero media kind leaves the free-size value unset.
     int status;
@@ -335,368 +387,48 @@ void IfPhoto::getMediaState(IfSnapSaveMedia* media, int kind) {
     media->m_free = size;
 }
 
-// TODO: clean up, give variables real names
-extern "C" void fn_800F1010(void) {}
-
-extern "C" u32 fn_800F01B8(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x40);
-}
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" u32 fn_800F1750(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x48);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800F1774 {
-// fn_800F1774: returns the global sound system pointer/handle (sda21-relative load).
-
-extern "C" int g_sndSystem;
-
-// TODO: clean up, give variables real names
-extern "C" int fn_800F1774(void) {
-    return g_sndSystem;
-}
-}
-
-namespace jj_800F1758 {
-// TODO: clean up, give variables real names
-extern "C" int fn_800F1758(const unsigned int *p)
-{
-    return (p[3] >> 12) & 1;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800EFC8C {
-extern "C" {
-
-void exit__6gfTaskFv(void*);
-void detachMuObject__5MuMsgFP8MuObject(void*, void*);
-void __dt__5MuMsgFv(void*, int);
-void __dl__FPv(void*);
-extern "C" char lbl_8045B824[];
-
-struct Part {
-    char padding[0x5C];
-    virtual void method(int);
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void* fn_800EFC8C(void* arg0, int arg1) {
-    if (arg0 != 0) {
-        char* base = (char*)arg0;
-        void* task = *(void**)(base + 0x5C);
-        *(char**)(base + 0x74) = lbl_8045B824;
-        if (task != 0) {
-            exit__6gfTaskFv(task);
-            *(void**)(base + 0x5C) = 0;
-        }
-        detachMuObject__5MuMsgFP8MuObject(*(void**)(base + 0x30), *(void**)(base + 0x4));
-        int i = 0;
-        Part** cur = (Part**)arg0;
-        do {
-            Part* p = cur[1];
-            if (p != 0) {
-                if (p != 0) {
-                    p->method(1);
-                }
-                cur[1] = 0;
-            }
-            i++;
-            cur++;
-        } while (i < 11);
-        if (*(void**)(base + 0x30) != 0) {
-            __dt__5MuMsgFv(*(void**)(base + 0x30), 1);
-            *(void**)(base + 0x30) = 0;
-        }
-        if (arg1 > 0) {
-            __dl__FPv(arg0);
-        }
+bool IfPhoto::getSaveEnable(IfSnapSaveMedia* media, u32 size) {
+    bool enable = false;
+    if (media->m_status == 0 && media->m_free >= size) {
+        enable = true;
     }
-    return arg0;
+    return enable;
 }
 
-}
-}
-
-namespace jj_800F00D4 {
-extern "C" {
-void* getInstance__15gfTaskSchedulerFv();
-void* getTask__15gfTaskSchedulerFPCc(void*, const char*);
-void* getCameraController__16CameraControllerFQ216CameraController4Kind(void*, int);
-void changeInput__16CameraControllerFQ216CameraController4Kind(void*, int);
-void* __dynamic_cast(void*, long, const void*, const void*, long);
-void setSeamless__17cmPhotoControllerFb(void*, s32);
-void fn_800A8DA8(void*, s32);
-extern "C" char lbl_8059E3A0;
-extern "C" char __RTTI__17cmPhotoController;
-extern "C" char __RTTI__18gfCameraController;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800F00D4(void* arg0, s8 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    char* self = (char*)arg0;
-    char* task = (char*)getTask__15gfTaskSchedulerFPCc(getInstance__15gfTaskSchedulerFv(), &lbl_8059E3A0);
-    *(s32*)(self + 0x70) = 1;
-    *(s32*)(self + 0x50) = *(s32*)(task + 0x40);
-    *(s8*)(self + 0x64) = 1;
-    cmPhotoController* cam = static_cast<cmPhotoController*>(__dynamic_cast(
-        getCameraController__16CameraControllerFQ216CameraController4Kind(task, 7), 4, &__RTTI__17cmPhotoController,
-        &__RTTI__18gfCameraController, 0));
-    if (cam->unk60 <= 0) {
-        changeInput__16CameraControllerFQ216CameraController4Kind(task, 7);
-        setSeamless__17cmPhotoControllerFb(cam, arg4);
-        fn_800A8DA8(cam, 0);
-        if (arg3 >= 0) {
-            cam->unk28_0.unk18 = arg3;
-            cam->initCameraParam(arg3);
-        }
+bool IfPhoto::checkReset() {
+    IfPhotoPad pad(*(IfPhotoPad*)&readPad(this));
+    int type = getControllerType(this);
+    if (type == 4) {
+        return false;
     }
-    *(s8*)(self + 0x48) = arg1;
-    *(s32*)(self + 0x4C) = arg2;
-    IfPhoto::photoStepCameraMoveInit((IfPhoto*)arg0);
-    *(s32*)(self + 0x34) = 1;
-}
-}
+    u32 mask = s_resetButtons[type];
+    return (pad.m_held & mask) == mask;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800F14C0 {
-
-struct Raw { unsigned int w[16]; };
-struct Self {
-    char pad0[0x34];
-    int result;
-    int a[2];
-    int b[2];
-    char pad48[0x18];
-    int delay;
-    bool toggle;
-    char pad65[0xb];
-    int state;
-};
-extern "C" {
-void* getCameraController__7IfPhotoFv();
-void getPadStatus__7IfPhotoFv(Raw*, void*);
-void getMediaState__7IfPhotoFP15IfSnapSaveMediai(void*, int*, int);
-int haveSnapHelp__7IfPhotoFv(void*);
-int fn_800F01B8(void*);
-void* fn_800F1750(void*);
-void* __dynamic_cast(void*, int, void*, void*, int);
-void updateControl__17cmPhotoControllerFPC11gfPadStatusb(void*, Raw*, int);
-int haveResetHelp__7IfPhotoFv(void*);
-int haveRetryHelp__7IfPhotoFv(void*);
-int fn_800F1758(Raw*);
-void fn_800F05CC(void*, bool);
-int getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(void*, int*, int);
-void clearControl__17cmPhotoControllerFv(void*);
-sndSystem* fn_800F1774();
-void removeAllObj__7IfPhotoFv(void*);
-extern "C" char __RTTI__17cmPhotoController, __RTTI__18gfCameraController;
-extern "C" char lbl_8045B7E8[];
-}
-// TODO: clean up, give variables real names
-inline Raw getPad(Self* self) {
-    Raw r;
-    getPadStatus__7IfPhotoFv(&r, self);
-    return r;
-}
-// TODO: clean up, give variables real names
-extern "C" int fn_800F14C0(Self* self) {
-    void* obj = getCameraController__7IfPhotoFv();
-    void* camera = 0;
-    Raw pad = getPad(self);
-    getMediaState__7IfPhotoFP15IfSnapSaveMediai(self, self->b, 1);
-    if (haveSnapHelp__7IfPhotoFv(self) && fn_800F01B8(obj) == 7) {
-        camera = __dynamic_cast(fn_800F1750(obj), 4, &__RTTI__17cmPhotoController, &__RTTI__18gfCameraController, 0);
-        updateControl__17cmPhotoControllerFPC11gfPadStatusb(camera, &pad, 0);
+bool IfPhoto::checkRetry() {
+    IfPhotoPad pad(*(IfPhotoPad*)&readPad(this));
+    int type = getControllerType(this);
+    if (type == 4) {
+        return false;
     }
-    if (--self->delay < 0) {
-        if (haveResetHelp__7IfPhotoFv(self) && reinterpret_cast<IfPhoto*>(self)->checkReset()) {
-            self->state = 3;
-            return self->result;
-        }
-        if (haveRetryHelp__7IfPhotoFv(self) && reinterpret_cast<IfPhoto*>(self)->checkRetry()) {
-            self->state = 4;
-            return self->result;
-        }
-        if (fn_800F1758(&pad)) {
-            self->state = 2;
-            return self->result;
-        }
-        if (haveSnapHelp__7IfPhotoFv(self)) {
-            if (reinterpret_cast<IfPhoto*>(self)->isTriggerPushed(1)) {
-                self->toggle = !self->toggle;
-                fn_800F05CC(self, self->toggle);
-            }
-            if ((getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(self, self->a, 1) || getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(self, self->b, 1)) && reinterpret_cast<IfPhoto*>(self)->isTriggerPushed(0)) {
-                if (camera) clearControl__17cmPhotoControllerFv(camera);
-                fn_800F1774()->playSE((SndID)4, -1, 0, 0, -1);
-                OSReport(lbl_8045B7E8);
-                removeAllObj__7IfPhotoFv(self);
-                return 2;
-            }
-        }
-    }
-    fn_800F05CC(self, self->toggle);
-    return self->result;
-}
+    u32 mask = s_retryButtons[type];
+    return (mask & pad.m_held) != 0;
 }
 
-namespace jj_800F05CC {
-
-
-extern "C" unsigned char lbl_805A25AC[4];
-extern "C" unsigned char lbl_805A25B0[4];
-
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11(int, void*);
-    virtual void slot12(int);
-
-    char pad[0xe0];
-    int count;
-};
-
-struct Item {
-    char pad[0x10];
-    void* value;
-};
-
-struct Self {
-    Object_vptr_0* object;
-    Item* items[11];
-    char pad[0x18];
-    unsigned char port;
-    char pad2[0x23];
-    int flags;
-};
-
-struct Vec2 {
-    float x, y;
-
-    Vec2() {}
-    Vec2(const Vec2& other) {
-        x = other.x;
-        y = other.y;
+void IfPhoto::main() {
+    s32 previousStep = m_step;
+    if (s_photoSteps[previousStep].m_main != NULL) {
+        m_step = s_photoSteps[previousStep].m_main(this);
     }
-};
-
-struct PadCopy {
-    int words[6];
-    Vec2 vectors[3];
-    unsigned char b0, b1, b2, b3, b4, b5, b6, b7, b8;
-    int last;
-};
-
-static inline gfPadStatus getSysPad(int port) {
-    gfPadStatus status;
-    g_gfPadSystem->getSysPadStatus(port, &status);
-    return status;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_800F05CC(Self* self, int arg) {
-    Object_vptr_0* object = self->object;
-    while (object->count != 0) {
-        if (object->count != 0)
-            object->slot12(object->count - 1);
-    }
-
-    if (arg) {
-        self->object->slot11(self->object->count, self->items[0]->value);
-
-        if ((self->flags & 1) || (self->flags & 2)) {
-            gfPadStatus raw;
-            g_gfPadSystem->getSysPadStatus(self->port, &raw);
-            gfPadStatus copy = raw;
-            PadCopy status(*(PadCopy*)&copy);
-            int index;
-            if (status.last >= 0 && status.last < 4)
-                index = lbl_805A25AC[status.last];
-            else
-                index = 5;
-            self->object->slot11(self->object->count, self->items[index]->value);
-        }
-
-        if (self->flags & 4) {
-            gfPadStatus raw;
-            g_gfPadSystem->getSysPadStatus(self->port, &raw);
-            gfPadStatus copy = raw;
-            PadCopy status(*(PadCopy*)&copy);
-            int index;
-            if (status.last >= 0 && status.last < 4)
-                index = lbl_805A25B0[status.last];
-            else
-                index = 10;
-            self->object->slot11(self->object->count, self->items[index]->value);
-        }
-    }
-}
-}
-
-#include <gm/gm_global.h>
-#include <stdio.h>
-
-// Message::halfToFull(dst, src); the header of Message does not declare it.
-extern "C" int halfToFull__7MessageFPcPCc(char* dst, const char* src);
-
-// The help model for each kind of controller.
-static const u8 s_photoHelpObjects[4] = { 1, 2, 3, 4 };
-static const u8 s_resetHelpObjects[4] = { 6, 7, 9, 8 };
-
-// HYPOTHESIS: an inline copy of dispHelp (fn_800F05CC); puts the window and the help of the controller on the screen.
-static inline void showHelp(IfPhoto* photo, bool isShown) {
-    nw4r::g3d::ScnGroup* group = photo->m_scnGroup;
-    while (group->sceneItemsCount != 0) {
-        if (group->sceneItemsCount != 0) {
-            group->Remove((u32)(group->sceneItemsCount - 1));
-        }
-    }
-    if (isShown) {
-        photo->m_scnGroup->Insert(photo->m_scnGroup->sceneItemsCount, photo->m_objects[0]->m_sceneModel);
-        if ((photo->m_helpFlags & 1) || (photo->m_helpFlags & 2)) {
-            gfPadStatus raw;
-            g_gfPadSystem->getSysPadStatus(photo->m_padNo, &raw);
-            gfPadStatus copy = raw;
-            jj_800F05CC::PadCopy pad(*(jj_800F05CC::PadCopy*)&copy);
-            int index;
-            if (pad.last >= 0 && pad.last < 4) {
-                index = s_photoHelpObjects[pad.last];
-            } else {
-                index = 5;
-            }
-            photo->m_scnGroup->Insert(photo->m_scnGroup->sceneItemsCount, photo->m_objects[index]->m_sceneModel);
-        }
-        if (photo->m_helpFlags & 4) {
-            gfPadStatus raw;
-            g_gfPadSystem->getSysPadStatus(photo->m_padNo, &raw);
-            gfPadStatus copy = raw;
-            jj_800F05CC::PadCopy pad(*(jj_800F05CC::PadCopy*)&copy);
-            int index;
-            if (pad.last >= 0 && pad.last < 4) {
-                index = s_resetHelpObjects[pad.last];
-            } else {
-                index = 10;
-            }
-            photo->m_scnGroup->Insert(photo->m_scnGroup->sceneItemsCount, photo->m_objects[index]->m_sceneModel);
+    if (m_step != previousStep) {
+        if (s_photoSteps[m_step].m_init != NULL) {
+            s_photoSteps[m_step].m_init(this);
         }
     }
 }
 
-// The message below has the name of the function.
-// Writes who paused into the window and shows if a photo can be saved.
+void IfPhoto::photoStepNoneInit(IfPhoto*) { }
+
 // The camera step's inline copy of getMediaState (the shift of the free size is already folded there).
 static inline void getMediaStateInline(IfSnapSaveMedia* media, int kind) {
     int status;
@@ -747,7 +479,88 @@ void IfPhoto::photoStepCameraMoveInit(IfPhoto* photo) {
     }
     photo->m_objects[0]->setFrameVisible(frame);
     bool shown = photo->m_isHelpShown;
-    showHelp(photo, shown);
+    photo->dispHelp(shown);
     photo->m_inputWait = 30;
 }
 #pragma pop
+
+extern "C" gfCameraController* fn_800F1750(CameraController* camera);
+extern "C" int fn_800F1758(const gfPadStatus* pad);
+extern "C" sndSystem* fn_800F1774();
+
+// BYTES: the camera step calls the pad and menu helpers out of line.
+#pragma push
+#pragma dont_inline on
+s32 IfPhoto::photoStepCameraMoveMain(IfPhoto* photo) {
+    CameraController* camera = getCameraController();
+    cmPhotoController* controller = NULL;
+    gfPadStatus pad = photo->getPadStatus();
+    photo->getMediaState(&photo->m_media[1], 1);
+    if (photo->haveSnapHelp() && fn_800F01B8(camera) == CameraController::Photo) {
+        controller = dynamic_cast<cmPhotoController*>(fn_800F1750(camera));
+        controller->updateControl(&pad, false);
+    }
+    if (--photo->m_inputWait < 0) {
+        if (photo->haveResetHelp() && photo->checkReset()) {
+            photo->m_state = 3;
+            return photo->m_step;
+        }
+        if (photo->haveRetryHelp() && photo->checkRetry()) {
+            photo->m_state = 4;
+            return photo->m_step;
+        }
+        if (fn_800F1758(&pad)) {
+            photo->m_state = 2;
+            return photo->m_step;
+        }
+        if (photo->haveSnapHelp()) {
+            if (photo->isTriggerPushed(1)) {
+                photo->m_isHelpShown = !photo->m_isHelpShown;
+                photo->dispHelp(photo->m_isHelpShown);
+            }
+            if ((photo->getSaveEnable(&photo->m_media[0], 1) || photo->getSaveEnable(&photo->m_media[1], 1)) &&
+                photo->isTriggerPushed(0)) {
+                if (controller) {
+                    controller->clearControl();
+                }
+                fn_800F1774()->playSE((SndID)4, -1, 0, 0, -1);
+                OSReport("SE Snapshot if_photo.cpp\n");
+                photo->removeAllObj();
+                return 2;
+            }
+        }
+    }
+    photo->dispHelp(photo->m_isHelpShown);
+    return photo->m_step;
+}
+#pragma pop
+
+extern "C" gfCameraController* fn_800F1750(CameraController* camera) {
+    return camera->m_currentController;
+}
+
+extern "C" int fn_800F1758(const gfPadStatus* pad) {
+    return (pad->m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START) >> 12;
+}
+
+void cmPhotoController::clearControl() {
+    memset(unk14, 0, sizeof(unk14));
+}
+
+extern "C" sndSystem* fn_800F1774() {
+    return g_sndSystem;
+}
+
+void IfPhoto::photoStepSnapSaveInit(IfPhoto* photo) {
+    photo->m_snapSaveTask = IfSnapSaveTask::create(&photo->m_resFile, &photo->m_resFile2, photo->m_msgData,
+        photo->m_scnGroup, 0xC4, Heaps::MenuInstance, Heaps::MenuInstance, Heaps::Network);
+}
+
+s32 IfPhoto::photoStepSnapSaveMain(IfPhoto* photo) {
+    if (photo->m_snapSaveTask->getState() != 0) {
+        photo->m_snapSaveTask->exit();
+        photo->m_snapSaveTask = NULL;
+        return 1;
+    }
+    return photo->m_step;
+}

@@ -225,9 +225,14 @@ bool muSoftListTask::isEnd() {
 }
 
 // Prints the titles from m_topIndex on the lines of the list; a title that is new gets its mark and is remembered.
+#pragma push
+#pragma opt_lifetimes off
 void muSoftListTask::printSoftData() {
-    u32 index = m_topIndex;
-    int line = 0;
+    u32 color; // the text colour of a line; a two-part subtitle also keeps its first part's length here
+    int line;
+    u32 index;
+    index = m_topIndex;
+    line = 0;
     if (m_isSecondLine) {
         m_objs[Obj_Text]->setFrameMatCol(index & 1);
         muSoftListData* data = m_dataManager.getSoftListData(m_category, index);
@@ -237,7 +242,7 @@ void muSoftListTask::printSoftData() {
         index++;
     }
     for (; line < LineCount; line++, index++) {
-        u32 color = index & 1;
+        color = index & 1;
         m_objs[Obj_Text + line]->setFrameMatCol(color);
         if (index < m_softNum) {
             muSoftListData* data = m_dataManager.getSoftListData(m_category, index);
@@ -270,10 +275,10 @@ void muSoftListTask::printSoftData() {
                 int length;
                 const char* msg = m_msg->getMsgData(data->m_subTitleMsg, &length);
                 memcpy(text, msg, length);
-                int length1 = length;
+                color = length;
                 msg = m_msg->getMsgData(data->m_subTitleMsg2, &length);
-                memcpy(text + length1, msg, length);
-                m_msg->printData(line + 13, text, length1 + length);
+                memcpy(text + color, msg, length);
+                m_msg->printData(line + 13, text, color + length);
                 break;
             }
             case 2:
@@ -294,6 +299,7 @@ void muSoftListTask::printSoftData() {
         }
     }
 }
+#pragma pop
 
 // Scrolls the list with the stick and the + Control Pad. Returns false when the list is at its end (or too short to
 // scroll).
@@ -316,9 +322,11 @@ bool muSoftListTask::scrollText(gfPadStatus* pad) {
         }
         return false;
     }
-    int stick = pad->m_stickY > -80 ? pad->m_stickY : -80;
-    stick = stick < 80 ? stick : 80;
-    stick = stick * 90 / 80;
+    static const int stickLimit = 80;
+    static const int scrollLimit = 90;
+    int stick = pad->m_stickY > -stickLimit ? pad->m_stickY : -stickLimit;
+    stick = stick < stickLimit ? stick : stickLimit;
+    stick = stick * scrollLimit / stickLimit;
     if (stick < -15) {
         speed = -1 - (stick + 15);
     } else if (stick > 15) {

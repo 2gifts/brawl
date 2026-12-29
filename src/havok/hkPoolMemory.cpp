@@ -139,27 +139,25 @@ void hkPoolMemory::alignedDeallocate(void* p) {
 }
 
 // Row allocation helpers shared by allocateChunk and allocateChunkByRow.
-static inline void* pmSystemMalloc(int size) {
-    return g_hkMalloc(size, 0x40);
-}
-
 static inline void pmPushFree(hkPoolMemory* self, int row, void* q) {
+    void* entry = q;
     self->m_numFree[row]--;
-    *(void**)q = self->m_freeList[row];
-    self->m_freeList[row] = q;
+    *(void**)entry = self->m_freeList[row];
+    self->m_freeList[row] = entry;
 }
 
 static inline void pmNewBlock(hkPoolMemory* self) {
-    char* blk = (char*)pmSystemMalloc(0x2040);
+    int size = 0x2040;
+    char* blk = (char*)g_hkMalloc(size, 0x40);
     *(void**)blk = self->m_blockHead;
     self->m_blockHead = blk;
-    self->m_blockStart = blk + 0x40;
-    self->m_blockCur = blk + 0x40;
-    self->m_blockEnd = blk + 0x2040;
+    self->m_blockCur = (char*)(self->m_blockStart = blk + 0x40);
+    self->m_blockEnd = self->m_blockCur + 0x2000;
     self->m_stats[3]++;
 }
 
-static inline void* pmAllocateFromBlock(hkPoolMemory* self, int row) {
+static inline void* pmAllocateFromBlock(hkPoolMemory* self, int rowIn) {
+    int row = rowIn;
     int sz = self->m_rowToSize[row];
     int accum = sz;
     if (self->m_blockCur + sz > self->m_blockEnd) {
@@ -181,15 +179,17 @@ static inline void* pmAllocateFromBlock(hkPoolMemory* self, int row) {
     return p;
 }
 
-static inline void* pmAllocateLargeBlock(hkPoolMemory* self, int row) {
+static inline void* pmAllocateLargeBlock(hkPoolMemory* self, int rowIn) {
+    int row = rowIn;
     int sz = self->m_rowToSize[row];
-    char* blk = (char*)pmSystemMalloc(0x2040);
-    if (self->m_blockHead == 0) {
-        *(void**)blk = 0;
-        self->m_blockHead = blk;
-    } else {
+    int size = 0x2040;
+    char* blk = (char*)g_hkMalloc(size, 0x40);
+    if (self->m_blockHead != 0) {
         *(void**)blk = *(void**)self->m_blockHead;
         *(void**)self->m_blockHead = blk;
+    } else {
+        *(void**)blk = 0;
+        self->m_blockHead = blk;
     }
     self->m_stats[3]++;
     void* p = blk + 0x40;
@@ -217,18 +217,20 @@ static inline void* pmAllocateFromRow(hkPoolMemory* self, int row) {
     return pmAllocateLargeBlock(self, row);
 }
 
+static inline int pmRowForSize(hkPoolMemory* self, int nbytes) {
+    if (nbytes <= 0x200) {
+        return self->m_sizeToRow[nbytes];
+    }
+    return self->m_largeSizeToRow[(nbytes - 1) >> 10];
+}
+
 // TODO: clean up: the target keeps every inlined parameter and local of these helpers in its own stack slot and
 // never shares address arithmetic, which only optimization level 0 reproduces here (MATCH-ONLY); the helper split
 // follows the stack slots of the target (row copies, block size, return temporaries).
 #pragma optimization_level 0
 void* hkPoolMemory::allocateChunk(int nbytes, int cl) {
     if (nbytes <= 0x2000) {
-        int row;
-        if (nbytes <= 0x200) {
-            row = m_sizeToRow[nbytes];
-        } else {
-            row = m_largeSizeToRow[(nbytes - 1) >> 10];
-        }
+        int row = pmRowForSize(this, nbytes);
         m_numFree[row]++;
         m_stats[6] += m_rowToSize[row];
         return pmAllocateFromRow(this, row);

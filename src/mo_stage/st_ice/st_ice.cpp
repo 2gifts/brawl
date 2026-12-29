@@ -771,9 +771,9 @@ void stIce::updateFish(float deltaFrame) {
                 Vec3f pos8 = reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getTranslation();
                 Vec3f pos10 = reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getTranslation();
                 int found[4];
-                int count = 0;
                 memset(found, -1, sizeof(found));
                 int* slot = found;
+                int count = 0;
                 for (int i = 0; i < 4; i++) {
                     if (getPlayerPosition(i, &playerPos) == 1 && playerPos.m_y < posWater.m_y &&
                         (playerPos.m_x < pos8.m_x || playerPos.m_x > pos10.m_x)) {

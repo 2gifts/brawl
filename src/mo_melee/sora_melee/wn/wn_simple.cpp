@@ -1,3 +1,6 @@
+#define FT_GENERAL_WORK_ABSTRACT_DTOR_INLINE // BYTES: the weapon destructor expands the empty work-area base.
+#define WN_EVENT_UNIT_DTOR_EXTERN // BYTES: the weapon destructor calls the event unit destructors.
+#define WN_SIMPLE_BUILDER_DTORS_INLINE // BYTES: the weapon destructor expands these builder destructors.
 #define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN // the table assignment is declared; this unit expands the definition below
 #define FT_MODULE_BUILDER
 #define WN_SIMPLE_INLINE_TEAM
@@ -20,6 +23,25 @@
 #include <so/so_value_accesser.h>
 #include <wn/wn_activate_desc.h>
 #include <so/so_singleton_concrete.h>
+// BYTES: leaf destructors the weapon destructor expands; declared only (or out of line) in the headers.
+inline soTransitionInfo::~soTransitionInfo() { }
+template <>
+inline soArrayVector<acCmdInterpreterStackData, 8>::~soArrayVector() { }
+template <>
+inline soArrayVector<u32, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soEffectTime, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soEffectContinual, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soOtherAnim, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soInstanceUnitFullProperty<soTransitionTerm>, 4>::~soArrayVector() { }
+template <>
+inline soArrayVector<soTransitionTermGroup, 1>::~soArrayVector() { }
+template <>
+inline soArrayContractibleTable<const soMotionData>::~soArrayContractibleTable() { }
+
 
 // HYPOTHESIS: field names (the two tables go to the motion and the animation command modules).
 struct wnSimpleData {

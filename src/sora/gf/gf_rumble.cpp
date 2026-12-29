@@ -341,11 +341,16 @@ void gfRumble::_HSD_PadRumbleInit(int count, gfRumbleRequest* pool) {
         for (int i = 0; i < count - 1; ++i) m_freeRequests[i].next = &m_freeRequests[i + 1];
         m_freeRequests[count - 1].next = NULL;
     }
+    u8 lastStatus = lbl_80495380.lastStatus;
+    u8 status = lbl_80495380.status;
+    u8 directStatus = lbl_80495380.directStatus;
+    u16 cnt = lbl_80495380.count;
+    gfRumbleRequest* requests = lbl_80495380.requests;
     for (int pad = 0; pad < 8; ++pad) {
-        m_channels[pad].lastStatus = lbl_80495380.lastStatus;
-        m_channels[pad].status = lbl_80495380.status;
-        m_channels[pad].directStatus = lbl_80495380.directStatus;
-        m_channels[pad].count = lbl_80495380.count;
-        m_channels[pad].requests = lbl_80495380.requests;
+        m_channels[pad].lastStatus = lastStatus;
+        m_channels[pad].status = status;
+        m_channels[pad].directStatus = directStatus;
+        m_channels[pad].count = cnt;
+        m_channels[pad].requests = requests;
     }
 }

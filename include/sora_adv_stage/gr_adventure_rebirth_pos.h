@@ -70,7 +70,7 @@ public:
     grAdventureRebirthPosData* getRebirthPos(int index);
     void setRebirthPosData();
 #ifdef ST_ADVENTURE2_IMPL
-    u16 getRebirthPointNum() { return m_rebirthPosList.getCount(); }
+    u32 getRebirthPointNum() { return m_rebirthPosList.getCount(); }
 #endif
 
     static grAdventureRebirthPos* create(int mdlIndex, const char* taskName);

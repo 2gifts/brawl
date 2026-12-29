@@ -89,8 +89,10 @@ extern "C" void fn_8009E3F4(cmUnkParam* param) {
             if (bits & 0x800) {
                 pressed |= 8;
             }
-int stickX = status.m_stickX;
-int stickY = status.m_stickY;
+int stickY;
+int stickX;
+stickX = status.m_stickX;
+stickY = status.m_stickY;
 cmMaxAbs(x, y, stickX, stickY);
             break;
         }

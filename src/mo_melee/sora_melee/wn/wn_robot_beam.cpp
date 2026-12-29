@@ -43,7 +43,7 @@ void wnClassInfoImpl<46, wnRobotBeam, wnRobotBeamData>::createArray(s32 count, s
         wnFetchBlasterBulletData(info.kindInfo->subKind, &found, static_cast<const wnRobotBeam*>(nullptr)));
     for (s32 i = 0; i < count; i++) {
         wnRobotBeam* article = new ((Heaps::HeapType)heapType)
-            wnRobotBeam(articleId, static_cast<const ftRobotArticleConstructionInfo&>(info), const_cast<wnRobotBeamData*>(data));
+            wnRobotBeam(articleId, static_cast<const ftRobotArticleConstructionInfo&>(info), data);
         if (article == nullptr) {
             OSReport("wnClassInfoImpl::createArray allocation fail\n");
         } else {
@@ -56,18 +56,17 @@ void wnClassInfoImpl<46, wnRobotBeam, wnRobotBeamData>::createArray(s32 count, s
 // Registers the Robo Beam article class (kind 46) in the class info table during static initialization.
 wnClassInfoImpl<46, wnRobotBeam, wnRobotBeamData> g_wnRobotBeamClassInfo;
 
-// TODO: the last parameter is a `const wnRobotBeamData*` in the original: with it this constructor is exact (MWCC moves loads
-// through a pointer-to-const parameter ahead of stores). The symbol is shared with ft_robot, so both have to change together.
-wnRobotBeam::wnRobotBeam(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data)
+// The data pointer is to const (MWCC moves the loads through it ahead of the stores). ft_robot shares the symbol.
+wnRobotBeam::wnRobotBeam(s32 articleId, const ftRobotArticleConstructionInfo& info, const wnRobotBeamData* data)
     : wnWeaponBuilder<wnRobotBeamModuleAccesserBuildConfig>(
           "RobotBeam", articleId, info,
-          wnModuleAccesserBuildData(0x2e, data,
+          wnModuleAccesserBuildData(0x2e, const_cast<wnRobotBeamData*>(data),
               info.getHeapModule()->getInstanceHeap(),
               info.getHeapModule()->getNWModelInstanceHeap(),
               info.getHeapModule()->getNWMotionInstanceHeap(),
-              static_cast<u8>(static_cast<wnRobotBeamData*>(data)->m_resGroupNo), -1, &g_soParamAccesserNull,
+              static_cast<u8>(data->m_resGroupNo), -1, &g_soParamAccesserNull,
               0, 0, 0, 0, 0, 0, 0)) {
-    m_param = static_cast<wnRobotBeamData*>(data)->m_param;
+    m_param = data->m_param;
     soStatusUniqProcess* procs[1];
     procs[0] = &g_wnRobotBeamStatusUniqProcess;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(procs, 1);

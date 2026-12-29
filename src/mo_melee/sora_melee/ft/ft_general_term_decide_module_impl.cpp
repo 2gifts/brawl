@@ -197,8 +197,9 @@ bool ftGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         if (wallLr != 0.0f && !(wallLr == moduleAccesser->getWorkManageModule().getFloat(0x11000002) &&
                                 moduleAccesser->getWorkManageModule().getInt(0x10000004) > 0)) {
             float minSpeed = soValueAccesser::getConstantFloat(moduleAccesser, 0xc0d, 0);
-            if (fabsFloat(moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1)).m_x -
-                          origin) >= minSpeed) {
+            float speed = fabsFloat(
+                moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1)).m_x - origin);
+            if (speed >= minSpeed) {
                 if ((wallLr == 1.0f &&
                      (moduleAccesser->getControllerModule().getStickX() >=
                           soValueAccesser::getConstantFloat(moduleAccesser, 0xc97, 0) ||
@@ -296,7 +297,8 @@ bool ftGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
             flicked = true;
         }
         if (flicked) {
-            if (moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y < 0.0f) {
+            float speedY = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+            if (speedY < 0.0f) {
                 result = true;
             }
         }

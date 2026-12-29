@@ -357,21 +357,20 @@ void fn_802CEC68(Seg* s, Vec4* dir, Out* out) {
 #include <types.h>
 // Closest points of the two infinite lines a + t * dA and b + u * dB (t = 0 when they are parallel), and the
 // squared distance between them.
-// TODO: clean up: draft (86%); the target keeps the dot products in volatile registers and reloads the inputs after
-// storing t.
+// BYTES: the statement order of the dot products and hkAbsLane for both absolute values set the registers.
 void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
                                                  const hkVector4& dB, hkReal& distSquared, hkReal& t, hkReal& u,
                                                  hkVector4& pointA, hkVector4& pointB) {
-    hkReal dAdA = dA.dot3(dA);
-    hkReal dBdB = dB.dot3(dB);
-    hkReal dAdB = dA.dot3(dB);
-    hkReal det = dAdA * dBdB - dAdB * dAdB;
-    hkReal tolerance = 9.536743e-7f * ((hkReal)fabs(dAdA * dBdB) + dAdB * dAdB);
     hkVector4 ab;
     ab.setSub4(b, a);
+    hkReal dAdB = dA.dot3(dB);
+    hkReal dAdA = dA.dot3(dA);
     hkReal dAab = dA.dot3(ab);
+    hkReal dBdB = dB.dot3(dB);
     hkReal dBab = dB.dot3(ab);
-    if ((hkReal)fabs(det) > tolerance) {
+    hkReal det = dAdA * dBdB - dAdB * dAdB;
+    hkReal tolerance = 9.536743e-7f * (hkAbsLane(dAdA * dBdB) + dAdB * dAdB);
+    if (hkAbsLane(det) > tolerance) {
         t = (dAab * dBdB - dBab * dAdB) / det;
     } else {
         t = 0.0f;
@@ -379,9 +378,9 @@ void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVec
     u = (t * dAdB - dBab) / dBdB;
     hkVector4 pa;
     pa = a;
+    pa.setAddMul4(pa, dA, t);
     hkVector4 pb;
     pb = b;
-    pa.setAddMul4(pa, dA, t);
     pb.setAddMul4(pb, dB, u);
     pointA = pa;
     pointB = pb;

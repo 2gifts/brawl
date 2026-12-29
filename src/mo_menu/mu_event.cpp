@@ -625,19 +625,25 @@ void muEventTask::initPanel(int mode) {
 
 // Puts the thumbnails of the events around the cursor on the list (the cursor is the fifth row), with their numbers and the
 // mark of the level that was cleared.
+static inline void popBack(nw4r::g3d::ScnGroup* list) {
+    if (list->sceneItemsCount != 0) {
+        list->Remove(static_cast<u32>(list->sceneItemsCount - 1));
+    }
+}
+
 void muEventTask::pasteThumb(int pos, int mode) {
     nw4r::g3d::ScnGroup* list = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
     char name[0x10];
     char full[0xC];
     char text[4];
     while (list->sceneItemsCount != 0) {
-        list->Remove(static_cast<u32>(list->sceneItemsCount - 1));
+        popBack(list);
     }
+    int index = pos;
+    const muEventRecord* record = &m_records[mode][pos];
     int object = 3;
     int msg = 4;
     int row = 5;
-    int index = pos;
-    const muEventRecord* record = &m_records[mode][pos];
     while (row < 0xB && index < m_lists[mode].m_count) {
         MuObject* thumb = m_objects[object];
         sprintf(name, "pos%02d", row);
@@ -691,6 +697,14 @@ void muEventTask::pasteThumb(int pos, int mode) {
     }
 }
 
+static inline int getShownLevel(const muEventRecord& record) {
+    int level = getClearedLevel(&record);
+    if (level == 3) {
+        level = 3;
+    }
+    return level;
+}
+
 // Shows the best score of the level of the event under the cursor.
 static inline void showHighScore(muEventTask* task, int cursor, int mode, int level) {
     const muEventEntry* entry = &task->m_lists[mode].m_entries[cursor];
@@ -698,8 +712,8 @@ static inline void showHighScore(muEventTask* task, int cursor, int mode, int le
     bool hasScore;
     u32 score;
     if (level != 3) {
-        hasScore = task->m_records[mode][cursor].m_levels[level].m_cleared;
         score = task->m_records[mode][cursor].m_levels[level].m_score;
+        hasScore = task->m_records[mode][cursor].m_levels[level].m_cleared;
     } else {
         score = 0;
         hasScore = false;
@@ -720,7 +734,7 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
     panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(cursor->m_sceneModel));
     sprintf(index, "pos%02d", pos + 1);
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(panel, cursor->m_sceneModel, index);
-    muEventEntry* entry = &m_lists[mode].m_entries[pos];
+    const muEventEntry* entry = &m_lists[mode].m_entries[pos];
     int length = sprintf(name, "#%d ", pos + 1);
     int msgLength;
     const char* title = m_msg->getMsgData(entry->m_msgNo, &msgLength);
@@ -728,10 +742,7 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
     msgLength += length;
     m_msg->printData(0, name, msgLength);
     m_msg->printIndex(3, entry->m_descNo, NULL);
-    int level = getClearedLevel(&m_records[mode][pos]);
-    if (level == 3) {
-        level = 3;
-    }
+    int level = getShownLevel(m_records[mode][pos]);
     showHighScore(this, pos, mode, level);
     int stock;
     float frame;
@@ -855,10 +866,11 @@ void muEventTask::mainStepSelectEventInit(muEventTask* task) {
     task->setCurEventListPos(task->m_cursor, task->m_mode);
 }
 
-static inline void storeSetting(muEventTask* task) {
+static inline scSelEvent* storeSetting(muEventTask* task) {
     muEventSetting setting = task->getScEventSetting();
     scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
     scene->m_setting = setting;
+    return scene;
 }
 
 int muEventTask::mainStepSelectEventMain(muEventTask* task) {
@@ -991,53 +1003,59 @@ int muEventTask::mainStepSelectLevelMain(muEventTask* task) {
 
 // The event is decided: the fighters of the event are set up in the scene (the ones that the event leaves open are picked at
 // random) and the music is faded out.
+// The fighters that a random kind is picked from.
+static u8 s_a[] = { 0x1D, 0x1F, 0x21 };
+static u8 s_b[] = { 0x0E, 0x0F };
+static u8 s_c[] = { 0x03, 0x04 };
+static inline int getEventColor(int kind, u8 costume) {
+    int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
+    if (selchk == 0x28) {
+        return 0;
+    }
+    return muMenu::getFighterColorFileNo(selchk, costume);
+}
 void muEventTask::mainStepDecidedInit(muEventTask* task) {
     bool noFighter = false;
     gfSequence* sequence = gfSceneManager::getInstance()->searchSequence("sqEvent");
     scEventFighters fighters;
     if (sequence != NULL) {
-        muEventSetting setting = task->getScEventSetting();
+        muEventSetting setting;
+        setting = task->getScEventSetting();
         static_cast<sqEvent*>(sequence)->checkEventSetting(setting.m_eventNo, setting.m_level, setting.m_playerCount, &fighters);
-        scEventFighter* fighter = fighters.m_fighters;
-        for (int i = 0; i < fighters.m_count; i++, fighter++) {
-            u8 kind = fighter->m_kind;
+        for (int i = 0; i < fighters.m_count; i++) {
+            int kind = fighters.m_fighters[i].m_kind;
             if (kind == 0x3E) {
                 continue;
             }
             switch (kind) {
             case 0x48:
-                kind = "\x1D\x1F\x21"[randi(3)];
+                kind = s_a[randi(3)];
                 break;
             case 0x4A:
-                kind = "\x0E\x0F"[randi(2)];
+                kind = s_b[randi(2)];
                 break;
             case 0x49:
-                kind = "\x03\x04"[randi(2)];
+                kind = s_c[randi(2)];
                 break;
             }
-            fighter->m_kind = kind;
-            u8 costume = fighter->m_costume;
-            int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
-            int color;
-            if (selchk == 0x28) {
-                color = 0;
-            } else {
-                color = muMenu::getFighterColorFileNo(selchk, costume);
-            }
-            scMemoryChange::requestPreloadCharacter(i, kind, color);
+            fighters.m_fighters[i].m_kind = kind;
+            u8 color = getEventColor(kind, fighters.m_fighters[i].m_costume);
+            scMemoryChange::requestPreloadCharacter(i, static_cast<u8>(kind), color);
         }
         if (fighters.m_fighters[0].m_kind == 0x3E) {
             noFighter = true;
         }
     }
     task->m_objects[0x10]->changeAnimN(1, 0x10, !noFighter, false);
-    muEventSetting setting2 = task->getScEventSetting();
-    scSelEvent* scene = dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
-    scene->m_setting = setting2;
+    scSelEvent* scene = storeSetting(task);
     if (&fighters != NULL) {
         scene->m_fighters = fighters;
     }
-    task->m_unk17E9 = !noFighter;
+    if (!noFighter) {
+        task->m_unk17E9 = true;
+    } else {
+        task->m_unk17E9 = false;
+    }
     task->m_wait = 2;
     if (task->m_unk17E9) {
         g_sndSystem->stopBGM(0);

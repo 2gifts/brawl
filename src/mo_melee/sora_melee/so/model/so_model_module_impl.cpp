@@ -1,10 +1,10 @@
+#define NW4R_G3D_RES_COMMON_NO_INIT
 #define SO_EVENT_PRESENTER_LOOKUP_RESULT
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define WN_ARTICLE_ANIMCMD_INT // the anim cmd observer's last parameter is int, so notifyEventAnimCmd overrides it
 #define NW4R_G3D_RES_TLUT_OBJ_DATA // palettes of the color indexed textures
-#define NW4R_G3D_RES_COMMON_NO_INIT // changeMaterialTex names ResFile and ResTex before their first store
 #define SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY
 #define SO_MODEL_LOUPE_NO_UNSIGNED // getLoupeNo returns the loupe number unsigned
 #define SO_LINK_MODULE_SEND_ENV_MAP_TASK_ID // switchEnvMap passes the task id to the link module
@@ -370,7 +370,7 @@ void soModelModuleImpl::constructScnMdl(soResourceModule* resource, gfSceneRoot:
     }
 
     nw4r::g3d::ResFileData* texFileData = resource->getTexFile(resource->getResourceIdAccesser()->getTexResIndex(), mdlResId).ptr();
-    nw4r::g3d::ResTex refFBTex = nw4r::g3d::ResTex(NULL);
+    nw4r::g3d::ResTex refFBTex(static_cast<void*>(NULL));
     if (texFileData != NULL) {
         nw4r::g3d::ResFile texFile(texFileData);
         nw4r::g3d::ResFile::Init(&texFile);
@@ -1463,15 +1463,15 @@ void soModelModuleImpl::setTransNNodeId(int nodeId) {
 
 void soModelModuleImpl::changeMaterialTex(soResourceModule* resource, const char* resMat, const char* resTex,
                                           nw4r::g3d::ResFileData* resFile) {
-    // MATCH-ONLY: declared before the other locals so the wrap mode keeps the callee-saved register the original uses.
-    GXTexWrapMode wrapS;
     nw4r::g3d::ResMdl resMdl = m_scnMdl->m_resMdl;
     nw4r::g3d::ScnMdl::CopiedMatAccess matAccess(m_scnMdl, resMdl.GetResMat(resMat)->m_id);
+    GXTexWrapMode wrapS;
+    GXTexWrapMode wrapT;
     nw4r::g3d::ResFile texFile;
     nw4r::g3d::ResTex tex;
     nw4r::g3d::ResTexObj resTexObj = matAccess.GetResTexObj(false);
     GXTexObj* texObj = resTexObj.GetTexObj(GX_TEXMAP0);
-    texFile = static_cast<nw4r::g3d::ResFileData*>(0);
+    texFile = static_cast<nw4r::g3d::ResFileData*>(NULL);
     if (resFile != NULL) {
         texFile = resFile;
     } else {
@@ -1510,7 +1510,7 @@ void soModelModuleImpl::changeMaterialTex(soResourceModule* resource, const char
         void* data;
         tex.GetTexObjParam(&data, &width, &height, &format, &minLod, &maxLod, &mipmap);
         wrapS = GXGetTexObjWrapS(texObj);
-        GXTexWrapMode wrapT = GXGetTexObjWrapT(texObj);
+        wrapT = GXGetTexObjWrapT(texObj);
         GXInitTexObj(texObj, data, width, height, format, wrapS, wrapT, mipmap);
         matAccess.GetResTexObj(false);
     }

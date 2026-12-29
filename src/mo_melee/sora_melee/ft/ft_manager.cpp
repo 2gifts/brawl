@@ -22,6 +22,7 @@
 #include <sr/sr_common.h>
 
 template <class T, class U> soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
+#ifndef FT_MANAGER_THUNKS
 // HYPOTHESIS: the structure behind ftManager::m_dataProvider; only the flag read by isUseCompressedMode is known.
 // Evaluated at each use: the entry manager pointer is reloaded after every call in a loop.
 static inline soArray<ftEntry*>& getEntries(const ftManager* manager) {
@@ -1026,6 +1027,10 @@ ftManager::ftManager(u32 commonResourceA, u32 commonResourceB) :
     m_dataProvider->reqCommon(commonResourceA, commonResourceB, 2);
 }
 
+#else
+// BYTES: the key virtual emits this unit's adjustor thunks. Its body is owned by the main unit.
+__declspec(weak)
+#endif
 ftManager::~ftManager() {
     delete m_entryManager;
     m_entryManager = nullptr;
@@ -1035,7 +1040,7 @@ ftManager::~ftManager() {
     m_dataProvider = nullptr;
 }
 
-
+#ifndef FT_MANAGER_THUNKS
 // The first argument is ignored: the log observer always registers with the static log event manager.
 void soLogEventObserver::addObserver(short, s8 param2) {
     s16 manageId = g_soLogEventManager.m_module.getManageId();
@@ -1496,4 +1501,4 @@ extern "C" void fn_27_10C488(void) {}
 namespace jj_10DB6C {
 extern "C" void fn_27_10DB6C(void) {}
 }
-
+#endif

@@ -46,7 +46,11 @@ public:
     s32 m_entryId;                        // 0x10
     ftPokemonStaminaModule* m_stamina;    // 0x14
     ftPokemonEventManageModule(s32 entryId, soModuleAccesser* moduleAccesser, ftPokemonStaminaModule* stamina);
+#ifdef FT_POKEMON_EVENT_DTOR_OUTLINE // the destructor sits mid-file in so_template_weak_376808.cpp
+    virtual ~ftPokemonEventManageModule();
+#else
     virtual ~ftPokemonEventManageModule() { }
+#endif
     // HYPOTHESIS: names from the module map comments of the old helper declarations.
     void activate();
     void deactivate();

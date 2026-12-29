@@ -1,3 +1,9 @@
+// BYTES: the original colours the paired singles of getPosPellet's `end - start` and `start + dir` with every half in its
+// own register variable.
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#include <cl/cl_inline.h>
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <types.h>
@@ -86,23 +92,18 @@ void grEarthStump::getPosPellet(float rate, Vec3f* pos) {
         if (rate > 1.0f) {
             rate = 1.0f;
         }
-        Vec3f end;
-        Vec3f start;
-        getNodePosition(&start, 0, "taibokuPelletP1");
-        getNodePosition(&end, 0, "taibokuPelletP2");
+        Vec3f nodes[2];
+        getNodePosition(&nodes[0], 0, "taibokuPelletP1");
+        getNodePosition(&nodes[1], 0, "taibokuPelletP2");
         Vec3f dir;
-        dir = end - start;
-        float length = grEarthVecLength(&dir);
-        float distance = rate * length;
+        dir = nodes[1] - nodes[0];
+        float length = rate * clLength(dir);
         dir.normalize();
-        dir.m_x *= distance;
-        dir.m_y *= distance;
-        dir.m_z *= distance;
-        Vec3f place = start + dir;
-        pos->m_z = place.m_z;
-        pos->m_x = place.m_x;
-        pos->m_y = place.m_y;
-        pos->m_z = place.m_z - 10.0f;
+        dir.m_x *= length;
+        dir.m_y *= length;
+        dir.m_z *= length;
+        *pos = nodes[0] + dir;
+        pos->m_z = pos->m_z - 10.0f;
     }
 }
 

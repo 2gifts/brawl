@@ -60,7 +60,6 @@ extern "C" {
 void AXQuit();
 void srand(unsigned int seed);
 void fn_8020A37C();
-void fn_800242DC();
 void fn_800244C4(const void* heapInfos);
 void fn_80026B14();
 
@@ -234,7 +233,7 @@ void gfApplication::init() {
     u8* arena2Hi = (u8*)OSGetMEM2ArenaHi();
     memset(arena2Lo, 0xCC, arena2Hi - arena2Lo);
 
-    fn_800242DC();
+    gfHeapManager::init();
     fn_800244C4(lbl_80421788);
     fn_800244C4(lbl_80421890);
     initGraphic();

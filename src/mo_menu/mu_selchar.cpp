@@ -869,8 +869,9 @@ static inline int getPlayerAreaNum(int type) {
 static inline int getMaxClearDiff() {
     static const int sClearFlags[] = { 0, 8, 9, 10, 11 };
     const u32* flags = (const u32*)g_GameGlobal->getHideEtcAppFlag();
+    int i;
     int maxDiff = 0;
-    for (int i = 1; i < 5; i++) {
+    for (i = 1; i < 5; i++) {
         int bit = sClearFlags[i] * 2;
         if (flags[bit / 32] & (1 << (bit % 32))) {
             maxDiff = i;
@@ -1360,20 +1361,23 @@ void muSelCharTask::wifiProc(int areaIdx) {
     }
 }
 
+#pragma push
+#pragma opt_common_subs off
 int muSelCharTask::isWifiGameMaster() {
     u8 aid;
-    muWifiInterfaceTask& wifi = *g_muWifiInterfaceTask;
-    int master = wifi.unkFCA_b5;
+    muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+    int master = wifi->unkFCA_b5;
     if (!master) {
         aid = Network::getMyAID();
         if (aid == 0xFF) {
             aid = 4;
         }
-        u8 masterAid = wifi.getRuleMasterAID();
+        u8 masterAid = wifi->getRuleMasterAID();
         master = masterAid == aid;
     }
     return master;
 }
+#pragma pop
 
 int muSelCharTask::isPushedUnusedControllerStartButton() {
     bool used[8];
@@ -2599,6 +2603,23 @@ void muSelCharTask::buttonProcInPlayerArea(int areaIdx, gfPadStatus* pad) {
     }
 }
 
+static inline int findPointingHand(muSelCharTask* task, int kind, int wanted) {
+    for (int j = 0; j < task->m_numPlayerAreas; j++) {
+        int arg;
+        int collKind = task->m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
+        if (collKind == kind) {
+            if (collKind >= 0x1B && collKind < 0x27) {
+                if (arg == wanted) {
+                    return j;
+                }
+            } else {
+                return j;
+            }
+        }
+    }
+    return -1;
+}
+
 void muSelCharTask::pointedProc() {
     static const u8 sRuleNumKinds[] = { 5, 6, 7, 0 };
     static const u8 sDiffKinds[] = { 9, 10, 11, 12, 13, 0 };
@@ -2625,22 +2646,7 @@ void muSelCharTask::pointedProc() {
         { 186, 26, 0 },
     };
     if (m_readyState != 0) {
-        int player = -1;
-        for (int j = 0; j < m_numPlayerAreas; j++) {
-            int arg;
-            int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-            if (collKind == 8) {
-                if (collKind >= 0x1B && collKind < 0x27) {
-                    if (arg == 0) {
-                        player = j;
-                        break;
-                    }
-                } else {
-                    player = j;
-                    break;
-                }
-            }
-        }
+        int player = findPointingHand(this, 8, 0);
         if (player >= 0) {
             setReadyButtonPointed(true);
         } else {
@@ -2660,22 +2666,7 @@ void muSelCharTask::pointedProc() {
             bool isPointed = false;
             for (int k = 0; kinds[k] != 0; k++) {
                 int kind = kinds[k];
-                int player = -1;
-                for (int j = 0; j < m_numPlayerAreas; j++) {
-                    int arg;
-                    int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                    if (collKind == kind) {
-                        if (collKind >= 0x1B && collKind < 0x27) {
-                            if (arg == 0) {
-                                player = j;
-                                break;
-                            }
-                        } else {
-                            player = j;
-                            break;
-                        }
-                    }
-                }
+                int player = findPointingHand(this, kind, 0);
                 if (player >= 0) {
                     isPointed = true;
                     break;
@@ -2696,117 +2687,27 @@ void muSelCharTask::pointedProc() {
     for (int i = 0; i < m_numPlayerAreas; i++) {
         muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
         {
-            int player = -1;
-            for (int j = 0; j < m_numPlayerAreas; j++) {
-                int arg;
-                int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                if (collKind == 0x1B) {
-                    if (collKind >= 0x1B && collKind < 0x27) {
-                        if (arg == i) {
-                            player = j;
-                            break;
-                        }
-                    } else {
-                        player = j;
-                        break;
-                    }
-                }
-            }
+            int player = findPointingHand(this, 0x1B, i);
             area->colorChangePointed(player);
         }
         {
-            int player = -1;
-            for (int j = 0; j < m_numPlayerAreas; j++) {
-                int arg;
-                int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                if (collKind == 0x1C) {
-                    if (collKind >= 0x1B && collKind < 0x27) {
-                        if (arg == i) {
-                            player = j;
-                            break;
-                        }
-                    } else {
-                        player = j;
-                        break;
-                    }
-                }
-            }
+            int player = findPointingHand(this, 0x1C, i);
             area->nameEntryButtonPointed(player);
         }
         {
-            int player = -1;
-            for (int j = 0; j < m_numPlayerAreas; j++) {
-                int arg;
-                int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                if (collKind == 0x1D) {
-                    if (collKind >= 0x1B && collKind < 0x27) {
-                        if (arg == i) {
-                            player = j;
-                            break;
-                        }
-                    } else {
-                        player = j;
-                        break;
-                    }
-                }
-            }
+            int player = findPointingHand(this, 0x1D, i);
             area->playerKindButtonPointed(player);
         }
         {
-            int player = -1;
-            for (int j = 0; j < m_numPlayerAreas; j++) {
-                int arg;
-                int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                if (collKind == 0x1E) {
-                    if (collKind >= 0x1B && collKind < 0x27) {
-                        if (arg == i) {
-                            player = j;
-                            break;
-                        }
-                    } else {
-                        player = j;
-                        break;
-                    }
-                }
-            }
+            int player = findPointingHand(this, 0x1E, i);
             area->handiButtonPointed(player);
         }
         {
-            int player = -1;
-            for (int j = 0; j < m_numPlayerAreas; j++) {
-                int arg;
-                int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                if (collKind == 0x1F) {
-                    if (collKind >= 0x1B && collKind < 0x27) {
-                        if (arg == i) {
-                            player = j;
-                            break;
-                        }
-                    } else {
-                        player = j;
-                        break;
-                    }
-                }
-            }
+            int player = findPointingHand(this, 0x1F, i);
             area->cpLevelButtonPointed(player);
         }
         {
-            int player = -1;
-            for (int j = 0; j < m_numPlayerAreas; j++) {
-                int arg;
-                int collKind = m_selCharPlayerAreas[j]->m_selCharHand->loadCollKind(&arg, nullptr);
-                if (collKind == 0x26) {
-                    if (collKind >= 0x1B && collKind < 0x27) {
-                        if (arg == i) {
-                            player = j;
-                            break;
-                        }
-                    } else {
-                        player = j;
-                        break;
-                    }
-                }
-            }
+            int player = findPointingHand(this, 0x26, i);
             area->wifiFriendCommandButtonPointed(player);
         }
     }

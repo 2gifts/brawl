@@ -8,7 +8,7 @@ void wnKineticTransactor::changeKinetic(int kineticType, void* pools, soModuleAc
         return;
     }
     switch (kineticType) {
-    case 0: acc->getKineticModule().unableEnergyAll(); return;
+    case 0: acc->getKineticModule().unableEnergyAll(); break;
     case 1: return;
     case 2: return;
     case 3: return;
@@ -40,6 +40,7 @@ void wnKineticTransactor::changeKinetic(int kineticType, void* pools, soModuleAc
     case 29: return;
     case 30: return;
     case 31: return;
+    default: return;
     }
 }
 

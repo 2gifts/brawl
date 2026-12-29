@@ -229,8 +229,22 @@ inline float clampValue(float value, float lo, float hi) {
 // attacks (m_unk8A = frames until the next look), the reaction after a hit, recovering, the handler of the mode (md_*),
 // then corrections of the stick and the buttons, the micro-game rules, and the input of the sub-character (Nana).
 // HYPOTHESIS: the meaning of the modes, actions, situations and rates follows the handlers and the fields they use.
-static inline void setStick(Vec2f& dst, const Vec2f& v) {
-    dst = Vec2f(v);
+// The sub-character walks towards the leader while the floor blocks are not ready.
+static inline void followWalk(Vec2f& dst, aiChrIdx* self, aiChrIdx* other) {
+    aiStat* childStat = aiMgr::get_aiStat(self);
+    aiStat* parent = aiMgr::get_aiStat(other);
+    Vec2f childWalk(0.0f, 0.0f);
+    if (childStat->m_pos.m_x < parent->m_pos.m_x - 10.0f) {
+        childWalk.m_x = 0.6f;
+    } else if (childStat->m_pos.m_x > 10.0f + parent->m_pos.m_x) {
+        childWalk.m_x = -0.6f;
+    }
+    dst = Vec2f(childWalk);
+}
+
+// Records the human input of this frame in the input buffer.
+static inline void recordIp(aiStat* stat, Vec2f* stick, u32 button) {
+    stat->m_ipBuf.update(stick, &button);
 }
 
 void aiInput::update() {
@@ -261,18 +275,10 @@ void aiInput::update() {
             walk.m_x = -0.6f;
         }
         aiInput* child = m_child;
-        setStick(m_stickMain, walk);
+        m_stickMain = Vec2f(walk);
         m_button.m_mask = 0x8000;
         if (child != NULL && !(child->m_flags & 8)) {
-            aiStat* childStat = aiMgr::get_aiStat(&child->m_chrIdx);
-            aiStat* parent = aiMgr::get_aiStat(&m_chrIdx);
-            Vec2f childWalk(0.0f, 0.0f);
-            if (childStat->m_pos.m_x < parent->m_pos.m_x - 10.0f) {
-                childWalk.m_x = 0.6f;
-            } else if (childStat->m_pos.m_x > 10.0f + parent->m_pos.m_x) {
-                childWalk.m_x = -0.6f;
-            }
-            setStick(child->m_stickMain, childWalk);
+            followWalk(child->m_stickMain, &child->m_chrIdx, &m_chrIdx);
             child->m_button.m_mask = 0x8000;
         }
         return;
@@ -282,8 +288,7 @@ void aiInput::update() {
     }
     if (g_aiMgr->chkIpHumanUpdate(&m_chrIdx) || m_cpuType == 0x19 || m_par.m_par == NULL) {
         IpHuman::update();
-        u32 humanButton = m_button.m_mask & ~0x8000;
-        stat->m_ipBuf.update(&Vec2f(m_stickMain), &humanButton);
+        recordIp(stat, &Vec2f(m_stickMain), m_button.m_mask & ~0x8000);
     } else {
         ipPadButton button(0);
         Vec2f stick(0.0f, 0.0f);
@@ -469,8 +474,8 @@ void aiInput::update() {
                                 if (use == 0xD) {
                                     Vec2f pos;
                                     if (m_par.m_rank >= 20) {
-                                        Vec2f* speed = &(target->m_speed - stat->m_speed);
                                         float frames = 0.375f * (m_par.m_rank - 20);
+                                        Vec2f* speed = &(target->m_speed - stat->m_speed);
                                         pos.m_y = speed->m_y * frames + target->m_center.m_y;
                                         pos.m_x = speed->m_x * frames + target->m_center.m_x;
                                     } else {
@@ -1813,8 +1818,7 @@ void aiInput::update() {
                     stat->get_tgt_vector(0.0f, &diff, &m_target);
                     float dx = __fabsf(diff.m_x);
                     if (dx < aiParam::get_width(&m_chrIdx) && diff.m_y < -4.0f) {
-                        float high = 0.4f * aiParam::get_air_high(&m_chrIdx);
-                        if (diff.m_y > -(aiParam::get_height(&m_target) + high)) {
+                        if (diff.m_y > -(aiParam::get_height(&m_target) + 0.4f * aiParam::get_air_high(&m_chrIdx))) {
                             s8 rank = m_par.m_rank;
                             if (randf() < 0.0069999998f * (rank - 40)) {
                                 jump = true;

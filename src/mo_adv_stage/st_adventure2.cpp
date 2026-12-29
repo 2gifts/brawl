@@ -31,6 +31,7 @@
 #include <gr/gr_adventure_final.h>
 #include <gr/gr_gimmick_adv_spring.h>
 #include <gr/gr_gimmick_catapult.h>
+#include <gr/gr_adventure_new_item_box_unk8.h>
 #include <gr/gr_gimmick_ladder.h>
 #include <gr/gr_hit_circle_observer.h>
 #include <gr/ground.h>
@@ -271,35 +272,19 @@ extern "C" void fn_800A59DC(cmAdventureController* controller, const float* rate
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind); // BYTES: the callers give one of the three integers
 
 extern stAdventure2* lbl_40_bss_15C;
-extern u32 lbl_40_bss_148;
 extern int g_ftItemEnabled;
 extern emManager* g_emManager;
 extern emWeaponManager* g_emWeaponManager;
 
-// The four letters of a container magic as the number the file has.
-static inline u32 toMagic(const char* text) { return *reinterpret_cast<const u32*>(text); }
+// The gimmick id tables of the adventure stage files (every unit of sora_adv_stage builds its own copy).
+#include <sora_adv_stage/gr_adventure_gimmick_id.h>
 
-static u32 s_gimmickMagics[75] = {
-    toMagic("GMWA"), toMagic("GMWO"), toMagic("GET1"), toMagic("GET2"),
-    toMagic("GFRT"), toMagic("GFT2"), toMagic("GITR"), toMagic("GTRR"),
-    toMagic("GEPT"), toMagic("GEG1"), toMagic("GFG1"), toMagic("GFSR"),
-    toMagic("GCAM"), toMagic("GITM"), toMagic("GRIM"), toMagic("GFIM"),
-    toMagic("GNDV"), toMagic("GQUK"), toMagic("GEFF"), toMagic("GSTG"),
-    toMagic("GMOV"), toMagic("GMV4"), toMagic("GSHT"), toMagic("GMOT"),
-    toMagic("GMOA"), toMagic("GMVA"), toMagic("GMCA"), toMagic("GMEA"),
-    toMagic("GMTA"), toMagic("GBRF"), toMagic("GFRK"), toMagic("GFPR"),
-    toMagic("GMAO"), toMagic("GMRL"), toMagic("GELA"), toMagic("GTIK"),
-    toMagic("GBC2"), toMagic("GBC1"), toMagic("GSPR"), toMagic("GCAT"),
-    toMagic("GLAD"), toMagic("GTRC"), toMagic("GWND"), toMagic("GWD2"),
-    toMagic("GBLT"), toMagic("GWAT"), toMagic("GHPE"), toMagic("GELE"),
-    toMagic("GMSJ"), toMagic("GDOR"), toMagic("GDBF"), toMagic("GDTP"),
-    toMagic("GDBS"), toMagic("GWAP"), toMagic("GSAV"), toMagic("GLOK"),
-    toMagic("GLK2"), toMagic("GBLK"), toMagic("GSBK"), toMagic("GMIN"),
-    toMagic("GENC"), toMagic("GDMD"), toMagic("GBKI"), toMagic("GIBS"),
-    toMagic("GIB2"), toMagic("GMPS"), toMagic("GPS2"), toMagic("GSCN"),
-    toMagic("GCMP"), toMagic("GKNG"), toMagic("GFIN"), toMagic("EPBM"),
-    toMagic("EPSP"), toMagic("BLOC"), toMagic("ADSJ"),
-};
+// HYPOTHESIS: two eight-byte tag objects that nothing reads; other units of the module build the same pair.
+static grAdventureNewItemBoxUnk8 s_unk8A(0xff, 0);
+static grAdventureNewItemBoxUnk8 s_unk8B(0xff, 1);
+
+// The tag the jump table file starts with.
+static u32 s_jumpTableTag = *reinterpret_cast<const u32*>("ADSJ");
 
 // The collision manager instance (set by grCollisionManager's constructor).
 extern grCollisionManager* lbl_805A0360;
@@ -391,7 +376,7 @@ static inline bool loadLocalEnemyData(stAdventure2* self) {
         stDataMultiContainer* container = self->m_enemyCreatorContainer;
         if (container != NULL) {
             if (container->isMultiContainer()) {
-                u32 magic = s_gimmickMagics[9];
+                u32 magic = g_advGimmickIds[9];
                 u16 enemyKind;
                 u32 i;
                 u32 nodeIdx = 0;
@@ -956,7 +941,7 @@ void stAdventure2::createObj() {
         stDataMultiContainer* container = m_enemyCreatorContainer;
         if (container != NULL) {
             if (container->isMultiContainer()) {
-                u32 magic = s_gimmickMagics[10];
+                u32 magic = g_advGimmickIds[10];
                 u32 nodeIdx = 0;
                 stDataContainer* sub;
                 while ((sub = container->searchContainer(magic, nodeIdx++)) != NULL) {
@@ -1438,6 +1423,9 @@ inline void createGimmickCreateItem(stAdventure2* stage, grGimmickItem* data) {
 }
 
 inline void createGimmickChangeScene(stAdventure2* stage, grGimmickChangeSceneData* data) {
+    // MATCH-ONLY: the original pools -1000 and 10 (createPokeTrainerRebirthList) before 9192.
+    (void)-1000.0f;
+    (void)10.0f;
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x17), &data->m_trigger);
     trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerChangeScene(
         stage->m_fileData->getData(Data_Type_Scene, data->m_onAnmIndex, 0xFFFE), data, true));
@@ -2140,6 +2128,8 @@ template void stAdventure2::createGimmickFunc<grGimmickLockZone, &createGimmickC
 template void stAdventure2::createGimmickFunc<grGimmickLockZone, &createGimmickScrollLock>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grAdventurePluralTriggerData, &createGimmickPluralTrigger>(u32, stDataMultiContainer*);
 
+#pragma push
+#pragma opt_lifetimes off
 void stAdventure2::entryGimmick() {
     getGround(0)->setVisibility(1);
     getGround(0)->m_isPauseAnim = false;
@@ -2170,7 +2160,7 @@ void stAdventure2::entryGimmick() {
         if (triggerContainer->isMultiContainer()) {
             stDataContainer* sub;
             u32 nodeIdx = 0;
-            u32 resId = s_gimmickMagics[2];
+            u32 resId = g_advGimmickIds[2];
             while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
                     grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
@@ -2178,7 +2168,7 @@ void stAdventure2::entryGimmick() {
                 }
             }
             nodeIdx = 0;
-            resId = s_gimmickMagics[3];
+            resId = g_advGimmickIds[3];
             while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
                     grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
@@ -2187,7 +2177,7 @@ void stAdventure2::entryGimmick() {
             }
             if (m_advData->m_mode != 3 && m_advData->m_mode != 4) {
                 nodeIdx = 0;
-                resId = s_gimmickMagics[9];
+                resId = g_advGimmickIds[9];
                 while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                     for (u32 i = 0; i < sub->getDataNum(); i++) {
                         stActTriggerEnemyPopData* data = ((stActTriggerEnemyPopData*)(sub->getData(i)));
@@ -2195,10 +2185,10 @@ void stAdventure2::entryGimmick() {
                         stDataContainerData* params[2] = {NULL, NULL};
                         if (m_enemyCreatorContainer != NULL) {
                             if (data->m_bossParamIndex != 0xFFFF) {
-                                params[0] = m_enemyCreatorContainer->getContainerData(s_gimmickMagics[71], data->m_bossParamIndex, 0);
+                                params[0] = m_enemyCreatorContainer->getContainerData(g_advGimmickIds[71], data->m_bossParamIndex, 0);
                             }
                             if (data->m_spawnParamIndex != 0xFFFF) {
-                                params[1] = m_enemyCreatorContainer->getContainerData(s_gimmickMagics[72], data->m_spawnParamIndex, 0);
+                                params[1] = m_enemyCreatorContainer->getContainerData(g_advGimmickIds[72], data->m_spawnParamIndex, 0);
                             }
                         }
                         stActTriggerEnemyPop* callback = new (Heaps::StageInstance) stActTriggerEnemyPop(data, trigger, m_fileData, params);
@@ -2262,7 +2252,7 @@ void stAdventure2::entryGimmick() {
         if (gimmickContainer->isMultiContainer()) {
             stDataContainer* sub;
             u32 nodeIdx = 0;
-            u32 resId = s_gimmickMagics[16];
+            u32 resId = g_advGimmickIds[16];
             while ((sub = gimmickContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
                     createGimmickNodeVisibility(((grGimmickNodeVisibilityData*)(sub->getData(i))));
@@ -2296,6 +2286,7 @@ void stAdventure2::entryGimmick() {
         delete soundContainer;
     }
 }
+#pragma pop
 
 // Sets up a fighter of a versus stage from its record. Fifteen records in a row belong to one fighter, one per
 // difficulty level: the first one sets everything, the one of the current level the strength.
@@ -2423,71 +2414,71 @@ int stAdventure2::findFighterFromGimmickData(grAdventureFighterData* data, u32 i
 void stAdventure2::setGimmick(stDataMultiContainer* container) {
     container->getVersion();
     if (container->isMultiContainer()) {
-        createGimmickFunc<grDefaultTrigger, &::createGimmickDefaultAreaTrigger>(s_gimmickMagics[2], container);
-        createGimmickFunc<grGimmickPunchSliderData, &::createGimmickPunchSlider>(s_gimmickMagics[65], container);
-        createGimmickFunc<grGimmickPunchSliderData, &::createGimmickMotionPunchSlider>(s_gimmickMagics[66], container);
-        createGimmickFunc<grGimmickBarrelCannnonPathData, &::createGimmickBarrelCannnonPath>(s_gimmickMagics[37], container);
-        createGimmickFunc<grGimmickBarrelCannnonStaticData, &::createGimmickBarrelCannnonNatural>(s_gimmickMagics[36], container);
-        createGimmickFunc<grGimmickCatapultData, &::createGimmickCatapult>(s_gimmickMagics[39], container);
-        createGimmickFunc<grAdventureSimpleStepJump, &::createGimmickStepJump>(s_gimmickMagics[48], container);
-        createGimmickFunc<grGimmickDoorData, &::createGimmickDoor>(s_gimmickMagics[49], container);
-        createGimmickFunc<grAdventureDoorBombFactoryData, &::createGimmickDoorBombFactory>(s_gimmickMagics[50], container);
-        createGimmickFunc<grAdventureDoorThreePinData, &::createGimmickDoorThreePin>(s_gimmickMagics[51], container);
-        createGimmickFunc<grAdventureDoorBossData, &::createGimmickDoorBoss>(s_gimmickMagics[52], container);
-        createGimmickFunc<grGimmickWarpData, &::createGimmickWarpZone>(s_gimmickMagics[53], container);
-        createGimmickFunc<grDefaultTrigger, &::createGimmickDefaultCameraAreaTrigger>(s_gimmickMagics[3], container);
-        createGimmickFunc<grGimmickFrameTriggerData, &::createGimmickFrameTrigger>(s_gimmickMagics[4], container);
-        createGimmickFunc<grGimmickFrameTriggerData2, &::createGimmickFrameTrigger2>(s_gimmickMagics[5], container);
-        createGimmickFunc<grAdventureItemReactorData, &::createGimmickItemReactor>(s_gimmickMagics[6], container);
-        createGimmickFunc<grAdventureTruckReactorData, &::createGimmickTruckReactor>(s_gimmickMagics[7], container);
-        createGimmickFunc<grAdventurePluralTriggerData, &::createGimmickPluralTrigger>(s_gimmickMagics[8], container);
-        createGimmickFunc<grGimmickCameraScroll, &::createGimmickCameraScroll>(s_gimmickMagics[11], container);
-        createGimmickFunc<grGimmickLockZone, &::createGimmickScrollLock>(s_gimmickMagics[55], container);
-        createGimmickFunc<grGimmickLockZone, &::createGimmickCameraLock>(s_gimmickMagics[56], container);
-        createGimmickFunc<grGimmickCameraDemo, &::createGimmickCameraDemo>(s_gimmickMagics[12], container);
-        createGimmickFunc<grGimmickAdventureLadderData, &::createGimmickLadder>(s_gimmickMagics[40], container);
-        createGimmickFunc<grGimmickMoveAttackGroundData, &::createGimmickMoveAttackGround>(s_gimmickMagics[25], container);
-        createGimmickFunc<grGimmickMoveCircleAttackGroundData, &::createGimmickMoveCircleAttackGround>(s_gimmickMagics[26], container);
-        createGimmickFunc<grGimmickMoveEffectAttackGroundData, &::createGimmickMoveEffectAttackGround>(s_gimmickMagics[27], container);
-        createGimmickFunc<grGimmickMotionAttackGroundData, &::createGimmickMotionAttackGround>(s_gimmickMagics[28], container);
-        createGimmickFunc<grGimmickTruckData, &::createGimmickTruck>(s_gimmickMagics[41], container);
-        createGimmickFunc<grGimmickAdventureWindData, &::createGimmickWind>(s_gimmickMagics[42], container);
-        createGimmickFunc<grGimmickWindData2nd, &::createGimmickSecondaryWind>(s_gimmickMagics[43], container);
-        createGimmickFunc<grGimmickBeltConveyorData, &::createGimmickBeltConveyor>(s_gimmickMagics[44], container);
-        createGimmickFunc<grGimmickWaterData, &::createGimmickWaterArea>(s_gimmickMagics[45], container);
-        createGimmickFunc<grGimmickHitPointEffectData, &::createGimmickHitPointEffectArea>(s_gimmickMagics[46], container);
-        createGimmickFunc<grGimmickAttackSwitchData, &::createGimmickAttackSwitch>(s_gimmickMagics[0], container);
-        createGimmickFunc<grGimmickBrokenBlockData, &::createGimmickBlock>(s_gimmickMagics[57], container);
-        createGimmickFunc<grGimmickSympatheticsBlockData, &::createGimmickBlockSympathetics>(s_gimmickMagics[58], container);
-        createGimmickFunc<grGimmickMoveGroundData, &::createGimmickMoveGround>(s_gimmickMagics[20], container);
-        createGimmickFunc<grGimmickMove4GroundData, &::createGimmickMove4Ground>(s_gimmickMagics[21], container);
-        createGimmickFunc<grGimmickShutterData, &::createGimmickShutter>(s_gimmickMagics[22], container);
-        createGimmickFunc<grGimmickMotionGroundData, &::createGimmickMotionGround>(s_gimmickMagics[23], container);
-        createGimmickFunc<grGimmickMotionGroundAttachData, &::createGimmickMotionGroundAttach>(s_gimmickMagics[24], container);
-        createGimmickFunc<grGimmickBreakFloorData, &::createGimmickBreakFloor>(s_gimmickMagics[29], container);
-        createGimmickFunc<grGimmickSpringData, &::createGimmickSpring>(s_gimmickMagics[38], container);
-        createGimmickFunc<grAdventureStaticModelData, &::createGimmickStaticModel>(s_gimmickMagics[19], container);
-        createGimmickFunc<grGimmickChangeSceneData, &::createGimmickChangeScene>(s_gimmickMagics[67], container);
-        createGimmickFunc<grGimmickFallingRockData, &::createGimmickFallingRock>(s_gimmickMagics[30], container);
-        createGimmickFunc<grGimmickFirePillarData, &::createGimmickFirePillar>(s_gimmickMagics[31], container);
-        createGimmickFunc<grGimmickMineData, &::createGimmickMine>(s_gimmickMagics[59], container);
-        createGimmickFunc<grGimmickMoveAttackTriggerOnceData, &::createGimmickMoveAttackTriggerOnce>(s_gimmickMagics[32], container);
-        createGimmickFunc<grGimmickAttackSwitchData, &::createGimmickAttackSwitchOnce>(s_gimmickMagics[1], container);
-        createGimmickFunc<grAdventureRingLiftData, &::createGimmickRingLift>(s_gimmickMagics[33], container);
-        createGimmickFunc<grAdventureElevatorData, &::createGimmickElevator>(s_gimmickMagics[47], container);
-        createGimmickFunc<grAdventureElasticityGroundData, &::createGimmickElasticity>(s_gimmickMagics[34], container);
-        createGimmickFunc<grAdventureTikuwaGroundData, &::createGimmickTikuwa>(s_gimmickMagics[35], container);
-        createGimmickFunc<grGimmickKingStatueData, &::createGimmickKingStatue>(s_gimmickMagics[69], container);
-        createGimmickFunc<grAdventureChangeCameraPathData, &::createGimmickChangeCameraPath>(s_gimmickMagics[68], container);
-        createGimmickFunc<grAdventureSavePointData, &::createGimmickSavePoint>(s_gimmickMagics[54], container);
-        createGimmickFunc<grGimmickNewItemBlockData, &::createGimmickNewItemBox>(s_gimmickMagics[64], container);
-        createGimmickFunc<grGimmickQuakeData, &::createGimmickQuake>(s_gimmickMagics[17], container);
-        createGimmickFunc<grGimmickEffectData, &::createGimmickEffect>(s_gimmickMagics[18], container);
-        createGimmickFunc<grGimmickFinalData, &::createGimmickFinal>(s_gimmickMagics[70], container);
+        createGimmickFunc<grDefaultTrigger, &::createGimmickDefaultAreaTrigger>(g_advGimmickIds[2], container);
+        createGimmickFunc<grGimmickPunchSliderData, &::createGimmickPunchSlider>(g_advGimmickIds[65], container);
+        createGimmickFunc<grGimmickPunchSliderData, &::createGimmickMotionPunchSlider>(g_advGimmickIds[66], container);
+        createGimmickFunc<grGimmickBarrelCannnonPathData, &::createGimmickBarrelCannnonPath>(g_advGimmickIds[37], container);
+        createGimmickFunc<grGimmickBarrelCannnonStaticData, &::createGimmickBarrelCannnonNatural>(g_advGimmickIds[36], container);
+        createGimmickFunc<grGimmickCatapultData, &::createGimmickCatapult>(g_advGimmickIds[39], container);
+        createGimmickFunc<grAdventureSimpleStepJump, &::createGimmickStepJump>(g_advGimmickIds[48], container);
+        createGimmickFunc<grGimmickDoorData, &::createGimmickDoor>(g_advGimmickIds[49], container);
+        createGimmickFunc<grAdventureDoorBombFactoryData, &::createGimmickDoorBombFactory>(g_advGimmickIds[50], container);
+        createGimmickFunc<grAdventureDoorThreePinData, &::createGimmickDoorThreePin>(g_advGimmickIds[51], container);
+        createGimmickFunc<grAdventureDoorBossData, &::createGimmickDoorBoss>(g_advGimmickIds[52], container);
+        createGimmickFunc<grGimmickWarpData, &::createGimmickWarpZone>(g_advGimmickIds[53], container);
+        createGimmickFunc<grDefaultTrigger, &::createGimmickDefaultCameraAreaTrigger>(g_advGimmickIds[3], container);
+        createGimmickFunc<grGimmickFrameTriggerData, &::createGimmickFrameTrigger>(g_advGimmickIds[4], container);
+        createGimmickFunc<grGimmickFrameTriggerData2, &::createGimmickFrameTrigger2>(g_advGimmickIds[5], container);
+        createGimmickFunc<grAdventureItemReactorData, &::createGimmickItemReactor>(g_advGimmickIds[6], container);
+        createGimmickFunc<grAdventureTruckReactorData, &::createGimmickTruckReactor>(g_advGimmickIds[7], container);
+        createGimmickFunc<grAdventurePluralTriggerData, &::createGimmickPluralTrigger>(g_advGimmickIds[8], container);
+        createGimmickFunc<grGimmickCameraScroll, &::createGimmickCameraScroll>(g_advGimmickIds[11], container);
+        createGimmickFunc<grGimmickLockZone, &::createGimmickScrollLock>(g_advGimmickIds[55], container);
+        createGimmickFunc<grGimmickLockZone, &::createGimmickCameraLock>(g_advGimmickIds[56], container);
+        createGimmickFunc<grGimmickCameraDemo, &::createGimmickCameraDemo>(g_advGimmickIds[12], container);
+        createGimmickFunc<grGimmickAdventureLadderData, &::createGimmickLadder>(g_advGimmickIds[40], container);
+        createGimmickFunc<grGimmickMoveAttackGroundData, &::createGimmickMoveAttackGround>(g_advGimmickIds[25], container);
+        createGimmickFunc<grGimmickMoveCircleAttackGroundData, &::createGimmickMoveCircleAttackGround>(g_advGimmickIds[26], container);
+        createGimmickFunc<grGimmickMoveEffectAttackGroundData, &::createGimmickMoveEffectAttackGround>(g_advGimmickIds[27], container);
+        createGimmickFunc<grGimmickMotionAttackGroundData, &::createGimmickMotionAttackGround>(g_advGimmickIds[28], container);
+        createGimmickFunc<grGimmickTruckData, &::createGimmickTruck>(g_advGimmickIds[41], container);
+        createGimmickFunc<grGimmickAdventureWindData, &::createGimmickWind>(g_advGimmickIds[42], container);
+        createGimmickFunc<grGimmickWindData2nd, &::createGimmickSecondaryWind>(g_advGimmickIds[43], container);
+        createGimmickFunc<grGimmickBeltConveyorData, &::createGimmickBeltConveyor>(g_advGimmickIds[44], container);
+        createGimmickFunc<grGimmickWaterData, &::createGimmickWaterArea>(g_advGimmickIds[45], container);
+        createGimmickFunc<grGimmickHitPointEffectData, &::createGimmickHitPointEffectArea>(g_advGimmickIds[46], container);
+        createGimmickFunc<grGimmickAttackSwitchData, &::createGimmickAttackSwitch>(g_advGimmickIds[0], container);
+        createGimmickFunc<grGimmickBrokenBlockData, &::createGimmickBlock>(g_advGimmickIds[57], container);
+        createGimmickFunc<grGimmickSympatheticsBlockData, &::createGimmickBlockSympathetics>(g_advGimmickIds[58], container);
+        createGimmickFunc<grGimmickMoveGroundData, &::createGimmickMoveGround>(g_advGimmickIds[20], container);
+        createGimmickFunc<grGimmickMove4GroundData, &::createGimmickMove4Ground>(g_advGimmickIds[21], container);
+        createGimmickFunc<grGimmickShutterData, &::createGimmickShutter>(g_advGimmickIds[22], container);
+        createGimmickFunc<grGimmickMotionGroundData, &::createGimmickMotionGround>(g_advGimmickIds[23], container);
+        createGimmickFunc<grGimmickMotionGroundAttachData, &::createGimmickMotionGroundAttach>(g_advGimmickIds[24], container);
+        createGimmickFunc<grGimmickBreakFloorData, &::createGimmickBreakFloor>(g_advGimmickIds[29], container);
+        createGimmickFunc<grGimmickSpringData, &::createGimmickSpring>(g_advGimmickIds[38], container);
+        createGimmickFunc<grAdventureStaticModelData, &::createGimmickStaticModel>(g_advGimmickIds[19], container);
+        createGimmickFunc<grGimmickChangeSceneData, &::createGimmickChangeScene>(g_advGimmickIds[67], container);
+        createGimmickFunc<grGimmickFallingRockData, &::createGimmickFallingRock>(g_advGimmickIds[30], container);
+        createGimmickFunc<grGimmickFirePillarData, &::createGimmickFirePillar>(g_advGimmickIds[31], container);
+        createGimmickFunc<grGimmickMineData, &::createGimmickMine>(g_advGimmickIds[59], container);
+        createGimmickFunc<grGimmickMoveAttackTriggerOnceData, &::createGimmickMoveAttackTriggerOnce>(g_advGimmickIds[32], container);
+        createGimmickFunc<grGimmickAttackSwitchData, &::createGimmickAttackSwitchOnce>(g_advGimmickIds[1], container);
+        createGimmickFunc<grAdventureRingLiftData, &::createGimmickRingLift>(g_advGimmickIds[33], container);
+        createGimmickFunc<grAdventureElevatorData, &::createGimmickElevator>(g_advGimmickIds[47], container);
+        createGimmickFunc<grAdventureElasticityGroundData, &::createGimmickElasticity>(g_advGimmickIds[34], container);
+        createGimmickFunc<grAdventureTikuwaGroundData, &::createGimmickTikuwa>(g_advGimmickIds[35], container);
+        createGimmickFunc<grGimmickKingStatueData, &::createGimmickKingStatue>(g_advGimmickIds[69], container);
+        createGimmickFunc<grAdventureChangeCameraPathData, &::createGimmickChangeCameraPath>(g_advGimmickIds[68], container);
+        createGimmickFunc<grAdventureSavePointData, &::createGimmickSavePoint>(g_advGimmickIds[54], container);
+        createGimmickFunc<grGimmickNewItemBlockData, &::createGimmickNewItemBox>(g_advGimmickIds[64], container);
+        createGimmickFunc<grGimmickQuakeData, &::createGimmickQuake>(g_advGimmickIds[17], container);
+        createGimmickFunc<grGimmickEffectData, &::createGimmickEffect>(g_advGimmickIds[18], container);
+        createGimmickFunc<grGimmickFinalData, &::createGimmickFinal>(g_advGimmickIds[70], container);
         createPokeTrainerRebirthList(container);
-        createGimmickFunc<grGimmickItem, &::createGimmickCreateItem>(s_gimmickMagics[13], container);
-        createGimmickFunc<grGimmickFixedItem, &::createGimmickCreateFixedItem>(s_gimmickMagics[15], container);
-        createGimmickFunc<grAdventureEnemyCreatorData, &::createGimmickEnemyCreator>(s_gimmickMagics[60], container);
+        createGimmickFunc<grGimmickItem, &::createGimmickCreateItem>(g_advGimmickIds[13], container);
+        createGimmickFunc<grGimmickFixedItem, &::createGimmickCreateFixedItem>(g_advGimmickIds[15], container);
+        createGimmickFunc<grAdventureEnemyCreatorData, &::createGimmickEnemyCreator>(g_advGimmickIds[60], container);
     }
 }
 
@@ -2501,6 +2492,7 @@ void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container)
     Vec3f hitPos;
     Vec3f hitNormal;
     dir.set(0.0f, -1000.0f, 0.0f);
+    stDataContainer* sub;
     u32 nodeIdx = 0;
     getFighterStartPos(&pos, 0);
     for (u32 i = 0; i < getCollisionNum(); i++) {
@@ -2522,8 +2514,7 @@ void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container)
         }
     }
     if (container != NULL) {
-        stDataContainer* sub;
-        while ((sub = container->searchContainer(s_gimmickMagics[55], nodeIdx++)) != NULL) {
+        while ((sub = container->searchContainer(g_advGimmickIds[55], nodeIdx++)) != NULL) {
             for (u32 i = 0; i < sub->getDataNum(); i++) {
                 grGimmickLockZone* zone = ((grGimmickLockZone*)(sub->getData(i)));
                 getScrollLockPoketrainerPos(&pos, zone->m_cameraIndex);
@@ -2549,7 +2540,7 @@ void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container)
     }
     m_pokeTrainerPointNum = points.size();
     m_pokeTrainerPointData = new (Heaps::StageInstance) Vec2f[m_pokeTrainerPointNum];
-    for (u8 i = 0; i < m_pokeTrainerPointNum; i++) {
+    for (u8 i = 0; i < (u32)m_pokeTrainerPointNum; i++) {
         points[i].m_y += 10.0f;
         m_pokeTrainerPointData[i] = points[i];
     }
@@ -3288,25 +3279,37 @@ void stAdventure2::initStagePositionData() {
     updateStagePositions();
 }
 
-// Hands the start position of the first fighter to the adventure camera.
-static inline void advSetStarts(cmAdventureController* ctrl, const Vec3f& from, gmAdvData* adv, gmGlobalModeMelee* melee) {
-    if (adv->m_mode == 0) {
-        Vec2f pos;
-        pos.m_x = from.m_x;
-        pos.m_y = from.m_y;
-        // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
-        fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
-    } else {
-        Vec2f pos;
-        pos.m_x = from.m_x;
-        pos.m_y = from.m_y;
-        fn_800A58C0(ctrl, &pos, 0, 0.0f);
-    }
-}
-
 // MATCH-ONLY: the degree-to-radian helper keeps the register order of initCameraParam.
 static inline float advToRad(float deg) {
     return 0.017453292f * deg;
+}
+
+// Gives the adventure camera the first fighter's start position, and keeps that position for the rebirth.
+// MATCH-ONLY: as its own inline function this keeps the register of the global mode pointer in initCameraParam.
+static inline void initAdvStart(stAdventure2* stage) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        Vec3f startPos;
+        stage->getFighterStartPos(&startPos, 0);
+        if (stage->m_advData->m_mode == 0) {
+            Vec2f pos;
+            pos.m_x = startPos.m_x;
+            pos.m_y = startPos.m_y;
+            // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
+            fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
+        } else {
+            Vec2f pos;
+            pos.m_x = startPos.m_x;
+            pos.m_y = startPos.m_y;
+            fn_800A58C0(ctrl, &pos, 0, 0.0f);
+        }
+        if (stage->m_advData->m_mode == 0 || stage->m_advData->m_mode == 4) {
+            stage->m_rebirthPos.m_x = startPos.m_x;
+            stage->m_rebirthPos.m_y = startPos.m_y;
+            stage->m_rebirthPos.m_z = startPos.m_z;
+        }
+    }
 }
 
 void stAdventure2::initCameraParam() {
@@ -3353,18 +3356,7 @@ void stAdventure2::initCameraParam() {
             break;
     }
     if (advController->unk9_mode == 0 && CameraController::getInstance()->m_currentControllerKind == CameraController::Adventure) {
-        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        if (ctrl != NULL) {
-            Vec3f startPos;
-            getFighterStartPos(&startPos, 0);
-            advSetStarts(ctrl, startPos, m_advData, melee);
-            if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
-                m_rebirthPos.m_x = startPos.m_x;
-                m_rebirthPos.m_y = startPos.m_y;
-                m_rebirthPos.m_z = startPos.m_z;
-            }
-        }
+        initAdvStart(this);
     }
 }
 
@@ -3491,7 +3483,7 @@ void stAdventure2::applyAdventureJumpTable(void* data, int size) {
     m_jumpTable = NULL;
     m_jumpTableCount = 0;
     u32* table = static_cast<u32*>(archive->getData(Data_Type_Misc, static_cast<u32>(m_advData->m_itemGenKind) >> 24, 0xFFFE));
-    if (table != NULL && table[0] == lbl_40_bss_148) {
+    if (table != NULL && table[0] == s_jumpTableTag) {
         u32 offset = table[4];
         u32 count = table[1];
         m_jumpTable = ((u8*)(table)) + offset;
@@ -3549,6 +3541,11 @@ stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) {
     return param != NULL ? *param : defaultParam;
 }
 
+// BYTES: the table is read through this reference, so the search loop reloads the member instead of hoisting it.
+static inline u8 dropItemGroupAt(stVersusDropItemParamCommon** const& items, u32 i) {
+    return items[i]->unk0;
+}
+
 stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
     stVersusDropItemParamCommon defaultParam;
     if (m_versusDropItems == NULL) {
@@ -3557,9 +3554,10 @@ stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
     if (m_advStageParam == NULL) {
         return defaultParam;
     }
-    u8 group = m_advStageParam->m_versusDropItemGroup[GmGetAdventureGameLevel()];
+    stAdventure2StageParam* stageParam = m_advStageParam;
+    u8 group = stageParam->m_versusDropItemGroup[GmGetAdventureGameLevel()];
     for (u32 i = 0; i < m_versusDropItemCount; i++) {
-        if (group == m_versusDropItems[i]->unk0) {
+        if (group == dropItemGroupAt(m_versusDropItems, i)) {
             stVersusDropItemParamCommon param;
             param = *m_versusDropItems[i];
             // HYPOTHESIS: unk1 marks the default parameters (the constructor sets it), so a found record clears it.
@@ -3846,8 +3844,8 @@ void stAdventure2::startFighterEvent() {
     }
     if (!isBossBattleMode() && !isSimpleBossBattleMode()) {
         GameGlobal* global = g_GameGlobal;
+        gmAdvData::CharList list = global->m_advData->m_charList;
         gmAdvData* adv = global->m_advData;
-        gmAdvData::CharList list = adv->m_charList;
         list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
         if (adv->unk606_7) {
             if (getCharKindSlot(list.m_kinds[list.m_index]) == 0x23) {

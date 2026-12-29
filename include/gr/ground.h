@@ -137,7 +137,11 @@ public:
     virtual void setStageData(void* stageData) { m_stageData = stageData; }
     virtual void* getStageData() { return m_stageData; }
     virtual void initStageData() { }
+#ifdef GR_GROUND_SET_MDL_INDEX
+    virtual void setMdlIndex(int mdlIndex);
+#else
     virtual void setMdlIndex(int mdlIndex) { m_mdlIndex = mdlIndex; }
+#endif
     virtual short getMdlIndex() { return m_mdlIndex; }
     virtual bool isEnableCalcCollision() { return m_isEnableCalcCollision; }
     virtual void enableCalcCollision() { m_isEnableCalcCollision = 1; }
@@ -194,5 +198,12 @@ public:
 #endif
 };
 static_assert(sizeof(Ground) == 0x9C, "Class is wrong size!");
+
+#ifdef GR_GROUND_SET_MDL_INDEX
+// BYTES: the first ground unit in these stages emits the setter before its constructors.
+void Ground::setMdlIndex(int mdlIndex) {
+    m_mdlIndex = mdlIndex;
+}
+#endif
 
 // Size: 196

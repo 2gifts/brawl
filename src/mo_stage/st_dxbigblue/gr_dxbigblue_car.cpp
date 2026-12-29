@@ -155,7 +155,7 @@ void grDxBigBlueCar::updateActiveIn(float deltaFrame) {
         stDxBigBlueCarData* car = &m_carDataWork[m_tblWork[m_index]];
         bool arrived = false;
         CameraController* camera = CameraController::getInstance();
-        Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+        Rect2D* range = &camera->m_stageCameraBounds;
         Vec3f limit[2] = {
             Vec3f(range->m_left, range->m_up, 0.0f),
             Vec3f(range->m_right, range->m_down, 0.0f)
@@ -200,6 +200,14 @@ void grDxBigBlueCar::updateActiveIn(float deltaFrame) {
     }
 }
 
+// A place in the line of 30 cars, wrapped back to the start of the line.
+static inline u32 dxBigBlueCarWrapPlace(u32 place) {
+    if (place >= 30) {
+        place -= 30;
+    }
+    return place;
+}
+
 // The car stays on screen; it drives slowly and keeps its distance to the cars next to it, until the wait is over.
 void grDxBigBlueCar::updateActiveStay(float deltaFrame) {
     stDxBigBlueData* data = static_cast<stDxBigBlueData*>(getStageData());
@@ -221,10 +229,7 @@ void grDxBigBlueCar::updateActiveStay(float deltaFrame) {
                 car->m_state = 6;
             }
         } else if (car->unk04 < 0.0f) {
-            u32 prev = 29;
-            if (index != 0) {
-                prev = index - 1;
-            }
+            u32 prev = index != 0 ? index - 1 : 29;
             if (isActive(prev) == 1) {
                 m_timer = data->unk5C + (data->unk60 - data->unk5C) * randf();
             } else {
@@ -243,64 +248,52 @@ void grDxBigBlueCar::updateActiveStay(float deltaFrame) {
     } else {
         CameraController* camera = CameraController::getInstance();
         u32 top = *m_indexTopWork;
-        Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
-        Vec3f lo(range->m_left, range->m_up, 0.0f);
-        Vec3f hi(range->m_right, range->m_down, 0.0f);
-        u32 slot0 = top;
-        if (top >= 30) {
-            slot0 = top - 30;
-        }
-        u32 slot1 = top + 1;
-        if (slot1 >= 30) {
-            slot1 -= 30;
-        }
-        u32 slot2 = top + 2;
-        if (slot2 >= 30) {
-            slot2 -= 30;
-        }
-        u32 slot3 = top + 3;
-        if (slot3 >= 30) {
-            slot3 -= 30;
-        }
+        Rect2D* range = &camera->m_stageCameraBounds;
+        Vec3f corner[2] = { Vec3f(range->m_left, range->m_up, 0.0f), Vec3f(range->m_right, range->m_down, 0.0f) };
+        u32 slot0 = dxBigBlueCarWrapPlace(top);
+        u32 slot1 = dxBigBlueCarWrapPlace(top + 1);
+        u32 slot2 = dxBigBlueCarWrapPlace(top + 2);
+        u32 slot3 = dxBigBlueCarWrapPlace(top + 3);
         bool inFront = false;
         index = m_index;
-        float step = (hi.m_x - lo.m_x) / 12.0f;
+        float step = (corner[1].m_x - corner[0].m_x) / 12.0f;
         if (index == slot0) {
-            if (car->unk04 < lo.m_x + step * 3.0f) {
+            if (car->unk04 < corner[0].m_x + step * 3.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 3.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 3.0f) {
                 inFront = false;
             }
         } else if (index == slot1) {
-            if (car->unk04 < lo.m_x + step * 5.0f) {
+            if (car->unk04 < corner[0].m_x + step * 5.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 5.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 5.0f) {
                 inFront = false;
             }
         } else if (index == slot2) {
-            if (car->unk04 < lo.m_x + step * 7.0f) {
+            if (car->unk04 < corner[0].m_x + step * 7.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 7.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 7.0f) {
                 inFront = false;
             }
         } else if (index == slot3) {
-            if (car->unk04 < lo.m_x + step * 9.0f) {
+            if (car->unk04 < corner[0].m_x + step * 9.0f) {
                 inFront = true;
-            } else if (car->unk04 > lo.m_x + step * 9.0f) {
+            } else if (car->unk04 > corner[0].m_x + step * 9.0f) {
                 inFront = false;
             }
         }
+        float rate = 0.25f;
         if (!inFront) {
-            m_speed -= deltaFrame * (data->unk28 * 0.25f);
-            float bottom = -data->unk24 * 0.25f;
+            m_speed -= deltaFrame * (data->unk28 * rate);
+            float bottom = -data->unk24 * rate;
             if (m_speed < bottom) {
                 m_speed = bottom;
             }
             car->unk04 += m_speed * deltaFrame;
             car->unk38 = inFront;
         } else if (inFront == 1) {
-            m_speed += deltaFrame * (data->unk28 * 0.25f);
-            float limit = data->unk24 * 0.25f;
+            m_speed += deltaFrame * (data->unk28 * rate);
+            float limit = data->unk24 * rate;
             if (m_speed > limit) {
                 m_speed = limit;
             }
@@ -316,7 +309,7 @@ void grDxBigBlueCar::updateActiveOut(float deltaFrame) {
     if (data != NULL) {
         stDxBigBlueCarData* car = &m_carDataWork[m_tblWork[m_index]];
         CameraController* camera = CameraController::getInstance();
-        Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+        Rect2D* range = &camera->m_stageCameraBounds;
         Vec3f limit[2] = {
             Vec3f(range->m_left, range->m_up, 0.0f),
             Vec3f(range->m_right, range->m_down, 0.0f)

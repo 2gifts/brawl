@@ -31,6 +31,9 @@ mo_adv_stage/st_trigger_actor.cpp:
 mo_adv_stage/st_trigger_actor_enemy.cpp:
 	.text       start:0x00012278 end:0x00013FB0
 	.ctors      start:0x0000000C end:0x00000010
+	.rodata     start:0x000001B0 end:0x000001F0
+	.data       start:0x00002960 end:0x00002E28
+	.bss        start:0x00000408 end:0x00000548
 
 mo_adv_stage/st_trigger_actor_sound.cpp:
 	.text       start:0x00013FB0 end:0x00014988

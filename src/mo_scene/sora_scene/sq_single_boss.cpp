@@ -5,13 +5,13 @@
 #include <gm/gm_global.h>
 #include <mt/mt_prng.h>
 #include <revolution/OS/OSTime.h>
-#include <sc/sc_ending.h>
 #include <sc/sc_gameover.h>
 #include <snd/snd_bgm.h>
 #include <sq/sq_adv_list.h>
 #include <sq/sq_prize_check.h>
 #include <sq/sq_setup.h>
 #include <sq/sq_single_boss.h>
+#include <sc/sc_ending.h>
 #include <sr/sr_common.h>
 #include <string.h>
 #include <types.h>

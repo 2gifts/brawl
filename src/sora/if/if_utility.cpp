@@ -13,10 +13,11 @@
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <types.h>
 
-utLoaderList lbl_8049E550 __attribute__((aligned(8)));
+template <class T>
+utLoaderList utility::AutoList<T>::s_list __attribute__((aligned(8)));
 
 bool utility::Loader::isLoadFinish() {
-    utListNode* node = lbl_8049E550.m_list.getHead();
+    utListNode* node = AutoList<Loader>::s_list.getHead();
     utListNode* end = 0;
     for (; node != end; node = node->m_next) {
         if (!static_cast<Loader*>(node)->loading()) return false;
@@ -273,7 +274,6 @@ void removeExist__6utListFP10utListNode(void*, void*);
 extern char lbl_8045C41C[];
 extern char lbl_8045C4BC[];
 extern char __vt__Q27utility8AutoFile[];
-extern char lbl_8049E550[];
 extern char* g_gfApplication;
 extern char* g_gfSceneRoot;
 
@@ -327,7 +327,7 @@ void* fn_800FB8BC(void* self, int arg1) {
 
                     if ((void*)(s + 0x5C) != 0) {
                         if ((void*)(s + 0x5C) != 0) {
-                            removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x5C);
+                            removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x5C);
                             *(void**)(s + 0x64) = 0;
 
                             if ((void*)(s + 0x5C) != 0) {
@@ -342,7 +342,7 @@ void* fn_800FB8BC(void* self, int arg1) {
 
                 if ((void*)(s + 0x4C) != 0) {
                     if ((void*)(s + 0x4C) != 0) {
-                        removeExist__6utListFP10utListNode(lbl_8049E550, s + 0x4C);
+                        removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x4C);
                         *(void**)(s + 0x54) = 0;
 
                         if ((void*)(s + 0x4C) != 0) {

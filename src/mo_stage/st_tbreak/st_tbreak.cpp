@@ -92,6 +92,14 @@ static inline void setSoundEffectSlotRef(grGimmick* gimmick, u32 index, u32 soun
         save.m_line = (lineNumber);          \
     } while (0)
 
+static inline grGimmickTargetBreakSpring* createSpring(int mdlIndex, const char* name) {
+    grGimmickTargetBreakSpring* spring = new (Heaps::StageInstance) grGimmickTargetBreakSpring(name);
+    if (spring != NULL) {
+        spring->setMdlIndex(static_cast<s16>(mdlIndex));
+    }
+    return spring;
+}
+
 // HYPOTHESIS: two small constant objects (an 0xFF marker with an index) that the unit's headers instantiate.
 struct stTargetBreakMarker {
     int m_a;
@@ -365,12 +373,7 @@ void stTargetBreak::createObj() {
         springData->m_mdlIndex = level->m_spring;
         springData->m_collIndex = level->m_unk20[0];
         gfArchive* const fileData = m_fileData;
-        int mdlIndex = springData->m_mdlIndex;
-        const char* name = "TBSprintg";
-        grGimmickTargetBreakSpring* spring = new (Heaps::StageInstance) grGimmickTargetBreakSpring(name);
-        if (spring != NULL) {
-            spring->setMdlIndex(static_cast<s16>(mdlIndex));
-        }
+        grGimmickTargetBreakSpring* spring = createSpring(springData->m_mdlIndex, "TBSprintg");
         m_spring = spring;
         if (spring != NULL) {
             addGround(spring);

@@ -39,6 +39,18 @@ void VC_setup(u32* params, u8 key, u8 language, int duration, bool widescreen)
         params[12] = 0;
     }
 }
+// HYPOTHESIS: the payload is obfuscated by adding its first byte (the key) to every following byte.
+static inline void VC_encode(char* out, const u8* src, u32 len)
+{
+    const u8* in = src;
+    char key = in[0];
+    out[0] = key;
+    int i;
+    for (i = 1; i < len; i++) {
+        out[i] = key + in[i];
+    }
+    out[i] = 0;
+}
 }
 
 void VC_launch(const char* title, int duration)
@@ -50,16 +62,7 @@ void VC_launch(const char* title, int duration)
     } params;
     VC_setup(params.words, 0x10, SCGetLanguage(), duration, widescreen);
     char encoded[0x4D];
-    const u8* input = params.bytes;
-    char key = *input;
-    encoded[0] = key;
-    char* output = encoded + 1;
-    input++;
-    int index;
-    for (index = 1; index < sizeof(params); index++) {
-        *output++ = key + *input++;
-    }
-    encoded[index] = 0;
+    VC_encode(encoded, params.bytes, sizeof(params));
     int titleId = (title[3] | (title[2] << 8)) | ((title[0] << 24) | (title[1] << 16));
     u64 partitionId = ((u64)lbl_8059C778 << 32) | lbl_8059C77C;
     partitionId |= titleId;

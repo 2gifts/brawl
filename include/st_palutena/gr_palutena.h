@@ -3,7 +3,7 @@
 #include <StaticAssert.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
-#ifndef GR_UNIT_CLASS_FIRST
+#ifndef GR_UNIT_CLASS_FIRST // BYTES: the unit includes these after its own class (opt-in)
 #include <gm/gm_global.h>
 #endif
 #include <gr/gr_gimmick.h>
@@ -11,19 +11,21 @@
 #include <math.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
-#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in)
-#include <so/collision/templates/so_collision_hit_data.h>
-#include <so/so_set.h>
-#include <yk/yk_data.h>
-#else
+#ifndef GR_UNIT_CLASS_FIRST
 #include <so/collision/so_collision_hit_part.h>
-#include <yk/yakumono.h>
+#else
+#include <so/collision/templates/so_collision_hit_data.h>
 #endif
 #include <types.h>
-
 #ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+struct ykDataGroup;
+struct ykData;
 struct grGimmickMovementData;
+struct stPalutenaData;
 #else
+#include <yk/yakumono.h>
+
 #include <st_palutena/st_palutena.h>
 #endif
 
@@ -116,6 +118,12 @@ static inline Vec3f grPalutenaAddVec(const Vec3f* lhs, const Vec3f* rhs) {
     grPalutenaVecAdd(&result, lhs, rhs);
     return result;
 }
+
+#ifndef GR_UNIT_CLASS_FIRST // (a class-first unit defines it after gm_global.h)
+static inline gmMeleeInitData* palutenaMeleeInitData() {
+    return &g_GameGlobal->m_modeMelee->m_meleeInitData;
+}
+#endif
 
 // The base ground of the stage.
 class grPalutena : public grYakumono {
@@ -401,10 +409,3 @@ public:
     static grPalutenaAshibaBreak* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };
 static_assert(sizeof(grPalutenaAshibaBreak) == 0x16C, "Class is wrong size!");
-
-#ifdef GR_UNIT_CLASS_FIRST
-#include <gm/gm_global.h>
-#endif
-static inline gmMeleeInitData* palutenaMeleeInitData() {
-    return &g_GameGlobal->m_modeMelee->m_meleeInitData;
-}

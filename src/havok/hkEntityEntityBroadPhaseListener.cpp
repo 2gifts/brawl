@@ -1,5 +1,5 @@
 // Havok translation unit hkEntityEntityBroadPhaseListener.o (main.dol 0x802F3420-0x802F34F0).
-// The broad-phase listener hkWorld creates for entity pairs (vtable lbl_804886A8); its deleting destructor sits in hkWorld.o.
+// The broad-phase listener hkWorld creates for entity pairs (vtable at 0x804886A8); its deleting destructor sits in hkWorld.o.
 
 #include <types.h>
 #include <havok/hkWorld.h>
@@ -8,6 +8,7 @@
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkLinkedCollidable.h>
 #include <havok/hkBroadPhase.h>
+#include <havok/hkBroadPhaseListeners.h>
 #include <havok/hkAgentNnMachine.h>
 #include <havok/hkWorldAgentUtil.h>
 
@@ -15,18 +16,6 @@
 static inline hkLinkedCollidable* collidableOfHandle(hkTypedBroadPhaseHandle* handle) {
     return (hkLinkedCollidable*)((char*)handle + handle->m_ownerOffset);
 }
-
-// Creates and destroys the agents of entity pairs the broad phase reports.
-struct hkEntityEntityBroadPhaseListener : hkReferencedObject {
-    HK_DECLARE_REF_ALLOCATOR(0x1f)
-
-    hkEntityEntityBroadPhaseListener(hkWorld* world);
-    virtual ~hkEntityEntityBroadPhaseListener();
-    virtual void addCollisionPair(hkBroadPhaseHandlePair& pair);
-    virtual void removeCollisionPair(hkBroadPhaseHandlePair& pair);
-
-    hkWorld* m_world; // 0x08
-};
 
 hkEntityEntityBroadPhaseListener::hkEntityEntityBroadPhaseListener(hkWorld* world) {
     m_world = world;

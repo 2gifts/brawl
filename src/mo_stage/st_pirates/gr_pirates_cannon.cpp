@@ -1,3 +1,5 @@
+// BYTES: the aim direction `cur - pos` colours its paired-single subtract in the fresh-register order.
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <mt/mt_prng.h>
@@ -6,6 +8,25 @@
 #include <st_pirates/gr_pirates_cannon.h>
 #include <st_pirates/gr_pirates_util.h>
 #include <st_pirates/st_pirates.h>
+
+static inline void piratesLerp(Vec3f* out, const Vec3f& from, const Vec3f& to, float rate) {
+    out->m_x = from.m_x + rate * (to.m_x - from.m_x);
+    out->m_y = from.m_y + rate * (to.m_y - from.m_y);
+    out->m_z = from.m_z + rate * (to.m_z - from.m_z);
+}
+
+static inline void piratesMtxPos(const Matrix* mtx, Vec3f* out) {
+    float z = mtx->m[2][3];
+    float y = mtx->m[1][3];
+    float x = mtx->m[0][3];
+    out->m_x = x;
+    out->m_y = y;
+    out->m_z = z;
+}
+
+static inline float piratesDeg(float rad) {
+    return rad * 57.29578f;
+}
 
 static inline bool piratesIsNearZero(float value) {
     bool result = false;
@@ -96,14 +117,9 @@ void grPiratesCannon::updateCannon(float deltaFrame) {
                         float sine;
                         float cosine;
                         mtSinCosf(rot.m_y, &sine, &cosine);
-                        unk178.m_y = pos.m_y;
-                        float x = pos.m_x + sine * 500.0f;
-                        unk178.m_x = x;
-                        unk190.m_x = x;
-                        unk190.m_y = pos.m_y;
-                        float z = pos.m_z + cosine * 500.0f;
-                        unk178.m_z = z;
-                        unk190.m_z = z;
+                        unk190.m_x = unk178.m_x = pos.m_x + sine * 500.0f;
+                        unk190.m_y = unk178.m_y = pos.m_y;
+                        unk190.m_z = unk178.m_z = pos.m_z + cosine * 500.0f;
                     } else {
                         float* target = m_posTgtWork;
                         unk190.m_x = target[0];
@@ -116,10 +132,9 @@ void grPiratesCannon::updateCannon(float deltaFrame) {
                     unk178.m_z = target[2];
                     m_mtxWork->getRotate(&rot);
                     unk184 = 0.0f;
-                    float rnd = randf();
-                    unk18C = 0.0f;
-                    float angle = -12.0f + 24.0f * rnd;
+                    float angle = -12.0f + 24.0f * randf();
                     unk188 = angle * 0.017453292f;
+                    unk18C = 0.0f;
                     m_timer = data->unk6C;
                     unk1A8 = 1;
                 }
@@ -141,26 +156,15 @@ void grPiratesCannon::updateCannon(float deltaFrame) {
                 Vec3f pos;
                 Vec3f cur;
                 Vec3f rot;
-                Matrix* mtx = m_mtxWork;
-                float curX = unk190.m_x + sine * (unk178.m_x - unk190.m_x);
-                float posZ = mtx->m[2][3];
-                float curZ = unk190.m_z + sine * (unk178.m_z - unk190.m_z);
-                float posY = mtx->m[1][3];
-                float curY = unk190.m_y + sine * (unk178.m_y - unk190.m_y);
-                float posX = mtx->m[0][3];
-                cur.m_x = curX;
-                cur.m_y = curY;
-                cur.m_z = curZ;
-                pos.m_x = posX;
-                pos.m_y = posY;
-                pos.m_z = posZ;
+                piratesLerp(&cur, unk190, unk178, sine);
+                piratesMtxPos(m_mtxWork, &pos);
                 dir = cur - pos;
                 dir.normalize();
                 m_mtxWork->getRotate(&rot);
-                float angle = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
-                unk1A0 += ((angle - rot.m_y * 57.29578f) - unk1A0) * 0.012f;
+                float angle = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
+                unk1A0 += ((angle - piratesDeg(rot.m_y)) - unk1A0) * 0.012f;
             } else {
-                unk1A0 += (unk188 * 57.29578f - unk1A0) * 0.012f;
+                unk1A0 += (piratesDeg(unk188) - unk1A0) * 0.012f;
             }
             break;
         }

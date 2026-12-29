@@ -31,8 +31,8 @@ void sqNetFriendMelee::start() {
 extern "C" u8 fn_1_383C0();     // the area of the local player (its AID)
 
 // Sets up the stage where the local player trains while the others get ready.
-inline void sqNetFriendMelee::setPracticeStart() {
-    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
+static inline void startPractice(gmGlobalModeMelee*& mode) {
+    mode = g_GameGlobal->m_modeMelee;
     gmSelCharData* selChar = g_GameGlobal->m_selCharData;
     gmGlobalRecord::MenuData* record = g_GameGlobal->getGlobalRecordMenuDatap();
     gmInitGlobalModeMelee(mode);
@@ -46,6 +46,7 @@ inline void sqNetFriendMelee::setPracticeStart() {
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = 0;
     mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = 0;
     mode->m_meleeInitData.m_itemFrequency = 0;
+    muWifiInterfaceTask* task;
     for (int i = 0; i < 7; i++) {
         if (selChar->m_playersInitData[i].m_state == 0) {
             mode->m_playersInitData[i].m_characterKind = selChar->m_playersInitData[i].m_characterKind;
@@ -57,7 +58,7 @@ inline void sqNetFriendMelee::setPracticeStart() {
             mode->m_playersInitData[i].m_controllerNo = selChar->m_playersInitData[i].m_controllerNo;
             mode->m_playersInitData[i].m_stockCount = -1;
             if (mode->m_playersInitData[i].m_name[0] == 0) {
-                muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+                task = g_muWifiInterfaceTask;
                 u8 area = fn_1_383C0();
                 if (area == 0xFF) {
                     area = 4;
@@ -174,7 +175,8 @@ void sqNetFriendMelee::setNext() {
             again = 1;
             break;
         case 7:
-            setPracticeStart();
+            gmGlobalModeMelee* mode;
+            startPractice(mode);
             unk8 = 1;
             again = 1;
             m_nextState = 8;

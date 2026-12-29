@@ -1,8 +1,4 @@
-// The Ground chain's type information stops at Ground and refers to gfTask, which st_pictchat.cpp already emitted.
-#pragma RTTI off
-#include <gf/gf_task.h>
-#pragma RTTI on
-
+#define GR_GROUND_SET_MDL_INDEX
 #include <memory.h>
 #include <stdio.h>
 #include <mt/mt_prng.h>
@@ -13,12 +9,6 @@
 
 // GameGlobal (main, unnamed): the two checks that say which language the font of the names is for
 extern "C" int fn_8004D9FC(GameGlobal*);
-
-// MATCH-ONLY: the original emits the weak Ground::setMdlIndex before the constructor, as if a function using it came
-// first and was dropped; this unused static helper reproduces that position (same as gr_norfair.cpp, gr_earth.cpp).
-static void unusedSetMdlIndex(grPictchat* ground) {
-    ground->setMdlIndex(0);
-}
 
 grPictchat::grPictchat(const char* taskName) : grYakumono(taskName) {
     m_state = 0;

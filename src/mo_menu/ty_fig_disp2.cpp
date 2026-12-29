@@ -130,7 +130,7 @@ public:
     int unk2FC;
 
     tyFigDisp2Task();
-    static tyFigDisp2Task* create(int a, int b);
+    static tyFigDisp2Task* create(scTyFigDisp2* scene, void* data);
 
     static void mainStepInitialFigLoadInit(tyFigDisp2Task* task);
     static int mainStepInitialFigLoadMain(tyFigDisp2Task* task);
@@ -639,9 +639,9 @@ struct Param;
 extern "C" void initProc__14tyFigDisp2TaskFv(u8* self, void* scene, Param* param);
 }
 
-tyFigDisp2Task* tyFigDisp2Task::create(int a, int b) {
+tyFigDisp2Task* tyFigDisp2Task::create(scTyFigDisp2* scene, void* data) {
     s_task = new ((Heaps::HeapType)2) tyFigDisp2Task();
-    jj_8C74::initProc__14tyFigDisp2TaskFv((u8*)s_task, (void*)a, (jj_8C74::Param*)b);
+    jj_8C74::initProc__14tyFigDisp2TaskFv((u8*)s_task, scene, static_cast<jj_8C74::Param*>(data));
     return s_task;
 }
 
@@ -1009,10 +1009,7 @@ void tyFigDisp2Task::createModel() {
     };
     for (i = 0; i < 14; i++) {
         const lbl_2_rodata_2A8_t* model = &models[i];
-        count = 1;
-        if (model->m_first < model->m_end) {
-            count = model->m_end - model->m_first;
-        }
+        count = model->m_first < model->m_end ? model->m_end - model->m_first : 1;
         name = model->m_name;
         int first = model->m_first;
         for (j = 0; j < count; j++) {

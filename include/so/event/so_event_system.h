@@ -119,9 +119,11 @@ public:
     // the weak constructors of a family's disabled units (Samus's bomb) emits them the same way.
     soEventUnitNull() __attribute__((never_inline)) { }
     soEventUnitNull(s16, s16) __attribute__((never_inline)) { }
-#if defined(SO_EVENT_UNIT_NULL_OUTLINE_DTOR) || defined(WN_SIMPLE_UNIT)
+#if defined(SO_EVENT_UNIT_NULL_OUTLINE_DTOR) || (defined(WN_SIMPLE_UNIT) && !defined(WN_SIMPLE_BUILDER_DTORS_INLINE))
     // opt-in: wn_poke_trainer_m_ball and wn_simple emit this destructor out of line; elsewhere it stays implicit
     ~soEventUnitNull() __attribute__((never_inline)) { }
+#elif defined(WN_SIMPLE_BUILDER_DTORS_INLINE) // BYTES: emitted by the unit, expanded by the weapon destructor
+    ~soEventUnitNull() { }
 #elif defined(FT_POKETRAINER_ARTICLE_POOLS) && defined(WN_EVENT_UNIT_DTOR_INLINE)
     // BYTES: the fighter calls the null destructor, its two article builders expand it.
     ~soEventUnitNull() { }
@@ -256,7 +258,11 @@ public:
     soEventUnitWithWorkArea(s16 mgrId, s16 p2) :
         soEventUnitImpl<T>(mgrId, p2) { }
 
+#ifdef WN_EVENT_UNIT_DTOR_EXTERN // BYTES: opt-in, the unit calls the event unit destructors and expands the constructors
+    virtual ~soEventUnitWithWorkArea();
+#else
     virtual ~soEventUnitWithWorkArea() { }
+#endif
 #endif
     virtual u32 getObserverNum() const {
         return m_observerList.size();

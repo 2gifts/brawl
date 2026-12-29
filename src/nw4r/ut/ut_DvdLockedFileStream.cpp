@@ -8,9 +8,10 @@ namespace ut {
 
 NW4R_UT_RTTI_DEF_DERIVED(DvdLockedFileStream, DvdFileStream);
 
-bool DvdLockedFileStream::sInitialized = false;
 OSMutex DvdLockedFileStream::sMutex;
-OSThreadQueue DvdLockedFileStream::sThreadQueue;
+// BYTES: the queue starts eight bytes after the runtime type information.
+OSThreadQueue DvdLockedFileStream::sThreadQueue __attribute__((aligned(8)));
+bool DvdLockedFileStream::sInitialized = false;
 
 void DvdLockedFileStream::InitMutex_() {
     BOOL enabled = OSDisableInterrupts();
@@ -59,6 +60,15 @@ static inline void UnlockMutex_(OSMutex* pMutex, OSThreadQueue* pQueue) {
     OSRestoreInterrupts(enabled);
 }
 
+// BYTES: the original epilogue restores LR before r31, which the peephole pass reorders
+#pragma push
+#pragma peephole off
+void DvdLockedFileStream::Close() {
+    DvdFileStream::Close();
+    mCancelFlag = false;
+}
+#pragma pop
+
 s32 DvdLockedFileStream::Read(void* pDst, u32 size) {
     if (!LockMutex_(&sMutex, &sThreadQueue, mCancelFlag)) {
         return -3;
@@ -78,15 +88,6 @@ s32 DvdLockedFileStream::Peek(void* pDst, u32 size) {
     UnlockMutex_(&sMutex, &sThreadQueue);
     return result;
 }
-
-// BYTES: the original epilogue restores LR before r31, which the peephole pass reorders
-#pragma push
-#pragma peephole off
-void DvdLockedFileStream::Close() {
-    DvdFileStream::Close();
-    mCancelFlag = false;
-}
-#pragma pop
 
 void DvdLockedFileStream::Cancel() {
     BOOL enabled = OSDisableInterrupts();

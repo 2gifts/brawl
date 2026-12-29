@@ -2,6 +2,28 @@
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #define GR_COLL_DATA_BUILD_FIELDS
+
+#include <types.h>
+#include <revolution/GX/GXTypes.h>
+
+class Stage;
+
+// BYTES: declare the screen listeners before stMelee so its vtable precedes theirs.
+class efScreenNotify {
+public:
+    u8 m_unk0;
+
+    efScreenNotify() : m_unk0(0) { }
+    virtual void notify(int state, GXColor* color) = 0;
+};
+
+class StageScreenNotify : public efScreenNotify {
+public:
+    Stage* m_stage;
+
+    virtual void notify(int state, GXColor* color);
+};
+
 #include <ec/ec_mgr.h>
 #include <ef/ef_screen.h>
 #include <ft/ft_external_value_accesser.h>
@@ -13,7 +35,6 @@
 #include <so/so_world.h>
 #include <st/st_melee.h>
 #include <st/st_trigger.h>
-#include <types.h>
 #include <math.h>
 #include <mt/mt_vector.h>
 #include <nw4r/math/math_triangular.h>
@@ -31,21 +52,6 @@ struct stMeleeUnk8 {
 static stMeleeUnk8 s_unk8A(0xff, 0);
 static stMeleeUnk8 s_unk8B(0xff, 1);
 
-// The listener of the screen fills (the class names come from the RTTI).
-class efScreenNotify {
-public:
-    u8 m_unk0;
-
-    efScreenNotify() : m_unk0(0) { }
-    virtual void notify(int state, GXColor* color) = 0;
-};
-
-class StageScreenNotify : public efScreenNotify {
-public:
-    Stage* m_stage;
-
-    virtual void notify(int state, GXColor* color);
-};
 static StageScreenNotify s_stageScreenNotify;
 
 #include <gf/gf_3d_scene.h>
@@ -146,6 +152,22 @@ void stMelee::setGravityHalf() {
     g_soWorld->m_gravityDown = 0.5f;
 }
 
+grCollision* stMelee::createCollisionSelf(stCollisionWork* collisionWork, Ground* ground, const char* name1, const char* name2, u16 unk) {
+    grCollision* collision;
+    if (collisionWork == NULL) {
+        return NULL;
+    }
+    grCollData* collData = new (Heaps::StageResource) grCollData;
+    if (collData == NULL) {
+        return NULL;
+    }
+    initCollData_fromCollWork(collData, collisionWork, name1, name2, unk);
+    collision = grCollision::create(this, collData, ground, 1);
+    setCollision(collision);
+    delete collData;
+    return collision;
+}
+
 // Builds the collision data of a chain of points laid out 10 units apart along x (one line between each pair of points, the
 // last one closing the loop when the work is closed), with a single joint that covers all of it.
 void stMelee::initCollData_fromCollWork(grCollData* collData, stCollisionWork* collisionWork, const char* name1,
@@ -234,22 +256,6 @@ void stMelee::initCollData_fromCollWork(grCollData* collData, stCollisionWork* c
     }
 }
 
-grCollision* stMelee::createCollisionSelf(stCollisionWork* collisionWork, Ground* ground, const char* name1, const char* name2, u16 unk) {
-    grCollision* collision;
-    if (collisionWork == NULL) {
-        return NULL;
-    }
-    grCollData* collData = new (Heaps::StageResource) grCollData;
-    if (collData == NULL) {
-        return NULL;
-    }
-    initCollData_fromCollWork(collData, collisionWork, name1, name2, unk);
-    collision = grCollision::create(this, collData, ground, 1);
-    setCollision(collision);
-    delete collData;
-    return collision;
-}
-
 // Fills the wind data with the character wind of the stage parameters, blowing over the whole playing field, and starts the
 // trigger that watches it. False when the stage has no such wind (or memory runs out).
 bool stMelee::createWind2ndOnly() {
@@ -322,6 +328,21 @@ bool stMelee::createWind2ndOnly() {
 void stMelee::updateWind2ndOnly() {
     if (m_wind2ndTrigger && m_wind2ndData) {
         m_wind2ndTrigger->setWindParam(m_wind2ndData, 0);
+    }
+}
+
+void stMelee::setCameraLimitRange(float left, float right, float up, float down) {
+    cmAIController* camera = g_cmAIController;
+    if (camera) {
+        Rect2D range;
+        range.m_left = camera->unk188.m_left;
+        range.m_right = camera->unk188.m_right;
+        camera->unk94_02 = 1;
+        range.m_left = left;
+        range.m_right = right;
+        range.m_up = up;
+        range.m_down = down;
+        camera->unk188 = range;
     }
 }
 
@@ -498,38 +519,6 @@ void stMelee::resetChangeScene() { }
 
 void stMelee::setChangeSceneNumber(s32 n) { }
 
-void stCollisionWork::initialize() {
-    m_vtxDatas = NULL;
-    m_lineDatas = NULL;
-    m_jointDatas = NULL;
-    m_vtxLen = 0;
-    m_isClosed = false;
-}
-
-void stCollisionWork::destroy() {
-    // BYTES: the three tables are freed with a plain __dla (no array cookie).
-    if (m_vtxDatas != NULL) {
-        delete[] reinterpret_cast<u8*>(m_vtxDatas);
-    }
-    if (m_lineDatas != NULL) {
-        delete[] reinterpret_cast<u8*>(m_lineDatas);
-    }
-    if (m_jointDatas != NULL) {
-        delete[] reinterpret_cast<u8*>(m_jointDatas);
-    }
-    m_vtxDatas = NULL;
-    m_lineDatas = NULL;
-    m_jointDatas = NULL;
-}
-
-bool stCollisionWork::isValid() {
-    return m_vtxLen != 0;
-}
-
-void stMelee::getItemGenPac(gfArchive** archive) {
-    *archive = &m_itemSheetArchive;
-}
-
 void stMelee::calcCamera(Vec3f* eye, Vec3f* target, float roll, float fov) {
     gfCameraManager* manager = gfCameraManager::getManager();
     if (manager != NULL && (eye->m_x != target->m_x || eye->m_y != target->m_y || eye->m_z != target->m_z)) {
@@ -542,141 +531,6 @@ void stMelee::calcCamera(Vec3f* eye, Vec3f* target, float roll, float fov) {
         camera->unkFA.m_mask = flags | 0x42;
         camera->m_fovScale = fov;
         camera->calc();
-    }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2394CC {
-struct Rect {
-    float left, right, up, down;
-};
-
-struct cmAIController {
-    unsigned char pad[0x94];
-    unsigned char flags;
-    unsigned char pad95[0xF3];
-    Rect range;
-};
-
-extern cmAIController* g_cmAIController;
-
-extern "C" void setCameraLimitRange__7stMeleeFffff(
-    void*, float a, float b, float c, float d)
-{
-    cmAIController* camera = g_cmAIController;
-    if (camera) {
-        Rect range;
-        range.left = camera->range.left;
-        range.right = camera->range.right;
-        camera->flags |= 2;
-        range.left = a;
-        range.right = b;
-        range.up = c;
-        range.down = d;
-        camera->range = range;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_239E58 {
-
-extern "C" {
-extern const float lbl_27_rodata_3930[];
-float SinFIdx__Q24nw4r4mathFf(float);
-float CosFIdx__Q24nw4r4mathFf(float);
-
-void fn_27_239E58(void*, float* out, int mode,
-                  float start, float end, float t) {
-    const float* data = lbl_27_rodata_3930;
-    if (out != 0) {
-        if (t < data[0]) t = data[0];
-        if (t > data[1]) t = data[1];
-
-        float delta = end - start;
-        switch (mode) {
-        case 1: {
-            t = data[13] * t;
-            unsigned short angle = __OSf32tou16(t);
-            t = SinFIdx__Q24nw4r4mathFf(data[14] * __OSu16tof32(&angle));
-            break;
-        }
-        case 2: {
-            unsigned short angle = __OSf32tou16(data[13] * t);
-            t = CosFIdx__Q24nw4r4mathFf(data[14] * __OSu16tof32(&angle));
-            break;
-        }
-        }
-        *out = start + delta * t;
-    }
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_239FEC {
-typedef unsigned long long u64;
-
-extern "C" {
-extern void* g_ftManager;
-int getEntryId__9ftManagerFi(void*, int);
-u64 getFighterRhombusCenterPos__9ftManagerCFii(void*, int, int);
-extern float lbl_27_rodata_3930;
-}
-
-union Position2 {
-    u64 bits;
-    struct {
-        float x, y;
-    } pos;
-};
-
-extern "C" void fn_27_239FEC(void*, int slot, float* out) {
-    void* manager = g_ftManager;
-    Position2 p;
-    u64 bits = getFighterRhombusCenterPos__9ftManagerCFii(
-        manager, getEntryId__9ftManagerFi(manager, slot), -1);
-    p = *reinterpret_cast<Position2*>(&bits);
-
-    float z = lbl_27_rodata_3930;
-    float y = p.pos.y;
-    float x = p.pos.x;
-
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
-}
-}
-
-// BYTES: Stage::setBlendColor(GXColor), whose by-value argument is a pointer to a copy: the original hands over the one
-// local color, the member call copies it once more.
-extern "C" void setBlendColor__5StageF8_GXColor(Stage* stage, const GXColor* color, u8 unused1, u8 unused2);
-
-// Forwards the screen fills of efScreen to the stage's blend color: 0 enables it (from a transparent color), 1 updates
-// it, 2 disables it.
-void StageScreenNotify::notify(int state, GXColor* color) {
-    switch (state) {
-        case 0:
-            m_stage->setBlendColorEnable();
-            color->a = 0;
-        case 1: {
-            u8 a, b, g, r;
-            r = color->r;
-            g = color->g;
-            b = color->b;
-            a = color->a;
-            GXColor blend;
-            blend.r = r;
-            blend.g = g;
-            blend.b = b;
-            blend.a = a;
-            // MATCH-ONLY: the two extra arguments (which the callee does not take) keep g and r in r5 and r6.
-            setBlendColor__5StageF8_GXColor(m_stage, &blend, g, r);
-            break;
-        }
-        case 2:
-            m_stage->setBlendColorDisable();
-            break;
     }
 }
 
@@ -739,5 +593,110 @@ extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to,
             delta.scale(length * t);
         }
         *out = *from + delta;
+    }
+}
+
+// TODO: clean up, give variables real names
+namespace jj_239E58 {
+
+extern "C" {
+float SinFIdx__Q24nw4r4mathFf(float);
+float CosFIdx__Q24nw4r4mathFf(float);
+
+void fn_27_239E58(void*, float* out, int mode,
+                  float start, float end, float t) {
+    if (out != 0) {
+        if (t < 0.0f) t = 0.0f;
+        if (t > 1.0f) t = 1.0f;
+
+        float delta = end - start;
+        switch (mode) {
+        case 1: {
+            t = 16384.0f * t;
+            unsigned short angle = __OSf32tou16(t);
+            t = SinFIdx__Q24nw4r4mathFf(0.00390625f * __OSu16tof32(&angle));
+            break;
+        }
+        case 2: {
+            unsigned short angle = __OSf32tou16(16384.0f * t);
+            t = CosFIdx__Q24nw4r4mathFf(0.00390625f * __OSu16tof32(&angle));
+            break;
+        }
+        }
+        *out = start + delta * t;
+    }
+}
+}
+}
+
+void stCollisionWork::initialize() {
+    m_vtxDatas = NULL;
+    m_lineDatas = NULL;
+    m_jointDatas = NULL;
+    m_vtxLen = 0;
+    m_isClosed = false;
+}
+
+void stCollisionWork::destroy() {
+    // BYTES: the three tables are freed with a plain __dla (no array cookie).
+    if (m_vtxDatas != NULL) {
+        delete[] reinterpret_cast<u8*>(m_vtxDatas);
+    }
+    if (m_lineDatas != NULL) {
+        delete[] reinterpret_cast<u8*>(m_lineDatas);
+    }
+    if (m_jointDatas != NULL) {
+        delete[] reinterpret_cast<u8*>(m_jointDatas);
+    }
+    m_vtxDatas = NULL;
+    m_lineDatas = NULL;
+    m_jointDatas = NULL;
+}
+
+bool stCollisionWork::isValid() {
+    return m_vtxLen != 0;
+}
+
+extern "C" void fn_27_239FEC(stMelee*, int slot, Vec3f* out) {
+    ftManager* manager = g_ftManager;
+    Vec2f pos = manager->getFighterRhombusCenterPos(manager->getEntryId(slot), -1);
+    out->m_x = pos.m_x;
+    out->m_y = pos.m_y;
+    out->m_z = 0.0f;
+}
+
+void stMelee::getItemGenPac(gfArchive** archive) {
+    *archive = &m_itemSheetArchive;
+}
+
+// BYTES: Stage::setBlendColor(GXColor), whose by-value argument is a pointer to a copy: the original hands over the one
+// local color, the member call copies it once more.
+extern "C" void setBlendColor__5StageF8_GXColor(Stage* stage, const GXColor* color, u8 unused1, u8 unused2);
+
+// Forwards the screen fills of efScreen to the stage's blend color: 0 enables it (from a transparent color), 1 updates
+// it, 2 disables it.
+void StageScreenNotify::notify(int state, GXColor* color) {
+    switch (state) {
+        case 0:
+            m_stage->setBlendColorEnable();
+            color->a = 0;
+        case 1: {
+            u8 a, b, g, r;
+            r = color->r;
+            g = color->g;
+            b = color->b;
+            a = color->a;
+            GXColor blend;
+            blend.r = r;
+            blend.g = g;
+            blend.b = b;
+            blend.a = a;
+            // MATCH-ONLY: the two extra arguments (which the callee does not take) keep g and r in r5 and r6.
+            setBlendColor__5StageF8_GXColor(m_stage, &blend, g, r);
+            break;
+        }
+        case 2:
+            m_stage->setBlendColorDisable();
+            break;
     }
 }

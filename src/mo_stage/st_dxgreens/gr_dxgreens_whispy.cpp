@@ -60,216 +60,216 @@ void grDxGreensWhispy::update(float deltaFrame) {
 // ...) he is. The stage data holds the waits (12 to 13), the time of the wind in repeats (20 to 21), the number (22 to 23)
 // and the height (26 to 27) of the apples.
 void grDxGreensWhispy::updateMotion(float deltaFrame) {
+    Vec3f pos;
     float* data = static_cast<float*>(getStageData());
-    itManager* items = itManager::getInstance();
-    if (data != NULL && items != NULL) {
-        m_timer -= deltaFrame;
-        if (m_timer < 0.0f) {
-            m_timer = 0.0f;
-        }
-        switch (m_motion) {
-        case 0:
-            if (m_motionFrames <= getMotionFrame(0)) {
-                if (randf() <= 0.5f) {
-                    setMotion(0, false, true, &m_motionFrames);
-                } else {
-                    setMotion(1, false, true, &m_motionFrames);
-                }
+    if (data != NULL) {
+        itManager* items = itManager::getInstance();
+        if (items != NULL) {
+            m_timer -= deltaFrame;
+            if (m_timer < 0.0f) {
+                m_timer = 0.0f;
             }
-            break;
-        case 1:
-            if (m_motionFrames <= getMotionFrame(0)) {
-                if (randf() <= 0.5f) {
-                    setMotion(1, false, true, &m_motionFrames);
-                } else {
-                    setMotion(0, false, true, &m_motionFrames);
+            switch (m_motion) {
+            case 0:
+                if (getMotionFrame(0) >= m_motionFrames) {
+                    if (randf() > 0.5f) {
+                        setMotion(1, false, true, &m_motionFrames);
+                    } else {
+                        setMotion(0, false, true, &m_motionFrames);
+                    }
                 }
-            }
-            break;
-        case 2:
-            if (m_motionFrames <= getMotionFrame(0)) {
-                setMotion(4, true, true, &m_motionFrames);
-                setupWind(1);
-                m_trigger->setAreaSleep(false);
-                g_ecMgr->setDrawPrio(1);
-                m_effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0001));
-                g_ecMgr->setDrawPrio(-1);
-                g_ecMgr->setParent(m_effect, m_sceneModels[0], "MouthM", 1);
-                Vec3f rot(0.0f, 45.0f, 0.0f);
-                g_ecMgr->setRot(m_effect, &rot);
-                if (randf() >= 0.5f) {
-                    g_sndSystem->playSE(SndID(0x1DB4), 0, 0, 0, -1);
-                } else {
-                    g_sndSystem->playSE(SndID(0x1DB3), 0, 0, 0, -1);
+                break;
+            case 1:
+                if (getMotionFrame(0) >= m_motionFrames) {
+                    if (randf() > 0.5f) {
+                        setMotion(0, false, true, &m_motionFrames);
+                    } else {
+                        setMotion(1, false, true, &m_motionFrames);
+                    }
                 }
-                m_windCount = (int)(data[20] + (data[21] - data[20]) * randf());
-            }
-            break;
-        case 3:
-            if (m_motionFrames <= getMotionFrame(0)) {
-                setMotion(5, true, true, &m_motionFrames);
-                setupWind(0);
-                m_trigger->setAreaSleep(false);
-                g_ecMgr->setDrawPrio(1);
-                m_effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0001));
-                g_ecMgr->setDrawPrio(-1);
-                g_ecMgr->setParent(m_effect, m_sceneModels[0], "MouthM", 1);
-                Vec3f rot(0.0f, -45.0f, 0.0f);
-                g_ecMgr->setRot(m_effect, &rot);
-                if (randf() >= 0.5f) {
-                    g_sndSystem->playSE(SndID(0x1DB4), 0, 0, 0, -1);
-                } else {
-                    g_sndSystem->playSE(SndID(0x1DB3), 0, 0, 0, -1);
+                break;
+            case 2:
+                if (getMotionFrame(0) >= m_motionFrames) {
+                    setMotion(4, true, true, &m_motionFrames);
+                    setupWind(1);
+                    m_trigger->setAreaSleep(false);
+                    g_ecMgr->setDrawPrio(1);
+                    m_effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0001));
+                    g_ecMgr->setDrawPrio(-1);
+                    g_ecMgr->setParent(m_effect, m_sceneModels[0], "MouthM", 1);
+                    Vec3f rot(0.0f, 45.0f, 0.0f);
+                    g_ecMgr->setRot(m_effect, &rot);
+                    g_sndSystem->playSE(randf() < 0.5f ? SndID(0x1DB3) : SndID(0x1DB4), 0, 0, 0, -1);
+                    m_windCount = (int)(data[20] + (data[21] - data[20]) * randf());
                 }
-                m_windCount = (int)(data[20] + (data[21] - data[20]) * randf());
-            }
-            break;
-        case 4:
-            if (m_windFrame <= getMotionFrame(0)) {
-                Vec3f quake(0.0f, 0.0f, 0.0f);
-                cmReqQuake(cmQuake::Amplitude_M, &quake);
-                m_windFrame = getMotionFrame(0);
-            } else {
-                if (m_windCount != 0) {
-                    m_windCount--;
+                break;
+            case 3:
+                if (getMotionFrame(0) >= m_motionFrames) {
+                    setMotion(5, true, true, &m_motionFrames);
+                    setupWind(0);
+                    m_trigger->setAreaSleep(false);
+                    g_ecMgr->setDrawPrio(1);
+                    m_effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0001));
+                    g_ecMgr->setDrawPrio(-1);
+                    g_ecMgr->setParent(m_effect, m_sceneModels[0], "MouthM", 1);
+                    Vec3f rot(0.0f, -45.0f, 0.0f);
+                    g_ecMgr->setRot(m_effect, &rot);
+                    g_sndSystem->playSE(randf() < 0.5f ? SndID(0x1DB3) : SndID(0x1DB4), 0, 0, 0, -1);
+                    m_windCount = (int)(data[20] + (data[21] - data[20]) * randf());
                 }
-                if (m_windCount == 0) {
-                    setMotion(6, false, true, &m_motionFrames);
-                    m_trigger->setAreaSleep(true);
-                    cmRemoveQuake(1);
-                    g_ecMgr->endEffect(m_effect);
+                break;
+            case 4:
+                if (getMotionFrame(0) < m_windFrame) {
+                    if (m_windCount != 0) {
+                        m_windCount--;
+                    }
+                    if (m_windCount != 0) {
+                        m_windFrame = getMotionFrame(0);
+                    } else {
+                        setMotion(6, false, true, &m_motionFrames);
+                        m_trigger->setAreaSleep(true);
+                        cmRemoveQuake(1);
+                        g_ecMgr->endEffect(m_effect);
+                    }
                 } else {
+                    Vec3f quake(0.0f, 0.0f, 0.0f);
+                    cmReqQuake(cmQuake::Amplitude_M, &quake);
                     m_windFrame = getMotionFrame(0);
                 }
-            }
-            break;
-        case 5:
-            if (m_windFrame <= getMotionFrame(0)) {
-                Vec3f quake(0.0f, 0.0f, 0.0f);
-                cmReqQuake(cmQuake::Amplitude_M, &quake);
-                m_windFrame = getMotionFrame(0);
-            } else {
-                if (m_windCount != 0) {
-                    m_windCount--;
-                }
-                if (m_windCount == 0) {
-                    setMotion(7, false, true, &m_motionFrames);
-                    m_trigger->setAreaSleep(true);
-                    cmRemoveQuake(1);
-                    g_ecMgr->endEffect(m_effect);
+                break;
+            case 5:
+                if (getMotionFrame(0) < m_windFrame) {
+                    if (m_windCount != 0) {
+                        m_windCount--;
+                    }
+                    if (m_windCount != 0) {
+                        m_windFrame = getMotionFrame(0);
+                    } else {
+                        setMotion(7, false, true, &m_motionFrames);
+                        m_trigger->setAreaSleep(true);
+                        cmRemoveQuake(1);
+                        g_ecMgr->endEffect(m_effect);
+                    }
                 } else {
+                    Vec3f quake(0.0f, 0.0f, 0.0f);
+                    cmReqQuake(cmQuake::Amplitude_M, &quake);
                     m_windFrame = getMotionFrame(0);
                 }
-            }
-            break;
-        case 6:
-            if (m_motionFrames <= getMotionFrame(0)) {
-                if (randf() <= 0.5f) {
-                    setMotion(0, false, true, &m_motionFrames);
-                } else {
-                    setMotion(1, false, true, &m_motionFrames);
-                }
-                m_timer = data[12] + (data[13] - data[12]) * randf();
-            }
-            break;
-        case 7:
-            if (m_motionFrames <= getMotionFrame(0)) {
-                if (randf() <= 0.5f) {
-                    setMotion(1, false, true, &m_motionFrames);
-                } else {
-                    setMotion(0, false, true, &m_motionFrames);
-                }
-                m_timer = data[12] + (data[13] - data[12]) * randf();
-            }
-            break;
-        case 8:
-            if (m_windFrame <= getMotionFrame(0)) {
-                m_windFrame = getMotionFrame(0);
-            } else {
-                if (m_windCount != 0) {
-                    m_windCount--;
-                }
-                if (m_windCount == 0) {
-                    if (randf() <= 0.5f) {
+                break;
+            case 6:
+                if (getMotionFrame(0) >= m_motionFrames) {
+                    if (randf() > 0.5f) {
                         setMotion(1, false, true, &m_motionFrames);
                     } else {
                         setMotion(0, false, true, &m_motionFrames);
                     }
                     m_timer = data[12] + (data[13] - data[12]) * randf();
+                }
+                break;
+            case 7:
+                if (getMotionFrame(0) >= m_motionFrames) {
+                    if (randf() > 0.5f) {
+                        setMotion(0, false, true, &m_motionFrames);
+                    } else {
+                        setMotion(1, false, true, &m_motionFrames);
+                    }
+                    m_timer = data[12] + (data[13] - data[12]) * randf();
+                }
+                break;
+            case 8:
+                if (getMotionFrame(0) < m_windFrame) {
+                    if (m_windCount != 0) {
+                        m_windCount--;
+                    }
+                    if (m_windCount != 0) {
+                        m_windFrame = getMotionFrame(0);
+                    } else {
+                        if (randf() > 0.5f) {
+                            setMotion(0, false, true, &m_motionFrames);
+                        } else {
+                            setMotion(1, false, true, &m_motionFrames);
+                        }
+                        m_timer = data[12] + (data[13] - data[12]) * randf();
+                    }
                 } else {
                     m_windFrame = getMotionFrame(0);
                 }
-            }
-            break;
-        case 9:
-        case 10:
-            break;
-        default:
-            setMotion(0, false, true, &m_motionFrames);
-            m_timer = data[12] + (data[13] - data[12]) * randf();
-            break;
-        }
-        if (m_motion < 2 && m_timer == 0.0f) {
-            switch (m_phase) {
-            case 2: {
-                setMotion(8, true, true, &m_motionFrames);
-                m_windCount = 2;
-                g_ecMgr->setDrawPrio(1);
-                u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0002));
-                g_ecMgr->setDrawPrio(-1);
-                g_ecMgr->setParent(effect, m_sceneModels[0], "Body6N", 0);
-                g_sndSystem->playSE(SndID(0x1DB5), 0, 0, 0, -1);
-                if (items->isCompItemKindArchive(Item_Stage_Apple, 0, true)) {
-                    int count = (int)(data[22] + (data[23] - data[22]) * randf());
-                    for (int i = 0; i != count; i++) {
-                        Vec3f pos;
-                        pos.m_x = 0.0f;
-                        pos.m_y = data[26] + (data[27] - data[26]) * randf();
-                        pos.m_z = 0.0f;
-                        items->createItem(&pos, &pos, 0.0f, Item_Stage_Apple, 0, -1, NULL, 0, 0xFFFF, 0, 0xFFFF);
-                    }
-                    m_phase = 3;
-                }
+                break;
+            case 9:
+            case 10:
+                break;
+            default:
+                setMotion(0, false, true, &m_motionFrames);
+                m_timer = data[12] + (data[13] - data[12]) * randf();
                 break;
             }
+            switch (m_motion) {
             case 0:
-                if (isWindToLeft() == 1) {
-                    setMotion(3, false, true, &m_motionFrames);
-                } else {
-                    setMotion(2, false, true, &m_motionFrames);
-                }
-                g_sndSystem->playSE(SndID(0x1DB2), 0, 0, 0, -1);
-                m_phase = 1;
-                break;
             case 1:
-                if (isWindToLeft() == 1) {
-                    setMotion(3, false, true, &m_motionFrames);
-                } else {
-                    setMotion(2, false, true, &m_motionFrames);
+                if (m_timer == 0.0f) {
+                switch (m_phase) {
+                case 0:
+                    if (isWindToLeft() == 1) {
+                        setMotion(3, false, true, &m_motionFrames);
+                    } else {
+                        setMotion(2, false, true, &m_motionFrames);
+                    }
+                    g_sndSystem->playSE(SndID(0x1DB2), 0, 0, 0, -1);
+                    m_phase = 1;
+                    break;
+                case 1:
+                    if (isWindToLeft() == 1) {
+                        setMotion(3, false, true, &m_motionFrames);
+                    } else {
+                        setMotion(2, false, true, &m_motionFrames);
+                    }
+                    g_sndSystem->playSE(SndID(0x1DB2), 0, 0, 0, -1);
+                    m_phase = 2;
+                    break;
+                case 2: {
+                    setMotion(8, true, true, &m_motionFrames);
+                    m_windCount = 2;
+                    g_ecMgr->setDrawPrio(1);
+                    u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0002));
+                    g_ecMgr->setDrawPrio(-1);
+                    g_ecMgr->setParent(effect, m_sceneModels[0], "Body6N", 0);
+                    g_sndSystem->playSE(SndID(0x1DB5), 0, 0, 0, -1);
+                    if (items->isCompItemKindArchive(Item_Stage_Apple, 0, true)) {
+                        int i = 0;
+                        int count = (int)(data[22] + (data[23] - data[22]) * randf());
+                        for (; i != count; i++) {
+                            pos.m_x = 0.0f;
+                            pos.m_y = data[26] + (data[27] - data[26]) * randf();
+                            pos.m_z = 0.0f;
+                            items->createItem(&pos, 0.0f, Item_Stage_Apple, 0, -1, NULL, 0, 0xFFFF, 0, 0xFFFF);
+                        }
+                        m_phase = 3;
+                    }
+                    break;
                 }
-                g_sndSystem->playSE(SndID(0x1DB2), 0, 0, 0, -1);
-                m_phase = 2;
-                break;
-            case 3:
-                if (isWindToLeft() == 1) {
-                    setMotion(3, false, true, &m_motionFrames);
-                } else {
-                    setMotion(2, false, true, &m_motionFrames);
+                case 3:
+                    if (isWindToLeft() == 1) {
+                        setMotion(3, false, true, &m_motionFrames);
+                    } else {
+                        setMotion(2, false, true, &m_motionFrames);
+                    }
+                    g_sndSystem->playSE(SndID(0x1DB2), 0, 0, 0, -1);
+                    m_phase = 4;
+                    break;
+                case 4: {
+                    setMotion(8, true, true, &m_motionFrames);
+                    m_windCount = 2;
+                    g_ecMgr->setDrawPrio(1);
+                    u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0002));
+                    g_ecMgr->setDrawPrio(-1);
+                    g_ecMgr->setParent(effect, m_sceneModels[0], "Body6N", 0);
+                    g_sndSystem->playSE(SndID(0x1DB5), 0, 0, 0, -1);
+                    m_phase = 0;
+                    break;
                 }
-                g_sndSystem->playSE(SndID(0x1DB2), 0, 0, 0, -1);
-                m_phase = 4;
+                }
+                }
                 break;
-            case 4: {
-                setMotion(8, true, true, &m_motionFrames);
-                m_windCount = 2;
-                g_ecMgr->setDrawPrio(1);
-                u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x5E0002));
-                g_ecMgr->setDrawPrio(-1);
-                g_ecMgr->setParent(effect, m_sceneModels[0], "Body6N", 0);
-                g_sndSystem->playSE(SndID(0x1DB5), 0, 0, 0, -1);
-                m_phase = 0;
-                break;
-            }
             }
         }
     }
