@@ -15,6 +15,7 @@
 #include <revolution/OS/OSError.h>
 #include <types.h>
 #include <sq/sq_global.h>
+#include <sq/sq_setup.h>
 
 
 sqNetAnyOkiraku* sqNetAnyOkiraku::create() {
@@ -34,25 +35,13 @@ namespace jj_36DCC {
 // A copy of the item switch of a stage (gmGetItemSwitchData_NormalStage): the item mask and the other two words.
 struct ItemFlags { u64 lo; int a, b; };
 extern "C" {
-void fn_1_3D2D8();
-void fn_1_3D450();
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
-int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
-int getFighterColorFileNo__6muMenuFii(int, int);
-ItemFlags* gmGetItemSwitchData_NormalStage__Fi(int);
-void fn_800D88E0(muWifiInterfaceTask*, const void*, s8);
-void fn_8010F960(u16, void*, void*, int);
 void gmMeleeDest__Fbb(bool isStamina, bool isOnline);
-void fn_800CCEC4(muWifiInterfaceTask*, int);
 u8 getAssignedPlayerKind__19muWifiInterfaceTaskFi(muWifiInterfaceTask*, int);
-int fn_800CB8F0(muWifiInterfaceTask*, int);
-u8 fn_800CB4AC(muWifiInterfaceTask*, int);
-int fn_800CB568(muWifiInterfaceTask*, int);
 u16 getAssignedPlayerHandicap__19muWifiInterfaceTaskFi(muWifiInterfaceTask*, int);
 u8 getAssignedPlayerContNum__19muWifiInterfaceTaskFi(muWifiInterfaceTask*, int);
 u8 getAssignedCpuLevel__19muWifiInterfaceTaskFi(muWifiInterfaceTask*, int);
 void getLocalPlayersOnamae__19muWifiInterfaceTaskFiPwPUc(muWifiInterfaceTask*, int, wchar_t*, u8*);
-u8 getAssignedStageKind__19muWifiInterfaceTaskFPUcPUl(muWifiInterfaceTask*, u8*, u32*);
 u8* takeItemSwitch__19muWifiInterfaceTaskFPSc(muWifiInterfaceTask*, s8*);
 u8 getAssignedDragoon__19muWifiInterfaceTaskFv(muWifiInterfaceTask*);
 u8* getAssignedMeleeRule__19muWifiInterfaceTaskFv(muWifiInterfaceTask*);
@@ -73,7 +62,6 @@ void sqNetAnyOkiraku::setNext() {
             g_gfApplication->unk110[0] = 0;
             gmRuleBackupForNet();
             gmSetRule* rule = sqGetSetRule(g_GameGlobal);
-            again = 1;
             rule->m_ruleByte = 0;
             rule->m_timeMinutes = 2;
             rule->m_handicap = 0;
@@ -86,6 +74,7 @@ void sqNetAnyOkiraku::setNext() {
             m_afterState = 1;
             unk8 = 0xE;
             m_memoryLayout = 0xD;
+            again = 1;
             break;
         }
         case 1: {
@@ -100,14 +89,15 @@ void sqNetAnyOkiraku::setNext() {
         }
         case 2:
             switch (*(int*)((char*)mgr + 0x284)) {
-            case 1:
-                m_afterState = 3;
+            case 0:
+            default:
+                m_afterState = 0x10;
                 break;
             case 2:
                 m_afterState = 0x11;
                 break;
-            default:
-                m_afterState = 0x10;
+            case 1:
+                m_afterState = 3;
                 break;
             }
             again = 1;
@@ -125,16 +115,16 @@ void sqNetAnyOkiraku::setNext() {
             break;
         case 4:
             switch (*(int*)((char*)mgr + 0x284)) {
+            case 0:
+            default:
+                unk8 = 0x10;
+                break;
             case 2:
                 unk8 = 0x11;
                 break;
             case 1:
             case 3:
                 unk8 = 5;
-                break;
-            case 0:
-            default:
-                unk8 = 0x10;
                 break;
             }
             again = 1;
@@ -151,42 +141,33 @@ void sqNetAnyOkiraku::setNext() {
             init.m_timeLimitFrames = 0;
             init.m_isTeams = false;
             init.m_damageRatio = 1.0f;
-            init.m_itSwitch.m_pokemon.m_mask = 0;
             init.m_itSwitch.m_item.m_mask = 0;
+            init.m_itSwitch.m_pokemon.m_mask = 0;
             init.m_itSwitch.m_assist.m_mask = 0;
             init.m_itemFrequency = 0;
-            gmPlayerInitData* player = mode->m_playersInitData;
-            gmPlayerInitData* source = sel->m_playersInitData;
-            for (int i = 0; i < 7; i++, player++, source++) {
-                player->m_characterKind = source->m_characterKind;
-                player->m_state = i == 0 ? source->m_state : 3;
-                player->m_teamNo = source->m_teamNo;
-                int color = source->m_colorFileNo;
-                int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(player->m_characterKind);
-                int file;
-                if (kind == 0x28) file = 0;
-                else file = muMenu::getFighterColorFileNo(kind, color);
-                player->m_colorFileNo = file;
-                player->m_colorNo = source->m_colorFileNo;
-                player->m_nameIndex = source->m_nameIndex;
-                player->m_controllerNo = source->m_controllerNo;
-                player->m_playerId = i;
-                player->m_stockCount = -1;
-                if (player->m_state == 3) {
-                    if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] &= ~4;
-                    if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] |= 8;
+            for (int i = 0; i < 7; i++) {
+                mode->m_playersInitData[i].m_characterKind = sel->m_playersInitData[i].m_characterKind;
+                mode->m_playersInitData[i].m_state = i == 0 ? sel->m_playersInitData[i].m_state : 3;
+                mode->m_playersInitData[i].m_teamNo = sel->m_playersInitData[i].m_teamNo;
+                mode->m_playersInitData[i].m_colorFileNo = sqGetColorFileNo(mode->m_playersInitData[i].m_characterKind, (u8)sel->m_playersInitData[i].m_colorFileNo);
+                mode->m_playersInitData[i].m_colorNo = sel->m_playersInitData[i].m_colorFileNo;
+                mode->m_playersInitData[i].m_nameIndex = sel->m_playersInitData[i].m_nameIndex;
+                mode->m_playersInitData[i].m_controllerNo = sel->m_playersInitData[i].m_controllerNo;
+                mode->m_playersInitData[i].m_playerId = i;
+                mode->m_playersInitData[i].m_stockCount = -1;
+                if (mode->m_playersInitData[i].m_state == 3) {
+                    sqSetLoaderActive(i, false);
                 } else {
-                    if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] |= 4;
-                    if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] &= ~8;
+                    sqSetLoaderActive(i, true);
                 }
             }
             init.m_numPlayers = 4;
-            ItemFlags* src = gmGetItemSwitchData_NormalStage__Fi(init.m_stageKind);
+            ItemFlags* src = (ItemFlags*)gmGetItemSwitchData_NormalStage__Fi(init.m_stageKind);
             ItemFlags items;
             items.a = src->a;
             items.b = src->b;
             items.lo = src->lo & *(u64*)&record->m_itemSwitch;
-            fn_800D88E0(g_muWifiInterfaceTask, &items, (s8)record->m_itemFrequency);
+            fn_800D88E0(g_muWifiInterfaceTask, (const gmItSwitch*)&items, (s8)record->m_itemFrequency);
             fn_8010F960(init.m_stageKind, &init.m_subStageKind, &init.unk54, 0);
             unk8 = 0xE;
             again = 1;
@@ -200,21 +181,21 @@ void sqNetAnyOkiraku::setNext() {
             break;
         case 7:
             switch (*(int*)((char*)mgr + 0x284)) {
-            case 4:
-                m_afterState = 0x11;
+            case 2:
+            default:
+                unk8 = 8;
                 break;
             case 3:
                 m_afterState = 0x10;
+                break;
+            case 4:
+                m_afterState = 0x11;
                 break;
             case 5:
                 m_afterState = 0x10;
                 break;
             case 6:
                 m_afterState = 0x11;
-                break;
-            case 2:
-            default:
-                unk8 = 8;
                 break;
             }
             again = 1;
@@ -247,50 +228,44 @@ void sqNetAnyOkiraku::setNext() {
             init.m_itemFrequency = appearance;
             init.m_isUseDragoon = getAssignedDragoon__19muWifiInterfaceTaskFv(g_muWifiInterfaceTask);
             init.m_isUseRisetsan = 1;
-            ItemFlags* stageItems = gmGetItemSwitchData_NormalStage__Fi(init.m_stageKind);
+            ItemFlags* stageItems = (ItemFlags*)gmGetItemSwitchData_NormalStage__Fi(init.m_stageKind);
             init.m_itSwitch.m_pokemon.m_mask &= stageItems->a;
             init.m_itSwitch.m_assist.m_mask &= stageItems->b;
             init.m_itSwitch.m_item.m_mask &= stageItems->lo;
             u8* rule = getAssignedMeleeRule__19muWifiInterfaceTaskFv(g_muWifiInterfaceTask);
             init.m_figureRareBit = rule[0x20];
             init.m_sealRareBit = rule[0x21];
-            gmPlayerInitData* player = mode->m_playersInitData;
             int humans = 0;
-            for (int i = 0; i < 7; i++, player++) {
+            for (int i = 0; i < 7; i++) {
                 if (i < 4) {
                     u8 kind = getAssignedPlayerKind__19muWifiInterfaceTaskFi(task, i);
-                    player->m_state = kind;
+                    mode->m_playersInitData[i].m_state = kind;
                     if (kind == 5) {
                         OSReport("_player[%d].pKind %d invalid.\n", i, kind);
-                        player->m_state = 3;
+                        mode->m_playersInitData[i].m_state = 3;
                     } else if (kind == 3) {
                         OSReport("_player[%d].pKind %d invalid.\n", i, kind);
                     } else {
-                        OSReport("_player[%d].pKind %d   infoArea[%d] valid.\n", i, player->m_state, fn_800CB8F0(task, i));
-                        player->m_characterKind = fn_800CB4AC(task, i);
-                        u8 color = fn_800CB568(task, i);
-                        int fighter = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(player->m_characterKind);
-                        int file;
-                        if (fighter == 0x28) file = 0;
-                        else file = muMenu::getFighterColorFileNo(fighter, color);
-                        player->m_colorFileNo = file;
-                        player->m_colorNo = fn_800CB568(task, i);
-                        player->m_handicap = getAssignedPlayerHandicap__19muWifiInterfaceTaskFi(task, i);
-                        player->m_playerId = fn_800CB8F0(task, i);
-                        player->m_startPointIdx = i;
-                        player->m_controllerNo = getAssignedPlayerContNum__19muWifiInterfaceTaskFi(task, i);
-                        player->m_stockCount = -1;
-                        getLocalPlayersOnamae__19muWifiInterfaceTaskFiPwPUc(task, fn_800CB8F0(task, i), player->m_name, &player->m_nameIndex);
-                        player->m_name[0] = 0;
-                        if (player->m_state == 1) {
-                            player->m_cpuType = 0;
-                            player->m_cpuRank = gmGetMeleeCPULevel(getAssignedCpuLevel__19muWifiInterfaceTaskFi(task, i));
+                        OSReport("_player[%d].pKind %d   infoArea[%d] valid.\n", i, mode->m_playersInitData[i].m_state, fn_800CB8F0(task, i));
+                        mode->m_playersInitData[i].m_characterKind = fn_800CB4AC(task, i);
+                        mode->m_playersInitData[i].m_colorFileNo = sqGetColorFileNo(mode->m_playersInitData[i].m_characterKind, (u8)fn_800CB568(task, i));
+                        mode->m_playersInitData[i].m_colorNo = fn_800CB568(task, i);
+                        mode->m_playersInitData[i].m_handicap = getAssignedPlayerHandicap__19muWifiInterfaceTaskFi(task, i);
+                        mode->m_playersInitData[i].m_playerId = fn_800CB8F0(task, i);
+                        mode->m_playersInitData[i].m_startPointIdx = i;
+                        mode->m_playersInitData[i].m_controllerNo = getAssignedPlayerContNum__19muWifiInterfaceTaskFi(task, i);
+                        mode->m_playersInitData[i].m_stockCount = -1;
+                        getLocalPlayersOnamae__19muWifiInterfaceTaskFiPwPUc(task, fn_800CB8F0(task, i), mode->m_playersInitData[i].m_name, &mode->m_playersInitData[i].m_nameIndex);
+                        mode->m_playersInitData[i].m_name[0] = 0;
+                        if (mode->m_playersInitData[i].m_state == 1) {
+                            mode->m_playersInitData[i].m_cpuType = 0;
+                            mode->m_playersInitData[i].m_cpuRank = gmGetMeleeCPULevel(getAssignedCpuLevel__19muWifiInterfaceTaskFi(task, i));
                         }
                         humans++;
                     }
                 } else {
-                    player->m_state = 3;
-                    player->m_startPointIdx = 0;
+                    mode->m_playersInitData[i].m_state = 3;
+                    mode->m_playersInitData[i].m_startPointIdx = 0;
                 }
             }
             init.m_numPlayers = humans;
@@ -309,21 +284,21 @@ void sqNetAnyOkiraku::setNext() {
             break;
         case 10:
             switch (*(int*)((char*)mgr + 0x284)) {
-            case 4:
-                m_afterState = 0x11;
+            case 2:
+            default:
+                unk8 = 0xB;
                 break;
             case 3:
                 m_afterState = 0x10;
+                break;
+            case 4:
+                m_afterState = 0x11;
                 break;
             case 5:
                 m_afterState = 0x10;
                 break;
             case 6:
                 m_afterState = 0x11;
-                break;
-            case 2:
-            default:
-                unk8 = 0xB;
                 break;
             }
             again = 1;
@@ -347,7 +322,7 @@ void sqNetAnyOkiraku::setNext() {
                 result->m_stockCount = sqGetSetRule(g_GameGlobal)->m_stockCount;
             }
             gmMeleeDest(false, true);
-            gmAddOnlineAnybodyTimeCount(result->m_framesElapsed / 60);
+            gmAddOnlineAnybodyTimeCount((u32)result->m_framesElapsed / 60);
             break;
         }
         case 12:
@@ -357,27 +332,19 @@ void sqNetAnyOkiraku::setNext() {
         case 13:
             nteUpdateEvaluator::dropInstance();
             switch (*(int*)((char*)mgr + 0x284)) {
-            case 1:
-                unk8 = 0xE;
-                m_afterState = 1;
-                m_memoryLayout = 0xD;
-                break;
             case 2:
             default:
                 m_afterState = 0x10;
                 unk8 = 0xE;
                 m_memoryLayout = 2;
                 break;
+            case 1:
+                unk8 = 0xE;
+                m_afterState = 1;
+                m_memoryLayout = 0xD;
+                break;
             }
             again = 1;
-            break;
-        case 14:
-            mgr->setNextScene("scMemoryChange", m_memoryLayout);
-            unk8 = 0xF;
-            break;
-        case 15:
-            again = 1;
-            unk8 = m_afterState;
             break;
         case 16:
             fn_800CCEC4(g_muWifiInterfaceTask, 0);
@@ -394,6 +361,14 @@ void sqNetAnyOkiraku::setNext() {
             g_gfApplication->unk110[0] = unk10;
             unk8 = 0x12;
             gmRuleResetForNet();
+            break;
+        case 14:
+            mgr->setNextScene("scMemoryChange", m_memoryLayout);
+            unk8 = 0xF;
+            break;
+        case 15:
+            again = 1;
+            unk8 = m_afterState;
             break;
         }
     }

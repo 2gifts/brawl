@@ -14195,6 +14195,7 @@ CC008000:WGPIPE
 1,5,1F80:__RTTI__6gfTask
 1,5,2158:__RTTI__10scSelEvent
 1,5,3B18:__vt__11scQMSetting
+1,5,3BF8:__vt__9scQMEntry
 1,5,4100:__vt__15scNetTimeResult
 1,5,4138:__RTTI__15scNetTimeResult
 1,5,41A0:__RTTI__13scCoinShooter

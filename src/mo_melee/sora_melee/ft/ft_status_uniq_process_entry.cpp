@@ -1,3 +1,8 @@
+#define SO_EFFECT_CONTINUAL_CTOR
+#define SO_EFFECT_TIME_CTOR
+#define SO_OTHER_ANIM_CTOR
+#define SO_EVENT_OBSERVER_DTOR_INLINE
+#define WN_EVENT_UNIT_DTOR_EXTERN
 #define FT_MODULE_BUILDER
 #define FT_KIRBY_ARTICLE_POOLS
 #include <ft/ft_event_unit_instance.h>
@@ -36,6 +41,33 @@ static wnSimpleData lbl_27_rodata_2588 = {{
 // MATCH-ONLY: this unit emits the simple article destructor with the table destructor inlined.
 template <>
 inline soArrayContractibleTable<const acAnimCmdConv*>::~soArrayContractibleTable() { }
+template <>
+inline soArrayVector<acCmdInterpreterStackData, 8>::~soArrayVector() { }
+template <>
+inline soArrayVector<u32, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soEffectTime, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soEffectContinual, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 6>::~soArrayVector() { }
+template <>
+inline soArrayVector<soLinkConnection, 5>::~soArrayVector() { }
+template <>
+inline soArrayVector<soOtherAnim, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soInstanceUnitFullProperty<soTransitionTerm>, 4>::~soArrayVector() { }
+template <>
+inline soArrayVector<soTransitionTermGroup, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soModelNodeSetUp, 5>::~soArrayVector() { }
+template <>
+inline soArrayContractibleTable<const soMotionData>::~soArrayContractibleTable() { }
+template <>
+inline soArrayContractibleTable<const soStatusData>::~soArrayContractibleTable() { }
+inline soTransitionInfo::~soTransitionInfo() { }
+inline soGeneralWorkAbstract::~soGeneralWorkAbstract() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
 inline wnSimple::~wnSimple() { }
 
 class ftStatusUniqProcessEntry : public soStatusUniqProcess {
