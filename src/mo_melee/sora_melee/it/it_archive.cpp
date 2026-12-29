@@ -171,12 +171,17 @@ struct itAllParamTable {
     u8** m_entries;
 };
 
+// Separate constant arrays: 4-byte aligned names, last slot padded so .rodata is 0x28 bytes.
+static const char s_allParam[12] = "allParam";
+static const char s_animParam[12] = "animParam";
+static const char s_subParam[16] = "subParam";
+
 void* itArchive::getAllParam(int index, u32 archiveId) {
     itAllParamTable* table = static_cast<itAllParamTable*>(
-        soArchiveDb::getManager(2)->getPublicAddress(m_commonParamId, "allParam", 0, 0, -1));
+        soArchiveDb::getManager(2)->getPublicAddress(m_commonParamId, s_allParam, 0, 0, -1));
     u8* entry = table->m_entries[index];
-    *reinterpret_cast<void**>(entry + 0xE8) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, "animParam", 0, 0, archiveId);
-    *reinterpret_cast<void**>(entry + 0xEC) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, "subParam", 0, 0, archiveId);
+    *reinterpret_cast<void**>(entry + 0xE8) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, s_animParam, 0, 0, archiveId);
+    *reinterpret_cast<void**>(entry + 0xEC) = soArchiveDb::getManager(2)->getPublicAddress(m_paramId, s_subParam, 0, 0, archiveId);
     return table;
 }
 
