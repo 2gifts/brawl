@@ -3647,7 +3647,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/effect/so_effect_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_continual.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_time.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/effect/so_effect_screen.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_screen.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_vtable_ct_vec_14efScreenHandle_2_198B84.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_efScreenHandle_2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_float_14.cpp"),
@@ -6999,7 +6999,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_menu/mu_figure_get.cpp"),
+            Object(Matching, "mo_menu/mu_figure_get.cpp"),
         ],
     },
     {
