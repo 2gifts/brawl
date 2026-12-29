@@ -339,7 +339,7 @@ void cmAdventureController::correct_lockzone(Vec2f* pos) {
 // out = |delta.xy * scale.xy| (z keeps the sign), then limited to [low, high].
 static inline void cmScaleAbsClamp(register Vec3f* out, register const Vec3f* delta, register const Vec3f* scale,
                                    register const Vec3f* low, register const Vec3f* high) {
-    register float dxy, dz, sxy, sz, mxy, mz, absxy, lxy, lz, tlo, tloz, rxy, rz, hxy, hz;
+    register float mz, dz, rxy, rz, sxy, tloz, tlo, hz, dxy, hxy, mxy, absxy, sz, lz, lxy;
     asm {
         psq_l dxy, 0(delta), 0, 0
         psq_l sxy, 0(scale), 0, 0
@@ -371,7 +371,7 @@ static inline float cmAverage(const float& average, float value, const s32 count
     return sum / count;
 }
 static inline void cmAddAsm(register Vec3f* out, register const Vec3f* a, register const Vec3f* b) {
-    register float lxy, rz, rxy, lz, xy, z;
+    register float xy, lxy, lz, z, rxy, rz;
     asm {
         psq_l lxy, 0(a), 0, 0
         psq_l rxy, 0(b), 0, 0
@@ -477,11 +477,14 @@ offset.set(self->_6C * facing, self->_70, 0.0f);
         self->_AC = 1.0f;
     }
     gfCamera* camera = &self->getCameraManager()->m_cameras[0];
-    float aspect = camera->m_aspect;
     float fov = camera->unkD0;
-    float height = 2.0f * (float)tan(0.5f * fov) * camera->unkCC;
+    float t = (float)tan(0.5f * fov);
+    float cc = camera->unkCC;
+    float aspect = camera->m_aspect;
+    float height = 2.0f * t * cc;
+    float width = height * aspect;
     self->unk9C = height;
-    self->unk98 = height * aspect;
+    self->unk98 = width;
 }
 
 static inline void cmSub1Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
