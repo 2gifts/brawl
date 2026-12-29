@@ -13158,7 +13158,7 @@ hkAgentNnMachine_CreateAgent__FR14hkAgentNnTrackP18hkLinkedCollidableP18hkLinked
 hkAgentNnMachine_DestroyAgent__FR14hkAgentNnTrackP14hkAgentNnEntryP21hkCollisionDispatcher = .text:0x802FF118; // type:function size:0x160
 fn_802FF278 = .text:0x802FF278; // type:function size:0x11C
 hkAgentNnMachine_UpdateShapeCollectionFilter__FP14hkAgentNnEntryRC16hkCollisionInput = .text:0x802FF394; // type:function size:0x68
-hkAgentNnMachine_InvalidateTimInAgent__FP14hkAgentNnEntryRC23hkProcessCollisionInput = .text:0x802FF3FC; // type:function size:0xA0
+hkAgentNnMachine_InvalidateTimInAgent__FP14hkAgentNnEntryR23hkProcessCollisionInput = .text:0x802FF3FC; // type:function size:0xA0
 hkAgentNnMachine_WarpTimeInAgent__FP14hkAgentNnEntryffRC23hkProcessCollisionInput = .text:0x802FF49C; // type:function size:0xA0
 hkAgentNnMachine_AppendTrack__FR14hkAgentNnTrackR14hkAgentNnTrack = .text:0x802FF53C; // type:function size:0x148
 fn_802FF684 = .text:0x802FF684; // type:function size:0x100

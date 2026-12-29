@@ -40,7 +40,8 @@ struct muVCTrialName {
     }
     // The name with a number appended.
     friend muVCTrialName operator+(muVCTrialName name, int no) {
-        sprintf(name.m_str + strlen(name.m_str), "%d", no);
+        char* end = name.m_str + strlen(name.m_str);
+        sprintf(end, "%d", no);
         return name;
     }
 };
@@ -86,12 +87,6 @@ struct muVCTrialText {
 static inline const char* getMdlName(MuObject* object) {
     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
     return data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-}
-
-// The name of an animation of an object: the name of its model, the separator and the number of the animation.
-static inline muVCTrialName<65> getAnimName(MuObject* object, int no) {
-    muVCTrialName<65> name(getMdlName(object));
-    return name.separated() + no;
 }
 
 // HYPOTHESIS: an object of sora_scene's loader is reset from it (nothing writes it).
@@ -180,6 +175,23 @@ void muVCTrialTask::loadResource() {
     m_msgFile.request("/menu/msg/vc_trial.msbin", Heaps::MenuResource, 0);
 }
 
+// Changes an animation of an object to the one that is named after its model, the separator and the number.
+static inline void changeNode(MuObject* object, int no) {
+    object->changeNodeAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
+}
+
+static inline void changeVis(MuObject* object, int no) {
+    object->changeVisAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
+}
+
+static inline void changeTexPat(MuObject* object, int no) {
+    object->changeTexPatAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
+}
+
+static inline void changeClr(MuObject* object, int no) {
+    object->changeClrAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
+}
+
 #pragma push
 #pragma opt_dead_assignments off
 void muVCTrialTask::createModel() {
@@ -191,9 +203,9 @@ void muVCTrialTask::createModel() {
 
     m_info.reset(MuObject::create(&m_resFile, "MenTrial0001_TopN", 0x11, NULL, Heaps::MenuInstance));
     MuObject* info = m_info.get();
-    info->changeNodeAnimNIf(getAnimName(info, 0).m_str);
+    changeNode(info, 0);
     info = m_info.get();
-    info->changeVisAnimNIf(getAnimName(info, 0).m_str);
+    changeVis(info, 0);
     m_info->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
 
     nw4r::g3d::ScnMdl* infoMdl = m_info->m_sceneModel;
@@ -202,41 +214,44 @@ void muVCTrialTask::createModel() {
     root->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_expand.get()));
 
     for (u32 i = 0; i < NumPanels; i++) {
-        m_panels[i].reset(MuObject::create(&m_resFile, "MenTrial0002_TopN", 0x12, NULL, Heaps::MenuInstance));
-        MuObject* panel = m_panels[i].get();
-        panel->changeTexPatAnimNIf(getAnimName(panel, 0).m_str);
-        m_panels[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-        panel = m_panels[i].get();
-        panel->changeVisAnimNIf(getAnimName(panel, 0).m_str);
-        m_panels[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+        muAutoPtr<MuObject>& slot = m_panels[i];
+        slot.reset(MuObject::create(&m_resFile, "MenTrial0002_TopN", 0x12, NULL, Heaps::MenuInstance));
+        MuObject* panel = slot.get();
+        changeTexPat(panel, 0);
+        slot->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        panel = slot.get();
+        changeVis(panel, 0);
+        slot->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
     }
 
     int iconFrames[NumIcons] = { 1, 2, 3 };
     for (u32 i = 0; i < NumIcons; i++) {
-        m_icons[i].reset(MuObject::create(&m_resFile, "MenTrial0003_TopN", 0x12, NULL, Heaps::MenuInstance));
+        muAutoPtr<MuObject>& slot = m_icons[i];
+        slot.reset(MuObject::create(&m_resFile, "MenTrial0003_TopN", 0x12, NULL, Heaps::MenuInstance));
         muVCTrialName<17> node = pos + (int)(i + NumPanels);
-        m_expand->PushBack(m_icons[i]->m_sceneModel, node.m_str);
-        MuObject* icon = m_icons[i].get();
-        icon->changeTexPatAnimNIf(getAnimName(icon, 0).m_str);
-        m_icons[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-        m_icons[i]->setFrameTex(iconFrames[i]);
+        m_expand->PushBack(slot->m_sceneModel, node.m_str);
+        MuObject* icon = slot.get();
+        changeTexPat(icon, 0);
+        slot->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        slot->setFrameTex(iconFrames[i]);
     }
 
     m_cursorObj.reset(MuObject::create(&m_resFile, "MenTrial0004_TopN", 0x11, NULL, Heaps::MenuInstance));
     MuObject* cursor = m_cursorObj.get();
-    cursor->changeClrAnimNIf(getAnimName(cursor, 0).m_str);
+    changeClr(cursor, 0);
 
     m_loading.reset(MuObject::create(&m_resFile, "MenTrialLoading_TopN", 0x1C, NULL, Heaps::MenuInstance));
     MuObject* loading = m_loading.get();
-    loading->changeNodeAnimNIf(getAnimName(loading, 0).m_str);
+    changeNode(loading, 0);
     loading = m_loading.get();
-    loading->changeVisAnimNIf(getAnimName(loading, 0).m_str);
+    changeVis(loading, 0);
 
     m_wait = m_info->getNodeAnimLength();
 
     m_msg.reset(MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource));
     m_msg->allocMsgBuf(0x100, 3);
-    m_msg->setMsgData(m_msgFile.m_handle.getBuffer());
+    void* buffer = m_msgFile.m_handle.getBuffer();
+    m_msg->setMsgData(buffer);
     for (int i = 0; i < 3; i++) {
         m_msg->attachScnMdlSimple(i, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_info->m_sceneModel), i, 0.0625f);
         m_msg->setAlignMode(i, MuMsg::Align_Left);
@@ -284,9 +299,6 @@ static inline int usesWiiRemote(int console) {
     return remote != 0;
 }
 
-static inline void changeClr(MuObject* object, int no) {
-    object->changeClrAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
-}
 
 void muVCTrialTask::setPage(int cursor, int page) {
     muVCTrialName<33> pos("pos0");
