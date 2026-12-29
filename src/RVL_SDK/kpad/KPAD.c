@@ -1389,6 +1389,37 @@ static inline void notify_dpd_disabled(KPADInside *kp, s32 chan) {
 // Fills samplingBufs with up to length samples, newest first.
 static inline s32 unitVol(s16 y, s16 z, s16 x) { s32 a_ = x, b_ = y; return a_ * b_ * z; }
 
+// Processes the queued samples, oldest first, into the caller's status buffers.
+static inline void procSamples(KPADInside *kp, KPADStatus *sp, KPADSample *newest_, u32 samples) {
+    KPADSample *raw;
+    u8 rawDev;
+    --sp;
+    do {
+        --sp;
+        raw = samples > 1 ? (KPADSample *)sp : newest_;
+        kp->status.wpadErr = raw->err;
+        rawDev = raw->dev;
+        if (kp->status.devType != rawDev && (u8)(raw->err + 2) <= 2) {
+            kp->status.devType = rawDev;
+            kp->reinitStick = 1;
+        }
+        kp->status.dataFormat = raw->fmt;
+        switch (raw->err) {
+        case 0:
+            read_kpad_stick((StickChan *)kp, (StickRaw *)raw);
+            // fall through
+        case -7:
+            read_kpad_acc(kp, raw);
+            read_kpad_dpd(kp, raw);
+            break;
+        default:
+            kp->status.dpdValid = 0;
+            break;
+        }
+        sp[1] = kp->status;
+    } while (--samples != 0);
+}
+
 s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
     KPADSample newest;
     KPADInside *kp = &((KPADInside *)lbl_804F9FC0)[chan];
@@ -1396,7 +1427,6 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
     KPADStatus *scan;
     KPADStatus *dst;
     u32 left;
-    u32 samples;
     KPADSample *raw;
     s32 count = 0;
     u32 total;
@@ -1520,32 +1550,7 @@ s32 KPADRead(s32 chan, KPADStatus *samplingBufs, u32 length) {
             }
             calc_button_repeat((Obj_jj80225760 *)kp, dev, total);
 
-            samples = count;
-            --sp;
-            do {
-                --sp;
-                raw = samples > 1 ? (KPADSample *)sp : &newest;
-                kp->status.wpadErr = raw->err;
-                rawDev = raw->dev;
-                if (kp->status.devType != rawDev && (u8)(raw->err + 2) <= 2) {
-                    kp->status.devType = rawDev;
-                    kp->reinitStick = 1;
-                }
-                kp->status.dataFormat = raw->fmt;
-                switch (raw->err) {
-                case 0:
-                    read_kpad_stick((StickChan *)kp, (StickRaw *)raw);
-                    // fall through
-                case -7:
-                    read_kpad_acc(kp, raw);
-                    read_kpad_dpd(kp, raw);
-                    break;
-                default:
-                    kp->status.dpdValid = 0;
-                    break;
-                }
-                sp[1] = kp->status;
-            } while (--samples != 0);
+            procSamples(kp, sp, &newest, count);
         }
     }
 
