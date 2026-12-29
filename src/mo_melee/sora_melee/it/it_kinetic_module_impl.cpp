@@ -1183,6 +1183,10 @@ void itKineticModuleImpl::initializeRolling(soModuleAccesser* moduleAccesser) {
 static inline void vec2fReflection(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
     *out = *vec - *normal * 2.0f * (normal->m_x * vec->m_x + normal->m_y * vec->m_y);
 }
+// MATCH-ONLY: the original expands the reflection one inline level deeper here, which orders the stack slots of its temporaries.
+static inline void vec2fReflectionOf(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
+    vec2fReflection(normal, vec, out);
+}
 
 void itKineticModuleImpl::updateRolling(soModuleAccesser* moduleAccesser) {
     BaseItem& itemRef = static_cast<BaseItem&>(moduleAccesser->getStageObject());
@@ -1376,7 +1380,7 @@ void itKineticModuleImpl::onProcessMapCorrection(soModuleAccesser* moduleAccesse
                     speed += m_energy3.getSpeed();
                 }
                 Vec2f bound;
-                vec2fReflection(&Vec2f(hitNormal), &speed, &bound);
+                vec2fReflectionOf(&Vec2f(hitNormal), &speed, &bound);
                 bound.m_x *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Mul_X);
                 bound.m_y *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Mul_Y);
                 if (bound.m_y > 0.0f) {
