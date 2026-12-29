@@ -2,6 +2,15 @@
 #include <st_pirates/gr_pirates_aground.h>
 #include <st_pirates/gr_pirates_util.h>
 
+grPiratesAground* grPiratesAground::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesAground* ground = new (Heaps::StageInstance) grPiratesAground(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesAground::grPiratesAground(const char* taskName) : grPirates(taskName) {
     m_mtxGimmickWork = NULL;
     unk164 = 0;
@@ -15,15 +24,6 @@ grPiratesAground::grPiratesAground(const char* taskName) : grPirates(taskName) {
     unk180 = NULL;
     unk184 = NULL;
     unk190 = 0;
-}
-
-grPiratesAground* grPiratesAground::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesAground* ground = new (Heaps::StageInstance) grPiratesAground(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesAground::~grPiratesAground() { }

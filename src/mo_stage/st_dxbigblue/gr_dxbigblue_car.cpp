@@ -155,7 +155,7 @@ void grDxBigBlueCar::updateActiveIn(float deltaFrame) {
         stDxBigBlueCarData* car = &m_carDataWork[m_tblWork[m_index]];
         bool arrived = false;
         CameraController* camera = CameraController::getInstance();
-        Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+        Rect2D* range = &camera->m_stageCameraBounds;
         Vec3f limit[2] = {
             Vec3f(range->m_left, range->m_up, 0.0f),
             Vec3f(range->m_right, range->m_down, 0.0f)
@@ -248,7 +248,7 @@ void grDxBigBlueCar::updateActiveStay(float deltaFrame) {
     } else {
         CameraController* camera = CameraController::getInstance();
         u32 top = *m_indexTopWork;
-        Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+        Rect2D* range = &camera->m_stageCameraBounds;
         Vec3f corner[2] = { Vec3f(range->m_left, range->m_up, 0.0f), Vec3f(range->m_right, range->m_down, 0.0f) };
         u32 slot0 = dxBigBlueCarWrapPlace(top);
         u32 slot1 = dxBigBlueCarWrapPlace(top + 1);
@@ -309,7 +309,7 @@ void grDxBigBlueCar::updateActiveOut(float deltaFrame) {
     if (data != NULL) {
         stDxBigBlueCarData* car = &m_carDataWork[m_tblWork[m_index]];
         CameraController* camera = CameraController::getInstance();
-        Rect2D* range = reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+        Rect2D* range = &camera->m_stageCameraBounds;
         Vec3f limit[2] = {
             Vec3f(range->m_left, range->m_up, 0.0f),
             Vec3f(range->m_right, range->m_down, 0.0f)

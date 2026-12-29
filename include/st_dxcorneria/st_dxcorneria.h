@@ -187,14 +187,13 @@ public:
     virtual void createObj();
     virtual bool loading();
     virtual void update(float deltaFrame);
-    virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x1400047d); }
     virtual void setAppearKind(u8 kind);
     virtual bool startAppear();
     virtual void endAppear();
     virtual bool isStartAppearTimming();
     virtual bool isAppear();
     virtual void forceStopAppear();
-    virtual IfSmashAppearTask* getAppearTask();
+    virtual IfSmashAppearTask* getAppearTask() { return m_appearTask; }
 
     void GFoxCanonUpdate(float deltaFrame);
     void ArwingAttackStart();

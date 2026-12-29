@@ -69,8 +69,12 @@ static const int sShotPower[2] = {30, 5};
 static Vec3f sBeamAPos(-44.0f, 0.0f, 0.0f);
 static Vec3f sBeamGPos(-104.0f, 0.0f, 0.0f);
 static Vec3f sCanonPos(16.0f, 0.0f, 0.0f);
-static Vec3f sCanonPosSpare;
 static snd3DGenerator sBeamSound;
+
+// BYTES: the module retains eight unreferenced bytes after the sound generator. Their type is unknown.
+#pragma force_active on
+u8 lbl_82_bss_50[8];
+#pragma force_active reset
 
 // Which of the three stretches the terrain's animation (and so the stage) is in, `offset` frames ahead.
 static inline int terrainPhase(grDxCorneria* terrain, int offset) {
@@ -109,9 +113,12 @@ inline stDxCorneria::stDxCorneria() : stMelee(sStageName, Stages::DxCorneria), m
     m_appearKind = 0;
 }
 
+// BYTES: the class info inlines create, but the module retains its standalone copy.
+#pragma force_active on
 stDxCorneria* stDxCorneria::create() {
     return new (Heaps::StageInstance) stDxCorneria;
 }
+#pragma force_active reset
 
 stDxCorneria::~stDxCorneria() {
     releaseArchive();
@@ -134,8 +141,8 @@ bool stDxCorneria::loading() {
 
 void stDxCorneria::createObj() {
     CameraController* camera = CameraController::getInstance();
-    reinterpret_cast<u8*>(camera)[0x44] |= 0x2;
-    *reinterpret_cast<float*>(reinterpret_cast<u8*>(camera) + 0x190) = 1.308997f;
+    camera->unk44 |= 0x2;
+    camera->m_zoomRotLimit = 1.308997f;
     testStageParamInit(m_fileData, 10);
     testStageDataInit(m_fileData, 0x14, 0x8C);
     stDxCorneriaParam* param = &sParam;
@@ -1323,8 +1330,4 @@ void stDxCorneria::forceStopAppear() {
     if (m_appearTask != NULL) {
         m_appearTask->stop(1);
     }
-}
-
-IfSmashAppearTask* stDxCorneria::getAppearTask() {
-    return m_appearTask;
 }
