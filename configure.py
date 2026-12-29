@@ -1547,7 +1547,7 @@ config.libs = [
             Object(Matching, "sora/mv/mv_THPPlayer.cpp"),
             Object(Matching, "sora/mv/mv_THPVideoDecode.cpp"),
             Object(NonMatching, "sora/mv/mv_movie_player.cpp"),
-            Object(NonMatching, "sora/ph/ph_math.cpp"),
+            Object(Matching, "sora/ph/ph_math.cpp"),
             Object(Matching, "sora/cm/cm_camera_controller.cpp"),
             Object(Matching, "sora/cm/cm_quake.cpp"),
             Object(NonMatching, "sora/cm/cm_unk_8009E3D0.cpp"),
@@ -2651,7 +2651,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_adv_menu/mu_adv_name.cpp"),
+            Object(Matching, "mo_adv_menu/mu_adv_name.cpp"),
         ],
     },
     {
@@ -5605,7 +5605,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/ft/fighter.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_team.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_extend_param_accesser.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_info.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_info.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_kinetic_energy_controller.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_kinetic_energy_gravity.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_kinetic_energy_motion.cpp"),

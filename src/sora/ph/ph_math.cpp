@@ -6,6 +6,9 @@
 #include <mt/mt_common.h>
 #include <nw4r/math/math_triangular.h>
 
+// BYTES: The array keeps the shared 1.0f at the start of .sdata2, before the reciprocal square root constants.
+static const hkReal s_one[] = {1.0f};
+
 // Reciprocal square root (one Newton step on the estimate), +infinity for x <= 0.
 // TODO: clean up: the estimate goes through a double local so its frsp gets a register of its own as in the target.
 static inline hkReal phSqrtInverse(hkReal x) {
@@ -24,15 +27,15 @@ extern "C" hkReal fn_8009BA40(const hkVector4& a, const hkVector4& b) {
     d = a;
     d.sub4(b);
     hkReal lenSq = d.lengthSquared3();
-    return 1.0f / phSqrtInverse(lenSq);
+    return s_one[0] / phSqrtInverse(lenSq);
 }
 
 f32 phMath::getAngleForNW2Vector(nw4r::math::VEC3* a, nw4r::math::VEC3* b) {
     nw4r::math::VEC3Normalize(a, a);
     nw4r::math::VEC3Normalize(b, b);
     f32 dot = nw4r::math::VEC3Dot(a, b);
-    if ((f32)fabs(dot) < 1.0f) {
-        return nw4r::math::Atan2Rad(mtSqrtf(1.0f - dot * dot), dot);
+    if ((f32)fabs(dot) < s_one[0]) {
+        return nw4r::math::Atan2Rad(mtSqrtf(s_one[0] - dot * dot), dot);
     }
     if (dot < 0.0f) {
         return 3.1415927f;
@@ -44,7 +47,7 @@ f32 phMath::getAngleForNW2VectorVerAcos(nw4r::math::VEC3* a, nw4r::math::VEC3* b
     nw4r::math::VEC3Normalize(a, a);
     nw4r::math::VEC3Normalize(b, b);
     f32 dot = nw4r::math::VEC3Dot(a, b);
-    if (dot < 1.0f) {
+    if (dot < s_one[0]) {
         return acos(dot);
     }
     return 0.0f;

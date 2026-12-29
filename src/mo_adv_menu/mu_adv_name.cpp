@@ -1,3 +1,5 @@
+#include <mu/mu_adv_name.h>
+
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
@@ -14,7 +16,6 @@
 #include <types.h>
 
 #include <mu/menu.h>
-#include <mu/mu_adv_name.h>
 #include <sc/sc_adv_saveload.h>
 
 // main.dol functions with names that the shared headers do not declare.
@@ -148,6 +149,10 @@ static const muAdvNameScnMdl sScnMdls[] = {
     {1, 1, 1, 1},
     {2, 2, 2, 1},
 };
+
+static const int sModelCount = sizeof(sModels) / sizeof(sModels[0]);
+static const int sScnMdlCount = sizeof(sScnMdls) / sizeof(sScnMdls[0]);
+
 void muAdvNameTask::initProc(const muAdvNameTaskParam* param) {
     unk2C_b1 = false;
     m_unk34C = param->m_unkC;
@@ -636,8 +641,8 @@ int muAdvNameTask::mainStepLoadMain(muAdvNameTask* task) {
     }
     task->m_resFile = nw4r::g3d::ResFile(task->m_handles[0].getBuffer());
     nw4r::g3d::ResFile::Init(&task->m_resFile);
-    task->createObjResFile(sModels, 7, &task->m_resFile);
-    task->createExpMdl(sScnMdls, 3);
+    task->createObjResFile(sModels, sModelCount, &task->m_resFile);
+    task->createExpMdl(sScnMdls, sScnMdlCount);
     task->initMsg();
     int next;
     if (task->m_unk34C == 0) {
@@ -1108,3 +1113,10 @@ int muAdvNameTask::mainStep2POnlyMain(muAdvNameTask* task) {
     }
     return task->m_step;
 }
+
+// HYPOTHESIS: The final two words match the counts passed to createObjResFile and createExpMdl.
+// BYTES: The calls use immediates, but both counts remain at the end of .rodata.
+#pragma force_active on
+extern const int muAdvNameModelCount = sModelCount;
+extern const int muAdvNameScnMdlCount = sScnMdlCount;
+#pragma force_active reset
