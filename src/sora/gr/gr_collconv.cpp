@@ -354,6 +354,11 @@ static inline grCollConvLineData* collConvLine(grCollConvLineData* lines, int i)
     return &lines[i];
 }
 
+// BYTES: inline accessor, like collConvLine: keeps the work array base and the stored zero in their original registers.
+static inline grCollConvVtxWork* vtxWork(int i) {
+    return &s_vtxWork[i];
+}
+
 void grCollConv::grCollConvCollMakeLine() {
     m_vtxDatas = static_cast<grCollConvVtxData*>(gfHeapManager::alloc(Heaps::StageInstance, m_vtxLen * sizeof(grCollConvVtxData)));
     m_lineDatas = static_cast<grCollConvLineData*>(gfHeapManager::alloc(Heaps::StageInstance, m_lineLen * sizeof(grCollConvLineData)));
@@ -402,7 +407,7 @@ void grCollConv::grCollConvCollMakeLine() {
                 m_vtxDatas[vtx + 3].m_x = 0.5f;
                 m_vtxDatas[vtx + 3].m_y = 0.5f;
             } else {
-                grCollConvVtxWork* src = &s_vtxWork[vtx];
+                grCollConvVtxWork* src = vtxWork(vtx);
                 m_vtxDatas[vtx].m_x = src->m_unk10;
                 m_vtxDatas[vtx].m_y = src->m_unk14;
                 m_vtxDatas[vtx + 1].m_x = src[1].m_unk10;

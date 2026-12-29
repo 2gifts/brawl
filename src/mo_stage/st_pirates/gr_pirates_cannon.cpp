@@ -117,9 +117,10 @@ void grPiratesCannon::updateCannon(float deltaFrame) {
                         float sine;
                         float cosine;
                         mtSinCosf(rot.m_y, &sine, &cosine);
-                        unk190.m_x = unk178.m_x = pos.m_x + sine * 500.0f;
-                        unk190.m_y = unk178.m_y = pos.m_y;
-                        unk190.m_z = unk178.m_z = pos.m_z + cosine * 500.0f;
+                        unk178.m_x = pos.m_x + sine * 500.0f;
+                        unk178.m_y = pos.m_y;
+                        unk178.m_z = pos.m_z + cosine * 500.0f;
+                        unk190 = unk178;
                     } else {
                         float* target = m_posTgtWork;
                         unk190.m_x = target[0];
