@@ -45,6 +45,30 @@ static inline grStadiumVision* stadiumVision(stDxPStadium* stage) {
     return static_cast<grStadiumVision*>(stage->getGround(0));
 }
 
+static inline void setVision190(stDxPStadium* stage, s16 value) {
+    static_cast<grStadiumVision*>(stage->getGround(0))->m_unk190 = value;
+}
+
+static inline void setVision192(stDxPStadium* stage, s16 value) {
+    static_cast<grStadiumVision*>(stage->getGround(0))->m_unk192 = value;
+}
+
+static inline void setVision194(stDxPStadium* stage, s16 value) {
+    static_cast<grStadiumVision*>(stage->getGround(0))->m_unk194 = value;
+}
+
+static inline void setVision196(stDxPStadium* stage, s16 value) {
+    static_cast<grStadiumVision*>(stage->getGround(0))->m_unk196 = value;
+}
+
+static inline void setVision19A(stDxPStadium* stage, s16 value) {
+    static_cast<grStadiumVision*>(stage->getGround(0))->m_unk19A = value;
+}
+
+static inline void setVision19C(stDxPStadium* stage, s16 value) {
+    static_cast<grStadiumVision*>(stage->getGround(0))->m_unk19C = value;
+}
+
 stDxPStadium* stDxPStadium::create() {
     return new (Heaps::StageInstance) stDxPStadium;
 }
@@ -108,10 +132,10 @@ bool stDxPStadium::loading() {
 void stDxPStadium::createObj() {
     testStageParamInit(m_fileData, 10);
     addGround(grStadiumVision::create(0, "", ""));
+    Ground* ground;
     for (s16 i = 1; i < 12; i++) {
         addGround(grMadein::create(i, "", "", Heaps::StageInstance));
     }
-    Ground* ground;
     for (u32 i = 0, groundNum = getGroundNum(); i != groundNum; i++) {
         ground = getGround(i);
         if (ground != NULL) {
@@ -132,12 +156,12 @@ void stDxPStadium::createObj() {
     stadiumVision(this)->m_unk17C = visionValue;
     visionValue = 15.0f;
     stadiumVision(this)->m_unk180 = visionValue;
-    stadiumVision(this)->m_unk190 = -0x55;
-    stadiumVision(this)->m_unk192 = 0x55;
-    stadiumVision(this)->m_unk194 = -0x37;
-    stadiumVision(this)->m_unk196 = -0x37;
-    stadiumVision(this)->m_unk19A = -0xF;
-    stadiumVision(this)->m_unk19C = -5;
+    setVision190(this, -0x55);
+    setVision192(this, 0x55);
+    setVision194(this, -0x37);
+    setVision196(this, -0x37);
+    setVision19A(this, -0xF);
+    setVision19C(this, -5);
     visionValue = 0.5f;
     stadiumVision(this)->m_unk184 = visionValue;
     float visionSource = stadiumVision(this)->m_unk180;
@@ -195,16 +219,18 @@ void stDxPStadium::createObj() {
     m_beltData = new (Heaps::StageResource) grGimmickBeltConveyorData();
     if (m_beltData != NULL) {
         memset(m_beltData, 0, sizeof(grGimmickBeltConveyorData));
-        m_beltData->m_pos.m_x = -52.0f;
-        m_beltData->m_pos.m_y = 0.0f;
-        m_beltData->m_pos.m_z = 0.0f;
+        grGimmickBeltConveyorData* belt = m_beltData;
+        belt->m_pos.m_x = -52.0f;
+        belt->m_pos.m_y = 0.0f;
+        belt->m_pos.m_z = 0.0f;
         m_beltData->m_speed = 6.0f;
         m_beltData->m_isRight = false;
-        m_beltData->m_areaData.m_offsetPos.m_x = 0.0f;
-        m_beltData->m_areaData.m_offsetPos.m_y = 0.0f;
-        m_beltData->m_areaData.m_range.m_x = 41.4f;
-        m_beltData->m_areaData.m_range.m_y = 10.0f;
-        m_beltData->m_areaData.m_shapeType = gfArea::Shape_Rectangle;
+        stGimmickAreaData* area = &m_beltData->m_areaData;
+        area->m_offsetPos.m_x = 0.0f;
+        area->m_offsetPos.m_y = 0.0f;
+        area->m_range.m_x = 41.4f;
+        area->m_range.m_y = 10.0f;
+        area->m_shapeType = gfArea::Shape_Rectangle;
         m_beltTrigger = g_stTriggerMng->createTrigger(Gimmick::Area_BeltConveyor, -1);
         m_beltTrigger->setBeltConveyorTrigger(m_beltData);
         m_beltTrigger->setAreaSleep(true);
