@@ -44,6 +44,8 @@ wnClassInfoImpl<77, wnLucasPKFlash, wnLucasPKFlashData> g_wnLucasPKFlashClassInf
 extern soStatusUniqProcess g_wnLucasPKFlashStatusUniqProcessMove;
 extern soStatusUniqProcess g_wnLucasPKFlashStatusUniqProcessBang;
 
+#pragma push
+#pragma opt_dead_assignments off
 wnLucasPKFlash::wnLucasPKFlash(s32 articleId, const wnArticleBuildInfo& info, const wnLucasPKFlashData* data) :
     wnWeaponBuilder<wnLucasPKFlashModuleAccesserBuildConfig>(
         "LucasPKFlash", articleId, info,
@@ -54,14 +56,15 @@ wnLucasPKFlash::wnLucasPKFlash(s32 articleId, const wnArticleBuildInfo& info, co
     m_param(data->m_param),
     m_paramAccesser(data->m_param), m_energyGravity() {
     soStatusUniqProcess* uniqProcs[4];
-    uniqProcs[0] = &g_wnLucasPKFlashStatusUniqProcessMove;
     uniqProcs[1] = NULL;
-    uniqProcs[2] = &g_wnLucasPKFlashStatusUniqProcessBang;
     uniqProcs[3] = NULL;
+    uniqProcs[0] = &g_wnLucasPKFlashStatusUniqProcessMove;
+    uniqProcs[2] = &g_wnLucasPKFlashStatusUniqProcessBang;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 4);
     m_moduleAccesser->getKineticModule().addEnergy(&m_energyGravity, 2, soKineticEnergy::AttributeFlag(1), -1);
     Weapon::deactivate(false);
 }
+#pragma pop
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnLucasPKFlashModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
