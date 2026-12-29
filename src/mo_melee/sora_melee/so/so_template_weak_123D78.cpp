@@ -255,10 +255,7 @@ Fighter* ftInstanceManager::create(const ftCreate* create) {
         return 0;
     }
     ftInstanceManager::InstanceInfo info;
-    info.unk0 = 0;
-    info.unk4 = 0;
-    info.unk8 = 0;
-    info.unk14 = 0;
+    info.unkc = info.unk10 = info.unk0 = info.unk4 = info.unk8 = info.unk14 = 0;
     info.unk0 = create->m_entryId;
     info.unk4 = kind;
     info.unk8 = create->m_instanceHeapType;
