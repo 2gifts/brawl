@@ -478,19 +478,6 @@ CalcBSplineVertexTube(const math::VEC3& rWeight, const DrawSmoothStripeStrategy:
     return vertex;
 }
 
-static inline void SendTubePosition(const DrawSmoothStripeStrategy::VertexTube& rVertex, f32 sin, f32 cos) {
-    GXPosition(rVertex.mX * cos + rVertex.mZ * sin + rVertex.mCenter);
-}
-
-// Sends one tube vertex: a point of the cross section's ellipse, and its texture coordinate if there is one.
-static inline void SendTubeVertex(const DrawSmoothStripeStrategy::VertexTube& rVertex, f32 sin, f32 cos, int param,
-                                  f32 step, int i) {
-    SendTubePosition(rVertex, sin, cos);
-    if (param & 1) {
-        GXTexCoord2f32(step * i, rVertex.mTexCoord);
-    }
-}
-
 void DrawSmoothStripeStrategy::DrawSectionTube_BSpline(int numDiv, int option, const VertexTube& rV0,
                                                        const VertexTube& rV1, const VertexTube& rV2, int param,
                                                        const Trigonometric* pTrig) {
@@ -513,15 +500,27 @@ void DrawSmoothStripeStrategy::DrawSectionTube_BSpline(int numDiv, int option, c
             for (int i = 0; i <= option; i++) {
                 f32 sin = pTrig[i].mSin;
                 f32 cos = pTrig[i].mCos;
-                SendTubeVertex(prev, sin, cos, param, texStep, i);
-                SendTubeVertex(cur, sin, cos, param, texStep, i);
+                GXPosition(prev.mX * cos + prev.mZ * sin + prev.mCenter);
+                if (param & 1) {
+                    GXTexCoord2f32(texStep * i, prev.mTexCoord);
+                }
+                GXPosition(cur.mX * cos + cur.mZ * sin + cur.mCenter);
+                if (param & 1) {
+                    GXTexCoord2f32(texStep * i, cur.mTexCoord);
+                }
             }
         } else {
             for (int i = 0; i <= option; i++) {
                 f32 sin = pTrig[i].mSin;
                 f32 cos = pTrig[i].mCos;
-                SendTubeVertex(cur, sin, cos, param, texStep, i);
-                SendTubeVertex(prev, sin, cos, param, texStep, i);
+                GXPosition(cur.mX * cos + cur.mZ * sin + cur.mCenter);
+                if (param & 1) {
+                    GXTexCoord2f32(texStep * i, cur.mTexCoord);
+                }
+                GXPosition(prev.mX * cos + prev.mZ * sin + prev.mCenter);
+                if (param & 1) {
+                    GXTexCoord2f32(texStep * i, prev.mTexCoord);
+                }
             }
         }
     }
