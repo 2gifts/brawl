@@ -58,8 +58,9 @@ void muSelCharCoin::setPos(const Vec2f& pos) {
 }
 
 Vec2f muSelCharCoin::getPos() {
+    MuObject* coin = m_objs[Obj_Coin];
     Vec3f trans;
-    trans = m_objs[Obj_Coin]->m_trans;
+    trans = coin->m_trans;
     return Vec2f(trans.m_x, trans.m_y);
 }
 
