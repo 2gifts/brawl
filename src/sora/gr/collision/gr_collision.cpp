@@ -1,3 +1,4 @@
+#define GR_COLL_PSMINMAX_IN_PLACE // The box of an empty collision is built with the in-place selects.
 #include <types.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_task_scheduler.h>
