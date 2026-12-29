@@ -16685,6 +16685,7 @@ CC008000:WGPIPE
 20,5,390:__RTTI__7csEnemy
 20,5,430:__RTTI__8csFigure
 20,5,7F8:__RTTI__29scCoinshooterDrawDownCallback
+20,5,800:__vt__13csCoinshooter
 20,5,888:__RTTI__13csCoinshooter
 20,5,8C0:__RTTI__6gfTask
 20,5,8E8:__RTTI__10gfCallBack

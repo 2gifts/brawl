@@ -337,8 +337,7 @@ public:
     u32 m_unk2E8; // 0x2E8
     nw4r::g3d::ScnMdl* m_unk2EC; // 0x2EC
     u32 m_unk2F0; // 0x2F0
-    u32 m_unk2F4; // 0x2F4
-    nw4r::g3d::ResMdl m_unk2F8[3]; // HYPOTHESIS: resource handles: an inline constructor clears each // 0x2F8
+    nw4r::g3d::ResMdl m_unk2F4[4]; // HYPOTHESIS: resource handles: an inline constructor clears each // 0x2F4
     u32 m_unk304; // 0x304
     u32 m_unk308; // 0x308
     u32 m_unk30C; // 0x30C
@@ -368,8 +367,7 @@ public:
     u8 m_unk388; // 0x388
     float m_unk38C; // 0x38C
     Vec3f m_unk390; // 0x390
-    u32 m_unk39C; // 0x39C
-    nw4r::g3d::ResMdl m_unk3A0[4]; // HYPOTHESIS: resource handles: an inline constructor clears each // 0x3A0
+    nw4r::g3d::ResMdl m_unk39C[5]; // HYPOTHESIS: resource handles: an inline constructor clears each // 0x39C
     nw4r::g3d::ScnMdl* m_enemyMdls[5][6]; // 0x3B0
     u8 m_enemyFlags[5][6]; // 0x428
     gfModelAnimation* m_enemyAnims[5][6]; // 0x448
@@ -488,10 +486,10 @@ csCoinshooter::csCoinshooter()
       m_unk16C(3), m_unk170(3), m_unk174(3), m_unk178(3), m_unk17C(20), m_unk17D(45), m_unk17E(20), m_unk17F(10),
       m_unk180(3), m_unk181(2), m_unk182(5), m_unk183(50), m_unk184(0), m_unk188(1.5f), m_unk18C(25), m_unk18D(75),
       m_unk18E(50), m_unk190(NULL), m_unk194(NULL), m_unk198(0), m_unk19C(0), m_groupFilter(), m_unk23C(0.0f),
-      m_unk240(0), m_path2D0(NULL), m_unk2D4(0), m_unk2D8(0), m_unk2EC(NULL), m_unk2F0(0), m_unk2F4(0), m_unk304(0),
+      m_unk240(0), m_path2D0(NULL), m_unk2D4(0), m_unk2D8(0), m_unk2EC(NULL), m_unk2F0(0), m_unk304(0),
       m_unk308(0), m_unk30C(0), m_unk310(NULL), m_unk314(0), m_unk318(0), m_unk31C(0), m_unk334(0), m_unk338(0),
       m_unk35B(0), m_unk35C(0), m_unk35D(3), m_unk360(0), m_unk364(Vec3f(0.0f, 0.0f, 0.0f)), m_unk370(0), m_unk371(0),
-      m_unk378(0), m_unk37C(600), m_unk380(-1), m_unk384(-1), m_unk390(1.0f, 0.4f, 0.04f), m_unk39C(0), m_module(NULL),
+      m_unk378(0), m_unk37C(600), m_unk380(-1), m_unk384(-1), m_unk390(1.0f, 0.4f, 0.04f), m_module(NULL),
       m_coins(0), m_figures(0), m_enemies(0), m_missiles(0) {
     m_unk2DC = 0;
     m_unk2E0 = 0;
