@@ -55,15 +55,19 @@ f32 phMath::getAngleForNW2VectorVerAcos(nw4r::math::VEC3* a, nw4r::math::VEC3* b
 // register off from the target.
 extern "C" void fn_8009BC34(nw4r::math::MTX34* out, nw4r::math::VEC3 axis, const f32& angle) {
     PSMTXIdentity(*out);
-    f32 ay = fabs(axis.y);
-    f32 ax = fabs(axis.x);
-    f32 az = fabs(axis.z);
-    if (ax + ay + az >= 1e-16) {
+    f64 ay = fabs(axis.y);
+    f64 ax = fabs(axis.x);
+    f64 az = fabs(axis.z);
+    if ((f32)ax + (f32)ay + (f32)az >= 1e-16) {
         nw4r::math::VEC3Normalize(&axis, &axis);
         f32 s = nw4r::math::SinRad(0.5f * angle);
-        f32 c = nw4r::math::CosRad(0.5f * angle);
+        f32 c = nw4r::math::CosRad(angle / 2.0f);
         nw4r::math::VEC3Scale(&axis, &axis, s);
-        nw4r::math::QUAT q(axis.x, axis.y, axis.z, c);
+        nw4r::math::QUAT q;
+        q.x = axis.x;
+        q.y = axis.y;
+        q.z = axis.z;
+        q.w = c;
         nw4r::math::QUATToMTX34(out, &q);
     }
 }

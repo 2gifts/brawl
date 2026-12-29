@@ -99,7 +99,7 @@ stCollisionAttrParam::~stCollisionAttrParam() {
 }
 
 stCollisionAttrParamSet* stCollisionAttrParam::getCollisionAttrParamSet(int materialType) {
-    if (m_container != NULL && m_container->m_filedata->m_MAGIC == sCollisionAttrMagic[0]) {
+    if (m_container != NULL && sCollisionAttrMagic[0] == m_container->m_filedata->m_MAGIC) {
         for (u32 i = 0; i < m_container->m_filedata->m_numFiles; i++) {
             stCollisionAttrParamSet* set = reinterpret_cast<stCollisionAttrParamSet*>(m_container->getData(i));
             if (set->m_materialType == materialType) {

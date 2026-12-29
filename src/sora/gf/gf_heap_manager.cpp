@@ -145,6 +145,11 @@ void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, i
 }
 
 static inline void* poolEnd_(gfMemoryPool* p) { return p->m_end; }
+static inline HeapInfo* heapInfo_(int id) {
+    HeapInfo* info = g_HeapInfos;
+    info += id;
+    return info;
+}
 void gfHeapManager::destroyHeap(int heapId) {
     HeapInfo* info = &g_HeapInfos[heapId];
     gfMemoryPool* pool = info->m_memoryPool;
@@ -154,10 +159,11 @@ void gfHeapManager::destroyHeap(int heapId) {
     }
     if (pool->m_allocCount != 0) {
         OSReport("gfHeapManager>> Heap(%-16s) has allocated block (%d)!!\n", pool->m_name, pool->m_allocCount);
-        gfMemoryPool* dumped = g_HeapInfos[heapId].m_memoryPool;
+        HeapInfo* dumpInfo = heapInfo_(heapId);
+        gfMemoryPool* dumped = dumpInfo->m_memoryPool;
         if (dumped != NULL) {
             OSReport("----------------------------------------\n");
-            OSReport("-HeapName: %s\n", g_HeapInfos[heapId].m_name);
+            OSReport("-HeapName: %s\n", dumpInfo->m_name);
             OSReport("----------------------------------------\n");
             dumped->dump();
         }
@@ -184,9 +190,9 @@ void gfHeapManager::destroyHeap(int heapId) {
         // HYPOTHESIS: the size conversion of a compiled-out report.
         float size = static_cast<s32>(static_cast<u8*>(pool->m_end) - static_cast<u8*>(pool->m_start));
     }
-    g_HeapInfos[heapId].m_name = NULL;
+    heapInfo_(heapId)->m_name = NULL;
     info->m_memoryPool = NULL;
-    g_HeapInfos[heapId].m_size = 0;
+    heapInfo_(heapId)->m_size = 0;
 }
 
 void* gfHeapManager::getHeap(Heaps::HeapType heapType) {
