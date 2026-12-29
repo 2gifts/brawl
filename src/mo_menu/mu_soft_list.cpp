@@ -322,9 +322,11 @@ bool muSoftListTask::scrollText(gfPadStatus* pad) {
         }
         return false;
     }
-    int stick = pad->m_stickY > -80 ? pad->m_stickY : -80;
-    stick = stick < 80 ? stick : 80;
-    stick = stick * 90 / 80;
+    static const int stickLimit = 80;
+    static const int scrollLimit = 90;
+    int stick = pad->m_stickY > -stickLimit ? pad->m_stickY : -stickLimit;
+    stick = stick < stickLimit ? stick : stickLimit;
+    stick = stick * scrollLimit / stickLimit;
     if (stick < -15) {
         speed = -1 - (stick + 15);
     } else if (stick > 15) {

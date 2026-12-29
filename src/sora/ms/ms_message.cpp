@@ -318,9 +318,9 @@ parse:
         break;
     case 1:
         buf->m_1c = 1;
-        if (strncmp_((char*)buf->m_18, "\xe3\x83\xbb", 3) == 0) {
+        if (memcmp(buf->m_18, "\xe3\x83\xbb", 3) == 0) {
             frames = buf->m_rect[2];
-        } else if (strncmp_((char*)buf->m_18, "....", 4) == 0) {
+        } else if (memcmp(buf->m_18, "....", 4) == 0) {
             frames = buf->m_rect[3];
         } else {
             frames = buf->m_rect[0];

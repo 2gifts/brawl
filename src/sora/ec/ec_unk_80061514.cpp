@@ -686,9 +686,9 @@ void ecEffectWork::update_odd(float frames) {
 // TODO: clean up, give variables real names
 extern "C" void fn_8006544C(void) {}
 
-extern "C" void fn_80065450(void) {}
+extern "C" void ExecCallback_DRAW_OPA__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv(void*, int, void*, u32, void*) {}
 
-extern "C" void fn_80065454(void) {}
+extern "C" void ExecCallback_CALC_MAT__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv(void*, int, void*, u32, void*) {}
 
 extern "C" {
 extern void* g_effectTable;

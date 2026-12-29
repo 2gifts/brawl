@@ -76,8 +76,6 @@ sqNetAnyWatch* sqNetAnyWatch::create() {
     return new (Heaps::GlobalMode) sqNetAnyWatch("sqNetAnyWatch");
 }
 
-void sqNetAnyWatch::exit() { }
-
 void sqNetAnyWatch::start() {
     m_state = 0;
     m_nextState = 0;
@@ -246,6 +244,8 @@ void sqNetAnyWatch::setNext() {
         }
     }
 }
+
+void sqNetAnyWatch::exit() { }
 
 // The kinds of prizes that are stickers.
 static const u8 s_sealPrizeKinds[] = { scNetWatchPrize::Kind_Seal1, scNetWatchPrize::Kind_Seal2, scNetWatchPrize::Kind_Seal3 };
@@ -466,4 +466,3 @@ void fn_1_3CC3C(void) {
 }
 }
 }
-

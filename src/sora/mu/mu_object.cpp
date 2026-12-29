@@ -57,12 +57,12 @@ void fn_800B807C(void);
 void fn_800B8350(void);
 void fn_800B805C(void);
 void fn_800B803C(void);
-extern u32 lbl_8059DB08[2];
+extern u32 __RTTI__Q34nw4r3g3d15IScnObjCallback[2];
 extern u32 lbl_8059DF28[2];
 void* lbl_80455D18[8] = { lbl_8059DF28, 0, (void*)__dt__16muMenuControllerFv, (void*)fn_800B858C,
                           (void*)fn_800B807C, (void*)fn_800B8350, (void*)fn_800B805C, (void*)fn_800B803C };
 char lbl_80455D38[] = "@unnamed@mu_object_cpp@::CalcSkipper";
-u32* lbl_80455D60[4] = { lbl_8059DB08, 0, 0, 0 };
+u32* lbl_80455D60[4] = { __RTTI__Q34nw4r3g3d15IScnObjCallback, 0, 0, 0 };
 u32 lbl_8059DF28[2] = { (u32)lbl_80455D38, (u32)lbl_80455D60 };
 }
 

@@ -1368,6 +1368,8 @@ CC008000:WGPIPE
 80064FA0:change_tex__10ecResourceFPQ34nw4r3g3d6ScnMdlUlPCcPCcPQ34nw4r3g3d7ResFilei
 800651CC:__dt__16ecScnObjCallbackFv
 8006526C:SetCallbackCondition__16ecScnObjCallbackFb
+80065450:ExecCallback_DRAW_OPA__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
+80065454:ExecCallback_CALC_MAT__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
 80065458:__ct__10ecTraceMgrFv
 8006546C:__dt__10ecTraceMgrFv
 800654E8:update_just__10ecTraceMgrFv
@@ -13053,6 +13055,7 @@ CC008000:WGPIPE
 8059CE90:__RTTI__Q34nw4r2ef35MemoryManagerTmp<Q34nw4r2ef6Effect>
 8059CE98:__RTTI__Q34nw4r2ef17MemoryManagerBase
 8059CEA0:__RTTI__20efPostRenderCallback
+8059DB08:__RTTI__Q34nw4r3g3d15IScnObjCallback
 8059DB58:mFormatBufferSize__Q22ms17TextWriterBase<c>
 8059DB60:__RTTI__8msTexObj
 8059DB68:__RTTI__9sndSystem
@@ -43361,6 +43364,7 @@ CC008000:WGPIPE
 27,5,880E8:__vt__31ftNessStatusUniqProcessSpecialN
 27,5,88158:__RTTI__31ftNessStatusUniqProcessSpecialN
 27,5,886A8:__RTTI__26wnNessPKFlashParamAccesser
+27,5,886F8:__RTTI__42wnExtendParamAccesser<3999,12,23999,0,0,0>
 27,5,88700:__vt__56wnClassInfoImpl<102,13wnNessPKFlash,17wnNessPKFlashData>
 27,5,88768:__RTTI__56wnClassInfoImpl<102,13wnNessPKFlash,17wnNessPKFlashData>
 27,5,887A0:__vt__34wnNessPKFlashStatusUniqProcessMove
@@ -43553,6 +43557,7 @@ CC008000:WGPIPE
 27,5,90690:__vt__18ftPikminTransactor
 27,5,90700:__RTTI__18ftPikminTransactor
 27,5,907A8:__RTTI__14wnLucasPKFlash
+27,5,90870:__RTTI__58wnWeaponBuilder<39wnLucasPKFlashModuleAccesserBuildConfig>
 27,5,90878:__vt__17ftLucasTransactor
 27,5,908E8:__RTTI__17ftLucasTransactor
 27,5,90910:__vt__32ftLucasStatusUniqProcessSpecialN

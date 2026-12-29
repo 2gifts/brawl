@@ -19,22 +19,6 @@ public:
     static void updateEnergy(E* energy, soModuleAccesser* acc);
 };
 
-// In mode 0x67 a flick of the stick cancels the controller's limits on that axis.
-// HYPOTHESIS: m_unk40 and m_unk48 are the horizontal and vertical limits.
-template <>
-void ftPitKineticTransactor::updateEnergy<ftKineticEnergyController>(ftKineticEnergyController* energy, soModuleAccesser* acc) {
-    switch (acc->getKineticModule().getKineticType()) {
-    case 0x67: {
-        float x = acc->getControllerModule().getFlickX() == 0 ? soValueAccesser::getConstantFloat(acc, 0xfb2, 0) : 0.0f;
-        float y = acc->getControllerModule().getFlickY() == 0 ? soValueAccesser::getConstantFloat(acc, 0xfb2, 0) : 0.0f;
-        energy->m_unk40 = x;
-        energy->m_unk48 = y;
-        break;
-    }
-    }
-    energy->updateEnergy(acc);
-}
-
 // Modes 0x66 and 0x67 as inline helpers that take the carried speed by reference.
 static inline void setupMode66(soModuleAccesser* acc, void* pools, Vec2f& speed) {
     ftKineticTransactor::changeKineticImpl(0, pools, &speed, acc);
@@ -66,7 +50,7 @@ static inline void setupMode67(soModuleAccesser* acc, void* pools, Vec2f& speed)
 // ground setup and retune the controller; 0x67 is the airborne setup with its own controller limits.
 // HYPOTHESIS: which special moves use which mode; 0x68..0x6d only enable the outside energies.
 // BYTES: this function is speed-optimized (inlined vector temporaries, no register save helpers) while the unit's
-// controller update above is built for size.
+// controller update below is built for size.
 #pragma push
 #pragma optimization_level 4
 #pragma optimize_for_size off
@@ -82,7 +66,7 @@ void ftPitKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccess
         ftKineticEnergyController& controller = dynamic_cast<ftKineticEnergyController&>(*acc->getKineticModule().getEnergy(2));
         float mul = acc->getConstantFloatKirby(0xfa0);
         float base = soValueAccesser::getConstantFloat(acc, 0xbd5, 0);
-        controller.m_speedTarget = Vec2f(base * mul, 0.0f);
+        controller.m_speedTarget = Vec2f(base * mul, -1.0f);
         break;
     }
     case 0x65: {
@@ -90,7 +74,7 @@ void ftPitKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccess
         ftKineticEnergyController& controller = dynamic_cast<ftKineticEnergyController&>(*acc->getKineticModule().getEnergy(2));
         float mul = soValueAccesser::getConstantFloat(acc, 0xfa7, 0);
         float base = soValueAccesser::getConstantFloat(acc, 0xbd5, 0);
-        controller.m_speedTarget = Vec2f(base * mul, 0.0f);
+        controller.m_speedTarget = Vec2f(base * mul, -1.0f);
         break;
     }
     case 0x66: {
@@ -125,3 +109,19 @@ void ftPitKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccess
     enableOutsideEnergy(acc);
 }
 #pragma pop
+
+// In mode 0x67 a flick of the stick cancels the controller's limits on that axis.
+// HYPOTHESIS: m_unk40 and m_unk48 are the horizontal and vertical limits.
+template <>
+void ftPitKineticTransactor::updateEnergy<ftKineticEnergyController>(ftKineticEnergyController* energy, soModuleAccesser* acc) {
+    switch (acc->getKineticModule().getKineticType()) {
+    case 0x67: {
+        float x = acc->getControllerModule().getFlickX() == 0 ? soValueAccesser::getConstantFloat(acc, 0xfb2, 0) : 0.0f;
+        float y = acc->getControllerModule().getFlickY() == 0 ? soValueAccesser::getConstantFloat(acc, 0xfb2, 0) : 0.0f;
+        energy->m_unk40 = x;
+        energy->m_unk48 = y;
+        break;
+    }
+    }
+    energy->updateEnergy(acc);
+}
