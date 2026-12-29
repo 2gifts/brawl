@@ -82,7 +82,8 @@ void wnPokeZenigameWater::activate(int founderTaskId, int resourceId, int team, 
     desc.flagsMidHigh = 0;
     desc.flagsMidLow = true;
     desc.flags &= 0xF8;
-    desc.unk4D &= 0x3F;
+    desc.flag4DBit7 = false;
+    desc.flag4DBit6 = false;
     desc.flagBit4 = true;
     Weapon::activate(&desc);
     m_moduleAccesser->getModelModule().setScale(size);

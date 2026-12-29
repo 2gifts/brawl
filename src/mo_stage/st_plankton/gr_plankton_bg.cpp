@@ -56,6 +56,9 @@ void grPlanktonBg::update(float deltaFrame) {
 // headers only know the one that takes an entry id; this is the same symbol of sora_melee).
 extern "C" int enumIncludeEntryId__9ftManagerCFi(const ftManager* manager, Rect2D* area, int* ids, Vec3f* positions, int unk);
 
+static inline void setRect(Rect2D& r, float x, float y, float w, float h) {
+    r.m_up = y + h; r.m_down = y - h; r.m_left = x - w; r.m_right = x + w;
+}
 // Fighters that are in the water make a ripple (the first time) and are remembered for five frames.
 void grPlanktonBg::updateArea(float deltaFrame) {
     clearList1(0.0f, &m_list);
@@ -66,15 +69,12 @@ void grPlanktonBg::updateArea(float deltaFrame) {
         memset(ids, 0, sizeof(ids));
         memset(positions, 0, sizeof(positions));
         float width = m_posLimit[1].m_x - m_posLimit[0].m_x;
+        float wide = width + 2.0f * (32.0f * (0.0078125f * width));
+        float half = (m_posSuimen[0].m_y - m_posSuimen[1].m_y) * 0.5f;
         float top = m_posSuimen[0].m_y;
-        float half = (top - m_posSuimen[1].m_y) * 0.5f;
-        top = top - half;
+        float halfW = wide * 0.5f;
         Rect2D area;
-        area.m_up = top + half;
-        area.m_right = (width + width * 0.0078125f * 32.0f * 2.0f) * 0.5f;
-        area.m_down = top - half;
-        area.m_left = 0.0f - area.m_right;
-        area.m_right = area.m_right + 0.0f;
+        setRect(area, 0.0f, top - half, halfW, half);
         int num = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, ids, positions, 1);
         if (num > 0) {
             for (int i = 0; i != num; i++) {
@@ -83,7 +83,7 @@ void grPlanktonBg::updateArea(float deltaFrame) {
                     if (node != NULL) {
                         node->m_count = 5.0f;
                     }
-                } else if (-1.0f <= positions[i].m_z && positions[i].m_z <= 1.0f) {
+                } else if (positions[i].m_z >= -1.0f && positions[i].m_z <= 1.0f) {
                     grPlanktonListNode* node = new (Heaps::StageInstance) grPlanktonListNode;
                     if (node != NULL) {
                         node->m_id = ids[i];
