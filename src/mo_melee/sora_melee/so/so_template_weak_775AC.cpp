@@ -85,31 +85,24 @@ void soTransitionTerm::addGeneralTerm(soGeneralTerm* termIn) {
     }
 }
 
-// NEAR: only r7/r9 (the current index and the index table) are swapped.
-void soTransitionTerm::clearGeneralTerm() {
-    s16 index = m_generalTermIndex;
+// Returns every entry of the list that starts at head to the free list and leaves head empty.
+static inline void releaseList(s16& head) {
+    s16 index = head;
     if (index < 0) {
         return;
     }
-    bool isValid = false;
-    if (index >= 0 && index < g_soGeneralTermManager.m_numGeneralTerms) {
-        isValid = true;
-    }
-    if (isValid) {
+    if (g_soGeneralTermManager.isValidIndex(index)) {
         while (index >= 0) {
             s16 current = index;
             index = g_soGeneralTermManager.m_indices[current];
-            bool isCurrentValid = false;
-            if (current >= 0 && current < g_soGeneralTermManager.m_numGeneralTerms) {
-                isCurrentValid = true;
-            }
-            if (isCurrentValid) {
-                g_soGeneralTermManager.m_indices[current] = g_soGeneralTermManager.m_freeIndex;
-                g_soGeneralTermManager.m_freeIndex = current;
-            }
+            g_soGeneralTermManager.release(current);
         }
     }
-    m_generalTermIndex = -1;
+    head = -1;
+}
+
+void soTransitionTerm::clearGeneralTerm() {
+    releaseList(m_generalTermIndex);
 }
 
 bool soArticle::isConstraint(bool) {
