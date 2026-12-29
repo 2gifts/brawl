@@ -11,10 +11,6 @@
 #include <sc/sc_melee_handle.h>
 #include <gf/gf_scene.h>
 #include <gf/gf_slow_manager.h>
-#include <st/operator/st_operator_rule_targetbreak.h>
-#include <st/operator/st_operator_rule_melee.h>
-#include <st/operator/st_operator_drop_item.h>
-#include <st/operator/st_operator_info.h>
 
 #include <types.h>
 
@@ -41,6 +37,10 @@ class stOperatorReadyGo;
 class stOperatorUploader;
 #endif
 class stLoaderPlayer;
+class stOperatorDropItemMelee;
+class stOperatorInfo;
+class stOperatorRule;
+class stOperatorRuleMelee;
 
 class scMelee : public gfScene {
 public:

@@ -7310,7 +7310,7 @@ config.libs = [
             Object(NonMatching, "mo_scene/sora_scene/sc_ty_fig_disp2.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_clear_getter.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_button.cpp"),
-            Object(NonMatching, "mo_scene/sora_scene/sc_edit.cpp"),
+            Object(Matching, "mo_scene/sora_scene/sc_edit.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_replay.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_sel_event.cpp"),
             Object(Matching, "mo_scene/sora_scene/sc_tour_rule.cpp"),

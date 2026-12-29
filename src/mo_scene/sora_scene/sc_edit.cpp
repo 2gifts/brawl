@@ -1,3 +1,5 @@
+#include <sc/sc_edit.h>
+
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <ft/ft_manager.h>
@@ -31,20 +33,8 @@ struct scEditEntry {
 static scEditEntry s_entryHidden(0xFF, 0);
 static scEditEntry s_entryShown(0xFF, 1);
 
-// The scene of the stage builder (module sora_scene): a melee scene on the edit stage, with the edit protocol rule.
-class scEdit : public scMelee {
-public:
-    scEdit() : scMelee("scEdit") { }
-    static scEdit* create();
-    virtual void start();
-    virtual s32 exit();
-    virtual ~scEdit();
-    virtual void setModule();
-};
-static_assert(sizeof(scEdit) == 0x100, "Class is wrong size!");
-
 scEdit* scEdit::create() {
-    return new (Heaps::GlobalMode) scEdit();
+    return new (Heaps::GlobalMode) scEdit("scEdit");
 }
 
 // TODO: the copy of the melee mode at the start still differs (the original keeps the copy address in one register).
@@ -151,5 +141,3 @@ void scEdit::setModule() {
     setLoadModule("sora_menu_name.rel", false);
     setLoadModule("sora_menu_edit.rel", false);
 }
-
-scEdit::~scEdit() { }
