@@ -89,6 +89,17 @@ static inline float gfCameraRoll(Matrix& rotation, const Vec3f& rot, const Vec3f
     float y = right.m_y;
     return atan2(y, x);
 }
+// MATCH-ONLY: the fsel clamp of the field of view and its scale, with the difference held in a local.
+static inline float cameraClamp(float value, float lo, float hi) {
+    float diff = value - lo;
+    value = nw4r::math::FSelect(diff, value, lo);
+    diff = value - hi;
+    return nw4r::math::FSelect(diff, hi, value);
+}
+
+// MATCH-ONLY: opt_lifetimes off keeps both selects of the clamps in the value registers.
+#pragma push
+#pragma opt_lifetimes off
 void gfCamera::calc() {
     float tangentY;
     float scale;
@@ -163,12 +174,8 @@ void gfCamera::calc() {
         m_rot.m_z = -gfCameraRoll(rotation, m_rot, &m_0x90);
     }
     // FSelect retains the native saturation, including unordered inputs.
-    fov = unkD0;
-    fov = nw4r::math::FSelect(fov - 0.01f, fov, 0.01f);
-    fov = nw4r::math::FSelect(fov - 3.1315928f, 3.1315928f, fov);
-    scale = m_fovScale;
-    scale = nw4r::math::FSelect(scale - 0.01f, scale, 0.01f);
-    scale = nw4r::math::FSelect(scale - 10.0f, 10.0f, scale);
+    fov = cameraClamp(unkD0, 0.01f, 3.1315928f);
+    scale = cameraClamp(m_fovScale, 0.01f, 10.0f);
     unkD0 = fov;
     m_fovScale = scale;
     float ang = atan(float(tan(unkD0 * 0.5f)) / m_fovScale);
@@ -194,6 +201,7 @@ void gfCamera::calc() {
     m_secHalfFovX = 1.0f / float(cos(angleX));
     m_secHalfFovY = 1.0f / float(cos(halfFov));
 }
+#pragma pop
 
 void gfCamera::setGX() {
     Mtx44 proj;

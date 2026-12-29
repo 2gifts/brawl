@@ -542,6 +542,9 @@ static inline void snapRemoveAll(IfSnapSaveTask* task) {
     }
 }
 
+// HYPOTHESIS: the cursor states (indices of s_cursorTbl) that the media selection starts on.
+enum { SelectCursor_Media1 = 0, SelectCursor_Media0 = 5 };
+
 static inline void snapSelectInit(IfSnapSaveTask* task) {
     snapRemoveAll(task);
     if (task->m_expand != NULL) {
@@ -591,11 +594,7 @@ static inline void snapSelectInit(IfSnapSaveTask* task) {
             task->unk68 = 0;
         }
     }
-    int cursor = 0;
-    if (task->unk68 == 0) {
-        cursor = 5;
-    }
-    task->mediaCursorStateInit(cursor);
+    task->mediaCursorStateInit(task->unk68 == 0 ? SelectCursor_Media0 : SelectCursor_Media1);
 }
 
 void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {

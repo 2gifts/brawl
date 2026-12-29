@@ -21,6 +21,7 @@
 #include <sora_adv_stage/st_adventure_menu_savepoint.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <sq/sq_adventure.h>
+#include <sq/sq_adv_list.h>
 #include <st/loader/st_loader_manager.h>
 #include <st/stage.h>
 #include <types.h>
@@ -445,31 +446,7 @@ void stAdventureMenuSavepoint::setSelChar() {
         advB->unk607_20 = true;
         advB->unk607_10 = true;
     }
-    {
-        gmAdvData::CharList* list = (0, &g_GameGlobal->m_advData->m_charList);
-        list->m_num = 0;
-        list->m_index = 0;
-        list->_2[0] = -1;
-        list->_2[1] = -1;
-        list->_2[2] = -1;
-        g_GameGlobal->m_advData->_4922[0] = -1;
-        g_GameGlobal->m_advData->_4922[1] = -1;
-        int i[1];
-        for (i[0] = 0; i[0] < 0x27; i[0]++) {
-            list->m_kinds[i[0]] = -1;
-        }
-    }
-    g_GameGlobal->m_advData->unk5FA = 0;
-    g_GameGlobal->m_advData->_5FB = 0;
-    {
-    const int& none = 0xFF;
-    int i[1];
-    for (i[0] = 0; i[0] < 99; i[0]++) {
-        gmAdvData::Slot* slot = &g_GameGlobal->m_advData->m_slots[i[0]];
-        slot->m_id = -1;
-        slot->m_value = none;
-    }
-    }
+    sqClearAdvFighters();
     {
         int kind;
         if (m_unk54.m_kind[0] == muAdvSelchrCTask::CharKind_PokeTrainer) {
@@ -477,14 +454,7 @@ void stAdventureMenuSavepoint::setSelChar() {
         } else {
             kind = m_unk54.m_gmKind[0];
         }
-        gmAdvData* adv[1];
-        adv[0] = g_GameGlobal->m_advData;
-        gmAdvData::CharList* list = (0, &adv[0]->m_charList);
-        list->m_kinds[list->m_num++] = kind;
-        adv[0]->m_slots[static_cast<s8>(adv[0]->unk5FA)].m_id = 0;
-        adv[0]->m_slots[static_cast<s8>(adv[0]->unk5FA)].m_value = kind;
-        adv[0]->unk5FA++;
-        adv[0]->_5FB++;
+        sqAddAdvFighter(kind);
     }
     if (m_unk54.m_kind2 != muAdvSelchrCTask::CharKind_None && m_unk54.m_kind[0] != m_unk54.m_kind2) {
         int kind;
@@ -493,24 +463,11 @@ void stAdventureMenuSavepoint::setSelChar() {
         } else {
             kind = m_unk54.m_gmKind2;
         }
-        gmAdvData* adv[1];
-        adv[0] = g_GameGlobal->m_advData;
-        gmAdvData::CharList* list = (0, &adv[0]->m_charList);
-        list->m_kinds[list->m_num++] = kind;
-        adv[0]->m_slots[static_cast<s8>(adv[0]->unk5FA)].m_id = 0;
-        adv[0]->m_slots[static_cast<s8>(adv[0]->unk5FA)].m_value = kind;
-        adv[0]->unk5FA++;
-        adv[0]->_5FB++;
+        sqAddAdvFighter(kind);
     }
     for (int i = 1; i < m_unk54.m_count; i++) {
         int kind = m_unk54.m_kind[i] == muAdvSelchrCTask::CharKind_PokeTrainer ? 0x1D : m_unk54.m_gmKind[i];
-        gmAdvData* adv = g_GameGlobal->m_advData;
-        gmAdvData::CharList* list = (0, &adv->m_charList);
-        list->m_kinds[list->m_num++] = kind;
-        adv->m_slots[static_cast<s8>(adv->unk5FA)].m_id = 0;
-        adv->m_slots[static_cast<s8>(adv->unk5FA)].m_value = kind;
-        adv->unk5FA++;
-        adv->_5FB++;
+        sqAddAdvFighter(kind);
         if (g_IfAdvMngr != NULL) {
             g_IfAdvMngr->addStock(kind, true);
         }
