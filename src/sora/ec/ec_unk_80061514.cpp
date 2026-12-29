@@ -1,5 +1,7 @@
 // BYTES: set_pos subtracts the attach point with each paired-single value in its own register.
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+#define NW4R_G3D_RES_COMMON_NO_INIT // change_tex declares its texture before the calls that precede it
+#define NW4R_G3D_RES_FILE_ZERO_INIT
 #define NW4R_G3D_RES_MAT_CULL_MODE // the material header with its cull mode word
 #include <gr/collision/gr_collision.h>
 #include <nw4r/g3d/g3d_resmdl.h>
@@ -1520,16 +1522,22 @@ void GXInitTexObjFilter(GXTexObj* obj, int minFilter, int magFilter);
 
 // Replaces the texture of material matName of the model of row with texName from resFile (or the resource's own
 // texture file), palette included; filter forces near filtering.
+static inline s32 ecNonZeroMask(s32 v) {
+    return (-v | v) >> 31;
+}
+#pragma push
+#pragma opt_dead_assignments off
 void ecResource::change_tex(nw4r::g3d::ScnMdl* mdl, u32 row, const char* matName, const char* texName,
                             nw4r::g3d::ResFile* resFile, int filter) {
     if (unkC->unk10[row].unk0 < 0) {
         return;
     }
+    nw4r::g3d::ResTex tex;
     nw4r::g3d::ResMdl resMdl = unk4[unkC->unk10[row].unk2].GetResMdl(0);
     nw4r::g3d::ScnMdl::CopiedMatAccess access(mdl, resMdl.GetResMat(matName)->m_id);
     nw4r::g3d::ResTexObj texObj(access.GetResTexObj(false));
     GXTexObj* obj = texObj.GetTexObj(GX_TEXMAP0);
-    nw4r::g3d::ResTex tex(NULL);
+    tex = nw4r::g3d::ResTex(NULL);
     if (resFile == NULL) {
         resFile = unk8;
     }
@@ -1549,10 +1557,9 @@ void ecResource::change_tex(nw4r::g3d::ScnMdl* mdl, u32 row, const char* matName
                                                                              &minLod, &maxLod, &mipmap);
         // BYTES: the branchless offset-to-pointer form (null for a zero offset) the original compiles to, as in
         // MuObject::changeMaterialTex.
+        u16 numEntries = pltt->m_numEntries;
         s32 offset = pltt->m_dataOffset;
-        s32 mask = (-offset | offset) >> 31;
-        void* colors = (void*)((u32)((u8*)pltt + offset) & mask);
-        GXInitTlutObj(tlut, colors, (GXTlutFmt)pltt->m_format, pltt->m_numEntries);
+        GXInitTlutObj(tlut, (void*)((u32)((u8*)pltt + offset) & ecNonZeroMask(offset)), (GXTlutFmt)pltt->m_format, numEntries);
         GXLoadTlut(tlut, GX_TLUT0);
         GXInitTexObjCI(obj, image, width, height, fmt, GX_CLAMP, GX_CLAMP, mipmap, 0);
         GXLoadTexObj(obj, GX_TEXMAP0);
@@ -1578,6 +1585,7 @@ void ecResource::change_tex(nw4r::g3d::ScnMdl* mdl, u32 row, const char* matName
         access.GetResTexObj(false);
     }
 }
+#pragma pop
 
 // One texture reference of a material (the material's texture list, 0x34 bytes each).
 struct ecMatTexRef {
