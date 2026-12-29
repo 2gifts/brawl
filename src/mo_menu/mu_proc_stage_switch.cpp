@@ -233,11 +233,7 @@ int muProcStageSwitch::proc() {
                 g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
             }
             m_objs[0x54]->setAnimIdx(&sAnims[1], false);
-            u32 maskHi = m_mask >> 32;
-            u32 maskLo = (u32)m_mask;
-            u8* data = getMenuData();
-            *reinterpret_cast<u32*>(data + 0x24) = maskLo;
-            *reinterpret_cast<u32*>(data + 0x20) = maskHi;
+            g_GameGlobal->getGlobalRecordMenuDatap()->m_stageSwitch.m_mask = m_mask;
             m_result = 0x1F;
             m_unk664 = 2;
             return 1;
