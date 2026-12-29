@@ -1208,6 +1208,12 @@ void muAdvSaveLoadTask::moveScrollCore(int amount) {
 }
 
 
+// MATCH-ONLY (stripped by the linker): the original pools the empty string between dispMsg's strings and the data of
+// updateScroll.
+const char* muAdvSaveLoadTaskEmptyName() {
+    return "";
+}
+
 void muAdvSaveLoadTask::updateScroll() {
     int wait = unk1444 - 1;
     unk1444 = wait > 0 ? wait : 0;
