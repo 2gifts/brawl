@@ -481,6 +481,16 @@ static inline u8 fzeroRandIndex(float count, u8 last) {
     return (u8)value < last ? value : last;
 }
 
+// Shuffles the first count entries of order (countf is count as a float).
+static inline void fzeroShuffle(u8* const& order, u8 count, float countf) {
+    for (u8 i = 0; i < count; i++) {
+        u8 j = fzeroRandIndex(countf, count - 1);
+        u8 tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+    }
+}
+
 // The cars: while the course is running (state 0/1) the timer counts down to the next wave of cars, whose length depends
 // on the course section; when it runs out a wave is spawned (state 2) by assigning random cars to random matrices of the
 // course and cycling their type, and once the cars have all left (state 3) the table is cleared again.
@@ -548,22 +558,12 @@ void stFzero::updateCar(float deltaFrame) {
                 for (u8 i = 0; i < 30; i++) {
                     order[i] = i;
                 }
-                for (u8 i = 0; i < 30; i++) {
-                    u8 j = fzeroRandIndex(30.0f, 29);
-                    u8 tmp = order[i];
-                    order[i] = order[j];
-                    order[j] = tmp;
-                }
+                fzeroShuffle(order, 30, 30.0f);
                 u8 mtxOrder[16];
                 for (u8 i = 0; i < 15; i++) {
                     mtxOrder[i] = i;
                 }
-                for (u8 i = 0; i < 15; i++) {
-                    u8 j = fzeroRandIndex(15.0f, 14);
-                    u8 tmp = mtxOrder[i];
-                    mtxOrder[i] = mtxOrder[j];
-                    mtxOrder[j] = tmp;
-                }
+                fzeroShuffle(mtxOrder, 15, 15.0f);
                 u8 i;
                 int type = 0;
                 for (i = 0; i < 15; i++) {
