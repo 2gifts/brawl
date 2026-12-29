@@ -1,3 +1,5 @@
+#define MT_AABB2D_CORNER_CTOR
+#define CM_PSMINMAX_IN_PLACE
 #include <gf/gf_application.h>
 #include <gm/gm_global.h>
 #include <types.h>
@@ -128,6 +130,13 @@ extern "C" double tan(double);
 
 // HYPOTHESIS: true when the rectangle overlaps the world area the first camera sees at its target distance.
 // TODO(wave10): 89%, register numbers of the constants and the size temporaries differ.
+inline clAABBox2D::clAABBox2D(const Vec2f& a, const Vec2f& b) {
+    m_unk1 = psMin(a.m_x, b.m_x);
+    m_unk2 = psMin(a.m_y, b.m_y);
+    m_unk3 = psMax(a.m_x, b.m_x);
+    m_unk4 = psMax(a.m_y, b.m_y);
+}
+
 bool CameraController::isIntersect(const Rect2D* area)
 {
     bool intersects = false;
@@ -138,22 +147,20 @@ bool CameraController::isIntersect(const Rect2D* area)
         center.m_x = camera->m_targetPos.m_x;
         center.m_y = camera->m_targetPos.m_y;
         center.m_z = camera->m_targetPos.m_z;
+        float angle = camera->unkD0;
         float distance = camera->unkCC;
-        float range = distance * (float)tan(camera->unkD0);
-        clAABBox2D view;
+        float range = distance * (float)tan(angle);
         Vec2f size;
         Vec2f lo;
         Vec2f hi;
         size.m_x = 2.0f * range;
-        size.m_y = size.m_x / camera->m_aspect;
-        lo.m_x = center.m_x - size.m_x * 0.5f;
-        lo.m_y = center.m_y - size.m_y * 0.5f;
-        hi.m_x = center.m_x + size.m_x * 0.5f;
-        hi.m_y = center.m_y + size.m_y * 0.5f;
-        view.m_unk1 = psMin(lo.m_x, hi.m_x);
-        view.m_unk2 = psMin(lo.m_y, hi.m_y);
-        view.m_unk4 = psMax(lo.m_y, hi.m_y);
-        view.m_unk3 = psMax(lo.m_x, hi.m_x);
+        float aspect = camera->m_aspect;
+        size.m_y = size.m_x / aspect;
+        lo.m_x = center.m_x - size.m_x / 2.0f;
+        lo.m_y = center.m_y - size.m_y / 2.0f;
+        hi.m_x = center.m_x + size.m_x / 2.0f;
+        hi.m_y = center.m_y + size.m_y / 2.0f;
+        clAABBox2D view(lo, hi);
         intersects = view.checkIntersect1(*reinterpret_cast<const clAABBox2D*>(area));
     }
     return intersects;
