@@ -3438,8 +3438,7 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
             g_ftManager->isReadyFinalResource(m_entryId) == true && !owner->getFinalContinue()) {
             baseF = soValueAccesser::getConstantInt(moduleAccesser, 0x5a18, 0);
             int damageCount = static_cast<int>(damage->m_damageAdd + baseF * soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0));
-            int percentF = damageCount * soValueAccesser::getConstantInt(moduleAccesser, 0x5a17, 0);
-            if (randi(100) < percentF) {
+            if (randi(100) < damageCount * soValueAccesser::getConstantInt(moduleAccesser, 0x5a17, 0)) {
                 endFinal(true, true, true);
                 soModelModule& model = moduleAccesser->getModelModule();
                 Vec3f pos = model.getNodeGlobalPosition(model.getCorrectNodeId(0x12d), false);
