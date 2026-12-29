@@ -44307,6 +44307,7 @@ CC008000:WGPIPE
 27,6,7164:g_itDamageTransactorImpl
 27,6,71C8:g_itValueAccesser
 27,6,71DC:g_itExtendParamAccesser
+27,6,7328:s_sealTask__25@unnamed@mu_adv_seal_cpp@
 27,6,734C:g_ftMarioStatusUniqProcessSpecialHi
 27,6,73BC:g_ftDonkeyStatusUniqProcessSpecialNAttack
 27,6,73CC:g_ftLinkStatusUniqProcessSpecialBow

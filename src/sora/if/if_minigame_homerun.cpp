@@ -201,6 +201,10 @@ void IfMinigameHomerun::dispHistory(int index, float distance, int color) {
     group->PushBack(expand, name);
 }
 
+static inline MuObject* getHrObject(IfMinigameHomerun* h, int n) {
+    return h->m_objects[n];
+}
+
 int IfMinigameHomerun::setDistansModel(nw4r::g3d::ScnMdlExpand* expand, int objectNo, float distance) {
     MuObject* obj;
     u32 raw;
@@ -213,11 +217,11 @@ int IfMinigameHomerun::setDistansModel(nw4r::g3d::ScnMdlExpand* expand, int obje
     raw = raw > 0 ? raw : 0;
     value = raw < 9999999 ? raw : 9999999;
     for (i = 0; i < 7; i++) {
-        obj = m_objects[objectNo + i];
+        obj = getHrObject(this, objectNo + i);
         expand->Remove(obj->m_sceneModel);
     }
     for (j = 0; j < 7 && (j < 2 || value != 0); j++) {
-        obj2 = m_objects[objectNo + j];
+        obj2 = getHrObject(this, objectNo + j);
         obj2->setFrameTex(value % 10);
         sprintf(name, "pos%02d", j);
         expand->PushBack(obj2->m_sceneModel, name);
