@@ -17,10 +17,6 @@ typedef struct GSIHostCacheEntry {
     char* key;        // 0x10
 } GSIHostCacheEntry;
 
-// HYPOTHESIS: the host cache of gethostbyname (.sbss placeholder, size and order from the original layout).
-GSIHostCacheEntry** lbl_805A1038 = NULL;
-// HYPOTHESIS: getlocalhost's empty alias list.
-char* lbl_805A103C = NULL;
 
 // Function bodies below are derived from https://github.com/jj-link/brawl.
 
@@ -625,7 +621,6 @@ int SetSendBufferSize(int s, int value) {
 extern gs_hostent* SOGetHostByName(const char* name);
 extern char lbl_8059F590[6];  // "clear"
 
-// TODO(wave10): 97%, register numbering of the loop variables and the slot*4 temporary after SOGetHostByName differs.
 gs_hostent* gethostbyname(const char* name) {
     GSIHostCacheEntry** cache;
     gs_hostent* host;
@@ -635,6 +630,9 @@ gs_hostent* gethostbyname(const char* name) {
     u32 j;
     u32 len;
     int count;
+    // HYPOTHESIS: the host cache of gethostbyname (.sbss, size and order from the original layout). A function-local
+    // static: the original never reloads it across the stores made through it.
+    static GSIHostCacheEntry** lbl_805A1038 = NULL;
 
     if (strncmp(lbl_8059F590, name, strlen(lbl_8059F590)) == 0) {
         if (lbl_805A1038 != NULL) {
@@ -646,8 +644,8 @@ gs_hostent* gethostbyname(const char* name) {
                     gsifree(lbl_805A1038[i]->host.h_addr_list[j]);
                     gsifree(lbl_805A1038[i]->host.h_addr_list);
                     gsifree(lbl_805A1038[i]->key);
-                    gsifree(lbl_805A1038[i]);
                 }
+                gsifree(lbl_805A1038[i]);
             }
             gsifree(lbl_805A1038);
             lbl_805A1038 = NULL;
@@ -707,6 +705,9 @@ gs_hostent* gethostbyname(const char* name) {
     strcpy(lbl_805A1038[hash]->key, name);
     return host;
 }
+
+// HYPOTHESIS: getlocalhost's empty alias list. Defined here so that it follows gethostbyname's cache in .sbss.
+char* lbl_805A103C = NULL;
 
 // the SDK's getlocalhost for the Wii: a host entry listing the interface addresses
 gs_hostent* getlocalhost(void) {
