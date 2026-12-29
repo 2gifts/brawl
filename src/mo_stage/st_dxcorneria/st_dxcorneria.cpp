@@ -1151,8 +1151,12 @@ void stDxCorneria::PTBaseUpdate(float deltaFrame) {
 }
 
 // The hit box of an Arwing's beam.
+// MATCH-ONLY: the pointer with propagation off gives the original's register order.
+#pragma push
+#pragma opt_propagation off
 void stDxCorneria::setBeamAAttack(grDxCorneriaBeam* beam) {
-    beam->setAttack(0.5f, &sBeamAPos);
+    Vec3f* pos = &sBeamAPos;
+    beam->setAttack(0.5f, pos);
     beam->m_angle = sBeamAPos.m_x;
     soCollisionAttackData* attack = beam->getOverwriteAttackData();
     attack->m_nodeIndex = 0;
@@ -1190,6 +1194,7 @@ void stDxCorneria::setBeamAAttack(grDxCorneriaBeam* beam) {
     attack->m_shapeType = soCollision::Shape_Capsule;
     beam->setAttackPreset(grMadein::Attack_Overwrite);
 }
+#pragma pop
 
 // The hit box of a shot of the Great Fox.
 void stDxCorneria::setBeamGAttack(grDxCorneriaBeam* beam) {
