@@ -43,6 +43,7 @@ public:
     Fighter* create(const ftCreate* create);
     void remove(Fighter* fighter);
     ~ftInstanceManager();
+    ftInstanceManager() { m_instances.clear(); }
 #endif
 };
 static_assert(sizeof(ftInstanceManager::InstanceInfo) == 24, "Class is wrong size!");

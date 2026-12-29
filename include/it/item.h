@@ -827,9 +827,9 @@ static_assert(sizeof(itCustomizerInterface) == 12, "Class is wrong size!");
 template <class T>
 class itCustomizer : public itCustomizerInterface {
 public:
-#ifdef IT_MANAGER_IMPL
     // HYPOTHESIS: one guarded static object per customizer type.
     static T unk0;
+#ifdef IT_MANAGER_IMPL
     itCustomizer(bool isNull = false) : itCustomizerInterface(isNull) { }
 #endif
     virtual ~itCustomizer() {}

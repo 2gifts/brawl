@@ -27654,6 +27654,7 @@ CC008000:WGPIPE
 27,1,12531C:isNull__58soArrayVectorAbstract<Q217ftInstanceManager12InstanceInfo>CFv
 27,1,125324:substitution__58soArrayVectorAbstract<Q217ftInstanceManager12InstanceInfo>Fll
 27,1,1253BC:isEmpty__49soArrayFixed<Q217ftInstanceManager12InstanceInfo>CFv
+27,1,1253F0:__sinit_\ft_create_cpp
 27,1,1254D4:__ct__11ftClassInfoFb
 27,1,1255F0:__dt__11ftClassInfoFv
 27,1,125630:getClassInfo__11ftClassInfoF6ftKind
@@ -35466,6 +35467,7 @@ CC008000:WGPIPE
 27,1,264A48:size__49soArrayVector<30soInstanceUnit<P11soEventUnit>,4>CFv
 27,1,264A58:atFastAbstractSub__49soArrayVector<30soInstanceUnit<P11soEventUnit>,4>CFl
 27,1,264A80:setSize__49soArrayVector<30soInstanceUnit<P11soEventUnit>,4>Fl
+27,1,264A90:__sinit_\yakumono_cpp
 27,1,264B28:__dt__117soEventObserverRegistrationDescTmpl<78soEventObserverRegistrationDescConfig<1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0>>Fv
 27,1,264B68:checkCollisionHit__117soEventObserverRegistrationDescTmpl<78soEventObserverRegistrationDescConfig<1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0>>Fv
 27,1,264B70:checkCollisionAttack__117soEventObserverRegistrationDescTmpl<78soEventObserverRegistrationDescConfig<1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0>>Fv
@@ -36289,7 +36291,7 @@ CC008000:WGPIPE
 27,1,290070:getRot__8BaseItemFv
 27,1,290084:getAttackPower__8BaseItemFi
 27,1,290098:isConditionNoCliffStop__28itGroundConditionCheckerImplFP16soModuleAccesser
-27,1,2901D4:__dt__21itCustomizerInterfaceFv
+27,1,2901D4:__dt__28itGroundConditionCheckerImplFv
 27,1,290214:exitStatus__26itStatusUniqProcessStandbyFP16soModuleAccesseri
 27,1,290324:initStatus__26itStatusUniqProcessStandbyFP16soModuleAccesser
 27,1,2904BC:__dt__26itStatusUniqProcessStandbyFv
@@ -36664,6 +36666,7 @@ CC008000:WGPIPE
 27,1,296E60:isNull__41soArrayVectorAbstract<16soGeneralFlag<l>>CFv
 27,1,296E68:substitution__41soArrayVectorAbstract<16soGeneralFlag<l>>Fll
 27,1,296ED8:isEmpty__24soArrayFixed<P8BaseItem>CFv
+27,1,296F0C:__sinit_\item_cpp
 27,1,2974B0:onGetLayerType__21itCustomizerInterfaceFP8BaseItem
 27,1,2975F0:onConstruct__20itResetsanCustomizerFP8BaseItem
 27,1,297638:onReset__20itResetsanCustomizerFP8BaseItem
@@ -37405,6 +37408,7 @@ CC008000:WGPIPE
 27,1,2C27F0:isNull__34soArrayList<P15itFigureArchive,64>CFv
 27,1,2C27F8:shiftFreeArrayIndex__34soArrayList<P15itFigureArchive,64>Fl
 27,1,2C299C:isEmpty__32soArrayFixed<P15itFigureArchive>CFv
+27,1,2C29D0:__sinit_\it_figure_manager_cpp
 27,1,2C2A00:__ct__15itFigureArchiveFUlPCc
 27,1,2C2B64:__dt__15itFigureArchiveFv
 27,1,2C2BD0:isComp__15itFigureArchiveFv
@@ -39318,6 +39322,9 @@ CC008000:WGPIPE
 27,1,386224:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__54soInstancePoolSubNull<29soKineticEnergyGroundMovement>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
 27,1,38622C:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
 27,1,3862D8:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
+27,1,3862E0:__sinit_\ft_poketrainer_cpp
+27,1,3863A4:__dt__35ftClassInfoImpl<28,13ftPokeTrainer>Fv
+27,1,386424:create__35ftClassInfoImpl<28,13ftPokeTrainer>CFlQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType
 27,1,3865CC:initStatus__34ftPokeTrainerStatusUniqProcessTurnFP16soModuleAccesser
 27,1,3867BC:execStatus__34ftPokeTrainerStatusUniqProcessTurnFP16soModuleAccesser
 27,1,3868DC:execFixPos__34ftPokeTrainerStatusUniqProcessTurnFP16soModuleAccesser
@@ -41640,6 +41647,8 @@ CC008000:WGPIPE
 27,5,28EA8:__RTTI__28soArray<Q26ftSlot9LoadOrder>
 27,5,28EF0:__RTTI__40soArrayContractible<Q26ftSlot9LoadOrder>
 27,5,28F28:__RTTI__33soArrayFixed<Q26ftSlot9LoadOrder>
+27,5,28F30:__vt__53soArrayVector<Q217ftInstanceManager12InstanceInfo,16>
+27,5,29030:__vt__58soArrayVectorAbstract<Q217ftInstanceManager12InstanceInfo>
 27,5,29210:__vt__15ftClassInfoNull
 27,5,29258:__RTTI__15ftClassInfoNull
 27,5,29260:__vt__11ftClassInfo
@@ -42918,6 +42927,7 @@ CC008000:WGPIPE
 27,5,54C64:__vt__16ykHeapModuleImpl
 27,5,54CB0:__RTTI__16ykHeapModuleImpl
 27,5,54E18:__RTTI__8Yakumono
+27,5,55288:__vt__117soEventObserverRegistrationDescTmpl<78soEventObserverRegistrationDescConfig<1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0>>
 27,5,553D0:__vt__255ykAreaNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<6,1,1,24soCollisionHitModuleImpl,1023,1>,84soAreaModuleBuildConfig<1,8,34soAreaEnviromentElementCheckerImpl,16soAreaModuleImpl>>
 27,5,55660:__RTTI__255ykAreaNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<6,1,1,24soCollisionHitModuleImpl,1023,1>,84soAreaModuleBuildConfig<1,8,34soAreaEnviromentElementCheckerImpl,16soAreaModuleImpl>>
 27,5,55668:__vt__218ykAreaNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>,35soCollisionHitModuleBuildConfigNull,84soAreaModuleBuildConfig<1,8,34soAreaEnviromentElementCheckerImpl,16soAreaModuleImpl>>
@@ -43007,9 +43017,16 @@ CC008000:WGPIPE
 27,5,5AF90:__RTTI__17mlFtEventTraining
 27,5,5AF98:__vt__9mlFtEvent
 27,5,5B070:__RTTI__9mlFtEvent
+27,5,5B1F0:__vt__28itGroundConditionCheckerImpl
 27,5,5B230:__RTTI__28itGroundConditionCheckerImpl
+27,5,5B238:__vt__26itStatusUniqProcessStandby
 27,5,5B2A0:__RTTI__26itStatusUniqProcessStandby
+27,5,5B2A8:__vt__23itStatusUniqProcessHave
+27,5,5B5E0:__vt__16itNullCustomizer
 27,5,5B6F0:__RTTI__16itNullCustomizer
+27,5,5B6F8:__vt__32itCustomizer<16itNullCustomizer>
+27,5,5B808:__RTTI__32itCustomizer<16itNullCustomizer>
+27,5,5B840:__RTTI__21itCustomizerInterface
 27,5,5B848:__vt__8BaseItem
 27,5,5BBD0:__vt__30soTransitionModuleEntity<12,1>
 27,5,5BC58:__vt__29soTransitionModuleEntity<2,1>
@@ -43659,7 +43676,9 @@ CC008000:WGPIPE
 27,5,93878:__vt__26ftPokemonEventManageModule
 27,5,938C8:__RTTI__26ftPokemonEventManageModule
 27,5,93908:__RTTI__20ftPokeEventPresenter
+27,5,93920:__vt__32ftPokeTrainerExtendParamAccesser
 27,5,93990:__RTTI__32ftPokeTrainerExtendParamAccesser
+27,5,93998:__vt__39ftExtendParamAccesserEx<3999,9,23999,4>
 27,5,93A10:__vt__13ftPokeTrainer
 27,5,93F28:__RTTI__13ftPokeTrainer
 27,5,93F30:__vt__44ftFighterBuilder<24ftPokeTrainerBuildConfig>
@@ -43746,6 +43765,7 @@ CC008000:WGPIPE
 27,5,98E68:__RTTI__18wnPokeTrainerMBall
 27,5,98F38:__RTTI__62wnWeaponBuilder<43wnPokeTrainerMBallModuleAccesserBuildConfig>
 27,5,98F40:__vt__21ftKineticEnergyDamage
+27,5,98F88:__vt__35ftClassInfoImpl<28,13ftPokeTrainer>
 27,5,98FE8:__vt__34ftPokeTrainerStatusUniqProcessTurn
 27,5,99058:__RTTI__34ftPokeTrainerStatusUniqProcessTurn
 27,5,99060:__vt__33ftPokeTrainerStatusUniqProcessRun
@@ -44260,6 +44280,7 @@ CC008000:WGPIPE
 27,6,5B98:g_stEnemyIdManager
 27,6,5FF4:g_ykDamageEffectorImpl
 27,6,6010:g_ykValueAccesser
+27,6,6430:unk0__32itCustomizer<16itNullCustomizer>
 27,6,6A34:g_ftItemEnabled
 27,6,6E1C:unk0__34itCustomizer<18itShadowCustomizer>
 27,6,6E28:unk0__32itCustomizer<16itSlowCustomizer>
@@ -44323,6 +44344,8 @@ CC008000:WGPIPE
 27,6,7164:g_itDamageTransactorImpl
 27,6,71C8:g_itValueAccesser
 27,6,71DC:g_itExtendParamAccesser
+27,6,71F8:g_itFigurePath
+27,6,72F8:g_itFigureTexName
 27,6,7328:s_sealTask__25@unnamed@mu_adv_seal_cpp@
 27,6,734C:g_ftMarioStatusUniqProcessSpecialHi
 27,6,73BC:g_ftDonkeyStatusUniqProcessSpecialNAttack
@@ -44396,6 +44419,8 @@ CC008000:WGPIPE
 27,6,82C4:g_wnDiddyPeanutsStatusUniqProcess
 27,6,82D4:g_ftPokeLizardonStatusUniqProcessBreath
 27,6,83CC:g_ftPokeZenigameStatusUniqProcessSpecialN
+27,6,8420:g_ftPokeTrainerExtendParamAccesser
+27,6,84B4:g_ftClassInfoPokeTrainer
 27,6,87EC:g_ftPokeTrainerStatusUniqProcessTurn
 27,6,87FC:g_ftPokeTrainerStatusUniqProcessRun
 27,6,880C:g_ftPokeTrainerStatusUniqProcessMove
