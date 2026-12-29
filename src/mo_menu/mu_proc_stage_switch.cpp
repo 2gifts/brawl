@@ -16,11 +16,11 @@
 extern "C" void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(void* scnMdl, void* object, const char* name);
 
 // The animations of the cursor and of the header (the first appears with the screen, the second goes away with it).
-static MuAnimIdxData sAnims[3] = {
+static MuAnimIdxData sAnims[2] = {
     { 0.0f, 9.0f, 0, 0, 1 },
     { 10.0f, 19.0f, 0, 0, 1 },
-    { 0.0f, 30.0f, 1, 0, 0x10 },
 };
+static MuAnimIdxData sHeaderAnim = { 0.0f, 30.0f, 1, 0, 0x10 };
 
 // The bit of each entry of the grid and of the list in the switches of the stages (and the number of the text of the
 // stage); the last one is the random stage.
@@ -39,6 +39,12 @@ static inline void removeLastItem(nw4r::g3d::ScnGroup* group, u32 count) {
     if (count != 0) {
         group->Remove(count - 1);
     }
+}
+
+// bit: index into the stage flags of the game
+static inline bool isStageUnlocked(int bit) {
+    u32* flags = g_GameGlobal->getStageAppFlag();
+    return flags[bit / 32] & (1 << (bit % 32));
 }
 
 static inline u8* getMenuData() {
@@ -76,6 +82,7 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     // the bit in the flags of the stages of the game, -1: no bit).
     int gridUnlock[GridStageCount] = { -1, -1, -1, 0, -1, -1, 1, -1, 2, -1, -1, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, 4, -1, -1, -1, 6, -1, 5 };
     int listUnlock[ListStageCount] = { -1, -1, 8, -1, 9, -1, -1, 11, -1, 10 };
+    int selected;
     char name[8];
     memset(m_gridStages, 0, sizeof(m_gridStages));
     memset(m_listStages, 0, sizeof(m_listStages));
@@ -83,7 +90,7 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
         u32 count = 0;
         for (u32 i = 0; i < GridStageCount; i++) {
             int bit = gridUnlock[i];
-            if (bit < 0 || (g_GameGlobal->getStageAppFlag()[bit / 32] & (1 << (bit % 32)))) {
+            if (bit < 0 || isStageUnlocked(bit)) {
                 m_gridStages[count] = i;
                 count++;
             }
@@ -94,7 +101,7 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
         u32 count = 0;
         for (u32 i = 0; i < ListStageCount; i++) {
             int bit = listUnlock[i];
-            if (bit < 0 || (g_GameGlobal->getStageAppFlag()[bit / 32] & (1 << (bit % 32)))) {
+            if (bit < 0 || isStageUnlocked(bit)) {
                 m_listStages[count] = i;
                 count++;
             }
@@ -102,12 +109,12 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
         m_listCount = count;
     }
     u8* data = getMenuData();
-    m_gridRows = (m_gridCount + 4) / 5;
-    m_listRows = (m_listCount + 1) / 2;
     m_mask = (u64(*reinterpret_cast<u32*>(data + 0x20)) << 32) | *reinterpret_cast<u32*>(data + 0x24);
-    m_gridLastRow = m_gridCount % 5;
     m_col = 0;
     m_row = 0;
+    m_gridRows = (m_gridCount + 4) / 5;
+    m_listRows = (m_listCount + 1) / 2;
+    m_gridLastRow = m_gridCount % 5;
     m_listLastRow = m_listCount & 1;
     m_gridMask = 0;
     m_notGridMask = 0;
@@ -130,31 +137,33 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
         setAnimFrame(0x57 + i, 1.0f + (float)m_gridStages[i], 4);
         muStageTable table = sStageTable;
         u64 bit = 1ULL << table.m_bit[m_gridStages[i]];
+        m_gridMask |= bit;
+        m_notListMask |= bit;
+        m_notListMask |= 1ULL << RandomBit;
         if (m_mask & bit) {
             setAnimFrame(0x57 + i, 1.0f, 0x10);
         } else {
             setAnimFrame(0x57 + i, 0.0f, 0x10);
         }
-        m_gridMask |= bit;
-        m_notListMask |= bit | (1ULL << RandomBit);
     }
-    for (; i < GridStageCount; i++) {
+    for (u32 i = m_gridCount; i < GridStageCount; i++) {
         setAnimFrame(0x57 + i, 0.0f, 4);
     }
-    for (i = 0; i < m_listCount; i++) {
+    for (u32 i = 0; i < m_listCount; i++) {
         sprintf(name, "pos%02d", i + 0x33);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x76 + i]->m_sceneModel, name);
         setAnimFrame(0x76 + i, 1.0f + (float)m_listStages[i], 4);
         u64 bit = 1ULL << (m_listStages[i] + 0x28);
+        m_listMask |= bit;
+        m_notGridMask |= bit;
+        m_notGridMask |= 1ULL << RandomBit;
         if (m_mask & bit) {
             setAnimFrame(0x76 + i, 1.0f, 0x10);
         } else {
             setAnimFrame(0x76 + i, 0.0f, 0x10);
         }
-        m_listMask |= bit;
-        m_notGridMask |= bit | (1ULL << RandomBit);
     }
-    for (; i < ListStageCount; i++) {
+    for (u32 i = m_listCount; i < ListStageCount; i++) {
         setAnimFrame(0x76 + i, 0.0f, 4);
     }
     if ((m_mask >> 32) & 0x40000) {
@@ -174,10 +183,10 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     }
     // When only one stage is on, the headers cannot turn the stages off
     {
+        selected = 0;
+        u32 j = 0;
         muStageTable table = sStageTable;
-        int selected = 0;
-        u32 j;
-        for (j = 0; j < GridStageCount; j++) {
+        for (; j < GridStageCount; j++) {
             if (m_mask & (1ULL << table.m_bit[j])) {
                 selected++;
             }
@@ -193,7 +202,7 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
         }
     }
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x81]->m_sceneModel, "pos00");
-    m_objs[0x81]->setAnimIdx(&sAnims[2], false);
+    m_objs[0x81]->setAnimIdx(&sHeaderAnim, false);
     setAnimFrame(0x81, 0.0f, 1);
     m_msg->printf(0, "");
     m_changed = 0;
