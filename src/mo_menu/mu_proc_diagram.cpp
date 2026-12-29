@@ -404,6 +404,7 @@ static inline void printPageNames(muProcDiagram* proc) {
     }
 }
 
+static inline u8 getPageFrame(muProcDiagram::Page page) { return muProcDiagram::sPageFrame[page]; }
 void muProcDiagram::init(nw4r::g3d::ScnGroup* group, int from) {
     m_unk66C_0 = 0;
     m_group = group;
@@ -725,7 +726,7 @@ void muProcDiagram::movePageMain() {
             g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
             m_page++;
             setHelpState(Help_TurnNext);
-            m_objs[Obj_Panel]->setFrameTex(sPageFrame[m_page]);
+            m_objs[Obj_Panel]->setFrameTex(getPageFrame(static_cast<muProcDiagram::Page>(m_page)));
             m_objs[Obj_Panel]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
             printPageNames(this);
             m_pages[oldPage]->post(1);
@@ -736,7 +737,7 @@ void muProcDiagram::movePageMain() {
             g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
             m_page--;
             setHelpState(Help_TurnPrev);
-            m_objs[Obj_Panel]->setFrameTex(sPageFrame[m_page]);
+            m_objs[Obj_Panel]->setFrameTex(getPageFrame(static_cast<muProcDiagram::Page>(m_page)));
             m_objs[Obj_Panel]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
             printPageNames(this);
             m_pages[oldPage]->post(2);

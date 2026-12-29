@@ -14892,6 +14892,7 @@ CC008000:WGPIPE
 // .rodata
 2,4,6B8:sRecordCodes
 2,4,6BC:sRecordMsgs
+2,4,E20:sPageMsg__13muProcDiagram
 2,4,FC8:sDefaultButtons__12muButtonTask
 2,4,FF8:sGcCursors__12muButtonTask
 2,4,10B0:sNunchukCursors__12muButtonTask
