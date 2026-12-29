@@ -18,6 +18,7 @@
 //   0x802C3CE8   412  processCollision
 //   0x802C3E84     4  updateShapeCollectionFilter
 
+#define HK_TRANSFORM_POS_LOAD_XYZ
 #include <havok/hkSphereBoxAgent.h>
 #include <havok/hkCollisionInput.h>
 #include <havok/hkSymmetricAgentFlipCollectors.h>

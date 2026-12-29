@@ -6,14 +6,11 @@
 //   0x8032D978    36  getBoneModelSpace
 //   0x8032D99C   164  normalize
 
-#define HK_QUATERNION_ROTATED_DIR_CROSS setCrossLegacy
+#define HK_QUATERNION_ROTATED_DIR_CROSS setCross
+#define HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE // setRotatedDir comes from hkQuaternion.h
 #include <havok/hkPose.h>
 #include <havok/hkQsTransform.h>
 #include <havok/hkQuaternion.h>
-
-void hkVector4::setRotatedDir(const hkQuaternion& quat, const hkVector4& direction) {
-    _setRotatedDir(quat, direction);
-}
 
 hkVector4& hkQsTransform::getTranslation() {
     return m_translation;

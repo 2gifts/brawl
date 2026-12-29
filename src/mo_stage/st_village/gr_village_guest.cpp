@@ -1,3 +1,6 @@
+#define MT_VEC3F_ADD_ASSIGN_IN_PLACE
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
@@ -462,10 +465,11 @@ void grVillageGuest::updateCallBack(float deltaFrame) {
                         near = true;
                     }
                     if (near != true) {
+                        diff.m_x *= 0.125f;
+                        diff.m_y *= 0.125f;
+                        diff.m_z *= 0.125f;
                         data = &calcWorldCallBack->m_nodeCallbackDatas[1];
-                        data->m_rot.m_x += diff.m_x * 0.125f;
-                        data->m_rot.m_y += diff.m_y * 0.125f;
-                        data->m_rot.m_z += diff.m_z * 0.125f;
+                        data->m_rot += diff;
                         if (data->m_rot.m_x > 30.0f) {
                             data->m_rot.m_x = 30.0f;
                         }

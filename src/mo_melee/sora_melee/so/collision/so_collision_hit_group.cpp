@@ -309,11 +309,10 @@ extern "C" bool fn_27_4238C(soCollisionHitGroup* group, soCollision* collision, 
             if (group->m_partSize > 1) {
                 u32 nodes[200];
                 int numNodes = 0;
-                u32* node = nodes;
                 for (int i = 0; i < group->m_partSize; i++) {
                     u32 nodeIndex = parts->at(group->m_partStart + i).getNodeIndex();
                     if (nodeIndex != 0xFFFFFFFF) {
-                        *node++ = nodeIndex;
+                        nodes[numNodes] = nodeIndex;
                         numNodes++;
                     }
                 }
