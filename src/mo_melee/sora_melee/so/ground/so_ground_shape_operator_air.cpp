@@ -12,13 +12,16 @@ void soGroundShapeOperatorAir::init(soGroundShapeImpl* shape, soModuleAccesser* 
 
 void soGroundShapeOperatorAir::exit(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) { }
 
+#pragma push
+#pragma opt_propagation off
 void soGroundShapeOperatorAir::setting(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) {
     if (shape->m_collStatus->m_setting != grCollStatus::Setting_None) {
         shape->m_collStatus->setStAir();
     }
     shape->m_collStatus->m_cliffCheckOn = false;
     shape->m_collStatus->m_cliffStop = false;
-    shape->setFlag(0, false);
+    int flag = 0;
+    shape->setFlag(flag, false);
     u8 cliffCheck = shape->m_cliffCheck;
     switch (cliffCheck) {
     case soGroundShapeImpl::Cliff_Check_Always:
@@ -60,6 +63,8 @@ void soGroundShapeOperatorAir::setting(soGroundShapeImpl* shape, soModuleAccesse
     }
     }
 }
+
+#pragma pop
 
 void soGroundShapeOperatorAir::update(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser, int state) {
     shape->update(moduleAccesser, state);
