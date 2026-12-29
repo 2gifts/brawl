@@ -21,14 +21,28 @@ static inline float hkMotorClamp(float v, float lo, float hi) { return v < lo ? 
 #pragma push
 #pragma scheduling 7400
 void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
-    float inv;
     u8* self = (u8*)this;
-    float o0, o1, o2, o3, o4, o5;
+    float o0;
+    float o3;
+    float o2;
+    float o1;
+    float o5;
+    float o4;
     switch (*(s8*)(self + 0x08)) {
     case 1: {
-        float g, r, in10, lo, v, hi, a, d, c, t;
-        const float* p = *(const float* const*)(in + 0x04);
-        a = hkMotorLdF(in, 0x14);
+        float g;
+        float d;
+        const float* p;
+        float in10;
+        float t;
+        float hi;
+        float r;
+        float lo;
+        float a;
+        float v;
+        float c;
+        p = *(const float* const*)(in + 0x04);
+        a = *(const float*)(in + 0x14);
         v = a * hkMotorLdF(self, 0x1c) * p[3];
         t = hkMotorLdF(self, 0x20) * p[3];
         d = a - v;
@@ -49,7 +63,7 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
         } else {
             r = v;
         }
-        o1 = (in10 + r) * p[4];
+        o1 = (in10 + r) * hkMotorLdF((const u8*)p, 0x10);
         o0 = hkMotorLdF(in, 0x0C);
         o2 = hkMotorLdF(self, 0x10);
         o3 = -hkMotorLdF(self, 0x10);
@@ -60,7 +74,7 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
     case 2: {
         if (*(s8*)(self + 0x1c) != 0) {
             const float* p = *(const float* const*)(in + 0x04);
-            o1 = (hkMotorLdF(in, 0x10) + hkMotorLdF(in, 0x14)) * p[4];
+            o1 = (hkMotorLdF(in, 0x10) + hkMotorLdF(in, 0x14)) * hkMotorLdF((const u8*)p, 0x10);
         } else {
             o1 = hkMotorLdF(self, 0x18);
         }
@@ -72,16 +86,21 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
         break;
     }
     case 3: {
-        const float* p = *(const float* const*)(in + 0x04);
-        inv = 1.0f / hkMotorLdF(in, 0x00);
-        float p0 = p[0];
-        float q = hkMotorLdF(self, 0x14) * p0;
+        float w;
+        float q;
+        float p0;
+        const float* p;
+        float inv;
+        p = *(const float* const*)(in + 0x04);
+        inv = 1.0f / *(const float*)in;
+        p0 = p[0];
+        q = hkMotorLdF(self, 0x14) * p0;
+        o1 = 0.0f;
         o0 = hkMotorLdF(in, 0x10) + hkMotorLdF(in, 0x14);
         q = p0 * q;
         q = inv * q;
-        o1 = 0.0f;
         o4 = hkMotorClamp(q, 0.0f, 1.0f);
-        float w = hkMotorLdF(self, 0x18) * p0;
+        w = hkMotorLdF(self, 0x18) * p0;
         w = inv * w;
         o5 = hkMotorClamp(w, 0.0f, 1.0f);
         o2 = hkMotorLdF(self, 0x10);
