@@ -543,11 +543,16 @@ public:
 } // namespace nw4r
 
 // HYPOTHESIS: the display lists of a material, as ogws' ResMat accessors find them.
-static inline u8* mvGetDisplayLists(nw4r::g3d::ResMat mat) {
+static inline u8* mvGetDisplayLists(const nw4r::g3d::ResMat& mat) {
     if (mat.ref().m_offToDisplayLists != 0) {
         return reinterpret_cast<u8*>(&mat.ref()) + mat.ref().m_offToDisplayLists;
     }
     return NULL;
+}
+
+// HYPOTHESIS: stands in for ScnMdl::GetTypeObjStatic, which the shared header lacks.
+static inline nw4r::g3d::G3dObj::TypeObj mvGetScnMdlTypeObj() {
+    return nw4r::g3d::G3dObj::TypeObj(TYPE_NAME__Q34nw4r3g3d6ScnMdl);
 }
 
 // Builds the four TEV stages that turn the three planes of a movie frame into colour on the material.
@@ -560,7 +565,8 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
     nw4r::g3d::ResTexObj texObj(NULL);
     nw4r::g3d::ResTexSrt texSrt(NULL);
     nw4r::g3d::ResTev tev(NULL);
-    if (static_cast<mvG3dTypeView*>(static_cast<nw4r::g3d::G3dObj*>(model))->GetTypeObj() == TYPE_NAME__Q34nw4r3g3d6ScnMdl) {
+    if (nw4r::g3d::G3dObj::TypeObj(const_cast<int*>(
+            static_cast<mvG3dTypeView*>(static_cast<nw4r::g3d::G3dObj*>(model))->GetTypeObj())) == mvGetScnMdlTypeObj()) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(model, matId);
         genMode = access.GetResGenModeEx();
         misc = access.GetResMatMiscEx();
@@ -577,7 +583,7 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
         // HYPOTHESIS: the places of the parts inside the material data, as ogws' ResMat accessors have them.
         genMode = nw4r::g3d::ResGenMode(data + 0x14);
         misc = nw4r::g3d::ResMatMisc(data + 0x1C);
-        tevColor = mat.GetResMatTevColor();
+        tevColor = nw4r::g3d::ResMatTevColor(mvGetDisplayLists(mat) + 0x20);
         texCoordGen = nw4r::g3d::ResMatTexCoordGen(mvGetDisplayLists(mat) + 0xE0);
         pix = nw4r::g3d::ResMatPix(mvGetDisplayLists(mat));
         texObj = nw4r::g3d::ResTexObj(data + 0x3C);
@@ -611,7 +617,7 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
     texSrt.ref().m_flags = (texSrt.ref().m_flags & ~0xF) | 0xF;
     texSrt.ref().m_flags = (texSrt.ref().m_flags & ~0xF0) | 0xF0;
 
-    static const GXColorS10 offsetColor = {-90, 0, -114, 135};
+    const GXColorS10 offsetColor = {-90, 0, -114, 135};
     tevColor.GXSetTevColorS10(GX_TEVREG0, offsetColor);
     static const GXColor konst0 = {0, 0, 226, 88};
     tevColor.GXSetTevKColor(GX_KCOLOR0, konst0);
@@ -673,10 +679,6 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
 }
 
 // Shows the frame on the material of the model: the first call builds the textures, the later ones swap their data.
-// HYPOTHESIS: stands in for ScnMdl::GetTypeObjStatic, which the shared header lacks.
-static inline nw4r::g3d::G3dObj::TypeObj mvGetScnMdlTypeObj() {
-    return nw4r::g3d::G3dObj::TypeObj(TYPE_NAME__Q34nw4r3g3d6ScnMdl);
-}
 
 void SetCurrentFrameTexture(nw4r::g3d::ScnMdl* model, u32 matId, void* yBuffer, void* uBuffer, void* vBuffer, int width,
                             int height) {
