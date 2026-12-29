@@ -91,6 +91,19 @@ public:
     nw4r::g3d::ScnMdlExpand* unkE4;         // 0xE4
 
     ~muQueueMeleePlayer() { }
+    void setObjects(MuObject* c4, MuObject* c8, MuObject* cc, MuObject* d0, MuObject* d4, MuObject* d8, MuObject* dc, nw4r::g3d::ScnMdlExpand* e0, nw4r::g3d::ScnMdlExpand* e4) {
+        unkC4 = c4;
+        unkC8 = c8;
+        unkCC = cc;
+        unkD0 = d0;
+        unkD4 = d4;
+        unkD8 = d8;
+        unkDC = dc;
+        unkE0 = e0;
+        unkE4 = e4;
+        unkB0 = 0;
+        unk0 = 8;
+    }
     int calc(const int* pads, bool isActive, int tag, bool canLeave);
     void setCtrlFrame(bool isVisible);
 };
@@ -1451,31 +1464,7 @@ void muQueueMeleeEntryTask::initMdlData() {
         unk1308[i + 1] = nw4r::g3d::ScnMdlExpand::Construct(allocator, &size, 1, unk1218[i + 2]->m_scnMdl);
         unk1308[i + 17] = nw4r::g3d::ScnMdlExpand::Construct(allocator, &size, 5, unk1218[i + 24]->m_scnMdl);
         unk1308[i + 17]->PushBack(unk1218[i + 40]->m_scnMdl, "pos00");
-        MuObject* objD4;
-        MuObject* objD8;
-        MuObject* objDC;
-        nw4r::g3d::ScnMdlExpand* objE0;
-        nw4r::g3d::ScnMdlExpand* objE4;
-        objE4 = unk1308[i + 1];
-        objE0 = unk1308[i + 17];
-        objDC = unk1218[i + 2];
-        objD8 = unk1218[19];
-        objD4 = (0, unk1218[i + 56]);
-        MuObject* const& objD0 = static_cast<MuObject*>(unk1218[21]);
-        MuObject* const& objCC = static_cast<MuObject*>(unk1218[20]);
-        MuObject* const& objC8 = static_cast<MuObject*>(unk1218[i + 40]);
-        MuObject* const& objC4 = static_cast<MuObject*>(unk1218[i + 24]);
-        unk54[i].unkC4 = objC4;
-        unk54[i].unkC8 = objC8;
-        unk54[i].unkCC = objCC;
-        unk54[i].unkD0 = objD0;
-        unk54[i].unkD4 = objD4;
-        unk54[i].unkD8 = objD8;
-        unk54[i].unkDC = objDC;
-        unk54[i].unkE0 = objE0;
-        unk54[i].unkE4 = objE4;
-        unk54[i].unkB0 = 0;
-        unk54[i].unk0 = 8;
+        unk54[i].setObjects(unk1218[i + 24], unk1218[i + 40], unk1218[20], unk1218[21], unk1218[i + 56], unk1218[19], unk1218[i + 2], unk1308[i + 17], unk1308[i + 1]);
     }
     switch (unk44) {
     case 2:
