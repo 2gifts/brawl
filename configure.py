@@ -7145,10 +7145,10 @@ config.libs = [
         "objects": [
             Object(NonMatching, "mo_menu/mu_selchar.cpp"),
             Object(NonMatching, "mo_menu/mu_selchar_obj.cpp"),
-            Object(NonMatching, "mo_menu/mu_selchar_player_area.cpp"),
+            Object(Matching, "mo_menu/mu_selchar_player_area.cpp"),
             Object(NonMatching, "mo_menu/mu_selchar_player_area_obj.cpp"),
             Object(NonMatching, "mo_menu/mu_selchar_hand.cpp"),
-            Object(NonMatching, "mo_menu/mu_selchar_coin.cpp"),
+            Object(Matching, "mo_menu/mu_selchar_coin.cpp"),
             Object(Matching, "mo_menu/mu_selchar_panel_ctrl.cpp"),
             Object(NonMatching, "mo_menu/mu_select_character_list.cpp"),
         ],

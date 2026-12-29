@@ -30,7 +30,6 @@ extern "C" void fn_800CA498(void*, int, int, int);
 extern "C" int fn_800D7C0C(muWifiInterfaceTask* self, int slot, int flag);
 // HYPOTHESIS: puts the panel of the area in the group of the select screen.
 extern "C" void fn_800FD648(IfWifiprPlayer* self, nw4r::g3d::ScnGroup* group);
-extern "C" void fn_800FD8E0(IfWifiprPlayer* self);
 
 // The file of the pictures of the characters, shared by all the areas.
 void* lbl_10_bss_8[2];
@@ -266,6 +265,16 @@ void muSelCharPlayerArea::getDefName(char* name) {
 // What dispWifiDispState shows for each state of the wifi conditions.
 extern const int sWifiDispStates[8];
 
+static inline void updateFriendName(muSelCharPlayerArea* self, int seq) {
+    muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+    if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640 &&
+        seq != 0) {
+        wchar_t name[6];
+        wifi->getGlobalPlayersOnamae(self->m_areaIdx, name, 0);
+        self->dispWifiFriendName(name, self->isTeamBattle(), self->m_teamColor);
+    }
+}
+
 // Shows the area for the first time.
 #pragma push
 #pragma opt_propagation off
@@ -289,16 +298,7 @@ void muSelCharPlayerArea::initDisp() {
         unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx);
         unk434 = getWifiAID(&unk435);
         dispWifiMenuSeq(unk420Value, unk434, 1);
-        {
-            int seq = unk420Value;
-            muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-            if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640 &&
-                seq != 0) {
-                wchar_t name[6];
-                wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
-                dispWifiFriendName(name, isTeamBattle(), m_teamColor);
-            }
-        }
+        updateFriendName(this, unk420Value);
         unk424 = false;
         if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640) {
             addObj(0x25);
@@ -494,15 +494,7 @@ static inline void changeToWifiMode(muSelCharPlayerArea* self) {
     self->unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(self->m_areaIdx);
     self->unk434 = self->getWifiAID(&self->unk435);
     self->dispWifiMenuSeq(self->unk420Value, self->unk434, 1);
-    {
-        int seq = self->unk420Value;
-        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-        if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640 && seq != 0) {
-            wchar_t name[6];
-            wifi->getGlobalPlayersOnamae(self->m_areaIdx, name, 0);
-            self->dispWifiFriendName(name, self->isTeamBattle(), self->m_teamColor);
-        }
-    }
+    updateFriendName(self, self->unk420Value);
     self->unk424 = false;
     if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640) {
         self->addObj(0x25);
@@ -555,17 +547,9 @@ void muSelCharPlayerArea::main() {
                 unk434 = aid;
                 unk435 = localPlayer;
             }
-            {
-                muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-                if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640 &&
-                seq != 0) {
-                    wchar_t name[6];
-                    wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
-                    dispWifiFriendName(name, isTeamBattle(), m_teamColor);
-                }
-            }
+            updateFriendName(this, seq);
         }
-        fn_800FD8E0(unk41C);
+        unk41C->main();
         break;
     }
     if (--unk440 <= 0 && _0 == 0) {
@@ -940,3 +924,9 @@ void muSelCharPlayerArea::sendSystemCharKindDirect(int charKind, int color, int 
         unk447 = colorNo;
     }
 }
+
+// BYTES: these two words follow the team colors in the read-only data. Their use is unknown.
+#pragma force_active on
+extern const int lbl_10_rodata_5B4 = 4;
+extern const int lbl_10_rodata_5B8 = 4;
+#pragma force_active reset
