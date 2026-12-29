@@ -61,10 +61,36 @@ void IfAdvRadar::destroy() {
 }
 
 // The name of an animation. HYPOTHESIS: the original has functions for the names and the animations of a marker (their texts
-// and method pointers lead the .data); their names are unknown, so the code is written out where it is used.
+// and method pointers lead the .data); their names are unknown.
 struct Name {
     char text[65];
 };
+
+template <typename Get, typename Change>
+static inline void mvChangeAnim(MuObject* object, Name animName, Change change, Get get) {
+    const char* current = (object->*get)();
+    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
+        (object->*change)(animName.text);
+    }
+}
+
+
+static inline void mvChangeAnims(MuObject* object, const Name& src) {
+    Name name = src;
+    mvChangeAnim(object, name, &MuObject::changeNodeAnimNIf, &MuObject::getNodeAnimName);
+    mvChangeAnim(object, name, &MuObject::changeTexPatAnimNIf, &MuObject::getTexPatAnimName);
+    mvChangeAnim(object, name, &MuObject::changeTexSrtAnimNIf, &MuObject::getTexSrtAnimName);
+    mvChangeAnim(object, name, &MuObject::changeClrAnimNIf, &MuObject::getClrAnimName);
+}
+
+static inline void mvChangeAllAnims(MuObject* object, const Name& src) {
+    Name name = src;
+    mvChangeAnim(object, name, &MuObject::changeNodeAnimNIf, &MuObject::getNodeAnimName);
+    mvChangeAnim(object, name, &MuObject::changeVisAnimNIf, &MuObject::getVisAnimName);
+    mvChangeAnim(object, name, &MuObject::changeTexPatAnimNIf, &MuObject::getTexPatAnimName);
+    mvChangeAnim(object, name, &MuObject::changeTexSrtAnimNIf, &MuObject::getTexSrtAnimName);
+    mvChangeAnim(object, name, &MuObject::changeClrAnimNIf, &MuObject::getClrAnimName);
+}
 
 // Sets the tables of the radar file up and makes the markers.
 void IfAdvRadar::createModel() {
@@ -127,8 +153,6 @@ void IfAdvRadar::createModel() {
             unkAC[i].reset(object);
         }
         MuObject* object = unkAC[i].get();
-        // The name of the animation: the name of the model, the separator and the number (each step works on a copy).
-        Name name;
         {
             const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
             const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
@@ -141,52 +165,7 @@ void IfAdvRadar::createModel() {
             s32 number = 0;
             char* end = numbered.text + strlen(numbered.text);
             sprintf(end, "%d", number);
-            name = numbered;
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
-            void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getVisAnimName;
-            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getClrAnimName;
-            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
+            mvChangeAllAnims(object, numbered);
         }
     }
     for (u32 i = 0; i < roomNum; i++) {
@@ -204,8 +183,6 @@ void IfAdvRadar::createModel() {
             unkB4[i].reset(object);
         }
         MuObject* object = unkB4[i].get();
-        // The name of the animation: the name of the model, the separator and the number (each step works on a copy).
-        Name name;
         {
             const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
             const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
@@ -218,52 +195,7 @@ void IfAdvRadar::createModel() {
             s32 number = 0;
             char* end = numbered.text + strlen(numbered.text);
             sprintf(end, "%d", number);
-            name = numbered;
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
-            void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getVisAnimName;
-            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
-            void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
-        }
-        {
-            Name animName = name;
-            const char* (MuObject::*get)() = &MuObject::getClrAnimName;
-            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
-            const char* current = (object->*get)();
-            if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                (object->*change)(animName.text);
-            }
+            mvChangeAllAnims(object, numbered);
         }
     }
     for (u32 i = 0; i < pointNum; i++) {
@@ -333,8 +265,6 @@ void IfAdvRadar::refresh() {
             }
             if (visible) {
                 MuObject* object = unkC[i].get();
-                // The name of the animation: the name of the model, the separator and the number (each step works on a copy).
-                Name name;
                 {
                     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
                     const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
@@ -347,43 +277,7 @@ void IfAdvRadar::refresh() {
                     s32 number = areaStep == step ? 1 : 0;
                     char* end = numbered.text + strlen(numbered.text);
                     sprintf(end, "%d", number);
-                    name = numbered;
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
-                    void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getClrAnimName;
-                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
+                    mvChangeAnims(object, numbered);
                 }
             }
         }
@@ -453,8 +347,6 @@ void IfAdvRadar::refresh() {
             if (point->unk3 != 0) {
                 MuObject* object = unk154[i].get();
                 int no = point->unk3 == 1 ? 2 : 0;
-                // The name of the animation: the name of the model, the separator and the number (each step works on a copy).
-                Name name;
                 {
                     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
                     const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
@@ -467,52 +359,7 @@ void IfAdvRadar::refresh() {
                     s32 number = no;
                     char* end = numbered.text + strlen(numbered.text);
                     sprintf(end, "%d", number);
-                    name = numbered;
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getNodeAnimName;
-                    void (MuObject::*change)(const char*) = &MuObject::changeNodeAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getVisAnimName;
-                    bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getTexPatAnimName;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexPatAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getTexSrtAnimName;
-                    void (MuObject::*change)(const char*) = &MuObject::changeTexSrtAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
-                }
-                {
-                    Name animName = name;
-                    const char* (MuObject::*get)() = &MuObject::getClrAnimName;
-                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
-                    const char* current = (object->*get)();
-                    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-                        (object->*change)(animName.text);
-                    }
+                    mvChangeAllAnims(object, numbered);
                 }
             }
         }

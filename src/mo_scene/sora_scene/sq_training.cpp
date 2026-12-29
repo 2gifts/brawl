@@ -229,13 +229,20 @@ struct MeleeRuleFlags {
 // TODO(match): about 92% (permuter run for 8 minutes found nothing safe). The original keeps the melee data in r29, the
 // select data in r28, the record in r30 and a hoisted zero in r31; ours puts them in r30, r29, r31 and r23.
 extern "C" void fn_1_363F4(char* self, int stage) {
+    int i;
     u8* fighter;
-    u8* obj = (u8*)g_GameGlobal->m_modeMelee;
-    u8* sel = (u8*)g_GameGlobal->m_selCharData;
-    u8* stg = (u8*)g_GameGlobal->m_selStageData;
     u8* rec;
-    rec = (u8*)g_GameGlobal->getGlobalRecordMenuDatap();
+    u8* obj;
+    u8* stg;
     MeleeRuleFlags* flags;
+    u8* sel;
+    u8* src;
+    u8* dst;
+    u16 chosen;
+    obj = (u8*)g_GameGlobal->m_modeMelee;
+    sel = (u8*)g_GameGlobal->m_selCharData;
+    stg = (u8*)g_GameGlobal->m_selStageData;
+    rec = (u8*)g_GameGlobal->getGlobalRecordMenuDatap();
     flags = (MeleeRuleFlags*)obj;
     gmInitGlobalModeMelee__FP17gmGlobalModeMelee(obj);
     flags->mode = 13;
@@ -248,13 +255,11 @@ extern "C" void fn_1_363F4(char* self, int stage) {
     flags->flagsC = 0;
     flags->flagsB = 0;
     flags->flagsD = 0;
-    u16 chosen;
     obj[0x18] = 0xf;
     if (stage == 0) {
         chosen = *(u16*)(stg + 0x22);
     } else {
-        *(s16*)(obj + 0x1a) = stage;
-        chosen = stage;
+        chosen = *(u16*)(obj + 0x1a) = stage;
     }
     *(s16*)(obj + 0x1a) = chosen;
     fn_80055760(chosen, stg[0x24]);
@@ -269,9 +274,9 @@ extern "C" void fn_1_363F4(char* self, int stage) {
     *(u32*)(obj + 0x3c) = items[3];
     *(u64*)(obj + 0x30) &= *(u64*)(rec + 8);
     obj[0x16] = 0;
-    u8* src = sel;
-    u8* dst = obj;
-    for (int i = 0; i < 2; i++) {
+    src = sel;
+    dst = obj;
+    for (i = 0; i < 2; i++) {
         if (src[0xb9] != 3) {
             dst[0x99] = src[0xb9];
             int fighter = src[0xb8];
@@ -297,34 +302,32 @@ extern "C" void fn_1_363F4(char* self, int stage) {
         src += 0x5c;
         dst += 0x5c;
     }
-    obj[0x151] = 1;
-    obj[0x150] = obj[0xf4];
-    obj[0x15b] = obj[0xff];
-    obj[0x155] = obj[0xf9];
-    obj[0x156] = obj[0xfa];
-    obj[0x168] = sel[0x188];
-    obj[0x157] = 0;
-    obj[0x152] = 2;
-    obj[0x16e] = 1;
-    obj[0x16f] = obj[0x113];
-    obj[0x15b] = 1;
-    obj[0x1ad] = 1;
-    obj[0x1ac] = obj[0xf4];
-    obj[0x1b7] = obj[0xff];
-    obj[0x1b1] = obj[0xf9];
-    obj[0x1b2] = obj[0xfa];
-    obj[0x1c4] = sel[0x1e4];
-    obj[0x1b3] = 0;
-    obj[0x1ae] = 3;
-    obj[0x1ca] = 1;
-    obj[0x1cb] = obj[0x113];
-    obj[0x1b7] = 1;
+    for (i = 2; i < 4; i++) {
+        u8* d = obj + i * 0x5c;
+        d[0x99] = 1;
+        d[0x98] = obj[0xf4];
+        d[0xa3] = obj[0xff];
+        d[0x9d] = obj[0xf9];
+        d[0x9e] = obj[0xfa];
+        d[0xb0] = sel[i * 0x5c + 0xd0];
+        d[0x9f] = 0;
+        d[0x9a] = i;
+        d[0xb6] = 1;
+        d[0xb7] = obj[0x113];
+        d[0xa3] = 1;
+    }
     fighter = obj + 0xb8;
-    for (int i = 2; i < 4; i++) {
+    for (i = 2; i < 4; i++) {
         fighter[0x9e] = sqGetPatchInfoColor((gmCharacterKind)fighter[0x98], fighter[0x9e], i);
         int color = fighter[0x9e];
         int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(fighter[0x98]);
-        fighter[0x9d] = kind == 0x28 ? 0 : getFighterColorFileNo__6muMenuFii(kind, color);
+        s8 file;
+        if (kind == 0x28) {
+            file = 0;
+        } else {
+            file = getFighterColorFileNo__6muMenuFii(kind, color);
+        }
+        fighter[0x9d] = file;
         fighter += 0x5c;
     }
     obj[0x151] = 3;

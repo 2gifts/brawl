@@ -206,7 +206,7 @@ static inline void hk1dLinearBilateralUserTauImpl(const hk1dLinearBilateralUserT
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB, setCross);
-    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
+    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     hkVector4 sep;
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = in.m_tau / diag;
