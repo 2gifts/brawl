@@ -658,7 +658,7 @@ void stAdventureMenuSavepoint::stockReset() {
         if (playerSlots[i] != 0x23) {
             for (int j = 0; j < listNum; j++) {
                 u8 kind = advData->m_charList.m_kinds[j];
-                if (getCharKindSlot(kind) == playerSlots[i]) {
+                if (getCharKindSlot(static_cast<s8>(kind)) == playerSlots[i]) {
                     kinds[kindNum++] = kind;
                     break;
                 } else if (j == listNum - 1) {

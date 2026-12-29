@@ -914,8 +914,7 @@ void gfSysRecorder2::_processRenew() {
                 g_GameGlobal->getSaveData(m_unk8C);
                 u8* save = static_cast<u8*>(m_unk8C);
                 u32 crc = NETCalcCRC32(save, size - 4);
-                void* end = save + size;
-                static_cast<u32*>(end)[-1] = crc;
+                *reinterpret_cast<u32*>(save + (size - 4)) = crc;
                 break;
             }
             case 1: {

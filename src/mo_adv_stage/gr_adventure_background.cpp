@@ -25,9 +25,6 @@ grAdventureBackGround::grAdventureBackGround(int index, const char* nodeName) {
 
 grAdventureBackGround::~grAdventureBackGround() { }
 
-// TODO(match): 92.29%. Only the float registers and the order of the loads differ (the original keeps the camera x/y in
-// f9/f8 and z in f7, ours in f7/f6/f4); declaration, statement and initializer orders of cameraPos and pos, a Vec3f
-// constructor and plain float locals were tried (the permuter reached 19.5 from 23.75).
 void grAdventureBackGround::update(float deltaFrame) {
     if (m_isFound && m_node.IsValid()) {
         gfCameraManager* cameraManager = gfCameraManager::getManager();
@@ -35,9 +32,10 @@ void grAdventureBackGround::update(float deltaFrame) {
             Vec3f cameraPos;
             Vec3f pos;
             cameraPos = cameraManager->m_cameras[0].m_centerPos;
-            pos.m_x = m_nodePos.m_x + (cameraPos.m_x * m_scale.m_x - m_offset.m_x);
-            pos.m_y = m_nodePos.m_y + (cameraPos.m_y * m_scale.m_y - m_offset.m_y);
-            pos.m_z = m_nodePos.m_z - m_offset.m_z;
+            pos = m_nodePos;
+            pos.m_x += cameraPos.m_x * m_scale.m_x - m_offset.m_x;
+            pos.m_y += cameraPos.m_y * m_scale.m_y - m_offset.m_y;
+            pos.m_z -= m_offset.m_z;
             m_node.SetTranslate(pos.m_x, pos.m_y, pos.m_z);
         }
     }
