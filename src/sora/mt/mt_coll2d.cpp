@@ -234,40 +234,35 @@ bool clSegment2D::checkIntersect(const clSegment2D* seg, const clSegment2D* othe
 // the other one lies inside the first one (t is not written then).
 int clSegment2D::checkIntersect1(clSegment2D* seg, clSegment2D* other, f32* t) {
     int hit = 0;
-    Vec2f c;
     Vec2f n;
     Vec2f m;
     Vec2f a;
     Vec2f b;
-    Vec2f d;
     segNormal(*seg, n);
     a = other->m_p0Pos - seg->m_p0Pos;
     b = other->m_p1Pos - seg->m_p0Pos;
-    d = seg->m_p1Pos - seg->m_p0Pos;
+    Vec2f d = seg->m_p1Pos - seg->m_p0Pos;
     float na = vecDot(n, a);
     float nb = vecDot(n, b);
     if (!(na * nb > 0.0f)) {
 
-        if ((float)__fabs(na) < 1.1920929e-7f && (float)__fabs(nb) < 1.1920929e-7f) {
+        if ((float)__fabs(nb) < 1.1920929e-7f && (float)__fabs(na) < 1.1920929e-7f) {
             // collinear
             hit = 1;
             float len = vecDot(d, d);
-            float pa = vecDot(d, a);
-            if (pa > 0.0f && pa < len) {
-                return hit;
+            float pa = vecDot(d, other->m_p0Pos - seg->m_p0Pos);
+            if (!(pa > 0.0f && pa < len)) {
+                float pb = vecDot(d, other->m_p1Pos - seg->m_p0Pos);
+                if (!(pb > 0.0f && pb < len)) {
+                    hit = 0;
+                }
             }
-            float pb = vecDot(d, other->m_p1Pos - seg->m_p0Pos);
-            if (pb > 0.0f && pb < len) {
-                return hit;
-            }
-            hit = 0;
         } else {
             Vec2f e = other->m_p1Pos - other->m_p0Pos;
             float u = -vecDot(n, other->m_p0Pos - seg->m_p0Pos) / vecDot(n, e);
             if (!(u < 0.0f) && !(u > 1.0f)) {
                 segNormal(*other, m);
-                c = seg->m_p0Pos - other->m_p0Pos;
-                float s = -vecDot(m, c) / vecDot(m, d);
+                float s = -vecDot(m, seg->m_p0Pos - other->m_p0Pos) / vecDot(m, d);
                 *t = s;
                 if (!(s < 0.0f) && !(s > 1.0f)) {
                     hit = 1;
