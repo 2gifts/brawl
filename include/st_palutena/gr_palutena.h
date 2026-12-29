@@ -3,17 +3,29 @@
 #include <StaticAssert.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <gm/gm_global.h>
+#endif
 #include <gr/gr_gimmick.h>
 #include <gr/gr_yakumono.h>
 #include <math.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in)
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
-#include <types.h>
 #include <yk/yakumono.h>
+#endif
+#include <types.h>
 
+#ifdef GR_UNIT_CLASS_FIRST
+struct grGimmickMovementData;
+#else
 #include <st_palutena/st_palutena.h>
+#endif
 
 // Yakumono::getDamage (sora_melee, unnamed)
 
@@ -105,10 +117,6 @@ static inline Vec3f grPalutenaAddVec(const Vec3f* lhs, const Vec3f* rhs) {
     return result;
 }
 
-static inline gmMeleeInitData* palutenaMeleeInitData() {
-    return &g_GameGlobal->m_modeMelee->m_meleeInitData;
-}
-
 // The base ground of the stage.
 class grPalutena : public grYakumono {
 protected:
@@ -177,7 +185,11 @@ public:
     virtual u8 getBreakLevel();
     virtual void requestBuild();
     virtual void requestBreak();
-    virtual void getPos_Shake(Vec3f* out);
+    virtual void getPos_Shake(Vec3f* out) {
+        out->m_x = m_shakePos.m_x;
+        out->m_y = m_shakePos.m_y;
+        out->m_z = m_shakePos.m_z;
+    }
     virtual void setType(u8 type) { m_type = type; }
     virtual void setLevel(u8 level) { m_level = level; }
     virtual void setHPWork(float* hpWork) { m_hpWork = hpWork; }
@@ -389,3 +401,10 @@ public:
     static grPalutenaAshibaBreak* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };
 static_assert(sizeof(grPalutenaAshibaBreak) == 0x16C, "Class is wrong size!");
+
+#ifdef GR_UNIT_CLASS_FIRST
+#include <gm/gm_global.h>
+#endif
+static inline gmMeleeInitData* palutenaMeleeInitData() {
+    return &g_GameGlobal->m_modeMelee->m_meleeInitData;
+}

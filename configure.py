@@ -7897,7 +7897,7 @@ config.libs = [
         "objects": [
             Object(Matching, "mo_stage/st_palutena/st_palutena.cpp"),
             Object(Matching, "mo_stage/st_palutena/gr_palutena.cpp"),
-            Object(NonMatching, "mo_stage/st_palutena/gr_palutena_ashiba.cpp"),
+            Object(Matching, "mo_stage/st_palutena/gr_palutena_ashiba.cpp"),
             Object(Matching, "mo_stage/st_palutena/gr_palutena_ashiba_d01.cpp"),
             Object(Matching, "mo_stage/st_palutena/gr_palutena_ashiba_e01.cpp"),
             Object(NonMatching, "mo_stage/st_palutena/gr_palutena_kumo.cpp"),
