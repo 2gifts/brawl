@@ -96,7 +96,7 @@ stClassInfoImpl<Stages::Madein, stMadein> stMadein::bss_loc_14;
 
 
 // The stage that is played (sora_melee .bss), asked for the frames that are left of the match.
-extern "C" Stage* lbl_27_bss_5668;
+
 // sndSystem::getRemEnable, and the call that plays a sound on the speaker of a Wii remote
 
 #define MADEIN(index) static_cast<grMadein*>(getGround(index))
@@ -110,7 +110,7 @@ static inline float madeinRand(float range) {
 static inline bool madeinCanStart() {
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     if (melee->m_meleeInitData.m_gameRule != 1 && melee->m_meleeInitData.m_timeLimitFrames != 0) {
-        if ((u32)lbl_27_bss_5668->getFrameRuleTime() < 600) {
+        if ((u32)g_Stage->getFrameRuleTime() < 600) {
             return false;
         }
     }

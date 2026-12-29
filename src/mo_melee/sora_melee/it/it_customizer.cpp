@@ -2254,7 +2254,9 @@ void itCurryShotCustomizer::onThrowAttack(BaseItem* item, float*, Vec3f* speed, 
     float scale = speedMin + (speedMax - speedMin) * randf();
     Vec3fScale(speed, speed, scale);
     itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
-    Vec3f dir(static_cast<float>(fabs(speed->m_x)), static_cast<float>(fabs(speed->m_y)), 0.0f);
+    double dy = fabs(speed->m_y);
+    double dx = fabs(speed->m_x);
+    Vec3f dir(dx, dy, 0.0f);
     dir.normalize();
     Vec3fScale(&dir, &dir, item->getParamFloat(0x12F4));
     Vec3f zero(0.0f, 0.0f, 0.0f);

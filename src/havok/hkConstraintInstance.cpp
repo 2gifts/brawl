@@ -56,9 +56,12 @@ static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& 
     i0 = 0;
     i1 = 1;
     i2 = 2;
-    hkReal az = (hkReal)fabs(in.z);
-    hkReal ay = (hkReal)fabs(in.y);
-    hkReal ax = (hkReal)fabs(in.x);
+    hkReal ax;
+    hkReal ay;
+    hkReal az;
+    ax = hkAbsLane(in.x);
+    ay = hkAbsLane(in.y);
+    az = hkAbsLane(in.z);
     if (ay < ax) {
         i1 = 0;
         i0 = 1;
@@ -78,7 +81,8 @@ static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& 
 static inline void hkSweptTransform_getCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
     hkReal t0 = st.m_centerOfMass0.w;
     hkReal invDt = st.m_centerOfMass1.w;
-    hkReal t = (time - t0) * invDt;
+    hkReal dt = time - t0;
+    hkReal t = dt * invDt;
     com.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1, t);
 }
 
