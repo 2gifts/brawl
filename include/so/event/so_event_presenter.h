@@ -1,7 +1,9 @@
 #pragma once
 
 #include <StaticAssert.h>
+#ifndef SO_STATUS_MODULE_IMPL_DEFINE_CTOR // The status module includes gfTask after its observers for RTTI order.
 #include <gf/gf_task.h>
+#endif
 #include <so/event/so_event_system.h>
 #include <so/so_null.h>
 #include <types.h>

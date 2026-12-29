@@ -5,7 +5,9 @@
 
 #include <StaticAssert.h>
 #include <types.h>
+#ifndef SO_STATUS_MODULE_IMPL_DEFINE_CTOR // The status module includes gfTask after its observers for RTTI order.
 #include <gf/gf_task.h>
+#endif
 #include <mt/mt_vector.h>
 
 #ifdef YK_YAKUMONO_PARTS

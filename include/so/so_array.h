@@ -175,7 +175,12 @@ public:
         return *this;
     }
 
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    // The status table's accessors belong to a later unit.
+    virtual T& at(s32 index);
+#else
     virtual T& at(s32 index) { return atSub(index); }
+#endif
     virtual const T& at(s32 index) const { return atSub(index); }
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
@@ -216,6 +221,10 @@ public:
     }
 #endif
 
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    // BYTES: emit size with the pending template members, after the status history array destructor.
+    virtual s32 size() const;
+#else
     virtual s32 size() const {
         s32 res = m_size;
         if (!m_elements) {
@@ -226,6 +235,7 @@ public:
         }
         return res;
     }
+#endif
 
     bool isNull() const { return false; }
 
@@ -1012,12 +1022,17 @@ public:
     virtual void unshift(const T& newElement);
     virtual void shift();
     virtual void push(const T& newElement);
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    virtual void clear();
+#endif
     virtual ~soArrayVectorAbstract();
     virtual void pop();
     virtual void insert(s32 index, const T& newElement);
     virtual void erase(s32 index);
     virtual void set(s32 start, const T& elm, s32 count);
+#ifndef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     virtual void clear();
+#endif
     virtual bool isNull() const;
     virtual s32 capacity() const = 0;
 #else

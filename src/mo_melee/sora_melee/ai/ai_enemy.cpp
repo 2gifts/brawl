@@ -1,3 +1,5 @@
+// BYTES: the next array-list unit supplies size and capacity after getArrayIndex.
+#define SO_ARRAY_LIST_EXTERNAL_QUERY_MEMBERS
 #define MT_VEC3F_SUB_COMPACT
 #include <ai/ai_enemy.h>
 #include <ai/ai_mgr.h>

@@ -62,7 +62,7 @@ public:
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#ifdef SO_EVENT_OBSERVER_DEFAULTS_INLINE
+#if defined(SO_EVENT_OBSERVER_DEFAULTS_INLINE) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR)
     // Opt-in per unit (the Enemy): its observer vtable has a null slot for the handler and a weak copy of the default
     // check, so the original header declared the one pure and defined the other inline.
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) = 0;

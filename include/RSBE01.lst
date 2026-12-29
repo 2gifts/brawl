@@ -40412,7 +40412,10 @@ CC008000:WGPIPE
 27,5,8388:__RTTI__15soAnimCmdModule
 27,5,8390:__vt__41soArrayVector<P20soAnimCmdControlUnit,20>
 27,5,8480:__RTTI__41soArrayVector<P20soAnimCmdControlUnit,20>
+27,5,8620:__vt__18soStatusModuleImpl
 27,5,8758:__RTTI__18soStatusModuleImpl
+27,5,8760:__vt__41soEventPresenter<21soStatusEventObserver>
+27,5,8798:__RTTI__41soEventPresenter<21soStatusEventObserver>
 27,5,89A0:__vt__14soStatusModule
 27,5,8A60:__RTTI__14soStatusModule
 27,5,8B48:__vt__18soArrayVector<l,8>

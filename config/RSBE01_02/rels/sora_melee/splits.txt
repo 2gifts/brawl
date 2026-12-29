@@ -420,6 +420,9 @@ mo_melee/sora_melee/so/anim/so_anim_cmd_arg_list.cpp:
 
 mo_melee/sora_melee/so/so_status_module_impl.cpp:
 	.text       start:0x00073930 end:0x000767A0
+	.rodata     start:0x000009D0 end:0x00000A18
+	.data       start:0x000085C0 end:0x00008E48
+	.bss        start:0x00000138 end:0x00000160
 
 mo_melee/sora_melee/so/transition/so_transition_module_impl.cpp:
 	.text       start:0x000767A0 end:0x0007756C

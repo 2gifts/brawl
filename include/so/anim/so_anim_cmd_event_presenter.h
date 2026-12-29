@@ -56,13 +56,17 @@ public:
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#ifdef SO_ANIM_CMD_EVENT_OBSERVER_PURE
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    // The status module uses the long-index callback with both observer slots pure.
+    virtual bool isObserv(char unk1) = 0;
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) = 0;
+#elif defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE)
     virtual bool isObserv(char unk1) = 0;
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) = 0;
 #else
     virtual bool isObserv(char unk1);
 #endif
-#if defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE)
+#if defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR)
 #elif defined(WN_ARTICLE_ANIMCMD_INT) || defined(SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID)
     // The article tables share this callback with Weapon's int-index method.
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
