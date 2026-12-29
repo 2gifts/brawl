@@ -286,7 +286,7 @@ modules:
   hash: 9aeffe387f5cb131a5e6db6bb946a39260714beb
   splits: config/RSBE01_02/rels/st_mariopast/splits.txt
   symbols: config/RSBE01_02/rels/st_mariopast/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__11stMarioPastFv, HomeBtnIcon]
 - object: files/module/st_kart.rel
   hash: 5deafa2600ba5d8cfb462580ee64868b6878d67f
   splits: config/RSBE01_02/rels/st_kart/splits.txt

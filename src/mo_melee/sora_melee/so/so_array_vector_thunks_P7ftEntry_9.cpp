@@ -6,4 +6,5 @@ class ftEntry;
 typedef soArrayVector<ftEntry*, 9> VelaVec;
 
 // MATCH-ONLY: constructing the vector forces the vtable and its adjustor thunks into this unit.
-void vela_use(void* p) { new (p) VelaVec(); }
+__declspec(weak) void thunkUnitEmit(void* p);
+void thunkUnitEmit(void* p) { new (p) VelaVec(); }

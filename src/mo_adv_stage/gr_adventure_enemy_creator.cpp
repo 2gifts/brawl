@@ -1,3 +1,5 @@
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define GR_UNIT_CLASS_FIRST // BYTES: the so/yk classes are included in the original's definition order (below)
 #define GR_ADVENTURE_ENEMY_CREATOR_IMPL // the members and the data record that only this unit describes
 #define ST_TRIGGER_DATA_BYTE_VIEW
 #define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here, so Input's vtable is in this unit's .data
@@ -12,6 +14,35 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED
 #define SO_COLLISION_HIT_DATA_FLAG_WORD // startup fills the flag word of the hit sphere
+
+#include <types.h>
+#include <st/st_trigger.h>
+#include <so/so_null.h>
+#include <so/so_array.h>
+
+// BYTES: the array and so classes in the original's definition order, as in gr_adventure_mine_manager.cpp (their RTTI and
+// vtables are placed in reverse order in .data). The size checks instantiate the array classes.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soDamage;
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Class is wrong size!");
+#include <so/collision/so_collision_hit_part.h>
+static_assert(sizeof(soArray<soDamage>) == 4, "Class is wrong size!");
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+#include <gr/gr_gimmick.h>
 
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_model.h>

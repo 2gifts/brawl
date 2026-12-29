@@ -603,9 +603,12 @@ extern "C" void fn_800129FC(Tree* root) {
     Class_804207E4* n;
     Tree* t;
     Tree* c2;
+    // MATCH-ONLY: the sentinel address has to be a const reference declared with the other
+    // pointers. A plain local swaps it with root; leaving it unnamed schedules it after &b.
+    Class_804207E4** const& endp = &root->head;
     bp = &b;
     n = root->head;
-    while (n != (Class_804207E4*)&root->head) {
+    while (n != (Class_804207E4*)endp) {
         n->update__6gfAreaFv();
         if (n->dirty) {
             t = root;

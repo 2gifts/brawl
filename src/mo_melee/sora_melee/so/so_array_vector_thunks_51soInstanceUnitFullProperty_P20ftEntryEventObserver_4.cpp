@@ -7,4 +7,5 @@ class ftEntryEventObserver;
 typedef soArrayVector<soInstanceUnitFullProperty<ftEntryEventObserver*>, 4> Vec;
 
 // MATCH-ONLY: constructing the vector forces the vtable and its adjustor thunks into this unit.
-void vela_use(void* p) { new (p) Vec(); }
+__declspec(weak) void thunkUnitEmit(void* p);
+void thunkUnitEmit(void* p) { new (p) Vec(); }

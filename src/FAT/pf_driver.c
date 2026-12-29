@@ -671,11 +671,15 @@ s32 pdm_part_get_start_sector(PF2_PDM_PARTITION* p_part) {
     s32 err;
     u16 i;
     u16 j;
+    // MATCH-ONLY: the count and the sector size have to be named locals of the
+    // callee's parameter types, or the disk pointer is allocated over one of them.
+    u32 num_sector = 1;
+    u16 bps = 0x200;
 
     partition_id = p_part->partition_id;
     p_part->start_sector = 0;
     p_part->end_sector = p_part->p_disk->media_attribute.total_sectors;
-    err = pdm_disk_physical_read(p_part->p_disk, buf, 0, 1, 0x200, &num_success);
+    err = pdm_disk_physical_read(p_part->p_disk, buf, 0, num_sector, bps, &num_success);
     if (err != 0) {
         return err;
     }
