@@ -881,6 +881,13 @@ void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_Tra
     }
 }
 
+// HYPOTHESIS: name; the extra inline level gives the native register order of the edge subtraction.
+static inline f32 traceSegmentWidth(tag_TraceBuf* seg) {
+    return seg->b.distance(&seg->a);
+}
+
+// BYTES: without propagation the wrapped segment index keeps its own register.
+#pragma opt_propagation off
 void ecTrace::draw_tube(f32* angles, const Vec3f* rotations, s32 side, const Vec3f* positions, s32 index, s32 count,
                         f32 frame, f32 len) {
     s32 i = 0;
@@ -899,7 +906,7 @@ void ecTrace::draw_tube(f32* angles, const Vec3f* rotations, s32 side, const Vec
     tag_TraceBuf local;
     tag_TraceBuf* seg = &unk0[index];
     for (; index >= 0 && i < count; index--, i++, angles++) {
-        f32 segLen = seg->b.distance(&seg->a);
+        f32 segLen = traceSegmentWidth(seg);
         local.a = edge0 * segLen;
         local.b = edge1 * segLen;
         s32 div = traceTubeDivisions(*angles);
@@ -909,9 +916,10 @@ void ecTrace::draw_tube(f32* angles, const Vec3f* rotations, s32 side, const Vec
         positions += div;
     }
     if (index < 0) {
-        seg = unk0 + unk8 - 1;
+        s32 num = unk8;
+        seg = &unk0[num - 1];
         for (; i < count; i++, angles++) {
-            f32 segLen = seg->b.distance(&seg->a);
+            f32 segLen = traceSegmentWidth(seg);
             local.a = edge0 * segLen;
             local.b = edge1 * segLen;
             s32 div = traceTubeDivisions(*angles);
@@ -922,12 +930,14 @@ void ecTrace::draw_tube(f32* angles, const Vec3f* rotations, s32 side, const Vec
         }
     }
     {
-        f32 segLen = seg->b.distance(&seg->a);
+        f32 segLen = traceSegmentWidth(seg);
         local.a = edge0 * segLen;
         local.b = edge1 * segLen;
         make_vtx_tube(positions, &local.a, 0, &seg->a, rotations, (f32)i + frame, texV0, texV1, len);
     }
 }
+
+#pragma opt_propagation reset
 
 void ecTrace::end(u32 p1, u32 p2) {
     endInline(p1, p2);

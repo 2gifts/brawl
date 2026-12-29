@@ -224,8 +224,7 @@ static inline void setEyeType(RFLiCharInfo* dst, const RFLiCharInfo* src, int ty
 }
 
 static inline void turnEye(RFLiCharInfo* dst, int amount) {
-    int rotate = dst->eye.rotate;
-    rotate += amount;
+    int rotate = dst->eye.rotate + amount;
 
     if (rotate < 0) {
         dst->eye.rotate = 0;
@@ -237,8 +236,7 @@ static inline void turnEye(RFLiCharInfo* dst, int amount) {
 }
 
 static inline void turnEyebrow(RFLiCharInfo* dst, int amount) {
-    int rotate = dst->eyebrow.rotate;
-    rotate += amount;
+    int rotate = dst->eyebrow.rotate + amount;
 
     if (rotate < 0) {
         dst->eyebrow.rotate = 0;
@@ -247,6 +245,13 @@ static inline void turnEyebrow(RFLiCharInfo* dst, int amount) {
     } else {
         dst->eyebrow.rotate = rotate;
     }
+}
+
+// Starts the data of one expression from the character's own. HYPOTHESIS: name.
+static inline RFLiCharInfo* copyInfo(RFLiCharInfo* infos, RFLExpression exp, const RFLiCharInfo* src) {
+    RFLiCharInfo* dst = &infos[exp];
+    *dst = *src;
+    return dst;
 }
 
 // Draws the face parts of every requested expression and copies them to the mask textures.
@@ -329,43 +334,37 @@ void RFLiMakeTexture(const RFLiCharInfo* info, u8** buffers, u32 resolution) {
     }
     if (buffers[RFLExp_Smile] != NULL) {
         RFLExpression exp = RFLExp_Smile;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         setEyeType(expInfo, info, 48);
     }
     if (buffers[RFLExp_Anger] != NULL) {
         RFLExpression exp = RFLExp_Anger;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         turnEyebrow(expInfo, 2);
         turnEye(expInfo, 2);
         expInfo->mouth.type = 10;
     }
     if (buffers[RFLExp_Sorrow] != NULL) {
         RFLExpression exp = RFLExp_Sorrow;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         turnEyebrow(expInfo, -2);
         turnEye(expInfo, -2);
         expInfo->mouth.type = 12;
     }
     if (buffers[RFLExp_Surprise] != NULL) {
         RFLExpression exp = RFLExp_Surprise;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         expInfo->eyebrow.y -= 2;
         setEyeType(expInfo, info, 49);
     }
     if (buffers[RFLExp_Blink] != NULL) {
         RFLExpression exp = RFLExp_Blink;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         setEyeType(expInfo, info, 26);
     }
     if (buffers[RFLExp_OpenMouth] != NULL) {
         RFLExpression exp = RFLExp_OpenMouth;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         expInfo->mouth.type = 24;
     }
 
