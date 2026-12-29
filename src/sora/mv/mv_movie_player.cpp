@@ -1,5 +1,6 @@
 #define MV_PLAYER_OPENED_T u8
 #define MV_PLAYER_PAUSE_T s8
+#define G3D_OBJ_TYPEOBJ_EQ
 #include <mv/mv_THPPlayer.h>
 #include <mv/mv_THPVideoDecode.h>
 #include <mv/mv_movie_player.h>
@@ -68,12 +69,15 @@ void mvMoviePlayer::resetPause() {
 unsigned char lbl_8049DDB0[0x10] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_8049DDC0[0x10] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_8049DDD0[0x20] __attribute__((aligned(8))) = { 0 };
-// HYPOTHESIS: the two files that read the last frame, then the Y, U and V textures of the frame that is shown.
+// HYPOTHESIS: the two files that read the last frame.
 struct MovieWork {
     DVDFileInfo m_lastFrameFile[2];
-    GXTexObj m_frameTex[3];
 };
 MovieWork lbl_8049DDF0 __attribute__((aligned(8)));
+// HYPOTHESIS: the Y, U and V textures of the frame that is shown.
+GXTexObj lbl_8049DE68;
+GXTexObj lbl_8049DE88;
+GXTexObj lbl_8049DEA8;
 
 extern "C" void MIXUpdateSettings();
 extern void (*lbl_805A0230)();
@@ -585,11 +589,11 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
     for (int i = 0; i < 8; i++) {
         texObj.Invalidate(static_cast<GXTexMapID>(i));
     }
-    *texObj.GetTexObj(GX_TEXMAP0) = lbl_8049DDF0.m_frameTex[0];
+    *texObj.GetTexObj(GX_TEXMAP0) = lbl_8049DE68;
     texObj.Validate(GX_TEXMAP0);
-    *texObj.GetTexObj(GX_TEXMAP1) = lbl_8049DDF0.m_frameTex[1];
+    *texObj.GetTexObj(GX_TEXMAP1) = lbl_8049DE88;
     texObj.Validate(GX_TEXMAP1);
-    *texObj.GetTexObj(GX_TEXMAP2) = lbl_8049DDF0.m_frameTex[2];
+    *texObj.GetTexObj(GX_TEXMAP2) = lbl_8049DEA8;
     texObj.Validate(GX_TEXMAP2);
 
     genMode.GXSetNumTevStages(4);
@@ -669,31 +673,38 @@ void AttachTevToMat(nw4r::g3d::ScnMdl* model, u32 matId) {
 }
 
 // Shows the frame on the material of the model: the first call builds the textures, the later ones swap their data.
+// HYPOTHESIS: stands in for ScnMdl::GetTypeObjStatic, which the shared header lacks.
+static inline nw4r::g3d::G3dObj::TypeObj mvGetScnMdlTypeObj() {
+    return nw4r::g3d::G3dObj::TypeObj(TYPE_NAME__Q34nw4r3g3d6ScnMdl);
+}
+
 void SetCurrentFrameTexture(nw4r::g3d::ScnMdl* model, u32 matId, void* yBuffer, void* uBuffer, void* vBuffer, int width,
                             int height) {
     if (lbl_805A0258 == 0) {
-        GXInitTexObj(&lbl_8049DDF0.m_frameTex[0], yBuffer, width, height, GX_TF_I8, GX_CLAMP, GX_CLAMP, 0);
-        GXInitTexObjLOD(&lbl_8049DDF0.m_frameTex[0], GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
-        GXInitTexObj(&lbl_8049DDF0.m_frameTex[1], uBuffer, width >> 1, height >> 1, GX_TF_I8, GX_CLAMP, GX_CLAMP, 0);
-        GXInitTexObjLOD(&lbl_8049DDF0.m_frameTex[1], GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
-        GXInitTexObj(&lbl_8049DDF0.m_frameTex[2], vBuffer, width >> 1, height >> 1, GX_TF_I8, GX_CLAMP, GX_CLAMP, 0);
-        GXInitTexObjLOD(&lbl_8049DDF0.m_frameTex[2], GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
+        GXInitTexObj(&lbl_8049DE68, yBuffer, width, height, GX_TF_I8, GX_CLAMP, GX_CLAMP, 0);
+        GXInitTexObjLOD(&lbl_8049DE68, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
+        GXInitTexObj(&lbl_8049DE88, uBuffer, width >> 1, height >> 1, GX_TF_I8, GX_CLAMP, GX_CLAMP, 0);
+        GXInitTexObjLOD(&lbl_8049DE88, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
+        GXInitTexObj(&lbl_8049DEA8, vBuffer, width >> 1, height >> 1, GX_TF_I8, GX_CLAMP, GX_CLAMP, 0);
+        GXInitTexObjLOD(&lbl_8049DEA8, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
         AttachTevToMat(model, matId);
         lbl_805A0258 = 1;
     } else {
         nw4r::g3d::ResTexObj texObj(NULL);
-        if (static_cast<mvG3dTypeView*>(static_cast<nw4r::g3d::G3dObj*>(model))->GetTypeObj() == TYPE_NAME__Q34nw4r3g3d6ScnMdl) {
+        if (nw4r::g3d::G3dObj::TypeObj(const_cast<int*>(
+                static_cast<mvG3dTypeView*>(static_cast<nw4r::g3d::G3dObj*>(model))->GetTypeObj())) ==
+            mvGetScnMdlTypeObj()) {
             nw4r::g3d::ScnMdl::CopiedMatAccess access(model, matId);
             texObj = access.GetResTexObjEx();
         } else {
             texObj = nw4r::g3d::ResTexObj(&model->GetResMdl().GetResMat(matId).ref().m_resTexObjData);
         }
-        GXInitTexObjData(&lbl_8049DDF0.m_frameTex[0], yBuffer);
-        GXInitTexObjData(&lbl_8049DDF0.m_frameTex[1], uBuffer);
-        GXInitTexObjData(&lbl_8049DDF0.m_frameTex[2], vBuffer);
-        *texObj.GetTexObj(GX_TEXMAP0) = lbl_8049DDF0.m_frameTex[0];
-        *texObj.GetTexObj(GX_TEXMAP1) = lbl_8049DDF0.m_frameTex[1];
-        *texObj.GetTexObj(GX_TEXMAP2) = lbl_8049DDF0.m_frameTex[2];
+        GXInitTexObjData(&lbl_8049DE68, yBuffer);
+        GXInitTexObjData(&lbl_8049DE88, uBuffer);
+        GXInitTexObjData(&lbl_8049DEA8, vBuffer);
+        *texObj.GetTexObj(GX_TEXMAP0) = lbl_8049DE68;
+        *texObj.GetTexObj(GX_TEXMAP1) = lbl_8049DE88;
+        *texObj.GetTexObj(GX_TEXMAP2) = lbl_8049DEA8;
     }
 }
 
