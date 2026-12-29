@@ -36,6 +36,15 @@ static inline bool piratesIsNearZero(float value) {
     return result;
 }
 
+grPiratesCannon* grPiratesCannon::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesCannon* ground = new (Heaps::StageInstance) grPiratesCannon(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesCannon::grPiratesCannon(const char* taskName) : grPirates(taskName) {
     m_id = 0;
     m_mtxWork = NULL;
@@ -63,15 +72,6 @@ grPiratesCannon::grPiratesCannon(const char* taskName) : grPirates(taskName) {
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 8;
-}
-
-grPiratesCannon* grPiratesCannon::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesCannon* ground = new (Heaps::StageInstance) grPiratesCannon(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesCannon::~grPiratesCannon() { }
