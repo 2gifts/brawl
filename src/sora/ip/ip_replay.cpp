@@ -113,7 +113,7 @@ bool ipKeyRecorder::startRec(u32 chunk) {
     if (chunk == 0) m_overflow = false;
     m_hasRecording = true;
     u32 offset = sizeof(ipReplayHeader) + header->stageSize + header->advSize;
-    for (u8 i = 0; i < (u8)chunk; ++i) offset += header->chunks[i].size;
+    for (u8 i = 0, num = chunk; i < num; ++i) offset += header->chunks[i].size;
     header->chunks[chunk].offset = offset;
     header->chunks[chunk].size = 0;
     header->chunks[chunk].frames = 0;

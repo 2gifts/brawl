@@ -260,6 +260,8 @@ void hkDefaultError::sectionBegin(const char* name) {
 
 // TODO: clean up (94.96: register numbering; inline only to emit the literals as the weak @STRING@ objects the
 // original has, which suggests the original body sits in a header).
+#pragma push
+#pragma optimization_level 3
 inline int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
     if (id == -1 && m_sections.m_size != 0) {
         id = m_sections[m_sections.m_size - 1];
@@ -268,7 +270,7 @@ inline int hkDefaultError::message(int level, int id, const char* description, c
         return 0;
     }
     const char* levelName = "";
-    bool printTrace = false;
+    hkBool printTrace(false);
     switch (level) {
     case 0:
         levelName = "Report";
@@ -307,6 +309,7 @@ inline int hkDefaultError::message(int level, int id, const char* description, c
     return level == 2 || level == 3;
 }
 
+#pragma pop
 hkBool hkDefaultError::isEnabled(int id) {
     return hkBool(m_disabled.getWithDefault(id, 0) == 0);
 }

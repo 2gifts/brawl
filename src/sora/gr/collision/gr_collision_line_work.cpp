@@ -69,10 +69,9 @@ static inline bool segmentsDiffer(const clSegment2D& a, const clSegment2D& b) {
 // Adds the line works of the collision's lines that the query box meets: the line must be allowed by the category mask,
 // not carry an excluded attribute, be at least a minimum long and the box must touch the area it swept this frame.
 bool grCollCollection::addSegment(grCollision* collision) {
-    u32 jointLineId = 0;
     u32 jointLen = collision->m_jointLen;
     u16 categoryBits = m_unk12 << 4;
-    for (u32 i = 0; i < jointLen; i++, jointLineId += 0x10000) {
+    for (u32 i = 0; i < jointLen; i++) {
         grCollisionJoint* joint = getJoint__11grCollisionFUl(collision, i);
         if (joint->m_0x54_6 && joint->m_0x54_4) {
             u32 lineStart = joint->m_lineStart;
@@ -84,7 +83,7 @@ bool grCollCollection::addSegment(grCollision* collision) {
                     if ((attr & m_unk10) == 0 && (line->m_unkE & categoryBits) != 0) {
                         grCollSegmentEx segment;
                         grCollSegmentEx trace;
-                        collision->getSegmentTrace1(&segment, &trace.m_segment, line, jointLineId | index);
+                        collision->getSegmentTrace1(&segment, &trace.m_segment, line, (i << 16) | index);
                         if (segLength(segment.m_segment) < 0.01f) {
                             continue;
                         }

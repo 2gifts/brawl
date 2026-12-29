@@ -33,6 +33,22 @@ void cmMenuPadController::init() {
     camera->unkD0 = unk24;
 }
 
+static inline float menuPadTilt(int x) {
+    x = x > -77 ? x : -77;
+    x = x < 77 ? x : 77;
+    int absX = x < 0 ? -x : x;
+    float tilt;
+    if (absX > 30) {
+        if (x < 0) {
+            tilt = -((float)(absX - 30) / 47.0f);
+        } else {
+            tilt = (float)(absX - 30) / 47.0f;
+        }
+    } else {
+        tilt = 0.0f;
+    }
+    return tilt;
+}
 // TODO(wave10): the original stores the int-to-float high words of both tilt conversions at the top of the function.
 void cmMenuPadController::update(float) {
     gfCamera* camera = &m_cameraManager->m_cameras[0];
@@ -66,33 +82,11 @@ void cmMenuPadController::update(float) {
             }
         }
     }
-    int x = (s8)maxX + (s8)minX;
-    x = x > -77 ? x : -77;
-    x = x < 77 ? x : 77;
-    int absX = x < 0 ? -x : x;
-    float tiltX;
-    if (absX > 30) {
-        tiltX = (float)(absX - 30) / 47.0f;
-        if (x < 0) {
-            tiltX = -tiltX;
-        }
-    } else {
-        tiltX = 0.0f;
-    }
-    int y = (s8)maxY + (s8)minY;
-    y = y > -77 ? y : -77;
-    y = y < 77 ? y : 77;
-    int absY = y < 0 ? -y : y;
-    float tiltY;
-    if (absY > 30) {
-        tiltY = (float)(absY - 30) / 47.0f;
-        if (y < 0) {
-            tiltY = -tiltY;
-        }
-    } else {
-        tiltY = 0.0f;
-    }
-    *camera->m_rot.xy() = Vec2f(-(15.0f * tiltY) * 0.017453292f, (15.0f * tiltX) * 0.017453292f);
+    float tiltX = menuPadTilt((s8)maxX + (s8)minX);
+    float tiltY = menuPadTilt((s8)maxY + (s8)minY);
+    float ry = (15.0f * tiltX) * 0.017453292f;
+    float rx = -(15.0f * tiltY) * 0.017453292f;
+    *camera->m_rot.xy() = Vec2f(rx, ry);
     camera->m_transformFlag.m_mask = 0xe1;
     camera->m_fovScale = 1.0f;
     camera->calc();

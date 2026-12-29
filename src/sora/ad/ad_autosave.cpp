@@ -14,6 +14,11 @@ adAutoSave::~adAutoSave() {
 // HYPOTHESIS: the adventure play time: counts the time since the two stamps in whole frames (60 per second), clamps the tick
 // counters, and mirrors the frame counts into the save record.
 // TODO(wave10): 82%, the original keeps the 64-bit tick values in r28-r31 and updates them in place.
+static inline void adSplitTicks(gmAdvData* data, s64 t) {
+    data->m_totalTicksLo = (u32)t;
+    data->m_totalTicksHi = t >> 32;
+}
+
 void adAutoSave::init() {
     unk40 = 0;
     unk44 = 0;
@@ -22,12 +27,14 @@ void adAutoSave::init() {
         s64 playTicks = ((s64)adv->m_playTicksHi << 32) | adv->m_playTicksLo;
         s64 totalTicks = ((s64)adv->m_totalTicksHi << 32) | adv->m_totalTicksLo;
         s64 now = OSGetTime();
-        GameGlobal* game = g_GameGlobal;
-        gmAdvData* advData = game->m_advData;
         u32 ticksPerSecond = OS_TIME_SPEED;
         u32 frameTicks = ticksPerSecond / 60;
-        s64 playElapsed = now - (((s64)advData->m_playStampHi << 32) | advData->m_playStampLo);
-        s64 totalElapsed = now - (((s64)advData->m_totalStampHi << 32) | advData->m_totalStampLo);
+        GameGlobal* game = g_GameGlobal;
+        gmAdvData* advData = game->m_advData;
+        s64 playElapsed = (((s64)advData->m_playStampHi << 32) | advData->m_playStampLo);
+        s64 totalElapsed = (((s64)advData->m_totalStampHi << 32) | advData->m_totalStampLo);
+        playElapsed = now - playElapsed;
+        totalElapsed = now - totalElapsed;
         playElapsed -= playElapsed % frameTicks;
         totalElapsed -= totalElapsed % frameTicks;
         if (!advData->m_flags.m_unk3) {
@@ -45,8 +52,7 @@ void adAutoSave::init() {
         }
         advData->m_playTicksLo = (u32)playTicks;
         advData->m_playTicksHi = playTicks >> 32;
-        game->m_advData->m_totalTicksLo = (u32)totalTicks;
-        game->m_advData->m_totalTicksHi = totalTicks >> 32;
+        adSplitTicks(game->m_advData, totalTicks);
         game->m_advData->m_playFrames += playElapsed / frameTicks;
         g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
         if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
