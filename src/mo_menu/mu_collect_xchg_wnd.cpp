@@ -57,25 +57,18 @@ void initMsg__20muCollectXchgWndTaskFv(muCollectXchgWndTask* self, void* msgData
 
 }
 
-muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile* objResFile, void* wndMsgData, void* msgData,
-                                                   nw4r::g3d::ResFile* resFile, void* scnRoot, int priority) {
-    muCollectXchgWndTask* task = new (Heaps::MenuInstance) muCollectXchgWndTask();
-    task->m_scnGroup = static_cast<nw4r::g3d::ScnGroup*>(scnRoot);
-    task->m_resFile = resFile;
-    task->m_priority = priority;
-    task->m_unk75C = io;
-    task->m_msgData = msgData;
-    createObjResFile__20muCollectXchgWndTaskFv(task, lbl_6_rodata_5E0, 4, objResFile, priority, Heaps::MenuResource);
-    MEMAllocator* allocator;
+static inline void initWindow(muCollectXchgWndTask* task, void* wndMsgData, MEMAllocator* allocator,
+                              const muCollectXchgWndExpand* expand) {
+    nw4r::g3d::ScnMdlExpand* wnd;
+    nw4r::g3d::ScnMdlExpand* list;
     int i;
-    const muCollectXchgWndExpand* expand = lbl_6_rodata_600;
-    allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
     for (i = 0; i < 2; i++, expand++) {
+        int j;
         int num = expand->m_last - expand->m_first;
         if (num <= 0) {
             num = 1;
         }
-        for (int j = 0; j < num; j++) {
+        for (j = 0; j < num; j++) {
             task->m_expands[expand->m_first + j] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, expand->m_maxChildren,
                                                                                      task->m_objs[expand->m_objectNo + j]->m_sceneModel);
         }
@@ -84,8 +77,8 @@ muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile*
     task->m_exchange = new (Heaps::MenuInstance) nteExchange(Heaps::MenuResource);
     task->m_exchange->setErrorHandler(&task->m_errorHandler);
     fn_800B96E8(&task->m_controller, 0xF0);
-    nw4r::g3d::ScnMdlExpand* list = task->m_expands[1];
-    nw4r::g3d::ScnMdlExpand* wnd = task->m_expands[0];
+    list = task->m_expands[1];
+    wnd = task->m_expands[0];
     wnd->PushBack(list, "pos00");
     for (i = 0; i < 7; i++) {
         char name[8];
@@ -95,9 +88,25 @@ muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile*
     wnd->PushBack(task->m_objs[9]->m_sceneModel, "pos00");
     task->m_objs[9]->changeAnimN(1, 3, false, false);
     task->m_objs[9]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+}
+
+// BYTES: both loops in the inlined window setup use the same counter register.
+#pragma push
+#pragma opt_lifetimes off
+muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile* objResFile, void* wndMsgData, void* msgData,
+                                                   nw4r::g3d::ResFile* resFile, void* scnRoot, int priority) {
+    muCollectXchgWndTask* task = new (Heaps::MenuInstance) muCollectXchgWndTask();
+    task->m_scnGroup = static_cast<nw4r::g3d::ScnGroup*>(scnRoot);
+    task->m_resFile = resFile;
+    task->m_priority = priority;
+    task->m_unk75C = io;
+    task->m_msgData = msgData;
+    createObjResFile__20muCollectXchgWndTaskFv(task, lbl_6_rodata_5E0, 4, objResFile, priority, Heaps::MenuResource);
+    initWindow(task, wndMsgData, gfHeapManager::getMEMAllocator(Heaps::MenuResource), lbl_6_rodata_600);
     task->m_stepResult = 0;
     return task;
 }
+#pragma pop
 
 muCollectXchgWndTask::muCollectXchgWndTask()
     : gfTask("MuCollectXchgWnd", Category_Menu, 0xF, 8, true), m_scnGroup(NULL), m_msg(NULL), m_msgData(NULL), m_stepResult(3),
@@ -1119,3 +1128,9 @@ void muCollectXchgWndCB::notify_Error(int kind, int unk, int code) {
     m_kind = kind;
     m_code = code;
 }
+
+// HYPOTHESIS: unused constants left over from window setup, like the ones in mu_collect_cntrb_wnd.
+// BYTES: the final block of .rodata survives the link even though the module has no references to it.
+#pragma force_active on
+extern const u32 lbl_6_rodata_6C8[7] = {0x80, 5, 0xFF, 0x14, 0x00630063, 4, 2};
+#pragma force_active reset

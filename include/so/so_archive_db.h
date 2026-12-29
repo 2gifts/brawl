@@ -18,9 +18,9 @@ public:
     // The task that drives every created archive manager (created with the first manager).
     class Processer : public gfTask {
     public:
-        Processer() : gfTask("soArchiveProcesser", Category_None, 0, 0, true) { }
+        explicit Processer(const char* name) : gfTask(name, Category_None, 0, 0, true) { }
         virtual void processBegin();
-        virtual ~Processer() { }
+        virtual ~Processer();
     };
 };
 
@@ -39,8 +39,9 @@ public:
     void resolve(u32 emCommonArcId);
     // HYPOTHESIS: a nonzero argument cancels the load instead of unloading it.
     void unload(int cancel);
+    bool isComp() const;
     bool isExistEffect();
-    nw4r::g3d::ResFileData* getResFile(ARCNodeType type, u32 p2, u32 p3, u32 p4);
+    nw4r::g3d::ResFileData* getResFile(ARCNodeType type, u32 p2, u32 p3, u32 p4) const;
     void* getData(ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) const;
     void* getData(const char* nodeName);
 };

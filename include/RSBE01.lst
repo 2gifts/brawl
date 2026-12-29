@@ -19410,7 +19410,9 @@ CC008000:WGPIPE
 27,1,6FF08:add__13soArchiveItemFPviQ25Heaps8HeapType
 27,1,6FF4C:resolve__13soArchiveItemFUl
 27,1,6FF80:unload__13soArchiveItemFi
+27,1,70004:isComp__13soArchiveItemCFv
 27,1,70050:isExistEffect__13soArchiveItemFv
+27,1,70070:getResFile__13soArchiveItemCF11ARCNodeTypeUlUlUl
 27,1,700D0:getData__13soArchiveItemCF11ARCNodeTypeiPiil
 27,1,7013C:getData__13soArchiveItemFPCc
 27,1,7016C:__dt__Q211soArchiveDb9ProcesserFv

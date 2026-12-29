@@ -3821,7 +3821,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soKineticEnergy.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_ftEntryEventObserver.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_ftOutsideEventObserver.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_archive_db.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_archive_db.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_full_property_soAnimCmdControlUnit_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_template_weak_D8834.cpp"),
@@ -6974,7 +6974,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_menu/mu_collection_viewer.cpp"),
-            Object(NonMatching, "mo_menu/mu_collect_xchg_wnd.cpp"),
+            Object(Matching, "mo_menu/mu_collect_xchg_wnd.cpp"),
             Object(Matching, "mo_menu/mu_collect_cntrb_wnd.cpp"),
         ],
     },
