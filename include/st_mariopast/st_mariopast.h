@@ -99,8 +99,8 @@ public:
     virtual void update(float deltaFrame);
     virtual void createObjBg(int index);
     virtual void createObjBgLocator(int index);
-    virtual void createObjBlockPos(int unused);  // HYPOTHESIS: the argument (3) is unused
-    virtual void createObjLift(int unused);       // HYPOTHESIS: the argument (2) is unused
+    virtual void createObjBlockPos(int unused);  // HYPOTHESIS: the argument (2) is unused
+    virtual void createObjLift(int unused);       // HYPOTHESIS: the argument (3) is unused
     virtual void updateLimit(float deltaFrame);
     virtual void updateLift(float deltaFrame);
     virtual void updateLift1(float deltaFrame, u8 index);
@@ -108,7 +108,7 @@ public:
     virtual int getScrollDir(Vec3f* dir);
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
     virtual void getBamperVector(Vec3f* vec);
-    virtual bool isBamperVector();
+    virtual bool isBamperVector() { return true; }
     virtual GXColor getFinalTechniqColor();
 
     void initCollDatafromCollWorkBlock(grCollData* data, stCollisionWork* work, Ground* ground, u32 count, stMarioPastBlockDt* blocks);

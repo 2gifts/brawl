@@ -7240,7 +7240,7 @@ config.libs = [
             Object(Matching, "mo_minigame/sora_minigame/cs_figure.cpp"),
             Object(NonMatching, "mo_minigame/sora_minigame/coinshooter.cpp"),
             Object(NonMatching, "mo_minigame/sora_minigame/cs_sample_module.cpp"),
-            Object(NonMatching, "mo_minigame/sora_minigame/cs_coin.cpp"),
+            Object(Matching, "mo_minigame/sora_minigame/cs_coin.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_motion_path.cpp"),
         ],
     },
@@ -7810,7 +7810,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_mariopast/st_mariopast.cpp"),
+            Object(Matching, "mo_stage/st_mariopast/st_mariopast.cpp"),
             Object(Matching, "mo_stage/st_mariopast/gr_mariopast.cpp"),
             Object(Matching, "mo_stage/st_mariopast/gr_mariopast_bg.cpp"),
             Object(NonMatching, "mo_stage/st_mariopast/gr_mariopast_blockpos.cpp"),
