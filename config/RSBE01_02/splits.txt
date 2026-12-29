@@ -3599,6 +3599,9 @@ havok/hkBvTreeStreamAgent.cpp:
 	extab       start:0x80006DF4 end:0x80006F1C
 	extabindex  start:0x8000A00C end:0x8000A0E4
 	.text       start:0x802A99B0 end:0x802AA9B8
+	.rodata     start:0x8040FBE8 end:0x8040FC20
+	.data       start:0x804868E8 end:0x80486960
+	.sdata2     start:0x805A3F00 end:0x805A3F08
 
 havok/hkCapsuleCapsuleAgent.cpp:
 	extab       start:0x80006F1C end:0x80006F5C
@@ -4324,6 +4327,11 @@ havok/hkSimulationIsland.cpp:
 havok/hkWorld.cpp:
 	.text       start:0x802EA88C end:0x802F004C
 	.ctors      start:0x80406738 end:0x8040673C
+	.rodata     start:0x80413438 end:0x80413748
+	.data       start:0x80488320 end:0x80488390
+	.sdata      start:0x8059EFF8 end:0x8059F000
+	.sbss       start:0x805A0F20 end:0x805A0F28
+	.sdata2     start:0x805A4430 end:0x805A4488
 
 havok/hkWorldCinfo.cpp:
 	.text       start:0x802F004C end:0x802F03A8
