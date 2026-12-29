@@ -3458,6 +3458,7 @@ havok/hkMatrix3.cpp:
 
 havok/hkMatrix4.cpp:
 	.text       start:0x80283ACC end:0x80283EB4
+	.sdata2     start:0x805A3D18 end:0x805A3D20
 
 havok/hkMatrix6.cpp:
 	.text       start:0x80283EB4 end:0x80284DB0

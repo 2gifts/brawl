@@ -3,7 +3,8 @@
 namespace nw4r {
 namespace ef {
 
-static u8 billboard_tex0_u8[] = {0x00, 0x01, 0x00, 0x00,
+// BYTES: the texture coordinate array starts at a 32-byte boundary in .sdata.
+static u8 billboard_tex0_u8[] __attribute__((aligned(32))) = {0x00, 0x01, 0x00, 0x00,
                                  0x01, 0x00, 0x01, 0x01};
 
 DrawBillboardStrategy::DrawBillboardStrategy() {}

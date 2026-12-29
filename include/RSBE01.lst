@@ -40231,6 +40231,7 @@ CC008000:WGPIPE
 27,5,2708:__vt__21soPostureModuleSimple
 27,5,28A0:__vt__18soGroundModuleImpl
 27,5,2BA0:__RTTI__18soGroundModuleImpl
+27,5,2BC8:__RTTI__25grCollStatusEventReceiver
 27,5,2BD0:__vt__14soGroundModule
 27,5,2E60:__RTTI__14soGroundModule
 27,5,2E68:__vt__17soGroundShapeImpl
@@ -41782,6 +41783,7 @@ CC008000:WGPIPE
 27,5,2D7E0:__RTTI__22ftControllerModuleImpl
 27,5,2D880:__vt__20ftDamageEffectorImpl
 27,5,2D8F0:__RTTI__20ftDamageEffectorImpl
+27,5,2D950:__vt__22ftDamageTransactorImpl
 27,5,2DA18:__RTTI__22ftDamageTransactorImpl
 27,5,2DA78:__vt__29ftGeneralTermDisideModuleImpl
 27,5,2DAD0:__RTTI__29ftGeneralTermDisideModuleImpl

@@ -316,6 +316,15 @@ public:
     virtual void setAttack() { }
     virtual void toItem() { }
     virtual void toGround() { }
+#ifdef GR_FAMICOM_ENEMY_REQUESTS_OUT_OF_LINE
+    virtual void requestAngry();
+    virtual void requestDown();
+    virtual void requestMove();
+    virtual void requestReMove();
+    virtual void requestReMoveAttack();
+    virtual void requestTurn();
+    virtual void requestItem();
+#else
     virtual void requestAngry() { }
     virtual void requestDown() { }
     virtual void requestMove() { }
@@ -323,6 +332,7 @@ public:
     virtual void requestReMoveAttack() { }
     virtual void requestTurn() { }
     virtual void requestItem() { }
+#endif
     virtual void requestBlowOff();
     virtual void requestFall();
     virtual void setEnemyDataWork(stFamicomEnemyData* enemyData) { m_enemyData = enemyData; }

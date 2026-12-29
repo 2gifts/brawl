@@ -1,3 +1,11 @@
+// BYTES: emit the absolute attack destructor after setHit and the request methods after onInflict.
+#define SO_COLLISION_ATTACK_ABSOLUTE_DTOR_OUT_OF_LINE
+#define GR_FAMICOM_ENEMY_REQUESTS_OUT_OF_LINE
+// BYTES: the null attack array precedes the vector methods in the weak definitions.
+#define SO_ARRAY_VECTOR_CTORS_FIRST
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_NULL_IN_CLASS
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS
 #define MT_VEC3F_MUL_INLINE // BYTES: updateCallBack scales m_scale with the paired-single operator*
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
@@ -6,6 +14,15 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 
+#include <types.h>
+#include <so/so_array.h>
+
+// BYTES: instantiate the attack arrays in the order of the original RTTI.
+class soCollisionAttackPart;
+struct soCollisionAttackAbsolute;
+static_assert(sizeof(soArray<soCollisionAttackPart>) == 4, "soArray<soCollisionAttackPart> interface size");
+static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "soArrayNull<soCollisionAttackAbsolute> interface size");
+#include <so/collision/so_collision_attack_part.h>
 #include <ai/ai_mgr.h>
 #include <gf/gf_model.h>
 #include <gm/gm_global.h>
@@ -19,9 +36,7 @@
 #include <so/so_external_value_accesser.h>
 #include <snd/snd_system.h>
 #include <st/st_utility.h>
-#include <types.h>
 #include <yk/yk_normal.h>
-
 #include <st_famicom/gr_famicom.h>
 
 // HYPOTHESIS: BaseItem members of sora_melee that have no names yet
@@ -63,16 +78,6 @@ static inline float famicomClamp(float value, float lo, float hi) {
     value = nw4r::math::FSelect(value - lo, value, lo);
     return nw4r::math::FSelect(value - hi, hi, value);
 }
-
-// HYPOTHESIS: two static objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in this
-// file, they only make the static initializer of the file).
-struct grFamicomEnemyMarker {
-    int m_a;
-    int m_b;
-    grFamicomEnemyMarker(int a, int b) : m_a(a), m_b(b) { }
-};
-static grFamicomEnemyMarker sMarkerA(0xFF, 0);
-static grFamicomEnemyMarker sMarkerB(0xFF, 1);
 
 grFamicomEnemy::grFamicomEnemy(const char* taskName) : grFamicom(taskName), m_snd() {
     m_motion = 0;
@@ -775,6 +780,8 @@ void grFamicomEnemy::setHit() {
     setYakumono(yakumono);
 }
 
+soCollisionAttackAbsolute::~soCollisionAttackAbsolute() { }
+
 // A fighter hit the enemy from the side it is looking at or from behind: the side the hit came from is remembered, and a
 // walking enemy turns around (the rest of the states do nothing).
 // MATCH-ONLY: __restrict, the original loads the side before it saves the registers.
@@ -813,6 +820,14 @@ void grFamicomEnemy::onInflict(const soCollisionLog* collisionLog, u32 unk2, flo
     }
     requestTurn();
 }
+
+void grFamicomEnemy::requestAngry() { }
+void grFamicomEnemy::requestDown() { }
+void grFamicomEnemy::requestMove() { }
+void grFamicomEnemy::requestReMove() { }
+void grFamicomEnemy::requestReMoveAttack() { }
+void grFamicomEnemy::requestTurn() { }
+void grFamicomEnemy::requestItem() { }
 
 void grFamicomEnemy::requestBlowOff() {
     if (getStageData() != NULL) {
@@ -1007,165 +1022,15 @@ bool grFamicomEnemy::isTurn() {
     return false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_C6C4 {
-extern "C" const float lbl_68_rodata_D0;
-
-struct Entry {
-    unsigned char padding[0x1c];
-    float value;
-    unsigned char tail[8];
+// HYPOTHESIS: two markers initialized here and unused by the enemy methods.
+// BYTES: their storage follows the destructor registration from setHit.
+struct grFamicomEnemyMarker {
+    int m_a;
+    int m_b;
+    grFamicomEnemyMarker(int a, int b) : m_a(a), m_b(b) { }
 };
+static grFamicomEnemyMarker sMarkerA(0xFF, 0);
+static grFamicomEnemyMarker sMarkerB(0xFF, 1);
 
-struct Base {
-    unsigned char padding[0x3c];
-};
-
-struct Object : Base {
-    virtual void method0();
-    virtual void method1();
-    virtual void method2();
-    virtual void method3();
-    virtual void method4();
-    virtual void method5();
-    virtual void method6();
-    virtual void method7();
-    virtual void method8();
-    virtual void method9();
-    virtual void method10();
-    virtual void method11();
-    virtual void method12();
-    virtual void method13();
-    virtual void method14();
-    virtual void method15();
-    virtual void method16();
-    virtual void method17();
-    virtual void method18();
-    virtual void method19();
-    virtual void method20();
-    virtual void method21();
-    virtual void method22();
-    virtual void method23();
-    virtual void method24();
-    virtual void method25();
-    virtual void method26();
-    virtual void method27();
-    virtual void method28();
-    virtual void method29();
-    virtual void method30();
-    virtual void method31();
-    virtual void method32();
-    virtual void method33();
-    virtual void method34();
-    virtual void method35();
-    virtual void method36();
-    virtual void method37();
-    virtual void method38();
-    virtual void method39();
-    virtual void method40();
-    virtual void method41();
-    virtual void method42();
-    virtual void method43();
-    virtual void method44();
-    virtual void method45();
-    virtual void method46();
-    virtual void method47();
-    virtual void method48();
-    virtual void method49();
-    virtual void method50();
-    virtual void method51();
-    virtual void method52();
-    virtual void method53();
-    virtual void method54();
-    virtual void method55();
-    virtual void method56();
-    virtual void method57();
-    virtual void method58();
-    virtual void method59();
-    virtual void method60();
-    virtual void method61();
-    virtual void method62();
-    virtual void method63();
-    virtual void method64();
-    virtual void method65();
-    virtual void method66();
-    virtual void method67();
-    virtual void method68();
-    virtual void method69();
-    virtual void method70();
-    virtual void method71();
-    virtual void method72();
-    virtual void method73();
-    virtual void method74();
-    virtual void method75();
-    virtual void method76();
-    virtual void method77();
-    virtual void method78();
-    virtual void method79();
-    virtual void method80();
-    virtual void method81();
-    virtual void method82();
-    virtual void method83();
-    virtual void method84();
-    virtual void method85();
-    virtual void method86();
-    virtual void method87();
-    virtual void method88();
-    virtual void method89();
-    virtual void method90();
-    virtual void method91();
-    virtual void method92();
-    virtual void method93();
-    virtual void method94();
-    virtual void method95();
-    virtual void method96();
-    virtual void method97();
-    virtual void method98();
-    virtual void method99();
-    virtual void method100();
-    virtual void method101();
-    virtual void method102();
-    virtual void method103();
-    virtual void method104();
-    virtual void method105();
-    virtual void method106();
-    virtual void method107();
-    virtual void method108();
-    virtual void method109();
-    virtual void method110();
-    virtual void method111();
-    virtual void method112();
-    virtual void method113();
-    virtual void method114();
-    virtual void method115();
-    virtual void method116();
-    virtual void method117();
-    virtual void method118();
-    virtual void method119();
-    virtual void method120();
-    virtual void method121();
-    virtual void method122();
-    virtual void method123();
-    virtual void method124();
-    virtual void method125();
-    unsigned char padding1[0x135];
-    unsigned char index;
-    unsigned char padding2[2];
-    Entry* entries;
-};
-
-extern "C" void onInflict__14grFamicomEnemyFP14soCollisionLogP16soModuleAccesser(Object* self) {
-    if (lbl_68_rodata_D0 == self->entries[self->index].value) {
-        self->method125();
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_CEF4 {
-extern "C" void fn_68_CEF4(void) {}
-}
-
-// TODO: clean up - this only reproduces the loop of the inlined soArrayVectorAbstract<soCollisionAttackPart>::set without its guard;
-// find where the original sets this (it is the state of the optimizer when the weak functions are compiled).
+// BYTES: the weak attack-part vector set loop is emitted without a guard.
 #pragma opt_loop_invariants off

@@ -19,14 +19,6 @@ grGimmickMovement::grGimmickMovement(const char* taskName) : grGimmick(taskName)
 grGimmickMovement::~grGimmickMovement() {
 }
 
-void grGimmickMovement::update(float deltaFrame) {
-    grGimmick::update(deltaFrame);
-    if (m_isUpdate) {
-        updateMove(deltaFrame);
-        grGimmick::updateCallback(0);
-    }
-}
-
 void grGimmickMovement::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grGimmick::startup(data, unk1, layerType);
     m_data = static_cast<grGimmickMovementData*>(getGimmickData());
@@ -34,6 +26,14 @@ void grGimmickMovement::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerTyp
     setCalcuCallbackRoot(1);
     Vec3f pos(m_data->m_start.m_x, m_data->m_start.m_y, m_data->m_start.m_z);
     setPos(&pos);
+}
+
+void grGimmickMovement::update(float deltaFrame) {
+    grGimmick::update(deltaFrame);
+    if (m_isUpdate) {
+        updateMove(deltaFrame);
+        grGimmick::updateCallback(0);
+    }
 }
 
 // Moves the gimmick from the start to the goal point: either with a speed (state 2: the speed grows by the acceleration) or

@@ -1,3 +1,5 @@
+#define SO_GROUND_MODULE_DEFINITION
+#define SO_NULL_BASE_PRIVATE
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_GROUND_MODULE_IMPL_CTOR // opt-in: this unit defines the soGroundModuleImpl constructor
 #define SO_GROUND_MODULE_IMPL_DEFAULT_FLAGS
@@ -51,6 +53,9 @@ soGroundModuleImpl::soGroundModuleImpl(soModuleAccesser* acc, soArray<soGroundSh
     m_56_1 = false;
     m_56_2 = false;
     m_collisionOn = false;
+}
+
+soGroundModule::~soGroundModule() {
 }
 
 soGroundModuleImpl::~soGroundModuleImpl() {
@@ -145,9 +150,6 @@ struct soGroundCliffHangData {
     soGroundCliffHangEntry* m_entries;
     u32 m_count;
 };
-
-soGroundModule::~soGroundModule() {
-}
 
 // HYPOTHESIS: the status record's word at +0xC packs the shape settings, most significant bits first.
 struct soStatusGroundBits {
@@ -1586,14 +1588,14 @@ void soGroundModuleImpl::modifyRhombusWidth(float newRhombusWidth, u32 index) {
 
 void soGroundModuleImpl::modifyRhombusFollowNode(float newRhombusUp, float newRhombusDown, float newRhombusWidth, int newRhombusFollowNode, u32 index) { m_groundShapeArray->at(index).modify(newRhombusUp, newRhombusDown, newRhombusWidth, newRhombusFollowNode); }
 
+void soGroundModuleImpl::getRhombus(float* outRhombusUp, float* outRhombusDown, float* outRhombusWidth, u32 index) { m_groundShapeArray->at(index).getRhombus(m_moduleAccesser, outRhombusUp, outRhombusDown, outRhombusWidth); }
+
+void soGroundModuleImpl::getRhombus(float* outRhombusUp, float* outRhombusDown, float* outRhombusWidth, int* outRhombusFollowNode, u32 index) { m_groundShapeArray->at(index).getRhombus(m_moduleAccesser, outRhombusUp, outRhombusDown, outRhombusWidth, outRhombusFollowNode); }
+
 void soGroundModuleImpl::getRhombus(clRhombus2D* outPrevCollShape, clRhombus2D* outCurrentCollShape, u32 index) {
     m_groundShapeArray->at(index).m_collStatus->getShapePrev(outPrevCollShape);
     m_groundShapeArray->at(index).m_collStatus->getShape(outCurrentCollShape);
 }
-
-void soGroundModuleImpl::getRhombus(float* outRhombusUp, float* outRhombusDown, float* outRhombusWidth, u32 index) { m_groundShapeArray->at(index).getRhombus(m_moduleAccesser, outRhombusUp, outRhombusDown, outRhombusWidth); }
-
-void soGroundModuleImpl::getRhombus(float* outRhombusUp, float* outRhombusDown, float* outRhombusWidth, int* outRhombusFollowNode, u32 index) { m_groundShapeArray->at(index).getRhombus(m_moduleAccesser, outRhombusUp, outRhombusDown, outRhombusWidth, outRhombusFollowNode); }
 
 void soGroundModuleImpl::calcRhombusModify(float* out1, float* out2, float* out3, float* out4, u32 index) { m_groundShapeArray->at(index).calcRhombusModify(m_moduleAccesser, out3, out2, out4, out1); }
 

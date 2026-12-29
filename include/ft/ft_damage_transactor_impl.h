@@ -36,8 +36,8 @@ public:
     virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage);
     virtual int checkDownDamage(float reaction, float speed, soModuleAccesser* moduleAccesser);
 #ifdef FT_DAMAGE_TRANSACTOR_IMPL_REACTION_OVERRIDES
-    // Opt-in: sora_melee's ftDamageTransactorImpl overrides these three slots (the fighter RELs' vtable copies point at
-    // them, not at soDamageTransactorActor's); the sora_melee unit does not define them yet.
+    // These names select the three overrides in the fighter and sora_melee vtables. The callbacks also receive
+    // attack data through the ABI. See the definitions in ft_damage_transactor_impl.cpp.
     virtual float getReactionSub(soModuleAccesser* moduleAccesser);
     virtual float getReactionMul(soModuleAccesser* moduleAccesser);
     virtual float getWeightReactionMul(soModuleAccesser* moduleAccesser);
