@@ -130,6 +130,12 @@ void stPositions::loadPositionData(nw4r::g3d::ResFile* resFile) {
     }
     fn_27_225A14();
     unk4 = 1;
+    // MATCH-ONLY: the counters are declared here, and `j` serves every loop after the first, for the native register
+    // assignment (found by compiling the declaration orders).
+    u8 j;
+    u8 i;
+    u8 num;
+    u8 count;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::StageInstance);
     resFile->Bind();
     nw4r::g3d::ResMdl resMdl = resFile->GetResMdl(0);
@@ -154,31 +160,26 @@ void stPositions::loadPositionData(nw4r::g3d::ResFile* resFile) {
     unk32[0] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
     node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[4]);
     unk32[1] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
-    for (u8 i = 0; i < 4; i++) {
-        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[5 + i]);
-        unk36[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    for (j = 0; j < 4; j++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[5 + j]);
+        unk36[j] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
     }
-    for (u8 i = 0; i < 4; i++) {
-        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[9 + i]);
-        unk3E[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    for (j = 0; j < 4; j++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[9 + j]);
+        unk3E[j] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
     }
-    for (u8 i = 0; i < 4; i++) {
-        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[13 + i]);
-        unk46[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    for (j = 0; j < 4; j++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[13 + j]);
+        unk46[j] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
     }
     char safeNodeName[32];
     char nodeName[32];
-    u8 count = 0;
-    u8 num = 0;
-    for (u8 i = 0;; i++) {
+    num = 0;
+    count = 0;
+    for (i = 0;; i++) {
         sprintf(nodeName, "Item%dN", i);
         sprintf(safeNodeName, "Item%dE", i);
-        bool isFound = false;
-        if (nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName).IsValid()) {
-            if (nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName).IsValid()) {
-                isFound = true;
-            }
-        }
+        bool isFound = nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName).IsValid() && nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName).IsValid();
         if (!isFound) {
             break;
         }
@@ -186,16 +187,11 @@ void stPositions::loadPositionData(nw4r::g3d::ResFile* resFile) {
     }
     if (count != 0) {
         unk50 = new (Heaps::StageInstance) u16[count * 2];
-        u32 itemPosCount = count;
-        for (u8 i = 0;; i++) {
-            sprintf(nodeName, "Item%dN", i);
-            sprintf(safeNodeName, "Item%dE", i);
-            bool isFound = false;
-            if (nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName).IsValid()) {
-                if (nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName).IsValid()) {
-                    isFound = true;
-                }
-            }
+        u8 itemPosCount = count;
+        for (j = 0;; j++) {
+            sprintf(nodeName, "Item%dN", j);
+            sprintf(safeNodeName, "Item%dE", j);
+            bool isFound = nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName).IsValid() && nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName).IsValid();
             if (isFound) {
                 node = nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName);
                 unk50[num * 2] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
@@ -209,9 +205,9 @@ void stPositions::loadPositionData(nw4r::g3d::ResFile* resFile) {
         }
     }
     m_itemPosCount = count;
-    for (u8 i = 0; i < 5; i++) {
-        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[17 + i]);
-        unk56[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    for (j = 0; j < 5; j++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[17 + j]);
+        unk56[j] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
     }
     update();
 }

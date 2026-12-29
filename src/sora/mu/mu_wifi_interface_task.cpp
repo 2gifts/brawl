@@ -4759,19 +4759,25 @@ void muWifiInterfaceTask::requestExchangeFriendKey(int playerArea) {
 }
 
 void muWifiInterfaceTask::setLocalPlayersOnamae(int player, const wchar_t* name, u8 nameNo) {
-    u8 local = m_playerAreas[player].m_localPlayer;
-    const u8* source = reinterpret_cast<const u8*>(name);
+    u8 aid;
+    const u8* source;
+    muWifiAIDInfo* info;
+    u8* destination;
+    int count;
+    u8 local;
+    local = m_playerAreas[player].m_localPlayer;
+    source = reinterpret_cast<const u8*>(name);
     if (m_playerAreas[player].unk5_b7) {
         return;
     }
-    u8 aid = Network::getMyAID();
+    aid = Network::getMyAID();
     if (aid == 0xFF) {
         aid = 4;
     }
-    muWifiAIDInfo* info = &m_aidInfos[aid];
+    info = &m_aidInfos[aid];
     if (source != NULL) {
-        u8* destination = info->unk1EA[local];
-        int count = 5;
+        destination = info->unk1EA[local];
+        count = 5;
         memset(destination, 0, 10);
         while (--count >= 0) {
             int character = source[0];

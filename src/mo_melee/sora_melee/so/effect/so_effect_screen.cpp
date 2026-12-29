@@ -10,21 +10,27 @@ soEffectScreen::soEffectScreen(soArray<efScreenHandle>* handles) : m_handles(han
 soEffectScreen::~soEffectScreen() { }
 
 #pragma inline_max_auto_size(2000)
+// The by-value color makes each call pass a stack copy of its own (the original frame order of fill).
+static inline u32 soRequestFill(float frames, int layer, int priority, GXColor color) {
+    return (u32)g_efScreen->requestFill(frames, layer, priority, &color) >> 24;
+}
+static inline u32 soRequestFill(int frames, int layer, int priority, GXColor color) {
+    return (u32)g_efScreen->requestFill(frames, layer, priority, &color) >> 24;
+}
+static inline void soRequestFill(efScreenHandle handle, int frames, GXColor color) {
+    g_efScreen->requestFill(handle, frames, &color);
+}
 void soEffectScreen::fill(int index, int frames, const GXColor& color, int layer, int priority) {
-    GXColor updateSource;
     if (index == -1) {
-        GXColor fillColor(color);
         efScreenHandle handle;
-        handle.unk0 = (u32)g_efScreen->requestFill(0.0f, layer, priority, &fillColor) >> 24;
+        handle.unk0 = (u32)soRequestFill(0.0f, layer, priority, color);
         g_efScreen->cancelFill(&handle, frames);
     } else if (m_handles->at(index).isValid() == true) {
-        updateSource = color;
+        GXColor updateSource = color;
         efScreenHandle handle = m_handles->at(index);
-        GXColor updateColor = updateSource;
-        g_efScreen->requestFill(handle, frames, &updateColor);
+        soRequestFill(handle, frames, updateSource);
     } else {
-        GXColor fillColor = color;
-        u8 handle = (u32)g_efScreen->requestFill(frames, layer, priority, &fillColor) >> 24;
+        u8 handle = soRequestFill(frames, layer, priority, color);
         efScreenHandle& storedHandle = m_handles->at(index);
         storedHandle.unk0 = handle;
     }

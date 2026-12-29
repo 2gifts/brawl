@@ -1,4 +1,5 @@
 #include <revolution/GX.h>
+#include <revolution/MTX.h>
 #include <revolution/OS.h>
 #include <types.h>
 
@@ -7,6 +8,7 @@
 #include <RVLFaceLib/RFLi_NANDLoader.h>
 #include <RVLFaceLib/RFLi_System.h>
 #include <RVLFaceLib/RFLi_Texture.h>
+
 extern void* memcpy(void*, const void*, unsigned long);
 
 typedef enum { RFLiOrigin_Center, RFLiOrigin_Left, RFLiOrigin_Right } RFLiOrigin;
@@ -38,146 +40,75 @@ typedef struct RFLiFaceParts {
     RFLiPart mole;      // at 0x1C0
 } RFLiFaceParts;
 
-// Base rotation of every eye and eyebrow type, in 32nds of a turn.
-extern const u8 lbl_8041AE00[];
-extern const u8 lbl_8041AE38[];
-
 int RFLiGetMaxMaskRsl(int size);
 u32 RFLiGetMaskBufSize(u32 flags);
 void RFLiSetFaceParts(const RFLiCharInfo* info, RFLiFaceParts* face, int resolution);
-void RFLiSetupCopyTex(GXTexFmt fmt, u16 width, u16 height, void* buffer, const GXColor* clearColor);
-
-int RFLiGetMaxMaskRsl(int size) {
-    switch (size) {
-    case 0x40:
-    case 0x60:
-        return 0x40;
-    case 0x80:
-    case 0xE0:
-        return 0x80;
-    case 0x100:
-    case 0x1E0:
-        return 0x100;
-    default:
-        return 0x40;
-    }
-}
-
-u32 RFLiGetMaskBufSize(u32 flags) {
-    u32 size = 0;
-    if (flags & 0x20) {
-        size = 0x800;
-    }
-    if (flags & 0x40) {
-        size += 0x2000;
-    }
-    if (flags & 0x80) {
-        size += 0x8000;
-    }
-    if (flags & 0x100) {
-        size += 0x20000;
-    }
-    return size;
-}
-
-extern const GXColor lbl_8041AEA0[];
-extern const GXColor lbl_8041AE68[];
-extern const unsigned char lbl_805A4A30, lbl_805A4A31, lbl_805A4A32, lbl_805A4A33;
-
 void RFLiSetup2DCameraAndParam(void);
-void RFLiDrawQuad(float, float, float, float, float, int);
-void RFLiSetTev4Mouth(unsigned int);
-void RFLiSetTev4Eye(unsigned int, unsigned int);
+void RFLiDrawQuad(f32 x, f32 y, f32 width, f32 height, f32 rotZ, RFLiOrigin origin);
+void RFLiSetTev4Mouth(unsigned int color);
+void RFLiSetTev4Eye(unsigned int color, unsigned int type);
+void RFLiCapture(u8* buffer, const RFLiCharInfo* info, RFLiFaceParts* face, int resolution);
 
-#define SETUP() \
-    GXSetNumTevStages(1); \
-    GXSetTevSwapMode(0, 0, 0); \
-    GXSetTevOrder(0, 0, 0, 4); \
-    GXSetTevColorIn(0, 15, 15, 15, 2); \
-    GXSetTevAlphaIn(0, 7, 7, 7, 4); \
-    GXSetTevColorOp(0, 0, 0, 0, 1, 0); \
-    GXSetTevAlphaOp(0, 0, 0, 0, 1, 0)
+// Base rotation of every eye and eyebrow type, in 32nds of a turn.
+static const u8 sEyeRotation[] = {
+    29, 28, 28, 28, 29, 28, 28, 28, 29, 28,
+    28, 28, 28, 29, 29, 28, 28, 28, 29, 29,
+    28, 29, 28, 29, 29, 28, 29, 28, 28, 29,
+    28, 28, 28, 29, 29, 29, 28, 28, 29, 29,
+    29, 28, 28, 29, 29, 29, 29, 29, 28, 28,
+};
 
-#define DRAW(part) \
-    GXLoadTexObj(&face->part.texObj.tobj, 0); \
-    RFLiDrawQuad(face->part.x, face->part.y, face->part.width, \
-                face->part.height, face->part.angle, face->part.origin)
+static const u8 sEyebrowRotation[] = {
+    26, 26, 27, 25, 26, 25, 26, 25, 28, 25,
+    26, 24, 27, 27, 26, 26, 25, 25, 26, 26,
+    27, 26, 25, 27,
+};
 
-// HYPOTHESIS: the base color comes from an inline helper; its temporary is placed below the call temporaries.
-static inline GXColor RFLiMakeBaseColor(void) {
-    GXColor c;
-    c.r = lbl_805A4A30;
-    c.g = lbl_805A4A31;
-    c.b = lbl_805A4A32;
-    c.a = lbl_805A4A33;
-    return c;
-}
+static const GXColor sEyeColors[] = {
+    {0x00, 0x00, 0x00, 0xFF},
+    {0x7C, 0x80, 0x80, 0xFF},
+    {0x70, 0x50, 0x40, 0xFF},
+    {0x70, 0x6E, 0x40, 0xFF},
+    {0x58, 0x68, 0xB8, 0xFF},
+    {0x48, 0x80, 0x68, 0xFF},
+};
 
-void RFLiCapture(u8* buffer, const RFLiCharInfo* info, RFLiFaceParts* face, int resolution)
-{
-    float viewport[6];
-    GXColor base;
-    unsigned int mustacheColor0, eyebrowColor0, mustacheColor1, eyebrowColor1;
+static const GXColor sEyebrowColors[] = {
+    {0x1E, 0x1A, 0x18, 0xFF},
+    {0x38, 0x20, 0x15, 0xFF},
+    {0x55, 0x26, 0x17, 0xFF},
+    {0x70, 0x40, 0x24, 0xFF},
+    {0x72, 0x72, 0x78, 0xFF},
+    {0x49, 0x36, 0x1A, 0xFF},
+    {0x7A, 0x59, 0x28, 0xFF},
+    {0xC1, 0x9F, 0x64, 0xFF},
+};
 
-    GXInvalidateTexAll();
-    GXGetViewportv(viewport);
-    RFLiSetup2DCameraAndParam();
-    GXSetTevDirect(0);
-    GXSetTevDirect(1);
-    GXSetTevDirect(2);
-    GXSetBlendMode(1, 7, 6, 15);
-    GXSetColorUpdate(1);
-    mustacheColor0 = info->beard.color;
-    SETUP();
-    GXSetTevColor(GX_TEVREG0, lbl_8041AEA0[mustacheColor0]);
-    DRAW(mustacheR);
-    DRAW(mustacheL);
-    RFLiSetTev4Mouth(info->mouth.color);
-    DRAW(mouth);
-    eyebrowColor0 = info->eyebrow.color;
-    SETUP();
-    GXSetTevColor(GX_TEVREG0, lbl_8041AE68[eyebrowColor0]);
-    DRAW(eyebrowR);
-    DRAW(eyebrowL);
-    RFLiSetTev4Eye(info->eye.color, info->eye.type);
-    DRAW(eyeR);
-    DRAW(eyeL);
-    SETUP();
-    base = RFLiMakeBaseColor();
-    GXSetTevColor(GX_TEVREG0, base);
-    DRAW(mole);
-    GXSetColorUpdate(0);
-    GXCopyTex(buffer, 1);
-    GXPixModeSync();
-    GXSetBlendMode(1, 7, 1, 15);
-    mustacheColor1 = info->beard.color;
-    SETUP();
-    GXSetTevColor(GX_TEVREG0, lbl_8041AEA0[mustacheColor1]);
-    DRAW(mustacheR);
-    DRAW(mustacheL);
-    RFLiSetTev4Mouth(info->mouth.color);
-    DRAW(mouth);
-    eyebrowColor1 = info->eyebrow.color;
-    SETUP();
-    GXSetTevColor(GX_TEVREG0, lbl_8041AE68[eyebrowColor1]);
-    DRAW(eyebrowR);
-    DRAW(eyebrowL);
-    RFLiSetTev4Eye(info->eye.color, info->eye.type);
-    DRAW(eyeR);
-    DRAW(eyeL);
-    SETUP();
-    GXSetTevColor(GX_TEVREG0, base);
-    DRAW(mole);
-    GXSetColorUpdate(1);
-    GXDrawDone();
-    DCInvalidateRange(buffer, resolution * resolution * 2);
-    GXCopyTex(buffer, 1);
-    GXPixModeSync();
-    GXSetViewport(viewport[0], viewport[1], viewport[2], viewport[3], viewport[4], viewport[5]);
-}
+static const GXColor sMouthColors0[] = {
+    {0xBE, 0x4E, 0x26, 0xFF},
+    {0xD8, 0x30, 0x28, 0xFF},
+    {0xCF, 0x44, 0x47, 0xFF},
+};
 
+static const GXColor sMouthColors1[] = {
+    {0x71, 0x2A, 0x04, 0xFF},
+    {0x78, 0x15, 0x10, 0xFF},
+    {0x7E, 0x25, 0x28, 0xFF},
+};
 
-// HYPOTHESIS: parameter names; the first argument is the texture-copy format.
+static const GXColor sMustacheColors[] = {
+    {0x1E, 0x1A, 0x18, 0xFF},
+    {0x38, 0x20, 0x15, 0xFF},
+    {0x55, 0x26, 0x17, 0xFF},
+    {0x70, 0x40, 0x24, 0xFF},
+    {0x72, 0x72, 0x78, 0xFF},
+    {0x49, 0x36, 0x1A, 0xFF},
+    {0x7A, 0x59, 0x28, 0xFF},
+    {0xC1, 0x9F, 0x64, 0xFF},
+};
+
+static const GXColor sBaseColor = {0x12, 0x0F, 0x0F, 0xFF};
+
 void RFLiSetupCopyTex(GXTexFmt fmt, u16 width, u16 height, void* buffer, const GXColor* clearColor) {
     GXColor fogColor = {0, 0, 0, 0};
     GXColor clear;
@@ -212,7 +143,7 @@ static inline void setEyeType(RFLiCharInfo* dst, const RFLiCharInfo* src, int ty
     int rotate;
 
     dst->eye.type = type;
-    rotate = lbl_8041AE00[src->eye.type] - lbl_8041AE00[dst->eye.type];
+    rotate = sEyeRotation[src->eye.type] - sEyeRotation[dst->eye.type];
     rotate = rotate + dst->eye.rotate;
     if (rotate < 0) {
         dst->eye.rotate = 0;
@@ -224,8 +155,7 @@ static inline void setEyeType(RFLiCharInfo* dst, const RFLiCharInfo* src, int ty
 }
 
 static inline void turnEye(RFLiCharInfo* dst, int amount) {
-    int rotate = dst->eye.rotate;
-    rotate += amount;
+    int rotate = dst->eye.rotate + amount;
 
     if (rotate < 0) {
         dst->eye.rotate = 0;
@@ -237,8 +167,7 @@ static inline void turnEye(RFLiCharInfo* dst, int amount) {
 }
 
 static inline void turnEyebrow(RFLiCharInfo* dst, int amount) {
-    int rotate = dst->eyebrow.rotate;
-    rotate += amount;
+    int rotate = dst->eyebrow.rotate + amount;
 
     if (rotate < 0) {
         dst->eyebrow.rotate = 0;
@@ -247,6 +176,13 @@ static inline void turnEyebrow(RFLiCharInfo* dst, int amount) {
     } else {
         dst->eyebrow.rotate = rotate;
     }
+}
+
+// Starts the data of one expression from the character's own. HYPOTHESIS: name.
+static inline RFLiCharInfo* copyInfo(RFLiCharInfo* infos, RFLExpression exp, const RFLiCharInfo* src) {
+    RFLiCharInfo* dst = &infos[exp];
+    *dst = *src;
+    return dst;
 }
 
 // Draws the face parts of every requested expression and copies them to the mask textures.
@@ -329,43 +265,37 @@ void RFLiMakeTexture(const RFLiCharInfo* info, u8** buffers, u32 resolution) {
     }
     if (buffers[RFLExp_Smile] != NULL) {
         RFLExpression exp = RFLExp_Smile;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         setEyeType(expInfo, info, 48);
     }
     if (buffers[RFLExp_Anger] != NULL) {
         RFLExpression exp = RFLExp_Anger;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         turnEyebrow(expInfo, 2);
         turnEye(expInfo, 2);
         expInfo->mouth.type = 10;
     }
     if (buffers[RFLExp_Sorrow] != NULL) {
         RFLExpression exp = RFLExp_Sorrow;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         turnEyebrow(expInfo, -2);
         turnEye(expInfo, -2);
         expInfo->mouth.type = 12;
     }
     if (buffers[RFLExp_Surprise] != NULL) {
         RFLExpression exp = RFLExp_Surprise;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         expInfo->eyebrow.y -= 2;
         setEyeType(expInfo, info, 49);
     }
     if (buffers[RFLExp_Blink] != NULL) {
         RFLExpression exp = RFLExp_Blink;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         setEyeType(expInfo, info, 26);
     }
     if (buffers[RFLExp_OpenMouth] != NULL) {
         RFLExpression exp = RFLExp_OpenMouth;
-        RFLiCharInfo* expInfo = &infos[exp];
-        *expInfo = *info;
+        RFLiCharInfo* expInfo = copyInfo(infos, exp, info);
         expInfo->mouth.type = 24;
     }
 
@@ -522,8 +452,6 @@ void RFLiMakeTexture(const RFLiCharInfo* info, u8** buffers, u32 resolution) {
     GXSetScissor(scissorX, scissorY, scissorWidth, scissorHeight);
 }
 
-#include <revolution/MTX.h>
-
 void RFLiSetup2DCameraAndParam(void) {
     Mtx44 proj;
     C_MTXOrtho(proj, 0.0f, 448.0f, 0.0f, 608.0f, 0.0f, 1.0f);
@@ -554,17 +482,83 @@ void RFLiSetup2DCameraAndParam(void) {
     GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
 }
 
+void RFLiSetTev4Mouth(unsigned int color) {
+    GXSetNumTevStages(3);
+    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP1, GX_TEV_SWAP1);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevColorIn(GX_TEVSTAGE0, 15, 2, 8, 15);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, 7, 7, 7, 4);
+    GXSetTevColorOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
+    GXSetTevSwapMode(GX_TEVSTAGE1, 3, 2);
+    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevColorIn(GX_TEVSTAGE1, 15, 4, 8, 0);
+    GXSetTevAlphaIn(GX_TEVSTAGE1, 7, 7, 7, 0);
+    GXSetTevColorOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
+    GXSetTevSwapMode(GX_TEVSTAGE2, 2, 3);
+    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevColorIn(GX_TEVSTAGE2, 15, 12, 8, 0);
+    GXSetTevAlphaIn(GX_TEVSTAGE2, 7, 7, 7, 0);
+    GXSetTevColorOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
+    GXSetTevColor(GX_TEVREG0, sMouthColors0[color]);
+    GXSetTevColor(GX_TEVREG1, sMouthColors1[color]);
+}
+
+static const GXColor sEyeColor9 = {0xFF, 0x82, 0x00, 0xFF};
+static const GXColor sEyeColor20 = {0x00, 0xFF, 0xFF, 0xFF};
+static const GXColor sEyeColorDefault = {0x00, 0x00, 0x00, 0xFF};
+
+void RFLiSetTev4Eye(unsigned int color, unsigned int type) {
+    GXColor col;
+
+    GXSetNumTevStages(3);
+    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP1, GX_TEV_SWAP1);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevColorIn(GX_TEVSTAGE0, 15, 2, 8, 15);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, 7, 7, 7, 4);
+    GXSetTevColorOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
+    GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP3, GX_TEV_SWAP3);
+    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevColorIn(GX_TEVSTAGE1, 15, 4, 8, 0);
+    GXSetTevAlphaIn(GX_TEVSTAGE1, 7, 7, 7, 0);
+    GXSetTevColorOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
+    GXSetTevSwapMode(GX_TEVSTAGE2, GX_TEV_SWAP2, GX_TEV_SWAP2);
+    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevColorIn(GX_TEVSTAGE2, 15, 12, 8, 0);
+    GXSetTevAlphaIn(GX_TEVSTAGE2, 7, 7, 7, 0);
+    GXSetTevColorOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
+    GXSetTevAlphaOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
+
+    switch (type) {
+    case 9:
+        col = sEyeColor9;
+        break;
+    case 20:
+        col = sEyeColor20;
+        break;
+    default:
+        col = sEyeColorDefault;
+        break;
+    }
+    GXSetTevColor(GX_TEVREG0, col);
+    GXSetTevColor(GX_TEVREG1, sEyeColors[color]);
+}
+
 void RFLiSetFaceParts(const RFLiCharInfo* info, RFLiFaceParts* face, int resolution) {
     f32 eyeX = 0.88961464f * info->eye.x;
     f32 eyeY = 18.451525f + 1.0760944f * info->eye.y;
     f32 eyeW = 5.34375 * (1.0 + 0.4f * info->eye.scale);
     f32 eyeH = 4.5 * (1.0 + 0.4f * info->eye.scale);
-    f32 eyeAngle = 11.25f * ((info->eye.rotate + lbl_8041AE00[info->eye.type]) % 32u);
+    f32 eyeAngle = 11.25f * ((info->eye.rotate + sEyeRotation[info->eye.type]) % 32u);
     f32 eyebrowX = 0.88961464f * info->eyebrow.x;
     f32 eyebrowY = 16.549807f + 1.0760944f * info->eyebrow.y;
     f32 eyebrowW = 5.0625 * (1.0 + 0.4f * info->eyebrow.scale);
     f32 eyebrowH = 4.5 * (1.0 + 0.4f * info->eyebrow.scale);
-    f32 eyebrowAngle = 11.25f * ((info->eyebrow.rotate + lbl_8041AE38[info->eyebrow.type]) % 32u);
+    f32 eyebrowAngle = 11.25f * ((info->eyebrow.rotate + sEyebrowRotation[info->eyebrow.type]) % 32u);
     f32 mouthY = 29.25885f + 1.0760944f * info->mouth.y;
     f32 mouthW = 6.1875 * (1.0 + 0.4f * info->mouth.scale);
     f32 mouthH = 4.5 * (1.0 + 0.4f * info->mouth.scale);
@@ -634,12 +628,87 @@ void RFLiSetFaceParts(const RFLiCharInfo* info, RFLiFaceParts* face, int resolut
     face->mole.origin = RFLiOrigin_Center;
 }
 
-// HYPOTHESIS: 0.88961464f is shared with an earlier function of this unit that is not decompiled yet,
-// so it is referenced by its label to keep the literal pool in the original order.
-extern const f32 lbl_805A4A5C;
+#define SETUP() \
+    GXSetNumTevStages(1); \
+    GXSetTevSwapMode(0, 0, 0); \
+    GXSetTevOrder(0, 0, 0, 4); \
+    GXSetTevColorIn(0, 15, 15, 15, 2); \
+    GXSetTevAlphaIn(0, 7, 7, 7, 4); \
+    GXSetTevColorOp(0, 0, 0, 0, 1, 0); \
+    GXSetTevAlphaOp(0, 0, 0, 0, 1, 0)
 
-// HYPOTHESIS: parameter names; flip selects which half of the quad the texture covers.
-void RFLiDrawQuad(f32 x, f32 y, f32 width, f32 height, f32 rotZ, int flip) {
+#define DRAW(part) \
+    GXLoadTexObj(&face->part.texObj.tobj, 0); \
+    RFLiDrawQuad(face->part.x, face->part.y, face->part.width, \
+                face->part.height, face->part.angle, face->part.origin)
+
+void RFLiCapture(u8* buffer, const RFLiCharInfo* info, RFLiFaceParts* face, int resolution) {
+    float viewport[6];
+    GXColor base;
+    unsigned int mustacheColor0, eyebrowColor0, mustacheColor1, eyebrowColor1;
+
+    GXInvalidateTexAll();
+    GXGetViewportv(viewport);
+    RFLiSetup2DCameraAndParam();
+    GXSetTevDirect(0);
+    GXSetTevDirect(1);
+    GXSetTevDirect(2);
+    GXSetBlendMode(1, 7, 6, 15);
+    GXSetColorUpdate(1);
+    mustacheColor0 = info->beard.color;
+    SETUP();
+    GXSetTevColor(GX_TEVREG0, sMustacheColors[mustacheColor0]);
+    DRAW(mustacheR);
+    DRAW(mustacheL);
+    RFLiSetTev4Mouth(info->mouth.color);
+    DRAW(mouth);
+    eyebrowColor0 = info->eyebrow.color;
+    SETUP();
+    GXSetTevColor(GX_TEVREG0, sEyebrowColors[eyebrowColor0]);
+    DRAW(eyebrowR);
+    DRAW(eyebrowL);
+    RFLiSetTev4Eye(info->eye.color, info->eye.type);
+    DRAW(eyeR);
+    DRAW(eyeL);
+    SETUP();
+    base = sBaseColor;
+    GXSetTevColor(GX_TEVREG0, base);
+    DRAW(mole);
+    GXSetColorUpdate(0);
+    GXCopyTex(buffer, 1);
+    GXPixModeSync();
+    GXSetBlendMode(1, 7, 1, 15);
+    mustacheColor1 = info->beard.color;
+    SETUP();
+    GXSetTevColor(GX_TEVREG0, sMustacheColors[mustacheColor1]);
+    DRAW(mustacheR);
+    DRAW(mustacheL);
+    RFLiSetTev4Mouth(info->mouth.color);
+    DRAW(mouth);
+    eyebrowColor1 = info->eyebrow.color;
+    SETUP();
+    GXSetTevColor(GX_TEVREG0, sEyebrowColors[eyebrowColor1]);
+    DRAW(eyebrowR);
+    DRAW(eyebrowL);
+    RFLiSetTev4Eye(info->eye.color, info->eye.type);
+    DRAW(eyeR);
+    DRAW(eyeL);
+    SETUP();
+    GXSetTevColor(GX_TEVREG0, base);
+    DRAW(mole);
+    GXSetColorUpdate(1);
+    GXDrawDone();
+    DCInvalidateRange(buffer, resolution * resolution * 2);
+    GXCopyTex(buffer, 1);
+    GXPixModeSync();
+    GXSetViewport(viewport[0], viewport[1], viewport[2], viewport[3], viewport[4], viewport[5]);
+}
+
+#undef DRAW
+#undef SETUP
+
+// Anchor the quad at its center or one edge. Mirror the texture for left-side parts.
+void RFLiDrawQuad(f32 x, f32 y, f32 width, f32 height, f32 rotZ, RFLiOrigin origin) {
     Mtx rot;
     Mtx m;
     f32 left;
@@ -650,23 +719,23 @@ void RFLiDrawQuad(f32 x, f32 y, f32 width, f32 height, f32 rotZ, int flip) {
     PSMTXScaleApply(m, m, width, height, 1.0f);
     PSMTXRotRad(rot, 'z', 0.01745329238474369f * rotZ);
     PSMTXConcat(rot, m, m);
-    PSMTXScaleApply(m, m, lbl_805A4A5C, 0.927667498588562f, 1.0f);
+    PSMTXScaleApply(m, m, 0.88961464f, 0.927667498588562f, 1.0f);
     PSMTXTransApply(m, m, x, y, 0.0f);
     GXLoadPosMtxImm(m, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
 
-    switch (flip) {
-    case 0:
+    switch (origin) {
+    case RFLiOrigin_Center:
         left = -0.5f;
         s0 = 0x100;
         s1 = 0;
         break;
-    case 2:
+    case RFLiOrigin_Right:
         left = -1.0f;
         s0 = 0x100;
         s1 = 0;
         break;
-    case 1:
+    case RFLiOrigin_Left:
         left = 0.0f;
         s0 = 0;
         s1 = 0x100;
@@ -689,83 +758,35 @@ void RFLiDrawQuad(f32 x, f32 y, f32 width, f32 height, f32 rotZ, int flip) {
     GXEnd();
 }
 
-// HYPOTHESIS: mouth color tables, one GXColor per mouth color index.
-extern const GXColor lbl_8041AE88[];
-extern const GXColor lbl_8041AE94[];
-
-void RFLiSetTev4Mouth(unsigned int color) {
-    GXSetNumTevStages(3);
-    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP1, GX_TEV_SWAP1);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE0, 15, 2, 8, 15);
-    GXSetTevAlphaIn(GX_TEVSTAGE0, 7, 7, 7, 4);
-    GXSetTevColorOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
-    GXSetTevAlphaOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
-    GXSetTevSwapMode(GX_TEVSTAGE1, 3, 2);
-    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE1, 15, 4, 8, 0);
-    GXSetTevAlphaIn(GX_TEVSTAGE1, 7, 7, 7, 0);
-    GXSetTevColorOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
-    GXSetTevAlphaOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
-    GXSetTevSwapMode(GX_TEVSTAGE2, 2, 3);
-    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE2, 15, 12, 8, 0);
-    GXSetTevAlphaIn(GX_TEVSTAGE2, 7, 7, 7, 0);
-    GXSetTevColorOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
-    GXSetTevAlphaOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
-    GXSetTevColor(GX_TEVREG0, lbl_8041AE88[color]);
-    GXSetTevColor(GX_TEVREG1, lbl_8041AE94[color]);
+int RFLiGetMaxMaskRsl(int size) {
+    switch (size) {
+    case 0x40:
+    case 0x60:
+        return 0x40;
+    case 0x80:
+    case 0xE0:
+        return 0x80;
+    case 0x100:
+    case 0x1E0:
+        return 0x100;
+    default:
+        return 0x40;
+    }
 }
 
-// HYPOTHESIS: eye color table and the bytes of the three fixed eye colors.
-extern const GXColor lbl_8041AE50[];
-extern const unsigned char lbl_805A4A50, lbl_805A4A51, lbl_805A4A52, lbl_805A4A53;
-extern const unsigned char lbl_805A4A54, lbl_805A4A55, lbl_805A4A56, lbl_805A4A57;
-extern const unsigned char lbl_805A4A58, lbl_805A4A59, lbl_805A4A5A, lbl_805A4A5B;
-
-void RFLiSetTev4Eye(unsigned int color, unsigned int type) {
-    GXColor col;
-
-    GXSetNumTevStages(3);
-    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP1, GX_TEV_SWAP1);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE0, 15, 2, 8, 15);
-    GXSetTevAlphaIn(GX_TEVSTAGE0, 7, 7, 7, 4);
-    GXSetTevColorOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
-    GXSetTevAlphaOp(GX_TEVSTAGE0, 0, 0, 0, 1, 0);
-    GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP3, GX_TEV_SWAP3);
-    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE1, 15, 4, 8, 0);
-    GXSetTevAlphaIn(GX_TEVSTAGE1, 7, 7, 7, 0);
-    GXSetTevColorOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
-    GXSetTevAlphaOp(GX_TEVSTAGE1, 0, 0, 0, 1, 0);
-    GXSetTevSwapMode(GX_TEVSTAGE2, GX_TEV_SWAP2, GX_TEV_SWAP2);
-    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE2, 15, 12, 8, 0);
-    GXSetTevAlphaIn(GX_TEVSTAGE2, 7, 7, 7, 0);
-    GXSetTevColorOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
-    GXSetTevAlphaOp(GX_TEVSTAGE2, 0, 0, 0, 1, 0);
-
-    switch (type) {
-    case 9:
-        col.r = lbl_805A4A50;
-        col.g = lbl_805A4A51;
-        col.b = lbl_805A4A52;
-        col.a = lbl_805A4A53;
-        break;
-    case 20:
-        col.r = lbl_805A4A54;
-        col.g = lbl_805A4A55;
-        col.b = lbl_805A4A56;
-        col.a = lbl_805A4A57;
-        break;
-    default:
-        col.r = lbl_805A4A58;
-        col.g = lbl_805A4A59;
-        col.b = lbl_805A4A5A;
-        col.a = lbl_805A4A5B;
-        break;
+u32 RFLiGetMaskBufSize(u32 flags) {
+    u32 size = 0;
+    if (flags & 0x20) {
+        size = 0x800;
     }
-    GXSetTevColor(GX_TEVREG0, col);
-    GXSetTevColor(GX_TEVREG1, lbl_8041AE50[color]);
+    if (flags & 0x40) {
+        size += 0x2000;
+    }
+    if (flags & 0x80) {
+        size += 0x8000;
+    }
+    if (flags & 0x100) {
+        size += 0x20000;
+    }
+    return size;
 }

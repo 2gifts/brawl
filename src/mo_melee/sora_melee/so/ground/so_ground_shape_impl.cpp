@@ -215,6 +215,10 @@ void soGroundShapeImpl::clean() {
 
 // TODO: exact with a `const soGroundShapeData* data` parameter (MWCC moves loads through a pointer-to-const parameter ahead of
 // stores), which changes the symbol name that so_ground_module_impl calls too.
+// BYTES: the kind is read in front of the status stores, at optimization level 1 with one scheduling pass.
+#pragma push
+#pragma optimization_level 1
+#pragma schedule once
 void soGroundShapeImpl::setup(int taskId, soGroundShapeData* data, int heap, u8 flag, grCollStatusEventReceiver* receiver) {
     switch (data->m_kind) {
     case 0:
@@ -223,6 +227,7 @@ void soGroundShapeImpl::setup(int taskId, soGroundShapeData* data, int heap, u8 
         m_collStatus = grCollStatus::create(heap, grCollStatus::Setting_Air, 0);
         break;
     }
+    u8 kind = data->m_kind;
     m_collStatus->m_enabled = false;
     m_collStatus->m_isCalcLineMove = flag & 1;
     m_collStatus->m_receiver = receiver;
@@ -230,8 +235,9 @@ void soGroundShapeImpl::setup(int taskId, soGroundShapeData* data, int heap, u8 
     m_collStatus->m_taskId = taskId;
     m_collStatus->m_tracerType = false;
     m_data = data;
-    m_shapeKind = (ShapeKind)(data->m_kind & 0xF);
+    m_shapeKind = (ShapeKind)(kind & 0xF);
 }
+#pragma pop
 
 void soGroundShapeImpl::activate(int taskId, Vec2f* pos) {
     if (m_collStatus != NULL) {

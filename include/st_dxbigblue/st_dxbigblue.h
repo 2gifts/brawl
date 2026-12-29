@@ -138,7 +138,7 @@ public:
     virtual SListNode* getListTop(nw4r::ut::LinkList<SListNode, 0>* list);
     virtual SListNode* getListEnd(nw4r::ut::LinkList<SListNode, 0>* list);
 
-    bool isEventEnd();
+    virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
 
     static stClassInfoImpl<Stages::DxBigBlue, stDxBigBlue> bss_loc_14;
 };

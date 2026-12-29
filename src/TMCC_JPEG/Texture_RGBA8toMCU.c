@@ -100,9 +100,12 @@ int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
     return 0;
 }
 
+// RGBA8 textures are stored as 4x4 tiles, each an AR block (plane 0) followed by a GB block (plane 1)
+static inline u16 getTexelRGBA8(u16* src, int stride, int i, int j, int plane) {
+    return src[((j & 3) << 2) + (i & 3) + ((((i >> 2) << 1) + plane + (j >> 2) * stride) << 4)];
+}
+
 int fn_8026DF60(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
-    u16* row;
-    int rowTile;
     int j;
     int g;
     u16* src;
@@ -129,19 +132,17 @@ int fn_8026DF60(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
     src = usr->unk64;
 
     for (j = y; j < yEnd; j++) {
-        row = src + ((j & 3) << 2);
-        rowTile = (j >> 2) * tileStride;
         for (i = x; i < xEnd; i += 2) {
-            g = row[(i & 3) + (((((i >> 2) << 1) + rowTile) + 1) << 4)];
-            r = row[(i & 3) + ((((i >> 2) << 1) + rowTile) << 4)] & 0xFF;
+            g = getTexelRGBA8(src, tileStride, i, j, 1);
+            r = getTexelRGBA8(src, tileStride, i, j, 0) & 0xFF;
             b = g & 0xFF;
             g >>= 8;
             pY[0] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
             *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
             *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;
 
-            g = row[((i + 1) & 3) + ((((((i + 1) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = row[((i + 1) & 3) + (((((i + 1) >> 2) << 1) + rowTile) << 4)] & 0xFF;
+            g = getTexelRGBA8(src, tileStride, i + 1, j, 1);
+            r = getTexelRGBA8(src, tileStride, i + 1, j, 0) & 0xFF;
             b = g & 0xFF;
             g >>= 8;
             pY[1] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;

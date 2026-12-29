@@ -36,6 +36,15 @@ static inline bool piratesIsNearZero(float value) {
     return result;
 }
 
+grPiratesCannon* grPiratesCannon::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesCannon* ground = new (Heaps::StageInstance) grPiratesCannon(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesCannon::grPiratesCannon(const char* taskName) : grPirates(taskName) {
     m_id = 0;
     m_mtxWork = NULL;
@@ -63,15 +72,6 @@ grPiratesCannon::grPiratesCannon(const char* taskName) : grPirates(taskName) {
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 8;
-}
-
-grPiratesCannon* grPiratesCannon::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesCannon* ground = new (Heaps::StageInstance) grPiratesCannon(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesCannon::~grPiratesCannon() { }
@@ -117,9 +117,10 @@ void grPiratesCannon::updateCannon(float deltaFrame) {
                         float sine;
                         float cosine;
                         mtSinCosf(rot.m_y, &sine, &cosine);
-                        unk190.m_x = unk178.m_x = pos.m_x + sine * 500.0f;
-                        unk190.m_y = unk178.m_y = pos.m_y;
-                        unk190.m_z = unk178.m_z = pos.m_z + cosine * 500.0f;
+                        unk178.m_x = pos.m_x + sine * 500.0f;
+                        unk178.m_y = pos.m_y;
+                        unk178.m_z = pos.m_z + cosine * 500.0f;
+                        unk190 = unk178;
                     } else {
                         float* target = m_posTgtWork;
                         unk190.m_x = target[0];

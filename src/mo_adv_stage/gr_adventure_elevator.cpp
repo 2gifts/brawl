@@ -4,10 +4,8 @@
 #pragma explicit_zero_data on
 static char s_emptyNodeName[] = "";
 #pragma explicit_zero_data reset
-static char s_floorName[] = "Floor";
-static char s_vectorLengthError[] = "vector length error";
 
-#define MSL_VECTOR_LENGTH_ERROR_TEXT s_vectorLengthError
+#define MSL_VECTOR_ROOM_IN_PUSH_BACK
 #include <sora_adv_stage/msl_vector.h>
 #include <sora_adv_stage/gr_adventure_elevator.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
@@ -123,7 +121,7 @@ void grAdventureElevator::getFloorData() {
     u32 nodeNum = resMdl.GetResNodeNumEntries();
     for (u32 i = 0; i < nodeNum; i++) {
         nw4r::g3d::ResNode node = resMdl.GetResNode(i);
-        if (strncmp(node.GetName(), s_floorName, 5) == 0) {
+        if (strncmp(node.GetName(), "Floor", 5) == 0) {
             Vec3f pos;
             pos = node.ptr()->m_translation;
             floors.push_back(pos);

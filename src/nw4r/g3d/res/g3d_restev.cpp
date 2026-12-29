@@ -201,19 +201,18 @@ void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
         ref().texCoordToTexMapID[coord] = map;
     }
 
-    u32 tex = (coord & 7) << 3;
-    tex |= map & 7;
-    s32 idx = stage / TEV_STAGES_PER_DL;
+    u16 tex = map & 7;
+    tex |= (coord & 7) << 3;
+    u32 idx = stage / TEV_STAGES_PER_DL;
     u8* pCmd = ref().dl.dl.var[idx].dl.tevOrder;
-    u32 shift = -(stage & 1) & 12;
-    u32 mask = 0x3FF << shift | 0xFF000000;
-    int ras = c2r[channel & 0xF] << 7;
-    bool enable = 0;
-    if (map != GX_TEXMAP_NULL && !(map & 0x100)) {
-        enable = 1;
-    }
+    s32 shift = -(stage & 1) & 12;
+    s32 mask = (0x3FF << shift) | 0xFF000000;
+    u16 ras = c2r[channel & 0xF] << 7;
+    u32 enable = map != GX_TEXMAP_NULL && !(map & 0x100) ? 1 : 0;
 
-    detail::ResWriteBPCmd(pCmd, ((tex | ras | (enable << 6)) << shift) | ((idx + 0x28) << 24), mask);
+    u32 cmd = (tex | (ras | (enable << 6))) << shift;
+    cmd |= ((0x28 + idx) << 24);
+    detail::ResWriteBPCmd(pCmd, cmd, mask);
 }
 
 bool ResTev::GXGetTevColorIn(GXTevStageID stage, GXTevColorArg* pA,

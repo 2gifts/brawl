@@ -838,7 +838,7 @@ struct gmAdvData {
     u32 unk4898[24];             // 0x4898: four words, then ten pairs (GameGlobal's constructor)
     u32 unk48F8;                 // 0x48F8
 #endif
-#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL)
+#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL) || defined(AD_AUTOSAVE_IMPL)
     u32 _48FC;
     s64 m_playTicks;             // 0x4900 HYPOTHESIS: the tick counters of adAutoSave::init
     s64 m_totalTicks;            // 0x4908
@@ -878,7 +878,7 @@ struct gmAdvData {
             u32 m_totalStampHi;     // 0x4940
             u32 m_totalStampLo;     // 0x4944
         };
-#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL)
+#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL) || defined(AD_AUTOSAVE_IMPL)
         struct {
             s64 m_playStamp;        // 0x4938
             s64 m_totalStamp;       // 0x4940

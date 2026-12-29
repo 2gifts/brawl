@@ -47,10 +47,6 @@ static inline bool isStageUnlocked(int bit) {
     return flags[bit / 32] & (1 << (bit % 32));
 }
 
-static inline u8* getMenuData() {
-    return reinterpret_cast<u8*>(g_GameGlobal->getGlobalRecordMenuDatap());
-}
-
 muProcStageSwitch::muProcStageSwitch(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* msgData) : muProcMenu(objs, mdls) {
     m_msg = MuMsg::create(1, Heaps::MenuInstance, 0x2B);
     m_msg->allocMsgBuf(0x100, 1);
@@ -70,10 +66,6 @@ muProcStageSwitch::muProcStageSwitch(MuObject** objs, nw4r::g3d::G3dObj** mdls, 
     m_changed = 0;
 }
 
-muProcStageSwitch::~muProcStageSwitch() {
-    delete m_msg;
-}
-
 void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     m_cursor = 0;
@@ -83,6 +75,8 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     int gridUnlock[GridStageCount] = { -1, -1, -1, 0, -1, -1, 1, -1, 2, -1, -1, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1, 4, -1, -1, -1, 6, -1, 5 };
     int listUnlock[ListStageCount] = { -1, -1, 8, -1, 9, -1, -1, 11, -1, 10 };
     int selected;
+    u32 j;
+    const int* bits;
     char name[8];
     memset(m_gridStages, 0, sizeof(m_gridStages));
     memset(m_listStages, 0, sizeof(m_listStages));
@@ -108,8 +102,7 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
         }
         m_listCount = count;
     }
-    u8* data = getMenuData();
-    m_mask = (u64(*reinterpret_cast<u32*>(data + 0x20)) << 32) | *reinterpret_cast<u32*>(data + 0x24);
+    m_mask = g_GameGlobal->getGlobalRecordMenuDatap()->m_stageSwitch.m_mask;
     m_col = 0;
     m_row = 0;
     m_gridRows = (m_gridCount + 4) / 5;
@@ -184,15 +177,17 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     // When only one stage is on, the headers cannot turn the stages off
     {
         selected = 0;
-        u32 j = 0;
+        j = 0;
         muStageTable table = sStageTable;
-        for (; j < GridStageCount; j++) {
-            if (m_mask & (1ULL << table.m_bit[j])) {
+        bits = table.m_bit;
+        u64 mask = m_mask;
+        for (; j < GridStageCount; j++, bits++) {
+            if (mask & (1ULL << *bits)) {
                 selected++;
             }
         }
         for (j = 0; j < ListStageCount; j++) {
-            if (m_mask & (1ULL << (j + 0x28))) {
+            if (mask & (1ULL << (j + 0x28))) {
                 selected++;
             }
         }
@@ -545,4 +540,8 @@ muStageTable sStageTable = {
 
 void muProcStageSwitch::playSE_CursorMove() {
     g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+}
+
+muProcStageSwitch::~muProcStageSwitch() {
+    delete m_msg;
 }

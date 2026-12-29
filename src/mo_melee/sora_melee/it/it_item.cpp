@@ -4094,12 +4094,11 @@ extern char g_soShadowModuleNull[];
 extern char g_soColorBlendModuleNull[];
 extern char g_soAbnormalModuleNull[];
 extern char g_soMotionAnimObjCacheModuleNull[];
-extern char lbl_27_bss_6414[];
+extern itGroundConditionCheckerImpl lbl_27_bss_6414;
 extern itDamageEffectorImpl g_itDamageEffectorImpl; // defined in it_damage_effector_impl.cpp
 extern itDamageTransactorImpl g_itDamageTransactorImpl;
-extern char lbl_27_bss_6404[];
-extern char lbl_27_bss_63F4[];
-extern char lbl_27_bss_6430[];
+extern itStatusUniqProcessStandby lbl_27_bss_6404;
+extern itStatusUniqProcessHave lbl_27_bss_63F4;
 
 void* soCaptureModuleNull::getNullInstance() { return g_soCaptureModuleNull; }
 
@@ -4120,7 +4119,7 @@ void* soAbnormalModuleNull::getNullInstance() { return g_soAbnormalModuleNull; }
 void* soMotionAnimObjCacheModuleNull::getNullInstance() { return g_soMotionAnimObjCacheModuleNull; }
 
 itGroundConditionCheckerImpl* itGroundConditionCheckerImpl::getInstance() {
-    return reinterpret_cast<itGroundConditionCheckerImpl*>(lbl_27_bss_6414);
+    return &lbl_27_bss_6414;
 }
 
 void* itDamageEffectorImpl::getInstance() { return &g_itDamageEffectorImpl; }
@@ -4128,16 +4127,16 @@ void* itDamageEffectorImpl::getInstance() { return &g_itDamageEffectorImpl; }
 void* itDamageTransactorImpl::getInstance() { return &g_itDamageTransactorImpl; }
 
 itStatusUniqProcessStandby* itStatusUniqProcessStandby::getInstance() {
-    return reinterpret_cast<itStatusUniqProcessStandby*>(lbl_27_bss_6404);
+    return &lbl_27_bss_6404;
 }
 
 itStatusUniqProcessHave* itStatusUniqProcessHave::getInstance() {
-    return reinterpret_cast<itStatusUniqProcessHave*>(lbl_27_bss_63F4);
+    return &lbl_27_bss_63F4;
 }
 
 template<>
 itNullCustomizer* itCustomizer<itNullCustomizer>::getInstance() {
-    return reinterpret_cast<itNullCustomizer*>(lbl_27_bss_6430);
+    return &unk0;
 }
 
 Vec2f::Vec2f() { }

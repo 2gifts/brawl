@@ -73,7 +73,7 @@ struct hkMatrix3 {
     const hkVector4& getColumn(int i) const { return (&m_col0)[i]; }
     // Row `row` of the matrix, w = 0 (out-of-line copy in hkCollideCapsuleUtil.o).
     void getRow(int row, hkVector4& r) const {
-        r.set(m_col0.getSimdAt(row), m_col1.getSimdAt(row), m_col2.getSimdAt(row), 0.0f);
+        r.set(getColumn(0)(row), getColumn(1)(row), getColumn(2)(row), 0.0f);
     }
 
     void transpose();

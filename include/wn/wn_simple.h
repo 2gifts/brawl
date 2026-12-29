@@ -8,6 +8,11 @@
 // The shared builder owns its modules; the simple article adds its own
 // command table and address pack. Construction remains imported.
 class wnSimple : public wnWeaponBuilder<wnSimpleModuleAccesserBuildConfig> {
+#ifdef WN_SIMPLE_UNIT // BYTES: the constructor writes +169A after the builder base is complete
+    u16 unk1698;
+    bool unk169A;
+    u8 unk169B;
+#endif
     soArrayContractibleTable<const acAnimCmdConv*> m_table;
     soAnimCmdAddressPackArraySeparate m_pack;
 public:

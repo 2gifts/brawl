@@ -296,6 +296,8 @@ static inline void figSetTex(MuObject* obj, const char* material, const char* na
 
 // Creates the models and puts the trophies on their places: six in a row, from left to right and from top to bottom.
 void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
+    const float cardScaleFactor = 0.05f;
+    const int modelCount = sizeof(sModels) / sizeof(sModels[0]);
     MuObject* frame0;
     MuObject* frame1;
     MuObject* frame2;
@@ -303,7 +305,7 @@ void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
     int column;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
     column = 0;
-    task->createObjResFile(sModels, 5, &task->m_resFileFigGet);
+    task->createObjResFile(sModels, modelCount, &task->m_resFileFigGet);
     frame0 = task->m_objects[0];
     frame1 = task->m_objects[1];
     frame2 = task->m_objects[2];
@@ -336,8 +338,8 @@ void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
         task->m_figMng->getBilTexNameFigId(task->m_figIds[i], texName);
         nw4r::g3d::ResFile* resFile = &task->m_resFileFigs[i];
         u8* tex = reinterpret_cast<u8*>(GetResTex__Q34nw4r3g3d7ResFileCFPCc(resFile, texName));
-        Vec3f cardScale(0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1C)),
-                        0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1E)), 1.0f);
+        Vec3f cardScale(cardScaleFactor * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1C)),
+                        cardScaleFactor * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1E)), 1.0f);
         cards[i]->setObjScale(&cardScale);
         Vec3f figureScale(3.0f, 3.0f, 3.0f);
         figures[i]->setObjScale(&figureScale);

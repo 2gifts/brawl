@@ -1,3 +1,5 @@
+#define MT_VEC3F_DIV_ASSIGN_IN_PLACE
+#define MT_VEC3F_ADD_ASSIGN_IN_PLACE
 #define MT_VEC3F_DIV_SCALE
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
@@ -101,11 +103,11 @@ muTourTable::~muTourTable() {
 void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
 #include "mu/mu_tour_table_data.inc"
     int kind = playersPerMatch - 2;
+    Vec3f pos;
+    Vec3f end;
 
     // Takes away the lines of the table that was shown before.
-    while (m_group->sceneItemsCount != 0) {
-        m_group->Remove(m_group->sceneItemsCount - 1);
-    }
+    m_group->Clear();
     m_playersPerMatch = playersPerMatch;
     m_moving = playersPerMatch;
     memcpy(&m_shape, &shapes[kind][sizeIndex], sizeof(muTourShape));
@@ -116,79 +118,83 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
         }
     }
 
-    const muTourRow* roundRows = &rows[kind][sizeIndex][0][0];
-    const u8* matchPairs = &pairs[kind][sizeIndex][0];
+    const u8 (*matchPairs)[16][2] = reinterpret_cast<const u8 (*)[16][2]>(&pairs[kind][sizeIndex][0]);
     int line = 0;           // the line of the table that is placed now
-    int connector = 0x3F;   // the line of the second kind that is placed now
-    int firstPath = 0;      // the first of the paths of the fighters that pass the round
-    for (int round = 0; round < m_shape.m_rounds; round++) {
-        const muTourRow* row = &roundRows[(round - 1) * 16];
+    u32 connector = 0x3F;   // the line of the second kind that is placed now
+    for (u32 round = 0; round < m_shape.m_rounds; round++) {
+        const muTourRow* row = &rows[kind][sizeIndex][round - 1][0];
         int pathNo = 0;
         int passed = 0;
-        for (int n = 0; n < m_shape.m_fighters[round]; n++, row++) {
+        for (u32 n = 0; n < m_shape.m_fighters[round]; n++, row++) {
             PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_objs[line + 1]->m_scnMdl, "MenTrnLine0000_TopN");
             if (round == 0) {
                 // The lines of the first round are one below the other.
-                Vec3f pos(0.0f, -6.0f * m_shape.m_scale * (float)n, 0.0f);
+                pos.m_y = -6.0f * m_shape.m_scale * (float)n;
+                pos.m_x = 0.0f;
+                pos.m_z = 0.0f;
                 m_objs[line]->setTrans(&pos);
-                pos = Vec3f(4.5f, 0.0f, 0.0f);
+                pos.m_x = 4.5f;
+                pos.m_y = 0.0f;
+                pos.m_z = 0.0f;
                 m_objs[line]->setPos(&pos, "ypos00");
                 m_paths[n].m_line[0] = n;
                 m_paths[n].m_color[0] = 2;
             } else {
                 // The line starts where the line of the former round ends, and goes up or down to the middle.
                 MuObject* from = m_objs[0x3F + row->m_line];
-                Vec3f pos;
                 tourGetTrans(from, &pos);
-                Vec3f end;
                 from->getPos(&end, "tpos01");
-                end = Vec3f(end.m_x * (1.0f / 2.0f), end.m_y * (1.0f / 2.0f), end.m_z * (1.0f / 2.0f));
-                pos = pos + end;
+                pos += (end /= 2.0f);
                 m_objs[line]->setTrans(&pos);
-                pos = Vec3f(4.5f * row->m_scale, 0.0f, 0.0f);
+                pos.m_x = 4.5f * row->m_scale;
+                pos.m_y = 0.0f;
+                pos.m_z = 0.0f;
                 m_objs[line]->setPos(&pos, "ypos00");
                 m_rows[round - 1][n].m_line = row->m_line;
                 m_rows[round - 1][n].m_scale = row->m_scale;
                 m_rows[round - 1][n].m_fighters = row->m_fighters;
                 for (u32 k = 0; (u8)k < row->m_fighters; k++, pathNo++) {
-                    u8* path = reinterpret_cast<u8*>(&m_paths[pathNo]) + 2 * round;
-                    path[1] = line;
-                    path[0xC] = 2;
+                    m_paths[pathNo].m_line[2 * round] = line;
+                    m_paths[pathNo].m_color[2 * round] = 2;
                     if (row->m_scale == 2.0f) {
-                        path[3] = line;
-                        path[0xE] = 2;
+                        m_paths[pathNo].m_line[2 * round + 2] = line;
+                        m_paths[pathNo].m_color[2 * round + 2] = 2;
                     }
-                    path[0] = row->m_line + 0x3F;
-                    int index = pathNo - passed;
+                    m_paths[pathNo].m_line[2 * round - 1] = row->m_line + 0x3F;
+                    u32 index = pathNo - passed;
                     switch (row->m_kind) {
                     case 2:
-                        path[0xB] = (index < row->m_limit[0]) ? 3 : 4;
+                        if (index < row->m_limit[0]) {
+                            m_paths[pathNo].m_color[2 * round - 1] = 3;
+                        } else {
+                            m_paths[pathNo].m_color[2 * round - 1] = 4;
+                        }
                         break;
                     case 3:
                         if (index < row->m_limit[0]) {
-                            path[0xB] = 3;
+                            m_paths[pathNo].m_color[2 * round - 1] = 3;
                         } else if (index < row->m_limit[1]) {
-                            path[0xB] = 1;
+                            m_paths[pathNo].m_color[2 * round - 1] = 1;
                         } else {
-                            path[0xB] = 4;
+                            m_paths[pathNo].m_color[2 * round - 1] = 4;
                         }
                         break;
                     case 4:
                         if (index < row->m_limit[0]) {
-                            path[0xB] = 3;
+                            m_paths[pathNo].m_color[2 * round - 1] = 3;
                         } else if (index < row->m_limit[1]) {
-                            path[0xB] = 6;
+                            m_paths[pathNo].m_color[2 * round - 1] = 6;
                         } else if (index < row->m_limit[2]) {
-                            path[0xB] = 5;
+                            m_paths[pathNo].m_color[2 * round - 1] = 5;
                         } else {
-                            path[0xB] = 4;
+                            m_paths[pathNo].m_color[2 * round - 1] = 4;
                         }
                         break;
                     }
                 }
                 // Goes on with the fighters that are not placed yet.
                 passed += row->m_fighters;
-                while (reinterpret_cast<u8*>(&m_paths[pathNo])[2 * round + 1] != 0) {
+                while (m_paths[pathNo].m_line[2 * round] != 0) {
                     pathNo++;
                     passed++;
                 }
@@ -197,90 +203,99 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
         }
 
         // The lines of the second kind join the lines of two matches.
-        for (int i = 0; i < m_shape.m_matches[round]; i++) {
+        for (u32 i = 0; i < m_shape.m_matches[round]; i++) {
             PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_objs[connector]->m_scnMdl, "MenTrnLine0000_TopN");
-            int a = matchPairs[0];
-            int b = matchPairs[1];
-            Vec3f pos;
-            tourGetTrans(m_objs[a], &pos);
+            tourGetTrans(m_objs[matchPairs[round][i][0]], &pos);
             pos.m_x += 4.5f;
             m_objs[connector]->setTrans(&pos);
             m_nodePos[round][i] = pos;
-            Vec3f diff = m_objs[b]->m_trans - pos;
-            m_nodePos[round][i].m_y += diff.m_y * 0.5f;
-            Vec3f rel(0.0f, diff.m_y, 0.0f);
-            m_objs[connector]->setPos(&rel, "tpos01");
-            m_pairs[2 * (connector - 0x3F)] = a;
-            m_pairs[2 * (connector - 0x3F) + 1] = b;
-            matchPairs += 2;
+            tourGetTrans(m_objs[matchPairs[round][i][1]], &end);
+            pos = end - pos;
+            m_nodePos[round][i].m_y += pos.m_y * 0.5f;
+            pos.m_z = 0.0f;
+            pos.m_x = 0.0f;
+            m_objs[connector]->setPos(&pos, "tpos01");
+            m_pairs[32 * round + 2 * i] = matchPairs[round][i][0];
+            m_pairs[32 * round + 2 * i + 1] = matchPairs[round][i][1];
             connector++;
         }
-        firstPath += m_shape.m_matches[round];
     }
 
     // The line of the winner follows the last line of the second kind.
-    Vec3f last;
-    m_objs[connector]->getPos(&last, "tpos01");
-    last = Vec3f(last.m_x * 0.5f, last.m_y * 0.5f, last.m_z * 0.5f);
-    last = m_objs[line]->m_trans + last;
-    m_objs[line]->setTrans(&last);
+    tourGetTrans(m_objs[connector - 1], &pos);
+    m_objs[connector - 1]->getPos(&end, "tpos01");
+    pos += (end /= 2.0f);
+    m_objs[line]->setTrans(&pos);
     m_finalLine = line;
 
     // The last stage of every path.
+#include "mu/mu_tour_table_finals.inc"
     const muTourFinal* fin = &finals[kind][sizeIndex];
-    for (int i = 0; i < m_shape.m_fighters[0]; i++) {
-        u8* path = reinterpret_cast<u8*>(&m_paths[i]) + 2 * m_shape.m_rounds;
-        path[1] = line;
-        path[0xC] = 2;
-        path[0] = connector - 1;
+    for (u32 i = 0; i < m_shape.m_fighters[0]; i++) {
+        m_paths[i].m_line[2 * m_shape.m_rounds] = line;
+        m_paths[i].m_color[2 * m_shape.m_rounds] = 2;
+        m_paths[i].m_line[2 * m_shape.m_rounds - 1] = connector - 1;
         switch (fin->m_kind) {
         case 2:
-            path[0xB] = (i < fin->m_limit[0]) ? 3 : 4;
+            if (i < fin->m_limit[0]) {
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
+            } else {
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 4;
+            }
             break;
         case 3:
             if (i < fin->m_limit[0]) {
-                path[0xB] = 3;
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
             } else if (i < fin->m_limit[1]) {
                 // HYPOTHESIS: the table of three fighters with the fifth size is the odd one out.
-                path[0xB] = (playersPerMatch == 3 && sizeIndex == 5) ? 7 : 1;
+                if (playersPerMatch == 3 && sizeIndex == 5) {
+                    m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 7;
+                } else {
+                    m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 1;
+                }
             } else {
-                path[0xB] = 4;
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 4;
             }
             break;
         case 4:
             if (i < fin->m_limit[0]) {
-                path[0xB] = 3;
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
             } else if (i < fin->m_limit[1]) {
-                path[0xB] = 6;
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 6;
             } else if (i < fin->m_limit[2]) {
-                path[0xB] = 5;
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 5;
             } else {
-                path[0xB] = 4;
+                m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 4;
             }
             break;
         }
     }
 
     // The table is in the middle of the screen.
-    m_basePos.m_x = (-4.5f * (float)(m_shape.m_rounds + 1)) * 0.5f;
     m_basePos.m_y = (6.0f * m_shape.m_scale * (float)(m_shape.m_fighters[0] - 1)) * 0.5f;
+    m_basePos.m_x = (-4.5f * (float)(m_shape.m_rounds + 1)) * 0.5f;
     m_basePos.m_z = 0.0f;
     m_objs[0]->setTrans(&m_basePos);
     clearTable(1);
 
     if (m_texRes != NULL) {
         for (int i = 0; i < 0x20; i++) {
-            Vec3f pos(0.0f, -6.0f * m_shape.m_scale * (float)i, 0.0f);
+            pos.m_y = -6.0f * m_shape.m_scale * (float)i;
+            pos.m_x = 0.0f;
+            pos.m_z = 0.0f;
             m_plateObjs[i]->setTrans(&pos);
             m_faceObjs[i]->setTrans(&pos);
             m_badgeObjs[i]->setTrans(&pos);
-            pos = Vec3f(0.0f, 0.0f, -1.5707964f);
+            pos.m_x = 0.0f;
+            pos.m_y = 0.0f;
+            pos.m_z = -1.5707964f;
             m_faceObjs[i]->setObjRotate(&pos);
+            const char* blank = "InfStc.000";
+            const char* material = "lambert87";
+            m_msg->printf(i, "");
             m_badgeObjs[i]->setFrameVisible(0.0f);
             MuObject* face = m_faceObjs[i];
-            const char* blank = "InfStc.000";
-            face->changeMaterialTex(face->m_resMdl.GetResMat("lambert87")->m_id, blank, m_texRes);
-            m_msg->printf(i, "");
+            face->changeMaterialTex(face->m_resMdl.GetResMat(material)->m_id, blank, m_texRes);
         }
     }
 }

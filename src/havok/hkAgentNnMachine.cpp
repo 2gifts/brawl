@@ -236,7 +236,7 @@ void hkAgentNnMachine_UpdateShapeCollectionFilter(hkAgentNnEntry* entry, const h
     }
 }
 
-void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, const hkProcessCollisionInput& input) {
+void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, hkProcessCollisionInput& input) {
     void* agentData;
     switch (entry->m_streamCommand) {
     case HK_AGENT_STREAM_CALL:

@@ -8,13 +8,18 @@
 // of sora_melee is ...FP12grCollStatusPi).
 extern "C" bool isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(Ground* ground, grCollStatus* collStatus, int* flag);
 
-// MATCH-ONLY: passing the offset by value reproduces the original's temporary copies (same idiom as grGreenhillBreak).
-static inline void assignVec2f(Vec2f& dst, Vec2f src) {
-    dst = src;
-}
-
 static int sLandCategoryFighter = 1;
 static int sLandCategoryItem = 4;
+
+// MATCH-ONLY: one inline that fills the slot and takes the offset by value reproduces the original's temporary copies and
+// store order (gr_greenhill_break.cpp has the same one).
+static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId, Vec2f offset) {
+    gimmick->m_soundEffects[index].m_id = soundId;
+    gimmick->m_soundEffects[index].m_repeatFrame = 0;
+    gimmick->m_soundEffects[index].m_nodeIndex = 0;
+    gimmick->m_soundEffects[index].m_endFrame = 0;
+    gimmick->m_soundEffects[index].m_offsetPos = offset;
+}
 
 grDxOnettAshiba* grDxOnettAshiba::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grDxOnettAshiba* ground = new (Heaps::StageInstance) grDxOnettAshiba(taskName);
@@ -25,8 +30,6 @@ grDxOnettAshiba* grDxOnettAshiba::create(int mdlIndex, const char* tgtNodeName, 
     return ground;
 }
 
-// TODO(match): 99.5%; only the scheduling of the Vec2f(0, 0) temporary against the sound-effect field stores differs (stfs of
-// the temporary comes before the first int store in the original). Reordering the stores or dropping assignVec2f is worse.
 grDxOnettAshiba::grDxOnettAshiba(const char* taskName) : grDxOnett(taskName) {
     m_type = 2;
     m_offsetX = 0.0f;
@@ -46,11 +49,7 @@ grDxOnettAshiba::grDxOnettAshiba(const char* taskName) : grDxOnett(taskName) {
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 0x10;
     createSoundWork(1, 1);
-    m_soundEffects[0].m_id = static_cast<SndID>(0x1DD2);
-    m_soundEffects[0].m_repeatFrame = 0;
-    m_soundEffects[0].m_nodeIndex = 0;
-    m_soundEffects[0].m_endFrame = 0;
-    assignVec2f(m_soundEffects[0].m_offsetPos, Vec2f(0.0f, 0.0f));
+    setSoundEffectSlot(this, 0, 0x1DD2, Vec2f(0.0f, 0.0f));
 }
 
 grDxOnettAshiba::~grDxOnettAshiba() { }

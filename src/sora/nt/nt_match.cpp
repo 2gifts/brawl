@@ -30,143 +30,14 @@ extern OSMutex lbl_8049EC78;
 
 extern NtMatching* lbl_805A0434;
 
-void DWCAllocType::ntDwcFree(int type, void* memory, u32 size) {
-    if (memory != 0) {
-        OSLockMutex(&lbl_8049EC78);
-        gfHeapManager::free(memory);
-        OSUnlockMutex(&lbl_8049EC78);
-    }
-}
-
-void* DWCAllocType::ntDwcAlloc(int type, u32 size, u32 alignment) {
-    if (size != 0) {
-        OSLockMutex(&lbl_8049EC78);
-        void* memory = gfHeapManager::alloc(Heaps::Network, size);
-        OSUnlockMutex(&lbl_8049EC78);
-        return memory;
-    }
-    return nullptr;
-}
-
-void* DWCAllocType::ntAlloc(int arg0, u32 size, u32 arg2) {
-    void* result;
-
-    if (size != 0) {
-        OSLockMutex(&lbl_8049EC78);
-        result = gfMemoryPool::alloc(lbl_805A0434->unk353C, size, 0x20);
-        OSUnlockMutex(&lbl_8049EC78);
-        return result;
-    }
-    return nullptr;
-}
-
-void DWCAllocType::ntFree(int arg0, void* arg1) {
-    if (arg1 != 0) {
-        OSLockMutex(&lbl_8049EC78);
-        reinterpret_cast<gfMemoryPool*>(lbl_805A0434->unk353C)->free(arg1);
-        OSUnlockMutex(&lbl_8049EC78);
-    }
-}
-
-
-void netReport0(const char* fmt, ...) {
-}
-
 extern "C" void DWC_CreateFriendKeyToken(UnkFriendInfo::FriendData* token, u64 friendKey);
 extern "C" int DWC_IsEqualFriendData(const UnkFriendInfo::FriendData* data1, const UnkFriendInfo::FriendData* data2);
 extern "C" int DWC_IsValidFriendData(const UnkFriendInfo::FriendData* data);
 extern "C" int DWC_GetGsProfileId(const void* userData, const UnkFriendInfo::FriendData* friendData);
 extern u8 lbl_805A03D0;
 extern OSMutex lbl_8049EC30;
-extern char lbl_8045FA50[];
-extern char lbl_8045FC14[];
-extern char lbl_8045F9F8[0x20];
-extern char lbl_8045FA18[0x1C];
-extern char lbl_8045FA34[0x1C];
-
-bool NtMatching::deleteFriend(int index) {
-    unk3421 = index;
-    deleteDisplayOrder(index, true);
-    unk3411 = true;
-    unk3412 = true;
-    return true;
-}
-
-void NtMatching::freeDisplayOrder() {
-    memset(unk12, 0, sizeof(unk12));
-}
-
-void NtMatching::updateServerCallback(int error, int isChanged, void* param) {
-    if (gUnk805a03d8 != 7 && error == 0) {
-        netReport(lbl_8045F9F8);
-        if (isChanged) {
-            netReport(lbl_8045FA18);
-            ntFriendInfo::getInstance()->setDirtyFlag(true);
-        }
-    }
-}
-
-void NtMatching::changetFriendStatusCallback(int index, u8 status, const char* statusString, void* param) {
-    if (gUnk805a03d8 != 7) {
-        netReport(lbl_8045FA34, index);
-        ntFriendInfo::getInstance()->setDirtyFlag(true);
-    }
-}
-
-void NtMatching::deleteFriendListCallback(int deletedIndex, int srcIndex, void* param) {
-    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
-        OSSleepTicks(OS_MSEC_TO_TICKS(1));
-    }
-    if (gUnk805a03d8 != 7) {
-        netReport(lbl_8045FA50, srcIndex, deletedIndex);
-        OSLockMutex(&lbl_8049EC30);
-        lbl_805A0434->deleteDisplayOrder(deletedIndex, false);
-        ntFriendInfo::getInstance()->setDirtyFlag(true);
-        OSUnlockMutex(&lbl_8049EC30);
-    }
-}
-
-int NtMatching::getAvailableFriendListIndex(u64 friendKey) {
-    UnkFriendInfo::FriendData token;
-    DWC_CreateFriendKeyToken(&token, friendKey);
-    UnkFriendInfo::FriendData* friends = ntFriendInfo::getInstance()->getFriendInfo()->m_friendData;
-    int index;
-    for (index = 0; index < 64; index++) {
-        if (DWC_IsEqualFriendData(&friends[index], &token)) {
-            break;
-        }
-    }
-    if (index < 64) {
-        return index;
-    }
-    for (index = 0; index < 64; index++) {
-        if (lbl_805A0434->unk12[index] == 0 && !DWC_IsValidFriendData(&friends[index])) {
-            break;
-        }
-    }
-    if (index == 64) {
-        return -1;
-    }
-    return index;
-}
-
-void NtMatching::udpRecvCallback(u8 aid, u8* buffer, int size) {
-    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
-        OSSleepTicks(OS_MSEC_TO_TICKS(1));
-    }
-    OSLockMutex(&lbl_8049EC30);
-    NtShared::ntDecodeCmd(aid, buffer, size);
-    OSUnlockMutex(&lbl_8049EC30);
-}
-
-void NtMatching::newClientCallback(int index, void* param) {
-    if (gUnk805a03d8 != 7) {
-        netReport(lbl_8045FC14);
-    }
-}
 
 extern "C" u64 DWC_GetFriendKey(const UnkFriendInfo::FriendData* data);
-extern char lbl_804602D0[0x15];
 extern s32 lbl_805A03E8;
 extern s32 lbl_805A03F4;
 extern s32 lbl_805A03E0;
@@ -177,165 +48,199 @@ extern u8 lbl_8059E743;
 extern u8 lbl_8059E744;
 extern u32 g_NtAIDBitmap;
 
-void NtMatching::requestDisconnectAIDBitmap(u8 bitmap) {
-    unk34AB |= bitmap;
-}
-
-bool NtMatching::isSaveFriendInfoDone() {
-    return ntFriendInfoSave::isNotSaving();
-}
-
-u8 NtMatching::getCloseAIDBitmap() {
-    u8 bitmap = unk34AA;
-    unk34AA = 0;
-    return bitmap;
-}
-
-void NtMatching::setSequenceWatch(int sequence, int state) {
-    unk3430 = sequence;
-    unk3434 = state;
-    unk3438 = OSGetTick();
-}
-
-u64 NtMatching::getRegisterFriendCode(int index) {
-    return DWC_GetFriendKey(&ntFriendInfo::getInstance()->getFriendInfo()->m_friendData[index]);
-}
-
-void NtMatching::shutdown() {
-    if (!unk11) {
-        unk33CD = 1;
-    } else if (!unk33CC) {
-        unk33CC = 1;
-        OSResumeThread(&unkA0);
-        netReport(lbl_804602D0);
-    }
-}
-
-bool NtMatching::isNetShutdownErrorOccured() {
-    switch (lbl_805A03E8) {
-    case 7: {
-        bool error;
-        switch (lbl_805A03F4) {
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-            error = true;
-            break;
-        default:
-            error = false;
-            break;
-        }
-        if (error) {
-            return true;
-        }
-        break;
-    }
-    case 2:
-    case 3:
-    case 6:
-    case 14:
-        return true;
-    }
-    return false;
-}
-
-void NtMatching::resetWork() {
-    g_NtMatchingStatus = 5;
-    lbl_805A03E0 = 5;
-    unk33CE = 0;
-    unk33F5 = 0;
-    unk33F6 = 0;
-    unk3404 = 0;
-    memset(lbl_805A0410, 0, 4);
-    g_NtAIDBitmap = 0;
-    lbl_805A0414 = 0;
-    lbl_8059E742 = 0xFF;
-    lbl_8059E745 = 0xFF;
-    lbl_8059E743 = 0xFF;
-    lbl_8059E744 = 0xFF;
-    for (int index = 0; index < 8; index++) {
-        lbl_805A0418[index] = 0;
-    }
-}
-
-extern char lbl_80460264[0x38];
-extern char lbl_8046029C[0x34];
-extern char lbl_8045FF54[0x70];
-extern char lbl_8045FFC4[0x2A0];
 extern int lbl_805A03FC;
 extern int lbl_805A0404;
 extern int lbl_805A0400;
 extern u8 lbl_805A0409;
 
-bool NtMatching::requestSuspendMatching(bool suspend, bool wait) {
+extern "C" {
+void netReport__FPCce(const char*, ...);
+void netMinReport__FPCce(const char*, ...);
+void report__8NtReportFPCce(const char*, ...);
+void setErrorStatus__10NtMatchingFl(s32 error);
+// HYPOTHESIS: the object whose words at 0xA8 and 0x1E0 tell that the session is busy.
+extern char* lbl_805A0390;
+}
+
+// HYPOTHESIS: checks the players of the running match against the expected ones: 0 fine, 1 nobody is left, 2 the
+// member set or the host changed.
+static inline int checkMatchMembers(NtMatching* matching, u8& bitmap) {
     int status = g_NtMatchingStatus;
-    bool matching = false;
+    bool inMatch = false;
     if (status >= 7 && status <= 9) {
-        matching = true;
+        inMatch = true;
     }
-    if (!matching) {
+    if (!inMatch) {
+        return 0;
+    }
+    bitmap = g_muWifiInterfaceTask->getGlobalLiveAIDBitmap();
+    if (bitmap == 0) {
+        return 1;
+    }
+    bitmap &= g_NtAIDBitmap;
+    if (bitmap != matching->unk34A9) {
+        return 2;
+    }
+    if (lbl_8059E745 == 0xFF || lbl_8059E745 != matching->unk34A8) {
+        return 2;
+    }
+    return 0;
+}
+
+// HYPOTHESIS: moves the matching approval step of the Wi-Fi interface task to 5 unless it has got to 4.
+static inline void requestShutdown(muWifiInterfaceTask* task) {
+    if (task->unkFCC_b24 < 4) {
+        task->unkFCC_b24 = 5;
+    }
+}
+
+// The bitmap of the four players as a string of '0' and '1', the highest player first.
+static inline void makeBitmapText(char* text, u8 bitmap) {
+    for (int i = 0; i < 4; i++) {
+        text[3 - i] = ((bitmap >> i) & 1) + '0';
+    }
+    text[4] = 0;
+}
+
+// HYPOTHESIS: the status data a friend publishes, as the friend save keeps one for every friend; the split into
+// members follows the way the original copies it (the first ten bytes are the head that the Wi-Fi interface task's
+// view of the save calls unk0).
+struct NtFriendStatusData {
+    struct {
+        u8 unk0[8];
+        u8 unk8;
+        u8 unk9;
+    } unk0;
+    u8 unkA[0x28];
+    u8 unk32[8];
+    u8 unk3A;
+    u8 unk3B[0x4C];
+    u8 unk87;
+    u8 unk88;
+};
+static_assert(sizeof(NtFriendStatusData) == 0x89, "friend status data");
+
+// The friend data with its status records, which UnkFriendInfo only declares for the Wi-Fi interface task.
+struct NtFriendStatusView {
+    u8 _pad0[0x581];
+    NtFriendStatusData unk581[64];
+};
+
+extern "C" {
+u8 DWC_GetFriendStatusData(const UnkFriendInfo::FriendData* data, void* statusData, int* size);
+int DWC_IsBuddyFriendData(const UnkFriendInfo::FriendData* data);
+int DWC_GetNumFriend(char*, int);
+void gmSetFriendCount__Fi(int count);
+}
+
+void netMinReport(const char* fmt, ...);
+
+extern "C" {
+// Map name NtTr::task.
+void fn_80144134(NtTr* tr);
+// Map name NtShared::getAckAdvance.
+void fn_80143974(char* shared);
+// HYPOTHESIS: DWC_CloseAllConnectionsHard (the name Ghidra gives it); returns the number of closed connections.
+int fn_8033A534();
+// HYPOTHESIS: DWC_GetServerAID (the name Ghidra gives it).
+u8 fn_8033AA14();
+s32 DWC_GetLastError(s32* code);
+s32 DWC_GetLastErrorEx(s32* code, s32* type);
+void DWC_ClearError();
+int DWC_GetSuspendMatching();
+int DWC_RequestSuspendMatching(int suspend);
+BOOL DWC_CancelMatching();
+void DWC_ProcessFriendsMatch();
+void DWC_SetReportLevel(u32 level);
+void DWC_ReportUserData(const DWCAccUserData* userData);
+void DWC_InitFriendsMatch(void* control, void* userData, int productID, const char* gameName, const char* secretKey,
+                          int sendBufSize, int recvBufSize, UnkFriendInfo::FriendData* friendList, int friendListLen);
+BOOL DWC_SetBuddyFriendCallback(void (*callback)(int, void*), void* param);
+BOOL DWC_LoginAsync(const u16* ingamesn, const char* reserved, void (*callback)(int, int), void* param);
+BOOL DWC_UpdateServersAsync(const char* playerName, void (*updateCallback)(int, int, void*), void* updateParam,
+                            void (*statusCallback)(int, u8, const char*, void*), void* statusParam,
+                            void (*deleteCallback)(int, int, void*), void* deleteParam);
+int DWC_SetUserRecvCallback(void* callback);
+void DWC_ShutdownFriendsMatch();
+BOOL DWC_ShutdownGHTTP();
+// The destructor of nteCheckData (map name), called with the delete flag.
+void* fn_801572DC(nteCheckData* data, int flag);
+// Map names NtMatching::thStartMatching, NtMatching::netFriendTask and NtMatching::loginCallback.
+int fn_80149204();
+void fn_8014A0F4();
+void fn_80148810(int error, int profileID);
+// HYPOTHESIS: the report of the closed matching, a string of an inline function (it sits apart from the pool).
+extern char lbl_80460D1C[];
+}
+
+extern NtTr* lbl_805A03A8;
+extern NtSend* lbl_805A03D4;
+extern nteCheckData* lbl_805A0430;
+extern u8 lbl_805A03E4;
+extern u8 lbl_805A0438;
+extern s32 lbl_805A03EC;
+extern s32 lbl_805A03F0;
+extern u8 lbl_805A03F8;
+extern u8 lbl_805A0415;
+extern s32 lbl_805A043C;
+extern s32 lbl_805A0440;
+extern u32 lbl_805A0444; // HYPOTHESIS: the friends match control that DWC keeps
+extern u8 lbl_8059E740; // HYPOTHESIS: the DWC report level, an index into g_80409650
+extern char lbl_8059E7B8[7]; // the secret key of the game for GameSpy
+extern u32 lbl_8059E7C8; // the game code for DWC_Init
+extern const u32 g_80409650[];
+
+// HYPOTHESIS: waits while the network thread is held (lbl_805A03D0) unless it has been told to end.
+static inline void waitNetThreadHold() {
+    while (lbl_805A03D0 != 0 && lbl_805A0434->unk33CC == 0) {
+        OSSleepTicks(OS_MSEC_TO_TICKS(1));
+    }
+}
+
+// HYPOTHESIS: marks the console's matching as closed and tells the other consoles.
+static inline void notifyCloseMatching(muWifiInterfaceTask* task) {
+    u8 aid = Network::getMyAID();
+    if (aid == 0xFF) {
+        aid = 4;
+    }
+    task->m_aidInfos[aid].unk56_b3_bool = true;
+    netReport(lbl_80460D1C);
+    task->sendAIDInfo(false, 0xFE);
+}
+
+static inline bool isCloseMatchingNotified(muWifiInterfaceTask* task) {
+    u8 aid = Network::getMyAID();
+    if (aid == 0xFF) {
+        aid = 4;
+    }
+    return task->m_aidInfos[aid].unk56_b3_bool;
+}
+
+// HYPOTHESIS: takes the error that DWC reports: some are only cleared, the light ones cancel the matching and the
+// others end the session.
+// BYTES: the type is taken by reference here; it keeps the value from being held in a register, and the original reads it again.
+static inline bool isLightError(const s32& errorType) {
+    return errorType == 1;
+}
+
+// HYPOTHESIS: sets the DWC report level from the table of levels.
+static inline void setReportLevel(u8 level) {
+    lbl_8059E740 = level;
+    DWC_SetReportLevel(g_80409650[level]);
+}
+
+// HYPOTHESIS: hands the saved user data to DWC when it is valid.
+static inline bool reportValidUserData() {
+    ntFriendInfo* friendInfo = ntFriendInfo::getInstance();
+    if (!friendInfo->isValid(friendInfo->getUserData())) {
         return false;
     }
-    if (suspend) {
-        unk34A8 = lbl_8059E745;
-    }
-    unk34A9 = wait;
-    unk33F6 = suspend;
-    unk33F5 = 1;
-    if (suspend) {
-        if (unk34A4) {
-            netReport(lbl_80460264, unk34A4);
-            unk34A4 = 2;
-        } else {
-            unk34A4 = 2;
-            netReport(lbl_8046029C);
-        }
-    }
+    DWC_ReportUserData(friendInfo->getUserData());
     return true;
 }
 
-int NtMatching::calcWinningPercentage() {
-    u32 rounds = ntFriendInfo::getInstance()->unk0->unk8;
-    u32 wins = ntFriendInfo::getInstance()->unk0->unkC;
-    int percentage;
-    if (rounds) {
-        percentage = 100.0f * (float(wins) / float(rounds));
-        if (percentage > 100) {
-            percentage = 100;
-        }
-    } else {
-        percentage = 50;
-    }
-    netReport(lbl_8045FFC4, percentage, wins, rounds);
-    lbl_805A0434->unk3498 = percentage;
-    return percentage;
-}
-
-bool NtMatching::startMatching(int mode, int rule, int players) {
-    if (g_NtMatchingStatus != 5) {
-        return false;
-    }
-    lbl_805A03FC = mode;
-    lbl_805A0404 = rule;
-    lbl_805A0400 = players;
-    lbl_805A0434->unk33F4 = 0;
-    lbl_805A0434->unk33F5 = 0;
-    lbl_805A0434->unk33F6 = 0;
-    lbl_805A0434->unk34A4 = 0;
-    lbl_805A0434->unk34AA = 0;
-    lbl_805A0434->unk34AB = 0;
-    unk3428 = 0;
-    unk342C = 0;
-    lbl_805A0409 = 30;
-    g_NtMatchingStatus = 5;
-    lbl_805A03E0 = 5;
-    unk33CE = 0;
-    unk33F5 = 0;
-    unk33F6 = 0;
-    unk3404 = 0;
+// The AID state of the session, as resetWork also clears it.
+static inline void clearAIDStatus() {
     memset(lbl_805A0410, 0, 4);
     g_NtAIDBitmap = 0;
     lbl_805A0414 = 0;
@@ -346,33 +251,12 @@ bool NtMatching::startMatching(int mode, int rule, int players) {
     for (int index = 0; index < 8; index++) {
         lbl_805A0418[index] = 0;
     }
-    if (unk34A4) {
-        unk34A4 = 0;
-        netReport(lbl_8045FF54);
-    }
-    unk3430 = 0;
-    NtBase::setMatchingStatus(6);
-    return true;
 }
 
-u8 NtMatching::isShutdowned() {
-    return unk33CD;
-}
 
-void NtMatching::resetWatchDogTimer() {
-    unk3422w = 0x1C20;
-}
-
-void NtMatching::putPacketDelay(int, u16 delay) {
-    unk3540 = delay;
-}
-
-void NtMatching::putPacketLost(int, u8 lost) {
-    unk354C = lost;
-}
-
-void NtMatching::watchResetNodeMissMatch() {
-    unk342C = 0;
+// MATCH-ONLY (stripped by the linker): the original pools the file name first.
+const char* ntMatchingFileName() {
+    return "nt_match.cpp";
 }
 
 void NtMatching::thSaveUserDataNow() {
@@ -387,124 +271,6 @@ void NtMatching::thSaveUserDataNow() {
             save->startSave((Heaps::HeapType)6, true);
         }
     }
-}
-
-bool NtMatching::retryMatching(int mode, int rule) {
-    if (g_NtMatchingStatus != 5) {
-        return false;
-    }
-    lbl_805A03FC = mode;
-    lbl_805A0404 = rule;
-    lbl_805A0400 = 0;
-    lbl_805A0434->unk33F4 = 0;
-    lbl_805A0434->unk33F5 = 0;
-    lbl_805A0434->unk33F6 = 0;
-    lbl_805A0434->unk34A4 = 0;
-    lbl_805A0434->unk34AA = 0;
-    lbl_805A0434->unk34AB = 0;
-    unk3428 = 0;
-    unk342C = 0;
-    if (unk34A4) {
-        unk34A4 = 0;
-        netReport(lbl_8045FF54);
-    }
-    unk3430 = 0;
-    NtBase::setMatchingStatus(6);
-    return true;
-}
-
-int NtMatching::searchFriendID(u32 aid) {
-    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
-    if (aid > 4) {
-        return -1;
-    }
-    if (!(g_NtAIDBitmap & (1 << aid))) {
-        return -1;
-    }
-    muWifiAIDInfo* aidInfo = &task->m_aidInfos[aid];
-    s64 profileId = *reinterpret_cast<s64*>(&aidInfo->unk1D8[0]);
-    u8* userData = reinterpret_cast<u8*>(info) + 0x10;
-    UnkFriendInfo::FriendData* fd = info->m_friendData;
-    int index;
-    for (index = 0; index < 64; index++, fd++) {
-        s64 cur = DWC_GetGsProfileId(userData, fd);
-        if (cur == profileId) {
-            break;
-        }
-    }
-    if (index >= 64) {
-        index = -1;
-    }
-    aidInfo->m_friendAIDIndex = index;
-    return index;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8014BF68 {
-extern "C" void netReport__FPCce(const char*, ...);
-extern "C" char lbl_8045F7A8[];
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_8014BF68(char* arg0, int arg1) {
-    char* base = lbl_8045F7A8;
-    int temp_r0;
-    if (arg1 != 0) {
-        temp_r0 = *(int*)(arg0 + 0x34A4);
-        if (temp_r0 != 0) {
-            netReport__FPCce(base + 0xABC, temp_r0);
-            *(int*)(arg0 + 0x34A4) = arg1;
-            return;
-        }
-    } else {
-        temp_r0 = *(int*)(arg0 + 0x34A4);
-        if (temp_r0 == 0) {
-            return;
-        }
-    }
-    *(int*)(arg0 + 0x34A4) = arg1;
-    if (arg1 != 0) {
-        netReport__FPCce(base + 0xAF4);
-        return;
-    }
-    netReport__FPCce(base + 0x7AC);
-}
-}
-
-namespace jj_80149BC0 {
-extern "C" {
-extern "C" char lbl_80460CF0[];
-extern "C" unsigned char __vt__8NtBuffer[];
-extern "C" char* lbl_805A0434;
-void destory__12gfMemoryPoolFP12gfMemoryPool(void*);
-void free__13gfHeapManagerFPv(void*);
-void __dl__FPv(void*);
-
-struct NB { virtual void f0(); virtual void f1(); virtual void f2(); };
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void* fn_80149BC0(void* self, int flag) {
-    if (self) {
-        char* p = (char*)self;
-        *(void**)p = lbl_80460CF0;
-        destory__12gfMemoryPoolFP12gfMemoryPool(*(void**)(lbl_805A0434 + 0x353c));
-        void* b = *(void**)(p + 0x3538);
-        if (b) {
-            free__13gfHeapManagerFPv(b);
-            *(void**)(lbl_805A0434 + 0x3538) = 0;
-        }
-        lbl_805A0434 = 0;
-        NB* n = (NB*)(p + 0x33b8);
-        if (n) {
-            *(void**)(p + 0x33b8) = __vt__8NtBuffer;
-            n->f2();
-        }
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return self;
-}
-}
 }
 
 // TODO: clean up, give variables real names
@@ -528,8 +294,6 @@ extern "C" char* getFriendInfo__12ntFriendInfoFv(void*);
 extern "C" int DWC_IsEqualFriendData(FriendData*, FriendData*);
 extern "C" void netReport__FPCce(const char*, ...);
 
-extern "C" char lbl_8045F7B8[];
-extern "C" char lbl_8045F7DC[];
 
 // TODO: clean up, give variables real names
 extern "C" int fn_801474A0(NetworkState* self, u64 id, bool* found, bool* own) {
@@ -541,7 +305,7 @@ extern "C" int fn_801474A0(NetworkState* self, u64 id, bool* found, bool* own) {
     }
 
     if (id == self->id) {
-        netReport__FPCce(lbl_8045F7B8);
+        netReport__FPCce("testFriendKey:\216\251\225\252\202\314\227F\222B\203R\201[\203h\202\305\202\267\n");
         *own = true;
     }
 
@@ -554,7 +318,7 @@ extern "C" int fn_801474A0(NetworkState* self, u64 id, bool* found, bool* own) {
 
     for (int i = 0; i < 64; ++i, ++entry) {
         if (DWC_IsEqualFriendData(entry, &data) == 1) {
-            netReport__FPCce(lbl_8045F7DC);
+            netReport__FPCce("testFriendKey:\203t\203\214\203\223\203h\203\212\203X\203g\222\206\202\311\223\257\202\266\227F\222B\203R\201[\203h\202\252\202\240\202\350\202\334\202\267\n");
             *found = true;
             break;
         }
@@ -564,69 +328,94 @@ extern "C" int fn_801474A0(NetworkState* self, u64 id, bool* found, bool* own) {
 }
 }
 
-namespace jj_80149AA0 {
+// TODO: clean up, give variables real names
+namespace jj_801475A4 {
+typedef unsigned long long u64;
+typedef unsigned int u32;
+typedef int s32;
+
+struct NetworkState {
+    char pad[0x3440];
+    u64 id;
+};
+
+struct FriendData {
+    u32 data[3];
+};
+
 extern "C" {
-extern "C" unsigned char __vt__8NtBuffer[];
-extern "C" char lbl_80460CF0[];
-extern "C" char* lbl_805A0434;
-extern "C" char lbl_8059E7C0;
-void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int, unsigned long);
-void* create__12gfMemoryPoolFPvUlPCc(void*, unsigned long, const char*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void* __ct__10NtMatchingFv(void* arg0) {
-    char* p = (char*)arg0;
-    *(s32*)(p + 0x04) = 0;
-    *(void**)(p + 0x00) = lbl_80460CF0;
-    *(u8*)(p + 0x11) = 0;
-    *(s32*)(p + 0x94) = 0;
-    *(s32*)(p + 0x98) = 0;
-    *(void**)(p + 0x33b8) = __vt__8NtBuffer;
-    *(s32*)(p + 0x33bc) = 0;
-    *(s32*)(p + 0x33c0) = 0;
-    *(u8*)(p + 0x33c4) = 0;
-    *(s32*)(p + 0x33c8) = 0;
-    *(u8*)(p + 0x33cc) = 0;
-    *(u8*)(p + 0x33cd) = 1;
-    *(u8*)(p + 0x33ce) = 0;
-    *(u8*)(p + 0x33f4) = 0;
-    *(u8*)(p + 0x33f5) = 0;
-    *(u8*)(p + 0x33f6) = 0;
-    *(s32*)(p + 0x3404) = 0;
-    *(s32*)(p + 0x3408) = 0;
-    *(s32*)(p + 0x340c) = 0;
-    *(u8*)(p + 0x3410) = 0;
-    *(u8*)(p + 0x3411) = 0;
-    *(u8*)(p + 0x3412) = 0;
-    *(u8*)(p + 0x3413) = 0;
-    *(s32*)(p + 0x341c) = 0;
-    *(s32*)(p + 0x3418) = 0;
-    *(s8*)(p + 0x3420) = -1;
-    *(s8*)(p + 0x3421) = -1;
-    *(u16*)(p + 0x3422) = 0x1c20;
-    *(u16*)(p + 0x3424) = 0;
-    *(s32*)(p + 0x3428) = 0;
-    *(s32*)(p + 0x342c) = 0;
-    *(s32*)(p + 0x3430) = 0;
-    *(s32*)(p + 0x3434) = 0;
-    *(u8*)(p + 0x343c) = 0;
-    *(s32*)(p + 0x3444) = 0;
-    *(s32*)(p + 0x3440) = 0;
-    *(s32*)(p + 0x3448) = 0;
-    *(s32*)(p + 0x3498) = 0;
-    *(s32*)(p + 0x349c) = 0;
-    *(s32*)(p + 0x34a0) = 0;
-    *(s32*)(p + 0x34a4) = 0;
-    *(u8*)(p + 0x34ac) &= 0xFFFFFF00;
-
-    lbl_805A0434 = p;
-
-    void* heap = alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(6, 0x20000);
-    *(void**)(p + 0x3538) = heap;
-    *(void**)(p + 0x353c) = create__12gfMemoryPoolFPvUlPCc(heap, 0x20000, &lbl_8059E7C0);
-
-    return arg0;
+void* getInstance__12ntFriendInfoFv();
+int getUserData__12ntFriendInfoFv(int*);
+int DWC_CheckFriendKey(void*, u64);
+void DWC_CreateFriendKeyToken(FriendData*, u64);
+char* getFriendInfo__12ntFriendInfoFv(void*);
+s32 getAvailableFriendListIndex__10NtMatchingFUx(u64);
+void netReport__FPCce(const char*, ...);
+void setDirtyFlag__12ntFriendInfoFb(void*, int);
+void DWC_UpdateServersAsync(int, void*, int, void*, int, void*, int);
+void* memset(void*, int, unsigned long);
+void updateServerCallback__10NtMatchingFiiPv();
+void changetFriendStatusCallback__10NtMatchingFiUcPCcPv();
+void deleteFriendListCallback__10NtMatchingFiiPv();
 }
+
+
+extern "C" s32 fn_801475A4(NetworkState* self, s32 index, u64 id, s32 flag) {
+    s32 idx = flag;
+    netReport__FPCce("Add friend(%012llu)\n");
+
+    if (id == self->id) {
+        netReport__FPCce("addFriend: is my friend code\n");
+        return -3;
+    }
+
+    int found = DWC_CheckFriendKey(
+        (void*)getUserData__12ntFriendInfoFv((int*)getInstance__12ntFriendInfoFv()), id);
+    if (found == 0) {
+        netReport__FPCce("addFriend: Invalid friend code\n");
+        return -2;
+    }
+
+    flag = index;
+    if (index < 0)
+        flag = getAvailableFriendListIndex__10NtMatchingFUx(id);
+
+    if (flag < 0) {
+        netReport__FPCce("addFriend: Too many friends\n");
+        return -1;
+    }
+
+    if (idx)
+        return 0;
+
+    DWC_CreateFriendKeyToken(
+        (FriendData*)(getFriendInfo__12ntFriendInfoFv(
+            getInstance__12ntFriendInfoFv()) + flag * 0xc + 0x50),
+        id);
+    DWC_UpdateServersAsync(0, (void*)updateServerCallback__10NtMatchingFiiPv, 0, (void*)changetFriendStatusCallback__10NtMatchingFiUcPCcPv,
+                0, (void*)deleteFriendListCallback__10NtMatchingFiiPv, 0);
+
+    if (index < 0) {
+        char* b = (char*)*(int*)getInstance__12ntFriendInfoFv() + flag * 4;
+        b[0x350] = 0;
+        b[0x351] = 0;
+        b[0x352] = 0;
+        b[0x353] = 0;
+
+        char* entry = (char*)*(int*)getInstance__12ntFriendInfoFv()
+                      + flag * 0x89;
+        char* p = entry + 0x581;
+        memset(p, 0, 0xa);
+        memset(p + 0xa, 0, 0xa);
+        memset(p + 0x3b, 0, 0x4c);
+        memset(p + 0x32, 0, 8);
+        p[0x3a] = 0;
+        p[0x87] = 0;
+        p[0x88] = 0;
+    }
+
+    setDirtyFlag__12ntFriendInfoFb(getInstance__12ntFriendInfoFv(), 1);
+    return flag;
 }
 }
 
@@ -700,52 +489,277 @@ extern "C" s32 fn_80147784(FriendSelf* self, u64 id, s32 flag) {
 }
 }
 
-namespace jj_80149EF8 {
-class BufferSlots { public: virtual void slot0(); virtual void slot1(); virtual void freeBuffer(); };
+bool NtMatching::deleteFriend(int index) {
+    unk3421 = index;
+    deleteDisplayOrder(index, true);
+    unk3411 = true;
+    unk3412 = true;
+    return true;
+}
+
+namespace jj_8014792C {
 extern "C" {
-extern "C" unsigned char __vt__8NtBuffer[];
-void __dl__FPv(void*);
-extern "C" char lbl_8045F7A8[];
-extern "C" NtSend* lbl_805A03D4;
-void netReport__FPCce(const char*, ...);
+int DWC_GetNumFriend(char*, int);
+int DWC_IsValidFriendData(void*);
+int memcmp(const void*, const void*, unsigned long);
+void DWC_UpdateServersAsync(int, void (*)(int,int), int, void (*)(), int, void (*)(), int);
+void updateServerCallback__10NtMatchingFiiPv(int,int);
+void changetFriendStatusCallback__10NtMatchingFiUcPCcPv();
+void deleteFriendListCallback__10NtMatchingFiiPv();
 }
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80149EF8(u8* self) {
-    char* base = lbl_8045F7A8;
-    if (self[0x11] == 0) return;
-    if (lbl_805A03D4 != 0) {
-        lbl_805A03D4->destroy();
-        u8* s = (u8*)lbl_805A03D4;
-        if (s != 0) {
-            BufferSlots* b = (BufferSlots*)(s + 0x40);
-            if (b != 0) {
-                *(void**)(s + 0x40) = __vt__8NtBuffer;
-                b->freeBuffer();
-            }
-            b = (BufferSlots*)(s + 0x24);
-            if (b != 0) {
-                *(void**)(s + 0x24) = __vt__8NtBuffer;
-                b->freeBuffer();
-            }
-            __dl__FPv(s);
-        }
-        lbl_805A03D4 = 0;
+extern "C" void fn_8014792C(void* arg) {
+    unsigned char* self = (unsigned char*)arg;
+    unsigned char oldOrder[64];
+    unsigned char newOrder[64];
+    netReport("checkDisplayOrder\n");
+    char* info = (char*)ntFriendInfo::getInstance()->getFriendInfo();
+    *(int*)(self + 0x3408) = DWC_GetNumFriend(info + 0x50, 64);
+    memset(self + 0x12, 0, 64);
+    char* entry = info + 0x50;
+    for (int i = 0; i < 64; i++, entry += 12) {
+        if (DWC_IsValidFriendData(entry)) self[0x12 + i] = 1;
     }
-    if (self[0x33CD] == 0) {
-        netReport__FPCce(base + 0xBB8);
-        if (self[0x11] == 0) {
-            self[0x33CD] = 1;
-        } else if (self[0x33CC] == 0) {
-            self[0x33CC] = 1;
-            OSResumeThread((OSThread*)(self + 0xA0));
-            netReport__FPCce(base + 0xB28);
+    memcpy(oldOrder, info + 0x27c1, 64);
+    for (int i = 0; i < 64; i++) {
+        unsigned char n = oldOrder[i] - 1;
+        if (n >= 64) oldOrder[i] = 0;
+        else if (self[0x12 + n] == 0) oldOrder[i] = 0;
+        else if (self[0x12 + n] != 1) oldOrder[i] = 0;
+        else self[0x12 + n] = 2;
+    }
+    unsigned char count = 0;
+    memset(newOrder, 0, 64);
+    for (int i = 0; i < 64; i++) {
+        if (oldOrder[i]) newOrder[count++] = oldOrder[i];
+    }
+    for (int i = 0; i < 64; i++) {
+        if (self[0x12 + i] == 1) newOrder[count++] = i + 1;
+    }
+    if (memcmp(newOrder, info + 0x27c1, 64)) memcpy(info + 0x27c1, newOrder, 64);
+    memcpy(self + 0x52, info + 0x27c1, 64);
+    DWC_UpdateServersAsync(0, updateServerCallback__10NtMatchingFiiPv, 0, changetFriendStatusCallback__10NtMatchingFiUcPCcPv, 0, deleteFriendListCallback__10NtMatchingFiiPv, 0);
+}
+}
+
+void NtMatching::freeDisplayOrder() {
+    memset(unk12, 0, sizeof(unk12));
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80147C9C {
+
+extern "C" void lock__12ntFriendInfoFv(ntFriendInfo*);
+extern "C" void unlock__12ntFriendInfoFv(ntFriendInfo*);
+extern "C" void setDirtyFlag__12ntFriendInfoFb(ntFriendInfo*, int);
+extern "C" int DWC_GetNumFriend(char*, int);
+extern "C" void* lbl_805A0434;
+
+extern "C" unsigned int fn_80147C9C(unsigned char* self, int arg) {
+    lock__12ntFriendInfoFv(ntFriendInfo::getInstance());
+    char* info = (char*)ntFriendInfo::getInstance()->getFriendInfo();
+    unsigned char* order = (unsigned char*)info + 0x27c1;
+    int count = DWC_GetNumFriend(info + 0x50, 0x40);
+    *(int*)((char*)lbl_805A0434 + 0x3408) = count;
+    unsigned int result = 0;
+    int i;
+    for (i = 0; i < 64; i++) {
+        if (order[i] == 0) {
+            result = 1;
+            order[i] = arg + 1;
+            break;
         }
-        while (self[0x33CD] == 0) {
-            OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 16);
+    }
+    if (result == 1)
+        setDirtyFlag__12ntFriendInfoFb(ntFriendInfo::getInstance(), 1);
+    else
+        netReport("\227F\222B\203C\203\223\203f\203b\203N\203X\223o\230^\217\207\203\212\203X\203g\202\311\213\363\202\253\202\252\202\240\202\350\202\334\202\271\202\361\n");
+    unlock__12ntFriendInfoFv(ntFriendInfo::getInstance());
+    netReport("\201\240\201\240\201\240addDisplayOrder: new index = %d  friends = %d\n", i, count);
+    for (int k = 0; k < 64; k++)
+        netReport0("Olist %.2d = idx%2d\n", k, order[k] - 1);
+    unsigned char* slots;
+    int j;
+    for (j = 0; j < 64; j++) {
+        if ((self + j)[0x12] == 0)
+            break;
+    }
+    if (j == 64) {
+        netReport("\216Q\217\306\227p\203t\203\214\203\223\203h\203\212\203X\203g\202\252\202\240\202\323\202\352\202\334\202\265\202\275\n");
+        return 0;
+    }
+    slots = self + 0x52;
+    (self + j)[0x12] = 3;
+    for (i = 0; i < 64; i++) {
+        if (slots[i] == 0) {
+            slots[i] = j + 1;
+            break;
         }
-        netReport__FPCce(base + 0xBF0);
+    }
+    return result;
+}
+}
+
+
+void netReport0(const char* fmt, ...) {
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80147F10 {
+
+extern "C" void lock__12ntFriendInfoFv(ntFriendInfo*);
+extern "C" void unlock__12ntFriendInfoFv(ntFriendInfo*);
+extern "C" void setDirtyFlag__12ntFriendInfoFb(ntFriendInfo*, int);
+extern "C" int DWC_GetNumFriend(char*, int);
+extern "C" void* lbl_805A0434;
+
+extern "C" unsigned int deleteDisplayOrder__10NtMatchingFib(unsigned char* self, int arg, int flag) {
+    char* info = (char*)ntFriendInfo::getInstance()->getFriendInfo();
+    unsigned char* order = (unsigned char*)info + 0x27c1;
+    int count = DWC_GetNumFriend(info + 0x50, 0x40);
+    *(int*)((char*)lbl_805A0434 + 0x3408) = count;
+    unsigned int result = 0;
+    lock__12ntFriendInfoFv(ntFriendInfo::getInstance());
+    int i;
+    for (i = 0; i < 64; i++) {
+        if (arg == order[i] - 1) {
+            netReport("deleteDisplayOrder index %d  order %d\n", arg, i);
+            for (; i < 63; i++)
+                order[i] = order[i + 1];
+            result = 1;
+            order[63] = 0;
+            break;
+        }
+    }
+    if (result == 1)
+        setDirtyFlag__12ntFriendInfoFb(ntFriendInfo::getInstance(), 1);
+    else if (flag)
+        netReport("\227F\222B\203C\203\223\203f\203b\203N\203X\223o\230^\217\207\203\212\203X\203g\202\311\227F\222B\203C\203\223\203f\203b\203N\203X%d\202\252\202\240\202\350\202\334\202\271\202\361\202\305\202\265\202\275\n", arg);
+    unlock__12ntFriendInfoFv(ntFriendInfo::getInstance());
+    netReport("\201\240\201\240\201\240deleteDisplayOrder: num of list = %d friends = %d\n", count);
+    for (int k = 0; k < 64; k++)
+        netReport0("Olist %.2d = idx%2d\n", k, order[k] - 1);
+    if (flag) {
+        unsigned char* slots = self + 0x52;
+        (self + arg)[0x12] = 0;
+        for (int j = 0; j < 64; j++) {
+            if (arg == slots[j] - 1) {
+                for (; j < 63; j++)
+                    slots[j] = slots[j + 1];
+                slots[63] = 0;
+                break;
+            }
+        }
+    }
+    return result;
+}
+}
+
+void NtMatching::updateServerCallback(int error, int isChanged, void* param) {
+    if (gUnk805a03d8 != 7 && error == 0) {
+        netReport("\227F\222B\203\212\203X\203g\202\314\223\257\212\372\202\252\212\256\227\271\202\265\202\334\202\265\202\275\n");
+        if (isChanged) {
+            netReport("\227F\222B\203\212\203X\203g\202\252\225\317\215X\202\263\202\352\202\334\202\265\202\275\n");
+            ntFriendInfo::getInstance()->setDirtyFlag(true);
+        }
     }
 }
+
+void NtMatching::changetFriendStatusCallback(int index, u8 status, const char* statusString, void* param) {
+    if (gUnk805a03d8 != 7) {
+        netReport("\227F\222BIndex%2d\202\252\225\317\211\273\202\265\202\334\202\265\202\275\n", index);
+        ntFriendInfo::getInstance()->setDirtyFlag(true);
+    }
+}
+
+void NtMatching::deleteFriendListCallback(int deletedIndex, int srcIndex, void* param) {
+    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
+        OSSleepTicks(OS_MSEC_TO_TICKS(1));
+    }
+    if (gUnk805a03d8 != 7) {
+        netReport("\227F\222B\203\212\203X\203g\222\206\202\314index%d\202\306\223\257\210\352\202\314index%d\202\252\215\355\217\234\202\263\202\352\202\334\202\265\202\275\n", srcIndex, deletedIndex);
+        OSLockMutex(&lbl_8049EC30);
+        lbl_805A0434->deleteDisplayOrder(deletedIndex, false);
+        ntFriendInfo::getInstance()->setDirtyFlag(true);
+        OSUnlockMutex(&lbl_8049EC30);
+    }
+}
+
+int NtMatching::getAvailableFriendListIndex(u64 friendKey) {
+    UnkFriendInfo::FriendData token;
+    DWC_CreateFriendKeyToken(&token, friendKey);
+    UnkFriendInfo::FriendData* friends = ntFriendInfo::getInstance()->getFriendInfo()->m_friendData;
+    int index;
+    for (index = 0; index < 64; index++) {
+        if (DWC_IsEqualFriendData(&friends[index], &token)) {
+            break;
+        }
+    }
+    if (index < 64) {
+        return index;
+    }
+    for (index = 0; index < 64; index++) {
+        if (lbl_805A0434->unk12[index] == 0 && !DWC_IsValidFriendData(&friends[index])) {
+            break;
+        }
+    }
+    if (index == 64) {
+        return -1;
+    }
+    return index;
+}
+
+// MATCH-ONLY (stripped by the linker): the original pools these strings here.
+void ntMatchingAIDListMessages() {
+    netReport("updateAIDList: numAID%d bitmap%.2X\n");
+    netReport("\223\306\202\350\202\332\202\301\202\277\202\311\202\310\202\350\202\334\202\265\202\275\201B\n");
+}
+
+
+void NtMatching::buddyFriendCallback(int index, void* param) {
+    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
+        OSSleepTicks(OS_MSEC_TO_TICKS(1));
+    }
+    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+    int profileId = DWC_GetGsProfileId(info->unk10, &info->m_friendData[index]);
+    for (u32 i = 0; i < 4; i++) {
+        if (task->getFriendAIDIndexAID((u8)i) < 0) {
+            muWifiAIDInfo* aidInfo = &task->m_aidInfos[(u8)i];
+            if (aidInfo->unk1D8Id == profileId) {
+                task->setFriendFlag((u8)i, index >= 0);
+                netReport("AID %d (Friend index %d)\202\306\227F\222B\212\326\214W\202\252\220\254\227\247\202\265\202\334\202\265\202\275\n", (u8)i, index);
+            }
+        }
+    }
+    netReport("Friend index %d\202\306\227F\222B\212\326\214W\202\252\220\254\227\247\202\265\202\334\202\265\202\275\n", index);
+}
+
+int NtMatching::searchFriendID(u32 aid) {
+    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+    if (aid > 4) {
+        return -1;
+    }
+    if (!(g_NtAIDBitmap & (1 << aid))) {
+        return -1;
+    }
+    muWifiAIDInfo* aidInfo = &task->m_aidInfos[aid];
+    s64 profileId = *reinterpret_cast<s64*>(&aidInfo->unk1D8[0]);
+    u8* userData = reinterpret_cast<u8*>(info) + 0x10;
+    UnkFriendInfo::FriendData* fd = info->m_friendData;
+    int index;
+    for (index = 0; index < 64; index++, fd++) {
+        s64 cur = DWC_GetGsProfileId(userData, fd);
+        if (cur == profileId) {
+            break;
+        }
+    }
+    if (index >= 64) {
+        index = -1;
+    }
+    aidInfo->m_friendAIDIndex = index;
+    return index;
 }
 
 // TODO: clean up, give variables real names
@@ -756,17 +770,15 @@ void OSUnlockMutex(void*);
 void OSSleepTicks(int, unsigned int);
 void netReport__FPCce(const char*, ...);
 int DWC_GetAIDBitmap(void);
-int DWC_GetAIDList(void*, void*);
+int DWC_GetAIDList(void*);
 unsigned char getMyAID__7NetworkFv(void);
 unsigned char DWC_GetMyAID(void*);
 void* memcpy(void*, const void*, unsigned long);
 extern "C" int gUnk805a03d8;
 extern "C" int g_NtAIDBitmap;
 extern "C" int g_muWifiInterfaceTask;
-extern "C" char lbl_8045F7A8[];
 extern "C" unsigned char lbl_8049EC30[];
 extern "C" unsigned char lbl_805A03D0;
-extern "C" void* lbl_805A0434;
 extern "C" unsigned char lbl_805A0414;
 extern "C" unsigned char lbl_805A0410;
 extern "C" signed char lbl_8059E742;
@@ -779,30 +791,27 @@ struct Bits7C {
 };
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+#pragma opt_common_subs off
 extern "C" void fn_80148664(int arg0, int arg1, int arg2, int arg3, int arg4) {
-    unsigned char lowBits;
-    unsigned char oldFlag;
+    u8 lowBits;
     void* buf;
-    char* base = lbl_8045F7A8;
 
-    while (lbl_805A03D0 != 0 && *(unsigned char*)((char*)lbl_805A0434 + 0x33CC) == 0) {
+    while (lbl_805A03D0 != 0 && !lbl_805A0434->unk33CC) {
         OSSleepTicks(0, (*(unsigned int*)0x800000F8 >> 2) / 1000);
     }
     if (gUnk805a03d8 != 7) {
         if (arg1 != 0) {
-            netReport__FPCce(base + 0x380, arg3);
+            netReport__FPCce("closeCallback: \222N\202\251\202\252AID%d\202\314\220\332\221\261\202\360\220\330\202\350\202\334\202\265\202\275\201B\n", arg3);
         } else {
-            netReport__FPCce(base + 0x3B0, arg3, arg4);
+            netReport__FPCce("closeCallback: AID%d Friend index%d\202\314\220\332\221\261\202\252\220\330\202\352\202\334\202\265\202\275\201B\n", arg3, arg4);
         }
         if (arg0 != 0) {
-            netReport__FPCce(base + 0x3F0);
+            netReport__FPCce("(closeCallback err:%d)\n");
         }
         OSLockMutex(lbl_8049EC30);
-        int v = DWC_GetAIDBitmap();
-        void* p = lbl_805A0434;
-        *(int*)((char*)p + 0x3404) = v;
-        int len = DWC_GetAIDList(&buf, p);
-        oldFlag = lbl_805A0414;
+        lbl_805A0434->unk3404 = DWC_GetAIDBitmap();
+        int len = DWC_GetAIDList(&buf);
+        u8 oldFlag = lbl_805A0414;
         lbl_805A0414 = len;
         memcpy(&lbl_805A0410, buf, len);
         int bitmap = DWC_GetAIDBitmap();
@@ -816,13 +825,549 @@ extern "C" void fn_80148664(int arg0, int arg1, int arg2, int arg3, int arg4) {
         unsigned char* obj = (unsigned char*)(task + idx * 0x218);
         ((Bits7C*)(obj + 0xC7))->mid = lowBits;
         lbl_8059E742 = DWC_GetMyAID(obj);
-        netReport__FPCce(base + 0x2E0, lbl_805A0414, g_NtAIDBitmap);
+        netReport__FPCce("updateAIDList: numAID%d bitmap%.2X\n", lbl_805A0414, g_NtAIDBitmap);
         if (oldFlag > lbl_805A0414 && lbl_805A0414 == 1) {
-            netReport__FPCce(base + 0x304);
+            netReport__FPCce("\223\306\202\350\202\332\202\301\202\277\202\311\202\310\202\350\202\334\202\265\202\275\201B\n");
         }
-        *(unsigned char*)((char*)lbl_805A0434 + 0x34AA) |= 1 << arg3;
+        lbl_805A0434->unk34AA |= 1 << arg3;
         OSUnlockMutex(lbl_8049EC30);
     }
+}
+#pragma opt_common_subs reset
+}
+
+namespace jj_80148810 {
+extern "C" {
+void OSLockMutex(void*);
+void OSUnlockMutex(void*);
+void OSSleepTicks(int, unsigned int);
+void netReport__FPCce(const char*, ...);
+void DWC_SetConnectionClosedCallback(void*, int);
+void DWC_SetUserRecvCallback(void*);
+void fn_80148664();
+void udpRecvCallback__10NtMatchingFUcPUci();
+void* getInstance__12ntFriendInfoFv();
+void getUserData__12ntFriendInfoFv();
+unsigned long long DWC_CreateFriendKey();
+void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
+void* __ct__12nteCheckDataFQ25Heaps8HeapType(void*, int);
+void startProc__12nteCheckDataFv();
+void setMatchingStatus__6NtBaseFi(int);
+void* __ct__16ntFriendInfoSaveFv();
+void startSave__16ntFriendInfoSaveFQ25Heaps8HeapTypeb(void*, int, int);
+void fn_800D221C(int, int);
+extern "C" unsigned char lbl_805A03D0;
+extern "C" void* lbl_805A0434;
+extern "C" int gUnk805a03d8;
+extern "C" int g_muWifiInterfaceTask;
+extern "C" unsigned char lbl_8049EC30[];
+extern "C" int lbl_805A0430;
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_80148810(int arg0, int arg1) {
+    while (lbl_805A03D0 != 0 && *(unsigned char*)((char*)lbl_805A0434 + 0x33CC) == 0) {
+        OSSleepTicks(0, (*(unsigned int*)0x800000F8 >> 2) / 1000);
+    }
+    if (gUnk805a03d8 != 7) {
+        OSLockMutex(lbl_8049EC30);
+        netReport__FPCce("Login callback : %d\n", arg0);
+        if (arg0 == 0) {
+            netReport__FPCce("Login Success. ProfileID=%d\n", arg1);
+            *(int*)((char*)lbl_805A0434 + 0x3448) = arg1;
+            DWC_SetConnectionClosedCallback((void*)fn_80148664, 0);
+            DWC_SetUserRecvCallback((void*)udpRecvCallback__10NtMatchingFUcPUci);
+            unsigned long long* obj = (unsigned long long*)((char*)lbl_805A0434 + 0x3440);
+            getInstance__12ntFriendInfoFv();
+            getUserData__12ntFriendInfoFv();
+            unsigned long long v = DWC_CreateFriendKey();
+            *obj = v;
+            netReport__FPCce("My friend code: %012llu\n", (unsigned int)v, (unsigned int)(v >> 32), (unsigned int)v);
+            void* p = __nw__FUlQ25Heaps8HeapType(0x380, 6);
+            if (p != 0) {
+                p = __ct__12nteCheckDataFQ25Heaps8HeapType(p, 6);
+            }
+            lbl_805A0430 = (int)p;
+            startProc__12nteCheckDataFv();
+            setMatchingStatus__6NtBaseFi(4);
+            if (*(unsigned char*)((char*)lbl_805A0434 + 0x343C) != 0) {
+                int w = gUnk805a03d8;
+                int flag = 0;
+                if (w >= 3 && w <= 6) {
+                    flag = 1;
+                }
+                if (flag != 0) {
+                    void* q = __nw__FUlQ25Heaps8HeapType(0x48, 6);
+                    if (q != 0) {
+                        q = __ct__16ntFriendInfoSaveFv();
+                    }
+                    if (q != 0) {
+                        startSave__16ntFriendInfoSaveFQ25Heaps8HeapTypeb(q, 6, 1);
+                    }
+                }
+            }
+            fn_800D221C(g_muWifiInterfaceTask, 1);
+        } else {
+            netReport__FPCce("Login Failed\n");
+        }
+        OSUnlockMutex(lbl_8049EC30);
+    }
+}
+}
+
+void NtMatching::udpRecvCallback(u8 aid, u8* buffer, int size) {
+    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
+        OSSleepTicks(OS_MSEC_TO_TICKS(1));
+    }
+    OSLockMutex(&lbl_8049EC30);
+    NtShared::ntDecodeCmd(aid, buffer, size);
+    OSUnlockMutex(&lbl_8049EC30);
+}
+
+void NtMatching::newClientCallback(int index, void* param) {
+    if (gUnk805a03d8 != 7) {
+        netReport("\220V\202\265\202\242\203m\201[\203h\202\252\220\332\221\261\202\360\216\216\202\265\202\304\202\242\202\334\202\267...\n");
+    }
+}
+
+namespace jj_80148A94 {
+
+extern "C" {
+void setMatchingStatus__6NtBaseFi(int);
+void fn_800CFEB8(void*);
+void fn_800D54DC(void*);
+void fn_80143D80(int, unsigned char);
+void broadcastMyShortComment__4NtTrFv(int);
+void broadcastMyName__4NtTrFv(int);
+int DWC_GetMyAID(void*);
+int DWC_GetAIDList(void*);
+int DWC_GetAIDBitmap(void);
+unsigned char fn_8033AA14(void);
+unsigned char getMyAID__7NetworkFv(void);
+void DWC_SetRecvBuffer(int, void*, int);
+void* memcpy(void*, const void*, unsigned long);
+int DWC_GetLastErrorEx(int*, int*);
+void DWC_ClearError(void);
+
+extern "C" int gUnk805a03d8;
+extern "C" int g_NtAIDBitmap;
+extern "C" int g_NtMatchingStatus;
+extern "C" int lbl_805A03A8;
+extern "C" OSMutex lbl_8049EC30;
+extern "C" unsigned char lbl_805A03D0;
+extern "C" unsigned char lbl_805A0414;
+extern "C" unsigned char lbl_805A0410;
+extern "C" void* lbl_805A0434;
+extern "C" unsigned char lbl_8059E742;
+extern "C" unsigned char lbl_8059E743;
+extern "C" unsigned char lbl_8059E744;
+extern "C" unsigned char lbl_8059E745;
+}
+
+struct Bits7C {
+    unsigned char hi : 2;
+    unsigned char mid : 4;
+    unsigned char lo : 2;
+};
+
+struct BitsFCC {
+    unsigned int high : 8;
+    unsigned int low : 24;
+};
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_80148A94(int arg0, int arg1, int arg2, int arg3) {
+    unsigned char lowBits;
+    int sp10, spC;
+    void* buf;
+
+    while (lbl_805A03D0 != 0 &&
+           *(unsigned char*)((char*)lbl_805A0434 + 0x33CC) == 0) {
+        OSSleepTicks((s64)((*(unsigned int*)0x800000F8 >> 2) / 1000));
+    }
+
+    if (gUnk805a03d8 != 7) {
+        netReport("matchedSCCallback called\n");
+        *(unsigned char*)((char*)lbl_805A0434 + 0x3413) = 0;
+        OSLockMutex(&lbl_8049EC30);
+
+        if (arg0 == 0) {
+            int len = DWC_GetAIDList(&buf);
+            unsigned char oldFlag = lbl_805A0414;
+            lbl_805A0414 = (unsigned char)len;
+            memcpy(&lbl_805A0410, buf, (unsigned long)len);
+
+            int bitmap = DWC_GetAIDBitmap();
+            g_NtAIDBitmap = bitmap;
+            unsigned char* initialTask = (unsigned char*)g_muWifiInterfaceTask;
+            lowBits = bitmap;
+            unsigned char idx = getMyAID__7NetworkFv();
+            if (idx == 0xFF) {
+                idx = 4;
+            }
+            unsigned char* obj = initialTask + idx * 0x218;
+            ((Bits7C*)(obj + 0xC7))->mid = lowBits;
+            lbl_8059E742 = DWC_GetMyAID(obj);
+
+            netReport("updateAIDList: numAID%d bitmap%.2X\n", lbl_805A0414, g_NtAIDBitmap);
+            if (oldFlag > lbl_805A0414 && lbl_805A0414 == 1) {
+                netReport("\223\306\202\350\202\332\202\301\202\277\202\311\202\310\202\350\202\334\202\265\202\275\201B\n");
+            }
+
+            if (arg1 == 1) {
+                if (arg2 == 1) {
+                    if (arg3 == 1) {
+                        netReport("\203T\201[\203o\203z\203X\203g\202\306\202\265\202\304\203}\203b\203`\203\223\203O\222\206\202\311\203L\203\203\203\223\203Z\203\213\202\265\202\334\202\265\202\275\201B\n");
+                    } else {
+                        netReport("\203N\203\211\203C\203A\203\223\203g\202\306\202\265\202\304\203}\203b\203`\203\223\203O\222\206\202\311\203T\201[\203o\203z\203X\203g\202\311\203L\203\203\203\223\203Z\203\213\202\265\202\334\202\265\202\275\201B\n");
+                    }
+                    setMatchingStatus__6NtBaseFi(5);
+                } else if (arg3 == 1) {
+                    netReport("\203}\203b\203`\203\223\203O\222\206\202\311\203T\201[\203o\203z\203X\203g\202\251\202\347\203L\203\203\203\223\203Z\203\213\202\263\202\352\202\334\202\265\202\275\201B\n");
+                } else {
+                    netReport("\221\274\202\314\203m\201[\203h\202\252\203}\203b\203`\203\223\203O\202\360\203L\203\203\203\223\203Z\203\213\202\360\202\265\202\334\202\265\202\275\201B\n");
+                }
+                OSUnlockMutex(&lbl_8049EC30);
+                return;
+            }
+
+            unsigned char* ptr;
+            int offset;
+            int i;
+            i = 0;
+            ptr = &lbl_805A0410;
+            offset = 0;
+            for (; i < (int)lbl_805A0414; i++) {
+                unsigned char val = *ptr;
+                if (val >= 4) {
+                    netReport("AID\202\252%d\210\310\217\343\202\314\203m\201[\203h\202\306\220\332\221\261\202\265\202\334\202\265\202\275(\221z\222\350\212O)\201B\n", 4);
+                    OSUnlockMutex(&lbl_8049EC30);
+                    return;
+                }
+                if (val != lbl_8059E742) {
+                    DWC_SetRecvBuffer(
+                        val,
+                        (void*)(*(int*)((char*)lbl_805A0434 + 0x33C8) + offset),
+                        0x2000);
+                }
+                ptr++;
+                offset += 0x2000;
+            }
+
+            int diff;
+            int newVal = DWC_GetAIDBitmap();
+            int oldVal = *(int*)((char*)lbl_805A0434 + 0x3404);
+            diff = newVal & (oldVal ^ newVal);
+            int mask = 1 << lbl_8059E742;
+            netReport("AIDBitmap:%X Diff:%X My:%X\n", newVal, diff, mask);
+            int remaining = diff & ~(1 << lbl_8059E742);
+            *(int*)((char*)lbl_805A0434 + 0x3404) = newVal;
+            muWifiInterfaceTask* taskObject = g_muWifiInterfaceTask;
+            unsigned char* task = (unsigned char*)taskObject;
+            fn_800CFEB8(task);
+
+            for (unsigned int j = 0; j < 4; j++) {
+                if ((1 << (unsigned char)j) & remaining) {
+                    netReport("AID %d \202\306\220\332\221\261\202\265\202\334\202\265\202\275\201B\n", (unsigned char)j);
+                    fn_80143D80(lbl_805A03A8, (unsigned char)j);
+
+                    if (arg2 != 0) {
+                        unsigned char result = fn_8033AA14();
+                        lbl_8059E744 = result;
+                        if (result == 0xFF) {
+                            lbl_8059E744 = 0xFF;
+                            netReport("\201\232\201\232\201\232\201\232matchedSCCallback:\220eAID\202\252\226\242\222\350\202\305\202\267!!\n", lbl_8059E745);
+                        } else {
+                            netReport("AID %d \202\252\220e\202\305\202\267\201B\n", result);
+                        }
+                        lbl_8059E745 = lbl_8059E744;
+                        lbl_8059E743 = lbl_8059E744;
+                        netReport("\216Q\211\301\202\265\202\275\203l\203b\203g\203\217\201[\203N\202\314\221S\203m\201[\203h\202\326\217\363\221\324\202\360\221\227\220M\202\265\202\334\202\267\201B%X\n");
+                        if ((task[0xFC9] >> 7) & 1) {
+                            broadcastMyName__4NtTrFv(lbl_805A03A8);
+                            broadcastMyShortComment__4NtTrFv(lbl_805A03A8);
+                        }
+                        fn_800D54DC(task);
+                    } else {
+                        if (lbl_805A0414 == 2) {
+                            unsigned char result = fn_8033AA14();
+                            lbl_8059E744 = result;
+                            if (result == 0xFF) {
+                                lbl_8059E744 = 0xFF;
+                                lbl_8059E743 = 0xFF;
+                                netReport("\201\232\201\232\201\232\201\232matchedSCCallback:\220eAID\202\252\226\242\222\350\202\305\202\267!!\n", lbl_8059E745);
+                            } else {
+                                lbl_8059E745 = result;
+                                lbl_8059E743 = result;
+                                netReport("\215\305\217\211\202\314\220\332\221\261\202\305\216\251\225\252\202\314AID %d \202\252\220e\202\305\202\267\201B\n", result);
+                                if (!((task[0xFC9] >> 7) & 1)) {
+                                    ((BitsFCC*)(task + 0xFCC))->high = 4;
+                                }
+                            }
+                        }
+                        if ((task[0xFC9] >> 7) & 1) {
+                            netReport("\220\332\221\261\202\265\202\304\202\253\202\275\203m\201[\203h\202\311\226\274\221O\202\306\203R\203\201\203\223\203g\202\360\221\227\220M\202\265\202\334\202\267\201B\n");
+                            broadcastMyName__4NtTrFv(lbl_805A03A8);
+                            broadcastMyShortComment__4NtTrFv(lbl_805A03A8);
+                        } else {
+                            taskObject->sendInitialAIDInfo((unsigned char)j);
+                        }
+                    }
+                }
+            }
+            if (g_NtMatchingStatus == 7) {
+                setMatchingStatus__6NtBaseFi(8);
+            }
+        } else if (arg0 == 18) {
+            int err = DWC_GetLastErrorEx(&sp10, &spC);
+            netReport("\220\332\221\261\221\254\223x\210\341\202\242\202\305\203L\203\203\203\223\203Z\203\213\202\263\202\352\202\334\202\265\202\275\201B\n");
+            netReport("DWC_GetLastErrorEx: retcode%d ErrorCode:%d ErrorType:%d\n", err, sp10, spC);
+            netReport("DWC_ERROR_SC_CONNECT_BLOCK\n");
+            DWC_ClearError();
+            setMatchingStatus__6NtBaseFi(5);
+        } else if (arg0 == 11) {
+            netReport("\203T\201[\203o\203z\203X\203g\202\252\214\251\202\302\202\251\202\350\202\334\202\271\202\361\202\305\202\265\202\275\201B\n");
+        } else {
+            netReport("\203}\203b\203`\203\223\203O\203G\203\211\201[\202\252\213N\202\253\202\334\202\265\202\275\201BDWC_ERROR:%d\n", arg0);
+        }
+        OSUnlockMutex(&lbl_8049EC30);
+    }
+}
+}
+
+bool NtMatching::startMatching(int mode, int rule, int players) {
+    if (g_NtMatchingStatus != 5) {
+        return false;
+    }
+    lbl_805A03FC = mode;
+    lbl_805A0404 = rule;
+    lbl_805A0400 = players;
+    lbl_805A0434->unk33F4 = 0;
+    lbl_805A0434->unk33F5 = 0;
+    lbl_805A0434->unk33F6 = 0;
+    lbl_805A0434->unk34A4 = 0;
+    lbl_805A0434->unk34AA = 0;
+    lbl_805A0434->unk34AB = 0;
+    unk3428 = 0;
+    unk342C = 0;
+    lbl_805A0409 = 30;
+    g_NtMatchingStatus = 5;
+    lbl_805A03E0 = 5;
+    unk33CE = 0;
+    unk33F5 = 0;
+    unk33F6 = 0;
+    unk3404 = 0;
+    memset(lbl_805A0410, 0, 4);
+    g_NtAIDBitmap = 0;
+    lbl_805A0414 = 0;
+    lbl_8059E742 = 0xFF;
+    lbl_8059E745 = 0xFF;
+    lbl_8059E743 = 0xFF;
+    lbl_8059E744 = 0xFF;
+    for (int index = 0; index < 8; index++) {
+        lbl_805A0418[index] = 0;
+    }
+    if (unk34A4) {
+        unk34A4 = 0;
+        netReport("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\251\202\347\217o\202\334\202\267\n");
+    }
+    unk3430 = 0;
+    NtBase::setMatchingStatus(6);
+    return true;
+}
+
+bool NtMatching::retryMatching(int mode, int rule) {
+    if (g_NtMatchingStatus != 5) {
+        return false;
+    }
+    lbl_805A03FC = mode;
+    lbl_805A0404 = rule;
+    lbl_805A0400 = 0;
+    lbl_805A0434->unk33F4 = 0;
+    lbl_805A0434->unk33F5 = 0;
+    lbl_805A0434->unk33F6 = 0;
+    lbl_805A0434->unk34A4 = 0;
+    lbl_805A0434->unk34AA = 0;
+    lbl_805A0434->unk34AB = 0;
+    unk3428 = 0;
+    unk342C = 0;
+    if (unk34A4) {
+        unk34A4 = 0;
+        netReport("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\251\202\347\217o\202\334\202\267\n");
+    }
+    unk3430 = 0;
+    NtBase::setMatchingStatus(6);
+    return true;
+}
+
+u8 NtMatching::getCloseAIDBitmap() {
+    u8 bitmap = unk34AA;
+    unk34AA = 0;
+    return bitmap;
+}
+
+void NtMatching::requestDisconnectAIDBitmap(u8 bitmap) {
+    unk34AB |= bitmap;
+}
+
+// MATCH-ONLY (stripped by the linker): the original pools these strings here.
+void ntMatchingLatencyMessages() {
+    netReport("reject %dmsec\n");
+    netReport("DWC_SetGT2ConnectionLatencyLimit() failed.\n");
+}
+
+int NtMatching::calcWinningPercentage() {
+    u32 rounds = ntFriendInfo::getInstance()->unk0->unk8;
+    u32 wins = ntFriendInfo::getInstance()->unk0->unkC;
+    int percentage;
+    if (rounds) {
+        percentage = 100.0f * (float(wins) / float(rounds));
+        if (percentage > 100) {
+            percentage = 100;
+        }
+    } else {
+        percentage = 50;
+    }
+    netReport("WinningPercentage:%d (champ:%d/round:%d)\n", percentage, wins, rounds);
+    lbl_805A0434->unk3498 = percentage;
+    return percentage;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80149204 {
+
+extern "C" {
+int DWC_SetGT2ConnectionLatencyLimit(int, int);
+void DWC_GetGT2ConnectionLatencyLimit(int*, int*);
+int fn_80339F84(unsigned char, void*, void*, int, int, int, void*, int, int, int, int);
+int fn_8033A0C8(unsigned char, void*, int, void*, int, int, int, int);
+int fn_8033A200(int, void*, int, void*, int, int, void*, int);
+unsigned char fn_8033C180(int, void*, int*);
+unsigned char fn_8033C5D8(int, void*, char*);
+int snprintf(char*, unsigned long, const char*, ...);
+char* strcpy(char*, const char*);
+extern "C" char lbl_8059E770[4];
+extern "C" char lbl_8059E794[6];
+extern "C" char lbl_8059E7A0[8];
+extern "C" char lbl_8059E7A8[5];
+extern "C" char lbl_8059E7B0[5];
+extern "C" int lbl_805A03FC;
+extern "C" int lbl_805A0400;
+extern "C" int lbl_805A0404;
+extern "C" char* lbl_805A0434;
+extern "C" float lbl_805A2B68;
+void newClientCallback__10NtMatchingFiPv(void);
+void fn_80148A94(void);
+int fn_8014B874(int);
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" int fn_80149204(void) {
+    int r;
+    char buf[0x80];
+    int a2c, a28, a24, a20, a1c, a18;
+
+    lbl_805A0434[0x3413] = 0;
+    switch (lbl_805A03FC) {
+    case 1:
+        netReport("DWC_ConnectToAnybodyAsync\n");
+        {
+            int x = *(int*)(lbl_805A0434 + 0x3494);
+            if (x < 0) {
+                x = 0x5265C00;
+            }
+            if (DWC_SetGT2ConnectionLatencyLimit(x, x) == 1) {
+                DWC_GetGT2ConnectionLatencyLimit(&a28, &a2c);
+                netReport("reject %dmsec\n", a2c);
+            } else {
+                netReport("DWC_SetGT2ConnectionLatencyLimit() failed.\n");
+            }
+        }
+        strcpy(lbl_805A0434 + 0x344c, lbl_805A0434 + 0x33cf);
+        {
+            static const char* serverNames[8] = { "D", "1", "H", "B", "W", "O", "R", "T" };
+            const char* serverName = serverNames[((int*)g_muWifiInterfaceTask)[0x1b]];
+            snprintf(lbl_805A0434 + 0x344c, 0x3f, lbl_8059E794,
+                     lbl_805A0434 + 0x33cf, serverName);
+        }
+        {
+            int c = fn_8033C5D8(0x64, lbl_8059E7A0, lbl_805A0434 + 0x344c);
+            netReport("\203}\203b\203`\203\223\203O\225\266\216\232\227\361\202\306\202\265\202\304\210\312\222u%d\202\311%s\202\360\222\350\213`\202\265\202\334\202\265\202\275\n", c, lbl_805A0434 + 0x344c);
+        }
+        snprintf(buf, 0x7f, "key_ver = '%s'", lbl_805A0434 + 0x344c);
+        *(int*)(lbl_805A0434 + 0x3490) = 0;
+        *(int*)(lbl_805A0434 + 0x348c) = 0;
+        lbl_805A0434[0x34ac] &= 0xFFFFFF00;
+        {
+            int v;
+            char* inner = (char*)*(void**)ntFriendInfo::getInstance();
+            u32 total = *(u32*)(inner + 8);
+            u32 c5 = *(u32*)((char*)*(void**)ntFriendInfo::getInstance() + 0xc);
+            if (total != 0) {
+                float q = (float)c5 / (float)total;
+                v = (int)(lbl_805A2B68 * q);
+                if (v > 0x64) {
+                    v = 0x64;
+                }
+            } else {
+                v = 0x32;
+            }
+            netReport("WinningPercentage:%d (champ:%d/round:%d)\n", v, c5, total);
+            *(int*)(lbl_805A0434 + 0x3498) = v;
+            int u1 = fn_8033C180(0x65, lbl_8059E7A8, (int*)(lbl_805A0434 + 0x3498));
+            netReport("\203}\203b\203`\203\223\203O\216w\225W\202\306\202\265\202\304\210\312\222u%d\202\311\217\237\227\246%d%\202\360\222\350\213`\202\265\202\334\202\265\202\275\n", u1, *(int*)(lbl_805A0434 + 0x3498));
+            int u2 = fn_8033C180(0x66, lbl_8059E7B0, (int*)(lbl_805A0434 + 0x348c));
+            netReport("\203}\203b\203`\203\223\203O\225\266\216\232\227\361\202\306\202\265\202\304\210\312\222u%d\202\311\203}\203b\203`\203\223\203O\214o\211\337\216\236\212\324%d\202\360\222\350\213`\202\265\202\334\202\265\202\275\n", u2, *(int*)(lbl_805A0434 + 0x348c));
+        }
+        lbl_805A0434[0x3413] = 1;
+        netReport("Start any matching nodes %d\n", lbl_805A0404);
+        {
+            int rr = fn_80339F84((unsigned char)lbl_805A0404, buf,
+                                 (void*)fn_80148A94, 0, 0, 0,
+                                 (void*)fn_8014B874, 0, 0, 0, 0);
+            if (rr == 0) {
+                netReport("\201\241Error: DWC_ConnectToAnybodyAsync\202\360\214\304\202\361\202\305\202\346\202\242\217\363\221\324\202\305\202\315\202\240\202\350\202\334\202\271\202\361\n");
+            }
+            r = rr;
+        }
+        break;
+    case 2:
+        netReport("Waiting for clients...\n");
+        if (DWC_SetGT2ConnectionLatencyLimit(0x5265C00, 0x5265C00) == 1) {
+            DWC_GetGT2ConnectionLatencyLimit(&a20, &a24);
+            netReport("reject %dmsec\n", a24);
+        } else {
+            netReport("DWC_SetGT2ConnectionLatencyLimit() failed.\n");
+        }
+        netReport("Start server matching nodes %d\n", lbl_805A0404);
+        r = fn_8033A0C8((unsigned char)lbl_805A0404,
+                        (void*)fn_80148A94, 0,
+                        (void*)newClientCallback__10NtMatchingFiPv, 0, 0, 0, 0);
+        if (r == 0) {
+            netReport("\201\241Error: DWC_SetupGameServer\202\360\214\304\202\361\202\305\202\346\202\242\217\363\221\324\202\305\202\315\202\240\202\350\202\334\202\271\202\361\n");
+        }
+        break;
+    case 3:
+        netReport("Connecting to server index %d\n", lbl_805A0400);
+        if (DWC_SetGT2ConnectionLatencyLimit(0x5265C00, 0x5265C00) == 1) {
+            DWC_GetGT2ConnectionLatencyLimit(&a18, &a1c);
+            netReport("reject %dmsec\n", a1c);
+        } else {
+            netReport("DWC_SetGT2ConnectionLatencyLimit() failed.\n");
+        }
+        lbl_805A0434[0x3413] = 1;
+        r = fn_8033A200(lbl_805A0400, (void*)fn_80148A94, 0,
+                        (void*)newClientCallback__10NtMatchingFiPv, 0, 0,
+                        lbl_8059E770, 0);
+        if (r == 0) {
+            netReport("\201\241Error: DWC_ConnectToGameServerAsync\202\360\214\304\202\361\202\305\202\346\202\242\217\363\221\324\202\305\202\315\202\240\202\350\202\334\202\271\202\361\n");
+        }
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return (r - 1) == 0;
 }
 }
 
@@ -835,14 +1380,12 @@ void netMinReport__FPCce(const char*, ...);
 void setMatchingStatus__6NtBaseFi(int);
 void setErrorStatus__10NtMatchingFl(int);
 void clearErrorStatus__6NtBaseFv(void);
-extern "C" char lbl_8045F7A8[];
 extern "C" int lbl_805A03E8;
 extern "C" int lbl_805A03F4;
 extern "C" int g_NtMatchingStatus;
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 int fn_80149644(char* self) {
-    char* base = lbl_8045F7A8;
     char* p = (char*)*getInstance__12ntFriendInfoFv((ntFriendInfo*)self) + 0x4f0;
     if (p != 0) {
         p[0x87] = 1;
@@ -850,7 +1393,7 @@ int fn_80149644(char* self) {
     }
     if (*(int*)(self + 0x34a4) != 0) {
         *(int*)(self + 0x34a4) = 0;
-        netReport__FPCce(base + 0x7ac);
+        netReport__FPCce("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\251\202\347\217o\202\334\202\267\n");
     }
     *(int*)(self + 0x3428) = 0;
     *(int*)(self + 0x342c) = 0;
@@ -894,8 +1437,8 @@ int fn_80149644(char* self) {
         setMatchingStatus__6NtBaseFi(10);
         return 1;
     default:
-        netReport__FPCce(base + 0xa84);
-        netMinReport__FPCce(base + 0xaa0);
+        netReport__FPCce("disconnectAll: Shutdown\n");
+        netMinReport__FPCce("Nt:disconnectAll Shutdown\n");
         setErrorStatus__10NtMatchingFl(6);
         return 0;
     }
@@ -903,84 +1446,184 @@ int fn_80149644(char* self) {
 }
 }
 
-namespace jj_80148810 {
-extern "C" {
-void OSLockMutex(void*);
-void OSUnlockMutex(void*);
-void OSSleepTicks(int, unsigned int);
-void netReport__FPCce(const char*, ...);
-void DWC_SetConnectionClosedCallback(void*, int);
-void DWC_SetUserRecvCallback(void*);
-void fn_80148664();
-void udpRecvCallback__10NtMatchingFUcPUci();
-void* getInstance__12ntFriendInfoFv();
-void getUserData__12ntFriendInfoFv();
-unsigned long long DWC_CreateFriendKey();
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* __ct__12nteCheckDataFQ25Heaps8HeapType(void*, int);
-void startProc__12nteCheckDataFv();
-void setMatchingStatus__6NtBaseFi(int);
-void* __ct__16ntFriendInfoSaveFv();
-void startSave__16ntFriendInfoSaveFQ25Heaps8HeapTypeb(void*, int, int);
-void fn_800D221C(int, int);
-extern "C" unsigned char lbl_805A03D0;
-extern "C" void* lbl_805A0434;
-extern "C" int gUnk805a03d8;
-extern "C" int g_muWifiInterfaceTask;
-extern "C" char lbl_8045F7A8[];
-extern "C" unsigned char lbl_8049EC30[];
-extern "C" int lbl_805A0430;
+bool NtMatching::requestSuspendMatching(bool suspend, bool wait) {
+    int status = g_NtMatchingStatus;
+    bool matching = false;
+    if (status >= 7 && status <= 9) {
+        matching = true;
+    }
+    if (!matching) {
+        return false;
+    }
+    if (suspend) {
+        unk34A8 = lbl_8059E745;
+    }
+    unk34A9 = wait;
+    unk33F6 = suspend;
+    unk33F5 = 1;
+    if (suspend) {
+        if (unk34A4) {
+            netReport("\201\241setCriticalZone: \212\371\202\311\213\326\216~\213\346\212\324\202\311\223\374\202\301\202\304\202\242\202\334\202\267 type%d\n", unk34A4);
+            unk34A4 = 2;
+        } else {
+            unk34A4 = 2;
+            netReport("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\311\223\374\202\350\202\334\202\267\n");
+        }
+    }
+    return true;
 }
 
+void NtMatching::shutdown() {
+    if (!unk11) {
+        unk33CD = 1;
+    } else if (!unk33CC) {
+        unk33CC = 1;
+        OSResumeThread(&unkA0);
+        netReport("NtMatching:shutdown\n");
+    }
+}
+
+u8 NtMatching::isShutdowned() {
+    return unk33CD;
+}
+
+void* DWCAllocType::ntAlloc(int arg0, u32 size, u32 arg2) {
+    void* result;
+
+    if (size != 0) {
+        OSLockMutex(&lbl_8049EC78);
+        result = gfMemoryPool::alloc(lbl_805A0434->unk353C, size, 0x20);
+        OSUnlockMutex(&lbl_8049EC78);
+        return result;
+    }
+    return nullptr;
+}
+
+void DWCAllocType::ntFree(int arg0, void* arg1) {
+    if (arg1 != 0) {
+        OSLockMutex(&lbl_8049EC78);
+        reinterpret_cast<gfMemoryPool*>(lbl_805A0434->unk353C)->free(arg1);
+        OSUnlockMutex(&lbl_8049EC78);
+    }
+}
+
+void* DWCAllocType::ntDwcAlloc(int type, u32 size, u32 alignment) {
+    if (size != 0) {
+        OSLockMutex(&lbl_8049EC78);
+        void* memory = gfHeapManager::alloc(Heaps::Network, size);
+        OSUnlockMutex(&lbl_8049EC78);
+        return memory;
+    }
+    return nullptr;
+}
+
+void DWCAllocType::ntDwcFree(int type, void* memory, u32 size) {
+    if (memory != 0) {
+        OSLockMutex(&lbl_8049EC78);
+        gfHeapManager::free(memory);
+        OSUnlockMutex(&lbl_8049EC78);
+    }
+}
+
+namespace jj_80149AA0 {
+extern "C" {
+extern "C" unsigned char __vt__8NtBuffer[];
+extern "C" char lbl_80460CF0[];
+extern "C" char* lbl_805A0434;
+extern "C" char lbl_8059E7C0;
+void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int, unsigned long);
+void* create__12gfMemoryPoolFPvUlPCc(void*, unsigned long, const char*);
+
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80148810(int arg0, int arg1) {
-    char* base = lbl_8045F7A8;
-    while (lbl_805A03D0 != 0 && *(unsigned char*)((char*)lbl_805A0434 + 0x33CC) == 0) {
-        OSSleepTicks(0, (*(unsigned int*)0x800000F8 >> 2) / 1000);
-    }
-    if (gUnk805a03d8 != 7) {
-        OSLockMutex(lbl_8049EC30);
-        netReport__FPCce(base + 0x408, arg0);
-        if (arg0 == 0) {
-            netReport__FPCce(base + 0x420, arg1);
-            *(int*)((char*)lbl_805A0434 + 0x3448) = arg1;
-            DWC_SetConnectionClosedCallback((void*)fn_80148664, 0);
-            DWC_SetUserRecvCallback((void*)udpRecvCallback__10NtMatchingFUcPUci);
-            unsigned long long* obj = (unsigned long long*)((char*)lbl_805A0434 + 0x3440);
-            getInstance__12ntFriendInfoFv();
-            getUserData__12ntFriendInfoFv();
-            unsigned long long v = DWC_CreateFriendKey();
-            *obj = v;
-            netReport__FPCce(base + 0x440, (unsigned int)v, (unsigned int)(v >> 32), (unsigned int)v);
-            void* p = __nw__FUlQ25Heaps8HeapType(0x380, 6);
-            if (p != 0) {
-                p = __ct__12nteCheckDataFQ25Heaps8HeapType(p, 6);
-            }
-            lbl_805A0430 = (int)p;
-            startProc__12nteCheckDataFv();
-            setMatchingStatus__6NtBaseFi(4);
-            if (*(unsigned char*)((char*)lbl_805A0434 + 0x343C) != 0) {
-                int w = gUnk805a03d8;
-                int flag = 0;
-                if (w >= 3 && w <= 6) {
-                    flag = 1;
-                }
-                if (flag != 0) {
-                    void* q = __nw__FUlQ25Heaps8HeapType(0x48, 6);
-                    if (q != 0) {
-                        q = __ct__16ntFriendInfoSaveFv();
-                    }
-                    if (q != 0) {
-                        startSave__16ntFriendInfoSaveFQ25Heaps8HeapTypeb(q, 6, 1);
-                    }
-                }
-            }
-            fn_800D221C(g_muWifiInterfaceTask, 1);
-        } else {
-            netReport__FPCce(base + 0x45C);
+void* __ct__10NtMatchingFv(void* arg0) {
+    char* p = (char*)arg0;
+    *(s32*)(p + 0x04) = 0;
+    *(void**)(p + 0x00) = lbl_80460CF0;
+    *(u8*)(p + 0x11) = 0;
+    *(s32*)(p + 0x94) = 0;
+    *(s32*)(p + 0x98) = 0;
+    *(void**)(p + 0x33b8) = __vt__8NtBuffer;
+    *(s32*)(p + 0x33bc) = 0;
+    *(s32*)(p + 0x33c0) = 0;
+    *(u8*)(p + 0x33c4) = 0;
+    *(s32*)(p + 0x33c8) = 0;
+    *(u8*)(p + 0x33cc) = 0;
+    *(u8*)(p + 0x33cd) = 1;
+    *(u8*)(p + 0x33ce) = 0;
+    *(u8*)(p + 0x33f4) = 0;
+    *(u8*)(p + 0x33f5) = 0;
+    *(u8*)(p + 0x33f6) = 0;
+    *(s32*)(p + 0x3404) = 0;
+    *(s32*)(p + 0x3408) = 0;
+    *(s32*)(p + 0x340c) = 0;
+    *(u8*)(p + 0x3410) = 0;
+    *(u8*)(p + 0x3411) = 0;
+    *(u8*)(p + 0x3412) = 0;
+    *(u8*)(p + 0x3413) = 0;
+    *(s32*)(p + 0x341c) = 0;
+    *(s32*)(p + 0x3418) = 0;
+    *(s8*)(p + 0x3420) = -1;
+    *(s8*)(p + 0x3421) = -1;
+    *(u16*)(p + 0x3422) = 0x1c20;
+    *(u16*)(p + 0x3424) = 0;
+    *(s32*)(p + 0x3428) = 0;
+    *(s32*)(p + 0x342c) = 0;
+    *(s32*)(p + 0x3430) = 0;
+    *(s32*)(p + 0x3434) = 0;
+    *(u8*)(p + 0x343c) = 0;
+    *(s32*)(p + 0x3444) = 0;
+    *(s32*)(p + 0x3440) = 0;
+    *(s32*)(p + 0x3448) = 0;
+    *(s32*)(p + 0x3498) = 0;
+    *(s32*)(p + 0x349c) = 0;
+    *(s32*)(p + 0x34a0) = 0;
+    *(s32*)(p + 0x34a4) = 0;
+    *(u8*)(p + 0x34ac) &= 0xFFFFFF00;
+
+    lbl_805A0434 = p;
+
+    void* heap = alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(6, 0x20000);
+    *(void**)(p + 0x3538) = heap;
+    *(void**)(p + 0x353c) = create__12gfMemoryPoolFPvUlPCc(heap, 0x20000, &lbl_8059E7C0);
+
+    return arg0;
+}
+}
+}
+
+namespace jj_80149BC0 {
+extern "C" {
+extern "C" char lbl_80460CF0[];
+extern "C" unsigned char __vt__8NtBuffer[];
+extern "C" char* lbl_805A0434;
+void destory__12gfMemoryPoolFP12gfMemoryPool(void*);
+void free__13gfHeapManagerFPv(void*);
+void __dl__FPv(void*);
+
+struct NB { virtual void f0(); virtual void f1(); virtual void f2(); };
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+void* fn_80149BC0(void* self, int flag) {
+    if (self) {
+        char* p = (char*)self;
+        *(void**)p = lbl_80460CF0;
+        destory__12gfMemoryPoolFP12gfMemoryPool(*(void**)(lbl_805A0434 + 0x353c));
+        void* b = *(void**)(p + 0x3538);
+        if (b) {
+            free__13gfHeapManagerFPv(b);
+            *(void**)(lbl_805A0434 + 0x3538) = 0;
         }
-        OSUnlockMutex(lbl_8049EC30);
+        lbl_805A0434 = 0;
+        NB* n = (NB*)(p + 0x33b8);
+        if (n) {
+            *(void**)(p + 0x33b8) = __vt__8NtBuffer;
+            n->f2();
+        }
+        if (flag > 0) {
+            __dl__FPv(p);
+        }
     }
+    return self;
+}
 }
 }
 
@@ -1085,12 +1728,84 @@ extern "C" void create__10NtMatchingFb(unsigned char* self, int arg1) {
 }
 }
 
+// MATCH-ONLY (stripped by the linker): the original pools these strings here.
+void ntMatchingLoginMessages() {
+    netReport("Creating new UserData\n");
+    netReport("UserData initialized\n");
+    netReport("smashbrosxwii");
+    netReport("\201\241\201\241 DWC_LoginAsync\202\360\223\307\202\361\202\305\202\340\227\307\202\242\217\363\221\324\202\305\202\315\202\240\202\350\202\334\202\271\202\361\n");
+}
+
+namespace jj_80149EF8 {
+class BufferSlots { public: virtual void slot0(); virtual void slot1(); virtual void freeBuffer(); };
+extern "C" {
+extern "C" unsigned char __vt__8NtBuffer[];
+void __dl__FPv(void*);
+extern "C" NtSend* lbl_805A03D4;
+void netReport__FPCce(const char*, ...);
+}
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_80149EF8(u8* self) {
+    if (self[0x11] == 0) return;
+    if (lbl_805A03D4 != 0) {
+        lbl_805A03D4->destroy();
+        u8* s = (u8*)lbl_805A03D4;
+        if (s != 0) {
+            BufferSlots* b = (BufferSlots*)(s + 0x40);
+            if (b != 0) {
+                *(void**)(s + 0x40) = __vt__8NtBuffer;
+                b->freeBuffer();
+            }
+            b = (BufferSlots*)(s + 0x24);
+            if (b != 0) {
+                *(void**)(s + 0x24) = __vt__8NtBuffer;
+                b->freeBuffer();
+            }
+            __dl__FPv(s);
+        }
+        lbl_805A03D4 = 0;
+    }
+    if (self[0x33CD] == 0) {
+        netReport__FPCce("NtMatching::destroy \213\255\220\247\223I\202\311\203X\203\214\203b\203h\202\360shutdown\202\265\202\334\202\267\201B\n");
+        if (self[0x11] == 0) {
+            self[0x33CD] = 1;
+        } else if (self[0x33CC] == 0) {
+            self[0x33CC] = 1;
+            OSResumeThread((OSThread*)(self + 0xA0));
+            netReport__FPCce("NtMatching:shutdown\n");
+        }
+        while (self[0x33CD] == 0) {
+            OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 16);
+        }
+        netReport__FPCce("NtMatching::shutdown\202\265\202\334\202\265\202\275\201B\n");
+    }
+}
+}
+
+void NtMatching::resetWork() {
+    g_NtMatchingStatus = 5;
+    lbl_805A03E0 = 5;
+    unk33CE = 0;
+    unk33F5 = 0;
+    unk33F6 = 0;
+    unk3404 = 0;
+    memset(lbl_805A0410, 0, 4);
+    g_NtAIDBitmap = 0;
+    lbl_805A0414 = 0;
+    lbl_8059E742 = 0xFF;
+    lbl_8059E745 = 0xFF;
+    lbl_8059E743 = 0xFF;
+    lbl_8059E744 = 0xFF;
+    for (int index = 0; index < 8; index++) {
+        lbl_805A0418[index] = 0;
+    }
+}
+
 namespace jj_8014A0F4 {
 
 
 extern "C" unsigned char* lbl_805A0434;
 extern "C" int gUnk805a03d8;
-extern "C" char lbl_804603B8[];
 
 extern "C" unsigned long long getWiiID__9nteGlobalFv();
 extern "C" int DWC_SetOwnStatusData(void*, int);
@@ -1135,7 +1850,7 @@ extern "C" void fn_8014A0F4() {
         int result = DWC_SetOwnStatusData(p, 0x89);
         if (((unsigned int)(-result | result) >> 31) != 0) {
             lbl_805A0434[0x33f4] = 0;
-            netReport(lbl_804603B8);
+            netReport("SetOwnStatusData \203Z\203b\203g\220\254\214\367\n");
         }
     }
 
@@ -1197,599 +1912,291 @@ extern "C" void fn_8014A0F4() {
 }
 }
 
-namespace jj_8014792C {
-extern "C" {
-int DWC_GetNumFriend(char*, int);
-int DWC_IsValidFriendData(void*);
-int memcmp(const void*, const void*, unsigned long);
-void DWC_UpdateServersAsync(int, void (*)(int,int), int, void (*)(), int, void (*)(), int);
-void updateServerCallback__10NtMatchingFiiPv(int,int);
-void changetFriendStatusCallback__10NtMatchingFiUcPCcPv();
-void deleteFriendListCallback__10NtMatchingFiiPv();
-}
-extern "C" char lbl_8045F890[];
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_8014792C(void* arg) {
-    unsigned char* self = (unsigned char*)arg;
-    unsigned char oldOrder[64];
-    unsigned char newOrder[64];
-    netReport(lbl_8045F890);
-    char* info = (char*)ntFriendInfo::getInstance()->getFriendInfo();
-    *(int*)(self + 0x3408) = DWC_GetNumFriend(info + 0x50, 64);
-    memset(self + 0x12, 0, 64);
-    char* entry = info + 0x50;
-    for (int i = 0; i < 64; i++, entry += 12) {
-        if (DWC_IsValidFriendData(entry)) self[0x12 + i] = 1;
-    }
-    memcpy(oldOrder, info + 0x27c1, 64);
-    for (int i = 0; i < 64; i++) {
-        unsigned char n = oldOrder[i] - 1;
-        if (n >= 64) oldOrder[i] = 0;
-        else if (self[0x12 + n] == 0) oldOrder[i] = 0;
-        else if (self[0x12 + n] != 1) oldOrder[i] = 0;
-        else self[0x12 + n] = 2;
-    }
-    unsigned char count = 0;
-    memset(newOrder, 0, 64);
-    for (int i = 0; i < 64; i++) {
-        if (oldOrder[i]) newOrder[count++] = oldOrder[i];
-    }
-    for (int i = 0; i < 64; i++) {
-        if (self[0x12 + i] == 1) newOrder[count++] = i + 1;
-    }
-    if (memcmp(newOrder, info + 0x27c1, 64)) memcpy(info + 0x27c1, newOrder, 64);
-    memcpy(self + 0x52, info + 0x27c1, 64);
-    DWC_UpdateServersAsync(0, updateServerCallback__10NtMatchingFiiPv, 0, changetFriendStatusCallback__10NtMatchingFiUcPCcPv, 0, deleteFriendListCallback__10NtMatchingFiiPv, 0);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80149204 {
-
-extern "C" {
-int DWC_SetGT2ConnectionLatencyLimit(int, int);
-void DWC_GetGT2ConnectionLatencyLimit(int*, int*);
-int fn_80339F84(unsigned char, void*, void*, int, int, int, void*, int, int, int, int);
-int fn_8033A0C8(unsigned char, void*, int, void*, int, int, int, int);
-int fn_8033A200(int, void*, int, void*, int, int, void*, int);
-unsigned char fn_8033C180(int, void*, int*);
-unsigned char fn_8033C5D8(int, void*, char*);
-int snprintf(char*, unsigned long, const char*, ...);
-char* strcpy(char*, const char*);
-extern "C" char lbl_8045F7A8[];
-extern "C" char lbl_8059E770[4];
-extern "C" char lbl_8059E794[6];
-extern "C" char lbl_8059E7A0[8];
-extern "C" char lbl_8059E7A8[5];
-extern "C" char lbl_8059E7B0[5];
-extern "C" int lbl_805A03FC;
-extern "C" int lbl_805A0400;
-extern "C" int lbl_805A0404;
-extern "C" char* lbl_805A0434;
-extern "C" float lbl_805A2B68;
-void newClientCallback__10NtMatchingFiPv(void);
-void fn_80148A94(void);
-int fn_8014B874(int);
-}
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" int fn_80149204(void) {
-    int r;
-    char* base = lbl_8045F7A8;
-    char buf[0x80];
-    int a2c, a28, a24, a20, a1c, a18;
-
-    lbl_805A0434[0x3413] = 0;
-    switch (lbl_805A03FC) {
-    case 1:
-        netReport(base + 0x868);
-        {
-            int x = *(int*)(lbl_805A0434 + 0x3494);
-            if (x < 0) {
-                x = 0x5265C00;
-            }
-            if (DWC_SetGT2ConnectionLatencyLimit(x, x) == 1) {
-                DWC_GetGT2ConnectionLatencyLimit(&a28, &a2c);
-                netReport(base + 0x7e0, a2c);
-            } else {
-                netReport(base + 0x7f0);
-            }
-        }
-        strcpy(lbl_805A0434 + 0x344c, lbl_805A0434 + 0x33cf);
-        {
-            char** nameTable = (char**)(base + 0x848);
-            char* serverName = (*(char***)&nameTable)[((int*)g_muWifiInterfaceTask)[0x1b]];
-            snprintf(lbl_805A0434 + 0x344c, 0x3f, lbl_8059E794,
-                     lbl_805A0434 + 0x33cf, serverName);
-        }
-        {
-            int c = fn_8033C5D8(0x64, lbl_8059E7A0, lbl_805A0434 + 0x344c);
-            netReport(base + 0x888, c, lbl_805A0434 + 0x344c);
-        }
-        snprintf(buf, 0x7f, base + 0x8b8, lbl_805A0434 + 0x344c);
-        *(int*)(lbl_805A0434 + 0x3490) = 0;
-        *(int*)(lbl_805A0434 + 0x348c) = 0;
-        lbl_805A0434[0x34ac] &= 0xFFFFFF00;
-        {
-            int v;
-            char* inner = (char*)*(void**)ntFriendInfo::getInstance();
-            u32 total = *(u32*)(inner + 8);
-            u32 c5 = *(u32*)((char*)*(void**)ntFriendInfo::getInstance() + 0xc);
-            if (total != 0) {
-                float q = (float)c5 / (float)total;
-                v = (int)(lbl_805A2B68 * q);
-                if (v > 0x64) {
-                    v = 0x64;
-                }
-            } else {
-                v = 0x32;
-            }
-            netReport(base + 0x81c, v, c5, total);
-            *(int*)(lbl_805A0434 + 0x3498) = v;
-            int u1 = fn_8033C180(0x65, lbl_8059E7A8, (int*)(lbl_805A0434 + 0x3498));
-            netReport(base + 0x8c8, u1, *(int*)(lbl_805A0434 + 0x3498));
-            int u2 = fn_8033C180(0x66, lbl_8059E7B0, (int*)(lbl_805A0434 + 0x348c));
-            netReport(base + 0x8fc, u2, *(int*)(lbl_805A0434 + 0x348c));
-        }
-        lbl_805A0434[0x3413] = 1;
-        netReport(base + 0x940, lbl_805A0404);
-        {
-            int rr = fn_80339F84((unsigned char)lbl_805A0404, buf,
-                                 (void*)fn_80148A94, 0, 0, 0,
-                                 (void*)fn_8014B874, 0, 0, 0, 0);
-            if (rr == 0) {
-                netReport(base + 0x960);
-            }
-            r = rr;
-        }
-        break;
-    case 2:
-        netReport(base + 0x9a8);
-        if (DWC_SetGT2ConnectionLatencyLimit(0x5265C00, 0x5265C00) == 1) {
-            DWC_GetGT2ConnectionLatencyLimit(&a20, &a24);
-            netReport(base + 0x7e0, a24);
+// HYPOTHESIS: looks at one friend of the roster per call and updates what the save knows about it.
+extern "C" void fn_8014A3A0() {
+    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+    lbl_805A0434->unk3408 = DWC_GetNumFriend(reinterpret_cast<char*>(info->m_friendData), 64);
+    gmSetFriendCount__Fi(lbl_805A0434->unk3408);
+    int index = ++lbl_805A0434->unk340C % 64;
+    ntFriendInfo::getInstance()->lock();
+    u8 isValid = DWC_IsValidFriendData(&info->m_friendData[index]);
+    if (isValid != info->unk350[index].unk0) {
+        info->unk350[index].unk0 = isValid;
+        if (!isValid) {
+            netReport__FPCce("\203t\203\214\203\223\203hindex%d\202\252\226\263\214\370\202\311\202\310\202\301\202\275\202\275\202\337\225\134\216\246\217\207\203\212\203X\203g\202\340\215\355\217\234\202\265\202\334\202\267\n", index);
+            lbl_805A0434->deleteDisplayOrder(index, false);
         } else {
-            netReport(base + 0x7f0);
+            netReport__FPCce("\203t\203\214\203\223\203hindex%d\202\252\227L\214\370\202\311\202\310\202\350\202\334\202\265\202\275\201B\n", index);
         }
-        netReport(base + 0x9c0, lbl_805A0404);
-        r = fn_8033A0C8((unsigned char)lbl_805A0404,
-                        (void*)fn_80148A94, 0,
-                        (void*)newClientCallback__10NtMatchingFiPv, 0, 0, 0, 0);
-        if (r == 0) {
-            netReport(base + 0x9e0);
-        }
-        break;
-    case 3:
-        netReport(base + 0xa1c, lbl_805A0400);
-        if (DWC_SetGT2ConnectionLatencyLimit(0x5265C00, 0x5265C00) == 1) {
-            DWC_GetGT2ConnectionLatencyLimit(&a18, &a1c);
-            netReport(base + 0x7e0, a1c);
+        ntFriendInfo::getInstance()->setDirtyFlag(true);
+    }
+    if (!info->unk350[index].unk0) {
+        ntFriendInfo::getInstance()->unlock();
+        return;
+    }
+    int size;
+    u8 status = DWC_GetFriendStatusData(&info->m_friendData[index], lbl_805A0434->unk34AD, &size);
+    if (status != info->unk350[index].unk2[0]) {
+        info->unk350[index].unk2[0] = status;
+        ntFriendInfo::getInstance()->setDirtyFlag(true);
+    }
+    NtFriendStatusView* view = reinterpret_cast<NtFriendStatusView*>(info);
+    if (status == 0) {
+        if (view->unk581[index].unk87 == 0) {
+            if (DWC_GetFriendKey(&ntFriendInfo::getInstance()->getFriendInfo()->m_friendData[index]) == 0) {
+                view->unk581[index].unk87 = 2;
+            }
         } else {
-            netReport(base + 0x7f0);
+            view->unk581[index].unk87 = 2;
         }
-        lbl_805A0434[0x3413] = 1;
-        r = fn_8033A200(lbl_805A0400, (void*)fn_80148A94, 0,
-                        (void*)newClientCallback__10NtMatchingFiPv, 0, 0,
-                        lbl_8059E770, 0);
-        if (r == 0) {
-            netReport(base + 0xa3c);
+        ntFriendInfo::getInstance()->unlock();
+        return;
+    }
+    if (size == -1) {
+        netReport__FPCce("updateFriendInfo: Invalid friend status index%d\n", index);
+    } else if (static_cast<u32>(size) == sizeof(NtFriendStatusData)) {
+        if (memcmp(&view->unk581[index], lbl_805A0434->unk34AD, sizeof(NtFriendStatusData)) != 0) {
+            netReport__FPCce("Friend status %d was changed\n", index);
+            view->unk581[index] = *reinterpret_cast<NtFriendStatusData*>(lbl_805A0434->unk34AD);
+            ntFriendInfo::getInstance()->setDirtyFlag(true);
         }
-        break;
-    default:
-        r = 0;
-        break;
+    } else if (size != 0) {
+        netReport__FPCce("Friend status %d size missmatch Mysize %d <> RecvSize %d\n", index, sizeof(NtFriendStatusData), size);
     }
-    return (r - 1) == 0;
-}
-}
-
-namespace jj_80148A94 {
-
-extern "C" {
-void setMatchingStatus__6NtBaseFi(int);
-void fn_800CFEB8(void*);
-void fn_800D54DC(void*);
-void fn_80143D80(int, unsigned char);
-void broadcastMyShortComment__4NtTrFv(int);
-void broadcastMyName__4NtTrFv(int);
-int DWC_GetMyAID(void*);
-int DWC_GetAIDList(void*);
-int DWC_GetAIDBitmap(void);
-unsigned char fn_8033AA14(void);
-unsigned char getMyAID__7NetworkFv(void);
-void DWC_SetRecvBuffer(int, void*, int);
-void* memcpy(void*, const void*, unsigned long);
-int DWC_GetLastErrorEx(int*, int*);
-void DWC_ClearError(void);
-
-extern "C" int gUnk805a03d8;
-extern "C" int g_NtAIDBitmap;
-extern "C" int g_NtMatchingStatus;
-extern "C" int lbl_805A03A8;
-extern "C" char lbl_8045F7A8[];
-extern "C" OSMutex lbl_8049EC30;
-extern "C" unsigned char lbl_805A03D0;
-extern "C" unsigned char lbl_805A0414;
-extern "C" unsigned char lbl_805A0410;
-extern "C" void* lbl_805A0434;
-extern "C" unsigned char lbl_8059E742;
-extern "C" unsigned char lbl_8059E743;
-extern "C" unsigned char lbl_8059E744;
-extern "C" unsigned char lbl_8059E745;
-}
-
-struct Bits7C {
-    unsigned char hi : 2;
-    unsigned char mid : 4;
-    unsigned char lo : 2;
-};
-
-struct BitsFCC {
-    unsigned int high : 8;
-    unsigned int low : 24;
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80148A94(int arg0, int arg1, int arg2, int arg3) {
-    unsigned char lowBits;
-    char* base = lbl_8045F7A8;
-    int sp10, spC;
-    void* buf;
-
-    while (lbl_805A03D0 != 0 &&
-           *(unsigned char*)((char*)lbl_805A0434 + 0x33CC) == 0) {
-        OSSleepTicks((s64)((*(unsigned int*)0x800000F8 >> 2) / 1000));
+    u8 isBuddy = DWC_IsBuddyFriendData(&info->m_friendData[index]);
+    if (isBuddy != info->unk350[index].unk1) {
+        info->unk350[index].unk1 = isBuddy;
+        ntFriendInfo::getInstance()->setDirtyFlag(true);
     }
+    ntFriendInfo::getInstance()->unlock();
+}
 
-    if (gUnk805a03d8 != 7) {
-        netReport(base + 0x494);
-        *(unsigned char*)((char*)lbl_805A0434 + 0x3413) = 0;
-        OSLockMutex(&lbl_8049EC30);
+void NtMatching::resetWatchDogTimer() {
+    unk3422w = 0x1C20;
+}
 
-        if (arg0 == 0) {
-            int len = DWC_GetAIDList(&buf);
-            unsigned char oldFlag = lbl_805A0414;
-            lbl_805A0414 = (unsigned char)len;
-            memcpy(&lbl_805A0410, buf, (unsigned long)len);
-
-            int bitmap = DWC_GetAIDBitmap();
-            g_NtAIDBitmap = bitmap;
-            unsigned char* initialTask = (unsigned char*)g_muWifiInterfaceTask;
-            lowBits = bitmap;
-            unsigned char idx = getMyAID__7NetworkFv();
-            if (idx == 0xFF) {
-                idx = 4;
-            }
-            unsigned char* obj = initialTask + idx * 0x218;
-            ((Bits7C*)(obj + 0xC7))->mid = lowBits;
-            lbl_8059E742 = DWC_GetMyAID(obj);
-
-            netReport(base + 0x2E0, lbl_805A0414, g_NtAIDBitmap);
-            if (oldFlag > lbl_805A0414 && lbl_805A0414 == 1) {
-                netReport(base + 0x304);
-            }
-
-            if (arg1 == 1) {
-                if (arg2 == 1) {
-                    if (arg3 == 1) {
-                        netReport(base + 0x4B0);
-                    } else {
-                        netReport(base + 0x4E8);
-                    }
-                    setMatchingStatus__6NtBaseFi(5);
-                } else if (arg3 == 1) {
-                    netReport(base + 0x52C);
-                } else {
-                    netReport(base + 0x568);
-                }
-                OSUnlockMutex(&lbl_8049EC30);
-                return;
-            }
-
-            unsigned char* ptr;
-            int offset;
-            int i;
-            i = 0;
-            ptr = &lbl_805A0410;
-            offset = 0;
-            for (; i < (int)lbl_805A0414; i++) {
-                unsigned char val = *ptr;
-                if (val >= 4) {
-                    netReport(base + 0x598, 4);
-                    OSUnlockMutex(&lbl_8049EC30);
-                    return;
-                }
-                if (val != lbl_8059E742) {
-                    DWC_SetRecvBuffer(
-                        val,
-                        (void*)(*(int*)((char*)lbl_805A0434 + 0x33C8) + offset),
-                        0x2000);
-                }
-                ptr++;
-                offset += 0x2000;
-            }
-
-            int diff;
-            int newVal = DWC_GetAIDBitmap();
-            int oldVal = *(int*)((char*)lbl_805A0434 + 0x3404);
-            diff = newVal & (oldVal ^ newVal);
-            int mask = 1 << lbl_8059E742;
-            netReport(base + 0x5C8, newVal, diff, mask);
-            int remaining = diff & ~(1 << lbl_8059E742);
-            *(int*)((char*)lbl_805A0434 + 0x3404) = newVal;
-            muWifiInterfaceTask* taskObject = g_muWifiInterfaceTask;
-            unsigned char* task = (unsigned char*)taskObject;
-            fn_800CFEB8(task);
-
-            for (unsigned int j = 0; j < 4; j++) {
-                if ((1 << (unsigned char)j) & remaining) {
-                    netReport(base + 0x5E4, (unsigned char)j);
-                    fn_80143D80(lbl_805A03A8, (unsigned char)j);
-
-                    if (arg2 != 0) {
-                        unsigned char result = fn_8033AA14();
-                        lbl_8059E744 = result;
-                        if (result == 0xFF) {
-                            lbl_8059E744 = 0xFF;
-                            netReport(base + 0x600, lbl_8059E745);
-                        } else {
-                            netReport(base + 0x630, result);
-                        }
-                        lbl_8059E745 = lbl_8059E744;
-                        lbl_8059E743 = lbl_8059E744;
-                        netReport(base + 0x644);
-                        if ((task[0xFC9] >> 7) & 1) {
-                            broadcastMyName__4NtTrFv(lbl_805A03A8);
-                            broadcastMyShortComment__4NtTrFv(lbl_805A03A8);
-                        }
-                        fn_800D54DC(task);
-                    } else {
-                        if (lbl_805A0414 == 2) {
-                            unsigned char result = fn_8033AA14();
-                            lbl_8059E744 = result;
-                            if (result == 0xFF) {
-                                lbl_8059E744 = 0xFF;
-                                lbl_8059E743 = 0xFF;
-                                netReport(base + 0x600, lbl_8059E745);
-                            } else {
-                                lbl_8059E745 = result;
-                                lbl_8059E743 = result;
-                                netReport(base + 0x67C, result);
-                                if (!((task[0xFC9] >> 7) & 1)) {
-                                    ((BitsFCC*)(task + 0xFCC))->high = 4;
-                                }
-                            }
-                        }
-                        if ((task[0xFC9] >> 7) & 1) {
-                            netReport(base + 0x6A4);
-                            broadcastMyName__4NtTrFv(lbl_805A03A8);
-                            broadcastMyShortComment__4NtTrFv(lbl_805A03A8);
-                        } else {
-                            taskObject->sendInitialAIDInfo((unsigned char)j);
-                        }
-                    }
-                }
-            }
-            if (g_NtMatchingStatus == 7) {
-                setMatchingStatus__6NtBaseFi(8);
-            }
-        } else if (arg0 == 18) {
-            int err = DWC_GetLastErrorEx(&sp10, &spC);
-            netReport(base + 0x6D8);
-            netReport(base + 0x700, err, sp10, spC);
-            netReport(base + 0x73C);
+static inline void checkDWCError() {
+    s32 errorType;
+    s32 errorCode;
+    s32 error = DWC_GetLastErrorEx(&errorCode, &errorType);
+    if (errorCode == -31040) {
+        lbl_805A03F8 = 1;
+        DWC_ClearError();
+        return;
+    }
+    if (isLightError(errorType)) {
+        switch (error) {
+        case 11:
+        case 13:
             DWC_ClearError();
-            setMatchingStatus__6NtBaseFi(5);
-        } else if (arg0 == 11) {
-            netReport(base + 0x758);
+            netReport("Cancel light error %d\n", error);
+            netMinReport("Nt:err canceled %d\n", error);
+            requestShutdown(g_muWifiInterfaceTask);
+            return;
+        }
+    }
+    lbl_805A03EC = error;
+    lbl_805A03E8 = 7;
+    lbl_805A03F0 = -errorCode;
+    lbl_805A03F4 = errorType;
+    netReport("\222\350\212\372\217\210\227\235\202\305\203G\203\211\201[\202\360\214\251\202\302\202\257\202\334\202\265\202\275\n");
+    netReport("DWC_GetLastErrorEx retcode:%d ErrorCode:%d ErrorType:%d\n", lbl_805A03EC, lbl_805A03F0, lbl_805A03F4);
+    if (errorType == 2) {
+        DWC_ClearError();
+    }
+    if (errorType == 7) {
+        u32 code = -errorCode;
+        u32 kind = 11;
+        if (code == 29000) {
+            kind = 9;
+        }
+        if (code == 29001) {
+            kind = 10;
+        }
+        gfErrorManager::getInstance()->notifyError(kind, code);
+    }
+    netMinReport("Nt:err dwc\n");
+    NtMatching::setErrorStatus(7);
+}
+
+// Map name NtMatching::netThreadTask. HYPOTHESIS: one step of the network thread: it runs DWC, measures how long that
+// takes, follows the parent AID, picks up DWC errors, drives the suspend of the matching and the matching states.
+extern "C" void fn_8014A834() {
+    lbl_805A0434->unk349C = 0;
+    if (gfErrorManager::getInstance()->m_isSuspended) {
+        if (gfErrorManager::getInstance()->m_isFatal) {
+            return;
+        }
+        if (ipSwitch::getInstance()->m_source != 1 && g_NtMatchingStatus >= 6 && g_NtMatchingStatus <= 9) {
+            fn_8033A534();
+            NtMatching::setErrorStatus(14);
+        }
+    }
+    if (gUnk805a03d8 == 7) {
+        DWC_ProcessFriendsMatch();
+        return;
+    }
+    bool online = false;
+    if (gUnk805a03d8 >= 3 && gUnk805a03d8 <= 6) {
+        online = true;
+    }
+    if (online) {
+        if (lbl_805A0434->unk3422w <= 0) {
+            return;
+        }
+        if (--lbl_805A0434->unk3422w == 0) {
+            netReport("\201\241%d\225b\212\324\203\201\203C\203\223\203\213\201[\203v\202\252\222\342\216~\202\265\202\275\202\275\202\337\203l\203b\203g\203\217\201[\203N\202\360\222\342\216~\202\265\202\334\202\267\n", 120);
+            netMinReport("Nt:WDOG shutdown");
+            NtMatching::setErrorStatus(6);
+        }
+    }
+    waitNetThreadHold();
+    if (gUnk805a03d8 == 7) {
+        return;
+    }
+    if (lbl_805A0434->unk34AB != 0) {
+        lbl_805A0434->unk34AB = 0;
+    }
+    if (lbl_805A03D4 != NULL) {
+        fn_80144134(lbl_805A03A8);
+        lbl_805A03D4->task();
+    }
+    u32 start = OSGetTick();
+    DWC_ProcessFriendsMatch();
+    waitNetThreadHold();
+    lbl_805A0434->unk3490++;
+    if (lbl_805A0434->unk3490 % 60 == 0 && lbl_805A0434->unk348C < 200) {
+        lbl_805A0434->unk348C++;
+        if (!g_muWifiInterfaceTask->unkFC9_b7 && g_muWifiInterfaceTask->unkFCC_b24 == 1 &&
+            lbl_805A0434->unk348C == 90) {
+            lbl_805A0434->unk34AC = 1;
+        }
+    }
+    OSLockMutex(&lbl_8049EC30);
+    lbl_805A0434->unk94 = OSGetTick() - start;
+    f32 elapsed = lbl_805A0434->unk94;
+    lbl_805A0434->unk98 = 0.9916667f * lbl_805A0434->unk98 + 0.008333334f * elapsed;
+    fn_80143974(lbl_805A0390);
+    if (g_NtMatchingStatus >= 9 && lbl_805A0434->unk94 > OS_USEC_TO_TICKS(33332)) {
+        netReport("Large DWC_Process %dus\n", OS_TICKS_TO_USEC(lbl_805A0434->unk94));
+    }
+    lbl_8059E744 = fn_8033AA14();
+    // BYTES: the original stores 0xFF again when DWC has no server AID (the store and the test are in the code).
+    if (lbl_8059E744 == 0xFF) {
+        lbl_8059E744 = 0xFF;
+    }
+    if (lbl_8059E743 != lbl_8059E744) {
+        netReport("\220eAID\202\252\225\317\215X\201E\227\134\226\361\202\263\202\352\202\334\202\265\202\275\201B%d -> %d\n", lbl_8059E743, lbl_8059E744);
+        lbl_8059E743 = lbl_8059E744;
+        if (lbl_8059E744 == lbl_8059E742) {
+            lbl_8059E745 = lbl_8059E744;
+            netReport("\216\251\225\252\202\314AID%d\202\252\220V\202\265\202\242\220e\202\311\202\310\202\350\202\334\202\265\202\275\n", lbl_8059E744);
+            lbl_805A03A8->unk3EBits.unk3E_b7 = 1;
+            lbl_805A0415 = 1;
+        }
+    }
+    if (lbl_805A03E8 != 7 && DWC_GetLastError(NULL) != 0 && !g_muWifiInterfaceTask->unkFCB_b7) {
+        checkDWCError();
+    }
+    if (lbl_805A0434->unk33F5 != 0) {
+        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+        if (task->unkFC9_b7) {
+            if (lbl_805A0434->unk33F6 == 1) {
+                if (!isCloseMatchingNotified(task)) {
+                    netReport("(flag only)\202\261\202\314\203m\201[\203h\202\314\222\367\202\337\220\330\202\350\212\256\227\271\202\360\222\312\222m\202\265\202\334\202\267\n");
+                    notifyCloseMatching(task);
+                }
+                if (task->isCompleteCloseMatchingAllNode()) {
+                    netReport("(flag only)\221S\202\304\202\314\203m\201[\203h\202\305\222\367\202\337\220\330\202\350\202\252\212\256\227\271\202\265\202\334\202\265\202\275(thread)\n");
+                    lbl_805A0434->unk33F5 = 0;
+                    task->unkFCA_b6_bool = true;
+                }
+            } else {
+                netReport("(flag only)\202\261\202\314\203m\201[\203h\202\314\203}\203b\203`\203\223\203O\215\304\212J\202\252\212\256\227\271\202\265\202\334\202\265\202\275\n");
+                lbl_805A0434->unk33F5 = 0;
+            }
         } else {
-            netReport(base + 0x780, arg0);
-        }
-        OSUnlockMutex(&lbl_8049EC30);
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_801475A4 {
-typedef unsigned long long u64;
-typedef unsigned int u32;
-typedef int s32;
-
-struct NetworkState {
-    char pad[0x3440];
-    u64 id;
-};
-
-struct FriendData {
-    u32 data[3];
-};
-
-extern "C" {
-void* getInstance__12ntFriendInfoFv();
-int getUserData__12ntFriendInfoFv(int*);
-int DWC_CheckFriendKey(void*, u64);
-void DWC_CreateFriendKeyToken(FriendData*, u64);
-char* getFriendInfo__12ntFriendInfoFv(void*);
-s32 getAvailableFriendListIndex__10NtMatchingFUx(u64);
-void netReport__FPCce(const char*, ...);
-void setDirtyFlag__12ntFriendInfoFb(void*, int);
-void DWC_UpdateServersAsync(int, void*, int, void*, int, void*, int);
-void* memset(void*, int, unsigned long);
-void updateServerCallback__10NtMatchingFiiPv();
-void changetFriendStatusCallback__10NtMatchingFiUcPCcPv();
-void deleteFriendListCallback__10NtMatchingFiiPv();
-}
-
-extern "C" char lbl_8045F7A8[];
-
-extern "C" s32 fn_801475A4(NetworkState* self, s32 index, u64 id, s32 flag) {
-    const char* base = lbl_8045F7A8;
-    s32 idx = flag;
-    netReport__FPCce(base + 0x70);
-
-    if (id == self->id) {
-        netReport__FPCce(base + 0x88);
-        return -3;
-    }
-
-    int found = DWC_CheckFriendKey(
-        (void*)getUserData__12ntFriendInfoFv((int*)getInstance__12ntFriendInfoFv()), id);
-    if (found == 0) {
-        netReport__FPCce(base + 0xa8);
-        return -2;
-    }
-
-    flag = index;
-    if (index < 0)
-        flag = getAvailableFriendListIndex__10NtMatchingFUx(id);
-
-    if (flag < 0) {
-        netReport__FPCce(base + 0xc8);
-        return -1;
-    }
-
-    if (idx)
-        return 0;
-
-    DWC_CreateFriendKeyToken(
-        (FriendData*)(getFriendInfo__12ntFriendInfoFv(
-            getInstance__12ntFriendInfoFv()) + flag * 0xc + 0x50),
-        id);
-    DWC_UpdateServersAsync(0, (void*)updateServerCallback__10NtMatchingFiiPv, 0, (void*)changetFriendStatusCallback__10NtMatchingFiUcPCcPv,
-                0, (void*)deleteFriendListCallback__10NtMatchingFiiPv, 0);
-
-    if (index < 0) {
-        char* b = (char*)*(int*)getInstance__12ntFriendInfoFv() + flag * 4;
-        b[0x350] = 0;
-        b[0x351] = 0;
-        b[0x352] = 0;
-        b[0x353] = 0;
-
-        char* entry = (char*)*(int*)getInstance__12ntFriendInfoFv()
-                      + flag * 0x89;
-        char* p = entry + 0x581;
-        memset(p, 0, 0xa);
-        memset(p + 0xa, 0, 0xa);
-        memset(p + 0x3b, 0, 0x4c);
-        memset(p + 0x32, 0, 8);
-        p[0x3a] = 0;
-        p[0x87] = 0;
-        p[0x88] = 0;
-    }
-
-    setDirtyFlag__12ntFriendInfoFb(getInstance__12ntFriendInfoFv(), 1);
-    return flag;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80147C9C {
-
-extern "C" void lock__12ntFriendInfoFv(ntFriendInfo*);
-extern "C" void unlock__12ntFriendInfoFv(ntFriendInfo*);
-extern "C" void setDirtyFlag__12ntFriendInfoFb(ntFriendInfo*, int);
-extern "C" int DWC_GetNumFriend(char*, int);
-extern "C" char lbl_8045F7A8[];
-extern "C" void* lbl_805A0434;
-
-extern "C" unsigned int fn_80147C9C(unsigned char* self, int arg) {
-    char* base = lbl_8045F7A8;
-    lock__12ntFriendInfoFv(ntFriendInfo::getInstance());
-    char* info = (char*)ntFriendInfo::getInstance()->getFriendInfo();
-    unsigned char* order = (unsigned char*)info + 0x27c1;
-    int count = DWC_GetNumFriend(info + 0x50, 0x40);
-    *(int*)((char*)lbl_805A0434 + 0x3408) = count;
-    unsigned int result = 0;
-    int i;
-    for (i = 0; i < 64; i++) {
-        if (order[i] == 0) {
-            result = 1;
-            order[i] = arg + 1;
-            break;
-        }
-    }
-    if (result == 1)
-        setDirtyFlag__12ntFriendInfoFb(ntFriendInfo::getInstance(), 1);
-    else
-        netReport(base + 0x100);
-    unlock__12ntFriendInfoFv(ntFriendInfo::getInstance());
-    netReport(base + 0x130, i, count);
-    for (int k = 0; k < 64; k++)
-        netReport0(base + 0x168, k, order[k] - 1);
-    unsigned char* slots;
-    int j;
-    for (j = 0; j < 64; j++) {
-        if ((self + j)[0x12] == 0)
-            break;
-    }
-    if (j == 64) {
-        netReport(base + 0x180);
-        return 0;
-    }
-    slots = self + 0x52;
-    (self + j)[0x12] = 3;
-    for (i = 0; i < 64; i++) {
-        if (slots[i] == 0) {
-            slots[i] = j + 1;
-            break;
-        }
-    }
-    return result;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80147F10 {
-
-extern "C" void lock__12ntFriendInfoFv(ntFriendInfo*);
-extern "C" void unlock__12ntFriendInfoFv(ntFriendInfo*);
-extern "C" void setDirtyFlag__12ntFriendInfoFb(ntFriendInfo*, int);
-extern "C" int DWC_GetNumFriend(char*, int);
-extern "C" char lbl_8045F7A8[];
-extern "C" void* lbl_805A0434;
-
-extern "C" unsigned int deleteDisplayOrder__10NtMatchingFib(unsigned char* self, int arg, int flag) {
-    char* base = lbl_8045F7A8;
-    char* info = (char*)ntFriendInfo::getInstance()->getFriendInfo();
-    unsigned char* order = (unsigned char*)info + 0x27c1;
-    int count = DWC_GetNumFriend(info + 0x50, 0x40);
-    *(int*)((char*)lbl_805A0434 + 0x3408) = count;
-    unsigned int result = 0;
-    lock__12ntFriendInfoFv(ntFriendInfo::getInstance());
-    int i;
-    for (i = 0; i < 64; i++) {
-        if (arg == order[i] - 1) {
-            netReport(base + 0x1a4, arg, i);
-            for (; i < 63; i++)
-                order[i] = order[i + 1];
-            result = 1;
-            order[63] = 0;
-            break;
-        }
-    }
-    if (result == 1)
-        setDirtyFlag__12ntFriendInfoFb(ntFriendInfo::getInstance(), 1);
-    else if (flag)
-        netReport(base + 0x1cc, arg);
-    unlock__12ntFriendInfoFv(ntFriendInfo::getInstance());
-    netReport(base + 0x210, count);
-    for (int k = 0; k < 64; k++)
-        netReport0(base + 0x168, k, order[k] - 1);
-    if (flag) {
-        unsigned char* slots = self + 0x52;
-        (self + arg)[0x12] = 0;
-        for (int j = 0; j < 64; j++) {
-            if (arg == slots[j] - 1) {
-                for (; j < 63; j++)
-                    slots[j] = slots[j + 1];
-                slots[63] = 0;
-                break;
+            u8 suspend = lbl_805A0434->unk33F6;
+            if (suspend == DWC_GetSuspendMatching()) {
+                if (suspend == 1) {
+                    if (!isCloseMatchingNotified(task)) {
+                        netReport("\202\261\202\314\203m\201[\203h\202\314\222\367\202\337\220\330\202\350\212\256\227\271\202\360\222\312\222m\202\265\202\334\202\267\n");
+                        notifyCloseMatching(task);
+                    }
+                    if (task->isCompleteCloseMatchingAllNode()) {
+                        netReport("\221S\202\304\202\314\203m\201[\203h\202\305\222\367\202\337\220\330\202\350\202\252\212\256\227\271\202\265\202\334\202\265\202\275(thread)\n");
+                        lbl_805A0434->unk33F5 = 0;
+                        task->unkFCA_b6_bool = true;
+                    }
+                } else {
+                    netReport("\202\261\202\314\203m\201[\203h\202\314\203}\203b\203`\203\223\203O\215\304\212J\202\252\212\256\227\271\202\265\202\334\202\265\202\275\n");
+                    lbl_805A0434->unk33F5 = 0;
+                }
+            } else {
+                DWC_RequestSuspendMatching(suspend);
             }
         }
     }
-    return result;
-}
+    switch (g_NtMatchingStatus) {
+    case 3:
+        if (lbl_805A043C++ > 18000) {
+            netReport("\203\215\203O\203C\203\223\222\206\202\314\203^\203C\203\200\203A\203E\203g %dsec\n", 300);
+            netMinReport("Nt:login timeout\n");
+            NtMatching::setErrorStatus(8);
+        }
+        break;
+    case 4:
+        if (lbl_805A0430 == NULL) {
+            NtBase::setMatchingStatus(5);
+        } else if (lbl_805A0430->m_isFinished) {
+            fn_801572DC(lbl_805A0430, 1);
+            lbl_805A0430 = NULL;
+            OSYieldThread();
+            NtBase::setMatchingStatus(5);
+        }
+        break;
+    case 6:
+        lbl_805A0434->unk3424 = 0;
+        if (fn_80149204()) {
+            NtBase::setMatchingStatus(7);
+        } else {
+            netReport("matching error shutdown\n");
+            netMinReport("Nt:start matching err\n");
+            NtMatching::setErrorStatus(6);
+        }
+        break;
+    case 7:
+    case 8:
+        if (lbl_805A0434->unk33CE != 0) {
+            NtBase::setMatchingStatus(9);
+        }
+        break;
+    case 10:
+        if (lbl_805A0434->unk3413[0] != 0) {
+            netReport("call DWC_CancelMatching()\n");
+            if (!DWC_CancelMatching()) {
+                netReport("MATCHCOND_DISCONNECT_ALL:\203}\203b\203`\203\223\203O\202\360\203L\203\203\203\223\203Z\203\213\211\302\224\134\202\310\217\363\221\324\202\305\202\315\202\240\202\350\202\334\202\271\202\361\201B%d\n", lbl_805A0434->unk3424);
+            }
+        } else {
+            netReport("call DWC_CloseAllConnectionsHard() = %d\n", fn_8033A534());
+        }
+        lbl_805A0434->unk34AA = 0xFF;
+        if (g_Network.m_restart) {
+            lbl_805A0434->unk34AA &= ~(1 << lbl_8059E742);
+        }
+        int error = *reinterpret_cast<int*>(lbl_805A0390 + 0x1E8);
+        if (error != 0) {
+            NtMatching::setErrorStatus(error);
+        } else {
+            NtBase::setMatchingStatus(5);
+        }
+        break;
+    case 12:
+        // BYTES: the jump table runs to 12, so the switch has a case for it that does nothing.
+        break;
+    }
+    fn_8014A0F4();
+    OSUnlockMutex(&lbl_8049EC30);
 }
 
 // TODO: clean up, give variables real names
@@ -1801,7 +2208,6 @@ void netMinReport__FPCce(const char*, ...);
 void setMatchingStatus__6NtBaseFi(int);
 int getErrorStr__6NtBaseFl(int, int);
 void clearGlobalAIDStatusLive__19muWifiInterfaceTaskFv(int);
-extern "C" char lbl_8045F7A8[];
 extern "C" int g_muWifiInterfaceTask;
 extern "C" int lbl_805A0390;
 extern "C" int lbl_805A0434;
@@ -1811,14 +2217,13 @@ extern "C" int lbl_805A03F4;
 extern "C" int g_NtMatchingStatus;
 
 void setErrorStatus__10NtMatchingFl(int arg0) {
-    char* base = lbl_8045F7A8;
     int taskPtr = g_muWifiInterfaceTask;
     int sel;
     fn_8013F658(lbl_805A0390);
     char* self = (char*)lbl_805A0434;
     if (*(int*)(self + 0x34a4) != 0) {
         *(int*)(self + 0x34a4) = 0;
-        netReport__FPCce(base + 0x7ac);
+        netReport__FPCce("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\251\202\347\217o\202\334\202\267\n");
     }
     *(int*)(self + 0x3430) = 0;
     ((unsigned char*)lbl_805A0434)[0x34ac] = (unsigned char)(((unsigned char*)lbl_805A0434)[0x34ac] & 0xFFFFFF00);
@@ -1855,12 +2260,12 @@ void setErrorStatus__10NtMatchingFl(int arg0) {
     }
     if (sel != 0) {
         int r = getErrorStr__6NtBaseFl((int)lbl_805A0434, arg0);
-        netReport__FPCce(base + 0x10c8, r);
-        netMinReport__FPCce(base + 0x10e8, getErrorStr__6NtBaseFl((int)lbl_805A0434, arg0));
+        netReport__FPCce("setErrorStatus already set %s\n", r);
+        netMinReport__FPCce("Nt:already set %s\n", getErrorStr__6NtBaseFl((int)lbl_805A0434, arg0));
     } else {
         int r = getErrorStr__6NtBaseFl((int)lbl_805A0434, arg0);
-        netReport__FPCce(base + 0x10fc, r);
-        netMinReport__FPCce(base + 0x1110, getErrorStr__6NtBaseFl((int)lbl_805A0434, arg0));
+        netReport__FPCce("setErrorStatus %s\n", r);
+        netMinReport__FPCce("Nt:set err %s\n", getErrorStr__6NtBaseFl((int)lbl_805A0434, arg0));
         if (g_NtMatchingStatus != 0xc) {
             lbl_805A03E0 = g_NtMatchingStatus;
         }
@@ -1873,30 +2278,182 @@ void setErrorStatus__10NtMatchingFl(int arg0) {
 }
 }
 
+bool NtMatching::isNetShutdownErrorOccured() {
+    switch (lbl_805A03E8) {
+    case 7: {
+        bool error;
+        switch (lbl_805A03F4) {
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+            error = true;
+            break;
+        default:
+            error = false;
+            break;
+        }
+        if (error) {
+            return true;
+        }
+        break;
+    }
+    case 2:
+    case 3:
+    case 6:
+    case 14:
+        return true;
+    }
+    return false;
+}
+
+// Map name NtMatching::netThread. The entry of the network thread that create starts: it connects, starts DWC and logs
+// in, runs netThreadTask until the thread is told to end and then shuts everything down again.
+extern "C" void* fn_8014B364(void*) {
+    g_NtMatchingStatus = 0;
+    lbl_805A03E0 = 0;
+    lbl_805A03E4 = 0;
+    lbl_805A0438 = 0;
+    NtBase::clearErrorStatus();
+    NtBase::setMatchingStatus(0);
+    netReport("Connecting to the network...\n");
+    s32 result = dNetConnect_Start();
+    if (result < 0) {
+        s32 code = -NETGetStartupErrorCode(result);
+        netReport("Socket error soRet:%d dispCode:%d\n", result, code);
+        NtMatching::setErrorStatus(1);
+        lbl_805A03F0 = code;
+        lbl_805A03F4 = 3;
+        while (lbl_805A0434->unk33CC == 0) {
+            OSSleepTicks(OS_MSEC_TO_TICKS((s64)16));
+        }
+    } else {
+        NtBase::setMatchingStatus(1);
+        netReport("DWC_Init()\n");
+        s32 initResult = DWC_Init(1, "smashbrosxwii", lbl_8059E7C8, (DWCAlloc)DWCAllocType::ntDwcAlloc,
+                                  (DWCFree)DWCAllocType::ntDwcFree);
+        if (initResult < 0) {
+            netReport("DWC_Init\202\314\217\211\212\372\211\273\202\311\216\270\224s\202\265\202\334\202\265\202\275 %d\n", initResult);
+        }
+        lbl_805A0438 = 1;
+        setReportLevel(lbl_8059E740);
+        NtBase::setMatchingStatus(2);
+        waitNetThreadHold();
+        wchar_t name[10];
+        g_muWifiInterfaceTask->getMyFriendStatusName(name);
+        if (!reportValidUserData() || name[0] == 0) {
+            netReport("Creating new UserData\n");
+            ntFriendInfo* friendInfo = ntFriendInfo::getInstance();
+            friendInfo->resetData();
+            DWC_ReportUserData(friendInfo->getUserData());
+            netReport("UserData initialized\n");
+            lbl_805A0434->unk343C = 1;
+        }
+        memset(&lbl_805A0444, 0, sizeof(lbl_805A0444));
+        UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+        DWC_InitFriendsMatch(&lbl_805A0444, info->unk10, 0x2B1E, "smashbrosxwii", lbl_8059E7B8, 0, 0, info->m_friendData,
+                             UnkFriendInfo::FriendRosterLimit);
+        DWC_SetBuddyFriendCallback(NtMatching::buddyFriendCallback, NULL);
+        u16 ingamesn[6];
+        memset(ingamesn, 0, sizeof(ingamesn));
+        if (!DWC_LoginAsync(ingamesn, NULL, fn_80148810, NULL)) {
+            netReport("\201\241\201\241 DWC_LoginAsync\202\360\223\307\202\361\202\305\202\340\227\307\202\242\217\363\221\324\202\305\202\315\202\240\202\350\202\334\202\271\202\361\n");
+        }
+        DWC_UpdateServersAsync(NULL, NtMatching::updateServerCallback, NULL, NtMatching::changetFriendStatusCallback,
+                               NULL, NtMatching::deleteFriendListCallback, NULL);
+        NtBase::setMatchingStatus(3);
+        lbl_805A043C = 0;
+        lbl_805A0440 = 1;
+        lbl_805A03E4 = 1;
+        lbl_805A0434->unk33F4 = 1;
+        lbl_805A0434->resetWatchDogTimer();
+        for (;;) {
+            fn_8014A834();
+            if (lbl_805A0434->unk33CC != 0) {
+                break;
+            }
+            OSSuspendThread(&lbl_805A0434->unkA0);
+        }
+        if (lbl_805A0430 != NULL) {
+            netReport("Wait nteCheckData end\n");
+            while (!lbl_805A0430->m_isIdle) {
+                OSSleepTicks(OS_MSEC_TO_TICKS((s64)16));
+            }
+            fn_801572DC(lbl_805A0430, 1);
+            lbl_805A0430 = NULL;
+        }
+        s32 status = g_NtMatchingStatus != 12 ? g_NtMatchingStatus : lbl_805A03E0;
+        NtBase::setMatchingStatus(11);
+        if (status >= 2 && status <= 10) {
+            DWC_SetUserRecvCallback(NULL);
+            DWC_ShutdownFriendsMatch();
+            lbl_805A03FC = 0;
+            if (lbl_805A03E8 == 7) {
+                netReport("DWC error code:%d type:%d\n", lbl_805A03F0, lbl_805A03F4);
+                netMinReport("DWC error code:%d type:%d\n", lbl_805A03F0, lbl_805A03F4);
+                if (lbl_805A03F4 == 4) {
+                    netReport("Shutdown GTTP\n");
+                    DWC_ShutdownGHTTP();
+                    DWC_ShutdownGHTTP();
+                    DWC_ShutdownGHTTP();
+                    DWC_ShutdownGHTTP();
+                }
+            }
+            DWC_Shutdown();
+            lbl_805A0438 = 0;
+        }
+    }
+    netReport("dNetConnect_Finish\n");
+    dNetConnect_Finish();
+    lbl_805A03E4 = 0;
+    NtBase::setMatchingStatus(0);
+    lbl_805A03E0 = 0;
+    reinterpret_cast<NtBuffer*>(lbl_805A0434->unk33B8)->freeBuffer();
+    clearAIDStatus();
+    lbl_805A0434->unk33CC = 0;
+    lbl_805A0434->unk33CD = 1;
+    NtBase::setMatchingStatus(11);
+    return NULL;
+}
+
+bool NtMatching::isSaveFriendInfoDone() {
+    return ntFriendInfoSave::isNotSaving();
+}
+
+// MATCH-ONLY (stripped by the linker): the original pools these strings here.
+void ntMatchingSyncMessages() {
+    netReport("Break sync:send timeout");
+    netReport("Break sync:send retry");
+    netReport("Break sync:purge timeout");
+    netReport("Break sync:purge retry");
+    netReport("Break sync:nodata timeout");
+    netReport("Break unknown code");
+}
+
 
 namespace jj_8014B874 {
 extern "C" {
 int DWC_GetMatchIntValue(int index, const char* key, int defaultValue);
-extern char lbl_8045F7A8[];
 extern char lbl_8059E7A8[5];
 extern char lbl_8059E7B0[5];
 
 int fn_8014B874(int index) {
-    char* base = lbl_8045F7A8;
-    netReport(base + 0x1284, index);
+    netReport("\201\240\201\240playerEvalCallback: index=%d\n", index);
     int prm1 = DWC_GetMatchIntValue(index, lbl_8059E7A8, -1);
     int prm2 = DWC_GetMatchIntValue(index, lbl_8059E7B0, -1);
     int diff = lbl_805A0434->unk3498 - prm1;
     if (diff < 0) {
         diff = -diff;
     }
-    netReport(base + 0x12a8, diff, prm2);
+    netReport("playerEvalCallback: Winning percentage diff %d  elapsed %dsec\n", diff, prm2);
     if (prm2 >= 0x3C) {
-        netReport(base + 0x12e8, 0x3C);
+        netReport("\221\212\216\350\202\314\203}\203b\203`\203\223\203O\216\236\212\324\202\252%d\225b\202\360\222\264\202\246\202\275\202\314\202\305\220\332\221\261\202\360\213\226\211\302\202\265\202\334\202\265\202\275\n", 0x3C);
         return 0x7FFFFFFF;
     }
     if (diff > 0x28) {
-        netReport(base + 0x1324, diff);
+        netReport("\217\237\227\246\202\252%d\203p\201[\203Z\203\223\203g\210\310\217\343\210\341\202\244\202\275\202\337\203}\203b\203`\203\223\203O\202\360\203L\203\203\203\223\203Z\203\213\202\265\202\334\202\265\202\275\n", diff);
         return 0;
     }
     return 0x7FFFFFFF;
@@ -1904,72 +2461,26 @@ int fn_8014B874(int index) {
 }
 }
 
-extern "C" char lbl_8045FAC8[];
-extern "C" char lbl_8045FAFC[];
+void NtMatching::putPacketDelay(int, u16 delay) {
+    unk3540 = delay;
+}
 
-void NtMatching::buddyFriendCallback(int index, void* param) {
-    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
-        OSSleepTicks(OS_MSEC_TO_TICKS(1));
-    }
-    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+void NtMatching::putPacketLost(int, u8 lost) {
+    unk354C = lost;
+}
+
+u64 NtMatching::getRegisterFriendCode(int index) {
+    return DWC_GetFriendKey(&ntFriendInfo::getInstance()->getFriendInfo()->m_friendData[index]);
+}
+
+static inline void reportGlobalAIDStatus() {
     muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-    int profileId = DWC_GetGsProfileId(info->unk10, &info->m_friendData[index]);
-    for (u32 i = 0; i < 4; i++) {
-        if (task->getFriendAIDIndexAID((u8)i) < 0) {
-            muWifiAIDInfo* aidInfo = &task->m_aidInfos[(u8)i];
-            if (aidInfo->unk1D8Id == profileId) {
-                task->setFriendFlag((u8)i, index >= 0);
-                netReport(lbl_8045FAC8, (u8)i, index);
-            }
-        }
-    }
-    netReport(lbl_8045FAFC, index);
-}
-
-extern "C" {
-void netReport__FPCce(const char*, ...);
-void netMinReport__FPCce(const char*, ...);
-void report__8NtReportFPCce(const char*, ...);
-void setErrorStatus__10NtMatchingFl(s32 error);
-extern char lbl_8045F7A8[];
-// HYPOTHESIS: the object whose words at 0xA8 and 0x1E0 tell that the session is busy.
-extern char* lbl_805A0390;
-}
-
-// HYPOTHESIS: checks the players of the running match against the expected ones: 0 fine, 1 nobody is left, 2 the
-// member set or the host changed.
-static inline int checkMatchMembers(NtMatching* matching, u8& bitmap) {
-    int status = g_NtMatchingStatus;
-    bool inMatch = false;
-    if (status >= 7 && status <= 9) {
-        inMatch = true;
-    }
-    if (!inMatch) {
-        return 0;
-    }
-    bitmap = g_muWifiInterfaceTask->getGlobalLiveAIDBitmap();
-    if (bitmap == 0) {
-        return 1;
-    }
-    bitmap &= g_NtAIDBitmap;
-    if (bitmap != matching->unk34A9) {
-        return 2;
-    }
-    if (lbl_8059E745 == 0xFF || lbl_8059E745 != matching->unk34A8) {
-        return 2;
-    }
-    return 0;
-}
-
-static inline void reportGlobalAIDStatus(char* base) {
-    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-    netReport__FPCce(base + 0x13F4, task->getSafeParentAIDInfo()->unk68[0], task->getSafeParentAIDInfo()->unk68[1],
+    netReport__FPCce("GlobalAIDStatus %d %d %d %d\n", task->getSafeParentAIDInfo()->unk68[0], task->getSafeParentAIDInfo()->unk68[1],
                      task->getSafeParentAIDInfo()->unk68[2], task->getSafeParentAIDInfo()->unk68[3]);
 }
 
 // Map name NtMatching::watchTask. HYPOTHESIS: the per frame watch of a match: it checks the members and, once a second, the sequence timeout.
 void NtMatching::watchTask() {
-    char* base = lbl_8045F7A8;
     unk34A0++;
     if (lbl_805A03E8 != 0) {
         return;
@@ -2002,16 +2513,16 @@ void NtMatching::watchTask() {
         if (error != 0) {
             switch (error) {
             case 1:
-                netReport__FPCce(base + 0x1364);
-                netMinReport__FPCce(base + 0x1380, error);
+                netReport__FPCce("\201\241 \220e\202\252\202\242\202\310\202\255\202\310\202\350\202\334\202\265\202\275\n");
+                netMinReport__FPCce("No Parent\n", error);
                 break;
             case 2:
-                netReport__FPCce(base + 0x1390, unk34A9, bitmap);
-                netMinReport__FPCce(base + 0x13D8, unk34A9, bitmap);
+                netReport__FPCce("\201\241 \222\367\202\337\220\330\202\350\216\236\202\314\220\266\221\266\203\212\203X\203g\202\306\202\314\225s\220\256\215\207\202\252\213N\202\261\202\350\202\334\202\265\202\275 Old %.2X != New %.2X\n", unk34A9, bitmap);
+                netMinReport__FPCce("Nt:node changed %.2X<>%.2X\n", unk34A9, bitmap);
                 break;
             }
             setErrorStatus__10NtMatchingFl(13);
-            reportGlobalAIDStatus(base);
+            reportGlobalAIDStatus();
         }
     }
     if (unk34A0 % 60 != 31) {
@@ -2031,32 +2542,20 @@ void NtMatching::watchTask() {
     }
     u32 elapsed = OSGetTick() - unk3438;
     if (elapsed >= OS_SEC_TO_TICKS(unk3434)) {
-        netReport__FPCce(base + 0x1414, unk3434, unk3430);
-        netMinReport__FPCce(base + 0x1458);
-        report__8NtReportFPCce(base + 0x1468);
+        netReport__FPCce("\201\241 \203l\203b\203g\202\314\217\363\221\324\221J\210\332\202\305\216\236\212\324\220\330\202\352\202\252\213N\202\253\202\334\202\265\202\275: timeout %dsec type %d\n", unk3434, unk3430);
+        netMinReport__FPCce("Nt:seq timeout\n");
+        report__8NtReportFPCce("Timeout seq change");
         setErrorStatus__10NtMatchingFl(13);
     }
 }
 
-// HYPOTHESIS: moves the matching approval step of the Wi-Fi interface task to 5 unless it has got to 4.
-static inline void requestShutdown(muWifiInterfaceTask* task) {
-    if (task->unkFCC_b24 < 4) {
-        task->unkFCC_b24 = 5;
-    }
-}
-
-// The bitmap of the four players as a string of '0' and '1', the highest player first.
-static inline void makeBitmapText(char* text, u8 bitmap) {
-    for (int i = 0; i < 4; i++) {
-        text[3 - i] = ((bitmap >> i) & 1) + '0';
-    }
-    text[4] = 0;
+void NtMatching::watchResetNodeMissMatch() {
+    unk342C = 0;
 }
 
 // Map name NtMatching::watchNodeMissMatch. HYPOTHESIS: the watch of the mesh: while the set of connected players differs from the matched one it counts up,
 // asks for a shutdown of the session and finally reports the error.
 void NtMatching::watchNodeMissMatch() {
-    char* base = lbl_8045F7A8;
     if (lbl_8059E742 >= 4) {
         return;
     }
@@ -2074,11 +2573,11 @@ void NtMatching::watchNodeMissMatch() {
         makeBitmapText(mine, 1 << lbl_8059E742);
         makeBitmapText(expected, g_NtAIDBitmap);
         makeBitmapText(connected, bitmap);
-        netReport__FPCce(base + 0x147C, mine, expected, connected);
+        netReport__FPCce("\201\241 \220e\202\306\216\251AID\203\212\203X\203g\202\314\225s\220\256\215\207\202\252\202\240\202\350\202\334\202\267 MyAID:%s %s<>%s\n", mine, expected, connected);
         makeBitmapText(mine, 1 << lbl_8059E742);
         makeBitmapText(expected, g_NtAIDBitmap);
         makeBitmapText(connected, bitmap);
-        netMinReport__FPCce(base + 0x14B4, mine, expected, connected);
+        netMinReport__FPCce("watch:node missmatch MyAID:%s %s<>%s\n", mine, expected, connected);
         if (static_cast<s32>(unk342C) <= 30) {
             unk342C++;
         }
@@ -2090,7 +2589,7 @@ void NtMatching::watchNodeMissMatch() {
                     requestShutdown(task);
                 }
             } else if (lost) {
-                netReport__FPCce(base + 0x14DC);
+                netReport__FPCce("\216\251\225\252\202\314\203m\201[\203h\202\314\217\363\221\324\202\311\221\212\210\341\202\252\202\240\202\351\202\275\202\337\224\262\202\257\202\334\202\267\n");
                 setErrorStatus__10NtMatchingFl(11);
             }
         }
@@ -2098,7 +2597,7 @@ void NtMatching::watchNodeMissMatch() {
             for (int aid = 3; aid >= 0; aid--) {
                 if (aid != lbl_8059E745 && (bitmap & (1 << aid))) {
                     if (aid == lbl_8059E742) {
-                        netReport__FPCce(base + 0x1508);
+                        netReport__FPCce("\216\251\225\252\202\314AID\202\252\221\345\202\253\202\242\202\275\202\337\224\262\202\257\202\334\202\267\n");
                         setErrorStatus__10NtMatchingFl(11);
                     }
                     break;
@@ -2106,7 +2605,7 @@ void NtMatching::watchNodeMissMatch() {
             }
         }
         if (static_cast<s32>(unk342C) >= 30) {
-            netReport__FPCce(base + 0x1528);
+            netReport__FPCce("\210\331\217\355\217\363\221\324\202\252\221\261\202\255\202\275\202\337\222E\217o\202\265\202\334\202\267\n");
             setErrorStatus__10NtMatchingFl(11);
         }
     } else {
@@ -2114,548 +2613,37 @@ void NtMatching::watchNodeMissMatch() {
     }
 }
 
-// HYPOTHESIS: the status data a friend publishes, as the friend save keeps one for every friend; the split into
-// members follows the way the original copies it (the first ten bytes are the head that the Wi-Fi interface task's
-// view of the save calls unk0).
-struct NtFriendStatusData {
-    struct {
-        u8 unk0[8];
-        u8 unk8;
-        u8 unk9;
-    } unk0;
-    u8 unkA[0x28];
-    u8 unk32[8];
-    u8 unk3A;
-    u8 unk3B[0x4C];
-    u8 unk87;
-    u8 unk88;
-};
-static_assert(sizeof(NtFriendStatusData) == 0x89, "friend status data");
-
-// The friend data with its status records, which UnkFriendInfo only declares for the Wi-Fi interface task.
-struct NtFriendStatusView {
-    u8 _pad0[0x581];
-    NtFriendStatusData unk581[64];
-};
-
-extern "C" {
-u8 DWC_GetFriendStatusData(const UnkFriendInfo::FriendData* data, void* statusData, int* size);
-int DWC_IsBuddyFriendData(const UnkFriendInfo::FriendData* data);
-int DWC_GetNumFriend(char*, int);
-void gmSetFriendCount__Fi(int count);
+void NtMatching::setSequenceWatch(int sequence, int state) {
+    unk3430 = sequence;
+    unk3434 = state;
+    unk3438 = OSGetTick();
 }
 
-// HYPOTHESIS: looks at one friend of the roster per call and updates what the save knows about it.
-extern "C" void fn_8014A3A0() {
-    char* base = lbl_8045F7A8;
-    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
-    lbl_805A0434->unk3408 = DWC_GetNumFriend(reinterpret_cast<char*>(info->m_friendData), 64);
-    gmSetFriendCount__Fi(lbl_805A0434->unk3408);
-    int index = ++lbl_805A0434->unk340C % 64;
-    ntFriendInfo::getInstance()->lock();
-    u8 isValid = DWC_IsValidFriendData(&info->m_friendData[index]);
-    if (isValid != info->unk350[index].unk0) {
-        info->unk350[index].unk0 = isValid;
-        if (!isValid) {
-            netReport__FPCce(base + 0xC30, index);
-            lbl_805A0434->deleteDisplayOrder(index, false);
-        } else {
-            netReport__FPCce(base + 0xC6C, index);
-        }
-        ntFriendInfo::getInstance()->setDirtyFlag(true);
-    }
-    if (!info->unk350[index].unk0) {
-        ntFriendInfo::getInstance()->unlock();
-        return;
-    }
-    int size;
-    u8 status = DWC_GetFriendStatusData(&info->m_friendData[index], lbl_805A0434->unk34AD, &size);
-    if (status != info->unk350[index].unk2[0]) {
-        info->unk350[index].unk2[0] = status;
-        ntFriendInfo::getInstance()->setDirtyFlag(true);
-    }
-    NtFriendStatusView* view = reinterpret_cast<NtFriendStatusView*>(info);
-    if (status == 0) {
-        if (view->unk581[index].unk87 == 0) {
-            if (DWC_GetFriendKey(&ntFriendInfo::getInstance()->getFriendInfo()->m_friendData[index]) == 0) {
-                view->unk581[index].unk87 = 2;
-            }
-        } else {
-            view->unk581[index].unk87 = 2;
-        }
-        ntFriendInfo::getInstance()->unlock();
-        return;
-    }
-    if (size == -1) {
-        netReport__FPCce(base + 0xC94, index);
-    } else if (static_cast<u32>(size) == sizeof(NtFriendStatusData)) {
-        if (memcmp(&view->unk581[index], lbl_805A0434->unk34AD, sizeof(NtFriendStatusData)) != 0) {
-            netReport__FPCce(base + 0xCC8, index);
-            view->unk581[index] = *reinterpret_cast<NtFriendStatusData*>(lbl_805A0434->unk34AD);
-            ntFriendInfo::getInstance()->setDirtyFlag(true);
-        }
-    } else if (size != 0) {
-        netReport__FPCce(base + 0xCE8, index, sizeof(NtFriendStatusData), size);
-    }
-    u8 isBuddy = DWC_IsBuddyFriendData(&info->m_friendData[index]);
-    if (isBuddy != info->unk350[index].unk1) {
-        info->unk350[index].unk1 = isBuddy;
-        ntFriendInfo::getInstance()->setDirtyFlag(true);
-    }
-    ntFriendInfo::getInstance()->unlock();
-}
+// TODO: clean up, give variables real names
+namespace jj_8014BF68 {
+extern "C" void netReport__FPCce(const char*, ...);
 
-void netMinReport(const char* fmt, ...);
-
-extern "C" {
-// Map name NtTr::task.
-void fn_80144134(NtTr* tr);
-// Map name NtShared::getAckAdvance.
-void fn_80143974(char* shared);
-// HYPOTHESIS: DWC_CloseAllConnectionsHard (the name Ghidra gives it); returns the number of closed connections.
-int fn_8033A534();
-// HYPOTHESIS: DWC_GetServerAID (the name Ghidra gives it).
-u8 fn_8033AA14();
-s32 DWC_GetLastError(s32* code);
-s32 DWC_GetLastErrorEx(s32* code, s32* type);
-void DWC_ClearError();
-int DWC_GetSuspendMatching();
-int DWC_RequestSuspendMatching(int suspend);
-BOOL DWC_CancelMatching();
-void DWC_ProcessFriendsMatch();
-void DWC_SetReportLevel(u32 level);
-void DWC_ReportUserData(const DWCAccUserData* userData);
-void DWC_InitFriendsMatch(void* control, void* userData, int productID, const char* gameName, const char* secretKey,
-                          int sendBufSize, int recvBufSize, UnkFriendInfo::FriendData* friendList, int friendListLen);
-BOOL DWC_SetBuddyFriendCallback(void (*callback)(int, void*), void* param);
-BOOL DWC_LoginAsync(const u16* ingamesn, const char* reserved, void (*callback)(int, int), void* param);
-BOOL DWC_UpdateServersAsync(const char* playerName, void (*updateCallback)(int, int, void*), void* updateParam,
-                            void (*statusCallback)(int, u8, const char*, void*), void* statusParam,
-                            void (*deleteCallback)(int, int, void*), void* deleteParam);
-int DWC_SetUserRecvCallback(void* callback);
-void DWC_ShutdownFriendsMatch();
-BOOL DWC_ShutdownGHTTP();
-// The destructor of nteCheckData (map name), called with the delete flag.
-void* fn_801572DC(nteCheckData* data, int flag);
-// Map names NtMatching::thStartMatching, NtMatching::netFriendTask and NtMatching::loginCallback.
-int fn_80149204();
-void fn_8014A0F4();
-void fn_80148810(int error, int profileID);
-// HYPOTHESIS: the report of the closed matching, a string of an inline function (it sits apart from the pool).
-extern char lbl_80460D1C[];
-}
-
-extern NtTr* lbl_805A03A8;
-extern NtSend* lbl_805A03D4;
-extern nteCheckData* lbl_805A0430;
-extern u8 lbl_805A03E4;
-extern u8 lbl_805A0438;
-extern s32 lbl_805A03EC;
-extern s32 lbl_805A03F0;
-extern u8 lbl_805A03F8;
-extern u8 lbl_805A0415;
-extern s32 lbl_805A043C;
-extern s32 lbl_805A0440;
-extern u32 lbl_805A0444; // HYPOTHESIS: the friends match control that DWC keeps
-extern u8 lbl_8059E740; // HYPOTHESIS: the DWC report level, an index into g_80409650
-extern char lbl_8059E7B8[7]; // the secret key of the game for GameSpy
-extern u32 lbl_8059E7C8; // the game code for DWC_Init
-extern const u32 g_80409650[];
-
-// HYPOTHESIS: waits while the network thread is held (lbl_805A03D0) unless it has been told to end.
-static inline void waitNetThreadHold() {
-    while (lbl_805A03D0 != 0 && lbl_805A0434->unk33CC == 0) {
-        OSSleepTicks(OS_MSEC_TO_TICKS(1));
-    }
-}
-
-// HYPOTHESIS: marks the console's matching as closed and tells the other consoles.
-static inline void notifyCloseMatching(muWifiInterfaceTask* task) {
-    u8 aid = Network::getMyAID();
-    if (aid == 0xFF) {
-        aid = 4;
-    }
-    task->m_aidInfos[aid].unk56_b3_bool = true;
-    netReport(lbl_80460D1C);
-    task->sendAIDInfo(false, 0xFE);
-}
-
-static inline bool isCloseMatchingNotified(muWifiInterfaceTask* task) {
-    u8 aid = Network::getMyAID();
-    if (aid == 0xFF) {
-        aid = 4;
-    }
-    return task->m_aidInfos[aid].unk56_b3_bool;
-}
-
-// HYPOTHESIS: takes the error that DWC reports: some are only cleared, the light ones cancel the matching and the
-// others end the session.
-// BYTES: the type is taken by reference here; it keeps the value from being held in a register, and the original reads it again.
-static inline bool isLightError(const s32& errorType) {
-    return errorType == 1;
-}
-
-static inline void checkDWCError(char* base) {
-    s32 errorType;
-    s32 errorCode;
-    s32 error = DWC_GetLastErrorEx(&errorCode, &errorType);
-    if (errorCode == -31040) {
-        lbl_805A03F8 = 1;
-        DWC_ClearError();
-        return;
-    }
-    if (isLightError(errorType)) {
-        switch (error) {
-        case 11:
-        case 13:
-            DWC_ClearError();
-            netReport(base + 0xDDC, error);
-            netMinReport(base + 0xDF4, error);
-            requestShutdown(g_muWifiInterfaceTask);
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_8014BF68(char* arg0, int arg1) {
+    int temp_r0;
+    if (arg1 != 0) {
+        temp_r0 = *(int*)(arg0 + 0x34A4);
+        if (temp_r0 != 0) {
+            netReport__FPCce("\201\241setCriticalZone: \212\371\202\311\213\326\216~\213\346\212\324\202\311\223\374\202\301\202\304\202\242\202\334\202\267 type%d\n", temp_r0);
+            *(int*)(arg0 + 0x34A4) = arg1;
             return;
-        }
-    }
-    lbl_805A03EC = error;
-    lbl_805A03E8 = 7;
-    lbl_805A03F0 = -errorCode;
-    lbl_805A03F4 = errorType;
-    netReport(base + 0xE08);
-    netReport(base + 0xE28, lbl_805A03EC, lbl_805A03F0, lbl_805A03F4);
-    if (errorType == 2) {
-        DWC_ClearError();
-    }
-    if (errorType == 7) {
-        u32 code = -errorCode;
-        u32 kind = 11;
-        if (code == 29000) {
-            kind = 9;
-        }
-        if (code == 29001) {
-            kind = 10;
-        }
-        gfErrorManager::getInstance()->notifyError(kind, code);
-    }
-    netMinReport(base + 0xE64);
-    NtMatching::setErrorStatus(7);
-}
-
-// Map name NtMatching::netThreadTask. HYPOTHESIS: one step of the network thread: it runs DWC, measures how long that
-// takes, follows the parent AID, picks up DWC errors, drives the suspend of the matching and the matching states.
-extern "C" void fn_8014A834() {
-    char* base = lbl_8045F7A8;
-    lbl_805A0434->unk349C = 0;
-    if (gfErrorManager::getInstance()->m_isSuspended) {
-        if (gfErrorManager::getInstance()->m_isFatal) {
-            return;
-        }
-        if (ipSwitch::getInstance()->m_source != 1 && g_NtMatchingStatus >= 6 && g_NtMatchingStatus <= 9) {
-            fn_8033A534();
-            NtMatching::setErrorStatus(14);
-        }
-    }
-    if (gUnk805a03d8 == 7) {
-        DWC_ProcessFriendsMatch();
-        return;
-    }
-    bool online = false;
-    if (gUnk805a03d8 >= 3 && gUnk805a03d8 <= 6) {
-        online = true;
-    }
-    if (online) {
-        if (lbl_805A0434->unk3422w <= 0) {
-            return;
-        }
-        if (--lbl_805A0434->unk3422w == 0) {
-            netReport(base + 0xD24, 120);
-            netMinReport(base + 0xD60);
-            NtMatching::setErrorStatus(6);
-        }
-    }
-    waitNetThreadHold();
-    if (gUnk805a03d8 == 7) {
-        return;
-    }
-    if (lbl_805A0434->unk34AB != 0) {
-        lbl_805A0434->unk34AB = 0;
-    }
-    if (lbl_805A03D4 != NULL) {
-        fn_80144134(lbl_805A03A8);
-        lbl_805A03D4->task();
-    }
-    u32 start = OSGetTick();
-    DWC_ProcessFriendsMatch();
-    waitNetThreadHold();
-    lbl_805A0434->unk3490++;
-    if (lbl_805A0434->unk3490 % 60 == 0 && lbl_805A0434->unk348C < 200) {
-        lbl_805A0434->unk348C++;
-        if (!g_muWifiInterfaceTask->unkFC9_b7 && g_muWifiInterfaceTask->unkFCC_b24 == 1 &&
-            lbl_805A0434->unk348C == 90) {
-            lbl_805A0434->unk34AC = 1;
-        }
-    }
-    OSLockMutex(&lbl_8049EC30);
-    lbl_805A0434->unk94 = OSGetTick() - start;
-    f32 elapsed = lbl_805A0434->unk94;
-    lbl_805A0434->unk98 = 0.9916667f * lbl_805A0434->unk98 + 0.008333334f * elapsed;
-    fn_80143974(lbl_805A0390);
-    if (g_NtMatchingStatus >= 9 && lbl_805A0434->unk94 > OS_USEC_TO_TICKS(33332)) {
-        netReport(base + 0xD78, OS_TICKS_TO_USEC(lbl_805A0434->unk94));
-    }
-    lbl_8059E744 = fn_8033AA14();
-    // BYTES: the original stores 0xFF again when DWC has no server AID (the store and the test are in the code).
-    if (lbl_8059E744 == 0xFF) {
-        lbl_8059E744 = 0xFF;
-    }
-    if (lbl_8059E743 != lbl_8059E744) {
-        netReport(base + 0xD90, lbl_8059E743, lbl_8059E744);
-        lbl_8059E743 = lbl_8059E744;
-        if (lbl_8059E744 == lbl_8059E742) {
-            lbl_8059E745 = lbl_8059E744;
-            netReport(base + 0xDB8, lbl_8059E744);
-            lbl_805A03A8->unk3EBits.unk3E_b7 = 1;
-            lbl_805A0415 = 1;
-        }
-    }
-    if (lbl_805A03E8 != 7 && DWC_GetLastError(NULL) != 0 && !g_muWifiInterfaceTask->unkFCB_b7) {
-        checkDWCError(base);
-    }
-    if (lbl_805A0434->unk33F5 != 0) {
-        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-        if (task->unkFC9_b7) {
-            if (lbl_805A0434->unk33F6 == 1) {
-                if (!isCloseMatchingNotified(task)) {
-                    netReport(base + 0xE70);
-                    notifyCloseMatching(task);
-                }
-                if (task->isCompleteCloseMatchingAllNode()) {
-                    netReport(base + 0xEA4);
-                    lbl_805A0434->unk33F5 = 0;
-                    task->unkFCA_b6_bool = true;
-                }
-            } else {
-                netReport(base + 0xEE0);
-                lbl_805A0434->unk33F5 = 0;
-            }
-        } else {
-            u8 suspend = lbl_805A0434->unk33F6;
-            if (suspend == DWC_GetSuspendMatching()) {
-                if (suspend == 1) {
-                    if (!isCloseMatchingNotified(task)) {
-                        netReport(base + 0xF18);
-                        notifyCloseMatching(task);
-                    }
-                    if (task->isCompleteCloseMatchingAllNode()) {
-                        netReport(base + 0xF40);
-                        lbl_805A0434->unk33F5 = 0;
-                        task->unkFCA_b6_bool = true;
-                    }
-                } else {
-                    netReport(base + 0xF70);
-                    lbl_805A0434->unk33F5 = 0;
-                }
-            } else {
-                DWC_RequestSuspendMatching(suspend);
-            }
-        }
-    }
-    switch (g_NtMatchingStatus) {
-    case 3:
-        if (lbl_805A043C++ > 18000) {
-            netReport(base + 0xFA0, 300);
-            netMinReport(base + 0xFC0);
-            NtMatching::setErrorStatus(8);
-        }
-        break;
-    case 4:
-        if (lbl_805A0430 == NULL) {
-            NtBase::setMatchingStatus(5);
-        } else if (lbl_805A0430->m_isFinished) {
-            fn_801572DC(lbl_805A0430, 1);
-            lbl_805A0430 = NULL;
-            OSYieldThread();
-            NtBase::setMatchingStatus(5);
-        }
-        break;
-    case 6:
-        lbl_805A0434->unk3424 = 0;
-        if (fn_80149204()) {
-            NtBase::setMatchingStatus(7);
-        } else {
-            netReport(base + 0xFD4);
-            netMinReport(base + 0xFF0);
-            NtMatching::setErrorStatus(6);
-        }
-        break;
-    case 7:
-    case 8:
-        if (lbl_805A0434->unk33CE != 0) {
-            NtBase::setMatchingStatus(9);
-        }
-        break;
-    case 10:
-        if (lbl_805A0434->unk3413[0] != 0) {
-            netReport(base + 0x1008);
-            if (!DWC_CancelMatching()) {
-                netReport(base + 0x1024, lbl_805A0434->unk3424);
-            }
-        } else {
-            netReport(base + 0x1074, fn_8033A534());
-        }
-        lbl_805A0434->unk34AA = 0xFF;
-        if (g_Network.m_restart) {
-            lbl_805A0434->unk34AA &= ~(1 << lbl_8059E742);
-        }
-        int error = *reinterpret_cast<int*>(lbl_805A0390 + 0x1E8);
-        if (error != 0) {
-            NtMatching::setErrorStatus(error);
-        } else {
-            NtBase::setMatchingStatus(5);
-        }
-        break;
-    case 12:
-        // BYTES: the jump table runs to 12, so the switch has a case for it that does nothing.
-        break;
-    }
-    fn_8014A0F4();
-    OSUnlockMutex(&lbl_8049EC30);
-}
-
-// HYPOTHESIS: sets the DWC report level from the table of levels.
-static inline void setReportLevel(u8 level) {
-    lbl_8059E740 = level;
-    DWC_SetReportLevel(g_80409650[level]);
-}
-
-// HYPOTHESIS: hands the saved user data to DWC when it is valid.
-static inline bool reportValidUserData() {
-    ntFriendInfo* friendInfo = ntFriendInfo::getInstance();
-    if (!friendInfo->isValid(friendInfo->getUserData())) {
-        return false;
-    }
-    DWC_ReportUserData(friendInfo->getUserData());
-    return true;
-}
-
-// The AID state of the session, as resetWork also clears it.
-static inline void clearAIDStatus() {
-    memset(lbl_805A0410, 0, 4);
-    g_NtAIDBitmap = 0;
-    lbl_805A0414 = 0;
-    lbl_8059E742 = 0xFF;
-    lbl_8059E745 = 0xFF;
-    lbl_8059E743 = 0xFF;
-    lbl_8059E744 = 0xFF;
-    for (int index = 0; index < 8; index++) {
-        lbl_805A0418[index] = 0;
-    }
-}
-
-// Map name NtMatching::netThread. The entry of the network thread that create starts: it connects, starts DWC and logs
-// in, runs netThreadTask until the thread is told to end and then shuts everything down again.
-extern "C" void* fn_8014B364(void*) {
-    char* base = lbl_8045F7A8;
-    g_NtMatchingStatus = 0;
-    lbl_805A03E0 = 0;
-    lbl_805A03E4 = 0;
-    lbl_805A0438 = 0;
-    NtBase::clearErrorStatus();
-    NtBase::setMatchingStatus(0);
-    netReport(base + 0x1120);
-    s32 result = dNetConnect_Start();
-    if (result < 0) {
-        s32 code = -NETGetStartupErrorCode(result);
-        netReport(base + 0x1140, result, code);
-        NtMatching::setErrorStatus(1);
-        lbl_805A03F0 = code;
-        lbl_805A03F4 = 3;
-        while (lbl_805A0434->unk33CC == 0) {
-            OSSleepTicks(OS_MSEC_TO_TICKS((s64)16));
         }
     } else {
-        NtBase::setMatchingStatus(1);
-        netReport(base + 0x1164);
-        s32 initResult = DWC_Init(1, base + 0xB70, lbl_8059E7C8, (DWCAlloc)DWCAllocType::ntDwcAlloc,
-                                  (DWCFree)DWCAllocType::ntDwcFree);
-        if (initResult < 0) {
-            netReport(base + 0x1170, initResult);
-        }
-        lbl_805A0438 = 1;
-        setReportLevel(lbl_8059E740);
-        NtBase::setMatchingStatus(2);
-        waitNetThreadHold();
-        wchar_t name[10];
-        g_muWifiInterfaceTask->getMyFriendStatusName(name);
-        if (!reportValidUserData() || name[0] == 0) {
-            netReport(base + 0xB40);
-            ntFriendInfo* friendInfo = ntFriendInfo::getInstance();
-            friendInfo->resetData();
-            DWC_ReportUserData(friendInfo->getUserData());
-            netReport(base + 0xB58);
-            lbl_805A0434->unk343C = 1;
-        }
-        memset(&lbl_805A0444, 0, sizeof(lbl_805A0444));
-        UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
-        DWC_InitFriendsMatch(&lbl_805A0444, info->unk10, 0x2B1E, base + 0xB70, lbl_8059E7B8, 0, 0, info->m_friendData,
-                             UnkFriendInfo::FriendRosterLimit);
-        DWC_SetBuddyFriendCallback(NtMatching::buddyFriendCallback, NULL);
-        u16 ingamesn[6];
-        memset(ingamesn, 0, sizeof(ingamesn));
-        if (!DWC_LoginAsync(ingamesn, NULL, fn_80148810, NULL)) {
-            netReport(base + 0xB80);
-        }
-        DWC_UpdateServersAsync(NULL, NtMatching::updateServerCallback, NULL, NtMatching::changetFriendStatusCallback,
-                               NULL, NtMatching::deleteFriendListCallback, NULL);
-        NtBase::setMatchingStatus(3);
-        lbl_805A043C = 0;
-        lbl_805A0440 = 1;
-        lbl_805A03E4 = 1;
-        lbl_805A0434->unk33F4 = 1;
-        lbl_805A0434->resetWatchDogTimer();
-        for (;;) {
-            fn_8014A834();
-            if (lbl_805A0434->unk33CC != 0) {
-                break;
-            }
-            OSSuspendThread(&lbl_805A0434->unkA0);
-        }
-        if (lbl_805A0430 != NULL) {
-            netReport(base + 0x1194);
-            while (!lbl_805A0430->m_isIdle) {
-                OSSleepTicks(OS_MSEC_TO_TICKS((s64)16));
-            }
-            fn_801572DC(lbl_805A0430, 1);
-            lbl_805A0430 = NULL;
-        }
-        s32 status = g_NtMatchingStatus != 12 ? g_NtMatchingStatus : lbl_805A03E0;
-        NtBase::setMatchingStatus(11);
-        if (status >= 2 && status <= 10) {
-            DWC_SetUserRecvCallback(NULL);
-            DWC_ShutdownFriendsMatch();
-            lbl_805A03FC = 0;
-            if (lbl_805A03E8 == 7) {
-                netReport(base + 0x11AC, lbl_805A03F0, lbl_805A03F4);
-                netMinReport(base + 0x11AC, lbl_805A03F0, lbl_805A03F4);
-                if (lbl_805A03F4 == 4) {
-                    netReport(base + 0x11C8);
-                    DWC_ShutdownGHTTP();
-                    DWC_ShutdownGHTTP();
-                    DWC_ShutdownGHTTP();
-                    DWC_ShutdownGHTTP();
-                }
-            }
-            DWC_Shutdown();
-            lbl_805A0438 = 0;
+        temp_r0 = *(int*)(arg0 + 0x34A4);
+        if (temp_r0 == 0) {
+            return;
         }
     }
-    netReport(base + 0x11D8);
-    dNetConnect_Finish();
-    lbl_805A03E4 = 0;
-    NtBase::setMatchingStatus(0);
-    lbl_805A03E0 = 0;
-    reinterpret_cast<NtBuffer*>(lbl_805A0434->unk33B8)->freeBuffer();
-    clearAIDStatus();
-    lbl_805A0434->unk33CC = 0;
-    lbl_805A0434->unk33CD = 1;
-    NtBase::setMatchingStatus(11);
-    return NULL;
+    *(int*)(arg0 + 0x34A4) = arg1;
+    if (arg1 != 0) {
+        netReport__FPCce("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\311\223\374\202\350\202\334\202\267\n");
+        return;
+    }
+    netReport__FPCce("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\251\202\347\217o\202\334\202\267\n");
+}
 }

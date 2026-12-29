@@ -256,7 +256,7 @@ void hkSweptTransformUtil::warpToPosition(const hkVector4& position, hkMotionSta
     ms.m_transform.m_translation = position;
 
     hkVector4 centerShift;
-    centerShift._setMul3(currentRotation, st.m_centerOfMassLocal);
+    centerShift._setRotatedDir(currentRotation, st.m_centerOfMassLocal);
 
     hkReal baseTime = st.m_centerOfMass0.w;
 

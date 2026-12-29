@@ -2,6 +2,7 @@
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
 #include <st/st_trigger.h>
+#include <sora_adv_stage/st_trigger_actor_data.h>
 #include <ad/ad_keep_manager.h>
 #include <gm/gm_global.h>
 #include <mt/mt_ps_minmax.h>
@@ -210,7 +211,94 @@ struct stTriggerGimmickKindEntry {
     u16 unk8;
     char _padA[2];
 };
-extern stTriggerGimmickKindEntry lbl_27_data_4B8E0[];
+
+// HYPOTHESIS: One entry per gimmick kind, indexed by setGimmickKindParam.
+stTriggerGimmickKindEntry lbl_27_data_4B8E0[] = {
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 0, 0, 0 },
+    { 0, -1, 0 },
+    { 1, -1, 0 },
+    { 0, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 8 },
+    { 0, -1, 0 },
+    { 1, -1, 10 },
+    { 1, -1, 10 },
+    { 1, -1, 10 },
+    { 1, -1, 8 },
+    { 1, -1, 8 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 1, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 3, -1, 0 },
+    { 3, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 8 },
+    { 2, -1, 8 },
+    { 2, -1, 8 },
+    { 2, -1, 8 },
+    { 2, -1, 10 },
+    { 2, 0, 3 },
+    { 2, 0, 1 },
+    { 2, 0, 2 },
+    { 3, 0, 0 },
+    { 3, 0, 1 },
+    { 3, 0, 2 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 2 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, -1, 0 },
+    { 2, 0, 0 },
+    { 2, 0, 0 },
+    { 1, -1, 0 },
+};
+
+// BYTES: No code in the module references these status strings, which follow the 61 table entries.
+char lbl_27_data_4BBBC[] = "========================================================\n";
+char lbl_27_data_4BBF8[] = "= \n";
+char lbl_27_data_4BBFC[] = "= Trigger Status Info. \n";
+char lbl_27_data_4BC18[] = "\x1b[31mTriggerID=%-5d TriggerAttr=%-2d ObserverFlag=%-2d \x1b[00m \n";
+char lbl_27_data_4BC58[] = "TriggerID=%-5d TriggerAttr=%-2d ObserverFlag=%-2d \n";
+
+// The vtable in st_trigger_observe references this type information. The base list records
+// gfCallBack, stObsTriggerCB and stObsTriggerArea at offset zero, then a null terminator.
+namespace hitPointEffect {
+extern "C" {
+extern char __RTTI__10gfCallBack[];
+extern char __RTTI__14stObsTriggerCB[];
+extern char __RTTI__16stObsTriggerArea[];
+static char s_hitPointEffectTypeName[] = "stObsTriggerSquareHitPointEffectCB";
+extern void* s_hitPointEffectBases[];
+void* __RTTI__34stObsTriggerSquareHitPointEffectCB[] = {s_hitPointEffectTypeName, s_hitPointEffectBases};
+void* s_hitPointEffectBases[] = {
+    __RTTI__10gfCallBack, 0, __RTTI__14stObsTriggerCB, 0, __RTTI__16stObsTriggerArea, 0, 0
+};
+}
+}
 
 static inline void setGimmickKindParam(stTriggerGimmickInfo* info) {
     stTriggerGimmickKindEntry* entry = &lbl_27_data_4B8E0[info->m_kind];
@@ -874,18 +962,12 @@ extern "C" void setObserveYakumono__9stTriggerFP8Yakumono(void* self, u32 value)
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_233648 {
-extern "C" s32 fn_27_233648(void) {
-    return 0x0;
-}
+bool stObsTriggerCB::getAreaID(int* areaID) {
+    return false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_233650 {
-extern "C" s32 fn_27_233650(void) {
-    return 0x0;
-}
+gfArea* stObsTriggerCB::getAreaPointer() {
+    return NULL;
 }
 
 // TODO: clean up, give variables real names
@@ -993,35 +1075,27 @@ setBeltConveyorTrigger__9stTriggerFP25grGimmickBeltConveyorData(
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2340A0 {
-extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern "C" char __RTTI__20stActTriggerEnemyPop[];
-extern "C" char __RTTI__11stTriggerCB[];
-extern "C" char __RTTI__10gfCallBack[];
-
-struct Node { Node* next; int pad; int type; };
-struct Object { char pad[0x20]; Node* first; Node* second; };
-
-extern "C" int fn_27_2340A0(Object* self) {
-    Node* node = self->first;
-    if (node) {
-        while (node) {
-            if (node->type == 9 && !*(unsigned char*)((char*)__dynamic_cast(node, 4, __RTTI__20stActTriggerEnemyPop, __RTTI__11stTriggerCB, 0) + 0xb1))
+// HYPOTHESIS: The word at 0x08 is the action kind. The enemy pop constructor sets it to 9.
+extern "C" int fn_27_2340A0(stTrigger* self) {
+    stTriggerCB* node = self->unk20;
+    if (node != NULL) {
+        while (node != NULL) {
+            if (reinterpret_cast<const s32*>(node)[2] == 9 && !dynamic_cast<stActTriggerEnemyPop*>(node)->unkB1) {
                 return 0;
-            node = (Node*)__dynamic_cast(node->next, 4, __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0);
+            }
+            node = dynamic_cast<stTriggerCB*>(node->m_next);
         }
     }
-    node = self->second;
-    if (node) {
-        while (node) {
-            if (node->type == 9 && !*(unsigned char*)((char*)__dynamic_cast(node, 4, __RTTI__20stActTriggerEnemyPop, __RTTI__11stTriggerCB, 0) + 0xb1))
+    node = self->unk24;
+    if (node != NULL) {
+        while (node != NULL) {
+            if (reinterpret_cast<const s32*>(node)[2] == 9 && !dynamic_cast<stActTriggerEnemyPop*>(node)->unkB1) {
                 return 0;
-            node = (Node*)__dynamic_cast(node->next, 4, __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0);
+            }
+            node = dynamic_cast<stTriggerCB*>(node->m_next);
         }
     }
     return 1;
-}
 }
 
 // TODO: clean up, give variables real names

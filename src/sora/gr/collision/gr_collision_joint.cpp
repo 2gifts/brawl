@@ -168,25 +168,26 @@ static inline void setBoxes(grCollisionJoint* joint, Vec2f& minCur, Vec2f& maxCu
 
 // The current position of a vertex and the previous one that follows it, added to the two running boxes.
 // BYTES: paired-single asm, see mt/mt_ps_minmax.h.
-#define grCollJointBoundsAdd(pos)                                 \
-    {                                                             \
-        register const Vec2f* point = pos;                        \
-        asm {                                                     \
-            psq_l curPair, 0(point), 0, 0;                        \
-            psq_l prevPair, 8(point), 0, 0;                       \
-            ps_sub d0, minC, curPair;                             \
-            ps_sub d1, maxC, curPair;                             \
-            ps_sub d2, minP, prevPair;                            \
-            ps_sub d3, maxP, prevPair;                            \
-            ps_sel minC, d0, curPair, minC;                       \
-            ps_sel maxC, d1, maxC, curPair;                       \
-            ps_sel minP, d2, prevPair, minP;                      \
-            ps_sel maxP, d3, maxP, prevPair;                      \
-            psq_st minC, 0(pMinCur), 0, 0;                        \
-            psq_st maxC, 0(pMaxCur), 0, 0;                        \
-            psq_st minP, 0(pMinPrev), 0, 0;                       \
-            psq_st maxP, 0(pMaxPrev), 0, 0;                       \
-        }                                                         \
+// lastDiff: scratch register for the previous-maximum difference. updatePosNormal reuses d0 (the target does).
+#define grCollJointBoundsAdd(pos, lastDiff) \
+    { \
+        register const Vec2f* point = pos; \
+        asm { \
+            psq_l curPair, 0(point), 0, 0; \
+            psq_l prevPair, 8(point), 0, 0; \
+            ps_sub d0, minC, curPair; \
+            ps_sub d1, maxC, curPair; \
+            ps_sub d2, minP, prevPair; \
+            ps_sel minC, d0, curPair, minC; \
+            ps_sub lastDiff, maxP, prevPair; \
+            ps_sel maxC, d1, maxC, curPair; \
+            ps_sel minP, d2, prevPair, minP; \
+            ps_sel maxP, lastDiff, maxP, prevPair; \
+            psq_st minC, 0(pMinCur), 0, 0; \
+            psq_st maxC, 0(pMaxCur), 0, 0; \
+            psq_st minP, 0(pMinPrev), 0, 0; \
+            psq_st maxP, 0(pMaxPrev), 0, 0; \
+        } \
     }
 
 #define grCollJointBoundsLoad()                                   \
@@ -216,7 +217,7 @@ void grCollisionJoint::updateAABB() {
     if (i < count) {
         grCollJointBoundsLoad();
         for (; i < count; i++, pos += 2) {
-            grCollJointBoundsAdd(pos);
+            grCollJointBoundsAdd(pos, d3);
         }
     }
     setBoxes(this, minCur, maxCur, minPrev, maxPrev);
@@ -338,7 +339,7 @@ void grCollisionJoint::updatePosNormal(Matrix* matrix) {
             matrix->mulPos(&local, &world);
             dst[1] = dst[0];
             copy2(dst[0], *(Vec2f*)&world);
-            grCollJointBoundsAdd(dst);
+            grCollJointBoundsAdd(dst, d0);
         }
     }
     setBoxes(this, minCur, maxCur, minPrev, maxPrev);

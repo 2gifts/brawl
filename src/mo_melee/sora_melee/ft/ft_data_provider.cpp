@@ -18,9 +18,6 @@
 #include <gf/gf_module.h>
 
 extern "C" {
-    s32 fn_27_70004(soArchiveItem* item);
-    // soArchiveItem::getResFile, defined under this name in so_archive_db.cpp.
-    nw4r::g3d::ResFileData* fn_27_70070(soArchiveItem* item, ARCNodeType type, u32 p2, u32 p3, u32 p4);
     sndSystem* fn_27_141840();      // sndSystem::getInstance (the map name)
     ftSlotManager* fn_27_144124();  // ftSlotManager::getInstance (the map name)
     // ftSlotManager::onLoaded (the map name); defined in ft_slot.cpp under this stand-in name.
@@ -787,8 +784,8 @@ void ftDataProvider::comp(ftDataTaskResource* task) {
     switch (task->unk33_0) {
     case Resource_Common: {
         ftDataCommon* dataCommon = static_cast<ftDataCommon*>(task->m_archiveItem.getData("dataCommon"));
-        g_soCommonDataAccesser.setResFileTex(fn_27_70070(&task->m_archiveItem, Data_Type_Tex, 0, 0, 0xFFFFFFFF));
-        g_soCommonDataAccesser.setResFileAnim(fn_27_70070(&task->m_archiveItem, Data_Type_Anim, 0, 0, 0xFFFFFFFF));
+        g_soCommonDataAccesser.setResFileTex(task->m_archiveItem.getResFile(Data_Type_Tex, 0, 0, 0xFFFFFFFF));
+        g_soCommonDataAccesser.setResFileAnim(task->m_archiveItem.getResFile(Data_Type_Anim, 0, 0, 0xFFFFFFFF));
         g_soCommonDataAccesser.setupCommonParam(reinterpret_cast<soCommonParam**>(dataCommon));
         ftCommonDataAccesser::setupCommon(dataCommon);
         int size;
@@ -1180,7 +1177,7 @@ bool ftDataProvider::removeResourceTask(ftDataTask* task, bool cancel) {
 void ftDataProvider::process() {
     ftDataTaskResource* task = &m_commonTask;
 
-    if (task->m_state == 3 && fn_27_70004(&task->m_archiveItem) != 0) {
+    if (task->m_state == 3 && task->m_archiveItem.isComp()) {
         comp(task);
         task->m_state = 4;
     }
@@ -1188,7 +1185,7 @@ void ftDataProvider::process() {
         ftDataTaskResource* node = static_cast<ftDataTaskResource*>(m_activeTaskList.getNode(0U));
         while (node != NULL) {
             task = static_cast<ftDataTaskResource*>(node->m_next);
-            if (fn_27_70004(&node->m_archiveItem) != 0) {
+            if (node->m_archiveItem.isComp()) {
                 comp(node);
                 node->m_state = 4;
             }

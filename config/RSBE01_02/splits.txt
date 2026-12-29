@@ -968,7 +968,7 @@ sora/if/if_photo.cpp:
 sora/if/if_snap_save.cpp:
 	.text       start:0x800F1820 end:0x800F4C34
 	.rodata     start:0x80408C48 end:0x80408D88
-	.data       start:0x8045B848 end:0x8045B950
+	.data       start:0x8045B848 end:0x8045B970
 	.sdata      start:0x8059E3C0 end:0x8059E3E0
 	.sdata2     start:0x805A25B8 end:0x805A2610
 
@@ -1128,9 +1128,6 @@ sora/gr/collision/gr_collision.cpp:
 	.sbss       start:0x805A0360 end:0x805A0370
 	.sdata2     start:0x805A2908 end:0x805A2928
 
-sora/gr/collision/gr_collision_shape.cpp:
-	.sdata2     start:0x805A2A20 end:0x805A2A2C
-
 sora/gr/collision/gr_collision_handle.cpp:
 	.text       start:0x801122E4 end:0x8011234C
 
@@ -1145,6 +1142,10 @@ sora/gr/collision/gr_collision_line.cpp:
 
 sora/gr/collision/gr_collision_line_work.cpp:
 	.text       start:0x80116E94 end:0x801173C0
+	.sdata2     start:0x805A2948 end:0x805A2958
+
+sora/gr/collision/gr_collision_shape.cpp:
+	.sdata2     start:0x805A2A20 end:0x805A2A2C
 
 sora/gr/collision/gr_collision_body.cpp:
 	.text       start:0x801173C0 end:0x801256E4

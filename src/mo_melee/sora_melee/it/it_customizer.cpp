@@ -1,8 +1,7 @@
 // The unit also instantiates the soArrayList<itFigureArchive*, 64> size/capacity members (weak copies).
 #define SO_JOSTLE_MODULE_SET_PRIORITY_ARG // the Resetti hook passes the priority
 #define MT_VEC3F_MUL_INLINE // MATCH-ONLY: the Curry Shot hook scales its vectors with the paired-single helper
-#define MT_VEC3F_SCALE_FRESH_REGS // MATCH-ONLY: each load and product gets its own register
-#define MT_VEC3F_SCALE_FRESH_REGS_Z_FIRST // MATCH-ONLY: declared in this order
+#define MT_VEC3F_SCALE_FRESH_REGS 2 // MATCH-ONLY: each load and product gets its own register
 #define MT_VEC3F_SUB_FRESH_REGS // MATCH-ONLY: the hammer's head - base
 #define SO_ARRAY_LIST_EXTERNAL_INDEX_MEMBERS
 #define SO_ARRAY_LIST_EXTERNAL_isFull
@@ -2260,8 +2259,9 @@ void itCurryShotCustomizer::onThrowAttack(BaseItem* item, float*, Vec3f* speed, 
     dir.normalize();
     Vec3fScale(&dir, &dir, item->getParamFloat(0x12F4));
     Vec3f zero(0.0f, 0.0f, 0.0f);
+    soModuleAccesser* moduleAccesser = item->m_moduleAccesser;
     Vec3f minusOne(-1.0f, -1.0f, -1.0f);
-    kinetic.setAIMoveEnergy(speed, &minusOne, &zero, &zero, &dir, item->m_moduleAccesser);
+    kinetic.setAIMoveEnergy(speed, &minusOne, &zero, &zero, &dir, moduleAccesser);
     speed->m_z = 0.0f;
     speed->m_y = 0.0f;
     speed->m_x = 0.0f;

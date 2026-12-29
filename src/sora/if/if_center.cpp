@@ -159,6 +159,49 @@ void IfCenter::createModel(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* mode
     }
 }
 
+extern "C" void fn_800DD960(IfCenter* self, const IfCenter::ModelNamePrioTbl* entry, int count, nw4r::g3d::ResFile* res) {
+    char buf[0x40];
+    int n;
+    IfCenter* slot;
+    const IfCenter::ModelNamePrioTbl* p = entry;
+    int i;
+    int j;
+    for (i = 0; i < count; i++, p++) {
+        n = 1;
+        if (p->m_first < p->m_last)
+            n = p->m_last - p->m_first;
+        sprintf(buf, "%s__0", p->m_name);
+        for (j = 0; j < n; j++) {
+            // BYTES: MWCC applies the model index to the base and keeps the member offset on each load.
+            slot = (IfCenter*)((char*)self + (p->m_first + j) * 4);
+            slot->m_models[0] = MuObject::create(res, p->m_name, p->m_prio, 0, (HeapType)0x28);
+            slot->m_models[0]->enableSkipMatrix(true);
+            slot->m_models[0]->enableSkipMaterial(true);
+            slot->m_models[0]->changeAnimN(buf);
+            *(int*)((char*)slot->m_models[0]->m_sceneModel + 0x118) = 8;
+        }
+    }
+}
+
+void IfCenter::startMelee(nw4r::g3d::ScnGroup* group, int mode, bool flag, int time, nw4r::g3d::ScnGroup* timeGroup) {
+    m_group = group;
+    unkC = timeGroup;
+    m_timeDisp = false;
+    unk0_40 = false;
+    unk0_20 = false;
+    if (mode != 0) {
+        m_timeDisp = true;
+        unk0_20 = flag;
+        if (mode == 2) {
+            unk0_40 = true;
+        }
+    }
+    if (m_timeDisp) {
+        updateTimeInit();
+        updateTimeFast(time);
+    }
+    m_state = 0;
+}
 
 void IfCenter::setTimePos(int index) {
     MuObject* obj = m_models[0];
@@ -171,13 +214,13 @@ void IfCenter::setTimePos(int index) {
     obj->setTrans(&pos);
 }
 
-void IfCenter::removeCenterTime() {
-    unk0_40 = true;
-    updateTimeFast(unk17C);
+namespace {
+extern const u8 s_timeNodeIndices[4][2];
+extern const u8 s_replayControllerFrames[8];
 }
 
-extern const u8 lbl_805A2398[4][2];
-extern const char lbl_8059E228[8];
+// BYTES: keep the threshold ahead of the zero update rate in the float pool.
+static const float s_timeLimit[] = { 300.0f };
 
 void IfCenter::updateTimeInit() {
     if (m_timeDisp) {
@@ -185,7 +228,7 @@ void IfCenter::updateTimeInit() {
         char nodeName[8];
         for (int digit = 0; digit < 4; digit++) {
             for (int part = 0; part < 2; part++) {
-                sprintf(nodeName, lbl_8059E228, lbl_805A2398[digit][part]);
+                sprintf(nodeName, "pos%02d", s_timeNodeIndices[digit][part]);
                 unk180Nodes[digit][part] = model.GetResNode(nodeName).GetID();
             }
         }
@@ -209,6 +252,11 @@ void IfCenter::updateTimeInit() {
     }
 }
 
+void IfCenter::removeCenterTime() {
+    unk0_40 = true;
+    updateTimeFast(unk17C);
+}
+
 void IfCenter::updateTimeFast(u32 time) {
     if (!m_timeDisp) {
         return;
@@ -216,7 +264,7 @@ void IfCenter::updateTimeFast(u32 time) {
     unk17C = time;
     bool capped = false;
     bool hours = false;
-    if (!unk0_40 && time <= 300.0f) {
+    if (!unk0_40 && time <= s_timeLimit[0]) {
         if (m_expands[0]->m_parent != NULL) {
             if (unkC != NULL) {
                 unkC->Remove(m_expands[0]);
@@ -367,6 +415,45 @@ void IfCenter::destroyModel() {
     }
 }
 
+void IfCenter::main() {
+    int previousState = m_state;
+    if (s_stateFuncTbl[m_state].m_main != NULL) {
+        m_state = s_stateFuncTbl[m_state].m_main(this);
+    }
+    if (m_state != previousState) {
+        if (s_stateFuncTbl[m_state].m_init != NULL) {
+            s_stateFuncTbl[m_state].m_init(this);
+        }
+    }
+    if (m_timeDisp && unk178 >= 0) {
+        if (unk178 >= 0) {
+            if (m_expands[0]->m_parent != NULL) {
+                if (unkC != NULL) {
+                    unkC->Remove(m_expands[0]);
+                } else {
+                    m_group->Remove(m_expands[0]);
+                }
+            }
+            bool hidden;
+            if (--unk178 < 0 || (unk178 % 15) / 7 > 0) {
+                hidden = false;
+            } else {
+                hidden = true;
+            }
+            if (!hidden) {
+                if (m_expands[0]->m_parent == NULL) {
+                    if (unkC != NULL) {
+                        unkC->Insert(unkC->sceneItemsCount, m_expands[0]);
+                    } else {
+                        m_group->Insert(m_group->sceneItemsCount, m_expands[0]);
+                    }
+                }
+            }
+            m_models[0]->calcMatrix();
+        }
+    }
+}
+
 void IfCenter::setCenterState(int state) {
     for (int i = 0; i <= 10; i++) {
         MuObject* obj = m_models[s_centerObjTbl[i]];
@@ -462,12 +549,16 @@ s32 IfCenter::centerGoMain(IfCenter* center) {
     return 0;
 }
 
-void IfCenter::centerTimeUpInit(IfCenter* center) {
-    MuObject* obj = center->m_models[15];
+static inline void startCenterModel(IfCenter* center, int index) {
+    MuObject* obj = center->m_models[index];
     obj->m_modelAnim->setUpdateRate(1.0f);
     obj->setFrame(0.0f);
     center->removeAllCenterObj();
     center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+}
+
+void IfCenter::centerTimeUpInit(IfCenter* center) {
+    startCenterModel(center, 15);
 }
 
 s32 IfCenter::centerTimeUpMain(IfCenter* center) {
@@ -486,11 +577,7 @@ s32 IfCenter::centerTimeUpMain(IfCenter* center) {
 }
 
 void IfCenter::centerCompleteInit(IfCenter* center) {
-    MuObject* obj = center->m_models[16];
-    obj->m_modelAnim->setUpdateRate(1.0f);
-    obj->setFrame(0.0f);
-    center->removeAllCenterObj();
-    center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+    startCenterModel(center, 16);
 }
 
 // MATCH-ONLY: keep the branch on the animation result.
@@ -530,11 +617,7 @@ s32 IfCenter::centerSuddenDeathMain(IfCenter* center) {
 }
 
 void IfCenter::centerGameSetInit(IfCenter* center) {
-    MuObject* obj = center->m_models[18];
-    obj->m_modelAnim->setUpdateRate(1.0f);
-    obj->setFrame(0.0f);
-    center->removeAllCenterObj();
-    center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+    startCenterModel(center, 18);
     center->unk174 = 0;
 }
 
@@ -558,11 +641,7 @@ s32 IfCenter::centerGameSetMain(IfCenter* center) {
 }
 
 void IfCenter::centerFailureInit(IfCenter* center) {
-    MuObject* obj = center->m_models[19];
-    obj->m_modelAnim->setUpdateRate(1.0f);
-    obj->setFrame(0.0f);
-    center->removeAllCenterObj();
-    center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+    startCenterModel(center, 19);
 }
 
 // MATCH-ONLY: keep the branch on the animation result.
@@ -577,11 +656,7 @@ s32 IfCenter::centerFailureMain(IfCenter* center) {
 #pragma pop
 
 void IfCenter::centerSuccessInit(IfCenter* center) {
-    MuObject* obj = center->m_models[20];
-    obj->m_modelAnim->setUpdateRate(1.0f);
-    obj->setFrame(0.0f);
-    center->removeAllCenterObj();
-    center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+    startCenterModel(center, 20);
 }
 
 // MATCH-ONLY: keep the branch on the animation result.
@@ -596,11 +671,7 @@ s32 IfCenter::centerSuccessMain(IfCenter* center) {
 #pragma pop
 
 void IfCenter::centerGameStartInit(IfCenter* center) {
-    MuObject* obj = center->m_models[21];
-    obj->m_modelAnim->setUpdateRate(1.0f);
-    obj->setFrame(0.0f);
-    center->removeAllCenterObj();
-    center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+    startCenterModel(center, 21);
 }
 
 s32 IfCenter::centerGameStartMain(IfCenter* center) {
@@ -619,11 +690,7 @@ s32 IfCenter::centerGameStartMain(IfCenter* center) {
 }
 
 void IfCenter::centerGoalInit(IfCenter* center) {
-    MuObject* obj = center->m_models[22];
-    obj->m_modelAnim->setUpdateRate(1.0f);
-    obj->setFrame(0.0f);
-    center->removeAllCenterObj();
-    center->m_group->Insert(center->m_group->sceneItemsCount, obj->m_sceneModel);
+    startCenterModel(center, 22);
 }
 
 s32 IfCenter::centerGoalMain(IfCenter* center) {
@@ -688,93 +755,6 @@ void IfCenter::eraseCorps() {
     m_group->Remove(corps);
 }
 
-extern const u8 lbl_805A23A0[8];
-
-void IfCenter::setVisibleReplaySave(bool visible, int controller, bool enabled, bool alternate) {
-    MuObject* obj = m_models[80];
-    m_group->Remove(obj->m_sceneModel);
-    if (visible) {
-        gfPadStatus status;
-        g_gfPadSystem->getSysPadStatus(controller, &status);
-        float frame;
-        if (status.m_error == gfPadError::NONE) {
-            frame = lbl_805A23A0[status.m_controllerType];
-        } else if (controller < 4) {
-            frame = 0.0f;
-        } else {
-            frame = 2.0f;
-        }
-        obj->setFrameTex(frame);
-        obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-        int visibleFrame = !enabled;
-        if (alternate) {
-            visibleFrame += 2;
-        }
-        obj->setFrameVisible(visibleFrame);
-        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-        m_group->Insert(m_group->sceneItemsCount, obj->m_sceneModel);
-    }
-}
-
-void IfCenter::startMelee(nw4r::g3d::ScnGroup* group, int mode, bool flag, int time, nw4r::g3d::ScnGroup* timeGroup) {
-    m_group = group;
-    unkC = timeGroup;
-    m_timeDisp = false;
-    unk0_40 = false;
-    unk0_20 = false;
-    if (mode != 0) {
-        m_timeDisp = true;
-        unk0_20 = flag;
-        if (mode == 2) {
-            unk0_40 = true;
-        }
-    }
-    if (m_timeDisp) {
-        updateTimeInit();
-        updateTimeFast(time);
-    }
-    m_state = 0;
-}
-
-void IfCenter::main() {
-    int previousState = m_state;
-    if (s_stateFuncTbl[m_state].m_main != NULL) {
-        m_state = s_stateFuncTbl[m_state].m_main(this);
-    }
-    if (m_state != previousState) {
-        if (s_stateFuncTbl[m_state].m_init != NULL) {
-            s_stateFuncTbl[m_state].m_init(this);
-        }
-    }
-    if (m_timeDisp && unk178 >= 0) {
-        if (unk178 >= 0) {
-            if (m_expands[0]->m_parent != NULL) {
-                if (unkC != NULL) {
-                    unkC->Remove(m_expands[0]);
-                } else {
-                    m_group->Remove(m_expands[0]);
-                }
-            }
-            bool hidden;
-            if (--unk178 < 0 || (unk178 % 15) / 7 > 0) {
-                hidden = false;
-            } else {
-                hidden = true;
-            }
-            if (!hidden) {
-                if (m_expands[0]->m_parent == NULL) {
-                    if (unkC != NULL) {
-                        unkC->Insert(unkC->sceneItemsCount, m_expands[0]);
-                    } else {
-                        m_group->Insert(m_group->sceneItemsCount, m_expands[0]);
-                    }
-                }
-            }
-            m_models[0]->calcMatrix();
-        }
-    }
-}
-
 void IfCenter::dispKumiteKills(int kills) {
     nw4r::g3d::ScnMdlExpand* group = static_cast<nw4r::g3d::ScnMdlExpand*>(m_expands[3]);
     while (group->sceneItemsCount != 0) {
@@ -792,7 +772,7 @@ void IfCenter::dispKumiteKills(int kills) {
         obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
         obj->calcMatrix();
         char nodeName[8];
-        sprintf(nodeName, lbl_8059E228, digit);
+        sprintf(nodeName, "pos%02d", digit);
         group->PushBack(obj->m_sceneModel, nodeName);
         kills /= 10;
     }
@@ -802,395 +782,33 @@ void IfCenter::dispKumiteKills(int kills) {
     m_group->Insert(m_group->sceneItemsCount, group);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800DE9B4 {
-class gfModelAnimation {
-public:
-    void setUpdateRate(float rate);
-};
-
-extern "C" void setFrame__8MuObjectFf(void* self, float rate);
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-class Obj {
-public:
-    virtual void s00();
-    virtual void s01();
-    virtual void s02();
-    virtual void s03();
-    virtual void s04();
-    virtual void s05();
-    virtual void s06();
-    virtual void s07();
-    virtual void s08();
-    virtual void s09();
-    virtual void s10();
-    virtual void s11(void*, void*);
-    virtual void s12();
-    virtual void s13(void*);
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DE9B4(void* arg0) {
-    char* base = (char*)arg0;
-    int i;
-    void* anim = *(void**)(base + 0x4C);
-    ((gfModelAnimation*)*(void**)((char*)anim + 0x14))->setUpdateRate(lbl_805A2368);
-    setFrame__8MuObjectFf(anim, lbl_805A2374);
-    char* p = base + 0x34;
-    for (i = 0xD; i < 0x18; i++, p += 4) {
-        void* e = *(void**)(p + 0x10);
-        if (e != 0) {
-            Obj* o = *(Obj**)(base + 0x8);
-            o->s13(*(void**)((char*)e + 0x10));
+void IfCenter::setVisibleReplaySave(bool visible, int controller, bool enabled, bool alternate) {
+    MuObject* obj = m_models[80];
+    m_group->Remove(obj->m_sceneModel);
+    if (visible) {
+        gfPadStatus status;
+        g_gfPadSystem->getSysPadStatus(controller, &status);
+        float frame;
+        if (status.m_error == gfPadError::NONE) {
+            frame = s_replayControllerFrames[status.m_controllerType];
+        } else if (controller < 4) {
+            frame = 0.0f;
+        } else {
+            frame = 2.0f;
         }
+        obj->setFrameTex(frame);
+        obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        int visibleFrame = !enabled;
+        if (alternate) {
+            visibleFrame += 2;
+        }
+        obj->setFrameVisible(visibleFrame);
+        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+        m_group->Insert(m_group->sceneItemsCount, obj->m_sceneModel);
     }
-    Obj* o = *(Obj**)(base + 0x8);
-    o->s11(*(void**)((char*)o + 0xE4), *(void**)((char*)anim + 0x10));
-}
 }
 
-namespace jj_800DEAE4 {
-extern "C" void setUpdateRate__16gfModelAnimationFf(void*, float);
-extern "C" void setFrame__8MuObjectFf(void*, float);
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-struct Obj2 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
-    virtual void v13(void*, void*);
-    virtual void v14();
-    virtual void v15(void*);
-    char pad[0xE4 - 4];
-    void* e4;
-};
-struct S { char pad[8]; Obj2* o; };
-struct T { char pad[0x10]; void* p10; void* anim; };
-struct E { char pad[0x10]; void* p10; };
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DEAE4(S* self) {
-    int i;
-    T* t = *(T**)((char*)self + 0x50);
-    setUpdateRate__16gfModelAnimationFf(t->anim, lbl_805A2368);
-    setFrame__8MuObjectFf(t, lbl_805A2374);
-    E** p = (E**)((char*)self + 0x34);
-    for (i = 13; i < 24; i++) {
-        E* e = p[4];
-        if (e) {
-            self->o->v15(e->p10);
-        }
-        p++;
-    }
-    Obj2* o = self->o;
-    o->v13(o->e4, t->p10);
-}
-}
-
-namespace jj_800DEE60 {
-
-
-extern "C" void setFrame__8MuObjectFf(void*, float);
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-class Target {
-public:
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11(void*, void*);
-    virtual void s12();
-    virtual void s13(void*);
-
-    char pad[0xE0];
-    void* field_E4;
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DEE60(void* arg0) {
-    char* base = (char*)arg0;
-    int i;
-    void* anim = *(void**)(base + 0x5C);
-
-    ((gfModelAnimation*)*(void**)((char*)anim + 0x14))->setUpdateRate(lbl_805A2368);
-    setFrame__8MuObjectFf(anim, lbl_805A2374);
-
-    char* p = base + 0x34;
-    for (i = 0xD; i < 0x18; i++, p += 4) {
-        void* entry = *(void**)(p + 0x10);
-        if (entry != 0) {
-            Target* target = *(Target**)(base + 0x8);
-            target->s13(*(void**)((char*)entry + 0x10));
-        }
-    }
-
-    Target* target = *(Target**)(base + 0x8);
-    target->s11(target->field_E4, *(void**)((char*)anim + 0x10));
-}
-}
-
-namespace jj_800DEF4C {
-
-
-class Controller {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11(void*, void*);
-    virtual void v12();
-    virtual void v13(void*);
-
-    char pad[0xE4 - 4];
-    void* fieldE4;
-};
-
-struct Self {
-    char pad0[0x08];
-    Controller* controller;
-    char pad1[0x60 - 0x0C];
-    void* model;
-};
-
-extern "C" void setFrame__8MuObjectFf(void*, float);
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DEF4C(Self* self) {
-    int i;
-    void* model = self->model;
-    char* entry;
-
-    ((gfModelAnimation*)*(void**)((char*)model + 0x14))->setUpdateRate(lbl_805A2368);
-    setFrame__8MuObjectFf(model, lbl_805A2374);
-
-    entry = (char*)self + 0x34;
-    i = 0xD;
-    do {
-        void* item = *(void**)(entry + 0x10);
-        if (item != 0) {
-            self->controller->v13(*(void**)((char*)item + 0x10));
-        }
-        ++i;
-        entry += 4;
-    } while (i < 0x18);
-
-    self->controller->v11(self->controller->fieldE4, *(void**)((char*)model + 0x10));
-}
-}
-
-namespace jj_800DF038 {
-class Target {
-public:
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11(void*, void*);
-    virtual void s12();
-    virtual void s13(void*);
-};
-
-extern "C" void setUpdateRate__16gfModelAnimationFf(void*, float);
-extern "C" void setFrame__8MuObjectFf(void*, float);
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DF038(void* arg0) {
-    float rate = lbl_805A2368;
-    int i;
-    char* model = (char*)*(void**)((char*)arg0 + 0x64);
-    setUpdateRate__16gfModelAnimationFf(*(void**)(model + 0x14), rate);
-    setFrame__8MuObjectFf(model, lbl_805A2374);
-
-    void** p = (void**)((char*)arg0 + 0x34);
-    for (i = 0xD; i < 0x18; i++, p++) {
-        if (p[4] != 0) {
-            Target* t = *(Target**)((char*)arg0 + 0x8);
-            t->s13(((void**)p[4])[4]);
-        }
-    }
-
-    Target* t = *(Target**)((char*)arg0 + 0x8);
-    t->s11(*(void**)((char*)t + 0xE4), *(void**)(model + 0x10));
-}
-}
-
-namespace jj_800DF168 {
-extern "C" void setFrame__8MuObjectFf(void*, float);
-extern "C" void setUpdateRate__16gfModelAnimationFf(void*, float);
-
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-class Target {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11(int, void*);
-    virtual void v12();
-    virtual void v13(void*);
-    virtual void v14();
-    virtual void v15();
-
-    char pad[0xE4 - 4];
-    int f_e4;
-};
-
-struct Item {
-    char pad[0x10];
-    void* data;
-};
-
-struct Model {
-    char pad[0x10];
-    void* f10;
-    void* animation;
-};
-
-struct Ctx {
-    char pad0[8];
-    Target* target;
-    char pad1[0x68 - 0x0C];
-    Model* model;
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DF168(Ctx* self) {
-    int i;
-    Model* m = self->model;
-    setUpdateRate__16gfModelAnimationFf(m->animation, lbl_805A2368);
-    setFrame__8MuObjectFf(m, lbl_805A2374);
-
-    char* p = (char*)self + 0x34;
-    for (i = 13; i < 24; i++, p += 4) {
-        Item* it = *(Item**)(p + 0x10);
-        if (it != 0) {
-            self->target->v13(it->data);
-        }
-    }
-
-    self->target->v11(self->target->f_e4, m->f10);
-}
-}
-
-namespace jj_800DED0C {
-extern "C" void setUpdateRate__16gfModelAnimationFf(void*, float);
-extern "C" void setFrame__8MuObjectFf(void*, float);
-extern const float lbl_805A2368;
-extern const float lbl_805A2374;
-
-struct V {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11(int, void*);
-    virtual void v12();
-    virtual void v13(void*);
-    char pad[0xe0];
-    int e4;
-};
-
-struct Ent { char p[0x10]; void* v10; };
-struct Obj { char p[0x10]; void* v10; void* v14; };
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DED0C(void* s) {
-    char* self = (char*)s;
-    int i;
-    Obj* o = *(Obj**)(self + 0x58);
-    setUpdateRate__16gfModelAnimationFf(o->v14, lbl_805A2368);
-    setFrame__8MuObjectFf(o, lbl_805A2374);
-    Ent** p = (Ent**)(self + 0x34);
-    for (i = 13; i < 24; i++, p++) {
-        Ent* e = p[4];
-        if (e) {
-            (*(V**)(self + 8))->v13(e->v10);
-        }
-    }
-    V* b = *(V**)(self + 8);
-    b->v11(b->e4, o->v10);
-    *(unsigned char*)(self + 0x174) = 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800DD960 {
-struct Owner { char pad[0x10]; MuObject* objects[1]; };
-extern "C" {
-extern char lbl_8059E220[6];
-void enableSkipMatrix__8MuObjectFb(MuObject*, int);
-void enableSkipMaterial__8MuObjectFb(MuObject*, int);
-}
-}
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DD960(IfCenter* self, const IfCenter::ModelNamePrioTbl* entry, int count, nw4r::g3d::ResFile* res) {
-    using namespace jj_800DD960;
-    char buf[0x40];
-    int n;
-    Owner* slot;
-    const IfCenter::ModelNamePrioTbl* p = entry;
-    int i;
-    int j;
-    for (i = 0; i < count; i++, p++) {
-        n = 1;
-        if (p->m_first < p->m_last)
-            n = p->m_last - p->m_first;
-        sprintf(buf, lbl_8059E220, p->m_name);
-        for (j = 0; j < n; j++) {
-            slot = (Owner*)((char*)self + (p->m_first + j) * 4);
-            slot->objects[0] = MuObject::create(res, p->m_name, p->m_prio, 0, (HeapType)0x28);
-            enableSkipMatrix__8MuObjectFb(slot->objects[0], 1);
-            enableSkipMaterial__8MuObjectFb(slot->objects[0], 1);
-            slot->objects[0]->changeAnimN(buf);
-            *(int*)((char*)slot->objects[0]->m_sceneModel + 0x118) = 8;
-        }
-    }
+namespace {
+const u8 s_timeNodeIndices[4][2] = { { 6, 7 }, { 4, 5 }, { 2, 3 }, { 0, 1 } };
+const u8 s_replayControllerFrames[8] = { 0, 3, 2, 1 };
 }

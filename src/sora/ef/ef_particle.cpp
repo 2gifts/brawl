@@ -112,7 +112,22 @@ void efParticle::stopEmitter() {
 }
 
 // The blend callbacks read the backup buffers that setSlowParam gave; the pair in use alternates every step.
-void efParticle::useBackupBuffers() {
+
+void efParticle::updateRootMatrix() {
+    Effect* effect = static_cast<Effect*>(m_handle.GetPtr());
+    if (fn_801643C8(effect) == NULL) {
+        m_state = 3;
+        if (unk54_b7) {
+            end();
+        }
+    } else {
+        Matrix mtx(true);
+        getWorldMatrix(&mtx);
+        effect->SetRootMtx(mtx);
+    }
+}
+
+inline void efParticle::useBackupBuffers() {
     if (!(unk55 & 1)) {
         lbl_805A0128 = static_cast<EmitterBackup*>(lbl_805A0118[0]);
         lbl_805A012C = static_cast<EmitterBackup*>(lbl_805A0118[1]);
@@ -128,7 +143,7 @@ void efParticle::useBackupBuffers() {
 }
 
 // Keeps the emitters and particles of the effect as they are now, to blend towards.
-void efParticle::backup() {
+inline void efParticle::backup() {
     Effect* effect = static_cast<Effect*>(m_handle.GetPtr());
     if (unk54_b4) {
         useBackupBuffers();
@@ -157,7 +172,7 @@ void efParticle::update(float frames) {
             getWorldMatrix(&mtx);
             effect->SetRootMtx(mtx);
         }
-        float frame = floor(m_nextFrame);
+        float frame = floorf(m_nextFrame);
         if (frame < m_nextFrame) {
             unk54_b5 = true;
             float prev = frame;
@@ -193,17 +208,31 @@ void efParticle::update(float frames) {
     }
 }
 
-void efParticle::updateRootMatrix() {
-    Effect* effect = static_cast<Effect*>(m_handle.GetPtr());
-    if (fn_801643C8(effect) == NULL) {
-        m_state = 3;
-        if (unk54_b7) {
-            end();
+void efParticle::render() {
+    if ((m_state == 2 || m_state == 4) && m_handle.IsValid()) {
+        // HYPOTHESIS: the two matrices and draw parameters starting at 0x84 form the manager's DrawInfo.
+        const DrawInfo& info = reinterpret_cast<const DrawInfo&>(efManager::getInstance()->unk40.unk84);
+        useBackupBuffers();
+        // BYTES: merging the two Draw calls changes the branches around the blend pass.
+        if (unk54_b5) {
+            float blend = unk5C;
+            Effect* effect = static_cast<Effect*>(m_handle.GetPtr());
+            lbl_805A0138[0] = blend;
+            if (unk54_b4) {
+                useBackupBuffers();
+            }
+            effect->ForeachEmitter(foreachEmitterBlend, 0, false);
+            effect->ForeachParticleManager(foreachParticleManager, 0, true);
+            static_cast<Effect*>(m_handle.GetPtr())->Draw(info);
+        } else {
+            static_cast<Effect*>(m_handle.GetPtr())->Draw(info);
         }
-    } else {
-        Matrix mtx(true);
-        getWorldMatrix(&mtx);
-        effect->SetRootMtx(mtx);
+        Effect* effect = static_cast<Effect*>(m_handle.GetPtr());
+        if (unk54_b4) {
+            useBackupBuffers();
+        }
+        effect->ForeachEmitter(foreachEmitterRestore, 1, true);
+        effect->ForeachParticleManager(foreachParticleManager, 1, true);
     }
 }
 
@@ -289,115 +318,3 @@ u32 efParticleCounter::count(Effect* effect) {
     effect->ForeachParticleManager(foreachPM, reinterpret_cast<u32>(this), true);
     return m_count;
 }
-
-// TODO: clean up, give variables real names
-namespace jj_8005CE70 {
-struct Object_vptr_1c_base { char pad[0x1c]; };
-class Object_vptr_1c : public Object_vptr_1c_base {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5(void* arg);
-};
-
-struct Obj {
-    char pad0[0x0c];
-    int w0c;
-    char pad1[0x3c];
-    char sub[8];
-    u8 f54;
-    u8 f55;
-    char pad2[6];
-    float f5c;
-};
-
-extern "C" {
-void* GetPtr__Q34nw4r2ef10HandleBaseCFv(void* p);
-int IsValid__Q34nw4r2ef10HandleBaseCFv(void* p);
-void create__9efManagerFv();
-void ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(void* self, void (*f)(), int a, int b);
-void ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(void* self, void (*f)(), int a, int b);
-void foreachEmitterBlend__10efParticleFPvUl();
-void foreachEmitterRestore__10efParticleFPvUl();
-
-extern void* lbl_805A0110;
-extern int lbl_805A0118[2];
-extern int lbl_805A0120[2];
-extern int lbl_805A0128;
-extern int lbl_805A012C;
-extern int lbl_805A0130;
-extern int lbl_805A0134;
-extern float lbl_805A0138;
-
-// TODO: clean up, give variables real names
-void fn_8005CE70(Obj* self) {
-    int state = self->w0c >> 24;
-    if ((state == 2 || state == 4) && IsValid__Q34nw4r2ef10HandleBaseCFv(self->sub) != 0) {
-        char* r31;
-        if (lbl_805A0110 == 0) {
-            create__9efManagerFv();
-        }
-        r31 = (char*)lbl_805A0110 + 0x84;
-        if (!(self->f55 & 1)) {
-            lbl_805A0128 = lbl_805A0118[0];
-            lbl_805A012C = lbl_805A0118[1];
-            lbl_805A0130 = lbl_805A0120[0];
-            lbl_805A0134 = lbl_805A0120[1];
-        } else {
-            lbl_805A0128 = lbl_805A0118[1];
-            lbl_805A012C = lbl_805A0118[0];
-            lbl_805A0130 = lbl_805A0120[1];
-            lbl_805A0134 = lbl_805A0120[0];
-        }
-        int v = self->f54;
-        v &= 0xFFFFFFEF;
-        self->f54 = (u8)v;
-        if ((v >> 5) & 1) {
-            float f31 = self->f5c;
-            void* r30 = GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub);
-            lbl_805A0138 = f31;
-            if (((u8)self->f54 >> 4) & 1) {
-                if (!(self->f55 & 1)) {
-                    lbl_805A0128 = lbl_805A0118[0];
-                    lbl_805A012C = lbl_805A0118[1];
-                    lbl_805A0130 = lbl_805A0120[0];
-                    lbl_805A0134 = lbl_805A0120[1];
-                } else {
-                    lbl_805A0128 = lbl_805A0118[1];
-                    lbl_805A012C = lbl_805A0118[0];
-                    lbl_805A0130 = lbl_805A0120[1];
-                    lbl_805A0134 = lbl_805A0120[0];
-                }
-                self->f54 = self->f54 & 0xFFFFFFEF;
-            }
-            ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, foreachEmitterBlend__10efParticleFPvUl, 0, 0);
-            ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, reinterpret_cast<void (*)()>(&efParticle::foreachParticleManager), 0, 1);
-            ((Object_vptr_1c*)GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub))->slot5(r31);
-        } else {
-            ((Object_vptr_1c*)GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub))->slot5(r31);
-        }
-        void* r30b = GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub);
-        if (((u8)self->f54 >> 4) & 1) {
-            if (!(self->f55 & 1)) {
-                lbl_805A0128 = lbl_805A0118[0];
-                lbl_805A012C = lbl_805A0118[1];
-                lbl_805A0130 = lbl_805A0120[0];
-                lbl_805A0134 = lbl_805A0120[1];
-            } else {
-                lbl_805A0128 = lbl_805A0118[1];
-                lbl_805A012C = lbl_805A0118[0];
-                lbl_805A0130 = lbl_805A0120[1];
-                lbl_805A0134 = lbl_805A0120[0];
-            }
-            self->f54 = self->f54 & 0xFFFFFFEF;
-        }
-        ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30b, foreachEmitterRestore__10efParticleFPvUl, 1, 1);
-        ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30b, reinterpret_cast<void (*)()>(&efParticle::foreachParticleManager), 1, 1);
-    }
-}
-}
-}
-

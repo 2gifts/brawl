@@ -1549,6 +1549,12 @@ static inline void muSealSetEffectHidden(ecMgr* ec, u32 effect, int hidden) {
     }
 }
 
+// MATCH-ONLY (stripped by the linker): the original pools "standN" and "bgseat" before the strings of start_result.
+void muAdvSealSeatNamePoolOrder(const char** names) {
+    names[0] = "standN";
+    names[1] = "bgseat";
+}
+
 void muAdvSealTask::start_result(int state) {
     ecMgr* ec = g_ecMgr;
     m_resultState = static_cast<u8>(state);

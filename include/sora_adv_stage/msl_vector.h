@@ -65,12 +65,13 @@ inline void __msl_error(const char* message) {
     abort();
 }
 
-#ifdef MSL_VECTOR_LENGTH_ERROR_TEXT
-// BYTES: st_adventure2 has the text as local data between its gimmick names, so the unit passes its own string.
-static inline void __vector_length_error() {
-    fprintf(__files + 0xA0, MSL_VECTOR_LENGTH_ERROR_TEXT);
-    abort();
-}
+#if defined(MSL_VECTOR_ROOM_IN_PUSH_BACK)
+// BYTES: static, and through __msl_error, so the text is pooled in the unit and the argument is set up as in the original.
+static inline void __vector_length_error() { __msl_error("vector length error"); }
+#elif defined(MSL_VECTOR_LENGTH_ERROR_TEXT)
+// BYTES: units whose text sits among their own data pass it in; through __msl_error so the argument is set up as in the
+// original.
+static inline void __vector_length_error() { __msl_error(MSL_VECTOR_LENGTH_ERROR_TEXT); }
 #else
 inline void __vector_length_error() { __msl_error("vector length error"); }
 #endif
@@ -145,6 +146,23 @@ struct __vec_split_buffer {
 template <class T, class Allocator>
 class __vec_storage : public __vec_deleter<T, Allocator> {
 protected:
+#ifdef MSL_VECTOR_ROOM_IN_PUSH_BACK
+    // BYTES: room and capacity come from push_back, which the original computes once, before its first check.
+    // 60 percent more room up to a third of the maximum, 50 percent up to two thirds, else the maximum.
+    u32 grownCapacity(u32 needed, u32 capacity, u32 room) const {
+        if (needed > room) {
+            __vector_length_error();
+        }
+        if (capacity < this->max_size() / 3) {
+            return capacity + max<u32>((capacity + 1) * 3 / 5, needed);
+        }
+        if (capacity < this->max_size() / 3 * 2) {
+            return capacity + max<u32>((capacity + 1) / 2, needed);
+        }
+        return this->max_size();
+    }
+
+#else
     // 60 percent more room up to a third of the maximum, 50 percent up to two thirds, else the maximum.
     u32 grownCapacity(u32 needed) const {
         u32 room = this->max_size() - this->capacity_;
@@ -161,17 +179,29 @@ protected:
         return this->max_size();
     }
 
+#endif
+
 public:
     void push_back(const T& value) {
         if (this->size_ < this->capacity()) {
             this->size_ = this->size_ + 1;
             this->data_[this->size_ - 1] = value;
         } else {
+#ifdef MSL_VECTOR_ROOM_IN_PUSH_BACK
+            u32 room = this->max_size() - this->capacity_;
+            u32 capacity = this->capacity_;
+            if (room < 1) {
+#else
             if (this->max_size() - this->capacity_ < 1) {
+#endif
                 __vector_length_error();
             }
             __vec_split_buffer<T> buffer(this->capacity_);
+#ifdef MSL_VECTOR_ROOM_IN_PUSH_BACK
+            buffer.allocate(grownCapacity(this->size_ + 1 - this->capacity_, capacity, room), this->size_);
+#else
             buffer.allocate(grownCapacity(this->size_ + 1 - this->capacity_), this->size_);
+#endif
             buffer.push_back(value);
             T* first = this->data_;
             T* src = first + this->size_;

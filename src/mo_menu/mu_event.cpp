@@ -631,21 +631,38 @@ static inline void popBack(nw4r::g3d::ScnGroup* list) {
     }
 }
 
+// The frame of the mark of a cleared level (level 3: not cleared, frame 0).
+static inline float getLevelMark(int level) {
+    return level == 3 ? 0.0f : static_cast<float>(level + 1);
+}
+
+static inline void setLevelMark(MuObject* thumb, int level) {
+    thumb->setFrameVisible(getLevelMark(level));
+}
+
 void muEventTask::pasteThumb(int pos, int mode) {
-    nw4r::g3d::ScnGroup* list = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
+    nw4r::g3d::ScnGroup* list;
+    int back;
+    char text[4];
+    const muEventRecord* record;
+    int level;
+    MuObject* thumb;
+    int row;
+    int object;
+    int msg;
     char name[0x10];
     char full[0xC];
-    char text[4];
+    list = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
+    object = 3;
+    msg = 4;
     while (list->sceneItemsCount != 0) {
         popBack(list);
     }
+    record = &m_records[mode][pos];
     int index = pos;
-    const muEventRecord* record = &m_records[mode][pos];
-    int object = 3;
-    int msg = 4;
-    int row = 5;
+    row = 5;
     while (row < 0xB && index < m_lists[mode].m_count) {
-        MuObject* thumb = m_objects[object];
+        thumb = m_objects[object++];
         sprintf(name, "pos%02d", row);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, thumb->m_sceneModel, name);
         float frame = static_cast<float>(index);
@@ -655,24 +672,21 @@ void muEventTask::pasteThumb(int pos, int mode) {
         thumb->setFrameTex(frame);
         sprintf(text, "%d", index + 1);
         halfToFull__7MessageFPcPCc(full, text);
-        m_msg->printf(msg, full);
-        int level = getClearedLevel(record);
-        thumb->setFrameVisible(level == 3 ? 0.0f : static_cast<float>(level + 1));
-        object++;
-        msg++;
-        row++;
+        m_msg->printf(msg++, full);
+        setLevelMark(thumb, getClearedLevel(record));
         record++;
+        row++;
         index++;
     }
     if (row < 0xB) {
         sprintf(name, "pos%02d", row);
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, m_objects[0x1E]->m_sceneModel, name);
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, m_objects[0xE]->m_sceneModel, name);
     }
-    int back = pos - 1;
+    back = pos - 1;
     record = &m_records[mode][back];
     row = 4;
     while (row >= 0 && back >= 0) {
-        MuObject* thumb = m_objects[object];
+        thumb = m_objects[object++];
         sprintf(name, "pos%02d", row);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, thumb->m_sceneModel, name);
         float frame = static_cast<float>(back);
@@ -682,18 +696,15 @@ void muEventTask::pasteThumb(int pos, int mode) {
         thumb->setFrameTex(frame);
         sprintf(text, "%d", back + 1);
         halfToFull__7MessageFPcPCc(full, text);
-        m_msg->printf(msg, full);
-        int level = getClearedLevel(record);
-        thumb->setFrameVisible(level == 3 ? 0.0f : static_cast<float>(level + 1));
-        object++;
-        msg++;
+        m_msg->printf(msg++, full);
+        setLevelMark(thumb, getClearedLevel(record));
         row--;
         record--;
         back--;
     }
     if (row >= 0) {
         sprintf(name, "pos%02d", row);
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, m_objects[0x1F]->m_sceneModel, name);
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, m_objects[0xF]->m_sceneModel, name);
     }
 }
 

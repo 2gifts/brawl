@@ -1,4 +1,3 @@
-#define MT_VEC2F_MEMBER_COPY // MATCH-ONLY: see mt_vector.h.
 #include <memory.h>
 #include <mt/mt_vector.h>
 #include <mu/mu_object.h>
@@ -142,7 +141,8 @@ void muSelCharCoin::main() {
 // Moves the coin to the hand, 8 units a frame at most; it is free again when it gets there.
 void muSelCharCoin::jumpMove() {
     Vec2f handPos = m_hand->getPos();
-    Vec2f dir = handPos - getPos();
+    Vec2f dir;
+    dir = handPos - getPos();
     float len = dir.length();
     bool arrived;
     if (len > 8.0f) {
@@ -151,7 +151,10 @@ void muSelCharCoin::jumpMove() {
     } else {
         arrived = true;
     }
-    setPos(getPos() + dir);
+    Vec2f pos;
+    pos = getPos();
+    pos += dir;
+    setPos(pos);
     if (arrived) {
         m_mode = Mode_Free;
     }

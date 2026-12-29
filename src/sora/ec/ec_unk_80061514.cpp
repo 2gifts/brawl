@@ -837,94 +837,144 @@ AnmObjShpRes* Construct__Q34nw4r3g3d12AnmObjShpResFP12MEMAllocatorPiQ34nw4r3g3d9
 extern float lbl_805A1958;
 }
 
-// TODO: clean up, give variables real names
-inline void chrInner(u32 index, ResMdl model, gfModelAnimation* a) {
-    int size;
-    ResAnmChr anim(GetResAnmChr__Q34nw4r3g3d7ResFileCFUl(&a->m_resFile, index));
-    MEMAllocator* alloc = gfHeapManager::getMEMAllocator((Heaps::HeapType)3);
-    if (anim.IsValid()) {
-        AnmObjChrRes* obj = AnmObjChrRes::Construct(alloc, &size, anim, model, false);
-        if (obj) {
+// Sets the animation object of one kind to the entry of the animation file and binds it to the model.
+static inline void ecSet_chr_in(u32 chr, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    int objSize;
+    nw4r::g3d::ResAnmChr res = a->m_resFile.GetResAnmChr(chr);
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+    if (res.IsValid()) {
+        nw4r::g3d::AnmObjChrRes* obj = nw4r::g3d::AnmObjChrRes::Construct(allocator, &objSize, res, model, false);
+        if (obj != NULL) {
             obj->Bind(model);
-            if (a->m_anmObjChrRes)
+            if (a->m_anmObjChrRes != NULL) {
                 a->m_anmObjChrRes->Destroy();
+            }
             a->m_anmObjChrRes = obj;
         }
     }
 }
 
-inline void chr(u32 index, ResMdl model, gfModelAnimation* a) {
-    if (index < a->m_resFile.GetResAnmChrNumEntries())
-        chrInner(index, model, a);
+static inline void ecSet_chr(u32 chr, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    if (chr < a->m_resFile.GetResAnmChrNumEntries()) {
+        ecSet_chr_in(chr, a, model, heap);
+    }
 }
 
-// TODO: clean up, give variables real names
-inline void visInner(ResMdl model, u32 index, gfModelAnimation* a) {
-    int size;
-    AnmObjVisRes* obj;
-    void* anim = GetResAnmVis__Q34nw4r3g3d7ResFileCFUl(&a->m_resFile, index);
-    MEMAllocator* alloc = gfHeapManager::getMEMAllocator((Heaps::HeapType)3);
-    if (anim) {
-        obj = AnmObjVisRes::Construct(alloc, &size, ResAnmVis(anim), model);
-        if (obj) {
+static inline void ecSet_vis_in(u32 vis, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    int objSize;
+    nw4r::g3d::ResAnmVis res = a->m_resFile.GetResAnmVis(vis);
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+    if (res.IsValid()) {
+        nw4r::g3d::AnmObjVisRes* obj = nw4r::g3d::AnmObjVisRes::Construct(allocator, &objSize, res, model);
+        if (obj != NULL) {
             obj->Bind(model);
-            if (a->m_anmObjVisRes)
+            if (a->m_anmObjVisRes != NULL) {
                 a->m_anmObjVisRes->Destroy();
+            }
             a->m_anmObjVisRes = obj;
         }
     }
 }
 
-inline void vis(gfModelAnimation* a, void* model, u32 index) {
-    if (index < a->m_resFile.GetResAnmVisNumEntries())
-        visInner(ResMdl(model), index, a);
+static inline void ecSet_vis(u32 vis, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    if (vis < a->m_resFile.GetResAnmVisNumEntries()) {
+        ecSet_vis_in(vis, a, model, heap);
+    }
 }
 
-#define HELPER(name, count, resource, resType, objType, member) \
-inline void name##Inner(u32 index, ResMdl model, gfModelAnimation* a) { \
-    int size; \
-    resType anim(resource(&a->m_resFile, index)); \
-    if (anim.IsValid()) { \
-        MEMAllocator* alloc = gfHeapManager::getMEMAllocator((Heaps::HeapType)3); \
-        objType* obj = objType::Construct(alloc, &size, anim, model, false); \
-        if (obj) { \
-            obj->Bind(model); \
-            if (a->member) a->member->Destroy(); \
-            a->member = obj; \
-        } \
-    } \
-} \
-inline void name(u32 index, void* model, gfModelAnimation* a) { \
-    if (index < a->m_resFile.count()) \
-        name##Inner(index, ResMdl(model), a); \
-}
-
-HELPER(pat, GetResAnmTexPatNumEntries, GetResAnmTexPat__Q34nw4r3g3d7ResFileCFUl, ResAnmTexPat,
-       AnmObjTexPatRes, m_anmObjTexPatRes)
-// TODO: clean up, give variables real names
-HELPER(srt, GetResAnmTexSrtNumEntries, GetResAnmTexSrt__Q34nw4r3g3d7ResFileCFUl, ResAnmTexSrt,
-       AnmObjTexSrtRes, m_anmObjTexSrtRes)
-HELPER(clr, GetResAnmClrNumEntries, GetResAnmClr__Q34nw4r3g3d7ResFileCFUl, ResAnmClr,
-       AnmObjMatClrRes, m_anmObjMatClrRes)
-
-inline void shpInner(u32& index, ResMdl model, gfModelAnimation* a) {
-    int size;
-    index = (u32)GetResAnmShp__Q34nw4r3g3d7ResFileCFUl(&a->m_resFile, index);
-    if (index) {
-        MEMAllocator* alloc = gfHeapManager::getMEMAllocator((Heaps::HeapType)3);
-        AnmObjShpRes* obj = Construct__Q34nw4r3g3d12AnmObjShpResFP12MEMAllocatorPiQ34nw4r3g3d9ResAnmShpQ34nw4r3g3d6ResMdlb(alloc, &size, ResAnmShp((void*)index), model, false);
-        if (obj) {
+static inline void ecSet_texPat_in(u32 texPat, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    int objSize;
+    nw4r::g3d::ResAnmTexPat res = a->m_resFile.GetResAnmTexPat(texPat);
+    if (res.IsValid()) {
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+        nw4r::g3d::AnmObjTexPatRes* obj =
+            nw4r::g3d::AnmObjTexPatRes::Construct(allocator, &objSize, res, model, false);
+        if (obj != NULL) {
             obj->Bind(model);
-            if (a->m_anmObjShpRes)
-                obj->Destroy();
+            if (a->m_anmObjTexPatRes != NULL) {
+                a->m_anmObjTexPatRes->Destroy();
+            }
+            a->m_anmObjTexPatRes = obj;
+        }
+    }
+}
+
+static inline void ecSet_texPat(u32 texPat, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    if (texPat < a->m_resFile.GetResAnmTexPatNumEntries()) {
+        ecSet_texPat_in(texPat, a, model, heap);
+    }
+}
+
+static inline void ecSet_texSrt_in(u32 texSrt, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    int objSize;
+    nw4r::g3d::ResAnmTexSrt res = a->m_resFile.GetResAnmTexSrt(texSrt);
+    if (res.IsValid()) {
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+        nw4r::g3d::AnmObjTexSrtRes* obj =
+            nw4r::g3d::AnmObjTexSrtRes::Construct(allocator, &objSize, res, model, false);
+        if (obj != NULL) {
+            obj->Bind(model);
+            if (a->m_anmObjTexSrtRes != NULL) {
+                a->m_anmObjTexSrtRes->Destroy();
+            }
+            a->m_anmObjTexSrtRes = obj;
+        }
+    }
+}
+
+static inline void ecSet_texSrt(u32 texSrt, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    if (texSrt < a->m_resFile.GetResAnmTexSrtNumEntries()) {
+        ecSet_texSrt_in(texSrt, a, model, heap);
+    }
+}
+
+static inline void ecSet_clr_in(u32 clr, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    int objSize;
+    nw4r::g3d::ResAnmClr res = a->m_resFile.GetResAnmClr(clr);
+    if (res.IsValid()) {
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+        nw4r::g3d::AnmObjMatClrRes* obj =
+            nw4r::g3d::AnmObjMatClrRes::Construct(allocator, &objSize, res, model, false);
+        if (obj != NULL) {
+            obj->Bind(model);
+            if (a->m_anmObjMatClrRes != NULL) {
+                a->m_anmObjMatClrRes->Destroy();
+            }
+            a->m_anmObjMatClrRes = obj;
+        }
+    }
+}
+
+static inline void ecSet_clr(u32 clr, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    if (clr < a->m_resFile.GetResAnmClrNumEntries()) {
+        ecSet_clr_in(clr, a, model, heap);
+    }
+}
+
+static inline void ecSet_shp_in(u32& shp, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    // MATCH-ONLY: set_mdl_anm_idx keeps the resource in the register of the index
+    shp = (u32)GetResAnmShp__Q34nw4r3g3d7ResFileCFUl(&a->m_resFile, shp);
+    nw4r::g3d::ResAnmShp res((void*)shp);
+    if (res.IsValid()) {
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+        int objSize;
+        nw4r::g3d::AnmObjShpRes* obj =
+            Construct__Q34nw4r3g3d12AnmObjShpResFP12MEMAllocatorPiQ34nw4r3g3d9ResAnmShpQ34nw4r3g3d6ResMdlb(
+                allocator, &objSize, res, model, false);
+        if (obj != NULL) {
+            obj->Bind(model);
+            if (a->m_anmObjShpRes != NULL) {
+                obj->Destroy(); // HYPOTHESIS: the original frees the new object here, not the old one
+            }
             a->m_anmObjShpRes = obj;
         }
     }
 }
 
-inline void shp(u32& index, void* model, gfModelAnimation* a) {
-    if (index < a->m_resFile.GetResAnmShpNumEntries())
-        shpInner(index, ResMdl(model), a);
+static inline void ecSet_shp(u32& shp, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    if (shp < a->m_resFile.GetResAnmShpNumEntries()) {
+        ecSet_shp_in(shp, a, model, heap);
+    }
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
@@ -940,7 +990,7 @@ void ecEffectWork::set_mdl_anm_idx(u32 index, int flags) {
             u32 count = unk48->m_resFile.GetResAnmChrNumEntries();
             if ((count << __cntlzw(count ^ index)) >> 31) {
                 unk48->unbindNodeAnim(unk44);
-                chr(index, *(ResMdl*)((char*)unk44 + 0xe8), unk48);
+                ecSet_chr(index, unk48, *(ResMdl*)((char*)unk44 + 0xe8), (HeapType)3);
                 unk48->bindNodeAnim(unk44);
                 unk48->m_anmObjChrRes->SetFrame(lbl_805A1958);
             }
@@ -951,7 +1001,7 @@ void ecEffectWork::set_mdl_anm_idx(u32 index, int flags) {
             if ((count << __cntlzw(count ^ index)) >> 31) {
                 unk48->unbindVisibleAnim(unk44);
                 visModel = *(void**)((char*)unk44 + 0xe8);
-                vis(unk48, visModel, index);
+                ecSet_vis(index, unk48, ResMdl(visModel), (HeapType)3);
                 unk48->bindVisibleAnim(unk44);
                 unk48->m_anmObjVisRes->SetFrame(lbl_805A1958);
             }
@@ -962,7 +1012,7 @@ void ecEffectWork::set_mdl_anm_idx(u32 index, int flags) {
             if ((count << __cntlzw(count ^ index)) >> 31) {
                 unk48->unbindTexAnim(unk44);
                 visModel = *(void**)((char*)unk44 + 0xe8);
-                pat(index, visModel, unk48);
+                ecSet_texPat(index, unk48, ResMdl(visModel), (HeapType)3);
                 unk48->bindTexAnim(unk44);
                 unk48->m_anmObjTexPatRes->SetFrame(lbl_805A1958);
             }
@@ -973,7 +1023,7 @@ void ecEffectWork::set_mdl_anm_idx(u32 index, int flags) {
             if ((count << __cntlzw(count ^ index)) >> 31) {
                 unk48->unbindTexSrtAnim(unk44);
                 visModel = *(void**)((char*)unk44 + 0xe8);
-                srt(index, visModel, unk48);
+                ecSet_texSrt(index, unk48, ResMdl(visModel), (HeapType)3);
                 unk48->bindTexSrtAnim(unk44);
                 unk48->m_anmObjTexSrtRes->SetFrame(lbl_805A1958);
             }
@@ -984,7 +1034,7 @@ void ecEffectWork::set_mdl_anm_idx(u32 index, int flags) {
             if ((count << __cntlzw(count ^ index)) >> 31) {
                 unk48->unbindMatColAnim(unk44);
                 visModel = *(void**)((char*)unk44 + 0xe8);
-                clr(index, visModel, unk48);
+                ecSet_clr(index, unk48, ResMdl(visModel), (HeapType)3);
                 unk48->bindMatColAnim(unk44);
                 unk48->m_anmObjMatClrRes->SetFrame(lbl_805A1958);
             }
@@ -995,7 +1045,7 @@ void ecEffectWork::set_mdl_anm_idx(u32 index, int flags) {
             if ((count << __cntlzw(count ^ index)) >> 31) {
                 unk48->unbindShapeAnim(unk44);
                 visModel = *(void**)((char*)unk44 + 0xe8);
-                shp(index, visModel, unk48);
+                ecSet_shp(index, unk48, ResMdl(visModel), (HeapType)3);
                 unk48->bindShapeAnim(unk44);
                 unk48->m_anmObjShpRes->SetFrame(lbl_805A1958);
             }
@@ -1788,124 +1838,23 @@ extern "C" void fn_80064920(nw4r::g3d::ScnMdl** mdl, gfModelAnimation** anim, ec
         return;
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmChrNumEntries(), chr)) {
-        nw4r::g3d::ResMdl model = file->GetResMdl(0);
-        a = *anim;
-        if (chr < a->m_resFile.GetResAnmChrNumEntries()) {
-            int objSize;
-            nw4r::g3d::ResAnmChr res = a->m_resFile.GetResAnmChr(chr);
-            MEMAllocator* allocator = gfHeapManager::getMEMAllocator((HeapType)heap);
-            if (res.IsValid()) {
-                nw4r::g3d::AnmObjChrRes* obj = nw4r::g3d::AnmObjChrRes::Construct(allocator, &objSize, res, model, false);
-                if (obj != NULL) {
-                    obj->Bind(model);
-                    if (a->m_anmObjChrRes != NULL) {
-                        a->m_anmObjChrRes->Destroy();
-                    }
-                    a->m_anmObjChrRes = obj;
-                }
-            }
-        }
+        jj_80063538::ecSet_chr(chr, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmVisNumEntries(), vis)) {
-        nw4r::g3d::ResMdl model = file->GetResMdl(0);
-        a = *anim;
-        if (vis < a->m_resFile.GetResAnmVisNumEntries()) {
-            int objSize;
-            nw4r::g3d::ResAnmVis res = a->m_resFile.GetResAnmVis(vis);
-            MEMAllocator* allocator = gfHeapManager::getMEMAllocator((HeapType)heap);
-            if (res.IsValid()) {
-                nw4r::g3d::AnmObjVisRes* obj = nw4r::g3d::AnmObjVisRes::Construct(allocator, &objSize, res, model);
-                if (obj != NULL) {
-                    obj->Bind(model);
-                    if (a->m_anmObjVisRes != NULL) {
-                        a->m_anmObjVisRes->Destroy();
-                    }
-                    a->m_anmObjVisRes = obj;
-                }
-            }
-        }
+        jj_80063538::ecSet_vis(vis, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmTexPatNumEntries(), texPat)) {
-        nw4r::g3d::ResMdl model = file->GetResMdl(0);
-        a = *anim;
-        if (texPat < a->m_resFile.GetResAnmTexPatNumEntries()) {
-            int objSize;
-            nw4r::g3d::ResAnmTexPat res = a->m_resFile.GetResAnmTexPat(texPat);
-            if (res.IsValid()) {
-                MEMAllocator* allocator = gfHeapManager::getMEMAllocator((HeapType)heap);
-                nw4r::g3d::AnmObjTexPatRes* obj =
-                    nw4r::g3d::AnmObjTexPatRes::Construct(allocator, &objSize, res, model, false);
-                if (obj != NULL) {
-                    obj->Bind(model);
-                    if (a->m_anmObjTexPatRes != NULL) {
-                        a->m_anmObjTexPatRes->Destroy();
-                    }
-                    a->m_anmObjTexPatRes = obj;
-                }
-            }
-        }
+        jj_80063538::ecSet_texPat(texPat, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmTexSrtNumEntries(), texSrt)) {
-        nw4r::g3d::ResMdl model = file->GetResMdl(0);
-        a = *anim;
-        if (texSrt < a->m_resFile.GetResAnmTexSrtNumEntries()) {
-            int objSize;
-            nw4r::g3d::ResAnmTexSrt res = a->m_resFile.GetResAnmTexSrt(texSrt);
-            if (res.IsValid()) {
-                MEMAllocator* allocator = gfHeapManager::getMEMAllocator((HeapType)heap);
-                nw4r::g3d::AnmObjTexSrtRes* obj =
-                    nw4r::g3d::AnmObjTexSrtRes::Construct(allocator, &objSize, res, model, false);
-                if (obj != NULL) {
-                    obj->Bind(model);
-                    if (a->m_anmObjTexSrtRes != NULL) {
-                        a->m_anmObjTexSrtRes->Destroy();
-                    }
-                    a->m_anmObjTexSrtRes = obj;
-                }
-            }
-        }
+        jj_80063538::ecSet_texSrt(texSrt, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmClrNumEntries(), clr)) {
-        nw4r::g3d::ResMdl model = file->GetResMdl(0);
-        a = *anim;
-        if (clr < a->m_resFile.GetResAnmClrNumEntries()) {
-            int objSize;
-            nw4r::g3d::ResAnmClr res = a->m_resFile.GetResAnmClr(clr);
-            if (res.IsValid()) {
-                MEMAllocator* allocator = gfHeapManager::getMEMAllocator((HeapType)heap);
-                nw4r::g3d::AnmObjMatClrRes* obj =
-                    nw4r::g3d::AnmObjMatClrRes::Construct(allocator, &objSize, res, model, false);
-                if (obj != NULL) {
-                    obj->Bind(model);
-                    if (a->m_anmObjMatClrRes != NULL) {
-                        a->m_anmObjMatClrRes->Destroy();
-                    }
-                    a->m_anmObjMatClrRes = obj;
-                }
-            }
-        }
+        jj_80063538::ecSet_clr(clr, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmShpNumEntries(), shp)) {
-        nw4r::g3d::ResMdl model = file->GetResMdl(0);
-        a = *anim;
-        if (shp < a->m_resFile.GetResAnmShpNumEntries()) {
-            nw4r::g3d::ResAnmShp res(GetResAnmShp__Q34nw4r3g3d7ResFileCFUl(&a->m_resFile, shp));
-            if (res.IsValid()) {
-                MEMAllocator* allocator = gfHeapManager::getMEMAllocator((HeapType)heap);
-                int objSize;
-                nw4r::g3d::AnmObjShpRes* obj =
-                    jj_80063538::Construct__Q34nw4r3g3d12AnmObjShpResFP12MEMAllocatorPiQ34nw4r3g3d9ResAnmShpQ34nw4r3g3d6ResMdlb(
-                        allocator, &objSize, res, model,
-                        false);
-                if (obj != NULL) {
-                    obj->Bind(model);
-                    if (a->m_anmObjShpRes != NULL) {
-                        obj->Destroy(); // HYPOTHESIS: the original frees the new object here, not the old one
-                    }
-                    a->m_anmObjShpRes = obj;
-                }
-            }
-        }
+        u32 shpIndex = shp; // the helper overwrites the index it is given
+        jj_80063538::ecSet_shp(shpIndex, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     (*anim)->_spacer[0] = 0;
     gfModelAnimation::bind(*mdl, *anim);

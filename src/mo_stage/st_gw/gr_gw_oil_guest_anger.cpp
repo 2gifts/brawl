@@ -20,41 +20,6 @@
 #include <st_gw/gr_gw_item.h>
 #include <st_gw/gr_gw_oil_guest.h>
 
-// MATCH-ONLY: a word based view of the bit fields of soCollisionAttackData (from +0x30). The shared header declares its
-// single-bit flags as bool, which the compiler accesses one byte at a time; the original sets them with one
-// read-modify-write per word.
-struct grGWAttackBits {
-    u32 m_nodeIndex : 9;
-    u32 m_targetCategory : 10;
-    u32 m_targetSituation : 3;
-    u32 m_targetLr : 1;
-    u32 m_targetPart : 4;
-    u32 m_attribute : 5;
-    u32 m_soundLevel : 2;
-    u32 m_soundAttribute : 5;
-    u32 m_setOffKind : 2;
-    u32 m_noScale : 1;
-    u32 m_isShieldable : 1;
-    u32 m_isReflectable : 1;
-    u32 m_isAbsorbable : 1;
-    u32 m_subShield : 9;
-    u32 _34 : 10;
-    u32 m_serialHitFrame : 16;
-    u32 m_isDirect : 1;
-    u32 m_isInvalidInvincible : 1;
-    u32 m_isInvalidXlu : 1;
-    u32 m_lrCheck : 3;
-    u32 m_isCatch : 1;
-    u32 m_noTeam : 1;
-    u32 m_noHitStop : 1;
-    u32 m_noEffect : 1;
-    u32 m_noTransaction : 1;
-    u32 m_region : 5;
-    u32 m_shapeType : 1;
-    u32 m_isDeath100 : 1;
-    u32 _3C : 30;
-};
-
 // ----- the angry guest -----
 
 grGWOilGuestAnger::~grGWOilGuestAnger() {
@@ -545,44 +510,40 @@ void grGWOilGuestAngerW::updateCallBack(float deltaFrame) {
 // The angry woman hurts with a pan: 13 percent, from 38 units over the guest, 10 wide, knocking fighters away.
 void grGWOilGuestAngerW::setAttack() {
     if (m_attackOn != 1) {
-        soCollisionAttackData attack;
-        grGWAttackBits* bits = reinterpret_cast<grGWAttackBits*>(reinterpret_cast<u8*>(&attack) + 0x30);
-        bits->m_attribute = soCollisionAttackData::Attribute_Normal;
+        soCollisionAttackData attack(1.0f);
         attack.m_vector = 70;
         attack.m_power = 13;
         attack.m_reactionEffect = 70;
+        attack.m_nodeIndex = 0;
+        attack.m_attribute = soCollisionAttackData::Attribute_Normal;
+        attack.m_setOffKind = 0;
+        attack.m_noScale = 0;
+        attack.m_soundLevel = soCollisionAttackData::Sound_Level_Large;
         attack.m_reactionFix = 0;
+        attack.m_targetSituation = 7;
         attack.m_reactionAdd = 60;
         attack.m_size = 10.0f;
+        attack.m_targetCategory = 0x3FF;
         attack.m_offsetPos.m_x = 0.0f;
+        attack.m_targetLr = 0;
+        attack.m_soundAttribute = soCollisionAttackData::Sound_Attribute_Punch;
         attack.m_offsetPos.m_y = 38.0f;
-        bits->m_nodeIndex = 0;
-        bits->m_targetSituation = 7;
-        bits->m_region = soCollisionAttackData::Region_None;
-        bits->m_targetCategory = 0x3FF;
         attack.m_offsetPos.m_z = 0.0f;
-        bits->m_isDirect = 0;
-        bits->m_noScale = 0;
-        bits->m_isShieldable = 1;
-        bits->m_isReflectable = 0;
-        bits->m_nodeIndex = 0;
-        bits->m_serialHitFrame = 60;
-        bits->m_isInvalidInvincible = 0;
-        bits->m_noEffect = 0;
-        bits->m_noHitStop = 0;
-        bits->m_lrCheck = soCollisionAttackData::Lr_Check_Pos;
-        bits->m_isAbsorbable = 0;
-        bits->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
-        bits->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Punch;
-        bits->m_targetLr = 0;
-        bits->m_targetPart = 0xF;
-        bits->m_noTeam = 0;
-        bits->m_isCatch = 0;
-        bits->m_isInvalidXlu = 0;
-        bits->m_shapeType = soCollision::Shape_Capsule;
-        bits->m_noTransaction = 0;
-        bits->m_setOffKind = 0;
-        bits->m_subShield = 0;
+        attack.m_targetPart = 0xF;
+        attack.m_isShieldable = 1;
+        attack.m_isAbsorbable = 0;
+        attack.m_isReflectable = 0;
+        attack.m_isDirect = 0;
+        attack.m_serialHitFrame = 60;
+        attack.m_lrCheck = soCollisionAttackData::Lr_Check_Pos;
+        attack.m_noTransaction = 0;
+        attack.m_noEffect = 0;
+        attack.m_noHitStop = 0;
+        attack.m_noTeam = 0;
+        attack.m_isCatch = 0;
+        attack.m_isInvalidXlu = 0;
+        attack.m_isInvalidInvincible = 0;
+        attack.m_shapeType = soCollision::Shape_Capsule;
         m_yakumono->setAttack(0, 0, &attack);
         m_attackOn = 1;
     }

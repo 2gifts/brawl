@@ -305,19 +305,20 @@ void hkCollisionDispatcher::internalRegisterCollisionAgent(u8* table, int value,
             }
         }
     }
+    int level = depth;
     int startB = typeB;
     int startA = typeA;
     int endA = typeA + 1;
     int endB = typeB + 1;
     if (typeA == -1) {
         endA = 32;
-        depth++;
+        level++;
         startA = 1;
     }
     if (typeB == -1) {
         startB = 1;
         endB = 32;
-        depth++;
+        level++;
     }
     u8 (*rows)[32] = (u8 (*)[32])table;
     hkCollisionDispatcherDebugEntry (*dbg)[32] = (hkCollisionDispatcherDebugEntry (*)[32])buffer;
@@ -326,14 +327,14 @@ void hkCollisionDispatcher::internalRegisterCollisionAgent(u8* table, int value,
             rows[a][b] = value;
             hkCollisionDispatcherDebugEntry& entry = dbg[a][b];
             if (buffer != 0) {
-                if (m_enableChecks && depth > entry.m_depth) {
+                if (m_enableChecks && level > entry.m_depth) {
                     const char* oldA = hkGetShapeTypeName(entry.m_typeA);
                     const char* oldB = hkGetShapeTypeName(entry.m_typeB);
                     const char* newA = hkGetShapeTypeName(typeA);
                     char text[1024];
                     hkString::snprintf(text, 1000, lbl_80410050, newA, hkGetShapeTypeName(typeB), oldA, oldB);
                 }
-                entry.m_depth = depth;
+                entry.m_depth = level;
                 entry.m_typeA = typeA2;
                 entry.m_typeB = typeB2;
             }

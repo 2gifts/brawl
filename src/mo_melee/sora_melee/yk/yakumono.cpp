@@ -9,21 +9,9 @@
 #include <so/damage/so_damage_attacker_info.h>
 #include <so/situation/so_situation_module_impl.h>
 #include <so/team/so_team_module_impl.h>
-#include <so/so_heap_module.h>
+#include <yk/yk_heap_module_impl.h>
 
 #ifndef YK_YAKUMONO_THUNKS
-// MATCH-ONLY: the inline virtuals are defined in reverse of their target order (MWCC emits deferred inlines backwards).
-class ykHeapModuleImpl : public soHeapModule {
-public:
-    ykHeapModuleImpl() : soHeapModule(true) { }
-    virtual ~ykHeapModuleImpl() { }
-    virtual HeapType getInstanceHeap() const { return Heaps::StageInstance; }
-    virtual HeapType getNWModelInstanceHeap() const { return Heaps::StageInstance; }
-    virtual HeapType getNWMotionInstanceHeap() const { return Heaps::StageInstance; }
-    virtual u32 getSlotNo() const { return 0; }
-};
-static ykHeapModuleImpl s_heapModule;
-
 // The null instances of the modules a Yakumono does not have (so_null.cpp; named after the constructor slot they fill).
 extern char g_soMotionModuleNull[]; // motion
 extern char g_soGroundModuleNull[]; // ground
@@ -120,7 +108,7 @@ Yakumono::Yakumono(ykInitInfo* info, const char* name, soCollisionAttackModule* 
         g_soAbnormalModuleNull,
         (soSlowModule*)g_soSlowModuleNull,
         g_soReflectModuleNull,
-        &s_heapModule,
+        &lbl_27_bss_5BD0,
         (soParamCustomizeModule*)g_soParamCustomizeModuleNull,
         &m_glowModule),
     m_data(static_cast<ykData*>(info->m_work)),
@@ -373,6 +361,12 @@ void Yakumono::setSituationKind(int situationKind) {
         }
     }
 }
+
+u32 ykHeapModuleImpl::getSlotNo() const { return 0; }
+HeapType ykHeapModuleImpl::getNWMotionInstanceHeap() const { return Heaps::StageInstance; }
+HeapType ykHeapModuleImpl::getNWModelInstanceHeap() const { return Heaps::StageInstance; }
+HeapType ykHeapModuleImpl::getInstanceHeap() const { return Heaps::StageInstance; }
+ykHeapModuleImpl::~ykHeapModuleImpl() { }
 
 void Yakumono::initHitPosXWork(int unk1, int unk2) { }
 

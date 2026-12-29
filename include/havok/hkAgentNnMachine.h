@@ -104,7 +104,7 @@ void hkAgentNnMachine_DestroyAgent(hkAgentNnTrack& track, hkAgentNnEntry* entry,
 // The agent entry of the pair, or null (map name; called by hkConstrainedSystemFilter::constraintAddedCallback).
 hkAgentNnEntry* hkAgentNnMachine_FindAgent(const hkLinkedCollidable* collA, const hkLinkedCollidable* collB);
 // Clears the entry's time-of-impact information.
-void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, const hkProcessCollisionInput& input);
+void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, hkProcessCollisionInput& input);
 // Lets the entry's agent refilter its shape collection children (hkWorld's collision filter updates).
 // HYPOTHESIS: the name.
 void hkAgentNnMachine_UpdateShapeCollectionFilter(hkAgentNnEntry* entry, const hkCollisionInput& input);

@@ -191,44 +191,58 @@ void Ground::bindData(gfArchive* data) {
     }
 }
 
-void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::LayerType lt) {
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_heapType);
-    m_resFile = resFile;
+// HYPOTHESIS: name. The animation kinds the file has, as ScnMdl buffer option bits.
+static inline u32 getAnmFlags(nw4r::g3d::ResFile& f) {
     u32 anmFlags = 0;
-    if (resFile.HasResAnmChr()) {
+    if (f.HasResAnmChr()) {
         anmFlags |= 0x40;
     }
-    if (resFile.HasResAnmTexPat()) {
+    if (f.HasResAnmTexPat()) {
         anmFlags |= 0x3;
     }
-    if (resFile.HasResAnmTexSrt()) {
+    if (f.HasResAnmTexSrt()) {
         anmFlags |= 0x204;
     }
-    if (resFile.HasResAnmShp()) {
+    if (f.HasResAnmShp()) {
         anmFlags |= 0x7000;
     }
+    return anmFlags;
+}
+
+static inline const char* getMdlName(const nw4r::g3d::ResMdlData* mdl) {
+    return mdl->m_toName != 0 ? reinterpret_cast<const char*>(mdl) + mdl->m_toName : NULL;
+}
+
+void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::LayerType lt) {
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_heapType);
+    nw4r::g3d::ScnMdl* scnMdl;
+    u32 i;
+    u32 numModels;
+    u32 size;
+    // MATCH-ONLY: the original receives the archive data pointer itself as the argument (see GroundLoadShim).
+    reinterpret_cast<void*&>(m_resFile) = &resFile;
+    nw4r::g3d::ResFile file = m_resFile;
+    u32 anmFlags = getAnmFlags(file);
     flags = (flags | anmFlags) | 0x108;
     if (m_isSetup == true) {
         flags |= 0x30;
     }
-    m_modelAnimNum = m_resFile.GetResMdlNumEntries();
-    m_sceneModels = new (m_heapType) nw4r::g3d::ScnMdl*[m_modelAnimNum];
+    u32 num = m_resFile.GetResMdlNumEntries();
+    m_modelAnimNum = num;
+    m_sceneModels = new (m_heapType) nw4r::g3d::ScnMdl*[num];
     m_isCopyVisibility = true;
-    m_modelAnims = new (m_heapType) gfModelAnimation*[m_modelAnimNum];
-    u32 numModels = m_modelAnimNum;
-    for (u32 i = 0; i < numModels; i++) {
+    m_modelAnims = new (m_heapType) gfModelAnimation*[num];
+    numModels = m_modelAnimNum;
+    for (i = 0; i != numModels; i++) {
         nw4r::g3d::ResMdl resMdl = m_resFile.GetResMdl(i);
-        u32 size;
-        nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, flags, 1, nw4r::g3d::ScnMdl::NewScnMdl);
+        scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, flags, 1, nw4r::g3d::ScnMdl::NewScnMdl);
         gfModelAnimation* modelAnim;
         if (m_isUseMdlNameForStartAnim == true) {
             nw4r::g3d::ResMdl namedMdl = m_resFile.GetResMdl(i);
-            const char* mdlName = namedMdl.ptr()->m_toName != 0 ? reinterpret_cast<const char*>(namedMdl.ptr()) + namedMdl.ptr()->m_toName : NULL;
-            nw4r::g3d::ResMdl animMdl = m_resFile.GetResMdl(i);
-            modelAnim = new (m_heapType) gfModelAnimation(&m_resFile, &animMdl, true, mdlName, m_heapType);
+            const char* mdlName = getMdlName(namedMdl.ptr());
+            modelAnim = new (m_heapType) gfModelAnimation(&nw4r::g3d::ResFile(m_resFile), &nw4r::g3d::ResMdl(m_resFile.GetResMdl(i)), true, mdlName, m_heapType);
         } else {
-            nw4r::g3d::ResMdl animMdl = m_resFile.GetResMdl(i);
-            modelAnim = new (m_heapType) gfModelAnimation(&m_resFile, &animMdl, true, static_cast<u32>(0), m_heapType);
+            modelAnim = new (m_heapType) gfModelAnimation(&nw4r::g3d::ResFile(m_resFile), &nw4r::g3d::ResMdl(m_resFile.GetResMdl(i)), true, static_cast<u32>(0), m_heapType);
         }
         modelAnim->_spacer[0] = 0; // the byte after the resource: the animation does not own the file (as in st_village/gr_village.h)
         gfModelAnimation::bind(scnMdl, modelAnim);
@@ -240,10 +254,6 @@ void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::
 }
 
 // Adds a scene model to the layer, or when none is given, to the layer its model name prefix selects.
-static inline const char* getMdlName(const nw4r::g3d::ResMdlData* mdl) {
-    return mdl->m_toName != 0 ? reinterpret_cast<const char*>(mdl) + mdl->m_toName : NULL;
-}
-
 void Ground::addSceneRoot(nw4r::g3d::ScnMdl* scnMdl, int lt) {
     nw4r::g3d::ResMdlData* mdl = scnMdl->m_resMdl.ptr();
     if (mdl == NULL) {

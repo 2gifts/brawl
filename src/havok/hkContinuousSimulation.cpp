@@ -433,24 +433,17 @@ struct hkToiEventProperties {
 // Queues the time of impact the agent of entry reported: when, the contact, both entities, the impact's properties
 // and the contact manager (removeCollisionInformationForAgent finds the agent's events by it).
 // Called out of line by the narrow phase below.
-static inline hkToiEvent& expandToi(hkArray<hkToiEvent>& array) {
-    int capacity = array.getCapacity();
-    if (array.getSize() == capacity) {
-        hkArrayUtil::_reserveMore(&array, sizeof(hkToiEvent));
-    }
-    return ((hkToiEvent*)array.m_data)[array.m_size++];
-}
-
 #pragma push
 #pragma auto_inline off
+#pragma opt_propagation off
 void hkContinuousSimulation::addToiEvent(const hkProcessCollisionOutput& output, const hkAgentNnEntry& entry) {
-    hkToiEvent& event = expandToi(m_toiEvents);
+    hkToiEvent& event = m_toiEvents.expandOne();
     event.unk00 = output.m_toi.m_time;
     event.unk0C = output.m_toi.unk24;
     event.unk20 = output.m_toi.m_contact.m_position;
     event.unk30 = output.m_toi.m_contact.m_normal;
-    event.unk04[0] = (int)((char*)entry.m_collidable[0] + entry.m_collidable[0]->m_ownerOffset);
-    event.unk04[1] = (int)((char*)entry.m_collidable[1] + entry.m_collidable[1]->m_ownerOffset);
+    event.unk04[0] = (int)const_cast<hkLinkedCollidable*>(entry.m_collidable[0])->getOwner();
+    event.unk04[1] = (int)const_cast<hkLinkedCollidable*>(entry.m_collidable[1])->getOwner();
     hkToiEventProperties* properties = (hkToiEventProperties*)event.unk10;
     properties->m_properties = output.m_toi.m_properties;
     properties->m_propertiesB = output.m_toi.m_propertiesB;

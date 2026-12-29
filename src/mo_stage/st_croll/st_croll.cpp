@@ -2077,6 +2077,57 @@ bool stCharacterRoll::getResTexName(char* dest, int kind, int index) {
 
 // Sets up the bit set of the entries that are shown: an entry is shown when it has a picture and a name, and when the
 // player has unlocked the fighter / assist trophy / trophy. Returns how many entries there are.
+// HYPOTHESIS: the unlock test is an inline function; with the switch written in place in both loops the two jump
+// table addresses of the second loop are hoisted in the wrong order.
+static inline bool isFighterShown(int index, u32* charaFlags) {
+    bool enabled = true;
+    switch (static_cast<u32>(index)) {
+    case 0xA:
+        enabled = (charaFlags[0] >> 1) & 1;
+        break;
+    case 0x10:
+        enabled = (charaFlags[0] >> 4) & 1;
+        break;
+    case 0x8:
+        enabled = (charaFlags[0] >> 7) & 1;
+        break;
+    case 0x12:
+        enabled = (charaFlags[0] >> 10) & 1;
+        break;
+    case 0x9:
+        enabled = (charaFlags[0] >> 13) & 1;
+        break;
+    case 0x20:
+        enabled = (charaFlags[0] >> 16) & 1;
+        break;
+    case 0x2D:
+        enabled = (charaFlags[0] >> 19) & 1;
+        break;
+    case 0x22:
+        enabled = (charaFlags[0] >> 22) & 1;
+        break;
+    case 0x13:
+        enabled = (charaFlags[0] >> 25) & 1;
+        break;
+    case 0x11:
+        enabled = (charaFlags[0] >> 28) & 1;
+        break;
+    case 0x2E:
+        enabled = charaFlags[0] >> 31;
+        break;
+    case 0x24:
+        enabled = (charaFlags[1] >> 2) & 1;
+        break;
+    case 0x28:
+        enabled = (charaFlags[1] >> 5) & 1;
+        break;
+    case 0x2B:
+        enabled = (charaFlags[1] >> 8) & 1;
+        break;
+    }
+    return enabled;
+}
+
 int stCharacterRoll::initResTexFlags() {
     int total = 0;
     int bit = 0;
@@ -2101,51 +2152,7 @@ int stCharacterRoll::initResTexFlags() {
                     switch (kind) {
                     case 0:
                         // the fighters that have to be unlocked
-                        enabled = true;
-                        switch (static_cast<u32>(index)) {
-                        case 0xA:
-                            enabled = (charaFlags[0] >> 1) & 1;
-                            break;
-                        case 0x10:
-                            enabled = (charaFlags[0] >> 4) & 1;
-                            break;
-                        case 0x8:
-                            enabled = (charaFlags[0] >> 7) & 1;
-                            break;
-                        case 0x12:
-                            enabled = (charaFlags[0] >> 10) & 1;
-                            break;
-                        case 0x9:
-                            enabled = (charaFlags[0] >> 13) & 1;
-                            break;
-                        case 0x20:
-                            enabled = (charaFlags[0] >> 16) & 1;
-                            break;
-                        case 0x2D:
-                            enabled = (charaFlags[0] >> 19) & 1;
-                            break;
-                        case 0x22:
-                            enabled = (charaFlags[0] >> 22) & 1;
-                            break;
-                        case 0x13:
-                            enabled = (charaFlags[0] >> 25) & 1;
-                            break;
-                        case 0x11:
-                            enabled = (charaFlags[0] >> 28) & 1;
-                            break;
-                        case 0x2E:
-                            enabled = charaFlags[0] >> 31;
-                            break;
-                        case 0x24:
-                            enabled = (charaFlags[1] >> 2) & 1;
-                            break;
-                        case 0x28:
-                            enabled = (charaFlags[1] >> 5) & 1;
-                            break;
-                        case 0x2B:
-                            enabled = (charaFlags[1] >> 8) & 1;
-                            break;
-                        }
+                        enabled = isFighterShown(index, charaFlags);
                         break;
                     case 1:
                         // the assist trophies the player has unlocked
@@ -2205,51 +2212,7 @@ int stCharacterRoll::initResTexFlags() {
                             switch (kind) {
                             case 0:
                                 // the fighters that have to be unlocked
-                                enabled = true;
-                                switch (static_cast<u32>(nextIndex)) {
-                                case 0xA:
-                                    enabled = (charaFlags[0] >> 1) & 1;
-                                    break;
-                                case 0x10:
-                                    enabled = (charaFlags[0] >> 4) & 1;
-                                    break;
-                                case 0x8:
-                                    enabled = (charaFlags[0] >> 7) & 1;
-                                    break;
-                                case 0x12:
-                                    enabled = (charaFlags[0] >> 10) & 1;
-                                    break;
-                                case 0x9:
-                                    enabled = (charaFlags[0] >> 13) & 1;
-                                    break;
-                                case 0x20:
-                                    enabled = (charaFlags[0] >> 16) & 1;
-                                    break;
-                                case 0x2D:
-                                    enabled = (charaFlags[0] >> 19) & 1;
-                                    break;
-                                case 0x22:
-                                    enabled = (charaFlags[0] >> 22) & 1;
-                                    break;
-                                case 0x13:
-                                    enabled = (charaFlags[0] >> 25) & 1;
-                                    break;
-                                case 0x11:
-                                    enabled = (charaFlags[0] >> 28) & 1;
-                                    break;
-                                case 0x2E:
-                                    enabled = charaFlags[0] >> 31;
-                                    break;
-                                case 0x24:
-                                    enabled = (charaFlags[1] >> 2) & 1;
-                                    break;
-                                case 0x28:
-                                    enabled = (charaFlags[1] >> 5) & 1;
-                                    break;
-                                case 0x2B:
-                                    enabled = (charaFlags[1] >> 8) & 1;
-                                    break;
-                                }
+                                enabled = isFighterShown(nextIndex, charaFlags);
                                 break;
                             case 1:
                                 // the assist trophies the player has unlocked

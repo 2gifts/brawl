@@ -241,5 +241,6 @@ static_assert(offsetof(ftPokeTrainer, m_advFollowPos) == 0x800C, "follow");
 
 class ftPokeTrainerExtendParamAccesser : public ftExtendParamAccesserEx<3999, 9, 23999, 4> {
 public:
+    ftPokeTrainerExtendParamAccesser() : ftExtendParamAccesserEx<3999, 9, 23999, 4>(Fighter_PokeTrainer) { }
     virtual void setup(const u8* extData);
 };

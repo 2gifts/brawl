@@ -29,9 +29,12 @@ class soAnimObj {
             float m_rate;                               // HYPOTHESIS: playback rate
             u8 m_loopFlag : 1;                          // HYPOTHESIS: loop flag
             u8 m_reverseFlag : 1;                       // HYPOTHESIS: reverse flag
-            u8 m_emptyFlag : 1;                         // HYPOTHESIS: empty flag
+            bool m_emptyFlag : 1;                       // HYPOTHESIS: empty flag
         };
     };
+
+    // Read by updateFrame and by getEndFrame, which is inlined into it: the flag is loaded once for both.
+    bool isEmpty() const { return m_emptyFlag; }
 
 public:
     soAnimObj();

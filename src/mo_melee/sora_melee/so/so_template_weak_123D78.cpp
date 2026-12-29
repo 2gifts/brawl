@@ -181,6 +181,15 @@ void ftInput::fn_27_1244CC() {
     }
 }
 
+int ftInput::getType() {
+    int player = m_entry->m_playerNo;
+    aiMgr* mgr = g_aiMgr;
+    if (player < 0 || (u32)player >= 14) {
+        return -1;
+    }
+    return (u8)mgr->m_chrState[player];
+}
+
 void ftInput::setType(s8 type) {
     g_aiMgr->set_ai_player(m_entry->m_playerNo, type, 0, -1);
 }
@@ -199,25 +208,6 @@ void ftInput::setCpuRank(int rank) {
 
 int ftInput::getCpuRank() {
     return g_aiMgr->getCpuRank(m_entry->m_playerNo);
-}
-
-int ftInput::getType() {
-    int player = m_entry->m_playerNo;
-    aiMgr* mgr = g_aiMgr;
-    if (player < 0 || (u32)player >= 14) {
-        return -1;
-    }
-    return (u8)mgr->m_chrState[player];
-}
-
-// HYPOTHESIS: ftInput::setContNo (unnamed in sora_melee): hands the controller number to both controllers.
-extern "C" void fn_27_124830(ftInput* input, int contNo) {
-    if (input->m_input != 0) {
-        static_cast<IpHuman*>(input->m_input)->setContNo(contNo);
-    }
-    if (input->m_inputSub != 0) {
-        static_cast<IpHuman*>(input->m_inputSub)->setContNo(contNo);
-    }
 }
 
 void ftInput::process() {
@@ -246,6 +236,19 @@ void ftInput::syncManager() {
         aiMgr::setEnable(1);
     }
 }
+
+// HYPOTHESIS: ftInput::setContNo (unnamed in sora_melee): hands the controller number to both controllers.
+extern "C" void fn_27_124830(ftInput* input, int contNo) {
+    if (input->m_input != 0) {
+        static_cast<IpHuman*>(input->m_input)->setContNo(contNo);
+    }
+    if (input->m_inputSub != 0) {
+        static_cast<IpHuman*>(input->m_inputSub)->setContNo(contNo);
+    }
+}
+
+// BYTES: The vector accessors unit owns at() after the other InstanceInfo methods.
+template <> ftInstanceManager::InstanceInfo& soArrayVectorAbstract<ftInstanceManager::InstanceInfo>::at(s32);
 
 ftInstanceManager::~ftInstanceManager() { }
 

@@ -1,3 +1,4 @@
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
 #define MT_VEC3F_BIKE_UTILITY_OPERATORS // the stage uses the operators with the register order of the native Utility code
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_3d_scene.h>
@@ -37,9 +38,12 @@ static inline u8 dxbigblueClampU8(u8 value, u8 low, u8 high) {
 
 stClassInfoImpl<Stages::DxBigBlue, stDxBigBlue> stDxBigBlue::bss_loc_14;
 
+// BYTES: the class info inlines create, but the module retains its standalone copy.
+#pragma force_active on
 stDxBigBlue* stDxBigBlue::create() {
     return new (Heaps::StageInstance) stDxBigBlue;
 }
+#pragma force_active reset
 
 stDxBigBlue::stDxBigBlue() : stMelee("stDxBigBlue", Stages::DxBigBlue) {
     m_bgState = 0;
@@ -553,9 +557,10 @@ void stDxBigBlue::updateBg(float deltaFrame) {
             Vec3f normal;
             if (!stRayCheck(&from, &dir, &hit, &normal, true, getCollision(0), false, 1) || normal.m_y <= 0.0f) {
                 if (unk218 == 0) {
-                    Vec3f a(0.0f, -m_posBgPrev.m_y, 0.0f);
-                    Vec3f b(data->unk6C, -m_posBg.m_y, 0.0f);
                     unk218 = 1;
+                    Vec3f b;
+                    Vec3f a(0.0f, -m_posBgPrev.m_y, 0.0f);
+                    b.set(data->unk6C, -m_posBg.m_y, 0.0f);
                     Vec3f d;
                     d = b - a;
                     d.normalize();
@@ -565,25 +570,23 @@ void stDxBigBlue::updateBg(float deltaFrame) {
                     d.m_z *= scale;
                     unk214 = d.m_y;
                 }
-                float v = unk214 - data->unk78 * deltaFrame;
+                unk214 -= data->unk78 * deltaFrame;
                 m_posBgPrev = m_posBg;
-                unk214 = v;
-                m_posBg.m_y = m_posBg.m_y - v * deltaFrame;
+                m_posBg.m_y -= unk214 * deltaFrame;
             } else {
                 if (unk218 == 1) {
-                    float y = m_posBg.m_y;
-                    float v = unk214 - data->unk78 * deltaFrame;
+                    unk214 -= data->unk78 * deltaFrame;
                     m_posBgPrev = m_posBg;
-                    unk214 = v;
-                    float newY = m_posBg.m_y - v * deltaFrame;
+                    float y = m_posBgPrev.m_y;
+                    float newY = m_posBg.m_y - unk214 * deltaFrame;
                     m_posBg.m_y = newY;
                     if (data->unk00 < hit.m_y + (newY - y)) {
                         unk218 = 0;
                         m_posBg.m_y = y + (data->unk00 - hit.m_y);
                     }
                 } else {
-                    float y = m_posBg.m_y;
                     m_posBgPrev = m_posBg;
+                    float y = m_posBgPrev.m_y;
                     float newY = m_posBg.m_y + (data->unk00 - hit.m_y);
                     m_posBg.m_y = newY;
                     if (newY - y > 20.0f) {
@@ -651,10 +654,11 @@ void stDxBigBlue::updateCarPos(float deltaFrame) {
         Vec3f normal;
         if (!carRayCheck(&hit, &normal, id) || normal.m_y <= 0.0f) {
             if (car->unk30 == 0) {
-                Vec3f b; Vec3f a;
-                a.m_z = 0.0f; b.m_z = 0.0f; a.m_x = 0.0f;
+                Vec3f b;
+                Vec3f a;
                 car->unk30 = 1;
-                a.m_y = car->unk14; b.m_x = data->unk6C; b.m_y = car->unk08;
+                a.set(0.0f, car->unk14, 0.0f);
+                b.set(data->unk6C, car->unk08, 0.0f);
                 Vec3f d;
                 d = b - a;
                 d.normalize();
@@ -676,9 +680,7 @@ void stDxBigBlue::updateCarPos(float deltaFrame) {
                 } else {
                     t = car->unk04 / m_posLimit[0].m_x;
                 }
-                float lo = 0.0f;
-                float hi = 1.0f;
-                t = dxbigblueClamp(t, lo, hi);
+                t = dxbigblueClamp(t, 0.0f, 1.0f);
                 float c = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(t * 16384.0f))));
                 car->unk08 = car->unk08 - (0.15f + 0.15f * (1.0f - c)) * deltaFrame;
                 if (car->unk08 < 0.0f) {
@@ -709,7 +711,8 @@ void stDxBigBlue::updateCarPos(float deltaFrame) {
             car->unk14 = car->unk08;
             car->unk18 = car->unk0C;
             car->unk08 = hit.m_y + data->unk2C;
-            car->unk24 = 1.40625f * nw4r::math::Atan2FIdx(normal.m_y, normal.m_x) - 90.0f;
+            float normalX = normal.m_x;
+            car->unk24 = 1.40625f * nw4r::math::Atan2FIdx(normal.m_y, normalX) - 90.0f;
             if (nw4r::math::FAbs(car->unk08 - car->unk14) > 20.0f) {
                 car->unk30 = 1;
                 car->unk28 = 0.0f;
@@ -1477,6 +1480,6 @@ stDxBigBlue::SListNode* stDxBigBlue::getListEnd(nw4r::ut::LinkList<SListNode, 0>
     return NULL;
 }
 
-bool stDxBigBlue::isEventEnd() {
+bool stDxBigBlue::isEventEnd(int param1, int* eventState, int* eventDecision) {
     return m_eventEnd != 0;
 }

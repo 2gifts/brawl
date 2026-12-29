@@ -161,7 +161,8 @@ void CLinearColor::setColor(CFadeColor color) {
 // the doubles into m_color with stfs directly; here MWCC shares one conversion between the color and the stores and keeps it in the
 // saved registers. Storing m_color first, reading the color back from m_color, float locals and an inline color helper did not
 // change it.
-void muFadeTask::setObjectColor(double r, double g, double b, double a) {
+static inline u8 toByte(double v) { return static_cast<int>(255.0f * static_cast<float>(v)); }
+void muFadeTask::setObjectColor(float r, float g, float b, float a) {
     u32 count;
     nw4r::g3d::ScnMdl* scnMdl;
     nw4r::g3d::ResMdl* mdl;
@@ -174,14 +175,14 @@ void muFadeTask::setObjectColor(double r, double g, double b, double a) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
         nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);
         GXColor color;
-        color.r = static_cast<int>(255.0f * static_cast<float>(r));
-        color.g = static_cast<int>(255.0f * static_cast<float>(g));
-        color.b = static_cast<int>(255.0f * static_cast<float>(b));
-        color.a = static_cast<int>(255.0f * static_cast<float>(a));
         m_color.m_r = r;
         m_color.m_g = g;
         m_color.m_b = b;
         m_color.m_a = a;
+        color.r = toByte(r);
+        color.g = toByte(g);
+        color.b = toByte(b);
+        color.a = toByte(a);
         chan.GXSetChanMatColor(GX_COLOR0A0, color);
     }
 }

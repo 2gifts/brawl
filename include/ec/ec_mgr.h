@@ -237,6 +237,10 @@ public:
     void setMdlFrame(u32, float, int);
     void setSlowRate(u32 effectHandleID, u32 slowMagnitude);
     u32 searchResourceID(char* resourceName);
+    virtual void processEffect();
+    virtual void renderPre();
+    virtual void renderXlu();
+    virtual void renderDebug();
     virtual ~ecMgr();
 
     inline static ecMgr* getInst() __attribute__((never_inline));

@@ -145,7 +145,7 @@ inline itFigureArchive* itFigureManager::findArchive(u32 fileId) const {
 }
 
 bool itFigureManager::preloadFigureTex(u32 id, bool addRef) {
-    static char s_path[0x100];
+    extern char g_itFigurePath[0x100];
     if (id == 5000 || (id > 5001 && id < 5008)) {
         return false;
     }
@@ -157,20 +157,16 @@ bool itFigureManager::preloadFigureTex(u32 id, bool addRef) {
     if (archive != NULL) {
         return true;
     }
-    bool full = false;
-    int capacity = m_archives.capacity();
-    if (m_archives.size() >= capacity || m_archives.size() >= m_preloadMax) {
-        full = true;
-    }
+    bool full = m_archives.size() >= m_archives.capacity() || m_archives.size() >= m_preloadMax;
     if (full) {
         return false;
     }
     switch (fileId) {
     case -16:
-        snprintf(s_path, sizeof(s_path), "/item/figure/ItmFigureAllstar.pac");
+        snprintf(g_itFigurePath, sizeof(g_itFigurePath), "/item/figure/ItmFigureAllstar.pac");
         break;
     case -15:
-        snprintf(s_path, sizeof(s_path), "/item/figure/ItmFigureEnemy.pac");
+        snprintf(g_itFigurePath, sizeof(g_itFigurePath), "/item/figure/ItmFigureEnemy.pac");
         break;
     default: {
         if (m_figList == NULL) {
@@ -180,11 +176,11 @@ bool itFigureManager::preloadFigureTex(u32 id, bool addRef) {
         if (data == NULL) {
             return false;
         }
-        snprintf(s_path, sizeof(s_path), "/item/figure/figdisp/FigTex%03d.pac", data->bilTexIdx);
+        snprintf(g_itFigurePath, sizeof(g_itFigurePath), "/item/figure/figdisp/FigTex%03d.pac", data->bilTexIdx);
         break;
     }
     }
-    itFigureArchive* newArchive = new (Heaps::HeapType(0x24)) itFigureArchive(fileId, s_path);
+    itFigureArchive* newArchive = new (Heaps::HeapType(0x24)) itFigureArchive(fileId, g_itFigurePath);
     if (newArchive == NULL) {
         return false;
     }
@@ -294,9 +290,9 @@ nw4r::g3d::ResFileData* itFigureManager::getTexFile(u32 id) {
 }
 
 const char* itFigureManager::getTexName(u32 id) {
-    static char s_texName[0x20];
-    m_figList->getBilTexNameFigId(id, s_texName);
-    return s_texName;
+    extern char g_itFigureTexName[0x20];
+    m_figList->getBilTexNameFigId(id, g_itFigureTexName);
+    return g_itFigureTexName;
 }
 
 bool itFigureManager::getOffsetAndScale(u32 id, Vec2f* offset, Vec2f* scale) {

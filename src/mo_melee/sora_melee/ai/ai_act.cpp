@@ -13,29 +13,17 @@
 #include <so/controller/so_controller_impl.h>
 #include <st_madein/st_madein.h>
 
-extern "C" u32 lbl_27_bss_5528[2];
-extern "C" u32 lbl_27_bss_5530[2];
-
-extern "C" void fn_27_20C56C() {
-    lbl_27_bss_5528[0] = 0xFF;
-    lbl_27_bss_5528[1] = 0;
-    lbl_27_bss_5530[0] = 0xFF;
-    lbl_27_bss_5530[1] = 1;
-}
-
-// MATCH-ONLY: the module calls this initializer through the original .ctors entry.
-__declspec(section ".ctors") extern void (*const fn_27_20C56C_ctor)() = fn_27_20C56C;
-
+// MATCH-ONLY: opt_propagation off gives the zero and the table address the registers of the original.
+#pragma push
+#pragma opt_propagation off
 aiAct::aiAct(aiInput* input, aiStat* stat) {
     float* p = m_unk0;
     int n = 24;
     while (n-- > 0) {
         *p++ = 0.0f;
     }
-    s16* q = m_unkD4;
-    n = 4;
-    while (n-- > 0) {
-        *q++ = 0;
+    for (int i = 0; i < 4; i++) {
+        m_unkD4[i] = 0;
     }
     m_input = input;
     m_stat = stat;
@@ -66,6 +54,7 @@ aiAct::aiAct(aiInput* input, aiStat* stat) {
     m_goalJointId = m_viaJointId = m_unk108 = 0;
     m_unk110 = 0.0f;
 }
+#pragma pop
 
 aiAct::~aiAct() { }
 

@@ -697,6 +697,12 @@ u32 stEdit::getModeFlag_TypeLadder(u32 flags, u32 cell, u32* ladderMask, u32* le
     return flags;
 }
 
+static inline void stEditOrRows(u32* rows, int top, int num, const u32& mask) {
+    for (int r = 0; r < num; r++) {
+        rows[top + r] |= mask;
+    }
+}
+
 void stEdit::makeBlockMasks(u32 count, u32* blocks) {
     for (int i = 0; i < 14; i++) {
         m_fillMask[i] = 0;
@@ -717,7 +723,6 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
     u32 mask;
     const u32& desc = value;
     const u32& rowMask = mask;
-    int r;
     int fallCount = 0;
     int count3 = 0;
     int count7 = 0;
@@ -772,9 +777,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
             }
         }
         mask = ((1 << blockWidth) - 1) << x0;
-        for (r = 0; r < blockHeight; r++) {
-            m_fillMask[y0 + r] |= rowMask;
-        }
+        stEditOrRows(m_fillMask, y0, blockHeight, rowMask);
         bool solid;
         switch ((int)((desc >> 10) & 3)) {
         case 0:
@@ -816,9 +819,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
             }
             extra += blockHeight;
             top += y0;
-            for (r = 0; r < extra; r++) {
-                m_linkMask[top + r] |= rowMask;
-            }
+            stEditOrRows(m_linkMask, top, extra, rowMask);
             linkA++;
         }
         bool ledge;
@@ -837,9 +838,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
             break;
         }
         if (ledge) {
-            for (r = 0; r < blockHeight; r++) {
-                m_ledgeMask[y0 + r] |= rowMask;
-            }
+            stEditOrRows(m_ledgeMask, y0, blockHeight, rowMask);
         }
         if (((desc >> 10) & 3) == 3) {
             switch ((int)((desc >> 6) & 0xF)) {

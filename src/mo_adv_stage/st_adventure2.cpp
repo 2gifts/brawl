@@ -125,7 +125,10 @@ static char s_grAdventureMoveAttackGroundName[] = "grAdventureMoveAttackGround";
 static char s_grAdventureMoveCircleAttackGroundName[] = "grAdventureMoveCircleAttackGround";
 static char s_grAdventureMotionAttackGroundName[] = "grAdventureMotionAttackGround";
 static char s_grAdventureBreakFloorName[] = "grAdventureBreakFloor";
-static char s_vectorLengthError[] = "vector length error";
+// HYPOTHESIS: the name. Stripped by the linker; its literal puts the std::vector error text between the gimmick names.
+const char* stVectorLengthErrorText() {
+    return "vector length error";
+}
 static char s_pathLocator[] = "path_locator";
 static char s_grGimmickForceScrollName[] = "grGimmickForceScroll";
 static char s_grGimmickForceScrollRibirthPosName[] = "grGimmickForceScrollRibirthPos";
@@ -150,7 +153,7 @@ static char s_emptyNodeName[] = ""; // BYTES: the original has the empty name in
 #pragma explicit_zero_data reset
 static char s_grAdventureFinalName[] = "grAdventureFinal";
 
-#define MSL_VECTOR_LENGTH_ERROR_TEXT s_vectorLengthError
+#define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
 #include <sora_adv_stage/msl_vector.h>
 
 // Forward declaration matching src/mo_adv_stage/st_adv_versus_item_drop.cpp
@@ -440,9 +443,6 @@ struct stAdventureJumpData {
     u32 m_stepId;                  // 0x8
     char m_startPosNodeName[0x20]; // 0xC
 };
-
-// HYPOTHESIS: the state of a requested step change (0: save the Nana flags, 1: put the triggers to sleep, 2: jump).
-extern u8 lbl_40_bss_16C;
 
 static inline bool findJumpData(stAdventure2* stage, u32 jumpId, stAdventureJumpData*& jump) {
     if (stage->m_jumpTable == NULL) {
@@ -1105,12 +1105,15 @@ void stAdventure2::clearHeap(bool keepManagers) {
 }
 
 void stAdventure2::changeStep() {
+    // HYPOTHESIS: the state of a requested step change (0: save the Nana flags, 1: put the triggers to sleep, 2: jump).
+    // BYTES: function-local (s_stepChangeState); an external object schedules the reset store too early.
+    static u8 s_stepChangeState;
     gmAdvData* adv = m_advData;
     bool isSameBgm;
     if (adv->m_saveRequest == 1) {
-        switch (lbl_40_bss_16C) {
+        switch (s_stepChangeState) {
             case 0:
-                lbl_40_bss_16C = 1;
+                s_stepChangeState = 1;
                 for (int playerNo = 0; playerNo < 2; playerNo++) {
                     bool isNanaDead = false;
                     int entryId = g_ftManager->getEntryId(playerNo);
@@ -1123,11 +1126,11 @@ void stAdventure2::changeStep() {
             case 1:
                 m_triggerMng->setAllAreaSleep(true);
                 m_triggerMng->m_isActive = false;
-                lbl_40_bss_16C = 2;
+                s_stepChangeState = 2;
                 break;
             case 2: {
                 adv->m_saveRequest = 2;
-                lbl_40_bss_16C = 0;
+                s_stepChangeState = 0;
                 stAdventureJumpData* jump = NULL;
                 if (findJumpData(this, m_advData->unk628, jump)) {
                     if (jump->m_kind == 2) {

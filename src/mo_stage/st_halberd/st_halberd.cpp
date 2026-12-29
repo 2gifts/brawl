@@ -582,29 +582,28 @@ void stHalberd::updateArm(float deltaFrame) {
     if (m_armWait < 0.0f) {
         m_armWait = 0.0f;
     }
+    Vec3f shoulder;
     Vec3f dir;
-    Vec3f playerPos;
     switch (m_armState) {
     case 0:
         m_armState = 1;
         m_armTimer = 210.0f;
         m_armTimerMax = 210.0f;
         break;
-    case 1:
+    case 1: {
         if (m_shotKind == 6) {
             m_armTimer = 300.0f;
             m_armTimerMax = 240.0f;
-            m_armStart.m_x = mtx(&m_mtxHand[0])->m[0][3];
-            m_armStart.m_y = mtx(&m_mtxHand[0])->m[1][3];
-            m_armStart.m_z = mtx(&m_mtxHand[0])->m[2][3];
-            m_armGoal.m_z = mtx(&m_mtx[6])->m[2][3] + 41.25f;
-            m_armGoal.m_x = mtx(&m_mtx[6])->m[0][3] + 0.0f;
-            m_armGoal.m_y = mtx(&m_mtx[6])->m[1][3] + 0.0f;
-            m_armGoal.m_x = m_armGoal.m_x - (randf() * 5.0f + 5.0f);
-            m_armPos.m_x = m_armStart.m_x;
-            m_armPos.m_y = m_armStart.m_y;
-            m_armPos.m_z = m_armStart.m_z;
-            m_armGoal.m_y = m_armGoal.m_y + randf() * 5.0f + 25.0f;
+            m_armStart.set(mtx(&m_mtxHand[0])->m[0][3], mtx(&m_mtxHand[0])->m[1][3], mtx(&m_mtxHand[0])->m[2][3]);
+            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            dir.set(0.0f, 0.0f, 1.0f);
+            dir.m_x *= 41.25f;
+            dir.m_y *= 41.25f;
+            dir.m_z *= 41.25f;
+            m_armGoal = shoulder + dir;
+            m_armGoal.m_x -= randf() * 5.0f + 5.0f;
+            m_armPos = m_armStart;
+            m_armGoal.m_y += randf() * 5.0f + 25.0f;
             m_armMotion = 0x12;
             m_armState = 7;
         } else {
@@ -615,18 +614,24 @@ void stHalberd::updateArm(float deltaFrame) {
             if (rate > 1.0f) {
                 rate = 1.0f;
             }
-            float cosine = nw4r::math::CosFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 65535.0f))) * (1.0f / 256.0f));
-            float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 65535.0f))) * (1.0f / 256.0f));
+            float angle = rate * 65535.0f;
+            float sine = nw4r::math::SinIdx(angle);
+            float cosine = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(angle)));
             if (m_armTimer <= 0.0f) {
                 m_armTimer = m_armTimerMax;
             }
             float len = sine * 2.5f + 137.5f;
-            m_armOffset.m_x = len * 0.0f;
-            m_armOffset.m_y = cosine * 10.0f + 15.0f;
-            m_armOffset.m_z = len * 1.0f;
+            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            dir.set(0.0f, 0.0f, 1.0f);
+            dir.m_x *= len;
+            dir.m_y *= len;
+            dir.m_z *= len;
+            dir.m_y = cosine * 10.0f + 15.0f;
+            m_armOffset = dir;
             m_armMotion = 0x15;
         }
         break;
+    }
     case 7: {
         float rate = 1.0f - m_armTimer / m_armTimerMax;
         if (rate < 0.0f) {
@@ -635,60 +640,54 @@ void stHalberd::updateArm(float deltaFrame) {
         if (rate > 1.0f) {
             rate = 1.0f;
         }
-        float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-        dir.m_x = m_armGoal.m_x - m_armStart.m_x;
-        dir.m_y = m_armGoal.m_y - m_armStart.m_y;
-        dir.m_z = m_armGoal.m_z - m_armStart.m_z;
+        float sine = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(rate * 16384.0f)));
+        dir = m_armGoal - m_armStart;
         float dist = grHalberdLength(dir);
         dir.normalize();
         float step = dist * sine;
-        m_armPos.m_z = m_armStart.m_z + dir.m_z * step;
-        m_armPos.m_x = m_armStart.m_x + dir.m_x * step;
-        m_armPos.m_y = m_armStart.m_y + dir.m_y * step;
-        m_armOffset.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
-        m_armOffset.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
-        m_armOffset.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
+        dir.m_x *= step;
+        dir.m_y *= step;
+        dir.m_z *= step;
+        m_armPos = m_armStart + dir;
+        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        m_armOffset = m_armPos - shoulder;
         if (sine == 1.0f) {
             m_armTimer = 60.0f;
             m_armTimerMax = 60.0f;
-            m_armStart.m_x = mtx(&m_mtxHand[0])->m[0][3];
-            m_armStart.m_y = mtx(&m_mtxHand[0])->m[1][3];
-            m_armStart.m_z = mtx(&m_mtxHand[0])->m[2][3];
-            m_armGoal.m_z = mtx(&m_mtx[6])->m[2][3] + 192.5f;
-            m_armGoal.m_x = mtx(&m_mtx[6])->m[0][3] + 0.0f;
-            m_armGoal.m_y = mtx(&m_mtx[6])->m[1][3] + 0.0f;
-            m_armGoal.m_x = m_armGoal.m_x + randf() * 10.0f + 20.0f;
-            m_armPos.m_x = m_armStart.m_x;
-            m_armPos.m_y = m_armStart.m_y;
-            m_armPos.m_z = m_armStart.m_z;
-            m_armGoal.m_y = m_armGoal.m_y + randf() * 5.0f + 45.0f;
+            m_armStart.set(mtx(&m_mtxHand[0])->m[0][3], mtx(&m_mtxHand[0])->m[1][3], mtx(&m_mtxHand[0])->m[2][3]);
+            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            dir.set(0.0f, 0.0f, 1.0f);
+            dir.m_x *= 192.5f;
+            dir.m_y *= 192.5f;
+            dir.m_z *= 192.5f;
+            m_armGoal = shoulder + dir;
+            m_armGoal.m_x += randf() * 10.0f + 20.0f;
+            m_armPos = m_armStart;
+            m_armGoal.m_y += randf() * 5.0f + 45.0f;
             m_armSpeed = data->unk40;
             m_armState = 8;
         }
         break;
     }
     case 8: {
-        dir.m_x = m_armGoal.m_x - m_armStart.m_x;
-        dir.m_y = m_armGoal.m_y - m_armStart.m_y;
-        dir.m_z = m_armGoal.m_z - m_armStart.m_z;
+        dir = m_armGoal - m_armStart;
         dir.normalize();
-        dir.m_x *= m_armSpeed;
-        dir.m_z *= m_armSpeed;
-        dir.m_y *= m_armSpeed;
-        m_armPos.m_z += dir.m_z;
-        m_armPos.m_x += dir.m_x;
-        m_armPos.m_y += dir.m_y;
-        m_armOffset.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
-        m_armOffset.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
-        m_armOffset.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
+        float speed = m_armSpeed;
+        dir.m_x *= speed;
+        dir.m_z *= speed;
+        dir.m_y *= speed;
+        m_armPos = m_armPos + dir;
+        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        m_armOffset = m_armPos - shoulder;
         if (grHalberdLength(m_armOffset) > 137.5f) {
             int player = static_cast<int>(randf() * 4.0f);
+            Vec3f playerPos;
             if (stMelee::getPlayerPosition(player, &playerPos) == 1) {
                 m_target = player;
                 m_targetPos.m_x = playerPos.m_x;
                 m_targetPos.m_y = playerPos.m_y;
                 m_targetPos.m_z = playerPos.m_z;
-                m_targetPos.m_y = playerPos.m_y + 50.0f;
+                m_targetPos.m_y += 50.0f;
                 m_armWait = data->unk4C;
             } else {
                 m_target = -1;
@@ -697,10 +696,8 @@ void stHalberd::updateArm(float deltaFrame) {
                 m_targetPos.m_z = 0.0f;
                 m_armWait = data->unk3C;
             }
-            m_armGoal.m_x = m_targetPos.m_x;
-            m_armGoal.m_y = m_targetPos.m_y;
             m_armTimer = data->unk44 + (data->unk48 - data->unk44);
-            m_armGoal.m_z = m_targetPos.m_z;
+            m_armGoal = m_targetPos;
             m_armVel.m_x = 0.0f;
             m_armVel.m_y = 0.0f;
             m_armVel.m_z = 0.0f;
@@ -708,42 +705,32 @@ void stHalberd::updateArm(float deltaFrame) {
         }
         break;
     }
-    case 9:
+    case 9: {
+        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
         if (m_target >= 0) {
+            Vec3f playerPos;
             if (stMelee::getPlayerPosition(m_target, &playerPos) == 1) {
                 m_targetPos.m_x = playerPos.m_x;
                 m_targetPos.m_y = playerPos.m_y;
                 m_targetPos.m_z = playerPos.m_z;
-                m_targetPos.m_y = playerPos.m_y + 50.0f;
+                m_targetPos.m_y += 50.0f;
             }
             float x = m_targetPos.m_x;
-            if (x < -140.0f) {
-                x = -140.0f;
-            }
             float y = m_targetPos.m_y;
-            if (y < 47.5f) {
-                y = 47.5f;
-            }
-            if (x > 140.0f) {
-                x = 140.0f;
-            }
-            if (y > 120.0f) {
-                y = 120.0f;
-            }
-            float z = m_targetPos.m_z - mtx(&m_mtx[6])->m[2][3];
+            x = nw4r::math::FSelect(x - -140.0f, x, -140.0f);
+            y = nw4r::math::FSelect(y - 47.5f, y, 47.5f);
+            x = nw4r::math::FSelect(x - 140.0f, 140.0f, x);
+            y = nw4r::math::FSelect(y - 120.0f, 120.0f, y);
             m_targetPos.m_x = x;
             m_targetPos.m_y = y;
-            dir.m_x = m_targetPos.m_x - mtx(&m_mtx[6])->m[0][3];
-            dir.m_y = m_targetPos.m_y - mtx(&m_mtx[6])->m[1][3];
-            dir.m_z = z;
+            dir = m_targetPos - shoulder;
             dir.normalize();
-            m_armGoal.m_x = mtx(&m_mtx[6])->m[0][3] + dir.m_x * 192.5f;
-            m_armGoal.m_y = mtx(&m_mtx[6])->m[1][3] + dir.m_y * 192.5f;
-            m_armGoal.m_z = mtx(&m_mtx[6])->m[2][3] + z * 192.5f;
+            dir.m_x *= 192.5f;
+            dir.m_y *= 192.5f;
+            dir.m_z *= 192.5f;
+            m_armGoal = shoulder + dir;
         }
-        m_armPos.m_x += m_armVel.m_x;
-        m_armPos.m_y += m_armVel.m_y;
-        m_armPos.m_z += m_armVel.m_z;
+        m_armPos = m_armPos + m_armVel;
         if (m_armPos.m_x > m_armGoal.m_x) {
             m_armVel.m_x -= deltaFrame * 0.125f;
         }
@@ -768,34 +755,32 @@ void stHalberd::updateArm(float deltaFrame) {
         if (m_armVel.m_y > 3.0f) {
             m_armVel.m_y = deltaFrame * 3.0f;
         }
-        dir.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
-        dir.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
-        dir.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
-        if (grHalberdLength(dir) >= 192.5f) {
-            m_armPos.m_z -= deltaFrame * 0.125f;
-        } else {
+        dir = m_armPos - shoulder;
+        if (grHalberdLength(dir) < 192.5f) {
             m_armPos.m_z += deltaFrame * 0.125f;
+        } else {
+            m_armPos.m_z -= deltaFrame * 0.125f;
         }
-        m_armOffset.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
-        m_armOffset.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
-        m_armOffset.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
+        dir = m_armPos - shoulder;
+        m_armOffset = dir;
         if (m_armTimer == 0.0f) {
-            if (m_armMiss > 9 || m_target != -1) {
+            if (m_armMiss < 10 && m_target == -1) {
+                m_armTimer = data->unk44 + (data->unk48 - data->unk44);
+            } else {
                 m_armTimer = data->unk54;
                 m_armMotion = 0x13;
                 m_armState = 10;
-                return;
+                break;
             }
-            m_armTimer = data->unk44 + (data->unk48 - data->unk44);
         }
         if (m_armWait == 0.0f) {
             m_armWait = data->unk4C;
-            if (randf() <= data->unk50) {
+            if (!(randf() > data->unk50)) {
                 int player = static_cast<int>(randf() * 4.0f);
+                Vec3f playerPos;
                 if (stMelee::getPlayerPosition(player, &playerPos) == 0) {
-                    m_armMiss++;
                     m_armWait = data->unk3C;
-                    if (m_armMiss < 10) {
+                    if (++m_armMiss < 10) {
                         return;
                     }
                     player = -1;
@@ -807,12 +792,14 @@ void stHalberd::updateArm(float deltaFrame) {
                 m_targetPos.m_x = playerPos.m_x;
                 m_targetPos.m_y = playerPos.m_y;
                 m_targetPos.m_z = playerPos.m_z;
-                m_targetPos.m_y = playerPos.m_y + 50.0f;
+                m_targetPos.m_y += 50.0f;
             }
         }
         break;
+    }
     case 10:
         if (m_armTimer == 0.0f) {
+            Vec3f playerPos;
             if (stMelee::getPlayerPosition(m_target, &playerPos) == 1) {
                 m_targetPos.m_x = playerPos.m_x;
                 m_targetPos.m_y = playerPos.m_y;
@@ -823,27 +810,15 @@ void stHalberd::updateArm(float deltaFrame) {
                 m_targetPos.m_z = 0.0f;
             }
             float x = m_targetPos.m_x;
-            if (x < -140.0f) {
-                x = -140.0f;
-            }
             float y = m_targetPos.m_y;
-            if (y < 47.5f) {
-                y = 47.5f;
-            }
-            m_armStart.m_x = m_armPos.m_x;
-            if (x > 140.0f) {
-                x = 140.0f;
-            }
-            m_armStart.m_y = m_armPos.m_y;
-            if (y > 120.0f) {
-                y = 120.0f;
-            }
+            x = nw4r::math::FSelect(x - -140.0f, x, -140.0f);
+            y = nw4r::math::FSelect(y - 47.5f, y, 47.5f);
+            x = nw4r::math::FSelect(x - 140.0f, 140.0f, x);
+            y = nw4r::math::FSelect(y - 120.0f, 120.0f, y);
             m_targetPos.m_x = x;
             m_targetPos.m_y = y;
-            m_armStart.m_z = m_armPos.m_z;
-            m_armGoal.m_x = x;
-            m_armGoal.m_y = y;
-            m_armGoal.m_z = m_targetPos.m_z;
+            m_armStart = m_armPos;
+            m_armGoal = m_targetPos;
             m_armPos.m_x += randf() * 5.0f + -2.5f;
             m_armPos.m_y += randf() * 5.0f + -2.5f;
             m_armSpeed = 0.0f;
@@ -852,67 +827,56 @@ void stHalberd::updateArm(float deltaFrame) {
             m_armPos.m_z += randf() * 5.0f + -2.5f;
         }
         break;
-    case 0xB:
+    case 0xB: {
         m_armSpeed += data->unk58 * deltaFrame;
         if (m_armSpeed > data->unk5C) {
             m_armSpeed = data->unk5C;
         }
         if (fabsf(m_armGoal.m_z - m_armStart.m_z) > 50.0f) {
+            Vec3f playerPos;
             if (stMelee::getPlayerPosition(m_target, &playerPos) == 1) {
                 m_targetPos.m_x = playerPos.m_x;
                 m_targetPos.m_y = playerPos.m_y;
                 m_targetPos.m_z = playerPos.m_z;
             }
             float x = m_targetPos.m_x;
-            if (x < -140.0f) {
-                x = -140.0f;
-            }
             float y = m_targetPos.m_y;
-            if (y < 47.5f) {
-                y = 47.5f;
-            }
-            if (x > 140.0f) {
-                x = 140.0f;
-            }
-            if (y > 120.0f) {
-                y = 120.0f;
-            }
+            x = nw4r::math::FSelect(x - -140.0f, x, -140.0f);
+            y = nw4r::math::FSelect(y - 47.5f, y, 47.5f);
+            x = nw4r::math::FSelect(x - 140.0f, 140.0f, x);
+            y = nw4r::math::FSelect(y - 120.0f, 120.0f, y);
             m_targetPos.m_x = x;
             m_targetPos.m_y = y;
         }
-        m_armStart.m_z = m_armPos.m_z;
-        m_armGoal.m_z = m_targetPos.m_z;
-        m_armStart.m_x = m_armPos.m_x;
-        float dz = m_armGoal.m_z - m_armStart.m_z;
-        m_armStart.m_y = m_armPos.m_y;
-        m_armGoal.m_x = m_targetPos.m_x;
-        m_armGoal.m_y = m_targetPos.m_y;
-        dir.m_x = m_armGoal.m_x - m_armStart.m_x;
-        dir.m_y = m_armGoal.m_y - m_armStart.m_y;
+        m_armStart = m_armPos;
+        m_armGoal = m_targetPos;
+        dir = m_armGoal - m_armStart;
         dir.normalize();
-        m_armPos.m_z += dz * m_armSpeed;
-        m_armPos.m_y += dir.m_y * m_armSpeed;
-        m_armPos.m_x += dir.m_x * m_armSpeed;
-        m_armOffset.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
-        m_armOffset.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
-        m_armOffset.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
+        float speed = m_armSpeed;
+        dir.m_x *= speed;
+        dir.m_y *= speed;
+        dir.m_z *= speed;
+        m_armPos = m_armPos + dir;
+        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        m_armOffset = m_armPos - shoulder;
         if (fabsf(m_armGoal.m_z - m_armStart.m_z) < 5.0f) {
             m_armTimer = 180.0f;
             m_armTimerMax = 180.0f;
-            m_armStart.m_x = mtx(&m_mtxHand[0])->m[0][3];
-            m_armStart.m_y = mtx(&m_mtxHand[0])->m[1][3];
-            m_armStart.m_z = mtx(&m_mtxHand[0])->m[2][3];
-            m_armGoal.m_z = mtx(&m_mtx[6])->m[2][3] + 137.5f;
-            m_armGoal.m_x = mtx(&m_mtx[6])->m[0][3] + 0.0f;
-            m_armGoal.m_y = mtx(&m_mtx[6])->m[1][3] + 0.0f + 25.0f;
-            m_armPos.m_x = m_armStart.m_x;
-            m_armPos.m_y = m_armStart.m_y;
-            m_armPos.m_z = m_armStart.m_z;
+            m_armStart.set(mtx(&m_mtxHand[0])->m[0][3], mtx(&m_mtxHand[0])->m[1][3], mtx(&m_mtxHand[0])->m[2][3]);
+            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            dir.set(0.0f, 0.0f, 1.0f);
+            dir.m_x *= 137.5f;
+            dir.m_y *= 137.5f;
+            dir.m_z *= 137.5f;
+            m_armGoal = shoulder + dir;
+            m_armGoal.m_y += 25.0f;
+            m_armPos = m_armStart;
             m_shotKind = 0x15;
             m_armMotion = 0x15;
             m_armState = 12;
         }
         break;
+    }
     case 0xC: {
         float rate = 1.0f - m_armTimer / m_armTimerMax;
         if (rate < 0.0f) {
@@ -921,19 +885,17 @@ void stHalberd::updateArm(float deltaFrame) {
         if (rate > 1.0f) {
             rate = 1.0f;
         }
-        float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-        dir.m_x = m_armGoal.m_x - m_armStart.m_x;
-        dir.m_y = m_armGoal.m_y - m_armStart.m_y;
-        dir.m_z = m_armGoal.m_z - m_armStart.m_z;
+        float sine = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(rate * 16384.0f)));
+        dir = m_armGoal - m_armStart;
         float dist = grHalberdLength(dir);
         dir.normalize();
         float step = dist * sine;
-        m_armPos.m_z = m_armStart.m_z + dir.m_z * step;
-        m_armPos.m_x = m_armStart.m_x + dir.m_x * step;
-        m_armPos.m_y = m_armStart.m_y + dir.m_y * step;
-        m_armOffset.m_z = m_armPos.m_z - mtx(&m_mtx[6])->m[2][3];
-        m_armOffset.m_x = m_armPos.m_x - mtx(&m_mtx[6])->m[0][3];
-        m_armOffset.m_y = m_armPos.m_y - mtx(&m_mtx[6])->m[1][3];
+        dir.m_x *= step;
+        dir.m_y *= step;
+        dir.m_z *= step;
+        m_armPos = m_armStart + dir;
+        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        m_armOffset = m_armPos - shoulder;
         if (sine == 1.0f) {
             m_armState = 0;
         }
@@ -945,95 +907,98 @@ void stHalberd::updateArm(float deltaFrame) {
 // Lays the bones, the joints and the hand of the arm along a curve from the shoulder (the matrix of the arm) to the hand.
 void stHalberd::updateArmPos(float deltaFrame) {
     if (m_armOffset.m_x != 0.0f || m_armOffset.m_y != 0.0f || m_armOffset.m_z != 0.0f) {
-        float len = m_armOffset.length();
-        Vec3f dir(m_armOffset.m_x, m_armOffset.m_y, m_armOffset.m_z);
-        Vec3f shoulder(0.0f, 0.0f, 0.0f);
+        Vec3f pos;
+        Vec3f rot;
+        Vec3f prev;
+        Vec3f hand;
+        Vec3f dir; // the hand from the shoulder, then each step along the arm and each segment
+        float len = grHalberdLength(m_armOffset);
+        dir.m_x = m_armOffset.m_x;
+        dir.m_y = m_armOffset.m_y;
+        dir.m_z = m_armOffset.m_z;
+        prev.m_x = 0.0f;
+        prev.m_y = 0.0f;
+        prev.m_z = 0.0f;
         dir.normalize();
         dir.m_x *= len;
         dir.m_y *= len;
         dir.m_z *= len;
-        Vec3f hand;
-        hand = shoulder + dir;
-        for (u8 i = 0; i < 1; i++) {
-        mtx(&m_mtxHand[i])->setIdentity();
-    }
+        hand = prev + dir;
+        mtx(&m_mtxHand[0])->setIdentity();
         mtx(&m_mtxHand[0])->setTrans(hand.m_x, hand.m_y, hand.m_z);
-        Vec3f whole;
-        whole = hand - shoulder;
-        float dist = whole.length();
+        Vec3f from(prev.m_x, prev.m_y, prev.m_z);
+        Vec3f to(hand.m_x, hand.m_y, hand.m_z);
+        dir = to - from;
+        float dist = grHalberdLength(dir);
         float step = (dist - 10.0f) / 13.0f;
         float sag = 275.0f - (dist - 10.0f);
         if (sag < 0.0f) {
             sag = 0.0f;
         }
         if (sag > 0.0f) {
-            sag = sag * 0.25f;
+            sag *= 0.25f;
         }
-        Vec3f prev(shoulder.m_x, shoulder.m_y, shoulder.m_z);
-        for (u8 i = 0; i < 12; i++) {
-            int n = i + 1;
-            Vec3f along;
-            along = hand - shoulder;
-            float reach = step * n;
-            along.normalize();
-            along.m_x *= reach;
-            along.m_y *= reach;
-            along.m_z *= reach;
-            float frac = static_cast<float>(n) / 13.0f;
-            int idx = static_cast<int>(32768.0f * frac);
-            Vec3f point;
-            point = shoulder + along;
-            float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(idx)) * (1.0f / 256.0f));
-            point.m_y = (shoulder.m_y + sag * sine) + (hand.m_y - shoulder.m_y) * frac;
+        u8 i;
+        int count = 13;
+        for (i = 0; i < 12; i++) {
+            dir = to - from;
+            float reach = step * (i + 1);
+            dir.normalize();
+            dir.m_x *= reach;
+            dir.m_y *= reach;
+            dir.m_z *= reach;
+            hand = from + dir;
+            hand.m_y = (from.m_y + sag * nw4r::math::SinIdx(32768.0f * ((float)(i + 1) / (float)count))) + (to.m_y - from.m_y) * ((float)(i + 1) / (float)count);
             Matrix* joint = mtx(&m_mtxJoint[i]);
             joint->setIdentity();
-            joint->setTrans(point.m_x, point.m_y, point.m_z);
+            joint->setTrans(hand.m_x, hand.m_y, hand.m_z);
             mtx(&m_mtx[6])->mul(joint, joint);
-            Vec3f seg;
-            seg = point - prev;
-            float segLen = seg.length();
+            dir = hand - prev;
+            float segLen = grHalberdLength(dir);
             Vec3f scale(1.0f, 1.0f, segLen / 22.0f);
-            seg.normalize();
-            float angleX = nw4r::math::Atan2FIdx(seg.m_z, seg.m_y) * 1.40625f - 90.0f;
-            float angleY = nw4r::math::Atan2FIdx(seg.m_x, seg.m_z) * 1.40625f;
-            float angleZ = 0.0f;
+            dir.normalize();
+            rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
+            rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
+            rot.m_z = 0.0f;
             float half = 0.5f * segLen;
-            seg.m_y *= half;
-            seg.m_x *= half;
-            seg.m_z *= half;
+            dir.m_x *= half;
+            dir.m_y *= half;
+            dir.m_z *= half;
             Matrix* bone = mtx(&m_mtxBone[i]);
+            pos = prev + dir;
             bone->setIdentity();
-            fn_8003F074(bone, prev.m_x + seg.m_x, prev.m_y + seg.m_y, prev.m_z + seg.m_z);
-            bone->rotY(angleY * 0.017453292f);
-            fn_8003EA9C(bone, angleX * 0.017453292f);
-            fn_8003EBF4(bone, angleZ * 0.017453292f);
+            fn_8003F074(bone, pos.m_x, pos.m_y, pos.m_z);
+            bone->rotY(grHalberdToRad(rot.m_y));
+            fn_8003EA9C(bone, grHalberdToRad(rot.m_x));
+            fn_8003EBF4(bone, grHalberdToRad(rot.m_z));
             bone->scale(&scale, bone);
             mtx(&m_mtx[6])->mul(bone, bone);
-            prev = point;
+            prev = hand;
         }
-        Vec3f seg;
-        seg = hand - prev;
-        float segLen = seg.length();
+        hand = to;
+        dir = hand - prev;
+        float segLen = grHalberdLength(dir);
         Vec3f scale(1.0f, 1.0f, segLen / 22.0f);
-        seg.normalize();
-        float angleX = nw4r::math::Atan2FIdx(seg.m_z, seg.m_y) * 1.40625f - 90.0f;
-        float angleY = nw4r::math::Atan2FIdx(seg.m_x, seg.m_z) * 1.40625f;
-        float angleZ = 0.0f;
-        float part = segLen * 0.35f;
-        seg.m_x *= part;
-        seg.m_y *= part;
-        seg.m_z *= part;
-        Matrix* bone = mtx(&m_mtxBone[12]);
+        dir.normalize();
+        rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
+        rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
+        rot.m_z = 0.0f;
+        float half = 0.35f * segLen;
+        dir.m_x *= half;
+        dir.m_y *= half;
+        dir.m_z *= half;
+        Matrix* bone = mtx(&m_mtxBone[i]);
+        pos = prev + dir;
         bone->setIdentity();
-        fn_8003F074(bone, prev.m_x + seg.m_x, prev.m_y + seg.m_y, prev.m_z + seg.m_z);
-        bone->rotY(angleY * 0.017453292f);
-        fn_8003EA9C(bone, angleX * 0.017453292f);
-        fn_8003EBF4(bone, angleZ * 0.017453292f);
+        fn_8003F074(bone, pos.m_x, pos.m_y, pos.m_z);
+        bone->rotY(grHalberdToRad(rot.m_y));
+        fn_8003EA9C(bone, grHalberdToRad(rot.m_x));
+        fn_8003EBF4(bone, grHalberdToRad(rot.m_z));
         bone->scale(&scale, bone);
         mtx(&m_mtx[6])->mul(bone, bone);
-        fn_8003EA9C(mtx(&m_mtxHand[0]), angleX * 0.017453292f);
-        mtx(&m_mtxHand[0])->rotY(angleY * 0.017453292f);
-        fn_8003EBF4(mtx(&m_mtxHand[0]), angleZ * 0.017453292f);
+        fn_8003EA9C(mtx(&m_mtxHand[0]), grHalberdToRad(rot.m_x));
+        mtx(&m_mtxHand[0])->rotY(grHalberdToRad(rot.m_y));
+        fn_8003EBF4(mtx(&m_mtxHand[0]), grHalberdToRad(rot.m_z));
         mtx(&m_mtx[6])->mul(mtx(&m_mtxHand[0]), mtx(&m_mtxHand[0]));
     }
 }

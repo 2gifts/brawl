@@ -1,4 +1,9 @@
 #define MT_VEC3F_SCALE_FRESH_REGS
+// MATCH-ONLY: paired-single variants of the inline vector helpers (register allocation of this unit).
+#define MT_VEC3F_SCALE_Z_FIRST
+#define CM_PSMINMAX_IN_PLACE
+#define MT_VEC3F_ADD_FRESH_REGS 3
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #include <cm/cm_quake.h>
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
@@ -1058,6 +1063,14 @@ void stStadium::enableVisionScreen() {
 
 // Follows the fighter shown on the big screen: smooths the corners of the fighter's camera box, projects them onto
 // the screen and keeps the resulting rectangle (m_vision*) inside the 0-1 range with the aspect ratio of the screen.
+static inline float getScreenAspect() {
+    if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen == 0) {
+        return 1.0f;
+    } else {
+        return 4.0f / 3.0f;
+    }
+}
+
 void stStadium::updateVisionScreenPos() {
     cmSubject* subject = cmSubjectList::getSubjectByPlayerNo(m_visionPlayer);
     if (subject != NULL) {
@@ -1067,13 +1080,13 @@ void stStadium::updateVisionScreenPos() {
         Vec3fAdd(&cornerA, &cornerA, &subject->m_pos);
         Vec3fAdd(&cornerB, &cornerB, &subject->m_pos);
         float quarter = 4.0f;
-        Vec3f deltaA;
         Vec3f scaledA;
+        Vec3f deltaA;
         Vec3fSub(&deltaA, &cornerA, &m_visionPosA);
         Vec3fScale(&scaledA, &deltaA, 1.0f / quarter);
         Vec3fAdd(&m_visionPosA, &m_visionPosA, &scaledA);
-        Vec3f deltaB;
         Vec3f scaledB;
+        Vec3f deltaB;
         Vec3fSub(&deltaB, &cornerB, &m_visionPosB);
         Vec3fScale(&scaledB, &deltaB, 1.0f / quarter);
         Vec3fAdd(&m_visionPosB, &m_visionPosB, &scaledB);
@@ -1084,10 +1097,12 @@ void stStadium::updateVisionScreenPos() {
         gfCamera* camera = &gfCameraManager::getManager()->m_cameras[0];
         camera->calcProjection3Dto2D(&cornerA, &screenA);
         camera->calcProjection3Dto2D(&cornerB, &screenB);
-        screenA.m_x = screenA.m_x * (1.0f / 640.0f);
-        screenA.m_y = 1.0f - (1.0f / 480.0f) * screenA.m_y;
-        screenB.m_x = screenB.m_x * (1.0f / 640.0f);
-        screenB.m_y = 1.0f - (1.0f / 480.0f) * screenB.m_y;
+        screenA.m_x = (1.0f / 640.0f) * screenA.m_x;
+        screenB.m_x = (1.0f / 640.0f) * screenB.m_x;
+        screenA.m_y = (1.0f / 480.0f) * screenA.m_y;
+        screenB.m_y = (1.0f / 480.0f) * screenB.m_y;
+        screenA.m_y = 1.0f - screenA.m_y;
+        screenB.m_y = 1.0f - screenB.m_y;
         if (screenA.m_x > screenB.m_x) {
             float tmp = screenA.m_x;
             screenA.m_x = screenB.m_x;
@@ -1103,12 +1118,9 @@ void stStadium::updateVisionScreenPos() {
         width = psMax(width, 0.08f);
         height = psMax(height, 0.08f);
         float aspect;
-        if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
-            aspect = 4.0f / 3.0f;
-        } else {
-            aspect = 1.0f;
-        }
-        if (width / height > 11.0f / 7.0f) {
+        aspect = getScreenAspect();
+        float ratio = 11.0f / 7.0f;
+        if (width / height > ratio) {
             height = width * aspect / (11.0f / 7.0f);
             if (height > 1.0f) {
                 width = width / height;
@@ -1119,7 +1131,7 @@ void stStadium::updateVisionScreenPos() {
                 width = 1.0f;
             }
         } else {
-            width = height * (11.0f / 7.0f) / aspect;
+            width = height * ratio / aspect;
             if (width > 1.0f) {
                 height = height / width;
                 width = 1.0f;
@@ -1130,26 +1142,28 @@ void stStadium::updateVisionScreenPos() {
             }
         }
         Vec2f center = (screenA + screenB) * 0.5f;
-        Vec2f rectMin(center.m_x - 0.5f * width, center.m_y - 0.5f * height);
-        Vec2f rectMax(center.m_x + 0.5f * width, center.m_y + 0.5f * height);
-        if (rectMin.m_x < 0.0f) {
-            rectMin.m_x = 0.0f;
-            rectMax.m_x = width;
+        screenA.m_x = center.m_x - 0.5f * width;
+        screenA.m_y = center.m_y - 0.5f * height;
+        screenB.m_x = center.m_x + 0.5f * width;
+        screenB.m_y = center.m_y + 0.5f * height;
+        if (screenA.m_x < 0.0f) {
+            screenA.m_x = 0.0f;
+            screenB.m_x = width;
         }
-        if (rectMin.m_y < 0.0f) {
-            rectMin.m_y = 0.0f;
-            rectMax.m_y = height;
+        if (screenA.m_y < 0.0f) {
+            screenA.m_y = 0.0f;
+            screenB.m_y = height;
         }
-        if (rectMax.m_x > 1.0f) {
-            rectMax.m_x = 1.0f;
-            rectMin.m_x = 1.0f - width;
+        if (screenB.m_x > 1.0f) {
+            screenB.m_x = 1.0f;
+            screenA.m_x = 1.0f - width;
         }
-        if (rectMax.m_y > 1.0f) {
-            rectMax.m_y = 1.0f;
-            rectMin.m_y = 1.0f - height;
+        if (screenB.m_y > 1.0f) {
+            screenB.m_y = 1.0f;
+            screenA.m_y = 1.0f - height;
         }
-        m_visionMin = rectMin;
-        m_visionMax = rectMax;
+        m_visionMin = screenA;
+        m_visionMax = screenB;
     }
 }
 

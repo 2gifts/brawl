@@ -57,25 +57,18 @@ void initMsg__20muCollectXchgWndTaskFv(muCollectXchgWndTask* self, void* msgData
 
 }
 
-muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile* objResFile, void* wndMsgData, void* msgData,
-                                                   nw4r::g3d::ResFile* resFile, void* scnRoot, int priority) {
-    muCollectXchgWndTask* task = new (Heaps::MenuInstance) muCollectXchgWndTask();
-    task->m_scnGroup = static_cast<nw4r::g3d::ScnGroup*>(scnRoot);
-    task->m_resFile = resFile;
-    task->m_priority = priority;
-    task->m_unk75C = io;
-    task->m_msgData = msgData;
-    createObjResFile__20muCollectXchgWndTaskFv(task, lbl_6_rodata_5E0, 4, objResFile, priority, Heaps::MenuResource);
-    MEMAllocator* allocator;
+static inline void initWindow(muCollectXchgWndTask* task, void* wndMsgData, MEMAllocator* allocator,
+                              const muCollectXchgWndExpand* expand) {
+    nw4r::g3d::ScnMdlExpand* wnd;
+    nw4r::g3d::ScnMdlExpand* list;
     int i;
-    const muCollectXchgWndExpand* expand = lbl_6_rodata_600;
-    allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
     for (i = 0; i < 2; i++, expand++) {
+        int j;
         int num = expand->m_last - expand->m_first;
         if (num <= 0) {
             num = 1;
         }
-        for (int j = 0; j < num; j++) {
+        for (j = 0; j < num; j++) {
             task->m_expands[expand->m_first + j] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, expand->m_maxChildren,
                                                                                      task->m_objs[expand->m_objectNo + j]->m_sceneModel);
         }
@@ -84,8 +77,8 @@ muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile*
     task->m_exchange = new (Heaps::MenuInstance) nteExchange(Heaps::MenuResource);
     task->m_exchange->setErrorHandler(&task->m_errorHandler);
     fn_800B96E8(&task->m_controller, 0xF0);
-    nw4r::g3d::ScnMdlExpand* list = task->m_expands[1];
-    nw4r::g3d::ScnMdlExpand* wnd = task->m_expands[0];
+    list = task->m_expands[1];
+    wnd = task->m_expands[0];
     wnd->PushBack(list, "pos00");
     for (i = 0; i < 7; i++) {
         char name[8];
@@ -95,9 +88,25 @@ muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile*
     wnd->PushBack(task->m_objs[9]->m_sceneModel, "pos00");
     task->m_objs[9]->changeAnimN(1, 3, false, false);
     task->m_objs[9]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+}
+
+// BYTES: both loops in the inlined window setup use the same counter register.
+#pragma push
+#pragma opt_lifetimes off
+muCollectXchgWndTask* muCollectXchgWndTask::create(void* io, nw4r::g3d::ResFile* objResFile, void* wndMsgData, void* msgData,
+                                                   nw4r::g3d::ResFile* resFile, void* scnRoot, int priority) {
+    muCollectXchgWndTask* task = new (Heaps::MenuInstance) muCollectXchgWndTask();
+    task->m_scnGroup = static_cast<nw4r::g3d::ScnGroup*>(scnRoot);
+    task->m_resFile = resFile;
+    task->m_priority = priority;
+    task->m_unk75C = io;
+    task->m_msgData = msgData;
+    createObjResFile__20muCollectXchgWndTaskFv(task, lbl_6_rodata_5E0, 4, objResFile, priority, Heaps::MenuResource);
+    initWindow(task, wndMsgData, gfHeapManager::getMEMAllocator(Heaps::MenuResource), lbl_6_rodata_600);
     task->m_stepResult = 0;
     return task;
 }
+#pragma pop
 
 muCollectXchgWndTask::muCollectXchgWndTask()
     : gfTask("MuCollectXchgWnd", Category_Menu, 0xF, 8, true), m_scnGroup(NULL), m_msg(NULL), m_msgData(NULL), m_stepResult(3),
@@ -445,10 +454,49 @@ extern "C" void dispDataPoint__20muCollectXchgWndTaskFv(
 }
 }
 
-static inline void setName(MuMsg* msg, int line, const wchar_t* str) {
-    char name[0x30];
-    Message::utf16to8(name, str);
-    msg->printf(line, name);
+// BYTES: the original copies the line number before the conversion call (hence the two-step `line`); the loop and the
+// cursor update live in inline helpers so that their registers are numbered like the original's.
+static inline void setFriendNameRows(muCollectXchgWndTask* task, int& i, int& index) {
+    for (; i < 7 && index < task->m_numFriend; i++, index++) {
+        int line = 4;
+        line += i;
+        char name[0x30];
+        Message::utf16to8(name, task->m_friends[index].m_name);
+        task->m_msg->printf(line, name);
+        task->m_objs[2 + i]->setFrameMatCol(task->m_friends[index].m_selected ? 1.0f : 0.0f);
+    }
+}
+
+// BYTES: the two callers number the loop variables in opposite orders, so each declares them itself.
+static inline void setFriendNames(muCollectXchgWndTask* task, int top) {
+    int index = top;
+    int i = 0;
+    setFriendNameRows(task, i, index);
+}
+
+static inline void updateFriendNames(muCollectXchgWndTask* task, int top) {
+    int i = 0;
+    int index = top;
+    setFriendNameRows(task, i, index);
+}
+
+static inline void setCursorFrame(muCollectXchgWndTask* task, int row, int col, int cursor) {
+    MuObject* object = task->m_objs[9];
+    float frame;
+    if (row == 0) {
+        frame = 1.0f + cursor;
+    } else {
+        frame = 8.0f + col;
+    }
+    object->setFrameNode(frame);
+    object->setFrameVisible(frame);
+}
+
+static inline void setCursorFrame(muCollectXchgWndTask* task) {
+    int row = task->m_unk748;
+    int col = task->m_unk74C;
+    int cursor = task->m_cursor;
+    setCursorFrame(task, row, col, cursor);
 }
 static inline int countSel(muCollectXchgWndTask* self) {
     int count = 0;
@@ -466,11 +514,12 @@ int muCollectXchgWndTask::selectFriendList() {
     int col = m_unk74C;
     int count;
     int action = 0;
-    u32 buttons = m_controller.m_trigger;
+    gfPadButtons buttons; // BYTES: a plain u32 is coloured differently
+    buttons.bits = m_controller.m_trigger;
     gfPadStatus status;
     g_gfPadSystem->getSysPadStatus(0xF0, &status);
 
-    if (buttons & 8) {
+    if (buttons.bits & 8) {
         if (--cursor < 0) {
             cursor = 0;
             if (--top < 0) {
@@ -478,7 +527,7 @@ int muCollectXchgWndTask::selectFriendList() {
             }
         }
     }
-    if (buttons & 4) {
+    if (buttons.bits & 4) {
         if (top + cursor < m_numFriend - 1) {
             if (++cursor >= 7) {
                 cursor = 6;
@@ -486,7 +535,7 @@ int muCollectXchgWndTask::selectFriendList() {
             }
         }
     }
-    if (buttons & 2) {
+    if (buttons.bits & 2) {
         row = 1;
         if (countSel(this) <= 0) {
             col = 1;
@@ -526,23 +575,11 @@ int muCollectXchgWndTask::selectFriendList() {
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     }
     if (top != m_topFriend) {
-        int index = top;
-        for (int i = 0; i < 7 && index < m_numFriend; i++, index++) {
-            setName(m_msg, i + 4, m_friends[index].m_name);
-            m_objs[2 + i]->setFrameMatCol(m_friends[index].m_selected ? 1.0f : 0.0f);
-        }
+        updateFriendNames(this, top);
         m_topFriend = top;
     }
     if (cursor != m_cursor || row != m_unk748 || col != m_unk74C) {
-        MuObject* object = m_objs[9];
-        float frame;
-        if (row == 0) {
-            frame = 1.0f + cursor;
-        } else {
-            frame = 8.0f + col;
-        }
-        object->setFrameNode(frame);
-        object->setFrameVisible(frame);
+        setCursorFrame(this, row, col, cursor);
         m_unk748 = row;
         m_cursor = cursor;
         m_unk74C = col;
@@ -826,33 +863,6 @@ s32 mainStepMakeFriendListMain__20muCollectXchgWndTaskFv(void* self)
 
 #pragma push
 #pragma opt_propagation off
-// BYTES: the original copies the line number before the conversion call; the loop and the cursor update live in inline
-// helpers so that their registers are numbered like the original's.
-static inline void setFriendNames(muCollectXchgWndTask* task, int top) {
-    int index = top;
-    for (int i = 0; i < 7 && index < task->m_numFriend; i++, index++) {
-        int line = i + 4;
-        char name[0x30];
-        Message::utf16to8(name, task->m_friends[index].m_name);
-        task->m_msg->printf(line, name);
-        task->m_objs[2 + i]->setFrameMatCol(task->m_friends[index].m_selected ? 1.0f : 0.0f);
-    }
-}
-
-static inline void setCursorFrame(muCollectXchgWndTask* task) {
-    int row = task->m_unk748;
-    int col = task->m_unk74C;
-    int cursor = task->m_cursor;
-    MuObject* object = task->m_objs[9];
-    float frame;
-    if (row == 0) {
-        frame = 1.0f + cursor;
-    } else {
-        frame = 8.0f + col;
-    }
-    object->setFrameNode(frame);
-    object->setFrameVisible(frame);
-}
 
 void muCollectXchgWndTask::mainStepAppearInit() {
     setFriendNames(this, m_topFriend);
@@ -1118,3 +1128,9 @@ void muCollectXchgWndCB::notify_Error(int kind, int unk, int code) {
     m_kind = kind;
     m_code = code;
 }
+
+// HYPOTHESIS: unused constants left over from window setup, like the ones in mu_collect_cntrb_wnd.
+// BYTES: the final block of .rodata survives the link even though the module has no references to it.
+#pragma force_active on
+extern const u32 lbl_6_rodata_6C8[7] = {0x80, 5, 0xFF, 0x14, 0x00630063, 4, 2};
+#pragma force_active reset

@@ -2,6 +2,7 @@
 #include <gf/gf_scene.h>
 #include <gf/gf_task.h>
 #include <gm/gm_global.h>
+#include <sq/sq_global.h>
 #include <memory.h>
 #include <sr/sr_common.h>
 #include <stdio.h>
@@ -48,14 +49,6 @@ struct scQMEntrySlot {
 };
 static_assert(sizeof(scQMEntrySlot) == 0x28, "Class is wrong size!");
 
-// What the selection of the fighters keeps of one player (the result record of the game data).
-struct scQMEntryResult {
-    u8 m_unk00[0x32];
-    u8 m_rank;                          // 0x32 the place the player had
-    u8 m_nextRank;                      // 0x33 the place for the next round
-    u8 m_unk34[0x2AC - 0x34];
-};
-
 // The entry menu of the online match (sora_menu_qm.rel). Only what the scene needs is declared.
 class muQueueMeleeEntryTask : public gfTask {
 public:
@@ -67,6 +60,10 @@ public:
 };
 
 // The scene of the entry of the online match (module sora_scene): runs the entry menu of sora_menu_qm.rel.
+inline muQueueMeleeEntryTask* createEntryTask(void* slots, int* order, int count, int playing) {
+    return new (Heaps::MenuInstance) muQueueMeleeEntryTask(slots, order, count, playing);
+}
+
 class scQMEntry : public gfScene {
 public:
     muQueueMeleeEntryTask* m_task;      // 0x08
@@ -84,29 +81,33 @@ scQMEntry* scQMEntry::create() {
     return new (Heaps::GlobalMode) scQMEntry("scQMEntry");
 }
 
+inline scQMEntryTournament* getTournament() {
+    return reinterpret_cast<scQMEntryTournament*>(g_GameGlobal->m_tournamentData);
+}
+
 // Fills the seats for the entry menu from the tournament of the game data and starts the menu.
-// HYPOTHESIS: the code is written from the disassembly and is not matched yet (the order of the seats is computed with
-// loops that the compiler unrolls in a way that is not reproduced).
+// HYPOTHESIS: order has eight places (only the first four are written here; the stack frame needs the other four), and
+// the two getters and the factory are inline functions of the original.
 void scQMEntry::start() {
-    scQMEntryTournament* data = reinterpret_cast<scQMEntryTournament*>(g_GameGlobal->m_tournamentData);
+    scQMEntryTournament* data = getTournament();
     int layout = gfSceneManager::getInstance()->m_memoryLayout;
     scQMEntrySlot slots[16];
-    int order[4];
+    int order[8];
     if (data->m_count > 16 || data->m_count == 0) {
         data->m_count = 16;
         data->m_playing = 7;
     }
     for (u32 i = 0; i < 16; i++) {
         scQMEntrySeat* seat = &data->m_seats[i];
-        int player = seat->m_order;
-        slots[i].m_order = player;
+        slots[i].m_order = seat->m_order;
         slots[i].m_number = seat->m_number;
         if (layout == 0) {
             seat->m_character = 0x28;
             seat->m_number = i + 1;
             slots[i].m_number = i + 1;
         }
-        if (layout != 0 && player < data->m_playing && player >= 0) {
+        if (layout != 0 && seat->m_order < data->m_playing && seat->m_order >= 0) {
+            int player = seat->m_order;
             u8* sel = reinterpret_cast<u8*>(g_GameGlobal->m_selCharData);
             u8* coll = sel + player * 0x5C;
             seat->m_character = sel[player * 4 + 0xA];
@@ -136,30 +137,31 @@ void scQMEntry::start() {
             split = data->m_count - data->m_playing;
         }
         for (u8 i = 0; i < playing; i++) {
-            reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_rank =
-                reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_nextRank;
+            sqGetResultInfo(g_GameGlobal)->m_playersResultInfo[i].m_rank =
+                sqGetResultInfo(g_GameGlobal)->m_playersResultInfo[i].m_unkF;
         }
-        u32 i;
         if (data->m_unk02 == 0) {
-            int first = playing - split;
-            for (i = 0; i < playing; i++) {
-                if (first > reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_rank) {
+            for (u32 i = 0; i < playing; i++) {
+                if (static_cast<int>(playing - split) > sqGetResultInfo(g_GameGlobal)->m_playersResultInfo[i].m_rank) {
                     order[i] = 1;
                 } else {
                     order[i] = 2;
                 }
+            }
+            for (u32 j = playing; j < 4; j++) {
+                order[j] = 0;
             }
         } else {
-            for (i = 0; i < playing; i++) {
-                if (split > reinterpret_cast<scQMEntryResult*>(g_GameGlobal->m_resultInfo)[i].m_rank) {
+            for (u32 i = 0; i < playing; i++) {
+                if (split > sqGetResultInfo(g_GameGlobal)->m_playersResultInfo[i].m_rank) {
                     order[i] = 2;
                 } else {
                     order[i] = 1;
                 }
             }
-        }
-        for (; i < 4; i++) {
-            order[i] = 0;
+            for (u32 j = playing; j < 4; j++) {
+                order[j] = 0;
+            }
         }
         break;
     }
@@ -174,9 +176,7 @@ void scQMEntry::start() {
         order[layout - 2] = 3;
         break;
     }
-    int playingCount = data->m_playing;
-    int count = data->m_count;
-    muQueueMeleeEntryTask* task = new (Heaps::MenuInstance) muQueueMeleeEntryTask(slots, order, count, playingCount);
+    muQueueMeleeEntryTask* task = createEntryTask(slots, order, data->m_count, data->m_playing);
     task->init();
     m_task = task;
 }

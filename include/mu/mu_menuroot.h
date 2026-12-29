@@ -49,6 +49,9 @@ public:
     void attachScnAnm(gfFileIOHandle* handle);
     void attachScnAnm(void* data);
 
+    void overwriteVisibility();
+    void overwriteMatAlpha();
+
     virtual void processDefault();
     virtual void processAnim();
     virtual void processUpdate();

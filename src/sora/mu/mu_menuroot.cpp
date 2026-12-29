@@ -1,4 +1,5 @@
 #include <cm/cm_camera_controller.h>
+#include <cm/cm_controller_menu_pad.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_camera_controller.h>
 #include <gf/gf_heap_manager.h>
@@ -15,21 +16,11 @@
 #include <types.h>
 #include <string.h>
 
-class cmMenuPadController : public gfCameraController {
-public:
-    virtual void update(float);
-};
-
 class cmMenuFixedController : public gfCameraController {
 public:
     void storeDefault();
     virtual void update(float);
 };
-
-// HYPOTHESIS: cmMenuPadController::storeDefault() (map name; its unit is not recovered).
-extern "C" void storeDefault__19cmMenuPadControllerFv(cmMenuPadController* controller);
-// HYPOTHESIS: MenuRoot::overwriteMatAlpha() (map name; the shared nw4r header lacks the material access it needs).
-extern "C" void fn_800B05A0(MenuRoot* root);
 
 // The channel (color / alpha) settings of a material: main.dol has them, the shared g3d header does not (same
 // declaration as mu_adv_telop.cpp).
@@ -48,7 +39,6 @@ public:
 extern "C" nw4r::g3d::ResMatChan GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(nw4r::g3d::ScnMdl::CopiedMatAccess* access, bool markDirty);
 void G3DState_Invalidate(u32 flags);
 
-
 MenuRoot* MenuRoot::create(const char* name, int scnSize, const char* cameraPath) {
     return new (Heaps::MenuInstance) MenuRoot(name, scnSize, cameraPath, Heaps::MenuResource);
 }
@@ -56,23 +46,6 @@ MenuRoot* MenuRoot::create(const char* name, int scnSize, const char* cameraPath
 // HYPOTHESIS: MenuRoot::create(name, scnSize, archive, index); it keeps its fn_ name while the boot menus call it by that name.
 extern "C" MenuRoot* fn_800AFBFC(const char* name, int scnSize, gfArchive* archive, int index) {
     return new (Heaps::MenuInstance) MenuRoot(name, scnSize, archive, index, Heaps::MenuResource);
-}
-
-MenuRoot::MenuRoot(const char* name, int scnSize, gfArchive* archive, int index, Heaps::HeapType heap)
-    : gfTask(name, Category_Menu, 0xF, 8, true), unk40(1), m_resFile(), scene(NULL), m_anmScn(NULL), m_objects(NULL),
-      m_objectCount(0), m_isLoaded(false), m_handle() {
-    u32 size;
-    scene = nw4r::g3d::ScnRoot::Construct(gfHeapManager::getMEMAllocator(Heaps::MenuInstance), &size, scnSize, scnSize,
-                                          0x80, 0x80);
-    m_taskName = name;
-    unk2C_b1 = false;
-    if (archive != NULL && index >= 0) {
-        if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
-            index++;
-        }
-        attachScnAnm(archive->getData(0, Data_Type_Misc, index, 0xFFFE));
-    }
-    initOverwriteBuf();
 }
 
 MenuRoot::MenuRoot(const char* name, int scnSize, const char* cameraPath, Heaps::HeapType heap)
@@ -102,6 +75,23 @@ MenuRoot::MenuRoot(const char* name, int scnSize, const char* cameraPath, Heaps:
         attachScnAnm(&m_handle);
         m_isLoaded = true;
         m_handle.release();
+    }
+    initOverwriteBuf();
+}
+
+MenuRoot::MenuRoot(const char* name, int scnSize, gfArchive* archive, int index, Heaps::HeapType heap)
+    : gfTask(name, Category_Menu, 0xF, 8, true), unk40(1), m_resFile(), scene(NULL), m_anmScn(NULL), m_objects(NULL),
+      m_objectCount(0), m_isLoaded(false), m_handle() {
+    u32 size;
+    scene = nw4r::g3d::ScnRoot::Construct(gfHeapManager::getMEMAllocator(Heaps::MenuInstance), &size, scnSize, scnSize,
+                                          0x80, 0x80);
+    m_taskName = name;
+    unk2C_b1 = false;
+    if (archive != NULL && index >= 0) {
+        if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
+            index++;
+        }
+        attachScnAnm(archive->getData(0, Data_Type_Misc, index, 0xFFFE));
     }
     initOverwriteBuf();
 }
@@ -167,8 +157,8 @@ void MenuRoot::attachScnAnm(gfFileIOHandle* handle) {
         camera->unkFA.m_mask |= 0x80;
         camera->m_transformFlag.m_mask = 0xE1;
         camera->calc();
-        storeDefault__19cmMenuPadControllerFv(dynamic_cast<cmMenuPadController*>(
-            CameraController::getInstance()->getCameraController(CameraController::MenuPad)));
+        dynamic_cast<cmMenuPadController*>(
+            CameraController::getInstance()->getCameraController(CameraController::MenuPad))->storeDefault();
         dynamic_cast<cmMenuFixedController*>(
             CameraController::getInstance()->getCameraController(CameraController::MenuFixed))->storeDefault();
     }
@@ -199,8 +189,8 @@ void MenuRoot::attachScnAnm(void* data) {
         camera->unkFA.m_mask |= 0x80;
         camera->m_transformFlag.m_mask = 0xE1;
         camera->calc();
-        storeDefault__19cmMenuPadControllerFv(dynamic_cast<cmMenuPadController*>(
-            CameraController::getInstance()->getCameraController(CameraController::MenuPad)));
+        dynamic_cast<cmMenuPadController*>(
+            CameraController::getInstance()->getCameraController(CameraController::MenuPad))->storeDefault();
         dynamic_cast<cmMenuFixedController*>(
             CameraController::getInstance()->getCameraController(CameraController::MenuFixed))->storeDefault();
     }
@@ -225,7 +215,6 @@ void MenuRoot::processUpdate() {
     scene->UpdateFrame();
 }
 
-// HYPOTHESIS: MenuRoot::overwriteVisibility() (map name; kept fn_ while its register allocation differs).
 static inline void hideNodes(MuObject* object) {
     u32 count = object->m_resMdl.GetResNodeNumEntries();
     for (u32 j = 0; j < count; j++) {
@@ -237,23 +226,23 @@ static inline void hideNode(MenuRoot::OverwriteNode* node) {
     nw4r::g3d::ScnMdl::CopiedVisAccess access(node->m_object->m_scnMdl, node->m_index);
     access.SetVisibility(false);
 }
-extern "C" void fn_800B04AC(MenuRoot* root) {
-    if (root->m_objects != NULL) {
-        for (u32 i = 0; i < root->m_objectCount; i++) {
-            MuObject* object = root->m_objects[i];
+
+void MenuRoot::overwriteVisibility() {
+    if (m_objects != NULL) {
+        for (u32 i = 0; i < m_objectCount; i++) {
+            MuObject* object = m_objects[i];
             if (object != NULL && !object->m_flag) {
                 hideNodes(object);
             }
         }
     }
-    for (MenuRoot::OverwriteNode* node = root->m_visibilityList; node != NULL; node = node->m_next) {
+    for (OverwriteNode* node = m_visibilityList; node != NULL; node = node->m_next) {
         if (node->m_value == 0) {
             hideNode(node);
         }
     }
 }
 
-// HYPOTHESIS: MenuRoot::overwriteMatAlpha() (map name; kept fn_ like its visibility twin above).
 // Scales the alpha channel of a material by an overwrite value (0xFF leaves it alone).
 // The other channels of the written color are zero (an alpha channel ignores them).
 static inline void setMatAlpha(MuObject* object, u32 index, u8 a) {
@@ -270,31 +259,31 @@ static inline void scaleMatAlpha(MuObject* object, u32 index, u8 alpha) {
     readChan.GXGetChanMatColor(GX_ALPHA0, &color);
     setMatAlpha(object, index, (color.a * alpha) / 0xFF);
 }
-static inline void scaleObject(MuObject* object) {
-    u8 alpha = object->m_alpha;
+static inline void scaleObject(MuObject* object, u8 alpha) {
     u32 count = object->m_resMdl.GetResMatNumEntries();
     for (u32 j = 0; j < count; j++) {
         scaleMatAlpha(object, j, alpha);
     }
 }
-#pragma push
-#pragma opt_strength_reduction off
-extern "C" void fn_800B05A0(MenuRoot* root) {
-    if (root->m_objects != NULL) {
-        for (u32 i = 0; i < root->m_objectCount; i++) {
-            MuObject* object = root->m_objects[i];
-            if (object != NULL && object->m_alpha != 0xFF) {
-                scaleObject(object);
+
+void MenuRoot::overwriteMatAlpha() {
+    if (m_objects != NULL) {
+        for (u32 i = 0; i < m_objectCount; i++) {
+            MuObject* object = m_objects[i];
+            if (object != NULL) {
+                u8 alpha = object->m_alpha;
+                if (alpha != 0xFF) {
+                    scaleObject(object, alpha);
+                }
             }
         }
     }
-    for (MenuRoot::OverwriteNode* node = root->m_matAlphaList; node != NULL; node = node->m_next) {
+    for (OverwriteNode* node = m_matAlphaList; node != NULL; node = node->m_next) {
         if (node->m_value != 0xFF) {
             scaleMatAlpha(node->m_object, node->m_index, node->m_value);
         }
     }
 }
-#pragma pop
 
 void MenuRoot::processAnim() { }
 
@@ -302,9 +291,9 @@ void MenuRoot::renderPre() {
     if (scene != NULL) {
         scene->SetCurrentCamera(0);
         scene->CalcWorld();
-        fn_800B04AC(this);
+        overwriteVisibility();
         scene->CalcMaterial();
-        fn_800B05A0(this);
+        overwriteMatAlpha();
         if (scene != NULL) {
             scene->SetCurrentCamera(0);
             gfCamera* camera = gfCameraManager::getManager()->getCamera(0);

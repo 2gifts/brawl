@@ -61,6 +61,17 @@ static inline float aiLengthOf(float lengthSq) {
 }
 
 
+// HYPOTHESIS: two eight-byte objects initialized together before the status table.
+// Their field meanings are unknown.
+struct aiStatPair {
+    u32 unk0;
+    u32 unk4;
+    aiStatPair(u32 first, u32 second) : unk0(first), unk4(second) {}
+};
+
+aiStatPair lbl_27_bss_5528(0xFF, 0);
+aiStatPair lbl_27_bss_5530(0xFF, 1);
+
 // The AI's own classification of the common fighter statuses (0 = none), read by status kind into aiStat 0x1BA.
 // HYPOTHESIS: the namespace follows the sora_melee map ("aistat__initUniqStatusTable", lower case, apart from aiStat);
 // the data names are descriptive and the category values are not named yet.

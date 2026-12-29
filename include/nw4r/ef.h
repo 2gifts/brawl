@@ -17,6 +17,7 @@ inline void* operator new[](size_t size, void* ptr) {
 namespace nw4r {
 namespace ef {
 
+class DrawInfo;
 class Effect;
 class Emitter;
 class Particle;
@@ -62,6 +63,7 @@ public:
     virtual void Initialize();                  // at 0x10
     virtual void CreateEmitter();               // at 0x14
     virtual void Calc(bool onlyBillboard);      // at 0x18
+    virtual void Draw(const DrawInfo& info);    // at 0x1C
     EffectSystem* mManagerES;     // 0x20
     char _24[0x30 - 0x24];
     ut::List mEmitterClosingList; // 0x30

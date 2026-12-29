@@ -44,6 +44,8 @@ wnClassInfoImpl<102, wnNessPKFlash, wnNessPKFlashData> g_wnNessPKFlashClassInfo;
 extern soStatusUniqProcess g_wnNessPKFlashStatusUniqProcessMove;
 extern soStatusUniqProcess g_wnNessPKFlashStatusUniqProcessBang;
 
+#pragma push
+#pragma opt_dead_assignments off
 wnNessPKFlash::wnNessPKFlash(s32 articleId, const wnArticleBuildInfo& info, const wnNessPKFlashData* data) :
     wnWeaponBuilder<wnNessPKFlashModuleAccesserBuildConfig>(
         "NessPKFlash", articleId, info,
@@ -52,14 +54,15 @@ wnNessPKFlash::wnNessPKFlash(s32 articleId, const wnArticleBuildInfo& info, cons
             static_cast<u8>(data->m_resGroupNo), -1, &m_paramAccesser, 0, 0, 0, 0, 0, 0, 0)),
     m_param(data->m_param), m_paramAccesser(data->m_param), m_energyGravity() {
     soStatusUniqProcess* uniqProcs[4];
-    uniqProcs[0] = &g_wnNessPKFlashStatusUniqProcessMove;
     uniqProcs[1] = NULL;
-    uniqProcs[2] = &g_wnNessPKFlashStatusUniqProcessBang;
     uniqProcs[3] = NULL;
+    uniqProcs[0] = &g_wnNessPKFlashStatusUniqProcessMove;
+    uniqProcs[2] = &g_wnNessPKFlashStatusUniqProcessBang;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 4);
     m_moduleAccesser->getKineticModule().addEnergy(&m_energyGravity, 2, soKineticEnergy::AttributeFlag(1), -1);
     Weapon::deactivate(false);
 }
+#pragma pop
 
 template class wnExtendParamAccesser<3999, 12, 23999, 0, 0, 0>;
 
