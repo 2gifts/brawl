@@ -19,10 +19,19 @@ struct wnemSimple_Data;
 class wnemSwHolderActivity {
 public:
     virtual ~wnemSwHolderActivity() { }
+#ifdef WN_EM_SIMPLE_UNIT
+    // MATCH-ONLY (the holder's own unit): the flag at 0x18 is this base's member; the holder's constructor clears it
+    // before the vptrs of the derived class are stored. Elsewhere it would add this base to the RTTI the units emit.
+    bool m_isActive; // 0x18, set while the holder owns an activated wnemSimple
+
+    wnemSwHolderActivity() : m_isActive(false) { }
+#endif
 };
 
 class wnemSwHolder : public soArticle, public wnemSwHolderActivity {
+#ifndef WN_EM_SIMPLE_UNIT
     bool m_isActive;        // 0x18, set while the holder owns an activated wnemSimple
+#endif
     wnemSimple* m_weapon;   // 0x1c, the activated wnemSimple (its holder pointer at 0x2208 points back)
     u8 unk20[0x4];
     s32 m_articleId;        // 0x24, the first constructor argument

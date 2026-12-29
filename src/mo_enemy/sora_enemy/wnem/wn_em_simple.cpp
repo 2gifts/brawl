@@ -1,3 +1,7 @@
+// MATCH-ONLY: the holder's article base constructor inlines the presenter lookup.
+#define SO_ARTICLE_CTOR_DEFAULT_NULLABLE
+#define SO_PRESENTER_CTOR_PARAM_ID
+#define SO_PRESENTER_CTOR_PARAM_ID_S16
 #define SO_ANIM_CMD_INTERPRET_CMD_FRAME_SECOND
 #define SO_GENERAL_WORK_SIMPLE_CTOR_INLINE
 // wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
@@ -86,10 +90,8 @@ inline utWeaponObjectBase::~utWeaponObjectBase() { }
 
 // HYPOTHESIS: the presenter ids of the article base (manage id -1, unit id 0xB) are constants of the holder; the second
 // constructor argument is not used.
-// TODO(nonmatching): 14%, the original keeps the manage id test of the presenter constructor (`extsh. r0,r4; ble` on the
-// constant -1 it just stored) instead of folding it away, so its constructor inlines the whole event system lookup.
 wnemSwHolder::wnemSwHolder(s32 articleId, s16 manageId, const soArticleConstructInfo& info, const wnemDummy_Param* param) :
-    soArticle(-1, 0xB), m_isActive(false), m_weapon(NULL), m_articleId(articleId) { }
+    soArticle(-1, 0xB), m_weapon(NULL), m_articleId(articleId) { }
 
 wnemSwHolder::~wnemSwHolder() { }
 

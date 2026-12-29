@@ -135,22 +135,25 @@ IfSnapSaveTask* IfSnapSaveTask::create(nw4r::g3d::ResFile* resFile, nw4r::g3d::R
 }
 
 // HYPOTHESIS: the one for a file that exists already.
+#pragma push
+#pragma opt_propagation off
 IfSnapSaveTask* IfSnapSaveTask::create(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* resFile2, void* msgData,
                                        nw4r::g3d::ScnGroup* scnGroup, int drawPriority, void* fileData, void* unkA4,
                                        Heaps::HeapType heap, Heaps::HeapType heap2, Heaps::HeapType dataHeap) {
-    nteFileDataPhotoBase* data = static_cast<nteFileDataPhotoBase*>(fileData);
     static const u8 kinds[4] = { 0xFF, 0, 1, 2 };
     IfSnapSaveTask* task = new (heap) IfSnapSaveTask();
     Heaps::HeapType sectionHeap = dataHeap;
     if (dataHeap == 0xFF) {
         sectionHeap = heap2;
     }
-    task->m_section.createSection(data, OSGetTime(), sectionHeap, 0, 0);
+    task->m_section.createSection(static_cast<nteFileDataPhotoBase*>(fileData), OSGetTime(), sectionHeap, 0, 0);
     task->unkA4 = unkA4;
-    task->initProc(kinds[data->m_type], resFile, resFile2, msgData, scnGroup, drawPriority, heap, heap2, dataHeap,
+    u32 type = static_cast<nteFileDataPhotoBase*>(fileData)->m_type;
+    task->initProc(kinds[type], resFile, resFile2, msgData, scnGroup, drawPriority, heap, heap2, dataHeap,
                    false);
     return task;
 }
+#pragma pop
 
 IfSnapSaveTask::IfSnapSaveTask()
     : gfTask("IfSnapSave", Category_Info, 0xE, 6, true), m_scnGroup(NULL), m_step(0), unk68(2), unk6C(0), m_captureBuffer(NULL), m_jpegBuffer(NULL), m_result(0) {

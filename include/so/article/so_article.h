@@ -56,7 +56,11 @@ struct soLogAttackInfo {
 class soArticle : public soNullable, public soEventPresenter<soArticleEventObserver> {
 public:
     // (manageId, unitId) constructor of the presenter used by the generic article base (Weapon).
-#ifdef SO_ARTICLE_CTOR_LOCAL_STORE
+#ifdef SO_ARTICLE_CTOR_DEFAULT_NULLABLE
+    // MATCH-ONLY (opt-in, wn_em_simple.cpp): as below, but the nullable base is constructed inline (same value, false).
+    soArticle(s16 manageId, s16 unitId) :
+        soNullable(), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
+#elif defined(SO_ARTICLE_CTOR_LOCAL_STORE)
     // MATCH-ONLY (opt-in, wn_weapon.cpp): the presenter's lookup fills a local that is stored once.
     soArticle(s16 manageId, s16 unitId) :
         soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
