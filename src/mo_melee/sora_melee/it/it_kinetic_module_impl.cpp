@@ -1048,8 +1048,10 @@ void itKineticModuleImpl::updateNormal(soModuleAccesser* moduleAccesser) {
                     break;
                 case itParam::Slope_Slant_Keep_Y_Rot: {
                     Vec3f diff = posture.getRot(0) - m_unk2F8;
+                    float z = diff.m_z;
+                    float rad = 0.01745329f * z;
                     Vec2f dir(0.0f, 0.0f);
-                    mtSinCosf(0.01745329f * diff.m_z, &dir.m_y, &dir.m_x);
+                    mtSinCosf(rad, &dir.m_y, &dir.m_x);
                     float now = 57.29578f * dir.angle(&Vec2f(1.0f, 0.0f)) - 0.01f;
                     float next = 0.0f;
                     bool isTurn = false;

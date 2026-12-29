@@ -2264,6 +2264,26 @@ int DWCi_SBUpdateAsync(int pid) {
     return err;
 }
 
+static inline int DWCi_DoNatNegotiation(DWCMatchNNInfo* info) {
+    int ret;
+    int retryCount;
+    if (info->isServer == 0) {
+        if (DWCi_HandleSBError(ServerBrowserSendNatNegotiateCookieToServerA((0, lbl_805A0FA8)->unkF8, gt2AddressToString(info->ip, 0, 0), info->port, info->cookie)) != 0) {
+            return 2;
+        }
+        DWC_Printf(0x40, "Send NN cookie = %x.\n", info->cookie);
+    }
+    for (retryCount = 0; retryCount < 1; retryCount++) {
+        ret = NNBeginNegotiationWithSocket(gt2GetSocketSOCKET(*lbl_805A0FA8->gt2Holder), info->cookie, info->isServer, DWCi_NNProgressCallback, DWCi_NNCompletedCallback, info);
+        if (ret != 0) {
+            if (ret == 3) {
+                DWC_Printf(4, " dns error occurs when NatNegotiation begin... retry\n");
+            }
+        }
+    }
+    return ret;
+}
+
 int DWCi_NNStartupAsync(int isServer, int cookie, void* server) {
     int retryCount;
     u32 newCookie;
@@ -2333,22 +2353,7 @@ int DWCi_NNStartupAsync(int isServer, int cookie, void* server) {
     if (needNN != 0) {
         control = lbl_805A0FA8;
         info[0] = &control->unk1A8;
-        if (info[0]->isServer == 0) {
-            if (DWCi_HandleSBError(ServerBrowserSendNatNegotiateCookieToServerA(control->unkF8, gt2AddressToString(info[0]->ip, 0, 0), info[0]->port, info[0]->cookie)) != 0) {
-                ret = 2;
-                goto end;
-            }
-            DWC_Printf(0x40, "Send NN cookie = %x.\n", info[0]->cookie);
-        }
-        // HYPOTHESIS: a retry loop with a limit of one pass. It explains the leftover compares and the early address loads.
-        for (retryCount = 0; retryCount < 1; retryCount++) {
-            ret = NNBeginNegotiationWithSocket(gt2GetSocketSOCKET(*lbl_805A0FA8->gt2Holder), info[0]->cookie, info[0]->isServer, DWCi_NNProgressCallback, DWCi_NNCompletedCallback, info[0]);
-            if (ret != 0) {
-                if (ret == 3) {
-                    DWC_Printf(4, " dns error occurs when NatNegotiation begin... retry\n");
-                }
-            }
-        }
+        ret = DWCi_DoNatNegotiation(info[0]);
     } else {
         DWCi_NNCompletedCallback(0, gt2GetSocketSOCKET(*lbl_805A0FA8->gt2Holder), 0, &lbl_805A0FA8->unk1A8);
         lbl_805A0FA8->unk1A0 = 0;
@@ -5341,13 +5346,11 @@ void DWCi_NNProgressCallback(int state) {
 void DWCi_NNCompletedCallback(int result, int sock, void* addr, void* userdata) {
     u32 pid;
     int idx;
-    int retryCount;
     int retry;
     DWCMatchNNInfo* info;
     int err;
     int level;
     DWCMatchAddress* remote;
-    int ret;
     info = (DWCMatchNNInfo*)userdata;
     remote = (DWCMatchAddress*)addr;
     DWC_Printf(0x40, "NN, Complete NAT Negotiation. result : %d\n", result);
@@ -5477,25 +5480,7 @@ void DWCi_NNCompletedCallback(int result, int sock, void* addr, void* userdata) 
                 }
             } else {
                 info->unk1++;
-                if (info->isServer == 0) {
-                    DWCMatchControl* control = lbl_805A0FA8;
-                    if (DWCi_HandleSBError(ServerBrowserSendNatNegotiateCookieToServerA(control->unkF8, gt2AddressToString(info->ip, 0, 0), info->port, info->cookie)) != 0) {
-                        ret = 2;
-                        goto nnError;
-                    }
-                    DWC_Printf(0x40, "Send NN cookie = %x.\n", info->cookie);
-                }
-                // HYPOTHESIS: a retry loop with a limit of one pass. It explains the leftover compares and the early address loads.
-                for (retryCount = 0; retryCount < 1; retryCount++) {
-                    ret = NNBeginNegotiationWithSocket(gt2GetSocketSOCKET(*lbl_805A0FA8->gt2Holder), info->cookie, info->isServer, DWCi_NNProgressCallback, DWCi_NNCompletedCallback, info);
-                    if (ret != 0) {
-                        if (ret == 3) {
-                            DWC_Printf(4, " dns error occurs when NatNegotiation begin... retry\n");
-                        }
-                    }
-                }
-            nnError:
-                if (DWCi_HandleNNError(ret) != 0) {
+                if (DWCi_HandleNNError(DWCi_DoNatNegotiation(info)) != 0) {
                     return;
                 }
             }

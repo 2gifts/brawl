@@ -203,7 +203,10 @@ void grDxGreensWhispy::updateMotion(float deltaFrame) {
                 m_timer = data[12] + (data[13] - data[12]) * randf();
                 break;
             }
-            if (m_motion < 2 && m_timer == 0.0f) {
+            switch (m_motion) {
+            case 0:
+            case 1:
+                if (m_timer == 0.0f) {
                 switch (m_phase) {
                 case 0:
                     if (isWindToLeft() == 1) {
@@ -265,6 +268,8 @@ void grDxGreensWhispy::updateMotion(float deltaFrame) {
                     break;
                 }
                 }
+                }
+                break;
             }
         }
     }
