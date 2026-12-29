@@ -759,7 +759,7 @@ class soWorkManageModuleBuilder {
     typename BC::ModuleType m_module;
 public:
     soWorkManageModuleBuilder(soModuleAccesser* acc, void* paramAccesser) : m_module(acc, paramAccesser) { }
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) && !defined(WN_SIMPLE_BUILDER_DTORS_INLINE)
     ~soWorkManageModuleBuilder() __attribute__((never_inline)) { }
 #endif
     typename BC::ModuleType* getModule() { return &m_module; }
@@ -792,7 +792,7 @@ class soShadowModuleBuilder {
 public:
     // HYPOTHESIS: 10.0f is the shared float argument of the shadow module (the first float literal of every fighter REL).
     soShadowModuleBuilder(soModuleAccesser* acc) : m_module(acc, 10.0f, 0) { }
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) && !defined(WN_SIMPLE_BUILDER_DTORS_INLINE)
     ~soShadowModuleBuilder() __attribute__((never_inline)) { }
 #endif
     typename BC::ModuleType* getModule() { return &m_module; }

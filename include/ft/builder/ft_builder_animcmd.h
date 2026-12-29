@@ -268,7 +268,7 @@ class soAnimCmdModuleBuilder {
     typename BC::ModuleType m_module; // +0
     soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, BC::ControlUnitNum> m_controlUnits; // +0x24
 public:
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) && !defined(WN_SIMPLE_BUILDER_DTORS_INLINE)
     ~soAnimCmdModuleBuilder() __attribute__((never_inline)) { }
 #else
     ~soAnimCmdModuleBuilder() { }

@@ -101,16 +101,16 @@ ftClassInfoImpl<Fighter_Robot, ftRobot> g_ftClassInfoRobot;
 // ---- the article holders --------------------------------------------------------------------------------------------
 // Every article is built from the data of the fighter kind; the data lookup is called in the argument list, after the
 // descriptor (as in ft_fox.cpp).
-#define FT_ROBOT_ARTICLE_HOLDER(W, ID, GETTER) \
+#define FT_ROBOT_ARTICLE_HOLDER(W, ID, GETTER, DATA) \
     template <> inline wnInstanceHolder<W, FT_ARTICLE_KIND_INFO, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
         m_instance(ID, ftRobotArticleBuildInfoRef(ftRobotArticleKind(), &acc->getHeapModule()), \
-                   reinterpret_cast<const ftRobotArticleDataAccesser*>(&g_ftCommonDataAccesser)->GETTER( \
-                       static_cast<ftKind>(ftRobotArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup)) { }
+                   static_cast<DATA>(reinterpret_cast<const ftRobotArticleDataAccesser*>(&g_ftCommonDataAccesser)->GETTER( \
+                       static_cast<ftKind>(ftRobotArticleKind().getSubKind()), &ftArticleDataFlags().get().resourceGroup))) { }
 
-FT_ROBOT_ARTICLE_HOLDER(wnRobotGyro, 0, getGyroData)
-FT_ROBOT_ARTICLE_HOLDER(wnRobotBeam, 1, getBeamData)
-FT_ROBOT_ARTICLE_HOLDER(wnRobotGyroHolder, 2, getGyroHolderData)
-FT_ROBOT_ARTICLE_HOLDER(wnRobotFinalBeam, 3, getFinalBeamData)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotGyro, 0, getGyroData, void*)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotBeam, 1, getBeamData, const wnRobotBeamData*)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotGyroHolder, 2, getGyroHolderData, void*)
+FT_ROBOT_ARTICLE_HOLDER(wnRobotFinalBeam, 3, getFinalBeamData, void*)
 
 ftRobot::ftRobot(s32 entryId,
                  Heaps::HeapType instHeap,

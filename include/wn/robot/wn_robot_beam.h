@@ -35,7 +35,8 @@ class wnRobotBeam : public Weapon {
 #endif
     wnRobotBeamParam* m_param; // 0x201C
 public:
-    wnRobotBeam(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data);
+    wnRobotBeam(s32 articleId, const ftRobotArticleConstructionInfo& info,
+                const wnRobotBeamData* data);
     virtual ~wnRobotBeam();
     virtual bool notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* moduleAccesser, int index);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
