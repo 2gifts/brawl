@@ -7830,7 +7830,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_metalgear/gr_metalgear_main_bg.cpp"),
             Object(Matching, "mo_stage/st_metalgear/gr_metalgear_wall.cpp"),
             Object(Matching, "mo_stage/st_metalgear/gr_metalgear_search.cpp"),
-            Object(NonMatching, "mo_stage/st_metalgear/gr_metalgear_attack.cpp"),
+            Object(Matching, "mo_stage/st_metalgear/gr_metalgear_attack.cpp"),
         ],
     },
     {
