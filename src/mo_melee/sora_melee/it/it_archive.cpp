@@ -171,10 +171,10 @@ struct itAllParamTable {
     u8** m_entries;
 };
 
-// Separate constant arrays: 4-byte aligned names, last slot padded so .rodata is 0x28 bytes.
-static const char s_allParam[12] = "allParam";
-static const char s_animParam[12] = "animParam";
-static const char s_subParam[16] = "subParam";
+// The names are named constants: they sit in .rodata, not in the string pool.
+static const char s_allParam[] = "allParam";
+static const char s_animParam[] = "animParam";
+static const char s_subParam[] = "subParam";
 
 void* itArchive::getAllParam(int index, u32 archiveId) {
     itAllParamTable* table = static_cast<itAllParamTable*>(
