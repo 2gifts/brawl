@@ -102,7 +102,7 @@ public:
     virtual u32 getAttachItemCount() SO_INTERFACE_PURE;
     virtual void getAttachItemInfo(soItemInfo*, u32 index) const SO_INTERFACE_PURE;
     virtual void setAttachItemVisibility(bool, itParam::AttachGroup) SO_INTERFACE_PURE;
-    virtual u8 getAttachItemVisibility() SO_INTERFACE_PURE;
+    virtual bool getAttachItemVisibility() SO_INTERFACE_PURE;
     virtual void ejectHaveItem(u32 index, bool, bool) SO_INTERFACE_PURE;
     virtual void ejectAttachItem(u32 index, bool, bool) SO_INTERFACE_PURE;
     virtual void eject(int taskId) SO_INTERFACE_PURE;
@@ -130,7 +130,7 @@ private:
     bool _0x61;
     // BYTES: indexed by the attach group and read as bools, without extension.
     bool _0x62[2];
-    u8 m_attachItemVisibility;
+    bool m_attachItemVisibility;
     char _0x65[3];
     soModuleAccesser* m_moduleAccesser;
 
@@ -189,7 +189,7 @@ public:
     virtual u32 getAttachItemCount();
     virtual void getAttachItemInfo(soItemInfo*, u32 index) const;
     virtual void setAttachItemVisibility(bool, itParam::AttachGroup);
-    virtual u8 getAttachItemVisibility();
+    virtual bool getAttachItemVisibility();
     virtual void ejectHaveItem(u32 index, bool, bool);
     virtual void ejectAttachItem(u32 index, bool, bool);
     virtual void eject(int taskId);

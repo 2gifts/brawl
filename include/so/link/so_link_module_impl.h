@@ -156,7 +156,7 @@ public:
     virtual float getParentWeaponGlowDamageMax(u32 index) const = 0;
     virtual void setParentHitStopFrame(u32, u32, bool) = 0;
     virtual void setParentAttackerInfo(u32 index, StageObject*) = 0;
-    virtual u8 getParentAttachItemVisibility(u32 index) const = 0;
+    virtual bool getParentAttachItemVisibility(u32 index) const = 0;
     virtual bool isParentEnableSubColor(u32 index) const = 0;
     virtual GXColor getParentSubColor(u32 index) const = 0;
     virtual bool correctParent2ndBoth(u32 index, Vec3f*, float) const = 0;
@@ -304,7 +304,7 @@ public:
     virtual float getParentWeaponGlowDamageMax(u32 index) const;
     virtual void setParentHitStopFrame(u32, u32, bool);
     virtual void setParentAttackerInfo(u32 index, StageObject*);
-    virtual u8 getParentAttachItemVisibility(u32 index) const;
+    virtual bool getParentAttachItemVisibility(u32 index) const;
     virtual bool isParentEnableSubColor(u32 index) const;
     virtual GXColor getParentSubColor(u32 index) const;
     virtual bool correctParent2ndBoth(u32 index, Vec3f*, float) const;

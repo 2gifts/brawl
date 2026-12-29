@@ -2119,19 +2119,13 @@ void BaseItem::notifyEventChangeStatus(int statusKind, int prevStatusKind, const
             case 3:
                 activeState = 0;
                 pri = 0;
-                advPri = 0;
-                if (mode == 3) {
-                    advPri = 2;
-                }
+                advPri = getCameraAdvPri(mode, 3);
                 break;
             case 2:
             case 4:
                 activeState = 2;
                 pri = 0;
-                advPri = 0;
-                if (mode == 4) {
-                    advPri = 2;
-                }
+                advPri = getCameraAdvPri(mode, 4);
                 break;
             case 0:
             default:
@@ -2165,7 +2159,7 @@ void BaseItem::notifyEventChangeStatus(int statusKind, int prevStatusKind, const
             }
             m_groundModule.setGrCollisionMode(false);
             if (m_linkModule.isLink(Link::No_Have)) {
-                u8 visible = m_linkModule.getParentAttachItemVisibility(Link::No_Have);
+                bool visible = m_linkModule.getParentAttachItemVisibility(Link::No_Have);
                 if (m_kind != 0x9E) {
                     setVisibilityWhole(visible);
                 }

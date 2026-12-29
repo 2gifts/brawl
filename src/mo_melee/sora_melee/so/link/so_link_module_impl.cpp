@@ -1266,7 +1266,7 @@ void soLinkModuleImpl::setParentAttackerInfo(u32 index, StageObject* attacker) {
     connection.m_parent.getLinkModule()->m_moduleAccesser->getDamageModule().restoreAttackerInfo(&info);
 }
 
-u8 soLinkModuleImpl::getParentAttachItemVisibility(u32 index) const {
+bool soLinkModuleImpl::getParentAttachItemVisibility(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getItemManageModule().getAttachItemVisibility();
 }
 

@@ -58,7 +58,7 @@ public:
     virtual u32 getAttachItemCount() { return (u32)0; }
     virtual void getAttachItemInfo(soItemInfo*, u32 index) const { }
     virtual void setAttachItemVisibility(bool, itParam::AttachGroup) { }
-    virtual u8 getAttachItemVisibility() { return 1; }
+    virtual bool getAttachItemVisibility() { return 1; }
     virtual void ejectHaveItem(u32 index, bool, bool) { }
     virtual void ejectAttachItem(u32 index, bool, bool) { }
     virtual void eject(int taskId) { }

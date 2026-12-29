@@ -76,7 +76,7 @@ u32 soItemManageModuleImpl::getAttachItemCount() {
     return m_attachItemInfoArray->size();
 }
 
-u8 soItemManageModuleImpl::getAttachItemVisibility() {
+bool soItemManageModuleImpl::getAttachItemVisibility() {
     return m_attachItemVisibility;
 }
 
