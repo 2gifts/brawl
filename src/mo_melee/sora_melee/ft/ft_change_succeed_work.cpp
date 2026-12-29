@@ -10,6 +10,7 @@
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define FT_GENERAL_WORK_ABSTRACT_DTOR_INLINE
 #define WN_DUMMY_FIGHTER_FULL_BUILDER // this unit owns the dummy fighter's destructor
+#define WN_DUMMY_FIGHTER_DTOR_OUT_OF_CLASS
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/dummy/wn_dummy_fighter.h>
 #include <ec/ec_mgr.h>
@@ -141,6 +142,8 @@ void ftChangeSucceedWork::createDummyFighter(Heaps::HeapType instHeap, Heaps::He
                                                        g_ftCommonDataAccesser.getDummyFighterData());
     }
 }
+
+inline wnDummyFighter::~wnDummyFighter() { }
 
 void ftChangeSucceedWork::activateDummyFighter(Vec3f* pos, float scale, float lr, Vec2f* speed, float* unk1, float* unk2, int flags) {
     if (m_dummyFighter != NULL) {

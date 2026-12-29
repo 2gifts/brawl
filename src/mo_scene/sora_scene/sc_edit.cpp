@@ -1,3 +1,21 @@
+// scEdit is declared before the operator classes: MWCC emits the vtables and RTTI in the reverse order of the
+// declarations, and the original has those of stOperatorNetworkNull, stOperatorNetwork and stOperator first.
+#define SC_MELEE_FORWARD_OPERATORS
+#include <sc/sc_melee.h>
+#include <gf/gf_task.h>
+
+// The scene of the stage builder (module sora_scene): a melee scene on the edit stage, with the edit protocol rule.
+class scEdit : public scMelee {
+public:
+    scEdit(const char* name) : scMelee(name) { }
+    static scEdit* create();
+    virtual void start();
+    virtual s32 exit();
+    virtual ~scEdit() { }
+    virtual void setModule();
+};
+static_assert(sizeof(scEdit) == 0x100, "Class is wrong size!");
+
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <ft/ft_manager.h>
@@ -6,7 +24,6 @@
 #include <gm/gm_global.h>
 #include <gm/gm_global_mode_melee.h>
 #include <ml/ml_ft_event.h>
-#include <sc/sc_melee.h>
 #include <sc/sc_melee_local.h>
 #include <sr/sr_common.h>
 #include <st/loader/st_loader_manager.h>
@@ -31,20 +48,9 @@ struct scEditEntry {
 static scEditEntry s_entryHidden(0xFF, 0);
 static scEditEntry s_entryShown(0xFF, 1);
 
-// The scene of the stage builder (module sora_scene): a melee scene on the edit stage, with the edit protocol rule.
-class scEdit : public scMelee {
-public:
-    scEdit() : scMelee("scEdit") { }
-    static scEdit* create();
-    virtual void start();
-    virtual s32 exit();
-    virtual ~scEdit();
-    virtual void setModule();
-};
-static_assert(sizeof(scEdit) == 0x100, "Class is wrong size!");
 
 scEdit* scEdit::create() {
-    return new (Heaps::GlobalMode) scEdit();
+    return new (Heaps::GlobalMode) scEdit("scEdit");
 }
 
 // TODO: the copy of the melee mode at the start still differs (the original keeps the copy address in one register).
@@ -151,5 +157,3 @@ void scEdit::setModule() {
     setLoadModule("sora_menu_name.rel", false);
     setLoadModule("sora_menu_edit.rel", false);
 }
-
-scEdit::~scEdit() { }

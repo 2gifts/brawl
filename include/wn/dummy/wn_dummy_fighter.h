@@ -114,7 +114,12 @@ public:
     wnDummyFighterKineticSettingData m_settingsAir;    // 0x9C8
     s32 m_unk9E8;                                      // 0x9E8
     wnDummyFighter(s32 articleId, const wnArticleBuildInfo& info, const wnDummyFighterData* data);
+    // ft_change_succeed_work.o owns the destructor (it sits after createDummyFighter there).
+#ifdef WN_DUMMY_FIGHTER_DTOR_OUT_OF_CLASS
+    virtual ~wnDummyFighter();
+#else
     virtual ~wnDummyFighter() { }
+#endif
     virtual void deactivate(bool unk);
     // HYPOTHESIS (name): starts the dummy fighter in the place of a transforming fighter
     void activate(const Vec3f* pos, const Vec2f* speed, const wnDummyFighterKineticSettingData* settingsGround,

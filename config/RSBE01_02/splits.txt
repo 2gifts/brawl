@@ -1665,6 +1665,8 @@ nw4r/lyt/lyt_bounding.cpp:
 nw4r/lyt/lyt_material.cpp:
 	.text       start:0x80187DAC end:0x8018AD5C
 	.data       start:0x80465938 end:0x804659A0
+	.sdata2     start:0x805A3110 end:0x805A3130
+	.sbss2      start:0x805A5130 end:0x805A5138
 
 nw4r/lyt/lyt_texMap.cpp:
 	.text       start:0x8018AD5C end:0x8018B05C

@@ -11,10 +11,19 @@
 #include <sc/sc_melee_handle.h>
 #include <gf/gf_scene.h>
 #include <gf/gf_slow_manager.h>
+// A scene that has to be declared before stOperator (the order of the vtables and RTTI in .data) defines this and
+// includes the operator headers itself after its own class; the members below only need the names.
+#ifdef SC_MELEE_FORWARD_OPERATORS
+class stOperatorRule;
+class stOperatorRuleMelee;
+class stOperatorDropItemMelee;
+class stOperatorInfo;
+#else
 #include <st/operator/st_operator_rule_targetbreak.h>
 #include <st/operator/st_operator_rule_melee.h>
 #include <st/operator/st_operator_drop_item.h>
 #include <st/operator/st_operator_info.h>
+#endif
 
 #include <types.h>
 
