@@ -93,6 +93,8 @@ inline void muProcDiagram2p::changeState(int state) {
     m_objs[Obj_Page]->setAnimIdx(&sStateAnims[animIdx], false);
 }
 
+#pragma push
+#pragma opt_propagation off
 // HYPOTHESIS: side is the side the page comes from (0 none, 1 and 2 the two directions of muProcDiagram::movePageMain).
 void muProcDiagram2p::begin(int side) {
     m_group->Insert(m_group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Page]));
@@ -129,6 +131,7 @@ void muProcDiagram2p::post(int side) {
     }
     changeState(state);
 }
+#pragma pop
 
 void muProcDiagram2p::finish() {
     m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Page]));

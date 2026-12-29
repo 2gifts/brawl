@@ -558,7 +558,8 @@ extern "C" int lbl_80487A68[];
 // angle.
 // TODO: clean up: same hkMotorBuildJacobian cast as setLinearMotorW.
 #pragma push
-#pragma optimization_level 2
+#pragma opt_propagation off
+#pragma opt_lifetimes off
 extern "C" void fn_802DD0C8(hkGenericConstraintData* data, const int** commands, hkVector4** values,
                             hkGenericConstraintDataScheme* scheme, hkGenericConstraintDataParameters* params,
                             const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
@@ -570,9 +571,11 @@ extern "C" void fn_802DD0C8(hkGenericConstraintData* data, const int** commands,
     hkReal turns = v->z;
     hkConstraintMotor* motor = scheme->m_motors[(int)v->x];
     const hkVector4& axisA = (&params->m_basisAw.m_col0)[axis];
-    const hkVector4& refA = (&params->m_basisAw.m_col0)[lbl_80487A68[axis + 1]];
-    const hkVector4& refB = (&params->m_basisBw.m_col0)[lbl_80487A68[axis + 1]];
-    const hkVector4& perpB = (&params->m_basisBw.m_col0)[lbl_80487A68[axis + 2]];
+    int axis1 = lbl_80487A68[axis + 1];
+    int axis2 = lbl_80487A68[axis + 2];
+    const hkVector4& refA = (&params->m_basisAw.m_col0)[axis1];
+    const hkVector4& refB = (&params->m_basisBw.m_col0)[axis1];
+    const hkVector4& perpB = (&params->m_basisBw.m_col0)[axis2];
     hkReal sinAngle = perpB.dot3(refA);
     hkReal cosAngle = refB.dot3(refA);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(-sinAngle, -cosAngle) + 3.1415927f;
