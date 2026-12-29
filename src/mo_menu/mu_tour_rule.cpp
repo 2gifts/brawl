@@ -147,6 +147,16 @@ static inline u32 getStockIconBase(int character) {
     return (u32)(float)(number * 10 + 1);
 }
 
+static inline u32 countHumans(muTourRuleTask* task) {
+    u32 humans = 0;
+    for (u32 i = 0; i < (u32)task->m_entrants; i++) {
+        if (task->m_slots[i].m_kind == 0) {
+            humans++;
+        }
+    }
+    return humans;
+}
+
 // Counts the controllers that are plugged in (up to 4).
 static inline u32 countPads() {
     u32 count = 0;
@@ -1101,12 +1111,7 @@ void muTourRuleTask::processAnim() {
             // Controllers that are unplugged while the slots are shown.
             u32 pads = countPads();
             if (pads < (u32)m_padCount && pads < (u32)m_playersPerMatch) {
-                u32 humans = 0;
-                for (u32 i = 0; i < (u32)m_entrants; i++) {
-                    if (m_slots[i].m_kind == 0) {
-                        humans++;
-                    }
-                }
+                u32 humans = countHumans(this);
                 if (humans > pads) {
                     m_state = State_Warning;
                     m_objs[OBJ_WARNING]->setAnimName(&sAnimWarning[0], true);
@@ -1329,12 +1334,7 @@ void muTourRuleTask::processAnim() {
                 }
                 u32 pads = countPads();
                 if (pads > (u32)m_padCount) {
-                    u32 humans = 0;
-                    for (u32 i = 0; i < (u32)m_entrants; i++) {
-                        if (m_slots[i].m_kind == 0) {
-                            humans++;
-                        }
-                    }
+                    u32 humans = countHumans(this);
                     if (humans <= pads || (u32)m_playersPerMatch <= pads) {
                         m_padWarning = false;
                     }

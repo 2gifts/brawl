@@ -36,6 +36,8 @@ itGeneralTermDisideModuleImpl* itGeneralTermDisideModuleImpl::getInstance() {
 
 itGeneralTermDisideModuleImpl::~itGeneralTermDisideModuleImpl() { }
 
+enum CliffSide { Side_Right = 0, Side_Left = 1 };
+
 static inline bool isOverGround(soGroundModule* ground, float distance, Vec3f* pos) {
     return ground->getDistanceFromUnderGrCol(distance, pos, 1) >= 0.0f;
 }
@@ -111,21 +113,24 @@ bool itGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         }
         bool isOk = true;
         if (termId == 10005 && ground->isTouch(8, 0)) {
-            u8 lr;
+            CliffSide lr;
             if (offset.m_x < 0.0f) {
-                lr = 1;
+                lr = Side_Left;
             } else if (offset.m_x > 0.0f) {
-                lr = 0;
+                lr = Side_Right;
             } else {
                 if (posture->getLr() < 0.0f) {
-                    lr = 1;
+                    lr = Side_Left;
                 } else {
-                    lr = 0;
+                    lr = Side_Right;
                 }
             }
             isOk = ground->isCliffOverPos(reinterpret_cast<Vec2f*>(&pos), lr, 0);
         }
-        bool isGround = isOk && isOverGround(ground, distance, &pos);
+        bool isGround = false;
+        if (isOk) {
+            isGround = isOverGround(ground, distance, &pos);
+        }
         return isGround || !isOk;
     }
     case 10009: {
@@ -133,7 +138,7 @@ bool itGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         soGroundModule* ground = &moduleAccesser->getGroundModule();
         soPostureModule* posture = &moduleAccesser->getPostureModule();
         if (ground->isTouch(8, 0)) {
-            isOk = ground->isCliffOver(static_cast<u8>(posture->getLr() < 0.0f ? 1 : 0), 0);
+            isOk = ground->isCliffOver(posture->getLr() < 0.0f ? Side_Left : Side_Right, 0);
         }
         return isOk;
     }
@@ -167,13 +172,15 @@ bool itGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         Vec2f rangeMin(term->getArg(0).getFloatData(), term->getArg(1).getFloatData());
         Vec2f rangeMax(term->getArg(2).getFloatData(), term->getArg(3).getFloatData());
         bool useLr = ARG_NUM() > 4 ? term->getArg(4).getBoolData() : true;
+        int i;
+        int num;
         soPostureModule* posture = &moduleAccesser->getPostureModule();
         Vec2f pos(posture->getPos().m_x, posture->getPos().m_y);
         StageObject* fighters[9];
-        int num = dynamic_cast<BaseItem&>(*moduleAccesser->m_stageObject).enumFighter(fighters, 1);
-        for (int i = 0; i < num; i++) {
+        num = dynamic_cast<BaseItem&>(*moduleAccesser->m_stageObject).enumFighter(fighters, 1);
+        for (i = 0; i < num; i++) {
             Vec3f hipPos = ftExternalValueAccesser::getHipPos(static_cast<Fighter*>(fighters[i]));
-            Vec3f diff(pos - Vec2f(hipPos.m_x, hipPos.m_y), 0.0f);
+            Vec3f diff(pos - Vec2f(hipPos), 0.0f);
             if (useLr) {
                 diff.m_x *= posture->getLr();
             }
