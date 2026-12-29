@@ -1240,8 +1240,11 @@ void stDxCorneria::setBeamGAttack(grDxCorneriaBeam* beam) {
 }
 
 // The hit box of the Great Fox's cannon.
+#pragma push
+#pragma opt_propagation off
 void stDxCorneria::setGFoxCanonAttack(grDxCorneria* ground) {
-    ground->setAttack(4.0f, &sCanonPos);
+    Vec3f* pos = &sCanonPos;
+    ground->setAttack(4.0f, pos);
     soCollisionAttackData* attack = ground->getOverwriteAttackData();
     attack->m_nodeIndex = 0;
     attack->m_power = 30;
@@ -1254,30 +1257,32 @@ void stDxCorneria::setGFoxCanonAttack(grDxCorneria* ground) {
     attack->m_offsetPos.m_y = sCanonPos.m_y;
     attack->m_offsetPos.m_z = sCanonPos.m_z;
     attack->m_attribute = soCollisionAttackData::Attribute_Electric;
-    attack->m_targetSituation = soCollision::SITUATION_MASK_ALL;
-    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
     attack->m_setOffKind = soCollisionAttackData::SetOff_Off;
     attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_targetSituation = soCollision::SITUATION_MASK_ALL;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_targetLr = 0;
     attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Fire;
     attack->m_noScale = 0;
     attack->m_isDirect = 0;
-    attack->m_targetLr = 0;
-    attack->m_targetPart = soCollision::PART_MASK_ALL;
     attack->m_isShieldable = 1;
-    attack->m_isReflectable = 0;
+    attack->m_targetPart = soCollision::PART_MASK_ALL;
     attack->m_isAbsorbable = 0;
     attack->m_serialHitFrame = 16;
-    attack->m_isInvalidInvincible = 0;
     attack->m_isInvalidXlu = 0;
+    attack->m_isInvalidInvincible = 0;
     attack->m_lrCheck = soCollisionAttackData::Lr_Check_Lr;
-    attack->m_isCatch = 0;
     attack->m_noTeam = 0;
+    attack->m_isReflectable = 0;
+    attack->m_isCatch = 0;
     attack->m_noHitStop = 1;
     attack->m_noEffect = 0;
     attack->m_noTransaction = 0;
     attack->m_shapeType = soCollision::Shape_Capsule;
+
     ground->setAttackPreset(grMadein::Attack_Overwrite);
 }
+#pragma pop
 
 void stDxCorneria::setAppearKind(u8 kind) {
     m_appearKind = kind;
