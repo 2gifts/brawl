@@ -114,6 +114,8 @@ mo_melee/sora_melee/so/ground/so_ground_module_impl.cpp:
 
 mo_melee/sora_melee/so/ground/so_ground_shape_impl.cpp:
 	.text       start:0x0002E818 end:0x00030328
+	.rodata     start:0x00000400 end:0x00000430
+	.data       start:0x00002E68 end:0x00002E90
 
 mo_melee/sora_melee/so/ground/so_ground_shape_operator_none.cpp:
 	.text       start:0x00030328 end:0x000303E4
