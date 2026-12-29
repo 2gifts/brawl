@@ -3294,25 +3294,37 @@ void stAdventure2::initStagePositionData() {
     updateStagePositions();
 }
 
-// Hands the start position of the first fighter to the adventure camera.
-static inline void advSetStarts(cmAdventureController* ctrl, const Vec3f& from, gmAdvData* adv, gmGlobalModeMelee* melee) {
-    if (adv->m_mode == 0) {
-        Vec2f pos;
-        pos.m_x = from.m_x;
-        pos.m_y = from.m_y;
-        // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
-        fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
-    } else {
-        Vec2f pos;
-        pos.m_x = from.m_x;
-        pos.m_y = from.m_y;
-        fn_800A58C0(ctrl, &pos, 0, 0.0f);
-    }
-}
-
 // MATCH-ONLY: the degree-to-radian helper keeps the register order of initCameraParam.
 static inline float advToRad(float deg) {
     return 0.017453292f * deg;
+}
+
+// Gives the adventure camera the first fighter's start position, and keeps that position for the rebirth.
+// MATCH-ONLY: as its own inline function this keeps the register of the global mode pointer in initCameraParam.
+static inline void initAdvStart(stAdventure2* stage) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        Vec3f startPos;
+        stage->getFighterStartPos(&startPos, 0);
+        if (stage->m_advData->m_mode == 0) {
+            Vec2f pos;
+            pos.m_x = startPos.m_x;
+            pos.m_y = startPos.m_y;
+            // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
+            fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
+        } else {
+            Vec2f pos;
+            pos.m_x = startPos.m_x;
+            pos.m_y = startPos.m_y;
+            fn_800A58C0(ctrl, &pos, 0, 0.0f);
+        }
+        if (stage->m_advData->m_mode == 0 || stage->m_advData->m_mode == 4) {
+            stage->m_rebirthPos.m_x = startPos.m_x;
+            stage->m_rebirthPos.m_y = startPos.m_y;
+            stage->m_rebirthPos.m_z = startPos.m_z;
+        }
+    }
 }
 
 void stAdventure2::initCameraParam() {
@@ -3359,18 +3371,7 @@ void stAdventure2::initCameraParam() {
             break;
     }
     if (advController->unk9_mode == 0 && CameraController::getInstance()->m_currentControllerKind == CameraController::Adventure) {
-        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        if (ctrl != NULL) {
-            Vec3f startPos;
-            getFighterStartPos(&startPos, 0);
-            advSetStarts(ctrl, startPos, m_advData, melee);
-            if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
-                m_rebirthPos.m_x = startPos.m_x;
-                m_rebirthPos.m_y = startPos.m_y;
-                m_rebirthPos.m_z = startPos.m_z;
-            }
-        }
+        initAdvStart(this);
     }
 }
 
