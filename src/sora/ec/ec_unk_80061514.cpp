@@ -721,6 +721,7 @@ static inline void bindModel(void* model, nw4r::g3d::ResFile* texFile, nw4r::g3d
 void ecResource::regist(u32 id) {
     void* ptcl;
     void* tex;
+    nw4r::g3d::ResFile* texFile; // unk8, declared before effectTable for the register order
     void* effectTable = g_effectTable;
     unk10 = id;
     unkC = (__typeof__(unkC))unk0->getData(Data_Type_Misc, 0, 0xFFFE);
@@ -752,7 +753,7 @@ void ecResource::regist(u32 id) {
                             if (row->unk0 >= 0 && !bound[row->unk2]) {
                                 bound[row->unk2] = 1;
                                 nw4r::g3d::ResFile& dst = unk4[row->unk2];
-                                nw4r::g3d::ResFile* texFile = unk8;
+                                texFile = unk8;
                                 bindModel(unk0->getData(Data_Type_Model, row->unk0, 0xFFFE), texFile, dst);
                             }
                         }
