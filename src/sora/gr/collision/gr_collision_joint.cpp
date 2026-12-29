@@ -137,123 +137,197 @@ void grCollisionJoint::updateStatus() {
     m_0x54_4 = m_0x54_6;
 }
 
-// The box around the current and the previous positions of the vertices, each grown by the margin.
-struct grCollJointBounds {
-    Vec2f m_minCur;
-    Vec2f m_maxCur;
-    Vec2f m_minPrev;
-    Vec2f m_maxPrev;
+static inline void subtract(Vec2f& lhs, const Vec2f& rhs) {
+    lhs.m_x = lhs.m_x - rhs.m_x;
+    lhs.m_y = lhs.m_y - rhs.m_y;
+}
 
-    void add(const Vec2f* pos) {
-        m_minCur.m_x = psMin(m_minCur.m_x, pos[0].m_x);
-        m_minCur.m_y = psMin(m_minCur.m_y, pos[0].m_y);
-        m_maxCur.m_x = psMax(m_maxCur.m_x, pos[0].m_x);
-        m_maxCur.m_y = psMax(m_maxCur.m_y, pos[0].m_y);
-        m_minPrev.m_x = psMin(m_minPrev.m_x, pos[1].m_x);
-        m_minPrev.m_y = psMin(m_minPrev.m_y, pos[1].m_y);
-        m_maxPrev.m_x = psMax(m_maxPrev.m_x, pos[1].m_x);
-        m_maxPrev.m_y = psMax(m_maxPrev.m_y, pos[1].m_y);
-    }
-};
+static inline bool equals(const Vec2f& lhs, const Vec2f& rhs) {
+    return lhs.m_x == rhs.m_x && lhs.m_y == rhs.m_y;
+}
 
 // Stores the grown boxes in the joint; the joint is flagged as moved unless both boxes are unchanged.
-static inline void setBoxes(grCollisionJoint* joint, grCollJointBounds& b) {
+static inline void setBoxes(grCollisionJoint* joint, Vec2f& minCur, Vec2f& maxCur, Vec2f& minPrev, Vec2f& maxPrev) {
     Vec2f margin(1.0f, 1.0f);
-    b.m_minCur -= margin;
-    b.m_maxCur += margin;
-    b.m_minPrev -= margin;
-    b.m_maxPrev += margin;
-    joint->m_aabBox.m_unk1 = b.m_minCur.m_x;
-    joint->m_aabBox.m_unk2 = b.m_minCur.m_y;
-    joint->m_aabBox.m_unk3 = b.m_maxCur.m_x;
-    joint->m_aabBox.m_unk4 = b.m_maxCur.m_y;
-    joint->m_prevAabBox.m_unk1 = b.m_minPrev.m_x;
-    joint->m_prevAabBox.m_unk2 = b.m_minPrev.m_y;
-    joint->m_prevAabBox.m_unk3 = b.m_maxPrev.m_x;
-    joint->m_prevAabBox.m_unk4 = b.m_maxPrev.m_y;
-    if (!(b.m_minCur.m_x == b.m_minPrev.m_x && b.m_minCur.m_y == b.m_minPrev.m_y) ||
-        !(b.m_maxCur.m_x == b.m_maxPrev.m_x && b.m_maxCur.m_y == b.m_maxPrev.m_y)) {
+    maxCur += margin;
+    subtract(minCur, margin);
+    maxPrev += margin;
+    subtract(minPrev, margin);
+    joint->m_aabBox.m_unk1 = minCur.m_x;
+    joint->m_aabBox.m_unk2 = minCur.m_y;
+    joint->m_aabBox.m_unk3 = maxCur.m_x;
+    joint->m_aabBox.m_unk4 = maxCur.m_y;
+    joint->m_prevAabBox.m_unk1 = minPrev.m_x;
+    joint->m_prevAabBox.m_unk2 = minPrev.m_y;
+    joint->m_prevAabBox.m_unk3 = maxPrev.m_x;
+    joint->m_prevAabBox.m_unk4 = maxPrev.m_y;
+    if (!equals(minCur, minPrev) || !equals(maxCur, maxPrev)) {
         joint->m_0x54_1 = true;
     }
 }
 
+// The current position of a vertex and the previous one that follows it, added to the two running boxes.
+// BYTES: paired-single asm, see mt/mt_ps_minmax.h.
+#define grCollJointBoundsAdd(pos)                                 \
+    {                                                             \
+        register const Vec2f* point = pos;                        \
+        asm {                                                     \
+            psq_l curPair, 0(point), 0, 0;                        \
+            psq_l prevPair, 8(point), 0, 0;                       \
+            ps_sub d0, minC, curPair;                             \
+            ps_sub d1, maxC, curPair;                             \
+            ps_sub d2, minP, prevPair;                            \
+            ps_sub d3, maxP, prevPair;                            \
+            ps_sel minC, d0, curPair, minC;                       \
+            ps_sel maxC, d1, maxC, curPair;                       \
+            ps_sel minP, d2, prevPair, minP;                      \
+            ps_sel maxP, d3, maxP, prevPair;                      \
+            psq_st minC, 0(pMinCur), 0, 0;                        \
+            psq_st maxC, 0(pMaxCur), 0, 0;                        \
+            psq_st minP, 0(pMinPrev), 0, 0;                       \
+            psq_st maxP, 0(pMaxPrev), 0, 0;                       \
+        }                                                         \
+    }
+
+#define grCollJointBoundsLoad()                                   \
+    register Vec2f* pMinCur = &minCur;                            \
+    register Vec2f* pMaxCur = &maxCur;                            \
+    register Vec2f* pMinPrev = &minPrev;                          \
+    register Vec2f* pMaxPrev = &maxPrev;                          \
+    register float minC, d0, curPair, maxC, d1, minP, d2, prevPair, maxP, d3; \
+    asm {                                                         \
+        psq_l minC, 0(pMinCur), 0, 0;                             \
+        psq_l maxC, 0(pMaxCur), 0, 0;                             \
+        psq_l minP, 0(pMinPrev), 0, 0;                            \
+        psq_l maxP, 0(pMaxPrev), 0, 0;                            \
+    }
+
 void grCollisionJoint::updateAABB() {
     Vec2f* pos = m_collision->getDstVtx(this, 0);
     u32 count = m_vtxLen;
-    grCollJointBounds bounds;
-    bounds.m_minCur.m_x = pos[0].m_x;
-    bounds.m_minCur.m_y = pos[0].m_y;
-    bounds.m_maxCur.m_x = pos[0].m_x;
-    bounds.m_maxCur.m_y = pos[0].m_y;
-    bounds.m_minPrev.m_x = pos[1].m_x;
-    bounds.m_minPrev.m_y = pos[1].m_y;
-    bounds.m_maxPrev.m_x = pos[1].m_x;
-    bounds.m_maxPrev.m_y = pos[1].m_y;
+    Vec2f minCur;
+    Vec2f maxCur;
+    Vec2f minPrev;
+    Vec2f maxPrev;
+    minCur = maxCur = pos[0];
+    minPrev = maxPrev = pos[1];
     pos += 2;
-    for (u32 i = 1; i < count; i++, pos += 2) {
-        bounds.add(pos);
+    u32 i = 1;
+    if (i < count) {
+        grCollJointBoundsLoad();
+        for (; i < count; i++, pos += 2) {
+            grCollJointBoundsAdd(pos);
+        }
     }
-    setBoxes(this, bounds);
+    setBoxes(this, minCur, maxCur, minPrev, maxPrev);
+}
+
+static inline void set2(Vec2f& d, float x, float y) {
+    d.m_x = x;
+    d.m_y = y;
+}
+static inline void copy2(Vec2f& d, const Vec2f& s) {
+    set2(d, s.m_x, s.m_y);
 }
 
 void grCollisionJoint::updatePosInit(Matrix* matrix) {
-    grCollData::VtxData* src = m_collision->getSrcVtx(this, 0);
-    Vec2f* dst = m_collision->getDstVtx(this, 0);
-    u32 count = m_vtxLen;
-    grCollJointBounds bounds;
+    u32 count;
+    grCollData::VtxData* src;
+    Vec2f* dst;
+    u32 i;
+    src = m_collision->getSrcVtx(this, 0);
+    dst = m_collision->getDstVtx(this, 0);
+    count = m_vtxLen;
+    Vec2f min;
+    Vec2f max;
     if (count != 0) {
-        Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
         Vec3f world;
+        Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
         matrix->mulPos(&local, &world);
-        dst[0].m_x = world.m_x;
-        dst[0].m_y = world.m_y;
-        dst[1].m_x = world.m_x;
-        dst[1].m_y = world.m_y;
+        copy2(dst[0], *(Vec2f*)&world);
+        copy2(dst[1], dst[0]);
         src++;
         dst += 2;
-        bounds.m_minCur = dst[-2];
-        bounds.m_maxCur = dst[-2];
+        max = dst[-2];
+        min = dst[-2];
     }
-    for (u32 i = 1; i < count; i++, src++, dst += 2) {
-        Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
-        Vec3f world;
-        matrix->mulPos(&local, &world);
-        dst[0].m_x = world.m_x;
-        dst[0].m_y = world.m_y;
-        dst[1].m_x = world.m_x;
-        dst[1].m_y = world.m_y;
-        bounds.m_minCur.m_x = psMin(bounds.m_minCur.m_x, dst[0].m_x);
-        bounds.m_minCur.m_y = psMin(bounds.m_minCur.m_y, dst[0].m_y);
-        bounds.m_maxCur.m_x = psMax(bounds.m_maxCur.m_x, dst[0].m_x);
-        bounds.m_maxCur.m_y = psMax(bounds.m_maxCur.m_y, dst[0].m_y);
+    i = 1;
+    if (i < count) {
+        register Vec2f* lo = &min;
+        register Vec2f* hi = &max;
+        register float loPair, hiPair;
+        asm {
+            psq_l loPair, 0(lo), 0, 0
+            psq_l hiPair, 0(hi), 0, 0
+        }
+        for (; i < count; i++, src++, dst += 2) {
+            Vec3f world;
+            Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+            matrix->mulPos(&local, &world);
+            copy2(dst[0], *(Vec2f*)&world);
+            copy2(dst[1], dst[0]);
+            register const Vec2f* point = dst;
+            register float pointPair, loDiff, hiDiff;
+            asm {
+                psq_l pointPair, 0(point), 0, 0
+                ps_sub loDiff, loPair, pointPair
+                ps_sub hiDiff, hiPair, pointPair
+                ps_sel loPair, loDiff, pointPair, loPair
+                ps_sel hiPair, hiDiff, hiPair, pointPair
+                psq_st loPair, 0(lo), 0, 0
+                psq_st hiPair, 0(hi), 0, 0
+            }
+        }
     }
-    bounds.m_minPrev = bounds.m_minCur;
-    bounds.m_maxPrev = bounds.m_maxCur;
-    setBoxes(this, bounds);
+    min.m_x -= 1.0f;
+    min.m_y -= 1.0f;
+    max.m_x += 1.0f;
+    max.m_y += 1.0f;
+    m_aabBox.m_unk1 = min.m_x;
+    m_aabBox.m_unk2 = min.m_y;
+    m_aabBox.m_unk3 = max.m_x;
+    m_aabBox.m_unk4 = max.m_y;
+    m_prevAabBox.m_unk1 = min.m_x;
+    m_prevAabBox.m_unk2 = min.m_y;
+    m_prevAabBox.m_unk3 = max.m_x;
+    m_prevAabBox.m_unk4 = max.m_y;
     m_0x54_1 = true;
 }
 
 void grCollisionJoint::updatePosNormal(Matrix* matrix) {
-    grCollData::VtxData* src = m_collision->getSrcVtx(this, 0);
-    Vec2f* dst = m_collision->getDstVtx(this, 0);
-    u32 count = m_vtxLen;
-    grCollJointBounds bounds;
-    for (u32 i = 0; i < count; i++, src++, dst += 2) {
-        Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
-        Vec3f world;
-        dst[1].m_x = dst[0].m_x;
-        dst[1].m_y = dst[0].m_y;
-        matrix->mulPos(&local, &world);
-        dst[0].m_x = world.m_x;
-        dst[0].m_y = world.m_y;
-        if (i == 0) {
-            bounds.m_minCur = bounds.m_maxCur = dst[0];
-            bounds.m_minPrev = bounds.m_maxPrev = dst[1];
-        } else {
-            bounds.add(dst);
+    u32 count;
+    Vec2f* dst;
+    u32 i;
+    grCollData::VtxData* src;
+    src = m_collision->getSrcVtx(this, 0);
+    dst = m_collision->getDstVtx(this, 0);
+    count = m_vtxLen;
+    Vec2f minCur;
+    Vec2f maxCur;
+    Vec2f minPrev;
+    Vec2f maxPrev;
+    Vec3f world;
+    Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+    matrix->mulPos(&local, &world);
+    src++;
+    dst[1] = dst[0];
+    copy2(dst[0], *(Vec2f*)&world);
+    dst += 2;
+    minCur = maxCur = dst[-2];
+    minPrev = maxPrev = dst[-1];
+    i = 1;
+    if (i < count) {
+        grCollJointBoundsLoad();
+        for (; i < count; i++, src++, dst += 2) {
+            Vec3f world;
+            Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+            matrix->mulPos(&local, &world);
+            dst[1] = dst[0];
+            copy2(dst[0], *(Vec2f*)&world);
+            grCollJointBoundsAdd(dst);
         }
     }
-    setBoxes(this, bounds);
+    setBoxes(this, minCur, maxCur, minPrev, maxPrev);
 }
 
 void grCollisionJoint::updatePos(bool init) {

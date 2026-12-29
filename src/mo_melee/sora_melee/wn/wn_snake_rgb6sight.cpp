@@ -131,21 +131,21 @@ static inline double sightAbs(float x) { return __fabs(x); }
 
 // Componentwise clamp of a point to [lo, hi] with paired-single selects.
 static inline void sightClamp(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
-    register float diff, z, xy, loXY, loZ, hiXY, hiZ, vXY, vZ;
+    register float diff, z, xy, loXY, loZ, hiXY, hiZ, vXY;
     // clang-format off
     asm {
-        psq_l vZ, Vec3f.m_z(v), 1, 0
+        psq_l z, Vec3f.m_z(v), 1, 0
         psq_l loZ, Vec3f.m_z(lo), 1, 0
-        ps_sub diff, vZ, loZ
-        ps_sel z, diff, vZ, loZ
+        ps_sub diff, z, loZ
+        ps_sel z, diff, z, loZ
         psq_l hiZ, Vec3f.m_z(hi), 1, 0
         ps_sub diff, z, hiZ
         ps_sel z, diff, hiZ, z
-        psq_l vXY, Vec3f.m_x(v), 0, 0
         psq_l loXY, Vec3f.m_x(lo), 0, 0
+        psq_l hiXY, Vec3f.m_x(hi), 0, 0
+        psq_l vXY, Vec3f.m_x(v), 0, 0
         ps_sub diff, vXY, loXY
         ps_sel xy, diff, vXY, loXY
-        psq_l hiXY, Vec3f.m_x(hi), 0, 0
         ps_sub diff, xy, hiXY
         ps_sel xy, diff, hiXY, xy
         psq_st z, Vec3f.m_z(v), 1, 0
