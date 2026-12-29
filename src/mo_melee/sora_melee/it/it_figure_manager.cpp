@@ -157,11 +157,7 @@ bool itFigureManager::preloadFigureTex(u32 id, bool addRef) {
     if (archive != NULL) {
         return true;
     }
-    bool full = false;
-    int capacity = m_archives.capacity();
-    if (m_archives.size() >= capacity || m_archives.size() >= m_preloadMax) {
-        full = true;
-    }
+    bool full = m_archives.size() >= m_archives.capacity() || m_archives.size() >= m_preloadMax;
     if (full) {
         return false;
     }
