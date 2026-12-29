@@ -749,6 +749,23 @@ bool stDxCorneria::GetArwingTarget(Vec3f* target) {
 }
 
 // The splashes at both sides of the Great Fox: an effect appears where the line between two nodes crosses the water.
+static inline bool getSplashPos(Vec3f level, Vec3f* points, int num, Vec3f* out) {
+    float y = level.m_y;
+    if (points[0].m_y < y) {
+        *out = points[0];
+        return true;
+    }
+    for (int i = 0; i < num - 1; i++) {
+        if (points[i + 1].m_y < y) {
+            *out = points[i + 1] - points[i];
+            Vec3fScale(out, out, (y - points[i].m_y) / (points[i + 1].m_y - points[i].m_y));
+            Vec3fAdd(out, out, &points[i]);
+            return true;
+        }
+    }
+    return false;
+}
+
 void stDxCorneria::WaterSplashUpdate() {
     Matrix mtx(true);
     m_terrain->getNodeMatrix(&mtx, 0, m_waterHighNode);
@@ -773,29 +790,7 @@ void stDxCorneria::WaterSplashUpdate() {
 
     Vec3f splashA;
     Vec3f splashB;
-    bool inWaterA;
-    bool inWaterB;
-    {
-        Vec3f level = water;
-        Vec3f* points = pointsA;
-        if (points[0].m_y < level.m_y) {
-            inWaterA = true;
-            splashA = points[0];
-        } else {
-            for (int i = 0; i < 2; i++) {
-                if (points[i + 1].m_y < level.m_y) {
-                    inWaterA = true;
-                    float t = (level.m_y - points[i].m_y) / (points[i + 1].m_y - points[i].m_y);
-                    splashA = points[i + 1] - points[i];
-                    Vec3fScale(&splashA, &splashA, t);
-                    Vec3fAdd(&splashA, &splashA, &points[i]);
-                    goto foundA;
-                }
-            }
-            inWaterA = false;
-        }
-    }
-foundA:
+    bool inWaterA = getSplashPos(water, pointsA, 3, &splashA);
     if (m_splashAActive) {
         if (!inWaterA) {
             g_ecMgr->endEffect(m_splashAEffect);
@@ -809,27 +804,7 @@ foundA:
     }
     m_splashAActive = inWaterA;
 
-    {
-        Vec3f level = water;
-        Vec3f* points = pointsB;
-        if (points[0].m_y < level.m_y) {
-            inWaterB = true;
-            splashB = points[0];
-        } else {
-            for (int i = 0; i < 1; i++) {
-                if (points[i + 1].m_y < level.m_y) {
-                    inWaterB = true;
-                    float t = (level.m_y - points[i].m_y) / (points[i + 1].m_y - points[i].m_y);
-                    splashB = points[i + 1] - points[i];
-                    Vec3fScale(&splashB, &splashB, t);
-                    Vec3fAdd(&splashB, &splashB, &points[i]);
-                    goto foundB;
-                }
-            }
-            inWaterB = false;
-        }
-    }
-foundB:
+    bool inWaterB = getSplashPos(water, pointsB, 2, &splashB);
     if (m_splashBActive) {
         if (!inWaterB) {
             g_ecMgr->endEffect(m_splashBEffect);

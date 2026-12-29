@@ -202,8 +202,8 @@ void soGroundModuleImpl::clean() {
 }
 
 void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Heaps::HeapType heap, u8 flag0, u8 flag1, u8 flag2) {
-    if (m_collision == NULL) {
-        if (m_collData != NULL) return;
+    if (m_collision != NULL || m_collData != NULL) return;
+    {
         {
             void* bin = m_moduleAccesser->getResourceModule().getBinFile(resourceId, fileIndex, -1);
             grCollData* file = static_cast<grCollData*>(bin);
@@ -229,7 +229,7 @@ void soGroundModuleImpl::constructGrCollision(int resourceId, u16 fileIndex, Hea
                         m_56_2 = flag2 & 1;
                         m_collisionOn = true;
                         u32 jointCount = m_collision->m_jointLen;
-                        if (jointCount != 0) {
+                        if (m_collision->m_jointLen != 0) {
                             soModelModule& model = m_moduleAccesser->getModelModule();
                             m_matrixData = new (heap) u8[jointCount * sizeof(Matrix)];
                             for (u32 i = 0; i < jointCount; i++) {
