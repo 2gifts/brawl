@@ -2894,6 +2894,7 @@ CC008000:WGPIPE
 800FE714:wifiDispStateMeleeInit__14IfWifiprPlayerFP14IfWifiprPlayer
 800FE850:__ct__17IfMinigameHomerunFv
 800FE88C:init__17IfMinigameHomerunFv
+800FE9C0:__dt__17IfMinigameHomerunFv
 800FEA90:createModel__17IfMinigameHomerunFPQ34nw4r3g3d7ResFile
 800FEB64:createObjResFile__17IfMinigameHomerunFPCvlPQ34nw4r3g3d7ResFilel
 800FEC58:startMelee__17IfMinigameHomerunFPQ34nw4r3g3d8ScnGroup
@@ -12573,6 +12574,7 @@ CC008000:WGPIPE
 8045C4BC:__vt__Q27utility11AutoResFile
 8045C678:TaskName__12ifWifiprTask
 8045C688:__vt__12ifWifiprTask
+8045C814:__vt__17IfMinigameHomerun
 8045D070:TaskName__9ifAdvTask
 8045D07C:__vt__9ifAdvTask
 8045D824:__vt__9IfStgedit
@@ -13097,6 +13099,7 @@ CC008000:WGPIPE
 8059E460:__RTTI__17IfSmashAppearTask
 8059E478:__RTTI__16IfRewardListTask
 8059E4E8:__RTTI__12ifWifiprTask
+8059E538:__RTTI__17IfMinigameHomerun
 8059E5F0:__RTTI__9ifAdvTask
 8059E698:__RTTI__9IfStgedit
 8059E6C8:__RTTI__10grCollConv
@@ -34544,6 +34547,8 @@ CC008000:WGPIPE
 27,1,2334B8:__dt__9stTriggerFv
 27,1,2335BC:__dt__14stObsTriggerCBFv
 27,1,233640:setObserveYakumono__9stTriggerFP8Yakumono
+27,1,233648:getAreaID__14stObsTriggerCBFPi
+27,1,233650:getAreaPointer__14stObsTriggerCBFv
 27,1,233658:setWindTrigger__9stTriggerFP17grGimmickWindData
 27,1,2336E8:setWindTrigger__9stTriggerFP20grGimmickWindData2nd
 27,1,233778:setBeltConveyorTrigger__9stTriggerFP25grGimmickBeltConveyorData

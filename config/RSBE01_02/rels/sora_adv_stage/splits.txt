@@ -83,11 +83,15 @@ mo_adv_stage/st_adventure_menu_savepoint.cpp:
 	.text       start:0x00017478 end:0x00019740
 	.ctors      start:0x0000001C end:0x00000020
 
+mo_adv_stage/gr_adventure.cpp:
+	.text       start:0x00019740 end:0x00019CA8
+	.data       start:0x00003AB8 end:0x00003E48
+
 mo_adv_stage/gr_adventure_background.cpp:
-	.text       start:0x00019740 end:0x0001A240
+	.text       start:0x00019CA8 end:0x0001A240
 	.ctors      start:0x00000020 end:0x00000024
 	.rodata     start:0x00000278 end:0x00000280
-	.data       start:0x00003AB8 end:0x00004168
+	.data       start:0x00003E48 end:0x00004168
 	.bss        start:0x000008F8 end:0x00000A28
 
 mo_adv_stage/gr_adventure_punch_slider.cpp:

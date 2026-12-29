@@ -8,6 +8,7 @@
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <sr/sr_common.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <types.h>
@@ -103,13 +104,21 @@ void IfMinigameHomerun::init() {
 }
 
 IfMinigameHomerun::~IfMinigameHomerun() {
-    for (int i = 0; i < 8; i++) {
-        if (m_expands[i] != NULL) {
-            m_expands[i]->Destroy();
-            m_expands[i] = NULL;
+    // BYTES: MWCC walks from this with a fixed displacement and keeps the counter in a separate register.
+    u8* cur = reinterpret_cast<u8*>(this);
+    int i = 0;
+    do {
+        nw4r::g3d::ScnMdlExpand** slot =
+            reinterpret_cast<nw4r::g3d::ScnMdlExpand**>(cur + offsetof(IfMinigameHomerun, m_expands));
+        nw4r::g3d::ScnMdlExpand* expand = *slot;
+        if (expand != NULL) {
+            expand->Destroy();
+            *slot = NULL;
         }
-    }
-    for (int i = 0; i < 59; i++) {
+        i++;
+        cur += sizeof(*m_expands);
+    } while (i < 8);
+    for (i = 0; i < 59; i++) {
         if (m_objects[i] != NULL) {
             delete m_objects[i];
             m_objects[i] = NULL;
@@ -339,55 +348,3 @@ int IfMinigameHomerun::mainStepVersusResultAnim(IfMinigameHomerun* homerun) {
     }
     return homerun->m_step;
 }
-
-#include <nw4r/g3d/g3d_obj.h>
-// TODO: clean up, give variables real names
-namespace jj_800FE9C0 {
-
-
-class MenuObject {
-    char padding[0x5C];
-public:
-    virtual void method(int);
-};
-
-extern "C" {
-extern char lbl_8045C814[];
-void __dl__FPv(void*);
-
-void* fn_800FE9C0(char* self, int flag) {
-    if (self != 0) {
-        char* cur = self;
-        int i = 0;
-        *(char**)(self + 0x124) = lbl_8045C814;
-        do {
-            nw4r::g3d::G3dObj* p = *(nw4r::g3d::G3dObj**)(cur + 0xF0);
-            if (p != 0) {
-                p->Destroy();
-                *(nw4r::g3d::G3dObj**)(cur + 0xF0) = 0;
-            }
-            i++;
-            cur += 4;
-        } while (i < 8);
-        cur = self;
-        i = 0;
-        do {
-            MenuObject* p = *(MenuObject**)(cur + 4);
-            if (p != 0) {
-                if (p != 0) {
-                    p->method(1);
-                }
-                *(MenuObject**)(cur + 4) = 0;
-            }
-            i++;
-            cur += 4;
-        } while (i < 0x3B);
-        if (flag > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-}
-
