@@ -738,6 +738,22 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     unk554 = 0;
 }
 
+// HYPOTHESIS: the name plate goes through three small inline forwarders. The colour copies on the stack of
+// makeTexture (white copied, then copied again by word, black copied once) come out of exactly this nesting.
+static inline void makeNameTexInner(void* texObj, const wchar_t* name, const GXColor& textColor, GXColor boxColor) {
+    GXColor color;
+    color = textColor;
+    IfPlayer::makeStringTex(texObj, name, color, boxColor, 0, 100, 20, GX_TF_I4, 20);
+}
+
+static inline void makeNameTexByValue(void* texObj, const wchar_t* name, GXColor textColor, GXColor boxColor) {
+    makeNameTexInner(texObj, name, textColor, boxColor);
+}
+
+static inline void makeNameTex(void* texObj, const wchar_t* name, const GXColor& textColor, const GXColor& boxColor) {
+    makeNameTexByValue(texObj, name, textColor, boxColor);
+}
+
 void IfPlayer::makeTexture(IfPlayerAppearInfo* info) {
     if (m_texObj.m_buffer == NULL) {
         int useSlot1 = info->m_useSlot1;
@@ -759,11 +775,10 @@ void IfPlayer::makeTexture(IfPlayerAppearInfo* info) {
         }
         const wchar_t* name = info->m_name;
         if (name != NULL) {
-            // HYPOTHESIS: white text on a black box; the original keeps both in .sdata and makes extra copies of the
-            // text colour (not reproduced exactly, see the stack layout diff).
-            static GXColor colors[2] = { { 0xFF, 0xFF, 0xFF, 0xFF }, { 0x00, 0x00, 0x00, 0xFF } };
-            GXColor white = colors[0];
-            makeStringTex(&m_texObj, name, white, colors[1], 0, 100, 20, GX_TF_I4, 20);
+            // White text on a black box; the original keeps both colours in .sdata.
+            static GXColor s_white = { 0xFF, 0xFF, 0xFF, 0xFF };
+            static GXColor s_black = { 0x00, 0x00, 0x00, 0xFF };
+            makeNameTex(&m_texObj, name, s_white, s_black);
             int length = 0;
             while (*name != 0) {
                 name++;
