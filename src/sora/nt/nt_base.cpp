@@ -38,21 +38,13 @@ mtRand lbl_805A0420(0);
 s32 lbl_805A0428[2];
 
 // TODO: clean up, give variables real names
-namespace jj_80146F34 {
-class NtReport {
-public:
-    void report(const char*, ...);
-};
-
-// TODO: clean up, give variables real names
 extern "C" int fn_80146F34(unsigned char* p) {
     unsigned char a = p[0];
     int r = (unsigned char)(a + p[1]) == 0;
     if (!r) {
-        ((NtReport*)"Illegal Net Command (chksum)")->report((const char*)a);
+        ((::NtReport*)"Illegal Net Command (chksum)")->report((const char*)a);
     }
     return r;
-}
 }
 
 void netMinReport(const char* fmt, ...); // HYPOTHESIS: defined in another unit of the original (mangled netMinReport__FPCce)
