@@ -102,10 +102,20 @@ void hkMultiSphereAgent::cleanup() {
 
 // Runs each child agent against one sphere of the shape: a sphere shape on the stack takes the sphere's radius and a
 // copy of A's motion state the sphere's center (rotated into world space), so the child sees a plain sphere body.
+static inline int getNumSpheres(const hkMultiSphereShape* shape) {
+    return shape->m_numSpheres;
+}
+
+static inline const hkVector4& getSphere(const hkMultiSphereShape* shape, int i) {
+    const hkVector4* spheres = shape->m_spheres;
+    return spheres[i];
+}
+
 // HYPOTHESIS: the motion state assignment of these queries copies the transform through four vector temporaries (the
 // target keeps their dead stack copies, col0 at the top and the translation lowest). Kept local to this unit: an
 // hkTransform::operator= of this form costs hkSweptTransformUtil::warpTo 30%.
-static inline void hkMultiSphereAgent_copyMotionState(hkMotionState& dst, const hkMotionState& src) {
+static inline void hkMultiSphereAgent_copyMotionState(hkMotionState& out, const hkMotionState& src) {
+    hkMotionState* dst = &out;
     hkVector4 tr;
     hkRotation rot; // TODO: clean up: unused; MATCH-ONLY with the references below (stack layout and scheduling)
     hkVector4 c2;
@@ -119,19 +129,19 @@ static inline void hkMultiSphereAgent_copyMotionState(hkMotionState& dst, const 
     const hkVector4& r1 = c1;
     const hkVector4& r2 = c2;
     const hkVector4& r3 = tr;
-    dst.m_transform.m_rotation.m_col0 = r0;
-    dst.m_transform.m_rotation.m_col1 = r1;
-    dst.m_transform.m_rotation.m_col2 = r2;
-    dst.m_transform.m_translation = r3;
-    dst.m_sweptTransform = src.m_sweptTransform;
-    dst.m_deltaAngle = src.m_deltaAngle;
-    dst.m_objectRadius = src.m_objectRadius;
-    dst.m_maxLinearVelocity = src.m_maxLinearVelocity;
-    dst.m_maxAngularVelocity = src.m_maxAngularVelocity;
-    dst.m_linearDamping = src.m_linearDamping;
-    dst.m_angularDamping = src.m_angularDamping;
-    dst.m_deactivationClass = src.m_deactivationClass;
-    dst.m_deactivationCounter = src.m_deactivationCounter;
+    dst->m_transform.m_rotation.m_col0 = r0;
+    dst->m_transform.m_rotation.m_col1 = r1;
+    dst->m_transform.m_rotation.m_col2 = r2;
+    dst->m_transform.m_translation = r3;
+    dst->m_sweptTransform = src.m_sweptTransform;
+    dst->m_deltaAngle = src.m_deltaAngle;
+    dst->m_objectRadius = src.m_objectRadius;
+    dst->m_maxLinearVelocity = src.m_maxLinearVelocity;
+    dst->m_maxAngularVelocity = src.m_maxAngularVelocity;
+    dst->m_linearDamping = src.m_linearDamping;
+    dst->m_angularDamping = src.m_angularDamping;
+    dst->m_deactivationClass = src.m_deactivationClass;
+    dst->m_deactivationCounter = src.m_deactivationCounter;
 }
 
 // The child bodies share one sphere shape and one copy of A's motion state on the stack; for each sphere the copy is moved
@@ -197,12 +207,10 @@ void hkMultiSphereAgent::processCollision(const hkCdBody& a, const hkCdBody& b, 
     const hkCdBody* bodyA = &a;
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
     hkMotionState motion;
-    hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
     hkSphereShape sphere(0.0f);
     const hkVector4* spheres = shape->m_spheres;
-    hkCdBody childBody(bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(bodyA, &motion);
     hkMultiSphereAgentEntry* entry = m_entries.begin();
     for (int i = m_entries.m_size - 1; i >= 0; i--) {
         const hkMotionState* src; // TODO: clean up (declared first for the register order)
@@ -236,12 +244,10 @@ void hkMultiSphereAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, 
     const hkCdBody* bodyA = &a;
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
     hkMotionState motion;
-    hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
     hkSphereShape sphere(0.0f);
     const hkVector4* spheres = shape->m_spheres;
-    hkCdBody childBody(bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(bodyA, &motion);
     hkMultiSphereAgentEntry* entry = m_entries.begin();
     for (int i = m_entries.m_size - 1; i >= 0; i--) {
         const hkVector4& s = spheres[entry->unk0];
@@ -262,19 +268,15 @@ void hkMultiSphereAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, 
 }
 
 void hkMultiSphereAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* target) {
-    int i;
     HK_TIMER_BEGIN("MultiSphere");
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA.m_shape;
     hkMotionState motion;
-    hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA.m_motion);
     hkSphereShape sphere(0.0f);
-    hkCdBody childBody(&bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(&bodyA, &motion);
     int typeB = bodyB.m_shape->getType();
-    const hkVector4* spheres = shape->m_spheres;
-    for (i = 0; i < shape->m_numSpheres; i++) {
-        const hkVector4& s = spheres[i];
+    for (int i = 0; i < getNumSpheres(shape); i++) {
+        const hkVector4& s = getSphere(shape, i);
         hkVector4 center;
         center._setRotatedDir(motion.m_transform.m_rotation, s);
         const hkVector4& pos = ((const hkMotionState*)bodyA.m_motion)->m_transform.m_translation;
@@ -295,13 +297,11 @@ void hkMultiSphereAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLine
     HK_TIMER_BEGIN("MultiSphere");
     const hkCdBody* bodyA = &a;
     hkMotionState motion;
-    hkMotionState* childMotion = &motion;
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
     hkSphereShape sphere(0.0f);
     const hkVector4* spheres = shape->m_spheres;
-    hkCdBody childBody(bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(bodyA, &motion);
     hkMultiSphereAgentEntry* entry = m_entries.begin();
     for (int i = m_entries.m_size - 1; i >= 0; i--) {
         const hkVector4& s = spheres[i];
@@ -353,12 +353,10 @@ void hkMultiSphereAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, h
     const hkCdBody* bodyA = &a;
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
     hkMotionState motion;
-    hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
     hkSphereShape sphere(0.0f);
     const hkVector4* spheres = shape->m_spheres;
-    hkCdBody childBody(bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(bodyA, &motion);
     hkMultiSphereAgentEntry* entry = m_entries.begin();
     for (int i = m_entries.m_size - 1; i >= 0; i--) {
         const hkVector4& s = spheres[entry->unk0];

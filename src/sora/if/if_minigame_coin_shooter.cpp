@@ -124,9 +124,9 @@ namespace {
 struct IfCoinShooterNameA {
     char m_str[0x41];
 
+    char* getEnd() { return m_str + strlen(m_str); }
     void addNumber(int number) {
-        char* end = m_str + strlen(m_str);
-        sprintf(end, "%d", number);
+        sprintf(getEnd(), "%d", number);
     }
     void addSeparator() { strcat(m_str, "__"); }
 
@@ -393,6 +393,8 @@ template <int N>
 struct IfCoinShooterName {
     char m_str[N];
 
+    char* getEnd() { return m_str + strlen(m_str); }
+
     IfCoinShooterName() { }
     IfCoinShooterName(const char* str) {
         m_str[0] = '\0';
@@ -404,8 +406,7 @@ struct IfCoinShooterName {
         return name;
     }
     friend IfCoinShooterName operator+(IfCoinShooterName name, int no) {
-        char* end = name.m_str + strlen(name.m_str);
-        sprintf(end, "%d", no);
+        sprintf(name.getEnd(), "%d", no);
         return name;
     }
 };
@@ -437,7 +438,8 @@ static inline void createNumber(IfCoinShooter* hud, IfCoinShooter::Number& numbe
     number.m_ascending = ascending;
     number.m_baseObj.reset(MuObject::create(&hud->m_infoRes, baseName, priority, NULL, Heaps::MenuInstance));
     number.m_expand.reset(nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, slots, number.m_baseObj->m_sceneModel));
-    for (int i = 0; i < digits; i++) {
+    int i;
+    for (i = 0; i < digits; i++) {
         number.m_digitObjs[i].reset(MuObject::create(&hud->m_infoRes, digitName, priority + 10, NULL, Heaps::MenuInstance));
         changeCoinAnim<AnimKind_TexPat>(number.m_digitObjs[i].get(), 0);
         number.m_digitObjs[i]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
@@ -447,7 +449,7 @@ static inline void createNumber(IfCoinShooter* hud, IfCoinShooter::Number& numbe
     }
     hud->m_scnGroup->Insert(hud->m_scnGroup->sceneItemsCount, number.m_expand.get());
     if (scaled) {
-        for (int i = 0; i < number.m_digits; i++) {
+        for (i = 0; i < number.m_digits; i++) {
             MuObject* digit = number.m_digitObjs[i].get();
             digit->changeVisAnimNIf((IfCoinShooterName<65>(getMdlName(digit)).separated() + 0).m_str);
             number.m_digitObjs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
