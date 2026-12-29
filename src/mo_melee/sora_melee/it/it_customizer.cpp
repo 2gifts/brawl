@@ -1973,7 +1973,7 @@ void itDragoonSetCustomizer::onProcessHit(BaseItem* item) {
 
 // Componentwise clamp of a point to [lo, hi] with paired-single selects (x/y as a pair, z alone).
 static inline void itClampPoint(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
-    register float diffXY, vXY, diffZ, z, vZ, hiZ, hiXY, loZ, loXY;
+    register float xy, diffXY, loXY, diffZ, z, vZ, hiZ, hiXY, loZ, vXY;
     // clang-format off
     asm {
         psq_l  vXY, Vec3f.m_x(v), 0, 0
@@ -1981,28 +1981,32 @@ static inline void itClampPoint(register Vec3f* v, register const Vec3f* lo, reg
         ps_sub diffXY, vXY, loXY
         psq_l  vZ, Vec3f.m_z(v), 1, 0
         psq_l  loZ, Vec3f.m_z(lo), 1, 0
-        ps_sel vXY, diffXY, vXY, loXY
+        ps_sel xy, diffXY, vXY, loXY
         psq_l  hiXY, Vec3f.m_x(hi), 0, 0
         ps_sub diffZ, vZ, loZ
-        ps_sub diffXY, vXY, hiXY
+        ps_sub diffXY, xy, hiXY
         psq_l  hiZ, Vec3f.m_z(hi), 1, 0
         ps_sel z, diffZ, vZ, loZ
         ps_sub diffZ, z, hiZ
-        ps_sel vXY, diffXY, hiXY, vXY
+        ps_sel xy, diffXY, hiXY, xy
         ps_sel z, diffZ, hiZ, z
         psq_st z, Vec3f.m_z(v), 1, 0
-        psq_st vXY, Vec3f.m_x(v), 0, 0
+        psq_st xy, Vec3f.m_x(v), 0, 0
     }
     // clang-format on
 }
 
 static inline float itClampRate(float x, float lo, float hi) {
-    x = nw4r::math::FSelect(x - lo, x, lo);
-    return nw4r::math::FSelect(x - hi, hi, x);
+    float d = x - lo;
+    x = nw4r::math::FSelect(d, x, lo);
+    d = x - hi;
+    return nw4r::math::FSelect(d, hi, x);
 }
 
 // The set steers the camera's aim point by the stick (params 0x13BA-0x13BF, faster the further the camera is) inside
 // the camera range; the attack button sets flag 0x12000000.
+#pragma push
+#pragma opt_lifetimes off
 bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     if (!soSlow::getInstance()->isAdjust()) {
         return true;
@@ -2027,8 +2031,8 @@ bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     center = camera->m_centerPos;
     float speedMin = item->getParamFloat(0x13BA);
     float speedAdd = item->getParamFloat(0x13BB);
-    float depth = 0.002f * (float)fabs(center.m_z);
-    depth = itClampRate(depth, 0.0f, 1.0f);
+    float dist = (float)fabs(center.m_z);
+    float depth = itClampRate(0.002f * dist, 0.0f, 1.0f);
     float speed = speedMin + speedAdd * depth;
     offset.m_x += speed * (controller->getStickX() * item->getParamFloat(0x13BC));
     offset.m_y += speed * (controller->getStickY() * item->getParamFloat(0x13BD));
@@ -2043,9 +2047,7 @@ bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     work->setFloat(pos.m_x, 0x11000007);
     work->setFloat(pos.m_y, 0x11000008);
     soPostureModule* posture = &item->m_moduleAccesser->getPostureModule();
-    itemPos.m_x = pos.m_x;
-    itemPos.m_y = pos.m_y;
-    itemPos.m_z = posture->getPos().m_z;
+    itemPos.set(pos.m_x, pos.m_y, posture->getPos().m_z);
     posture->setPos(&itemPos);
     item->updateNodeSRT();
     if (controller->getTrigger() & soController::getButtonMask(soController::Pad_Button_Attack)) {
@@ -2053,6 +2055,7 @@ bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     }
     return true;
 }
+#pragma pop
 
 void itDragoonSetCustomizer::onRenderDebug(BaseItem* item) {
     int kind = item->m_moduleAccesser->getMotionModule().getKind();
