@@ -169,6 +169,8 @@ extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start,
     return hit;
 }
 
+// HYPOTHESIS: solves for the first rate in [0, 1] at which the circle, its center and radius moving linearly from
+// start to end, touches the point; stores it in rate and returns 1 when there is one.
 extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end, const Vec2f* point,
                            float* rate) {
     Vec2f startPos = start->getCenterPos();
@@ -176,11 +178,10 @@ extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start,
     float startRadius = start->m_radius;
     float radiusDelta = end->m_radius - startRadius;
     Vec2f move = endPos - startPos;
-    Vec2f rel = startPos - *point;
     int hit = false;
     float a = vecLengthSq(move) - radiusDelta * radiusDelta;
-    float b = vecDot(move, rel) - radiusDelta * startRadius;
-    float c = vecLengthSq(rel) - startRadius * startRadius;
+    float b = vecDot(move, startPos - *point) - radiusDelta * startRadius;
+    float c = vecLengthSq(startPos - *point) - startRadius * startRadius;
     if ((float)__fabs(a) < 1.1920929e-7f) {
         if ((float)__fabs(b) > 0.00001f) {
             float t = -c / (2.0f * b);
@@ -194,7 +195,7 @@ extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start,
         float discriminant = b * b - a * c;
         if (discriminant >= 0.0f) {
             float t = (-b - mtSqrtf(discriminant)) / a;
-            if (!(t < 0.0f || t > 1.0f)) {
+            if (t >= 0.0f && t <= 1.0f) {
                 hit = true;
                 *rate = t;
             }

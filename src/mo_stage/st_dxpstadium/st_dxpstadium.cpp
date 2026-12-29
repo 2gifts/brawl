@@ -816,15 +816,16 @@ void stDxPStadium::updateVisionRect() {
         Vec3f cornerB(subject->m_range.m_right * m_visionZoom, subject->m_range.m_up * m_visionZoom, 0.0f);
         Vec3fAdd(&cornerA, &cornerA, &subject->m_pos);
         Vec3fAdd(&cornerB, &cornerB, &subject->m_pos);
+        float quarter = 4.0f;
         Vec3f deltaA;
         Vec3f scaledA;
         Vec3fSub(&deltaA, &cornerA, &m_visionPosA);
-        Vec3fScale(&scaledA, &deltaA, 0.25f);
+        Vec3fScale(&scaledA, &deltaA, 1.0f / quarter);
         Vec3fAdd(&m_visionPosA, &m_visionPosA, &scaledA);
         Vec3f deltaB;
         Vec3f scaledB;
         Vec3fSub(&deltaB, &cornerB, &m_visionPosB);
-        Vec3fScale(&scaledB, &deltaB, 0.25f);
+        Vec3fScale(&scaledB, &deltaB, 1.0f / quarter);
         Vec3fAdd(&m_visionPosB, &m_visionPosB, &scaledB);
         cornerA = m_visionPosA;
         cornerB = m_visionPosB;
@@ -878,9 +879,7 @@ void stDxPStadium::updateVisionRect() {
                 height = 1.0f;
             }
         }
-        Vec2f center;
-        center = screenA + screenB;
-        center *= 0.5f;
+        Vec2f center = (screenA + screenB) * 0.5f;
         Vec2f rectMin(center.m_x - 0.5f * width, center.m_y - 0.5f * height);
         Vec2f rectMax(center.m_x + 0.5f * width, center.m_y + 0.5f * height);
         if (rectMin.m_x < 0.0f) {

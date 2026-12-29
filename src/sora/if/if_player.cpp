@@ -590,6 +590,19 @@ static const u8 s_teamColorTbl[3][2] = { { 0, 5 }, { 1, 6 }, { 3, 8 } };
 // Stock mark colour frames (index 0 is not used).
 static const u8 s_stockMarkTbl[4] = { 0xFF, 0x14, 0x15, 0x16 };
 
+// HYPOTHESIS: the body of IfPlayer::setDamageState (cluster D owns the out-of-line copy), which the original inlines
+// into appear: leave the current damage state through its post function, then enter the new one.
+static inline void changeDamageState(IfPlayer* player, int state) {
+    if (s_damageFuncTbl[player->m_damageState].m_post != NULL) {
+        s_damageFuncTbl[player->m_damageState].m_post(player);
+    }
+    int prevState = player->m_damageState;
+    player->m_damageState = state;
+    if (s_damageFuncTbl[state].m_init != NULL) {
+        s_damageFuncTbl[state].m_init(player, prevState);
+    }
+}
+
 void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     bool isStamina = info->m_isStamina;
     s8 slot = info->m_locatorSlot;
@@ -606,9 +619,10 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     nw4r::g3d::ResNode node = mdl.GetResNode(lbl_80459CC0[unk3 + 1]);
     unk4 = node.IsValid() ? node->m_nodeIndex : 0;
     lbl_805A02DC->PushBack(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[1]), unk4);
-    lbl_805A02DC->Remove(m_objects[35]->m_sceneModel);
+    MuObject* tag = m_objects[35];
+    lbl_805A02DC->Remove(tag->m_sceneModel);
     if (unk0_2) {
-        lbl_805A02DC->PushBack(m_objects[35]->m_sceneModel, unk4);
+        lbl_805A02DC->PushBack(tag->m_sceneModel, unk4);
     }
     MuObject* plate = m_objects[36];
     lbl_805A02DC->Remove(plate->m_sceneModel);
@@ -616,8 +630,8 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
         lbl_805A02DC->PushBack(plate->m_sceneModel, unk4);
     }
     plate->m_modelAnim->setUpdateRate(0.0f);
-    u32 playerNo = info->m_playerNo;
     int useSlot1 = info->m_useSlot1;
+    u32 playerNo = info->m_playerNo;
     m_portraitRectPending = 1;
     m_loupeId = playerNo;
     unk34C = playerNo;
@@ -701,7 +715,7 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
         dispDamageHP(damage, 1, 0);
     }
     unk18 = damage;
-    setDamageState(0);
+    changeDamageState(this, 0);
     if (info->m_name != NULL) {
         if (m_texObj.m_buffer == NULL) {
             makeTexture(info);

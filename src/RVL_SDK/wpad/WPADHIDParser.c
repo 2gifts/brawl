@@ -1006,9 +1006,9 @@ static void __parse_dpd_data(s32 chan, WPADStatus **p_status, u8 fmt, u8 *p_data
     if (fmt == WPAD_DPD_EXP) {
         for (i = 0; i < WPAD_DPD_MAX_OBJECTS; i++) {
             if (i * 3 + 2 < len) {
-                xy = *(p_data + i * 3 + 2);
                 x = *(p_data + i * 3);
                 y = *(p_data + i * 3 + 1);
+                xy = *(p_data + i * 3 + 2);
 
                 (*p_status)->obj[i].x = DPD_X(x, xy);
                 (*p_status)->obj[i].y = DPD_Y(y, xy);
@@ -1056,13 +1056,12 @@ static void __parse_dpd_data(s32 chan, WPADStatus **p_status, u8 fmt, u8 *p_data
     }
 
     for (i = 0; i < WPAD_DPD_MAX_OBJECTS; i++) {
-        DPDObject* obj = &(*p_status)->obj[i];
-        if (obj->x != 0 || obj->y != (WPAD_DPD_IMG_RESO_WY - 1)) {
-            a = (((f32)obj->x) + calibX[chan] - centerX[chan]);
-            b = (((f32)obj->y) + calibY[chan] - centerY[chan]);
+        if ((*p_status)->obj[i].x != 0 || (*p_status)->obj[i].y != (WPAD_DPD_IMG_RESO_WY - 1)) {
+            a = (((f32)(*p_status)->obj[i].x) + calibX[chan] - centerX[chan]);
+            b = (((f32)(*p_status)->obj[i].y) + calibY[chan] - centerY[chan]);
 
-            obj->x = (s16)((f32)((f32)a * (f32)cos(-1.0f * rolag[chan])) - (f32)((f32)b * (f32)sin(-1.0f * rolag[chan])) + centerX[chan]);
-            obj->y = (s16)((f32)((f32)a * (f32)sin(-1.0f * rolag[chan])) + (f32)((f32)b * (f32)cos(-1.0f * rolag[chan])) + centerY[chan]);
+            (*p_status)->obj[i].x = (s16)((f32)((f32)a * (f32)cos(-1.0f * rolag[chan])) - (f32)((f32)b * (f32)sin(-1.0f * rolag[chan])) + centerX[chan]);
+            (*p_status)->obj[i].y = (s16)((f32)((f32)a * (f32)sin(-1.0f * rolag[chan])) + (f32)((f32)b * (f32)cos(-1.0f * rolag[chan])) + centerY[chan]);
         }
     }
 }

@@ -876,14 +876,10 @@ void stEarth::updateBelt(float deltaFrame) {
         stump->getNodePosition(&start, 0, "taibokuPelletP1");
         stump->getNodePosition(&end, 0, "taibokuPelletP2");
         dir = end - start;
-        Vec3f tmp;
-        tmp = dir;
-        Vec3fScale(&tmp, &tmp, 1.12f);
-        end = start + tmp;
-        start.m_y = start.m_y + 5.0f;
+        end = start + dir * 1.12f;
         end.m_y = end.m_y + 5.0f;
         m_beltData->m_points[0].m_x = start.m_x;
-        m_beltData->m_points[0].m_y = start.m_y - 3.0f;
+        m_beltData->m_points[0].m_y = (start.m_y + 5.0f) - 3.0f;
         m_beltData->m_points[1].m_x = end.m_x;
         m_beltData->m_points[1].m_y = end.m_y - 3.0f;
         m_beltData->m_points[2].m_x = start.m_x;

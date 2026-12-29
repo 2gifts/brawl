@@ -330,8 +330,7 @@ void muTitleTask::setObjectBGVertexAlpha(float alpha) {
         u16 count = vtxClr->m_numColors;
         u8* data = vtxClr->m_dataOffset != 0 ? reinterpret_cast<u8*>(vtxClr) + vtxClr->m_dataOffset : NULL;
         for (int j = 0; j < count; j++) {
-            int k = j * 4 + 3;
-            data[k] = static_cast<int>(alpha * static_cast<float>(m_vertexColors[i][k]));
+            data[j * 4 + 3] = static_cast<int>(alpha * static_cast<float>(m_vertexColors[i][j * 4 + 3]));
         }
         DCStore__Q34nw4r3g3d9ResVtxClrFb(&vtxClr, false);
     }

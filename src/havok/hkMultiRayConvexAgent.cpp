@@ -96,8 +96,8 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     const hkCdBody& bodyA = unk0;
     const hkCdBody& bodyB = unk1;
     HK_TIMER_BEGIN("multiRay-cvx");
-    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
     const hkShape* convex = bodyB.m_shape;
+    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
     int numRays = shape->m_rays.getSize();
@@ -109,8 +109,8 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    int i = 0; // TODO: clean up (declared outside the for loop for register matching)
-    for (; i < numRays; ray++, i++) {
+    int i = 0; // TODO: clean up (match-only guarded do-while)
+    if (numRays > 0) do {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
         rayInput.m_to._setTransformedPos(aTb, ray->m_end);
@@ -124,7 +124,8 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
                 (output.m_hitFraction - 1.0f) * ray->m_start.w + shape->m_rayPenetrationDistance;
             collector.addCdPoint(&point);
         }
-    }
+        ray++;
+    } while (++i < numRays);
     HK_TIMER_END();
 }
 
@@ -132,8 +133,8 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     const hkCdBody& bodyA = unk0;
     const hkCdBody& bodyB = unk1;
     HK_TIMER_BEGIN("multiRay-cvx");
-    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
     const hkShape* convex = bodyB.m_shape;
+    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
     int numRays = shape->m_rays.getSize();
@@ -145,8 +146,8 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    int i = 0; // TODO: clean up (declared outside the for loop for register matching)
-    for (; i < numRays; ray++, i++) {
+    int i = 0; // TODO: clean up (match-only guarded do-while)
+    if (numRays > 0) do {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
         rayInput.m_to._setTransformedPos(aTb, ray->m_end);
@@ -160,7 +161,8 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
                 (output.m_hitFraction - 1.0f) * ray->m_start.w + shape->m_rayPenetrationDistance;
             collector.addCdPoint(&point);
         }
-    }
+        ray++;
+    } while (++i < numRays);
     HK_TIMER_END();
 }
 

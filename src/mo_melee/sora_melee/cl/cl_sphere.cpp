@@ -109,8 +109,8 @@ bool clSphere::chkSphere(clSphere* other) {
     if (time < 0.0f || time > 1.0f) {
         return false;
     }
-    Vec3f otherCenter;
     Vec3f center;
+    Vec3f otherCenter;
     Vec3f separation;
     center = m_pos1 + motion * time;
     otherCenter = other->m_pos1 + otherMotion * time;

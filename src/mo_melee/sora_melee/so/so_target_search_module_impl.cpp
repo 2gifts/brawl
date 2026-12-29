@@ -467,17 +467,14 @@ bool soTargetSearchModuleImpl::rayCheckCacheCheck(const Vec3f* start, const Vec3
     return false;
 }
 
-#pragma push
-#pragma schedule once
 void soTargetSearchModuleImpl::rayCheckCacheSet(const Vec3f* start, const Vec3f* end, const Vec3f* hitPos, const Vec3f* hitNormal,
                                                 u8 kind, bool isHit) {
     s32 capacity = m_rayCheckCacheArray->capacity();
     s32 size = m_rayCheckCacheArray->size();
-    if (size >= capacity) {
+    if (capacity <= size) {
         m_rayCheckCacheArray->shift();
     }
     soTargetSearchRayCheckCache cache;
-    cache.clear();
     cache.unk0 = *start;
     cache.unkc = *end;
     cache.unk18 = *hitPos;
@@ -486,7 +483,6 @@ void soTargetSearchModuleImpl::rayCheckCacheSet(const Vec3f* start, const Vec3f*
     cache.unk31 = isHit;
     m_rayCheckCacheArray->push(cache);
 }
-#pragma pop
 
 // TODO: clean up, give variables real names
 namespace jj_AA414 {
