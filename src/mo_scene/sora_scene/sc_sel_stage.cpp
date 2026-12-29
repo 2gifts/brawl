@@ -9,10 +9,12 @@
 #include <gf/gf_task.h>
 #include <memory.h>
 #include <gm/gm_global.h>
+#include <gm/gm_sel_stage_data.h>
 #include <mu/menu.h>
 #include <mu/mu_menuroot.h>
 #include <mu/mu_resource_loader.h>
 #include <mu/mu_select_stage_task.h>
+#include <sq/sq_global.h>
 #include <sr/sr_common.h>
 #include <stdio.h>
 #include <string.h>
@@ -231,6 +233,9 @@ s32 scSelStage::exit() {
 }
 
 // Runs the stage selection screen; when it decides, the choice is written to the data of the game and the scene ends.
+// HYPOTHESIS: the same accessor family as sq/sq_global.h.
+static inline gmSelStageData* sqGetSelStageData(GameGlobal* global) { return global->m_selStageData; }
+
 s32 scSelStage::process() {
     if (m_task == NULL) {
         if (!reinterpret_cast<scResourceLoader*>(m_loader)->isLoaded()) {
@@ -269,7 +274,7 @@ s32 scSelStage::process() {
         if (m_task->m_selKind == 3) {
             next = 3;
         } else {
-            u8* data = reinterpret_cast<u8*>(g_GameGlobal->m_selStageData);
+            gmSelStageData* data = sqGetSelStageData(g_GameGlobal);
             int id;
             if (m_task->m_selKind == 0) {
                 id = 0x42;
@@ -278,9 +283,9 @@ s32 scSelStage::process() {
             } else {
                 id = 0;
             }
-            *reinterpret_cast<u16*>(data + 0x22) = id;
+            *reinterpret_cast<u16*>(reinterpret_cast<u8*>(data) + 0x22) = id;
             next = 1;
-            data[0x24] = reinterpret_cast<u8*>(m_task)[0x25C];
+            data->m_subStageKind = reinterpret_cast<u8*>(m_task)[0x25C];
         }
         gfSceneManager* mgr = gfSceneManager::getInstance();
         mgr->unk1 = next;
