@@ -43390,6 +43390,9 @@ CC008000:WGPIPE
 27,5,880C0:__RTTI__16ftNessTransactor
 27,5,880E8:__vt__31ftNessStatusUniqProcessSpecialN
 27,5,88158:__RTTI__31ftNessStatusUniqProcessSpecialN
+27,5,88170:__vt__13wnNessPKFlash
+27,5,883DC:__vt__57wnWeaponBuilder<38wnNessPKFlashModuleAccesserBuildConfig>
+27,5,88648:__vt__26wnNessPKFlashParamAccesser
 27,5,886A8:__RTTI__26wnNessPKFlashParamAccesser
 27,5,886F8:__RTTI__42wnExtendParamAccesser<3999,12,23999,0,0,0>
 27,5,88700:__vt__56wnClassInfoImpl<102,13wnNessPKFlash,17wnNessPKFlashData>

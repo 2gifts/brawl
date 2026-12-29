@@ -14,9 +14,10 @@ struct hkContactPoint;
 // constructor it costs hkTransformAgent's create functions.
 struct hkBoxBoxTransform : hkTransform {
     hkBoxBoxTransform(const hkTransform& t) {
-        const hkVector4 r0 = t.m_rotation.m_col0;
-        const hkVector4 r1 = t.m_rotation.m_col1;
-        const hkVector4 r2 = t.m_rotation.m_col2;
+        const hkRotation& rot = t.getRotation();
+        const hkVector4 r0 = rot.getColumn(0);
+        const hkVector4 r1 = t.getRotation().getColumn(1);
+        const hkVector4 r2 = rot.getColumn(2);
         const hkVector4 r3 = t.m_translation;
         m_rotation.m_col0 = r0;
         m_rotation.m_col1 = r1;

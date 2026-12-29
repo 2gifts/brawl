@@ -19,16 +19,24 @@ void ftRobotStatusUniqProcessSpecialBeam::initStatus(soModuleAccesser* moduleAcc
     moduleAccesser->getWorkManageModule().offFlag(0x22000013);
 }
 
+static inline float clampAbs(float value, float limit) {
+    double max = fabs(limit);
+    if (fabs(value) > max) {
+        value = limit;
+    }
+    return value;
+}
 void ftRobotStatusUniqProcessSpecialBeam::execStatus(soModuleAccesser* moduleAccesser) {
-    float stick = -moduleAccesser->getControllerModule().getStickY();
-    float zero = 0.0f;
+    float stick = moduleAccesser->getControllerModule().getStickY();
+    stick = -stick;
+    float step = 0.0f;
     float tilt = moduleAccesser->getWorkManageModule().getFloat(0x21000004);
     int stickRest = 0;
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000011)) {
-        if (fabs(stick) > zero) {
-            float step = stick * moduleAccesser->getConstantFloatKirby(0xfa2);
+        if (fabs(stick) > step) {
+            step = stick * moduleAccesser->getConstantFloatKirby(0xfa2);
             float limit;
-            if (stick > zero) {
+            if (stick > 0.0f) {
                 limit = moduleAccesser->getConstantFloatKirby(4000);
             } else {
                 limit = -moduleAccesser->getConstantFloatKirby(0xfa1);
@@ -69,7 +77,7 @@ void ftRobotStatusUniqProcessSpecialBeam::execStatus(soModuleAccesser* moduleAcc
         node = moduleAccesser->getModelModule().getNodeId("NeckN");
     }
     Vec3f rot = moduleAccesser->getModelModule().getNodeRotate(node);
-    rot.m_x = result;
+    rot.m_x = tilt;
     moduleAccesser->getModelModule().setNodeRotate(node, &rot);
     moduleAccesser->getWorkManageModule().setFloat(result, 0x21000004);
 }
