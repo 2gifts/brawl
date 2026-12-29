@@ -4,10 +4,17 @@
 #include <nw4r/math/math_triangular.h>
 #include <types.h>
 
+#include <st/stage.h>
 #include <st_earth/gr_earth.h>
 
-// sora_melee's constant of the speed of the game (1.0 at 60 frames in a second)
-extern "C" float lbl_27_data_547E0;
+grEarthBranch* grEarthBranch::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grEarthBranch* ground = new (Heaps::StageInstance) grEarthBranch(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grEarthBranch::grEarthBranch(const char* taskName) : grEarth(taskName) {
     m_node[0] = 0;
@@ -56,15 +63,6 @@ grEarthBranch::grEarthBranch(const char* taskName) : grEarth(taskName) {
     callback->m_nodeCallbackDatas[2].m_flags |= 0x10;
     callback->m_nodeCallbackDatas[3].m_flags |= 0x10;
     callback->m_nodeCallbackDatas[4].m_flags |= 0x10;
-}
-
-grEarthBranch* grEarthBranch::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grEarthBranch* ground = new (Heaps::StageInstance) grEarthBranch(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grEarthBranch::~grEarthBranch() {
@@ -206,7 +204,7 @@ void grEarthBranch::receiveCollMsg_Landing(grCollStatus* collStatus, grCollision
                     m_phase[i] = (nodePos[i].m_x - nodePos[nearest].m_x) / left;
                 }
             }
-            float speed = lbl_27_data_547E0;
+            float speed = g_stGameFrame.m_frameDelta;
             m_swing = speed * -3.5f;
             m_state = 2;
             m_swingSpeed = 0.25f;

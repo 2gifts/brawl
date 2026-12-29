@@ -12603,6 +12603,7 @@ CC008000:WGPIPE
 80465448:__vt__Q34nw4r2ef16EmitterFormTorus
 80465458:__vt__Q34nw4r2ef15EmitterFormCube
 80465484:__vt__Q34nw4r2ef19DrawStrategyBuilder
+804657A0:__vt__Q34nw4r3lyt7TextBox
 804659D0:__vt__Q34nw4r3lyt16ResourceAccessor
 804661D8:__vt__Q34nw4r3g3d6G3dObj
 80466270:__vt__Q34nw4r3g3d8ScnGroup
@@ -14160,6 +14161,7 @@ CC008000:WGPIPE
 1,5,1F70:__RTTI__6scEdit
 1,5,1F80:__RTTI__6gfTask
 1,5,2158:__RTTI__10scSelEvent
+1,5,3B18:__vt__11scQMSetting
 1,5,4100:__vt__15scNetTimeResult
 1,5,4138:__RTTI__15scNetTimeResult
 1,5,41A0:__RTTI__13scCoinShooter
@@ -27040,6 +27042,8 @@ CC008000:WGPIPE
 27,1,10EB30:__ct__53soInstanceUnitFullProperty<P22ftOutsideEventObserver>FRP22ftOutsideEventObserverl15soAttributeFlags
 27,1,10EB4C:getAttribute__53soInstanceUnitFullProperty<P22ftOutsideEventObserver>CFv
 27,1,10EB58:getEventId__44soEventUnitWrapper<22ftOutsideEventObserver>Fv
+27,1,10EB60:add__56soInstanceManagerFullProperty<P22ftOutsideEventObserver>FRP22ftOutsideEventObserverl
+27,1,10EB9C:atIndexFast__56soInstanceManagerFullProperty<P22ftOutsideEventObserver>Fl
 27,1,10EBAC:getTopIndex__72soArrayVector<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>,8>CFv
 27,1,10EBB8:setTopIndex__72soArrayVector<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>,8>Fl
 27,1,10EBC8:getLastIndex__72soArrayVector<53soInstanceUnitFullProperty<P22ftOutsideEventObserver>,8>CFv
@@ -27406,6 +27410,8 @@ CC008000:WGPIPE
 27,1,11B884:getAttribute__51soInstanceUnitFullProperty<P20ftEntryEventObserver>CFv
 27,1,11B890:isEmpty__47soInstanceManagerFixed<P20ftEntryEventObserver>CFv
 27,1,11B8C4:getEventId__42soEventUnitWrapper<20ftEntryEventObserver>Fv
+27,1,11B8CC:add__54soInstanceManagerFullProperty<P20ftEntryEventObserver>FRP20ftEntryEventObserverl
+27,1,11B908:atIndexFast__54soInstanceManagerFullProperty<P20ftEntryEventObserver>Fl
 27,1,11B918:getTopIndex__26soArrayVector<P7ftEntry,9>CFv
 27,1,11B924:setTopIndex__26soArrayVector<P7ftEntry,9>Fl
 27,1,11B934:getLastIndex__26soArrayVector<P7ftEntry,9>CFv
@@ -39988,7 +39994,6 @@ CC008000:WGPIPE
 27,4,24F8:s_thrownMotionKinds__28ftStatusUniqProcessLinkFinal
 27,4,3A30:sAdventureGroups
 27,4,3CD0:sGreatMazeGroups
-27,4,7C48:kRunTable
 27,4,7DF8:s_keepStatuses__34ftLucarioStatusUniqProcessSpecialN
 
 // .data
@@ -41529,6 +41534,12 @@ CC008000:WGPIPE
 27,5,26540:__vt__22ftOutsideEventObserver
 27,5,26610:__RTTI__22ftOutsideEventObserver
 27,5,26640:__RTTI__41soEventObserver<22ftOutsideEventObserver>
+27,5,26A88:__vt__56soInstanceManagerFullProperty<P22ftOutsideEventObserver>
+27,5,26B58:__RTTI__56soInstanceManagerFullProperty<P22ftOutsideEventObserver>
+27,5,26BA0:__RTTI__44soInstanceManager<P22ftOutsideEventObserver>
+27,5,26BE8:__RTTI__49soInstanceManagerFixed<P22ftOutsideEventObserver>
+27,5,26C30:__RTTI__58soInstanceManagerPriorityPolicy<P22ftOutsideEventObserver>
+27,5,26C78:__RTTI__59soInstanceManagerAttributePolicy<P22ftOutsideEventObserver>
 27,5,26CD0:__vt__44soEventUnitWrapper<22ftOutsideEventObserver>
 27,5,26D04:__vt__49soEventObserver<30soDisposeInstanceEventObserver>
 27,5,26D10:__vt__41soEventObserver<22ftOutsideEventObserver>
@@ -41550,6 +41561,12 @@ CC008000:WGPIPE
 27,5,27498:__RTTI__14ftEntryManager
 27,5,275D8:__vt__26soArrayVector<P7ftEntry,9>
 27,5,276B8:__RTTI__26soArrayVector<P7ftEntry,9>
+27,5,27E20:__vt__54soInstanceManagerFullProperty<P20ftEntryEventObserver>
+27,5,27EE8:__RTTI__54soInstanceManagerFullProperty<P20ftEntryEventObserver>
+27,5,27F68:__RTTI__42soInstanceManager<P20ftEntryEventObserver>
+27,5,27FD0:__RTTI__47soInstanceManagerFixed<P20ftEntryEventObserver>
+27,5,28020:__RTTI__56soInstanceManagerPriorityPolicy<P20ftEntryEventObserver>
+27,5,28078:__RTTI__57soInstanceManagerAttributePolicy<P20ftEntryEventObserver>
 27,5,280F8:__vt__42soEventUnitWrapper<20ftEntryEventObserver>
 27,5,28884:__vt__6ftSlot
 27,5,28898:__RTTI__6ftSlot
@@ -41589,6 +41606,10 @@ CC008000:WGPIPE
 27,5,2A924:__vt__40soEventObserver<21soMotionEventObserver>
 27,5,2A930:__vt__44soEventObserver<25soItemManageEventObserver>
 27,5,2A9A8:__vt__39soEventObserver<20ftEntryEventObserver>
+27,5,2A9C0:__vt__58soInstanceManagerFullPropertyNull<P20ftEntryEventObserver>
+27,5,2AAA0:__RTTI__58soInstanceManagerFullPropertyNull<P20ftEntryEventObserver>
+27,5,2AAA8:__vt__60soInstanceManagerFullPropertyNull<P22ftOutsideEventObserver>
+27,5,2AB88:__RTTI__60soInstanceManagerFullPropertyNull<P22ftOutsideEventObserver>
 27,5,2AB90:__vt__14ftTeamIndirect
 27,5,2ABE8:__RTTI__14ftTeamIndirect
 27,5,2ABF0:__vt__6ftTeam
@@ -43304,6 +43325,7 @@ CC008000:WGPIPE
 27,5,87860:__vt__71wnClassInfoImpl<10,21wnPikachuThunderJolt2,25wnPikachuThunderJolt2Data>
 27,5,878D8:__RTTI__71wnClassInfoImpl<10,21wnPikachuThunderJolt2,25wnPikachuThunderJolt2Data>
 27,5,87910:__vt__45wnPikachuThunderJolt2StatusUniqProcessRegular
+27,5,87990:__RTTI__45wnPikachuThunderJolt2StatusUniqProcessRegular
 27,5,87998:__vt__17ftLuigiTransactor
 27,5,87A18:__RTTI__17ftLuigiTransactor
 27,5,87A20:__vt__15wnLuigiFireball

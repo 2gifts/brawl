@@ -4659,6 +4659,8 @@ mo_melee/sora_melee/ft/ft_change_succeed_work.cpp:
 mo_melee/sora_melee/ft/ft_null.cpp:
 	.text       start:0x0013FFD8 end:0x001400D4
 	.ctors      start:0x00000068 end:0x0000006C
+	.data       start:0x0002A9C0 end:0x0002AB90
+	.bss        start:0x00003158 end:0x000031E8
 
 mo_melee/sora_melee/so/so_vtable_dt_Null_ftOutsideEventObserver.cpp:
 	.text       start:0x001400D4 end:0x00140114
@@ -4686,7 +4688,6 @@ mo_melee/sora_melee/so/so_instance_manager_null_ftOutsideEventObserver_part1.cpp
 
 mo_melee/sora_melee/so/so_instance_manager_null_ftOutsideEventObserver_part2.cpp:
 	.text       start:0x00140240 end:0x00140258
-	.bss        start:0x000031CC end:0x000031D4
 
 mo_melee/sora_melee/so/so_instance_manager_null_ftOutsideEventObserver_part3.cpp:
 	.text       start:0x00140258 end:0x00140290
@@ -12694,14 +12695,14 @@ mo_melee/sora_melee/wn/wn_pikachu_thunder_jolt.cpp:
 	.bss        start:0x00007C68 end:0x00007C90
 
 mo_melee/sora_melee/wn/wn_pikachu_thunder_jolt2.cpp:
-	.text       start:0x003269C4 end:0x00328704
+	.text       start:0x003269C4 end:0x00328744
 	.ctors      start:0x000003D0 end:0x000003D4
 	.rodata     start:0x000075A8 end:0x000075C0
 	.data       start:0x00087370 end:0x00087910
 	.bss        start:0x00007C90 end:0x00007CB8
 
 mo_melee/sora_melee/so/so_template_weak_328704.cpp:
-	.text       start:0x00328704 end:0x00328A0C
+	.text       start:0x00328744 end:0x00328A0C
 	.rodata     start:0x000075C0 end:0x000075C8
 	.data       start:0x00087910 end:0x00087998
 
@@ -13248,6 +13249,9 @@ mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_turn.cpp:
 mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_run.cpp:
 	.text       start:0x0038694C end:0x00386E00
 	.ctors      start:0x000004A4 end:0x000004A8
+	.rodata     start:0x00007C48 end:0x00007C58
+	.data       start:0x00099060 end:0x000990D8
+	.bss        start:0x000087F0 end:0x00008800
 
 mo_melee/sora_melee/ft/ft_poke_trainer_status_uniq_process_move.cpp:
 	.text       start:0x00386E00 end:0x00387034

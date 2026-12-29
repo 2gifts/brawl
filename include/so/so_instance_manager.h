@@ -195,13 +195,21 @@ public:
 #else
     ~soInstanceManagerFullProperty() { }
 #endif
+#ifdef SO_INSTANCE_MANAGER_PROPERTY_FORWARDERS
+    virtual s32 add(T& p1, s32 p2);
+#else
     virtual s32 add(T& p1, s32 p2) {
         return add(p1, p2, soAttributeFlag(), -1);
     }
+#endif
 
     virtual s32 add(T&, s32, soAttributeFlag, s16) = 0;
     virtual u32 capacity() = 0;
+#ifdef SO_INSTANCE_MANAGER_PROPERTY_FORWARDERS
+    virtual T& atIndexFast(s32 index);
+#else
     virtual T& atIndexFast(s32 index) { return this->at(index); }
+#endif
     virtual soInstanceUnitFullProperty<T>& atUnitIndexFast(s32 index) = 0;
     virtual s32 getIndex(s32 index) const = 0;
 };
@@ -264,7 +272,11 @@ public:
 #endif
 
     // UBFIX: There should have been a virtual dtor in the base class
+#ifdef SO_INSTANCE_MANAGER_NULL_DTOR_OUT_OF_LINE
+    ~soInstanceManagerFullPropertyNull();
+#else
     ~soInstanceManagerFullPropertyNull() { }
+#endif
 };
 
 template <class T, u32 C>

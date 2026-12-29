@@ -1410,7 +1410,7 @@ nw4r/ut/ut_DvdLockedFileStream.cpp:
 	.ctors      start:0x80406588 end:0x8040658C
 	.data       start:0x80464610 end:0x80464678
 	.bss        start:0x8049ED58 end:0x8049ED70
-	.sbss       start:0x805A0490 end:0x805A0498
+	.sbss       start:0x805A0490 end:0x805A04A8
 
 nw4r/ut/ut_LockedCache.cpp:
 	.text       start:0x8015D72C end:0x8015D8DC

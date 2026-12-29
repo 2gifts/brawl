@@ -1,9 +1,8 @@
+#define SO_ARRAY_VECTOR_NATIVE
 #pragma force_active off
 #include <so/so_array.h>
 #include <so/templates/so_array_value_soPartialAnim.h>
-#include <new>
 
-typedef soArrayVector<soPartialAnim, 1> VelaVec;
-
-// MATCH-ONLY: constructing the vector forces the vtable and its adjustor thunks into this unit.
-void vela_use(void* p) { new (p) VelaVec(); }
+// BYTES: both capacities precede the shared substitution thunk.
+template soArrayVector<soPartialAnim, 1>::soArrayVector();
+template soArrayVector<soPartialAnim, 2>::soArrayVector();

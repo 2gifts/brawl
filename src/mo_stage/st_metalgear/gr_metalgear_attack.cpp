@@ -1,8 +1,25 @@
+// BYTES: the absolute attack destructor follows setHit, before the remaining template members.
+#define SO_COLLISION_ATTACK_ABSOLUTE_DTOR_OUT_OF_LINE
+#define GR_UNIT_CLASS_FIRST
+#define SO_ARRAY_VECTOR_CTORS_FIRST
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_NULL_IN_CLASS
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS
 #define YK_STAGE_FULL
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define IP_NULL_INPUT_CONT_NO
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
+
+#include <types.h>
+#include <st_metalgear/gr_metalgear.h>
+#include <so/so_array.h>
+
+// BYTES: instantiate the array interfaces in reverse RTTI order.
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+static_assert(sizeof(soArray<soCollisionAttackPart>) == 4, "Array interface size");
+static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "Null array size");
 
 #include <gf/gf_model.h>
 #include <gr/collision/gr_collision.h>
@@ -10,10 +27,18 @@
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
-#include <types.h>
+#include <so/so_module_accesser.h>
 #include <yk/yk_no_hit_normal.h>
+#include <st_metalgear/st_metalgear.h>
 
-#include <st_metalgear/gr_metalgear.h>
+grMetalgearAttack* grMetalgearAttack::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grMetalgearAttack* ground = new (Heaps::StageInstance) grMetalgearAttack(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grMetalgearAttack::grMetalgearAttack(const char* taskName) : grMetalgear(taskName) {
     m_posWork = NULL;
@@ -34,15 +59,6 @@ grMetalgearAttack::grMetalgearAttack(const char* taskName) : grMetalgear(taskNam
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
-}
-
-grMetalgearAttack* grMetalgearAttack::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grMetalgearAttack* ground = new (Heaps::StageInstance) grMetalgearAttack(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grMetalgearAttack::~grMetalgearAttack() {
@@ -159,6 +175,8 @@ void grMetalgearAttack::setHit() {
     setYakumono(yakumono);
 }
 
+soCollisionAttackAbsolute::~soCollisionAttackAbsolute() { }
+
 // A hit box that hurts the fighters a bit (power 0, knockback 135 degrees) while the roof is moving.
 void grMetalgearAttack::setAttack() {
     if (m_attackEnabled != 1) {
@@ -180,6 +198,5 @@ void grMetalgearAttack::setAttack() {
     }
 }
 
-// TODO: clean up - this only reproduces the loop of the inlined soArrayVectorAbstract<soCollisionAttackPart>::set without its guard;
-// find where the original sets this (it is the state of the optimizer when the weak functions are compiled).
+// BYTES: the array set loop tests its bound inside the loop.
 #pragma opt_loop_invariants off

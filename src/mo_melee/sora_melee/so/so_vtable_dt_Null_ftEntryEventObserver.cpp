@@ -1,14 +1,9 @@
-#pragma force_active off
-class ftEntryEventObserver;
-// MATCH-ONLY: stand-in whose first virtual is defined nowhere, so the vtable stays external.
-template <class T>
-class soInstanceManagerFullPropertyNull;
-template <>
-class soInstanceManagerFullPropertyNull<ftEntryEventObserver*> {
-public:
-    soInstanceManagerFullPropertyNull();
-    virtual void unitKey();
-    virtual ~soInstanceManagerFullPropertyNull();
-};
+#define SO_INSTANCE_MANAGER_NULL_DTOR_OUT_OF_LINE
+#include <so/so_instance_manager.h>
 
-soInstanceManagerFullPropertyNull<ftEntryEventObserver*>::~soInstanceManagerFullPropertyNull() { }
+class ftEntryEventObserver;
+
+template <class T>
+soInstanceManagerFullPropertyNull<T>::~soInstanceManagerFullPropertyNull() { }
+
+template soInstanceManagerFullPropertyNull<ftEntryEventObserver*>::~soInstanceManagerFullPropertyNull();

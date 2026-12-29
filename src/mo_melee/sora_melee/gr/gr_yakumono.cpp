@@ -118,25 +118,7 @@ class ykAreaNormal : public Yakumono, public soGimmickEventObserver {
     soEventUnitWithWorkArea<soGimmickEventObserver, 8> m_eventUnit;
 
 public:
-    ykAreaNormal(ykInitInfo* info)
-        : Yakumono(info, "ykAreaNormal", ykAttackStorage<TAttackConfig>::getModule(m_attackConfig),
-                   ykHitStorage<THitConfig>::getModule(m_hitConfig), m_damageBuilder.getModule(),
-                   m_areaBuilder.getModule(), g_soSoundModuleNull),
-          soGimmickEventObserver(-1, -1),
-          m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
-                         ykGetObserverRegistrationDesc()),
-          m_hitConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
-                      ykGetObserverRegistrationDesc()),
-          m_damageBuilder(&moduleAccesser, g_ykDamageEffectorImpl, ykGetObserverRegistrationDesc()),
-          m_areaBuilder(&moduleAccesser, soAreaData::Category_Yakumono, ykGetObserverRegistrationDesc()),
-          m_eventUnit(static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), 3) {
-        soGimmickEventObserver::addObserver(
-            static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), -1);
-        static_cast<soAreaModule*>(m_areaBuilder.getModule())
-            ->addArea(static_cast<ykAreaData*>(info->m_work)->m_areaDataSet);
-        postInitialize();
-        activate(info->m_pos, -1.0f, 0.0f);
-    }
+    ykAreaNormal(ykInitInfo* info);
 
     virtual ~ykAreaNormal() { }
 
@@ -152,6 +134,32 @@ public:
     }
 };
 
+
+template <class TAttackConfig, class THitConfig, class TAreaConfig>
+#ifndef GR_YAKUMONO_THUNKS
+inline
+#endif
+ykAreaNormal<TAttackConfig, THitConfig, TAreaConfig>::ykAreaNormal(ykInitInfo* info)
+    : Yakumono(info, "ykAreaNormal", ykAttackStorage<TAttackConfig>::getModule(m_attackConfig),
+               ykHitStorage<THitConfig>::getModule(m_hitConfig), m_damageBuilder.getModule(),
+               m_areaBuilder.getModule(), g_soSoundModuleNull),
+      soGimmickEventObserver(-1, -1),
+      m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
+                     ykGetObserverRegistrationDesc()),
+      m_hitConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
+                  ykGetObserverRegistrationDesc()),
+      m_damageBuilder(&moduleAccesser, g_ykDamageEffectorImpl, ykGetObserverRegistrationDesc()),
+      m_areaBuilder(&moduleAccesser, soAreaData::Category_Yakumono, ykGetObserverRegistrationDesc()),
+      m_eventUnit(static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), 3) {
+    soGimmickEventObserver::addObserver(
+        static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(), -1);
+    static_cast<soAreaModule*>(m_areaBuilder.getModule())
+        ->addArea(static_cast<ykAreaData*>(info->m_work)->m_areaDataSet);
+    postInitialize();
+    activate(info->m_pos, -1.0f, 0.0f);
+}
+
+#ifndef GR_YAKUMONO_THUNKS
 grYakumono::grYakumono(const char* taskName) : grGimmick(taskName), m_yakumono(NULL) { }
 
 grYakumono::~grYakumono() { }
@@ -616,3 +624,4 @@ void grYakumono::preExit() {
 void grYakumono::setSituationODD() {
     m_yakumono->setSituationKind(Situation_ODD);
 }
+#endif

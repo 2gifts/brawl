@@ -11,6 +11,7 @@
 #include <so/team/so_team_module_impl.h>
 #include <so/so_heap_module.h>
 
+#ifndef YK_YAKUMONO_THUNKS
 // MATCH-ONLY: the inline virtuals are defined in reverse of their target order (MWCC emits deferred inlines backwards).
 class ykHeapModuleImpl : public soHeapModule {
 public:
@@ -184,10 +185,15 @@ void Yakumono::deactivate() {
     StageObject::deactivate(true);
 }
 
+#else
+// BYTES: the key virtual emits this unit's adjustor thunks. Its body is owned by the main unit.
+__declspec(weak)
+#endif
 void Yakumono::processFixPosition() {
     m_collisionPower = 0.0f;
 }
 
+#ifndef YK_YAKUMONO_THUNKS
 void Yakumono::processPreCollision() {
     StageObject::processPreCollision();
     if (m_syncAttackPosX == true) {
@@ -381,3 +387,4 @@ soKind Yakumono::soGetKind() {
 }
 
 void Yakumono::updatePosture(bool) { }
+#endif

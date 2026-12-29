@@ -1,58 +1,25 @@
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_ZELDA_BUILDER_CTOR_WEAK // the module accesser builder constructor is a weak symbol of this unit
+#define SO_COLLISION_GROUP_ALIGNED // BYTES: the attack builder of this unit places its group array 4-aligned
 #define FT_MODULE_BUILDER
-#define SO_NULLABLE_INLINE_CTOR
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
+#define WN_PIKACHU_THUNDER_JOLT2_UNIT // the article unit mode of this source (the real class and its builders)
 #define WN_WEAPON_BUILDER
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
 #define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define WN_ARTICLE_ANIMCMD_INT
+#define WN_STATUS_NO_TAIL
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk, as in the original
 #define FT_REL_LINK_EXTERN
-#include <new>
+#define SO_NULLABLE_INLINE_CTOR
+#include <math.h>
 #include <wn/wn_module_accesser_builder.h>
+#include <wn/pikachu/wn_pikachu_thunder_jolt2.h>
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
-#include <so/stageobject.h>
 #include <so/ground/so_ground_util.h>
-
-// The thunder jolt 2 article (sora_melee wn_pikachu_thunder_jolt2): only its vtable shape and the members the status process
-// reads are described here, the thunks of its virtual table are weak code of this range. The bodies stay in the article unit;
-// the builder's module storage is not reconstructed.
-struct wnPikachuThunderJolt2Param {
-    u8 unk0[0x10];
-    s32 unk10;
-};
-class wnPikachuThunderJolt2ModuleAccesserBuildConfig { };
-template <>
-class wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig> : public Weapon {
-public:
-    wnWeaponBuilder() : Weapon(0, 0, 0, 0, 0, 0, 0) { }
-    virtual ~wnWeaponBuilder() { }
-    virtual void deactivateDescendantForce() { }
-};
-
-class wnPikachuThunderJolt2 : public wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig> {
-public:
-    u8 m_storage[0x1FB8 - sizeof(Weapon)];
-    const wnPikachuThunderJolt2Param* m_param; // +0x1FB8
-    u8 m_storage2[0x1FC4 - 0x1FBC];
-    wnPikachuThunderJolt2() { }
-    void setPosition(Vec3f* pos, const Vec2f* normal, bool, float);
-    virtual ~wnPikachuThunderJolt2() { }
-    virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
-        Weapon::notifyEventCollisionAttack(power, collisionLog, moduleAccesser);
-    }
-};
-
-// MATCH-ONLY: instantiates the article vtable and its thunks.
-wnPikachuThunderJolt2* so_template_weak_328704_matchJolt(wnPikachuThunderJolt2* jolt) {
-    return new (jolt) wnPikachuThunderJolt2;
-}
-
-class wnPikachuThunderJolt2StatusUniqProcessRegular : public soStatusUniqProcess {
-public:
-    virtual ~wnPikachuThunderJolt2StatusUniqProcessRegular();
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execMapCorrection(soModuleAccesser* moduleAccesser);
-};
 
 void wnPikachuThunderJolt2StatusUniqProcessRegular::initStatus(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
