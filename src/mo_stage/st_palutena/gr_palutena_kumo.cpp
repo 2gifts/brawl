@@ -1,5 +1,5 @@
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
-#define MT_VEC3F_LENGTH_SQ_INLINE
+#define MT_VEC3F_LENGTH_SQ_PLAIN
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
 #include <gr/gr_calc_world_callback.h>
@@ -12,6 +12,7 @@
 #include <snd/snd_system.h>
 
 #include <st_palutena/gr_palutena.h>
+#include <st_dxbigblue/gr_dxbigblue_util.h>
 
 grPalutenaAshibaKumo* grPalutenaAshibaKumo::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grPalutenaAshibaKumo* ground = new (Heaps::StageInstance) grPalutenaAshibaKumo(taskName, true);
@@ -254,23 +255,21 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
         if (degree < 0.0f) {
             degree += 360.0f;
         }
-        float current = m_angle * 57.29578f;
-        if (180.0f < current) {
+        float radNow = m_angle;
+        float current = radNow * 57.29578f;
+        if (current > 180.0f) {
             current = current - 360.0f;
         }
         float target;
         if (degree < 210.0f) {
             degree = degree + current * 0.125f * -1.0f;
-            degree = nw4r::math::FSelect(degree - 180.0f, degree, 180.0f);
-            target = nw4r::math::FSelect(degree - 210.0f, 210.0f, degree);
+            target = dxbigblueClamp(degree, 180.0f, 210.0f);
         } else if (degree < 240.0f) {
             degree = degree + current * 0.35f * -1.0f;
-            degree = nw4r::math::FSelect(degree - 210.0f, degree, 210.0f);
-            target = nw4r::math::FSelect(degree - 240.0f, 240.0f, degree);
+            target = dxbigblueClamp(degree, 210.0f, 240.0f);
         } else {
             degree = degree + current * 0.125f * -1.0f;
-            degree = nw4r::math::FSelect(degree - 240.0f, degree, 240.0f);
-            target = nw4r::math::FSelect(degree - 270.0f, 270.0f, degree);
+            target = dxbigblueClamp(degree, 240.0f, 270.0f);
         }
         m_angle = target * 0.017453292f;
         if (m_landed == 1) {
@@ -286,11 +285,11 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
             }
             float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
             float speed = m_speed * eased;
-            m_time2 = 0.0f;
             unk188 = 1.0f - eased;
+            m_time2 = 0.0f;
+            m_speed = speed * data->unk50;
             m_phase = 3;
             m_landed = 1;
-            m_speed = speed * data->unk50;
         }
         Vec3f soundPos;
         soundPos = m_translate + m_landing;
@@ -310,10 +309,12 @@ void grPalutenaAshibaKumoD::updateMove(float deltaFrame) {
                 rate = 1.0f;
             }
             float eased = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 32768.0f))));
+            float speed = m_speed * eased;
+            float rest = 1.0f - eased;
             m_phase = 3;
-            m_speed *= eased;
             m_time2 = 0.0f;
-            unk188 = 1.0f - eased;
+            unk188 = rest;
+            m_speed = speed;
             m_landed = 1;
         }
         break;
