@@ -2711,31 +2711,35 @@ u16 gmCheckFigureRarityToCollection(u32 id) {
 
 // gmdatacollection::gmLotFigureToCollection (the sora map). Draws a figure at random among the rarity classes selected
 // in the bit mask (bit i = i-th class in draw order).
+static inline int figureTotal(const gmCollectionTables* tables, u8 mask) {
+    const int* order = tables->figureOrder;
+    int total = 0;
+    for (int i = 0; i < 6; i++) {
+        if (mask & (1 << i)) {
+            total += tables->figureCounts[order[i]];
+        }
+    }
+    return total;
+}
 extern "C" u16 fn_8005630C(u8 rarityMask) {
     const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
     if (lbl_805A00E8[0] == 0) {
         return 0;
     }
+    int pick = randi(figureTotal(tables, rarityMask));
     const int* counts = tables->figureCounts;
-    const int* order = tables->figureOrder;
-    int total = 0;
-    for (int i = 0; i < 6; i++) {
-        if (rarityMask & (1 << i)) {
-            total += counts[order[i]];
-        }
-    }
-    int pick = randi(total);
     int index = counts[0] + counts[1];
+    const int* order = tables->figureOrder;
     int sum = 0;
     for (int i = 0; i < 6; i++) {
-        int count = counts[order[i]];
+        int r = order[i];
         if (rarityMask & (1 << i)) {
-            if (sum + count > pick) {
+            if (sum + counts[r] > pick) {
                 break;
             }
-            sum += count;
+            sum += counts[r];
         }
-        index += count;
+        index += counts[r];
     }
     return tables->figures[index + (pick - sum)].m_id;
 }
