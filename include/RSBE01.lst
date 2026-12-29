@@ -43072,7 +43072,9 @@ CC008000:WGPIPE
 27,5,79668:__RTTI__17itKineticEnergy3f
 27,5,796F8:__RTTI__24itKineticEnergyInterface
 27,5,7A048:__RTTI__24itResourceIdAccesserImpl
+27,5,7A050:__vt__20itResourceModuleImpl
 27,5,7A0C0:__RTTI__20itResourceModuleImpl
+27,5,7A0C8:__vt__19soResourceModuleRef
 27,5,7A128:__RTTI__19soResourceModuleRef
 27,5,7A1D8:__vt__29itGeneralTermDisideModuleImpl
 27,5,7A230:__RTTI__29itGeneralTermDisideModuleImpl
@@ -58275,7 +58277,7 @@ CC008000:WGPIPE
 67,1,46E4:getDamageStatusKind__22soDamageTransactorNullFP16soModuleAccesser
 67,1,46EC:onDamageChangeStatusRequest__22soDamageTransactorNullFiP16soModuleAccesserP11soDamageLog
 67,1,46F4:getDamageValueParam__22soDamageTransactorNullFP16soModuleAccesser
-67,1,46FC:getContNo__6IpNullCFv
+67,1,46FC:getContNo__5InputCFv
 67,1,4704:removeRumbleMask__6IpNullFUl
 67,1,4708:removeRumbleId__6IpNullFll
 67,1,470C:removeRumble__6IpNullFv

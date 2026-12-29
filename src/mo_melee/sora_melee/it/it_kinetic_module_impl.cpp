@@ -35,6 +35,7 @@
 #include <string.h>
 #include <types.h>
 
+#ifndef IT_KINETIC_MODULE_THUNKS
 // HYPOTHESIS: the item status data keeps the kinetic type of the status in bits 11-18 of its word at +0xC.
 struct itStatusData : public soStatusData {
     char unk0[0xC];
@@ -82,6 +83,8 @@ itKineticModuleImpl::itKineticModuleImpl(soModuleAccesser* moduleAccesser)
     m_unk30C = 0xFFFF;
 }
 
+#endif
+
 // HYPOTHESIS: inlines of the energies in the original (the wind energy's virtual init is their out-of-line counterpart):
 // every energy back to its default state.
 static inline void init(itKineticEnergy3f* energy) {
@@ -118,6 +121,10 @@ static inline void init(soKineticEnergyGroundMovement* energy) {
     energy->m_rotationEnabled = false;
 }
 
+#ifdef IT_KINETIC_MODULE_THUNKS
+// BYTES: only the adjustor thunks belong to this range. The key virtual emits them with the vtable.
+__declspec(weak)
+#endif
 void itKineticModuleImpl::activate() {
     soKineticModuleImpl::activate();
     m_kineticType = -1;
@@ -162,6 +169,7 @@ void itKineticModuleImpl::activate() {
     m_unk306 = 0;
 }
 
+#ifndef IT_KINETIC_MODULE_THUNKS
 void itKineticModuleImpl::setSlopeType(itParam::SlopeType slopeType) {
     m_slopeType = slopeType;
 }
@@ -1943,3 +1951,4 @@ void itKineticModuleImpl_useEnergies(void* p, itKineticEnergy3f* e3f, itKineticE
     delete (soArrayList<soInstanceUnitFullProperty<soKineticEnergy*>, 11>*)p;
 }
 #pragma dont_inline reset
+#endif

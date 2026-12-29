@@ -121,9 +121,9 @@ class wnPokeTrainerFinal : public wnWeaponBuilder<wnPokeTrainerFinalModuleAccess
     PokemonEffect m_pokemonEffects[3]; // +0x201C
 public:
     wnPokeTrainerFinal(s32 articleId, const wnArticleBuildInfo& info, const wnPokeTrainerFinalData* data);
-    virtual ~wnPokeTrainerFinal() { }
     void activate(int founderTaskId, int ownerTaskId, int kind, int resourceId, u32 anmResId, int team, const Vec3f* pos, float lr);
     virtual void onDeactivate();
+    virtual ~wnPokeTrainerFinal();
     virtual void processUpdate();
     virtual void processFixPosition();
     Vec3f getFinalPokemonPos(int index);

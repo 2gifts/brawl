@@ -3,17 +3,31 @@
 #include <StaticAssert.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
+#ifndef GR_UNIT_CLASS_FIRST // BYTES: the unit includes these after its own class (opt-in)
 #include <gm/gm_global.h>
+#endif
 #include <gr/gr_gimmick.h>
 #include <gr/gr_yakumono.h>
 #include <math.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <so/collision/so_collision_hit_part.h>
+#else
+#include <so/collision/templates/so_collision_hit_data.h>
+#endif
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+struct ykDataGroup;
+struct ykData;
+struct grGimmickMovementData;
+struct stPalutenaData;
+#else
 #include <yk/yakumono.h>
 
 #include <st_palutena/st_palutena.h>
+#endif
 
 // Yakumono::getDamage (sora_melee, unnamed)
 
@@ -105,9 +119,11 @@ static inline Vec3f grPalutenaAddVec(const Vec3f* lhs, const Vec3f* rhs) {
     return result;
 }
 
+#ifndef GR_UNIT_CLASS_FIRST // (a class-first unit defines it after gm_global.h)
 static inline gmMeleeInitData* palutenaMeleeInitData() {
     return &g_GameGlobal->m_modeMelee->m_meleeInitData;
 }
+#endif
 
 // The base ground of the stage.
 class grPalutena : public grYakumono {
@@ -177,7 +193,11 @@ public:
     virtual u8 getBreakLevel();
     virtual void requestBuild();
     virtual void requestBreak();
-    virtual void getPos_Shake(Vec3f* out);
+    virtual void getPos_Shake(Vec3f* out) {
+        out->m_x = m_shakePos.m_x;
+        out->m_y = m_shakePos.m_y;
+        out->m_z = m_shakePos.m_z;
+    }
     virtual void setType(u8 type) { m_type = type; }
     virtual void setLevel(u8 level) { m_level = level; }
     virtual void setHPWork(float* hpWork) { m_hpWork = hpWork; }

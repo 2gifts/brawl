@@ -1,3 +1,13 @@
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays (see so_collision_hit_module_impl.h)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here, so Input's vtable is local
+#define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit (as in the Rumble Falls grounds)
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: the damage record's destructor is generated late (see so_damage.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: emit the attack observer wrapper last
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -7,8 +17,36 @@
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
-#include <ec/ec_mgr.h>
+#include <types.h>
+template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage array comes last in the pending-template sweep
+
+#include <st_palutena/gr_palutena.h>
+#include <so/so_array.h>
+
+// BYTES: the interfaces instantiate before the target vectors. RTTI is emitted in reverse order.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soDamage;
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Array interface size");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Array interface size");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Array interface size");
+#include <so/collision/so_collision_hit_part.h>
+static_assert(sizeof(soArray<soDamage>) == 4, "Array interface size");
+
 #include <gm/gm_global.h>
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+#include <ec/ec_mgr.h>
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <memory.h>
@@ -22,8 +60,12 @@
 #include <yk/yk_no_hit_normal.h>
 #include <yk/yk_normal.h>
 
-#include <st_palutena/gr_palutena.h>
+#include <st_palutena/st_palutena.h>
 #include <st_palutena/gr_palutena_anim.h>
+
+static inline gmMeleeInitData* palutenaMeleeInitData() {
+    return &g_GameGlobal->m_modeMelee->m_meleeInitData;
+}
 
 // HYPOTHESIS: the same fsel based clamp helper the glide statuses use.
 static inline float palutenaClamp(float value, float lo, float hi) {
@@ -243,7 +285,12 @@ void grPalutenaAshiba::updatePreBuild(float deltaFrame) {
         float time = unk154;
         float start = data->platformRespawnFrames - data->platformStretchFrames;
         if (!(time < start)) {
-float rate = (time - start) / data->platformStretchFrames; float grown = palutenaClamp(rate, 0.001f, 1.0f); m_scale.m_x = 1.0f; m_scale.m_z = 1.0f; m_offset.m_x = 0.0f; m_offset.m_z = 0.0f; 
+            float rate = (time - start) / data->platformStretchFrames;
+            float grown = palutenaClamp(rate, 0.001f, 1.0f);
+            m_scale.m_x = 1.0f;
+            m_scale.m_z = 1.0f;
+            m_offset.m_x = 0.0f;
+            m_offset.m_z = 0.0f;
             m_scale.m_y = grown;
             m_offset.m_y = grown * 6.0f + -6.0f;
             *m_hpWork = data->m_hp;
@@ -592,12 +639,6 @@ void grPalutenaAshiba::onDamage(int index, soDamage* __restrict damage, soDamage
     if (*m_hpWork < 0.0f) {
         *m_hpWork = 0.0f;
     }
-}
-
-void grPalutenaAshiba::getPos_Shake(Vec3f* out) {
-    out->m_x = m_shakePos.m_x;
-    out->m_y = m_shakePos.m_y;
-    out->m_z = m_shakePos.m_z;
 }
 
 // The deferred soArrayVectorAbstract<soCollisionAttackPart>::set has no loop guard in this REL.

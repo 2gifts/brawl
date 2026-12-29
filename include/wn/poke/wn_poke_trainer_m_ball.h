@@ -185,8 +185,8 @@ private:
     soArrayVector<ParticleInfo, 2> m_particleInfos;   // +0x18C8
 public:
     wnPokeTrainerMBall(s32 articleId, const wnArticleBuildInfo& info, const wnPokeTrainerMBallData* data);
-    virtual ~wnPokeTrainerMBall() { }
     virtual void processUpdate();
+    virtual ~wnPokeTrainerMBall();
     virtual void processFixPosition();
     virtual void updateNodeSRT();
     virtual void onDeactivate();
