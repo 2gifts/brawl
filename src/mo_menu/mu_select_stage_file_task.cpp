@@ -345,16 +345,20 @@ void muSelectStageFileTask::initStepSDListing(muSelectStageFileTask* task) {
     task->m_io->requestListSD(3);
 }
 
+#pragma push
+#pragma opt_propagation off
 int muSelectStageFileTask::mainStepSDListing(muSelectStageFileTask* task) {
-    // MATCH-ONLY: as in mainStepNANDListing.
-    volatile muSelectStageFileListHead* list = &task->m_lists[Device_SD];
+    // MATCH-ONLY: as in mainStepNANDListing; the device in a local (with propagation off) keeps the
+    // address of the list in its own register.
+    int device = Device_SD;
+    volatile muSelectStageFileListHead* list = &task->m_lists[device];
     gfCollectionIO* io = task->getIO();
     if (!io->m_isReady) {
         return task->m_state;
     }
     if (io->m_result == 0) {
         if (!task->m_devNotReady) {
-            list->m_list.m_numFile = task->makeFileList(Device_SD, io->m_listCount, io->m_listData);
+            list->m_list.m_numFile = task->makeFileList(device, io->m_listCount, io->m_listData);
             list->m_isListed = 1;
             list->m_list.m_revision++;
         }
@@ -364,6 +368,7 @@ int muSelectStageFileTask::mainStepSDListing(muSelectStageFileTask* task) {
     }
     return State_Idle;
 }
+#pragma pop
 
 void muSelectStageFileTask::initStepLoading(muSelectStageFileTask* task) {
     muSelectStageFileData* data = &task->m_data[task->m_curData];
