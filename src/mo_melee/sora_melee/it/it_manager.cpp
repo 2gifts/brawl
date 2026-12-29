@@ -18,6 +18,10 @@
 #include <so/area/so_area_module_impl.h>
 #include <so/so_archive_db.h>
 
+// BYTES: create and the initializer use one BSS base, starting at the first generator sheet.
+// The initializer also has a separate comparison range after the array template functions.
+#include "../src/mo_melee/sora_melee/it/sinit/it_manager.cpp"
+
 bool itManager::isSmashPlate(u32 taskId) {
     gfTask* task = gfTask::getTask(taskId);
     if (task != NULL && task->m_taskCategory == gfTask::Category_Item) {
@@ -201,16 +205,6 @@ extern const s16 lbl_27_rodata_53A0[NUM_IT_KINDS][7] = {
 // item cache (0 unknown, 1 yes, 2 no), the weapon id lists (7 shorts per kind)
 // the four item kinds a basic-gen lottery pulls in when the "all items" flag (0x14A0) is clear
 extern u32 lbl_27_data_737A0[];
-// the two generator sheets that are never picked as the random basic sheet (stage kind, level)
-// Definitions are in sinit/it_manager.cpp with the static initializer.
-extern itGenSheetKind lbl_27_bss_6490;
-extern itGenSheetKind lbl_27_bss_6498;
-extern int lbl_27_bss_64A0[NUM_IT_KINDS];
-extern itCustomizerInterface* lbl_27_bss_6768[NUM_IT_KINDS];
-extern signed char lbl_27_bss_6A30;
-extern itManager* g_ftItemEnabled;
-extern itItemStartupArchive lbl_27_bss_6A38;
-extern char lbl_27_bss_6A58[0x100];
 // the all-clear base item switch of the Tabemono (food) lottery
 extern u32 lbl_27_data_7419C;
 
@@ -1323,9 +1317,9 @@ static inline bool isSameSheetLevel(itGenArchive* cur, const itGenSheetKind& she
 }
 
 static inline itGenArchive* findGenArchive(const soArrayFixed<itGenArchive*>& list, const itGenSheetKind& sheet) {
-    itGenArchive* cur;
     bool stageMatches;
     bool found;
+    itGenArchive* cur;
     for (int i = 0; i < list.size(); i++) {
         cur = list.at(i);
         found = false;
@@ -1885,6 +1879,15 @@ itManager::itManager() :
     memset(m_itemLotRates, 0, sizeof(m_itemLotRates));
 }
 
+// BYTES: keeping both sheet loads in the same inline gives their temporaries the original stack order.
+static inline void preloadCommonArchives(itManager* manager) {
+    manager->preloadItemGenArchive(lbl_27_bss_6490, 2);
+    manager->preloadItemGenArchive(lbl_27_bss_6498, 2);
+    if (itManagerField<u8>(manager, 0x14A2) != 0) {
+        manager->preloadItemKindArchive(static_cast<itKind>(0x3E), 0, itArchive::Common, true);
+    }
+}
+
 // itManager::create (0x2A1EC0, unnamed): makes the item manager with its archives' database, loads the common generator
 // sheets and preloads the one kind that is always there.
 void itManager::create() {
@@ -1907,11 +1910,7 @@ void itManager::create() {
                 manager->m_figureManager = new (Heaps::System) itFigureManager(lbl_27_bss_6A38.m_data, lbl_27_bss_6A38.m_size);
             }
             itManagerField<int>(manager, 0x4C) = 1;
-            manager->preloadItemGenArchive(lbl_27_bss_6490, 2);
-            manager->preloadItemGenArchive(lbl_27_bss_6498, 2);
-            if (itManagerField<u8>(manager, 0x14A2) != 0) {
-                manager->preloadItemKindArchive(static_cast<itKind>(0x3E), 0, itArchive::Common, true);
-            }
+            preloadCommonArchives(manager);
         }
     }
 }
