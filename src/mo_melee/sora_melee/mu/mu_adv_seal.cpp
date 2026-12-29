@@ -1345,6 +1345,14 @@ void muAdvSealTask::processDefault() {
     fn_27_2CAAA4(&pad);
 }
 
+#pragma push
+#pragma opt_strength_reduction off
+static inline int muAdvSealSaveNo(int chara) {
+    if (chara < 0 || chara > 0x2B) {
+        return 0x23;
+    }
+    return s_charaToSave[chara];
+}
 void muAdvSealTask::write_savedata() {
     void* buffer = gfHeapManager::calloc(static_cast<Heaps::HeapType>(0xC), GameGlobal::getAdventureSaveDataSize());
     if (buffer != NULL) {
@@ -1353,13 +1361,7 @@ void muAdvSealTask::write_savedata() {
         int i = 0;
         muSealFigureWork* figure = m_winMount.m_figures;
         for (; i < m_winMount.m_numFigures; i++, figure++) {
-            int chara = figure->m_chara - 1;
-            int no;
-            if (chara < 0 || chara > 0x2B) {
-                no = 0x23;
-            } else {
-                no = s_charaToSave[chara];
-            }
+            int no = muAdvSealSaveNo(figure->m_chara - 1);
             __typeof__(data->unk6F8[0][0])* out = data->unk6F8[no];
             int j;
             for (j = 0; j < 40; j++, out++) {
@@ -1402,6 +1404,7 @@ void muAdvSealTask::write_savedata() {
     }
     fn_800AEC70(m_sealList);
 }
+#pragma pop
 
 void muAdvSealTask::set_info(const muAdvSealRecord* rec, int num) {
     // MATCH-ONLY: the comma expressions `(0, x)` and the locals declared up here only fix the register and stack order
