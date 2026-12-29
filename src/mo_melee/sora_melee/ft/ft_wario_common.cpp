@@ -209,9 +209,12 @@ bool ftWarioCommon::notifyEventLink(ftWarioLinkEventArgs* args, soModuleAccesser
         case 0x841:
             args->m_value = soValueAccesser::getConstantInt(acc, 0x5A88, 0);
             return true;
-        case 0x842:
-            acc->getControllerModule().setReverseXFrame(soValueAccesser::getConstantInt(acc, 0x5A02, 0), true);
+        case 0x842: {
+            soControllerModule* const controller = &acc->getControllerModule();
+            int frame = soValueAccesser::getConstantInt(acc, 0x5A02, 0);
+            controller->setReverseXFrame(frame, true);
             return true;
+        }
         case 0x843:
             acc->getStopModule().setHitStopFrame(args->m_value, args->m_flag);
             return true;
