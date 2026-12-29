@@ -644,6 +644,10 @@ s32 IfCenter::centerGoalMain(IfCenter* center) {
 // HYPOTHESIS: the stock lookup of muMenu (fn_800AF904 in mu_menu.cpp): how many costumes a fighter kind has.
 extern "C" int fn_800AF904(int kind);
 
+static inline int getTex(int kind) {
+    return (int)(float)(muMenu::exchangeGmCharacterKind2Something(kind) * 10 + 1);
+}
+
 void IfCenter::dispCorps(const CorpsEntry* corps, int count, nw4r::g3d::ResFile* res) {
     MuObject* obj;
     nw4r::g3d::ScnMdlExpand* group = static_cast<nw4r::g3d::ScnMdlExpand*>(m_expands[2]);
@@ -655,14 +659,15 @@ void IfCenter::dispCorps(const CorpsEntry* corps, int count, nw4r::g3d::ResFile*
     m_group->Remove(group);
     for (int i = 0; i < count && i < 50; i++) {
         int kind = corps[i].m_kind;
-        int texture = (int)(float)(muMenu::exchangeGmCharacterKind2Something(kind) * 10 + 1);
+        int texture = getTex(kind);
         int limit = fn_800AF904(kind);
         int costume = corps[i].m_costume;
         if (costume >= limit) {
             costume = 0;
         }
         char texName[16];
-        sprintf(texName, "InfStc.%03d", texture + costume);
+        texture += costume;
+        sprintf(texName, "InfStc.%03d", texture);
         obj = m_models[25 + i];
         obj->changeMaterialTex(obj->m_resMdl.GetResMat("lambert124").ref().m_id, texName, res);
         char nodeName[8];
