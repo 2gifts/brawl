@@ -14121,6 +14121,7 @@ CC008000:WGPIPE
 1,1,326E0:releaseHideElement__11sqAdventureFv
 1,1,32B28:create__7sqEventFv
 1,1,32BC8:start__7sqEventFv
+1,1,32C3C:setNext__7sqEventFv
 1,1,33090:exit__7sqEventFv
 1,1,33094:checkEventSetting__7sqEventFiiiP15scEventFighters
 1,1,331DC:setupEvent__7sqEventFv
@@ -14296,6 +14297,7 @@ CC008000:WGPIPE
 1,5,6B88:__RTTI__10gfSequence
 1,5,79C0:__vt__15sqSingleAllstar
 1,5,79F8:__RTTI__15sqSingleAllstar
+1,5,8578:__vt__7sqEvent
 1,5,9C40:HomeBtnIcon
 
 // .bss

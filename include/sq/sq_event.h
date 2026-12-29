@@ -8,16 +8,19 @@ struct scEventFighters;
 
 class sqEvent : public gfSequence {
 public:
-    s32 unk8;
-    u8 unkC[0xC];
+    s32 m_step;
+    s32 m_nextStep;
+    u8 m_memoryLayout;
+    u8 _11[3];
+    s32 m_eventMenuMode;
     u8 unk18;
     u8 unk19[3];
     s32 m_eventNo;              // 0x1C the event
     s32 m_level;                // 0x20 (0 ... 2)
-    s32 unk24;
+    s32 m_decisionPad;
 
     static sqEvent* create();
-    sqEvent(const char* name) : gfSequence(name), unk8(0), unk24(0) { }
+    sqEvent(const char* name) : gfSequence(name), m_step(0), m_decisionPad(0) { }
     bool setupEvent();
     void setupSelCharSetting();
     void checkEventSetting(int eventNo, int level, int playerCount, scEventFighters* fighters);
