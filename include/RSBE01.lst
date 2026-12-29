@@ -12552,6 +12552,8 @@ CC008000:WGPIPE
 80455D70:__vt__8MuObject
 80456F5C:__vt__14muPrizeWndTask
 80459AE0:__vt__19muWifiInterfaceTask
+80459D6C:__vt__10ifAnimTask
+80459DE8:__vt__6ifTask
 8045B3B0:__vt__18ifSimpleResultTask
 8045B4B8:__vt__Q27utility8AutoFile
 8045B500:__vt__Q27utility6Loader
