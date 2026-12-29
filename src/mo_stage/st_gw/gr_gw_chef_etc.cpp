@@ -368,7 +368,7 @@ void grGWChefEtc::updateChef(float deltaFrame) {
 inline void grGWChefEtc::setDangerZoneMeal(u8 i) {
     Vec2f zone[2]; // the corners
     Vec3f pos;
-    getNodePosition(&pos, 0, m_nodeMeal[i * 5 + m_meal[i].m_stage]);
+    getNodePosition(&pos, 0, m_nodeMeal[m_meal[i].m_stage + i * 5]);
     float minY = 20.0f + pos.m_y;
     float minX = pos.m_x - 20.0f;
     float maxY = pos.m_y - 20.0f;
@@ -394,7 +394,7 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
                 if (m_meal[i].m_timer == 0.0f) {
                     float r = randf();
                     if (r < data[34]) {
-                        setNodeVisibility(true, 0, m_nodeMeal[i * 5 + m_meal[i].m_stage], true, false);
+                        setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
                         setDangerZoneMeal(i);
                         m_meal[i].m_timer = data[31];
                         m_meal[i].m_state = 4;
@@ -413,7 +413,7 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
                         m_meal[i].m_timer = data[31];
                         m_meal[i].m_state = 3;
                     } else {
-                        setNodeVisibility(false, 0, m_nodeMeal[i * 5 + m_meal[i].m_stage], true, false);
+                        setNodeVisibility(false, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
                         disableAttack(i);
                         m_meal[i].m_attackOn = 0;
                         m_meal[i].m_stage++;
@@ -425,7 +425,7 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
                             m_meal[i].m_timer = 4.0f;
                             m_meal[i].m_attackOn = 0;
                         } else {
-                            setNodeVisibility(true, 0, m_nodeMeal[i * 5 + m_meal[i].m_stage], true, false);
+                            setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
                             setAttackMeal(i);
                             m_meal[i].m_attackOn = 1;
                             setDangerZoneMeal(i);
@@ -440,11 +440,11 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
                         m_meal[i].m_timer = data[32];
                         m_meal[i].m_state = 4;
                     } else {
-                        setNodeVisibility(false, 0, m_nodeMeal[i * 5 + m_meal[i].m_stage], true, false);
+                        setNodeVisibility(false, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
                         disableAttack(i);
                         m_meal[i].m_attackOn = 0;
                         m_meal[i].m_stage--;
-                        setNodeVisibility(true, 0, m_nodeMeal[i * 5 + m_meal[i].m_stage], true, false);
+                        setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
                         setAttackMeal(i);
                         m_meal[i].m_attackOn = 1;
                         setDangerZoneMeal(i);
@@ -452,27 +452,29 @@ void grGWChefEtc::updateMeal(float deltaFrame) {
                     }
                 }
                 break;
-            case 5:
-                if (m_meal[i].m_timer > 2.0f) {
-                    setNodeVisibility(true, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+            case 5: {
+                Meal& meal = m_meal[i];
+                if (meal.m_timer > 2.0f) {
+                    setNodeVisibility(true, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                 } else {
-                    setNodeVisibility(false, 0, m_nodeMeal[m_meal[i].m_stage + i * 5], true, false);
+                    setNodeVisibility(false, 0, m_nodeMeal[meal.m_stage + i * 5], true, false);
                 }
                 if (m_dangerZone[i] != -1) {
                     g_aiMgr->delDangerZone(m_dangerZone[i]);
                     m_dangerZone[i] = -1;
                 }
-                if (m_meal[i].m_timer == 0.0f) {
-                    if (m_meal[i].m_repeat == 0) {
-                        m_meal[i].m_stage = 0;
-                        m_meal[i].m_timer = data[33];
-                        m_meal[i].m_state = 2;
+                if (meal.m_timer == 0.0f) {
+                    if (meal.m_repeat == 0) {
+                        meal.m_stage = 0;
+                        meal.m_timer = data[33];
+                        meal.m_state = 2;
                     } else {
-                        m_meal[i].m_repeat--;
-                        m_meal[i].m_timer = 4.0f;
+                        meal.m_repeat--;
+                        meal.m_timer = 4.0f;
                     }
                 }
                 break;
+            }
             }
         }
     }

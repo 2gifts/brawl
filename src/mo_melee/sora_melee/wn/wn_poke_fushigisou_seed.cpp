@@ -14,6 +14,7 @@
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
+#define SO_INSTANCE_MANAGER_SIMPLE_NATIVE // BYTES: the simple manager base owns the fixed view; the derived vtable is stored last
 #define WN_STATUS_NO_TAIL
 #define WN_TRANSITION_CTOR_INLINE
 #define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: without it the hierarchy destructor is never_inline
