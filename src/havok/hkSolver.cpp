@@ -463,15 +463,13 @@ extern "C" char* fn_8029E670(char* p, int offset);
 
 // Map name hkSolver__hkSolveStepJacobians: the stepper with everything inlined, for a single step (step 0).
 // TODO: clean up (draft): same body as the out-of-line stepper below.
-extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
-    hkSolverStepTemp temp;
-    hkVelocityAccumulator* a;
+static inline void hkSolveStepBody(const hkSolverInfo& info, hkSolverStepTemp& temp, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
     int delayed = 0;
-    hkJacobianElement* jac;
-    char* schema = schemas;
+    hkVelocityAccumulator* a;
     hkVelocityAccumulator* b;
-    temp.m_firstFactor = 0.0f;
-    temp.m_step = 0;
+    char* schema = schemas;
+    hkJacobianElement* jac;
+
     goto header;
     for (;;) {
         switch (HK_SCHEMA(schema)->getSchemaType()) {
@@ -524,8 +522,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         }
         case 9:
             fn_8029A6C0(info, schema, jac, a, b, sum, &delayed);
-            jac = (hkJacobianElement*)((hk2AngJacobian*)((u8*)jac + 0x60))->next(1);
             sum += 3;
+            jac = (hkJacobianElement*)((hk2AngJacobian*)((u8*)jac + 0x60))->next(1);
             {
                 int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
                 schema += 0x1C;
@@ -706,8 +704,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         case 22:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_8029673C(info, temp, base, schema, jac, sum);
-            sum += ((hkJacobianStiffSpringChainSchema*)schema)->m_numChains;
-            jac = (hkJacobianElement*)((hkJacobianStiffSpringChainSchema*)schema)->getEnd((u8*)jac);
+            sum += ((const hkJacobianStiffSpringChainSchema*)schema)->m_numChains;
+            jac = (hkJacobianElement*)((const hkJacobianStiffSpringChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
@@ -715,8 +713,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         case 23:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297758(info, temp, base, (hkJacobianBallSocketChainSchema*)schema, jac, sum);
-            sum += (((hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((hkJacobianBallSocketChainSchema*)schema)->m_numChains;
-            jac = (hkJacobianElement*)((hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
+            sum += (((const hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((const hkJacobianBallSocketChainSchema*)schema)->m_numChains;
+            jac = (hkJacobianElement*)((const hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
@@ -725,7 +723,7 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297B4C(info, temp, base, (const hkJacobianPoweredChainSchema*)schema, jac, sum);
             sum += *(int*)(schema + 8) * 6;
-            jac = (hkJacobianElement*)((hkJacobianPoweredChainSchema*)schema)->getEnd((u8*)jac);
+            jac = (hkJacobianElement*)((const hkJacobianPoweredChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
@@ -735,6 +733,13 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             return;
         }
     }
+}
+
+extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
+    hkSolverStepTemp temp;
+    temp.m_firstFactor = 0.0f;
+    temp.m_step = 0;
+    hkSolveStepBody(info, temp, schemas, base, jacobians, sum);
 }
 
 // Map name hkSolver__stepJacobian: one pass over the schema stream. Header schemas switch the body pair (storing the
