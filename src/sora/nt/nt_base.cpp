@@ -37,7 +37,59 @@ unsigned char lbl_805A0418[0x8] __attribute__((aligned(4)));
 mtRand lbl_805A0420(0);
 s32 lbl_805A0428[2];
 
-// TODO: clean up, give variables real names
+// The four mutexes from lbl_8049EC30 on.
+struct NtMutexes {
+    OSMutex m0;
+    OSMutex m1;
+    OSMutex m2;
+    OSMutex m3;
+};
+
+extern "C" unsigned char lbl_8059E742;
+extern "C" unsigned char lbl_8059E743;
+extern "C" unsigned char lbl_8059E744;
+extern "C" unsigned char lbl_8059E745;
+extern "C" NtMutexes lbl_8049EC30;
+extern "C" void init__6mtRandFl(mtRand*, u32);
+
+#pragma push
+#pragma opt_propagation off
+void NtBase::clearWork() {
+    NtMutexes* base = &lbl_8049EC30;
+    OSMutex NtMutexes::*first = &NtMutexes::m0;
+    lbl_805A03D0 = 0;
+    OSInitMutex(&base->m3);
+    OSInitCond(&lbl_805A03C8);
+    OSInitMutex(&(base->*first));
+    OSInitMutex(&base->m1);
+    lbl_805A03D4 = 0;
+    gUnk805a03d8 = 0;
+    g_NtMatchingStatus = 0;
+    lbl_805A03E0 = 0;
+    lbl_805A03E4 = 0;
+    lbl_805A03FC = 0;
+    lbl_805A0400 = -1;
+    lbl_805A0404 = 0;
+    lbl_805A0408 = 0;
+    lbl_805A0409 = 0x1E;
+    memset(lbl_805A0418, 0, 8);
+    lbl_805A0414 = 0;
+    lbl_8059E742 = 0xFF;
+    lbl_8059E743 = 0xFF;
+    lbl_8059E744 = 0xFF;
+    lbl_8059E745 = 0xFF;
+    lbl_805A0415 = 0;
+    memset(lbl_805A0410, 0, 4);
+    g_NtAIDBitmap = 0;
+    lbl_805A03E8 = 0;
+    lbl_805A03EC = 0;
+    lbl_805A03F0 = 0;
+    lbl_805A03F4 = 0;
+    lbl_805A0428[0] = 0;
+    init__6mtRandFl(&lbl_805A0420, OSGetTick());
+}
+#pragma pop
+
 extern "C" int fn_80146F34(unsigned char* p) {
     unsigned char a = p[0];
     int r = (unsigned char)(a + p[1]) == 0;
@@ -45,6 +97,23 @@ extern "C" int fn_80146F34(unsigned char* p) {
         ((::NtReport*)"Illegal Net Command (chksum)")->report((const char*)a);
     }
     return r;
+}
+
+// HYPOTHESIS: lbl_805A0418 holds a (start index, player count) pair per station.
+// TODO: clean up, give variables real names
+int NtBase::setSIDPlayer(u8 station, u8 count) {
+    u8* slot = &lbl_805A0418[station * 2];
+    slot[1] = count;
+    int sum = 0;
+    lbl_805A0418[0] = sum;
+    sum += lbl_805A0418[1];
+    lbl_805A0418[2] = sum;
+    sum += lbl_805A0418[3];
+    lbl_805A0418[4] = sum;
+    sum += lbl_805A0418[5];
+    lbl_805A0418[6] = sum;
+    sum += lbl_805A0418[7];
+    return sum;
 }
 
 void netMinReport(const char* fmt, ...); // HYPOTHESIS: defined in another unit of the original (mangled netMinReport__FPCce)
@@ -132,28 +201,21 @@ const char* NtBase::getErrorStr(s32 error) {
     return msgs[error];
 }
 
-// HYPOTHESIS: lbl_805A0418 holds a (start index, player count) pair per station.
-// TODO: clean up, give variables real names
-int NtBase::setSIDPlayer(u8 station, u8 count) {
-    u8* slot = &lbl_805A0418[station * 2];
-    slot[1] = count;
-    int sum = 0;
-    lbl_805A0418[0] = sum;
-    sum += lbl_805A0418[1];
-    lbl_805A0418[2] = sum;
-    sum += lbl_805A0418[3];
-    lbl_805A0418[4] = sum;
-    sum += lbl_805A0418[5];
-    lbl_805A0418[6] = sum;
-    sum += lbl_805A0418[7];
-    return sum;
-}
-
 void NtBase::initStaticWork() {
     OSInitMutex(&lbl_8049EC60);
     OSInitCond(&lbl_805A03C8);
     lbl_805A03D0 = 0;
     lbl_805A0420.init(OSGetTick());
+}
+
+// TODO: clean up, give variables real names
+extern "C" void fn_80147394(void) {
+    lbl_805A03D0 = 1;
+}
+
+// TODO: clean up, give variables real names
+extern "C" void fn_801473A0(void) {
+    lbl_805A03D0 = 0;
 }
 
 void NtBase::clearErrorStatus() {
@@ -169,67 +231,4 @@ void NtBase::clearAppErrorStatus() {
         netReport("Clear App Error status\n");
     }
 }
-
-// TODO: clean up, give variables real names
-extern "C" void fn_80147394(void) {
-    lbl_805A03D0 = 1;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_801473A0(void) {
-    lbl_805A03D0 = 0;
-}
-
-// The four mutexes from lbl_8049EC30 on.
-struct NtMutexes {
-    OSMutex m0;
-    OSMutex m1;
-    OSMutex m2;
-    OSMutex m3;
-};
-
-extern "C" unsigned char lbl_8059E742;
-extern "C" unsigned char lbl_8059E743;
-extern "C" unsigned char lbl_8059E744;
-extern "C" unsigned char lbl_8059E745;
-extern "C" NtMutexes lbl_8049EC30;
-extern "C" void init__6mtRandFl(mtRand*, u32);
-
-#pragma push
-#pragma opt_propagation off
-void NtBase::clearWork() {
-    NtMutexes* base = &lbl_8049EC30;
-    OSMutex NtMutexes::*first = &NtMutexes::m0;
-    lbl_805A03D0 = 0;
-    OSInitMutex(&base->m3);
-    OSInitCond(&lbl_805A03C8);
-    OSInitMutex(&(base->*first));
-    OSInitMutex(&base->m1);
-    lbl_805A03D4 = 0;
-    gUnk805a03d8 = 0;
-    g_NtMatchingStatus = 0;
-    lbl_805A03E0 = 0;
-    lbl_805A03E4 = 0;
-    lbl_805A03FC = 0;
-    lbl_805A0400 = -1;
-    lbl_805A0404 = 0;
-    lbl_805A0408 = 0;
-    lbl_805A0409 = 0x1E;
-    memset(lbl_805A0418, 0, 8);
-    lbl_805A0414 = 0;
-    lbl_8059E742 = 0xFF;
-    lbl_8059E743 = 0xFF;
-    lbl_8059E744 = 0xFF;
-    lbl_8059E745 = 0xFF;
-    lbl_805A0415 = 0;
-    memset(lbl_805A0410, 0, 4);
-    g_NtAIDBitmap = 0;
-    lbl_805A03E8 = 0;
-    lbl_805A03EC = 0;
-    lbl_805A03F0 = 0;
-    lbl_805A03F4 = 0;
-    lbl_805A0428[0] = 0;
-    init__6mtRandFl(&lbl_805A0420, OSGetTick());
-}
-#pragma pop
 
