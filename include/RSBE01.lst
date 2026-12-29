@@ -16197,6 +16197,9 @@ CC008000:WGPIPE
 // .dtors
 14,3,0:_dtors
 
+// .rodata
+14,4,3E8:s_cursors__20muWifiFriendListTask
+
 // .data
 14,5,550:__RTTI__20muWifiFriendListTask
 14,5,560:__RTTI__6gfTask

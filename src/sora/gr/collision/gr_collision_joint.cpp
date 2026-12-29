@@ -230,6 +230,13 @@ static inline void copy2(Vec2f& d, const Vec2f& s) {
     set2(d, s.m_x, s.m_y);
 }
 
+static inline void setBoth(Vec2f& d0, Vec2f& d1, const Vec2f& s) {
+    float x = s.m_x;
+    float y = s.m_y;
+    set2(d0, x, y);
+    set2(d1, x, y);
+}
+
 void grCollisionJoint::updatePosInit(Matrix* matrix) {
     u32 count;
     grCollData::VtxData* src;
@@ -242,10 +249,11 @@ void grCollisionJoint::updatePosInit(Matrix* matrix) {
     Vec2f max;
     if (count != 0) {
         Vec3f world;
-        Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+        float y = src->m_pos.m_y;
+        float x = src->m_pos.m_x;
+        Vec3f local(x, y, 0.0f);
         matrix->mulPos(&local, &world);
-        copy2(dst[0], *(Vec2f*)&world);
-        copy2(dst[1], dst[0]);
+        setBoth(dst[0], dst[1], *(Vec2f*)&world);
         src++;
         dst += 2;
         max = dst[-2];
@@ -255,6 +263,7 @@ void grCollisionJoint::updatePosInit(Matrix* matrix) {
     if (i < count) {
         register Vec2f* lo = &min;
         register Vec2f* hi = &max;
+        float z = 0.0f;
         register float loPair, hiPair;
         asm {
             psq_l loPair, 0(lo), 0, 0
@@ -262,12 +271,13 @@ void grCollisionJoint::updatePosInit(Matrix* matrix) {
         }
         for (; i < count; i++, src++, dst += 2) {
             Vec3f world;
-            Vec3f local(src->m_pos.m_x, src->m_pos.m_y, 0.0f);
+            float y = src->m_pos.m_y;
+            float x = src->m_pos.m_x;
+            Vec3f local(x, y, z);
             matrix->mulPos(&local, &world);
-            copy2(dst[0], *(Vec2f*)&world);
-            copy2(dst[1], dst[0]);
+            setBoth(dst[0], dst[1], *(Vec2f*)&world);
             register const Vec2f* point = dst;
-            register float pointPair, loDiff, hiDiff;
+            register float loDiff, pointPair, hiDiff;
             asm {
                 psq_l pointPair, 0(point), 0, 0
                 ps_sub loDiff, loPair, pointPair

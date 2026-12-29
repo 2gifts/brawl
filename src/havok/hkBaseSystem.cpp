@@ -263,10 +263,10 @@ void hkDefaultError::sectionBegin(const char* name) {
 #pragma push
 #pragma optimization_level 3
 inline int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
-    if (id == -1 && m_sections.m_size != 0) {
+    if (id == -1 && m_sections.getSize() != 0) {
         id = m_sections[m_sections.m_size - 1];
     }
-    if (!(bool)isEnabled(id)) {
+    if (!isEnabled(id).m_bool) {
         return 0;
     }
     const char* levelName = "";
@@ -296,7 +296,8 @@ inline int hkDefaultError::message(int level, int id, const char* description, c
         os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
            << "'\n";
         m_outputFunc(buf, m_outputContext);
-        if (printTrace) {
+        const hkBool& wantTrace = printTrace;
+        if (wantTrace) {
             hkStackTracer tracer;
             unsigned long trace[20];
             int n = tracer.getStackTrace(trace, 20);
