@@ -808,7 +808,7 @@ void muCollectionViewer::checkBackgroundLoading() {
                     for (int i = 0; i <= range; i++) {
                         int offset = -i;
                         for (int j = 0; j < 2; j++) {
-                            muCollectionFileName name = getFileHandle((cur + num + offset) % num);
+                            muCollectionFileName name = getFileHandle((num + offset + cur) % num);
                             const char* const& str = name.m_name;
                             SummaryMap::Iterator it = map->find(str);
                             if (it == map->end() || !it->m_isLoaded) {
@@ -826,11 +826,11 @@ void muCollectionViewer::checkBackgroundLoading() {
                     }
                     if (next != "") {
                         if (map->m_num >= max) {
-                            const char* names = static_cast<const char*>(m_work->m_drives[m_work->m_curMedia].m_names.unk0);
-                            SummaryMap::Iterator it = map->begin();
-                            SummaryMap::Iterator far = it;
+                            const char* names = static_cast<const char*>(m_work->m_drives[unk_1A0()].m_names.unk0);
+                            SummaryMap::Iterator far = map->begin();
+                            SummaryMap::Iterator it = far;
                             int farthest = 0;
-                            for (; it != map->end(); ++it) {
+                            for (; it != m_work->m_summaries.end(); ++it) {
                                 const char* file = names;
                                 int i;
                                 for (i = 0; i < num; i++) {
@@ -856,15 +856,16 @@ void muCollectionViewer::checkBackgroundLoading() {
                             }
                             if (far != map->find(next.m_name) && far->m_isLoaded) {
                                 map->erase(far);
-                                changePicAnim(m_work->m_numFiles, m_work->m_curMedia);
+                                changePicAnim(unk_1B40(), m_work->m_curMedia);
                             } else {
                                 return;
                             }
                         }
                         if (!(*map)[next].m_isLoaded) {
-                            m_work->m_collection->readSummary(m_work->m_curMedia, next);
-                            m_work->m_reading.m_name[0] = 0;
-                            strcat(m_work->m_reading.m_name, next.m_name);
+                            m_work->m_collection->readSummary(unk_1A0(), next);
+                            char* reading = m_work->m_reading.m_name;
+                            reading[0] = 0;
+                            strcat(reading, next.m_name);
                         }
                     }
                 }
@@ -873,9 +874,10 @@ void muCollectionViewer::checkBackgroundLoading() {
             Summary* summary = &m_work->m_summaries[m_work->m_reading];
             *(muCollection::Unk1EC*)summary = m_work->m_collection->getSummary();
             summary->m_isLoaded = true;
-            m_work->m_reading.m_name[0] = 0;
-            strcat(m_work->m_reading.m_name, "");
-            changePicAnim(m_work->m_numFiles, m_work->m_curMedia);
+            char* reading = m_work->m_reading.m_name;
+            reading[0] = 0;
+            strcat(reading, "");
+            changePicAnim(unk_1B40(), m_work->m_curMedia);
         }
     }
 }
