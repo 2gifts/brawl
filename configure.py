@@ -2865,7 +2865,7 @@ config.libs = [
             Object(Matching, "mo_enemy/sora_enemy/mite/em_mite_param_accesser.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/prim/em_prim.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/prim/em_prim_param_accesser.cpp"),
-            Object(NonMatching, "mo_enemy/sora_enemy/prim/wnem_proc_prim.cpp"),
+            Object(Matching, "mo_enemy/sora_enemy/prim/wnem_proc_prim.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/cataguard/em_cataguard.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/cataguard/em_cataguard_param_accesser.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/wnem/wnem_proc_common.cpp"),

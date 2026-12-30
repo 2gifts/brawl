@@ -3,6 +3,10 @@
 // MATCH-ONLY: Vec2f::length and Vec2f's operator* stay calls to the weak copies the enemy kinetic module unit carries.
 #define MT_VEC2F_LENGTH_OUT_OF_LINE
 #define MT_VEC2F_MUL_OUT_OF_LINE
+
+// BYTES: call the weak copy from the enemy kinetic module.
+extern "C" float atan2f(float y, float x) __attribute__((never_inline));
+
 #include <em/em_shot.h>
 #include <em/prim/wnem_proc_prim.h>
 #include <em/wnem/wnem_proc_common.h>
@@ -19,12 +23,6 @@
 // The procs of the Primid's boomerang. It is held (Have) until it is thrown, flies off (Fly), bouncing off the ground
 // and turning back when it hits something or slows down, then homes in on the Primid that threw it (Turn), which takes
 // it back when it comes close; Erase removes it. A boomerang that belongs to a team only drops to the ground.
-
-// atan2f(y, x), a weak copy in the enemy kinetic module unit, which keeps its address name (map name
-// emKineticModuleImpl::atan2f).
-extern "C" {
-float fn_41_15FB0(float y, float x);
-}
 
 // HYPOTHESIS: proc numbers: 2 is Fly, 3 is Turn; 0x3D is the boomerang's touch-ground / end-of-life proc (Erase).
 static const s32 Proc_BoomerangFly = 2;
@@ -209,7 +207,7 @@ void wnemPrimProc::BoomerangTurn(wnemSimple* wn, soModuleAccesser* acc) {
             setSpeed(wn, toOwner.m_x, toOwner.m_y);
         }
     }
-    float angle = fn_41_15FB0(wn->m_speed.m_y, wn->m_speed.m_x);
+    float angle = atan2f(wn->m_speed.m_y, wn->m_speed.m_x);
     float catchDistance = param->m_catchDistance;
     float turnSpeed = 0.017453292f * param->m_turnSpeed;
     float homingFrame = param->m_homingFrame;
@@ -236,7 +234,7 @@ void wnemPrimProc::BoomerangTurn(wnemSimple* wn, soModuleAccesser* acc) {
         }
         // Turn toward the owner, at most turnSpeed per frame.
         // Both angles are brought back into [-pi, pi].
-        float turn = fn_41_15FB0(toOwner.m_y, toOwner.m_x);
+        float turn = atan2f(toOwner.m_y, toOwner.m_x);
         if (turn < -3.1415927f) {
             turn += 6.2831855f;
         } else if (turn > 3.1415927f) {
