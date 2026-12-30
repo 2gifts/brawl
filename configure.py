@@ -1466,7 +1466,9 @@ config.libs = [
             Object(NonMatching, "sora/gf/gf_camera.cpp"),
             Object(Matching, "sora/gf/gf_draw.cpp"),
             Object(NonMatching, "sora/gf/gf_file_io.cpp"),
-            Object(NonMatching, "sora/gf/gf_file_io_manager.cpp"),
+            # BYTES: the worker vtable has no RTTI pointer. The following replay callback has one.
+            Object(Matching, "sora/gf/gf_file_io_thread.cpp", extra_cflags=["-RTTI off"]),
+            Object(Matching, "sora/gf/gf_file_io_manager.cpp"),
             Object(Matching, "sora/gf/gf_display.cpp"),
             Object(Matching, "sora/gf/gf_heap_manager.cpp"),
             Object(Matching, "sora/gf/gf_light.cpp"),

@@ -140,10 +140,14 @@ sora/gf/gf_file_io_handle.cpp:
 sora/gf/gf_file_io_request.cpp:
 	.text       start:0x80022054 end:0x80022490
 
+sora/gf/gf_file_io_thread.cpp:
+	.text       start:0x80022490 end:0x80022A90
+	.data       start:0x80421618 end:0x80421720
+
 sora/gf/gf_file_io_manager.cpp:
-	.text       start:0x80022490 end:0x800238EC
+	.text       start:0x80022A90 end:0x800238EC
 	.ctors      start:0x804064F4 end:0x804064F8
-	.data       start:0x80421618 end:0x80421770
+	.data       start:0x80421720 end:0x80421770
 	.sdata      start:0x8059C5B8 end:0x8059C5C8
 	.sbss       start:0x8059FFF0 end:0x8059FFF8
 
