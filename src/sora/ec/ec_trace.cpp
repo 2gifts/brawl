@@ -263,6 +263,15 @@ inline float Vec3f::length() {
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
+// Angle between the a->b directions of two adjacent trace segments.
+static inline f32 traceSegmentAngle(tag_TraceBuf* seg, tag_TraceBuf* prev) {
+    Vec3f dirB;
+    Vec3f dirA;
+    dirA = seg->b - seg->a;
+    dirB = prev->b - prev->a;
+    return dirA.angle(&dirB);
+}
+
 void ecTrace::renderXlu() {
     if (unk0 == NULL) {
         return;
@@ -345,11 +354,7 @@ void ecTrace::renderXlu() {
             tag_TraceBuf* seg = &unk0[newest];
             for (i = newest, n = 0; i >= 0 && n < count; i--, seg--, n++, out++) {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                Vec3f dirB;
-                Vec3f dirA;
-                dirA = seg->b - seg->a;
-                dirB = prev->b - prev->a;
-                *out = dirA.angle(&dirB);
+                *out = traceSegmentAngle(seg, prev);
                 total += traceTubeDivisions(*out);
             }
             if (n < count) {
@@ -359,11 +364,7 @@ void ecTrace::renderXlu() {
                 if (n < count) {
                     for (; n < count; i--, seg--, n++, out++) {
                         tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                        Vec3f dirB;
-                        Vec3f dirA;
-                        dirA = seg->b - seg->a;
-                        dirB = prev->b - prev->a;
-                        *out = dirA.angle(&dirB);
+                        *out = traceSegmentAngle(seg, prev);
                         total += traceTubeDivisions(*out);
                     }
                 }
@@ -411,11 +412,7 @@ void ecTrace::renderXlu() {
             Vec3f* direction = &unk4[newest];
             for (i = newest, n = 0; i >= 0 && n < count; i--, seg--, direction--, n++, out++, rotation++) {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                Vec3f dirB;
-                Vec3f dirA;
-                dirA = seg->b - seg->a;
-                dirB = prev->b - prev->a;
-                *out = dirA.angle(&dirB);
+                *out = traceSegmentAngle(seg, prev);
                 total += traceTubeDivisions(*out);
                 // Euler angles that turn the y axis to the segment's direction and the z axis along its two points.
                 // BYTES: across points at the temporary (also in the two copies below).
@@ -446,11 +443,7 @@ void ecTrace::renderXlu() {
                 if (n < count) {
                     for (; n < count; i--, seg--, direction--, n++, out++, rotation++) {
                         tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                        Vec3f dirB;
-                        Vec3f dirA;
-                        dirA = seg->b - seg->a;
-                        dirB = prev->b - prev->a;
-                        *out = dirA.angle(&dirB);
+                        *out = traceSegmentAngle(seg, prev);
                         total += traceTubeDivisions(*out);
                         {
                             Vec3f normal = *direction;
