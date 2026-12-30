@@ -3744,6 +3744,9 @@ havok/hkSphereSphereAgent.cpp:
 	extab       start:0x80007EC0 end:0x80007F00
 	extabindex  start:0x8000ABE8 end:0x8000AC48
 	.text       start:0x802C6490 end:0x802C6F98
+	.rodata     start:0x8040FF78 end:0x8040FF90
+	.data       start:0x804870B0 end:0x804870F0
+	.sdata2     start:0x805A3FD8 end:0x805A3FE8
 
 havok/hkSphereTriangleAgent.cpp:
 	extab       start:0x80007F00 end:0x80008038
