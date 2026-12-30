@@ -137,9 +137,7 @@ void soCollisionShieldGroup::setReflectorData(const soCollisionReflectorData* da
 // HYPOTHESIS: defined in so_collision.cpp; the front-only groups hand their facing to it.
 void soCollisionSetGroupUnk50(soCollision* collision, float value, u32 groupIndex);
 
-// TODO(nonmatching): one lfs/lwz swap away with float parameters (no frsp). The whole shield module family (activate / update of the
-// interface, the null and the impl class) is declared with doubles and has to change together.
-bool soCollisionShieldGroup::update(soCollision* collision, soArray<soCollisionShieldPart>* parts, soModelModule* model, double posX, double scale, double lr) {
+bool soCollisionShieldGroup::update(soCollision* collision, soArray<soCollisionShieldPart>* parts, soModelModule* model, float posX, float scale, float lr) {
     m_posX = posX;
     _94 = scale;
     m_Lr = lr;
@@ -153,7 +151,7 @@ bool soCollisionShieldGroup::update(soCollision* collision, soArray<soCollisionS
             }
         }
         collision->initLog(unk0);
-        collision->updateGroup(m_posX, lr, unk0);
+        collision->updateGroup(unk0, m_posX, lr);
         if (m_isFront == true) {
             soCollisionSetGroupUnk50(collision, lr, unk0);
         }

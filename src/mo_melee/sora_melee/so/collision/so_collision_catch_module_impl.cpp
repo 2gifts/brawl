@@ -137,7 +137,7 @@ void soCollisionCatchModuleImpl::update(float posX, float scale, float lr) {
     m_scale = scale;
     m_lr = lr;
     m_collision.initCheck(0);
-    m_collision.updateGroup(posX, 0.0f, 0);
+    m_collision.updateGroup(0, posX, 0.0f);
     m_collision.initLog(0);
     m_collision.initPastLog(0, false);
     int partNum = m_collisionCatchPartArray->size();

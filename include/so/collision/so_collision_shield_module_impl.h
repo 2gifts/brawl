@@ -32,8 +32,8 @@ public:
 	virtual void add(soCollisionReflectorGroupData*, u32 collisionShieldGroupIndex) SO_INTERFACE_PURE;
 	virtual void set(u32, soCollisionShieldData*, u32 collisionShieldGroupIndex) SO_INTERFACE_PURE;
 	virtual void setReflectorData(soCollisionReflectorData*, u32 collisionShieldGroupIndex) SO_INTERFACE_PURE;
-	virtual void update(double, double, double, u32 collisionShieldGroupIndex) SO_INTERFACE_PURE;
-	virtual void update(double, double, double) SO_INTERFACE_PURE;
+	virtual void update(float, float, float, u32 collisionShieldGroupIndex) SO_INTERFACE_PURE;
+	virtual void update(float, float, float) SO_INTERFACE_PURE;
 	virtual bool isShield(u32, u32 collisionShieldGroupIndex) SO_INTERFACE_PURE;
 	virtual void setStatus(u32, u32, u32) SO_INTERFACE_PURE;
 	virtual void setStatusAll(u32, u32) SO_INTERFACE_PURE;
@@ -120,8 +120,8 @@ public:
 	virtual void add(soCollisionReflectorGroupData*, u32 collisionShieldGroupIndex);
 	virtual void set(u32, soCollisionShieldData*, u32 collisionShieldGroupIndex);
 	virtual void setReflectorData(soCollisionReflectorData*, u32 collisionShieldGroupIndex);
-	virtual void update(double, double, double, u32 collisionShieldGroupIndex);
-	virtual void update(double, double, double);
+	virtual void update(float, float, float, u32 collisionShieldGroupIndex);
+	virtual void update(float, float, float);
 	virtual bool isShield(u32, u32 collisionShieldGroupIndex);
 	virtual void setStatus(u32, u32 status, u32 collisionShieldGroupIndex);
 	virtual void setStatusAll(u32 status, u32 collisionShieldGroupIndex);

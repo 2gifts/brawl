@@ -123,7 +123,7 @@ public:
     void initLog(u32 groupIndex);
     void initPastLog(u32 groupIndex, bool keep);
     void initCheck(u32 groupIndex);
-    void updateGroup(float posX, float posY, u32 groupIndex);
+    void updateGroup(u32 groupIndex, float posX, float posY);
     void updatePastLog(bool isStop, u32 groupIndex);
     void initLogAll();
     void addCheckList();

@@ -528,7 +528,7 @@ soCollision::Situation soCollision::getSituation(int situation) {
     return s_situationTable[situation];
 }
 
-void soCollision::updateGroup(float posX, float posY, u32 groupIndex) {
+void soCollision::updateGroup(u32 groupIndex, float posX, float posY) {
     soCollisionGroupImpl& group = getGroup(m_collisionGroupArray, groupIndex);
     group.m_posX = posX;
     group.m_posY = posY;

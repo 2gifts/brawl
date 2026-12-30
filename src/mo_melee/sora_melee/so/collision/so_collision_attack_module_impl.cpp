@@ -97,7 +97,7 @@ void soCollisionAttackModuleImpl::activate(float scale, float lr, int taskId, Ve
         m_collision.initAbsolute(i);
     }
     for (i = 0; i < m_collisionGroupArray->size(); i++) {
-        m_collision.updateGroup(pos->m_x, lr, i);
+        m_collision.updateGroup(i, pos->m_x, lr);
     }
 }
 #pragma opt_lifetimes reset
@@ -660,7 +660,7 @@ void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 void* __ct__18soCollisionManagerFv(void*);
 s32 getSituation__11soCollisionFi(s32);
 void initCheck__11soCollisionFUl(void*, s32);
-void updateGroup__11soCollisionFffUl(void*, s32, float, float);
+void updateGroup__11soCollisionFUlff(void*, s32, float, float);
 void updatePastLog__11soCollisionFbUl(void*, s32, s32);
 void* getCollision__11soCollisionCFUlUl(void*, s32, s32, void*);
 void addCheckList__11soCollisionFv(void*);
@@ -722,7 +722,7 @@ extern "C" void update__27soCollisionAttackModuleImplFP5Vec2fff13SituationKindP5
         i = 0;
         while (i < cnt) {
             initCheck__11soCollisionFUl(base + 0x68, i);
-            updateGroup__11soCollisionFffUl(base + 0x68, i, *(float*)vec1, f1);
+            updateGroup__11soCollisionFUlff(base + 0x68, i, *(float*)vec1, f1);
             updatePastLog__11soCollisionFbUl(base + 0x68, val, i);
             i++;
         }

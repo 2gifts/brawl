@@ -146,7 +146,7 @@ void soCollisionSearchModuleImpl::update(float posX, float scale) {
     int groupNum = m_collisionGroupArrayVector.size();
     for (i = 0; i < groupNum; i++) {
         m_collision.initCheck(i);
-        m_collision.updateGroup(posX, 0.0f, i);
+        m_collision.updateGroup(i, posX, 0.0f);
         m_collision.updatePastLog(isStop, i);
     }
     if (m_checkInterval > 0) {
