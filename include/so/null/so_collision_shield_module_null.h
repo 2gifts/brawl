@@ -9,7 +9,7 @@ public:
     soCollisionShieldModuleNull() { }
     virtual ~soCollisionShieldModuleNull() { }
     virtual void activate(float posX, float scale, float lr, int collisionShieldGroupIndex) { }
-    virtual void activate(float posX, float scale, float lr, u32 taskId) { }
+    virtual void activate(u32 taskId, float posX, float scale, float lr) { }
     virtual void deactivate() { }
     virtual void begin() { }
     virtual void clean() { }

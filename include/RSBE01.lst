@@ -18393,7 +18393,7 @@ CC008000:WGPIPE
 27,1,42E0C:__dt__47soEventPresenter<27soCollisionHitEventObserver>Fv
 27,1,42E4C:__dt__24soCollisionHitModuleImplFv
 27,1,42F88:activate__24soCollisionHitModuleImplFfffUlUl
-27,1,43044:activate__24soCollisionHitModuleImplFfffiUl
+27,1,43044:activate__24soCollisionHitModuleImplFifffUl
 27,1,430F8:reset__24soCollisionHitModuleImplFfffUlUl
 27,1,43184:deactivate__24soCollisionHitModuleImplFv
 27,1,431DC:begin__24soCollisionHitModuleImplFv
@@ -18501,7 +18501,7 @@ CC008000:WGPIPE
 27,1,48BE8:__dt__27soCollisionShieldModuleImplFv
 27,1,48D24:clean__27soCollisionShieldModuleImplFv
 27,1,48DA8:activate__27soCollisionShieldModuleImplFfffi
-27,1,48E2C:activate__27soCollisionShieldModuleImplFfffUl
+27,1,48E2C:activate__27soCollisionShieldModuleImplFUlfff
 27,1,48ED0:deactivate__27soCollisionShieldModuleImplFv
 27,1,48F28:begin__27soCollisionShieldModuleImplFv
 27,1,48F34:add__27soCollisionShieldModuleImplFP26soCollisionShieldGroupDataUl
@@ -18553,7 +18553,7 @@ CC008000:WGPIPE
 27,1,4B4BC:__dt__22soCollisionCatchModuleFv
 27,1,4B4FC:__dt__49soEventPresenter<29soCollisionCatchEventObserver>Fv
 27,1,4B53C:__dt__26soCollisionCatchModuleImplFv
-27,1,4B698:activate__26soCollisionCatchModuleImplFfffib
+27,1,4B698:activate__26soCollisionCatchModuleImplFifffb
 27,1,4B720:deactivate__26soCollisionCatchModuleImplFv
 27,1,4B77C:begin__26soCollisionCatchModuleImplFv
 27,1,4B788:clearAll__26soCollisionCatchModuleImplFv
@@ -20711,7 +20711,7 @@ CC008000:WGPIPE
 27,1,7DFDC:clearAll__26soCollisionCatchModuleNullFv
 27,1,7DFE0:begin__26soCollisionCatchModuleNullFv
 27,1,7DFE4:deactivate__26soCollisionCatchModuleNullFv
-27,1,7DFE8:activate__26soCollisionCatchModuleNullFfffib
+27,1,7DFE8:activate__26soCollisionCatchModuleNullFifffb
 27,1,7DFEC:__dt__26soCollisionCatchModuleNullFv
 27,1,7E02C:setTargetProperty__27soCollisionShieldModuleNullFUlUl
 27,1,7E030:getPosX__27soCollisionShieldModuleNullCFUl
@@ -20751,7 +20751,7 @@ CC008000:WGPIPE
 27,1,7E12C:begin__27soCollisionShieldModuleNullFv
 27,1,7E130:deactivate__27soCollisionShieldModuleNullFv
 27,1,7E134:activate__27soCollisionShieldModuleNullFfffi
-27,1,7E138:activate__27soCollisionShieldModuleNullFfffUl
+27,1,7E138:activate__27soCollisionShieldModuleNullFUlfff
 27,1,7E13C:__dt__27soCollisionShieldModuleNullFv
 27,1,7E17C:renderDebug__24soCollisionHitModuleNullFv
 27,1,7E180:getCenterPos__24soCollisionHitModuleNullFUsUl
@@ -20803,7 +20803,7 @@ CC008000:WGPIPE
 27,1,7E284:deactivate__24soCollisionHitModuleNullFv
 27,1,7E288:reset__24soCollisionHitModuleNullFfffUlUl
 27,1,7E28C:activate__24soCollisionHitModuleNullFfffUlUl
-27,1,7E290:activate__24soCollisionHitModuleNullFfffiUl
+27,1,7E290:activate__24soCollisionHitModuleNullFifffUl
 27,1,7E294:__dt__24soCollisionHitModuleNullFv
 27,1,7E2D4:renderDebug__27soCollisionAttackModuleNullFv
 27,1,7E2D8:setRestrict__27soCollisionAttackModuleNullFb

@@ -13,7 +13,7 @@ class soCollisionShieldModule
 public:
 	virtual ~soCollisionShieldModule();
 	virtual void activate(double, double, double);
-	virtual void activate(double, double, double, u32 taskId);
+	virtual void activate(u32 taskId, double, double, double);
 	virtual void deactivate();
 	virtual void begin();
 	virtual void clean();
@@ -70,7 +70,7 @@ public:
 
 	virtual ~soCollisionShieldModuleImpl();
 	virtual void activate(double, double, double);
-	virtual void activate(double, double, double, u32 taskId);
+	virtual void activate(u32 taskId, double, double, double);
 	virtual void deactivate();
 	virtual void begin();
 	virtual void clean();

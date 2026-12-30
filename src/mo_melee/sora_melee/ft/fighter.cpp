@@ -1122,7 +1122,7 @@ void Fighter::onStart(int kind) {
     soSituationModule& situationModule = *enumeration->m_situationModule;
     soCollisionHitModule& collisionHitModule = *(0, enumeration->m_collisionHitModule);
     float lr = postureModule.getLr();
-    collisionHitModule.activate(postureModule.getPos().m_x, postureModule.getScale(), lr, static_cast<int>(taskId), situationModule.getKind());
+    collisionHitModule.activate(static_cast<int>(taskId), postureModule.getPos().m_x, postureModule.getScale(), lr, situationModule.getKind());
     moduleAccesser->getVisibilityModule().activate();
     moduleAccesser->getVisibilityModule().setStatusDefault(0, -1, true);
     moduleAccesser->getAnimCmdModule().resetInterpreter3(0xa, 0, moduleAccesser);

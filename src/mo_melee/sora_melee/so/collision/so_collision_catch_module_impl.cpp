@@ -47,7 +47,7 @@ soCollisionCatchModuleImpl::soCollisionCatchModuleImpl(soModuleAccesser* acc, in
 
 soCollisionCatchModuleImpl::~soCollisionCatchModuleImpl() { }
 
-void soCollisionCatchModuleImpl::activate(float posX, float scale, float lr, int taskId, bool isCheck) {
+void soCollisionCatchModuleImpl::activate(int taskId, float posX, float scale, float lr, bool isCheck) {
     m_collision.m_taskId = taskId;
     m_posX = posX;
     m_scale = scale;

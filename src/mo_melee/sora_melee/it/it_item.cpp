@@ -979,7 +979,7 @@ void BaseItem::reset(Vec3f* pos, float lr, float) {
     void* hitData = getIndefinite(0xA7FB);
     if (hitData != NULL && (isUseOuterRes() || itManager::getInstance()->isUseItemModel(m_kind))) {
         moduleAccesser.getCollisionHitModule().add(static_cast<soSet<soCollisionHitData>*>(hitData), 0);
-        moduleAccesser.getCollisionHitModule().activate(pos->m_x, m_postureModule.getScale(), lr, static_cast<int>(gfTask::getTaskId()), m_situationModule.getKind());
+        moduleAccesser.getCollisionHitModule().activate(static_cast<int>(gfTask::getTaskId()), pos->m_x, m_postureModule.getScale(), lr, m_situationModule.getKind());
     } else if (itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD49, 0) > 0.0f) {
         soCollisionHitData data;
         data.m_startOffsetPos.m_x = 0.0f;
@@ -998,7 +998,7 @@ void BaseItem::reset(Vec3f* pos, float lr, float) {
         dataSet.m_elements = &data;
         dataSet.m_size = 1;
         moduleAccesser.getCollisionHitModule().add(&dataSet, 0);
-        moduleAccesser.getCollisionHitModule().activate(pos->m_x, m_postureModule.getScale(), lr, static_cast<int>(gfTask::getTaskId()), m_situationModule.getKind());
+        moduleAccesser.getCollisionHitModule().activate(static_cast<int>(gfTask::getTaskId()), pos->m_x, m_postureModule.getScale(), lr, m_situationModule.getKind());
     }
     moduleAccesser.getCollisionHitModule().setCheckCatch(false, 0);
     void* shieldData = getIndefinite(0xA7FC);
@@ -1007,7 +1007,7 @@ void BaseItem::reset(Vec3f* pos, float lr, float) {
     }
     int taskId = m_taskId;
     float scale = m_postureModule.getScale();
-    m_collisionReflectorModule.activate(pos->m_x, scale, lr, taskId);
+    m_collisionReflectorModule.activate(taskId, pos->m_x, scale, lr);
     m_collisionReflectorModule.clearAll();
     m_reflectCount = 0;
     if (getTrait() & 0xC00) {

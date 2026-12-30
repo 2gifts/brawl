@@ -23,7 +23,7 @@ class acAnimCmd;
 class soCollisionCatchModule {
 public:
     virtual ~soCollisionCatchModule() { }
-    virtual void activate(float posX, float scale, float lr, int taskId, bool isCheck) = 0;
+    virtual void activate(int taskId, float posX, float scale, float lr, bool isCheck) = 0;
     virtual void deactivate() = 0;
     virtual void begin() = 0;
     virtual void clearAll() = 0;
@@ -63,7 +63,7 @@ public:
     soCollisionCatchModuleImpl(soModuleAccesser* acc, int taskId, u8 category, soArray<soCollisionCatchPart>* parts,
                                soEventObserverRegistrationDesc* regDesc, bool checkFront, bool keepLog);
     virtual ~soCollisionCatchModuleImpl();
-    virtual void activate(float posX, float scale, float lr, int taskId, bool isCheck);
+    virtual void activate(int taskId, float posX, float scale, float lr, bool isCheck);
     virtual void deactivate();
     virtual void begin();
     virtual void clearAll();

@@ -53,7 +53,7 @@ void soCollisionShieldModuleImpl::activate(float posX, float scale, float lr, in
     m_collisionOccurred = 0;
 }
 
-void soCollisionShieldModuleImpl::activate(float posX, float scale, float lr, u32 taskId) {
+void soCollisionShieldModuleImpl::activate(u32 taskId, float posX, float scale, float lr) {
     m_collision.m_taskId = taskId;
     for (int i = 0; i < (int)getGroupNum(); i++) {
         activate(posX, scale, lr, i);

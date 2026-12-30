@@ -177,7 +177,7 @@ struct soCatchModuleHyp {
 // HYPOTHESIS: the collision catch module (the grab hit boxes).
 struct soCollisionCatchModuleHyp {
     virtual void unk08();
-    virtual void unk0C(float, float, float, int, bool);
+    virtual void unk0C(int, float, float, float, bool);
     virtual void unk10();
     virtual void unk14();
     virtual void unk18();

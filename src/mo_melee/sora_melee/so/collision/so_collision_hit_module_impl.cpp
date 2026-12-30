@@ -68,7 +68,7 @@ void soCollisionHitModuleImpl::activate(float posX, float scale, float lr, u32 c
     m_prevTotalStatus = 0;
 }
 
-void soCollisionHitModuleImpl::activate(float posX, float scale, float lr, int taskId, u32 collisionIndex) {
+void soCollisionHitModuleImpl::activate(int taskId, float posX, float scale, float lr, u32 collisionIndex) {
     m_collision.m_taskId = taskId;
     for (int i = 0; i < (int)getGroupNum(); i++) {
         activate(posX, scale, lr, collisionIndex, i);

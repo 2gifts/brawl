@@ -20,10 +20,10 @@ public:
 	// Slot 0xC activates one group (the native body passes its fourth argument to the group array), slot 0x10 all of them.
 	// BYTES: floats; the group's reset stores them without frsp.
 	virtual void activate(float posX, float scale, float lr, int collisionShieldGroupIndex) SO_INTERFACE_PURE;
-	virtual void activate(float posX, float scale, float lr, u32 taskId) SO_INTERFACE_PURE;
+	virtual void activate(u32 taskId, float posX, float scale, float lr) SO_INTERFACE_PURE;
 #else
 	virtual void activate(double, double, double) SO_INTERFACE_PURE;
-	virtual void activate(double, double, double, u32 taskId) SO_INTERFACE_PURE;
+	virtual void activate(u32 taskId, double, double, double) SO_INTERFACE_PURE;
 #endif
 	virtual void deactivate() SO_INTERFACE_PURE;
 	virtual void begin() SO_INTERFACE_PURE;
@@ -108,10 +108,10 @@ public:
 	// Slot 0xC activates one group (the native body passes its fourth argument to the group array), slot 0x10 all of them.
 	// BYTES: floats; the group's reset stores them without frsp.
 	virtual void activate(float posX, float scale, float lr, int collisionShieldGroupIndex);
-	virtual void activate(float posX, float scale, float lr, u32 taskId);
+	virtual void activate(u32 taskId, float posX, float scale, float lr);
 #else
 	virtual void activate(double, double, double);
-	virtual void activate(double, double, double, u32 taskId);
+	virtual void activate(u32 taskId, double, double, double);
 #endif
 	virtual void deactivate();
 	virtual void begin();
