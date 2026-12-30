@@ -357,8 +357,8 @@ static inline void tourSetTex(MuObject* obj, const char* material, const char* n
 
 void muTourTable::setName() {
     muTourData* list = reinterpret_cast<muTourData*>(g_GameGlobal->m_tournamentData);
-    muTourEntrant* entrant = list->m_entrants;
-    for (u32 i = 0; i < list->m_count; i++, entrant++) {
+    for (u32 i = 0; i < list->m_count; i++) {
+        muTourEntrant* entrant = &list->m_entrants[i];
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_plateObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_faceObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_badgeObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");

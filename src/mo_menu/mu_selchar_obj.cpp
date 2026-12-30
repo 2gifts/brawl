@@ -831,7 +831,8 @@ void muSelCharTask::dispFaceIcon() {
     base->setFrameNode(num);
     base->setFrameVisible(num);
     nw4r::g3d::ScnMdlExpand* expand = m_expands[1];
-    m_scnGroup->Insert(m_scnGroup->sceneItemsCount, expand);
+    nw4r::g3d::ScnGroup* group = m_scnGroup;
+    group->Insert(group->sceneItemsCount, expand);
     float size = getFaceSize() + 1;
     int i;
     int kind;
