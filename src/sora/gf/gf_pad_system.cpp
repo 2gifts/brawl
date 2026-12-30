@@ -1,6 +1,7 @@
 #include <cstring>
 #include <cmath>
 #include <nw4r/math/math_arithmetic.h>
+#include <nw4r/ut/ut_lock.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_homemenu.h>
 #include <gf/gf_pad_queue.h>
@@ -422,23 +423,23 @@ void gfPadSystem::clearPadQueue() {
     }
 }
 
-// TODO: the original also reserves ~0x500 bytes of stack in this function (a run of dead
-// gfPadStatus::init() style stores in the home-menu branch) which is not reproduced yet.
-static inline void clearPad(gfPadStatus* pad) {
-    gfPadError::PadError err = pad->m_error;
-    gfPadType::PadType type = pad->m_controllerType;
-    memset(pad, 0, sizeof(gfPadStatus));
-    pad->m_error = err;
-    pad->m_controllerType = type;
-}
+// Zeroes every pad but keeps its error code and controller type.
 static inline void clearPads(gfPadStatus* pads) {
+    // MATCH-ONLY: initialized but never read; the target contains exactly these stores.
+    gfPadStatus blank;
+    blank.init();
     for (u32 i = 0; i < 8; i++) {
-        clearPad(&pads[i]);
+        gfPadStatus* pad = &pads[i];
+        gfPadError::PadError err = pad->m_error;
+        gfPadType::PadType type = pad->m_controllerType;
+        memset(pad, 0, sizeof(gfPadStatus));
+        pad->m_error = err;
+        pad->m_controllerType = type;
     }
 }
 
 void gfPadSystem::updateLow() {
-    BOOL intr = OSDisableInterrupts();
+    nw4r::ut::AutoInterruptLock lock;
     gfPadStatus* pads = m_sysPads;
     updateLowGC(pads);
     HomeMenuView* menu = (HomeMenuView*)g_gfHomeMenu;
@@ -449,7 +450,6 @@ void gfPadSystem::updateLow() {
     }
     m_padQueue->push(pads);
     memcpy(m_sysPads, pads, sizeof(m_sysPads));
-    OSRestoreInterrupts(intr);
 }
 
 void gfPadSystem::updateLowGC(gfPadStatus* dest) {
