@@ -348,6 +348,44 @@ static inline void muQueueSeatPlayers(muQueueMeleeEntryTask* t, u32 num, u32 sea
     muQueueLineUp(t, seat, end);
 }
 
+// Takes a player out of play, then seats the next one of the queue.
+static inline void muQueueRetirePlayer(muQueueMeleeEntryTask* t, u32 num) {
+    t->unk11BC[num] = -1;
+    u32 rest = (t->unkED8 - t->unkED4) % 5;
+    if (rest != 0) {
+        rest = 5 - rest;
+    }
+    muQueueMeleePlayer* player = &t->unk54[t->unk1168[num]];
+    player->unkB8 = -1;
+    player->unkBC = rest;
+    player->unk0 = 5;
+    player->unkE0->Remove(player->unkD0->m_scnMdl);
+    player->unkE0->Remove(player->unkD4->m_scnMdl);
+    player->unkDC->setAnimName(&lbl_4_data_A38[num + 4], true);
+    if (t->unkED8 > t->unkED4) {
+        int seat = t->unk1168[num];
+        t->unk1168[num] = t->unk1168[t->unkED4];
+        for (u32 j = t->unkED4; j < t->unkED8 - 1; j++) {
+            t->unk1168[j] = t->unk1168[j + 1];
+        }
+        t->unk1168[t->unkED8 - 1] = seat;
+    }
+    if (t->unk11B8 & (1 << num)) {
+        t->unk11B8 ^= 1 << num;
+    }
+    {
+        u32 end = t->unkED8 - 1;
+        u32 seat = t->unkED4;
+        muQueueSeatPlayers(t, num, seat, end);
+    }
+}
+
+// Writes the name of a player of the queue in black.
+static inline void muQueueShowName(muQueueMeleeEntryTask* t, int seat) {
+    t->unk50->setFontColor(seat, 0, 0, 0, 0xFF);
+    t->unk50->printf(seat, t->unkEE8[seat].m_name);
+}
+
 void muQueueMeleeEntryTask::processAnim() {
     nw4r::g3d::ScnMdlExpand* group;
     if (!unk13A0) {
@@ -497,34 +535,7 @@ void muQueueMeleeEntryTask::processAnim() {
                     unk11F8[i] = unk11F8[i + 1];
                 }
                 u32 num = unk11F8[0];
-                unk11BC[num] = -1;
-                u32 rest = (unkED8 - unkED4) % 5;
-                if (rest != 0) {
-                    rest = 5 - rest;
-                }
-                muQueueMeleePlayer* player = &unk54[unk1168[num]];
-                player->unkB8 = -1;
-                player->unkBC = rest;
-                player->unk0 = 5;
-                player->unkE0->Remove(player->unkD0->m_scnMdl);
-                player->unkE0->Remove(player->unkD4->m_scnMdl);
-                player->unkDC->setAnimName(&lbl_4_data_A38[num + 4], true);
-                if (unkED8 > unkED4) {
-                    int seat = unk1168[num];
-                    unk1168[num] = unk1168[unkED4];
-                    for (u32 j = unkED4; j < unkED8 - 1; j++) {
-                        unk1168[j] = unk1168[j + 1];
-                    }
-                    unk1168[unkED8 - 1] = seat;
-                }
-                if (unk11B8 & (1 << num)) {
-                    unk11B8 ^= 1 << num;
-                }
-                {
-                    u32 end = unkED8 - 1;
-                    u32 seat = unkED4;
-                    muQueueSeatPlayers(this, num, seat, end);
-                }
+                muQueueRetirePlayer(this, num);
             }
         }
         break;
@@ -590,8 +601,7 @@ void muQueueMeleeEntryTask::processAnim() {
                 player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
             }
             int seat = unk1168[unk11F0];
-            unk50->setFontColor(seat, 0, 0, 0, 0xFF);
-            unk50->printf(seat, unkEE8[seat].m_name);
+            muQueueShowName(this, seat);
             break;
         }
         case 6:
@@ -600,34 +610,7 @@ void muQueueMeleeEntryTask::processAnim() {
                 u32 num = unk11F8[0];
                 if (i == unk1168[num]) {
                     unk44 = 5;
-                    unk11BC[num] = -1;
-                    u32 rest = (unkED8 - unkED4) % 5;
-                    if (rest != 0) {
-                        rest = 5 - rest;
-                    }
-                    muQueueMeleePlayer* player = &unk54[unk1168[num]];
-                    player->unkB8 = -1;
-                    player->unkBC = rest;
-                    player->unk0 = 5;
-                    player->unkE0->Remove(player->unkD0->m_scnMdl);
-                    player->unkE0->Remove(player->unkD4->m_scnMdl);
-                    player->unkDC->setAnimName(&lbl_4_data_A38[num + 4], true);
-                    if (unkED8 > unkED4) {
-                        int seat = unk1168[num];
-                        unk1168[num] = unk1168[unkED4];
-                        for (u32 j = unkED4; j < unkED8 - 1; j++) {
-                            unk1168[j] = unk1168[j + 1];
-                        }
-                        unk1168[unkED8 - 1] = seat;
-                    }
-                    if (unk11B8 & (1 << num)) {
-                        unk11B8 ^= 1 << num;
-                    }
-                    {
-                        u32 end = unkED8 - 1;
-                        u32 seat = unkED4;
-                        muQueueSeatPlayers(this, num, seat, end);
-                    }
+                    muQueueRetirePlayer(this, num);
                 }
                 break;
             }
@@ -636,34 +619,7 @@ void muQueueMeleeEntryTask::processAnim() {
                 u32 num = unk11F0;
                 unk44 = 6;
                 {
-                    unk11BC[num] = -1;
-                    u32 rest = (unkED8 - unkED4) % 5;
-                    if (rest != 0) {
-                        rest = 5 - rest;
-                    }
-                    muQueueMeleePlayer* player = &unk54[unk1168[num]];
-                    player->unkB8 = -1;
-                    player->unkBC = rest;
-                    player->unk0 = 5;
-                    player->unkE0->Remove(player->unkD0->m_scnMdl);
-                    player->unkE0->Remove(player->unkD4->m_scnMdl);
-                    player->unkDC->setAnimName(&lbl_4_data_A38[num + 4], true);
-                    if (unkED8 > unkED4) {
-                        int seat = unk1168[num];
-                        unk1168[num] = unk1168[unkED4];
-                        for (u32 j = unkED4; j < unkED8 - 1; j++) {
-                            unk1168[j] = unk1168[j + 1];
-                        }
-                        unk1168[unkED8 - 1] = seat;
-                    }
-                    if (unk11B8 & (1 << num)) {
-                        unk11B8 ^= 1 << num;
-                    }
-                    {
-                        u32 end = unkED8 - 1;
-                        u32 seat = unkED4;
-                        muQueueSeatPlayers(this, num, seat, end);
-                    }
+                    muQueueRetirePlayer(this, num);
                 }
                 if (unk11EC < unkED4) {
                     unk11F0 = unk11EC;
@@ -684,8 +640,7 @@ void muQueueMeleeEntryTask::processAnim() {
                     player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
                 }
                 int seat = unk1168[unk11F0];
-                unk50->setFontColor(seat, 0, 0, 0, 0xFF);
-                unk50->printf(seat, unkEE8[seat].m_name);
+                muQueueShowName(this, seat);
                 break;
             }
             case 1:
@@ -761,8 +716,7 @@ void muQueueMeleeEntryTask::processAnim() {
                     player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
                 }
                 int seat = unk1168[unk11F0];
-                unk50->setFontColor(seat, 0, 0, 0, 0xFF);
-                unk50->printf(seat, unkEE8[seat].m_name);
+                muQueueShowName(this, seat);
             }
             break;
         case 3:
@@ -816,8 +770,7 @@ void muQueueMeleeEntryTask::processAnim() {
             break;
         }
         case 1:
-            unk50->setFontColor(i, 0, 0, 0, 0xFF);
-            unk50->printf(i, unkEE8[i].m_name);
+            muQueueShowName(this, i);
             break;
         }
     }
