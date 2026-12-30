@@ -536,26 +536,30 @@ u32 stEdit::getModeFlag_DisableLink(u32 flags, const u32* block, const u32* mask
 }
 #pragma auto_inline reset
 
-u32 stEdit::getModeFlag_TypeLadder(u32 flags, u32 cell, u32* ladderMask, u32* ledgeMask, u32 width, u32 height) {
-    int length;
-    u32 x = cell % 18;
-    int y = cell / 18;
-    u32 column = 1 << x & ladderMask[y];
+// The number of cells of the ladder that has its top in the cell: 0 when the cell has no ladder or is not the top.
+static inline int stEditLadderLength(const u32* mask, u32 x, int y, int height) {
+    u32 column = 1 << x & mask[y];
     if (y > 0) {
-        column &= ~ladderMask[y - 1];
+        column &= ~mask[y - 1];
     }
     if (column == 0) {
-        length = 0;
-    } else {
-        length = 1;
-        const u32* next = &ladderMask[y + 1];
-        for (int row = y + 1; row < (int)height; row++, next++) {
-            if ((column & *next) == 0) {
-                break;
-            }
-            length++;
-        }
+        return 0;
     }
+    int length = 1;
+    const u32* next = &mask[y + 1];
+    for (int row = y + 1; row < height; row++, next++) {
+        if ((column & *next) == 0) {
+            break;
+        }
+        length++;
+    }
+    return length;
+}
+
+u32 stEdit::getModeFlag_TypeLadder(u32 flags, u32 cell, u32* ladderMask, u32* ledgeMask, u32 width, u32 height) {
+    u32 x = cell % 18;
+    int y = cell / 18;
+    int length = stEditLadderLength(ladderMask, x, y, height);
     if (length != 0) {
         flags |= (length & 0x1F) << 16;
         if (stEditCell(ledgeMask, x, y - 1, width, height) == 1) {

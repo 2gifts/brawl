@@ -213,10 +213,15 @@ u32 utArchiveManager::addNoManageArchive(void* data, int size, Heaps::HeapType h
     return 0xFFFF;
 }
 
+// HYPOTHESIS: the next task of the list that the task is in.
+static inline utArchiveManager::LoadTask* getNextTask(utArchiveManager::LoadTask* task) {
+    return static_cast<utArchiveManager::LoadTask*>(task->m_next);
+}
+
 // HYPOTHESIS: inline lookup of a copy task that still waits for its source archive.
 inline utArchiveManager::LoadTask* utArchiveManager::getWaitingCopy(utList* list, u32 sourceId) {
     for (utArchiveManager::LoadTask* task = static_cast<utArchiveManager::LoadTask*>(list->getNode(0));
-         task != nullptr; task = static_cast<utArchiveManager::LoadTask*>(task->m_next)) {
+         task != nullptr; task = getNextTask(task)) {
         if (task->m_sourceId == sourceId && !task->m_archive->unk9) {
             return task;
         }
@@ -245,7 +250,7 @@ void utArchiveManager::process() {
     LoadTask* next;
     LoadTask* task = static_cast<LoadTask*>(m_loadingList.m_head);
     while (task != nullptr) {
-        next = static_cast<LoadTask*>(task->m_next);
+        next = getNextTask(task);
         if (task->m_archive->unk9 == true) {
             s32 status = task->m_archive->getReturnStatus();
             utArchiveEventObserver* observer = task->m_observer;
@@ -267,7 +272,7 @@ void utArchiveManager::process() {
     LoadTask* next;
     LoadTask* task = static_cast<LoadTask*>(m_removeList.m_head);
     while (task != nullptr) {
-        next = static_cast<LoadTask*>(task->m_next);
+        next = getNextTask(task);
         bool waiting = false;
         if (getWaitingCopy(&m_loadingList, task->m_resourceId) != nullptr ||
             getWaitingCopy(&m_removeList, task->m_resourceId) != nullptr) {
@@ -283,7 +288,7 @@ void utArchiveManager::process() {
     {
     LoadTask* task = static_cast<LoadTask*>(m_cancelList.m_head);
     while (task != nullptr) {
-        LoadTask* next = static_cast<LoadTask*>(task->m_next);
+        LoadTask* next = getNextTask(task);
         if (task->m_archive->unk9 == true || task->m_archive->isCanceled() == 1) {
             releaseTask(task);
         }

@@ -416,6 +416,68 @@ void stAdventureMenuSavepoint::updateCharaSelPhase() {
     }
 }
 
+static inline bool removeFrontStock() {
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (static_cast<s8>(adv->unk5FA) > 0) {
+        for (int i = 0; i < static_cast<s8>(adv->unk5FA) - 1; i++) {
+            adv->m_slots[i].m_id = adv->m_slots[i + 1].m_id;
+            adv->m_slots[i].m_value = adv->m_slots[i + 1].m_value;
+        }
+        int last = static_cast<s8>(adv->unk5FA) - 1;
+        adv->m_slots[last].m_id = -1;
+        adv->m_slots[last].m_value = 0xFF;
+        adv->unk5FA--;
+        return true;
+    }
+    return false;
+}
+
+static inline u8 getZombieStockNum() {
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    u8 num = 0;
+    for (int i = 0; i < static_cast<s8>(adv->unk5FA); i++) {
+        if (adv->m_slots[i].m_id == 1) {
+            num++;
+        }
+    }
+    return num;
+}
+
+static inline u8 getNextCharKind() {
+    gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
+    list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
+    if (g_GameGlobal->m_advData->unk606_7) {
+        int kind = list->m_kinds[static_cast<const u8&>(list->m_index)];
+        gmCharacterKind none = static_cast<gmCharacterKind>(0x23);
+        if (none == getCharKindSlot(kind)) {
+            u8 next = list->m_index + 1;
+            list->m_index = next >= list->m_num ? 0 : next;
+        }
+    }
+    return list->m_kinds[list->m_index++];
+}
+
+static inline void addStockSlot(int id, u8 value) {
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (static_cast<s8>(adv->unk5FA) < 98) {
+        adv->m_slots[static_cast<s8>(adv->unk5FA)].m_id = id;
+        adv->m_slots[static_cast<s8>(adv->unk5FA)].m_value = value;
+        adv->unk5FA++;
+    }
+}
+
+static inline void showPressStart() {
+    IfAdvMngr* mngr = g_IfAdvMngr;
+    mngr->unk48_40 = true;
+    if (mngr->m_gauge != NULL) {
+        if (mngr->unk48_40 == true) {
+            mngr->m_gauge->addPressStart(IfPlayer::getPlayerLocator());
+        } else {
+            mngr->m_gauge->removePressStart(IfPlayer::getPlayerLocator());
+        }
+    }
+}
+
 // MATCH-ONLY: the one-element arrays, the comma forms and the enum constants give the locals of the blocks the
 // registers of the inlined functions of the original (their names are unknown).
 void stAdventureMenuSavepoint::setSelChar() {
@@ -423,14 +485,7 @@ void stAdventureMenuSavepoint::setSelChar() {
     if (m_unk54.m_count == 0) {
         return;
     }
-    u8 count[1];
-    count[0] = 0;
-    for (int i = 0; i < static_cast<s8>(advData->unk5FA); i++) {
-        if (advData->m_slots[i].m_id == 1) {
-            count[0]++;
-        }
-    }
-    u8 zombieNum = count[0];
+    u8 zombieNum = getZombieStockNum();
     if (g_IfAdvMngr != NULL) {
         while (g_IfAdvMngr->removeStock(0, 0) != 0x3E) {
         }
@@ -473,12 +528,7 @@ void stAdventureMenuSavepoint::setSelChar() {
         }
     }
     for (u8 i = 0; i < zombieNum; i++) {
-        gmAdvData* adv = g_GameGlobal->m_advData;
-        if (static_cast<s8>(adv->unk5FA) < 98) {
-            adv->m_slots[static_cast<s8>(adv->unk5FA)].m_id = 1;
-            adv->m_slots[static_cast<s8>(adv->unk5FA)].m_value = 0xFF;
-            adv->unk5FA++;
-        }
+        addStockSlot(1, 0xFF);
         if (g_IfAdvMngr != NULL) {
             g_IfAdvMngr->addStockSmb();
         }
@@ -554,30 +604,9 @@ void stAdventureMenuSavepoint::setSelChar() {
     }
 }
 
-static inline bool removeFrontStock() {
-    gmAdvData* adv = g_GameGlobal->m_advData;
-    if (static_cast<s8>(adv->unk5FA) > 0) {
-        for (int i = 0; i < static_cast<s8>(adv->unk5FA) - 1; i++) {
-            adv->m_slots[i].m_id = adv->m_slots[i + 1].m_id;
-            adv->m_slots[i].m_value = adv->m_slots[i + 1].m_value;
-        }
-        int last = static_cast<s8>(adv->unk5FA) - 1;
-        adv->m_slots[last].m_id = -1;
-        adv->m_slots[last].m_value = 0xFF;
-        adv->unk5FA--;
-        return true;
-    }
-    return false;
-}
-
 void stAdventureMenuSavepoint::stockReset() {
     gmAdvData* advData = g_GameGlobal->m_advData;
-    u8 zombieNum = 0;
-    for (int i = 0; i < static_cast<s8>(advData->unk5FA); i++) {
-        if (advData->m_slots[i].m_id == 1) {
-            zombieNum++;
-        }
-    }
+    u8 zombieNum = getZombieStockNum();
     u8 stockNum = advData->_5FB - 1;
     if (advData->unk606_7 && !advData->unk606_5 && stockNum != 0) {
         stockNum--;
@@ -614,9 +643,9 @@ void stAdventureMenuSavepoint::stockReset() {
     for (int i = 0; i < 2; i++) {
         if (playerSlots[i] != 0x23) {
             for (int j = 0; j < listNum; j++) {
-                u8 kind = advData->m_charList.m_kinds[j];
-                if (getCharKindSlot(static_cast<s8>(kind)) == playerSlots[i]) {
-                    kinds[kindNum++] = kind;
+                int slot = getCharKindSlot(advData->m_charList.m_kinds[j]);
+                if (slot == playerSlots[i]) {
+                    kinds[kindNum++] = advData->m_charList.m_kinds[j];
                     break;
                 } else if (j == listNum - 1) {
                     kinds[kindNum++] = 0;
@@ -625,52 +654,19 @@ void stAdventureMenuSavepoint::stockReset() {
         }
     }
     for (u8 i = 0; i < stockNum; i++) {
-        u8 kind;
-        {
-            gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
-            list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
-            if (g_GameGlobal->m_advData->unk606_7) {
-                const int& none = 0x23;
-                if (none == getCharKindSlot(list->m_kinds[static_cast<const u8&>(list->m_index)])) {
-                    u8 next = list->m_index + 1;
-                    list->m_index = next >= list->m_num ? 0 : next;
-                }
-            }
-            kind = list->m_kinds[list->m_index++];
-        }
+        u8 kind = getNextCharKind();
         for (int j = 0; j < 2; j++) {
             int slot = getCharKindSlot(kind);
-            if (slot == playerSlots[0] || slot == playerSlots[1]) {
-                gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
-                list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
-                if (g_GameGlobal->m_advData->unk606_7) {
-                    const int& none = 0x23;
-                    if (none == getCharKindSlot(list->m_kinds[static_cast<const u8&>(list->m_index)])) {
-                        u8 next = list->m_index + 1;
-                        list->m_index = next >= list->m_num ? 0 : next;
-                    }
-                }
-                kind = list->m_kinds[list->m_index++];
+            if (slot != playerSlots[0] && slot != playerSlots[1]) {
+                break;
             }
+            kind = getNextCharKind();
         }
-        gmAdvData* adv = g_GameGlobal->m_advData;
-        if (static_cast<s8>(adv->unk5FA) < 98) {
-            adv->m_slots[static_cast<s8>(adv->unk5FA)].m_id = 0;
-            adv->m_slots[static_cast<s8>(adv->unk5FA)].m_value = kind;
-            adv->unk5FA++;
-        }
+        addStockSlot(0, kind);
         if (g_IfAdvMngr != NULL) {
             g_IfAdvMngr->addStock(kind, true);
             if (!advData->unk606_7) {
-                IfAdvMngr* mngr = g_IfAdvMngr;
-                mngr->unk48_40 = true;
-                if (mngr->m_gauge != NULL) {
-                    if (mngr->unk48_40 == true) {
-                        mngr->m_gauge->addPressStart(IfPlayer::getPlayerLocator());
-                    } else {
-                        mngr->m_gauge->removePressStart(IfPlayer::getPlayerLocator());
-                    }
-                }
+                showPressStart();
             }
         }
         kinds[kindNum++] = kind;
@@ -690,25 +686,12 @@ void stAdventureMenuSavepoint::stockReset() {
         }
     }
     for (u8 i = 0; i < zombieNum; i++) {
-        gmAdvData* adv = g_GameGlobal->m_advData;
-        if (static_cast<s8>(adv->unk5FA) < 98) {
-            adv->m_slots[static_cast<s8>(adv->unk5FA)].m_id = 1;
-            adv->m_slots[static_cast<s8>(adv->unk5FA)].m_value = 0xFF;
-            adv->unk5FA++;
-        }
+        addStockSlot(1, 0xFF);
         if (g_IfAdvMngr != NULL) {
             g_IfAdvMngr->addStockSmb();
         }
         if (!advData->unk606_7) {
-            IfAdvMngr* mngr = g_IfAdvMngr;
-            mngr->unk48_40 = true;
-            if (mngr->m_gauge != NULL) {
-                if (mngr->unk48_40 == true) {
-                    mngr->m_gauge->addPressStart(IfPlayer::getPlayerLocator());
-                } else {
-                    mngr->m_gauge->removePressStart(IfPlayer::getPlayerLocator());
-                }
-            }
+            showPressStart();
         }
     }
     for (int i = 0; i < 2; i++) {
