@@ -14231,6 +14231,7 @@ CC008000:WGPIPE
 1,1,3B398:setupChallenger__12sqChallengerFv
 1,1,3B6D0:create__17sqNetAnyTeamMeleeFv
 1,1,3B720:start__17sqNetAnyTeamMeleeFv
+1,1,3B754:setNext__17sqNetAnyTeamMeleeFv
 1,1,3BC60:exit__17sqNetAnyTeamMeleeFv
 1,1,3BC64:setPracticeStart__17sqNetAnyTeamMeleeFv
 1,1,3BEB4:setMeleeStart__17sqNetAnyTeamMeleeFv

@@ -6,13 +6,14 @@
 
 class sqNetAnyTeamMelee : public gfSequence {
 public:
-    s32 unk8;
-    s32 unkC;
-    u8 unk10;
-    u8 unk11[0x3];
+    s32 m_state;
+    s32 m_afterState;
+    u8 m_savedOnline;
+    u8 m_memoryLayout;
+    u8 unk12[2];
 
     static sqNetAnyTeamMelee* create();
-    sqNetAnyTeamMelee(const char* name) : gfSequence(name), unk8(0) { }
+    sqNetAnyTeamMelee(const char* name) : gfSequence(name), m_state(0) { }
     virtual void start();
     virtual void setNext();
     virtual void exit();

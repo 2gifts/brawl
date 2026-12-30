@@ -7315,7 +7315,7 @@ config.libs = [
             Object(Matching, "mo_scene/sora_scene/sq_net_friend_homerun.cpp"),
             Object(Matching, "mo_scene/sora_scene/sq_coin_shooter.cpp"),
             Object(NonMatching, "mo_scene/sora_scene/sq_prize_check.cpp"),
-            Object(NonMatching, "mo_scene/sora_scene/sq_net_any_team_melee.cpp"),
+            Object(Matching, "mo_scene/sora_scene/sq_net_any_team_melee.cpp"),
             Object(Matching, "mo_scene/sora_scene/sq_net_any_watch.cpp"),
             Object(Matching, "mo_scene/sora_scene/sq_button.cpp"),
             Object(Matching, "mo_scene/sora_scene/sq_ty_fig_disp.cpp"),
