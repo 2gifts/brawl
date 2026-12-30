@@ -1074,6 +1074,8 @@ void Fighter::attachInstance() {
     bool spycloak = getOwner()->getSpycloak();
     u32 etcResId;
     u8 loupeNo;
+    int nodeId;
+    soHyp::soPhysicsModuleHyp* physicsModule;
     if ((spycloak == true || getOwner()->isSubOwner() == true) ? true : false) {
         loupeNo = s_invalidLoupeNo;
     } else {
@@ -1084,12 +1086,12 @@ void Fighter::attachInstance() {
         spycloak == true ? static_cast<gfSceneRoot::LayerType>(5) : static_cast<gfSceneRoot::LayerType>(1),
         data->unk74, true, 1, g_soCommonDataAccesser.getResFileTex(),
         spycloak == true ? "FB" : NULL, "ExtMtl", 0xffff, unk2, loupeNo, 0);
-    int nodeId = m_moduleAccesser->getModelModule().getRealNodeId(
-        m_moduleAccesser->getModelModule().getCorrectNodeId(0x12d));
+    soModelModule* modelModule = m_moduleAccesser->m_enumerationStart->m_modelModule;
+    nodeId = modelModule->getRealNodeId(modelModule->getCorrectNodeId(0x12d));
     etcResId = m_moduleAccesser->getResourceModule().getResourceIdAccesser()->getEtcResId();
     if (etcResId != 0xffff) {
         ftKind kind = getFtKind();
-        soHyp::soPhysicsModuleHyp* physicsModule = static_cast<soHyp::soPhysicsModuleHyp*>(m_moduleAccesser->m_enumerationStart->m_physicsModule);
+        physicsModule = static_cast<soHyp::soPhysicsModuleHyp*>(m_moduleAccesser->m_enumerationStart->m_physicsModule);
         physicsModule->unk18(
             etcResId, data->unk6C, data->unk70, nodeId, s_invalidPhysicsId,
             soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xa800, 0),

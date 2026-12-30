@@ -589,7 +589,11 @@ class soEventPresenter {
         const s16 mId = useAccessor ? getPresenterManageId() : m_manageID;
 #else
     bool checkManageId() const {
+#ifdef FT_ENTRY_UNIT
+        const s16 mId = getPresenterManageId();
+#else
         const s16 mId = m_manageID;
+#endif
 #endif
         return soEventSystem::getInstance()->getInstanceManager().isContain(mId);
     }

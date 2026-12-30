@@ -981,7 +981,7 @@ void cmAIController::update(float deltaFrame) {
         float cameraFov = camera->unkD0;
         m_param.unk38 = m_internalParam.unk38 = unk94_08;
         m_param.m_fovy = lbl_805A1EB4 * cameraFov;
-        bool isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
+        bool isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen != 0;
         float xScale = 1.0f;
         float yScale = 0.85714287f;
         if (isWidescreen) {
@@ -990,10 +990,8 @@ void cmAIController::update(float deltaFrame) {
         }
         cmViewRange range;
         cmViewRange internalRange;
-        cmViewRange* pRange = &range;
-        updateTarget(pRange, &m_param, m_aspect, xScale, yScale);
-        cmCameraParam* internalParam = &m_internalParam;
-        updateTarget(&internalRange, internalParam, 1.4848485f, 0.875f, 0.85714287f);
+        updateTarget(&range, &m_param, m_aspect, xScale, yScale);
+        updateTarget(&internalRange, &m_internalParam, 1.4848485f, 0.875f, 0.85714287f);
         normalUpdate(&range, &m_param, &unk84, m_aspect, deltaFrame);
         normalUpdate(&internalRange, &m_internalParam, &unk8C, 1.4848485f, deltaFrame);
         if (unk8 == 1) {
