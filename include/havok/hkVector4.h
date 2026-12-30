@@ -254,6 +254,12 @@ struct hkVector4 {
     hkReal& operator[](int i) { return (&x)[i]; }
     hkReal getSimdAt(int i) const { return (&x)[i]; }
     hkReal dot3(const hkVector4& a) const { return x * a.x + y * a.y + z * a.z; }
+    // dot3 read through the const element accessor and returned as hkSimdReal. HYPOTHESIS: a second form of the same
+    // product, name ours. BYTES: hkMatrix3::invert and the weak hkQuaternion::setMul in hkPoweredChainData match only
+    // with this form (accessor and return type together); other units match only with dot3 above.
+    hkSimdReal dot3Lanes(const hkVector4& a) const {
+        return (*this)(0) * a(0) + (*this)(1) * a(1) + (*this)(2) * a(2);
+    }
     // Element access (out of line at 0x800966A4, __cl__9hkVector4Fi).
     hkReal& operator()(int i) { return (&x)[i]; }
     // Const element access (out-of-line copy in hkSolver.o, map name hkVector4::operator() 1).

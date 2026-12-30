@@ -109,7 +109,7 @@ hkResult hkMatrix3::invert(float epsilon) {
     hkVector4 r2;
     r2.setCross(m_col0, m_col1);
 
-    const hkReal determinant = m_col0.dot3(r0);
+    const hkReal determinant = m_col0.dot3Lanes(r0);
     if ((hkReal)fabs(determinant) > epsilon * epsilon * epsilon) {
         const hkReal invDeterminant = 1.0f / determinant;
         m_col0.setMul4(invDeterminant, r0);

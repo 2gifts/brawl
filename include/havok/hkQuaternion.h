@@ -33,7 +33,7 @@ struct hkQuaternion {
     // Quaternion product this = q0 * q1: imaginary part q0 x q1 + q0.w * q1 + q1.w * q0, real part
     // q0.w * q1.w - q0 . q1. HYPOTHESIS: the exact statement form. The dead w lane of the temporary comes from
     // hkTransformAgent::processCollision; the reference views and the late real-part locals from the weak copy in
-    // hkPoweredChainData (82.8; left: the 0.0f load before the real parts).
+    // hkPoweredChainData (exact with the opt-in below).
     void setMul(const hkQuaternion& q0, const hkQuaternion& q1) {
         const hkVector4& rI = q0.m_vec;
         const hkVector4& qI = q1.m_vec;
@@ -49,7 +49,11 @@ struct hkQuaternion {
 #endif
         vec.addMul4(rR, qI);
         vec.addMul4(qR, rI);
+#ifdef HK_QUATERNION_SETMUL_REAL_REFS
+        const hkReal w = rR * qR - rI.dot3Lanes(qI);
+#else
         const hkReal w = rR * qR - rI.dot3(qI);
+#endif
         m_vec = vec;
         m_vec.w = w;
     }

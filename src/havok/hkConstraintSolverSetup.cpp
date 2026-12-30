@@ -131,10 +131,6 @@ struct hkConstraintSchemaInfo {
 // each constraint's result pointer in the write-back array. Constraints of priority 4 write into the second results
 // area. HYPOTHESIS: the region meanings (see hkConstraintSolverResources) and the raw offsets below.
 // TODO: clean up (draft; raw entity / constraint-internal offsets)
-static inline hkMaxSizeMotion* hkMot(hkEntity* e) { return &e->m_motion; }
-static inline const hkVelocityAccumulator* hkAcc(const hkConstraintSolverResources& s, u32 ofs) {
-    return (const hkVelocityAccumulator*)(s.m_region0Begin + ofs);
-}
 void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverResources& s,
                                                           hkConstraintInstance** constraints, int numConstraints,
                                                           hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray) {
@@ -150,11 +146,11 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
     for (; cur < end; cur++) {
         hkConstraintInstance* c = *cur;
         ci = (hkConstraintInternal*)c->m_internal;
-        motions[0] = hkMot((hkEntity*)ci->m_unk04[0]);
-        motions[1] = hkMot((hkEntity*)ci->m_unk04[1]);
+        motions[0] = &((hkEntity*)ci->m_unk04[0])->m_motion;
+        motions[1] = &((hkEntity*)ci->m_unk04[1])->m_motion;
         int area = (u8)c->m_priority == 4;
-        in.m_bodyA = hkAcc(s, ((hkEntity*)ci->m_unk04[0])->m_solverData);
-        in.m_bodyB = hkAcc(s, ((hkEntity*)ci->m_unk04[1])->m_solverData);
+        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[0])->m_solverData);
+        in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[1])->m_solverData);
         {
             const hkVector4* velA = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04[0])->m_solverData /
                                                                            sizeof(hkVelocityAccumulator)) * 0x20);
@@ -178,9 +174,9 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
         if (constraintStatusWriteBackArray.m_size == constraintStatusWriteBackArray.getCapacity()) {
             hkArrayUtil::_reserveMore(&constraintStatusWriteBackArray, sizeof(hkConstraintSchemaInfo));
         }
+        char** results = &s.m_region4Cursor + area * 4;
         int idx = constraintStatusWriteBackArray.m_size++;
         hkConstraintSchemaInfo& info = ((hkConstraintSchemaInfo*)constraintStatusWriteBackArray.m_data)[idx];
-        char** results = &s.m_region4Cursor + area * 4;
         info.m_constraint = c;
         info.m_schema = *results;
         hkReal depthA = *(hkReal*)((char*)ci->m_unk04[0] + 0x3C);
@@ -340,6 +336,9 @@ extern "C" void fn_8029F334(const hkSolverInfo& info, void* schemas, hkVelocityA
 // The constraint instance of an internal entry, read as a pointer.
 #define HK_CI_CONSTRAINT(ci) (*(hkConstraintInstance**)&(ci)->m_unk00)
 
+// HYPOTHESIS: the transform of an entity's motion was read through a small getter.
+static inline const hkTransform* hkTf(hkEntity* e) { return (const hkTransform*)((char*)e + 0xB0); }
+
 // Fills the query input for one constraint and builds its Jacobians.
 static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* ci, char* accumulators,
                                                          hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
@@ -347,8 +346,8 @@ static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* c
     hkEntity* entityB = (hkEntity*)ci->m_unk04[1];
     in.m_bodyA = (const hkVelocityAccumulator*)(accumulators + entityA->m_solverData);
     in.m_bodyB = (const hkVelocityAccumulator*)(accumulators + entityB->m_solverData);
-    in.m_transformA = (const hkTransform*)((char*)entityA + 0xB0);
-    in.m_transformB = (const hkTransform*)((char*)entityB + 0xB0);
+    in.m_transformA = hkTf(entityA);
+    in.m_transformB = hkTf(entityB);
     in.unk40 = HK_CI_CONSTRAINT(ci);
     void* u20 = (void*)ci->m_unk20;
     in.unk44 = u20;
