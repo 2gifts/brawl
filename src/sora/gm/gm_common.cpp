@@ -1046,42 +1046,30 @@ bool gmCheckCharaAccept(u64 flag, int kind) {
 // corps header, the per-player costume ids are packed into the byte array at 0x24 and repeated up to the count.
 void gmGlobalCorpsConvertAllStarToCorps(gmGlobalCorps* corps) {
     if (corps->m_isAllStarList == 1) {
-        int count = 100;
-        if (corps->m_playersInitData[0].m_stockCount < 100) {
-            count = corps->m_playersInitData[0].m_stockCount;
-        }
+        int count = corps->m_playersInitData[0].m_stockCount < 100 ? corps->m_playersInitData[0].m_stockCount : 100;
         if (count > 1) {
             int period = corps->m_numFightersToBeat;
-            int kind = corps->m_playersInitData[0].m_characterKind;
-            u8 cpuType = corps->m_playersInitData[0].m_cpuType;
-            s8 cpuRank = corps->m_playersInitData[0].m_cpuRank;
-            float attackMul = corps->m_playersInitData[0].m_attackReactionMul;
-            float damageMul = corps->m_playersInitData[0].m_damageReactionMul;
-            float scale = corps->m_playersInitData[0].m_scale;
             corps->m_isAllStarList = 0;
-            corps->m_characterKind = kind;
-            corps->m_cpuType = cpuType;
-            corps->m_cpuRank = cpuRank;
-            corps->m_attackReactionMul = attackMul;
-            corps->m_damageReactionMul = damageMul;
-            corps->m_scale = scale;
-            int packed = count;
-            if (period < count) {
-                packed = period;
-            }
+            corps->m_characterKind = corps->m_playersInitData[0].m_characterKind;
+            corps->m_cpuType = corps->m_playersInitData[0].m_cpuType;
+            corps->m_cpuRank = corps->m_playersInitData[0].m_cpuRank;
+            corps->m_attackReactionMul = corps->m_playersInitData[0].m_attackReactionMul;
+            corps->m_damageReactionMul = corps->m_playersInitData[0].m_damageReactionMul;
+            corps->m_scale = corps->m_playersInitData[0].m_scale;
             int n = 0;
-            gmPlayerCorpsInitData* src = corps->m_playersInitData;
-            while (n < packed) {
-                corps->m_costumeIds[n] = src->m_costumeId;
-                n++;
-                src++;
+            int packed = period < count ? period : count;
+            for (; n < packed; n++) {
+                corps->m_costumeIds[n] = corps->m_playersInitData[n].m_costumeId;
             }
-            for (int i = period; i < count; i++) {
-                corps->m_costumeIds[i] = corps->m_costumeIds[i % period];
+            // The target tests this bound twice, so the guard is written out.
+            if (period < count) {
+                for (int i = period; i < count; i++) {
+                    corps->m_costumeIds[i] = corps->m_costumeIds[i % period];
+                }
             }
-            corps->m_flags |= 0x40;
             corps->m_numFightersToBeat = count;
             corps->m_numFightersInCurrentStage = count;
+            corps->m_flags |= 0x40;
         }
     }
 }
