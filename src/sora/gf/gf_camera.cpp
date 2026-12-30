@@ -219,6 +219,11 @@ void gfCamera::setGX() {
     GXSetCurrentMtx(GX_PNMTX0);
 }
 
+static inline void cameraViewport(nw4r::g3d::Camera* camera, float x, float y, float width, float height, float nearZ, float farZ) {
+    camera->SetViewport(x, y, width, height);
+    camera->SetViewportZRange(nearZ, farZ);
+}
+
 void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) {
     gfCamera adjusted = *this;
     Vec3f center = adjusted.m_centerPos;
@@ -244,8 +249,7 @@ void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) {
         posture.cameraTarget.x = m_targetPos.m_x; posture.cameraTarget.y = m_targetPos.m_y; posture.cameraTarget.z = m_targetPos.m_z;
     }
     camera->SetPosture(posture);
-    camera->SetViewport(m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight);
-    camera->SetViewportZRange(m_viewportNear, m_viewportFar);
+    cameraViewport(camera, m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight, m_viewportNear, m_viewportFar);
     camera->SetScissor(m_scissorX, m_scissorY, m_scissorWidth, m_scissorHeight);
     if (m_projectionType == Projection_Perspective) camera->SetPerspective(m_fovY * 57.29578f, m_aspect, m_near, m_far);
     else camera->SetOrtho(m_orthoParam.m_top, m_orthoParam.m_bottom, m_orthoParam.m_left, m_orthoParam.m_right, m_near, m_far);
@@ -314,11 +318,10 @@ void gfCamera::setFromNwCameraAllParam(const nw4r::g3d::Camera* camera) {
 
 // Draws the target position as an axis cross: y green, x red, z blue.
 void gfCamera::renderDebug() {
+    Vec3f target = m_targetPos;
     Matrix view(true);
     nw4r::math::_MTX34& viewData = view;
     viewData = m_viewMatrix;
-    Vec3f target;
-    target = m_targetPos;
     setGX();
     gfDrawSetVtxPosColorPrimEnvironment();
     GXSetZMode(1, GX_LEQUAL, 1);

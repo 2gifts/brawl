@@ -3265,6 +3265,10 @@ void fn_802657A4(s32* arg0, u8* arg1, u16 stride) {
     }
 }
 
+static inline s32 idctClip(s32 v) {
+    return (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
+}
+
 #pragma use_lmw_stmw on
 void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
     s32 tmp[64];
@@ -3354,7 +3358,6 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
             v = flag ? v : (v < 0 ? 0 : 255);
             o[0] = o[stride] = o[stride * 2] = o[stride * 3] = o[stride * 4] = o[stride * 5] = o[stride * 6] = o[stride * 7] = v;
         } else {
-            s32 v;
             x0 = in[0] + 0x40000;
             m26 = ((x2 - x6) * 0xB5) >> 8;
             s04 = x0 + x4;
@@ -3375,22 +3378,14 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
             o1 = m + t;
             o3 = z + ((d53 * 0x8B) >> 8);
             o2 = o3 + m;
-            v = (s04 + s26) + (a53 + s17);
-            o[0] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = (s04 + s26) - (a53 + s17);
-            o[stride * 7] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = e1 + o1;
-            o[stride] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = e1 - o1;
-            o[stride * 6] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = e2 + o2;
-            o[stride * 2] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = e2 - o2;
-            o[stride * 5] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = e3 + o3;
-            o[stride * 3] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
-            v = e3 - o3;
-            o[stride * 4] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
+            o[0] = idctClip((s04 + s26) + (a53 + s17));
+            o[stride * 7] = idctClip((s04 + s26) - (a53 + s17));
+            o[stride] = idctClip(e1 + o1);
+            o[stride * 6] = idctClip(e1 - o1);
+            o[stride * 2] = idctClip(e2 + o2);
+            o[stride * 5] = idctClip(e2 - o2);
+            o[stride * 3] = idctClip(e3 + o3);
+            o[stride * 4] = idctClip(e3 - o3);
         }
     }
 }

@@ -901,6 +901,8 @@ void stHalberd::updateArm(float deltaFrame) {
 }
 
 // Lays the bones, the joints and the hand of the arm along a curve from the shoulder (the matrix of the arm) to the hand.
+#pragma push
+#pragma opt_loop_invariants off
 void stHalberd::updateArmPos(float deltaFrame) {
     if (m_armOffset.m_x != 0.0f || m_armOffset.m_y != 0.0f || m_armOffset.m_z != 0.0f) {
         Vec3f rot;
@@ -939,16 +941,17 @@ void stHalberd::updateArmPos(float deltaFrame) {
         }
         u8 i;
         int count = 13;
+        float rise = to.m_y - from.m_y;
         for (i = 0; i < 12; i++) {
-            dir = to - from;
             float reach = step * (i + 1);
+            dir = to - from;
             dir.normalize();
             dir.m_x *= reach;
             dir.m_y *= reach;
             dir.m_z *= reach;
             hand = from + dir;
             hand.m_y = from.m_y + sag * nw4r::math::SinIdx(32768.0f * ((float)(i + 1) / (float)count));
-            hand.m_y += (to.m_y - from.m_y) * ((float)(i + 1) / (float)count);
+            hand.m_y += rise * ((float)(i + 1) / (float)count);
             Matrix* joint = mtx(&m_mtxJoint[i]);
             joint->setIdentity();
             joint->setTrans(hand.m_x, hand.m_y, hand.m_z);
@@ -983,10 +986,9 @@ void stHalberd::updateArmPos(float deltaFrame) {
         rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
         rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
         rot.m_z = 0.0f;
-        float half = 0.35f * segLen;
-        dir.m_x *= half;
-        dir.m_y *= half;
-        dir.m_z *= half;
+        dir.m_x *= 0.35f * segLen;
+        dir.m_y *= 0.35f * segLen;
+        dir.m_z *= 0.35f * segLen;
         Matrix* bone = mtx(&m_mtxBone[i]);
         pos = prev + dir;
         bone->setIdentity();
@@ -1002,6 +1004,7 @@ void stHalberd::updateArmPos(float deltaFrame) {
         mtx(&m_mtx[6])->mul(mtx(&m_mtxHand[0]), mtx(&m_mtxHand[0]));
     }
 }
+#pragma pop
 
 // While the cannon shoots the second kind of shot (12), the stage looks for the place on the floor where the shell lands.
 void stHalberd::updateHeroHero(float deltaFrame) {
