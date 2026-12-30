@@ -1,3 +1,4 @@
+#define MT_MATRIX_GETPOSITION_SET // Opt-in: updateFish reads z, y, x of a node position before the first store
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_NATIVE_ORDER
 #include <ai/ai_mgr.h>
@@ -758,40 +759,39 @@ void stIce::updateFish(float deltaFrame) {
         if (m_part == 3) {
             if (randf() > data->unk88) {
                 float random = randf();
-                m_fishState = 0;
                 float high = data->unk84;
                 float low = data->unk80;
                 float range = high - low;
+                m_fishState = 0;
                 m_fishTimer = range * random + low;
             } else {
-
-
                 Vec3f playerPos;
-                Vec3f posWater = reinterpret_cast<Matrix*>(m_mtxGimmick[4])->getTranslation();
-                Vec3f pos8 = reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getTranslation();
-                Vec3f pos10 = reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getTranslation();
+                Vec3f posWater;
+                Vec3f pos8;
+                Vec3f pos10;
+                int count = 0;
                 int found[4];
                 memset(found, -1, sizeof(found));
-                int* slot = found;
-                int count = 0;
+                reinterpret_cast<Matrix*>(m_mtxGimmick[4])->getPosition(&posWater);
+                reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getPosition(&pos8);
+                reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getPosition(&pos10);
                 for (int i = 0; i < 4; i++) {
                     if (getPlayerPosition(i, &playerPos) == 1 && playerPos.m_y < posWater.m_y &&
                         (playerPos.m_x < pos8.m_x || playerPos.m_x > pos10.m_x)) {
-                        *slot = i;
-                        slot++;
+                        found[count] = i;
                         count++;
                     }
                 }
                 if (count == 0) {
                     float random = randf();
-                    m_fishState = 0;
                     float high = data->unk84;
-                float low = data->unk80;
-                float range = high - low;
-                m_fishTimer = range * random + low;
+                    float low = data->unk80;
+                    float range = high - low;
+                    m_fishState = 0;
+                    m_fishTimer = range * random + low;
                 } else {
                     float random = randf();
-                    int pick = (int)(random * (float)count);
+                    int pick = (int)((float)count * random);
                     int fighter = found[grIceClamp(pick, 0, count - 1)];
                     m_fishIndex = fighter;
                     getPlayerPosition(fighter, reinterpret_cast<Vec3f*>(m_posFishX));
@@ -822,12 +822,12 @@ void stIce::updateFish(float deltaFrame) {
         }
         if (m_fishStateWork != 5) {
             float random = randf();
+            float high = data->unk84;
+            float low = data->unk80;
+            float range = high - low;
             m_fishIndex = -1;
             m_fishState = 0;
-            float high = data->unk84;
-                float low = data->unk80;
-                float range = high - low;
-                m_fishTimer = range * random + low;
+            m_fishTimer = range * random + low;
         }
         break;
     }

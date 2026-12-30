@@ -709,10 +709,12 @@ public:
     adBgmIdList() : m_data(NULL), m_size(0), m_capacity(0) { }
     ~adBgmIdList() {
         if (m_data != NULL) {
-            m_size -= m_size;
+            m_size -= size();
             operator delete(m_data);
         }
     }
+    u32 capacity() const { return m_capacity; }
+    u32 size() const { return m_size; }
     void push_back(u32 bgmId) {
         if (m_size < m_capacity) {
             m_size = m_size + 1;
@@ -729,7 +731,7 @@ public:
 // HYPOTHESIS: MSL vector growth: 60 percent below 0x15555555 elements, 50 percent below 0x2AAAAAAA, else the
 // maximum of 0x3FFFFFFF.
 static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
-    u32 oldCapacity = list->m_capacity;
+    u32 oldCapacity = list->capacity();
     u32 maxGrow = 0x3FFFFFFF - oldCapacity;
     if (maxGrow < 1) {
         fprintf(adStderr(), "vector length error");
