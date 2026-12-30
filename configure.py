@@ -3213,7 +3213,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/gr/gr_seq_yakumono.cpp"),
             Object(Matching, "mo_melee/sora_melee/gr/gr_gimmick_adv_spring.cpp"),
             Object(Matching, "mo_melee/sora_melee/ml/ml_ft_event.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ai/ai_mgr.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ai/ai_mgr.cpp"),
             Object(Matching, "mo_melee/sora_melee/ai/ai_input.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ai/ai_stat.cpp"),
             Object(Matching, "mo_melee/sora_melee/ai/ai_param.cpp"),

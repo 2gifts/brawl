@@ -37,10 +37,8 @@
 
 // The CPU player AI manager (aiMgr) and its helpers. HYPOTHESIS: the member names follow how the functions use them.
 
-extern "C" {
 // aiMgr readiness flag: -1 while the AI is disabled, 0.. once the floor information has been prepared
-extern s8 lbl_27_data_47BF8;
-}
+static s8 s_readyState = -1;
 
 // HYPOTHESIS: debug timings of aiMgr::processBegin (weapon pass, floor blocks, weapon/enemy update, fighter stats).
 extern s64 g_aiMgrProcTime[4];
@@ -77,7 +75,7 @@ void aiMgr::create(int enable) {
     if (g_aiMgr != NULL) {
         g_aiMgr->m_enable = enable;
         if (enable == 0) {
-            lbl_27_data_47BF8 = -1;
+            s_readyState = -1;
             if (g_aiMgr->m_weaponMgr != NULL) {
                 g_aiMgr->m_weaponMgr->reset();
             }
@@ -87,7 +85,7 @@ void aiMgr::create(int enable) {
             g_aiMgr->CrearWork();
         }
     }
-    lbl_27_data_47BF8 = -1;
+    s_readyState = -1;
 }
 
 // Takes the common AI pac: the refer and system parameter tables and the common script part.
@@ -191,17 +189,17 @@ aiMgr::~aiMgr() {
 }
 
 bool aiMgr::isReady() {
-    return lbl_27_data_47BF8 > 0;
+    return s_readyState > 0;
 }
 
 bool aiMgr::isReadyUpdate() {
-    return lbl_27_data_47BF8 >= 0;
+    return s_readyState >= 0;
 }
 
 void aiMgr::setEnable(int enable) {
     g_aiMgr->m_enable = enable;
     if (enable == 0) {
-        lbl_27_data_47BF8 = -1;
+        s_readyState = -1;
         if (g_aiMgr->m_weaponMgr != NULL) {
             g_aiMgr->m_weaponMgr->reset();
         }
@@ -327,7 +325,7 @@ void aiMgr::processBegin() {
         g_aiMgrProcTime[0] = OSGetTime() - start;
         start = OSGetTime();
         if (!update_cl_blocks()) {
-            lbl_27_data_47BF8 = 0;
+            s_readyState = 0;
             // HYPOTHESIS: refreshes the aiStat of every fighter and its sub-character, averages their m_unkC4 into
             // m_unk37C and counts the distinct m_unkCC values (teams). The bytes have it written out in both branches.
             m_numTeams = 0;
@@ -388,7 +386,7 @@ void aiMgr::processBegin() {
             if (count > 0) {
                 m_unk37C /= count;
             }
-            lbl_27_data_47BF8 = 1;
+            s_readyState = 1;
         }
     }
     m_frame++;
@@ -2123,13 +2121,6 @@ bool aiChkSegmentCross(const Vec2f* a, const Vec2f* b, const Vec2f* c, const Vec
 }
 
 #include <nw4r/ut/ut_algorithm.h>
-// TODO: clean up, give variables real names
-namespace jj_1ED054 {
-extern "C" void* getAIRange__5StageFv(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x68;
-}
-}
-
 // The highest usable floor block under pos (its surface at pos's x) goes to block; with block NULL the first one found
 // ends the search. Blocks whose lowest point lies under f1 are skipped. unk1 (an AiClBlock**) additionally gets the block
 // that is nearest to pos by a score that prefers blocks below, usable edges and harmless blocks for the team.
