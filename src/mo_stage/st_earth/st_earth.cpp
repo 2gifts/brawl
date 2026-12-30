@@ -27,9 +27,12 @@
 // HYPOTHESIS: two small constant objects (an 0xFF marker with an index) that the unit's headers instantiate.
 stClassInfoImpl<Stages::Earth, stEarth> stEarth::bss_loc_14;
 
+// BYTES: keep the standalone factory even though stClassInfoImpl also inlines it.
+#pragma force_active on
 stEarth* stEarth::create() {
     return new (Heaps::StageInstance) stEarth;
 }
+#pragma force_active reset
 
 stEarth::stEarth() : stMelee("stEarth", Stages::Earth) {
     memset(m_posGimmick, 0, sizeof(m_posGimmick));
@@ -139,6 +142,8 @@ void stEarth::createObj() {
         }
     }
 }
+
+stEarthPelletData::stEarthPelletData() : m_mtx(true) { }
 
 void stEarth::createObjOniyon(int index) {
     grEarthOniyon* ground;
@@ -255,6 +260,10 @@ void grEarthLeaf::setPelletData(stEarthPelletData* pelletData) {
     m_pelletData = pelletData;
 }
 
+inline void grEarthChappy::setPosGimmickWork(Vec3f* posGimmickWork) {
+    m_posGimmickWork = posGimmickWork;
+}
+
 void stEarth::createObjChappy() {
     grEarthChappy* ground = grEarthChappy::create(10, "TopN", "grEarthChappy");
     if (ground != NULL) {
@@ -266,10 +275,6 @@ void stEarth::createObjChappy() {
         ground->setEnableCollisionStatus(true);
         ground->disableCalcCollision();
     }
-}
-
-void grEarthChappy::setPosGimmickWork(Vec3f* posGimmickWork) {
-    m_posGimmickWork = posGimmickWork;
 }
 
 void stEarth::createObjPellet() {

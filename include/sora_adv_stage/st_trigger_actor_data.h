@@ -205,8 +205,8 @@ public:
     void deleteEnemyClipping(stActTriggerEnemyPopSlot* slot);
     int createEnemy(int slot, int param);
     void updateCallBack(u32 createId, u32 message);
-    bool isEnemyCreateBlank(u16 id);
-    int enemyCreateMessage(u16 id, int param);
+    bool isEnemyCreateBlank(u32 id);
+    int enemyCreateMessage(u32 id, int param);
     bool isEnemyCreate();
     void setCreateEnemyEffect(stActTriggerEnemyPopSlot* slot);
 

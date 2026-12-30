@@ -4,10 +4,14 @@
 #include <StaticAssert.h>
 #include <gf/gf_callback.h>
 #include <gf/gf_task.h>
+#ifdef ST_TRIGGER_IMPL
+#include <st/st_trigger_data.h>
+#else
 #include <st/st_trigger_observe.h>
+#endif
 #include <types.h>
 #include <ut/ut_list.h>
-#ifdef GR_UNIT_CLASS_FIRST
+#if defined(GR_UNIT_CLASS_FIRST) || defined(ST_TRIGGER_IMPL)
 class Yakumono;
 #else
 #include <yk/yakumono.h>
@@ -17,6 +21,86 @@ class stTriggerCB;
 struct stEarthBeltData;
 struct grDefaultTrigger;
 struct grAdventurePluralTriggerData;
+
+class stTrigger;
+class stObsTriggerCB;
+class stObsTriggerTriBeltConveyorCB;
+class stObsTriggerSquareBeltConveyorCB;
+class stObsTriggerSquareHitPointEffectCB;
+class stObsTriggerSquareWaterCB;
+class stObsTriggerSquareWindCB;
+
+class stActTriggerEnemyPop;
+struct stTriggerItemCreator;
+struct stTriggerGimmickInfo;
+struct stTriggerEnemyCreateDesc;
+
+class stTriggerMng : public gfTask {
+// ST_TRIGGER_MNG_MEMBERS: opt-in for other units whose code reads the creator lists.
+#if defined(ST_TRIGGER_IMPL) || defined(ST_TRIGGER_MNG_MEMBERS)
+public: // the unit's inline helpers read the trigger list
+    utList m_triggerList;
+    // HYPOTHESIS: pointer arrays of 0x80 enemy creators and 0x40 item creators, registered by the stage.
+    stActTriggerEnemyPop** m_enemyCreateList;
+    u32 m_enemyCreateNum;
+    stTriggerItemCreator** m_itemCreateList;
+    u32 m_itemCreateNum;
+    int unk5C;
+    bool m_isActive;
+    char _spacer61[3];
+#elif defined(ST_ADVENTURE2_IMPL)
+public: // stAdventure2::changeStep clears m_isActive
+    utList m_triggerList;
+    char _spacer4C[0x14];
+    bool m_isActive;
+    char _spacer61[3];
+#else
+    utList m_triggerList;
+    char _spacer[24];
+#endif
+
+public:
+    stTriggerMng(const char* taskName);
+    virtual void processBegin();
+    virtual void processFixPosition();
+    virtual void processGameProc();
+    virtual ~stTriggerMng();
+
+    void createActTriggerPointerList();
+    void addEnemyCreatePointerList(stActTriggerEnemyPop* creator);
+    void addItemCreatePointerList(stTriggerItemCreator* creator);
+    stTrigger* getAdvTriggerFromID(int triggerId, u8 keepKind);
+    stTrigger* getAdvTriggerFromID(stTriggerData* triggerData);
+    void eraseObsTrigger(stObsTriggerCB* obsTrigger);
+    void eraseActTrigger(stTriggerCB* actTrigger);
+    void checkGimmickInfofromAreaID(u32 areaId, stTriggerGimmickInfo* info);
+    void changeGimmickKindfromAreaID(u32 areaId, int kind);
+    void crearTrigger();
+    void setAllAreaSleep(bool sleep);
+    void saveKeepTriggerFlag(bool saveStage);
+    void setKeepTriggerFlag();
+    static void enemyMessageCallback(u32 createId, int message);
+    static void notifyEnemyEventOnHit(u32 createId, u32 senderTaskId, u32 taskId, int senderCategory);
+    void notifyEnemyEventCreateForLeftWnBossPackn(int taskId);
+    void notifyEnemyEventCreateForRightWnBossPackn(int taskId);
+    u32 getEnemyCreateNum(int kindId);
+    bool isEnemyCreateBlank(int kindId, u32 index);
+    int enemyCreateMessage(int kindId, void* desc, int index);
+    stActTriggerEnemyPop* getEnemyGenerator(stTriggerData* key);
+    void unValidItemCreate(int genId);
+    bool advEventGetItem(u32 genId, void* result);
+    u16 getEnemyKindIdForEmGenerator(u32 index);
+    int getEntryEnemyCountForEmGen(u32 index, int p);
+
+    stTrigger* createTrigger(Gimmick::AreaKind gimmickKind, int triggerId);
+    stTrigger* createTrigger(Gimmick::AreaKind gimmickKind, stTriggerData* triggerData);
+    void setTriggerFlag(stTriggerData* triggerData);
+    bool getTriggerFlag(stTriggerData* triggerData, bool defaultFlag);
+    void setValidfromAreaID(u32 areaId);
+};
+static_assert(sizeof(stTriggerMng) == 100, "Class is wrong size!");
+
+extern stTriggerMng* g_stTriggerMng;
 
 class stTrigger : public utListNode {
 #ifdef ST_TRIGGER_IMPL
@@ -115,6 +199,11 @@ public:
 };
 static_assert(sizeof(stTrigger) == 52, "Class is wrong size!");
 
+#ifdef ST_TRIGGER_IMPL
+// BYTES: MWCC emits the observer type information between stTriggerCB and stTrigger.
+#include <st/st_trigger_observe.h>
+#endif
+
 // BYTES: ST_TRIGGER_CB_OWN_WORD (opt-in): the RTTI of st_trigger_actor.o's callbacks lists only gfCallBack and stTriggerCB,
 // so the word at 0x8 is stTriggerCB's own in that unit. The other units still take it from a second base class.
 class stTriggerCB : public gfCallBack {
@@ -131,7 +220,11 @@ public:
         }
     }
 
-#if defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_IMPL) || defined(ST_TRIGGER_CB_VIRTUAL_UPDATES)
+#ifdef ST_TRIGGER_IMPL
+    virtual void updateBegin();
+    virtual void updateFixPosition();
+    virtual void updateEnd();
+#elif defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_CB_VIRTUAL_UPDATES)
     virtual void updateBegin() { }
     virtual void updateFixPosition() { }
     virtual void updateEnd() { }
@@ -169,75 +262,3 @@ public:
     virtual void userProc();
 };
 static_assert(sizeof(stActTriggerFrameExcelCB) == 0x1C, "Class is the wrong size!");
-
-struct stTriggerEnemyCreator;
-struct stTriggerItemCreator;
-struct stTriggerGimmickInfo;
-struct stTriggerEnemyCreateDesc;
-
-class stTriggerMng : public gfTask {
-// ST_TRIGGER_MNG_MEMBERS: opt-in for other units whose code reads the creator lists.
-#if defined(ST_TRIGGER_IMPL) || defined(ST_TRIGGER_MNG_MEMBERS)
-public: // the unit's inline helpers read the trigger list
-    utList m_triggerList;
-    // HYPOTHESIS: pointer arrays of 0x80 enemy creators and 0x40 item creators, registered by the stage.
-    stTriggerEnemyCreator** m_enemyCreateList;
-    u32 m_enemyCreateNum;
-    stTriggerItemCreator** m_itemCreateList;
-    u32 m_itemCreateNum;
-    int unk5C;
-    bool m_isActive;
-    char _spacer61[3];
-#elif defined(ST_ADVENTURE2_IMPL)
-public: // stAdventure2::changeStep clears m_isActive
-    utList m_triggerList;
-    char _spacer4C[0x14];
-    bool m_isActive;
-    char _spacer61[3];
-#else
-    utList m_triggerList;
-    char _spacer[24];
-#endif
-
-public:
-    stTriggerMng(const char* taskName);
-    virtual void processBegin();
-    virtual void processFixPosition();
-    virtual void processGameProc();
-    virtual ~stTriggerMng();
-
-    void createActTriggerPointerList();
-    void addEnemyCreatePointerList(stTriggerEnemyCreator* creator);
-    void addItemCreatePointerList(stTriggerItemCreator* creator);
-    stTrigger* getAdvTriggerFromID(int triggerId, u8 keepKind);
-    stTrigger* getAdvTriggerFromID(stTriggerData* triggerData);
-    void eraseObsTrigger(stObsTriggerCB* obsTrigger);
-    void eraseActTrigger(stTriggerCB* actTrigger);
-    void checkGimmickInfofromAreaID(u32 areaId, stTriggerGimmickInfo* info);
-    void changeGimmickKindfromAreaID(u32 areaId, int kind);
-    void crearTrigger();
-    void setAllAreaSleep(bool sleep);
-    void saveKeepTriggerFlag(bool saveStage);
-    void setKeepTriggerFlag();
-    static void enemyMessageCallback(u32 createId, int message);
-    static void notifyEnemyEventOnHit(u32 createId, u32 senderTaskId, u32 taskId, int senderCategory);
-    void notifyEnemyEventCreateForLeftWnBossPackn(int taskId);
-    void notifyEnemyEventCreateForRightWnBossPackn(int taskId);
-    u32 getEnemyCreateNum(int kindId);
-    bool isEnemyCreateBlank(int kindId, u32 index);
-    int enemyCreateMessage(int kindId, void* desc, int index);
-    stTriggerEnemyCreator* getEnemyGenerator(stTriggerData* key);
-    void unValidItemCreate(int genId);
-    bool advEventGetItem(u32 genId, void* result);
-    u16 getEnemyKindIdForEmGenerator(u32 index);
-    int getEntryEnemyCountForEmGen(u32 index, int p);
-
-    stTrigger* createTrigger(Gimmick::AreaKind gimmickKind, int triggerId);
-    stTrigger* createTrigger(Gimmick::AreaKind gimmickKind, stTriggerData* triggerData);
-    void setTriggerFlag(stTriggerData* triggerData);
-    bool getTriggerFlag(stTriggerData* triggerData, bool defaultFlag);
-    void setValidfromAreaID(u32 areaId);
-};
-static_assert(sizeof(stTriggerMng) == 100, "Class is wrong size!");
-
-extern stTriggerMng* g_stTriggerMng;

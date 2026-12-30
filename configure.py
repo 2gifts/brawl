@@ -3122,7 +3122,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/st/st_area_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_result.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_edit.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_trigger.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_trigger.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_trigger_observe.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger_actor_common.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_scn_obj_call_back.cpp"),
@@ -7577,7 +7577,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_earth/st_earth.cpp"),
+            Object(Matching, "mo_stage/st_earth/st_earth.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_branch.cpp"),
             Object(NonMatching, "mo_stage/st_earth/gr_earth_chappy.cpp"),
