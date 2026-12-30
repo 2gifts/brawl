@@ -1,11 +1,8 @@
 #define MU_NAME_CPP
 
 // TODO(link): the third translation unit of the naming screen (see mu_select_character_name_entry.cpp). The .rodata links
-// byte-identical. Not exact yet, and it cannot link yet: the original's string pool starts with "pos04", "pos05" and then the empty
-// string, before "pos%02d", and ours has the empty string first (the first function that prints "" is mainStepRemoteMenuAppearInit,
-// which is why its offsets into the pool differ). Moving "pos04"/"pos05" into static or static inline helpers defined earlier, an
-// unused default argument or an unused table did not change the order: MWCC creates the literals in the order the code of the
-// function references them. mainStepRemoteMenuAppearInit also keeps `readOk` and the loop pointers in other saved registers.
+// byte-identical. Not exact yet, and it cannot link yet: mainStepRemoteMenuAppearInit keeps `readOk` and the line object in
+// other saved registers.
 
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
@@ -146,6 +143,12 @@ static const muNameModel sRemoteModels[5] = {
     {"MenRemote0003_TopN", 0x11, 0x11, 9},
     {"MenRemote0003_TopN", 0x12, 0x12, 9},
 };
+
+// UNUSED: stripped by the linker; only its strings remain in the data of the unit ("pos04" and "pos05" come before "").
+void attachRemoteModels(nw4r::g3d::ScnMdl* scnMdl, void* object) {
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(scnMdl, object, "pos04");
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(scnMdl, object, "pos05");
+}
 
 // The models of the part of the Wii Remote: a window with a text, three buttons and a cursor.
 // MATCH-ONLY: the function is not inlined into create, as in the original.
@@ -452,17 +455,17 @@ void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
         task->m_msg->printf(11, name);
     }
     for (int i = 0; i < 3; i++) {
-        int objIdx = Obj_RemoteIcon + i;
-        MuObject*& obj = task->m_objects[objIdx];
+        int idx = Obj_RemoteIcon + i;
         char posName[8];
         sprintf(posName, "pos%02d", sRemoteItems[i][1]);
+        MuObject*& obj = task->m_objects[idx];
         // HYPOTHESIS: sRemoteModels places the three MenRemote0001_TopN buttons at indices 13..15 (Obj_RemoteIcon + i).
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(models, obj->m_sceneModel, posName);
         obj->changeAnimN(!task->m_remoteFlags[i], 0x11, false, false);
         const u8* color = sRemoteItemColors[task->m_remoteFlags[i] != 0];
-        int msgIdx = 7 + i;
-        task->m_msg->setFontColor(msgIdx, color[0], color[1], color[2], 0xFF);
-        task->m_msg->printIndex(msgIdx, sRemoteItems[i][0], task->m_msgData);
+        idx = 7 + i;
+        task->m_msg->setFontColor(idx, color[0], color[1], color[2], 0xFF);
+        task->m_msg->printIndex(idx, sRemoteItems[i][0], task->m_msgData);
     }
     task->m_objects[Obj_RemoteWindow]->changeAnimN(1, 0x11, true, false);
     task->m_remoteConnectedPad = task->m_remotePadNo + 4;
