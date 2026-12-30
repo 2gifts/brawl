@@ -16,6 +16,9 @@ struct hkQuaternion {
     hkQuaternion(const hkVector4& axis, hkReal angle);
 #endif
 
+    // HYPOTHESIS: conversion from a rotation matrix (hkMathUtil builds its quaternion as a temporary with it).
+    explicit hkQuaternion(const hkRotation& r) { set(r); }
+
     void setIdentity() { m_vec.set(0.0f, 0.0f, 0.0f, 1.0f); }
     void setAxisAngle(const hkVector4& axis, hkReal angle);
     // Builds the quaternion from a rotation matrix (calls hkQuadReal::quaternionFromRotatation).

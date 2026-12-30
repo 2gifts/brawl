@@ -451,7 +451,6 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     }
     {
         hkReal unlimited = -1e20f;
-        hkReal sep = __fabs(0.05f * unlimited);
         sq.unk14[7] = 3.40282e38f; // HK_REAL_MAX
         sq.unk10 = false;
         sq.unk38 = input.m_defaultConstraintPriority;
@@ -459,6 +458,7 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
         sq.unk14[1] = 0.5f * unlimited;
         sq.unk14[4] = 0.1f * unlimited;
         sq.unk14[5] = 0.1f * unlimited;
+        hkReal sep = __fabs(0.05f * unlimited);
         sq.unk14[6] = sep;
         sq.unk14[2] = 1.0f;
         sq.unk14[3] = 1.0f;
@@ -492,16 +492,14 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     }
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[3];
-        hkReal toiExtraSeparation = -0.11666667f;
-        hkReal minExtraSeparation = -0.16666667f;
         hkReal minSeparation = -0.5f;
         hkReal toiSeparation = -0.25f;
         q.unk14[0] = minSeparation;
-        q.unk14[1] = minExtraSeparation;
+        q.unk14[1] = -0.16666667f;
         q.unk14[4] = toiSeparation;
-        q.unk14[5] = toiExtraSeparation;
-        q.unk14[6] = -0.3f * toiExtraSeparation;
-        q.unk14[7] = -1.0f * minExtraSeparation;
+        q.unk14[5] = -0.11666667f;
+        q.unk14[6] = -0.3f * q.unk14[5];
+        q.unk14[7] = -1.0f * q.unk14[1];
         q.unk14[2] = 5.0f / input.m_maxLinearVelocity;
         q.unk14[3] = 0.005f / input.m_maxLinearVelocity;
         q.unk14[8] = q.unk14[7] / input.m_maxLinearVelocity;
@@ -511,16 +509,14 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     m_collisionQualityInfo[4].unk0[0] = input.m_collisionTolerance;
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[4];
-        hkReal toiExtraSeparation = -0.022105264f;
-        hkReal minExtraSeparation = -0.031578947f;
         hkReal minSeparation = -0.4f;
         hkReal toiSeparation = -0.2f;
         q.unk14[0] = minSeparation;
-        q.unk14[1] = minExtraSeparation;
+        q.unk14[1] = -0.031578947f;
         q.unk14[4] = toiSeparation;
-        q.unk14[5] = toiExtraSeparation;
-        q.unk14[6] = -0.3f * toiExtraSeparation;
-        q.unk14[7] = -1.0f * minExtraSeparation;
+        q.unk14[5] = -0.022105264f;
+        q.unk14[6] = -0.3f * q.unk14[5];
+        q.unk14[7] = -1.0f * q.unk14[1];
         q.unk14[2] = 5.0f / input.m_maxLinearVelocity;
         q.unk14[3] = 0.005f / input.m_maxLinearVelocity;
         q.unk14[8] = q.unk14[7] / input.m_maxLinearVelocity;

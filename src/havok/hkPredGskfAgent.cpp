@@ -48,8 +48,8 @@ inline float hkMath::min2(float a, float b) {
 #define separatingNormal m_separatingNormal
 void hkPredGskfAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
                                        void* outputIn) {
+    HK_TIMER_BEGIN_LIST_DECL("PredGskf", "init");
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)outputIn;
-    HK_TIMER_BEGIN_LIST("PredGskf", "init");
     if (unk18 != input.m_stepInfo.m_startTime) {
         if (input.m_collisionQualityInfo->unk10 == false) {
             unk18 = input.m_stepInfo.m_endTime;
@@ -85,11 +85,12 @@ void hkPredGskfAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bo
     {
         unk18 = input.m_stepInfo.m_endTime;
         hkVector4 timInfo;
-        hkSweptTransformUtil::calcTimInfo(*bodyA.getMotionState(), *bodyB.getMotionState(), input.m_stepInfo.m_deltaTime,
+        const hkMotionState& motionA = *bodyA.getMotionState();
+        const hkMotionState& motionB = *bodyB.getMotionState();
+        hkSweptTransformUtil::calcTimInfo(motionA, motionB, input.m_stepInfo.m_deltaTime,
                                           timInfo);
         hkReal distAtT1 = separatingNormal.w - timInfo.dot3(separatingNormal) - timInfo.w;
-        const hkCollisionQualityInfo& qi = *input.m_collisionQualityInfo;
-        if (distAtT1 > qi.unk0[0] && distAtT1 > 0.5f * unk1C) {
+        if (distAtT1 > input.m_collisionQualityInfo->unk0[0] && distAtT1 > 0.5f * unk1C) {
             HK_TIMER_SPLIT_LIST("tim");
             separatingNormal.w = distAtT1;
             if (m_manifold.m_countC) {

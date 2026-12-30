@@ -628,6 +628,53 @@ void gfSceneRoot::setUseCopyFB(u8 p1) {
     reinterpret_cast<Byte*>(reinterpret_cast<u8*>(this) + 0x506)->m_value = p1;
 }
 
+// HYPOTHESIS: the name and the parameters; the drawing of one layer in renderXlu (scene, effects, copy of the EFB) as an
+// inline helper gives the original registers.
+static inline void drawLayerXlu(gfSceneRoot* root, gfSceneRoot::Layer* layer, gfCopyEFBMgr* copyEFBMgr, u8 i) {
+    if (layer->unkE != 0) {
+        if (copyEFBMgr != NULL && i == gfSceneRoot::Layer_Special_Stage_Object) {
+            gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
+            ClearDepthBuffer(frameBuffer->m_efbWidth, frameBuffer->m_efbHeight);
+        }
+        if (layer->m_clearDepth) {
+            gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
+            ClearDepthBuffer(frameBuffer->m_efbWidth, frameBuffer->m_efbHeight);
+        }
+        if (layer->m_display && layer->unk4->sceneItemsCount != 0) {
+            layer->unk0->Insert(layer->unk0->sceneItemsCount, layer->unk4);
+            layer->unk0->CalcView();
+            layer->unk0->GatherDrawScnObj();
+            layer->unk0->ZSort();
+            G3DState_Invalidate(0x7FF);
+            layer->unk0->DrawOpaAndXlu();
+            nw4r::g3d::ScnGroup* group = layer->unk0;
+            removeAll(group);
+        }
+    }
+    if (layer->m_drawEffect) {
+        if (i == gfSceneRoot::Layer_Ground) {
+            fn_8005B838(efManager::getInstance(), 0);
+        } else if (i == gfSceneRoot::Layer_Effect) {
+            fn_8005B838(efManager::getInstance(), 1);
+        } else if (i == gfSceneRoot::Layer_Effect2D) {
+            fn_8005B838(efManager::getInstance(), 2);
+        }
+    }
+    if (layer->m_copyEFB && copyEFBMgr != NULL && !root->unk465_5) {
+        u32 colorWord = copyEFBMgr->m_108;
+        GXSetZMode(false, GX_LEQUAL, false);
+        GXPixModeSync();
+        // BYTES: the word at 0x6C of the manager is handed over as a GXColor.
+        union {
+            u32 m_word;
+            GXColor m_color;
+        } color;
+        color.m_word = colorWord;
+        copyEFBMgr->drawCopyEFB(0, &color.m_color);
+        GXSetZMode(true, GX_LEQUAL, true);
+    }
+}
+
 void gfSceneRoot::renderXlu() {
     gfCopyEFBMgr* copyEFBMgr = gfCopyEFBMgr::getInstance();
     GXSetClipMode(GX_CLIP_ENABLE);
@@ -651,52 +698,11 @@ void gfSceneRoot::renderXlu() {
     createLoupeTexture();
     unk468.notify(0);
     for (u32 i = 0; i < 9; i++) {
-        u32 colorWord;
         Layer* layer = &unk38C[static_cast<u8>(i)];
         if (static_cast<u8>(i) == Layer_Info && (static_cast<s32>(m_transformFlag.m_mask) >> 24) != 0) {
             drawFrameBufferReverse(m_transformFlag.m_reverseDirection);
         }
-        if (layer->unkE != 0) {
-            if (copyEFBMgr != NULL && static_cast<u8>(i) == Layer_Special_Stage_Object) {
-                gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
-                ClearDepthBuffer(frameBuffer->m_efbWidth, frameBuffer->m_efbHeight);
-            }
-            if (layer->m_clearDepth) {
-                gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
-                ClearDepthBuffer(frameBuffer->m_efbWidth, frameBuffer->m_efbHeight);
-            }
-            if (layer->m_display && layer->unk4->sceneItemsCount != 0) {
-                layer->unk0->Insert(layer->unk0->sceneItemsCount, layer->unk4);
-                layer->unk0->CalcView();
-                layer->unk0->GatherDrawScnObj();
-                layer->unk0->ZSort();
-                G3DState_Invalidate(0x7FF);
-                layer->unk0->DrawOpaAndXlu();
-                removeAll(layer->unk0);
-            }
-        }
-        if (layer->m_drawEffect) {
-            if (static_cast<u8>(i) == Layer_Ground) {
-                fn_8005B838(efManager::getInstance(), 0);
-            } else if (static_cast<u8>(i) == Layer_Effect) {
-                fn_8005B838(efManager::getInstance(), 1);
-            } else if (static_cast<u8>(i) == Layer_Effect2D) {
-                fn_8005B838(efManager::getInstance(), 2);
-            }
-        }
-        if (layer->m_copyEFB && copyEFBMgr != NULL && !unk465_5) {
-            colorWord = copyEFBMgr->m_108;
-            GXSetZMode(false, GX_LEQUAL, false);
-            GXPixModeSync();
-            // BYTES: the word at 0x6C of the manager is handed over as a GXColor.
-            union {
-                u32 m_word;
-                GXColor m_color;
-            } color;
-            color.m_word = colorWord;
-            copyEFBMgr->drawCopyEFB(0, &color.m_color);
-            GXSetZMode(true, GX_LEQUAL, true);
-        }
+        drawLayerXlu(this, layer, copyEFBMgr, i);
         fn_8005DC24(g_efScreen, static_cast<u8>(i));
         if (m_layerEfb[static_cast<u8>(i)].m_enable != 0 && m_layerEfb[static_cast<u8>(i)].m_efbIndex >= 0 && copyEFBMgr != NULL) {
             copyEFBMgr->getEFB(m_layerEfb[static_cast<u8>(i)].m_efbIndex);

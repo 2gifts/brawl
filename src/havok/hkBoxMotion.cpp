@@ -42,9 +42,10 @@ void hkBoxMotion::getInertiaLocal(hkMatrix3& out) const {
 }
 
 void hkBoxMotion::setInertiaLocal(const hkMatrix3& in) {
-    m_inertiaAndMassInv.x = 1.0f / matrixElements(in)[0];
-    m_inertiaAndMassInv.y = 1.0f / matrixElements(in)[5];
-    m_inertiaAndMassInv.z = 1.0f / matrixElements(in)[10];
+    hkReal ix = 1.0f / matrixElements(in)[0];
+    hkReal iy = 1.0f / matrixElements(in)[5];
+    hkReal iz = 1.0f / matrixElements(in)[10];
+    m_inertiaAndMassInv.set(ix, iy, iz, m_inertiaAndMassInv.w);
 }
 
 void hkBoxMotion::getInertiaInvLocal(hkMatrix3& out) const {

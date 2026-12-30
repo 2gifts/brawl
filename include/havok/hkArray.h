@@ -84,6 +84,10 @@ struct hkArray : hkArrayBase {
     T* begin() const {
         return (T*)m_data;
     }
+    // HYPOTHESIS: a non-const end() (BYTES: a const one lets the size load be shared with getSize()).
+    T* end() {
+        return begin() + m_size;
+    }
 #endif
     // Same as hkArrayBase::getSize; a member of each hkArray<T> (its out-of-line copies carry the element type,
     // e.g. hk_array_q218hk_linked_collidable14_collision_entry.o).

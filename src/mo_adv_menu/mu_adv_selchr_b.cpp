@@ -462,6 +462,12 @@ void muAdvSelchrBTask::moveOneCursorMain(int player) {
     }
 }
 
+// Puts the cursor of the player on a character and shows its name.
+static inline void setCursor(muAdvSelchrBTask* task, int player, int pos) {
+    task->m_players[player].m_cursor = pos;
+    showName(task, player, pos);
+}
+
 // The first character that no player has picked (-1: there is none).
 int muAdvSelchrBTask::getNotNumberingPos() {
     int used = 0;
@@ -501,14 +507,13 @@ void muAdvSelchrBTask::selectMain(int player) {
     if (m_players[player].m_pickedCount < m_maxPick[player]) {
         int next = getNextPos(player, pos);
         if (next != pos) {
-            m_players[player].m_cursor = next;
-            showName(this, player, next);
+            setCursor(this, player, next);
             pos = next;
             g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
         }
     }
-    int count;
     u32 pressed = status.m_buttonsPressedThisFrame.bits;
+    int count;
     if ((pressed & 0x1100) != 0 && (count = m_players[player].m_pickedCount) < m_maxPick[player]) {
         if (!isNumbered(pos)) {
             m_players[player].m_picked[count] = pos;
@@ -526,8 +531,7 @@ void muAdvSelchrBTask::selectMain(int player) {
                         pos = 0;
                     }
                 }
-                m_players[player].m_cursor = pos;
-                showName(this, player, pos);
+                setCursor(this, player, pos);
             }
             g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
         }
@@ -547,8 +551,7 @@ void muAdvSelchrBTask::selectMain(int player) {
         }
         g_gfSceneRoot->remove(m_objects[base + m_players[player].m_pickedCount - 1]->m_sceneModel);
         int last = m_players[player].m_picked[--m_players[player].m_pickedCount];
-        m_players[player].m_cursor = last;
-        showName(this, player, last);
+        setCursor(this, player, last);
         g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
     }
     int next = player + 1;
@@ -572,8 +575,7 @@ void muAdvSelchrBTask::selectMain(int player) {
         } else {
             other = pos;
         }
-        m_players[next].m_cursor = other;
-        showName(this, next, other);
+        setCursor(this, next, other);
     }
 }
 

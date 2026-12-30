@@ -467,7 +467,9 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
         tmpInternal.m_atomsSize = modifiers ? modifiers->m_modifierAtomSize : (u16)info.m_sizeOfAllAtoms;
         tmpInternal.m_priority.m_storage = constraint->m_priority;
     }
+    hkEntity* master;
     hkConstraintInternalView* intern = &tmpInternal;
+    hkConstraintInternalView* added;
 
     {
         hkEntity* entityA = intern->m_entities[0];
@@ -482,7 +484,7 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     {
         hkEntity* entityA = intern->m_entities[0];
         hkEntity* entityB = intern->m_entities[1];
-        if (hkBoolEquals(entityB->isFixed(), entityA->isFixed())) {
+        if (hkBoolEquals(entityA->isFixed(), entityB->isFixed())) {
             int sizeA = entityA->m_constraintsMaster.m_size;
             int sizeB = entityB->m_constraintsMaster.m_size;
             if (sizeA + sizeB < 8) {
@@ -491,11 +493,11 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
                 intern->m_whoIsMaster = sizeB >= sizeA;
             }
         } else {
-            intern->m_whoIsMaster = entityB->isFixed();
+            intern->m_whoIsMaster = entityA->isFixed();
         }
     }
 
-    hkEntity* master = intern->m_entities[intern->m_whoIsMaster];
+    master = intern->m_entities[intern->m_whoIsMaster];
     {
         hkSimulationIsland* island = master->m_simulationIsland;
         constraint->m_owner = island;
@@ -531,9 +533,12 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
         }
     }
 
-    intern->m_sizeOfJacobians = info.m_sizeOfJacobians;
-    intern->m_sizeOfSchemas = info.m_sizeOfSchemas;
-    intern->m_numSolverResults = info.m_numSolverResults;
+    u16 results = info.m_numSolverResults;
+    u16 schemas = info.m_sizeOfSchemas;
+    u16 jacobians = info.m_sizeOfJacobians;
+    intern->m_numSolverResults = results;
+    intern->m_sizeOfJacobians = jacobians;
+    intern->m_sizeOfSchemas = schemas;
 
     int insertIndex = 0;
     hkArray<hkConstraintInternalView>& masterList = *(hkArray<hkConstraintInternalView>*)&master->m_constraintsMaster;
@@ -546,52 +551,53 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     int fixupStart = (masterList.m_size < masterList.getCapacity()) ? insertIndex : 0;
     ((hkArray<hkConstraintInternal>&)masterList).insertAt(insertIndex, *(hkConstraintInternal*)intern);
     for (; fixupStart < masterList.m_size; fixupStart++) {
-        masterList.begin()[fixupStart].m_constraint->m_internal = &masterList.begin()[fixupStart];
+        hkConstraintInternalView& moved = masterList[fixupStart];
+        moved.m_constraint->m_internal = &moved;
     }
 
-    intern = (hkConstraintInternalView*)constraint->m_internal;
+    added = (hkConstraintInternalView*)constraint->m_internal;
     {
         hkConstraintRuntimeInfo runtimeInfo;
-        intern->m_constraint->m_data->getRuntimeInfo(constraint->m_wantRuntime, runtimeInfo);
+        added->m_constraint->m_data->getRuntimeInfo(constraint->m_wantRuntime, runtimeInfo);
         runtimeInfo.unk00 = (runtimeInfo.unk00 + 15) & ~15;
-        intern->m_runtimeSize = runtimeInfo.unk00;
+        added->m_runtimeSize = runtimeInfo.unk00;
         if (runtimeInfo.unk00) {
             hkArray<char>& runtimes = *(hkArray<char>*)&master->m_constraintRuntime;
+            int oldSize = runtimes.getSize();
             char* oldBase = runtimes.begin();
-            int oldSize = runtimes.m_size;
             int newSize = oldSize + runtimeInfo.unk00;
             if (runtimes.getCapacity() < newSize) {
                 hkArrayUtil::_reserve(&runtimes, newSize, 1);
             }
             runtimes.m_size = oldSize + runtimeInfo.unk00;
             char* insertPos = runtimes.begin();
-            int j;
             int delta = insertPos - oldBase;
+            int j;
             for (j = 0; j < insertIndex; j++) {
-                hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
+                hkConstraintInternalView* c = &((hkArray<hkConstraintInternalView>&)master->m_constraintsMaster)[j];
                 if (c->m_runtime) {
                     c->m_runtime = c->m_runtime + delta;
                     insertPos = c->m_runtime + c->m_runtimeSize;
                 }
             }
-            hkString::memMove(insertPos + intern->m_runtimeSize, insertPos,
-                              runtimes.begin() + runtimes.m_size - intern->m_runtimeSize - insertPos);
-            intern->m_runtime = insertPos;
+            hkString::memMove(insertPos + added->m_runtimeSize, insertPos,
+                              runtimes.begin() + runtimes.m_size - added->m_runtimeSize - insertPos);
+            added->m_runtime = insertPos;
             j++;
-            delta += intern->m_runtimeSize;
+            delta += added->m_runtimeSize;
             for (; j < master->m_constraintsMaster.m_size; j++) {
-                hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
+                hkConstraintInternalView* c = &((hkArray<hkConstraintInternalView>&)master->m_constraintsMaster)[j];
                 c->m_runtime = c->m_runtime ? c->m_runtime + delta : 0;
             }
         } else {
-            intern->m_runtime = 0;
+            added->m_runtime = 0;
         }
     }
 
-    intern->m_constraint->m_data->addInstance(constraint, (hkConstraintRuntime*)intern->m_runtime, intern->m_runtimeSize);
+    added->m_constraint->m_data->addInstance(constraint, (hkConstraintRuntime*)added->m_runtime, added->m_runtimeSize);
 
-    hkEntity* slave = intern->m_entities[1 - intern->m_whoIsMaster];
-    intern->m_slaveIndex = slave->m_constraintsSlave.m_size;
+    hkEntity* slave = added->m_entities[1 - added->m_whoIsMaster];
+    added->m_slaveIndex = slave->m_constraintsSlave.m_size;
     slave->m_constraintsSlave.pushBack(constraint);
 }
 #pragma auto_inline reset

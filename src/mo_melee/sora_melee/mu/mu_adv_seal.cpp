@@ -4,8 +4,8 @@
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // Vec3fSubOperator, for the direct subtract of muAdvSealWinList::leave.
-#define MT_VEC3F_ADD_FRESH_REGS 3 // The direct vector adds of muAdvSealWinMount::change_cur.
-#define NW4R_G3D_RES_COMMON_NO_INIT // muAdvSealWinMount::change_cur declares its ResMdl objects before their first use.
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
 #define SQ_ADVENTURE_IMPL // the save data with its sticker lists and bit sets
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
@@ -3056,14 +3056,67 @@ void muAdvSealWinMount::enter() {
     }
 }
 
+// The world position of the figure stand (or of its seat with the other controller type).
+static inline void sealGetStandPos(Vec3f& base) {
+    if (s_sealTask->m_padKind == 0) {
+        const Vec3f* pScale;
+        const Vec3f* pRot;
+        const Vec3f* pPos;
+        nw4r::g3d::ScnMdlSimple* mdl;
+        const char* name;
+        Vec3f pos;
+        Vec3f rot;
+        Vec3f scale;
+        Matrix mtx(true);
+        name = "standN";
+        mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AF94);
+        pos.set(0.0f, 0.0f, 0.0f);
+        rot.set(0.0f, 0.0f, 0.0f);
+        scale.set(1.0f, 1.0f, 1.0f);
+        pPos = &pos;
+        pRot = &rot;
+        pScale = &scale;
+        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(mdl->m_resMdl).GetResNode(name);
+        fn_800613B8(&mtx, mdl, node.GetID(), pScale, pRot, pPos);
+        base.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
+    } else {
+        const Vec3f* pScale;
+        const Vec3f* pRot;
+        const Vec3f* pPos;
+        nw4r::g3d::ScnMdlSimple* mdl;
+        const char* name;
+        Vec3f pos;
+        Vec3f rot;
+        Vec3f scale;
+        Matrix mtx(true);
+        name = "bgseat";
+        mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AFA0);
+        pos.set(0.0f, 0.0f, 0.0f);
+        rot.set(0.0f, 0.0f, 0.0f);
+        scale.set(1.0f, 1.0f, 1.0f);
+        pPos = &pos;
+        pRot = &rot;
+        pScale = &scale;
+        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(mdl->m_resMdl).GetResNode(name);
+        fn_800613B8(&mtx, mdl, node.GetID(), pScale, pRot, pPos);
+        base.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
+    }
+}
+
+// HYPOTHESIS: the name and the helper itself; its own counter and vectors give the original registers and stack order.
+static inline void setOutlineTrans(Vec3f& center) {
+    __typeof__(s_outline) offsets = s_outline;
+    Vec3f trans;
+    Vec3f offset;
+    for (int i = 0; i < 8; i++) {
+        offset.set(offsets.m_pos[i][0], offsets.m_pos[i][1], 0.0f);
+        Vec3fAdd(&trans, &offset, &center);
+        s_sealTask->m_modelPtr0[i]->setTrans(&trans);
+    }
+}
+
 void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
     // MATCH-ONLY: the comma expressions `(0, x)` and the locals declared up here only fix the register and stack order
-    nw4r::g3d::ResMdl resMdl1;
-    nw4r::g3d::ResMdl resMdl0;
-    nw4r::g3d::ResMdl resMdl3;
-    nw4r::g3d::ResMdl resMdl2;
-    Matrix mtx1(true);
-    Matrix mtx0(true);
     Vec3f base;
     Vec3f from;
     Vec3f to;
@@ -3072,20 +3125,6 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
     Vec3f scale;
     Vec3f cursorPos;
     Vec3f cursor;
-    Vec3f scale1;
-    Vec3f rot1;
-    Vec3f pos1;
-    Vec3f scale0;
-    Vec3f rot0;
-    Vec3f pos0;
-    Vec3f offset;
-    Vec3f trans;
-    Vec3f scale3;
-    Vec3f rot3;
-    Vec3f pos3;
-    Vec3f scale2;
-    Vec3f rot2;
-    Vec3f pos2;
     unk4 = 0;
     unk8 = 0;
     unk168F1 = 0;
@@ -3103,49 +3142,7 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
         const muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
         muAdvSealRecord* rec = entry->m_seal;
         ec->setMdlPriority(m_sealEffect[slot], 0x75);
-        if (s_sealTask->m_padKind == 0) {
-            const char* name;
-            nw4r::g3d::ScnMdlSimple* mdl;
-            const Vec3f* pPos;
-            const Vec3f* pRot;
-            const Vec3f* pScale;
-            name = "standN";
-            mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AF94);
-            pos0.set(0.0f, 0.0f, 0.0f);
-            rot0.set(0.0f, 0.0f, 0.0f);
-            scale0.set(1.0f, 1.0f, 1.0f);
-            pPos = &pos0;
-            pRot = &rot0;
-            pScale = &scale0;
-            resMdl0 = nw4r::g3d::ResMdl(mdl->m_resMdl);
-            nw4r::g3d::ResNode node = resMdl0.GetResNode(name);
-            fn_800613B8(&mtx0, mdl, node.GetID(), pScale, pRot, pPos);
-            float z = mtx0.m[2][3];
-            float y = mtx0.m[1][3];
-            float x = mtx0.m[0][3];
-            base.set(x, y, z);
-        } else {
-            const char* name;
-            nw4r::g3d::ScnMdlSimple* mdl;
-            const Vec3f* pPos;
-            const Vec3f* pRot;
-            const Vec3f* pScale;
-            name = "bgseat";
-            mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AFA0);
-            pos1.set(0.0f, 0.0f, 0.0f);
-            rot1.set(0.0f, 0.0f, 0.0f);
-            scale1.set(1.0f, 1.0f, 1.0f);
-            pPos = &pos1;
-            pRot = &rot1;
-            pScale = &scale1;
-            resMdl1 = nw4r::g3d::ResMdl(mdl->m_resMdl);
-            nw4r::g3d::ResNode node = resMdl1.GetResNode(name);
-            fn_800613B8(&mtx1, mdl, node.GetID(), pScale, pRot, pPos);
-            float z = mtx1.m[2][3];
-            float y = mtx1.m[1][3];
-            float x = mtx1.m[0][3];
-            base.set(x, y, z);
-        }
+        sealGetStandPos(base);
         base.m_z += 4.0f;
         if (task->m_texMgr.isLoaded(m_texHandle[slot])) {
             for (int i = 0; i < 8; i++) {
@@ -3170,15 +3167,7 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
             }
             entryPos.set(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f);
             Vec3fAdd(&center, &entryPos, &base);
-            __typeof__(s_outline) offsets = s_outline;
-            int n[1]; // MATCH-ONLY: a one-element array gives the counter a saved register
-            for (n[0] = 0; n[0] < 8; n[0]++) {
-                float y = offsets.m_pos[n[0]][1];
-                float x = offsets.m_pos[n[0]][0];
-                offset.set(x, y, 0.0f);
-                Vec3fAdd(&trans, &offset, &center);
-                s_sealTask->m_modelPtr0[n[0]]->setTrans(&trans);
-            }
+            setOutlineTrans(center);
             unk167A8 = 0;
         }
         for (int i = 0; i < 8; i++) {
@@ -3252,54 +3241,10 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
             setMuObjHidden(task->m_modelPtr0[i], 1);
         }
         if (unk16784 == 0) {
-            Matrix mtx3(true);
-            Matrix mtx2(true);
             unk16788 = 3;
             task->get_cur_base(&from.m_x, &from.m_y, cur);
             from.m_z = 0.0f;
-            if (s_sealTask->m_padKind == 0) {
-                const char* name;
-                nw4r::g3d::ScnMdlSimple* mdl;
-                const Vec3f* pPos;
-                const Vec3f* pRot;
-                const Vec3f* pScale;
-                name = "standN";
-                mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AF94);
-                pos2.set(0.0f, 0.0f, 0.0f);
-                rot2.set(0.0f, 0.0f, 0.0f);
-                scale2.set(1.0f, 1.0f, 1.0f);
-                pPos = &pos2;
-                pRot = &rot2;
-                pScale = &scale2;
-                resMdl2 = nw4r::g3d::ResMdl(mdl->m_resMdl);
-                nw4r::g3d::ResNode node = resMdl2.GetResNode(name);
-                fn_800613B8(&mtx2, mdl, node.GetID(), pScale, pRot, pPos);
-                float z = mtx2.m[2][3];
-                float y = mtx2.m[1][3];
-                float x = mtx2.m[0][3];
-                to.set(x, y, z);
-            } else {
-                const char* name;
-                nw4r::g3d::ScnMdlSimple* mdl;
-                const Vec3f* pPos;
-                const Vec3f* pRot;
-                const Vec3f* pScale;
-                name = "bgseat";
-                mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AFA0);
-                pos3.set(0.0f, 0.0f, 0.0f);
-                rot3.set(0.0f, 0.0f, 0.0f);
-                scale3.set(1.0f, 1.0f, 1.0f);
-                pPos = &pos3;
-                pRot = &rot3;
-                pScale = &scale3;
-                resMdl3 = nw4r::g3d::ResMdl(mdl->m_resMdl);
-                nw4r::g3d::ResNode node = resMdl3.GetResNode(name);
-                fn_800613B8(&mtx3, mdl, node.GetID(), pScale, pRot, pPos);
-                float z = mtx3.m[2][3];
-                float y = mtx3.m[1][3];
-                float x = mtx3.m[0][3];
-                to.set(x, y, z);
-            }
+            sealGetStandPos(to);
             to.m_z += 4.0f;
             Vec3fSub(&to, &to, &from);
             unk16798.m_x = -to.m_x;
@@ -3969,52 +3914,6 @@ static inline void sealDrop(muSealFigureWork* figure, int slot) {
         figure->m_drawOrder[i] = slot;
     }
     figure->calcEff();
-}
-
-static inline void sealGetStandPos(Vec3f& base) {
-    if (s_sealTask->m_padKind == 0) {
-        const Vec3f* pPos;
-        const Vec3f* pRot;
-        nw4r::g3d::ScnMdlSimple* mdl;
-        const char* name;
-        const Vec3f* pScale;
-        Vec3f pos;
-        Vec3f rot;
-        Vec3f scale;
-        Matrix mtx(true);
-        name = "standN";
-        mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AF94);
-        pos.set(0.0f, 0.0f, 0.0f);
-        rot.set(0.0f, 0.0f, 0.0f);
-        scale.set(1.0f, 1.0f, 1.0f);
-        pPos = &pos;
-        pRot = &rot;
-        pScale = &scale;
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(mdl->m_resMdl).GetResNode(name);
-        fn_800613B8(&mtx, mdl, node.GetID(), pScale, pRot, pPos);
-        base.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
-    } else {
-        const Vec3f* pPos;
-        const Vec3f* pRot;
-        nw4r::g3d::ScnMdlSimple* mdl;
-        const char* name;
-        const Vec3f* pScale;
-        Vec3f pos;
-        Vec3f rot;
-        Vec3f scale;
-        Matrix mtx(true);
-        name = "bgseat";
-        mdl = fn_800607C8(g_ecMgr, s_sealTask->m_effect1AFA0);
-        pos.set(0.0f, 0.0f, 0.0f);
-        rot.set(0.0f, 0.0f, 0.0f);
-        scale.set(1.0f, 1.0f, 1.0f);
-        pPos = &pos;
-        pRot = &rot;
-        pScale = &scale;
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(mdl->m_resMdl).GetResNode(name);
-        fn_800613B8(&mtx, mdl, node.GetID(), pScale, pRot, pPos);
-        base.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
-    }
 }
 
 void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, int isActive, u32* isLeave) {
