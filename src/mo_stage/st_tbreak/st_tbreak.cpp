@@ -77,9 +77,12 @@ static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId
     gimmick->m_soundEffects[index].m_offsetPos = offset;
 }
 
-// MATCH-ONLY: the same, taking the offset by reference (one more temporary copy).
-static inline void setSoundEffectSlotRef(grGimmick* gimmick, u32 index, u32 soundId, const Vec2f& offset) {
-    setSoundEffectSlot(gimmick, index, soundId, offset);
+// HYPOTHESIS: the start and shoot sounds of the catapult are set together. The original also builds the offset of the
+// slot between them (2), which is never stored.
+static inline void setCatapultSoundEffects(grGimmickCatapult* const& catapult, const Vec2f& startOffset,
+                                           const Vec2f& /* offset of slot 2 */, const Vec2f& shootOffset) {
+    setSoundEffectSlot(catapult, 1, snd_se_Target_Catapult_start, startOffset);
+    setSoundEffectSlot(catapult, 3, snd_se_Target_Catapult_shoot, shootOffset);
 }
 
 // HYPOTHESIS: the coroutine markers of the level (see NEWPORK_SAVE in st_newpork.cpp): the stage saves the number of
@@ -351,10 +354,7 @@ void stTargetBreak::createObj() {
         catapultData->m_useNoHelperWarp = true;
         m_catapult = createGimmickCatapult(catapultData, m_fileData);
         setSoundEffectSlot(m_catapult, 0, snd_se_Target_Catapult_on, Vec2f(0.0f, 0.0f));
-        setSoundEffectSlotRef(m_catapult, 1, snd_se_Target_Catapult_start, Vec2f(0.0f, 0.0f));
-        setSoundEffectSlot(m_catapult, 3, snd_se_Target_Catapult_shoot, Vec2f(0.0f, 0.0f));
-        // HYPOTHESIS, MATCH-ONLY: a third offset that the original builds and never uses.
-        Vec2f(0.0f, 0.0f);
+        setCatapultSoundEffects(m_catapult, Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f));
     }
 
     // The trampoline (only in some levels).

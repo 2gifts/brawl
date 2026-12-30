@@ -1786,9 +1786,13 @@ void muAdvSealTask::fn_27_2CAAA4(const gfPadStatus* pad) {
     ec->setMdlTexpat(m_effect1AF9C, frame);
 }
 
+static inline muAdvSealTask* getTask() {
+    return s_sealTask;
+}
+
 void muAdvSealWinList::init(MuMsg* msg) {
     ecMgr* ec = g_ecMgr;
-    muAdvSealTask* task = s_sealTask;
+    muAdvSealTask* task = getTask();
     {
         Item* item = m_items;
         for (int i = 0; i < 0x500;) {

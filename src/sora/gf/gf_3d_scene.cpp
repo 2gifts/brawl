@@ -861,7 +861,7 @@ void G3dReset();
 
 struct _FILE;
 typedef struct _FILE FILE;
-extern "C" void abort();
+extern "C" void abort() __attribute__((noreturn));
 extern "C" int fprintf(FILE* file, const char* format, ...);
 // HYPOTHESIS: stderr is the third entry of the MSL __files table (0x50 bytes per FILE), as the stderr macro expands.
 extern "C" u8 __files[];
@@ -941,10 +941,17 @@ struct gfShadowListBuffer {
     }
 };
 
-// MATCH-ONLY: the error texts are objects with their symbols.txt labels; string literals in the inline member become one
-// object per use.
-char lbl_8042069C[] = "vector length error";
+// MATCH-ONLY: this error text is an object with its symbols.txt label (ad_keep_manager.cpp refers to it).
 char lbl_80420714[] = "Memory allocation failure";
+
+static inline void gfShadowListError(const char* message) {
+    fprintf(gfShadowStderr, message);
+    abort();
+}
+
+static inline void gfShadowListLengthError() {
+    gfShadowListError("vector length error");
+}
 
 class gfShadowTexList {
 public:
@@ -977,16 +984,15 @@ public:
             capacity = m_capacity;
             maxGrow = 0x3FFFFFFF - capacity;
             if (maxGrow < 1) {
-                fprintf(gfShadowStderr, lbl_8042069C);
-                abort();
+                gfShadowListLengthError();
             }
             gfShadowListBuffer buffer(&m_capacity);
-            u32 needed = m_size + 1 - m_capacity;
+            const u32& currentSize = m_size;
+            u32 needed = currentSize + 1 - currentCapacity;
             u32 growSlow;
             u32 growFast;
             if (needed > maxGrow) {
-                fprintf(gfShadowStderr, lbl_8042069C);
-                abort();
+                gfShadowListLengthError();
             }
             if (capacity < 0x15555555) {
                 growFast = (capacity + 1) * 3 / 5;
@@ -998,13 +1004,11 @@ public:
                 newCapacity = 0x3FFFFFFF;
             }
             if (newCapacity > 0x3FFFFFFF) {
-                fprintf(gfShadowStderr, lbl_8042069C);
-                abort();
+                gfShadowListLengthError();
             }
             newData = static_cast<void**>(operator new(newCapacity * 4));
             if (newData == NULL) {
-                fprintf(gfShadowStderr, lbl_80420714);
-                abort();
+                gfShadowListError(lbl_80420714);
             }
             buffer.m_offset = m_size;
             buffer.m_data = newData;

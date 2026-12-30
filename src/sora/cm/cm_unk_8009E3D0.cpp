@@ -40,9 +40,10 @@ static inline float cmClamp(float value, float low, float high) {
     return nw4r::math::FSelect(diff, high, value);
 }
 
+static inline int cmAbs(int a) { return a < 0 ? -a : a; }
 static inline void cmMaxAbs(int& x, int& y, int stickX, int stickY) {
-if (__abs(stickX) > __abs(x)) { x = stickX; }
-if (__abs(stickY) > __abs(y)) { y = stickY; }
+if (cmAbs(x) < cmAbs(stickX)) { x = stickX; }
+if (cmAbs(y) < cmAbs(stickY)) { y = stickY; }
 }
 extern "C" void fn_8009E3F4(cmUnkParam* param) {
     int i;

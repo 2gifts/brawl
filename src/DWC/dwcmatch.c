@@ -2491,6 +2491,42 @@ int DWCi_GetGPBuddyAdditionalMsg(char* out, char* message, int index) {
     return length;
 }
 
+// HYPOTHESIS: the original inlines this check in the RESV_OK and CLOSE_LINK cases.
+static inline int DWCi_AreAllFriends(const u32* pids, u32 pidCount) {
+    u32 i;
+    if (lbl_805A0FA8->unk1BA != 0 && lbl_805A0FA8->unk1B4 == 3) {
+        return 1;
+    }
+    for (i = 0; i < pidCount; i++) {
+        if (!DWCi_IsInFriendIdxList(DWCi_Swap32(pids[i]))) {
+            return 0;
+        }
+        if (lbl_805A0FA8->unk1BA != 0 && lbl_805A0FA8->unk1B4 == 1) {
+            return 1;
+        }
+    }
+    return 1;
+}
+
+// HYPOTHESIS: inlined; tells every connected client to close its link, then closes all connections.
+static inline int DWCi_CloseClientLinks(void) {
+    int i;
+    int result;
+    for (i = 1; i <= lbl_805A0FA8->unkD; i++) {
+        result = DWCi_SendMatchCommand(0xA, lbl_805A0FA8->profiles[i], lbl_805A0FA8->unk38[i], lbl_805A0FA8->unkB8[i], &lbl_805A0FA8->unk360, lbl_805A0FA8->unk360 + 1);
+        if (result != 0) {
+            return result;
+        }
+    }
+    lbl_805A0FA8->unk1A = 0;
+    lbl_805A0FA8->unk34 = 0;
+    lbl_805A0FA8->unk1BC = 1;
+    gt2CloseAllConnectionsHard(*lbl_805A0FA8->gt2Holder);
+    lbl_805A0FA8->unk1BC = 0;
+    DWC_Printf(0x40, "Closed all connections. Begin NN to %u\n", lbl_805A0FA8->unk21C);
+    return 0;
+}
+
 int DWCi_ProcessRecvMatchCommand(u8 command, u32 profileId, u32 ip, u16 port, const u32* data, int count) {
     u32 sendData[0x44]; // HYPOTHESIS: length guessed from the stack frame
     int sendCount = 0;
@@ -2623,24 +2659,7 @@ int DWCi_ProcessRecvMatchCommand(u8 command, u32 profileId, u32 ip, u16 port, co
             }
         }
         if (lbl_805A0FA8->unk16 == 1) {
-            int accepted;
-            if (lbl_805A0FA8->unk1BA != 0 && lbl_805A0FA8->unk1B4 == 3) {
-                accepted = 1;
-            } else {
-                u32 j;
-                for (j = 0; j < pidCount; j++) {
-                    if (!DWCi_IsInFriendIdxList(DWCi_Swap32(data[j + 1]))) {
-                        accepted = 0;
-                        goto checkedServer;
-                    }
-                    if (lbl_805A0FA8->unk1BA != 0 && lbl_805A0FA8->unk1B4 == 1) {
-                        accepted = 1;
-                        goto checkedServer;
-                    }
-                }
-                accepted = 1;
-            }
-        checkedServer:
+            int accepted = DWCi_AreAllFriends(&data[1], pidCount);
             if (accepted) {
                 if (lbl_805A0FA8->unkD != 0) {
                     u32 copyCount = data[0] + 2;
@@ -2682,24 +2701,7 @@ int DWCi_ProcessRecvMatchCommand(u8 command, u32 profileId, u32 ip, u16 port, co
                 }
                 lbl_805A0FA8->unk360 = copyCount - 1;
                 lbl_805A0FA8->unk364 = profileId;
-                for (i = 1; i <= lbl_805A0FA8->unkD; i++) {
-                    result = DWCi_SendMatchCommand(0xA, lbl_805A0FA8->profiles[i], lbl_805A0FA8->unk38[i], lbl_805A0FA8->unkB8[i], &lbl_805A0FA8->unk360, lbl_805A0FA8->unk360 + 1);
-                    // MATCH-ONLY: a switch keeps the original's `beq 8; b` pair, an if does not.
-                    switch (result) {
-                    case 0:
-                        break;
-                    default:
-                        goto closedClients;
-                    }
-                }
-                lbl_805A0FA8->unk1A = 0;
-                lbl_805A0FA8->unk34 = 0;
-                lbl_805A0FA8->unk1BC = 1;
-                gt2CloseAllConnectionsHard(*lbl_805A0FA8->gt2Holder);
-                lbl_805A0FA8->unk1BC = 0;
-                DWC_Printf(0x40, "Closed all connections. Begin NN to %u\n", lbl_805A0FA8->unk21C);
-                result = 0;
-            closedClients:
+                result = DWCi_CloseClientLinks();
                 if (lbl_805A0FA8->unk16 == 0) {
                     result = DWCi_HandleSBError(result);
                 } else {
@@ -2935,26 +2937,7 @@ int DWCi_ProcessRecvMatchCommand(u8 command, u32 profileId, u32 ip, u16 port, co
         if (lbl_805A0FA8->unk16 == 0) {
             goto acceptNext;
         }
-        {
-            u32 pidCount = DWCi_Swap32(data[0]);
-            if (lbl_805A0FA8->unk1BA != 0 && lbl_805A0FA8->unk1B4 == 3) {
-                accepted = 1;
-            } else {
-                u32 j;
-                for (j = 0; j < pidCount; j++) {
-                    if (!DWCi_IsInFriendIdxList(DWCi_Swap32(data[j + 1]))) {
-                        accepted = 0;
-                        goto checkedNext;
-                    }
-                    if (lbl_805A0FA8->unk1BA != 0 && lbl_805A0FA8->unk1B4 == 1) {
-                        accepted = 1;
-                        goto checkedNext;
-                    }
-                }
-                accepted = 1;
-            }
-        }
-    checkedNext:
+        accepted = DWCi_AreAllFriends(&data[1], DWCi_Swap32(data[0]));
         if (accepted) {
         acceptNext:
             lbl_805A0FA8->unk220 = DWCi_Swap32(data[1]);

@@ -233,6 +233,17 @@ static inline u16 blocksOf(u32 bytes) {
     return (bytes + 0x3FFF) >> 14;
 }
 
+static inline u16 pairOf(u32 bytes) {
+    return ((bytes + 0x3FFF) >> 14) * 2;
+}
+
+static inline u16 usedBlocks(u32 systemSize, u32 adventureSize) {
+    u16 used = pairOf(systemSize);
+    used += pairOf(adventureSize);
+    used += 2;
+    return used;
+}
+
 static inline u16 tableUnits(const u16& blocks) {
     u16 units = blocks / 8;
     if (blocks % 8) {
@@ -756,12 +767,12 @@ void gfSysRecorder2::_processRenew() {
         int systemPair = (u16)((systemSize + 0x3FFF) >> 14) * 2;
         u32 adventureBlocks = ((adventureSize + 0x3FFF) >> 14);
         u32 systemBlocks = ((systemSize + 0x3FFF) >> 14);
-        u16 used = (u16)(((systemSize + 0x3FFF) >> 14) * 2) + (u16)(((adventureSize + 0x3FFF) >> 14) * 2) + 2;
+        u16 used = usedBlocks(systemSize, adventureSize);
         u32 freeBytes = (0x400 - (u16)(used + 3)) << 14;
         int adventurePair = (u16)((adventureSize + 0x3FFF) >> 14) * 2;
         if (m_isKind8) {
             files = 8;
-            blocks = adventurePair + systemPair + blocksOf(freeBytes) + 4;
+            blocks = adventurePair + systemPair + 4 + blocksOf(freeBytes);
             if (!m_unkF8_4) {
                 files = 9;
                 blocks++;

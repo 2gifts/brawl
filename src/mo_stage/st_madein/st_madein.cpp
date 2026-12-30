@@ -2191,6 +2191,10 @@ bool stMadein::updateMiniGame(float deltaFrame) {
 }
 
 // The flow of the stage: pick the next micro-game, play it, judge the fighters and give the rewards.
+static inline gmGlobalModeMelee* getModeMelee() {
+    return g_GameGlobal->m_modeMelee;
+}
+
 void stMadein::update(float deltaFrame) {
     int groundMap[10] = {0, 4, 8, 0x32, 0x38, 0, 0x40, 0x61, 0x41, 0x44};
     switch (m_event0.getPhase()) {
@@ -2314,7 +2318,7 @@ void stMadein::update(float deltaFrame) {
                 for (int i = 0; i < 4; i++) {
                     Vec3f pos;
                     if (getPlayerPosition(i, &pos) == true) {
-                        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+                        gmGlobalModeMelee* melee = getModeMelee();
                         if (m_unk954[i] == 1) {
                             anyCorrect = true;
                             int range = 3;

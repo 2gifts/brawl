@@ -476,8 +476,10 @@ void aiInput::update() {
                                     if (m_par.m_rank >= 20) {
                                         float frames = 0.375f * (m_par.m_rank - 20);
                                         Vec2f* speed = &(target->m_speed - stat->m_speed);
-                                        pos.m_y = speed->m_y * frames + target->m_center.m_y;
-                                        pos.m_x = speed->m_x * frames + target->m_center.m_x;
+                                        pos.m_x = speed->m_x * frames;
+                                        pos.m_y = speed->m_y * frames;
+                                        pos.m_x += target->m_center.m_x;
+                                        pos.m_y += target->m_center.m_y;
                                     } else {
                                         pos.m_x = target->m_center.m_x;
                                         pos.m_y = target->m_center.m_y;
@@ -563,8 +565,12 @@ void aiInput::update() {
                                     }
                                     AiClBlock* floor = item->getFloorBlk();
                                     bool skip = false;
-                                    if (floor != NULL && floor->chk_danger(stat->m_team)) {
-                                        continue;
+                                    if (floor != NULL) {
+                                        int team = stat->m_team;
+                                        bool danger = ((floor->m_flags & 0x1000) || floor->chk_fl_danger(team));
+                                        if (danger) {
+                                            continue;
+                                        }
                                     }
                                     switch (g_aiMgr->m_stageKind) {
                                     case 8:
@@ -601,11 +607,12 @@ void aiInput::update() {
                                     u16 id = m_act->m_id;
                                     if (!(id & 0xF000) || id == 0x3010 || id == 0x3050 || id == 0x3080 || id == 0x3090 || id == 0x30E0) {
                                     } else {
+                                        s8 rank;
                                         s8 foundPriority = found->m_aiPriority;
                                         if (foundPriority <= 4) {
                                             goto itemsDone;
                                         }
-                                        s8 rank = m_par.m_rank;
+                                        rank = m_par.m_rank;
                                         if (!(randf() < 0.25f * (foundPriority - 4) * (0.9f * (0.01f * rank)))) {
                                             goto itemsDone;
                                         }
@@ -1138,7 +1145,8 @@ void aiInput::update() {
                                                 act = 0x2060;
                                             } else {
                                                 s8 rank = m_par.m_rank;
-                                                float airRate = 0.01f * ((target->m_situation == 0x13 ? 0.99f : 0.7f) * rank);
+                                                float airRate = target->m_situation == 0x13 ? 0.99f : 0.7f;
+                                                airRate = 0.01f * (airRate * rank);
                                                 if (randf() < airRate) {
                                                     act = 0x30D0;
                                                 } else {
@@ -1437,7 +1445,8 @@ void aiInput::update() {
                     md_chase(&stick, &button);
                 } else {
                     float dx = leader->m_pos.m_x - stat->m_pos.m_x;
-                    float gap = __fabsf(dx) - 15.0f;
+                    float dist = __fabsf(dx);
+                    float gap = dist - 15.0f;
                     float way = dx > 0.0f ? 1.0f : -1.0f;
                     if (gap > 50.0f) {
                         stick.m_x = way;
@@ -1506,8 +1515,8 @@ void aiInput::update() {
                 stick.m_x = clampValue(stick.m_x, -1.0f, 1.0f);
                 if (m_unk3E < 8) {
                     m_unk3E++;
-                    float over = __fabsf(stick.m_x) - 0.5f;
-                    float slow = 0.5f + over * (0.125f * m_unk3E);
+                    float dist = __fabsf(stick.m_x);
+                    float slow = 0.5f + (dist - 0.5f) * (0.125f * m_unk3E);
                     if (stick.m_x > 0.0f) {
                         stick.m_x = slow;
                     } else {
@@ -1806,6 +1815,7 @@ void aiInput::update() {
             break;
         }
         if (button.m_mask == 0 && stat->chk_transition(0x8000) && m_par.m_rank >= 40) {
+            s8 rank;
             bool jump = false;
             if (stat->m_unkA8 == 0) {
                 jump = true;
@@ -1819,7 +1829,7 @@ void aiInput::update() {
                     float dx = __fabsf(diff.m_x);
                     if (dx < aiParam::get_width(&m_chrIdx) && diff.m_y < -4.0f) {
                         if (diff.m_y > -(aiParam::get_height(&m_target) + 0.4f * aiParam::get_air_high(&m_chrIdx))) {
-                            s8 rank = m_par.m_rank;
+                            rank = m_par.m_rank;
                             if (randf() < 0.0069999998f * (rank - 40)) {
                                 jump = true;
                                 m_unk76 = 1;
@@ -1880,6 +1890,7 @@ void aiInput::update() {
             if (m_unk66 > 0) {
                 m_unk66--;
             } else if (m_unk66 == 0) {
+                float frames;
                 float rate = 0.01f * m_par.m_rank;
                 switch (game->m_game) {
                 case 5:
@@ -1911,7 +1922,7 @@ void aiInput::update() {
                 case 6:
                 case 7:
                     if (m_flags & 0x10) {
-                        float frames = 60.0f * randf();
+                        frames = 60.0f * randf();
                         m_flags &= ~0x10;
                         m_reactWait = 4.0f + (1.0f - rate) * frames;
                     }
@@ -1925,11 +1936,12 @@ void aiInput::update() {
                     break;
                 case 9:
                     if (m_flags & 0x10) {
-                        float frames = 40.0f * randf();
+                        frames = 40.0f * randf();
                         m_flags &= ~0x10;
                         m_unk66 = (1.0f - rate) * frames;
                     } else if (stat->chk_stat_gr_free()) {
-                        float r = randf() * (1.0f - 0.3f * rate);
+                        float r = randf();
+                        r *= 1.0f - 0.3f * rate;
                         if (r < 0.6f) {
                             stick.m_x = 0.0f;
                             stick.m_y = 0.0f;
