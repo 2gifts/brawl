@@ -1,25 +1,3 @@
-// Havok translation unit hkSphereCapsuleAgent.o (main.dol 0x802C3E88-0x802C6490).
-// Not yet decompiled. Functions in address order:
-//   0x802C3E88    92  __dt
-//   0x802C3EE4   204  registerAgent
-//   0x802C3FB0   120  createCapsuleSphereAgent
-//   0x802C4028    92  __dt
-//   0x802C4084   120  createSphereCapsuleAgent
-//   0x802C40FC   104  cleanup
-//   0x802C4164  1640  getClosestPoints
-//   0x802C47CC  1640  staticGetClosestPoints
-//   0x802C4E34  1100  staticGetPenetrations
-//   0x802C5280    20  getPenetrations
-//   0x802C5294  1768  processCollision
-//   0x802C597C    72  getPenetrations
-//   0x802C59C4    72  staticGetPenetrations
-//   0x802C5A0C    72  getClosestPoints
-//   0x802C5A54    72  staticGetClosestPoints
-//   0x802C5A9C   352  staticLinearCast
-//   0x802C5BFC  2100  processCollision
-//   0x802C6430     4  updateShapeCollectionFilter
-//   0x802C6434    92  __dt
-
 #include <havok/hkSphereBoxAgent.h>
 #include <havok/hkVector4Util.h>
 #include <havok/hkVector4PerpendicularVector.h>
@@ -37,10 +15,10 @@
 #include <havok/hkMath.h>
 #include <havok/hkSymmetricAgentProcessCollision.h>
 
-// Stand-ins for the symmetric linear cast (staticLinearCast, not written yet) and the linear cast of other units.
+// The capsule-first dispatch uses the symmetric agent and its flipped collectors.
 void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     hkAgentFuncs capsule;
-    capsule.create = (hkAgentFunc)createCapsuleSphereAgent;
+    capsule.create = (hkAgentFunc)createSphereCapsuleAgent;
     capsule.staticGetPenetrations = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticGetPenetrations;
     capsule.staticGetClosestPoints = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticGetClosestPoints;
     capsule.staticLinearCast = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticLinearCast;
@@ -49,7 +27,7 @@ void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     dispatcher->registerCollisionAgent(&capsule, HK_SHAPE_CAPSULE, HK_SHAPE_SPHERE);
 
     hkAgentFuncs sphere;
-    sphere.create = (hkAgentFunc)createSphereCapsuleAgent;
+    sphere.create = (hkAgentFunc)createCapsuleSphereAgent;
     sphere.staticGetPenetrations = (hkAgentFunc)staticGetPenetrations;
     sphere.staticGetClosestPoints = (hkAgentFunc)staticGetClosestPoints;
     sphere.staticLinearCast = (hkAgentFunc)hkIterativeLinearCastAgent::staticLinearCast;
@@ -58,12 +36,12 @@ void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     dispatcher->registerCollisionAgent(&sphere, HK_SHAPE_SPHERE, HK_SHAPE_CAPSULE);
 }
 
-hkSphereCapsuleAgent* hkSphereCapsuleAgent::createCapsuleSphereAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
-    return new hkSphereCapsuleAgent(contactMgr);
-}
-
 hkSphereCapsuleAgent* hkSphereCapsuleAgent::createSphereCapsuleAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
     return new hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>(contactMgr);
+}
+
+hkSphereCapsuleAgent* hkSphereCapsuleAgent::createCapsuleSphereAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
+    return new hkSphereCapsuleAgent(contactMgr);
 }
 
 void hkSphereCapsuleAgent::cleanup() {
