@@ -624,17 +624,18 @@ void stPlankton::updateWaterMakeWave(float deltaFrame) {
 
 // The height of every point of the water follows its neighbours (like a string); it settles down by itself.
 void stPlankton::updateWaterCtrlWave(float deltaFrame) {
+    float spread = 3.6f;
     stPlanktonWave* wave = m_wave;
     for (u32 i = 0; i < 192; i++) {
         float height;
         if (i == 0) {
-            height = wave->m_height + (m_wave[i + 1].m_prev + (wave->m_prev + wave->m_prev)) / 3.6f;
+            height = wave->m_height + (m_wave[(int)i + 1].m_prev + (wave->m_prev + wave->m_prev)) / spread;
         } else if (i == 191) {
-            height = wave->m_height + (m_wave[i - 1].m_prev + (wave->m_prev + wave->m_prev)) / 3.6f;
+            height = wave->m_height + (m_wave[(int)i - 1].m_prev + (wave->m_prev + wave->m_prev)) / spread;
         } else {
-            height = wave->m_height + (m_wave[i - 1].m_prev + (wave->m_prev + m_wave[i + 1].m_prev)) / 3.6f;
+            height = wave->m_height + (m_wave[(int)i - 1].m_prev + (wave->m_prev + m_wave[(int)i + 1].m_prev)) / spread;
         }
-        height = height - height / 50.0f;
+        height -= height / 50.0f;
         wave->m_height = height - wave->m_prev;
         if (height > 252.0f) {
             wave->m_next = 252.0f;
@@ -647,6 +648,7 @@ void stPlankton::updateWaterCtrlWave(float deltaFrame) {
         m_wave[i].m_prev = m_wave[i].m_next;
     }
 }
+
 
 void stPlankton::notifyEventInfoReady() {
 }
