@@ -229,10 +229,6 @@ void wnSnakeRgb6Sight::processUpdate() {
 }
 #pragma pop
 
-// Places the sight on screen: the aim point (work floats 0x11000001/0x11000002, relative to the camera target) is
-// projected through the scene camera and the screen offset from the viewport centre scaled into the sight's
-// model space.
-// HYPOTHESIS: node 2 is the sight's cursor node; 0.125 and 0.113 the screen-to-model scales.
 // unableOperate sets work flag 0x12000003 and enableOperate clears it.
 void wnSnakeRgb6Sight::enableOperate() {
     m_moduleAccesser->getWorkManageModule().offFlag(0x12000003);
@@ -242,6 +238,10 @@ void wnSnakeRgb6Sight::unableOperate() {
     m_moduleAccesser->getWorkManageModule().onFlag(0x12000003);
 }
 
+// Places the sight on screen: the aim point (work floats 0x11000001/0x11000002, relative to the camera target) is
+// projected through the scene camera and the screen offset from the viewport centre scaled into the sight's
+// model space.
+// HYPOTHESIS: node 2 is the sight's cursor node; 0.125 and 0.113 the screen-to-model scales.
 void wnSnakeRgb6Sight::processFixPosition() {
     Weapon::processFixPosition();
     if (g_cmAIController == NULL) {
