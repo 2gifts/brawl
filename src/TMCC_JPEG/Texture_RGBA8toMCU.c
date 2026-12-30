@@ -32,77 +32,74 @@ int fn_8026DBF8(TMCC_ImageInfo* img, TMCC_UsrParam* usr) {
     return 0;
 }
 
-int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
-    int rowTile;
-    u16* row;
-        u8* pY;
-    u8* pCb;
-    u8* pCr;
-    u16* src;
-    int i, j;
-    int w, h, xEnd, yEnd;
-    int ySkip, cSkip;
-    int tileStride;
-
-    pY = (u8*)mcu->data;
-    pCb = (u8*)mcu->data + 0x100;
-    pCr = (u8*)mcu->data + 0x140;
-    w = 32 / usr->unk2C;
-    h = 8 / usr->unk2C;
-    ySkip = 32 - w;
-    cSkip = (32 - w) >> 2;
-    xEnd = x + w;
-    yEnd = y + h;
-    src = usr->unk64;
-    tileStride = (usr->unk48 >> 2) << 1;
-
-    for (j = y; j < yEnd; j++) {
-        rowTile = (j >> 2) * tileStride;
-        row = src + ((j & 3) << 2);
-        for (i = x; i < xEnd; i += 4) {
-            u16 ar, gb;
-            int r, g, b;
-            ar = row[(i & 3) + ((((i >> 2) << 1) + rowTile) << 4)];
-            gb = row[(i & 3) + (((((i >> 2) << 1) + rowTile) + 1) << 4)];
-            r = ar & 0xFF;
-            g = gb >> 8;
-            b = gb & 0xFF;
-            pY[0] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
-            *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
-            *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;
-
-            ar = row[((i + 1) & 3) + (((((i + 1) >> 2) << 1) + rowTile) << 4)];
-            gb = row[((i + 1) & 3) + ((((((i + 1) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = ar & 0xFF;
-            g = gb >> 8;
-            b = gb & 0xFF;
-            pY[1] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
-
-            ar = row[((i + 2) & 3) + (((((i + 2) >> 2) << 1) + rowTile) << 4)];
-            gb = row[((i + 2) & 3) + ((((((i + 2) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = ar & 0xFF;
-            g = gb >> 8;
-            b = gb & 0xFF;
-            pY[2] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
-
-            ar = row[((i + 3) & 3) + (((((i + 3) >> 2) << 1) + rowTile) << 4)];
-            gb = row[((i + 3) & 3) + ((((((i + 3) >> 2) << 1) + rowTile) + 1) << 4)];
-            r = ar & 0xFF;
-            g = gb >> 8;
-            b = gb & 0xFF;
-            pY[3] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
-            pY += 4;
-        }
-        pY += ySkip;
-        pCb += cSkip;
-        pCr += cSkip;
-    }
-    return 0;
-}
-
 // RGBA8 textures are stored as 4x4 tiles, each an AR block (plane 0) followed by a GB block (plane 1)
 static inline u16 getTexelRGBA8(u16* src, int stride, int i, int j, int plane) {
     return src[((j & 3) << 2) + (i & 3) + ((((i >> 2) << 1) + plane + (j >> 2) * stride) << 4)];
+}
+
+static inline int calcY(int r, int g, int b) {
+    return (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
+}
+
+int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
+    u16* src;
+    u8* pY;
+    u8* pCb;
+    u8* pCr;
+    int i, j;
+    int w, h, xEnd, yEnd;
+    int tileStride;
+    u32 ar;
+    int gb;
+    int r;
+    u8 g, b;
+
+    tileStride = (usr->unk48 >> 2) << 1;
+    pCb = (u8*)mcu->data + 0x100;
+    h = 8 / usr->unk2C;
+    pCr = (u8*)mcu->data + 0x140;
+    w = 32 / usr->unk2C;
+    yEnd = y + h;
+    pY = (u8*)mcu->data;
+    src = usr->unk64;
+    xEnd = x + w;
+
+    for (j = y; j < yEnd; j++) {
+        for (i = x; i < xEnd; i += 4) {
+            ar = getTexelRGBA8(src, tileStride, i, j, 0);
+            gb = getTexelRGBA8(src, tileStride, i, j, 1);
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
+            pY[0] = calcY(r, g, b);
+            *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
+            *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;
+            ar = getTexelRGBA8(src, tileStride, i + 1, j, 0);
+            gb = getTexelRGBA8(src, tileStride, i + 1, j, 1);
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
+            pY[1] = calcY(r, g, b);
+            ar = getTexelRGBA8(src, tileStride, i + 2, j, 0);
+            gb = getTexelRGBA8(src, tileStride, i + 2, j, 1);
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
+            pY[2] = calcY(r, g, b);
+            ar = getTexelRGBA8(src, tileStride, i + 3, j, 0);
+            gb = getTexelRGBA8(src, tileStride, i + 3, j, 1);
+            r = ar & 0xFF;
+            g = gb >> 8;
+            b = gb & 0xFF;
+            pY[3] = calcY(r, g, b);
+
+            pY += 4;
+        }
+        pY += 32 - w;
+        pCb += (32 - w) >> 2;
+        pCr += (32 - w) >> 2;
+    }
+    return 0;
 }
 
 int fn_8026DF60(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
@@ -137,7 +134,7 @@ int fn_8026DF60(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
             r = getTexelRGBA8(src, tileStride, i, j, 0) & 0xFF;
             b = g & 0xFF;
             g >>= 8;
-            pY[0] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
+            pY[0] = calcY(r, g, b);
             *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
             *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;
 
@@ -192,7 +189,7 @@ int fn_8026E104(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
             r = row[(i & 3) + ((((i >> 2) << 1) + rowTile) << 4)] & 0xFF;
             b = g & 0xFF;
             g >>= 8;
-            pY[0] = (r * 0x4D + g * 0x96 + b * 0x1D + 0x80) >> 8;
+            pY[0] = calcY(r, g, b);
             if (yOdd == 0) {
                 *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
                 *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;

@@ -3265,6 +3265,7 @@ void fn_802657A4(s32* arg0, u8* arg1, u16 stride) {
     }
 }
 
+#pragma use_lmw_stmw on
 void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
     s32 tmp[64];
     s32* row;
