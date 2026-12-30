@@ -154,6 +154,11 @@ void ftStatusUniqProcessIce::execStop(soModuleAccesser* moduleAccesser) {
     ftUtil::setXAngle(moduleAccesser, moduleAccesser->getWorkManageModule().getFloat(0x21000004));
 }
 
+static inline Vec2f reflectVec(const Vec2f& v, const Vec2f& n) {
+    float dot = n.m_x * v.m_x + n.m_y * v.m_y;
+    return v - n * 2.0f * dot;
+}
+
 void ftStatusUniqProcessIce::execFixPos(soModuleAccesser* moduleAccesser) {
     u32 touch = moduleAccesser->getGroundModule().getTouchFlag(0);
     if ((u8)touch) {
@@ -175,7 +180,7 @@ void ftStatusUniqProcessIce::execFixPos(soModuleAccesser* moduleAccesser) {
         Vec3f rot(0.0f, 0.0f, angle);
         moduleAccesser->getEffectModule().req(static_cast<EfID>(9), &effectPos, &rot, 1.0f, 0, -1);
         moduleAccesser->getControllerModule().setRumble(8, 0, true, -1);
-        speed = speed - normal * 2.0f * (normal.m_x * speed.m_x + normal.m_y * speed.m_y);
+        speed = reflectVec(speed, normal);
         speed = speed * soValueAccesser::getConstantFloat(moduleAccesser, 0xd0b, 0);
         stop.m_speed = speed;
         if (speed.length() > soValueAccesser::getConstantFloat(moduleAccesser, 0xd0a, 0)) {

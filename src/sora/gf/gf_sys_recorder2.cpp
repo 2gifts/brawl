@@ -252,7 +252,7 @@ void gfSysRecorder2::getRequire(int kind, int* files, int* blocks, bool noExtra)
     }
     int systemPair = (u16)((systemSize + 0x3FFF) >> 14) * 2;
     int adventureBlocks = ((adventureSize + 0x3FFF) >> 14);
-    u16 used = (u16)(((systemSize + 0x3FFF) >> 14) * 2) + (u16)(((adventureSize + 0x3FFF) >> 14) * 2) + 2;
+    u16 used = (u16)(blocksOf(systemSize) * 2) + (u16)(blocksOf(adventureSize) * 2) + 2;
     u32 freeBytes = (0x400 - (u16)(used + 3)) << 14;
     int systemBlocks = ((systemSize + 0x3FFF) >> 14);
     u32 extraBytes = noExtra ? 0 : 0x10;

@@ -397,7 +397,8 @@ int muProcMovie::moveCursorMain(u32 pad) {
         sprintf(name, "pos%02d", getCursorNo(this, row, col));
         getSlotGroup(this)->PushBack(cursor, name);
         int id = getMovieId(this, row, col);
-        m_panel->setMsg(id == Id_Adv ? Msg_AdvHelp : sMovieTexts[id].m_help, 1, m_msg->getBinary());
+        int help = id != Id_Adv ? sMovieTexts[id].m_help : Msg_AdvHelp;
+        m_panel->setMsg(help, 1, m_msg->getBinary());
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     }
     return moved;
