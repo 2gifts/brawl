@@ -26,7 +26,6 @@
 // TODO: clean up - placeholder names of a stOperatorInfo member and of main functions and data.
 extern "C" {
 extern IfAdvRadar* lbl_805A0348;
-void fn_800E5174(IfPlayer* player, int mode);
 }
 
 // The marker of a coroutine that has not started yet.
@@ -396,7 +395,7 @@ void stOperatorInfoAdventure::setPlayerCursorStatus(u8 idx, u8 status) {
         if (g_IfAdvMngr) {
             IfPlayer* player = g_IfAdvMngr->m_players[index];
             if (player->m_headCursorMode) {
-                fn_800E5174(player, 0);
+                player->setHeadCursorMode(0);
             }
         }
         m_98[index] = 0.0f;
@@ -411,7 +410,7 @@ void stOperatorInfoAdventure::setPlayerNameCursorStatus(u8 idx, u8 status) {
         if (g_IfAdvMngr) {
             IfPlayer* player = g_IfAdvMngr->m_players[index];
             if (player->m_headCursorMode) {
-                fn_800E5174(player, 0);
+                player->setHeadCursorMode(0);
             }
         }
         m_98[index] = 0.0f;
@@ -545,12 +544,12 @@ void stOperatorInfoAdventure::updatePlayerCursor(bool active) {
         if (active && (m_playersCursorStatus[player] || m_72[player]) && m_playersNameCursorStatus[player]) {
             if (m_72[player]) {
                 if (g_IfAdvMngr) {
-                    fn_800E5174(g_IfAdvMngr->m_players[player], 1);
+                    g_IfAdvMngr->m_players[player]->setHeadCursorMode(1);
                     Vec3f pos = g_ftManager->getFighterCursorPos(entryId, -1);
                     g_IfAdvMngr->m_players[player]->setHeadCursorPos((const nw4r::math::VEC3*)&pos);
                 }
                 if (g_IfMngr) {
-                    fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]], 1);
+                    g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorMode(1);
                     Vec3f pos = g_ftManager->getFighterCursorPos(entryId, -1);
                     g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorPos((const nw4r::math::VEC3*)&pos);
                 }
@@ -558,19 +557,20 @@ void stOperatorInfoAdventure::updatePlayerCursor(bool active) {
                 if (g_IfAdvMngr) {
                     if (m_playerDamage[i] >= 50) {
                         // MATCH-ONLY: delay the HUD pointer load until after the cursor mode comparison.
-                        fn_800E5174(static_cast<IfPlayer* volatile*>(g_IfAdvMngr->m_players)[player],
-                                    m_98[player] < 120.0f ? 1 : 2);
+                        static_cast<IfPlayer* volatile*>(g_IfAdvMngr->m_players)[player]->setHeadCursorMode(
+                            m_98[player] < 120.0f ? 1 : 2);
                     } else {
-                        fn_800E5174(g_IfAdvMngr->m_players[player], 1);
+                        g_IfAdvMngr->m_players[player]->setHeadCursorMode(1);
                     }
                     Vec3f pos = g_ftManager->getFighterCursorPos(entryId, -1);
                     g_IfAdvMngr->m_players[player]->setHeadCursorPos((const nw4r::math::VEC3*)&pos);
                 }
                 if (g_IfMngr) {
                     if (m_playerDamage[i] >= 50) {
-                        fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]], m_98[player] < 120.0f ? 1 : 2);
+                        g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorMode(
+                            m_98[player] < 120.0f ? 1 : 2);
                     } else {
-                        fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]], 1);
+                        g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorMode(1);
                     }
                     Vec3f pos = g_ftManager->getFighterCursorPos(entryId, -1);
                     g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorPos((const nw4r::math::VEC3*)&pos);
@@ -583,10 +583,10 @@ void stOperatorInfoAdventure::updatePlayerCursor(bool active) {
             }
         } else {
             if (g_IfAdvMngr) {
-                fn_800E5174(g_IfAdvMngr->m_players[player], 0);
+                g_IfAdvMngr->m_players[player]->setHeadCursorMode(0);
             }
             if (g_IfMngr) {
-                fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]], 0);
+                g_IfMngr->m_ifPlayers[g_IfMngr->unk68[player]]->setHeadCursorMode(0);
             }
             m_98[player] = 0.0f;
         }

@@ -7,7 +7,6 @@
 
 extern "C" {
 int fn_80110310(int* trigger, int* padNo);
-void fn_800E5174(IfPlayer* player, int mode);
 extern u8 lbl_27_bss_59D8;
 }
 
@@ -130,7 +129,7 @@ void stOperatorInfo::unlockPlayer() {
 void stOperatorInfo::setPlayerCursorClear(u8 index) {
     IfPlayer* player = g_IfMngr->m_ifPlayers[static_cast<u8>(g_IfMngr->unk68[index])];
     if (player->m_headCursorMode) {
-        fn_800E5174(player, 0);
+        player->setHeadCursorMode(0);
     }
     m_playersCursorStatus[index] = 0;
     m_playersNameCursorStatus[index] = 0;
@@ -142,7 +141,7 @@ void stOperatorInfo::setPlayerCursorStatus(u8 idx, u8 status) {
     if (status == 0 && status != m_playersCursorStatus[index] && m_playersNameCursorStatus[index] == 0) {
         IfPlayer* player = g_IfMngr->m_ifPlayers[static_cast<u8>(g_IfMngr->unk68[index])];
         if (player->m_headCursorMode) {
-            fn_800E5174(player, 0);
+            player->setHeadCursorMode(0);
         }
         m_98[index] = 0.0f;
     }
@@ -155,7 +154,7 @@ void stOperatorInfo::setPlayerNameCursorStatus(u8 idx, u8 status) {
     if (status == 0 && status != m_playersNameCursorStatus[index] && m_playersCursorStatus[index] == 0) {
         IfPlayer* player = g_IfMngr->m_ifPlayers[static_cast<u8>(g_IfMngr->unk68[index])];
         if (player->m_headCursorMode) {
-            fn_800E5174(player, 0);
+            player->setHeadCursorMode(0);
         }
         m_98[index] = 0.0f;
     }
@@ -283,7 +282,7 @@ void stOperatorInfo::updatePlayerCursor(bool active) {
             if (active && (alternate || condition)) {
                 if (condition) {
                     if (getIfPlayer(player)->m_headCursorMode != 1)
-                        fn_800E5174(getIfPlayer(player), 1);
+                        getIfPlayer(player)->setHeadCursorMode(1);
                     setHeadCursorPos(player, entry);
                     s32* timer = &m_7c[player];
                     if (*timer > 0)
@@ -292,18 +291,18 @@ void stOperatorInfo::updatePlayerCursor(bool active) {
                     if (forceMode && m_playerDamage[i] >= 0x32) {
                         int mode = m_98[player] < 120.0f ? 1 : 2;
                         if (mode != getIfPlayer(player)->m_headCursorMode)
-                            fn_800E5174(getIfPlayer(player), mode);
+                            getIfPlayer(player)->setHeadCursorMode(mode);
                         m_98[player] += 1.0f;
                         if (240.0f <= m_98[player])
                             m_98[player] -= 240.0f;
                     } else if (getIfPlayer(player)->m_headCursorMode != 1) {
-                        fn_800E5174(getIfPlayer(player), 1);
+                        getIfPlayer(player)->setHeadCursorMode(1);
                     }
                     setHeadCursorPos(player, entry);
                 }
             } else {
                 if (getIfPlayer(player)->m_headCursorMode != 0)
-                    fn_800E5174(getIfPlayer(player), 0);
+                    getIfPlayer(player)->setHeadCursorMode(0);
                 m_98[player] = 0.0f;
             }
             if (active && m_118 && m_playersLoupeStatus[player]) {

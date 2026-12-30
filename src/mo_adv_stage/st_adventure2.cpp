@@ -489,8 +489,6 @@ static inline bool isCommonEnemyPac(EnemyKind enemyKind) {
     return false;
 }
 
-// HYPOTHESIS: IfPlayer::setHeadCursorMode (map name), an unnamed extern "C" stand-in in main.dol.
-extern "C" void fn_800E5174(IfPlayer* player, int mode);
 
 // HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
 static inline u32 resMagic(const char* name) { return *((const u32*)(name)); }
@@ -3799,14 +3797,14 @@ void stAdventure2::setStageOutEffectInit(int flag) {
     if (g_IfAdvMngr != NULL) {
         for (int i = 0; i < 4; i++) {
             if (g_IfAdvMngr->m_players[i] != NULL) {
-                fn_800E5174(g_IfAdvMngr->m_players[i], 0);
+                g_IfAdvMngr->m_players[i]->setHeadCursorMode(0);
             }
         }
     }
     if (g_IfMngr != NULL) {
         for (int i = 0; i < 4; i++) {
             if (g_IfMngr->m_ifPlayers[i] != NULL) {
-                fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[i]], 0);
+                g_IfMngr->m_ifPlayers[g_IfMngr->unk68[i]]->setHeadCursorMode(0);
             }
         }
     }
