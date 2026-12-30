@@ -494,9 +494,12 @@ void muVCTrialTask::main() {
             u8 selected = m_notice->m_selected;
             m_notice.reset(NULL);
             g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
-            m_notices[0] = m_notices[1];
-            m_notices[1] = m_notices[2];
-            m_notices[2] = m_notices[3];
+            int i = 0;
+            int num = NumNotices - 1;
+            while (num-- > 0) {
+                m_notices[i] = m_notices[i + 1];
+                i++;
+            }
             if (m_notices[0] >= 0) {
                 openNotice(m_notices[0]);
                 goto noticeOpen;

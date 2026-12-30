@@ -72,16 +72,14 @@ extern const NETAESOps lbl_805A49C8; // cipher block chaining
 // Multiplies the four bytes of a word by 2 in GF(2^8)
 #define XTIME4(w) ((((w) & 0x7F7F7F7F) << 1) ^ ((((w) & 0x80808080) >> 7) * 0x1B))
 
-static inline u32 invMixColumn(u32 w) {
+static inline u32 invMixColumn(const u32* column) {
+    u32 w = *column;
     u32 w2 = XTIME4(w);
     u32 w4 = XTIME4(w2);
     u32 w9 = w ^ XTIME4(w4);
-    w4 ^= ROTL(w9, 8);
-    w9 ^= w4;
-    w2 ^= ROTL(w9, 8);
-    w9 ^= w2;
-    w ^= ROTL(w9, 8);
-    w9 ^= w;
+    w9 ^= w4 ^= ROTL(w9, 8);
+    w9 ^= w2 ^= ROTL(w9, 8);
+    w9 ^= w ^= ROTL(w9, 8);
     return w9;
 }
 
@@ -132,7 +130,7 @@ void fn_8038F7C8(NETAESContext* ctx, u32* out, const u32* in) {
         u32 i, j;
         for (i = 1; i < ctx->rounds; i++) {
             for (j = 0; j < 4; j++) {
-                ctx->roundKeys[i * 4 + j] = invMixColumn(ctx->roundKeys[i * 4 + j]);
+                ctx->roundKeys[i * 4 + j] = invMixColumn(&ctx->roundKeys[i * 4 + j]);
             }
         }
         ctx->decryptKeysPending = 0;
