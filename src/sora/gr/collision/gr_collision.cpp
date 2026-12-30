@@ -153,7 +153,7 @@ void grCollision::setDisableForce() {
                 // the status removed itself from the list, so continue at the same position
                 it = list.GetBeginIter();
                 int target = index - 1;
-                if (target < currentSize) {
+                if (currentSize > target) {
                     index = 0;
                     for (int k = 0; k < target; k++) {
                         ++it;

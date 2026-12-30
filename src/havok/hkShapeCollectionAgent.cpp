@@ -154,7 +154,8 @@ void hkShapeCollectionAgent::staticGetClosestPoints(const hkCdBody& bodyA, const
     // TODO: clean up (key declared first for the register order; typeB colouring left)
     u32 key;
     HK_TIMER_BEGIN_DECL("ShapeCollection");
-    const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
+    // MATCH-ONLY: binding the pointer by reference brings the register use closer; the function is not exact yet.
+    const hkShapeCollection* const& collection = (const hkShapeCollection*)bodyA.m_shape;
     hkCdBody childBody(&bodyA);
     hkShapeContainer::ShapeBuffer shapeBuffer;
     int typeB = bodyB.m_shape->getType();

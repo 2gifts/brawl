@@ -1997,6 +1997,7 @@ void muSelCharTask::selectingMain() {
 // The lists that the hand of an area works on.
 void muSelCharTask::handModeProc(int areaIdx) {
     int controllerNo;
+    muSelCharPlayerArea* area;
     muSelCharPlayerArea* handArea = m_selCharPlayerAreas[areaIdx];
     controllerNo = handArea->m_controllerNo;
     muSelCharHand* hand = handArea->m_selCharHand;
@@ -2021,7 +2022,7 @@ void muSelCharTask::handModeProc(int areaIdx) {
             }
             break;
         case 7: {
-            muSelCharPlayerArea* area = m_selCharPlayerAreas[arg];
+            area = m_selCharPlayerAreas[arg];
             int name = area->m_nameId;
             int result = area->nameListMain(&pad, controller);
             if (result == 1) {
@@ -2059,7 +2060,7 @@ void muSelCharTask::handModeProc(int areaIdx) {
             break;
         }
         case 8: {
-            muSelCharPlayerArea* area = m_selCharPlayerAreas[arg];
+            area = m_selCharPlayerAreas[arg];
             int name = area->m_nameId;
             if (area->nameEntryMain(controllerNo, &pad, controller)) {
                 g_sndSystem->playSE((SndID)6, -1, 0, 0, -1);
