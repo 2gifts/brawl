@@ -5372,11 +5372,18 @@ RVL_SDK/nwc24/NWC24System.c:
 	.sbss       start:0x805A11D0 end:0x805A11E0
 
 RVL_SDK/so/so.c:
-	.text       start:0x803A5E40 end:0x803A88D4
-	.data       start:0x804924D8 end:0x804926C8
-	.bss        start:0x80537680 end:0x805376C0
-	.sdata      start:0x8059FE10 end:0x8059FE20
-	.sbss       start:0x805A11E0 end:0x805A11F8
+	.text       start:0x803A5E40 end:0x803A6E94
+	.data       start:0x80492490 end:0x80492670
+	.bss        start:0x80537680 end:0x80537698
+	.sdata      start:0x8059FE10 end:0x8059FE18
+	.sbss       start:0x805A11E0 end:0x805A11F0
+
+RVL_SDK/so/socket.c:
+	.text       start:0x803A6E94 end:0x803A88D4
+	.data       start:0x80492670 end:0x804926C8
+	.bss        start:0x80537698 end:0x805376C0
+	.sdata      start:0x8059FE18 end:0x8059FE20
+	.sbss       start:0x805A11F0 end:0x805A11F8
 
 RVL_SDK/ssl/ssl.c:
 	.text       start:0x803A88D4 end:0x803A962C
