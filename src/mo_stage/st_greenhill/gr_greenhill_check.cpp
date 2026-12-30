@@ -449,8 +449,8 @@ void grGreenhillCheck::setAttack() {
     offset.m_y = 5.0f;
     offset.m_z = -offset.m_z;
 
-    setAttackGimmickDetails(&attack, 5.0f, 1.0f, 1.0f, 1.0f,
-        10, &offset, 361, 70, 0, 70, nodeIndex,
+    setAttackGimmickDetails(&attack, 10, &offset, 5.0f, 361,
+        70, 0, 70, 1.0f, 1.0f, 1.0f, nodeIndex,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
         soCollisionAttackData::Sound_Attribute_Punch,

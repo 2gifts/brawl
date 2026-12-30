@@ -622,7 +622,7 @@ void grGWChefEtc::setAttackChef(u32 index) {
     offset.m_z = 0.0f;
     // MATCH-ONLY: a [pos][2] subscript folds the +2 into the load displacement; a flat index keeps it in the index
     u32 nodeIndex = m_posChef * 3 + 2;
-    setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f, 0, &offset, 90, 70, 100, 70, getNodeChef(nodeIndex),
+    setAttackGimmickDetails(&attack, 0, &offset, 10.0f, 90, 70, 100, 70, 1.0f, 1.0f, 1.0f, getNodeChef(nodeIndex),
                             0x3FF, 7, false, 15, soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
                             soCollisionAttackData::Sound_Attribute_None, false, false, false, true, false, false, 0, 60, false,
                             false, false, soCollisionAttackData::Lr_Check_Pos, false, false, false, false, false,
@@ -637,7 +637,7 @@ void grGWChefEtc::setAttackMeal(u32 index) {
     offset.m_x = 0.0f;
     offset.m_y = 0.0f;
     offset.m_z = 0.0f;
-    setAttackGimmickDetails(&attack, 4.0f, 1.0f, 1.0f, 1.0f, 8, &offset, 70, 70, 0, 50, m_nodeMeal[index * 5 + m_meal[index].m_stage],
+    setAttackGimmickDetails(&attack, 8, &offset, 4.0f, 70, 70, 0, 50, 1.0f, 1.0f, 1.0f, m_nodeMeal[index * 5 + m_meal[index].m_stage],
                             0x3FF, 7, false, 15, soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
                             soCollisionAttackData::Sound_Attribute_Kick, false, false, false, true, false, false, 0, 60, false,
                             false, false, soCollisionAttackData::Lr_Check_Pos, false, false, false, false, false,

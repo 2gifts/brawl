@@ -624,8 +624,8 @@ void stTengan::createObj()
         boomerangOffset.m_x += 15.0f;
         ground->setAttackPreset(grMadein::Attack_Overwrite);
         attack = ground->getOverwriteAttackData();
-        ground->setAttackGimmickDetails(attack, 10.0f, 1.0f, 1.0f, 1.0f,
-            15, &boomerangOffset, 361, 80, 0, 70, 0,
+        ground->setAttackGimmickDetails(attack, 15, &boomerangOffset, 10.0f, 361,
+            80, 0, 70, 1.0f, 1.0f, 1.0f, 0,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Cutup,

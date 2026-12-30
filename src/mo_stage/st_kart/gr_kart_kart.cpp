@@ -1095,8 +1095,8 @@ void grKartAttack::setAttackUpper() {
         enableHit(0, 0);
         soCollisionAttackData attack(1.0f);
         Vec3f offset(0.0f, 0.0f, 0.0f);
-        setAttackGimmickDetails(&attack, 6.5f, 1.0f, 1.0f, 1.0f,
-            15, &offset, 90, 55, 0, 80, 0,
+        setAttackGimmickDetails(&attack, 15, &offset, 6.5f, 90,
+            55, 0, 80, 1.0f, 1.0f, 1.0f, 0,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Punch,
@@ -1114,8 +1114,8 @@ void grKartAttack::setAttackSide() {
         enableHit(0, 0);
         soCollisionAttackData attack(1.0f);
         Vec3f offset(0.0f, 0.0f, 0.0f);
-        setAttackGimmickDetails(&attack, 6.5f, 1.0f, 1.0f, 1.0f,
-            10, &offset, 75, 70, 0, 70, 0,
+        setAttackGimmickDetails(&attack, 10, &offset, 6.5f, 75,
+            70, 0, 70, 1.0f, 1.0f, 1.0f, 0,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Punch,

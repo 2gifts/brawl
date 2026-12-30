@@ -1,7 +1,11 @@
+#define NW4R_VEC3_ASSIGN // see math_types.h
 #define GR_MADEIN_NAMED_FLAGS
+#define GR_G3D_DYNAMIC_CAST
+#define GR_GROUND_GET_MODEL // Ground::getModel is called from here
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL
 #define YK_DATA_INLINE_CTOR
+#define YK_DAMAGE_NULL_TRANSACTOR_MODULE // the damage modules share the null transactor of g_soDamageModuleNull
 #define SO_COLLISION_GROUP_ALIGNED
 #define MT_VEC3F_SUB_ASCENDING // onInflictEach's subtract takes f0-f3 in load order
 
@@ -19,161 +23,6 @@
 
 // normalize/[Matrix]/(mt_matrix.o) (the map name); other files call it by this stand-in name.
 extern "C" void fn_8003E5B4(Matrix* mtx);
-
-void grMadein::setTgtNode(const char* unk1) { }
-
-char* grMadein::getTgtNode() {
-    return NULL;
-}
-
-float grMadein::getEntityFrame() {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim == NULL) {
-        return 0.0f;
-    } else {
-        return anim->getFrame();
-    }
-}
-
-grMadein::StageHitData::StageHitData() { }
-
-void grMadein::switchToMatrix() {
-    m_calcWorldCallBack.m_nodeCallbackDatas->m_flags &= ~7;
-    m_calcWorldCallBack.m_nodeCallbackDatas->m_flags |= 8;
-}
-
-void grMadein::pauseEntity(bool isPause) {
-    if (isPause == true) {
-        m_motionRatio = 0.0f;
-    } else {
-        m_motionRatio = 1.0f;
-    }
-}
-
-void grMadein::setMatrix(Matrix* matrix, bool followAttack) {
-    m_calcWorldCallBack.m_nodeCallbackDatas->m_matrix = *matrix;
-    if (!followAttack) {
-        fn_8003E5B4(&m_calcWorldCallBack.m_nodeCallbackDatas->m_matrix);
-    }
-    setPos(matrix);
-}
-
-// HYPOTHESIS: the original resets attack data with this sequence (default values, then a zero fill and the defaults again).
-static inline void grMadeinResetAttack(soCollisionAttackData* data) {
-    memset(data, 0, sizeof(soCollisionAttackData));
-    data->m_slipChance = 1.0f;
-    data->m_hitStopFrame = 1.0f;
-    data->m_hitStopDelay = 1.0f;
-    data->m_region = soCollisionAttackData::Region_None;
-    data->m_size = 0.0f;
-    data->m_isCatch = 0;
-    data->m_isDirect = 1;
-}
-
-// HYPOTHESIS: the hit object with an attack module and a damage module but no hit module is the original's ykNormal.
-struct soCollisionHitModuleBuildConfigNull { }; // HYPOTHESIS: source spelling of the null configuration.
-
-template <class TAttackConfig>
-class ykNormal<TAttackConfig, soCollisionHitModuleBuildConfigNull> : public Yakumono {
-    struct DamageBuilder {
-        u32 unk0; // HYPOTHESIS: unused word before the damage module
-        ykDamageModuleImpl m_damageModule;
-
-        DamageBuilder(soModuleAccesser* moduleAccesser, void* unk, soEventObserverRegistrationDesc* registrationDesc)
-            : m_damageModule(moduleAccesser, getNullDamages(), unk, getNullTransactor(), registrationDesc) { }
-
-        static soArrayNull<soDamage>* getNullDamages() {
-            static soArrayNull<soDamage> sNull;
-            return &sNull;
-        }
-        static soDamageTransactor* getNullTransactor() {
-            static soDamageTransactorNull sNull;
-            return &sNull;
-        }
-    };
-
-    TAttackConfig m_attackConfig;
-    u32 unk51C; // HYPOTHESIS: unused word before the damage builder
-    DamageBuilder m_damageBuilder;
-
-public:
-    ykNormal(ykInitInfo* info)
-        : Yakumono(info, "ykNormal", &m_attackConfig.m_attackModule, g_soCollisionHitModuleNull, &m_damageBuilder.m_damageModule,
-                   g_soAreaModuleNull, g_soSoundModuleNull),
-          m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
-                         ykGetObserverRegistrationDesc()),
-          m_damageBuilder(&moduleAccesser, g_ykDamageEffectorImpl, ykGetObserverRegistrationDesc()) {
-        postInitialize();
-        activate(info->m_pos, -1.0f, 0.0f);
-    }
-    virtual ~ykNormal() { }
-};
-
-
-// HYPOTHESIS: the hit object is a ykNormal with an attack module and/or a hit module, by what the gimmick has.
-#define GR_MADEIN_NEW_YAKUMONO(CATEGORY, YAKUMONO)                                                                              {                                                                                                                               typedef soCollisionAttackModuleBuildConfig<CATEGORY, 1, 0, soCollisionAttackModuleImpl, 1, false, true> AttackConfig;         typedef soCollisionHitModuleBuildConfig<CATEGORY, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> HitConfig;                   if (m_hasAttack == true && m_hasHitPoint == true) {                                                                             YAKUMONO = new (m_heapType) ykNormal<AttackConfig, HitConfig>(&info);                                                   } else if (m_hasAttack == true) {                                                                                               YAKUMONO = new (m_heapType) ykNormal<AttackConfig, soCollisionHitModuleBuildConfigNull>(&info);                         } else {                                                                                                                        YAKUMONO = new (m_heapType) ykNormal<soCollisionAttackModuleBuildConfigNull, HitConfig>(&info);                         }                                                                                                                       }
-
-// sora_melee's out-of-line scene model getter and ScnMdl cast (names unknown).
-extern "C" nw4r::g3d::ScnMdl* fn_27_2655FC(grGimmick* gimmick, int index);
-extern "C" nw4r::g3d::ScnMdl* fn_27_26560C(nw4r::g3d::ScnMdl* model);
-
-void grMadein::setupYakumonoClass() {
-    if (m_hasHitPoint == true || m_hasAttack == true) {
-        ykData data;
-        m_stageHitData = new (m_heapType) StageHitData;
-        if (m_hitPointInfo != NULL) {
-            m_stageHitData->m_startOffsetPos = m_hitPointInfo->m_startOffsetPos;
-            m_stageHitData->m_endOffsetPos = m_hitPointInfo->m_endOffsetPos;
-            m_stageHitData->m_size = m_hitPointInfo->m_size;
-        } else {
-            m_stageHitData->m_startOffsetPos.m_x = 0.0f;
-            m_stageHitData->m_startOffsetPos.m_y = 0.0f;
-            m_stageHitData->m_startOffsetPos.m_z = 0.0f;
-            m_stageHitData->m_endOffsetPos.m_x = 0.0f;
-            m_stageHitData->m_endOffsetPos.m_y = 0.0f;
-            m_stageHitData->m_endOffsetPos.m_z = 0.0f;
-            m_stageHitData->m_size = 0.0f;
-        }
-        m_stageHitData->m_300_7 = m_300_7;
-        m_stageHitData->m_20 = 1;
-        if (m_hitPointInfo != NULL) {
-            m_stageHitData->m_nodeIndex = m_hitPointInfo->m_nodeIndex;
-        } else {
-            m_stageHitData->m_nodeIndex = 0;
-        }
-        m_stageHitData->m_hitDataArray = m_stageHitData;
-        m_stageHitData->m_hitDataCount = 1;
-        m_stageHitData->m_dataGroup.m_hitDataSimpleSet = reinterpret_cast<soSet<soCollisionHitData::Simple>*>(&m_stageHitData->m_hitDataArray);
-        m_stageHitData->m_dataGroup.m_hitGroupIndex = 0;
-        data.m_dataGroupNum = 1;
-        data.m_dataGroups = &m_stageHitData->m_dataGroup;
-
-        ykInitInfo info = { 0, 0, 0x10, 0, 0 };
-        info.m_ground = this;
-        info.m_node = fn_27_26560C(fn_27_2655FC(this, 0));
-        Vec3f pos = getPos();
-        info.m_pos = &pos;
-        info.m_work = &data;
-
-        Yakumono* yakumono;
-        if (m_hitEnemy == true) {
-            GR_MADEIN_NEW_YAKUMONO(soCollision::Category_Enemy, yakumono)
-        } else if (m_hitWall == true) {
-            GR_MADEIN_NEW_YAKUMONO(soCollision::Category_Wall, yakumono)
-        } else {
-            GR_MADEIN_NEW_YAKUMONO(soCollision::Category_Gimmick, yakumono)
-        }
-        if (m_attackInfo != NULL) {
-            if ((u32)m_attackInfo->m_preset == Attack_Left) {
-                yakumono->setLr(-1.0f);
-            }
-            if ((u32)m_attackInfo->m_preset == Attack_Right) {
-                yakumono->setLr(1.0f);
-            }
-        }
-        setYakumono(yakumono);
-    }
-}
 
 grMadein* grMadein::create(int mdlIndex, const char* tgtNodeName, const char* taskName, HeapType heapType) {
     grMadein* ground = new (heapType) grMadein(taskName);
@@ -229,6 +78,18 @@ grMadein::~grMadein() {
     }
 }
 
+// HYPOTHESIS: the original resets attack data with this sequence (default values, then a zero fill and the defaults again).
+static inline void grMadeinResetAttack(soCollisionAttackData* data) {
+    memset(data, 0, sizeof(soCollisionAttackData));
+    data->m_slipChance = 1.0f;
+    data->m_hitStopFrame = 1.0f;
+    data->m_hitStopDelay = 1.0f;
+    data->m_region = soCollisionAttackData::Region_None;
+    data->m_size = 0.0f;
+    data->m_isCatch = 0;
+    data->m_isDirect = 1;
+}
+
 soCollisionAttackData* grMadein::getOverwriteAttackData() {
     if (m_overwriteAttackData == NULL) {
         m_overwriteAttackData = new (m_heapType) soCollisionAttackData();
@@ -257,6 +118,98 @@ void grMadein::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerTy
     }
 }
 
+// HYPOTHESIS: the hit object with an attack module and a damage module but no hit module is the original's ykNormal.
+struct soCollisionHitModuleBuildConfigNull { }; // HYPOTHESIS: source spelling of the null configuration.
+
+template <class TAttackConfig>
+class ykNormal<TAttackConfig, soCollisionHitModuleBuildConfigNull> : public Yakumono {
+    struct DamageBuilder {
+        u32 unk0; // HYPOTHESIS: unused word before the damage module
+        ykDamageModuleImpl m_damageModule;
+
+        DamageBuilder(soModuleAccesser* moduleAccesser, void* unk, soEventObserverRegistrationDesc* registrationDesc)
+            : m_damageModule(moduleAccesser, soSingletonHolder<soArrayNull<soDamage> >::getInstance(), unk,
+                             soSingletonHolder<soDamageTransactorNull>::getInstance(), registrationDesc) { }
+    };
+
+    TAttackConfig m_attackConfig;
+    u32 unk51C; // HYPOTHESIS: unused word before the damage builder
+    DamageBuilder m_damageBuilder;
+
+public:
+    ykNormal(ykInitInfo* info)
+        : Yakumono(info, "ykNormal", &m_attackConfig.m_attackModule, g_soCollisionHitModuleNull, &m_damageBuilder.m_damageModule,
+                   g_soAreaModuleNull, g_soSoundModuleNull),
+          m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
+                         ykGetObserverRegistrationDesc()),
+          m_damageBuilder(&moduleAccesser, g_ykDamageEffectorImpl, ykGetObserverRegistrationDesc()) {
+        postInitialize();
+        activate(info->m_pos, -1.0f, 0.0f);
+    }
+    virtual ~ykNormal() { }
+};
+
+// HYPOTHESIS: the hit object is a ykNormal with an attack module and/or a hit module, by what the gimmick has.
+#define GR_MADEIN_NEW_YAKUMONO(CATEGORY, YAKUMONO)                                                                              {                                                                                                                               typedef soCollisionAttackModuleBuildConfig<CATEGORY, 1, 0, soCollisionAttackModuleImpl, 1, false, true> AttackConfig;         typedef soCollisionHitModuleBuildConfig<CATEGORY, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> HitConfig;                   if (m_hasAttack == true && m_hasHitPoint == true) {                                                                             YAKUMONO = new (m_heapType) ykNormal<AttackConfig, HitConfig>(&info);                                                   } else if (m_hasAttack == true) {                                                                                               YAKUMONO = new (m_heapType) ykNormal<AttackConfig, soCollisionHitModuleBuildConfigNull>(&info);                         } else {                                                                                                                        YAKUMONO = new (m_heapType) ykNormal<soCollisionAttackModuleBuildConfigNull, HitConfig>(&info);                         }                                                                                                                       }
+
+void grMadein::setupYakumonoClass() {
+    if (m_hasHitPoint == true || m_hasAttack == true) {
+        ykData data;
+        m_stageHitData = new (m_heapType) StageHitData;
+        if (m_hitPointInfo != NULL) {
+            m_stageHitData->m_startOffsetPos = m_hitPointInfo->m_startOffsetPos;
+            m_stageHitData->m_endOffsetPos = m_hitPointInfo->m_endOffsetPos;
+            m_stageHitData->m_size = m_hitPointInfo->m_size;
+        } else {
+            m_stageHitData->m_startOffsetPos.x = 0.0f;
+            m_stageHitData->m_startOffsetPos.y = 0.0f;
+            m_stageHitData->m_startOffsetPos.z = 0.0f;
+            m_stageHitData->m_endOffsetPos.x = 0.0f;
+            m_stageHitData->m_endOffsetPos.y = 0.0f;
+            m_stageHitData->m_endOffsetPos.z = 0.0f;
+            m_stageHitData->m_size = 0.0f;
+        }
+        m_stageHitData->m_300_7 = m_300_7;
+        m_stageHitData->m_20 = 1;
+        if (m_hitPointInfo != NULL) {
+            m_stageHitData->m_nodeIndex = m_hitPointInfo->m_nodeIndex;
+        } else {
+            m_stageHitData->m_nodeIndex = 0;
+        }
+        m_stageHitData->m_hitDataArray = m_stageHitData;
+        m_stageHitData->m_hitDataCount = 1;
+        m_stageHitData->m_dataGroup.m_hitDataSimpleSet = reinterpret_cast<soSet<soCollisionHitData::Simple>*>(&m_stageHitData->m_hitDataArray);
+        m_stageHitData->m_dataGroup.m_hitGroupIndex = 0;
+        data.m_dataGroupNum = 1;
+        data.m_dataGroups = &m_stageHitData->m_dataGroup;
+
+        ykInitInfo info = { 0, 0, 0x10, 0, 0 };
+        info.m_ground = this;
+        info.m_node = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnMdl*>(getModel(0));
+        Vec3f pos = getPos();
+        info.m_pos = &pos;
+        info.m_work = &data;
+
+        Yakumono* yakumono;
+        if (m_hitEnemy == true) {
+            GR_MADEIN_NEW_YAKUMONO(soCollision::Category_Enemy, yakumono)
+        } else if (m_hitWall == true) {
+            GR_MADEIN_NEW_YAKUMONO(soCollision::Category_Wall, yakumono)
+        } else {
+            GR_MADEIN_NEW_YAKUMONO(soCollision::Category_Gimmick, yakumono)
+        }
+        if (m_attackInfo != NULL) {
+            if ((u32)m_attackInfo->m_preset == Attack_Left) {
+                yakumono->setLr(-1.0f);
+            }
+            if ((u32)m_attackInfo->m_preset == Attack_Right) {
+                yakumono->setLr(1.0f);
+            }
+        }
+        setYakumono(yakumono);
+    }
+}
+
 void grMadein::setHitPoint(float size, Vec3f* startOffsetPos, Vec3f* endOffsetPos, bool unk, int nodeIndex) {
     if (m_hitPointInfo == NULL) {
         m_hitPointInfo = new (m_heapType) HitPointInfo;
@@ -264,8 +217,8 @@ void grMadein::setHitPoint(float size, Vec3f* startOffsetPos, Vec3f* endOffsetPo
     m_300_7 = unk;
     m_hasHitPoint = true;
     m_hitPointInfo->m_size = size;
-    m_hitPointInfo->m_startOffsetPos = *startOffsetPos;
-    m_hitPointInfo->m_endOffsetPos = *endOffsetPos;
+    m_hitPointInfo->m_startOffsetPos = *reinterpret_cast<nw4r::math::VEC3*>(startOffsetPos);
+    m_hitPointInfo->m_endOffsetPos = *reinterpret_cast<nw4r::math::VEC3*>(endOffsetPos);
     m_hitPointInfo->m_nodeIndex = nodeIndex;
 }
 
@@ -282,6 +235,64 @@ void grMadein::setAttack(float size, Vec3f* offsetPos) {
     m_hasAttack = true;
     m_attackInfo->m_offsetPos = *offsetPos;
     m_attackInfo->m_size = size;
+}
+
+inline void grMadein::setAttackDetails(soCollisionAttackData* attackData) {
+    typedef soCollisionAttackData Data;
+    AttackInfo* info = m_attackInfo;
+    int power = m_attackPower;
+    setAttackGimmickDetails(attackData, power, &info->m_offsetPos, info->m_size,
+                            361, 100, 0, 70, 1.0f, 1.0f, 1.0f, 0,
+                            soCollision::CATEGORY_MASK_ALL, soCollision::SITUATION_MASK_ALL, false,
+                            soCollision::PART_MASK_ALL, Data::Attribute_Normal, Data::Sound_Level_Small,
+                            Data::Sound_Attribute_None, false, false, false, true, false, false, 0, 60, false, false,
+                            false, Data::Lr_Check_Pos, false, false, false, false, false, Data::Region_None, true);
+}
+
+void grMadein::createAttackPointNormal(soCollisionAttackData* attackData) {
+    setAttackDetails(attackData);
+    attackData->m_reactionEffect = 50;
+    attackData->m_reactionFix = 0;
+    attackData->m_reactionAdd = 70;
+}
+
+void grMadein::createAttackPoint() {
+    soCollisionAttackData attackData;
+    if (m_hasAttack) {
+        grMadeinResetAttack(&attackData);
+        switch (m_attackInfo->m_preset) {
+        case Attack_Default:
+        default:
+            createAttackPointNormal(&attackData);
+            break;
+        case Attack_Up:
+            setAttackDetails(&attackData);
+            attackData.m_vector = 90;
+            attackData.m_reactionEffect = 50;
+            attackData.m_reactionFix = 0;
+            attackData.m_reactionAdd = 80;
+            attackData.m_lrCheck = soCollisionAttackData::Lr_Check_Lr;
+            break;
+        case Attack_Left:
+            setAttackDetails(&attackData);
+            attackData.m_reactionEffect = 80;
+            attackData.m_reactionFix = 100;
+            attackData.m_reactionAdd = 50;
+            attackData.m_lrCheck = soCollisionAttackData::Lr_Check_F;
+            break;
+        case Attack_Right:
+            setAttackDetails(&attackData);
+            attackData.m_reactionEffect = 80;
+            attackData.m_reactionFix = 100;
+            attackData.m_reactionAdd = 50;
+            attackData.m_lrCheck = soCollisionAttackData::Lr_Check_F;
+            break;
+        case Attack_Overwrite:
+            attackData = *m_overwriteAttackData;
+            break;
+        }
+        m_yakumono->setAttack(0, 0, &attackData);
+    }
 }
 
 void grMadein::deleteAttackPoint() {
@@ -321,6 +332,162 @@ void grMadein::update(float deltaFrame) {
         }
     }
     grGimmick::update(deltaFrame);
+}
+
+void grMadein::setTgtNode(const char* unk1) { }
+
+char* grMadein::getTgtNode() {
+    return NULL;
+}
+
+void grMadein::initializeEntity() {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim != NULL) {
+        anim->setLoop(false);
+    }
+    setupYakumonoClass();
+    endEntity();
+    setMotion(0);
+    m_motionRatio = 1.0f;
+}
+
+void grMadein::startEntity() {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim != NULL) {
+        anim->setFrame(0.0f);
+        anim->setLoop(false);
+    }
+    m_alive = true;
+    setVisibility(1);
+    m_loopCount = 0;
+    createAttackPoint();
+    if (m_hasHitPoint) {
+        enableHit(0, 0);
+    }
+    link(this != NULL);
+    if (m_yakumono != NULL) {
+        m_yakumono->link(m_yakumono != NULL);
+    }
+    nw4r::g3d::ScnMdl* model = m_sceneModels[0];
+    if (model != NULL) {
+        model->SetScnObjOption(1, m_anmVals[0]);
+        if (m_isUpdateG3dCalcWorld) {
+            model->SetScnObjOption(2, m_anmVals[1]);
+            model->SetScnObjOption(3, m_anmVals[2]);
+            model->SetScnObjOption(4, m_anmVals[3]);
+            model->SetScnObjOption(8, m_anmVals[7]);
+        }
+        model->SetScnObjOption(5, m_anmVals[4]);
+        model->SetScnObjOption(6, m_anmVals[5]);
+        model->SetScnObjOption(7, m_anmVals[6]);
+        model->SetScnObjOption(9, m_anmVals[8]);
+        nwSMSetVisibility(model, true);
+    }
+}
+
+void grMadein::endEntity() {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim != NULL) {
+        anim->setFrame(0.0f);
+    }
+    m_alive = false;
+    setVisibility(0);
+    if (m_hasAttack) {
+        disableAttack(0);
+    }
+    if (m_hasHitPoint) {
+        disableHit(0, 0);
+    }
+    unlink();
+    if (m_yakumono != NULL) {
+        m_yakumono->unlink();
+    }
+    nw4r::g3d::ScnMdl* model = m_sceneModels[0];
+    if (model != NULL) {
+        nwSMSetVisibility(model, false);
+        model->SetScnObjOption(1, 1);
+        model->SetScnObjOption(2, 1);
+        model->SetScnObjOption(3, 1);
+        model->SetScnObjOption(4, 1);
+        model->SetScnObjOption(5, 1);
+        model->SetScnObjOption(6, 1);
+        model->SetScnObjOption(7, 1);
+        model->SetScnObjOption(8, 1);
+        model->SetScnObjOption(9, 0);
+    }
+}
+
+void grMadein::pauseEntity(bool isPause) {
+    if (isPause == true) {
+        m_motionRatio = 0.0f;
+    } else {
+        m_motionRatio = 1.0f;
+    }
+}
+
+void grMadein::startEntityLoop(int loopCount) {
+    startEntity();
+    m_loopCount = loopCount;
+}
+
+void grMadein::startEntityAutoLoop() {
+    gfModelAnimation* anim = m_modelAnims[0];
+    startEntity();
+    anim->setLoop(true);
+}
+
+bool grMadein::isEndEntity() {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim == NULL) {
+        return false;
+    }
+    if (m_loopCount == 0) {
+        if (anim->getFrame() >= (float)anim->getFrameCount()) {
+            return true;
+        }
+    } else if (anim->getFrame() >= (float)anim->getFrameCount() && m_loopCount == 0) {
+        return true;
+    }
+    return false;
+}
+
+bool grMadein::isFrameEndOffset(float offset) {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim == NULL) {
+        return false;
+    }
+    if (m_loopCount == 0) {
+        if (offset + anim->getFrame() >= (float)anim->getFrameCount()) {
+            return true;
+        }
+    } else if (offset + anim->getFrame() >= (float)anim->getFrameCount() && m_loopCount == 0) {
+        return true;
+    }
+    return false;
+}
+
+float grMadein::getEntityFrame() {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim == NULL) {
+        return 0.0f;
+    } else {
+        return anim->getFrame();
+    }
+}
+
+bool grMadein::isFrameOffset(float offset) {
+    gfModelAnimation* anim = m_modelAnims[0];
+    if (anim == NULL) {
+        return false;
+    }
+    if (m_loopCount == 0) {
+        if (anim->getFrame() >= offset) {
+            return true;
+        }
+    } else if (anim->getFrame() >= offset && m_loopCount == 0) {
+        return true;
+    }
+    return false;
 }
 
 void grMadein::setMotion(u32 anmIndex) {
@@ -405,74 +572,7 @@ void grMadein::setMotionDetails(u32 anmChrIndex, u32 anmVisIndex, u32 anmTexPatI
     gfModelAnimation::bind(sceneMdl, modelAnim);
 }
 
-void grMadein::initializeEntity() {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim != NULL) {
-        anim->setLoop(false);
-    }
-    setupYakumonoClass();
-    endEntity();
-    setMotion(0);
-    m_motionRatio = 1.0f;
-}
-
-void grMadein::startEntityLoop(int loopCount) {
-    startEntity();
-    m_loopCount = loopCount;
-}
-
-void grMadein::startEntityAutoLoop() {
-    gfModelAnimation* anim = m_modelAnims[0];
-    startEntity();
-    anim->setLoop(true);
-}
-
-bool grMadein::isEndEntity() {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim == NULL) {
-        return false;
-    }
-    if (m_loopCount == 0) {
-        if (anim->getFrame() >= (float)anim->getFrameCount()) {
-            return true;
-        }
-    } else if (anim->getFrame() >= (float)anim->getFrameCount() && m_loopCount == 0) {
-        return true;
-    }
-    return false;
-}
-
-bool grMadein::isFrameEndOffset(float offset) {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim == NULL) {
-        return false;
-    }
-    if (m_loopCount == 0) {
-        if (offset + anim->getFrame() >= (float)anim->getFrameCount()) {
-            return true;
-        }
-    } else if (offset + anim->getFrame() >= (float)anim->getFrameCount() && m_loopCount == 0) {
-        return true;
-    }
-    return false;
-}
-
-bool grMadein::isFrameOffset(float offset) {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim == NULL) {
-        return false;
-    }
-    if (m_loopCount == 0) {
-        if (anim->getFrame() >= offset) {
-            return true;
-        }
-    } else if (anim->getFrame() >= offset && m_loopCount == 0) {
-        return true;
-    }
-    return false;
-}
-
-// MATCH-ONLY: __restrict keeps the two loads in the original order.
+// BYTES: both parameters are __restrict (the loads of the two objects move above the register saves and the member stores).
 void grMadein::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* __restrict attackerInfo) {
     if (attackerInfo->m_indirectSoKind == 0) {
         int playerNo = g_ftManager->getPlayerNo(attackerInfo->m_indirectEntryId);
@@ -520,253 +620,15 @@ void grMadein::receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint
     }
 }
 
-void grMadein::startEntity() {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim != NULL) {
-        anim->setFrame(0.0f);
-        anim->setLoop(false);
-    }
-    m_alive = true;
-    setVisibility(1);
-    m_loopCount = 0;
-    createAttackPoint();
-    if (m_hasHitPoint) {
-        enableHit(0, 0);
-    }
-    link(this != NULL);
-    if (m_yakumono != NULL) {
-        m_yakumono->link(m_yakumono != NULL);
-    }
-    nw4r::g3d::ScnMdl* model = m_sceneModels[0];
-    if (model != NULL) {
-        model->SetScnObjOption(1, m_anmVals[0]);
-        if (m_isUpdateG3dCalcWorld) {
-            model->SetScnObjOption(2, m_anmVals[1]);
-            model->SetScnObjOption(3, m_anmVals[2]);
-            model->SetScnObjOption(4, m_anmVals[3]);
-            model->SetScnObjOption(8, m_anmVals[7]);
-        }
-        model->SetScnObjOption(5, m_anmVals[4]);
-        model->SetScnObjOption(6, m_anmVals[5]);
-        model->SetScnObjOption(7, m_anmVals[6]);
-        model->SetScnObjOption(9, m_anmVals[8]);
-        nwSMSetVisibility(model, true);
-    }
+void grMadein::switchToMatrix() {
+    m_calcWorldCallBack.m_nodeCallbackDatas->m_flags &= ~7;
+    m_calcWorldCallBack.m_nodeCallbackDatas->m_flags |= 8;
 }
 
-void grMadein::endEntity() {
-    gfModelAnimation* anim = m_modelAnims[0];
-    if (anim != NULL) {
-        anim->setFrame(0.0f);
+void grMadein::setMatrix(Matrix* matrix, bool followAttack) {
+    m_calcWorldCallBack.m_nodeCallbackDatas->m_matrix = *matrix;
+    if (!followAttack) {
+        fn_8003E5B4(&m_calcWorldCallBack.m_nodeCallbackDatas->m_matrix);
     }
-    m_alive = false;
-    setVisibility(0);
-    if (m_hasAttack) {
-        disableAttack(0);
-    }
-    if (m_hasHitPoint) {
-        disableHit(0, 0);
-    }
-    unlink();
-    if (m_yakumono != NULL) {
-        m_yakumono->unlink();
-    }
-    nw4r::g3d::ScnMdl* model = m_sceneModels[0];
-    if (model != NULL) {
-        nwSMSetVisibility(model, false);
-        model->SetScnObjOption(1, 1);
-        model->SetScnObjOption(2, 1);
-        model->SetScnObjOption(3, 1);
-        model->SetScnObjOption(4, 1);
-        model->SetScnObjOption(5, 1);
-        model->SetScnObjOption(6, 1);
-        model->SetScnObjOption(7, 1);
-        model->SetScnObjOption(8, 1);
-        model->SetScnObjOption(9, 0);
-    }
+    setPos(matrix);
 }
-
-// TODO: clean up, give variables real names
-namespace jj_275FEC {
-typedef struct {
-    float x;
-    float y;
-    float z;
-} Vec3f;
-
-extern "C" void fn_27_275FEC(Vec3f* dst, const Vec3f* src) {
-    *dst = *src;
-}
-}
-
-extern "C" const float lbl_27_rodata_4524;
-
-void grMadein::createAttackPointNormal(soCollisionAttackData* attackData) {
-    typedef soCollisionAttackData Data;
-    AttackInfo* info = m_attackInfo;
-    int power = m_attackPower;
-    setAttackGimmickDetails(attackData, info->m_size, lbl_27_rodata_4524, lbl_27_rodata_4524,
-                            lbl_27_rodata_4524, power, &info->m_offsetPos, 361, 100, 0, 70, 0,
-                            soCollision::CATEGORY_MASK_ALL, soCollision::SITUATION_MASK_ALL, false,
-                            soCollision::PART_MASK_ALL, Data::Attribute_Normal, Data::Sound_Level_Small,
-                            Data::Sound_Attribute_None, false, false, false, true, false, false, 0, 60, false, false,
-                            false, Data::Lr_Check_Pos, false, false, false, false, false, Data::Region_None, true);
-    attackData->m_reactionEffect = 50;
-    attackData->m_reactionFix = 0;
-    attackData->m_reactionAdd = 70;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_278720 {
-extern "C" void* memset(void*, int, unsigned long);
-extern "C" const float lbl_27_rodata_4520;
-extern "C" const float lbl_27_rodata_4524;
-struct Vec { float x,y,z; Vec& operator=(const Vec& rhs) { x=rhs.x; y=rhs.y; z=rhs.z; return *this; } };
-struct Pair { int b,c; };
-struct Attack {
- int a; Pair bc; int d; float e; int f,g,h,i; Vec v; int j,k;
- union { unsigned raw; struct { unsigned high:19; unsigned mode:3; unsigned mid:5; unsigned low:5; } bits; } flags; int l;
- Attack() { v.x=lbl_27_rodata_4524; v.y=lbl_27_rodata_4524; v.z=lbl_27_rodata_4524; flags.bits.low=0; }
-};
-struct Data { float power; Vec pos; char pad[0x18]; int kind; };
-struct Ground_base { char pad[0x3c]; };
-class Ground : public Ground_base {
-public:
- virtual void processDefault();
- virtual void processBegin();
- virtual void slot2();
- virtual void slot3();
- virtual void processPreMapCorrection();
- virtual void processMapCorrection();
- virtual void processFixPosition();
- virtual void processPreCollision();
- virtual void processCollision();
- virtual void processCatch();
- virtual void processHit();
- virtual void processCamera();
- virtual void processFixCamera();
- virtual void processEffect();
- virtual void processGameProc();
- virtual void processEnd();
- virtual void renderPre();
- virtual void renderOpa();
- virtual void renderXlu();
- virtual void processDebug();
- virtual void slot20();
- virtual void init();
- virtual void slot22();
- virtual void slot23();
- virtual void loadGroundData();
- virtual void slot25();
- virtual void setupMelee();
- virtual void slot27();
- virtual void setVisibilityByClipping();
- virtual void slot29();
- virtual void receiveCollMsg();
- virtual void slot31();
- virtual void receiveCollMsg_Heading();
- virtual void receiveCollMsg_Wall();
- virtual void receiveCollMsg_Attack();
- virtual void unloadData();
- virtual void getModelCount();
- virtual void slot37();
- virtual void slot38();
- virtual void setStageData();
- virtual void getStageData();
- virtual void initStageData();
- virtual void setMdlIndex();
- virtual void getMdlIndex();
- virtual void isEnableCalcCollision();
- virtual void enableCalcCollision();
- virtual void disableCalcCollision();
- virtual void getNodeIndex();
- virtual void getNodePosition();
- virtual void getNodePosition_2();
- virtual void getNodeMatrix();
- virtual void getNodeMatrix_2();
- virtual void setNodeVisibility();
- virtual void setNodeVisibility_2();
- virtual void setNodeVisibilityAll();
- virtual void isNodeVisible();
- virtual void setNodeCollision();
- virtual void setNodeCollision_2();
- virtual void getNodeScale();
- virtual void getNodeScale_2();
- virtual void slot60();
- virtual void slot61();
- virtual void slot62();
- virtual void setInitializeInfo();
- virtual void getInitializeInfo();
- virtual void slot65();
- virtual void setMotionFrame();
- virtual void getMotionFrame();
- virtual void setMotionLoop();
- virtual void setMatAlphaMul();
- virtual void setMatAlpha();
- virtual void updateG3dProcCalcWorld();
- virtual void slot72();
- virtual void adventureEventGetItem();
- virtual void slot74();
- virtual void slot75();
- virtual void updateCallback();
- virtual void fixedPosition();
- virtual void slot78();
- virtual void slot79();
- virtual void setGimmickData();
- virtual void getGimmickData();
- virtual void slot82();
- virtual void createFadeVisibleProduction();
- virtual void createSoundEffectVisibleProductionForExcel();
- virtual void createEffectVisibleProductionForExcel();
- virtual void slot86();
- virtual void slot87();
- virtual void slot88();
- virtual void getTransparencyFlag();
- virtual void slot90();
- virtual void slot91();
- virtual void slot92();
- virtual void slot93();
- virtual void enableYakumono();
- virtual void disableYakumono();
- virtual void enableHit();
- virtual void disableHit();
- virtual void disableAttack();
- virtual void enableArea();
- virtual void slot100();
- virtual void slot101();
- virtual void setTeamYakumonoOwnerId();
- virtual void setTeamYakumono();
- virtual void getTeamYakumono();
- virtual void setOffsetAttack();
- virtual void setAreaGimmick();
- virtual void setAttackGimmick();
- virtual void setSoCollisionAttackData();
- virtual void setAttackGimmickDetails(Attack*, int, Vec*, float, int, int, int, int, float, float, float, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int);
- char pad40[0x10c]; void* module; char pad150[0xc]; Data* data; char pad160[4]; Attack* overwrite; char pad168[4]; unsigned char flags; char pad16d[7]; int id;
-};
-extern "C" void setAttack__8YakumonoFiiP21soCollisionAttackData(void*, int, int, Attack*);
-#define CALL() self->setAttackGimmickDetails(&a,self->id,&data->pos,data->power,361,100,0,70,lbl_27_rodata_4524,lbl_27_rodata_4524,lbl_27_rodata_4524,0,1023,7,0,15,0,0,0,0,0,0,1,0,0,0,60,0,0,0,0,0,0,0,0,0,0,1)
-// TODO: clean up, this is grMadein::createAttackPoint written as an extern "C" function that takes the object explicitly; it should be a real member function.
-extern "C" void createAttackPoint__8grMadeinFv(Ground* self) {
- Attack a;
- if ((self->flags >> 6) & 1) {
-  memset(&a,0,0x40);
-  a.v.x=lbl_27_rodata_4524; a.v.y=lbl_27_rodata_4524; a.v.z=lbl_27_rodata_4524;
-  unsigned int flags = (a.flags.raw >> 5) << 5;
-  a.e=lbl_27_rodata_4520;
-  flags &= 0xfffffdff;
-  a.flags.raw = flags | 0x8000;
-  Data* data=self->data;
-  switch(data->kind) {
-   case 0:
-   default: CALL(); a.g=50; a.h=0; a.i=70; break;
-   case 1: CALL(); a.f=90; a.g=50; a.h=0; a.i=80; a.flags.bits.mode=2; break;
-   case 2: CALL(); a.g=80; a.h=100; a.i=50; a.flags.bits.mode=3; break;
-   case 3: CALL(); a.g=80; a.h=100; a.i=50; a.flags.bits.mode=3; break;
-   case 4: a=*self->overwrite; break;
-  }
-  setAttack__8YakumonoFiiP21soCollisionAttackData(self->module,0,0,&a);
- }
-}
-}
-

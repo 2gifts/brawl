@@ -158,8 +158,8 @@ bool stNorfair::loading() {
     madein->setAttack(fireSize, &offset);                                                        \
     madein->setAttackPreset(grMadein::Attack_Overwrite);                                         \
     attackData = madein->getOverwriteAttackData();                                               \
-    madein->setAttackGimmickDetails(attackData, fireSize, 1.0f, 1.0f, 1.0f,                      \
-        10, &offset, 361, 100, 0, 70, 0,                                                         \
+    madein->setAttackGimmickDetails(attackData, 10, &offset, fireSize, 361,                      \
+        100, 0, 70, 1.0f, 1.0f, 1.0f, 0,                                                         \
         0x3FF, 7, false, 15,                                                                     \
         soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Medium,        \
         soCollisionAttackData::Sound_Attribute_Fire,                                             \

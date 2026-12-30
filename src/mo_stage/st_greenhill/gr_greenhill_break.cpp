@@ -532,8 +532,8 @@ void grGreenhillBreak::setAttack(int index) {
         break;
     }
 
-    setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
-        0, &offset, 90, 50, 100, 80, unk184,
+    setAttackGimmickDetails(&attack, 0, &offset, 10.0f, 90,
+        50, 100, 80, 1.0f, 1.0f, 1.0f, unk184,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
         soCollisionAttackData::Sound_Attribute_None,

@@ -501,9 +501,9 @@ void grYakumono::setAttackTargetCategory(int index, soCollision::CategoryMask ca
     m_yakumono->setAttackTargetCategory(index, categoryMask);
 }
 
-extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataffffiP5Vec3fiiiiUlUlUlbUlQ221soCollisionAttackData9AttributeQ221soCollisionAttackData10SoundLevelQ221soCollisionAttackData14SoundAttributebbbbbbUlUlbbbQ221soCollisionAttackData7LrCheckbbbbbQ221soCollisionAttackData6Regionb(grYakumono* self, soCollisionAttackData* attackData, float size, float tripRate,
-                                          float hitstopMultiplier, float sdiMultiplier, int power, Vec3f* offsetPos,
-                                          int vector, int reactionEffect, int reactionFix, int reactionAdd,
+extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataiP5Vec3ffiiiifffUlUlUlbUlQ221soCollisionAttackData9AttributeQ221soCollisionAttackData10SoundLevelQ221soCollisionAttackData14SoundAttributebbbbbbUlUlbbbQ221soCollisionAttackData7LrCheckbbbbbQ221soCollisionAttackData6Regionb(grYakumono* self, soCollisionAttackData* attackData, int power, Vec3f* offsetPos,
+                                          float size, int vector, int reactionEffect, int reactionFix,
+                                          int reactionAdd, float tripRate, float hitstopMultiplier, float sdiMultiplier,
                                           u32 nodeIndex, soCollision::CategoryMask collisionCategoryMask,
                                           soCollision::SituationMask collisionSituationMask, u32 unk1,
                                           soCollision::PartMask collisionPartMask,

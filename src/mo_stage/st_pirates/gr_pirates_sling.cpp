@@ -378,8 +378,8 @@ void grPiratesSling::setAttack() {
     soCollisionAttackData attack(1.0f);
     Vec3f offset(0.0f, 15.0f, 0.0f);
 
-    setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
-        0, &offset, 20, 15, 0, 150, m_nodeIndex,
+    setAttackGimmickDetails(&attack, 0, &offset, 10.0f, 20,
+        15, 0, 150, 1.0f, 1.0f, 1.0f, m_nodeIndex,
         soCollision::CATEGORY_MASK_ALL, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
         soCollisionAttackData::Sound_Attribute_None,
