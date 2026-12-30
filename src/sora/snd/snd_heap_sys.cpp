@@ -229,12 +229,22 @@ void sndHeapSys::saveState(SndGroupID groupId, s32 slot) {
     m_heapArr[slot].SaveState();
 }
 
+// HYPOTHESIS: small inline accessors (the entry of the group table, and the group count in byte 3 of a handle).
+static inline sndHeapSys::sndHeapGroup* getGroup(sndHeapSys* heap, u32 i) {
+    if (i < 30) {
+        return &heap->m_groups[i];
+    }
+    return NULL;
+}
+static inline s32 getCount(s32 handle) { return handle & 0xFF; }
+
 // Forgets the groups that were loaded under the handle (every dynamic heap when the slot is 0x1B and the handle 0).
 void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
+    u32 i;
     s32 level = (handle >> 8) & 0xFF;
-    s32 count = handle & 0xFF;
+    s32 count = getCount(handle);
     if (slot == 0x1B && handle == 0) {
-        for (u32 i = 0; i < 30; i++) {
+        for (i = 0; i < 30; i++) {
             if (m_groups[i].m_isLoaded != 0 && (m_groups[i].m_level == 1 || (m_groups[i].m_level >= 3 && m_groups[i].m_level <= 6))) {
                 m_groups[i].m_isLoaded = 0;
             }
@@ -246,8 +256,8 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
         m_heapCurrSizeArr[6] = 0;
         return;
     }
-    for (u32 i = 0; i < 30; i++) {
-        sndHeapGroup* group = (i < 30) ? &m_groups[i] : NULL;
+    for (i = 0; i < 30; i++) {
+        sndHeapGroup* group = getGroup(this, i);
         if (group->m_isLoaded != 0 && group->m_level == level && handle == group->m_handle) {
             m_heapCurrSizeArr[level] -= group->m_size;
             group->m_isLoaded = 0;
@@ -291,7 +301,7 @@ void sndHeapSys::freeGroup(s32 handle, s32 slot) {
 
 s32 sndHeapSys::isLoaded(SndGroupID groupId) {
     for (u32 i = 0; i < 30; i++) {
-        sndHeapGroup* group = (i < 30) ? &m_groups[i] : NULL;
+        sndHeapGroup* group = getGroup(this, i);
         if (group != NULL && group->m_isLoaded != 0 && group->m_groupId == groupId) {
             return 1;
         }

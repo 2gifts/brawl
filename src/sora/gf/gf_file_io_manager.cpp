@@ -328,7 +328,7 @@ bool gfFileIOManager::update() {
     }
     bool isIdle = true;
     OSLockMutex(&m_queue1->m_mtx);
-    u16 count1 = m_queue1->m_queue->getCount();
+    u32 count1 = m_queue1->m_queue->getCount();
     for (u32 i = 0; i < count1; i++) {
         gfFileIORequest* req = m_queue1->m_queue->get(i);
         if (req->m_kind == gfFileIORequest::Read && req->unk17_b1) {
@@ -387,7 +387,7 @@ bool gfFileIOManager::update() {
                     }
                     req->unk18_b6 = true;
                 }
-                m_queue2->m_queue->remove(req);
+                m_queue2->removeUnlocked(req);
                 if (req->unk17_b2) {
                     freeRequest(req);
                 }

@@ -26,8 +26,11 @@ public:
     u32 size() const { return C; }
     // HYPOTHESIS: name; empties the queue (gfFileIOManager::setSyncMode).
     void clear() { m_count = 0; }
-    u16 getCount() const { return m_count; }
-    T get(u32 i) const { return m_elements[i]; }
+    u32 getCount() const { return m_count; }
+    T get(u32 i) const {
+        T value = m_elements[i];
+        return value;
+    }
     void push(T value) {
         u16 idx = m_count;
         m_count = idx + 1;
@@ -48,8 +51,8 @@ public:
         bool removed = false;
         for (u32 i = 0; i < m_count; i++) {
             if (m_elements[i] == value) {
-                for (i++; i < m_count; i++) {
-                    m_elements[i - 1] = m_elements[i];
+                for (u32 j = i + 1; j < m_count; j++) {
+                    m_elements[j - 1] = m_elements[j];
                 }
                 // BYTES: the index is a value of its own; m_elements[m_count - 1] is folded into another address form.
                 u32 last = m_count - 1;

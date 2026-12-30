@@ -51,7 +51,7 @@ void soTransitionModuleImpl::clearTransitionTermAll(int groupID) {
     }
 }
 
-int soTransitionModuleImpl::addTerm(int groupID, soTransitionTerm* term, int unitID, u32 targetKind, u16* option) {
+int soTransitionModuleImpl::addTerm(int groupID, soTransitionTerm* term, int unitID, s16 targetKind, u16* option) {
     if (m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).isFull() == 1) {
         return -1;
     }
@@ -106,7 +106,7 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
     case 3: {
         s32 unitID = -1;
         s32 groupID = -1;
-        s32 kind = -1;
+        s16 kind = -1;
         if (commandType == 3) {
             const acCmdArg& arg1 = acGetCmdArg(args, 0);
             groupID = arg1.getIntData();
@@ -115,11 +115,11 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
             unitID = arg2.getIntData();
             acShiftCmdArg(args);
             const acCmdArg& arg3 = acGetCmdArg(args, 0);
-            kind = (s16) arg3.getIntData();
+            kind = arg3.getIntData();
             acShiftCmdArg(args);
         } else if (commandType == 2) {
             const acCmdArg& arg4 = acGetCmdArg(args, 0);
-            kind = (s16) arg4.getIntData();
+            kind = arg4.getIntData();
             acShiftCmdArg(args);
         } else if (commandType == 0) {
             const acCmdArg& arg5 = acGetCmdArg(args, 0);

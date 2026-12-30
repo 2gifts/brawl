@@ -114,6 +114,8 @@ public:
         OSUnlockMutex(&m_mtx);
         return removed;
     }
+    // HYPOTHESIS: the name; removes without taking the lock, for a caller that holds it.
+    void removeUnlocked(gfFileIORequest* req) { m_queue->remove(req); }
     // HYPOTHESIS: names; the locked accessors of the file thread (gfFileIOThread::run).
     bool isEmpty() {
         OSLockMutex(&m_mtx);

@@ -163,7 +163,7 @@ s32 soInstanceManagerFullPropertyEccentric<soTransitionTerm>::add(soTransitionTe
 
 // NEAR-MISS: the original passes the priority to add() without sign-extending it.
 // TODO: clean up -- the attribute mask pointer is read through an s16* cast; the flag should come from a typed argument.
-int soTransitionTermGroup::addTerm(int unitId, u32 priority, soTransitionTerm* termIn, u16* attr) {
+int soTransitionTermGroup::addTerm(int unitId, s16 targetKind, soTransitionTerm* termIn, u16* attr) {
     if (unitId > -1 && searchTerm(&m_transitionTermInstanceManager, unitId) >= 0) {
         s32 idx = searchTerm(&m_transitionTermInstanceManager, unitId);
         soTransitionTerm* term = &m_transitionTermInstanceManager.m_array->at(idx).m_element;
@@ -173,7 +173,7 @@ int soTransitionTermGroup::addTerm(int unitId, u32 priority, soTransitionTerm* t
         m_unitID = unitId;
     } else {
         soAttributeFlag flag(*(s16*)attr);
-        m_unitID = m_transitionTermInstanceManager.add(*termIn, unitId, flag, priority);
+        m_unitID = m_transitionTermInstanceManager.add(*termIn, unitId, flag, targetKind);
     }
     return m_unitID;
 }

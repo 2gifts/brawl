@@ -375,6 +375,11 @@ inline void SoraCharacterRoll::TargetCursor::playMotion(int index, bool loop) {
     }
 }
 
+// HYPOTHESIS: helper; half of a vector.
+static inline nw4r::math::VEC2 crollHalf(const nw4r::math::VEC2& v) {
+    return nw4r::math::VEC2(lbl_90_rodata_C * v.x, lbl_90_rodata_C * v.y);
+}
+
 // The cursor stays inside the screen with a margin of 16 and starts in the middle of it.
 inline SoraCharacterRoll::TargetCursor::TargetCursor(grMadein* cursor, grMadein* beamL, grMadein* beamR)
     : m_cursor(cursor), m_charge(lbl_90_rodata_0), m_beamCount(0), m_motion(-1), m_flags(0) {
@@ -385,11 +390,9 @@ inline SoraCharacterRoll::TargetCursor::TargetCursor(grMadein* cursor, grMadein*
                           camera->m_viewportNear, camera->m_viewportFar };
     nw4r::math::VEC2 screenMin(lbl_90_rodata_8, lbl_90_rodata_8);
     nw4r::math::VEC2 screenMax(viewport[2] - lbl_90_rodata_8, viewport[3] - lbl_90_rodata_8);
-    nw4r::math::VEC2 half(lbl_90_rodata_C * screenMax.x, lbl_90_rodata_C * screenMax.y);
-    nw4r::math::VEC2 center = half;
     m_screenMin = screenMin;
     m_screenMax = screenMax;
-    m_screenPos = center;
+    m_screenPos = crollHalf(screenMax);
     if (!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
         m_speed = lbl_90_rodata_10;
     } else {
@@ -430,12 +433,12 @@ static void crollInitTexObj(GXTexObj* obj, const nw4r::g3d::ResTex& tex) {
 
 // Fills a palette object from the palette of a texture.
 static void crollInitTlutObj(GXTlutObj* obj, const nw4r::g3d::ResPltt& pltt) {
-    const nw4r::g3d::ResPlttData& data = pltt.ref();
-    u16 num = data.m_numEntries;
-    GXTlutFmt format = static_cast<GXTlutFmt>(data.m_format);
+    nw4r::g3d::ResPlttData* data = pltt.ptr();
+    u16 num = data->m_numEntries;
+    GXTlutFmt format = static_cast<GXTlutFmt>(data->m_format);
     void* colors;
-    if (data.m_dataOffset != 0) {
-        colors = reinterpret_cast<u8*>(pltt.ptr()) + data.m_dataOffset;
+    if (data->m_dataOffset != 0) {
+        colors = reinterpret_cast<u8*>(data) + data->m_dataOffset;
     } else {
         colors = NULL;
     }
@@ -451,6 +454,44 @@ inline SoraCharacterRoll::ResultInfo::ResultInfo(grMadein* model, int numEntries
     m_fillId = -1;
     crollPlaceInFrontOfCamera(m_model);
     fadeOut(lbl_90_rodata_0);
+}
+
+// Loads the textures of the digits and of the coin from the stage file, and finds the materials that show the digits.
+// HYPOTHESIS: a method of its own; its locals are laid out as those of an inlined function that inlines the helpers above.
+inline void SoraCharacterRoll::ResultInfo::initTextures(nw4r::g3d::ResFile& resFile) {
+    for (int i = 0; i < 12; i++) {
+        char name[0x20];
+        if (i < 10) {
+            sprintf(name, lbl_90_data_2E70, i);
+        } else if (i == 10) {
+            sprintf(name, lbl_90_data_2E64);
+        } else {
+            sprintf(name, lbl_90_data_2E58);
+        }
+        nw4r::g3d::ResTex tex = resFile.GetResTex(name);
+        nw4r::g3d::ResPltt pltt = resFile.GetResPltt(name);
+        crollInitTexObj(&m_digitTex[i], tex);
+        crollInitTlutObj(&m_digitTlut[i], pltt);
+    }
+    u8* modelObject = **reinterpret_cast<u8***>(reinterpret_cast<u8*>(m_model) + 0x44);
+    nw4r::g3d::ResMdl resMdl(*reinterpret_cast<void**>(modelObject + 0xE8));
+    for (int i = 0; i < 10; i++) {
+        nw4r::g3d::ResMat mat = resMdl.GetResMat(sDigitMaterials[i]);
+        m_matTex[i] = nw4r::g3d::ResCommon<nw4r::g3d::ResTexObjData>(reinterpret_cast<u8*>(mat.ptr()) + 0x3C);
+        m_matClr[i] = nw4r::g3d::ResCommon<nw4r::g3d::ResTlutObjData>(reinterpret_cast<u8*>(mat.ptr()) + 0x140);
+    }
+    nw4r::g3d::ResTex coinTex = resFile.GetResTex(lbl_90_data_2E4C);
+    nw4r::g3d::ResPltt coinPltt = resFile.GetResPltt(lbl_90_data_2E40);
+    crollInitTexObj(&m_coinTex, coinTex);
+    crollInitTlutObj(&m_coinTlut, coinPltt);
+}
+
+// HYPOTHESIS: helper; keeps the value inside low .. high.
+static inline float crollClamp(float low, float high, float value) {
+    float under = value - low;
+    float result = nw4r::math::FSelect(under, value, low);
+    float over = result - high;
+    return nw4r::math::FSelect(over, high, result);
 }
 
 #pragma pool_data on
@@ -518,7 +559,7 @@ void stCharacterRoll::createObj() {
     initCameraParam();
     // the camera animation of the stage file (there is one for each of the two screen shapes)
     nw4r::g3d::ResFileData* sceneData =
-        static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, static_cast<u16>(!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen), 0xFFFE));
+        static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, static_cast<u16>(static_cast<int>(!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen)), 0xFFFE));
     registScnAnim(sceneData, 0);
     g_cmAIController->unk94_10 = false;
     nw4r::g3d::ResFile sceneFile(sceneData);
@@ -541,39 +582,12 @@ void stCharacterRoll::createObj() {
         m_panels = new (Heaps::StageInstance) SoraCharacterRoll::MovePanel[m_numPanels];
         m_panelState = 1;
     }
-    float scale = (m_scrollStart - m_scrollEnd) * lbl_90_rodata_18;
-    float low = lbl_90_rodata_C;
-    scale = nw4r::math::FSelect(scale - low, scale, low);
-    m_scrollScale = nw4r::math::FSelect(scale - lbl_90_rodata_10, lbl_90_rodata_10, scale);
+    m_scrollScale = crollClamp(lbl_90_rodata_C, lbl_90_rodata_10, (m_scrollStart - m_scrollEnd) * lbl_90_rodata_18);
 
     // The result screen: the digits are textures that are put into the materials of the model.
     SoraCharacterRoll::ResultInfo* info = new (Heaps::StageInstance) SoraCharacterRoll::ResultInfo(m_grResult, m_numShown);
     m_result = info;
-    for (int i = 0; i < 12; i++) {
-        char name[0x20];
-        if (i < 10) {
-            sprintf(name, lbl_90_data_2E70, i);
-        } else if (i == 10) {
-            sprintf(name, lbl_90_data_2E64);
-        } else {
-            sprintf(name, lbl_90_data_2E58);
-        }
-        nw4r::g3d::ResTex tex = m_resFile.GetResTex(name);
-        nw4r::g3d::ResPltt pltt = m_resFile.GetResPltt(name);
-        crollInitTexObj(&info->m_digitTex[i], tex);
-        crollInitTlutObj(&info->m_digitTlut[i], pltt);
-    }
-    u8* modelObject = **reinterpret_cast<u8***>(reinterpret_cast<u8*>(info->m_model) + 0x44);
-    nw4r::g3d::ResMdl resMdl(*reinterpret_cast<void**>(modelObject + 0xE8));
-    for (int i = 0; i < 10; i++) {
-        nw4r::g3d::ResMat mat = resMdl.GetResMat(sDigitMaterials[i]);
-        info->m_matTex[i] = nw4r::g3d::ResCommon<nw4r::g3d::ResTexObjData>(reinterpret_cast<u8*>(mat.ptr()) + 0x3C);
-        info->m_matClr[i] = nw4r::g3d::ResCommon<nw4r::g3d::ResTlutObjData>(reinterpret_cast<u8*>(mat.ptr()) + 0x140);
-    }
-    nw4r::g3d::ResTex coinTex = m_resFile.GetResTex(lbl_90_data_2E4C);
-    nw4r::g3d::ResPltt coinPltt = m_resFile.GetResPltt(lbl_90_data_2E40);
-    crollInitTexObj(&info->m_coinTex, coinTex);
-    crollInitTlutObj(&info->m_coinTlut, coinPltt);
+    info->initTextures(m_resFile);
 
     // The draw object that draws the roll.
     m_scnGroup = static_cast<nw4r::g3d::G3dObj*>(fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::StageInstance), NULL, 1));

@@ -7,6 +7,8 @@
 #define MT_VEC3F_SCALE_FRESH_REGS
 // MATCH-ONLY: the stage browser calls muMenuController::setAButtonPushedControllerData without an object.
 #define MU_MENU_CONTROLLER_STATIC_A_BUTTON
+// MATCH-ONLY: calcPalette expands the two-component set in place.
+#define MT_VEC2F_SET_INLINE
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
@@ -40,7 +42,7 @@
 
 // MATCH-ONLY: the native paired-single scale with the factor held in a register.
 static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, register float c) {
-    register f32 p, q;
+    register f32 q, p;
     asm {
         psq_l p, Vec3f.m_x(v), 0, 0
         ps_muls0 q, p, c
@@ -53,9 +55,19 @@ static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, re
 static inline void muPartsDiv(Vec3f* v, const float c) { muPartsScale(v, v, 1 / c); }
 
 // The part at a place of a category, plain or mirrored.
-static inline muStageEditDataManager::Data* getCategoryPart(muStageEditDataManager* manager, int category, muStageEditUI::MirrorState mirror, u32 index) {
+static inline muStageEditDataManager::Data* getCategoryPart(muStageEditDataManager* manager, muStageEditUI::PartsCategory category, muStageEditUI::MirrorState mirror, u32 index) {
     return &manager->m_data[manager->m_table[category][mirror][index]];
 }
+
+// HYPOTHESIS: the way from a position to a point.
+static inline void setDistance(Vec2f* out, float x, float y, const Vec2f* from) {
+    float distanceX = x - from->m_x;
+    float distanceY = y - from->m_y;
+    out->m_x = distanceX;
+    out->m_y = distanceY;
+}
+
+static inline float dotProduct(const Vec2f* a, const Vec2f* b) { return a->m_x * b->m_x + a->m_y * b->m_y; }
 
 static inline u32 getPartCount(const muStageEditDataManager* manager, int category) {
     return manager->m_loaded ? manager->m_categoryNum[category] : 0;
@@ -91,7 +103,7 @@ extern Unk528 lbl_5_data_528;
 // Makes the editor for a stage: the part tables, the files, the name, the music and the parts that are on it.
 muStageEditUI::muStageEditUI(gfArchive* archive, muStageEditUIParam* param, Unk110* parts)
     : gfTask("muStageEditUI", Category_Info, 0xE, 6, true), m_state(0), m_exitRequest(1), unk48(0), unkF4(false), unk100(0),
-      unk104(param->unk04), unk7D15C(param->unk08), m_stageSize(param->unk00), m_paletteCategory(3), unk7D168(Mirror_Off),
+      unk104(param->unk04), unk7D15C(param->unk08), m_stageSize(param->unk00), m_paletteCategory(Category_3), unk7D168(Mirror_Off),
       unk7D16C(0), m_paletteSelection(0), m_paletteScrolling(false), m_gridScaling(false), m_gridPanning(false),
       m_zoomLevel(0), m_totalCost(0), unkC4588(Action_None), m_partDragging(false), unkC4644(4), unkC46F4(false),
       unkC4748(NULL), unkC4750(NULL), unkC475C(archive) {
@@ -459,7 +471,7 @@ void muStageEditUI::processAnimSub() {
                 }
             } else if (pressed & gfPadButtons::Z) {
                 g_sndSystem->playSE((SndID)0x1D98, -1, 0, 0, -1);
-                m_paletteCategory = (m_paletteCategory + 1) % 4;
+                m_paletteCategory = (PartsCategory)((m_paletteCategory + 1) % 4);
                 unk7D554[19]->changeAnimN(m_paletteCategory, 0x13, true, false);
                 m_paletteSelection = 0;
                 m_paletteGroup->Clear();
@@ -520,7 +532,7 @@ void muStageEditUI::processAnimSub() {
         u32 repeated;
         if ((pressed & gfPadButtons::A) || (pressed & gfPadButtons::Z)) {
             g_sndSystem->playSE((SndID)0x1D98, -1, 0, 0, -1);
-            m_paletteCategory = (m_paletteCategory + 1) % 4;
+            m_paletteCategory = (PartsCategory)((m_paletteCategory + 1) % 4);
             unk7D554[19]->changeAnimN(m_paletteCategory, 0x13, true, false);
             m_paletteSelection = 0;
             m_paletteGroup->Clear();
@@ -976,7 +988,7 @@ void muStageEditUI::initMdlData() {
         unk7DA98[i].unk18.m_y = unk110[i].unk1C;
         u32 count = getPartCount(unkC4758, 3);
         for (u32 j = 0; j < count; ++j) {
-            data = getCategoryPart(unkC4758, 3, (MirrorState)unk7DA98[i].unk08, j);
+            data = getCategoryPart(unkC4758, Category_3, (MirrorState)unk7DA98[i].unk08, j);
             if (data->m_id == unk7DA98[i].unk00) {
                 unk7DA98[i].unk0C = j;
                 break;
@@ -1045,7 +1057,7 @@ void muStageEditUI::initMdlData() {
 // Puts the parts of the chosen category into the palette and sizes the scroll bar.
 void muStageEditUI::setMdlData() {
     float top = 0.0f;
-    int category = m_paletteCategory;
+    PartsCategory category = m_paletteCategory;
     m_paletteCount = unkC4758->m_loaded ? unkC4758->m_categoryNum[category] : 0;
     if (m_paletteCategory == 3) {
         int first = 0;
@@ -1106,7 +1118,7 @@ float muStageEditUI::setPaletteData(int category, u32 first, float top) {
         else available = ((unkC4758->unk5D8[category] >> (i - first)) & 1) != 0;
         if (available) {
             muStageEditDataManager* manager = unkC4758;
-            muStageEditDataManager::Data* data = getCategoryPart(manager, category, unk7D168, i - first);
+            muStageEditDataManager::Data* data = getCategoryPart(manager, (PartsCategory)category, unk7D168, i - first);
             if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38)) {
                 char name[0x20];
                 sprintf(name, "%s%s", data->m_name, sizes[unk7D16C]);
@@ -1283,6 +1295,7 @@ void muStageEditUI::calcPalette(int unused) {
     g_gfPadSystem->getSysPadStatus(0xF0, &status);
     ctrlSetup(&status, 0);
     nearest = m_paletteSelection;
+    float distance;
     float best;
     Vec2f direction;
     Vec2f delta;
@@ -1292,26 +1305,23 @@ void muStageEditUI::calcPalette(int unused) {
     u32 repeated = status.m_buttonsPressedThisFrame2.bits;
     if (repeated & gfPadButtons::DUp) {
         g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
-        direction.m_x = 0.0f;
-        direction.m_y = 1.0f;
-        position.m_x = m_palettePositions[m_paletteSelection].m_x;
-        position.m_y = m_palettePositions[m_paletteSelection].m_y + m_paletteSizes[m_paletteSelection].m_y / 2.0f;
+        position.set(m_palettePositions[m_paletteSelection].m_x, m_palettePositions[m_paletteSelection].m_y + m_paletteSizes[m_paletteSelection].m_y / 2.0f);
+        direction.set(0.0f, 1.0f);
             for (u32 i = 0; i < m_paletteSelection; ++i) {
                 if (m_paletteEnabled[i]) {
-                    MirrorState mirror = unk7D168;
-                    muStageEditDataManager::Data* data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][i]];
+                    muStageEditDataManager::Data* data = getCategoryPart(unkC4758, m_paletteCategory, unk7D168, i);
                     if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38)) {
-float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositions[i].m_y - position.m_y; delta.m_x = dx; delta.m_y = dy;
-                        float distance = delta.length() / 2.0f;
+                        setDistance(&delta, m_palettePositions[i].m_x, m_palettePositions[i].m_y, &position);
+                        distance = delta.length() / 2.0f;
                         delta.normalize();
                         if (!found) {
-                            best = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            best = dotProduct(&delta, &direction) / distance;
                             if (best >= 0.0705f) {
                                 nearest = i;
                                 found = 1;
                             }
                         } else {
-                            float value = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            float value = dotProduct(&delta, &direction) / distance;
                             if (value > best) {
                                 nearest = i;
                                 best = value;
@@ -1323,8 +1333,7 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
         if (!found) {
             for (u32 i = m_paletteCount - 1; i != 0; --i) {
                 if (m_paletteEnabled[i]) {
-                    MirrorState mirror = unk7D168;
-                    muStageEditDataManager::Data* data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][i]];
+                    muStageEditDataManager::Data* data = getCategoryPart(unkC4758, m_paletteCategory, unk7D168, i);
                     if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38)) {
                         nearest = i;
                         found = 1;
@@ -1335,26 +1344,23 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
         }
     } else if (repeated & gfPadButtons::DRight) {
         g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
-        direction.m_x = 0.0f;
-        direction.m_y = -1.0f;
-        position.m_x = m_palettePositions[m_paletteSelection].m_x;
-        position.m_y = m_palettePositions[m_paletteSelection].m_y - m_paletteSizes[m_paletteSelection].m_y / 2.0f;
+        direction.set(0.0f, -1.0f);
+        position.set(m_palettePositions[m_paletteSelection].m_x, m_palettePositions[m_paletteSelection].m_y - m_paletteSizes[m_paletteSelection].m_y / 2.0f);
             for (u32 i = m_paletteSelection + 1; i < m_paletteCount; ++i) {
                 if (m_paletteEnabled[i]) {
-                    MirrorState mirror = unk7D168;
-                    muStageEditDataManager::Data* data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][i]];
+                    muStageEditDataManager::Data* data = getCategoryPart(unkC4758, m_paletteCategory, unk7D168, i);
                     if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38)) {
-float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositions[i].m_y - position.m_y; delta.m_x = dx; delta.m_y = dy;
-                        float distance = delta.length() / 2.0f;
+                        setDistance(&delta, m_palettePositions[i].m_x, m_palettePositions[i].m_y, &position);
+                        distance = delta.length() / 2.0f;
                         delta.normalize();
                         if (!found) {
-                            best = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            best = dotProduct(&delta, &direction) / distance;
                             if (best >= 0.0705f) {
                                 nearest = i;
                                 found = 1;
                             }
                         } else {
-                            float value = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            float value = dotProduct(&delta, &direction) / distance;
                             if (value > best) {
                                 nearest = i;
                                 best = value;
@@ -1369,26 +1375,23 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
         }
     } else if (repeated & gfPadButtons::DLeft) {
         g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
-        direction.m_x = -1.0f;
-        direction.m_y = 0.0f;
-        position.m_y = m_palettePositions[m_paletteSelection].m_y;
-        position.m_x = m_palettePositions[m_paletteSelection].m_x - m_paletteSizes[m_paletteSelection].m_x / 2.0f;
+        direction.set(-1.0f, 0.0f);
+        position.set(m_palettePositions[m_paletteSelection].m_x - m_paletteSizes[m_paletteSelection].m_x / 2.0f, m_palettePositions[m_paletteSelection].m_y);
             for (u32 i = 0; i < m_paletteCount; ++i) {
                 if (m_paletteEnabled[i]) {
-                    MirrorState mirror = unk7D168;
-                    muStageEditDataManager::Data* data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][i]];
+                    muStageEditDataManager::Data* data = getCategoryPart(unkC4758, m_paletteCategory, unk7D168, i);
                     if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38) && i != m_paletteSelection) {
-float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositions[i].m_y - position.m_y; delta.m_x = dx; delta.m_y = dy;
-                        float distance = delta.length() / 2.0f;
+                        setDistance(&delta, m_palettePositions[i].m_x, m_palettePositions[i].m_y, &position);
+                        distance = delta.length() / 2.0f;
                         delta.normalize();
                         if (!found) {
-                            best = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            best = dotProduct(&delta, &direction) / distance;
                             if (best >= 0.0705f) {
                                 nearest = i;
                                 found = 1;
                             }
                         } else {
-                            float value = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            float value = dotProduct(&delta, &direction) / distance;
                             if (value > best) {
                                 nearest = i;
                                 best = value;
@@ -1422,26 +1425,23 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
         }
     } else if (repeated & gfPadButtons::DDown) {
         g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
-        direction.m_x = 1.0f;
-        direction.m_y = 0.0f;
-        position.m_y = m_palettePositions[m_paletteSelection].m_y;
-        position.m_x = m_palettePositions[m_paletteSelection].m_x + m_paletteSizes[m_paletteSelection].m_x / 2.0f;
+        direction.set(1.0f, 0.0f);
+        position.set(m_palettePositions[m_paletteSelection].m_x + m_paletteSizes[m_paletteSelection].m_x / 2.0f, m_palettePositions[m_paletteSelection].m_y);
             for (u32 i = 0; i < m_paletteCount; ++i) {
                 if (m_paletteEnabled[i]) {
-                    MirrorState mirror = unk7D168;
-                    muStageEditDataManager::Data* data = &unkC4758->m_data[unkC4758->m_table[m_paletteCategory][mirror][i]];
+                    muStageEditDataManager::Data* data = getCategoryPart(unkC4758, m_paletteCategory, unk7D168, i);
                     if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38) && i != m_paletteSelection) {
-float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositions[i].m_y - position.m_y; delta.m_x = dx; delta.m_y = dy;
-                        float distance = delta.length() / 2.0f;
+                        setDistance(&delta, m_palettePositions[i].m_x, m_palettePositions[i].m_y, &position);
+                        distance = delta.length() / 2.0f;
                         delta.normalize();
                         if (!found) {
-                            best = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            best = dotProduct(&delta, &direction) / distance;
                             if (best >= 0.0705f) {
                                 nearest = i;
                                 found = 1;
                             }
                         } else {
-                            float value = (delta.m_x * direction.m_x + delta.m_y * direction.m_y) / distance;
+                            float value = dotProduct(&delta, &direction) / distance;
                             if (value > best) {
                                 nearest = i;
                                 best = value;
@@ -1455,7 +1455,7 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
             m_paletteGroup->Remove(m_paletteCursor->m_scnMdl);
             MuObject* cursor = m_paletteCursor;
             m_paletteAnchor = cursor->m_trans;
-            m_paletteAnchor += m_paletteTranslation;
+            Vec3fAdd(&m_paletteAnchor, &m_paletteAnchor, &m_paletteTranslation);
             m_paletteCursorVisible->setFrameVisible(1.0f);
         }
     } else {
@@ -1469,7 +1469,7 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
             m_state = 8;
         } else if (pressed & gfPadButtons::Z) {
             g_sndSystem->playSE((SndID)0x1D98, -1, 0, 0, -1);
-            m_paletteCategory = (m_paletteCategory + 1) % 4;
+            m_paletteCategory = (PartsCategory)((m_paletteCategory + 1) % 4);
             unk7D554[19]->changeAnimN(m_paletteCategory, 0x13, true, false);
             m_paletteSelection = 0;
             m_paletteGroup->Clear();
@@ -1498,7 +1498,7 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
                 }
                 unkBC2A4 = number;
                 unkBC2A0 = unk7D168;
-                unkBC29C = unkC4758->m_data[unkC4758->m_table[m_paletteCategory][unk7D168][m_paletteSelection]].m_id;
+                unkBC29C = getCategoryPart(unkC4758, m_paletteCategory, unk7D168, m_paletteSelection)->m_id;
                 unkC44D4 = unk7D16C;
                 u32 count = 0;
                 u32 file;
@@ -1518,11 +1518,10 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
                 unkC45A9 = true;
                 Vec3f scale(1.0f, 1.0f, 1.0f);
                 muPartsDiv(&scale, 5.0f);
-                scale *= g_stageEditBaseScale[2] / g_stageEditBaseScale[m_stageSize] / g_stageEditZoomScale[m_stageSize][m_zoomLevel] * 0.5f;
+                scale *= g_stageEditBaseScale[2] / g_stageEditBaseScale[m_stageSize] / g_stageEditZoomScale[m_stageSize][m_zoomLevel] / 2.0f;
                 unkBC2A8[m_settingDataNum]->setObjScale(&scale);
-                MuObject* cursor = m_paletteCursor;
                 Vec3f place;
-                place = cursor->m_trans;
+                place = m_paletteCursor->m_trans;
                 place += m_paletteTranslation;
                 place.m_y += 19.6f;
                 place.m_x = 20.0f;
@@ -2260,7 +2259,7 @@ void muStageEditUI::calcButton() {
         leave = 1;
     } else if (pressed & gfPadButtons::Z) {
         g_sndSystem->playSE((SndID)0x1D98, -1, 0, 0, -1);
-        m_paletteCategory = (m_paletteCategory + 1) % 4;
+        m_paletteCategory = (PartsCategory)((m_paletteCategory + 1) % 4);
         unk7D554[19]->changeAnimN(m_paletteCategory, 0x13, true, false);
         m_paletteSelection = 0;
         m_paletteGroup->Clear();
