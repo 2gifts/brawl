@@ -3624,6 +3624,10 @@ havok/hkCapsuleCapsuleAgent.cpp:
 	extab       start:0x80006F1C end:0x80006F5C
 	extabindex  start:0x8000A0E4 end:0x8000A144
 	.text       start:0x802AA9B8 end:0x802AC30C
+	.rodata     start:0x8040FC20 end:0x8040FC30
+	.data       start:0x80486960 end:0x804869A8
+	.sdata      start:0x8059EF60 end:0x8059EF68
+	.sdata2     start:0x805A3F08 end:0x805A3F10
 
 havok/hkCapsuleTriangleAgent.cpp:
 	extab       start:0x80006F5C end:0x8000707C
