@@ -401,10 +401,9 @@ struct hkSimpleContactPointAddedEvent {
 
 static inline void hkSimpleGetPointVelocity(hkEntity* body, const hkVector4& p, hkVector4& velOut) {
     hkVector4 relPos;
-    relPos.setSub4(p, body->m_motion.m_motionState.m_sweptTransform.m_centerOfMass1);
-    hkVector4 cross;
-    cross.setCrossLegacy(body->m_motion.m_angularVelocity, relPos);
-    velOut.setAdd4(body->m_motion.m_linearVelocity, cross);
+    relPos.setSub4(p, body->m_motion.m_motionState.getSweptTransform().m_centerOfMass1);
+    velOut.setCross(body->m_motion.m_angularVelocity, relPos);
+    velOut.add4(body->m_motion.m_linearVelocity);
 }
 
 // Adds the point to the contact constraint (the constraint enters the world with its first point), mixes the two

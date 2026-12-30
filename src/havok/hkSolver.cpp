@@ -1859,10 +1859,12 @@ extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, co
     const hkVector4* angular = (const hkVector4*)jac->m_v;
     hkVector4 pb;
     hkVector4 pa;
-    pb.setMul4(b->m_angularVel, angular[1]);
     pa.setMul4(a->m_angularVel, angular[0]);
+    pb.setMul4(b->m_angularVel, angular[1]);
     pa.add4(pb);
-    hkReal impulse = angular[0].w * (angular[1].w - ((pa.x + pa.y) + pa.z));
+    hkReal dot = (pa.x + pa.y) + pa.z;
+    hkReal error = angular[1].w - dot;
+    hkReal impulse = error * angular[0].w;
     hkReal maxImpulse = fr[2];
     hkReal absImpulse = fabs(impulse);
     if (absImpulse > maxImpulse) {
@@ -1871,17 +1873,11 @@ extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, co
         fr[1] = factor;
     }
     hkVector4 da;
-    da.setMul4(impulse, a->unk30);
-    da.x *= angular[0].x;
-    da.y *= angular[0].y;
-    da.z *= angular[0].z;
-    da.w *= angular[0].w;
     hkVector4 db;
+    da.setMul4(impulse, a->unk30);
     db.setMul4(impulse, b->unk30);
-    db.x *= angular[1].x;
-    db.y *= angular[1].y;
-    db.z *= angular[1].z;
-    db.w *= angular[1].w;
+    db.setMul4(db, angular[1]);
+    da.setMul4(da, angular[0]);
     a->m_angularVel.x += da.x;
     a->m_angularVel.y += da.y;
     a->m_angularVel.z += da.z;
