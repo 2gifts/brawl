@@ -12754,6 +12754,8 @@ CC008000:WGPIPE
 80486E64:__vt__26hkMultiSphereTriangleAgent
 80486EB8:__vt__11hkNullAgent
 80486EF8:__vt__14hkPhantomAgent
+80486F38:__vt__42hkSymmetricAgent<22hkShapeCollectionAgent>
+80486F74:__vt__22hkShapeCollectionAgent
 80486FB0:__vt__46hkSymmetricAgentLinearCast<16hkSphereBoxAgent>
 80486FEC:__vt__16hkSphereBoxAgent
 80487028:__vt__50hkSymmetricAgentLinearCast<20hkSphereCapsuleAgent>

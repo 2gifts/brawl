@@ -3721,6 +3721,9 @@ havok/hkShapeCollectionAgent.cpp:
 	extab       start:0x80007BD0 end:0x80007D00
 	extabindex  start:0x8000A960 end:0x8000AA68
 	.text       start:0x802C0A38 end:0x802C23B8
+	.rodata     start:0x8040FF38 end:0x8040FF50
+	.data       start:0x80486F38 end:0x80486FB0
+	.sdata2     start:0x805A3FA0 end:0x805A3FA8
 
 havok/hkSphereBoxAgent.cpp:
 	extab       start:0x80007D00 end:0x80007DE0
