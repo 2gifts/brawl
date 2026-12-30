@@ -471,13 +471,15 @@ static inline void setBox(clAABBox2D& box, float top, float bottom, float left, 
     box.m_unk4 = top;
 }
 
+// MATCH-ONLY: both short-circuit tests leave comparisons in the original code.
+// The paired Y checks are inferred and their results are discarded.
 static inline int isValidRhombus(clRhombus2D* rhombus) {
     if (isFinite(rhombus->m_leftPos.m_x)) {
-        static_cast<void>(isFinite(0));
+        static_cast<void>(isFinite(rhombus->m_leftPos.m_y));
     }
     int ok = isFinite(rhombus->m_aabBox.m_unk3);
     if (ok) {
-        static_cast<void>(isFinite(0));
+        static_cast<void>(isFinite(rhombus->m_aabBox.m_unk4));
     }
     return ok;
 }
@@ -2868,8 +2870,7 @@ static inline bool isEnabledLineWork(const grCollisionLineWork& lw) {
 // MATCH-ONLY: the first neighbour check of a dispatcher keeps its first-stage flag (`valid`, declared at the top of the function)
 // in a register of its own; the second one is the plain isEnabledNeighbor(). The CSE of the neighbour's line pointer between the
 // null check and the `m_isUnder` / `m_isUpper` test does not happen in the original (it reloads it): the lineIs* helpers
-// reproduce that. The dispatchers that start with the segment fetch still differ in the prologue schedule (the original loads the
-// line pointer before the callee-saved register stores).
+// reproduce that.
 #define NEIGHBOR_ENABLED(lw) \
     (lw.m_collisionLine != NULL && lw.m_collisionJoint != NULL && lw.m_collision != NULL)
 
@@ -2928,74 +2929,6 @@ int grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYLeft(const grCollis
     if (!(m_hitDirs & (DIR_LEFT | DIR_UP))) {
         if (isEnabledNeighbor(next) && lineIsUpper(&next) && !isUnmovedAll(this, VTX_UP | VTX_LEFT) && !isUnmovedAny(this, VTX_UP | VTX_LEFT)) {
             testCollisionMoveSlatingLineMoveYLeftUp(lineWork, rate);
-        }
-    }
-    return 1;
-}
-
-int grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYUp(const grCollisionLineWork* lineWork, float* rate) {
-    if (!(m_hitDirs & (DIR_RIGHT | DIR_UP))) {
-        bool valid = false;
-        grCollisionLineWork next;
-        lineWork->getNext(&next);
-        if (NEIGHBOR_ENABLED(next)) {
-            valid = true;
-        }
-        bool enabled;
-        if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
-            enabled = true;
-        } else {
-            enabled = false;
-        }
-        if (enabled && lineIsUnder(&next) && !isUnmovedAll(this, VTX_UP | VTX_RIGHT) && !isUnmovedAny(this, VTX_UP | VTX_RIGHT)) {
-            testCollisionMoveSlatingLineMoveYUpRight(lineWork, rate);
-        }
-    }
-    if (!(m_hitDirs & (DIR_LEFT | DIR_UP))) {
-        bool valid = false;
-        grCollisionLineWork prev;
-        lineWork->getPrev(&prev);
-        if (NEIGHBOR_ENABLED(prev)) {
-            valid = true;
-        }
-        bool enabled;
-        if (valid && prev.m_collisionJoint->m_0x54_4 && prev.m_collision->m_isEnabled) {
-            enabled = true;
-        } else {
-            enabled = false;
-        }
-        if (enabled && lineIsUnder(&prev) && !isUnmovedAll(this, VTX_UP | VTX_LEFT) && !isUnmovedAny(this, VTX_UP | VTX_LEFT)) {
-            testCollisionMoveSlatingLineMoveYUpLeft(lineWork, rate);
-        }
-    }
-    return 1;
-}
-
-int grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYDown(const grCollisionLineWork* lineWork, float* rate) {
-    grCollSegmentEx segment;
-    lineWork->m_collision->getSegment(&segment, lineWork->m_collisionLine, 0);
-    bool valid = false;
-    grCollisionLineWork prev;
-    grCollisionLineWork next;
-    lineWork->getPrev(&prev);
-    lineWork->getNext(&next);
-    if (!(m_hitDirs & (DIR_RIGHT | DIR_DOWN))) {
-        if (NEIGHBOR_ENABLED(prev)) {
-            valid = true;
-        }
-        bool enabled;
-        if (valid && prev.m_collisionJoint->m_0x54_4 && prev.m_collision->m_isEnabled) {
-            enabled = true;
-        } else {
-            enabled = false;
-        }
-        if (enabled && lineIsUpper(&prev) && (m_unmovedMask & 6) != 6 && (m_unmovedMask & 5) == 0) {
-            testCollisionMoveSlatingLineMoveYDownRight(lineWork, rate);
-        }
-    }
-    if (!(m_hitDirs & (DIR_LEFT | DIR_DOWN))) {
-        if (isEnabledNeighbor(next) && lineIsUpper(&next) && (m_unmovedMask & 10) != 10 && (m_unmovedMask & 9) == 0) {
-            testCollisionMoveSlatingLineMoveYDownLeft(lineWork, rate);
         }
     }
     return 1;
@@ -3135,9 +3068,42 @@ MOVE_SLATING_Y_UP(testCollisionMoveSlatingLineMoveYRightUp, m_rightPos, m_p1Pos,
 MOVE_SLATING_Y_DOWN(testCollisionMoveSlatingLineMoveYLeftDown, m_leftPos, m_p0Pos, m_p1Pos, 0.01f, >, getPosYLeftLine, 6, grCollisionLineWork next; int hit = 0;, )
 MOVE_SLATING_Y_UP(testCollisionMoveSlatingLineMoveYLeftUp, m_leftPos, m_p0Pos, m_p1Pos, 0.01f, >, getPosYLeftLine, 4, int hit = 0;, )
 
-// 0x80132000: a 4-byte tail branch (the compound test of the rhombus is the plain not-moving test).
-int grCollisionTestRhombus::testCollisionCompound(const grCollisionLineWork* lineWork) {
-    return grCollisionTestRhombus::testCollisionNotMove(lineWork);
+int grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYUp(const grCollisionLineWork* lineWork, float* rate) {
+    if (!(m_hitDirs & (DIR_RIGHT | DIR_UP))) {
+        bool valid = false;
+        grCollisionLineWork next;
+        lineWork->getNext(&next);
+        if (NEIGHBOR_ENABLED(next)) {
+            valid = true;
+        }
+        bool enabled;
+        if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+            enabled = true;
+        } else {
+            enabled = false;
+        }
+        if (enabled && lineIsUnder(&next) && !isUnmovedAll(this, VTX_UP | VTX_RIGHT) && !isUnmovedAny(this, VTX_UP | VTX_RIGHT)) {
+            testCollisionMoveSlatingLineMoveYUpRight(lineWork, rate);
+        }
+    }
+    if (!(m_hitDirs & (DIR_LEFT | DIR_UP))) {
+        bool valid = false;
+        grCollisionLineWork prev;
+        lineWork->getPrev(&prev);
+        if (NEIGHBOR_ENABLED(prev)) {
+            valid = true;
+        }
+        bool enabled;
+        if (valid && prev.m_collisionJoint->m_0x54_4 && prev.m_collision->m_isEnabled) {
+            enabled = true;
+        } else {
+            enabled = false;
+        }
+        if (enabled && lineIsUnder(&prev) && !isUnmovedAll(this, VTX_UP | VTX_LEFT) && !isUnmovedAny(this, VTX_UP | VTX_LEFT)) {
+            testCollisionMoveSlatingLineMoveYUpLeft(lineWork, rate);
+        }
+    }
+    return 1;
 }
 
 void grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYUpRight(const grCollisionLineWork* lineWork, float* rate) {
@@ -3272,6 +3238,36 @@ void grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYUpLeft(const grCol
             }
         }
     }
+}
+
+int grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYDown(const grCollisionLineWork* lineWork, float* rate) {
+    grCollSegmentEx segment;
+    lineWork->m_collision->getSegment(&segment, lineWork->m_collisionLine, 0);
+    bool valid = false;
+    grCollisionLineWork prev;
+    grCollisionLineWork next;
+    lineWork->getPrev(&prev);
+    lineWork->getNext(&next);
+    if (!(m_hitDirs & (DIR_RIGHT | DIR_DOWN))) {
+        if (NEIGHBOR_ENABLED(prev)) {
+            valid = true;
+        }
+        bool enabled;
+        if (valid && prev.m_collisionJoint->m_0x54_4 && prev.m_collision->m_isEnabled) {
+            enabled = true;
+        } else {
+            enabled = false;
+        }
+        if (enabled && lineIsUpper(&prev) && (m_unmovedMask & 6) != 6 && (m_unmovedMask & 5) == 0) {
+            testCollisionMoveSlatingLineMoveYDownRight(lineWork, rate);
+        }
+    }
+    if (!(m_hitDirs & (DIR_LEFT | DIR_DOWN))) {
+        if (isEnabledNeighbor(next) && lineIsUpper(&next) && (m_unmovedMask & 10) != 10 && (m_unmovedMask & 9) == 0) {
+            testCollisionMoveSlatingLineMoveYDownLeft(lineWork, rate);
+        }
+    }
+    return 1;
 }
 
 void grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYDownRight(const grCollisionLineWork* lineWork, float* rate) {
@@ -3415,3 +3411,7 @@ void grCollisionTestRhombus::testCollisionMoveSlatingLineMoveYDownLeft(const grC
     }
 }
 
+// 0x80132000: a 4-byte tail branch (the compound test of the rhombus is the plain not-moving test).
+int grCollisionTestRhombus::testCollisionCompound(const grCollisionLineWork* lineWork) {
+    return grCollisionTestRhombus::testCollisionNotMove(lineWork);
+}
