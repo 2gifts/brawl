@@ -53,6 +53,20 @@ grAdventureElevator::~grAdventureElevator() {
     }
 }
 
+// Gives the index of the floor whose height is nearest to a position.
+inline u32 grAdventureElevator::getNearestFloor(const Vec3f& position) {
+    u32 i;
+    u32 nearest = 0;
+    float nearestDistance = 3.4028235e38f;
+    for (i = 0; i < m_floorCount; i++) {
+        if (nearestDistance > (float)fabs(position.m_y - m_floors[i].m_y)) {
+            nearest = i;
+            nearestDistance = (float)fabs(position.m_y - m_floors[i].m_y);
+        }
+    }
+    return nearest;
+}
+
 // Registers one of the sound-effect works of the elevator when the record names a sound.
 inline void grAdventureElevator::setSoundEffect(int index, int soundId, Vec2f offset) {
     if (soundId > 0) {
@@ -79,15 +93,7 @@ void grAdventureElevator::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerT
     getFloorData();
     Vec3f startPos;
     lbl_40_bss_15C->getFighterStartPos(&startPos, 0);
-    u32 nearest = 0;
-    float nearestDistance = 3.4028235e38f;
-    for (u32 i = 0; i < m_floorCount; i++) {
-        float distance = fabs(startPos.m_y - m_floors[i].m_y);
-        if (nearestDistance > distance) {
-            nearest = i;
-            nearestDistance = distance;
-        }
-    }
+    u32 nearest = getNearestFloor(startPos);
     Vec3f pos;
     pos = m_floors[nearest];
     setPos(&pos);
@@ -157,15 +163,7 @@ void grAdventureElevator::processFixPosition() {
     if (m_state == 0) {
         Vec3f fighterPos;
         if (lbl_40_bss_15C->getFighterPos(0, &fighterPos)) {
-            u32 nearest = 0;
-            float nearestDistance = 3.4028235e38f;
-            for (u32 i = 0; i < m_floorCount; i++) {
-                float distance = fabs(fighterPos.m_y - m_floors[i].m_y);
-                if (nearestDistance > distance) {
-                    nearest = i;
-                    nearestDistance = distance;
-                }
-            }
+            u32 nearest = getNearestFloor(fighterPos);
             m_targetFloorIndex = nearest;
             if (m_floorIndex != nearest) {
                 setMoveParameter(&m_floors[nearest]);

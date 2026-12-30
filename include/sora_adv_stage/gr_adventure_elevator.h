@@ -69,5 +69,6 @@ public:
     void getFloorData();
     void setSoundEffect(int index, int soundId, Vec2f offset = Vec2f(0.0f, 0.0f));
     void getNextFloorTime();
+    u32 getNearestFloor(const Vec3f& position);
 };
 static_assert(sizeof(grAdventureElevator) == 0x1C4, "Class is wrong size!");

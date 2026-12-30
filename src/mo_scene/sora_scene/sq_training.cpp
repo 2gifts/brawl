@@ -224,13 +224,39 @@ struct MeleeRuleFlags {
     u8 restG : 2, flagsD : 1, restH : 5;   // 0x0D
 };
 
+// The switches of the Pokemon and items the training mode takes away, as word bit fields: the original clears them with
+// word accesses, the bool fields of gmItSwitch give byte accesses.
+struct TrainingItemSwitch {
+    u32 : 12;
+    u32 m_cd : 1;
+    u32 m_trophy : 1;
+    u32 m_sticker : 1;
+    u32 : 17;
+    u32 m_items1;
+    u32 : 10;
+    u32 m_mew : 1;
+    u32 : 3;
+    u32 m_manaphy : 1;
+    u32 : 5;
+    u32 m_jirachi : 1;
+    u32 : 9;
+    u32 m_celebi : 1;
+    u32 : 1;
+    u32 m_assists;
+};
+
 // Sets the melee data up for the training mode: the stage (0 takes the one that was chosen), the item switches
 // without the items the mode takes away, the two fighters of the player and the two computer fighters.
-// TODO(match): about 92% (permuter run for 8 minutes found nothing safe). The original keeps the melee data in r29, the
-// select data in r28, the record in r30 and a hoisted zero in r31; ours puts them in r30, r29, r31 and r23.
+// The colour file of the character of a fighter.
+static inline s8 getColorFile(int fighter, int color) {
+    int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(fighter);
+    if (kind == 0x28) {
+        return 0;
+    }
+    return getFighterColorFileNo__6muMenuFii(kind, color);
+}
+
 extern "C" void fn_1_363F4(char* self, int stage) {
-    int i;
-    u8* fighter;
     u8* rec;
     u8* obj;
     u8* stg;
@@ -264,11 +290,14 @@ extern "C" void fn_1_363F4(char* self, int stage) {
     *(s16*)(obj + 0x1a) = chosen;
     fn_80055760(chosen, stg[0x24]);
     u32* items = gmGetItemSwitchData_NormalStage__Fi(*(u16*)(obj + 0x1a));
-    items[2] &= ~0x800;
-    items[2] &= ~0x200000;
-    items[2] &= ~0x2;
-    items[2] &= ~0x20000;
-    items[0] &= ~0xE0000;
+    TrainingItemSwitch* off = (TrainingItemSwitch*)items;
+    off->m_jirachi = 0;
+    off->m_mew = 0;
+    off->m_celebi = 0;
+    off->m_manaphy = 0;
+    off->m_cd = 0;
+    off->m_trophy = 0;
+    off->m_sticker = 0;
     *(u64*)(obj + 0x30) = *(u64*)items;
     *(u32*)(obj + 0x38) = items[2];
     *(u32*)(obj + 0x3c) = items[3];
@@ -276,21 +305,13 @@ extern "C" void fn_1_363F4(char* self, int stage) {
     obj[0x16] = 0;
     src = sel;
     dst = obj;
-    for (i = 0; i < 2; i++) {
+    for (int i = 0; i < 2; i++) {
         if (src[0xb9] != 3) {
             dst[0x99] = src[0xb9];
             int fighter = src[0xb8];
             dst[0x98] = fighter;
             dst[0xa3] = i;
-            u8 costume = src[0xbd];
-            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(fighter);
-            s8 file;
-            if (kind == 0x28) {
-                file = 0;
-            } else {
-                file = getFighterColorFileNo__6muMenuFii(kind, costume);
-            }
-            dst[0x9d] = file;
+            dst[0x9d] = getColorFile(fighter, src[0xbd]);
             dst[0x9e] = src[0xbd];
             dst[0xb6] = 1;
             if (dst[0x99] == 1) {
@@ -302,7 +323,7 @@ extern "C" void fn_1_363F4(char* self, int stage) {
         src += 0x5c;
         dst += 0x5c;
     }
-    for (i = 2; i < 4; i++) {
+    for (int i = 2; i < 4; i++) {
         u8* d = obj + i * 0x5c;
         d[0x99] = 1;
         d[0x98] = obj[0xf4];
@@ -316,18 +337,10 @@ extern "C" void fn_1_363F4(char* self, int stage) {
         d[0xb7] = obj[0x113];
         d[0xa3] = 1;
     }
-    fighter = obj + 0xb8;
-    for (i = 2; i < 4; i++) {
+    u8* fighter = obj + 0xb8;
+    for (int i = 2; i < 4; i++) {
         fighter[0x9e] = sqGetPatchInfoColor((gmCharacterKind)fighter[0x98], fighter[0x9e], i);
-        int color = fighter[0x9e];
-        int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(fighter[0x98]);
-        s8 file;
-        if (kind == 0x28) {
-            file = 0;
-        } else {
-            file = getFighterColorFileNo__6muMenuFii(kind, color);
-        }
-        fighter[0x9d] = file;
+        fighter[0x9d] = getColorFile(fighter[0x98], fighter[0x9e]);
         fighter += 0x5c;
     }
     obj[0x151] = 3;

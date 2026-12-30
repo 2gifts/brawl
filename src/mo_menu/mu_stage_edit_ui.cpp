@@ -4338,14 +4338,12 @@ void muStageEditUI::setDoAction() {
 
 // Where the four players appear: the columns with free space above a part that are the closest to the wanted ones.
 Vec2f* muStageEditUI::getCharaAppearPos() {
-    const u32& columns = g_stageEditColumns[m_stageSize];
-    const u32& rowCount = g_stageEditRows[m_stageSize];
     int wanted[4] = { -4, -1, 2, 5 };
-    const int& halfColumns = columns >> 1;
-    const int& halfRows = rowCount >> 1;
+    u32 column; int x; u32 row; int freeRow; int found; int i; int distance;
     int rows[18];
     Vec2f positions[4];
-    u32 column; int x; u32 row; int freeRow; int found; int i; int distance;
+    int halfRows = g_stageEditRows[m_stageSize] >> 1;
+    int halfColumns = g_stageEditColumns[m_stageSize] >> 1;
     for (i = 0; i < 18; ++i) rows[i] = -2;
     for (i = 0; i < 4; ++i) wanted[i] += halfColumns;
     for (column = 0; column < g_stageEditColumns[m_stageSize]; ++column) {
