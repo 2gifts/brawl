@@ -1293,7 +1293,7 @@ bool stTengan::eventCameraRollUpdate(float deltaFrame) {
                 if (m_rollDegrees >= m_rollTargetDegrees) {
                     m_rollDegrees = m_rollTargetDegrees;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_rollDegrees == m_rollTargetDegrees) {
@@ -1324,7 +1324,7 @@ bool stTengan::eventCameraRollUpdate(float deltaFrame) {
                 if (m_rollDegrees < 0.0f) {
                     m_rollDegrees = 0.0f;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_rollDegrees == 0.0f) {
@@ -1616,7 +1616,7 @@ bool stTengan::eventUpDownReversUpdate(float deltaFrame) {
                 if (m_reverseDegrees >= m_reverseTargetDegrees) {
                     m_reverseDegrees = m_reverseTargetDegrees;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_reverseDegrees == m_reverseTargetDegrees) {
@@ -1653,7 +1653,7 @@ bool stTengan::eventUpDownReversUpdate(float deltaFrame) {
                 if (m_reverseDegrees < 0.0f) {
                     m_reverseDegrees = 0.0f;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_reverseDegrees == 0.0f) {

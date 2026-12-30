@@ -121,13 +121,13 @@ void ftOwnerImpl::clear() {
     m_ownerData.m_subDamage = 0.0f;
     m_ownerData.m_deadCount = 0;
     m_ownerData.m_stockCount = 0;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < sizeof(m_ownerData.m_beatCount) / sizeof(m_ownerData.m_beatCount[0]); i++) {
         m_ownerData.m_beatCount[i] = 0;
     }
     m_ownerData.m_cheerDefeatFrame = 0;
-    m_ownerData.m_lostPokemon[0] = false;
-    m_ownerData.m_lostPokemon[1] = false;
-    m_ownerData.m_lostPokemon[2] = false;
+    for (int i = 0; i < sizeof(m_ownerData.m_lostPokemon) / sizeof(m_ownerData.m_lostPokemon[0]); i++) {
+        m_ownerData.m_lostPokemon[i] = false;
+    }
     m_ownerData.m_suicideCount = 0;
     m_ownerData.m_dragoonCount = 0;
     m_ownerData.m_dragoonParts[0] = 0;

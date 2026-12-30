@@ -91,7 +91,7 @@ void cmFigDisp1Controller::update(float) {
     camera->m_centerPos.m_z = unk10;
     camera->m_rot.m_x = unk14;
     camera->m_rot.m_y = unk18;
-    camera->m_rot.m_z = 0.0f;
+    camera->m_roll = 0.0f;
     u16 mask = camera->unkFA.m_mask;
     camera->unkCC = 10.0f;
     camera->unkFA.m_mask = mask | 0xC0;

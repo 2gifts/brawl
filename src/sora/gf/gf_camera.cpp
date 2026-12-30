@@ -1,3 +1,4 @@
+#define MT_VEC3F_ADD_CONST
 #define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS 3
 #define MT_VEC3F_SCALE_FRESH_REGS
@@ -9,6 +10,7 @@
 #include <gf/gf_heap_manager.h>
 #include <gm/gm_global.h>
 #include <mt/mt_matrix.h>
+#include <mt/mt_trig.h>
 #include <nw4r/g3d/g3d_camera.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -39,7 +41,7 @@ void gfCamera::init() {
     m_0x9C.m_x = 0.0f; m_0x9C.m_y = 0.0f; m_0x9C.m_z = 0.0f;
     m_targetOffset.m_x = 0.0f; m_targetOffset.m_y = 0.0f; m_targetOffset.m_z = 0.0f;
     m_rotationOffset.m_x = 0.0f; m_rotationOffset.m_y = 0.0f; m_rotationOffset.m_z = 0.0f;
-    m_rot.m_z = 0.0f;
+    m_roll = 0.0f;
     m_fovScale = 1.0f;
     unkD0 = 0.5235988f;
     gfCameraManager* manager = gfCameraManager::getManager();
@@ -52,8 +54,8 @@ void gfCamera::init() {
     m_viewportNear = 0.0f; m_viewportFar = 0.99999f;
     m_scissorX = 0; m_scissorY = 0; m_scissorWidth = 640; m_scissorHeight = 480;
     m_projectionType = Projection_Perspective;
-    m_orthoParam.m_top = 0.0f; m_orthoParam.m_left = 0.0f;
-    m_orthoParam.m_bottom = 480.0f; m_orthoParam.m_right = 640.0f;
+    m_orthoTop = 0.0f; m_orthoLeft = 0.0f;
+    m_orthoBottom = 480.0f; m_orthoRight = 640.0f;
     calc();
 }
 
@@ -67,20 +69,20 @@ static inline float cameraVectorLength(const Vec3f& v) {
 
 // The transform mask names the supplied inputs. Derive the missing camera basis and angles.
 static inline float cameraDivide(float a, float c) { return a / c; }
-static inline void gfCameraForward(Matrix& rotation, const Vec3f& rot, Vec3f* out) {
+static inline void gfCameraForward(Matrix& rotation, const Vec2f& rot, Vec3f* out) {
     Vec3f forward(0.0f, 0.0f, -1.0f);
     rotation.setRotateY(rot.m_y);
     fn_8003EA9C(&rotation, rot.m_x);
     rotation.mulVec(&forward, out);
 }
-static inline void gfCameraRight(Matrix& rotation, const Vec3f& rot, float roll, Vec3f* out) {
+static inline void gfCameraRight(Matrix& rotation, const Vec2f& rot, float roll, Vec3f* out) {
     Vec3f right(1.0f, 0.0f, 0.0f);
     rotation.setRotateY(rot.m_y);
     fn_8003EA9C(&rotation, rot.m_x);
     fn_8003EBF4(&rotation, -roll);
     rotation.mulVec(&right, out);
 }
-static inline float gfCameraRoll(Matrix& rotation, const Vec3f& rot, const Vec3f* up) {
+static inline float gfCameraRoll(Matrix& rotation, const Vec2f& rot, const Vec3f* up) {
     Vec3f right(1.0f, 0.0f, 0.0f);
     rotation.setRotateX(-rot.m_x);
     rotation.rotY(-rot.m_y);
@@ -156,7 +158,7 @@ void gfCamera::calc() {
             m_0x90.m_z = m_direction.m_x * m_up.m_y - m_direction.m_y * m_up.m_x;
             m_0x90.normalize();
         } else if (flags & 0x40) {
-            roll0 = m_rot.m_z;
+            roll0 = m_roll;
             Matrix rotation(true);
             gfCameraRight(rotation, m_rot, roll0, &m_0x90);
             m_0x90.normalize();
@@ -171,7 +173,7 @@ void gfCamera::calc() {
     }
     if (!(flags & 0x40)) {
         Matrix rotation(true);
-        m_rot.m_z = -gfCameraRoll(rotation, m_rot, &m_0x90);
+        m_roll = -gfCameraRoll(rotation, m_rot, &m_0x90);
     }
     // FSelect retains the native saturation, including unordered inputs.
     fov = cameraClamp(unkD0, 0.01f, 3.1315928f);
@@ -184,7 +186,7 @@ void gfCamera::calc() {
     if (unkFC == 0) { Vec3fAdd(&translation, &translation, &(m_0x9C * -1.0f)); }
     pitch = m_rot.m_x + m_rotationOffset.m_x;
     yaw = m_rot.m_y + m_rotationOffset.m_y;
-    roll = m_rot.m_z;
+    roll = m_roll;
     if (unkFC == 1) view.setTrans(m_0x9C.m_x, m_0x9C.m_y, m_0x9C.m_z);
     else view.setIdentity();
     fn_8003EBF4(&view, roll);
@@ -203,13 +205,13 @@ void gfCamera::calc() {
 }
 #pragma pop
 
-void gfCamera::setGX() {
+void gfCamera::setGX() const {
     Mtx44 proj;
     GXSetScissor(m_scissorX, m_scissorY, m_scissorWidth, m_scissorHeight);
     GXSetViewport(m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight, m_viewportNear, m_viewportFar);
     GXSetScissorBoxOffset(0, 0);
     if (m_projectionType == Projection_Orthogonal) {
-        C_MTXOrtho(proj, m_orthoParam.m_top, m_orthoParam.m_bottom, m_orthoParam.m_left, m_orthoParam.m_right, m_near, m_far);
+        C_MTXOrtho(proj, m_orthoTop, m_orthoBottom, m_orthoLeft, m_orthoRight, m_near, m_far);
         GXSetProjection(proj, GX_ORTHOGRAPHIC);
     } else {
         C_MTXPerspective(proj, 57.29578f * m_fovY, m_aspect, m_near, m_far);
@@ -224,25 +226,25 @@ static inline void cameraViewport(nw4r::g3d::Camera* camera, float x, float y, f
     camera->SetViewportZRange(nearZ, farZ);
 }
 
-void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) {
+void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) const {
     gfCamera adjusted = *this;
-    Vec3f center = adjusted.m_centerPos;
+    Vec3f center;
+    center = adjusted.m_centerPos;
     Vec3fAdd(&center, &center, &m_0x9C);
-    adjusted.m_centerPos = center;
-    Vec2f rotation(adjusted.m_rot);
+    Vec2f rotation;
+    rotation = adjusted.m_rot;
     rotation += Vec2f(m_rotationOffset);
-    adjusted.m_rot.m_x = rotation.m_x;
-    adjusted.m_rot.m_y = rotation.m_y;
+    adjusted.m_centerPos = center;
+    adjusted.m_rot = rotation;
     adjusted.m_transformFlag.m_mask = 0xE2;
     adjusted.calc();
     nw4r::g3d::Camera::PostureInfo posture;
     posture.tp = nw4r::g3d::Camera::POSTURE_AIM;
-    posture.cameraTwist = -m_rot.m_z * 57.29578f;
+    posture.cameraTwist = mtConvRadToDeg(-m_roll);
     if (unkFC == 0) {
         Vec3f target = adjusted.m_targetPos;
-        target += m_targetOffset;
-        Vec3f position = m_centerPos + m_0x9C;
-        camera->SetPosition(*reinterpret_cast<const nw4r::math::VEC3*>(&position));
+        target = target + m_targetOffset;
+        camera->SetPosition(*reinterpret_cast<const nw4r::math::VEC3*>(&(m_centerPos + m_0x9C)));
         posture.cameraTarget.x = target.m_x; posture.cameraTarget.y = target.m_y; posture.cameraTarget.z = target.m_z;
     } else {
         camera->SetPosition(*reinterpret_cast<const nw4r::math::VEC3*>(&m_centerPos));
@@ -251,8 +253,8 @@ void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) {
     camera->SetPosture(posture);
     cameraViewport(camera, m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight, m_viewportNear, m_viewportFar);
     camera->SetScissor(m_scissorX, m_scissorY, m_scissorWidth, m_scissorHeight);
-    if (m_projectionType == Projection_Perspective) camera->SetPerspective(m_fovY * 57.29578f, m_aspect, m_near, m_far);
-    else camera->SetOrtho(m_orthoParam.m_top, m_orthoParam.m_bottom, m_orthoParam.m_left, m_orthoParam.m_right, m_near, m_far);
+    if (m_projectionType == Projection_Perspective) camera->SetPerspective(mtConvRadToDeg(m_fovY), m_aspect, m_near, m_far);
+    else camera->SetOrtho(m_orthoTop, m_orthoBottom, m_orthoLeft, m_orthoRight, m_near, m_far);
 }
 
 void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
@@ -284,7 +286,7 @@ void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
         // Preserve native degree-valued roll storage; converting it here changes the original behavior.
         m_up.normalize(&up);
         unkFA.m_mask |= 1;
-        m_rot.m_z = posture.cameraRotate.z;
+        m_roll = posture.cameraRotate.z;
         unkFA.m_mask |= 0x40;
         unkCC = 200.0f;
         unkFA.m_mask |= 0x80;
@@ -294,7 +296,7 @@ void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
     case nw4r::g3d::Camera::POSTURE_AIM:
         m_targetPos.m_x = posture.cameraTarget.x; m_targetPos.m_y = posture.cameraTarget.y; m_targetPos.m_z = posture.cameraTarget.z;
         unkFA.m_mask |= 2;
-        m_rot.m_z = posture.cameraTwist; unkFA.m_mask |= 0x40;
+        m_roll = posture.cameraTwist; unkFA.m_mask |= 0x40;
         flags = 0x41;
         break;
     }
@@ -305,8 +307,8 @@ void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
     if (camera->GetProjectionType() == GX_PERSPECTIVE) m_projectionType = Projection_Perspective;
     else {
         m_projectionType = Projection_Orthogonal;
-        m_orthoParam.m_top = camera->ref().projTop; m_orthoParam.m_bottom = camera->ref().projBottom;
-        m_orthoParam.m_left = camera->ref().projLeft; m_orthoParam.m_right = camera->ref().projRight;
+        m_orthoTop = camera->ref().projTop; m_orthoBottom = camera->ref().projBottom;
+        m_orthoLeft = camera->ref().projLeft; m_orthoRight = camera->ref().projRight;
     }
 }
 
@@ -317,11 +319,12 @@ void gfCamera::setFromNwCameraAllParam(const nw4r::g3d::Camera* camera) {
 }
 
 // Draws the target position as an axis cross: y green, x red, z blue.
-void gfCamera::renderDebug() {
-    Vec3f target = m_targetPos;
+void gfCamera::renderDebug() const {
     Matrix view(true);
     nw4r::math::_MTX34& viewData = view;
     viewData = m_viewMatrix;
+    Vec3f target;
+    target = m_targetPos;
     setGX();
     gfDrawSetVtxPosColorPrimEnvironment();
     GXSetZMode(1, GX_LEQUAL, 1);
@@ -346,12 +349,12 @@ void gfCamera::renderDebug() {
 // A point with w = 1, as the projections below lay it out on the stack.
 struct Position4 { float x, y, z, w; };
 
-void gfCamera::calcProjection3Dto2D(Vec3f* world, Vec2f* screen) {
+void gfCamera::calcProjection3Dto2D(const Vec3f* world, Vec2f* screen) {
     Mtx44 projection, transposed;
     if (m_projectionType == Projection_Perspective) C_MTXPerspective(projection, m_fovY * 57.29578f, m_aspect, m_near, m_far);
     else C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, m_near, m_far);
     fn_8003F898(projection, transposed);
-    Matrix view(reinterpret_cast<Matrix*>(m_view));
+    const Matrix view(reinterpret_cast<Matrix*>(m_view));
     Position4 position;
     position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
     view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
@@ -477,7 +480,7 @@ extern "C" void fn_8001A194(int index, const Vec3f* world, Vec3f* screen) {
         C_MTXPerspective(projection, 57.29578f * camera->m_fovY, camera->m_aspect, camera->m_near, camera->m_far);
     else C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, camera->m_near, camera->m_far);
     fn_8003F898(projection, transposed);
-    Matrix view(reinterpret_cast<Matrix*>(camera->m_view));
+    const Matrix view(reinterpret_cast<Matrix*>(camera->m_view));
     Position4 position;
     position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
     view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));

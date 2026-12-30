@@ -83,7 +83,7 @@ void cmMenuPadController::update(float) {
     float tiltX, tiltY;
     stickTilt((s8)maxX + (s8)minX, tiltX);
     stickTilt((s8)maxY + (s8)minY, tiltY);
-    *camera->m_rot.xy() = Vec2f(-(15.0f * tiltY) * 0.017453292f, (15.0f * tiltX) * 0.017453292f);
+    camera->m_rot = Vec2f(-(15.0f * tiltY) * 0.017453292f, (15.0f * tiltX) * 0.017453292f);
     camera->m_transformFlag.m_mask = 0xe1;
     camera->m_fovScale = 1.0f;
     camera->calc();

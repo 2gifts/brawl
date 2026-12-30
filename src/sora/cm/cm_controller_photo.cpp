@@ -176,7 +176,7 @@ void cmPhotoController::storeCameraParam()
     unkD0 = c->m_rot.m_y;
     float distance = c->unkCC;
     unkD4 = distance;
-    unkD8 = c->m_rot.m_z;
+    unkD8 = c->m_roll;
     Vec3f center = c->m_centerPos;
     float aspect = c->m_aspect;
     float height = distance * (float)tan(unkBC / 2.0f);
@@ -776,7 +776,9 @@ void cmPhotoController::updateMoveFig()
     }
     camera->m_targetPos = position;
     camera->unkFA.m_mask |= 2;
-    Vec2f rotation(camera->m_rot);
+    Vec2f rotation;
+    rotation.m_x = camera->m_rot.m_x;
+    rotation.m_y = camera->m_rot.m_y;
     Vec2f rotationDelta;
     rotationDelta = rotationTarget - rotation;
     float rotationLengthSq = rotationDelta.m_x * rotationDelta.m_x + rotationDelta.m_y * rotationDelta.m_y;
@@ -799,7 +801,7 @@ void cmPhotoController::updateMoveFig()
     camera->m_rot.m_y = rotation.m_y;
     camera->unkCC = currentDistance;
     camera->unkFA.m_mask |= 0x80;
-    camera->m_rot.m_z = 0.0f;
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0x40;
     camera->m_transformFlag.m_mask = 0xE1;
     camera->calc();

@@ -699,7 +699,9 @@ void csWorld::beginOperation() {
     camera->unkCC = 233.0f;
     camera->unkFA.m_mask |= 0x82;
     Vec2f rotation(0.017453292f * (-53.0f - sy * 40 / 130.0f), 0.017453292f * (sx * 70 / 130.0f));
-    camera->m_rot.set(rotation.m_x, rotation.m_y, 0.0f);
+    camera->m_rot.m_x = rotation.m_x;
+    camera->m_rot.m_y = rotation.m_y;
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0x40;
     camera->calc();
 }

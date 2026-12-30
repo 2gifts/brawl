@@ -41,8 +41,8 @@ void cmMenuFixedController::init() {
     camera->m_targetPos = unk10;
     camera->unkFA.m_mask |= 0x2;
     camera->unkD0 = unk1C;
-    *camera->m_rot.xy() = Vec2f(0.0f, 0.0f);
-    camera->m_rot.m_z = 0.0f;
+    camera->m_rot = Vec2f(0.0f, 0.0f);
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0x40;
 }
 

@@ -502,7 +502,7 @@ csSampleModule::csSampleModule() {
     Vec2f rotate(-0.925f, 0.0f);
     camera->m_rot.m_x = rotate.m_x;
     camera->m_rot.m_y = rotate.m_y;
-    camera->m_rot.m_z = 0.0f;
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0x40;
     camera->calc();
     m_shooter->m_quake = m_shooter->m_cameraController->m_quake;

@@ -318,7 +318,7 @@ inline void stOperatorRuleEditProtocol::startStage() {
         camera->unkFA.m_mask |= 2;
         pos.m_z += unkF0;
         camera->m_centerPos = pos;
-        camera->m_rot.m_z = 0.0f;
+        camera->m_roll = 0.0f;
         camera->unkFA.m_mask |= 0x40;
         camera->m_fovScale = 1.0f;
         camera->calc();
@@ -529,7 +529,7 @@ void stOperatorRuleEditProtocol::fn_27_2506D4() {
             pos.m_y += lbl_27_data_4F784[unkE8];
             pos.m_z += lbl_27_data_4F778[unkE8];
             camera->m_centerPos = pos;
-            camera->m_rot.m_z = 0.0f;
+            camera->m_roll = 0.0f;
             camera->unkFA.m_mask |= 0x40;
             camera->m_fovScale = 1.0f;
             camera->calc();

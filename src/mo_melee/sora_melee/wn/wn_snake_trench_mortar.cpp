@@ -56,11 +56,21 @@ inline soArrayVector<efScreenHandle, 1>::~soArrayVector() { }
 template <>
 inline soArrayVector<soEffectContinual, 1>::~soArrayVector() { }
 template <>
+inline soArrayVector<soCollisionGroup, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soCollisionAttackPart, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soCollisionSearchPart, 1>::~soArrayVector() { }
+template <>
 inline soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 6>::~soArrayVector() { }
 template <>
 inline soArrayVector<soLinkConnection, 5>::~soArrayVector() { }
 template <>
 inline soArrayVector<soInterpolation<Vec3f>, 1>::~soArrayVector() { }
+template <>
+inline soArrayVector<soInterpolation<Vec3f>, 3>::~soArrayVector() { }
+template <>
+inline soArrayVector<soGroundShapeImpl, 1>::~soArrayVector() { }
 template <>
 inline soArrayVector<soInstanceUnitFullProperty<soTransitionTerm>, 4>::~soArrayVector() { }
 template <>
@@ -72,6 +82,8 @@ inline soArrayContractibleTable<const acAnimCmdConv*>::~soArrayContractibleTable
 template <>
 inline soArrayContractibleTable<soMotionDataConst>::~soArrayContractibleTable() { }
 inline soTransitionInfo::~soTransitionInfo() { }
+inline soKineticEnergy::~soKineticEnergy() { }
+inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
 inline soGeneralWorkAbstract::~soGeneralWorkAbstract() { }
 
 inline soArticleMediator::~soArticleMediator() { }
