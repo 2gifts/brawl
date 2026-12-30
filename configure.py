@@ -7509,7 +7509,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_dxgreens/gr_dxgreens.cpp"),
             Object(Matching, "mo_stage/st_dxgreens/gr_dxgreens_blockpos.cpp"),
             Object(Matching, "mo_stage/st_dxgreens/gr_dxgreens_block.cpp"),
-            Object(NonMatching, "mo_stage/st_dxgreens/gr_dxgreens_whispy.cpp"),
+            Object(Matching, "mo_stage/st_dxgreens/gr_dxgreens_whispy.cpp"),
         ],
     },
     {
