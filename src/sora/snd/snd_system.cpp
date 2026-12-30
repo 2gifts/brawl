@@ -1072,6 +1072,14 @@ static inline float clampf(float x, float hi, float lo) {
     return nw4r::math::FSelect(lo - x, lo, x);
 }
 
+// MATCH-ONLY: clampf with the upper bound by reference, for the target's register order.
+static inline float clampVol(float x, const float& hi, float lo) {
+    float h = hi;
+    float l = lo;
+    x = nw4r::math::FSelect(h - x, x, h);
+    return nw4r::math::FSelect(l - x, l, x);
+}
+
 // Pauses the game's sound: every sound effect that is in use except the ones tagged 0x10000 is paused, and the music is
 // either paused too (m_hbmState == 1, HYPOTHESIS: HOME Button Menu) or, when lowerBgm is set, ducked to half volume.
 // Returns false when the sound system is not ready or is already paused.
@@ -1086,12 +1094,7 @@ bool sndSystem::pause(bool lowerBgm) {
     if (m_hbmState == 1) {
         m_bgmHandle.Pause(true, 0);
     } else if (lowerBgm) {
-        float volume = m_bgmVolume;
-        float hi = 1.0f;
-        float d = hi - volume;
-        float lo = 0.0f;
-        volume = nw4r::math::FSelect(d, volume, hi);
-        m_bgmVolume = nw4r::math::FSelect(lo - volume, lo, volume);
+        m_bgmVolume = clampVol(m_bgmVolume, 1.0f, 0.0f);
         m_bgmFade = 0.5f;
         m_bgmHandle.SetVolume(m_bgmBalance * (m_bgmDuck * (m_bgmVolume * m_bgmFade)), 0);
     }
@@ -1204,14 +1207,6 @@ void sndSystem::setSeqSpeed(s32 handleId, float speed) {
         nw4r::snd::SeqSoundHandle seqHandle(&m_seHandle[idx].m_handle);
         seqHandle.SetTempoRatio(speed);
     }
-}
-
-// MATCH-ONLY: clampf with the upper bound by reference, for the target's register order.
-static inline float clampVol(float x, const float& hi, float lo) {
-    float h = hi;
-    float l = lo;
-    x = nw4r::math::FSelect(h - x, x, h);
-    return nw4r::math::FSelect(l - x, l, x);
 }
 
 // Sets how loud the music and the effects are relative to each other (the pair is normalised so that an equal

@@ -1073,6 +1073,24 @@ void muAdvSelchrCTask::processDefault() {
 }
 
 // Where the list has to be so that the team is in the middle of the screen.
+static inline int getLineStart(muAdvSelchrCTask* task, int team) {
+    int line = 0;
+    for (int i = 0; i < team; i++) {
+        int lines = task->getNumTeamLine(i);
+        line += lines;
+    }
+    return line;
+}
+static inline int getTotalLines(muAdvSelchrCTask* task) {
+    int i;
+    int total = 0;
+    for (i = 0; i < task->m_numTeams; i++) {
+        int lines = task->getNumTeamLine(i);
+        total += lines;
+    }
+    return total;
+}
+
 float muAdvSelchrCTask::calcTeamListScrollYPos(int team, bool clamp) {
     MuObject* object = m_objects[2];
     Vec3f pos1;
@@ -1080,16 +1098,8 @@ float muAdvSelchrCTask::calcTeamListScrollYPos(int team, bool clamp) {
     object->getPos(&pos0, "pos00");
     object->getPos(&pos1, "pos01");
     float height = pos0.m_y - pos1.m_y;
-    int total = 0;
-    for (int i = 0; i < m_numTeams; i++) {
-        int lines = getNumTeamLine(i);
-        total += lines;
-    }
-    int line = 0;
-    for (int i = 0; i < team; i++) {
-        int lines = getNumTeamLine(i);
-        line += lines;
-    }
+    int total = getTotalLines(this);
+    int line = getLineStart(this, team);
     int lines = getNumTeamLine(team);
     float y = height * line - 2.0f * height;
     y += height * (lines - 1) / 2.0f;
@@ -1512,14 +1522,6 @@ static inline void panTeam(muAdvSelchrCTask* task, int team) {
             panel->m_scnMdl->SetPriorityDrawXlu(i + 0x43);
         }
     }
-}
-static inline int getLineStart(muAdvSelchrCTask* task, int team) {
-    int line = 0;
-    for (int i = 0; i < team; i++) {
-        int lines = task->getNumTeamLine(i);
-        line += lines;
-    }
-    return line;
 }
 int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
     muMenuController* controller = &task->m_players[0].m_controller;
