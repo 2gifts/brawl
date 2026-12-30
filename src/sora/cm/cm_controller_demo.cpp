@@ -314,24 +314,31 @@ void cmDemoController::calcCameraPos(Vec3f* eye, Vec3f* at, const Rect2D* screen
     float tanUp = tan(0.5f * fov + rotation->m_x);
     float tanDown = tan(0.5f * fov - rotation->m_x);
     float distance, shiftX, shiftY, distanceY, distanceX;
+    float invWidth, invHeight;
     float tanLeft = aspect * (float)tan(0.5f * fov - rotation->m_y);
     float tanRight = aspect * (float)tan(0.5f * fov + rotation->m_y);
-    float width = halfSize.m_x * (tanRight + tanLeft);
     float height = halfSize.m_y * (tanUp + tanDown);
+    float width = halfSize.m_x * (tanRight + tanLeft);
     if ((float)fabs(width) < 0.001f) {
         width = 0.001f;
     }
     if ((float)fabs(height) < 0.001f) {
         height = 0.001f;
     }
-    distanceX = (1.0f / width) * (maxPos.m_x - minPos.m_x);
-    distanceY = (1.0f / height) * (maxPos.m_y - minPos.m_y);
+    invWidth = 1.0f / width;
+    invHeight = 1.0f / height;
+    distanceY = invHeight * (maxPos.m_y - minPos.m_y);
+    distanceX = invWidth * (maxPos.m_x - minPos.m_x);
     shiftY = distanceY * (float)tan(rotation->m_x);
     shiftX = distanceX * (float)tan(rotation->m_y);
-    distance = distanceY > distanceX ? distanceY : distanceX;
-    at->m_z = 0.0f;
+    if (distanceY > distanceX) {
+        distance = distanceY;
+    } else {
+        distance = distanceX;
+    }
     at->m_x = 0.5f * (maxPos.m_x + minPos.m_x) - center.m_x * (distanceX * (tanRight + tanLeft));
     at->m_y = 0.5f * (maxPos.m_y + minPos.m_y) - center.m_y * (distanceY * (tanUp + tanDown));
+    at->m_z = 0.0f;
     if (distanceY < distance) {
         shiftY = distance * (float)tan(rotation->m_x);
     }
