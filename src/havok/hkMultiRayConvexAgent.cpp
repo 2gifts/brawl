@@ -91,6 +91,15 @@ void hkMultiRayConvexAgent::cleanup() {
 // Each ray is taken into the convex shape's frame (body B) and cast against it; a hit becomes a collision point
 // in world space whose distance is the part of the ray beyond the hit, offset by the shape's penetration distance.
 // The agent slot and the static function have the same body.
+// Point transform with the source components read into locals first; the ray end points are taken through it.
+static inline void tp(hkVector4& o, const hkTransform& t, const hkVector4& v) {
+    const hkRotation& r = t.m_rotation;
+    hkReal vx = v.x; hkReal vy = v.y; hkReal vz = v.z;
+    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
+    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
+    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
+    o.w = 0.0f;
+}
 
 void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
     const hkCdBody& bodyA = unk0;
@@ -113,7 +122,7 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     if (numRays > 0) do {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
+        tp(rayInput.m_to, aTb, ray->m_end);
         if (convex->castRay(rayInput, output)) {
             const hkTransform& bTransform = *(const hkTransform*)bodyB.m_motion;
             hkVector4 hitPoint;
@@ -150,7 +159,7 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     if (numRays > 0) do {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
+        tp(rayInput.m_to, aTb, ray->m_end);
         if (convex->castRay(rayInput, output)) {
             const hkTransform& bTransform = *(const hkTransform*)bodyB.m_motion;
             hkVector4 hitPoint;
@@ -177,14 +186,6 @@ extern "C" char lbl_8059EF88[3]; // "Et"
 // BYTES: the symmetric processCollision below inlines this whole body (the unit's auto-inline limit is raised for it).
 #pragma push
 #pragma inline_max_auto_size(2000)
-static inline void tp(hkVector4& o, const hkTransform& t, const hkVector4& v) {
-    const hkRotation& r = t.m_rotation;
-    hkReal vx = v.x; hkReal vy = v.y; hkReal vz = v.z;
-    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
-    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
-    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
-    o.w = 0.0f;
-}
 void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
     HK_MONITOR_TIMER_COMMAND(lbl_80486DA0);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;

@@ -1775,13 +1775,11 @@ void muStageEditUI::calcMoveGrid(int immediate) {
             panReady = true;
         }
         if (panReady && scaleReady && (m_state == 1 || m_state == 2 || m_state == 3)) setGridPartsCursor(1);
-        u32 cell;
-        u32 row;
         u32 columns = g_stageEditColumns[m_stageSize];
-        cell = m_gridCell;
-        row = (g_stageEditRows[m_stageSize] >> 1) - cell / columns;
+        u32 row = (g_stageEditRows[m_stageSize] >> 1) - m_gridCell / columns;
+        u32 column = m_gridCell % columns;
         m_grid->getAnimScale(&scale, names[m_stageSize]);
-        cursor.m_x = 4.0f * (int)(cell % columns - (columns >> 1) + 1);
+        cursor.m_x = 4.0f * (int)(column - (columns >> 1) + 1);
         cursor.m_y = 4.0f * (int)(row - 1);
         cursor.m_z = 0.0f;
         cursor *= scale.m_x;

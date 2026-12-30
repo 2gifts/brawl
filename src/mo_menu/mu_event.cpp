@@ -1022,6 +1022,18 @@ static inline int getEventColor(int kind, u8 costume) {
     }
     return muMenu::getFighterColorFileNo(selchk, costume);
 }
+// Kinds 0x48-0x4A stand for a random pick from their tables; any other kind is returned unchanged.
+static inline int pickEventKind(int kind) {
+    switch (kind) {
+    case 0x48:
+        return s_a[randi(3)];
+    case 0x4A:
+        return s_b[randi(2)];
+    case 0x49:
+        return s_c[randi(2)];
+    }
+    return kind;
+}
 void muEventTask::mainStepDecidedInit(muEventTask* task) {
     bool noFighter = false;
     gfSequence* sequence = gfSceneManager::getInstance()->searchSequence("sqEvent");
@@ -1035,17 +1047,7 @@ void muEventTask::mainStepDecidedInit(muEventTask* task) {
             if (kind == 0x3E) {
                 continue;
             }
-            switch (kind) {
-            case 0x48:
-                kind = s_a[randi(3)];
-                break;
-            case 0x4A:
-                kind = s_b[randi(2)];
-                break;
-            case 0x49:
-                kind = s_c[randi(2)];
-                break;
-            }
+            kind = pickEventKind(kind);
             fighters.m_fighters[i].m_kind = kind;
             u8 color = getEventColor(kind, fighters.m_fighters[i].m_costume);
             scMemoryChange::requestPreloadCharacter(i, static_cast<u8>(kind), color);
