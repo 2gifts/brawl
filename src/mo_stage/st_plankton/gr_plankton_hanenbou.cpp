@@ -369,8 +369,9 @@ void grPlanktonHanenbou::playSELeaf(float* pos, u8 leafIndex) {
     float diff = __fabsf(incoming - angleBase);
     u8 idx;
     for (u8 i = 0; i < 14; i++) {
-        float band = 6.428571f * (float)(i + 1);
-        if (diff >= 90.0f - band && diff <= 90.0f + band) {
+        float bandNo = (float)(i + 1);
+        float bandWidth = 6.428571f;
+        if (diff >= 90.0f - bandWidth * bandNo && diff <= 90.0f + bandWidth * bandNo) {
             idx = 14 - i;
             break;
         }
@@ -649,8 +650,9 @@ void grPlanktonHanenbou::playSEWall(float* pos) {
     angle = 90.0f - __fabsf(angle);
     u8 idx;
     for (u8 i = 0; i < 14; i++) {
-        float band = 6.428571f * (float)(i + 1);
-        if (angle >= 90.0f - band && angle <= 90.0f + band) {
+        float bandNo = (float)(i + 1);
+        float bandWidth = 6.428571f;
+        if (angle >= 90.0f - bandWidth * bandNo && angle <= 90.0f + bandWidth * bandNo) {
             idx = 14 - i;
             break;
         }

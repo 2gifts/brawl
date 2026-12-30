@@ -1151,31 +1151,25 @@ void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
     unk500 = visible;
 }
 
-static char lbl_15_data_26C[] = "MenSelmapIcon.%02d";
-static char lbl_15_data_280[] = "iconM";
-// MATCH-ONLY: the empty string stays in .data.
-#pragma explicit_zero_data on
-static char lbl_15_data_288[1] = "";
-#pragma explicit_zero_data reset
-static char lbl_15_data_28C[] = "MenSelmapIcon.00";
-
-static void unkInline5(muWifiWatchTask* task) {
-    MuObject* obj = task->m_obj4C[0];
-    const char* texName = lbl_15_data_28C;
-    obj->changeMaterialTex(obj->m_resMdl.GetResMat(lbl_15_data_280)->m_id, texName);
-}
-
-static void unkInline4(muWifiWatchTask* task, int index) {
-    task->unk24C->printf(index, lbl_15_data_288);
-}
-
-static void unkInline3(muWifiWatchTask* task) {
+void unkInline3(muWifiWatchTask* task) {
     int stage = task->unk434.unk4;
     MuObject* obj = task->m_obj4C[0];
     char texName[32];
-    sprintf(texName, lbl_15_data_26C, static_cast<int>(getStageFrameNo__6muMenuFiii(stage)));
-    obj->changeMaterialTex(obj->m_resMdl.GetResMat(lbl_15_data_280)->m_id, texName);
+    sprintf(texName, "MenSelmapIcon.%02d", static_cast<int>(getStageFrameNo__6muMenuFiii(stage)));
+    const char* matName = "iconM";
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(matName)->m_id, texName);
     task->unk24C->printIndex(1, exchangeMuStageKindToMsgID__6muMenuFiii(stage), task->unk250);
+}
+
+void unkInline4(muWifiWatchTask* task, int index) {
+    task->unk24C->printf(index, "");
+}
+
+void unkInline5(muWifiWatchTask* task) {
+    MuObject* obj = task->m_obj4C[0];
+    const char* texName = "MenSelmapIcon.00";
+    const char* matName = "iconM";
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(matName)->m_id, texName);
 }
 
 static void unkInline10(muWifiWatchTask* task, u16 id) {

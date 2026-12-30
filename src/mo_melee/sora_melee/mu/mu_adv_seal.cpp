@@ -3693,16 +3693,21 @@ int muAdvSealWinMount::change_player_no(int move) {
     redraw_seal();
     int cur = m_curIdx;
     if (cur >= 2) {
-        int i;
         int near = -1;
+        int i;
         float nearDist = 99999.9f * 99999.9f;
+        muSealFigureStatus::Entry* entry;
         {
             muSealFigureWork* figure = &m_figures[m_curFigure];
             i = figure->m_num - 1;
             if (i >= 0) {
                 for (; i >= 0; i--) {
                     s8 slot = figure->m_orderY[i];
-                    muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
+                    if (slot < 0) {
+                        entry = NULL;
+                    } else {
+                        entry = &figure->m_entries[slot];
+                    }
                     Vec2f diff;
                     sealDiff(unk16790, entry, diff);
                     float dist = diff.lengthSq();
