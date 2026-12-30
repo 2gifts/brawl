@@ -13080,6 +13080,7 @@ CC008000:WGPIPE
 805336C0:hkRootLevelContainerNamedVariantClass
 805336E4:hkRootLevelContainerClass
 80534808:__GSIACGamename
+805639C0:pdm_manager
 80599BF0:protopool$119
 80599C28:stderr_buff
 80599D28:stdout_buff

@@ -1,28 +1,16 @@
 #include <types.h>
-#include <FAT/pf2.h>
+#include <FAT/pf_driver.h>
 #include <FAT/sdiapi.h>
 #include <revolution/OS.h>
 
 // PrFile2's driver for the SD card slot.
-
-// HYPOTHESIS: the disk and partition handles of pf_driver.c, as far as this driver reads them.
-typedef struct SdPartition {
-    u32 status;
-    void* p_disk;
-    u8 unk8[0x28 - 8];
-} SdPartition;
-
-extern struct {
-    u8 unk0[0x61C];
-    SdPartition partition[26];
-} lbl_805639C0;
 
 // HYPOTHESIS: the volume set (see pf_volapi.c); each volume knows its partition and drive letter.
 typedef struct SdVolume {
     u8 unk0[0x1F8E];
     u8 drv_char;
     u8 unk1F8F[0x1FBC - 0x1F8F];
-    SdPartition* p_part;
+    PF2_PDM_PARTITION* p_part;
     u8 unk1FC0[8];
 } SdVolume;
 
@@ -31,7 +19,7 @@ extern struct {
     SdVolume volume[26];
 } lbl_805644C0;
 
-typedef struct SdDisk SdDisk;
+typedef PF2_PDM_DISK SdDisk;
 
 #define SDDRV_STATE_INIT 1
 #define SDDRV_STATE_MOUNT 2
@@ -58,11 +46,6 @@ typedef struct SdDrvState {
 #define DEVICE_INTR_REMOVAL 2
 
 #define SD_BUFFER_SIZE 0x200
-
-// pdm_disk_notify_media_eject, pdm_disk_notify_media_insert and pdm_part_is_opened (the map names)
-extern void fn_803D80B0(SdDisk* p_disk);
-extern void fn_803D80C4(SdDisk* p_disk);
-extern int fn_803D8988(const SdPartition* p_part);
 
 s32 fn_803EE1A0(SdDisk* p_disk);
 s32 fn_803EE67C(SdDisk* p_disk);
@@ -602,15 +585,15 @@ u8 pfd_get_media_drv_char(SdDisk* p_disk, u8* p_drv_char, u32 max_count) {
     u8 count;
     u8* p_out;
     SdVolume* p_vol;
-    SdPartition* p_part;
+    PF2_PDM_PARTITION* p_part;
 
     if (p_drv_char == NULL || max_count == 0) {
         return 0;
     }
     p_out = p_drv_char;
-    p_part = lbl_805639C0.partition;
+    p_part = pdm_manager.partition;
     count = 0;
-    for (i = 0; i < 26; i++, p_part++) {
+    for (i = 0; i < PDM_MAX_PARTITIONS; i++, p_part++) {
         if (fn_803D8988(p_part) && p_part->p_disk == p_disk) {
             p_vol = lbl_805644C0.volume;
             for (j = 0; j < 26; j++, p_vol++) {
