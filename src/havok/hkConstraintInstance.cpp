@@ -48,20 +48,20 @@ static inline hkReal hkSimpleCollisionResponse_sqrtInverse(hkReal x) {
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
-// Unit-less vector perpendicular to `in` (zero at the smallest component of `in`).
-static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& in, hkVector4& out) {
+// Contact frame: x = normal, y = a unit vector perpendicular to it, z = x cross y.
+static inline void hkSimpleCollisionResponse_calcContactFrame(const hkContactPoint& cp, hkMatrix3& base) {
+    hkVector4& perp = base.m_col1;
     int i2;
     int i1;
     int i0;
+    const hkVector4& n = cp.m_normal;
+    base.m_col0 = n;
     i0 = 0;
     i1 = 1;
     i2 = 2;
-    hkReal ax;
-    hkReal ay;
-    hkReal az;
-    ax = hkAbsLane(in.x);
-    ay = hkAbsLane(in.y);
-    az = hkAbsLane(in.z);
+    hkReal ax = hkAbsLane(n(0));
+    hkReal ay = hkAbsLane(n(1));
+    hkReal az = hkAbsLane(n(2));
     if (ay < ax) {
         i1 = 0;
         i0 = 1;
@@ -71,10 +71,17 @@ static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& 
         i2 = i0;
         i0 = 2;
     }
-    (&out.x)[i0] = 0.0f;
-    out.w = 0.0f;
-    (&out.x)[i1] = (&in.x)[i2];
-    (&out.x)[i2] = -(&in.x)[i1];
+    perp(i0) = 0.0f;
+    perp.w = 0.0f;
+    perp(i1) = n(i2);
+    perp(i2) = -n(i1);
+    hkReal lenSq = perp.lengthSquared3();
+    hkReal invLen = 0.0f;
+    if (lenSq != invLen) {
+        invLen = hkSimpleCollisionResponse_sqrtInverse(lenSq);
+    }
+    perp.mul4(invLen);
+    base.m_col2.setCross(n, perp);
 }
 
 // Center of mass of the swept transform at `time` (w = base time and inverse delta time of the step).
@@ -132,19 +139,7 @@ void hkSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, hkR
 
     // Constraint frame: x = contact normal, y = a unit vector perpendicular to it, z = x cross y.
     hkMatrix3 base;
-    {
-        const hkVector4& n = cp.m_normal;
-        base.m_col0 = n;
-        hkVector4& perp = base.m_col1;
-        hkSimpleCollisionResponse_calcPerpendicular(n, perp);
-        hkReal lenSq = perp.lengthSquared3();
-        hkReal invLen = 0.0f;
-        if (lenSq != invLen) {
-            invLen = hkSimpleCollisionResponse_sqrtInverse(lenSq);
-        }
-        perp.mul4(invLen);
-        base.m_col2.setCross(n, perp);
-    }
+    hkSimpleCollisionResponse_calcContactFrame(cp, base);
 
     contactMgr->toiCollisionResponseBeginCallback(cp, inA, velA, inB, velB);
     hkSimpleConstraintUtil_InitInfo(inA, inB, base, info);
@@ -202,19 +197,7 @@ void hkSimpleCollisionResponse::solveSingleContact2(hkSimpleContactConstraintDat
 
     // Constraint frame: x = contact normal, y = a unit vector perpendicular to it, z = x cross y.
     hkMatrix3 base;
-    {
-        const hkVector4& n = cp.m_normal;
-        base.m_col0 = n;
-        hkVector4& perp = base.m_col1;
-        hkSimpleCollisionResponse_calcPerpendicular(n, perp);
-        hkReal lenSq = perp.lengthSquared3();
-        hkReal invLen = 0.0f;
-        if (lenSq != invLen) {
-            invLen = hkSimpleCollisionResponse_sqrtInverse(lenSq);
-        }
-        perp.mul4(invLen);
-        base.m_col2.setCross(n, perp);
-    }
+    hkSimpleCollisionResponse_calcContactFrame(cp, base);
 
     data->collisionResponseBeginCallback(cp, in[0], vel[0], in[1], vel[1]);
     hkSimpleConstraintUtil_InitInfo(in[0], in[1], base, info);

@@ -70,7 +70,7 @@ void stOperatorAppearanceFighterKumite::startAppearance() {
         camera->m_targetPos.m_y = unk158.m_y;
         camera->m_targetPos.m_z = unk158.m_z;
         u16 flags = camera->unkFA.m_mask;
-        camera->m_rot.m_z = 0.0f;
+        camera->m_roll = 0.0f;
         camera->unkFA.m_mask = flags | 0x42;
         camera->m_fovScale = 1.0f;
         camera->unkD0 = unk70;

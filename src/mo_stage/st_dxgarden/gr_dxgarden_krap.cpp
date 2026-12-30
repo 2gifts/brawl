@@ -258,8 +258,8 @@ void grDxGardenKrap::setAttack() {
         offset.m_x = 0.0f;
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 6.0f, 1.0f, 1.0f, 1.0f,
-            30, &offset, 245, 100, 0, 10, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 30, &offset, 6.0f, 245,
+            100, 0, 10, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Small,
             soCollisionAttackData::Sound_Attribute_Fire,

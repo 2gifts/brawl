@@ -50,7 +50,7 @@ void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     frameReaction = reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
     level = soDamageUtilActor::getDamageLevel(moduleAccesser, frameReaction);
     Vec2f attackSpeed = damage->m_speed;
-    angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
+    angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_attackData.m_vector, &attackSpeed, damage->m_lr);
     soDamageUtilActor::checkDamageMeteor(moduleAccesser, damage->m_attackData.m_vector);
     damageLr = damage->m_lr;
     speedMul = reaction * constMul;

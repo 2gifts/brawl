@@ -24,13 +24,7 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
         bi.m_jacT.m_col0.setCross(in->m_massRelPos, base.m_col0);
         bi.m_jacT.m_col1.setCross(in->m_massRelPos, base.m_col1);
         bi.m_jacT.m_col2.setCross(in->m_massRelPos, base.m_col2);
-        hkRotation invInertia;
-        invInertia.m_col0 = in->m_invInertia.m_col0;
-        invInertia.m_col1 = in->m_invInertia.m_col1;
-        invInertia.m_col2 = in->m_invInertia.m_col2;
-        bi.m_invIjac.m_col0._setRotatedDir(invInertia, bi.m_jacT.m_col0);
-        bi.m_invIjac.m_col1._setRotatedDir(invInertia, bi.m_jacT.m_col1);
-        bi.m_invIjac.m_col2._setRotatedDir(invInertia, bi.m_jacT.m_col2);
+        bi.m_invIjac._setMul(in->m_invInertia, bi.m_jacT);
         hkReal t;
         t = bi.m_jacT.m_col1.x;
         bi.m_jacT.m_col1.x = bi.m_jacT.m_col0.y;
@@ -41,14 +35,8 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
         t = bi.m_jacT.m_col2.y;
         bi.m_jacT.m_col2.y = bi.m_jacT.m_col1.z;
         bi.m_jacT.m_col1.z = t;
-        hkRotation jac;
-        jac.m_col0 = bi.m_jacT.m_col0;
-        jac.m_col1 = bi.m_jacT.m_col1;
-        jac.m_col2 = bi.m_jacT.m_col2;
         hkMatrix3 tmp;
-        tmp.m_col0._setRotatedDir(jac, bi.m_invIjac.m_col0);
-        tmp.m_col1._setRotatedDir(jac, bi.m_invIjac.m_col1);
-        tmp.m_col2._setRotatedDir(jac, bi.m_invIjac.m_col2);
+        tmp._setMul(bi.m_jacT, bi.m_invIjac);
         info.m_invMassMatrix.m_col0.add4(tmp.m_col0);
         info.m_invMassMatrix.m_col1.add4(tmp.m_col1);
         info.m_invMassMatrix.m_col2.add4(tmp.m_col2);
@@ -58,9 +46,9 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
     }
     hkMatrix3& m = info.m_invMassMatrix;
     hkMatrix3 cof;
-    cof.m_col0.setCross(m.m_col1, m.m_col2);
-    cof.m_col1.setCross(m.m_col2, m.m_col0);
-    cof.m_col2.setCross(m.m_col0, m.m_col1);
+    cof.m_col0.setCrossLanes(m.m_col1, m.m_col2);
+    cof.m_col1.setCrossLanes(m.m_col2, m.m_col0);
+    cof.m_col2.setCrossLanes(m.m_col0, m.m_col1);
     hkReal det = m.m_col0.dot3(cof.m_col0);
     hkReal invDet = 1.0f / (1.6940659e-21f + det);
     m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
@@ -74,14 +62,14 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
 void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, const hkVector4& impulse, hkBodyVelocity& bodyA,
                                          hkBodyVelocity& bodyB) {
     hkVector4 worldImpulse;
-    worldImpulse._setRotatedDir(info.m_base, impulse);
-    hkVector4 angA;
-    angA._setRotatedDir(info.m_bodyInfo[0].m_invIjac, impulse);
+    worldImpulse._setMul3(info.m_base, impulse);
     bodyA.m_linear.addMul4(info.m_bodyInfo[0].m_invMass, worldImpulse);
+    hkVector4 angA;
+    angA._setMul3(info.m_bodyInfo[0].m_invIjac, impulse);
     bodyB.m_linear.subMul4(info.m_bodyInfo[1].m_invMass, worldImpulse);
     bodyA.m_angular.add4(angA);
     hkVector4 angB;
-    angB._setRotatedDir(info.m_bodyInfo[1].m_invIjac, impulse);
+    angB._setMul3(info.m_bodyInfo[1].m_invIjac, impulse);
     bodyB.m_angular.sub4(angB);
     bodyA.m_angular.w = 0.0f;
     bodyB.m_angular.w = 0.0f;
@@ -105,8 +93,8 @@ void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info,
     hkVector4 angB;
     rot(angB, info.m_bodyInfo[1].m_jacT, bodyB.m_angular);
     hkVector4 linear;
-    linear.setSub4(bodyA.m_linear, bodyB.m_linear);
     angular.sub4(angB);
+    linear.setSub4(bodyA.m_linear, bodyB.m_linear);
     linear.set(linear.dot3(info.m_base.m_col0), linear.dot3(info.m_base.m_col1), linear.dot3(info.m_base.m_col2), 0.0f);
     out.setAdd4(angular, linear);
 }
@@ -124,17 +112,18 @@ hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimp
         }
     }
     vel.set(-vel.x * (1.0f + params.m_restitution) + params.m_extraSeparatingVelocity, -vel.y, -vel.z, -vel.w);
-    hkReal velSq = vel.y * vel.y + vel.z * vel.z;
     hkVector4 impulse;
     impulse._setRotatedDir(*(const hkRotation*)&info.m_massMatrix, vel);
     hkVector4 sq;
     sq.setMul4(impulse, impulse);
-    if (sq.y + sq.z > params.m_friction * params.m_friction * sq.x) {
+    hkReal friction = params.m_friction;
+    if (sq.y + sq.z > friction * friction * sq.x) {
+        hkReal velSq = vel.y * vel.y + vel.z * vel.z;
         hkReal t = info.m_invMassMatrix.m_col0.w * vel.x;
         vel.subMul4(t, info.m_invMassMatrix.m_col0);
         impulse.setZero4();
         impulse.x += t;
-        hkReal maxImpulse = params.m_friction * impulse.x;
+        hkReal maxImpulse = friction * impulse.x;
         hkReal y = info.m_invMassMatrix.m_col1.w * (vel.y * info.m_invMassMatrix.m_col1.y - vel.z * info.m_invMassMatrix.m_col2.y);
         hkReal z = info.m_invMassMatrix.m_col1.w * (vel.z * info.m_invMassMatrix.m_col2.z - vel.z * info.m_invMassMatrix.m_col2.y);
         hkReal maxSq = maxImpulse * maxImpulse;
@@ -149,13 +138,11 @@ hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimp
         impulse.y = y;
         impulse.z = z;
         hkReal t2 = info.m_invMassMatrix.m_col0.w * vel.x;
-        t2 = (t2 >= 0.0f) ? t2 : 0.0f;
+        t2 = (0.0f > t2) ? 0.0f : t2;
         vel.subMul4(t2, info.m_invMassMatrix.m_col0);
         impulse.x += t2;
         hkReal r = vel.y * vel.y + vel.z * vel.z;
-        if (r >= velSq) {
-            r = velSq;
-        }
+        r = (r < velSq) ? r : velSq;
         impulse.x += params.m_rollingFriction * (info.m_invMassMatrix.m_col0.w * (1.0f / hkVector4_sqrtInverse(r)));
     }
     hkSimpleConstraintUtil_applyImpulse(info, impulse, bodyA, bodyB);

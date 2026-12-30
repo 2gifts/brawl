@@ -167,11 +167,16 @@ static inline hkReal hkCapsuleShape_sqrtInv(hkReal x) {
 // axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
 // TODO: clean up: draft (91.9); the rayPoint/axisPoint-first declaration order and the dead rd copy of rayDir
 // only reproduce the target stack layout.
+// The two segment endpoints as an array (0 = vertexA, 1 = vertexB).
+static inline const hkVector4& getVertex(const hkCapsuleShape* shape, int i) {
+    return (&shape->m_vertexA)[i];
+}
+
 hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcCapsule");
     {
         hkVector4 closest;
-        closestPointLineSeg(input.m_from, m_vertexA, m_vertexB, closest);
+        closestPointLineSeg(input.m_from, getVertex(this, 0), getVertex(this, 1), closest);
         hkVector4 fromToAxis;
         fromToAxis.setSub4(input.m_from, closest);
         if (1.0f / hkCapsuleShape_sqrtInv(fromToAxis.lengthSquared3()) < m_radius) {
@@ -185,10 +190,10 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         hkVector4 rayDir;
         rayDir.setSub4(input.m_to, input.m_from);
         hkVector4 axis;
-        axis.setSub4(m_vertexB, m_vertexA);
+        axis.setSub4(getVertex(this, 1), getVertex(this, 0));
         hkReal rayT;
         hkReal axisT;
-        closestInfLineSegInfLineSeg(input.m_from, rayDir, m_vertexA, axis, distSquared, rayT, axisT, rayPoint,
+        closestInfLineSegInfLineSeg(input.m_from, rayDir, getVertex(this, 0), axis, distSquared, rayT, axisT, rayPoint,
                                     axisPoint);
         if (distSquared > m_radius * m_radius) {
             goto rayMissed;
@@ -223,11 +228,11 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
 
         hkVector4 hit;
         hit.setInterpolate4(input.m_from, input.m_to, t);
-        hkReal axisStart = m_vertexA.dot3(axisDir);
+        hkReal axisStart = getVertex(this, 0).dot3(axisDir);
         hkReal hitAlong = hit.dot3(axisDir) - axisStart;
         if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
             hkVector4 onAxis;
-            onAxis.setInterpolate4(m_vertexA, m_vertexB, hitAlong / axisLength);
+            onAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), hitAlong / axisLength);
             hkVector4 normal;
             normal.setSub4(hit, onAxis);
             {
@@ -249,7 +254,7 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         {
             hkReal fromAlong = input.m_from.dot3(axisDir) - axisStart;
             hkVector4 fromOnAxis;
-            fromOnAxis.setInterpolate4(m_vertexA, m_vertexB, fromAlong / axisLength);
+            fromOnAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), fromAlong / axisLength);
             hkVector4 fromToAxis;
             fromToAxis.setSub4(input.m_from, fromOnAxis);
             if (1.0f / hkCapsuleShape_sqrtInv(fromToAxis.lengthSquared3()) > m_radius && t < 0.0f) {
@@ -262,7 +267,7 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         sphereInput.unk20 = 0;
         sphereInput.unk24 = 0;
         int cap = (hitAlong <= 0.0f) ? HIT_CAP0 : HIT_CAP1;
-        const hkVector4* verts = &m_vertexA;
+        const hkVector4* verts = &getVertex(this, 0);
         const hkVector4& capCenter = verts[cap];
         sphereInput.m_from.setSub4(input.m_from, capCenter);
         sphereInput.m_to.setSub4(input.m_to, capCenter);

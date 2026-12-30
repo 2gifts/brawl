@@ -163,8 +163,8 @@ void grHalberdArm::setAttack() {
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
 
-        setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
-            10, &offset, 361, 80, 0, 70, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 10, &offset, 10.0f, 361,
+            80, 0, 70, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
             soCollisionAttackData::Sound_Attribute_Punch,

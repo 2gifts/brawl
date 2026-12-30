@@ -44,6 +44,7 @@
 #define SO_LINK_MODULE_IMPL_FULL
 #define SO_PHYSICS_MODULE_IMPL_FULL
 #define SO_SOUND_3D_GENERATOR_ACCESSER_FULL
+#include <it/it_clamp_point.h>
 #include <it/item.h>
 #include <gf/gf_slow_manager.h>
 #define SO_GIMMICK_EVENT_PRESENTER_INLINE
@@ -1894,14 +1895,9 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         float radiusY = offsetY + (size + 2.0f * (range.m_down - range.m_up));
         float radiusX = size + 2.0f * (range.m_right - range.m_left);
         float angle = 0.0174532924f * randi(360);
-        float y = radiusY * mtCosf(angle);
-        float x = radiusX * mtSinf(angle);
-        // HYPOTHESIS: the original limits the pair with a paired-single minimum / maximum helper.
-        Vec3f min(range.m_left - marginX, range.m_down - marginY, 0.0f);
-        Vec3f max(range.m_right + marginX, range.m_up + marginY, 0.0f);
-        pos->m_x = x < min.m_x ? min.m_x : (x > max.m_x ? max.m_x : x);
-        pos->m_y = y < min.m_y ? min.m_y : (y > max.m_y ? max.m_y : y);
-        pos->m_z = 0.0f;
+        Vec3f p(radiusX * mtSinf(angle), radiusY * mtCosf(angle), 0.0f);
+        itClampPoint(pos, &p, &Vec3f(range.m_left - marginX, range.m_down - marginY, 0.0f),
+                     &Vec3f(range.m_right + marginX, range.m_up + marginY, 0.0f));
         break;
     }
     case Target::Random_Out_Of_Camera_Lr: {
@@ -2011,19 +2007,20 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     case Target::Near_Food: {
         Vec3f itemPos = m_postureModule.getPos();
         float nearest = 1.0e10f;
-        bool found = false;
         BaseItem* item;
+        bool found = false;
         for (int i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
             item = itManager::getInstance()->getItemFromIndex(i);
             if (item != this && item->isEatable() && item->isActiveArticle()) {
-                Vec3f foodPos = item->m_postureModule.getPos();
+                Vec3f foodPos;
+                foodPos = item->m_postureModule.getPos();
                 if (!(foodPos.m_y - itemPos.m_y > 20.0f)) {
                     foodPos.m_y = 10.0f * (itemPos.m_y - foodPos.m_y);
                     float distance = (itemPos - foodPos).lengthSq();
                     if (distance < nearest) {
                         nearest = distance;
-                        found = true;
                         *pos = item->m_postureModule.getPos();
+                        found = true;
                         *taskId = item->m_taskId;
                     }
                 }
@@ -2488,18 +2485,31 @@ void BaseItem::processFixCamera() {
 static inline float itemFAbs(float v) {
     return __fabs(v);
 }
+// Dead (or not checked by the mode: -1), or too high.
+static inline bool isOutside(BaseItem* item, int dead) {
+    bool outside = false;
+    if (dead != -1 || item->m_postureModule.getPos().m_z > 300.0f) {
+        outside = true;
+    }
+    return outside;
+}
+
+// The dead area counts in the first mode, or when the item is set to vanish.
+static inline bool isCheckDead(soWorkManageModuleImpl* work) {
+    bool checked = true;
+    if (*reinterpret_cast<int*>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x50) != 1 && !work->isFlag(BaseItem::Instance::Work::Flag_Vanish)) {
+        checked = false;
+    }
+    return checked;
+}
+
 void BaseItem::processGameProc() {
     m_customizer->onProcessGameProc(this);
     if (soSlow::getInstance()->isEstimate() == 1 && moduleAccesser.getStatusModule().getStatusKind() != 0 &&
         m_situationModule.getKind() != Situation_Outfield) {
         soWorkManageModuleImpl* work = &m_workManageModule;
-        bool checked = true;
-        if (*reinterpret_cast<int*>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x50) != 1 &&
-            !work->isFlag(Instance::Work::Flag_Vanish)) {
-            checked = false;
-        }
         int deadMode;
-        if (checked && m_customizer->isSafe(this) &&
+        if (isCheckDead(work) && m_customizer->isSafe(this) &&
             (deadMode = itValueAccesserGlobal.getInt(&moduleAccesser, 0x5B74, 0)) != 0 &&
             moduleAccesser.getStatusModule().getStatusKind() != 6) {
             Vec3f posCheck = m_postureModule.getPos();
@@ -2507,8 +2517,7 @@ void BaseItem::processGameProc() {
             if (dead == 0 && deadMode != 3) {
                 dead = -1;
             }
-            bool outside = dead != -1 || m_postureModule.getPos().m_z > 300.0f;
-            if (outside) {
+            if (isOutside(this, dead)) {
                 int held;
                 if (moduleAccesser.getStatusModule().getStatusKind() == 2) {
                     held = 1;

@@ -2,6 +2,10 @@
 // is the single entry point the rest of the game uses to start, query and affect fighters.
 // MATCH-ONLY: keeps the original local order of the checks in soEventObserver::addObserverSub (see so_event_presenter.h).
 #define SO_EVENT_OBSERVER_CHECK_ORDER
+// MATCH-ONLY: the simple instance manager of the event module owns the fixed view of its array (see so_instance_manager.h).
+#define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
+// MATCH-ONLY: the two observer bases register through the nested checks without named locals (see so_event_presenter.h).
+#define SO_EVENT_OBSERVER_MANAGE_S16
 #include <ai/ai_mgr.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_common_data_accesser.h>
@@ -995,11 +999,11 @@ void ftManager::setSuicide(int entryId) {
 #pragma pop
 
 void soDisposeInstanceEventObserver::addObserver(short param1, s8 param2) {
-    addObserverSub(param1, this, param2);
+    addObserverSubS16(param1, *this, param2);
 }
 
 void ftOutsideEventObserver::addObserver(short param1, s8 param2) {
-    addObserverSub(param1, this, param2);
+    addObserverSubS16(param1, *this, param2);
 }
 
 // MATCH-ONLY: the manage id of the dispose instance manager's event module (an soEventManageModuleImpl at +0x60)

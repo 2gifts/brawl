@@ -341,8 +341,8 @@ void grIceTurara::setAttack() {
         offset.m_x = 0.0f;
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 6.0f, 1.0f, 1.0f, 1.0f,
-            20, &offset, 270, 70, 0, 70, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 20, &offset, 6.0f, 270,
+            70, 0, 70, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small, soCollisionAttackData::Sound_Attribute_Cutup,
             false, false, false, true, false, false, 0, 60,

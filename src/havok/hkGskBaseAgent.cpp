@@ -106,6 +106,11 @@ struct hkGskClosestPointOutput {
     hkVector4 m_normal;             // 0x40
 };
 
+// Convex radius of a shape. HYPOTHESIS: a member getter in the original.
+static inline hkReal hkConvexShape_getRadius(const hkConvexShape* shape) {
+    return shape->m_radius;
+}
+
 // The closest points of the two convex shapes from the cache's simplex: the closest feature of the GSK, turned into
 // a closest distance between the surfaces (minus both convex radii). Within the tolerance it returns the point on
 // A's surface (in A's space), the point on B's surface in B's space and the normal in world space.
@@ -128,12 +133,10 @@ inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBo
     if (gsk.getClosestFeature(shapeA, shapeB, aTb, separation) == 0) {
         gsk.convertFeatureToClosestDistance(separation, out.m_closest);
         out.m_normal.setRotatedDir(bodyA.getTransform().getRotation(), out.m_closest.m_normal);
-        hkReal radiusB = shapeB->m_radius;
-        hkReal radiusA = shapeA->m_radius;
-        hkSimdReal dist = out.m_closest.m_distance - radiusA - radiusB;
+        hkSimdReal dist = out.m_closest.m_distance - hkConvexShape_getRadius(shapeA) - hkConvexShape_getRadius(shapeB);
         out.m_closest.m_distance = dist;
         if (dist < input.getTolerance()) {
-            out.m_closest.m_position.addMul4(-shapeA->m_radius, out.m_closest.m_normal);
+            out.m_closest.m_position.addMul4(-hkConvexShape_getRadius(shapeA), out.m_closest.m_normal);
             hkVector4 pointB;
             pointB.setAddMul4(out.m_closest.m_position, out.m_closest.m_normal, -dist);
             out.m_pointInB._setTransformedInversePos(aTb, pointB);

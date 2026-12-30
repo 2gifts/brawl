@@ -28,7 +28,7 @@ void grDxBigBlueCourseLoop::processAnim() {
 }
 
 // HYPOTHESIS: an inline comparison of node indices (the original loads the joint's index before it asks for the node's).
-static inline bool dxbigblueIsNode(u32 node, u32 jointNode) {
+static inline bool dxbigblueIsNode(u32 node, const u16 jointNode) {
     return jointNode == node;
 }
 
@@ -39,7 +39,8 @@ void grDxBigBlueCourseLoop::updateJoint(float deltaFrame) {
         if (collision != NULL) {
             u32 i;
             u16 jointLen = collision->m_jointLen;
-            for (i = 0; i != jointLen; i++) {
+            i = 0;
+            while (i != jointLen) {
                 grCollisionJoint* joint = collision->getJoint(i);
                 if (joint != NULL) {
                     if (joint->m_ground == this && joint->_0x4E == 0) {
@@ -56,6 +57,7 @@ void grDxBigBlueCourseLoop::updateJoint(float deltaFrame) {
                     if (m_jointStart != NULL && m_jointEnd != NULL) {
                         break;
                     }
+                    i++; // the original does not count a missing joint, so it would ask for the same one forever
                 }
             }
         }

@@ -22,7 +22,7 @@ class soGeneralWorkBuilder {
     typename BC::ModuleType m_module;
 public:
     soGeneralWorkBuilder()
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline))
 #endif
         : m_module(m_ints, BC::IntCap, m_floats, BC::FloatCap, m_flags, BC::FlagCap) {

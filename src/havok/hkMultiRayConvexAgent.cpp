@@ -92,15 +92,24 @@ void hkMultiRayConvexAgent::cleanup() {
 // in world space whose distance is the part of the ray beyond the hit, offset by the shape's penetration distance.
 // The agent slot and the static function have the same body.
 
+// MATCH-ONLY: _setTransformedPos with the components loaded x, y, z.
+static inline void transformPosXYZ(hkVector4& o, const hkTransform& t, const hkVector4& v) {
+    const hkRotation& r = t.m_rotation;
+    hkReal vx = v.x, vy = v.y, vz = v.z;
+    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
+    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
+    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
+    o.w = 0.0f;
+}
 void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
     const hkCdBody& bodyA = unk0;
     const hkCdBody& bodyB = unk1;
     HK_TIMER_BEGIN("multiRay-cvx");
-    const hkShape* convex = bodyB.m_shape;
     const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
+    const hkShape* convex = bodyB.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    int numRays = shape->m_rays.getSize();
+    s32 numRays = shape->m_rays.getSize();
     const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
     hkCdPointCollector& collector = *(hkCdPointCollector*)unk3;
     hkCdPoint point;
@@ -109,23 +118,22 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    int i = 0; // TODO: clean up (match-only guarded do-while)
-    if (numRays > 0) do {
+    int i = 0;
+    if (numRays > 0) for (; i < numRays; ray++, i++) {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
+        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
         if (convex->castRay(rayInput, output)) {
             const hkTransform& bTransform = *(const hkTransform*)bodyB.m_motion;
             hkVector4 hitPoint;
             hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, output.m_hitFraction);
             point.m_contact.m_position._setTransformedPos(bTransform, hitPoint);
             point.m_contact.m_normal._setRotatedDir(bTransform.m_rotation, output.m_normal);
-            point.m_contact.m_normal.w =
-                (output.m_hitFraction - 1.0f) * ray->m_start.w + shape->m_rayPenetrationDistance;
+            hkReal pen = shape->m_rayPenetrationDistance;
+            point.m_contact.m_normal.w = pen + (output.m_hitFraction - 1.0f) * ray->m_start.w;
             collector.addCdPoint(&point);
         }
-        ray++;
-    } while (++i < numRays);
+    }
     HK_TIMER_END();
 }
 
@@ -133,11 +141,11 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     const hkCdBody& bodyA = unk0;
     const hkCdBody& bodyB = unk1;
     HK_TIMER_BEGIN("multiRay-cvx");
-    const hkShape* convex = bodyB.m_shape;
     const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
+    const hkShape* convex = bodyB.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    int numRays = shape->m_rays.getSize();
+    s32 numRays = shape->m_rays.getSize();
     const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
     hkCdPointCollector& collector = *(hkCdPointCollector*)unk3;
     hkCdPoint point;
@@ -146,23 +154,22 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    int i = 0; // TODO: clean up (match-only guarded do-while)
-    if (numRays > 0) do {
+    int i = 0;
+    if (numRays > 0) for (; i < numRays; ray++, i++) {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
+        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
         if (convex->castRay(rayInput, output)) {
             const hkTransform& bTransform = *(const hkTransform*)bodyB.m_motion;
             hkVector4 hitPoint;
             hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, output.m_hitFraction);
             point.m_contact.m_position._setTransformedPos(bTransform, hitPoint);
             point.m_contact.m_normal._setRotatedDir(bTransform.m_rotation, output.m_normal);
-            point.m_contact.m_normal.w =
-                (output.m_hitFraction - 1.0f) * ray->m_start.w + shape->m_rayPenetrationDistance;
+            hkReal pen = shape->m_rayPenetrationDistance;
+            point.m_contact.m_normal.w = pen + (output.m_hitFraction - 1.0f) * ray->m_start.w;
             collector.addCdPoint(&point);
         }
-        ray++;
-    } while (++i < numRays);
+    }
     HK_TIMER_END();
 }
 
@@ -243,15 +250,6 @@ void hkMultiRayConvexAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody
 #pragma pop
 
 // Reports the pair once for every ray that hits the convex shape, until the collector has seen enough.
-// MATCH-ONLY: _setTransformedPos with the components loaded x, y, z.
-static inline void transformPosXYZ(hkVector4& o, const hkTransform& t, const hkVector4& v) {
-    const hkRotation& r = t.m_rotation;
-    hkReal vx = v.x, vy = v.y, vz = v.z;
-    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
-    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
-    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
-    o.w = 0.0f;
-}
 void hkMultiRayConvexAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
     hkCdBodyPairCollector& collector = *(hkCdBodyPairCollector*)unk3;
     const hkCdBody& bodyA = unk0;

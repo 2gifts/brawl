@@ -8,5 +8,5 @@
 class soDamageUtilActor : public soNullable {
     // TODO:
 public:
-    static double getDamageAngle(soModuleAccesser* moduleAccesser, double reaction, int attackVector, double lr, Vec2f *speed);
+    static double getDamageAngle(soModuleAccesser* moduleAccesser, double reaction, int attackVector, Vec2f *speed, double lr);
 };

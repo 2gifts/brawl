@@ -458,12 +458,17 @@ static inline void createNumber(IfCoinShooter* hud, IfCoinShooter::Number& numbe
     }
 }
 
+// The counter of a label: two digits, in front of the HUD.
+static inline void createLabelNumber(IfCoinShooter* hud, IfCoinShooter::Number& number, const char* baseName, const char* digitName) {
+    createNumber(hud, number, true, 2, 2, baseName, digitName, hud->m_objPriority + 1, false, 0.0f);
+}
+
 // A Counter shows a number on the model of its Type (digits InfShooter0007 on the nodes of an expand group). The group goes
 // to the end of the HUD's group (drawn last). Type_4 / Type_5 play the node and texture-SRT animations of the model.
 IfCoinShooterLabelCounter::IfCoinShooterLabelCounter(IfCoinShooterLabel* owner, IfCoinShooterLabel::Type type, int value, u32 sealId)
     : IfCoinShooterLabelImpl(owner), m_type(type), m_value(value), m_sealId(sealId) {
     IfCoinShooter* shooter = lbl_805A0310;
-    createNumber(shooter, m_number, true, 2, 2, sLabelModels[type], "InfShooter0007_TopN", shooter->m_objPriority + 1, false, 0.0f);
+    createLabelNumber(shooter, m_number, sLabelModels[type], "InfShooter0007_TopN");
     m_number.set(value);
     int visibleFrame = type == IfCoinShooterLabel::Type_5;
     for (int i = 0; i < m_number.m_digits; i++) {

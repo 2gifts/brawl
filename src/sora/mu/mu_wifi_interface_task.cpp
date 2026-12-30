@@ -6820,6 +6820,14 @@ u8 muWifiInterfaceTask::getFreeCharColor(int character, int count) {
     return 0;
 }
 
+static inline u8 getAssignedPlayerAid(muWifiInterfaceTask* self, int i) {
+    u8* slot = findAssignedPlayerSlot(self, i);
+    if (slot == NULL) {
+        return 0xFF;
+    }
+    return slot[1];
+}
+
 // HYPOTHESIS: muWifiInterfaceTask::noticeUpdatePlayerRankingList (map name; kept fn_, scMelee::process calls it by the symbol).
 // Picks the rule master (the human player with the best ranking value), tells everyone when this node is the parent and
 // counts a finished game in the friend save data.
@@ -6831,12 +6839,7 @@ extern "C" void fn_800D9558(muWifiInterfaceTask* self) {
             u8 rank = self->unkFDF[i];
             if (bestRank < rank) {
                 bestRank = rank;
-                u8* slot = findAssignedPlayerSlot(self, i);
-                if (slot == NULL) {
-                    masterAid = 0xFF;
-                } else {
-                    masterAid = slot[1];
-                }
+                masterAid = getAssignedPlayerAid(self, i);
             }
         }
     }
@@ -6861,14 +6864,7 @@ extern "C" void fn_800D9558(muWifiInterfaceTask* self) {
         UnkFriendInfo* won = ntFriendInfo::getInstance()->unk0;
         for (int i = 0; i < 4; i++) {
             if (getAssignedPlayerKindAt(self, i) == 0) {
-                u8* slot = findAssignedPlayerSlot(self, i);
-                u8 slotAid;
-                if (slot == NULL) {
-                    slotAid = 0xFF;
-                } else {
-                    slotAid = slot[1];
-                }
-                if (slotAid == muWifiGetMyAIDClamped()) {
+                if (getAssignedPlayerAid(self, i) == muWifiGetMyAIDClamped()) {
                     if (played->unk8 < 0xFFFFFFFF) {
                         played->unk8++;
                         if (self->unkFDF[i] == 0 && won->unkC < 0xFFFFFFFF) {

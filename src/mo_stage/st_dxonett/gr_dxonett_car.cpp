@@ -418,8 +418,8 @@ void grDxOnettAttack::setAttack() {
     offset.m_y = 0.0f;
     offset.m_z = 0.0f;
 
-    setAttackGimmickDetails(&attack, 5.0f, 1.0f, 1.0f, 1.0f,
-        30, &offset, 45, 80, 150, 0, 0,
+    setAttackGimmickDetails(&attack, 30, &offset, 5.0f, 45,
+        80, 150, 0, 1.0f, 1.0f, 1.0f, 0,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
         soCollisionAttackData::Sound_Attribute_None,

@@ -26,7 +26,8 @@ public:
     virtual bool isEmpty() const { return this->size() == 0; }
 #endif
 #ifdef SO_EFFECT_ARRAY_DTOR_EXTERN
-    // BYTES: soEffectModuleImpl emits this destructor out of line and still inlines it into the list destructor.
+    // BYTES: soEffectModuleImpl (and itFigureManager) emit this destructor out of line and still inline it into the list
+    // destructor.
     virtual ~soArrayFixed();
 #else
     virtual ~soArrayFixed() { };
@@ -67,7 +68,8 @@ template <class T>
 class soArrayContractible : public soArrayFixed<T> {
 public:
 #ifdef SO_EFFECT_ARRAY_DTOR_EXTERN
-    // BYTES: soEffectModuleImpl emits this destructor out of line and still inlines it into the list destructor.
+    // BYTES: soEffectModuleImpl (and itFigureManager) emit this destructor out of line and still inline it into the list
+    // destructor.
     virtual ~soArrayContractible();
 #elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS)
     // Defined after the class, as the table's constructor and destructor are: the compiler then instantiates them with
@@ -114,8 +116,8 @@ public:
     soArrayContractibleTable(const soArrayContractibleTable& other)
         : soConnectable<soArrayContractibleTable<T> >(other), m_elements(other.m_elements), m_size(other.m_size) {
 #if defined(IT_KINETIC_MODULE_IMPL_FULL) || defined(IT_CUSTOMIZER_BOOL_HOOKS) || defined(SO_ABNORMAL_MODULE_SONULL_BASE) \
-    || defined(SO_GROUND_MODULE_IMPL_CTOR)
-        // MATCH-ONLY: the item kinetic module and the attack and ground modules' anim cmd handlers test the copied pointer.
+    || defined(SO_GROUND_MODULE_IMPL_CTOR) || defined(SO_SWITCH_DECIDE_MODULE_IMPL_UNIT)
+        // MATCH-ONLY: the item kinetic module, the attack and ground modules' anim cmd handlers and decideSwitch test the copied pointer.
         if (!m_elements) {
 #else
         if (!other.m_elements) {
@@ -341,7 +343,8 @@ template <class T>
 class soArray : public soArrayContractible<T> {
 public:
 #ifdef SO_EFFECT_ARRAY_DTOR_EXTERN
-    // BYTES: soEffectModuleImpl emits this destructor out of line and still inlines it into the list destructor.
+    // BYTES: soEffectModuleImpl (and itFigureManager) emit this destructor out of line and still inline it into the list
+    // destructor.
     virtual ~soArray();
 #else
     virtual ~soArray() {};
@@ -444,12 +447,17 @@ struct soArrayListUnit {
     static const s32 End = -1;
 
 #ifdef SO_EFFECT_LIST_UNIT_CTOR_EXTERN
-    // BYTES: soEffectModuleImpl emits the list-unit constructor out of line.
+    // BYTES: soEffectModuleImpl and itFigureManager emit the list-unit constructor out of line.
     soArrayListUnit();
 #else
     soArrayListUnit() : m_inUse(false), m_prev(End), m_next(End) { }
 #endif
+#ifdef SO_ARRAY_LIST_UNIT_DTOR_OUT_OF_CLASS
+    // Opt-in (itFigureManager): defined in the unit, so the list-unit destructor comes after the base destructors.
+    ~soArrayListUnit();
+#else
     ~soArrayListUnit() { }
+#endif
 
     void setNext(IndexTy n) { m_next = n; }
 };

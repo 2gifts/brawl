@@ -32,8 +32,8 @@ public:
 
     class HitPointInfo {
     public:
-        Vec3f m_startOffsetPos;
-        Vec3f m_endOffsetPos;
+        nw4r::math::VEC3 m_startOffsetPos;
+        nw4r::math::VEC3 m_endOffsetPos;
         Vec3f m_hitPos;
         float m_size;
         float m_lastDamageTaken;
@@ -43,10 +43,11 @@ public:
         int m_nodeIndex;
     };
 
+    // HYPOTHESIS: map names this class tagStageHitData
     class StageHitData {
     public:
-        Vec3f m_startOffsetPos;
-        Vec3f m_endOffsetPos;
+        nw4r::math::VEC3 m_startOffsetPos;
+        nw4r::math::VEC3 m_endOffsetPos;
         float m_size;
         bool m_300_7 : 1;
         char _spacer[3];
@@ -56,9 +57,6 @@ public:
         StageHitData* m_hitDataArray;
         int m_hitDataCount;
         ykDataGroup m_dataGroup;
-
-        // HYPOTHESIS: map names this class tagStageHitData
-        StageHitData();
     };
 
     enum HitCategory {
@@ -104,6 +102,8 @@ protected:
 
 public:
     void createAttackPointNormal(soCollisionAttackData* attackData);
+    // HYPOTHESIS: inline, the part that every preset shares
+    inline void setAttackDetails(soCollisionAttackData* attackData);
     void deleteAttackPoint();
     void deleteHitPoint();
     void endEntity();

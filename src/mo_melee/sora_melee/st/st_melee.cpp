@@ -527,7 +527,7 @@ void stMelee::calcCamera(Vec3f* eye, Vec3f* target, float roll, float fov) {
         camera->m_centerPos = *eye;
         camera->m_targetPos = *target;
         u16 flags = camera->unkFA.m_mask;
-        camera->m_rot.m_z = roll;
+        camera->m_roll = roll;
         camera->unkFA.m_mask = flags | 0x42;
         camera->m_fovScale = fov;
         camera->calc();

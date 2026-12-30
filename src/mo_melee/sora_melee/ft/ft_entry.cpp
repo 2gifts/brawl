@@ -181,6 +181,14 @@ void ftEntry::exit() {
     ftInput::syncManager();
 }
 
+static inline const char* nameOf(const Fighter* fighter) {
+    return fighter->m_taskName;
+}
+
+static inline int idOf(const ftEntry* entry) {
+    return entry->m_entryId;
+}
+
 static inline void reportCreate(int entryId, const char* name) {
     OSReport("fighter instance create %.8x %s [gameframe:%d]\n", entryId, name, (int)g_GameGlobal->getGameFrame());
 }
@@ -199,7 +207,7 @@ static inline Fighter* createFighter(ftEntry* entry, u8 index) {
         return NULL;
     }
     entry->m_instances[index].m_fighter = fighter;
-    reportCreate(entry->m_entryId, fighter->m_taskName);
+    reportCreate(idOf(entry), nameOf(fighter));
     return fighter;
 }
 
@@ -1784,6 +1792,14 @@ void ftEntryManager::setSwap(bool isStart, int entryId1, int entryId2, bool unk,
     m_isProcessHeartSwap = isStart;
 }
 
+static inline int getHeartSwapEntryId1(const ftEntryManager* manager) {
+    return manager->m_heartSwapEntryId1;
+}
+
+static inline int getHeartSwapEntryId2(const ftEntryManager* manager) {
+    return manager->m_heartSwapEntryId2;
+}
+
 // Swaps the hearts of two random fighters within the radius (Manaphy).
 void ftEntryManager::startSwap(Vec3f* pos, float radius, int frame) {
     int entryIds[9];
@@ -1811,13 +1827,13 @@ void ftEntryManager::startSwap(Vec3f* pos, float radius, int frame) {
             entryIds[1] = entryId2;
         }
         if (m_isProcessHeartSwap == true) {
-            if ((entryIds[0] == m_heartSwapEntryId1 || entryIds[0] == m_heartSwapEntryId2) &&
-                (entryIds[1] == m_heartSwapEntryId1 || entryIds[1] == m_heartSwapEntryId2)) {
+            if ((entryIds[0] == getHeartSwapEntryId1(this) || entryIds[0] == getHeartSwapEntryId2(this)) &&
+                (entryIds[1] == getHeartSwapEntryId1(this) || entryIds[1] == getHeartSwapEntryId2(this))) {
                 m_heartSwapTimer = frame;
                 return;
             }
+            endSwap(false);
         }
-        endSwap(false);
         setSwap(true, entryIds[0], entryIds[1], true, frame);
     }
 }

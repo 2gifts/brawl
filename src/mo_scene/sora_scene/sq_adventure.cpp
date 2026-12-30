@@ -2044,27 +2044,12 @@ void sqAdventure::setNext() {
             unk8 = 0x28;
             adKeepManager::getInstance()->useGameOverInTiming();
             scAdvGameover* scene = dynamic_cast<scAdvGameover*>(manager->searchScene("scAdvGameover"));
-            bool isFirst = false;
-            if (lbl_1_bss_1A4C == 0) {
-                int place = lbl_1_bss_1A4C;
-                if (place > 0x21) {
-                    place = 0x21;
-                }
-                int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-                bool isCleared;
-                if (levelKind == 3 || levelKind == 4) {
-                    isCleared = true;
-                } else {
-                    isCleared = false;
-                }
-                if (!isCleared) {
-                    isFirst = true;
-                }
-            }
-            if (isFirst) {
-                scene->unkC = false;
-            } else {
+            int place = lbl_1_bss_1A4C > 0x21 ? 0x21 : lbl_1_bss_1A4C;
+            if (lbl_1_bss_1A4C != 0 || g_GameGlobal->m_advData->m_levels[place].m_kind == 3 ||
+                g_GameGlobal->m_advData->m_levels[place].m_kind == 4) {
                 scene->unkC = true;
+            } else {
+                scene->unkC = false;
             }
             for (u32 i = 0; i < adKeepManager::getInstance()->getAdGotRareItemNum(); i++) {
                 adKeepRareItem* item = adKeepManager::getInstance()->getAdGotRareItem(i);
@@ -3103,10 +3088,10 @@ void sqAdventure::setTeamMember(int step) {
         advData->unk48A8[team].reset();
     }
     if (step != 0) {
-        const u16* member = lbl_1_rodata_2098;
+        int index = 0;
         int count = 0;
         while (count < step) {
-            u16 id = *member;
+            u16 id = lbl_1_rodata_2098[index];
             if (id == 0xFFFF) {
                 count++;
                 if (count == 1) {
@@ -3115,14 +3100,13 @@ void sqAdventure::setTeamMember(int step) {
                         if ((advData->_607[0] >> 1) & 1) {
                             out = 0x800D;
                         }
-                        u8 chara = out;
                         for (u32 team = 0; team < 10; team++) {
-                            advData->unk48A8[team].reset(chara);
+                            advData->unk48A8[team].reset(out & 0xFF);
                             if (!advData->unk48A8[team].any()) {
                                 advData->unk48F8.reset(team);
                             }
                         }
-                        advData->unk4898.reset(chara);
+                        advData->unk4898.reset(out & 0xFF);
                     }
                 }
             } else if (id == 0x4000) {
@@ -3132,24 +3116,22 @@ void sqAdventure::setTeamMember(int step) {
                 advData->unk48F8.reset();
                 advData->unk4898.reset();
             } else if (id & 0x8000) {
-                u8 chara = id;
                 for (u32 team = 0; team < 10; team++) {
-                    advData->unk48A8[team].reset(chara);
+                    advData->unk48A8[team].reset(id & 0xFF);
                     if (!advData->unk48A8[team].any()) {
                         advData->unk48F8.reset(team);
                     }
                 }
-                advData->unk4898.reset(chara);
+                advData->unk4898.reset(id & 0xFF);
             } else {
-                u8 chara = id;
                 for (int i = 0; i < 10; i++) {
-                    advData->unk48A8[i].reset(chara);
+                    advData->unk48A8[i].reset(id & 0xFF);
                 }
-                advData->unk48A8[(u8)(id >> 8)].set(chara);
-                advData->unk4898.set(chara);
+                advData->unk48A8[(u8)(id >> 8)].set(id & 0xFF);
+                advData->unk4898.set(id & 0xFF);
                 advData->unk48F8.set((u8)(id >> 8));
             }
-            member++;
+            index++;
         }
     }
     setFigureTeamMember();

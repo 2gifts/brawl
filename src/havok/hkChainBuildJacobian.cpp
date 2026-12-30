@@ -89,13 +89,13 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
     prevScaled.setZero();
 
     for (int i = 0; i < numConstraints; i++) {
-        hkVector4* diagCol = &diagonal.m_col0;
+        const hkChainJacobianRow* row = &rows[i * 3];
         for (int a = 0; a < 3; a++) {
-            const hkChainJacobianRow& ra = rows[i * 3 + a];
+            const hkChainJacobianRow& ra = row[a];
             for (int b = a; b < 3; b++) {
                 const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + offsets[i]);
                 const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
-                const hkChainJacobianRow& rb = rows[i * 3 + b];
+                const hkChainJacobianRow& rb = row[b];
                 lin.setMul4(ra.m_linear, rb.m_linear);
                 angA.setMul4(ra.m_angularA, rb.m_angularA);
                 angB.setMul4(ra.m_angularB, rb.m_angularB);
@@ -109,10 +109,10 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
                 angA.add4(angB);
                 angA.add4(linA);
                 hkReal v = hkChain_horizontalAdd3(angA);
-                ((hkReal*)&diagCol[b])[a] = v;
-                ((hkReal*)&diagCol[a])[b] = v;
+                diagonal(a, b) = v;
+                diagonal(b, a) = v;
             }
-            ((hkReal*)&diagCol[a])[a] += cfm;
+            diagonal.getColumn(a)(a) += cfm;
         }
 
         if (i < numConstraints - 1) {
@@ -143,13 +143,12 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
             // The transpose of the previous link's coupling block (fourth lanes cleared).
             hkReal* d = &m.m_offDiagonalT.m_col0.x;
             const hkReal* s = &prevOffDiagonal.m_col0.x;
-            hkReal zero = 0.0f;
             d[0] = s[0];
             d[5] = s[5];
             d[10] = s[10];
-            d[3] = zero;
-            d[7] = zero;
-            d[11] = zero;
+            d[3] = 0.0f;
+            d[7] = 0.0f;
+            d[11] = 0.0f;
             d[1] = s[4];
             d[4] = s[1];
             d[2] = s[8];
@@ -159,12 +158,12 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
         }
         hkMatrix3_setMulMat3Mat3(&correction, &m.m_offDiagonalT, &prevScaled);
         m.m_inverseDiagonal = diagonal;
-        m.m_inverseDiagonal.m_col0.sub4(correction.m_col0);
-        m.m_inverseDiagonal.m_col1.sub4(correction.m_col1);
-        m.m_inverseDiagonal.m_col2.sub4(correction.m_col2);
-        m.m_inverseDiagonal.m_col0.x = hkChain_max2(m.m_inverseDiagonal.m_col0.x, 1.1920929e-07f);
-        m.m_inverseDiagonal.m_col1.y = hkChain_max2(m.m_inverseDiagonal.m_col1.y, 1.1920929e-07f);
-        m.m_inverseDiagonal.m_col2.z = hkChain_max2(m.m_inverseDiagonal.m_col2.z, 1.1920929e-07f);
+        for (int c = 0; c < 3; c++) {
+            m.m_inverseDiagonal.getColumn(c).sub4(correction.getColumn(c));
+        }
+        for (int d = 0; d < 3; d++) {
+            m.m_inverseDiagonal(d, d) = hkChain_max2(m.m_inverseDiagonal(d, d), 1.1920929e-07f);
+        }
         hkMatrix3_invertSymmetric(&m.m_inverseDiagonal);
         hkMatrix3_setMulMat3Mat3(&m.m_scaledOffDiagonal, &m.m_inverseDiagonal, &offDiagonal);
         prevOffDiagonal = offDiagonal;

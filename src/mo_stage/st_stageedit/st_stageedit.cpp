@@ -536,26 +536,30 @@ u32 stEdit::getModeFlag_DisableLink(u32 flags, const u32* block, const u32* mask
 }
 #pragma auto_inline reset
 
-u32 stEdit::getModeFlag_TypeLadder(u32 flags, u32 cell, u32* ladderMask, u32* ledgeMask, u32 width, u32 height) {
-    int length;
-    u32 x = cell % 18;
-    int y = cell / 18;
-    u32 column = 1 << x & ladderMask[y];
+// The number of cells of the ladder that has its top in the cell: 0 when the cell has no ladder or is not the top.
+static inline int stEditLadderLength(const u32* mask, u32 x, int y, int height) {
+    u32 column = 1 << x & mask[y];
     if (y > 0) {
-        column &= ~ladderMask[y - 1];
+        column &= ~mask[y - 1];
     }
     if (column == 0) {
-        length = 0;
-    } else {
-        length = 1;
-        const u32* next = &ladderMask[y + 1];
-        for (int row = y + 1; row < (int)height; row++, next++) {
-            if ((column & *next) == 0) {
-                break;
-            }
-            length++;
-        }
+        return 0;
     }
+    int length = 1;
+    const u32* next = &mask[y + 1];
+    for (int row = y + 1; row < height; row++, next++) {
+        if ((column & *next) == 0) {
+            break;
+        }
+        length++;
+    }
+    return length;
+}
+
+u32 stEdit::getModeFlag_TypeLadder(u32 flags, u32 cell, u32* ladderMask, u32* ledgeMask, u32 width, u32 height) {
+    u32 x = cell % 18;
+    int y = cell / 18;
+    int length = stEditLadderLength(ladderMask, x, y, height);
     if (length != 0) {
         flags |= (length & 0x1F) << 16;
         if (stEditCell(ledgeMask, x, y - 1, width, height) == 1) {
@@ -703,6 +707,54 @@ static inline void stEditOrRows(u32* rows, int top, int num, const u32& mask) {
     }
 }
 
+// Marks the rows of a link block. Some shapes reach above or below the rows the block covers.
+static inline void stEditOrLinkRows(u32* rows, u32 shape, int y, int height, const u32& mask) {
+    int extra;
+    int top;
+    switch ((int)shape) {
+    case 1:
+        top = 0;
+        extra = 1;
+        break;
+    case 2:
+        top = -1;
+        extra = 1;
+        break;
+    case 6:
+        top = -1;
+        extra = 2;
+        break;
+    default:
+        top = 0;
+        extra = 0;
+        break;
+    }
+    height += extra;
+    y += top;
+    stEditOrRows(rows, y, height, mask);
+}
+
+// Removes the edge cells that lie under a ledge of the two rows above and counts the runs of cells that remain.
+static inline int stEditCountSpots(u32* edge, const u32* ledge, int rows) {
+    int spots = 0;
+    u32 prev2 = 0;
+    u32 prev1 = 0;
+    for (int r = 0; r < rows; r++) {
+        u32 m = edge[r];
+        if (m != 0) {
+            m &= ~(prev2 | prev1);
+            edge[r] = m;
+            if (m != 0) {
+                m ^= m & (m << 1);
+                spots += stEditPopCount(m);
+            }
+        }
+        prev2 = prev1;
+        prev1 = ledge[r];
+    }
+    return spots;
+}
+
 void stEdit::makeBlockMasks(u32 count, u32* blocks) {
     for (int i = 0; i < 14; i++) {
         m_fillMask[i] = 0;
@@ -797,29 +849,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
             m_edgeMask[y0] |= rowMask;
         }
         if (stEditIsUnlinkedGimmick(desc)) {
-            int top;
-            int extra;
-            switch ((int)((desc >> 6) & 0xF)) {
-            case 1:
-                top = 0;
-                extra = 1;
-                break;
-            case 2:
-                top = -1;
-                extra = 1;
-                break;
-            case 6:
-                top = -1;
-                extra = 2;
-                break;
-            default:
-                top = 0;
-                extra = 0;
-                break;
-            }
-            extra += blockHeight;
-            top += y0;
-            stEditOrRows(m_linkMask, top, extra, rowMask);
+            stEditOrLinkRows(m_linkMask, (desc >> 6) & 0xF, y0, blockHeight, rowMask);
             linkA++;
         }
         bool ledge;
@@ -868,21 +898,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
     m_count7 = count7;
     m_linkCountA = linkA;
     m_linkCountB = linkB;
-    u32 prev1 = 0;
-    int rows = m_height;
-    int spots = 0;
-    u32 prev2 = 0;
-    for (int r = 0; r < rows; r++) {
-        if (m_edgeMask[r] != 0) {
-            u32 m = m_edgeMask[r] & ~(prev2 | prev1);
-            m_edgeMask[r] = m;
-            if (m != 0) {
-                spots += stEditPopCount(m ^ (m & (m << 1)));
-            }
-        }
-        prev2 = prev1;
-        prev1 = m_ledgeMask[r];
-    }
+    int spots = stEditCountSpots(m_edgeMask, m_ledgeMask, m_height);
     m_emptyCount = spots;
     m_minX = minX;
     m_minY = minY;
@@ -1076,6 +1092,120 @@ u32 stEdit::checkCollisionDisableLine(const u32* block) {
     return result;
 }
 
+// Widens the filled cells by `range` columns and one row, leaves the free cells in `map` and returns how many there are.
+static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int range, u32* spread, u32* map) {
+    for (int r = 0; r < (int)height; r++) {
+        u32 row = fill[r];
+        u32 bits = 0;
+        for (int shift = -range; shift <= range; shift++) {
+            if (shift < 0) {
+                bits |= row >> -shift;
+            } else {
+                bits |= row << shift;
+            }
+        }
+        spread[r] = bits;
+    }
+    for (int r = 0; r < (int)height; r++) {
+        u32 bits = 0;
+        u32 y = r;
+        const u32* rows = &spread[y];
+        if (y < height) {
+            bits = rows[0];
+        }
+        if (y + 1 < height) {
+            bits |= rows[1];
+        }
+        map[r] = bits;
+    }
+    u32 all = (1 << width) - 1;
+    int freeCount = 0;
+    for (int r = 0; r < (int)height; r++) {
+        u32 bits = ~map[r];
+        bits &= all;
+        map[r] = bits;
+        freeCount += stEditPopCount(bits);
+    }
+    return freeCount;
+}
+
+// Picks the free cell nearest the centre: the rows at and above it, then the side columns, then the rows below.
+static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int centerX, int centerY, int& foundX, int& foundY) {
+    int span = width * 2 + 1;
+    int reach = 1;
+    for (u32 y = centerY; (int)y >= 0; y--, reach += 4) {
+        int count = reach;
+        if (reach > span) {
+            count = span;
+        }
+        for (int k = 0; k < count; k++) {
+            int dx;
+            if ((k & 1) != 0) {
+                dx = (k + 1) / 2;
+            } else {
+                dx = -(k / 2);
+            }
+            int x = centerX + dx;
+            if (x >= 0 && x < (int)width && stEditCell(map, x, y, width, height) == 1) {
+                foundX = x;
+                foundY = y;
+                return true;
+            }
+        }
+    }
+    {
+        int right = centerX + 1;
+        int left = centerX - 1;
+        int last = width - 1;
+        if (right < 0) {
+            right = 0;
+        }
+        if (left >= (int)width) {
+            left = width - 1;
+        }
+        if (last >= (int)width) {
+            last = width - 1;
+        }
+        for (int grow = 0; right <= last && left >= 0; grow++, right++, left--) {
+            int bottom = centerY + grow / 2;
+            for (u32 y = centerY - grow / 2; (int)y <= bottom; y++) {
+                if (stEditCell(map, right, y, width, height) == 1) {
+                    foundX = right;
+                    foundY = y;
+                    return true;
+                }
+                if (stEditCell(map, left, y, width, height) == 1) {
+                    foundX = left;
+                    foundY = y;
+                    return true;
+                }
+            }
+        }
+    }
+    reach = 1;
+    for (u32 y = centerY + 1; (int)y <= (int)(height - 1); y++, reach += 4) {
+        int count = reach;
+        if (reach > span) {
+            count = span;
+        }
+        for (int k = 0; k < count; k++) {
+            int dx;
+            if ((k & 1) != 0) {
+                dx = (k + 1) / 2;
+            } else {
+                dx = -(k / 2);
+            }
+            int x = centerX + dx;
+            if (x >= 0 && x < (int)width && stEditCell(map, x, y, width, height) == 1) {
+                foundX = x;
+                foundY = y;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 // Positions of the items: one per free run of cells on the top of the blocks (two points, the ends of the run), and
 // the place for the Pokemon Trainer's base and the restart point.
 void stEdit::setItemPosition() {
@@ -1141,165 +1271,16 @@ void stEdit::setItemPosition() {
     basePos.m_x = baseX;
     basePos.m_y = baseY;
     basePos.m_z = -100.0f;
-    int freeCount;
-    u32 all;
-    {
-        u32 height = m_height;
-        u32 width = m_width;
-        for (int r = 0; r < (int)height; r++) {
-            u32 row = m_fillMask[r];
-            u32 bits = 0;
-            for (int shift = -2; shift <= 2; shift++) {
-                if (shift < 0) {
-                    bits |= row >> -shift;
-                } else {
-                    bits |= row << shift;
-                }
-            }
-            spread[r] = bits;
-        }
-        for (int r = 0; r < (int)height; r++) {
-            u32 bits = 0;
-            u32 y = r;
-            const u32* rows = &spread[y];
-            if (y < height) {
-                bits = rows[0];
-            }
-            if (y + 1 < height) {
-                bits |= rows[1];
-            }
-            map[r] = bits;
-        }
-        all = (1 << width) - 1;
-        freeCount = 0;
-        for (int r = 0; r < (int)height; r++) {
-            u32 bits = ~map[r];
-            bits &= all;
-            map[r] = bits;
-            freeCount += stEditPopCount(bits);
-        }
-    }
+    int freeCount = stEditFreeCells(m_fillMask, m_width, m_height, 2, spread, map);
     if (freeCount == 0) {
-        u32 height = m_height;
-        u32 width = m_width;
-        for (int r = 0; r < (int)height; r++) {
-            u32 row = m_fillMask[r];
-            u32 bits = 0;
-            for (int shift = -1; shift <= 1; shift++) {
-                if (shift < 0) {
-                    bits |= row >> -shift;
-                } else {
-                    bits |= row << shift;
-                }
-            }
-            spread[r] = bits;
-        }
-        for (int r = 0; r < (int)height; r++) {
-            u32 bits = 0;
-            u32 y = r;
-            const u32* rows = &spread[y];
-            if (y < height) {
-                bits = rows[0];
-            }
-            if (y + 1 < height) {
-                bits |= rows[1];
-            }
-            map[r] = bits;
-        }
-        all = (1 << width) - 1;
-        freeCount = 0;
-        for (int r = 0; r < (int)height; r++) {
-            u32 bits = ~map[r];
-            bits &= all;
-            map[r] = bits;
-            freeCount += stEditPopCount(bits);
-        }
+        freeCount = stEditFreeCells(m_fillMask, m_width, m_height, 1, spread, map);
     }
     if (freeCount > 0) {
         u32 width = m_width;
         u32 height = m_height;
-        int span = width * 2 + 1;
         int foundX = 0;
         int foundY = 0;
-        int reach;
-        bool found;
-        reach = 1;
-        for (u32 y = centerY; (int)y >= 0; y--, reach += 4) {
-            int count = reach;
-            if (reach > span) {
-                count = span;
-            }
-            for (int k = 0; k < count; k++) {
-                int dx;
-                if ((k & 1) != 0) {
-                    dx = (k + 1) / 2;
-                } else {
-                    dx = -(k / 2);
-                }
-                int x = centerX + dx;
-                if (x >= 0 && x < (int)width && stEditCell(map, x, y, width, height) == 1) {
-                    foundX = x;
-                    foundY = y;
-                    found = true;
-                    goto searched;
-                }
-            }
-        }
-        {
-            int right = centerX + 1;
-            int left = centerX - 1;
-            int last = width - 1;
-            if (right < 0) {
-                right = 0;
-            }
-            if (left >= (int)width) {
-                left = width - 1;
-            }
-            if (last >= (int)width) {
-                last = width - 1;
-            }
-            for (int grow = 0; right <= last && left >= 0; grow++, right++, left--) {
-                int bottom = centerY + grow / 2;
-                for (u32 y = centerY - grow / 2; (int)y <= bottom; y++) {
-                    if (stEditCell(map, right, y, width, height) == 1) {
-                        foundX = right;
-                        foundY = y;
-                        found = true;
-                        goto searched;
-                    }
-                    if (stEditCell(map, left, y, width, height) == 1) {
-                        foundX = left;
-                        foundY = y;
-                        found = true;
-                        goto searched;
-                    }
-                }
-            }
-        }
-        reach = 1;
-        for (u32 y = centerY + 1; (int)y <= (int)(height - 1); y++, reach += 4) {
-            int count = reach;
-            if (reach > span) {
-                count = span;
-            }
-            for (int k = 0; k < count; k++) {
-                int dx;
-                if ((k & 1) != 0) {
-                    dx = (k + 1) / 2;
-                } else {
-                    dx = -(k / 2);
-                }
-                int x = centerX + dx;
-                if (x >= 0 && x < (int)width && stEditCell(map, x, y, width, height) == 1) {
-                    foundX = x;
-                    foundY = y;
-                    found = true;
-                    goto searched;
-                }
-            }
-        }
-        found = false;
-    searched:
+        bool found = stEditFindCell(map, width, height, centerX, centerY, foundX, foundY);
         if (found) {
             float foundPosX = originX + (float)(foundX * 2 + 1) * 10.0f;
             float foundPosY = (originY - 10.0f) + (float)(foundY * 2 + 1) * -10.0f;

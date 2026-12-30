@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h)
 #include <ft/ft_manager.h>
 #include <mt/mt_vector.h>
 #include <memory.h>
@@ -75,19 +76,19 @@ void grPlanktonBg::updateArea(float deltaFrame) {
         float height = m_posSuimen[0].m_y - m_posSuimen[1].m_y;
         Rect2D area;
         setRect(area, x, m_posSuimen[0].m_y - height * 0.5f, width, height);
-        int num = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, ids, positions, 1);
-        if (num > 0) {
-            int* pId = ids;
-            for (int i = 0; i != num; i++, pId++) {
-                if (isNodeAlready(&m_list, *pId) == 1) {
-                    grPlanktonListNode* node = getListNode(&m_list, *pId);
+        int found = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, ids, positions, 1);
+        if (found > 0) {
+            s32 count = found;
+            for (int i = 0; i != count; i++) {
+                if (isNodeAlready(&m_list, ids[i]) == 1) {
+                    grPlanktonListNode* node = getListNode(&m_list, ids[i]);
                     if (node != NULL) {
                         node->m_count = 5.0f;
                     }
                 } else if (positions[i].m_z >= -1.0f && positions[i].m_z <= 1.0f) {
                     grPlanktonListNode* node = new (Heaps::StageInstance) grPlanktonListNode;
                     if (node != NULL) {
-                        node->m_id = *pId;
+                        node->m_id = ids[i];
                         node->m_count = 5.0f;
                         m_list.Insert(m_list.GetEndIter(), node);
                         stPlankton* stage = static_cast<stPlankton*>(g_Stage);
@@ -176,8 +177,7 @@ grPlanktonListNode* grPlanktonBg::getListNode(grPlanktonList* list, int id) {
     u32 size = list->GetSize();
     grPlanktonList::Iterator it = list->GetBeginIter();
     for (u32 i = 0; i != size; i++, ++it) {
-        // MATCH-ONLY: the original compares the ids unsigned (cmplw)
-        if ((u32)id == it->m_id) {
+        if (it->m_id == id) {
             return &*it;
         }
     }

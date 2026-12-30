@@ -2,6 +2,9 @@
 #pragma once
 
 #include <StaticAssert.h>
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+#include <gf/gf_file_io_notify.h>
+#endif
 #include <gf/gf_file_io_handle.h>
 #include <memory.h>
 #include <types.h>
@@ -43,18 +46,10 @@ public:
 
 class gfArchive;
 #ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
-// HYPOTHESIS: small state word at 0x74 that its constructor and destructor mark.
-class gfArchiveStateWord {
-public:
-    gfArchiveStateWord() : m_value(0x10000000) { }
-    ~gfArchiveStateWord() { if (this) { m_value = 0x20000000; } }
-    u32 m_value;
-};
-// HYPOTHESIS: the vtable pointer at 0x78 belongs to an embedded notifier object that points back at the archive.
-class gfArchiveNotify {
+class gfArchiveNotify : public gfFileIONotify {
 public:
     gfArchiveNotify(gfArchive* archive) : m_archive(archive) { }
-    virtual void notify(int unk1, gfFileIORequest* unk2);
+    virtual void notify(gfFileIORequest* request);
     gfArchive* m_archive;
 };
 #endif
@@ -129,12 +124,11 @@ public:
     int m_returnStatus;
     // 116
 #ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
-    gfArchiveStateWord m_unk74;
+    gfArchiveNotify m_notify;
 #else
     char _spacer2[4];
 #endif
 
-    // 120
     gfArchive();
     gfArchive(HeapType heap, gfArchive* source);
 #ifndef GF_ARCHIVE_NOTIFIER_LAYOUT
@@ -169,10 +163,8 @@ public:
     void release();
     ~gfArchive();
 
+#ifndef GF_ARCHIVE_NOTIFIER_LAYOUT
     // 124
-#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
-    gfArchiveNotify m_notify;
-#else
     char _spacer3[4];
 #endif
 };

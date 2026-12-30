@@ -34,10 +34,7 @@ public:
 static_assert(sizeof(stSpecLightParamSet) == 0x20, "Class is wrong size!");
 
 struct stFogColor {
-    float m_r;
-    float m_g;
-    float m_b;
-    float m_a;
+    float m_c[4];
 };
 
 struct stFogParamSet {
@@ -52,6 +49,12 @@ struct stFogParamSet {
 };
 static_assert(sizeof(stFogParamSet) == 0x2C, "Class is wrong size!");
 
+static inline float stFogAbs(float x) {
+    return (float)__fabs(x);
+}
+static inline int stIsFogDelta(float a, float b) {
+    return (stFogAbs(a) > 0.0001f) | (stFogAbs(b) > 0.0001f);
+}
 class stScnObjCallBack : public nw4r::g3d::IScnObjCallback {
 public:
     u32 m_ambLightNum;              // 0x4
@@ -71,7 +74,27 @@ public:
     void initialize(nw4r::g3d::ResAnmScn* scn);
     void setFogType(int index, int type);
     void setFogStartEnd(int index, float start, float end);
-    void setFogColor(int index, const stFogColor* color);
-    void addFog(const stFogParamSet* fogs);
+    void setFogColor(int index, stFogColor* color);
+    void addFogType(int index, int type) {
+        if (type != m_fogs[index].m_type) {
+            m_fogs[index].m_flags |= 1;
+            m_fogs[index].m_type = type;
+        }
+    }
+    void addFogStartEnd(int index, float start, float end) {
+        if (stIsFogDelta(start, end)) {
+            m_fogs[index].m_flags |= 2;
+            m_fogs[index].m_start += start;
+            m_fogs[index].m_end += end;
+        }
+    }
+    void addFogNearFar(int index, float near, float far) {
+        if (stIsFogDelta(near, far)) {
+            m_fogs[index].m_flags |= 4;
+            m_fogs[index].unk14 += near;
+            m_fogs[index].unk18 += far;
+        }
+    }
+    void addFog(stFogParamSet* fogs);
 };
 static_assert(sizeof(stScnObjCallBack) == 0x24, "Class is wrong size!");

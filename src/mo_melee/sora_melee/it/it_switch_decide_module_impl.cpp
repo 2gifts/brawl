@@ -16,7 +16,7 @@ extern "C" itSwitchDecideModuleImpl* fn_27_2BDF40(void) {
 
 itSwitchDecideModuleImpl::~itSwitchDecideModuleImpl() { }
 
-int itSwitchDecideModuleImpl::decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args,
+int itSwitchDecideModuleImpl::decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args,
                                          soModuleAccesser* acc) {
     switch (kind) {
     case 1000:

@@ -96,12 +96,11 @@ static inline int isFinite(float f) {
 }
 
 static inline void checkMatrixFinite(Matrix* m) {
-    float* row = &(*m)(0, 0);
-    for (int i = 0; i < 9; i += 3, row += 4) {
-        for (int col = 0; col < 4; col++) {
-            // BYTES: the absolute value is declared ahead of f; this gives the float registers of the target.
+    const float* p = &(*m)(0, 0);
+    for (int i = 0; i < 3; i++) {
+        for (int col = 0; col < 4; col++, p++) {
             float a;
-            float f = row[col];
+            float f = *p;
             a = __fabs(f);
             if (a > 100000000.0f || !isFinite(f)) {
                 return;

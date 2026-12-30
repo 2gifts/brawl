@@ -52,7 +52,13 @@ struct hkSimpleContactConstraintAtom {
         return (hkContactPoint*)(((u32)this + 0x37) & ~0xF);
     }
     hkContactPointProperties* getContactPointProperties() {
+#ifdef HK_CONTACT_PROPERTIES_SIZE_LOCAL
+        // Opt-in (hkSimpleConstraintContactMgr.o): the byte size held in a local.
+        int size = m_numReservedContactPoints << 5;
+        return (hkContactPointProperties*)((u8*)getContactPoints() + size);
+#else
         return (hkContactPointProperties*)((u8*)getContactPoints() + (m_numReservedContactPoints << 5));
+#endif
     }
     const hkContactPoint* getContactPoints() const {
         return (const hkContactPoint*)(((u32)this + 0x37) & ~0xF);

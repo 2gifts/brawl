@@ -451,8 +451,7 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     }
     {
         hkReal unlimited = -1e20f;
-        hkReal sep = 0.05f * unlimited;
-        sep = __fabs(sep);
+        hkReal sep = __fabs(0.05f * unlimited);
         sq.unk14[7] = 3.40282e38f; // HK_REAL_MAX
         sq.unk10 = false;
         sq.unk38 = input.m_defaultConstraintPriority;

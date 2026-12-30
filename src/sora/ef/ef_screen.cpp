@@ -7,6 +7,8 @@
 #include <ef/ef_screen.h>
 #include <ef/ef_screen_handle.h>
 #include <sr/sr_common.h>
+// BYTES: fn_8005DA68 takes its minimum in the difference register.
+#define MT_PSMINMAX_IN_PLACE
 #include <mt/mt_ps_minmax.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <revolution/OS/OSFastCast.h>
@@ -217,6 +219,13 @@ struct Color {
     unsigned char r, g, b, a;
     Color() {}
     Color(const Color& other) : r(other.r), g(other.g), b(other.b), a(other.a) {}
+    Color& operator=(const Color& other) {
+        r = other.r;
+        g = other.g;
+        b = other.b;
+        a = other.a;
+        return *this;
+    }
 };
 struct gfCameraController_base { unsigned char id; char pad[3]; };
 class gfCameraController : public gfCameraController_base {
@@ -258,14 +267,37 @@ struct Self {
     gfCameraController* controller;
     unsigned char counts[256];
 };
-static inline void initFillV(Data* data, float frames, Color c) {
-    data->flag = 0;
-    data->time = 0.0f;
-    data->duration = frames;
-    data->start = c;
-    data->color = c;
-    data->start.a = 0;
-    data->target = c;
+// Takes the first idle entry for the layer and adds it to the layer's slot list; NULL when every entry is busy.
+static inline Entry* claimEntry(Self* self, int layer) {
+    Entry* found = NULL;
+    Entry* entry = self->entries;
+    for (int i = 0; i < 10; entry++, i++) {
+        if (entry->active == 0) {
+            entry->group = layer;
+            Group* entryGroup = &self->groups[layer];
+            for (int j = 0; j < 16; j++) {
+                if (entryGroup->slots[j] == -1) {
+                    entryGroup->slots[j] = i;
+                    entryGroup->count++;
+                    break;
+                }
+            }
+            found = entry;
+            break;
+        }
+    }
+    return found;
+}
+static inline void initFlashEntry(Entry* found, u8 alpha, float frames, u32 cycles, Color c) {
+    found->type = 0;
+    found->unk4 = alpha;
+    found->active = 1;
+    FlashData* flash = &found->flash;
+    flash->cycles = cycles;
+    flash->time = 0.0f;
+    flash->duration = frames;
+    flash->period = frames / cycles;
+    flash->color = c;
 }
 extern "C" void fn_8005DA68(Self*, Data*);
 
@@ -284,7 +316,8 @@ extern "C" void fn_8005DA68(Self* self, Data* data) {
     float duration = data->duration;
     float time = data->time;
     if (duration > 0.0f) {
-        float rate = psMin(time / duration, 1.0f);
+        float rate = time / duration;
+        rate = psMin(rate, 1.0f);
         float r = data->start.r + rate * (data->target.r - data->start.r);
         float g = data->start.g + rate * (data->target.g - data->start.g);
         float b = data->start.b + rate * (data->target.b - data->start.b);
@@ -414,44 +447,19 @@ extern "C" void reset__8efScreenFv(Screen* self) {
 
 // Starts a flash of the layer: cycles pulses of the color over frames; returns the slot handle in the top byte (-1
 // when every slot is busy).
-int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color) {
+int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
     const Color* flashColor = reinterpret_cast<const Color*>(color);
-    Entry* found = NULL;
-    Entry* entry = self->entries;
-    for (int i = 0; i < 10; entry++, i++) {
-        if (entry->active == 0) {
-            entry->group = layer;
-            Group* entryGroup = &self->groups[layer];
-            for (int j = 0; j < 16; j++) {
-                if (entryGroup->slots[j] == -1) {
-                    entryGroup->slots[j] = i;
-                    entryGroup->count++;
-                    break;
-                }
-            }
-            found = entry;
-            break;
-        }
-    }
+    Entry* found = claimEntry(self, layer);
     int index = -1;
     if (found != NULL) {
+        initFlashEntry(found, alpha, frames, cycles, *flashColor);
         index = found - self->entries;
-        found->type = 0;
-        found->unk4 = alpha;
-        found->active = 1;
-        FlashData* flash = &found->flash;
-        flash->cycles = cycles;
-        flash->time = 0.0f;
-        flash->duration = frames;
-        flash->period = frames / cycles;
-        flash->color = *flashColor;
-        s8 slotId = index;
         Group* flashGroup = &self->groups[layer];
         for (int j = 0; j < 16; j++) {
             if (flashGroup->slots[j] == -1) {
-                flashGroup->slots[j] = slotId;
+                flashGroup->slots[j] = index;
                 flashGroup->count++;
                 break;
             }
@@ -463,36 +471,26 @@ int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColo
 
 // Starts a fill of the layer that fades in to the color over frames; returns the slot handle in the top byte (-1 when
 // every slot is busy). The layer's camera controller is told the color when this is the layer's first fill.
-int efScreen::requestFill(float frames, int layer, int priority, GXColor* color) {
+int efScreen::requestFill(float frames, int layer, int priority, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
-    const Color* fillColor = reinterpret_cast<const Color*>(color);
-    Entry* found = NULL;
-    Entry* entry = self->entries;
-    for (int i = 0; i < 10; entry++, i++) {
-        if (entry->active == 0) {
-            entry->group = layer;
-            Group* entryGroup = &self->groups[layer];
-            for (int j = 0; j < 16; j++) {
-                if (entryGroup->slots[j] == -1) {
-                    entryGroup->slots[j] = i;
-                    entryGroup->count++;
-                    break;
-                }
-            }
-            found = entry;
-            break;
-        }
-    }
+    const Color& fillColor = *reinterpret_cast<const Color*>(color);
+    Entry* found = claimEntry(self, layer);
     int index = -1;
     if (found != NULL) {
-        index = found - self->entries;
         found->type = 2;
         found->unk2 = 0;
         found->active = 1;
         found->unk4 = priority;
+        index = found - self->entries;
         Data* data = &found->data;
-        initFillV(data, frames, *fillColor);
+        data->flag = 0;
+        data->time = 0.0f;
+        data->duration = frames;
+        data->start = fillColor;
+        data->color = fillColor;
+        data->start.a = 0;
+        data->target = fillColor;
         s8 slotId = index;
         Group* fillGroup = &self->groups[layer];
         for (int j = 0; j < 16; j++) {

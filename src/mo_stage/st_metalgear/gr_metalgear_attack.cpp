@@ -185,8 +185,8 @@ void grMetalgearAttack::setAttack() {
         offset.m_x = 0.0f;
         offset.m_y = 150.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 17.0f, 1.0f, 1.0f, 1.0f,
-            0, &offset, 135, 55, 100, 70, 0,
+        setAttackGimmickDetails(&attack, 0, &offset, 17.0f, 135,
+            55, 100, 70, 1.0f, 1.0f, 1.0f, 0,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
             soCollisionAttackData::Sound_Attribute_None,

@@ -520,8 +520,8 @@ void grPiratesShip::setAttack() {
     offset.m_y = -25.0f;
     offset.m_z = 0.0f;
 
-    setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
-        20, &offset, 270, 200, 200, 100,
+    setAttackGimmickDetails(&attack, 20, &offset, 10.0f, 270,
+        200, 200, 100, 1.0f, 1.0f, 1.0f,
         2, 0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
         soCollisionAttackData::Sound_Attribute_Punch,

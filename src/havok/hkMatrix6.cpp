@@ -31,10 +31,10 @@ static inline void setMul3(hkVector4& out, const hkMatrix3& m, const hkVector4& 
     // TODO: clean up (85.4: FPR numbering; the aligned local only switches copy propagation off).
     int dummy __attribute__((aligned(16))) = 0;
     const float* e = &m.m_col0.x;
+    out.w = 0.0f;
     out.x = v.x * e[0] + v.y * e[4] + v.z * e[8];
     out.y = v.x * e[1] + v.y * e[5] + v.z * e[9];
     out.z = v.x * e[2] + v.y * e[6] + v.z * e[10];
-    out.w = 0.0f;
 }
 
 // hkVector8 is basically two hkVector4s back to back, linear first then angular

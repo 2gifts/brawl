@@ -122,8 +122,8 @@ void grFamicomKame::setAttack() {
             power = 0;
             break;
         }
-        setAttackGimmickDetails(&attack, 4.6f, 1.0f, 1.0f, 1.0f,
-            power, &offset, 0, 100, 0, 30, 0,
+        setAttackGimmickDetails(&attack, power, &offset, 4.6f, 0,
+            100, 0, 30, 1.0f, 1.0f, 1.0f, 0,
             0x2F7, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium, soCollisionAttackData::Sound_Attribute_Kick,
             false, false, false, true, false, false, 10, 120,

@@ -106,11 +106,11 @@ public:
     void test(gfArea* other);
     bool testIntersect(gfArea* other);
 
-    virtual bool testIntersectShape(gfArea* other);
+    virtual bool testIntersectShape(const gfArea* other) const;
     virtual void debugDrawImp();
     virtual void notifyIntersect(gfArea* other);
     virtual void update() { }
-    virtual bool testIncludePos(Vec2f* pos) = 0;
+    virtual bool testIncludePos(Vec2f* pos) const = 0;
 };
 static_assert(sizeof(gfArea) == 0x48, "Class is wrong size!");
 
@@ -126,10 +126,10 @@ public:
     // HYPOTHESIS: centre and full size, from the half-size corner setup.
     void setShape(const Vec2f& center, const Vec2f& size);
 
-    virtual bool testIntersectShape(gfArea* other);
+    virtual bool testIntersectShape(const gfArea* other) const;
     virtual void debugDrawImp();
     virtual void update();
-    virtual bool testIncludePos(Vec2f* pos);
+    virtual bool testIncludePos(Vec2f* pos) const;
 };
 static_assert(sizeof(gfAreaRectangle) == 0x68, "Class is wrong size!");
 
@@ -144,10 +144,10 @@ public:
     }
     void setShape(const Vec2f& center, float radius);
 
-    virtual bool testIntersectShape(gfArea* other);
+    virtual bool testIntersectShape(const gfArea* other) const;
     virtual void debugDrawImp();
     virtual void update();
-    virtual bool testIncludePos(Vec2f* pos);
+    virtual bool testIncludePos(Vec2f* pos) const;
 };
 static_assert(sizeof(gfAreaCircle) == 0x54, "Class is wrong size!");
 
@@ -157,10 +157,10 @@ public:
 
     gfAreaTriangle(const Vec2f& pos, bool isRegist) : gfArea(pos, isRegist) { m_shapeType = Shape_Triangle; }
 
-    virtual bool testIntersectShape(gfArea* other);
+    virtual bool testIntersectShape(const gfArea* other) const;
     virtual void debugDrawImp();
     virtual void update();
-    virtual bool testIncludePos(Vec2f* pos);
+    virtual bool testIncludePos(Vec2f* pos) const;
 };
 static_assert(sizeof(gfAreaTriangle) == 0x60, "Class is wrong size!");
 

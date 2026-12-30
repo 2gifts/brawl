@@ -417,22 +417,31 @@ static inline bool checkNand(bool* isFull) {
     return true;
 }
 
-inline void muVCTrialTask::openNotice(int msg) {
-    nw4r::g3d::ScnGroup* group = g_gfSceneRoot->unk38C[gfSceneRoot::Layer_Info].unk4;
+// The notice that asks if the title is to be started: the name of the title stands in the text.
+static inline muNoticeWndTask* createTitleNotice(muVCTrialTask* task, bool isQuestion, int nameMsg, nw4r::g3d::ScnGroup* group) {
+    muVCTrialText<0x200> text;
+    text.append(muVCTrialMsgText(task->m_msg.get(), 11), muVCTrialMsgText(task->m_msg.get(), nameMsg),
+                muVCTrialMsgText(task->m_msg.get(), 12));
+    return fn_800BF048(isQuestion, text.m_data, text.m_size, &task->m_wndRes, group, 0x14, 0, Heaps::MenuInstance,
+                      Heaps::MenuResource, 0, 0, 0xF0);
+}
+
+// Makes the window for a text of the message file (text 11 is the question).
+static inline muNoticeWndTask* createNotice(muVCTrialTask* task, int msg) {
     bool isQuestion = msg == 11;
+    nw4r::g3d::ScnGroup* group = g_gfSceneRoot->unk38C[gfSceneRoot::Layer_Info].unk4;
     muNoticeWndTask* wnd;
     if (msg == 11) {
-        int nameMsg = getCurTitle().m_nameMsg;
-        muVCTrialText<0x200> text;
-        text.append(muVCTrialMsgText(m_msg.get(), 11), muVCTrialMsgText(m_msg.get(), nameMsg),
-                    muVCTrialMsgText(m_msg.get(), 12));
-        wnd = fn_800BF048(isQuestion, text.m_data, text.m_size, &m_wndRes, group, 0x14, 0, Heaps::MenuInstance,
-                          Heaps::MenuResource, 0, 0, 0xF0);
+        wnd = createTitleNotice(task, isQuestion, task->getCurTitle().m_nameMsg, group);
     } else {
-        wnd = fn_800BEEB8(isQuestion, m_msg->getBinary(), msg, &m_wndRes, group, 0x14, 0, Heaps::MenuInstance,
+        wnd = fn_800BEEB8(isQuestion, task->m_msg->getBinary(), msg, &task->m_wndRes, group, 0x14, 0, Heaps::MenuInstance,
                           Heaps::MenuResource, 0, 0, 0xF0);
     }
-    m_notice.reset(wnd);
+    return wnd;
+}
+
+inline void muVCTrialTask::openNotice(int msg) {
+    m_notice.reset(createNotice(this, msg));
 }
 
 // HYPOTHESIS: the original is a coroutine whose states are source lines; it jumps to the line that waits for the next
@@ -494,9 +503,12 @@ void muVCTrialTask::main() {
             u8 selected = m_notice->m_selected;
             m_notice.reset(NULL);
             g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
-            m_notices[0] = m_notices[1];
-            m_notices[1] = m_notices[2];
-            m_notices[2] = m_notices[3];
+            int i = 0;
+            int num = NumNotices - 1;
+            while (num-- > 0) {
+                m_notices[i] = m_notices[i + 1];
+                i++;
+            }
             if (m_notices[0] >= 0) {
                 openNotice(m_notices[0]);
                 goto noticeOpen;

@@ -417,7 +417,7 @@ void cmDemoController::updateResult(float frame, float frames, float deltaFrame)
     camera->m_targetPos = at;
     camera->unkFA.m_mask |= 2;
     camera->m_centerPos = eye;
-    camera->m_rot.m_z = 0.0f;
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0x40;
     camera->m_0x9C = offset;
     camera->m_rotationOffset = rotOffset;
@@ -459,7 +459,7 @@ void cmDemoController::update(float deltaFrame) {
         camera->m_rot.m_x = m_rotation.m_x;
         camera->m_rot.m_y = m_rotation.m_y;
         camera->unkCC = 4.0f * m_distance;
-        camera->m_rot.m_z = 0.0f;
+        camera->m_roll = 0.0f;
         camera->unkFA.m_mask |= 0xC0;
         camera->m_transformFlag.m_mask = 0xE1;
         camera->calc();
@@ -505,7 +505,7 @@ void cmDemoController::update(float deltaFrame) {
         camera->m_0x9C = offset;
         camera->m_rotationOffset = rotOffset;
         camera->unkD0 = newFov;
-        camera->m_rot.m_z = 0.0f;
+        camera->m_roll = 0.0f;
         camera->unkFA.m_mask |= 0x40;
         camera->m_centerPos = eye;
         camera->m_targetPos = at;

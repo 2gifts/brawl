@@ -19,12 +19,20 @@ public:
         u32 unk0;
         u8 unk4[8];
         u32 unkC; // HYPOTHESIS: the line of the sticker's text in the message data
-        u8 unk10[0xC];
+        u8 unk10[4];
+        u16 unk14; // sort rank when the menu language is zero
+        u16 unk16; // sort rank for the other languages
+        u16 unk18; // sort rank for mode 7
+        u8 unk1A[2];
         u32 unk1C;
         u32 unk20;
-        u8 unk24[5];
+        s32 unk24; // sorted in descending order by mode 3
+        u8 unk28;
         u8 unk29; // HYPOTHESIS: distribution mask
-        u8 unk2A[0x32];
+        u8 unk2A[2];
+        s32 m_effKind; // same field as muSealFigureStatus::Seal
+        u8 unk30[0x28];
+        u32 unk58; // sort index for mode 1
         u32 unk5C; // HYPOTHESIS: vertex count
         u32* unk60; // HYPOTHESIS: vertex data
     }* unk0;

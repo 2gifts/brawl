@@ -238,8 +238,8 @@ void grDonkeyJack::setAttackSide() {
         offset.m_y = 8.0f;
         offset.m_z = -offset.m_z;
 
-        setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
-            20, &offset, 20, 42, 0, 90, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 20, &offset, 10.0f, 20,
+            42, 0, 90, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Kick,
@@ -261,8 +261,8 @@ void grDonkeyJack::setAttackDown() {
         offset.m_y = 8.0f;
         offset.m_z = -offset.m_z;
 
-        setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
-            20, &offset, 20, 50, 0, 90, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 20, &offset, 10.0f, 20,
+            50, 0, 90, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Kick,

@@ -185,9 +185,10 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
 // Records the group in a free table entry and returns its handle (the slot and the number of groups already in it),
 // or -1 when the table is full.
 // The number of loaded groups in a heap slot plus one: the number the next group gets (0 for an unused slot).
-static inline s32 getNextGroupNumber(sndHeapSys* sys, s32 slot) {
+static inline s32 getNextGroupNumber(sndHeapSys* sys, int slot) {
     s32 loaded = -1;
-    if (sys->m_heapArr[slot].IsValid()) {
+    nw4r::snd::SoundHeap* heap = &sys->m_heapArr[slot];
+    if (heap->IsValid()) {
         for (u32 i = 0; i < 30; i++) {
             bool used = false;
             sndHeapSys::sndHeapGroup* group = &sys->m_groups[i];
@@ -198,8 +199,9 @@ static inline s32 getNextGroupNumber(sndHeapSys* sys, s32 slot) {
                 loaded++;
             }
         }
+        return loaded + 1;
     }
-    return loaded + 1;
+    return 0;
 }
 
 // Records the group in a free table entry and returns its handle (the entry, the slot and the number of groups
@@ -266,7 +268,6 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
 void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     s32 level = (handle >> 8) & 0xFF;
     s32 count = handle & 0xFF;
-    nw4r::snd::SoundHeap* heap;
     if (slot == 0x1B && handle == 0) {
         m_heapArr[1].LoadState(0);
         for (u32 i = 3; i <= 6; i++) {
@@ -277,9 +278,8 @@ void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     if (level == 0x1B) {
         level = 3;
     }
-    heap = &m_heapArr[level];
-    if (heap->GetCurrentLevel() >= count) {
-        heap->LoadState(count);
+    if (m_heapArr[level].GetCurrentLevel() >= count) {
+        m_heapArr[level].LoadState(count);
     }
     if (level == 11) {
         m_heapArr[11].Destroy();

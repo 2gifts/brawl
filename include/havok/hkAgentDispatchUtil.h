@@ -86,7 +86,7 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::update(hkArray<ENTRY>& entr
                                                      hkCollisionInput& input, hkContactMgr* mgr,
                                                      HELPER& helper) {
     KEY* key = keys.begin();
-    KEY* keyEnd = key + keys.getSize();
+    KEY* keyEnd = key + keys.m_size;
     ENTRY* entry = entries.begin();
     ENTRY* entryEnd = entry + entries.getSize();
 

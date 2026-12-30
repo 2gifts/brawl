@@ -624,8 +624,8 @@ void stTengan::createObj()
         boomerangOffset.m_x += 15.0f;
         ground->setAttackPreset(grMadein::Attack_Overwrite);
         attack = ground->getOverwriteAttackData();
-        ground->setAttackGimmickDetails(attack, 10.0f, 1.0f, 1.0f, 1.0f,
-            15, &boomerangOffset, 361, 80, 0, 70, 0,
+        ground->setAttackGimmickDetails(attack, 15, &boomerangOffset, 10.0f, 361,
+            80, 0, 70, 1.0f, 1.0f, 1.0f, 0,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Cutup,
@@ -1293,7 +1293,7 @@ bool stTengan::eventCameraRollUpdate(float deltaFrame) {
                 if (m_rollDegrees >= m_rollTargetDegrees) {
                     m_rollDegrees = m_rollTargetDegrees;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_rollDegrees == m_rollTargetDegrees) {
@@ -1324,7 +1324,7 @@ bool stTengan::eventCameraRollUpdate(float deltaFrame) {
                 if (m_rollDegrees < 0.0f) {
                     m_rollDegrees = 0.0f;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_rollDegrees == 0.0f) {
@@ -1616,7 +1616,7 @@ bool stTengan::eventUpDownReversUpdate(float deltaFrame) {
                 if (m_reverseDegrees >= m_reverseTargetDegrees) {
                     m_reverseDegrees = m_reverseTargetDegrees;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_reverseDegrees == m_reverseTargetDegrees) {
@@ -1653,7 +1653,7 @@ bool stTengan::eventUpDownReversUpdate(float deltaFrame) {
                 if (m_reverseDegrees < 0.0f) {
                     m_reverseDegrees = 0.0f;
                 }
-                cameras->m_cameras[0].m_rot.m_z =
+                cameras->m_cameras[0].m_roll =
                     (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
                 cameras->m_cameras[0].unkFA.m_mask |= 0x40;
                 if (m_reverseDegrees == 0.0f) {

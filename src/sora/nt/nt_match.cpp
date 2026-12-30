@@ -1913,8 +1913,12 @@ extern "C" void fn_8014A0F4() {
 }
 
 // HYPOTHESIS: looks at one friend of the roster per call and updates what the save knows about it.
+static inline UnkFriendInfo* getFriendRoster() {
+    return ntFriendInfo::getInstance()->getFriendInfo();
+}
+
 extern "C" void fn_8014A3A0() {
-    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+    UnkFriendInfo* info = getFriendRoster();
     lbl_805A0434->unk3408 = DWC_GetNumFriend(reinterpret_cast<char*>(info->m_friendData), 64);
     gmSetFriendCount__Fi(lbl_805A0434->unk3408);
     int index = ++lbl_805A0434->unk340C % 64;
@@ -2473,21 +2477,20 @@ u64 NtMatching::getRegisterFriendCode(int index) {
     return DWC_GetFriendKey(&ntFriendInfo::getInstance()->getFriendInfo()->m_friendData[index]);
 }
 
-static inline void reportGlobalAIDStatus() {
-    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-    netReport__FPCce("GlobalAIDStatus %d %d %d %d\n", task->getSafeParentAIDInfo()->unk68[0], task->getSafeParentAIDInfo()->unk68[1],
-                     task->getSafeParentAIDInfo()->unk68[2], task->getSafeParentAIDInfo()->unk68[3]);
+static inline u8 getParentAID(muWifiInterfaceTask* task, int i) {
+    return task->getSafeParentAIDInfo()->unk68[i];
 }
 
-// Map name NtMatching::watchTask. HYPOTHESIS: the per frame watch of a match: it checks the members and, once a second, the sequence timeout.
-void NtMatching::watchTask() {
-    unk34A0++;
-    if (lbl_805A03E8 != 0) {
-        return;
-    }
-    if (unk34A4 != 0) {
-        int error;
+static inline void reportGlobalAIDStatus() {
+    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+    netReport__FPCce("GlobalAIDStatus %d %d %d %d\n", getParentAID(task, 0), getParentAID(task, 1),
+                     getParentAID(task, 2), getParentAID(task, 3));
+}
+
+// MATCH-ONLY: the member check only matches as a helper that takes the two bytes by reference.
+static inline void watchMembers(const u8& matched, const u8& parent) {
         u8 bitmap = 0;
+        int error;
         int status = g_NtMatchingStatus;
         bool inMatch = false;
         if (status >= 7 && status <= 9) {
@@ -2501,9 +2504,9 @@ void NtMatching::watchTask() {
                 error = 1;
             } else {
                 bitmap &= g_NtAIDBitmap;
-                if (bitmap != unk34A9) {
+                if (bitmap != matched) {
                     error = 2;
-                } else if (lbl_8059E745 == 0xFF || lbl_8059E745 != unk34A8) {
+                } else if (lbl_8059E745 == 0xFF || lbl_8059E745 != parent) {
                     error = 2;
                 } else {
                     error = 0;
@@ -2517,13 +2520,23 @@ void NtMatching::watchTask() {
                 netMinReport__FPCce("No Parent\n", error);
                 break;
             case 2:
-                netReport__FPCce("\201\241 \222\367\202\337\220\330\202\350\216\236\202\314\220\266\221\266\203\212\203X\203g\202\306\202\314\225s\220\256\215\207\202\252\213N\202\261\202\350\202\334\202\265\202\275 Old %.2X != New %.2X\n", unk34A9, bitmap);
-                netMinReport__FPCce("Nt:node changed %.2X<>%.2X\n", unk34A9, bitmap);
+                netReport__FPCce("\201\241 \222\367\202\337\220\330\202\350\216\236\202\314\220\266\221\266\203\212\203X\203g\202\306\202\314\225s\220\256\215\207\202\252\213N\202\261\202\350\202\334\202\265\202\275 Old %.2X != New %.2X\n", matched, bitmap);
+                netMinReport__FPCce("Nt:node changed %.2X<>%.2X\n", matched, bitmap);
                 break;
             }
             setErrorStatus__10NtMatchingFl(13);
             reportGlobalAIDStatus();
         }
+}
+
+// Map name NtMatching::watchTask. HYPOTHESIS: the per frame watch of a match: it checks the members and, once a second, the sequence timeout.
+void NtMatching::watchTask() {
+    unk34A0++;
+    if (lbl_805A03E8 != 0) {
+        return;
+    }
+    if (unk34A4 != 0) {
+        watchMembers(unk34A9, unk34A8);
     }
     if (unk34A0 % 60 != 31) {
         return;

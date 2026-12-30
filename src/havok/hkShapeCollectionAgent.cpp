@@ -1,22 +1,3 @@
-// Havok translation unit hkShapeCollectionAgent.o (main.dol 0x802C0A38-0x802C23B8).
-// Functions in address order:
-//   0x802C0A38   204  registerAgent
-//   0x802C0B04   124  createListAAgent
-//   0x802C0B80   132  createListBAgent
-//   0x802C0C04   152  __dt
-//   0x802C0D2C   552  __ct
-//   0x802C0F54   148  cleanup
-//   0x802C0FE8   132  invalidateTim
-//   0x802C106C   164  warpTime
-//   0x802C1110   352  processCollision
-//   0x802C1270   352  getClosestPoints
-//   0x802C13D0   512  staticGetClosestPoints
-//   0x802C15D0   360  linearCast
-//   0x802C1738   520  staticLinearCast
-//   0x802C1940   376  getPenetrations
-//   0x802C1AB8   536  staticGetPenetrations
-//   0x802C1CD0   684  updateShapeCollectionFilter
-
 #include <havok/hkShapeCollectionAgent.h>
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkShapeType.h>
@@ -27,27 +8,6 @@
 #include <havok/hkCollisionInput.h>
 #include <havok/hkBvAgent.h>
 #include <havok/hkSymmetricAgentProcessCollision.h>
-
-// Stand-ins for functions in other TUs or not yet recovered (the names are the map names).
-// Dispatcher registration (not recovered yet).
-
-// HYPOTHESIS: registration record passed to the collision dispatcher (same layout as hkPhantomAgent.cpp).
-
-hkShapeCollectionAgent* hkShapeCollectionAgent::createListAAgent(void* a, void* b, void* c, int d) {
-    hkShapeCollectionAgent* agent = (hkShapeCollectionAgent*)hkMemory::s_instance->allocateChunk(sizeof(hkShapeCollectionAgent), 0x1d);
-    agent->m_memSizeAndFlags = sizeof(hkShapeCollectionAgent);
-    new (agent) hkShapeCollectionAgent(*(const hkCdBody*)a, *(const hkCdBody*)b, *(hkCollisionInput*)c,
-                                       (hkContactMgr*)d);
-    return agent;
-}
-
-hkShapeCollectionAgent* hkShapeCollectionAgent::createListBAgent(void* a, void* b, void* c, int d) {
-    hkShapeCollectionAgent* agent = (hkShapeCollectionAgent*)hkMemory::s_instance->allocateChunk(sizeof(hkShapeCollectionAgent), 0x1d);
-    agent->m_memSizeAndFlags = sizeof(hkShapeCollectionAgent);
-    agent = new (agent) hkSymmetricAgent<hkShapeCollectionAgent>(*(const hkCdBody*)b, *(const hkCdBody*)a,
-                                                      *(hkCollisionInput*)c, (hkContactMgr*)d);
-    return agent;
-}
 
 // Registers the agent for shape collection x any shape (-1) and the reverse.
 void hkShapeCollectionAgent::registerAgent(void* dispatcher) {
@@ -69,6 +29,18 @@ void hkShapeCollectionAgent::registerAgent(void* dispatcher) {
     ((hkCollisionDispatcher*)dispatcher)->registerCollisionAgent(&regBA, HK_SHAPE_COLLECTION, HK_SHAPE_ALL);
 }
 
+hkShapeCollectionAgent* hkShapeCollectionAgent::createListAAgent(void* a, void* b, void* input, int mgr) {
+    return new hkShapeCollectionAgent(*(const hkCdBody*)a, *(const hkCdBody*)b, *(hkCollisionInput*)input,
+                                      (hkContactMgr*)mgr);
+}
+
+hkShapeCollectionAgent* hkShapeCollectionAgent::createListBAgent(void* a, void* b, void* input, int mgr) {
+    return new hkSymmetricAgent<hkShapeCollectionAgent>(*(const hkCdBody*)b, *(const hkCdBody*)a,
+                                                        *(hkCollisionInput*)input, (hkContactMgr*)mgr);
+}
+
+hkShapeCollectionAgent::~hkShapeCollectionAgent() {}
+
 hkShapeCollectionAgent::hkShapeCollectionAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                hkCollisionInput& input, hkContactMgr* mgr)
     : hkCollisionAgent((int)mgr) {
@@ -89,8 +61,6 @@ hkShapeCollectionAgent::hkShapeCollectionAgent(const hkCdBody& bodyA, const hkCd
         key = collection->getNextKey(key);
     }
 }
-
-hkShapeCollectionAgent::~hkShapeCollectionAgent() {}
 
 void hkShapeCollectionAgent::cleanup() {
     for (int i = 0; i < m_agents.getSize(); i++) {
@@ -151,14 +121,13 @@ void hkShapeCollectionAgent::getClosestPoints(const hkCdBody& a, const hkCdBody&
 // Without agents: every child the filter accepts goes to the dispatcher's static function for its shape types.
 void hkShapeCollectionAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                     hkCollisionInput& input, void* target) {
-    // TODO: clean up (key declared first for the register order; typeB colouring left)
-    u32 key;
     HK_TIMER_BEGIN_DECL("ShapeCollection");
     const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
     hkCdBody childBody(&bodyA);
     hkShapeContainer::ShapeBuffer shapeBuffer;
-    int typeB = bodyB.m_shape->getType();
-    for (key = collection->getFirstKey(); key != 0xFFFFFFFF;
+    // MATCH-ONLY: the type is bound by reference so it lives in the frame as the original does.
+    const int& typeB = bodyB.m_shape->getType();
+    for (u32 key = collection->getFirstKey(); key != 0xFFFFFFFF;
          key = collection->getNextKey(key)) {
         if (input.m_filter->isCollisionEnabled(input, bodyB, bodyA, *collection, key)) {
             childBody.m_shape = (hkShape*)collection->getChildShape(key, shapeBuffer);

@@ -9,7 +9,7 @@ extern "C" {
 
 } // extern "C"
 
-int wnPikminPikminSwitchDecideModuleImpl::decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args,
+int wnPikminPikminSwitchDecideModuleImpl::decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args,
                                                     soModuleAccesser* acc) {
     switch (kind) {
     case 1000: {

@@ -1,3 +1,4 @@
+#define MT_VEC2F_MEMBER_COPY
 #define GR_COLL_PSMINMAX_IN_PLACE // The box of an empty collision is built with the in-place selects.
 #include <new>
 #include <types.h>
@@ -148,12 +149,12 @@ void grCollision::setDisableForce() {
         for (grCollStatusNodeList::Iterator it = list.GetBeginIter(); it != list.GetEndIter();) {
             fn_801361F0(&*it, this);
             index++;
-            u32 currentSize = list.GetSize();
-            if (size > currentSize) {
+            if (size > list.GetSize()) {
                 // the status removed itself from the list, so continue at the same position
                 it = list.GetBeginIter();
-                int target = index - 1;
-                if (target < currentSize) {
+                u32 currentSize = list.GetSize();
+                if (index - 1 < currentSize) {
+                    int target = index - 1;
                     index = 0;
                     for (int k = 0; k < target; k++) {
                         ++it;
@@ -419,16 +420,20 @@ void grCollision::updateLinkVirtual1(grCollision* target) {
     }
 }
 
+static inline u16 lineStartOf(const grCollisionJoint* joint) {
+    return joint->m_lineStart;
+}
+
 int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* jointB) {
     Vec2f margin(1.0f, 1.0f);
     int linkCount = 0;
-    short startB = jointB->m_lineStart;
-    short lineIdA = jointA->m_lineStart;
+    short startB = lineStartOf(jointB);
+    short lineIdA = lineStartOf(jointA);
     u16 lenA = jointA->m_lineLen;
     u16 lenB = jointB->m_lineLen;
     u8 collisionA = jointA->getCollisionId();
     u8 collisionB = jointB->getCollisionId();
-    for (u16 i = 0; i < lenA; i++, lineIdA++) {
+    for (u32 i = 0; i < lenA; i++, lineIdA++) {
         grCollisionLine* lineA = jointA->getLine(i);
         grCollSegmentEx segmentExA;
         jointA->getSegment(i, &segmentExA);
@@ -442,27 +447,26 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
         boxA.m_unk2 -= margin.m_y;
         if (boxA.checkIntersect1(jointB->m_aabBox)) {
             // bit 0: the p0 end of the line has no virtual link yet, bit 1: the p1 end has none
-            u32 freeA = (lineA->m_unkA == -1) | ((lineA->m_unkC == -1) << 1);
+            u32 freeA = ((lineA->m_unkA == -1) ? 1 : 0) | ((lineA->m_unkC == -1) ? 2 : 0);
             u16 attrA = lineA->m_unkE & 0x7F;
             short lineIdB = startB;
-            for (u16 j = 0; j < lenB; j++, lineIdB++) {
+            for (u32 j = 0; j < lenB; j++, lineIdB++) {
                 grCollisionLine* lineB = jointB->getLine(j);
                 u16 shared = attrA & lineB->m_unkE;
-                u32 freeB = ((lineB->m_unkA == -1) << 1) | (lineB->m_unkC == -1);
-                if (shared & 0x70) {
+                u32 freeB = ((lineB->m_unkA == -1) ? 2 : 0) | ((lineB->m_unkC == -1) ? 1 : 0);
                     u32 sameDir = (shared & 0xF) != 0 ? 3 : 0;
+                if (shared & 0x70) {
                     u32 maskA = sameDir | freeA;
                     u32 mask = maskA | freeB;
                     if (mask != 0) {
                         u32 maskB = freeB | sameDir;
                         grCollSegmentEx segmentExB;
                         jointB->getSegment(j, &segmentExB);
-                        clSegment2D& segmentB = segmentExB.m_segment;
-                        if (boxA.checkIntersect(segmentB)) {
+                        if (boxA.checkIntersect(segmentExB.m_segment)) {
                             if (mask & 1) {
                                 Vec2f diff;
-                                diff.m_x = segmentA.m_p0Pos.m_x - segmentB.m_p1Pos.m_x;
-                                diff.m_y = segmentA.m_p0Pos.m_y - segmentB.m_p1Pos.m_y;
+                                diff.m_x = segmentA.m_p0Pos.m_x - segmentExB.m_segment.m_p1Pos.m_x;
+                                diff.m_y = segmentA.m_p0Pos.m_y - segmentExB.m_segment.m_p1Pos.m_y;
                                 if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 1.0f) {
                                     if (maskA & 1) {
                                         lineA->m_unk8 = collisionB;
@@ -477,8 +481,8 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
                             }
                             if (mask & 2) {
                                 Vec2f diff;
-                                diff.m_x = segmentA.m_p1Pos.m_x - segmentB.m_p0Pos.m_x;
-                                diff.m_y = segmentA.m_p1Pos.m_y - segmentB.m_p0Pos.m_y;
+                                diff.m_x = segmentA.m_p1Pos.m_x - segmentExB.m_segment.m_p0Pos.m_x;
+                                diff.m_y = segmentA.m_p1Pos.m_y - segmentExB.m_segment.m_p0Pos.m_y;
                                 if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 1.0f) {
                                     if (maskA & 2) {
                                         lineA->m_unk9 = collisionB;
@@ -766,9 +770,9 @@ struct grCollLineIndices {
 
 static inline void grCollisionGetSegmentU(grCollision* coll, grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
     grCollVtxPair* pairs = (grCollVtxPair*)coll->m_vtxPositions;
+    Vec2f p1;
     Vec2f p0;
     p0 = pairs[((grCollLineIndices*)line)->m_point0Index].pos;
-    Vec2f p1;
     p1 = pairs[((grCollLineIndices*)line)->m_point1Index].pos;
     outSegment->m_segment.m_p0Pos = p0;
     outSegment->m_segment.m_p1Pos = p1;
@@ -777,36 +781,44 @@ static inline void grCollisionGetSegmentU(grCollision* coll, grCollSegmentEx* ou
 
 static inline void grCollisionGetPreSegmentU(grCollision* coll, grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
     grCollVtxPair* pairs = (grCollVtxPair*)coll->m_vtxPositions;
+    Vec2f p1;
     Vec2f p0;
     p0 = pairs[((grCollLineIndices*)line)->m_point0Index].prev;
-    Vec2f p1;
     p1 = pairs[((grCollLineIndices*)line)->m_point1Index].prev;
     outSegment->m_segment.m_p0Pos = p0;
     outSegment->m_segment.m_p1Pos = p1;
     outSegment->m_unk10 = unk;
 }
 
+// Limits t to [lo, hi] with two float selects.
+static inline float clampRatio(float t, float lo, float hi) {
+    float diff = t - lo;
+    t = nw4r::math::FSelect(diff, t, lo);
+    diff = t - hi;
+    return nw4r::math::FSelect(diff, hi, t);
+}
+
 #pragma push
 #pragma opt_common_subs off
+#pragma opt_lifetimes off // MATCH-ONLY: keeps the original load order of the two previous-frame differences
 void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec) {
     if (work->m_collisionJoint->m_0x54_4) {
         grCollSegmentEx prev;
         grCollSegmentEx cur;
-        grCollisionGetPreSegmentU(work->m_collision, &prev, work->m_collisionLine, 0);
-        grCollisionGetSegmentU(work->m_collision, &cur, work->m_collisionLine, 0);
+        grCollision* collision = work->m_collision;
+        grCollisionGetPreSegmentU(collision, &prev, work->m_collisionLine, 0);
+        grCollisionGetSegmentU(collision, &cur, work->m_collisionLine, 0);
         Vec2f toPos = pos - prev.m_segment.m_p0Pos;
         Vec2f edge = prev.m_segment.m_p1Pos - prev.m_segment.m_p0Pos;
         float lengthSq = edge.m_x * edge.m_x + edge.m_y * edge.m_y;
         if (lengthSq > 0.0001f) {
             // how far along the line the point is, limited to the line itself
             float t = (edge.m_y * toPos.m_y + edge.m_x * toPos.m_x) / lengthSq;
-            // HYPOTHESIS: clamped with two float selects
-            float lo = 0.0f;
-            float hi = 1.0f;
-            t = nw4r::math::FSelect(t - lo, t, lo);
-            t = nw4r::math::FSelect(t - hi, hi, t);
+            t = clampRatio(t, 0.0f, 1.0f);
             // the movement of the line at that point since the previous frame
-            *outVec = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) * (1.0f - t) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos) * t;
+            float s0 = 1.0f - t;
+            *outVec = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) * s0 +
+                (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos) * t;
         } else {
             *outVec = ((cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos)) * 0.5f;
         }
@@ -819,14 +831,9 @@ void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Ve
 }
 #pragma pop
 
-static inline void setXY(Vec2f* v, float x, float y) { v->m_x = x; v->m_y = y; }
-void grCollision::initWorkVtxPos(u16 index, Vec2f* pos) {
-    float y; // MATCH-ONLY: y declared first, and setXY stores, to reproduce the original load order.
-    float x;
-    x = pos->m_x;
-    y = pos->m_y;
-    setXY(&((grCollVtxPair*)m_vtxPositions)[index].prev, x, y);
-    setXY(&((grCollVtxPair*)m_vtxPositions)[index].pos, x, y);
+void grCollision::initWorkVtxPos(u16 index, const Vec2f* pos) {
+    ((grCollVtxPair*)m_vtxPositions)[index].prev = *pos;
+    ((grCollVtxPair*)m_vtxPositions)[index].pos = *pos;
 }
 
 void grCollision::setWorkVtxPos(u16 index, Vec2f* pos) {

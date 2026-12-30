@@ -283,9 +283,12 @@ void grDxGreensWhispy::setupWind(int direction) {
         if (data != NULL) {
             grGimmickWindData2nd wind;
             memset(&wind, 0, sizeof(wind));
-            float centerX = (data[16] - data[15]) * 0.5f;
-            float centerY = (data[17] - data[18]) * 0.5f;
-            Vec3f center(centerX, centerY, 0.0f);
+            float width = data[16] - data[15];
+            float height = data[17] - data[18];
+            float half = 0.5f;
+            width *= half;
+            height *= half;
+            Vec3f center(width, height, 0.0f);
             if (static_cast<u32>(direction) == 1) {
                 wind.m_pos = center;
                 wind.m_speed = data[14];

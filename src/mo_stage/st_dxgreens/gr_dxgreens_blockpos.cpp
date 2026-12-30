@@ -352,8 +352,8 @@ void grDxGreensBlockPos::setAttack(u8 column, u8 row) {
         stDxGreensBlockData* block = &m_blockData[idx];
         if (block != NULL) {
             Vec3f offset(block->m_pos.m_x, block->m_pos.m_y, 0.0f);
-            setAttackGimmickDetails(&attack, 15.0f, 1.0f, 1.0f, 1.0f,
-                20, &offset, 361, 50, 0, 78, 0,
+            setAttackGimmickDetails(&attack, 20, &offset, 15.0f, 361,
+                50, 0, 78, 1.0f, 1.0f, 1.0f, 0,
                 0x3FF, 7, false, 15,
                 soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Large,
                 soCollisionAttackData::Sound_Attribute_Fire,

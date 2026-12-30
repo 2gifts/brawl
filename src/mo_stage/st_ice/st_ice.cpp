@@ -1,3 +1,4 @@
+#define MT_MATRIX_GETPOSITION_SET // Opt-in: updateFish reads z, y, x of a node position before the first store
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_NATIVE_ORDER
 #include <ai/ai_mgr.h>
@@ -41,9 +42,12 @@ static stIceMarker sMarkerB(0xFF, 1);
 
 stClassInfoImpl<Stages::Ice, stIce> stIce::bss_loc_14;
 
+// BYTES: stClassInfoImpl inlines create, and the module also keeps the standalone factory.
+#pragma force_active on
 stIce* stIce::create() {
     return new (Heaps::StageInstance) stIce;
 }
+#pragma force_active reset
 
 stIce::stIce() : stMelee("stIce", Stages::Ice) {
     m_sceneState = 0;
@@ -109,9 +113,8 @@ bool stIce::loading() {
 
 void stIce::createObj() {
     CameraController* camera = CameraController::getInstance();
-    // MATCH-ONLY: the camera controller is a shadow without these fields (a flag byte and an angle)
-    *(reinterpret_cast<u8*>(camera) + 0x44) |= 2;
-    *reinterpret_cast<float*>(reinterpret_cast<u8*>(camera) + 0x190) = 1.308997f;
+    camera->unk44 |= 2;
+    camera->m_zoomRotLimit = 1.308997f;
     int size;
     void* data;
     ICE_LOAD_ARCHIVE(m_archiveYasai0, 0x2711)
@@ -702,7 +705,7 @@ void stIce::updateWater(float deltaFrame) {
         }
         m_dangerZone = g_aiMgr->setDangerZone(&corner[0], &corner[1], m_dangerZone, 0, 0);
         float tilt = 0.0f;
-        Rect2D range = *reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(CameraController::getInstance()) + 0x148);
+        Rect2D range = CameraController::getInstance()->m_stageCameraBounds;
         if (range.m_down < posWater.m_y) {
             range.m_down = posWater.m_y;
             cmStageParam* param = &CameraController::getInstance()->m_stageCameraParam;
@@ -714,7 +717,7 @@ void stIce::updateWater(float deltaFrame) {
             tilt = posWater.m_y - range.m_down;
         }
         CameraController::getInstance()->setCameraRange(&range);
-        *reinterpret_cast<float*>(reinterpret_cast<u8*>(CameraController::getInstance()) + 0x18C) = tilt;
+        CameraController::getInstance()->unk18C = tilt;
     }
 }
 
@@ -758,40 +761,39 @@ void stIce::updateFish(float deltaFrame) {
         if (m_part == 3) {
             if (randf() > data->unk88) {
                 float random = randf();
-                m_fishState = 0;
                 float high = data->unk84;
                 float low = data->unk80;
                 float range = high - low;
+                m_fishState = 0;
                 m_fishTimer = range * random + low;
             } else {
-
-
                 Vec3f playerPos;
-                Vec3f posWater = reinterpret_cast<Matrix*>(m_mtxGimmick[4])->getTranslation();
-                Vec3f pos8 = reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getTranslation();
-                Vec3f pos10 = reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getTranslation();
+                Vec3f posWater;
+                Vec3f pos8;
+                Vec3f pos10;
+                int count = 0;
                 int found[4];
                 memset(found, -1, sizeof(found));
-                int* slot = found;
-                int count = 0;
+                reinterpret_cast<Matrix*>(m_mtxGimmick[4])->getPosition(&posWater);
+                reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getPosition(&pos8);
+                reinterpret_cast<Matrix*>(m_mtxGimmick[10])->getPosition(&pos10);
                 for (int i = 0; i < 4; i++) {
                     if (getPlayerPosition(i, &playerPos) == 1 && playerPos.m_y < posWater.m_y &&
                         (playerPos.m_x < pos8.m_x || playerPos.m_x > pos10.m_x)) {
-                        *slot = i;
-                        slot++;
+                        found[count] = i;
                         count++;
                     }
                 }
                 if (count == 0) {
                     float random = randf();
-                    m_fishState = 0;
                     float high = data->unk84;
-                float low = data->unk80;
-                float range = high - low;
-                m_fishTimer = range * random + low;
+                    float low = data->unk80;
+                    float range = high - low;
+                    m_fishState = 0;
+                    m_fishTimer = range * random + low;
                 } else {
                     float random = randf();
-                    int pick = (int)(random * (float)count);
+                    int pick = (int)((float)count * random);
                     int fighter = found[grIceClamp(pick, 0, count - 1)];
                     m_fishIndex = fighter;
                     getPlayerPosition(fighter, reinterpret_cast<Vec3f*>(m_posFishX));
@@ -822,12 +824,12 @@ void stIce::updateFish(float deltaFrame) {
         }
         if (m_fishStateWork != 5) {
             float random = randf();
+            float high = data->unk84;
+            float low = data->unk80;
+            float range = high - low;
             m_fishIndex = -1;
             m_fishState = 0;
-            float high = data->unk84;
-                float low = data->unk80;
-                float range = high - low;
-                m_fishTimer = range * random + low;
+            m_fishTimer = range * random + low;
         }
         break;
     }
@@ -955,6 +957,10 @@ void stIce::updateYasai(float deltaFrame) {
     }
 }
 
+bool stIce::getPlayerPosition(int playerNo, Vec3f* pos) {
+    return stMelee::getPlayerHipPosition(playerNo, pos);
+}
+
 // The items of the stage: the vegetable (the archive of the model depends on the kind of the vegetable).
 void stIce::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int variantID) {
     if (itemID == Item_Stage_Yasai) {
@@ -994,6 +1000,6 @@ void stIce::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int 
     }
 }
 
-GXColor stIce::getFinalTechniqColor() {
+inline GXColor stIce::getFinalTechniqColor() {
     return nw4r::ut::Color(0x14000496);
 }

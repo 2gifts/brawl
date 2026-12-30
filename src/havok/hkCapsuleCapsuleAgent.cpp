@@ -1,15 +1,3 @@
-// Havok translation unit hkCapsuleCapsuleAgent.o (main.dol 0x802AA9B8-0x802AC30C).
-// Functions in address order:
-//   0x802AA9B8   128  createCapsuleCapsuleAgent
-//   0x802AAA38   104  registerAgent
-//   0x802AAAA0   144  cleanup
-//   0x802AAB30    92  __dt
-//   0x802AAB8C  1392  getClosestPoints
-//   0x802AB0FC  1392  staticGetClosestPoints
-//   0x802AB66C  1540  staticGetPenetrations
-//   0x802ABC70    20  getPenetrations
-//   0x802ABC84  1672  processCollision
-
 #include <havok/hkCapsuleCapsuleAgent.h>
 #include <havok/hkVector4Util.h>
 #include <havok/hkShapeType.h>
@@ -55,21 +43,15 @@ hkResult hkCollideCapsuleUtilClostestPointCapsVsCaps(const hkVector4* capsA, hkR
 void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsARadius, const hkVector4* capsB,
                                             hkReal capsBRadius, hkContactPoint* points);
 
-// The timer names sit outside the unit's own string pool.
-extern "C" const char lbl_8040FC20[]; // "TtCapsCaps" "Et"
-extern "C" char lbl_8048699C[];       // "TtCapsCaps"
-extern "C" char lbl_8059EF60[3];      // "Et"
-
 // The closest points of the two capsule axes in world space (hkResult: HK_SUCCESS when they are within the
-// tolerance). TODO: clean up -- the aligned dummy stands in for Havok's aligned vector locals (copy propagation off).
+// tolerance).
 static inline hkResult hkCapsuleCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input, hkContactPoint& contact) {
-    int dummy __attribute__((aligned(16))) = 0;
     const hkTransform& tA = bodyA.getTransform();
     const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
     const hkCapsuleShape* capsB = (const hkCapsuleShape*)bodyB.getShape();
-    hkVector4 posA[2];
+    hkVector4 posA[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, posA);
-    hkVector4 posB[2];
+    hkVector4 posB[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(bodyB.getTransform(), &capsB->m_vertexA, 2, posB);
     hkReal tol = input.getTolerance();
     hkReal rB = capsB->m_radius;
@@ -79,35 +61,35 @@ static inline hkResult hkCapsuleCapsuleAgent_getClosestPoint(const hkCdBody& bod
 
 // The closest points of the two capsule axes, reported when the surfaces are within the tolerance.
 void hkCapsuleCapsuleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
-    HK_MONITOR_TIMER_COMMAND(lbl_8040FC20);
+    HK_TIMER_BEGIN("CapsCaps");
     hkCdPoint event;
     event.m_cdBodyA = &bodyA;
     event.m_cdBodyB = &bodyB;
     if (hkCapsuleCapsuleAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact) == HK_SUCCESS) {
         ((hkCdPointCollector*)collector)->addCdPoint(&event);
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8040FC20 + 0xb);
+    HK_TIMER_END();
 }
 
 void hkCapsuleCapsuleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
-    HK_MONITOR_TIMER_COMMAND(lbl_8040FC20);
+    HK_TIMER_BEGIN("CapsCaps");
     hkCdPoint event;
     event.m_cdBodyA = &bodyA;
     event.m_cdBodyB = &bodyB;
     if (hkCapsuleCapsuleAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact) == HK_SUCCESS) {
         ((hkCdPointCollector*)collector)->addCdPoint(&event);
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8040FC20 + 0xb);
+    HK_TIMER_END();
 }
 
 // The capsules penetrate when their axes come closer than the sum of the radii.
 void hkCapsuleCapsuleAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
-    HK_MONITOR_TIMER_COMMAND(lbl_8040FC20);
+    HK_TIMER_BEGIN("CapsCaps");
     const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
     const hkCapsuleShape* capsB = (const hkCapsuleShape*)bodyB.getShape();
-    hkVector4 posA[2];
+    hkVector4 posA[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(bodyA.getTransform(), &capsA->m_vertexA, 2, posA);
-    hkVector4 posB[2];
+    hkVector4 posB[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(bodyB.getTransform(), &capsB->m_vertexA, 2, posB);
     hkVector4 dA;
     dA.setSub4(posA[1], posA[0]);
@@ -121,7 +103,7 @@ void hkCapsuleCapsuleAgent::staticGetPenetrations(const hkCdBody& bodyA, const h
     if (result.m_distanceSquared < radiusSum * radiusSum) {
         ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8040FC20 + 0xb);
+    HK_TIMER_END();
 }
 
 void hkCapsuleCapsuleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
@@ -129,15 +111,13 @@ void hkCapsuleCapsuleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody
 }
 
 // Up to three contact points of the two capsules in world space (points[i] is replaced when closer than its w).
-// TODO: clean up -- the aligned dummy stands in for Havok's aligned vector locals (copy propagation off).
 static inline void hkCapsuleCapsuleAgent_getManifold(const hkCdBody& bodyA, const hkCdBody& bodyB, hkContactPoint* points) {
-    int dummy __attribute__((aligned(16))) = 0;
     const hkTransform& tA = bodyA.getTransform();
     const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
     const hkCapsuleShape* capsB = (const hkCapsuleShape*)bodyB.getShape();
-    hkVector4 posA[2];
+    hkVector4 posA[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, posA);
-    hkVector4 posB[2];
+    hkVector4 posB[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(bodyB.getTransform(), &capsB->m_vertexA, 2, posB);
     hkReal rB = capsB->m_radius;
     hkReal rA = capsA->m_radius;
@@ -146,8 +126,9 @@ static inline void hkCapsuleCapsuleAgent_getManifold(const hkCdBody& bodyA, cons
 
 // Keeps up to three contact points (the capsule manifold): each is registered with the contact manager while it is
 // within the tolerance and removed again once it leaves it.
-void hkCapsuleCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_8048699C);
+// BYTES: the inline method owns its timer strings separately from the shared query strings.
+inline void hkCapsuleCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
+    HK_TIMER_BEGIN("CapsCaps");
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     hkContactPoint points[3];
     hkReal tol = input.getTolerance();
@@ -161,12 +142,12 @@ void hkCapsuleCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
                 unkC[i] = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, points[i]);
             }
             if (unkC[i] != 0xFFFF) {
-                hkProcessCdPoint& point = *output.m_firstFreeContactPoint++;
-                // TODO: clean up -- 99.71: the position is copied through a reference only for the image's two source
-                // pointers; the registers of the point, the slot and the two pointers are still permuted.
                 const hkVector4& pos = points[i].m_position;
+                const hkVector4& nrm = points[i].m_normal;
+                hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+                output.m_firstFreeContactPoint++;
                 point.m_contact.m_position = pos;
-                point.m_contact.m_normal = points[i].m_normal;
+                point.m_contact.m_normal = nrm;
                 point.m_contactPointId = unkC[i];
             }
         } else if (unkC[i] != 0xFFFF) {
@@ -174,5 +155,5 @@ void hkCapsuleCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
             unkC[i] = 0xFFFF;
         }
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EF60);
+    HK_TIMER_END();
 }

@@ -131,7 +131,7 @@ void grJungleAttack03::setAttack() {
         offset.m_x = 2.5f;
         offset.m_y = -2.5f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 6.0f, 1.0f, 1.0f, 1.0f, 15, &offset, 315, 100, 0, 200, 0, 0x3FF, 7, false, 15,
+        setAttackGimmickDetails(&attack, 15, &offset, 6.0f, 315, 100, 0, 200, 1.0f, 1.0f, 1.0f, 0, 0x3FF, 7, false, 15,
                                 soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Medium,
                                 soCollisionAttackData::Sound_Attribute_Cutup, false, false, false, true, false, false, 0, 60, false,
                                 false, false, soCollisionAttackData::Lr_Check_Forward, false, false, false, false, false,
@@ -169,7 +169,7 @@ void grJungleAttack08::setAttack() {
         offset.m_x = 25.0f;
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 3.5f, 1.0f, 1.0f, 1.0f, 10, &offset, 90, 80, 0, 80, 0, 0x3FF, 7, false, 15,
+        setAttackGimmickDetails(&attack, 10, &offset, 3.5f, 90, 80, 0, 80, 1.0f, 1.0f, 1.0f, 0, 0x3FF, 7, false, 15,
                                 soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Small,
                                 soCollisionAttackData::Sound_Attribute_Cutup, false, false, false, true, false, false, 0, 60, false,
                                 false, false, soCollisionAttackData::Lr_Check_Pos, false, false, false, false, false,

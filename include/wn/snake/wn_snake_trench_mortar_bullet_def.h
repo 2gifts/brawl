@@ -38,6 +38,7 @@ public:
 };
 #else
 #include <wn/snake/wn_snake_mine.h>
+#include <wn/wn_collision_search_module_builder.h>
 #endif
 
 class Vec3f;
@@ -79,13 +80,8 @@ public:
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 1, 0, soCollisionAttackModuleImpl, 1, false, true>
         CollisionAttackModuleBuildConfig;
     typedef soCollisionHitModuleBuildConfigNull CollisionHitModuleBuildConfig;
-#ifdef WN_SNAKE_TRENCHMORTAR_BULLET_UNIT
     typedef soCollisionSearchModuleBuilder<wnCollisionSearchModuleBuildConfigArticle<soCollisionSearchModuleImpl> >
         CollisionSearchModuleBuilder;
-#else
-    typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfigWeapon<soCollisionSearchModuleImpl> >
-        CollisionSearchModuleBuilder;
-#endif
     typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
     typedef soStopModuleBuildConfigNull StopModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
@@ -134,6 +130,14 @@ public:
     virtual ~wnSnakeTrenchMortarBulletStatusUniqProcessFly() { }
 };
 
+#endif
+
+#ifndef WN_SNAKE_TRENCHMORTAR_BULLET_UNIT
+// BYTES: the shell's module accesser builder destructor is compact: the module builder destructors stay calls.
+#pragma dont_inline on
+template <>
+inline soModuleAccesserBuilder<wnSnakeTrenchMortarBulletModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
 #endif
 
 class wnSnakeTrenchMortarBullet : public wnWeaponBuilder<wnSnakeTrenchMortarBulletModuleAccesserBuildConfig>,

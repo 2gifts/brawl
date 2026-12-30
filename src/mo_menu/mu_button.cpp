@@ -210,7 +210,7 @@ void muButtonTask::getNameButtonConfig(int no) {
     gc->m_buttons[8] = src->gc.up;
     gc->m_buttons[9] = src->gc.side;
     gc->m_buttons[10] = src->gc.down;
-    gc->m_flickJump = (src->gc.flags >> 7) & 1;
+    gc->m_flickJump = src->gc.sw.flickJump;
     Config* nunchuk = &m_work->m_configs[PadKind_Nunchuk];
     nunchuk->m_buttons[0] = src->wii.nunchuk.up;
     nunchuk->m_buttons[1] = src->wii.nunchuk.side;
@@ -223,8 +223,8 @@ void muButtonTask::getNameButtonConfig(int no) {
     nunchuk->m_buttons[8] = src->wii.nunchuk.cz;
     nunchuk->m_buttons[9] = src->wii.nunchuk.motion;
     nunchuk->m_buttons[10] = src->wii.nunchuk.extra;
-    nunchuk->m_flickJump = (src->wii.nunchuk.flags >> 6) & 1;
-    nunchuk->m_flag6 = (src->wii.nunchuk.flags >> 7) & 1;
+    nunchuk->m_flickJump = src->wii.nunchuk.sw.flickJump;
+    nunchuk->m_flag6 = src->wii.nunchuk.sw.shake;
     Config* core = &m_work->m_configs[PadKind_WiiRemote];
     core->m_buttons[0] = src->wii.core.up;
     core->m_buttons[1] = src->wii.core.a;
@@ -247,7 +247,7 @@ void muButtonTask::getNameButtonConfig(int no) {
     classic->m_buttons[9] = src->wii.classic.up;
     classic->m_buttons[10] = src->wii.classic.side;
     classic->m_buttons[11] = src->wii.classic.down;
-    classic->m_flickJump = (src->wii.classic.flags >> 7) & 1;
+    classic->m_flickJump = src->wii.classic.sw.flickJump;
 }
 
 // The settings of the four controller kinds in the order of ipButtonConfig.
@@ -265,7 +265,6 @@ ipButtonConfig muButtonTask::makeButtonConfig(const Config* configs) {
     config.gc.up = gc->m_buttons[8];
     config.gc.side = gc->m_buttons[9];
     config.gc.down = gc->m_buttons[10];
-    config.gc.flags = (config.gc.flags & ~0x80) | (gc->m_flickJump << 7);
     const Config* nunchuk = &configs[PadKind_Nunchuk];
     config.wii.nunchuk.up = nunchuk->m_buttons[0];
     config.wii.nunchuk.side = nunchuk->m_buttons[1];
@@ -278,8 +277,6 @@ ipButtonConfig muButtonTask::makeButtonConfig(const Config* configs) {
     config.wii.nunchuk.cz = nunchuk->m_buttons[8];
     config.wii.nunchuk.motion = nunchuk->m_buttons[9];
     config.wii.nunchuk.extra = nunchuk->m_buttons[10];
-    config.wii.nunchuk.flags = (config.wii.nunchuk.flags & ~0x40) | (nunchuk->m_flickJump << 6);
-    config.wii.nunchuk.flags = (config.wii.nunchuk.flags & ~0x80) | (nunchuk->m_flag6 << 7);
     const Config* core = &configs[PadKind_WiiRemote];
     config.wii.core.up = core->m_buttons[0];
     config.wii.core.a = core->m_buttons[1];
@@ -302,7 +299,11 @@ ipButtonConfig muButtonTask::makeButtonConfig(const Config* configs) {
     config.wii.classic.up = classic->m_buttons[9];
     config.wii.classic.side = classic->m_buttons[10];
     config.wii.classic.down = classic->m_buttons[11];
-    config.wii.classic.flags = (config.wii.classic.flags & ~0x80) | (classic->m_flickJump << 7);
+    // the switches
+    config.gc.sw.flickJump = gc->m_flickJump;
+    config.wii.nunchuk.sw.flickJump = nunchuk->m_flickJump;
+    config.wii.nunchuk.sw.shake = nunchuk->m_flag6;
+    config.wii.classic.sw.flickJump = classic->m_flickJump;
     return config;
 }
 

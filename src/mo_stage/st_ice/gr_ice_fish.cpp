@@ -210,8 +210,8 @@ void grIceFish::setAttackTail() {
         offset.m_x = 0.0f;
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 15.0f, 1.0f, 1.0f, 1.0f,
-            15, &offset, 90, 140, 0, 50, node,
+        setAttackGimmickDetails(&attack, 15, &offset, 15.0f, 90,
+            140, 0, 50, 1.0f, 1.0f, 1.0f, node,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large, soCollisionAttackData::Sound_Attribute_Kick,
             false, false, false, true, false, false, 0, 60,

@@ -499,10 +499,7 @@ void NNCancel(int cookie)
 static void NegotiateThink(NATNegotiator neg)
 {
 	//check for any incoming data
-#if defined(VERSION_R4QK01)
-	__attribute__((aligned(32)))
-#endif
-	static char indata[NNINBUF_LEN];
+	__attribute__((aligned(32))) static char indata[NNINBUF_LEN];
 	struct sockaddr_in saddr;
 	int saddrlen = sizeof(struct sockaddr_in);
 	int error;

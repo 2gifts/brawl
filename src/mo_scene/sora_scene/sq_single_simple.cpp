@@ -9,6 +9,7 @@
 #include <gf/gf_scene.h>
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
+#include <sq/sq_global.h>
 #include <gm/gm_lib.h>
 #include <gm/gm_sel_char_data.h>
 #include <memory.h>
@@ -595,6 +596,14 @@ void sqSingleSimple::setSimpleSetting() {
 
 // Sets up the match of the current stage: the rule, the opponents and the allies from the stage table that was drawn for
 // it, or the list of the team battle.
+static inline int getCharColorNum(int kind) {
+    int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
+    if (selchk == Selch_SelectNone) {
+        return 1;
+    }
+    return getNumCharColor__6muMenuFiii(selchk);
+}
+
 void sqSingleSimple::setStageSetting() {
     SqStageRow::Fighter* fighter;
     gmGlobalModeMelee* melee = g_GameGlobal->getGlobalVsMeleeCondition();
@@ -651,7 +660,7 @@ void sqSingleSimple::setStageSetting() {
         unk18++;
     }
     if (table->m_type == 2) {
-        gmGlobalCorps* corps = g_GameGlobal->m_corps;
+        gmGlobalCorps* corps = sqGetCorps(g_GameGlobal);
         fighter = &table->m_fighters[0];
         for (int i = 1; i < 4; i++) {
             melee->m_playersInitData[i].m_characterKind = 0x3E;
@@ -669,8 +678,7 @@ void sqSingleSimple::setStageSetting() {
         corps->m_figureCount = 0;
         corps->m_heartMask = 0;
         corps->m_numFightersToBeat = 0;
-        int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
-        int colorNum = selchk == Selch_SelectNone ? 1 : getNumCharColor__6muMenuFiii(selchk);
+        int colorNum = getCharColorNum(kind);
         u8 colors[16];
         for (int i = 0; i < colorNum; i++) {
             colors[i] = 0xFF;

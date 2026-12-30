@@ -880,10 +880,23 @@ static inline int getMaxClearDiff() {
     return maxDiff;
 }
 
-void muSelCharTask::initProc(const scSelCharParam* data) {
-    int charKind;
-    int charNum;
+// Lists the characters that the screen offers; the last entry is the random one.
+static inline void muSelCharInitCharList(muSelCharTask* t) {
     int i;
+    int charNum;
+    int charKind;
+    charNum = 0;
+    for (i = 0; i < MuSelCharTblAcces_GetTableLen() && charNum < 49; i++) {
+        charKind = MuSelCharTblAcces_GetCharKind(i);
+        if (t->getCharApparState(charKind, false)) {
+            t->m_charList[charNum++] = charKind;
+        }
+    }
+    t->m_charList[charNum++] = 0x29;
+    t->m_charListNum = charNum;
+}
+
+void muSelCharTask::initProc(const scSelCharParam* data) {
     if (isSelCharTypeOnline(getSelCharType())) {
         if (data->m_unk48) {
             muWifiInterfaceTask& wifi = *g_muWifiInterfaceTask;
@@ -919,15 +932,7 @@ void muSelCharTask::initProc(const scSelCharParam* data) {
     unk5F4 = data->m_unk40;
     m_texResFile = data->m_data5;
     m_ruleArchive = data->m_data3;
-    charNum = 0;
-    for (i = 0; i < MuSelCharTblAcces_GetTableLen() && charNum < 49; i++) {
-        charKind = MuSelCharTblAcces_GetCharKind(i);
-        if (getCharApparState(charKind, false)) {
-            m_charList[charNum++] = charKind;
-        }
-    }
-    m_charList[charNum++] = 0x29;
-    m_charListNum = charNum;
+    muSelCharInitCharList(this);
     createCommonModel(data->m_data0, data->m_data1);
     int type = getSelCharType();
     // The solo modes, also those of the online screens.
@@ -1997,6 +2002,7 @@ void muSelCharTask::selectingMain() {
 // The lists that the hand of an area works on.
 void muSelCharTask::handModeProc(int areaIdx) {
     int controllerNo;
+    muSelCharPlayerArea* area;
     muSelCharPlayerArea* handArea = m_selCharPlayerAreas[areaIdx];
     controllerNo = handArea->m_controllerNo;
     muSelCharHand* hand = handArea->m_selCharHand;
@@ -2021,7 +2027,7 @@ void muSelCharTask::handModeProc(int areaIdx) {
             }
             break;
         case 7: {
-            muSelCharPlayerArea* area = m_selCharPlayerAreas[arg];
+            area = m_selCharPlayerAreas[arg];
             int name = area->m_nameId;
             int result = area->nameListMain(&pad, controller);
             if (result == 1) {
@@ -2059,7 +2065,7 @@ void muSelCharTask::handModeProc(int areaIdx) {
             break;
         }
         case 8: {
-            muSelCharPlayerArea* area = m_selCharPlayerAreas[arg];
+            area = m_selCharPlayerAreas[arg];
             int name = area->m_nameId;
             if (area->nameEntryMain(controllerNo, &pad, controller)) {
                 g_sndSystem->playSE((SndID)6, -1, 0, 0, -1);

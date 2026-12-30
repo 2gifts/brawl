@@ -1,3 +1,4 @@
+#define NW4R_G3D_RESFILE_ANIM_INT // by-name ResAnmShp getter
 #include <gf/gf_model.h>
 
 namespace nw4r {
@@ -28,7 +29,6 @@ namespace nw4r {
 extern "C" {
 f32 fn_8019D9E4(f32, f32, f32);
 f32 fn_8019D9EC(f32, f32, f32);
-nw4r::g3d::ResAnmShp fn_8018DFFC(nw4r::g3d::ResFile*, const char*);
 }
 
 // Name lookups share the declarations used by muObject; BrawlHeaders lacks
@@ -219,7 +219,7 @@ gfModelAnimation::gfModelAnimation(ResFile* resFile, ResMdl* resMdl, bool doBind
         }
     }
     {
-        ResAnmShp anim = fn_8018DFFC(resFile, animName);
+        ResAnmShp anim = resFile->GetResAnmShp(animName);
         if (anim.IsValid()) {
             m_anmObjShpRes = AnmObjShpRes::Construct(allocator, &instanceSize, anim, *resMdl, false);
             if (doBind) {

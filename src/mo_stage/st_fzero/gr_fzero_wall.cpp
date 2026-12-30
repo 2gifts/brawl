@@ -523,8 +523,8 @@ void grFzeroAttack::setAttackFloor() {
     offset.m_z = 0.0f;
     float one = 1.0f;
 
-    setAttackGimmickDetails(&attack, 30.0f, one, one, one,
-        15, &offset, 90, 50, 100, 80, 0,
+    setAttackGimmickDetails(&attack, 15, &offset, 30.0f, 90,
+        50, 100, 80, one, one, one, 0,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
         soCollisionAttackData::Sound_Attribute_Kick,
@@ -547,8 +547,8 @@ void grFzeroAttack::setAttackWall() {
     offset.m_y = -100.0f;
     offset.m_z = 0.0f;
 
-    setAttackGimmickDetails(&attack, 5.0f, 1.0f, 1.0f, 1.0f,
-        10, &offset, 0, 100, 0, 80, 0,
+    setAttackGimmickDetails(&attack, 10, &offset, 5.0f, 0,
+        100, 0, 80, 1.0f, 1.0f, 1.0f, 0,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
         soCollisionAttackData::Sound_Attribute_Kick,

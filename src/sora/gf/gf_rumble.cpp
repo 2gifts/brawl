@@ -8,8 +8,6 @@
 // Archive image and length are supplied by the resource-loading code.
 void* lbl_805A0058;
 int lbl_805A005C;
-// The native default channel is zero-initialized; reserved padding is not copied.
-gfRumbleChannel lbl_80495380 __attribute__((aligned(8)));
 
 namespace {
     enum MotorStatus { HardStop, Stop, Run };
@@ -341,16 +339,7 @@ void gfRumble::_HSD_PadRumbleInit(int count, gfRumbleRequest* pool) {
         for (int i = 0; i < count - 1; ++i) m_freeRequests[i].next = &m_freeRequests[i + 1];
         m_freeRequests[count - 1].next = NULL;
     }
-    u8 lastStatus = lbl_80495380.lastStatus;
-    u8 status = lbl_80495380.status;
-    u8 directStatus = lbl_80495380.directStatus;
-    u16 cnt = lbl_80495380.count;
-    gfRumbleRequest* requests = lbl_80495380.requests;
-    for (int pad = 0; pad < 8; ++pad) {
-        m_channels[pad].lastStatus = lastStatus;
-        m_channels[pad].status = status;
-        m_channels[pad].directStatus = directStatus;
-        m_channels[pad].count = cnt;
-        m_channels[pad].requests = requests;
-    }
+    // Zero-initialized channel used to reset every pad (lbl_80495380).
+    static gfRumbleChannel defaultChannel;
+    for (int pad = 0; pad < 8; ++pad) m_channels[pad] = defaultChannel;
 }

@@ -299,9 +299,9 @@ public:
     nw4r::g3d::ResNode m_nodes[4];
     csParamData* m_paramData;
     s32 m_sndGroup; // 0x308
-    void* m_stagePhysics;
+    u32 m_unk30C;
     gfArchive* m_archive; // 0x310
-    u32 m_unk314;
+    void* m_stagePhysics; // 0x314
     nw4r::g3d::ResFileData* m_pathData;
     nw4r::g3d::ResFile m_resFile31C; // 0x31C
     nw4r::g3d::ResFileData* m_files[5];
@@ -502,7 +502,7 @@ csSampleModule::csSampleModule() {
     Vec2f rotate(-0.925f, 0.0f);
     camera->m_rot.m_x = rotate.m_x;
     camera->m_rot.m_y = rotate.m_y;
-    camera->m_rot.m_z = 0.0f;
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0x40;
     camera->calc();
     m_shooter->m_quake = m_shooter->m_cameraController->m_quake;
@@ -587,13 +587,11 @@ static inline void addCapsule(csSampleModule* module, Article& article, float x,
     param.m_friction = 1.0f;
     param.m_linearDamping = 4.0f;
     param.m_angularDamping = 1.0f;
-    pos.set(x, y, z);
-    param.m_position[0] = pos.m_x;
-    param.m_position[1] = pos.m_y;
-    param.m_position[2] = pos.m_z;
-    Vec3f a(0.0f, 0.0f, 0.0f);
-    Vec3f b(0.0f, 10.0f, 0.0f);
-    fn_80099B74(&static_cast<phActor&>(article), &a.m_x, &b.m_x, &capsule.radius, &param);
+    Vec3f position(x, y, z);
+    param.m_position[0] = position.m_x;
+    param.m_position[1] = position.m_y;
+    param.m_position[2] = position.m_z;
+    fn_80099B74(&static_cast<phActor&>(article), &Vec3f(0.0f, 0.0f, 0.0f).m_x, &Vec3f(0.0f, 10.0f, 0.0f).m_x, &capsule.radius, &param);
     module->m_world->addArticle(&article);
     hkRigidBody* body = article.m_entries[capsule.shapeIndex].m_shape->m_body;
     body->m_collidable.m_broadPhaseHandle.m_objectQualityType = hkRigidBodyCinfo::QUALITY_KEYFRAMED;
@@ -787,7 +785,7 @@ void csSampleModule::initLoadParam() {
         root->add(gfSceneRoot::Layer_Ground, m_shooter->m_bgMdl);
         m_shooter->m_cannon = mdl.GetResNode("Shooter");
         SetRotate__Q34nw4r3g3d7ResNodeFfff(&m_shooter->m_cannon, 0.0f, 0.0f, 0.0f);
-        static char holeName[] = "Hole01";
+        char* holeName = "Hole01";
         for (int i = 0; i < 4; i++) {
             holeName[5] = '1' + i;
             m_shooter->m_nodes[i] = mdl.GetResNode(holeName);
@@ -799,6 +797,7 @@ void csSampleModule::initLoadParam() {
         root->add(gfSceneRoot::Layer_Ground, coin->m_scnMdl);
     }
 
+    static csCapsule capsules[3] = { { 10.0f, 0 }, { 8.7f, 0 }, { 12.0f, 0 } };
     // Seed the three article pools. Later entries clone the first body's physics.
     csEnemy* enemy;
     shooter = m_shooter;
@@ -809,14 +808,12 @@ void csSampleModule::initLoadParam() {
     } else {
         enemy = NULL;
     }
-    static csCapsule enemyCapsule = { 10.0f, 0 };
-    addCapsule(this, *enemy, 90.0f, -100.0f, -130.0f, enemyCapsule);
+    addCapsule(this, *enemy, 90.0f, -100.0f, -130.0f, capsules[0]);
     enemy->m_kind = 4;
     m_shooter->setEnemy1stParam(enemy);
 
     csFigure* figure = addFigure(m_shooter);
-    static csCapsule figureCapsule = { 8.7f, 0 };
-    addCapsule(this, *figure, 90.0f, 5.0f, -170.0f, figureCapsule);
+    addCapsule(this, *figure, 90.0f, 5.0f, -170.0f, capsules[1]);
     m_shooter->m_maxFigures = 3;
     m_shooter->m_numFigures = 1;
     m_shooter->m_unk33C[0] = 0;
@@ -837,8 +834,7 @@ void csSampleModule::initLoadParam() {
     } else {
         missile = NULL;
     }
-    static csCapsule missileCapsule = { 12.0f, 0 };
-    addCapsule(this, *missile, 20.0f, -100.0f, -190.0f, missileCapsule);
+    addCapsule(this, *missile, 20.0f, -100.0f, -190.0f, capsules[2]);
     m_shooter->setMissile1stParam(missile);
 
     for (int i = 0; i < 5; i++) {

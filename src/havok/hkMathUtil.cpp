@@ -107,21 +107,13 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
         // HYPOTHESIS: 0.001 is the tolerance for "is the scale 1"
         hkVector4 one;
         one.setAll(1.0f);
-        // TODO: clean up (equals3 spelled out as in hkMatrix3_equals3; 93.8 vs 93.1)
+        // TODO: clean up (equals3 spelled out as in hkMatrix3_equals3; the hkVector4::equals3 call scores lower)
         hkVector4 diff;
-        hkReal ax;
-        hkReal ay;
-        hkReal az;
-        hkReal aw;
         diff.setSub4(out.m_scale, one);
-        ax = (hkReal)fabs(diff.x);
-        ay = (hkReal)fabs(diff.y);
-        az = (hkReal)fabs(diff.z);
-        aw = (hkReal)fabs(diff.w);
-        diff.set(ax, ay, az, aw);
+        diff.setAbs4(diff);
         hkVector4 eps;
         eps.setAll(0.001f);
-        out.m_hasScale = !((eps.compareLessThan4(diff) & 0xE) == 0);
+        out.m_hasScale = !(bool)hkBool((eps.compareLessThan4(diff) & 0xE) == 0);
     }
 
     // skew: scaleAndSkew = scale * skew, so skew = inverse(scale) * scaleAndSkew. if that isn't the identity there's skew
@@ -130,6 +122,6 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
         scaleInv.setDiagonal(1.0f / out.m_scale.x, 1.0f / out.m_scale.y, 1.0f / out.m_scale.z);
         out.m_skew.setMul(scaleInv, out.m_scaleAndSkew);
 
-        out.m_hasSkew = !out.m_skew.isApproximatelyEqual(0.001f, lbl_804864F0);
+        out.m_hasSkew = !(bool)out.m_skew.isApproximatelyEqual(0.001f, lbl_804864F0);
     }
 }

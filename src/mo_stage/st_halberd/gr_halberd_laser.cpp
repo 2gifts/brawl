@@ -329,8 +329,8 @@ void grHalberdLaser::setAttack() {
         offset.m_z = 1.0f;
         offset.scale(length);
 
-        setAttackGimmickDetails(&attack, 20.0f, 1.0f, 1.0f, 1.0f,
-            1, &offset, 45, 100, 10, 0, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 1, &offset, 20.0f, 45,
+            100, 10, 0, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
             soCollisionAttackData::Sound_Attribute_Magic,
@@ -353,8 +353,8 @@ void grHalberdLaser::setAttackFinal() {
         offset.m_z = 1.0f;
         offset.scale(length);
 
-        setAttackGimmickDetails(&attack, 30.0f, 1.0f, 1.0f, 1.0f,
-            5, &offset, 45, 150, 0, 80, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 5, &offset, 30.0f, 45,
+            150, 0, 80, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
             soCollisionAttackData::Sound_Attribute_Magic,

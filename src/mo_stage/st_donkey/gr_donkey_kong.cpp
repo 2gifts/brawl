@@ -375,8 +375,8 @@ void grDonkeyKong::setAttack() {
     offset.m_y = 20.0f;
     offset.m_z = -offset.m_z;
 
-    setAttackGimmickDetails(&attack, 20.0f, 1.0f, 1.0f, 1.0f,
-        20, &offset, 361, 50, 0, 78, m_nodeIndex,
+    setAttackGimmickDetails(&attack, 20, &offset, 20.0f, 361,
+        50, 0, 78, 1.0f, 1.0f, 1.0f, m_nodeIndex,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
         soCollisionAttackData::Sound_Attribute_Kick,

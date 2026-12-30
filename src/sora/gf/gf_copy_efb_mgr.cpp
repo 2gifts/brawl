@@ -71,40 +71,57 @@ void gfThumbnail::drawSetup() {
     GXSetZCompLoc(TRUE);
 }
 
+static inline void loadThumbnailTex(GXTexObj* obj, void* image, u16 width, u16 height) {
+    GXInitTexObj(obj, image, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, FALSE);
+    GXInitTexObjLOD(obj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, FALSE, FALSE, GX_ANISO_1);
+}
+
+// gfThumbnail::createThumbnailImage; it keeps its address name because st_operator_rule_edit_protocol.cpp calls it by that.
+// HYPOTHESIS: the first parameter is the number of passes; the callers give 2 and the value passed in is not read.
 // The frame is halved twice: each pass copies the EFB at half size and draws the copy back for the next one.
-static inline bool shrinkFrame(u8 passes, u32 jpegBufferSize, u32* jpegSize, void* pool, void** image, void** jpeg,
-                               GXTexObj* texObj) {
-    u16 width = gfFrameBuffer::getInstance()->m_efbWidth;
-    u16 height = gfFrameBuffer::getInstance()->m_efbHeight;
-    u32 copySize = (width >> 1) * (height >> 1) * 4;
-    u32 imageSize = (width >> 2) * (height >> 2) * 4;
-    void* imageBuffer = gfMemoryPool::alloc(pool, imageSize, 0x20);
-    void* jpegBuffer = gfMemoryPool::alloc(pool, jpegBufferSize, 0x20);
-    void* copyBuffer = gfMemoryPool::alloc(pool, copySize, 0x20);
-    gfThumbnail::drawSetup();
+extern "C" bool fn_8002F9E8(int passes, u32 jpegBufferSize, u32* jpegSize, void* pool, void** image, void** jpeg,
+                           GXTexObj* texObj) {
+    u32 size;
     GXTexObj copyTex;
-    GXInitTexObj(&copyTex, copyBuffer, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, FALSE);
-    GXInitTexObjLOD(&copyTex, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, FALSE, FALSE, GX_ANISO_1);
+    u16 height;
+    u16 width;
+    void* imageBuffer;
+    void* jpegBuffer;
+    u32 factor;
+    u32 copySize;
+    u32 imageSize;
+    void* copyBuffer;
+    void* work;
+    passes = 2;
+    width = gfFrameBuffer::getInstance()->m_efbWidth;
+    height = gfFrameBuffer::getInstance()->m_efbHeight;
+    copySize = (width >> 1) * (height >> 1) * 4;
+    imageSize = (width >> 2) * (height >> 2) * 4;
+    imageBuffer = gfMemoryPool::alloc(pool, imageSize, 0x20);
+    jpegBuffer = gfMemoryPool::alloc(pool, jpegBufferSize, 0x20);
+    copyBuffer = gfMemoryPool::alloc(pool, copySize, 0x20);
+    gfThumbnail::drawSetup();
+    loadThumbnailTex(&copyTex, copyBuffer, width, height);
     GXLoadTexObj(&copyTex, GX_TEXMAP0);
-    while (passes != 0) {
+    while ((u8)passes != 0) {
         GXPixModeSync();
         GXSetZMode(FALSE, GX_ALWAYS, TRUE);
         GXSetTexCopySrc(0, 0, width, height);
-        height >>= 1;
-        width >>= 1;
+        height = height / 2;
+        width = width / 2;
         GXSetTexCopyDst(width, height, GX_TF_RGBA8, TRUE);
         GXCopyTex(copyBuffer, FALSE);
         DCFlushRange(copyBuffer, copySize);
         passes--;
-        if (passes == 0) {
+        if ((u8)passes == 0) {
             break;
         }
         GXPixModeSync();
-        GXInitTexObj(&copyTex, copyBuffer, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, FALSE);
-        GXInitTexObjLOD(&copyTex, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, FALSE, FALSE, GX_ANISO_1);
+        loadThumbnailTex(&copyTex, copyBuffer, width, height);
         GXLoadTexObj(&copyTex, GX_TEXMAP0);
-        float s = 0.5f / width;
-        float t = 0.5f / height;
+        float t, s;
+        s = 0.5f / width;
+        t = 0.5f / height;
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
         GXPosition3f32(0.0f, 0.0f, -10.0f);
         GXTexCoord2f32(s, t);
@@ -117,27 +134,18 @@ static inline bool shrinkFrame(u8 passes, u32 jpegBufferSize, u32* jpegSize, voi
         GXEnd();
     }
     GXDrawDone();
-    void* work = gfMemoryPool::alloc(pool, 0x1C00, 0x20);
+    work = gfMemoryPool::alloc(pool, 0x1C00, 0x20);
     memcpy(imageBuffer, copyBuffer, imageSize);
     DCStoreRange(imageBuffer, imageSize);
     free(copyBuffer);
-    u32 factor;
-    u32 size;
     // HYPOTHESIS: an original bug: the copy is already freed here (nothing overwrites it before the call).
     TMCCJPEGEncGetQFactor(work, copyBuffer, width, height, GX_TF_RGBA8, jpegBufferSize, &size, &factor);
     TMCCJPEGEncEncode(work, imageBuffer, width, height, GX_TF_RGBA8, factor, jpegBuffer, jpegBufferSize, jpegSize);
     *image = imageBuffer;
     *jpeg = jpegBuffer;
     free(work);
-    GXInitTexObj(texObj, imageBuffer, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, FALSE);
-    GXInitTexObjLOD(texObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, FALSE, FALSE, GX_ANISO_1);
+    loadThumbnailTex(texObj, imageBuffer, width, height);
     return true;
-}
-
-// gfThumbnail::createThumbnailImage; it keeps its address name because st_operator_rule_edit_protocol.cpp calls it by that.
-// HYPOTHESIS: the first parameter is the number of passes; the callers give 2 and the code does not read it.
-extern "C" bool fn_8002F9E8(int, u32 jpegBufferSize, u32* jpegSize, void* pool, void** image, void** jpeg, GXTexObj* texObj) {
-    return shrinkFrame(2, jpegBufferSize, jpegSize, pool, image, jpeg, texObj);
 }
 
 static gfCopyEFBMgr* lbl_805A0070;

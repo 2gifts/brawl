@@ -45,6 +45,12 @@ void grPlanktonHanenbou::update(float deltaFrame) {
     }
 }
 
+// HYPOTHESIS: an inline that remembers the leaf's place of this frame (the original reads m_data once for each copy).
+static inline void hanenbouSavePos(stPlanktonHanenbou* data) {
+    data->m_prevX = data->m_x;
+    data->m_prevY = data->m_y;
+}
+
 // A leaf falls from where it was made (state 0 / 1 / 2) until it is under the lowest leaf or the water, bounces on the
 // leaves and the walls, and then falls with a little gravity (3) until it is gone.
 void grPlanktonHanenbou::updateMove(float deltaFrame) {
@@ -77,23 +83,14 @@ void grPlanktonHanenbou::updateMove(float deltaFrame) {
         } else {
             m_endY = m_startY - 45.0f;
         }
-        // MATCH-ONLY: a local pointer keeps m_data in one register across the prev-position copy
-        {
-            stPlanktonHanenbou* hanenbou = m_data;
-            hanenbou->m_prevX = hanenbou->m_x;
-            hanenbou->m_prevY = hanenbou->m_y;
-        }
+        hanenbouSavePos(m_data);
         m_state = 2;
     case 2:
         if (!m_isVisible) {
             setVisibility(1);
         }
         checkRefrect();
-        {
-            stPlanktonHanenbou* hanenbou = m_data;
-            hanenbou->m_prevX = hanenbou->m_x;
-            hanenbou->m_prevY = hanenbou->m_y;
-        }
+        hanenbouSavePos(m_data);
         m_data->m_speedY = m_data->m_speedY - data->hanenbouGravity * deltaFrame;
         m_data->m_x = m_data->m_x + m_data->m_speedX * deltaFrame;
         m_data->m_y = m_data->m_y + m_data->m_speedY * deltaFrame;
@@ -111,11 +108,7 @@ void grPlanktonHanenbou::updateMove(float deltaFrame) {
         }
         break;
     case 3:
-        {
-            stPlanktonHanenbou* hanenbou = m_data;
-            hanenbou->m_prevX = hanenbou->m_x;
-            hanenbou->m_prevY = hanenbou->m_y;
-        }
+        hanenbouSavePos(m_data);
         m_data->m_speedY = m_data->m_speedY - data->unk54;
         m_data->m_x = m_data->m_x + m_data->m_speedX * deltaFrame;
         m_data->m_y = m_data->m_y + m_data->m_speedY * deltaFrame;
@@ -129,6 +122,13 @@ void grPlanktonHanenbou::updateMove(float deltaFrame) {
     }
 }
 
+// HYPOTHESIS: an inline setter of a point (the original reads the values before it stores them).
+static inline void hanenbouSetPoint(Vec3f& point, float x, float y, float z) {
+    point.m_x = x;
+    point.m_y = y;
+    point.m_z = z;
+}
+
 void grPlanktonHanenbou::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
@@ -140,13 +140,7 @@ void grPlanktonHanenbou::updateCallBack(float deltaFrame) {
                 scnMdl->EnableScnMdlCallbackTiming(1);
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
-            grNodeCallbackData* nodeData = &calcWorldCallBack->m_nodeCallbackDatas[0];
-            stPlanktonHanenbou* data = m_data;
-            // MATCH-ONLY: the y load is hoisted above the x store to get the original schedule
-            float y = data->m_y;
-            nodeData->m_pos.m_x = data->m_x;
-            nodeData->m_pos.m_y = y;
-            nodeData->m_pos.m_z = 0.0f;
+            hanenbouSetPoint(calcWorldCallBack->m_nodeCallbackDatas[0].m_pos, m_data->m_x, m_data->m_y, 0.0f);
             calcWorldCallBack->m_nodeCallbackDatas[0].m_rot.m_z = m_data->m_angle;
             if (m_flip == 1) {
                 calcWorldCallBack->m_nodeCallbackDatas[0].m_rot.m_y = 180.0f;
@@ -183,23 +177,29 @@ static inline void hanenbouSetPoint(float* point, float x, float y) {
     point[1] = y;
 }
 
+// HYPOTHESIS: inline getters of the leaf's place in this frame and in the last one (the original reads m_data once for each).
+static inline void hanenbouGetPos(const stPlanktonHanenbou* data, float* pos) {
+    pos[0] = data->m_x;
+    pos[1] = data->m_y;
+}
+static inline void hanenbouGetPrevPos(const stPlanktonHanenbou* data, float* pos) {
+    pos[0] = data->m_prevX;
+    pos[1] = data->m_prevY;
+}
+
 // Looks for the first of the six leaves that the leaf's way (from the place of the last frame) crosses and bounces it off.
 bool grPlanktonHanenbou::checkLeaf() {
-    // MATCH-ONLY: the data pointer is read again between the two points, as in the original's load order.
-    stPlanktonHanenbou* data = m_data;
-    float cur[2] = { data->m_x, data->m_y };
-    data = m_data;
-    float prev[2] = { data->m_prevX, data->m_prevY };
+    float cur[2];
+    float prev[2];
+    hanenbouGetPos(m_data, cur);
+    hanenbouGetPrevPos(m_data, prev);
     float base[2];
     float top[2];
     float hit[2];
     u32 i;
     for (i = 0; i != 6; i++) {
-        // MATCH-ONLY: the leaf address is computed twice, with a byte index, like the original.
-        stPlanktonLeaf* leaf = &m_leaf[static_cast<u8>(i)];
-        hanenbouSetPoint(base, leaf->m_posB.m_x, leaf->m_posB.m_y);
-        leaf = &m_leaf[static_cast<u8>(i)];
-        hanenbouSetPoint(top, leaf->m_posA.m_x, leaf->m_posA.m_y);
+        hanenbouSetPoint(base, m_leaf[static_cast<u8>(i)].m_posB.m_x, m_leaf[static_cast<u8>(i)].m_posB.m_y);
+        hanenbouSetPoint(top, m_leaf[static_cast<u8>(i)].m_posA.m_x, m_leaf[static_cast<u8>(i)].m_posA.m_y);
         if (chackLineCross(cur, prev, base, top, hit) == 1) {
             break;
         }
@@ -236,11 +236,10 @@ bool grPlanktonHanenbou::checkLeaf() {
 
 // Bounces off the wall at the side of the stage the leaf is on.
 bool grPlanktonHanenbou::checkWall() {
-    // MATCH-ONLY: the data pointer is read again between the two points, as in the original's load order.
-    stPlanktonHanenbou* data = m_data;
-    float cur[2] = { data->m_x, data->m_y };
-    data = m_data;
-    float prev[2] = { data->m_prevX, data->m_prevY };
+    float cur[2];
+    float prev[2];
+    hanenbouGetPos(m_data, cur);
+    hanenbouGetPrevPos(m_data, prev);
     float wallA[2];
     float wallB[2];
     float hit[2];
@@ -344,20 +343,25 @@ void grPlanktonHanenbou::getRotPos(float angle, float x, float y, float* out) {
     out[1] = x * sine + y * cosine;
 }
 
+// The direction in degrees from one point to another (x, y).
+static inline float hanenbouDeg(const float* to, const float* from) {
+    float dx = to[0] - from[0];
+    float dy = to[1] - from[1];
+    return nw4r::math::Atan2FIdx(dy, dx) * 1.40625f;
+}
+
 // The sound of a leaf that hits a platform: it depends on how often the platform was hit (five groups of fourteen sounds),
 // and on the angle of the hit (fourteen bands).
-// The direction in degrees from the point p to (x, y). MATCH-ONLY: the references keep the original's load order.
-static inline float hanenbouDeg(const float& x, const float& y, const float* p) { float dx = x - p[0]; float dy = y - p[1]; return nw4r::math::Atan2FIdx(dy, dx) * 1.40625f; }
 void grPlanktonHanenbou::playSELeaf(float* pos, u8 leafIndex) {
     if (pos == NULL) {
         return;
     }
-    float incoming = hanenbouDeg(m_data->m_prevX, m_data->m_prevY, pos);
+    float incoming = hanenbouDeg(&m_data->m_prevX, pos);
     if (__fabsf(incoming) > 90.0f) {
         incoming = 180.0f - __fabsf(incoming);
     }
-    float angleTop = hanenbouDeg(m_leaf[leafIndex].m_posA.m_x, m_leaf[leafIndex].m_posA.m_y, pos);
-    float angleBottom = hanenbouDeg(m_leaf[leafIndex].m_posB.m_x, m_leaf[leafIndex].m_posB.m_y, pos);
+    float angleTop = hanenbouDeg(&m_leaf[leafIndex].m_posA.m_x, pos);
+    float angleBottom = hanenbouDeg(&m_leaf[leafIndex].m_posB.m_x, pos);
     float angleBase = __fabsf(angleTop) < __fabsf(angleBottom) ? angleTop : angleBottom;
     bool positive = angleBase > 0.0f;
     if (__fabsf(angleBase) > 90.0f) {
@@ -369,8 +373,9 @@ void grPlanktonHanenbou::playSELeaf(float* pos, u8 leafIndex) {
     float diff = __fabsf(incoming - angleBase);
     u8 idx;
     for (u8 i = 0; i < 14; i++) {
-        float band = 6.428571f * (float)(i + 1);
-        if (diff >= 90.0f - band && diff <= 90.0f + band) {
+        float n = (float)(i + 1);
+        float step = 6.428571f;
+        if (diff >= 90.0f - step * n && diff <= 90.0f + step * n) {
             idx = 14 - i;
             break;
         }
@@ -649,8 +654,9 @@ void grPlanktonHanenbou::playSEWall(float* pos) {
     angle = 90.0f - __fabsf(angle);
     u8 idx;
     for (u8 i = 0; i < 14; i++) {
-        float band = 6.428571f * (float)(i + 1);
-        if (angle >= 90.0f - band && angle <= 90.0f + band) {
+        float n = (float)(i + 1);
+        float step = 6.428571f;
+        if (angle >= 90.0f - step * n && angle <= 90.0f + step * n) {
             idx = 14 - i;
             break;
         }

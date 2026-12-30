@@ -93,7 +93,7 @@ int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const
     hkReal relW = relPos.dot3(w);
     hkReal cz = cache.z;
     hkReal u = relW * cz - cache.y * relQ;
-    hkReal v = relQ * cz - cache.x * relW;
+    hkReal v = cz * relQ - cache.x * relW;
     hkVector4 bary;
     bary.x = 0.001f + u;
     bary.y = (1.001f - u) - v;

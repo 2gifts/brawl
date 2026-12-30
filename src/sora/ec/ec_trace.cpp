@@ -263,6 +263,15 @@ inline float Vec3f::length() {
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
+// Angle between the a->b directions of two adjacent trace segments.
+static inline f32 traceSegmentAngle(tag_TraceBuf* seg, tag_TraceBuf* prev) {
+    Vec3f dirB;
+    Vec3f dirA;
+    dirA = seg->b - seg->a;
+    dirB = prev->b - prev->a;
+    return dirA.angle(&dirB);
+}
+
 void ecTrace::renderXlu() {
     if (unk0 == NULL) {
         return;
@@ -345,11 +354,7 @@ void ecTrace::renderXlu() {
             tag_TraceBuf* seg = &unk0[newest];
             for (i = newest, n = 0; i >= 0 && n < count; i--, seg--, n++, out++) {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                Vec3f dirB;
-                Vec3f dirA;
-                dirA = seg->b - seg->a;
-                dirB = prev->b - prev->a;
-                *out = dirA.angle(&dirB);
+                *out = traceSegmentAngle(seg, prev);
                 total += traceTubeDivisions(*out);
             }
             if (n < count) {
@@ -359,11 +364,7 @@ void ecTrace::renderXlu() {
                 if (n < count) {
                     for (; n < count; i--, seg--, n++, out++) {
                         tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                        Vec3f dirB;
-                        Vec3f dirA;
-                        dirA = seg->b - seg->a;
-                        dirB = prev->b - prev->a;
-                        *out = dirA.angle(&dirB);
+                        *out = traceSegmentAngle(seg, prev);
                         total += traceTubeDivisions(*out);
                     }
                 }
@@ -411,11 +412,7 @@ void ecTrace::renderXlu() {
             Vec3f* direction = &unk4[newest];
             for (i = newest, n = 0; i >= 0 && n < count; i--, seg--, direction--, n++, out++, rotation++) {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                Vec3f dirB;
-                Vec3f dirA;
-                dirA = seg->b - seg->a;
-                dirB = prev->b - prev->a;
-                *out = dirA.angle(&dirB);
+                *out = traceSegmentAngle(seg, prev);
                 total += traceTubeDivisions(*out);
                 // Euler angles that turn the y axis to the segment's direction and the z axis along its two points.
                 // BYTES: across points at the temporary (also in the two copies below).
@@ -446,11 +443,7 @@ void ecTrace::renderXlu() {
                 if (n < count) {
                     for (; n < count; i--, seg--, direction--, n++, out++, rotation++) {
                         tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
-                        Vec3f dirB;
-                        Vec3f dirA;
-                        dirA = seg->b - seg->a;
-                        dirB = prev->b - prev->a;
-                        *out = dirA.angle(&dirB);
+                        *out = traceSegmentAngle(seg, prev);
                         total += traceTubeDivisions(*out);
                         {
                             Vec3f normal = *direction;
@@ -842,6 +835,11 @@ void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf
 }
 
 // create_new_seg2 generalised to the point at rate (0: a, 1: b) instead of halfway; renderXlu calls it.
+// HYPOTHESIS: the name. BYTES: the extra inline level gives the native register order of the in-place add.
+static inline void ecOffsetPoint(Vec3f& point, const Vec3f& offset) {
+    Vec3fAdd(&point, &point, &offset);
+}
+
 void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf* __restrict b, f32* angle, f32 rate) {
     Vec3f dir;
     Vec3f dirA;
@@ -858,9 +856,7 @@ void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_Tra
         } else {
             f32 dot = dirA.m_x * dirB.m_x + dirA.m_y * dirB.m_y + dirA.m_z * dirB.m_z;
             f32 cosine = dot * rsqrtf(lengthProduct);
-            cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
-            cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
-            theta = acosf(cosine);
+            theta = acosf(ecClampCosine(cosine));
         }
     }
     theta *= (1.0f - rate);
@@ -876,14 +872,14 @@ void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_Tra
         bulge = radius * bulge;
         bulge = radius - bulge;
         out->a = a->a * (1.0f - rate) + b->a * rate;
-        Vec3fAdd(&out->a, &out->a, &(dir * bulge));
+        ecOffsetPoint(out->a, dir * bulge);
         chord = rate * (b->b - a->b).length();
         radius = chord / sinf(theta);
         bulge = cosf(theta);
         bulge = radius * bulge;
         bulge = radius - bulge;
         out->b = a->b * (1.0f - rate) + b->b * rate;
-        Vec3fAdd(&out->b, &out->b, &(dir * bulge));
+        ecOffsetPoint(out->b, dir * bulge);
     }
 }
 

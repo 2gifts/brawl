@@ -486,6 +486,13 @@ bool muNameTask::deleteNameID(int nameNo) {
 
 // Deletes the name of a line: the names after it move up in the record of the game, the numbers of the lines are made right
 // and the list is scrolled back when it gets too short.
+static inline void shiftSlotNameNo(muNameSlot* slot, int nameNo) {
+    int id = slot->m_nameNo;
+    if (id != -1 && id != -2 && id > nameNo) {
+        slot->m_nameNo = id - 1;
+    }
+}
+
 void muNameTask::deleteName(int index) {
     GameGlobal* global = g_GameGlobal;
     int nameNo = -1;
@@ -504,12 +511,10 @@ void muNameTask::deleteName(int index) {
         m_slots[i] = m_slots[i + 1];
     }
     m_slotCount--;
+    int i = 0;
     muNameSlot* slot = m_slots;
-    for (int i = 0; i < m_slotCount; i++, slot++) {
-        int id = slot->m_nameNo;
-        if (id != -1 && id != -2 && id > nameNo) {
-            slot->m_nameNo = id - 1;
-        }
+    for (; i < m_slotCount; i++, slot++) {
+        shiftSlotNameNo(slot, nameNo);
     }
     if (m_slotCount >= 1 && m_slotCount < 7 && (&m_slots[m_slotCount])[-1].m_nameNo == -2) {
         m_slotCount--;

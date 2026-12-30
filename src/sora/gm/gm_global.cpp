@@ -48,11 +48,11 @@ void gmRecSealAllInit();
 
 // The factory button layout of a name tag (GameGlobal::buttonConfigInit).
 static const ipButtonConfig sDefaultButtonConfig = {
-    {3, 3, 4, 10, 11, 12, 0, 1, 5, 2, 2, 0x80},
+    {3, 3, 4, 10, 11, 12, 0, 1, 5, 2, 2, {1}},
     {
         {1, 0, 5, 9, 3, 4, 2, 4},
-        {10, 12, 11, 0, 1, 4, 3, 2, 2, 4, 3, 0x40},
-        {3, 3, 4, 4, 10, 11, 12, 0, 1, 5, 2, 2, 0x80},
+        {10, 12, 11, 0, 1, 4, 3, 2, 2, 4, 3, {0, 1}},
+        {3, 3, 4, 4, 10, 11, 12, 0, 1, 5, 2, 2, {1}},
     },
 };
 

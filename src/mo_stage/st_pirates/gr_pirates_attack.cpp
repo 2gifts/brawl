@@ -183,8 +183,8 @@ void grPiratesAttackBottom::setAttack() {
                     break;
             }
         }
-        setAttackGimmickDetails(&attack, 7.0f, 1.0f, 1.0f, 1.0f,
-            20, &offset, 270, 200, 200, 100,
+        setAttackGimmickDetails(&attack, 20, &offset, 7.0f, 270,
+            200, 200, 100, 1.0f, 1.0f, 1.0f,
             m_nodeIndex, 0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Punch,
@@ -234,8 +234,8 @@ void grPiratesAttackAground::setAttack() {
             size = 15.0f;
         }
         Vec3f offset(0.0f, 0.0f, 0.0f);
-        setAttackGimmickDetails(&attack, size, 1.0f, 1.0f, 1.0f,
-            10, &offset, 70, 100, 70, 0,
+        setAttackGimmickDetails(&attack, 10, &offset, size, 70,
+            100, 70, 0, 1.0f, 1.0f, 1.0f,
             m_nodeIndex, 0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
             soCollisionAttackData::Sound_Attribute_Punch,

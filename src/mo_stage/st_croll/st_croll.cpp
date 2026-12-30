@@ -1804,8 +1804,8 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
                 isHit = true;
                 m_hitDistance = along;
                 m_hitLocal.x = local.x;
-                m_hitLocal.y = local.y;
                 m_flags |= Flag_Hit;
+                m_hitLocal.y = local.y;
                 m_hitPos.m_pos = line.m_origin + (line.m_end - line.m_origin) * along;
             }
         }

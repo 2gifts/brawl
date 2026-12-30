@@ -12,7 +12,7 @@ static inline void hkVector4Util_calculatePerpendicularVector(const hkVector4& i
     int min = 0;
     int ok1 = 1;
     int ok2 = 2;
-    hkReal* o = &out.x;
+    hkReal* o = &out(0);
     hkReal a0 = (hkMath::fabs)(in.x);
     hkReal a1 = (hkMath::fabs)(in.y);
     hkReal a2 = (hkMath::fabs)(in.z);
