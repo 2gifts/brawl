@@ -72,6 +72,7 @@ void hkSphereSphereAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCd
 
 #include <havok/hkCdPoint.h>
 
+static inline hkReal radL(const hkSphereShape* a) { return a->m_radius; }
 // One point on B's surface towards A, the normal from B to A and the distance between the surfaces, when the spheres
 // are within the tolerance. Coincident centres use the x axis.
 static inline void hkSphereSphereAgent_getClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1,
@@ -80,21 +81,16 @@ static inline void hkSphereSphereAgent_getClosestPoints(const hkCdBody& unk0, co
     hkCdPoint event;
     event.m_cdBodyA = &unk0;
     event.m_cdBodyB = &unk1;
-    const hkSphereShape* sphereB;
-    const hkSphereShape* sphereA;
-    const hkTransform* tB;
-    const hkTransform* tA;
-    tA = (const hkTransform*)unk0.m_motion;
-    sphereB = (const hkSphereShape*)unk1.m_shape;
-    tB = (const hkTransform*)unk1.m_motion;
-    sphereA = (const hkSphereShape*)unk0.m_shape;
-    const hkVector4& posB = tB->m_translation;
+    const hkTransform* tA = (const hkTransform*)unk0.m_motion;
+    const hkTransform* tB = (const hkTransform*)unk1.m_motion;
+    const hkSphereShape* sphereA = (const hkSphereShape*)unk0.m_shape;
+    const hkSphereShape* sphereB = (const hkSphereShape*)unk1.m_shape;
     const hkVector4& posA = tA->m_translation;
+    const hkVector4& posB = tB->m_translation;
     hkVector4 vec;
     vec.setSub4(posA, posB);
-    hkReal radiusSum = sphereA->m_radius + sphereB->m_radius;
-    hkReal checkRadius = unk2.getTolerance() + radiusSum;
     hkReal distSquared = vec.lengthSquared3();
+    hkReal checkRadius = unk2.getTolerance() + (radL(sphereA) + radL(sphereB));
     hkBool hit;
     if (distSquared < checkRadius * checkRadius) {
         hkReal dist;
@@ -109,9 +105,8 @@ static inline void hkSphereSphereAgent_getClosestPoints(const hkCdBody& unk0, co
             event.m_contact.m_normal.y = axis.y;
             event.m_contact.m_normal.z = axis.z;
         }
-        hkReal radiusB = sphereB->m_radius;
-        hkReal w = dist - (sphereA->m_radius + radiusB);
-        event.m_contact.m_position.setAddMul4(posB, event.m_contact.m_normal, radiusB);
+        hkReal w = dist - (radL(sphereA) + radL(sphereB));
+        event.m_contact.m_position.setAddMul4(posB, event.m_contact.m_normal, radL(sphereB));
         event.m_contact.m_normal.w = w;
         hit = true;
     } else {
@@ -146,7 +141,6 @@ static inline hkReal sqrtInvL(hkReal x) {
     hkReal r = (hkReal)e;
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
-static inline hkReal radL(const hkSphereShape* a) { return a->m_radius; }
 void hkSphereSphereAgent::processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2,
                                            void* unk3) {
     HK_TIMER_BEGIN("SphereSphere");

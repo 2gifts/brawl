@@ -728,22 +728,25 @@ public:
     u32 m_capacity;
 };
 
+static inline void adBgmListError(const char* message) {
+    fprintf(adStderr(), message);
+    abort();
+}
+
 // HYPOTHESIS: MSL vector growth: 60 percent below 0x15555555 elements, 50 percent below 0x2AAAAAAA, else the
 // maximum of 0x3FFFFFFF.
 static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
     u32 oldCapacity = list->capacity();
     u32 maxGrow = 0x3FFFFFFF - oldCapacity;
     if (maxGrow < 1) {
-        fprintf(adStderr(), "vector length error");
-        abort();
+        adBgmListError("vector length error");
     }
     adBgmListBuffer buffer(&list->m_capacity);
     u32 growFast;
     u32 growSlow;
     u32 needed = list->m_size + 1 - list->m_capacity;
     if (needed > maxGrow) {
-        fprintf(adStderr(), "vector length error");
-        abort();
+        adBgmListError("vector length error");
     }
     u32 newCapacity;
     if (oldCapacity < 0x15555555) {
@@ -756,13 +759,11 @@ static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
         newCapacity = 0x3FFFFFFF;
     }
     if (newCapacity > 0x3FFFFFFF) {
-        fprintf(adStderr(), "vector length error");
-        abort();
+        adBgmListError("vector length error");
     }
     u32* newData = static_cast<u32*>(operator new(newCapacity * 4));
     if (newData == NULL) {
-        fprintf(adStderr(), lbl_80420714);
-        abort();
+        adBgmListError(lbl_80420714);
     }
     buffer.m_offset = list->m_size;
     buffer.m_capacity = newCapacity;
@@ -805,7 +806,8 @@ extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
     u32 keptNum = 0;
     for (u32 i = 0; i < keepManager->m_gotRareItemNum; i++) {
         if (keepManager->m_gotRareItems[i].unk0 != 11) {
-            keepManager->m_gotRareItems[keptNum++] = keepManager->m_gotRareItems[i];
+            keepManager->m_gotRareItems[keptNum] = keepManager->m_gotRareItems[i];
+            keptNum++;
         }
     }
     keepManager->m_gotRareItemNum = keptNum;
