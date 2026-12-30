@@ -1,3 +1,4 @@
+#define MT_VEC2F_SET_INLINE
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_test_types.h>
 #include <gr/collision/gr_collision_linework.h>
@@ -129,11 +130,19 @@ static inline float vecLengthSq(const Vec2f& v) {
 // Stores the rate, the touched point (m_unk370) and the circle center at the touch (m_unk378); returns 1 on a hit.
 extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end,
                            const clSegment2D* segment, float* rate) {
-    Vec2f normal(-(segment->m_p1Pos.m_y - segment->m_p0Pos.m_y), segment->m_p1Pos.m_x - segment->m_p0Pos.m_x);
-    Vec2f startPos(start->m_centerPos.m_x, start->m_centerPos.m_y);
+    Vec2f normal;
+    float startY = start->m_centerPos.m_y;
+    float startX = start->m_centerPos.m_x;
+    Vec2f startPos(startX, startY);
+    float endY = end->m_centerPos.m_y;
+    float endX = end->m_centerPos.m_x;
+    Vec2f endPos(endX, endY);
+    Vec2f move;
+    move = endPos - startPos;
+    segment->getNormal(&normal);
     Vec2f dir;
-    dir = segment->m_p1Pos - segment->m_p0Pos;
-    Vec2f move = end->getCenterPos() - start->getCenterPos();
+    dir = segment->m_p1Pos;
+    dir -= segment->m_p0Pos;
     float length = dir.length();
     dir.normalize();
     normal.normalize();

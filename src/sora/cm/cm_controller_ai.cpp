@@ -429,7 +429,9 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
     if (atFlag != 0) {
         blend = 0.5f;
     } else {
-        float range = unk138->m_horizontalRotationFactor - getMinDistance();
+        float minDistance = getMinDistance();
+        float maxDistance = unk138->m_horizontalRotationFactor;
+        float range = maxDistance - minDistance;
         if (range < 0.001f) {
             blend = 0.875f;
         } else {
