@@ -7466,7 +7466,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue_falcon.cpp"),
             Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue_tyukei.cpp"),
             Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue_car.cpp"),
-            Object(NonMatching, "mo_stage/st_dxbigblue/gr_dxbigblue_course_loop.cpp"),
+            Object(Matching, "mo_stage/st_dxbigblue/gr_dxbigblue_course_loop.cpp"),
         ],
     },
     {
