@@ -14,40 +14,33 @@ adAutoSave::~adAutoSave() {
     lbl_805A0468[0] = 0;
 }
 
+static inline gmAdvData* getAdvData() { return g_GameGlobal->m_advData; }
+
 // HYPOTHESIS: the adventure play time: counts the time since the two stamps in whole frames (60 per second), clamps the tick
 // counters, and mirrors the frame counts into the save record.
-// TODO: register choice still differs from the original (frame length, elapsed times and the game pointer).
-void adAutoSave::init() {
-    unk40 = 0;
-    unk44 = 0;
+static inline void updatePlayTime() {
     gmAdvData* timeData = g_GameGlobal->m_advData;
     if (!timeData->m_flags.m_unk1 && !timeData->m_flags.m_unk0) {
-                s64 totalElapsed;
-        u32 frameTicks;
-        s64 totalTicks;
         s64 playTicks;
-        gmAdvData* advData;
-        s64 limit;
-        s64 now;
-        u32 ticksPerSecond;
+        s64 totalTicks;
         s64 playElapsed;
+        s64 totalElapsed;
+        gmAdvData* advData;
         playTicks = timeData->m_playTicks;
         totalTicks = timeData->m_totalTicks;
-        now = OSGetTime();
-        ticksPerSecond = OS_TIME_SPEED;
-        frameTicks = ticksPerSecond / 60;
-        advData = g_GameGlobal->m_advData;
+        s64 now = OSGetTime();
+        advData = getAdvData();
         playElapsed = now - advData->m_playStamp;
         totalElapsed = now - advData->m_totalStamp;
-        playElapsed -= playElapsed % frameTicks;
-        totalElapsed -= totalElapsed % frameTicks;
+        playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
+        totalElapsed -= totalElapsed % (OS_TIME_SPEED / 60);
         if (!advData->m_flags.m_unk3) {
             totalElapsed = 0;
         }
         totalElapsed += playElapsed;
         playTicks += playElapsed;
         totalTicks += totalElapsed;
-        limit = (s64)ticksPerSecond * 3599999;
+        s64 limit = (s64)OS_TIME_SPEED * 3599999;
         if (playTicks > limit) {
             playTicks = limit;
         }
@@ -56,7 +49,7 @@ void adAutoSave::init() {
         }
         advData->m_playTicks = playTicks;
         g_GameGlobal->m_advData->m_totalTicks = totalTicks;
-        g_GameGlobal->m_advData->m_playFrames += playElapsed / frameTicks;
+        g_GameGlobal->m_advData->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
         g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
         if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
             g_GameGlobal->m_advData->m_playFrames = 2159996400U;
@@ -69,6 +62,12 @@ void adAutoSave::init() {
         stamps = g_GameGlobal->m_advData;
         stamps->m_totalStamp = OSGetTime();
     }
+}
+
+void adAutoSave::init() {
+    unk40 = 0;
+    unk44 = 0;
+    updatePlayTime();
     g_GameGlobal->m_record->m_advTimeCount = g_GameGlobal->m_advData->m_playFrames;
     g_GameGlobal->m_record->m_advTimeTotal = g_GameGlobal->m_advData->m_playFramesTotal;
 }
