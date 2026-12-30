@@ -45,18 +45,6 @@ hkCapsuleTriangleAgent::hkCapsuleTriangleAgent(const hkCdBody& triangleBody, hkC
                                                            *(hkCollideTriangleUtil::PointTriangleDistanceCache*)unk14);
 }
 
-hkCapsuleTriangleAgent* hkCapsuleTriangleAgent::createTriangleCapsuleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                                          hkCollisionInput& input,
-                                                                          hkContactMgr* contactMgr) {
-    return new hkSymmetricAgentLinearCast<hkCapsuleTriangleAgent>(bodyA, contactMgr);
-}
-
-hkCapsuleTriangleAgent* hkCapsuleTriangleAgent::createCapsuleTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                                          hkCollisionInput& input,
-                                                                          hkContactMgr* contactMgr) {
-    return new hkCapsuleTriangleAgent(bodyB, contactMgr);
-}
-
 void hkCapsuleTriangleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     hkAgentFuncs triangle;
     triangle.create = (hkAgentFunc)createTriangleCapsuleAgent;
@@ -75,6 +63,18 @@ void hkCapsuleTriangleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     capsule.symmetricA = 0;
     capsule.symmetricB = 0;
     dispatcher->registerCollisionAgent(&capsule, HK_SHAPE_CAPSULE, HK_SHAPE_TRIANGLE);
+}
+
+hkCapsuleTriangleAgent* hkCapsuleTriangleAgent::createTriangleCapsuleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
+                                                                          hkCollisionInput& input,
+                                                                          hkContactMgr* contactMgr) {
+    return new hkSymmetricAgentLinearCast<hkCapsuleTriangleAgent>(bodyA, contactMgr);
+}
+
+hkCapsuleTriangleAgent* hkCapsuleTriangleAgent::createCapsuleTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
+                                                                          hkCollisionInput& input,
+                                                                          hkContactMgr* contactMgr) {
+    return new hkCapsuleTriangleAgent(bodyB, contactMgr);
 }
 
 void hkCapsuleTriangleAgent::cleanup() {
@@ -98,15 +98,13 @@ extern "C" char lbl_80486A20[];       // "TtCapsTriangle"
 extern "C" char lbl_8059EF68[3];      // "Et"
 
 // The capsule (A) and triangle (B) in world space, and the contacts between them (points[0] for the capsule's axis,
-// points[1] / points[2] for its ends when searchManifold is set). TODO: clean up -- the aligned dummy stands in for
-// Havok's aligned vector locals (copy propagation off).
+// points[1] / points[2] for its ends when searchManifold is set).
 static inline void hkCapsuleTriangleAgent_calcContacts(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                       const hkCollideTriangleUtil::PointTriangleDistanceCache& cache,
                                                       const hkCollisionInput& input, int searchManifold, hkContactPoint* points) {
-    int dummy __attribute__((aligned(16))) = 0;
     const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
-    hkVector4 triPoints[3];
-    hkVector4 capsPoints[2];
+    hkVector4 triPoints[3] __attribute__((aligned(16)));
+    hkVector4 capsPoints[2] __attribute__((aligned(16)));
     const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
     hkVector4Util::transformPoints(bodyA.getTransform(), &capsA->m_vertexA, 2, capsPoints);
     hkVector4Util::transformPoints(bodyB.getTransform(), triB->getVertices(), 3, triPoints);
@@ -144,7 +142,7 @@ static inline int hkCapsuleTriangleAgent_getClosestPoint(const hkCdBody& bodyA, 
 
 void hkCapsuleTriangleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
     HK_MONITOR_TIMER_COMMAND(lbl_8040FC30);
-    hkContactPoint points[3];
+    hkContactPoint points[3] __attribute__((aligned(16)));
     hkCdPoint event;
     event.m_cdBodyA = &bodyA;
     event.m_cdBodyB = &bodyB;
@@ -159,7 +157,7 @@ void hkCapsuleTriangleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const
     HK_MONITOR_TIMER_COMMAND(lbl_8040FC30);
     hkCollideTriangleUtil::PointTriangleDistanceCache cache;
     hkCollideTriangleUtil::setupPointTriangleDistanceCache(&((const hkTriangleShape*)bodyB.getShape())->m_vertexA, cache);
-    hkContactPoint points[3];
+    hkContactPoint points[3] __attribute__((aligned(16)));
     hkCdPoint event;
     event.m_cdBodyA = &bodyA;
     event.m_cdBodyB = &bodyB;
@@ -172,7 +170,7 @@ void hkCapsuleTriangleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const
 // The pair penetrates when either contact has a negative distance.
 void hkCapsuleTriangleAgent::getPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
     HK_MONITOR_TIMER_COMMAND(lbl_8040FC30);
-    hkContactPoint points[3];
+    hkContactPoint points[3] __attribute__((aligned(16)));
     hkCapsuleTriangleAgent_calcContacts(bodyA, bodyB, *(const hkCollideTriangleUtil::PointTriangleDistanceCache*)unk14, input, 0, points);
     hkReal d0 = points[0].m_normal.w;
     hkReal d1 = points[1].m_normal.w;
@@ -186,7 +184,7 @@ void hkCapsuleTriangleAgent::staticGetPenetrations(const hkCdBody& bodyA, const 
     HK_MONITOR_TIMER_COMMAND(lbl_8040FC30);
     hkCollideTriangleUtil::PointTriangleDistanceCache cache;
     hkCollideTriangleUtil::setupPointTriangleDistanceCache(&((const hkTriangleShape*)bodyB.getShape())->m_vertexA, cache);
-    hkContactPoint points[3];
+    hkContactPoint points[3] __attribute__((aligned(16)));
     hkCapsuleTriangleAgent_calcContacts(bodyA, bodyB, cache, input, 0, points);
     hkReal d0 = points[0].m_normal.w;
     hkReal d1 = points[1].m_normal.w;
@@ -207,7 +205,7 @@ inline const hkVector4& hkContactPoint::getNormal() const { return m_normal; }
 void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
     HK_MONITOR_TIMER_COMMAND_DECL_END(lbl_80486A20);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
-    hkContactPoint points[3];
+    hkContactPoint points[3] __attribute__((aligned(16)));
     hkCapsuleTriangleAgent_calcContacts(bodyA, bodyB, *(const hkCollideTriangleUtil::PointTriangleDistanceCache*)unk14, input, 1, points);
     for (int i = 0; i < 3; i++) {
         if (points[i].m_normal.w < input.getTolerance()) {

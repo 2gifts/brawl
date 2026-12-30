@@ -3636,6 +3636,8 @@ havok/hkCapsuleTriangleAgent.cpp:
 	extab       start:0x80006F5C end:0x8000707C
 	extabindex  start:0x8000A144 end:0x8000A210
 	.text       start:0x802AC30C end:0x802AEE5C
+	.data       start:0x804869A8 end:0x80486A20
+	.sdata2     start:0x805A3F10 end:0x805A3F18
 
 havok/hkConvexListAgent.cpp:
 	extab       start:0x8000707C end:0x800073B0
