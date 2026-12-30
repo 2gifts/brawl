@@ -48,6 +48,9 @@ public:
     virtual bool checkDamage(soModuleAccesser* moduleAccesser, void* damage);
 };
 
+// MATCH-ONLY: the original pool starts with an unreferenced int before the float constants.
+extern const int g_ftStatusUniqProcessIcePoolPad = 3;
+
 ftStatusUniqProcessIce g_ftStatusUniqProcessIce;
 
 // HYPOTHESIS: the original expands these three steps from inline helpers: MWCC places an inlined body's locals and
@@ -154,9 +157,13 @@ void ftStatusUniqProcessIce::execStop(soModuleAccesser* moduleAccesser) {
     ftUtil::setXAngle(moduleAccesser, moduleAccesser->getWorkManageModule().getFloat(0x21000004));
 }
 
-static inline Vec2f reflectVec(const Vec2f& v, const Vec2f& n) {
+static inline void reflectVec(Vec2f& out, const Vec2f& v, const Vec2f& n) {
     float dot = n.m_x * v.m_x + n.m_y * v.m_y;
-    return v - n * 2.0f * dot;
+    out = v - n * 2.0f * dot;
+}
+
+static inline void reflectSpeed(Vec2f& speed, const Vec2f& n) {
+    reflectVec(speed, speed, n);
 }
 
 void ftStatusUniqProcessIce::execFixPos(soModuleAccesser* moduleAccesser) {
@@ -172,17 +179,15 @@ void ftStatusUniqProcessIce::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getSituationModule().getKind() == Situation_Air && (touch & 7)) {
         ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*moduleAccesser->getKineticModule().getEnergy(4));
         Vec2f speed = stop.getSpeed();
-        Vec2f normal;
         Vec2f pos;
+        Vec2f normal;
         ftUtil::getAirGroundTouchInfo(moduleAccesser, &pos, &normal);
         float angle = atan2(-normal.m_x, normal.m_y);
-        Vec3f effectPos(pos.m_x, pos.m_y, 0.0f);
-        Vec3f rot(0.0f, 0.0f, angle);
-        moduleAccesser->getEffectModule().req(static_cast<EfID>(9), &effectPos, &rot, 1.0f, 0, -1);
+        moduleAccesser->getEffectModule().req(static_cast<EfID>(9), &Vec3f(pos.m_x, pos.m_y, 0.0f), &Vec3f(0.0f, 0.0f, angle), 1.0f, 0, -1);
         moduleAccesser->getControllerModule().setRumble(8, 0, true, -1);
-        speed = reflectVec(speed, normal);
+        reflectSpeed(speed, normal);
         speed = speed * soValueAccesser::getConstantFloat(moduleAccesser, 0xd0b, 0);
-        stop.m_speed = speed;
+        stop.m_speed = Vec2f(speed.m_x, speed.m_y);
         if (speed.length() > soValueAccesser::getConstantFloat(moduleAccesser, 0xd0a, 0)) {
             moduleAccesser->getStatusModule().changeStatusRequest(0x49, moduleAccesser);
         }

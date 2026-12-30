@@ -1164,6 +1164,7 @@ CC008000:WGPIPE
 80052DC0:gmGetFigureIDfromChKind__Fi
 80052F90:gmRuleBackupForNet__Fv
 80053004:gmRuleResetForNet__Fv
+80053078:gmIncMeleeCount__FUlUcbb
 8005319C:gmIncAnybodyWatchCount__Fv
 800531E0:gmSetFriendCount__Fi
 80053208:gmGetFriendCount__Fv
