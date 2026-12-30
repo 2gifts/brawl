@@ -1,3 +1,5 @@
+#define MT_VEC2F_SET_INLINE    // isCross expands Vec2f::set in place.
+#define MT_PSMINMAX_IN_PLACE // isCross takes the in-place selects.
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
 #include <string.h>
@@ -128,21 +130,23 @@ void* tySealListDataManager::getSealDataId(u32 id) {
 
 // The product of the cross products of two vectors with a direction; it is not positive when they lie on opposite
 // sides of the direction's line (or on it).
-static inline float sideProduct(Vec2f dir, Vec2f v1, Vec2f v2) {
+static inline float sideProduct(const Vec2f& dir, const Vec2f& v1, const Vec2f& v2) {
     return (v1.m_x * dir.m_y - v1.m_y * dir.m_x) * (v2.m_x * dir.m_y - v2.m_y * dir.m_x);
 }
 
 // True when a segment of the first polyline crosses a segment of the second one.
-// TODO(wave10): 66%, the original keeps the second segment's four floats in saved registers through the crossing tests (ours reloads them from the stack) and its frame is 0x20 bigger.
 bool isCross(Vec2f* first, u32 firstCount, Vec2f* second, u32 secondCount) {
     for (u32 i = 0; i < firstCount - 1; i++) {
         clSegment2D a;
-        a.m_p0Pos = first[i];
-        a.m_p1Pos = first[i + 1];
+        a.m_p0Pos.set(first[i].m_x, first[i].m_y);
+        a.m_p1Pos.set(first[i + 1].m_x, first[i + 1].m_y);
         for (u32 j = 0; j < secondCount - 1; j++) {
             clSegment2D b;
-            b.m_p0Pos = second[j];
-            b.m_p1Pos = second[j + 1];
+            Vec2f dir;
+            Vec2f v1;
+            Vec2f v2;
+            b.m_p0Pos.set(second[j].m_x, second[j].m_y);
+            b.m_p1Pos.set(second[j + 1].m_x, second[j + 1].m_y);
             if (psMin(a.m_p0Pos.m_x, a.m_p1Pos.m_x) > psMax(b.m_p0Pos.m_x, b.m_p1Pos.m_x)) {
                 continue;
             }
@@ -155,13 +159,18 @@ bool isCross(Vec2f* first, u32 firstCount, Vec2f* second, u32 secondCount) {
             if (psMin(b.m_p0Pos.m_y, b.m_p1Pos.m_y) > psMax(a.m_p0Pos.m_y, a.m_p1Pos.m_y)) {
                 continue;
             }
-            if (sideProduct(a.m_p1Pos - a.m_p0Pos, b.m_p0Pos - a.m_p0Pos, b.m_p1Pos - a.m_p0Pos) > 0.0f) {
+            dir = a.m_p1Pos - a.m_p0Pos;
+            v1 = b.m_p0Pos - a.m_p0Pos;
+            v2 = b.m_p1Pos - a.m_p0Pos;
+            if (sideProduct(dir, v1, v2) > 0.0f) {
                 continue;
             }
-            if (sideProduct(b.m_p1Pos - b.m_p0Pos, a.m_p0Pos - b.m_p0Pos, a.m_p1Pos - b.m_p0Pos) > 0.0f) {
-                continue;
+            dir = b.m_p1Pos - b.m_p0Pos;
+            v1 = a.m_p0Pos - b.m_p0Pos;
+            v2 = a.m_p1Pos - b.m_p0Pos;
+            if (sideProduct(dir, v1, v2) <= 0.0f) {
+                return true;
             }
-            return true;
         }
     }
     return false;

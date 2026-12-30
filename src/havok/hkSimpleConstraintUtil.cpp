@@ -149,13 +149,11 @@ hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimp
         impulse.y = y;
         impulse.z = z;
         hkReal t2 = info.m_invMassMatrix.m_col0.w * vel.x;
-        t2 = (t2 >= 0.0f) ? t2 : 0.0f;
+        t2 = (0.0f > t2) ? 0.0f : t2;
         vel.subMul4(t2, info.m_invMassMatrix.m_col0);
         impulse.x += t2;
         hkReal r = vel.y * vel.y + vel.z * vel.z;
-        if (r >= velSq) {
-            r = velSq;
-        }
+        r = (r < velSq) ? r : velSq;
         impulse.x += params.m_rollingFriction * (info.m_invMassMatrix.m_col0.w * (1.0f / hkVector4_sqrtInverse(r)));
     }
     hkSimpleConstraintUtil_applyImpulse(info, impulse, bodyA, bodyB);
