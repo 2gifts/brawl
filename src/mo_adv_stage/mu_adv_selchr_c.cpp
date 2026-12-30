@@ -1079,15 +1079,14 @@ float muAdvSelchrCTask::calcTeamListScrollYPos(int team, bool clamp) {
     Vec3f pos0;
     object->getPos(&pos0, "pos00");
     object->getPos(&pos1, "pos01");
-    int i;
     float height = pos0.m_y - pos1.m_y;
     int total = 0;
-    for (i = 0; i < m_numTeams; i++) {
+    for (int i = 0; i < m_numTeams; i++) {
         int lines = getNumTeamLine(i);
         total += lines;
     }
     int line = 0;
-    for (i = 0; i < team; i++) {
+    for (int i = 0; i < team; i++) {
         int lines = getNumTeamLine(i);
         line += lines;
     }

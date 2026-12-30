@@ -295,9 +295,10 @@ void muProcDiagram1p::updateDisp(bool arrows) {
 
 // One row: its rank, its total, its character and its KOs of the characters of the columns shown.
 void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
+    int wnd = m_msgWnd + line;
+    MuCharKind chara;
     int i;
     int column;
-    int wnd = m_msgWnd + line;
     float width;
     float scale;
     if (row + 1 < 10) {
@@ -330,12 +331,12 @@ void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
 
     column = m_column;
     for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++) {
-        MuCharKind chara = m_table->m_charas[column];
+        chara = m_table->m_charas[column];
         u32 count = g_GameGlobal->getGlobalRecordCharaNumDatap(data->m_chara)->m_beatCount[chara];
         if (count > 99999) {
             count = 99999;
         }
-        m_msg->printf(m_msgWnd + (line * ColumnNum + Msg_Value) + i, "%d", count);
+        m_msg->printf(m_msgWnd + (line * ColumnNum + Msg_Value + i), "%d", count);
     }
 }
 

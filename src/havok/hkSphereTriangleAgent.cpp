@@ -147,8 +147,6 @@ extern "C" char lbl_8059EFA0[3]; // "Et"
 // BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
 #pragma push
 #pragma inline_max_auto_size(2000)
-#pragma push
-#pragma scheduling 7400
 void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
     HK_MONITOR_TIMER_COMMAND(lbl_80487168);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
@@ -167,7 +165,6 @@ void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
     }
     HK_MONITOR_TIMER_COMMAND(lbl_8059EFA0);
 }
-#pragma pop
 #pragma pop
 
 // Reports the pair when the closest point of the triangle to the sphere centre (in the triangle's frame) is closer

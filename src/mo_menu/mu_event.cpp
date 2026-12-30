@@ -682,7 +682,6 @@ void muEventTask::pasteThumb(int pos, int mode) {
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, m_objects[0xE]->m_sceneModel, name);
     }
     back = pos - 1;
-    record = &m_records[mode][back];
     row = 4;
     while (row >= 0 && back >= 0) {
         thumb = m_objects[object++];
@@ -696,9 +695,8 @@ void muEventTask::pasteThumb(int pos, int mode) {
         sprintf(text, "%d", back + 1);
         halfToFull__7MessageFPcPCc(full, text);
         m_msg->printf(msg++, full);
-        setLevelMark(thumb, getClearedLevel(record));
+        setLevelMark(thumb, getClearedLevel(&m_records[mode][back]));
         row--;
-        record--;
         back--;
     }
     if (row >= 0) {
