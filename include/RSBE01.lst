@@ -15056,6 +15056,8 @@ CC008000:WGPIPE
 2,5,451C:__vt__19muMainPanelCtrlTask
 2,5,45C8:__RTTI__19muMainPanelCtrlTask
 2,5,47E8:sCategoryNames__21muSoftListDataManager
+2,5,4C90:__vt__17muWifiCnctWndTask
+2,5,4D18:__RTTI__17muWifiCnctWndTask
 2,5,4FB0:__vt__13muVCTrialTask
 2,5,5058:__RTTI__13muVCTrialTask
 2,5,50C8:__vt__Q27utility8AutoFile

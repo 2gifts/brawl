@@ -7073,7 +7073,7 @@ config.libs = [
             Object(Matching, "mo_menu/mu_main_panel_ctrl.cpp"),
             Object(Matching, "mo_menu/mu_soft_list_data.cpp"),
             Object(Matching, "mo_menu/mu_soft_list.cpp"),
-            Object(NonMatching, "mo_menu/mu_wifi_cnct_wnd.cpp"),
+            Object(Matching, "mo_menu/mu_wifi_cnct_wnd.cpp"),
             Object(NonMatching, "mo_menu/mu_vc_trial.cpp"),
             Object(Matching, "mo_menu/mu_delete_nand_task.cpp"),
             Object(Matching, "mo_menu/mu_proc_record.cpp"),
