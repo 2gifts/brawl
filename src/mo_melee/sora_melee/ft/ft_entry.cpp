@@ -181,6 +181,14 @@ void ftEntry::exit() {
     ftInput::syncManager();
 }
 
+static inline const char* nameOf(const Fighter* fighter) {
+    return fighter->m_taskName;
+}
+
+static inline int idOf(const ftEntry* entry) {
+    return entry->m_entryId;
+}
+
 static inline void reportCreate(int entryId, const char* name) {
     OSReport("fighter instance create %.8x %s [gameframe:%d]\n", entryId, name, (int)g_GameGlobal->getGameFrame());
 }
@@ -199,7 +207,7 @@ static inline Fighter* createFighter(ftEntry* entry, u8 index) {
         return NULL;
     }
     entry->m_instances[index].m_fighter = fighter;
-    reportCreate(entry->m_entryId, fighter->m_taskName);
+    reportCreate(idOf(entry), nameOf(fighter));
     return fighter;
 }
 
