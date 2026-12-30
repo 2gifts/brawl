@@ -694,29 +694,31 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
     }
 }
 
-static inline u32 convButtons(u32 b) {
-    u32 r = b & ~0xF00;
-    r |= (b >> 8 & 1) ? 0x400 : 0;
-    r |= (b >> 9 & 1) ? 0x100 : 0;
-    r |= (b >> 10 & 1) ? 0x800 : 0;
-    r |= (b >> 11 & 1) ? 0x200 : 0;
-    return r;
+static inline gfPadButtons convButtons(const gfPadButtons& in) {
+    gfPadButtons out;
+    u32 r = in.bits & ~0xF00;
+    r |= ((in.bits & gfPadButtons::A) ? gfPadButtons::X : 0);
+    r |= ((in.bits & gfPadButtons::B) ? gfPadButtons::A : 0);
+    r |= ((in.bits & gfPadButtons::X) ? gfPadButtons::Y : 0);
+    r |= ((in.bits & gfPadButtons::Y) ? gfPadButtons::B : 0);
+    out.bits = r;
+    return out;
 }
 
 void gfPadStatus::convSysStatusToMenuStatus(gfPadStatus* dest) {
     if (m_controllerType == gfPadType::WII_CLASSIC) {
         *dest = *this;
-        u32 cur = convButtons(m_buttonsCurrentFrame.bits);
-        u32 held = convButtons(m_buttonsHeld.bits);
-        dest->m_buttonsCurrentFrame.bits = cur;
-        dest->m_buttonsCurrentFrame2.bits = cur;
-        u32 pressed = convButtons(m_buttonsPressedThisFrame.bits);
-        u32 released = convButtons(m_buttonsReleasedThisFrame.bits);
-        u32 pressed2 = convButtons(m_buttonsPressedThisFrame2.bits);
-        dest->m_buttonsHeld.bits = held;
-        dest->m_buttonsPressedThisFrame.bits = pressed;
-        dest->m_buttonsReleasedThisFrame.bits = released;
-        dest->m_buttonsPressedThisFrame2.bits = pressed2;
+        gfPadButtons cur = convButtons(m_buttonsCurrentFrame);
+        gfPadButtons held = convButtons(m_buttonsHeld);
+        dest->m_buttonsCurrentFrame = cur;
+        dest->m_buttonsCurrentFrame2 = cur;
+        gfPadButtons pressed = convButtons(m_buttonsPressedThisFrame);
+        gfPadButtons released = convButtons(m_buttonsReleasedThisFrame);
+        gfPadButtons pressed2 = convButtons(m_buttonsPressedThisFrame2);
+        dest->m_buttonsHeld = held;
+        dest->m_buttonsPressedThisFrame = pressed;
+        dest->m_buttonsReleasedThisFrame = released;
+        dest->m_buttonsPressedThisFrame2 = pressed2;
     } else {
         *dest = *this;
     }
