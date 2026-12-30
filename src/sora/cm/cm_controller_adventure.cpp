@@ -159,7 +159,7 @@ void cmAdventureController::correctSub(const clSegment2D& segment, Vec2f& pos, c
         if (normal.m_y < 0.0f && pos.m_y < hit.m_y && hit.m_y < top) {
             if (!(unk145 & 1)) {
                 if (unk145 & 2) {
-                    pos.m_y = lbl_805A1FA0 * (pos.m_y + (hit.m_y - halfSize.m_y));
+                    pos.m_y = (pos.m_y + (hit.m_y - halfSize.m_y)) / 2.0f;
                 } else {
                     pos.m_y = hit.m_y - halfSize.m_y;
                 }
@@ -169,7 +169,7 @@ void cmAdventureController::correctSub(const clSegment2D& segment, Vec2f& pos, c
         if (normal.m_y > 0.0f && pos.m_y > hit.m_y && hit.m_y > bottom) {
             if (!(unk145 & 2)) {
                 if (unk145 & 1) {
-                    pos.m_y = lbl_805A1FA0 * (pos.m_y + (hit.m_y + halfSize.m_y));
+                    pos.m_y = (pos.m_y + (hit.m_y + halfSize.m_y)) / 2.0f;
                 } else {
                     pos.m_y = hit.m_y + halfSize.m_y;
                 }
@@ -184,7 +184,7 @@ void cmAdventureController::correctSub(const clSegment2D& segment, Vec2f& pos, c
         if (normal.m_x < 0.0f && left < hit.m_x && hit.m_x < right) {
             if (!(unk145 & 4)) {
                 if (unk145 & 8) {
-                    pos.m_x = lbl_805A1FA0 * (pos.m_x + (hit.m_x - halfSize.m_x));
+                    pos.m_x = (pos.m_x + (hit.m_x - halfSize.m_x)) / 2.0f;
                 } else {
                     pos.m_x = hit.m_x - halfSize.m_x;
                 }
@@ -194,7 +194,7 @@ void cmAdventureController::correctSub(const clSegment2D& segment, Vec2f& pos, c
         if (normal.m_x > 0.0f && pos.m_x + halfSize.m_x > hit.m_x && hit.m_x > left) {
             if (!(unk145 & 8)) {
                 if (unk145 & 4) {
-                    pos.m_x = lbl_805A1FA0 * (pos.m_x + (hit.m_x + halfSize.m_x));
+                    pos.m_x = (pos.m_x + (hit.m_x + halfSize.m_x)) / 2.0f;
                 } else {
                     pos.m_x = hit.m_x + halfSize.m_x;
                 }

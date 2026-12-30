@@ -419,12 +419,11 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
         return;
     }
     Vec2f shake = cmQuakeShake(quake);
-    float shakeY = shake.m_y;
     float shakeX = shake.m_x;
+    float shakeY = shake.m_y;
     float t = distance * (float)tan(0.5f * (lbl_805A1EA4 * fov));
-    float unitX = t / 320.0f;
+    float unitX = t / 320.0f * m_aspect;
     float unitY = t / 240.0f;
-    float scaledX = unitX * m_aspect;
     float blend;
     if (atFlag != 0) {
         blend = 0.5f;
@@ -440,8 +439,10 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
     }
     float low = nw4r::math::FSelect(blend - 0.0f, blend, 0.0f);
     float high = nw4r::math::FSelect(low - 1.0f, 1.0f, low);
-    float x = (unkBC.unk[22] + high * (unkBC.unk[24] - unkBC.unk[22])) * (shakeX * scaledX);
-    float y = (unkBC.unk[21] + high * (unkBC.unk[23] - unkBC.unk[21])) * (shakeY * unitY);
+    shakeX *= unitX;
+    shakeY *= unitY;
+    float x = (unkBC.unk[22] + high * (unkBC.unk[24] - unkBC.unk[22])) * shakeX;
+    float y = (unkBC.unk[21] + high * (unkBC.unk[23] - unkBC.unk[21])) * shakeY;
     m_cameraManager->m_cameras[0].m_0x9C = Vec3f(x, y, 0.0f);
 }
 
