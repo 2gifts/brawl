@@ -57,7 +57,7 @@ static struct {
 };
 
 stAdventureMenuSavepoint* stAdventureMenuSavepoint::create() {
-    return new (Heaps::StageInstance) stAdventureMenuSavepoint("stAdventureMenuSavepoint");
+    return new (Heaps::StageInstance) stAdventureMenuSavepoint("stAdventureMenuSavePoint");
 }
 
 stAdventureMenuSavepoint::stAdventureMenuSavepoint(const char* name) :

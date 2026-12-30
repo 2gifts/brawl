@@ -82,6 +82,9 @@ mo_adv_stage/st_adventure_info_mediation.cpp:
 mo_adv_stage/st_adventure_menu_savepoint.cpp:
 	.text       start:0x00017478 end:0x00019740
 	.ctors      start:0x0000001C end:0x00000020
+	.rodata     start:0x00000230 end:0x00000278
+	.data       start:0x00003750 end:0x00003AB8
+	.bss        start:0x000007C8 end:0x000008F8
 
 mo_adv_stage/gr_adventure.cpp:
 	.text       start:0x00019740 end:0x00019AAC
