@@ -334,24 +334,27 @@ int muWifiCnctWndTask::mainStepConfirmMain(muWifiCnctWndTask* task) {
         task->m_yes = false;
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     }
+    int step;
     u32 buttons = pad.m_buttonsPressedThisFrame.bits;
     if ((buttons & (GF_PAD_BUTTON_BIT_A | GF_PAD_BUTTON_BIT_START)) || (buttons & GF_PAD_BUTTON_BIT_B)) {
         bool yes = (buttons & GF_PAD_BUTTON_BIT_B) ? false : task->m_yes;
         if (yes) {
-            switch (task->m_mode) {
-            default:
-                return Step_Disconnect;
-            case 0:
-                return Step_Connect;
+            if (task->m_mode == 0) {
+                step = Step_Connect;
+            } else {
+                step = Step_Disconnect;
             }
+        } else {
+            task->m_result = Result_Cancelled;
+            if (task->m_mode == 0 && g_muWifiInterfaceTask != NULL) {
+                muWifiInterfaceTask::destroy();
+            }
+            step = Step_Leave;
         }
-        task->m_result = Result_Cancelled;
-        if (task->m_mode == 0 && g_muWifiInterfaceTask != NULL) {
-            muWifiInterfaceTask::destroy();
-        }
-        return Step_Leave;
+    } else {
+        step = task->m_step;
     }
-    return task->m_step;
+    return step;
 }
 
 void muWifiCnctWndTask::mainStepConnectInit(muWifiCnctWndTask* task) {
