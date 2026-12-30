@@ -41798,6 +41798,7 @@ CC008000:WGPIPE
 27,5,2BBF8:s_dummyFighterShapeSet
 27,5,2BC40:__vt__21ftExtendParamAccesser
 27,5,2BC98:__RTTI__21ftExtendParamAccesser
+27,5,2BDE0:__RTTI__7IpHuman
 27,5,2BDE8:__vt__15ftValueAccesser
 27,5,2BE40:__vt__26ftParamCustomizeModuleImpl
 27,5,2BEE0:__RTTI__26ftParamCustomizeModuleImpl
