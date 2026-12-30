@@ -155,20 +155,20 @@ void muEventTask::setEventRecord() {
     muEventRecord* records;
     int i;
     u32 level;
-    u32* data;
     u32* levelData;
     int set;
     muEventLevel* record;
     muEventEntry* entries;
     int eventNo;
-    data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
+    u32* data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
     for (set = 0; set < 2; set++, data += 0x99) {
+        records = m_records[set];
         entries = m_lists[set].m_entries;
         for (i = 0; i < m_lists[set].m_count; i++) {
             levelData = data;
             for (level = 0; level < 3; level++) {
                 eventNo = entries[i].m_eventNo;
-                record = &m_records[set][i].m_levels[level];
+                record = &records[i].m_levels[level];
                 if ((levelData[eventNo] >> 30) > level) {
                     record->m_cleared = 1;
                 } else {
