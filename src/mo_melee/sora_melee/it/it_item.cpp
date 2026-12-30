@@ -1894,13 +1894,12 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         float radiusY = offsetY + (size + 2.0f * (range.m_down - range.m_up));
         float radiusX = size + 2.0f * (range.m_right - range.m_left);
         float angle = 0.0174532924f * randi(360);
-        float y = radiusY * mtCosf(angle);
-        float x = radiusX * mtSinf(angle);
+        Vec3f p(radiusX * mtSinf(angle), radiusY * mtCosf(angle), 0.0f);
         // HYPOTHESIS: the original limits the pair with a paired-single minimum / maximum helper.
         Vec3f min(range.m_left - marginX, range.m_down - marginY, 0.0f);
         Vec3f max(range.m_right + marginX, range.m_up + marginY, 0.0f);
-        pos->m_x = x < min.m_x ? min.m_x : (x > max.m_x ? max.m_x : x);
-        pos->m_y = y < min.m_y ? min.m_y : (y > max.m_y ? max.m_y : y);
+        pos->m_x = p.m_x < min.m_x ? min.m_x : (p.m_x > max.m_x ? max.m_x : p.m_x);
+        pos->m_y = p.m_y < min.m_y ? min.m_y : (p.m_y > max.m_y ? max.m_y : p.m_y);
         pos->m_z = 0.0f;
         break;
     }
@@ -2011,12 +2010,13 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     case Target::Near_Food: {
         Vec3f itemPos = m_postureModule.getPos();
         float nearest = 1.0e10f;
-        bool found = false;
         BaseItem* item;
+        bool found = false;
         for (int i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
             item = itManager::getInstance()->getItemFromIndex(i);
             if (item != this && item->isEatable() && item->isActiveArticle()) {
-                Vec3f foodPos = item->m_postureModule.getPos();
+                Vec3f foodPos;
+                foodPos = item->m_postureModule.getPos();
                 if (!(foodPos.m_y - itemPos.m_y > 20.0f)) {
                     foodPos.m_y = 10.0f * (itemPos.m_y - foodPos.m_y);
                     float distance = (itemPos - foodPos).lengthSq();

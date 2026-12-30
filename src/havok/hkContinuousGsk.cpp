@@ -640,14 +640,14 @@ static inline hkReal hkContinuousGsk_getPointVelocity(hkReal time, const hkMotio
     hkVector4 armA;
     armA.setSub4(point, comA);
     hkVector4 angularA;
-    angularA.setCross(angularVelocity[0], armA);
+    angularA.setCrossLegacy(angularVelocity[0], armA);
+    velocity.setAdd4(velocity, angularA);
     hkVector4 comB;
     hkSweptTransform_getCenterOfMass(msB.m_sweptTransform, time, comB);
-    velocity.setAdd4(velocity, angularA);
     hkVector4 armB;
     armB.setSub4(point, comB);
     hkVector4 angularB;
-    angularB.setCross(angularVelocity[1], armB);
+    angularB.setCrossLegacy(angularVelocity[1], armB);
     velocity.setSub4(velocity, angularB);
     return velocity.dot3(normal);
 }
@@ -660,8 +660,8 @@ static inline hkReal hkContinuousGsk_getPointVelocity(hkReal time, const hkMotio
 extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskTolerances& tol, hkGsk& gsk, int gskStatus,
                               const hkVector4& lastNormal, const hkVector4* angularMotion,
                               hkProcessCollisionOutput& output, hkReal tPrev, hkReal t, hkReal distPrev, hkReal dist) {
-    const hkConvexShape* shapeA = (const hkConvexShape*)in.m_bodyA->m_shape;
-    const hkConvexShape* shapeB = (const hkConvexShape*)in.m_bodyB->m_shape;
+    const hkConvexShape* shapeA = (const hkConvexShape*)in.m_bodyA->getShape();
+    const hkConvexShape* shapeB = (const hkConvexShape*)in.m_bodyB->getShape();
     hkReal radiusSum = shapeB->m_radius + shapeA->m_radius;
     hkReal speed = (dist - distPrev) / (t - tPrev);
     hkTransform tA;

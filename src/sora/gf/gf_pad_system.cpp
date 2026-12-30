@@ -525,14 +525,34 @@ static float s_stickScale = 100.0f;
 
 static inline u32 mapButtons(u32 buttons, PadMapEntry* table, int count) {
     u32 out = 0;
-    PadMapEntry* p = table;
-    for (int i = 0; i < count; i++) {
-        if (buttons & p->in) {
-            out |= p->out;
+    for (int i = 0; i < count; table++, i++) {
+        if (table->in & buttons) {
+            out |= table->out;
         }
-        p++;
     }
     return out;
+}
+
+static inline float stickCurve(float r, float p) {
+    float v = 127.0f * r / s_stickScale;
+    float s = 1.0f;
+    if (v < 0.0f) {
+        s = -1.0f;
+    }
+    v = nw4r::math::FSelect(v - -1.0f, v, -1.0f);
+    v = nw4r::math::FSelect(v - 1.0f, 1.0f, v);
+    return s * (float)fn_80400B44((float)fabs(v), p);
+}
+
+static inline void setButtons(gfPadStatus* pad, u32 buttons) {
+    pad->m_buttonsHeld.bits = pad->m_buttonsCurrentFrame2.bits;
+    u32 prev = pad->m_buttonsHeld.bits;
+    u32 diff = buttons ^ prev;
+    pad->m_buttonsCurrentFrame.bits = buttons;
+    pad->m_buttonsCurrentFrame2.bits = buttons;
+    pad->m_buttonsPressedThisFrame.bits = buttons & diff;
+    pad->m_buttonsReleasedThisFrame.bits = prev & diff;
+    pad->m_buttonsPressedThisFrame2.bits = buttons & diff;
 }
 
 void gfPadSystem::updateLowWii(gfPadStatus* dest) {
@@ -546,7 +566,7 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         u8* count = &s_wiiRetryCount[i];
         if (n <= 0) {
             padInitBegin(pad);
-            s8 retry = *count;
+            int retry = (s8)*count;
             padInitBody(pad);
             padInitError(pad);
             if (retry > 0) {
@@ -592,14 +612,7 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         case 0:
         case 0xFB: {
             u32 buttons = mapButtons(status[0].hold, &map[0], 14);
-            u32 prev = pad->m_buttonsCurrentFrame2.bits;
-            u32 diff = buttons ^ prev;
-            pad->m_buttonsHeld.bits = prev;
-            pad->m_buttonsCurrentFrame.bits = buttons;
-            pad->m_buttonsCurrentFrame2.bits = buttons;
-            pad->m_buttonsPressedThisFrame.bits = buttons & diff;
-            pad->m_buttonsReleasedThisFrame.bits = prev & diff;
-            pad->m_buttonsPressedThisFrame2.bits = buttons & diff;
+            setButtons(pad, buttons);
             pad->m_stickX = 0;
             pad->m_stickY = 0;
             pad->m_subStickX = 0;
@@ -617,32 +630,9 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         }
         case 1: {
             u32 buttons = mapButtons(status[0].hold, &map[14], 15);
-            u32 prev = pad->m_buttonsCurrentFrame2.bits;
-            u32 diff = buttons ^ prev;
-            pad->m_buttonsHeld.bits = prev;
-            pad->m_buttonsCurrentFrame.bits = buttons;
-            pad->m_buttonsCurrentFrame2.bits = buttons;
-            pad->m_buttonsPressedThisFrame.bits = buttons & diff;
-            pad->m_buttonsReleasedThisFrame.bits = prev & diff;
-            pad->m_buttonsPressedThisFrame2.bits = buttons & diff;
-            float v = 127.0f * status[0].fs.stickX / s_stickScale;
-            float sx = 1.0f;
-            if (v < 0.0f) {
-                sx = -1.0f;
-            }
-            v = nw4r::math::FSelect(v - -1.0f, v, -1.0f);
-            v = nw4r::math::FSelect(v - 1.0f, 1.0f, v);
-            sx = sx * (float)fn_80400B44((float)fabs(v), s_stickPow);
-            pad->m_stickX = (int)(sx * s_stickScale);
-            v = 127.0f * status[0].fs.stickY / s_stickScale;
-            float sy = 1.0f;
-            if (v < 0.0f) {
-                sy = -1.0f;
-            }
-            v = nw4r::math::FSelect(v - -1.0f, v, -1.0f);
-            v = nw4r::math::FSelect(v - 1.0f, 1.0f, v);
-            sy = sy * (float)fn_80400B44((float)fabs(v), s_stickPow);
-            pad->m_stickY = (int)(sy * s_stickScale);
+            setButtons(pad, buttons);
+            pad->m_stickX = (int)(stickCurve(status[0].fs.stickX, s_stickPow) * s_stickScale);
+            pad->m_stickY = (int)(stickCurve(status[0].fs.stickY, s_stickPow) * s_stickScale);
             pad->m_subStickX = 0;
             pad->m_subStickY = 0;
             pad->_0x18 = status[0].accX;
@@ -669,14 +659,7 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
             if (buttons & 0xC000) {
                 buttons |= 0x10;
             }
-            u32 prev = pad->m_buttonsCurrentFrame2.bits;
-            u32 diff = buttons ^ prev;
-            pad->m_buttonsHeld.bits = prev;
-            pad->m_buttonsCurrentFrame.bits = buttons;
-            pad->m_buttonsCurrentFrame2.bits = buttons;
-            pad->m_buttonsPressedThisFrame.bits = buttons & diff;
-            pad->m_buttonsReleasedThisFrame.bits = prev & diff;
-            pad->m_buttonsPressedThisFrame2.bits = buttons & diff;
+            setButtons(pad, buttons);
             pad->m_stickX = (int)(status[0].cl.lstickX * 100.0f);
             pad->m_stickY = (int)(status[0].cl.lstickY * 100.0f);
             pad->m_subStickX = (int)(status[0].cl.rstickX * 100.0f);

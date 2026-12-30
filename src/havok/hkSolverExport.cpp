@@ -126,12 +126,13 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs4.x, tauD, iterD);
             jac += 0x60;
             schema += 8;
-            ((Result*)results)->m_impulse = temps[0];
-            ((Result*)results)->m_rhs = rhs4.x;
-            results += stride;
-            ((Result*)results)->m_impulse = temps[1];
-            ((Result*)results)->m_rhs = rhs4.y;
-            results += stride;
+            Result* r = (Result*)results;
+            r->m_impulse = temps[0];
+            r->m_rhs = rhs4.x;
+            r = (Result*)((char*)r + stride);
+            r->m_impulse = temps[1];
+            r->m_rhs = rhs4.y;
+            results = (char*)r + stride;
             temps += 2;
             break;
         }

@@ -513,8 +513,7 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             cache.m_featureIndex = idx;
             hkVector4 eps;
             hkVector4 axis;
-            axis.set(m_aTb.getRotation().getColumn(0)(idx), m_aTb.getRotation().getColumn(1)(idx),
-                     m_aTb.getRotation().getColumn(2)(idx), 0.0f);
+            m_aTb.getRotation().getRow(idx, axis);
             if (m_dinA(idx) < 0.0f) {
                 cache.m_normalScale = -1.0f;
                 cache.unk10 = m_radiusB;

@@ -720,16 +720,6 @@ struct hkPulleyJacobianRow {
     hkVector4 m_angular[2]; // 0x20
 };
 
-// normalize3 comparing the squared length against the zero that becomes the result (as hkLookAtIkSolver).
-static inline void hkPulleyNormalize3(hkVector4& v) {
-    hkReal lenSq = v.lengthSquared3();
-    hkReal inv = 0.0f;
-    if (lenSq != inv) {
-        inv = hkVector4_sqrtInverse(lenSq);
-    }
-    v.mul4(inv);
-}
-
 // hkPulleyConstraintAtom builder: one row keeping lenA + leverage * lenB equal to the rope length, where lenA runs
 // from body A's pivot (baseA's translation) to the fixed pivot A and lenB from the fixed pivot B to body B's pivot.
 // TODO: clean up: C++ linkage (the atom-list builder calls it by this label); the work struct s (bodies, pivots,
@@ -765,12 +755,12 @@ extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstrai
     s.m_ropeDirA.setSub4(info.m_fixedPivotA, info.m_pivotA);
     s.m_ropeDirB.setSub4(info.m_pivotB, info.m_fixedPivotB);
     if (s.m_ropeDirA.lengthSquared3() > 1.1920929e-07f) {
-        hkPulleyNormalize3(s.m_ropeDirA);
+        s.m_ropeDirA.normalize3();
     } else {
         s.m_ropeDirA = hkTransform::getIdentity().getColumn(0);
     }
     if (s.m_ropeDirB.lengthSquared3() > 1.1920929e-07f) {
-        hkPulleyNormalize3(s.m_ropeDirB);
+        s.m_ropeDirB.normalize3();
     } else {
         s.m_ropeDirB.setNeg4(hkTransform::getIdentity().getColumn(0));
     }

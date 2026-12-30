@@ -636,15 +636,13 @@ void muQueueMeleeEntryTask::processAnim() {
             if (unk11EC < unkED4) {
                 unk11F0 = unk11EC;
             } else {
-                // MATCH-ONLY: the loop reads the number of players again.
-                const u32& count = unkED4;
                 u32 next = (unk11F0 + 1) % unkED4;
                 for (;;) {
                     if (!(unk11B8 & (1 << next))) {
                         unk11F0 = next;
                         break;
                     }
-                    next = (next + 1) % count;
+                    next = (next + 1) % unkED4;
                 }
             }
             {
@@ -806,15 +804,13 @@ void muQueueMeleeEntryTask::processAnim() {
                 if (unk11EC < unkED4) {
                     unk11F0 = unk11EC;
                 } else {
-                    // MATCH-ONLY: the loop reads the number of players again.
-                    const u32& count = unkED4;
                     u32 next = (unk11F0 + 1) % unkED4;
                     for (;;) {
                         if (!(unk11B8 & (1 << next))) {
                             unk11F0 = next;
                             break;
                         }
-                        next = (next + 1) % count;
+                        next = (next + 1) % unkED4;
                     }
                 }
                 {
@@ -885,15 +881,13 @@ void muQueueMeleeEntryTask::processAnim() {
                 if (unk11EC < unkED4) {
                     unk11F0 = unk11EC;
                 } else {
-                    // MATCH-ONLY: the loop reads the number of players again.
-                    const u32& count = unkED4;
                     u32 next = (unk11F0 + 1) % unkED4;
                     for (;;) {
                         if (!(unk11B8 & (1 << next))) {
                             unk11F0 = next;
                             break;
                         }
-                        next = (next + 1) % count;
+                        next = (next + 1) % unkED4;
                     }
                 }
                 {

@@ -3427,7 +3427,6 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
     s32 m;
     s32 x4;
     s32 tmp[64];
-    s32* row;
     s32 e0;
     s32 o1;
     s32 m26;
@@ -3472,10 +3471,8 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
             in += 8;
             out += 8;
         }
-        row = tmp + i;
         for (; i <= 56; i += 8) {
-            memset(row, 0, 0x20);
-            row += 8;
+            memset(tmp + i, 0, 0x20);
         }
     } else {
         out = tmp;
@@ -3484,27 +3481,27 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
                 out[0] = out[1] = out[2] = out[3] = out[4] = out[5] = out[6] = out[7] = in[0];
             } else {
                 a26 = x6 + x2;
-                x0 = in[0];
-                s04 = x0 + x4;
-                a53 = x5 + x3;
                 m26 = ((x2 - x6) * 0xB5) >> 8;
+                s17 = x1 + x7;
+                d17 = x1 - x7;
+                x0 = in[0];
+                d04 = x0 - x4;
+                s04 = x0 + x4;
                 a26 = m26 + a26;
                 e0 = s04 + a26;
-                d53 = x5 - x3;
+                e1 = d04 + m26;
                 e3 = s04 - a26;
-                s17 = x1 + x7;
+                e2 = d04 - m26;
+                d53 = x5 - x3;
+                a53 = x5 + x3;
                 m = ((s17 - a53) * 0xB5) >> 8;
-                d17 = x1 - x7;
                 z = ((d53 + d17) * 0x62) >> 8;
                 t = ((d17 * 0x14E) >> 8) - z;
-                a53 = a53 + t;
-                d04 = x0 - x4;
-                o0 = s17 + a53;
-                o3 = z + ((d53 * 0x8B) >> 8);
-                e1 = d04 + m26;
                 o1 = m + t;
+                o3 = z + ((d53 * 0x8B) >> 8);
+                a53 = a53 + t;
+                o0 = s17 + a53;
                 o2 = o3 + m;
-                e2 = d04 - m26;
                 out[0] = e0 + o0;
                 out[7] = e0 - o0;
                 out[1] = e1 + o1;
@@ -3517,10 +3514,8 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
             in += 8;
             out += 8;
         }
-        row = tmp + i;
         for (; i <= 56; i += 8) {
-            memset(row, 0, 0x20);
-            row += 8;
+            memset(tmp + i, 0, 0x20);
         }
     }
 
@@ -3528,36 +3523,36 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
     for (i = 7; i >= 0; i--) {
         s8* o = dst + i;
         if (((x4 = in[32]) | (x6 = in[48]) | (x2 = in[16]) | (x1 = in[8]) | (x7 = in[56]) | (x5 = in[40]) | (x3 = in[24])) == 0) {
-            s32 v = in[0] >> 11;
             s32 flag = 0;
+            s32 v = in[0] >> 11;
             if (v < 0x80 && v > -0x81) {
                 flag = 1;
             }
             v = flag ? v : (v > 0 ? 0x7F : -0x80);
             o[0] = o[8] = o[16] = o[24] = o[32] = o[40] = o[48] = o[56] = v;
         } else {
-            x0 = in[0];
-            d04 = x0 - x4;
-            m26 = ((x2 - x6) * 0xB5) >> 8;
-            s04 = x0 + x4;
-            cd17 = x1 - x7;
-            s17 = x1 + x7;
-            a26 = x6 + x2;
-            a53 = x5 + x3;
-            a26 = m26 + a26;
-            e0 = s04 + a26;
-            e3 = s04 - a26;
             d53 = x5 - x3;
+            m26 = ((x2 - x6) * 0xB5) >> 8;
+            cd17 = x1 - x7;
+            x0 = in[0];
+            a53 = x5 + x3;
+            a26 = x6 + x2;
+            s17 = x1 + x7;
             m = ((s17 - a53) * 0xB5) >> 8;
+            s04 = x0 + x4;
+            d04 = x0 - x4;
             e1 = d04 + m26;
             z = ((d53 + cd17) * 0x62) >> 8;
-            e2 = d04 - m26;
             t = ((cd17 * 0x14E) >> 8) - z;
-            a53 = a53 + t;
-            o0 = s17 + a53;
+            a26 = m26 + a26;
             o3 = z + ((d53 * 0x8B) >> 8);
+            a53 = a53 + t;
             o1 = m + t;
             o2 = o3 + m;
+            e3 = s04 - a26;
+            e0 = s04 + a26;
+            o0 = s17 + a53;
+            e2 = d04 - m26;
             clamp_store(o, (e0 + o0) >> 11);
             clamp_store(o + 56, (e0 - o0) >> 11);
             clamp_store(o + 8, (e1 + o1) >> 11);

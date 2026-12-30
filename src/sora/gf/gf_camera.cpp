@@ -334,13 +334,16 @@ void gfCamera::renderDebug() {
     WGPIPE.f = position.m_x; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z - size; WGPIPE.ui = 0x0000FFFF;
 }
 
+// A point with w = 1, as the projections below lay it out on the stack.
+struct Position4 { float x, y, z, w; };
+
 void gfCamera::calcProjection3Dto2D(Vec3f* world, Vec2f* screen) {
     Mtx44 projection, transposed;
     if (m_projectionType == Projection_Perspective) C_MTXPerspective(projection, m_fovY * 57.29578f, m_aspect, m_near, m_far);
     else C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, m_near, m_far);
     fn_8003F898(projection, transposed);
     Matrix view(reinterpret_cast<Matrix*>(m_view));
-    struct Position4 { float x, y, z, w; } position;
+    Position4 position;
     position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
     view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
     float cx = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
@@ -465,15 +468,14 @@ extern "C" void fn_8001A194(int index, const Vec3f* world, Vec3f* screen) {
         C_MTXPerspective(projection, 57.29578f * camera->m_fovY, camera->m_aspect, camera->m_near, camera->m_far);
     else C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, camera->m_near, camera->m_far);
     fn_8003F898(projection, transposed);
-    Matrix view(true);
-    nw4r::math::_MTX34& viewData = view;
-    viewData = camera->m_viewMatrix;
-    Vec3f position(world->m_x, world->m_y, world->m_z);
-    view.mulPos(&position, &position);
-    float clipX = transposed[0][0] * position.m_x + transposed[1][0] * position.m_y + transposed[2][0] * position.m_z + transposed[3][0];
-    float clipY = transposed[0][1] * position.m_x + transposed[1][1] * position.m_y + transposed[2][1] * position.m_z + transposed[3][1];
-    float clipZ = transposed[0][2] * position.m_x + transposed[1][2] * position.m_y + transposed[2][2] * position.m_z + transposed[3][2];
-    float clipW = transposed[0][3] * position.m_x + transposed[1][3] * position.m_y + transposed[2][3] * position.m_z + transposed[3][3];
+    Matrix view(reinterpret_cast<Matrix*>(camera->m_view));
+    Position4 position;
+    position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
+    view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
+    float clipX = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
+    float clipY = transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1];
+    float clipZ = transposed[0][2] * position.x + transposed[1][2] * position.y + transposed[2][2] * position.z + transposed[3][2];
+    float clipW = transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3];
     float invW = 1.0f / clipW;
     screen->m_x = (clipX * invW + 1.0f) * 320.0f;
     screen->m_y = (1.0f - clipY * invW) * 240.0f;
