@@ -35,10 +35,7 @@ inline ph2ndaryLine::ph2ndaryLine()
       unk70(nw4r::math::VEC3(1.0f, 1.0f, 1.0f)), unk7C(0.0f), unk80(0.0f), unk84(0.0f), unk88(0.0f),
       // MATCH-ONLY: the calls stand in the initialisers because the later members are initialised after them.
       unkB0((hkString::memSet(m_nodeName, 0, sizeof(m_nodeName)), 0.0f)), unkB4(0.0f),
-      unkBC(0.0f),
-      unkC0(hkVector4(0.0f, 0.0f, 0.0f, 0.0f)),
-
-      m_id((PSMTXIdentity(unkDC), PSMTXIdentity(unk13C), PSMTXIdentity(unk16C), 0)), unk1A4(1.0f), unk1A8(0),
+      unkBC(0.0f), m_id(0), unk1A4(1.0f), unk1A8(0),
       unk1AC(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1B8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), m_winding(0),
       unk1C8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1D4(0.5f), unk1D8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1E4(0.4f),
       unk1E8(0.1f), unk1EC(0.0f), unk1F4(1), unk1F5(1), unk1F6(1), m_block(nullptr) {
@@ -52,16 +49,25 @@ static inline void ph2ndaryLinesSetCapsule(ph2ndaryLine* parent, hkRigidBody* pa
     childBody->getCinfo(childInfo);
     if (parentInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
         hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(parentInfo.m_shape);
-        hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
+        const hkVector4& vertexB = capsule->m_vertexB;
+        const hkVector4& vertexA = capsule->m_vertexA;
+        hkSimdReal length = fn_8009BA40(vertexA, vertexB);
         parent->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
         parent->unk00 = 0;
     }
     if (childInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
         hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(childInfo.m_shape);
-        hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
+        const hkVector4& vertexB = capsule->m_vertexB;
+        const hkVector4& vertexA = capsule->m_vertexA;
+        hkSimdReal length = fn_8009BA40(vertexA, vertexB);
         child->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
         child->unk00 = 0;
     }
+}
+
+// x, y and z of a Havok vector.
+static inline nw4r::math::VEC3 ph2ndaryToVec3(const hkVector4& v) {
+    return nw4r::math::VEC3(v.x, v.y, v.z);
 }
 
 struct ph2ndarySpace {
@@ -81,6 +87,18 @@ struct ph2ndarySpace {
     f32 unk30;
     f32 unk34;
 };
+
+// Builds the names of a line and of its parent; nothing uses them (HYPOTHESIS: left from a debug check).
+static inline void ph2ndaryLineNames(ph2ndaryLine* line) {
+    ph2ndaryLine* parent = line->m_block->m_parent;
+    hkString parentName(parent->m_nodeName);
+    hkString name(line->m_nodeName);
+}
+
+inline phOwnedBlock::phOwnedBlock(ph2ndaryLine* parent, ph2ndaryLine* child, const ph2ndarySpace& s)
+    : m_parent(parent), m_child(child), unk08(s.unk00), unk14(s.unk0C), unk18(s.unk10), unk24(s.unk1C), unk30(s.unk28),
+      unk34(s.unk2C), unk38(s.unk30), unk3C(s.unk34) {
+}
 
 ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller) {
     phContainer container;
@@ -162,7 +180,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         if (0.0f == line->unkB0) {
             hkVector4 vertex;
             shape->getFirstVertex(vertex);
-            nw4r::math::VEC3 position;
+            hkVector4 position;
             position.x = vertex.x;
             position.y = vertex.y;
             position.z = vertex.z;
@@ -199,10 +217,8 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         parent->unk58 = parent->unk40;
         child->unk4C = child->unk34;
         child->unk58 = child->unk40;
-        nw4r::math::VEC3 parentLength;
-        nw4r::math::VEC3 childLength;
-        VEC3Sub(&parentLength, &parent->unk34, &parent->unk40);
-        VEC3Sub(&childLength, &child->unk34, &child->unk40);
+        nw4r::math::VEC3 parentLength = parent->unk34 - parent->unk40;
+        nw4r::math::VEC3 childLength = child->unk34 - child->unk40;
         parent->unk80 = VEC3Len(&parentLength);
         child->unk80 = VEC3Len(&childLength);
         parent->unk88 = parent->unk80;
@@ -213,12 +229,15 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         hkMatrix3 frameB;
         data->getConstraintFrameA(&frameA);
         data->getConstraintFrameB(&frameB);
-        space.unk00 = nw4r::math::VEC3(frameB.m_col0.x, frameB.m_col0.y, frameB.m_col0.z);
-        space.unk0C = data->m_unk11C;
-        space.unk10 = nw4r::math::VEC3(frameB.m_col1.x, frameB.m_col1.y, frameB.m_col1.z);
+        space.unk00 = ph2ndaryToVec3(frameB.m_col0);
+        f32 cone = data->m_unk11C;
+        space.unk0C = cone;
+        space.unk10 = ph2ndaryToVec3(frameB.m_col1);
         space.unk1C = space.unk10 * -1.0f;
-        space.unk28 = data->m_unk130;
-        space.unk2C = data->m_unk12C;
+        f32 planeMin = data->m_unk130;
+        f32 planeMax = data->m_unk12C;
+        space.unk28 = planeMin;
+        space.unk2C = planeMax;
         space.unk30 = 0.0f;
         space.unk34 = 0.0f;
         if (lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[1] : 0) {
@@ -244,8 +263,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
             OSReport("PlaneB: %f, %f, %f \n", planeB.x, planeB.y, planeB.z);
             OSReport("CrossB: %f, %f, %f \n", crossB.x, crossB.y, crossB.z);
         }
-        phOwnedBlock* link = new (Heaps::Physics) phOwnedBlock(parent, child, space.unk00, space.unk0C, space.unk10, space.unk1C,
-                                                              space.unk28, space.unk2C, space.unk30, space.unk34);
+        phOwnedBlock* link = new (Heaps::Physics) phOwnedBlock(parent, child, space);
         parent->m_array.pushBack(link);
         child->m_block = link;
     }
@@ -253,10 +271,9 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         ph2ndaryLine* line = controller->m_lines[i];
         if (0.0f == line->unkB0 && line->m_array.m_size == 0) {
             line->unk1A8 = 1;
+            break;
         } else if (line->m_block) {
-            ph2ndaryLine* parent = line->m_block->m_parent;
-            hkString parentName(parent->m_nodeName);
-            hkString name(line->m_nodeName);
+            ph2ndaryLineNames(line);
         }
     }
     container.relAll();

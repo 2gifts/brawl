@@ -66,7 +66,8 @@ int grCollisionTestCircle::testStaticCorrectionLast(const grCollisionLineWork* l
 }
 
 static inline float grFabs(float x) {
-    return (float)__fabs(x);
+    double result = __fabs(x);
+    return (float)result;
 }
 int grCollisionTestCircle::testCollisionNotMove(const grCollisionLineWork* lineWork) {
     clCircle2D start;

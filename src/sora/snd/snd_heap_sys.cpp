@@ -274,10 +274,12 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
     }
 }
 
+static inline s32 getHandleCount(s32 handle) { return handle & 0xFF; }
+
 // Rolls the heap of the handle back to the state it had before the group was loaded.
 void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     s32 level = (handle >> 8) & 0xFF;
-    s32 count = handle & 0xFF;
+    s32 count = getHandleCount(handle);
     if (slot == 0x1B && handle == 0) {
         m_heapArr[1].LoadState(0);
         for (u32 i = 3; i <= 6; i++) {

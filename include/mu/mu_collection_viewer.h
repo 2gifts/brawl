@@ -149,9 +149,9 @@ struct muCollectionMsgBuf {
     int m_size;                     // 0x80
 
     void append(const char* text, u32 size) {
-        int used = m_size;
-        memcpy(m_data + used, text, size);
-        m_size = used + size;
+        int total = m_size + size;
+        memcpy(m_data + m_size, text, size);
+        m_size = total;
     }
 };
 

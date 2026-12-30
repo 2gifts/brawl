@@ -4,15 +4,26 @@
 #include <havok/hkArray.h>
 #include <havok/hkVector4.h>
 #include <nw4r/math/math_types.h>
+#include <revolution/MTX.h>
 
 struct ph2ndaryLine;
+struct ph2ndarySpace;
 
 // HYPOTHESIS: owned link object of a line; its first word is the parent line (setLocalSpace reads the parent's
 // local matrix through it, the destructor deletes the link only when that word is null).
+// HYPOTHESIS: member types of ph2ndaryLine that set themselves up; its constructor shows the calls in member order.
+struct phZeroVector4 : public hkVector4 {
+    phZeroVector4() { hkVector4::operator=(hkVector4(0.0f, 0.0f, 0.0f, 0.0f)); }
+    void operator=(const hkVector4& v) { hkVector4::operator=(v); }
+};
+
+struct phIdentityMtx : public nw4r::math::MTX34 {
+    phIdentityMtx() { PSMTXIdentity(*this); }
+    void operator=(const nw4r::math::MTX34& m) { nw4r::math::MTX34::operator=(m); }
+};
+
 struct phOwnedBlock {
-    phOwnedBlock(ph2ndaryLine* parent, ph2ndaryLine* child, const nw4r::math::VEC3& a, f32 b, const nw4r::math::VEC3& c,
-                 const nw4r::math::VEC3& d, f32 e, f32 f, f32 g, f32 h)
-        : m_parent(parent), m_child(child), unk08(a), unk14(b), unk18(c), unk24(d), unk30(e), unk34(f), unk38(g), unk3C(h) {}
+    phOwnedBlock(ph2ndaryLine* parent, ph2ndaryLine* child, const ph2ndarySpace& s); // inline, defined in ph_2ndary_container.cpp
     ~phOwnedBlock() {} // HYPOTHESIS: inline destructor (the delete keeps its own null check)
     ph2ndaryLine* m_parent;      // 0x00
     ph2ndaryLine* m_child;       // 0x04, the line that owns the link
@@ -58,14 +69,14 @@ struct ph2ndaryLine {
     f32 unkB4;                      // 0xB4, restitution of the rigid body
     f32 unkB8;                      // 0xB8, friction of the rigid body
     f32 unkBC;                      // 0xBC
-    hkVector4 unkC0;                // 0xC0, centre of mass of the rigid body
+    phZeroVector4 unkC0;            // 0xC0, centre of mass of the rigid body
     f32 unkD0;                      // 0xD0, diagonal of the inertia tensor of the rigid body
     f32 unkD4;                      // 0xD4
     f32 unkD8;                      // 0xD8
-    nw4r::math::MTX34 unkDC;        // 0xDC, own posture matrix used by updateMatrixForMyPosture
+    phIdentityMtx unkDC;            // 0xDC, own posture matrix used by updateMatrixForMyPosture
     nw4r::math::MTX34 unk10C;       // 0x10C, posture relative to the parent line (operationExecuteSleepCreateLocalSpace)
-    nw4r::math::MTX34 unk13C;       // 0x13C, node matrix of the animation (ph2ndaryMain, setLocalSpace)
-    nw4r::math::MTX34 unk16C;       // 0x16C, matrix relative to the previous line (setWeaponFallWire)
+    phIdentityMtx unk13C;           // 0x13C, node matrix of the animation (ph2ndaryMain, setLocalSpace)
+    phIdentityMtx unk16C;           // 0x16C, matrix relative to the previous line (setWeaponFallWire)
     u8 unk19C[0x1A0 - 0x19C];       // 0x19C
     u32 m_id;                       // 0x1A0, line id matched by setAwake
     f32 unk1A4;                     // 0x1A4, 1.0f at construction
