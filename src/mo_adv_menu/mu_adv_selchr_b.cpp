@@ -705,11 +705,15 @@ void muAdvSelchrBTask::mainStepSelectInit(muAdvSelchrBTask* task) {
     }
 }
 
-// Runs the cursors of the players; the step ends when all the picks are made.
-int muAdvSelchrBTask::mainStepSelectMain(muAdvSelchrBTask* task) {
+static inline void resetIconColors(muAdvSelchrBTask* task) {
     for (int i = 0; i < 10; i++) {
         task->m_objects[14 + i]->setFrameMatCol(1.0f);
     }
+}
+
+// Runs the cursors of the players; the step ends when all the picks are made.
+int muAdvSelchrBTask::mainStepSelectMain(muAdvSelchrBTask* task) {
+    resetIconColors(task);
     task->m_objects[1]->setFrameTex(getPadFrame(&task->m_players[0].m_controller));
     for (int i = 0; i < 2; i++) {
         if (task->hasPad(i)) {
