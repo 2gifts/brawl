@@ -28,7 +28,8 @@ template <int N>
 struct muVCTrialName {
     char m_str[N];
 
-    muVCTrialName(const char* str) {
+    // MATCH-ONLY: reference parameters here and in operator+ keep the native load order.
+    muVCTrialName(const char* const& str) {
         m_str[0] = '\0';
         strcat(m_str, str);
     }
@@ -39,7 +40,7 @@ struct muVCTrialName {
         return name;
     }
     // The name with a number appended.
-    friend muVCTrialName operator+(muVCTrialName name, int no) {
+    friend muVCTrialName operator+(muVCTrialName name, const int& no) {
         char* end = name.m_str + strlen(name.m_str);
         sprintf(end, "%d", no);
         return name;
@@ -292,24 +293,25 @@ void muVCTrialTask::dispInfo() {
 
 // The titles of the first two consoles are played on a Wii Remote.
 static inline int usesWiiRemote(int console) {
-    int remote = 0;
-    if (console == muVCTrialTask::Console_NES || console == muVCTrialTask::Console_SNES) {
-        remote = 1;
-    }
-    return remote != 0;
+    return console == muVCTrialTask::Console_NES || console == muVCTrialTask::Console_SNES;
 }
 
-
+// MATCH-ONLY: the model pointer goes through a named local.
+static inline nw4r::g3d::ScnMdl* getSceneModelOf(MuObject* obj) {
+    nw4r::g3d::ScnMdl* mdl = obj->m_sceneModel;
+    return mdl;
+}
 void muVCTrialTask::setPage(int cursor, int page) {
     muVCTrialName<33> pos("pos0");
     if (page != m_page) {
         if (m_page >= 0) {
             if (page < m_page) {
-                MuObject* info = m_info.get();
+                // MATCH-ONLY: the reference bindings of info here and below, and of the name and number above, keep the native load order.
+                MuObject* const& info = m_info.get();
                 changeClr(info, 1);
                 m_pageAnim = 1;
             } else if (page > m_page) {
-                MuObject* info = m_info.get();
+                MuObject* const& info = m_info.get();
                 changeClr(info, 2);
                 m_pageAnim = 2;
             }
@@ -324,17 +326,18 @@ void muVCTrialTask::setPage(int cursor, int page) {
             }
         }
         m_page = page;
-        for (u32 i = 0; i < NumPanels; i++) {
+        muAutoPtr<MuObject>* panel = m_panels;
+        for (u32 i = 0; i < NumPanels; i++, panel++) {
+            nw4r::g3d::ScnMdl* mdl = getSceneModelOf(panel->get());
             int index = m_page * NumPanels + i;
-            nw4r::g3d::ScnMdl* mdl = m_panels[i]->m_sceneModel;
             if (index < m_numTitles) {
                 const Title& title = sTitles[m_titles[index]];
                 if (m_expand.get() != mdl->m_parent) {
                     muVCTrialName<33> node = pos + (int)i;
                     m_expand->PushBack(mdl, node.m_str);
                 }
-                m_panels[i]->setFrameVisible(title.m_isNew);
-                m_panels[i]->setFrameTex(title.m_texFrame);
+                (*panel)->setFrameVisible(static_cast<int>(title.m_isNew));
+                (*panel)->setFrameTex(title.m_texFrame);
             } else {
                 m_expand->Remove(mdl);
             }
@@ -380,7 +383,8 @@ void muVCTrialTask::setPage(int cursor, int page) {
         m_expand->Remove(mdl);
         muVCTrialName<33> node = pos + m_cursor;
         m_expand->PushBack(mdl, node.m_str);
-        m_icons[0]->setFrameTex(usesWiiRemote(getCurTitle().m_console));
+        bool usesRemote = usesWiiRemote(sTitles[getCurTitleNo()].m_console);
+        m_icons[0]->setFrameTex(static_cast<int>(usesRemote));
     }
     dispInfo();
 }
