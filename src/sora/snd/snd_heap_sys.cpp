@@ -187,7 +187,8 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
 // The number of loaded groups in a heap slot plus one: the number the next group gets (0 for an unused slot).
 static inline s32 getNextGroupNumber(sndHeapSys* sys, s32 slot) {
     s32 loaded = -1;
-    if (sys->m_heapArr[slot].IsValid()) {
+    nw4r::snd::SoundHeap* heap = &sys->m_heapArr[slot];
+    if (heap->IsValid()) {
         for (u32 i = 0; i < 30; i++) {
             bool used = false;
             sndHeapSys::sndHeapGroup* group = &sys->m_groups[i];
