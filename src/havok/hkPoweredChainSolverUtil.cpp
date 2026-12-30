@@ -904,9 +904,9 @@ extern "C" void fn_80290594(const hkPoweredChainBuildJacobianParams* params, con
         params->m_rows + schema->m_numConstraints * 3, schema->m_accumulatorOffsets, params->m_accumulators,
         out.m_jacobians, matrixSize);
 
-    char* jac = (char*)(hkJacobianElement*)out.m_jacobians + matrixSize;
-    jac += (n + 1) * 32;
-    out.m_jacobians = (hkJacobianElement*)(jac + n * 32);
+    hkJacobianElement* jac = (hkJacobianElement*)((char*)(hkJacobianElement*)out.m_jacobians + matrixSize);
+    jac = (hkJacobianElement*)((char*)jac + (n + 1) * 32);
+    out.m_jacobians = (hkJacobianElement*)((char*)jac + n * 32);
     out.m_jacobianSchemas = (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
 }
 
