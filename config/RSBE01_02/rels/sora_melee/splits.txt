@@ -13075,6 +13075,8 @@ mo_melee/sora_melee/ft/ft_wario_status_uniq_process_special_neat_start.cpp:
 mo_melee/sora_melee/ft/ft_wario_common.cpp:
 	.text       start:0x00357B38 end:0x00358CF4
 	.ctors      start:0x00000458 end:0x0000045C
+	.rodata     start:0x000079B8 end:0x000079C8
+	.bss        start:0x00008078 end:0x00008098
 
 mo_melee/sora_melee/ft/ft_metaknight_status_uniq_process_special_nspin.cpp:
 	.text       start:0x00358CF4 end:0x00359014

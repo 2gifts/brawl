@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: the setter precedes the first ground constructor.
 #include <st_fzero/gr_fzero.h>
 #include <gr/gr_calc_world_callback.h>
 #include <snd/snd_system.h>

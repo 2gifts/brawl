@@ -2728,7 +2728,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_adv_stage/st_adventure_info_basis.cpp"),
+            Object(Matching, "mo_adv_stage/st_adventure_info_basis.cpp"),
             Object(Matching, "mo_adv_stage/st_adventure_info_contact.cpp"),
             Object(Matching, "mo_adv_stage/st_adventure_info_emboss.cpp"),
             Object(Matching, "mo_adv_stage/st_adventure_info_emcorps.cpp"),
@@ -3311,7 +3311,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_wario_status_uniq_process_special_nbite_end.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_wario_status_uniq_process_special_neat.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_wario_status_uniq_process_special_neat_start.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_wario_common.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_wario_common.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_wario_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_metaknight_status_uniq_process_special_nspin.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_pit_bow.cpp"),
@@ -7641,7 +7641,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_fzero/gr_fzero_ashiba.cpp"),
             Object(Matching, "mo_stage/st_fzero/gr_fzero_car.cpp"),
             Object(Matching, "mo_stage/st_fzero/gr_fzero_wall.cpp"),
-            Object(NonMatching, "mo_stage/st_fzero/st_fzero.cpp"),
+            Object(Matching, "mo_stage/st_fzero/st_fzero.cpp"),
         ],
     },
     {
