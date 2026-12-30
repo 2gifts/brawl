@@ -393,49 +393,16 @@ int muProcCount::proc() {
     return result;
 }
 
-// The per-character records the characters are ranked by (muProcCount::makeCharRankList).
-static u32 getCharUseTime(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_playTime;
-}
+static u32 getCharUseTime(MuCharKind kind);
+static u32 getCharNumOfChamp(MuCharKind kind);
+static u32 getCharNumOfKetsu(MuCharKind kind);
+static u32 getCharGiveDamage(MuCharKind kind);
+static u32 getCharTakeDamage(MuCharKind kind);
+static u32 getCharNumOfBeat(MuCharKind kind);
+static u32 getCharNumOfFall(MuCharKind kind);
+static u32 getCharNumOfSuicide(MuCharKind kind);
+static int compare(const void* a, const void* b);
 
-static u32 getCharNumOfChamp(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_champNum;
-}
-
-static u32 getCharNumOfKetsu(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_ketsuNum;
-}
-
-static u32 getCharGiveDamage(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_giveDamage;
-}
-
-static u32 getCharTakeDamage(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_takeDamage;
-}
-
-// The KOs of every character that can be played
-static u32 getCharNumOfBeat(MuCharKind kind) {
-    gmGlobalRecord::CharaNumData* data = g_GameGlobal->getGlobalRecordCharaNumDatap(kind);
-    int i;
-    u32 count = 0;
-    for (i = 0; i < muProcCount::Char_Count; i++) {
-        if (isCharUsable__6muMenuFiii(i)) {
-            count += data->m_beatCount[i];
-        }
-    }
-    return count;
-}
-
-static u32 getCharNumOfFall(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_fallCount;
-}
-
-static u32 getCharNumOfSuicide(MuCharKind kind) {
-    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_suicide;
-}
-
-// Finds the characters of the records: the most, second most and least played, and the first in each count.
 void muProcCount::makeCharStatistics() {
     u32 usable;
     int i;
@@ -501,14 +468,6 @@ void muProcCount::makeCharStatistics() {
     }
 }
 
-// Sorts the characters by their value, the largest first.
-static int compare(const void* a, const void* b) {
-    if (static_cast<const muProcCountRank*>(a)->m_value > static_cast<const muProcCountRank*>(b)->m_value) {
-        return -1;
-    }
-    return 1;
-}
-
 // Lists the characters that were played with the value get reads for each, the largest first.
 int muProcCount::makeCharRankList(muProcCountRank* list, u32 (*get)(MuCharKind kind)) {
     int i;
@@ -526,6 +485,14 @@ int muProcCount::makeCharRankList(muProcCountRank* list, u32 (*get)(MuCharKind k
         qsort(list, count, sizeof(muProcCountRank), compare);
     }
     return count;
+}
+
+// Sorts the characters by their value, the largest first.
+static int compare(const void* a, const void* b) {
+    if (static_cast<const muProcCountRank*>(a)->m_value > static_cast<const muProcCountRank*>(b)->m_value) {
+        return -1;
+    }
+    return 1;
 }
 
 // The character at a rank of the list (1 the first, 2 the next, -1 the last ...), or Char_None when the rank does not
@@ -578,6 +545,49 @@ void muProcCount::playSE_CursorMove() {
     g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
 }
 
+// The per-character records the characters are ranked by (muProcCount::makeCharRankList).
+static u32 getCharUseTime(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_playTime;
+}
+
+static u32 getCharNumOfChamp(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_champNum;
+}
+
+static u32 getCharNumOfKetsu(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_ketsuNum;
+}
+
+static u32 getCharGiveDamage(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_giveDamage;
+}
+
+static u32 getCharTakeDamage(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_takeDamage;
+}
+
+// The KOs of every character that can be played
+static u32 getCharNumOfBeat(MuCharKind kind) {
+    gmGlobalRecord::CharaNumData* data = g_GameGlobal->getGlobalRecordCharaNumDatap(kind);
+    int i;
+    u32 count = 0;
+    for (i = 0; i < muProcCount::Char_Count; i++) {
+        if (isCharUsable__6muMenuFiii(i)) {
+            count += data->m_beatCount[i];
+        }
+    }
+    return count;
+}
+
+static u32 getCharNumOfFall(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_fallCount;
+}
+
+static u32 getCharNumOfSuicide(MuCharKind kind) {
+    return g_GameGlobal->getGlobalRecordCharaNumDatap(kind)->m_diagram.m_suicide;
+}
+
+// Finds the characters of the records: the most, second most and least played, and the first in each count.
 u32 muProcCount::getStartNum(muProcCount* proc) {
     return *g_GameGlobal->getGlobalRecordBootCountDatap();
 }

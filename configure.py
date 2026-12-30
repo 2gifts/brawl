@@ -7081,7 +7081,7 @@ config.libs = [
             Object(Matching, "mo_menu/mu_proc_name.cpp"),
             Object(Matching, "mo_menu/mu_proc_figure.cpp"),
             Object(Matching, "mo_menu/mu_proc_info.cpp"),
-            Object(NonMatching, "mo_menu/mu_proc_count.cpp"),
+            Object(Matching, "mo_menu/mu_proc_count.cpp"),
             Object(Matching, "mo_menu/mu_proc_movie.cpp"),
             Object(Matching, "mo_menu/mu_proc_movie_adv.cpp"),
             Object(Matching, "mo_menu/mu_proc_movie_player.cpp"),
