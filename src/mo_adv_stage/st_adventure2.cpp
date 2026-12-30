@@ -3837,6 +3837,9 @@ bool stAdventure2::initializeFighterAttackRatio(int playerNo, float ratio) {
     return ret;
 }
 
+// MATCH-ONLY: without propagation the unknown slot stays in a register for the compare, as in the original.
+#pragma push
+#pragma opt_propagation off
 void stAdventure2::startFighterEvent() {
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     if (m_advData->unk606_7) {
@@ -3851,19 +3854,21 @@ void stAdventure2::startFighterEvent() {
         gmAdvData* adv = global->m_advData;
         list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
         if (adv->unk606_7) {
-            if (getCharKindSlot(list.m_kinds[list.m_index]) == 0x23) {
-                u8 next = list.m_index + 1;
-                list.m_index = next >= list.m_num ? 0 : next;
+            int unknown = 0x23;
+            if (getCharKindSlot(list.m_kinds[list.m_index]) == unknown) {
+                list.m_index++;
+                list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
             }
         }
-        u8 kind = list.m_kinds[list.m_index++];
         gmPlayerInitData& player = global->m_modeMelee->m_playersInitData[1];
-        if (player.m_characterKind != kind || player.m_state != 0) {
+        u8 kind = list.m_kinds[list.m_index++];
+        if (kind != player.m_characterKind || player.m_state != 0) {
             player.m_characterKind = kind;
             player.m_state = 0;
         }
     }
 }
+#pragma pop
 
 void stAdventure2::renderOpa() {
     gfTask::renderOpa();
