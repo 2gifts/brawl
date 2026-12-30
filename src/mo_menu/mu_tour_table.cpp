@@ -355,8 +355,12 @@ static inline void tourSetTex(MuObject* obj, const char* material, const char* n
     obj->changeMaterialTex(obj->m_resMdl.GetResMat(material)->m_id, name, texRes);
 }
 
+static inline muTourData* getTourData(GameGlobal* global) {
+    return reinterpret_cast<muTourData*>(global->m_tournamentData);
+}
+
 void muTourTable::setName() {
-    muTourData* list = reinterpret_cast<muTourData*>(g_GameGlobal->m_tournamentData);
+    muTourData* list = getTourData(g_GameGlobal);
     for (u32 i = 0; i < list->m_count; i++) {
         muTourEntrant* entrant = &list->m_entrants[i];
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_plateObjs[entrant->m_slot]->m_scnMdl, "MenTrnLine0000_TopN");

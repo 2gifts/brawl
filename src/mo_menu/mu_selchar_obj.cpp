@@ -823,8 +823,6 @@ static inline int getReferState(int selchKind) {
     return state;
 }
 
-#pragma push
-#pragma opt_lifetimes off
 void muSelCharTask::dispFaceIcon() {
     int num = m_charListNum;
     MuObject* base = m_objs[11];
@@ -834,9 +832,8 @@ void muSelCharTask::dispFaceIcon() {
     nw4r::g3d::ScnGroup* group = m_scnGroup;
     group->Insert(group->sceneItemsCount, expand);
     float size = getFaceSize() + 1;
-    int i;
     int kind;
-    for (i = 0; i < num; i++) {
+    for (int i = 0; i < num; i++) {
         kind = m_charList[i];
         float frame;
         switch (kind) {
@@ -870,7 +867,6 @@ void muSelCharTask::dispFaceIcon() {
         setFaceIconMotion(i, 1);
     }
 }
-#pragma pop
 #pragma pop
 
 // Marks a character as seen and takes the "not seen" picture off its icon.
