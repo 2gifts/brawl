@@ -7876,7 +7876,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_norfair/gr_norfair.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair_bg.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair_door.cpp"),
-            Object(NonMatching, "mo_stage/st_norfair/gr_norfair_zone.cpp"),
+            Object(Matching, "mo_stage/st_norfair/gr_norfair_zone.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair_shutter.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair_ashiba_t.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair_wall.cpp"),

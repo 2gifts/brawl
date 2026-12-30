@@ -15,6 +15,15 @@
 // form of the symbol.
 extern "C" int enumIncludeEntryId__9ftManagerCFi(ftManager* manager, Rect2D* area, int* entryIds, Vec3f* positions, int count);
 
+grNorfairZone* grNorfairZone::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grNorfairZone* ground = new (Heaps::StageInstance) grNorfairZone(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grNorfairZone::grNorfairZone(const char* taskName) : grNorfair(taskName), m_snd(), m_subject(0, 1) {
     m_posWork = NULL;
     m_posLimitWork = NULL;
@@ -39,15 +48,6 @@ grNorfairZone::grNorfairZone(const char* taskName) : grNorfair(taskName), m_snd(
     m_dangerZone[1] = -1;
     m_dangerZone[2] = -1;
     m_dangerZone[3] = -1;
-}
-
-grNorfairZone* grNorfairZone::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grNorfairZone* ground = new (Heaps::StageInstance) grNorfairZone(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grNorfairZone::~grNorfairZone() {
@@ -90,19 +90,16 @@ void grNorfairZone::updateArea(float deltaFrame) {
         area.m_right = centerX + 0.5f * width;
         area.m_up = centerY + 0.5f * height;
         area.m_down = centerY - 0.5f * height;
-        int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, positions, 1);
-        if (0 < count) {
-            Vec3f* position = positions;
-            int* entryId = entryIds;
+        int found = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, positions, 1);
+        if (0 < found) {
+            s32 count = found;
             for (int i = 0; i != count; i++) {
-                int playerNo = g_ftManager->getPlayerNo(*entryId);
-                if (playerNo < 4 && position->m_x >= area.m_left && position->m_x <= area.m_right && position->m_y >= area.m_down
-                    && position->m_y <= area.m_up) {
+                int playerNo = g_ftManager->getPlayerNo(entryIds[i]);
+                if (playerNo < 4 && positions[i].m_x >= area.m_left && positions[i].m_x <= area.m_right
+                    && positions[i].m_y >= area.m_down && positions[i].m_y <= area.m_up) {
                     m_inOutWork[playerNo] = 1;
                     m_inTimer[playerNo] = 5.0f;
                 }
-                entryId++;
-                position++;
             }
         }
         break;
