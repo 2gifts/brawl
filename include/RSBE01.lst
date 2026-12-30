@@ -12630,6 +12630,8 @@ CC008000:WGPIPE
 804620C4:__vt__12nteCheckData
 80462130:__vt__11nteBootTask
 804621C0:s_adventureStaticData__19adventureStaticData
+80462B60:s_taskName__10adAutoSave
+80462B88:__vt__10adAutoSave
 80462C08:__vt__21stDataSimpleContainer
 80462C48:__vt__15stDataContainer
 80462C78:__vt__20stDataMultiContainer
@@ -13153,6 +13155,7 @@ CC008000:WGPIPE
 8059E708:__RTTI__29soArrayFixed<C12acCmdArgConv>
 8059E710:__RTTI__58soConnectable<41soArrayContractibleTable<C12acCmdArgConv>>
 8059E718:__RTTI__13acAnimCmdNull
+8059E840:__RTTI__10adAutoSave
 8059E848:__RTTI__21stDataSimpleContainer
 8059E850:__RTTI__15stDataContainer
 8059E858:__RTTI__20stDataMultiContainer
@@ -13340,6 +13343,7 @@ CC008000:WGPIPE
 805A040C:g_NtAIDBitmap
 805A0448:s_savingCount__16ntFriendInfoSave
 805A0458:s_ignoreLastDownload__12nteCheckData
+805A0468:s_instance__10adAutoSave
 805A0470:g_BlocMagic
 805A0478:typeInfo__Q34nw4r2ut8IOStream
 805A0480:typeInfo__Q34nw4r2ut10FileStream
@@ -34376,7 +34380,7 @@ CC008000:WGPIPE
 27,1,224AFC:getItemPacEnemyFigure__5StageFPP9gfArchive
 27,1,224B00:getEnemyPac__5StageFPP9gfArchivePP9gfArchivePP9gfArchivePP9gfArchive6emKind
 27,1,224B04:getAdvRadarData__5StageFPP9gfArchivePP9gfArchive
-27,1,224B08:getDestroyBossParamCommon__5StageFUl
+27,1,224B08:getDestroyBossParamCommon__5StageCFUl
 27,1,224B3C:stAdventureEventGetItem__5StageFi6itKindiii
 27,1,224B40:startAppear__5StageFv
 27,1,224B48:isAppear__5StageFv
@@ -45018,7 +45022,7 @@ CC008000:WGPIPE
 40,1,774C:getBgmVolume__12stAdventure2Fv
 40,1,77DC:getBgmPlayOffsetFrame__12stAdventure2Fv
 40,1,783C:isNextStepBgmEqualNowStepBgmFromFlag__12stAdventure2Fv
-40,1,7848:getDestroyBossParamCommon__12stAdventure2FUl
+40,1,7848:getDestroyBossParamCommon__12stAdventure2CFUl
 40,1,7960:getVersusDropItemParamCommon__12stAdventure2CFv
 40,1,7A94:notifyTimmingGameStart__12stAdventure2Fv
 40,1,7BB0:stAdventureEventGetItem__12stAdventure2Fi6itKindiii

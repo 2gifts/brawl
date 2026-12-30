@@ -3538,7 +3538,7 @@ bool stAdventure2::isNextStepBgmEqualNowStepBgmFromFlag() {
     return m_flag550_6;
 }
 
-stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) {
+stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) const {
     stDestroyBossParamCommon defaultParam(60, 60, 5.0f, 180, 240, 120);
     stDestroyBossParamCommon* param = ((stDestroyBossParamCommon*)(m_destroyBossParamContainer->getData(index)));
     return param != NULL ? *param : defaultParam;

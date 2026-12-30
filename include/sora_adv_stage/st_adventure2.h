@@ -239,7 +239,7 @@ public:
     virtual bool isBossBattleMode();
     virtual bool isSimpleBossBattleMode();
     virtual bool isBamperVector();
-    virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32);
+    virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32) const;
     virtual void stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId);
     virtual void setStageOutEffectInit(int flag);
     virtual void setStageInEffectInit();

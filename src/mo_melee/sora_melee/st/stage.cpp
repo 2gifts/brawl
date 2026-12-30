@@ -1155,7 +1155,7 @@ void Stage::getEnemyPac(gfArchive** brres, gfArchive** param, gfArchive** enmCom
 
 void Stage::getAdvRadarData(gfArchive**, gfArchive**) { }
 
-stDestroyBossParamCommon Stage::getDestroyBossParamCommon(u32) {
+stDestroyBossParamCommon Stage::getDestroyBossParamCommon(u32) const {
     return stDestroyBossParamCommon(60, 60, 5.0f, 180, 240, 120);
 }
 

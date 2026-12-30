@@ -1532,7 +1532,7 @@ config.libs = [
             Object(Matching, "sora/nt/nt_etc_upload_eval.cpp"),
             Object(NonMatching, "sora/ad/ad_keep_manager.cpp"),
             Object(Matching, "sora/ad/ad_seal_info.cpp"),
-            Object(NonMatching, "sora/ad/ad_autosave.cpp"),
+            Object(Matching, "sora/ad/ad_autosave.cpp"),
             Object(Matching, "sora/ms/ms_font.cpp"),
             Object(Matching, "sora/ms/ms_tag_processor.cpp"),
             Object(Matching, "sora/ms/ms_tag_processor_base.cpp"),

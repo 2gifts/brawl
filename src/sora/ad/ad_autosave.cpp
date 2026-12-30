@@ -7,11 +7,21 @@
 #include <gm/gm_global.h>
 #include <revolution/OS/OSTime.h>
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-adAutoSave* lbl_805A0468[2] __attribute__((aligned(4))) = { 0 };
+adAutoSave* adAutoSave::s_instance = NULL;
+char adAutoSave::s_taskName[] = "advAutoSave";
+
+adAutoSave* adAutoSave::create(bool p1) {
+    if (s_instance != NULL) {
+        return NULL;
+    }
+    s_instance = new (Heaps::Tmp) adAutoSave();
+    s_instance->init();
+    s_instance->unk48 = p1;
+    return s_instance;
+}
 
 adAutoSave::~adAutoSave() {
-    lbl_805A0468[0] = 0;
+    s_instance = NULL;
 }
 
 static inline gmAdvData* getAdvData() { return g_GameGlobal->m_advData; }
@@ -149,21 +159,11 @@ void adAutoSave::processDefault() {
             unk4C = 0;
         }
         exit();
-        lbl_805A0468[0] = 0;
+        s_instance = NULL;
         break;
     }
 }
 
 bool adAutoSave::isAlive() {
-    return lbl_805A0468[0] != NULL;
-}
-
-adAutoSave* adAutoSave::create(bool p1) {
-    if (lbl_805A0468[0] != NULL) {
-        return NULL;
-    }
-    lbl_805A0468[0] = new (Heaps::Tmp) adAutoSave();
-    lbl_805A0468[0]->init();
-    lbl_805A0468[0]->unk48 = p1;
-    return lbl_805A0468[0];
+    return s_instance != NULL;
 }
