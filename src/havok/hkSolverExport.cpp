@@ -53,6 +53,8 @@ struct Acc {
     char pad20[0x20];
     V unk40; // 0x40
 };
+// One-linear, two-angular row (0x30 bytes).
+struct Jac1Lin2Ang { V linear, angularA, angularB; };
 struct Result {
     float m_impulse;
     float m_rhs;
@@ -290,8 +292,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                 temps += *(int*)(schema + 4);
             }
             int n = *(int*)(schema + 4);
-            schema += schemaSize(schema);
             jac = (char*)(((u32)(jac + n * 0x30 + n * 0xC + (n + 1) * 4) + 0xF) & ~0xF);
+            schema += schemaSize(schema);
             break;
         }
         case 23: {
@@ -325,7 +327,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             }
             int n = *(int*)(schema + 8);
             char* lin = jac;
-            char* ang = jac + n * 3 * 0x30;
+            char* ang = (char*)((Jac1Lin2Ang*)jac + n * 3);
             if (results) {
                 int step = stride * 6;
                 int rec = 0;
