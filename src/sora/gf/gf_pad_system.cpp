@@ -713,24 +713,39 @@ void gfPadStatus::convSysStatusToMenuStatus(gfPadStatus* dest) {
     }
 }
 
-static inline void updatePads(gfPadStatus* src, gfPadStatus* dest) {
-    gfPadStatus* r = src;
-    gfPadStatus* d = dest;
-    for (u32 i = 0; i < 8; i++) {
-        d->update(r);
-        d++;
-        r++;
+// Counts down the timed motor masks and stops a motor when its count runs out.
+static inline void updateMotors(gfPadSystem* sys) {
+    for (int i = 0; i < 8; i++) {
+        if (sys->m_padMotorMasks[i] != 0 && sys->m_padMotorMasks[i] != 0xFFFF) {
+            sys->m_padMotorMasks[i]--;
+            if (sys->m_padMotorMasks[i] == 0 && sys->m_flags35.f6) {
+                if (i < 4) {
+                    PADControlMotor(i, 0);
+                } else {
+                    WPADControlMotor(i - 4, 0);
+                }
+                sys->m_padMotorMasks[i] = 0;
+            }
+        }
     }
 }
 
 void gfPadSystem::updateSystem() {
     m_flags34.f1 = m_flags34.f2;
     m_flags34.f2 = 0;
+    gfPadStatus* otherPad;
+    gfPadStatus* debugPad;
     BOOL intr = OSDisableInterrupts();
-    updatePads(m_sysPads, m_debugPads);
+    otherPad = m_sysPads;
+    debugPad = m_debugPads;
+    for (u32 i = 0; i < 8; i++, otherPad++, debugPad++) {
+        debugPad->update(otherPad);
+    }
     OSRestoreInterrupts(intr);
-    for (u32 i = 0; i < 8; i++) {
-        m_debugPads[i].convSysStatusToMenuStatus(&m_menuPads[i]);
+    otherPad = m_menuPads;
+    debugPad = m_debugPads;
+    for (u32 i = 0; i < 8; i++, otherPad++, debugPad++) {
+        debugPad->convSysStatusToMenuStatus(otherPad);
     }
 
     int t = m_repeatDelay > 1 ? m_repeatDelay : 1;
@@ -762,19 +777,7 @@ void gfPadSystem::updateSystem() {
     merge(m_debugPads, 8, (u16)~m_sysExcludedPadMask, &m_sysPadMerged);
     merge(m_debugPads, 8, m_debugPadMask, &m_debugPadMerged);
     merge(m_menuPads, 8, 0xFF, &m_menuPadMerged);
-    for (i = 0; i < 8; i++) {
-        if (m_padMotorMasks[i] != 0 && m_padMotorMasks[i] != 0xFFFF) {
-            m_padMotorMasks[i]--;
-            if (m_padMotorMasks[i] == 0 && m_flags35.f6) {
-                if (i < 4) {
-                    PADControlMotor(i, 0);
-                } else {
-                    WPADControlMotor(i - 4, 0);
-                }
-                m_padMotorMasks[i] = 0;
-            }
-        }
-    }
+    updateMotors(this);
     m_unkCounter = 0;
 }
 

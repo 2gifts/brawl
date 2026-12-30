@@ -419,13 +419,10 @@ static const u8 sRemoteItems[3][2] = {{0x0F, 0x00}, {0x10, 0x01}, {0x11, 0x03}};
 // The colors of the text of the buttons of the menu of the Wii Remote: a button that cannot be used, and one that can.
 static const u8 sRemoteItemColors[2][4] = {{0xC5, 0xC5, 0xC5, 0xFF}, {0x00, 0x00, 0x00, 0xFF}};
 
-// Shows the menu of the Wii Remote: the name that is on the Wii Remote, the name that the player picked in the game and the
-// three buttons (restore, store, close).
-void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
-    nw4r::g3d::ScnMdl* models = task->m_scnMdls[2];
-    task->m_msg->printf(6, "");
+// The name that is on the Wii Remote: it is taken off the menu, and put back when the Wii Remote could be read.
+static inline void showWiiRemoteName(muNameTask* task) {
+    MuObject* remoteName = task->m_objects[muNameTask::Obj_RemoteCursor];
     bool readOk = task->m_remoteResult == 0;
-    MuObject* remoteName = task->m_objects[Obj_RemoteCursor];
     nw4r::g3d::ScnMdl* models2 = task->m_scnMdls[2];
     reinterpret_cast<nw4r::g3d::ScnGroup*>(models2)->Remove(scnObjOf(remoteName));
     if (readOk) {
@@ -434,6 +431,27 @@ void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
         task->m_msg->printf(10, name);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(models2, remoteName->m_sceneModel, "pos04");
     }
+}
+
+// The name that the player picked in the game.
+static inline void showGameName(muNameTask* task) {
+    wchar_t wide[6];
+    g_GameGlobal->getNameUTF16(task->m_remoteNameNo, wide);
+    MuObject* line = task->m_objects[muNameTask::Obj_RemoteLine];
+    nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2]);
+    group->Remove(scnObjOf(line));
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(group, line->m_sceneModel, "pos05");
+    char name[0x15];
+    Message::utf16to8(name, wide);
+    task->m_msg->printf(11, name);
+}
+
+// Shows the menu of the Wii Remote: the name that is on the Wii Remote, the name that the player picked in the game and the
+// three buttons (restore, store, close).
+void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
+    nw4r::g3d::ScnMdl* models = task->m_scnMdls[2];
+    task->m_msg->printf(6, "");
+    showWiiRemoteName(task);
     if (task->m_remoteFlags[0]) {
         task->m_remoteMenuSel = 0;
     } else if (task->m_remoteFlags[1]) {
@@ -444,15 +462,7 @@ void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
     if (task->m_remoteMenuSel == 0 || task->m_remoteNameNo < 0) {
         reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2])->Remove(scnObjOf(task->m_objects[Obj_RemoteLine]));
     } else {
-        wchar_t wide[6];
-        g_GameGlobal->getNameUTF16(task->m_remoteNameNo, wide);
-        MuObject* line = task->m_objects[Obj_RemoteLine];
-        nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2]);
-        group->Remove(scnObjOf(line));
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(group, line->m_sceneModel, "pos05");
-        char name[0x15];
-        Message::utf16to8(name, wide);
-        task->m_msg->printf(11, name);
+        showGameName(task);
     }
     for (int i = 0; i < 3; i++) {
         int idx = Obj_RemoteIcon + i;
@@ -532,15 +542,7 @@ int muNameTask::mainStepRemoteMenuMain(muNameTask* task) {
         if (selected == 0 || task->m_remoteNameNo < 0) {
             reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2])->Remove(scnObjOf(task->m_objects[Obj_RemoteLine]));
         } else {
-            wchar_t wide[6];
-            g_GameGlobal->getNameUTF16(task->m_remoteNameNo, wide);
-            nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2]);
-            MuObject* line = task->m_objects[Obj_RemoteLine];
-            group->Remove(scnObjOf(line));
-            PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(group, line->m_sceneModel, "pos05");
-            char name[0x15];
-            Message::utf16to8(name, wide);
-            task->m_msg->printf(11, name);
+            showGameName(task);
         }
     }
     gfPadStatus pad;

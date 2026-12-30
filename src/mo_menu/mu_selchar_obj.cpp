@@ -812,8 +812,6 @@ void muSelCharTask::faceIconMain() {
 }
 
 // Puts the pictures of the characters of the list on their places.
-#pragma push
-#pragma opt_common_subs off
 static inline int getReferState(int selchKind) {
     int referred = isCharRefered__6muMenuFiii(exchangeMuSelchkindToMuCharKind__6muMenuFiii(selchKind));
     int state = 1;
@@ -823,51 +821,57 @@ static inline int getReferState(int selchKind) {
     return state;
 }
 
+// The node frame and the visibility frame are the same.
+static inline void setFrame(MuObject* object, float frame) {
+    object->setFrameNode(frame);
+    object->setFrameVisible(frame);
+}
+
+// One picture of the list: its texture, its name and the mark when the character is not referred yet.
+static inline void addIcon(muSelCharTask* task, nw4r::g3d::ScnMdlExpand* expand, int kind, int i, float size) {
+    float frame;
+    switch (kind) {
+    case 14:
+        frame = 411.0f;
+        break;
+    case 0x29:
+        frame = 501.0f;
+        break;
+    default:
+        frame = muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)) * 10 + 1;
+        break;
+    }
+    task->m_objs[muSelCharTask::Obj_FaceBase + i]->setFrameTex(frame);
+    char node[8];
+    sprintf(node, "pos%d", i + 1);
+    expand->PushBack(task->m_expands[muSelCharTask::Expand_FaceBase + i], node);
+    MuObject* object = task->m_objs[62 + i];
+    object->setFrameNode(size);
+    expand->PushBack(object->m_sceneModel, node);
+    if (kind != 0x29) {
+        int state = getReferState(kind);
+        if (state != 2) {
+            object = task->m_objs[112 + i];
+            object->setFrameNode(size);
+            object->setFrameVisible(1.0f);
+            object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+            expand->PushBack(object->m_sceneModel, node);
+        }
+    }
+}
+
 void muSelCharTask::dispFaceIcon() {
     int num = m_charListNum;
-    MuObject* base = m_objs[11];
-    base->setFrameNode(num);
-    base->setFrameVisible(num);
+    setFrame(m_objs[11], num);
     nw4r::g3d::ScnMdlExpand* expand = m_expands[1];
     nw4r::g3d::ScnGroup* group = m_scnGroup;
     group->Insert(group->sceneItemsCount, expand);
     float size = getFaceSize() + 1;
-    int kind;
     for (int i = 0; i < num; i++) {
-        kind = m_charList[i];
-        float frame;
-        switch (kind) {
-        case 14:
-            frame = 411.0f;
-            break;
-        case 0x29:
-            frame = 501.0f;
-            break;
-        default:
-            frame = muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)) * 10 + 1;
-            break;
-        }
-        m_objs[Obj_FaceBase + i]->setFrameTex(frame);
-        char node[8];
-        sprintf(node, "pos%d", i + 1);
-        expand->PushBack(m_expands[Expand_FaceBase + i], node);
-        MuObject* object = m_objs[62 + i];
-        object->setFrameNode(size);
-        expand->PushBack(object->m_sceneModel, node);
-        if (kind != 0x29) {
-            int state = getReferState(kind);
-            if (state != 2) {
-                object = m_objs[112 + i];
-                object->setFrameNode(size);
-                object->setFrameVisible(1.0f);
-                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
-                expand->PushBack(object->m_sceneModel, node);
-            }
-        }
+        addIcon(this, expand, m_charList[i], i, size);
         setFaceIconMotion(i, 1);
     }
 }
-#pragma pop
 
 // Marks a character as seen and takes the "not seen" picture off its icon.
 void muSelCharTask::setReferFlag(int selchKind) {

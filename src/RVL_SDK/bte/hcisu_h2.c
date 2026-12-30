@@ -150,7 +150,7 @@ extern int IPCCltInit(void);
 // usb.c
 extern int IUSB_OpenLib(void);
 extern void IUSB_CloseLib(void);
-extern int IUSB_OpenDeviceIds(char *name, UINT16 vid, UINT16 pid);
+extern int IUSB_OpenDeviceIds(char *name, UINT16 vid, UINT16 pid, int *p_fd);
 extern int IUSB_CloseDeviceAsync(int fd, void (*p_cback)(int), void *ctx);
 extern int IUSB_ReadIntrMsgAsync(int fd, int ep, int len, void *p_data, tUSB_CBACK *p_cback, void *ctx);
 extern int IUSB_ReadBlkMsgAsync(int fd, int ep, int len, void *p_data, tUSB_CBACK *p_cback, void *ctx);
@@ -754,16 +754,16 @@ static inline int hcisu_usb_open_dev(UINT32 vid, UINT32 pid)
 	{
 		if (hcisu_usb_which == 0)
 		{
-			fd = IUSB_OpenDeviceIds("oh0", (UINT16)vid, (UINT16)pid);
+			fd = IUSB_OpenDeviceIds("oh0", (UINT16)vid, (UINT16)pid, &hcisu_usb_cb.fd);
 		}
 		else if (hcisu_usb_which == 1)
 		{
-			fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
+			fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid, &hcisu_usb_cb.fd);
 		}
 	}
 	else
 	{
-		fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
+		fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid, &hcisu_usb_cb.fd);
 	}
 
 	return fd;

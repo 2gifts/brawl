@@ -583,17 +583,24 @@ muWifiInterfaceTask* muWifiFriendListTask::getWifiIf() {
 }
 #pragma dont_inline reset
 
-static inline void createGroups(muWifiFriendListTask* task, const muWifiFriendListTask::Group* group, int num) {
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
-    for (int i = 0; i < num; i++, group++) {
-        int count = group->m_end - group->m_begin;
-        if (count <= 0) {
-            count = 1;
-        }
-        for (int j = 0; j < count; j++) {
-            task->m_groups[group->m_begin + j] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, group->m_maxChildren, task->m_objs[group->m_obj + j]->m_sceneModel);
-        }
+static inline void createGroup(muWifiFriendListTask* task, const muWifiFriendListTask::Group* group, MEMAllocator* allocator) {
+    int count = group->m_end - group->m_begin;
+    if (count <= 0) {
+        count = 1;
     }
+    for (int j = 0; j < count; j++) {
+        task->m_groups[group->m_begin + j] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, group->m_maxChildren, task->m_objs[group->m_obj + j]->m_sceneModel);
+    }
+}
+
+static inline void createGroupList(muWifiFriendListTask* task, MEMAllocator* allocator, const muWifiFriendListTask::Group* group, int num) {
+    for (int i = 0; i < num; i++, group++) {
+        createGroup(task, group, allocator);
+    }
+}
+
+static inline void createGroups(muWifiFriendListTask* task) {
+    createGroupList(task, gfHeapManager::getMEMAllocator(Heaps::MenuInstance), muWifiFriendListTask::s_groups, 15);
 }
 
 static inline void createModels(muWifiFriendListTask* task, nw4r::g3d::ResFile* resFile) {
@@ -602,6 +609,24 @@ static inline void createModels(muWifiFriendListTask* task, nw4r::g3d::ResFile* 
     muWifiFriendListTask::s_titleModel.m_name = task->m_mode != 0 ? "MenWifiList0100_TopN" : "MenWifiList0001_TopN";
     task->createObjResFile(&muWifiFriendListTask::s_titleModel, 1, resFile, 0);
 }
+static inline void initMyProfile(muWifiFriendListTask* task) {
+    muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+    task->m_myId = wifi->getUserID();
+    task->m_myIcon = wifi->getMyFriendStatusIcon();
+    task->m_myMiiId = wifi->getMyRFLID();
+    wchar_t name[6];
+    wchar_t comment[22];
+    wchar_t apeal[22];
+    wifi->getMyFriendStatusName(name);
+    Message::utf16to8(task->m_myName, name);
+    for (int i = 0; i < 4; i++) {
+        wifi->getMyShortComment(i, apeal);
+        Message::utf16to8(task->m_myApeal[i], apeal);
+    }
+    wifi->getMyFriendStatusComment(comment);
+    Message::utf16to8(task->m_myComment, comment);
+}
+
 void muWifiFriendListTask::initProc(void* paramPtr) {
     scNetFriendListParam* param = static_cast<scNetFriendListParam*>(paramPtr);
     m_flag40 = 0;
@@ -623,21 +648,7 @@ void muWifiFriendListTask::initProc(void* paramPtr) {
         makeFriendList();
     }
     if (!m_flag40) {
-        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-        m_myId = wifi->getUserID();
-        m_myIcon = wifi->getMyFriendStatusIcon();
-        m_myMiiId = wifi->getMyRFLID();
-        wchar_t name[6];
-        wifi->getMyFriendStatusName(name);
-        Message::utf16to8(m_myName, name);
-        for (int i = 0; i < 4; i++) {
-            wchar_t apeal[22];
-            wifi->getMyShortComment(i, apeal);
-            Message::utf16to8(m_myApeal[i], apeal);
-        }
-        wchar_t comment[22];
-        wifi->getMyFriendStatusComment(comment);
-        Message::utf16to8(m_myComment, comment);
+        initMyProfile(this);
     }
     if (m_mii != NULL) {
         requestCreateMiiTex();
@@ -649,7 +660,7 @@ void muWifiFriendListTask::initProc(void* paramPtr) {
         m_controller.setControllerFlag(0xF7);
     }
     createModels(this, param->m_res0);
-    createGroups(this, s_groups, 15);
+    createGroups(this);
     createObjResFile(&s_waitModel, 1, param->m_res2, 0);
     m_obj190->changeNodeAnimN("InfCmnWait_TopN");
     createObjResFile(s_nameEntryModels, 8, param->m_res3, 0x11);

@@ -2485,18 +2485,31 @@ void BaseItem::processFixCamera() {
 static inline float itemFAbs(float v) {
     return __fabs(v);
 }
+// Dead (or not checked by the mode: -1), or too high.
+static inline bool isOutside(BaseItem* item, int dead) {
+    bool outside = false;
+    if (dead != -1 || item->m_postureModule.getPos().m_z > 300.0f) {
+        outside = true;
+    }
+    return outside;
+}
+
+// The dead area counts in the first mode, or when the item is set to vanish.
+static inline bool isCheckDead(soWorkManageModuleImpl* work) {
+    bool checked = true;
+    if (*reinterpret_cast<int*>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x50) != 1 && !work->isFlag(BaseItem::Instance::Work::Flag_Vanish)) {
+        checked = false;
+    }
+    return checked;
+}
+
 void BaseItem::processGameProc() {
     m_customizer->onProcessGameProc(this);
     if (soSlow::getInstance()->isEstimate() == 1 && moduleAccesser.getStatusModule().getStatusKind() != 0 &&
         m_situationModule.getKind() != Situation_Outfield) {
         soWorkManageModuleImpl* work = &m_workManageModule;
-        bool checked = true;
-        if (*reinterpret_cast<int*>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x50) != 1 &&
-            !work->isFlag(Instance::Work::Flag_Vanish)) {
-            checked = false;
-        }
         int deadMode;
-        if (checked && m_customizer->isSafe(this) &&
+        if (isCheckDead(work) && m_customizer->isSafe(this) &&
             (deadMode = itValueAccesserGlobal.getInt(&moduleAccesser, 0x5B74, 0)) != 0 &&
             moduleAccesser.getStatusModule().getStatusKind() != 6) {
             Vec3f posCheck = m_postureModule.getPos();
@@ -2504,8 +2517,7 @@ void BaseItem::processGameProc() {
             if (dead == 0 && deadMode != 3) {
                 dead = -1;
             }
-            bool outside = dead != -1 || m_postureModule.getPos().m_z > 300.0f;
-            if (outside) {
+            if (isOutside(this, dead)) {
                 int held;
                 if (moduleAccesser.getStatusModule().getStatusKind() == 2) {
                     held = 1;
