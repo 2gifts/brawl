@@ -254,7 +254,7 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     linkIn.m_contactRhsScale = in.m_builderParam;
     linkIn.m_tau = 1.0f;
 
-    for (int i = 0; i < numConstraints; i++) {
+    for (int i = 0; i < instance->m_chainedEntities.m_size - 1; i++) {
         linkIn.m_bodyA = linkIn.m_bodyB;
         linkIn.m_transformA = linkIn.m_transformB;
         hkEntity* entity = *(instance->m_chainedEntities.begin() + i + 1);

@@ -185,8 +185,7 @@ static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const
     } else {
         hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
     }
-    hkReal eps = 1.1920929e-07f;
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + eps;
+    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
     jac->getInvJacDiag() = tau / diag;
     hkReal factor = -in.m_builderParam;
     schema->m_tag = 0x0B0A0010;
@@ -641,14 +640,14 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVec
 // One ragdoll motor row: the motor's begin-Jacobian, motor data and commit, then the stored target angle.
 static inline void hkRagdollMotorBuildRow(const hkVector4& motorAxis, hkReal currentAngle, hkReal targetAngle,
                                           hkConstraintMotor* motor, u8* initialized, hkReal* previousTargetAngles, int i,
-                                          const hkSolverResults& lastResults, hkConstraintMotorInput& motorIn,
+                                          hkConstraintMotorInput& motorIn,
                                           const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
         if (!*initialized) {
-            *initialized = 1;
             previousTargetAngles[i] = currentAngle;
+            *initialized = 1;
         }
         hk1dAngularVelocityMotorBeginJacobianBody(motorAxis, in, out.m_jacobians, &motorIn);
-        motorIn.m_lastResults = lastResults;
+        motorIn.m_lastResults = ((const hkSolverResults*)(void*)in.unk44)[i];
         motorIn.m_deltaTarget = targetAngle - previousTargetAngles[i];
         motorIn.m_positionError = previousTargetAngles[i] - currentAngle;
         hk1dAngularVelocityMotorInfo info;
@@ -673,9 +672,9 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
                                  &atom->m_targetFrameAinB);
         u8* initialized = (u8*)(runtime + initializedOffset);
         hkConstraintMotorInput motorIn;
-        motorIn.m_stepInfo = &in;
         motorIn.m_lastResults.m_impulseApplied = 0.0f;
         motorIn.m_lastResults.m_internalSolverData = 0.0f;
+        motorIn.m_stepInfo = &in;
         hkAxisIndexTriple axes = lbl_8040F988;
         hkAxisIndexTriple refs = lbl_8040F994;
         for (int i = 0; i < 3; i++) {
@@ -692,7 +691,7 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
                                             baseB.getColumn(refs.m_index[i]), targetFrame.getColumn(refs.m_index[i]),
                                             motorAxis);
                 hkRagdollMotorBuildRow(motorAxis, currentAngle, targetAngle, motor, &initialized[i],
-                                       previousTargetAngles, i, ((const hkSolverResults*)(void*)in.unk44)[i], motorIn,
+                                       previousTargetAngles, i, motorIn,
                                        in, out);
             } else {
                 hkSkipSolverResults(1, out);
@@ -1000,8 +999,7 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
     info.m_computedAngle = angle;
     info.m_constrainedDofW = axis;
-    hkReal c = cosHalfAngle;
-    info.m_tau = c * (c * (m_angularLimitsTauFactor * in.unk38));
+    info.m_tau = hkReal(cosHalfAngle) * (hkReal(cosHalfAngle) * (m_angularLimitsTauFactor * in.unk38));
     return 0;
 }
 

@@ -569,7 +569,7 @@ void hkAgentNnMachine_ProcessTrack(hkSimulationIsland* island, hkAgentNnTrack& t
                         timEntry->m_separatingNormal.w = distAtT1;
                         goto PROCESS_AT_T1;
                     }
-                    HK_TIMER_BEGIN("recalcT0");
+                    HK_TIMER_BEGIN_DECL("recalcT0");
                     {
                         hkAgent3Input in3t0;
                         hkCdBody bodyA;
