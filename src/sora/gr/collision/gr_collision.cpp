@@ -770,9 +770,9 @@ struct grCollLineIndices {
 
 static inline void grCollisionGetSegmentU(grCollision* coll, grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
     grCollVtxPair* pairs = (grCollVtxPair*)coll->m_vtxPositions;
+    Vec2f p1;
     Vec2f p0;
     p0 = pairs[((grCollLineIndices*)line)->m_point0Index].pos;
-    Vec2f p1;
     p1 = pairs[((grCollLineIndices*)line)->m_point1Index].pos;
     outSegment->m_segment.m_p0Pos = p0;
     outSegment->m_segment.m_p1Pos = p1;
@@ -781,34 +781,40 @@ static inline void grCollisionGetSegmentU(grCollision* coll, grCollSegmentEx* ou
 
 static inline void grCollisionGetPreSegmentU(grCollision* coll, grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
     grCollVtxPair* pairs = (grCollVtxPair*)coll->m_vtxPositions;
+    Vec2f p1;
     Vec2f p0;
     p0 = pairs[((grCollLineIndices*)line)->m_point0Index].prev;
-    Vec2f p1;
     p1 = pairs[((grCollLineIndices*)line)->m_point1Index].prev;
     outSegment->m_segment.m_p0Pos = p0;
     outSegment->m_segment.m_p1Pos = p1;
     outSegment->m_unk10 = unk;
 }
 
+// Limits t to [lo, hi] with two float selects.
+static inline float clampRatio(float t, float lo, float hi) {
+    float diff = t - lo;
+    t = nw4r::math::FSelect(diff, t, lo);
+    diff = t - hi;
+    return nw4r::math::FSelect(diff, hi, t);
+}
+
 #pragma push
 #pragma opt_common_subs off
+#pragma opt_lifetimes off // MATCH-ONLY: keeps the original load order of the two previous-frame differences
 void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec) {
     if (work->m_collisionJoint->m_0x54_4) {
         grCollSegmentEx prev;
         grCollSegmentEx cur;
-        grCollisionGetPreSegmentU(work->m_collision, &prev, work->m_collisionLine, 0);
-        grCollisionGetSegmentU(work->m_collision, &cur, work->m_collisionLine, 0);
+        grCollision* collision = work->m_collision;
+        grCollisionGetPreSegmentU(collision, &prev, work->m_collisionLine, 0);
+        grCollisionGetSegmentU(collision, &cur, work->m_collisionLine, 0);
         Vec2f toPos = pos - prev.m_segment.m_p0Pos;
         Vec2f edge = prev.m_segment.m_p1Pos - prev.m_segment.m_p0Pos;
         float lengthSq = edge.m_x * edge.m_x + edge.m_y * edge.m_y;
         if (lengthSq > 0.0001f) {
             // how far along the line the point is, limited to the line itself
             float t = (edge.m_y * toPos.m_y + edge.m_x * toPos.m_x) / lengthSq;
-            // HYPOTHESIS: clamped with two float selects
-            float lo = 0.0f;
-            float hi = 1.0f;
-            t = nw4r::math::FSelect(t - lo, t, lo);
-            t = nw4r::math::FSelect(t - hi, hi, t);
+            t = clampRatio(t, 0.0f, 1.0f);
             // the movement of the line at that point since the previous frame
             float s0 = 1.0f - t;
             *outVec = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) * s0 +
