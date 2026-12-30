@@ -1005,7 +1005,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/ax/AXOut.c"),
             Object(NonMatching, "RVL_SDK/ax/DSPCode.c"),
             Object(Matching, "RVL_SDK/axfx/AXFXReverbHi.c"),
-            Object(NonMatching, "RVL_SDK/axfx/AXFXReverbHiExp.c"),
+            Object(Matching, "RVL_SDK/axfx/AXFXReverbHiExp.c"),
             Object(Matching, "RVL_SDK/axfx/AXFXDelay.c"),
             Object(Matching, "RVL_SDK/axfx/AXFXHooks.c"),
             Object(Matching, "RVL_SDK/mem/mem_heapCommon.c"),
