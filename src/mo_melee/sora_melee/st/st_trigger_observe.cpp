@@ -111,15 +111,21 @@ void stObsTriggerArea::setDefaultGimmickAreaData(stSimpleAreaData* simpleAreaDat
         float y1 = simpleAreaData->m_pos1.m_y;
         float x2 = simpleAreaData->m_pos2.m_x;
         float y2 = simpleAreaData->m_pos2.m_y;
+        float w = x2 - x1;
+        float cx = x1 + x2;
+        float h = y2 - y1;
+        float cy = y1 + y2;
         gimmickAreaData->m_shapeType = gfArea::Shape_Rectangle;
-        gimmickAreaData->m_offsetPos.m_x = (x1 + x2) / 2.0f;
-        gimmickAreaData->m_offsetPos.m_y = (y1 + y2) / 2.0f;
-        gimmickAreaData->m_range.m_y = fabs(y2 - y1);
-        gimmickAreaData->m_range.m_x = fabs(x2 - x1);
+        gimmickAreaData->m_offsetPos.m_x = cx * 0.5f;
+        gimmickAreaData->m_offsetPos.m_y = cy * 0.5f;
+        float ry = fabs(h);
+        float rx = fabs(w);
+        gimmickAreaData->m_range.m_y = ry;
+        gimmickAreaData->m_range.m_x = rx;
     } else if (useTwoBoundingPoints == false) {
+        float radius = simpleAreaData->m_pos2.m_y;
         float x = simpleAreaData->m_pos1.m_x;
         float y = simpleAreaData->m_pos1.m_y;
-        float radius = simpleAreaData->m_pos2.m_y;
         gimmickAreaData->m_shapeType = gfArea::Shape_Circle;
         gimmickAreaData->m_offsetPos.m_x = x;
         gimmickAreaData->m_offsetPos.m_y = y;

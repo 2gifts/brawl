@@ -400,8 +400,8 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
         in3.m_bodyB = entry->m_collidable[1];
         in3.m_contactMgr = entry->m_contactMgr;
         in3.m_input = &input;
-        const hkMotionState* msA = in3.m_bodyA->getMotionState();
-        const hkMotionState* msB = in3.m_bodyB->getMotionState();
+        const hkMotionState* msA = entry->m_collidable[0]->getMotionState();
+        const hkMotionState* msB = entry->m_collidable[1]->getMotionState();
         hkSweptTransformUtil::calcTimInfo(*msA, *msB, input.m_stepInfo.m_deltaTime, in3.m_linearTimInfo);
         in3.m_aTb.setMulInverseMul(msA->m_transform, msB->m_transform);
         hkAgent3ProcessFunc func = (hkAgent3ProcessFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_processFunc;
@@ -410,18 +410,18 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
     }
     case HK_AGENT_STREAM_CALL_WITH_TIM: {
         hkAgentNnTimEntry* timEntry = (hkAgentNnTimEntry*)entry;
+        const hkMotionState* msA = entry->m_collidable[0]->getMotionState();
+        const hkMotionState* msB = entry->m_collidable[1]->getMotionState();
         void* agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
         hkAgent3ProcessInput in3;
         in3.m_bodyA = entry->m_collidable[0];
         in3.m_bodyB = entry->m_collidable[1];
         in3.m_contactMgr = entry->m_contactMgr;
         in3.m_input = &input;
-        const hkMotionState* msA = in3.m_bodyA->getMotionState();
-        const hkMotionState* msB = in3.m_bodyB->getMotionState();
         hkSweptTransformUtil::calcTimInfo(*msA, *msB, input.m_stepInfo.m_deltaTime, in3.m_linearTimInfo);
         hkReal distAtT1;
         if (timEntry->m_timeOfSeparatingNormal != input.m_stepInfo.m_startTime) {
-            if (!input.m_collisionQualityInfo->unk10) {
+            if (input.m_collisionQualityInfo->unk10 == 0) {
                 timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;
                 distAtT1 = -HK_REAL_MAX;
                 timEntry->m_separatingNormal.z = 0.0f;
@@ -430,7 +430,7 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
                 timEntry->m_separatingNormal.w = distAtT1;
                 goto PROCESS_AT_T1;
             }
-            HK_TIMER_BEGIN("recalcT0");
+            HK_TIMER_BEGIN_DECL("recalcT0");
             {
                 hkAgent3Input in3t0;
                 hkCdBody bodyA;
@@ -439,8 +439,6 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
                 hkTransform tB;
                 hkSweptTransformUtil::lerp2(in3.m_bodyA->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tA);
                 hkSweptTransformUtil::lerp2(in3.m_bodyB->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tB);
-                in3t0.m_bodyA = &bodyA;
-                in3t0.m_bodyB = &bodyB;
                 in3t0.m_input = in3.m_input;
                 in3t0.m_contactMgr = in3.m_contactMgr;
                 bodyA.m_shape = in3.m_bodyA->m_shape;
@@ -449,12 +447,14 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
                 bodyB.m_shape = in3.m_bodyB->m_shape;
                 bodyB.m_shapeKey = in3.m_bodyB->m_shapeKey;
                 new (&bodyB) hkCdBody(in3.m_bodyB, &tB);
+                in3t0.m_bodyA = &bodyA;
+                in3t0.m_bodyB = &bodyB;
                 in3t0.m_aTb.setMulInverseMul(tA, tB);
                 hkAgent3SepNormalFunc func =
                     (hkAgent3SepNormalFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormalFunc;
                 func(in3t0, agentData, timEntry->m_separatingNormal);
             }
-            HK_TIMER_END();
+            HK_TIMER_END_DECL();
         }
         timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;
         distAtT1 = timEntry->m_separatingNormal.w -

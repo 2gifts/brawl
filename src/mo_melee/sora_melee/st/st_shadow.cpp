@@ -763,9 +763,10 @@ void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
             if (stShadowIsTarget(*slot, object)) {
                 u8 index = slot->refIndex;
                 if (!added[index]) {
-                    if (lists[index].size() < unk46) {
+                    std::vector<nw4r::g3d::ScnObj*>& list = lists[index];
+                    if (list.size() < unk46) {
                         ++unk24C[index].unkE;
-                        lists[index].push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
+                        list.push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
                         added[index] = true;
                     }
                 }

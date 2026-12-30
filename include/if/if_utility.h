@@ -174,11 +174,18 @@ public:
 };
 
 // A task that fades the screen out; it is done when the fade is.
-class FadeOutTask : public gfTask {
+// The middle class of FadeOutTask's RTTI (bases gfTask and utility::WipeTask).
+class WipeTask : public gfTask {
+public:
+    WipeTask(const char* name, Category category, int a, int b, bool c) : gfTask(name, category, a, b, c) { unk2C_b1 = false; }
+    virtual bool isEnd() = 0;
+};
+
+class FadeOutTask : public WipeTask {
 public:
     int unk40;
     // The handle of the screen fill (a byte; efScreen::requestFill returns it in the top byte).
-    u8 m_fillHandle;
+    efScreenHandle m_fillHandle;
     // HYPOTHESIS: the names of create and isEnd.
     FadeOutTask();
     static FadeOutTask* create(Heaps::HeapType heap);

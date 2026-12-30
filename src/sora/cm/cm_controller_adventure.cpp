@@ -1,3 +1,4 @@
+#define MT_VEC2F_SET_INLINE
 #define MT_VEC3F_MUL_INLINE
 // MATCH-ONLY: keep both paired sums independent and select the maximum in the difference register.
 #define MT_VEC3F_ADD_Z_FRESH
@@ -147,9 +148,10 @@ void cmAdventureController::correctSub(const clSegment2D& segment, Vec2f& pos, c
     Vec2f hit;
     float minX = psMin(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
     float maxX = psMax(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
-    Vec2f normal = segment.getNormal();
     float minY = psMin(segment.m_p0Pos.m_y, segment.m_p1Pos.m_y);
     float maxY = psMax(segment.m_p0Pos.m_y, segment.m_p1Pos.m_y);
+    Vec2f normal;
+    segment.getNormal(&normal);
 
     if (minX <= pos.m_x && pos.m_x <= maxX && segment.projectionX(pos, hit)) {
         float top = pos.m_y + halfSize.m_y;

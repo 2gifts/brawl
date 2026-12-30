@@ -252,15 +252,15 @@ void cmCameraParam::calcViewRangeTargets(cmViewRange* out, u32 count, const Vec3
         Vec3f max;
         Vec3f pos = positions[i];
         clampPoint(&pos, limit);
-        min.m_x = pos.m_x + scale * ranges[i].m_left;
-        max.m_x = pos.m_x + scale * ranges[i].m_right;
         max.m_y = pos.m_y + scale * ranges[i].m_up;
         min.m_y = pos.m_y + scale * ranges[i].m_down;
+        min.m_x = pos.m_x + scale * ranges[i].m_left;
+        max.m_x = pos.m_x + scale * ranges[i].m_right;
         clampPoint(&min, limit);
         clampPoint(&max, limit);
         minX = psMinInPlace(minX, min.m_x);
-        minY = psMinInPlace(minY, min.m_y);
         maxX = psMaxInPlace(maxX, max.m_x);
+        minY = psMinInPlace(minY, min.m_y);
         maxY = psMaxInPlace(maxY, max.m_y);
     }
     float distance = getRangeDistance(minX, minY - 40.0f, maxX, maxY + 32.0f, fovy, aspect);
@@ -275,7 +275,8 @@ void cmCameraParam::calcViewRangeTargets(cmViewRange* out, u32 count, const Vec3
         below = psMinInPlace(below, roomBelow);
     }
     // HYPOTHESIS: the original calculates this distance and does not use it.
-    getRangeDistance(minX, minY - below, maxX, maxY + above, fovy, aspect);
+    float bottom = minY - below;
+    getRangeDistance(minX, bottom, maxX, maxY + above, fovy, aspect);
     if (above > 0.0f) {
         maxY = psMinInPlace(maxY + above, limit->m_up);
     }

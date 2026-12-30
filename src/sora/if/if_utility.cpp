@@ -1,3 +1,4 @@
+#define SC_MELEE_FULL
 #include <gf/gf_file_io_handle.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_keep_fb.h>
@@ -109,11 +110,9 @@ float utility::adjustStick(int stick, float low, float high) {
 }
 
 inline utility::FadeOutTask::FadeOutTask()
-    : gfTask("FadeOutTask", Category_Menu, 0x10, 0xD, true), unk40(0x20), m_fillHandle(0xFF) {
-    unk2C_b1 = false;
+    : WipeTask("FadeOutTask", Category_Menu, 0x10, 0xD, true), unk40(0x20) {
     GXColor black = { 0, 0, 0, 255 };
-    u32 handle = g_efScreen->requestFill(30.0f, 8, 0, &black);
-    m_fillHandle = handle >> 24;
+    m_fillHandle = g_efScreen->requestFill(30.0f, 8, 0, &black);
 }
 
 utility::FadeOutTask* utility::FadeOutTask::create(Heaps::HeapType heap) {

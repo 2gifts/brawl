@@ -233,6 +233,7 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     hkBeginConstraints(in, out, in.unk44, 8);
     hkJacobianSchema* schemas = out.m_jacobianSchemas;
 
+    hkConstraintQueryIn& min = const_cast<hkConstraintQueryIn&>(in);
     hkConstraintQueryIn linkIn __attribute__((aligned(16)));
     hkChainCopyQueryIn(linkIn, in);
     linkIn.unk40 = 0;
@@ -240,7 +241,7 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     hkInplaceArray<int, 32> accumulatorOffsets;
     hkConstraintChainInstance* instance = (hkConstraintChainInstance*)(void*)in.unk40;
     const char* accumulators =
-        (const char*)(const hkVelocityAccumulator*)in.m_bodyA + -(int)instance->m_entities[0]->m_solverData;
+        (const char*)(hkVelocityAccumulator*)min.m_bodyA.m_value + -(int)instance->m_entities[0]->m_solverData;
 
     hkJacobianElement* jacobians = out.m_jacobians;
     int numConstraints = instance->m_chainedEntities.m_size - 1;

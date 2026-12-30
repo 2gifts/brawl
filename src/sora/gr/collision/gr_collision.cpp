@@ -1,3 +1,4 @@
+#define MT_VEC2F_MEMBER_COPY
 #define GR_COLL_PSMINMAX_IN_PLACE // The box of an empty collision is built with the in-place selects.
 #include <new>
 #include <types.h>
@@ -809,7 +810,9 @@ void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Ve
             t = nw4r::math::FSelect(t - lo, t, lo);
             t = nw4r::math::FSelect(t - hi, hi, t);
             // the movement of the line at that point since the previous frame
-            *outVec = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) * (1.0f - t) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos) * t;
+            float s0 = 1.0f - t;
+            *outVec = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) * s0 +
+                (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos) * t;
         } else {
             *outVec = ((cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos)) * 0.5f;
         }
