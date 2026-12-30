@@ -1,7 +1,6 @@
 // Havok translation unit hkCapsuleTriangleAgent3.o (main.dol 0x802FB894-0x802FC6AC): the capsule x triangle agent of the
 // agent3 (stream) machine. Its agent data holds three contact point ids and the triangle's distance cache (0x20
-// bytes). Functions in address order: registerAgent3, create, sepNormal (0x802FB9A4, not written yet), cleanup,
-// removePoint, commitPotential, createZombie, destroy, process (0x802FBF78, not written yet).
+// bytes).
 
 #include <havok/hkCapsuleTriangleAgent3.h>
 #include <havok/hkCollisionDispatcher.h>
@@ -35,28 +34,7 @@ void hkCollideCapsuleUtilCapsVsTri(const hkVector4* capsAPoints, hkReal capsARad
                                    hkReal triBRadius, const hkCollideTriangleUtil::PointTriangleDistanceCache& cache,
                                    hkReal collisionTolerance, int searchManifold, hkContactPoint* points);
 
-// The timer names sit outside the unit's own string pool.
-extern "C" const char lbl_80414140[]; // "TtCapsTri3" "Et"
-
-// The capsule (A) and triangle (B) in world space and the contacts between them (points[0] for the capsule's axis,
-// points[1] / points[2] for its ends when searchManifold is set), without a distance limit.
-// TODO: clean up -- the aligned dummy stands in for Havok's aligned vector locals (copy propagation off).
-static inline void hkCapsuleTriangleAgent3_calcContacts(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                       const hkCollideTriangleUtil::PointTriangleDistanceCache& cache,
-                                                       int searchManifold, hkContactPoint* points) {
-    int dummy __attribute__((aligned(16))) = 0;
-    const hkTransform& tA = bodyA.getTransform();
-    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
-    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
-    hkVector4 capsPoints[2];
-    hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);
-    hkVector4 triPoints[3];
-    const hkVector4* triVerts = &triB->m_vertexA;
-    hkVector4Util::transformPoints(bodyB.getTransform(), triVerts, 3, triPoints);
-    hkReal rB = triB->m_radius;
-    hkReal rA = capsA->m_radius;
-    hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, cache, HK_REAL_MAX, searchManifold, points);
-}
+static const char sTimerNames[] = "TtCapsTri3\0Et";
 
 // Capsule x triangle, not predictive, no filter, time-of-impact or warp functions.
 void hkCapsuleTriangleAgent3::registerAgent3(hkCollisionDispatcher* dispatcher) {
@@ -83,6 +61,31 @@ void* hkCapsuleTriangleAgent3::create(const hkAgent3Input& input, hkAgentEntry* 
     data->m_contactPointId[2] = HK_INVALID_CONTACT_POINT;
     hkCollideTriangleUtil::setupPointTriangleDistanceCache(&triangle->m_vertexA, data->m_triangleCache);
     return hkAddByteOffset(agentData, sizeof(hkCapsuleTriangleAgent3Data));
+}
+
+// The separating normal is the normal of the closer of the two contacts.
+void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& separatingNormalOut) {
+    hkCapsuleTriangleAgent3Data* data = (hkCapsuleTriangleAgent3Data*)agentData;
+    hkContactPoint points[3] __attribute__((aligned(16)));
+    const hkCdBody& bodyA = *input.m_bodyA;
+    const hkCdBody& bodyB = *input.m_bodyB;
+    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
+    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
+    hkVector4 capsPoints[2] __attribute__((aligned(16)));
+    hkVector4Util::transformPoints(bodyA.getTransform(), &capsA->m_vertexA, 2, capsPoints);
+    hkVector4 triPoints[3] __attribute__((aligned(16)));
+    hkVector4Util::transformPoints(bodyB.getTransform(), triB->getVertices(), 3, triPoints);
+    hkReal rB = triB->m_radius;
+    hkReal rA = capsA->m_radius;
+    hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, data->m_triangleCache, HK_REAL_MAX, 0, points);
+
+    hkReal d0 = points[0].m_normal.w;
+    hkReal d1 = points[1].m_normal.w;
+    if (d0 < d1) {
+        separatingNormalOut = points[0].m_normal;
+    } else {
+        separatingNormalOut = points[1].m_normal;
+    }
 }
 
 void* hkCapsuleTriangleAgent3::cleanup(hkAgentEntry* entry, void* agentData, hkContactMgr* contactMgr) {
@@ -122,49 +125,24 @@ void hkCapsuleTriangleAgent3::destroy(hkAgentEntry* entry, void* agentData, hkCo
     cleanup(entry, agentData, contactMgr);
 }
 
-// The separating normal is the normal of the closer of the two contacts.
-void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& separatingNormalOut) {
-    hkCapsuleTriangleAgent3Data* data = (hkCapsuleTriangleAgent3Data*)agentData;
-    hkContactPoint points[3];
-    const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
-    int dummy __attribute__((aligned(16))) = 0;
-    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
-    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
-    hkVector4 capsPoints[2];
-    hkVector4Util::transformPoints(bodyA.getTransform(), &capsA->m_vertexA, 2, capsPoints);
-    hkVector4 triPoints[3];
-    hkVector4Util::transformPoints(bodyB.getTransform(), triB->getVertices(), 3, triPoints);
-    hkReal rB = triB->m_radius;
-    hkReal rA = capsA->m_radius;
-    hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, data->m_triangleCache, HK_REAL_MAX, 0, points);
-
-    hkReal d0 = points[0].m_normal.w;
-    hkReal d1 = points[1].m_normal.w;
-    if (d0 < d1) {
-        separatingNormalOut = points[0].m_normal;
-    } else {
-        separatingNormalOut = points[1].m_normal;
-    }
-}
-
 // Keeps up to three contact points (the capsule's axis and its two ends against the triangle). A new point is added
 // as a potential contact when the output collects them (its id is committed later), otherwise it is registered with
 // the contact manager; points that leave the tolerance are removed. The closer of the first two contacts gives the
 // separating normal and is the pair's representative potential contact.
 void* hkCapsuleTriangleAgent3::process(const hkAgent3ProcessInput& input, hkAgentEntry* entry, void* agentData,
                                        hkVector4* separatingNormal, hkProcessCollisionOutput& output) {
-    HK_MONITOR_TIMER_COMMAND(lbl_80414140);
+    HK_MONITOR_TIMER_COMMAND(sTimerNames);
     hkCapsuleTriangleAgent3Data* data = (hkCapsuleTriangleAgent3Data*)agentData;
     int numPoints = 0;
-    hkContactPoint points[3];
-    const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
-    int dummy __attribute__((aligned(16))) = 0;
+    hkContactPoint points[3] __attribute__((aligned(16)));
+    const hkCdBody& bodyA = *input.m_bodyA;
+    const hkCdBody& bodyB = *input.m_bodyB;
     const hkTransform& tA = bodyA.getTransform();
     const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.m_shape;
     const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.m_shape;
-    hkVector4 capsPoints[2];
+    hkVector4 capsPoints[2] __attribute__((aligned(16)));
     hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);
-    hkVector4 triPoints[3];
+    hkVector4 triPoints[3] __attribute__((aligned(16)));
     const hkVector4* triVerts = &triB->m_vertexA;
     hkVector4Util::transformPoints(bodyB.getTransform(), triVerts, 3, triPoints);
     hkReal rA = capsA->m_radius;
@@ -217,6 +195,6 @@ void* hkCapsuleTriangleAgent3::process(const hkAgent3ProcessInput& input, hkAgen
         data->m_contactPointId[i] = id;
     }
     entry->m_numContactPoints = numPoints;
-    HK_MONITOR_TIMER_COMMAND(lbl_80414140 + 0xb);
+    HK_MONITOR_TIMER_COMMAND(sTimerNames + sizeof("TtCapsTri3"));
     return hkAddByteOffset(agentData, sizeof(hkCapsuleTriangleAgent3Data));
 }

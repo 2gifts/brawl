@@ -4445,6 +4445,8 @@ havok/hkCapsuleTriangleAgent3.cpp:
 	extab       start:0x80008684 end:0x800086AC
 	extabindex  start:0x8000B518 end:0x8000B554
 	.text       start:0x802FB894 end:0x802FC6AC
+	.rodata     start:0x80414140 end:0x80414150
+	.sdata2     start:0x805A4558 end:0x805A4560
 
 havok/hkAgent1nMachine.cpp:
 	extab       start:0x800086AC end:0x800086F4
