@@ -3116,7 +3116,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/wn/wn_simple.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_dummy_fighter.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_class_info.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/stage.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/stage.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_positions.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/st_shadow.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_area_manager.cpp"),

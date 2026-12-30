@@ -42773,6 +42773,7 @@ CC008000:WGPIPE
 27,5,4A000:__RTTI__8BaseItem
 27,5,4A1C4:__vt__Q28StSeUtil5SeSeq
 27,5,4A1E0:__RTTI__Q28StSeUtil5SeSeq
+27,5,4A1E8:__vt__5Stage
 27,5,4A400:__RTTI__5Stage
 27,5,4A408:__vt__11stClassInfo
 27,5,4A428:__RTTI__11stClassInfo

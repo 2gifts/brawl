@@ -15,6 +15,7 @@
 #include <nw4r/ut/ut_Color.h>
 #include <nw4r/ut/ut_algorithm.h>
 #include <st/st_area_manager.h>
+#include <st/st_class_info.h>
 #include <st/stage.h>
 #include <types.h>
 #include <snd/snd_system.h>
@@ -51,6 +52,27 @@ static inline void updateGameFrame() {
 // compared as words; the original keeps them in .data like the other literals of this unit.
 static inline bool isBlock(stDataContainer* container, const char* magic) {
     return container->m_filedata->m_MAGIC == *reinterpret_cast<const u32*>(magic);
+}
+
+// The sound listener looks along the default direction from the origin (the same reset as sndSystem::init).
+static inline void resetSoundListener() {
+    nw4r::math::VEC3 eye(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 direction(nw4r::math::SinFIdx(0.0f), 0.0f, -nw4r::math::CosFIdx(0.0f));
+    nw4r::math::VEC3 target = eye + direction;
+    nw4r::math::MTX34 matrix;
+    nw4r::math::MTX34LookAt(&matrix, &eye, &up, &target);
+    g_sndSystem->m_3DListener.SetMatrix(matrix);
+}
+
+Stage* g_Stage;
+
+extern "C" Stage* fn_27_221A24(srStageKind kind) {
+    stClassInfo* info = stClassInfo::getClassInfo(kind);
+    if (info == NULL) {
+        info = stClassInfo::getClassInfo(static_cast<srStageKind>(0x40));
+    }
+    return info->create();
 }
 
 Stage::Stage(const char* name, srStageKind stageKind)
@@ -147,6 +169,20 @@ void Stage::initializeStage() {
     m_devilOffset.m_x = 0.0f;
     m_devilOffset.m_y = 0.0f;
     unkF4 = 0.0f;
+}
+
+Stage::~Stage() {
+    closeStage();
+    if (m_triggerMng != NULL) {
+        m_triggerMng->exit();
+        m_triggerMng = NULL;
+    }
+    getAreaManager()->clearAll();
+    g_Stage = NULL;
+    collisionList().Clear();
+    unk40 = 0;
+    g_sndSystem->allStopSE(0, false);
+    initSoundParameters();
 }
 
 void Stage::closeStage() {
@@ -350,6 +386,10 @@ void Stage::createObjPokeTrainer(gfArchive* filedata, int fileIndex, const char*
     }
 }
 
+// HYPOTHESIS: grPokeTrainer's trivial setters are emitted in this object
+void grPokeTrainer::setPosWork(Vec3f* posWork) { m_posWork = posWork; }
+void grPokeTrainer::setPosDstWork(Vec3f* posDstWork) { m_posDstWork = posDstWork; }
+
 void Stage::process() { }
 
 void Stage::addGround(Ground* ground) {
@@ -419,45 +459,6 @@ u32 Stage::getCollisionNum() {
     return collisionList().GetSize();
 }
 
-// HYPOTHESIS: a leftover debug walk over every joint of every collision (the results are not used).
-void Stage::debugCollision() {
-    u32 i = 0;
-    u32 collisionNum = getCollisionNum();
-    for (; i != collisionNum; i++) {
-        grCollision* collision = getCollision(i);
-        if (collision != NULL) {
-            u32 j = 0;
-            u16 jointNum = collision->m_jointLen;
-            for (; j != jointNum; j++) {
-                collision->getJoint(j);
-            }
-        }
-    }
-}
-
-// The sound listener looks along the default direction from the origin (the same reset as sndSystem::init).
-static inline void resetSoundListener() {
-    nw4r::math::VEC3 eye(0.0f, 0.0f, 0.0f);
-    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
-    nw4r::math::VEC3 direction(nw4r::math::SinFIdx(0.0f), 0.0f, -nw4r::math::CosFIdx(0.0f));
-    nw4r::math::VEC3 target = eye + direction;
-    nw4r::math::MTX34 matrix;
-    nw4r::math::MTX34LookAt(&matrix, &eye, &up, &target);
-    g_sndSystem->m_3DListener.SetMatrix(matrix);
-}
-
-void Stage::initSoundParameters() {
-    resetSoundListener();
-    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
-    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
-    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
-    for (int i = 0; i < 1; i++) {
-        sndSystem* snd = g_sndSystem;
-        nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
-        snd->m_effectFlags = 0;
-    }
-}
-
 bool Stage::registScnAnim(nw4r::g3d::ResFileData* data, u32 index) {
     bool result = false;
     nw4r::g3d::ResFile file(data);
@@ -479,6 +480,25 @@ bool Stage::registShadowTexture(void* data, u32 index) {
         result = true;
     }
     return result;
+}
+
+void Stage::CameraParam::setParam(float* param) {
+    m_range.m_left = param[16];
+    m_range.m_right = param[17];
+    m_range.m_up = param[18];
+    m_range.m_down = param[19];
+    m_verticalRotationFactor = param[22];
+    m_horizontalRotationFactor = param[23];
+    m_minZ = param[20];
+    m_maxZ = param[21];
+    m_centerPos.m_x = param[24];
+    m_centerPos.m_y = param[25];
+    m_centerPos.m_z = param[26];
+    m_tiltThreshold = param[27];
+    m_fov = param[28];
+    m_speed = param[29];
+    m_fighterBubbleBufferMultiplier = param[30];
+    m_48 = param[31];
 }
 
 void Stage::clearShadow() {
@@ -510,6 +530,35 @@ void Stage::clearCameraParam() {
     if (m_cameraParam2 != NULL) {
         delete m_cameraParam2;
         m_cameraParam2 = NULL;
+    }
+}
+
+void Stage::initCameraParam() {
+    float param[32];
+    testStageInfoInit(param);
+    CameraParam* cameraParam = new (Heaps::StageInstance) CameraParam;
+    if (cameraParam != NULL) {
+        // BYTES: CameraParam::setParam written out (the call is not inlined here).
+        cameraParam->m_range.m_left = param[16];
+        cameraParam->m_range.m_right = param[17];
+        cameraParam->m_range.m_up = param[18];
+        cameraParam->m_range.m_down = param[19];
+        cameraParam->m_verticalRotationFactor = param[22];
+        cameraParam->m_horizontalRotationFactor = param[23];
+        cameraParam->m_minZ = param[20];
+        cameraParam->m_maxZ = param[21];
+        cameraParam->m_centerPos.m_x = param[24];
+        cameraParam->m_centerPos.m_y = param[25];
+        cameraParam->m_centerPos.m_z = param[26];
+        cameraParam->m_tiltThreshold = param[27];
+        cameraParam->m_fov = param[28];
+        cameraParam->m_speed = param[29];
+        cameraParam->m_fighterBubbleBufferMultiplier = param[30];
+        cameraParam->m_48 = param[31];
+        unk7C = true;
+        m_cameraParam2 = cameraParam;
+        m_cameraParam1 = cameraParam;
+        g_cmAIController->unk94_20 = ((static_cast<u32>(static_cast<u8>(g_GameGlobal->m_modeMelee->m_meleeInitData._0x5[0])) >> 3) & 3) == 2;
     }
 }
 
@@ -603,8 +652,7 @@ void Stage::testStageInfoInit(float* param) {
     }
 }
 
-// The stage's debug report (compiled out in this build: it only spills its arguments; name from the map).
-static void srReportLessMastar(const char* format, ...) { }
+static void srReportLessMastar(const char* format, ...);
 
 void Stage::testCollDataInit(gfArchive* archive, grCollData* collData, u32 index) {
     grCollData* data = static_cast<grCollData*>(archive->getData(Data_Type_Misc, index, 0xFFFE));
@@ -619,7 +667,7 @@ void Stage::testCollDataInit(gfArchive* archive, grCollData* collData, u32 index
         collData->m_lineDatas = reinterpret_cast<grCollData::LineData*>(reinterpret_cast<u32>(data->m_lineDatas) + reinterpret_cast<u32>(data));
         collData->m_jointDatas = reinterpret_cast<grCollData::JointData*>(reinterpret_cast<u32>(data->m_jointDatas) + reinterpret_cast<u32>(data));
     } else {
-        srReportLessMastar("\x1B[31m Collision binary is not found! \x1B[0m \n");
+        srReportLessMastar("\x1B[31m Collision binary is not found! \x1B[00m \n");
         if (m_collConv == NULL) {
             m_collConv = grCollConv::create();
             m_collConv->process(NULL);
@@ -634,17 +682,8 @@ void Stage::testCollDataInit(gfArchive* archive, grCollData* collData, u32 index
     }
 }
 
-bool Stage::stageParamChange(u32 index) {
-    stDataMultiContainer* container = m_stageParamContainer;
-    if (container != NULL && isBlock(container, "STPM")) {
-        stParam* param = reinterpret_cast<stParam*>(container->getData(index));
-        if (param != NULL) {
-            m_stageParam = param;
-            return true;
-        }
-    }
-    return false;
-}
+// The stage's debug report (compiled out in this build: it only spills its arguments; name from the map).
+static void srReportLessMastar(const char* format, ...) { }
 
 void Stage::testStageParamInit(gfArchive* archive, int fileIndex) {
     stDataContainerData* data = static_cast<stDataContainerData*>(archive->getData(Data_Type_Misc, fileIndex, 0xFFFE));
@@ -656,6 +695,18 @@ void Stage::testStageParamInit(gfArchive* archive, int fileIndex) {
         }
         setSoundParameters(m_stageParam);
     }
+}
+
+bool Stage::stageParamChange(u32 index) {
+    stDataMultiContainer* container = m_stageParamContainer;
+    if (container != NULL && isBlock(container, "STPM")) {
+        stParam* param = reinterpret_cast<stParam*>(container->getData(index));
+        if (param != NULL) {
+            m_stageParam = param;
+            return true;
+        }
+    }
+    return false;
 }
 
 void Stage::testStageDataInit(gfArchive* archive, int fileIndex, int unk2) {
@@ -842,6 +893,27 @@ void Stage::loadStageAttrParam(gfArchive* filedata, int fileIndex) {
     }
 }
 
+void Stage::loadStageAttackData(gfArchive* archive, int fileIndex, u8 attackRate) {
+    stDataContainerData* data = static_cast<stDataContainerData*>(archive->getData(Data_Type_Misc, fileIndex, 0xFFFE));
+    if (data != NULL) {
+        const char* magic;
+        stDataMultiContainer* container = stDataMultiContainer::create(data, Heaps::StageInstance);
+        if (g_BlocMagic.data == container->m_filedata->m_MAGIC) {
+            magic = "GDMD";
+            stDataContainer* damageContainer;
+            u32 containerIndex = 0;
+            while ((damageContainer = container->searchContainer(*reinterpret_cast<const u32*>(magic), containerIndex++)) != NULL) {
+                for (u32 dataIndex = 0; dataIndex < damageContainer->m_filedata->m_numFiles; dataIndex++) {
+                    grGimmickDamageFloor* damageFloor = static_cast<grGimmickDamageFloor*>(static_cast<void*>(damageContainer->getData(dataIndex)));
+                    m_collisionAttrParam.setCollisionAttackData(damageFloor);
+                }
+            }
+        }
+        delete container;
+    }
+    m_collisionAttrParam.m_attackRate = attackRate;
+}
+
 // HYPOTHESIS: the array holds (damage, reaction effect, reaction fix, reaction add, index, team number), the rest of the
 // damage floor is a fixed template (vector 361, air and ground, 60 serial hit frames).
 // BYTES: __restrict lets the loads of the array be scheduled ahead of the stores into the record, as in the original.
@@ -867,48 +939,20 @@ void Stage::setStageAttackData(grGimmickDamageFloor* attackData) {
     m_collisionAttrParam.setCollisionAttackData(attackData);
 }
 
-void Stage::CameraParam::setParam(float* param) {
-    m_range.m_left = param[16];
-    m_range.m_right = param[17];
-    m_range.m_up = param[18];
-    m_range.m_down = param[19];
-    m_verticalRotationFactor = param[22];
-    m_horizontalRotationFactor = param[23];
-    m_minZ = param[20];
-    m_maxZ = param[21];
-    m_centerPos.m_x = param[24];
-    m_centerPos.m_y = param[25];
-    m_centerPos.m_z = param[26];
-    m_tiltThreshold = param[27];
-    m_fov = param[28];
-    m_speed = param[29];
-    m_fighterBubbleBufferMultiplier = param[30];
-    m_48 = param[31];
-}
-
-void Stage::loadStageAttackData(gfArchive* archive, int fileIndex, u8 attackRate) {
-    stDataContainerData* data = static_cast<stDataContainerData*>(archive->getData(Data_Type_Misc, fileIndex, 0xFFFE));
-    if (data != NULL) {
-        const char* magic;
-        stDataMultiContainer* container = stDataMultiContainer::create(data, Heaps::StageInstance);
-        if (g_BlocMagic.data == container->m_filedata->m_MAGIC) {
-            magic = "GDMD";
-            stDataContainer* damageContainer;
-            u32 containerIndex = 0;
-            while ((damageContainer = container->searchContainer(*reinterpret_cast<const u32*>(magic), containerIndex++)) != NULL) {
-                for (u32 dataIndex = 0; dataIndex < damageContainer->m_filedata->m_numFiles; dataIndex++) {
-                    grGimmickDamageFloor* damageFloor = static_cast<grGimmickDamageFloor*>(static_cast<void*>(damageContainer->getData(dataIndex)));
-                    m_collisionAttrParam.setCollisionAttackData(damageFloor);
-                }
-            }
-        }
-        delete container;
+void Stage::initSoundParameters() {
+    resetSoundListener();
+    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
+    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
+    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
+    for (int i = 0; i < 1; i++) {
+        sndSystem* snd = g_sndSystem;
+        nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
+        snd->m_effectFlags = 0;
     }
-    m_collisionAttrParam.m_attackRate = attackRate;
 }
 
-// MATCH-ONLY (stripped by the linker): the original pools 0.01f and the unsigned conversion bias before 10.0f.
-float stageSoundVolumePoolOrder(u8 volume) {
+// BYTES: the out-of-line copy pools the volume scale before the listener distance scale.
+float stageSoundVolume(u8 volume) {
     return 0.01f * volume;
 }
 
@@ -918,8 +962,8 @@ void Stage::setSoundParameters(stParam* stpm) {
         g_sndSystem->m_3DListener.SetInteriorSize(10.0f * stpm->_8);
         g_sndSystem->m_3DListener.SetMaxVolumeDistance(10.0f * stpm->_12);
         g_sndSystem->m_3DListener.SetUnitDistance(10.0f * stpm->_16);
-        g_sndSystem->setSEVol(false, 0.01f * stpm->m_sfxVolume);
-        g_sndSystem->setBGMVol(false, 0.01f * stpm->m_bgmVolume);
+        g_sndSystem->setSEVol(false, stageSoundVolume(stpm->m_sfxVolume));
+        g_sndSystem->setBGMVol(false, stageSoundVolume(stpm->m_bgmVolume));
         for (int i = 0; i < 1; i++) {
             sndSystem* snd = g_sndSystem;
             nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
@@ -1034,6 +1078,22 @@ void Stage::updateStagePositions() {
             g_gfSceneRoot->m_shadowPitch = m_stageParam->m_shadowPitch;
             g_gfSceneRoot->m_shadowYaw = m_stageParam->m_shadowYaw;
             g_gfSceneRoot->m_shadowRoll = m_stageParam->m_shadowRoll;
+        }
+    }
+}
+
+// HYPOTHESIS: a leftover debug walk over every joint of every collision (the results are not used).
+void Stage::debugCollision() {
+    u32 i = 0;
+    u32 collisionNum = getCollisionNum();
+    for (; i != collisionNum; i++) {
+        grCollision* collision = getCollision(i);
+        if (collision != NULL) {
+            u32 j = 0;
+            u16 jointNum = collision->m_jointLen;
+            for (; j != jointNum; j++) {
+                collision->getJoint(j);
+            }
         }
     }
 }
@@ -1273,16 +1333,6 @@ IfSmashAppearTask* Stage::getAppearTask() {
 
 void Stage::forceStopAppear() { }
 
-void Stage::updateWind2ndOnly() { }
-
-grGimmickWindData2nd* Stage::getWind2ndOnlyData() {
-    return NULL;
-}
-
-bool Stage::createWind2ndOnly() {
-    return false;
-}
-
 int StSeUtil::playSe(int sndId, float pan) {
     s32 handle = g_sndSystem->prepareSE(static_cast<SndID>(sndId), -1, -1);
     if (handle == -1) {
@@ -1293,9 +1343,85 @@ int StSeUtil::playSe(int sndId, float pan) {
     return handle;
 }
 
-// HYPOTHESIS: grPokeTrainer's trivial setters are emitted in this object
-void grPokeTrainer::setPosWork(Vec3f* posWork) { m_posWork = posWork; }
-void grPokeTrainer::setPosDstWork(Vec3f* posDstWork) { m_posDstWork = posDstWork; }
+// HYPOTHESIS: constructor clears both tables
+StSeUtil::SeSeq::SeSeq(UnkStruct2* a2, size_t n2, UnkStruct3* a3, size_t n3) {
+    unk4 = a2;
+    unk8 = n2;
+    unkC = a3;
+    unk10 = n3;
+    m_sndGenerator = 0;
+    unk18 = -1;
+    unk1C = -1.0f;
+    for (size_t i = 0; i < n2; i++) {
+        unk4[i].unk0 = 0;
+        unk4[i].unk4 = 0;
+        unk4[i].unk8 = 0;
+    }
+    for (size_t i = 0; i < unk10; i++) {
+        unkC[i].id = snd_se_invalid;
+        unkC[i].unk4 = -1;
+        unkC[i].unk8 = 0;
+        unkC[i].unkC = 0;
+    }
+}
+
+// HYPOTHESIS: destructor frees the per-slot index maps
+StSeUtil::SeSeq::~SeSeq() {
+    for (size_t i = 0; i < unk8; i++) {
+        UnkStruct2* entry = &unk4[i];
+        if (entry->unk8 != 0) {
+            delete[] entry->unk8;
+            entry->unk8 = 0;
+        }
+    }
+}
+
+// HYPOTHESIS: clears every UnkStruct3 slot, filling ids from the given array while it lasts
+void StSeUtil::SeSeq::registId(SndID* ids, size_t n) {
+    for (size_t i = 0; i < unk10; ids++, i++) {
+        if (i < n) {
+            unkC[i].id = *ids;
+        } else {
+            unkC[i].id = snd_se_invalid;
+        }
+        unkC[i].unk4 = -1;
+        unkC[i].unk8 = 0;
+        unkC[i].unkC = 0;
+    }
+    mapping();
+}
+
+// HYPOTHESIS: allocates the index map for slot unk1 and records the UnkStruct array
+void StSeUtil::SeSeq::registSeq(int unk1, UnkStruct* ID, size_t unk2, Heaps::HeapType heapType) {
+    if (unk1 >= 0 && unk1 < unk8) {
+        UnkStruct2* entry = &unk4[unk1];
+        entry->unk8 = new (heapType) size_t[unk2];
+        if (entry->unk8 != 0) {
+            entry->unk0 = ID;
+            entry->unk4 = unk2;
+        }
+    }
+    mapping();
+}
+
+// HYPOTHESIS: maps each registered UnkStruct id to the index of the matching UnkStruct3 slot (-1 if none)
+void StSeUtil::SeSeq::mapping() {
+    for (size_t i = 0; i < unk8; i++) {
+        UnkStruct2* entry = &unk4[i];
+        if (entry->unk8 != 0) {
+            for (size_t j = 0; j < entry->unk4; j++) {
+                u32 id = entry->unk0[j].id;
+                entry->unk8[j] = -1;
+                for (size_t k = 0; k < unk10; k++) {
+                    if (id == (u32)unkC[k].id) {
+                        entry->unk8[j] = k;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
 
 static inline int passF(float previous, float frame, float start) {
     return previous < start && start <= frame;
@@ -1338,6 +1464,12 @@ static inline s32 getFlags(float previous, float frame, float start, float end) 
             return flags;
         }
     }
+}
+
+// HYPOTHESIS: the three-argument playFrame stores unk1C and tail-calls the two-argument one
+void StSeUtil::SeSeq::playFrame(s32 unk2, float frame, float unk1) {
+    unk1C = unk1;
+    playFrame(unk2, frame);
 }
 
 // HYPOTHESIS: unk4 holds the sound sequences (a UnkStruct array per index), unk1C the frame of the previous call. A sound
@@ -1409,294 +1541,14 @@ void StSeUtil::SeSeq::playFrame(s32 unk2, float frame) {
     unk1C = frame;
 }
 
-// HYPOTHESIS: the three-argument playFrame stores unk1C and tail-calls the two-argument one
-void StSeUtil::SeSeq::playFrame(s32 unk2, float frame, float unk1) {
-    unk1C = unk1;
-    playFrame(unk2, frame);
+void Stage::updateWind2ndOnly() { }
+
+grGimmickWindData2nd* Stage::getWind2ndOnlyData() {
+    return NULL;
 }
 
-// HYPOTHESIS: clears every UnkStruct3 slot, filling ids from the given array while it lasts
-void StSeUtil::SeSeq::registId(SndID* ids, size_t n) {
-    for (size_t i = 0; i < unk10; ids++, i++) {
-        if (i < n) {
-            unkC[i].id = *ids;
-        } else {
-            unkC[i].id = snd_se_invalid;
-        }
-        unkC[i].unk4 = -1;
-        unkC[i].unk8 = 0;
-        unkC[i].unkC = 0;
-    }
-    mapping();
-}
-
-// HYPOTHESIS: maps each registered UnkStruct id to the index of the matching UnkStruct3 slot (-1 if none)
-void StSeUtil::SeSeq::mapping() {
-    for (size_t i = 0; i < unk8; i++) {
-        UnkStruct2* entry = &unk4[i];
-        if (entry->unk8 != 0) {
-            for (size_t j = 0; j < entry->unk4; j++) {
-                u32 id = entry->unk0[j].id;
-                entry->unk8[j] = -1;
-                for (size_t k = 0; k < unk10; k++) {
-                    if (id == (u32)unkC[k].id) {
-                        entry->unk8[j] = k;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-}
-
-// HYPOTHESIS: allocates the index map for slot unk1 and records the UnkStruct array
-void StSeUtil::SeSeq::registSeq(int unk1, UnkStruct* ID, size_t unk2, Heaps::HeapType heapType) {
-    if (unk1 >= 0 && unk1 < unk8) {
-        UnkStruct2* entry = &unk4[unk1];
-        entry->unk8 = new (heapType) size_t[unk2];
-        if (entry->unk8 != 0) {
-            entry->unk0 = ID;
-            entry->unk4 = unk2;
-        }
-    }
-    mapping();
-}
-
-// HYPOTHESIS: constructor clears both tables
-StSeUtil::SeSeq::SeSeq(UnkStruct2* a2, size_t n2, UnkStruct3* a3, size_t n3) {
-    unk4 = a2;
-    unk8 = n2;
-    unkC = a3;
-    unk10 = n3;
-    m_sndGenerator = 0;
-    unk18 = -1;
-    unk1C = -1.0f;
-    for (size_t i = 0; i < n2; i++) {
-        unk4[i].unk0 = 0;
-        unk4[i].unk4 = 0;
-        unk4[i].unk8 = 0;
-    }
-    for (size_t i = 0; i < unk10; i++) {
-        unkC[i].id = snd_se_invalid;
-        unkC[i].unk4 = -1;
-        unkC[i].unk8 = 0;
-        unkC[i].unkC = 0;
-    }
-}
-
-// HYPOTHESIS: destructor frees the per-slot index maps
-StSeUtil::SeSeq::~SeSeq() {
-    for (size_t i = 0; i < unk8; i++) {
-        UnkStruct2* entry = &unk4[i];
-        if (entry->unk8 != 0) {
-            delete[] entry->unk8;
-            entry->unk8 = 0;
-        }
-    }
-}
-
-#include <nw4r/math/math_types.h>
-// TODO: clean up, give variables real names
-namespace jj_221A24 {
-class soBase {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-};
-
-extern "C" soBase* getClassInfo__11stClassInfoFQ26Stages11srStageKind(int);
-
-extern "C" void fn_27_221A24(int arg) {
-    soBase* p = getClassInfo__11stClassInfoFQ26Stages11srStageKind(arg);
-    if (p == 0) {
-        p = getClassInfo__11stClassInfoFQ26Stages11srStageKind(0x40);
-    }
-    p->v1();
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_221D48 {
-
-using namespace nw4r::math;
-
-struct M {
-    float m[12];
-};
-
-struct StageVTable {
-    void* unused[0x98 / 4];
-    void (*closeStageEntry)(void*);
-};
-
-struct Stage_base {
-    char pad0[0x3c];
-};
-
-class Stage : public Stage_base {
-public:
-    virtual void processDefault();
-    virtual void processBegin();
-    virtual void processAnim();
-    virtual void processUpdate();
-    virtual void processPreMapCorrection();
-    virtual void processMapCorrection();
-    virtual void processFixPosition();
-    virtual void processPreCollision();
-    virtual void processCollision();
-    virtual void processCatch();
-    virtual void processHit();
-    virtual void processCamera();
-    virtual void processFixCamera();
-    virtual void processEffect();
-    virtual void processGameProc();
-    virtual void processEnd();
-    virtual void renderPre();
-    virtual void renderOpa();
-    virtual void renderXlu();
-    virtual void processDebug();
-    virtual void renderDebug();
-    virtual void init();
-    virtual ~Stage();
-    virtual void createObj();
-    virtual void createObjPokeTrainer();
-    virtual void getPokeTrainerPointNum();
-    virtual void getPokeTrainerPointData();
-    virtual float getPokeTrainerPositionZ();
-    virtual int getPokeTrainerDrawLayer();
-    virtual bool isAdventureStage();
-    virtual void getItemPac();
-    virtual void getItemGenPac();
-    virtual void getItemPacEnemyFigure();
-    virtual void getEnemyPac();
-    virtual void getAdvRadarData();
-    virtual void initializeStage();
-    virtual void closeStage();
-    virtual void renderDebugPositions();
-    virtual void loading();
-    virtual void process();
-    virtual void updateStagePositions();
-
-    s32 m40;
-    char pad44[0x5c];
-    void* ma0;
-    char padA4[0x54];
-    char mf8[0xc];
-    char m104[0x10];
-};
-
-struct RoData33D0 {
-    float f0, f4, f8, fc, f10, f14, f18, f1c;
-};
-
-struct SndSystemView {
-    char p0[0x294];
-    M mtx;
-    float fa, fb, fc;
-    char p1[0xb90 - 0x2d0];
-    u8 b90;
-};
-
-extern "C" {
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* __ct__13stAreaManagerFv(void*);
-void clearAll__13stAreaManagerFv(void*);
-void Clear__Q44nw4r2ut6detail12LinkListImplFv(void*);
-void allStopSE__9sndSystemFib(void*, int, int);
-float CosFIdx__Q24nw4r4mathFf(float);
-float SinFIdx__Q24nw4r4mathFf(float);
-void C_MTXLookAt(M*, VEC3*, VEC3*, VEC3*);
-void* GetInstance__Q44nw4r3snd6detail9AxManagerFv(void);
-void ClearEffect__Q44nw4r3snd6detail9AxManagerFQ34nw4r3snd6AuxBusi(void*, int, int);
-void __dt__20stCollisionAttrParamFv(void*, int);
-void exit__6gfTaskFv(void*);
-void __dt__9gfArchiveFv(void*, int);
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-extern StageVTable lbl_27_data_4A1E8;
-extern const RoData33D0 lbl_27_rodata_33D0;
-extern void* lbl_27_bss_5780;
-extern void* g_Stage;
-extern char g_grCollisionList;
-extern void* g_sndSystem;
-}
-
-extern "C" Stage* __dt__5StageFv(Stage* self, int destroyFlag) {
-    const RoData33D0* rd = &lbl_27_rodata_33D0;
-    if (self != 0) {
-        *(StageVTable**)((char*)self + 0x3c) = &lbl_27_data_4A1E8;
-        self->closeStage();
-        if (self->ma0 != 0) {
-            exit__6gfTaskFv(self->ma0);
-            self->ma0 = 0;
-        }
-        if (lbl_27_bss_5780 == 0) {
-            void* m = __nw__FUlQ25Heaps8HeapType(0x54, 2);
-            if (m != 0) {
-                m = __ct__13stAreaManagerFv(m);
-            }
-            lbl_27_bss_5780 = m;
-        }
-        clearAll__13stAreaManagerFv(lbl_27_bss_5780);
-        g_Stage = 0;
-        Clear__Q44nw4r2ut6detail12LinkListImplFv(&g_grCollisionList);
-        self->m40 = 0;
-        allStopSE__9sndSystemFib(g_sndSystem, 0, 0);
-        VEC3 pos(rd->f8, rd->f8, rd->f8);
-        VEC3 up(rd->f8, rd->f0, rd->f8);
-        float s = -CosFIdx__Q24nw4r4mathFf(rd->f8);
-        float x = SinFIdx__Q24nw4r4mathFf(rd->f8);
-        VEC3 d(x, rd->f8, s);
-        VEC3 t = pos + d;
-        M mtx;
-        C_MTXLookAt(&mtx, &pos, &up, &t);
-        ((SndSystemView*)g_sndSystem)->mtx = mtx;
-        ((SndSystemView*)g_sndSystem)->fa = rd->f14;
-        ((SndSystemView*)g_sndSystem)->fb = rd->f18;
-        ((SndSystemView*)g_sndSystem)->fc = rd->f1c;
-        SndSystemView* snd = (SndSystemView*)g_sndSystem;
-        ClearEffect__Q44nw4r3snd6detail9AxManagerFQ34nw4r3snd6AuxBusi(GetInstance__Q44nw4r3snd6detail9AxManagerFv(), 0, 0);
-        snd->b90 = 0;
-        __dt__9gfArchiveFv(self->m104, -1);
-        __dt__20stCollisionAttrParamFv(self->mf8, -1);
-        __dt__6gfTaskFv(self, 0);
-        if (destroyFlag > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-
-void Stage::initCameraParam() {
-    float param[32];
-    testStageInfoInit(param);
-    CameraParam* cameraParam = new (Heaps::StageInstance) CameraParam;
-    if (cameraParam != NULL) {
-        // BYTES: CameraParam::setParam written out (the call is not inlined here).
-        cameraParam->m_range.m_left = param[16];
-        cameraParam->m_range.m_right = param[17];
-        cameraParam->m_range.m_up = param[18];
-        cameraParam->m_range.m_down = param[19];
-        cameraParam->m_verticalRotationFactor = param[22];
-        cameraParam->m_horizontalRotationFactor = param[23];
-        cameraParam->m_minZ = param[20];
-        cameraParam->m_maxZ = param[21];
-        cameraParam->m_centerPos.m_x = param[24];
-        cameraParam->m_centerPos.m_y = param[25];
-        cameraParam->m_centerPos.m_z = param[26];
-        cameraParam->m_tiltThreshold = param[27];
-        cameraParam->m_fov = param[28];
-        cameraParam->m_speed = param[29];
-        cameraParam->m_fighterBubbleBufferMultiplier = param[30];
-        cameraParam->m_48 = param[31];
-        unk7C = true;
-        m_cameraParam2 = cameraParam;
-        m_cameraParam1 = cameraParam;
-        g_cmAIController->unk94_20 = ((static_cast<u32>(static_cast<u8>(g_GameGlobal->m_modeMelee->m_meleeInitData._0x5[0])) >> 3) & 3) == 2;
-    }
+bool Stage::createWind2ndOnly() {
+    return false;
 }
 
 // BYTES: defined after the functions that use it: they still inline it, but new Vec3f[n] passes the address of the weak copy.
