@@ -4545,11 +4545,22 @@ havok/hkGskCache.cpp:
 	extabindex  start:0x8000BBB4 end:0x8000BC98
 	.text       start:0x8031C8CC end:0x8031FEFC
 
+havok/hkPolytopeExpansion.cpp:
+	extab       start:0x80008D0C end:0x80008D4C
+	extabindex  start:0x8000BC98 end:0x8000BCF8
+	.text       start:0x8031FEFC end:0x8032117C
+	.rodata     start:0x80414410 end:0x804144A0
+	.sdata2     start:0x805A4748 end:0x805A4770
+
 havok/hkMoppAabbCastVirtualMachine.cpp:
-	extab       start:0x80008D0C end:0x80008D6C
-	extabindex  start:0x8000BC98 end:0x8000BD10
-	.text       start:0x8031FEFC end:0x803227F4
+	extab       start:0x80008D4C end:0x80008D6C
+	extabindex  start:0x8000BCF8 end:0x8000BD10
+	.text       start:0x8032117C end:0x803227F4
 	.ctors      start:0x80406758 end:0x8040675C
+	.rodata     start:0x804144A0 end:0x80414558
+	.data       start:0x80488B08 end:0x80488CB8
+	.sbss       start:0x805A0F28 end:0x805A0F30
+	.sdata2     start:0x805A4770 end:0x805A4798
 
 havok/hkCollideCapsuleUtil.cpp:
 	extab       start:0x80008D6C end:0x80008DAC
