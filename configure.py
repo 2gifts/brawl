@@ -7238,7 +7238,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_menu/mu_tour_table.cpp"),
-            Object(NonMatching, "mo_menu/mu_tour_rule.cpp"),
+            Object(Matching, "mo_menu/mu_tour_rule.cpp"),
             Object(Matching, "mo_menu/mu_tour_entry.cpp"),
             Object(Matching, "mo_menu/mu_tour_panel_ctrl.cpp"),
         ],

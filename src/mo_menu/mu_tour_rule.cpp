@@ -1,5 +1,6 @@
 #define MU_SELCHAR_UNIT_DECLS // the byte of the rule is read whole (gmSetRule::m_ruleByte)
 #include <gf/gf_application.h>
+#include <gf/gf_archive.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_pad_system.h>
 #include <gm/gm_common.h>
@@ -16,8 +17,6 @@
 #include <types.h>
 
 // main.dol functions with names that the shared headers do not declare.
-// The loading of a pack (archive, path, heap, offset, size, id)
-extern "C" void fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 // The random numbers of main.dol: an integer from 0 up to the argument
 long randi(long max);
 // GameGlobal::checkHideMenuRandomStageSW(): the random stage switch of the menus is hidden
@@ -255,8 +254,8 @@ muTourRuleTask::muTourRuleTask(int mode)
     m_archiveA = new (Heaps::MenuResource) gfArchive;
     m_archiveB = new (Heaps::MenuResource) gfArchive;
     readRequest(this);
-    fn_800151FC(m_archiveA, "/menu/tournament/TourRule.pac", Heaps::MenuResource, 0, 0, 0xFF);
-    fn_800151FC(m_archiveB, "/menu/main/MenuRule.pac", Heaps::MenuResource, 0, 0, 0xFF);
+    m_archiveA->readFileRequest("/menu/tournament/TourRule.pac", Heaps::MenuResource, 0, false, static_cast<Heaps::HeapType>(0xFF));
+    m_archiveB->readFileRequest("/menu/main/MenuRule.pac", Heaps::MenuResource, 0, false, static_cast<Heaps::HeapType>(0xFF));
     muMenu::loadMenuSound();
 
     m_msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
