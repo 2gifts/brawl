@@ -274,7 +274,7 @@ public:
     ~soAnimCmdModuleBuilder() { }
 #endif
     soAnimCmdModuleBuilder(s16 unitId)
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline))
 #endif
         : m_module(unitId, &m_controlUnits), m_controlUnits(false) { }

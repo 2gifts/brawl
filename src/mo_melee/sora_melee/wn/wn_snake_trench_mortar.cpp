@@ -1,8 +1,8 @@
+#define WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
 #define SO_VISIBILITY_WHOLE_BOOL
 #define SO_EVENT_OBSERVER_DTOR_INLINE
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: the muzzle direction is copied as an aggregate (word moves), see mt_vector.h
 #define SO_ARTICLE_EVENT_OBSERVER_FULL // BYTES: the 16-byte article event observer with its out-of-line constructor (so/article/so_article.h)
-#define WN_MOTION_BUILDER_OUT_OF_LINE // BYTES: the article unit calls this builder's constructor and getModule out of line
 #define FT_MODULE_BUILDER
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
 #define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the article destructor expands the empty soParamAccesser base destructor
@@ -35,6 +35,16 @@
 #include <so/so_module_accesser.h>
 #include <so/model/so_model_module_impl.h>
 #include <gf/gf_task_scheduler.h>
+
+// The launcher's constructor expands these two constructors of its animation command unit.
+inline __attribute__((always_inline)) soArrayVector<acCmdInterpreterStackData, 8>::soArrayVector(s32)
+    : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
+inline __attribute__((always_inline)) soArrayContractibleTable<const acAnimCmdConv*>::soArrayContractibleTable(const acAnimCmdConv** elmnts, s32 size)
+    : m_elements(elmnts), m_size(size) {
+    if (!elmnts) {
+        m_size = 0;
+    }
+}
 
 // The launcher inlines these array destructors, including destruction of the contained elements.
 template <>
