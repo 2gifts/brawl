@@ -198,8 +198,9 @@ static inline s32 getNextGroupNumber(sndHeapSys* sys, s32 slot) {
                 loaded++;
             }
         }
+        return loaded + 1;
     }
-    return loaded + 1;
+    return 0;
 }
 
 // Records the group in a free table entry and returns its handle (the entry, the slot and the number of groups

@@ -641,9 +641,9 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
         pushBackIfShown(this, plate->m_sceneModel, unk0_2);
     }
     plate->m_modelAnim->setUpdateRate(0.0f);
-    m_portraitRectPending = 1;
     int useSlot1 = info->m_useSlot1;
     u32 playerNo = info->m_playerNo;
+    m_portraitRectPending = 1;
     m_loupeId = playerNo;
     unk34C = playerNo;
     if (useSlot1 == 1) {
