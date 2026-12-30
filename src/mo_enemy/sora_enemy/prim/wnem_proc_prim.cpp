@@ -94,6 +94,13 @@ void wnemPrimProc::BoomerangHave(wnemSimple* wn, soModuleAccesser* acc) {
     }
 }
 
+// HYPOTHESIS: the shot's parameters are read through a small accessor with a named local. In BoomerangFly its temporary is
+// the one extra value live across the string base and param that makes MWCC colour those two first (r31, r30).
+static inline emShotParam* shotParamOf(wnemSimple* wn) {
+    emShotParam* p = wn->m_shotWork.m_param;
+    return p;
+}
+
 // The boomerang's outward flight, run once per frame until something sends it back:
 // - First frame: arm the erase proc for when its life runs out, start its anim commands and put it in the air.
 // - If its team's number is anything but TeamNo_None, it stops accelerating, is set to be erased on touching the ground,
@@ -104,27 +111,16 @@ void wnemPrimProc::BoomerangHave(wnemSimple* wn, soModuleAccesser* acc) {
 //   acceleration magnitude.
 // - Hitting something, or slowing to param's minimum fly speed, also turns it back; both only change the proc, so the
 //   rest of this frame's logic still runs.
-//
-// TODO(nonmatching): 99.24%, (a): with registers masked, the calls, arguments, constants, branches and stack slots agree.
-// One instruction is left: the original emits `li param, 0` after the first-frame block, where it is first needed; we
-// emit it in front of the block. Declaring param in front of the block is the only form found that gives the
-// original's saved registers (string base r31, param r30, wn r29, literal base r28, acc r27): the colouring follows
-// the position of param's first definition (a definition after the block, by any shape tried, gives wn r31, literal
-// r30, string r29, param r28; one before isFirstFrame's load gives param r31, wn r30 and the zero shared with the
-// `false` store). The original therefore looks like a zero defined before the block whose `li` is re-materialised
-// after the calls; no source shape found makes MWCC do that (tried: declare/assign after the block, declare before
-// and assign after, if/else and ternary forms, inline getters with a local, an early return or a ternary, a redundant
-// re-assignment, a folded use in the block, int/u8 isFirstFrame, const pointee, the block as an inline helper).
 void wnemPrimProc::BoomerangFly(wnemSimple* wn, soModuleAccesser* acc) {
     bool isFirstFrame = wn->unk2214;
     wn->unk2214 = false;
-    wnemPrimBoomerangParam* param = NULL;
     if (isFirstFrame) {
         wnemCommonProc::Report("call wnemPrimProc::BoomerangFly  \n");
         wn->setProcFnc_LifeZero(Proc_BoomerangErase);
         wn->executeAnimCmd(0u);
         acc->getSituationModule().setKind(Situation_Air, true);
     }
+    wnemPrimBoomerangParam* param = NULL;
     if (wn->unk2234 != NULL) {
         param = reinterpret_cast<wnemPrimBoomerangParam*>(wn->unk2234);
     }
@@ -159,7 +155,7 @@ void wnemPrimProc::BoomerangFly(wnemSimple* wn, soModuleAccesser* acc) {
         // Otherwise it bounces off the ground: the speed is reflected about the touch normal.
         normal = acc->getGroundModule().getTouchNormal(0xff, 0);
         reflectSpeed(wn, normal);
-        emShotParam* shotParam = wn->m_shotWork.m_param;
+        emShotParam* shotParam = shotParamOf(wn);
         float speed = wn->m_speed.length();
         if (speed > 0.00001f) {
             Vec2f accel = wn->m_speed * (shotParam->m_accel / speed);

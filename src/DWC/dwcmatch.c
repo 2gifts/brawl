@@ -994,15 +994,71 @@ int fn_8033DB6C(u32 a0, int a1, int a2, void* a3, void* a4, u8 a5, void* a6, con
     return 1;
 }
 
-void DWCi_MatchProcess(BOOL fullSpec) {
-    DWCMatchControl* c;
-    DWCMatchControl* match;
+// HYPOTHESIS: small helpers for the elapsed-time checks and the repeated backup loop.
+static inline int DWCi_IsResvTimeout(DWCMatchControl* control, s64 elapsed) {
+    return elapsed / (s64)(*(u32*)0x800000F8 / 4 / 1000) > control->unk1D8;
+}
+
+static inline s64 DWCi_GetServerSilentMs(DWCMatchControl* control) {
+    return (s64)(OSGetTime() - control->unk210) / (s64)(*(u32*)0x800000F8 / 4 / 1000);
+}
+
+static inline s64 DWCi_GetCommandMs(DWCMatchControl* control) {
+    return (s64)(OSGetTime() - control->unk478) / (s64)(*(u32*)0x800000F8 / 4 / 1000);
+}
+
+static inline void DWCi_SendBackupToClients(void) {
+    DWCMatchControl* match = lbl_805A0FA8;
     int result;
     int i;
+    for (i = 1; i < match->unkE + 1; i++) {
+        result = DWCi_SendSBMsgCommand(0x52, match->unk38[i], match->unkB8[i], 0, 0);
+        if (lbl_805A0FA8->unk16 == 0) {
+            result = DWCi_HandleSBError(result);
+        } else {
+            result = fn_80349C88(result);
+        }
+        if (result != 0) {
+            return;
+        }
+    }
+    lbl_805A0FA8->unk1C1 = 0;
+    lbl_805A0FA8->unk210 = OSGetTime();
+}
+
+static inline void DWCi_ThinkQR2(void) {
+    qr2_t qr2 = lbl_805A0FA8->qr2Obj;
+    if (qr2 != 0) {
+        qr2_think(qr2);
+        if (qr2->userstatechangerequested == 0) {
+            switch (lbl_805A0FA8->unk15) {
+            case 0:
+            case 1:
+                switch (lbl_805A0FA8->unk1B4) {
+                case 1:
+                case 2:
+                case 3:
+                case 5:
+                case 0x10:
+                    qr2_send_statechanged(lbl_805A0FA8->qr2Obj);
+                    break;
+                }
+                break;
+            case 2:
+                if (lbl_805A0FA8->unk1B4 == 0x10) {
+                    qr2_send_statechanged(lbl_805A0FA8->qr2Obj);
+                }
+                break;
+            }
+        }
+    }
+}
+
+void DWCi_MatchProcess(BOOL fullSpec) {
+    DWCMatchControl* c;
+    int result;
     int isMe;
     u32 wait;
-    DWCMatchControl* control;
-    s64 elapsed;
     if (lbl_805A0FA8 == 0 || DWCi_IsError()) {
         return;
     }
@@ -1022,10 +1078,8 @@ void DWCi_MatchProcess(BOOL fullSpec) {
     switch (c->unk1B4) {
     case 3:
         if (c->unk1D8 != 0) {
-            elapsed = OSGetTime() - c->unk1E0;
-            control = lbl_805A0FA8;
-            if (elapsed / (s64)(*(u32*)0x800000F8 / 4 / 1000) > control->unk1D8) {
-                control->unk1D8 = 0;
+            if (DWCi_IsResvTimeout(lbl_805A0FA8, OSGetTime() - c->unk1E0)) {
+                lbl_805A0FA8->unk1D8 = 0;
                 if (lbl_805A0FA8->unk4A5 != 0) {
                     DWC_Printf(0x200040, "GroupID Timeout: wait server response %d/%d.\n", lbl_805A0FA8->unk1BE, 5);
                     lbl_805A0FA8->unk1BE++;
@@ -1103,7 +1157,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
                 }
             }
         } else if (c->unk3E8 == 6) {
-            if ((s64)(OSGetTime() - c->unk478) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 6000) {
+            if (DWCi_GetCommandMs(c) > 6000) {
                 DWC_Printf(4, "RTT Timeout with DWC_MATCH_STATE_CL_GT2.\n");
                 lbl_805A0FA8->unk3E9++;
                 if (lbl_805A0FA8->unk3E9 > 5) {
@@ -1130,9 +1184,9 @@ void DWCi_MatchProcess(BOOL fullSpec) {
     case 0x10:
         if (c->unk3E8 == 2) {
             if ((c->unk16 == 0 &&
-                 (s64)(OSGetTime() - c->unk478) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 6000) ||
-                ((match = lbl_805A0FA8)->unk16 != 0 &&
-                 (s64)(OSGetTime() - match->unk478) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 19000)) {
+                 DWCi_GetCommandMs(c) > 6000) ||
+                (lbl_805A0FA8->unk16 != 0 &&
+                 DWCi_GetCommandMs(lbl_805A0FA8) > 19000)) {
                 int level;
                 int pid;
                 DWC_Printf(0x40, "Reservation timeout. Cancel reservation.\n");
@@ -1151,7 +1205,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
         break;
     case 0x12:
         if (c->unk3E8 == 8 &&
-            (s64)(OSGetTime() - c->unk478) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 30000) {
+            DWCi_GetCommandMs(c) > 30000) {
             lbl_805A0FA8->unk3E9++;
             if (lbl_805A0FA8->unk3E9 != 0) {
                 lbl_805A0FA8->unk3E8 = 0xFF;
@@ -1190,8 +1244,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
         break;
     case 1:
         if (DWC_GetState() == 5) {
-            DWCMatchControl* control = lbl_805A0FA8;
-            if ((s64)(OSGetTime() - control->unk210) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 30000) {
+            if (DWCi_GetServerSilentMs(lbl_805A0FA8) > 30000) {
                 DWC_Printf(0x40, "No data from server %d/%d.\n", lbl_805A0FA8->unk1C1, 5);
                 if (lbl_805A0FA8->unk1C1 >= 5) {
                     DWC_Printf(0x40, "Timeout: Connection to server was shut down.\n");
@@ -1222,21 +1275,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
         isMe = (int)lbl_805A0FA8->unk218 == lbl_805A0FA8->profiles[0];
         if (isMe) {
             DWC_Printf(0x200001, "Reserve: I am Next Server!!\n");
-            match = lbl_805A0FA8;
-            for (i = 1; i < match->unkE + 1; i++) {
-                result = DWCi_SendSBMsgCommand(0x52, match->unk38[i], match->unkB8[i], 0, 0);
-                if (lbl_805A0FA8->unk16 == 0) {
-                    result = DWCi_HandleSBError(result);
-                } else {
-                    result = fn_80349C88(result);
-                }
-                if (result != 0) {
-                    goto queried;
-                }
-            }
-            lbl_805A0FA8->unk1C1 = 0;
-            lbl_805A0FA8->unk210 = OSGetTime();
-        queried:
+            DWCi_SendBackupToClients();
             lbl_805A0FA8->unk1B4 = 0xA;
             qr2_send_statechanged(lbl_805A0FA8->qr2Obj);
             lbl_805A0FA8->unk1C1 = 0;
@@ -1252,22 +1291,8 @@ void DWCi_MatchProcess(BOOL fullSpec) {
     case 0xA: {
         isMe = (int)c->unk218 == c->profiles[0];
         if (isMe) {
-            if ((s64)(OSGetTime() - c->unk210) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 5000) {
-                match = lbl_805A0FA8;
-                for (i = 1; i < match->unkE + 1; i++) {
-                    result = DWCi_SendSBMsgCommand(0x52, match->unk38[i], match->unkB8[i], 0, 0);
-                    if (lbl_805A0FA8->unk16 == 0) {
-                        result = DWCi_HandleSBError(result);
-                    } else {
-                        result = fn_80349C88(result);
-                    }
-                    if (result != 0) {
-                        goto requeried;
-                    }
-                }
-                lbl_805A0FA8->unk1C1 = 0;
-                lbl_805A0FA8->unk210 = OSGetTime();
-            requeried:
+            if (DWCi_GetServerSilentMs(c) > 5000) {
+                DWCi_SendBackupToClients();
                 if (++lbl_805A0FA8->unk4A6 > 5) {
                     DWC_Printf(0x200001, "[Error] Failed Setup Next Server.\n");
                     DWCi_StopMatching(6, -80430);
@@ -1277,7 +1302,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
             if (!(lbl_805A0FA8->unk498 ^ lbl_805A0FA8->unk49C)) {
                 lbl_805A0FA8->unk1B4 = 0xB;
             }
-        } else if ((s64)(OSGetTime() - c->unk210) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 60000) {
+        } else if (DWCi_GetServerSilentMs(c) > 60000) {
             DWC_Printf(0x200001, "Backup message timed out.\n");
             DWCi_StopMatching(6, -80430);
         }
@@ -1290,7 +1315,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
             DWCi_SetupGameServer_InterChange(0);
             DWC_Printf(0x200001, "I am New Server!!\n");
             qr2_send_statechanged(lbl_805A0FA8->qr2Obj);
-        } else if ((s64)(OSGetTime() - c->unk210) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 20000) {
+        } else if (DWCi_GetServerSilentMs(c) > 20000) {
             lbl_805A0FA8->unk1B4 = 1;
         }
         break;
@@ -1312,7 +1337,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
     case 0xE:
         if (c->unk30 != 0 && c->unk2E != 0) {
             DWCi_StartMatching();
-        } else if ((s64)(OSGetTime() - c->unk210) / (s64)(*(u32*)0x800000F8 / 4 / 1000) > 30000) {
+        } else if (DWCi_GetServerSilentMs(c) > 30000) {
             DWCi_StopMatching(6, -80010);
         }
         break;
@@ -1343,33 +1368,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
             }
         }
     }
-    {
-        qr2_t qr2 = lbl_805A0FA8->qr2Obj;
-        if (qr2 != 0) {
-            qr2_think(qr2);
-            if (qr2->userstatechangerequested == 0) {
-                switch (lbl_805A0FA8->unk15) {
-                case 0:
-                case 1:
-                    switch (lbl_805A0FA8->unk1B4) {
-                    case 1:
-                    case 2:
-                    case 3:
-                    case 5:
-                    case 0x10:
-                        qr2_send_statechanged(lbl_805A0FA8->qr2Obj);
-                        break;
-                    }
-                    break;
-                case 2:
-                    if (lbl_805A0FA8->unk1B4 == 0x10) {
-                        qr2_send_statechanged(lbl_805A0FA8->qr2Obj);
-                    }
-                    break;
-                }
-            }
-        }
-    }
+    DWCi_ThinkQR2();
     lbl_805A0FA4 = 0;
     lbl_805A0FA0 = 1;
     NNThink();

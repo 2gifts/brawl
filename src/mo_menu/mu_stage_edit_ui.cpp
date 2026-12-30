@@ -52,6 +52,11 @@ static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, re
 }
 static inline void muPartsDiv(Vec3f* v, const float c) { muPartsScale(v, v, 1 / c); }
 
+// The part at a place of a category, plain or mirrored.
+static inline muStageEditDataManager::Data* getCategoryPart(muStageEditDataManager* manager, int category, muStageEditUI::MirrorState mirror, u32 index) {
+    return &manager->m_data[manager->m_table[category][mirror][index]];
+}
+
 static inline u32 getPartCount(const muStageEditDataManager* manager, int category) {
     return manager->m_loaded ? manager->m_categoryNum[category] : 0;
 }
@@ -969,9 +974,9 @@ void muStageEditUI::initMdlData() {
         unk7DA98[i].unk10.m_y = (int)halfRows - unk110[i].unk14;
         unk7DA98[i].unk18.m_x = unk110[i].unk18;
         unk7DA98[i].unk18.m_y = unk110[i].unk1C;
-        u32 count = unkC4758->m_loaded ? unkC4758->m_categoryNum[3] : 0;
+        u32 count = getPartCount(unkC4758, 3);
         for (u32 j = 0; j < count; ++j) {
-            data = &unkC4758->m_data[unkC4758->m_table[3][unk7DA98[i].unk08][j]];
+            data = getCategoryPart(unkC4758, 3, (MirrorState)unk7DA98[i].unk08, j);
             if (data->m_id == unk7DA98[i].unk00) {
                 unk7DA98[i].unk0C = j;
                 break;
@@ -1083,11 +1088,6 @@ void muStageEditUI::setMdlData() {
 }
 
 // Puts the parts of a category into the palette, in centred lines, from the height top; returns the height of the end.
-// The part at a place of a category, plain or mirrored.
-static inline muStageEditDataManager::Data* getCategoryPart(muStageEditDataManager* manager, int category, muStageEditUI::MirrorState mirror, u32 index) {
-    return &manager->m_data[manager->m_table[category][mirror][index]];
-}
-
 float muStageEditUI::setPaletteData(int category, u32 first, float top) {
     Vec3f position;
     Vec3f next;
@@ -1249,6 +1249,33 @@ void muStageEditUI::setSaveProcess() {
 }
 
 // The cursor is on the palette: the pad moves it to the nearest part in that direction, or picks a part up.
+// HYPOTHESIS: shows the mark on every grid cell that holds a part; three functions share this loop.
+static inline void showGridParts(muStageEditUI* t) {
+    for (u32 row = 0; row < g_stageEditRows[t->m_stageSize]; ++row) {
+        for (u32 column = 0; column < g_stageEditColumns[t->m_stageSize]; ++column) {
+            if (t->unk7D6A8[row][column] != -1) t->unkC3FA8[row][column]->setFrameVisible(1.0f);
+            else t->unkC3FA8[row][column]->setFrameVisible(0.0f);
+        }
+    }
+}
+
+static inline int muIsPartFree(muStageEditUI* t) {
+    u32 halfRows = g_stageEditRows[t->m_stageSize] >> 1;
+    u32 halfColumns = g_stageEditColumns[t->m_stageSize] >> 1;
+    u32 left = (float)halfColumns + t->m_partCell.m_x - (float)(int)(t->m_partSize.m_x / 2.0f);
+    u32 top = (float)halfRows - (t->m_partCell.m_y + (float)(int)(t->m_partSize.m_y / 2.0f));
+    u32 column;
+    u32 row;
+    for (row = 0; row < t->m_partSize.m_y; ++row) {
+        for (column = 0; column < t->m_partSize.m_x; ++column) {
+            if (t->unk7D6A8[top + row][left + column] != -1) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 void muStageEditUI::calcPalette(int unused) {
     u32 nearest;
     int found = 0;
@@ -1502,26 +1529,7 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
                 unkBC2A8[m_settingDataNum]->setTrans(&place);
                 m_state = 3;
                 unk7D554[0]->changeAnimN(1, 0x11, true, false);
-                int isFree;
-                {
-                    u32 halfRows = g_stageEditRows[m_stageSize] >> 1;
-                    u32 halfColumns = g_stageEditColumns[m_stageSize] >> 1;
-                    u32 left = (float)halfColumns + m_partCell.m_x - (float)(int)(m_partSize.m_x / 2.0f);
-                    u32 top = (float)halfRows - (m_partCell.m_y + (float)(int)(m_partSize.m_y / 2.0f));
-                    u32 column;
-                    u32 row;
-                    for (row = 0; row < m_partSize.m_y; ++row) {
-                        for (column = 0; column < m_partSize.m_x; ++column) {
-                            if (unk7D6A8[top + row][left + column] != -1) {
-                                isFree = 0;
-                                goto checked1;
-                            }
-                        }
-                    }
-                    isFree = 1;
-                }
-checked1:
-                if (isFree && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
+                if (muIsPartFree(this) && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
                     if (unkBC298 != 1) {
                         m_gridPart->changeAnimN(1, 0x12, true, false);
                         unkBC298 = 1;
@@ -1533,14 +1541,7 @@ checked1:
                     unk7D554[1]->setFrameMatCol(1.0f);
                 }
                 unk7D554[1]->setFrameVisible(2.0f);
-                {
-                    for (u32 row = 0; row < g_stageEditRows[m_stageSize]; ++row) {
-                        for (u32 column = 0; column < g_stageEditColumns[m_stageSize]; ++column) {
-                            if (unk7D6A8[row][column] != -1) unkC3FA8[row][column]->setFrameVisible(1.0f);
-                            else unkC3FA8[row][column]->setFrameVisible(0.0f);
-                        }
-                    }
-                }
+                showGridParts(this);
             } else {
                 g_sndSystem->playSE((SndID)3, -1, 0, 0, -1);
             }
@@ -2104,26 +2105,7 @@ void muStageEditUI::calcGridFree() {
                 unkC4504[2].unk0C.unk18 = m_partSize;
                 setPartsModel(data, unkC44D4);
                 unk7D554[0]->changeAnimN(1, 0x11, true, false);
-                int isFree;
-                {
-                    u32 halfRows = g_stageEditRows[m_stageSize] >> 1;
-                    u32 halfColumns = g_stageEditColumns[m_stageSize] >> 1;
-                    u32 left = (float)halfColumns + m_partCell.m_x - (float)(int)(m_partSize.m_x / 2.0f);
-                    u32 top = (float)halfRows - (m_partCell.m_y + (float)(int)(m_partSize.m_y / 2.0f));
-                    u32 column;
-                    u32 row;
-                    for (row = 0; row < m_partSize.m_y; ++row) {
-                        for (column = 0; column < m_partSize.m_x; ++column) {
-                            if (unk7D6A8[top + row][left + column] != -1) {
-                                isFree = 0;
-                                goto checked2;
-                            }
-                        }
-                    }
-                    isFree = 1;
-                }
-checked2:
-                if (isFree && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
+                if (muIsPartFree(this) && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
                     if (unkBC298 != 1) {
                         m_gridPart->changeAnimN(1, 0x12, true, false);
                         unkBC298 = 1;
@@ -2136,14 +2118,7 @@ checked2:
                 }
                 setScaleGrid(1);
                 unk7D554[1]->setFrameVisible(3.0f);
-                {
-                    for (u32 row = 0; row < g_stageEditRows[m_stageSize]; ++row) {
-                        for (u32 column = 0; column < g_stageEditColumns[m_stageSize]; ++column) {
-                            if (unk7D6A8[row][column] != -1) unkC3FA8[row][column]->setFrameVisible(1.0f);
-                            else unkC3FA8[row][column]->setFrameVisible(0.0f);
-                        }
-                    }
-                }
+                showGridParts(this);
                 u16 cost = 0;
                 switch (unkC44D4) {
                 case 0: cost = data->m_cost[0]; break;
@@ -2165,6 +2140,8 @@ checked2:
             if (unk7D6A8[halfRows - y][x + halfColumns] != -1) {
                 g_sndSystem->playSE((SndID)0x1DA0, -1, 0, 0, -1);
                 unkF4 = true;
+                int i;
+                Unk7DA98* part;
                 int index = unk7D6A8[halfRows - y][x + halfColumns];
                 MuObject* model = unkBC2A8[index];
                 unkC4504[0].unk00 = model->m_trans;
@@ -2173,7 +2150,7 @@ checked2:
                 unkBC2A8[index] = NULL;
                 m_gridGroup->Remove(m_gridPart->m_scnMdl);
                 unk7D554[1]->setFrameVisible(0.0f);
-                Unk7DA98* part = &unk7DA98[index];
+                part = &unk7DA98[index];
                 muStageEditDataManager::Data* data = unkC4758->getDataId(part->unk00);
 
                 u16 cost = 0;
@@ -2194,7 +2171,7 @@ checked2:
                     unkC4588 = Action_None;
                 }
                 if (unkC4758->getDataId(part->unk00)->unk42 <= 1) unk100--;
-                for (int i = index; i < m_settingDataNum; ++i) {
+                for (i = index; i < m_settingDataNum; ++i) {
                     unkBC2A8[i] = unkBC2A8[i + 1];
                     memcpy(&unk7DA98[i], &unk7DA98[i + 1], sizeof(Unk7DA98));
                 }
@@ -2440,23 +2417,6 @@ void muStageEditUI::calcButton() {
         }
         unk7D554[models[m_hoverButton]]->changeAnimN(anim, 0x11, true, false);
     }
-}
-
-static inline int muIsPartFree(muStageEditUI* t) {
-    u32 halfRows = g_stageEditRows[t->m_stageSize] >> 1;
-    u32 halfColumns = g_stageEditColumns[t->m_stageSize] >> 1;
-    u32 left = (float)halfColumns + t->m_partCell.m_x - (float)(int)(t->m_partSize.m_x / 2.0f);
-    u32 top = (float)halfRows - (t->m_partCell.m_y + (float)(int)(t->m_partSize.m_y / 2.0f));
-    u32 column;
-    u32 row;
-    for (row = 0; row < t->m_partSize.m_y; ++row) {
-        for (column = 0; column < t->m_partSize.m_x; ++column) {
-            if (t->unk7D6A8[top + row][left + column] != -1) {
-                return 0;
-            }
-        }
-    }
-    return 1;
 }
 
 // The row of buttons while a part is held: zoom, direction and size.
@@ -3375,6 +3335,15 @@ void muStageEditUI::setPartsModel(muStageEditDataManager::Data* data, int size) 
 }
 
 // A part is held: it moves over the grid, gets another size, is put down, copied, thrown away or put back.
+// HYPOTHESIS: hides the marks of all grid cells.
+static inline void hideGridParts(muStageEditUI* t) {
+    for (u32 row = 0; row < g_stageEditRows[t->m_stageSize]; ++row) {
+        for (u32 column = 0; column < g_stageEditColumns[t->m_stageSize]; ++column) {
+            t->unkC3FA8[row][column]->setFrameVisible(0.0f);
+        }
+    }
+}
+
 void muStageEditUI::calcPutSel() {
     int halfRows = g_stageEditRows[m_stageSize] >> 1;
     int halfColumns = g_stageEditColumns[m_stageSize] >> 1;
@@ -3478,20 +3447,7 @@ void muStageEditUI::calcPutSel() {
                 leave = 1;
                 start = unkC44D8;
                 if (unkC44F8 != unkBC2A0) {
-                    Vec3f position;
-                    Vec3f scale;
-                    position = unkBC2A8[m_settingDataNum]->m_trans;
-                    scale = unkBC2A8[m_settingDataNum]->getObjScale();
-                    m_gridGroup->Remove(unkBC2A8[m_settingDataNum]->m_scnMdl);
-                    delete unkBC2A8[m_settingDataNum];
-                    unkBC2A8[m_settingDataNum] = NULL;
-                    unkBC29C = unkC4758->getDataId(unkBC29C)->unk30;
-                    unkBC2A0 = !unkBC2A0;
-                    unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unkBC2A0][unkBC2A4], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
-                    Unk508 names = lbl_5_data_508;
-                    m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names.unk0[m_stageSize]);
-                    unkBC2A8[m_settingDataNum]->setTrans(&position);
-                    unkBC2A8[m_settingDataNum]->setObjScale(&scale);
+                    replaceParts(this);
                 }
                 while (unkC44F4 != unkC44D4) changeSizeSelParts(unkBC29C, 1);
                 m_partCell = unkC44D8;
@@ -3566,26 +3522,7 @@ void muStageEditUI::calcPutSel() {
                 const char* names[3] = { "syou", "chu", "dai" };
                 m_gridGroup->PushBack(unkBC2A8[m_settingDataNum]->m_scnMdl, names[m_stageSize]);
                 setPartsModel(data, unkC44D4);
-                int isFree;
-                {
-                    u32 halfRows = g_stageEditRows[m_stageSize] >> 1;
-                    u32 halfColumns = g_stageEditColumns[m_stageSize] >> 1;
-                    u32 left = (float)halfColumns + m_partCell.m_x - (float)(int)(m_partSize.m_x / 2.0f);
-                    u32 top = (float)halfRows - (m_partCell.m_y + (float)(int)(m_partSize.m_y / 2.0f));
-                    u32 column;
-                    u32 row;
-                    for (row = 0; row < m_partSize.m_y; ++row) {
-                        for (column = 0; column < m_partSize.m_x; ++column) {
-                            if (unk7D6A8[top + row][left + column] != -1) {
-                                isFree = 0;
-                                goto checked4;
-                            }
-                        }
-                    }
-                    isFree = 1;
-                }
-checked4:
-                if (isFree && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
+                if (muIsPartFree(this) && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
                     if (unkBC298 != 1) {
                         m_gridPart->changeAnimN(1, 0x12, true, false);
                         unkBC298 = 1;
@@ -3597,14 +3534,7 @@ checked4:
                     unk7D554[1]->setFrameMatCol(1.0f);
                 }
                 setScaleGrid(1);
-                {
-                    for (u32 row = 0; row < g_stageEditRows[m_stageSize]; ++row) {
-                        for (u32 column = 0; column < g_stageEditColumns[m_stageSize]; ++column) {
-                            if (unk7D6A8[row][column] != -1) unkC3FA8[row][column]->setFrameVisible(1.0f);
-                            else unkC3FA8[row][column]->setFrameVisible(0.0f);
-                        }
-                    }
-                }
+                showGridParts(this);
             } else if (m_state == 6) {
                 g_sndSystem->playSE((SndID)3, -1, 0, 0, -1);
             }
@@ -3663,26 +3593,7 @@ checked4:
             unkBC2A8[m_settingDataNum]->setTrans(&position);
         }
         setScaleGrid(1);
-        int isFree;
-        {
-            u32 halfRows = g_stageEditRows[m_stageSize] >> 1;
-            u32 halfColumns = g_stageEditColumns[m_stageSize] >> 1;
-            u32 left = (float)halfColumns + m_partCell.m_x - (float)(int)(m_partSize.m_x / 2.0f);
-            u32 top = (float)halfRows - (m_partCell.m_y + (float)(int)(m_partSize.m_y / 2.0f));
-            u32 column;
-            u32 row;
-            for (row = 0; row < m_partSize.m_y; ++row) {
-                for (column = 0; column < m_partSize.m_x; ++column) {
-                    if (unk7D6A8[top + row][left + column] != -1) {
-                        isFree = 0;
-                        goto checked5;
-                    }
-                }
-            }
-            isFree = 1;
-        }
-checked5:
-        if (isFree && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
+        if (muIsPartFree(this) && unk7D554[18]->m_modelAnim->m_anmObjVisRes->GetFrame() != 1.0f) {
             if (unkBC298 != 1) {
                 m_gridPart->changeAnimN(1, 0x12, true, false);
                 unkBC298 = 1;
@@ -3697,13 +3608,7 @@ checked5:
     if (leave) {
         unk7D554[0]->changeAnimN(2, 0x11, true, false);
         calcMoveGrid(0);
-        {
-            for (u32 row = 0; row < g_stageEditRows[m_stageSize]; ++row) {
-                for (u32 column = 0; column < g_stageEditColumns[m_stageSize]; ++column) {
-                    unkC3FA8[row][column]->setFrameVisible(0.0f);
-                }
-            }
-        }
+        hideGridParts(this);
         if (m_state == 6) {
             m_state = 1;
             m_paletteGroup->PushBack(m_paletteCursor->m_scnMdl, "pos00");

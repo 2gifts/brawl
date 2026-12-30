@@ -698,6 +698,16 @@ void muAdvSaveLoadTask::loadResource() {
 }
 
 
+static inline void* getFileBuffer(const utility::AutoFile& file) {
+    return file.m_handle.getBuffer();
+}
+// HYPOTHESIS: the name; the original expands the creation of the recorder in place.
+static inline muRecorder* createRecorder(muAdvSaveLoadTask* task) {
+    return new (task->unk1AC) muRecorder(1, task->unk1448, task->unk147C, getFileBuffer(task->unk1548),
+                                         task->unk1560.get(), 0x20, task->unk1AC, task->unk1B0, 0,
+                                         fn_800BA3D8(&task->m_controller), "muRecorder");
+}
+
 void muAdvSaveLoadTask::createModel() {
     muVCTrialName<33> pos("pos0");
     unk143C = 0x10;
@@ -792,9 +802,7 @@ void muAdvSaveLoadTask::createModel() {
     unk1880 = resMdl.GetResNode("upN");
     unk1884 = resMdl.GetResNode("downN");
 
-    // MATCH-ONLY: the comma expression sets the register of the message data.
-    unk1B4.reset(new (unk1AC) muRecorder(1, unk1448, unk147C, (0, unk1548.m_handle.getBuffer()), unk1560.get(), 0x20,
-                                         unk1AC, unk1B0, 0, fn_800BA3D8(&m_controller), "muRecorder"));
+    unk1B4.reset(createRecorder(this));
     initMsg();
     updatePanel();
 }

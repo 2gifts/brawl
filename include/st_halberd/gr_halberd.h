@@ -35,20 +35,20 @@ extern "C" void fn_8003EA9C(Matrix* mtx, float angle);               // HYPOTHES
 extern "C" void fn_8003EBF4(Matrix* mtx, float angle);               // HYPOTHESIS: rotation around Z (radians)
 
 // The length of a vector, written out like the original does (the operands are given in the order of the sum).
-static inline float grHalberdLength(float a, float b, float c) {
-    float lengthSq = a * a + b * b + c * c;
-    if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
-        return 0.0f;
-    }
-    return lengthSq * rsqrtf(lengthSq);
-}
-
 static inline double grHalberdFabsDouble(double x) {
     return __fabs(x);
 }
 static inline float grHalberdFabs(float x) {
     return grHalberdFabsDouble(x);
 }
+static inline float grHalberdLength(float a, float b, float c) {
+    float lengthSq = a * a + b * b + c * c;
+    if (grHalberdFabs(lengthSq) <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSq * rsqrtf(lengthSq);
+}
+
 static inline bool grHalberdIsZero(float x) {
     bool zero = false;
     if (grHalberdFabs(x) < 1e-5f) {
