@@ -45016,7 +45016,7 @@ CC008000:WGPIPE
 40,1,77DC:getBgmPlayOffsetFrame__12stAdventure2Fv
 40,1,783C:isNextStepBgmEqualNowStepBgmFromFlag__12stAdventure2Fv
 40,1,7848:getDestroyBossParamCommon__12stAdventure2FUl
-40,1,7960:getVersusDropItemParamCommon__12stAdventure2Fv
+40,1,7960:getVersusDropItemParamCommon__12stAdventure2CFv
 40,1,7A94:notifyTimmingGameStart__12stAdventure2Fv
 40,1,7BB0:stAdventureEventGetItem__12stAdventure2Fi6itKindiii
 40,1,7CA4:adventureEventGetItem__6GroundFiP13stTriggerData

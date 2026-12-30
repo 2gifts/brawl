@@ -3549,7 +3549,7 @@ static inline u8 dropItemGroupAt(stVersusDropItemParamCommon** const& items, u32
     return items[i]->unk0;
 }
 
-stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
+stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() const {
     stVersusDropItemParamCommon defaultParam;
     if (m_versusDropItems == NULL) {
         return defaultParam;

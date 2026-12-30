@@ -246,7 +246,7 @@ public:
     virtual bool helperStarWarp(bool force = false);
     virtual bool initializeFighterAttackRatio(int playerNo, float ratio);
     virtual void startFighterEvent();
-    virtual stVersusDropItemParamCommon getVersusDropItemParamCommon();
+    virtual stVersusDropItemParamCommon getVersusDropItemParamCommon() const;
 
     void changeStep();
     void initAdventureStageParam(gfArchive* archive);
