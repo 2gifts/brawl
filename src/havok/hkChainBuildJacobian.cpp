@@ -89,7 +89,6 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
     prevScaled.setZero();
 
     for (int i = 0; i < numConstraints; i++) {
-        hkVector4* diagCol = &diagonal.m_col0;
         for (int a = 0; a < 3; a++) {
             const hkChainJacobianRow& ra = rows[i * 3 + a];
             for (int b = a; b < 3; b++) {
@@ -109,10 +108,10 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
                 angA.add4(angB);
                 angA.add4(linA);
                 hkReal v = hkChain_horizontalAdd3(angA);
-                ((hkReal*)&diagCol[b])[a] = v;
-                ((hkReal*)&diagCol[a])[b] = v;
+                diagonal(a, b) = v;
+                diagonal(b, a) = v;
             }
-            ((hkReal*)&diagCol[a])[a] += cfm;
+            diagonal(a, a) += cfm;
         }
 
         if (i < numConstraints - 1) {
@@ -143,13 +142,12 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
             // The transpose of the previous link's coupling block (fourth lanes cleared).
             hkReal* d = &m.m_offDiagonalT.m_col0.x;
             const hkReal* s = &prevOffDiagonal.m_col0.x;
-            hkReal zero = 0.0f;
             d[0] = s[0];
             d[5] = s[5];
             d[10] = s[10];
-            d[3] = zero;
-            d[7] = zero;
-            d[11] = zero;
+            d[3] = 0.0f;
+            d[7] = 0.0f;
+            d[11] = 0.0f;
             d[1] = s[4];
             d[4] = s[1];
             d[2] = s[8];

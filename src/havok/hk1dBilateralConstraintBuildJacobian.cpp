@@ -165,7 +165,9 @@ static inline void hk1dLinearFrictionImpl(const hk1dLinearFrictionInfo& info, co
     hkReal tau = in.m_tau;
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivot, info.m_pivot, info.m_constrainedDofW, bodyA, bodyB, setCross);
     hk1dLinearFrictionSchemaData* schema = (hk1dLinearFrictionSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+    hkSimdReal angular = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
+    hkSimdReal massInv = bodyA->unk30.w + bodyB->unk30.w;
+    hkSimdReal diag = angular + (1.1920929e-07f + massInv);
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = tau / diag;
     schema->m_tag = 0x0709000C;
@@ -208,10 +210,12 @@ static inline void hk1dLinearBilateralUserTauImpl(const hk1dLinearBilateralUserT
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB, setCross);
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+    hkSimdReal angular = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
+    hkSimdReal diag = angular + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
     hkVector4 sep;
     jac->m_angular[1].w = diag;
-    jac->m_angular[0].w = in.m_tau / diag;
+    // The original divides the constant 1.0f here; it does not load m_tau.
+    jac->m_angular[0].w = 1.0f / diag;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
     jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(info.m_constrainedDofW);
     schema->m_tag = 0x0F09000C;
@@ -258,12 +262,12 @@ static inline void hk1dLinearLimitImpl(const hk1dLinearLimitInfo& info, const hk
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = in.m_tau / diag;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
-    hkReal factor = in.m_contactRhsScale;
-    jac->m_linear0.w = factor * sep.dot3(info.m_constrainedDofW);
+    jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(info.m_constrainedDofW);
     hk1dLinearLimitSchemaData* schema = (hk1dLinearLimitSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkReal factor = -in.m_contactRhsScale;
     schema->m_tag = 0x0C09000C;
-    schema->m_min = info.m_min * -factor;
-    schema->m_max = info.m_max * -factor;
+    schema->m_min = info.m_min * factor;
+    schema->m_max = info.m_max * factor;
     out.m_jacobians = (hkJacobianElement*)(jac + 1);
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
 }
@@ -312,7 +316,9 @@ extern "C" void fn_8028F1A8(const hkVector4& pivotA, const hkVector4& pivotB, co
         const hkVector4* axis = &lbl_804864F0.m_col0;
         for (int i = 0; i < 3; i++) {
             hk1Lin2AngSetJacobian(jac, newPivotA, newPivotB, *axis, bodyA, bodyB);
-            hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+            hkSimdReal angular = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
+            hkSimdReal eps = 1.1920929e-07f;
+            hkSimdReal diag = angular + (eps + (bodyA->unk30.w + bodyB->unk30.w));
             jac->m_angular[1].w = diag;
             jac->m_angular[0].w = in.m_tau / diag;
             jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
