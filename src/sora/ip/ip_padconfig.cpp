@@ -519,11 +519,7 @@ void ipPadConfig::setupPadStatusWiiCore(ipPadStatus* out, const gfPadStatus* in,
     }
 }
 
-// MATCH-ONLY: preserve the original scalar profile-copy schedule.
-#pragma push
-#pragma scheduling off
-#pragma schedule once
-void ipPadConfig::setButtonConfig(int player, u32 pad, const ipButtonConfig* config) {
+void ipPadConfig::setButtonConfig(int player, u32 pad, ipButtonConfig* config) {
     m_playerPads[player] = pad;
     if (pad < 4) copyConfig(m_gc[pad], config->gc);
     else if (pad < 8) {
@@ -531,9 +527,6 @@ void ipPadConfig::setButtonConfig(int player, u32 pad, const ipButtonConfig* con
         copyConfig(m_wii[pad], config->wii);
     }
 }
-
-#pragma scheduling reset
-#pragma pop
 
 void ipPadConfig::getPadInput(int player, const gfPadStatus* in, ipPadStatus* out) {
     u32 pad = m_playerPads[player];

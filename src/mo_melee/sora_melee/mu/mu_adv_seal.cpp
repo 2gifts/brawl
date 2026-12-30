@@ -2956,7 +2956,7 @@ static inline void sealGetStandPos(Vec3f& base) {
 }
 
 // HYPOTHESIS: the name and the helper itself; its own counter and vectors give the original registers and stack order.
-static inline void setOutlineTrans(Vec3f& center) {
+static inline void setOutlineTrans(const Vec3f& center) {
     __typeof__(s_outline) offsets = s_outline;
     Vec3f trans;
     Vec3f offset;
@@ -3761,6 +3761,19 @@ static inline void sealDrop(muSealFigureWork* figure, int slot) {
     figure->calcEff();
 }
 
+// HYPOTHESIS: the size of a stick value.
+static inline s8 getAbs(s8 value) {
+    return value < 0 ? -value : value;
+}
+
+// HYPOTHESIS: the squared distance between two seals.
+static inline float getDistanceSq(const Vec2f& a, const Vec2f& b) {
+    Vec2f diff;
+    diff.m_x = a.m_x - b.m_x;
+    diff.m_y = a.m_y - b.m_y;
+    return diff.m_x * diff.m_x + diff.m_y * diff.m_y;
+}
+
 void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, int isActive, u32* isLeave) {
     muAdvSealTask* task = s_sealTask;
     ecMgr* ec = g_ecMgr;
@@ -3796,24 +3809,22 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                                 move.m_y += 0.5f;
                             }
                             {
-                                s8 stick = pad->m_stickX;
-                                s8 length = stick >= 0 ? stick : -stick;
+                                s8 length = getAbs(pad->m_stickX);
                                 if (length > 0x20) {
-                                    if (static_cast<float>(stick) > 0.0f) {
-                                        move.m_x += (1.0f / 48.0f) * (stick - 0x20);
+                                    if (static_cast<float>(pad->m_stickX) > 0.0f) {
+                                        move.m_x += (1.0f / 48.0f) * (pad->m_stickX - 0x20);
                                     } else {
-                                        move.m_x += (1.0f / 48.0f) * (stick + 0x20);
+                                        move.m_x += (1.0f / 48.0f) * (pad->m_stickX + 0x20);
                                     }
                                 }
                             }
                             {
-                                s8 stick = pad->m_stickY;
-                                s8 length = stick >= 0 ? stick : -stick;
+                                s8 length = getAbs(pad->m_stickY);
                                 if (length > 0x20) {
-                                    if (static_cast<float>(stick) > 0.0f) {
-                                        move.m_y += (1.0f / 48.0f) * (stick - 0x20);
+                                    if (static_cast<float>(pad->m_stickY) > 0.0f) {
+                                        move.m_y += (1.0f / 48.0f) * (pad->m_stickY - 0x20);
                                     } else {
-                                        move.m_y += (1.0f / 48.0f) * (stick + 0x20);
+                                        move.m_y += (1.0f / 48.0f) * (pad->m_stickY + 0x20);
                                     }
                                 }
                             }
@@ -3833,15 +3844,11 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                             do {
                                 const Vec2f* points = rec->m_points;
                                 for (i = 0; i < rec->m_numPoints; i++, points++) {
-                                    Vec2f point;
-                                    point = *points;
-                                    Vec2f pos = point + entry->m_pos;
+                                    Vec2f pos = Vec2f(points->m_x, points->m_y) + entry->m_pos;
                                     if (pos.m_x * pos.m_x + pos.m_y * pos.m_y > 16.2f * 16.2f) {
                                         pos.normalize();
                                         pos *= 16.075f;
-                                        Vec2f diff;
-                                        diff = *points;
-                                        entry->m_pos = pos - diff;
+                                        entry->m_pos = pos - Vec2f(points->m_x, points->m_y);
                                         break;
                                     }
                                 }
@@ -3886,8 +3893,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                                     if (otherSlot != slot) {
                                         muSealFigureStatus::Entry* other = otherSlot < 0 ? NULL : &figure->m_entries[otherSlot];
                                         const muAdvSealRecord* otherRec = other->m_seal;
-                                        Vec2f diff(entry->m_pos.m_x - other->m_pos.m_x, entry->m_pos.m_y - other->m_pos.m_y);
-                                        if (diff.m_x * diff.m_x + diff.m_y * diff.m_y <= 0.1f) {
+                                        if (getDistanceSq(entry->m_pos, other->m_pos) <= 0.1f) {
                                             isHit[i] = true;
                                         } else if (!(range[0] < other->m_pos.m_x - otherRec->m_centerX / 10.0f)
                                             && !(range[2] > other->m_pos.m_x + (otherRec->m_width - otherRec->m_centerX) / 10.0f)
@@ -3968,7 +3974,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                             result = 3;
                             {
                                 muSealFigureWork* figure = &m_figures[m_curFigure];
-                                s8 slot = figure->m_orderY[m_curIdx - 2];
+                                int slot = figure->m_orderY[m_curIdx - 2];
                                 figure->m_slotFlags[slot] &= 0x7F;
                                 figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
                                 figure->calcEff();
@@ -3982,7 +3988,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                                     result = 1;
                                     {
                                         muSealFigureWork* figure = &m_figures[m_curFigure];
-                                        s8 slot = figure->m_orderY[m_curIdx - 2];
+                                        int slot = figure->m_orderY[m_curIdx - 2];
                                         sealDrop(figure, slot);
                                     }
                                     {
@@ -3995,7 +4001,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                                 result = 2;
                                 {
                                     muSealFigureWork* figure = &m_figures[m_curFigure];
-                                    s8 slot = figure->m_orderY[m_curIdx - 2];
+                                    int slot = figure->m_orderY[m_curIdx - 2];
                                     figure->m_slotFlags[slot] &= 0x7F;
                                     figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
                                     figure->calcEff();
@@ -4025,14 +4031,14 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                         result = 1;
                         {
                             muSealFigureWork* figure = &m_figures[m_curFigure];
-                            s8 slot = figure->m_orderY[m_curIdx - 2];
+                            int slot = figure->m_orderY[m_curIdx - 2];
                             sealDrop(figure, slot);
                         }
                     } else if (unk16784 == 1) {
                         result = 2;
                         {
                             muSealFigureWork* figure = &m_figures[m_curFigure];
-                            s8 slot = figure->m_orderY[m_curIdx - 2];
+                            int slot = figure->m_orderY[m_curIdx - 2];
                             figure->m_slotFlags[slot] &= 0x7F;
                             figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
                             figure->calcEff();
@@ -4041,19 +4047,15 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                         unk16784--;
                     }
                     {
-                        Vec3f pos(entry->m_pos.m_x, entry->m_pos.m_y, 4.0f);
-                        ec->setPos(m_sealEffect[slot], &pos);
+                        ec->setPos(m_sealEffect[slot], &Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 4.0f));
                     }
                     {
                         Vec3f base;
                         sealGetStandPos(base);
                         base.m_z += 4.0f;
-                        Vec3f center = Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f) + base;
-                        __typeof__(s_outline) offsets = s_outline;
-                        for (int i = 0; i < 8; i++) {
-                            Vec3f pos = Vec3f(offsets.m_pos[i][0], offsets.m_pos[i][1], 0.0f) + center;
-                            s_sealTask->m_modelPtr0[i]->setTrans(&pos);
-                        }
+                        Vec3f center;
+                        Vec3fAdd(&center, &Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f), &base);
+                        setOutlineTrans(center);
                     }
                     sealShowCorners(this);
                     if (result > 0) {
@@ -4239,18 +4241,15 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                 unk167A8--;
             } else {
                 muSealFigureWork* figure = &m_figures[m_curFigure];
-                s8 slot = figure->m_orderY[m_curIdx - 2];
+                int slot = figure->m_orderY[m_curIdx - 2];
                 muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
                 {
                     Vec3f base;
                     sealGetStandPos(base);
                     base.m_z += 4.0f;
-                    Vec3f center = Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f) + base;
-                    __typeof__(s_outline) offsets = s_outline;
-                    for (int i = 0; i < 8; i++) {
-                        Vec3f pos = Vec3f(offsets.m_pos[i][0], offsets.m_pos[i][1], 0.0f) + center;
-                        s_sealTask->m_modelPtr0[i]->setTrans(&pos);
-                    }
+                    Vec3f center;
+                    Vec3fAdd(&center, &Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f), &base);
+                    setOutlineTrans(center);
                 }
                 for (int i = 0; i < 8; i++) {
                     setMuObjHidden(task->m_modelPtr0[i], 0);
@@ -4305,8 +4304,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
             } else if (size > 1.0f) {
                 size = 1.0f;
             }
-            Vec3f scale(size, size, size);
-            task->m_modelPtr1[0]->setObjScale(&scale);
+            task->m_modelPtr1[0]->setObjScale(&Vec3f(size, size, size));
         }
         if (unk16788 == 2 || unk16788 == 3) {
             Vec2f diff = unk16798 - unk16790;
@@ -4346,8 +4344,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
         Vec3f base;
         sealGetStandPos(base);
         base.m_z += 4.0f;
-        Vec3f pos = Vec3f(unk16790.m_x, unk16790.m_y, 0.0f) + base;
-        task->m_modelPtr1[0]->setTrans(&pos);
+        task->m_modelPtr1[0]->setTrans(&(Vec3f(unk16790.m_x, unk16790.m_y, 0.0f) + base));
     }
     for (u32 i = 0; i < 65; i++) {
         if (m_texState[i] != 0) {

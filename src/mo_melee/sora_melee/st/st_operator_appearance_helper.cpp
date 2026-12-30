@@ -86,7 +86,7 @@ void stOperatorAppearanceHelper::processBegin() {
                 u8 nameIndex = g_GameGlobal->m_advData->unk601;
                 ipButtonConfig defaultConfig;
                 buttonConfigInit(&defaultConfig);
-                const ipButtonConfig* config;
+                ipButtonConfig* config;
                 bool isRumble;
                 if (nameIndex != 0x78) {
                     config = g_GameGlobal->getButtonConfig(nameIndex);

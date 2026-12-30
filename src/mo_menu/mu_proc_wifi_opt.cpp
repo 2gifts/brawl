@@ -19,7 +19,6 @@ static MuAnimIdxData sOptWifiAnims[2] = {
     { 10.0f, 19.0f, 0, 0, 1 },
 };
 
-enum OptMsg { OptMsg_Title0, OptMsg_Title1, OptMsg_WatchOn, OptMsg_WatchOff, OptMsg_ServiceOn, OptMsg_ServiceOff };
 muProcOptWifi::muProcOptWifi(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* msgData, void* errorMsgData,
                              nw4r::g3d::ResFile* resFile) : muProcMenu(objs, mdls) {
     m_resFile = resFile;

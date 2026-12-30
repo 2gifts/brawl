@@ -19,6 +19,9 @@
 // opens a list of the choices (up and down, A to take, B to leave it). Changing the service registers or deletes the
 // download task of WiiConnect24 through an nteExchange while a notice window waits; the errors of WiiConnect24 come
 // back through notify_Error and are shown in a notice window.
+// The first messages of m_msg.
+enum OptMsg { OptMsg_Title0, OptMsg_Title1, OptMsg_WatchOn, OptMsg_WatchOff, OptMsg_ServiceOn, OptMsg_ServiceOff };
+
 // HYPOTHESIS: the names of the fields, of the steps and of the tables follow what the functions do.
 class muProcOptWifi : public muProcMenu, public IWiiConnect24_Error {
 public:
@@ -98,18 +101,11 @@ public:
                                                                            : m_permit[Entry_Service] == false),
                         1, 0);
     }
-    static void printChoice(MuMsg* msg, int line, bool on, u32 onMsg, u32 off) {
-        u32 msgNo = off;
-        if (on == true) {
-            msgNo = onMsg;
-        }
-        msg->printIndex(line, msgNo, NULL);
-    }
     void dispPermit() {
         m_objs[Obj_Entry0 + Entry_Watching]->setFrameMatCol(m_permit[Entry_Watching]);
-        printChoice(m_msg, 2, m_permit[Entry_Watching], 2, 3);
+        m_msg->printIndex(2, m_permit[Entry_Watching] == true ? OptMsg_WatchOn : OptMsg_WatchOff, NULL);
         m_objs[Obj_Entry0 + Entry_Service]->setFrameMatCol(m_permit[Entry_Service]);
-        printChoice(m_msg, 3, m_permit[Entry_Service], 4, 5);
+        m_msg->printIndex(3, m_permit[Entry_Service] == true ? OptMsg_ServiceOn : OptMsg_ServiceOff, NULL);
         setHelpMsg();
     }
     // The permissions are taken (they become the ones to come back to).

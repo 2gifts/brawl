@@ -152,30 +152,26 @@ void muEventTask::initProc(nw4r::g3d::ScnGroup* group, const muEventSetting* set
 // Copies what the player did in each event from the data of the game: the high bits of the word say how far the player got, the
 // rest is the score. The level is cleared when the player got further than the level.
 void muEventTask::setEventRecord() {
-    muEventRecord* records;
+    typedef u32 EventData[3][0x33]; // the words of the 0x33 events for each level
+    int set;
     int i;
     u32 level;
-    u32* levelData;
-    int set;
-    muEventLevel* record;
-    muEventEntry* entries;
     int eventNo;
-    u32* data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
-    for (set = 0; set < 2; set++, data += 0x99) {
-        records = m_records[set];
-        entries = m_lists[set].m_entries;
-        for (i = 0; i < m_lists[set].m_count; i++) {
-            levelData = data;
+    muEventRecord* record;
+    muEventRecord* records = m_records[0];
+    EventData* data = reinterpret_cast<EventData*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
+    for (set = 0; set < 2; set++, records += 0x40) {
+        record = records;
+        muEventEntry* entries = m_lists[set].m_entries;
+        for (i = 0; i < m_lists[set].m_count; i++, record++) {
             for (level = 0; level < 3; level++) {
                 eventNo = entries[i].m_eventNo;
-                record = &records[i].m_levels[level];
-                if ((levelData[eventNo] >> 30) > level) {
-                    record->m_cleared = 1;
+                if ((data[set][level][eventNo] >> 30) > level) {
+                    record->m_levels[level].m_cleared = 1;
                 } else {
-                    record->m_cleared = 0;
+                    record->m_levels[level].m_cleared = 0;
                 }
-                record->m_score = levelData[eventNo] & 0x3FFFFFFF;
-                levelData += 0x33;
+                record->m_levels[level].m_score = data[set][level][eventNo] & 0x3FFFFFFF;
             }
         }
     }
