@@ -355,12 +355,12 @@ void muReplayTask::dispPreviewCore(void* infoPtr) {
     int kind;
     MuObject* object;
     int offset;
-    u32 i;
-    const muReplayInfo* info;
+    muReplayInfo* info;
     int count;
+    u32 i;
     int slot;
     info = static_cast<muReplayInfo*>(infoPtr);
-    dispPreviewStage(static_cast<muReplayInfo*>(infoPtr));
+    dispPreviewStage(info);
     count = 0;
     offset = 0;
     for (i = 0; i < 4; i++) {
