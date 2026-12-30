@@ -1083,6 +1083,11 @@ void muStageEditUI::setMdlData() {
 }
 
 // Puts the parts of a category into the palette, in centred lines, from the height top; returns the height of the end.
+// The part at a place of a category, plain or mirrored.
+static inline muStageEditDataManager::Data* getCategoryPart(muStageEditDataManager* manager, int category, muStageEditUI::MirrorState mirror, u32 index) {
+    return &manager->m_data[manager->m_table[category][mirror][index]];
+}
+
 float muStageEditUI::setPaletteData(int category, u32 first, float top) {
     Vec3f position;
     Vec3f next;
@@ -1090,19 +1095,18 @@ float muStageEditUI::setPaletteData(int category, u32 first, float top) {
     float x = 0.0f;
     float bottom = x;
     float y = x;
-    u32 end;
     u32 i;
     u32 line;
-    end = first + (unkC4758->m_loaded ? unkC4758->m_categoryNum[category] : 0);
+    u32 num = (unkC4758->m_loaded ? unkC4758->m_categoryNum[category] : 0);
     line = first;
-    for (i = first; i < end; ++i) {
+    for (i = first; i < first + num; ++i) {
         m_paletteEnabled[i] = false;
         bool available;
         if (i - first >= unkC4758->m_categoryNum[category]) available = false;
         else available = ((unkC4758->unk5D8[category] >> (i - first)) & 1) != 0;
         if (available) {
             muStageEditDataManager* manager = unkC4758;
-            muStageEditDataManager::Data* data = &manager->m_data[manager->m_table[category][unk7D168][i - first]];
+            muStageEditDataManager::Data* data = getCategoryPart(manager, category, unk7D168, i - first);
             if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38)) {
                 char name[0x20];
                 sprintf(name, "%s%s", data->m_name, sizes[unk7D16C]);
@@ -1154,11 +1158,11 @@ float muStageEditUI::setPaletteData(int category, u32 first, float top) {
             if (m_paletteEnabled[line]) m_palettePositions[line].m_x += half;
         }
     }
-    for (; first < end; ++first) {
-        if (m_paletteEnabled[first]) {
-            m_palettePositions[first].m_x += m_paletteSizes[first].m_x / 2.0f;
-            m_palettePositions[first].m_y -= m_paletteSizes[first].m_y / 2.0f - top;
-            unk7D554[23 + first]->setTrans(&m_palettePositions[first]);
+    for (i = first; i < first + num; ++i) {
+        if (m_paletteEnabled[i]) {
+            m_palettePositions[i].m_x += m_paletteSizes[i].m_x / 2.0f;
+            m_palettePositions[i].m_y -= m_paletteSizes[i].m_y / 2.0f - top;
+            unk7D554[23 + i]->setTrans(&m_palettePositions[i]);
         }
     }
     return 1.0f + (top + bottom);

@@ -160,11 +160,17 @@ void gfFileIOManager::ipSwitchCallback() {
 }
 
 static inline bool isSyncB5(const gfFileIOManager* m) { return m->unk98_b5; }
+
+#pragma push
+// MATCH-ONLY: opt_propagation off keeps the manager pointer in its own local (register order).
+#pragma opt_propagation off
 void gfFileIOThread::run() {
+    gfFileIORequest* request;
+    gfFileIORequestQueue* queue;
     gfFileIOManager* manager = g_gfFileIOManager;
-    gfFileIORequestQueue* queue = manager->m_queue1;
+    queue = manager->m_queue1;
     while (true) {
-        gfFileIORequest* request = NULL;
+        request = NULL;
         if (!queue->isEmpty() && isSyncB5(manager)) {
             bool found = false;
             if (manager->unk98_b4 == 1) {
@@ -205,6 +211,8 @@ void gfFileIOThread::run() {
         }
     }
 }
+
+#pragma pop
 
 void gfFileIOThread::procRequest(gfFileIORequest* req) {
     req->m_isReady = 0;

@@ -628,11 +628,11 @@ bool stDxZebes::grZebesCellUpdate() {
             if (i != 0 && i != 6) {
                 float pullX = 0.0f;
                 float pullY = 0.0f;
+                int previous = i - 1;
                 j = i + 1;
-                stDxZebesCell* previous = &m_cells[i - 1];
-                if (previous->m_state != 0) {
-                    float dx = previous->m_x - m_cells[i].m_x;
-                    float dy = previous->m_y - m_cells[i].m_y;
+                if (m_cells[previous].m_state != 0) {
+                    float dx = m_cells[previous].m_x - m_cells[i].m_x;
+                    float dy = m_cells[previous].m_y - m_cells[i].m_y;
                     float distance = mtSqrtf(dx * dx + dy * dy);
                     if (distance > 3.5f) {
                         float excess = distance - 3.5f;
@@ -646,10 +646,9 @@ bool stDxZebes::grZebesCellUpdate() {
                     }
                     links = 1;
                 }
-                stDxZebesCell* next = &m_cells[j];
-                if (next->m_state != 0) {
-                    float dx = next->m_x - m_cells[i].m_x;
-                    float dy = next->m_y - m_cells[i].m_y;
+                if (m_cells[j].m_state != 0) {
+                    float dx = m_cells[j].m_x - m_cells[i].m_x;
+                    float dy = m_cells[j].m_y - m_cells[i].m_y;
                     float distance = mtSqrtf(dx * dx + dy * dy);
                     if (distance > 3.5f) {
                         float excess = distance - 3.5f;

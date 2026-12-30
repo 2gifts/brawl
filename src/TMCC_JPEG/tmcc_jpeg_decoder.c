@@ -4578,6 +4578,12 @@ static inline u32 exif_read_u32(u8* p, u16 endian) {
     return endian == 0x4949 ? raw : ((raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw & 0xFF00) << 8) | ((raw & 0xFF) << 24));
 }
 
+// Returns the address of an offset in the TIFF data.
+static inline u8* exif_ptr(TMCC_JPEGDEC_ExifTagInfo* info, u32 off) {
+    u8* p = info->tiffBase + off;
+    return p;
+}
+
 void fn_8026481C(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
     u16 tag = exif_read_u16(entry, endian);
     u16 type = exif_read_u16(entry + 2, endian);
@@ -4592,11 +4598,11 @@ void fn_8026481C(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
         break;
     case 0x11A:
         off = exif_read_u32(entry + 8, endian);
-        p = info->tiffBase + off;
+        p = exif_ptr(info, off);
         if (p <= info->tiffEnd - 4) {
             info->xResNum = exif_read_u32(p, endian);
-            p = info->tiffBase + off;
-            p += 4;
+            p = info->tiffBase;
+            p += off + 4;
             if (p <= info->tiffEnd - 4) {
                 info->xResDen = exif_read_u32(p, endian);
             }
@@ -4604,11 +4610,11 @@ void fn_8026481C(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
         break;
     case 0x11B:
         off = exif_read_u32(entry + 8, endian);
-        p = info->tiffBase + off;
+        p = exif_ptr(info, off);
         if (p <= info->tiffEnd - 4) {
             info->yResNum = exif_read_u32(p, endian);
-            p = info->tiffBase + off;
-            p += 4;
+            p = info->tiffBase;
+            p += off + 4;
             if (p <= info->tiffEnd - 4) {
                 info->yResDen = exif_read_u32(p, endian);
             }
@@ -4695,10 +4701,11 @@ void fn_80264F68(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
     switch (tag) {
     case 0x11A:
         off = exif_read_u32(entry + 8, endian);
-        p = info->tiffBase + off;
+        p = exif_ptr(info, off);
         if (p <= info->tiffEnd - 4) {
             info->thumbXResNum = exif_read_u32(p, endian);
-            p = info->tiffBase + off; p += 4;
+            p = info->tiffBase;
+            p += off + 4;
             if (p <= info->tiffEnd - 4) {
                 info->thumbXResDen = exif_read_u32(p, endian);
             }
@@ -4706,10 +4713,11 @@ void fn_80264F68(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
         break;
     case 0x11B:
         off = exif_read_u32(entry + 8, endian);
-        p = info->tiffBase + off;
+        p = exif_ptr(info, off);
         if (p <= info->tiffEnd - 4) {
             info->thumbYResNum = exif_read_u32(p, endian);
-            p = info->tiffBase + off; p += 4;
+            p = info->tiffBase;
+            p += off + 4;
             if (p <= info->tiffEnd - 4) {
                 info->thumbYResDen = exif_read_u32(p, endian);
             }

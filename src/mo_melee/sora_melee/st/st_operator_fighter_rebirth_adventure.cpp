@@ -99,8 +99,8 @@ static inline int getCharKindSlot(int kind) {
 }
 
 static inline int isEventRestart() {
-    gmAdvData* adv = g_GameGlobal->m_advData;
     int result = 0;
+    gmAdvData* adv = g_GameGlobal->m_advData;
     if (adv != NULL && adv->m_flags.m_unk1) {
         result = 1;
     }
@@ -159,7 +159,7 @@ static inline void resetPlayTime() {
 
 static inline void updatePlayTime() {
     gmAdvData* adv = g_GameGlobal->m_advData;
-    if (!adv->m_flags.m_unk1 && !adv->m_flags.m_unk0) {
+    if (!g_GameGlobal->m_advData->m_flags.m_unk1 && !g_GameGlobal->m_advData->m_flags.m_unk0) {
         s64 playTicks, totalTicks, playElapsed, totalElapsed;
         gmAdvData* advData;
         u32 ticksPerSecond, frameTicks;
@@ -209,24 +209,6 @@ static inline void endHelper() {
         }
         g_GameGlobal->m_advData->unk606_7 = false;
     }
-}
-
-// Is the fighter of a player, in its first costume, in the game already?
-static inline bool isCostumeUsed(gmGlobalModeMelee* melee, int player) {
-    bool isUsed = false;
-    int i = 0;
-    if (player == 0) {
-        i = 2;
-    }
-    for (; i < 4; i++) {
-        gmPlayerInitData* other = &melee->m_playersInitData[i];
-        if (i != player && other->m_state != 3 && other->m_characterKind == melee->m_playersInitData[player].m_characterKind &&
-            !other->m_0x1D_4 && !other->m_0x1D_3 && static_cast<u8>(other->m_colorNo) == 0) {
-            isUsed = true;
-            break;
-        }
-    }
-    return isUsed;
 }
 
 // Brings a fighter that lost back into the adventure: picks the next fighter of the list, waits, moves the camera and
@@ -296,10 +278,24 @@ void stOperatorFighterRebirthAdventure::processBegin() {
                 initData->m_characterKind = unk64;
                 gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
                 int player = unk50->m_playerId;
-                if (isCostumeUsed(melee, player)) {
-                    setCostume(melee, player, 1);
+                bool isUsed = false;
+                int i = 0;
+                if (player == 0) {
+                    i = 2;
+                }
+                for (; i < 4; i++) {
+                    gmPlayerInitData* other = &melee->m_playersInitData[i];
+                    if (i != player && other->m_state != 3 &&
+                        other->m_characterKind == melee->m_playersInitData[player].m_characterKind && !other->m_0x1D_4 &&
+                        !other->m_0x1D_3 && static_cast<u8>(other->m_colorNo) == 0) {
+                        isUsed = true;
+                        break;
+                    }
+                }
+                if (isUsed) {
+                    setCostume(g_GameGlobal->m_modeMelee, player, 1);
                 } else {
-                    setCostume(melee, player, 0);
+                    setCostume(g_GameGlobal->m_modeMelee, player, 0);
                 }
             }
             m_state = 4;

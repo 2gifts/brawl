@@ -149,12 +149,12 @@ void grCollision::setDisableForce() {
         for (grCollStatusNodeList::Iterator it = list.GetBeginIter(); it != list.GetEndIter();) {
             fn_801361F0(&*it, this);
             index++;
-            u32 currentSize = list.GetSize();
-            if (size > currentSize) {
+            if (size > list.GetSize()) {
                 // the status removed itself from the list, so continue at the same position
                 it = list.GetBeginIter();
-                int target = index - 1;
-                if (currentSize > target) {
+                u32 currentSize = list.GetSize();
+                if (index - 1 < currentSize) {
+                    int target = index - 1;
                     index = 0;
                     for (int k = 0; k < target; k++) {
                         ++it;

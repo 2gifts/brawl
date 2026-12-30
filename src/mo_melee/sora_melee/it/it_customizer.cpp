@@ -568,6 +568,9 @@ void itResetsanCustomizer::onConstruct(BaseItem* item) {
 
 void itResetsanCustomizer::onReset(BaseItem* item) { item->m_moduleAccesser->getJostleModule().unk44(9); }
 
+// HYPOTHESIS: inline getter of the game globals (getGlobalVsMeleeCondition in gm_global.h, which only some units declare).
+static inline gmGlobalModeMelee* getMelee() { return g_GameGlobal->m_modeMelee; }
+
 static inline void itSetResetsanFighter(ftManager* manager, gmGlobalModeMelee* mode, Fighter* fighter, int* kind, const char** str,
                                         const wchar_t** wstr) {
     *kind = fighter->getFtKind();
@@ -576,22 +579,6 @@ static inline void itSetResetsanFighter(ftManager* manager, gmGlobalModeMelee* m
     if (name[0] != 0) {
         *wstr = name;
     }
-}
-
-static inline int itCollectResetsanFighters(ftManager* manager, Fighter** cursor) {
-    int count = 0;
-    for (int i = 0; i < 4; i++) {
-        int entryId = manager->getEntryId(i);
-        if (manager->isValidEntryId(entryId)) {
-            Fighter* fighter = manager->getFighter(entryId, -1);
-            if (fighter != NULL) {
-                *cursor = fighter;
-                cursor++;
-                count++;
-            }
-        }
-    }
-    return count;
 }
 
 #pragma push
@@ -606,8 +593,18 @@ void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const w
     *wstr1 = NULL;
     *wstr2 = NULL;
     ftManager* manager = g_ftManager;
-    int count = itCollectResetsanFighters(manager, fighters);
-    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        int entryId = manager->getEntryId(i);
+        if (manager->isValidEntryId(entryId)) {
+            Fighter* fighter = manager->getFighter(entryId, -1);
+            if (fighter != NULL) {
+                fighters[count] = fighter;
+                count++;
+            }
+        }
+    }
+    gmGlobalModeMelee* mode = getMelee();
     if (count > 0 && mode != NULL) {
         int pick = randi(count);
         Fighter* fighter = fighters[pick];

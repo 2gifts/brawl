@@ -1,4 +1,5 @@
 #define SO_TARGET_SEARCH_RAY_CHECK_CACHE_REAL
+#define MT_VEC3F_SUB_CONST // rayCheckCacheCheck subtracts through the const operator
 #define MT_VEC3F_SUB_FRESH_REGS
 #include <so/so_module_accesser.h>
 #include <so/so_target_search_module_impl.h>

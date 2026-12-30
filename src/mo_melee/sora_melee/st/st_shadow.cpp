@@ -296,15 +296,10 @@ extern "C" void fn_8001AA88(GXTexObj* texObj, nw4r::g3d::ResTex tex);
 
 // fsel clamp of value into [lo, hi].
 static inline float stShadowClamp(float value, float lo, float hi) {
-    value = nw4r::math::FSelect(value - lo, value, lo);
-    return nw4r::math::FSelect(value - hi, hi, value);
-}
-
-// Opacity of the shadow, 0..1.
-static inline float stShadowFade(float y, float floor, float height, float margin) {
-    float limit = margin + height;
-    float fade = (height + (margin - (float)__fabs(y - floor))) / limit;
-    return stShadowClamp(fade, 0.0f, 1.0f);
+    float diff = value - lo;
+    value = nw4r::math::FSelect(diff, value, lo);
+    diff = value - hi;
+    return nw4r::math::FSelect(diff, hi, value);
 }
 
 static inline void stShadowGetLineWork(const u32& src, grCollisionLineWork* out) {
@@ -342,7 +337,7 @@ void stShadow::drawADVShadow(u32 layer) {
         nw4r::ut::Color fogColor(0xFF, 0xFF, 0xFF, 0xFF);
         GXSetFog(GX_FOG_NONE, fogColor, 0.0f, 1000.0f, 1.0f, 1000.0f);
         grCollisionLineWork work;
-        float y, left, right, ratio, z, width;
+        float z, y, left, right, ratio, width;
         for (; object; object = static_cast<ShadowObject*>(object->m_next)) {
             stShadowLineId id = *reinterpret_cast<stShadowLineId*>(&object->unk1c);
             Ground* ground = static_cast<Ground*>(object->unk20);
@@ -376,7 +371,9 @@ void stShadow::drawADVShadow(u32 layer) {
                 texCoords[i] = (points[i].m_x - left) / (right - left);
                 points[i].m_y += 0.5f;
             }
-            float fade = stShadowFade(y, projection.m_y, object->unk2C, 60.0f);
+            float height = object->unk2C;
+            float margin = 60.0f;
+            float fade = stShadowClamp((height + (margin - (float)__fabs(y - projection.m_y))) / (margin + height), 0.0f, 1.0f);
             u8 alpha = __OSf32tou8(102.0f * fade);
             float offset = depth * (1.0f - ratio);
             GXColor color;
