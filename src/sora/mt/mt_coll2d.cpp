@@ -900,7 +900,7 @@ bool clTriangle2D::checkIntersect2(const clTriangle2D& other) const {
     startBox(this, &bounds);
     widenPairByTriangle(this, &bounds);
     startBox(&other, &otherBounds);
-    widenPairByTriangle(&other, &otherBounds);
+    widenBoxByTriangle(&other, &otherBounds);
     if (boxesOverlap(bounds, otherBounds)) {
         result = true;
         for (u32 i = 0; i < 3; i++) {
