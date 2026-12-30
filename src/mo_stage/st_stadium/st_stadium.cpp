@@ -1195,3 +1195,6 @@ void stStadium::updateVisionScreen() {
         updateVisionScreenPos();
     }
 }
+
+// MATCH-ONLY: the last word of the stage constant pool is unreferenced. Its type is unknown.
+extern const u32 g_stadiumUnusedConstant = 0x0A000000;
