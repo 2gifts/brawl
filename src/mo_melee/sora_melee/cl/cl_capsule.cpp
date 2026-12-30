@@ -93,7 +93,7 @@ bool clCapsule::chkCapsuleSameScale(float radius, clCapsule* other) {
     return false;
 }
 
-bool clCapsule::chkCapsuleScale(Vec3f* scale, clCapsule* other, Vec3f* otherScale) {
+bool clCapsule::chkCapsuleScale(Vec3f* scale, clCapsule* other, Vec3f* __restrict otherScale) {
     Vec3f radii = *scale * m_radius;
     Vec3f otherRadii = *otherScale * other->m_radius;
     Vec3fAdd(&radii, &radii, &otherRadii);
