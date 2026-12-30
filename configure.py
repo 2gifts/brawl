@@ -7102,7 +7102,8 @@ config.libs = [
             Object(NonMatching, "mo_menu/mu_name_letter_table.cpp"),
             Object(Matching, "mo_menu/mu_select_character_name_entry.cpp"),
             Object(NonMatching, "mo_menu/mu_name.cpp"),
-            Object(NonMatching, "mo_menu/mu_name_remote.cpp"),
+            Object(Matching, "mo_menu/mu_name_remote.cpp"),
+            Object(Matching, "mo_menu/mu_name_remote_task.cpp"),
         ],
     },
     {

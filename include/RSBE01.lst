@@ -16501,6 +16501,7 @@ CC008000:WGPIPE
 16,5,35E8:__RTTI__10muNameTask
 16,5,3658:__RTTI__22gfReturnStatusCallback
 16,5,3668:__RTTI__6gfTask
+16,5,36F4:__vt__16muNameRemoteTask
 16,5,3778:__RTTI__16muNameRemoteTask
 16,5,37A0:HomeBtnIcon
 
