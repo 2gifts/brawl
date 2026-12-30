@@ -1,8 +1,31 @@
+// BYTES: emit the attribute getter and destructor after their first callers.
+#define SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS
+#define SO_INSTANCE_UNIT_DEFAULT_IN_CLASS
 #define SO_TRANSITION_TERM_GROUP_UNIT
 #define SO_TRANSITION_TERM_GROUP_ASSIGN
 #define FT_MODULE_BUILDER
 #define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
 #define SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_CTOR
+#include <StaticAssert.h>
+#include <ac/ac_anim_cmd_impl.h>
+#include <so/so_enable.h>
+#include <so/so_instance_manager.h>
+
+class soTransitionTerm;
+// BYTES: leave the manager vtable and its adjustor thunks to the existing manager units.
+template <>
+class soInstanceManagerFullPropertyEccentric<soTransitionTerm> : public soInstanceManagerPriorityPolicy<soTransitionTerm>,
+                                                              public soInstanceManagerAttributePolicy<soTransitionTerm> {
+public:
+    soArray<soInstanceUnitFullProperty<soTransitionTerm> >* m_array;
+
+    virtual void getPriorityArray(soArray<soTransitionTerm*>& arr);
+    virtual void getAttributeArray(soAttributeFlag mask, soArray<soTransitionTerm*>& arr);
+    virtual soAttributeFlag getAttribute(s32) const;
+    s32 add(soTransitionTerm& elm, s32 id, soAttributeFlag attr, s16 p4);
+    s32 unkFindIndex(s32 priority);
+};
+
 #include <so/transition/so_transition_module_impl.h>
 
 typedef soInstanceUnitFullProperty<soTransitionTerm> TermUnit;
@@ -45,6 +68,25 @@ soTransitionTermGroup::soTransitionTermGroup() {
 soTransitionTermGroup::soTransitionTermGroup(soArray<TermUnit>* terms) {
     m_transitionTermInstanceManager.m_array = terms;
     m_unitID = -1;
+}
+
+// The destructor and clearTransitionTermAll (next unit) share this body.
+static inline void clearTerms(soTransitionTermGroup* self) {
+    soArrayVector<soTransitionTerm*, 25> terms;
+    for (s32 i = 0; i < self->m_transitionTermInstanceManager.m_array->size(); i++) {
+        soTransitionTerm* term = &self->m_transitionTermInstanceManager.m_array->at(i).m_element;
+        terms.push(term);
+    }
+    for (s32 i = 0; i < terms.size(); i++) {
+        if (terms.at(i) != 0)
+            terms.at(i)->clearGeneralTerm();
+    }
+    self->m_transitionTermInstanceManager.m_array->clear();
+    self->m_unitID = -1;
+}
+
+soTransitionTermGroup::~soTransitionTermGroup() {
+    clearTerms(this);
 }
 
 // Only the term array pointer is copied (fn_27_AB2E0 in the original).
@@ -118,26 +160,22 @@ void soTransitionTermGroup::unableTermAll() {
             ((TermFlagBits*)&m_transitionTermInstanceManager.m_array->at(i).m_element)->disable();
 }
 
-// The destructor and clearTransitionTermAll (next unit) share this body.
-static inline void clearTerms(soTransitionTermGroup* self) {
-    soArrayVector<soTransitionTerm*, 25> terms;
-    for (s32 i = 0; i < self->m_transitionTermInstanceManager.m_array->size(); i++) {
-        soTransitionTerm* term = &self->m_transitionTermInstanceManager.m_array->at(i).m_element;
-        terms.push(term);
+// TODO: clean up -- the attribute mask pointer is read through an s16* cast; the flag should come from a typed argument.
+int soTransitionTermGroup::addTerm(int unitId, s16 targetKind, soTransitionTerm* termIn, u16* attr) {
+    if (unitId > -1 && searchTerm(&m_transitionTermInstanceManager, unitId) >= 0) {
+        s32 idx = searchTerm(&m_transitionTermInstanceManager, unitId);
+        soTransitionTerm* term = &m_transitionTermInstanceManager.m_array->at(idx).m_element;
+        term->clearGeneralTerm();
+        *term = *termIn;
+        ((TermFlagBits*)term)->enabled = true;
+        m_unitID = unitId;
+    } else {
+        soAttributeFlag flag(*(s16*)attr);
+        m_unitID = m_transitionTermInstanceManager.add(*termIn, unitId, flag, targetKind);
     }
-    for (s32 i = 0; i < terms.size(); i++) {
-        if (terms.at(i) != 0)
-            terms.at(i)->clearGeneralTerm();
-    }
-    self->m_transitionTermInstanceManager.m_array->clear();
-    self->m_unitID = -1;
+    return m_unitID;
 }
 
-soTransitionTermGroup::~soTransitionTermGroup() {
-    clearTerms(this);
-}
-
-// NEAR-MISS (fn_27_AB900): the original returns the helper result through r3 before the idx < 0 test.
 s32 soInstanceManagerFullPropertyEccentric<soTransitionTerm>::add(soTransitionTerm& elm, s32 id, soAttributeFlag attr, s16 p4) {
     if (id > -1) {
         if (searchTerm(this, id) >= 0)
@@ -159,21 +197,4 @@ s32 soInstanceManagerFullPropertyEccentric<soTransitionTerm>::add(soTransitionTe
     TermUnit unit(elm, id, attr, p4);
     m_array->insert(idx, unit);
     return id;
-}
-
-// NEAR-MISS: the original passes the priority to add() without sign-extending it.
-// TODO: clean up -- the attribute mask pointer is read through an s16* cast; the flag should come from a typed argument.
-int soTransitionTermGroup::addTerm(int unitId, s16 targetKind, soTransitionTerm* termIn, u16* attr) {
-    if (unitId > -1 && searchTerm(&m_transitionTermInstanceManager, unitId) >= 0) {
-        s32 idx = searchTerm(&m_transitionTermInstanceManager, unitId);
-        soTransitionTerm* term = &m_transitionTermInstanceManager.m_array->at(idx).m_element;
-        term->clearGeneralTerm();
-        *term = *termIn;
-        ((TermFlagBits*)term)->enabled = true;
-        m_unitID = unitId;
-    } else {
-        soAttributeFlag flag(*(s16*)attr);
-        m_unitID = m_transitionTermInstanceManager.add(*termIn, unitId, flag, targetKind);
-    }
-    return m_unitID;
 }

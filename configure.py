@@ -6545,7 +6545,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P14wnPikminPikmin_1D3FB8.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P19soStatusUniqProcess_1D43F8.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/anim/so_anim_cmd_arg_list.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/transition/so_transition_term_group.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/transition/so_transition_term_group.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P7ftEntry_11AB6C.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P7ftEntry_11C78C.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_P8BaseItem_2921C4.cpp"),
