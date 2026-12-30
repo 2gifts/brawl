@@ -826,7 +826,7 @@ static inline void makeArea_(Rect2D& area, const Vec2f& p1, const Vec2f& p2) {
     area.m_up = mx_(p1.m_x, p2.m_x);
     area.m_down = mx_(p1.m_y, p2.m_y);
 }
-void stTrigger::setCameraTrigger(grDefaultTrigger* data) {
+void stTrigger::setCameraTrigger(grDefaultTrigger* __restrict data) {
     Rect2D area;
     makeArea_(area, Vec2f(data->m_pos1.m_x, data->m_pos1.m_y), Vec2f(data->m_pos2.m_x, data->m_pos2.m_y));
     stObsTriggerCameraReactionCB* cb =
