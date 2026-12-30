@@ -7979,11 +7979,11 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_stage/st_plankton/st_plankton.cpp"),
-            Object(NonMatching, "mo_stage/st_plankton/gr_plankton_bg.cpp"),
+            Object(Matching, "mo_stage/st_plankton/gr_plankton_bg.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_flower.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_ashiba.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_ashiba_left.cpp"),
-            Object(NonMatching, "mo_stage/st_plankton/gr_plankton_hanenbou.cpp"),
+            Object(Matching, "mo_stage/st_plankton/gr_plankton_hanenbou.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_hamon.cpp"),
         ],
     },
