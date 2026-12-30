@@ -602,22 +602,28 @@ static const u8 s_stockMarkTbl[4] = { 0xFF, 0x14, 0x15, 0x16 };
 
 // HYPOTHESIS: the body of IfPlayer::setDamageState (cluster D owns the out-of-line copy), which the original inlines
 // into appear: leave the current damage state through its post function, then enter the new one.
+static inline void pushBackIfShown(IfPlayer* player, nw4r::g3d::ScnObj* obj, bool shown) {
+    if (shown) {
+        lbl_805A02DC->PushBack(obj, player->unk4);
+    }
+}
+
 static inline void changeDamageState(IfPlayer* player, int state) {
     if (s_damageFuncTbl[player->m_damageState].m_post != NULL) {
         s_damageFuncTbl[player->m_damageState].m_post(player);
     }
     int prevState = player->m_damageState;
     player->m_damageState = state;
-    if (s_damageFuncTbl[state].m_init != NULL) {
-        s_damageFuncTbl[state].m_init(player, prevState);
+    if (s_damageFuncTbl[player->m_damageState].m_init != NULL) {
+        s_damageFuncTbl[player->m_damageState].m_init(player, prevState);
     }
 }
 
 void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     bool isStamina = info->m_isStamina;
-    s8 slot = info->m_locatorSlot;
     unk0_2 = true;
     m_0x0_0 = isStamina;
+    s8 slot = info->m_locatorSlot;
     m_scoreDisplay = info->m_scoreDisplay;
     unk0_3 = info->unk3C;
     if (slot >= 0) {
@@ -629,20 +635,17 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     nw4r::g3d::ResNode node = mdl.GetResNode(lbl_80459CC0[unk3 + 1]);
     unk4 = node.IsValid() ? node->m_nodeIndex : 0;
     lbl_805A02DC->PushBack(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[1]), unk4);
-    MuObject* tag = m_objects[35];
-    lbl_805A02DC->Remove(tag->m_sceneModel);
-    if (unk0_2) {
-        lbl_805A02DC->PushBack(tag->m_sceneModel, unk4);
-    }
+    lbl_805A02DC->Remove(m_objects[35]->m_sceneModel);
+    pushBackIfShown(this, m_objects[35]->m_sceneModel, unk0_2);
     MuObject* plate = m_objects[36];
     lbl_805A02DC->Remove(plate->m_sceneModel);
-    if (info->m_type != 2 && unk0_2) {
-        lbl_805A02DC->PushBack(plate->m_sceneModel, unk4);
+    if (info->m_type != 2) {
+        pushBackIfShown(this, plate->m_sceneModel, unk0_2);
     }
     plate->m_modelAnim->setUpdateRate(0.0f);
+    m_portraitRectPending = 1;
     int useSlot1 = info->m_useSlot1;
     u32 playerNo = info->m_playerNo;
-    m_portraitRectPending = 1;
     m_loupeId = playerNo;
     unk34C = playerNo;
     if (useSlot1 == 1) {
@@ -701,10 +704,7 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     badge->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
     badge->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
     lbl_805A02DC->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[0]));
-    if (unk0_2) {
-        lbl_805A02DC->PushBack(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[0]), unk4);
-    }
-    u32 damage = info->m_damage;
+    pushBackIfShown(this, reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[0]), unk0_2);
     MuObject* a = m_objects[2];
     MuObject* d = m_objects[5];
     MuObject* c = m_objects[4];
@@ -721,6 +721,7 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     m_digitPos[3][0] = d->m_trans.m_x;
     m_digitPos[3][1] = d->m_trans.m_y;
     m_digitPos[3][2] = d->m_trans.m_z;
+    u32 damage = info->m_damage;
     if (unk18 == unk1C) {
         dispDamageHP(damage, 1, 0);
     }
