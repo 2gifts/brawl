@@ -104,11 +104,29 @@ struct stGimmickAreaData {
     gfArea::Group m_group;
     int m_checkTargetGroup;
     int m_checkTargetLocalGroup;
-    short m_16;
-    short m_18;
+    u16 m_16;
+    u16 m_18;
     int unk14;
     Vec2f m_offsetPos;
     Vec2f m_range;
+
+#ifdef ST_GIMMICK_AREA_DATA_FLOAT_COPY
+    // The original copies the two vectors as floats here, while the unit's other Vec2f copies are word-wise.
+    stGimmickAreaData& operator=(const stGimmickAreaData& other) {
+        m_shapeType = other.m_shapeType;
+        m_group = other.m_group;
+        m_checkTargetGroup = other.m_checkTargetGroup;
+        m_checkTargetLocalGroup = other.m_checkTargetLocalGroup;
+        m_16 = other.m_16;
+        m_18 = other.m_18;
+        unk14 = other.unk14;
+        m_offsetPos.m_x = other.m_offsetPos.m_x;
+        m_offsetPos.m_y = other.m_offsetPos.m_y;
+        m_range.m_x = other.m_range.m_x;
+        m_range.m_y = other.m_range.m_y;
+        return *this;
+    }
+#endif
 
     inline void set(Vec2f* areaPos, Vec2f* areaRange) {
         m_offsetPos = *areaPos;
