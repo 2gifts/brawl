@@ -44,6 +44,7 @@
 #define SO_LINK_MODULE_IMPL_FULL
 #define SO_PHYSICS_MODULE_IMPL_FULL
 #define SO_SOUND_3D_GENERATOR_ACCESSER_FULL
+#include <it/it_clamp_point.h>
 #include <it/item.h>
 #include <gf/gf_slow_manager.h>
 #define SO_GIMMICK_EVENT_PRESENTER_INLINE
@@ -1895,12 +1896,8 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         float radiusX = size + 2.0f * (range.m_right - range.m_left);
         float angle = 0.0174532924f * randi(360);
         Vec3f p(radiusX * mtSinf(angle), radiusY * mtCosf(angle), 0.0f);
-        // HYPOTHESIS: the original limits the pair with a paired-single minimum / maximum helper.
-        Vec3f min(range.m_left - marginX, range.m_down - marginY, 0.0f);
-        Vec3f max(range.m_right + marginX, range.m_up + marginY, 0.0f);
-        pos->m_x = p.m_x < min.m_x ? min.m_x : (p.m_x > max.m_x ? max.m_x : p.m_x);
-        pos->m_y = p.m_y < min.m_y ? min.m_y : (p.m_y > max.m_y ? max.m_y : p.m_y);
-        pos->m_z = 0.0f;
+        itClampPoint(pos, &p, &Vec3f(range.m_left - marginX, range.m_down - marginY, 0.0f),
+                     &Vec3f(range.m_right + marginX, range.m_up + marginY, 0.0f));
         break;
     }
     case Target::Random_Out_Of_Camera_Lr: {
