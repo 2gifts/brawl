@@ -294,9 +294,10 @@ void muProcDiagram1p::updateDisp(bool arrows) {
 }
 
 // One row: its rank, its total, its character and its KOs of the characters of the columns shown.
+// The message window of the rank of a row
+static inline int getRowWnd(int msgWnd, int line) { return msgWnd + line; }
 void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
-    int wnd = m_msgWnd + line;
-    MuCharKind chara;
+    int wnd = getRowWnd(m_msgWnd, line);
     int i;
     int column;
     float width;
@@ -316,7 +317,7 @@ void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
     if (total > 99999999) {
         total = 99999999;
     }
-    m_msg->printf(line + m_msgWnd + Msg_Total, "%d", total);
+    m_msg->printf(getRowWnd(m_msgWnd, line) + Msg_Total, "%d", total);
 
     // The colour of the five first ranks
     float color;
@@ -331,8 +332,7 @@ void muProcDiagram1p::updateDispLine(int line, int row, Row* data) {
 
     column = m_column;
     for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++) {
-        chara = m_table->m_charas[column];
-        u32 count = g_GameGlobal->getGlobalRecordCharaNumDatap(data->m_chara)->m_beatCount[chara];
+        u32 count = getBeat(data->m_chara, m_table->m_charas[column]);
         if (count > 99999) {
             count = 99999;
         }
