@@ -620,15 +620,16 @@ hk3AxisSweep::hk3AxisSweep(const hkVector4& worldMin, const hkVector4& worldMax,
             hi = mid;
         }
     }
+    hkReal mid = 0.5f * (lo + hi);
+    unkAC = mid - 11.0f;
     extent.setSub4(worldMax, worldMin);
+    rounding.setMul4(extent, 1.0f / 65532.0f);
     m_offsetLow.setNeg4(worldMin);
-    rounding.setMul4(1.0f / 65532.0f, extent);
-    unkAC = 0.5f * (lo + hi) - 11.0f;
     m_offsetHigh.setAdd4(m_offsetLow, rounding);
     m_offsetHigh.w = 0.0f;
     inverse.set(1.0f / extent.x, 1.0f / extent.y, 1.0f / extent.z, 0.0f);
-    m_offsetLow.w = 0.0f;
     m_scale.setMul4(65532.0f, inverse);
+    m_offsetLow.w = 0.0f;
     m_scale.w = 0.0f;
     if (m_nodes.m_size == m_nodes.getCapacity()) {
         hkArrayUtil::_reserveMore(&m_nodes, sizeof(hkBpNode));
