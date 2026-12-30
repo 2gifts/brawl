@@ -166,12 +166,13 @@ void gfFileIOManager::ipSwitchCallback() {
     ipSwitch::getInstance()->m_keyRecorder->addCallBack((ipKeyRecorder::CallBack*)&s_replayCallback);
 }
 
+static inline bool isSyncB5(const gfFileIOManager* m) { return m->unk98_b5; }
 void gfFileIOThread::run() {
     gfFileIOManager* manager = g_gfFileIOManager;
     gfFileIORequestQueue* queue = manager->m_queue1;
     while (true) {
         gfFileIORequest* request = NULL;
-        if (!queue->isEmpty() && manager->unk98_b5) {
+        if (!queue->isEmpty() && isSyncB5(manager)) {
             bool found = false;
             if (manager->unk98_b4 == 1) {
                 for (u32 i = 0; i < queue->getCount(); i++) {

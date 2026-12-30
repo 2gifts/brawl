@@ -1086,7 +1086,12 @@ bool sndSystem::pause(bool lowerBgm) {
     if (m_hbmState == 1) {
         m_bgmHandle.Pause(true, 0);
     } else if (lowerBgm) {
-        m_bgmVolume = clampf(m_bgmVolume, 1.0f, 0.0f);
+        float volume = m_bgmVolume;
+        float hi = 1.0f;
+        float d = hi - volume;
+        float lo = 0.0f;
+        volume = nw4r::math::FSelect(d, volume, hi);
+        m_bgmVolume = nw4r::math::FSelect(lo - volume, lo, volume);
         m_bgmFade = 0.5f;
         m_bgmHandle.SetVolume(m_bgmBalance * (m_bgmDuck * (m_bgmVolume * m_bgmFade)), 0);
     }

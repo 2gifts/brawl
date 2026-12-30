@@ -3603,20 +3603,9 @@ s32 fn_80263E18(TMCC_JPEGDEC_Context* ctx) {
         if (result < 0) {
             return result;
         }
-        switch (byte) {
-        case 0xD0:
-        case 0xD1:
-        case 0xD2:
-        case 0xD3:
-        case 0xD4:
-        case 0xD5:
-        case 0xD6:
-        case 0xD7:
+        if (byte >= 0xD0U && byte <= 0xD7U) {
             break;
-        default:
-            continue;
         }
-        break;
     }
 
     {
