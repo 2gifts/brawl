@@ -32,7 +32,12 @@ public:
         m_floats[4] = &param->unk10;
         m_floats[5] = &param->unk14;
     }
+#ifdef WN_SNAKE_RGB6SIGHT_UNIT
+    // The sight unit defines it (a strong copy in the original).
+    virtual ~wnSnakeRgb6SightParamAccesser();
+#else
     virtual ~wnSnakeRgb6SightParamAccesser() { }
+#endif
 };
 
 class wnSnakeRgb6SightModuleAccesserBuildConfig : public wnSnakeLadderModuleAccesserBuildConfig {
