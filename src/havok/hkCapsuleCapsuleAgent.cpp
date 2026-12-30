@@ -161,12 +161,12 @@ void hkCapsuleCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
                 unkC[i] = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, points[i]);
             }
             if (unkC[i] != 0xFFFF) {
-                hkProcessCdPoint& point = *output.m_firstFreeContactPoint++;
-                // TODO: clean up -- 99.71: the position is copied through a reference only for the image's two source
-                // pointers; the registers of the point, the slot and the two pointers are still permuted.
                 const hkVector4& pos = points[i].m_position;
+                const hkVector4& nrm = points[i].m_normal;
+                hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+                output.m_firstFreeContactPoint++;
                 point.m_contact.m_position = pos;
-                point.m_contact.m_normal = points[i].m_normal;
+                point.m_contact.m_normal = nrm;
                 point.m_contactPointId = unkC[i];
             }
         } else if (unkC[i] != 0xFFFF) {

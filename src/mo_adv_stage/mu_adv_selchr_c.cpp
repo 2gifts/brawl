@@ -1501,14 +1501,16 @@ void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
     int rest = task->m_unk6FC;
     char buf[0x100];
     int size;
+    int pos = 0;
     const char* src = task->m_msg->getMsgData(0, &size);
-    memcpy(buf, src, size);
-    int len = size;
-    size = sprintf(buf + len, "%d", rest);
-    int pos = len + size;
+    memcpy(buf + pos, src, size);
+    pos += size;
+    size = sprintf(buf + pos, "%d", rest);
+    pos += size;
     src = task->m_msg->getMsgData(1, &size);
     memcpy(buf + pos, src, size);
-    task->m_msg->printData(0, buf, pos + size);
+    pos += size;
+    task->m_msg->printData(0, buf, pos);
 }
 
 static inline void panTeam(muAdvSelchrCTask* task, int team) {
@@ -1594,14 +1596,16 @@ static inline void removeLists(muAdvSelchrCTask* task) {
 static inline void printRest(muAdvSelchrCTask* task, int rest) {
     char buf[0x100];
     int size;
+    int pos = 0;
     const char* src = task->m_msg->getMsgData(2, &size);
-    memcpy(buf, src, size);
-    int pos = size;
+    memcpy(buf + pos, src, size);
+    pos += size;
     size = sprintf(buf + pos, "%d", rest);
-    int end = pos + size;
+    pos += size;
     src = task->m_msg->getMsgData(3, &size);
-    memcpy(buf + end, src, size);
-    task->m_msg->printData(0, buf, end + size);
+    memcpy(buf + pos, src, size);
+    pos += size;
+    task->m_msg->printData(0, buf, pos);
 }
 void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
     int frame = 0;

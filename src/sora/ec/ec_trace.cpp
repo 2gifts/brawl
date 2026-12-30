@@ -851,9 +851,7 @@ void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_Tra
         } else {
             f32 dot = dirA.m_x * dirB.m_x + dirA.m_y * dirB.m_y + dirA.m_z * dirB.m_z;
             f32 cosine = dot * rsqrtf(lengthProduct);
-            cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
-            cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
-            theta = acosf(cosine);
+            theta = acosf(ecClampCosine(cosine));
         }
     }
     theta *= (1.0f - rate);
