@@ -343,9 +343,12 @@ void gfCamera::calcProjection3Dto2D(Vec3f* world, Vec2f* screen) {
     struct Position4 { float x, y, z, w; } position;
     position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
     view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
-    float invW = 1.0f / (transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3]);
-    screen->m_x = ((transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0]) * invW + 1.0f) * 0.5f * m_viewportWidth;
-    screen->m_y = (1.0f - (transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1]) * invW) * 0.5f * m_viewportHeight;
+    float cx = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
+    float cy = transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1];
+    float cw = transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3];
+    float invW = 1.0f / cw;
+    screen->m_x = (cx * invW + 1.0f) * (0.5f * m_viewportWidth);
+    screen->m_y = (1.0f - cy * invW) * (0.5f * m_viewportHeight);
 }
 
 // These tests deliberately use abs(depth), ignore near/far, and accept spheres behind the eye.
