@@ -618,10 +618,10 @@ void stActTriggerChangeScene::userProc() {
                 m_fogs[i].m_type = result.type;
                 m_fogs[i].m_start = (result.startz - startZ) / m_data->m_frame;
                 m_fogs[i].m_end = (result.endz - endZ) / m_data->m_frame;
-                m_fogs[i].m_color.m_r = (float)(result.color.r - color.r) / m_data->m_frame;
-                m_fogs[i].m_color.m_g = (float)(result.color.g - color.g) / m_data->m_frame;
-                m_fogs[i].m_color.m_b = (float)(result.color.b - color.b) / m_data->m_frame;
-                m_fogs[i].m_color.m_a = (float)(result.color.a - color.a) / m_data->m_frame;
+                m_fogs[i].m_color.m_c[0] = (float)(result.color.r - color.r) / m_data->m_frame;
+                m_fogs[i].m_color.m_c[1] = (float)(result.color.g - color.g) / m_data->m_frame;
+                m_fogs[i].m_color.m_c[2] = (float)(result.color.b - color.b) / m_data->m_frame;
+                m_fogs[i].m_color.m_c[3] = (float)(result.color.a - color.a) / m_data->m_frame;
             }
         }
         nw4r::g3d::ScnRoot* scnRoot = g_gfSceneRoot->unk40;

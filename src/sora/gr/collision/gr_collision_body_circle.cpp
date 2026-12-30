@@ -129,11 +129,12 @@ static inline float vecLengthSq(const Vec2f& v) {
 // Stores the rate, the touched point (m_unk370) and the circle center at the touch (m_unk378); returns 1 on a hit.
 extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end,
                            const clSegment2D* segment, float* rate) {
-    Vec2f dir = segment->m_p1Pos - segment->m_p0Pos;
+    Vec2f normal(-(segment->m_p1Pos.m_y - segment->m_p0Pos.m_y), segment->m_p1Pos.m_x - segment->m_p0Pos.m_x);
+    Vec2f startPos(start->m_centerPos.m_x, start->m_centerPos.m_y);
+    Vec2f dir;
+    dir = segment->m_p1Pos - segment->m_p0Pos;
     Vec2f move = end->getCenterPos() - start->getCenterPos();
-    Vec2f startPos = start->getCenterPos();
     float length = dir.length();
-    Vec2f normal(-dir.m_y, dir.m_x);
     dir.normalize();
     normal.normalize();
     float dist = vecDot(normal, startPos - segment->m_p0Pos);
@@ -159,11 +160,10 @@ extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start,
             test->m_unk378 = startPos + move * *rate;
         } else {
             hit = 1;
-            Vec2f center = startPos + move * t;
             *rate = t;
-            float depth = -vecDot(rel, normal);
-            test->m_unk378 = center;
-            test->m_unk370 = center + normal * depth;
+            float depth = vecDot(rel, normal);
+            test->m_unk378 = startPos + move * t;
+            test->m_unk370 = test->m_unk378 + normal * -depth;
         }
     }
     return hit;

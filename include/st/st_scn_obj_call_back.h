@@ -34,10 +34,7 @@ public:
 static_assert(sizeof(stSpecLightParamSet) == 0x20, "Class is wrong size!");
 
 struct stFogColor {
-    float m_r;
-    float m_g;
-    float m_b;
-    float m_a;
+    float m_c[4];
 };
 
 struct stFogParamSet {
