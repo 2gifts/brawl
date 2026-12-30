@@ -903,7 +903,7 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x2A:
         case 0x2B: {
             axis = command - 0x29;
-            int lo = (PC[1] << 16) + (PC[2] << 8) + PC[3];
+            int lo = PC[3] + (PC[2] << 8) + (PC[1] << 16);
             int hi = (PC[4] << 16) + (PC[5] << 8) + PC[6];
             PC += 7;
             rightLo = vm->m_ItoFScale * (hkReal)lo;
@@ -1023,7 +1023,11 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto terminal;
         case 0x52:
             offset = PC[1] << 16;
-            offset += (PC[2] << 8) + PC[3];
+            {
+                unsigned int lo = PC[2] << 8;
+                lo += PC[3];
+                offset += lo;
+            }
             goto terminal;
         case 0x53:
             offset = PC[1] << 24;

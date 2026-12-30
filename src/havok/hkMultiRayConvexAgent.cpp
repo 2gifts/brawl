@@ -109,7 +109,7 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     const hkShape* convex = bodyB.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    int numRays = shape->m_rays.getSize();
+    s32 numRays = shape->m_rays.getSize();
     const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
     hkCdPointCollector& collector = *(hkCdPointCollector*)unk3;
     hkCdPoint point;
@@ -145,7 +145,7 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     const hkShape* convex = bodyB.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    int numRays = shape->m_rays.getSize();
+    s32 numRays = shape->m_rays.getSize();
     const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
     hkCdPointCollector& collector = *(hkCdPointCollector*)unk3;
     hkCdPoint point;

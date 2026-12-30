@@ -414,7 +414,7 @@ allocTemps:
     }
 
     {
-        HK_TIMER_SPLIT_LIST("BuildAccum");
+        HK_TIMER_SPLIT_LIST_ACCESSORS("BuildAccum");
         hkVelocityAccumulator* fixed = accumulators;
         fixed->m_type = 1;
         fixed->m_matrixIsIdentity = true;
@@ -442,7 +442,7 @@ allocTemps:
     }
 
     {
-        HK_TIMER_SPLIT_LIST("BuildJac");
+        HK_TIMER_SPLIT_LIST_ACCESSORS("BuildJac");
         hkConstraintQueryOut out;
         out.m_jacobians = (hkJacobianElement*)jacobians;
         out.m_jacobiansBase = (hkJacobianElement*)jacobians;
