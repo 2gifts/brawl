@@ -307,7 +307,8 @@ static inline float stShadowFade(float y, float floor, float height, float margi
     return stShadowClamp(fade, 0.0f, 1.0f);
 }
 
-static inline void stShadowGetLineWork(u32 lineId, grCollisionLineWork* out) {
+static inline void stShadowGetLineWork(const u32& src, grCollisionLineWork* out) {
+    u32 lineId = src;
     grCollision::getLineWork(&lineId, out);
 }
 
@@ -320,8 +321,6 @@ static inline u32 stShadowLayer(const Ground* ground) {
 }
 
 // Draws the adventure shadow of each object of one layer as a textured strip that follows the floor under it.
-#pragma push
-#pragma opt_common_subs off
 void stShadow::drawADVShadow(u32 layer) {
     ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead());
     nw4r::g3d::ResTex tex(NULL);
@@ -401,7 +400,6 @@ void stShadow::drawADVShadow(u32 layer) {
     }
 }
 
-#pragma pop
 
 void stShadow::calcAdvShadowPoints(grCollisionLineWork* line, float left, float right, Vec2f* points, u32* count) {
     Vec2f leftPoints[8];
