@@ -1493,7 +1493,7 @@ config.libs = [
             Object(NonMatching, "sora/ec/ec_trace.cpp"),
             Object(Matching, "sora/cm/cm_controller_tech.cpp"),
             Object(NonMatching, "sora/cm/cm_controller_demo.cpp"),
-            Object(NonMatching, "sora/ty/ty_seal_listmng.cpp"),
+            Object(Matching, "sora/ty/ty_seal_listmng.cpp"),
             Object(Matching, "sora/mu/mu_menuroot.cpp"),
             Object(Matching, "sora/if/if_wifi_intr_menu.cpp"),
             Object(Matching, "sora/if/if_wifipr_mngr.cpp"),
