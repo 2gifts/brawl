@@ -7,7 +7,6 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
-
 sqTraining* sqTraining::create() {
     return new (Heaps::GlobalMode) sqTraining("sqTraining");
 }
@@ -21,10 +20,8 @@ void sqTraining::start() {
     }
 }
 
-void sqTraining::exit() { }
-
 // TODO: clean up, give variables real names
-namespace jj_35FBC {
+namespace {
 
 struct PInit {
     u8 m_characterKind;       // 0x00
@@ -88,72 +85,70 @@ struct PInit {
 };
 
 extern "C" {
-extern const char lbl_1_data_8890[];
-void setNextScene__14gfSceneManagerFv(gfSceneManager* mgr, const char* name, int arg);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager* mgr, const char* name, int arg);
 void fn_1_3D2D8();
-void fn_1_363F4(char* self, int arg);
+void fn_1_363F4(sqTraining* self, int arg);
 s32 gmGetMenuDecisionPad__Fv(GameGlobal* gg);
 void gmAddSingleTimeAll__FUlUl(u32 arg0, s32 arg1);
 }
 
-extern "C" void fn_1_35FBC(char* self) {
-    const char* str = lbl_1_data_8890;
+}
+
+void sqTraining::setNext() {
     char* p;
     gfSceneManager* mgr = gfSceneManager::getInstance();
     int cont = 1;
     while (cont) {
         cont = 0;
-        switch (*(u32*)(self + 8)) {
+        switch ((u32)unk8) {
         default:
-            *(int*)(self + 8) = 0;
+            unk8 = 0;
             cont = 1;
             break;
         case 0:
-            *(int*)(self + 8) = 1;
+            unk8 = 1;
             cont = 1;
-            *(int*)(self + 0xc) = 3;
-            *(u8*)(self + 0x10) = 0xd;
+            unkC = 3;
+            unk10 = 0xd;
             break;
         case 1:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0xc, *(u8*)(self + 0x10));
-            *(int*)(self + 8) = 2;
+            mgr->setNextScene("scMemoryChange", unk10);
+            unk8 = 2;
             break;
         case 2:
             cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 0xc);
+            unk8 = unkC;
             break;
         case 3: {
             fn_1_3D2D8();
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x1c, 0);
+            mgr->setNextScene("scSelctCharacter", 0);
             *(u8*)((char*)g_GameGlobal->m_selCharData + 8) = 0;
             *(u8*)((char*)g_GameGlobal->m_selCharData + 4) = 0xa;
             p = (char*)g_GameGlobal->m_selCharData;
             *p = gmGetMenuDecisionPad__Fv(g_GameGlobal) + 1;
-            *(int*)(self + 8) = 4;
+            unk8 = 4;
             break;
         }
         case 4:
             switch (mgr->unk1) {
             case 0:
-                *(int*)(self + 8) = 0xb;
+                unk8 = 0xb;
                 break;
             case 1:
-                *(int*)(self + 8) = 5;
+                unk8 = 5;
                 break;
             }
             cont = 1;
             break;
         case 5:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x30, 0);
+            mgr->setNextScene("scSelStage", 0);
             *(u8*)((char*)g_GameGlobal->m_selCharData + 4) = 0xa;
-            *(int*)(self + 8) = 6;
+            unk8 = 6;
             break;
         case 6: {
             int v = mgr->unk1;
             switch (v) {
             case 0:
-                *(int*)(self + 8) = 3;
+                unk8 = 3;
                 break;
             case 1:
             case 3: {
@@ -161,10 +156,10 @@ extern "C" void fn_1_35FBC(char* self) {
                 if (v == 3) {
                     a = 0x35;
                 }
-                *(int*)(self + 8) = 1;
-                *(int*)(self + 0xc) = 7;
-                *(u8*)(self + 0x10) = 0;
-                fn_1_363F4(self, a);
+                unk8 = 1;
+                unkC = 7;
+                unk10 = 0;
+                fn_1_363F4(this, a);
                 break;
             }
             }
@@ -172,38 +167,41 @@ extern "C" void fn_1_35FBC(char* self) {
             break;
         }
         case 7:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x40, 0);
-            *(int*)(self + 8) = 8;
+            mgr->setNextScene("scMelee", 0);
+            unk8 = 8;
             break;
         case 8: {
             gmAddSingleTimeAll__FUlUl(*(u32*)((char*)g_GameGlobal->m_resultInfo + 0x1384) / 60,
                         (*(u8*)((char*)g_GameGlobal->m_modeMelee + 0xf5) == 1) ? 1 : 2);
             cont = 1;
-            *(int*)(self + 8) = 9;
+            unk8 = 9;
             break;
         }
         case 9: {
             PInit* dst = *(PInit**)((char*)g_GameGlobal + 0xc);
             *dst = *(PInit*)((char*)g_GameGlobal->m_modeMelee + 0x98);
             *(s32*)((char*)g_GameGlobal->m_setRule + 0x24) = (s32)(*(u8*)((char*)g_GameGlobal->m_selCharData + 0xbf) - 1);
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x48, 0x15);
-            *(int*)(self + 8) = 0xa;
+            mgr->setNextSequence("sqPrizeCheck", 0x15);
+            unk8 = 0xa;
             break;
         }
         case 10:
-            *(int*)(self + 8) = 1;
+            unk8 = 1;
             cont = 1;
-            *(int*)(self + 0xc) = 3;
-            *(u8*)(self + 0x10) = 0xd;
+            unkC = 3;
+            unk10 = 0xd;
             break;
         case 11:
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x58, 0xc);
-            *(int*)(self + 8) = 0xc;
+            mgr->setNextSequence("sqMenuMain", 0xc);
+            unk8 = 0xc;
             break;
         }
     }
 }
 
+void sqTraining::exit() { }
+
+namespace {
 extern "C" {
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
 void fn_80055760(u16, u8);
@@ -256,7 +254,7 @@ static inline s8 getColorFile(int fighter, int color) {
     return getFighterColorFileNo__6muMenuFii(kind, color);
 }
 
-extern "C" void fn_1_363F4(char* self, int stage) {
+extern "C" void fn_1_363F4(sqTraining* self, int stage) {
     u8* rec;
     u8* obj;
     u8* stg;

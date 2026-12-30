@@ -14179,6 +14179,7 @@ CC008000:WGPIPE
 1,1,35E34:kumiteGetCoin__23@unnamed@sq_kumite_cpp@Fv
 1,1,35F14:create__10sqTrainingFv
 1,1,35F64:start__10sqTrainingFv
+1,1,35FBC:setNext__10sqTrainingFv
 1,1,363F0:exit__10sqTrainingFv
 1,1,366E8:create__6sqEditFv
 1,1,36738:start__6sqEditFv
