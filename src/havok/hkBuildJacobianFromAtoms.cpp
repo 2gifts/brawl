@@ -570,11 +570,7 @@ extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstr
         hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
         const hkVector4& motorAxisB = baseB.getColumn(axis);
         hkVector4 perpZeroErrorAxisB;
-        hkReal cz, cy, cx;
-        cx = zeroErrorAxisB.y * motorAxisB.z - zeroErrorAxisB.z * motorAxisB.y;
-        cy = zeroErrorAxisB.z * motorAxisB.x - zeroErrorAxisB.x * motorAxisB.z;
-        cz = zeroErrorAxisB.x * motorAxisB.y - zeroErrorAxisB.y * motorAxisB.x;
-        perpZeroErrorAxisB.set(cx, cy, cz, 0.0f);
+        perpZeroErrorAxisB.setCrossLegacy(zeroErrorAxisB, motorAxisB);
         hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
         hkReal currentAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
         if (atom->m_correspondingAngLimitSolverResultOffset) {
@@ -930,8 +926,8 @@ void hkStiffSpringConstraintAtom::buildJacobianFromStiffSpringAtom(const hkConst
 
 // Cone limit: the angle between A's twist axis and B's reference axis, measured from alignment or from
 // perpendicularity depending on the mode, limited around the axis perpendicular to both. Returns 1 (no row) when
-// the axes are (nearly) parallel. Near match: only the load of the scale table's address
-// is scheduled two slots early.
+// the axes are (nearly) parallel. Near match: r3 and r5 are swapped between the offset
+// table pointer and the scaled mode index.
 // The reciprocal square root with the estimate held as a double first (the target keeps frsqrte and frsp in
 // separate registers here, unlike hkVector4_sqrtInverse).
 static inline hkReal coneSqrtInverse(hkReal x) {
@@ -964,9 +960,11 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
     hkReal cosAngle = twistAxisA.dot3(refAxisB);
     int mode = (u8)m_angleMeasurementMode;
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(sinAngle, cosAngle);
-    hkReal computedAngle = angle * s_coneAngleScale[mode] + s_coneAngleOffset[mode];
+    const hkReal* scale = s_coneAngleScale;
+    const hkReal* offset = s_coneAngleOffset;
+    hkReal computedAngle = angle * scale[mode] + offset[mode];
     info.m_tau = m_angularLimitsTauFactor * in.unk38;
-    hkReal sign = s_coneAngleScale[1 - (u8)m_angleMeasurementMode];
+    hkReal sign = scale[1 - (u8)m_angleMeasurementMode];
     perp.mul4(coneSqrtInverse(sinAngleSq));
     info.m_constrainedDofW.setMul4(sign, perp);
     info.m_computedAngle = computedAngle;

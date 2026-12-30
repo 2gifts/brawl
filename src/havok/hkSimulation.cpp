@@ -626,10 +626,17 @@ void hkRigidBody::setRotationAroundCentreOfMass(const hkQuaternion& newRotation)
 void hkQuaternion::setInverseMul(const hkQuaternion& q0, const hkQuaternion& q1) {
     const hkVector4& a = q0.m_vec;
     const hkVector4& b = q1.m_vec;
-    m_vec.setCross(b, a);
-    m_vec.addMul4(a.w, b);
-    m_vec.subMul4(b.w, a);
-    m_vec.set(m_vec.x, m_vec.y, m_vec.z, a.w * b.w + a.dot3(b));
+    hkReal x = a.z * b.y - a.y * b.z;
+    hkReal y = a.x * b.z - a.z * b.x;
+    hkReal z = a.y * b.x - a.x * b.y;
+    hkReal w = a.w * b.w + b.dot3(a);
+    x += a.w * b.x;
+    y += a.w * b.y;
+    z += a.w * b.z;
+    x -= b.w * a.x;
+    y -= b.w * a.y;
+    z -= b.w * a.z;
+    m_vec.set(x, y, z, w);
 }
 
 hkProcessCollisionOutput::hkProcessCollisionOutput() {
