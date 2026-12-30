@@ -1,5 +1,7 @@
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+// MATCH-ONLY: the subtractions' paired-single register colouring (see mt_vector.h).
+#define MT_VEC3F_SUB_FRESH_REGS
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #include <cm/cm_quake.h>
@@ -106,8 +108,8 @@ void grPiratesBomb::updateMove(float deltaFrame) {
             }
             setVisibility(1);
             setAttack();
-            float* target = m_posTgtWork;
             Matrix* cannon = m_mtxWork + (*m_matrixIndex + 8);
+            float* target = m_posTgtWork;
             float startX = cannon->m[0][3] + 25.0f;
             float startY = cannon->m[1][3];
             float startZ = cannon->m[2][3];
