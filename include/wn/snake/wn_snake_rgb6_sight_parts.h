@@ -32,7 +32,11 @@ public:
         m_floats[4] = &param->unk10;
         m_floats[5] = &param->unk14;
     }
+#ifdef WN_SNAKE_RGB6SIGHT_DTORS
+    virtual ~wnSnakeRgb6SightParamAccesser();
+#else
     virtual ~wnSnakeRgb6SightParamAccesser() { }
+#endif
 };
 
 class wnSnakeRgb6SightModuleAccesserBuildConfig : public wnSnakeLadderModuleAccesserBuildConfig {
