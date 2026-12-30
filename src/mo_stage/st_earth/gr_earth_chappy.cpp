@@ -1,4 +1,8 @@
+// MATCH-ONLY: the subtractions' and the addition's paired-single register colouring (see mt_vector.h).
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_NATIVE_ORDER
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
+#define GR_EARTH_VEC_LENGTH_FABS_FRSP
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 
 #include <ec/ec_mgr.h>
@@ -130,6 +134,25 @@ void grEarthChappy::updateYakumono(float deltaFrame) {
     }
 }
 
+// HYPOTHESIS: an inlined Vec3f::isZero (the per-component test is the shape of mtIsZero in mt_vector.h).
+static inline bool grEarthChappyIsZero(float value) {
+    bool result = false;
+    double magnitude = __fabs(value);
+    value = magnitude;
+    if (value < 0.00001f) {
+        result = true;
+    }
+    return result;
+}
+
+static inline bool grEarthChappyIsZero(const Vec3f& v) {
+    bool result = false;
+    if (grEarthChappyIsZero(v.m_x) && grEarthChappyIsZero(v.m_y) && grEarthChappyIsZero(v.m_z)) {
+        result = true;
+    }
+    return result;
+}
+
 void grEarthChappy::updateMove(float deltaFrame) {
     stEarthData* data = static_cast<stEarthData*>(getStageData());
     if (data != NULL) {
@@ -229,12 +252,13 @@ void grEarthChappy::updateMove(float deltaFrame) {
             }
             if (m_timerStay == 0.0f) {
                 setMotion(10, false, &m_frameCount);
-                float area[4];
-                area[0] = 120.0f;
-                area[1] = 30.0f;
-                area[2] = 0.0f;
-                area[3] = 15.0f;
-                fn_27_26537C(this, 0, &area[2], &area[0]);
+                float offset[2];
+                float range[2];
+                range[0] = 120.0f;
+                range[1] = 30.0f;
+                offset[0] = 0.0f;
+                offset[1] = 15.0f;
+                setAreaShape(0, offset, range);
                 m_snd.playSE(static_cast<SndID>(0x1CD2), 0, 0, -1);
                 Vec3f pos;
                 getNodePosition(&pos, 0, "ago");
@@ -244,17 +268,15 @@ void grEarthChappy::updateMove(float deltaFrame) {
             break;
         }
         case 5:
-            if (getMotionFrame(0) < m_frameCount) {
-                if (m_cameraOn == 1 && getMotionFrame(0) > m_frameCount * 0.75f) {
-                    m_posCamera.m_x = 0.0f;
-                    grEarthSubjectOn(&m_subject);
-                    m_posCamera.m_y = 0.0f;
-                    m_posCamera.m_z = 0.0f;
-                    m_cameraOn = 0;
-                }
-            } else {
+            if (getMotionFrame(0) >= m_frameCount) {
                 m_reqOut = 0;
                 m_state = 0;
+            } else if (m_cameraOn == 1 && getMotionFrame(0) > m_frameCount * 0.75f) {
+                m_posCamera.m_x = 0.0f;
+                grEarthSubjectOn(&m_subject);
+                m_posCamera.m_y = 0.0f;
+                m_posCamera.m_z = 0.0f;
+                m_cameraOn = 0;
             }
             break;
         case 6:
@@ -288,22 +310,24 @@ void grEarthChappy::updateMove(float deltaFrame) {
             break;
         case 8:
         case 9: {
-            if (16.0f <= getMotionFrame(0)) {
-                float area[4];
-                area[0] = 45.0f;
-                area[1] = 10.0f;
-                area[2] = -10.0f;
-                area[3] = 5.0f;
-                fn_27_26537C(this, 0, &area[2], &area[0]);
+            if (getMotionFrame(0) >= 16.0f) {
+                float offset[2];
+                float range[2];
+                range[0] = 45.0f;
+                range[1] = 10.0f;
+                offset[0] = -10.0f;
+                offset[1] = 5.0f;
+                setAreaShape(0, offset, range);
             }
             if (getMotionFrame(0) >= m_frameCount) {
                 setMotion(9, false, &m_frameCount);
-                float area[4];
-                area[0] = 45.0f;
-                area[1] = 10.0f;
-                area[2] = -10.0f;
-                area[3] = 5.0f;
-                fn_27_26537C(this, 0, &area[2], &area[0]);
+                float offset[2];
+                float range[2];
+                range[0] = 45.0f;
+                range[1] = 10.0f;
+                offset[0] = -10.0f;
+                offset[1] = 5.0f;
+                setAreaShape(0, offset, range);
                 m_cameraOn = 1;
                 m_state = 5;
             }
@@ -313,46 +337,31 @@ void grEarthChappy::updateMove(float deltaFrame) {
         Vec3f kosi;
         getNodePosition(&kosi, 0, m_nodeKosi);
         Vec3f* gimmick = m_posGimmickWork;
-        if (gimmick[1].m_x <= kosi.m_x) {
+        if (kosi.m_x < gimmick[1].m_x) {
+            m_posOffset.m_y = 0.0f;
+        } else {
             float distance = kosi.m_x - gimmick[1].m_x;
             Vec3f dir;
-            dir.m_x = gimmick[0].m_x - gimmick[1].m_x;
-            dir.m_y = gimmick[0].m_y - gimmick[1].m_y;
-            dir.m_z = gimmick[0].m_z - gimmick[1].m_z;
-            Vec3f scaled = dir;
-            scaled.normalize();
-            scaled.m_x = scaled.m_x * distance;
-            scaled.m_y = scaled.m_y * distance;
-            scaled.m_z = scaled.m_z * distance;
-            m_pos.m_y = m_posGimmickWork[1].m_y + scaled.m_y;
-        } else {
-            m_posOffset.m_y = 0.0f;
+            dir = gimmick[0] - gimmick[1];
+            dir.normalize();
+            dir.m_x = dir.m_x * distance;
+            dir.m_y = dir.m_y * distance;
+            dir.m_z = dir.m_z * distance;
+            m_pos.m_y = m_posGimmickWork[1].m_y + dir.m_y;
         }
         Vec3f subjectPos;
         subjectPos.m_x = m_subject.m_pos.m_x;
-        bool isNear = false;
         subjectPos.m_y = m_subject.m_pos.m_y;
         subjectPos.m_z = m_subject.m_pos.m_z;
         Vec3f diff;
-        diff.m_x = m_posCamera.m_x - subjectPos.m_x;
-        diff.m_y = m_posCamera.m_y - subjectPos.m_y;
-        diff.m_z = m_posCamera.m_z - subjectPos.m_z;
-        if (__fabsf(diff.m_x) < 0.00001f && __fabsf(diff.m_y) < 0.00001f && __fabsf(diff.m_z) < 0.00001f) {
-            isNear = true;
-        }
-        if (!isNear) {
-            float length = grEarthVecLength(&diff);
-            float step = length * 0.0125f;
-            Vec3f move = diff;
-            move.normalize();
-            move.m_x = move.m_x * step;
-            move.m_y = move.m_y * step;
-            move.m_z = move.m_z * step;
-            Vec3f next;
-            next.m_x = subjectPos.m_x + move.m_x;
-            next.m_y = subjectPos.m_y + move.m_y;
-            next.m_z = subjectPos.m_z + move.m_z;
-            subjectPos = next;
+        diff = m_posCamera - subjectPos;
+        if (!grEarthChappyIsZero(diff)) {
+            float step = grEarthVecLength(&diff) * 0.0125f;
+            diff.normalize();
+            diff.m_x = diff.m_x * step;
+            diff.m_y = diff.m_y * step;
+            diff.m_z = diff.m_z * step;
+            subjectPos = subjectPos + diff;
             m_subject.setPos(&subjectPos);
             m_subject.m_stateB = 0;
         }

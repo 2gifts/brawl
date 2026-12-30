@@ -99,7 +99,7 @@
 
 // Vec3f::length() inlined (the original inlines it where it needs one).
 static inline float piratesLength(const Vec3f& v) {
-    float lengthSq = v.m_z * v.m_z + v.m_x * v.m_x + v.m_y * v.m_y;
+    float lengthSq = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
     if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
         return 0.0f;
     }

@@ -84,8 +84,6 @@ extern "C" bool fn_8005136C(int itemKind);
 // itManager::getItemVariationNum (sora_melee, unnamed)
 extern "C" int fn_27_2A0DDC(itManager* manager, int itemKind);
 // Yakumono::setGlobalOffset (HYPOTHESIS: the name; the arguments are the offset kind and the hit group)
-// grYakumono::setAreaShape (sora_melee, unnamed in the symbols)
-extern "C" void fn_27_26537C(grYakumono* self, int index, float* offset, float* range);
 // Yakumono::getDamage
 // Yakumono::setHitStatus (HYPOTHESIS: the name; it sets what a hit sphere does, the arguments are the sphere and two modes)
 // the stage that is played (sora_melee .bss)
