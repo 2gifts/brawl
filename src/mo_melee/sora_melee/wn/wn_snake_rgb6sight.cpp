@@ -61,6 +61,14 @@ extern const float g_wnSnakeRgb6SightFrameMax = 1.0f;
 extern const float g_wnSnakeRgb6SightScreenScaleX = 0.125f;
 extern const float g_wnSnakeRgb6SightScreenScaleY = 0.113f;
 
+// The module accesser builder destructor is defined before the article constructor: the weapon builder destructor then
+// brings the motion builder destructor right after itself, as in the original. Compiled while inlining is off (see
+// wn/zelda/wn_zelda_lighting_bow_builder_ctor.h).
+#define WN_ZELDA_BUILDER_DTOR_EARLY
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnSnakeRgb6SightModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
+
 // The weapon builder ctor and the weak module builders (this unit owns them in the link order).
 #pragma push
 #pragma pool_data off
@@ -74,6 +82,8 @@ wnSnakeRgb6Sight::wnSnakeRgb6Sight(s32 articleId, const wnArticleBuildInfo& info
     Weapon::deactivate(false);
 }
 #pragma pop
+
+wnSnakeRgb6SightParamAccesser::~wnSnakeRgb6SightParamAccesser() { }
 
 #define WN_ZELDA_BUILDER_CTOR_WEAK
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSnakeRgb6SightModuleAccesserBuildConfig
@@ -136,7 +146,7 @@ static inline double sightAbs(float x) { return __fabs(x); }
 
 // Componentwise clamp of a point to [lo, hi] with paired-single selects.
 static inline void sightClamp(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
-    // MATCH-ONLY: declaration order reproduces the original register assignment.
+    // The declaration order of the register variables gives the original register assignment.
     register float diffZ, diffXY, loZ, hiZ, xy, clampedZ, vXY, hiXY, loXY, z;
     // clang-format off
     asm {
@@ -223,6 +233,15 @@ void wnSnakeRgb6Sight::processUpdate() {
 // projected through the scene camera and the screen offset from the viewport centre scaled into the sight's
 // model space.
 // HYPOTHESIS: node 2 is the sight's cursor node; 0.125 and 0.113 the screen-to-model scales.
+// unableOperate sets work flag 0x12000003 and enableOperate clears it.
+void wnSnakeRgb6Sight::enableOperate() {
+    m_moduleAccesser->getWorkManageModule().offFlag(0x12000003);
+}
+
+void wnSnakeRgb6Sight::unableOperate() {
+    m_moduleAccesser->getWorkManageModule().onFlag(0x12000003);
+}
+
 void wnSnakeRgb6Sight::processFixPosition() {
     Weapon::processFixPosition();
     if (g_cmAIController == NULL) {
@@ -254,143 +273,3 @@ void wnSnakeRgb6Sight::renderDebug() {
     StageObject::renderDebug();
 }
 template class wnExtendParamAccesser<3999, 6, 23999, 0, 0, 0>;
-
-// TODO: clean up, give variables real names
-namespace jj_3B1720 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* __dt__29wnSnakeRgb6SightParamAccesserFv(void* ptr, int count) {
-    if (ptr != 0 && count > 0)
-        __dl__FPv(ptr);
-    return ptr;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B2C90 {
-#pragma push
-#pragma optimization_level 2
-#pragma scheduling off
-#pragma opt_propagation off
-
-struct Owner;
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19(int, Owner*);
-};
-struct Middle {
-    char pad[0x64];
-    Object_vptr_0* target;
-};
-struct Owner {
-    char pad[0xD8];
-    Middle* middle;
-};
-struct Object {
-    char pad[0x60];
-    Owner* owner;
-};
-extern "C" void enableOperate__16wnSnakeRgb6SightFv(Object* self) {
-    Owner* owner = self->owner;
-    int value = 0x12000003;
-    owner->middle->target->slot19(value, owner);
-}
-#pragma pop
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B2CB4 {
-#pragma push
-#pragma optimization_level 2
-#pragma scheduling off
-#pragma opt_propagation off
-
-struct Owner;
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18(int, Owner*);
-};
-struct Middle { char pad[0x64]; Object_vptr_0* target; };
-struct Owner { char pad[0xD8]; Middle* middle; };
-struct Object { char pad[0x60]; Owner* owner; };
-extern "C" void unableOperate__16wnSnakeRgb6SightFv(Object* self) {
-    Owner* owner = self->owner;
-    int value = 0x12000003;
-    owner->middle->target->slot18(value, owner);
-}
-#pragma pop
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B3248 {
-extern "C" void fn_27_3B13C0(void*);
-
-extern "C" void fn_27_3B3248(void* self) {
-    fn_27_3B13C0(reinterpret_cast<u8*>(self) - 0x40);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B3250 {
-extern "C" void fn_27_3B13C0(void*);
-
-extern "C" void fn_27_3B3250(void* self) {
-    fn_27_3B13C0(reinterpret_cast<u8*>(self) - 0x90);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B3258 {
-extern "C" void fn_27_3B13C0(void*);
-
-extern "C" void fn_27_3B3258(void* self) {
-    fn_27_3B13C0(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B3270 {
-extern "C" void fn_27_3B319C(void*);
-
-extern "C" void fn_27_3B3270(void* self) {
-    fn_27_3B319C(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
