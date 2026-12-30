@@ -41,8 +41,8 @@ static inline hkSimdReal hkGetAngularDiagBA(const hkVector4& angA, const hkVecto
     b.setMul4(angB, angB);
     hkVector4 a;
     a.setMul4(angA, angA);
-    a.setMul4(a, bodyA->unk30);
     b.setMul4(b, bodyB->unk30);
+    a.setMul4(a, bodyA->unk30);
     a.add4(b);
     return a.z + (a.x + a.y);
 }

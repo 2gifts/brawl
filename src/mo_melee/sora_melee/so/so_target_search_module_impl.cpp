@@ -1,4 +1,5 @@
 #define SO_TARGET_SEARCH_RAY_CHECK_CACHE_REAL
+#define MT_VEC3F_SUB_CONST // rayCheckCacheCheck subtracts through the const operator
 #define MT_VEC3F_SUB_FRESH_REGS
 #include <so/so_module_accesser.h>
 #include <so/so_target_search_module_impl.h>
@@ -471,16 +472,11 @@ void soTargetSearchModuleImpl::rayCheckCacheSet(const Vec3f* start, const Vec3f*
                                                 u8 kind, bool isHit) {
     s32 capacity = m_rayCheckCacheArray->capacity();
     s32 size = m_rayCheckCacheArray->size();
-    if (capacity <= size) {
+    if (size >= capacity) {
         m_rayCheckCacheArray->shift();
     }
     soTargetSearchRayCheckCache cache;
-    cache.unk0 = *start;
-    cache.unkc = *end;
-    cache.unk18 = *hitPos;
-    cache.unk24 = *hitNormal;
-    cache.unk30 = kind;
-    cache.unk31 = isHit;
+    cache.set(*start, *end, *hitPos, *hitNormal, kind, isHit);
     m_rayCheckCacheArray->push(cache);
 }
 

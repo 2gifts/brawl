@@ -1,3 +1,11 @@
+// MATCH-ONLY: the arm reads all three components of a node translation before the first store.
+#define MT_MATRIX_GETPOSITION_SET
+// MATCH-ONLY: paired-single register forms of the Vec3f sum and difference used by the arm of the ship (the sum form
+// is the one gr_halberd_cannon.cpp uses for the turrets).
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define MT_VEC3F_SUB_FRESH_REGS
+
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_archive.h>
@@ -569,6 +577,11 @@ void stHalberd::updateActive(float deltaFrame) {
 
 // The hand of the arm: it flies in (state 1, 7, 8), follows a player or the middle of the stage (9), grabs (10, 11) and
 // leaves again (12). m_armOffset is where the hand is relative to the shoulder.
+static inline float halberdClamp(float value, float low, float high) {
+    float result = nw4r::math::FSelect(value - low, value, low);
+    return nw4r::math::FSelect(result - high, high, result);
+}
+
 void stHalberd::updateArm(float deltaFrame) {
     stHalberdData* data = static_cast<stHalberdData*>(m_stageData);
     if (data == NULL) {
@@ -594,16 +607,16 @@ void stHalberd::updateArm(float deltaFrame) {
         if (m_shotKind == 6) {
             m_armTimer = 300.0f;
             m_armTimerMax = 240.0f;
-            m_armStart.set(mtx(&m_mtxHand[0])->m[0][3], mtx(&m_mtxHand[0])->m[1][3], mtx(&m_mtxHand[0])->m[2][3]);
-            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            mtx(&m_mtxHand[0])->getPosition(&m_armStart);
+            mtx(&m_mtx[6])->getPosition(&shoulder);
             dir.set(0.0f, 0.0f, 1.0f);
             dir.m_x *= 41.25f;
             dir.m_y *= 41.25f;
             dir.m_z *= 41.25f;
             m_armGoal = shoulder + dir;
             m_armGoal.m_x -= randf() * 5.0f + 5.0f;
-            m_armPos = m_armStart;
             m_armGoal.m_y += randf() * 5.0f + 25.0f;
+            m_armPos = m_armStart;
             m_armMotion = 0x12;
             m_armState = 7;
         } else {
@@ -621,7 +634,7 @@ void stHalberd::updateArm(float deltaFrame) {
                 m_armTimer = m_armTimerMax;
             }
             float len = sine * 2.5f + 137.5f;
-            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            mtx(&m_mtx[6])->getPosition(&shoulder);
             dir.set(0.0f, 0.0f, 1.0f);
             dir.m_x *= len;
             dir.m_y *= len;
@@ -649,21 +662,21 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.m_y *= step;
         dir.m_z *= step;
         m_armPos = m_armStart + dir;
-        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
         if (sine == 1.0f) {
             m_armTimer = 60.0f;
             m_armTimerMax = 60.0f;
-            m_armStart.set(mtx(&m_mtxHand[0])->m[0][3], mtx(&m_mtxHand[0])->m[1][3], mtx(&m_mtxHand[0])->m[2][3]);
-            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            mtx(&m_mtxHand[0])->getPosition(&m_armStart);
+            mtx(&m_mtx[6])->getPosition(&shoulder);
             dir.set(0.0f, 0.0f, 1.0f);
             dir.m_x *= 192.5f;
             dir.m_y *= 192.5f;
             dir.m_z *= 192.5f;
             m_armGoal = shoulder + dir;
             m_armGoal.m_x += randf() * 10.0f + 20.0f;
-            m_armPos = m_armStart;
             m_armGoal.m_y += randf() * 5.0f + 45.0f;
+            m_armPos = m_armStart;
             m_armSpeed = data->unk40;
             m_armState = 8;
         }
@@ -674,10 +687,10 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.normalize();
         float speed = m_armSpeed;
         dir.m_x *= speed;
-        dir.m_z *= speed;
         dir.m_y *= speed;
+        dir.m_z *= speed;
         m_armPos = m_armPos + dir;
-        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
         if (grHalberdLength(m_armOffset) > 137.5f) {
             int player = static_cast<int>(randf() * 4.0f);
@@ -706,7 +719,6 @@ void stHalberd::updateArm(float deltaFrame) {
         break;
     }
     case 9: {
-        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
         if (m_target >= 0) {
             Vec3f playerPos;
             if (stMelee::getPlayerPosition(m_target, &playerPos) == 1) {
@@ -715,14 +727,9 @@ void stHalberd::updateArm(float deltaFrame) {
                 m_targetPos.m_z = playerPos.m_z;
                 m_targetPos.m_y += 50.0f;
             }
-            float x = m_targetPos.m_x;
-            float y = m_targetPos.m_y;
-            x = nw4r::math::FSelect(x - -140.0f, x, -140.0f);
-            y = nw4r::math::FSelect(y - 47.5f, y, 47.5f);
-            x = nw4r::math::FSelect(x - 140.0f, 140.0f, x);
-            y = nw4r::math::FSelect(y - 120.0f, 120.0f, y);
-            m_targetPos.m_x = x;
-            m_targetPos.m_y = y;
+            m_targetPos.m_x = halberdClamp(m_targetPos.m_x, -140.0f, 140.0f);
+            m_targetPos.m_y = halberdClamp(m_targetPos.m_y, 47.5f, 120.0f);
+            mtx(&m_mtx[6])->getPosition(&shoulder);
             dir = m_targetPos - shoulder;
             dir.normalize();
             dir.m_x *= 192.5f;
@@ -755,6 +762,7 @@ void stHalberd::updateArm(float deltaFrame) {
         if (m_armVel.m_y > 3.0f) {
             m_armVel.m_y = deltaFrame * 3.0f;
         }
+        mtx(&m_mtx[6])->getPosition(&shoulder);
         dir = m_armPos - shoulder;
         if (grHalberdLength(dir) < 192.5f) {
             m_armPos.m_z += deltaFrame * 0.125f;
@@ -809,22 +817,16 @@ void stHalberd::updateArm(float deltaFrame) {
                 m_targetPos.m_y = 0.0f;
                 m_targetPos.m_z = 0.0f;
             }
-            float x = m_targetPos.m_x;
-            float y = m_targetPos.m_y;
-            x = nw4r::math::FSelect(x - -140.0f, x, -140.0f);
-            y = nw4r::math::FSelect(y - 47.5f, y, 47.5f);
-            x = nw4r::math::FSelect(x - 140.0f, 140.0f, x);
-            y = nw4r::math::FSelect(y - 120.0f, 120.0f, y);
-            m_targetPos.m_x = x;
-            m_targetPos.m_y = y;
+            m_targetPos.m_x = halberdClamp(m_targetPos.m_x, -140.0f, 140.0f);
+            m_targetPos.m_y = halberdClamp(m_targetPos.m_y, 47.5f, 120.0f);
             m_armStart = m_armPos;
             m_armGoal = m_targetPos;
             m_armPos.m_x += randf() * 5.0f + -2.5f;
             m_armPos.m_y += randf() * 5.0f + -2.5f;
+            m_armPos.m_z += randf() * 5.0f + -2.5f;
             m_armSpeed = 0.0f;
             m_armMotion = 0x14;
             m_armState = 11;
-            m_armPos.m_z += randf() * 5.0f + -2.5f;
         }
         break;
     case 0xB: {
@@ -832,21 +834,15 @@ void stHalberd::updateArm(float deltaFrame) {
         if (m_armSpeed > data->unk5C) {
             m_armSpeed = data->unk5C;
         }
-        if (fabsf(m_armGoal.m_z - m_armStart.m_z) > 50.0f) {
+        if (nw4r::math::FAbs(m_armGoal.m_z - m_armStart.m_z) > 50.0f) {
             Vec3f playerPos;
             if (stMelee::getPlayerPosition(m_target, &playerPos) == 1) {
                 m_targetPos.m_x = playerPos.m_x;
                 m_targetPos.m_y = playerPos.m_y;
                 m_targetPos.m_z = playerPos.m_z;
             }
-            float x = m_targetPos.m_x;
-            float y = m_targetPos.m_y;
-            x = nw4r::math::FSelect(x - -140.0f, x, -140.0f);
-            y = nw4r::math::FSelect(y - 47.5f, y, 47.5f);
-            x = nw4r::math::FSelect(x - 140.0f, 140.0f, x);
-            y = nw4r::math::FSelect(y - 120.0f, 120.0f, y);
-            m_targetPos.m_x = x;
-            m_targetPos.m_y = y;
+            m_targetPos.m_x = halberdClamp(m_targetPos.m_x, -140.0f, 140.0f);
+            m_targetPos.m_y = halberdClamp(m_targetPos.m_y, 47.5f, 120.0f);
         }
         m_armStart = m_armPos;
         m_armGoal = m_targetPos;
@@ -857,13 +853,13 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.m_y *= speed;
         dir.m_z *= speed;
         m_armPos = m_armPos + dir;
-        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
-        if (fabsf(m_armGoal.m_z - m_armStart.m_z) < 5.0f) {
+        if (nw4r::math::FAbs(m_armGoal.m_z - m_armStart.m_z) < 5.0f) {
             m_armTimer = 180.0f;
             m_armTimerMax = 180.0f;
-            m_armStart.set(mtx(&m_mtxHand[0])->m[0][3], mtx(&m_mtxHand[0])->m[1][3], mtx(&m_mtxHand[0])->m[2][3]);
-            shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+            mtx(&m_mtxHand[0])->getPosition(&m_armStart);
+            mtx(&m_mtx[6])->getPosition(&shoulder);
             dir.set(0.0f, 0.0f, 1.0f);
             dir.m_x *= 137.5f;
             dir.m_y *= 137.5f;
@@ -894,7 +890,7 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.m_y *= step;
         dir.m_z *= step;
         m_armPos = m_armStart + dir;
-        shoulder.set(mtx(&m_mtx[6])->m[0][3], mtx(&m_mtx[6])->m[1][3], mtx(&m_mtx[6])->m[2][3]);
+        mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
         if (sine == 1.0f) {
             m_armState = 0;
@@ -905,20 +901,21 @@ void stHalberd::updateArm(float deltaFrame) {
 }
 
 // Lays the bones, the joints and the hand of the arm along a curve from the shoulder (the matrix of the arm) to the hand.
+#pragma push
+#pragma opt_loop_invariants off
 void stHalberd::updateArmPos(float deltaFrame) {
     if (m_armOffset.m_x != 0.0f || m_armOffset.m_y != 0.0f || m_armOffset.m_z != 0.0f) {
-        Vec3f pos;
         Vec3f rot;
         Vec3f prev;
         Vec3f hand;
         Vec3f dir; // the hand from the shoulder, then each step along the arm and each segment
         float len = grHalberdLength(m_armOffset);
-        dir.m_x = m_armOffset.m_x;
-        dir.m_y = m_armOffset.m_y;
-        dir.m_z = m_armOffset.m_z;
         prev.m_x = 0.0f;
         prev.m_y = 0.0f;
         prev.m_z = 0.0f;
+        dir.m_x = m_armOffset.m_x;
+        dir.m_y = m_armOffset.m_y;
+        dir.m_z = m_armOffset.m_z;
         dir.normalize();
         dir.m_x *= len;
         dir.m_y *= len;
@@ -926,8 +923,12 @@ void stHalberd::updateArmPos(float deltaFrame) {
         hand = prev + dir;
         mtx(&m_mtxHand[0])->setIdentity();
         mtx(&m_mtxHand[0])->setTrans(hand.m_x, hand.m_y, hand.m_z);
-        Vec3f from(prev.m_x, prev.m_y, prev.m_z);
-        Vec3f to(hand.m_x, hand.m_y, hand.m_z);
+        Vec3f from;
+        Vec3f to;
+        from = prev;
+        to = hand;
+        Vec3f scale;
+        Vec3f pos;
         dir = to - from;
         float dist = grHalberdLength(dir);
         float step = (dist - 10.0f) / 13.0f;
@@ -940,22 +941,24 @@ void stHalberd::updateArmPos(float deltaFrame) {
         }
         u8 i;
         int count = 13;
+        float rise = to.m_y - from.m_y;
         for (i = 0; i < 12; i++) {
-            dir = to - from;
             float reach = step * (i + 1);
+            dir = to - from;
             dir.normalize();
             dir.m_x *= reach;
             dir.m_y *= reach;
             dir.m_z *= reach;
             hand = from + dir;
-            hand.m_y = (from.m_y + sag * nw4r::math::SinIdx(32768.0f * ((float)(i + 1) / (float)count))) + (to.m_y - from.m_y) * ((float)(i + 1) / (float)count);
+            hand.m_y = from.m_y + sag * nw4r::math::SinIdx(32768.0f * ((float)(i + 1) / (float)count));
+            hand.m_y += rise * ((float)(i + 1) / (float)count);
             Matrix* joint = mtx(&m_mtxJoint[i]);
             joint->setIdentity();
             joint->setTrans(hand.m_x, hand.m_y, hand.m_z);
             mtx(&m_mtx[6])->mul(joint, joint);
             dir = hand - prev;
             float segLen = grHalberdLength(dir);
-            Vec3f scale(1.0f, 1.0f, segLen / 22.0f);
+            scale.set(1.0f, 1.0f, segLen / 22.0f);
             dir.normalize();
             rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
             rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
@@ -978,15 +981,14 @@ void stHalberd::updateArmPos(float deltaFrame) {
         hand = to;
         dir = hand - prev;
         float segLen = grHalberdLength(dir);
-        Vec3f scale(1.0f, 1.0f, segLen / 22.0f);
+        scale.set(1.0f, 1.0f, segLen / 22.0f);
         dir.normalize();
         rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
         rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
         rot.m_z = 0.0f;
-        float half = 0.35f * segLen;
-        dir.m_x *= half;
-        dir.m_y *= half;
-        dir.m_z *= half;
+        dir.m_x *= 0.35f * segLen;
+        dir.m_y *= 0.35f * segLen;
+        dir.m_z *= 0.35f * segLen;
         Matrix* bone = mtx(&m_mtxBone[i]);
         pos = prev + dir;
         bone->setIdentity();
@@ -1002,6 +1004,7 @@ void stHalberd::updateArmPos(float deltaFrame) {
         mtx(&m_mtx[6])->mul(mtx(&m_mtxHand[0]), mtx(&m_mtxHand[0]));
     }
 }
+#pragma pop
 
 // While the cannon shoots the second kind of shot (12), the stage looks for the place on the floor where the shell lands.
 void stHalberd::updateHeroHero(float deltaFrame) {

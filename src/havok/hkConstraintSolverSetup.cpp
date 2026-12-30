@@ -132,6 +132,9 @@ struct hkConstraintSchemaInfo {
 // area. HYPOTHESIS: the region meanings (see hkConstraintSolverResources) and the raw offsets below.
 // TODO: clean up (draft; raw entity / constraint-internal offsets)
 static inline hkMaxSizeMotion* hkMot(hkEntity* e) { return &e->m_motion; }
+static inline const hkVelocityAccumulator* hkAcc(const hkConstraintSolverResources& s, u32 ofs) {
+    return (const hkVelocityAccumulator*)(s.m_region0Begin + ofs);
+}
 void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverResources& s,
                                                           hkConstraintInstance** constraints, int numConstraints,
                                                           hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray) {
@@ -150,8 +153,8 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
         motions[0] = hkMot((hkEntity*)ci->m_unk04[0]);
         motions[1] = hkMot((hkEntity*)ci->m_unk04[1]);
         int area = (u8)c->m_priority == 4;
-        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[0])->m_solverData);
-        in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[1])->m_solverData);
+        in.m_bodyA = hkAcc(s, ((hkEntity*)ci->m_unk04[0])->m_solverData);
+        in.m_bodyB = hkAcc(s, ((hkEntity*)ci->m_unk04[1])->m_solverData);
         {
             const hkVector4* velA = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04[0])->m_solverData /
                                                                            sizeof(hkVelocityAccumulator)) * 0x20);
@@ -411,7 +414,7 @@ allocTemps:
     }
 
     {
-        HK_TIMER_SPLIT_LIST("BuildAccum");
+        HK_TIMER_SPLIT_LIST_ACCESSORS("BuildAccum");
         hkVelocityAccumulator* fixed = accumulators;
         fixed->m_type = 1;
         fixed->m_matrixIsIdentity = true;
@@ -439,7 +442,7 @@ allocTemps:
     }
 
     {
-        HK_TIMER_SPLIT_LIST("BuildJac");
+        HK_TIMER_SPLIT_LIST_ACCESSORS("BuildJac");
         hkConstraintQueryOut out;
         out.m_jacobians = (hkJacobianElement*)jacobians;
         out.m_jacobiansBase = (hkJacobianElement*)jacobians;

@@ -381,6 +381,11 @@ void StageObject::deactivate(bool treatAsRemoved) {
 // (animation commands, status, controller, camera, model, ..., the collision modules once the posture, situation and
 // scale are known, then the remaining modules). lr is the facing (1.0 right, -1.0 left); damage is the percent the
 // damage module starts with.
+static inline void activateAttack(soModuleAccesser* acc, float scale, float lr, int taskId, float x, float y, SituationKind kind) {
+    Vec2f center(x, y);
+    acc->getCollisionAttackModule().activate(scale, lr, taskId, &center, kind, true);
+}
+
 void StageObject::activate(Vec3f* pos, float lr, float damage, bool updateTaskId) {
     m_isActive = true;
     soModuleAccesser* acc = m_moduleAccesser;
@@ -414,8 +419,7 @@ void StageObject::activate(Vec3f* pos, float lr, float damage, bool updateTaskId
     updateNodeSRT();
     float scale = acc->getPostureModule().getScale();
     SituationKind kind = acc->getSituationModule().getKind();
-    Vec2f center(pos->m_x, pos->m_y);
-    acc->getCollisionAttackModule().activate(scale, lr, m_taskId, &center, kind, true);
+    activateAttack(acc, scale, lr, m_taskId, pos->m_x, pos->m_y, kind);
     acc->getCollisionHitModule().activate(static_cast<int>(m_taskId), pos->m_x, scale, lr, kind);
     acc->getCollisionShieldModule().activate(m_taskId, pos->m_x, scale, lr);
     acc->getCollisionReflectorModule().activate(m_taskId, pos->m_x, scale, lr);

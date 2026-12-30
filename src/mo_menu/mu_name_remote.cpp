@@ -1,12 +1,5 @@
 #define MU_NAME_CPP
 
-// TODO(link): the third translation unit of the naming screen (see mu_select_character_name_entry.cpp). The .rodata links
-// byte-identical. Not exact yet, and it cannot link yet: the original's string pool starts with "pos04", "pos05" and then the empty
-// string, before "pos%02d", and ours has the empty string first (the first function that prints "" is mainStepRemoteMenuAppearInit,
-// which is why its offsets into the pool differ). Moving "pos04"/"pos05" into static or static inline helpers defined earlier, an
-// unused default argument or an unused table did not change the order: MWCC creates the literals in the order the code of the
-// function references them. mainStepRemoteMenuAppearInit also keeps `readOk` and the loop pointers in other saved registers.
-
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
@@ -57,15 +50,9 @@ extern "C" const char* fn_800B96B0();
 // GameGlobal: the names that were saved
 // gfPadSystem::getSysPadStatus, WPADProbe(channel, type), the sound of the Wii Remote, gfPadSystem::fn_8002B504()
 extern "C" void fn_8002B504(gfPadSystem* system);
-// Wii Remote name storage: the owner name of the Wii Remote, and the name it has to have
-extern "C" int fn_802253B4(int channel, const u16** name);
-extern "C" void fn_80225454(const u16* name);
 // BYTES: bool avoids clrlwi emitted by the u8 declaration while preserving FiUc mangling
 extern "C" bool setNameRumbleSwitch__10GameGlobalFiUc(GameGlobal* g, int index, bool value);
 
-
-// The magic string that marks the data of the game on a Wii Remote, the random names and the names that cannot be used.
-extern char* g_muNameRemoteMagic;
 
 // Whether the number of letters is counted in letters and not in bytes.
 static inline int msgLen(const char* text) {
@@ -130,11 +117,6 @@ static void detachRemoteModels(muNameTask* task) {
     task->m_scnGroup->Remove(scnObjOf(task->m_scnMdls[2]));
 }
 
-static inline u32 ctrlWord(muNameTask* task, int offset) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(&task->m_controller) + offset);
-}
-
-
 // The node animation of a model of the menu.
 #define CHR_ANIM(obj) ((obj)->m_modelAnim->m_anmObjChrRes)
 
@@ -146,6 +128,12 @@ static const muNameModel sRemoteModels[5] = {
     {"MenRemote0003_TopN", 0x11, 0x11, 9},
     {"MenRemote0003_TopN", 0x12, 0x12, 9},
 };
+
+// UNUSED: stripped by the linker; only its strings remain in the data of the unit ("pos04" and "pos05" come before "").
+void attachRemoteModels(nw4r::g3d::ScnMdl* scnMdl, void* object) {
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(scnMdl, object, "pos04");
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(scnMdl, object, "pos05");
+}
 
 // The models of the part of the Wii Remote: a window with a text, three buttons and a cursor.
 // MATCH-ONLY: the function is not inlined into create, as in the original.
@@ -416,13 +404,10 @@ static const u8 sRemoteItems[3][2] = {{0x0F, 0x00}, {0x10, 0x01}, {0x11, 0x03}};
 // The colors of the text of the buttons of the menu of the Wii Remote: a button that cannot be used, and one that can.
 static const u8 sRemoteItemColors[2][4] = {{0xC5, 0xC5, 0xC5, 0xFF}, {0x00, 0x00, 0x00, 0xFF}};
 
-// Shows the menu of the Wii Remote: the name that is on the Wii Remote, the name that the player picked in the game and the
-// three buttons (restore, store, close).
-void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
-    nw4r::g3d::ScnMdl* models = task->m_scnMdls[2];
-    task->m_msg->printf(6, "");
+// The name that is on the Wii Remote: it is taken off the menu, and put back when the Wii Remote could be read.
+static inline void showWiiRemoteName(muNameTask* task) {
+    MuObject* remoteName = task->m_objects[muNameTask::Obj_RemoteCursor];
     bool readOk = task->m_remoteResult == 0;
-    MuObject* remoteName = task->m_objects[Obj_RemoteCursor];
     nw4r::g3d::ScnMdl* models2 = task->m_scnMdls[2];
     reinterpret_cast<nw4r::g3d::ScnGroup*>(models2)->Remove(scnObjOf(remoteName));
     if (readOk) {
@@ -431,6 +416,27 @@ void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
         task->m_msg->printf(10, name);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(models2, remoteName->m_sceneModel, "pos04");
     }
+}
+
+// The name that the player picked in the game.
+static inline void showGameName(muNameTask* task) {
+    wchar_t wide[6];
+    g_GameGlobal->getNameUTF16(task->m_remoteNameNo, wide);
+    MuObject* line = task->m_objects[muNameTask::Obj_RemoteLine];
+    nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2]);
+    group->Remove(scnObjOf(line));
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(group, line->m_sceneModel, "pos05");
+    char name[0x15];
+    Message::utf16to8(name, wide);
+    task->m_msg->printf(11, name);
+}
+
+// Shows the menu of the Wii Remote: the name that is on the Wii Remote, the name that the player picked in the game and the
+// three buttons (restore, store, close).
+void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
+    nw4r::g3d::ScnMdl* models = task->m_scnMdls[2];
+    task->m_msg->printf(6, "");
+    showWiiRemoteName(task);
     if (task->m_remoteFlags[0]) {
         task->m_remoteMenuSel = 0;
     } else if (task->m_remoteFlags[1]) {
@@ -441,28 +447,20 @@ void muNameTask::mainStepRemoteMenuAppearInit(muNameTask* task) {
     if (task->m_remoteMenuSel == 0 || task->m_remoteNameNo < 0) {
         reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2])->Remove(scnObjOf(task->m_objects[Obj_RemoteLine]));
     } else {
-        wchar_t wide[6];
-        g_GameGlobal->getNameUTF16(task->m_remoteNameNo, wide);
-        MuObject* line = task->m_objects[Obj_RemoteLine];
-        nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2]);
-        group->Remove(scnObjOf(line));
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(group, line->m_sceneModel, "pos05");
-        char name[0x15];
-        Message::utf16to8(name, wide);
-        task->m_msg->printf(11, name);
+        showGameName(task);
     }
     for (int i = 0; i < 3; i++) {
-        int objIdx = Obj_RemoteIcon + i;
-        MuObject*& obj = task->m_objects[objIdx];
+        int idx = Obj_RemoteIcon + i;
         char posName[8];
         sprintf(posName, "pos%02d", sRemoteItems[i][1]);
+        MuObject*& obj = task->m_objects[idx];
         // HYPOTHESIS: sRemoteModels places the three MenRemote0001_TopN buttons at indices 13..15 (Obj_RemoteIcon + i).
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(models, obj->m_sceneModel, posName);
         obj->changeAnimN(!task->m_remoteFlags[i], 0x11, false, false);
         const u8* color = sRemoteItemColors[task->m_remoteFlags[i] != 0];
-        int msgIdx = 7 + i;
-        task->m_msg->setFontColor(msgIdx, color[0], color[1], color[2], 0xFF);
-        task->m_msg->printIndex(msgIdx, sRemoteItems[i][0], task->m_msgData);
+        idx = 7 + i;
+        task->m_msg->setFontColor(idx, color[0], color[1], color[2], 0xFF);
+        task->m_msg->printIndex(idx, sRemoteItems[i][0], task->m_msgData);
     }
     task->m_objects[Obj_RemoteWindow]->changeAnimN(1, 0x11, true, false);
     task->m_remoteConnectedPad = task->m_remotePadNo + 4;
@@ -498,7 +496,7 @@ int muNameTask::mainStepRemoteMenuMain(muNameTask* task) {
     if (task->m_remoteConnectedPad < 0) {
         return Step_RemoteDisconnect;
     }
-    u32 ctrlBits = ctrlWord(task, 0x10);
+    u32 ctrlBits = task->m_controller.m_trigger;
     int selected = task->m_remoteMenuSel;
     if ((ctrlBits & GF_PAD_BUTTON_BIT_DPAD_UP) != 0) {
         int i;
@@ -529,15 +527,7 @@ int muNameTask::mainStepRemoteMenuMain(muNameTask* task) {
         if (selected == 0 || task->m_remoteNameNo < 0) {
             reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2])->Remove(scnObjOf(task->m_objects[Obj_RemoteLine]));
         } else {
-            wchar_t wide[6];
-            g_GameGlobal->getNameUTF16(task->m_remoteNameNo, wide);
-            nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(task->m_scnMdls[2]);
-            MuObject* line = task->m_objects[Obj_RemoteLine];
-            group->Remove(scnObjOf(line));
-            PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(group, line->m_sceneModel, "pos05");
-            char name[0x15];
-            Message::utf16to8(name, wide);
-            task->m_msg->printf(11, name);
+            showGameName(task);
         }
     }
     gfPadStatus pad;
@@ -767,233 +757,3 @@ int muNameTask::mainStepRemoteDisconnectMain(muNameTask* task) {
     detachRemoteModels(task);
     return Step_SelectName;
 }
-
-// The bytes of the status of the pad system: bit 7 of the byte at 0x35 says that the request for the game data of the Wii Remote
-// is over, and the code at 0xB6C is how it ended.
-static inline bool isGameDataRequestOver() {
-    return g_gfPadSystem->m_flags35.f7 != 0;
-}
-
-static inline bool wcscmpEqual(const u16* a, const u16* b) {
-    while (*a != 0 || *b != 0) {
-        if (*a != *b) {
-            return false;
-        }
-        a++;
-        b++;
-    }
-    return true;
-}
-
-static inline bool isBufZero(const u8* p) {
-    for (int i = 0; i < 0x3C; i++, p++) {
-        if (*p != 0) {
-            return false;
-        }
-    }
-    return true;
-}
-
-static inline int getGameDataRequestCode() {
-    return *reinterpret_cast<int*>(reinterpret_cast<u8*>(g_gfPadSystem) + 0xB6C);
-}
-
-// What the Wii Remote has to keep as the name of its owner, so that the game can tell its own data.
-static const int sGameDataSize = 0x40;
-
-muNameRemoteTask* muNameRemoteTask::create() {
-    muNameRemoteTask* task = new (Heaps::MenuInstance) muNameRemoteTask();
-    wchar_t owner[0x18];
-    Message::utf8to16(owner, g_muNameRemoteMagic);
-    fn_80225454(reinterpret_cast<const u16*>(owner));
-    return task;
-}
-
-inline muNameRemoteTask::muNameRemoteTask() : gfTask("MuNameRemoteTask", Category_Menu, 0xF, 8, true) {
-    m_pad = 0;
-    m_wait = 0;
-    m_readRetries = 0;
-    m_writeRetries = 0;
-    m_result = 0;
-    m_state = State_Idle;
-    m_verifying = false;
-    unk2C_b1 = false;
-    memset(m_readBuf, 0, sizeof(m_readBuf));
-    memset(m_writeBuf, 0, sizeof(m_writeBuf));
-}
-
-muNameRemoteTask::~muNameRemoteTask() {
-}
-
-void muNameRemoteTask::processDefault() {
-    switch (m_state) {
-    case State_Reading:
-        readProcess();
-        break;
-    case State_Writing:
-        writeProcess();
-        break;
-    }
-}
-
-// Starts to read what the Wii Remote keeps.
-void muNameRemoteTask::read() {
-    m_readRetries = 0;
-    m_wait = 0;
-    g_gfPadSystem->readGameDataRequest(m_pad & 0xFF, reinterpret_cast<int>(m_readBuf), sGameDataSize, 0);
-    m_result = 1;
-    m_state = State_Reading;
-}
-
-static inline bool checkRemoteSum(const u8* buf) {
-    const u8* q = buf;
-    u32 sum = 0;
-    for (int i = 0; i < 0x3C; i++, q++) {
-        sum += *q;
-    }
-    if (*reinterpret_cast<const u32*>(buf + 0x3C) == sum) {
-        return true;
-    }
-    return false;
-}
-
-// How the request for the data ended: the data has to belong to the game (the owner name of the Wii Remote and a sum of the bytes
-// are checked).
-int muNameRemoteTask::getReadStatus() {
-    if (!isGameDataRequestOver()) {
-        return Status_Busy;
-    }
-    int code = getGameDataRequestCode();
-    if (code != 0) {
-        switch (code) {
-        case -5:
-            return Status_Unknown3;
-        case -6:
-            return Status_Unknown4;
-        case -3:
-        default:
-            return Status_NoRemote;
-        }
-    }
-    const u16* ownerName;
-    if (fn_802253B4(m_pad, &ownerName) != 0) {
-        return Status_BadData;
-    }
-    wchar_t magic[0x12];
-    Message::utf8to16(magic, g_muNameRemoteMagic);
-    if (!wcscmpEqual(ownerName, reinterpret_cast<const u16*>(magic))) {
-        return Status_BadData;
-    }
-    if (isBufZero(m_readBuf)) {
-        return Status_BadData;
-    }
-    if (!checkRemoteSum(m_readBuf)) {
-        return Status_BadData;
-    }
-    return Status_Ok;
-}
-
-void muNameRemoteTask::readProcess() {
-    if (m_wait > 0) {
-        if (--m_wait <= 0) {
-            g_gfPadSystem->readGameDataRequest(m_pad & 0xFF, reinterpret_cast<int>(m_readBuf), sGameDataSize, 0);
-        }
-        return;
-    }
-    int status = getReadStatus();
-    if (status == Status_Busy) {
-        return;
-    }
-    if (status == Status_Ok) {
-        m_result = 0;
-        m_state = State_Idle;
-        return;
-    }
-    if (m_readRetries >= 3) {
-        m_result = status;
-        m_state = State_Idle;
-        return;
-    }
-    m_readRetries++;
-    m_wait = 5;
-}
-
-// Starts to write the name to the Wii Remote (the sum of the bytes is added to the data).
-void muNameRemoteTask::write(const muNameRemoteData* data) {
-    m_writeRetries = 0;
-    m_verifying = false;
-    *reinterpret_cast<muNameRemoteData*>(m_writeBuf) = *data;
-    u32 sum = 0;
-    const u8* p = m_writeBuf;
-    for (int i = 0; i < 0x3C; i++, p++) {
-        sum += *p;
-    }
-    *reinterpret_cast<u32*>(&m_writeBuf[0x3C]) = sum;
-    g_gfPadSystem->writeGameDataRequest(m_pad & 0xFF, reinterpret_cast<int>(m_writeBuf), sGameDataSize, 0);
-    m_result = 1;
-    m_state = State_Writing;
-    m_verifying = false;
-}
-
-// Waits for the write, then reads the data back and compares it; a write that failed is tried again up to 3 times.
-void muNameRemoteTask::writeProcess() {
-    if (m_verifying) {
-        int status = getReadStatus();
-        if (status == Status_Busy) {
-            return;
-        }
-        if (status == Status_Ok && memcmp(m_readBuf, m_writeBuf, sGameDataSize) == 0) {
-            m_result = 0;
-            m_state = State_Idle;
-            return;
-        }
-        if (m_writeRetries >= 3) {
-            m_result = Status_Failed;
-            m_state = State_Idle;
-            return;
-        }
-        g_gfPadSystem->writeGameDataRequest(m_pad & 0xFF, reinterpret_cast<int>(m_writeBuf), sGameDataSize, 0);
-        m_verifying = false;
-        m_wait = 0;
-        m_writeRetries++;
-        return;
-    }
-    if (m_wait > 0) {
-        if (--m_wait <= 0) {
-            g_gfPadSystem->writeGameDataRequest(m_pad & 0xFF, reinterpret_cast<int>(m_writeBuf), sGameDataSize, 0);
-        }
-        return;
-    }
-    int status;
-    if (!g_gfPadSystem->m_flags35.f7) {
-        status = Status_Busy;
-    } else {
-        status = Status_Ok;
-        if (getGameDataRequestCode() != 0) {
-            status = Status_Failed;
-        }
-    }
-    if (status == Status_Busy) {
-        return;
-    }
-    if (status == Status_Ok) {
-        m_readRetries = 0;
-        m_wait = 0;
-        g_gfPadSystem->readGameDataRequest(m_pad & 0xFF, reinterpret_cast<int>(m_readBuf), sGameDataSize, 0);
-        m_result = 1;
-        m_verifying = true;
-        return;
-    }
-    if (m_writeRetries >= 3) {
-        m_result = status;
-        m_state = State_Idle;
-        return;
-    }
-    m_writeRetries++;
-    m_wait = 5;
-}
-
-
-
-
-

@@ -82,8 +82,10 @@ bool stRayCheck(Vec3f* pos, Vec3f* dir, int* lineId, Vec3f* outHitPos, Vec3f* ou
     return hit;
 }
 
-// TODO: clean up - the 'SCLA' tag the collision attribute block must carry (a loose word pair in the unit's data).
-static u32 sCollisionAttrMagic[2] = {0x53434C41, 0};
+// Whether a container holds the block with the given tag.
+static inline bool isBlock(stDataContainer* container, const char* magic) {
+    return container->m_filedata->m_MAGIC == *reinterpret_cast<const u32*>(magic);
+}
 
 stCollisionAttrParam::stCollisionAttrParam() : m_container(NULL), m_attackData(NULL), m_attackRate(1) { }
 
@@ -99,7 +101,7 @@ stCollisionAttrParam::~stCollisionAttrParam() {
 }
 
 stCollisionAttrParamSet* stCollisionAttrParam::getCollisionAttrParamSet(int materialType) {
-    if (m_container != NULL && sCollisionAttrMagic[0] == m_container->m_filedata->m_MAGIC) {
+    if (m_container != NULL && isBlock(m_container, "SCLA")) {
         for (u32 i = 0; i < m_container->m_filedata->m_numFiles; i++) {
             stCollisionAttrParamSet* set = reinterpret_cast<stCollisionAttrParamSet*>(m_container->getData(i));
             if (set->m_materialType == materialType) {

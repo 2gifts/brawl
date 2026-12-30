@@ -419,17 +419,18 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
         return;
     }
     Vec2f shake = cmQuakeShake(quake);
-    float shakeY = shake.m_y;
     float shakeX = shake.m_x;
+    float shakeY = shake.m_y;
     float t = distance * (float)tan(0.5f * (lbl_805A1EA4 * fov));
-    float unitX = t / 320.0f;
+    float unitX = t / 320.0f * m_aspect;
     float unitY = t / 240.0f;
-    float scaledX = unitX * m_aspect;
     float blend;
     if (atFlag != 0) {
         blend = 0.5f;
     } else {
-        float range = unk138->m_horizontalRotationFactor - getMinDistance();
+        float minDistance = getMinDistance();
+        float maxDistance = unk138->m_horizontalRotationFactor;
+        float range = maxDistance - minDistance;
         if (range < 0.001f) {
             blend = 0.875f;
         } else {
@@ -438,8 +439,10 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
     }
     float low = nw4r::math::FSelect(blend - 0.0f, blend, 0.0f);
     float high = nw4r::math::FSelect(low - 1.0f, 1.0f, low);
-    float x = (unkBC.unk[22] + high * (unkBC.unk[24] - unkBC.unk[22])) * (shakeX * scaledX);
-    float y = (unkBC.unk[21] + high * (unkBC.unk[23] - unkBC.unk[21])) * (shakeY * unitY);
+    shakeX *= unitX;
+    shakeY *= unitY;
+    float x = (unkBC.unk[22] + high * (unkBC.unk[24] - unkBC.unk[22])) * shakeX;
+    float y = (unkBC.unk[21] + high * (unkBC.unk[23] - unkBC.unk[21])) * shakeY;
     m_cameraManager->m_cameras[0].m_0x9C = Vec3f(x, y, 0.0f);
 }
 
@@ -978,7 +981,7 @@ void cmAIController::update(float deltaFrame) {
         float cameraFov = camera->unkD0;
         m_param.unk38 = m_internalParam.unk38 = unk94_08;
         m_param.m_fovy = lbl_805A1EB4 * cameraFov;
-        bool isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
+        bool isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen != 0;
         float xScale = 1.0f;
         float yScale = 0.85714287f;
         if (isWidescreen) {
@@ -987,10 +990,8 @@ void cmAIController::update(float deltaFrame) {
         }
         cmViewRange range;
         cmViewRange internalRange;
-        cmViewRange* pRange = &range;
-        updateTarget(pRange, &m_param, m_aspect, xScale, yScale);
-        cmCameraParam* internalParam = &m_internalParam;
-        updateTarget(&internalRange, internalParam, 1.4848485f, 0.875f, 0.85714287f);
+        updateTarget(&range, &m_param, m_aspect, xScale, yScale);
+        updateTarget(&internalRange, &m_internalParam, 1.4848485f, 0.875f, 0.85714287f);
         normalUpdate(&range, &m_param, &unk84, m_aspect, deltaFrame);
         normalUpdate(&internalRange, &m_internalParam, &unk8C, 1.4848485f, deltaFrame);
         if (unk8 == 1) {

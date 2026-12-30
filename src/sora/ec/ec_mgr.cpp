@@ -283,18 +283,21 @@ ecMgr::~ecMgr() {
     g_ecMgr = NULL;
 }
 
-static inline ecResource* findResource(ecMgr* mgr, u32 id) {
-    for (u32 i = 0; i < mgr->unk5C; i++) {
+static inline void findResource(ecMgr* mgr, u32 id, ecResource*& result) {
+    for (u32 i = 0; i < mgr->unk5C; ++i) {
         if (mgr->unk58[i].unk0 && mgr->unk58[i].unk10 == id) {
-            return &mgr->unk58[i];
+            result = &mgr->unk58[i];
+            return;
         }
     }
-    return NULL;
+    result = NULL;
 }
 
 // ecMgr::loadResource in the map. Stage loaders still use the original placeholder name.
 extern "C" void fn_8005EA4C(ecMgr* mgr, u32 id, void* file, int size, int unused, int heap) {
-    if (!findResource(mgr, id) && s_effectCounts[id]) {
+    ecResource* resource;
+    findResource(mgr, id, resource);
+    if (!resource && s_effectCounts[id]) {
         u32 i;
         for (i = 0; i < mgr->unk5C; i++) {
             if (!mgr->unk58[i].unk0) {
@@ -478,69 +481,25 @@ void ecMgr::registResource(char* name, void* data, int size, int flag) {
     }
 }
 
-namespace jj_8005F08C {
-struct Entry {
-    int active;
-    unsigned char pad04[0x0C];
-    unsigned int id;
-    unsigned int pad14;
-};
-
-struct Record {
-    unsigned char pad00[0x30];
-    Entry* entry;
-    unsigned char pad34[0x48];
-    int active;
-    unsigned int pad80;
-};
-
-struct Owner {
-    unsigned char pad00[0x58];
-    Entry* entries;
-    unsigned int count;
-    Record* records;
-    unsigned char pad64[8];
-    int enabled;
-    unsigned int first;
-    unsigned int last;
-};
-
-extern "C" int searchResourceID__5ecMgrFPc(Owner*);
-extern "C" void end__12ecEffectWorkFbb(Record*, int, int);
-extern "C" void release__10ecResourceFb(Entry*, int);
-
-static inline void findEntry(Owner* self, unsigned int id, Entry*& result)
-{
-    for (unsigned int i = 0; i < self->count; ++i) {
-        if (self->entries[i].active && self->entries[i].id == id) {
-            result = &self->entries[i];
-            return;
-        }
-    }
-    result = 0;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_8005F08C(Owner* self)
-{
-    int id = searchResourceID__5ecMgrFPc(self);
+void ecMgr::releaseResource(char* name) {
+    int id = searchResourceID(name);
     if (id < 0x137) {
-        Record* record;
-        Entry* entry;
-        findEntry(self, id, entry);
-        if (entry) {
-            if (self->enabled) {
-                unsigned int i = self->first;
-                record = &self->records[i];
-                for (; i <= self->last; ++i, ++record) {
-                    if (record->active && record->entry->id == (unsigned int)id)
-                        end__12ecEffectWorkFbb(record, 1, 1);
+        ecEffectWork* work;
+        ecResource* resource;
+        findResource(this, id, resource);
+        if (resource) {
+            if (unk6C) {
+                u32 i = unk70;
+                work = &unk60[i];
+                for (; i <= unk74; ++i, ++work) {
+                    if (work->unk7C && work->unk30->unk10 == (u32)id) {
+                        work->end(true, true);
+                    }
                 }
             }
-            release__10ecResourceFb(entry, 0);
+            resource->release(false);
         }
     }
-}
 }
 
 // TODO: clean up, give variables real names
@@ -944,7 +903,6 @@ struct Owner {
     u32 expected;
     u32 mask;
 };
-
 
 extern "C" void end__12ecEffectWorkFbb(Record*, int, int);
 extern "C" void set_mdl_texpat__12ecEffectWorkFUl(Record*, int);

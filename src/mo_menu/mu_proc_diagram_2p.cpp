@@ -21,6 +21,23 @@ static int compare(const void* a, const void* b) {
     return diff != 0 ? diff : muDiagGetMuCharKindRawNo(rankA->m_chara) - muDiagGetMuCharKindRawNo(rankB->m_chara);
 }
 
+static inline void setRanks(muProcDiagram2p::Rank (*table)[5], int kind) {
+    muProcDiagram2p::Rank* dst = table[kind];
+    muProcDiagram2p::Rank ranks[Menu_Char_Sonic + 1];
+    muProcDiagram2p::Rank* rank = ranks;
+    int count = 0;
+    for (int chara = 0; chara < Menu_Char_Sonic + 1; chara++) {
+        if (isCharUsable__6muMenuFiii(chara)) {
+            rank->m_chara = static_cast<MuCharKind>(chara);
+            rank->m_value = muDiagGetDataChar(static_cast<MuDiagDataKind>(kind), static_cast<MuCharKind>(chara));
+            rank++;
+            count++;
+        }
+    }
+    qsort(ranks, count, sizeof(muProcDiagram2p::Rank), compare);
+    memcpy(dst, ranks, sizeof(muProcDiagram2p::Rank) * 5);
+}
+
 void muProcDiagram2p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd) {
     m_group = group;
     m_state = State_Hidden;
@@ -48,20 +65,7 @@ void muProcDiagram2p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd
     // The five best characters of each record, from the characters that can be used
     m_ranks = static_cast<Rank(*)[RankNum]>(gfHeapManager::alloc(Heaps::MenuInstance, sizeof(*m_ranks) * KindNum));
     for (int kind = 0; kind < KindNum; kind++) {
-        Rank ranks[Menu_Char_Sonic + 1];
-        Rank* dst = m_ranks[kind];
-        Rank* rank = ranks;
-        int count = 0;
-        for (int chara = 0; chara < Menu_Char_Sonic + 1; chara++) {
-            if (isCharUsable__6muMenuFiii(chara)) {
-                rank->m_chara = static_cast<MuCharKind>(chara);
-                rank->m_value = muDiagGetDataChar(static_cast<MuDiagDataKind>(kind), static_cast<MuCharKind>(chara));
-                rank++;
-                count++;
-            }
-        }
-        qsort(ranks, count, sizeof(Rank), compare);
-        memcpy(dst, ranks, sizeof(*m_ranks));
+        setRanks(m_ranks, kind);
     }
 }
 

@@ -154,7 +154,7 @@ emSwitchDecideModuleImpl::~emSwitchDecideModuleImpl() { }
 // name), the target, the offset from the target's position (two floats) and whether the offset is adjusted by the
 // target's facing; the touch ground ones take only the node. A question with the wrong number of arguments gets
 // SwitchBranch_Else (SwitchBranch_None for the questions that are not about a side).
-int emSwitchDecideModuleImpl::decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* argList,
+int emSwitchDecideModuleImpl::decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* argList,
                                            soModuleAccesser* moduleAccesser) {
     const soArrayFixed<const acCmdArgConv>& args = *argList;
     int argNum = args.size();

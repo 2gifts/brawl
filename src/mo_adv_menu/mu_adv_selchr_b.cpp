@@ -401,12 +401,13 @@ static inline void showName(muAdvSelchrBTask* task, int player, int pos) {
         place = 1;
     }
     if (place != 3) {
+        const muAdvSelchrBChar* chr = &task->m_chars[pos];
         float y;
         float x;
-        y = task->m_chars[pos].m_namePos[1];
-        x = task->m_chars[pos].m_namePos[0];
+        y = chr->m_namePos[1];
+        x = chr->m_namePos[0];
         char name[0x100];
-        sprintf(name, "%s", muMenu::exchangeMuStockchkind2MuCharName(muMenu::exchangeMuSelchkind2MuStockchkind(task->m_chars[pos].m_kind)));
+        sprintf(name, "%s", muMenu::exchangeMuStockchkind2MuCharName(muMenu::exchangeMuSelchkind2MuStockchkind(chr->m_kind)));
         task->m_msg->printf(place == 1, name);
         g_gfSceneRoot->remove(task->m_objects[place == 1 ? 25 : 24]->m_sceneModel);
         MuObject* nameModel = task->m_objects[place == 1 ? 25 : 24];
@@ -428,7 +429,8 @@ void putMark(muAdvSelchrBTask* task, int player, int index, int pos) {
     mark->setFrameTex(static_cast<float>(index + 1));
     Vec3f markPos;
     markPos = *getTrans(mark);
-    Vec2f charPos = task->m_chars[pos].getPos();
+    const muAdvSelchrBChar* chr = &task->m_chars[pos];
+    Vec2f charPos = chr->getPos();
     markPos.m_x = charPos.m_x;
     markPos.m_y = charPos.m_y;
     mark->setTrans(&markPos);
@@ -684,7 +686,8 @@ static inline void putCursor(muAdvSelchrBTask* task, int i) {
     int no = task->m_players[i].m_cursor;
     Vec3f pos;
     pos = *getTrans(cursor);
-    Vec2f charPos = task->m_chars[no].getPos();
+    const muAdvSelchrBChar* chr = &task->m_chars[no];
+    Vec2f charPos = chr->getPos();
     pos.m_x = charPos.m_x;
     pos.m_y = charPos.m_y;
     cursor->setTrans(&pos);
@@ -705,11 +708,15 @@ void muAdvSelchrBTask::mainStepSelectInit(muAdvSelchrBTask* task) {
     }
 }
 
-// Runs the cursors of the players; the step ends when all the picks are made.
-int muAdvSelchrBTask::mainStepSelectMain(muAdvSelchrBTask* task) {
+static inline void resetIconColors(muAdvSelchrBTask* task) {
     for (int i = 0; i < 10; i++) {
         task->m_objects[14 + i]->setFrameMatCol(1.0f);
     }
+}
+
+// Runs the cursors of the players; the step ends when all the picks are made.
+int muAdvSelchrBTask::mainStepSelectMain(muAdvSelchrBTask* task) {
+    resetIconColors(task);
     task->m_objects[1]->setFrameTex(getPadFrame(&task->m_players[0].m_controller));
     for (int i = 0; i < 2; i++) {
         if (task->hasPad(i)) {

@@ -1,3 +1,4 @@
+#define MT_VEC2F_SET_INLINE
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_test_types.h>
 #include <gr/collision/gr_collision_linework.h>
@@ -129,11 +130,20 @@ static inline float vecLengthSq(const Vec2f& v) {
 // Stores the rate, the touched point (m_unk370) and the circle center at the touch (m_unk378); returns 1 on a hit.
 extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end,
                            const clSegment2D* segment, float* rate) {
-    Vec2f dir = segment->m_p1Pos - segment->m_p0Pos;
-    Vec2f move = end->getCenterPos() - start->getCenterPos();
-    Vec2f startPos = start->getCenterPos();
+    Vec2f normal;
+    float startY = start->m_centerPos.m_y;
+    float startX = start->m_centerPos.m_x;
+    Vec2f startPos(startX, startY);
+    float endY = end->m_centerPos.m_y;
+    float endX = end->m_centerPos.m_x;
+    Vec2f endPos(endX, endY);
+    Vec2f move;
+    move = endPos - startPos;
+    segment->getNormal(&normal);
+    Vec2f dir;
+    dir = segment->m_p1Pos;
+    dir -= segment->m_p0Pos;
     float length = dir.length();
-    Vec2f normal(-dir.m_y, dir.m_x);
     dir.normalize();
     normal.normalize();
     float dist = vecDot(normal, startPos - segment->m_p0Pos);
@@ -159,11 +169,10 @@ extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start,
             test->m_unk378 = startPos + move * *rate;
         } else {
             hit = 1;
-            Vec2f center = startPos + move * t;
             *rate = t;
-            float depth = -vecDot(rel, normal);
-            test->m_unk378 = center;
-            test->m_unk370 = center + normal * depth;
+            float depth = vecDot(rel, normal);
+            test->m_unk378 = startPos + move * t;
+            test->m_unk370 = test->m_unk378 + normal * -depth;
         }
     }
     return hit;
@@ -180,8 +189,8 @@ extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start,
     float a = vecLengthSq(move) - radiusDelta * radiusDelta;
     float b = vecDot(move, startPos - *point) - radiusDelta * start->m_radius;
     float c = vecLengthSq(startPos - *point) - start->m_radius * start->m_radius;
-    if ((float)__fabs(a) < 1.1920929e-7f) {
-        if ((float)__fabs(b) > 0.00001f) {
+    if (grFabs(a) < 1.1920929e-7f) {
+        if (grFabs(b) > 0.00001f) {
             float t = -c / (2.0f * b);
             // HYPOTHESIS: the range check reads the caller's rate, not t (the load is from the pointer).
             if (0.0f <= *rate && *rate <= 1.0f) {

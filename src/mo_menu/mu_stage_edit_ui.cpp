@@ -38,6 +38,24 @@
 #include <revolution/OS/OSTime.h>
 #include <stdlib.h>
 
+// MATCH-ONLY: the native paired-single scale with the factor held in a register.
+static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, register float c) {
+    register f32 p, q;
+    asm {
+        psq_l p, Vec3f.m_x(v), 0, 0
+        ps_muls0 q, p, c
+        psq_l p, Vec3f.m_z(v), 1, 0
+        psq_st q, Vec3f.m_x(out), 0, 0
+        ps_muls0 q, p, c
+        psq_st q, Vec3f.m_z(out), 1, 0
+    }
+}
+static inline void muPartsDiv(Vec3f* v, const float c) { muPartsScale(v, v, 1 / c); }
+
+static inline u32 getPartCount(const muStageEditDataManager* manager, int category) {
+    return manager->m_loaded ? manager->m_categoryNum[category] : 0;
+}
+
 // HYPOTHESIS: nw4r::g3d::ScnGroup::Construct; the menus declare it like this.
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, int capacity);
 // HYPOTHESIS: the RVL SDK texture-object accessor, which the GX headers do not declare.
@@ -1065,6 +1083,11 @@ void muStageEditUI::setMdlData() {
 }
 
 // Puts the parts of a category into the palette, in centred lines, from the height top; returns the height of the end.
+// The part at a place of a category, plain or mirrored.
+static inline muStageEditDataManager::Data* getCategoryPart(muStageEditDataManager* manager, int category, muStageEditUI::MirrorState mirror, u32 index) {
+    return &manager->m_data[manager->m_table[category][mirror][index]];
+}
+
 float muStageEditUI::setPaletteData(int category, u32 first, float top) {
     Vec3f position;
     Vec3f next;
@@ -1072,18 +1095,18 @@ float muStageEditUI::setPaletteData(int category, u32 first, float top) {
     float x = 0.0f;
     float bottom = x;
     float y = x;
-    u32 end;
     u32 i;
     u32 line;
-    end = first + (unkC4758->m_loaded ? unkC4758->m_categoryNum[category] : 0);
+    u32 num = (unkC4758->m_loaded ? unkC4758->m_categoryNum[category] : 0);
     line = first;
-    for (i = first; i < end; ++i) {
+    for (i = first; i < first + num; ++i) {
         m_paletteEnabled[i] = false;
         bool available;
         if (i - first >= unkC4758->m_categoryNum[category]) available = false;
         else available = ((unkC4758->unk5D8[category] >> (i - first)) & 1) != 0;
         if (available) {
-            muStageEditDataManager::Data* data = &unkC4758->m_data[unkC4758->m_table[category][unk7D168][i - first]];
+            muStageEditDataManager* manager = unkC4758;
+            muStageEditDataManager::Data* data = getCategoryPart(manager, category, unk7D168, i - first);
             if ((unk7D16C != 1 || data->unk34) && (unk7D16C != 2 || data->unk38)) {
                 char name[0x20];
                 sprintf(name, "%s%s", data->m_name, sizes[unk7D16C]);
@@ -1135,11 +1158,11 @@ float muStageEditUI::setPaletteData(int category, u32 first, float top) {
             if (m_paletteEnabled[line]) m_palettePositions[line].m_x += half;
         }
     }
-    for (; first < end; ++first) {
-        if (m_paletteEnabled[first]) {
-            m_palettePositions[first].m_x += m_paletteSizes[first].m_x / 2.0f;
-            m_palettePositions[first].m_y -= m_paletteSizes[first].m_y / 2.0f - top;
-            unk7D554[23 + first]->setTrans(&m_palettePositions[first]);
+    for (i = first; i < first + num; ++i) {
+        if (m_paletteEnabled[i]) {
+            m_palettePositions[i].m_x += m_paletteSizes[i].m_x / 2.0f;
+            m_palettePositions[i].m_y -= m_paletteSizes[i].m_y / 2.0f - top;
+            unk7D554[23 + i]->setTrans(&m_palettePositions[i]);
         }
     }
     return 1.0f + (top + bottom);
@@ -1438,24 +1461,25 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
         } else if (pressed & gfPadButtons::A) {
             if (setTotalCostBar(1, 0)) {
                 g_sndSystem->playSE((SndID)0x1D92, -1, 0, 0, -1);
-                const muStageEditUI* self = this; // MATCH-ONLY: the const view keeps the manager load out of the counting loops
-                u32 number = 0;
+                u32 total = 0;
+                u32 number;
                 if (m_paletteCategory == 3) {
                     number = m_paletteSelection;
                 } else {
-                    for (u32 i = 0; i < self->m_paletteCategory; ++i) number += self->unkC4758->m_loaded ? self->unkC4758->m_categoryNum[i] : 0;
-                    number += m_paletteSelection;
+                    for (u32 i = 0; i < m_paletteCategory; ++i) total += getPartCount(unkC4758, i);
+                    number = total + m_paletteSelection;
                 }
                 unkBC2A4 = number;
                 unkBC2A0 = unk7D168;
                 unkBC29C = unkC4758->m_data[unkC4758->m_table[m_paletteCategory][unk7D168][m_paletteSelection]].m_id;
                 unkC44D4 = unk7D16C;
-                u32 file = 0;
+                u32 count = 0;
+                u32 file;
                 if (m_paletteCategory == 3) {
                     file = m_paletteSelection;
                 } else {
-                    for (u32 i = 0; i < self->m_paletteCategory; ++i) file += self->unkC4758->m_loaded ? self->unkC4758->m_categoryNum[i] : 0;
-                    file += m_paletteSelection;
+                    for (u32 i = 0; i < m_paletteCategory; ++i) count += getPartCount(unkC4758, i);
+                    file = count + m_paletteSelection;
                 }
                 unkBC2A8[m_settingDataNum] = MuObject::create(&unkC43A0[unk7D168][file], 0x11, &unkC44C0, 0, Heaps::MenuInstance);
                 const char* names[3] = { "syou", "chu", "dai" };
@@ -1466,7 +1490,7 @@ float dx = m_palettePositions[i].m_x - position.m_x; float dy = m_palettePositio
                 unkC45A8 = true;
                 unkC45A9 = true;
                 Vec3f scale(1.0f, 1.0f, 1.0f);
-                scale /= 5.0f;
+                muPartsDiv(&scale, 5.0f);
                 scale *= g_stageEditBaseScale[2] / g_stageEditBaseScale[m_stageSize] / g_stageEditZoomScale[m_stageSize][m_zoomLevel] * 0.5f;
                 unkBC2A8[m_settingDataNum]->setObjScale(&scale);
                 MuObject* cursor = m_paletteCursor;
@@ -1753,15 +1777,21 @@ void muStageEditUI::calcMoveGrid(int immediate) {
             bool there = false;
             MuObject* grid = m_grid;
             position = grid->m_trans;
-            float x = position.m_x + (m_gridTranslation.m_x - position.m_x) / 8.0f;
-            if ((float)__fabs(m_gridTranslation.m_x - x) < 0.05f) {
+            float x = (m_gridTranslation.m_x - position.m_x) / 8.0f;
+            x = position.m_x + x;
+            float dx = m_gridTranslation.m_x - x;
+            dx = __fabs(dx);
+            if (dx < 0.05f) {
                 position.m_x = m_gridTranslation.m_x;
                 there = true;
             } else {
                 position.m_x = x;
             }
-            float y = position.m_y + (m_gridTranslation.m_y - position.m_y) / 8.0f;
-            if ((float)__fabs(m_gridTranslation.m_y - y) < 0.05f) {
+            float y = (m_gridTranslation.m_y - position.m_y) / 8.0f;
+            y = position.m_y + y;
+            float dy = m_gridTranslation.m_y - y;
+            dy = __fabs(dy);
+            if (dy < 0.05f) {
                 position.m_y = m_gridTranslation.m_y;
                 if (there) {
                     panReady = true;
@@ -1775,13 +1805,11 @@ void muStageEditUI::calcMoveGrid(int immediate) {
             panReady = true;
         }
         if (panReady && scaleReady && (m_state == 1 || m_state == 2 || m_state == 3)) setGridPartsCursor(1);
-        u32 cell;
-        u32 row;
         u32 columns = g_stageEditColumns[m_stageSize];
-        cell = m_gridCell;
-        row = (g_stageEditRows[m_stageSize] >> 1) - cell / columns;
+        u32 row = (g_stageEditRows[m_stageSize] >> 1) - m_gridCell / columns;
+        u32 column = m_gridCell % columns;
         m_grid->getAnimScale(&scale, names[m_stageSize]);
-        cursor.m_x = 4.0f * (int)(cell % columns - (columns >> 1) + 1);
+        cursor.m_x = 4.0f * (int)(column - (columns >> 1) + 1);
         cursor.m_y = 4.0f * (int)(row - 1);
         cursor.m_z = 0.0f;
         cursor *= scale.m_x;
@@ -3309,19 +3337,6 @@ int muStageEditUI::setTotalCostBar(int withPart, int cost) {
 }
 
 // Puts the model of the held part on the cursor (no data: the part that is picked in the palette).
-static inline void muPartsScale(register Vec3f* out, register const Vec3f* v, register float c) {
-    register f32 p, q;
-    asm {
-        psq_l p, Vec3f.m_x(v), 0, 0
-        ps_muls0 q, p, c
-        psq_l p, Vec3f.m_z(v), 1, 0
-        psq_st q, Vec3f.m_x(out), 0, 0
-        ps_muls0 q, p, c
-        psq_st q, Vec3f.m_z(out), 1, 0
-    }
-}
-static inline void muPartsDiv(Vec3f* v, const float c) { muPartsScale(v, v, 1 / c); }
-
 void muStageEditUI::setPartsModel(muStageEditDataManager::Data* data, int size) {
     Vec3f scale(1.0f, 1.0f, 1.0f);
     float x;

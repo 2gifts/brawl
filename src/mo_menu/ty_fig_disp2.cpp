@@ -282,7 +282,7 @@ extern "C" void CalcMaterial__Q34nw4r3g3d7ScnRootFv(void*);
 extern "C" void CalcVtx__Q34nw4r3g3d7ScnRootFv(void*);
 extern "C" void SetCurrentCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
 extern "C" void* GetCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
-extern "C" void setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera(void*, void*);
+extern "C" void setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(void*, void*);
 extern "C" void CalcView__Q34nw4r3g3d7ScnRootFv(void*);
 extern "C" void GatherDrawScnObj__Q34nw4r3g3d7ScnRootFv(void*);
 extern "C" void ZSort__Q34nw4r3g3d7ScnRootFv(void*);
@@ -339,7 +339,7 @@ extern "C" void renderPre__18tyFigDisp1RootTaskFv(char* root) {
             char* cam = (char*)getManager__15gfCameraManagerFv();
             dst = cam + *p * 0x134;
             void* sp8 = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-            setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera(dst, &sp8);
+            setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(dst, &sp8);
             CalcView__Q34nw4r3g3d7ScnRootFv(obj);
             GatherDrawScnObj__Q34nw4r3g3d7ScnRootFv(obj);
             ZSort__Q34nw4r3g3d7ScnRootFv(obj);
@@ -448,7 +448,7 @@ void CalcWorld__Q34nw4r3g3d7ScnRootFv(void*);
 void* GetCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
 void setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera(void*, void**);
 void calc__8gfCameraFv(void*);
-void setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera(void*, void**);
+void setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(void*, void**);
 }
 extern int lbl_2_rodata_210[];
 
@@ -482,7 +482,7 @@ extern "C" void setScnAnm__18tyFigDisp1RootTaskFiPv(Owner* self, int index, int*
         setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera(camera, &value);
         calc__8gfCameraFv(camera);
         void* value2 = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-        setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera(camera, &value2);
+        setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(camera, &value2);
     }
 }
 }

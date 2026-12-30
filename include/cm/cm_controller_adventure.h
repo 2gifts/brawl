@@ -149,7 +149,7 @@ public:
     Vec3f getTargetInsteadFighterPosition();
     void setTargetInsteadFighterPosition(Vec3f* pos);
     void updateParam();
-    void correctSub(const clSegment2D& segment, Vec2f& pos, const Vec2f& halfSize);
+    void correctSub(clSegment2D& segment, Vec2f& pos, const Vec2f& halfSize);
     void calcOtherSubjectEffect();
     void setTargetWeightTable(float* table);
     void correct(Vec2f* pos);

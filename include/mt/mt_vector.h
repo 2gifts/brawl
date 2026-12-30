@@ -392,6 +392,9 @@ public:
 #endif
         ;
     Vec3f operator-(const Vec3f& v)
+#ifdef MT_VEC3F_SUB_CONST
+        const // Opt-in: the difference of two const vectors (soTargetSearchModuleImpl::rayCheckCacheCheck).
+#endif
 #ifdef MT_VEC3F_OPERATORS_NOINLINE
         __attribute__((never_inline)) // BYTES: the Enemy unit calls its weak out-of-line copy.
 #endif
@@ -887,6 +890,9 @@ inline Vec3f Vec3f::operator*(const float c) const {
 #endif
 
 inline Vec3f Vec3f::operator-(const Vec3f& v)
+#ifdef MT_VEC3F_SUB_CONST
+    const
+#endif
 #ifdef MT_VEC3F_SUB_NOINLINE
     __attribute__((never_inline)) // BYTES: retain the module's shared out-of-line subtraction.
 #endif

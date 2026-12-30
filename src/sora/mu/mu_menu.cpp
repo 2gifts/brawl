@@ -28,7 +28,7 @@ struct muCharKindInfo {
 extern muCharKindInfo lbl_80407A40[];
 // {gmCharacterKind, muCharKind} overrides. Stored at lbl_80407BD0.
 extern u8 lbl_80407BD0[7][2];
-extern const u8 lbl_805A21F0[8];
+static const u8 s_teamColorNo[8] = {0, 1, 3};
 
 // Stock icon / voice table entry (16 bytes), 61 entries. Stored at lbl_804556D8.
 struct muStockInfo {
@@ -188,7 +188,7 @@ void muMenu::setCharRefered(int muCharKind, int, int) {
 }
 
 int muMenu::findCharTeamColorNo(int selchkind, int teamColor, int colorNo) {
-    int want = lbl_805A21F0[teamColor];
+    int want = s_teamColorNo[teamColor];
     for (; colorNo < getNumCharColor(selchkind, 0, 0); colorNo++) {
         if (want == lbl_80455458[selchkind].colors[colorNo * 2]) {
             break;

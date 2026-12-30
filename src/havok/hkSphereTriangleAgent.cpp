@@ -86,12 +86,11 @@ hkSphereTriangleAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hk
 // surfaces. Returns 0 when there is none, 1 when the closest point is inside the triangle, 2 when it is on an edge.
 static inline int hkSphereTriangleAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkVector4& cache,
                                                        const hkCollisionInput& input, hkContactPoint& contact) {
-    const hkTriangleShape* triangle = (const hkTriangleShape*)bodyB.m_shape;
+    const hkTriangleShape* triangle = (const hkTriangleShape*)bodyB.getShape();
     const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
-    const hkVector4& centre = ((const hkTransform*)bodyA.m_motion)->m_translation;
+    const hkVector4& centre = bodyA.getTransform().m_translation;
     hkVector4 vertices[3];
-    const hkVector4* triVerts = &triangle->m_vertexA;
-    hkVector4Util::transformPoints(*(const hkTransform*)bodyB.m_motion, triVerts, 3, vertices);
+    hkVector4Util::transformPoints(*(const hkTransform*)bodyB.m_motion, triangle->getVertices(), 3, vertices);
     hkClosestPointTriangleResult result;
     int where = hkCollideTriangleUtil::closestPointTriangle(centre, vertices, cache, result);
     hkReal triangleRadius = triangle->m_radius;
@@ -147,11 +146,9 @@ extern "C" char lbl_8059EFA0[3]; // "Et"
 // BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
 #pragma push
 #pragma inline_max_auto_size(2000)
-#pragma push
-#pragma scheduling 7400
 void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_80487168);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    HK_MONITOR_TIMER_COMMAND(lbl_80487168);
     hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
     if (hkSphereTriangleAgent_getClosestPoint(bodyA, bodyB, *(const hkVector4*)unk10, input, point.m_contact) != 0) {
         if (unkC == 0xFFFF) {
@@ -167,7 +164,6 @@ void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
     }
     HK_MONITOR_TIMER_COMMAND(lbl_8059EFA0);
 }
-#pragma pop
 #pragma pop
 
 // Reports the pair when the closest point of the triangle to the sphere centre (in the triangle's frame) is closer

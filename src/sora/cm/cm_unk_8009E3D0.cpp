@@ -293,7 +293,7 @@ extern "C" void fn_8009EA18(cmUnkParam* param, gfCamera* camera) {
     camera->m_rot.m_x = param->m_pitch;
     camera->m_rot.m_y = param->m_zero;
     camera->unkCC = param->m_dist;
-    camera->m_rot.m_z = 0.0f;
+    camera->m_roll = 0.0f;
     camera->unkFA.m_mask |= 0xC0;
     camera->m_transformFlag.m_mask = 0xE1;
     camera->calc();

@@ -98,19 +98,18 @@ public:
                                                                            : m_permit[Entry_Service] == false),
                         1, 0);
     }
+    static void printChoice(MuMsg* msg, int line, bool on, u32 onMsg, u32 off) {
+        u32 msgNo = off;
+        if (on == true) {
+            msgNo = onMsg;
+        }
+        msg->printIndex(line, msgNo, NULL);
+    }
     void dispPermit() {
         m_objs[Obj_Entry0 + Entry_Watching]->setFrameMatCol(m_permit[Entry_Watching]);
-        u32 msgNo = 3;
-        if (m_permit[Entry_Watching] == true) {
-            msgNo = 2;
-        }
-        m_msg->printIndex(2, msgNo, NULL);
+        printChoice(m_msg, 2, m_permit[Entry_Watching], 2, 3);
         m_objs[Obj_Entry0 + Entry_Service]->setFrameMatCol(m_permit[Entry_Service]);
-        msgNo = 5;
-        if (m_permit[Entry_Service] == true) {
-            msgNo = 4;
-        }
-        m_msg->printIndex(3, msgNo, NULL);
+        printChoice(m_msg, 3, m_permit[Entry_Service], 4, 5);
         setHelpMsg();
     }
     // The permissions are taken (they become the ones to come back to).

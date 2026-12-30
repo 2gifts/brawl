@@ -155,20 +155,20 @@ void muEventTask::setEventRecord() {
     muEventRecord* records;
     int i;
     u32 level;
-    u32* data;
     u32* levelData;
     int set;
     muEventLevel* record;
     muEventEntry* entries;
     int eventNo;
-    data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
-    for (set = 0; set < 2; set++) {
+    u32* data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
+    for (set = 0; set < 2; set++, data += 0x99) {
+        records = m_records[set];
         entries = m_lists[set].m_entries;
         for (i = 0; i < m_lists[set].m_count; i++) {
             levelData = data;
             for (level = 0; level < 3; level++) {
                 eventNo = entries[i].m_eventNo;
-                record = &m_records[set][i].m_levels[level];
+                record = &records[i].m_levels[level];
                 if ((levelData[eventNo] >> 30) > level) {
                     record->m_cleared = 1;
                 } else {
@@ -178,7 +178,6 @@ void muEventTask::setEventRecord() {
                 levelData += 0x33;
             }
         }
-        data += 0x99;
     }
 }
 
@@ -683,7 +682,6 @@ void muEventTask::pasteThumb(int pos, int mode) {
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, m_objects[0xE]->m_sceneModel, name);
     }
     back = pos - 1;
-    record = &m_records[mode][back];
     row = 4;
     while (row >= 0 && back >= 0) {
         thumb = m_objects[object++];
@@ -697,9 +695,8 @@ void muEventTask::pasteThumb(int pos, int mode) {
         sprintf(text, "%d", back + 1);
         halfToFull__7MessageFPcPCc(full, text);
         m_msg->printf(msg++, full);
-        setLevelMark(thumb, getClearedLevel(record));
+        setLevelMark(thumb, getClearedLevel(&m_records[mode][back]));
         row--;
-        record--;
         back--;
     }
     if (row >= 0) {
@@ -1025,6 +1022,18 @@ static inline int getEventColor(int kind, u8 costume) {
     }
     return muMenu::getFighterColorFileNo(selchk, costume);
 }
+// Kinds 0x48-0x4A stand for a random pick from their tables; any other kind is returned unchanged.
+static inline int pickEventKind(int kind) {
+    switch (kind) {
+    case 0x48:
+        return s_a[randi(3)];
+    case 0x4A:
+        return s_b[randi(2)];
+    case 0x49:
+        return s_c[randi(2)];
+    }
+    return kind;
+}
 void muEventTask::mainStepDecidedInit(muEventTask* task) {
     bool noFighter = false;
     gfSequence* sequence = gfSceneManager::getInstance()->searchSequence("sqEvent");
@@ -1038,17 +1047,7 @@ void muEventTask::mainStepDecidedInit(muEventTask* task) {
             if (kind == 0x3E) {
                 continue;
             }
-            switch (kind) {
-            case 0x48:
-                kind = s_a[randi(3)];
-                break;
-            case 0x4A:
-                kind = s_b[randi(2)];
-                break;
-            case 0x49:
-                kind = s_c[randi(2)];
-                break;
-            }
+            kind = pickEventKind(kind);
             fighters.m_fighters[i].m_kind = kind;
             u8 color = getEventColor(kind, fighters.m_fighters[i].m_costume);
             scMemoryChange::requestPreloadCharacter(i, static_cast<u8>(kind), color);

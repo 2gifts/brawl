@@ -25,26 +25,25 @@ s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare,
     }
     return binarySearchSub(key, array, compare, first, middle);
 }
+}
 
-template <class T, class Compare>
-inline s32 binarySearch(const T& key, const soArrayFixed<T>& array, Compare compare) {
-    if (array.isEmpty() == true) {
+// Binary search of the cache by motion kind: the index, -(insertion index + 1), or -1 when the cache is empty.
+static inline s32 searchCacheIndex(soArrayFixed<soMotionAnimChrCacheUnit>& units, s32 kind) {
+    soMotionAnimChrCacheUnit key;
+    key.m_animObj = NULL;
+    key.m_kind = kind;
+    key.m_size = 0;
+    if (units.isEmpty() == true) {
         return -1;
     }
-    s32 last = array.size() - 1;
-    return binarySearchSub(key, array, compare, 0, last);
-}
+    return soArrayUtility::binarySearchSub(key, units, fn_27_23334, 0, units.size() - 1);
 }
 
 nw4r::g3d::AnmObjChrRes* soMotionAnimObjCacheModuleImpl::getCacheAnimChr(s32 kind) {
     if (m_units->isEmpty() == true) {
         return NULL;
     }
-    soMotionAnimChrCacheUnit key;
-    key.m_animObj = NULL;
-    key.m_kind = kind;
-    key.m_size = 0;
-    s32 index = soArrayUtility::binarySearch(key, *m_units, fn_27_23334);
+    s32 index = searchCacheIndex(*m_units, kind);
     if (index < 0) {
         return NULL;
     }
@@ -68,11 +67,7 @@ bool soMotionAnimObjCacheModuleImpl::setCacheAnimChr(s32 kind, nw4r::g3d::AnmObj
 }
 
 bool soMotionAnimObjCacheModuleImpl::isContainAnimChr(s32 kind) {
-    soMotionAnimChrCacheUnit key;
-    key.m_animObj = NULL;
-    key.m_kind = kind;
-    key.m_size = 0;
-    return soArrayUtility::binarySearch(key, *m_units, fn_27_23334) >= 0;
+    return searchCacheIndex(*m_units, kind) >= 0;
 }
 
 s32 soMotionAnimObjCacheModuleImpl::getCacheSize() {

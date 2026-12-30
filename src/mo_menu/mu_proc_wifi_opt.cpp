@@ -377,14 +377,9 @@ void muProcOptWifi::notify_Error(int kind, int unk, int code) {
         msgNo = 11;
         break;
     }
-    bool permit = m_permit[Entry_Service];
     m_error = true;
     m_unk664 = Step_Error;
-    u32 permitMsg = 5;
-    if (permit) {
-        permitMsg = 4;
-    }
-    m_msg->printIndex(3, permitMsg, NULL);
+    m_msg->printIndex(3, m_permit[Entry_Service] ? OptMsg_ServiceOn : OptMsg_ServiceOff, NULL);
     int length;
     const char* text = m_msg->getMsgData(msgNo, &length);
     char msg[0x200];

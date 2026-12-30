@@ -1074,6 +1074,8 @@ void Fighter::attachInstance() {
     bool spycloak = getOwner()->getSpycloak();
     u32 etcResId;
     u8 loupeNo;
+    int nodeId;
+    soHyp::soPhysicsModuleHyp* physicsModule;
     if ((spycloak == true || getOwner()->isSubOwner() == true) ? true : false) {
         loupeNo = s_invalidLoupeNo;
     } else {
@@ -1084,12 +1086,12 @@ void Fighter::attachInstance() {
         spycloak == true ? static_cast<gfSceneRoot::LayerType>(5) : static_cast<gfSceneRoot::LayerType>(1),
         data->unk74, true, 1, g_soCommonDataAccesser.getResFileTex(),
         spycloak == true ? "FB" : NULL, "ExtMtl", 0xffff, unk2, loupeNo, 0);
-    int nodeId = m_moduleAccesser->getModelModule().getRealNodeId(
-        m_moduleAccesser->getModelModule().getCorrectNodeId(0x12d));
+    soModelModule* modelModule = m_moduleAccesser->m_enumerationStart->m_modelModule;
+    nodeId = modelModule->getRealNodeId(modelModule->getCorrectNodeId(0x12d));
     etcResId = m_moduleAccesser->getResourceModule().getResourceIdAccesser()->getEtcResId();
     if (etcResId != 0xffff) {
         ftKind kind = getFtKind();
-        soHyp::soPhysicsModuleHyp* physicsModule = static_cast<soHyp::soPhysicsModuleHyp*>(m_moduleAccesser->m_enumerationStart->m_physicsModule);
+        physicsModule = static_cast<soHyp::soPhysicsModuleHyp*>(m_moduleAccesser->m_enumerationStart->m_physicsModule);
         physicsModule->unk18(
             etcResId, data->unk6C, data->unk70, nodeId, s_invalidPhysicsId,
             soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xa800, 0),
@@ -3740,7 +3742,7 @@ void Fighter::touchItem(soLinkTouchItemEventArgs* args) {
         touched = true;
         break;
     case 0x41: {
-        const int& taskId = item->getTeamOwnerTaskId();
+        int taskId = item->getTeamOwnerTaskId();
         if (taskId != m_taskId) {
             int teamNo = moduleAccesser->getTeamModule().getTeam()->getNo();
             int itemTeamNo = item->getTeamNo();
@@ -3766,8 +3768,7 @@ void Fighter::touchItem(soLinkTouchItemEventArgs* args) {
         break;
     }
     case 0x39: {
-        statusKind = moduleAccesser->getStatusModule().getStatusKind();
-        if (!g_ftCommonDataAccesser.getFtStatusData(getFtKind(), statusKind)->unk4_3 &&
+        if (!g_ftCommonDataAccesser.getFtStatusData(getFtKind(), moduleAccesser->getStatusModule().getStatusKind())->unk4_3 &&
             moduleAccesser->getWorkManageModule().getInt(0x10000012) <= 0 &&
             moduleAccesser->getSituationModule().getKind() == 0) {
             Vec2f speed;
@@ -3879,12 +3880,14 @@ void Fighter::changeSucceedCore(void* changeSucceedWork, int statusKind) {
             }
             {
                 soKineticEnergy* energy = moduleAccesser->getKineticModule().getEnergy(1);
-                energy->resetEnergy(0, Vec2f(0.0f, work->unk18), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+                float speedY = work->unk18;
+                energy->resetEnergy(0, Vec2f(0.0f, speedY), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
                 energy->enable();
             }
             {
                 soKineticEnergy* energy = moduleAccesser->getKineticModule().getEnergy(2);
-                energy->resetEnergy(0, Vec2f(work->unk14, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+                float speedX = work->unk14;
+                energy->resetEnergy(0, Vec2f(speedX, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
                 energy->enable();
             }
         } else {

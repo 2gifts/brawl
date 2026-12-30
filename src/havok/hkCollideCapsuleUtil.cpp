@@ -50,7 +50,7 @@ static inline hkReal hkCollideCapsuleUtil_sqrtInvD(hkReal x) {
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
-// TODO: clean up: draft (93.2; every scalar local declared up front in a hill-climbed order, match-only): ab/aa/bb, radiusSum and the loop values take other registers (the target keeps ab, aa,
+// TODO: clean up: draft (93.4; every scalar local declared up front in a hill-climbed order, match-only): ab/aa/bb, radiusSum and the loop values take other registers (the target keeps ab, aa,
 // bb in f4/f0/f3), and a few loads/products in the dot products are scheduled differently. The statement order of
 // the dot products and of the loop step is chosen for the schedule.
 // Up to three contacts between two capsules: the closest points of the two axes, and for (near) parallel axes the
@@ -61,21 +61,16 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
     hkReal projA;
     hkReal distSq;
     hkReal dist;
-    int k;
     hkReal m;
-    hkReal az;
     hkReal maxDist;
     int mask;
-    hkReal ax;
     hkReal ad;
     hkReal ab;
     hkReal u;
     hkReal bd;
     hkReal invA;
-    hkReal det;
     hkReal absDet;
     hkReal dist2;
-    int i;
     hkReal tol;
     hkReal absAB;
     hkReal invAB;
@@ -89,8 +84,6 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
     hkReal maxD;
     hkReal distSq2;
     hkReal bb;
-    hkReal ay;
-    int j;
     hkVector4 A[2];
     hkVector4 dA;
     hkVector4 dB;
@@ -118,9 +111,8 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
     aa = dA.dot3(dA);
     bd = dB.dot3(d);
     ad = dA.dot3(d);
-    det = aa * bb - ab * ab;
     t = ad * bb - bd * ab;
-    absDet = (hkReal)fabs(det);
+    absDet = (hkReal)fabs(aa * bb - ab * ab);
     absAB = (hkReal)fabs(aa * bb);
     tol = 9.536743e-07f * (ab * ab + absAB);
     int flags;
@@ -167,29 +159,10 @@ done:
     m = (HK_REAL_EPSILON > maxDist) ? HK_REAL_EPSILON : maxDist;
     distSq = diff.lengthSquared3();
     if (distSq < m * m) {
-        hkReal dist;
         hkVector4& normal = points[0].m_normal;
         points[0].m_normal = diff;
         if (distSq < HK_REAL_EPSILON) {
-            ax = (hkReal)fabs(dA.x);
-            ay = (hkReal)fabs(dA.y);
-            az = (hkReal)fabs(dA.z);
-            k = 0;
-            i = 1;
-            j = 2;
-            if (ay < ax) {
-                ax = ay;
-                i = 0;
-                k = 1;
-            }
-            if (az < ax) {
-                j = k;
-                k = 2;
-            }
-            normal(k) = 0.0f;
-            normal.w = 0.0f;
-            normal(i) = dA(j);
-            normal(j) = -dA(i);
+            hkVector4Util_calculatePerpendicularVector(dA, normal);
             hkReal lenSq = points[0].m_normal.lengthSquared3();
             hkReal inv = 0.0f;
             if (lenSq != inv) {

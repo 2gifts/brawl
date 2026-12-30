@@ -829,14 +829,14 @@ sora/ty/ty_fig_listmng.cpp:
 sora/ty/ty_seal_listmng.cpp:
 	.text       start:0x800AD808 end:0x800AF088
 	.data       start:0x80455180 end:0x804551E8
-	.sdata2     start:0x805A21E8 end:0x805A21F8
+	.sdata2     start:0x805A21E8 end:0x805A21F0
 
 sora/mu/mu_menu_lifecycle.cpp:
 	.text       start:0x800AF088 end:0x800AF148
 
 sora/mu/mu_menu.cpp:
 	.text       start:0x800AF148 end:0x800AFB94
-	.sdata2     start:0x805A21F8 end:0x805A2200
+	.sdata2     start:0x805A21F0 end:0x805A2200
 
 sora/mu/mu_menuroot.cpp:
 	.text       start:0x800AFB94 end:0x800B08A8
@@ -1149,14 +1149,16 @@ sora/gr/collision/gr_collision_line_work.cpp:
 	.text       start:0x80116E94 end:0x801173C0
 	.sdata2     start:0x805A2948 end:0x805A2958
 
-sora/gr/collision/gr_collision_shape.cpp:
-	.sdata2     start:0x805A2A20 end:0x805A2A2C
-
 sora/gr/collision/gr_collision_body.cpp:
 	.text       start:0x801173C0 end:0x801256E4
 
 sora/gr/collision/gr_collision_body_rhombus.cpp:
 	.text       start:0x801256E4 end:0x80132004
+	.data       start:0x8045DA18 end:0x8045DA50
+	.sdata2     start:0x805A29C0 end:0x805A2A00
+
+sora/gr/collision/gr_collision_shape.cpp:
+	.sdata2     start:0x805A2A20 end:0x805A2A2C
 
 sora/gr/collision/gr_collision_body_circle.cpp:
 	.text       start:0x80132004 end:0x80132B64
@@ -2891,7 +2893,7 @@ RVL_SDK/wud/WUD.c:
 	.text       start:0x80229960 end:0x8022E32C
 	.data       start:0x8047E8D0 end:0x8047F830
 	.bss        start:0x804FB4A0 end:0x804FD448
-	.sdata      start:0x8059ED90 end:0x8059ED9C
+	.sdata      start:0x8059ED90 end:0x8059ED98
 	.sbss       start:0x805A0CE0 end:0x805A0D00
 	.sdata2     start:0x805A3A48 end:0x805A3A50
 
@@ -2904,7 +2906,7 @@ RVL_SDK/wud/debug_msg.c:
 
 RVL_SDK/bte/gki_buffer.c:
 	.text       start:0x8022E978 end:0x8022FDBC
-	.data       start:0x8047FAB0 end:0x8047FBF4
+	.data       start:0x8047FAB0 end:0x8047FBF8
 
 RVL_SDK/bte/gki_time.c:
 	.text       start:0x8022FDBC end:0x80230314
@@ -2916,9 +2918,9 @@ RVL_SDK/bte/gki_glue_unk.c:
 RVL_SDK/bte/hcisu_h2.c:
 	.text       start:0x802305C8 end:0x80231844
 	.rodata     start:0x8040D680 end:0x8040D698
-	.data       start:0x8047FBF4 end:0x8047FC68
+	.data       start:0x8047FBF8 end:0x8047FC68
 	.bss        start:0x80525F28 end:0x80527FC0
-	.sdata      start:0x8059ED9C end:0x8059EDA8
+	.sdata      start:0x8059ED98 end:0x8059EDA8
 	.sbss       start:0x805A0D00 end:0x805A0D18
 	.sdata2     start:0x805A3A50 end:0x805A3A60
 
@@ -3614,11 +3616,18 @@ havok/hkBvTreeStreamAgent.cpp:
 	extab       start:0x80006DF4 end:0x80006F1C
 	extabindex  start:0x8000A00C end:0x8000A0E4
 	.text       start:0x802A99B0 end:0x802AA9B8
+	.rodata     start:0x8040FBE8 end:0x8040FC20
+	.data       start:0x804868E8 end:0x80486960
+	.sdata2     start:0x805A3F00 end:0x805A3F08
 
 havok/hkCapsuleCapsuleAgent.cpp:
 	extab       start:0x80006F1C end:0x80006F5C
 	extabindex  start:0x8000A0E4 end:0x8000A144
 	.text       start:0x802AA9B8 end:0x802AC30C
+	.rodata     start:0x8040FC20 end:0x8040FC30
+	.data       start:0x80486960 end:0x804869A8
+	.sdata      start:0x8059EF60 end:0x8059EF68
+	.sdata2     start:0x805A3F08 end:0x805A3F10
 
 havok/hkCapsuleTriangleAgent.cpp:
 	extab       start:0x80006F5C end:0x8000707C
@@ -3718,6 +3727,9 @@ havok/hkShapeCollectionAgent.cpp:
 	extab       start:0x80007BD0 end:0x80007D00
 	extabindex  start:0x8000A960 end:0x8000AA68
 	.text       start:0x802C0A38 end:0x802C23B8
+	.rodata     start:0x8040FF38 end:0x8040FF50
+	.data       start:0x80486F38 end:0x80486FB0
+	.sdata2     start:0x805A3FA0 end:0x805A3FA8
 
 havok/hkSphereBoxAgent.cpp:
 	extab       start:0x80007D00 end:0x80007DE0
@@ -3736,6 +3748,9 @@ havok/hkSphereSphereAgent.cpp:
 	extab       start:0x80007EC0 end:0x80007F00
 	extabindex  start:0x8000ABE8 end:0x8000AC48
 	.text       start:0x802C6490 end:0x802C6F98
+	.rodata     start:0x8040FF78 end:0x8040FF90
+	.data       start:0x804870B0 end:0x804870F0
+	.sdata2     start:0x805A3FD8 end:0x805A3FE8
 
 havok/hkSphereTriangleAgent.cpp:
 	extab       start:0x80007F00 end:0x80008038

@@ -1345,13 +1345,18 @@ void muAdvSaveLoadTask::updatePanel() {
 // The alpha of a material: all but the panel's own keep the full one.
 static inline u8 getMatAlpha(u32 i, u32 panel, u8 alpha, int panelAlpha) { return i != panel ? alpha : (u8)panelAlpha; }
 
+// HYPOTHESIS: the accessor of the model resource of an object.
+static inline nw4r::g3d::ResMdl* getResMdl(MuObject* object) { return &object->m_resMdl; }
+
 // Sets the alpha of the materials of an object: one for the panel itself (lambert235) and one for all the others.
 static inline void setPanelAlpha(MuObject* object, u8 alpha, bool hasPanel) {
-    nw4r::g3d::ResMdl* const mdl = &object->m_resMdl;
+    nw4r::g3d::ResMdl* mdl = getResMdl(object);
     nw4r::g3d::ResMat mat = mdl->GetResMat("lambert235");
-    u32 panel = (u32)-1;
-    if (hasPanel) {
-        panel = mat.IsValid() ? mat.ref().m_id : (u32)-1;
+    u32 panel;
+    if (hasPanel && mat.IsValid()) {
+        panel = mat.ref().m_id;
+    } else {
+        panel = (u32)-1;
     }
     const int& panelAlpha = alpha * 0x33 / 255;
     for (u32 i = 0; i < mdl->GetResMatNumEntries(); i++) {

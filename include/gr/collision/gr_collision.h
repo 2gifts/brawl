@@ -83,7 +83,7 @@ public:
     void setJointAILowPriority(bool lowPriority);
     grCollisionJoint* searchJoint(Ground* ground, u16 modelIndex, u16 nodeIndex);
     const char* getJointNodeName(u32 nodeIndex);
-    void initWorkVtxPos(u16 index, Vec2f* pos);
+    void initWorkVtxPos(u16 index, const Vec2f* pos);
     void setWorkVtxPos(u16 index, Vec2f* pos);
     void copyVtxToPrev();
     void update();

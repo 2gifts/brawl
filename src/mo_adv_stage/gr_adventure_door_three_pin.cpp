@@ -51,6 +51,7 @@ struct grThreePinColor : public GXColor {
         b = color >> 8;
         a = color;
     }
+    const GXColor* color() const { return this; }
 };
 
 grAdventureDoorThreePin::~grAdventureDoorThreePin() { }
@@ -223,129 +224,113 @@ void grAdventureDoorThreePin::getOnTurningMaterial() {
 
         static int s_get0Id = 0;
         static u32 s_get0Model = 0;
-        u32 color0 = getMaterialColor(&s_get0Id, "SwBlue", &s_get0Model);
-        GXColor c0 = {color0 >> 24, color0 >> 16, color0 >> 8, color0};
-        m_onColors[0] = c0;
+        grThreePinColor c0(getMaterialColor(&s_get0Id, "SwBlue", &s_get0Model));
+        m_onColors[0] = *c0.color();
     }
     {
 
         static int s_get1Id = 0;
         static u32 s_get1Model = 0;
-        u32 color1 = getMaterialColor(&s_get1Id, "SwBlueGlow", &s_get1Model);
-        GXColor c1 = {color1 >> 24, color1 >> 16, color1 >> 8, color1};
-        m_onColors[1] = c1;
+        grThreePinColor c1(getMaterialColor(&s_get1Id, "SwBlueGlow", &s_get1Model));
+        m_onColors[1] = *c1.color();
     }
     {
 
         static int s_get2Id = 1;
         static u32 s_get2Model = 1;
-        u32 color2 = getMaterialTevColor(&s_get2Id, "FacDoorBlue", &s_get2Model);
-        GXColor c2 = {color2 >> 24, color2 >> 16, color2 >> 8, color2};
-        m_onColors[2] = c2;
+        grThreePinColor c2(getMaterialTevColor(&s_get2Id, "FacDoorBlue", &s_get2Model));
+        m_onColors[2] = *c2.color();
     }
     {
 
         static int s_get3Id = 1;
         static u32 s_get3Model = 1;
-        u32 color3 = getMaterialTevColor(&s_get3Id, "FacDoorBlue1", &s_get3Model);
-        GXColor c3 = {color3 >> 24, color3 >> 16, color3 >> 8, color3};
-        m_onColors[3] = c3;
+        grThreePinColor c3(getMaterialTevColor(&s_get3Id, "FacDoorBlue1", &s_get3Model));
+        m_onColors[3] = *c3.color();
     }
     {
 
         static int s_get4Id = 1;
         static u32 s_get4Model = 1;
-        u32 color4 = getMaterialTevColor(&s_get4Id, "FacDoorBlue2", &s_get4Model);
-        GXColor c4 = {color4 >> 24, color4 >> 16, color4 >> 8, color4};
-        m_onColors[4] = c4;
+        grThreePinColor c4(getMaterialTevColor(&s_get4Id, "FacDoorBlue2", &s_get4Model));
+        m_onColors[4] = *c4.color();
     }
     {
 
         static int s_get5Id = 0;
         static u32 s_get5Model = 0;
-        u32 color5 = getMaterialColor(&s_get5Id, "SwGreen", &s_get5Model);
-        GXColor c5 = {color5 >> 24, color5 >> 16, color5 >> 8, color5};
-        m_onColors[5] = c5;
+        grThreePinColor c5(getMaterialColor(&s_get5Id, "SwGreen", &s_get5Model));
+        m_onColors[5] = *c5.color();
     }
     {
 
         static int s_get6Id = 0;
         static u32 s_get6Model = 0;
-        u32 color6 = getMaterialColor(&s_get6Id, "SwGreenGlow", &s_get6Model);
-        GXColor c6 = {color6 >> 24, color6 >> 16, color6 >> 8, color6};
-        m_onColors[6] = c6;
+        grThreePinColor c6(getMaterialColor(&s_get6Id, "SwGreenGlow", &s_get6Model));
+        m_onColors[6] = *c6.color();
     }
     {
 
         static int s_get7Id = 1;
         static u32 s_get7Model = 1;
-        u32 color7 = getMaterialTevColor(&s_get7Id, "FacDoorGreen", &s_get7Model);
-        GXColor c7 = {color7 >> 24, color7 >> 16, color7 >> 8, color7};
-        m_onColors[7] = c7;
+        grThreePinColor c7(getMaterialTevColor(&s_get7Id, "FacDoorGreen", &s_get7Model));
+        m_onColors[7] = *c7.color();
     }
     {
 
         static int s_get8Id = 1;
         static u32 s_get8Model = 1;
-        u32 color8 = getMaterialTevColor(&s_get8Id, "FacDoorGreen1", &s_get8Model);
-        GXColor c8 = {color8 >> 24, color8 >> 16, color8 >> 8, color8};
-        m_onColors[8] = c8;
+        grThreePinColor c8(getMaterialTevColor(&s_get8Id, "FacDoorGreen1", &s_get8Model));
+        m_onColors[8] = *c8.color();
     }
     {
 
         static int s_get9Id = 1;
         static u32 s_get9Model = 1;
-        u32 color9 = getMaterialTevColor(&s_get9Id, "FacDoorGreen2", &s_get9Model);
-        GXColor c9 = {color9 >> 24, color9 >> 16, color9 >> 8, color9};
-        m_onColors[9] = c9;
+        grThreePinColor c9(getMaterialTevColor(&s_get9Id, "FacDoorGreen2", &s_get9Model));
+        m_onColors[9] = *c9.color();
     }
     {
 
         static int s_get10Id = 0;
         static u32 s_get10Model = 0;
-        u32 color10 = getMaterialColor(&s_get10Id, "SwRed", &s_get10Model);
-        GXColor c10 = {color10 >> 24, color10 >> 16, color10 >> 8, color10};
-        m_onColors[10] = c10;
+        grThreePinColor c10(getMaterialColor(&s_get10Id, "SwRed", &s_get10Model));
+        m_onColors[10] = *c10.color();
     }
     {
 
         static int s_get11Id = 0;
         static u32 s_get11Model = 0;
-        u32 color11 = getMaterialColor(&s_get11Id, "SwRedGlow", &s_get11Model);
-        GXColor c11 = {color11 >> 24, color11 >> 16, color11 >> 8, color11};
-        m_onColors[11] = c11;
+        grThreePinColor c11(getMaterialColor(&s_get11Id, "SwRedGlow", &s_get11Model));
+        m_onColors[11] = *c11.color();
     }
     {
 
         static int s_get12Id = 1;
         static u32 s_get12Model = 1;
-        u32 color12 = getMaterialTevColor(&s_get12Id, "FacDoorRed", &s_get12Model);
-        GXColor c12 = {color12 >> 24, color12 >> 16, color12 >> 8, color12};
-        m_onColors[12] = c12;
+        grThreePinColor c12(getMaterialTevColor(&s_get12Id, "FacDoorRed", &s_get12Model));
+        m_onColors[12] = *c12.color();
     }
     {
 
         static int s_get13Id = 1;
         static u32 s_get13Model = 1;
-        u32 color13 = getMaterialTevColor(&s_get13Id, "FacDoorRed1", &s_get13Model);
-        GXColor c13 = {color13 >> 24, color13 >> 16, color13 >> 8, color13};
-        m_onColors[13] = c13;
+        grThreePinColor c13(getMaterialTevColor(&s_get13Id, "FacDoorRed1", &s_get13Model));
+        m_onColors[13] = *c13.color();
     }
     {
 
         static int s_get14Id = 0;
         static u32 s_get14Model = 0;
-        u32 color14 = getMaterialColor(&s_get14Id, "doorGlow01", &s_get14Model);
-        GXColor c14 = {color14 >> 24, color14 >> 16, color14 >> 8, color14};
-        m_onColors[14] = c14;
+        grThreePinColor c14(getMaterialColor(&s_get14Id, "doorGlow01", &s_get14Model));
+        m_onColors[14] = *c14.color();
     }
     {
 
         static int s_get15Id = 1;
         static u32 s_get15Model = 0;
-        u32 color15 = getMaterialTevColor(&s_get15Id, "FacDoorWhite", &s_get15Model);
-        GXColor c15 = {color15 >> 24, color15 >> 16, color15 >> 8, color15};
-        m_onColors[15] = c15;
+        grThreePinColor c15(getMaterialTevColor(&s_get15Id, "FacDoorWhite", &s_get15Model));
+        m_onColors[15] = *c15.color();
     }
 }
 

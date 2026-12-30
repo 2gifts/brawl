@@ -14,6 +14,7 @@ int printf(const char*, ...);
 // out of line. Inlining a helper into a caller changes code that already matched.
 #pragma auto_inline off
 
+
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
 unsigned char lbl_805365E0[0x40] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_80536620[0xca0] __attribute__((aligned(8))) = { 0 };
@@ -3155,28 +3156,30 @@ int NHTTPi_SendPostData(int mutex, s32* req, u8* buffer, void* body, int socket,
 }
 
 // NHTTP_AddPostDataAscii checks that the multipart delimiter is absent from data.
+static const char nhttpMultipartBound[] = "--t9Sf4yfjf1RtvDu3AA";
+// next character of the delimiter alphabet: 0-9, A-Z, a-z, then around again
+static inline char incAscii(u8 c) {
+    c++;
+    if (c == 'z' + 1) c = '0';
+    else if (c == 'Z' + 1) c = 'a';
+    else if (c == '9' + 1) c = 'A';
+    return c;
+}
 static inline int makeBoundary(NHTTPThreadRequest* req, const char* value, int length) {
     int i;
-    int c;
-    int initial;
+    char c;
     if (fn_80392E18(value, length, req->boundary + 2, 18) < 0) {
         return 1;
     }
         for (i = 19; i >= 2; i--) {
-            initial = "--t9Sf4yfjf1RtvDu3AA"[i];
-            c = (u8)req->boundary[i];
-            do {
-                int next = (u8)c + 1;
-                if ((u8)next == 'z' + 1) next = '0';
-                else if ((u8)next == 'Z' + 1) next = 'a';
-                else if ((u8)next == '9' + 1) next = 'A';
-                c = (s8)next;
-                req->boundary[i] = next;
-                if (c == initial) break;
+            for (c = req->boundary[i];;) {
+                c = incAscii((u8)c);
+                req->boundary[i] = c;
+                if (c == nhttpMultipartBound[i]) break;
                 if (fn_80392E18(value, length, req->boundary + 2, 18) < 0) {
                     return 1;
                 }
-            } while (1);
+            }
         }
     return 0;
 }
@@ -3823,7 +3826,7 @@ int fn_803911C8(void* bgn, int urlArg, int method, int buffer, int capacity, int
     {
         NHTTPi_memcpy(req->host, req->url + (req->ssl != 0 ? 8 : 7), hostSize);
     }
-    NHTTPi_memcpy(req->boundary, "--t9Sf4yfjf1RtvDu3AA", 20);
+    NHTTPi_memcpy(req->boundary, nhttpMultipartBound, 20);
     req->method = method;
     req->sslHandle = 0;
     // HYPOTHESIS: SSL option and callback slots initialized by the SDK.

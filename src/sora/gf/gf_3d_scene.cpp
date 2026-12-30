@@ -56,6 +56,13 @@ struct gfLoupeRestoreList {
 // Defined in the second part of this unit.
 static void ClearDepthBuffer(int width, int height);
 
+// Takes every object out of the group.
+static inline void removeAll(nw4r::g3d::ScnGroup* group) {
+    while (!group->Empty()) {
+        group->PopBack();
+    }
+}
+
 void G3DState_Invalidate(u32 flags);
 
 // HYPOTHESIS: the callees are unnamed in the symbols; the sora map calls them efManager::render(int layer) and
@@ -248,9 +255,7 @@ bool gfSceneRoot::clear(LayerType layer) {
     bool result = false;
     nw4r::g3d::ScnGroup* group = unk38C[layer].unk4;
     if (group != NULL) {
-        while (!group->Empty()) {
-            group->PopBack();
-        }
+        removeAll(group);
         unk38C[layer].unkE = 0;
         result = true;
     }
@@ -667,10 +672,7 @@ void gfSceneRoot::renderXlu() {
                 layer->unk0->ZSort();
                 G3DState_Invalidate(0x7FF);
                 layer->unk0->DrawOpaAndXlu();
-                nw4r::g3d::ScnRoot* scnRoot = layer->unk0;
-                while (!scnRoot->Empty()) {
-                    scnRoot->PopBack();
-                }
+                removeAll(layer->unk0);
             }
         }
         if (layer->m_drawEffect) {
@@ -1031,9 +1033,7 @@ public:
 void gfSceneRoot::createLoupeTexture() {
     nw4r::g3d::ScnRoot* scene = unk48;
     Import__Q34nw4r3g3d12LightSettingFRCQ34nw4r3g3d12LightSetting(&scene->m_lightSetting, &unk40->m_lightSetting);
-    while (!scene->Empty()) {
-        scene->PopBack();
-    }
+    removeAll(scene);
     u16 width = lbl_805A0010;
     u16 height = lbl_805A0014;
     nw4r::g3d::Camera camera = scene->GetCamera(0);
@@ -1091,9 +1091,7 @@ void gfSceneRoot::createLoupeTexture() {
                     scene->GatherDrawScnObj();
                     scene->DrawOpa();
                     scene->DrawXlu();
-                    while (!scene->Empty()) {
-                        scene->PopBack();
-                    }
+                    removeAll(scene);
                     for (u32 j = 0; j < numObjs; j++) {
                         gfSceneRoot::LayerType layer = objInfo[j].m_layer;
                         nw4r::g3d::ScnObj* obj = objInfo[j].m_scnObj;
@@ -1112,9 +1110,7 @@ void gfSceneRoot::createLoupeTexture() {
         }
     }
     GXPixModeSync();
-    while (!scene->Empty()) {
-        scene->PopBack();
-    }
+    removeAll(scene);
 }
 
 void gfSceneRoot::initShadow(int mode, const Vec3f* boxMin, const Vec3f* boxMax) {
@@ -1238,9 +1234,7 @@ void gfSceneRoot::renderShadow() {
                 nw4r::g3d::G3dReset();
                 DrawEFBClear(m_shadowTextures[i].m_width, m_shadowTextures[i].m_height);
                 if (m_shadowTextures[i].m_numObjs != 0) {
-                    while (!scene->Empty()) {
-                        scene->PopBack();
-                    }
+                    removeAll(scene);
                     for (j = 0; j < m_shadowTextures[i].m_numObjs; j++) {
                         scene->Insert(scene->Size(), m_shadowTextures[i].m_objs[j]);
                     }
@@ -1265,9 +1259,7 @@ void gfSceneRoot::renderShadow() {
             }
         }
         scene->SetCurrentCamera(0);
-        while (!scene->Empty()) {
-            scene->PopBack();
-        }
+        removeAll(scene);
         m_shadowRendering = false;
     }
 }

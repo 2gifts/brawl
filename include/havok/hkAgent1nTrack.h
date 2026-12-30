@@ -76,7 +76,11 @@ struct hkAgent3ProcessInput : hkAgent3Input {
     u8 unk54[0xC];             // 0x54
     hkVector4 m_linearTimInfo; // 0x60
 
+#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+    hkAgent3ProcessInput();
+#else
     hkAgent3ProcessInput() {}
+#endif
 };
 
 // Input of the functions that visit every agent of a track.

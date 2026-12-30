@@ -112,7 +112,7 @@ public:
 #endif
 
     soResourceModuleBuilder(u32 mdlResId, u32 anmResId, u8 resGrpNo, soModuleAccesser* accsr)
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline))
 #endif
         :
@@ -201,7 +201,7 @@ public:
 #endif
 
     soModelModuleBuilder(soModuleAccesser* acc, float modelScale, void* extendNodeTbl, soEventObserverRegistrationDesc* regDesc)
-#ifdef WN_SIMPLE_UNIT
+#if defined(WN_SIMPLE_UNIT) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline))
 #endif
         :

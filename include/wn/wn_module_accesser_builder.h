@@ -316,7 +316,11 @@ class soInsideEventManageModuleBuilder<B, wnInsideEventManageModuleTypes> {
     typedef wnInsideEventManageModuleTypes T;
     soInsideEventManageModuleBuilder_MEMBER_LIST
 public:
-    soInsideEventManageModuleBuilder() :
+    soInsideEventManageModuleBuilder()
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE // BYTES: the mortar constructor calls this builder constructor out of line
+        __attribute__((never_inline))
+#endif
+        :
         m_entity(),
         m_module(this),
         m_status(m_module.getManageId(), B::StatusEvtId),
@@ -756,7 +760,7 @@ class soMotionModuleBuilder<soMotionModuleBuildConfig<DataNum, T, 0, 0, Transiti
     soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> m_cache;
     T m_module;                                                       // +0x9C
 public:
-#ifdef WN_MOTION_BUILDER_OUT_OF_LINE // BYTES: the article unit calls this builder's constructor and getModule out of line
+#if defined(WN_MOTION_BUILDER_OUT_OF_LINE) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE) // BYTES: the article unit calls this builder's constructor out of line
     soMotionModuleBuilder(soModuleAccesser* acc, void* motionData) __attribute__((never_inline)) :
 #else
     soMotionModuleBuilder(soModuleAccesser* acc, void* motionData) :
@@ -851,7 +855,11 @@ public:
                  (soMotionAnimObjCacheModule*)g_soMotionAnimObjCacheModuleNull) {
         acc->getModelModule().isNull();
     }
+#ifdef WN_SNAKE_RGB6SIGHT_DTORS
+    ~soMotionModuleBuilder() __attribute__((never_inline));
+#else
     ~soMotionModuleBuilder() { }
+#endif
     soMotionModule* getModule() { return &m_module; }
 };
 
@@ -876,7 +884,7 @@ class soTeamModuleBuilder<soTeamModuleBuildConfig<soTeamImpl, soTeamModuleImpl> 
 public:
     soTeamModuleBuilder(s32 team, soModuleAccesser* acc)
 // BYTES: the dummy fighter and the Landmaster call the team builder constructor out of line
-#if defined(WN_DUMMY_FIGHTER_FULL_BUILDER) || defined(WN_FOX_LAND_MASTER_UNIT)
+#if defined(WN_DUMMY_FIGHTER_FULL_BUILDER) || defined(WN_FOX_LAND_MASTER_UNIT) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline))
 #endif
         :
@@ -964,7 +972,11 @@ class soShakeModuleBuilder<soShakeModuleBuildConfig<0, T> > {
     soSingletonHolder<soArrayNull<soShakeTerm> > m_terms;
     T m_shakeModule;
 public:
-    soShakeModuleBuilder(soModuleAccesser* acc, void* shakeData) :
+    soShakeModuleBuilder(soModuleAccesser* acc, void* shakeData)
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE // BYTES: the mortar constructor calls this builder constructor out of line
+        __attribute__((never_inline))
+#endif
+        :
         m_shakeModule(acc, soSingletonHolder<soArrayNull<soShakeTerm> >::getInstance(), shakeData) { }
     T* getModule() { return &m_shakeModule; }
 };
@@ -1101,7 +1113,11 @@ class soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, -1, T> > :
     T m_effectModule;                                                                                 // +0x58
 public:
     soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
-                          soEventObserverRegistrationDesc* regDesc) :
+                          soEventObserverRegistrationDesc* regDesc)
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE // BYTES: the mortar constructor calls this builder constructor out of line
+        __attribute__((never_inline))
+#endif
+        :
         soArraySelectHolder<1, soArrayVector<soEffectContinual, 1>, soArrayNull<soEffectContinual> >(1, 0),
         m_screens(1, 0), m_u32s(1, 0, 0),
         m_effectModule(acc, this->get(), nodeData, &m_u32s, soSingletonHolder<soArrayNull<soEffectTime> >::getInstance(), emitData,

@@ -96,10 +96,10 @@ void stScnObjCallBack::setFogStartEnd(int index, float start, float end) {
 
 // HYPOTHESIS: an inline inequality of the color (the result goes through a bool).
 static inline bool stFogColorDiffers(const stFogColor& a, stFogColor b) {
-    return (a.m_r != b.m_r) | (a.m_g != b.m_g) | (a.m_b != b.m_b) | (a.m_a != b.m_a);
+    return (a.m_c[0] != b.m_c[0]) | (a.m_c[1] != b.m_c[1]) | (a.m_c[2] != b.m_c[2]) | (a.m_c[3] != b.m_c[3]);
 }
 
-void stScnObjCallBack::setFogColor(int index, const stFogColor* color) {
+void stScnObjCallBack::setFogColor(int index, stFogColor* color) {
     if (stFogColorDiffers(m_fogs[index].m_color, *color)) {
         m_fogs[index].m_flags |= 8;
         m_fogs[index].m_color = *color;
@@ -107,43 +107,28 @@ void stScnObjCallBack::setFogColor(int index, const stFogColor* color) {
 }
 
 
-static inline bool stIsFogColorDelta(const stFogColor& c) {
-    float r = (float)__fabs(c.m_r);
-    float g = (float)__fabs(c.m_g);
-    float bl = (float)__fabs(c.m_b);
-    float al = (float)__fabs(c.m_a);
-    return (r > 0.0001f) | (g > 0.0001f) | (bl > 0.0001f) | (al > 0.0001f);
+static inline bool stIsFogColorDelta(stFogColor& c) {
+    float r = c.m_c[0];
+    float g = c.m_c[1];
+    float b = c.m_c[2];
+    float a = c.m_c[3];
+    return (stFogAbs(r) > 0.0001f) | (stFogAbs(g) > 0.0001f) | (stFogAbs(b) > 0.0001f) | (stFogAbs(a) > 0.0001f);
 }
-void stScnObjCallBack::addFog(const stFogParamSet* fogs) {
-    for (u32 i = 0; i < m_fogNum; i++, fogs++) {
+void stScnObjCallBack::addFog(stFogParamSet* fogs) {
+    for (int i = 0; i < m_fogNum; i++) {
         m_fogs[i].m_flags = 0;
-        m_fogs[i].m_fogIndex = fogs->m_fogIndex;
-        if (fogs->m_type != m_fogs[i].m_type) {
-            m_fogs[i].m_flags |= 1;
-            m_fogs[i].m_type = fogs->m_type;
-        }
-        float start = fogs->m_start;
-        float end = fogs->m_end;
-        if (((float)__fabs(start) > 0.0001f) | ((float)__fabs(end) > 0.0001f)) {
-            m_fogs[i].m_flags |= 2;
-            m_fogs[i].m_start += start;
-            m_fogs[i].m_end += end;
-        }
-        float x = fogs->unk14;
-        float y = fogs->unk18;
-        if (((float)__fabs(x) > 0.0001f) | ((float)__fabs(y) > 0.0001f)) {
-            m_fogs[i].m_flags |= 4;
-            m_fogs[i].unk14 += x;
-            m_fogs[i].unk18 += y;
-        }
-        if (stIsFogColorDelta(fogs->m_color)) {
+        m_fogs[i].m_fogIndex = fogs[i].m_fogIndex;
+        addFogType(i, fogs[i].m_type);
+        addFogStartEnd(i, fogs[i].m_start, fogs[i].m_end);
+        addFogNearFar(i, fogs[i].unk14, fogs[i].unk18);
+        if (stIsFogColorDelta(fogs[i].m_color)) {
             m_fogs[i].m_flags |= 8;
-            stFogColor add = fogs->m_color;
+            stFogColor add = fogs[i].m_color;
             stFogParamSet* fog = &m_fogs[i];
-            fog->m_color.m_r += add.m_r;
-            fog->m_color.m_g += add.m_g;
-            fog->m_color.m_b += add.m_b;
-            fog->m_color.m_a += add.m_a;
+            fog->m_color.m_c[0] += add.m_c[0];
+            fog->m_color.m_c[1] += add.m_c[1];
+            fog->m_color.m_c[2] += add.m_c[2];
+            fog->m_color.m_c[3] += add.m_c[3];
         }
     }
 }
@@ -200,8 +185,8 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                 fog.SetNearFar(m_fogs[i].unk14, m_fogs[i].unk18);
             }
             if (m_fogs[i].m_flags & 8) {
-                GXColor color = { (u8)m_fogs[i].m_color.m_r, (u8)m_fogs[i].m_color.m_g, (u8)m_fogs[i].m_color.m_b,
-                                  (u8)m_fogs[i].m_color.m_a };
+                GXColor color = { (u8)m_fogs[i].m_color.m_c[0], (u8)m_fogs[i].m_color.m_c[1], (u8)m_fogs[i].m_color.m_c[2],
+                                  (u8)m_fogs[i].m_color.m_c[3] };
                 fog.SetFogColor(color);
             }
         }

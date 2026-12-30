@@ -99,8 +99,8 @@ static inline int getCharKindSlot(int kind) {
 }
 
 static inline int isEventRestart() {
-    gmAdvData* adv = g_GameGlobal->m_advData;
     int result = 0;
+    gmAdvData* adv = g_GameGlobal->m_advData;
     if (adv != NULL && adv->m_flags.m_unk1) {
         result = 1;
     }
@@ -158,35 +158,37 @@ static inline void resetPlayTime() {
 }
 
 static inline void updatePlayTime() {
-    gmAdvData* advData = g_GameGlobal->m_advData;
-    if (!advData->m_flags.m_unk1 && !advData->m_flags.m_unk0) {
-        s64 playElapsed;
-        s64 totalTicks;
-        s64 playTicks;
-        s64 totalElapsed;
-        playTicks = advData->m_playTicks;
-        totalTicks = advData->m_totalTicks;
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (!g_GameGlobal->m_advData->m_flags.m_unk1 && !g_GameGlobal->m_advData->m_flags.m_unk0) {
+        s64 playTicks, totalTicks, playElapsed, totalElapsed;
+        gmAdvData* advData;
+        u32 ticksPerSecond, frameTicks;
+        playTicks = adv->m_playTicks;
+        totalTicks = adv->m_totalTicks;
         s64 now = OSGetTime();
-        gmAdvData* stamps = g_GameGlobal->m_advData;
-        playElapsed = now - stamps->m_playStamp;
-        totalElapsed = now - stamps->m_totalStamp;
-        playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
-        totalElapsed -= totalElapsed % (OS_TIME_SPEED / 60);
-        if (!g_GameGlobal->m_advData->m_flags.m_unk3) {
+        advData = g_GameGlobal->m_advData;
+        ticksPerSecond = OS_TIME_SPEED;
+        playElapsed = now - advData->m_playStamp;
+        totalElapsed = now - advData->m_totalStamp;
+        frameTicks = ticksPerSecond / 60;
+        playElapsed -= playElapsed % frameTicks;
+        totalElapsed -= totalElapsed % frameTicks;
+        if (!advData->m_flags.m_unk3) {
             totalElapsed = 0;
         }
         totalElapsed += playElapsed;
         playTicks += playElapsed;
         totalTicks += totalElapsed;
-        if (playTicks > OS_SEC_TO_TICKS((s64)3599999)) {
-            playTicks = OS_SEC_TO_TICKS((s64)3599999);
+        s64 limit = (s64)ticksPerSecond * 3599999;
+        if (playTicks > limit) {
+            playTicks = limit;
         }
-        if (totalTicks > OS_SEC_TO_TICKS((s64)3599999)) {
-            totalTicks = OS_SEC_TO_TICKS((s64)3599999);
+        if (totalTicks > limit) {
+            totalTicks = limit;
         }
-        g_GameGlobal->m_advData->m_playTicks = playTicks;
+        advData->m_playTicks = playTicks;
         g_GameGlobal->m_advData->m_totalTicks = totalTicks;
-        g_GameGlobal->m_advData->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
+        g_GameGlobal->m_advData->m_playFrames += playElapsed / frameTicks;
         g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
         if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
             g_GameGlobal->m_advData->m_playFrames = 2159996400U;
@@ -207,24 +209,6 @@ static inline void endHelper() {
         }
         g_GameGlobal->m_advData->unk606_7 = false;
     }
-}
-
-// Is the fighter of a player, in its first costume, in the game already?
-static inline bool isCostumeUsed(gmGlobalModeMelee* melee, int player) {
-    bool isUsed = false;
-    int i = 0;
-    if (player == 0) {
-        i = 2;
-    }
-    for (; i < 4; i++) {
-        gmPlayerInitData* other = &melee->m_playersInitData[i];
-        if (i != player && other->m_state != 3 && other->m_characterKind == melee->m_playersInitData[player].m_characterKind &&
-            !other->m_0x1D_4 && !other->m_0x1D_3 && static_cast<u8>(other->m_colorNo) == 0) {
-            isUsed = true;
-            break;
-        }
-    }
-    return isUsed;
 }
 
 // Brings a fighter that lost back into the adventure: picks the next fighter of the list, waits, moves the camera and
@@ -294,10 +278,24 @@ void stOperatorFighterRebirthAdventure::processBegin() {
                 initData->m_characterKind = unk64;
                 gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
                 int player = unk50->m_playerId;
-                if (isCostumeUsed(melee, player)) {
-                    setCostume(melee, player, 1);
+                bool isUsed = false;
+                int i = 0;
+                if (player == 0) {
+                    i = 2;
+                }
+                for (; i < 4; i++) {
+                    gmPlayerInitData* other = &melee->m_playersInitData[i];
+                    if (i != player && other->m_state != 3 &&
+                        other->m_characterKind == melee->m_playersInitData[player].m_characterKind && !other->m_0x1D_4 &&
+                        !other->m_0x1D_3 && static_cast<u8>(other->m_colorNo) == 0) {
+                        isUsed = true;
+                        break;
+                    }
+                }
+                if (isUsed) {
+                    setCostume(g_GameGlobal->m_modeMelee, player, 1);
                 } else {
-                    setCostume(melee, player, 0);
+                    setCostume(g_GameGlobal->m_modeMelee, player, 0);
                 }
             }
             m_state = 4;

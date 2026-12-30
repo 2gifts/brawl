@@ -219,7 +219,7 @@ void scTyFigDisp2::setCameraFromScene() {
         camera->m_rot.m_x = rotate.m_x;
         camera->m_rot.m_y = rotate.m_y;
         float z = posture.cameraRotate.z;
-        camera->m_rot.m_z = z;
+        camera->m_roll = z;
         camera->unkFA.m_mask |= 0x40;
         break;
     }
@@ -231,7 +231,7 @@ void scTyFigDisp2::setCameraFromScene() {
         camera->m_targetPos = aimTarget;
         camera->unkFA.m_mask |= 2;
         float twist = posture.cameraTwist;
-        camera->m_rot.m_z = twist;
+        camera->m_roll = twist;
         camera->unkFA.m_mask |= 0x40;
         break;
     }

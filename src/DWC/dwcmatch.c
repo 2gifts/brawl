@@ -220,7 +220,7 @@ typedef struct DWCMatchAddress {
 } DWCMatchAddress;
 u16 SOHtoNs(u16 value);
 int memcmp(const void* left, const void* right, u32 size);
-extern const u8 lbl_8059FB68[];
+extern u8 NNMagicData[];
 void qr2_parse_queryA(void* qr2, u8* data, int size, DWCMatchAddress* from);
 void NNProcessData(u8* data, int size, DWCMatchAddress* from);
 u16 gt2GetLocalPort(void* socket);
@@ -1419,7 +1419,7 @@ int DWCi_GT2UnrecognizedMessageCallback(void* socket, u32 ip, u16 port, u8* data
         } else {
             DWC_Printf(0x40, "  ignore qr2 message.\n");
         }
-    } else if (memcmp(data, lbl_8059FB68, 6) == 0) {
+    } else if (memcmp(data, NNMagicData, 6) == 0) {
         DWC_Printf(0x40, "GT2 Unrecognized : Received NN data.\n");
         NNProcessData(data, size, &from);
     } else if (first == 0xFE && data[1] == 0xFE) {

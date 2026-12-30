@@ -16,6 +16,7 @@
 #define IT_KINETIC_MODULE_IMPL_FULL // the Warp Star calls clearSpeed with the module accesser
 #define IT_SEND_TOUCH_MESSAGE_U8 // the Team Healer switches on the touch result
 #include <it/item.h>
+#include <it/it_clamp_point.h>
 #include <it/kinetic/it_kinetic_module_impl.h>
 #include <math.h>
 #include <nw4r/math/math_arithmetic.h>
@@ -567,52 +568,51 @@ void itResetsanCustomizer::onConstruct(BaseItem* item) {
 
 void itResetsanCustomizer::onReset(BaseItem* item) { item->m_moduleAccesser->getJostleModule().unk44(9); }
 
+// HYPOTHESIS: inline getter of the game globals (getGlobalVsMeleeCondition in gm_global.h, which only some units declare).
+static inline gmGlobalModeMelee* getMelee() { return g_GameGlobal->m_modeMelee; }
+
+static inline void itSetResetsanFighter(ftManager* manager, gmGlobalModeMelee* mode, Fighter* fighter, int* kind, const char** str,
+                                        const wchar_t** wstr) {
+    *kind = fighter->getFtKind();
+    *str = manager->getFighterName(fighter->m_entryId);
+    const wchar_t* name = mode->m_playersInitData[manager->getPlayerNo(fighter->m_entryId)].m_name;
+    if (name[0] != 0) {
+        *wstr = name;
+    }
+}
+
 #pragma push
 #pragma opt_lifetimes off
 void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const wchar_t** wstr1, int* kind2,
                                           const char** str2, const wchar_t** wstr2) {
     Fighter* fighters[4];
-    gmGlobalModeMelee* mode;
     *kind1 = -1;
     *kind2 = -1;
     *str1 = NULL;
     *str2 = NULL;
     *wstr1 = NULL;
     *wstr2 = NULL;
-    int count = 0;
     ftManager* manager = g_ftManager;
-    Fighter** cursor = fighters;
-    int i;
-    for (i = 0; i < 4; i++) {
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
         int entryId = manager->getEntryId(i);
         if (manager->isValidEntryId(entryId)) {
             Fighter* fighter = manager->getFighter(entryId, -1);
             if (fighter != NULL) {
-                *cursor = fighter;
-                cursor++;
+                fighters[count] = fighter;
                 count++;
             }
         }
     }
-    mode = g_GameGlobal->m_modeMelee;
+    gmGlobalModeMelee* mode = getMelee();
     if (count > 0 && mode != NULL) {
         int pick = randi(count);
         Fighter* fighter = fighters[pick];
-        *kind1 = fighter->getFtKind();
-        *str1 = manager->getFighterName(fighter->m_entryId);
-        const wchar_t* name = mode->m_playersInitData[manager->getPlayerNo(fighter->m_entryId)].m_name;
-        if (name[0] != 0) {
-            *wstr1 = name;
-        }
+        itSetResetsanFighter(manager, mode, fighter, kind1, str1, wstr1);
         fighters[pick] = fighters[count - 1];
         if (count - 1 > 0) {
             fighter = fighters[randi(count - 1)];
-            *kind2 = fighter->getFtKind();
-            *str2 = manager->getFighterName(fighter->m_entryId);
-            name = mode->m_playersInitData[manager->getPlayerNo(fighter->m_entryId)].m_name;
-            if (name[0] != 0) {
-                *wstr2 = name;
-            }
+            itSetResetsanFighter(manager, mode, fighter, kind2, str2, wstr2);
         }
     }
 }
@@ -1970,31 +1970,6 @@ void itDragoonSetCustomizer::onProcessHit(BaseItem* item) {
     }
 }
 
-// Componentwise clamp of a point to [lo, hi] with paired-single selects (x/y as a pair, z alone).
-static inline void itClampPoint(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
-    register float xy, diffXY, loXY, diffZ, z, vZ, hiZ, hiXY, loZ, vXY;
-    // clang-format off
-    asm {
-        psq_l  vXY, Vec3f.m_x(v), 0, 0
-        psq_l  loXY, Vec3f.m_x(lo), 0, 0
-        ps_sub diffXY, vXY, loXY
-        psq_l  vZ, Vec3f.m_z(v), 1, 0
-        psq_l  loZ, Vec3f.m_z(lo), 1, 0
-        ps_sel xy, diffXY, vXY, loXY
-        psq_l  hiXY, Vec3f.m_x(hi), 0, 0
-        ps_sub diffZ, vZ, loZ
-        ps_sub diffXY, xy, hiXY
-        psq_l  hiZ, Vec3f.m_z(hi), 1, 0
-        ps_sel z, diffZ, vZ, loZ
-        ps_sub diffZ, z, hiZ
-        ps_sel xy, diffXY, hiXY, xy
-        ps_sel z, diffZ, hiZ, z
-        psq_st z, Vec3f.m_z(v), 1, 0
-        psq_st xy, Vec3f.m_x(v), 0, 0
-    }
-    // clang-format on
-}
-
 static inline float itClampRate(float x, float lo, float hi) {
     float d = x - lo;
     x = nw4r::math::FSelect(d, x, lo);
@@ -2040,7 +2015,7 @@ bool itDragoonSetCustomizer::onProcessFixPosition(BaseItem* item) {
     Vec2f margin(item->getParamFloat(0x13BE), item->getParamFloat(0x13BF));
     Vec3f posMin(cameraController->unk16C.m_left - margin.m_x, cameraController->unk16C.m_down - margin.m_y, 0.0f);
     Vec3f posMax(cameraController->unk16C.m_right + margin.m_x, cameraController->unk16C.m_up + margin.m_y, 0.0f);
-    itClampPoint(&pos, &posMin, &posMax);
+    itClampPoint(&pos, &pos, &posMin, &posMax);
     work->setFloat(pos.m_x - target.m_x, 0x11000000);
     work->setFloat(pos.m_y - target.m_y, 0x11000001);
     work->setFloat(pos.m_x, 0x11000007);

@@ -97,6 +97,10 @@ static inline bool isFinite(float value) {
     return finite;
 }
 
+static inline bool isFiniteVec(const Vec3f& v) {
+    return isFinite(v.m_x) && isFinite(v.m_y) && isFinite(v.m_z);
+}
+
 // Finds the range that shows the subjects of the camera.
 void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
     typedef nw4r::ut::LinkList<cmSubject, 0> SubjectList;
@@ -141,23 +145,22 @@ void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
             range.m_right = it->m_range.m_right;
             range.m_up = it->m_range.m_up;
             range.m_down = it->m_range.m_down;
-            if (!(isFinite(pos.m_x) && isFinite(pos.m_y) && isFinite(pos.m_z))) {
+            if (!isFiniteVec(pos)) {
                 pos.m_x = 0.0f;
                 pos.m_y = 0.0f;
                 pos.m_z = 0.0f;
             }
             clampPoint(&pos, limit);
-            Vec3f min;
             Vec3f max;
-            min.m_x = pos.m_x + range.m_left * scale;
+            float left = pos.m_x + range.m_left * scale;
             max.m_x = pos.m_x + range.m_right * scale;
             max.m_y = pos.m_y + range.m_up * scale;
-            min.m_y = pos.m_y + range.m_down * scale;
-            clampPoint(&min, limit);
+            float bottom = pos.m_y + range.m_down * scale;
+            left = clampValue(left, limit->m_left, limit->m_right);
+            bottom = clampValue(bottom, limit->m_down, limit->m_up);
             clampPoint(&max, limit);
-            float bottom = min.m_y;
             float top = max.m_y;
-            minX = psMinInPlace(minX, min.m_x);
+            minX = psMinInPlace(minX, left);
             minY = psMinInPlace(minY, bottom);
             maxX = psMaxInPlace(maxX, max.m_x);
             maxY = psMaxInPlace(maxY, top);
@@ -189,8 +192,7 @@ void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
         lowY -= 0.38f * height;
         highY += 0.1f * height;
         float below = -(psMaxInPlace(lowY, limit->m_down) - minY);
-        float above = psMinInPlace(highY, limit->m_up) - maxY;
-        above = psMinInPlace(above, 10.0f);
+        float above = psMinInPlace(psMinInPlace(highY, limit->m_up) - maxY, 10.0f);
         below = psMinInPlace(below, 40.0f);
         above = psMaxInPlace(0.8f * below, above);
         if (above > 0.0f) {
@@ -250,15 +252,15 @@ void cmCameraParam::calcViewRangeTargets(cmViewRange* out, u32 count, const Vec3
         Vec3f max;
         Vec3f pos = positions[i];
         clampPoint(&pos, limit);
-        min.m_x = pos.m_x + scale * ranges[i].m_left;
-        max.m_x = pos.m_x + scale * ranges[i].m_right;
         max.m_y = pos.m_y + scale * ranges[i].m_up;
         min.m_y = pos.m_y + scale * ranges[i].m_down;
+        min.m_x = pos.m_x + scale * ranges[i].m_left;
+        max.m_x = pos.m_x + scale * ranges[i].m_right;
         clampPoint(&min, limit);
         clampPoint(&max, limit);
         minX = psMinInPlace(minX, min.m_x);
-        minY = psMinInPlace(minY, min.m_y);
         maxX = psMaxInPlace(maxX, max.m_x);
+        minY = psMinInPlace(minY, min.m_y);
         maxY = psMaxInPlace(maxY, max.m_y);
     }
     float distance = getRangeDistance(minX, minY - 40.0f, maxX, maxY + 32.0f, fovy, aspect);
@@ -273,7 +275,8 @@ void cmCameraParam::calcViewRangeTargets(cmViewRange* out, u32 count, const Vec3
         below = psMinInPlace(below, roomBelow);
     }
     // HYPOTHESIS: the original calculates this distance and does not use it.
-    getRangeDistance(minX, minY - below, maxX, maxY + above, fovy, aspect);
+    float bottom = minY - below;
+    getRangeDistance(minX, bottom, maxX, maxY + above, fovy, aspect);
     if (above > 0.0f) {
         maxY = psMinInPlace(maxY + above, limit->m_up);
     }

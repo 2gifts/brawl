@@ -57,7 +57,7 @@ class soPostureModuleBuilder<soPostureModuleBuildConfig<N, M> > : public soArray
     M m_postureModule;
 public:
     soPostureModuleBuilder(soModuleAccesser* acc, soEventObserverRegistrationDesc* registrationDesc)
-#if defined(WN_FOX_LAND_MASTER_UNIT) || defined(FT_POKETRAINER_HIT_CATEGORY)
+#if defined(WN_FOX_LAND_MASTER_UNIT) || defined(FT_POKETRAINER_HIT_CATEGORY) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline)) // BYTES: the Landmaster and the Pokemon Trainer constructors call it
 #endif
         :
@@ -470,7 +470,7 @@ class soLinkModuleBuilder {
     typename BC::ModuleType m_linkModule;
 public:
     soLinkModuleBuilder(soModuleAccesser* acc)
-#if defined(WN_SIMPLE_UNIT) || defined(WN_FOX_LAND_MASTER_UNIT)
+#if defined(WN_SIMPLE_UNIT) || defined(WN_FOX_LAND_MASTER_UNIT) || defined(WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE)
         __attribute__((never_inline))
 #endif
         : m_connections(BC::ConnectionCap, 0), m_linkModule(acc, &m_connections) { }

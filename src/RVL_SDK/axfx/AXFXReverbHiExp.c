@@ -132,157 +132,152 @@ void AXFXReverbHiExpShutdown(AXFX_REVERBHI_EXP *fx) {
 }
 
 void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE *update, AXFX_REVERBHI_EXP *fx) {
-    s32 *upd[3];
-    f32 mixed[3];
-    f32 chanOut[3];
-    s32 *busIn[3];
-    s32 *outL;
-    s32 *outR;
-    s32 *outS;
-    f32 lpf;
-    f32 lpfInv;
-    f32 fused;
-    f32 xtalk;
-    f32 allpass;
-    u32 i;
-    int c;
+    u32 ch, i;
+    u32 samp;
+    s32 *input[3];
+    f32 data;
+    f32 output[3];
+    f32 *earlyLine;
+    f32 earlyOut;
+    f32 *preDelayLine;
+    f32 preDelayOut;
+    f32 filterOut;
+    f32 *combLine;
+    f32 combOutOne;
+    f32 *allpass;
+    f32 outTmp;
+    f32 allpassIn;
+    f32 allpassCoef;
+    f32 lpfOut;
+    f32 lpfCoef1;
+    f32 lpfCoef2;
+    f32 fusedOut[3];
+    f32 fusedGain;
+    f32 crosstalkGain;
+    f32 crosstalkL;
+    f32 crosstalkR;
+    f32 crosstalkS;
+    s32 *inBusData[3];
+    s32 *outBusData[3];
 
-    if (fx->active) {
+    if (fx->active != 0) {
         fx->active &= ~2;
         return;
     }
 
-    upd[0] = update->left;
-    upd[1] = update->right;
-    upd[2] = update->surround;
+    input[0] = update->left;
+    input[1] = update->right;
+    input[2] = update->surround;
 
     if (fx->busIn != NULL) {
-        busIn[0] = fx->busIn->left;
-        busIn[1] = fx->busIn->right;
-        busIn[2] = fx->busIn->surround;
+        inBusData[0] = fx->busIn->left;
+        inBusData[1] = fx->busIn->right;
+        inBusData[2] = fx->busIn->surround;
     }
 
     if (fx->busOut != NULL) {
-        outL = fx->busOut->left;
-        outR = fx->busOut->right;
-        outS = fx->busOut->surround;
+        outBusData[0] = fx->busOut->left;
+        outBusData[1] = fx->busOut->right;
+        outBusData[2] = fx->busOut->surround;
     }
 
-    lpf = fx->lpfCoef;
-    lpfInv = 1.0f - lpf;
-    fused = 0.6f * fx->fusedGain;
-    xtalk = 0.5f * fx->crosstalk;
-    allpass = fx->allpassCoef;
+    lpfCoef1 = 1.0f - fx->lpfCoef;
+    lpfCoef2 = fx->lpfCoef;
+    allpassCoef = fx->allpassCoef;
+    fusedGain = fx->fusedGain * 0.6f;
+    crosstalkGain = fx->crosstalk * 0.5f;
 
-    for (i = 0; i < AX_SAMPLES_PER_FRAME; i++) {
-        for (c = 0; c < 3; c++) {
-            f32 in;
-            f32 early;
-            f32 delayed;
-            f32 sum;
-            f32 old;
-            f32 val;
-            f32 lastOld;
-            f32 lastNew;
-
+    for (samp = 0; samp < 96; samp++) {
+        for (ch = 0; ch < 3; ch++) {
             if (fx->busIn != NULL) {
-                s32 *bus = busIn[c];
-                in = (f32)(*upd[c] + *bus);
-                busIn[c] = bus + 1;
+                data = (f32)(*(input[ch]) + *(inBusData[ch]++));
             } else {
-                in = (f32)*upd[c];
+                data = (f32)(*input[ch]);
             }
 
-            early = fx->earlyCoef[0] * fx->earlyLine[c][fx->earlyPos[0]] +
-                    fx->earlyCoef[1] * fx->earlyLine[c][fx->earlyPos[1]] +
-                    fx->earlyCoef[2] * fx->earlyLine[c][fx->earlyPos[2]];
+            earlyLine = fx->earlyLine[ch];
+            earlyOut = earlyLine[fx->earlyPos[0]] * fx->earlyCoef[0] +
+                       earlyLine[fx->earlyPos[1]] * fx->earlyCoef[1] +
+                       earlyLine[fx->earlyPos[2]] * fx->earlyCoef[2];
 
             if (fx->preDelayLength != 0) {
-                delayed = fx->preDelayLine[c][fx->preDelayPos];
-                fx->preDelayLine[c][fx->preDelayPos] = in;
+                preDelayLine = fx->preDelayLine[ch];
+                preDelayOut = preDelayLine[fx->preDelayPos];
+                preDelayLine[fx->preDelayPos] = data;
             } else {
-                delayed = in;
+                preDelayOut = data;
             }
 
-            sum = 0.0f;
-
-            old = fx->combLine[c][0][fx->combPos[0]];
-            sum += old;
-            fx->combLine[c][0][fx->combPos[0]] = delayed + old * fx->combCoef[0];
-
-            old = fx->combLine[c][1][fx->combPos[1]];
-            sum += old;
-            fx->combLine[c][1][fx->combPos[1]] = delayed + old * fx->combCoef[1];
-
-            old = fx->combLine[c][2][fx->combPos[2]];
-            sum += old;
-            fx->combLine[c][2][fx->combPos[2]] = delayed + old * fx->combCoef[2];
-
-            old = fx->allpassLine[c][0][fx->allpassPos[0]];
-            val = sum + old * allpass;
-            fx->allpassLine[c][0][fx->allpassPos[0]] = val;
-            val = old - val * allpass;
-
-            old = fx->allpassLine[c][1][fx->allpassPos[1]];
-            lastNew = val + old * allpass;
-            fx->allpassLine[c][1][fx->allpassPos[1]] = lastNew;
-            val = old - lastNew * allpass;
-
-            val = lpfInv * val + lpf * fx->lastLpfOut[c];
-            fx->lastLpfOut[c] = val;
-
-            lastOld = fx->lastAllpassLine[c][fx->lastAllpassPos[c]];
-            lastNew = val + lastOld * allpass;
-            fx->lastAllpassLine[c][fx->lastAllpassPos[c]] = lastNew;
-            chanOut[c] = lastOld - lastNew * allpass;
-            fx->lastAllpassPos[c]++;
-            if (fx->lastAllpassPos[c] >= fx->lastAllpassLength[c]) {
-                fx->lastAllpassPos[c] = 0;
+            filterOut = 0.0f;
+            for (i = 0; i < 3; i++) {
+                combLine = fx->combLine[ch][i];
+                combOutOne = combLine[fx->combPos[i]];
+                combLine[fx->combPos[i]] = preDelayOut + (combOutOne * fx->combCoef[i]);
+                filterOut += combOutOne;
             }
 
-            chanOut[c] *= fused;
-            chanOut[c] += early;
+            for (i = 0; i < 2; i++) {
+                allpass = fx->allpassLine[ch][i];
+                outTmp = allpass[fx->allpassPos[i]];
+                allpassIn = filterOut + outTmp * allpassCoef;
+                allpass[fx->allpassPos[i]] = allpassIn;
+                filterOut = outTmp - allpassIn * allpassCoef;
+            }
+
+            lpfOut = lpfCoef1 * filterOut + lpfCoef2 * fx->lastLpfOut[ch];
+            fx->lastLpfOut[ch] = lpfOut;
+            allpass = fx->lastAllpassLine[ch];
+            outTmp = allpass[fx->lastAllpassPos[ch]];
+            allpassIn = lpfOut + outTmp * allpassCoef;
+            allpass[fx->lastAllpassPos[ch]] = allpassIn;
+            fusedOut[ch] = outTmp - allpassIn * allpassCoef;
+            if (++fx->lastAllpassPos[ch] >= fx->lastAllpassLength[ch]) {
+                fx->lastAllpassPos[ch] = 0;
+            }
+
+            fusedOut[ch] *= fusedGain;
+            fusedOut[ch] += earlyOut;
         }
 
-        mixed[0] = chanOut[0] + (chanOut[1] + chanOut[2]) * xtalk;
-        mixed[1] = chanOut[1] + (chanOut[0] + chanOut[2]) * xtalk;
-        mixed[2] = chanOut[2] + (chanOut[0] + chanOut[1]) * xtalk;
+        crosstalkL = fusedOut[1] + fusedOut[2];
+        crosstalkR = fusedOut[0] + fusedOut[2];
+        crosstalkS = fusedOut[0] + fusedOut[1];
 
-        *upd[0]++ = (s32)(mixed[0] * fx->outGain);
-        *upd[1]++ = (s32)(mixed[1] * fx->outGain);
-        *upd[2]++ = (s32)(mixed[2] * fx->outGain);
+        output[0] = fusedOut[0] + crosstalkL * crosstalkGain;
+        output[1] = fusedOut[1] + crosstalkR * crosstalkGain;
+        output[2] = fusedOut[2] + crosstalkS * crosstalkGain;
+
+        *(input[0]++) = (s32)(output[0] * fx->outGain);
+        *(input[1]++) = (s32)(output[1] * fx->outGain);
+        *(input[2]++) = (s32)(output[2] * fx->outGain);
 
         if (fx->busOut != NULL) {
-            *outL++ = (s32)(mixed[0] * fx->sendGain);
-            *outR++ = (s32)(mixed[1] * fx->sendGain);
-            *outS++ = (s32)(mixed[2] * fx->sendGain);
+            *(outBusData[0]++) = (s32)(output[0] * fx->sendGain);
+            *(outBusData[1]++) = (s32)(output[1] * fx->sendGain);
+            *(outBusData[2]++) = (s32)(output[2] * fx->sendGain);
         }
 
-        for (c = 0; c < 3; c++) {
-            fx->earlyPos[c]++;
-            if (fx->earlyPos[c] >= fx->earlyLength) {
-                fx->earlyPos[c] = 0;
+        for (i = 0; i < 3; i++) {
+            if (++fx->earlyPos[i] >= fx->earlyLength) {
+                fx->earlyPos[i] = 0;
             }
         }
 
         if (fx->preDelayLength != 0) {
-            fx->preDelayPos++;
-        if (fx->preDelayPos >= fx->preDelayLength) {
+            if (++fx->preDelayPos >= fx->preDelayLength) {
                 fx->preDelayPos = 0;
             }
         }
 
-        for (c = 0; c < 3; c++) {
-            fx->combPos[c]++;
-            if (fx->combPos[c] >= fx->combLength[c]) {
-                fx->combPos[c] = 0;
+        for (i = 0; i < 3; i++) {
+            if (++fx->combPos[i] >= fx->combLength[i]) {
+                fx->combPos[i] = 0;
             }
         }
 
-        for (c = 0; c < 2; c++) {
-            fx->allpassPos[c]++;
-            if (fx->allpassPos[c] >= fx->allpassLength[c]) {
-                fx->allpassPos[c] = 0;
+        for (i = 0; i < 2; i++) {
+            if (++fx->allpassPos[i] >= fx->allpassLength[i]) {
+                fx->allpassPos[i] = 0;
             }
         }
     }

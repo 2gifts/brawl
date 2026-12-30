@@ -624,7 +624,7 @@ s32 pdm_part_get_partition(PF2_PDM_DISK* p_disk, u32 partition_id, PF2_PDM_PARTI
 #define READ_LE32(p) ((p)[0] + ((p)[1] << 8) + ((p)[2] << 16) + ((p)[3] << 24))
 
 // Tells whether a sector is a partition table: signature present and all four entries inside the disk.
-s32 pdm_part_is_master_boot_sector(u8* buf, u32 total_sectors, s32* p_is_table) {
+s32 pdm_part_is_master_boot_sector(volatile u8* buf, u32 total_sectors, s32* p_is_table) {
     u32 start[4];
     u32 num_sectors[4];
     s16 i;

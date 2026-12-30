@@ -11,6 +11,8 @@
 //   0x802E7554   788  hkRigidMotionUtilApplyAccumulators
 //   0x802E7868     8  getSumAngularVel
 //   0x802E7870     8  setDeactivationCounter
+// Opt-in: the quaternion product reads the real parts through references.
+#define HK_QUATERNION_SETMUL_REAL_REFS
 #include <havok/hkMotion.h>
 #include <havok/hkRigidMotionUtil.h>
 #include <havok/hkVelocityAccumulator.h>
@@ -62,10 +64,7 @@ inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVec
     }
     rotation.setMul(dq, rotation);
     hkReal lenSq = rotation.m_vec.lengthSquared4();
-    hkReal inv = 0.0f;
-    if (0.0f != lenSq) {
-        inv = hkVector4_sqrtInverse(lenSq);
-    }
+    hkReal inv = (0.0f != lenSq) ? hkVector4_sqrtInverse(lenSq) : 0.0f;
     rotation.m_vec.mul4(inv);
     motionState.m_deltaAngle.setAdd4(dq.m_vec, dq.m_vec);
     motionState.m_deltaAngle.w = 3.14159274f * (1.0f / hkVector4_sqrtInverse(x));

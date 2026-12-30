@@ -126,7 +126,6 @@ public:
     inline bool isLoadFinish();
     inline void loadCameras();
     inline void setObjOptions();
-    inline void updateCameraSound();
     inline void createGroups();
     inline void loadTextures(tyFigListDataManager* list, int num);
 };
@@ -513,34 +512,6 @@ inline void tyFigDisp1Task::setObjOptions() {
     }
 }
 
-// The sound of a camera move, none (-1) while the camera stands still.
-static inline u32 getMoveSound(int move) {
-    if (move != 0) {
-        if (move == 1) {
-            return 0x29;
-        }
-        return 0x2A;
-    }
-    return 0xFFFFFFFF;
-}
-
-// Plays the sound of the camera while it moves.
-inline void tyFigDisp1Task::updateCameraSound() {
-    cmFigDisp1Controller* controller =
-        dynamic_cast<cmFigDisp1Controller*>(CameraController::getInstance()->m_currentController);
-    u32 se = getMoveSound(controller->getMoveKind());
-    if (se != m_se) {
-        if (m_seHandle >= 0) {
-            g_sndSystem->stopSE(m_seHandle, 0);
-            m_seHandle = -1;
-        }
-        if (se != 0xFFFFFFFF) {
-            m_seHandle = g_sndSystem->playSE(static_cast<SndID>(se), -1, 0, 0, -1);
-        }
-        m_se = se;
-    }
-}
-
 void tyFigDisp1Task::processDefault() {
     switch (m_state) {
         case State_Load: {
@@ -585,7 +556,30 @@ void tyFigDisp1Task::processDefault() {
                 g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
             }
 
-            updateCameraSound();
+            // Plays the sound of the camera while it moves, none (-1) while it stands still.
+            cmFigDisp1Controller* controller =
+                dynamic_cast<cmFigDisp1Controller*>(CameraController::getInstance()->m_currentController);
+            int move = controller->getMoveKind();
+            u32 se;
+            if (move != 0) {
+                if (move == 1) {
+                    se = 0x29;
+                } else {
+                    se = 0x2A;
+                }
+            } else {
+                se = 0xFFFFFFFF;
+            }
+            if (se != m_se) {
+                if (m_seHandle >= 0) {
+                    g_sndSystem->stopSE(m_seHandle, 0);
+                    m_seHandle = -1;
+                }
+                if (se != 0xFFFFFFFF) {
+                    m_seHandle = g_sndSystem->playSE(static_cast<SndID>(se), -1, 0, 0, -1);
+                }
+                m_se = se;
+            }
             break;
         }
     }

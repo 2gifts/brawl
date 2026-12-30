@@ -1142,10 +1142,14 @@ void stStadium::updateVisionScreenPos() {
             }
         }
         Vec2f center = (screenA + screenB) * 0.5f;
-        screenA.m_x = center.m_x - 0.5f * width;
-        screenA.m_y = center.m_y - 0.5f * height;
-        screenB.m_x = center.m_x + 0.5f * width;
-        screenB.m_y = center.m_y + 0.5f * height;
+        float top = center.m_y - 0.5f * height;
+        float left = center.m_x - 0.5f * width;
+        float right = center.m_x + 0.5f * width;
+        float bottom = center.m_y + 0.5f * height;
+        screenA.m_x = left;
+        screenA.m_y = top;
+        screenB.m_x = right;
+        screenB.m_y = bottom;
         if (screenA.m_x < 0.0f) {
             screenA.m_x = 0.0f;
             screenB.m_x = width;

@@ -150,7 +150,7 @@ extern int IPCCltInit(void);
 // usb.c
 extern int IUSB_OpenLib(void);
 extern void IUSB_CloseLib(void);
-extern int IUSB_OpenDeviceIds(char *name, UINT16 vid, UINT16 pid);
+extern int IUSB_OpenDeviceIds(char *name, UINT16 vid, UINT16 pid, int *p_fd);
 extern int IUSB_CloseDeviceAsync(int fd, void (*p_cback)(int), void *ctx);
 extern int IUSB_ReadIntrMsgAsync(int fd, int ep, int len, void *p_data, tUSB_CBACK *p_cback, void *ctx);
 extern int IUSB_ReadBlkMsgAsync(int fd, int ep, int len, void *p_data, tUSB_CBACK *p_cback, void *ctx);
@@ -162,8 +162,8 @@ extern void bta_ci_hci_msg_handler(void *p_data);
 // gki_glue_unk.c
 extern void bte_usb_state_cback(int type, INT8 arg);
 
-// owned by the wud code, hcisu flips it to say whether the transport is still busy
-extern int bte_hcisu_wait;
+// BTE startup waits for the USB transport to finish opening.
+int bte_hcisu_wait = 1;
 
 /*******************************************************************************
  * local function declarations
@@ -200,20 +200,21 @@ static UINT16 const hcisu_h2_rcv_event[4] = {
 
 static tHCISU_H2_CB hcisu_h2_cb;
 static tHCISU_USB_CB hcisu_usb_cb;
-// BYTES: the two callbacks that use these only compile to the original null tests when they are declared aligned
-static UINT8 hcisu_evt_stack[0x1000] __attribute__((aligned(32)));
-static UINT8 hcisu_acl_stack[0x1000] __attribute__((aligned(32)));
+// BYTES: both callback stacks use eight-byte alignment in this object.
+static UINT8 hcisu_evt_stack[0x1000] __attribute__((aligned(8)));
+static UINT8 hcisu_acl_stack[0x1000] __attribute__((aligned(8)));
 
 static int hcisu_usb_dev = -1;
 
-// none of these are ever written in this build, they look like leftover configuration knobs
-static UINT8 hcisu_usb_opened;
-static UINT8 hcisu_usb_init_done;
-static UINT32 hcisu_usb_which;
-static UINT32 hcisu_usb_use_which;
-static UINT8 hcisu_usb_ids_overridden;
-static UINT32 hcisu_usb_override_vid;
+// BYTES: MWCC emits these small globals in reverse declaration order.
 static UINT32 hcisu_usb_override_pid;
+static UINT32 hcisu_usb_override_vid;
+static UINT8 hcisu_usb_ids_overridden;
+static UINT32 hcisu_usb_use_which;
+static UINT32 hcisu_usb_which;
+
+static UINT8 hcisu_usb_init_done;
+static UINT8 hcisu_usb_opened;
 
 /*******************************************************************************
  * functions
@@ -754,16 +755,16 @@ static inline int hcisu_usb_open_dev(UINT32 vid, UINT32 pid)
 	{
 		if (hcisu_usb_which == 0)
 		{
-			fd = IUSB_OpenDeviceIds("oh0", (UINT16)vid, (UINT16)pid);
+			fd = IUSB_OpenDeviceIds("oh0", (UINT16)vid, (UINT16)pid, &hcisu_usb_cb.fd);
 		}
 		else if (hcisu_usb_which == 1)
 		{
-			fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
+			fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid, &hcisu_usb_cb.fd);
 		}
 	}
 	else
 	{
-		fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid);
+		fd = IUSB_OpenDeviceIds("oh1", (UINT16)vid, (UINT16)pid, &hcisu_usb_cb.fd);
 	}
 
 	return fd;

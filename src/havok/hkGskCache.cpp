@@ -1460,7 +1460,7 @@ extern "C" void fn_8031F65C(const hkConvexShape* shapeA, const hkConvexShape* sh
         setPerpendicular(best.m_plane, perp);
         perp.mul4(lengthInverse(perp));
         hkVector4 cross;
-        crossInto(cross, best.m_plane, perp);
+        cross.setCrossLanes(best.m_plane, perp);
         perp.mul4(step);
         cross.mul4(step);
         hkVector4 dir0;

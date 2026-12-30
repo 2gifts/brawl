@@ -255,7 +255,7 @@ float ms::CharWriter::GetCursorZ() const {
 namespace {
 
 // One textured quad of the glyph (x1, y1) - (x2, y2), one color for all four corners.
-inline void PrintQuad(float x1, float y1, float x2, float y2, float z, u32 color, u16 texLeft, u16 texTop, u16 texRight,
+inline void PrintQuad(float x1, float y1, float x2, float y2, float z, const nw4r::ut::Color& color, u16 texLeft, u16 texTop, u16 texRight,
                       u16 texBottom) {
     GXPosition3f32(x1, y1, z);
     GXColor1u32(color);

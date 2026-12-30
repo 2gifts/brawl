@@ -552,7 +552,7 @@ int SOConnect(int s, const SOSockAddr *addr) {
 int SOGetSockName(int s, SOSockAddr *addr) {
     int size;
     int rv;
-    u8 *args;
+    int *args;
     SOSockAddr *out;
     int fd;
 
@@ -563,13 +563,13 @@ int SOGetSockName(int s, SOSockAddr *addr) {
         } else {
             size = (addr->len + 0x3F) & ~0x1F;
 
-            args = (u8 *)SOiAlloc(SO_MEM_IPC, size);
+            args = (int *)SOiAlloc(SO_MEM_IPC, size);
             if (args == NULL) {
                 rv = SO_ENOMEM;
             } else {
-                *(int *)args = s;
-                out = (SOSockAddr *)(args + 0x20);
-                memcpy(out, addr, addr->len);
+                args[0] = s;
+                out = (SOSockAddr *)((u8 *)args + 0x20);
+                memcpy((u8 *)args + 0x20, addr, addr->len);
 
                 rv = IOS_Ioctl(fd, NET_SO_GETSOCKNAME, args, 4, out, addr->len);
                 if (rv >= 0) {
@@ -1013,13 +1013,15 @@ extern int NCDGetLinkStatus(void);
 #define SO_ERR_LINK_DOWN -112
 
 SOHostEnt *SOGetHostByName(const char *name) {
-    SOHostEnt *ent;
-    char *buf;
     int rv;
-    int size;
-    int fd;
     int len;
+    int size;
     SOHostEnt *result = NULL;
+    int *p;
+    int diff;
+    char *buf;
+    SOHostEnt *ent;
+    int fd;
 
     rv = SOiEnter(0, &fd);
     if (rv == 0) {
@@ -1040,8 +1042,8 @@ SOHostEnt *SOGetHostByName(const char *name) {
                 rv = IOS_Ioctl(fd, NET_SO_GETHOSTBYNAME, buf, len + 1, ent, 0x460);
                 if (rv >= 0) {
                     // the stack filled it in with its own addresses, shift every pointer over to ours
-                    int diff = (int)((u8 *)ent + 0x10) - (int)ent->name;
-                    int *p = (int *)((u8 *)ent + 0x340);
+                    diff = (int)((u8 *)ent + 0x10) - (int)ent->name;
+                    p = (int *)((u8 *)ent + 0x340);
 
                     while (*p != 0) {
                         *p += diff;
@@ -1049,9 +1051,9 @@ SOHostEnt *SOGetHostByName(const char *name) {
                     }
 
                     ent->aliases = (char **)((int)ent->aliases + diff);
+                    result = ent;
                     ent->name = (char *)((int)ent->name + diff);
                     ent->addrList = (u8 **)((int)ent->addrList + diff);
-                    result = ent;
                 }
 
                 SOiFree(SO_MEM_IPC, buf, size);

@@ -19,5 +19,9 @@ struct hkBvTreeShape : hkShape {
     // Collects the keys of the children whose bounding volume overlaps the box (given in the tree's space).
     virtual void queryAabb(const hkAabb& aabb, hkArray<u32>& hits) const; // 0x30
 
+#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+    const hkShapeCollection* getShapeCollection() const;
+#else
     const hkShapeCollection* getShapeCollection() const { return m_collection; }
+#endif
 };

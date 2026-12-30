@@ -162,8 +162,8 @@ void grAdventureElevator::processFixPosition() {
             for (u32 i = 0; i < m_floorCount; i++) {
                 float distance = fabs(fighterPos.m_y - m_floors[i].m_y);
                 if (nearestDistance > distance) {
-                    nearestDistance = distance;
                     nearest = i;
+                    nearestDistance = distance;
                 }
             }
             m_targetFloorIndex = nearest;

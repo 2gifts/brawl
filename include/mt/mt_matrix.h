@@ -38,7 +38,7 @@ public:
     void getRotate(Vec3f* outRot) const;
 
     inline void getPosition(Vec3f* outPos) {
-#ifdef ST_POSITIONS_IMPL
+#if defined(ST_POSITIONS_IMPL) || defined(MT_MATRIX_GETPOSITION_SET)
         // BYTES: the stage positions read all three components (z, y, x) before the first store.
         outPos->set(this->m[0][3], this->m[1][3], this->m[2][3]);
 #else

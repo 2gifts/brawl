@@ -219,8 +219,20 @@ static inline void hkGetPointVelocity(const hkEntity* entity, const hkVelocityAc
                                       hkVector4& velOut) {
     hkVector4 rel;
     rel.setSub4(p, acc->unk40);
-    velOut.setCrossLegacy(((hkEntity*)entity)->getMotion()->m_angularVelocity, rel);
+    velOut.setCross(((hkEntity*)entity)->getMotion()->m_angularVelocity, rel);
     velOut.add4(((hkEntity*)entity)->getMotion()->m_linearVelocity);
+}
+
+// Approach velocity of the two bodies at the contact point, along the contact normal.
+static inline hkReal hkGetProjectedVelocity(const hkEntity* ea, const hkEntity* eb, const hkVelocityAccumulator* a,
+    const hkVelocityAccumulator* b, const hkContactPoint* cp) {
+    hkVector4 velA;
+    hkGetPointVelocity(ea, a, cp->m_position, velA);
+    hkVector4 velB;
+    hkGetPointVelocity(eb, b, cp->m_position, velB);
+    hkVector4 diff;
+    diff.setSub4(velA, velB);
+    return diff.dot3(cp->m_normal);
 }
 
 // Fires the contact-confirmed callbacks for the points flagged new (bit 0 of the material flags) and seeds their
@@ -237,13 +249,7 @@ extern "C" void fn_802DDAFC(hkSimpleContactConstraintData* data, const hkConstra
         if (props->m_flags & 1) {
             hkEntity* entityB = instance->m_entities[1];
             hkEntity* entityA = instance->m_entities[0];
-            hkVector4 velA;
-            hkGetPointVelocity(entityA, in.m_bodyA, cp->m_position, velA);
-            hkVector4 velB;
-            hkGetPointVelocity(entityB, in.m_bodyB, cp->m_position, velB);
-            hkVector4 diff;
-            diff.setSub4(velA, velB);
-            hkReal projectedVelocity = diff.dot3(cp->m_normal);
+            hkReal projectedVelocity = hkGetProjectedVelocity(entityA, entityB, in.m_bodyA, in.m_bodyB, cp);
 
             hkContactDataConfirmedEvent event;
             event.m_collidableA = &entityA->m_collidable;

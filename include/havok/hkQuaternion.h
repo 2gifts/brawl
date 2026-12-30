@@ -112,7 +112,7 @@ inline void hkVector4::_setRotatedInverseDir(const hkQuaternion& quat, const hkV
     ret.setMul4(direction, q2minus1);
     ret.addMul4(imagDotDir, quat.m_vec);
     hkVector4 imagCrossDir;
-    imagCrossDir.setCrossLanes(direction, quat.m_vec);
+    imagCrossDir.setCrossLegacy(direction, quat.m_vec);
     ret.addMul4(imagCrossDir, qreal);
-    setAdd4(ret, ret);
+    setMul4(2.0f, ret);
 }

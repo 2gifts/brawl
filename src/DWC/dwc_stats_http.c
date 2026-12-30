@@ -196,6 +196,10 @@ void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param
     }
 }
 
+static inline u8 Rand(void) {
+    lbl_805A0FE4 = (lbl_8048DC08.a * lbl_805A0FE4 + lbl_8048DC08.b) % lbl_8048DC08.c;
+    return lbl_805A0FE4 >> 16;
+}
 // Builds "checksum ^ d" + header + data, scrambles everything after the checksum with the session's
 // linear congruential generator (seeded from the checksum) and writes it base64-encoded to dst.
 #pragma push
@@ -205,6 +209,7 @@ int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* dat
     int len = size + hdrLen;
     u8* buf;
     u32 sum = 0;
+    u32 encLen;
     int i;
 
     bufLen = len + 4;
@@ -226,17 +231,17 @@ int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* dat
     }
     lbl_805A0FE4 = sum | (sum << 16);
     for (i = 0; i < len; i++) {
-        lbl_805A0FE4 = (lbl_8048DC08.a * lbl_805A0FE4 + lbl_8048DC08.b) % lbl_8048DC08.c;
-        buf[4 + i] = buf[4 + i] ^ (u8)(lbl_805A0FE4 >> 16);
+        buf[4 + i] ^= Rand();
     }
     sum ^= lbl_8048DC08.d;
     buf[0] = sum >> 24;
     buf[1] = sum >> 16;
     buf[2] = sum >> 8;
     buf[3] = sum;
-    B64Encode((char*)buf, dst, bufLen, 2);
+    encLen = len + 4;
+    B64Encode((char*)buf, dst, encLen, 2);
     DWC_Free(8, buf, 0);
-    dst[B64LEN(bufLen)] = 0;
+    dst[(bufLen / 3 + (encLen % 3 != 0)) * 4] = 0;
     return 0;
 }
 

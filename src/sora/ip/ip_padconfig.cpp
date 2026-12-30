@@ -46,7 +46,7 @@ namespace {
         dst.substick = src.substick;
         dst.y = src.y;
         dst.x = src.x;
-        dst.flags = src.flags;
+        dst.sw = src.sw;
     }
     inline void copyConfig(ipWiiButtonConfig& dst, const ipWiiButtonConfig& src) {
         dst.core.one = src.core.one;
@@ -68,7 +68,7 @@ namespace {
         dst.nunchuk.up = src.nunchuk.up;
         dst.nunchuk.side = src.nunchuk.side;
         dst.nunchuk.down = src.nunchuk.down;
-        dst.nunchuk.flags = src.nunchuk.flags;
+        dst.nunchuk.sw = src.nunchuk.sw;
         dst.classic.l = src.classic.l;
         dst.classic.r = src.classic.r;
         dst.classic.zl = src.classic.zl;
@@ -81,7 +81,7 @@ namespace {
         dst.classic.substick = src.classic.substick;
         dst.classic.x = src.classic.x;
         dst.classic.y = src.classic.y;
-        dst.classic.flags = src.classic.flags;
+        dst.classic.sw = src.classic.sw;
     }
 }
 
@@ -215,7 +215,7 @@ void ipPadConfig::setupPadStatusGc(ipPadStatus* out, const gfPadStatus* in, cons
         if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= AppealRight;
         if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= AppealSide;
     }
-    if (((config->flags >> 7) & 1) != 0) out->m_button |= FlickJump;
+    if (config->sw.flickJump) out->m_button |= FlickJump;
     if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= DirLeft;
     if (in->m_buttonsCurrentFrame2.bits & 0x800) out->m_button |= DirUp;
     if (in->m_buttonsCurrentFrame2.bits & 0x400) out->m_button |= DirRight;
@@ -263,7 +263,7 @@ void ipPadConfig::setupPadStatusWiiClassic(ipPadStatus* out, const gfPadStatus* 
     }
     if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= mappedButton(config->side);
     if (in->m_buttonsCurrentFrame2.bits & 4) out->m_button |= mappedButton(config->down);
-    bool flickJump = ((config->flags >> 7) & 1) != 0;
+    u8 flickJump = config->sw.flickJump;
     out->m_stickX = in->m_stickX;
     out->m_stickY = in->m_stickY;
     if (flickJump) out->m_button |= FlickJump;
@@ -321,7 +321,7 @@ void ipPadConfig::setupPadStatusWiiFreeStyle(ipPadStatus* out, const gfPadStatus
     }
     out->m_stickX = in->m_stickX;
     out->m_stickY = in->m_stickY;
-    if (((config->flags >> 7) & 1) != 0) {
+    if (config->sw.shake) {
         float strength = in->_0x24;
         if (strength > 0.125f) {
             float vertical = in->_0x1c + in->_0x28;
@@ -349,7 +349,7 @@ void ipPadConfig::setupPadStatusWiiFreeStyle(ipPadStatus* out, const gfPadStatus
         out->m_stickX = direction.m_x * 81.0f;
         out->m_stickY = direction.m_y * 81.0f;
     }
-    if (((config->flags >> 6) & 1) != 0) out->m_button |= FlickJump;
+    if (config->sw.flickJump) out->m_button |= FlickJump;
     if (config->side == 11) {
         if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= AppealLeft;
         if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= AppealRight;

@@ -78,14 +78,22 @@ struct hkArray : hkArrayBase {
     }
     // Load-time constructor: the members already hold the packfile data, nothing is written.
     hkArray(hkFinishLoadedObjectFlag) {}
+#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+    T* begin() const;
+#else
     T* begin() const {
         return (T*)m_data;
     }
+#endif
     // Same as hkArrayBase::getSize; a member of each hkArray<T> (its out-of-line copies carry the element type,
     // e.g. hk_array_q218hk_linked_collidable14_collision_entry.o).
+#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+    int getSize() const;
+#else
     int getSize() const {
         return m_size;
     }
+#endif
     // The flag test lives in its own inline function: this keeps the capacity load from being
     // shared with the size computation, as in the original code (hkVersionUtil, hkVersionRegistry).
     bool mustDeallocate() const {
@@ -125,9 +133,18 @@ struct hkArray : hkArrayBase {
         return *this;
     }
 #else
+#ifdef HK_ARRAY_ASSIGN_TEST_FLAG_IN_PLACE // BYTES: opt-in; only the flag test differs, read through an accessor (hkBvTreeAgent)
+    int getCapacityAndFlags() const {
+        return m_capacityAndFlags;
+    }
+#endif
     hkArray<T>& operator=(const hkArray<T>& other) {
         if ((m_capacityAndFlags & CAPACITY_MASK) < other.m_size) {
+#ifdef HK_ARRAY_ASSIGN_TEST_FLAG_IN_PLACE
+            if ((getCapacityAndFlags() & DONT_DEALLOCATE_FLAG) == 0) {
+#else
             if (mustDeallocate()) {
+#endif
                 hkThreadMemory::s_instance->deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * sizeof(T), 0x15);
             }
             m_data = hkThreadMemory::s_instance->allocateChunk(other.m_size * sizeof(T), 0x15);
@@ -236,9 +253,13 @@ struct hkArray : hkArrayBase {
     }
 
     // Appends without checking the capacity (the caller has reserved it).
+#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+    void pushBackUnchecked(const T& t);
+#else
     void pushBackUnchecked(const T& t) {
         ((T*)m_data)[m_size++] = t;
     }
+#endif
     void pushBack(const T& t) {
 #ifdef HK_ARRAY_PUSH_BACK_CAPACITY_IN_LOCAL // MATCH-ONLY: opt-in; the aligned local only makes hkArray<hkMassElement>::pushBack compile with copy propagation off
         int capacity __attribute__((aligned(4))) = getCapacity();
@@ -314,5 +335,9 @@ template <typename T, int N>
 struct hkInplaceArray : hkArray<T> {
     T m_storage[N];
 
+#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+    hkInplaceArray(int size = 0);
+#else
     hkInplaceArray(int size = 0) : hkArray<T>(m_storage, size, N) {}
+#endif
 };

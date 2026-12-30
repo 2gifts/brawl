@@ -435,21 +435,19 @@ static inline void ifSetupPart(MuObject* part, MuObject*& out) {
 void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* res, nw4r::g3d::ResFile* texRes) {
     // MATCH-ONLY: the declaration order follows the saved registers of the original; the (u32) index in the last
     // loop keeps it indexing by offset.
+    // MATCH-ONLY: the order of these declarations was found by search.
+    int count;
     nw4r::g3d::ScnObj* scnObj;
+    int i;
+    nw4r::g3d::ResMdl faceMdl;
     int j;
     MEMAllocator* allocator;
-    MuObject* object;
-    int count;
-    int i;
     bool keepMatrix;
-    const char* scoreName;
-    nw4r::g3d::ResMdl faceMdl;
     const IfPlayerModelInfo* info;
     int capacity;
     char animName[0x40];
     nw4r::g3d::ResFile* tex;
-    int k;
-    int priority;
+    const char* scoreName;
     info = s_modelInfo;
     init();
     m_scoreMode = scoreMode;
@@ -465,12 +463,12 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
             tex = NULL;
         }
         sprintf(animName, "%s__0", info->m_name);
-        priority = info->m_priority;
+        int priority = info->m_priority;
         if (info->m_priorityPerPlayer != 0) {
             priority += info->m_priorityPerPlayer * unk1;
         }
         for (j = 0; j < count; j++) {
-            object = MuObject::create(res, info->m_name, priority, tex, Heaps::InfoInstance);
+            MuObject* object = MuObject::create(res, info->m_name, priority, tex, Heaps::InfoInstance);
             m_objects[info->m_start + j] = object;
             object->changeAnimN(animName);
         }
@@ -494,7 +492,7 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
         break;
     }
     m_groups[0] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, capacity, m_objects[24]->m_sceneModel);
-    for (i = 0; i < 7; i++) {
+    for (int i = 0; i < 7; i++) {
         nw4r::g3d::ResMdl mdl = m_groups[0]->m_scnMdl->m_resMdl;
         nw4r::g3d::ResNode node = mdl.GetResNode(lbl_80459CC0[i]);
         if (node.IsValid()) {
@@ -570,9 +568,9 @@ void IfPlayer::createModel(int scoreMode, int teamBattle, nw4r::g3d::ResFile* re
     GXInitTexObj(&loupeTexObj, m_loupeTexture, 0x40, 0x40, GX_TF_RGB565, GX_CLAMP, GX_CLAMP, 0);
     m_objects[38]->changeMaterialTex("loupe00texM", &loupeTexObj);
 
-    for (k = 0; k < 50; k++) {
+    for (int k = 0; k < 50; k++) {
         keepMatrix = isLoupeOrCursorModel(k) || isHeadCursorDigit(k);
-        object = m_objects[(u32)k];
+        MuObject* object = m_objects[(u32)k];
         object->enableSkipMatrix(!keepMatrix);
         object->enableSkipMaterial(true);
         setDrawMode(object, 0);
@@ -643,9 +641,9 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
         pushBackIfShown(this, plate->m_sceneModel, unk0_2);
     }
     plate->m_modelAnim->setUpdateRate(0.0f);
-    m_portraitRectPending = 1;
     int useSlot1 = info->m_useSlot1;
     u32 playerNo = info->m_playerNo;
+    m_portraitRectPending = 1;
     m_loupeId = playerNo;
     unk34C = playerNo;
     if (useSlot1 == 1) {
@@ -1862,9 +1860,14 @@ void IfPlayer::damageRumblePost(IfPlayer* player) {
 }
 
 // State 2: the damage digits (object 2 and the 18 pieces from object 6 on) fly apart.
+static inline MuObject* digitObject(IfPlayer* player, int index) {
+    return player->m_objects[2 + index];
+}
 static inline void setDigitsPos(IfPlayer* player) {
     for (int i = 0; i < 4; i++) {
-        player->m_objects[2 + i]->setTrans(digitPos(player, i));
+        MuObject* object = digitObject(player, i);
+        Vec3f* pos = digitPos(player, i);
+        object->setTrans(pos);
     }
 }
 void IfPlayer::damageBurstInit(IfPlayer* player, int prevState) {

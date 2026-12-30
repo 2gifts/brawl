@@ -961,6 +961,21 @@ static u8 WUDiStackCheckDeviceInfo(void) {
     return WUD_STATE_STACK_CHECK_DEVICE_INFO;
 }
 
+// the patch header holds the load address and the length, both little-endian
+static inline void WUDiReadPatchHeader(void) {
+    sPatchLen = 0;
+    sPatchAddr = 0;
+
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[3];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[7];
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[2];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[6];
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[1];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[5];
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[0];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[4];
+}
+
 static void WUDiStackStateMachine(void) {
     WUDCB* p = &_wcb;
     tBTM_VERSION_INFO version;
@@ -998,8 +1013,7 @@ static void WUDiStackStateMachine(void) {
             if ((version.hci_revision & 0xFFF) == 0xA7) {
                 DEBUGPrint("WUDiAppendRuntimePatch()\n");
 
-                sPatchAddr = (((((_patchFirst[3] << 8) + _patchFirst[2]) << 8) + _patchFirst[1]) << 8) + _patchFirst[0];
-                sPatchLen = (((((_patchFirst[7] << 8) + _patchFirst[6]) << 8) + _patchFirst[5]) << 8) + _patchFirst[4];
+                WUDiReadPatchHeader();
 
                 BTM_VendorSpecificCommand(0xFC4F, 1, &sVscParam, WUDiPatchFirstCallback);
             } else {
@@ -2763,6 +2777,3 @@ u8 _vscCancelParam[0x1C] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00,
 };
-
-
-int bte_hcisu_wait = 1;

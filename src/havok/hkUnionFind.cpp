@@ -29,6 +29,10 @@ static inline int findRoot(hkArrayBase* parents, int node) {
     return root;
 }
 
+static inline int& parentAt(hkArrayBase* parents, u32 node) {
+    return parentData(parents)[node];
+}
+
 void hkUnionFind::addEdge(int a, int b) {
     if (a > b) {
         int t = a;
@@ -50,15 +54,13 @@ void hkUnionFind::addEdge(int a, int b) {
     if (a == b) {
         return;
     }
-    // TODO: clean up (the target recomputes a * 4 after the loops, which shifts three registers).
-    int* data = parentData(m_parents);
-    int sa = data[a];
+    int sa = parentAt(m_parents, a);
     if (a < b) {
-        data[a] = sa + data[b];
-        parentData(m_parents)[b] = a;
+        parentAt(m_parents, a) = sa + parentAt(m_parents, b);
+        parentAt(m_parents, b) = a;
     } else {
-        data[b] = data[b] + sa;
-        parentData(m_parents)[a] = b;
+        parentAt(m_parents, b) = parentAt(m_parents, b) + sa;
+        parentAt(m_parents, a) = b;
     }
 }
 

@@ -10,13 +10,6 @@ namespace nw4r { namespace g3d { class Camera; } }
 
 class gfCamera {
 public:
-    struct OrthoParam {
-        float m_top;
-        float m_bottom;
-        float m_left;
-        float m_right;
-    };
-
     enum ProjectionType {
         Projection_Orthogonal = 0x0,
         Projection_Perspective = 0x1,
@@ -63,7 +56,8 @@ public:
     Vec3f m_0x9C;
     Vec3f m_targetOffset;
     Vec3f m_rotationOffset;
-    Vec3f m_rot;
+    Vec2f m_rot;
+    float m_roll;
     float unkCC;
     float unkD0;
     float m_fovScale;
@@ -71,23 +65,30 @@ public:
     float m_near;
     float m_far;
     float m_aspect;
-    OrthoParam m_orthoParam;
+    float m_orthoTop;
+    float m_orthoBottom;
+    float m_orthoLeft;
+    float m_orthoRight;
     TransformFlag m_transformFlag;
     TransformFlag unkFA;
 
     s32 unkFC; // HYPOTHESIS: 0 applies world offsets; 1 applies an eye-space translation.
     ProjectionType m_projectionType;
-    float m_tanHalfFovX, m_tanHalfFovY;
-    float m_secHalfFovX, m_secHalfFovY;
-    float m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight;
-    float m_viewportNear, m_viewportFar;
+    struct {
+        float m_tanHalfFovX, m_tanHalfFovY;
+        float m_secHalfFovX, m_secHalfFovY;
+    };
+    struct {
+        float m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight;
+        float m_viewportNear, m_viewportFar;
+    };
     u16 m_scissorX, m_scissorY, m_scissorWidth, m_scissorHeight;
 
     // HYPOTHESIS: source type name/qualifiers are unknown; callers pass XYZ followed by radius.
     struct ClipSphere { Vec3f center; float radius; };
     void init();
     // HYPOTHESIS: NW4R handle passing/const qualifiers are not recovered from the map.
-    void setNwCamera(nw4r::g3d::Camera*);
+    void setNwCamera(nw4r::g3d::Camera*) const;
     void setFromNwCamera(nw4r::g3d::Camera*);
     void setFromNwCameraAllParam(const nw4r::g3d::Camera*);
     bool isClipIn(const ClipSphere*);
@@ -96,9 +97,9 @@ public:
     void getScreenPosition2WorldVector(Vec3f*, float, float);
 
     void calc();
-    void setGX();
-    void calcProjection3Dto2D(Vec3f*, Vec2f*);
-    void renderDebug();
+    void setGX() const;
+    void calcProjection3Dto2D(const Vec3f*, Vec2f*);
+    void renderDebug() const;
 };
 static_assert(sizeof(gfCamera) == 308, "Class is wrong size!");
 

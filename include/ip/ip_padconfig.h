@@ -10,8 +10,18 @@ struct ipPadStatus;
 
 // HYPOTHESIS: original type/prototype names for these verified profile and
 // history layouts. Reserved bytes retain their unknown names.
+struct ipButtonSwitches {
+    u8 flickJump : 1;
+    u8 : 7;
+};
+struct ipNunchukSwitches {
+    u8 shake : 1;
+    u8 flickJump : 1;
+    u8 : 6;
+};
 struct ipGcButtonConfig {
-    u8 l, r, z, up, side, down, a, b, substick, y, x, flags;
+    u8 l, r, z, up, side, down, a, b, substick, y, x;
+    ipButtonSwitches sw;
 };
 // HYPOTHESIS: slot names for the extended Wii button bits. The byte order and
 // each source mask are verified; Extra/Motion retain uncertain physical names.
@@ -19,10 +29,12 @@ struct ipWiiCoreConfig {
     u8 one, two, oneTwo, a, b, ab, up, extra;
 };
 struct ipNunchukConfig {
-    u8 c, z, cz, a, b, ab, extra, motion, up, side, down, flags;
+    u8 c, z, cz, a, b, ab, extra, motion, up, side, down;
+    ipNunchukSwitches sw;
 };
 struct ipClassicConfig {
-    u8 l, r, zl, zr, up, side, down, a, b, substick, x, y, flags;
+    u8 l, r, zl, zr, up, side, down, a, b, substick, x, y;
+    ipButtonSwitches sw;
 };
 struct ipWiiButtonConfig {
     ipWiiCoreConfig core;

@@ -15,6 +15,9 @@ struct hkProcessCdPoint {
     hkContactPoint m_contact; // 0x00 (distance in m_contact.m_normal.w)
     u16 m_contactPointId;     // 0x20 HYPOTHESIS: the name (copied as a halfword when a point is moved)
     u8 unk22[0x0E];           // 0x22 not identified (copied bytewise)
+#ifdef HK_PROCESS_OUTPUT_INLINE_CTOR // opt-in: the output is constructed in place (an empty loop over the points)
+    hkProcessCdPoint() {}
+#endif
 };
 
 // Output of processCollision. Layout from the symmetric processCollision wrappers: the agent appends contact points
@@ -75,5 +78,9 @@ struct hkProcessCollisionData {
 
 struct hkProcessCollisionOutput : hkProcessCollisionData {
     // Out of line (processAgentsOfEntities calls it): only the time of impact is initialised, to the largest float.
+#ifdef HK_PROCESS_OUTPUT_INLINE_CTOR
+    hkProcessCollisionOutput() { m_toi.m_time = HK_REAL_MAX; }
+#else
     hkProcessCollisionOutput();
+#endif
 };

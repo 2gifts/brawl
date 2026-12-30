@@ -48,6 +48,7 @@ public:
         u8 m_value[sizeof(T) + 8];          // 0x48 the value is at the next multiple of 8
 
         Entry() : m_hash(N) { }
+        bool isUsed() const { return m_hash < N && m_name != ""; }
         void clear() {
             m_name.m_name[0] = 0;
             strcat(m_name.m_name, "");
@@ -67,7 +68,7 @@ public:
         Iterator& operator++() {
             do {
                 m_entry++;
-            } while (m_entry != m_end && !(m_entry->m_hash < N && m_entry->m_name != ""));
+            } while (m_entry != m_end && !m_entry->isUsed());
             return *this;
         }
     };

@@ -24,7 +24,9 @@ void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4& twistAxisA, co
     }
     a = axis;
     perp.setCrossLegacy(a, planeAxisB);
-    perp2.setCrossLegacy(perp, a);
-    angleOut = hkMathTypes::hkMath_atan2fApproximation(perp.dot3(planeAxisA), perp2.dot3(planeAxisA));
+    perp2.setCross(perp, a);
+    hkReal s = perp.dot3(planeAxisA);
+    hkReal c = perp2.dot3(planeAxisA);
+    angleOut = hkMathTypes::hkMath_atan2fApproximation(s, c);
     axisOut = axis;
 }

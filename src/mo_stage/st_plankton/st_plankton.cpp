@@ -126,28 +126,33 @@ void stPlankton::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
             GXSetZMode(1, GX_LEQUAL, 0);
             GXSetZCompLoc(1);
             GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
-            float width = stage->m_posLimit[1].m_x - stage->m_posLimit[0].m_x;
-            float margin = 32.0f * (width / 128.0f);
-            float total = width + margin * 2.0f;
+            float total = stage->m_posLimit[1].m_x - stage->m_posLimit[0].m_x;
+            float margin = 32.0f * (total / 128.0f);
+            total += margin * 2.0f;
             float x;
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
-            x = (stage->m_posLimit[0].m_x - margin) - 100.0f;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(0.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posSuimen[0].m_y, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(0.0f, 0.0f);
-            x = stage->m_posLimit[0].m_x - margin;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(0.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posSuimen[0].m_y, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(0.0f, 0.0f);
+            {
+                x = (stage->m_posLimit[0].m_x - margin) - 100.0f;
+                float z = 1.0f;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(0.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posSuimen[0].m_y, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(0.0f, 0.0f);
+                x = stage->m_posLimit[0].m_x - margin;
+                float y = stage->m_posLimitNow.m_y;
+                GXPosition3f32(x, y, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(0.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posSuimen[0].m_y, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(0.0f, 0.0f);
+            }
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 0x180);
-            stPlanktonWave* wave = stage->m_wave;
-            for (u32 i = 0; i < 192; i++, wave++) {
+            {
+                stPlanktonWave* wave = stage->m_wave;
+                for (u32 i = 0; i < 192; i++, wave++) {
                 float* height = &wave->m_height;
                 if (height == NULL) {
                     break;
@@ -155,57 +160,66 @@ void stPlankton::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
                 float rate = (float)i / 191.0f;
                 rate = planktonClamp(rate, 0.0f, 1.0f);
                 x = (stage->m_posLimit[0].m_x - margin) + total * rate;
-                GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
+                float y = stage->m_posLimitNow.m_y;
+                float z = 1.0f;
+                GXPosition3f32(x, y, z);
                 GXColor1u32(0xFFFFFFA5);
                 GXTexCoord2f32(rate, 1.0f);
-                GXPosition3f32(x, *height + stage->m_posSuimen[0].m_y, 1.0f);
+                GXPosition3f32(x, *height + stage->m_posSuimen[0].m_y, z);
                 GXColor1u32(0xFFFFFFA5);
                 GXTexCoord2f32(rate, 0.0f);
             }
+            }
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 8);
-            x = (stage->m_posLimit[0].m_x - margin) - 100.0f;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(0.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(0.0f, 1.0f);
-            x = stage->m_posLimit[0].m_x - margin;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(0.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(0.0f, 1.0f);
-            x = stage->m_posLimit[1].m_x + margin;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(0.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(0.0f, 1.0f);
-            x = (stage->m_posLimit[1].m_x + margin) + 100.0f;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(0.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(0.0f, 1.0f);
+            {
+                x = (stage->m_posLimit[0].m_x - margin) - 100.0f;
+                float z = 1.0f;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(0.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(0.0f, 1.0f);
+                x = stage->m_posLimit[0].m_x - margin;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(0.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(0.0f, 1.0f);
+                x = stage->m_posLimit[1].m_x + margin;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(0.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(0.0f, 1.0f);
+                x = (stage->m_posLimit[1].m_x + margin) + 100.0f;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y - 100.0f, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(0.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(0.0f, 1.0f);
+            }
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
-            x = stage->m_posLimit[1].m_x + margin;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(1.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posSuimen[0].m_y, 1.0f);
-            GXColor1u32(0xFFFFFFA5);
-            GXTexCoord2f32(1.0f, 0.0f);
-            x = (stage->m_posLimit[1].m_x + margin) + 100.0f;
-            GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(1.0f, 1.0f);
-            GXPosition3f32(x, stage->m_posSuimen[0].m_y, 1.0f);
-            GXColor1u32(0xFFFFFF00);
-            GXTexCoord2f32(1.0f, 0.0f);
+            {
+                x = stage->m_posLimit[1].m_x + margin;
+                float z = 1.0f;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(1.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posSuimen[0].m_y, z);
+                GXColor1u32(0xFFFFFFA5);
+                GXTexCoord2f32(1.0f, 0.0f);
+                x = (stage->m_posLimit[1].m_x + margin) + 100.0f;
+                GXPosition3f32(x, stage->m_posLimitNow.m_y, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(1.0f, 1.0f);
+                GXPosition3f32(x, stage->m_posSuimen[0].m_y, z);
+                GXColor1u32(0xFFFFFF00);
+                GXTexCoord2f32(1.0f, 0.0f);
+            }
         }
     }
 }
@@ -610,17 +624,18 @@ void stPlankton::updateWaterMakeWave(float deltaFrame) {
 
 // The height of every point of the water follows its neighbours (like a string); it settles down by itself.
 void stPlankton::updateWaterCtrlWave(float deltaFrame) {
+    float spread = 3.6f;
     stPlanktonWave* wave = m_wave;
     for (u32 i = 0; i < 192; i++) {
         float height;
         if (i == 0) {
-            height = wave->m_height + (m_wave[i + 1].m_prev + (wave->m_prev + wave->m_prev)) / 3.6f;
+            height = wave->m_height + (m_wave[(int)i + 1].m_prev + (wave->m_prev + wave->m_prev)) / spread;
         } else if (i == 191) {
-            height = wave->m_height + (m_wave[i - 1].m_prev + (wave->m_prev + wave->m_prev)) / 3.6f;
+            height = wave->m_height + (m_wave[(int)i - 1].m_prev + (wave->m_prev + wave->m_prev)) / spread;
         } else {
-            height = wave->m_height + (m_wave[i - 1].m_prev + (wave->m_prev + m_wave[i + 1].m_prev)) / 3.6f;
+            height = wave->m_height + (m_wave[(int)i - 1].m_prev + (wave->m_prev + m_wave[(int)i + 1].m_prev)) / spread;
         }
-        height = height - height / 50.0f;
+        height -= height / 50.0f;
         wave->m_height = height - wave->m_prev;
         if (height > 252.0f) {
             wave->m_next = 252.0f;
@@ -633,6 +648,7 @@ void stPlankton::updateWaterCtrlWave(float deltaFrame) {
         m_wave[i].m_prev = m_wave[i].m_next;
     }
 }
+
 
 void stPlankton::notifyEventInfoReady() {
 }

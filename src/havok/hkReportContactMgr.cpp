@@ -21,6 +21,7 @@ static inline u16 minU16(u16 a, u16 b) {
 #pragma push
 #pragma auto_inline off
 #pragma scheduling once
+#pragma scheduling 801
 hkReportContactMgr::hkReportContactMgr(hkWorld* world, const void* ownerA, const void* ownerB) {
     m_maxContacts = minU16(getMax(ownerA), getMax(ownerB));
     m_world = world;

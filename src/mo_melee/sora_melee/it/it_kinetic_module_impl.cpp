@@ -18,6 +18,7 @@
 #define MT_VEC3F_ADD_ASSIGN_IN_PLACE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define SO_NULLABLE_INTERFACE_BASE // BYTES: the constructor shows the soNullableInterface level under soNullable
 
 #include <gr/collision/gr_collision.h>
 #include <it/item.h>

@@ -36,8 +36,9 @@ public:
 };
 
 static inline bool villageNearZero(float v) {
+    float a = fabs(v);
     bool result = false;
-    if ((float)fabs(v) < 1e-5f) {
+    if (a < 1e-5f) {
         result = true;
     }
     return result;
