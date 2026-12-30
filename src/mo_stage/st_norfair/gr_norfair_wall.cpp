@@ -400,8 +400,8 @@ void grNorfairWall::setAttackRight() {
 // One hit sphere of the wall (size 90): it burns (power 14) and sends the fighter away from the wall.
 void grNorfairWall::setAttackDetails(int index, Vec3f* offset) {
     soCollisionAttackData attack(1.0f);
-    setAttackGimmickDetails(&attack, 90.0f, 1.0f, 1.0f, 1.0f,
-        14, offset, 25, 66, 0, 60, m_nodeIndex,
+    setAttackGimmickDetails(&attack, 14, offset, 90.0f, 25,
+        66, 0, 60, 1.0f, 1.0f, 1.0f, m_nodeIndex,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Large,
         soCollisionAttackData::Sound_Attribute_Fire,

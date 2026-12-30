@@ -330,8 +330,8 @@ void grNorfairMagma::setAttack() {
 // One hit sphere of the lava (size 30): it burns (power 14).
 void grNorfairMagma::setAttackDetails(u8 index, u32 nodeIndex, Vec3f* offset) {
     soCollisionAttackData attack(1.0f);
-    setAttackGimmickDetails(&attack, 30.0f, 1.0f, 1.0f, 1.0f,
-        14, offset, 90, 50, 0, 80, nodeIndex,
+    setAttackGimmickDetails(&attack, 14, offset, 30.0f, 90,
+        50, 0, 80, 1.0f, 1.0f, 1.0f, nodeIndex,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Large,
         soCollisionAttackData::Sound_Attribute_Fire,
