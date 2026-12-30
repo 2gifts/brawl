@@ -3456,7 +3456,7 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
         if (power > 0.0f) {
             Vec2f damageSpeed = damage->m_speed;
             angle = soDamageUtilActor::getDamageAngle(
-                moduleAccesser, power, damage->m_attackData.m_vector, damage->m_lr, &damageSpeed);
+                moduleAccesser, power, damage->m_attackData.m_vector, &damageSpeed, damage->m_lr);
             if (moduleAccesser->getSituationModule().getKind() == 0) {
                 if (0.0f == angle) {
                     angle = 1.5707964f;

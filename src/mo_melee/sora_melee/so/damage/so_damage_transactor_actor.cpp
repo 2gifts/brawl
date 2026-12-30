@@ -1,4 +1,4 @@
-#define MT_VEC2F_LENGTH_SQ_CONST // MATCH-ONLY: see mt_vector.h; the angle helper takes const vectors
+#define MT_VEC2F_LENGTH_SQ_CONST // BYTES: the angle test of setupDamageStatusNormal needs the const lengthSq (written-out squares and non-const vectors differ)
 #include <so/damage/so_damage_transactor_actor.h>
 #include <so/damage/so_damage_util_actor.h>
 #include <so/damage/so_damage_speed.h>
@@ -92,7 +92,7 @@ void soDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     float frameReaction = reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
     int level = soDamageUtilActor::getDamageLevel(moduleAccesser, frameReaction);
     Vec2f attackSpeed = damage->m_speed;
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_attackData.m_vector, &attackSpeed, damage->m_lr);
     bool isMeteor = soDamageUtilActor::checkDamageMeteor(moduleAccesser, damage->m_attackData.m_vector);
     float damageLr = damage->m_lr;
     newLr = damageLr;
@@ -328,7 +328,7 @@ void soDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAcce
     moduleAccesser->getStopModule().setOtherStop(turnModule->getTurnFrame());
     Vec2f speed;
     Vec2f attackSpeed = damage->m_speed;
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, &attackSpeed, damage->m_lr);
     speed.m_x = damage->m_lr * (float)cos(angle);
     speed.m_y = sin(angle);
     if (situationKind == 0) {

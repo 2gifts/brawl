@@ -270,8 +270,8 @@ void grDonkeyFireBall::setAttack() {
         offset.m_y = 5.0f;
         offset.m_z = 0.0f;
 
-        setAttackGimmickDetails(&attack, 3.5f, 1.0f, 1.0f, 1.0f,
-            10, &offset, 20, 28, 0, 90, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 10, &offset, 3.5f, 20,
+            28, 0, 90, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Medium,
             soCollisionAttackData::Sound_Attribute_Fire,

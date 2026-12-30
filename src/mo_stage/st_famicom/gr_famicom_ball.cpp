@@ -231,8 +231,8 @@ void grFamicomBall::setAttack() {
         offset.m_x = 0.0f;
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 5.0f, 1.0f, 1.0f, 1.0f,
-            20, &offset, 30, 50, 0, 70, 0,
+        setAttackGimmickDetails(&attack, 20, &offset, 5.0f, 30,
+            50, 0, 70, 1.0f, 1.0f, 1.0f, 0,
             0x2F7, 7, false, 15,
             soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Fire,

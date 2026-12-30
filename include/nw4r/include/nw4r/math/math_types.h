@@ -95,6 +95,14 @@ struct VEC3 : _VEC3 {
         y = rVec.y;
         z = rVec.z;
     }
+#ifdef NW4R_VEC3_ASSIGN // BYTES: gr_madein emits its weak copy ahead of the implicit members (opt-in)
+    VEC3& operator=(const VEC3& rVec) {
+        x = rVec.x;
+        y = rVec.y;
+        z = rVec.z;
+        return *this;
+    }
+#endif
     VEC3(const f32* pData) {
         x = pData[0];
         y = pData[1];

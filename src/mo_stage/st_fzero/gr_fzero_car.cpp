@@ -328,8 +328,8 @@ void grFzeroCar::setAttack() {
     offset.m_y = 5.0f;
     offset.m_z = 0.0f;
 
-    setAttackGimmickDetails(&attack, 20.0f, 1.0f, 0.5f, 1.0f,
-        20, &offset, 90, 100, 0, 70, 0,
+    setAttackGimmickDetails(&attack, 20, &offset, 20.0f, 90,
+        100, 0, 70, 1.0f, 0.5f, 1.0f, 0,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,
         soCollisionAttackData::Sound_Attribute_Cutup,

@@ -46,9 +46,12 @@ static inline float zebesClamp(float value, float lo, float hi) {
     return nw4r::math::FSelect(value - hi, hi, value);
 }
 
+// The class info creates the stage itself, so nothing in this module calls create(): keep it from being stripped.
+#pragma force_active on
 stDxZebes* stDxZebes::create() {
     return new (Heaps::StageInstance) stDxZebes;
 }
+#pragma force_active reset
 
 stDxZebes::stDxZebes() : stMelee("stDxZebes", Stages::DxZebes) {
     reinterpret_cast<s8&>(m_screenHandle) = -1;
@@ -629,10 +632,10 @@ bool stDxZebes::grZebesCellUpdate() {
                 float pullX = 0.0f;
                 float pullY = 0.0f;
                 j = i + 1;
-                stDxZebesCell* previous = &m_cells[i - 1];
-                if (previous->m_state != 0) {
-                    float dx = previous->m_x - m_cells[i].m_x;
-                    float dy = previous->m_y - m_cells[i].m_y;
+                int previous = i - 1;
+                if (m_cells[previous].m_state != 0) {
+                    float dx = m_cells[previous].m_x - m_cells[i].m_x;
+                    float dy = m_cells[previous].m_y - m_cells[i].m_y;
                     float distance = mtSqrtf(dx * dx + dy * dy);
                     if (distance > 3.5f) {
                         float excess = distance - 3.5f;
@@ -646,10 +649,9 @@ bool stDxZebes::grZebesCellUpdate() {
                     }
                     links = 1;
                 }
-                stDxZebesCell* next = &m_cells[j];
-                if (next->m_state != 0) {
-                    float dx = next->m_x - m_cells[i].m_x;
-                    float dy = next->m_y - m_cells[i].m_y;
+                if (m_cells[j].m_state != 0) {
+                    float dx = m_cells[j].m_x - m_cells[i].m_x;
+                    float dy = m_cells[j].m_y - m_cells[i].m_y;
                     float distance = mtSqrtf(dx * dx + dy * dy);
                     if (distance > 3.5f) {
                         float excess = distance - 3.5f;
@@ -1205,7 +1207,7 @@ void stDxZebes::grZebesMapProc() {
     }
 
     // While the organism is whole its body is solid: the top of the cells makes the surface of the collision.
-    // MATCH-ONLY: nothing reads these two corners (the values grZebesCellInit gives m_bounds), but the original stores them.
+    // Nothing reads these two corners (the values grZebesCellInit gives m_bounds); the original stores them all the same.
     Vec3f corner2(8.2f, -4.55f, 0.0f);
     Vec3f corner0(7.59f, 2.5f, 0.0f);
     if (m_mapState == 0) {

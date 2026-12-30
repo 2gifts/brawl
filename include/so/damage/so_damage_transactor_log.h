@@ -42,7 +42,7 @@ static inline void setDamageLogMain(soDamageLog* damageLog, float reaction, int 
     damageLog->m_isDamageAir = isDamageAir;
     damageLog->m_unk26 = false;
     damageLog->m_attackerTeamOwnerId = damage->m_attackerTeamOwnerId;
-    *((u8*)damageLog + 0x44) = *((u8*)damage + 0x32); // MATCH-ONLY: byte copy of the task category bitfield
+    damageLog->m_attackerTaskCategory = damage->m_collisionLog.m_taskCategory;
     damageLog->m_attackerTeamNo = damage->m_collisionLog.m_teamNo;
     damageLog->m_attribute = (soCollisionAttackData::Attribute)damage->m_attackData.m_attribute;
     damageLog->m_isCollisionAbsolute = damage->m_collisionLog.m_isAbsolute;

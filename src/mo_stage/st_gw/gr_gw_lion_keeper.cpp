@@ -217,7 +217,7 @@ void grGWLionKeeper::setAttack() {
         offset.m_x = 0.0f;
         offset.m_y = 0.0f;
         offset.m_z = 0.0f;
-        setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f, 12, &offset, 0, 60, 0, 60, node, 0x3FF, 7, false, 15,
+        setAttackGimmickDetails(&attack, 12, &offset, 10.0f, 0, 60, 0, 60, 1.0f, 1.0f, 1.0f, node, 0x3FF, 7, false, 15,
                                 soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
                                 soCollisionAttackData::Sound_Attribute_None, false, false, false, true, false, false, 0, 60,
                                 false, false, false, soCollisionAttackData::Lr_Check_Forward, false, false, false, false,

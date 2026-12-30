@@ -67,9 +67,9 @@ public:
                                   AttackDetails* grAttackDetails);
     virtual void setSoCollisionAttackData(soCollisionAttackData* attackData, AttackData* grAttackData,
                                           AttackDetails* grAttackDetails);
-    virtual void setAttackGimmickDetails(soCollisionAttackData* attackData, float size, float tripRate,
-                                         float hitstopMultiplier, float sdiMultiplier, int power, Vec3f* offsetPos,
-                                         int vector, int reactionEffect, int reactionFix, int reactionAdd,
+    virtual void setAttackGimmickDetails(soCollisionAttackData* attackData, int power, Vec3f* offsetPos,
+                                         float size, int vector, int reactionEffect, int reactionFix,
+                                         int reactionAdd, float tripRate, float hitstopMultiplier, float sdiMultiplier,
                                          u32 nodeIndex, soCollision::CategoryMask collisionCategoryMask, soCollision::SituationMask collisionSituationMask,
                                          bool unk1, soCollision::PartMask collisionPartMask, soCollisionAttackData::Attribute attribute,
                                          soCollisionAttackData::SoundLevel soundLevel, soCollisionAttackData::SoundAttribute soundAttr,

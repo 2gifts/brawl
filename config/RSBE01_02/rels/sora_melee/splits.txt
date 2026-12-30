@@ -10767,6 +10767,7 @@ mo_melee/sora_melee/wn/wn_kinetic_transactor.cpp:
 
 mo_melee/sora_melee/wn/wn_damage_transactor_actor.cpp:
 	.text       start:0x001DCCE4 end:0x001DD48C
+	.rodata     start:0x00002B00 end:0x00002B18
 
 mo_melee/sora_melee/wn/wn_damage_effector_impl.cpp:
 	.text       start:0x001DD48C end:0x001DD668

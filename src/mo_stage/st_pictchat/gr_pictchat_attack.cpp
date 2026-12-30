@@ -170,7 +170,7 @@ void grPictchatAttack007::setAttack() {
             offset.m_z = 0.0f;
             break;
         }
-        setAttackGimmickDetails(&attack, 7.0f, 1.0f, 1.0f, 1.0f, 20, &offset, vector, 100, 70, 70, m_nodeIndex, 0x3FF, 7, false, 15,
+        setAttackGimmickDetails(&attack, 20, &offset, 7.0f, vector, 100, 70, 70, 1.0f, 1.0f, 1.0f, m_nodeIndex, 0x3FF, 7, false, 15,
                                 soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Small,
                                 soCollisionAttackData::Sound_Attribute_Cutup, false, false, false, true, false, false, 0, 60, false,
                                 false, false, soCollisionAttackData::Lr_Check_Forward, false, false, false, false, false,

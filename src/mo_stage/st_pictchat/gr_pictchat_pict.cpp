@@ -27,7 +27,7 @@
 
 // The attack of the pictures: a sphere on a node of the model, the same one every time (size, power, the way it throws).
 #define PICTCHAT_ATTACK(attack, size, power, vector, effect, fix, add, node, attribute, soundLevel, soundAttr, lrCheck, detection) \
-    setAttackGimmickDetails(&attack, size, 1.0f, 1.0f, 1.0f, power, &offset, vector, effect, fix, add, node, 0x3FF, 7, false, 15, \
+    setAttackGimmickDetails(&attack, power, &offset, size, vector, effect, fix, add, 1.0f, 1.0f, 1.0f, node, 0x3FF, 7, false, 15, \
                             attribute, soundLevel, soundAttr, false, false, false, true, false, false, 0, detection, false, false, \
                             false, lrCheck, false, false, false, false, false, soCollisionAttackData::Region_None, true)
 

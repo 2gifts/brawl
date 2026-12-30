@@ -318,8 +318,8 @@ void grHalberdHero2Dan::setAttack(int index) {
     offset.m_z = 0.0f;
     switch (index) {
     case 0:
-        setAttackGimmickDetails(&attack, 15.0f, 1.0f, 1.0f, 1.0f,
-            10, &offset, 45, 60, 10, 78, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 10, &offset, 15.0f, 45,
+            60, 10, 78, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_None,
@@ -328,8 +328,8 @@ void grHalberdHero2Dan::setAttack(int index) {
             false, false, false, false, false, soCollisionAttackData::Region_None, false);
         break;
     case 1:
-        setAttackGimmickDetails(&attack, 30.0f, 1.0f, 1.0f, 1.0f,
-            20, &offset, 361, 50, 0, 78, m_nodeIndex,
+        setAttackGimmickDetails(&attack, 20, &offset, 30.0f, 361,
+            50, 0, 78, 1.0f, 1.0f, 1.0f, m_nodeIndex,
             0x3FF, 7, false, 15,
             soCollisionAttackData::Attribute_Fire, soCollisionAttackData::Sound_Level_Large,
             soCollisionAttackData::Sound_Attribute_Fire,
