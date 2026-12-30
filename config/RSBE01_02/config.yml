@@ -470,7 +470,7 @@ modules:
   hash: a129355ef535dd2f90a4f7dd008a0c9464ad1543
   splits: config/RSBE01_02/rels/st_dxzebes/splits.txt
   symbols: config/RSBE01_02/rels/st_dxzebes/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stDxZebesFv, HomeBtnIcon]
 - object: files/module/st_stageedit.rel
   hash: 004797ffb413e7ff2243ee8f7104ed293ce03dd5
   splits: config/RSBE01_02/rels/st_stageedit/splits.txt
