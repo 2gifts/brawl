@@ -258,6 +258,38 @@ struct Self {
     gfCameraController* controller;
     unsigned char counts[256];
 };
+// Takes the first idle entry for the layer and adds it to the layer's slot list; NULL when every entry is busy.
+static inline Entry* claimEntry(Self* self, int layer) {
+    Entry* found = NULL;
+    Entry* entry = self->entries;
+    for (int i = 0; i < 10; entry++, i++) {
+        if (entry->active == 0) {
+            entry->group = layer;
+            Group* entryGroup = &self->groups[layer];
+            for (int j = 0; j < 16; j++) {
+                if (entryGroup->slots[j] == -1) {
+                    entryGroup->slots[j] = i;
+                    entryGroup->count++;
+                    break;
+                }
+            }
+            found = entry;
+            break;
+        }
+    }
+    return found;
+}
+static inline void initFlashEntry(Entry* found, u8 alpha, float frames, u32 cycles, Color c) {
+    found->type = 0;
+    found->unk4 = alpha;
+    found->active = 1;
+    FlashData* flash = &found->flash;
+    flash->cycles = cycles;
+    flash->time = 0.0f;
+    flash->duration = frames;
+    flash->period = frames / cycles;
+    flash->color = c;
+}
 static inline void initFillV(Data* data, float frames, Color c) {
     data->flag = 0;
     data->time = 0.0f;
@@ -414,44 +446,19 @@ extern "C" void reset__8efScreenFv(Screen* self) {
 
 // Starts a flash of the layer: cycles pulses of the color over frames; returns the slot handle in the top byte (-1
 // when every slot is busy).
-int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color) {
+int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
     const Color* flashColor = reinterpret_cast<const Color*>(color);
-    Entry* found = NULL;
-    Entry* entry = self->entries;
-    for (int i = 0; i < 10; entry++, i++) {
-        if (entry->active == 0) {
-            entry->group = layer;
-            Group* entryGroup = &self->groups[layer];
-            for (int j = 0; j < 16; j++) {
-                if (entryGroup->slots[j] == -1) {
-                    entryGroup->slots[j] = i;
-                    entryGroup->count++;
-                    break;
-                }
-            }
-            found = entry;
-            break;
-        }
-    }
+    Entry* found = claimEntry(self, layer);
     int index = -1;
     if (found != NULL) {
         index = found - self->entries;
-        found->type = 0;
-        found->unk4 = alpha;
-        found->active = 1;
-        FlashData* flash = &found->flash;
-        flash->cycles = cycles;
-        flash->time = 0.0f;
-        flash->duration = frames;
-        flash->period = frames / cycles;
-        flash->color = *flashColor;
-        s8 slotId = index;
+        initFlashEntry(found, alpha, frames, cycles, *flashColor);
         Group* flashGroup = &self->groups[layer];
         for (int j = 0; j < 16; j++) {
             if (flashGroup->slots[j] == -1) {
-                flashGroup->slots[j] = slotId;
+                flashGroup->slots[j] = index;
                 flashGroup->count++;
                 break;
             }
@@ -467,23 +474,7 @@ int efScreen::requestFill(float frames, int layer, int priority, GXColor* __rest
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
     const Color* fillColor = reinterpret_cast<const Color*>(color);
-    Entry* found = NULL;
-    Entry* entry = self->entries;
-    for (int i = 0; i < 10; entry++, i++) {
-        if (entry->active == 0) {
-            entry->group = layer;
-            Group* entryGroup = &self->groups[layer];
-            for (int j = 0; j < 16; j++) {
-                if (entryGroup->slots[j] == -1) {
-                    entryGroup->slots[j] = i;
-                    entryGroup->count++;
-                    break;
-                }
-            }
-            found = entry;
-            break;
-        }
-    }
+    Entry* found = claimEntry(self, layer);
     int index = -1;
     if (found != NULL) {
         index = found - self->entries;

@@ -231,13 +231,27 @@ struct hk1dLinearLimitSchemaData {
     hkReal m_max;  // 0x08
 };
 
+static inline hkSimdReal limitDiag(const hk1Lin2AngJacobianRow* jac, const hkVelocityAccumulator* bodyA,
+                                   const hkVelocityAccumulator* bodyB) {
+    hkVector4 a;
+    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    hkVector4 b;
+    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal eps = 1.1920929e-07f;
+    hkSimdReal massInv = bodyA->unk30.w + bodyB->unk30.w;
+    hkSimdReal angular = a.z + (a.x + a.y);
+    return angular + (eps + massInv);
+}
 static inline void hk1dLinearLimitImpl(const hk1dLinearLimitInfo& info, const hkConstraintQueryIn& in,
                                   hkConstraintQueryOut& out) {
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB, setCross);
-    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
+    hkSimdReal diag = limitDiag(jac, bodyA, bodyB);
     hkVector4 sep;
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = in.m_tau / diag;
