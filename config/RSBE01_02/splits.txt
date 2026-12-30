@@ -1136,6 +1136,7 @@ sora/gr/collision/gr_collision_manager.cpp:
 
 sora/gr/collision/gr_collision_joint.cpp:
 	.text       start:0x80112E90 end:0x80113BD0
+	.sdata2     start:0x805A2938 end:0x805A2948
 
 sora/gr/collision/gr_collision_line.cpp:
 	.text       start:0x80113BD0 end:0x80116E94

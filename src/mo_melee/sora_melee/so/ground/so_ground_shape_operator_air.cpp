@@ -10,8 +10,6 @@ void soGroundShapeOperatorAir::init(soGroundShapeImpl* shape, soModuleAccesser* 
     }
 }
 
-void soGroundShapeOperatorAir::exit(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) { }
-
 #pragma push
 #pragma opt_propagation off
 void soGroundShapeOperatorAir::setting(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) {
@@ -66,12 +64,14 @@ void soGroundShapeOperatorAir::setting(soGroundShapeImpl* shape, soModuleAccesse
 
 #pragma pop
 
+void soGroundShapeOperatorAirPassable::setting(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) {
+    soGroundShapeOperatorAir::setting(shape, moduleAccesser);
+    shape->m_collStatus->setPassableCheck(false);
+}
+
 void soGroundShapeOperatorAir::update(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser, int state) {
     shape->update(moduleAccesser, state);
     shape->enable();
 }
 
-void soGroundShapeOperatorAirPassable::setting(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) {
-    soGroundShapeOperatorAir::setting(shape, moduleAccesser);
-    shape->m_collStatus->setPassableCheck(false);
-}
+void soGroundShapeOperatorAir::exit(soGroundShapeImpl* shape, soModuleAccesser* moduleAccesser) { }

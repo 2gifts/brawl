@@ -3197,6 +3197,7 @@ CC008000:WGPIPE
 80112E50:removeCliffHangInfo__18grCollisionManagerFP12grCollStatus
 80112E90:getCollisionId__16grCollisionJointFv
 80112EA0:getLine__16grCollisionJointFUl
+80112EBC:__ct__16grCollisionJointFP11grCollisionPQ210grCollData9JointData
 80113000:updatePosNormal__16grCollisionJointFP6Matrix
 801132C4:updatePosInit__16grCollisionJointFP6Matrix
 801134A4:updateAABB__16grCollisionJointFv
@@ -40250,7 +40251,9 @@ CC008000:WGPIPE
 27,5,3020:__RTTI__36soGroundShapeOperatorGroundCliffStop
 27,5,3028:__vt__27soGroundShapeOperatorGround
 27,5,3070:__RTTI__27soGroundShapeOperatorGround
+27,5,30B8:__vt__32soGroundShapeOperatorAirPassable
 27,5,3110:__RTTI__32soGroundShapeOperatorAirPassable
+27,5,3118:__vt__24soGroundShapeOperatorAir
 27,5,3160:__RTTI__24soGroundShapeOperatorAir
 27,5,3168:__vt__26soGroundShapeOperatorCliff
 27,5,31B0:__RTTI__26soGroundShapeOperatorCliff
