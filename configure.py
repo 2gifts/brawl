@@ -3041,7 +3041,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_bury.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_bury_wait.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_bury_jump.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_status_uniq_process_ice.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_ice.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_swim.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_bitten_wario_start.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_bitten_wario.cpp"),
@@ -7740,7 +7740,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_ice/st_ice.cpp"),
+            Object(Matching, "mo_stage/st_ice/st_ice.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice_bg.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice_yama.cpp"),

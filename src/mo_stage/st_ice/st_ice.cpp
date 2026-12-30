@@ -42,9 +42,12 @@ static stIceMarker sMarkerB(0xFF, 1);
 
 stClassInfoImpl<Stages::Ice, stIce> stIce::bss_loc_14;
 
+// BYTES: stClassInfoImpl inlines create, and the module also keeps the standalone factory.
+#pragma force_active on
 stIce* stIce::create() {
     return new (Heaps::StageInstance) stIce;
 }
+#pragma force_active reset
 
 stIce::stIce() : stMelee("stIce", Stages::Ice) {
     m_sceneState = 0;
@@ -110,9 +113,8 @@ bool stIce::loading() {
 
 void stIce::createObj() {
     CameraController* camera = CameraController::getInstance();
-    // MATCH-ONLY: the camera controller is a shadow without these fields (a flag byte and an angle)
-    *(reinterpret_cast<u8*>(camera) + 0x44) |= 2;
-    *reinterpret_cast<float*>(reinterpret_cast<u8*>(camera) + 0x190) = 1.308997f;
+    camera->unk44 |= 2;
+    camera->m_zoomRotLimit = 1.308997f;
     int size;
     void* data;
     ICE_LOAD_ARCHIVE(m_archiveYasai0, 0x2711)
@@ -703,7 +705,7 @@ void stIce::updateWater(float deltaFrame) {
         }
         m_dangerZone = g_aiMgr->setDangerZone(&corner[0], &corner[1], m_dangerZone, 0, 0);
         float tilt = 0.0f;
-        Rect2D range = *reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(CameraController::getInstance()) + 0x148);
+        Rect2D range = CameraController::getInstance()->m_stageCameraBounds;
         if (range.m_down < posWater.m_y) {
             range.m_down = posWater.m_y;
             cmStageParam* param = &CameraController::getInstance()->m_stageCameraParam;
@@ -715,7 +717,7 @@ void stIce::updateWater(float deltaFrame) {
             tilt = posWater.m_y - range.m_down;
         }
         CameraController::getInstance()->setCameraRange(&range);
-        *reinterpret_cast<float*>(reinterpret_cast<u8*>(CameraController::getInstance()) + 0x18C) = tilt;
+        CameraController::getInstance()->unk18C = tilt;
     }
 }
 
@@ -955,6 +957,10 @@ void stIce::updateYasai(float deltaFrame) {
     }
 }
 
+bool stIce::getPlayerPosition(int playerNo, Vec3f* pos) {
+    return stMelee::getPlayerHipPosition(playerNo, pos);
+}
+
 // The items of the stage: the vegetable (the archive of the model depends on the kind of the vegetable).
 void stIce::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int variantID) {
     if (itemID == Item_Stage_Yasai) {
@@ -994,6 +1000,6 @@ void stIce::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int 
     }
 }
 
-GXColor stIce::getFinalTechniqColor() {
+inline GXColor stIce::getFinalTechniqColor() {
     return nw4r::ut::Color(0x14000496);
 }
