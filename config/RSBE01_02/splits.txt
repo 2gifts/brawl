@@ -2856,7 +2856,7 @@ RVL_SDK/wpad/WPAD.c:
 RVL_SDK/wpad/WPADHIDParser.c:
 	.text       start:0x8021E47C end:0x8022391C
 	.data       start:0x8047C920 end:0x8047CEC0
-	.bss        start:0x804F9F08 end:0x804F9FC0
+	.bss        start:0x804F9F08 end:0x804F9F70
 	.sbss       start:0x805A0C80 end:0x805A0C98
 	.sdata2     start:0x805A3988 end:0x805A39E8
 
@@ -2867,6 +2867,7 @@ RVL_SDK/wpad/WPADEncrypt.c:
 
 RVL_SDK/wpad/WPADMem.c:
 	.text       start:0x802249C4 end:0x8022550C
+	.bss        start:0x804F9F70 end:0x804F9FC0
 
 RVL_SDK/wpad/debug_msg.c:
 	.text       start:0x8022550C end:0x8022555C

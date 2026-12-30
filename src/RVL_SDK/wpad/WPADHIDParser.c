@@ -5,8 +5,7 @@
 // HID input report parsing for the wiimote (WPAD). reports 0x20..0x3f come in here from the
 // bluetooth stack, each one fills the rx buffer that the game is NOT currently reading and
 // then flips rxBufIndex.
-// HYPOTHESIS: most of the structure/names are from a hardware-diag build of the same library,
-// every function below was checked against the dol asm for shape but not all are byte exact.
+// HYPOTHESIS: most of the structure/names are from a hardware-diag build of the same library.
 
 extern void DEBUGPrint(const char *msg, ...);
 extern BOOL __OSInIPL;
