@@ -13257,6 +13257,7 @@ CC008000:WGPIPE
 8059F048:HostLayoutRules__17hkStructureLayout
 8059FA50:ghiThrottleBufferSize
 8059FA54:ghiThrottleTimeDelay
+8059FB68:NNMagicData
 8059FC28:__NCDVersion
 8059FF20:__RTTI__Q23std9exception
 8059FF28:thandler__3std

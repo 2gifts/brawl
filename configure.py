@@ -606,7 +606,7 @@ config.libs = [
             Object(Matching, "GameSpy/gstats/gbucket.c"),
             Object(Matching, "GameSpy/gstats/gstats.c"),
             Object(NonMatching, "GameSpy/natneg/NATify.c"),
-            Object(NonMatching, "GameSpy/natneg/natneg.c"),
+            Object(Matching, "GameSpy/natneg/natneg.c"),
             Object(Matching, "GameSpy/serverbrowsing/sb_crypt.c"),
             Object(Matching, "GameSpy/serverbrowsing/sb_queryengine.c"),
             Object(Matching, "GameSpy/serverbrowsing/sb_server.c"),
