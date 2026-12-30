@@ -27,23 +27,35 @@ s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare,
 }
 }
 
+namespace soArrayUtility {
+// Searches the whole array, which must not be empty.
+template <class T, class Compare>
+s32 binarySearch(const T& key, const soArrayFixed<T>& array, Compare compare) {
+    return binarySearchSub(key, array, compare, 0, array.size() - 1);
+}
+}
+
 // Binary search of the cache by motion kind: the index, -(insertion index + 1), or -1 when the cache is empty.
-static inline s32 searchCacheIndex(soArrayFixed<soMotionAnimChrCacheUnit>& units, s32 kind) {
+// HYPOTHESIS: inlined in both callers; the output parameter gives the registers of the game's code.
+static inline void searchCacheIndex(soArray<soMotionAnimChrCacheUnit>* units, s32 kind, s32& index) {
     soMotionAnimChrCacheUnit key;
     key.m_animObj = NULL;
     key.m_kind = kind;
     key.m_size = 0;
-    if (units.isEmpty() == true) {
-        return -1;
+    if (units->isEmpty() == true) {
+        index = -1;
+    } else {
+        index = soArrayUtility::binarySearch(key, *units, fn_27_23334);
     }
-    return soArrayUtility::binarySearchSub(key, units, fn_27_23334, 0, units.size() - 1);
 }
 
 nw4r::g3d::AnmObjChrRes* soMotionAnimObjCacheModuleImpl::getCacheAnimChr(s32 kind) {
     if (m_units->isEmpty() == true) {
         return NULL;
     }
-    s32 index = searchCacheIndex(*m_units, kind);
+    soArray<soMotionAnimChrCacheUnit>* units = m_units;
+    s32 index;
+    searchCacheIndex(units, kind, index);
     if (index < 0) {
         return NULL;
     }
@@ -67,7 +79,10 @@ bool soMotionAnimObjCacheModuleImpl::setCacheAnimChr(s32 kind, nw4r::g3d::AnmObj
 }
 
 bool soMotionAnimObjCacheModuleImpl::isContainAnimChr(s32 kind) {
-    return searchCacheIndex(*m_units, kind) >= 0;
+    soArray<soMotionAnimChrCacheUnit>* units = m_units;
+    s32 index;
+    searchCacheIndex(units, kind, index);
+    return index >= 0;
 }
 
 s32 soMotionAnimObjCacheModuleImpl::getCacheSize() {

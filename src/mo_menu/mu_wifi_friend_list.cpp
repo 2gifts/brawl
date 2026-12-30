@@ -408,7 +408,7 @@ static inline void dispMyProfile(muWifiFriendListTask* task);
 static inline void dispFriendWnd(muWifiFriendListTask* task);
 static inline void setFriend(muWifiFriendListTask* task, u8 index, u8 id, u64 code, const char* name, int status, u8 icon, u8 roundTripTime, const char* comment, int players);
 static inline u8 getClosedState();
-static inline void moveGlobalCursorTo(muWifiFriendListTask* task, int pos);
+static inline void moveGlobalCursorTo(muWifiFriendListTask* task, int pos, const muWifiFriendListTask::Cursor*& cur);
 static inline void updateNumFriend(muWifiFriendListTask* task) {
     task->dispNumFriend();
 }
@@ -1480,7 +1480,8 @@ void muWifiFriendListTask::initDisp() {
     MuObject* cursor = m_obj94;
     cursor->changeAnimN(1, 1, false, false);
     cursor->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
-    moveGlobalCursorTo(this, 0);
+    const Cursor* cur;
+    moveGlobalCursorTo(this, 0, cur);
     MuObject* menuCursor = m_obj98;
     menuCursor->changeAnimN(1, 1, false, false);
     menuCursor->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
@@ -1489,7 +1490,7 @@ void muWifiFriendListTask::initDisp() {
     nw4r::g3d::ScnMdlExpand* wnd = m_groups[17];
     wnd->PushBack(m_scnRoot, "pos00");
     m_group204->Insert(m_group204->Size(), wnd);
-    moveGlobalCursorTo(this, 0);
+    moveGlobalCursorTo(this, 0, cur);
     initIconListWnd();
     m_stepResult = 0;
     const Step* step = &s_steps[0];
@@ -1987,8 +1988,8 @@ const muWifiFriendListTask::Cursor muWifiFriendListTask::s_cursors[8] = {
     {1, "pos03", 4}, {1, "pos04", 4}, {1, "pos00", 5}, {0, NULL, 0},
 };
 
-static inline void moveGlobalCursorTo(muWifiFriendListTask* task, int pos) {
-    const muWifiFriendListTask::Cursor* cur;
+// HYPOTHESIS: the callers share one walking pointer (the registers of mainFromFriendMenu need one for both calls).
+static inline void moveGlobalCursorTo(muWifiFriendListTask* task, int pos, const muWifiFriendListTask::Cursor*& cur) {
     MuObject* obj;
     int cursor;
     int i;
@@ -2677,10 +2678,11 @@ int muWifiFriendListTask::mainFriendList(muWifiFriendListTask* task) {
         task->m_friendListScroll = scroll;
     }
     if (isTop) {
+        const Cursor* cur;
         if (task->m_mode == 0) {
-            moveGlobalCursorTo(task, 1);
+            moveGlobalCursorTo(task, 1, cur);
         } else {
-            moveGlobalCursorTo(task, 0);
+            moveGlobalCursorTo(task, 0, cur);
         }
         g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
         step = 2;
@@ -2821,8 +2823,9 @@ int muWifiFriendListTask::mainFromFriendMenu(muWifiFriendListTask* task) {
         task->m_group204->Remove(task->m_groups[8]);
         task->m_group204->Remove(task->m_objA0->m_sceneModel);
         if (task->m_numFriends <= 0) {
-            moveGlobalCursorTo(task, 1);
-            moveGlobalCursorTo(task, task->getGlobalCursor());
+            const Cursor* cur;
+            moveGlobalCursorTo(task, 1, cur);
+            moveGlobalCursorTo(task, task->getGlobalCursor(), cur);
             task->m_unk24E0 = 0;
             return 2;
         }

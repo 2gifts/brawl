@@ -116,6 +116,9 @@ void muProcCount::initMsg() {
 }
 
 // Writes the lines of the page that starts at top, and shows the arrows of the pages before and after it.
+// MATCH-ONLY: propagation off keeps the copy of the time that the minutes come from.
+#pragma push
+#pragma opt_propagation off
 void muProcCount::dispPage(int top) {
     u32 line;
     u32 valueLine;
@@ -141,12 +144,13 @@ void muProcCount::dispPage(int top) {
             if (value > Time_Max) {
                 value = Time_Max;
             }
-            u32 hours = value / 3600;
-            value %= 3600;
+            u32 time = value;
+            u32 hours = time / 3600;
+            time %= 3600;
             m_msg->setFontWidthModeFixed(valueLine, 12.0f);
             m_msg->setHSpace(valueLine, 9.0f);
             m_msg->setAlignMode(valueLine, MuMsg::Align_Right);
-            m_msg->printf(valueLine, "%d:%02d", hours, value / 60);
+            m_msg->printf(valueLine, "%d:%02d", hours, time / 60);
             break;
         case muProcCountItem::Kind_Chara:
             if (value == Char_None) {
@@ -178,6 +182,8 @@ void muProcCount::dispPage(int top) {
     m_objs[Obj_Arrow]->setFrameVisible(arrows);
     m_objs[Obj_Arrow]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
 }
+
+#pragma pop
 
 void muProcCount::setPanelState(int state) {
     if (state != m_panelState) {
