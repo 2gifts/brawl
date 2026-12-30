@@ -1173,6 +1173,7 @@ CC008000:WGPIPE
 80053440:gmAddOnlineAnybodyTimeCount__FUl
 800534B8:gmAddMeleeCoin__Fv
 80053704:gmMeleeDest__Fbb
+80053C34:gmSetAutoHandiModeResult__Fv
 80053F4C:gmRetKetsuRankFromResult__FP12gmResultInfo
 80055058:gmAddDiagramResultChara__FP12gmResultInfo
 80055398:isClearGetterOpen__Fi

@@ -1613,92 +1613,6 @@ void gmAddMeleeCoin() {
     }
 }
 
-// Auto handicap bookkeeping at the end of a match: results are only used when the set rule's handicap byte is 1
-// (HYPOTHESIS: auto handicap). Players whose flag byte at +0xF is zero get 20 more handicap (max 300), the others
-// lose 20 (2 players) or 10 (3 or 4 players, except the lowest).
-void gmSetAutoHandiModeResult() {
-    gmResultInfo* result = g_GameGlobal->m_resultInfo;
-    if (g_GameGlobal->m_setRule->m_handicap != 1) {
-        return;
-    }
-    int players = 0;
-    u16* handi[4] = { NULL, NULL, NULL, NULL };
-    int order[4];
-    int* orderEnd = order;
-    for (int i = 0; i < 4; i++) {
-        if (result->m_playersResultInfo[i].m_state != 3) {
-            players++;
-            handi[i] = g_GameGlobal->getVsModeAutoHandiPlayerVal(i, result->m_playersResultInfo[i].m_unk5);
-            if (result->m_playersResultInfo[i].m_unkF != 0) {
-                *orderEnd++ = i;
-            }
-        }
-    }
-    int last = -1;
-    if (players == 4) {
-        if (*handi[order[0]] < *handi[order[1]]) {
-            int t = order[0];
-            order[0] = order[1];
-            order[1] = t;
-        }
-        if (*handi[order[0]] < *handi[order[2]]) {
-            int t = order[0];
-            order[0] = order[2];
-            order[2] = t;
-        }
-        if (*handi[order[1]] < *handi[order[2]]) {
-            int t = order[1];
-            order[1] = order[2];
-            order[2] = t;
-        }
-        if (*handi[order[0]] == *handi[order[1]] && result->m_playersResultInfo[order[0]].m_unkF < result->m_playersResultInfo[order[1]].m_unkF) {
-            int t = order[0];
-            order[0] = order[1];
-            order[1] = t;
-        }
-        if (*handi[order[0]] == *handi[order[2]] && result->m_playersResultInfo[order[0]].m_unkF < result->m_playersResultInfo[order[2]].m_unkF) {
-            int t = order[0];
-            order[0] = order[2];
-            order[2] = t;
-        }
-        if (*handi[order[1]] == *handi[order[2]] && result->m_playersResultInfo[order[1]].m_unkF < result->m_playersResultInfo[order[2]].m_unkF) {
-            int t = order[1];
-            order[1] = order[2];
-            order[2] = t;
-        }
-        last = order[2];
-    }
-    for (int i = 0; i < 4; i++) {
-        u16* value;
-        if (result->m_playersResultInfo[i].m_state != 3 && (value = handi[i]) != NULL) {
-            u16 v = *value;
-            if (result->m_playersResultInfo[i].m_unkF == 0) {
-                v += 20;
-                if (v > 300) {
-                    v = 300;
-                }
-            } else {
-                switch (players) {
-                case 2:
-                    if (v >= 20) {
-                        v -= 20;
-                    } else {
-                        v = 0;
-                    }
-                    break;
-                case 3:
-                case 4:
-                    if (i != last) {
-                        v = v >= 10 ? (u16)(v - 10) : 0;
-                    }
-                    break;
-                }
-            }
-            *value = v;
-        }
-    }
-}
-
 // gmGlobalModeMelee seen from its start: the rule is stored in the top three bits of the byte at +0x9 (unsigned).
 struct gmMeleeRuleView {
     char _0[9];
@@ -1803,6 +1717,93 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
                 gmAddTotal(suicides, res->m_playersResultInfo[i].m_suicideCount);
                 gmAddTotal(damage, res->m_playersResultInfo[i].m_takeDamage);
             }
+        }
+    }
+}
+
+// Auto handicap bookkeeping at the end of a match: results are only used when the set rule's handicap byte is 1
+// (HYPOTHESIS: auto handicap). Players whose flag byte at +0xF is zero get 20 more handicap (max 300), the others
+// lose 20 (2 players) or 10 (3 or 4 players, except the lowest).
+void gmSetAutoHandiModeResult() {
+    gmResultInfo* result = g_GameGlobal->m_resultInfo;
+    if (g_GameGlobal->m_setRule->m_handicap != 1) {
+        return;
+    }
+    int players = 0;
+    u16* handi[4] = { NULL, NULL, NULL, NULL };
+    int order[4];
+    u16** slot = handi;
+    int* orderEnd = order;
+    for (int i = 0; i < 4; i++, slot++) {
+        if (result->m_playersResultInfo[i].m_state != 3) {
+            players++;
+            *slot = g_GameGlobal->getVsModeAutoHandiPlayerVal(i, result->m_playersResultInfo[i].m_unk5);
+            if (result->m_playersResultInfo[i].m_unkF != 0) {
+                *orderEnd++ = i;
+            }
+        }
+    }
+    int last = -1;
+    if (players == 4) {
+        if (*handi[order[0]] < *handi[order[1]]) {
+            int t = order[0];
+            order[0] = order[1];
+            order[1] = t;
+        }
+        if (*handi[order[0]] < *handi[order[2]]) {
+            int t = order[0];
+            order[0] = order[2];
+            order[2] = t;
+        }
+        if (*handi[order[1]] < *handi[order[2]]) {
+            int t = order[1];
+            order[1] = order[2];
+            order[2] = t;
+        }
+        if (*handi[order[0]] == *handi[order[1]] && result->m_playersResultInfo[order[0]].m_unkF < result->m_playersResultInfo[order[1]].m_unkF) {
+            int t = order[0];
+            order[0] = order[1];
+            order[1] = t;
+        }
+        if (*handi[order[0]] == *handi[order[2]] && result->m_playersResultInfo[order[0]].m_unkF < result->m_playersResultInfo[order[2]].m_unkF) {
+            int t = order[0];
+            order[0] = order[2];
+            order[2] = t;
+        }
+        if (*handi[order[1]] == *handi[order[2]] && result->m_playersResultInfo[order[1]].m_unkF < result->m_playersResultInfo[order[2]].m_unkF) {
+            int t = order[1];
+            order[1] = order[2];
+            order[2] = t;
+        }
+        last = order[2];
+    }
+    for (int i = 0; i < 4; i++) {
+        u16* value;
+        if (result->m_playersResultInfo[i].m_state != 3 && (value = handi[i]) != NULL) {
+            u16 v = *value;
+            if (result->m_playersResultInfo[i].m_unkF == 0) {
+                v += 20;
+                if (v > 300) {
+                    v = 300;
+                }
+            } else {
+                switch (players) {
+                case 2:
+                    if (v >= 20) {
+                        v -= 20;
+                    } else {
+                        v = 0;
+                    }
+                    break;
+                case 3:
+                case 4:
+                    if (i != last) {
+                        v = v >= 10 ? (u16)(v - 10) : 0;
+                    }
+                    break;
+                }
+            }
+            *value = v;
         }
     }
 }
@@ -3101,66 +3102,6 @@ extern "C" int fn_8005541C() {
         mode[0] = index;
         return 0;
     }
-    }
-}
-}
-
-namespace jj_80053C34 {
-struct Player { char pad[0x25]; u8 type; char pad26[3]; u8 value; char pad2a[9]; u8 rank; char rest[0x278]; };
-struct Mode { char pad[5]; u8 mode; };
-struct Global { char pad[0x18]; Player* players; Mode* mode; };
-extern "C" Global* g_GameGlobal;
-extern "C" u16* getVsModeAutoHandiPlayerVal__10GameGlobalFii(void*, int, int);
-// TODO: clean up, give variables real names
-extern "C" void fn_80053C34() {
-    Player* players = g_GameGlobal->players;
-    if (g_GameGlobal->mode->mode == 1) {
-        int count = 0;
-        Player* p = players;
-        u16* scores[4] = {0, 0, 0, 0};
-        u16** score = scores;
-        int order[4];
-        int* out = order;
-        for (int i = 0; i < 4; i++, p++, score++) {
-            if (p->type != 3) {
-                count++;
-                *score = getVsModeAutoHandiPlayerVal__10GameGlobalFii(g_GameGlobal, i, p->value);
-                if (p->rank != 0) *out++ = i;
-            }
-        }
-        int exempt = -1;
-        if (count == 4) {
-            if (*scores[order[0]] < *scores[order[1]]) { int temp = order[0]; order[0] = order[1]; order[1] = temp; }
-            if (*scores[order[0]] < *scores[order[2]]) { int temp = order[0]; order[0] = order[2]; order[2] = temp; }
-            if (*scores[order[1]] < *scores[order[2]]) { int temp = order[1]; order[1] = order[2]; order[2] = temp; }
-            if (*scores[order[0]] == *scores[order[1]] && players[order[0]].rank < players[order[1]].rank) { int temp = order[0]; order[0] = order[1]; order[1] = temp; }
-            if (*scores[order[0]] == *scores[order[2]] && players[order[0]].rank < players[order[2]].rank) { int temp = order[0]; order[0] = order[2]; order[2] = temp; }
-            if (*scores[order[1]] == *scores[order[2]] && players[order[1]].rank < players[order[2]].rank) { int temp = order[1]; order[1] = order[2]; order[2] = temp; }
-            exempt = order[2];
-        }
-        score = scores;
-        for (int i = 0; i < 4; players++, score++, i++) {
-            u16* entry;
-            if (players->type != 3 && (entry = *score) != 0) {
-                u16 value = *entry;
-                if (players->rank == 0) {
-                    value += 20;
-                    if (value > 300) value = 300;
-                } else {
-                    switch (count) {
-                    case 2:
-                        if (value >= 20) value -= 20;
-                        else value = 0;
-                        break;
-                    case 3:
-                    case 4:
-                        if (i != exempt) value = value >= 10 ? (u16)(value - 10) : 0;
-                        break;
-                    }
-                }
-                *entry = value;
-            }
-        }
     }
 }
 }
