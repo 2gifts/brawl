@@ -34661,6 +34661,7 @@ CC008000:WGPIPE
 27,1,233F58:setValidEdgeCallback__9stTriggerFP10gfCallBack
 27,1,233FCC:setUnValidEdgeCallback__9stTriggerFP10gfCallBack
 27,1,234040:setAreaSleep__9stTriggerFb
+27,1,2341C4:setAreaTrigger__9stTriggerFP16grDefaultTrigger
 27,1,234280:setKeyAreaTrigger__9stTriggerFP17stGimmickAreaData5Vec2f
 27,1,234338:setTruckAreaTrigger__9stTriggerFP16stSimpleAreaData
 27,1,2344E8:setFrameTrigger__9stTriggerFf
