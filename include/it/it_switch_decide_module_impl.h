@@ -4,6 +4,6 @@
 
 class itSwitchDecideModuleImpl : public soSwitchDecideModuleImpl {
 public:
-    virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
+    virtual int decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
     virtual ~itSwitchDecideModuleImpl();
 };

@@ -19,7 +19,7 @@ public:
 #ifdef SO_NULL_UNIT
     soSwitchDecideModule(bool isNull = false) : soNullable(isNull) { }
 #endif
-    virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc) = 0;
+    virtual int decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc) = 0;
 #ifdef SO_SWITCH_DECIDE_MODULE_INLINE_DTOR
     // Opt-in: the sora_melee units whose own destructors expand this one.
     virtual ~soSwitchDecideModule() { }
@@ -32,7 +32,7 @@ public:
 // they do not know.
 class soSwitchDecideModuleImpl : public soSwitchDecideModule {
 public:
-    virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
+    virtual int decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
 #ifdef SO_SWITCH_DECIDE_MODULE_IMPL_UNIT
     virtual ~soSwitchDecideModuleImpl();
 #endif
@@ -41,7 +41,7 @@ public:
 class emSwitchDecideModuleImpl : public soSwitchDecideModuleImpl {
 public:
     emSwitchDecideModuleImpl();
-    virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
+    virtual int decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
     virtual ~emSwitchDecideModuleImpl();
 
     static emSwitchDecideModuleImpl* getInstance();

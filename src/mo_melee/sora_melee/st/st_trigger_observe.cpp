@@ -96,7 +96,7 @@ void stObsTriggerArea::setAreaSleep(bool isSleep) {
     }
 }
 
-void stObsTriggerArea::setDefaultGimmickAreaData(stSimpleAreaData* simpleAreaData, stGimmickAreaData* gimmickAreaData) {
+void stObsTriggerArea::setDefaultGimmickAreaData(const stSimpleAreaData* simpleAreaData, stGimmickAreaData* gimmickAreaData) {
     bool useTwoBoundingPoints = simpleAreaData->m_useTwoBoundingPoints;
     // HYPOTHESIS: the default shape value is the gimmick group, overwritten by both shape branches.
     gimmickAreaData->m_shapeType = (gfArea::ShapeType)gfArea::Stage_Group_Gimmick_Normal;
@@ -123,14 +123,11 @@ void stObsTriggerArea::setDefaultGimmickAreaData(stSimpleAreaData* simpleAreaDat
         gimmickAreaData->m_range.m_y = ry;
         gimmickAreaData->m_range.m_x = rx;
     } else if (useTwoBoundingPoints == false) {
-        float radius = simpleAreaData->m_pos2.m_y;
-        float x = simpleAreaData->m_pos1.m_x;
-        float y = simpleAreaData->m_pos1.m_y;
         gimmickAreaData->m_shapeType = gfArea::Shape_Circle;
-        gimmickAreaData->m_offsetPos.m_x = x;
-        gimmickAreaData->m_offsetPos.m_y = y;
-        gimmickAreaData->m_range.m_x = radius;
-        gimmickAreaData->m_range.m_y = radius;
+        gimmickAreaData->m_offsetPos.m_x = simpleAreaData->m_pos1.m_x;
+        gimmickAreaData->m_offsetPos.m_y = simpleAreaData->m_pos1.m_y;
+        gimmickAreaData->m_range.m_x = simpleAreaData->m_pos2.m_y;
+        gimmickAreaData->m_range.m_y = simpleAreaData->m_pos2.m_y;
     }
 }
 

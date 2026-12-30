@@ -144,7 +144,7 @@ void cmAdventureController::calcOtherSubjectEffect() {
     position = normalizedPosition;
 }
 
-void cmAdventureController::correctSub(const clSegment2D& segment, Vec2f& pos, const Vec2f& halfSize) {
+void cmAdventureController::correctSub(clSegment2D& segment, Vec2f& pos, const Vec2f& halfSize) {
     Vec2f hit;
     float minX = psMin(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
     float maxX = psMax(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);

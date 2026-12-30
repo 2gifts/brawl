@@ -10,7 +10,7 @@ extern "C" {
 
 } // extern "C"
 
-int ftSwitchDecideModuleImpl::decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args,
+int ftSwitchDecideModuleImpl::decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args,
                                          soModuleAccesser* acc) {
     switch (kind) {
     case 1000:

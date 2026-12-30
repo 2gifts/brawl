@@ -5,6 +5,6 @@
 class soSwitchDecideModuleNull : public soSwitchDecideModule {
 public:
     soSwitchDecideModuleNull() : soSwitchDecideModule(true) { }
-    virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc) { return 0; }
+    virtual int decideSwitch(int kind, const soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc) { return 0; }
     virtual ~soSwitchDecideModuleNull() { }
 };
