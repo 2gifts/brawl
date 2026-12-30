@@ -7088,7 +7088,7 @@ config.libs = [
             Object(Matching, "mo_menu/mu_proc_stadium.cpp"),
             Object(Matching, "mo_menu/mu_proc_sound_test.cpp"),
             Object(Matching, "mo_menu/mu_proc_diagram.cpp"),
-            Object(NonMatching, "mo_menu/mu_proc_diagram_1p.cpp"),
+            Object(Matching, "mo_menu/mu_proc_diagram_1p.cpp"),
             Object(NonMatching, "mo_menu/mu_proc_diagram_2p.cpp"),
             Object(Matching, "mo_menu/mu_proc_diagram_3p.cpp"),
         ],
