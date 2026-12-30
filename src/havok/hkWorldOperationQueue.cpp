@@ -1,6 +1,6 @@
 // TODO: clean up - raw offset accesses kept to get a match; define the struct with named fields and replace the *(T*)(p + 0x..) casts with readable member accesses
 // Havok translation unit hkWorldOperationQueue.o (main.dol 0x802F5D5C-0x802F7E24).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x802F5D5C    44  __ct
 //   0x802F5D88   188  __dt
 //   0x802F5E44  2088  queueOperation
@@ -502,3 +502,6 @@ void hkWorldOperationQueue::executeAllPending() {
 
 typedef hkBool (*BiggestOperationLess)(const hkWorldOperation::BiggestOperation&, const hkWorldOperation::BiggestOperation&);
 
+// BYTES: emit the array insertion before swap.
+template void hkArray<hkWorldOperation::BiggestOperation>::insertAt(
+    int, const hkArray<hkWorldOperation::BiggestOperation>&);
