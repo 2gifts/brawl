@@ -1,3 +1,11 @@
+// The unit owns the weak copies of soArrayList<itFigureArchive*, 64> and its bases (the end of the file instantiates
+// them in the original's order).
+#define SO_ARRAY_LIST_OUT_OF_CLASS
+#define SO_EFFECT_LIST_UNIT_CTOR_EXTERN
+#define SO_EFFECT_ARRAY_DTOR_EXTERN
+#define SO_ARRAY_FIXED_EXTERNAL_IS_EMPTY
+#define SO_ARRAY_FIXED_PURE_IS_NULL // the original soArrayFixed vtables have a zero isNull slot
+#define SO_ARRAY_LIST_UNIT_DTOR_OUT_OF_CLASS
 #include <it/it_figure_manager.h>
 #include <it/it_manager.h>
 #include <stdio.h>
@@ -98,8 +106,9 @@ static inline int itFigureFileId(u32 id) {
     return id;
 }
 
-// MATCH-ONLY: the same lookup as itFigureFileId, written out so the callers get the inlined form and this copy the
-// early returns.
+// BYTES: the same lookup as itFigureFileId, written out a second time. The original has two bodies: the callers hold
+// the inlined form (one result register) and this member keeps its early returns. Tried: callers calling this member
+// (not inlined, also with auto_inline on) and this member returning itFigureFileId(id) (inlined form, 97.9%).
 int itFigureManager::getFigureFileId(u32 id) {
     switch (itFigureManagerGetMode(itManager::getInstance())) {
     case 3:
@@ -314,3 +323,38 @@ bool itFigureManager::getOffsetAndScale(u32 id, Vec2f* offset, Vec2f* scale) {
     scale->m_y = values[3];
     return true;
 }
+
+template <typename ElementTy, typename IndexTy>
+soArrayListUnit<ElementTy, IndexTy>::soArrayListUnit() : m_inUse(false), m_prev(End), m_next(End) { }
+template <typename T>
+soArrayFixed<T>::~soArrayFixed() { }
+template <typename T>
+soArrayContractible<T>::~soArrayContractible() { }
+template <typename T>
+soArray<T>::~soArray() { }
+template <typename ElementTy, typename IndexTy>
+soArrayListUnit<ElementTy, IndexTy>::~soArrayListUnit() { }
+
+template soArrayList<itFigureArchive*, 64>::~soArrayList();
+template void soArrayList<itFigureArchive*, 64>::push(itFigureArchive* const&);
+template void soArrayList<itFigureArchive*, 64>::erase(s32);
+template void soArrayList<itFigureArchive*, 64>::clear();
+template s32 soArrayList<itFigureArchive*, 64>::getArrayIndex(s32) const;
+template s32 soArrayList<itFigureArchive*, 64>::insertSub(s32, s32);
+template void soArrayList<itFigureArchive*, 64>::eraseSub(s32);
+template soArrayListUnit<itFigureArchive*, s8>::soArrayListUnit();
+template soArray<itFigureArchive*>::~soArray();
+template soArrayContractible<itFigureArchive*>::~soArrayContractible();
+template soArrayFixed<itFigureArchive*>::~soArrayFixed();
+template soArrayListUnit<itFigureArchive*, s8>::~soArrayListUnit();
+template itFigureArchive*& soArrayList<itFigureArchive*, 64>::at(s32);
+template itFigureArchive* const& soArrayList<itFigureArchive*, 64>::at(s32) const;
+template void soArrayList<itFigureArchive*, 64>::unshift(itFigureArchive* const&);
+template void soArrayList<itFigureArchive*, 64>::shift();
+template void soArrayList<itFigureArchive*, 64>::pop();
+template void soArrayList<itFigureArchive*, 64>::insert(s32, itFigureArchive* const&);
+template bool soArrayList<itFigureArchive*, 64>::isFull() const;
+template void soArrayList<itFigureArchive*, 64>::set(s32, itFigureArchive* const&, s32);
+template bool soArrayList<itFigureArchive*, 64>::isNull() const;
+template s32 soArrayList<itFigureArchive*, 64>::shiftFreeArrayIndex(s32);
+template bool soArrayFixed<itFigureArchive*>::isEmpty() const;
