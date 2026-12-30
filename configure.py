@@ -1081,7 +1081,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/nwc24/NWC24Ipc.c"),
             Object(NonMatching, "RVL_SDK/nwc24/NWC24Download.c"),
             Object(Matching, "RVL_SDK/nwc24/NWC24System.c"),
-            Object(NonMatching, "RVL_SDK/wud/WUD.c", extra_cflags=["-fp off"]),
+            Object(Matching, "RVL_SDK/wud/WUD.c", extra_cflags=["-fp off"]),
             Object(Matching, "RVL_SDK/wud/WUDHidHost.c"),
             Object(Matching, "RVL_SDK/wud/debug_msg.c"),
             Object(Matching, "RVL_SDK/bte/bte_hcisu.c"),
