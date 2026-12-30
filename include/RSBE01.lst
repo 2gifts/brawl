@@ -12732,6 +12732,8 @@ CC008000:WGPIPE
 804867F8:__vt__33hkSymmetricAgent<13hkBvTreeAgent>
 80486870:__vt__31hkSymmetricAgent<11hkMoppAgent>
 804868AC:__vt__11hkMoppAgent
+804868E8:__vt__39hkSymmetricAgent<19hkBvTreeStreamAgent>
+80486924:__vt__19hkBvTreeStreamAgent
 80486960:__vt__21hkCapsuleCapsuleAgent
 804869A8:__vt__52hkSymmetricAgentLinearCast<22hkCapsuleTriangleAgent>
 804869E4:__vt__22hkCapsuleTriangleAgent

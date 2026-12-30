@@ -1,47 +1,6 @@
-// Havok translation unit hkBvTreeStreamAgent.o (main.dol 0x802A99B0-0x802AA9B8).
-// Not yet decompiled. Functions in address order:
-//   0x802A99B0   164  __ct
-//   0x802A9A54     8  getInstance
-//   0x802A9AF0   204  registerAgent
-//   0x802A9BBC   204  registerConvexListAgent
-//   0x802A9C88   204  registerMultiRayAgent
-//   0x802A9D54   132  createBvTreeShapeAgent
-//   0x802A9DD8   156  __dt
-//   0x802A9E74   124  createShapeBvAgent
-//   0x802A9EF0    20  getPenetrations
-//   0x802A9F04    20  getClosestPoints
-//   0x802A9F18    24  linearCast
-//   0x802A9F30    88  cleanup
-//   0x802A9F88   748  processCollision
-//   0x802AA274    12  getInstance
-//   0x802AA280    28  memoryAvailable
-//   0x802AA29C     8  getEnd
-//   0x802AA2A4    12  setTime
-//   0x802AA2B0     8  setEnd
-//   0x802AA2B8     8  getMotionState
-//   0x802AA2C0     4  getTransform
-//   0x802AA2C4     4  __ct
-//   0x802AA2C8     8  getShape
-//   0x802AA2D0    44  getAvailableMemory
-//   0x802AA2FC     8  getShapeCollection
-//   0x802AA304     4  __ct
-//   0x802AA308    28  __ct
-//   0x802AA324    32  pushBackUnchecked
-//   0x802AA344     8  getSize
-//   0x802AA34C     8  getSize
-//   0x802AA354     8  begin
-//   0x802AA35C   108  updateShapeCollectionFilter
-//   0x802AA3C8     8  invalidateTim
-//   0x802AA3D0     8  warpTime
-//   0x802AA3D8   168  calcStatistics
-//   0x802AA480   352  linearCast
-//   0x802AA5E0    72  getPenetrations
-//   0x802AA628    72  getClosestPoints
-//   0x802AA670   412  processCollision
-//   0x802AA80C    16  updateShapeCollectionFilter
-//   0x802AA81C   164  __dt
-//   0x802AA8C0   248  registerAgent
-
+// BYTES: processCollision calls the accessors out of line. Defer the last group of
+// definitions so MWCC emits them in call order after the body and transform accessors.
+#define HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
 #include <havok/hkAgentMachineUtil.h>
 #include <havok/hkBvTreeStreamAgent.h>
 #include <havok/hkCollisionInput.h>
@@ -60,139 +19,10 @@
 
 // HYPOTHESIS: the invalid shape key (0xFFFFFFFF), appended as the end marker of the sorted hit list.
 extern "C" const u32 lbl_8059EF58;
-// Dispatcher registration (map name hkCollisionDispatcher registration, not recovered yet).
-
-// HYPOTHESIS: registration record passed to the collision dispatcher (same layout as hkPhantomAgent.cpp).
-
-hkBvTreeStreamAgent::~hkBvTreeStreamAgent() {}
-
-void hkBvTreeStreamAgent::cleanup() {
-    hkAgent1nMachine_Destroy(m_list, (hkCollisionDispatcher*)unkC, (hkContactMgr*)unk8);
-    delete this;
-}
-
-// BYTES: the whole function is compiled without inlining; every accessor (stream, body, array, memory) is a call to
-// its out-of-line copy, which follow the function in the image.
-#pragma push
-#pragma dont_inline on
-// Queries B's tree with A's aabb swept over the step and hands the sorted hit keys (ended by the invalid key) to the
-// agent track, which keeps one child agent per hit. When the cached aabb still covers A the track only reruns its
-// agents. Gives up for this step when the track might need more sectors (0x200 bytes each, one per four keys) than
-// the memory has left, flagging the memory as out of memory.
-void hkBvTreeStreamAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
-                                           void* output) {
-    HK_TIMER_BEGIN_LIST_ACCESSORS("BvTree3", "QueryTree");
-    hkAgent3ProcessInput in3;
-    {
-        in3.m_bodyA = &bodyA;
-        in3.m_bodyB = &bodyB;
-        in3.m_contactMgr = (hkContactMgr*)unk8;
-        in3.m_input = &input;
-        const hkMotionState* msA = bodyA.getMotionState();
-        const hkMotionState* msB = bodyB.getMotionState();
-        hkSweptTransformUtil::calcTimInfo(*msA, *msB, input.m_stepInfo.m_deltaTime, in3.m_linearTimInfo);
-        in3.m_aTb.setMulInverseMul(msA->getTransform(), msB->getTransform());
-    }
-    hkInplaceArray<u32, 128> hitList;
-    hitList.pushBackUnchecked(lbl_8059EF58);
-    hkTransform bTa;
-    bTa.setInverse(in3.m_aTb);
-    int cached = hkBvTreeAgent::calcAabbAndQueryTree(bodyA, bodyB, bTa, in3.m_linearTimInfo, input, (hkAabb*)unk10,
-                                                     hitList);
-    HK_TIMER_SPLIT_LIST_ACCESSORS("Narrow");
-    if (cached == 0) {
-        int memNeeded = (hitList.getSize() / 4 + 1 - m_list.m_sectors.getSize()) * 0x200;
-        if (memNeeded > hkMemory::getInstance().getAvailableMemory()) {
-            hkMemory::getInstance().unk4 = 1;
-            return;
-        }
-        hkAlgorithm::quickSort(hitList.begin(), hitList.getSize());
-        const hkShapeCollection* collection = ((const hkBvTreeShape*)bodyB.getShape())->getShapeCollection();
-        hkAgent1nMachine_Process(m_list, in3, *collection, hitList.begin(), hitList.getSize(), *(hkProcessCollisionOutput*)output);
-    } else {
-        const hkShapeCollection* collection = ((const hkBvTreeShape*)bodyB.getShape())->getShapeCollection();
-        hkAgent1nMachine_Process(m_list, in3, *collection, 0, 0, *(hkProcessCollisionOutput*)output);
-    }
-    HK_TIMER_END_LIST_ACCESSORS();
-}
-#pragma pop
-
-void hkBvTreeStreamAgent::updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c) {
-    const void* inner = b.m_shape;
-    unk10[3] = 0.0f;
-    unk10[2] = 0.0f;
-    unk10[1] = 0.0f;
-    unk10[0] = 0.0f;
-    unk10[7] = 0.0f;
-    unk10[6] = 0.0f;
-    unk10[5] = 0.0f;
-    unk10[4] = 0.0f;
-    const hkShapeCollection* collection = *(const hkShapeCollection* const*)((const char*)inner + 0x10);
-    hkAgent1nVisitorInput vin;
-    vin.m_bodyA = &a;
-    vin.m_bodyB = &b;
-    vin.m_input = &c;
-    vin.m_contactMgr = (hkContactMgr*)unk8;
-    vin.m_collection = collection;
-    hkAgent1nMachine_UpdateShapeCollectionFilter(m_list, vin);
-}
-
-// Both forward the list to hkAgent1nMachine (map names hkAgent1nMachine_InvalidateTim / _WarpTime).
-void hkBvTreeStreamAgent::invalidateTim(void* arg) {
-    hkAgent1nMachine_InvalidateTim(m_list, *(hkCollisionInput*)arg);
-}
-
-void hkBvTreeStreamAgent::warpTime(float t0, float t1, void* arg) {
-    hkAgent1nMachine_WarpTime(m_list, t0, t1, *(hkCollisionInput*)arg);
-}
-
-// Statistics collector slots used here (local view, as in hkBvTreeAgent.cpp). HYPOTHESIS: names.
-struct hkStatisticsCollectorIface {
-    virtual void unk08();
-    virtual void addObject(const char* name, int type, const void* object);                      // 0x0C
-    virtual void addArray(const char* name, int type, const void* data, int size, int capacity); // 0x10
-
-    // An array's storage, counted only when the array owns it (the name is computed before the ownership test).
-    template <typename T>
-    void addArray(const char* name, int type, const hkArray<T>& array) {
-        if ((array.m_capacityAndFlags & hkArrayBase::DONT_DEALLOCATE_FLAG) == 0) {
-            addArray(name, type, array.m_data, array.m_size * sizeof(T),
-                     (array.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) * sizeof(T));
-        }
-    }
-};
-
-// The agent, its sector directory (when it owns its storage) and the track's agents.
-void hkBvTreeStreamAgent::calcStatistics(hkStatisticsCollector* collector) const {
-    ((hkStatisticsCollectorIface*)collector)->addObject("BvTreeAgt3", 8, this);
-    ((hkStatisticsCollectorIface*)collector)->addArray("SectorPtrs", 8, m_list.m_sectors);
-    hkAgentMachineUtil::calc1nStatistics(m_list, collector);
-}
-
-// BYTES: the symmetric wrappers call these forwarders; without the pragma they are inlined there.
-#pragma push
-#pragma auto_inline off
-void hkBvTreeStreamAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* d) {
-    hkBvTreeAgent::staticGetPenetrations(a, b, c, d);
-}
-
-void hkBvTreeStreamAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* d) {
-    hkBvTreeAgent::staticGetClosestPoints(a, b, c, d);
-}
-#pragma pop
-
-// BYTES: the symmetric linear cast calls this forwarder; without the pragma it is inlined there.
-#pragma push
-#pragma auto_inline off
-void hkBvTreeStreamAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* d, void* e) {
-    hkBvTreeAgent::staticLinearCast(a, b, c, d, e);
-}
-#pragma pop
 
 // BYTES: the factories call this constructor, so it must not be auto-inlined into them; `dont_inline` would also stop
 // the hkCollisionAgent constructor from being inlined here. m_list is an inplace array (its storage is addressed from
-// the array's own this). NONMATCHING (~76%): the target keeps the hkCollisionAgent vtable store and loads *src after the
-// list stores (the no-dead-store mode, see TIPS; trigger not found here).
+// the array's own this).
 #pragma push
 #pragma auto_inline off
 hkBvTreeStreamAgent::hkBvTreeStreamAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
@@ -212,17 +42,6 @@ hkBvTreeStreamAgent::hkBvTreeStreamAgent(const hkCdBody& bodyA, const hkCdBody& 
     hkAgent1nMachine_Create(m_list);
 }
 #pragma pop
-
-hkBvTreeStreamAgent* hkBvTreeStreamAgent::createBvTreeShapeAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                                 hkCollisionInput& input, hkContactMgr* contactMgr) {
-    return new hkSymmetricAgent<hkBvTreeStreamAgent>(bodyB, bodyA, input, contactMgr);
-}
-
-hkBvTreeStreamAgent* hkBvTreeStreamAgent::createShapeBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                             hkCollisionInput& input, hkContactMgr* contactMgr) {
-    return new hkBvTreeStreamAgent(bodyA, bodyB, input, contactMgr);
-}
-
 
 // Registers the agent for BV tree x convex pairs in both orders.
 void hkBvTreeStreamAgent::registerAgent(void* dispatcher) {
@@ -283,6 +102,186 @@ void hkBvTreeStreamAgent::registerMultiRayAgent(void* dispatcher) {
     regBA.symmetricB = true;
     ((hkCollisionDispatcher*)dispatcher)->registerCollisionAgent(&regBA, HK_SHAPE_MULTI_RAY, HK_SHAPE_BV_TREE);
 }
+
+hkBvTreeStreamAgent* hkBvTreeStreamAgent::createBvTreeShapeAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
+                                                                 hkCollisionInput& input, hkContactMgr* contactMgr) {
+    return new hkSymmetricAgent<hkBvTreeStreamAgent>(bodyB, bodyA, input, contactMgr);
+}
+
+hkBvTreeStreamAgent::~hkBvTreeStreamAgent() {}
+
+hkBvTreeStreamAgent* hkBvTreeStreamAgent::createShapeBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
+                                                             hkCollisionInput& input, hkContactMgr* contactMgr) {
+    return new hkBvTreeStreamAgent(bodyA, bodyB, input, contactMgr);
+}
+
+// BYTES: the symmetric wrappers call these forwarders; without the pragma they are inlined there.
+#pragma push
+#pragma auto_inline off
+void hkBvTreeStreamAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* d) {
+    hkBvTreeAgent::staticGetPenetrations(a, b, c, d);
+}
+
+void hkBvTreeStreamAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* d) {
+    hkBvTreeAgent::staticGetClosestPoints(a, b, c, d);
+}
+#pragma pop
+
+// BYTES: the symmetric linear cast calls this forwarder; without the pragma it is inlined there.
+#pragma push
+#pragma auto_inline off
+void hkBvTreeStreamAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* d, void* e) {
+    hkBvTreeAgent::staticLinearCast(a, b, c, d, e);
+}
+#pragma pop
+
+void hkBvTreeStreamAgent::cleanup() {
+    hkAgent1nMachine_Destroy(m_list, (hkCollisionDispatcher*)unkC, (hkContactMgr*)unk8);
+    delete this;
+}
+
+// BYTES: the whole function is compiled without inlining; every accessor (stream, body, array, memory) is a call to
+// its out-of-line copy, which follow the function in the image.
+#pragma push
+#pragma dont_inline on
+// Queries B's tree with A's aabb swept over the step and hands the sorted hit keys (ended by the invalid key) to the
+// agent track, which keeps one child agent per hit. When the cached aabb still covers A the track only reruns its
+// agents. Gives up for this step when the track might need more sectors (0x200 bytes each, one per four keys) than
+// the memory has left, flagging the memory as out of memory.
+void hkBvTreeStreamAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
+                                           void* output) {
+    HK_TIMER_BEGIN_LIST_ACCESSORS("BvTree3", "QueryTree");
+    hkAgent3ProcessInput in3;
+    {
+        in3.m_bodyA = &bodyA;
+        in3.m_bodyB = &bodyB;
+        in3.m_contactMgr = (hkContactMgr*)unk8;
+        in3.m_input = &input;
+        const hkMotionState* msA = bodyA.getMotionState();
+        const hkMotionState* msB = bodyB.getMotionState();
+        hkSweptTransformUtil::calcTimInfo(*msA, *msB, input.m_stepInfo.m_deltaTime, in3.m_linearTimInfo);
+        in3.m_aTb.setMulInverseMul(msA->getTransform(), msB->getTransform());
+    }
+    hkInplaceArray<u32, 128> hitList;
+    hitList.pushBackUnchecked(lbl_8059EF58);
+    hkTransform bTa;
+    bTa.setInverse(in3.m_aTb);
+    int cached = hkBvTreeAgent::calcAabbAndQueryTree(bodyA, bodyB, bTa, in3.m_linearTimInfo, input, (hkAabb*)unk10,
+                                                     hitList);
+    HK_TIMER_SPLIT_LIST_ACCESSORS("Narrow");
+    if (cached == 0) {
+        int memNeeded = (hitList.getSize() / 4 + 1 - m_list.m_sectors.getSize()) * 0x200;
+        if (memNeeded > hkMemory::getInstance().getAvailableMemory()) {
+            hkMemory::getInstance().unk4 = 1;
+            return;
+        }
+        hkAlgorithm::quickSort(hitList.begin(), hitList.getSize());
+        const hkShapeCollection* collection = ((const hkBvTreeShape*)bodyB.getShape())->getShapeCollection();
+        hkAgent1nMachine_Process(m_list, in3, *collection, hitList.begin(), hitList.getSize(), *(hkProcessCollisionOutput*)output);
+    } else {
+        const hkShapeCollection* collection = ((const hkBvTreeShape*)bodyB.getShape())->getShapeCollection();
+        hkAgent1nMachine_Process(m_list, in3, *collection, 0, 0, *(hkProcessCollisionOutput*)output);
+    }
+    HK_TIMER_END_LIST_ACCESSORS();
+}
+#pragma pop
+
+// Out-of-line copies used by processCollision.
+inline int hkMemory::getAvailableMemory() {
+    hkMemory& m = getInstance();
+    int used = m.m_stats[6] + m.m_stats[1];
+    return m.unk8 <= used ? 0 : m.unk8 - used;
+}
+inline const hkShapeCollection* hkBvTreeShape::getShapeCollection() const { return m_collection; }
+inline hkAgent3ProcessInput::hkAgent3ProcessInput() {}
+
+template <typename T, int N>
+inline hkInplaceArray<T, N>::hkInplaceArray(int size) : hkArray<T>(m_storage, size, N) {}
+template <typename T>
+inline void hkArray<T>::pushBackUnchecked(const T& t) {
+    ((T*)m_data)[m_size++] = t;
+}
+template <typename T>
+inline int hkArray<T>::getSize() const {
+    return m_size;
+}
+template <typename T>
+inline T* hkArray<T>::begin() const {
+    return (T*)m_data;
+}
+
+template hkInplaceArray<u32, 128>::hkInplaceArray(int size);
+template void hkArray<u32>::pushBackUnchecked(const u32& t);
+template int hkArray<u32>::getSize() const;
+template int hkArray<hkAgent1nTrack::SectorDirEntry>::getSize() const;
+template u32* hkArray<u32>::begin() const;
+
+void hkBvTreeStreamAgent::updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c) {
+    const hkBvTreeShape* inner = static_cast<const hkBvTreeShape*>(b.getShape());
+    unk10[3] = 0.0f;
+    unk10[2] = 0.0f;
+    unk10[1] = 0.0f;
+    unk10[0] = 0.0f;
+    unk10[7] = 0.0f;
+    unk10[6] = 0.0f;
+    unk10[5] = 0.0f;
+    unk10[4] = 0.0f;
+    const hkShapeCollection* collection = inner->getShapeCollection();
+    hkAgent1nVisitorInput vin;
+    vin.m_bodyA = &a;
+    vin.m_bodyB = &b;
+    vin.m_input = &c;
+    vin.m_contactMgr = (hkContactMgr*)unk8;
+    vin.m_collection = collection;
+    hkAgent1nMachine_UpdateShapeCollectionFilter(m_list, vin);
+}
+
+// Both forward the list to hkAgent1nMachine (map names hkAgent1nMachine_InvalidateTim / _WarpTime).
+void hkBvTreeStreamAgent::invalidateTim(void* arg) {
+    hkAgent1nMachine_InvalidateTim(m_list, *(hkCollisionInput*)arg);
+}
+
+void hkBvTreeStreamAgent::warpTime(float t0, float t1, void* arg) {
+    hkAgent1nMachine_WarpTime(m_list, t0, t1, *(hkCollisionInput*)arg);
+}
+
+// Statistics collector slots used here (local view, as in hkBvTreeAgent.cpp). HYPOTHESIS: names.
+struct hkStatisticsCollectorIface {
+    virtual void unk08();
+    virtual void addObject(const char* name, int type, const void* object);                      // 0x0C
+    virtual void addArray(const char* name, int type, const void* data, int size, int capacity); // 0x10
+
+    // An array's storage, counted only when the array owns it (the name is computed before the ownership test).
+    template <typename T>
+    void addArray(const char* name, int type, const hkArray<T>& array) {
+        if ((array.m_capacityAndFlags & hkArrayBase::DONT_DEALLOCATE_FLAG) == 0) {
+            addArray(name, type, array.m_data, array.m_size * sizeof(T),
+                     (array.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) * sizeof(T));
+        }
+    }
+};
+
+// The agent, its sector directory (when it owns its storage) and the track's agents.
+void hkBvTreeStreamAgent::calcStatistics(hkStatisticsCollector* collector) const {
+    ((hkStatisticsCollectorIface*)collector)->addObject("BvTreeAgt3", 8, this);
+    ((hkStatisticsCollectorIface*)collector)->addArray("SectorPtrs", 8, m_list.m_sectors);
+    hkAgentMachineUtil::calc1nStatistics(m_list, collector);
+}
+
+// BYTES: instantiate the symmetric wrappers before the MOPP registration, including
+// the deleting destructor for the symmetric stream agent.
+template void hkSymmetricAgent<hkBvTreeStreamAgent>::linearCast(
+    const hkCdBody&, const hkCdBody&, hkLinearCastCollisionInput&, void*, void*);
+template void hkSymmetricAgentLinearCast<hkBvTreeStreamAgent>::getPenetrations(
+    const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
+template void hkSymmetricAgentLinearCast<hkBvTreeStreamAgent>::getClosestPoints(
+    const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
+template void hkSymmetricAgentLinearCast<hkBvTreeStreamAgent>::processCollision(
+    const hkCdBody&, const hkCdBody&, hkProcessCollisionInput&, void*);
+template void hkSymmetricAgentLinearCast<hkBvTreeStreamAgent>::updateShapeCollectionFilter(
+    const hkCdBody&, const hkCdBody&, hkCollisionInput&);
+template <>
+hkSymmetricAgent<hkBvTreeStreamAgent>::~hkSymmetricAgent() {}
 
 // Registers the stream agent for MOPP x convex pairs in both orders (the MOPP agent's queries) and the MOPP agent for
 // MOPP x MOPP pairs.
