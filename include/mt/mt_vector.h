@@ -125,7 +125,12 @@ public:
         return res;
     }
 #else
+#ifdef MT_VEC2F_MUL_BY_VALUE
+    // BYTES: opt-in; gf_light's off-screen edge function copies the vector operand before scaling it.
+    friend Vec2f operator*(Vec2f lhs, const float c)
+#else
     friend Vec2f operator*(const Vec2f& lhs, const float c)
+#endif
 #ifdef MT_VEC2F_MUL_NOINLINE
         __attribute__((never_inline)) // BYTES: the unit owns the weak copy and calls it (Wario bike kinetic transactor).
 #endif

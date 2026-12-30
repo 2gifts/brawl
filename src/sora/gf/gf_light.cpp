@@ -1,5 +1,7 @@
 // BYTES: fn_8002503C copies its vectors with the implicit word-wise assignment (existing mt_vector.h opt-in).
 #define MT_VEC2F_IMPLICIT_ASSIGN
+// BYTES: fn_8002503C passes the scaled vector by value (opt-in mt_vector.h variant).
+#define MT_VEC2F_MUL_BY_VALUE
 #include <types.h>
 #include <math.h>
 #include <cm/cm_subject.h>
@@ -96,10 +98,12 @@ void gfLoupe::setup() {
 
 // HYPOTHESIS: where the line through the segment leaves the screen rectangle (0, 0) - (width, height), measured from
 // the first end point; written to out. A (nearly) vertical line leaves through the middle of the top or bottom edge.
-extern "C" void fn_8002503C(clSegment2D* segment, Vec2f* out, float width, float height) {
+extern "C" void fn_8002503C(const clSegment2D* segment, Vec2f* out, float width, float height) {
     // MATCH-ONLY: the original builds the point in every branch and recomputes the direction after the first write to out.
-    float dx = segment->m_p1Pos.m_x - segment->m_p0Pos.m_x;
-    float dy = segment->m_p1Pos.m_y - segment->m_p0Pos.m_y;
+    const Vec2f& p0 = segment->m_p0Pos;
+    const Vec2f& p1 = segment->m_p1Pos;
+    float dx = p1.m_x - p0.m_x;
+    float dy = p1.m_y - p0.m_y;
     float absDx = __fabs(dx);
     if (absDx < 0.01f) {
         out->m_x = 0.5f * width;
@@ -111,25 +115,26 @@ extern "C" void fn_8002503C(clSegment2D* segment, Vec2f* out, float width, float
         return;
     }
     if (0.0f < dx) {
-        float t = (width - segment->m_p0Pos.m_x) / dx;
-        *out = segment->m_p0Pos + Vec2f(dx, dy) * t;
+        float t = (width - p0.m_x) / dx;
+        *out = p0 + (p1 - p0) * t;
         if (0.0f <= out->m_y && out->m_y < height) {
-            return;
+            goto end;
         }
     } else {
-        float t = -segment->m_p0Pos.m_x / dx;
-        *out = segment->m_p0Pos + Vec2f(dx, dy) * t;
+        float t = -p0.m_x / dx;
+        *out = p0 + (p1 - p0) * t;
         if (0.0f <= out->m_y && out->m_y < height) {
-            return;
+            goto end;
         }
     }
     if (0.0f < dy) {
-        float t = (height - segment->m_p0Pos.m_y) / dy;
-        *out = segment->m_p0Pos + (segment->m_p1Pos - segment->m_p0Pos) * t;
+        float t = (height - p0.m_y) / dy;
+        *out = p0 + (p1 - p0) * t;
     } else {
-        float t = -segment->m_p0Pos.m_y / dy;
-        *out = segment->m_p0Pos + (segment->m_p1Pos - segment->m_p0Pos) * t;
+        float t = -p0.m_y / dy;
+        *out = p0 + (p1 - p0) * t;
     }
+end:;
 }
 
 void gfLoupe::grabLoupeBGColor() {
