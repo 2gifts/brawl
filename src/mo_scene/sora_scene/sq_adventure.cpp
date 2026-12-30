@@ -3100,14 +3100,13 @@ void sqAdventure::setTeamMember(int step) {
                         if ((advData->_607[0] >> 1) & 1) {
                             out = 0x800D;
                         }
-                        u8 chara = out;
                         for (u32 team = 0; team < 10; team++) {
-                            advData->unk48A8[team].reset(chara);
+                            advData->unk48A8[team].reset(out & 0xFF);
                             if (!advData->unk48A8[team].any()) {
                                 advData->unk48F8.reset(team);
                             }
                         }
-                        advData->unk4898.reset(chara);
+                        advData->unk4898.reset(out & 0xFF);
                     }
                 }
             } else if (id == 0x4000) {
@@ -3117,21 +3116,19 @@ void sqAdventure::setTeamMember(int step) {
                 advData->unk48F8.reset();
                 advData->unk4898.reset();
             } else if (id & 0x8000) {
-                u8 chara = id;
                 for (u32 team = 0; team < 10; team++) {
-                    advData->unk48A8[team].reset(chara);
+                    advData->unk48A8[team].reset(id & 0xFF);
                     if (!advData->unk48A8[team].any()) {
                         advData->unk48F8.reset(team);
                     }
                 }
-                advData->unk4898.reset(chara);
+                advData->unk4898.reset(id & 0xFF);
             } else {
-                u8 chara = id;
                 for (int i = 0; i < 10; i++) {
-                    advData->unk48A8[i].reset(chara);
+                    advData->unk48A8[i].reset(id & 0xFF);
                 }
-                advData->unk48A8[(u8)(id >> 8)].set(chara);
-                advData->unk4898.set(chara);
+                advData->unk48A8[(u8)(id >> 8)].set(id & 0xFF);
+                advData->unk4898.set(id & 0xFF);
                 advData->unk48F8.set((u8)(id >> 8));
             }
             index++;
