@@ -1125,7 +1125,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/bte/bta_hh_api.c"),
             Object(Matching, "RVL_SDK/bte/bd.c"),
             Object(Matching, "RVL_SDK/bte/bta_sys_main.c"),
-            Object(NonMatching, "RVL_SDK/bte/hcisu_h2.c"),
+            Object(Matching, "RVL_SDK/bte/hcisu_h2.c"),
             Object(Matching, "RVL_SDK/bte/bte_main.c"),
             Object(Matching, "RVL_SDK/bte/gki_buffer.c"),
             Object(Matching, "RVL_SDK/bte/gki_time.c"),
