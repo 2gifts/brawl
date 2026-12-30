@@ -300,10 +300,10 @@ found:
 
     weight = (u32)(65536.0f * (position - start)) / (end - start);
     leftKey = (KeyPrefix*)(data + index * stride);
-    rightKey = (KeyPrefix*)(data + (index + 1) * stride);
     leftValue = (u8*)(leftKey + 1);
     mode = leftKey->interpolation;
     randomLeft = leftKey->flag != 0;
+    rightKey = (KeyPrefix*)(data + (index + 1) * stride);
     randomRight = rightKey->flag != 0;
     rightValue = (u8*)(rightKey + 1);
     if (!randomLeft && !randomRight) {
