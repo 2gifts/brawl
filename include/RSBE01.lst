@@ -37474,9 +37474,9 @@ CC008000:WGPIPE
 27,1,2C20E8:insertSub__34soArrayList<P15itFigureArchive,64>Fll
 27,1,2C2200:eraseSub__34soArrayList<P15itFigureArchive,64>Fl
 27,1,2C23B4:__ct__38soArrayListUnit<P15itFigureArchive,Sc>Fv
-27,1,2C23D0:__dt__32soArrayFixed<P15itFigureArchive>Fv
+27,1,2C23D0:__dt__27soArray<P15itFigureArchive>Fv
 27,1,2C2410:__dt__39soArrayContractible<P15itFigureArchive>Fv
-27,1,2C2450:__dt__27soArray<P15itFigureArchive>Fv
+27,1,2C2450:__dt__32soArrayFixed<P15itFigureArchive>Fv
 27,1,2C2490:__dt__38soArrayListUnit<P15itFigureArchive,Sc>Fv
 27,1,2C24D0:at__34soArrayList<P15itFigureArchive,64>Fl
 27,1,2C254C:at__34soArrayList<P15itFigureArchive,64>CFl
