@@ -425,19 +425,26 @@ void gfPadSystem::clearPadQueue() {
 
 // TODO: the original also reserves ~0x500 bytes of stack in this function (a run of dead
 // gfPadStatus::init() style stores in the home-menu branch) which is not reproduced yet.
+static inline void clearPad(gfPadStatus* pad) {
+    gfPadError::PadError err = pad->m_error;
+    gfPadType::PadType type = pad->m_controllerType;
+    memset(pad, 0, sizeof(gfPadStatus));
+    pad->m_error = err;
+    pad->m_controllerType = type;
+}
+static inline void clearPads(gfPadStatus* pads) {
+    for (u32 i = 0; i < 8; i++) {
+        clearPad(&pads[i]);
+    }
+}
+
 void gfPadSystem::updateLow() {
     BOOL intr = OSDisableInterrupts();
     gfPadStatus* pads = m_sysPads;
     updateLowGC(pads);
     HomeMenuView* menu = (HomeMenuView*)g_gfHomeMenu;
     if (menu && isHomeMenuActive(menu)) {
-        for (u32 i = 0; i < 8; i++) {
-            gfPadError::PadError err = pads[i].m_error;
-            gfPadType::PadType type = pads[i].m_controllerType;
-            memset(&pads[i], 0, sizeof(gfPadStatus));
-            pads[i].m_error = err;
-            pads[i].m_controllerType = type;
-        }
+        clearPads(pads);
     } else {
         updateLowWii(pads + 4);
     }

@@ -629,9 +629,9 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceA(hkFeaturePointCache& c
     hkVector4 absA;
     hkReal sign = 1.0f;
     *(int*)&sign |= (featureB & 8) << 28;
-    cache.unk10.setMul4(m_radiusB, getVertexSigns(featureB));
     cache.m_featureIndex = featureA;
     cache.m_normalScale = sign;
+    cache.unk10.setMul4(m_radiusB, getVertexSigns(featureB));
     cache.unk0._setTransformedPos(m_aTb, cache.unk10);
     absA.setAbs4(cache.unk0);
     if ((absA.compareLessThan4(m_radiusPlusTolA) & 0xe) == 0xe) {
@@ -646,9 +646,9 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceB(hkFeaturePointCache& c
     hkVector4 absB;
     hkReal sign = 1.0f;
     *(int*)&sign |= (featureB & 8) << 28;
-    cache.unk0.setMul4(m_radiusA, getVertexSigns(featureB));
     cache.m_featureIndex = featureA;
     cache.m_normalScale = sign;
+    cache.unk0.setMul4(m_radiusA, getVertexSigns(featureB));
     cache.unk10._setTransformedInversePos(m_aTb, cache.unk0);
     absB.setAbs4(cache.unk10);
     if ((absB.compareLessThan4(m_radiusPlusTolB) & 0xe) == 0xe) {
@@ -942,7 +942,7 @@ void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold& manifold, 
         }
         hkFeatureContactPoint point = fcp;
         u16 b = fcp.m_featureIdB;
-        b = flip ^ b;
+        b ^= flip;
         point.m_featureIdB = b | (fcp.m_featureIdB & 0xff0f);
         if (hasFeaturePair(manifold, point)) {
             continue;
@@ -969,7 +969,7 @@ void hkBoxBoxCollisionDetection::tryToAddPointFaceB(hkBoxBoxManifold& manifold, 
         }
         hkFeatureContactPoint point = fcp;
         u16 b = fcp.m_featureIdB;
-        b = flip ^ b;
+        b ^= flip;
         point.m_featureIdB = b | (fcp.m_featureIdB & 0xff0f);
         if (hasFeaturePair(manifold, point)) {
             continue;

@@ -717,7 +717,7 @@ static inline bool searchStepFlagEntry(adKeepStepFlag* stepFlag, s32 kind, u32 i
 }
 
 static inline bool getStepFlagValue(adKeepStepFlag* stepFlag, adKeepStepFlagEntry* info) {
-    adKeepStepFlagEntry* entry;
+    adKeepStepFlagEntry* entry = NULL;
     if (searchStepFlagEntry(stepFlag, info->m_kind, info->m_index, entry)) {
         info->m_value = entry->m_value;
         return true;
@@ -2133,7 +2133,8 @@ template void stAdventure2::createGimmickFunc<grAdventurePluralTriggerData, &cre
 #pragma opt_lifetimes off
 void stAdventure2::entryGimmick() {
     getGround(0)->setVisibility(1);
-    getGround(0)->m_isPauseAnim = false;
+    Ground* first = getGround(0);
+    first->m_isPauseAnim = false;
     stDataMultiContainer* gimmickContainer = NULL;
     stDataMultiContainer* triggerContainer = NULL;
     stDataMultiContainer* soundContainer = NULL;
@@ -2236,8 +2237,7 @@ void stAdventure2::entryGimmick() {
         }
     }
 
-    u32 groundNum = getGroundNum();
-    for (u32 i = 0; i != groundNum; i++) {
+    for (u32 i = 0, groundNum = getGroundNum(); i != groundNum; i++) {
         Ground* ground = getGround(i);
         if (ground != NULL) {
             ground->setEnableCollisionStatus(true);
