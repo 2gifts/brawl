@@ -34,24 +34,24 @@ struct hkQuaternion {
     // q0.w * q1.w - q0 . q1. HYPOTHESIS: the exact statement form. The dead w lane of the temporary comes from
     // hkTransformAgent::processCollision; the reference views and the late real-part locals from the weak copy in
     // hkPoweredChainData (exact with the opt-in below).
+    // The real part. HYPOTHESIS: the accessor and its name.
+    hkReal getReal() const { return m_vec.w; }
     void setMul(const hkQuaternion& q0, const hkQuaternion& q1) {
         const hkVector4& rI = q0.m_vec;
         const hkVector4& qI = q1.m_vec;
         hkVector4 vec;
         vec.setCross(rI, qI);
 #ifdef HK_QUATERNION_SETMUL_REAL_REFS
-        // BYTES: opt-in; the weak copy in hkPoweredChainData reads the real parts through references.
-        const hkReal& rR = q0.m_vec.w;
-        const hkReal& qR = q1.m_vec.w;
+        // BYTES: opt-in; the weak copy in hkPoweredChainData, both copies in hkRigidMotionUtil and the one in hkLookAtIkSolver.
+        vec.addMul4(q0.getReal(), qI);
+        vec.addMul4(q1.getReal(), rI);
+        const hkReal w = q0.getReal() * q1.getReal() - rI.dot3Lanes(qI);
 #else
+        // TODO: clean up: the near-misses hkTransformAgent and hkQsTransform still score higher with this form.
         const hkReal rR = q0.m_vec.w;
         const hkReal qR = q1.m_vec.w;
-#endif
-        vec.addMul4(rR, qI);
-        vec.addMul4(qR, rI);
-#ifdef HK_QUATERNION_SETMUL_REAL_REFS
-        const hkReal w = rR * qR - rI.dot3Lanes(qI);
-#else
+        vec.addMul4(q0.getReal(), qI);
+        vec.addMul4(q1.getReal(), rI);
         const hkReal w = rR * qR - rI.dot3(qI);
 #endif
         m_vec = vec;

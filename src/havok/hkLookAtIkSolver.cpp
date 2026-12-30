@@ -2,6 +2,7 @@
 // Functions in address order:
 //   0x8032DA40  1784  hkLookAtIkSolver::solve
 
+#define HK_QUATERNION_SETMUL_REAL_REFS
 #include <havok/hkQsTransform.h>
 #include <havok/hkQuaternion.h>
 #include <havok/hkMath.h>
@@ -21,7 +22,7 @@ struct hkLookAtIkSolver {
 
 // The inlined clamped arc cosine (hkMath::acos is out of line elsewhere).
 static inline hkReal hkLookAtIkSolver_acos(hkReal r) {
-    if ((hkReal)fabs(r) >= 1.0f) {
+    if (hkAbsLane(r) >= 1.0f) {
         hkReal angle = r > 0.0f ? 0.0f : 3.14159265f;
         return angle;
     }

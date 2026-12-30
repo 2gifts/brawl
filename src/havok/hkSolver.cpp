@@ -1883,15 +1883,16 @@ extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, co
     hkVector4 db;
     da.setMul4(impulse, a->unk30);
     db.setMul4(impulse, b->unk30);
-    db.setMul4(db, angular[1]);
     da.setMul4(da, angular[0]);
+    db.setMul4(db, angular[1]);
     a->m_angularVel.x += da.x;
     a->m_angularVel.y += da.y;
     a->m_angularVel.z += da.z;
     b->m_angularVel.x += db.x;
     b->m_angularVel.y += db.y;
     b->m_angularVel.z += db.z;
-    *sum += impulse;
+    hkReal total = *sum;
+    *sum = total + impulse;
 }
 
 

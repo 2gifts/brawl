@@ -84,36 +84,31 @@ static inline void setIdentity6(hkMatrix6& m) {
 }
 
 void hkMatrix6::setInvert(const hkMatrix6& tmpIn) {
-    // TODO: clean up (95.2: register numbering in the loops; the frame is 0x10 bigger). The aligned local only
-    // switches copy propagation off, which keeps the row bases and indices in registers as in the original.
-    int dummy __attribute__((aligned(16))) = 0;
+    // The source is worked on in an aligned copy. HYPOTHESIS: the named reference to the argument.
     hkMatrix6& out = *this;
-    hkMatrix6 in = tmpIn;
-    hkMatrix3* in0 = in.m_m[0];
-    hkMatrix3* in1 = in.m_m[1];
-    hkMatrix3* out0 = out.m_m[0];
-    hkMatrix3* out1 = out.m_m[1];
+    const hkMatrix6& src = tmpIn;
+    hkMatrix6 in __attribute__((aligned(16))) = src;
 
     setIdentity6(out);
 
     for (int row2 = 0; row2 < 2; row2++) {
         for (int row3 = 0; row3 < 3; row3++) {
-            hkReal multiplier = 1.0f / (&cols(in.m_m[row2][row2])[row3].x)[row3];
+            hkReal multiplier = 1.0f / in.m_m[row2][row2].getColumn(row3)(row3);
 
-            cols(in0[row2])[row3].mul4(multiplier);
-            cols(in1[row2])[row3].mul4(multiplier);
-            cols(out0[row2])[row3].mul4(multiplier);
-            cols(out1[row2])[row3].mul4(multiplier);
+            in.m_m[0][row2].getColumn(row3).mul4(multiplier);
+            in.m_m[1][row2].getColumn(row3).mul4(multiplier);
+            out.m_m[0][row2].getColumn(row3).mul4(multiplier);
+            out.m_m[1][row2].getColumn(row3).mul4(multiplier);
 
             for (int col2 = 0; col2 < 2; col2++) {
                 for (int col3 = 0; col3 < 3; col3++) {
                     if (col2 != row2 || col3 != row3) {
-                        hkReal m = -(&cols(in.m_m[row2][col2])[col3].x)[row3];
+                        hkReal m = -in.m_m[row2][col2].getColumn(col3)(row3);
 
-                        addMul4(cols(in0[col2])[col3], m, cols(in0[row2])[row3]);
-                        addMul4(cols(in1[col2])[col3], m, cols(in1[row2])[row3]);
-                        addMul4(cols(out0[col2])[col3], m, cols(out0[row2])[row3]);
-                        addMul4(cols(out1[col2])[col3], m, cols(out1[row2])[row3]);
+                        addMul4(in.m_m[0][col2].getColumn(col3), m, in.m_m[0][row2].getColumn(row3));
+                        addMul4(in.m_m[1][col2].getColumn(col3), m, in.m_m[1][row2].getColumn(row3));
+                        addMul4(out.m_m[0][col2].getColumn(col3), m, out.m_m[0][row2].getColumn(row3));
+                        addMul4(out.m_m[1][col2].getColumn(col3), m, out.m_m[1][row2].getColumn(row3));
                     }
                 }
             }

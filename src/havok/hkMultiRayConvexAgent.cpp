@@ -188,47 +188,40 @@ extern "C" char lbl_8059EF88[3]; // "Et"
 static inline hkProcessCdPoint* getFirstFreePoint(const hkProcessCollisionOutput& output) {
     return output.m_firstFreeContactPoint;
 }
-static inline void tp(hkVector4& o, const hkTransform& t, const hkVector4& v) {
-    const hkRotation& r = t.m_rotation;
-    hkReal vx = v.x; hkReal vy = v.y; hkReal vz = v.z;
-    o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
-    o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
-    o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
-    o.w = 0.0f;
-}
 void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_80486DA0);
+    HK_MONITOR_TIMER_COMMAND_DECL_END(lbl_80486DA0);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
-    const hkMultiRayShape* shape;
-    const hkShape* convex;
-    int numRays;
-    const hkMultiRayShape::Ray* ray;
-    int i;
-    convex = bodyB.m_shape;
-    shape = (const hkMultiRayShape*)bodyA.m_shape;
+    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
+    const hkShape* convex = bodyB.m_shape;
     hkTransform aTb;
-    aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    numRays = shape->m_rays.m_size;
+    const hkTransform& aT = *(const hkTransform*)bodyA.m_motion;
+    const hkTransform& bT = *(const hkTransform*)bodyB.m_motion;
+    aTb.setMulInverseMul(bT, aT);
+    int numRays = shape->m_rays.getSize();
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    ray = shape->m_rays.begin();
-    i = 0;
-    if (numRays > 0) for (; i < numRays; ray++, i++) {
+    const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
+    for (int i = 0; i < numRays; ray++, i++) {
+        // MATCH-ONLY: declared up front in this order (it decides which address the allocator gives up first).
+        hkProcessCdPoint* point;
+        const hkVector4* normal;
+        const hkVector4& from = rayInput.m_from;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        tp(rayInput.m_to, aTb, ray->m_end);
+        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
         hkShapeRayCastOutput rayOutput;
-        if (!convex->castRay(rayInput, rayOutput).m_bool) {
+        if (convex->castRay(rayInput, rayOutput) == false) {
             if (m_contactPointIds[i] != 0xFFFF) {
                 ((hkContactMgr*)unk8)->removeContactPoint(m_contactPointIds[i]);
                 m_contactPointIds[i] = 0xFFFF;
             }
         } else {
-            hkProcessCdPoint* point = getFirstFreePoint(output);
+            point = getFirstFreePoint(output);
+            normal = &rayOutput.m_normal;
             hkVector4 hitPoint;
-            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, rayOutput.m_hitFraction);
+            hitPoint.setInterpolate4(from, rayInput.m_to, rayOutput.m_hitFraction);
             point->m_contact.m_position.setTransformedPos(*(const hkTransform*)bodyB.m_motion, hitPoint);
-            point->m_contact.m_normal.setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, rayOutput.m_normal);
+            point->m_contact.m_normal.setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, *normal);
             hkReal pen = shape->m_rayPenetrationDistance;
             point->m_contact.m_normal.w = pen + (rayOutput.m_hitFraction - 1.0f) * ray->m_start.w;
             if (m_contactPointIds[i] == 0xFFFF) {
@@ -240,7 +233,7 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
             }
         }
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EF88);
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EF88);
 }
 #pragma pop
 

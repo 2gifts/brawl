@@ -989,7 +989,7 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     const hkVector4& refAxisB = baseB.getColumn(m_refAxis);
     const hkVector4& refAxisA = baseA.getColumn(m_refAxis);
     hkReal length = 1.0f / hkVector4_sqrtInverse(lengthSq);
-    double cosHalfAngle;
+    hkReal cosHalfAngle;
     if (length > 1e-16f) {
         cosHalfAngle = 0.5f * length;
         axis.mul4(1.0f / length);
@@ -997,6 +997,7 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
         axis = twistAxisB;
         cosHalfAngle = 0.0f;
     }
+    double cosHalf = cosHalfAngle;
     hkRotation frame;
     frame.m_col0 = axis;
     frame.m_col1.setCrossLegacy(axis, refAxisB);
@@ -1006,7 +1007,7 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
     info.m_computedAngle = angle;
     info.m_constrainedDofW = axis;
-    info.m_tau = hkReal(cosHalfAngle) * (hkReal(cosHalfAngle) * (m_angularLimitsTauFactor * in.unk38));
+    info.m_tau = hkReal(cosHalf) * (hkReal(cosHalf) * (m_angularLimitsTauFactor * in.unk38));
     return 0;
 }
 

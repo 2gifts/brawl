@@ -99,17 +99,6 @@ static inline hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
-// The reciprocal square root with the estimate held in a double.
-static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double estimate = __frsqrte(x);
-    hkReal r = (hkReal)estimate;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
-
 // The vertex of the virtual tesselation furthest along the direction: the angle around the axis is quantized into
 // cells of the first octant (see convertVertexIdsToVertices for the id layout).
 void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
@@ -159,7 +148,7 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     hkReal f2;
     if (dswap) {
         hkReal t = 1.0f - a * a;
-        f1 = 1.0f / hkCylinderShape_sqrtInvD(t);
+        f1 = 1.0f / hkVector4_sqrtInverseEstimate(t);
         f2 = a;
     } else {
         hkReal t = 1.0f - a * a;
@@ -210,7 +199,7 @@ void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkV
         hkReal f2;
         if (swap) {
             hkReal t = 1.0f - a * a;
-            f1 = 1.0f / hkCylinderShape_sqrtInvD(t);
+            f1 = 1.0f / hkVector4_sqrtInverseEstimate(t);
             f2 = a;
         } else {
             hkReal t = 1.0f - a * a;
@@ -364,13 +353,13 @@ void hkCylinderShape::getAabb(const hkTransform& localToWorld, hkReal tolerance,
         hkReal lenSq = axis.lengthSquared3();
         hkReal inv = 0.0f;
         if (lenSq != inv) {
-            inv = hkCylinderShape_sqrtInvD(lenSq);
+            inv = hkVector4_sqrtInverseEstimate(lenSq);
         }
         axis.mul4(inv);
     }
-    axis.x = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.x * axis.x);
-    axis.y = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.y * axis.y);
-    axis.z = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.z * axis.z);
+    axis.x = 1.0f / hkVector4_sqrtInverseEstimate(1.01f - axis.x * axis.x);
+    axis.y = 1.0f / hkVector4_sqrtInverseEstimate(1.01f - axis.y * axis.y);
+    axis.z = 1.0f / hkVector4_sqrtInverseEstimate(1.01f - axis.z * axis.z);
     axis.mul4(m_cylRadius);
     ext.setAll(tolerance + m_radius);
     ext.add4(axis);
@@ -380,8 +369,7 @@ void hkCylinderShape::getAabb(const hkTransform& localToWorld, hkReal tolerance,
     out.m_max.add4(ext);
 }
 
-// TODO: clean up: draft (95.1): mostly floating-point register coloring (the target colors the inner axis f26/f28,
-// axisLength f1, halfChord f4); the rd copy of rayDir and the separate back product are match-only.
+// MATCH-ONLY: the rd copy of rayDir and the separate back product.
 // The cylinder is the inner segment (the axis ends pulled in by the convex radius) grown by the cylinder radius
 // plus the convex radius. A ray starting inside misses; otherwise the infinite cylinder is tested first (a hit
 // between the end planes is a body hit) and the end caps after it.
@@ -402,7 +390,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             hkCapsuleShape::closestPointLineSeg(input.m_from, start, end, closest);
             hkVector4 fromToAxis;
             fromToAxis.setSub4(input.m_from, closest);
-            if (1.0f / hkCylinderShape_sqrtInvD(fromToAxis.lengthSquared3()) < totalRadius) {
+            if (hkVector4_sqrtEstimate(fromToAxis.lengthSquared3()) < totalRadius) {
                 // within the radius: inside unless the start is beyond one of the end planes
                 hkVector4 axis;
                 axis.setSub4(end, start);
@@ -436,42 +424,32 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
         if (!(axisDir.lengthSquared3() > 1.1920929e-07f)) {
             goto rayMissed;
         }
-        hkReal axisLength = 1.0f / hkCylinderShape_sqrtInvD(axisDir.lengthSquared3());
+        hkReal axisLength = hkVector4_sqrtEstimate(axisDir.lengthSquared3());
         axisDir.mul4(1.0f / axisLength);
 
         // back from the closest approach to where the ray enters the infinite cylinder
-        hkReal along = rayDir.dot3(axisDir);
         hkVector4 rd = rayDir;
+        hkReal along = rd.dot3(axisDir);
         hkVector4 perpendicular;
         perpendicular.setAddMul4(rd, axisDir, -along);
-        hkReal halfChord = 1.0f / hkCylinderShape_sqrtInvD(totalRadius * totalRadius - distSquared);
-        hkReal perpLengthInv = 0.0f;
-        hkReal perpLengthSq = perpendicular.lengthSquared3();
-        if (perpLengthSq != 0.0f) {
-            perpLengthInv = hkCylinderShape_sqrtInvD(perpLengthSq);
-        }
+        hkReal halfChord = hkVector4_sqrtEstimate(totalRadius * totalRadius - distSquared);
+        hkReal perpLengthInv = perpendicular.lengthInverse3();
         hkReal back = halfChord * perpLengthInv;
         hkReal t = rayT - back;
         if (t >= results.m_hitFraction) {
             goto rayMissed;
         }
         hkVector4 hit;
-        hit.setInterpolate4(input.m_from, input.m_to, t);
         hkReal startAlong = start.dot3(axisDir);
+        hit.setInterpolate4(input.m_from, input.m_to, t);
         hkReal hitAlong = hit.dot3(axisDir) - startAlong;
         if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
             hkVector4 onAxis;
-            onAxis.setInterpolate4(start, end, hitAlong / axisLength);
+            hkReal u = hitAlong / axisLength;
+            onAxis.setInterpolate4(start, end, u);
             hkVector4 normal;
             normal.setSub4(hit, onAxis);
-            {
-                hkReal lenSq = normal.lengthSquared3();
-                hkReal inv = 0.0f;
-                if (inv != lenSq) {
-                    inv = hkCylinderShape_sqrtInvD(lenSq);
-                }
-                normal.mul4(inv);
-            }
+            normal.normalize3();
             results.m_normal = normal;
             results.m_hitFraction = t;
             results.unk18[results.unk38] = 0xFFFFFFFF;
@@ -495,15 +473,15 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             }
             hkVector4 toCap;
             toCap.setSub4(capCenter, input.m_from);
-            hkReal num = -1.0f * (side * toCap.dot3(axisDir));
-            if (num < 0.0f) {
+            hkReal capT = -1.0f * (side * toCap.dot3(axisDir));
+            if (capT < 0.0f) {
                 goto rayMissed;
             }
             hkReal denom = (-1.0f * side) * rayDir.dot3(axisDir);
-            if (num >= results.m_hitFraction * denom) {
+            if (capT >= denom * results.m_hitFraction) {
                 goto rayMissed;
             }
-            hkReal capT = num / denom;
+            capT /= denom;
             hkVector4 capHit;
             capHit.setInterpolate4(input.m_from, input.m_to, capT);
             hkVector4 onCap;

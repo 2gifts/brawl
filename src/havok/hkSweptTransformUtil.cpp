@@ -128,16 +128,6 @@ static inline void lerp2Transform(const hkSweptTransform& st, hkReal t, hkTransf
     out.m_translation.setSub4(out.m_translation, centerShift);
 }
 
-// same idea as lerp2Transform but pins the rotation to the end of the step
-static inline void calcTransAtT1(const hkSweptTransform& st, hkTransform& out) {
-    const hkQuaternion& q = st.m_rotation1;
-    out.m_rotation.set(q);
-
-    hkVector4 centerShift;
-    centerShift._setRotatedDir(out.m_rotation, st.m_centerOfMassLocal);
-    out.m_translation.setSub4(st.m_centerOfMass1, centerShift);
-}
-
 void hkSweptTransformUtil::lerp2(const hkSweptTransform& st, hkReal t, hkTransform& out) {
     // (t - baseTime) * invDeltaTime; starting from the inverse gives the target's register
     hkReal r = st.m_centerOfMass1.w;

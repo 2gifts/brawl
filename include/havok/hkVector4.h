@@ -35,6 +35,24 @@ static inline hkReal hkVector4_sqrtInverse(hkReal x) {
 #endif
 }
 
+// The same reciprocal square root with the estimate kept in a double local before it is rounded: the form inlined by
+// hkVector4::lengthInverse3 and hkSweptTransformUtil::_stepMotionState. HYPOTHESIS: a second helper; the name is ours.
+static inline hkReal hkVector4_sqrtInverseEstimate(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
+// The square root by that estimate. MATCH-ONLY / HYPOTHESIS: a helper of its own (the name is ours); its inlined return value
+// sets the registers in hkCapsuleShape::castRay and hkCylinderShape::castRay.
+static inline hkReal hkVector4_sqrtEstimate(hkReal x) {
+    return 1.0f / hkVector4_sqrtInverseEstimate(x);
+}
+
 // 16-byte aligned 4-float vector (x, y, z, w). Layout from the hk*Class reflection units.
 // Member names are the usual Havok names for x/y/z/w (HYPOTHESIS: the original names are not in the image).
 // MATCH-ONLY: taking the lane through an inline gives the registers of the weak setAbs4 copy.
@@ -297,7 +315,7 @@ struct hkVector4 {
         return mask;
     }
     hkSimdReal lengthSquared3() const { return x * x + y * y + z * z; }
-    hkSimdReal lengthSquared4() const { return dot3(*this) + w * w; }
+    hkSimdReal lengthSquared4() const { return x * x + y * y + z * z + w * w; }
     // 1 / (approximate reciprocal square root): the out-of-line copy in hkSimpleContactConstraintInfo.o.
     hkSimdReal length3() const { return 1.0f / hkVector4_sqrtInverse(lengthSquared3()); }
     // 1 / length3 by the estimate and one Newton step, 0 for a zero vector. BYTES: the estimate stays a double local
@@ -305,13 +323,7 @@ struct hkVector4 {
     hkReal lengthInverse3() const {
         hkReal lenSq = lengthSquared3();
         if (lenSq) {
-            if (lenSq <= 0.0f) {
-                u32 bits = 0x7f800000;
-                return *(hkReal*)&bits;
-            }
-            double estimate = __frsqrte(lenSq);
-            hkReal r = (hkReal)estimate;
-            return (0.5f * r) * -(r * (lenSq * r) - 3.0f);
+            return hkVector4_sqrtInverseEstimate(lenSq);
         }
         return 0.0f;
     }

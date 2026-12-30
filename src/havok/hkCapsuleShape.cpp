@@ -152,21 +152,10 @@ static hkStaticTypeInfo hkCapsuleShapeTypeInfo("hkCapsuleShape", hkCapsuleShape:
 // BYTES: the ray code is compiled with fused multiply-add contraction (as the rest of the unit after it).
 #pragma fp_contract on
 
-// The reciprocal square root with the estimate held in a double.
-static inline hkReal hkCapsuleShape_sqrtInv(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double estimate = __frsqrte(x);
-    hkReal r = (hkReal)estimate;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
-
 // A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
 // axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
-// TODO: clean up: draft (91.9); the rayPoint/axisPoint-first declaration order and the dead rd copy of rayDir
-// only reproduce the target stack layout.
+// BYTES: the axis start is measured before the hit point is built, and the rayPoint/axisPoint-first declarations and
+// the rd copy of rayDir give the stack layout.
 // The two segment endpoints as an array (0 = vertexA, 1 = vertexB).
 static inline const hkVector4& getVertex(const hkCapsuleShape* shape, int i) {
     return (&shape->m_vertexA)[i];
@@ -179,7 +168,7 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         closestPointLineSeg(input.m_from, getVertex(this, 0), getVertex(this, 1), closest);
         hkVector4 fromToAxis;
         fromToAxis.setSub4(input.m_from, closest);
-        if (1.0f / hkCapsuleShape_sqrtInv(fromToAxis.lengthSquared3()) < m_radius) {
+        if (hkVector4_sqrtEstimate(fromToAxis.lengthSquared3()) < m_radius) {
             goto rayMissed;
         }
     }
@@ -202,7 +191,7 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         hkVector4 axisDir = axis;
         hkReal axisLength;
         if (axisDir.lengthSquared3() > 1.1920929e-07f) {
-            axisLength = 1.0f / hkCapsuleShape_sqrtInv(axisDir.lengthSquared3());
+            axisLength = hkVector4_sqrtEstimate(axisDir.lengthSquared3());
             axisDir.mul4(1.0f / axisLength);
         } else {
             axisDir.setZero4();
@@ -210,16 +199,12 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
 
         // back from the closest approach to where the ray enters the cylinder
-        hkReal along = rayDir.dot3(axisDir);
         hkVector4 rd = rayDir;
+        hkReal along = rd.dot3(axisDir);
         hkVector4 perpendicular;
         perpendicular.setAddMul4(rd, axisDir, -along);
-        hkReal halfChord = 1.0f / hkCapsuleShape_sqrtInv(m_radius * m_radius - distSquared);
-        hkReal perpLengthInv = 0.0f;
-        hkReal perpLengthSq = perpendicular.lengthSquared3();
-        if (perpLengthSq != perpLengthInv) {
-            perpLengthInv = hkCapsuleShape_sqrtInv(perpLengthSq);
-        }
+        hkReal halfChord = hkVector4_sqrtEstimate(m_radius * m_radius - distSquared);
+        hkReal perpLengthInv = perpendicular.lengthInverse3();
         hkReal back = halfChord * perpLengthInv;
         hkReal t = rayT - back;
         if (t >= results.m_hitFraction) {
@@ -227,22 +212,16 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
 
         hkVector4 hit;
-        hit.setInterpolate4(input.m_from, input.m_to, t);
         hkReal axisStart = getVertex(this, 0).dot3(axisDir);
+        hit.setInterpolate4(input.m_from, input.m_to, t);
         hkReal hitAlong = hit.dot3(axisDir) - axisStart;
         if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
             hkVector4 onAxis;
-            onAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), hitAlong / axisLength);
+            hkReal u = hitAlong / axisLength;
+            onAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), u);
             hkVector4 normal;
             normal.setSub4(hit, onAxis);
-            {
-                hkReal lenSq = normal.lengthSquared3();
-                hkReal inv = 0.0f;
-                if (lenSq != inv) {
-                    inv = hkVector4_sqrtInverse(lenSq);
-                }
-                normal.mul4(inv);
-            }
+            normal.normalize3();
             results.m_normal = normal;
             results.m_hitFraction = t;
             results.unk14 = HIT_BODY;
@@ -254,10 +233,11 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         {
             hkReal fromAlong = input.m_from.dot3(axisDir) - axisStart;
             hkVector4 fromOnAxis;
-            fromOnAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), fromAlong / axisLength);
+            hkReal u = fromAlong / axisLength;
+            fromOnAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), u);
             hkVector4 fromToAxis;
             fromToAxis.setSub4(input.m_from, fromOnAxis);
-            if (1.0f / hkCapsuleShape_sqrtInv(fromToAxis.lengthSquared3()) > m_radius && t < 0.0f) {
+            if (hkVector4_sqrtEstimate(fromToAxis.lengthSquared3()) > m_radius && t < 0.0f) {
                 goto rayMissed;
             }
         }

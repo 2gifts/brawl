@@ -2,6 +2,8 @@
 // shrink and edit a simple contact constraint atom (the contact points and their properties live in the atom).
 
 
+// Opt-in: getContactPointProperties keeps the byte size of the points in a local.
+#define HK_CONTACT_PROPERTIES_SIZE_LOCAL
 #include <types.h>
 #include <havok/hkString.h>
 #include <havok/hkThreadMemory.h>
@@ -69,9 +71,13 @@ hkSimpleContactConstraintAtom* hkSimpleContactConstraintAtomUtil::expandOne(hkSi
 }
 
 // Removes the point at index, moving the later points and properties down one place.
+// MATCH-ONLY: without propagation the counts and the byte size stay in their locals (register order).
+#pragma push
+#pragma opt_propagation off
 void hkSimpleContactConstraintAtomUtil::removeAtAndCopy(hkSimpleContactConstraintAtom* atom, int index) {
-    // TODO: clean up (94.9: the target keeps the point pointer in r5 and the properties pointer in r6).
-    atom->m_numContactPoints--;
+    int numContactPoints = atom->m_numContactPoints;
+    numContactPoints--;
+    atom->m_numContactPoints = numContactPoints;
     hkContactPoint* points = atom->getContactPoints() + index;
     hkContactPointProperties* properties = atom->getContactPointProperties() + index;
     for (int i = index; i < atom->m_numContactPoints; i++) {
@@ -81,6 +87,7 @@ void hkSimpleContactConstraintAtomUtil::removeAtAndCopy(hkSimpleContactConstrain
         properties++;
     }
 }
+#pragma pop
 
 // Replaces the atom by one with half the room once fewer than half of its points (plus numFreeElemsLeft) are used.
 hkSimpleContactConstraintAtom* hkSimpleContactConstraintAtomUtil::optimizeCapacity(hkSimpleContactConstraintAtom* atom,
