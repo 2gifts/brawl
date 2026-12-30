@@ -49,12 +49,6 @@ void grPiratesAground::update(float deltaFrame) {
     }
 }
 
-// The joint's node index as a value: an inline getter call is evaluated before the virtual getNodeIndex on the other side of
-// the comparison, which is the load order of the original.
-static inline u16 piratesJointNodeIndex(const grCollisionJoint* joint) {
-    return joint->m_nodeIndex;
-}
-
 // Finds the three collision joints of the reef the first time they exist (the shadow, the reef and the moving reef); after
 // that the joints of the reef only count while the ship has run aground.
 void grPiratesAground::updateJoint(float deltaFrame) {

@@ -1,4 +1,5 @@
 #define GR_COLL_PSMINMAX_IN_PLACE // The box of an empty collision is built with the in-place selects.
+#include <new>
 #include <types.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_task_scheduler.h>
@@ -33,10 +34,8 @@ struct grCollLineDataRaw {
     u16 m_unkE; // becomes the halfword at +0x10 (the flag bits and the material)
 };
 
-// Unnamed helpers of grCollisionJoint and grCollStatus that this unit calls (owned by their units).
+// Helpers owned by other units.
 extern "C" {
-void fn_80112EBC(grCollisionJoint* joint, grCollision* collision, grCollData::JointData* jointData); // grCollisionJoint::grCollisionJoint
-void clearVLink__16grCollisionJointFv(grCollisionJoint* joint); // grCollisionJoint::clearVLink
 void fn_801361F0(grCollStatus* status, grCollision* collision); // HYPOTHESIS: the status lets go of a collision that is being disabled
 // nw4r::ut::detail::LinkListImpl::Erase(LinkListNode*) (private in the header)
 void* Erase__Q44nw4r2ut6detail12LinkListImplFPQ34nw4r2ut12LinkListNode(void*, void*);
@@ -59,9 +58,8 @@ grCollisionJoint* grCollision::createJoint(u16 count, grCollData::JointData* joi
     grCollisionJoint* joints = (grCollisionJoint*)gfHeapManager::alloc(Heaps::StageInstance, count * sizeof(grCollisionJoint));
     grCollisionJoint* joint = joints;
     for (u32 i = 0; i < count; i++) {
-        if (joint != NULL) {
-            fn_80112EBC(joint, this, jointDatas);
-        }
+        // BYTES: MWCC already checks the placement address before calling the constructor.
+        new (joint) grCollisionJoint(this, jointDatas);
         joint++;
         jointDatas++;
     }
@@ -252,7 +250,7 @@ void grCollision::update() {
             if (joint->m_0x54_6) {
                 joint->updatePos(firstUpdate);
                 if (joint->m_0x55_6) {
-                    clearVLink__16grCollisionJointFv(joint);
+                    joint->clearVLink();
                 }
                 activeCount++;
                 if (first) {

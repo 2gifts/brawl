@@ -816,8 +816,9 @@ public:
             return &g_nullObserverList;
 #ifdef SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY
         // BYTES: soModelModuleImpl::constructInstance reads both IDs before it asks for the event system.
+        s16 mId;
         const s16 unitId = m_unitID;
-        const s16 mId = m_manageID;
+        mId = m_manageID;
         if (soEventSystem::getInstance()->getManager(mId)->getObserverCapacity(unitId) == 0) {
 #else
         if (soEventSystem::getInstance()->

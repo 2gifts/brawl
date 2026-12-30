@@ -211,8 +211,6 @@ extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
 
 // Picks the player that has the turn in the Home-Run Contest (m_turn indexes the players that take part, in select order)
 // and gives that player's melee slot the stock (-1); the other fighters are copied as they are.
-// TODO(match): 99.24%; the original keeps the loop counter in r28 and `self` in r27 (ours are swapped). About 160
-// declaration orders of the locals were tried.
 // BYTES: the copy walks the select data and the melee data as byte arrays (a typed gmPlayerInitData walk compiles to a
 // pointer increment instead of the fixed offsets of the original).
 extern "C" void fn_1_34FA0(sqHomerun* self) {
@@ -223,10 +221,11 @@ extern "C" void fn_1_34FA0(sqHomerun* self) {
     int chosen;
     int i;
     int order[4];
-    int* out = order;
+    int count = 0;
     for (int i = 0; i < 4; i++) {
         if (reinterpret_cast<gmSelCharData*>(src)->m_playersInitData[i].m_state != 3) {
-            *out++ = i;
+            order[count] = i;
+            count++;
         }
     }
     chosen = order[self->m_turn];

@@ -404,6 +404,7 @@ static inline void printPageNames(muProcDiagram* proc) {
     }
 }
 
+static inline u8 getPageFrame(muProcDiagram::Page page) { return muProcDiagram::sPageFrame[page]; }
 void muProcDiagram::init(nw4r::g3d::ScnGroup* group, int from) {
     m_unk66C_0 = 0;
     m_group = group;
@@ -585,6 +586,13 @@ void muProcDiagramPageBase::main() { }
 
 const u8 muProcDiagram::sPadTypeFrame[4] = { 0, 2, 3, 1 };
 
+void muProcDiagram::exit() {
+    m_msg->detachMuObject(m_objs[Obj_Bar]);
+    delete m_msg;
+    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objs[Obj_Panel]->m_sceneModel));
+    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Bar]));
+}
+
 void muProcDiagram::setPanelState(int state) {
     if (state == m_panelState) {
         return;
@@ -725,7 +733,7 @@ void muProcDiagram::movePageMain() {
             g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
             m_page++;
             setHelpState(Help_TurnNext);
-            m_objs[Obj_Panel]->setFrameTex(sPageFrame[m_page]);
+            m_objs[Obj_Panel]->setFrameTex(getPageFrame(static_cast<muProcDiagram::Page>(m_page)));
             m_objs[Obj_Panel]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
             printPageNames(this);
             m_pages[oldPage]->post(1);
@@ -736,7 +744,7 @@ void muProcDiagram::movePageMain() {
             g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
             m_page--;
             setHelpState(Help_TurnPrev);
-            m_objs[Obj_Panel]->setFrameTex(sPageFrame[m_page]);
+            m_objs[Obj_Panel]->setFrameTex(getPageFrame(static_cast<muProcDiagram::Page>(m_page)));
             m_objs[Obj_Panel]->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
             printPageNames(this);
             m_pages[oldPage]->post(2);
@@ -744,6 +752,11 @@ void muProcDiagram::movePageMain() {
         }
     }
 }
+
+// BYTES: a separate table of the four page titles precedes the title and name pairs.
+#pragma force_active on
+extern const u32 sPageTitles[] = { 0x52, 0x53, 0x54, 0x55 };
+#pragma force_active reset
 
 const muProcDiagram::PageMsg muProcDiagram::sPageMsg[Page_Num] = {
     { 0x52, 0x56 },
@@ -754,11 +767,9 @@ const muProcDiagram::PageMsg muProcDiagram::sPageMsg[Page_Num] = {
 
 void muProcDiagramPageBase::post(int side) { }
 
-void muProcDiagram::exit() {
-    m_msg->detachMuObject(m_objs[Obj_Bar]);
-    delete m_msg;
-    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objs[Obj_Panel]->m_sceneModel));
-    m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Bar]));
-}
-
 void muProcDiagram::playSE_CursorMove() { }
+
+// BYTES: the last read-only word is retained without a reference.
+#pragma force_active on
+extern const u32 lbl_2_rodata_E40 = 3;
+#pragma force_active reset

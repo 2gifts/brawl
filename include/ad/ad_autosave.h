@@ -18,8 +18,11 @@ class adAutoSave : public gfTask {
             gfSysRecorder2* unk4C;
         };
     };
+    static adAutoSave* s_instance;
+    static char s_taskName[];
+
 public:
-    adAutoSave() : gfTask("advAutoSave", Category_None, 0xE, 6, true) {}
+    adAutoSave() : gfTask(s_taskName, Category_None, 0xE, 6, true) {}
     virtual void processDefault();
     virtual void init();
     virtual ~adAutoSave();

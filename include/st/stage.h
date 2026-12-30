@@ -470,7 +470,7 @@ public:
 #endif
     virtual void notifyEventInfoGo();                              // TODO
 #ifdef MATCHING
-    virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32);
+    virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32) const;
 #else
     virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32, int enemyCreateId = -1, int enemyMessageKind = -1);
 #endif

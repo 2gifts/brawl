@@ -2,103 +2,6 @@
 #include <st/stage.h>
 #include <types.h>
 
-// HYPOTHESIS: stShadow::removeGroundInfo (unnamed in st_shadow.cpp).
-extern "C" void fn_27_228FD8(stShadow* shadow, Ground* ground);
-
-Ground::~Ground() {
-    unloadData();
-}
-
-void Ground::setupMelee() {
-    m_isUseMdlNameForStartAnim = false;
-    m_isSetup = true;
-}
-
-void Ground::setMotionFrame(float frame, u32 animIndex) {
-    gfModelAnimation* anim = m_modelAnims[animIndex];
-    if (anim) {
-        anim->setFrame(frame);
-    }
-}
-
-float Ground::getMotionFrame(u32 animIndex) {
-    gfModelAnimation* anim = m_modelAnims[animIndex];
-    if (anim == NULL) {
-        return 0.0f;
-    } else {
-        return anim->getFrame();
-    }
-}
-
-void Ground::setMotionLoop(bool shouldLoop, u32 animIndex) {
-    gfModelAnimation* anim = m_modelAnims[animIndex];
-    if (anim) {
-        anim->setLoop(shouldLoop);
-    }
-}
-
-void Ground::invalidatedByCameraClipping() { }
-
-void Ground::update(float deltaFrame) { }
-
-void Ground::processGameProc() { }
-
-void Ground::receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) { }
-
-void Ground::receiveCollMsg_Heading(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) { }
-
-void Ground::receiveCollMsg_Wall(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) { }
-
-void Ground::receiveCollMsg_Attack(grCollStatus* collStatus, grCollisionJoint* collisionJoint) { }
-
-void Ground::renderDebug() { }
-
-bool Ground::setNode() {
-    return false;
-}
-
-void Ground::setEnableCollisionStatus(bool enableColl) {
-    m_isEnableCollisionStatus = enableColl;
-    grCollision* collision = m_collision;
-    if (collision) {
-        if (m_isEnableCollisionStatus && m_isEnableCollisionStatusByClipping) {
-            collision->setJointStatus(true, this);
-        } else {
-            collision->setJointStatus(false, this);
-        }
-    }
-}
-
-void Ground::setEnableCollisionStatusByClipping(bool enableColl) {
-    m_isEnableCollisionStatusByClipping = enableColl;
-    grCollision* collision = m_collision;
-    if (collision) {
-        if (m_isEnableCollisionStatusByClipping && m_isEnableCollisionStatus) {
-            collision->setJointStatus(true, this);
-        } else {
-            collision->setJointStatus(false, this);
-        }
-    }
-}
-
-void Ground::preExit() {
-    fn_27_228FD8(g_Stage->m_shadow, this);
-}
-
-void Ground::setDontMoveGround() {
-    if (m_resFile.HasResAnmChr() != true) {
-        m_isUpdateG3dCalcWorld = false;
-    }
-}
-
-void Ground::setTransparencyFlag(char flag) { }
-
-void Ground::setMotionRatio(float ratio) {
-    m_motionRatio = ratio;
-}
-
-// The remaining functions of the unit, written against the shadow header's layout.
-
 #include <ec/ec_mgr.h>
 #include <gf/gf_heap_manager.h>
 #include <gm/gm_global.h>
@@ -107,6 +10,9 @@ void Ground::setMotionRatio(float ratio) {
 #include <nw4r/g3d/g3d_resmdl.h>
 #include <mu/mu_mat_color.h>
 #include <nw4r/g3d/g3d_resnode.h>
+
+// HYPOTHESIS: stShadow::removeGroundInfo (unnamed in st_shadow.cpp).
+extern "C" void fn_27_228FD8(stShadow* shadow, Ground* ground);
 
 // HYPOTHESIS: MSL's std::type_info (no <typeinfo> in this tree); typeid() needs it, == compares the names with strcmp.
 namespace std {
@@ -127,6 +33,9 @@ extern "C" int strncmp(const char*, const char*, size_t);
 extern "C" grCollisionJoint* fn_80110C78(grCollision* collision, Ground* ground, u32 mdlIndex, u32 nodeIndex);
 // HYPOTHESIS: stShadow::addGroundInfo (unnamed in st_shadow.cpp), the counterpart of fn_27_228FD8.
 extern "C" void fn_27_228C74(stShadow* shadow, Ground* ground);
+
+stGameFrame g_stGameFrame = { 1.0f };
+bool g_stIsJustGameFrame = true;
 
 Ground::Ground(const char* taskName) : gfTask(taskName, Category_Ground, 3, 2, true),
     m_resFile(),
@@ -161,6 +70,10 @@ Ground::Ground(const char* taskName) : gfTask(taskName, Category_Ground, 3, 2, t
         m_scnObjOptions[i] = 1;
     }
     m_scnObjOptions[8] = 0;
+}
+
+Ground::~Ground() {
+    unloadData();
 }
 
 static inline bool bindResFile(nw4r::g3d::ResFile& mdlFile, nw4r::g3d::ResFile& texFile, Ground* ground) {
@@ -253,9 +166,14 @@ void Ground::loadGroundData(nw4r::g3d::ResFile resFile, u32 flags, gfSceneRoot::
     }
 }
 
+// MATCH-ONLY (stripped by the linker): the original pools ".brres" before the model name prefixes.
+const char* groundResFileExtension() {
+    return ".brres";
+}
+
 // Adds a scene model to the layer, or when none is given, to the layer its model name prefix selects.
 void Ground::addSceneRoot(nw4r::g3d::ScnMdl* scnMdl, int lt) {
-    nw4r::g3d::ResMdlData* mdl = scnMdl->m_resMdl.ptr();
+    nw4r::g3d::ResMdlData* mdl = scnMdl->GetResMdl().ptr();
     if (mdl == NULL) {
         return;
     }
@@ -335,6 +253,11 @@ void Ground::unloadData() {
     }
 }
 
+void Ground::setupMelee() {
+    m_isUseMdlNameForStartAnim = false;
+    m_isSetup = true;
+}
+
 void Ground::processAnim() {
     if (m_resFile.ptr() == NULL) {
         return;
@@ -357,6 +280,79 @@ void Ground::processAnim() {
     }
     updateG3dProcCalcWorld();
     m_hasUpdatedG3dCalcWorld = false;
+}
+
+void Ground::setMotionFrame(float frame, u32 animIndex) {
+    gfModelAnimation* anim = m_modelAnims[animIndex];
+    if (anim) {
+        anim->setFrame(frame);
+    }
+}
+
+float Ground::getMotionFrame(u32 animIndex) {
+    gfModelAnimation* anim = m_modelAnims[animIndex];
+    if (anim == NULL) {
+        return 0.0f;
+    } else {
+        return anim->getFrame();
+    }
+}
+
+void Ground::setMotionLoop(bool shouldLoop, u32 animIndex) {
+    gfModelAnimation* anim = m_modelAnims[animIndex];
+    if (anim) {
+        anim->setLoop(shouldLoop);
+    }
+}
+
+extern "C" nw4r::g3d::ResMatChan GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(nw4r::g3d::ScnMdl::CopiedMatAccess* access, bool sync);
+
+void Ground::setMatAlphaMul(u32 mul, u32 sceneModelIndex) {
+    nw4r::g3d::ResMdl resMdl;
+    GXColor color;
+    nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[sceneModelIndex];
+    if (scnMdl != NULL) {
+        u32 i = 0;
+        resMdl = scnMdl->m_resMdl;
+        u32 numMats = resMdl.GetResMatNumEntries();
+        for (; i != numMats; i++) {
+            nw4r::g3d::ResMatChan resMatChan;
+            if (typeid(nw4r::g3d::ScnMdl*) == typeid(nw4r::g3d::ScnMdlSimple*)) {
+                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, i);
+                resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, true);
+            } else {
+                nw4r::g3d::ResMat resMat = resMdl.GetResMat(i);
+                *reinterpret_cast<char**>(&resMatChan) = reinterpret_cast<char*>(resMat.ptr()) + 0x3ec;
+            }
+            resMatChan.GXGetChanMatColor(GX_ALPHA0, &color);
+            color.a = (float)color.a * (float)mul / 255.0f;
+            resMatChan.GXSetChanMatColor(GX_ALPHA0, color);
+        }
+    }
+}
+
+void Ground::setMatAlpha(u32 alpha, u32 sceneModelIndex) {
+    nw4r::g3d::ResMdl resMdl;
+    GXColor color = {0, 0, 0, 0};
+    color.a = alpha;
+    nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[sceneModelIndex];
+    if (scnMdl != NULL) {
+        u32 i = 0;
+        resMdl = scnMdl->m_resMdl;
+        u32 numMats = resMdl.GetResMatNumEntries();
+        for (; i != numMats; i++) {
+            nw4r::g3d::ResMatChan resMatChan;
+            if (typeid(nw4r::g3d::ScnMdl*) == typeid(nw4r::g3d::ScnMdlSimple*)) {
+                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, i);
+                resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, true);
+            } else {
+                nw4r::g3d::ResMat resMat = resMdl.GetResMat(i);
+                // HYPOTHESIS: the material's channel block sits 0x3EC bytes in (ResMat::GetResMatChan).
+                *reinterpret_cast<char**>(&resMatChan) = reinterpret_cast<char*>(resMat.ptr()) + 0x3ec;
+            }
+            resMatChan.GXSetChanMatColor(GX_ALPHA0, color);
+        }
+    }
 }
 
 void Ground::updateG3dProcCalcWorld() {
@@ -396,6 +392,10 @@ void Ground::processUpdate() {
         invalidatedByCameraClipping();
     }
 }
+
+void Ground::invalidatedByCameraClipping() { }
+
+void Ground::update(float deltaFrame) { }
 
 // HYPOTHESIS: names; the two halves of setVisibility, inline (the model keeps the register of an inlined parameter).
 static inline void restoreScnObjOptions(nw4r::g3d::ScnMdl* scnMdl, const u32* options) {
@@ -499,6 +499,8 @@ bool Ground::searchNode(const char* mdlName, const char* nodeName, int* mdlIndex
     return found;
 }
 
+void Ground::processGameProc() { }
+
 void Ground::receiveCollMsg(int direction, grCollStatus* collStatus, grCollisionJoint* collisionJoint) {
     bool isFirstContact;
     switch (direction) {
@@ -523,6 +525,16 @@ void Ground::receiveCollMsg(int direction, grCollStatus* collStatus, grCollision
             break;
     }
 }
+
+void Ground::receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) { }
+
+void Ground::receiveCollMsg_Heading(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) { }
+
+void Ground::receiveCollMsg_Wall(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) { }
+
+void Ground::receiveCollMsg_Attack(grCollStatus* collStatus, grCollisionJoint* collisionJoint) { }
+
+void Ground::renderDebug() { }
 
 // MATCH-ONLY: lets startup pass the archive pointer straight to loadGroundData without a ResFile temporary on the stack.
 struct GroundLoadShim {
@@ -579,6 +591,10 @@ void Ground::startup(gfArchive* data, u32 flags, gfSceneRoot::LayerType lt) {
     if (m_isSetup == true) {
         setBlendColorDisable();
     }
+}
+
+bool Ground::setNode() {
+    return false;
 }
 
 u32 Ground::getNodeIndex(u32 sceneModelIndex, const char* nodeName) {
@@ -897,6 +913,30 @@ bool Ground::getNodeScale(Vec3f* nodeScale, u32 sceneModelIndex, const char* nod
     return getNodeScale(nodeScale, sceneModelIndex, nodeIndex);
 }
 
+void Ground::setEnableCollisionStatus(bool enableColl) {
+    m_isEnableCollisionStatus = enableColl;
+    grCollision* collision = m_collision;
+    if (collision) {
+        if (m_isEnableCollisionStatus && m_isEnableCollisionStatusByClipping) {
+            collision->setJointStatus(true, this);
+        } else {
+            collision->setJointStatus(false, this);
+        }
+    }
+}
+
+void Ground::setEnableCollisionStatusByClipping(bool enableColl) {
+    m_isEnableCollisionStatusByClipping = enableColl;
+    grCollision* collision = m_collision;
+    if (collision) {
+        if (m_isEnableCollisionStatusByClipping && m_isEnableCollisionStatus) {
+            collision->setJointStatus(true, this);
+        } else {
+            collision->setJointStatus(false, this);
+        }
+    }
+}
+
 // Both setValid variants repeat setEnableCollisionStatus's body with the u32 argument (no bool conversion).
 void Ground::setValid(u32 valid) {
     if (m_isValid != valid) {
@@ -946,6 +986,15 @@ bool Ground::isCollisionStatusOwnerTask(grCollStatus* collStatus, int* categoryM
     return false;
 }
 
+void Ground::preExit() {
+    fn_27_228FD8(g_Stage->m_shadow, this);
+}
+
+void Ground::setDontMoveGround() {
+    if (m_resFile.HasResAnmChr() != true) {
+        m_isUpdateG3dCalcWorld = false;
+    }
+}
 
 // HYPOTHESIS: the material's TEV block (ResTev, byte 0xC is the stage count) and the copied material's gen mode, which the
 // shared g3d headers lack; declared by their symbols. Each wraps one data pointer.
@@ -1045,52 +1094,8 @@ void Ground::renderPre() {
     }
 }
 
-extern "C" nw4r::g3d::ResMatChan GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(nw4r::g3d::ScnMdl::CopiedMatAccess* access, bool sync);
+void Ground::setTransparencyFlag(char flag) { }
 
-void Ground::setMatAlpha(u32 alpha, u32 sceneModelIndex) {
-    nw4r::g3d::ResMdl resMdl;
-    GXColor color = {0, 0, 0, 0};
-    color.a = alpha;
-    nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[sceneModelIndex];
-    if (scnMdl != NULL) {
-        u32 i = 0;
-        resMdl = scnMdl->m_resMdl;
-        u32 numMats = resMdl.GetResMatNumEntries();
-        for (; i != numMats; i++) {
-            nw4r::g3d::ResMatChan resMatChan;
-            if (typeid(nw4r::g3d::ScnMdl*) == typeid(nw4r::g3d::ScnMdlSimple*)) {
-                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, i);
-                resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, true);
-            } else {
-                nw4r::g3d::ResMat resMat = resMdl.GetResMat(i);
-                // HYPOTHESIS: the material's channel block sits 0x3EC bytes in (ResMat::GetResMatChan).
-                *reinterpret_cast<char**>(&resMatChan) = reinterpret_cast<char*>(resMat.ptr()) + 0x3ec;
-            }
-            resMatChan.GXSetChanMatColor(GX_ALPHA0, color);
-        }
-    }
-}
-
-void Ground::setMatAlphaMul(u32 mul, u32 sceneModelIndex) {
-    nw4r::g3d::ResMdl resMdl;
-    GXColor color;
-    nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[sceneModelIndex];
-    if (scnMdl != NULL) {
-        u32 i = 0;
-        resMdl = scnMdl->m_resMdl;
-        u32 numMats = resMdl.GetResMatNumEntries();
-        for (; i != numMats; i++) {
-            nw4r::g3d::ResMatChan resMatChan;
-            if (typeid(nw4r::g3d::ScnMdl*) == typeid(nw4r::g3d::ScnMdlSimple*)) {
-                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, i);
-                resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, true);
-            } else {
-                nw4r::g3d::ResMat resMat = resMdl.GetResMat(i);
-                *reinterpret_cast<char**>(&resMatChan) = reinterpret_cast<char*>(resMat.ptr()) + 0x3ec;
-            }
-            resMatChan.GXGetChanMatColor(GX_ALPHA0, &color);
-            color.a = (float)color.a * (float)mul / 255.0f;
-            resMatChan.GXSetChanMatColor(GX_ALPHA0, color);
-        }
-    }
+void Ground::setMotionRatio(float ratio) {
+    m_motionRatio = ratio;
 }

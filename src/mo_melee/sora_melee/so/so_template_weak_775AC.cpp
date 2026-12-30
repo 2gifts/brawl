@@ -23,6 +23,64 @@
 #include <so/turn/so_turn_module.h>
 #include <types.h>
 
+// BYTES: the adjacent vector units own the accessors and adjustment thunks. Keep their virtual
+// methods external while inlining construction and size in checkEstablishSub.
+template <>
+class soArrayVectorAbstract<soArticle*> : public soArray<soArticle*>, public soArrayVectorCalcInterface {
+    typedef soArticle* T;
+
+public:
+    virtual bool isNull() const;
+    virtual T& at(s32 index);
+    virtual const T& at(s32 index) const;
+    virtual ~soArrayVectorAbstract() { }
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual void unshift(const T& newElement);
+    virtual void push(const T& newElement);
+    virtual void insert(s32 index, const T& newElement);
+    virtual void erase(s32 index);
+    virtual s32 capacity() const = 0;
+
+    virtual void set(s32 start, const T& elm, s32 count);
+    virtual T& atFastAbstractSub(s32 index) const = 0;
+    virtual void substitution(s32 subIndex, s32 targetIndex);
+    virtual T& getArrayValueConst(s32) = 0;
+    virtual s32 getTopIndex() const = 0;
+    virtual s32 getLastIndex() const = 0;
+    virtual void setSize(s32) = 0;
+};
+
+template <>
+class soArrayVector<soArticle*, 24> : public soArrayVectorAbstract<soArticle*> {
+    s32 m_topIndex : sizeof(bit_width<24>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<24>) + 1;
+    s32 m_size : sizeof(bit_width<24>) + 1;
+    u32 m_isFull : 1;
+    soArticle* m_elements[24];
+
+public:
+    virtual s32 capacity() const;
+    soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
+    virtual s32 size() const { return m_size; }
+    virtual ~soArrayVector();
+
+    virtual bool isFull() const;
+    virtual soArticle*& atFastAbstractSub(s32 index) const;
+    virtual soArticle*& getArrayValueConst(s32 index);
+    virtual s32 getTopIndex() const;
+    virtual s32 getLastIndex() const;
+    virtual void setSize(s32 size);
+    virtual void setTopIndex(s32 topIndex);
+    virtual void setLastIndex(s32 lastIndex);
+    virtual void onFull();
+    virtual void offFull();
+};
+
+static_assert(sizeof(soArrayVectorAbstract<soArticle*>) == 0x8, "Article vector base size");
+static_assert(sizeof(soArrayVector<soArticle*, 24>) == 0x6C, "Article vector size");
+
 int soTransitionTerm::checkEstablish(soModuleAccesser* accesserIn, u32* returnWord, void* generalTermCache) {
     soGeneralTermDecideModule* module =
         static_cast<soGeneralTermDecideModule*>(accesserIn->m_enumerationStart->m_generalTermDecideModule);
@@ -39,8 +97,7 @@ int soTransitionTerm::checkEstablish(soModuleAccesser* accesserIn, u32* returnWo
     return 1;
 }
 
-// NEAR: r9/r10 are swapped and the target re-extends the new index; an inlined allocation member of soGeneralTermManager
-// gives the target code, but its name is not in any map.
+// HYPOTHESIS: the names of these inline free-list methods follow their use here.
 inline bool soGeneralTermManager::isValidIndex(s16 index) const {
     return index >= 0 && index < m_numGeneralTerms;
 }
@@ -85,38 +142,67 @@ void soTransitionTerm::addGeneralTerm(soGeneralTerm* termIn) {
     }
 }
 
-// NEAR: only r7/r9 (the current index and the index table) are swapped.
-void soTransitionTerm::clearGeneralTerm() {
-    s16 index = m_generalTermIndex;
+// Returns every entry of the list that starts at head to the free list and leaves head empty.
+static inline void releaseList(s16& head) {
+    s16 index = head;
     if (index < 0) {
         return;
     }
-    bool isValid = false;
-    if (index >= 0 && index < g_soGeneralTermManager.m_numGeneralTerms) {
-        isValid = true;
-    }
-    if (isValid) {
+    if (g_soGeneralTermManager.isValidIndex(index)) {
         while (index >= 0) {
             s16 current = index;
             index = g_soGeneralTermManager.m_indices[current];
-            bool isCurrentValid = false;
-            if (current >= 0 && current < g_soGeneralTermManager.m_numGeneralTerms) {
-                isCurrentValid = true;
-            }
-            if (isCurrentValid) {
-                g_soGeneralTermManager.m_indices[current] = g_soGeneralTermManager.m_freeIndex;
-                g_soGeneralTermManager.m_freeIndex = current;
-            }
+            g_soGeneralTermManager.release(current);
         }
     }
-    m_generalTermIndex = -1;
+    head = -1;
 }
 
-bool soArticle::isConstraint(bool) {
-    return false;
+void soTransitionTerm::clearGeneralTerm() {
+    releaseList(m_generalTermIndex);
 }
 
-soGeneralTermDisideModuleImpl::~soGeneralTermDisideModuleImpl() { }
+soGeneralTerm::soGeneralTerm(const soArrayContractibleTable<const acCmdArgConv>& args) {
+    if (acGetCmdArg(args, 0).getArgType() != 6)
+        return;
+    if (&m_animCmdTable != &args) {
+        m_animCmdTable = args;
+    }
+}
+
+acCmdArg soGeneralTerm::getArg(int index) const {
+    return acCmdArg(&m_animCmdTable.at(index + 1));
+}
+
+soArrayContractibleTable<const acCmdArgConv> soGeneralTerm::getArgList() const {
+    soArrayContractibleTable<const acCmdArgConv> list(m_animCmdTable);
+    acShiftCmdArg(list);
+    return list;
+}
+
+acCmdArgTermData soGeneralTerm::getTermData() const {
+    return acGetCmdArg(m_animCmdTable, 0).getTermData();
+}
+
+acCmdArgTermData acCmdArg::getTermData() const {
+    if (m_isNull == 1)
+        return acCmdArgTermData(-1);
+    return acCmdArgTermData(m_dataPtr->data);
+}
+
+bool soGeneralTermDisideModuleImpl::checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,
+                                                   soGeneralTermCache* cache) {
+    acCmdArgTermData data = term->getTermData();
+    int termId = data.m_word & 0x7FFFFFFF;
+    bool result;
+    if (termId <= 9999)
+        result = soGeneralTermDisideModuleImpl::checkEstablishSub(termId, term, moduleAccesser, returnWord, cache);
+    else
+        result = checkEstablishSub(termId, term, moduleAccesser, returnWord, cache);
+    if (data.m_word & 0x80000000)
+        return !result;
+    return result;
+}
 
 inline float Vec3f::length() {
     float lengthSquared = lengthSq();
@@ -760,44 +846,10 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
     return true;
 }
 
-acCmdArgTermData acCmdArg::getTermData() const {
-    if (m_isNull == 1)
-        return acCmdArgTermData(-1);
-    return acCmdArgTermData(m_dataPtr->data);
+bool soArticle::isConstraint(bool) {
+    return false;
 }
 
-acCmdArg soGeneralTerm::getArg(int index) const {
-    return acCmdArg(&m_animCmdTable.at(index + 1));
-}
+soGeneralTermDisideModuleImpl::~soGeneralTermDisideModuleImpl() { }
 
-soArrayContractibleTable<const acCmdArgConv> soGeneralTerm::getArgList() const {
-    soArrayContractibleTable<const acCmdArgConv> list(m_animCmdTable);
-    acShiftCmdArg(list);
-    return list;
-}
-
-acCmdArgTermData soGeneralTerm::getTermData() const {
-    return acGetCmdArg(m_animCmdTable, 0).getTermData();
-}
-
-soGeneralTerm::soGeneralTerm(const soArrayContractibleTable<const acCmdArgConv>& args) {
-    if (acGetCmdArg(args, 0).getArgType() != 6)
-        return;
-    if (&m_animCmdTable != &args) {
-        m_animCmdTable = args;
-    }
-}
-
-bool soGeneralTermDisideModuleImpl::checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,
-                                                   soGeneralTermCache* cache) {
-    acCmdArgTermData data = term->getTermData();
-    int termId = data.m_word & 0x7FFFFFFF;
-    bool result;
-    if (termId <= 9999)
-        result = soGeneralTermDisideModuleImpl::checkEstablishSub(termId, term, moduleAccesser, returnWord, cache);
-    else
-        result = checkEstablishSub(termId, term, moduleAccesser, returnWord, cache);
-    if (data.m_word & 0x80000000)
-        return !result;
-    return result;
-}
+inline soArrayVector<soArticle*, 24>::~soArrayVector() { }

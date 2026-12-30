@@ -108,7 +108,7 @@ struct stEarthPelletData {
     float unk24;        // 0x24
     Matrix m_mtx;       // 0x28
 
-    stEarthPelletData() : m_mtx(true) { }
+    stEarthPelletData();
 };
 static_assert(sizeof(stEarthPelletData) == 0x58, "Class is wrong size!");
 

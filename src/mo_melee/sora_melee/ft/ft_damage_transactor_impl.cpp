@@ -1,4 +1,5 @@
-#include <ft/ft_damage_transactor_impl.h>
+#define FT_DAMAGE_TRANSACTOR_IMPL_REACTION_OVERRIDES
+#define WN_NULL_DAMAGE_OUT_OF_LINE // use the shared soDamageTransactor methods
 #include <ft/fighter.h>
 #include <ft/ft_audience_manager.h>
 #include <ft/ft_common_data_accesser.h>
@@ -17,6 +18,7 @@
 #include <so/controller/so_controller_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
+#include <ft/ft_damage_transactor_impl.h>
 
 // HYPOTHESIS: map name soDamageValueAccesser::getConstantStatusKind; it stays unnamed in sora_melee.
 extern "C" int fn_27_61334(soModuleAccesser* moduleAccesser, int statusKind);
@@ -68,10 +70,15 @@ bool ftDamageTransactorImpl::isApplyTurnDamage(soModuleAccesser* moduleAccesser)
     return reinterpret_cast<const ftStatusTurnFlagData*>(g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(stageObject->soGetSubKind()), status))->unk27 == 0;
 }
 
+#pragma push
+#pragma opt_propagation off
+// MATCH-ONLY: the index is widened before the call, which keeps the shift unmasked.
 int ftDamageTransactorImpl::getDamageHeight(soModuleAccesser* moduleAccesser, u8 damageIndex) {
+    int index = damageIndex;
     soSet<soCollisionHitData>* hitData = static_cast<soSet<soCollisionHitData>*>(soValueAccesser::getConstantIndefinite(moduleAccesser, 0xA803, 0));
-    return hitData->elements()[damageIndex].m_height & 3;
+    return hitData->elements()[index].m_height & 3;
 }
+#pragma pop
 
 float ftDamageTransactorImpl::getHitStopMul(soModuleAccesser* moduleAccesser) {
     float mul = 1.0f;
@@ -174,6 +181,34 @@ bool ftDamageTransactorImpl::preProcessCheckDamage(soModuleAccesser* moduleAcces
     return false;
 }
 
+// The vtable symbols use the one-argument names. The reaction callbacks also receive the attack data.
+extern "C" float getReactionSub__22ftDamageTransactorImplFP16soModuleAccesser(
+    ftDamageTransactorImpl*, soModuleAccesser* moduleAccesser, const soCollisionAttackData* attackData) {
+    float sub = 0.0f;
+    if (moduleAccesser->getWorkManageModule().isFlag(0x12000012) == true) {
+        u32 attribute = attackData->m_attribute;
+        if (attribute != soCollisionAttackData::Attribute_Sleep && attribute != soCollisionAttackData::Attribute_None2 &&
+            attribute != soCollisionAttackData::Attribute_Bury && attribute != soCollisionAttackData::Attribute_Pitfall) {
+            sub = soValueAccesser::getConstantFloat(moduleAccesser, 0xD9E, 0);
+        }
+    }
+    return sub;
+}
+
+extern "C" float getReactionMul__22ftDamageTransactorImplFP16soModuleAccesser(
+    ftDamageTransactorImpl*, soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData) {
+    return ftUtil::getReactionMul(moduleAccesser, attackData);
+}
+
+extern "C" float getWeightReactionMul__22ftDamageTransactorImplFP16soModuleAccesser(
+    ftDamageTransactorImpl*, soModuleAccesser* moduleAccesser, const soCollisionAttackData* attackData) {
+    float value = ftUtil::getWeightReactionMul(moduleAccesser);
+    if (attackData->m_noTransaction) {
+        value *= (1.0f - 1.2f * (1.0f - value)) / value;
+    }
+    return value;
+}
+
 float ftDamageTransactorImpl::getDamageMul(soModuleAccesser* moduleAccesser) {
     return ftUtil::getDamageMul(moduleAccesser);
 }
@@ -214,68 +249,3 @@ int ftDamageTransactorImpl::checkDownDamage(float reaction, float speed, soModul
 }
 
 ftDamageTransactorImpl g_soDamageModuleNullB;
-
-// TODO: clean up, give variables real names
-namespace jj_1520C0 {
-
-extern "C" const float lbl_27_rodata_1E64[];
-
-class VT {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16();
-    virtual unsigned int s17(unsigned int a);
-};
-
-extern "C" float getReactionSub__22ftDamageTransactorImplFP16soModuleAccesser(void* unused, soModuleAccesser* accesser, char* arg) {
-    float v = lbl_27_rodata_1E64[0];
-    VT* obj = *(VT**)(*(char**)((char*)accesser + 0xd8) + 0x64);
-    unsigned int r = obj->s17(0x12000012U);
-    if (r == 1) {
-        unsigned long op = *(unsigned long*)(arg + 0x30) & 0x1F;
-        if (op != 0x9 && op != 0xA && op != 0xB && op != 0x16) {
-            v = soValueAccesser::getConstantFloat(accesser, 0xd9e, 0);
-        }
-    }
-    return v;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_152174 {
-extern "C" unsigned int getReactionMul__6ftUtilFP16soModuleAccesserP21soCollisionAttackData(unsigned int, unsigned int);
-
-extern "C" unsigned int getReactionMul__22ftDamageTransactorImplFP16soModuleAccesser(unsigned int, unsigned int a, unsigned int b) {
-    return getReactionMul__6ftUtilFP16soModuleAccesserP21soCollisionAttackData(a, b);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_152180 {
-extern "C" float getWeightReactionMul__6ftUtilFP16soModuleAccesser(void*);
-
-extern const float lbl_27_rodata_1E60;
-extern const float lbl_27_rodata_1E7C;
-
-struct State {
-    unsigned char padding[0x38];
-    unsigned int : 26;
-    unsigned int flag : 1;
-    unsigned int : 5;
-};
-
-#pragma fp_contract off
-
-extern "C" float getWeightReactionMul__22ftDamageTransactorImplFP16soModuleAccesser(void*, void* arg, State* state) {
-    float value = getWeightReactionMul__6ftUtilFP16soModuleAccesser(arg);
-    if (state->flag) {
-        value *= (lbl_27_rodata_1E60 -
-                  lbl_27_rodata_1E7C * (lbl_27_rodata_1E60 - value)) / value;
-    }
-    return value;
-}
-}
-

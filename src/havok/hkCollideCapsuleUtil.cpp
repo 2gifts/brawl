@@ -32,6 +32,7 @@
 #include <havok/hkCdPoint.h>
 #include <havok/hkMath.h>
 #include <havok/hkVector4Util.h>
+#include <havok/hkVector4PerpendicularVector.h>
 
 #define HK_REAL_EPSILON 1.192092896e-07f
 
@@ -296,8 +297,12 @@ void hkContactPoint::setDistance(hkReal distance) {
     m_normal.w = distance;
 }
 
-// TODO: clean up: draft (99.88): the perpendicular index i and the dA base swap r4/r6; `dist` is declared early
-// only for its register.
+// The contact normal for axes on top of each other: any vector perpendicular to the first axis.
+static inline void setPerpendicularNormal(const hkVector4& axis, hkContactPoint& cpoint) {
+    hkVector4Util_calculatePerpendicularVector(axis, cpoint.m_normal);
+}
+
+// TODO: clean up: `dist` is declared early only for its register.
 // Closest points of the two capsule axes. Fails (returns 1) when they are farther apart than the radii plus the
 // tolerance. The normal is the difference of the closest points, or for (near) parallel axes the cross product
 // of the axes, or any vector perpendicular to the first axis when the axes overlap.
@@ -333,26 +338,7 @@ hkResult hkCollideCapsuleUtilClostestPointCapsVsCaps(const hkVector4* capsA, hkR
         }
     }
     {
-        hkVector4& normal = cpoint.m_normal;
-        hkReal ax = (hkReal)fabs(dA.x);
-        hkReal ay = (hkReal)fabs(dA.y);
-        hkReal az = (hkReal)fabs(dA.z);
-        int k = 0;
-        int i = 1;
-        int j = 2;
-        if (ay < ax) {
-            ax = ay;
-            i = 0;
-            k = 1;
-        }
-        if (az < ax) {
-            j = k;
-            k = 2;
-        }
-        normal(k) = 0.0f;
-        normal.w = 0.0f;
-        normal(i) = dA(j);
-        normal(j) = -dA(i);
+        setPerpendicularNormal(dA, cpoint);
     }
 normalize:
     {

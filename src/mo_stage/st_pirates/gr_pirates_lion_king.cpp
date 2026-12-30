@@ -3,6 +3,15 @@
 #include <st_pirates/gr_pirates_lion_king.h>
 #include <st_pirates/gr_pirates_util.h>
 
+grPiratesLionKing* grPiratesLionKing::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesLionKing* ground = new (Heaps::StageInstance) grPiratesLionKing(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesLionKing::grPiratesLionKing(const char* taskName) : grPirates(taskName) {
     unk160 = 0;
     unk161 = 0;
@@ -22,15 +31,6 @@ grPiratesLionKing::grPiratesLionKing(const char* taskName) : grPirates(taskName)
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 8;
-}
-
-grPiratesLionKing* grPiratesLionKing::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesLionKing* ground = new (Heaps::StageInstance) grPiratesLionKing(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesLionKing::~grPiratesLionKing() { }
@@ -84,7 +84,6 @@ void grPiratesLionKing::updateJoint(float deltaFrame) {
             break;
         }
     } else {
-        u16 nodeIndex;
         grCollision* collision;
         u32 i;
         u32 jointLen;
@@ -97,12 +96,10 @@ void grPiratesLionKing::updateJoint(float deltaFrame) {
                     break;
                 }
                 if (joint->m_ground == this && joint->_0x4E == 0) {
-                    nodeIndex = joint->m_nodeIndex;
-                    if (nodeIndex == getNodeIndex(0, "B_RED_SHIP")) {
+                    if (piratesJointNodeIndex(joint) == getNodeIndex(0, "B_RED_SHIP")) {
                         unk178 = joint;
                     } else {
-                        nodeIndex = joint->m_nodeIndex;
-                        if (nodeIndex == getNodeIndex(0, "RedRotateN")) {
+                        if (piratesJointNodeIndex(joint) == getNodeIndex(0, "RedRotateN")) {
                             unk17C = joint;
                             joint->m_0x56_7 = true;
                         }

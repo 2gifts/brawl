@@ -94,7 +94,10 @@ void ftStatusUniqProcessRebirth::initStatus(soModuleAccesser* acc) {
             soPostureModule& posture = acc->getPostureModule();
             float z = end.m_z;
             float y = end.m_y + acc->getCameraModule().getSubjectOffsetY(0);
-            Vec3f camera(end.m_x, y, z);
+            Vec3f camera;
+            camera.m_x = end.m_x;
+            camera.m_y = y;
+            camera.m_z = z;
             ftManager* manager = g_ftManager;
             // MATCH-ONLY: the map's Fiffii signature passes the position address in the first trailing int.
             manager->setInterporateTemporaryCamera(entryId, posture.getLr(), 0.094f, (int)&camera, length);

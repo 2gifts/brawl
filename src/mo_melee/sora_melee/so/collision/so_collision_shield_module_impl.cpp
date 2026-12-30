@@ -53,7 +53,7 @@ void soCollisionShieldModuleImpl::activate(float posX, float scale, float lr, in
     m_collisionOccurred = 0;
 }
 
-void soCollisionShieldModuleImpl::activate(float posX, float scale, float lr, u32 taskId) {
+void soCollisionShieldModuleImpl::activate(u32 taskId, float posX, float scale, float lr) {
     m_collision.m_taskId = taskId;
     for (int i = 0; i < (int)getGroupNum(); i++) {
         activate(posX, scale, lr, i);
@@ -89,7 +89,7 @@ void soCollisionShieldModuleImpl::setReflectorData(soCollisionReflectorData* dat
     m_collisionShieldGroupArray->at(collisionShieldGroupIndex).setReflectorData(data);
 }
 
-void soCollisionShieldModuleImpl::update(double posX, double scale, double lr, u32 collisionShieldGroupIndex) {
+void soCollisionShieldModuleImpl::update(float posX, float scale, float lr, u32 collisionShieldGroupIndex) {
     soModelModule& model = m_moduleAccesser->getModelModule();
     soCollisionShieldGroup& group = m_collisionShieldGroupArray->at(collisionShieldGroupIndex);
     if (group.update(&m_collision, m_partArray, &model, posX, scale, lr) == true && _50 == 0) {
@@ -98,7 +98,7 @@ void soCollisionShieldModuleImpl::update(double posX, double scale, double lr, u
     }
 }
 
-void soCollisionShieldModuleImpl::update(double posX, double scale, double lr) {
+void soCollisionShieldModuleImpl::update(float posX, float scale, float lr) {
     int num = getGroupNum();
     for (int i = 0; i < num; i++) {
         update(posX, scale, lr, i);

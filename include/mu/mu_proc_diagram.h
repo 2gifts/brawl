@@ -83,6 +83,103 @@ int muDiagTransformDataValue(char* buf, int* unitMsgId, MuDiagDataKind kind, u32
 
 // A page of the diagrams: the table of one player, the comparison of two, the rankings of three or four. muProcDiagram
 // makes the four pages and runs the one of the number of players chosen.
+class muProcDiagramPageBase;
+
+// The Chronicle diagrams screen of the Vault: a bar at the top names the page shown and its neighbours, the arrows of the
+// bar show the buttons that turn the page, and a panel under it holds the page.
+// HYPOTHESIS: the field roles follow init and proc; the size is not known (nothing carved makes the screen yet).
+class muProcDiagram : public muProcMenu {
+public:
+    enum Page {
+        Page_1p = 0,
+        Page_2p = 1,
+        Page_3p = 2,
+        Page_4p = 3,
+        Page_Num = 4,
+    };
+
+    // HYPOTHESIS: the roles of these objects follow init, setHelpArrowVisible and setPanelState.
+    enum {
+        Obj_Panel = 111,        // its texture shows the page
+        Obj_Bar = 136,          // the page names are written on it; its visibility shows the arrows
+        Obj_Unk137 = 137,
+        Obj_ArrowPrev = 138,    // attached to the node "pos01" of the bar model
+        Obj_ArrowNext = 139,    // attached to the node "pos02"
+        Mdl_Bar = 13,           // the model the arrows are attached to
+    };
+
+    // The message windows of the bar
+    enum {
+        Msg_PrevPage = 0,
+        Msg_Page = 1,
+        Msg_NextPage = 2,
+        Msg_PageWndNum = 3,     // the pages get the windows after these
+    };
+
+    // What the panel does (setPanelState).
+    enum PanelState {
+        Panel_Hidden = 0,
+        Panel_Come = 1,
+        Panel_Shown = 2,
+        Panel_Leave = 3,
+    };
+
+    // What the help bar does (setHelpState).
+    // HYPOTHESIS: the names follow the animations each state starts and the state helpMain moves to after it.
+    enum HelpState {
+        Help_Hidden = 0,
+        Help_Come = 1,
+        Help_Shown = 2,
+        Help_Leave = 3,
+        Help_TurnNext = 4,
+        Help_TurnPrev = 5,
+        Help_Unk6 = 6,
+        Help_Unk7 = 7,
+        Help_Unk8 = 8,
+    };
+
+    u8 m_unk66C_0 : 1;                          // 0x66C cleared by init
+    int m_page;                                 // 0x670 Page
+    int m_panelState;                           // 0x674 PanelState
+    int m_helpState;                            // 0x678 HelpState
+    u32 m_unk67C;                               // 0x67C cleared by init
+    muProcDiagramPageBase* m_pages[Page_Num];   // 0x680
+    MuMsg* m_msg;                               // 0x690
+    void* m_msgData;                            // 0x694
+
+    // The title of each page and the short name the bar shows for it next to the page shown.
+    // HYPOTHESIS: the roles follow init and movePageMain (the title goes to the middle window, the names to the sides).
+    struct PageMsg {
+        u32 m_title;
+        u32 m_name;
+    };
+
+    // HYPOTHESIS: the tables are static members. The functions that read them name each one separately instead of
+    // reaching it from the base of the literals, as for objects with external linkage, and each is placed after the
+    // literals of the first function that reads it.
+    static const u8 sBarMsgBone[Msg_PageWndNum][2];   // the message windows of the bar and the bones they are written on
+    static const u8 sPageFrame[Page_Num];             // the frame of the texture of the panel for each page
+    // The frame of the texture of the page buttons for each pad type.
+    // HYPOTHESIS: the index is gfPadType (the frames show the buttons of that controller).
+    static const u8 sPadTypeFrame[4];
+    // The buttons that turn the page for each pad type: the next page, the previous page.
+    // HYPOTHESIS: the masks are gfPadButtons bits of the shoulder buttons of each controller.
+    static const u32 sPageButtons[4][2];
+    static const PageMsg sPageMsg[Page_Num];
+
+    muProcDiagram(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* msgData);
+    virtual ~muProcDiagram();
+    virtual void init(nw4r::g3d::ScnGroup* group, int from);
+    virtual int proc();
+    virtual void exit();
+    virtual void playSE_CursorMove();
+    void setHelpArrowVisible(bool visible);
+    void setPanelState(int state);
+    void helpMain();
+    void setHelpState(int state);
+    void movePageMain();
+};
+
 // HYPOTHESIS: the roles of the virtual functions follow their names in the map and what muProcDiagram::init does with
 // them (setConf gets the scene group, the message of the screen and the first message window the page may use;
 // getUseNumOfMsgWnd tells how many windows it uses).
@@ -417,98 +514,3 @@ public:
     void makeUseCharRanking(int nameNo);
 };
 static_assert(sizeof(muProcDiagram4p) == 0x6C0, "Class is wrong size!");
-
-// The Chronicle diagrams screen of the Vault: a bar at the top names the page shown and its neighbours, the arrows of the
-// bar show the buttons that turn the page, and a panel under it holds the page.
-// HYPOTHESIS: the field roles follow init and proc; the size is not known (nothing carved makes the screen yet).
-class muProcDiagram : public muProcMenu {
-public:
-    enum Page {
-        Page_1p = 0,
-        Page_2p = 1,
-        Page_3p = 2,
-        Page_4p = 3,
-        Page_Num = 4,
-    };
-
-    // HYPOTHESIS: the roles of these objects follow init, setHelpArrowVisible and setPanelState.
-    enum {
-        Obj_Panel = 111,        // its texture shows the page
-        Obj_Bar = 136,          // the page names are written on it; its visibility shows the arrows
-        Obj_Unk137 = 137,
-        Obj_ArrowPrev = 138,    // attached to the node "pos01" of the bar model
-        Obj_ArrowNext = 139,    // attached to the node "pos02"
-        Mdl_Bar = 13,           // the model the arrows are attached to
-    };
-
-    // The message windows of the bar
-    enum {
-        Msg_PrevPage = 0,
-        Msg_Page = 1,
-        Msg_NextPage = 2,
-        Msg_PageWndNum = 3,     // the pages get the windows after these
-    };
-
-    // What the panel does (setPanelState).
-    enum PanelState {
-        Panel_Hidden = 0,
-        Panel_Come = 1,
-        Panel_Shown = 2,
-        Panel_Leave = 3,
-    };
-
-    // What the help bar does (setHelpState).
-    // HYPOTHESIS: the names follow the animations each state starts and the state helpMain moves to after it.
-    enum HelpState {
-        Help_Hidden = 0,
-        Help_Come = 1,
-        Help_Shown = 2,
-        Help_Leave = 3,
-        Help_TurnNext = 4,
-        Help_TurnPrev = 5,
-        Help_Unk6 = 6,
-        Help_Unk7 = 7,
-        Help_Unk8 = 8,
-    };
-
-    u8 m_unk66C_0 : 1;                          // 0x66C cleared by init
-    int m_page;                                 // 0x670 Page
-    int m_panelState;                           // 0x674 PanelState
-    int m_helpState;                            // 0x678 HelpState
-    u32 m_unk67C;                               // 0x67C cleared by init
-    muProcDiagramPageBase* m_pages[Page_Num];   // 0x680
-    MuMsg* m_msg;                               // 0x690
-    void* m_msgData;                            // 0x694
-
-    // The title of each page and the short name the bar shows for it next to the page shown.
-    // HYPOTHESIS: the roles follow init and movePageMain (the title goes to the middle window, the names to the sides).
-    struct PageMsg {
-        u32 m_title;
-        u32 m_name;
-    };
-
-    // HYPOTHESIS: the tables are static members. The functions that read them name each one separately instead of
-    // reaching it from the base of the literals, as for objects with external linkage, and each is placed after the
-    // literals of the first function that reads it.
-    static const u8 sBarMsgBone[Msg_PageWndNum][2];   // the message windows of the bar and the bones they are written on
-    static const u8 sPageFrame[Page_Num];             // the frame of the texture of the panel for each page
-    // The frame of the texture of the page buttons for each pad type.
-    // HYPOTHESIS: the index is gfPadType (the frames show the buttons of that controller).
-    static const u8 sPadTypeFrame[4];
-    // The buttons that turn the page for each pad type: the next page, the previous page.
-    // HYPOTHESIS: the masks are gfPadButtons bits of the shoulder buttons of each controller.
-    static const u32 sPageButtons[4][2];
-    static const PageMsg sPageMsg[Page_Num];
-
-    muProcDiagram(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* msgData);
-    virtual ~muProcDiagram();
-    virtual void init(nw4r::g3d::ScnGroup* group, int from);
-    virtual int proc();
-    virtual void exit();
-    virtual void playSE_CursorMove();
-    void setHelpArrowVisible(bool visible);
-    void setPanelState(int state);
-    void helpMain();
-    void setHelpState(int state);
-    void movePageMain();
-};

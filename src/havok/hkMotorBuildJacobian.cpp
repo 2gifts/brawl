@@ -5,14 +5,35 @@
 //   0x80295714   116  hk1dLinearVelocityMotorCommitJacobian
 
 #include <havok/hkMotorBuildJacobian.h>
+#include <havok/hkConstraintMotor.h>
 #include <havok/hkConstraintQueryIn.h>
 #include <havok/hk1dConstraintInfo.h>
 #include <havok/hkJacobianBuilder.h>
 #include <havok/hkJacobianRowUtil.h>
 
-// Raw field access: the motor record and the input record are read at fixed byte offsets (the same byte can be a
-// float in one mode and a flag in another).
+// Raw field access, for the input reads the typed members do not reproduce.
 static inline float hkMotorLdF(const u8* base, u32 off) { return *(const float*)(base + off); }
+
+// The three motor types hkCalcMotorData reads (layout of the Havok classes; no header declares them yet).
+struct hkLimitedForceConstraintMotor : hkConstraintMotor {
+    hkReal m_minForce; // 0x0C
+    hkReal m_maxForce; // 0x10
+};
+struct hkPositionConstraintMotor : hkLimitedForceConstraintMotor {
+    hkReal m_tau;                          // 0x14
+    hkReal m_damping;                      // 0x18
+    hkReal m_proportionalRecoveryVelocity; // 0x1C
+    hkReal m_constantRecoveryVelocity;     // 0x20
+};
+struct hkVelocityConstraintMotor : hkLimitedForceConstraintMotor {
+    hkReal m_tau;                                  // 0x14
+    hkReal m_velocityTarget;                       // 0x18
+    hkBool m_useVelocityTargetFromConstraintTargets; // 0x1C
+};
+struct hkSpringDamperConstraintMotor : hkLimitedForceConstraintMotor {
+    hkReal m_springConstant; // 0x14
+    hkReal m_springDamping;  // 0x18
+};
 
 static inline float hkMotorAbs(float v) { return (float)fabs((double)v); }
 
@@ -21,18 +42,17 @@ static inline float hkMotorClamp(float v, float lo, float hi) { return v < lo ? 
 #pragma push
 #pragma scheduling 7400
 void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
-    u8* self = (u8*)this;
     float o0;
     float o3;
     float o2;
     float o1;
     float o5;
     float o4;
-    switch (*(s8*)(self + 0x08)) {
-    case 1: {
+    switch (((const hkConstraintMotor*)this)->m_type) {
+    case hkConstraintMotor::TYPE_POSITION: {
         float g;
         float d;
-        const float* p;
+        const hkConstraintQueryIn* p;
         float in10;
         float t;
         float hi;
@@ -41,12 +61,12 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
         float a;
         float v;
         float c;
-        p = *(const float* const*)(in + 0x04);
-        a = *(const float*)(in + 0x14);
-        v = a * hkMotorLdF(self, 0x1c) * p[3];
-        t = hkMotorLdF(self, 0x20) * p[3];
+        p = ((const hkConstraintMotorInput*)in)->m_stepInfo;
+        a = ((const hkConstraintMotorInput*)in)->m_positionError;
+        v = a * ((const hkPositionConstraintMotor*)this)->m_proportionalRecoveryVelocity * p->m_rhsParam;
+        t = ((const hkPositionConstraintMotor*)this)->m_constantRecoveryVelocity * p->m_rhsParam;
         d = a - v;
-        in10 = hkMotorLdF(in, 0x10);
+        in10 = ((const hkConstraintMotorInput*)in)->m_deltaTarget;
         if (hkMotorAbs(d) > t) {
             v += (d > 0.0f ? t : -t);
         } else {
@@ -63,48 +83,50 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
         } else {
             r = v;
         }
-        o1 = (in10 + r) * hkMotorLdF((const u8*)p, 0x10);
+        o1 = (in10 + r) * p->unk10;
         o0 = hkMotorLdF(in, 0x0C);
-        o2 = hkMotorLdF(self, 0x10);
-        o3 = -hkMotorLdF(self, 0x10);
-        o4 = hkMotorLdF(self, 0x14);
-        o5 = hkMotorLdF(self, 0x18);
+        o2 = ((const hkPositionConstraintMotor*)this)->m_maxForce;
+        o3 = -((const hkPositionConstraintMotor*)this)->m_maxForce;
+        o4 = ((const hkPositionConstraintMotor*)this)->m_tau;
+        o5 = ((const hkPositionConstraintMotor*)this)->m_damping;
         break;
     }
-    case 2: {
-        if (*(s8*)(self + 0x1c) != 0) {
-            const float* p = *(const float* const*)(in + 0x04);
-            o1 = (hkMotorLdF(in, 0x10) + hkMotorLdF(in, 0x14)) * hkMotorLdF((const u8*)p, 0x10);
+    case hkConstraintMotor::TYPE_VELOCITY: {
+        if (((const hkVelocityConstraintMotor*)this)->m_useVelocityTargetFromConstraintTargets) {
+            const hkConstraintQueryIn* p = ((const hkConstraintMotorInput*)in)->m_stepInfo;
+            o1 = (((const hkConstraintMotorInput*)in)->m_deltaTarget + ((const hkConstraintMotorInput*)in)->m_positionError) * p->unk10;
         } else {
-            o1 = hkMotorLdF(self, 0x18);
+            o1 = ((const hkVelocityConstraintMotor*)this)->m_velocityTarget;
         }
-        o4 = hkMotorLdF(self, 0x14);
-        o0 = hkMotorLdF(in, 0x0C);
+        o4 = ((const hkVelocityConstraintMotor*)this)->m_tau;
+        o0 = ((const hkConstraintMotorInput*)in)->m_lastResults.m_internalSolverData;
         o5 = o4;
-        o2 = hkMotorLdF(self, 0x10);
-        o3 = hkMotorLdF(self, 0x0C);
+        o2 = ((const hkVelocityConstraintMotor*)this)->m_maxForce;
+        o3 = ((const hkVelocityConstraintMotor*)this)->m_minForce;
         break;
     }
-    case 3: {
+    case hkConstraintMotor::TYPE_SPRING_DAMPER: {
         float w;
         float q;
         float p0;
         const float* p;
         float inv;
-        p = *(const float* const*)(in + 0x04);
-        inv = 1.0f / *(const float*)in;
+        p = (const float*)((const hkConstraintMotorInput*)in)->m_stepInfo;
+        inv = 1.0f / ((const hkConstraintMotorInput*)in)->unk00;
         p0 = p[0];
-        q = hkMotorLdF(self, 0x14) * p0;
+        q = ((const hkSpringDamperConstraintMotor*)this)->m_springConstant * p0;
         o1 = 0.0f;
-        o0 = hkMotorLdF(in, 0x10) + hkMotorLdF(in, 0x14);
+        float deltaTarget = ((const hkConstraintMotorInput*)in)->m_deltaTarget;
+        o0 = deltaTarget + hkMotorLdF(in, 0x14);
         q = p0 * q;
         q = inv * q;
         o4 = hkMotorClamp(q, 0.0f, 1.0f);
-        w = hkMotorLdF(self, 0x18) * p0;
+        w = ((const hkSpringDamperConstraintMotor*)this)->m_springDamping;
+        w *= p0;
         w = inv * w;
         o5 = hkMotorClamp(w, 0.0f, 1.0f);
-        o2 = hkMotorLdF(self, 0x10);
-        o3 = hkMotorLdF(self, 0x0C);
+        o2 = ((const hkSpringDamperConstraintMotor*)this)->m_maxForce;
+        o3 = ((const hkSpringDamperConstraintMotor*)this)->m_minForce;
         break;
     }
     default:
@@ -121,42 +143,22 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
 
 // hk1dLinearVelocityMotorBeginJacobian (map name): the linear row of a motor along `dir` through one pivot for both
 // bodies; the inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.
-extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
-                            hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
+static inline void hk1dLinearVelocityMotorBuildRow(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
+                                                   hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)jacElem;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hkVector4 a;
-    hkVector4 b;
-    hkVector4 crossB;
-    hkVector4 crossA;
-    hkVector4 relB;
-    hkVector4 relA;
-    jac->m_linear0 = dir;
-    relA.setSub4(pivot, bodyA->unk40);
-    relB.setSub4(pivot, bodyB->unk40);
-    crossA.setCross(relA, dir);
-    if (bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = crossA;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
-    }
-    crossB.setCrossLegacy(dir, relB);
-    if (bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1] = crossB;
-    } else {
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
-    }
-    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    a.setMul4(a, bodyA->unk30);
-    b.setMul4(b, bodyB->unk30);
-    a.add4(b);
-    hkSimdReal diag = a.z + (a.x + a.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
+    HK_1LIN2ANG_SET_JACOBIAN(jac, pivot, pivot, dir, bodyA, bodyB, setCross);
+    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
     hkReal inv = 1.0f / diag;
     jac->m_angular[0].w = inv;
     motorInput->unk00 = inv;
+}
+
+extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
+                            hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
+    hk1dLinearVelocityMotorBuildRow(dir, pivot, in, jacElem, motorInput);
 }
 
 void hkMotorBuildJacobian::hk1dLinearVelocityMotorCommitJacobian(const hkVector4* v, hkMotorJacobianCursor* c) {

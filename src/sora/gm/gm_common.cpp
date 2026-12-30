@@ -1046,42 +1046,30 @@ bool gmCheckCharaAccept(u64 flag, int kind) {
 // corps header, the per-player costume ids are packed into the byte array at 0x24 and repeated up to the count.
 void gmGlobalCorpsConvertAllStarToCorps(gmGlobalCorps* corps) {
     if (corps->m_isAllStarList == 1) {
-        int count = 100;
-        if (corps->m_playersInitData[0].m_stockCount < 100) {
-            count = corps->m_playersInitData[0].m_stockCount;
-        }
+        int count = corps->m_playersInitData[0].m_stockCount < 100 ? corps->m_playersInitData[0].m_stockCount : 100;
         if (count > 1) {
             int period = corps->m_numFightersToBeat;
-            int kind = corps->m_playersInitData[0].m_characterKind;
-            u8 cpuType = corps->m_playersInitData[0].m_cpuType;
-            s8 cpuRank = corps->m_playersInitData[0].m_cpuRank;
-            float attackMul = corps->m_playersInitData[0].m_attackReactionMul;
-            float damageMul = corps->m_playersInitData[0].m_damageReactionMul;
-            float scale = corps->m_playersInitData[0].m_scale;
             corps->m_isAllStarList = 0;
-            corps->m_characterKind = kind;
-            corps->m_cpuType = cpuType;
-            corps->m_cpuRank = cpuRank;
-            corps->m_attackReactionMul = attackMul;
-            corps->m_damageReactionMul = damageMul;
-            corps->m_scale = scale;
-            int packed = count;
-            if (period < count) {
-                packed = period;
-            }
+            corps->m_characterKind = corps->m_playersInitData[0].m_characterKind;
+            corps->m_cpuType = corps->m_playersInitData[0].m_cpuType;
+            corps->m_cpuRank = corps->m_playersInitData[0].m_cpuRank;
+            corps->m_attackReactionMul = corps->m_playersInitData[0].m_attackReactionMul;
+            corps->m_damageReactionMul = corps->m_playersInitData[0].m_damageReactionMul;
+            corps->m_scale = corps->m_playersInitData[0].m_scale;
             int n = 0;
-            gmPlayerCorpsInitData* src = corps->m_playersInitData;
-            while (n < packed) {
-                corps->m_costumeIds[n] = src->m_costumeId;
-                n++;
-                src++;
+            int packed = period < count ? period : count;
+            for (; n < packed; n++) {
+                corps->m_costumeIds[n] = corps->m_playersInitData[n].m_costumeId;
             }
-            for (int i = period; i < count; i++) {
-                corps->m_costumeIds[i] = corps->m_costumeIds[i % period];
+            // The target tests this bound twice, so the guard is written out.
+            if (period < count) {
+                for (int i = period; i < count; i++) {
+                    corps->m_costumeIds[i] = corps->m_costumeIds[i % period];
+                }
             }
-            corps->m_flags |= 0x40;
             corps->m_numFightersToBeat = count;
             corps->m_numFightersInCurrentStage = count;
+            corps->m_flags |= 0x40;
         }
     }
 }
@@ -1717,10 +1705,8 @@ struct gmMeleeRuleView {
     u8 m_gameRule : 3;
 };
 
-// strcmp of a name against the name of the scene manager's current sequence.
-static inline int gmCmpCurrentSequence(const char* name) {
-    return strcmp(name, gfSceneManager::getInstance()->m_currentSequence->m_sequenceName);
-}
+// Name of the scene manager's current sequence.
+static inline const char* gmSeqName(gfSceneManager* m) { return m->m_currentSequence->m_sequenceName; }
 
 // HYPOTHESIS: u16 totals with a halfword of padding each, starting at +0xC of the character selection data.
 struct gmSelCharTotalView {
@@ -1768,7 +1754,7 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
                 }
                 u8* stagePlayCount = g_GameGlobal->getGlobalRecordGetStagePlayCountDatap(result->m_stageKind);
                 *stagePlayCount = *stagePlayCount <= 0xFE ? *stagePlayCount + 1 : 0xFF;
-                if (gmCmpCurrentSequence("sqVsMelee") == 0) {
+                if (strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
                     gmAddDiagramResultChara(result);
                     fn_800551C8(result);
                 }
@@ -1788,26 +1774,25 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
         gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee)->m_gameRule, decisionKind, isStamina, isOnline);
     }
 
-    if (gmCmpCurrentSequence("sqToMelee") != 0 &&
-        gmCmpCurrentSequence("sqQuMelee") != 0) {
+    if (strcmp("sqToMelee", gmSeqName(gfSceneManager::getInstance())) != 0 &&
+        strcmp("sqQuMelee", gmSeqName(gfSceneManager::getInstance())) != 0) {
         // HYPOTHESIS: per-player accumulated KO counts (u16, stride 4 from +0xC) of the character selection data.
         GameGlobal* global = g_GameGlobal;
         gmResultInfo* res = global->m_resultInfo;
         gmSelCharTotalView* sel = reinterpret_cast<gmSelCharTotalView*>(global->m_selCharData);
         for (int i = 0; i < 4; i++) {
             if (res->m_playersResultInfo[i].m_state == 0) {
-                u16* total = &sel->m_totals[i].m_total;
                 int add = (u16)res->m_playersResultInfo[i].m_koCount;
                 bool overflow = true;
-                if (*total <= 0xFFFF - add) {
+                if (sel->m_totals[i].m_total <= 0xFFFF - add) {
                     overflow = false;
                 }
-                *total = overflow ? 0xFFFF : (u16)(*total + add);
+                sel->m_totals[i].m_total = overflow ? 0xFFFF : (u16)(sel->m_totals[i].m_total + add);
             }
         }
     }
 
-    if (decisionKind != 9 && decisionKind != 10 && gmCmpCurrentSequence("sqVsMelee") == 0) {
+    if (decisionKind != 9 && decisionKind != 10 && strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
         gmResultInfo* res = g_GameGlobal->m_resultInfo;
         for (int i = 0; i < 4; i++) {
             if (res->m_playersResultInfo[i].m_state == 0) {

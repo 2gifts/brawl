@@ -39,27 +39,24 @@ void grEarthStump::update(float deltaFrame) {
     updatePellet(deltaFrame);
 }
 
+static inline u16 jointNodeIndex(const grCollisionJoint* j) { return j->m_nodeIndex; }
 // The joint of the collision that belongs to the stump is looked for once.
 static inline u16 jointNumL(grCollision* c) { return c->m_jointLen; }
 void grEarthStump::updateJoint(float deltaFrame) {
     if (m_joint == NULL) {
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u16 count = jointNumL(collision);
-            u32 index = 0;
-            while (index != count) {
+            for (u32 index = 0, count = jointNumL(collision); index != count; index++) {
                 grCollisionJoint* joint = collision->getJoint(index);
                 if (joint == NULL) {
                     return;
                 }
                 if (reinterpret_cast<Ground*>(joint->m_ground) == this && joint->_0x4E == 0) {
-                    u32 nodeIndex = joint->m_nodeIndex;
-                    if (nodeIndex == getNodeIndex(0, "stageKirikabu")) {
+                    if (jointNodeIndex(joint) == getNodeIndex(0, "stageKirikabu")) {
                         m_joint = joint;
                         break;
                     }
                 }
-                index++;
             }
         }
     }

@@ -857,10 +857,14 @@ sora/mu/mu_msg.cpp:
 	.sdata      start:0x8059DF48 end:0x8059DF60
 	.sdata2     start:0x805A2210 end:0x805A2230
 
-sora/mu/mu_menu_ctrl.cpp:
-	.text       start:0x800B9640 end:0x800BA484
-	.rodata     start:0x80407BF8 end:0x80407C08
+sora/mu/mu_menu_strings.cpp:
+	.text       start:0x800B9640 end:0x800B96E8
+	.data       start:0x80455E30 end:0x80456688
 	.sdata      start:0x8059DF60 end:0x8059E0A0
+
+sora/mu/mu_menu_ctrl.cpp:
+	.text       start:0x800B96E8 end:0x800BA484
+	.rodata     start:0x80407BF8 end:0x80407C08
 	.sdata2     start:0x805A2230 end:0x805A2248
 
 sora/mu/mu_clear_get_data.cpp:
@@ -1136,6 +1140,7 @@ sora/gr/collision/gr_collision_manager.cpp:
 
 sora/gr/collision/gr_collision_joint.cpp:
 	.text       start:0x80112E90 end:0x80113BD0
+	.sdata2     start:0x805A2938 end:0x805A2948
 
 sora/gr/collision/gr_collision_line.cpp:
 	.text       start:0x80113BD0 end:0x80116E94
@@ -3458,6 +3463,7 @@ havok/hkMatrix3.cpp:
 
 havok/hkMatrix4.cpp:
 	.text       start:0x80283ACC end:0x80283EB4
+	.sdata2     start:0x805A3D18 end:0x805A3D20
 
 havok/hkMatrix6.cpp:
 	.text       start:0x80283EB4 end:0x80284DB0
@@ -4411,6 +4417,8 @@ havok/hkBoxBoxAgent3.cpp:
 	extab       start:0x8000865C end:0x80008684
 	extabindex  start:0x8000B4DC end:0x8000B518
 	.text       start:0x802FB244 end:0x802FB894
+	.rodata     start:0x80414130 end:0x80414140
+	.sdata2     start:0x805A4550 end:0x805A4558
 
 havok/hkCapsuleTriangleAgent3.cpp:
 	extab       start:0x80008684 end:0x800086AC

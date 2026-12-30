@@ -138,9 +138,23 @@ soModelModuleImpl::~soModelModuleImpl() {
     }
 }
 
-static inline nw4r::g3d::ResMdl getDefaultMdl(const u8* data) {
+// MATCH-ONLY: each model is built by its own inline, which fixes the stack layout of constructInstance; the module
+// accesser is taken by reference so that the member is read again at each use.
+static inline nw4r::g3d::ScnMdl* createShadowScnMdl(soModuleAccesser* const& acc, u32 index, u32 mdlResId) {
+    nw4r::g3d::ResFile shadowFile = acc->getResourceModule().getMdlFile(index, mdlResId);
+    nw4r::g3d::ResMdl mdl = shadowFile.GetResMdl(0);
+    nw4r::g3d::ResFile::Init(&shadowFile);
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(acc->getHeapModule().getNWModelInstanceHeap());
+    u32 size = 0;
+    return nw4r::g3d::ScnMdl::Construct(allocator, &size, mdl, 0x40, 1, nw4r::g3d::ScnMdl::NewScnMdl);
+}
+
+static inline nw4r::g3d::ScnMdl* createDefaultScnMdl(soModuleAccesser* const& acc, const u8* data) {
     nw4r::g3d::ResFile file(const_cast<u8*>(data));
-    return file.GetResMdl(0);
+    nw4r::g3d::ResMdl mdl = file.GetResMdl(0);
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(acc->getHeapModule().getNWModelInstanceHeap());
+    u32 size = 0;
+    return nw4r::g3d::ScnMdl::Construct(allocator, &size, mdl, 0, 1, nw4r::g3d::ScnMdl::NewScnMdl);
 }
 
 void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, bool p3, u32 kind, void* resFile,
@@ -164,14 +178,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
                 shadowNode = reinterpret_cast<void*>(m_shadowNodeOverride);
             }
             if (shadowNode != NULL) {
-                nw4r::g3d::ResFile shadowFile =
-                    m_moduleAccesser->getResourceModule().getMdlFile(g_shadowMdlFileIndex, mdlResId);
-                nw4r::g3d::ResMdl shadowMdl = shadowFile.GetResMdl(0);
-                nw4r::g3d::ResFile::Init(&shadowFile);
-                MEMAllocator* allocator =
-                    gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
-                u32 size = 0;
-                nw4r::g3d::ScnMdl* shadowScnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, shadowMdl, 0x40, 1, nw4r::g3d::ScnMdl::NewScnMdl);
+                nw4r::g3d::ScnMdl* shadowScnMdl = createShadowScnMdl(m_moduleAccesser, g_shadowMdlFileIndex, mdlResId);
                 void (*setCondition)(nw4r::g3d::ScnObj*) = soModelModuleScnObjCallback::SetCallbackCondition;
                 shadowScnMdl->m_callback = &m_scnObjCallback;
                 setCondition(shadowScnMdl);
@@ -191,11 +198,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
             // BYTES: 32-byte aligned; that switches off MWCC's constant propagation in this function (the setters below are
             // called through pointers).
             extern const u8 lbl_27_rodata_80[] __attribute__((aligned(32)));
-            nw4r::g3d::ResMdl defaultMdl = getDefaultMdl(lbl_27_rodata_80);
-            MEMAllocator* allocator =
-                gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
-            u32 size = 0;
-            nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, defaultMdl, 0, 1, nw4r::g3d::ScnMdl::NewScnMdl);
+            nw4r::g3d::ScnMdl* scnMdl = createDefaultScnMdl(m_moduleAccesser, lbl_27_rodata_80);
             g_gfSceneRoot->add(lt, scnMdl);
             scnMdl->m_calcWorldCallBack = reinterpret_cast<nw4r::g3d::ICalcWorldCallBack*>(&m_calcWorldCallback); // the g3d header names the interface ICalcWorldCallBack, the so/model shadow ICalcWorldCallback
             void (*setCalc)(nw4r::g3d::ScnMdlSimple*) = soModelModuleCalcWorldCallback::SetCallbackCondition;

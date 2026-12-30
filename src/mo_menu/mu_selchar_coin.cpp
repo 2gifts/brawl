@@ -58,8 +58,9 @@ void muSelCharCoin::setPos(const Vec2f& pos) {
 }
 
 Vec2f muSelCharCoin::getPos() {
+    MuObject* coin = m_objs[Obj_Coin];
     Vec3f trans;
-    trans = m_objs[Obj_Coin]->m_trans;
+    trans = coin->m_trans;
     return Vec2f(trans.m_x, trans.m_y);
 }
 
@@ -102,8 +103,32 @@ void muSelCharCoin::updateTeamColor() {
     m_objs[Obj_Cursor]->changeAnimN(m_playerArea->m_playerKind == 1 ? m_playerArea->getColorNo(true) - 1 : 4, 0x10, true, false);
 }
 
-void muSelCharCoin::main() {
+static inline void moveToHand(muSelCharCoin* coin) {
     Vec2f pos;
+    pos = coin->m_hand->getPos();
+    coin->setPos(pos);
+}
+
+// BYTES: getScreenArea takes Vec2f by value and reads the caller's copy through its address.
+// Pass the local copy directly here. Another by-value pass adds two word copies.
+extern "C" int getScreenArea__13muSelCharTaskF5Vec2f(const Vec2f& pos);
+
+static inline bool isCoinVisible(muSelCharCoin* coin) {
+    // The coin is shown while it is over the area of the characters.
+    bool visible;
+    if (coin->m_playerArea->_0 == 1) {
+        visible = false;
+    } else if (coin->m_playerArea->m_playerKind == 0) {
+        visible = false;
+    } else {
+        Vec2f pos;
+        pos = coin->getPos();
+        visible = getScreenArea__13muSelCharTaskF5Vec2f(pos) == 1;
+    }
+    return visible;
+}
+
+void muSelCharCoin::main() {
     if (m_playerArea->_0 != 0) {
         return;
     }
@@ -111,8 +136,7 @@ void muSelCharCoin::main() {
     switch (m_mode) {
     case Mode_Free:
         if (m_hand) {
-            pos = m_hand->getPos();
-            setPos(pos);
+            moveToHand(this);
         }
         break;
     case Mode_Jump:
@@ -125,17 +149,7 @@ void muSelCharCoin::main() {
         break;
     }
 
-    // The coin is shown while it is over the area of the characters.
-    bool visible;
-    if (m_playerArea->_0 == 1) {
-        visible = false;
-    } else if (m_playerArea->m_playerKind == 0) {
-        visible = false;
-    } else {
-        pos = getPos();
-        visible = muSelCharTask::getScreenArea(pos) == 1;
-    }
-    setVisible(visible);
+    setVisible(isCoinVisible(this));
 }
 
 // Moves the coin to the hand, 8 units a frame at most; it is free again when it gets there.
@@ -204,30 +218,18 @@ int muSelCharCoin::getScreenArea() {
     return muSelCharTask::getScreenArea(getPos());
 }
 
+u8 muSelCharCoin::getCoinDrawPrio() {
+    return m_objs[Obj_Coin]->m_sceneModel->m_priorityDrawXlu;
+}
+
 void muSelCharCoin::setBanVisible(bool ban) {
     m_banVisible = ban;
     bool visible = m_inScene;
     setVisible(visible);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1C56C {
-struct Level2;
-struct Level3 {
-    unsigned char pad[0xd1];
-    unsigned char val;
-};
-struct Level2 {
-    unsigned char pad[0x10];
-    Level3 *l3;
-};
-struct Level1 {
-    unsigned char pad[0x4];
-    Level2 *l2;
-};
-
-extern "C" unsigned char getCoinDrawPrio__13muSelCharCoinFv(Level1 *a) {
-    return a->l2->l3->val;
-}
-}
-
+// BYTES: the movement limit and unscaled radius also appear after the pooled constants.
+#pragma force_active on
+extern const float lbl_10_rodata_894 = 8.0f;
+extern const float lbl_10_rodata_898 = 3.25f;
+#pragma force_active reset

@@ -864,6 +864,20 @@ struct hkPoweredChainSchema {
     int m_accumulatorOffsets[1]; // 0x18
 };
 
+// Copies the accumulator offsets and the motor setups in behind the chain schema.
+static inline void copyChainData(const int* srcOffsets, const hkPoweredChainMotorSetup* srcMotors,
+                                 hkPoweredChainSchema* dst, int n, int numOffsets) {
+    int* dstOffsets = dst->m_accumulatorOffsets;
+    for (int i = 0; i < numOffsets; i++) {
+        *dstOffsets++ = *srcOffsets++;
+    }
+    hkPoweredChainMotorSetup* dstMotors =
+        (hkPoweredChainMotorSetup*)(dst->m_accumulatorOffsets + dst->m_numConstraints + 1);
+    for (int i = 0; i < n; i++) {
+        *dstMotors++ = *srcMotors++;
+    }
+}
+
 // hkPoweredChainBuildJacobian (map name): writes the chain's schema (offsets and motor setups copied in), then
 // builds the constraint matrices and their LU decomposition into the Jacobian buffer and advances both buffers.
 // TODO: clean up: C linkage, and the LU builder is called with a ninth (stack) argument its definition lacks.
@@ -877,23 +891,9 @@ extern "C" void fn_80290594(const hkPoweredChainBuildJacobianParams* params, con
     schema->unk10 = tau;
     schema->unk14 = damping;
     schema->unk04 = params->unk2C;
-    schema->m_tag = 0x18080000 | ((n + 1) * 4 + n * sizeof(hkPoweredChainMotorSetup) + 0x18);
-    const int* srcOffsets = params->m_accumulatorOffsets;
-    {
-        int numOffsets = n + 1;
-        int* dst = schema->m_accumulatorOffsets;
-        for (int i = 0; i < numOffsets; i++) {
-            *dst++ = *srcOffsets++;
-        }
-    }
-    {
-        const hkPoweredChainMotorSetup* srcMotors = params->m_motors;
-        hkPoweredChainMotorSetup* dst =
-            (hkPoweredChainMotorSetup*)(schema->m_accumulatorOffsets + schema->m_numConstraints + 1);
-        for (int i = 0; i < n; i++) {
-            *dst++ = *srcMotors++;
-        }
-    }
+    int numOffsets = n + 1;
+    schema->m_tag = 0x18080000 | (0x18 + numOffsets * 4 + n * sizeof(hkPoweredChainMotorSetup));
+    copyChainData(params->m_accumulatorOffsets, params->m_motors, schema, n, numOffsets);
     schema->unk0C = params->unk28;
     schema->unk04 = params->unk2C;
 
@@ -906,8 +906,7 @@ extern "C" void fn_80290594(const hkPoweredChainBuildJacobianParams* params, con
 
     char* jac = (char*)(hkJacobianElement*)out.m_jacobians + matrixSize;
     jac += (n + 1) * 32;
-    jac += n * 32;
-    out.m_jacobians = (hkJacobianElement*)jac;
+    out.m_jacobians = (hkJacobianElement*)(jac + n * 32);
     out.m_jacobianSchemas = (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
 }
 

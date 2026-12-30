@@ -623,7 +623,7 @@ CC008000:WGPIPE
 8002FF34:isValid__12gfCopyEFBMgrFi
 8002FF44:getEFB__12gfCopyEFBMgrFi
 8002FFB8:getCopyEFBTex__12gfCopyEFBMgrFi
-8002FFC8:drawCopyEFB__12gfCopyEFBMgrFiP8_GXColor
+8002FFC8:drawCopyEFB__12gfCopyEFBMgrFiPC8_GXColor
 80030340:initilize__17gfShutdownManagerFv
 80030374:ResetCallback__17gfShutdownManagerFv
 80030388:PowerOffCallback__17gfShutdownManagerFv
@@ -1374,6 +1374,8 @@ CC008000:WGPIPE
 80064FA0:change_tex__10ecResourceFPQ34nw4r3g3d6ScnMdlUlPCcPCcPQ34nw4r3g3d7ResFilei
 800651CC:__dt__16ecScnObjCallbackFv
 8006526C:SetCallbackCondition__16ecScnObjCallbackFb
+80065300:ExecCallback_CALC_VIEW__16ecScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
+8006544C:ExecCallback_DRAW_XLU__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
 80065450:ExecCallback_DRAW_OPA__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
 80065454:ExecCallback_CALC_MAT__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
 80065458:__ct__10ecTraceMgrFv
@@ -2622,6 +2624,7 @@ CC008000:WGPIPE
 800E10B0:makeStringTex__8IfPlayerFPvPCw8_GXColor8_GXColoriii9_GXTexFmti
 800E1384:disappear__8IfPlayerFv
 800E14A4:updateDamageHP__8IfPlayerFUli
+800E1588:dispDamageHP__8IfPlayerFUlii
 800E1840:setDamageNumColor__8IfPlayerFUli
 800E19EC:updateStockCoin__8IfPlayerFi
 800E1AFC:updateStock__8IfPlayerFUli
@@ -2642,9 +2645,15 @@ CC008000:WGPIPE
 800E3388:setScoreVary__8IfPlayerFi
 800E34C8:damageMain__8IfPlayerFv
 800E3684:setDamageState__8IfPlayerFi
+800E370C:damageNoneInit__8IfPlayerFP8IfPlayeri
+800E3820:damageRumbleInit__8IfPlayerFP8IfPlayeri
 800E3914:damageRumbleMain__8IfPlayerFP8IfPlayer
+800E3A90:damageRumblePost__8IfPlayerFP8IfPlayer
 800E3BA8:damageBurstInit__8IfPlayerFP8IfPlayeri
 800E3D60:damageBurstMain__8IfPlayerFP8IfPlayer
+800E3E64:damageRiseInit__8IfPlayerFP8IfPlayeri
+800E3FB0:damageRiseMain__8IfPlayerFP8IfPlayer
+800E407C:damageAbsentInit__8IfPlayerFP8IfPlayeri
 800E411C:stockFaceAbsentInit__8IfPlayerFiP8IfPlayer
 800E418C:stockFaceDropInit__8IfPlayerFiP8IfPlayer
 800E4268:stockFaceDropMain__8IfPlayerFiP8IfPlayer
@@ -2661,6 +2670,8 @@ CC008000:WGPIPE
 800E4D28:setLoupeVisible__8IfPlayerFb
 800E4E1C:setLoupePos__8IfPlayerFPCQ34nw4r4math4VEC3
 800E4ED0:arrowMain__8IfPlayerFPP8IfPlayeri
+800E4FD0:dispArrow__8IfPlayerFii
+800E5174:setHeadCursorMode__8IfPlayerFi
 800E5318:setHeadCursorDamageHP__8IfPlayerFUl
 800E55E8:setHeadCursorPos__8IfPlayerFPCQ34nw4r4math4VEC3
 800E5644:dispApealCommentBalloon__8IfPlayerFi
@@ -3195,6 +3206,7 @@ CC008000:WGPIPE
 80112E50:removeCliffHangInfo__18grCollisionManagerFP12grCollStatus
 80112E90:getCollisionId__16grCollisionJointFv
 80112EA0:getLine__16grCollisionJointFUl
+80112EBC:__ct__16grCollisionJointFP11grCollisionPQ210grCollData9JointData
 80113000:updatePosNormal__16grCollisionJointFP6Matrix
 801132C4:updatePosInit__16grCollisionJointFP6Matrix
 801134A4:updateAABB__16grCollisionJointFv
@@ -12436,6 +12448,7 @@ CC008000:WGPIPE
 80406800:hkBuiltinTypeRegistry_StaticLinkedTypeInfos
 80406850:hkBuiltinTypeRegistry_StaticLinkedClasses
 80406920:MOD_PATCH_DIR
+80407BF8:s_muMenuDirectionBits
 80409340:s_photoButtons
 80409360:s_photoSteps
 80409378:s_guideNodes
@@ -12579,6 +12592,9 @@ CC008000:WGPIPE
 80455C68:__vt__6muMenu
 80455C9C:__vt__8MenuRoot
 80455D70:__vt__8MuObject
+804561E4:g_muStockNamesJp
+80456338:g_muStockNameOverridesJp
+80456564:g_muStockNamesEn
 80456F5C:__vt__14muPrizeWndTask
 80459AE0:__vt__19muWifiInterfaceTask
 80459D6C:__vt__10ifAnimTask
@@ -12627,6 +12643,8 @@ CC008000:WGPIPE
 804620C4:__vt__12nteCheckData
 80462130:__vt__11nteBootTask
 804621C0:s_adventureStaticData__19adventureStaticData
+80462B60:s_taskName__10adAutoSave
+80462B88:__vt__10adAutoSave
 80462C08:__vt__21stDataSimpleContainer
 80462C48:__vt__15stDataContainer
 80462C78:__vt__20stDataMultiContainer
@@ -13150,6 +13168,7 @@ CC008000:WGPIPE
 8059E708:__RTTI__29soArrayFixed<C12acCmdArgConv>
 8059E710:__RTTI__58soConnectable<41soArrayContractibleTable<C12acCmdArgConv>>
 8059E718:__RTTI__13acAnimCmdNull
+8059E840:__RTTI__10adAutoSave
 8059E848:__RTTI__21stDataSimpleContainer
 8059E850:__RTTI__15stDataContainer
 8059E858:__RTTI__20stDataMultiContainer
@@ -13337,6 +13356,7 @@ CC008000:WGPIPE
 805A040C:g_NtAIDBitmap
 805A0448:s_savingCount__16ntFriendInfoSave
 805A0458:s_ignoreLastDownload__12nteCheckData
+805A0468:s_instance__10adAutoSave
 805A0470:g_BlocMagic
 805A0478:typeInfo__Q34nw4r2ut8IOStream
 805A0480:typeInfo__Q34nw4r2ut10FileStream
@@ -13598,6 +13618,7 @@ CC008000:WGPIPE
 805A1310:gIsInitialized
 805A17F0:g_ipStickRange
 805A17F4:g_ipStickDeadZone
+805A2240:s_muMenuRepeatTiming
 805A2868:s_menuNodes
 805A2A20:gUnk805a2a20__11grCollShape
 805A2A24:gUnk805a2a24__11grCollShape
@@ -14121,6 +14142,7 @@ CC008000:WGPIPE
 1,1,326E0:releaseHideElement__11sqAdventureFv
 1,1,32B28:create__7sqEventFv
 1,1,32BC8:start__7sqEventFv
+1,1,32C3C:setNext__7sqEventFv
 1,1,33090:exit__7sqEventFv
 1,1,33094:checkEventSetting__7sqEventFiiiP15scEventFighters
 1,1,331DC:setupEvent__7sqEventFv
@@ -14296,6 +14318,7 @@ CC008000:WGPIPE
 1,5,6B88:__RTTI__10gfSequence
 1,5,79C0:__vt__15sqSingleAllstar
 1,5,79F8:__RTTI__15sqSingleAllstar
+1,5,8578:__vt__7sqEvent
 1,5,9C40:HomeBtnIcon
 
 // .bss
@@ -14890,6 +14913,7 @@ CC008000:WGPIPE
 // .rodata
 2,4,6B8:sRecordCodes
 2,4,6BC:sRecordMsgs
+2,4,E20:sPageMsg__13muProcDiagram
 2,4,FC8:sDefaultButtons__12muButtonTask
 2,4,FF8:sGcCursors__12muButtonTask
 2,4,10B0:sNunchukCursors__12muButtonTask
@@ -18184,7 +18208,7 @@ CC008000:WGPIPE
 27,1,36BF0:soCollisionIsLogged__FP11soCollisionUlP11soCollisionUl
 27,1,36FE0:check__11soCollisionFP11soCollisionb
 27,1,3786C:getSituation__11soCollisionFi
-27,1,37880:updateGroup__11soCollisionFffUl
+27,1,37880:updateGroup__11soCollisionFUlff
 27,1,378D0:soCollisionUpdateGroupSituation__FP11soCollisionUlbff
 27,1,37960:setPosX__11soCollisionFfUl
 27,1,379A0:getPosX__11soCollisionCFUl
@@ -18383,7 +18407,7 @@ CC008000:WGPIPE
 27,1,42E0C:__dt__47soEventPresenter<27soCollisionHitEventObserver>Fv
 27,1,42E4C:__dt__24soCollisionHitModuleImplFv
 27,1,42F88:activate__24soCollisionHitModuleImplFfffUlUl
-27,1,43044:activate__24soCollisionHitModuleImplFfffiUl
+27,1,43044:activate__24soCollisionHitModuleImplFifffUl
 27,1,430F8:reset__24soCollisionHitModuleImplFfffUlUl
 27,1,43184:deactivate__24soCollisionHitModuleImplFv
 27,1,431DC:begin__24soCollisionHitModuleImplFv
@@ -18457,7 +18481,7 @@ CC008000:WGPIPE
 27,1,46D24:add__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>PC29soCollisionReflectorGroupDataUlUl
 27,1,46DF8:set__22soCollisionShieldGroupFP32soArray<21soCollisionShieldPart>UlP21soCollisionShieldData
 27,1,46E48:setReflectorData__22soCollisionShieldGroupFPC24soCollisionReflectorData
-27,1,46E78:update__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>P13soModelModuleddd
+27,1,46E78:update__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>P13soModelModulefff
 27,1,46F94:isShield__22soCollisionShieldGroupCFP32soArray<21soCollisionShieldPart>Ul
 27,1,46FE0:setStatus__22soCollisionShieldGroupFP32soArray<21soCollisionShieldPart>UlUl
 27,1,4702C:clearAll__22soCollisionShieldGroupFP32soArray<21soCollisionShieldPart>
@@ -18491,15 +18515,15 @@ CC008000:WGPIPE
 27,1,48BE8:__dt__27soCollisionShieldModuleImplFv
 27,1,48D24:clean__27soCollisionShieldModuleImplFv
 27,1,48DA8:activate__27soCollisionShieldModuleImplFfffi
-27,1,48E2C:activate__27soCollisionShieldModuleImplFfffUl
+27,1,48E2C:activate__27soCollisionShieldModuleImplFUlfff
 27,1,48ED0:deactivate__27soCollisionShieldModuleImplFv
 27,1,48F28:begin__27soCollisionShieldModuleImplFv
 27,1,48F34:add__27soCollisionShieldModuleImplFP26soCollisionShieldGroupDataUl
 27,1,48FB0:add__27soCollisionShieldModuleImplFP29soCollisionReflectorGroupDataUl
 27,1,4902C:set__27soCollisionShieldModuleImplFUlP21soCollisionShieldDataUl
 27,1,49094:setReflectorData__27soCollisionShieldModuleImplFP24soCollisionReflectorDataUl
-27,1,490DC:update__27soCollisionShieldModuleImplFdddUl
-27,1,49190:update__27soCollisionShieldModuleImplFddd
+27,1,490DC:update__27soCollisionShieldModuleImplFfffUl
+27,1,49190:update__27soCollisionShieldModuleImplFfff
 27,1,49238:isShield__27soCollisionShieldModuleImplFUlUl
 27,1,49290:setStatus__27soCollisionShieldModuleImplFUlUlUl
 27,1,492F8:setStatusAll__27soCollisionShieldModuleImplFUlUl
@@ -18543,7 +18567,7 @@ CC008000:WGPIPE
 27,1,4B4BC:__dt__22soCollisionCatchModuleFv
 27,1,4B4FC:__dt__49soEventPresenter<29soCollisionCatchEventObserver>Fv
 27,1,4B53C:__dt__26soCollisionCatchModuleImplFv
-27,1,4B698:activate__26soCollisionCatchModuleImplFfffib
+27,1,4B698:activate__26soCollisionCatchModuleImplFifffb
 27,1,4B720:deactivate__26soCollisionCatchModuleImplFv
 27,1,4B77C:begin__26soCollisionCatchModuleImplFv
 27,1,4B788:clearAll__26soCollisionCatchModuleImplFv
@@ -20701,7 +20725,7 @@ CC008000:WGPIPE
 27,1,7DFDC:clearAll__26soCollisionCatchModuleNullFv
 27,1,7DFE0:begin__26soCollisionCatchModuleNullFv
 27,1,7DFE4:deactivate__26soCollisionCatchModuleNullFv
-27,1,7DFE8:activate__26soCollisionCatchModuleNullFfffib
+27,1,7DFE8:activate__26soCollisionCatchModuleNullFifffb
 27,1,7DFEC:__dt__26soCollisionCatchModuleNullFv
 27,1,7E02C:setTargetProperty__27soCollisionShieldModuleNullFUlUl
 27,1,7E030:getPosX__27soCollisionShieldModuleNullCFUl
@@ -20731,8 +20755,8 @@ CC008000:WGPIPE
 27,1,7E100:setStatusAll__27soCollisionShieldModuleNullFUlUl
 27,1,7E104:setStatus__27soCollisionShieldModuleNullFUlUlUl
 27,1,7E108:isShield__27soCollisionShieldModuleNullFUlUl
-27,1,7E110:update__27soCollisionShieldModuleNullFdddUl
-27,1,7E114:update__27soCollisionShieldModuleNullFddd
+27,1,7E110:update__27soCollisionShieldModuleNullFfffUl
+27,1,7E114:update__27soCollisionShieldModuleNullFfff
 27,1,7E118:setReflectorData__27soCollisionShieldModuleNullFP24soCollisionReflectorDataUl
 27,1,7E11C:set__27soCollisionShieldModuleNullFUlP21soCollisionShieldDataUl
 27,1,7E120:add__27soCollisionShieldModuleNullFP26soCollisionShieldGroupDataUl
@@ -20741,7 +20765,7 @@ CC008000:WGPIPE
 27,1,7E12C:begin__27soCollisionShieldModuleNullFv
 27,1,7E130:deactivate__27soCollisionShieldModuleNullFv
 27,1,7E134:activate__27soCollisionShieldModuleNullFfffi
-27,1,7E138:activate__27soCollisionShieldModuleNullFfffUl
+27,1,7E138:activate__27soCollisionShieldModuleNullFUlfff
 27,1,7E13C:__dt__27soCollisionShieldModuleNullFv
 27,1,7E17C:renderDebug__24soCollisionHitModuleNullFv
 27,1,7E180:getCenterPos__24soCollisionHitModuleNullFUsUl
@@ -20793,7 +20817,7 @@ CC008000:WGPIPE
 27,1,7E284:deactivate__24soCollisionHitModuleNullFv
 27,1,7E288:reset__24soCollisionHitModuleNullFfffUlUl
 27,1,7E28C:activate__24soCollisionHitModuleNullFfffUlUl
-27,1,7E290:activate__24soCollisionHitModuleNullFfffiUl
+27,1,7E290:activate__24soCollisionHitModuleNullFifffUl
 27,1,7E294:__dt__24soCollisionHitModuleNullFv
 27,1,7E2D4:renderDebug__27soCollisionAttackModuleNullFv
 27,1,7E2D8:setRestrict__27soCollisionAttackModuleNullFb
@@ -34370,7 +34394,7 @@ CC008000:WGPIPE
 27,1,224AFC:getItemPacEnemyFigure__5StageFPP9gfArchive
 27,1,224B00:getEnemyPac__5StageFPP9gfArchivePP9gfArchivePP9gfArchivePP9gfArchive6emKind
 27,1,224B04:getAdvRadarData__5StageFPP9gfArchivePP9gfArchive
-27,1,224B08:getDestroyBossParamCommon__5StageFUl
+27,1,224B08:getDestroyBossParamCommon__5StageCFUl
 27,1,224B3C:stAdventureEventGetItem__5StageFi6itKindiii
 27,1,224B40:startAppear__5StageFv
 27,1,224B48:isAppear__5StageFv
@@ -34578,7 +34602,7 @@ CC008000:WGPIPE
 27,1,231FDC:createTrigger__12stTriggerMngFQ27Gimmick8AreaKindi
 27,1,232118:createTrigger__12stTriggerMngFQ27Gimmick8AreaKindP13stTriggerData
 27,1,23224C:createActTriggerPointerList__12stTriggerMngFv
-27,1,2322C4:addEnemyCreatePointerList__12stTriggerMngFP21stTriggerEnemyCreator
+27,1,2322C4:addEnemyCreatePointerList__12stTriggerMngFP20stActTriggerEnemyPop
 27,1,2322E4:addItemCreatePointerList__12stTriggerMngFP20stTriggerItemCreator
 27,1,232304:getAdvTriggerFromID__12stTriggerMngFiUc
 27,1,232338:getAdvTriggerFromID__12stTriggerMngFP13stTriggerData
@@ -40229,6 +40253,7 @@ CC008000:WGPIPE
 27,5,2708:__vt__21soPostureModuleSimple
 27,5,28A0:__vt__18soGroundModuleImpl
 27,5,2BA0:__RTTI__18soGroundModuleImpl
+27,5,2BC8:__RTTI__25grCollStatusEventReceiver
 27,5,2BD0:__vt__14soGroundModule
 27,5,2E60:__RTTI__14soGroundModule
 27,5,2E68:__vt__17soGroundShapeImpl
@@ -40244,7 +40269,9 @@ CC008000:WGPIPE
 27,5,3020:__RTTI__36soGroundShapeOperatorGroundCliffStop
 27,5,3028:__vt__27soGroundShapeOperatorGround
 27,5,3070:__RTTI__27soGroundShapeOperatorGround
+27,5,30B8:__vt__32soGroundShapeOperatorAirPassable
 27,5,3110:__RTTI__32soGroundShapeOperatorAirPassable
+27,5,3118:__vt__24soGroundShapeOperatorAir
 27,5,3160:__RTTI__24soGroundShapeOperatorAir
 27,5,3168:__vt__26soGroundShapeOperatorCliff
 27,5,31B0:__RTTI__26soGroundShapeOperatorCliff
@@ -41780,6 +41807,7 @@ CC008000:WGPIPE
 27,5,2D7E0:__RTTI__22ftControllerModuleImpl
 27,5,2D880:__vt__20ftDamageEffectorImpl
 27,5,2D8F0:__RTTI__20ftDamageEffectorImpl
+27,5,2D950:__vt__22ftDamageTransactorImpl
 27,5,2DA18:__RTTI__22ftDamageTransactorImpl
 27,5,2DA78:__vt__29ftGeneralTermDisideModuleImpl
 27,5,2DAD0:__RTTI__29ftGeneralTermDisideModuleImpl
@@ -42745,6 +42773,7 @@ CC008000:WGPIPE
 27,5,4A000:__RTTI__8BaseItem
 27,5,4A1C4:__vt__Q28StSeUtil5SeSeq
 27,5,4A1E0:__RTTI__Q28StSeUtil5SeSeq
+27,5,4A1E8:__vt__5Stage
 27,5,4A400:__RTTI__5Stage
 27,5,4A408:__vt__11stClassInfo
 27,5,4A428:__RTTI__11stClassInfo
@@ -45008,8 +45037,8 @@ CC008000:WGPIPE
 40,1,774C:getBgmVolume__12stAdventure2Fv
 40,1,77DC:getBgmPlayOffsetFrame__12stAdventure2Fv
 40,1,783C:isNextStepBgmEqualNowStepBgmFromFlag__12stAdventure2Fv
-40,1,7848:getDestroyBossParamCommon__12stAdventure2FUl
-40,1,7960:getVersusDropItemParamCommon__12stAdventure2Fv
+40,1,7848:getDestroyBossParamCommon__12stAdventure2CFUl
+40,1,7960:getVersusDropItemParamCommon__12stAdventure2CFv
 40,1,7A94:notifyTimmingGameStart__12stAdventure2Fv
 40,1,7BB0:stAdventureEventGetItem__12stAdventure2Fi6itKindiii
 40,1,7CA4:adventureEventGetItem__6GroundFiP13stTriggerData
@@ -45223,8 +45252,8 @@ CC008000:WGPIPE
 40,1,12E40:updateEnd__20stActTriggerEnemyPopFv
 40,1,12F14:createEnemy__20stActTriggerEnemyPopFii
 40,1,13340:updateCallBack__20stActTriggerEnemyPopFUlUl
-40,1,13840:isEnemyCreateBlank__20stActTriggerEnemyPopFUs
-40,1,138F0:enemyCreateMessage__20stActTriggerEnemyPopFUsi
+40,1,13840:isEnemyCreateBlank__20stActTriggerEnemyPopFUl
+40,1,138F0:enemyCreateMessage__20stActTriggerEnemyPopFUli
 40,1,139CC:isEnemyCreate__20stActTriggerEnemyPopFv
 40,1,13A10:setCreateEnemyEffect__20stActTriggerEnemyPopFP24stActTriggerEnemyPopSlot
 40,1,13BD0:__sinit_\st_trigger_actor_enemy_cpp

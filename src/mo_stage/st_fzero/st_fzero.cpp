@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: use the same paired-single subtraction as grFzeroAttack::updateYakumonoFloor.
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_archive.h>
 #include <gm/gm_global.h>
@@ -7,15 +8,18 @@
 #include <mt/mt_prng.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/math/math_triangular.h>
+#include <nw4r/ut/ut_Color.h>
 #include <st/st_positions.h>
 #include <st_fzero/st_fzero.h>
 
-
 stClassInfoImpl<Stages::FZero, stFzero> stFzero::bss_loc_14;
 
+// BYTES: the standalone factory is retained even though stClassInfoImpl also inlines it.
+#pragma force_active on
 stFzero* stFzero::create() {
     return new (Heaps::StageInstance) stFzero;
 }
+#pragma force_active reset
 
 stFzero::stFzero() : stMelee("stFzero", Stages::FZero) {
     m_sceneFrame = 0.0f;
@@ -481,6 +485,16 @@ static inline u8 fzeroRandIndex(float count, u8 last) {
     return (u8)value < last ? value : last;
 }
 
+// Shuffles the first count entries of order (countf is count as a float).
+static inline void fzeroShuffle(u8* const& order, u8 count, float countf) {
+    for (u8 i = 0; i < count; i++) {
+        u8 j = fzeroRandIndex(countf, count - 1);
+        u8 tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+    }
+}
+
 // The cars: while the course is running (state 0/1) the timer counts down to the next wave of cars, whose length depends
 // on the course section; when it runs out a wave is spawned (state 2) by assigning random cars to random matrices of the
 // course and cycling their type, and once the cars have all left (state 3) the table is cleared again.
@@ -548,22 +562,12 @@ void stFzero::updateCar(float deltaFrame) {
                 for (u8 i = 0; i < 30; i++) {
                     order[i] = i;
                 }
-                for (u8 i = 0; i < 30; i++) {
-                    u8 j = fzeroRandIndex(30.0f, 29);
-                    u8 tmp = order[i];
-                    order[i] = order[j];
-                    order[j] = tmp;
-                }
+                fzeroShuffle(order, 30, 30.0f);
                 u8 mtxOrder[16];
                 for (u8 i = 0; i < 15; i++) {
                     mtxOrder[i] = i;
                 }
-                for (u8 i = 0; i < 15; i++) {
-                    u8 j = fzeroRandIndex(15.0f, 14);
-                    u8 tmp = mtxOrder[i];
-                    mtxOrder[i] = mtxOrder[j];
-                    mtxOrder[j] = tmp;
-                }
+                fzeroShuffle(mtxOrder, 15, 15.0f);
                 u8 i;
                 int type = 0;
                 for (i = 0; i < 15; i++) {
@@ -646,16 +650,12 @@ void stFzero::updateFloor(float deltaFrame) {
         return;
     }
 
-    Vec3f a(mtx(22)->m[0][3], mtx(22)->m[1][3], 0.0f);
-    Vec3f b(mtx(23)->m[0][3], mtx(23)->m[1][3], 0.0f);
+    Vec3f a = mtx(22)->getTranslation();
+    Vec3f b = mtx(23)->getTranslation();
+    a.m_z = b.m_z = 0.0f;
     Vec3f diff;
     diff = b - a;
-    bool same = false;
-    if (fzeroIsNearZero(diff.m_x) && fzeroIsNearZero(diff.m_y) && fzeroIsNearZero(diff.m_z)) {
-        same = true;
-    }
-
-    if (!same) {
+    if (!fzeroIsNearZero(diff)) {
         switch (m_scene) {
         case 5:
         case 6:
@@ -670,15 +670,15 @@ void stFzero::updateFloor(float deltaFrame) {
         if (joint == NULL) {
             return;
         }
-        float* vtx = reinterpret_cast<float*>(joint->m_vtxDatas);
+        grCollData::VtxData* vtx = joint->m_vtxDatas;
         if (vtx == NULL) {
             return;
         }
         joint->m_0x49 = 3;
-        vtx[0] = a.m_x;
-        vtx[1] = a.m_y;
-        vtx[2] = b.m_x;
-        vtx[3] = b.m_y;
+        vtx[0].m_pos.m_x = a.m_x;
+        vtx[0].m_pos.m_y = a.m_y;
+        vtx[1].m_pos.m_x = b.m_x;
+        vtx[1].m_pos.m_y = b.m_y;
     }
 
     switch (m_state) {
@@ -692,7 +692,7 @@ void stFzero::updateFloor(float deltaFrame) {
         }
         break;
     default:
-        if (b.m_y < m_limitMax.m_y || a.m_y < m_limitMax.m_y) {
+        if (a.m_y < m_limitMax.m_y || b.m_y < m_limitMax.m_y) {
             if (m_floorCollision->m_isEnabled == true) {
                 m_floorCollision->setDisable();
             }
@@ -724,15 +724,6 @@ bool stFzero::isStageDown() {
     return false;
 }
 
-GXColor stFzero::getFinalTechniqColor() {
-    u32 packed = 0x14000496;
-    return *reinterpret_cast<GXColor*>(&packed);
+inline GXColor stFzero::getFinalTechniqColor() {
+    return nw4r::ut::Color(0x14000496);
 }
-
-// TODO: clean up, give variables real names
-namespace jj_2318 {
-extern "C" void setMdlIndex__6GroundFi(void* self, u16 value) {
-    *reinterpret_cast<u16*>(reinterpret_cast<u8*>(self) + 0x5c) = value;
-}
-}
-

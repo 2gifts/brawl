@@ -194,7 +194,7 @@ void gfCopyEFBMgr::createCopyEFB(int index, HeapType heapType) {
 }
 
 // Draws the copied frame over the whole screen, tinted with the color (its alpha is the opacity).
-void gfCopyEFBMgr::drawCopyEFB(int index, GXColor* color) {
+void gfCopyEFBMgr::drawCopyEFB(int index, const GXColor* color) {
     if (!m_copyEFBs[index].m_isValid) {
         return;
     }

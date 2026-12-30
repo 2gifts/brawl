@@ -116,35 +116,6 @@ void ftWarioCommon::processUpdate(ftWarioSpecialLwParam* param, soModuleAccesser
     }
 }
 
-void ftWarioCommon::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* acc) {
-    // Eating and the Wario-Man statuses keep what the mouth holds; any other status drops the items in the hands.
-    if (statusKind != 0x112 && statusKind != 0x117 && statusKind != 0x11C && statusKind != 0x11D &&
-        statusKind != 0x11E && statusKind != 0x11F && statusKind != 0x120) {
-        for (int index = 3; index < 7; index++) {
-            if (acc->getItemManageModule().isHaveItem(index)) {
-                acc->getItemManageModule().removeItem(index);
-            }
-        }
-    }
-}
-
-void ftWarioCommon::toChange(soModuleAccesser* acc, int entryId, bool unk1, bool unk2) {
-    if ((u8)g_ftManager->getFighterCount(entryId) > 1) {
-        acc->getWorkManageModule().onFlag(Work_Flag_Unk41);
-        acc->getGenerateArticleManageModule().removeExist(0, 0);
-        int fighterNo = g_ftManager->getFighterNo(entryId, acc->m_stageObject->m_taskId);
-        u8 first = (u8)fighterNo == 0 ? 1 : 0;
-        g_ftManager->toChange(entryId, first, unk1, unk2);
-    }
-}
-
-void ftWarioCommon::changeSucceedCore(soModuleAccesser* acc, void* changeSucceedWork, int unk2) {
-    soWorkManageModule& work = acc->getWorkManageModule();
-    ftChangeSucceedWork* succeedWork = (ftChangeSucceedWork*)changeSucceedWork;
-    work.setInt(succeedWork->m_waftCharge, Work_Int_WaftCharge);
-    work.setInt(succeedWork->m_waftLevel, Work_Int_WaftLevel);
-}
-
 // The rider is linked to what carries it (link 7); this event moves the link to the task the bike names, if any.
 // The original loads the value a second time for the link call; a getter for the argument reproduces that.
 static inline int getId(const ftWarioLinkEventArgs* args) {
@@ -209,9 +180,12 @@ bool ftWarioCommon::notifyEventLink(ftWarioLinkEventArgs* args, soModuleAccesser
         case 0x841:
             args->m_value = soValueAccesser::getConstantInt(acc, 0x5A88, 0);
             return true;
-        case 0x842:
-            acc->getControllerModule().setReverseXFrame(soValueAccesser::getConstantInt(acc, 0x5A02, 0), true);
+        case 0x842: {
+            soControllerModule* const controller = &acc->getControllerModule();
+            int frame = soValueAccesser::getConstantInt(acc, 0x5A02, 0);
+            controller->setReverseXFrame(frame, true);
             return true;
+        }
         case 0x843:
             acc->getStopModule().setHitStopFrame(args->m_value, args->m_flag);
             return true;
@@ -260,6 +234,18 @@ bool ftWarioCommon::notifyEventLink(ftWarioLinkEventArgs* args, soModuleAccesser
     return false;
 }
 
+void ftWarioCommon::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* acc) {
+    // Eating and the Wario-Man statuses keep what the mouth holds; any other status drops the items in the hands.
+    if (statusKind != 0x112 && statusKind != 0x117 && statusKind != 0x11C && statusKind != 0x11D &&
+        statusKind != 0x11E && statusKind != 0x11F && statusKind != 0x120) {
+        for (int index = 3; index < 7; index++) {
+            if (acc->getItemManageModule().isHaveItem(index)) {
+                acc->getItemManageModule().removeItem(index);
+            }
+        }
+    }
+}
+
 // The bike is created next to the rider and links to it (link 6).
 bool ftWarioCommon::activeArticle(StageObject* bike, soModuleAccesser* acc) {
     int riderTaskId = acc->getWorkManageModule().getInt(Work_Int_BikeRiderTaskId);
@@ -272,6 +258,16 @@ bool ftWarioCommon::activeArticle(StageObject* bike, soModuleAccesser* acc) {
     static_cast<wnWarioBike*>(bike)->activate(ownerTaskId, riderTaskId, resource.getResourceIdAccesser()->getEtcResId(), team.getTeam()->getNo(), &pos, lr);
     acc->getLinkModule().link(6, bike->m_taskId);
     return true;
+}
+
+void ftWarioCommon::toChange(soModuleAccesser* acc, int entryId, bool unk1, bool unk2) {
+    if ((u8)g_ftManager->getFighterCount(entryId) > 1) {
+        acc->getWorkManageModule().onFlag(Work_Flag_Unk41);
+        acc->getGenerateArticleManageModule().removeExist(0, 0);
+        int fighterNo = g_ftManager->getFighterNo(entryId, acc->m_stageObject->m_taskId);
+        u8 first = (u8)fighterNo == 0 ? 1 : 0;
+        g_ftManager->toChange(entryId, first, unk1, unk2);
+    }
 }
 
 void ftWarioCommon::setupChangeSucceedWork(soModuleAccesser* acc, void* changeSucceedWork) {
@@ -300,4 +296,11 @@ void ftWarioCommon::setupChangeSucceedWork(soModuleAccesser* acc, void* changeSu
     Vec2f* speed = &acc->getKineticModule().getSumSpeed(attribute);
     soPostureModule& posture = acc->getPostureModule();
     ((ftChangeSucceedWork*)changeSucceedWork)->activateDummyFighter(&posture.getPos(), posture.getScale(), posture.getLr(), speed, (float*)zeroA, (float*)zeroB, flags);
+}
+
+void ftWarioCommon::changeSucceedCore(soModuleAccesser* acc, void* changeSucceedWork, int unk2) {
+    soWorkManageModule& work = acc->getWorkManageModule();
+    ftChangeSucceedWork* succeedWork = (ftChangeSucceedWork*)changeSucceedWork;
+    work.setInt(succeedWork->m_waftCharge, Work_Int_WaftCharge);
+    work.setInt(succeedWork->m_waftLevel, Work_Int_WaftLevel);
 }

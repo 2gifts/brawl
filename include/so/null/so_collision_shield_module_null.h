@@ -9,7 +9,7 @@ public:
     soCollisionShieldModuleNull() { }
     virtual ~soCollisionShieldModuleNull() { }
     virtual void activate(float posX, float scale, float lr, int collisionShieldGroupIndex) { }
-    virtual void activate(float posX, float scale, float lr, u32 taskId) { }
+    virtual void activate(u32 taskId, float posX, float scale, float lr) { }
     virtual void deactivate() { }
     virtual void begin() { }
     virtual void clean() { }
@@ -17,8 +17,8 @@ public:
     virtual void add(soCollisionReflectorGroupData*, u32 collisionShieldGroupIndex) { }
     virtual void set(u32, soCollisionShieldData*, u32 collisionShieldGroupIndex) { }
     virtual void setReflectorData(soCollisionReflectorData*, u32 collisionShieldGroupIndex) { }
-    virtual void update(double, double, double, u32 collisionShieldGroupIndex) { }
-    virtual void update(double, double, double) { }
+    virtual void update(float, float, float, u32 collisionShieldGroupIndex) { }
+    virtual void update(float, float, float) { }
     virtual bool isShield(u32, u32 collisionShieldGroupIndex) { return false; }
     virtual void setStatus(u32, u32, u32) { }
     virtual void setStatusAll(u32, u32) { }

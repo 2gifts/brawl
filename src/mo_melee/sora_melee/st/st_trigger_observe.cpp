@@ -1,4 +1,5 @@
 #define SO_AREA_INSTANCE_UNIT
+#define ST_GIMMICK_AREA_DATA_FLOAT_COPY
 #define MT_VEC2F_IMPLICIT_ASSIGN
 #define CL_TRIANGLE2D_CTORS
 #include <st/st_trigger_observe.h>
@@ -280,7 +281,7 @@ stObsTriggerTriBeltConveyorCB::~stObsTriggerTriBeltConveyorCB() { }
 extern "C" void OSReport(const char* fmt, ...);
 extern "C" const char lbl_27_data_4C218[]; // "(%f %f) (%f %f) (%f %f)\n"
 
-void stObsTriggerArea::createArea(stGimmickAreaData* areaData, clTriangle2D triangle) {
+void stObsTriggerArea::createArea(stGimmickAreaData* __restrict areaData, clTriangle2D triangle) {
     m_gimmickAreaData = *areaData;
     switch (m_gimmickAreaData.m_shapeType) {
     case gfArea::Shape_Triangle: {

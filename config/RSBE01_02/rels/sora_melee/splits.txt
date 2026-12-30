@@ -111,9 +111,13 @@ mo_melee/sora_melee/so/posture/so_posture_module_simple.cpp:
 
 mo_melee/sora_melee/so/ground/so_ground_module_impl.cpp:
 	.text       start:0x0002556C end:0x0002E818
+	.rodata     start:0x000003C0 end:0x00000400
+	.data       start:0x000027A0 end:0x00002E68
 
 mo_melee/sora_melee/so/ground/so_ground_shape_impl.cpp:
 	.text       start:0x0002E818 end:0x00030328
+	.rodata     start:0x00000400 end:0x00000430
+	.data       start:0x00002E68 end:0x00002E90
 
 mo_melee/sora_melee/so/ground/so_ground_shape_operator_none.cpp:
 	.text       start:0x00030328 end:0x000303E4
@@ -131,6 +135,9 @@ mo_melee/sora_melee/so/ground/so_ground_shape_operator_ground.cpp:
 mo_melee/sora_melee/so/ground/so_ground_shape_operator_air.cpp:
 	.text       start:0x000309B4 end:0x00030DAC
 	.ctors      start:0x00000008 end:0x0000000C
+	.rodata     start:0x00000440 end:0x00000448
+	.data       start:0x000030B8 end:0x00003168
+	.bss        start:0x00000080 end:0x000000A0
 
 mo_melee/sora_melee/so/ground/so_ground_shape_operator_cliff.cpp:
 	.text       start:0x00030DAC end:0x00030EC8
@@ -435,6 +442,8 @@ mo_melee/sora_melee/so/so_transition_term_copy.cpp:
 
 mo_melee/sora_melee/so/so_template_weak_775AC.cpp:
 	.text       start:0x000775AC end:0x0007AB10
+	.rodata     start:0x00000A18 end:0x00000B70
+	.data       start:0x00008F10 end:0x000090D0
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soArticle_24.cpp:
 	.text       start:0x0007AB10 end:0x0007AB50
@@ -4801,6 +4810,9 @@ mo_melee/sora_melee/ft/ft_damage_effector_impl.cpp:
 mo_melee/sora_melee/ft/ft_damage_transactor_impl.cpp:
 	.text       start:0x00151770 end:0x001524F0
 	.ctors      start:0x00000084 end:0x00000088
+	.rodata     start:0x00001E60 end:0x00001E88
+	.data       start:0x0002D8F8 end:0x0002DA20
+	.bss        start:0x000046A0 end:0x000046B0
 
 mo_melee/sora_melee/ft/ft_general_term_decide_module_impl.cpp:
 	.text       start:0x001524F0 end:0x00153E94
@@ -5114,6 +5126,9 @@ mo_melee/sora_melee/ft/ft_status_uniq_process_dead.cpp:
 mo_melee/sora_melee/ft/ft_status_uniq_process_rebirth.cpp:
 	.text       start:0x001733F8 end:0x0017437C
 	.ctors      start:0x00000128 end:0x0000012C
+	.rodata     start:0x00002278 end:0x000022A0
+	.data       start:0x0002F868 end:0x0002F8E0
+	.bss        start:0x00004AE0 end:0x00004AF0
 
 mo_melee/sora_melee/ft/ft_status_uniq_process_gimmick.cpp:
 	.text       start:0x0017437C end:0x00174F14
@@ -10945,7 +10960,9 @@ mo_melee/sora_melee/st/st_edit.cpp:
 mo_melee/sora_melee/st/st_trigger.cpp:
 	.text       start:0x00231E28 end:0x00234AF0
 	.ctors      start:0x000002AC end:0x000002B0
+	.rodata     start:0x000038E8 end:0x000038F0
 	.data       start:0x0004B8E0 end:0x0004C218
+	.bss        start:0x000057A8 end:0x000058D8
 
 mo_melee/sora_melee/st/st_trigger_observe.cpp:
 	.text       start:0x00234AF0 end:0x0023714C
@@ -13060,6 +13077,8 @@ mo_melee/sora_melee/ft/ft_wario_status_uniq_process_special_neat_start.cpp:
 mo_melee/sora_melee/ft/ft_wario_common.cpp:
 	.text       start:0x00357B38 end:0x00358CF4
 	.ctors      start:0x00000458 end:0x0000045C
+	.rodata     start:0x000079B8 end:0x000079C8
+	.bss        start:0x00008078 end:0x00008098
 
 mo_melee/sora_melee/ft/ft_metaknight_status_uniq_process_special_nspin.cpp:
 	.text       start:0x00358CF4 end:0x00359014

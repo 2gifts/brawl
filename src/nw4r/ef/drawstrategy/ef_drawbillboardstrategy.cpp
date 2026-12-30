@@ -3,7 +3,8 @@
 namespace nw4r {
 namespace ef {
 
-static u8 billboard_tex0_u8[] = {0x00, 0x01, 0x00, 0x00,
+// BYTES: the texture coordinate array starts at a 32-byte boundary in .sdata.
+static u8 billboard_tex0_u8[] __attribute__((aligned(32))) = {0x00, 0x01, 0x00, 0x00,
                                  0x01, 0x00, 0x01, 0x01};
 
 DrawBillboardStrategy::DrawBillboardStrategy() {}
@@ -434,17 +435,15 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
     f32 px = rPivot.x;
     f32 py = rPivot.y;
 
-    f32 exp1 = sy * (stretch + py - 1.0f) - py;
-    f32 exp0 = px - sx * px;
-
     f32 vx_rs = vx * rs;
     f32 vx_rc = vx * rc;
-    f32 vy_rs = vy * rs;
     f32 vy_rc = vy * rc;
-
+    f32 vy_rs = vy * rs;
+    f32 exp0 = px - sx * px;
+    p0.z = pos.z;
+    f32 exp1 = sy * (stretch + py - 1.0f) - py;
     p0.y = pos.y + (vx_rs * exp0 - vy_rc * exp1);
     p0.x = pos.x + (vx_rc * exp0 + vy_rs * exp1);
-    p0.z = pos.z;
 
     f32 vx_rc_sx = vx_rc * sx;
     f32 vy_rs_sy = stretch * (vy_rs * sy);

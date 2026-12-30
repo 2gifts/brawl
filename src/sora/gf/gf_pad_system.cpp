@@ -147,7 +147,7 @@ void fn_80215FC4(PadStatusRaw*);
 void fn_80215C54(u32);
 int KPADRead(int, KpadStatusRaw*, int);
 double fn_80400B44(float, float);
-void fn_802162A4(int, int);
+void PADControlMotor(int, int);
 void WPADControlMotor(int, int);
 void KPADDisableDPD(int);
 void KPADEnableDPD(int);
@@ -776,7 +776,7 @@ void gfPadSystem::updateSystem() {
             m_padMotorMasks[i]--;
             if (m_padMotorMasks[i] == 0 && m_flags35.f6) {
                 if (i < 4) {
-                    fn_802162A4(i, 0);
+                    PADControlMotor(i, 0);
                 } else {
                     WPADControlMotor(i - 4, 0);
                 }
@@ -848,7 +848,7 @@ void gfPadSystem::maskMotor(u32 mask) {
         for (int i = 0; i < 8; i++) {
             if ((m & (1 << i)) && m_flags35.f6) {
                 if (i < 4) {
-                    fn_802162A4(i, 0);
+                    PADControlMotor(i, 0);
                 } else {
                     WPADControlMotor(i - 4, 0);
                 }
@@ -863,7 +863,7 @@ void gfPadSystem::startMotor(int padNum) {
     if (m_flags35.f6) {
         if (!(m_motorMask & (1 << padNum))) {
             if (padNum < 4) {
-                fn_802162A4(padNum, 1);
+                PADControlMotor(padNum, 1);
             } else if (m_gamePads[padNum].m_controllerType != gfPadType::WII_CLASSIC) {
                 WPADControlMotor(padNum - 4, 1);
             }
@@ -876,7 +876,7 @@ void gfPadSystem::startMotor(int padNum, int mask) {
     if (m_flags35.f6) {
         if (!(m_motorMask & (1 << padNum))) {
             if (padNum < 4) {
-                fn_802162A4(padNum, 1);
+                PADControlMotor(padNum, 1);
             } else if (m_gamePads[padNum].m_controllerType != gfPadType::WII_CLASSIC) {
                 WPADControlMotor(padNum - 4, 1);
             }
@@ -888,7 +888,7 @@ void gfPadSystem::startMotor(int padNum, int mask) {
 void gfPadSystem::stopMotor(int padNum) {
     if (m_flags35.f6) {
         if (padNum < 4) {
-            fn_802162A4(padNum, 0);
+            PADControlMotor(padNum, 0);
         } else {
             WPADControlMotor(padNum - 4, 0);
         }
@@ -899,7 +899,7 @@ void gfPadSystem::stopMotor(int padNum) {
 void gfPadSystem::stopMotorH(int padNum) {
     if (m_flags35.f6) {
         if (padNum < 4) {
-            fn_802162A4(padNum, 2);
+            PADControlMotor(padNum, 2);
         } else {
             WPADControlMotor(padNum - 4, 0);
         }
@@ -909,7 +909,7 @@ void gfPadSystem::stopMotorH(int padNum) {
 
 void gfPadSystem::stopMotorAllForce() {
     for (int i = 0; i < 4; i++) {
-        fn_802162A4(i, 0);
+        PADControlMotor(i, 0);
     }
     for (int i = 0; i < 4; i++) {
         WPADControlMotor(i, 0);
@@ -918,7 +918,7 @@ void gfPadSystem::stopMotorAllForce() {
 
 void gfPadSystem::pauseNotify() {
     for (int i = 0; i < 4; i++) {
-        fn_802162A4(i, 0);
+        PADControlMotor(i, 0);
     }
     for (int i = 0; i < 4; i++) {
         WPADControlMotor(i, 0);

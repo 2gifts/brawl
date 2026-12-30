@@ -174,14 +174,12 @@ extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start,
 extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end, const Vec2f* point,
                            float* rate) {
     Vec2f startPos = start->getCenterPos();
-    Vec2f endPos = end->getCenterPos();
-    float startRadius = start->m_radius;
-    float radiusDelta = end->m_radius - startRadius;
-    Vec2f move = endPos - startPos;
+    Vec2f move = end->getCenterPos() - startPos;
+    float radiusDelta = end->m_radius - start->m_radius;
     int hit = false;
     float a = vecLengthSq(move) - radiusDelta * radiusDelta;
-    float b = vecDot(move, startPos - *point) - radiusDelta * startRadius;
-    float c = vecLengthSq(startPos - *point) - startRadius * startRadius;
+    float b = vecDot(move, startPos - *point) - radiusDelta * start->m_radius;
+    float c = vecLengthSq(startPos - *point) - start->m_radius * start->m_radius;
     if ((float)__fabs(a) < 1.1920929e-7f) {
         if ((float)__fabs(b) > 0.00001f) {
             float t = -c / (2.0f * b);
@@ -195,7 +193,7 @@ extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start,
         float discriminant = b * b - a * c;
         if (discriminant >= 0.0f) {
             float t = (-b - mtSqrtf(discriminant)) / a;
-            if (t >= 0.0f && t <= 1.0f) {
+            if (!(t < 0.0f) && !(t > 1.0f)) {
                 hit = true;
                 *rate = t;
             }

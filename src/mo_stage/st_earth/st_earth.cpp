@@ -1,5 +1,6 @@
+#define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
-#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_SCALE_XY_IN_PLACE
 #include <ec/ec_mgr.h>
 #include <gf/gf_application.h>
 #include <gf/gf_archive.h>
@@ -26,9 +27,12 @@
 // HYPOTHESIS: two small constant objects (an 0xFF marker with an index) that the unit's headers instantiate.
 stClassInfoImpl<Stages::Earth, stEarth> stEarth::bss_loc_14;
 
+// BYTES: keep the standalone factory even though stClassInfoImpl also inlines it.
+#pragma force_active on
 stEarth* stEarth::create() {
     return new (Heaps::StageInstance) stEarth;
 }
+#pragma force_active reset
 
 stEarth::stEarth() : stMelee("stEarth", Stages::Earth) {
     memset(m_posGimmick, 0, sizeof(m_posGimmick));
@@ -138,6 +142,8 @@ void stEarth::createObj() {
         }
     }
 }
+
+stEarthPelletData::stEarthPelletData() : m_mtx(true) { }
 
 void stEarth::createObjOniyon(int index) {
     grEarthOniyon* ground;
@@ -254,6 +260,10 @@ void grEarthLeaf::setPelletData(stEarthPelletData* pelletData) {
     m_pelletData = pelletData;
 }
 
+inline void grEarthChappy::setPosGimmickWork(Vec3f* posGimmickWork) {
+    m_posGimmickWork = posGimmickWork;
+}
+
 void stEarth::createObjChappy() {
     grEarthChappy* ground = grEarthChappy::create(10, "TopN", "grEarthChappy");
     if (ground != NULL) {
@@ -265,10 +275,6 @@ void stEarth::createObjChappy() {
         ground->setEnableCollisionStatus(true);
         ground->disableCalcCollision();
     }
-}
-
-void grEarthChappy::setPosGimmickWork(Vec3f* posGimmickWork) {
-    m_posGimmickWork = posGimmickWork;
 }
 
 void stEarth::createObjPellet() {
@@ -870,20 +876,21 @@ void stEarth::updatePellet(float deltaFrame) {
 void stEarth::updateBelt(float deltaFrame) {
     grEarthStump* stump = static_cast<grEarthStump*>(getGround(3));
     if (stump != NULL) {
+        Vec3f points[3];
         Vec3f dir;
-        Vec3f end;
-        Vec3f start;
-        stump->getNodePosition(&start, 0, "taibokuPelletP1");
-        stump->getNodePosition(&end, 0, "taibokuPelletP2");
-        dir = end - start;
-        end = start + dir * 1.12f;
-        end.m_y = end.m_y + 5.0f;
-        m_beltData->m_points[0].m_x = start.m_x;
-        m_beltData->m_points[0].m_y = (start.m_y + 5.0f) - 3.0f;
-        m_beltData->m_points[1].m_x = end.m_x;
-        m_beltData->m_points[1].m_y = end.m_y - 3.0f;
-        m_beltData->m_points[2].m_x = start.m_x;
-        m_beltData->m_points[2].m_y = end.m_y - 3.0f;
+        stump->getNodePosition(&points[0], 0, "taibokuPelletP1");
+        stump->getNodePosition(&points[1], 0, "taibokuPelletP2");
+        dir = points[1] - points[0];
+        Vec3fScale(&dir, &dir, 1.12f);
+        points[1] = points[0] + dir;
+        points[0].m_y += 5.0f;
+        points[1].m_y += 5.0f;
+        points[2].m_x = points[0].m_x;
+        points[2].m_y = points[1].m_y;
+        for (int i = 0; i < 3; i++) {
+            m_beltData->m_points[i].m_x = points[i].m_x;
+            m_beltData->m_points[i].m_y = points[i].m_y - 3.0f;
+        }
         m_beltData->m_speed = m_riverSpeed;
         m_triggerBelt->setBeltConveyorParam(m_beltData);
         if (m_riverSpeed == 0.0f) {

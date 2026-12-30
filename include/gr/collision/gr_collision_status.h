@@ -275,7 +275,6 @@ public:
 };
 static_assert(sizeof(grCollStatus) == 636, "Class is wrong size!");
 
-class grCollStatusEventReceiver {
-public:
-    virtual void receive(int, bool);
-};
+#ifndef SO_GROUND_MODULE_DEFINITION
+#include <gr/collision/gr_collision_status_event_receiver.h>
+#endif

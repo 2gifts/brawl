@@ -1,4 +1,4 @@
-#define ST_TRIGGER_IMPL // the stTriggerCB vtable carries the three update slots (sizes the unit .data)
+#define ST_TRIGGER_CB_VIRTUAL_UPDATES // BYTES: retain all three update slots in the stTriggerCB vtable.
 #include <gr/gr_adventure_motion_ground.h>
 #include <gf/gf_model.h>
 #include <gr/gr_visible_production_material_motion.h>

@@ -1196,6 +1196,10 @@ void gfSysRecorder2::_processSave() {
 }
 
 void gfSysRecorder2::_processLoad() {
+    // These three are declared for the whole function; narrower scopes change the register allocation.
+    int copy;
+    u32 size;
+    int kind;
     switch (m_step) {
     case 0: {
         gfSysRecorder2FileInfo* info = getFileInfo(m_kind);
@@ -1204,39 +1208,39 @@ void gfSysRecorder2::_processLoad() {
             m_result = 3;
             break;
         }
-        int copy = m_unk100;
+        copy = m_unk100;
         char path[0x80];
         strcpy(path, "nand:/");
         strcat(path, info->m_name);
         if (info->m_unk12) {
             strcat(path, lbl_80422FD4[copy]);
         }
-        int kind = m_kind;
-        u32 size = 0;
+        int readKind = m_kind;
+        size = 0;
         int offset = 0;
-        if (kind == 0) {
+        if (readKind == 0) {
             u32 dataSize = GameGlobal::getSaveDataSize();
-            kind = m_kind;
+            readKind = m_kind;
             size = 0;
-            if (kind == 0 || kind == 2) {
+            if (readKind == 0 || readKind == 2) {
                 size = dataSize + 4;
                 if (size & 0x1F) {
                     size += 0x20 - (size & 0x1F);
                 }
-            } else if (kind == 1) {
+            } else if (readKind == 1) {
                 size = (dataSize + 4) * 0x33;
                 if (size & 0x1F) {
                     size += 0x20 - (size & 0x1F);
                 }
             }
-        } else if (kind == 2) {
+        } else if (readKind == 2) {
             size = 0;
-            if (kind == 0 || kind == 2) {
+            if (readKind == 0 || readKind == 2) {
                 size = 0x2820;
-            } else if (kind == 1) {
+            } else if (readKind == 1) {
                 size = 0x7F9A0;
             }
-        } else if (kind == 1) {
+        } else if (readKind == 1) {
             size = GameGlobal::getAdventureSaveDataSize() + 4;
             offset = size * m_index;
         }
@@ -1253,8 +1257,7 @@ void gfSysRecorder2::_processLoad() {
         if (m_handle.isReady()) {
             if (m_handle.getReturnStatus() == 0) {
                 u32 stored;
-                u32 size;
-                int kind = m_kind;
+                kind = m_kind;
                 size = 0;
                 u32 crc;
                 if (kind == 0) {

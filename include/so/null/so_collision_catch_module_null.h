@@ -6,7 +6,7 @@ class soCollisionCatchModuleNull : public soCollisionCatchModule {
 public:
     soCollisionCatchModuleNull() { }
     virtual ~soCollisionCatchModuleNull() { }
-    virtual void activate(float posX, float scale, float lr, int taskId, bool isCheck) { }
+    virtual void activate(int taskId, float posX, float scale, float lr, bool isCheck) { }
     virtual void deactivate() { }
     virtual void begin() { }
     virtual void clearAll() { }

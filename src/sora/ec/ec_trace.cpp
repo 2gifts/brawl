@@ -783,6 +783,14 @@ void ecTrace::set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, 
     GXTexCoord2f32(rate, texV0);
 }
 
+// Clamps a cosine to [-1, 1] before acosf.
+static inline f32 ecClampCosine(f32 cosine) {
+    f32 lo = -1.0f;
+    f32 hi = 1.0f;
+    lo = nw4r::math::FSelect(cosine - lo, cosine, lo);
+    return nw4r::math::FSelect(lo - hi, hi, lo);
+}
+
 // Builds the segment halfway between a and b: their midpoints, pushed out along the halfway direction onto the arc that
 // bends a's direction into b's. angle is the angle between the two directions when the caller knows it (NULL: computed
 // here).
@@ -806,9 +814,7 @@ void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf
         } else {
             f32 dot = ecDot(dirA, dirB);
             f32 cosine = dot * rsqrtf(lengthProduct);
-            cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
-            cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
-            theta = acosf(cosine);
+            theta = acosf(ecClampCosine(cosine));
         }
     }
     theta *= 0.5f;

@@ -36,7 +36,7 @@ namespace StSeUtil {
 
     class SeSeq {
     public:
-        virtual ~SeSeq() = 0;
+        virtual ~SeSeq();
 
     public:
         UnkStruct2* unk4;               // 0x04

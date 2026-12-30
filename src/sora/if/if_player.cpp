@@ -602,22 +602,28 @@ static const u8 s_stockMarkTbl[4] = { 0xFF, 0x14, 0x15, 0x16 };
 
 // HYPOTHESIS: the body of IfPlayer::setDamageState (cluster D owns the out-of-line copy), which the original inlines
 // into appear: leave the current damage state through its post function, then enter the new one.
+static inline void pushBackIfShown(IfPlayer* player, nw4r::g3d::ScnObj* obj, bool shown) {
+    if (shown) {
+        lbl_805A02DC->PushBack(obj, player->unk4);
+    }
+}
+
 static inline void changeDamageState(IfPlayer* player, int state) {
     if (s_damageFuncTbl[player->m_damageState].m_post != NULL) {
         s_damageFuncTbl[player->m_damageState].m_post(player);
     }
     int prevState = player->m_damageState;
     player->m_damageState = state;
-    if (s_damageFuncTbl[state].m_init != NULL) {
-        s_damageFuncTbl[state].m_init(player, prevState);
+    if (s_damageFuncTbl[player->m_damageState].m_init != NULL) {
+        s_damageFuncTbl[player->m_damageState].m_init(player, prevState);
     }
 }
 
 void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     bool isStamina = info->m_isStamina;
-    s8 slot = info->m_locatorSlot;
     unk0_2 = true;
     m_0x0_0 = isStamina;
+    s8 slot = info->m_locatorSlot;
     m_scoreDisplay = info->m_scoreDisplay;
     unk0_3 = info->unk3C;
     if (slot >= 0) {
@@ -629,20 +635,17 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     nw4r::g3d::ResNode node = mdl.GetResNode(lbl_80459CC0[unk3 + 1]);
     unk4 = node.IsValid() ? node->m_nodeIndex : 0;
     lbl_805A02DC->PushBack(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[1]), unk4);
-    MuObject* tag = m_objects[35];
-    lbl_805A02DC->Remove(tag->m_sceneModel);
-    if (unk0_2) {
-        lbl_805A02DC->PushBack(tag->m_sceneModel, unk4);
-    }
+    lbl_805A02DC->Remove(m_objects[35]->m_sceneModel);
+    pushBackIfShown(this, m_objects[35]->m_sceneModel, unk0_2);
     MuObject* plate = m_objects[36];
     lbl_805A02DC->Remove(plate->m_sceneModel);
-    if (info->m_type != 2 && unk0_2) {
-        lbl_805A02DC->PushBack(plate->m_sceneModel, unk4);
+    if (info->m_type != 2) {
+        pushBackIfShown(this, plate->m_sceneModel, unk0_2);
     }
     plate->m_modelAnim->setUpdateRate(0.0f);
+    m_portraitRectPending = 1;
     int useSlot1 = info->m_useSlot1;
     u32 playerNo = info->m_playerNo;
-    m_portraitRectPending = 1;
     m_loupeId = playerNo;
     unk34C = playerNo;
     if (useSlot1 == 1) {
@@ -701,10 +704,7 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     badge->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
     badge->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
     lbl_805A02DC->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[0]));
-    if (unk0_2) {
-        lbl_805A02DC->PushBack(reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[0]), unk4);
-    }
-    u32 damage = info->m_damage;
+    pushBackIfShown(this, reinterpret_cast<nw4r::g3d::ScnObj*>(m_groups[0]), unk0_2);
     MuObject* a = m_objects[2];
     MuObject* d = m_objects[5];
     MuObject* c = m_objects[4];
@@ -721,6 +721,7 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
     m_digitPos[3][0] = d->m_trans.m_x;
     m_digitPos[3][1] = d->m_trans.m_y;
     m_digitPos[3][2] = d->m_trans.m_z;
+    u32 damage = info->m_damage;
     if (unk18 == unk1C) {
         dispDamageHP(damage, 1, 0);
     }
@@ -927,7 +928,16 @@ void IfPlayer::updateDamageHP(u32 damage, int animate) {
 }
 
 void IfPlayer::dispDamageHP(u32 damage, int setColor, int alt) {
-    int perDigit;
+    // BYTES: declaration order and the pointer walks (which start ten slots early) fix the register use.
+    int count;
+    MuObject* object;
+    const u8* digitObjects;
+    MuObject** slot;
+    u32 number;
+    int digit;
+    int k;
+    u32 value;
+
     unk1C = damage;
     if (m_headCursorMode == 2) {
         setHeadCursorDamageHP(damage);
@@ -935,43 +945,49 @@ void IfPlayer::dispDamageHP(u32 damage, int setColor, int alt) {
     if ((m_damageState == 2 || m_damageState == 4) && alt == 0) {
         return;
     }
-    int i;
-    for (i = 2; i < 6; i++) {
-        lbl_805A02DC->Remove(m_objects[i]->m_sceneModel);
+    {
+        int i;
+        MuObject** walk = m_objects - 8;
+        for (i = 2; i < 6; i++, walk++) {
+            lbl_805A02DC->Remove(walk[10]->m_sceneModel);
+        }
     }
-    for (i = 6; i < 24; i++) {
-        lbl_805A02DC->Remove(m_objects[i]->m_sceneModel);
+    {
+        MuObject** walk = m_objects - 4;
+        int i;
+        for (i = 6; i < 24; i++, walk++) {
+            lbl_805A02DC->Remove(walk[10]->m_sceneModel);
+        }
     }
-    perDigit = 1;
+    count = 1;
     if (alt != 0) {
-        perDigit = 6;
+        count = 6;
     }
-    u32 value = damage;
+    value = damage;
     if (value > 999) {
         value = 999;
     }
     // object numbers of the digit models: ones, tens, hundreds; plain digits first, alternate set second
     static const u8 digitTbl[3][2] = { { 3, 6 }, { 4, 12 }, { 5, 18 } };
-    for (int digit = 0; digit < 3 && (value != 0 || digit <= 0); digit++) {
-        u8 first;
-        if (alt != 0) {
-            first = digitTbl[digit][1];
-        } else {
-            first = digitTbl[digit][0];
-        }
-        for (int k = 0; k < perDigit; k++) {
-            MuObject* obj = m_objects[first + k];
+    digit = 0;
+    digitObjects = digitTbl[0];
+    for (; digit < 3 && (value != 0 || digit <= 0); digitObjects += 2, digit++, value /= 10) {
+        u8 first = (alt != 0) ? digitObjects[1] : digitObjects[0];
+        slot = m_objects + first - 10;
+        number = value % 10;
+        for (k = 0; k < count; k++, slot++) {
+            object = slot[10];
+            nw4r::g3d::ScnObj* model = object->m_sceneModel;
             if (unk0_2) {
-                lbl_805A02DC->PushBack(obj->m_sceneModel, unk4);
+                lbl_805A02DC->PushBack(model, unk4);
             }
-            obj->setFrameTex((float)(value % 10));
-            obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            object->setFrameTex((float)number);
+            object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
             if (alt == 0) {
-                obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
-                obj->setFrameVisible(1.0f);
+                object->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+                object->setFrameVisible(1.0f);
             }
         }
-        value /= 10;
     }
     float frame;
     if (m_0x0_0) {
@@ -980,8 +996,9 @@ void IfPlayer::dispDamageHP(u32 damage, int setColor, int alt) {
         frame = 1.0f;
     }
     MuObject* percent = m_objects[2];
+    nw4r::g3d::ScnObj* model = percent->m_sceneModel;
     if (unk0_2) {
-        lbl_805A02DC->PushBack(percent->m_sceneModel, unk4);
+        lbl_805A02DC->PushBack(model, unk4);
     }
     percent->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
     percent->setFrameVisible(frame);
@@ -1696,19 +1713,37 @@ void IfPlayer::setDamageState(int state) {
 
 // State 0: the damage digits stand still (they are rolling when the shown damage is not the real one yet).
 void IfPlayer::damageNoneInit(IfPlayer* player, int prevState) {
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-    }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->setFrameNode(0.0f);
-    }
+    MuObject** slot;
+    int i;
+    i = 2;
+    slot = player->m_objects - 8;
+    do {
+        slot[10]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+        i++;
+        slot++;
+    } while (i < 6);
+    i = 2;
+    slot = player->m_objects - 8;
+    do {
+        slot[10]->setFrameNode(0.0f);
+        i++;
+        slot++;
+    } while (i < 6);
     if (player->unk1C != player->unk18) {
-        for (int i = 2; i < 6; i++) {
-            player->m_objects[i]->setFrameNode(50.0f);
-        }
-        for (int i = 2; i < 6; i++) {
-            player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-        }
+        i = 2;
+        slot = player->m_objects - 8;
+        do {
+            slot[10]->setFrameNode(50.0f);
+            i++;
+            slot++;
+        } while (i < 6);
+        i = 2;
+        slot = player->m_objects - 8;
+        do {
+            slot[10]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+            i++;
+            slot++;
+        } while (i < 6);
     } else {
         player->dispDamageHP(player->unk18, 1, 0);
     }
@@ -1718,17 +1753,35 @@ void IfPlayer::damageNoneInit(IfPlayer* player, int prevState) {
 void IfPlayer::damageRumbleInit(IfPlayer* player, int prevState) {
     player->unk130 = 0;
     if (prevState != 1) {
+        float frame = 0.0f;
         player->unk134 = 0;
-        player->unk12C = 0.0f;
+        player->unk12C = frame;
     }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+    MuObject** slot;
+    int i;
+    i = 2;
+    slot = player->m_objects - 8;
+    while (i < 6) {
+        MuObject* object = slot[10];
+        object->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+        slot++;
+        i++;
     }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->setFrameNode(0.0f);
+    i = 2;
+    slot = player->m_objects - 8;
+    while (i < 6) {
+        MuObject* object = slot[10];
+        object->setFrameNode(0.0f);
+        slot++;
+        i++;
     }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->changeAnimN(1, 0x10, true, true);
+    i = 2;
+    slot = player->m_objects - 8;
+    while (i < 6) {
+        MuObject* object = slot[10];
+        object->changeAnimN(1, 0x10, true, true);
+        slot++;
+        i++;
     }
     player->dispDamageHP(player->unk18, 0, 0);
 }
@@ -1771,19 +1824,39 @@ int IfPlayer::damageRumbleMain(IfPlayer* player) {
 }
 
 void IfPlayer::damageRumblePost(IfPlayer* player) {
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->changeAnimN(0, 0x10, false, false);
-    }
-    for (int i = 0; i < 4; i++) {
-        player->m_objects[2 + i]->setTrans(digitPos(player, i));
+    MuObject** slot;
+    int i;
+    i = 2;
+    slot = player->m_objects - 8;
+    do {
+        slot[10]->changeAnimN(0, 0x10, false, false);
+        i++;
+        slot++;
+    } while (i < 6);
+    slot = player->m_objects - 10;
+    Vec3f* pos = digitPos(player, 0);
+    short n = 0;
+    while (n < 4) {
+        slot[12]->setTrans(pos);
+        n++;
+        pos++;
+        slot++;
     }
     if (player->unk1C != player->unk18) {
-        for (int i = 2; i < 6; i++) {
-            player->m_objects[i]->setFrameNode(50.0f);
-        }
-        for (int i = 2; i < 6; i++) {
-            player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-        }
+        slot = player->m_objects - 8;
+        i = 2;
+        do {
+            slot[10]->setFrameNode(50.0f);
+            i++;
+            slot++;
+        } while (i < 6);
+        slot = player->m_objects - 8;
+        i = 2;
+        do {
+            slot[10]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+            i++;
+            slot++;
+        } while (i < 6);
     }
     player->setDamageNumColor(player->unk18, 0);
 }
@@ -1842,23 +1915,8 @@ int IfPlayer::damageBurstMain(IfPlayer* player) {
 }
 
 // State 3: the damage digits pop up.
-void IfPlayer::damageRiseInit(IfPlayer* player, int prevState) {
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-    }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->setFrameNode(0.0f);
-    }
-    for (int i = 0; i < 4; i++) {
-        player->m_objects[2 + i]->setTrans(digitPos(player, i));
-    }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->setFrameNode(10.0f);
-    }
-    for (int i = 2; i < 6; i++) {
-        player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
-    }
-    u32 damage = player->unk18;
+// Makes a damage the shown one and draws it.
+static inline void ifShowDamage(IfPlayer* player, u32 damage) {
     player->unk1C = damage;
     if (damage == player->unk1C) {
         player->dispDamageHP(damage, 1, 0);
@@ -1866,14 +1924,55 @@ void IfPlayer::damageRiseInit(IfPlayer* player, int prevState) {
     player->unk18 = damage;
 }
 
+void IfPlayer::damageRiseInit(IfPlayer* player, int prevState) {
+    // BYTES: one walker per loop, in this declaration order, fixes the register use.
+    int i;
+    MuObject** rateStart;
+    MuObject** frameStart;
+    MuObject** digit;
+    Vec3f* pos;
+    MuObject** frameStop;
+    MuObject** rateStop;
+    i = 2;
+    rateStop = player->m_objects - 8;
+    do {
+        rateStop[10]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+        i++;
+        rateStop++;
+    } while (i < 6);
+    i = 2;
+    frameStop = player->m_objects - 8;
+    do {
+        frameStop[10]->setFrameNode(0.0f);
+        i++;
+        frameStop++;
+    } while (i < 6);
+    digit = player->m_objects - 10;
+    pos = digitPos(player, 0);
+    for (i = 0; i < 4; i++, digit++, pos++) {
+        digit[12]->setTrans(pos);
+    }
+    i = 2;
+    frameStart = player->m_objects - 8;
+    do {
+        frameStart[10]->setFrameNode(10.0f);
+        i++;
+        frameStart++;
+    } while (i < 6);
+    i = 2;
+    rateStart = player->m_objects - 8;
+    do {
+        rateStart[10]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+        i++;
+        rateStart++;
+    } while (i < 6);
+    ifShowDamage(player, player->unk18);
+}
+
 int IfPlayer::damageRiseMain(IfPlayer* player) {
     if (player->m_objects[3]->m_modelAnim->m_anmObjChrRes->GetFrame() >= 40.0f) {
-        for (int i = 2; i < 6; i++) {
-            player->m_objects[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-        }
-        for (int i = 2; i < 6; i++) {
-            player->m_objects[i]->setFrameNode(0.0f);
-        }
+        ifSetRate(player->m_objects, 0.0f);
+        ifSetFrame(player->m_objects, 0.0f);
         return 0;
     }
     return player->m_damageState;
@@ -1881,12 +1980,20 @@ int IfPlayer::damageRiseMain(IfPlayer* player) {
 
 // State 4: the damage digits are taken off the HUD.
 void IfPlayer::damageAbsentInit(IfPlayer* player, int prevState) {
-    for (int i = 2; i < 6; i++) {
-        lbl_805A02DC->Remove(player->m_objects[i]->m_sceneModel);
-    }
-    for (int i = 6; i < 24; i++) {
-        lbl_805A02DC->Remove(player->m_objects[i]->m_sceneModel);
-    }
+    int i = 2;
+    MuObject** slot = player->m_objects - 8;
+    do {
+        lbl_805A02DC->Remove(slot[10]->m_sceneModel);
+        i++;
+        slot++;
+    } while (i < 6);
+    slot = player->m_objects - 4;
+    int j = 6;
+    do {
+        lbl_805A02DC->Remove(slot[10]->m_sceneModel);
+        j++;
+        slot++;
+    } while (j < 24);
 }
 
 void IfPlayer::stockFaceAbsentInit(int index, IfPlayer* player) {
@@ -2206,7 +2313,7 @@ void IfPlayer::dispArrow(int index, int count) {
         }
         Vec3f rotate(0.0f, 0.0f, angle);
         arrow->setObjRotate(&rotate);
-        bool widescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
+        u8 widescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
         const float* limits = s_limits43;
         if (widescreen) {
             limits = s_limits169;
@@ -2222,7 +2329,8 @@ void IfPlayer::dispArrow(int index, int count) {
         } else {
             spacing = 0.0f;
         }
-        pos.m_y = (limits[2] + limits[3]) * 0.5f - spacing * 0.5f + 3.0f * (float)index;
+        float top = (limits[2] + limits[3]) / 2.0f - spacing / 2.0f;
+        pos.m_y = top + 3.0f * (float)index;
         pos.m_z = 0.0f;
         arrow->setTrans(&pos);
         lbl_805A02E0->Insert(lbl_805A02E0->sceneItemsCount, arrow->m_sceneModel);
@@ -2232,16 +2340,21 @@ void IfPlayer::dispArrow(int index, int count) {
 
 // Mode 0 hides the head cursor, 1 shows the name tag and 2 the damage.
 void IfPlayer::setHeadCursorMode(int mode) {
+    // BYTES: the declaration order and the pointer walk (which starts ten slots early) fix the register use.
     int i;
     nw4r::g3d::ScnMdlExpand* damageGroup;
+    nw4r::g3d::ScnMdlExpand* group;
+    MuObject* cursor;
+    MuObject** slot;
     m_headCursorMode = mode;
-    nw4r::g3d::ScnMdlExpand* group = m_groups[2];
-    MuObject* cursor = m_objects[40];
+    group = m_groups[2];
+    cursor = m_objects[40];
     lbl_805A02E0->Remove(group);
     if (mode != 0) {
         damageGroup = m_groups[2];
-        for (i = 41; i < 45; i++) {
-            damageGroup->Remove(m_objects[i]->m_sceneModel);
+        slot = m_objects + 41 - 10;
+        for (i = 41; i < 45; i++, slot++) {
+            damageGroup->Remove(slot[10]->m_sceneModel);
         }
         float visible;
         switch (mode) {
@@ -2358,609 +2471,3 @@ void IfPlayer::setApealCommentBalloonPos(const nw4r::math::VEC3* pos) {
         m_balloonCallback.m_pos = *pos;
     }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_800E407C {
-struct Dispatcher {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13(void* arg);
-};
-
-extern "C" Dispatcher* lbl_805A02DC;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800E407C(char* self) {
-    int i = 2;
-    char* p = self + 8;
-    do {
-        lbl_805A02DC->f13(*(void**)(*(char**)(p + 0x28) + 0x10));
-        i++;
-        p += 4;
-    } while (i < 6);
-    p = self + 0x18;
-    int j = 6;
-    do {
-        lbl_805A02DC->f13(*(void**)(*(char**)(p + 0x28) + 0x10));
-        j++;
-        p += 4;
-    } while (j < 0x18);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800E3FB0 {
-
-extern "C" float lbl_805A2448;
-extern "C" float lbl_805A23B0;
-
-class AnmChrSlots {
-public:
-    virtual void s08();
-    virtual void s0C();
-    virtual void s10();
-    virtual void s14();
-    virtual void s18();
-    virtual void s1C();
-    virtual float s20();
-    virtual void s24();
-    virtual void setFrame(float);
-};
-
-class Owner {
-public:
-    char pad0[0x8];
-    MuObject* m_arr[14];
-};
-
-// TODO: clean up, give variables real names
-extern "C" void* fn_800E3FB0(Owner* self) {
-        MuObject** p;
-    MuObject* first = self->m_arr[11];
-    if (((AnmChrSlots*)first->m_modelAnim->m_anmObjChrRes)->s20() >= lbl_805A2448) {
-        int i = 2;
-        p = self->m_arr;
-        while (i < 6) {
-            ((AnmChrSlots*)p[10]->m_modelAnim->m_anmObjChrRes)->setFrame(lbl_805A23B0);
-            p++;
-            i++;
-        }
-        p = self->m_arr;
-        i = 2;
-        while (i < 6) {
-            p[10]->setFrameNode(lbl_805A23B0);
-            i++;
-            p++;
-        }
-        return NULL;
-    }
-    return self->m_arr[3];
-}
-}
-
-namespace jj_800E3820 {
-class Animation { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void setFrame(float); };
-struct ModelAnimation { char pad[0xC]; Animation* animation; };
-struct MuObject { char pad[0x14]; ModelAnimation* modelAnimation; };
-struct Sub { char pad[0x10]; int field18; char pad1[0xC]; MuObject* objects[6]; };
-struct State { char pad0[0x8]; Sub sub; char pad2[0xEC]; float field12C; int field130; int field134; };
-extern "C" float lbl_805A23B0;
-extern "C" void setFrameNode__8MuObjectFf(MuObject*, float);
-extern "C" int changeAnimN__8MuObjectFiUlbb(MuObject*, int, int, int, int);
-extern "C" void fn_800E1588(State*, int, int, int);
-// TODO: clean up, give variables real names
-extern "C" void fn_800E3820(State* self, int mode) {
-    self->field130 = 0;
-    if (mode != 1) { float frame = lbl_805A23B0; self->field134 = 0; self->field12C = frame; }
-    MuObject** p;
-    int i;
-    i = 2;
-    p = (MuObject**)((char*)self + 8);
-    while (i < 6) { MuObject* obj = *(MuObject**)((char*)p + 40); obj->modelAnimation->animation->setFrame(lbl_805A23B0); p++; i++; }
-    i = 2;
-    p = self->sub.objects - 8;
-    while (i < 6) { MuObject* obj = p[10]; setFrameNode__8MuObjectFf(obj, lbl_805A23B0); p++; i++; }
-    i = 2;
-    p = self->sub.objects - 8;
-    while (i < 6) { MuObject* obj = p[10]; changeAnimN__8MuObjectFiUlbb(obj, 1, 0x10, 1, 1); p++; i++; }
-    fn_800E1588(self, self->sub.field18, 0, 0);
-}
-}
-
-namespace jj_800E370C {
-class Object_vptr_0 {
-public:
- virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
- virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
- virtual void slot8(float);
-};
-struct State {
- char pad[0x18];
- unsigned int field18;
- unsigned int field1C;
- char pad2[8];
- MuObject* objects[6];
-};
-extern "C" float lbl_805A23B0;
-extern "C" float lbl_805A23C0;
-extern "C" float lbl_805A23E4;
-extern "C" void fn_800E1588(State*, unsigned int, int, int);
-// TODO: clean up, give variables real names
-extern "C" void fn_800E370C(State* self) {
- MuObject** p;
- int i;
- i = 2;
- p = self->objects - 8;
- do {
-  ((Object_vptr_0*)p[10]->m_modelAnim->m_anmObjChrRes)->slot8(lbl_805A23B0);
-  i++; p++;
- } while (i < 6);
- i = 2;
- p = self->objects - 8;
- do {
-  p[10]->setFrameNode(lbl_805A23B0);
-  i++; p++;
- } while (i < 6);
- if (self->field1C != self->field18) {
-  i = 2;
-  p = self->objects - 8;
-  do {
-   p[10]->setFrameNode(lbl_805A23E4);
-   i++; p++;
-  } while (i < 6);
-  i = 2;
-  p = self->objects - 8;
-  do {
-   ((Object_vptr_0*)p[10]->m_modelAnim->m_anmObjChrRes)->slot8(lbl_805A23C0);
-   i++; p++;
-  } while (i < 6);
- } else {
-  fn_800E1588(self, self->field18, 1, 0);
- }
-}
-}
-
-namespace jj_800E3A90 {
-class Object_vptr_0 {
-public:
- virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
- virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
- virtual void slot8(f32);
-};
-extern "C" f32 lbl_805A23E4;
-extern "C" f32 lbl_805A23C0;
-extern "C" int changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
-extern "C" void setTrans__8MuObjectFP5Vec3f(MuObject*, const Vec3f*);
-extern "C" void setDamageNumColor__8IfPlayerFUli(void*, u32, int);
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800E3A90(u8* self) {
- u8* p;
- u8* pos;
- s32 i;
- i = 2;
- p = self + 8;
- do {
-  changeAnimN__8MuObjectFiUlbb(*(MuObject**)(p + 0x28), 0, 0x10, 0, 0);
-  i++; p += 4;
- } while (i < 6);
- p = self;
- pos = self + 0xFC;
- short n = 0;
- while (n < 4) {
-  setTrans__8MuObjectFP5Vec3f(*(MuObject**)(p + 0x30), (const Vec3f*)pos);
-  n++; pos += 0xC; p += 4;
- }
- if (*(u32*)(self + 0x1C) != *(u32*)(self + 0x18)) {
-  p = self + 8;
-  i = 2;
-  do {
-   (*(MuObject**)(p + 0x28))->setFrameNode(lbl_805A23E4);
-   i++; p += 4;
-  } while (i < 6);
-  p = self + 8;
-  i = 2;
-  do {
-   ((Object_vptr_0*)(*(char**)(*(char**)(*(char**)(p + 0x28) + 0x14) + 0xC)))->slot8(lbl_805A23C0);
-   i++; p += 4;
-  } while (i < 6);
- }
- setDamageNumColor__8IfPlayerFUli(self, *(u32*)(self + 0x18), 0);
-}
-}
-
-namespace jj_800E3E64 {
-
-
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8(f32);
-};
-
-extern "C" f32 lbl_805A23B0;
-extern "C" f32 lbl_805A23B4;
-extern "C" f32 lbl_805A23C0;
-
-extern "C" void setTrans__8MuObjectFP5Vec3f(MuObject*, const Vec3f*);
-extern "C" void fn_800E1588(void*, u32, s32, s32);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800E3E64(u8* self) {
-    s32 i;
-    u8* f;
-    u8* e;
-    u8* c;
-    u8* d;
-    u8* b;
-    u8* a;
-
-    i = 2;
-    a = self + 8;
-    do {
-        ((Object_vptr_0*)(*(char**)(*(char**)(*(char**)(a + 0x28) + 0x14) + 0xC)))->slot8(lbl_805A23B0);
-        i++;
-        a += 4;
-    } while (i < 6);
-
-    b = self + 8;
-    i = 2;
-    do {
-        ((MuObject*)(*(char**)(b + 0x28)))->setFrameNode(lbl_805A23B0);
-        i++;
-        b += 4;
-    } while (i < 6);
-
-    c = self;
-    d = self + 0xFC;
-    for (i = 0; i < 4; i++, c += 4, d += 0xC) {
-        setTrans__8MuObjectFP5Vec3f(*(MuObject**)(c + 0x30), (const Vec3f*)d);
-    }
-
-    i = 2;
-    e = self + 8;
-    do {
-        ((MuObject*)(*(char**)(e + 0x28)))->setFrameNode(lbl_805A23B4);
-        i++;
-        e += 4;
-    } while (i < 6);
-
-    i = 2;
-    f = self + 8;
-    do {
-        ((Object_vptr_0*)(*(char**)(*(char**)(*(char**)(f + 0x28) + 0x14) + 0xC)))->slot8(lbl_805A23C0);
-        i++;
-        f += 4;
-    } while (i < 6);
-
-    i = *(u32*)(self + 0x18);
-    if ((u32)i == (*(u32*)(self + 0x1C) = (u32)i)) {
-        fn_800E1588(self, i, 1, 0);
-    }
-    *(u32*)(self + 0x18) = i;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800E4FD0 {
-class Object_vptr_0 {
-public:
-virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
-virtual void slot8(float); virtual void slot9(); virtual void slot10();
-virtual void slot11(int,int); virtual void slot12(); virtual void slot13(int);
-char pad[0xE0]; int value;
-};
-struct Frame { char pad[8]; Object_vptr_0* animation; };
-struct Child { char pad[0x10]; int handle; Frame* frame; };
-struct Object { char pad[0xC4]; Child* child; char pad1[0x2B0-0xC8]; int mode; };
-extern "C" const double lbl_805A23B8;
-extern "C" {
-extern "C" Object_vptr_0* lbl_805A02E0;
-extern "C" float lbl_805A23B0, lbl_805A23C0, lbl_805A244C, lbl_805A2454, lbl_805A2458;
-extern "C" float lbl_804088A0[], lbl_804088B0[];
-void setObjRotate__8MuObjectFPC5Vec3f(void*,const float*);
-void setTrans__8MuObjectFP5Vec3f(void*,const float*,float,float,float,float);
-// TODO: clean up, give variables real names
-void fn_800E4FD0(Object* self,int arg1,int arg2) {
-float stack[6];
-Child* child=self->child;
-int mode=self->mode;
-lbl_805A02E0->slot13(child->handle);
-if(mode!=0) {
-float scale;
-if(mode==1) scale=lbl_805A23B0; else scale=lbl_805A244C;
-stack[0]=lbl_805A23B0; stack[1]=lbl_805A23B0; stack[2]=scale;
-setObjRotate__8MuObjectFPC5Vec3f(child,&stack[0]);
-unsigned char flag=((unsigned char*)g_GameGlobal->getGlobalRecordMenuDatap())[0x28];
-float* values=((flag>>7)&1)?lbl_804088B0:lbl_804088A0;
-float base;
-if(mode==1) base=values[0]; else base=values[1];
-stack[3]=base;
-float spacing;
-if(arg2>1) spacing=lbl_805A2454*(float)(arg2-1); else spacing=lbl_805A23B0;
-float index=(float)arg1;
-float sum=values[2]+values[3];
-float end=sum*lbl_805A2458;
-float offset=end-spacing*lbl_805A2458;
-stack[4]=offset+lbl_805A2454*index;
-stack[5]=lbl_805A23B0;
-setTrans__8MuObjectFP5Vec3f(child,&stack[3],lbl_805A2454,index,offset,end);
-lbl_805A02E0->slot11(lbl_805A02E0->value,child->handle);
-child->frame->animation->slot8(lbl_805A23C0);
-}
-}
-}
-}
-
-namespace jj_800E5174 {
-
-class Anim {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void setRate(float rate);
-};
-
-class Vt {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11(void* a, void* b);
-    virtual void v12();
-    virtual void v13(void* a);
-    char pad[0xe0];
-    void* fE4;
-};
-
-struct Inner {
-    char pad0[0xc];
-    Anim* a;
-    char pad1[4];
-    Anim* b;
-};
-
-struct MuHolder {
-    char pad[0x14];
-    Inner* inner;
-};
-
-struct Sub {
-    char pad[0x10];
-    void* p10;
-};
-
-class Self {
-public:
-    char pad0[0x1c];
-    s32 f1C;
-    char pad1[0xc8 - 0x20];
-    MuObject* objC8;
-    Sub* pCC[4];
-    char pad2[0xf8 - 0xdc];
-    Vt* vtF8;
-    char pad3[0x354 - 0xfc];
-    s32 f354;
-    char pad4[0x3a0 - 0x358];
-    u8 b3A0;
-    char pad5[3];
-    s32 f3A4;
-};
-
-extern "C" {
-extern "C" Vt* lbl_805A02E0;
-extern "C" const float lbl_805A23B0;
-extern "C" const float lbl_805A23C0;
-extern "C" const float lbl_805A23F0;
-extern "C" const double lbl_805A23B8;
-void setFrameTexSrt__8MuObjectFf(MuObject* obj, float f);
-}
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800E5174(Self* self, s32 arg1) {
-    s32 i;
-    Vt* r30;
-    self->f354 = arg1;
-    Vt* r29 = self->vtF8;
-    MuObject* r28 = self->objC8;
-    Sub** p;
-    lbl_805A02E0->v13(r29);
-    if (arg1 != 0) {
-        i = 0x29;
-        p = (Sub**)((char*)self + 0xa4);
-        r30 = self->vtF8;
-        do {
-            r30->v13(p[10]->p10);
-            i++;
-            p++;
-        } while (i < 0x2d);
-        f32 f31;
-        switch (arg1) {
-        case 1:
-            if (self->b3A0 == 0) {
-                f31 = lbl_805A23B0;
-            } else {
-                f31 = lbl_805A23C0;
-                r28->setFrameNode((f32)self->f3A4 - f31);
-                setFrameTexSrt__8MuObjectFf(r28, (f32)self->f3A4 - lbl_805A23C0);
-                ((MuHolder*)r28)->inner->a->setRate(lbl_805A23B0);
-                ((MuHolder*)r28)->inner->b->setRate(lbl_805A23B0);
-            }
-            break;
-        case 2:
-            reinterpret_cast<IfPlayer*>(self)->setHeadCursorDamageHP(self->f1C);
-            f31 = lbl_805A23F0;
-            break;
-        }
-        self->objC8->setFrameVisible(f31);
-        lbl_805A02E0->v11(lbl_805A02E0->fE4, r29);
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800E1588 {
-
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8(f32 frame);
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13(void* arg);
-};
-
-extern "C" {
-extern "C" Object_vptr_0* lbl_805A02DC;
-extern "C" const f32 lbl_805A23B0;
-extern "C" const f32 lbl_805A23C0;
-extern "C" const f32 lbl_805A23F0;
-extern "C" const u8 lbl_805A23E8[8];
-void setDamageNumColor__8IfPlayerFUli(void*, u32, s32);
-void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjUl(void*, void*, int);
-void setTrans__8MuObjectFP5Vec3f(MuObject*, const f32*);
-}
-
-struct Self {
-    u8 flag80 : 1;
-    u8 flag40 : 1;
-    u8 flag20 : 1;
-    u8 rest : 5;
-    char pad1[3];
-    int unk4;
-    char pad8[0xC];
-    int state14;
-    char pad18[4];
-    u32 unk1C;
-    char pad20[8];
-    MuObject* objs[203];
-    s32 state354;
-};
-
-inline void updateModel(Self* self, void* model) {
-    if (self->flag20) {
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjUl(lbl_805A02DC, model, self->unk4);
-    }
-}
-
-extern "C" void fn_800E1588(Self* self, u32 arg1, s32 arg2, s32 arg3) {
-    s32 count;
-    MuObject* o;
-    const u8* tbl;
-    MuObject** q;
-    u32 frame;
-    s32 k;
-    s32 m;
-    u32 cnt;
-
-    self->unk1C = arg1;
-    if (self->state354 == 2) {
-        reinterpret_cast<IfPlayer*>(self)->setHeadCursorDamageHP(arg1);
-    }
-    if ((self->state14 != 2 && self->state14 != 4) || arg3 != 0) {
-        {
-            s32 i;
-            MuObject** p = self->objs - 8;
-            for (i = 2; i < 6; i++) {
-                lbl_805A02DC->slot13(p[10]->m_sceneModel);
-                p++;
-            }
-        }
-        {
-            MuObject** p = self->objs - 4;
-            s32 i;
-            for (i = 6; i < 0x18; i++) {
-                lbl_805A02DC->slot13(p[10]->m_sceneModel);
-                p++;
-            }
-        }
-        count = 1;
-        if (arg3 != 0) {
-            count = 6;
-        }
-        cnt = arg1;
-        if (cnt > 0x3E7) {
-            cnt = 0x3E7;
-        }
-        k = 0;
-        tbl = lbl_805A23E8;
-        for (; k < 3 && (cnt != 0 || k <= 0); tbl += 2, k++, cnt /= 10) {
-            u8 idx = (arg3 != 0) ? tbl[1] : tbl[0];
-            q = (MuObject**)((char*)self + ((idx * 4) & 0x3FC));
-            frame = cnt % 10;
-            for (m = 0; m < count; m++, q++) {
-                o = q[10];
-                updateModel(self, o->m_sceneModel);
-                o->setFrameTex((f32)frame);
-                ((Object_vptr_0*)o->m_modelAnim->m_anmObjTexPatRes)->slot8(lbl_805A23B0);
-                if (arg3 == 0) {
-                    ((Object_vptr_0*)o->m_modelAnim->m_anmObjVisRes)->slot8(lbl_805A23B0);
-                    o->setFrameVisible(lbl_805A23C0);
-                }
-            }
-        }
-        f32 f31;
-        if (self->flag80) {
-            f31 = lbl_805A23F0;
-        } else {
-            f31 = lbl_805A23C0;
-        }
-        MuObject* o2 = self->objs[2];
-        updateModel(self, o2->m_sceneModel);
-        ((Object_vptr_0*)o2->m_modelAnim->m_anmObjVisRes)->slot8(lbl_805A23B0);
-        o2->setFrameVisible(f31);
-        f32 pos[3];
-        pos[0] = *(f32*)((char*)o2 + 0x3C);
-        pos[1] = *(f32*)((char*)o2 + 0x40);
-        pos[2] = *(f32*)((char*)o2 + 0x44);
-        pos[0] = lbl_805A23B0;
-        pos[1] = lbl_805A23B0;
-        setTrans__8MuObjectFP5Vec3f(o2, pos);
-        if (arg2 != 0) {
-            setDamageNumColor__8IfPlayerFUli(self, arg1, arg3);
-        }
-    }
-}
-}
-

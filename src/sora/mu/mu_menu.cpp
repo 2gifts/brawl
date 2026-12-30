@@ -1,5 +1,6 @@
 #include <gm/gm_global.h>
 #include <gf/gf_pad_system.h>
+#include <mu/mu_menu_strings.h>
 #include <types.h>
 
 // Per-character CSS table entry (16 bytes). Stored at lbl_80455458, indexed by CSS selection kind (selchkind).
@@ -68,9 +69,6 @@ struct muEntry8 {
     u32 unk4;
 };
 extern muEntry8 lbl_80455AA8[];
-extern const char* lbl_804561E4[];
-extern const char* lbl_80456338[];
-extern const char* lbl_80456564[];
 
 class muMenu {
 public:
@@ -350,20 +348,20 @@ extern "C" u32 fn_800AFA1C(int idx) {
 
 const char* muMenu::exchangeMuStockchkind2MuCharName(int stockchkind) {
     if (isLanguageJp__10GameGlobalFv(g_GameGlobal)) {
-        return lbl_804561E4[stockchkind];
+        return g_muStockNamesJp[stockchkind];
     }
-    return lbl_80456564[stockchkind];
+    return g_muStockNamesEn[stockchkind];
 }
 
 extern "C" const char* fn_800AFA8C(int idx) {
     if (isLanguageJp__10GameGlobalFv(g_GameGlobal)) {
-        const char* name = lbl_80456338[idx];
+        const char* name = g_muStockNameOverridesJp[idx];
         if (name == 0) {
-            name = lbl_80456564[idx];
+            name = g_muStockNamesEn[idx];
         }
         return name;
     }
-    return lbl_80456564[idx];
+    return g_muStockNamesEn[idx];
 }
 
 void muMenu::startRumbleController(int controller, int strength, int setting) {

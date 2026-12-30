@@ -47,7 +47,7 @@ soCollisionCatchModuleImpl::soCollisionCatchModuleImpl(soModuleAccesser* acc, in
 
 soCollisionCatchModuleImpl::~soCollisionCatchModuleImpl() { }
 
-void soCollisionCatchModuleImpl::activate(float posX, float scale, float lr, int taskId, bool isCheck) {
+void soCollisionCatchModuleImpl::activate(int taskId, float posX, float scale, float lr, bool isCheck) {
     m_collision.m_taskId = taskId;
     m_posX = posX;
     m_scale = scale;
@@ -137,7 +137,7 @@ void soCollisionCatchModuleImpl::update(float posX, float scale, float lr) {
     m_scale = scale;
     m_lr = lr;
     m_collision.initCheck(0);
-    m_collision.updateGroup(posX, 0.0f, 0);
+    m_collision.updateGroup(0, posX, 0.0f);
     m_collision.initLog(0);
     m_collision.initPastLog(0, false);
     int partNum = m_collisionCatchPartArray->size();

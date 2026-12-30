@@ -489,8 +489,6 @@ static inline bool isCommonEnemyPac(EnemyKind enemyKind) {
     return false;
 }
 
-// HYPOTHESIS: IfPlayer::setHeadCursorMode (map name), an unnamed extern "C" stand-in in main.dol.
-extern "C" void fn_800E5174(IfPlayer* player, int mode);
 
 // HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
 static inline u32 resMagic(const char* name) { return *((const u32*)(name)); }
@@ -3538,7 +3536,7 @@ bool stAdventure2::isNextStepBgmEqualNowStepBgmFromFlag() {
     return m_flag550_6;
 }
 
-stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) {
+stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) const {
     stDestroyBossParamCommon defaultParam(60, 60, 5.0f, 180, 240, 120);
     stDestroyBossParamCommon* param = ((stDestroyBossParamCommon*)(m_destroyBossParamContainer->getData(index)));
     return param != NULL ? *param : defaultParam;
@@ -3549,7 +3547,7 @@ static inline u8 dropItemGroupAt(stVersusDropItemParamCommon** const& items, u32
     return items[i]->unk0;
 }
 
-stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
+stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() const {
     stVersusDropItemParamCommon defaultParam;
     if (m_versusDropItems == NULL) {
         return defaultParam;
@@ -3799,14 +3797,14 @@ void stAdventure2::setStageOutEffectInit(int flag) {
     if (g_IfAdvMngr != NULL) {
         for (int i = 0; i < 4; i++) {
             if (g_IfAdvMngr->m_players[i] != NULL) {
-                fn_800E5174(g_IfAdvMngr->m_players[i], 0);
+                g_IfAdvMngr->m_players[i]->setHeadCursorMode(0);
             }
         }
     }
     if (g_IfMngr != NULL) {
         for (int i = 0; i < 4; i++) {
             if (g_IfMngr->m_ifPlayers[i] != NULL) {
-                fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[i]], 0);
+                g_IfMngr->m_ifPlayers[g_IfMngr->unk68[i]]->setHeadCursorMode(0);
             }
         }
     }
@@ -3837,6 +3835,9 @@ bool stAdventure2::initializeFighterAttackRatio(int playerNo, float ratio) {
     return ret;
 }
 
+// MATCH-ONLY: without propagation the unknown slot stays in a register for the compare, as in the original.
+#pragma push
+#pragma opt_propagation off
 void stAdventure2::startFighterEvent() {
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     if (m_advData->unk606_7) {
@@ -3851,19 +3852,21 @@ void stAdventure2::startFighterEvent() {
         gmAdvData* adv = global->m_advData;
         list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
         if (adv->unk606_7) {
-            if (getCharKindSlot(list.m_kinds[list.m_index]) == 0x23) {
-                u8 next = list.m_index + 1;
-                list.m_index = next >= list.m_num ? 0 : next;
+            int unknown = 0x23;
+            if (getCharKindSlot(list.m_kinds[list.m_index]) == unknown) {
+                list.m_index++;
+                list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
             }
         }
-        u8 kind = list.m_kinds[list.m_index++];
         gmPlayerInitData& player = global->m_modeMelee->m_playersInitData[1];
-        if (player.m_characterKind != kind || player.m_state != 0) {
+        u8 kind = list.m_kinds[list.m_index++];
+        if (kind != player.m_characterKind || player.m_state != 0) {
             player.m_characterKind = kind;
             player.m_state = 0;
         }
     }
 }
+#pragma pop
 
 void stAdventure2::renderOpa() {
     gfTask::renderOpa();

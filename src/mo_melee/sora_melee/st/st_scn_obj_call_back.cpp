@@ -156,30 +156,31 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
         u32 lightObjNum = root->m_lightObjNum;
         GXColor* ambColor = root->m_ambColors;
         u32 i;
-        for (i = 0; i < m_ambLightNum; i++, ambColor++) {
+        for (i = 0; i < m_ambLightNum; i++) {
             if (i < lightObjNum) {
                 if (m_ambLights[i].m_flags & 1) {
-                    ambColor->r = m_ambLights[i].m_color[0];
-                    ambColor->g = m_ambLights[i].m_color[1];
-                    ambColor->b = m_ambLights[i].m_color[2];
-                    ambColor->a = m_ambLights[i].m_color[3];
+                    ambColor[i].r = m_ambLights[i].m_color[0];
+                    ambColor[i].g = m_ambLights[i].m_color[1];
+                    ambColor[i].b = m_ambLights[i].m_color[2];
+                    ambColor[i].a = m_ambLights[i].m_color[3];
                 }
                 m_ambLights[i].m_flags = 0;
             }
         }
         light = root->m_lightObjs;
-        for (i = 0; i < m_difLightNum; i++, light++) {
+        for (i = 0; i < m_difLightNum; i++) {
+            nw4r::g3d::LightObj& lightObj = light[i];
             if (i < lightObjNum) {
                 if (m_difLights[i].m_flags & 1) {
                     GXColor color = { (u8)m_difLights[i].m_color[0], (u8)m_difLights[i].m_color[1], (u8)m_difLights[i].m_color[2],
                                       (u8)m_difLights[i].m_color[3] };
-                    light->InitLightColor(color);
+                    lightObj.InitLightColor(color);
                 }
                 if (m_difLights[i].m_flags & 2) {
-                    light->InitLightPos(m_difLights[i].m_pos[0], m_difLights[i].m_pos[1], m_difLights[i].m_pos[2]);
+                    lightObj.InitLightPos(m_difLights[i].m_pos[0], m_difLights[i].m_pos[1], m_difLights[i].m_pos[2]);
                 }
                 if (m_difLights[i].m_flags & 4) {
-                    light->InitLightDir(m_difLights[i].m_dir[0], m_difLights[i].m_dir[1], m_difLights[i].m_dir[2]);
+                    lightObj.InitLightDir(m_difLights[i].m_dir[0], m_difLights[i].m_dir[1], m_difLights[i].m_dir[2]);
                 }
                 m_difLights[i].m_flags = 0;
             }

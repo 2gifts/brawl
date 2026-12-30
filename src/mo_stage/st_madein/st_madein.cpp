@@ -1370,6 +1370,22 @@ bool stMadein::updateYokero(float deltaFrame) {
 }
 
 // "Dodge the arrows": a row of arrows with one gap drops from the top of the screen.
+static inline int madeinRandiRange(int min, int max) {
+    u32 range = max - min;
+    u32 r = randi(range + 1);
+    if (r >= range) {
+        r = range;
+    }
+    return min + r;
+}
+
+static inline bool madeinArrowNear(const Vec3f& pos, const float& target, const float& height) {
+    if ((float)fabs(pos.m_x - target) < 5.0f && height + pos.m_y < 23.0f) {
+        return true;
+    }
+    return false;
+}
+
 bool stMadein::updateKawase(float deltaFrame) {
     // MATCH-ONLY: the constant pool of the original holds 99999.0 and 23.0 before the other constants of this function
     // (nothing loads the first one); two dead locals put them there.
@@ -1383,17 +1399,8 @@ bool stMadein::updateKawase(float deltaFrame) {
             m_unk954[1] = 1;
             m_unk954[0] = 1;
             m_unk7F9 = 0;
-            u32 r = randi(11);
-            if (r >= 10) {
-                r = 10;
-            }
-            u32 count = r + 10;
-            m_arrowNum = count;
-            u32 last = count - 2;
-            u32 gap = randi(last + 1);
-            if (gap >= last) {
-                gap = last;
-            }
+            m_arrowNum = madeinRandiRange(10, 20);
+            u32 gap = madeinRandiRange(0, m_arrowNum - 2);
             m_ai.m_single.m_flag0 = 0;
             float acc = 0.0f;
             for (u32 i = 0; i < m_arrowNum; i++) {
@@ -1462,12 +1469,7 @@ bool stMadein::updateKawase(float deltaFrame) {
                 }
                 pos = m_arrowPos[i];
                 pos.m_y = pos.m_y + m_unk904;
-                bool near;
-                if ((float)fabs(m_arrowPos[i].m_x - m_unk908) < 5.0f && m_unk904 + m_arrowPos[i].m_y < 23.0f) {
-                    near = true;
-                } else {
-                    near = false;
-                }
+                bool near = madeinArrowNear(m_arrowPos[i], m_unk908, m_unk904);
                 if (near == true) {
                     if (m_unk7F9 == 0) {
                         playSeBasic(snd_se_stage_Madein_07, 0.0f);

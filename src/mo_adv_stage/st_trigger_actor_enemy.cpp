@@ -59,7 +59,7 @@ stActTriggerEnemyPop::stActTriggerEnemyPop(stActTriggerEnemyPopData* data, stTri
     m_data->unk38.m_right -= m_data->unk28[0];
     m_data->unk38.m_up -= m_data->unk28[1];
     m_data->unk38.m_down -= m_data->unk28[1];
-    g_stTriggerMng->addEnemyCreatePointerList((stTriggerEnemyCreator*)this);
+    g_stTriggerMng->addEnemyCreatePointerList(this);
 }
 
 // BYTES: a file-local inline keeps this string in the ordinary pool (a string written inside the member inline
@@ -497,14 +497,14 @@ void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
     }
 }
 
-bool stActTriggerEnemyPop::isEnemyCreateBlank(u16 id) {
+bool stActTriggerEnemyPop::isEnemyCreateBlank(u32 id) {
     if (m_data->m_trigger.m_triggerId != id) {
         return false;
     }
     return searchBlankSlot(m_data) >= 0;
 }
 
-int stActTriggerEnemyPop::enemyCreateMessage(u16 id, int param) {
+int stActTriggerEnemyPop::enemyCreateMessage(u32 id, int param) {
     if (m_data->m_trigger.m_triggerId != id) {
         return -1;
     }

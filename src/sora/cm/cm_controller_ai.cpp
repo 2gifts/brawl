@@ -290,21 +290,28 @@ inline float cmAIController::getMinDistance() const {
 // (aspect, xScale and yScale are the screen shape factors of the callers).
 void cmAIController::getEyeAtTargetNormal(float aspect, float xScale, float yScale, cmCameraParam* param,
                                           const Range* range, const Rect2D* bounds) {
+    // TODO: clean up (hoisted declarations: their order picks the register numbering)
+    float maxDistance;
     float yAngle;
+    float leftAngle;
     float ratioX;
     float offsetY;
     float ratioY;
     float width;
-    float offsetX;
     float boundsRatio;
     float sizeX;
+    float offsetX;
+    float height;
+    float right;
+    float distance;
+
     CameraController* controller = CameraController::getInstance();
     yAngle = getYAngle(range, controller->unk44 & 1);
     float halfFov = lbl_805A1EA4 * param->m_fovy * 0.5f;
     float lower = halfFov - yAngle;
     float upper = halfFov + yAngle;
     float above = yScale * (float)tan(upper);
-    float height = above + yScale * (float)tan(lower);
+    height = above + yScale * (float)tan(lower);
     float sizeY = range->m_max.m_y - range->m_min.m_y;
     ratioY = sizeY / height;
     boundsRatio = (bounds->m_up - bounds->m_down) / height;
@@ -312,8 +319,8 @@ void cmAIController::getEyeAtTargetNormal(float aspect, float xScale, float ySca
     param->m_targetPos.m_y = offsetY + (range->m_max.m_y - ratioY * above);
     float xzAngle = getXZAngle(range);
     halfFov = lbl_805A1EA4 * param->m_fovy * 0.5f;
-    float leftAngle = halfFov - xzAngle;
-    float right = halfFov + xzAngle;
+    leftAngle = halfFov - xzAngle;
+    right = halfFov + xzAngle;
     float left = xScale * (aspect * (float)tan(leftAngle));
     width = left + xScale * (aspect * (float)tan(right));
     sizeX = range->m_max.m_x - range->m_min.m_x;
@@ -321,7 +328,7 @@ void cmAIController::getEyeAtTargetNormal(float aspect, float xScale, float ySca
     offsetX = xScale * (aspect * (ratioX * (float)tan(xzAngle)));
     param->m_targetPos.m_x = (range->m_max.m_x - ratioX * left) - offsetX;
     param->m_targetPos.m_z = 0.0f;
-    float distance = ratioX;
+    distance = ratioX;
     if (ratioY > ratioX) {
         distance = ratioY;
     }
@@ -329,7 +336,7 @@ void cmAIController::getEyeAtTargetNormal(float aspect, float xScale, float ySca
         distance = getMinDistance();
     }
     // HYPOTHESIS: the stage parameter header names this slot m_horizontalRotationFactor; it limits the distance here.
-    float maxDistance = unk138->m_horizontalRotationFactor;
+    maxDistance = unk138->m_horizontalRotationFactor;
     if (distance > maxDistance) {
         distance = maxDistance;
     }

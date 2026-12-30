@@ -239,14 +239,14 @@ public:
     virtual bool isBossBattleMode();
     virtual bool isSimpleBossBattleMode();
     virtual bool isBamperVector();
-    virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32);
+    virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32) const;
     virtual void stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId);
     virtual void setStageOutEffectInit(int flag);
     virtual void setStageInEffectInit();
     virtual bool helperStarWarp(bool force = false);
     virtual bool initializeFighterAttackRatio(int playerNo, float ratio);
     virtual void startFighterEvent();
-    virtual stVersusDropItemParamCommon getVersusDropItemParamCommon();
+    virtual stVersusDropItemParamCommon getVersusDropItemParamCommon() const;
 
     void changeStep();
     void initAdventureStageParam(gfArchive* archive);

@@ -30,15 +30,20 @@ extern "C" void fn_800CA498(void*, int, int, int);
 extern "C" int fn_800D7C0C(muWifiInterfaceTask* self, int slot, int flag);
 // HYPOTHESIS: puts the panel of the area in the group of the select screen.
 extern "C" void fn_800FD648(IfWifiprPlayer* self, nw4r::g3d::ScnGroup* group);
-extern "C" void fn_800FD8E0(IfWifiprPlayer* self);
 
 // The file of the pictures of the characters, shared by all the areas.
 void* lbl_10_bss_8[2];
 
 // BYTES: the original inlines it here although mu_selchar.cpp has its only copy: it is an inline function of the header,
 // and the linker kept the copy of the first object.
+// MATCH-ONLY: the accessor keeps the data pointer apart, which fixes the registers of the functions compiled with
+// opt_propagation off.
+static inline gmSelCharData* getSelCharData() {
+    return g_GameGlobal->m_selCharData;
+}
+
 inline int muSelCharTask::getSelCharType() {
-    return g_GameGlobal->m_selCharData->m_selCharType;
+    return getSelCharData()->m_selCharType;
 }
 
 muSelCharPlayerArea* muSelCharPlayerArea::create(void* data) {
@@ -260,7 +265,19 @@ void muSelCharPlayerArea::getDefName(char* name) {
 // What dispWifiDispState shows for each state of the wifi conditions.
 extern const int sWifiDispStates[8];
 
+static inline void updateFriendName(muSelCharPlayerArea* self, int seq) {
+    muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+    if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640 &&
+        seq != 0) {
+        wchar_t name[6];
+        wifi->getGlobalPlayersOnamae(self->m_areaIdx, name, 0);
+        self->dispWifiFriendName(name, self->isTeamBattle(), self->m_teamColor);
+    }
+}
+
 // Shows the area for the first time.
+#pragma push
+#pragma opt_propagation off
 void muSelCharPlayerArea::initDisp() {
     int type = m_selCharTask->getSelCharType();
     bool isWifi;
@@ -281,16 +298,7 @@ void muSelCharPlayerArea::initDisp() {
         unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(m_areaIdx);
         unk434 = getWifiAID(&unk435);
         dispWifiMenuSeq(unk420Value, unk434, 1);
-        {
-            int seq = unk420Value;
-            muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-            if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640 &&
-                seq != 0) {
-                wchar_t name[6];
-                wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
-                dispWifiFriendName(name, isTeamBattle(), m_teamColor);
-            }
-        }
+        updateFriendName(this, unk420Value);
         unk424 = false;
         if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640) {
             addObj(0x25);
@@ -314,6 +322,7 @@ void muSelCharPlayerArea::initDisp() {
     }
     }
 }
+#pragma pop
 
 // Shows the models of an area that a player can use, with what the area has picked.
 void muSelCharPlayerArea::initDispSelect() {
@@ -485,15 +494,7 @@ static inline void changeToWifiMode(muSelCharPlayerArea* self) {
     self->unk420Value = g_muWifiInterfaceTask->getMeleeMenuSeq(self->m_areaIdx);
     self->unk434 = self->getWifiAID(&self->unk435);
     self->dispWifiMenuSeq(self->unk420Value, self->unk434, 1);
-    {
-        int seq = self->unk420Value;
-        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-        if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640 && seq != 0) {
-            wchar_t name[6];
-            wifi->getGlobalPlayersOnamae(self->m_areaIdx, name, 0);
-            self->dispWifiFriendName(name, self->isTeamBattle(), self->m_teamColor);
-        }
-    }
+    updateFriendName(self, self->unk420Value);
     self->unk424 = false;
     if (muSelCharTask::getSelCharTypeGroup(self->m_selCharTask->getSelCharType()) == 2 && !self->m_selCharTask->unk640) {
         self->addObj(0x25);
@@ -515,6 +516,7 @@ static inline void changeToWifiMode(muSelCharPlayerArea* self) {
 // MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
 #pragma inline_max_auto_size(400)
+#pragma opt_propagation off
 void muSelCharPlayerArea::main() {
     u8 kind;
     u8 colorNo;
@@ -545,17 +547,9 @@ void muSelCharPlayerArea::main() {
                 unk434 = aid;
                 unk435 = localPlayer;
             }
-            {
-                muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
-                if (muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2 && !m_selCharTask->unk640 &&
-                seq != 0) {
-                    wchar_t name[6];
-                    wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
-                    dispWifiFriendName(name, isTeamBattle(), m_teamColor);
-                }
-            }
+            updateFriendName(this, seq);
         }
-        fn_800FD8E0(unk41C);
+        unk41C->main();
         break;
     }
     if (--unk440 <= 0 && _0 == 0) {
@@ -779,6 +773,7 @@ void muSelCharPlayerArea::changeEntryModeToNormalMode(int controllerNo) {
 // MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
 #pragma inline_max_auto_size(400)
+#pragma opt_propagation off
 void muSelCharPlayerArea::changeNormalModeToWifiMode() {
     changeToWifiMode(this);
 }
@@ -797,6 +792,7 @@ void muSelCharPlayerArea::wifiRequestPlayerEntry(int entry) {
 // MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
 #pragma inline_max_auto_size(400)
+#pragma opt_propagation off
 void muSelCharPlayerArea::wifiExitPlayer() {
     g_muWifiInterfaceTask->exitNodePlayer(m_areaIdx);
     changeToWifiMode(this);
@@ -805,7 +801,7 @@ void muSelCharPlayerArea::wifiExitPlayer() {
 
 // A computer takes the area over wifi: the entry models go away and the area becomes a computer.
 void muSelCharPlayerArea::wifiCPUPlayerEntry() {
-    g_muWifiInterfaceTask->setCpuPlayerArea(m_areaIdx, 1);
+    fn_800D7C0C(g_muWifiInterfaceTask, m_areaIdx, 1);
     unk41C->setWifiDispState(0);
     unk420Value = 0;
     removeObj(0x25);
@@ -821,8 +817,9 @@ void muSelCharPlayerArea::wifiCPUPlayerEntry() {
 // MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
 #pragma inline_max_auto_size(400)
+#pragma opt_propagation off
 void muSelCharPlayerArea::wifiExitCpuPlayer() {
-    g_muWifiInterfaceTask->setCpuPlayerArea(m_areaIdx, 0);
+    fn_800D7C0C(g_muWifiInterfaceTask, m_areaIdx, 0);
     changeToWifiMode(this);
 }
 #pragma pop
@@ -927,3 +924,9 @@ void muSelCharPlayerArea::sendSystemCharKindDirect(int charKind, int color, int 
         unk447 = colorNo;
     }
 }
+
+// BYTES: these two words follow the team colors in the read-only data. Their use is unknown.
+#pragma force_active on
+extern const int lbl_10_rodata_5B4 = 4;
+extern const int lbl_10_rodata_5B8 = 4;
+#pragma force_active reset

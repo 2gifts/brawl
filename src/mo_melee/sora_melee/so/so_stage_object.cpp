@@ -416,11 +416,11 @@ void StageObject::activate(Vec3f* pos, float lr, float damage, bool updateTaskId
     SituationKind kind = acc->getSituationModule().getKind();
     Vec2f center(pos->m_x, pos->m_y);
     acc->getCollisionAttackModule().activate(scale, lr, m_taskId, &center, kind, true);
-    acc->getCollisionHitModule().activate(pos->m_x, scale, lr, static_cast<int>(m_taskId), kind);
-    acc->getCollisionShieldModule().activate(pos->m_x, scale, lr, m_taskId);
-    acc->getCollisionReflectorModule().activate(pos->m_x, scale, lr, m_taskId);
-    acc->getCollisionAbsorberModule().activate(pos->m_x, scale, lr, m_taskId);
-    getCollisionCatchModule(acc).unk0C(pos->m_x, scale, lr, m_taskId, true);
+    acc->getCollisionHitModule().activate(static_cast<int>(m_taskId), pos->m_x, scale, lr, kind);
+    acc->getCollisionShieldModule().activate(m_taskId, pos->m_x, scale, lr);
+    acc->getCollisionReflectorModule().activate(m_taskId, pos->m_x, scale, lr);
+    acc->getCollisionAbsorberModule().activate(m_taskId, pos->m_x, scale, lr);
+    getCollisionCatchModule(acc).unk0C(m_taskId, pos->m_x, scale, lr, true);
     acc->getCollisionSearchModule().activate(scale, m_taskId);
     acc->getDamageModule().activate(damage);
     getCaptureModule(acc).unk0C();

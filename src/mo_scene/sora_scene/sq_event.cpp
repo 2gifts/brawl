@@ -1,4 +1,6 @@
+#include <gm/gm_common.h>
 #define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
+#include <gm/gm_set_rule.h>
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
@@ -81,8 +83,19 @@ struct EventEntry {
 void gmInitGlobalModeMelee(gmGlobalModeMelee* mode);
 extern "C" gmItSwitch* fn_80055EF4(int eventNo, int numPlayers); // gmGetItemSwitchData of an event
 
-extern s8 lbl_1_data_8000[0x34];
-extern s8 lbl_1_data_8034[0x34];
+// Map an event number to its solo or co-op table slot. Unused numbers have no slot.
+static s8 s_eventIndex[52] = {
+    0, 1, -1, 2, 3, -1, 4, -1, 5, 6, -1, 7, 8,
+    9, 10, -1, 11, -1, 12, 13, 14, 15, 16, -1, 17, 18,
+    19, 20, 21, -1, -1, 22, 23, 24, 25, 26, 27, 28, 29,
+    30, -1, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 0,
+};
+static s8 s_pairEventIndex[52] = {
+    0, -1, -1, -1, 1, -1, -1, 2, -1, -1, -1, 3, 4,
+    -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, 6, -1,
+    7, 8, -1, 9, 10, 11, -1, -1, -1, 12, -1, -1, 13,
+    14, 15, -1, -1, -1, 16, 17, -1, 18, -1, 19, 20, 0,
+};
 // HYPOTHESIS: the names of the variables.
 static int s_numPlayers;            // of the event
 static EventEntry* lbl_1_bss_1A64[0x29];
@@ -108,14 +121,196 @@ sqEvent* sqEvent::create() {
     return sequence;
 }
 
-
 void sqEvent::start() {
     if (gfSceneManager::getInstance()->unk31C == 0xff) {
-        unk8 = 0xa;
+        m_step = 0xa;
     } else {
-        unk8 = 0;
+        m_step = 0;
         g_GameGlobal->initSelCharData();
         unk18 = g_gfApplication->unk110[0] != 0;
+    }
+}
+
+extern "C" void fn_1_33B24(sqEvent*);
+extern "C" void fn_1_33C08(void*);
+extern "C" void fn_1_33EDC();
+extern "C" void fn_1_3422C();
+extern "C" void fn_1_3D2D8();
+extern "C" int fn_80055888(int, int);
+
+void sqEvent::setNext() {
+    gfSceneManager* sceneManager = gfSceneManager::getInstance();
+    gmSelCharData* selChar;
+    int playerCount;
+    u8 firstPad;
+    u8 secondPad;
+    int advance = 1;
+
+    while (advance) {
+        advance = 0;
+        switch (m_step) {
+        default:
+            m_step = 0;
+            // fall through
+        case 0:
+            g_gfApplication->unk110[0] = 0;
+            m_eventMenuMode = 0;
+            m_step = 1;
+            m_nextStep = 3;
+            m_memoryLayout = 13;
+            advance = 1;
+            break;
+
+        case 1:
+            sceneManager->setNextScene("scMemoryChange", m_memoryLayout);
+            m_step = 2;
+            break;
+
+        case 2:
+            advance = 1;
+            m_step = m_nextStep;
+            break;
+
+        case 3: {
+            sceneManager->setNextScene("scSelEvent", m_eventMenuMode);
+            gmSelCharData* selChar = g_GameGlobal->m_selCharData;
+            int decisionPad = gmGetMenuDecisionPad();
+            selChar->m_selCharType = 11;
+            selChar->_0[0] = decisionPad + 1;
+            scSelEvent* scene = dynamic_cast<scSelEvent*>(sceneManager->searchScene("scSelEvent"));
+            scene->m_firstPad = decisionPad;
+            m_step = 4;
+            break;
+        }
+
+        case 4:
+            switch (sceneManager->unk1) {
+            case 1:
+                if (setupEvent() == true) {
+                    m_step = 1;
+                    m_nextStep = 5;
+                    m_memoryLayout = 13;
+                } else {
+                    fn_1_33C08(this);
+                    m_step = 1;
+                    m_nextStep = 7;
+                    m_memoryLayout = 0;
+                }
+                break;
+            case 0:
+                m_step = 11;
+                break;
+            }
+            advance = 1;
+            m_decisionPad = gmGetMenuDecisionPad();
+            break;
+
+        case 5: {
+            fn_1_3D2D8();
+            selChar = g_GameGlobal->m_selCharData;
+            scSelEvent* scene = dynamic_cast<scSelEvent*>(sceneManager->searchScene("scSelEvent"));
+            playerCount = scene->m_setting.m_playerCount;
+            firstPad = scene->m_setting.m_pad[0];
+            if (playerCount == 2)
+                secondPad = scene->m_setting.m_pad[1];
+            sceneManager->setNextScene("scSelctCharacter", 0);
+            selChar->m_selCharType = 11;
+            selChar->_0[0] = firstPad + 1;
+            selChar->_5[3] = 1; // HYPOTHESIS: event selection flag at 0x08
+            selChar->m_playersInitData[0].m_controllerNo = firstPad + 1;
+            if (playerCount == 2)
+                selChar->m_playersInitData[1].m_controllerNo = secondPad + 1;
+            else
+                selChar->m_playersInitData[1].m_controllerNo = 0;
+            m_step = 6;
+            break;
+        }
+
+        case 6: {
+            gmSelCharData* selChar;
+            scSelEvent* scene = dynamic_cast<scSelEvent*>(sceneManager->searchScene("scSelEvent"));
+            selChar = g_GameGlobal->m_selCharData;
+            switch (sceneManager->unk1) {
+            case 0:
+                m_eventMenuMode = 1;
+                m_step = 3;
+                break;
+            case 1:
+                fn_1_33B24(this);
+                fn_1_33C08(this);
+                m_step = 1;
+                m_nextStep = 7;
+                m_memoryLayout = 0;
+                {
+                    for (int i = 0; i < scene->m_setting.m_playerCount; i++) {
+                        int nameIndex = selChar->m_playersInitData[i].m_nameIndex;
+                        if (nameIndex == 0x78)
+                            nameIndex = -1;
+                        scene->m_setting.m_name[i] = nameIndex;
+                    }
+                }
+                break;
+            }
+            advance = 1;
+            break;
+        }
+
+        case 7:
+            g_gfApplication->unk110[0] = unk18;
+            sceneManager->setNextScene("scMelee", 0);
+            m_step = 8;
+            break;
+
+        case 8: {
+            g_gfApplication->unk110[0] = 0;
+            fn_1_3422C();
+            gmAddSingleTimeAll(
+                static_cast<u32>(g_GameGlobal->m_resultInfo->m_framesElapsed) / 60,
+                s_numPlayers);
+            unsigned int unlocked;
+            if (!(g_GameGlobal->getCharaAppFlag()[1] & 4) &&
+                fn_80055888(1, 0) >= 20 &&
+                (g_GameGlobal->getInfoAppFlag()->m_clearedSubspace & 1u) == 1) {
+                g_GameGlobal->getCharaAppFlag()[1] |= 2;
+                unlocked = 1;
+            } else {
+                unlocked = 0;
+            }
+            if (unlocked == 1)
+                fn_1_33EDC();
+            advance = 1;
+            m_step = 9;
+            break;
+        }
+
+        case 9:
+            sceneManager->setNextSequence("sqPrizeCheck", 10);
+            break;
+
+        case 10: {
+            g_GameGlobal->m_setRule->m_ctrlNamePlayerNo = m_decisionPad;
+            m_eventMenuMode = 1;
+            m_step = 1;
+            m_nextStep = 3;
+            m_memoryLayout = 13;
+            u8 flags;
+            // BYTES: a byte pointer keeps the original register order for the flags at 0xCC.
+            u8* application = reinterpret_cast<u8*>(g_gfApplication);
+            flags = application[0xCC];
+            unsigned int high = (flags >> 7) & 1;
+            unsigned int low = (flags >> 6) & 1;
+            if (!high && !low)
+                application[0xCC] = flags | 0xc0;
+            advance = 1;
+            break;
+        }
+
+        case 11:
+            g_gfApplication->unk110[0] = unk18;
+            sceneManager->setNextSequence("sqMenuMain", 8);
+            m_step = 12;
+            break;
+        }
     }
 }
 
@@ -124,9 +319,9 @@ void sqEvent::exit() { }
 void sqEvent::checkEventSetting(int eventNo, int level, int playerCount, scEventFighters* fighters) {
     EventEntry* entry;
     if (playerCount == 1) {
-        entry = lbl_1_bss_1A64[lbl_1_data_8000[eventNo]];
+        entry = lbl_1_bss_1A64[s_eventIndex[eventNo]];
     } else {
-        entry = lbl_1_bss_1B08[lbl_1_data_8034[eventNo]];
+        entry = lbl_1_bss_1B08[s_pairEventIndex[eventNo]];
     }
     fighters->m_unk00 = entry->m_type;
     fighters->m_unk04 = entry->m_stageKind;
@@ -141,222 +336,6 @@ void sqEvent::checkEventSetting(int eventNo, int level, int playerCount, scEvent
             fighters->m_fighters[i].m_costume = 0;
         }
     }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_32C3C {
-class gfSceneManager;
-
-
-extern "C" {
-void* getInstance__14gfSceneManagerFv();
-void* searchScene__14gfSceneManagerFPCc(gfSceneManager*, const char*);
-void setNextScene__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void* __dynamic_cast(void*, long, const void*, const void*, long);
-
-void fn_1_33B24(void*);
-void fn_1_33C08(void*);
-void fn_1_33EDC();
-void fn_1_3422C();
-void fn_1_3D2D8();
-int gmGetMenuDecisionPad__Fv();
-void gmAddSingleTimeAll__FUlUl(unsigned int, int);
-char* getCharaAppFlag__10GameGlobalFv(void*);
-char* getInfoAppFlag__10GameGlobalFv(void*);
-int fn_80055888(int, int);
-
-extern char lbl_1_data_8000[];
-extern char __RTTI__10scSelEvent[];
-extern char __RTTI__7gfScene[];
-extern char* g_GameGlobal;
-extern char* g_gfApplication;
-}
-
-extern "C" void fn_1_32C3C(char* self) {
-    const char* str = lbl_1_data_8000;
-    gfSceneManager* mgr = (gfSceneManager*)getInstance__14gfSceneManagerFv();
-    char* p;
-    int count;
-    unsigned char a;
-    unsigned char b;
-    int cont = 1;
-
-    while (cont) {
-        cont = 0;
-        switch (*(unsigned int*)(self + 8)) {
-        default:
-            *(int*)(self + 8) = 0;
-        case 0:
-            g_gfApplication[0x110] = 0;
-            *(int*)(self + 0x14) = 0;
-            *(int*)(self + 8) = 1;
-            *(int*)(self + 0xc) = 3;
-            self[0x10] = 13;
-            cont = 1;
-            break;
-
-        case 1:
-            setNextScene__14gfSceneManagerFv(
-                mgr, str + 0x70, *(unsigned char*)(self + 0x10));
-            *(int*)(self + 8) = 2;
-            break;
-
-        case 2:
-            cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 0xc);
-            break;
-
-        case 3: {
-            setNextScene__14gfSceneManagerFv(
-                mgr, str + 0x80, *(int*)(self + 0x14));
-            char* p = *(char**)(g_GameGlobal + 0x10);
-            int n = gmGetMenuDecisionPad__Fv();
-            p[4] = 11;
-            p[0] = n + 1;
-            char* scene = (char*)__dynamic_cast(
-                searchScene__14gfSceneManagerFPCc(mgr, str + 0x80),
-                4, __RTTI__10scSelEvent, __RTTI__7gfScene, 0);
-            *(int*)(scene + 0x394) = n;
-            *(int*)(self + 8) = 4;
-            break;
-        }
-
-        case 4:
-            switch (*(int*)((char*)mgr + 0x284)) {
-            case 1:
-                if (reinterpret_cast<sqEvent*>(self)->setupEvent() == true) {
-                    *(int*)(self + 8) = 1;
-                    *(int*)(self + 0xc) = 5;
-                    self[0x10] = 13;
-                } else {
-                    fn_1_33C08(self);
-                    *(int*)(self + 8) = 1;
-                    *(int*)(self + 0xc) = 7;
-                    self[0x10] = 0;
-                }
-                break;
-            case 0:
-                *(int*)(self + 8) = 11;
-                break;
-            }
-            cont = 1;
-            *(int*)(self + 0x24) = gmGetMenuDecisionPad__Fv();
-            break;
-
-        case 5: {
-            fn_1_3D2D8();
-            p = *(char**)(g_GameGlobal + 0x10);
-            char* scene = (char*)__dynamic_cast(
-                searchScene__14gfSceneManagerFPCc(mgr, str + 0x80),
-                4, __RTTI__10scSelEvent, __RTTI__7gfScene, 0);
-            count = *(int*)(scene + 0x368);
-            a = *(int*)(scene + 0x36c);
-            if (count == 2)
-                b = *(int*)(scene + 0x370);
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x8c, 0);
-            p[4] = 11;
-            p[0] = a + 1;
-            p[8] = 1;
-            p[0xbf] = a + 1;
-            if (count == 2)
-                p[0x11b] = b + 1;
-            else
-                p[0x11b] = 0;
-            *(int*)(self + 8) = 6;
-            break;
-        }
-
-        case 6: {
-            char* p;
-            char* scene = (char*)__dynamic_cast(
-                searchScene__14gfSceneManagerFPCc(mgr, str + 0x80),
-                4, __RTTI__10scSelEvent, __RTTI__7gfScene, 0);
-            p = *(char**)(g_GameGlobal + 0x10);
-            switch (*(int*)((char*)mgr + 0x284)) {
-            case 0:
-                *(int*)(self + 0x14) = 1;
-                *(int*)(self + 8) = 3;
-                break;
-            case 1:
-                fn_1_33B24(self);
-                fn_1_33C08(self);
-                *(int*)(self + 8) = 1;
-                *(int*)(self + 0xc) = 7;
-                self[0x10] = 0;
-                {
-                    char* dst = scene;
-                    for (int i = 0; i < *(int*)(scene + 0x368); i++) {
-                        int n = *(unsigned char*)(p + 0xd0);
-                        if (n == 0x78)
-                            n = -1;
-                        *(int*)(dst + 0x374) = n;
-                        p += 0x5c;
-                        dst += 4;
-                    }
-                }
-                break;
-            }
-            cont = 1;
-            break;
-        }
-
-        case 7:
-            g_gfApplication[0x110] = self[0x18];
-            setNextScene__14gfSceneManagerFv(mgr, str + 0xa0, 0);
-            *(int*)(self + 8) = 8;
-            break;
-
-        case 8: {
-            g_gfApplication[0x110] = 0;
-            fn_1_3422C();
-            gmAddSingleTimeAll__FUlUl(
-                *(unsigned int*)(*(char**)(g_GameGlobal + 0x18) + 0x1384) / 60,
-                s_numPlayers);
-            unsigned int flag;
-            if (!(*(int*)(getCharaAppFlag__10GameGlobalFv(g_GameGlobal) + 4) & 4) &&
-                fn_80055888(1, 0) >= 20 &&
-                ((*(unsigned int*)(getInfoAppFlag__10GameGlobalFv(g_GameGlobal) + 0x10) >> 26) & 1) == 1) {
-                *(int*)(getCharaAppFlag__10GameGlobalFv(g_GameGlobal) + 4) |= 2;
-                flag = 1;
-            } else {
-                flag = 0;
-            }
-            if (flag == 1)
-                fn_1_33EDC();
-            cont = 1;
-            *(int*)(self + 8) = 9;
-            break;
-        }
-
-        case 9:
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0xa8, 10);
-            break;
-
-        case 10: {
-            *(int*)(*(char**)(g_GameGlobal + 0x1c) + 0x24) =
-                *(int*)(self + 0x24);
-            *(int*)(self + 0x14) = 1;
-            *(int*)(self + 8) = 1;
-            *(int*)(self + 0xc) = 3;
-            self[0x10] = 13;
-            unsigned char f = g_gfApplication[0xcc];
-            unsigned int high = (f >> 7) & 1;
-            unsigned int low = (f >> 6) & 1;
-            if (!high && !low)
-                g_gfApplication[0xcc] = f | 0xc0;
-            cont = 1;
-            break;
-        }
-
-        case 11:
-            g_gfApplication[0x110] = self[0x18];
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0xb8, 8);
-            *(int*)(self + 8) = 12;
-            break;
-        }
-    }
-}
 }
 
 // Sets up the match of the chosen event. Returns true when the player has to choose the fighter.
@@ -387,9 +366,9 @@ bool sqEvent::setupEvent() {
     // The events of two players have the upper bit set.
     mode->m_meleeInitData.m_event = s_numPlayers == 1 ? static_cast<u8>(m_eventNo) : static_cast<u8>(m_eventNo + 0x80);
     if (s_numPlayers == 1) {
-        entry = lbl_1_bss_1A64[lbl_1_data_8000[m_eventNo]];
+        entry = lbl_1_bss_1A64[s_eventIndex[m_eventNo]];
     } else {
-        entry = lbl_1_bss_1B08[lbl_1_data_8034[m_eventNo]];
+        entry = lbl_1_bss_1B08[s_pairEventIndex[m_eventNo]];
     }
     switch (entry->m_type) {
     case 0:
@@ -583,7 +562,7 @@ extern Global* g_GameGlobal;
 int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 int getFighterColorFileNo__6muMenuFii(int, int);
 void getNameUTF16__10GameGlobalFiPw(Global*, int, void*);
-void fn_1_33B24() {
+void fn_1_33B24(sqEvent*) {
     char* s;
     char* d;
     char* data;
@@ -616,57 +595,66 @@ void fn_1_33B24() {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3422C {
-struct SceneData {
-    unsigned char pad0[0x250];
-    int value;
-    int pad254;
-    int total;
-    unsigned char pad25C[0x4FC - 0x25C];
-    int extra;
-    unsigned char pad500[0x1378 - 0x500];
-    unsigned char mode;
-};
+#include <mu/menu.h>
 
-struct GameGlobal {
-    unsigned char pad0[0x18];
-    SceneData* data;
-};
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
 
-extern "C" {
-extern GameGlobal* g_GameGlobal;
-
-int gmCountMeleeCoin__Fii(int, int);
-void fn_80051440(int);
-
-void fn_1_3422C() {
-    SceneData* data = g_GameGlobal->data;
-    int type = 2;
-    int value = data->value;
-
-    if (s_numPlayers == 2) {
-        type = 3;
-        value += data->extra;
-    }
-
-    if (data->mode == 7) {
-        type = 0;
-        if (s_numPlayers == 2) {
-            type = 1;
+// The corps fighters of an event are recolored like the players.
+static inline void sqFixCorpsColors(gmGlobalModeMelee* melee) {
+    if (melee->m_meleeInitData.m_corpsKind == 4) {
+        gmGlobalCorps* corps = g_GameGlobal->m_corps;
+        gmPlayerCorpsInitData* fighter = corps->m_playersInitData;
+        for (int i = 0; i < corps->m_numFightersToBeat; fighter++, i++) {
+            fighter->m_costumeId = sqGetPatchInfoColor(static_cast<gmCharacterKind>(fighter->m_characterKind), fighter->m_costumeId, -1);
         }
     }
+}
 
-    int amount = gmCountMeleeCoin__Fii(type, value);
-    if (amount < 1) {
-        amount = 1;
+// sqEvent::setupFighterColor (sora_scene.map): moves the players' colors off the ones the event fighters use, recolors
+// the corps fighters the same way, and gives every player without a start point the first free one.
+static inline void sqFixColors(gmGlobalModeMelee* melee) {
+    // BYTES: the whole byte at 0x08 of the melee init data (play mode bit and event id) is compared with 20.
+    if (reinterpret_cast<u8*>(&melee->m_meleeInitData)[8] != 20) {
+        for (int i = s_numPlayers; i < 4; i++) {
+            if (melee->m_playersInitData[i].m_state == 1) {
+                // BYTES: the color numbers are read as unsigned bytes here (lbz without extsb).
+                int color = sqGetPatchInfoColor(static_cast<gmCharacterKind>(melee->m_playersInitData[i].m_characterKind),
+                                                static_cast<u8>(melee->m_playersInitData[i].m_colorNo), i);
+                if (color != static_cast<u8>(melee->m_playersInitData[i].m_colorNo)) {
+                    melee->m_playersInitData[i].m_colorNo = color;
+                    int selKind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(melee->m_playersInitData[i].m_characterKind);
+                    melee->m_playersInitData[i].m_colorFileNo =
+                        selKind == 0x28 ? 0 : muMenu::getFighterColorFileNo(selKind, color);
+                }
+            }
+        }
     }
+    sqFixCorpsColors(melee);
+}
+extern "C" void fn_1_33C08(void* self) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    sqFixColors(melee);
+    u32 usedPoints = 0;
+    for (int i = s_numPlayers; i < 4; i++) {
+        s8 point = melee->m_playersInitData[i].m_startPointIdx;
+        if (point >= 0) {
+            usedPoints |= 1 << point;
+        }
+    }
+    for (int i = s_numPlayers; i < 4; i++) {
+        if (melee->m_playersInitData[i].m_startPointIdx < 0) {
+            for (int point = 0; point < 4; point++) {
+                if (!(usedPoints & (1 << point))) {
+                    melee->m_playersInitData[i].m_startPointIdx = point;
+                    usedPoints |= 1 << point;
+                    break;
+                }
+            }
+        }
+    }
+}
 
-    data->total += amount;
-    fn_80051440(data->total);
-}
-}
-}
+#include <gm/gm_result_info.h>
 
 namespace {
 // Looks up the event tables (one per stage, and the two player ones) in the loaded event data file.
@@ -746,71 +734,6 @@ void setupData(u8* data, u32 size) {
     }
 }
 }
-
-#include <gm/gm_global_corps.h>
-#include <sq/sq_lib.h>
-#include <mu/menu.h>
-
-extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
-
-// The corps fighters of an event are recolored like the players.
-static inline void sqFixCorpsColors(gmGlobalModeMelee* melee) {
-    if (melee->m_meleeInitData.m_corpsKind == 4) {
-        gmGlobalCorps* corps = g_GameGlobal->m_corps;
-        gmPlayerCorpsInitData* fighter = corps->m_playersInitData;
-        for (int i = 0; i < corps->m_numFightersToBeat; fighter++, i++) {
-            fighter->m_costumeId = sqGetPatchInfoColor(static_cast<gmCharacterKind>(fighter->m_characterKind), fighter->m_costumeId, -1);
-        }
-    }
-}
-
-// sqEvent::setupFighterColor (sora_scene.map): moves the players' colors off the ones the event fighters use, recolors
-// the corps fighters the same way, and gives every player without a start point the first free one.
-static inline void sqFixColors(gmGlobalModeMelee* melee) {
-    // BYTES: the whole byte at 0x08 of the melee init data (play mode bit and event id) is compared with 20.
-    if (reinterpret_cast<u8*>(&melee->m_meleeInitData)[8] != 20) {
-        for (int i = s_numPlayers; i < 4; i++) {
-            if (melee->m_playersInitData[i].m_state == 1) {
-                // BYTES: the color numbers are read as unsigned bytes here (lbz without extsb).
-                int color = sqGetPatchInfoColor(static_cast<gmCharacterKind>(melee->m_playersInitData[i].m_characterKind),
-                                                static_cast<u8>(melee->m_playersInitData[i].m_colorNo), i);
-                if (color != static_cast<u8>(melee->m_playersInitData[i].m_colorNo)) {
-                    melee->m_playersInitData[i].m_colorNo = color;
-                    int selKind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(melee->m_playersInitData[i].m_characterKind);
-                    melee->m_playersInitData[i].m_colorFileNo =
-                        selKind == 0x28 ? 0 : muMenu::getFighterColorFileNo(selKind, color);
-                }
-            }
-        }
-    }
-    sqFixCorpsColors(melee);
-}
-extern "C" void fn_1_33C08(void* self) {
-    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-    sqFixColors(melee);
-    u32 usedPoints = 0;
-    for (int i = s_numPlayers; i < 4; i++) {
-        s8 point = melee->m_playersInitData[i].m_startPointIdx;
-        if (point >= 0) {
-            usedPoints |= 1 << point;
-        }
-    }
-    for (int i = s_numPlayers; i < 4; i++) {
-        if (melee->m_playersInitData[i].m_startPointIdx < 0) {
-            for (int point = 0; point < 4; point++) {
-                if (!(usedPoints & (1 << point))) {
-                    melee->m_playersInitData[i].m_startPointIdx = point;
-                    usedPoints |= 1 << point;
-                    break;
-                }
-            }
-        }
-    }
-}
-
-#include <gm/gm_result_info.h>
-#include <gm/gm_set_rule.h>
-
 // sq_event.cpp's setupChallenger (sora_scene.map): in a two-player event the challenger is the player with the best
 // rank; on a tie the second rank byte decides. The chosen player's init data becomes the challenger's.
 extern "C" void fn_1_33EDC() {
@@ -851,4 +774,56 @@ extern "C" void fn_1_33EDC() {
     }
     *g_GameGlobal->unkC = melee->m_playersInitData[challenger];
     sqGetSetRule(g_GameGlobal)->m_ctrlNamePlayerNo = (u8)melee->m_playersInitData[challenger].m_controllerNo - 1;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_3422C {
+struct SceneData {
+    unsigned char pad0[0x250];
+    int value;
+    int pad254;
+    int total;
+    unsigned char pad25C[0x4FC - 0x25C];
+    int extra;
+    unsigned char pad500[0x1378 - 0x500];
+    unsigned char mode;
+};
+
+struct GameGlobal {
+    unsigned char pad0[0x18];
+    SceneData* data;
+};
+
+extern "C" {
+extern GameGlobal* g_GameGlobal;
+
+int gmCountMeleeCoin__Fii(int, int);
+void fn_80051440(int);
+
+void fn_1_3422C() {
+    SceneData* data = g_GameGlobal->data;
+    int type = 2;
+    int value = data->value;
+
+    if (s_numPlayers == 2) {
+        type = 3;
+        value += data->extra;
+    }
+
+    if (data->mode == 7) {
+        type = 0;
+        if (s_numPlayers == 2) {
+            type = 1;
+        }
+    }
+
+    int amount = gmCountMeleeCoin__Fii(type, value);
+    if (amount < 1) {
+        amount = 1;
+    }
+
+    data->total += amount;
+    fn_80051440(data->total);
+}
+}
 }

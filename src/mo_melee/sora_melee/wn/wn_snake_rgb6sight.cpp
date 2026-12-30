@@ -81,22 +81,26 @@ wnSnakeRgb6Sight::wnSnakeRgb6Sight(s32 articleId, const wnArticleBuildInfo& info
 
 // The grenade launcher sight takes the scene's first camera when a widescreen player aims: the sight model shows
 // an other-animation layer.
-// TODO(wave10): 87%. The original also keeps six dead stack stores of the first camera viewport floats (frame 0x120), which shift the register allocation.
 void wnSnakeRgb6Sight::activate(int founderTaskId, int finalResourceId, int team) {
-    wnActivateDesc desc(founderTaskId, finalResourceId, finalResourceId, finalResourceId, -1, -1, 0, 0, Vec3f(0.0f, 0.0f, 0.0f), 0.0f,
+    Vec3f offset(0.0f, 0.0f, 0.0f);
+    wnActivateDesc desc(founderTaskId, finalResourceId, finalResourceId, finalResourceId, -1, -1, 0, 0, offset, 0.0f,
                         team, 0, 0, 0x80, 0, 0x35F, 0);
     desc.flagsHigh = 1;
     desc.flagsMidHigh = 0;
     desc.flagsMidLow = 1;
     desc.flagsLow = 0;
-    desc.unk4DHigh = 0;
+    desc.flag4DBit7 = 0;
+    desc.flag4DBit6 = 0;
     desc.unk38 = 7;
     Weapon::activate(&desc);
     m_moduleAccesser->getModelModule().setScaleZ(1.0f);
     m_moduleAccesser->getEffectModule().ignoreScaleZ(true);
     m_moduleAccesser->getLinkModule().setAttribute(3, static_cast<soLinkConnection::Attribute>(4), true);
-    gfCameraManager* cameraManager = gfCameraManager::getManager() != NULL ? gfCameraManager::getManager() : NULL;
-    if (cameraManager != NULL) {
+    gfCamera* camera = gfCameraManager::getManager() != NULL ? gfCameraManager::getManager()->getCamera(0) : NULL;
+    if (camera != NULL) {
+        // HYPOTHESIS: the viewport is read and not used; the original keeps the stores of this copy on the stack.
+        float viewport[6] = {camera->m_viewportX, camera->m_viewportY, camera->m_viewportWidth, camera->m_viewportHeight,
+                             camera->m_viewportNear, camera->m_viewportFar};
         soMotionChangeParam motion;
         motion.m_kind = 0;
         motion.m_frame = 0.0f;
@@ -114,41 +118,43 @@ void wnSnakeRgb6Sight::activate(int founderTaskId, int finalResourceId, int team
     }
 }
 
-static inline float sightSelect(register float a, register float b, register float c) {
-    register float result;
+// Two-step clamp with fsub + fsel; one difference register serves both steps.
+static inline float sightClampRate(register float x, register float lo, register float hi) {
+    register float diff, atLeastLo, result;
     // clang-format off
-    asm { fsel result, a, b, c }
+    asm {
+        fsubs diff, x, lo
+        fsel atLeastLo, diff, x, lo
+        fsubs diff, atLeastLo, hi
+        fsel result, diff, hi, atLeastLo
+    }
     // clang-format on
     return result;
-}
-
-static inline float sightClampRate(float x, float lo, float hi) {
-    x = sightSelect(x - lo, x, lo);
-    return sightSelect(x - hi, hi, x);
 }
 
 static inline double sightAbs(float x) { return __fabs(x); }
 
 // Componentwise clamp of a point to [lo, hi] with paired-single selects.
 static inline void sightClamp(register Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
-    register float diff, z, xy, loXY, loZ, hiXY, hiZ, vXY;
+    // MATCH-ONLY: declaration order reproduces the original register assignment.
+    register float diffZ, diffXY, loZ, hiZ, xy, clampedZ, vXY, hiXY, loXY, z;
     // clang-format off
     asm {
-        psq_l z, Vec3f.m_z(v), 1, 0
-        psq_l loZ, Vec3f.m_z(lo), 1, 0
-        ps_sub diff, z, loZ
-        ps_sel z, diff, z, loZ
-        psq_l hiZ, Vec3f.m_z(hi), 1, 0
-        ps_sub diff, z, hiZ
-        ps_sel z, diff, hiZ, z
         psq_l loXY, Vec3f.m_x(lo), 0, 0
         psq_l hiXY, Vec3f.m_x(hi), 0, 0
         psq_l vXY, Vec3f.m_x(v), 0, 0
-        ps_sub diff, vXY, loXY
-        ps_sel xy, diff, vXY, loXY
-        ps_sub diff, xy, hiXY
-        ps_sel xy, diff, hiXY, xy
-        psq_st z, Vec3f.m_z(v), 1, 0
+        ps_sub diffXY, vXY, loXY
+        ps_sel xy, diffXY, vXY, loXY
+        ps_sub diffXY, xy, hiXY
+        ps_sel xy, diffXY, hiXY, xy
+        psq_l z, Vec3f.m_z(v), 1, 0
+        psq_l loZ, Vec3f.m_z(lo), 1, 0
+        ps_sub diffZ, z, loZ
+        ps_sel clampedZ, diffZ, z, loZ
+        psq_l hiZ, Vec3f.m_z(hi), 1, 0
+        ps_sub diffZ, clampedZ, hiZ
+        ps_sel clampedZ, diffZ, hiZ, clampedZ
+        psq_st clampedZ, Vec3f.m_z(v), 1, 0
         psq_st xy, Vec3f.m_x(v), 0, 0
     }
     // clang-format on
@@ -202,7 +208,7 @@ void wnSnakeRgb6Sight::processUpdate() {
     rate = sightClampRate(rate, 0.0f, 1.0f);
     Vec2f speed = speedMin + speedRange * rate;
     aim += Vec2f(stick.m_x * speed.m_x, stick.m_y * speed.m_y);
-    Vec3f pos(target.m_x + aim.m_x, target.m_y + aim.m_y, 0.0f);
+    Vec3f pos(aim.m_x + target.m_x, aim.m_y + target.m_y, 0.0f);
     Vec3f lo(ai->unk16C.m_left, ai->unk16C.m_down, 0.0f);
     Vec3f hi(ai->unk16C.m_right, ai->unk16C.m_up, 0.0f);
     sightClamp(&pos, &lo, &hi);
