@@ -1802,6 +1802,11 @@ int BaseItem::enumFighter(StageObject** out, u32 flags) {
     return added;
 }
 
+// HYPOTHESIS: the squared distance of two points as a helper of its own.
+static inline float itDistanceSq(Vec3f& a, const Vec3f& b) {
+    return (a - b).lengthSq();
+}
+
 // Searches the target the type asks for (see Target::Type): fills in its position and, when it is an object, its task.
 bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     *taskId = -1;
@@ -1835,7 +1840,7 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         for (int i = 0; i < num; i++) {
             Fighter* fighter = static_cast<Fighter*>(fighters[i]);
             Vec3f fighterPos = ftExternalValueAccesser::getHipPos(fighter);
-            float distance = (itemPos - fighterPos).lengthSq();
+            float distance = itDistanceSq(itemPos, fighterPos);
             if (distance < nearest) {
                 nearest = distance;
                 found = i;
@@ -1850,11 +1855,11 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     }
     case Target::Random_Fighter: {
         float total = 0.0f;
-        StageObject* fighters[9];
         float rates[9];
+        StageObject* fighters[9];
         int num = enumFighter(fighters, 1);
         for (int i = 0; i < num; i++) {
-            float rate = 1.0f + static_cast<Fighter*>(fighters[i])->getOwner()->getAutoHandi() * 0.25f;
+            float rate = 1.0f + static_cast<Fighter*>(fighters[i])->getOwner()->getAutoHandi() / 4.0f;
             rates[i] = rate;
             total += rate;
         }
@@ -1886,14 +1891,13 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
             return false;
         }
         float size = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5E, 0);
-        size *= m_modelModule.getScale();
-        size = m_postureModule.getScale() * size;
+        size = m_postureModule.getScale() * (m_modelModule.getScale() * size);
         float offsetY = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5F, 0);
         const Rect2D& range = controller->unk16C;
+        float radiusX = size + 2.0f * (range.m_right - range.m_left);
+        float radiusY = offsetY + (size + 2.0f * (range.m_down - range.m_up));
         float marginX = 15.0f + size;
         float marginY = marginX + offsetY;
-        float radiusY = offsetY + (size + 2.0f * (range.m_down - range.m_up));
-        float radiusX = size + 2.0f * (range.m_right - range.m_left);
         float angle = 0.0174532924f * randi(360);
         Vec3f p(radiusX * mtSinf(angle), radiusY * mtCosf(angle), 0.0f);
         itClampPoint(pos, &p, &Vec3f(range.m_left - marginX, range.m_down - marginY, 0.0f),
@@ -1906,8 +1910,8 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
             return false;
         }
         float size = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5E, 0);
-        size *= m_modelModule.getScale();
-        float margin = 15.0f + m_postureModule.getScale() * size;
+        size = m_postureModule.getScale() * (m_modelModule.getScale() * size);
+        float margin = 15.0f + size;
         const Rect2D& range = controller->unk16C;
         pos->m_x = randi(2) != 0 ? range.m_left - margin : range.m_right + margin;
         pos->m_y = 0.5f * (range.m_down + range.m_up) + 0.8f * (range.m_down - range.m_up) * randaf();
@@ -2016,7 +2020,7 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
                 foodPos = item->m_postureModule.getPos();
                 if (!(foodPos.m_y - itemPos.m_y > 20.0f)) {
                     foodPos.m_y = 10.0f * (itemPos.m_y - foodPos.m_y);
-                    float distance = (itemPos - foodPos).lengthSq();
+                    float distance = itDistanceSq(itemPos, foodPos);
                     if (distance < nearest) {
                         nearest = distance;
                         *pos = item->m_postureModule.getPos();

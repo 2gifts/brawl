@@ -267,6 +267,8 @@ struct Self {
     gfCameraController* controller;
     unsigned char counts[256];
 };
+// HYPOTHESIS: the entry number through a getter.
+static inline int getIndex(Self* self, Entry* entry) { return entry - self->entries; }
 // Takes the first idle entry for the layer and adds it to the layer's slot list; NULL when every entry is busy.
 static inline Entry* claimEntry(Self* self, int layer) {
     Entry* found = NULL;
@@ -473,17 +475,19 @@ int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColo
 // every slot is busy). The layer's camera controller is told the color when this is the layer's first fill.
 int efScreen::requestFill(float frames, int layer, int priority, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
+    int index;
+    Data* data;
     Self* self = reinterpret_cast<Self*>(this);
     const Color& fillColor = *reinterpret_cast<const Color*>(color);
     Entry* found = claimEntry(self, layer);
-    int index = -1;
+    index = -1;
     if (found != NULL) {
         found->type = 2;
         found->unk2 = 0;
         found->active = 1;
         found->unk4 = priority;
-        index = found - self->entries;
-        Data* data = &found->data;
+        index = getIndex(self, found);
+        data = &found->data;
         data->flag = 0;
         data->time = 0.0f;
         data->duration = frames;
@@ -491,9 +495,10 @@ int efScreen::requestFill(float frames, int layer, int priority, GXColor* __rest
         data->color = fillColor;
         data->start.a = 0;
         data->target = fillColor;
+        int j;
         s8 slotId = index;
         Group* fillGroup = &self->groups[layer];
-        for (int j = 0; j < 16; j++) {
+        for (j = 0; j < 16; j++) {
             if (fillGroup->slots[j] == -1) {
                 fillGroup->slots[j] = slotId;
                 fillGroup->count++;
