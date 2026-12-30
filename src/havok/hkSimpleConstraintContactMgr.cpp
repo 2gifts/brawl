@@ -23,6 +23,7 @@
 //   0x802D942C    32  cleanup (weak)
 //   0x802D944C    92  Factory::__dt (weak)
 
+#define HK_CONTACT_PROPERTIES_SIZE_LOCAL
 #include <havok/hkSimpleConstraintContactMgr.h>
 #include <havok/hkWorld.h>
 #include <havok/hkRigidBody.h>
@@ -106,6 +107,10 @@ struct hkSimpleContactProcessEvent {
         : m_collidableA(a), m_collidableB(b), m_collisionData(data), m_internalContactMgr(mgr) {}
 };
 
+static inline const u16& hkGetProcessContactCallbackDelay(const hkEntity* entity) {
+    return entity->m_processContactCallbackDelay;
+}
+
 #pragma push
 // BYTES: the target unrolls both loops only in the backend and does not propagate the loop bounds.
 #pragma opt_unroll_loops off
@@ -118,14 +123,10 @@ void hkSimpleConstraintContactMgr::processContact(const hkCollidable& a, const h
     if (m_skipNextNprocessCallbacks-- == 0) {
         hkEntity* entityA = (hkEntity*)((const char*)&a + a.m_ownerOffset);
         hkEntity* entityB = (hkEntity*)((const char*)&b + b.m_ownerOffset);
-        u16 delayB;
-        u16 delayA;
-        delayA = entityA->m_processContactCallbackDelay;
-        delayB = entityB->m_processContactCallbackDelay;
-        if (!(delayA < delayB)) {
-            delayA = delayB;
-        }
-        m_skipNextNprocessCallbacks = delayA;
+        m_skipNextNprocessCallbacks =
+            hkGetProcessContactCallbackDelay(entityA) < hkGetProcessContactCallbackDelay(entityB)
+                ? hkGetProcessContactCallbackDelay(entityA)
+                : hkGetProcessContactCallbackDelay(entityB);
         hkSimpleContactProcessEvent event(this, &a, &b, &output);
         hkContactPointProperties** props = event.m_contactPointProperties;
         hkProcessCdPoint* ccp = output.m_contactPoints;
