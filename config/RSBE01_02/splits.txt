@@ -1504,6 +1504,7 @@ nw4r/ef/ef_emitter.cpp:
 
 nw4r/ef/ef_animcurve.cpp:
 	.text       start:0x80166EFC end:0x8016B680
+	.sdata2     start:0x805A2CA8 end:0x805A2CE0
 
 nw4r/ef/ef_particle.cpp:
 	.text       start:0x8016B680 end:0x8016C418
