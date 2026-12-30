@@ -59,7 +59,7 @@ extern const NETAESOps lbl_805A49C8; // cipher block chaining
 #define BYTE1(w) (((w) >> 16) & 0xFF)
 #define BYTE2(w) (((w) >> 8) & 0xFF)
 #define BYTE3(w) ((w) & 0xFF)
-#define ROTL(w, n) (((w) << (n)) | ((w) >> (32 - (n))))
+#define ROTL(w, n) (__rlwinm((w), (n), 0, 31))
 
 // One column of a full round
 #define ROUND(table, a, b, c, d)      \
@@ -85,19 +85,21 @@ static inline u32 invMixColumn(u32 w) {
     return w9;
 }
 
-#pragma push
-#pragma opt_common_subs off
 void fn_8038F550(NETAESContext* ctx, u32* out, const u32* in) {
     u32 a, b, c, d, na, nb, nc, nd;
-    u32 rounds;
     const u32* key;
+    u32 rounds;
 
     rounds = ctx->rounds;
     key = &ctx->roundKeys[4];
-    a = in[0] ^ ctx->roundKeys[0];
-    b = in[1] ^ ctx->roundKeys[1];
-    c = in[2] ^ ctx->roundKeys[2];
-    d = in[3] ^ ctx->roundKeys[3];
+    a = in[0];
+    b = in[1];
+    c = in[2];
+    d = in[3];
+    a ^= ctx->roundKeys[0];
+    b ^= ctx->roundKeys[1];
+    c ^= ctx->roundKeys[2];
+    d ^= ctx->roundKeys[3];
 
     while (--rounds != 0) {
         na = ROUND(lbl_80416000, a, b, c, d);
@@ -116,12 +118,15 @@ void fn_8038F550(NETAESContext* ctx, u32* out, const u32* in) {
     out[2] = key[2] ^ LAST_ROUND(lbl_80415DE0, c, d, a, b);
     out[3] = key[3] ^ LAST_ROUND(lbl_80415DE0, d, a, b, c);
 }
-#pragma pop
 
 void fn_8038F7C8(NETAESContext* ctx, u32* out, const u32* in) {
-    u32 d, c, b, a, nd, nc, nb, na;
-    u32 rounds = ctx->rounds;
-    u32* key = &ctx->roundKeys[rounds * 4];
+    u32 a, b, c, d, na, nb, nc, nd;
+    u32* key;
+    u32 rounds;
+
+    rounds = ctx->rounds;
+    key = ctx->roundKeys;
+    key += rounds * 4;
 
     if (ctx->decryptKeysPending) {
         u32 i, j;
