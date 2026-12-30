@@ -1631,12 +1631,53 @@ struct gmSelCharTotalView {
     } m_totals[4];
 };
 
+static inline u32 gmCountHumans(gmResultInfo* result) {
+    u32 humans = 0;
+    for (int i = 0; i < 4; i++) {
+        if (result->m_playersResultInfo[i].m_state == 0) {
+            humans++;
+        }
+    }
+    return humans;
+}
+
+static inline void gmAddResultTotals(gmResultInfo* res) {
+    for (int i = 0; i < 4; i++) {
+        if (res->m_playersResultInfo[i].m_state == 0) {
+            u32* kills = g_GameGlobal->getGlobalRecordKillTotalCountDatap();
+            u32* suicides = g_GameGlobal->getGlobalRecordSuicideTotalCountDatap();
+            u32* damage = g_GameGlobal->getGlobalRecordDamageTotalCountDatap();
+            gmAddTotal(kills, res->m_playersResultInfo[i].m_koCount);
+            gmAddTotal(suicides, res->m_playersResultInfo[i].m_suicideCount);
+            gmAddTotal(damage, res->m_playersResultInfo[i].m_takeDamage);
+        }
+    }
+}
+
+// Saturating add as the game inlines it (the out-of-line copy is addMaxCheck__FPUlUlUl in the previous unit): the sum is
+// clamped to max, and an addend above max clamps too.
+static inline void addMaxCheck(u16* value, u16 add, u16 max) {
+    bool overflow = add > max || *value > max - add;
+    *value = overflow ? max : (u16)(*value + add);
+}
+
+// HYPOTHESIS: per-player accumulated KO counts (u16, stride 4 from +0xC) of the character selection data.
+static inline void gmAddSelKoTotals(GameGlobal* global) {
+    gmResultInfo* res = global->m_resultInfo;
+    gmSelCharTotalView* sel = reinterpret_cast<gmSelCharTotalView*>(global->m_selCharData);
+    for (int i = 0; i < 4; i++) {
+        if (res->m_playersResultInfo[i].m_state == 0) {
+            addMaxCheck(&sel->m_totals[i].m_total, res->m_playersResultInfo[i].m_koCount, 0xFFFF);
+        }
+    }
+}
+
 // HYPOTHESIS: the first parameter selects the stamina (HP) counter in gmIncMeleeCount, the second marks online matches.
 // Books the finished match into the global record: coins, match counters per rule, character and stage play counts,
 // play time and the kill/suicide/damage totals.
 void gmMeleeDest(bool isStamina, bool isOnline) {
-    gmResultInfo* result = g_GameGlobal->m_resultInfo;
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    gmResultInfo* result = g_GameGlobal->m_resultInfo;
     u8 decisionKind = result->m_decisionKind;
 
     if (decisionKind != 9 && decisionKind != 10) {
@@ -1658,11 +1699,14 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
         if (!isOnline) {
             if (decisionKind != 9 && decisionKind != 10) {
                 for (int i = 0; i < 4; i++) {
-                    if (melee->m_playersInitData[i].m_state == 0 && decisionKind != 9 && decisionKind != 10) {
-                        int muKind = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(melee->m_playersInitData[i].m_characterKind);
-                        gmGlobalRecord::CharaNumData* chara = g_GameGlobal->getGlobalRecordCharaNumDatap(muKind);
-                        if (chara->unk98 < 0xFFFF) {
-                            chara->unk98++;
+                    if (melee->m_playersInitData[i].m_state == 0) {
+                        int kind = melee->m_playersInitData[i].m_characterKind;
+                        if (decisionKind != 9 && decisionKind != 10) {
+                            int muKind = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(kind);
+                            gmGlobalRecord::CharaNumData* chara = g_GameGlobal->getGlobalRecordCharaNumDatap(muKind);
+                            if (chara->unk98 < 0xFFFF) {
+                                chara->unk98++;
+                            }
                         }
                     }
                 }
@@ -1675,49 +1719,20 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
             }
 
             u32* partyPlayerCount = g_GameGlobal->getGlobalRecordVsPartyPlayerCountDatap();
-            u32 humans = 0;
-            for (int i = 0; i < 4; i++) {
-                if (result->m_playersResultInfo[i].m_state == 0) {
-                    humans++;
-                }
-            }
+            u32 humans = gmCountHumans(result);
             gmAddTotal(partyPlayerCount, humans);
-            u32 seconds = (u32)result->m_framesElapsed / 60;
-            gmAddVsMeleeTimeAll(seconds, humans);
+            gmAddVsMeleeTimeAll((u32)result->m_framesElapsed / 60, humans);
         }
         gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee)->m_gameRule, decisionKind, isStamina, isOnline);
     }
 
     if (strcmp("sqToMelee", gmSeqName(gfSceneManager::getInstance())) != 0 &&
         strcmp("sqQuMelee", gmSeqName(gfSceneManager::getInstance())) != 0) {
-        // HYPOTHESIS: per-player accumulated KO counts (u16, stride 4 from +0xC) of the character selection data.
-        GameGlobal* global = g_GameGlobal;
-        gmResultInfo* res = global->m_resultInfo;
-        gmSelCharTotalView* sel = reinterpret_cast<gmSelCharTotalView*>(global->m_selCharData);
-        for (int i = 0; i < 4; i++) {
-            if (res->m_playersResultInfo[i].m_state == 0) {
-                int add = (u16)res->m_playersResultInfo[i].m_koCount;
-                bool overflow = true;
-                if (sel->m_totals[i].m_total <= 0xFFFF - add) {
-                    overflow = false;
-                }
-                sel->m_totals[i].m_total = overflow ? 0xFFFF : (u16)(sel->m_totals[i].m_total + add);
-            }
-        }
+        gmAddSelKoTotals(g_GameGlobal);
     }
 
     if (decisionKind != 9 && decisionKind != 10 && strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
-        gmResultInfo* res = g_GameGlobal->m_resultInfo;
-        for (int i = 0; i < 4; i++) {
-            if (res->m_playersResultInfo[i].m_state == 0) {
-                u32* kills = g_GameGlobal->getGlobalRecordKillTotalCountDatap();
-                u32* suicides = g_GameGlobal->getGlobalRecordSuicideTotalCountDatap();
-                u32* damage = g_GameGlobal->getGlobalRecordDamageTotalCountDatap();
-                gmAddTotal(kills, res->m_playersResultInfo[i].m_koCount);
-                gmAddTotal(suicides, res->m_playersResultInfo[i].m_suicideCount);
-                gmAddTotal(damage, res->m_playersResultInfo[i].m_takeDamage);
-            }
-        }
+        gmAddResultTotals(g_GameGlobal->m_resultInfo);
     }
 }
 
@@ -1812,13 +1827,6 @@ void gmSetAutoHandiModeResult() {
 
 // Cluster E of the temporary gm_common split (0x80053F4C-0x800568C8): last-place and diagram bookkeeping of the
 // melee result, the stage choice rule, event clear queries, the item switch tables and the figure and sticker lotteries.
-
-// Saturating add as the game inlines it (the out-of-line copy is addMaxCheck__FPUlUlUl in the previous unit): the sum is
-// clamped to max, and an addend above max clamps too.
-static inline void addMaxCheck(u16* value, u16 add, u16 max) {
-    bool overflow = add > max || *value > max - add;
-    *value = overflow ? max : (u16)(*value + add);
-}
 
 static inline void addMaxCheck(u8* value, u32 add, u32 max) {
     u8 current = *value;
