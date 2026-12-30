@@ -4600,7 +4600,8 @@ void fn_8026481C(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
         p = info->tiffBase + off;
         if (p <= info->tiffEnd - 4) {
             info->xResNum = exif_read_u32(p, endian);
-            p = info->tiffBase + off + 4;
+            p = info->tiffBase + off;
+            p += 4;
             if (p <= info->tiffEnd - 4) {
                 info->xResDen = exif_read_u32(p, endian);
             }
@@ -4611,7 +4612,8 @@ void fn_8026481C(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
         p = info->tiffBase + off;
         if (p <= info->tiffEnd - 4) {
             info->yResNum = exif_read_u32(p, endian);
-            p = info->tiffBase + off + 4;
+            p = info->tiffBase + off;
+            p += 4;
             if (p <= info->tiffEnd - 4) {
                 info->yResDen = exif_read_u32(p, endian);
             }

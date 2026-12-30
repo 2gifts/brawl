@@ -98,6 +98,10 @@ muTourTable::~muTourTable() {
     delete m_msg;
 }
 
+static inline void tourSetTex(MuObject* obj, const char* material, const char* name, nw4r::g3d::ResFile* texRes) {
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(material)->m_id, name, texRes);
+}
+
 // Puts the lines of a table for the number of fighters in the scene. The lines are moved to where the nodes of the table are: the
 // lines of the first round one below the other, the lines of the next rounds join the lines that lead to them.
 void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
@@ -141,9 +145,8 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
                 m_paths[n].m_color[0] = 2;
             } else {
                 // The line starts where the line of the former round ends, and goes up or down to the middle.
-                MuObject* from = m_objs[0x3F + row->m_line];
-                tourGetTrans(from, &pos);
-                from->getPos(&end, "tpos01");
+                tourGetTrans(m_objs[0x3F + row->m_line], &pos);
+                m_objs[0x3F + row->m_line]->getPos(&end, "tpos01");
                 pos += (end /= 2.0f);
                 m_objs[line]->setTrans(&pos);
                 pos.m_x = 4.5f * row->m_scale;
@@ -294,8 +297,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
             const char* material = "lambert87";
             m_msg->printf(i, "");
             m_badgeObjs[i]->setFrameVisible(0.0f);
-            MuObject* face = m_faceObjs[i];
-            face->changeMaterialTex(face->m_resMdl.GetResMat(material)->m_id, blank, m_texRes);
+            tourSetTex(m_faceObjs[i], material, blank, m_texRes);
         }
     }
 }
@@ -351,10 +353,6 @@ bool muTourTable::winnerSet(int slot) {
 }
 
 // Puts the names, the badges and the faces of the fighters in the table, one below the other (as the lines of the first round).
-static inline void tourSetTex(MuObject* obj, const char* material, const char* name, nw4r::g3d::ResFile* texRes) {
-    obj->changeMaterialTex(obj->m_resMdl.GetResMat(material)->m_id, name, texRes);
-}
-
 static inline muTourData* getTourData(GameGlobal* global) {
     return reinterpret_cast<muTourData*>(global->m_tournamentData);
 }
