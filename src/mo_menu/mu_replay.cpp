@@ -354,7 +354,6 @@ void muReplayTask::dispPreviewCore(void* infoPtr) {
     int index;
     int kind;
     MuObject* object;
-    int offset;
     muReplayInfo* info;
     int count;
     u32 i;
@@ -362,17 +361,14 @@ void muReplayTask::dispPreviewCore(void* infoPtr) {
     info = static_cast<muReplayInfo*>(infoPtr);
     dispPreviewStage(info);
     count = 0;
-    offset = 0;
     for (i = 0; i < 4; i++) {
         slot = info->m_slotKind[i];
         if (!slot || slot == 1) {
             kind = info->m_charKind[i];
             if (kind >= 0 || kind < 0x3E) {
                 nw4r::g3d::ScnMdlExpand* expand = m_work->m_unk184[4];
-                object = m_work->m_objs[26 + offset / 4];
-                index = count;
-                count++;
-                offset += 4;
+                index = count++;
+                object = m_work->m_objs[26 + index];
                 expand->Remove(object->m_sceneModel);
                 char name[8];
                 sprintf(name, "pos%02d", index);

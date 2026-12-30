@@ -563,7 +563,9 @@ static inline void ExPPC_DestroyMemberArray(ThrowContext* context, const ex_dest
     long n = ex->elements;
     long size = ex->element_size;
 
-    for (ptr += ex->offset + size * n; n > 0; n--) {
+    ptr += ex->offset;
+
+    for (ptr += size * n; n > 0; n--) {
         ptr -= size;
         ((void (*)(void*, short))ex->dtor)(ptr, -1);
     }

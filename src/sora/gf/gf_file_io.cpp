@@ -3158,11 +3158,14 @@ static inline bool nandNeedsRetry(s32 ret) {
 // Writes request->m_dest (m_readLen bytes) to the NAND file named by the request, creating it when it does not exist.
 #pragma push
 int gfFileIO::writeNANDFile(gfFileIORequest* request) {
-    int offset;
     NANDFileInfo info;
     s32 created;
-    char path[0x80];
+    int offset;
     s32 result;
+    s32 written;
+    int size;
+    void* data;
+    char path[0x80];
     char* filepath;
     char home[0x80];
     s32 ret;
@@ -3215,14 +3218,12 @@ int gfFileIO::writeNANDFile(gfFileIORequest* request) {
             gfFileIO::gfNandErrorCheck(ret, 1);
         }
     }
-    {
-        int size = request->m_readLen;
-        void* data = request->m_dest;
-        do {
-            result = NANDWrite(&info, data, size);
-        } while (nandNeedsRetry(result));
-    }
-    if (static_cast<u32>(result) >= request->m_readLen) {
+    size = request->m_readLen;
+    data = request->m_dest;
+    do {
+        written = NANDWrite(&info, data, size);
+    } while (nandNeedsRetry(written));
+    if (static_cast<u32>(written) >= request->m_readLen) {
         OSReport(lbl_80421198[4], &lbl_8059C584, filepath, length, buffer);
         result = 0;
     } else {

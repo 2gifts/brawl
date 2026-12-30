@@ -3742,7 +3742,7 @@ void Fighter::touchItem(soLinkTouchItemEventArgs* args) {
         touched = true;
         break;
     case 0x41: {
-        const int& taskId = item->getTeamOwnerTaskId();
+        int taskId = item->getTeamOwnerTaskId();
         if (taskId != m_taskId) {
             int teamNo = moduleAccesser->getTeamModule().getTeam()->getNo();
             int itemTeamNo = item->getTeamNo();
@@ -3768,8 +3768,7 @@ void Fighter::touchItem(soLinkTouchItemEventArgs* args) {
         break;
     }
     case 0x39: {
-        statusKind = moduleAccesser->getStatusModule().getStatusKind();
-        if (!g_ftCommonDataAccesser.getFtStatusData(getFtKind(), statusKind)->unk4_3 &&
+        if (!g_ftCommonDataAccesser.getFtStatusData(getFtKind(), moduleAccesser->getStatusModule().getStatusKind())->unk4_3 &&
             moduleAccesser->getWorkManageModule().getInt(0x10000012) <= 0 &&
             moduleAccesser->getSituationModule().getKind() == 0) {
             Vec2f speed;

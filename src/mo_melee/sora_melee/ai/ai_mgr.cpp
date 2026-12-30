@@ -330,12 +330,12 @@ void aiMgr::processBegin() {
             // m_unk37C and counts the distinct m_unkCC values (teams). The bytes have it written out in both branches.
             m_numTeams = 0;
             int teams[aiMgr::NumPlayers];
-            int i;
+            s32 i;
             int count = 0;
             for (i = 0; i < aiMgr::NumPlayers; i++) {
                 if (ftMgr->getEntryId(i) >= 0) {
                     m_stat[i].update(true);
-                    (m_stat + aiMgr::NumPlayers)[i].update(true);
+                    m_stat[i + aiMgr::NumPlayers].update(true);
                     m_unk37C += m_stat[i].m_unkC4;
                     count++;
                     int j;
@@ -362,13 +362,13 @@ void aiMgr::processBegin() {
             start = OSGetTime();
             m_unkA4.m_idx = -1;
             int teams[aiMgr::NumPlayers];
-            int i;
+            s32 i;
             int count;
             m_numTeams = count = 0;
             for (i = 0; i < aiMgr::NumPlayers; i++) {
                 if (ftMgr->getEntryId(i) >= 0) {
                     m_stat[i].update(false);
-                    (m_stat + aiMgr::NumPlayers)[i].update(false);
+                    m_stat[i + aiMgr::NumPlayers].update(false);
                     m_unk37C += m_stat[i].m_unkC4;
                     count++;
                     int j;

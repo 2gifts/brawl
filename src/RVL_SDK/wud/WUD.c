@@ -961,8 +961,19 @@ static u8 WUDiStackCheckDeviceInfo(void) {
     return WUD_STATE_STACK_CHECK_DEVICE_INFO;
 }
 
-static inline u32 WUDiGetU32(const u8* p, int i) {
-    return (((((p[i + 3] << 8) + p[i + 2]) << 8) + p[i + 1]) << 8) + p[i];
+// the patch header holds the load address and the length, both little-endian
+static inline void WUDiReadPatchHeader(void) {
+    sPatchLen = 0;
+    sPatchAddr = 0;
+
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[3];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[7];
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[2];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[6];
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[1];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[5];
+    sPatchAddr = (sPatchAddr << 8) + _patchFirst[0];
+    sPatchLen = (sPatchLen << 8) + _patchFirst[4];
 }
 
 static void WUDiStackStateMachine(void) {
@@ -1002,8 +1013,7 @@ static void WUDiStackStateMachine(void) {
             if ((version.hci_revision & 0xFFF) == 0xA7) {
                 DEBUGPrint("WUDiAppendRuntimePatch()\n");
 
-                sPatchAddr = WUDiGetU32(_patchFirst, 0);
-                sPatchLen = WUDiGetU32(_patchFirst, 4);
+                WUDiReadPatchHeader();
 
                 BTM_VendorSpecificCommand(0xFC4F, 1, &sVscParam, WUDiPatchFirstCallback);
             } else {

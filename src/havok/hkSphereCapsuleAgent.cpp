@@ -97,8 +97,8 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
                                                       hkContactPoint& contact) {
     const hkSphereShape* sphereA = (const hkSphereShape*)bodyA.getShape();
     const hkCapsuleShape* capsB = (const hkCapsuleShape*)bodyB.getShape();
-    const hkTransform& tB = bodyB.getTransform();
     const hkVector4& posA = bodyA.getTransform().m_translation;
+    const hkTransform& tB = *(const hkTransform*)bodyB.m_motion;
     hkVector4 posB[2];
     hkVector4Util::transformPoints(tB, &capsB->m_vertexA, 2, posB);
 
