@@ -3461,6 +3461,7 @@ havok/hkMathTypes.cpp:
 
 havok/hkMathUtil.cpp:
 	.text       start:0x802821DC end:0x802829C4
+	.sdata2     start:0x805A3CE8 end:0x805A3D08
 
 havok/hkMatrix3.cpp:
 	.text       start:0x802829C4 end:0x80283ACC
