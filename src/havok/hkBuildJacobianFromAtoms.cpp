@@ -988,7 +988,7 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     const hkVector4& refAxisB = baseB.getColumn(m_refAxis);
     const hkVector4& refAxisA = baseA.getColumn(m_refAxis);
     hkReal length = 1.0f / hkVector4_sqrtInverse(lengthSq);
-    hkReal cosHalfAngle;
+    double cosHalfAngle;
     if (length > 1e-16f) {
         cosHalfAngle = 0.5f * length;
         axis.mul4(1.0f / length);

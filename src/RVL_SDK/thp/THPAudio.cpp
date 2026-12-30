@@ -31,17 +31,18 @@ static inline s32 GetNewSample(THPAudioDecodeInfo *info) {
 }
 
 static inline void Initialize(THPAudioDecodeInfo *info, u8 *ptr) {
+    info->encodeData = ptr;
     info->offsetNibbles = 2;
-    info->predictor = (*ptr >> 4) & 0x7;
-    info->scale = *ptr & 0xF;
-    info->encodeData = ptr + 1;
+    info->predictor = (u8)((*info->encodeData & 0x70) >> 4);
+    info->scale = (u8)(*info->encodeData & 0xF);
+    info->encodeData++;
 }
 
 // s16 sample = ((yn1 * c0 + yn2 * c1 + new) * 32 + 0x8000) >> 16 in 64 bit, saturated to s32 first
 static inline s32 Predict(THPAudioDecodeInfo *info, s16 coefs[8][2], s32 sample, s32 yn1, s32 yn2) {
     s64 acc;
 
-    acc = (s64)((s16)yn2 * coefs[info->predictor][1]) + (s64)((s16)yn1 * coefs[info->predictor][0]);
+    acc = (s64)(coefs[info->predictor][0] * (s16)yn1) + (s64)(coefs[info->predictor][1] * (s16)yn2);
     acc += sample;
     acc = (acc << 5) + 0x8000;
 

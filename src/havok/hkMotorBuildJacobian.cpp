@@ -149,7 +149,7 @@ static inline void hk1dLinearVelocityMotorBuildRow(const hkVector4& dir, const h
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     HK_1LIN2ANG_SET_JACOBIAN(jac, pivot, pivot, dir, bodyA, bodyB, setCross);
-    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + (bodyA->unk30.w + bodyB->unk30.w) + 1.1920929e-07f;
     jac->m_angular[1].w = diag;
     hkReal inv = 1.0f / diag;
     jac->m_angular[0].w = inv;

@@ -209,15 +209,12 @@ void hkSweptTransformUtil::warpTo(const hkVector4& position, const hkQuaternion&
     ms.m_transform.m_translation = position;
 
     hkVector4 centerShift;
-    centerShift._setMul3(ms.m_transform.m_rotation, st.m_centerOfMassLocal);
+    centerShift._setRotatedDir(ms.m_transform.m_rotation, st.m_centerOfMassLocal);
 
     hkReal baseTime = st.m_centerOfMass0.w;
 
-    // TODO: clean up: two setAdd4 calls instead of a copy match the target better; the target still keeps the
-    // dead w-lane stores of both centers (not reproduced).
     st.m_centerOfMass0.setAdd4(position, centerShift);
     st.m_centerOfMass1.setAdd4(position, centerShift);
-
     st.m_centerOfMass0.w = baseTime;
     st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
 }

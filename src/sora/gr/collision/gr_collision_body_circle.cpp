@@ -180,8 +180,8 @@ extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start,
     float a = vecLengthSq(move) - radiusDelta * radiusDelta;
     float b = vecDot(move, startPos - *point) - radiusDelta * start->m_radius;
     float c = vecLengthSq(startPos - *point) - start->m_radius * start->m_radius;
-    if ((float)__fabs(a) < 1.1920929e-7f) {
-        if ((float)__fabs(b) > 0.00001f) {
+    if (grFabs(a) < 1.1920929e-7f) {
+        if (grFabs(b) > 0.00001f) {
             float t = -c / (2.0f * b);
             // HYPOTHESIS: the range check reads the caller's rate, not t (the load is from the pointer).
             if (0.0f <= *rate && *rate <= 1.0f) {

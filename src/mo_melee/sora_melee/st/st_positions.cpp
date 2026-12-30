@@ -242,6 +242,13 @@ void stPositions::update() {
 }
 
 // Componentwise minimum and maximum of two points with paired singles.
+static inline void getNodePos(nw4r::g3d::ScnMdlSimple* mdl, u32 n, Vec3f* out, const Vec3f* c) {
+ Matrix mtx(true);
+ mdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, n);
+ mtx.getPosition(out);
+ Vec3fAdd(out, c, out);
+}
+
 static inline void setRect(Rect2D* range, float left, float right, float up, float down) {
     range->m_left = left;
     range->m_right = right;
@@ -329,10 +336,7 @@ void stPositions::getCameraRange(Rect2D* range) {
         m_scnMdl->GetScnMtxPos(&limit1Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk2E[1]);
         limit1Mtx.getPosition(&limit1);
         Vec3fAdd(&limit1, &limit1, &m_centerPos);
-        Matrix centerMtx(true);
-        m_scnMdl->GetScnMtxPos(&centerMtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
-        centerMtx.getPosition(&center);
-        Vec3fAdd(&center, &center, &m_centerPos);
+        getNodePos(m_scnMdl, m_0x2c, &center, &m_centerPos);
         vec3fMin(&limit0, &limit1, &lo);
         vec3fMax(&limit0, &limit1, &hi);
         setRect(range, lo.m_x - center.m_x, hi.m_x - center.m_x, hi.m_y - center.m_y, lo.m_y - center.m_y);

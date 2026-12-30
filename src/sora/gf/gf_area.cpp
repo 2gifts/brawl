@@ -208,9 +208,11 @@ bool gfAreaCircle::testIncludePos(Vec2f* pos) {
     bool result = false;
     if (m_aabBox.checkInclude(*pos)) {
         clCircle2D shape;
-        shape.m_centerPos.m_x = m_circle.m_centerPos.m_x + m_pos.m_x;
-        shape.m_centerPos.m_y = m_circle.m_centerPos.m_y + m_pos.m_y;
+        Vec2f center;
+        center.m_x = m_circle.m_centerPos.m_x + m_pos.m_x;
+        center.m_y = m_circle.m_centerPos.m_y + m_pos.m_y;
         shape.m_radius = m_circle.m_radius;
+        shape.m_centerPos = center;
         result = shape.checkInclude(*pos);
     }
     return result;
