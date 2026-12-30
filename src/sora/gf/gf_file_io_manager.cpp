@@ -3,6 +3,7 @@
 #include <gf/gf_file_io.h>
 #include <gf/gf_file_io_manager.h>
 #include <gf/gf_file_io_request.h>
+#include <gf/gf_file_io_notify.h>
 #include <revolution/OS/OSMutex.h>
 #include <types.h>
 #include <new>
@@ -20,14 +21,6 @@ extern "C" s32 VFInitEx(void* buffer, u32 size);
 
 extern "C" int fn_800207FC(gfFileIORequest* req);
 extern "C" void fn_80142BF0(NetworkUserData* data, int value);
-
-// HYPOTHESIS: the object a request notifies when it is done; the error messages of procRequest name the class. Its
-// first word is 0x10000000 while the object is alive and 0x20000000 once it is destroyed.
-class gfFileIONotify {
-public:
-    u32 m_state;
-    virtual void notify(gfFileIORequest* req);
-};
 
 // HYPOTHESIS: name; the replay key recorder notifies this object of sync commands.
 static gfFileIOReplayCallback s_replayCallback;

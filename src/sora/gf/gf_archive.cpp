@@ -1,3 +1,4 @@
+#define MSL_STRING_DEFER_REPLACE
 #define GF_ARCHIVE_PATHS
 #include <string>
 #define GF_ARCHIVE_NOTIFIER_LAYOUT
@@ -16,33 +17,8 @@
 #include <types.h>
 #include <ec/ec_mgr.h>
 
-void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, u16 archiveId) {
-    int nodeSize;
-
-    return getData(0, nodeType, fileIndex, &nodeSize, archiveId);
-}
-
 // HYPOTHESIS: when set, archive requests are read synchronously.
 bool lbl_8059FF98 = false;
-
-void gfArchiveEntryArray::release(u32 index) {
-    if (unk8[index].unk5) {
-        void* data = unk8[index].unk8;
-        gfHeapManager::free(data);
-        unk8[index].unk8 = 0;
-        unk8[index].unk5 = 0;
-    }
-}
-
-void gfArchiveEntryArray::release() {
-    for (u32 i = 0; i < unk2; i++) {
-        release(i);
-    }
-    if (unk4 != NULL) {
-        unk4->release();
-    }
-    gfHeapManager::free(this);
-}
 
 // HYPOTHESIS: releases every entry array of the archive, inlined in all the release paths.
 static inline void releaseEntries(gfArchive* archive) {
@@ -57,6 +33,62 @@ static inline void releaseEntries(gfArchive* archive) {
     archive->unk9 = false;
 }
 
+void gfArchiveNotify::notify(gfFileIORequest* request) {
+    gfArchiveFileHeader* data = static_cast<gfArchiveFileHeader*>(request->m_dest);
+    if (data != NULL && !m_archive->m_flag7 && m_archive->m_Heap != NULL && data->m_nodeCount != 0) {
+        releaseEntries(m_archive);
+        m_archive->createEntryArrayAll(data, m_archive->m_Heap);
+    }
+}
+
+gfArchive::gfArchive() : m_prevArchive(0), m_nextArchive(0), m_state(0), unk9(false), unk9_1(false), unk9_2(false), m_hasEntryArrays(false), m_hasEffects(true), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(0), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_fileSize(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
+    m_archiveFilePath[0] = 0;
+    g_gfArchiveManager->pushback(this);
+}
+
+// HYPOTHESIS: clones the file image of `source`, or leaves it to update() while the source is still loading.
+static inline void arcClone(gfArchive* arc, gfArchive* source) {
+        int size = source->m_fileSize;
+        void* data = gfMemoryPool::alloc(arc->m_Heap, size, 0x20);
+        memcpy(data, source->m_fileImage, size);
+        OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
+        void* heap = arc->m_Heap;
+        if (arc->m_fileImage != 0) {
+            if (arc->m_hasEffects) {
+                arc->releaseEffect();
+            }
+            if (arc->unk9_1) {
+                gfHeapManager::free(arc->m_fileImage);
+            }
+            arc->m_fileImage = 0;
+        }
+        releaseEntries(arc);
+        arc->setFileImageInternalSub(data, size, heap);
+        strncpy(arc->m_archiveFilePath, source->m_archiveFilePath, 0x40);
+}
+
+gfArchive::gfArchive(HeapType heapType, gfArchive* source) : m_prevArchive(0), m_nextArchive(0), m_state(1), unk9(false), unk9_1(false), unk9_2(true), m_hasEntryArrays(false), m_hasEffects(false), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(source), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
+    m_Heap = gfHeapManager::getHeap(heapType);
+    m_archiveFilePath[0] = 0;
+    if (source->unk9) {
+        arcClone(this, source);
+        m_unk10 = 0;
+        unk9_1 = true;
+    }
+    g_gfArchiveManager->pushback(this);
+}
+
+gfArchive::~gfArchive() {
+    if (!unk9 && *(int*)&m_requestHandle != 0) {
+        if (!m_requestHandle.isReady() && !m_requestHandle.isCancelRequested()) {
+            m_requestHandle.cancelRequest();
+        }
+    }
+    release();
+    m_flag6 = true;
+    g_gfArchiveManager->remove(this);
+}
+
 void gfArchive::release() {
     if (m_fileImage != 0) {
         if (m_hasEffects) {
@@ -68,6 +100,149 @@ void gfArchive::release() {
         m_fileImage = 0;
     }
     releaseEntries(this);
+}
+
+void gfArchiveEntryArray::release() {
+    for (u32 i = 0; i < unk2; i++) {
+        release(i);
+    }
+    if (unk4 != NULL) {
+        unk4->release();
+    }
+    gfHeapManager::free(this);
+}
+
+void gfArchiveEntryArray::release(u32 index) {
+    if (unk8[index].unk5) {
+        void* data = unk8[index].unk8;
+        gfHeapManager::free(data);
+        unk8[index].unk8 = 0;
+        unk8[index].unk5 = 0;
+    }
+}
+
+// HYPOTHESIS: an effect entry points at a resource whose u16 at 4 is 0x101 and whose name starts at 0x10.
+void gfArchive::registEffect() {
+    gfArchiveEntry* entry;
+    for (gfArchiveEntryArray* array = m_entries; array != 0; array = array->unk4) {
+        entry = array->unk8;
+        for (u32 i = 0; i < array->unk2; entry++, i++) {
+            if (entry->m_type == 8) {
+                gfArchiveFileHeader* res = (gfArchiveFileHeader*)entry->unk8;
+                if (res != 0) {
+                    char* name;
+                    if (res->unk4 == 0x101) {
+                        name = (char*)res + 0x10;
+                    } else {
+                        name = 0;
+                    }
+                    if (name != 0) {
+                        g_ecMgr->registResource(name, res, entry->unkC, 0xff);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void gfArchive::releaseEffect() {
+    gfArchiveEntry* entry;
+    for (gfArchiveEntryArray* array = m_entries; array != 0; array = array->unk4) {
+        entry = array->unk8;
+        for (u32 i = 0; i < array->unk2; entry++, i++) {
+            if (entry->m_type == 8) {
+                gfArchiveFileHeader* res = (gfArchiveFileHeader*)entry->unk8;
+                if (res != 0) {
+                    char* name;
+                    if (res->unk4 == 0x101) {
+                        name = (char*)res + 0x10;
+                    } else {
+                        name = 0;
+                    }
+                    if (name != 0) {
+                        g_ecMgr->releaseResource(name);
+                    }
+                }
+            }
+        }
+    }
+}
+
+bool gfArchive::enumEffectResourceId(int index, u32* resourceId) {
+    gfArchiveEntry* entry;
+    gfArchiveFileHeader* res;
+    gfArchiveEntryArray* array;
+    for (array = m_entries; array != 0; array = array->unk4) {
+        entry = array->unk8;
+        for (u32 i = 0; i < array->unk2; entry++, i++) {
+            if (entry->m_type == 8) {
+                res = (gfArchiveFileHeader*)entry->unk8;
+                if (res != 0) {
+                    if (index == 0) {
+                        char* name;
+                        if (res->unk4 == 0x101) {
+                            name = (char*)res + 0x10;
+                        } else {
+                            name = 0;
+                        }
+                        if (name != 0) {
+                            *resourceId = g_ecMgr->searchResourceID(name);
+                        } else {
+                            *resourceId = 0x137;
+                        }
+                        return true;
+                    }
+                    index--;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool gfArchive::isExistEffect() {
+    int index = 0;
+    u32 resourceId;
+    for (;;) {
+        if (!enumEffectResourceId(index, &resourceId)) {
+            break;
+        }
+        if (g_ecMgr->isExistEffectResource(resourceId)) {
+            return true;
+        }
+        index++;
+    }
+    return false;
+}
+
+std::string gfArchive::getPath(const char* path) {
+    std::string name(path);
+    return name.substr(0, name.rfind('/') + 1);
+}
+
+std::string gfArchive::getName(const char* path) {
+    std::string name(path);
+    std::string::size_type slash = name.rfind('/');
+    std::string::size_type dot = name.find('.', slash);
+    if (dot == slash) {
+        dot = name.size();
+    }
+    return name.substr(slash + 1, dot - (slash + 1));
+}
+
+void gfArchive::setFileImage(void* data, int nodeSize, HeapType heapType) {
+    void* heap = gfHeapManager::getHeap(heapType);
+    if (m_fileImage != 0) {
+        if (m_hasEffects) {
+            releaseEffect();
+        }
+        if (unk9_1) {
+            gfHeapManager::free(m_fileImage);
+        }
+        m_fileImage = 0;
+    }
+    releaseEntries(this);
+    setFileImageInternalSub(data, nodeSize, heap);
 }
 
 void gfArchive::setFileImageInternalSub(void* data, int nodeSize, void* heap) {
@@ -179,200 +354,6 @@ void gfArchive::setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* head
 }
 
 #pragma pop
-bool gfArchive::isExistEffect() {
-    int index = 0;
-    u32 resourceId;
-    for (;;) {
-        if (!enumEffectResourceId(index, &resourceId)) {
-            break;
-        }
-        if (g_ecMgr->isExistEffectResource(resourceId)) {
-            return true;
-        }
-        index++;
-    }
-    return false;
-}
-
-// HYPOTHESIS: the file IO handle is embedded at 0x6C (declared as a pointer in the header).
-bool gfArchive::cancelRequest() {
-    if (!unk9 && !unk9_2) {
-        if (*(int*)&m_requestHandle != 0) {
-            ((gfFileIOHandle*)&m_requestHandle)->cancelRequest();
-            return true;
-        }
-    }
-    return false;
-}
-
-bool gfArchive::isCanceled() {
-    if (!unk9 && !unk9_2 && ((gfFileIOHandle*)&m_requestHandle)->isCanceled()) {
-        return true;
-    }
-    return false;
-}
-
-int gfArchive::getReturnStatus() {
-    return m_returnStatus;
-}
-
-// HYPOTHESIS: an effect entry points at a resource whose u16 at 4 is 0x101 and whose name starts at 0x10.
-void gfArchive::registEffect() {
-    gfArchiveEntry* entry;
-    for (gfArchiveEntryArray* array = m_entries; array != 0; array = array->unk4) {
-        entry = array->unk8;
-        for (u32 i = 0; i < array->unk2; entry++, i++) {
-            if (entry->m_type == 8) {
-                gfArchiveFileHeader* res = (gfArchiveFileHeader*)entry->unk8;
-                if (res != 0) {
-                    char* name;
-                    if (res->unk4 == 0x101) {
-                        name = (char*)res + 0x10;
-                    } else {
-                        name = 0;
-                    }
-                    if (name != 0) {
-                        g_ecMgr->registResource(name, res, entry->unkC, 0xff);
-                    }
-                }
-            }
-        }
-    }
-}
-
-void gfArchive::releaseEffect() {
-    gfArchiveEntry* entry;
-    for (gfArchiveEntryArray* array = m_entries; array != 0; array = array->unk4) {
-        entry = array->unk8;
-        for (u32 i = 0; i < array->unk2; entry++, i++) {
-            if (entry->m_type == 8) {
-                gfArchiveFileHeader* res = (gfArchiveFileHeader*)entry->unk8;
-                if (res != 0) {
-                    char* name;
-                    if (res->unk4 == 0x101) {
-                        name = (char*)res + 0x10;
-                    } else {
-                        name = 0;
-                    }
-                    if (name != 0) {
-                        g_ecMgr->releaseResource(name);
-                    }
-                }
-            }
-        }
-    }
-}
-
-bool gfArchive::enumEffectResourceId(int index, u32* resourceId) {
-    gfArchiveEntry* entry;
-    gfArchiveFileHeader* res;
-    gfArchiveEntryArray* array;
-    for (array = m_entries; array != 0; array = array->unk4) {
-        entry = array->unk8;
-        for (u32 i = 0; i < array->unk2; entry++, i++) {
-            if (entry->m_type == 8) {
-                res = (gfArchiveFileHeader*)entry->unk8;
-                if (res != 0) {
-                    if (index == 0) {
-                        char* name;
-                        if (res->unk4 == 0x101) {
-                            name = (char*)res + 0x10;
-                        } else {
-                            name = 0;
-                        }
-                        if (name != 0) {
-                            *resourceId = g_ecMgr->searchResourceID(name);
-                        } else {
-                            *resourceId = 0x137;
-                        }
-                        return true;
-                    }
-                    index--;
-                }
-            }
-        }
-    }
-    return false;
-}
-
-void* gfArchive::getData(int groupID, ARCNodeType nodeType, int fileIndex, u16 archiveId) {
-    int nodeSize;
-
-    return getData(groupID, nodeType, fileIndex, &nodeSize, archiveId);
-}
-
-void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId) {
-    return getData(0, nodeType, fileIndex, nodeSize, archiveId);
-}
-
-// HYPOTHESIS: entry lookup by group, node type and file index, inlined in both search paths of getData.
-static inline bool entryMatches(gfArchiveEntry* entry, u32 groupID, ARCNodeType nodeType, u16 fileIndex) {
-    if (entry->unk1 == groupID && entry->m_type == nodeType && entry->unk2 == fileIndex) {
-        return true;
-    }
-    return false;
-}
-
-static inline gfArchiveEntry* findEntry(gfArchiveEntryArray* array, u32 groupID, ARCNodeType nodeType, u16 fileIndex) {
-    gfArchiveEntry* entry = array->unk8;
-    gfArchiveEntry* found = 0;
-    for (int i = 0; i < (int)array->unk2; i++, entry++) {
-        if (entryMatches(entry, groupID, nodeType, fileIndex)) {
-            found = entry;
-            break;
-        }
-    }
-    return found;
-}
-
-void* gfArchive::getData(int groupID, ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId) {
-    gfArchiveEntryArray* array = m_entries;
-    if (archiveId == 0xFFFE) {
-        for (; array != 0; array = array->unk4) {
-            gfArchiveEntry* entry = findEntry(array, groupID, nodeType, fileIndex);
-            if (entry != 0) {
-                *nodeSize = entry->unkC;
-                return entry->unk8;
-            }
-        }
-    } else {
-        for (; array != 0; array = array->unk4) {
-            if (archiveId == array->unk0) {
-                gfArchiveEntry* entry = findEntry(array, groupID, nodeType, fileIndex);
-                if (entry != 0) {
-                    *nodeSize = entry->unkC;
-                    return entry->unk8;
-                }
-            }
-        }
-    }
-    return 0;
-}
-
-std::string gfArchive::getPath(const char* path) {
-    std::string name(path);
-    return name.substr(0, name.rfind('/') + 1);
-}
-
-std::string gfArchive::getName(const char* path) {
-    std::string name(path);
-    std::string::size_type slash = name.rfind('/');
-    std::string::size_type dot = name.find('.', slash);
-    if (dot == slash) {
-        dot = name.size();
-    }
-    return name.substr(slash + 1, dot - (slash + 1));
-}
-
-extern "C" void fn_800134C4(u8* self, u8* arg1) {
-    gfArchiveFileHeader* data = *(gfArchiveFileHeader**)(arg1 + 12);
-    if (data != 0) {
-        if (!(*(gfArchive**)(self + 8))->m_flag7 && (*(gfArchive**)(self + 8))->m_Heap != 0 && data->m_nodeCount != 0) {
-            releaseEntries(*(gfArchive**)(self + 8));
-            (*(gfArchive**)(self + 8))->createEntryArrayAll(data, (*(gfArchive**)(self + 8))->m_Heap);
-        }
-    }
-}
 
 // MATCH-ONLY: the entry-array release at the end of the chain stays a call here.
 #pragma dont_inline on
@@ -509,58 +490,6 @@ gfHeapManager::free(node);
 }
 #pragma dont_inline reset
 
-gfArchive::gfArchive() : m_prevArchive(0), m_nextArchive(0), m_state(0), unk9(false), unk9_1(false), unk9_2(false), m_hasEntryArrays(false), m_hasEffects(true), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(0), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_fileSize(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
-    m_archiveFilePath[0] = 0;
-    g_gfArchiveManager->pushback(this);
-}
-
-// HYPOTHESIS: clones the file image of `source`, or leaves it to update() while the source is still loading.
-static inline void arcClone(gfArchive* arc, gfArchive* source) {
-        int size = source->m_fileSize;
-        void* data = gfMemoryPool::alloc(arc->m_Heap, size, 0x20);
-        memcpy(data, source->m_fileImage, size);
-        OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
-        void* heap = arc->m_Heap;
-        if (arc->m_fileImage != 0) {
-            if (arc->m_hasEffects) {
-                arc->releaseEffect();
-            }
-            if (arc->unk9_1) {
-                gfHeapManager::free(arc->m_fileImage);
-            }
-            arc->m_fileImage = 0;
-        }
-        releaseEntries(arc);
-        arc->setFileImageInternalSub(data, size, heap);
-        strncpy(arc->m_archiveFilePath, source->m_archiveFilePath, 0x40);
-}
-
-gfArchive::gfArchive(HeapType heapType, gfArchive* source) : m_prevArchive(0), m_nextArchive(0), m_state(1), unk9(false), unk9_1(false), unk9_2(true), m_hasEntryArrays(false), m_hasEffects(false), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(source), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
-    m_Heap = gfHeapManager::getHeap(heapType);
-    m_archiveFilePath[0] = 0;
-    if (source->unk9) {
-        arcClone(this, source);
-        m_unk10 = 0;
-        unk9_1 = true;
-    }
-    g_gfArchiveManager->pushback(this);
-}
-
-void gfArchive::setFileImage(void* data, int nodeSize, HeapType heapType) {
-    void* heap = gfHeapManager::getHeap(heapType);
-    if (m_fileImage != 0) {
-        if (m_hasEffects) {
-            releaseEffect();
-        }
-        if (unk9_1) {
-            gfHeapManager::free(m_fileImage);
-        }
-        m_fileImage = 0;
-    }
-    releaseEntries(this);
-    setFileImageInternalSub(data, nodeSize, heap);
-}
-
 bool gfArchive::readFileRequest(const char* path, HeapType heapType, int cached, bool compressed, HeapType workHeapType) {
     void* heap = gfHeapManager::getHeap(heapType);
     void* workHeap = 0;
@@ -580,7 +509,7 @@ bool gfArchive::readFileRequest(const char* path, HeapType heapType, int cached,
         result = m_requestHandle.read(path, (const void*)heap, 0);
     } else {
         release();
-        m_requestHandle.setNotify(&m_unk74);
+        m_requestHandle.setNotify(&m_notify);
         if (cached) {
             result = m_requestHandle.readRequestCached(path, (const void*)heap, 0, 0);
         } else {
@@ -606,7 +535,7 @@ bool gfArchive::readFileRequestWithCheck(const char* path, void* heap, int cache
             started = m_requestHandle.read(path, heap, 0);
         } else {
             release();
-            m_requestHandle.setNotify(&m_unk74);
+            m_requestHandle.setNotify(&m_notify);
             if (cached) {
                 started = m_requestHandle.readRequestCached(path, heap, 0, 0);
             } else {
@@ -616,6 +545,23 @@ bool gfArchive::readFileRequestWithCheck(const char* path, void* heap, int cache
         result = started;
     }
     return result;
+}
+
+bool gfArchive::cancelRequest() {
+    if (!unk9 && !unk9_2) {
+        if (*(int*)&m_requestHandle != 0) {
+            ((gfFileIOHandle*)&m_requestHandle)->cancelRequest();
+            return true;
+        }
+    }
+    return false;
+}
+
+bool gfArchive::isCanceled() {
+    if (!unk9 && !unk9_2 && ((gfFileIOHandle*)&m_requestHandle)->isCanceled()) {
+        return true;
+    }
+    return false;
 }
 
 bool gfArchive::update() {
@@ -675,13 +621,69 @@ bool gfArchive::update() {
     return result;
 }
 
-gfArchive::~gfArchive() {
-    if (!unk9 && *(int*)&m_requestHandle != 0) {
-        if (!m_requestHandle.isReady() && !m_requestHandle.isCancelRequested()) {
-            m_requestHandle.cancelRequest();
+int gfArchive::getReturnStatus() {
+    return m_returnStatus;
+}
+
+void* gfArchive::getData(int groupID, ARCNodeType nodeType, int fileIndex, u16 archiveId) {
+    int nodeSize;
+
+    return getData(groupID, nodeType, fileIndex, &nodeSize, archiveId);
+}
+
+void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, u16 archiveId) {
+    int nodeSize;
+
+    return getData(0, nodeType, fileIndex, &nodeSize, archiveId);
+}
+
+void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId) {
+    return getData(0, nodeType, fileIndex, nodeSize, archiveId);
+}
+
+// HYPOTHESIS: entry lookup by group, node type and file index, inlined in both search paths of getData.
+static inline bool entryMatches(gfArchiveEntry* entry, u32 groupID, ARCNodeType nodeType, u16 fileIndex) {
+    if (entry->unk1 == groupID && entry->m_type == nodeType && entry->unk2 == fileIndex) {
+        return true;
+    }
+    return false;
+}
+
+static inline gfArchiveEntry* findEntry(gfArchiveEntryArray* array, u32 groupID, ARCNodeType nodeType, u16 fileIndex) {
+    gfArchiveEntry* entry = array->unk8;
+    gfArchiveEntry* found = 0;
+    for (int i = 0; i < (int)array->unk2; i++, entry++) {
+        if (entryMatches(entry, groupID, nodeType, fileIndex)) {
+            found = entry;
+            break;
         }
     }
-    release();
-    m_flag6 = true;
-    g_gfArchiveManager->remove(this);
+    return found;
 }
+
+void* gfArchive::getData(int groupID, ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId) {
+    gfArchiveEntryArray* array = m_entries;
+    if (archiveId == 0xFFFE) {
+        for (; array != 0; array = array->unk4) {
+            gfArchiveEntry* entry = findEntry(array, groupID, nodeType, fileIndex);
+            if (entry != 0) {
+                *nodeSize = entry->unkC;
+                return entry->unk8;
+            }
+        }
+    } else {
+        for (; array != 0; array = array->unk4) {
+            if (archiveId == array->unk0) {
+                gfArchiveEntry* entry = findEntry(array, groupID, nodeType, fileIndex);
+                if (entry != 0) {
+                    *nodeSize = entry->unkC;
+                    return entry->unk8;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// BYTES: instantiate do_replace after the archive path helpers and substr.
+#include <string_do_replace.h>

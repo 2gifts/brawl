@@ -170,6 +170,7 @@ CC008000:WGPIPE
 800132E8:releaseChild__Q213gfAreaManager8QuadTreeFv
 800133BC:debugDraw__Q213gfAreaManager8QuadTreeFv
 800134C0:run__8gfThreadFv
+800134C4:notify__15gfArchiveNotifyFP15gfFileIORequest
 8001370C:__ct__9gfArchiveFv
 800137C0:__ct__9gfArchiveFQ25Heaps8HeapTypeP9gfArchive
 80013B1C:__dt__9gfArchiveFv
@@ -1301,6 +1302,7 @@ CC008000:WGPIPE
 8005E920:__dt__5ecMgrFv
 8005EC64:searchResourceID__5ecMgrFPc
 8005EFF4:registResource__5ecMgrFPcPvii
+8005F08C:releaseResource__5ecMgrFPc
 8005F338:processEffect__5ecMgrFv
 8005F660:renderPre__5ecMgrFv
 8005F664:renderXlu__5ecMgrFv
@@ -12518,6 +12520,7 @@ CC008000:WGPIPE
 8042084C:__vt__13gfAreaManager
 804208B0:__vt__8gfThread
 804208D4:__vt__10gfRunnable
+8042093C:__vt__15gfArchiveNotify
 80420BA0:__vt__10gfCallBack
 80420BC0:__vt__20gfErrorCheckCallback
 80420F90:g_ErrorMsgTable
@@ -13097,6 +13100,8 @@ CC008000:WGPIPE
 8059C3E8:gRecvCB
 8059C468:__RTTI__8gfThread
 8059C470:__RTTI__10gfRunnable
+8059C478:__RTTI__15gfArchiveNotify
+8059C480:__RTTI__14gfFileIONotify
 8059C4F0:__RTTI__6gfTask
 8059C4F8:__RTTI__18gfCameraController
 8059C508:__RTTI__10gfCallBack
