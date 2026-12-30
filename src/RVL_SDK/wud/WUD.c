@@ -961,6 +961,10 @@ static u8 WUDiStackCheckDeviceInfo(void) {
     return WUD_STATE_STACK_CHECK_DEVICE_INFO;
 }
 
+static inline u32 WUDiGetU32(const u8* p, int i) {
+    return (((((p[i + 3] << 8) + p[i + 2]) << 8) + p[i + 1]) << 8) + p[i];
+}
+
 static void WUDiStackStateMachine(void) {
     WUDCB* p = &_wcb;
     tBTM_VERSION_INFO version;
@@ -998,8 +1002,8 @@ static void WUDiStackStateMachine(void) {
             if ((version.hci_revision & 0xFFF) == 0xA7) {
                 DEBUGPrint("WUDiAppendRuntimePatch()\n");
 
-                sPatchAddr = (((((_patchFirst[3] << 8) + _patchFirst[2]) << 8) + _patchFirst[1]) << 8) + _patchFirst[0];
-                sPatchLen = (((((_patchFirst[7] << 8) + _patchFirst[6]) << 8) + _patchFirst[5]) << 8) + _patchFirst[4];
+                sPatchAddr = WUDiGetU32(_patchFirst, 0);
+                sPatchLen = WUDiGetU32(_patchFirst, 4);
 
                 BTM_VendorSpecificCommand(0xFC4F, 1, &sVscParam, WUDiPatchFirstCallback);
             } else {

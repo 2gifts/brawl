@@ -186,9 +186,7 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE *update, AXFX_REVERBHI_EXP *fx) {
             f32 lastNew;
 
             if (fx->busIn != NULL) {
-                s32 *bus = busIn[c];
-                in = (f32)(*upd[c] + *bus);
-                busIn[c] = bus + 1;
+                in = (f32)(*upd[c] + *busIn[c]++);
             } else {
                 in = (f32)*upd[c];
             }
