@@ -2022,8 +2022,8 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
                     float distance = (itemPos - foodPos).lengthSq();
                     if (distance < nearest) {
                         nearest = distance;
-                        found = true;
                         *pos = item->m_postureModule.getPos();
+                        found = true;
                         *taskId = item->m_taskId;
                     }
                 }

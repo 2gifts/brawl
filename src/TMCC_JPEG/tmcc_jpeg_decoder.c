@@ -3268,7 +3268,6 @@ void fn_802657A4(s32* arg0, u8* arg1, u16 stride) {
 #pragma use_lmw_stmw on
 void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
     s32 tmp[64];
-    s32* row;
     s32 o1;
     s32 x5;
     s32* in;
@@ -3325,9 +3324,9 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
             a53 = a53 + t;
             o1 = m + t;
             o3 = z + ((d53 * 0x8B) >> 8);
-            o2 = m + o3;
-            out[0] = (s04 + s26) + (a53 + s17);
-            out[7] = (s04 + s26) - (a53 + s17);
+            o2 = o3 + m;
+            out[0] = (s04 + s26) + (s17 + a53);
+            out[7] = (s04 + s26) - (s17 + a53);
             out[1] = e1 + o1;
             out[6] = e1 - o1;
             out[2] = e2 + o2;
@@ -3339,15 +3338,13 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
         out += 8;
     }
 
-    row = tmp + i;
     for (; i <= 56; i += 8) {
-        memset(row, 0, 0x20);
-        row += 8;
+        memset(tmp + i, 0, 0x20);
     }
 
-    in = tmp + 7;
     for (i = 7; i >= 0; i--) {
         u8* o = dst + i;
+        in = tmp + i;
         if (((x4 = in[32]) | (x6 = in[48]) | (x2 = in[16]) | (x1 = in[8]) | (x7 = in[56]) | (x5 = in[40]) | (x3 = in[24])) == 0) {
             s32 v = (in[0] >> 11) + 0x80;
             s32 flag = 0;
@@ -3377,7 +3374,7 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
             a53 = a53 + t;
             o1 = m + t;
             o3 = z + ((d53 * 0x8B) >> 8);
-            o2 = m + o3;
+            o2 = o3 + m;
             v = (s04 + s26) + (a53 + s17);
             o[0] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
             v = (s04 + s26) - (a53 + s17);
@@ -3395,7 +3392,6 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
             v = e3 - o3;
             o[stride * 4] = (v >> 19) == 0 ? v >> 11 : (v < 0 ? 0 : 255);
         }
-        in--;
     }
 }
 
