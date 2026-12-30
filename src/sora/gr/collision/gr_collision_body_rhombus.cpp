@@ -463,6 +463,25 @@ static inline int isFinite(float f) {
     return res;
 }
 
+// Parameter order follows the clRhombus2D constructor (top, bottom, left, right).
+static inline void setBox(clAABBox2D& box, float top, float bottom, float left, float right) {
+    box.m_unk1 = left;
+    box.m_unk2 = bottom;
+    box.m_unk3 = right;
+    box.m_unk4 = top;
+}
+
+static inline int isValidRhombus(clRhombus2D* rhombus) {
+    if (isFinite(rhombus->m_leftPos.m_x)) {
+        static_cast<void>(isFinite(0));
+    }
+    int ok = isFinite(rhombus->m_aabBox.m_unk3);
+    if (ok) {
+        static_cast<void>(isFinite(0));
+    }
+    return ok;
+}
+
 // Squeezes the rhombus into the free box left by calcSpace (m_unk2FC.x .. m_unk304.x): the left and right corners go to the box
 // edges (less a margin) and the centre column to the position that keeps the original left/width proportion.
 int grCollisionTestRhombus::calcShapeMin(clRhombus2D* rhombus) {
@@ -474,27 +493,18 @@ int grCollisionTestRhombus::calcShapeMin(clRhombus2D* rhombus) {
         width = 0.2f;
         left = 0.5f;
     }
-    ratio = (float)__fabs(left) / width;
+    ratio = fabsf(left) / width;
     minX = 0.01f + m_unk2FC.m_x;
     maxX = m_unk304.m_x - 0.01f;
     rhombus->m_leftPos.m_x = minX;
     rhombus->m_rightPos.m_x = maxX;
-    rhombus->m_aabBox.m_unk1 = minX;
-    rhombus->m_aabBox.m_unk2 = rhombus->m_downPos.m_y;
-    centerX = minX + (maxX - minX) * ratio;
-    rhombus->m_aabBox.m_unk3 = maxX;
-    rhombus->m_aabBox.m_unk4 = rhombus->m_upPos.m_y;
+    setBox(rhombus->m_aabBox, rhombus->m_upPos.m_y, rhombus->m_downPos.m_y, minX, maxX);
+    centerX = maxX - minX;
+    centerX = minX + centerX * ratio;
     rhombus->m_centerPos.m_x = centerX;
     rhombus->m_upPos.m_x = centerX;
     rhombus->m_downPos.m_x = centerX;
-    if (isFinite(rhombus->m_leftPos.m_x)) {
-        static_cast<void>(isFinite(0));
-    }
-    int ok = isFinite(rhombus->m_aabBox.m_unk3);
-    if (ok) {
-        static_cast<void>(isFinite(0));
-    }
-    return ok;
+    return isValidRhombus(rhombus);
 }
 
 // Fits the (current) rhombus back to its full size around the centre after the corrections: the centre is first pulled inside
