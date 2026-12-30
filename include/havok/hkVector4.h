@@ -135,14 +135,6 @@ struct hkVector4 {
     void setCrossLegacy(const hkVector4& a, const hkVector4& b) {
         set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f);
     }
-    // TODO: clean up: the same product with the z lane formed first. hkMatrix3::invertSymmetric comes much closer
-    // with it than with the forms above.
-    void setCrossZFirst(const hkVector4& a, const hkVector4& b) {
-        const hkReal nz = a.x * b.y - a.y * b.x;
-        const hkReal nx = a.y * b.z - a.z * b.y;
-        const hkReal ny = a.z * b.x - a.x * b.z;
-        set(nx, ny, nz, 0.0f);
-    }
     // TODO: clean up: the same product stored lane by lane, for the near-miss callers that come closer with it
     // (hkReportContactMgr, hkQsTransform, hkJacobianBuilder).
     void setCrossLanes(const hkVector4& a, const hkVector4& b) {

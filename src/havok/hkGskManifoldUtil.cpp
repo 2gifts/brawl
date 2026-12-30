@@ -206,8 +206,9 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
             break;
         }
         if (result == 0) {
-            hkReal dist = work.unk110[1] - contact.m_separatingNormal.dot3(contact.m_separation);
-            hkReal distance = -dist - work.unk110[0];
+            hkReal distance = contact.m_separatingNormal.dot3(contact.m_separation) - work.unk110[1];
+            hkReal dist = -distance;
+            distance -= work.unk110[0];
             if (distance < work.unk110[2]) {
                 cp->m_contact.m_position.setAddMul4(contact.m_position, contact.m_separatingNormal, dist);
                 cp->m_contact.m_normal.x = contact.m_separatingNormal.x;
