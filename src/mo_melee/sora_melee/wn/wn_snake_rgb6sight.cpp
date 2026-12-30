@@ -81,22 +81,26 @@ wnSnakeRgb6Sight::wnSnakeRgb6Sight(s32 articleId, const wnArticleBuildInfo& info
 
 // The grenade launcher sight takes the scene's first camera when a widescreen player aims: the sight model shows
 // an other-animation layer.
-// TODO(wave10): 87%. The original also keeps six dead stack stores of the first camera viewport floats (frame 0x120), which shift the register allocation.
 void wnSnakeRgb6Sight::activate(int founderTaskId, int finalResourceId, int team) {
-    wnActivateDesc desc(founderTaskId, finalResourceId, finalResourceId, finalResourceId, -1, -1, 0, 0, Vec3f(0.0f, 0.0f, 0.0f), 0.0f,
+    Vec3f offset(0.0f, 0.0f, 0.0f);
+    wnActivateDesc desc(founderTaskId, finalResourceId, finalResourceId, finalResourceId, -1, -1, 0, 0, offset, 0.0f,
                         team, 0, 0, 0x80, 0, 0x35F, 0);
     desc.flagsHigh = 1;
     desc.flagsMidHigh = 0;
     desc.flagsMidLow = 1;
     desc.flagsLow = 0;
-    desc.unk4DHigh = 0;
+    desc.flag4DBit7 = 0;
+    desc.flag4DBit6 = 0;
     desc.unk38 = 7;
     Weapon::activate(&desc);
     m_moduleAccesser->getModelModule().setScaleZ(1.0f);
     m_moduleAccesser->getEffectModule().ignoreScaleZ(true);
     m_moduleAccesser->getLinkModule().setAttribute(3, static_cast<soLinkConnection::Attribute>(4), true);
-    gfCameraManager* cameraManager = gfCameraManager::getManager() != NULL ? gfCameraManager::getManager() : NULL;
-    if (cameraManager != NULL) {
+    gfCamera* camera = gfCameraManager::getManager() != NULL ? gfCameraManager::getManager()->getCamera(0) : NULL;
+    if (camera != NULL) {
+        // HYPOTHESIS: the viewport is read and not used; the original keeps the stores of this copy on the stack.
+        float viewport[6] = {camera->m_viewportX, camera->m_viewportY, camera->m_viewportWidth, camera->m_viewportHeight,
+                             camera->m_viewportNear, camera->m_viewportFar};
         soMotionChangeParam motion;
         motion.m_kind = 0;
         motion.m_frame = 0.0f;
