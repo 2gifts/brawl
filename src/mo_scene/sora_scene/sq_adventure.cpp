@@ -3103,10 +3103,10 @@ void sqAdventure::setTeamMember(int step) {
         advData->unk48A8[team].reset();
     }
     if (step != 0) {
-        const u16* member = lbl_1_rodata_2098;
+        int index = 0;
         int count = 0;
         while (count < step) {
-            u16 id = *member;
+            u16 id = lbl_1_rodata_2098[index];
             if (id == 0xFFFF) {
                 count++;
                 if (count == 1) {
@@ -3149,7 +3149,7 @@ void sqAdventure::setTeamMember(int step) {
                 advData->unk4898.set(chara);
                 advData->unk48F8.set((u8)(id >> 8));
             }
-            member++;
+            index++;
         }
     }
     setFigureTeamMember();
