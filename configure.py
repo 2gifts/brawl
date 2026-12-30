@@ -1188,7 +1188,7 @@ config.libs = [
             Object(Matching, "Runtime.PPCEABI.H/ptmf.c"),
             Object(Matching, "Runtime.PPCEABI.H/RTTI.c"),
             Object(Matching, "Runtime.PPCEABI.H/runtime.c"),
-            Object(NonMatching, "Runtime.PPCEABI.H/Gecko_ExceptionPPC.cpp", mw_version="GC/3.0a5"),
+            Object(Matching, "Runtime.PPCEABI.H/Gecko_ExceptionPPC.cpp", mw_version="GC/3.0a5", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "Runtime.PPCEABI.H/GCN_mem_alloc.c"),
         ],
     },
