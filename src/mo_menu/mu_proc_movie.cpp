@@ -85,8 +85,8 @@ static inline int getRowNum(muProcMovie* proc) {
 
 // The number of the icon in the page that the cursor is on: the icons of the rows before it, then the column.
 static inline u8 getCursorNo(muProcMovie* proc, u8 row, u8 col) {
-    int i;
     int no = 0;
+    int i;
     for (i = 0; i < row; i++) {
         no += sMovieRows[getPageNum(proc) - 1][i];
     }
@@ -122,6 +122,18 @@ static inline void removeAllIcons(nw4r::g3d::ScnGroup* slots) {
     }
 }
 
+// Puts the cursor on the icon of a row and a column, and shows the help of its movie.
+static inline void setCursor(muProcMovie* proc, u8 col, u8 row) {
+    nw4r::g3d::ScnObj* cursor = proc->m_objs[muProcMovie::Obj_Cursor]->m_sceneModel;
+    getSlotGroup(proc)->Remove(cursor);
+    char name[16];
+    sprintf(name, "pos%02d", getCursorNo(proc, row, col));
+    getSlotGroup(proc)->PushBack(cursor, name);
+    int id = getMovieId(proc, row, col);
+    int help = id != muProcMovie::Id_Adv ? sMovieTexts[id].m_help : muProcMovie::Msg_AdvHelp;
+    proc->m_panel->setMsg(help, 1, proc->m_msg->getBinary());
+}
+
 void muProcMovie::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     m_animState = Anim_Out;
@@ -151,9 +163,6 @@ void muProcMovie::init(nw4r::g3d::ScnGroup* group, int from) {
 }
 
 int muProcMovie::proc() {
-    u8 col;
-    u8 row;
-    nw4r::g3d::ScnObj* cursor;
     int result = 0;
     switch (m_unk664) {
     case 0:
@@ -185,16 +194,7 @@ int muProcMovie::proc() {
     }
     case 2: {
         if (!m_helpShown) {
-            row = m_row;
-            col = m_col;
-            cursor = m_objs[Obj_Cursor]->m_sceneModel;
-            getSlotGroup(this)->Remove(cursor);
-            char name[16];
-            sprintf(name, "pos%02d", getCursorNo(this, row, col));
-            getSlotGroup(this)->PushBack(cursor, name);
-            int id = getMovieId(this, row, col);
-            int help = id != Id_Adv ? sMovieTexts[id].m_help : Msg_AdvHelp;
-            m_panel->setMsg(help, 1, m_msg->getBinary());
+            setCursor(this, m_col, m_row);
             m_helpShown = 1;
         }
         u32 pad = padUpdate();
@@ -339,9 +339,8 @@ static inline int getRowLen(muProcMovie* proc, int row) {
 int muProcMovie::moveCursorMain(u32 pad) {
     int moved = 0;
     if ((pad & Pad_Up) && m_row != 0) {
-        u8 row = m_row - 1;
-        m_row = row;
-        int len = getRowLen(this, row);
+        m_row--;
+        int len = getRowLen(this, m_row);
         if (m_col >= len) {
             m_col = len - 1;
         }
@@ -349,9 +348,8 @@ int muProcMovie::moveCursorMain(u32 pad) {
     }
     if (pad & Pad_Down) {
         if (m_row < getRowNum(this) - 1) {
-            u8 row = m_row + 1;
-            m_row = row;
-            int len = getRowLen(this, row);
+            m_row++;
+            int len = getRowLen(this, m_row);
             if (m_col >= len) {
                 m_col = len - 1;
             }
@@ -369,8 +367,8 @@ int muProcMovie::moveCursorMain(u32 pad) {
             if (m_row >= rows) {
                 m_row = rows - 1;
             }
-            moved = 1;
             m_col = getRowLen(this, m_row) - 1;
+            moved = 1;
         }
     }
     if (pad & Pad_Right) {
@@ -389,16 +387,7 @@ int muProcMovie::moveCursorMain(u32 pad) {
         }
     }
     if (moved) {
-        u8 row = m_row;
-        u8 col = m_col;
-        nw4r::g3d::ScnObj* cursor = m_objs[Obj_Cursor]->m_sceneModel;
-        getSlotGroup(this)->Remove(cursor);
-        char name[16];
-        sprintf(name, "pos%02d", getCursorNo(this, row, col));
-        getSlotGroup(this)->PushBack(cursor, name);
-        int id = getMovieId(this, row, col);
-        int help = id != Id_Adv ? sMovieTexts[id].m_help : Msg_AdvHelp;
-        m_panel->setMsg(help, 1, m_msg->getBinary());
+        setCursor(this, m_col, m_row);
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     }
     return moved;
