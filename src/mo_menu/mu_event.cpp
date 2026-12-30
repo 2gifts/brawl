@@ -162,7 +162,7 @@ void muEventTask::setEventRecord() {
     muEventEntry* entries;
     int eventNo;
     data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
-    for (set = 0; set < 2; set++) {
+    for (set = 0; set < 2; set++, data += 0x99) {
         entries = m_lists[set].m_entries;
         for (i = 0; i < m_lists[set].m_count; i++) {
             levelData = data;
@@ -178,7 +178,6 @@ void muEventTask::setEventRecord() {
                 levelData += 0x33;
             }
         }
-        data += 0x99;
     }
 }
 

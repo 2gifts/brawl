@@ -1181,7 +1181,6 @@ void ifVsResultTask::drawExt1(int player, int line) {
     } else {
         firstLines = first / 5 + 1;
     }
-    int row = line;
     if (second > 100) {
         second = 100;
     }
@@ -1199,15 +1198,15 @@ void ifVsResultTask::drawExt1(int player, int line) {
         for (u32 k = 0; k < 5; k++) {
             m_objects[lines + 5 * i + k]->setFrameTex(0.0f);
         }
-        if (row == 0) {
+        if (line == 0) {
             m_objects[block]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[0].m_texObj);
-        } else if (row >= 1 && row < firstLines + 1) {
+        } else if (line >= 1 && line < firstLines + 1) {
             if (first == 0) {
                 m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[1].m_texObj);
             } else {
                 clearRowTexture(m_objects[block + i]);
                 for (u32 k = 0; k < 5; k++) {
-                    u32 index = (row - 1) * 5 + k;
+                    u32 index = (line - 1) * 5 + k;
                     if (index >= first || index >= 100) {
                         break;
                     }
@@ -1216,15 +1215,15 @@ void ifVsResultTask::drawExt1(int player, int line) {
                     m_objects[lines + 5 * i + k]->setFrameTex(static_cast<float>(frame));
                 }
             }
-        } else if (row == firstLines + 1) {
+        } else if (line == firstLines + 1) {
             m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[2].m_texObj);
-        } else if (row >= firstLines + 2 && row < secondLines + firstLines + 2) {
+        } else if (line >= firstLines + 2 && line < secondLines + firstLines + 2) {
             if (second == 0) {
                 m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[3].m_texObj);
             } else {
                 clearRowTexture(m_objects[block + i]);
                 for (u32 k = 0; k < 5; k++) {
-                    u32 index = (row - (firstLines + 2)) * 5 + k;
+                    u32 index = (line - (firstLines + 2)) * 5 + k;
                     if (index >= second || index >= 100) {
                         break;
                     }
@@ -1233,14 +1232,14 @@ void ifVsResultTask::drawExt1(int player, int line) {
                     m_objects[lines + 5 * i + k]->setFrameTex(static_cast<float>(frame));
                 }
             }
-        } else if (row == secondLines + firstLines + 2) {
+        } else if (line == secondLines + firstLines + 2) {
             m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[4].m_texObj);
-        } else if (row == secondLines + firstLines + 3) {
+        } else if (line == secondLines + firstLines + 3) {
             m_objects[block + i]->changeMaterialTex("dammyMat", &(&m_texObjs[player * TexObjsPerPlayer])[5].m_texObj);
         } else {
             clearRowTexture(m_objects[block + i]);
         }
-        row++;
+        line++;
     }
 }
 

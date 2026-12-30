@@ -1913,8 +1913,12 @@ extern "C" void fn_8014A0F4() {
 }
 
 // HYPOTHESIS: looks at one friend of the roster per call and updates what the save knows about it.
+static inline UnkFriendInfo* getFriendRoster() {
+    return ntFriendInfo::getInstance()->getFriendInfo();
+}
+
 extern "C" void fn_8014A3A0() {
-    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+    UnkFriendInfo* info = getFriendRoster();
     lbl_805A0434->unk3408 = DWC_GetNumFriend(reinterpret_cast<char*>(info->m_friendData), 64);
     gmSetFriendCount__Fi(lbl_805A0434->unk3408);
     int index = ++lbl_805A0434->unk340C % 64;
