@@ -39,6 +39,18 @@ struct hkRigidBody : hkEntity {
         activate();
         getMotion()->setAngularVelocity(v);
     }
+    void applyLinearImpulse(const hkVector4& impulse) {
+        activate();
+        getMotion()->applyLinearImpulse(impulse);
+    }
+    void applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
+        activate();
+        getMotion()->applyPointImpulse(impulse, point);
+    }
+    void applyAngularImpulse(const hkVector4& impulse) {
+        activate();
+        getMotion()->applyAngularImpulse(impulse);
+    }
     void setMotionType(u8 motionType, u8 a, u8 b);
     void setFriction(hkReal friction) { m_material.setFriction(friction); }
     void setRestitution(hkReal restitution) { m_material.setRestitution(restitution); }

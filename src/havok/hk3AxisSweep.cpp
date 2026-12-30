@@ -825,7 +825,8 @@ void hk3AxisSweep::querySingleAabb(const hkAabb& aabb, hkArray<hkBroadPhaseHandl
     u32* bits;
     int numNodes = m_nodes.getSize();
     object = NULL;
-    bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     struct { u32 min[4]; u32 max[4]; } keys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } lowKeys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } highKeys __attribute__((aligned(16)));
@@ -1123,7 +1124,8 @@ void hk3AxisSweep::calcAabbCache(const hkAabb& aabb, void* aabbCacheOut) const {
     u32* bits;
     int numNodes = m_nodes.getSize();
     object = NULL;
-    bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     struct { u32 min[4]; u32 max[4]; } keys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } lowKeys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } highKeys __attribute__((aligned(16)));
@@ -1658,7 +1660,8 @@ void hk3AxisSweep::reQuerySingleObject(const hkBroadPhaseHandle* handle,
     const hkBpNode* block;
     const u32* end;
     int count = m_nodes.m_size;
-    bits = (u32*)hkThreadMemory::s_instance->allocateStack(((count >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((count >> 5) + 8) * sizeof(u32);
+    bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     word = bits;
     query = &m_nodes.begin()[handle->m_id];
     setBitsBasedOnXInterval(count, m_axes[0][query->m_index[4]].m_value,
@@ -2037,7 +2040,8 @@ void hk3AxisSweep::addObjectBatch(hkArray<hkBroadPhaseHandle*>& addObjectList, h
     }
     int numNodes = m_nodes.getSize();
     int numBytes = numNodes >> 3;
-    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     {
         hkVector4 zero;
         zero.setZero4();
@@ -2070,7 +2074,8 @@ void hk3AxisSweep::removeObjectBatch(hkArray<hkBroadPhaseHandle*>& removeObjectL
     int numRemove = removeObjectList.getSize();
     int numNodes = m_nodes.getSize();
     int numBytes = numNodes >> 3;
-    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     {
         // The bit field is cleared in whole 128-bit vectors.
         hkVector4 zero;

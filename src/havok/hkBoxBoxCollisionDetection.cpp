@@ -178,6 +178,11 @@ static inline hkBool isManifoldFull(const hkBoxBoxManifold& manifold) {
     return (unsigned)manifold.getNumPoints() >= 8u;
 }
 
+// BYTES: inlined into addPoint: the distance is then coloured before the normal's scale in tryToAddPointFaceA/B.
+inline void hkContactPoint::setDistance(hkReal distance) {
+    m_normal.w = distance;
+}
+
 // Adds the closest-feature point to the manifold and hands it to the contact manager. Returns 1 when the point is
 // not added (too close to a vertex point already in the manifold, the manifold is full or the normal flips).
 inline int hkBoxBoxCollisionDetection::addPoint(hkBoxBoxManifold& manifold, const hkFeaturePointCache& cache,
@@ -210,18 +215,18 @@ inline int hkBoxBoxCollisionDetection::addPoint(hkBoxBoxManifold& manifold, cons
             cp->m_contactPointId = fcp.m_contactPointId;
             hkBoxBox_transformPos(cp->m_contact.m_position, m_wTb, cache.unk10);
             cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTa.getColumn(axis));
-            cp->m_contact.m_normal.w = cache.m_distance;
+            cp->m_contact.setDistance(cache.m_distance);
         } else if (cache.m_featureIndex <= 6) {
             int axis = fcp.m_featureIdA - 4;
             cp->m_contactPointId = fcp.m_contactPointId;
             hkBoxBox_transformPos(cp->m_contact.m_position, m_wTa, cache.unk0);
             cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTb.getColumn(axis));
-            cp->m_contact.m_normal.w = cache.m_distance;
+            cp->m_contact.setDistance(cache.m_distance);
         } else {
             cp->m_contactPointId = fcp.m_contactPointId;
             hkBoxBox_transformPos(cp->m_contact.m_position, m_wTa, cache.unk0);
             cp->m_contact.m_normal._setRotatedDir(m_wTa.getRotation(), cache.m_normal);
-            cp->m_contact.m_normal.w = cache.m_distance;
+            cp->m_contact.setDistance(cache.m_distance);
         }
         if (manifold.getNumPoints() > 1) {
             if (m_result->m_firstFreeContactPoint[-1].m_contact.m_normal.dot3(cp->m_contact.m_normal) <= 0.0f) {
@@ -634,7 +639,8 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceA(hkFeaturePointCache& c
     cache.unk0._setTransformedPos(m_aTb, cache.unk10);
     absA.setAbs4(cache.unk0);
     if ((absA.compareLessThan4(m_radiusPlusTolA) & 0xe) == 0xe) {
-        cache.m_distance = sign * cache.unk0(featureA) - m_radiusA(featureA);
+        const hkVector4& vertex = cache.unk0;
+        cache.m_distance = sign * vertex(featureA) - m_radiusA(featureA);
         return true;
     }
     return false;
@@ -652,7 +658,8 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceB(hkFeaturePointCache& c
     absB.setAbs4(cache.unk10);
     if ((absB.compareLessThan4(m_radiusPlusTolB) & 0xe) == 0xe) {
         int axis = featureA - 4;
-        cache.m_distance = -sign * cache.unk10(axis) - m_radiusB(axis);
+        const hkVector4& vertex = cache.unk10;
+        cache.m_distance = -sign * vertex(axis) - m_radiusB(axis);
         return true;
     }
     return false;
@@ -948,14 +955,14 @@ static const u16 s_faceVertexFlips[8] = {0xa0, 0xc0, 0x60, 0x80, 0x40, 0x20, 0x0
 void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp, u16 planeMask,
                                                     hkReal minDist) {
     for (int i = 0; i < 7; i++) {
-        u16 flip = s_faceVertexFlips[i];
+        int flip = s_faceVertexFlips[i];
         if (flip & planeMask) {
             continue;
         }
+        flip ^= fcp.m_featureIdB;
         hkFeatureContactPoint point = fcp;
-        u16 b = fcp.m_featureIdB;
-        b ^= flip;
-        point.m_featureIdB = b | (fcp.m_featureIdB & 0xff0f);
+        u16 flipped = flip;
+        point.m_featureIdB = flipped | (fcp.m_featureIdB & 0xff0f);
         if (hasFeaturePair(manifold, point)) {
             continue;
         }
@@ -975,14 +982,14 @@ void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold& manifold, 
 void hkBoxBoxCollisionDetection::tryToAddPointFaceB(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp, u16 planeMask,
                                                     hkReal minDist) {
     for (int i = 0; i < 7; i++) {
-        u16 flip = s_faceVertexFlips[i];
+        int flip = s_faceVertexFlips[i];
         if (flip & planeMask) {
             continue;
         }
+        flip ^= fcp.m_featureIdB;
         hkFeatureContactPoint point = fcp;
-        u16 b = fcp.m_featureIdB;
-        b ^= flip;
-        point.m_featureIdB = b | (fcp.m_featureIdB & 0xff0f);
+        u16 flipped = flip;
+        point.m_featureIdB = flipped | (fcp.m_featureIdB & 0xff0f);
         if (hasFeaturePair(manifold, point)) {
             continue;
         }

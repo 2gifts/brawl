@@ -1,3 +1,4 @@
+#include <havok/hkVector4.h>
 #include <types.h>
 // Havok translation unit hkSolverExport.o (main.dol 0x8029F334-0x802A0B88).
 // Not yet decompiled. Functions in address order:
@@ -577,10 +578,15 @@ struct L { V angularA, linear, angularB; };
 
 #define schemaWord(s) (*(int*)(s))
 #define schemaType(s) (schemaWord(s) >> 24)
+static inline int getType(const char* s) { int type = schemaWord(s) >> 24; return type; }
 #define schemaSize(s) (schemaWord(s) & 0xFFFF)
+static inline int getSize(const char* s) { int size = schemaWord(s) & 0xFFFF; return size; }
 
-static inline char* nextSchema(char* s) { return s + schemaSize(s); }
-static inline float rowVelocity(L& l, const B* a, const B* b, const J* j) {
+static inline const B* bodyA(const char* header, const char* accumulators) { return (const B*)(accumulators + *(int*)(header + 8)); }
+static inline const B* bodyB(const char* header, const char* accumulators) { return (const B*)(accumulators + *(int*)(header + 0xC)); }
+static inline char* nextSchema(char* s) { return s + getSize(s); }
+// BYTES: returning hkSimdReal (not float) turns copy propagation off in fn_802A04EC, as the target's registers need.
+static inline hkSimdReal rowVelocity(L& l, const B* a, const B* b, const J* j) {
     l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.y = a->angular.y * j->angularA.y;
     l.angularA.z = a->angular.z * j->angularA.z;
@@ -612,38 +618,28 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
                            float* out) {
     char* schema = header + 0x18;
     char* jac;
-    const B* accA = (const B*)(accumulators + *(int*)(header + 8));
-    const B* accB = (const B*)(accumulators + *(int*)(header + 0xC));
+    const B* accA = bodyA(header, accumulators);
+    const B* accB = bodyB(header, accumulators);
     int count = 0;
     jac = jacobians + *(int*)(header + 4);
     for (;;) {
-        int type = schemaType(schema);
+        int type = getType(schema);
         switch (type) {
         case 5:
         case 10:
         case 11:
-            for (;;) {
+            do {
                 jac += 0x20;
-                char* next = nextSchema(schema);
-                int t = schemaType(next);
-                schema = next;
-                if (type != t) {
-                    break;
-                }
-            }
+                schema = nextSchema(schema);
+            } while (type == getType(schema));
             break;
         case 6:
         case 7:
         case 12:
-            for (;;) {
+            do {
                 jac += 0x30;
-                char* next = nextSchema(schema);
-                int t = schemaType(next);
-                schema = next;
-                if (type != t) {
-                    break;
-                }
-            }
+                schema = nextSchema(schema);
+            } while (type == getType(schema));
             break;
         case 2:
             schema = nextSchema(schema);

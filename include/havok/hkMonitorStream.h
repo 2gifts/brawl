@@ -104,6 +104,23 @@ inline void hkMonitorStream::TimerCommand::setTime() {
             mStream->unk4 = (char*)(h + 1);                                                 \
         }                                                                                   \
     }
+// MATCH-ONLY: HK_MONITOR_TIMER_COMMAND_DECL with the end declared before the limit, which swaps those two registers
+// (the begin command of hkCapsuleTriangleAgent::processCollision and of its inlined copy in the symmetric agent).
+#define HK_MONITOR_TIMER_COMMAND_DECL_END(NAME)                                             \
+    {                                                                                       \
+        char* end;                                                                          \
+        char* limit;                                                                        \
+        hkMonitorStream* mStream;                                                           \
+        mStream = &hkMonitorStream::getInstance();                                          \
+        limit = mStream->unkC;                                                              \
+        end = mStream->unk4;                                                                \
+        if (hkBool(end < limit)) {                                                          \
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;         \
+            h->m_name = NAME;                                                               \
+            h->m_time = hkMonitorStream_getTicks();                                         \
+            mStream->unk4 = (char*)(h + 1);                                                 \
+        }                                                                                   \
+    }
 #define HK_TIMER_BEGIN(NAME) HK_MONITOR_TIMER_COMMAND("Tt" NAME)
 #define HK_TIMER_BEGIN_DECL(NAME) HK_MONITOR_TIMER_COMMAND_DECL("Tt" NAME)
 #define HK_TIMER_END_DECL() HK_MONITOR_TIMER_COMMAND_DECL("Et")

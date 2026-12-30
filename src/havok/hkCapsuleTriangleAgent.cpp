@@ -196,12 +196,16 @@ void hkCapsuleTriangleAgent::staticGetPenetrations(const hkCdBody& bodyA, const 
     HK_MONITOR_TIMER_COMMAND(lbl_8040FC30 + 0xf);
 }
 
+// Inlined in processCollision (the out-of-line copies are in hkSimpleContactConstraintInfo.o).
+inline const hkVector4& hkContactPoint::getPosition() const { return m_position; }
+inline const hkVector4& hkContactPoint::getNormal() const { return m_normal; }
+
 #pragma push
 #pragma inline_max_auto_size(2000)
 // Keeps up to three contact points (the capsule's axis and its two ends against the triangle): each is registered
 // with the contact manager while it is within the tolerance and removed again once it leaves it.
 void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_80486A20);
+    HK_MONITOR_TIMER_COMMAND_DECL_END(lbl_80486A20);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     hkContactPoint points[3];
     hkCapsuleTriangleAgent_calcContacts(bodyA, bodyB, *(const hkCollideTriangleUtil::PointTriangleDistanceCache*)unk14, input, 1, points);
@@ -211,8 +215,8 @@ void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdB
                 unkC[i] = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, points[i]);
             }
             if (unkC[i] != 0xFFFF) {
-                const hkVector4& pos = points[i].m_position;
-                const hkVector4& nrm = points[i].m_normal;
+                const hkVector4& pos = ((const hkContactPoint&)points[i]).getPosition();
+                const hkVector4& nrm = ((const hkContactPoint&)points[i]).getNormal();
                 hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
                 output.m_firstFreeContactPoint++;
                 point.m_contact.m_position = pos;
@@ -224,7 +228,7 @@ void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdB
             unkC[i] = 0xFFFF;
         }
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EF68);
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EF68);
 }
 #pragma pop
 

@@ -641,10 +641,9 @@ static inline void AabbCastVirtualMachine_addHit(AabbCastVirtualMachine* vm, u32
         body.m_shape = (hkShape*)child;
         body.m_shapeKey = key;
         int type = child->getType();
-        input = vm->m_input;
-        ((AabbCastLinearCastFunc)input->m_collisionInput->m_dispatcher->getLinearCastFunc(vm->m_castObjectType,
+        ((AabbCastLinearCastFunc)vm->m_input->m_collisionInput->m_dispatcher->getLinearCastFunc(vm->m_castObjectType,
                                                                                            type))(
-            *input->m_castBody, body, *input->m_collisionInput, vm->m_castCollector, vm->m_startCollector);
+            *vm->m_input->m_castBody, body, *vm->m_input->m_collisionInput, vm->m_castCollector, vm->m_startCollector);
         vm->m_earlyOutHitFraction = ((hkCdPointCollector*)vm->m_castCollector)->m_earlyOutDistance;
     }
 }
@@ -652,7 +651,7 @@ static inline void AabbCastVirtualMachine_addHit(AabbCastVirtualMachine* vm, u32
 // fn_8032117C (map name queryRayOnTree): walks the MOPP code with the cast ray (two points in the code's integer
 // space, clipped in place) and casts the shape against every terminal the swept box reaches; one side of a split
 // that the ray crosses is walked recursively, the other in the loop.
-// TODO: clean up: draft (97.8; the command byte lands in r6 instead of r3); fn_ name, raw layouts of the machine and query (unk30 is the first word of the property array: the
+// TODO: clean up: fn_ name, raw layouts of the machine and query (unk30 is the first word of the property array: the
 // property commands index past it), statement orders that only follow the target's schedule (the split cases and the
 // multi-byte terminal ids), the `end` references (they keep &ray[1] as a base as in the target).
 extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* query, const u8* PC, hkVector4* ray) {
@@ -665,6 +664,7 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
     unsigned int offsetRight;
     // The left child's offset of a split; also holds the jump offsets and the terminal id.
     unsigned int offset;
+    unsigned int part;
     for (;;) {
         unsigned int command = *PC;
         axis = 999;
@@ -791,13 +791,10 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x24:
         case 0x25: {
             axis = command - 0x23;
-            unsigned int lo = PC[1];
-            unsigned int hi = PC[2];
-            hkReal ext = query->m_extents(axis);
-            rightLo = (hkReal)hi;
-            leftHi = (hkReal)lo;
-            rightLo -= ext;
-            leftHi += ext;
+            leftHi = (hkReal)(unsigned int)PC[1];
+            rightLo = (hkReal)(unsigned int)PC[2];
+            rightLo -= query->m_extents(axis);
+            leftHi += query->m_extents(axis);
             r0 = ray[0](axis);
             const hkVector4& end = ray[1];
             r1 = end(axis);
@@ -810,11 +807,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x11:
         case 0x12: {
             axis = command - 0x10;
-            unsigned int lo = PC[1];
-            unsigned int hi = PC[2];
+            leftHi = (hkReal)(unsigned int)PC[1];
+            rightLo = (hkReal)(unsigned int)PC[2];
             hkReal ext = query->m_extents(axis);
-            leftHi = (hkReal)lo;
-            rightLo = (hkReal)hi;
             r0 = ray[0](axis);
             const hkVector4& end = ray[1];
             r1 = end(axis);
@@ -868,6 +863,7 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
                             if (end(axis) < rightLo) {
                                 return;
                             }
+                            continue;
                         }
                     }
                 } else {
@@ -903,7 +899,7 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x2A:
         case 0x2B: {
             axis = command - 0x29;
-            int lo = PC[3] + (PC[2] << 8) + (PC[1] << 16);
+            int lo = (PC[1] << 16) + (PC[2] << 8) + PC[3];
             int hi = (PC[4] << 16) + (PC[5] << 8) + PC[6];
             PC += 7;
             rightLo = vm->m_ItoFScale * (hkReal)lo;
@@ -920,18 +916,16 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x27:
         case 0x28: {
             axis = command - 0x26;
-            unsigned int lo = PC[1];
-            unsigned int hi = PC[2];
-            hkReal ext = query->m_extents(axis);
+            rightLo = (hkReal)(unsigned int)PC[1];
+            leftHi = (hkReal)(unsigned int)PC[2];
             PC += 3;
-            rightLo = (hkReal)lo;
-            leftHi = (hkReal)hi;
-            rightLo -= ext;
-            leftHi += ext;
+            rightLo -= query->m_extents(axis);
+            leftHi += query->m_extents(axis);
         }
         doubleCut: {
             r0 = ray[0](axis);
             r1 = ray[1](axis);
+            hkVector4* end;
             int i;
             if (r0 < r1) {
                 if (r1 < rightLo) {
@@ -956,8 +950,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             hkVector4 ray1 = ray[1];
             if (da * db < 0.0f) {
                 hkReal t = da / (da - db);
-                hkVector4& end = ray[1 - i];
-                end.setInterpolate4(ray0, ray1, t);
+                end = &ray[1 - i];
+                end->setInterpolate4(ray0, ray1, t);
             }
             hkReal ea = r0 - rightLo;
             hkReal eb = r1 - rightLo;
@@ -973,18 +967,22 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             PC += offset;
             continue;
         case 0x06: {
-            unsigned int hi = PC[1];
+            part = PC[1];
             offset = PC[2];
             PC += 3;
-            PC = (hi << 8) + (PC + offset);
+            part <<= 8;
+            PC = part + (PC + offset);
             continue;
         }
         case 0x07: {
-            unsigned int hi = PC[1];
+            part = PC[1];
             unsigned int mid = PC[2];
             offset = PC[3];
             PC += 4;
-            PC = (offset + (hi << 16)) + (PC + (mid << 8));
+            part <<= 16;
+            mid <<= 8;
+            part = offset + part;
+            PC = part + (PC + mid);
             continue;
         }
         case 0x01:
@@ -995,15 +993,14 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             hkVector4 origin;
             origin.set((hkReal)(unsigned int)PC[1], (hkReal)(unsigned int)PC[2], (hkReal)(unsigned int)PC[3], 0.0f);
             hkReal scale = (hkReal)(1 << shift);
-            // TODO: clean up: scale4 is never read; it reproduces the target's stores of the scale vector.
             hkVector4 scale4;
             scale4.setAll(scale);
             ray[0].sub4(origin);
             ray[1].sub4(origin);
-            ray[0].mul4(scale);
-            ray[1].mul4(scale);
+            ray[0].setMul4(ray[0], scale4);
+            ray[1].setMul4(ray[1], scale4);
             stackQuery.m_offset.setAdd4(query->m_offset, origin);
-            stackQuery.m_offset.mul4(scale);
+            stackQuery.m_offset.setMul4(stackQuery.m_offset, scale4);
             stackQuery.unk24 = query->unk24 + shift;
             stackQuery.m_scale = query->m_scale * scale;
             stackQuery.m_extents.setMul4(scale, query->m_extents);
@@ -1019,21 +1016,28 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto terminal;
         case 0x51:
             offset = PC[2];
-            offset += PC[1] << 8;
+            part = PC[1];
+            part <<= 8;
+            offset += part;
             goto terminal;
         case 0x52:
-            offset = PC[1] << 16;
-            {
-                unsigned int lo = PC[2] << 8;
-                lo += PC[3];
-                offset += lo;
-            }
+            offset = PC[1];
+            offset <<= 16;
+            part = PC[2];
+            part <<= 8;
+            part += PC[3];
+            offset += part;
             goto terminal;
         case 0x53:
-            offset = PC[1] << 24;
-            offset += PC[2] << 16;
+            offset = PC[1];
+            offset <<= 24;
+            part = PC[2];
+            part <<= 16;
+            offset += part;
             offset += PC[4];
-            offset += PC[3] << 8;
+            part = PC[3];
+            part <<= 8;
+            offset += part;
             goto terminal;
         case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
         case 0x38: case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F:

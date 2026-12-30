@@ -1072,12 +1072,14 @@ static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
     out.w = a.w;
 }
 
-// Puts a slow rigid body to sleep once it has stayed below its thresholds for enough steps.
 // True for a rigid body (type 0), which gets the deactivation check and the velocity field.
 static inline hkBool hkSolver_isRigid(const hkVelocityAccumulator* acc) { return acc->m_type == 0; }
+// Bit mask of the x, y and z lanes where a < b.
+static inline int hkSolver_lessThan3(const hkVector4& a, const hkVector4& b) { return a.compareLessThan4(b) & 0xE; }
+// Puts a slow rigid body to sleep once it has stayed below its thresholds for enough steps.
 static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVelocityAccumulator* acc) {
-                // BYTES: the four vectors take their stack slots in declaration order; the class index is read once and
-                // the entry is indexed at each use, and the "one" vector is filled after the threshold sum.
+                // BYTES: the four vectors take their stack slots in declaration order; the class entry is
+                // looked up once, and the "one" vector is filled after the threshold sum.
                 hkVector4 t;
                 hkVector4 absLin;
                 hkVector4 absAng;
@@ -1085,13 +1087,14 @@ static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVeloci
                 absLin.setAbs4(acc->m_linearVel);
                 absAng.setAbs4(acc->m_angularVel);
                 int cls = *(int*)acc->unk08;
-                t.setMul4(info.m_deactivationInfo[cls].m_linearVelocityThresholdInv, absLin);
-                t.addMul4(info.m_deactivationInfo[cls].m_angularVelocityThresholdInv, absAng);
+                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[cls];
+                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
+                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
                 one.setAll(info.m_one);
-                if ((one.compareLessThan4(t) & 0xE) == 0) {
+                if (hkSolver_lessThan3(one, t) == 0) {
                     hkVector4 rel;
-                    rel.setAll(info.m_deactivationInfo[cls].m_relativeSleepVelocityThreshold);
-                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
+                    rel.setAll(di.m_relativeSleepVelocityThreshold);
+                    if (hkSolver_lessThan3(rel, t) == 0) {
                         if (acc->unk4 != 0) {
                             acc->unk4--;
                         }
@@ -1099,10 +1102,10 @@ static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVeloci
                         acc->m_linearVel.setZero4();
                         return;
                     }
-                    acc->m_angularVel.mul4(info.m_deactivationInfo[cls].m_slowObjectVelocityMultiplier);
-                    acc->m_linearVel.mul4(info.m_deactivationInfo[cls].m_slowObjectVelocityMultiplier);
+                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
+                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
                 }
-                acc->unk4 = info.m_deactivationInfo[cls].m_stepsToDeactivate;
+                acc->unk4 = di.m_stepsToDeactivate;
 }
 
 // Moves one accumulator's velocity delta into its summed velocities: the summed velocities gain the delta times the
@@ -1114,7 +1117,8 @@ static inline void hkSolver_integrateAccumulator(const hkSolverInfo& info, hkVel
     hkVector4 da;
     dl.setSub4(acc->m_linearVel, acc->unk40);
     da.setSub4(acc->m_angularVel, acc->unk50);
-    hkReal f = info.m_integrateVelocityFactor.x;
+    // BYTES: an hkSimdReal value (not hkReal) gives the target's loop-end test in fn_8029E99C.
+    hkSimdReal f = info.m_integrateVelocityFactor.x;
     acc->unk40.addMul4(f, dl);
     acc->unk50.addMul4(f, da);
     if (lastStep == 0) {
@@ -1159,7 +1163,7 @@ extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int l
                 hkSolver_checkDeactivation(info, acc);
                 hkSolver_integrateAccumulator(info, acc, *velField, lastStep, damping);
                 acc++;
-            } while (hkSolver_isRigid(acc) == true);
+            } while (hkSolver_isRigid(acc));
             break;
         case 2:
             return;

@@ -176,7 +176,9 @@ struct hkWorldOperationUserCallback : hkReferencedObject {
     virtual void worldOperationUserCallback(int userData); // 0x10
 };
 
-static inline hkMotion* motionOf(hkRigidBody* body) { return body->getMotion(); }
+// HYPOTHESIS: inline getters of hkEntity (the target evaluates the right side of the compares first)
+static inline hkWorld* getWorld(const hkEntity* entity) { return entity->m_world; }
+static inline hkSimulationIsland* getSimulationIsland(const hkEntity* entity) { return entity->m_simulationIsland; }
 
 // the pointer lists the batch ops carry get freed the same way they were allocated: count * 4 bytes, class 4
 // motion type 7 is fixed. HYPOTHESIS: an inline hkBool query on the entity's motion (byte 0xA8)
@@ -188,13 +190,15 @@ struct hkEnumU8 {
     u8 m_storage;
     operator int() const { return m_storage; }
 };
-static inline void removeReferencesFrom(void** objects, int count) {
-    void** pEnd = objects + count;
-    void** p = objects;
-    while (p < pEnd) {
-        removeReferenceFrom((p++)[0]);
+// drops the reference on every pointer of the list. spelled out in every batch case like in QUEUE_BATCH_CASE (the
+// target ranks p and pEnd as locals of executeAllPending, not as those of an inline function), so it's a macro too
+#define REMOVE_BATCH_REFERENCES(batch)               \
+    void** p = batch.m_objects;                      \
+    void** pEnd = p + batch.m_count;                 \
+    while (p < pEnd) {                               \
+        removeReferenceFrom((p++)[0]);               \
     }
-}
+
 static inline void freeBatch(void* objects, int count) {
     hkMemory::getInstance().deallocateChunk(objects, count * 4, 4);
 }
@@ -256,14 +260,14 @@ void hkWorldOperationQueue::executeAllPending() {
                 hkWorldOperation::BatchOperation& batch = static_cast<hkWorldOperation::BatchOperation&>(op);
                 bool active = at<bool>(o, 10);
                 m_world->addEntityBatch(reinterpret_cast<hkEntity**>(batch.m_objects), batch.m_count, active);
-                removeReferencesFrom(batch.m_objects, batch.m_count);
+                REMOVE_BATCH_REFERENCES(batch)
                 freeBatch(batch.m_objects, batch.m_count);
                 break;
             }
             case hkWorldOperation::ENTITY_BATCH_REMOVE: {
                 hkWorldOperation::BatchOperation& batch = static_cast<hkWorldOperation::BatchOperation&>(op);
                 m_world->removeEntityBatch(reinterpret_cast<hkEntity**>(batch.m_objects), batch.m_count);
-                removeReferencesFrom(batch.m_objects, batch.m_count);
+                REMOVE_BATCH_REFERENCES(batch)
                 freeBatch(batch.m_objects, batch.m_count);
                 break;
             }
@@ -293,7 +297,7 @@ void hkWorldOperationQueue::executeAllPending() {
                     hkBool allInWorld = true;
                     static_cast<hkAction*>(action)->getEntities(actionEntities);
                     for (int k = 0; k < actionEntities.m_size; k++) {
-                        if (actionEntities[k]->m_world != m_world) {
+                        if (getWorld(actionEntities[k]) != m_world) {
                             allInWorld = false;
                             break;
                         }
@@ -316,12 +320,12 @@ void hkWorldOperationQueue::executeAllPending() {
             case hkWorldOperation::ISLAND_MERGE: {
                 hkWorldOperation::MergeIslands& merge = static_cast<hkWorldOperation::MergeIslands&>(op);
                 hkEntity* a = merge.m_entities[0];
-                if (m_world == a->m_world) {
+                if (getWorld(a) == m_world) {
                     hkEntity* b = merge.m_entities[1];
-                    if (m_world == b->m_world) {
+                    if (getWorld(b) == m_world) {
                         // a body may have gotten pinned since this was queued, then the merge is just skipped
                         bool doMerge = bool(!bool(isFixed(a)) && !bool(isFixed(b))) &&
-                                       a->m_simulationIsland != b->m_simulationIsland;
+                                       getSimulationIsland(a) != getSimulationIsland(b);
                         if (doMerge) {
                             hkWorldOperationUtil::mergeIslands(a->m_world, a, b);
                         }
@@ -350,14 +354,14 @@ void hkWorldOperationQueue::executeAllPending() {
             case hkWorldOperation::PHANTOM_BATCH_ADD: {
                 hkWorldOperation::BatchOperation& batch = static_cast<hkWorldOperation::BatchOperation&>(op);
                 m_world->addPhantomBatch(reinterpret_cast<hkPhantom**>(batch.m_objects), batch.m_count);
-                removeReferencesFrom(batch.m_objects, batch.m_count);
+                REMOVE_BATCH_REFERENCES(batch)
                 freeBatch(batch.m_objects, batch.m_count);
                 break;
             }
             case hkWorldOperation::PHANTOM_BATCH_REMOVE: {
                 hkWorldOperation::BatchOperation& batch = static_cast<hkWorldOperation::BatchOperation&>(op);
                 m_world->removePhantomBatch(reinterpret_cast<hkPhantom**>(batch.m_objects), batch.m_count);
-                removeReferencesFrom(batch.m_objects, batch.m_count);
+                REMOVE_BATCH_REFERENCES(batch)
                 freeBatch(batch.m_objects, batch.m_count);
                 break;
             }
@@ -415,51 +419,41 @@ void hkWorldOperationQueue::executeAllPending() {
             }
             case hkWorldOperation::RIGIDBODY_SET_LINEAR_VELOCITY: {
                 hkVector4 v(at<float>(o, 8), at<float>(o, 12), at<float>(o, 16), 0.0f);
-                hkRigidBody* body = at<hkRigidBody*>(o, 4);
-                body->activate();
-                motionOf(body)->setLinearVelocity(v);
+                at<hkRigidBody*>(o, 4)->setLinearVelocity(v);
                 removeReferenceFrom(at<hkRigidBody*>(o, 4));
                 break;
             }
             case hkWorldOperation::RIGIDBODY_SET_ANGULAR_VELOCITY: {
                 hkVector4 v(at<float>(o, 8), at<float>(o, 12), at<float>(o, 16), 0.0f);
-                hkRigidBody* body = at<hkRigidBody*>(o, 4);
-                body->activate();
-                motionOf(body)->setAngularVelocity(v);
+                at<hkRigidBody*>(o, 4)->setAngularVelocity(v);
                 removeReferenceFrom(at<hkRigidBody*>(o, 4));
                 break;
             }
             case hkWorldOperation::RIGIDBODY_APPLY_LINEAR_IMPULSE: {
                 hkVector4 v(at<float>(o, 8), at<float>(o, 12), at<float>(o, 16), 0.0f);
-                hkRigidBody* body = at<hkRigidBody*>(o, 4);
-                body->activate();
-                motionOf(body)->applyLinearImpulse(v);
+                at<hkRigidBody*>(o, 4)->applyLinearImpulse(v);
                 removeReferenceFrom(at<hkRigidBody*>(o, 4));
                 break;
             }
             case hkWorldOperation::RIGIDBODY_APPLY_POINT_IMPULSE: {
                 // the point and the impulse travel in one 0x20 byte block: point first, impulse second
                 hkVector4* pointAndImpulse = at<hkVector4*>(o, 8);
-                hkRigidBody* body = at<hkRigidBody*>(o, 4);
                 const hkVector4& impulse = pointAndImpulse[1];
-                body->activate();
-                motionOf(body)->applyPointImpulse(impulse, pointAndImpulse[0]);
+                at<hkRigidBody*>(o, 4)->applyPointImpulse(impulse, pointAndImpulse[0]);
                 hkMemory::getInstance().deallocateChunk(at<hkVector4*>(o, 8), 0x20, 4);
                 removeReferenceFrom(at<hkRigidBody*>(o, 4));
                 break;
             }
             case hkWorldOperation::RIGIDBODY_APPLY_ANGULAR_IMPULSE: {
                 hkVector4 v(at<float>(o, 8), at<float>(o, 12), at<float>(o, 16), 0.0f);
-                hkRigidBody* body = at<hkRigidBody*>(o, 4);
-                body->activate();
-                motionOf(body)->applyAngularImpulse(v);
+                at<hkRigidBody*>(o, 4)->applyAngularImpulse(v);
                 removeReferenceFrom(at<hkRigidBody*>(o, 4));
                 break;
             }
             case hkWorldOperation::ACTIVATE_REGION: {
-                void*& aabb = at<void*>(o, 4);
-                m_world->activateRegion(static_cast<hkAabb*>(aabb));
-                hkMemory::getInstance().deallocateChunk(aabb, 0x20, 4);
+                hkAabb* aabb = at<hkAabb*>(o, 4);
+                m_world->activateRegion(aabb);
+                hkMemory::getInstance().deallocateChunk(at<hkAabb*>(o, 4), 0x20, 4);
                 break;
             }
             case hkWorldOperation::ACTIVATE_ENTITY: {
@@ -481,7 +475,7 @@ void hkWorldOperationQueue::executeAllPending() {
                 // HYPOTHESIS: world +8 is the simulation
                 m_world->m_simulation
                     ->reintegrateAndRecollideEntities(reinterpret_cast<hkEntity**>(batch.m_objects), batch.m_count, m_world);
-                removeReferencesFrom(batch.m_objects, batch.m_count);
+                REMOVE_BATCH_REFERENCES(batch)
                 freeBatch(batch.m_objects, batch.m_count);
                 break;
             }
