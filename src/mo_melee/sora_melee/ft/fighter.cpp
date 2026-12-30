@@ -3879,12 +3879,14 @@ void Fighter::changeSucceedCore(void* changeSucceedWork, int statusKind) {
             }
             {
                 soKineticEnergy* energy = moduleAccesser->getKineticModule().getEnergy(1);
-                energy->resetEnergy(0, Vec2f(0.0f, work->unk18), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+                float speedY = work->unk18;
+                energy->resetEnergy(0, Vec2f(0.0f, speedY), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
                 energy->enable();
             }
             {
                 soKineticEnergy* energy = moduleAccesser->getKineticModule().getEnergy(2);
-                energy->resetEnergy(0, Vec2f(work->unk14, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+                float speedX = work->unk14;
+                energy->resetEnergy(0, Vec2f(speedX, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
                 energy->enable();
             }
         } else {
