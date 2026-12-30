@@ -251,7 +251,7 @@ static inline void setRect(Rect2D* range, float left, float right, float up, flo
 
 static inline void addOffset(Vec3f* pos, const Vec3f* offset) {
     Vec3f sum;
-    Vec3fAdd(&sum, pos, offset);
+    Vec3fAdd(&sum, offset, pos);
     *pos = sum;
 }
 

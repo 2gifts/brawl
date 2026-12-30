@@ -118,9 +118,14 @@ void hkSimpleConstraintContactMgr::processContact(const hkCollidable& a, const h
     if (m_skipNextNprocessCallbacks-- == 0) {
         hkEntity* entityA = (hkEntity*)((const char*)&a + a.m_ownerOffset);
         hkEntity* entityB = (hkEntity*)((const char*)&b + b.m_ownerOffset);
-        u16 delayA = entityA->m_processContactCallbackDelay;
-        u16 delayB = entityB->m_processContactCallbackDelay;
-        m_skipNextNprocessCallbacks = (delayA < delayB) ? delayA : delayB;
+        u16 delayB;
+        u16 delayA;
+        delayA = entityA->m_processContactCallbackDelay;
+        delayB = entityB->m_processContactCallbackDelay;
+        if (!(delayA < delayB)) {
+            delayA = delayB;
+        }
+        m_skipNextNprocessCallbacks = delayA;
         hkSimpleContactProcessEvent event(this, &a, &b, &output);
         hkContactPointProperties** props = event.m_contactPointProperties;
         hkProcessCdPoint* ccp = output.m_contactPoints;

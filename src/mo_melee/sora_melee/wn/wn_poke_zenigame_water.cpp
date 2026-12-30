@@ -71,10 +71,14 @@ wnClassInfoImpl<95, wnPokeZenigameWater, wnPokeZenigameWaterData> g_wnPokeZeniga
 
 // Fires the water: the size is rolled between the two size parameters, the article starts that far along the
 // direction from the mouth, and the speed and attack power grow with the charge.
+static inline float getRangeValue(float max, float min, float rate) {
+    return min + rate * (max - min);
+}
+
 void wnPokeZenigameWater::activate(int founderTaskId, int resourceId, int team, const Vec3f* pos, const Vec3f* dir,
                                    float lr, float chargeRatio) {
     float roll = randf();
-    float size = m_param->unk14 + roll * (m_param->unk18 - m_param->unk14);
+    float size = getRangeValue(m_param->unk18, m_param->unk14, roll);
     Vec3f startPos = *pos + *dir * (size * g_wnPokeZenigameWaterStartDistance);
     wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, startPos, lr, team,
                         m_param->unk10, 5, 0x80, 0, 0x35f, 0);
