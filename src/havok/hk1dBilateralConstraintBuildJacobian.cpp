@@ -129,7 +129,7 @@ static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, 
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    hkModifierSchemaHeader* schema = (hkModifierSchemaHeader*)(hkJacobianSchema*)out.m_jacobianSchemas;
     const hkVector4& dof = info.m_constrainedDofW;
     hkReal tau = in.m_tau;
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotA, dof, bodyA, bodyB, setCross);
@@ -142,9 +142,11 @@ static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, 
     hkVector4 sep;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
     jac->m_linear0.w = sep.dot3(info.m_constrainedDofW) * in.m_contactRhsScale;
+    jac++;
     schema->m_tag = 0x0E090004;
-    out.m_jacobians = (hkJacobianElement*)(jac + 1);
-    out.m_jacobianSchemas = schema + 1;
+    schema++;
+    out.m_jacobians = (hkJacobianElement*)jac;
+    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
 }
 
 // Schema of the linear friction row (0x0C bytes). HYPOTHESIS: member names.
