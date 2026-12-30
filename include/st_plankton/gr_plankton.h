@@ -50,7 +50,7 @@ static inline gmMeleeInitData* planktonMeleeInitData() {
 // A fighter that is in the water (the id of its entry) and how many frames it counts down until it may make a ripple again.
 class grPlanktonListNode : public nw4r::ut::LinkListNode {
 public:
-    int m_id;       // 0x08
+    u32 m_id;       // 0x08
     float m_count;  // 0x0C
 };
 static_assert(sizeof(grPlanktonListNode) == 0x10, "Class is wrong size!");
