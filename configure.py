@@ -1595,7 +1595,7 @@ config.libs = [
             Object(Matching, "havok/hkThreadMemory.cpp"),
             Object(NonMatching, "havok/hkPoolMemory.cpp"),
             Object(Matching, "havok/hkMonitorStream.cpp"),
-            Object(NonMatching, "havok/hkUnionFind.cpp"),
+            Object(Matching, "havok/hkUnionFind.cpp"),
             Object(Matching, "havok/hkSystemClock.cpp"),
             Object(Matching, "havok/hkIstream.cpp"),
             Object(Matching, "havok/hkOstream.cpp"),
