@@ -74,14 +74,14 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
 void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, const hkVector4& impulse, hkBodyVelocity& bodyA,
                                          hkBodyVelocity& bodyB) {
     hkVector4 worldImpulse;
-    worldImpulse._setRotatedDir(info.m_base, impulse);
-    hkVector4 angA;
-    angA._setRotatedDir(info.m_bodyInfo[0].m_invIjac, impulse);
+    worldImpulse._setMul3(info.m_base, impulse);
     bodyA.m_linear.addMul4(info.m_bodyInfo[0].m_invMass, worldImpulse);
+    hkVector4 angA;
+    angA._setMul3(info.m_bodyInfo[0].m_invIjac, impulse);
     bodyB.m_linear.subMul4(info.m_bodyInfo[1].m_invMass, worldImpulse);
     bodyA.m_angular.add4(angA);
     hkVector4 angB;
-    angB._setRotatedDir(info.m_bodyInfo[1].m_invIjac, impulse);
+    angB._setMul3(info.m_bodyInfo[1].m_invIjac, impulse);
     bodyB.m_angular.sub4(angB);
     bodyA.m_angular.w = 0.0f;
     bodyB.m_angular.w = 0.0f;

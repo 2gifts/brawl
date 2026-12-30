@@ -643,8 +643,8 @@ static inline void hkRagdollMotorBuildRow(const hkVector4& motorAxis, hkReal cur
                                           const hkSolverResults& lastResults, hkConstraintMotorInput& motorIn,
                                           const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
         if (!*initialized) {
-            previousTargetAngles[i] = currentAngle;
             *initialized = 1;
+            previousTargetAngles[i] = currentAngle;
         }
         hk1dAngularVelocityMotorBeginJacobianBody(motorAxis, in, out.m_jacobians, &motorIn);
         motorIn.m_lastResults = lastResults;
@@ -671,12 +671,12 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
         hkMatrix3_setMulMat3Mat3(&targetFrame, (const hkMatrix3*)(const hkTransform*)in.m_transformB,
                                  &atom->m_targetFrameAinB);
         u8* initialized = (u8*)(runtime + initializedOffset);
-        hkAxisIndexTriple axes = lbl_8040F988;
-        hkAxisIndexTriple refs = lbl_8040F994;
         hkConstraintMotorInput motorIn;
         motorIn.m_stepInfo = &in;
         motorIn.m_lastResults.m_impulseApplied = 0.0f;
         motorIn.m_lastResults.m_internalSolverData = 0.0f;
+        hkAxisIndexTriple axes = lbl_8040F988;
+        hkAxisIndexTriple refs = lbl_8040F994;
         for (int i = 0; i < 3; i++) {
             hkConstraintMotor* motor = atom->m_motors[i];
             if (motor) {
