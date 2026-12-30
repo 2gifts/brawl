@@ -106,9 +106,8 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     hkSimdReal eps = 1.1920929e-07f;
     hkSimdReal massInv = bodyA->unk30.w + bodyB->unk30.w;
     hkSimdReal angular = a.x + a.y + a.z;
-    hkSimdReal diag = angular + (eps + massInv);
-    row->m_angular[1].w = diag;
-    row->m_angular[0].w = tau / diag;
+    row->m_angular[1].w = angular + (eps + massInv);
+    row->m_angular[0].w = tau / row->m_angular[1].w;
 }
 
 inline void hkJacobianBuilder::buildAngularEnd(float a, float b) {
