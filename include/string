@@ -14,7 +14,7 @@ extern "C" {
 struct FILE;
 extern u8 __files[4][0x50]; // HYPOTHESIS: the standard streams, 0x50 bytes each (stderr is the third)
 int fprintf(FILE* file, const char* format, ...);
-void abort();
+void abort() __attribute__((noreturn));
 }
 
 namespace std {
