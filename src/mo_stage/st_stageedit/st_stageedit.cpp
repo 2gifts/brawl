@@ -703,6 +703,54 @@ static inline void stEditOrRows(u32* rows, int top, int num, const u32& mask) {
     }
 }
 
+// Marks the rows of a link block. Some shapes reach above or below the rows the block covers.
+static inline void stEditOrLinkRows(u32* rows, u32 shape, int y, int height, const u32& mask) {
+    int extra;
+    int top;
+    switch ((int)shape) {
+    case 1:
+        top = 0;
+        extra = 1;
+        break;
+    case 2:
+        top = -1;
+        extra = 1;
+        break;
+    case 6:
+        top = -1;
+        extra = 2;
+        break;
+    default:
+        top = 0;
+        extra = 0;
+        break;
+    }
+    height += extra;
+    y += top;
+    stEditOrRows(rows, y, height, mask);
+}
+
+// Removes the edge cells that lie under a ledge of the two rows above and counts the runs of cells that remain.
+static inline int stEditCountSpots(u32* edge, const u32* ledge, int rows) {
+    int spots = 0;
+    u32 prev2 = 0;
+    u32 prev1 = 0;
+    for (int r = 0; r < rows; r++) {
+        u32 m = edge[r];
+        if (m != 0) {
+            m &= ~(prev2 | prev1);
+            edge[r] = m;
+            if (m != 0) {
+                m ^= m & (m << 1);
+                spots += stEditPopCount(m);
+            }
+        }
+        prev2 = prev1;
+        prev1 = ledge[r];
+    }
+    return spots;
+}
+
 void stEdit::makeBlockMasks(u32 count, u32* blocks) {
     for (int i = 0; i < 14; i++) {
         m_fillMask[i] = 0;
@@ -797,29 +845,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
             m_edgeMask[y0] |= rowMask;
         }
         if (stEditIsUnlinkedGimmick(desc)) {
-            int top;
-            int extra;
-            switch ((int)((desc >> 6) & 0xF)) {
-            case 1:
-                top = 0;
-                extra = 1;
-                break;
-            case 2:
-                top = -1;
-                extra = 1;
-                break;
-            case 6:
-                top = -1;
-                extra = 2;
-                break;
-            default:
-                top = 0;
-                extra = 0;
-                break;
-            }
-            extra += blockHeight;
-            top += y0;
-            stEditOrRows(m_linkMask, top, extra, rowMask);
+            stEditOrLinkRows(m_linkMask, (desc >> 6) & 0xF, y0, blockHeight, rowMask);
             linkA++;
         }
         bool ledge;
@@ -868,21 +894,7 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
     m_count7 = count7;
     m_linkCountA = linkA;
     m_linkCountB = linkB;
-    u32 prev1 = 0;
-    int rows = m_height;
-    int spots = 0;
-    u32 prev2 = 0;
-    for (int r = 0; r < rows; r++) {
-        if (m_edgeMask[r] != 0) {
-            u32 m = m_edgeMask[r] & ~(prev2 | prev1);
-            m_edgeMask[r] = m;
-            if (m != 0) {
-                spots += stEditPopCount(m ^ (m & (m << 1)));
-            }
-        }
-        prev2 = prev1;
-        prev1 = m_ledgeMask[r];
-    }
+    int spots = stEditCountSpots(m_edgeMask, m_ledgeMask, m_height);
     m_emptyCount = spots;
     m_minX = minX;
     m_minY = minY;

@@ -78,7 +78,7 @@ void grPlanktonBg::updateArea(float deltaFrame) {
         int num = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, ids, positions, 1);
         if (num > 0) {
             int* pId = ids;
-            for (int i = 0; i != num; i++, pId++) {
+            for (int i = 0; i != num; pId++, i++) {
                 if (isNodeAlready(&m_list, *pId) == 1) {
                     grPlanktonListNode* node = getListNode(&m_list, *pId);
                     if (node != NULL) {
