@@ -1146,7 +1146,7 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
 static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int centerX, int centerY, int& foundX, int& foundY) {
     int span = width * 2 + 1;
     int reach = 1;
-    for (u32 y = centerY; (int)y >= 0; y--, reach += 4) {
+    for (u32 y = centerY; (int)y >= 0; reach += 4, y--) {
         int count = reach;
         if (reach > span) {
             count = span;
@@ -1196,7 +1196,7 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
         }
     }
     reach = 1;
-    for (u32 y = centerY + 1; (int)y <= (int)(height - 1); y++, reach += 4) {
+    for (u32 y = centerY + 1; (int)y <= (int)(height - 1); reach += 4, y++) {
         int count = reach;
         if (reach > span) {
             count = span;
@@ -1266,7 +1266,8 @@ void stEdit::setItemPosition() {
                     point.m_y = originY + (float)((r - 2) * 2 + 1) * -10.0f;
                     point.m_z = 0.0f;
                     m_itemPos[pointIndex] = point;
-                    point.m_x += (float)(length * 2 - 1) * 10.0f;
+                    float span = (float)(length * 2 - 1) * 10.0f;
+                    point.m_x += span;
                     m_itemPos[pointIndex + 1] = point;
                     pointIndex += 2;
                 }
