@@ -855,11 +855,7 @@ public:
                  (soMotionAnimObjCacheModule*)g_soMotionAnimObjCacheModuleNull) {
         acc->getModelModule().isNull();
     }
-#ifdef WN_SNAKE_RGB6SIGHT_DTORS
-    ~soMotionModuleBuilder() __attribute__((never_inline));
-#else
     ~soMotionModuleBuilder() { }
-#endif
     soMotionModule* getModule() { return &m_module; }
 };
 

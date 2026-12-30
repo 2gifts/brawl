@@ -35990,6 +35990,7 @@ CC008000:WGPIPE
 27,1,275A98:startup__8grMadeinFP9gfArchiveUlQ211gfSceneRoot9LayerType
 27,1,275C00:setupYakumonoClass__8grMadeinFv
 27,1,275FDC:__ct__6ykDataFv
+27,1,275FEC:__as__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3
 27,1,276008:__ct__Q28grMadein12StageHitDataFv
 27,1,27601C:__ct__164ykNormal<77soCollisionAttackModuleBuildConfig<1,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<1,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
 27,1,27657C:__ct__127ykNormal<77soCollisionAttackModuleBuildConfig<1,1,0,27soCollisionAttackModuleImpl,1,0,1>,35soCollisionHitModuleBuildConfigNull>FP10ykInitInfo
