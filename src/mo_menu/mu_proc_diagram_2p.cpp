@@ -13,13 +13,7 @@ extern "C" void qsort(void* base, unsigned long count, unsigned long size, int (
 extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 extern "C" int exchangeMuCharKindToMuStockchkind__6muMenuFiii(int muCharKind);
 
-// The characters with the higher value first, then in the order of the diagrams.
-static int compare(const void* a, const void* b) {
-    const muProcDiagram2p::Rank* rankA = static_cast<const muProcDiagram2p::Rank*>(a);
-    const muProcDiagram2p::Rank* rankB = static_cast<const muProcDiagram2p::Rank*>(b);
-    int diff = rankB->m_value - rankA->m_value;
-    return diff != 0 ? diff : muDiagGetMuCharKindRawNo(rankA->m_chara) - muDiagGetMuCharKindRawNo(rankB->m_chara);
-}
+static int compare(const void* a, const void* b);
 
 // Prepares the message windows of the five values and collects the five best characters of each record, from the
 // characters that can be used. HYPOTHESIS: an inline helper of setConf.
@@ -100,6 +94,14 @@ inline void muProcDiagram2p::changeState(int state) {
     }
     u8 animIdx = sStateAnimIdx[state];
     m_objs[Obj_Page]->setAnimIdx(&sStateAnims[animIdx], false);
+}
+
+// The characters with the higher value first, then in the order of the diagrams.
+static int compare(const void* a, const void* b) {
+    const muProcDiagram2p::Rank* rankA = static_cast<const muProcDiagram2p::Rank*>(a);
+    const muProcDiagram2p::Rank* rankB = static_cast<const muProcDiagram2p::Rank*>(b);
+    int diff = rankB->m_value - rankA->m_value;
+    return diff != 0 ? diff : muDiagGetMuCharKindRawNo(rankA->m_chara) - muDiagGetMuCharKindRawNo(rankB->m_chara);
 }
 
 #pragma push
