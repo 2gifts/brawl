@@ -43,7 +43,7 @@ static inline ftKineticEnergyStop* getStopEnergy(void* pools) {
 }
 
 // HYPOTHESIS: the facing as a whole number (+1 or -1), converted to float by the callers.
-static inline int signOf(float x) {
+static inline float signOf(float x) {
     return x < 0.0f ? -1 : 1;
 }
 
@@ -369,9 +369,7 @@ void fn_27_3478AC(ftKineticEnergyController* energy, soModuleAccesser* acc) {
         (energy->getSpeed().m_x <= 0.0f && acc->getGroundModule().isTouch(2, 0))) {
         float value = fabsFloat(energy->getSpeed().m_x);
         if (value < soValueAccesser::getConstantFloat(acc, 0xfba, 0)) {
-            value = signOf(energy->getSpeed().m_x);
-            float speed = soValueAccesser::getConstantFloat(acc, 0xfba, 0);
-            energy->m_speed = Vec2f(speed * -value, 0.0f);
+            energy->m_speed = Vec2f(soValueAccesser::getConstantFloat(acc, 0xfba, 0) * -signOf(energy->getSpeed().m_x), 0.0f);
         } else {
             energy->m_speed = Vec2f(energy->getSpeed().m_x * -soValueAccesser::getConstantFloat(acc, 0xfb9, 0), 0.0f);
         }

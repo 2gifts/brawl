@@ -15,6 +15,10 @@
 // HYPOTHESIS: unnamed mt_coll2d entry points (map: clRay2D/clSegment2D checkIntersect, clQuad2D set); parameter types from register use.
 
 // Geometric helpers of the 2D library (inlined by the compiler into every user below).
+// Single-precision magnitude.
+static inline float absF(float x) {
+    return (float)__fabs(x);
+}
 // The dot product of two vectors.
 static inline float vecDot(const Vec2f& a, const Vec2f& b) {
     return a.m_x * b.m_x + a.m_y * b.m_y;
@@ -246,11 +250,11 @@ int clSegment2D::checkIntersect1(clSegment2D* seg, clSegment2D* other, f32* t) {
     float nb = vecDot(n, b);
     if (!(na * nb > 0.0f)) {
 
-        if ((float)__fabs(nb) < 1.1920929e-7f && (float)__fabs(na) < 1.1920929e-7f) {
+        if (absF(na) < 1.1920929e-7f && absF(nb) < 1.1920929e-7f) {
             // collinear
             hit = 1;
-            float len = vecDot(d, d);
             float pa = vecDot(d, other->m_p0Pos - seg->m_p0Pos);
+            float len = vecDot(d, d);
             if (!(pa > 0.0f && pa < len)) {
                 float pb = vecDot(d, other->m_p1Pos - seg->m_p0Pos);
                 if (!(pb > 0.0f && pb < len)) {

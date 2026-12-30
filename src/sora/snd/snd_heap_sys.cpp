@@ -185,7 +185,7 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
 // Records the group in a free table entry and returns its handle (the slot and the number of groups already in it),
 // or -1 when the table is full.
 // The number of loaded groups in a heap slot plus one: the number the next group gets (0 for an unused slot).
-static inline s32 getNextGroupNumber(sndHeapSys* sys, s32 slot) {
+static inline s32 getNextGroupNumber(sndHeapSys* sys, int slot) {
     s32 loaded = -1;
     nw4r::snd::SoundHeap* heap = &sys->m_heapArr[slot];
     if (heap->IsValid()) {
