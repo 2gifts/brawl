@@ -143,42 +143,22 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
 
 // hk1dLinearVelocityMotorBeginJacobian (map name): the linear row of a motor along `dir` through one pivot for both
 // bodies; the inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.
-extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
-                            hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
+static inline void hk1dLinearVelocityMotorBuildRow(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
+                                                   hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)jacElem;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hkVector4 a;
-    hkVector4 b;
-    hkVector4 crossB;
-    hkVector4 crossA;
-    hkVector4 relB;
-    hkVector4 relA;
-    jac->m_linear0 = dir;
-    relA.setSub4(pivot, bodyA->unk40);
-    relB.setSub4(pivot, bodyB->unk40);
-    crossA.setCross(relA, dir);
-    if (bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = crossA;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
-    }
-    crossB.setCrossLegacy(dir, relB);
-    if (bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1] = crossB;
-    } else {
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
-    }
-    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    a.setMul4(a, bodyA->unk30);
-    b.setMul4(b, bodyB->unk30);
-    a.add4(b);
-    hkSimdReal diag = a.z + (a.x + a.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
+    HK_1LIN2ANG_SET_JACOBIAN(jac, pivot, pivot, dir, bodyA, bodyB, setCross);
+    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
     hkReal inv = 1.0f / diag;
     jac->m_angular[0].w = inv;
     motorInput->unk00 = inv;
+}
+
+extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
+                            hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
+    hk1dLinearVelocityMotorBuildRow(dir, pivot, in, jacElem, motorInput);
 }
 
 void hkMotorBuildJacobian::hk1dLinearVelocityMotorCommitJacobian(const hkVector4* v, hkMotorJacobianCursor* c) {

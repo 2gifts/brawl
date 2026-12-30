@@ -19,6 +19,7 @@ static MuAnimIdxData sOptWifiAnims[2] = {
     { 10.0f, 19.0f, 0, 0, 1 },
 };
 
+enum OptMsg { OptMsg_Title0, OptMsg_Title1, OptMsg_WatchOn, OptMsg_WatchOff, OptMsg_ServiceOn, OptMsg_ServiceOff };
 muProcOptWifi::muProcOptWifi(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* msgData, void* errorMsgData,
                              nw4r::g3d::ResFile* resFile) : muProcMenu(objs, mdls) {
     m_resFile = resFile;
@@ -147,15 +148,15 @@ void muProcOptWifi::init(nw4r::g3d::ScnGroup* group, int from) {
         m_objs[Obj_Entry0 + Entry_Service]->setFrameMatCol(m_permit[Entry_Service]);
         m_objs[Obj_Entry0 + Entry_Service]->setFrameVisible(m_entryCount == 0 ? 1.0f : 0.0f);
         // Without the first entry the cursor starts on this one
-        m_cursor = m_entryCount == 0;
+        m_cursor = (m_entryCount == 0) ? Entry_Service : Entry_Watching;
         m_entryCount++;
     }
     m_panel->changeProcess1(0x1F, 0x96 + m_cursor * 2 + (m_cursor == Entry_Watching ? m_permit[Entry_Watching] == false
                                                                                     : m_permit[Entry_Service] == false));
     m_msg->printIndex(0, 0, NULL);
     m_msg->printIndex(1, 1, NULL);
-    m_msg->printIndex(2, m_permit[Entry_Watching] ? 2 : 3, NULL);
-    m_msg->printIndex(3, m_permit[Entry_Service] ? 4 : 5, NULL);
+    m_msg->printIndex(2, m_permit[Entry_Watching] ? OptMsg_WatchOn : OptMsg_WatchOff, NULL);
+    m_msg->printIndex(3, m_permit[Entry_Service] ? OptMsg_ServiceOn : OptMsg_ServiceOff, NULL);
 }
 
 int muProcOptWifi::proc() {
