@@ -1036,8 +1036,3 @@ bool stHalberd::isEventEnd(int param1, int* eventState, int* eventDecision) {
     }
     return false;
 }
-
-GXColor stHalberd::getFinalTechniqColor() {
-    u32 packed = 0x14000496;
-    return *reinterpret_cast<GXColor*>(&packed);
-}

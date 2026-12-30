@@ -335,7 +335,7 @@ modules:
   hash: e7df6fbddda7e802034539f8020a1c295dd3ed6a
   splits: config/RSBE01_02/rels/st_halberd/splits.txt
   symbols: config/RSBE01_02/rels/st_halberd/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stHalberdFv, HomeBtnIcon]
 - object: files/module/st_starfox.rel
   hash: 89ea4079253db2b581aefb20095451a833f75bb6
   splits: config/RSBE01_02/rels/st_starfox/splits.txt

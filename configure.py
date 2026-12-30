@@ -7693,7 +7693,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_halberd/st_halberd.cpp"),
+            Object(Matching, "mo_stage/st_halberd/st_halberd.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_bg.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_enkei.cpp"),
