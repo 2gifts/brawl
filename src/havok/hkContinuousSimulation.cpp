@@ -694,13 +694,105 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
                            hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState);
 
+// HYPOTHESIS: the solver step values filled from the solver and step infos in an inline.
+static inline void hkSolverStepValues_init(hkSolverStepValues& values, const hkSolverInfo& si, const hkStepInfo& stepInfo) {
+    values.m_unk00 = si.m_unk124;
+    values.m_unk04 = si.m_unk124 * si.m_unk130;
+    values.m_unk08 = si.m_unk128;
+    values.m_unk14 = si.m_unk138;
+    values.m_unk18 = si.m_unk138 * si.m_unk134;
+    values.m_unk38 = si.m_unk04;
+    values.m_unk3C = si.m_unk08;
+    values.m_unk1C = si.m_unk54 * si.m_unk128;
+    values.m_unk20 = si.m_unk08;
+    values.m_unk24 = si.m_unk5C * si.m_unk128;
+    values.m_deltaTime = stepInfo.m_deltaTime;
+    values.m_invDeltaTime = stepInfo.m_invDeltaTime;
+}
+
+// HYPOTHESIS: the entity's island getter (the returned value is coloured after the other locals).
+static inline hkSimulationIsland* hkEntity_getSimulationIsland(hkEntity* e) { return e->m_simulationIsland; }
+
+// The narrow phase of the entities moved by a TOI: every agent between two entities of their island once.
+// HYPOTHESIS: split into its own inline (its early return is the jump out of the nested loops) and its name.
+static inline void hkContinuousSimulation_collideEntitiesNarrowPhase(hkContinuousSimulation* sim, hkEntity** activated,
+    int numActivated, hkProcessCollisionInput* input) {
+    hkSimulationIsland* activatedIsland = hkEntity_getSimulationIsland(activated[0]);
+    int n = activatedIsland->m_entities.getSize();
+    hkLocalArray<hkBool> entityDone(n);
+    entityDone.m_size = n;
+    hkString::memSet(entityDone.begin(), 0, n);
+    hkContinuousCollisionOutput output;
+    for (int i = 0; i < numActivated; i++) {
+        hkEntity* entity = activated[i];
+        entityDone[entity->m_storageIndex] = true;
+        hkArray<hkLinkedCollidable::CollisionEntry>& entries = entity->m_collidable.m_collisionEntries;
+        for (int j = 0; j < entries.getSize(); j++) {
+            hkLinkedCollidable::CollisionEntry& ce = entries[j];
+            hkEntity* partner = (hkEntity*)((char*)ce.m_partner + ce.m_partner->m_ownerOffset);
+            if (partner->m_simulationIsland == activatedIsland &&
+                entityDone[partner->m_storageIndex]) {
+                continue;
+            }
+            hkAgentNnEntry* entry = ce.m_agentEntry;
+            output.reset();
+            input->m_collisionQualityInfo =
+                &input->m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
+            input->m_createPredictiveAgents = input->m_collisionQualityInfo->unk10;
+            hkAgentNnMachine_ProcessAgent(entry, *input, (hkProcessCollisionOutput&)output);
+            if (hkMemory::getAvailableMemory() == 0) {
+                hkMemory::getInstance().unk4 = 1;
+            }
+            if (hkMemory::getInstance().unk4 == 1) {
+                return;
+            }
+            if (output.isEmpty() == false) {
+                entry->m_contactMgr->processContact(*entry->m_collidable[0], *entry->m_collidable[1],
+                                                    *input, (hkProcessCollisionOutput&)output);
+            }
+            if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
+                sim->addToiEvent((hkProcessCollisionOutput&)output, *entry);
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: inline and name: broad phase of the moved entities, then their narrow phase unless memory ran out.
+static inline void hkContinuousSimulation_collideEntities(hkContinuousSimulation* sim, hkEntity** activated,
+    int numActivated, hkProcessCollisionInput* input, hkWorld* world) {
+    if (numActivated != 0) {
+        fn_80326EEC(sim, activated, numActivated, world);
+        if (hkMemory::getInstance().unk4 != 1) {
+            hkContinuousSimulation_collideEntitiesNarrowPhase(sim, activated, numActivated, input);
+        }
+    }
+}
+
+// Drops the pending events of the island's entities moved by the local solver. HYPOTHESIS: inline and name.
+static inline void hkContinuousSimulation_removeSolvedToiEvents(hkArray<hkToiEvent>& toiEvents, hkSimulationIsland* island,
+    hkLocalBuffer<u8>& entityState) {
+    for (int i = toiEvents.getSize() - 1; i >= 0; i--) {
+        hkToiEvent& ev = toiEvents[i];
+        hkEntity* a = (hkEntity*)ev.unk04[0];
+        hkEntity* b;
+        if ((a->m_simulationIsland == island && entityState[a->m_storageIndex] == 8) ||
+            ((b = (hkEntity*)ev.unk04[1])->m_simulationIsland == island && entityState[b->m_storageIndex] == 8)) {
+            hkToiEvent& e = toiEvents[i];
+            hkEntity* entityB = (hkEntity*)e.unk04[1];
+            hkEntity* entityA = (hkEntity*)e.unk04[0];
+            ((hkContactMgr*)e.unk18)
+                ->removeToi(entityA->m_collidable, entityB->m_collidable, *(hkContactPointMaterial*)&e.unk10);
+            toiEvents[i] = toiEvents[--toiEvents.m_size];
+        }
+    }
+}
+
 // Steps the world through one time-of-impact event: the bodies of the event's island are solved locally with a
 // one-step solver (tau 0.5, damping 1.4), the events of the bodies that moved are dropped, and the moved bodies are
 // collided again (continuous broad and narrow phase over their collision entries) up to the current time.
 // HYPOTHESIS: the entity state value 8 marks a body moved by the local solver (fn_80329F48 tests the same value).
 // TODO: draft.
 void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkReal physicsDeltaTime) {
-    hkEntity** activated;
     if (!(bool)s_hkContinuousSimulation_unk) {
         s_hkContinuousSimulation_unk = fn_8029F0C8(3);
         if (!(bool)s_hkContinuousSimulation_unk) {
@@ -738,21 +830,7 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
     hkSolverInfo_setTauAndDamping(solverInfo, 0.5f, 1.4f);
 
     hkSolverStepValues values;
-    {
-        hkSolverInfo& si = solverInfo;
-        values.m_unk00 = si.m_unk124;
-        values.m_unk04 = si.m_unk124 * si.m_unk130;
-        values.m_unk08 = si.m_unk128;
-        values.m_unk14 = si.m_unk138;
-        values.m_unk18 = si.m_unk138 * si.m_unk134;
-        values.m_unk38 = si.m_unk04;
-        values.m_unk3C = si.m_unk08;
-        values.m_unk1C = si.m_unk54 * si.m_unk128;
-        values.m_unk20 = si.m_unk08;
-        values.m_unk24 = si.m_unk5C * si.m_unk128;
-        values.m_deltaTime = stepInfo.m_deltaTime;
-        values.m_invDeltaTime = stepInfo.m_invDeltaTime;
-    }
+    hkSolverStepValues_init(values, solverInfo, stepInfo);
     hkConstraintSolverResources solverResources;
     hkConstraintSolverSetup::initializeSolverState(stepInfo, solverInfo, (const hkConstraintQueryIn&)values,
                                                    toiResources.m_stackBlock, toiResources.m_stackBlockSize,
@@ -760,12 +838,8 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
 
     HK_TIMER_BEGIN_LIST("TOI", "SolveToi");
     hkEntity* entityA = (hkEntity*)event.unk04[0];
-    hkSimulationIsland* island;
-    if (entityA->isFixed() == false) {
-        island = entityA->m_simulationIsland;
-    } else {
-        island = ((hkEntity*)event.unk04[1])->m_simulationIsland;
-    }
+    hkSimulationIsland* island =
+        entityA->isFixed() == false ? entityA->m_simulationIsland : ((hkEntity*)event.unk04[1])->m_simulationIsland;
     {
     int numIslandEntities = island->m_entities.getSize();
     hkLocalBuffer<u8> entityState(numIslandEntities);
@@ -784,72 +858,13 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
 
     if (result == 0) {
         HK_TIMER_SPLIT_LIST("EvtCleanup");
-        for (int i = m_toiEvents.getSize() - 1; i >= 0; i--) {
-            hkToiEvent& ev = m_toiEvents[i];
-            hkEntity* a = (hkEntity*)ev.unk04[0];
-            hkEntity* b;
-            if ((a->m_simulationIsland == island && entityState[a->m_storageIndex] == 8) ||
-                ((b = (hkEntity*)ev.unk04[1])->m_simulationIsland == island && entityState[b->m_storageIndex] == 8)) {
-                hkToiEvent& e = m_toiEvents[i];
-                hkEntity* entityB = (hkEntity*)e.unk04[1];
-                hkEntity* entityA = (hkEntity*)e.unk04[0];
-                ((hkContactMgr*)e.unk18)
-                    ->removeToi(entityA->m_collidable, entityB->m_collidable, *(hkContactPointMaterial*)&e.unk10);
-                m_toiEvents[i] = m_toiEvents[--m_toiEvents.m_size];
-            }
-        }
-
+        hkContinuousSimulation_removeSolvedToiEvents(m_toiEvents, island, entityState);
         HK_TIMER_SPLIT_LIST("Collide");
         hkStepInfo collideStepInfo(event.unk00, m_unk14);
         world->m_collisionInput->m_stepInfo = collideStepInfo;
-        activated = activatedEntities.begin();
-        int numActivated = activatedEntities.getSize();
-        hkProcessCollisionInput* input = world->m_collisionInput;
-        if (numActivated != 0) {
-            fn_80326EEC(this, activated, numActivated, world);
-            if (hkMemory::getInstance().unk4 != 1) {
-                hkSimulationIsland* activatedIsland = activated[0]->m_simulationIsland;
-                int n = activatedIsland->m_entities.getSize();
-                hkLocalArray<hkBool> entityDone(n);
-                entityDone.m_size = n;
-                hkString::memSet(entityDone.begin(), 0, n);
-                hkContinuousCollisionOutput output;
-                for (int i = 0; i < numActivated; i++) {
-                    hkEntity* entity = activated[i];
-                    entityDone[entity->m_storageIndex] = true;
-                    hkArray<hkLinkedCollidable::CollisionEntry>& entries = entity->m_collidable.m_collisionEntries;
-                    for (int j = 0; j < entries.getSize(); j++) {
-                        hkLinkedCollidable::CollisionEntry& ce = entries[j];
-                        hkEntity* partner = (hkEntity*)((char*)ce.m_partner + ce.m_partner->m_ownerOffset);
-                        if (partner->m_simulationIsland == activatedIsland &&
-                            entityDone[partner->m_storageIndex]) {
-                            continue;
-                        }
-                        hkAgentNnEntry* entry = ce.m_agentEntry;
-                        output.reset();
-                        input->m_collisionQualityInfo =
-                            &input->m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
-                        input->m_createPredictiveAgents = input->m_collisionQualityInfo->unk10;
-                        hkAgentNnMachine_ProcessAgent(entry, *input, (hkProcessCollisionOutput&)output);
-                        if (hkMemory::getAvailableMemory() == 0) {
-                            hkMemory::getInstance().unk4 = 1;
-                        }
-                        if (hkMemory::getInstance().unk4 == 1) {
-                            goto done;
-                        }
-                        if (output.isEmpty() == false) {
-                            entry->m_contactMgr->processContact(*entry->m_collidable[0], *entry->m_collidable[1],
-                                                                *input, (hkProcessCollisionOutput&)output);
-                        }
-                        if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
-                            addToiEvent((hkProcessCollisionOutput&)output, *entry);
-                        }
-                    }
-                }
-            }
-        }
+        hkContinuousSimulation_collideEntities(this, activatedEntities.begin(), activatedEntities.getSize(),
+                                               world->m_collisionInput, world);
     }
-done:;
     }
     m_toiResourceMgr->endToiAndFreeResources(&event, &m_toiEvents, toiResources);
     world->unlockAndAttemptToExecutePendingOperations();

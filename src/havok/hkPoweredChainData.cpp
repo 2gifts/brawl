@@ -783,10 +783,11 @@ typedef int (*IntFn2)(int, int);
 #pragma push
 #pragma dont_inline on
 extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
-    u8* flag;
     hkBeginConstraints(in, out, fn_80289814((void*)&in.unk44), 8);
     int resultIndex;
-    int quatOffset;
+    int motorOffset;
+    int rowOffset;
+    int quatOffset; // in floats
     hkJacobianSchema* schemas = out.m_jacobianSchemas;
 
     char inCopyStorage[0x54] __attribute__((aligned(16)));
@@ -798,9 +799,10 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
     ((PtrFn2)jj_fn_802DB990::fn_802DB990)(offsetsStorage, 0);
     hkJacobianElement* jacobians = out.m_jacobians;
 
+    char* accumulators;
     char* instance = (char*)((PtrFn1)jj_fn_802DB9AC::fn_802DB9AC)((void*)&in.unk40);
     char* entityA = (char*)((PtrFn1)fn_802DB55C)(instance);
-    char* accumulators = (char*)((IntFn2)fn_802DB564)(
+    accumulators = (char*)((IntFn2)fn_802DB564)(
         (int)((PtrFn1)jj_fn_802DB9B4::fn_802DB9B4)((void*)&in.m_bodyA), -*(int*)(entityA + 0x1b0));
     char* chainedEntities = instance + 0x2c;
     int numConstraints = ((int (*)(void*))fn_802DB56C)(chainedEntities) - 1;
@@ -823,9 +825,10 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
     ((VoidFn2)jj_fn_802DBB28::fn_802DBB28)(inCopyStorage + 0x1c, inCopyStorage + 0x08);
     fn_8029873C(inCopyStorage + 0x20, 1.0f);
 
+    int i = 0;
     quatOffset = 0;
     resultIndex = 3;
-    for (int i = 0; i < numConstraints; i++) {
+    for (; i < numConstraints; i++) {
         ((VoidFn2)jj_fn_802DBB34::fn_802DBB34)(inCopyStorage + 0x28, inCopyStorage + 0x2c);
         ((VoidFn2)jj_fn_802DBB40::fn_802DBB40)(inCopyStorage + 0x30, inCopyStorage + 0x34);
         {
@@ -863,9 +866,9 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
         rotBInC.setMul(rotB, *(const hkQuaternion*)((char*)((PtrFnI)fn_802DAD64)((char*)self + 0x18, i) + 0x30));
         ((VoidFn2)fn_802DAD7C)(&rotB, &rotBInC);
         hkQuaternion* target = (hkQuaternion*)((char*)((PtrFnI)fn_802DAD64)((char*)self + 0x18, i) + 0x20);
-        float* runtimeQuat = (float*)((char*)self->getMotorRuntimeQuaternions(
-                                          ((PtrFn1)jj_fn_802DBBC8::fn_802DBBC8)((void*)&in.unk44)) +
-                                      quatOffset);
+        float* runtimeQuat = (float*)self->getMotorRuntimeQuaternions(
+                                 ((PtrFn1)jj_fn_802DBBC8::fn_802DBBC8)((void*)&in.unk44)) +
+                             quatOffset;
         hkQuaternion previous;
         ((void (*)(void*, float, float, float, float))set__9hkVector4Fffff)(&previous, runtimeQuat[0], runtimeQuat[1],
                                                                    runtimeQuat[2], runtimeQuat[3]);
@@ -893,7 +896,8 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
         ((PtrFn1)fn_802DB878)(rotationStorage);
         ((hkRotation*)rotationStorage)->set(rotB);
 
-        for (int j = 0; j < 3; j++) {
+        int j;
+        for (j = 0, motorOffset = 0, rowOffset = 0; j < 3; j++, rowOffset += 0x18, motorOffset += 4) {
             Storage16 axis;
             jj_802DB87C::__ct__9hkVector4FRC9hkVector4((float*)&axis,
                                                        (const float*)((PtrFnI)fn_802DB8A0)(rotationStorage, j));
@@ -906,24 +910,22 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
             *(float*)(motorInput + 0x10) = targetError(j);
             *(float*)(motorInput + 0x14) = previousError(j);
             char motorOutput[0x18];
-            ((hkMotorBuildJacobian*)*(void**)((char*)((PtrFnI)fn_802DAD64)((char*)self + 0x18, i) + 0x40 + j * 4))
+            ((hkMotorBuildJacobian*)*(void**)((char*)((PtrFnI)fn_802DAD64)((char*)self + 0x18, i) + 0x40 + motorOffset))
                 ->hkCalcMotorData((const u8*)motorInput, (float*)motorOutput);
             ((void (*)(void*, void*, void*, void*))jj_fn_802DB8B4::fn_802DB8B4)(
                 motorOutput, inCopyStorage, &outCopy,
-                (char*)((PtrFnI)jj_fn_802DBBF4::fn_802DBBF4)(motorsStorage, i) + j * 0x18 + 4);
+                (char*)((PtrFnI)jj_fn_802DBBF4::fn_802DBBF4)(motorsStorage, i) + rowOffset + 4);
             outCopy.m_jacobianSchemas = schemas;
         }
-        quatOffset += 16;
+        quatOffset += 4;
         resultIndex += 6;
     }
     ((VoidFn2)jj_fn_802DBC04::fn_802DBC04)(&out, &outCopy);
 
     u8* flags = (u8*)self->getConstraintFlags(((PtrFn1)fn_802DAE54)(instance));
     {
-        flag = flags;
         for (int i = 0; i < numConstraints; i++) {
-            *(u8*)((PtrFnI)jj_fn_802DBBF4::fn_802DBBF4)(motorsStorage, i) = *flag;
-            flag++;
+            *(u8*)((PtrFnI)jj_fn_802DBBF4::fn_802DBBF4)(motorsStorage, i) = flags[i];
         }
     }
     struct Params {

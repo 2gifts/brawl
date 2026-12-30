@@ -616,8 +616,8 @@ extern "C" const hkAxisIndexTriple lbl_8040F994;
 // The angle of a ragdoll motor: the twist axis is the half-way axis of the two frames' axis columns (B's column when
 // they cancel), and the angle is that of the reference column of the other frame around it, measured from B's
 // reference column.
-static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVector4& axisOther, const hkVector4& refB,
-                                             const hkVector4& refOther, hkVector4& twistAxisOut) {
+static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisOther, const hkVector4& axisB,
+                                             const hkVector4& refOther, const hkVector4& refB, hkVector4& twistAxisOut) {
     hkVector4 twistAxis;
     twistAxis.setAdd4(axisB, axisOther);
     hkSimdReal len = twistAxis.length3();
@@ -658,19 +658,26 @@ static inline void hkRagdollMotorBuildRow(const hkVector4& motorAxis, hkReal cur
         }
 }
 
+// HYPOTHESIS: accessors of the atom's runtime data, as inlines (their results are coloured before the named locals).
+static inline hkReal* hkRagdollMotorAtom_getPreviousTargetAngles(const hkRagdollMotorConstraintAtom* atom, char* runtime) {
+    return (hkReal*)(runtime + atom->m_previousTargetAnglesOffset);
+}
+static inline u8* hkRagdollMotorAtom_getInitialized(const hkRagdollMotorConstraintAtom* atom, char* runtime) {
+    return (u8*)(runtime + atom->m_initializedOffset);
+}
+
 // hkRagdollMotorConstraintAtom builder: three motor rows, one per motor, each driving the angle around the
 // half-way axis of B's frame and the target frame (B's world rotation times m_targetFrameAinB).
 // TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
 extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
                             const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
     char* runtime = (char*)(void*)in.unk44;
-    int initializedOffset = atom->m_initializedOffset;
-    hkReal* previousTargetAngles = (hkReal*)(runtime + atom->m_previousTargetAnglesOffset);
+    u8* initialized = hkRagdollMotorAtom_getInitialized(atom, runtime);
+    hkReal* previousTargetAngles = hkRagdollMotorAtom_getPreviousTargetAngles(atom, runtime);
     if (atom->m_isEnabled) {
         hkRotation targetFrame;
         hkMatrix3_setMulMat3Mat3(&targetFrame, (const hkMatrix3*)(const hkTransform*)in.m_transformB,
                                  &atom->m_targetFrameAinB);
-        u8* initialized = (u8*)(runtime + initializedOffset);
         hkConstraintMotorInput motorIn;
         motorIn.m_lastResults.m_impulseApplied = 0.0f;
         motorIn.m_lastResults.m_internalSolverData = 0.0f;
@@ -683,12 +690,12 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
                 hkVector4 motorAxis;
                 // TODO: clean up: double locals give the frsp conversions at their float uses, as in the target.
                 double currentAngle =
-                    hkRagdollMotorCalcAngle(baseB.getColumn(axes.m_index[i]), baseA.getColumn(axes.m_index[i]),
-                                            baseB.getColumn(refs.m_index[i]), baseA.getColumn(refs.m_index[i]),
+                    hkRagdollMotorCalcAngle(baseA.getColumn(axes.m_index[i]), baseB.getColumn(axes.m_index[i]),
+                                            baseA.getColumn(refs.m_index[i]), baseB.getColumn(refs.m_index[i]),
                                             motorAxis);
                 double targetAngle =
-                    hkRagdollMotorCalcAngle(baseB.getColumn(axes.m_index[i]), targetFrame.getColumn(axes.m_index[i]),
-                                            baseB.getColumn(refs.m_index[i]), targetFrame.getColumn(refs.m_index[i]),
+                    hkRagdollMotorCalcAngle(targetFrame.getColumn(axes.m_index[i]), baseB.getColumn(axes.m_index[i]),
+                                            targetFrame.getColumn(refs.m_index[i]), baseB.getColumn(refs.m_index[i]),
                                             motorAxis);
                 hkRagdollMotorBuildRow(motorAxis, currentAngle, targetAngle, motor, &initialized[i],
                                        previousTargetAngles, i, motorIn,

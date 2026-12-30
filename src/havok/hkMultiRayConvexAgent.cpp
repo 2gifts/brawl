@@ -184,6 +184,10 @@ extern "C" char lbl_8059EF88[3]; // "Et"
 // BYTES: the symmetric processCollision below inlines this whole body (the unit's auto-inline limit is raised for it).
 #pragma push
 #pragma inline_max_auto_size(2000)
+// HYPOTHESIS: getter, the returned value is coloured before the named locals.
+static inline hkProcessCdPoint* getFirstFreePoint(const hkProcessCollisionOutput& output) {
+    return output.m_firstFreeContactPoint;
+}
 static inline void tp(hkVector4& o, const hkTransform& t, const hkVector4& v) {
     const hkRotation& r = t.m_rotation;
     hkReal vx = v.x; hkReal vy = v.y; hkReal vz = v.z;
@@ -198,14 +202,13 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
     const hkMultiRayShape* shape;
     const hkShape* convex;
     int numRays;
-    hkProcessCdPoint* point;
     const hkMultiRayShape::Ray* ray;
     int i;
     convex = bodyB.m_shape;
     shape = (const hkMultiRayShape*)bodyA.m_shape;
     hkTransform aTb;
     aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    numRays = shape->m_rays.getSize();
+    numRays = shape->m_rays.m_size;
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
@@ -221,7 +224,7 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
                 m_contactPointIds[i] = 0xFFFF;
             }
         } else {
-            point = output.m_firstFreeContactPoint;
+            hkProcessCdPoint* point = getFirstFreePoint(output);
             hkVector4 hitPoint;
             hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, rayOutput.m_hitFraction);
             point->m_contact.m_position.setTransformedPos(*(const hkTransform*)bodyB.m_motion, hitPoint);

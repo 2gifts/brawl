@@ -658,46 +658,59 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceB(hkFeaturePointCache& c
     return false;
 }
 
+// HYPOTHESIS: out-first wrapper of the rotation, the extra inline level gives the target's lane registers.
+static inline void hkBoxBox_rotateDir(hkVector4& out, const hkRotation& r, const hkVector4& v) {
+    out._setRotatedDir(r, v);
+}
+
 // Re-validates every manifold point against the current transforms: a point whose features still touch is written
 // to the output again, the others are removed (with their contact point).
 void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
+    hkBoxBoxManifold::Point* point;
     for (int i = 0; i < manifold.m_numPoints;) {
-        hkBoxBoxManifold::Point& point = manifold.m_points[i];
-        int featureA = point.unk0;
+        point = &manifold.m_points[i];
+        int featureA = point->unk0;
         if (featureA <= 2) {
             hkFeaturePointCache cache;
-            if (checkPointFaceA(cache, featureA, point.unk1)) {
+            if (checkPointFaceA(cache, featureA, point->unk1)) {
                 i++;
-                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
-                int axis = point.unk0;
-                cp->m_contactPointId = point.unk2;
+                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint;
+                m_result->m_firstFreeContactPoint++;
+                int axis = point->unk0;
+                cp->m_contactPointId = point->unk2;
                 cp->m_contact.m_position._setTransformedPos(m_wTb, cache.unk10);
-                cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTa.getColumn(axis));
-                cp->m_contact.m_normal.w = cache.m_distance;
+                hkReal dist = cache.m_distance;
+                hkReal scale = -cache.m_normalScale;
+                cp->m_contact.m_normal.setMul4(scale, m_wTa.getColumn(axis));
+                cp->m_contact.m_normal.w = dist;
                 continue;
             }
         } else if (featureA <= 6) {
             hkFeaturePointCache cache;
-            if (checkPointFaceB(cache, featureA, point.unk1)) {
+            if (checkPointFaceB(cache, featureA, point->unk1)) {
                 i++;
-                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
-                int axis = point.unk0 - 4;
-                cp->m_contactPointId = point.unk2;
+                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint;
+                m_result->m_firstFreeContactPoint++;
+                int axis = point->unk0 - 4;
+                cp->m_contactPointId = point->unk2;
                 cp->m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
-                cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTb.getColumn(axis));
-                cp->m_contact.m_normal.w = cache.m_distance;
+                hkReal dist = cache.m_distance;
+                hkReal scale = -cache.m_normalScale;
+                cp->m_contact.m_normal.setMul4(scale, m_wTb.getColumn(axis));
+                cp->m_contact.m_normal.w = dist;
                 continue;
             }
         } else {
             hkFeaturePointCache cache;
             cache.m_featureIndex = featureA;
-            cache.m_featureIndexB = point.unk1;
+            cache.m_featureIndexB = point->unk1;
             if (isValidEdgeEdge(cache)) {
                 i++;
-                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
-                cp->m_contactPointId = point.unk2;
+                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint;
+                m_result->m_firstFreeContactPoint++;
+                cp->m_contactPointId = point->unk2;
                 cp->m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
-                cp->m_contact.m_normal._setRotatedDir(m_wTa.getRotation(), cache.m_normal);
+                hkBoxBox_rotateDir(cp->m_contact.m_normal, m_wTa.getRotation(), cache.m_normal);
                 cp->m_contact.m_normal.w = cache.m_distance;
                 continue;
             }

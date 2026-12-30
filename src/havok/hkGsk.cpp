@@ -1055,6 +1055,29 @@ void hkGsk::reduceDimensionExtended() {
     }
 }
 
+// The reciprocal square root with the estimate held as a double (frsqrte and frsp in separate registers), as in
+// hkGskCache.cpp.
+static inline hkReal hkGsk_sqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
+// The direction normal to two edges. BYTES: the product is one inline level deeper than a direct setCross call (its
+// lanes take their registers in the order x, y, z). HYPOTHESIS: the helper and its name.
+static inline void hkGsk_calcEdgeNormal(hkVector4& normalOut, const hkVector4& edge0, const hkVector4& edge1) {
+    normalOut.setCross(edge0, edge1);
+}
+
+// x + y + z. BYTES: the sum comes back from an inline call. HYPOTHESIS: the name.
+static inline hkReal hkGsk_horizontalAdd3(const hkVector4& v) {
+    return v.x + v.y + v.z;
+}
+
 // Map name hkGskRecalcContactInternal: the contact (position on A's side and the normal with the
 // distance in w) of the closest feature pair, keyed like reduceDimension by (dimA << 3) | dimB. A vertex pair takes
 // the plane when the pair is nearly along it; edge pairs use the cross product of the edges unless they are nearly
@@ -1089,7 +1112,7 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
             dist = normal.dot3(plane);
             normal = plane;
         } else {
-            dist = normal.length3();
+            dist = 1.0f / hkGsk_sqrtInverse(normal.lengthSquared3());
             normal.mul4(1.0f / dist);
         }
         normal.w = dist;
@@ -1116,7 +1139,7 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
         eB0.setSub4(verticesB[2], verticesB[1]);
         eB1.setSub4(verticesB[0], verticesB[2]);
         eB2.setSub4(verticesB[1], verticesB[0]);
-        normal.setCross(eB0, eB1);
+        hkGsk_calcEdgeNormal(normal, eB0, eB1);
         hkReal inv = normal.lengthInverse3();
         if (hkMath::isNegative(normal.dot3(plane)) != 0) {
             normal.setNeg4(normal);
@@ -1132,7 +1155,7 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
         eA0.setSub4(verticesA[2], verticesA[1]);
         eA1.setSub4(verticesA[0], verticesA[2]);
         eA2.setSub4(verticesA[1], verticesA[0]);
-        normal.setCross(eA0, eA1);
+        hkGsk_calcEdgeNormal(normal, eA0, eA1);
         hkReal inv = normal.lengthInverse3();
         if (hkMath::isNegative(normal.dot3(plane)) != 0) {
             normal.setNeg4(normal);
@@ -1149,11 +1172,11 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
         dA.setSub4(verticesA[1], verticesA[0]);
         dB.setSub4(verticesB[1], verticesB[0]);
         hkCollideTriangleUtil::closestLineSegLineSeg(verticesA[0], dA, verticesB[0], dB, result);
-        normal.setCross(dA, dB);
+        hkGsk_calcEdgeNormal(normal, dA, dB);
         sqA.setMul4(dA, dA);
         sqB.setMul4(dB, dB);
         sum.setAdd4(sqA, sqB);
-        hkReal total = sum.x + sum.y + sum.z;
+        hkReal total = hkGsk_horizontalAdd3(sum);
         hkReal len2 = normal.lengthSquared3();
         if (0.001f * len2 > total * total) {
             if (hkMath::isNegative(normal.dot3(plane)) != 0) {

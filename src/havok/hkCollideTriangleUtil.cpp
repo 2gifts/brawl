@@ -118,7 +118,10 @@ int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const
         hkVector4 closest;
         closestPointLineSeg(position, tri[lbl_805A47DC[region + 2]], tri[lbl_805A47DC[region]], closest);
         result.m_hitDirection.setSub4(position, closest);
-        hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInv(result.m_hitDirection.lengthSquared3());
+        hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInv(
+            result.m_hitDirection.x * result.m_hitDirection.x +
+            result.m_hitDirection.y * result.m_hitDirection.y +
+            result.m_hitDirection.z * result.m_hitDirection.z);
         result.m_distance = len;
         result.m_hitDirection.mul4(1.0f / len);
     } else {
