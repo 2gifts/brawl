@@ -74,9 +74,12 @@ static inline void setVision19C(stDxPStadium* stage, s16 value) {
     static_cast<grStadiumVision*>(stage->getGround(0))->m_unk19C = value;
 }
 
+// BYTES: the standalone factory is retained even though stClassInfoImpl also inlines it.
+#pragma force_active on
 stDxPStadium* stDxPStadium::create() {
     return new (Heaps::StageInstance) stDxPStadium;
 }
+#pragma force_active reset
 
 stDxPStadium::stDxPStadium() : stMelee("stDxPStadium", Stages::DxPStadium) {
     m_terrainScale = 0.0f;

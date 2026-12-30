@@ -7528,7 +7528,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_dxpstadium/st_dxpstadium.cpp"),
+            Object(Matching, "mo_stage/st_dxpstadium/st_dxpstadium.cpp"),
         ],
     },
     {

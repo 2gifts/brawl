@@ -74,8 +74,8 @@ public:
     virtual bool loading();
     virtual void update(float deltaFrame);
     virtual void setVision(u8 kind);
-    virtual bool isBamperVector() { return true; }
     virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
+    virtual bool isBamperVector() { return true; }
 
     void updateSpecialStage(float deltaFrame);
     void updateVisionTerrain(float deltaFrame);
