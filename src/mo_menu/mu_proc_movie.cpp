@@ -100,6 +100,11 @@ static inline int getMovieId(muProcMovie* proc, u8 row, u8 col) {
     return proc->m_list[proc->m_page * muProcMovie::Slots + no];
 }
 
+// The movie that is chosen now.
+static inline int getCurMovieId(muProcMovie* proc) {
+    return getMovieId(proc, proc->m_row, proc->m_col);
+}
+
 // Sends all of the icons to an animation.
 static inline void setAnims(muProcMovie* proc, MuAnimIdxData* anim) {
     for (int i = 0; i < muProcMovie::Slots; i++) {
@@ -130,7 +135,15 @@ static inline void setCursor(muProcMovie* proc, u8 col, u8 row) {
     sprintf(name, "pos%02d", getCursorNo(proc, row, col));
     getSlotGroup(proc)->PushBack(cursor, name);
     int id = getMovieId(proc, row, col);
-    int help = id != muProcMovie::Id_Adv ? sMovieTexts[id].m_help : muProcMovie::Msg_AdvHelp;
+    int help;
+    switch (id) {
+    default:
+        help = sMovieTexts[id].m_help;
+        break;
+    case muProcMovie::Id_Adv:
+        help = muProcMovie::Msg_AdvHelp;
+        break;
+    }
     proc->m_panel->setMsg(help, 1, proc->m_msg->getBinary());
 }
 
@@ -203,7 +216,7 @@ int muProcMovie::proc() {
             getSlotGroup(this)->Remove(m_objs[Obj_Cursor]->m_sceneModel);
             setAnims(this, &sMovieAnims[3]);
             m_animState = Anim_Going;
-            int id = getMovieId(this, m_row, m_col);
+            int id = getCurMovieId(this);
             if (id == Id_Adv) {
                 m_result = Code_Adv;
             } else {

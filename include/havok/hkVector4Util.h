@@ -24,22 +24,22 @@ static inline void hkVector4Util_copyTransform(hkTransform& out, const hkTransfo
     out.m_translation.x = tr.x; out.m_translation.y = tr.y; out.m_translation.z = tr.z; out.m_translation.w = tr.w;
 }
 
+// Pointer plus a byte offset, read-only form (sibling of hkAddByteOffset in hkAgent1nTrack.h; name inferred).
+static inline const void* hkAddByteOffsetConst(const void* base, int offset) {
+    return (const char*)base + offset;
+}
+
 // BYTES: one body for the out-of-line copy (hkGsk.o) and all the inlined ones: the count is copied to a local and the
-// index is unsigned (byte offsets instead of pointer induction variables). vIn and vOut may be the same array.
+// output index is unsigned (byte offsets instead of pointer induction variables). vIn and vOut may be the same array.
+// The input goes through hkAddByteOffsetConst, which gives every user the image's register order.
 inline void hkVector4Util::transformPoints(const hkTransform& t, const hkVector4* vIn, int numVectors, hkVector4* vOut) {
     int n;
     hkTransform unaliased;
     hkVector4Util_copyTransform(unaliased, t);
     n = numVectors;
     for (int i = 0; i < n; i++) {
-#ifdef HK_TRANSFORM_POINTS_INPUT_FIRST
-        // MATCH-ONLY: hkCapsuleTriangleAgent3.o and hkMultiSphereAgent.o need the input reference first (register order).
-        const hkVector4& in = vIn[static_cast<u32>(i)];
         hkVector4& out = vOut[static_cast<u32>(i)];
-#else
-        hkVector4& out = vOut[static_cast<u32>(i)];
-        const hkVector4& in = vIn[static_cast<u32>(i)];
-#endif
+        const hkVector4& in = *(const hkVector4*)hkAddByteOffsetConst(vIn, i * sizeof(hkVector4));
         hkReal z = in.z;
         hkReal y = in.y;
         hkReal x = in.x;

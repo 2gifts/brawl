@@ -249,9 +249,7 @@ void gfBootLoadCommonResource::proc() {
     readQuake:
         if (m_handle4.isReady()) {
             m_handle4.getReturnStatus();
-            u32 size = m_handle4.getSize();
-            void* buffer = m_handle4.getBuffer();
-            fn_8009D2DC()->loadResource(buffer, size, Heaps::SystemFW);
+            fn_8009D2DC()->loadResource(m_handle4.getBuffer(), m_handle4.getSize(), Heaps::SystemFW);
             m_handle4.release();
             unk0 = 5;
             goto readRumble;

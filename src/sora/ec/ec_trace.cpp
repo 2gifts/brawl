@@ -835,6 +835,11 @@ void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf
 }
 
 // create_new_seg2 generalised to the point at rate (0: a, 1: b) instead of halfway; renderXlu calls it.
+// HYPOTHESIS: the name. BYTES: the extra inline level gives the native register order of the in-place add.
+static inline void ecOffsetPoint(Vec3f& point, const Vec3f& offset) {
+    Vec3fAdd(&point, &point, &offset);
+}
+
 void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf* __restrict b, f32* angle, f32 rate) {
     Vec3f dir;
     Vec3f dirA;
@@ -867,14 +872,14 @@ void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_Tra
         bulge = radius * bulge;
         bulge = radius - bulge;
         out->a = a->a * (1.0f - rate) + b->a * rate;
-        Vec3fAdd(&out->a, &out->a, &(dir * bulge));
+        ecOffsetPoint(out->a, dir * bulge);
         chord = rate * (b->b - a->b).length();
         radius = chord / sinf(theta);
         bulge = cosf(theta);
         bulge = radius * bulge;
         bulge = radius - bulge;
         out->b = a->b * (1.0f - rate) + b->b * rate;
-        Vec3fAdd(&out->b, &out->b, &(dir * bulge));
+        ecOffsetPoint(out->b, dir * bulge);
     }
 }
 

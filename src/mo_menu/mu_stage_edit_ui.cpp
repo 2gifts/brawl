@@ -1777,15 +1777,21 @@ void muStageEditUI::calcMoveGrid(int immediate) {
             bool there = false;
             MuObject* grid = m_grid;
             position = grid->m_trans;
-            float x = position.m_x + (m_gridTranslation.m_x - position.m_x) / 8.0f;
-            if ((float)__fabs(m_gridTranslation.m_x - x) < 0.05f) {
+            float x = (m_gridTranslation.m_x - position.m_x) / 8.0f;
+            x = position.m_x + x;
+            float dx = m_gridTranslation.m_x - x;
+            dx = __fabs(dx);
+            if (dx < 0.05f) {
                 position.m_x = m_gridTranslation.m_x;
                 there = true;
             } else {
                 position.m_x = x;
             }
-            float y = position.m_y + (m_gridTranslation.m_y - position.m_y) / 8.0f;
-            if ((float)__fabs(m_gridTranslation.m_y - y) < 0.05f) {
+            float y = (m_gridTranslation.m_y - position.m_y) / 8.0f;
+            y = position.m_y + y;
+            float dy = m_gridTranslation.m_y - y;
+            dy = __fabs(dy);
+            if (dy < 0.05f) {
                 position.m_y = m_gridTranslation.m_y;
                 if (there) {
                     panReady = true;

@@ -111,61 +111,8 @@ static inline void hkCapsuleTriangleAgent_calcContacts(const hkCdBody& bodyA, co
     hkVector4Util::transformPoints(bodyA.getTransform(), &capsA->m_vertexA, 2, capsPoints);
     hkVector4Util::transformPoints(bodyB.getTransform(), triB->getVertices(), 3, triPoints);
     hkReal tol = input.getTolerance();
-    hkReal rA = capsA->m_radius;
     hkReal rB = triB->m_radius;
-    hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, cache, tol, searchManifold, points);
-}
-
-static inline void tpA(const hkTransform& t, const hkVector4* vIn, int numVectors, hkVector4* vOut) {
-    int n;
-    hkTransform unaliased;
-    hkVector4Util_copyTransform(unaliased, t);
-    n = numVectors;
-    for (int i = 0; i < n; i++) {
-        hkVector4& out = vOut[static_cast<u32>(i)];
-        const hkVector4& in = vIn[static_cast<u32>(i)];
-        hkReal z = in.z;
-        hkReal y = in.y;
-        hkReal x = in.x;
-        out.x = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
-        out.y = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
-        out.z = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
-        out.w = 0.0f;
-    }
-}
-static inline void tpB(const hkTransform& t, const hkVector4* vIn, int numVectors, hkVector4* vOut) {
-    int n;
-    hkTransform unaliased;
-    hkVector4Util_copyTransform(unaliased, t);
-    n = numVectors;
-    for (int i = 0; i < n; i++) {
-        const hkVector4& in = vIn[static_cast<u32>(i)];
-        hkVector4& out = vOut[static_cast<u32>(i)];
-        hkReal z = in.z;
-        hkReal y = in.y;
-        hkReal x = in.x;
-        out.x = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
-        out.y = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
-        out.z = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
-        out.w = 0.0f;
-    }
-}
-// The capsule (A) and triangle (B) in world space, and the contacts between them (points[0] for the capsule's axis,
-// points[1] / points[2] for its ends when searchManifold is set). TODO: clean up -- the aligned dummy stands in for
-// Havok's aligned vector locals (copy propagation off).
-static inline void hkCapsuleTriangleAgent_calcContacts2(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                      const hkCollideTriangleUtil::PointTriangleDistanceCache& cache,
-                                                      const hkCollisionInput& input, int searchManifold, hkContactPoint* points) {
-    int dummy __attribute__((aligned(16))) = 0;
-    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
-    hkVector4 triPoints[3];
-    hkVector4 capsPoints[2];
-    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
-    tpA(bodyA.getTransform(), &capsA->m_vertexA, 2, capsPoints);
-    tpB(bodyB.getTransform(), triB->getVertices(), 3, triPoints);
-    hkReal tol = input.getTolerance();
     hkReal rA = capsA->m_radius;
-    hkReal rB = triB->m_radius;
     hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, cache, tol, searchManifold, points);
 }
 
@@ -175,7 +122,7 @@ static inline int hkCapsuleTriangleAgent_getClosestPoint(const hkCdBody& bodyA, 
                                                         const hkCollideTriangleUtil::PointTriangleDistanceCache& cache,
                                                         const hkCollisionInput& input, hkContactPoint* points,
                                                         hkContactPoint& contact) {
-    hkCapsuleTriangleAgent_calcContacts2(bodyA, bodyB, cache, input, 0, points);
+    hkCapsuleTriangleAgent_calcContacts(bodyA, bodyB, cache, input, 0, points);
     // MATCH-ONLY: declared d1 first for the image's register order.
     hkReal d1, d0;
     d0 = points[0].m_normal.w;

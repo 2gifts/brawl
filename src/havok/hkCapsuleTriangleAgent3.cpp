@@ -3,8 +3,6 @@
 // bytes). Functions in address order: registerAgent3, create, sepNormal (0x802FB9A4, not written yet), cleanup,
 // removePoint, commitPotential, createZombie, destroy, process (0x802FBF78, not written yet).
 
-// MATCH-ONLY: this unit needs the other reference order in hkVector4Util::transformPoints.
-#define HK_TRANSFORM_POINTS_INPUT_FIRST
 #include <havok/hkCapsuleTriangleAgent3.h>
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkCollisionAgent.h>
@@ -130,15 +128,12 @@ void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentD
     hkContactPoint points[3];
     const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
     int dummy __attribute__((aligned(16))) = 0;
-    const hkTransform& tA = bodyA.getTransform();
-    const hkShape* shapeA = bodyA.getShape();
-    const hkCapsuleShape* capsA = (const hkCapsuleShape*)shapeA;
+    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
     const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
     hkVector4 capsPoints[2];
-    hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);
+    hkVector4Util::transformPoints(bodyA.getTransform(), &capsA->m_vertexA, 2, capsPoints);
     hkVector4 triPoints[3];
-    const hkVector4* triVerts = &triB->m_vertexA;
-    hkVector4Util::transformPoints(bodyB.getTransform(), triVerts, 3, triPoints);
+    hkVector4Util::transformPoints(bodyB.getTransform(), triB->getVertices(), 3, triPoints);
     hkReal rB = triB->m_radius;
     hkReal rA = capsA->m_radius;
     hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, data->m_triangleCache, HK_REAL_MAX, 0, points);
@@ -165,8 +160,8 @@ void* hkCapsuleTriangleAgent3::process(const hkAgent3ProcessInput& input, hkAgen
     const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
     int dummy __attribute__((aligned(16))) = 0;
     const hkTransform& tA = bodyA.getTransform();
-    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
-    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
+    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.m_shape;
+    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.m_shape;
     hkVector4 capsPoints[2];
     hkVector4Util::transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);
     hkVector4 triPoints[3];

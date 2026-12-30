@@ -610,9 +610,10 @@ void hkContinuousSimulation::removeToiEventsOfEntity(hkEntity* entity) {
         if ((hkEntity*)m_toiEvents[i].unk04[0] == entity || (hkEntity*)m_toiEvents[i].unk04[1] == entity) {
             // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original (the event is reloaded).
             hkToiEvent* event __attribute__((aligned(16))) = &m_toiEvents[i];
+            hkCollidable& collidableB = ((hkEntity*)event->unk04[1])->m_collidable;
+            hkEntity* entityA = (hkEntity*)event->unk04[0];
             ((hkContactMgr*)event->unk18)
-                ->removeToi(((hkEntity*)event->unk04[0])->m_collidable, ((hkEntity*)event->unk04[1])->m_collidable,
-                            *(hkContactPointMaterial*)&event->unk10);
+                ->removeToi(entityA->m_collidable, collidableB, *(hkContactPointMaterial*)&event->unk10);
             m_toiEvents.removeAt(i);
             i--;
         }

@@ -78,6 +78,11 @@ static inline void lerp2Quat(const hkSweptTransform& st, hkReal t, hkQuaternion&
     out.m_vec.mul4(sqrtInverse(len2));
 }
 
+// Squared length of a quaternion as a hkReal (lengthSquared4 returns the aligned hkSimdReal).
+static inline hkReal quatLengthSquared(const hkVector4& v) {
+    return v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
+}
+
 // TODO: clean up: the same blend for backStepMotionState and freezeMotionState. Only the declaration order of the
 // midpoint scale and the normalize differ (the estimate is kept in a double there).
 static inline void lerp2QuatBackStep(const hkSweptTransform& st, hkReal t, hkQuaternion& out) {
@@ -85,8 +90,7 @@ static inline void lerp2QuatBackStep(const hkSweptTransform& st, hkReal t, hkQua
     hkVector4 rot1 = st.m_rotation1.m_vec;
     {
         out.m_vec.setAdd4(rot0, rot1);
-        hkReal len2 = out.m_vec.x * out.m_vec.x + out.m_vec.y * out.m_vec.y + out.m_vec.z * out.m_vec.z +
-                       out.m_vec.w * out.m_vec.w;
+        hkReal len2 = quatLengthSquared(out.m_vec);
         hkReal r = 0.75f - 0.125f * len2;
         r = r * (1.5f - 0.5f * len2 * r * r);
         out.m_vec.mul4(r);
