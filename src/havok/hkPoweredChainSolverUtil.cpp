@@ -657,20 +657,19 @@ static inline hkReal hkPoweredChain_angularOffDiagonal(const hkVector4& a, const
 
 extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredChainAngularRow* angular,
                             int* accumulatorOffsets, char* accumulators, hkMatrix6& out) {
-    // TODO: clean up: the entries are written through float pointers (every store may alias the inputs).
     for (int i = 0; i < 3; i++) {
-        hkPoweredChainLinearRow& li = linear[row * 3 + i];
-        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
+        int k0 = row * 3;
+        hkPoweredChainLinearRow& li = linear[k0 + i];
+        hkPoweredChainAngularRow& ai = angular[k0 + i];
         for (int j = 0; j < 3; j++) {
             hkVelocityAccumulator* acc =
                 (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
-            hkPoweredChainLinearRow& lj = linear[row * 3 + j + 3];
-            hkPoweredChainAngularRow& aj = angular[row * 3 + j + 3];
-            hkVector4* col = &((hkVector4*)&out)[j];
-            ((hkReal*)&col[0])[i] = hkPoweredChain_linearOffDiagonal(li, lj, acc);
-            ((hkReal*)&col[9])[i] = hkPoweredChain_angularOffDiagonal(ai.m_angularB, aj.m_angularA, acc);
-            ((hkReal*)&col[3])[i] = hkPoweredChain_angularOffDiagonal(li.m_angularB, aj.m_angularA, acc);
-            ((hkReal*)&col[6])[i] = hkPoweredChain_angularOffDiagonal(ai.m_angularB, lj.m_angularA, acc);
+            hkPoweredChainLinearRow& lj = linear[k0 + j + 3];
+            hkPoweredChainAngularRow& aj = angular[k0 + j + 3];
+            out.m_m[0][0](i, j) = hkPoweredChain_linearOffDiagonal(li, lj, acc);
+            out.m_m[0][1](i, j) = hkPoweredChain_angularOffDiagonal(li.m_angularB, aj.m_angularA, acc);
+            out.m_m[1][1](i, j) = hkPoweredChain_angularOffDiagonal(ai.m_angularB, aj.m_angularA, acc);
+            out.m_m[1][0](i, j) = hkPoweredChain_angularOffDiagonal(ai.m_angularB, lj.m_angularA, acc);
         }
     }
 }
@@ -749,8 +748,8 @@ extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow*
         hkPoweredChainLinearRow& li = linear[row * 3 + i];
         hkPoweredChainAngularRow& ai = angular[row * 3 + i];
         for (int j = i; j < 3; j++) {
-            hkVelocityAccumulator* accA = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
-            hkVelocityAccumulator* accB = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
+            const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
             {
                 hkPoweredChainLinearRow& lj = linear[row * 3 + j];
                 hkVector4 lin;
@@ -800,8 +799,8 @@ extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow*
         hkPoweredChainAngularRow& ai = angular[row * 3 + i];
         for (int j = 0; j < 3; j++) {
             hkPoweredChainLinearRow& lj = linear[row * 3 + j];
-            hkVelocityAccumulator* accA = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
-            hkVelocityAccumulator* accB = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
+            const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
             hkVector4 angA;
             angA.setMul4(ai.m_angularA, lj.m_angularA);
             hkVector4 angB;

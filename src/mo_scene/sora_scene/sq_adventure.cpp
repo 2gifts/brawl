@@ -2044,27 +2044,12 @@ void sqAdventure::setNext() {
             unk8 = 0x28;
             adKeepManager::getInstance()->useGameOverInTiming();
             scAdvGameover* scene = dynamic_cast<scAdvGameover*>(manager->searchScene("scAdvGameover"));
-            bool isFirst = false;
-            if (lbl_1_bss_1A4C == 0) {
-                int place = lbl_1_bss_1A4C;
-                if (place > 0x21) {
-                    place = 0x21;
-                }
-                int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-                bool isCleared;
-                if (levelKind == 3 || levelKind == 4) {
-                    isCleared = true;
-                } else {
-                    isCleared = false;
-                }
-                if (!isCleared) {
-                    isFirst = true;
-                }
-            }
-            if (isFirst) {
-                scene->unkC = false;
-            } else {
+            int place = lbl_1_bss_1A4C > 0x21 ? 0x21 : lbl_1_bss_1A4C;
+            if (lbl_1_bss_1A4C != 0 || g_GameGlobal->m_advData->m_levels[place].m_kind == 3 ||
+                g_GameGlobal->m_advData->m_levels[place].m_kind == 4) {
                 scene->unkC = true;
+            } else {
+                scene->unkC = false;
             }
             for (u32 i = 0; i < adKeepManager::getInstance()->getAdGotRareItemNum(); i++) {
                 adKeepRareItem* item = adKeepManager::getInstance()->getAdGotRareItem(i);

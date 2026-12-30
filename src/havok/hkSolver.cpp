@@ -1772,35 +1772,7 @@ extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schemaDa
                             hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     const hkReal* schema = (const hkReal*)schemaData;
     const hkVector4* jac = (const hkVector4*)jacobian;
-    hkReal tau = schema[1];
-    hkReal damping = schema[2];
-    hkVector4 v;
-    hkVector4 va;
-    hkVector4 wa;
-    hkVector4 vb;
-    hkVector4 wb;
-    hkVector4 d1;
-    hkVector4 pa1;
-    hkVector4 pb1;
-    va.setSub4(a->m_linearVel, a->unk40);
-    wa.setSub4(a->m_angularVel, a->unk50);
-    vb.setSub4(b->m_linearVel, b->unk40);
-    wb.setSub4(b->m_angularVel, b->unk50);
-    d1.setSub4(va, vb);
-    pa1.setMul4(wa, jac[1]);
-    pb1.setMul4(wb, jac[2]);
-    d1.setMul4(d1, jac[0]);
-    pa1.add4(pb1);
-    v.setAdd4(pa1, d1);
-
-    hkVector4 s;
-    hkSolver_linearDot<hkSolverVelD>(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
-    s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
-    v.mul4(damping);
-    hkVector4 r;
-    r.setAdd4(s, v);
-    hkReal impulse = (tau * jac[0].w - ((r.x + r.y) + r.z)) * jac[1].w;
-
+    hkReal impulse = jac[1].w * hkSolver_linearDv0UserTau<hkSolverVelD>(jac, a, b, info, schema[1], schema[2]);
     const hkVector4& j0 = jac[0];
     const hkVector4& j1 = jac[1];
     const hkVector4& j2 = jac[2];
@@ -2181,34 +2153,7 @@ extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, const void* sc
     hkSolverMotorSchema* schema = (hkSolverMotorSchema*)schemaData;
     hkVector4* jac = (hkVector4*)jacobian;
     jac[0].w += schema->m_velocity * ((hkSolverStepTemp*)temp)->m_firstFactor;
-    hkReal tau = schema->m_tau;
-    hkReal damping = schema->m_damping;
-    hkVector4 v;
-    hkVector4 va;
-    hkVector4 wa;
-    hkVector4 vb;
-    hkVector4 wb;
-    hkVector4 d1;
-    hkVector4 pa1;
-    hkVector4 pb1;
-    va.setSub4(a->m_linearVel, a->unk40);
-    wa.setSub4(a->m_angularVel, a->unk50);
-    vb.setSub4(b->m_linearVel, b->unk40);
-    wb.setSub4(b->m_angularVel, b->unk50);
-    d1.setSub4(va, vb);
-    pa1.setMul4(wa, jac[1]);
-    pb1.setMul4(wb, jac[2]);
-    d1.setMul4(d1, jac[0]);
-    pa1.add4(pb1);
-    v.setAdd4(pa1, d1);
-
-    hkVector4 s;
-    hkSolver_linearDotRef(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
-    s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
-    v.mul4(damping);
-    hkVector4 r;
-    r.setAdd4(s, v);
-    hkReal impulse = (tau * jac[0].w - ((r.x + r.y) + r.z)) * jac[1].w;
+    hkReal impulse = jac[1].w * hkSolver_linearDv0UserTau<hkSolverVelD>(jac, a, b, info, schema->m_tau, schema->m_damping);
     if (impulse > schema->m_maxImpulse) {
         schema->m_impulseScale = schema->m_maxImpulse / impulse;
         impulse = schema->m_maxImpulse;

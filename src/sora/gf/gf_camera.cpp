@@ -221,17 +221,23 @@ void gfCamera::setGX() {
 
 void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) {
     gfCamera adjusted = *this;
-    adjusted.m_centerPos += m_0x9C;
-    adjusted.m_rot.m_x += m_rotationOffset.m_x;
-    adjusted.m_rot.m_y += m_rotationOffset.m_y;
+    Vec3f center = adjusted.m_centerPos;
+    Vec3fAdd(&center, &center, &m_0x9C);
+    adjusted.m_centerPos = center;
+    Vec2f rotation(adjusted.m_rot);
+    rotation += Vec2f(m_rotationOffset);
+    adjusted.m_rot.m_x = rotation.m_x;
+    adjusted.m_rot.m_y = rotation.m_y;
     adjusted.m_transformFlag.m_mask = 0xE2;
     adjusted.calc();
     nw4r::g3d::Camera::PostureInfo posture;
     posture.tp = nw4r::g3d::Camera::POSTURE_AIM;
     posture.cameraTwist = -m_rot.m_z * 57.29578f;
     if (unkFC == 0) {
-        Vec3f target = adjusted.m_targetPos + m_targetOffset;
-        camera->SetPosition(adjusted.m_centerPos.m_x, adjusted.m_centerPos.m_y, adjusted.m_centerPos.m_z);
+        Vec3f target = adjusted.m_targetPos;
+        target += m_targetOffset;
+        Vec3f position = m_centerPos + m_0x9C;
+        camera->SetPosition(*reinterpret_cast<const nw4r::math::VEC3*>(&position));
         posture.cameraTarget.x = target.m_x; posture.cameraTarget.y = target.m_y; posture.cameraTarget.z = target.m_z;
     } else {
         camera->SetPosition(*reinterpret_cast<const nw4r::math::VEC3*>(&m_centerPos));
