@@ -7,6 +7,8 @@
 #include <ef/ef_screen.h>
 #include <ef/ef_screen_handle.h>
 #include <sr/sr_common.h>
+// BYTES: fn_8005DA68 takes its minimum in the difference register.
+#define MT_PSMINMAX_IN_PLACE
 #include <mt/mt_ps_minmax.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <revolution/OS/OSFastCast.h>
@@ -217,6 +219,13 @@ struct Color {
     unsigned char r, g, b, a;
     Color() {}
     Color(const Color& other) : r(other.r), g(other.g), b(other.b), a(other.a) {}
+    Color& operator=(const Color& other) {
+        r = other.r;
+        g = other.g;
+        b = other.b;
+        a = other.a;
+        return *this;
+    }
 };
 struct gfCameraController_base { unsigned char id; char pad[3]; };
 class gfCameraController : public gfCameraController_base {
@@ -290,15 +299,6 @@ static inline void initFlashEntry(Entry* found, u8 alpha, float frames, u32 cycl
     flash->period = frames / cycles;
     flash->color = c;
 }
-static inline void initFillV(Data* data, float frames, Color c) {
-    data->flag = 0;
-    data->time = 0.0f;
-    data->duration = frames;
-    data->start = c;
-    data->color = c;
-    data->start.a = 0;
-    data->target = c;
-}
 extern "C" void fn_8005DA68(Self*, Data*);
 
 extern "C" void fn_8005DE38(Self*, unsigned char, int);
@@ -316,7 +316,8 @@ extern "C" void fn_8005DA68(Self* self, Data* data) {
     float duration = data->duration;
     float time = data->time;
     if (duration > 0.0f) {
-        float rate = psMin(time / duration, 1.0f);
+        float rate = time / duration;
+        rate = psMin(rate, 1.0f);
         float r = data->start.r + rate * (data->target.r - data->start.r);
         float g = data->start.g + rate * (data->target.g - data->start.g);
         float b = data->start.b + rate * (data->target.b - data->start.b);
@@ -453,8 +454,8 @@ int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColo
     Entry* found = claimEntry(self, layer);
     int index = -1;
     if (found != NULL) {
-        index = found - self->entries;
         initFlashEntry(found, alpha, frames, cycles, *flashColor);
+        index = found - self->entries;
         Group* flashGroup = &self->groups[layer];
         for (int j = 0; j < 16; j++) {
             if (flashGroup->slots[j] == -1) {
@@ -473,17 +474,23 @@ int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColo
 int efScreen::requestFill(float frames, int layer, int priority, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
-    const Color* fillColor = reinterpret_cast<const Color*>(color);
+    const Color& fillColor = *reinterpret_cast<const Color*>(color);
     Entry* found = claimEntry(self, layer);
     int index = -1;
     if (found != NULL) {
-        index = found - self->entries;
         found->type = 2;
         found->unk2 = 0;
         found->active = 1;
         found->unk4 = priority;
+        index = found - self->entries;
         Data* data = &found->data;
-        initFillV(data, frames, *fillColor);
+        data->flag = 0;
+        data->time = 0.0f;
+        data->duration = frames;
+        data->start = fillColor;
+        data->color = fillColor;
+        data->start.a = 0;
+        data->target = fillColor;
         s8 slotId = index;
         Group* fillGroup = &self->groups[layer];
         for (int j = 0; j < 16; j++) {
