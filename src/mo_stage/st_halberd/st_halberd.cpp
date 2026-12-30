@@ -687,8 +687,8 @@ void stHalberd::updateArm(float deltaFrame) {
         dir.normalize();
         float speed = m_armSpeed;
         dir.m_x *= speed;
-        dir.m_z *= speed;
         dir.m_y *= speed;
+        dir.m_z *= speed;
         m_armPos = m_armPos + dir;
         mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
@@ -903,18 +903,17 @@ void stHalberd::updateArm(float deltaFrame) {
 // Lays the bones, the joints and the hand of the arm along a curve from the shoulder (the matrix of the arm) to the hand.
 void stHalberd::updateArmPos(float deltaFrame) {
     if (m_armOffset.m_x != 0.0f || m_armOffset.m_y != 0.0f || m_armOffset.m_z != 0.0f) {
-        Vec3f pos;
         Vec3f rot;
         Vec3f prev;
         Vec3f hand;
         Vec3f dir; // the hand from the shoulder, then each step along the arm and each segment
         float len = grHalberdLength(m_armOffset);
-        dir.m_x = m_armOffset.m_x;
-        dir.m_y = m_armOffset.m_y;
-        dir.m_z = m_armOffset.m_z;
         prev.m_x = 0.0f;
         prev.m_y = 0.0f;
         prev.m_z = 0.0f;
+        dir.m_x = m_armOffset.m_x;
+        dir.m_y = m_armOffset.m_y;
+        dir.m_z = m_armOffset.m_z;
         dir.normalize();
         dir.m_x *= len;
         dir.m_y *= len;
@@ -922,8 +921,12 @@ void stHalberd::updateArmPos(float deltaFrame) {
         hand = prev + dir;
         mtx(&m_mtxHand[0])->setIdentity();
         mtx(&m_mtxHand[0])->setTrans(hand.m_x, hand.m_y, hand.m_z);
-        Vec3f from(prev.m_x, prev.m_y, prev.m_z);
-        Vec3f to(hand.m_x, hand.m_y, hand.m_z);
+        Vec3f from;
+        Vec3f to;
+        from = prev;
+        to = hand;
+        Vec3f scale;
+        Vec3f pos;
         dir = to - from;
         float dist = grHalberdLength(dir);
         float step = (dist - 10.0f) / 13.0f;
@@ -944,14 +947,15 @@ void stHalberd::updateArmPos(float deltaFrame) {
             dir.m_y *= reach;
             dir.m_z *= reach;
             hand = from + dir;
-            hand.m_y = (from.m_y + sag * nw4r::math::SinIdx(32768.0f * ((float)(i + 1) / (float)count))) + (to.m_y - from.m_y) * ((float)(i + 1) / (float)count);
+            hand.m_y = from.m_y + sag * nw4r::math::SinIdx(32768.0f * ((float)(i + 1) / (float)count));
+            hand.m_y += (to.m_y - from.m_y) * ((float)(i + 1) / (float)count);
             Matrix* joint = mtx(&m_mtxJoint[i]);
             joint->setIdentity();
             joint->setTrans(hand.m_x, hand.m_y, hand.m_z);
             mtx(&m_mtx[6])->mul(joint, joint);
             dir = hand - prev;
             float segLen = grHalberdLength(dir);
-            Vec3f scale(1.0f, 1.0f, segLen / 22.0f);
+            scale.set(1.0f, 1.0f, segLen / 22.0f);
             dir.normalize();
             rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
             rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);
@@ -974,7 +978,7 @@ void stHalberd::updateArmPos(float deltaFrame) {
         hand = to;
         dir = hand - prev;
         float segLen = grHalberdLength(dir);
-        Vec3f scale(1.0f, 1.0f, segLen / 22.0f);
+        scale.set(1.0f, 1.0f, segLen / 22.0f);
         dir.normalize();
         rot.m_x = nw4r::math::Atan2Deg(dir.m_z, dir.m_y) - 90.0f;
         rot.m_y = nw4r::math::Atan2Deg(dir.m_x, dir.m_z);

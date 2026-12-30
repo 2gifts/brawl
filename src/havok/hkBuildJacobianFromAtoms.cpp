@@ -561,7 +561,7 @@ extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstr
                             const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
     int initializedOffset = atom->m_initializedOffset;
     char* runtime = (char*)(void*)in.unk44;
-    int previousTargetAngleOffset = atom->m_previousTargetAngleOffset;
+    hkReal* previousTargetAngle = (hkReal*)(runtime + atom->m_previousTargetAngleOffset);
     hkConstraintMotor* motor = atom->m_motor;
     if (motor && atom->m_isEnabled) {
         hkAxisPermutationTable perm = lbl_8040F964;
@@ -584,7 +584,7 @@ extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstr
             }
         }
         if (!*(u8*)(runtime + initializedOffset)) {
-            *(hkReal*)(runtime + previousTargetAngleOffset) = currentAngle;
+            *previousTargetAngle = currentAngle;
         }
         hkConstraintMotorInput motorIn;
         motorIn.m_lastResults.m_impulseApplied = 0.0f;
@@ -592,13 +592,13 @@ extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstr
         hk1dAngularVelocityMotorBeginJacobianBody(baseA.getColumn(atom->m_motorAxis), in, out.m_jacobians, &motorIn);
         motorIn.m_stepInfo = &in;
         motorIn.m_lastResults = *(const hkSolverResults*)(void*)in.unk44;
-        motorIn.m_deltaTarget = atom->m_targetAngle - *(hkReal*)(runtime + previousTargetAngleOffset);
-        motorIn.m_positionError = *(hkReal*)(runtime + previousTargetAngleOffset) - currentAngle;
+        motorIn.m_deltaTarget = atom->m_targetAngle - *previousTargetAngle;
+        motorIn.m_positionError = *previousTargetAngle - currentAngle;
         hk1dAngularVelocityMotorInfo info;
         ((hkMotorBuildJacobian*)motor)->hkCalcMotorData((const u8*)&motorIn, (float*)&info);
         hk1dAngularVelocityMotorCommitJacobian(info, in, out);
-        if (*(hkReal*)(runtime + previousTargetAngleOffset) != atom->m_targetAngle || !*(u8*)(runtime + initializedOffset)) {
-            *(hkReal*)(runtime + previousTargetAngleOffset) = atom->m_targetAngle;
+        if (*previousTargetAngle != atom->m_targetAngle || !*(u8*)(runtime + initializedOffset)) {
+            *previousTargetAngle = atom->m_targetAngle;
             *(u8*)(runtime + initializedOffset) = 1;
         }
     } else {
