@@ -40577,6 +40577,7 @@ CC008000:WGPIPE
 27,5,9250:__RTTI__20soArray<P9soArticle>
 27,5,9290:__RTTI__32soArrayContractible<P9soArticle>
 27,5,92C0:__RTTI__25soArrayFixed<P9soArticle>
+27,5,92C8:__vt__24soSwitchDecideModuleImpl
 27,5,9310:__RTTI__24soSwitchDecideModuleImpl
 27,5,9340:__RTTI__20soSwitchDecideModule
 27,5,934C:__vt__22soSoundIdExchangerNull
