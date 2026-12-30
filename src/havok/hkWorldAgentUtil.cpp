@@ -1,5 +1,5 @@
 // Havok translation unit hkWorldAgentUtil.o (main.dol 0x802F34F0-0x802F5D5C).
-// Work in progress. Functions in address order (map names in brackets).
+// Functions in address order (map names in brackets).
 //   0x802F34F0   addAgent, removeAgent
 //   0x802F377C   removeAgentAndItsToiEvents, getIslandFromAgentEntry, invalidateTim, warpTime
 //   0x802F39A0   fireActionAdded, fireActionRemoved, fireEntityAdded, fireEntityRemoved, fireEntityShapeSet,
@@ -366,17 +366,6 @@ void hkWorldCallbackUtil::firePostSimulationCallback(hkWorld* world) {
     removeNullListeners(list);
 }
 
-void hkWorldCallbackUtil::fireInactiveEntityMoved(hkWorld* world, hkEntity* entity) {
-    hkArray<PostSimulationListener*>& list = listenersAt<PostSimulationListener>(world, 0x120);
-    for (int i = list.m_size - 1; i >= 0; i--) {
-        PostSimulationListener* listener = list.begin()[i];
-        if (listener != 0) {
-            listener->inactiveEntityMoved(entity);
-        }
-    }
-    removeNullListeners(list);
-}
-
 void hkWorldCallbackUtil::firePostIntegrateCallback(hkWorld* world, void* arg) {
     hkArray<PostIntegrateListener*>& list = listenersAt<PostIntegrateListener>(world, 0x12C);
     for (int i = list.m_size - 1; i >= 0; i--) {
@@ -421,9 +410,16 @@ void hkWorldCallbackUtil::fireIslandPostCollideCallback(hkWorld* world, void* a,
     removeNullListeners(list);
 }
 
-// Instantiations of the hkArray<hkConstraintInternal> insertion helpers.
-template void hkArray<hkConstraintInternal>::insertAt(int i, const hkConstraintInternal& t);
-template void hkArray<hkConstraintInternal>::insertAt(int i, const hkArray<hkConstraintInternal>& other);
+void hkWorldCallbackUtil::fireInactiveEntityMoved(hkWorld* world, hkEntity* entity) {
+    hkArray<PostSimulationListener*>& list = listenersAt<PostSimulationListener>(world, 0x120);
+    for (int i = list.m_size - 1; i >= 0; i--) {
+        PostSimulationListener* listener = list.begin()[i];
+        if (listener != 0) {
+            listener->inactiveEntityMoved(entity);
+        }
+    }
+    removeNullListeners(list);
+}
 
 // Typed view of hkConstraintInternal (the shared header keeps the unknown names). HYPOTHESIS: the names (Havok's
 // hkConstraintInternal). TODO: clean up (fold into hkConstraintInternal.h once its users agree on the types).
@@ -602,36 +598,6 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
 }
 #pragma auto_inline reset
 
-
-// fn_802F58CC: body from https://github.com/jj-link/brawl src/havok/fn_802F58CC.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-namespace jj_fn_802F58CC {
-struct Node { u32 pad0; s16 value; u16 pad6; Node* next; Node* other; s16 otherValue; };
-struct Object { char pad0[0x10]; Node* head; char pad14[0x14]; Node* tail; };
-// TODO: cleanup (shape from jj-link/brawl fn_802F58CC)
-extern "C" void fn_802F58CC(Object* obj, Node* oldNode, Node* newNode, s16 value) {
-    Node* tail;
-    Node* node;
-    node = obj->head;
-    tail = obj->tail;
-    if (node == 0) {
-        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
-    } else if (node == oldNode) {
-        obj->head = newNode;
-        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
-    } else {
-    loop:
-        Node* next = node->next;
-        if (next != oldNode) {
-            node = next;
-            goto loop;
-        }
-        node->next = newNode;
-        node->value = value;
-    }
-}
-} // namespace jj_fn_802F58CC
-
 // TODO: clean up, give variables real names
 namespace jj_802F5624 {
 extern "C" void memMove__8hkStringFPvPCvi(void*, const void*, unsigned int);
@@ -765,3 +731,35 @@ extern "C" void removeConstraint__21hkWorldConstraintUtilFP20hkConstraintInstanc
 }
 }
 
+// fn_802F58CC: body from https://github.com/jj-link/brawl src/havok/fn_802F58CC.cpp (namespaced; labels as in our symbols).
+#include <types.h>
+namespace jj_fn_802F58CC {
+struct Node { u32 pad0; s16 value; u16 pad6; Node* next; Node* other; s16 otherValue; };
+struct Object { char pad0[0x10]; Node* head; char pad14[0x14]; Node* tail; };
+// TODO: cleanup (shape from jj-link/brawl fn_802F58CC)
+extern "C" void fn_802F58CC(Object* obj, Node* oldNode, Node* newNode, s16 value) {
+    Node* tail;
+    Node* node;
+    node = obj->head;
+    tail = obj->tail;
+    if (node == 0) {
+        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
+    } else if (node == oldNode) {
+        obj->head = newNode;
+        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
+    } else {
+    loop:
+        Node* next = node->next;
+        if (next != oldNode) {
+            node = next;
+            goto loop;
+        }
+        node->next = newNode;
+        node->value = value;
+    }
+}
+} // namespace jj_fn_802F58CC
+
+// Instantiations of the hkArray<hkConstraintInternal> insertion helpers.
+template void hkArray<hkConstraintInternal>::insertAt(int i, const hkConstraintInternal& t);
+template void hkArray<hkConstraintInternal>::insertAt(int i, const hkArray<hkConstraintInternal>& other);
