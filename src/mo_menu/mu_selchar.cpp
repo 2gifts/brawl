@@ -2620,12 +2620,16 @@ static inline int findPointingHand(muSelCharTask* task, int kind, int wanted) {
     return -1;
 }
 
+static inline MuObject* getSelCharObj(muSelCharTask* task, int index) {
+    return task->m_objs[index];
+}
+
 void muSelCharTask::pointedProc() {
     static const u8 sRuleNumKinds[] = { 5, 6, 7, 0 };
     static const u8 sDiffKinds[] = { 9, 10, 11, 12, 13, 0 };
     static const u8 sStockKinds[] = { 16, 17, 18, 19, 20, 0 };
     // HYPOTHESIS: a button of the screen with the things (getCollKind) that light it up: one, or a list that ends with 0.
-    static const struct {
+    static const struct Button {
         u8 m_obj;
         u8 m_kind;
         const u8* m_kinds;
@@ -2653,18 +2657,21 @@ void muSelCharTask::pointedProc() {
             setReadyButtonPointed(false);
         }
     }
-    for (int i = 0; i < 14; i++) {
-        MuObject* obj = m_objs[sButtons[i].m_obj];
+    const Button* button = sButtons;
+    for (int i = 0; i < 14; i++, button++) {
+        MuObject* obj = getSelCharObj(this, button->m_obj);
         if (obj) {
-            const u8* kinds = sButtons[i].m_kinds;
+            int k;
+            bool isPointed;
+            const u8* kinds = button->m_kinds;
             u8 single[2];
             if (!kinds) {
-                single[0] = sButtons[i].m_kind;
+                single[0] = button->m_kind;
                 single[1] = 0;
                 kinds = single;
             }
-            bool isPointed = false;
-            for (int k = 0; kinds[k] != 0; k++) {
+            isPointed = false;
+            for (k = 0; kinds[k] != 0; k++) {
                 int kind = kinds[k];
                 int player = findPointingHand(this, kind, 0);
                 if (player >= 0) {
@@ -2685,7 +2692,7 @@ void muSelCharTask::pointedProc() {
         }
     }
     for (int i = 0; i < m_numPlayerAreas; i++) {
-        muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
+        muSelCharPlayerArea* area = getPlayerArea(i);
         {
             int player = findPointingHand(this, 0x1B, i);
             area->colorChangePointed(player);
