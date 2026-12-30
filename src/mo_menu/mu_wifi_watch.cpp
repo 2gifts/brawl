@@ -1060,6 +1060,13 @@ static const u8 lbl_15_rodata_1B0[3] = { 0, 1, 4 };
 
 static char lbl_15_data_224[] = "MenSelchrChrNm.%03d";
 
+static inline void moveToNode(nw4r::g3d::ScnMdlExpand* group, MuObject* obj, int i) {
+    group->Remove(obj->m_sceneModel);
+    char name[8];
+    sprintf(name, "pos%02d", i + 1);
+    group->PushBack(obj->m_sceneModel, name);
+}
+
 void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
     if (visible) {
         nw4r::g3d::ScnMdlExpand* root = m_group190[0];
@@ -1072,12 +1079,7 @@ void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
         }
         int i;
         for (i = 0; i < count; i++) {
-            nw4r::g3d::ScnMdlExpand* group = m_group190[1];
-            MuObject* obj = m_obj4C[6 + i];
-            group->Remove(obj->m_sceneModel);
-            char name[8];
-            sprintf(name, "pos%02d", i + 1);
-            group->PushBack(obj->m_sceneModel, name);
+            moveToNode(m_group190[1], m_obj4C[6 + i], i);
         }
         for (; i < 4; i++) {
             m_group190[1]->Remove(m_obj4C[6 + i]->m_sceneModel);

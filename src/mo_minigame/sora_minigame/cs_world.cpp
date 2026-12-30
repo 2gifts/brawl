@@ -322,10 +322,7 @@ static inline void updateGravity(csCoinshooter* shooter) {
 }
 
 static inline Vec2f quakeOffset(cmQuake* quake) {
-    float x = quake->unk0;
-    float y = quake->unk4;
-    float amplitude = quake->unk8;
-    return Vec2f(x * amplitude, y * amplitude);
+    return Vec2f(quake->unk0 * quake->unk8, quake->unk4 * quake->unk8);
 }
 
 void csWorld::beginOperation() {
@@ -542,10 +539,8 @@ void csWorld::beginOperation() {
     }
     if (fire) {
         if (shooter->m_coinCount == 0) {
-            switch (shooter->m_isSoundReady) {
-            case true:
+            if (shooter->m_isSoundReady) {
                 g_sndSystem->playSE((SndID)0x1EBA, -1, 0, 0, -1);
-                break;
             }
         } else if (shooter->m_shotDelay == 0) {
             int i;
@@ -627,7 +622,7 @@ void csWorld::beginOperation() {
                 for (int i = 0; i < 4; i++) {
                     const Vec3f& translate = shooter->m_nodes[i].ptr()->m_translation;
                     Vec3f pos;
-                    pos.set(translate.m_x, translate.m_y, translate.m_z);
+                    pos = translate;
                     shooter->m_nodes[i].SetTranslate(pos.m_x, 0.0f, pos.m_z);
                     hkVector4 bodyPos = shooter->m_bodies[i]->getMotion()->m_motionState.m_transform.m_translation;
                     bodyPos.y = 0.0f;
@@ -636,7 +631,7 @@ void csWorld::beginOperation() {
             } else {
                 const Vec3f& translate = shooter->m_nodes[shooter->m_index].ptr()->m_translation;
                 Vec3f pos;
-                pos.set(translate.m_x, translate.m_y, translate.m_z);
+                pos = translate;
                 shooter->m_nodes[shooter->m_index].SetTranslate(pos.m_x, 0.0f, pos.m_z);
                 hkVector4 bodyPos = shooter->m_bodies[shooter->m_index]->getMotion()->m_motionState.m_transform.m_translation;
                 bodyPos.y = 0.0f;
@@ -669,7 +664,7 @@ void csWorld::beginOperation() {
                 for (int i = 0; i < 4; i++) {
                     const Vec3f& translate = shooter->m_nodes[i].ptr()->m_translation;
                     Vec3f pos;
-                    pos.set(translate.m_x, translate.m_y, translate.m_z);
+                    pos = translate;
                     shooter->m_nodes[i].SetTranslate(pos.m_x, -100.0f, pos.m_z);
                     hkVector4 bodyPos = shooter->m_bodies[i]->getMotion()->m_motionState.m_transform.m_translation;
                     bodyPos.y = -100.0f;
@@ -679,7 +674,7 @@ void csWorld::beginOperation() {
                 shooter->m_index = randi(4);
                 const Vec3f& translate = shooter->m_nodes[shooter->m_index].ptr()->m_translation;
                 Vec3f pos;
-                pos.set(translate.m_x, translate.m_y, translate.m_z);
+                pos = translate;
                 shooter->m_nodes[shooter->m_index].SetTranslate(pos.m_x, -100.0f, pos.m_z);
                 hkVector4 bodyPos = shooter->m_bodies[shooter->m_index]->getMotion()->m_motionState.m_transform.m_translation;
                 bodyPos.y = -100.0f;
@@ -703,9 +698,7 @@ void csWorld::beginOperation() {
     camera->m_targetPos.set(target.m_x, target.m_y, target.m_z);
     camera->unkCC = 233.0f;
     camera->unkFA.m_mask |= 0x82;
-    float rotX = 0.017453292f * (-53.0f - sy * 40 / 130.0f);
-    float rotY = 0.017453292f * (sx * 70 / 130.0f);
-    Vec2f rotation(rotX, rotY);
+    Vec2f rotation(0.017453292f * (-53.0f - sy * 40 / 130.0f), 0.017453292f * (sx * 70 / 130.0f));
     camera->m_rot.set(rotation.m_x, rotation.m_y, 0.0f);
     camera->unkFA.m_mask |= 0x40;
     camera->calc();

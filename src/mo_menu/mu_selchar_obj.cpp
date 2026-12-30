@@ -1941,8 +1941,8 @@ void muSelCharTask::mainRule() {
                     if (handi != oldHandi) {
                         bool visible = handi == 2;
                         setVisibleAllPlayersHandi(visible);
+                        m_handiMode = handi;
                     }
-                    m_handiMode = handi;
                 }
             }
             if (getSelCharTypeGroup(getSelCharType()) == 2 && getRuleDispType() == 0) {
