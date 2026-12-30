@@ -1860,9 +1860,14 @@ void IfPlayer::damageRumblePost(IfPlayer* player) {
 }
 
 // State 2: the damage digits (object 2 and the 18 pieces from object 6 on) fly apart.
+static inline MuObject* digitObject(IfPlayer* player, int index) {
+    return player->m_objects[2 + index];
+}
 static inline void setDigitsPos(IfPlayer* player) {
     for (int i = 0; i < 4; i++) {
-        player->m_objects[2 + i]->setTrans(digitPos(player, i));
+        MuObject* object = digitObject(player, i);
+        Vec3f* pos = digitPos(player, i);
+        object->setTrans(pos);
     }
 }
 void IfPlayer::damageBurstInit(IfPlayer* player, int prevState) {

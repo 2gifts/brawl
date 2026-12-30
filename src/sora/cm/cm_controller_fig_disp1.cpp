@@ -192,20 +192,14 @@ void cmFigDisp1Controller::update(float) {
     if (input.buttonMask & 4) {
         setCamParamByObjWidth(unk38);
     }
-    float addPitch;
-    float yaw;
-    float scale;
-    float fov;
-    float pitch;
-    float addYaw;
-    scale = unk1C / 0.2617994f;
-    addYaw = -input.x * mtConvDegToRad(0.5f);
-    addPitch = input.y * mtConvDegToRad(0.5f);
-    fov = unk1C;
-    yaw = unk18 + scale * addYaw;
-    pitch = unk14 + scale * addPitch;
-    unk18 = s_clamp(yaw, unk20, unk24);
-    unk14 = s_clamp(pitch, unk28, unk2C);
+    float scale = unk1C / 0.2617994f;
+    float fov = unk1C;
+    float addYaw = -input.x * mtConvDegToRad(0.5f);
+    float addPitch = input.y * mtConvDegToRad(0.5f);
+    unk18 += scale * addYaw;
+    unk14 += scale * addPitch;
+    unk18 = s_clamp(unk18, unk20, unk24);
+    unk14 = s_clamp(unk14, unk28, unk2C);
     if (input.buttonMask & 1) {
         unk1C = fov - scale * mtConvDegToRad(0.2f);
         if (unk1C < unk30) {
