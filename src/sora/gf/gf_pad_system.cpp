@@ -146,7 +146,6 @@ void WPADSetConnectCallback(int, void (*)(int));
 void fn_80215FC4(PadStatusRaw*);
 void fn_80215C54(u32);
 int KPADRead(int, KpadStatusRaw*, int);
-double fn_80400B44(float, float);
 void PADControlMotor(int, int);
 void WPADControlMotor(int, int);
 void KPADDisableDPD(int);
@@ -541,7 +540,7 @@ static inline float stickCurve(float r, float p) {
     }
     v = nw4r::math::FSelect(v - -1.0f, v, -1.0f);
     v = nw4r::math::FSelect(v - 1.0f, 1.0f, v);
-    return s * (float)fn_80400B44((float)fabs(v), p);
+    return s * (float)pow((float)fabs(v), p);
 }
 
 static inline void setButtons(gfPadStatus* pad, u32 buttons) {
