@@ -15,6 +15,7 @@ struct ipNetworkLocalPads {
     u8 count;
     u8 unk19A[3];
     u8 pads[4];
+    u32 getCount() const { return count; }
 };
 extern ipNetworkLocalPads* lbl_805A0390;
 static ipPadStatus s_networkPads[4] __attribute__((aligned(8)));
@@ -53,7 +54,9 @@ ipSwitch* ipSwitch::getInstance() {
 // A missing assignment, an excluded player, or the null-output flag supplies
 // neutral input while still consuming the queued controller frame.
 void ipSwitch::networkOutCallback(void** data, u32* size) {
-    ipSwitch* input = getInstance();
+    ipPadStatus* output;
+    getInstance();
+    ipSwitch* input = g_ipSwitch;
     if (input == NULL) { *data = NULL; *size = 0; return; }
     if (!input->m_networkOutputStarted) {
         input->m_networkOutputStarted = true;
@@ -61,11 +64,12 @@ void ipSwitch::networkOutCallback(void** data, u32* size) {
     }
     gfPadSystem* pads = g_gfPadSystem;
     if (pads->getGamePadQueueCount() != 0) {
-        ipPadStatus* output = s_networkPads;
-        u32 count = lbl_805A0390->count;
-        const u8* localPad = lbl_805A0390->pads;
-        for (u32 i = 0; i < count; ++i, ++localPad) {
-            u32 pad = *localPad;
+        const ipNetworkLocalPads* config = lbl_805A0390;
+        u32 count = config->getCount();
+        output = s_networkPads;
+        const u8* localPads = config->pads;
+        for (int i = 0; i < count; ++i) {
+            u32 pad = localPads[i];
             if (pad == 0xFF) pad = 0;
             gfPadStatus status;
             pads->getGamePadStatus(pad, &status);
@@ -164,7 +168,7 @@ bool ipSwitch::getPadStatus(s32 player, ipPadStatus& pad) {
     return true;
 }
 
-bool ipSwitch::startPadRec(u32 chunk) {
+bool ipSwitch::startPadRec(u8 chunk) {
     bool started = false;
     if (m_keyRecorder != NULL) started = m_keyRecorder->startRec(chunk);
     m_flags.skipFirstRecord = true;
