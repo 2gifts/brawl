@@ -342,6 +342,72 @@ bool nteWatching::cancel() {
     return true;
 }
 
+namespace jj_80155C50 {
+
+extern "C" {
+int fn_80155F54(void* self, void** out1, int* out2);
+void* __ct__11gfCryptoAESFv();
+void* __dt__11gfCryptoAESFv(void* self, int flag);
+int encrypt__11gfCryptoAESFPCvUlQ25Heaps8HeapType(void* self, void* a, int b, int c);
+void netReport__FPCce(const char* fmt, ...);
+void* __nw__FUlQ25Heaps8HeapType(unsigned long size, int heap);
+}
+
+inline bool terminated(u8* thread) {
+    return OSIsThreadTerminated((OSThread*)(thread + 8)) == 1;
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" int upload__11nteWatchingFv(void* arg0) {
+    u8* self = (u8*)arg0;
+    void* heap;
+    int r;
+
+    if (terminated(self)) {
+        return 0;
+    }
+    if (*(int*)(self + 0x350) != 0x64) {
+        return 0;
+    }
+    netReport__FPCce("nteWatching::upload()\n");
+    if (*(void**)(self + 0x39c) == 0) {
+        void* spC = 0;
+        int sp8 = 0;
+        if (fn_80155F54(self, &spC, &sp8) != 0) {
+            heap = __nw__FUlQ25Heaps8HeapType(0x388, *(int*)(self + 0x354));
+            if (heap != 0) {
+                heap = __ct__11gfCryptoAESFv();
+            }
+            *(void**)(self + 0x39c) = heap;
+            netReport__FPCce("nteWatching::upload() create gfCryptoAES %p\n", heap);
+            heap = *(void**)(self + 0x39c);
+            if (heap != 0) {
+                *(u8*)((u8*)heap + 0x380) = 1;
+                r = encrypt__11gfCryptoAESFPCvUlQ25Heaps8HeapType(*(void**)(self + 0x39c), spC, sp8, *(int*)(self + 0x354));
+                if (r != 0) {
+                    netReport__FPCce("nteWatching::upload() start encrypt pBuffer(%p), dwSizeFileData=%d, _nHeapType=%d\n", spC, sp8, *(int*)(self + 0x354));
+                    while (*(u8*)((u8*)*(void**)(self + 0x39c) + 0x370) == 0) {
+                        OSSleepTicks((*(u32*)0x800000F8 / 4) / 1000);
+                    }
+                }
+                netReport__FPCce("nteWatching::upload() end encrypt\n");
+                if (*(int*)((u8*)*(void**)(self + 0x39c) + 0x374) != 0) {
+                    netReport__FPCce("nteWatching::upload() end encrypt faild!!!\n");
+                    __dt__11gfCryptoAESFv(*(void**)(self + 0x39c), 1);
+                    *(void**)(self + 0x39c) = 0;
+                }
+                if (spC != 0) {
+                    gfHeapManager::free(spC);
+                }
+            }
+        }
+    }
+    *(int*)(self + 0x350) = 0;
+    OSResumeThread((OSThread*)(self + 8));
+    return 1;
+}
+}
+
 void nteWatching::showError(s32 kind, s32 code) {
     netReport("\x1b[31m nteWatching : Error = %d \x1b[00m\n");
     if (code == 6) {
@@ -363,146 +429,95 @@ void nteWatching::notifySBSEndProc(s32 arg, s32 code) {
     }
 }
 
-// TODO: clean up, give variables real names
-extern "C" void showError__11nteWatchingFll(void*);
-
-extern "C" void fn_801571F0(void* self) {
-    showError__11nteWatchingFll(reinterpret_cast<u8*>(self) - 0x340);
-}
-
-extern "C" void notifySBSEndProc__11nteWatchingFll(void*);
-
-// TODO: clean up, give variables real names
-extern "C" void fn_801571F8(void* self) {
-    notifySBSEndProc__11nteWatchingFll(reinterpret_cast<u8*>(self) - 0x344);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80157048 {
+namespace jj_80155F54 {
 typedef unsigned char u8;
-typedef int s32;
-
-struct Slot {
-    s32 key;
-    s32 cnt;
-};
-
-// TODO: clean up, give variables real names
-extern "C" s32 fn_80157048(s32 unused, u8* data) {
-    Slot slots[7];
-    s32 i;
-    s32 idx;
-    u8 key;
-    s32* p;
-    s32 val;
-    
-    for (i = 0; i < 7; i++) {
-        slots[i].key = -1;
-        slots[i].cnt = 0;
-    }
-    
-    for (i = 0; i < 7; i++) {
-        if (data[0x25] <= 1) {
-            key = data[0x24];
-            p = (s32*)&slots[0].key;
-            for (idx = 0; idx < 7; idx++) {
-                val = *p;
-                if (val < 0) {
-                    slots[idx].key = key;
-                    slots[idx].cnt = 1;
-                    break;
-                } else if ((s32)key == val) {
-                    slots[idx].cnt++;
-                    break;
-                }
-                p += 2;
-            }
-        }
-        data += 0x2AC;
-    }
-    
-    s32 ret = 0;
-    for (i = 0; i < 7; i++) {
-        if (slots[i].key >= 0 && ret < slots[i].cnt) {
-            ret = slots[idx].cnt;
-        }
-    }
-    return ret;
-}
-}
-
-namespace jj_80155C50 {
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long long u64;
 
 extern "C" {
-extern char lbl_80461718[];
-int fn_80155F54(void* self, void** out1, int* out2);
-void* __ct__11gfCryptoAESFv();
-void* __dt__11gfCryptoAESFv(void* self, int flag);
-int encrypt__11gfCryptoAESFPCvUlQ25Heaps8HeapType(void* self, void* a, int b, int c);
-void netReport__FPCce(const char* fmt, ...);
-void* __nw__FUlQ25Heaps8HeapType(unsigned long size, int heap);
-}
-
-inline bool terminated(u8* thread) {
-    return OSIsThreadTerminated((OSThread*)(thread + 8)) == 1;
+    void* getInstance__8ipSwitchFv(void);
+    void netReport__FPCce(const char*, ...);
+    void getBufferData__13ipKeyRecorderFPPvPUl(void*, void**, int*);
+    void clearOnamae__13ipKeyRecorderFP14ipReplayHeader(int);
+    u8 getUploadSizeLimit__9nteGlobalFv(void);
+    void __ct__17nteFileDataReplayFQ25Heaps8HeapType(void*, int);
+    void __dt__17nteFileDataReplayFv(void*, int);
+    void setData__17nteFileDataReplayFPvUl(void*, int, int);
+    void __ct__10nteSectionFv(void*);
+    void __dt__10nteSectionFv(void*, int);
+    void createSection__10nteSectionFP20nteFileDataPhotoBasexQ25Heaps8HeapTypeUcPv(void*, void*, u64, int, int, int);
+    void __ct__7nteFileFQ25Heaps8HeapType(void*, int);
+    void __dt__7nteFileFv(void*, int);
+    void makeFile__7nteFileFPUc(void*, void*);
+    int getData__10nteSectionFv(void*);
+    int getDataFileSize__7nteFileFv(void*);
+    int addSection__7nteFileFP14nteSectionData(void*, int);
+    void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUll(int, int, int);
+    u64 OSGetTime(void);
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" int upload__11nteWatchingFv(void* arg0) {
-    char* base = lbl_80461718;
-    u8* self = (u8*)arg0;
+extern "C" int fn_80155F54(void* arg0, void** arg1, int* arg2) {
+    int spC = 0;
+    int sp8 = 0;
+    char sp10[8];
+    char sp18[0x14];
+    char sp2C[0xB4];
+    u8* inst;
+    u16 lim;
+    int type;
     void* heap;
-    int r;
 
-    if (terminated(self)) {
+    inst = (u8*)getInstance__8ipSwitchFv();
+    if (((u8*)*(void**)(inst + 0x18))[0x3B] != 0) {
+        netReport__FPCce("KeyRecordバッファがオーバーフローしている\n");
         return 0;
     }
-    if (*(int*)(self + 0x350) != 0x64) {
+    inst = (u8*)getInstance__8ipSwitchFv();
+    getBufferData__13ipKeyRecorderFPPvPUl(*(void**)(inst + 0x18), (void**)&spC, &sp8);
+    clearOnamae__13ipKeyRecorderFP14ipReplayHeader(spC);
+    lim = (u16)((u8)getUploadSizeLimit__9nteGlobalFv() * 0xE10 + 0x168);
+    if (*(u16*)(*(u8**)(*(u8**)((u8*)getInstance__8ipSwitchFv() + 0x18) + 0x24) + 6) > lim) {
+        netReport__FPCce("Uploadしていい限界を超えている\n");
         return 0;
     }
-    netReport__FPCce(base + 0x2F4);
-    if (*(void**)(self + 0x39c) == 0) {
-        void* spC = 0;
-        int sp8 = 0;
-        if (fn_80155F54(self, &spC, &sp8) != 0) {
-            heap = __nw__FUlQ25Heaps8HeapType(0x388, *(int*)(self + 0x354));
-            if (heap != 0) {
-                heap = __ct__11gfCryptoAESFv();
-            }
-            *(void**)(self + 0x39c) = heap;
-            netReport__FPCce(base + 0x30C, heap);
-            heap = *(void**)(self + 0x39c);
-            if (heap != 0) {
-                *(u8*)((u8*)heap + 0x380) = 1;
-                r = encrypt__11gfCryptoAESFPCvUlQ25Heaps8HeapType(*(void**)(self + 0x39c), spC, sp8, *(int*)(self + 0x354));
-                if (r != 0) {
-                    netReport__FPCce(base + 0x33C, spC, sp8, *(int*)(self + 0x354));
-                    while (*(u8*)((u8*)*(void**)(self + 0x39c) + 0x370) == 0) {
-                        OSSleepTicks((*(u32*)0x800000F8 / 4) / 1000);
-                    }
-                }
-                netReport__FPCce(base + 0x390);
-                if (*(int*)((u8*)*(void**)(self + 0x39c) + 0x374) != 0) {
-                    netReport__FPCce(base + 0x3B4);
-                    __dt__11gfCryptoAESFv(*(void**)(self + 0x39c), 1);
-                    *(void**)(self + 0x39c) = 0;
-                }
-                if (spC != 0) {
-                    gfHeapManager::free(spC);
-                }
-            }
-        }
+    __ct__17nteFileDataReplayFQ25Heaps8HeapType(sp18, 0x2A);
+    setData__17nteFileDataReplayFPvUl(sp18, spC, sp8);
+    __ct__10nteSectionFv(sp10);
+    {
+        u64 t = OSGetTime();
+        createSection__10nteSectionFP20nteFileDataPhotoBasexQ25Heaps8HeapTypeUcPv(sp10, sp18, t, 0x2A, 0, 0);
     }
-    *(int*)(self + 0x350) = 0;
-    OSResumeThread((OSThread*)(self + 8));
+    __ct__7nteFileFQ25Heaps8HeapType(sp2C, 0x2A);
+    if (addSection__7nteFileFP14nteSectionData(sp2C, getData__10nteSectionFv(sp10)) == 0) {
+        netReport__FPCce("ファイルの生成に失敗\n");
+        __dt__7nteFileFv(sp2C, -1);
+        __dt__10nteSectionFv(sp10, -1);
+        __dt__17nteFileDataReplayFv(sp18, -1);
+        return 0;
+    }
+    type = getDataFileSize__7nteFileFv(sp2C);
+    heap = alloc__13gfHeapManagerFQ25Heaps8HeapTypeUll(0x2A, type, 0x20);
+    if (heap == 0) {
+        netReport__FPCce("メモリがたんねぇ\n");
+        __dt__7nteFileFv(sp2C, -1);
+        __dt__10nteSectionFv(sp10, -1);
+        __dt__17nteFileDataReplayFv(sp18, -1);
+        return 0;
+    }
+    makeFile__7nteFileFPUc(sp2C, heap);
+    *arg2 = type;
+    *arg1 = heap;
+    __dt__7nteFileFv(sp2C, -1);
+    __dt__10nteSectionFv(sp10, -1);
+    __dt__17nteFileDataReplayFv(sp18, -1);
     return 1;
 }
 }
 
 namespace jj_80156164 {
 extern "C" {
-
-extern unsigned char lbl_80461718[];
 
 struct SwObj {
     int type;
@@ -584,7 +599,6 @@ void netReport__FPCce(const char*, ...);
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 int fn_80156164(void* self, void* arg1) {
     char buf[0x10];
-    char* base = (char*)lbl_80461718;
     int q;
     SwObj* obj;
     unsigned int ok;
@@ -594,21 +608,21 @@ int fn_80156164(void* self, void* arg1) {
 
     t = getSections_Direct__7nteFileFPCUc(arg1);
     if ((unsigned char)t != 1) {
-        netReport__FPCce((const char*)(base + 0x484), t);
+        netReport__FPCce("大観戦のデータは１セクションで構成されているはずです sections=[%d]\n", t);
         return 0;
     }
 
     __ct__10nteSectionFv(buf);
     v = (int)getSectionData_Direct__7nteFileFPUcUl(arg1, 0);
     if (setSection__10nteSectionFP14nteSectionData(buf, v) == 0) {
-        netReport__FPCce((const char*)(base + 0x4C8));
+        netReport__FPCce("\x1b[31mファイルのVersion,またはCRCが一致しません\x1b[00m\n");
         __dt__10nteSectionFv(buf, -1);
         return 0;
     }
 
     obj = extractData__10nteSectionFQ25Heaps8HeapType(buf, *(int*)((char*)self + 0x354));
     if (obj == 0) {
-        netReport__FPCce((const char*)(base + 0x500));
+        netReport__FPCce("ファイルが変です\n");
         __dt__10nteSectionFv(buf, -1);
         return 0;
     }
@@ -616,7 +630,7 @@ int fn_80156164(void* self, void* arg1) {
     ok = 0;
     t = obj->type;
     if (t != 2) {
-        netReport__FPCce((const char*)(base + 0x514), t);
+        netReport__FPCce("このデータは[%d]です。　　リプレイじゃない!!\n", t);
     } else {
         q = obj->unkC + 0x34;
         a = obj->unk10;
@@ -625,7 +639,7 @@ int fn_80156164(void* self, void* arg1) {
             if (setBufferData__13ipKeyRecorderFPCvUl(inst->unk18, (void*)q, a) != 0) {
                 ok = 1;
             } else {
-                netReport__FPCce((const char*)(base + 0x544));
+                netReport__FPCce("ipSwitchにデータをセットできませんでした\n");
             }
         }
 
@@ -661,94 +675,76 @@ int fn_80156164(void* self, void* arg1) {
 }
 }
 
-namespace jj_80155F54 {
+// TODO: clean up, give variables real names
+extern "C" void showError__11nteWatchingFll(void*);
+
+extern "C" void fn_801571F0(void* self) {
+    showError__11nteWatchingFll(reinterpret_cast<u8*>(self) - 0x340);
+}
+
+extern "C" void notifySBSEndProc__11nteWatchingFll(void*);
+
+// TODO: clean up, give variables real names
+extern "C" void fn_801571F8(void* self) {
+    notifySBSEndProc__11nteWatchingFll(reinterpret_cast<u8*>(self) - 0x344);
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80157048 {
 typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long long u64;
+typedef int s32;
 
-extern "C" {
-    void* getInstance__8ipSwitchFv(void);
-    void netReport__FPCce(const char*, ...);
-    void getBufferData__13ipKeyRecorderFPPvPUl(void*, void**, int*);
-    void clearOnamae__13ipKeyRecorderFP14ipReplayHeader(int);
-    u8 getUploadSizeLimit__9nteGlobalFv(void);
-    void __ct__17nteFileDataReplayFQ25Heaps8HeapType(void*, int);
-    void __dt__17nteFileDataReplayFv(void*, int);
-    void setData__17nteFileDataReplayFPvUl(void*, int, int);
-    void __ct__10nteSectionFv(void*);
-    void __dt__10nteSectionFv(void*, int);
-    void createSection__10nteSectionFP20nteFileDataPhotoBasexQ25Heaps8HeapTypeUcPv(void*, void*, u64, int, int, int);
-    void __ct__7nteFileFQ25Heaps8HeapType(void*, int);
-    void __dt__7nteFileFv(void*, int);
-    void makeFile__7nteFileFPUc(void*, void*);
-    int getData__10nteSectionFv(void*);
-    int getDataFileSize__7nteFileFv(void*);
-    int addSection__7nteFileFP14nteSectionData(void*, int);
-    void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUll(int, int, int);
-    u64 OSGetTime(void);
-    extern char lbl_80461718[];
-}
+struct Slot {
+    s32 key;
+    s32 cnt;
+};
 
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" int fn_80155F54(void* arg0, void** arg1, int* arg2) {
-    const char* base = lbl_80461718;
-    int spC = 0;
-    int sp8 = 0;
-    char sp10[8];
-    char sp18[0x14];
-    char sp2C[0xB4];
-    u8* inst;
-    u16 lim;
-    int type;
-    void* heap;
+// TODO: clean up, give variables real names
+extern "C" s32 fn_80157048(s32 unused, u8* data) {
+    Slot slots[7];
+    s32 i;
+    s32 idx;
+    u8 key;
+    s32* p;
+    s32 val;
 
-    inst = (u8*)getInstance__8ipSwitchFv();
-    if (((u8*)*(void**)(inst + 0x18))[0x3B] != 0) {
-        netReport__FPCce(base + 0x408);
-        return 0;
+    for (i = 0; i < 7; i++) {
+        slots[i].key = -1;
+        slots[i].cnt = 0;
     }
-    inst = (u8*)getInstance__8ipSwitchFv();
-    getBufferData__13ipKeyRecorderFPPvPUl(*(void**)(inst + 0x18), (void**)&spC, &sp8);
-    clearOnamae__13ipKeyRecorderFP14ipReplayHeader(spC);
-    lim = (u16)((u8)getUploadSizeLimit__9nteGlobalFv() * 0xE10 + 0x168);
-    if (*(u16*)(*(u8**)(*(u8**)((u8*)getInstance__8ipSwitchFv() + 0x18) + 0x24) + 6) > lim) {
-        netReport__FPCce(base + 0x438);
-        return 0;
+
+    for (i = 0; i < 7; i++) {
+        if (data[0x25] <= 1) {
+            key = data[0x24];
+            p = (s32*)&slots[0].key;
+            for (idx = 0; idx < 7; idx++) {
+                val = *p;
+                if (val < 0) {
+                    slots[idx].key = key;
+                    slots[idx].cnt = 1;
+                    break;
+                } else if ((s32)key == val) {
+                    slots[idx].cnt++;
+                    break;
+                }
+                p += 2;
+            }
+        }
+        data += 0x2AC;
     }
-    __ct__17nteFileDataReplayFQ25Heaps8HeapType(sp18, 0x2A);
-    setData__17nteFileDataReplayFPvUl(sp18, spC, sp8);
-    __ct__10nteSectionFv(sp10);
-    {
-        u64 t = OSGetTime();
-        createSection__10nteSectionFP20nteFileDataPhotoBasexQ25Heaps8HeapTypeUcPv(sp10, sp18, t, 0x2A, 0, 0);
+
+    s32 ret = 0;
+    for (i = 0; i < 7; i++) {
+        if (slots[i].key >= 0 && ret < slots[i].cnt) {
+            ret = slots[idx].cnt;
+        }
     }
-    __ct__7nteFileFQ25Heaps8HeapType(sp2C, 0x2A);
-    if (addSection__7nteFileFP14nteSectionData(sp2C, getData__10nteSectionFv(sp10)) == 0) {
-        netReport__FPCce(base + 0x458);
-        __dt__7nteFileFv(sp2C, -1);
-        __dt__10nteSectionFv(sp10, -1);
-        __dt__17nteFileDataReplayFv(sp18, -1);
-        return 0;
-    }
-    type = getDataFileSize__7nteFileFv(sp2C);
-    heap = alloc__13gfHeapManagerFQ25Heaps8HeapTypeUll(0x2A, type, 0x20);
-    if (heap == 0) {
-        netReport__FPCce(base + 0x470);
-        __dt__7nteFileFv(sp2C, -1);
-        __dt__10nteSectionFv(sp10, -1);
-        __dt__17nteFileDataReplayFv(sp18, -1);
-        return 0;
-    }
-    makeFile__7nteFileFPUc(sp2C, heap);
-    *arg2 = type;
-    *arg1 = heap;
-    __dt__7nteFileFv(sp2C, -1);
-    __dt__10nteSectionFv(sp10, -1);
-    __dt__17nteFileDataReplayFv(sp18, -1);
-    return 1;
+    return ret;
 }
 }
+
+
+
 
 extern "C" s32 fn_80157048(s32 unused, u8* data);
 
@@ -758,13 +754,12 @@ static inline u64 readMask(const u8* p) {
 }
 
 // The average of m_unk22C over the human players (state 0).
-static inline int getHumanAverage(gmResultInfo* result) {
+static inline int getHumanAverage(gmResultInfo* result, const int* hits) {
     int sum = 0;
     int humans = 0;
     for (int i = 0; i < 7; i++) {
-        int value = result->m_playersResultInfo[i].m_unk22C;
         if (result->m_playersResultInfo[i].m_state == 0) {
-            sum += value;
+            sum += hits[i];
             humans++;
         }
     }
@@ -952,7 +947,7 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     case 18:
         netReport("何で？(ポポとナナが勝利者として登録されている)\n");
     case 16:
-        wins = winCount[16] + winCount[17] + winCount[18];
+        wins = winCount[16] + (winCount[17] + winCount[18]);
         break;
     case 23:
     case 45:
@@ -995,12 +990,16 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     }
     netReport("平均値%dに対する勝利回数の補正値(nCorrectValue)が %dでした\n", ratio, correct);
 
+    int hitRate = 0;
+    int hits[7];
+    for (int i = 0; i < 7; i++) {
+        hits[i] = result->m_playersResultInfo[i].m_unk22C;
+    }
     int hitSum = 0;
     int hitHumans = 0;
     for (int i = 0; i < 7; i++) {
-        int value = result->m_playersResultInfo[i].m_unk22C;
         if (result->m_playersResultInfo[i].m_state == 0) {
-            hitSum += value;
+            hitSum += hits[i];
             hitHumans++;
         }
     }
@@ -1008,7 +1007,6 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     if (hitHumans != 0) {
         hitAverage = hitSum / hitHumans;
     }
-    int hitRate = 0;
     if (hitAverage >= setting->m_rates.m_hitThreshold[0]) {
         hitRate = correct + 100;
     } else if (hitAverage >= setting->m_rates.m_hitThreshold[1]) {
@@ -1028,13 +1026,25 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     if (hitRate > 100) {
         hitRate = 100;
     }
-    ipSwitch::getInstance()->m_keyRecorder->m_buffer->m_uploadJudgeRate = hitRate;
+    ipReplayHeader* header = ipSwitch::getInstance()->m_keyRecorder->m_buffer;
+    header->m_uploadJudgeRate = hitRate;
 
     int eval = nteUpdateEvaluator::getInstance()->getUnk4();
     eval += nteUpdateEvaluator::getInstance()->getUnkC();
     if (players == 2) {
         netReport("対戦プレイヤー数が2\n");
-        int average2 = getHumanAverage(result);
+        int sum2 = 0;
+        int humans2 = 0;
+        for (int i = 0; i < 7; i++) {
+            if (result->m_playersResultInfo[i].m_state == 0) {
+                sum2 += hits[i];
+                humans2++;
+            }
+        }
+        int average2 = 0;
+        if (humans2 != 0) {
+            average2 = sum2 / humans2;
+        }
         if (average2 >= setting->m_rates.m_hitThreshold[0]) {
             eval += setting->m_rates.m_twoPlayerBonus[0];
         } else if (average2 >= setting->m_rates.m_hitThreshold[1]) {
@@ -1068,7 +1078,8 @@ bool nteWatching::_judgeUpload(s32* winCount) {
     if (eval > 100) {
         eval = 100;
     }
-    ipSwitch::getInstance()->m_keyRecorder->m_buffer->m_uploadRate = eval;
+    header = ipSwitch::getInstance()->m_keyRecorder->m_buffer;
+    header->m_uploadRate = eval;
     netReport("良い試合展開でした %d\n", eval);
     nteGlobal::addULCount();
     nteGlobal::setUploaded(nteGlobal::getUploaded() + 1);
