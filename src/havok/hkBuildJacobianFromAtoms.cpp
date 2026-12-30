@@ -135,13 +135,14 @@ static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const 
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     const hkVector4* axis = &lbl_804864F0.m_col0;
     for (int i = 0; i < 3; i++) {
+        hkReal rhs = in.m_contactRhsScale;
         hkBallSocketSetRow(jac, pivotA, pivotB, *axis, bodyA, bodyB);
         HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
         jac->m_angular[1].w = diag;
         jac->m_angular[0].w = in.m_tau / diag;
         hkVector4 sep;
         sep.setSub4(pivotB, pivotA);
-        jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
+        jac->m_linear0.w = rhs * sep.dot3(*axis);
         axis++;
         jac++;
         schema->m_tag = 0x0E090004;
