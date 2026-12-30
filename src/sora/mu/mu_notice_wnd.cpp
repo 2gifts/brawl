@@ -3,6 +3,7 @@
 #include <gf/gf_heap_manager.h>
 #include <gm/gm_global.h>
 #include <ms/ms_message.h>
+#include <mu/mu_menu_strings.h>
 #include <mu/mu_msg.h>
 #include <mu/mu_notice_wnd.h>
 #include <mu/mu_object.h>
@@ -35,8 +36,6 @@ void* __ct__15muNoticeWndTaskFv(void* self);
 void fn_800B96E8(void* p, int v);
 void createObjResFile__15muNoticeWndTaskFPCviPQ34nw4r3g3d7ResFileiQ25Heaps8HeapType(void* self, void* entries, int count, void* resFile, int prio, int heap);
 void fn_800BF4BC(void* self, Heaps::HeapType a, int b, unsigned char c, unsigned char d);
-void* fn_800B9640(void);
-void* fn_800B9678(void);
 unsigned long strlen(const char* s);
 void printText__15muNoticeWndTaskFUlPCcii(void* self, int id, const char* str, int len, int flag);
 
@@ -44,8 +43,8 @@ void printText__15muNoticeWndTaskFUlPCcii(void* self, int id, const char* str, i
 void* fn_800BEEB8(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, Heaps::HeapType arg7,
                   int argSp8, unsigned char argSpC, unsigned char argSp10, unsigned char argSp14)
 {
-    char* s1;
-    char* s2;
+    const char* s1;
+    const char* s2;
     unsigned long len1;
     unsigned long len2;
     char* self = (char*)operator new(0x12C, arg7);
@@ -61,8 +60,8 @@ void* fn_800BEEB8(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, in
     createObjResFile__15muNoticeWndTaskFPCviPQ34nw4r3g3d7ResFileiQ25Heaps8HeapType(self, (void*)s_noticeModels, 1, (void*)arg3, arg5, argSp8);
     fn_800BF4BC(self, arg7, argSp8, argSpC, argSp10);
 
-    s1 = (char*)fn_800B9640();
-    s2 = (char*)fn_800B9678();
+    s1 = fn_800B9640();
+    s2 = fn_800B9678();
     len1 = strlen(s1);
     len2 = strlen(s2);
 
@@ -92,8 +91,6 @@ void* __ct__15muNoticeWndTaskFv(void* self);
 void fn_800B96E8(void* p, int v);
 void createObjResFile__15muNoticeWndTaskFPCviPQ34nw4r3g3d7ResFileiQ25Heaps8HeapType(void* self, void* entries, int count, void* resFile, int prio, int heap);
 void fn_800BF4BC(void* self, Heaps::HeapType a, int b, unsigned char c, unsigned char d);
-void* fn_800B9640(void);
-void* fn_800B9678(void);
 unsigned long strlen(const char* s);
 void printText__15muNoticeWndTaskFUlPCcii(void* self, int id, const char* str, int len, int flag);
 void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int heap, unsigned long size);
@@ -104,8 +101,8 @@ void* fn_800BF048(int arg0, void* arg1, unsigned long arg2, int arg3, int arg4, 
                   Heaps::HeapType arg7, int argSp8, unsigned char argSpC, unsigned char argSp10,
                   unsigned char argSp14)
 {
-    char* s1;
-    char* s2;
+    const char* s1;
+    const char* s2;
     unsigned long len1;
     unsigned long len2;
     char* self = (char*)operator new(0x12C, arg7);
@@ -127,8 +124,8 @@ void* fn_800BF048(int arg0, void* arg1, unsigned long arg2, int arg3, int arg4, 
     createObjResFile__15muNoticeWndTaskFPCviPQ34nw4r3g3d7ResFileiQ25Heaps8HeapType(self, (void*)s_noticeModels, 1, (void*)arg3, arg5, argSp8);
     fn_800BF4BC(self, arg7, argSp8, argSpC, argSp10);
 
-    s1 = (char*)fn_800B9640();
-    s2 = (char*)fn_800B9678();
+    s1 = fn_800B9640();
+    s2 = fn_800B9678();
     len1 = strlen(s1);
     len2 = strlen(s2);
 

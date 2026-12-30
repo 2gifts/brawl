@@ -857,10 +857,14 @@ sora/mu/mu_msg.cpp:
 	.sdata      start:0x8059DF48 end:0x8059DF60
 	.sdata2     start:0x805A2210 end:0x805A2230
 
-sora/mu/mu_menu_ctrl.cpp:
-	.text       start:0x800B9640 end:0x800BA484
-	.rodata     start:0x80407BF8 end:0x80407C08
+sora/mu/mu_menu_strings.cpp:
+	.text       start:0x800B9640 end:0x800B96E8
+	.data       start:0x80455E30 end:0x80456688
 	.sdata      start:0x8059DF60 end:0x8059E0A0
+
+sora/mu/mu_menu_ctrl.cpp:
+	.text       start:0x800B96E8 end:0x800BA484
+	.rodata     start:0x80407BF8 end:0x80407C08
 	.sdata2     start:0x805A2230 end:0x805A2248
 
 sora/mu/mu_clear_get_data.cpp:

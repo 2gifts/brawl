@@ -12439,6 +12439,7 @@ CC008000:WGPIPE
 80406800:hkBuiltinTypeRegistry_StaticLinkedTypeInfos
 80406850:hkBuiltinTypeRegistry_StaticLinkedClasses
 80406920:MOD_PATCH_DIR
+80407BF8:s_muMenuDirectionBits
 80409340:s_photoButtons
 80409360:s_photoSteps
 80409378:s_guideNodes
@@ -12582,6 +12583,9 @@ CC008000:WGPIPE
 80455C68:__vt__6muMenu
 80455C9C:__vt__8MenuRoot
 80455D70:__vt__8MuObject
+804561E4:g_muStockNamesJp
+80456338:g_muStockNameOverridesJp
+80456564:g_muStockNamesEn
 80456F5C:__vt__14muPrizeWndTask
 80459AE0:__vt__19muWifiInterfaceTask
 80459D6C:__vt__10ifAnimTask
@@ -13605,6 +13609,7 @@ CC008000:WGPIPE
 805A1310:gIsInitialized
 805A17F0:g_ipStickRange
 805A17F4:g_ipStickDeadZone
+805A2240:s_muMenuRepeatTiming
 805A2868:s_menuNodes
 805A2A20:gUnk805a2a20__11grCollShape
 805A2A24:gUnk805a2a24__11grCollShape
