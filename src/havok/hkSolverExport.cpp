@@ -579,6 +579,7 @@ struct L { V angularA, linear, angularB; };
 #define schemaType(s) (schemaWord(s) >> 24)
 #define schemaSize(s) (schemaWord(s) & 0xFFFF)
 
+static inline char* nextSchema(char* s) { return s + schemaSize(s); }
 static inline float rowVelocity(L& l, const B* a, const B* b, const J* j) {
     l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.y = a->angular.y * j->angularA.y;
@@ -623,7 +624,7 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
         case 11:
             for (;;) {
                 jac += 0x20;
-                char* next = schema + schemaSize(schema);
+                char* next = nextSchema(schema);
                 int t = schemaType(next);
                 schema = next;
                 if (type != t) {
@@ -636,7 +637,7 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
         case 12:
             for (;;) {
                 jac += 0x30;
-                char* next = schema + schemaSize(schema);
+                char* next = nextSchema(schema);
                 int t = schemaType(next);
                 schema = next;
                 if (type != t) {
@@ -645,15 +646,15 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             }
             break;
         case 2:
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         case 16:
             jac += 0x20;
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         case 17:
             jac += 0x10;
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         case 21:
             schema += *(int*)(schema + 4);
@@ -675,7 +676,7 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             out[0] = (0.0f < v) ? 0.0f : v;
             out++;
             jac += 0x30;
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         }
         case 4: {
@@ -691,12 +692,12 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             out[1] = (0.0f < v1) ? 0.0f : v1;
             out += 2;
             jac += 0x60;
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         }
         case 13:
             jac += 0x20;
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         case 14:
         case 15: {
@@ -708,11 +709,11 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             out[0] = rowVelocity(l, accA, accB, (const J*)jac);
             out++;
             jac += 0x30;
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         }
         case 19:
-            schema += schemaSize(schema);
+            schema = nextSchema(schema);
             break;
         }
     }

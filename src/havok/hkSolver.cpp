@@ -1073,6 +1073,8 @@ static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
 }
 
 // Puts a slow rigid body to sleep once it has stayed below its thresholds for enough steps.
+// True for a rigid body (type 0), which gets the deactivation check and the velocity field.
+static inline hkBool hkSolver_isRigid(const hkVelocityAccumulator* acc) { return acc->m_type == 0; }
 static inline void hkSolver_checkDeactivation(const hkSolverInfo& info, hkVelocityAccumulator* acc) {
                 // BYTES: the four vectors take their stack slots in declaration order; the class index is read once and
                 // the entry is indexed at each use, and the "one" vector is filled after the threshold sum.
@@ -1120,11 +1122,12 @@ static inline void hkSolver_integrateAccumulator(const hkSolverInfo& info, hkVel
         da.add4(acc->unk50);
         dl.add4(velField);
     } else {
+        hkReal sumX = acc->unk40.x;
         hkReal d0 = damping->x;
         hkReal d1 = damping->y;
         hkReal d2 = damping->z;
         hkReal d3 = damping->w;
-        acc->unk40.x *= d0;
+        acc->unk40.x = sumX * d0;
         acc->unk40.y *= d1;
         acc->unk40.z *= d2;
         acc->unk40.w *= d3;
@@ -1156,7 +1159,7 @@ extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int l
                 hkSolver_checkDeactivation(info, acc);
                 hkSolver_integrateAccumulator(info, acc, *velField, lastStep, damping);
                 acc++;
-            } while (hkBool(acc->m_type == 0));
+            } while (hkSolver_isRigid(acc) == true);
             break;
         case 2:
             return;

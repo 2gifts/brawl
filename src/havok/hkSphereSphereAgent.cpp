@@ -72,6 +72,15 @@ void hkSphereSphereAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCd
 
 #include <havok/hkCdPoint.h>
 
+static inline hkReal sqrtInvL(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
 static inline hkReal radL(const hkSphereShape* a) { return a->m_radius; }
 // One point on B's surface towards A, the normal from B to A and the distance between the surfaces, when the spheres
 // are within the tolerance. Coincident centres use the x axis.
@@ -95,7 +104,7 @@ static inline void hkSphereSphereAgent_getClosestPoints(const hkCdBody& unk0, co
     if (distSquared < checkRadius * checkRadius) {
         hkReal dist;
         if (distSquared > 0.0f) {
-            hkReal invDist = hkVector4_sqrtInverse(distSquared);
+            hkReal invDist = sqrtInvL(distSquared);
             dist = distSquared * invDist;
             event.m_contact.m_normal.setMul4(invDist, vec);
         } else {
@@ -105,9 +114,9 @@ static inline void hkSphereSphereAgent_getClosestPoints(const hkCdBody& unk0, co
             event.m_contact.m_normal.y = axis.y;
             event.m_contact.m_normal.z = axis.z;
         }
-        hkReal w = dist - (radL(sphereA) + radL(sphereB));
+        dist -= radL(sphereA) + radL(sphereB);
         event.m_contact.m_position.setAddMul4(posB, event.m_contact.m_normal, radL(sphereB));
-        event.m_contact.m_normal.w = w;
+        event.m_contact.m_normal.w = dist;
         hit = true;
     } else {
         hit = false;
@@ -132,15 +141,6 @@ void hkSphereSphereAgent::staticGetClosestPoints(const hkCdBody& unk0, const hkC
 
 // Keeps one contact point while the spheres are within the tolerance: written straight into the output's next free
 // point, registered with the contact manager the first time, and removed again once the spheres separate.
-static inline hkReal sqrtInvL(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double e = __frsqrte(x);
-    hkReal r = (hkReal)e;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
 void hkSphereSphereAgent::processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2,
                                            void* unk3) {
     HK_TIMER_BEGIN("SphereSphere");
