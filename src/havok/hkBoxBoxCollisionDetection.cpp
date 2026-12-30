@@ -528,7 +528,8 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             }
             eps.setAll(-1e-5f);
             hkBoxBoxUtils::selectIfGT3(eps, lbl_8059F020, m_dinB, lbl_8059F024);
-            eps.mul4(cache.m_normalScale);
+            hkReal scale = cache.m_normalScale;
+            eps.mul4(scale);
             axis.add4(eps);
             cache.unk10.setFlipSign4(cache.unk10, axis);
             cache.unk0._setTransformedPos(m_aTb, cache.unk10);
@@ -593,8 +594,10 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             hkVector4 edgeA;
             edgeA.setZero4();
             edgeA(e >> 2) = 1.0f;
-            cache.m_featureIndex = e >> 2;
-            cache.m_featureIndexB = e & 3;
+            int ia = e >> 2;
+            int ib = e & 3;
+            cache.m_featureIndex = ia;
+            cache.m_featureIndexB = ib;
             edgeB = m_aTb.getRotation().getColumn(e & 3);
             n.setCross(edgeA, edgeB);
             if (n.dot3(m_dinA) < 0.0f) {
@@ -607,12 +610,12 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             hkVector4 signA;
             signA = cache.unk0;
             signB = cache.unk10;
-            signA(cache.m_featureIndex) = 1.0f;
-            signB(cache.m_featureIndexB) = 1.0f;
+            signA(ia) = 1.0f;
+            signB(ib) = 1.0f;
             int maskA = signA.compareLessThanZero4();
             int maskB = signB.compareLessThanZero4();
-            fcp.m_featureIdA = (cache.m_featureIndex | 0x10) | ((maskA & 0xe) << 4);
-            fcp.m_featureIdB = cache.m_featureIndexB + (((maskB & 0xe) ^ 0xe) << 4);
+            fcp.m_featureIdA = (ia | 0x10) | ((maskA & 0xe) << 4);
+            fcp.m_featureIdB = ib + (((maskB & 0xe) ^ 0xe) << 4);
             cache.m_featureIndex = fcp.m_featureIdA;
             cache.m_featureIndexB = fcp.m_featureIdB;
             if (hasFeaturePair(manifold, fcp)) {

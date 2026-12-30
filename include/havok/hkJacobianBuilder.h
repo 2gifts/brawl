@@ -96,8 +96,8 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     } else {
         row->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
     }
-    hkVector4 a;
     hkVector4 b;
+    hkVector4 a;
     a.setMul4(row->m_angular[0], row->m_angular[0]);
     b.setMul4(row->m_angular[1], row->m_angular[1]);
     a.setMul4(a, bodyA->unk30);
@@ -105,9 +105,11 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     a.add4(b);
     hkSimdReal eps = 1.1920929e-07f;
     hkSimdReal massInv = bodyA->unk30.w + bodyB->unk30.w;
+    massInv += eps;
     hkSimdReal angular = a.x + a.y + a.z;
-    row->m_angular[1].w = angular + (eps + massInv);
-    row->m_angular[0].w = tau / row->m_angular[1].w;
+    hkSimdReal diag = angular + massInv;
+    row->m_angular[1].w = diag;
+    row->m_angular[0].w = tau / diag;
 }
 
 inline void hkJacobianBuilder::buildAngularEnd(float a, float b) {
