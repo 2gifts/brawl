@@ -3,6 +3,7 @@
 #define MU_MENU_CONTROLLER_TRIVIAL_DTOR // the original has no copy of the destructor in this unit
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // Vec3fSubOperator, for the direct subtract of muAdvSealWinList::leave.
 #define MT_VEC3F_ADD_FRESH_REGS 3 // The direct vector adds of muAdvSealWinMount::change_cur.
 #define NW4R_G3D_RES_COMMON_NO_INIT // muAdvSealWinMount::change_cur declares its ResMdl objects before their first use.
 #define SQ_ADVENTURE_IMPL // the save data with its sticker lists and bit sets
@@ -2048,7 +2049,7 @@ void muAdvSealWinList::leave() {
         to.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
     }
     to.m_z += 4.0f;
-    Vec3fSub(&to, &to, &from);
+    Vec3fSubOperator(&to, &to, &from);
     mount->unk16790.m_x = -to.m_x;
     mount->unk16790.m_y = -to.m_y;
     if (unk3CCC != 0 || unk3CC0 == 0) {

@@ -9069,7 +9069,7 @@ s32 VFiPFENT_RemoveEntry(PF_DIR_ENT* p_ent, PF_ENT_ITER* p_iter) {
 static inline s32 pfvol_init_root_dir(PF_VOLUME* p_vol) {
     s32 context_id;
     s32 err;
-    PF_DIR_ENT* root;
+    u32 i;
     if (!(p_vol->flags & 2)) return 9;
     VFiPFSYS_GetCurrentContextID(&context_id);
     p_vol->current_dir[0].stat |= 1;
@@ -9078,9 +9078,12 @@ static inline s32 pfvol_init_root_dir(PF_VOLUME* p_vol) {
         p_vol->current_dir[1].stat |= 1;
         p_vol->current_dir[1].context_id = context_id;
     }
-    root = &p_vol->current_dir[0].directory;
-    err = VFiPFENT_GetRootDir(p_vol, root);
-    switch (err) { case 0: break; default: return err; }
+    for (i = 0; i < 1; i++) {
+        err = VFiPFENT_GetRootDir(p_vol, &p_vol->current_dir[i].directory);
+        if (err != 0) {
+            return err;
+        }
+    }
     return 0;
 }
 
