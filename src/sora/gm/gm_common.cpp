@@ -1705,10 +1705,8 @@ struct gmMeleeRuleView {
     u8 m_gameRule : 3;
 };
 
-// strcmp of a name against the name of the scene manager's current sequence.
-static inline int gmCmpCurrentSequence(const char* name) {
-    return strcmp(name, gfSceneManager::getInstance()->m_currentSequence->m_sequenceName);
-}
+// Name of the scene manager's current sequence.
+static inline const char* gmSeqName(gfSceneManager* m) { return m->m_currentSequence->m_sequenceName; }
 
 // HYPOTHESIS: u16 totals with a halfword of padding each, starting at +0xC of the character selection data.
 struct gmSelCharTotalView {
@@ -1756,7 +1754,7 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
                 }
                 u8* stagePlayCount = g_GameGlobal->getGlobalRecordGetStagePlayCountDatap(result->m_stageKind);
                 *stagePlayCount = *stagePlayCount <= 0xFE ? *stagePlayCount + 1 : 0xFF;
-                if (gmCmpCurrentSequence("sqVsMelee") == 0) {
+                if (strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
                     gmAddDiagramResultChara(result);
                     fn_800551C8(result);
                 }
@@ -1776,26 +1774,25 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
         gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee)->m_gameRule, decisionKind, isStamina, isOnline);
     }
 
-    if (gmCmpCurrentSequence("sqToMelee") != 0 &&
-        gmCmpCurrentSequence("sqQuMelee") != 0) {
+    if (strcmp("sqToMelee", gmSeqName(gfSceneManager::getInstance())) != 0 &&
+        strcmp("sqQuMelee", gmSeqName(gfSceneManager::getInstance())) != 0) {
         // HYPOTHESIS: per-player accumulated KO counts (u16, stride 4 from +0xC) of the character selection data.
         GameGlobal* global = g_GameGlobal;
         gmResultInfo* res = global->m_resultInfo;
         gmSelCharTotalView* sel = reinterpret_cast<gmSelCharTotalView*>(global->m_selCharData);
         for (int i = 0; i < 4; i++) {
             if (res->m_playersResultInfo[i].m_state == 0) {
-                u16* total = &sel->m_totals[i].m_total;
                 int add = (u16)res->m_playersResultInfo[i].m_koCount;
                 bool overflow = true;
-                if (*total <= 0xFFFF - add) {
+                if (sel->m_totals[i].m_total <= 0xFFFF - add) {
                     overflow = false;
                 }
-                *total = overflow ? 0xFFFF : (u16)(*total + add);
+                sel->m_totals[i].m_total = overflow ? 0xFFFF : (u16)(sel->m_totals[i].m_total + add);
             }
         }
     }
 
-    if (decisionKind != 9 && decisionKind != 10 && gmCmpCurrentSequence("sqVsMelee") == 0) {
+    if (decisionKind != 9 && decisionKind != 10 && strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
         gmResultInfo* res = g_GameGlobal->m_resultInfo;
         for (int i = 0; i < 4; i++) {
             if (res->m_playersResultInfo[i].m_state == 0) {
