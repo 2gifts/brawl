@@ -808,7 +808,7 @@ void muCollectionViewer::checkBackgroundLoading() {
                     for (int i = 0; i <= range; i++) {
                         int offset = -i;
                         for (int j = 0; j < 2; j++) {
-                            muCollectionFileName name = getFileHandle((num + offset + cur) % num);
+                            muCollectionFileName name = getFileHandle((num + (cur + offset)) % num);
                             const char* const& str = name.m_name;
                             SummaryMap::Iterator it = map->find(str);
                             if (it == map->end() || !it->m_isLoaded) {
@@ -820,19 +820,19 @@ void muCollectionViewer::checkBackgroundLoading() {
                             }
                             offset = i;
                         }
-                        if (next != "") {
+                        if (next.isValid()) {
                             break;
                         }
                     }
-                    if (next != "") {
+                    if (next.isValid()) {
                         if (map->m_num >= max) {
-                            const char* names = static_cast<const char*>(m_work->m_drives[unk_1A0()].m_names.unk0);
+                            const char* names = m_work->m_drives[unk_1A0()].getNames();
                             SummaryMap::Iterator far = map->begin();
                             SummaryMap::Iterator it = far;
                             int farthest = 0;
-                            for (; it != m_work->m_summaries.end(); ++it) {
-                                const char* file = names;
+                            for (; map->isEntry(it); ++it) {
                                 int i;
+                                const char* file = names;
                                 for (i = 0; i < num; i++) {
                                     if (it.m_entry->m_name == file) {
                                         break;
@@ -854,7 +854,7 @@ void muCollectionViewer::checkBackgroundLoading() {
                                     }
                                 }
                             }
-                            if (far != map->find(next.m_name) && far->m_isLoaded) {
+                            if (map->isErasable(far, next.m_name)) {
                                 map->erase(far);
                                 changePicAnim(unk_1B40(), m_work->m_curMedia);
                             } else {

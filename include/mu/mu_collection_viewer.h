@@ -91,6 +91,23 @@ public:
         return find(name, hash);
     }
     T& operator[](const Key& name);
+    // HYPOTHESIS: the names of the next three. Tests of an iterator (inline functions: the iterators they make are temporaries of
+    // their own below those of the caller).
+    // Whether it is an entry (not the end).
+    bool isEntry(const Iterator& it) const {
+        if (it != const_cast<HashMap*>(this)->end()) {
+            return true;
+        }
+        return false;
+    }
+    // Whether it is not the entry with this name.
+    bool isOther(const Iterator& it, const char* const& name) {
+        return it != find(name);
+    }
+    // Whether it can be given up for the value with this name: it is another one and its value was read.
+    bool isErasable(const Iterator& it, const char* const& name) {
+        return isOther(it, name) && it->m_isLoaded;
+    }
     void erase(Iterator it) {
         m_num--;
         it.m_entry->clear();
@@ -220,6 +237,7 @@ public:
         bool m_isExist;             // 0x0 FileInfo::unk0
         u32 m_numPic;               // 0x4 FileInfo::m_count
         muRecorder::Data m_names;   // 0x8 a copy of FileInfo::m_names
+        const char* getNames() const { return static_cast<const char*>(m_names.unk0); }
         int m_state;                // 0xC FileInfo::m_state
 
         bool operator==(const muCollection::FileInfo& other) const {

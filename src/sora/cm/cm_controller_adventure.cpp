@@ -3,6 +3,7 @@
 // MATCH-ONLY: keep both paired sums independent and select the maximum in the difference register.
 #define MT_VEC3F_ADD_Z_FRESH
 #define GR_COLL_LINE_MATERIAL_BYTE
+#define MT_VEC3F_OPERATOR_MUL_FRESH_REGS // BYTES: operator*= in the subject blend keeps the plain fresh-register order
 #define MT_VEC3F_SCALE_XY_IN_PLACE // BYTES: preserve the adventure subject blend's paired-single register order.
 
 #define CM_ADVENTURE_CONTROLLER_IMPL
@@ -656,13 +657,13 @@ extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
                 if (PSVECMag(reinterpret_cast<const Vec*>(&move)) > maxMove) {
                     PSVECNormalize(reinterpret_cast<const Vec*>(&move), reinterpret_cast<Vec*>(&move));
                     move *= maxMove;
-                    pos = cmAdd(move, target);
                 }
             }
+            pos = cmAdd(move, target);
             if (self->unkB_5) {
                 pos = self->_110;
+                self->unkB_5 = 0;
             }
-            self->unkB_5 = 0;
             if (self->unk9_mode == 0) {
                 self->unk145 = 0;
                 self->correct(reinterpret_cast<Vec2f*>(&pos));
@@ -677,8 +678,8 @@ extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
             self->_2C = pos;
             if (self->unkB_3) {
                 self->debugUpdate();
-                setQuakeAtOffset__21cmAdventureControllerFv(self);
             }
+            setQuakeAtOffset__21cmAdventureControllerFv(self);
             float distance = self->getCameraManager()->m_cameras[0].unkCC;
             camera->unkCC = distance + 0.05f * (self->_DC - distance);
             camera->unkFA.m_mask |= 0x80;

@@ -1,3 +1,4 @@
+#define SC_MELEE_FULL // opt-in: see include/st/loader/st_loader_player.h
 #define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
@@ -226,8 +227,8 @@ void sqNetAnyTeamMelee::setPracticeStart() {
     gmGlobalRecord::MenuData* record;
     gmGlobalModeMelee* mode;
     gmSelCharData* selChar;
-    mode = g_GameGlobal->m_modeMelee;
-    selChar = g_GameGlobal->m_selCharData;
+    mode = sqGetModeMelee(g_GameGlobal);
+    selChar = sqGetSelCharData(g_GameGlobal);
     record = g_GameGlobal->getGlobalRecordMenuDatap();
     gmInitGlobalModeMelee(mode);
     mode->m_meleeInitData.m_gameMode = Game_Mode_Net_Team_Practice;

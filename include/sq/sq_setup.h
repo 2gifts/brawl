@@ -94,4 +94,24 @@ static inline void sqSetLoaderActive(int index, bool isActive) {
         }
     }
 }
+#else
+// Tells the loader of a player whether it has a fighter to load.
+// BYTES: a stored bit uses one register less than an `|=` on the byte (sqNetAnyTeamMelee::setPracticeStart needs that).
+static inline void sqSetLoaderActive(int index, bool isActive) {
+    if (isActive) {
+        if (g_stLoaderManager->m_loaderPlayers[index]) {
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_2 = true;
+        }
+        if (g_stLoaderManager->m_loaderPlayers[index]) {
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_3 = false;
+        }
+    } else {
+        if (g_stLoaderManager->m_loaderPlayers[index]) {
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_2 = false;
+        }
+        if (g_stLoaderManager->m_loaderPlayers[index]) {
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_3 = true;
+        }
+    }
+}
 #endif
