@@ -25,7 +25,7 @@ public:
 
     void createCopyEFB(int index, HeapType heapType);
     void getEFB(int index);
-    void drawCopyEFB(int index, GXColor* color);
+    void drawCopyEFB(int index, const GXColor* color);
 
     bool isValid(int index);
     GXTexObj* getCopyEFBTex(int index);
