@@ -158,35 +158,37 @@ static inline void resetPlayTime() {
 }
 
 static inline void updatePlayTime() {
-    gmAdvData* advData = g_GameGlobal->m_advData;
-    if (!advData->m_flags.m_unk1 && !advData->m_flags.m_unk0) {
-        s64 playElapsed;
-        s64 totalTicks;
-        s64 playTicks;
-        s64 totalElapsed;
-        playTicks = advData->m_playTicks;
-        totalTicks = advData->m_totalTicks;
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (!adv->m_flags.m_unk1 && !adv->m_flags.m_unk0) {
+        s64 playTicks, totalTicks, playElapsed, totalElapsed;
+        gmAdvData* advData;
+        u32 ticksPerSecond, frameTicks;
+        playTicks = adv->m_playTicks;
+        totalTicks = adv->m_totalTicks;
         s64 now = OSGetTime();
-        gmAdvData* stamps = g_GameGlobal->m_advData;
-        playElapsed = now - stamps->m_playStamp;
-        totalElapsed = now - stamps->m_totalStamp;
-        playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
-        totalElapsed -= totalElapsed % (OS_TIME_SPEED / 60);
-        if (!g_GameGlobal->m_advData->m_flags.m_unk3) {
+        advData = g_GameGlobal->m_advData;
+        ticksPerSecond = OS_TIME_SPEED;
+        playElapsed = now - advData->m_playStamp;
+        totalElapsed = now - advData->m_totalStamp;
+        frameTicks = ticksPerSecond / 60;
+        playElapsed -= playElapsed % frameTicks;
+        totalElapsed -= totalElapsed % frameTicks;
+        if (!advData->m_flags.m_unk3) {
             totalElapsed = 0;
         }
         totalElapsed += playElapsed;
         playTicks += playElapsed;
         totalTicks += totalElapsed;
-        if (playTicks > OS_SEC_TO_TICKS((s64)3599999)) {
-            playTicks = OS_SEC_TO_TICKS((s64)3599999);
+        s64 limit = (s64)ticksPerSecond * 3599999;
+        if (playTicks > limit) {
+            playTicks = limit;
         }
-        if (totalTicks > OS_SEC_TO_TICKS((s64)3599999)) {
-            totalTicks = OS_SEC_TO_TICKS((s64)3599999);
+        if (totalTicks > limit) {
+            totalTicks = limit;
         }
-        g_GameGlobal->m_advData->m_playTicks = playTicks;
+        advData->m_playTicks = playTicks;
         g_GameGlobal->m_advData->m_totalTicks = totalTicks;
-        g_GameGlobal->m_advData->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
+        g_GameGlobal->m_advData->m_playFrames += playElapsed / frameTicks;
         g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
         if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
             g_GameGlobal->m_advData->m_playFrames = 2159996400U;

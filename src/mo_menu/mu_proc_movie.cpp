@@ -94,6 +94,12 @@ static inline u8 getCursorNo(muProcMovie* proc, u8 row, u8 col) {
     return no;
 }
 
+// The movie of the icon that the cursor is on.
+static inline int getMovieId(muProcMovie* proc, u8 row, u8 col) {
+    int no = getCursorNo(proc, row, col);
+    return proc->m_list[proc->m_page * muProcMovie::Slots + no];
+}
+
 // Sends all of the icons to an animation.
 static inline void setAnims(muProcMovie* proc, MuAnimIdxData* anim) {
     for (int i = 0; i < muProcMovie::Slots; i++) {
@@ -186,7 +192,7 @@ int muProcMovie::proc() {
             char name[16];
             sprintf(name, "pos%02d", getCursorNo(this, row, col));
             getSlotGroup(this)->PushBack(cursor, name);
-            int id = m_list[m_page * Slots + getCursorNo(this, row, col)];
+            int id = getMovieId(this, row, col);
             int help = id != Id_Adv ? sMovieTexts[id].m_help : Msg_AdvHelp;
             m_panel->setMsg(help, 1, m_msg->getBinary());
             m_helpShown = 1;
@@ -197,7 +203,7 @@ int muProcMovie::proc() {
             getSlotGroup(this)->Remove(m_objs[Obj_Cursor]->m_sceneModel);
             setAnims(this, &sMovieAnims[3]);
             m_animState = Anim_Going;
-            int id = m_list[m_page * Slots + getCursorNo(this, m_row, m_col)];
+            int id = getMovieId(this, m_row, m_col);
             if (id == Id_Adv) {
                 m_result = Code_Adv;
             } else {
@@ -390,7 +396,7 @@ int muProcMovie::moveCursorMain(u32 pad) {
         char name[16];
         sprintf(name, "pos%02d", getCursorNo(this, row, col));
         getSlotGroup(this)->PushBack(cursor, name);
-        int id = m_list[m_page * Slots + getCursorNo(this, row, col)];
+        int id = getMovieId(this, row, col);
         m_panel->setMsg(id == Id_Adv ? Msg_AdvHelp : sMovieTexts[id].m_help, 1, m_msg->getBinary());
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     }
