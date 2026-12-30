@@ -7261,7 +7261,7 @@ config.libs = [
         "objects": [
             Object(Matching, "mo_minigame/sora_minigame/cs_element.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_module.cpp"),
-            Object(NonMatching, "mo_minigame/sora_minigame/cs_world.cpp"),
+            Object(Matching, "mo_minigame/sora_minigame/cs_world.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_article.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/cs_figure.cpp"),
             Object(Matching, "mo_minigame/sora_minigame/coinshooter.cpp"),

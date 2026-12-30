@@ -1,6 +1,7 @@
 #define HK_ARRAY_ASSIGN_TEST_IN_PLACE
 #define EF_SCREEN_REQUEST_FLASH_BY_VALUE
 #include <types.h>
+#include <cs/cs_element.h>
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
 #include <ef/ef_screen.h>
@@ -25,23 +26,6 @@
 #include <havok/hkRigidBody.h>
 #include <ph/ph_world.h>
 #include <ph/ph_actor.h>
-
-class csElementInterface {
-public:
-    virtual ~csElementInterface() { }
-};
-
-class csElement : public csElementInterface {
-public:
-    u8 m_isActive; // 0x04
-
-    csElement();
-    csElement(int group);
-    virtual ~csElement();
-    virtual void beginOperation() = 0;
-    virtual void afterOperation() = 0;
-    virtual void debugDraw() = 0;
-};
 
 struct phShape {
     hkEntity* m_entity; // 0x00
@@ -234,12 +218,8 @@ csWorld::~csWorld() {
     m_hkWorld = NULL;
 }
 
-struct csHkWorld : hkWorld {
-    csHkWorld(const hkWorldCinfo& cinfo, unsigned int version = 0x00009C40);
-};
-
 void csWorld::createPhysicsWorld(const hkWorldCinfo& cinfo) {
-    m_hkWorld = new csHkWorld(cinfo);
+    m_hkWorld = new hkWorld(cinfo, 0x9C40);
 }
 
 void csWorld::addArticle(csArticle* article) {
@@ -263,7 +243,7 @@ u32 gmSubCoin(u32 amount);
 
 static char sStickMin = 30;
 static char sStickMax = 100;
-static bool sChargeShot = true;
+bool g_csChargeShot = true;
 static float sMinSpeed = 2.5f;
 
 static inline int playShooterSE(csCoinshooter* shooter, SndID id) {
@@ -534,7 +514,7 @@ void csWorld::beginOperation() {
     g_gfPadSystem->getSysPadStatus(shooter->m_padNo, &pad);
     bool fire = false;
     // BYTES: extract individual button bits from the full word. The named fields use halfword loads.
-    if (!sChargeShot) {
+    if (!g_csChargeShot) {
         shooter->m_speed = shooter->m_maxSpeed;
         if ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) >> 8) {
             fire = true;
