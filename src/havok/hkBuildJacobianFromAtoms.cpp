@@ -121,6 +121,12 @@ extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cp
 
 // hkBallSocketConstraintBuildJacobian (map name): three linear rows, one per world axis, pulling pivotA and
 // pivotB together. TODO: clean up: C++ linkage.
+static inline void hkBallSocketSetRow(hk1Lin2AngJacobianRow* jac, const hkVector4& pivotA, const hkVector4& pivotB,
+                                      const hkVector4& dof, const hkVelocityAccumulator* bodyA,
+                                      const hkVelocityAccumulator* bodyB) {
+    HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB, setCrossLanes);
+}
+
 static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const hkVector4& pivotB,
                                                  const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
@@ -129,7 +135,7 @@ static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const 
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     const hkVector4* axis = &lbl_804864F0.m_col0;
     for (int i = 0; i < 3; i++) {
-        HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, *axis, bodyA, bodyB, setCrossLanes);
+        hkBallSocketSetRow(jac, pivotA, pivotB, *axis, bodyA, bodyB);
         HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
         jac->m_angular[1].w = diag;
         jac->m_angular[0].w = in.m_tau / diag;

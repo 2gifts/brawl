@@ -105,8 +105,8 @@ void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info,
     hkVector4 angB;
     rot(angB, info.m_bodyInfo[1].m_jacT, bodyB.m_angular);
     hkVector4 linear;
-    linear.setSub4(bodyA.m_linear, bodyB.m_linear);
     angular.sub4(angB);
+    linear.setSub4(bodyA.m_linear, bodyB.m_linear);
     linear.set(linear.dot3(info.m_base.m_col0), linear.dot3(info.m_base.m_col1), linear.dot3(info.m_base.m_col2), 0.0f);
     out.setAdd4(angular, linear);
 }

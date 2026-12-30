@@ -121,9 +121,7 @@ void fn_8038F550(NETAESContext* ctx, u32* out, const u32* in) {
 void fn_8038F7C8(NETAESContext* ctx, u32* out, const u32* in) {
     u32 d, c, b, a, nd, nc, nb, na;
     u32 rounds = ctx->rounds;
-    u32* key = ctx->roundKeys;
-
-    key += rounds * 4;
+    u32* key = &ctx->roundKeys[rounds * 4];
 
     if (ctx->decryptKeysPending) {
         u32 i, j;

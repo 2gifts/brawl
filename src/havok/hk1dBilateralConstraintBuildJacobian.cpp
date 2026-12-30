@@ -157,15 +157,15 @@ struct hk1dLinearFrictionSchemaData {
 // hk1dLinearFrictionBuildJacobian (map name). TODO: clean up: rename once the callers use the C++ declaration.
 static inline void hk1dLinearFrictionImpl(const hk1dLinearFrictionInfo& info, const hkConstraintQueryIn& in,
                             hkConstraintQueryOut& out) {
-    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     hkReal tau = in.m_tau;
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivot, info.m_pivot, info.m_constrainedDofW, bodyA, bodyB, setCross);
-    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
+    hk1dLinearFrictionSchemaData* schema = (hk1dLinearFrictionSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = tau / diag;
-    hk1dLinearFrictionSchemaData* schema = (hk1dLinearFrictionSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     schema->m_tag = 0x0709000C;
     schema->m_maxFrictionForce = info.m_maxFrictionForce * in.unk04;
     schema->m_virtMassFactor = 1.0f;

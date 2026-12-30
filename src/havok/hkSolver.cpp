@@ -1648,16 +1648,18 @@ extern "C" void fn_8029BEB4(const hkSolverInfo& info, void* temp, void* schemaDa
     hkVector4 pa;
     hkVector4 pb;
     da.setSub4(a->m_angularVel, a->unk50);
-    db.setSub4(b->m_angularVel, b->unk50);
     pa.setMul4(da, angular[0]);
+    db.setSub4(b->m_angularVel, b->unk50);
     pb.setMul4(db, angular[1]);
     v.setAdd4(pa, pb);
     hkVector4 s;
+    hkReal damping = schema->m_damping;
     hkSolver_angularDot(s, a->unk50, b->unk50, angular);
-    v.mul4(schema->m_damping);
-    s.mul4(schema->m_tau * info.m_invIntegrateVelocityFactor.x);
+    hkReal tau = schema->m_tau;
+    v.mul4(damping);
+    s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
     s.add4(v);
-    hkReal impulse = (schema->m_tau * angular[1].w - ((s.x + s.y) + s.z)) * angular[0].w;
+    hkReal impulse = (tau * angular[1].w - ((s.x + s.y) + s.z)) * angular[0].w;
     if (impulse > schema->m_maxImpulse) {
         schema->m_impulseScale = schema->m_maxImpulse / impulse;
         impulse = schema->m_maxImpulse;
@@ -2143,19 +2145,19 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, co
     hkVector4 paa;
     hkVector4 pl;
     pl.setSub4(a->m_linearVel, b->m_linearVel);
-    pl.setMul4(pl, j0);
     paa.setMul4(a->m_angularVel, j1);
     pbb.setMul4(b->m_angularVel, j2);
+    pl.setMul4(pl, j0);
     paa.add4(pbb);
     paa.add4(pl);
     hkReal x = j0.w - ((paa.x + paa.y) + paa.z);
     hkReal d = x - fr[1];
     if (d > 0.0f) {
-        hkSolver_apply1Lin2AngImpulse2(d * j1.w, jac, a, b, sum);
+        hkSolver_apply1Lin2AngImpulse2(d * jac[1].w, jac, a, b, sum);
     }
     d = x - fr[2];
     if (d < 0.0f) {
-        hkSolver_apply1Lin2AngImpulse2(d * j1.w, jac, a, b, sum);
+        hkSolver_apply1Lin2AngImpulse2(d * jac[1].w, jac, a, b, sum);
     }
 }
 

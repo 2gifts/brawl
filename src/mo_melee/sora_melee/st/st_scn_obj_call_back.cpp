@@ -107,6 +107,11 @@ void stScnObjCallBack::setFogColor(int index, const stFogColor* color) {
 }
 
 
+static inline int stIsFogDelta(float a, float b) {
+    float x = (float)__fabs(a);
+    float y = (float)__fabs(b);
+    return (x > 0.0001f) | (y > 0.0001f);
+}
 static inline bool stIsFogColorDelta(const stFogColor& c) {
     float r = (float)__fabs(c.m_r);
     float g = (float)__fabs(c.m_g);
@@ -122,19 +127,15 @@ void stScnObjCallBack::addFog(const stFogParamSet* fogs) {
             m_fogs[i].m_flags |= 1;
             m_fogs[i].m_type = fogs->m_type;
         }
-        float start = fogs->m_start;
-        float end = fogs->m_end;
-        if (((float)__fabs(start) > 0.0001f) | ((float)__fabs(end) > 0.0001f)) {
+        if (stIsFogDelta(fogs->m_start, fogs->m_end)) {
             m_fogs[i].m_flags |= 2;
-            m_fogs[i].m_start += start;
-            m_fogs[i].m_end += end;
+            m_fogs[i].m_start += fogs->m_start;
+            m_fogs[i].m_end += fogs->m_end;
         }
-        float x = fogs->unk14;
-        float y = fogs->unk18;
-        if (((float)__fabs(x) > 0.0001f) | ((float)__fabs(y) > 0.0001f)) {
+        if (stIsFogDelta(fogs->unk14, fogs->unk18)) {
             m_fogs[i].m_flags |= 4;
-            m_fogs[i].unk14 += x;
-            m_fogs[i].unk18 += y;
+            m_fogs[i].unk14 += fogs->unk14;
+            m_fogs[i].unk18 += fogs->unk18;
         }
         if (stIsFogColorDelta(fogs->m_color)) {
             m_fogs[i].m_flags |= 8;
