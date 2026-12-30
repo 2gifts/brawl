@@ -125,9 +125,18 @@ struct hkArray : hkArrayBase {
         return *this;
     }
 #else
+#ifdef HK_ARRAY_ASSIGN_TEST_FLAG_IN_PLACE // BYTES: opt-in; only the flag test differs, read through an accessor (hkBvTreeAgent)
+    int getCapacityAndFlags() const {
+        return m_capacityAndFlags;
+    }
+#endif
     hkArray<T>& operator=(const hkArray<T>& other) {
         if ((m_capacityAndFlags & CAPACITY_MASK) < other.m_size) {
+#ifdef HK_ARRAY_ASSIGN_TEST_FLAG_IN_PLACE
+            if ((getCapacityAndFlags() & DONT_DEALLOCATE_FLAG) == 0) {
+#else
             if (mustDeallocate()) {
+#endif
                 hkThreadMemory::s_instance->deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * sizeof(T), 0x15);
             }
             m_data = hkThreadMemory::s_instance->allocateChunk(other.m_size * sizeof(T), 0x15);

@@ -39,6 +39,7 @@
 //   0x802A8E08    20  __sinit_\hkBvTreeAgent_cpp
 
 #define HK_ARRAY_EXPAND_AT_COPY_BACKWARDS
+#define HK_ARRAY_ASSIGN_TEST_FLAG_IN_PLACE
 #include <havok/hkBvTreeAgent.h>
 #include <havok/hkCollisionInput.h>
 #include <havok/hkSymmetricAgentFlipCollectors.h>

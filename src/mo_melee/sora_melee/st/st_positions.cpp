@@ -381,10 +381,7 @@ void stPositions::getDeadRange(Rect2D* range) {
         m_scnMdl->GetScnMtxPos(&limit1Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[1]);
         limit1Mtx.getPosition(&limit1);
         Vec3fAdd(&limit1, &limit1, &m_centerPos);
-        Matrix centerMtx(true);
-        m_scnMdl->GetScnMtxPos(&centerMtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
-        centerMtx.getPosition(&center);
-        Vec3fAdd(&center, &center, &m_centerPos);
+        getNodePos(m_scnMdl, m_0x2c, &center, &m_centerPos);
         vec3fMin(&limit0, &limit1, &lo);
         vec3fMax(&limit0, &limit1, &hi);
         setRect(range, lo.m_x - center.m_x, hi.m_x - center.m_x, hi.m_y - center.m_y, lo.m_y - center.m_y);
