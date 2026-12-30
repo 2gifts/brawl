@@ -232,8 +232,8 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
         int n;
         const u32* src;
         u32* dst;
-        dst = (u32*)&manifold.m_points[numPoints];
         n = (manifold.m_countA + manifold.m_countB - 1) >> 1;
+        dst = (u32*)&manifold.m_points[numPoints];
         src = (const u32*)&manifold.m_points[oldNumPoints];
         while (n-- >= 0) {
             *dst++ = *src++;
