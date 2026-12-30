@@ -463,7 +463,7 @@ int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColo
 
 // Starts a fill of the layer that fades in to the color over frames; returns the slot handle in the top byte (-1 when
 // every slot is busy). The layer's camera controller is told the color when this is the layer's first fill.
-int efScreen::requestFill(float frames, int layer, int priority, GXColor* color) {
+int efScreen::requestFill(float frames, int layer, int priority, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
     const Color* fillColor = reinterpret_cast<const Color*>(color);

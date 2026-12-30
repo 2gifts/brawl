@@ -77,16 +77,14 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
                                                 const hkVector4& position, const hkVector4& direction,
                                                 hkJacobianBuilder* jac, hkReal tau) {
     hk1Lin2AngJacobianRow* row = (hk1Lin2AngJacobianRow*)jac;
-    hkVector4 a;
-    hkVector4 b;
-    hkVector4 crossB;
-    hkVector4 crossA;
-    hkVector4 relB;
     hkVector4 relA;
+    hkVector4 relB;
+    hkVector4 crossA;
+    hkVector4 crossB;
+    row->m_linear0 = direction;
     relA.setSub4(position, bodyA->unk40);
     relB.setSub4(position, bodyB->unk40);
-    row->m_linear0 = direction;
-    crossA.setCrossLanes(relA, direction);
+    crossA.setCrossLegacy(relA, direction);
     if (bodyA->m_matrixIsIdentity) {
         row->m_angular[0] = crossA;
     } else {
@@ -98,6 +96,8 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     } else {
         row->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
     }
+    hkVector4 a;
+    hkVector4 b;
     a.setMul4(row->m_angular[0], row->m_angular[0]);
     b.setMul4(row->m_angular[1], row->m_angular[1]);
     a.setMul4(a, bodyA->unk30);

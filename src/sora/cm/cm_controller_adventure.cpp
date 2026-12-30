@@ -3,6 +3,7 @@
 #define MT_VEC3F_ADD_Z_FRESH
 #define GR_COLL_LINE_MATERIAL_BYTE
 #define MT_VEC3F_SCALE_XY_IN_PLACE // BYTES: preserve the adventure subject blend's paired-single register order.
+
 #define CM_ADVENTURE_CONTROLLER_IMPL
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_adventure.h>
@@ -524,16 +525,16 @@ static inline Vec3f cmSub2(const Vec3f& l, const Vec3f& r) {
     return result;
 }
 static inline void cmSub3Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
-    register float a, b, c, d;
+    register float a, b, c, d, e, f;
     asm {
         psq_l a, 0(l), 0, 0
         psq_l b, 0(r), 0, 0
         psq_l c, 8(l), 1, 0
         psq_l d, 8(r), 1, 0
-        ps_sub a, a, b
-        ps_sub b, c, d
-        psq_st a, 0(out), 0, 0
-        psq_st b, 8(out), 1, 0
+        ps_sub e, a, b
+        ps_sub f, c, d
+        psq_st e, 0(out), 0, 0
+        psq_st f, 8(out), 1, 0
     }
 }
 static inline Vec3f cmSub3(const Vec3f& l, const Vec3f& r) {
@@ -542,16 +543,16 @@ static inline Vec3f cmSub3(const Vec3f& l, const Vec3f& r) {
     return result;
 }
 static inline void cmSub4Asm(register Vec3f* out, register const Vec3f* l, register const Vec3f* r) {
-    register float a, b, c, d;
+    register float a, b, c, d, e, f;
     asm {
         psq_l a, 0(l), 0, 0
         psq_l b, 0(r), 0, 0
         psq_l c, 8(l), 1, 0
         psq_l d, 8(r), 1, 0
-        ps_sub a, a, b
-        ps_sub b, c, d
-        psq_st a, 0(out), 0, 0
-        psq_st b, 8(out), 1, 0
+        ps_sub e, a, b
+        ps_sub f, c, d
+        psq_st e, 0(out), 0, 0
+        psq_st f, 8(out), 1, 0
     }
 }
 static inline Vec3f cmSub4(const Vec3f& l, const Vec3f& r) {
@@ -560,7 +561,7 @@ static inline Vec3f cmSub4(const Vec3f& l, const Vec3f& r) {
     return result;
 }
 static inline void cmScaleZAsm(register Vec3f* out, register const Vec3f* v, register float c) {
-    register float xy, z, rz, rxy;
+    register float xy, z, rxy, rz;
     asm {
         psq_l z, 8(v), 1, 0
         psq_l xy, 0(v), 0, 0
@@ -590,8 +591,8 @@ extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
             camera->m_centerPos = self->_138;
             camera->m_targetPos = self->_38;
             camera->unkFA.m_mask |= 2;
-            camera->m_0x9C = Vec3f(0.0f, 0.0f, 0.0f);
-            Vec3f rotationOffset;
+            Vec3f rotationOffset(0.0f, 0.0f, 0.0f);
+            camera->m_0x9C = rotationOffset;
             rotationOffset = camera->m_rotationOffset;
             camera->m_transformFlag.m_mask = 67;
             camera->calc();
@@ -601,6 +602,7 @@ extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
                 self->calcOtherSubjectEffect();
             }
             Vec3f target;
+            Vec3f pos;
             if (!self->unkB_5) {
                 target = camera->m_targetPos;
             } else {
@@ -617,12 +619,12 @@ extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
                 } else {
                     self->_10 = (u16)time < self->_14 ? self->_14 : (u16)time;
                 }
-                if (self->_1C > 0.0f) {
-                    self->_F = 30;
-                    self->_1C -= delta;
-                } else {
-                    self->_F = 10;
-                }
+            }
+            if (self->_1C > 0.0f) {
+                self->_F = 30;
+                self->_1C -= delta;
+            } else {
+                self->_F = 10;
             }
             if (self->unk9_mode != 1) {
                 *reinterpret_cast<Vec3f*>(&self->_74) = cmSub1(self->_38, target);
@@ -630,16 +632,15 @@ extern "C" void fn_800A4FD4(cmAdventureController* self, float delta) {
                 if (self->_10 != 0 && self->unk9_mode != 1) {
                     rate = 1.0f / (1.0f + (float)self->m_damage * self->_12C);
                 }
-Vec3f v;
- v = cmScaleZ(self->_80, (float)(self->_F - 1));
- Vec3fAdd(&v, &v, &*reinterpret_cast<Vec3f*>(&self->_74));
- cmScaleZAsm(&v, &v, rate);
- self->_80 = cmScaleZ(v, 1.0f) / (float)self->_F;
+                Vec3f v;
+                v = cmScaleZ(self->_80, (float)(self->_F - 1));
+                Vec3fAdd(&v, &v, &*reinterpret_cast<Vec3f*>(&self->_74));
+                cmScaleZAsm(&v, &v, rate);
+                self->_80 = cmScaleZ(v, 1.0f) / (float)self->_F;
             } else {
                 self->_80 = *reinterpret_cast<Vec3f*>(&self->_74) =
                     cmSub2(*reinterpret_cast<Vec3f*>(self->_44), target) / 50.0f;
             }
-            Vec3f pos;
             pos.m_x = target.m_x + self->_80.m_x * (self->_A4 * delta);
             pos.m_y = target.m_y + self->_80.m_y * (self->_A8 * delta);
             pos.m_z = target.m_z + self->_80.m_z * (self->_AC * delta);
@@ -652,8 +653,8 @@ Vec3f v;
                 float maxMove = 3.0f;
                 if (PSVECMag(reinterpret_cast<const Vec*>(&move)) > maxMove) {
                     PSVECNormalize(reinterpret_cast<const Vec*>(&move), reinterpret_cast<Vec*>(&move));
-                    move = move * maxMove;
-                    Vec3fAdd(&pos, &move, &target);
+                    move *= maxMove;
+                    pos = cmAdd(move, target);
                 }
             }
             if (self->unkB_5) {
@@ -668,8 +669,7 @@ Vec3f v;
                 }
             }
             if (self->unk9_mode == 1 && self->unk144 == 0) {
-                Vec3f diff = cmSub4(self->_38, *reinterpret_cast<Vec3f*>(self->_44));
-                Vec3fAdd(&pos, &pos, &diff);
+                Vec3fAdd(&pos, &pos, &cmSub4(self->_38, *reinterpret_cast<Vec3f*>(self->_44)));
             }
             *reinterpret_cast<Vec3f*>(self->_44) = self->_38;
             self->_2C = pos;
