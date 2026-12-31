@@ -776,54 +776,29 @@ extern "C" void fn_1_33EDC() {
     sqGetSetRule(g_GameGlobal)->m_ctrlNamePlayerNo = (u8)melee->m_playersInitData[challenger].m_controllerNo - 1;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3422C {
-struct SceneData {
-    unsigned char pad0[0x250];
-    int value;
-    int pad254;
-    int total;
-    unsigned char pad25C[0x4FC - 0x25C];
-    int extra;
-    unsigned char pad500[0x1378 - 0x500];
-    unsigned char mode;
-};
+extern "C" u32 fn_80051440(u32 num); // gmAddCoin, see gm_common.cpp
 
-struct GameGlobal {
-    unsigned char pad0[0x18];
-    SceneData* data;
-};
-
-extern "C" {
-extern GameGlobal* g_GameGlobal;
-
-int gmCountMeleeCoin__Fii(int, int);
-void fn_80051440(int);
-
-void fn_1_3422C() {
-    SceneData* data = g_GameGlobal->data;
-    int type = 2;
-    int value = data->value;
-
+// The coins of the event match: a rate by the number of players (and a better one for decision kind 7) times the coin
+// input of the first player (plus the second's in a two-player event); at least one coin. They are added to the first
+// player's result and to the coin balance.
+extern "C" void fn_1_3422C() {
+    gmResultInfo* result = sqGetResultInfo(g_GameGlobal);
+    int kind = 2;
+    int count = result->m_playersResultInfo[0].m_unk22C;
     if (s_numPlayers == 2) {
-        type = 3;
-        value += data->extra;
+        kind = 3;
+        count += result->m_playersResultInfo[1].m_unk22C;
     }
-
-    if (data->mode == 7) {
-        type = 0;
+    if (result->m_decisionKind == 7) {
+        kind = 0;
         if (s_numPlayers == 2) {
-            type = 1;
+            kind = 1;
         }
     }
-
-    int amount = gmCountMeleeCoin__Fii(type, value);
+    int amount = gmCountMeleeCoin(kind, count);
     if (amount < 1) {
         amount = 1;
     }
-
-    data->total += amount;
-    fn_80051440(data->total);
-}
-}
+    result->m_playersResultInfo[0].m_unk234 += amount;
+    fn_80051440(result->m_playersResultInfo[0].m_unk234);
 }
