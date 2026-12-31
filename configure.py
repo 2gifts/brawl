@@ -5464,7 +5464,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/link/so_link_connection_server.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_resource_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_status_module_impl.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/transition/so_transition_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/transition/so_transition_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/transition/so_transition_term_copy_ctor.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_kinetic_utility.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_kinetic_energy_normal.cpp"),
