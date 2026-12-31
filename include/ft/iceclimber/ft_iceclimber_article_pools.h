@@ -33,7 +33,7 @@ class ftPopoArticleMediator : public soArticleMediator {
     WN_ARTICLE_SLOT_FRIENDS
 public:
     ftPopoArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftPopoArticleMediator();
+    virtual ~ftPopoArticleMediator() { }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
     virtual s32 getMediateNum();

@@ -1,4 +1,16 @@
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
+#define FT_REL_LINK_EXTERN
+#define FT_LINK_ORDER
+#define FT_BUILDER_HELPERS_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_WEAK_KINETIC_ENERGY_DTOR
+#define SO_TEAM_DTOR_WEAK
 #define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the Popo weapons' sound builder destructor expands the empty accesser teardown
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
@@ -15,13 +27,14 @@
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_SUB_NATIVE_ORDER
 #define MT_VEC3F_LENGTH_SQ_NOINLINE
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
 // soKineticEnergy(bool) is only declared if this policy is set the first time the header is parsed.
 // Leave the policy off for the headers before ft_iceclimber.h: with it on, the shared posture constructor
 // is instantiated before the fighter specialization in ft_module_builders.h.
 #define WN_KINETIC_GENERIC_BUILDER
 #define SO_JOSTLE_MODULE_SET_REFER_ARG // Popo's onActivate passes the refer flag; the builder headers also key setAnimCmdData on it
+#include <ft/ft_event_unit_instance.h>
+#include <ft/builder/ft_class_order.h>
 #include <so/kinetic/so_kinetic_energy.h>
 #undef WN_KINETIC_GENERIC_BUILDER
 #include <ft/builder/ft_dol_array_list.h>
@@ -61,10 +74,7 @@ soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 #include <ft/builder/ft_builder_noinline.h>
 
 // MATCH-ONLY: the change request queue of the status module lives in sora_melee; the module's own teardown calls its destructor.
-template <>
-soArrayVector<s32, 8>::~soArrayVector();
-soStatusModuleImpl::~soStatusModuleImpl() { }
-soArticleMediator::~soArticleMediator() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
 #include <ai/ai_mgr.h>
@@ -152,26 +162,6 @@ FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ft
 // The native ownership chain calls these destructors out of line.
 #pragma dont_inline on
 soDamageEventObserver::~soDamageEventObserver() { }
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnPopoBlizzard>::~wnArticleHolder();
-template wnArticleHolder<wnPopoIceShot>::~wnArticleHolder();
-template wnArticleHolder<wnPopoIceBerg>::~wnArticleHolder();
-template wnArticleHolder<wnPopoRubber>::~wnArticleHolder();
-template wnArticleHolder<wnPopoIceBergWind>::~wnArticleHolder();
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template wnSelectedArticleMediator<ftPopoArticleMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<ftPopoArticleMediator, 5>::~wnArticleManageModuleBuilder();
-template wnArticleManageModuleBuilder<ftPopoArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftPopoArticleMediator::~ftPopoArticleMediator() { }
 #pragma dont_inline off
 
 s32 ftPopoArticleMediator::getMediateNum() { return 5; }
@@ -324,11 +314,6 @@ bool ftPopoArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
 }
 
 
-// FIXME: Test code present only to emit the shared builder functions; delete once ftPopo is done
-__declspec(weak) void testBuilder() {
-    soInsideEventManageModuleBuilder<ftPopoInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
-    soResourceIdAccesserImpl idAccImpl(0, 1, 2);
-}
 
 // Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
 extern "C" {
@@ -1118,7 +1103,6 @@ void ftPopo::adjustParentGroundCollision(int, float* bounds) {
     }
 }
 
-ftPopo::~ftPopo() { }
 
 void ftPopo::onDeadEnd() {
     Fighter::onDeadEnd();
