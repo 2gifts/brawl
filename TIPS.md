@@ -1964,3 +1964,28 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **A function at 100% can still call the wrong function:** objdiff accepts a call to any symbol, so two exchanged names (`ResNode::SetRotate` / `SetScale`, `__nw` / `__nwa`) stay invisible in the score and only the module hash shows them. Compare the target name of every `R_PPC_REL24` relocation of the linked units with the original object after each rename pass. **HIGH**
 - **Two exchanged names need one simultaneous rename:** change the symbol file, the callers, the local declarations and the macros in the same step. **HIGH**
 - **A base class that stores a member before the derived vtable makes a constructor match, but the type information shows it:** a class without virtual functions still appears in the base list of `__RTTI__` and lengthens `.data`. Check the base list of the original before adding a base class. Seen: the Pikmin smash attack statuses. **HIGH**
+
+## Error paths, inline levels and merged units (wave 17)
+
+Function matching:
+
+- MSL `abort()` is `extern "C" void abort() __attribute__((noreturn));` (`include/string` has it). Without the attribute the blocks that end in an abort count as part of the loop around them: addresses get hoisted and saved registers move. Try it on every near miss with an inlined `push_back`, bitset check or length error (`itManager::safeLotCreateItem`, `sqAdventure::setTeamMember`). Measure it per unit; two units got worse.
+- A constant that the original keeps in a register and compares there, where ours folds it: hold it in an enum-typed local. `int`, `const int` and `s16` locals are all propagated (`mu_vc_trial` main, `sqAdventure::setAdventureCondition`).
+- Several related locals (flags, x/y pairs) that must be numbered before the loop temporaries: make them members of one local struct. An array is not split into registers (`stDxGreens::updateJoint`).
+- Look for a `#pragma scheduling` in the file before anything else. Two units matched as soon as such lines were deleted; the real cause was a `const` too many or too few on a pointer (loads through a `const` pointer may move over stores).
+- `x = a + b; x += 2` in one register: the sum goes into the parameter of a small inline (`u16 f(u16 a, u16 b) { a += b; return a + 2; }`), not into a local (`gfSysRecorder2`).
+- A value read from a global chain that gets the lowest saved register in ours and a high one in the original: read it through an inline getter. The same goes for swapped operands in a pointer comparison: one side is a getter.
+- Swapped stack slots of inlined temporaries: count inline levels. A body that is right in one caller and wrong in another is called one level too shallow in the second.
+- `fprintf(stderr, text)` with the text argument set up before the stream: two static inline levels, the outer one passing a literal.
+- A color word that is loaded early and stored late is a `nw4r::ut::Color` local copied into a `GXColor` (`gfSceneRoot::renderXlu`).
+- `#pragma opt_lifetimes off` fits several clamp and camera functions in `sora/cm` and `st_shadow`. Check that the function really falls without it, and tag it `BYTES`.
+- 99.98% with an empty text diff: compare the raw branch words. In `BaseItem::searchTarget` and `sqAdventure::setTeamMember` this was a real behavior error, not noise. A small register swap can also be a wrong operand (`hkWorldConstraintUtil::addConstraint` read the wrong body).
+- Sweeps of thousands of spellings were flat. After about 300 variants look for structure instead: callee types, by-value structs, inline level, an exact relative elsewhere in the game.
+
+Merging leftover pieces into their natural unit (`it_manager`, `so_stage_object`, `gr_collision_manager`):
+
+- Pending class template members come out class template by class template, in the reverse order of the templates' first declaration; a plain forward declaration counts. A few forward declarations at the top of the `.cpp` reorder whole blocks without a header change. Function templates come in a second phase of the same round.
+- Vtables and type info at the end of a unit come out last declared class first, so the order of the first includes is the `.data` order.
+- Function scores do not show wrong literal values, vtable slots, switch labels or type-name strings. Compare `.data` and `.rodata` with their relocation targets before a unit is called finished (the Snake mortar loaded a wrong angle at 100%).
+- Groups of byte-identical destructors may be named wrongly in `symbols.txt`; the destructor slot of each original vtable tells which is which.
+- A `.data` range that starts with the type-name string of a template can be split too late: the string belongs to the unit with the matching type info.
