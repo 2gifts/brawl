@@ -137,9 +137,10 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
             return 1;
         }
         acShiftCmdArg(args);
-        u16 attr = *option;
-        // BYTES: the term is a temporary (it sits in the stack area of the temporaries).
-        addTerm(groupID, &soTransitionTerm(value), unitID, kind, &attr);
+        // BYTES: the term and its attribute are both temporaries (they sit in the stack area of the
+        // temporaries, and the attribute is stored after the whole term).
+        soTransitionTerm* term = &soTransitionTerm(value);
+        addTerm(groupID, term, unitID, kind, &soTransitionTerm::AttributeFlag(*option).m_mask);
         addGeneralTermLastTerm(groupID, (soGeneralTerm*) &args);
         return 1;
     }
