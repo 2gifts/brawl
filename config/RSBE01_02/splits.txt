@@ -4512,7 +4512,9 @@ havok/hkAgentNnMachine.cpp:
 	extab       start:0x8000870C end:0x80008754
 	extabindex  start:0x8000B5E4 end:0x8000B650
 	.text       start:0x802FEDA0 end:0x80300794
-	.data       start:0x8048884C end:0x804888A0
+	.rodata     start:0x80414198 end:0x804141B0
+	.data       start:0x80488830 end:0x804888D8
+	.sdata2     start:0x805A4590 end:0x805A45A8
 
 havok/hkLinkedCollidableClass.cpp:
 	extab       start:0x80008754 end:0x8000875C

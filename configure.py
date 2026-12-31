@@ -1828,7 +1828,7 @@ config.libs = [
             Object(NonMatching, "havok/hkSimpleContactConstraintData.cpp"),
             Object(Matching, "havok/hkWorldMemoryWatchDog.cpp"),
             Object(Matching, "havok/hkCapsuleTriangleAgent3.cpp", extra_cflags=["-Cpp_exceptions on"]),
-            Object(NonMatching, "havok/hkAgentNnMachine.cpp"),
+            Object(Matching, "havok/hkAgentNnMachine.cpp", extra_cflags=["-Cpp_exceptions on"]),
         ],
     },
     # HAVOK-END
