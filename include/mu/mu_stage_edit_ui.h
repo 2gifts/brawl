@@ -358,16 +358,7 @@ public:
 
     class Work : public muCollectionViewer::Work {
     public:
-        Work(const char* name)
-            : muCollectionViewer::Work(0x1F, 6, name), m_scene(NULL), m_exitMode(-1), m_unk1D4C(0), m_newDataSel(0), m_newDataBgm(-1) {
-            m_newData.unk0 = 0;
-            m_newData.unk4 = 0;
-            m_newData.unk8 = 0;
-            m_newData.unkC = 0;
-            m_pad = 0;
-            m_extraPanel = 1;
-            m_unk1CF8 = 0x32;
-        }
+        Work(const char* name);
         virtual ~Work();
 
         utility::AutoFile m_soundMsg;   // 0x1D0C the texts of the music (loadResource)

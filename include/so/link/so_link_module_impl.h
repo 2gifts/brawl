@@ -102,7 +102,7 @@ public:
     virtual bool isParentDamageReaction(u32 index);
     virtual bool isParentDamageCatchCut(u32 index);
     virtual int getParentTotalHitStatus(u32 index);
-#ifdef SO_LINK_MOTION_MODULE_ARGS
+#ifdef SO_LINK_ANM_FILE_INT_INDEX
     virtual void* getParentAnmFile(u32 index, int fileIndex);
 #else
     virtual nw4r::g3d::ResFile getParentAnmFile(u32 index, u16 fileIndex);
@@ -181,7 +181,11 @@ public:
     virtual void setAttribute(u32 index, soLinkConnection::Attribute, bool);
     virtual bool chkAttribute(int index, soLinkConnection::Attribute);
     virtual bool chkLinkedAttribute(soLinkConnection::Attribute);
+#ifdef SO_LINK_ANM_FILE_INT_INDEX
+    virtual void* getAnmFile(int fileIndex);
+#else
     virtual nw4r::g3d::ResFile getAnmFile(u16 fileIndex);
+#endif
     virtual void setAnmFileTransactorLinkNo(int);
     virtual soSlopeStatusParam::Status getLinkSlopeStatus(int index);
     virtual bool getLinkSlopeRotation(int index, Vec3f*);

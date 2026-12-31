@@ -297,8 +297,12 @@ static inline csCoin* addCoin(csCoinshooter* shooter) {
     return NULL;
 }
 
+static inline s8 absStick(s8 v) {
+    return v < 0 ? -v : v;
+}
+
 static inline s8 cameraStick(char input, const char& stick) {
-    s8 v = (s8)input < 0 ? -(s8)input : (s8)input;
+    s8 v = absStick(input);
     if (v < sStickMin) {
         v = 0;
     } else {
@@ -323,6 +327,28 @@ static inline void updateGravity(csCoinshooter* shooter) {
 
 static inline Vec2f quakeOffset(cmQuake* quake) {
     return Vec2f(quake->unk0 * quake->unk8, quake->unk4 * quake->unk8);
+}
+
+// Plays a sound when the sounds are loaded; -1 if not.
+// HYPOTHESIS: an inline function that returns the handle (the original keeps the second branch at its end).
+static inline s32 playSound(csCoinshooter* shooter, int id) {
+    if (shooter->m_isSoundReady) {
+        return g_sndSystem->playSE((SndID)id, -1, 0, 0, -1);
+    }
+    return -1;
+}
+
+static inline float absf(float v) {
+    return __fabs(v);
+}
+
+// HYPOTHESIS: inline getters of the pad status.
+static inline u32 isLeft(const gfPadStatus& pad) {
+    return pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT;
+}
+
+static inline u32 isRight(const gfPadStatus& pad) {
+    return (pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) >> 1;
 }
 
 void csWorld::beginOperation() {
@@ -539,9 +565,7 @@ void csWorld::beginOperation() {
     }
     if (fire) {
         if (shooter->m_coinCount == 0) {
-            if (shooter->m_isSoundReady) {
-                g_sndSystem->playSE((SndID)0x1EBA, -1, 0, 0, -1);
-            }
+            playSound(shooter, 0x1EBA);
         } else if (shooter->m_shotDelay == 0) {
             int i;
             for (i = 0; i < numCoins; i++) {
@@ -579,8 +603,7 @@ void csWorld::beginOperation() {
             shooter->m_angle -= 2.0f;
         }
         // MATCH-ONLY: preserve the two press checks whose result is discarded in the original.
-        (void)((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT) ||
-               ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) >> 1));
+        (void)(isLeft(pad) || isRight(pad));
     } else {
         char x = pad.m_stickX;
         if ((s8)x >= -16 && (s8)x <= 16) {
@@ -599,7 +622,7 @@ void csWorld::beginOperation() {
             shooter->m_angle = shooter->m_angleLimit;
         }
     }
-    if ((int)shooter->m_angle != (int)oldAngle && (float)__fabs(shooter->m_angle) == shooter->m_angleLimit &&
+    if ((int)shooter->m_angle != (int)oldAngle && absf(shooter->m_angle) == shooter->m_angleLimit &&
         shooter->m_isSoundReady) {
         g_sndSystem->playSE((SndID)0x1EB6, -1, 0, 0, -1);
     }

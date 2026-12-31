@@ -1988,7 +1988,10 @@ const muWifiFriendListTask::Cursor muWifiFriendListTask::s_cursors[8] = {
 };
 
 static inline void moveGlobalCursorTo(muWifiFriendListTask* task, int pos) {
-    const muWifiFriendListTask::Cursor* cur;
+    // MATCH-ONLY: the struct around the pointer gives it the register of the original.
+    struct {
+        const muWifiFriendListTask::Cursor* cur;
+    } loop;
     MuObject* obj;
     int cursor;
     int i;
@@ -2004,8 +2007,8 @@ static inline void moveGlobalCursorTo(muWifiFriendListTask* task, int pos) {
         break;
     }
     obj = task->m_obj94;
-    for (i = 0, cur = muWifiFriendListTask::s_cursors; i < 8; i++, cur++) {
-        task->m_groups[cur->m_group]->Remove(obj->m_sceneModel);
+    for (i = 0, loop.cur = muWifiFriendListTask::s_cursors; i < 8; i++, loop.cur++) {
+        task->m_groups[loop.cur->m_group]->Remove(obj->m_sceneModel);
     }
     if (cursor != 7) {
         task->m_groups[muWifiFriendListTask::s_cursors[cursor].m_group]->PushBack(obj->m_sceneModel, muWifiFriendListTask::s_cursors[cursor].m_node);

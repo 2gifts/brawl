@@ -169,7 +169,7 @@ public:
     MuSelchkind exchangeCharKindDetail(MuSelchkind selCharKind);
     void dispMarkKind(MuSelchkind charKind);
     void setCharKind(MuSelchkind charKind);
-    MuSelchkind getCharKind();
+    int getCharKind();
     // The number of the color of the coin and of the hand: the number of the area, or the color of the team in a team battle,
     // counted from 1. Player kind 0 gets 6 and kind 2 gets 5; the flag asks for the color of kind 1 whatever the kind is.
     // HYPOTHESIS: the meaning of the flag.

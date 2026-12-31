@@ -1,3 +1,4 @@
+#define NT_FRIEND_STATUS_DATA
 #include <ip/ip_switch.h>
 #include <revolution/OS/OSMutex.h>
 #include <nt/nt_send.h>
@@ -102,30 +103,6 @@ static inline void makeBitmapText(char* text, u8 bitmap) {
     text[4] = 0;
 }
 
-// HYPOTHESIS: the status data a friend publishes, as the friend save keeps one for every friend; the split into
-// members follows the way the original copies it (the first ten bytes are the head that the Wi-Fi interface task's
-// view of the save calls unk0).
-struct NtFriendStatusData {
-    struct {
-        u8 unk0[8];
-        u8 unk8;
-        u8 unk9;
-    } unk0;
-    u8 unkA[0x28];
-    u8 unk32[8];
-    u8 unk3A;
-    u8 unk3B[0x4C];
-    u8 unk87;
-    u8 unk88;
-};
-static_assert(sizeof(NtFriendStatusData) == 0x89, "friend status data");
-
-// The friend data with its status records, which UnkFriendInfo only declares for the Wi-Fi interface task.
-struct NtFriendStatusView {
-    u8 _pad0[0x581];
-    NtFriendStatusData unk581[64];
-};
-
 extern "C" {
 u8 DWC_GetFriendStatusData(const UnkFriendInfo::FriendData* data, void* statusData, int* size);
 int DWC_IsBuddyFriendData(const UnkFriendInfo::FriendData* data);
@@ -136,8 +113,7 @@ void gmSetFriendCount__Fi(int count);
 void netMinReport(const char* fmt, ...);
 
 extern "C" {
-// Map name NtTr::task.
-void fn_80144134(NtTr* tr);
+void task__4NtTrFv(NtTr* tr);
 // Map name NtShared::getAckAdvance.
 void fn_80143974(char* shared);
 // HYPOTHESIS: DWC_CloseAllConnectionsHard (the name Ghidra gives it); returns the number of closed connections.
@@ -163,31 +139,34 @@ BOOL DWC_UpdateServersAsync(const char* playerName, void (*updateCallback)(int, 
 int DWC_SetUserRecvCallback(void* callback);
 void DWC_ShutdownFriendsMatch();
 BOOL DWC_ShutdownGHTTP();
-// The destructor of nteCheckData (map name), called with the delete flag.
-void* fn_801572DC(nteCheckData* data, int flag);
+// The destructor of nteCheckData, called with the delete flag.
+void* __dt__12nteCheckDataFv(nteCheckData* data, int flag);
 // Map names NtMatching::thStartMatching, NtMatching::netFriendTask and NtMatching::loginCallback.
 int fn_80149204();
 void fn_8014A0F4();
 void fn_80148810(int error, int profileID);
 // HYPOTHESIS: the report of the closed matching, a string of an inline function (it sits apart from the pool).
-extern char lbl_80460D1C[];
+extern char lbl_80460D1C[36];
 }
 
 extern NtTr* lbl_805A03A8;
 extern NtSend* lbl_805A03D4;
-extern nteCheckData* lbl_805A0430;
 extern u8 lbl_805A03E4;
-extern u8 lbl_805A0438;
 extern s32 lbl_805A03EC;
 extern s32 lbl_805A03F0;
 extern u8 lbl_805A03F8;
 extern u8 lbl_805A0415;
-extern s32 lbl_805A043C;
-extern s32 lbl_805A0440;
-extern u32 lbl_805A0444; // HYPOTHESIS: the friends match control that DWC keeps
+nteCheckData* lbl_805A0430;
+NtMatching* lbl_805A0434;
+u8 lbl_805A0438;
+s32 lbl_805A043C;
+s32 lbl_805A0440;
+u32 lbl_805A0444; // HYPOTHESIS: the friends match control that DWC keeps
+OSMutex lbl_8049EC78;
+extern "C" char lbl_8059E770[4] = { 1, 2, 3, 4 }; // HYPOTHESIS: the console numbers handed to DWC when a server is set up
 extern u8 lbl_8059E740; // HYPOTHESIS: the DWC report level, an index into g_80409650
-extern char lbl_8059E7B8[7]; // the secret key of the game for GameSpy
-extern u32 lbl_8059E7C8; // the game code for DWC_Init
+extern char lbl_8059E7B8[7];
+extern u32 lbl_8059E7C8;
 extern const u32 g_80409650[];
 
 // HYPOTHESIS: waits while the network thread is held (lbl_805A03D0) unless it has been told to end.
@@ -1242,20 +1221,15 @@ void DWC_GetGT2ConnectionLatencyLimit(int*, int*);
 int fn_80339F84(unsigned char, void*, void*, int, int, int, void*, int, int, int, int);
 int fn_8033A0C8(unsigned char, void*, int, void*, int, int, int, int);
 int fn_8033A200(int, void*, int, void*, int, int, void*, int);
-unsigned char fn_8033C180(int, void*, int*);
-unsigned char fn_8033C5D8(int, void*, char*);
+unsigned char fn_8033C180(int, const void*, int*);
+unsigned char fn_8033C5D8(int, const void*, char*);
 int snprintf(char*, unsigned long, const char*, ...);
 char* strcpy(char*, const char*);
 extern "C" char lbl_8059E770[4];
-extern "C" char lbl_8059E794[6];
-extern "C" char lbl_8059E7A0[8];
-extern "C" char lbl_8059E7A8[5];
-extern "C" char lbl_8059E7B0[5];
 extern "C" int lbl_805A03FC;
 extern "C" int lbl_805A0400;
 extern "C" int lbl_805A0404;
 extern "C" char* lbl_805A0434;
-extern "C" float lbl_805A2B68;
 void newClientCallback__10NtMatchingFiPv(void);
 void fn_80148A94(void);
 int fn_8014B874(int);
@@ -1287,11 +1261,11 @@ extern "C" int fn_80149204(void) {
         {
             static const char* serverNames[8] = { "D", "1", "H", "B", "W", "O", "R", "T" };
             const char* serverName = serverNames[((int*)g_muWifiInterfaceTask)[0x1b]];
-            snprintf(lbl_805A0434 + 0x344c, 0x3f, lbl_8059E794,
+            snprintf(lbl_805A0434 + 0x344c, 0x3f, "%s_%s",
                      lbl_805A0434 + 0x33cf, serverName);
         }
         {
-            int c = fn_8033C5D8(0x64, lbl_8059E7A0, lbl_805A0434 + 0x344c);
+            int c = fn_8033C5D8(0x64, "key_ver", lbl_805A0434 + 0x344c);
             netReport("\203}\203b\203`\203\223\203O\225\266\216\232\227\361\202\306\202\265\202\304\210\312\222u%d\202\311%s\202\360\222\350\213`\202\265\202\334\202\265\202\275\n", c, lbl_805A0434 + 0x344c);
         }
         snprintf(buf, 0x7f, "key_ver = '%s'", lbl_805A0434 + 0x344c);
@@ -1305,7 +1279,7 @@ extern "C" int fn_80149204(void) {
             u32 c5 = *(u32*)((char*)*(void**)ntFriendInfo::getInstance() + 0xc);
             if (total != 0) {
                 float q = (float)c5 / (float)total;
-                v = (int)(lbl_805A2B68 * q);
+                v = (int)(100.0f * q);
                 if (v > 0x64) {
                     v = 0x64;
                 }
@@ -1314,9 +1288,9 @@ extern "C" int fn_80149204(void) {
             }
             netReport("WinningPercentage:%d (champ:%d/round:%d)\n", v, c5, total);
             *(int*)(lbl_805A0434 + 0x3498) = v;
-            int u1 = fn_8033C180(0x65, lbl_8059E7A8, (int*)(lbl_805A0434 + 0x3498));
+            int u1 = fn_8033C180(0x65, "prm1", (int*)(lbl_805A0434 + 0x3498));
             netReport("\203}\203b\203`\203\223\203O\216w\225W\202\306\202\265\202\304\210\312\222u%d\202\311\217\237\227\246%d%\202\360\222\350\213`\202\265\202\334\202\265\202\275\n", u1, *(int*)(lbl_805A0434 + 0x3498));
-            int u2 = fn_8033C180(0x66, lbl_8059E7B0, (int*)(lbl_805A0434 + 0x348c));
+            int u2 = fn_8033C180(0x66, "prm2", (int*)(lbl_805A0434 + 0x348c));
             netReport("\203}\203b\203`\203\223\203O\225\266\216\232\227\361\202\306\202\265\202\304\210\312\222u%d\202\311\203}\203b\203`\203\223\203O\214o\211\337\216\236\212\324%d\202\360\222\350\213`\202\265\202\334\202\265\202\275\n", u2, *(int*)(lbl_805A0434 + 0x348c));
         }
         lbl_805A0434[0x3413] = 1;
@@ -1525,12 +1499,13 @@ void DWCAllocType::ntDwcFree(int type, void* memory, u32 size) {
     }
 }
 
+char lbl_8059E7B8[7] = "3AxIg4"; // the secret key of the game for GameSpy
+
 namespace jj_80149AA0 {
 extern "C" {
 extern "C" unsigned char __vt__8NtBuffer[];
-extern "C" char lbl_80460CF0[];
+extern "C" void* lbl_80460CF0[];
 extern "C" char* lbl_805A0434;
-extern "C" char lbl_8059E7C0;
 void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int, unsigned long);
 void* create__12gfMemoryPoolFPvUlPCc(void*, unsigned long, const char*);
 
@@ -1584,16 +1559,18 @@ void* __ct__10NtMatchingFv(void* arg0) {
 
     void* heap = alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(6, 0x20000);
     *(void**)(p + 0x3538) = heap;
-    *(void**)(p + 0x353c) = create__12gfMemoryPoolFPvUlPCc(heap, 0x20000, &lbl_8059E7C0);
+    *(void**)(p + 0x353c) = create__12gfMemoryPoolFPvUlPCc(heap, 0x20000, "socket");
 
     return arg0;
 }
 }
 }
 
+u32 lbl_8059E7C8 = 'RSBJ'; // the game code for DWC_Init
+
 namespace jj_80149BC0 {
 extern "C" {
-extern "C" char lbl_80460CF0[];
+extern "C" void* lbl_80460CF0[];
 extern "C" unsigned char __vt__8NtBuffer[];
 extern "C" char* lbl_805A0434;
 void destory__12gfMemoryPoolFP12gfMemoryPool(void*);
@@ -1913,12 +1890,8 @@ extern "C" void fn_8014A0F4() {
 }
 
 // HYPOTHESIS: looks at one friend of the roster per call and updates what the save knows about it.
-static inline UnkFriendInfo* getFriendRoster() {
-    return ntFriendInfo::getInstance()->getFriendInfo();
-}
-
 extern "C" void fn_8014A3A0() {
-    UnkFriendInfo* info = getFriendRoster();
+    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
     lbl_805A0434->unk3408 = DWC_GetNumFriend(reinterpret_cast<char*>(info->m_friendData), 64);
     gmSetFriendCount__Fi(lbl_805A0434->unk3408);
     int index = ++lbl_805A0434->unk340C % 64;
@@ -1944,14 +1917,13 @@ extern "C" void fn_8014A3A0() {
         info->unk350[index].unk2[0] = status;
         ntFriendInfo::getInstance()->setDirtyFlag(true);
     }
-    NtFriendStatusView* view = reinterpret_cast<NtFriendStatusView*>(info);
     if (status == 0) {
-        if (view->unk581[index].unk87 == 0) {
+        if (info->unk581[index].unk87 == 0) {
             if (DWC_GetFriendKey(&ntFriendInfo::getInstance()->getFriendInfo()->m_friendData[index]) == 0) {
-                view->unk581[index].unk87 = 2;
+                info->unk581[index].unk87 = 2;
             }
         } else {
-            view->unk581[index].unk87 = 2;
+            info->unk581[index].unk87 = 2;
         }
         ntFriendInfo::getInstance()->unlock();
         return;
@@ -1959,9 +1931,9 @@ extern "C" void fn_8014A3A0() {
     if (size == -1) {
         netReport__FPCce("updateFriendInfo: Invalid friend status index%d\n", index);
     } else if (static_cast<u32>(size) == sizeof(NtFriendStatusData)) {
-        if (memcmp(&view->unk581[index], lbl_805A0434->unk34AD, sizeof(NtFriendStatusData)) != 0) {
+        if (memcmp(&info->unk581[index], lbl_805A0434->unk34AD, sizeof(NtFriendStatusData)) != 0) {
             netReport__FPCce("Friend status %d was changed\n", index);
-            view->unk581[index] = *reinterpret_cast<NtFriendStatusData*>(lbl_805A0434->unk34AD);
+            info->unk581[index] = *reinterpret_cast<NtFriendStatusData*>(lbl_805A0434->unk34AD);
             ntFriendInfo::getInstance()->setDirtyFlag(true);
         }
     } else if (size != 0) {
@@ -2062,7 +2034,7 @@ extern "C" void fn_8014A834() {
         lbl_805A0434->unk34AB = 0;
     }
     if (lbl_805A03D4 != NULL) {
-        fn_80144134(lbl_805A03A8);
+        task__4NtTrFv(lbl_805A03A8);
         lbl_805A03D4->task();
     }
     u32 start = OSGetTick();
@@ -2153,7 +2125,7 @@ extern "C" void fn_8014A834() {
         if (lbl_805A0430 == NULL) {
             NtBase::setMatchingStatus(5);
         } else if (lbl_805A0430->m_isFinished) {
-            fn_801572DC(lbl_805A0430, 1);
+            __dt__12nteCheckDataFv(lbl_805A0430, 1);
             lbl_805A0430 = NULL;
             OSYieldThread();
             NtBase::setMatchingStatus(5);
@@ -2385,7 +2357,7 @@ extern "C" void* fn_8014B364(void*) {
             while (!lbl_805A0430->m_isIdle) {
                 OSSleepTicks(OS_MSEC_TO_TICKS((s64)16));
             }
-            fn_801572DC(lbl_805A0430, 1);
+            __dt__12nteCheckDataFv(lbl_805A0430, 1);
             lbl_805A0430 = NULL;
         }
         s32 status = g_NtMatchingStatus != 12 ? g_NtMatchingStatus : lbl_805A03E0;
@@ -2440,13 +2412,11 @@ void ntMatchingSyncMessages() {
 namespace jj_8014B874 {
 extern "C" {
 int DWC_GetMatchIntValue(int index, const char* key, int defaultValue);
-extern char lbl_8059E7A8[5];
-extern char lbl_8059E7B0[5];
 
 int fn_8014B874(int index) {
     netReport("\201\240\201\240playerEvalCallback: index=%d\n", index);
-    int prm1 = DWC_GetMatchIntValue(index, lbl_8059E7A8, -1);
-    int prm2 = DWC_GetMatchIntValue(index, lbl_8059E7B0, -1);
+    int prm1 = DWC_GetMatchIntValue(index, "prm1", -1);
+    int prm2 = DWC_GetMatchIntValue(index, "prm2", -1);
     int diff = lbl_805A0434->unk3498 - prm1;
     if (diff < 0) {
         diff = -diff;
@@ -2660,3 +2630,10 @@ extern "C" void fn_8014BF68(char* arg0, int arg1) {
     netReport__FPCce("setCriticalZone: \203\201\203b\203V\203\205\225\317\215X\213\326\216~\213\346\212\324\202\251\202\347\217o\202\334\202\267\n");
 }
 }
+
+extern "C" void* fn_80149BC0(void* self, int flag);
+// HYPOTHESIS: the vtable of NtMatching: only its destructor is filled in; the zero words after it can be another object
+// that nothing refers to.
+extern "C" void* lbl_80460CF0[11] = { NULL, NULL, reinterpret_cast<void*>(fn_80149BC0) };
+
+char lbl_80460D1C[36] = "\222\367\202\337\220\330\202\350\202\314\212\256\227\271\202\360\222\312\222m\202\360\202\265\202\334\202\265\202\275\201B\n";

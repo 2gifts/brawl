@@ -37,6 +37,16 @@ static struct {
     { 0.02f, 1.0f, 0.14f, 1200.0f, -0.2f, 1.2f },
 };
 
+// HYPOTHESIS: helper names. Limits a value to a range; the shared difference keeps its register (see the pragmas below).
+static inline float cmClamp(float value, float low, float high) {
+    float diff = value - low;
+    float result = nw4r::math::FSelect(diff, value, low);
+    diff = result - high;
+    return nw4r::math::FSelect(diff, high, result);
+}
+
+static inline float cmLerp(const float& from, const float& to, float rate) { return from + rate * (to - from); }
+
 // BYTES: the sum replaces the loaded halves of the vector (Vec3fAdd in this unit puts it in registers of its own).
 static inline void moveBy(register Vec3f* v, register const Vec3f* shift) {
     register float shiftZ, shiftXY, z, xy;
@@ -79,6 +89,8 @@ static inline float psMaxInPlace(register float a, register float b) {
 }
 
 // HYPOTHESIS: the angle (radians) that the horizontal middle of the range of the subjects demands; clamped between the limits.
+#pragma push
+#pragma opt_lifetimes off // BYTES: the original keeps one register per variable
 float cmAIController::getXZAngle(const Range* range) {
     Vec3f center;
     if (unk138) {
@@ -113,9 +125,9 @@ float cmAIController::getXZAngle(const Range* range) {
         low = lbl_805A1EA4 * unkBC.unk[4];
         high = lbl_805A1EA4 * unkBC.unk[3];
     }
-    angle = nw4r::math::FSelect(angle - low, angle, low);
-    return nw4r::math::FSelect(angle - high, high, angle);
+    return cmClamp(angle, low, high);
 }
+#pragma pop
 
 void cmAIController::getAtShiftNormal(cmCameraParam* param, const void* range, float rate) {
     const RangeInfo* info = static_cast<const RangeInfo*>(range);
@@ -274,6 +286,11 @@ float cmAIController::getYAngle(const Range* range, int disabled) {
     return result + base;
 }
 
+// HYPOTHESIS: name; the largest distance the stage allows.
+inline float cmAIController::getMaxDistance() const {
+    return unk138->m_horizontalRotationFactor;
+}
+
 // HYPOTHESIS: the camera distance the eye is kept from at least: the stage's value (or 260) and the user's minimum.
 inline float cmAIController::getMinDistance() const {
     float distance = 260.0f;
@@ -410,6 +427,36 @@ static inline Vec2f cmQuakeShake(cmQuake* quake) {
     return shake;
 }
 
+// HYPOTHESIS: helper name. The camera offset of a shake, each axis scaled by its strength.
+static inline Vec3f cmQuakeOffset(float x, float y, float rateX, float rateY) {
+    return Vec3f(rateX * x, rateY * y, 0.0f);
+}
+
+// HYPOTHESIS: helper name. Half the height that the camera sees at the given distance; fov in degrees.
+static inline float cmTangentLength(float distance, float fov) {
+    return distance * (float)tan(0.5f * (lbl_805A1EA4 * fov));
+}
+
+// HYPOTHESIS: helper name. Where the distance lies between the limits of the stage; atFlag set uses the middle.
+static inline float cmQuakeBlend(cmAIController* self, float distance, int atFlag) {
+    float blend;
+    if (atFlag != 0) {
+        blend = 0.5f;
+    } else {
+        float minDistance = self->getMinDistance();
+        float maxDistance = self->getMaxDistance();
+        float range = maxDistance - minDistance;
+        if (range < 0.001f) {
+            blend = 0.875f;
+        } else {
+            blend = (distance - self->getMinDistance()) / range;
+        }
+    }
+    return blend;
+}
+
+#pragma push
+#pragma opt_lifetimes off // BYTES: the original keeps one register per variable
 // HYPOTHESIS: puts the shake of the current quake, scaled to the world size of a screen pixel at the given
 // distance, in the camera's second offset. atFlag set uses the middle of the stage blend instead of the distance.
 void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
@@ -421,30 +468,14 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
     Vec2f shake = cmQuakeShake(quake);
     float shakeX = shake.m_x;
     float shakeY = shake.m_y;
-    float t = distance * (float)tan(0.5f * (lbl_805A1EA4 * fov));
+    float t = cmTangentLength(distance, fov);
     float unitX = t / 320.0f * m_aspect;
     float unitY = t / 240.0f;
-    float blend;
-    if (atFlag != 0) {
-        blend = 0.5f;
-    } else {
-        float minDistance = getMinDistance();
-        float maxDistance = unk138->m_horizontalRotationFactor;
-        float range = maxDistance - minDistance;
-        if (range < 0.001f) {
-            blend = 0.875f;
-        } else {
-            blend = (distance - getMinDistance()) / range;
-        }
-    }
-    float low = nw4r::math::FSelect(blend - 0.0f, blend, 0.0f);
-    float high = nw4r::math::FSelect(low - 1.0f, 1.0f, low);
-    shakeX *= unitX;
-    shakeY *= unitY;
-    float x = (unkBC.unk[22] + high * (unkBC.unk[24] - unkBC.unk[22])) * shakeX;
-    float y = (unkBC.unk[21] + high * (unkBC.unk[23] - unkBC.unk[21])) * shakeY;
-    m_cameraManager->m_cameras[0].m_0x9C = Vec3f(x, y, 0.0f);
+    float blend = cmQuakeBlend(this, distance, atFlag);
+    float high = cmClamp(blend, 0.0f, 1.0f);
+    m_cameraManager->m_cameras[0].m_0x9C = cmQuakeOffset(shakeX * unitX, shakeY * unitY, cmLerp(unkBC.unk[22], unkBC.unk[24], high), cmLerp(unkBC.unk[21], unkBC.unk[23], high));
 }
+#pragma pop
 
 cmAIController* cmAIController::create() {
     if (!g_cmAIController) {

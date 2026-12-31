@@ -1206,6 +1206,19 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
     return false;
 }
 
+// HYPOTHESIS: an inline helper of the original (the registers of the count and of the size show the extra level).
+// Makes room for the two ends of each of the `spots` stretches of floor.
+static inline void stEditAllocItemPos(stEdit* stage, u8 spots) {
+    if (stage->m_itemPos != NULL) {
+        stage->releaseItemPos();
+    }
+    if (spots != 0) {
+        stage->m_itemPos = static_cast<Vec3f*>(gfHeapManager::alloc(Heaps::StageInstance, spots * sizeof(Vec3f) * 2, 0x20));
+        stage->m_itemPosCount = spots;
+        memset(stage->m_itemPos, 0, spots * sizeof(Vec3f) * 2);
+    }
+}
+
 // Positions of the items: one per free run of cells on the top of the blocks (two points, the ends of the run), and
 // the place for the Pokemon Trainer's base and the restart point.
 void stEdit::setItemPosition() {
@@ -1215,16 +1228,7 @@ void stEdit::setItemPosition() {
     float originX = (float)sGridSize[m_size][0] * -10.0f;
     float originY = (float)sGridSize[m_size][1] * 10.0f;
     if (m_emptyCount != 0) {
-        u8 spots = m_emptyCount;
-        if (m_itemPos != NULL) {
-            releaseItemPos();
-        }
-        if (spots != 0) {
-            u32 bytes = spots * 0x18;
-            m_itemPos = static_cast<Vec3f*>(gfHeapManager::alloc(Heaps::StageInstance, bytes, 0x20));
-            m_itemPosCount = spots;
-            memset(m_itemPos, 0, bytes);
-        }
+        stEditAllocItemPos(this, m_emptyCount);
         int pointIndex = 0;
         int rows = m_height;
         for (int r = 0; r < rows; r++) {
@@ -1276,11 +1280,10 @@ void stEdit::setItemPosition() {
         freeCount = stEditFreeCells(m_fillMask, m_width, m_height, 1, spread, map);
     }
     if (freeCount > 0) {
-        u32 width = m_width;
         u32 height = m_height;
-        int foundX = 0;
         int foundY = 0;
-        bool found = stEditFindCell(map, width, height, centerX, centerY, foundX, foundY);
+        int foundX = 0;
+        bool found = stEditFindCell(map, m_width, height, centerX, centerY, foundX, foundY);
         if (found) {
             float foundPosX = originX + (float)(foundX * 2 + 1) * 10.0f;
             float foundPosY = (originY - 10.0f) + (float)(foundY * 2 + 1) * -10.0f;

@@ -35,12 +35,14 @@ inline ph2ndaryLine::ph2ndaryLine()
       unk70(nw4r::math::VEC3(1.0f, 1.0f, 1.0f)), unk7C(0.0f), unk80(0.0f), unk84(0.0f), unk88(0.0f),
       unkB0(0.0f), unkB4(0.0f),
       unkBC(0.0f),
-      unkC0(hkVector4(0.0f, 0.0f, 0.0f, 0.0f)),
-
       m_id(0), unk1A4(1.0f), unk1A8(0),
       unk1AC(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1B8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), m_winding(0),
       unk1C8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1D4(0.5f), unk1D8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1E4(0.4f),
       unk1E8(0.1f), unk1EC(0.0f), unk1F4(1), unk1F5(1), unk1F6(1), m_block(nullptr) {
+}
+
+static inline nw4r::math::VEC3 toVec3(const hkVector4& v) {
+    return nw4r::math::VEC3(v.x, v.y, v.z);
 }
 
 static inline void ph2ndaryLinesSetCapsule(ph2ndaryLine* parent, hkRigidBody* parentBody, ph2ndaryLine* child,
@@ -148,7 +150,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         if (0.0f == line->unkB0) {
             hkVector4 vertex;
             shape->getFirstVertex(vertex);
-            nw4r::math::VEC3 position;
+            hkVector4 position;
             position.x = vertex.x;
             position.y = vertex.y;
             position.z = vertex.z;
@@ -185,10 +187,8 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         parent->unk58 = parent->unk40;
         child->unk4C = child->unk34;
         child->unk58 = child->unk40;
-        nw4r::math::VEC3 parentLength;
-        nw4r::math::VEC3 childLength;
-        VEC3Sub(&parentLength, &parent->unk34, &parent->unk40);
-        VEC3Sub(&childLength, &child->unk34, &child->unk40);
+        nw4r::math::VEC3 parentLength = parent->unk34 - parent->unk40;
+        nw4r::math::VEC3 childLength = child->unk34 - child->unk40;
         parent->unk80 = VEC3Len(&parentLength);
         child->unk80 = VEC3Len(&childLength);
         parent->unk88 = parent->unk80;
@@ -199,12 +199,12 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         hkMatrix3 frameB;
         data->getConstraintFrameA(&frameA);
         data->getConstraintFrameB(&frameB);
-        space.unk00 = nw4r::math::VEC3(frameB.m_col0.x, frameB.m_col0.y, frameB.m_col0.z);
-        space.unk0C = data->m_unk11C;
-        space.unk10 = nw4r::math::VEC3(frameB.m_col1.x, frameB.m_col1.y, frameB.m_col1.z);
+        space.unk00 = toVec3(frameB.m_col0);
+        space.unk0C = data->getConeAngularLimit();
+        space.unk10 = toVec3(frameB.m_col1);
         space.unk1C = space.unk10 * -1.0f;
-        space.unk28 = data->m_unk130;
-        space.unk2C = data->m_unk12C;
+        space.unk28 = data->getPlaneMaxAngularLimit();
+        space.unk2C = data->getPlaneMinAngularLimit();
         space.unk30 = 0.0f;
         space.unk34 = 0.0f;
         if (lbl_8049DEC8[0]->m_flags40.m_values[0] ? lbl_8049DEC8[0]->m_flags40.m_values[1] : 0) {
@@ -241,7 +241,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
             break;
         }
         if (line->m_block) {
-            ph2ndaryLine* parent = line->m_block->m_parent;
+            ph2ndaryLine* parent = line->getParent();
             hkString parentName(parent->m_nodeName.m_text);
             hkString name(line->m_nodeName.m_text);
         }

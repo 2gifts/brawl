@@ -448,8 +448,8 @@ static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float
 }
 
 extern "C" void fn_8029FD38(const B* a, const B* b, const J* j, float* out, float fa, float fb) {
-    L l1;
     L l0;
+    L l1;
     out[0] = integrateRow(l0, a, b, &j[0], fa, fb);
     out[1] = integrateRow(l1, a, b, &j[1], fa, fb);
 }

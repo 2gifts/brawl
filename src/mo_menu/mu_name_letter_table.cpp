@@ -191,7 +191,7 @@ static char* sDakKataFu = "\343\203\225\343\203\226\343\203\227";
 static char* sDakKataHe = "\343\203\230\343\203\231\343\203\232";
 static char* sDakKataHo = "\343\203\233\343\203\234\343\203\235";
 
-char* g_muNameDakutenTbl[41] = {
+char* const g_muNameDakutenTbl[41] = {
     sDakKa,
     sDakKi,
     sDakKu,
@@ -234,9 +234,6 @@ char* g_muNameDakutenTbl[41] = {
     sDakKataHe,
     sDakKataHo,
 };
-
-// TODO(match): the static initializer of the tables differs from the original only in where one load of the dakuten strings is
-// scheduled (the original loads the entry stored at index 26 of g_muNameDakutenTbl before the run of the other loads).
 
 // The number of the pairs of the mark key (the entries of g_muNameDakutenTbl) and the numbers of the random names that the name
 // entry picks from, in Japanese and in the other languages. They are read (not folded) by MuSelctChrNameEntry, so they are defined

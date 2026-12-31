@@ -87,7 +87,7 @@ struct ipPadConfig {
     ipPadConfig() : unkB4(0) { reset(); }
     static ipPadConfig* getInstance();
     void reset();
-    void setButtonConfig(int player, u32 pad, const ipButtonConfig* config);
+    void setButtonConfig(int player, u32 pad, ipButtonConfig* config);
     s32 getPlayerNo(s32 pad);
     int getPlayerNoFast(int pad);
     void createPadNo2PlayerNoTable();

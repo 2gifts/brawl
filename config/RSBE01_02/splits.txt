@@ -130,7 +130,7 @@ sora/gf/gf_file_io.cpp:
 	.ctors      start:0x804064F0 end:0x804064F4
 	.data       start:0x80420FC0 end:0x80421618
 	.bss        start:0x80494900 end:0x80494958
-	.sdata      start:0x8059C520 end:0x8059C5B8
+	.sdata      start:0x8059C528 end:0x8059C5B8
 	.sbss       start:0x8059FFD4 end:0x8059FFF0
 	.sdata2     start:0x805A14B0 end:0x805A14C8
 
@@ -660,6 +660,9 @@ sora/ph/ph_container.cpp:
 
 sora/ph/ph_2ndary_container.cpp:
 	.text       start:0x80080B40 end:0x80081CE8
+	.data       start:0x804548A0 end:0x80454A90
+	.sdata      start:0x8059DBB0 end:0x8059DBF8
+	.sdata2     start:0x805A1B98 end:0x805A1BB0
 
 sora/ph/ph_2ndary_constraint.cpp:
 	.text       start:0x80081CE8 end:0x80082438
@@ -1143,6 +1146,9 @@ sora/gr/collision/gr_collision_handle.cpp:
 
 sora/gr/collision/gr_collision_manager.cpp:
 	.text       start:0x8011234C end:0x80112E90
+	.data       start:0x8045D948 end:0x8045D9E0
+	.sdata      start:0x8059E6A0 end:0x8059E6A8
+	.sdata2     start:0x805A2928 end:0x805A2938
 
 sora/gr/collision/gr_collision_joint.cpp:
 	.text       start:0x80112E90 end:0x80113BD0
@@ -5311,12 +5317,54 @@ RVL_SDK/net/crypto.c:
 	.sdata      start:0x8059FC38 end:0x8059FC50
 	.sdata2     start:0x805A49C8 end:0x805A49D0
 
-RVL_SDK/nhttp/nhttp.c:
-	.text       start:0x80390014 end:0x80397610
-	.rodata     start:0x80416800 end:0x80416918
-	.data       start:0x80491528 end:0x80491A78
+RVL_SDK/nhttp/NHTTP_bgnend.c:
+	.text       start:0x80390014 end:0x8039037C
+	.data       start:0x80491528 end:0x804915B0
+
+RVL_SDK/nhttp/NHTTP_control.c:
+	.text       start:0x8039037C end:0x803906AC
+	.data       start:0x804915B0 end:0x80491608
+
+RVL_SDK/nhttp/NHTTP_list.c:
+	.text       start:0x803906AC end:0x803908FC
+
+RVL_SDK/nhttp/NHTTP_os_RVL.c:
+	.text       start:0x803908FC end:0x80390B20
+	.data       start:0x80491608 end:0x80491648
+	.sdata      start:0x8059FC50 end:0x8059FC58
+
+RVL_SDK/nhttp/NHTTP_recvbuf.c:
+	.text       start:0x80390B20 end:0x803911BC
+
+RVL_SDK/nhttp/NHTTP_request.c:
+	.text       start:0x803911BC end:0x80391C58
+	.rodata     start:0x80416800 end:0x80416818
+	.data       start:0x80491648 end:0x80491658
+	.sdata      start:0x8059FC58 end:0x8059FC60
+
+RVL_SDK/nhttp/NHTTP_response.c:
+	.text       start:0x80391C58 end:0x80391FC8
+	.data       start:0x80491658 end:0x80491668
+
+RVL_SDK/nhttp/NHTTP_socket_RVL.c:
+	.text       start:0x80391FC8 end:0x8039272C
+
+RVL_SDK/nhttp/NHTTP_strutils.c:
+	.text       start:0x8039272C end:0x803930A0
+	.rodata     start:0x80416818 end:0x80416840
+	.data       start:0x80491668 end:0x804916B0
+
+RVL_SDK/nhttp/NHTTP_thread.c:
+	.text       start:0x803930A0 end:0x80395CBC
+	.rodata     start:0x80416840 end:0x80416918
+	.data       start:0x804916B0 end:0x80491778
+	.sdata      start:0x8059FC60 end:0x8059FCB8
+
+RVL_SDK/nhttp/d_nhttp.c:
+	.text       start:0x80395CBC end:0x80397610
+	.data       start:0x80491778 end:0x80491A78
 	.bss        start:0x805365E0 end:0x805372C0
-	.sdata      start:0x8059FC50 end:0x8059FCC0
+	.sdata      start:0x8059FCB8 end:0x8059FCC0
 	.sbss       start:0x805A1148 end:0x805A1158
 
 RVL_SDK/nwc24/NWC24StdAPI.c:

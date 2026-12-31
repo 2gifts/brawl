@@ -55,12 +55,22 @@ struct ph2ndaryIdentityMtx : nw4r::math::MTX34 {
     }
 };
 
+// HYPOTHESIS: the centre of mass is a member that clears itself, like the name and the matrices.
+struct ph2ndaryCenterOfMass : hkVector4 {
+    ph2ndaryCenterOfMass() { hkVector4::operator=(hkVector4(0.0f, 0.0f, 0.0f, 0.0f)); }
+    ph2ndaryCenterOfMass& operator=(const hkVector4& v) {
+        hkVector4::operator=(v);
+        return *this;
+    }
+};
+
 // Secondary line constraint (a chain of nodes driven by the 2ndary controller). Only the members touched by
 // the destructor and the matrix updates are recovered so far; the rest of the layout is unknown.
 struct ph2ndaryLine {
     ph2ndaryLine();   // inline, defined in ph_2ndary_container.cpp
     ~ph2ndaryLine();
 
+    ph2ndaryLine* getParent() { return m_block->m_parent; }
     void updateMatrixForMyPosture();
     void updateMatrixForMotion(const nw4r::math::MTX34* mtx);
     void updateMatrix(const nw4r::math::MTX34* mtx, nw4r::math::VEC3* tip, nw4r::math::VEC3* root);
@@ -86,7 +96,7 @@ struct ph2ndaryLine {
     f32 unkB4;                      // 0xB4, restitution of the rigid body
     f32 unkB8;                      // 0xB8, friction of the rigid body
     f32 unkBC;                      // 0xBC
-    hkVector4 unkC0;                // 0xC0, centre of mass of the rigid body
+    ph2ndaryCenterOfMass unkC0;     // 0xC0, centre of mass of the rigid body
     f32 unkD0;                      // 0xD0, diagonal of the inertia tensor of the rigid body
     f32 unkD4;                      // 0xD4
     f32 unkD8;                      // 0xD8

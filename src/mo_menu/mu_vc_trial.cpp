@@ -393,16 +393,20 @@ void muVCTrialTask::update() {
     main();
 }
 
+// HYPOTHESIS: the numbers of the flags in the save data; the value after the last one stands for a title without a flag.
+enum PlayedFlag {
+    PlayedFlag_None = 17
+};
+
 // Sets the "played" flag of a title in the save data (the flags have two bits for each entry); false if it was set.
 // HYPOTHESIS: an inline helper of GameGlobal.
 static inline bool setPlayedFlag(int no) {
     u32* flags = reinterpret_cast<u32*>(g_GameGlobal->getHideEtcAppFlag());
     int bit = no * 2;
-    u32 mask = 1 << (bit % 32);
-    if (flags[bit / 32] & mask) {
+    if (flags[bit / 32] & (1 << (bit % 32))) {
         return false;
     }
-    flags[bit / 32] |= mask;
+    flags[bit / 32] |= 1 << (bit % 32);
     return true;
 }
 
@@ -523,9 +527,9 @@ void muVCTrialTask::main() {
         m_selected = getCurTitleNo();
         m_fade.reset(utility::FadeOutTask::create(Heaps::MenuInstance));
         // The flag in the save data that tells that a title was played.
-        // HYPOTHESIS: the "no flag" value is a plain local in the original (the table in .data has 0 in its entries and
-        // the code stores it after copying the table).
-        int noFlag = 17;
+        // HYPOTHESIS: the "no flag" value is a local of an enum type in the original (the table in .data has 0 in its entries,
+        // the code stores it after copying the table and compares the flag with the register).
+        PlayedFlag noFlag = PlayedFlag_None;
         int playedFlags[NumTitles] = { noFlag, noFlag, 14, noFlag, noFlag, noFlag, 15, 16,
                                        12, noFlag, noFlag, noFlag, noFlag, noFlag, 13, noFlag };
         int flag = playedFlags[getCurTitleNo()];

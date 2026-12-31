@@ -82,7 +82,13 @@ public:
     soInstanceUnitFullProperty();
     ~soInstanceUnitFullProperty();
 #endif
+#ifdef SO_INSTANCE_UNIT_CTOR_IN_CLASS
+    // BYTES: opt-in (the transition term group): generated right after its first caller, not with the pending templates.
+    soInstanceUnitFullProperty(T& elm, s32 id, soAttributeFlag attr, s16 p4) :
+        soInstanceUnit<T>(elm, id), m_attribute(attr.m_mask), m_10(p4) { }
+#else
     soInstanceUnitFullProperty(T& elm, s32 id, soAttributeFlag attr, s16 p4);
+#endif
 
 #ifdef SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS
     // BYTES: opt-in (the kinetic module): generated right after its first caller, not with the pending templates.
@@ -108,7 +114,7 @@ public:
 
 
 // BYTES: split-unit weak-copy ownership: Managers call the separately owned record constructor.
-#ifndef SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_CTOR
+#if !defined(SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_CTOR) && !defined(SO_INSTANCE_UNIT_CTOR_IN_CLASS)
 template<class T>
 soInstanceUnitFullProperty<T>::soInstanceUnitFullProperty(T& elm, s32 id, soAttributeFlag attr, s16 p4) :
     soInstanceUnit<T>(elm, id), m_attribute(attr.m_mask), m_10(p4) { }

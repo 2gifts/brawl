@@ -175,6 +175,44 @@ struct soInstanceUnitIdCompare {
     }
 };
 
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_SEARCH_RECORD
+// BYTES: opt-in (so_stage_object.cpp, whose copies come out in the original's order only in this form): the search is a
+// member of a class template, and the contain test reaches it through its fixed view. HYPOTHESIS: names. The free
+// function below is the same search in the units that do not opt in.
+template <class U, class C>
+class soArraySearcher {
+public:
+    // Returns the index of the matching record, or -(start + 1) when the range closes without one.
+    static s32 search(const U& key, const soArray<U>* arr, C comp, s32 start, s32 end) {
+        s32 mid = start + (end - start) / 2;
+        s32 c = comp(key, arr->at(mid));
+        if (c == 0)
+            return mid;
+        if (start == end)
+            return -(start + 1);
+        if (c > 0)
+            return search(key, arr, comp, mid + 1, end);
+        return search(key, arr, comp, start, mid);
+    }
+};
+
+template <class T, class U, class V>
+inline s32 soInstanceManagerFixedSimple<T, U, V>::searchRecord(s32 id) const {
+    const V* arr = m_array;
+    U key;
+    key.m_id = id;
+    if (arr->isEmpty() == true)
+        return -1;
+    return soArraySearcher<U, soInstanceUnitIdCompare<U> >::search(key, arr, soInstanceUnitIdCompare<U>(), 0, arr->size() - 1);
+}
+
+template <class T, class U>
+bool soInstanceManagerSimple<T, U>::isContain(s32 id) const {
+    if (id <= -1)
+        return false;
+    return m_fixedSimple.searchRecord(id) >= 0;
+}
+#else
 // Returns the index of the matching record, or -(start + 1) when the range closes without one.
 template <class U, class C>
 s32 soArrayBinarySearch(const U& key, const soArray<U>* arr, C comp, s32 start, s32 end) {
@@ -205,4 +243,5 @@ bool soInstanceManagerSimple<T, U>::isContain(s32 id) const {
     key.m_id = id;
     return soArrayBinarySearch(key, arr, soInstanceUnitIdCompare<U>()) >= 0;
 }
+#endif
 #endif

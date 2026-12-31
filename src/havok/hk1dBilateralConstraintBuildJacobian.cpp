@@ -110,7 +110,15 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
             hkSetNegRotatedDir(jac->m_angular[1], bodyB, *dof);
         }
         dof++;
-        hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+        // The diagonal of the row, in the row builder itself (the stack order of the two vectors shows it).
+        hkVector4 a;
+        hkVector4 b;
+        b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+        a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+        b.setMul4(b, bodyB->unk30);
+        a.setMul4(a, bodyA->unk30);
+        a.add4(b);
+        hkSimdReal diag = a.z + (a.x + a.y) + 1.1920929e-07f;
         jac->getInvJacDiag() = 1.0f / diag;
         schema->m_tag = 0x0A0A000C;
         schema->m_maxFrictionTorque = info.m_maxFrictionTorque * in.unk04;
@@ -135,10 +143,19 @@ static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, 
     HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotA, dof, bodyA, bodyB, setCross);
     // TODO: clean up: an unused pivot difference (pivotA - pivotA) the target computes and spills.
     hkVector4 unused;
-    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
-    unused.setSub4(info.m_pivotA, info.m_pivotA);
-    jac->m_angular[1].w = diag;
+    // The Jacobian diagonal, one body after the other.
+    hkVector4 diagA;
+    diagA.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    diagA.setMul4(diagA, bodyA->unk30);
+    hkVector4 diagB;
+    diagB.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    diagB.setMul4(diagB, bodyB->unk30);
+    diagA.add4(diagB);
+    hkSimdReal diag =
+        diagA.z + (diagA.x + diagA.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
     jac->m_angular[0].w = tau / diag;
+    jac->m_angular[1].w = diag;
+    unused.setSub4(info.m_pivotA, info.m_pivotA);
     hkVector4 sep;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
     jac->m_linear0.w = sep.dot3(info.m_constrainedDofW) * in.m_contactRhsScale;
@@ -282,8 +299,20 @@ extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, co
                             hkConstraintQueryOut& out);
 extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cpp)
 
+// 1 / sqrt(x) by the estimate and one Newton step. BYTES: the estimate stays a double local of its own here (frsqrte
+// and frsp in separate registers), unlike hkVector4_sqrtInverse.
+static inline hkReal hkStabilizedSqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 static inline hkReal hkStabilizedSqrt(hkReal x) {
-    return 1.0f / hkVector4_sqrtInverse(x);
+    return 1.0f / hkStabilizedSqrtInverse(x);
 }
 
 // hkStabilizedBallSocketConstraintBuildJacobian (map name): the ball-socket rows; when the pivots are further apart
@@ -301,7 +330,7 @@ extern "C" void fn_8028F1A8(const hkVector4& pivotA, const hkVector4& pivotB, co
     rhs.x = jac[0].m_linear0.w;
     rhs.y = jac[1].m_linear0.w;
     rhs.z = jac[2].m_linear0.w;
-    hkReal length = rhs.length3();
+    hkReal length = 1.0f / hkStabilizedSqrtInverse(rhs.lengthSquared3());
     hkReal maxLength = maxAllowedErrorDistance * in.m_contactRhsScale;
     if (length > maxLength) {
         hkReal factor = maxLength / length;
@@ -311,16 +340,24 @@ extern "C" void fn_8028F1A8(const hkVector4& pivotA, const hkVector4& pivotB, co
         hkVector4 newPivotB;
         newPivotB.setInterpolate4(bodyB->unk40, pivotB, s);
 
-        hkVector4 sep;
-        sep.setSub4(newPivotB, newPivotA);
         const hkVector4* axis = &lbl_804864F0.m_col0;
         for (int i = 0; i < 3; i++) {
+            hkReal tau = in.m_tau;
             hk1Lin2AngSetJacobian(jac, newPivotA, newPivotB, *axis, bodyA, bodyB);
-            hkSimdReal angular = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
-            hkSimdReal eps = 1.1920929e-07f;
-            hkSimdReal diag = angular + (eps + (bodyA->unk30.w + bodyB->unk30.w));
+            // The diagonal, one body after the other, as in the ball-socket rows.
+            hkVector4 diagA;
+            diagA.setMul4(jac->m_angular[0], jac->m_angular[0]);
+            diagA.setMul4(diagA, bodyA->unk30);
+            hkVector4 diagB;
+            diagB.setMul4(jac->m_angular[1], jac->m_angular[1]);
+            diagB.setMul4(diagB, bodyB->unk30);
+            diagA.add4(diagB);
+            hkSimdReal diag =
+                diagA.z + (diagA.x + diagA.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
+            jac->m_angular[0].w = tau / diag;
             jac->m_angular[1].w = diag;
-            jac->m_angular[0].w = in.m_tau / diag;
+            hkVector4 sep;
+            sep.setSub4(newPivotB, newPivotA);
             jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
             axis++;
             jac++;

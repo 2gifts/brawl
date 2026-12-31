@@ -116,8 +116,8 @@ public:
     virtual bool isParentDamageReaction(u32 index) = 0;
     virtual bool isParentDamageCatchCut(u32 index) = 0;
     virtual int getParentTotalHitStatus(u32 index) = 0;
-#ifdef SO_LINK_MOTION_MODULE_ARGS
-    // MATCH-ONLY: the motion module passes the file index without a mask and takes the file as a plain pointer.
+#ifdef SO_LINK_ANM_FILE_INT_INDEX
+    // BYTES: the file index travels as an int (no mask) and the file as a plain pointer, as in the resource module.
     virtual void* getParentAnmFile(u32 index, int fileIndex) = 0;
 #else
     virtual nw4r::g3d::ResFile getParentAnmFile(u32 index, u16 fileIndex) = 0;
@@ -182,7 +182,11 @@ public:
     virtual void setAttribute(u32 index, soLinkConnection::Attribute, bool) = 0;
     virtual bool chkAttribute(int index, soLinkConnection::Attribute) = 0;
     virtual bool chkLinkedAttribute(soLinkConnection::Attribute) = 0;
+#ifdef SO_LINK_ANM_FILE_INT_INDEX
+    virtual void* getAnmFile(int fileIndex) = 0;
+#else
     virtual nw4r::g3d::ResFile getAnmFile(u16 fileIndex) = 0;
+#endif
     virtual void setAnmFileTransactorLinkNo(int) = 0;
     virtual soSlopeStatusParam::Status getLinkSlopeStatus(int index) = 0;
     virtual bool getLinkSlopeRotation(int index, Vec3f*) = 0;

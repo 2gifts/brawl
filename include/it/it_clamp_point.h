@@ -4,7 +4,12 @@
 
 // Componentwise clamp of a point to [lo, hi] with paired-single selects (x/y as a pair, z alone).
 static inline void itClampPoint(register Vec3f* out, register const Vec3f* v, register const Vec3f* lo, register const Vec3f* hi) {
+#ifdef IT_CLAMP_POINT_Z_FIRST
+    // BYTES: opt-in; the same text with the halves declared the other way round (BaseItem::searchTarget).
+    register float diffZ, hiZ, loZ, z, vZ, diffXY, vXY, loXY, xy, hiXY;
+#else
     register float xy, diffXY, loXY, diffZ, z, vZ, hiZ, hiXY, loZ, vXY;
+#endif
     // clang-format off
     asm {
         psq_l  vXY, Vec3f.m_x(v), 0, 0

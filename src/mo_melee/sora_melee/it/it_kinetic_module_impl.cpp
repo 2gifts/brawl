@@ -1085,6 +1085,15 @@ void itKineticModuleImpl::updateNormal(soModuleAccesser* moduleAccesser) {
     }
 }
 
+// Map (sora_enemy): Vec2f::reflection, written as in em_kinetic_module_impl.cpp: vec reflected on the line of normal.
+static inline void vec2fReflection(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
+    *out = *vec - *normal * 2.0f * (normal->m_x * vec->m_x + normal->m_y * vec->m_y);
+}
+// MATCH-ONLY: the original expands the reflection one inline level deeper here, which orders the stack slots of its temporaries.
+static inline void vec2fReflectionOf(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
+    vec2fReflection(normal, vec, out);
+}
+
 int itKineticModuleImpl::reflectSpeedBound(soModuleAccesser* moduleAccesser, Vec2f* __restrict speed, int boundKind, bool isRolling) {
     BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
     int result = 0;
@@ -1107,11 +1116,9 @@ int itKineticModuleImpl::reflectSpeedBound(soModuleAccesser* moduleAccesser, Vec
         if (normalFlag == 0) {
             return 0;
         }
-        const Vec2f normal = moduleAccesser->getGroundModule().getTouchNormal(normalFlag, 0);
+        Vec2f normal = moduleAccesser->getGroundModule().getTouchNormal(normalFlag, 0);
         Vec2f bound;
-        const Vec2f& in = *speed; // MATCH-ONLY: read once
-        float dot = normal.m_x * in.m_x + normal.m_y * in.m_y;
-        bound = in - normal * 2.0f * dot;
+        vec2fReflectionOf(&normal, speed, &bound);
         if ((touch & 0xC8) && (boundKind & 1)) {
             result |= 1;
             bound.m_x *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Mul_X);
@@ -1178,15 +1185,6 @@ void itKineticModuleImpl::initializeRolling(soModuleAccesser* moduleAccesser) {
     m_gravityEnergy.m_limitFlags = itKineticEnergy::Limit_PlusX | itKineticEnergy::Limit_MinusX | itKineticEnergy::Limit_MinusY;
     m_gravityEnergy.enable();
     m_groundMovementEnergy.enable();
-}
-
-// Map (sora_enemy): Vec2f::reflection, written as in em_kinetic_module_impl.cpp: vec reflected on the line of normal.
-static inline void vec2fReflection(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
-    *out = *vec - *normal * 2.0f * (normal->m_x * vec->m_x + normal->m_y * vec->m_y);
-}
-// MATCH-ONLY: the original expands the reflection one inline level deeper here, which orders the stack slots of its temporaries.
-static inline void vec2fReflectionOf(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
-    vec2fReflection(normal, vec, out);
 }
 
 void itKineticModuleImpl::updateRolling(soModuleAccesser* moduleAccesser) {

@@ -13,13 +13,22 @@ class grCollStatus;
 
 class grCollisionManager : public gfTask {
 public:
+    // HYPOTHESIS: name; the same wrapper as in soGroundTracerImpl, compared by value. 0xFFFF means no line.
+    struct LineId {
+        u32 m_value;
+
+        LineId() : m_value(0xFFFF) { }
+        LineId(const u32& value) : m_value(value) { }
+        bool operator==(LineId other) const { return m_value == other.m_value; }
+    };
+
     // HYPOTHESIS: type name from addCliffHangInfo/removeCliffHangInfo; one ledge grab per slot.
     struct CliffHangInfo {
         grCollStatus* m_status;
-        u32 m_lineId;
+        LineId m_lineId;
         u8 m_team;
 
-        CliffHangInfo() : m_lineId(0xFFFF) { }
+        CliffHangInfo() { }
     };
 
 

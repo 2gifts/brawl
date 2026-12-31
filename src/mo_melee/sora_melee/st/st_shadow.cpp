@@ -1,6 +1,9 @@
 #define ST_SHADOW_UNIT
 // BYTES: the length error text of std::vector sits among the unit's own data.
 #define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
+#define GR_LINEWORK_VALID_FLAG_FIRST // BYTES: the code of drawADVShadow initialises the final flag first
+// BYTES: abort does not return, so the error paths of the vectors stay out of the loops around them.
+extern "C" void abort() __attribute__((noreturn));
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_heap_manager.h>
@@ -29,6 +32,15 @@
 // vector of void pointers. The nested vector destroys its elements in reverse.
 // BYTES: this unit's MSL vector of pointers moves the old elements with memcpy and clears them.
 namespace std {
+// HYPOTHESIS: helper name. Moves the old elements in front of the new one and clears them; returns how many there were.
+static inline s32 __move_to_front(__vec_split_buffer<void*>& buffer, void** first, void** last) {
+    s32 count = last - first;
+    buffer.front_ -= count;
+    memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
+    memset(first, 0, count * sizeof(void*));
+    return count;
+}
+
 template<> class __vec_storage<void*, allocator<void*> > : public __vec_deleter<void*, allocator<void*> > {
 protected:
     u32 grownCapacity(u32 needed) const {
@@ -57,12 +69,7 @@ public:
             __vec_split_buffer<void*> buffer(this->capacity_);
             buffer.allocate(grownCapacity(this->size_ + 1 - this->capacity_), this->size_);
             buffer.push_back(value);
-            void** first = this->data_;
-            void** last = first + this->size_;
-            s32 count = last - first;
-            buffer.front_ -= count;
-            memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
-            memset(first, 0, count * sizeof(void*));
+            s32 count = __move_to_front(buffer, this->data_, this->data_ + this->size_);
             this->size_ = 0;
             buffer.size_ += count;
             swap(this->capacity_, buffer.capacity_);
@@ -309,6 +316,13 @@ static inline void stShadowGetLineWork(const u32& src, grCollisionLineWork* out)
     grCollision::getLineWork(&lineId, out);
 }
 
+// HYPOTHESIS: helper name.
+static inline bool stShadowIsLineValid(const grCollisionLineWork& work) {
+    return work.isValid();
+}
+
+#pragma push
+#pragma opt_lifetimes off // BYTES: the original keeps one register per variable
 // Draws the adventure shadow of each object of one layer as a textured strip that follows the floor under it.
 void stShadow::drawADVShadow(u32 layer) {
     ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead());
@@ -342,8 +356,7 @@ void stShadow::drawADVShadow(u32 layer) {
             if (objectLayer != layer) continue;
             if (*reinterpret_cast<u32*>(&id) == 0xFFFF) continue;
             stShadowGetLineWork(*reinterpret_cast<u32*>(&id), &work);
-            bool valid = work.isValid();
-            if (!valid) continue;
+            if (!stShadowIsLineValid(work)) continue;
             grCollSegmentEx segment;
             work.m_collision->getSegment(&segment, work.m_collisionLine, 0);
             z = object->unk14;
@@ -356,8 +369,9 @@ void stShadow::drawADVShadow(u32 layer) {
             ratio = stShadowClamp(((float)__fabs(y - projection.m_y) - object->unk2C) / 70.0f, 0.0f, 1.0f);
             if (ratio >= 0.99f) continue;
             float size = 0.5f * object->unk18;
+            float shrink = 1.0f - ratio;
             float depth = stShadowClamp(size, 0.01f, 15.0f);
-            width = size * (1.0f - ratio);
+            width = shrink * size;
             left = object->unkC - width;
             right = object->unkC + width;
             u32 count = 16;
@@ -392,6 +406,7 @@ void stShadow::drawADVShadow(u32 layer) {
         }
     }
 }
+#pragma pop
 
 
 void stShadow::calcAdvShadowPoints(grCollisionLineWork* line, float left, float right, Vec2f* points, u32* count) {
@@ -742,24 +757,25 @@ static inline bool stShadowIsTarget(const stShadowMaterialSlot& slot, const stSh
 
 // Adds each shadow object's scene object to the list of every shadow texture that one of the materials uses.
 #pragma push
-#pragma opt_propagation off
+#pragma opt_dead_assignments off // BYTES: the lengths of the grown buffer keep their own registers
 void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
-    for (ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead()); object;
-         object = static_cast<ShadowObject*>(object->m_next)) {
+    std::vector<nw4r::g3d::ScnObj*>* list;
+    ShadowObject* object;
+    for (object = static_cast<ShadowObject*>(unk84.getHead()); object; object = static_cast<ShadowObject*>(object->m_next)) {
         bool added[4];
         added[0] = false;
         added[1] = false;
         added[2] = false;
         added[3] = false;
-        stShadowMaterialSlot* slot = reinterpret_cast<stShadowMaterialSlot*>(unk9c);
-        for (u32 i = 0; i < 36; ++i, ++slot) {
-            if (stShadowIsTarget(*slot, object)) {
-                u8 index = slot->refIndex;
+        for (u32 i = 0; i < 36; ++i) {
+            stShadowMaterialSlot& slot = reinterpret_cast<stShadowMaterialSlot*>(unk9c)[i];
+            if (stShadowIsTarget(slot, object)) {
+                u8 index = slot.refIndex;
                 if (!added[index]) {
-                    std::vector<nw4r::g3d::ScnObj*>& list = lists[index];
-                    if (lists[index].size() < unk46) {
+                    list = &lists[index];
+                    if (list->size() < unk46) {
                         ++unk24C[index].unkE;
-                        list.push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
+                        list->push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
                         added[index] = true;
                     }
                 }

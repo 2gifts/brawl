@@ -389,15 +389,22 @@ void stDxGreens::updateBlockDamage(float deltaFrame) {
     }
 }
 
+// The ledge flags of the three platform joints.
+// HYPOTHESIS: one struct (three separate locals give other registers); the names are ours.
+struct stDxGreensJointFlags {
+    u16 m_left;
+    u16 m_middle;
+    u16 m_right;
+};
+
 // The blocks that lie at rest close the ledges of the platforms they touch: the outer ones (column 0 and 5) on the outside,
 // the others towards the middle.
 void stDxGreens::updateJoint(float deltaFrame) {
-    grCollisionJoint* first = m_joint[0];
-    if (first != NULL && m_joint[1] != NULL && m_joint[2] != NULL) {
-        // MATCH-ONLY: The one-element arrays keep the three platform masks in register order.
-        u32 flags0[1] = { 0 };
-        u32 flags1[1] = { 0 };
-        u32 flags2[1] = { 0 };
+    if (m_joint[0] != NULL && m_joint[1] != NULL && m_joint[2] != NULL) {
+        stDxGreensJointFlags flags;
+        flags.m_left = 0;
+        flags.m_middle = 0;
+        flags.m_right = 0;
         for (u8 column = 0; column < 6; column++) {
             u8 row = 0;
             while (row != 5) {
@@ -408,32 +415,31 @@ void stDxGreens::updateJoint(float deltaFrame) {
                 switch (column) {
                     case 0:
                         if (m_block[column][row].m_index == 0) {
-                            flags0[0] |= 0x4000;
+                            flags.m_left |= 0x4000;
                         }
                         break;
                     case 2:
                         if (m_block[column][row].m_index <= 1) {
-                            flags1[0] |= 0x2000;
+                            flags.m_middle |= 0x2000;
                         }
                         break;
                     case 3:
                         if (m_block[column][row].m_index <= 1) {
-                            // MATCH-ONLY: The middle mask narrows after the second ledge is set.
-                            flags1[0] = static_cast<u16>(flags1[0] | 0x4000);
+                            flags.m_middle |= 0x4000;
                         }
                         break;
                     case 5:
                         if (m_block[column][row].m_index == 0) {
-                            flags2[0] |= 0x2000;
+                            flags.m_right |= 0x2000;
                         }
                         break;
                 }
                 row++;
             }
         }
-        first->m_0x52 = flags0[0];
-        m_joint[1]->m_0x52 = flags1[0];
-        m_joint[2]->m_0x52 = flags2[0];
+        m_joint[0]->m_0x52 = flags.m_left;
+        m_joint[1]->m_0x52 = flags.m_middle;
+        m_joint[2]->m_0x52 = flags.m_right;
     } else {
         grCollision* collision = getCollision(0);
         if (collision != NULL) {

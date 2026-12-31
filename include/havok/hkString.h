@@ -10,6 +10,10 @@ struct hkString {
         int m_capacity; // 0x04
         int unk8;       // 0x08
 
+#ifdef HK_STRING_INLINE_CTOR
+        char* getData() { return (char*)(this + 1); }
+#endif
+
         static void freeMemory(Rep* rep);
         static Rep* create(int length);
     };
@@ -43,10 +47,10 @@ extern hkString::Rep lbl_80532470; // HYPOTHESIS: the shared representation of a
 inline hkString::hkString(const char* s) {
     if (s) {
         int length = strLen(s);
-        m_string = (char*)(Rep::create(length) + 1);
+        m_string = Rep::create(length)->getData();
         memCpy(m_string, s, length + 1);
     } else {
-        m_string = (char*)(&lbl_80532470 + 1);
+        m_string = lbl_80532470.getData();
         lbl_80532470.unk8++;
     }
 }

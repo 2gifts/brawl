@@ -56,8 +56,8 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
     {
         hkRotation qCur, qNext, qInvT;
 
-        hkRotation& rNext = qNext;
         hkRotation& rCur = qCur;
+        hkRotation& rNext = qNext;
         int numIterations = 0;
         rNext = t.m_rotation;
         do {

@@ -4,6 +4,8 @@
 // MATCH-ONLY: the position sums keep their separate paired-single register lifetimes (see mt_vector.h).
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define MT_VEC3F_ADD_ASSIGN_IN_PLACE
+#define MT_VEC3F_ADD_ASSIGN_FRESH_REGS 2 // BYTES: see mt_vector.h
 #define NW4R_G3D_RESFILE_GETRESANMCHR_INT
 #include <gf/gf_camera.h>
 #include <gf/gf_heap_manager.h>
@@ -242,11 +244,15 @@ void stPositions::update() {
 }
 
 // Componentwise minimum and maximum of two points with paired singles.
+static inline void addCenter(Vec3f* pos, const Vec3f* center) {
+    Vec3fAdd(pos, pos, center);
+}
+
 static inline void getNodePos(nw4r::g3d::ScnMdlSimple* mdl, u32 n, Vec3f* out, const Vec3f* c) {
  Matrix mtx(true);
  mdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, n);
  mtx.getPosition(out);
- Vec3fAdd(out, c, out);
+ addCenter(out, c);
 }
 
 static inline void setRect(Rect2D* range, float left, float right, float up, float down) {
@@ -455,12 +461,29 @@ void stPositions::getItemPos(u32 index, Vec3f* pos, Vec3f* safePos) {
     }
 }
 
+// HYPOTHESIS: an inline of the random choice (getItemPos itself takes the index as a word and checks it before the cast).
+static inline void getItemPosAt(stPositions* positions, u8 index, Vec3f* pos, Vec3f* safePos) {
+    pos->m_x = pos->m_y = pos->m_z = 0.0f;
+    safePos->m_x = safePos->m_y = safePos->m_z = 0.0f;
+    if (index < positions->m_itemPosCount && positions->unk4 == 1) {
+        u8 i = index;
+        Matrix mtx(true);
+        positions->m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, positions->unk50[i * 2]);
+        mtx.getPosition(pos);
+        *pos += positions->m_centerPos;
+        Matrix mtx2(true);
+        positions->m_scnMdl->GetScnMtxPos(&mtx2, nw4r::g3d::ScnObj::MTX_WORLD, positions->unk50[i * 2 + 1]);
+        mtx2.getPosition(safePos);
+        *safePos += positions->m_centerPos;
+    }
+}
+
 void stPositions::getRandItemPos(Vec3f* pos) {
     u8 count = m_itemPosCount;
     u8 index = count * randf();
     Vec3f itemPos;
     Vec3f safePos;
-    getItemPos(index, &itemPos, &safePos);
+    getItemPosAt(this, index, &itemPos, &safePos);
     Vec3fBlend(pos, &itemPos, &safePos, randf());
 }
 

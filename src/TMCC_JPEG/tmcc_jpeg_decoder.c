@@ -3393,28 +3393,28 @@ void TMCC_JPEGDEC_IdctBlock_Lumi(s32* block, u8* dst, u16 stride, s32 size) {
 #pragma use_lmw_stmw on
 void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
     s32 d04;
-    s32 e1;
+    s32 d17;
     s32 s04;
     s32 x3;
     s32 x1;
-    s32 o3;
     s32 e2;
     s32 x5;
     s32 x6;
     s32 i;
     s32 o2;
-    s32 o0;
     s32* out;
+    s32 o0;
     s32 s17;
+    s32 e1;
     s32 a26;
     s32* in;
-    s32 x2;
+    s32 o3;
     s32 d53;
     s32 e3;
-    s32 x0;
-    s32 d17;
+    s32 x2;
     s32 x7;
     s32 rows;
+    s32 x0;
     s32 m;
     s32 x4;
     s32 tmp[64];
@@ -3438,8 +3438,8 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
         return;
     }
 
-    in = block;
     rows = (size >> 4) << 3;
+    in = block;
     if ((size & 0xF) <= 2) {
         out = tmp;
         for (i = 0; i < rows; i += 8) {
@@ -3476,10 +3476,10 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
                 s17 = x1 + x7;
                 d17 = x1 - x7;
                 x0 = in[0];
-                d04 = x0 - x4;
-                s04 = x0 + x4;
                 a26 = m26 + a26;
+                s04 = x0 + x4;
                 e0 = s04 + a26;
+                d04 = x0 - x4;
                 e1 = d04 + m26;
                 e3 = s04 - a26;
                 e2 = d04 - m26;
@@ -3489,9 +3489,9 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
                 z = ((d53 + d17) * 0x62) >> 8;
                 t = ((d17 * 0x14E) >> 8) - z;
                 o1 = m + t;
-                o3 = z + ((d53 * 0x8B) >> 8);
                 a53 = a53 + t;
                 o0 = s17 + a53;
+                o3 = z + ((d53 * 0x8B) >> 8);
                 o2 = o3 + m;
                 out[0] = e0 + o0;
                 out[7] = e0 - o0;
@@ -3523,10 +3523,10 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
             o[0] = o[8] = o[16] = o[24] = o[32] = o[40] = o[48] = o[56] = v;
         } else {
             d53 = x5 - x3;
-            m26 = ((x2 - x6) * 0xB5) >> 8;
             cd17 = x1 - x7;
-            x0 = in[0];
             a53 = x5 + x3;
+            m26 = ((x2 - x6) * 0xB5) >> 8;
+            x0 = in[0];
             a26 = x6 + x2;
             s17 = x1 + x7;
             m = ((s17 - a53) * 0xB5) >> 8;
@@ -3537,12 +3537,12 @@ void TMCC_JPEGDEC_IdctBlock_Col(s32* block, s8* dst, u16 stride, s32 size) {
             t = ((cd17 * 0x14E) >> 8) - z;
             a26 = m26 + a26;
             o3 = z + ((d53 * 0x8B) >> 8);
+            o2 = o3 + m;
             a53 = a53 + t;
             o1 = m + t;
-            o2 = o3 + m;
+            o0 = a53 + s17;
             e3 = s04 - a26;
-            e0 = s04 + a26;
-            o0 = s17 + a53;
+            e0 = a26 + s04;
             e2 = d04 - m26;
             clamp_store(o, (e0 + o0) >> 11);
             clamp_store(o + 56, (e0 - o0) >> 11);
@@ -4757,8 +4757,9 @@ void fn_80264F68(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
 
 #pragma push
 #pragma opt_propagation off
-s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
-    u8* p;
+s32 fn_802644D4(u8* p, u16 size, void* infoPtr) {
+    // BYTES: the parameter itself walks the IFD entries; the start of the TIFF data is kept in a local.
+    u8* base = p;
     TMCC_JPEGDEC_ExifTagInfo* info = (TMCC_JPEGDEC_ExifTagInfo*)infoPtr;
     u16 endian;
     u16 magic;
@@ -4767,30 +4768,30 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
     u16 i;
     u16 count;
 
-    info->tiffBase = data;
-    info->tiffEnd = data + size;
+    info->tiffBase = base;
+    info->tiffEnd = base + size;
     info->exifIfdOff = 0;
 
     if (size < 8) {
         return -0xA1;
     }
 
-    endian = data[0] | (data[1] << 8);
+    endian = base[0] | (base[1] << 8);
     if (endian != 0x4D4D && endian != 0x4949) {
         return -0xA1;
     }
 
-    magic = exif_read_u16(data + 2, endian);
+    magic = exif_read_u16(base + 2, endian);
     if (magic != 0x2A) {
         return -0xA1;
     }
 
-    offset = exif_read_u32(data + 4, endian);
+    offset = exif_read_u32(base + 4, endian);
     if (size < offset) {
         return -0xA1;
     }
 
-    p = data + offset;
+    p = base + offset;
     rem = size - (u16)offset;
     if (rem < 2) {
         return -0xA1;
@@ -4821,7 +4822,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
         return -0xA1;
     }
 
-    p = data + offset;
+    p = base + offset;
     rem = size - (u16)offset;
     if (rem < 2) {
         return -0xA1;
@@ -4829,8 +4830,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
 
     count = exif_read_u16(p, endian);
     p += 2;
-    rem -= 2;
-    if (rem < count * 12) {
+    if ((u16)(rem - 2) < count * 12) {
         return -0xA1;
     }
 
@@ -4844,7 +4844,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
         return -0xA1;
     }
 
-    p = data + offset;
+    p = base + offset;
     rem = size - (u16)offset;
     if (rem < 2) {
         return -0xA1;
@@ -4852,8 +4852,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
 
     count = exif_read_u16(p, endian);
     p += 2;
-    rem -= 2;
-    if (rem < count * 12) {
+    if ((u16)(rem - 2) < count * 12) {
         return -0xA1;
     }
 

@@ -5,32 +5,63 @@
 // Unit boundary (sora_melee): .text 0x3860-0x77DC, between clManager and soModelModuleImpl.
 
 // MATCH-ONLY: keeps the original local order of the checks in soEventObserver::addObserverSub (see so_event_presenter.h).
-#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS // BYTES: the observer templates' own members come out at the end of the unit
-#define SO_EVENT_OBSERVER_ADD_OUT_OF_CLASS
-#define IT_GENERAL_FLAG_DTOR // the short flag's destructor is defined in this unit
 #define SO_EVENT_OBSERVER_CHECK_ORDER
-#define FT_FIGHTER_ANIMCMD_LONG // the animation command callback takes a long, as in the original symbol
+#define SO_STAGE_OBJECT_UNIT // this unit holds the first weak copies of StageObject's and the link observer's inline members
+#define SO_ANIM_CMD_EVENT_OBSERVER_LONG_PURE // the animation command observer is abstract, its callback takes a long
+#define FT_FIGHTER_ANIMCMD_LONG
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here, so the vtable of Input is made here too
+#define SO_INPUT_NULL_CTOR // IpNull is built here (StageObject::getInput), its constructor needs Input(bool)
+#define IT_GENERAL_FLAG_DTOR // the short flag's destructor is defined in this unit
+// BYTES: the observer templates' members are defined below their class: they come out at the end of the unit.
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
+#define SO_EVENT_OBSERVER_ADD_OUT_OF_CLASS
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+#define SO_EVENT_SYSTEM_SIMPLE_MANAGER
+// The event system's manager lookup (soInstanceManagerSimple<soEventManager*>::isContain) comes from this unit.
+#define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
+#define SO_INSTANCE_MANAGER_SIMPLE_SEARCH_RECORD
+#define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
+#define SO_INSTANCE_UNIT_PTR_DTOR // MATCH-ONLY: the default pointer records leave the element untouched
 #define MT_VEC3F_ADD_FRESH_REGS // BYTES: updatePosture's vector adds keep separate loaded halves and sums,
 #define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST // with the sums declared first and the halves in reverse,
 #define MT_VEC3F_SCALE_FRESH_REGS 2 // and its scales allocate the products before the loads.
 #define MT_VEC3F_MUL_INLINE // paired-single Vec3f scale, as in the original code
-#define SO_INPUT_NULL_CTOR // IpNull is built here (StageObject::getInput), its constructor needs Input(bool)
-// MATCH-ONLY: the event system's manager-id lookup (soInstanceManagerSimple<soEventManager*>::isContain) is
-// instantiated in this unit, with the default pointer records that leave the element untouched.
-#define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
-#define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
-#define SO_INSTANCE_UNIT_PTR_DTOR
+#include <types.h>
+// BYTES: MWCC makes the pending template members and the vtables class by class, the last declared one first. These
+// declarations and the order of the first four headers give the original order.
+template <typename T> class soEventObserver;
+template <class U, class C> class soArraySearcher;
+template <class T> class soArrayFixed;
+#include <gf/gf_task.h>
+#include <so/so_activate.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/ip_null.h>
+#include <so/so_instance_manager.h>
+#include <so/templates/so_instance_manager_simple_impl.h>
 #include <so/catch/so_catch_manager.h>
 #include <so/stageobject.h>
 #include <so/collision/so_collision.h>
 #include <so/item/so_item_manage_module_impl.h>
-#include <so/anim/so_anim_cmd_event_presenter.h>
 #include <so/link/so_link_event_presenter.h>
 #include <so/so_general_flag.h>
 #include <so/so_slow.h>
 #include <so/article/so_generate_article_manage_module.h>
-#include <ip/ip_null.h>
 #include <so/so_module_hyp.h>
+
+// BYTES: the same body as the template's, already known here: the event unit wrapper's RTTI (the dynamic_cast) of this
+// observer is the first item of the original's .data, the link observer's one of the last.
+template <>
+inline s16 soEventObserver<soAnimCmdEventObserver>::addObserverPrivate(s32 manageId, soAnimCmdEventObserver* obsvr, s8 p3) {
+    soEventManager* evtMgr = soEventSystem::getInstance()->getManager(manageId);
+    if (!evtMgr->getObserverCapacity(obsvr->m_unitID))
+        return -1;
+    soEventUnitWrapper<soAnimCmdEventObserver>* evt =
+        dynamic_cast<soEventUnitWrapper<soAnimCmdEventObserver>*>(evtMgr->getEventUnit(obsvr->m_unitID));
+    if (!evt)
+        return -1;
+    s16 res = evt->addObserverSub(obsvr, p3);
+    return res;
+}
 
 // The unit ids 5 and 7 are the slots the two observers take in the event manager of the object.
 StageObject::StageObject(const char* name, int category, int unk2, int unk3, bool unk4, soModuleAccesser* moduleAccesser) :
@@ -363,16 +394,6 @@ void StageObject::processUpdate() {
     acc->getGroundModule().updateGrCollisionMatrix();
 }
 
-// MATCH-ONLY: the original addresses the guard, the object and its destructor record separately.
-#pragma push
-#pragma pool_data off
-Input* StageObject::getInput() {
-    static IpNull sNullInput;
-    return &sNullInput;
-}
-
-#pragma pop
-
 // The callbacks with an empty body do nothing in the base class: objects override only what they use.
 void StageObject::processPreMapCorrection() { }
 
@@ -701,27 +722,5 @@ void soLinkEventObserver::addObserver(short manageId, s8 p2) {
     addObserverSub(manageId, this, p2);
 }
 
-bool StageObject::isTreadPassive() const {
-    return false;
-}
-
-void StageObject::adjustParentGroundCollision(int unk1, float* unk2) { }
-
-bool StageObject::checkTransitionStatus(u32) {
-    return true;
-}
-
-bool StageObject::isActive() {
-    return m_isActive;
-}
-
-void StageObject::processGameProc() { }
-void soLinkEventObserver::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* other, int unk4) { }
-
 #include <so/event/so_event_system.h>
 #include <so/templates/so_instance_manager_simple_impl.h>
-
-// The event manager record destructor (sora_melee 0x71BC) belongs to this unit.
-template soInstanceUnit<soEventManager*>::~soInstanceUnit();
-
-template bool soInstanceManagerSimple<soEventManager*, soInstanceUnit<soEventManager*> >::isContain(s32) const;

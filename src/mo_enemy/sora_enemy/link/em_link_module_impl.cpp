@@ -2,6 +2,8 @@
 #define FT_MODULE_BUILDER
 // This unit has its own weak copies of the soLinkModuleImpl accessors its vtable keeps.
 #define SO_LINK_MODULE_IMPL_INLINE_VIRTUALS
+// The vtable names the sora_melee getAnmFile/getParentAnmFile, which take an int index.
+#define SO_LINK_ANM_FILE_INT_INDEX
 // soLinkModuleImpl declares its anim cmd handler with an int index; the observer base must take the same one for the
 // thunk of the observer vtable to be the module's.
 #define WN_ARTICLE_ANIMCMD_INT

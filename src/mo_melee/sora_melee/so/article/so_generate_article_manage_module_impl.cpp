@@ -1,6 +1,7 @@
 #define SO_ARTICLE_EVENT_OBSERVER_FULL
 #define SO_ARTICLE_EVENT_OBSERVER_ACCESSER
 #define SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE
+#define WN_ARTICLE_ANIMCMD_INT // the observer callback takes an int index (so/anim/so_anim_cmd_event_presenter.h)
 #define SO_VISIBILITY_WHOLE_BOOL
 #define SO_EVENT_OBSERVER_CHECK_ORDER
 #include <revolution/OS/OSError.h>
@@ -514,7 +515,7 @@ void soGenerateArticleManageModuleImpl::have(int articleId, int arg, int selecto
     }
 }
 
-bool soGenerateArticleManageModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3) {
+bool soGenerateArticleManageModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
     s8 group = acmd->getGroup();
     if (!isObserv(group)) {
         return false;

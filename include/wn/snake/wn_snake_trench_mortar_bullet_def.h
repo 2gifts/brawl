@@ -141,6 +141,11 @@ public:
 
 #endif
 
+#ifdef WN_WEAPON_NO_COMMON_ENERGIES // the launcher's unit: the shell has the two common energies, the launcher does not
+#include <wn/wn_weapon_builder_common_energies.h>
+WN_WEAPON_BUILDER_COMMON_ENERGIES(wnSnakeTrenchMortarBulletModuleAccesserBuildConfig);
+#endif
+
 class wnSnakeTrenchMortarBullet : public wnWeaponBuilder<wnSnakeTrenchMortarBulletModuleAccesserBuildConfig>,
                                   public soCollisionSearchEventObserver {
 public:

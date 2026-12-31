@@ -29,7 +29,7 @@ public:
     virtual void removeExistTaskId(int taskId);
     virtual void eject(int taskId);
     virtual void have(int articleId, int, int selector, int taskId);
-#ifndef SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE
+#if !defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE) && !defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_FULL)
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 #endif
     virtual void activate();
@@ -49,12 +49,17 @@ public:
     virtual void setDynamicArticleMediator(soArticleMediator* mediator);
     virtual void setAutoRecycle(bool);
     virtual bool isObserv(char unk1);
-#if defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE)
+#if defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_FULL) || defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE)
+    // Overrides the observer's int-index callback (these units define WN_ARTICLE_ANIMCMD_INT).
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
+#elif defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE)
     // The observer's slots are pure in such a unit (so/anim/so_anim_cmd_event_presenter.h): the override.
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3);
 #endif
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
-#ifdef SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE // the table of the implementation unit has this one last
+#if defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE) || defined(SO_GENERATE_ARTICLE_MANAGE_MODULE_FULL)
+    // The complete class, for the implementation unit and for a unit that derives from it and emits the table
+    // (SO_GENERATE_ARTICLE_MANAGE_MODULE_FULL). The table has the status callback last.
     virtual void deactivate(bool treatAsRemoved);
     virtual void entry(soArticle* article);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);

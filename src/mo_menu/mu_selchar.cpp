@@ -385,21 +385,24 @@ void muSelCharTask::setToGlobal() {
 // A player that took the character and the color of a player of an area before its own gets the next color.
 void muSelCharTask::changeDuplicateCharColor() {
     for (int i = m_numPlayerAreas - 1; i > 0; i--) {
-        muSelCharPlayerArea* area = m_selCharPlayerAreas[i];
+        muSelCharPlayerArea* area = getPlayerArea(i);
         int kinds[4];
         int colors[4];
         int num;
-        if (m_selCharPlayerAreas[i]->_0 == 0 && m_selCharPlayerAreas[i]->m_playerKind != 0) {
-            int charKind = area->m_charKind;
+        if (area->_0 == 0 && area->m_playerKind != 0) {
+            int charKind = area->getCharKind();
             if (charKind != 0x28 && charKind != 0x29) {
                 num = 0;
                 for (int j = i - 1; j >= 0; j--) {
                     if (i != j) {
-                        if (m_selCharPlayerAreas[j]->_0 == 0 && m_selCharPlayerAreas[j]->m_playerKind != 0 &&
-                            m_selCharPlayerAreas[j]->m_charKind != 0x28 && m_selCharPlayerAreas[j]->m_charKind != 0x29) {
-                            kinds[num] = m_selCharPlayerAreas[j]->m_charKind;
-                            colors[num] = m_selCharPlayerAreas[j]->m_charColorNo;
-                            num++;
+                        muSelCharPlayerArea* other = getPlayerArea(j);
+                        if (other->_0 == 0 && other->m_playerKind != 0) {
+                            int otherKind = other->getCharKind();
+                            if (otherKind != 0x28 && otherKind != 0x29) {
+                                kinds[num] = otherKind;
+                                colors[num] = other->m_charColorNo;
+                                num++;
+                            }
                         }
                     }
                 }
@@ -1781,7 +1784,7 @@ sndSystem* sndSystem::getInstance() {
     return g_sndSystem;
 }
 
-MuSelchkind muSelCharPlayerArea::getCharKind() {
+int muSelCharPlayerArea::getCharKind() {
     return m_charKind;
 }
 
@@ -2188,7 +2191,7 @@ void muSelCharTask::buttonProcInAllArea(int areaIdx, gfPadStatus* pad) {
                     dispVersusHighScore();
                     int charKind = getPlayerArea(0)->getCharKind();
                     updateCharHighScore(0, charKind, getDifficulty());
-                    int const& charKind2 = static_cast<int>(getPlayerArea(1)->getCharKind());
+                    const int& charKind2 = getPlayerArea(1)->getCharKind();
                     updateCharHighScore(1, charKind2, getDifficulty());
                 } else {
                     initDispHighScore();
@@ -2219,7 +2222,7 @@ void muSelCharTask::buttonProcInAllArea(int areaIdx, gfPadStatus* pad) {
                 dispPairHighScore();
             } else {
                 initDispHighScore();
-                int const& charKind3 = static_cast<int>(getPlayerArea(0)->getCharKind());
+                const int& charKind3 = getPlayerArea(0)->getCharKind();
                 updateCharHighScore(0, charKind3, getDifficulty());
             }
             sndSystem::getInstance()->playSE((SndID)0x23, -1, 0, 0, -1);
@@ -2321,7 +2324,21 @@ void muSelCharTask::buttonProcInAllArea(int areaIdx, gfPadStatus* pad) {
         }
     }
 }
+
 #pragma pop
+
+// The names that the other players already use cannot be picked on the area.
+// HYPOTHESIS: an inline helper; the name is not known.
+static inline void addUsedNames(muSelCharTask* task, muSelCharPlayerArea* area, int& arg) {
+    for (int i = 0; i < task->m_numPlayerAreas; i++) {
+        if (arg != i) {
+            muSelCharPlayerArea* other = task->getPlayerArea(i);
+            if (other->m_playerKind == 1 && other->m_nameId >= 0) {
+                area->addDisableNameList(other->m_nameId);
+            }
+        }
+    }
+}
 
 // What the A button does on the area of a player: it changes the color, the player, the lists ...
 void muSelCharTask::buttonProcInPlayerArea(int areaIdx, gfPadStatus* pad) {
@@ -2595,14 +2612,7 @@ void muSelCharTask::buttonProcInPlayerArea(int areaIdx, gfPadStatus* pad) {
             area->openNameList();
             if (isSelCharTypeIn(getSelCharType(), 0, 4)) {
                 area->clearDisableNameList();
-                for (int i = 0; i < m_numPlayerAreas; i++) {
-                    if (arg != i) {
-                        muSelCharPlayerArea* other = m_selCharPlayerAreas[i];
-                        if (other->m_playerKind == 1 && other->m_nameId >= 0) {
-                            area->addDisableNameList(other->m_nameId);
-                        }
-                    }
-                }
+                addUsedNames(this, area, arg);
             }
             g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
         }

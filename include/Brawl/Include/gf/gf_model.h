@@ -26,7 +26,7 @@ public:
     nw4r::g3d::AnmObjShpRes* m_anmObjShpRes;
 
     gfModelAnimation(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResMdl* resMdl, bool doBind, u32 animIndex, HeapType heapType);
-    gfModelAnimation(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResMdl* resMdl, bool doBind, const char* animName, HeapType heapType);
+    gfModelAnimation(nw4r::g3d::ResFile* resFile, const nw4r::g3d::ResMdl* resMdl, bool doBind, const char* animName, HeapType heapType);
 #ifdef GF_MODEL_ANIMATION_INLINE_DTOR
     // HYPOTHESIS: the original header has this inline destructor (`delete` of an animation tests the pointer, runs
     // this body, then frees it). Opt-in: the units written without it spell the body out before `delete`.
