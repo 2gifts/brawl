@@ -19,6 +19,7 @@ public:
     char m_flags;
 
     static gfModule* create(void* heap, void* buffer, size_t size);
+    static gfModule* create(gfModule* module, void* buffer, size_t size);
 };
 
 class gfModuleInfo {
@@ -27,7 +28,7 @@ public:
     int m_buffer;
     int m_size;
     // HYPOTHESIS: the image the module is linked in place on (0 when gfModule::create allocates it).
-    void* m_image;
+    gfModule* m_image;
     void* m_heap;
     // HYPOTHESIS: held by value; the manager resets it by assigning a fresh handle.
     gfFileIOHandle m_fileHandle;
@@ -48,6 +49,9 @@ public:
     };
     char m_moduleName;
     char _30[33];
+
+    gfModuleInfo();
+    ~gfModuleInfo();
 };
 static_assert(sizeof(gfModuleInfo) == 60, "Class is wrong size!");
 
@@ -62,6 +66,26 @@ public:
         void* _0;
     };
 
+    gfModuleManager() {
+        m_loadHeapAddr = NULL;
+        for (u32 i = 0; i < 16; i++) {
+            m_moduleInfos[i].m_module = NULL;
+            m_moduleInfos[i].m_heap = NULL;
+            m_moduleInfos[i].m_buffer = 0;
+            m_moduleInfos[i].m_fileHandle = gfFileIOHandle();
+            m_moduleInfos[i].m_image = NULL;
+            m_moduleInfos[i].m_isLinkRequested = false;
+            m_moduleInfos[i].m_isRequested = m_moduleInfos[i].m_isBufferReady = m_moduleInfos[i].m_isLoaded =
+                m_moduleInfos[i].m_flag08 = false;
+            m_moduleInfos[i].m_isAllocated = true;
+            m_moduleInfos[i].m_moduleName = 0;
+        }
+        // HYPOTHESIS: 0xFF = no load heap chosen yet.
+        m_loadHeap = static_cast<HeapType>(0xFF);
+    }
+
+    static void create();
+    void update();
     void setTempolaryLoadHeap(HeapType heapType);
     // HYPOTHESIS: true when the module was found.
     bool destroy(const char* moduleName);
