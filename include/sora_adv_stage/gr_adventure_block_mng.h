@@ -43,13 +43,6 @@ struct grAdventureBlockMngData {
     u8 m_collIndex;         // 0x2D, 0xFF: the blocks have no collision of their own
 };
 
-// HYPOTHESIS: the record setInitializeInfo/getInitializeInfo exchange (kind 0x30 = a block group, one bit per block).
-struct grAdventureBlockInitializeInfo {
-    int m_kind;
-    u32 unk4;
-    u64 m_brokenMask;
-};
-
 // The breakable block group of the Subspace stages (sora_adv_stage gr_adventure_block_mng.o): it creates one
 // grGimmickBlock per model node and one hit sphere per block on a shared ykNormal hit object.
 class grAdventureBlockMng : public grYakumono {
@@ -69,8 +62,8 @@ public:
     virtual ~grAdventureBlockMng();
     virtual void update(float deltaFrame);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
-    virtual void setInitializeInfo(int initializeInfo);
-    virtual bool getInitializeInfo(int initializeInfo);
+    virtual void setInitializeInfo(adKeepStepFlagEntry* info);
+    virtual bool getInitializeInfo(adKeepStepFlagEntry* info);
     virtual void invalidatedByCameraClipping();
     virtual void dbDispInvalidatedByCameraClippingSphere();
     virtual void onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo);

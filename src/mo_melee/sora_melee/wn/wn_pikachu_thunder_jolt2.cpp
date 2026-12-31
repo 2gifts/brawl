@@ -106,7 +106,7 @@ struct Modules { char pad[0x64]; Object_vptr_0* X; char pad2[8]; Object_vptr_0* 
 struct Access { char pad[0xd8]; Modules* modules; };
 struct Object { char pad[0x60]; Access* access; char pad2[0x1f54]; int* P; };
 extern "C" {
-void activate__6WeaponFP14wnActivateDesc(void*, const Param*);
+void activate__6WeaponFPC14wnActivateDesc(void*, const Param*);
 void activate__21wnPikachuThunderJolt2FiiPC5Vec3fif(Object* object, int resource, int team, Vec3 position, int parameter, float facing) {
  Param p;
  p.resource=resource;
@@ -136,7 +136,7 @@ void activate__21wnPikachuThunderJolt2FiiPC5Vec3fif(Object* object, int resource
  p.flags.tenth=0;
  p.situation=3;
  p.status=0xff;
- activate__6WeaponFP14wnActivateDesc(object,&p);
+ activate__6WeaponFPC14wnActivateDesc(object,&p);
  Access* access=object->access;
  Object_vptr_0* module=access->modules->X;
  module->slot5(*object->P,0x10000003);

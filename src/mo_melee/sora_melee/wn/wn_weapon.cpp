@@ -121,9 +121,10 @@ Weapon::Weapon(const char* name, s32 subKind, const void* data, s32 articleId, c
 Weapon::~Weapon() {
 }
 
-void Weapon::activate(wnActivateDesc* desc) {
+void Weapon::activate(const wnActivateDesc* desc) {
     unk30 = 9;
-    StageObject::activate(&desc->pos, desc->lr, 0.0f, true);
+    // The base function only reads the position, but its parameter is not const.
+    StageObject::activate(const_cast<Vec3f*>(&desc->pos), desc->lr, 0.0f, true);
     bool hasOwner = false;
     if (m_moduleAccesser->getLinkModule().isNull() == false && desc->founderTaskId != -1 && desc->flagBit7 == 1) {
         hasOwner = m_moduleAccesser->getLinkModule().link(3, desc->founderTaskId);
@@ -154,18 +155,7 @@ void Weapon::activate(wnActivateDesc* desc) {
                 m_moduleAccesser->getPostureModule().setOwnerScale(linkScale);
                 m_moduleAccesser->getLinkModule().setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Scale, false);
             }
-            if (m_moduleAccesser->getGroundModule().isNull() != true) {
-                if (m_moduleAccesser->getLinkModule().isValidParentShape(3) == true) {
-                    Vec2f center = m_moduleAccesser->getLinkModule().getParentShapeCenterPos(3);
-                    m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
-                } else {
-                    u32 ownerTask = m_moduleAccesser->getTeamModule().getTeamOwnerId();
-                    Vec2f center;
-                    if (ownerTask != -1 && m_moduleAccesser->getLinkModule().getParentShapeCenterPosTaskId(ownerTask, &center) == true) {
-                        m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
-                    }
-                }
-            }
+            setGroundShapeSafePosWithAncestor();
         }
         float powerMul = m_moduleAccesser->getLinkModule().getOwnerAttackPowerMulArticle(3);
         m_moduleAccesser->getCollisionAttackModule().setPowerMul2nd(powerMul);

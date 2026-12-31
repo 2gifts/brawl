@@ -20,6 +20,7 @@
 #include <st/stage.h>
 #include <yk/yk_normal.h>
 #include <sora_adv_stage/gr_adventure_block_mng.h>
+#include <ad/ad_keep_manager.h>
 #include <sora_adv_stage/gr_gimmick_block.h>
 
 // Yakumono::setHitStatus (sora_melee, unnamed)
@@ -165,11 +166,10 @@ void grAdventureBlockMng::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerT
     createInvalidCameraClippingSphere();
 }
 
-// HYPOTHESIS: the stage passes the saved state of the group as a pointer in the int argument.
-void grAdventureBlockMng::setInitializeInfo(int initializeInfo) {
-    grAdventureBlockInitializeInfo* info = reinterpret_cast<grAdventureBlockInitializeInfo*>(initializeInfo);
+// The saved state of the group: kind 0x30, one bit per broken block in the value.
+void grAdventureBlockMng::setInitializeInfo(adKeepStepFlagEntry* info) {
     if (info->m_kind == 0x30) {
-        u64 mask = info->m_brokenMask;
+        u64 mask = info->m_value;
         for (u32 i = 0; i < m_blockNum; i++) {
             if (mask & (1ULL << i)) {
                 m_blocks[i]->breakBlock();
@@ -179,19 +179,15 @@ void grAdventureBlockMng::setInitializeInfo(int initializeInfo) {
     }
 }
 
-// TODO(match): 95.71%. The original ORs the high word first and keeps both results in r0/r3 (loads of both words, then
-// both stores). In a snippet that gets exactly that code when the record is reached through a real pointer parameter;
-// through an int cast (this virtual takes an int) the low word always comes first, whatever the spelling of the |=.
-bool grAdventureBlockMng::getInitializeInfo(int initializeInfo) {
-    grAdventureBlockInitializeInfo* info = reinterpret_cast<grAdventureBlockInitializeInfo*>(initializeInfo);
+bool grAdventureBlockMng::getInitializeInfo(adKeepStepFlagEntry* info) {
     info->m_kind = 0x30;
-    info->m_brokenMask = 0;
+    info->m_value = 0;
     if (m_data->m_noSave == 1) {
         return false;
     }
     for (u32 i = 0; i < m_blockNum; i++) {
         if (m_blocks[i]->m_isBroken == 1) {
-            info->m_brokenMask = info->m_brokenMask | (1ULL << i);
+            info->m_value |= 1ULL << i;
         }
     }
     return true;

@@ -24,6 +24,8 @@
 
 class Stage;
 
+struct adKeepStepFlagEntry;
+
 class Ground : public gfTask {
 public:
     enum CollCategory
@@ -162,8 +164,8 @@ public:
     virtual void setValid(u32 unk1);
     virtual void setValidAttachedEffect(u32 unk1);
     virtual void setInitializeFlag() { }
-    virtual void setInitializeInfo(int initializeInfo) { }
-    virtual bool getInitializeInfo(int initializeInfo) { return false; }
+    virtual void setInitializeInfo(adKeepStepFlagEntry* info) { }
+    virtual bool getInitializeInfo(adKeepStepFlagEntry* info) { return false; }
     virtual void setMotionRatio(float ratio);
     virtual void setMotionFrame(float frame, u32 animIndex);
     virtual float getMotionFrame(u32 anim);

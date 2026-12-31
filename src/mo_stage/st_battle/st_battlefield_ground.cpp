@@ -19,14 +19,14 @@ extern "C" s32 adventureEventGetItem__6GroundFiP13stTriggerData(void) {
 
 // TODO: clean up, give variables real names
 namespace jj_AE8 {
-extern "C" s32 getInitializeInfo__6GroundFi(void) {
+extern "C" s32 getInitializeInfo__6GroundFP19adKeepStepFlagEntry(void) {
     return 0x0;
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_AF0 {
-extern "C" void setInitializeInfo__6GroundFi(void) {}
+extern "C" void setInitializeInfo__6GroundFP19adKeepStepFlagEntry(void) {}
 }
 
 // TODO: clean up, give variables real names

@@ -203,8 +203,8 @@ public:
     // MATCH-ONLY signature: the original takes these as plain integers (signed delta, unsigned score); the
     // names in the symbol map (UChar) cannot be right.
     void updateStockCoin(int amount);
-    void appear(IfPlayerAppearInfo* info, u8 unused);
-    void makeTexture(IfPlayerAppearInfo* info);
+    void appear(const IfPlayerAppearInfo* info, u8 unused);
+    void makeTexture(const IfPlayerAppearInfo* info);
     static int makeApealCommentTex(ApealComment* comment, const wchar_t* text);
     static int makeStringTex(void* texObj, const wchar_t* text, GXColor textColor, GXColor boxColor, int outline,
                               int width, int height, GXTexFmt format, int fontSize);
