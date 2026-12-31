@@ -142,13 +142,10 @@ public:
         bool check3 = false;
         bool check2 = false;
         bool check1 = false;
-#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
+#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER)
         s32 removeID;
         bool check3, check4, check1, check2;
-        check4 = false;
-        check3 = false;
-        check2 = false;
-        check1 = false;
+        check1 = check2 = check3 = check4 = false;
 #else
         bool check3 = false;
         bool check4 = false;

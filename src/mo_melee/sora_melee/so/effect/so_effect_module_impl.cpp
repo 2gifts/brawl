@@ -877,8 +877,7 @@ void soEffectModuleImpl::ignoreScaleZ(bool ignore) {
     }
 }
 
-// HYPOTHESIS: the local names. MATCH-ONLY: the effect ids are s32 (the type getIntData returns) and the after-image
-// command declares its locals ahead of the reads; the other forms move the callee-saved registers.
+// HYPOTHESIS: the local names. The effect ids are kept as the s32 getIntData returns.
 bool soEffectModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) {
     s8 group = acmd->getGroup();
     if (!isObserv(group)) {
