@@ -49,4 +49,5 @@ struct hkWorldObject : hkReferencedObject {
     void removeReference();
     // HYPOTHESIS: return type and const (map name only)
     const hkCollidable* getCollidable() const;
+    hkCollidable* getCollidableRw() { return &m_collidable; }
 };

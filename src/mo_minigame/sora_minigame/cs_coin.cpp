@@ -218,7 +218,7 @@ inline void csCoin::resetCoin() {
     hkVector4 position(0.0f, 4.2f, 100.0f);
     hkVector4 velocity;
     m_rigidBody->setPosition(position);
-    m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
+    m_rigidBody->setLinearDamping(0.001f);
     m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
     velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
     m_rigidBody->setLinearVelocity(velocity);
@@ -259,8 +259,8 @@ void csCoin::beginOperation() {
                     }
                 }
                 m_rigidBody->setMass(0.01f);
-                m_rigidBody->m_material.m_friction = 0.001f;
-                m_rigidBody->m_material.m_restitution = 0.001f;
+                m_rigidBody->setFriction(0.001f);
+                m_rigidBody->setRestitution(0.001f);
                 m_unk34 = 0;
                 m_unk3D = 1;
             }
@@ -367,8 +367,7 @@ void csCoin::beginOperation() {
                     hkVector4 linearVelocity = m_rigidBody->getMotion()->m_linearVelocity;
                     direction.mul4(linearVelocity.length3());
                     m_rigidBody->setLinearVelocity(direction);
-                    // MATCH-ONLY: the comma operators below fix the order of two loads.
-                    m_rigidBody->getMotion()->m_motionState.m_linearDamping = (0, shooter->m_unk88);
+                    m_rigidBody->setLinearDamping(shooter->m_unk88);
                     hkVector4 angularVelocity = m_rigidBody->getMotion()->m_angularVelocity;
                     float spinX;
                     if (shooter->m_unk58 < 2.7f) {
@@ -449,11 +448,11 @@ void csCoin::beginOperation() {
                     transform.m_rotation = matrix;
                     transform.m_translation = position;
                     m_rigidBody->setTransform(transform);
-                    (0, m_rigidBody)->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 2;
+                    m_rigidBody->getCollidableRw()->setCollisionFilterInfo(2);
                     fn_802EFD3C(m_rigidBody->m_world, &shooter->m_groupFilter, true, 0, 1);
                     m_rigidBody->setMass(shooter->m_unk394);
-                    m_rigidBody->m_material.m_friction = shooter->m_unk398;
-                    m_rigidBody->m_material.m_restitution = 0.4f;
+                    m_rigidBody->setFriction(shooter->m_unk398);
+                    m_rigidBody->setRestitution(0.4f);
                     if (shooter->m_isSoundReady != 0) {
                         g_sndSystem->playSE((SndID)0x1ECF, -1, 0, 0, -1);
                     }
@@ -521,11 +520,10 @@ void csCoin::beginOperation() {
                 resetCoin();
                 break;
             } else if ((float)__fabs(rotation.x) >= 0.62831855f) {
-                // MATCH-ONLY: here and below the comma operator loads the body before the constant.
-                (0, m_rigidBody)->m_material.m_friction = 1.8f;
+                m_rigidBody->setFriction(1.8f);
             }
             if ((float)__fabs(rotation.z) >= 0.62831855f) {
-                (0, m_rigidBody)->m_material.m_friction = 1.8f;
+                m_rigidBody->setFriction(1.8f);
                 hkVector4 torque(rotation.z, 0.0f, 0.0f);
             }
             if (m_unk3F == 0 && (position.x < -96.0f || 96.0f < position.x || position.z < -223.0f || -4.0f < position.z)) {
@@ -598,7 +596,7 @@ void csCoin::makeNewCoin() {
     hkSimdReal x = 0.0f; // MATCH-ONLY: an aligned local keeps the copy of the array above from being unrolled another way
     hkVector4 position(x, 4.2f, 100.0f);
     m_rigidBody->setPosition(position);
-    m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
+    m_rigidBody->setLinearDamping(0.001f);
     m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
     velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
     m_rigidBody->setLinearVelocity(velocity);
