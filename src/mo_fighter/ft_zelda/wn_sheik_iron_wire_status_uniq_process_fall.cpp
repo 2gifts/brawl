@@ -1,8 +1,8 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 // BYTES: the wire offset is built with the out-of-line Vec3f subtraction, emitted after its first caller.
 #define MT_VEC3F_OPERATORS_NOINLINE
-// MATCH-ONLY: the weak __mi__5Vec3f copy loads this.xy into f3 and other.z into f0 (the existing native register order).
-#define MT_VEC3F_SUB_NATIVE_ORDER
+// BYTES: the weak Vec3f::operator- copy colours the fresh-register subtract, as in gr_fzero_car.cpp.
+#define MT_VEC3F_SUB_FRESH_REGS
 #include <so/kinetic/so_kinetic_module_impl.h>
 #include <so/link/so_link_module_impl.h>
 #include <so/so_external_value_accesser.h>
