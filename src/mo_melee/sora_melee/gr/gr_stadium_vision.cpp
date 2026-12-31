@@ -1,3 +1,5 @@
+// The melee condition is read through GameGlobal's inline getter.
+#define GM_GLOBAL_INLINE_GETTERS
 #include <ft/ft_manager.h>
 #include <gm/gm_global.h>
 #include <gr/gr_stadium_vision.h>
@@ -73,8 +75,7 @@ void grStadiumVision::setDisplay(bool display) {
 
 // The text of the screen: a line for every picture, or the state of the fight (the players, the time and who leads).
 void grStadiumVision::update(float deltaFrame) {
-    // MATCH-ONLY: the comma expression gives the pointer the register it has in the original.
-    gmGlobalModeMelee* melee = (0, g_GameGlobal->m_modeMelee);
+    gmGlobalModeMelee* melee = g_GameGlobal->getGlobalVsMeleeCondition();
     int place;
     if (!m_isDisplay) {
         return;

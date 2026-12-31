@@ -150,13 +150,13 @@ public:
 
     int getLanguage();
     static GameGlobal* getInstance();
-#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL) || defined(SC_MELEE_FULL)
+#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL) || defined(SC_MELEE_FULL) || defined(GM_GLOBAL_INLINE_GETTERS)
     gmGlobalModeMelee* getGlobalVsMeleeCondition() { return m_modeMelee; }
 #endif
 };
 static_assert(sizeof(GameGlobal) == 0x50, "Class is wrong size!");
 
 extern GameGlobal* g_GameGlobal;
-#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL) || defined(SC_MELEE_FULL)
+#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL) || defined(SC_MELEE_FULL) || defined(GM_GLOBAL_INLINE_GETTERS)
 inline GameGlobal* GameGlobal::getInstance() { return g_GameGlobal; }
 #endif
