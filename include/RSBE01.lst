@@ -18500,7 +18500,7 @@ CC008000:WGPIPE
 27,1,42E4C:__dt__24soCollisionHitModuleImplFv
 27,1,42F88:activate__24soCollisionHitModuleImplFfffUlUl
 27,1,43044:activate__24soCollisionHitModuleImplFifffUl
-27,1,430F8:reset__24soCollisionHitModuleImplFfffUlUl
+27,1,430F8:reset__24soCollisionHitModuleImplFffUlfUl
 27,1,43184:deactivate__24soCollisionHitModuleImplFv
 27,1,431DC:begin__24soCollisionHitModuleImplFv
 27,1,43480:clean__24soCollisionHitModuleImplFv
@@ -20907,7 +20907,7 @@ CC008000:WGPIPE
 27,1,7E27C:clean__24soCollisionHitModuleNullFv
 27,1,7E280:begin__24soCollisionHitModuleNullFv
 27,1,7E284:deactivate__24soCollisionHitModuleNullFv
-27,1,7E288:reset__24soCollisionHitModuleNullFfffUlUl
+27,1,7E288:reset__24soCollisionHitModuleNullFffUlfUl
 27,1,7E28C:activate__24soCollisionHitModuleNullFfffUlUl
 27,1,7E290:activate__24soCollisionHitModuleNullFifffUl
 27,1,7E294:__dt__24soCollisionHitModuleNullFv
@@ -47964,7 +47964,7 @@ CC008000:WGPIPE
 41,1,2D434:isConstraint__12wnemSwHolderFb
 41,1,2D45C:setAttackPowerMulPattern__12wnemSwHolderFf
 41,1,2D460:getActiveGlobalFrame__12wnemSwHolderFv
-41,1,2D46C:intrudeLogAttackInfo__12wnemSwHolderFv
+41,1,2D46C:intrudeLogAttackInfo__9soArticleFv
 41,1,2D470:updateLogAttackInfo__12wnemSwHolderFv
 41,1,2D474:getLogAttackInfo__12wnemSwHolderCFv
 41,1,2D488:setLogAttackInfo__12wnemSwHolderFP15soLogAttackInfo
@@ -47972,7 +47972,7 @@ CC008000:WGPIPE
 41,1,2D494:getOwnerDeactiveTreatType__12wnemSwHolderFv
 41,1,2D49C:deactivateDescendantForce__12wnemSwHolderFv
 41,1,2D4A0:setSituationKind__12wnemSwHolderF13SituationKind
-41,1,2D4A4:action__12wnemSwHolderFif
+41,1,2D4A4:action__9soArticleFif
 41,1,2D4A8:set2nd__12wnemSwHolderFUc
 41,1,2D4AC:setVisibility__12wnemSwHolderFii
 41,1,2D4B0:setVisibilityWhole__12wnemSwHolderFb

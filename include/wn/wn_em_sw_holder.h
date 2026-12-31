@@ -54,7 +54,6 @@ public:
     virtual bool isActive();
     virtual void setAttackPowerMulPattern(float);
     virtual float getActiveGlobalFrame();
-    virtual void intrudeLogAttackInfo();
     virtual void updateLogAttackInfo();
     virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void setLogAttackInfo(soLogAttackInfo*);
@@ -62,7 +61,6 @@ public:
     virtual int getOwnerDeactiveTreatType();
     virtual void deactivateDescendantForce();
     virtual void setSituationKind(SituationKind);
-    virtual void action(int, float);
     virtual void set2nd(u8);
     virtual void setVisibility(int, int);
     virtual void setVisibilityWhole(bool);
@@ -71,7 +69,7 @@ public:
     virtual void setFrame(float);
     virtual bool isConstraint(bool);
     // Launches the article from the given position.
-    // HYPOTHESIS: parameter roles, from what the Porky passes (compare fn_41_3091C, wnemSimple's activation). The facing
+    // HYPOTHESIS: parameter roles, from what the Porky passes (compare wnemSimple::activate, wnemSimple's activation). The facing
     // comes before the team, as in wnemSimple's activation: emWeaponUtil::activeSimpleWeaponHolder evaluates the team
     // before the facing (right to left).
     void active(Vec3f* pos, float lr, int team, int, int founderTaskId, int resourceId, wnemSimple_Data* work, float speed,

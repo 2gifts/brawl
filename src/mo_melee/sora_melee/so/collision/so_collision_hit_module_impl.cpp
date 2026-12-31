@@ -74,7 +74,7 @@ void soCollisionHitModuleImpl::activate(int taskId, float posX, float scale, flo
     }
 }
 
-void soCollisionHitModuleImpl::reset(float posX, float scale, float lr, u32 collisionIndex, u32 collisionHitGroupIndex) {
+void soCollisionHitModuleImpl::reset(float posX, float scale, u32 collisionIndex, float lr, u32 collisionHitGroupIndex) {
     m_collisionHitGroupArray->at(collisionHitGroupIndex).reset(&m_collision, m_collisionHitPartArray, posX, scale, lr, (SituationKind)collisionIndex);
 }
 

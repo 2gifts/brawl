@@ -33,37 +33,7 @@ FT_DOL_ARRAY_VECTOR(soPartialAnim, 1);
 FT_DOL_ARRAY_VECTOR(soInterpolation<Vec3f>, 3);
 FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 3);
 FT_DOL_ARRAY_VECTOR(soShakeTerm, 1);
-// The same for the animation command units; the unit has its own copy of the unchecked accessor.
-template <>
-class soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 7> :
-    public soArrayVectorAbstract<soInstanceUnitFullProperty<soAnimCmdControlUnit> > {
-    s32 m_topIndex : sizeof(bit_width<7>) + 1;
-    s32 m_lastIndex : sizeof(bit_width<7>) + 1;
-    s32 m_size : sizeof(bit_width<7>) + 1;
-    u32 m_isFull : 1;
-    soInstanceUnitFullProperty<soAnimCmdControlUnit> m_elements[7];
-public:
-    soArrayVector(s32 = 0);
-    virtual s32 size() const;
-    virtual ~soArrayVector();
-    virtual s32 capacity() const;
-    virtual bool isFull() const;
-    virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& atFastAbstractSub(s32 index) const;
-    virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& getArrayValueConst(s32 index);
-    virtual s32 getTopIndex() const;
-    virtual s32 getLastIndex() const;
-    virtual void setSize(s32 size);
-    virtual void setTopIndex(s32 topIndex);
-    virtual void setLastIndex(s32 lastIndex);
-    virtual void onFull();
-    virtual void offFull();
-    soInstanceUnitFullProperty<soAnimCmdControlUnit>& atFast(s32 idx) const {
-        s32 i = m_topIndex + idx;
-        if (i >= 7)
-            i -= 7;
-        return const_cast<soInstanceUnitFullProperty<soAnimCmdControlUnit>&>(m_elements[i]);
-    }
-};
+#include <wn/wn_em_simple_control_units.h>
 #include <em/wnem/wn_em_resource_module_impl.h>
 #include <so/glow/so_glow_module_impl.h>
 #include <wn/wn_em_damage_effector_impl.h>
@@ -201,6 +171,7 @@ public:
     ~wnModuleAccesserBuilder() { }
 };
 
+#ifndef WN_EM_SIMPLE_GENERIC_BUILDER // wn_em_simple.cpp builds the generic template (wn_module_accesser_builder.h)
 template <>
 class wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -217,6 +188,7 @@ public:
 };
 
 static_assert(sizeof(wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>) == 0x2160, "wnemSimple builder size");
+#endif
 #else
 class wnemSimple_ModuleAccesserBuildConfig {
     // The article unit (which defines WN_WEAPON_BUILDER) instantiates the real configuration.
@@ -229,10 +201,13 @@ public:
     virtual void setDeactivate(bool deactivate);
 };
 static_assert(sizeof(utWeaponObjectBase) == 12, "Class is wrong size!");
+#ifdef WN_EM_SIMPLE_GENERIC_BUILDER // the template is instantiated after the weapon base class
+static_assert(sizeof(wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>) == 0x2160, "wnemSimple builder size");
+#endif
 
 class wnemSimple : public utWeaponObjectBase, public wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>, public soDamageEventObserver, public soCollisionSearchEventObserver {
 public:
-    // The shot work block the activation (fn_41_3091C) copies from the firing enemy.
+    // The shot work block the activation (wnemSimple::activate) copies from the firing enemy.
     wnemSimple_Data m_shotWork; // 0x2184
 #ifdef WN_EM_SIMPLE_UNIT
     bool unk21B4;
@@ -296,6 +271,8 @@ public:
 
     wnemSimple();
     u32 getOwnerID();
+    // HYPOTHESIS: name. The parts hit stop test reads the field through it; setHitStop's argument reads it again.
+    float getAttackStopMax() const { return m_attackStopMax; }
     virtual void setDeactivate(bool x);
     // HYPOTHESIS: parameter types. Called by emWeaponInstanceHolder<wnemSimple, ...> with the article id of the pool, the
     // event manager id of the owner, the kind/heap construction info and the shared parameter block.
@@ -307,6 +284,14 @@ public:
     bool changeProcFnc(s32 p1, s32 p2);
     bool executeAnimCmd(u32 p1);
     void resetAnimCmd(u32 index);
+    // HYPOTHESIS: parameter types of the members below (map names only): the native callers pass these arguments.
+    void resetAnimCmd();
+    bool existAnimCmd(u32 index);
+    bool ShootItem(int itemKind, int variation, s32* itemParams);
+    void activate(wnemSimple_Data* work, int founderTaskId, int ownerId, int, bool flag, Vec3f* pos, float lr, int team,
+                  float speed, int, u32 life, s16 manageId);
+    static s32 getValueInt(const struct emScaledValue* value, soModuleAccesser* acc);
+    static float getValueFloat(const struct emScaledValue* value, soModuleAccesser* acc);
     bool isEndAnimCmd(u32 index);
     bool executeAnimCmd(s32 p1, s32 p2, s32 p3);
     void SetLifeLimit(s32 p1);

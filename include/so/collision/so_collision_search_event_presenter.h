@@ -53,7 +53,7 @@ public:
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#if defined(SO_EVENT_OBSERVER_DEFAULTS_INLINE) || defined(SO_COLLISION_SEARCH_OBSERVER_INLINE)
+#if defined(SO_EVENT_OBSERVER_DEFAULTS_INLINE) || defined(SO_COLLISION_SEARCH_OBSERVER_INLINE) || defined(WN_EM_SIMPLE_UNIT)
     // Opt-in per unit (the Enemy, and Snake's C4 for this presenter only): a null vtable slot for the handler, a weak copy of the default check (see
     // so_capture_event_presenter.h).
     virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) = 0;

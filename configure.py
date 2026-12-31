@@ -2844,7 +2844,7 @@ config.libs = [
             Object(Matching, "mo_enemy/sora_enemy/weapon/em_weapon_register.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/wnem/wn_em_resource_module_impl.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/wnem/wn_em_sw_holder.cpp"),
-            Object(NonMatching, "mo_enemy/sora_enemy/wnem/wn_em_simple.cpp"),
+            Object(Matching, "mo_enemy/sora_enemy/wnem/wn_em_simple.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/wnem/wn_em_heap_module_impl.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/wnem/wn_em_damage_effector_impl.cpp"),
             Object(Matching, "mo_enemy/sora_enemy/wnem/wn_em_damage_transactor_impl.cpp"),

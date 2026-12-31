@@ -12,11 +12,13 @@ class efScreenHandle;
 #include <mt/mt_vector.h>
 #include <ec/ec_mgr.h>
 #include <so/event/so_event_presenter.h>
+#ifndef SO_EFFECT_MODULE_FIRST // opt-in (wn_em_simple): soEffectModule is defined before the event classes of soEffectModuleImpl
 #include <so/model/so_model_event_presenter.h>
 #include <so/status/so_status_event_presenter.h>
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/collision/so_collision_shield_event_presenter_shield.h>
 #include <so/anim/so_anim_cmd_event_presenter.h>
+#endif
 #include <so/so_null.h>
 #include <types.h>
 #ifdef SO_EFFECT_COMMON_LIST
@@ -26,6 +28,13 @@ class efScreenHandle;
 class soModuleAccesser;
 
 #include <so/effect/so_effect_module.h>
+#ifdef SO_EFFECT_MODULE_FIRST
+#include <so/model/so_model_event_presenter.h>
+#include <so/status/so_status_event_presenter.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/collision/so_collision_shield_event_presenter_shield.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#endif
 
 #ifdef SO_EFFECT_SCREEN_MEMBER
 #include <so/effect/so_effect_screen.h>

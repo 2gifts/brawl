@@ -10,7 +10,7 @@ public:
     virtual ~soCollisionHitModuleNull() { }
     virtual void activate(float, float, float, u32 collisionIndex, u32 collisionHitGroupIndex) { }
     virtual void activate(int taskId, float, float, float, u32 collisionIndex) { }
-    virtual void reset(float, float, float, u32 collisionIndex, u32 collisionHitGroupIndex) { }
+    virtual void reset(float, float, u32 collisionIndex, float, u32 collisionHitGroupIndex) { }
     virtual void deactivate() { }
     virtual void begin() { }
     virtual void clean() { }

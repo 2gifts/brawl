@@ -19,10 +19,6 @@
 
 class Fighter;
 
-extern "C" {
-// Map name wnemSimple::getValueFloat: the scaled value for the enemy of the accesser.
-float fn_41_33B6C(const emScaledValue* value, soModuleAccesser* acc);
-}
 
 // HYPOTHESIS: proc numbers: the Porky's weapons are registered as procs 0x28-0x2E in the order of the map.
 static const s32 Proc_RoboRun = 0x29;
@@ -210,8 +206,8 @@ void wnemPorkyProc::SparkHorming(wnemSimple* wn, soModuleAccesser* acc) {
             target.m_x = pos.m_x + wn->m_speed.m_x;
             target.m_y = pos.m_y + wn->m_speed.m_y;
         }
-        float speedMax = fn_41_33B6C(&param->m_sparkSpeedMax, acc);
-        float turnAngle = fn_41_33B6C(&param->m_sparkTurnAngle, acc);
+        float speedMax = wnemSimple::getValueFloat(&param->m_sparkSpeedMax, acc);
+        float turnAngle = wnemSimple::getValueFloat(&param->m_sparkTurnAngle, acc);
         emShotParam* shotParam = wn->m_shotWork.m_param;
         Vec3f velocity;
         velocity.set(wn->m_speed.m_x, wn->m_speed.m_y, 0.0f);

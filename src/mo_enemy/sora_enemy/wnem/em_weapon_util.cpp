@@ -242,7 +242,7 @@ void activeSimpleWeapon(Vec3f* pos, bool flag, wnemSimple* article, emShotParam*
     soPostureModule& posture = acc->getPostureModule();
     founderTaskId = owner->m_taskId;
     // The arguments are evaluated right to left: the life, the team, the facing, then the resource id.
-    fn_41_3091C(article, &lbl_41_bss_504, founderTaskId, enemy.getSimpleWeaponResourceID(param->m_weaponId), 0, flag, pos,
+    article->activate(&lbl_41_bss_504, founderTaskId, enemy.getSimpleWeaponResourceID(param->m_weaponId), 0, flag, pos,
                 posture.getLr(), soExternalValueAccesser::getTeamNo(owner), param->m_speed, -1,
                 soValueAccesser::getValueFloat(acc, ValueFloat_LevelScale, 0), -1);
 }

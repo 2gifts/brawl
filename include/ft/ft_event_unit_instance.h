@@ -23,6 +23,7 @@ public:
     soInstanceUnit();
     ~soInstanceUnit();
 #endif
+    s32 getId() const { return m_id; }
 #ifdef FT_EVENT_UNIT_INSTANCE_ASSIGN
     // Opt-in: the Kirby copy ability module owns the out-of-line record assignment.
     soInstanceUnit& operator=(const soInstanceUnit& other) __attribute__((never_inline));
