@@ -31,6 +31,8 @@
 #include <revolution/OS/OSError.h>
 #include <so/area/so_area_module_impl.h>
 #include <so/article/so_generate_article_manage_module.h>
+#include <so/null/so_collision_attack_module_null.h>
+#include <so/null/so_collision_hit_module_null.h>
 
 // The base class of every article: Mario's fireball, Fox's blaster bullet, a Pikmin... A Weapon is a StageObject that owns
 // a module accesser built by the article's builder, registers itself as observer of the status, attack and hit events of
@@ -55,22 +57,6 @@ extern const float lbl_27_rodata_2738[7] = {0.3846154f, 5.0f, 30.0f, 1.5f, 0.05f
 // Frame flag words of the work module (+8 and +0xC), cleared after every status exec.
 static u32* workWord(soModuleAccesser* acc, int offset) {
     return reinterpret_cast<u32*>(reinterpret_cast<char*>(&acc->getWorkManageModule()) + offset);
-}
-
-// Run-time type information of the module classes (unnamed objects of the unit's data) for the observer setup.
-extern "C" {
-extern char __RTTI__27soCollisionAttackModuleNull[];
-extern char lbl_27_data_3AD0[];
-extern char __RTTI__24soCollisionHitModuleNull[];
-extern char __RTTI__20soCollisionHitModule[];
-void* __dynamic_cast(void* object, int offset, void* source, void* target, int flag);
-}
-#define g_wnRttiAttackModule __RTTI__27soCollisionAttackModuleNull
-#define g_wnRttiNullAttackModule lbl_27_data_3AD0
-#define g_wnRttiHitModule __RTTI__24soCollisionHitModuleNull
-#define g_wnRttiNullHitModule __RTTI__20soCollisionHitModule
-static void* wnDynamicCast(void* module, void* source, void* target) {
-    return __dynamic_cast(module, 0, source, target, 0);
 }
 
 // The manage id is a virtual of the soEventManager base inside the event manage module (vtable at +8).
@@ -281,10 +267,10 @@ void Weapon::initialize() {
         soAnimCmdEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soAnimCmdEventObserver&>(*this), -1);
     }
     soLinkEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soLinkEventObserver&>(*this), -1);
-    if (wnDynamicCast(wnModuleAt(m_moduleAccesser, 0x1C), g_wnRttiAttackModule, g_wnRttiNullAttackModule) == NULL) {
+    if (dynamic_cast<soCollisionAttackModuleNull*>(&m_moduleAccesser->getCollisionAttackModule()) == NULL) {
         soCollisionAttackEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soCollisionAttackEventObserver&>(*this), -1);
     }
-    if (wnDynamicCast(wnModuleAt(m_moduleAccesser, 0x20), g_wnRttiHitModule, g_wnRttiNullHitModule) == NULL) {
+    if (dynamic_cast<soCollisionHitModuleNull*>(&m_moduleAccesser->getCollisionHitModule()) == NULL) {
         soCollisionHitEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soCollisionHitEventObserver&>(*this), -1);
     }
     soEventPresenter<soArticleEventObserver>::setManageId(getEventManageId(m_moduleAccesser));
