@@ -68,20 +68,6 @@ Vec3f cmFighterTargetController::getFighterPos() {
     return Vec3f(0.0f, 0.0f, 0.0f);
 }
 
-void cmFighterTargetController::resetTarget() {
-    for (int padNum = 0; padNum < 8; padNum++) {
-        gfPadStatus status;
-        g_gfPadSystem->getDebugPadStatus(padNum, &status);
-        if (status.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_UP) {
-            m_targetIndex = padNum;
-            break;
-        }
-    }
-    gfCamera* camera = m_cameraManager->m_cameras;
-    camera->unkCC = unk10[m_targetIndex].unk1C;
-    camera->unkFA.m_mask |= 0x80;
-}
-
 extern "C" void fn_8003EA9C(Matrix*, float);
 
 // HYPOTHESIS: a debug camera that follows one fighter subject: the D-pad cycles through the subjects, the stick turns
@@ -186,4 +172,18 @@ void cmFighterTargetController::update(float) {
     camera->unkFA.m_mask |= 0x82;
     camera->m_transformFlag.m_mask = 0xE1;
     camera->calc();
+}
+
+void cmFighterTargetController::resetTarget() {
+    for (int padNum = 0; padNum < 8; padNum++) {
+        gfPadStatus status;
+        g_gfPadSystem->getDebugPadStatus(padNum, &status);
+        if (status.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_UP) {
+            m_targetIndex = padNum;
+            break;
+        }
+    }
+    gfCamera* camera = m_cameraManager->m_cameras;
+    camera->unkCC = unk10[m_targetIndex].unk1C;
+    camera->unkFA.m_mask |= 0x80;
 }
