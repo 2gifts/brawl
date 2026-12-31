@@ -24,6 +24,8 @@
 #define WN_ARTICLE_ANIMCMD_INT
 #define SO_STAGE_OBJECT_ANIMCMD_LONG_NAME // the base copy is named with a long index (so/stageobject.h)
 #define SO_ARTICLE_DTOR_INLINE
+// The helper overload of updateLogAttackInfo is declared after the virtual one (the place of the Weapon thunk shows it).
+#define SO_ARTICLE_LOG_HELPER_LATE
 #define SO_MODEL_CONSTRUCT_INSTANCE_RAW
 #define SO_COMMON_DATA_RES_FILE_GETTERS
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
@@ -770,15 +772,15 @@ int Weapon::getInhaledCount() {
     return m_inhaleCount;
 }
 
-bool Weapon::isCanEat() {
-    return false;
-}
-
 float Weapon::getActiveGlobalFrame() {
     if (isActive() == false) {
         return -1.0f;
     }
     return m_moduleAccesser->getWorkManageModule().getFloat(Weapon_Work_Float_Active_Global_Frame);
+}
+
+bool Weapon::isCanEat() {
+    return false;
 }
 
 u32 Weapon::getFounderTaskId() {
