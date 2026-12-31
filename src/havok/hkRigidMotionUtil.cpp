@@ -1,5 +1,5 @@
 // Havok translation unit hkRigidMotionUtil.o (main.dol 0x802E61F0-0x802E7878).
-// Partly decompiled. Functions in address order:
+// Functions in address order:
 //   0x802E61F0  1496  hkRigidMotionUtilStep
 //   0x802E67C8  1344  _stepMotionState
 //   0x802E6D08     8  hkAddByteOffset<8hkMotion>
@@ -82,6 +82,8 @@ void hkRigidMotionUtil::hkRigidMotionUtilStep(const hkStepInfo& info, hkEntity**
     }
 }
 
+template hkMotion* hkAddByteOffset<hkMotion>(hkMotion*, int);
+
 // BYTES: the two step loops are compiled without inlining; every accessor is a call to its out-of-line copy.
 #pragma push
 #pragma dont_inline on
@@ -137,6 +139,26 @@ void hkRigidMotionUtil::hkRigidMotionUtilApplyForcesAndStep(const hkStepInfo& in
 }
 
 #pragma pop
+
+// Lane-wise reciprocal. A zero w lane gives 1.0f.
+void hkVector4::setReciprocal4(const hkVector4& a) {
+    x = 1.0f / a.x;
+    y = 1.0f / a.y;
+    z = 1.0f / a.z;
+    if (a.w != 0.0f) {
+        w = 1.0f / a.w;
+    } else {
+        w = 1.0f;
+    }
+}
+
+// Lane-wise product in place: this *= a.
+void hkVector4::mul4(const hkVector4& a) {
+    x *= a.x;
+    y *= a.y;
+    z *= a.z;
+    w *= a.w;
+}
 
 // max(a, b) inline (the step loops above call hkMath::max2f out of line).
 static inline hkReal hkRigidMotionUtil_max2(hkReal a, hkReal b) { return a > b ? a : b; }
@@ -291,27 +313,6 @@ void hkRigidMotionUtil::hkRigidMotionUtilApplyAccumulators(const hkStepInfo& inf
     }
 }
 #pragma pop
-
-// Lane-wise reciprocal. A zero w lane gives 1.0f.
-void hkVector4::setReciprocal4(const hkVector4& a) {
-    const hkReal one = 1.0f;
-    x = one / a.x;
-    y = one / a.y;
-    z = one / a.z;
-    if (a.w != 0.0f) {
-        w = one / a.w;
-    } else {
-        w = one;
-    }
-}
-
-// Lane-wise product in place: this *= a.
-void hkVector4::mul4(const hkVector4& a) {
-    x *= a.x;
-    y *= a.y;
-    z *= a.z;
-    w *= a.w;
-}
 
 hkVector4* hkVelocityAccumulator::getSumAngularVel() {
     return reinterpret_cast<hkVector4*>(reinterpret_cast<char*>(this) + 0x50);

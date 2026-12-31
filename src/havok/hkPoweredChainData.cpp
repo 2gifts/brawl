@@ -36,6 +36,7 @@
 
 #define HK_QUATERNION_SETMUL_REAL_REFS
 #include <havok/hkPoweredChainData.h>
+#include <havok/hkMotion.h>
 #include <types.h>
 
 int hkPoweredChainData::getType() const {
@@ -121,8 +122,6 @@ extern "C" void* fn_802DB55C(const char* p) { return *(void* const*)(p + 0x14); 
 extern "C" int fn_802DB56C(const char* p) { return *(const int*)(p + 0x4); }
 // TODO: cleanup (shape from jj-link/brawl fn_802DB574)
 extern "C" char* fn_802DB574(char* p) { return p + 0xA0; }
-// TODO: cleanup (shape from jj-link/brawl fn_802DB588)
-extern "C" char* fn_802DB588(char* p) { return p + 0x10; }
 // TODO: cleanup (shape from jj-link/brawl fn_802DB590)
 extern "C" void* fn_802DB590(void* const* p) { return *p; }
 // TODO: cleanup (shape from jj-link/brawl fn_802DB97C)
@@ -811,13 +810,13 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
     ((PtrFnI)jj_fn_802DBA6C::fn_802DBA6C)(motorsStorage, numConstraints);
     {
         char* entity = *(char**)((PtrFnI)jj_fn_802DBAD4::fn_802DBAD4)(chainedEntities, 0);
-        char* motion = (char*)((PtrFn1)fn_802DB574)(entity);
+        const hkMotion* motion = (const hkMotion*)((PtrFn1)fn_802DB574)(entity);
         fn_8029875C(inCopyStorage + 0x2c,
                     (void*)((IntFn2)fn_802DB564)((int)accumulators, *(int*)(entity + 0x1b0)));
         int offset;
         ((VoidFn2)fn_802DBAE4)(offsetsStorage, ((PtrFn3)fn_802DB57C)(&offset, accumulators,
                                                                       fn_80295110(inCopyStorage + 0x2c)));
-        ((VoidFn2)jj_fn_802DBB04::fn_802DBB04)(inCopyStorage + 0x34, ((PtrFn1)fn_802DB588)(motion));
+        ((VoidFn2)jj_fn_802DBB04::fn_802DBB04)(inCopyStorage + 0x34, &motion->getTransform());
     }
     hkConstraintQueryOut outCopy;
     ((VoidFn2)jj_fn_802DBB0C::fn_802DBB0C)(&outCopy, &out);
@@ -833,13 +832,13 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
         ((VoidFn2)jj_fn_802DBB40::fn_802DBB40)(inCopyStorage + 0x30, inCopyStorage + 0x34);
         {
             char* entity = *(char**)((PtrFnI)jj_fn_802DBAD4::fn_802DBAD4)(chainedEntities, i + 1);
-            char* motion = (char*)((PtrFn1)fn_802DB574)(entity);
+            const hkMotion* motion = (const hkMotion*)((PtrFn1)fn_802DB574)(entity);
             fn_8029875C(inCopyStorage + 0x2c,
                         (void*)((IntFn2)fn_802DB564)((int)accumulators, *(int*)(entity + 0x1b0)));
             int offset;
             ((VoidFn2)fn_802DBB4C)(offsetsStorage, ((PtrFn3)fn_802DB57C)(&offset, accumulators,
                                                                           fn_80295110(inCopyStorage + 0x2c)));
-            ((VoidFn2)jj_fn_802DBB04::fn_802DBB04)(inCopyStorage + 0x34, ((PtrFn1)fn_802DB588)(motion));
+            ((VoidFn2)jj_fn_802DBB04::fn_802DBB04)(inCopyStorage + 0x34, &motion->getTransform());
         }
         hkVector4 pivotA;
         ((VoidFn3)jj_fn_802DB59C::fn_802DB59C)(

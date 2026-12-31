@@ -170,23 +170,6 @@ extern "C" void fn_802DC834(float* d, const float* s) {
     d[11] = s[11];
 }
 
-// Shape from https://github.com/jj-link/brawl src/havok/fn_802DC6F8.cpp.
-// hkVector4::_setRotatedDir(const hkRotation&, const hkVector4&)
-// TODO: cleanup (shape from jj-link/brawl fn_802DC6F8)
-extern "C" void fn_802DC6F8(float* out, const float* m, const float* v) {
-    float a, b, c;
-    float y = v[1];
-    float z = v[2];
-    float x = v[0];
-    a = (z * m[8]) + ((x * m[0]) + (y * m[4]));
-    b = (z * m[9]) + ((x * m[1]) + (y * m[5]));
-    c = (z * m[10]) + ((x * m[2]) + (y * m[6]));
-    out[0] = a;
-    out[1] = b;
-    out[2] = c;
-    out[3] = 0.0f;
-}
-
 // fn_802DC764: body from https://github.com/jj-link/brawl src/havok/fn_802DC764.cpp (namespaced; labels as in our symbols).
 #include <types.h>
 namespace jj_fn_802DC764 {
@@ -680,13 +663,13 @@ void hkGenericConstraintData::hatchScheme(hkGenericConstraintDataScheme* scheme,
         switch (*commands) {
         case 3: {
             hkVector4* column = fn_802DB8A0(&params.m_constraintBasisW, *++commands);
-            fn_802DC6F8((float*)column, (const float*)getRotation__11hkTransformCFv(params.m_rbA), (const float*)data);
+            column->_setRotatedDir(params.m_rbA->getRotation(), *data);
             data++;
             break;
         }
         case 4: {
             hkVector4* column = fn_802DB8A0(&params.m_constraintBasisW, *++commands);
-            fn_802DC6F8((float*)column, (const float*)getRotation__11hkTransformCFv(params.m_rbB), (const float*)data);
+            column->_setRotatedDir(params.m_rbB->getRotation(), *data);
             data++;
             break;
         }

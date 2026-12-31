@@ -4337,6 +4337,8 @@ havok/hkStabilizedBoxMotion.cpp:
 
 havok/hkRigidMotionUtil.cpp:
 	.text       start:0x802E61F0 end:0x802E7878
+	.data       start:0x804881D8 end:0x80488220
+	.sdata2     start:0x805A43E0 end:0x805A4408
 
 havok/hkAabbPhantom.cpp:
 	.text       start:0x802E7878 end:0x802E841C
