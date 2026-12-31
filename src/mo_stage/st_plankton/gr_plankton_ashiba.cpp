@@ -1,4 +1,5 @@
 #define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the base array vtables leave isNull pure.
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define MT_VEC3F_SUB_FRESH_REGS
 #define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
 #define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays (see so_collision_hit_module_impl.h)
@@ -27,10 +28,11 @@ template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage a
 #include <st_plankton/gr_plankton.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes ahead of the vectors that derive from them
-// (their RTTI follow the vector instances in .data, in reverse order of these uses, and the isEmpty copies of the
+// BYTES: never called (no code). The original instantiates these array classes ahead of the vectors that derive from
+// them (their RTTI follow the vector instances in .data, in reverse order of these uses, and the isEmpty copies of the
 // vector sweep follow the same order): the group, part and hit group arrays before the hit part class (which
-// instantiates its target vector), the damage array after it.
+// instantiates its target vector), the damage array after it (template instantiation order, as so_motion_module_impl's
+// instantiateMotionChangeParams and gr_jungle_ashiba03).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -53,8 +55,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
 static inline gmMeleeInitData* planktonMeleeInitData() {
     return &g_GameGlobal->m_modeMelee->m_meleeInitData;
@@ -184,9 +184,12 @@ void grPlanktonAshiba::updateYakumono(float deltaFrame) {
         Vec3f linePos;
         getNodePosition(&leafPos, 0, m_nodeLeaf);
         getNodePosition(&linePos, 0, m_nodeLine);
+        // The difference is copied member by member (float moves; the Vec3f assignment of this unit is the word copy).
         Vec3f diff;
         Vec3f delta = leafPos - linePos;
-        diff = delta;
+        diff.m_x = delta.m_x;
+        diff.m_y = delta.m_y;
+        diff.m_z = delta.m_z;
         m_hitData->m_startOffsetPos.m_x = 0.0f;
         m_hitData->m_startOffsetPos.m_y = 0.0f;
         m_hitData->m_startOffsetPos.m_z = 0.0f;
@@ -195,17 +198,7 @@ void grPlanktonAshiba::updateYakumono(float deltaFrame) {
         m_hitData->m_endOffsetPos.m_z = 0.0f;
         m_hitData->m_size = 1.5f;
         m_hitData->m_shapeType = soCollision::Shape_Capsule;
-        // MATCH-ONLY: the copy of a hit sphere to its simple form in blocks. The real form is `*simple = *hit` (the
-        // implicit soCollisionHitSphere assignment, see so/collision/templates/so_collision_hit_part.h), which needs
-        // the aggregate Vec3f copy (MT_VEC3F_IMPLICIT_ASSIGN), but the other Vec3f assignments of this unit are float-
-        // wise.
-        soCollisionHitData::Simple* simple = m_hitSimple;
-        soCollisionHitData* hit = m_hitData;
-        struct F3 { float x, y, z; };
-        struct F6 { F3 a, b; };
-        *reinterpret_cast<F6*>(simple) = *reinterpret_cast<F6*>(hit);
-        simple->m_size = hit->m_size;
-        reinterpret_cast<u8*>(simple)[0x1C] = reinterpret_cast<u8*>(hit)[0x1C];
+        *m_hitSimple = *m_hitData;
         m_hitSimple->m_height = soCollisionHitData::Height_Low;
         m_hitSimple->m_nodeIndex = 0;
         m_hitSet->m_elements = m_hitSimple;
@@ -583,10 +576,17 @@ void grPlanktonAshiba::receiveCollMsg_Landing(grCollStatus* collStatus, grCollis
                 collStatus->getPos(&contact);
                 Vec3f hit(contact.m_x, contact.m_y, 0.0f);
                 stage->makeHamon(&hit, m_leaf->m_hitCount);
+                // As in updateYakumono, the differences are copied member by member.
                 Vec3f diff;
-                diff = m_leaf->m_posA - m_leaf->m_posB;
+                Vec3f along = m_leaf->m_posA - m_leaf->m_posB;
+                diff.m_x = along.m_x;
+                diff.m_y = along.m_y;
+                diff.m_z = along.m_z;
                 float lengthAlong = planktonLength(diff);
-                diff = hit - m_leaf->m_posB;
+                Vec3f to = hit - m_leaf->m_posB;
+                diff.m_x = to.m_x;
+                diff.m_y = to.m_y;
+                diff.m_z = to.m_z;
                 float lengthTo = planktonLength(diff);
                 float rate = lengthTo / lengthAlong;
                 u32 id;

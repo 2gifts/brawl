@@ -557,7 +557,8 @@ void stLoaderPlayer::fn_27_23BC0C() {
         int kind = g_ftManager->getFighterGmKind(m_entryId);
         adKeepManager::getInstance()->getFighterSealInfo(kind, &sealNum, &sealInfo);
         owner->clearSeal();
-        // MATCH-ONLY: a byte offset next to the index gives the registers of the original.
+        // BYTES: a byte offset next to the index gives the original's registers (counter low, offset high; MWCC's
+        // strength-reduced offset of an indexed loop swaps them), the loop form of so_collision_hit_group.cpp.
         for (int i = 0, n = 0; i < (int)sealNum; n += sizeof(getFighterSealInfo_Record), i++) {
             getFighterSealInfo_Record* seal = (getFighterSealInfo_Record*)(sealInfo + n);
             owner->addSeal(seal->unk0, seal->unk8, seal->unkC);
@@ -1000,7 +1001,8 @@ void stLoaderPlayer::entryEntityRebirthAdventure(u8 mode) {
                     int kind = g_ftManager->getFighterGmKind(m_entryId);
                     adKeepManager::getInstance()->getFighterSealInfo(kind, &sealNum, &sealInfo);
                     owner->clearSeal();
-                    // MATCH-ONLY: a byte offset next to the index gives the registers of the original.
+                    // BYTES: a byte offset next to the index gives the original's registers (counter low, offset high; MWCC's
+                    // strength-reduced offset of an indexed loop swaps them), the loop form of so_collision_hit_group.cpp.
                     for (int i = 0, n = 0; i < (int)sealNum; n += sizeof(getFighterSealInfo_Record), i++) {
                         getFighterSealInfo_Record* seal = (getFighterSealInfo_Record*)(sealInfo + n);
                         owner->addSeal(seal->unk0, seal->unk8, seal->unkC);
@@ -1044,7 +1046,8 @@ void stLoaderPlayer::entryEntityRebirthAdventure(u8 mode) {
                     owner->clearSeal();
                     int i = 0;
                     n = 0;
-                    // MATCH-ONLY: a byte offset next to the index gives the registers of the original.
+                    // BYTES: a byte offset next to the index gives the original's registers (counter low, offset high; MWCC's
+                    // strength-reduced offset of an indexed loop swaps them), the loop form of so_collision_hit_group.cpp.
                     for (; i < (int)sealNum; n += sizeof(getFighterSealInfo_Record), i++) {
                         getFighterSealInfo_Record* seal = (getFighterSealInfo_Record*)(sealInfo + n);
                         owner->addSeal(seal->unk0, seal->unk8, seal->unkC);
