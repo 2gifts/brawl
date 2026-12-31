@@ -74,7 +74,11 @@ wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
 template <class W>
 class wnArticleHolder : public soInstancePoolRoot {
 public:
+    #ifdef FT_LINK_ORDER
+    virtual ~wnArticleHolder() { }
+#else
     virtual ~wnArticleHolder();
+#endif
 private:
     W m_instance;
 public:
@@ -86,7 +90,11 @@ public:
 template <class W, int N>
 class wnArticleSubPool : public soInstancePoolRoot {
 public:
+    #ifdef FT_LINK_ORDER
+    virtual ~wnArticleSubPool() { }
+#else
     virtual ~wnArticleSubPool();
+#endif
 private:
     wnArticleSubPool<W, N - 1> m_next;
     wnArticleHolder<W> m_holder;

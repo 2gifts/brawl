@@ -59,6 +59,12 @@ static_assert(sizeof(soAnimCmdInterpreter) == 0x28, "Class is the wrong size!");
 #ifdef SO_NULL_UNIT // BYTES: so_null.cpp emits no copy of its members
 class soAnimCmdAddressPackArraySeparate;
 #else
+#ifdef SO_ANIM_CMD_ADDRESS_PACK_ARRAYS_FIRST
+// BYTES, data order (opt-in): both fixed array interfaces are complete before the class, so the type information
+// of soArrayFixed<const acAnimCmdConv*> follows this class instead of preceding it.
+static_assert(sizeof(soArrayFixed<soAnimCmdAddressPackConv>) == 0x4, "Class is wrong size!");
+static_assert(sizeof(soArrayFixed<const acAnimCmdConv*>) == 0x4, "Class is wrong size!");
+#endif
 class soAnimCmdAddressPackArraySeparate : public soArrayFixed<soAnimCmdAddressPackConv>  {
     soAnimCmdAddressPackConv m_pack;
     soArrayFixed<const acAnimCmdConv*>* m_addrArr1;

@@ -269,7 +269,11 @@ class soLineInvertHierarchy<soTypeList<H, soTypeListNullType>, Unit, Root, Next,
     typedef Unit<H, Root, Next, 0> Base;
 public:
     soLineInvertHierarchy(soModuleAccesser* acc) : Base(acc) { }
-#ifdef FT_POOL_ROOT_NONPOLYMORPHIC
+#if defined(SO_LINE_INVERT_HIERARCHY_FIRST_IMPLICIT_DTOR)
+    // BYTES, link order (opt-in, the Ice Climbers): the first level has no destructor of its own either. A unit that
+    // declares this template ahead of the kinetic mediator then gets the first-level teardown of its article pools
+    // with the other pool destructors, not as a member of this template at the end of the unit.
+#elif defined(FT_POOL_ROOT_NONPOLYMORPHIC)
     // With the non-polymorphic root the second level calls this out of line on its own (Mario: no hack needed).
     ~soLineInvertHierarchy() { }
 #elif defined(FT_POKETRAINER_KINETIC_ENERGY_DTOR_INLINE)
