@@ -384,26 +384,10 @@ bool soDamageModuleImpl::setGroundDamage(u32 touchKind, soCollisionAttackData* a
         damage->m_lr = m_moduleAccesser->getPostureModule().getLr();
     }
     if (damageAdd > 0.0f || damage->m_reaction > 0.0f) {
-        soCollisionLog log;
         // HYPOTHESIS: a fake collision log (no attacker task) is stored with the ground damage
-        log._8 = 0;
-        log.m_taskId = -1;
-        log.m_pos[0] = damage->m_pos.m_x;
-        log.m_pos[1] = damage->m_pos.m_y;
-        log.m_pos[2] = damage->m_pos.m_z;
-        log.m_taskCategory = 0;
-        log.m_teamNo = -1;
-        log.m_kind = 0;
-        log._35 = 0;
-        log.m_life = 0;
-        log.m_collsionIndex = 0;
-        log.m_damageIndex = 0;
-        log.m_30 = 0;
-        log._38 = 0;
-        log.m_isAbsolute = false;
-        log._40 = 0;
-        log._41 = 0;
-        log._42 = 0;
+        soCollisionLog log;
+        soCollisionLogInfo* info = &log;
+        info->set(0, -1, gfTask::Category_None, -1, 0, 0, 0, 0, damage->m_pos, false, 0, false, 0);
         damage->m_collisionLog = log;
         damaged = onGroundDamage(0);
         m_moduleAccesser->getSoundModule().playHitSE(damage->m_powerMax, &damage->m_attackData);
@@ -491,26 +475,12 @@ bool soDamageModuleImpl::setForceDamage(const StageObject* stageObject, const Ve
     soPostureModule& posture = m_moduleAccesser->getPostureModule();
     damage->m_lr = getDamageLr(posture.getPos().m_x, posture.getLr(), attackModule, attackData, collisionIndex, getAbsolute);
     if (damageAdd > 0.0f || damage->m_reaction > 0.0f) {
+        // HYPOTHESIS: a fake collision log describing the forcing object is stored with the damage.
+        // BYTES: it is filled through a pointer to its second part, so the object's task id and category are read
+        // before the first store (called on the log itself, they are read at their own stores).
         soCollisionLog log;
-        // HYPOTHESIS: a fake collision log describing the forcing object is stored with the damage
-        log._8 = 0;
-        log.m_pos[0] = damage->m_pos.m_x;
-        log.m_pos[1] = damage->m_pos.m_y;
-        log.m_pos[2] = damage->m_pos.m_z;
-        log.m_taskId = stageObject->m_taskId;
-        log.m_taskCategory = (gfTask::Category)stageObject->m_taskCategory;
-        log.m_teamNo = -1;
-        log.m_kind = 0;
-        log._35 = 0;
-        log.m_life = 0;
-        log.m_collsionIndex = collisionIndex;
-        log.m_damageIndex = damageIndex;
-        log.m_30 = 0;
-        log._38 = 0;
-        log.m_isAbsolute = getAbsolute;
-        log._40 = 0;
-        log._41 = 0;
-        log._42 = 0;
+        soCollisionLogInfo* info = &log;
+        info->set(0, stageObject->m_taskId, stageObject->m_taskCategory, -1, 0, 0, collisionIndex, damageIndex, damage->m_pos, getAbsolute, 0, false, 0);
         damage->m_collisionLog = log;
         damage->m_attackerTeamOwnerId = soExternalValueAccesser::getTeamOwnerId(stageObject);
         m_attackerInfo.set(defenderTaskId, const_cast<StageObject*>(stageObject));
