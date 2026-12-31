@@ -197,7 +197,8 @@ static inline float getVec2Angle(Vec2f* a, Vec2f* b) {
     register float lower = -1.0f;
     register float fromLower = cosine - lower;
     register float lowerBounded;
-    // MATCH-ONLY: the sora_enemy units are built without inlining of the nw4r FSelect asm helper (as the fighters).
+    // BYTES: the sora_enemy units are built without inlining of the nw4r FSelect asm helper, so the clamp is written with
+    // the instruction (as ft_sheik_status_uniq_process_special_hi_move.cpp does at the fighters' level).
     asm { fsel lowerBounded, fromLower, cosine, lower }
     register float fromUpper = lowerBounded - upper;
     register float clamped;
@@ -658,7 +659,8 @@ void emDamageModuleImpl::setupDamageStatusTurn(soDamage* damage) {
     float lr = posture.getLr();
     bool front = work.isFlag(WorkFlag_Front);
     float speedLr = -1.0f * damage->m_lr;
-    // MATCH-ONLY: a second read of the side, which the original takes from the register of the first.
+    // BYTES: a second read of the side into its own local gives the original's load order (MWCC reuses the register of
+    // the first read), a local placed for the load order as in wn_em_damage_effector_impl.cpp.
     float damageLr = damage->m_lr;
     float angle = getDamageAngle(damage->m_reaction, damage->m_attackData.m_vector, situation, false, false,
                                  damage->m_speed, damageLr);
@@ -1285,7 +1287,8 @@ bool soDamageModuleImpl::preProcessCheckDamage() {
 
 void soDamageModuleImpl::reqDamageShake() { }
 
-// MATCH-ONLY: the weak copies of the empty effector slots, in reverse vtable order (named here, see nameWeakDestructors).
+// BYTES: zero code (never called): these first uses give the weak copies of the empty effector slots the original's
+// place and order, reverse vtable order (as the dead block in gr_adventure_move_attack_ground.cpp does for a destructor).
 static void nameEffectorSlots(soDamageEffectorImpl* effector, soModuleAccesser* moduleAccesser, float frameReaction, int level,
                               soCollisionAttackData* attackData, int situation, Vec2f* normal, int hitStopFrame) {
     effector->soDamageEffectorImpl::reqStop();
