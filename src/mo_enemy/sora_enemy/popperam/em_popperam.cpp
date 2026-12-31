@@ -77,11 +77,11 @@ bool emPopperam::emShootItem(itKind kind, int variation, void* param, float, flo
     BaseItem* item = items->createItem(kind, variation, ownerTaskId);
     if (item != NULL) {
         emPopperamItemShootParam* shootParam = static_cast<emPopperamItemShootParam*>(param);
-        // MATCH-ONLY: the offset is copied member by member (the original copies floats; `offset = m_offset` scores lower).
         Vec3f pos;
         Vec3f offset;
         Vec3f speed;
         soModelModule& model = moduleAccesser.getModelModule();
+        // The offset is copied member by member (float moves, as in wn_em_simple); the copy constructor copies words.
         offset.m_x = shootParam->m_offset.m_x;
         offset.m_y = shootParam->m_offset.m_y;
         offset.m_z = shootParam->m_offset.m_z;
