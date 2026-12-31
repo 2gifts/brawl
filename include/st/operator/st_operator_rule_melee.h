@@ -21,7 +21,7 @@ public:
             bool unkD1;
         };
     };
-    u8 m_146;
+    bool unkD2; // HYPOTHESIS: a stamina match (copied from the melee setup at the stage start)
     union {
         char _147[12];
         struct {
@@ -71,14 +71,19 @@ public:
             int unk1C0;
             int unk1C4;    // HYPOTHESIS: the corps members beaten so far
             int unk1C8;    // HYPOTHESIS: the corps members to beat (0 for no limit)
-            char _1CC[4];
+            int unk1CC;    // the corps members out now (fn_27_24CA7C puts them while fewer than unk1D0, notifyEventDead counts the beaten)
             int unk1D0;    // HYPOTHESIS: how many corps members are out at a time
             int unk1D4;    // the place in the list of the corps members
             int unk1D8;
             gmGlobalCorps* unk1DC;
             bool unk1E0;   // the list of the corps members goes on
-            char _1E1[0x43];
-            bool unk224;   // a network match
+            bool unk1E1;   // HYPOTHESIS: the corps members are taken out after their KO (set with seven players for corps kinds 5 to 10)
+            char _1E2[2];
+            int unk1E4;
+            int unk1E8;
+            int unk1EC[MAX_PLAYERS]; // frames since the corps member of the entry was beaten: 1 at the KO, 0 while a member is out, 9999 unused
+            int unk208[MAX_PLAYERS]; // the index of the corps member in the entry (-1 once beaten)
+            u8 unk224;     // a network match (the constructor argument, stored as it is)
             bool unk225;
             bool unk226;
             char _227[1];

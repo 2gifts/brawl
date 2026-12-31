@@ -36,7 +36,7 @@ public:
         };
     };
 #if defined(GM_GLOBAL_CORPS_FLAG_BITS) || defined(SC_MELEE_FULL)
-    u8 unk6;                                 // 0x06
+    bool m_isNoVoice;                        // 0x06: copied to the members (sqSingleSimple takes it from its fighter table)
     u8 _7;                                   // 0x07
     u16 unk8;                                // 0x08
 #else
