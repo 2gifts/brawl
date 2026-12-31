@@ -54,7 +54,6 @@ public:
     virtual bool isActive();
     virtual void setAttackPowerMulPattern(float);
     virtual float getActiveGlobalFrame();
-    virtual void intrudeLogAttackInfo();
     virtual void updateLogAttackInfo();
     virtual soLogAttackInfo getLogAttackInfo() const;
     virtual void setLogAttackInfo(soLogAttackInfo*);
@@ -62,7 +61,6 @@ public:
     virtual int getOwnerDeactiveTreatType();
     virtual void deactivateDescendantForce();
     virtual void setSituationKind(SituationKind);
-    virtual void action(int, float);
     virtual void set2nd(u8);
     virtual void setVisibility(int, int);
     virtual void setVisibilityWhole(bool);

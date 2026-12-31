@@ -47578,7 +47578,7 @@ CC008000:WGPIPE
 41,1,2D434:isConstraint__12wnemSwHolderFb
 41,1,2D45C:setAttackPowerMulPattern__12wnemSwHolderFf
 41,1,2D460:getActiveGlobalFrame__12wnemSwHolderFv
-41,1,2D46C:intrudeLogAttackInfo__12wnemSwHolderFv
+41,1,2D46C:intrudeLogAttackInfo__9soArticleFv
 41,1,2D470:updateLogAttackInfo__12wnemSwHolderFv
 41,1,2D474:getLogAttackInfo__12wnemSwHolderCFv
 41,1,2D488:setLogAttackInfo__12wnemSwHolderFP15soLogAttackInfo
@@ -47586,7 +47586,7 @@ CC008000:WGPIPE
 41,1,2D494:getOwnerDeactiveTreatType__12wnemSwHolderFv
 41,1,2D49C:deactivateDescendantForce__12wnemSwHolderFv
 41,1,2D4A0:setSituationKind__12wnemSwHolderF13SituationKind
-41,1,2D4A4:action__12wnemSwHolderFif
+41,1,2D4A4:action__9soArticleFif
 41,1,2D4A8:set2nd__12wnemSwHolderFUc
 41,1,2D4AC:setVisibility__12wnemSwHolderFii
 41,1,2D4B0:setVisibilityWhole__12wnemSwHolderFb
