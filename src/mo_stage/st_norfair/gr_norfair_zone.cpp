@@ -13,7 +13,7 @@
 
 // ftManager::enumIncludeEntryId (sora_melee): lists the fighters in an area, with their places. BrawlHeaders declares another
 // form of the symbol.
-extern "C" int enumIncludeEntryId__9ftManagerCFi(ftManager* manager, Rect2D* area, int* entryIds, Vec3f* positions, int count);
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(ftManager* manager, Rect2D* area, int* entryIds, Vec3f* positions, int count);
 
 grNorfairZone* grNorfairZone::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grNorfairZone* ground = new (Heaps::StageInstance) grNorfairZone(taskName);
@@ -90,7 +90,7 @@ void grNorfairZone::updateArea(float deltaFrame) {
         area.m_right = centerX + 0.5f * width;
         area.m_up = centerY + 0.5f * height;
         area.m_down = centerY - 0.5f * height;
-        int found = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, positions, 1);
+        int found = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, &area, entryIds, positions, 1);
         if (0 < found) {
             s32 count = found;
             for (int i = 0; i != count; i++) {

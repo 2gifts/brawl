@@ -40,12 +40,10 @@ public:
 #endif
     virtual void notifyEventSetDamage(float);
     virtual void notifyEventBeat();
-#ifdef FT_ENTRY_UNIT
-    virtual void notifyEventDeadPartner(int instanceIndex, int unk);
-#elif defined(FT_MODULE_BUILDER)
-    virtual void notifyEventDeadPartner(int index) { }
+#ifdef FT_MODULE_BUILDER
+    virtual void notifyEventDeadPartner(int instanceIndex, int unk) { }
 #else
-    virtual void notifyEventDeadPartner(int index);
+    virtual void notifyEventDeadPartner(int instanceIndex, int unk);
 #endif
 #ifdef FT_MODULE_BUILDER
     virtual void notifyEventPartnerResourcePrepared() { }
@@ -129,12 +127,11 @@ public:
 #else
     virtual void notifyEventPokemonDamage();
 #endif
-#ifdef FT_ENTRY_UNIT
-    virtual void notifyEventPokeTrainerReplace(int index); // HYPOTHESIS: int; ftEntry passes its argument unnarrowed
-#elif defined(FT_MODULE_BUILDER)
-    virtual void notifyEventPokeTrainerReplace(u8) { }
+#ifdef FT_MODULE_BUILDER
+    virtual void notifyEventPokeTrainerReplace(int index) { }
 #else
-    virtual void notifyEventPokeTrainerReplace(u8);
+    // HYPOTHESIS: int; ftManager, ftEntry and ftPokeTrainer's override all pass the index on unnarrowed
+    virtual void notifyEventPokeTrainerReplace(int index);
 #endif
     virtual void notifyEventPikminFinalAttack(float, int);
 #ifdef FT_MODULE_BUILDER
@@ -293,7 +290,12 @@ public:
     void startSubFighter();
     // HYPOTHESIS: the fighter of the entry (idx != 0: also the sub fighter) nearest to target; out_min receives the
     // squared distance. The last argument restricts the search to one side.
-    Fighter* fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f);
+    Fighter* getNearestFighter(Vec3f* target, int idx, float* out_min, float f);
+    // HYPOTHESIS: the start mode 6 is the result screen.
+    bool isResult();
+    void setController(bool isActive, bool isLogActive);
+    // HYPOTHESIS: whether a fighter of the entry lies in rect (includeSub == 1: the sub fighter counts too).
+    bool isIncludeFighter(float* rect, Vec3f* out, u32 includeSub) const;
     void toStartSequence(u8 mode);
     void setWarp(Vec3f* pos, float lr, u32 flags);
     void standby(int unk);
@@ -308,10 +310,10 @@ public:
     void notifyKirbyResourceLoaded(int index);
     void notifyKirbyResourceUnLoaded(int index);
     void notifyExitFighter(int slotIndex, int unk);
-    void setTemporaryCamera(float lr, Rect2D* range, Vec3f* pos, int frame);
-    void setIntarpolateTemporaryCamera(float unk1, float unk2, int unk3, int unk4);
+    void setTemporaryCamera(float lr, const Rect2D* range, const Vec3f* pos, int frame);
+    void setIntarpolateTemporaryCamera(float lr, float rate, const Vec3f* pos, int frame);
     void startChange(int unk1, bool unk2, bool unk3);
-    void prepareChange(float lr, Vec3f* pos, int changePose);
+    void prepareChange(float lr, const Vec3f* pos, int changePose);
     void setContNo(int contNo);
     bool addDragoon(u32 variation, bool unk);
     void removeDragoon(int index, bool unk);

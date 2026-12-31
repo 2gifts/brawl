@@ -69,10 +69,8 @@ public:
     int unkC4;
     int unkC8;
     int unkCC[4];
-    u8 unkDC[0x10];
-    float unkEC;
-    float unkF0;
-    float unkF4;
+    Rect2D unkDC; // HYPOTHESIS: the range ftEntry::startChange gives its temporary camera
+    Vec3f unkEC; // HYPOTHESIS: the position ftEntry::startChange gives its temporary camera
     u8 unkF8;
     u32 unkFC;
     // HYPOTHESIS: Wario stores his waft charge and level in the first two slots (ftWarioCommon); the other two are unused so far.

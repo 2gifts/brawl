@@ -99,8 +99,7 @@ void ftCaptainFinalSubRoutine::link_other_target(soModuleAccesser* moduleAccesse
     workManageModule = &moduleAccesser->getWorkManageModule();
     count = workManageModule->getInt(0x20000000);
     work = &s_targetWork[count];
-    // HYPOTHESIS: the argument of enumEntryId is really the array that receives the entry ids.
-    entryCount = g_ftManager->enumEntryId(reinterpret_cast<int>(entryIds));
+    entryCount = g_ftManager->enumEntryId(entryIds);
     for (i = 0; i < entryCount; i++) {
         entryId = entryIds[i];
         if (link_other_target_sub(moduleAccesser, work, g_ftManager->getFighter(entryId, -1))) {
@@ -183,8 +182,7 @@ void ftCaptainFinalSubRoutine::unlink_all(soModuleAccesser* moduleAccesser) {
 
 void ftCaptainFinalSubRoutine::setup_equipment_all() {
     int entryIds[10];
-    // HYPOTHESIS: the argument of enumEntryId is really the array that receives the entry ids.
-    int entryCount = g_ftManager->enumEntryId(reinterpret_cast<int>(entryIds));
+    int entryCount = g_ftManager->enumEntryId(entryIds);
     for (int i = 0; i < entryCount; i++) {
         int entryId = entryIds[i];
         Fighter* fighter = g_ftManager->getFighter(entryId, -1);

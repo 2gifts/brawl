@@ -15,7 +15,7 @@ public:
     ftEntry* m_entries;
     u32 m_entryCount;
     soArrayVector<ftEntry*, 9> m_entryArrayVector;
-    char _0x38[4];
+    int m_entryIdCounter; // 0x38 HYPOTHESIS: the id counter of pushEntity (starts at 1, wraps above 0xFFFF)
     bool m_isProcessHeartSwap; // 0x3C
     char _0x3d[3];
     s32 m_heartSwapTimer; // 0x40 HYPOTHESIS: frames until the swap ends
@@ -32,7 +32,12 @@ public:
 #if defined(FT_ENTRY_UNIT) || defined(FT_ENTRY_MANAGER_GETTERS)
     void setSwap(bool isStart, int entryId1, int entryId2, bool unk, int frame);
     int getEntryCount() { return m_entryArrayVector.size(); }
+#ifdef FT_ENTRY_ARRAY_AT_THROUGH_BASE
+    // BYTES: ft_entry reads the entries through the array base, so soArrayVectorAbstract::at comes out with the accessors.
+    ftEntry* getEntry(int index) { return static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(index); }
+#else
     ftEntry* getEntry(int index) { return m_entryArrayVector.at(index); }
+#endif
     void eraseEntry(int entryId) {
         int count = getEntryCount();
         for (int i = 0; i < count; i++) {
@@ -46,8 +51,10 @@ public:
     void process();
     void processHit();
     int pushEntity(int unk);
-    int enumEntryId(int entryId);
-    int enumIncludeEntryId(int entryId);
+    // HYPOTHESIS: the entry ids go to entryIds; enumIncludeEntryId keeps the entries whose fighters lie in rect
+    // (ftEntry::isIncludeFighter) and writes one position per found entry when outs is given.
+    int enumEntryId(int* entryIds) const;
+    int enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const;
     int getEntryIdFromPlayerNo(int playerNo);
     int getEntryIdFromAreaId(int areaId, int* instanceIndex);
     int getEntryIdFromTaskId(int taskId, int* outInstanceIndex);

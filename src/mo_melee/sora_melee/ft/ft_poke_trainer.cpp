@@ -709,7 +709,7 @@ void ftPokeTrainer::notifyEventPartnerResourcePrepared() {
     m_moduleAccesser->getWorkManageModule().onFlag(Work_Flag_ChangeRequested);
 }
 
-void ftPokeTrainer::notifyEventDeadPartner(int index) {
+void ftPokeTrainer::notifyEventDeadPartner(int index, int unk) {
     soModuleAccesser* acc = m_moduleAccesser;
     ftOwner* owner = getOwner();
     acc->getWorkManageModule().offFlag(Work_Flag_PartnerDown);
@@ -902,7 +902,7 @@ void ftPokeTrainer::notifyEventPokemonDamage() {
     }
 }
 
-void ftPokeTrainer::notifyEventPokeTrainerReplace(u8 index) {
+void ftPokeTrainer::notifyEventPokeTrainerReplace(int index) {
     m_wandering.replace(index, this, m_moduleAccesser);
 }
 

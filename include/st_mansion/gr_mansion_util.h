@@ -111,9 +111,9 @@ enum {
 
 #include <ft/ft_manager.h>
 
-// HYPOTHESIS: the overload of ftManager::enumIncludeEntryId that lists the fighters inside a rectangle with their places (the
-// headers only know the one that takes an entry id; this is the same symbol of sora_melee).
-extern "C" int enumIncludeEntryId__9ftManagerCFi(const ftManager* manager, Rect2D* area, int* ids, Vec3f* positions, int unk);
+// HYPOTHESIS: ftManager::enumIncludeEntryId, which lists the fighters inside a rectangle with their places (the header declares
+// it with a float* rect; the stages pass their Rect2D, so they reach the same sora_melee symbol by name).
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(const ftManager* manager, Rect2D* area, int* ids, Vec3f* positions, int unk);
 
 // HYPOTHESIS: the same fsel based clamp helper the glide statuses use.
 static inline float mansionClamp(float value, float lo, float hi) {

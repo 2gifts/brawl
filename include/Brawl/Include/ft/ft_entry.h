@@ -97,7 +97,7 @@ public:
     virtual void addObserver(short param1, s8 param2);
     virtual void notifyEventSetDamage(float);
     virtual void notifyEventBeat();
-    virtual void notifyEventDeadPartner(int index);
+    virtual void notifyEventDeadPartner(int instanceIndex, int unk);
     virtual void notifyEventPartnerResourcePrepared();
     virtual void notifyEventChangeAdvUnit();
     virtual void notifyEventWarp();
@@ -114,7 +114,7 @@ public:
     virtual void notifyEventPokemonAttack();
     virtual void notifyEventPokemonInflict();
     virtual void notifyEventPokemonDamage();
-    virtual void notifyEventPokeTrainerReplace(u8);
+    virtual void notifyEventPokeTrainerReplace(int index);
     virtual void notifyEventPikminFinalAttack(float, int);
     virtual void notifyEventKirbyResourceLoaded(int index);
     virtual void notifyEventKirbyResourceUnLoaded(int index);

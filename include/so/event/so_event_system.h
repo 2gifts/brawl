@@ -32,6 +32,11 @@ public:
     virtual u32 getObserverCapacity(u32 index) = 0;
     virtual u32 getObserverSize(u32 index) = 0;
 #endif
+#ifdef SO_EVENT_UNIT_CTOR_IN_CLASS
+    // BYTES: opt-in (ft_entry): with a constructor written in the class the vtable is requested while the header is
+    // parsed, so it comes out with the first data batch instead of after the pending templates.
+    soEventUnit() { }
+#endif
     virtual ~soEventUnit() { }
 };
 
@@ -189,7 +194,11 @@ public:
     }
 #endif
 
+#ifndef SO_EVENT_UNIT_IMPL_NO_OBSERVER_NUM
     virtual u32 getObserverNum() const = 0;
+#endif
+    // SO_EVENT_UNIT_IMPL_NO_OBSERVER_NUM (opt-in, ft_entry): the original's vtable of the implementation ends at
+    // getObserverListSub; getObserverNum is introduced by soEventUnitWithWorkArea.
 
     soEventUnitImpl(s16 mgrId, s16 p2) : soEventUnitWrapper<T>(mgrId, p2) {
         m_observerListPtr = reinterpret_cast<soInstanceManagerFullProperty<T*>*>(

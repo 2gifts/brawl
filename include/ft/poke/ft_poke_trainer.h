@@ -164,7 +164,7 @@ public:
 
     ftPokeTrainerWanderingModule(u8 slot);
     void start(ftPokeTrainer* trainer, const Vec3f* pos, const Vec3f* targetPos, soModuleAccesser* acc);
-    void replace(u8 index, ftPokeTrainer* trainer, soModuleAccesser* acc);
+    void replace(int index, ftPokeTrainer* trainer, soModuleAccesser* acc);
     void setupTargetInfo(ftPokeTrainer* trainer, Fighter* partner, soModuleAccesser* acc);
     void setupGroundDivision(soModuleAccesser* acc, float left, float right, float margin);
     void checkLineLR(AiClBlock* block, Vec3f* pos, Vec2f* left, Vec2f* right);
@@ -216,7 +216,7 @@ public:
     virtual void setVisibility(int visibility);
     virtual void notifyEventBeat();
     virtual bool isInclude(float* rect, Vec3f* out) const;
-    virtual void notifyEventDeadPartner(int index);
+    virtual void notifyEventDeadPartner(int index, int unk);
     virtual void notifyEventPartnerResourcePrepared();
     virtual void notifyEventPokemonStart(int unk1);
     virtual void notifyEventWarp() { }
@@ -231,7 +231,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
-    virtual void notifyEventPokeTrainerReplace(u8 index);
+    virtual void notifyEventPokeTrainerReplace(int index);
 
     Fighter* getPartner();
     static bool activeArticle(wnPokeTrainerMBall* weapon, soModuleAccesser* acc);

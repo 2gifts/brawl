@@ -1100,7 +1100,7 @@ extern "C" Class_4C338* fn_27_23697C(Class_4C338* self, void* arg1, Param* p) {
 // TODO: clean up, give variables real names
 namespace jj_236F58 {
 
-extern "C" s32 enumIncludeEntryId__9ftManagerCFi(ftManager* manager, void* base, s32* ids, void* buf, s32 flag);
+extern "C" s32 enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(ftManager* manager, void* base, s32* ids, void* buf, s32 flag);
 
 struct FnArg {
     u8 pad0[0x8];
@@ -1115,7 +1115,7 @@ extern "C" void fn_27_236F58(FnArg* arg) {
     s32 ids[16];
     u8 buf[0xC0];
     if (g_ftManager != NULL) {
-        s32 count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, arg->base, ids, buf, 0);
+        s32 count = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, arg->base, ids, buf, 0);
         for (s32 i = 0; i < count; i++) {
             if (arg->playerNo == g_ftManager->getPlayerNo(ids[i])) {
                 *arg->flag = 1;

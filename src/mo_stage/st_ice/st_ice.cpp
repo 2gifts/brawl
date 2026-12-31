@@ -27,7 +27,7 @@
 
 // ftManager::enumIncludeEntryId (sora_melee): the symbol that the original calls to count the fighters in a rectangle
 // (HYPOTHESIS: its real name is another one, the map gives this one for the address)
-extern "C" int enumIncludeEntryId__9ftManagerCFi(ftManager* manager, Rect2D* rect, int* entries, int unk1, int unk2);
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(ftManager* manager, Rect2D* rect, int* entries, int unk1, int unk2);
 // gmCheckGlobalItemSwitch (main, unnamed)
 extern "C" bool fn_8005136C(int itemKind);
 
@@ -751,7 +751,7 @@ void stIce::updateFish(float deltaFrame) {
             rect.m_right = water->m_areaData.m_offsetPos.m_x + water->m_areaData.m_range.m_x * 0.5f;
             rect.m_up = water->m_areaData.m_offsetPos.m_y + water->m_areaData.m_range.m_y * 0.5f;
             rect.m_down = water->m_areaData.m_offsetPos.m_y - water->m_areaData.m_range.m_y * 0.5f;
-            int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &rect, entries, 0, 1);
+            int count = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, &rect, entries, 0, 1);
             if (0 < count) {
                 m_fishState = 1;
             }
