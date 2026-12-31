@@ -34569,8 +34569,8 @@ CC008000:WGPIPE
 27,1,22E9C0:setItemPosition__6stEditFv
 27,1,22F5C8:createStageBlocks__6stEditFUlPUl
 27,1,22FEA0:deleteBlock__6stEditFP11stEditBlock
-27,1,22FFA0:createNormalBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f
-27,1,2301C4:createBeltconvBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f
+27,1,22FFA0:createNormalBlock__6stEditFP11stEditBlockUliPC5Vec3fP5Vec3f
+27,1,2301C4:createBeltconvBlock__6stEditFP11stEditBlockUliPC5Vec3fP5Vec3f
 27,1,23030C:setAreaSleep__14stObsTriggerCBFb
 27,1,230310:createLadderBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f
 27,1,2304CC:setGimmickData__9grGimmickFPv
@@ -35741,7 +35741,7 @@ CC008000:WGPIPE
 27,1,26DAF0:dbDispInvalidatedByCameraClippingSphere__9grGimmickFv
 27,1,26DAF4:setTransparency__9grGimmickFUlUl
 27,1,26DB64:setPos__9grGimmickFP6Matrix
-27,1,26DB8C:setPos__9grGimmickFP5Vec3f
+27,1,26DB8C:setPos__9grGimmickFPC5Vec3f
 27,1,26DBB4:setPos__9grGimmickFfff
 27,1,26DBD0:getPos__9grGimmickFv
 27,1,26DC38:setRot__9grGimmickFP5Vec3f
@@ -64466,8 +64466,8 @@ CC008000:WGPIPE
 85,1,25C0:setItemPosition__6stEditFv
 85,1,31C8:createStageBlocks__6stEditFUlPUl
 85,1,3924:deleteBlock__6stEditFP11stEditBlock
-85,1,3A24:createNormalBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f
-85,1,3C48:createBeltconvBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f
+85,1,3A24:createNormalBlock__6stEditFP11stEditBlockUliPC5Vec3fP5Vec3f
+85,1,3C48:createBeltconvBlock__6stEditFP11stEditBlockUliPC5Vec3fP5Vec3f
 85,1,3D90:createLadderBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f
 85,1,3F4C:setGimmickData__9grGimmickFPv
 85,1,3F54:createSpringBlock__6stEditFP11stEditBlockUliP5Vec3fP5Vec3f

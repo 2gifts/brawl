@@ -327,7 +327,7 @@ void muTitleTask::initVertexColorParam() {
 void muTitleTask::setObjectBGVertexAlpha(float alpha) {
     for (u32 i = 0; i < m_vertexColorCount; i++) {
         nw4r::g3d::ResVtxClrData* vtxClr = GetResVtxClr__Q34nw4r3g3d6ResMdlCFi(&m_background->m_resMdl, i);
-        u16 count = vtxClr->m_numColors;
+        const u16 count = vtxClr->m_numColors;
         u8* data;
         if (vtxClr->m_dataOffset != 0) {
             data = reinterpret_cast<u8*>(vtxClr) + vtxClr->m_dataOffset;
@@ -335,7 +335,8 @@ void muTitleTask::setObjectBGVertexAlpha(float alpha) {
             data = NULL;
         }
         for (int j = 0; j < count; j++) {
-            data[j * 4 + 3] = alpha * m_vertexColors[i][j * 4 + 3];
+            int index = j * 4;
+            data[index + 3] = alpha * m_vertexColors[i][index + 3];
         }
         DCStore__Q34nw4r3g3d9ResVtxClrFb(&vtxClr, false);
     }

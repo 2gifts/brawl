@@ -1689,14 +1689,14 @@ static inline bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::Hi
 // Draws the picture of a panel as one quad (the trophies are pieces of a 16 x 16 sheet of pictures).
 static inline void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* picture, u32 color) {
     if (picture->m_kind == 4) {
-        int width = picture->m_width;
         u16 height = picture->m_height;
+        int width = picture->m_width;
         int cell = picture->m_index % 256;
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-        s16 halfW = width >> 1;
-        s16 halfH = height >> 1;
         int row = cell / 16;
         int col = cell % 16;
+        s16 halfH = height >> 1;
+        s16 halfW = width >> 1;
         u16 s0 = col * 0x400;
         u16 s1 = col * 0x400 + 0x400;
         u16 t0 = row * 0x400;
@@ -1714,8 +1714,8 @@ static inline void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* pic
         GXColor1u32(color);
         GXTexCoord2u16(s0, t1);
     } else {
-        int width = picture->m_width;
         u16 height = picture->m_height;
+        int width = picture->m_width;
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
         s16 halfW = width >> 1;
         s16 halfH = height >> 1;

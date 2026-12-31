@@ -199,7 +199,8 @@ bool IfMngr::isLoadResourceFinished() {
     return true;
 }
 
-void IfMngr::startMelee(gmGlobalModeMelee* melee) {
+// MATCH-ONLY: __restrict lets the scheduler move the loads of the mode record above the stores to this.
+void IfMngr::startMelee(gmGlobalModeMelee* __restrict melee) {
     gmMeleeInitData* init = &melee->m_meleeInitData;
     u8 gameMode = init->m_gameMode;
     unk0_0 = false;

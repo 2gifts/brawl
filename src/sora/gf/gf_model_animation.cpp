@@ -160,8 +160,8 @@ gfModelAnimation::gfModelAnimation(ResFile* resFile, ResMdl* resMdl, bool doBind
     }
 }
 
-#pragma scheduling 603
-gfModelAnimation::gfModelAnimation(ResFile* resFile, ResMdl* resMdl, bool doBind, const char* animName, HeapType heapType) {
+// MATCH-ONLY: __restrict lets the scheduler move the load of the model above the stores to this.
+gfModelAnimation::gfModelAnimation(ResFile* resFile, ResMdl* __restrict resMdl, bool doBind, const char* animName, HeapType heapType) {
     int instanceSize;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heapType);
     m_resFile = *resFile;
@@ -228,7 +228,6 @@ gfModelAnimation::gfModelAnimation(ResFile* resFile, ResMdl* resMdl, bool doBind
         }
     }
 }
-#pragma scheduling reset
 
 void gfModelAnimation::setLoop(bool shouldLoop) {
     PlayPolicyFunc policy = shouldLoop ? getPolicy(1) : getPolicy(0);
