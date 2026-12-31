@@ -86,7 +86,8 @@ inline void muProcDiagram34pBase::changeState(int state) {
     if (state == State_Shown) {
         controlInit();
     }
-    int anim = sStateAnimIdx[state];
+    // The entry of sStateAnims is a State (an enum local: the constant index of an inlined call stays a multiply).
+    State anim = static_cast<State>(sStateAnimIdx[state]);
     m_frameObj->setAnimIdx(&sStateAnims[anim], false);
 }
 
@@ -136,9 +137,6 @@ void muProcDiagram34pBase::finish() {
 }
 
 // When the animation of the page has stopped, the state after it; when the names have scrolled, the names around them.
-// MATCH-ONLY: Keep the animation index separate from the table offset.
-#pragma push
-#pragma opt_propagation off
 void muProcDiagram34pBase::main() {
     switch (m_state) {
     case State_Hidden:
@@ -176,7 +174,6 @@ void muProcDiagram34pBase::main() {
         break;
     }
 }
-#pragma pop
 
 // HYPOTHESIS: the tables are static members defined after the functions that name them first (as in
 // mu_proc_diagram_2p.cpp).
@@ -347,9 +344,12 @@ void muProcDiagram3p::setNextPrevCharNameVisible(bool visible) {
 }
 
 // The frame of the visibility: the arrows of the column of the cursor (1 down, 2 up), + 4 in the list; 8 hides them.
-// MATCH-ONLY: Reload the column after computing the available arrows.
-#pragma push
-#pragma opt_common_subs off
+// HYPOTHESIS: name. The column of the cursor, read through a pointer to const (the original reads it again after the
+// arrows; a plain m_column reuses the first load).
+static inline int getColumn(const muProcDiagram34pBase* page) {
+    return page->m_column;
+}
+
 void muProcDiagram3p::setArrowVisible(bool visible) {
     int frame;
     int column;
@@ -372,7 +372,7 @@ void muProcDiagram3p::setArrowVisible(bool visible) {
                 arrows |= 1;
             }
         }
-        column = m_column;
+        column = getColumn(this);
     } else {
         column = 2;
     }
@@ -392,7 +392,6 @@ void muProcDiagram3p::setArrowVisible(bool visible) {
     }
     m_frameObj->setFrameVisible(frame);
 }
-#pragma pop
 
 void muProcDiagram3p::controlInit() {
     setArrowVisible(true);
@@ -525,9 +524,6 @@ void muProcDiagram4p::dispUpdate(bool arrows) {
 }
 
 // The frame of the visibility, as in muProcDiagram3p::setArrowVisible.
-// MATCH-ONLY: Reload the column after computing the available arrows.
-#pragma push
-#pragma opt_common_subs off
 void muProcDiagram4p::setArrowVisible(bool visible) {
     int frame;
     int column;
@@ -551,7 +547,7 @@ void muProcDiagram4p::setArrowVisible(bool visible) {
                 arrows |= 1;
             }
         }
-        column = m_column;
+        column = getColumn(this);
     } else {
         column = 2;
     }
@@ -571,7 +567,6 @@ void muProcDiagram4p::setArrowVisible(bool visible) {
     }
     m_frameObj->setFrameVisible(frame);
 }
-#pragma pop
 
 // The name tags before and after the one shown.
 void muProcDiagram4p::setNextPrevCharNameVisible(bool visible) {
