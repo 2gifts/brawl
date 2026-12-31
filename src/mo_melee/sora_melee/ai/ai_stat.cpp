@@ -1022,9 +1022,9 @@ void aiStat::update(int preparing) {
     m_unkD0 = owner->getStockCount();
     m_unkDC = work->getFloat(0x11000003);
     int spent = work->getInt(0x10000001);
-    // Nana reads Popo's parameters. NEAR-MISS: the original tests the kind with beq / b, this gives one bne.
-    ftKind kind = static_cast<ftKind>(m_chrKind);
-    m_unkA8 = g_ftCommonDataAccesser.getParam(kind == Fighter_Nana ? Fighter_Popo : kind)->unk60 - spent;
+    // Nana reads Popo's parameters.
+    const ftKind& kind = static_cast<ftKind>(m_chrKind);
+    m_unkA8 = g_ftCommonDataAccesser.getParam(kind != Fighter_Nana ? kind : Fighter_Popo)->unk60 - spent;
     if (manager->unk6c_80 && fighter->unk138_loupeDamage) {
         m_flags |= 0x10000;
     }
