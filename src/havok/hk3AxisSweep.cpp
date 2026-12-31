@@ -529,9 +529,17 @@ void hk3AxisSweep::updateAabbs(hkBroadPhaseHandle** objects, const hkAabb* aabbs
     }
 }
 
+// HYPOTHESIS: one-use inline: v / divisor as a product with the reciprocal.
+static inline void setDividedBy(hkVector4& out, hkReal divisor, const hkVector4& v) {
+    hkReal inverse = 1.0f / divisor;
+    out.x = inverse * v.x;
+    out.y = inverse * v.y;
+    out.z = inverse * v.z;
+    out.w = inverse * v.w;
+}
+
 // Node 0 spans the whole world; every check marker gets a node of its own that covers a point on the X axis.
 // HYPOTHESIS: unkAC is the correction for the rounding of a dequantized key.
-// TODO: not exact yet: only the instruction order of the scale and offset computation differs.
 hk3AxisSweep::hk3AxisSweep(const hkVector4& worldMin, const hkVector4& worldMax, int numMarkers)
     : m_aabb(worldMin, worldMax) {
     if (numMarkers == 0) {
@@ -620,23 +628,24 @@ hk3AxisSweep::hk3AxisSweep(const hkVector4& worldMin, const hkVector4& worldMax,
             hi = mid;
         }
     }
-    hkReal mid = 0.5f * (lo + hi);
-    unkAC = mid - 11.0f;
+    unkAC = 0.5f * (lo + hi) - 11.0f;
     extent.setSub4(worldMax, worldMin);
-    rounding.setMul4(extent, 1.0f / 65532.0f);
-    m_offsetLow.setNeg4(worldMin);
-    m_offsetHigh.setAdd4(m_offsetLow, rounding);
-    m_offsetHigh.w = 0.0f;
     inverse.set(1.0f / extent.x, 1.0f / extent.y, 1.0f / extent.z, 0.0f);
-    m_scale.setMul4(65532.0f, inverse);
-    m_offsetLow.w = 0.0f;
+    m_scale.setAll(65532.0f);
+    m_scale.setMul4(m_scale, inverse);
+    m_offsetLow.setNeg4(worldMin);
+    setDividedBy(rounding, 65532.0f, extent);
+    m_offsetHigh.setAdd4(m_offsetLow, rounding);
     m_scale.w = 0.0f;
+    m_offsetLow.w = 0.0f;
+    m_offsetHigh.w = 0.0f;
     if (m_nodes.m_size == m_nodes.getCapacity()) {
         hkArrayUtil::_reserveMore(&m_nodes, sizeof(hkBpNode));
     }
     hkBpNode& node = m_nodes.begin()[m_nodes.m_size++];
     node.m_index[4] = node.m_index[0] = node.m_index[1] = 0;
-    m_axes[0].reserveSmart(512 + ((1 << markerBits) - 1) * 2);
+    int numCheckMarkers = (1 << markerBits) - 1;
+    m_axes[0].reserveSmart(512 + numCheckMarkers * 2);
     m_axes[1].reserveSmart(512);
     m_axes[2].reserveSmart(512);
     {

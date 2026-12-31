@@ -13323,7 +13323,7 @@ convertFacePoint__17hkGskManifoldWorkCFR18hkGskManifoldEntryR25hkGskManifoldPoin
 hkGskManifold_doesPointExistAndResort__17hkGskManifoldUtilFP13hkGskManifoldRC10hkGskCache = .text:0x80317420; // type:function size:0x224
 fn_80317644 = .text:0x80317644; // type:function size:0xCC8
 hkGskManifold_cleanup__17hkGskManifoldUtilFP13hkGskManifoldPv = .text:0x8031830C; // type:function size:0x94
-findClosestTriangleBackup__FRC9hkVector4PC9hkVector4Pf = .text:0x803183A0; // type:function size:0x2CC
+findClosestTriangleBackup__FRC9hkVector4PC9hkVector4R9hkVector4f = .text:0x803183A0; // type:function size:0x2CC
 checkTriangleBoundaries__5hkGskFRC9hkVector4P9hkVector4i = .text:0x8031866C; // type:function size:0x548
 isNegative__6hkMathFf = .text:0x80318BB4; // type:function size:0x1C
 setFeatureChange__5hkGskFi = .text:0x80318BD0; // type:function size:0x8

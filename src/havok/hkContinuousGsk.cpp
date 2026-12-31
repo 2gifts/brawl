@@ -313,7 +313,9 @@ extern "C" void fn_803130EC(const hk4dGskCollidePInput* in, Result* r, float t) 
     r->unkE0.setSub4(r->unkE0, c);
 }
 
-extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane, const hkVector4* point, float* out, float a, float b, float va, float vb) {
+// velocity (the point's velocity along the normal) is not used here. BYTES: the caller passes it in f5, as the PC SDK's
+// hk4dGskCollidePointWithPlaneFinal takes five reals.
+extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane, const hkVector4* point, float* out, float a, float b, float va, float vb, float velocity) {
     float one, upper, lower, negTolerance, result, tolerance;
     tolerance = lbl_805A4654 * plane->tolerance;
     lower = lbl_805A4658;
@@ -356,7 +358,12 @@ extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane,
 
 // hk4dGskCollidePointsWithPlane (map name): conservative advancement of A's vertices against the plane over the step.
 // HYPOTHESIS: the plane's 0x4 / 0x8 bounds; the vertex w lanes keep each vertex's last distance.
-// TODO: clean up: draft: exact size; the arm / cross / velocity block differs in scheduling and register allocation.
+// n.p + n.w: the distance of p from the plane n. HYPOTHESIS: an inline of its own (hkVector4::dot4xyz1 in the public
+// SDK); BYTES: the register assignment of fn_80313794 needs the sum in one expression.
+static inline hkReal dot4xyz1(const hkVector4& n, const hkVector4& p) {
+    return n.x * p.x + n.y * p.y + n.z * p.z + n.w;
+}
+
 extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, float* out) {
     float maxT = 1.0f;
     float t = in->m_startTime;
@@ -373,24 +380,23 @@ extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, 
         for (i--; i >= 0; v++, i--) {
             hkVector4 d;
             d.setSub4(*v, r.point);
-            float dist = r.normal.w + r.normal.dot3(d);
+            float dist = dot4xyz1(r.normal, d);
             if (dist > linTol + plane->value) {
                 continue;
             }
-            const float half = 0.5f * dt * dt;
             hkVector4 arm;
             arm.setSub4(*v, r.unk100);
             hkVector4 c;
             c.setCross(arm, r.unkF0);
             hkVector4 e;
             e.setSub4(c, r.unkE0);
-            float quad = in->m_maxAngularMotion * half;
-            float vel = r.normal.dot3(e);
+            float quad = in->m_maxAngularMotion * (0.5f * dt * dt);
+            float vel = e.dot3(r.normal);
             if (vel * dt + (dist - plane->value) > quad) {
                 continue;
             }
             if (dist < plane->value) {
-                maxT = fn_80313520(in, plane, v, out, tPrev, t, v->getSimdAt(3), dist);
+                maxT = fn_80313520(in, plane, v, out, tPrev, t, v->getSimdAt(3), dist, vel);
                 continue;
             }
             float gap = dist - plane->unk4;
@@ -421,7 +427,8 @@ extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, 
             }
             float root1 = 1.0f / hkContinuousGsk_sqrtInverse(s1);
             float next = step + root1;
-            next = next > plane->unk8 ? next : plane->unk8;
+            float minStep = plane->unk8;
+            next = next > minStep ? next : minStep;
             next = t + next;
             newT = newT < next ? newT : next;
         }
