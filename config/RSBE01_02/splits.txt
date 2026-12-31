@@ -3982,6 +3982,11 @@ havok/hkCylinderShape.cpp:
 	extabindex  start:0x8000B26C end:0x8000B2FC
 	.text       start:0x802D2628 end:0x802D4688
 	.ctors      start:0x80406678 end:0x8040667C
+	.rodata     start:0x80410778 end:0x804107A8
+	.data       start:0x80487548 end:0x80487588
+	.bss        start:0x805327E8 end:0x805327F8
+	.sdata      start:0x8059EFB0 end:0x8059EFC0
+	.sdata2     start:0x805A40D8 end:0x805A4118
 
 havok/hkCylinderShapeClass.cpp:
 	extab       start:0x8000851C end:0x80008524

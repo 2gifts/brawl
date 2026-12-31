@@ -12988,6 +12988,7 @@ CC008000:WGPIPE
 80532768:hkConvexTranslateShapeClass
 805327A0:hkConvexVerticesShapeFourVectorsClass
 805327C4:hkConvexVerticesShapeClass
+805327E8:hkCylinderShapeTypeInfo
 805327F8:hkCylinderShapeClass
 80532830:hkShapeClass
 80532868:hkShapeContainerClass

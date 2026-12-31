@@ -22,6 +22,7 @@
 #include <havok/hkMath.h>
 #include <havok/hkShapeRayCastInput.h>
 #include <havok/hkMonitorStream.h>
+#include <havok/hkStatisticsCollector.h>
 #include <havok/hkCapsuleShape.h>
 #include <havok/hkCdPoint.h>
 
@@ -87,9 +88,13 @@ hkReal hkCylinderShape::getCylinderRadius() const {
     return m_cylRadius;
 }
 
-// TODO: clean up: the same with the infinity word owned by the caller (MATCH-ONLY: a caller-scope word takes the
-// other stack slot).
-static inline hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
+// The low four bits encode the angular cell within an octant.
+hkReal hkCylinderShape_angularCell(int id) {
+    return (hkReal)(id & 0xf);
+}
+
+// MATCH-ONLY: the caller supplies the infinity word to keep the two stack slots distinct.
+hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
     if (x <= 0.0f) {
         bits = 0x7f800000;
         return *(hkReal*)&bits;
@@ -102,13 +107,11 @@ static inline hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
 // The vertex of the virtual tesselation furthest along the direction: the angle around the axis is quantized into
 // cells of the first octant (see convertVertexIdsToVertices for the id layout).
 void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
-    // TODO: clean up: the aligned local only switches copy propagation off (the materialized hkBool tests); the
-    // caller-scope infinity words (inf0, inf2), the atA temporary, the decode order (dswap before a) and the t
-    // temporaries are match-only.
-    int dummy __attribute__((aligned(16))) = 0;
+    // MATCH-ONLY: separate infinity words and the order of the sign and swap tests affect allocation.
+    // BYTES: aligning the axis keeps the materialized hkBool tests.
     u32 inf0;
     u32 inf2;
-    hkVector4 axis;
+    hkVector4 axis __attribute__((aligned(16)));
     axis.setSub4(m_vertexB, m_vertexA);
     hkReal d1 = m_perpendicular1.dot3(direction);
     hkReal d2 = m_perpendicular2.dot3(direction);
@@ -138,7 +141,7 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     id += hkMath::hkFloatToInt(0.05f + (value * s_virtualTesselationParameter - s_intRoundUpThreshold));
 
     hkBool dswap = (id >> 4) & 1;
-    hkReal a = (hkReal)(id & 0xf);
+    hkReal a = hkCylinderShape_angularCell(id);
     a += 0.5f;
     a *= s_virtualTesselationParameterInv;
     hkBool datA = (id >> 7) & 1;
@@ -179,11 +182,8 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
 
 // A vertex id holds the angle cell of the virtual tesselation in bits 0-3, the quadrant in bits 4-6 (bit 4 swaps the
 // two perpendicular factors, bits 5/6 keep their signs) and the end of the axis in bit 7 (set: vertexA).
-// TODO: clean up: the decode order (swap before a), the t temporaries and the function-scope infinity word of the
-// second branch (inf2) are match-only.
+// MATCH-ONLY: decode the swap bit first and keep the second infinity word at function scope.
 void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
-    // TODO: clean up (the aligned local only switches copy propagation off: the materialized hkBool tests).
-    int dummy __attribute__((aligned(16))) = 0;
     const hkVector4* vertices = &m_vertexA;
     u32 inf2;
     for (int i = numIds - 1; i >= 0; i--) {
@@ -214,7 +214,8 @@ void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkV
         } else {
             f1 = -f1;
         }
-        hkVector4 p2;
+        // BYTES: the aligned perpendicular keeps the materialized hkBool tests.
+        hkVector4 p2 __attribute__((aligned(16)));
         hkVector4 p1;
         p1.setMul4(f1, m_perpendicular1);
         p2.setMul4(f2, m_perpendicular2);
@@ -294,10 +295,6 @@ hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
     spheres[16].w = offset + m_radius;
     spheres[17].w = offset + m_radius;
     return spheres;
-}
-
-int hkCylinderShape::getType() const {
-    return HK_SHAPE_CYLINDER;
 }
 
 // BYTES: the ray code is compiled with fused multiply-add contraction.
@@ -491,27 +488,14 @@ rayMissed:
     return false;
 }
 
-// Statistics collector slots used by calcStatistics (vtable offsets 0x0C and 0x20).
-struct hkStatisticsCollectorIface {
-    virtual void unk00();
-    virtual void addObject(const char* name, int count, const void* object); // 0x0C
-    virtual void unk10();
-    virtual void unk14();
-    virtual void unk18();
-    virtual void unk1C();
-    virtual void unk20();                                                    // 0x20
-};
-
-void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
-    ((hkStatisticsCollectorIface*)collector)->addObject("Cylinder", 1, this);
-    ((hkStatisticsCollectorIface*)collector)->unk20();
+int hkCylinderShape::getType() const {
+    return HK_SHAPE_CYLINDER;
 }
 
-// Not yet decompiled in this unit:
-//   0x802D2714   132  minValueRoundedUpTo1
-//   0x802D2798     4  assertRoundUpThreshold
-//   0x802D279C    96  __ct
-//   0x802D45D0   100  calcStatistics
+void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
+    collector->beginObject("Cylinder", 1, this);
+    collector->endObject();
+}
 
-static hkStaticTypeInfo hkCylinderShapeTypeInfo("hkCylinderShape", hkCylinderShape::finishLoadedObjecthkCylinderShape, hkCylinderShape::cleanupLoadedObjecthkCylinderShape,
+hkStaticTypeInfo hkCylinderShapeTypeInfo("hkCylinderShape", hkCylinderShape::finishLoadedObjecthkCylinderShape, hkCylinderShape::cleanupLoadedObjecthkCylinderShape,
                                       hkCylinderShape::getVtablehkCylinderShape());
