@@ -3876,6 +3876,10 @@ havok/hkCapsuleShape.cpp:
 	extabindex  start:0x8000B08C end:0x8000B0F8
 	.text       start:0x802CEB14 end:0x802D0144
 	.ctors      start:0x80406658 end:0x8040665C
+	.rodata     start:0x804103F8 end:0x80410428
+	.data       start:0x80487408 end:0x80487448
+	.bss        start:0x805326D0 end:0x805326E0
+	.sdata2     start:0x805A4068 end:0x805A4088
 
 havok/hkCapsuleShapeClass.cpp:
 	extab       start:0x800083B0 end:0x800083B8

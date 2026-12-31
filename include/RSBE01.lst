@@ -9132,6 +9132,7 @@ CC008000:WGPIPE
 802CEB48:__dt__14hkCapsuleShapeFv
 802CEBA4:getVtablehkCapsuleShape__14hkCapsuleShapeFv
 802CEBE0:__ct__14hkCapsuleShapeFRC9hkVector4RC9hkVector4f
+802CEC68:getSupportingVertex__14hkCapsuleShapeCFRC9hkVector4R9hkVector4
 802CED30:convertVertexIdsToVertices__14hkCapsuleShapeCFPCUsiP9hkVector4
 802CEE50:getFirstVertex__14hkCapsuleShapeCFR9hkVector4
 802CEE74:getNumVertices__14hkCapsuleShapeCFv
@@ -12782,6 +12783,7 @@ CC008000:WGPIPE
 80487320:__vt__21hkNullCollisionFilter
 804873C0:__vt__9hkBvShape
 804873E8:__vt__22hkSingleShapeContainer
+80487408:__vt__14hkCapsuleShape
 80487448:__vt__13hkConvexShape
 80487488:__vt__22hkConvexTranslateShape
 80487588:__vt__15hkFastMeshShape
@@ -12972,6 +12974,7 @@ CC008000:WGPIPE
 80532650:hkNullCollisionFilterTypeInfo
 80532660:hkNullCollisionFilterClass
 80532698:hkBoxShapeClass
+805326D0:hkCapsuleShapeTypeInfo
 805326E0:hkCapsuleShapeClass
 80532708:hkShapeCollectionClass
 80532730:hkConvexShapeClass

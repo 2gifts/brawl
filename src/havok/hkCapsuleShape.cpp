@@ -10,8 +10,11 @@
 //   0x802CEE50    36  getFirstVertex
 //   0x802CEE74     8  getNumVertices
 //   0x802CEE7C    20  getCollisionSpheresInfo
+//   0x802CEE90    72  getCollisionSpheres
+//   0x802CEED8  1120  getAabb
 //   0x802CF338   668  closestInfLineSegInfLineSeg
 //   0x802CF5D4   352  closestPointLineSeg
+//   0x802CF734  2384  castRay
 //   0x802D0084     8  getType
 //   0x802D008C   100  calcStatistics
 //   0x802D00F0    84  __sinit_\hkCapsuleShape_cpp
@@ -23,7 +26,6 @@
 #include <havok/hkMonitorStream.h>
 #include <havok/hkSphereShape.h>
 #include <havok/hkCdPoint.h>
-
 
 void hkCapsuleShape::finishLoadedObjecthkCapsuleShape(void* p) {
     hkFinishLoadedObjectFlag flag;
@@ -51,12 +53,27 @@ const void* hkCapsuleShape::getVtablehkCapsuleShape() {
 
 hkCapsuleShape::hkCapsuleShape(const hkVector4& vertexA, const hkVector4& vertexB, hkReal radius)
     : hkConvexShape(radius) {
-    // TODO: clean up (the aligned local keeps the inlined base constructors' vtable stores).
+    // MATCH-ONLY: The aligned local preserves the inlined base constructors' vtable stores.
     int dummy __attribute__((aligned(16))) = 0;
     m_vertexA = vertexA;
     m_vertexB = vertexB;
     m_vertexA.w = radius;
     m_vertexB.w = radius;
+}
+
+void hkCapsuleShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
+    hkVector4 axis;
+    axis.setSub4(m_vertexB, m_vertexA);
+    hkReal dot = axis.dot3(direction);
+    int id;
+    if (dot < 0.0f) {
+        out = m_vertexA;
+        id = 0;
+    } else {
+        out = m_vertexB;
+        id = sizeof(hkVector4);
+    }
+    out.setIntW(id);
 }
 
 void hkCapsuleShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
@@ -94,7 +111,6 @@ hkVector4* hkCapsuleShape::getCollisionSpheres(hkVector4* out) const {
     return result;
 }
 
-#pragma push
 #pragma fp_contract on
 // Havok's hkTransform assignment: all four columns are read before any is written.
 static inline void hkCapsuleShape_copyTransform(hkTransform& out, const hkTransform& t) {
@@ -136,31 +152,67 @@ void hkCapsuleShape::getAabb(const hkTransform& localToWorld, hkReal tolerance, 
     out.m_max.setMax4(obj[0], obj[1]);
     out.m_max.add4(tol4);
 }
-#pragma pop
 
-int hkCapsuleShape::getType() const {
-    return HK_SHAPE_CAPSULE;
+// Closest points of the two infinite lines a + t * dA and b + u * dB (t = 0 when they are parallel), and the
+// squared distance between them.
+// BYTES: the statement order of the dot products and hkAbsLane for both absolute values set the registers.
+void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
+                                                 const hkVector4& dB, hkReal& distSquared, hkReal& t, hkReal& u,
+                                                 hkVector4& pointA, hkVector4& pointB) {
+    hkVector4 ab;
+    ab.setSub4(b, a);
+    hkReal dAdB = dA.dot3(dB);
+    hkReal dAdA = dA.dot3(dA);
+    hkReal dAab = dA.dot3(ab);
+    hkReal dBdB = dB.dot3(dB);
+    hkReal dBab = dB.dot3(ab);
+    hkReal det = dAdA * dBdB - dAdB * dAdB;
+    hkReal tolerance = 9.536743e-7f * (hkAbsLane(dAdA * dBdB) + dAdB * dAdB);
+    if (hkAbsLane(det) > tolerance) {
+        t = (dAab * dBdB - dBab * dAdB) / det;
+    } else {
+        t = 0.0f;
+    }
+    u = (t * dAdB - dBab) / dBdB;
+    hkVector4 pa;
+    pa = a;
+    pa.setAddMul4(pa, dA, t);
+    hkVector4 pb;
+    pb = b;
+    pb.setAddMul4(pb, dB, u);
+    pointA = pa;
+    pointB = pb;
+    hkVector4 d;
+    d.setSub4(pa, pb);
+    distSquared = d.lengthSquared3();
 }
 
-// Not yet decompiled in this unit:
-//   0x802CF5D4   352  closestPointLineSeg
-//   0x802CF734  2384  castRay
+void hkCapsuleShape::closestPointLineSeg(const hkVector4& point, const hkVector4& segA, const hkVector4& segB,
+                                         hkVector4& closest) {
+    hkVector4 diff, edge;
+    diff.setSub4(segA, point);
+    edge.setSub4(segB, segA);
+    float p = -edge.dot3(diff);
+    float lengthSquared = edge.dot3(edge);
+    if (p <= 0.0f) {
+        closest = segA;
+    } else if (p >= lengthSquared) {
+        closest = segB;
+    } else {
+        p /= lengthSquared;
+        closest.setAddMul4(segA, edge, p);
+    }
+}
 
-static hkStaticTypeInfo hkCapsuleShapeTypeInfo("hkCapsuleShape", hkCapsuleShape::finishLoadedObjecthkCapsuleShape, hkCapsuleShape::cleanupLoadedObjecthkCapsuleShape,
-                                      hkCapsuleShape::getVtablehkCapsuleShape());
-
-// BYTES: the ray code is compiled with fused multiply-add contraction (as the rest of the unit after it).
-#pragma fp_contract on
-
-// A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
-// axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
-// BYTES: the axis start is measured before the hit point is built, and the rayPoint/axisPoint-first declarations and
-// the rd copy of rayDir give the stack layout.
 // The two segment endpoints as an array (0 = vertexA, 1 = vertexB).
 static inline const hkVector4& getVertex(const hkCapsuleShape* shape, int i) {
     return (&shape->m_vertexA)[i];
 }
 
+// A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
+// axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
+// BYTES: the axis start is measured before the hit point is built, and the rayPoint/axisPoint-first declarations and
+// the rd copy of rayDir give the stack layout.
 hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcCapsule");
     {
@@ -265,6 +317,10 @@ rayMissed:
     return false;
 }
 
+int hkCapsuleShape::getType() const {
+    return HK_SHAPE_CAPSULE;
+}
+
 // Statistics collector slots used by calcStatistics (vtable offsets 0x0C and 0x20); see hkCylinderShape.cpp.
 // Shape from https://github.com/jj-link/brawl src/havok/fn_802D008C.cpp.
 struct hkStatisticsCollectorIface {
@@ -283,130 +339,5 @@ void hkCapsuleShape::calcStatistics(hkStatisticsCollector* collector) const {
     ((hkStatisticsCollectorIface*)collector)->unk20();
 }
 
-// fn_802CEC68: body from https://github.com/jj-link/brawl src/havok/fn_802CEC68.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-namespace jj_fn_802CEC68 {
-#pragma fp_contract on
-
-extern "C" {
-
-extern "C" float lbl_805A4068;
-
-struct Vec4 {
-    float x, y, z, w;
-};
-
-struct Seg {
-    char pad[0x10];
-    Vec4 a;
-    Vec4 b;
-};
-
-struct Out {
-    float x, y, z;
-    union {
-        float w;
-        int id;
-    };
-};
-
-// TODO: cleanup (shape from jj-link/brawl fn_802CEC68)
-void fn_802CEC68(Seg* s, Vec4* dir, Out* out) {
-    __declspec(align(16)) Vec4 d;
-    d.x = s->b.x - s->a.x;
-    d.y = s->b.y - s->a.y;
-    d.z = s->b.z - s->a.z;
-    d.w = s->b.w - s->a.w;
-    float dot = d.x * dir->x + d.y * dir->y + d.z * dir->z;
-    int id;
-    if (dot < lbl_805A4068) {
-        out->x = s->a.x;
-        id = 0;
-        out->y = s->a.y;
-        out->z = s->a.z;
-        out->w = s->a.w;
-    } else {
-        out->x = s->b.x;
-        id = 0x10;
-        out->y = s->b.y;
-        out->z = s->b.z;
-        out->w = s->b.w;
-    }
-    out->id = id;
-}
-
-}
-} // namespace jj_fn_802CEC68
-
-// fn_802CF5D4: body from https://github.com/jj-link/brawl src/havok/fn_802CF5D4.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-// Closest points of the two infinite lines a + t * dA and b + u * dB (t = 0 when they are parallel), and the
-// squared distance between them.
-// BYTES: the statement order of the dot products and hkAbsLane for both absolute values set the registers.
-void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
-                                                 const hkVector4& dB, hkReal& distSquared, hkReal& t, hkReal& u,
-                                                 hkVector4& pointA, hkVector4& pointB) {
-    hkVector4 ab;
-    ab.setSub4(b, a);
-    hkReal dAdB = dA.dot3(dB);
-    hkReal dAdA = dA.dot3(dA);
-    hkReal dAab = dA.dot3(ab);
-    hkReal dBdB = dB.dot3(dB);
-    hkReal dBab = dB.dot3(ab);
-    hkReal det = dAdA * dBdB - dAdB * dAdB;
-    hkReal tolerance = 9.536743e-7f * (hkAbsLane(dAdA * dBdB) + dAdB * dAdB);
-    if (hkAbsLane(det) > tolerance) {
-        t = (dAab * dBdB - dBab * dAdB) / det;
-    } else {
-        t = 0.0f;
-    }
-    u = (t * dAdB - dBab) / dBdB;
-    hkVector4 pa;
-    pa = a;
-    pa.setAddMul4(pa, dA, t);
-    hkVector4 pb;
-    pb = b;
-    pb.setAddMul4(pb, dB, u);
-    pointA = pa;
-    pointB = pb;
-    hkVector4 d;
-    d.setSub4(pa, pb);
-    distSquared = d.lengthSquared3();
-}
-
-namespace jj_fn_802CF5D4 {
-#pragma fp_contract on
-extern "C" float lbl_805A4068;
-struct V4 { float x, y, z, w; } __attribute__((aligned(16)));
-
-static inline float dot3(const V4& a, const V4& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-} // namespace jj_fn_802CF5D4
-
-// TODO: cleanup (shape from jj-link/brawl fn_802CF5D4)
-void hkCapsuleShape::closestPointLineSeg(const hkVector4& point, const hkVector4& segA, const hkVector4& segB,
-                                         hkVector4& closest) {
-    using namespace jj_fn_802CF5D4;
-    const V4* a = (const V4*)&point;
-    const V4* b = (const V4*)&segA;
-    const V4* c = (const V4*)&segB;
-    V4* out = (V4*)&closest;
-    V4 d, e;
-    d.x = b->x - a->x; d.y = b->y - a->y; d.z = b->z - a->z; d.w = b->w - a->w;
-    e.x = c->x - b->x; e.y = c->y - b->y; e.z = c->z - b->z; e.w = c->w - b->w;
-    float p = dot3(e, d);
-    p = -p;
-    float l = dot3(e, e);
-    if (p <= lbl_805A4068) {
-        out->x = b->x; out->y = b->y; out->z = b->z; out->w = b->w;
-    } else if (p >= l) {
-        out->x = c->x; out->y = c->y; out->z = c->z; out->w = c->w;
-    } else {
-        p /= l;
-        out->x = p * e.x + b->x; out->y = p * e.y + b->y;
-        out->z = p * e.z + b->z; out->w = p * e.w + b->w;
-    }
-}
-
+hkStaticTypeInfo hkCapsuleShapeTypeInfo("hkCapsuleShape", hkCapsuleShape::finishLoadedObjecthkCapsuleShape, hkCapsuleShape::cleanupLoadedObjecthkCapsuleShape,
+                                      hkCapsuleShape::getVtablehkCapsuleShape());
