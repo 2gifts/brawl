@@ -9,7 +9,7 @@
 // names belong to the IfMngr unit, so they stay stand-ins here.
 extern "C" {
 void fn_800DBD3C(IfMngr* mngr);
-void fn_800DBF08(IfMngr* mngr, gmGlobalModeMelee* melee);
+void fn_800DBF08(IfMngr* mngr, const gmGlobalModeMelee* melee);
 void fn_800DC2E0(IfMngr* mngr);
 }
 

@@ -4,9 +4,12 @@
 #include <gf/gf_3d_scene.h>
 #include <if/if_snap_save.h>
 #include <if/if_wifi_intr_menu.h>
+#include <gf/gf_archive.h>
 #include <gf/gf_resource_loader.h>
 #include <gf/gf_task.h>
+#include <if/if_adv_boss.h>
 #include <if/if_center.h>
+#include <if/if_photo.h>
 #include <if/if_minigame_homerun.h>
 #include <if/if_minigame_training.h>
 #include <if/if_mngr.h>
@@ -17,11 +20,11 @@
 #include <nw4r/g3d/g3d_resfile.h>
 #include <mu/mu_notice_wnd.h>
 #include <nt/nt_etc_file.h>
+#include <sora_adv_stage/st_adventure_info_contact.h>
 #include <sr/sr_common.h>
 #include <stdio.h>
 #include <string.h>
 #include <types.h>
-#include <if/if_wifi_intr_menu.h>
 
 namespace nw4r {
 namespace g3d {
@@ -33,27 +36,6 @@ public:
 };
 } // namespace g3d
 } // namespace nw4r
-
-// HYPOTHESIS: field names unknown; offsets from the accesses of IfMngr.
-struct IfPhoto {
-    u8 unk0[0x70];
-    int unk70;
-    void exitPause();
-    void main();
-    void startMelee(nw4r::g3d::ScnGroup* group);
-};
-
-struct IfAdvBoss {
-    u8 unk0[0x32];
-    bool unk32[3];
-    bool unk35[2];
-    bool unk37[2];
-    bool unk39;
-    u8 unk3A[2];
-    int unk3C;
-    int unk40;
-    static void startScene(nw4r::g3d::ScnGroup* group);
-};
 
 // HYPOTHESIS: the third display flag of IfPlayer, which the BrawlHeaders class does not declare.
 struct IfPlayerFlags {
@@ -199,6 +181,243 @@ bool IfMngr::isLoadResourceFinished() {
     return true;
 }
 
+extern "C" void* fn_800B03F0(gfArchive* archive, int index);
+
+extern "C" void fn_800DBB10(IfMngr* mngr) {
+    mngr->unk1C[0] = fn_800B03F0(mngr->unkC0, 0x1e);
+    if (mngr->unk4 == 0 || mngr->unk4 == 5 || mngr->unk4 == 1 ||
+        mngr->unk4 == 4 || mngr->unk4 == 7 || mngr->unk4 == 9) {
+        mngr->unk1C[1] = fn_800B03F0(mngr->unkC0, 0x28);
+    } else {
+        mngr->unk1C[1] = fn_800B03F0(mngr->unkC0, 0x32);
+    }
+    mngr->unk48 = reinterpret_cast<u32>(mngr->unkC0->getData(0, Data_Type_Misc, 0x8c, 0xfffe));
+    mngr->unk1C[3] = fn_800B03F0(mngr->unkC0, 0xa);
+    mngr->unk1C[4] = fn_800B03F0(mngr->unkC0, 0xb);
+    if (mngr->unk4 == 2 || mngr->unk4 == 6 || mngr->unk4 == 9) {
+        mngr->unk1C[2] = fn_800B03F0(mngr->unkC0, 0x6e);
+    }
+    if (mngr->unk4 == 1) {
+        mngr->unk1C[6] = fn_800B03F0(mngr->unkC0, 0x46);
+    }
+    if (mngr->unk4 == 5) {
+        mngr->unk1C[7] = fn_800B03F0(mngr->unkC0, 0x50);
+        mngr->unk7C = reinterpret_cast<u32>(mngr->unkC0->getData(0, Data_Type_Misc, 0x96, 0xfffe));
+        mngr->unk80 = reinterpret_cast<u32>(mngr->unkC0->getData(0, Data_Type_Misc, 0x82, 0xfffe));
+        mngr->unk84 = reinterpret_cast<u32>(
+            mngr->unkC0->getData(0, Data_Type_Misc, 0x14, reinterpret_cast<int*>(&mngr->unk88), 0xfffe));
+    }
+    if (mngr->unk4 == 7) {
+        mngr->unk1C[9] = fn_800B03F0(mngr->unkC0, 0x3c);
+        mngr->unk98 = reinterpret_cast<u32>(mngr->unkC0->getData(0, Data_Type_Misc, 0x78, 0xfffe));
+    }
+    mngr->unk90 = mngr->unkC0->getData(0, Data_Type_Misc, 0xa0, 0xfffe);
+    mngr->unk1C[8] = fn_800B03F0(mngr->unkC0, 0x64);
+    mngr->unk1C[5] = fn_800B03F0(mngr->unkC0, 0x5a);
+}
+
+extern "C" void fn_800DBD3C(IfMngr* mngr) {
+    if (mngr->unk1C[0]) mngr->unk1C[0] = 0;
+    if (mngr->unk1C[1]) mngr->unk1C[1] = 0;
+    if (mngr->unk48) mngr->unk48 = 0;
+    if (mngr->unk1C[2]) mngr->unk1C[2] = 0;
+    if (mngr->unk1C[3]) mngr->unk1C[3] = 0;
+    if (mngr->unk1C[4]) mngr->unk1C[4] = 0;
+    if (mngr->unk1C[5]) mngr->unk1C[5] = 0;
+    if (mngr->unk1C[6]) mngr->unk1C[6] = 0;
+    if (mngr->unk1C[7]) mngr->unk1C[7] = 0;
+    if (mngr->unk7C) mngr->unk7C = 0;
+    if (mngr->unk80) mngr->unk80 = 0;
+    if (mngr->unk84) mngr->unk84 = 0;
+    if (mngr->unk1C[9]) mngr->unk1C[9] = 0;
+    if (mngr->unk98) mngr->unk98 = 0;
+    if (mngr->unk1C[8]) mngr->unk1C[8] = 0;
+    if (mngr->unk90) mngr->unk90 = 0;
+    if (mngr->unkC0) {
+        delete mngr->unkC0;
+        mngr->unkC0 = 0;
+    }
+    if (mngr->unkC4) {
+        delete mngr->unkC4;
+        mngr->unkC4 = 0;
+    }
+    mngr->unk0_1 = false;
+}
+
+extern "C" nw4r::g3d::ScnChoice* Construct__Q34nw4r3g3d9ScnChoiceFP12MEMAllocatorPUli(MEMAllocator*, u32*, int);
+extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator*, u32*, int);
+extern "C" void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(nw4r::g3d::ResAnmScnData**, nw4r::g3d::ResAnmScnData**);
+
+// Indexed by the resource type passed to loadResourceBody.
+static const int s_centerModelModes[] = {0, 0, 1, 2, 3, 0, 1, 0, 4, 6};
+
+// BYTES: The read-only melee data keeps the team flag load after the player pointer store.
+extern "C" void fn_800DBF08(IfMngr* mngr, const gmGlobalModeMelee* melee) {
+    nw4r::g3d::ResAnmScnData* scene = NULL;
+    nw4r::g3d::ResAnmScnData* binding;
+    int i;
+
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::InfoInstance);
+    mngr->unk18 = Construct__Q34nw4r3g3d9ScnChoiceFP12MEMAllocatorPUli(allocator, NULL, 2);
+    mngr->m_hudGroup = fn_801AB6CC(allocator, NULL, 0x20);
+    if (!mngr->unkA8) {
+        mngr->m_photoGroup = fn_801AB6CC(allocator, NULL, 6);
+    }
+    if (melee->m_meleeInitData.m_gameMode == 8) {
+        mngr->m_timeGroup = fn_801AB6CC(allocator, NULL, 1);
+    }
+    mngr->m_game2DGroup = fn_801AB6CC(allocator, NULL, 6);
+
+    IfCenter* center = new (Heaps::InfoInstance) IfCenter;
+    mngr->m_ifCenter = center;
+    center->createModel(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[0]), reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[1]), reinterpret_cast<void*>(mngr->unk48), s_centerModelModes[mngr->unk4]);
+    if (mngr->unk4 == 7 || melee->m_meleeInitData.m_gameMode == 8) {
+        IfCenter* current = static_cast<IfCenter*>(mngr->m_ifCenter);
+        int index = 2;
+        if (mngr->unk4 == 7) {
+            index = 1;
+        }
+        current->setTimePos(index);
+    }
+
+    int count = 0;
+    if (melee->m_playersInitData[0].m_state != 3 && melee->m_playersInitData[0].m_state != 4) count = 1;
+    if (melee->m_playersInitData[1].m_state != 3 && melee->m_playersInitData[1].m_state != 4) count++;
+    if (melee->m_playersInitData[2].m_state != 3 && melee->m_playersInitData[2].m_state != 4) count++;
+    if (melee->m_playersInitData[3].m_state != 3 && melee->m_playersInitData[3].m_state != 4) count++;
+    if (melee->m_playersInitData[4].m_state != 3 && melee->m_playersInitData[4].m_state != 4) count++;
+    if (melee->m_playersInitData[5].m_state != 3 && melee->m_playersInitData[5].m_state != 4) count++;
+    if (melee->m_playersInitData[6].m_state != 3 && melee->m_playersInitData[6].m_state != 4) count++;
+
+    IfPlayer::createPlayerLocator(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[0]), count);
+    int numPlayers = melee->m_meleeInitData.m_numPlayers;
+    mngr->unkB4 = numPlayers >= 4 ? numPlayers : 4;
+    for (i = 0; i < (int)mngr->unkB4; i++) {
+        IfPlayer* player = new (Heaps::InfoInstance) IfPlayer(i);
+        u8 rule = melee->m_meleeInitData.m_gameRule;
+        mngr->m_ifPlayers[i] = player;
+        player->createModel(rule, melee->m_meleeInitData.m_isTeams, reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[0]), reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[2]));
+    }
+
+    if (mngr->unk1C[5]) {
+        IfPhoto* photo = new (Heaps::InfoInstance) IfPhoto;
+        mngr->m_ifPhoto = photo;
+        photo->createModel(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[0]), reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[5]), mngr->unk90, reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[8]), mngr->unkBC);
+    }
+    if (mngr->unk1C[6]) {
+        IfMinigameHomerun* homerun = new (Heaps::InfoInstance) IfMinigameHomerun;
+        mngr->m_ifMinigameHomerun = homerun;
+        homerun->createModel(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[6]));
+    }
+    if (mngr->unk1C[7]) {
+        IfMinigameTraining* training = new (Heaps::InfoInstance) IfMinigameTraining;
+        mngr->m_ifMinigameTraining = training;
+        training->createModel(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[7]), reinterpret_cast<void*>(mngr->unk7C), reinterpret_cast<void*>(mngr->unk80),
+                              reinterpret_cast<u8*>(mngr->unk84), mngr->unk88);
+    }
+    if (mngr->unk1C[9]) {
+        IfAdvBoss::createLocator(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[9]));
+        IfAdvBoss* boss = IfAdvBoss::create(reinterpret_cast<void*>(mngr->unk98));
+        mngr->m_ifAdvBoss = boss;
+        boss->createModel(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[9]));
+    }
+    if (mngr->unkA8) {
+        IfWifiIntrMenu* menu = new (Heaps::InfoInstance) IfWifiIntrMenu;
+        mngr->m_ifWifiIntrMenu = menu;
+        menu->createModel(reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[0]), mngr->unk90);
+    }
+
+    if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
+        scene = reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[4])->GetResAnmScn(0).ptr();
+    } else {
+        scene = reinterpret_cast<nw4r::g3d::ResFile*>(&mngr->unk1C[3])->GetResAnmScn(0).ptr();
+    }
+    binding = scene;
+    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&scene, &binding);
+    g_gfSceneRoot->setInfoCamResAnm(reinterpret_cast<nw4r::g3d::ResAnmScn*>(&scene));
+}
+
+extern "C" void fn_800DC2E0(IfMngr* mngr) {
+    if (mngr->m_ifCenter) {
+        delete static_cast<IfCenter*>(mngr->m_ifCenter);
+        mngr->m_ifCenter = NULL;
+    }
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        if (mngr->m_ifPlayers[i]) {
+            delete mngr->m_ifPlayers[i];
+            mngr->m_ifPlayers[i] = NULL;
+        }
+    }
+    IfPlayer::destroyPlayerLocator();
+
+    if (mngr->m_ifPhoto) {
+        delete static_cast<IfPhoto*>(mngr->m_ifPhoto);
+        mngr->m_ifPhoto = NULL;
+    }
+    if (mngr->m_ifMinigameHomerun) {
+        delete static_cast<IfMinigameHomerun*>(mngr->m_ifMinigameHomerun);
+        mngr->m_ifMinigameHomerun = NULL;
+    }
+    if (mngr->m_ifMinigameTraining) {
+        delete static_cast<IfMinigameTraining*>(mngr->m_ifMinigameTraining);
+        mngr->m_ifMinigameTraining = NULL;
+    }
+    if (mngr->m_ifAdvBoss) {
+        IfAdvBoss::destroyLocator();
+        delete static_cast<IfAdvBoss*>(mngr->m_ifAdvBoss);
+        mngr->m_ifAdvBoss = NULL;
+    }
+    if (mngr->m_ifWifiIntrMenu) {
+        delete static_cast<IfWifiIntrMenu*>(mngr->m_ifWifiIntrMenu);
+        mngr->m_ifWifiIntrMenu = NULL;
+        mngr->unkAC = 0;
+    }
+
+    if (mngr->unkB0) {
+        mngr->unkB0->exit();
+        mngr->unkB0 = NULL;
+    }
+    if (mngr->unk9C) {
+        mngr->unk9C->exit();
+        mngr->unk9C = NULL;
+    }
+    if (mngr->unkB8) {
+        delete mngr->unkB8;
+        mngr->unkB8 = NULL;
+    }
+
+    g_gfSceneRoot->removeInfoCamResAnm();
+    if (mngr->m_mainTask) {
+        mngr->m_mainTask->exit();
+        mngr->m_mainTask = NULL;
+    }
+    if (mngr->m_animTask) {
+        mngr->m_animTask->exit();
+        mngr->m_animTask = NULL;
+    }
+
+    if (mngr->m_hudGroup) {
+        reinterpret_cast<nw4r::g3d::G3dObj*>(mngr->m_hudGroup)->Destroy();
+        mngr->m_hudGroup = NULL;
+    }
+    if (mngr->m_photoGroup) {
+        reinterpret_cast<nw4r::g3d::G3dObj*>(mngr->m_photoGroup)->Destroy();
+        mngr->m_photoGroup = NULL;
+    }
+    if (mngr->m_timeGroup) {
+        reinterpret_cast<nw4r::g3d::G3dObj*>(mngr->m_timeGroup)->Destroy();
+        mngr->m_timeGroup = NULL;
+    }
+    if (mngr->m_game2DGroup) {
+        reinterpret_cast<nw4r::g3d::G3dObj*>(mngr->m_game2DGroup)->Destroy();
+        mngr->m_game2DGroup = NULL;
+    }
+    if (mngr->unk18) {
+        reinterpret_cast<nw4r::g3d::G3dObj*>(mngr->unk18)->Destroy();
+        mngr->unk18 = NULL;
+    }
+}
+
 // MATCH-ONLY: __restrict lets the scheduler move the loads of the mode record above the stores to this.
 void IfMngr::startMelee(gmGlobalModeMelee* __restrict melee) {
     gmMeleeInitData* init = &melee->m_meleeInitData;
@@ -263,7 +482,7 @@ void IfMngr::main() {
     } else if (m_ifPhoto == NULL) {
         paused = false;
     } else {
-        paused = static_cast<IfPhoto*>(m_ifPhoto)->unk70 == 1;
+        paused = static_cast<IfPhoto*>(m_ifPhoto)->m_state == 1;
     }
     if (!paused) {
         reinterpret_cast<IfCenter*>(m_ifCenter)->main();
@@ -315,6 +534,11 @@ void IfMngr::exitPauseMenu() {
     static_cast<IfPhoto*>(m_ifPhoto)->exitPause();
     unk18->SetChoice(0);
     m_isPauseMenuActive = false;
+}
+
+// HYPOTHESIS: the pause menu state used by the stage operators.
+int IfMngr::fn_800DCA50() {
+    return static_cast<IfPhoto*>(m_ifPhoto)->m_state;
 }
 
 void IfMngr::startIntrMenu(int padNo, int kind) {
@@ -404,6 +628,23 @@ void IfMngr::resetPlayerDragoonParts(int playerNo) {
     m_ifPlayers[playerNo]->resetDragoonParts();
 }
 
+void IfMngr::setHomerunDistance(float distance) {
+    static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->setDistance(distance);
+}
+
+void IfMngr::dispHomerunResult(bool newRecord) {
+    static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->dispResult(newRecord);
+}
+
+extern "C" u32 fn_800DCD94(IfMngr* mngr) {
+    u32 step = static_cast<IfMinigameHomerun*>(mngr->m_ifMinigameHomerun)->m_step;
+    return step != 1;
+}
+
+void IfMngr::dispHomerunVersusResult(float distance0, float distance1, float distance2) {
+    static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->dispVersusResult(distance0, distance1, distance2);
+}
+
 void IfMngr::dispHomerunStart(int arg1, int arg2) {
     static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->dispStart(arg1, arg2);
 }
@@ -412,12 +653,25 @@ bool IfMngr::isFinishedHomerunStartAnim() {
     return static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->unk115 == 0;
 }
 
+extern "C" void fn_800DCDD4(IfMngr* mngr, int kind, int team, float distance) {
+    static_cast<IfMinigameHomerun*>(mngr->m_ifMinigameHomerun)->dispHistory(kind, distance, team);
+}
+
+void IfMngr::dispCorps(const void* corps, int count) {
+    static_cast<IfCenter*>(m_ifCenter)->dispCorps(static_cast<const IfCenter::CorpsEntry*>(corps), count,
+                                                  reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[2]));
+}
+
 void IfMngr::eraseCorps() {
     static_cast<IfCenter*>(m_ifCenter)->eraseCorps();
 }
 
 void IfMngr::dispKumiteKills(int kills) {
     reinterpret_cast<IfCenter*>(m_ifCenter)->dispKumiteKills(kills);
+}
+
+extern "C" void fn_800DCDFC(IfMngr* mngr, int padNo, int playerNo) {
+    static_cast<IfMinigameTraining*>(mngr->m_ifMinigameTraining)->openMenu(padNo, playerNo);
 }
 
 void IfMngr::closeTrainingMenu() {
@@ -472,6 +726,15 @@ void IfMngr::setTrainingStatusTotalDamage(int damage) {
     }
 }
 
+// HYPOTHESIS: stAdventureInfoDisp shares the five-word layout of IfAdvBossDispInfo.
+extern "C" void fn_801092E0(IfAdvBoss* boss, stAdventureInfoDisp info);
+
+extern "C" void fn_800DCEA8(IfMngr* mngr, stAdventureInfoDisp info) {
+    if (mngr->m_ifAdvBoss != NULL) {
+        fn_801092E0(static_cast<IfAdvBoss*>(mngr->m_ifAdvBoss), info);
+    }
+}
+
 void IfMngr::eraseBoss(int index) {
     IfAdvBoss* boss = static_cast<IfAdvBoss*>(m_ifAdvBoss);
     if (boss != NULL) {
@@ -482,24 +745,24 @@ void IfMngr::eraseBoss(int index) {
 void IfMngr::setBossDamageDisp(int index) {
     IfAdvBoss* boss = static_cast<IfAdvBoss*>(m_ifAdvBoss);
     if (boss != NULL) {
-        boss->unk35[index] = true;
-        boss->unk3C = index;
+        boss->m_isDamageDisp[index] = true;
+        boss->m_damageIndex = index;
     }
 }
 
 void IfMngr::setBossDeathDisp(int index) {
     IfAdvBoss* boss = static_cast<IfAdvBoss*>(m_ifAdvBoss);
     if (boss != NULL) {
-        boss->unk37[index] = true;
-        boss->unk32[index] = false;
-        boss->unk40 = index;
+        boss->m_isDeathDisp[index] = true;
+        boss->m_deathFrame[index] = 0;
+        boss->m_deathIndex = index;
     }
 }
 
 void IfMngr::setBossMoveDispFlag(bool flag) {
     IfAdvBoss* boss = static_cast<IfAdvBoss*>(m_ifAdvBoss);
     if (boss != NULL) {
-        boss->unk39 = flag;
+        boss->m_isMoveDisp = flag;
     }
 }
 
@@ -530,45 +793,6 @@ bool IfMngr::isSaveReplayFinished(int* state) {
         return true;
     }
     return false;
-}
-
-void ifAnimTask::processDefault() {
-    nw4r::g3d::ScnGroup* group = g_IfMngr->m_game2DGroup;
-    if (group != NULL) {
-        group->G3dProc(8, 0, 0);
-    }
-}
-
-void ifTask::renderPre() {
-    int i;
-    IfMngr* mngr = g_IfMngr;
-    int count;
-    u8 work[0x78];
-    IfPlayer::portriteRenderMainFastInit(reinterpret_cast<Rect2D*>(work), &count, MAX_PLAYERS);
-    IfPlayer::loupeRenderPreInit();
-    for (i = 0; i < MAX_PLAYERS; i++) {
-        IfPlayer* player = mngr->m_ifPlayers[i];
-        if (player != NULL && reinterpret_cast<IfPlayerFlags*>(player)->unk5) {
-            player->portriteRenderMainFast(reinterpret_cast<Rect2D*>(work), count);
-            mngr->m_ifPlayers[i]->loupeRenderPre();
-        }
-    }
-}
-
-void ifTask::processDefault() {
-    g_IfMngr->main();
-}
-
-void IfMngr::setHomerunDistance(float distance) {
-    static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->setDistance(distance);
-}
-
-void IfMngr::dispHomerunResult(bool newRecord) {
-    static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->dispResult(newRecord);
-}
-
-void IfMngr::dispHomerunVersusResult(float distance0, float distance1, float distance2) {
-    static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->dispVersusResult(distance0, distance1, distance2);
 }
 
 void IfMngr::doHeartSwap(int areaNo1, int areaNo2) {
@@ -635,535 +859,29 @@ void IfMngr::initHeartSwap() {
     }
 }
 
-// TODO: clean up, give variables real names
-extern "C" void dispHistory__17IfMinigameHomerunFifi(void*);
-
-extern "C" void fn_800DCDD4(void* self) {
-    dispHistory__17IfMinigameHomerunFifi(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x74));
-}
-
-extern "C" void openMenu__18IfMinigameTrainingFii(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DCDFC(void* self) {
-    openMenu__18IfMinigameTrainingFii(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x78));
-}
-
-// HYPOTHESIS: the pause menu state used by the stage operators.
-int IfMngr::fn_800DCA50() {
-    return static_cast<IfPhoto*>(m_ifPhoto)->unk70;
-}
-
-namespace jj_800DCD94 {
-extern "C" {
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-unsigned int fn_800DCD94(void* p) {
-    int* obj = *(int**)((char*)p + 0x74);
-    unsigned int x = *(int*)((char*)obj + 0x110);
-    unsigned int r = (1 - x) | (x - 1);
-    return r >> 31;
-}
-}
-}
-
-namespace jj_800DCEA8 {
-typedef unsigned int u32;
-typedef unsigned char u8;
-
-struct Data {
-    u32 a, b, c, d, e;
-};
-
-extern "C" {
-void fn_801092E0(void* obj, Data* data);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800DCEA8(u8* self, const Data* src) {
-    if (*(void**)(self + 0x94) != 0) {
-        Data data = *src;
-        fn_801092E0(*(void**)(self + 0x94), &data);
-    }
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800DC2E0 {
-extern "C" {
-
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void exit__6gfTaskFv(void*);
-void removeInfoCamResAnm__11gfSceneRootFv(void*);
-void destroyPlayerLocator__8IfPlayerFv(void);
-void destroyLocator__9IfAdvBossFv(void);
-void __dt__9IfAdvBossFv(void*, int);
-extern void* g_gfSceneRoot;
-
-struct Pad0x8 { char pad[0x8]; };
-struct Iface0x8 : Pad0x8 { virtual void foo(int) = 0; };
-
-struct Pad0x74 { char pad[0x74]; };
-struct Iface0x74 : Pad0x74 { virtual void foo(int) = 0; };
-
-struct Pad0xCC { char pad[0xCC]; };
-struct Iface0xCC : Pad0xCC { virtual void foo(int) = 0; };
-
-struct Pad0x124 { char pad[0x124]; };
-struct Iface0x124 : Pad0x124 { virtual void foo(int) = 0; };
-
-struct Pad0x1E0 { char pad[0x1E0]; };
-struct Iface0x1E0 : Pad0x1E0 { virtual void foo(int) = 0; };
-
-struct Pad0x300 { char pad[0x300]; };
-struct Iface0x300 : Pad0x300 { virtual void foo(int) = 0; };
-
-struct Pad0x5D4 { char pad[0x5D4]; };
-struct Iface0x5D4 : Pad0x5D4 { virtual void foo(int) = 0; };
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800DC2E0(void* arg0) {
-    char* self = (char*)arg0;
-
-    // f44
-    Iface0x1E0* p44 = *(Iface0x1E0**)(self + 0x44);
-    if (p44) {
-        if (p44) {
-            p44->foo(1);
-        }
-        *(Iface0x1E0**)(self + 0x44) = 0;
-    }
-
-    // Loop over 7 entries at offset 0x4C
-    char* q = self;
-    for (int i = 0; i < 7; i++) {
-        Iface0x5D4* p = *(Iface0x5D4**)(q + 0x4C);
-        if (p) {
-            if (p) {
-                p->foo(1);
-            }
-            *(Iface0x5D4**)(q + 0x4C) = 0;
-        }
-        q += 4;
-    }
-
-    destroyPlayerLocator__8IfPlayerFv();
-
-    // f70
-    Iface0x74* p70 = *(Iface0x74**)(self + 0x70);
-    if (p70) {
-        if (p70) {
-            p70->foo(1);
-        }
-        *(Iface0x74**)(self + 0x70) = 0;
-    }
-
-    // f74
-    Iface0x124* p74 = *(Iface0x124**)(self + 0x74);
-    if (p74) {
-        if (p74) {
-            p74->foo(1);
-        }
-        *(Iface0x124**)(self + 0x74) = 0;
-    }
-
-    // f78
-    Iface0x300* p78 = *(Iface0x300**)(self + 0x78);
-    if (p78) {
-        if (p78) {
-            p78->foo(1);
-        }
-        *(Iface0x300**)(self + 0x78) = 0;
-    }
-
-    // f94
-    if (*(void**)(self + 0x94)) {
-        destroyLocator__9IfAdvBossFv();
-        __dt__9IfAdvBossFv(*(void**)(self + 0x94), 1);
-        *(void**)(self + 0x94) = 0;
-    }
-
-    // f8C
-    Iface0xCC* p8C = *(Iface0xCC**)(self + 0x8C);
-    if (p8C) {
-        if (p8C) {
-            p8C->foo(1);
-        }
-        *(Iface0xCC**)(self + 0x8C) = 0;
-        *(void**)(self + 0xAC) = 0;
-    }
-
-    // fB0
-    void* pB0 = *(void**)(self + 0xB0);
-    if (pB0) {
-        exit__6gfTaskFv(pB0);
-        *(void**)(self + 0xB0) = 0;
-    }
-
-    // f9C
-    void* p9C = *(void**)(self + 0x9C);
-    if (p9C) {
-        exit__6gfTaskFv(p9C);
-        *(void**)(self + 0x9C) = 0;
-    }
-
-    // fB8
-    Iface0x8* pB8 = *(Iface0x8**)(self + 0xB8);
-    if (pB8) {
-        if (pB8) {
-            pB8->foo(1);
-        }
-        *(Iface0x8**)(self + 0xB8) = 0;
-    }
-
-    // g_gfSceneRoot
-    removeInfoCamResAnm__11gfSceneRootFv(g_gfSceneRoot);
-
-    // fA0
-    void* pA0 = *(void**)(self + 0xA0);
-    if (pA0) {
-        exit__6gfTaskFv(pA0);
-        *(void**)(self + 0xA0) = 0;
-    }
-
-    // fA4
-    void* pA4 = *(void**)(self + 0xA4);
-    if (pA4) {
-        exit__6gfTaskFv(pA4);
-        *(void**)(self + 0xA4) = 0;
-    }
-
-    // f8
-    void* p8 = *(void**)(self + 0x8);
-    if (p8) {
-        Destroy__Q34nw4r3g3d6G3dObjFv(p8);
-        *(void**)(self + 0x8) = 0;
-    }
-
-    // fC
-    void* pC = *(void**)(self + 0xC);
-    if (pC) {
-        Destroy__Q34nw4r3g3d6G3dObjFv(pC);
-        *(void**)(self + 0xC) = 0;
-    }
-
-    // f10
-    void* p10 = *(void**)(self + 0x10);
-    if (p10) {
-        Destroy__Q34nw4r3g3d6G3dObjFv(p10);
-        *(void**)(self + 0x10) = 0;
-    }
-
-    // f14
-    void* p14 = *(void**)(self + 0x14);
-    if (p14) {
-        Destroy__Q34nw4r3g3d6G3dObjFv(p14);
-        *(void**)(self + 0x14) = 0;
-    }
-
-    // f18
-    void* p18 = *(void**)(self + 0x18);
-    if (p18) {
-        Destroy__Q34nw4r3g3d6G3dObjFv(p18);
-        *(void**)(self + 0x18) = 0;
+void ifAnimTask::processDefault() {
+    nw4r::g3d::ScnGroup* group = g_IfMngr->m_game2DGroup;
+    if (group != NULL) {
+        group->G3dProc(8, 0, 0);
     }
 }
 
-}
-}
-
-namespace jj_800DBF08 {
-
-
-extern "C" {
-void* Construct__Q34nw4r3g3d9ScnChoiceFP12MEMAllocatorPUli(void*, int, int);
-void* fn_801AB6CC(void*, int, int);
-void* __ct__8IfCenterFv(void*);
-void createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(void*, void*, void*, int, int);
-void setTimePos__8IfCenterFi(void*, int);
-void createPlayerLocator__8IfPlayerFPQ34nw4r3g3d7ResFilei(void*, int);
-void* __ct__8IfPlayerFi(void*, int);
-void* __ct__7IfPhotoFv(void*);
-void createModel__7IfPhotoFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d7ResFileUl(void*, void*, void*, int, void*, int);
-void* __ct__17IfMinigameHomerunFv(void*);
-void createModel__17IfMinigameHomerunFPQ34nw4r3g3d7ResFile(void*, void*);
-void* __ct__18IfMinigameTrainingFv(void*);
-void createModel__18IfMinigameTrainingFPQ34nw4r3g3d7ResFilePvPvPUcUl(void*, void*, int, int, int, int);
-void createLocator__9IfAdvBossFPQ34nw4r3g3d7ResFile(void*);
-void* create__9IfAdvBossFPv(void*);
-void createModel__9IfAdvBossFPQ34nw4r3g3d7ResFile(void*, void*);
-void* __ct__14IfWifiIntrMenuFv(void*);
-void createModel__14IfWifiIntrMenuFPQ34nw4r3g3d7ResFilePv(void*, void*, int);
-void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(void*, void*);
-void setInfoCamResAnm__11gfSceneRootFPQ34nw4r3g3d9ResAnmScn(void*, void*);
-
-extern void* g_gfSceneRoot;
-extern const int lbl_80408580[];
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800DBF08(char* self, const unsigned char* arg2) {
-    void* spC = 0;
-    void* sp8;
-    char* p;
+void ifTask::renderPre() {
     int i;
-
-    void* allocator = gfHeapManager::getMEMAllocator(Heaps::InfoInstance);
-    *(void**)(self + 0x18) = Construct__Q34nw4r3g3d9ScnChoiceFP12MEMAllocatorPUli(allocator, 0, 2);
-    *(void**)(self + 8) = fn_801AB6CC(allocator, 0, 0x20);
-
-    if (!(*(unsigned char*)(self + 0xa8))) {
-        *(void**)(self + 0xc) = fn_801AB6CC(allocator, 0, 6);
-    }
-
-    if ((unsigned)((arg2[8] >> 2) & 0x3f) == 8) {
-        *(void**)(self + 0x10) = fn_801AB6CC(allocator, 0, 1);
-    }
-
-    *(void**)(self + 0x14) = fn_801AB6CC(allocator, 0, 6);
-
-    void* obj = operator new(0x1e4, Heaps::InfoInstance);
-    if (obj) {
-        obj = __ct__8IfCenterFv(obj);
-    }
-
-    *(void**)(self + 0x44) = obj;
-    createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(obj, self + 0x1c, self + 0x20,
-                 *(int*)(self + 0x48), lbl_80408580[*(int*)(self + 4)]);
-
-    if (*(int*)(self + 4) == 7 ||
-        (unsigned)((arg2[8] >> 2) & 0x3f) == 8) {
-        void* x = *(void**)(self + 0x44);
-        int a = 2;
-        if (*(int*)(self + 4) == 7) {
-            a = 1;
+    IfMngr* mngr = g_IfMngr;
+    int count;
+    u8 work[0x78];
+    IfPlayer::portriteRenderMainFastInit(reinterpret_cast<Rect2D*>(work), &count, MAX_PLAYERS);
+    IfPlayer::loupeRenderPreInit();
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        IfPlayer* player = mngr->m_ifPlayers[i];
+        if (player != NULL && reinterpret_cast<IfPlayerFlags*>(player)->unk5) {
+            player->portriteRenderMainFast(reinterpret_cast<Rect2D*>(work), count);
+            mngr->m_ifPlayers[i]->loupeRenderPre();
         }
-        setTimePos__8IfCenterFi(x, a);
     }
-
-    int count = 0;
-    if (arg2[0x99] != 3 && arg2[0x99] != 4) count = 1;
-    if (arg2[0xf5] != 3 && arg2[0xf5] != 4) count++;
-    if (arg2[0x151] != 3 && arg2[0x151] != 4) count++;
-    if (arg2[0x1ad] != 3 && arg2[0x1ad] != 4) count++;
-    if (arg2[0x209] != 3 && arg2[0x209] != 4) count++;
-    if (arg2[0x265] != 3 && arg2[0x265] != 4) count++;
-    if (arg2[0x2c1] != 3 && arg2[0x2c1] != 4) count++;
-
-    createPlayerLocator__8IfPlayerFPQ34nw4r3g3d7ResFilei(self + 0x1c, count);
-
-    int bits = (arg2[9] >> 2) & 7;
-    *(int*)(self + 0xb4) = bits >= 4 ? bits : 4;
-
-    p = self;
-    for (i = 0; i < *(int*)(self + 0xb4); i++) {
-        void* obj2 = operator new(0x5d8, Heaps::InfoInstance);
-        if (obj2) {
-            obj2 = __ct__8IfPlayerFi(obj2, i);
-        }
-        unsigned char flags = arg2[9];
-        *(void**)(p + 0x4c) = obj2;
-        unsigned char value = arg2[0x13];
-        static_cast<IfPlayer*>(obj2)->createModel((flags >> 5) & 7, value, reinterpret_cast<nw4r::g3d::ResFile*>(self + 0x1c),
-                                                  reinterpret_cast<nw4r::g3d::ResFile*>(self + 0x24));
-        p += 4;
-    }
-
-    if (*(int*)(self + 0x30)) {
-        void* obj3 = operator new(0x78, Heaps::InfoInstance);
-        if (obj3) {
-            obj3 = __ct__7IfPhotoFv(obj3);
-        }
-        *(void**)(self + 0x70) = obj3;
-        createModel__7IfPhotoFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d7ResFileUl(obj3, self + 0x1c, self + 0x30,
-                    *(int*)(self + 0x90), self + 0x3c,
-                    *(int*)(self + 0xbc));
-    }
-
-    if (*(int*)(self + 0x34)) {
-        void* obj4 = operator new(0x128, Heaps::InfoInstance);
-        if (obj4) {
-            obj4 = __ct__17IfMinigameHomerunFv(obj4);
-        }
-        *(void**)(self + 0x74) = obj4;
-        createModel__17IfMinigameHomerunFPQ34nw4r3g3d7ResFile(obj4, self + 0x34);
-    }
-
-    if (*(int*)(self + 0x38)) {
-        void* obj5 = operator new(0x304, Heaps::InfoInstance);
-        if (obj5) {
-            obj5 = __ct__18IfMinigameTrainingFv(obj5);
-        }
-        *(void**)(self + 0x78) = obj5;
-        createModel__18IfMinigameTrainingFPQ34nw4r3g3d7ResFilePvPvPUcUl(obj5, self + 0x38, *(int*)(self + 0x7c),
-                    *(int*)(self + 0x80), *(int*)(self + 0x84),
-                    *(int*)(self + 0x88));
-    }
-
-    if (*(int*)(self + 0x40)) {
-        createLocator__9IfAdvBossFPQ34nw4r3g3d7ResFile(self + 0x40);
-        void* obj6 = create__9IfAdvBossFPv(*(void**)(self + 0x98));
-        *(void**)(self + 0x94) = obj6;
-        createModel__9IfAdvBossFPQ34nw4r3g3d7ResFile(obj6, self + 0x40);
-    }
-
-    if (*(unsigned char*)(self + 0xa8)) {
-        void* obj7 = operator new(0xd0, Heaps::InfoInstance);
-        if (obj7) {
-            obj7 = __ct__14IfWifiIntrMenuFv(obj7);
-        }
-        *(void**)(self + 0x8c) = obj7;
-        createModel__14IfWifiIntrMenuFPQ34nw4r3g3d7ResFilePv(obj7, self + 0x1c, *(int*)(self + 0x90));
-    }
-
-    unsigned char* rec =
-        (unsigned char*)g_GameGlobal->getGlobalRecordMenuDatap();
-    if ((rec[0x28] >> 7) & 1) {
-        spC = ((nw4r::g3d::ResFile*)(self + 0x2c))
-                  ->GetResAnmScn(0).ptr();
-    } else {
-        spC = ((nw4r::g3d::ResFile*)(self + 0x28))
-                  ->GetResAnmScn(0).ptr();
-    }
-
-    sp8 = spC;
-    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&spC, &sp8);
-    setInfoCamResAnm__11gfSceneRootFPQ34nw4r3g3d9ResAnmScn(g_gfSceneRoot, &spC);
-}
-}
 }
 
-#include <gf/gf_archive.h>
-// TODO: clean up, give variables real names
-namespace jj_800DBB10 {
-extern "C" {
-void* fn_800B03F0(void*, int);
-void* getData__9gfArchiveFi11ARCNodeTypeiUs(void*, int, int, int, unsigned short);
-void* getData__9gfArchiveFi11ARCNodeTypeiPiUs(void*, int, int, int, int*, unsigned short);
+void ifTask::processDefault() {
+    g_IfMngr->main();
 }
-
-struct Obj {
-    char pad0[4];
-    int state;
-    char pad8[0x14];
-    void* f1c;
-    void* f20;
-    void* f24;
-    void* f28;
-    void* f2c;
-    void* f30;
-    void* f34;
-    void* f38;
-    void* f3c;
-    void* f40;
-    char pad44[4];
-    void* f48;
-    char pad4c[0x30];
-    void* f7c;
-    void* f80;
-    void* f84;
-    char pad88[8];
-    void* f90;
-    char pad94[4];
-    void* f98;
-    char pad9c[0x24];
-    void* resource;
-};
-
-extern "C" void fn_800DBB10(Obj* self) {
-    self->f1c = fn_800B03F0(self->resource, 0x1e);
-    if (self->state == 0 || self->state == 5 || self->state == 1 ||
-        self->state == 4 || self->state == 7 || self->state == 9) {
-        self->f20 = fn_800B03F0(self->resource, 0x28);
-    } else {
-        self->f20 = fn_800B03F0(self->resource, 0x32);
-    }
-    self->f48 = getData__9gfArchiveFi11ARCNodeTypeiUs(self->resource, 0, 1, 0x8c, 0xfffe);
-    self->f28 = fn_800B03F0(self->resource, 0xa);
-    self->f2c = fn_800B03F0(self->resource, 0xb);
-    if (self->state == 2 || self->state == 6 || self->state == 9) {
-        self->f24 = fn_800B03F0(self->resource, 0x6e);
-    }
-    if (self->state == 1) {
-        self->f34 = fn_800B03F0(self->resource, 0x46);
-    }
-    if (self->state == 5) {
-        self->f38 = fn_800B03F0(self->resource, 0x50);
-        self->f7c = getData__9gfArchiveFi11ARCNodeTypeiUs(self->resource, 0, 1, 0x96, 0xfffe);
-        self->f80 = getData__9gfArchiveFi11ARCNodeTypeiUs(self->resource, 0, 1, 0x82, 0xfffe);
-        self->f84 = getData__9gfArchiveFi11ARCNodeTypeiPiUs(self->resource, 0, 1, 0x14, (int*)((char*)self + 0x88), 0xfffe);
-    }
-    if (self->state == 7) {
-        self->f40 = fn_800B03F0(self->resource, 0x3c);
-        self->f98 = getData__9gfArchiveFi11ARCNodeTypeiUs(self->resource, 0, 1, 0x78, 0xfffe);
-    }
-    self->f90 = getData__9gfArchiveFi11ARCNodeTypeiUs(self->resource, 0, 1, 0xa0, 0xfffe);
-    self->f3c = fn_800B03F0(self->resource, 0x64);
-    self->f30 = fn_800B03F0(self->resource, 0x5a);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800DBD3C {
-
-struct Obj800DBD3C {
-    bool b0 : 1;
-    bool b1 : 1;
-    char pad1[0x1C - 0x1];
-    void* m1C;
-    void* m20;
-    void* m24;
-    void* m28;
-    void* m2C;
-    void* m30;
-    void* m34;
-    void* m38;
-    void* m3C;
-    void* m40;
-    char pad44[0x48 - 0x44];
-    void* m48;
-    char pad4C[0x7C - 0x4C];
-    void* m7C;
-    void* m80;
-    void* m84;
-    char pad88[0x90 - 0x88];
-    void* m90;
-    char pad94[0x98 - 0x94];
-    void* m98;
-    char pad9C[0xC0 - 0x9C];
-    gfArchive* mC0;
-    gfResourceLoader* mC4;
-};
-
-extern "C" void fn_800DBD3C(Obj800DBD3C* p) {
-    if (p->m1C) p->m1C = 0;
-    if (p->m20) p->m20 = 0;
-    if (p->m48) p->m48 = 0;
-    if (p->m24) p->m24 = 0;
-    if (p->m28) p->m28 = 0;
-    if (p->m2C) p->m2C = 0;
-    if (p->m30) p->m30 = 0;
-    if (p->m34) p->m34 = 0;
-    if (p->m38) p->m38 = 0;
-    if (p->m7C) p->m7C = 0;
-    if (p->m80) p->m80 = 0;
-    if (p->m84) p->m84 = 0;
-    if (p->m40) p->m40 = 0;
-    if (p->m98) p->m98 = 0;
-    if (p->m3C) p->m3C = 0;
-    if (p->m90) p->m90 = 0;
-    if (p->mC0) {
-        delete p->mC0;
-        p->mC0 = 0;
-    }
-    if (p->mC4) {
-        delete p->mC4;
-        p->mC4 = 0;
-    }
-    p->b1 = false;
-}
-}
-
-void IfMngr::dispCorps(const void* corps, int count) {
-    static_cast<IfCenter*>(m_ifCenter)->dispCorps(static_cast<const IfCenter::CorpsEntry*>(corps), count,
-                                                  reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[2]));
-}
-

@@ -1442,7 +1442,7 @@ config.libs = [
             # BYTES: the test vtable has a null RTTI slot, like the two collision shapes.
             Object(Matching, "sora/gr/collision/gr_collision_body_rhombus.cpp", extra_cflags=["-RTTI off"]),
             Object(Matching, "sora/gr/collision/gr_collision_body_circle.cpp", extra_cflags=["-RTTI off"]),
-            Object(NonMatching, "sora/if/if_mngr.cpp"),
+            Object(Matching, "sora/if/if_mngr.cpp"),
             Object(Matching, "sora/if/if_center.cpp"),
             Object(NonMatching, "sora/if/if_player.cpp"),
             Object(NonMatching, "sora/if/if_vs_result_task.cpp"),
