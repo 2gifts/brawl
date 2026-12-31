@@ -190,7 +190,9 @@ static inline void alignModelToMotion(soModuleAccesser* moduleAccesser) {
         scale.set(param2->unk10, param2->unk14, param2->unk18);
     } else {
         Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::ATTRIBUTE_MASK_MAIN);
-        // MATCH-ONLY: the double |x| temporary (assigned inside the call) keeps fabs in f0 and the frsp result in the argument register.
+        // BYTES: the absolute value is rounded from a double temporary (fabs, then frsp), as in gr_adventure_elasticity; the
+        // temporary is assigned inside the call so fabs stays in f0 and the rounding goes to the argument register
+        // ((float)fabs(x) directly rounds in place, 99.97%; a separate double local, 98.94%).
         double wide;
         rotation.m_x = 57.29578f * atan2f((float)(wide = fabs(speed.m_x)), speed.m_y);
         rotation.m_x += 57.29578f * param2->unk1C - 90.0f;
