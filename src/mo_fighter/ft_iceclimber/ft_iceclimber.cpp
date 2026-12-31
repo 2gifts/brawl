@@ -8,6 +8,9 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_REL_LINK_EXTERN
 #define FT_LINK_ORDER
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define WN_KINETIC_MEDIATOR_OUT_OF_CLASS
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA
 #define SO_KINETIC_ENERGY_ABSTRACT
 #define SO_KINETIC_ENERGY_INLINE_CTOR
 #define FT_BUILDER_HELPERS_WEAK
@@ -32,7 +35,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_ARTICLE_KIND_INFO ftPopoArticleKindInfo
 #define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
 #define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
-#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
 #define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
 #define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
 #define SO_MOTION_CHANGE_PARAM_CTOR_IN_CLASS
@@ -75,7 +77,12 @@ soArrayVector<soCollisionHitPart, 1>::~soArrayVector();
 template <>
 soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/iceclimber/ft_iceclimber_extend_param_accesser.h>
+#pragma force_active reset
+#include <it/item.h> // link order: before ftClassInfo
+#include <it/kinetic/it_kinetic_energy.h>
 #include <ft/ft_class_info_impl.h>
 #include <so/article/so_article_mediator.h>
 #include <so/so_value_accesser.h>
@@ -137,6 +144,8 @@ FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArti
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, getWeaponData106)
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, getWeaponData107)
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, getWeaponData108)
+
+extern const float s_partnerFollowDistanceMin = 0.25f;
 
 ftPopo::ftPopo(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -931,17 +940,10 @@ bool ftPopo::isEnableCoupleTech(int status) {
 extern int g_soValueVariation;
 inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
-// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; updatePosture reads its constants from the original's data
-// labels (0.0f at +0x10, 0.95f at +0x20, 0.05f at +0x24, 0.25f at +0x28).
-extern "C" {
-extern const float lbl_105_rodata_0[11];
-}
-
 // HYPOTHESIS: the second fighter of the pair follows the first one: the work ints/floats 0x10000040 and 0x11000013-0x11000021 hold a
 // ring of the five last positions and facings of the partner, and the position is eased towards the oldest entry (not in the
 // statuses where the partner must stay put).
 void ftPopo::updatePosture(bool update) {
-    const float* pool = lbl_105_rodata_0;
     StageObject::updatePosture(update);
     if (update && m_isPartner == true) {
         bool approached = false;
@@ -1050,15 +1052,15 @@ void ftPopo::updatePosture(bool update) {
                 // MATCH-ONLY: the separate double keeps the original float registers.
                 double magnitude = fabs(position.m_x - target.m_x);
                 float distance = (float)magnitude;
-                if (distance >= pool[10]) {
-                    position.m_x = pool[8] * position.m_x + pool[9] * target.m_x;
+                if (distance >= s_partnerFollowDistanceMin) {
+                    position.m_x = 0.95f * position.m_x + 0.05f * target.m_x;
                 }
                 bool followY = true;
                 switch (status) {
                 case 0xE:
                 case 0xF:
                 case 0x10:
-                    if ((float)fabs(target.m_y - position.m_y) >= pool[4]) {
+                    if ((float)fabs(target.m_y - position.m_y) >= 0.0f) {
                         followY = false;
                     }
                     break;
@@ -1067,7 +1069,7 @@ void ftPopo::updatePosture(bool update) {
                     followY = false;
                 }
                 if (followY == true) {
-                    position.m_y = pool[8] * position.m_y + pool[9] * target.m_y;
+                    position.m_y = 0.95f * position.m_y + 0.05f * target.m_y;
                 }
                 posture.setPos(&position);
                 if (status != 0x115 && status != 0x112 && status != 8 && partnerStatus != 0xA7 && partnerStatus != 0x38 && partnerStatus != 0x91) {
