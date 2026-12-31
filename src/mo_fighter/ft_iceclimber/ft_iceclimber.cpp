@@ -23,6 +23,8 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_POPO_ARTICLE_POOLS
 #define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN // BYTES: setAnimCmdData calls sora_melee's copy of the table assignment
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the weapons' kinetic builder destructor does not call the null mediator's
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define FT_POPO_MEDIATOR_IN_CLASS // link order: the mediator's virtuals are written in its class
 #define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_SUB_NATIVE_ORDER
@@ -79,6 +81,7 @@ soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 
 // MATCH-ONLY: the change request queue of the status module lives in sora_melee; the module's own teardown calls its destructor.
 inline soStatusModuleImpl::~soStatusModuleImpl() { }
+inline soDamageEventObserver::~soDamageEventObserver() { }
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
 #include <ai/ai_mgr.h>
@@ -131,16 +134,6 @@ ftPopo::ftPopo(s32 entryId,
     m_moduleAccesser->getStatusModule().setUniqProc(0xBE, &g_ftPopoStatusUniqProcessRebirth);
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftPopoTransactor* ftPopoTransactor::getInstance() {
-    static ftPopoTransactor instance;
-    return &instance;
-}
-#pragma pool_data reset
-
 // ---- the article holders --------------------------------------------------------------------------------------------
 // Every article of the fighter is built from the data of the fighter kind; its constructor borrows the owner's kind record and
 // heap module.
@@ -163,160 +156,15 @@ FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticl
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, getWeaponData108)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
-
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-soDamageEventObserver::~soDamageEventObserver() { }
-#pragma dont_inline off
-
-s32 ftPopoArticleMediator::getMediateNum() { return 5; }
-void ftPopoArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-// ---- the article mediator -------------------------------------------------------------------------------------------
-// Slots: 0 Blizzard, 1 IceShot, 2 IceBerg, 3 Rubber, 4 IceBergWind (the rest are unused).
-
-#define FT_POPO_POOL_BLIZZARD_BASE static_cast<wnArticlePool<wnPopoBlizzard, 3, ftPopoIceShotPool>&>(m_pools)
-#define FT_POPO_POOL_BLIZZARD FT_POPO_POOL_BLIZZARD_BASE.getSub()
-#define FT_POPO_POOL_ICESHOT_BASE static_cast<wnArticlePool<wnPopoIceShot, 5, ftPopoIceBergPool>&>(m_pools)
-#define FT_POPO_POOL_ICESHOT FT_POPO_POOL_ICESHOT_BASE.getSub()
-#define FT_POPO_POOL_ICEBERG_BASE static_cast<wnArticlePool<wnPopoIceBerg, 1, ftPopoRubberPool>&>(m_pools)
-#define FT_POPO_POOL_ICEBERG FT_POPO_POOL_ICEBERG_BASE.getSub()
-#define FT_POPO_POOL_RUBBER_BASE static_cast<wnArticlePool<wnPopoRubber, 1, ftPopoIceBergWindPool>&>(m_pools)
-#define FT_POPO_POOL_RUBBER FT_POPO_POOL_RUBBER_BASE.getSub()
-#define FT_POPO_POOL_ICEBERGWIND_BASE static_cast<wnArticlePool<wnPopoIceBergWind, 1, soInstancePoolRoot>&>(m_pools)
-#define FT_POPO_POOL_ICEBERGWIND FT_POPO_POOL_ICEBERGWIND_BASE.getSub()
-
-#define FT_POPO_UNUSED_SLOTS(value) \
-    WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) WN_ARTICLE_UNUSED_SLOT(7, value) \
-    WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) WN_ARTICLE_UNUSED_SLOT(10, value) \
-    WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) WN_ARTICLE_UNUSED_SLOT(13, value) \
-    WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) WN_ARTICLE_UNUSED_SLOT(16, value)
-
-void ftPopoArticleMediator::deactivate() {
-    for (s32 i = 0; i < 3; ++i) {
-        wnPopoBlizzard* weapon = FT_POPO_POOL_BLIZZARD.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 5; ++i) {
-        wnPopoIceShot* weapon = FT_POPO_POOL_ICESHOT.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnPopoIceBerg* weapon = FT_POPO_POOL_ICEBERG.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnPopoRubber* weapon = FT_POPO_POOL_RUBBER.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnPopoIceBergWind* weapon = FT_POPO_POOL_ICEBERGWIND.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
+// The article activations need the fighter class (the mediator is declared before it).
+inline bool ftPopoArticleActivator<wnPopoBlizzard>::activate(wnPopoBlizzard* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle(weapon, acc); }
+inline bool ftPopoArticleActivator<wnPopoIceShot>::activate(wnPopoIceShot* weapon, soModuleAccesser* acc) {
+    u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
+    return ftPopoTransactor::getInstance()->activeArticle1(weapon, acc, etcResId);
 }
-
-s32 ftPopoArticleMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerateMaxNum(5, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    FT_POPO_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-// The counter is a plain aggregate here; the original counts with a functor whose methods MWCC inlines.
-struct ftPopoActiveCounter {
-    bool (*m_isActive)(soArticle*);
-    s32 m_activeNum;
-    s32 m_inactiveNum;
-};
-
-s32 ftPopoArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnPopoBlizzard, 3, ftPopoIceShotPool>, ftPopoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnPopoIceShot, 5, ftPopoIceBergPool>, ftPopoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnPopoIceBerg, 1, ftPopoRubberPool>, ftPopoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<wnArticlePool<wnPopoRubber, 1, ftPopoIceBergWindPool>, ftPopoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotActiveNum<wnArticlePool<wnPopoIceBergWind, 1, soInstancePoolRoot>, ftPopoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POPO_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-bool ftPopoArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnPopoBlizzard, 3, ftPopoIceShotPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnPopoIceShot, 5, ftPopoIceBergPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnPopoIceBerg, 1, ftPopoRubberPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<wnArticlePool<wnPopoRubber, 1, ftPopoIceBergWindPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotIsGeneratable<wnArticlePool<wnPopoIceBergWind, 1, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POPO_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template <class W> struct ftPopoArticleActivator;
-template <> struct ftPopoArticleActivator<wnPopoBlizzard> {
-    static bool activate(wnPopoBlizzard* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle(weapon, acc); }
-};
-template <> struct ftPopoArticleActivator<wnPopoIceShot> {
-    static bool activate(wnPopoIceShot* weapon, soModuleAccesser* acc) {
-        u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
-        return ftPopoTransactor::getInstance()->activeArticle1(weapon, acc, etcResId);
-    }
-};
-template <> struct ftPopoArticleActivator<wnPopoIceBerg> {
-    static bool activate(wnPopoIceBerg* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle1(weapon, acc); }
-};
-template <> struct ftPopoArticleActivator<wnPopoRubber> {
-    static bool activate(wnPopoRubber* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle2(weapon, acc); }
-};
-template <> struct ftPopoArticleActivator<wnPopoIceBergWind> {
-    static bool activate(wnPopoIceBergWind* weapon, soModuleAccesser* acc) { return wnPopoIceBerg::activeArticle(weapon, acc); }
-};
-
-soArticle* ftPopoArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoBlizzard> >(static_cast<wnArticlePool<wnPopoBlizzard, 3, ftPopoIceShotPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoIceShot> >(static_cast<wnArticlePool<wnPopoIceShot, 5, ftPopoIceBergPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoIceBerg> >(static_cast<wnArticlePool<wnPopoIceBerg, 1, ftPopoRubberPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoRubber> >(static_cast<wnArticlePool<wnPopoRubber, 1, ftPopoIceBergWindPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoIceBergWind> >(static_cast<wnArticlePool<wnPopoIceBergWind, 1, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_POPO_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-template <int S, int L>
-inline bool ftPopoShootSlot1(soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-    dynamic_cast<wnPopoIceShot&>(*article).shoot();
-    return false;
-}
-
-bool ftPopoArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnPopoBlizzard>(article, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftPopoShootSlot1(article, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotShoot<wnPopoIceBerg>(article, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotShoot<wnPopoRubber>(article, WN_ARTICLE_SLOT_TAGS);
-    case 4: return wnArticleSlotShoot<wnPopoIceBergWind>(article, WN_ARTICLE_SLOT_TAGS);
-    FT_POPO_UNUSED_SLOTS(true)
-    default: return false;
-    }
-}
+inline bool ftPopoArticleActivator<wnPopoIceBerg>::activate(wnPopoIceBerg* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle1(weapon, acc); }
+inline bool ftPopoArticleActivator<wnPopoRubber>::activate(wnPopoRubber* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle2(weapon, acc); }
+inline bool ftPopoArticleActivator<wnPopoIceBergWind>::activate(wnPopoIceBergWind* weapon, soModuleAccesser* acc) { return wnPopoIceBerg::activeArticle(weapon, acc); }
 
 // ---- the fighter hooks -----------------------------------------------------------------------------------------------
 // The link events the Ice Climbers send each other (HYPOTHESIS: the field meanings follow the uses below).
@@ -339,57 +187,10 @@ struct ftPopoTransactorSlots {
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
 };
 
-void ftPopo::setCursor(bool enable) {
-    if (m_isPartner == false) {
-        Fighter::setCursor(enable);
-    }
-}
-
-void ftPopo::setNameCursor(bool enable) {
-    if (m_isPartner == false) {
-        Fighter::setNameCursor(enable);
-    }
-}
-
-void ftPopo::setLoupe(bool enable) {
-    if (m_isPartner == false) {
-        Fighter::setLoupe(enable);
-    }
-}
-
-void ftPopo::setLoupeDamage(bool enable) {
-    if (m_isPartner == false) {
-        Fighter::setLoupeDamage(enable);
-    }
-}
-
-// The second fighter of the pair borrows the sub owner and sub input of the entry.
-ftOwner* ftPopo::getOwner() {
-    if (m_isPartner == true) {
-        return g_ftManager->getSubOwner(m_entryId);
-    }
-    return g_ftManager->getOwner(m_entryId);
-}
-
-Input* ftPopo::getInput() {
-    if (m_isPartner == true) {
-        return static_cast<Input*>(g_ftManager->getSubInput(m_entryId));
-    }
-    return static_cast<Input*>(g_ftManager->getInput(m_entryId));
-}
-
-// The other fighter of the entry (none when the entry has just one).
-Fighter* ftPopo::getPartner() {
-    ftManager* manager = g_ftManager;
-    if (static_cast<u8>(manager->getFighterCount(m_entryId)) > 1) {
-        int index = 1;
-        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e)) {
-            index = 0;
-        }
-        return manager->getFighter(m_entryId, index);
-    }
-    return NULL;
-}
+#include <ft/fighter.h>
+#include <so/so_module_accesser.h>
+#include <so/so_array.h>
+#include <so/so_singleton_concrete.h>
 
 void ftPopo::processUpdate() {
     Fighter::processUpdate();
@@ -399,18 +200,6 @@ void ftPopo::processUpdate() {
         Vec3f position = link.getModelConstraintTargetNodePosition();
         posture.setPos(&position);
     }
-}
-
-bool ftPopo::notifyUseItem(BaseItem* item, u32 nodeIndex, int* unk) {
-    if (m_isPartner == true && item->soGetSubKind() == 0x14) {
-        return false;
-    }
-    return Fighter::notifyUseItem(item, nodeIndex, unk);
-}
-
-void ftPopo::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
-    reinterpret_cast<ftPopoTransactorSlots*>(ftPopoTransactor::getInstance())->notifyEventChangeSituation(kind, prevKind, moduleAccesser);
-    Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser);
 }
 
 // Link event without a payload.
@@ -464,51 +253,115 @@ void ftPopo::notifyEventChangeStatus(int statusKind, int prevStatusKind, const s
     }
 }
 
-// Link event carrying one flag right after the base fields (HYPOTHESIS: kind 0x462 tells the partner whether to stay in the move).
-struct ftPopoLinkFlagEventArgs : soLinkEventArgs {
-    ftPopoLinkFlagEventArgs(int eventKind, bool flag) : soLinkEventArgs(eventKind) { unk5 = flag; }
-};
+// TODO: clean up, give variables real names
+// The second fighter of the pair (fighter number 1, or any fighter in game kind 0x12) takes the partner animation command tables,
+// sounds and jostle data; the model swap colors swap the costume, which also swaps the partner's sounds.
+void ftPopo::postCreate() {
+    if (static_cast<u8>(g_ftManager->getFighterNo(m_entryId, m_taskId)) == 0) {
+        m_isPartner = false;
+    } else {
+        m_isPartner = true;
+    }
+    u32 swap = 0;
+    if (static_cast<u8>(g_ftManager->getFighterNo(m_entryId, m_taskId)) == 1 || g_ftManager->getFighterGmKind(m_entryId) == 0x12) {
+        setAnimCmdData(1, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[0]), 0x1F2);
+        setAnimCmdData(2, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[1]), 0x1F2);
+        setAnimCmdData(4, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[3]), 0x1F2);
+        if (isModelSwapColor(getOwner()->getFighterColor()) == false) {
+            swap = 1;
+        }
+        m_moduleAccesser->getJostleModule().setJostleData(m_data->partnerJostleData);
+        m_moduleAccesser->getJostleModule().setForceGap(true);
+    } else {
+        if (isModelSwapColor(getOwner()->getFighterColor()) == true) {
+            swap = 1;
+        }
+    }
+    if (swap == 1) {
+        setAnimCmdData(3, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[2]), 0x1F2);
+        m_moduleAccesser->getSoundModule().setSoundIdData(reinterpret_cast<soSoundModule::SoundIdData*>(m_data->partnerSoundIdData));
+    }
+    m_moduleAccesser->getResourceModule().getResourceIdAccesser()->setMdlResIndex(swap);
+    m_moduleAccesser->getGroundModule().setIgnoreFriction(true);
+    Fighter::postCreate();
+}
 
-// HYPOTHESIS: while linked to the partner (and not in the partner's own state) a few motions are mirrored to it: 0x462 for the
-// two movement motion groups, 0x456 with the partner's matching motion for the rest.
-void ftPopo::notifyEventChangeMotion(int motionKind, int, void*, soModuleAccesser* moduleAccesser) {
-    if (moduleAccesser->getLinkModule().isLink(6) == 1 && m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e) == false) {
-        int partnerMotion = -1;
-        switch (motionKind) {
-        case 0x1C2:
-            partnerMotion = 0x1EA;
-            break;
-        case 0x1C3:
-            partnerMotion = 0x1EB;
-            break;
-        case 0x1C5:
-            partnerMotion = 0x1EC;
-            break;
-        case 0x1C7:
-            partnerMotion = 0x1EE;
-            break;
-        case 0x1C9:
-            partnerMotion = 0x1F0;
-            break;
-        case 0x1D3:
-        case 0x1D8:
-        case 0x1E4: {
-            ftPopoLinkFlagEventArgs event(0x462, true);
-            moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
-            return;
+// Points one command table of an animation command unit at other fighter data.
+template <>
+void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, const acAnimCmdConv** data, s32 size) {
+    soArrayContractible<const acAnimCmdConv*>* array;
+    switch (unit) {
+    case 1:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit1.m_table.m_member; break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
-        case 0x1D5:
-        case 0x1D9:
-        case 0x1E8: {
-            ftPopoLinkFlagEventArgs event(0x462, false);
-            moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
-            return;
+        break;
+    case 2:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit2.m_table.m_member; break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
+        break;
+    case 3:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit3.m_table.m_member; break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
-        if (partnerMotion != -1) {
-            ftPopoLinkEventArgs event(0x456, partnerMotion);
-            moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
+        break;
+    case 4:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit4.m_table.m_member; break;
+        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
+        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
         }
+        break;
+    default:
+        array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance();
+        break;
+    }
+    soArrayContractibleTable<const acAnimCmdConv*>* table = dynamic_cast<soArrayContractibleTable<const acAnimCmdConv*>*>(array);
+    if (table != NULL) {
+        table->clear();
+        *table = soArrayContractibleTable<const acAnimCmdConv*>(data, size);
+    }
+}
+
+bool ftPopo::notifyUseItem(BaseItem* item, u32 nodeIndex, int* unk) {
+    if (m_isPartner == true && item->soGetSubKind() == 0x14) {
+        return false;
+    }
+    return Fighter::notifyUseItem(item, nodeIndex, unk);
+}
+
+void ftPopo::setCursor(bool enable) {
+    if (m_isPartner == false) {
+        Fighter::setCursor(enable);
+    }
+}
+
+void ftPopo::setNameCursor(bool enable) {
+    if (m_isPartner == false) {
+        Fighter::setNameCursor(enable);
+    }
+}
+
+void ftPopo::setLoupe(bool enable) {
+    if (m_isPartner == false) {
+        Fighter::setLoupe(enable);
+    }
+}
+
+void ftPopo::setLoupeDamage(bool enable) {
+    if (m_isPartner == false) {
+        Fighter::setLoupeDamage(enable);
     }
 }
 
@@ -562,6 +415,314 @@ void ftPopo::onActivate() {
         work.setFloat(lr, 0x11000021);
     }
     m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000041);
+}
+
+// The second fighter of the pair borrows the sub owner and sub input of the entry.
+ftOwner* ftPopo::getOwner() {
+    if (m_isPartner == true) {
+        return g_ftManager->getSubOwner(m_entryId);
+    }
+    return g_ftManager->getOwner(m_entryId);
+}
+
+Input* ftPopo::getInput() {
+    if (m_isPartner == true) {
+        return static_cast<Input*>(g_ftManager->getSubInput(m_entryId));
+    }
+    return static_cast<Input*>(g_ftManager->getInput(m_entryId));
+}
+
+void ftPopo::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
+    reinterpret_cast<ftPopoTransactorSlots*>(ftPopoTransactor::getInstance())->notifyEventChangeSituation(kind, prevKind, moduleAccesser);
+    Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser);
+}
+
+// BYTES: the native function addresses the local static's guard, object and destructor registration separately
+// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
+// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
+#pragma pool_data off
+ftPopoTransactor* ftPopoTransactor::getInstance() {
+    static ftPopoTransactor instance;
+    return &instance;
+}
+#pragma pool_data reset
+
+// The other fighter of the entry (none when the entry has just one).
+Fighter* ftPopo::getPartner() {
+    ftManager* manager = g_ftManager;
+    if (static_cast<u8>(manager->getFighterCount(m_entryId)) > 1) {
+        int index = 1;
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e)) {
+            index = 0;
+        }
+        return manager->getFighter(m_entryId, index);
+    }
+    return NULL;
+}
+
+// The Ice Climbers' second fighter detaches from the partner's grab through the special-s partner status.
+class ftPopoStatusUniqProcessSpecialSPartner {
+public:
+    static void detachConstraint(soModuleAccesser* moduleAccesser);
+};
+
+// HYPOTHESIS: the speed the partner sends with link event 0x459 (added to the launch speed of statuses 0x11d and 0x11f).
+struct ftPopoLinkSpeedEventArgs : soLinkEventArgs {
+    float m_x;
+    float m_y;
+};
+
+// HYPOTHESIS: the Ice Climbers' work ids are an enum type (event 0x462 selects one of two flags with it).
+enum ftPopoWorkId { };
+
+// HYPOTHESIS: an inline helper compares the fighter entries of two tasks (the pair shares one entry).
+static inline int ftPopoGetEntryIds(int taskId, const int& selfTaskId, int& entryId) {
+    int otherTaskId = taskId;
+    ftManager* manager = g_ftManager;
+    int ownTaskId = selfTaskId;
+    entryId = manager->getEntryIdFromTaskId(otherTaskId, 0);
+    return manager->getEntryIdFromTaskId(ownTaskId, 0);
+}
+
+// HYPOTHESIS: the link events the pair sends each other; the meanings follow from the statuses and work ids each one touches.
+void ftPopo::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) {
+    int motionKind;
+    switch (eventInfo->m_eventKind) {
+    case 0x455: {
+        int status = static_cast<ftPopoLinkEventArgs*>(eventInfo)->m_value;
+        if (moduleAccesser->getStatusModule().getStatusKind() == 0x10E) {
+            if (moduleAccesser->getLinkModule().isModelConstraint() == true) {
+                Vec3f position = moduleAccesser->getModelModule().getNodeGlobalPosition(2, false);
+                moduleAccesser->getLinkModule().removeModelConstraint(true);
+                moduleAccesser->m_stageObject->updateNodeSRT();
+                position.m_z = moduleAccesser->getGroundModule().getZ();
+                moduleAccesser->getPostureModule().setPos(&position);
+                moduleAccesser->getLinkModule().setAttribute(6, static_cast<soLinkConnection::Attribute>(0xD), true);
+            }
+            if (status == 0 && moduleAccesser->getGroundModule().attachGround(0) == false) {
+                moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
+                status = 0xE;
+            }
+            if (getPartner() != NULL && moduleAccesser->getLinkModule().isLink(6) == true
+                && m_moduleAccesser->getLinkModule().isValidParentShape(6) == true) {
+                Vec2f center = m_moduleAccesser->getLinkModule().getParentShapeCenterPos(6);
+                m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
+            }
+        }
+        if (status == 0x10B) {
+            standby(1);
+        } else {
+            m_moduleAccesser->getStatusModule().changeStatusRequest(status, m_moduleAccesser);
+        }
+        break;
+    }
+    case 0x456: {
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
+            return;
+        }
+        ftPopoLinkEventArgs* args = static_cast<ftPopoLinkEventArgs*>(eventInfo);
+        float frame = 0.0f;
+        if (args->m_flag == true) {
+            frame = m_moduleAccesser->getMotionModule().getFrame();
+        }
+        soMotionChangeParam param(args->m_value, frame, 1.0f, false, false, args->m_flag, false);
+        m_moduleAccesser->getMotionModule().changeMotionRequest(&param);
+        break;
+    }
+    case 0x457: {
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
+            return;
+        }
+        ftPopoLinkEventArgs* args = static_cast<ftPopoLinkEventArgs*>(eventInfo);
+        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x117) {
+            motionKind = 0x1D6;
+            if (args->m_value != 0) {
+                motionKind = 0x1D7;
+            }
+            soMotionChangeParam param(motionKind, m_moduleAccesser->getMotionModule().getFrame(), 1.0f, false, false, true, false);
+            m_moduleAccesser->getMotionModule().changeMotionRequest(&param);
+        } else {
+            m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(args->m_value), args->m_flag);
+        }
+        break;
+    }
+    case 0x458:
+        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x117 || m_moduleAccesser->getStatusModule().getStatusKind() == 0x113) {
+            if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true) {
+                ftPopoStatusUniqProcessSpecialSPartner::detachConstraint(m_moduleAccesser);
+            }
+            if ((m_moduleAccesser->getMotionModule().getKind() == 0x1D3 || m_moduleAccesser->getMotionModule().getKind() == 0x1D6)
+                && m_moduleAccesser->getGroundModule().attachGround(0) == true) {
+                m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(0), false);
+                m_moduleAccesser->getStatusModule().changeStatusRequest(0, m_moduleAccesser);
+            } else {
+                m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
+                m_moduleAccesser->getStatusModule().changeStatusRequest(0x10, m_moduleAccesser);
+            }
+        }
+        break;
+    case 0x459: {
+        ftPopoLinkSpeedEventArgs* args = static_cast<ftPopoLinkSpeedEventArgs*>(eventInfo);
+        float lr = m_moduleAccesser->getPostureModule().getLr() < 0.0f ? -1 : 1;
+        Vec2f speed(soValueAccesser::getConstantFloat(moduleAccesser, 0xFCC, 0) * lr, soValueAccesser::getConstantFloat(moduleAccesser, 0xFCD, 0));
+        float scale = m_moduleAccesser->getPostureModule().getScale();
+        if (scale < 1.0f) {
+            speed.m_x *= scale;
+            speed.m_y *= scale;
+        }
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true && m_moduleAccesser->getStatusModule().getStatusKind() == 0x11D) {
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_x + args->m_x, 0x21000004);
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_y + args->m_y, 0x21000005);
+        } else if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false && m_moduleAccesser->getStatusModule().getStatusKind() == 0x11F) {
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_x + args->m_x, 0x21000004);
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_y + args->m_y, 0x21000005);
+        }
+        break;
+    }
+    case 0x3B:
+        if (unk4 == 6 && stageObject->soGetKind() == 0 && stageObject->soGetSubKind() == 0xF && m_isPartner == false) {
+            int partnerEntryId;
+            int selfEntryId = ftPopoGetEntryIds(stageObject->m_taskId, m_taskId, partnerEntryId);
+            if (selfEntryId == partnerEntryId
+                && m_moduleAccesser->getLinkModule().link(6, stageObject->m_taskId) == false) {
+                return;
+            }
+        }
+        break;
+    case 0x45A:
+        if (m_isPartner == false && m_moduleAccesser->getStatusModule().getStatusKind() == 0x119) {
+            m_moduleAccesser->getWorkManageModule().onFlag(0x22000012);
+        }
+        break;
+    case 0x45B:
+        if (m_isPartner == true && m_moduleAccesser->getStatusModule().getStatusKind() == 0x120) {
+            m_moduleAccesser->getWorkManageModule().onFlag(0x22000010);
+        }
+        break;
+    case 0x45C:
+        m_moduleAccesser->getWorkManageModule().offFlag(0x1200003F);
+        endFinal(true, true, false);
+        break;
+    case 0x45D:
+        if (m_moduleAccesser->getGenerateArticleManageModule().isExist(3) == true) {
+            m_moduleAccesser->getGenerateArticleManageModule().changeStatus(3, 3, 0);
+        }
+        break;
+    case 0x45E:
+        reqSummonsEffect();
+        standby(1);
+        break;
+    case 0x462:
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
+            return;
+        }
+        switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
+        case 0x117:
+            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000010) : ftPopoWorkId(0x22000011));
+            break;
+        case 0x120:
+            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000011) : ftPopoWorkId(0x22000012));
+            break;
+        case 0x11A:
+            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000014) : ftPopoWorkId(0x22000015));
+            break;
+        }
+        break;
+    case 0x461:
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true && isActive() == true
+            && m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) == false) {
+            toKnockOut();
+        }
+        break;
+    }
+    Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObject, unk4);
+}
+
+// Link event carrying one flag right after the base fields (HYPOTHESIS: kind 0x462 tells the partner whether to stay in the move).
+struct ftPopoLinkFlagEventArgs : soLinkEventArgs {
+    ftPopoLinkFlagEventArgs(int eventKind, bool flag) : soLinkEventArgs(eventKind) { unk5 = flag; }
+};
+
+// HYPOTHESIS: while linked to the partner (and not in the partner's own state) a few motions are mirrored to it: 0x462 for the
+// two movement motion groups, 0x456 with the partner's matching motion for the rest.
+void ftPopo::notifyEventChangeMotion(int motionKind, int, void*, soModuleAccesser* moduleAccesser) {
+    if (moduleAccesser->getLinkModule().isLink(6) == 1 && m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e) == false) {
+        int partnerMotion = -1;
+        switch (motionKind) {
+        case 0x1C2:
+            partnerMotion = 0x1EA;
+            break;
+        case 0x1C3:
+            partnerMotion = 0x1EB;
+            break;
+        case 0x1C5:
+            partnerMotion = 0x1EC;
+            break;
+        case 0x1C7:
+            partnerMotion = 0x1EE;
+            break;
+        case 0x1C9:
+            partnerMotion = 0x1F0;
+            break;
+        case 0x1D3:
+        case 0x1D8:
+        case 0x1E4: {
+            ftPopoLinkFlagEventArgs event(0x462, true);
+            moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
+            return;
+        }
+        case 0x1D5:
+        case 0x1D9:
+        case 0x1E8: {
+            ftPopoLinkFlagEventArgs event(0x462, false);
+            moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
+            return;
+        }
+        }
+        if (partnerMotion != -1) {
+            ftPopoLinkEventArgs event(0x456, partnerMotion);
+            moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
+        }
+    }
+}
+
+// HYPOTHESIS: the blizzard starts at model node 0x27 moved by the parameter offsets (x follows the facing).
+bool ftPopo::activeArticle(wnPopoBlizzard* weapon, soModuleAccesser* acc) {
+    Vec3f position = acc->getModelModule().getNodeGlobalPosition(0x27, false);
+    float lr = acc->getPostureModule().getLr() < 0.0f ? -1 : 1;
+    float offsetX = soValueAccesser::getConstantFloat(acc, 0xfa4, 0);
+    position.m_x += offsetX * lr;
+    position.m_y += soValueAccesser::getConstantFloat(acc, 0xfa5, 0);
+    position.m_z = 0.0f;
+    soTeamModule& teamModule = acc->getTeamModule();
+    int founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, teamModule.getTeam()->getNo(), &position, acc->getPostureModule().getLr());
+    return false;
+}
+
+// HYPOTHESIS: the iceberg (the Final Smash) appears at the stage's Final Smash position 5, facing the Ice Climbers' way.
+bool ftPopo::activeArticle1(wnPopoIceBerg* weapon, soModuleAccesser* acc) {
+    Vec3f position(0.0f, 0.0f, 0.0f);
+    if (g_Stage == NULL) {
+        return false;
+    }
+    g_Stage->getKirifudaPos(&position, 5);
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    int founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(),
+            teamModule.getTeam()->getNo(), &position, acc->getPostureModule().getLr(), 0x1F);
+    return true;
+}
+
+// HYPOTHESIS: the rubber starts with the task id of the fighter, the effect resource, the team and the task id of the link 6 parent.
+bool ftPopo::activeArticle2(wnPopoRubber* weapon, soModuleAccesser* acc) {
+    int founderTaskId;
+    int parentTaskId = acc->getLinkModule().getParentTaskId(6);
+    soResourceModule& resources = acc->getResourceModule();
+    founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), acc->getTeamModule().getTeam()->getNo(), parentTaskId);
+    return true;
 }
 
 // HYPOTHESIS: the statuses the partner may be in for a couple technique (the Ice Climbers' synchronized specials check it).
@@ -808,46 +969,6 @@ void ftPopo::analyzeSeal(void* seal) {
     }
 }
 
-int ftPopo::getHaveItemKind(StageObject* partner) {
-    soItemManageModule* items = soExternalValueAccesser::getItemManageModule(partner);
-    if (items->isHaveItem(0) == false) {
-        return -1;
-    }
-    return items->getHaveItemKind(0);
-}
-
-void ftPopo::reqSummonsEffect() {
-    Vec3f position = m_moduleAccesser->getPostureModule().getPos();
-    m_moduleAccesser->getEffectModule().req(static_cast<EfID>(0x36), &position, &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
-}
-
-void ftPopo::toKnockOut() {
-    Fighter::toKnockOut();
-    if (!m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e)
-        && m_moduleAccesser->getLinkModule().isLink(6) == 1) {
-        ftPopoLinkKindEventArgs event(0x461);
-        m_moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
-    }
-}
-
-void ftPopo::adjustParentGroundCollision(int, float* bounds) {
-    switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
-    case 0x117:
-    case 0x11a: {
-        float up, down, left, right;
-        m_moduleAccesser->getGroundModule().calcRhombusModify(&up, &down, &left, &right, 0);
-        if (left < bounds[2]) {
-            bounds[2] = left;
-        }
-        if (right > bounds[3]) {
-            bounds[3] = right;
-        }
-        break;
-    }
-    }
-}
-
-
 void ftPopo::onDeadEnd() {
     Fighter::onDeadEnd();
     Fighter* partner = getPartner();
@@ -856,73 +977,6 @@ void ftPopo::onDeadEnd() {
         ftPopoLinkKindEventArgs event(0x45e);
         m_moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
     }
-}
-
-// HYPOTHESIS: the rubber starts with the task id of the fighter, the effect resource, the team and the task id of the link 6 parent.
-bool ftPopo::activeArticle2(wnPopoRubber* weapon, soModuleAccesser* acc) {
-    int founderTaskId;
-    int parentTaskId = acc->getLinkModule().getParentTaskId(6);
-    soResourceModule& resources = acc->getResourceModule();
-    founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), acc->getTeamModule().getTeam()->getNo(), parentTaskId);
-    return true;
-}
-
-// HYPOTHESIS: the blizzard starts at model node 0x27 moved by the parameter offsets (x follows the facing).
-bool ftPopo::activeArticle(wnPopoBlizzard* weapon, soModuleAccesser* acc) {
-    Vec3f position = acc->getModelModule().getNodeGlobalPosition(0x27, false);
-    float lr = acc->getPostureModule().getLr() < 0.0f ? -1 : 1;
-    float offsetX = soValueAccesser::getConstantFloat(acc, 0xfa4, 0);
-    position.m_x += offsetX * lr;
-    position.m_y += soValueAccesser::getConstantFloat(acc, 0xfa5, 0);
-    position.m_z = 0.0f;
-    soTeamModule& teamModule = acc->getTeamModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, teamModule.getTeam()->getNo(), &position, acc->getPostureModule().getLr());
-    return false;
-}
-
-// HYPOTHESIS: the iceberg (the Final Smash) appears at the stage's Final Smash position 5, facing the Ice Climbers' way.
-bool ftPopo::activeArticle1(wnPopoIceBerg* weapon, soModuleAccesser* acc) {
-    Vec3f position(0.0f, 0.0f, 0.0f);
-    if (g_Stage == NULL) {
-        return false;
-    }
-    g_Stage->getKirifudaPos(&position, 5);
-    soTeamModule& teamModule = acc->getTeamModule();
-    soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(),
-            teamModule.getTeam()->getNo(), &position, acc->getPostureModule().getLr(), 0x1F);
-    return true;
-}
-
-// HYPOTHESIS: whether the partner is within the AI follow distance (the first float of the AI system parameters).
-bool ftPopo::isApproachPartner(StageObject* partner) {
-    Vec3f partnerPos = soExternalValueAccesser::getPos(partner);
-    Vec3f diff = m_moduleAccesser->getPostureModule().getPos() - partnerPos;
-    float dist = *static_cast<float*>(aiMgr::getAiSystemPar());
-    return diff.lengthSq() <= dist * dist;
-}
-
-bool ftPopo::checkTransitionStatus(u32 statusKind) {
-    if (!Fighter::checkTransitionStatus(statusKind)) {
-        return false;
-    }
-    switch (static_cast<int>(statusKind)) {
-    case 0x26:
-    case 0x2a:
-        getPartner();
-        if (m_isPartner == true) {
-            Fighter* partner = getPartner();
-            if (partner && getHaveItemKind(partner) == 0x21 && isApproachPartner(partner)
-                && soExternalValueAccesser::getStatusKind(partner) == 0xa1) {
-                return false;
-            }
-        }
-        break;
-    }
-    return true;
 }
 
 void ftPopo::onStart(int startKind) {
@@ -979,267 +1033,71 @@ void ftPopo::onStart(int startKind) {
     }
 }
 
-#include <ft/fighter.h>
-#include <so/so_module_accesser.h>
-#include <so/so_array.h>
-#include <so/so_singleton_concrete.h>
-// TODO: clean up, give variables real names
-// The second fighter of the pair (fighter number 1, or any fighter in game kind 0x12) takes the partner animation command tables,
-// sounds and jostle data; the model swap colors swap the costume, which also swaps the partner's sounds.
-void ftPopo::postCreate() {
-    if (static_cast<u8>(g_ftManager->getFighterNo(m_entryId, m_taskId)) == 0) {
-        m_isPartner = false;
-    } else {
-        m_isPartner = true;
-    }
-    u32 swap = 0;
-    if (static_cast<u8>(g_ftManager->getFighterNo(m_entryId, m_taskId)) == 1 || g_ftManager->getFighterGmKind(m_entryId) == 0x12) {
-        setAnimCmdData(1, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[0]), 0x1F2);
-        setAnimCmdData(2, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[1]), 0x1F2);
-        setAnimCmdData(4, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[3]), 0x1F2);
-        if (isModelSwapColor(getOwner()->getFighterColor()) == false) {
-            swap = 1;
-        }
-        m_moduleAccesser->getJostleModule().setJostleData(m_data->partnerJostleData);
-        m_moduleAccesser->getJostleModule().setForceGap(true);
-    } else {
-        if (isModelSwapColor(getOwner()->getFighterColor()) == true) {
-            swap = 1;
-        }
-    }
-    if (swap == 1) {
-        setAnimCmdData(3, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[2]), 0x1F2);
-        m_moduleAccesser->getSoundModule().setSoundIdData(reinterpret_cast<soSoundModule::SoundIdData*>(m_data->partnerSoundIdData));
-    }
-    m_moduleAccesser->getResourceModule().getResourceIdAccesser()->setMdlResIndex(swap);
-    m_moduleAccesser->getGroundModule().setIgnoreFriction(true);
-    Fighter::postCreate();
+void ftPopo::reqSummonsEffect() {
+    Vec3f position = m_moduleAccesser->getPostureModule().getPos();
+    m_moduleAccesser->getEffectModule().req(static_cast<EfID>(0x36), &position, &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
 }
 
-// Points one command table of an animation command unit at other fighter data.
-template <>
-void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, const acAnimCmdConv** data, s32 size) {
-    soArrayContractible<const acAnimCmdConv*>* array;
-    switch (unit) {
-    case 1:
-        switch (index) {
-        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit1.m_table.m_member; break;
-        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
-        }
-        break;
-    case 2:
-        switch (index) {
-        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit2.m_table.m_member; break;
-        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
-        }
-        break;
-    case 3:
-        switch (index) {
-        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit3.m_table.m_member; break;
-        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
-        }
-        break;
-    case 4:
-        switch (index) {
-        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit4.m_table.m_member; break;
-        case 1: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        case 2: array = &soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance; break;
-        default: array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance(); break;
-        }
-        break;
-    default:
-        array = soSingletonHolder<soArrayContractibleNull<const acAnimCmdConv*> >::getInstance();
-        break;
-    }
-    soArrayContractibleTable<const acAnimCmdConv*>* table = dynamic_cast<soArrayContractibleTable<const acAnimCmdConv*>*>(array);
-    if (table != NULL) {
-        table->clear();
-        *table = soArrayContractibleTable<const acAnimCmdConv*>(data, size);
+void ftPopo::toKnockOut() {
+    Fighter::toKnockOut();
+    if (!m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e)
+        && m_moduleAccesser->getLinkModule().isLink(6) == 1) {
+        ftPopoLinkKindEventArgs event(0x461);
+        m_moduleAccesser->getLinkModule().sendEventNodes(6, event, 0);
     }
 }
 
-// The Ice Climbers' second fighter detaches from the partner's grab through the special-s partner status.
-class ftPopoStatusUniqProcessSpecialSPartner {
-public:
-    static void detachConstraint(soModuleAccesser* moduleAccesser);
-};
-
-// HYPOTHESIS: the speed the partner sends with link event 0x459 (added to the launch speed of statuses 0x11d and 0x11f).
-struct ftPopoLinkSpeedEventArgs : soLinkEventArgs {
-    float m_x;
-    float m_y;
-};
-
-// HYPOTHESIS: the Ice Climbers' work ids are an enum type (event 0x462 selects one of two flags with it).
-enum ftPopoWorkId { };
-
-// HYPOTHESIS: an inline helper compares the fighter entries of two tasks (the pair shares one entry).
-static inline int ftPopoGetEntryIds(int taskId, const int& selfTaskId, int& entryId) {
-    int otherTaskId = taskId;
-    ftManager* manager = g_ftManager;
-    int ownTaskId = selfTaskId;
-    entryId = manager->getEntryIdFromTaskId(otherTaskId, 0);
-    return manager->getEntryIdFromTaskId(ownTaskId, 0);
+bool ftPopo::checkTransitionStatus(u32 statusKind) {
+    if (!Fighter::checkTransitionStatus(statusKind)) {
+        return false;
+    }
+    switch (static_cast<int>(statusKind)) {
+    case 0x26:
+    case 0x2a:
+        getPartner();
+        if (m_isPartner == true) {
+            Fighter* partner = getPartner();
+            if (partner && getHaveItemKind(partner) == 0x21 && isApproachPartner(partner)
+                && soExternalValueAccesser::getStatusKind(partner) == 0xa1) {
+                return false;
+            }
+        }
+        break;
+    }
+    return true;
 }
 
-// HYPOTHESIS: the link events the pair sends each other; the meanings follow from the statuses and work ids each one touches.
-void ftPopo::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) {
-    int motionKind;
-    switch (eventInfo->m_eventKind) {
-    case 0x455: {
-        int status = static_cast<ftPopoLinkEventArgs*>(eventInfo)->m_value;
-        if (moduleAccesser->getStatusModule().getStatusKind() == 0x10E) {
-            if (moduleAccesser->getLinkModule().isModelConstraint() == true) {
-                Vec3f position = moduleAccesser->getModelModule().getNodeGlobalPosition(2, false);
-                moduleAccesser->getLinkModule().removeModelConstraint(true);
-                moduleAccesser->m_stageObject->updateNodeSRT();
-                position.m_z = moduleAccesser->getGroundModule().getZ();
-                moduleAccesser->getPostureModule().setPos(&position);
-                moduleAccesser->getLinkModule().setAttribute(6, static_cast<soLinkConnection::Attribute>(0xD), true);
-            }
-            if (status == 0 && moduleAccesser->getGroundModule().attachGround(0) == false) {
-                moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
-                status = 0xE;
-            }
-            if (getPartner() != NULL && moduleAccesser->getLinkModule().isLink(6) == true
-                && m_moduleAccesser->getLinkModule().isValidParentShape(6) == true) {
-                Vec2f center = m_moduleAccesser->getLinkModule().getParentShapeCenterPos(6);
-                m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
-            }
+int ftPopo::getHaveItemKind(StageObject* partner) {
+    soItemManageModule* items = soExternalValueAccesser::getItemManageModule(partner);
+    if (items->isHaveItem(0) == false) {
+        return -1;
+    }
+    return items->getHaveItemKind(0);
+}
+
+// HYPOTHESIS: whether the partner is within the AI follow distance (the first float of the AI system parameters).
+bool ftPopo::isApproachPartner(StageObject* partner) {
+    Vec3f partnerPos = soExternalValueAccesser::getPos(partner);
+    Vec3f diff = m_moduleAccesser->getPostureModule().getPos() - partnerPos;
+    float dist = *static_cast<float*>(aiMgr::getAiSystemPar());
+    return diff.lengthSq() <= dist * dist;
+}
+
+void ftPopo::adjustParentGroundCollision(int, float* bounds) {
+    switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
+    case 0x117:
+    case 0x11a: {
+        float up, down, left, right;
+        m_moduleAccesser->getGroundModule().calcRhombusModify(&up, &down, &left, &right, 0);
+        if (left < bounds[2]) {
+            bounds[2] = left;
         }
-        if (status == 0x10B) {
-            standby(1);
-        } else {
-            m_moduleAccesser->getStatusModule().changeStatusRequest(status, m_moduleAccesser);
+        if (right > bounds[3]) {
+            bounds[3] = right;
         }
         break;
     }
-    case 0x456: {
-        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
-            return;
-        }
-        ftPopoLinkEventArgs* args = static_cast<ftPopoLinkEventArgs*>(eventInfo);
-        float frame = 0.0f;
-        if (args->m_flag == true) {
-            frame = m_moduleAccesser->getMotionModule().getFrame();
-        }
-        soMotionChangeParam param(args->m_value, frame, 1.0f, false, false, args->m_flag, false);
-        m_moduleAccesser->getMotionModule().changeMotionRequest(&param);
-        break;
     }
-    case 0x457: {
-        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
-            return;
-        }
-        ftPopoLinkEventArgs* args = static_cast<ftPopoLinkEventArgs*>(eventInfo);
-        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x117) {
-            motionKind = 0x1D6;
-            if (args->m_value != 0) {
-                motionKind = 0x1D7;
-            }
-            soMotionChangeParam param(motionKind, m_moduleAccesser->getMotionModule().getFrame(), 1.0f, false, false, true, false);
-            m_moduleAccesser->getMotionModule().changeMotionRequest(&param);
-        } else {
-            m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(args->m_value), args->m_flag);
-        }
-        break;
-    }
-    case 0x458:
-        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x117 || m_moduleAccesser->getStatusModule().getStatusKind() == 0x113) {
-            if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true) {
-                ftPopoStatusUniqProcessSpecialSPartner::detachConstraint(m_moduleAccesser);
-            }
-            if ((m_moduleAccesser->getMotionModule().getKind() == 0x1D3 || m_moduleAccesser->getMotionModule().getKind() == 0x1D6)
-                && m_moduleAccesser->getGroundModule().attachGround(0) == true) {
-                m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(0), false);
-                m_moduleAccesser->getStatusModule().changeStatusRequest(0, m_moduleAccesser);
-            } else {
-                m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
-                m_moduleAccesser->getStatusModule().changeStatusRequest(0x10, m_moduleAccesser);
-            }
-        }
-        break;
-    case 0x459: {
-        ftPopoLinkSpeedEventArgs* args = static_cast<ftPopoLinkSpeedEventArgs*>(eventInfo);
-        float lr = m_moduleAccesser->getPostureModule().getLr() < 0.0f ? -1 : 1;
-        Vec2f speed(soValueAccesser::getConstantFloat(moduleAccesser, 0xFCC, 0) * lr, soValueAccesser::getConstantFloat(moduleAccesser, 0xFCD, 0));
-        float scale = m_moduleAccesser->getPostureModule().getScale();
-        if (scale < 1.0f) {
-            speed.m_x *= scale;
-            speed.m_y *= scale;
-        }
-        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true && m_moduleAccesser->getStatusModule().getStatusKind() == 0x11D) {
-            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_x + args->m_x, 0x21000004);
-            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_y + args->m_y, 0x21000005);
-        } else if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false && m_moduleAccesser->getStatusModule().getStatusKind() == 0x11F) {
-            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_x + args->m_x, 0x21000004);
-            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_y + args->m_y, 0x21000005);
-        }
-        break;
-    }
-    case 0x3B:
-        if (unk4 == 6 && stageObject->soGetKind() == 0 && stageObject->soGetSubKind() == 0xF && m_isPartner == false) {
-            int partnerEntryId;
-            int selfEntryId = ftPopoGetEntryIds(stageObject->m_taskId, m_taskId, partnerEntryId);
-            if (selfEntryId == partnerEntryId
-                && m_moduleAccesser->getLinkModule().link(6, stageObject->m_taskId) == false) {
-                return;
-            }
-        }
-        break;
-    case 0x45A:
-        if (m_isPartner == false && m_moduleAccesser->getStatusModule().getStatusKind() == 0x119) {
-            m_moduleAccesser->getWorkManageModule().onFlag(0x22000012);
-        }
-        break;
-    case 0x45B:
-        if (m_isPartner == true && m_moduleAccesser->getStatusModule().getStatusKind() == 0x120) {
-            m_moduleAccesser->getWorkManageModule().onFlag(0x22000010);
-        }
-        break;
-    case 0x45C:
-        m_moduleAccesser->getWorkManageModule().offFlag(0x1200003F);
-        endFinal(true, true, false);
-        break;
-    case 0x45D:
-        if (m_moduleAccesser->getGenerateArticleManageModule().isExist(3) == true) {
-            m_moduleAccesser->getGenerateArticleManageModule().changeStatus(3, 3, 0);
-        }
-        break;
-    case 0x45E:
-        reqSummonsEffect();
-        standby(1);
-        break;
-    case 0x462:
-        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
-            return;
-        }
-        switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
-        case 0x117:
-            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000010) : ftPopoWorkId(0x22000011));
-            break;
-        case 0x120:
-            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000011) : ftPopoWorkId(0x22000012));
-            break;
-        case 0x11A:
-            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000014) : ftPopoWorkId(0x22000015));
-            break;
-        }
-        break;
-    case 0x461:
-        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true && isActive() == true
-            && m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) == false) {
-            toKnockOut();
-        }
-        break;
-    }
-    Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObject, unk4);
 }
 
 // The motion change parameter constructor is defined after the link events, which call it out of line.
