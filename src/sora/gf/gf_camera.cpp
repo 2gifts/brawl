@@ -349,6 +349,11 @@ void gfCamera::renderDebug() const {
 // A point with w = 1, as the projections below lay it out on the stack.
 struct Position4 { float x, y, z, w; };
 
+// One component of a point multiplied by a transposed projection matrix.
+static inline float projectRow(const Mtx44 transposed, int i, const Position4& p) {
+    return transposed[0][i] * p.x + transposed[1][i] * p.y + transposed[2][i] * p.z + transposed[3][i];
+}
+
 void gfCamera::calcProjection3Dto2D(const Vec3f* world, Vec2f* screen) {
     Mtx44 projection, transposed;
     if (m_projectionType == Projection_Perspective) C_MTXPerspective(projection, m_fovY * 57.29578f, m_aspect, m_near, m_far);
@@ -358,12 +363,11 @@ void gfCamera::calcProjection3Dto2D(const Vec3f* world, Vec2f* screen) {
     Position4 position;
     position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
     view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
-    float cx = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
-    float cy = transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1];
-    float cw = transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3];
-    float invW = 1.0f / cw;
-    screen->m_x = (cx * invW + 1.0f) * (0.5f * m_viewportWidth);
-    screen->m_y = (1.0f - cy * invW) * (0.5f * m_viewportHeight);
+    float x = projectRow(transposed, 0, position);
+    float y = projectRow(transposed, 1, position);
+    float invW = 1.0f / projectRow(transposed, 3, position);
+    screen->m_x = (x * invW + 1.0f) * (0.5f * m_viewportWidth);
+    screen->m_y = (1.0f - y * invW) * (0.5f * m_viewportHeight);
 }
 
 // These tests deliberately use abs(depth), ignore near/far, and accept spheres behind the eye.
@@ -484,12 +488,8 @@ extern "C" void fn_8001A194(int index, const Vec3f* world, Vec3f* screen) {
     Position4 position;
     position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
     view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
-    float clipX = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
-    float clipY = transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1];
-    float clipZ = transposed[0][2] * position.x + transposed[1][2] * position.y + transposed[2][2] * position.z + transposed[3][2];
-    float clipW = transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3];
-    float invW = 1.0f / clipW;
-    screen->m_x = (clipX * invW + 1.0f) * 320.0f;
-    screen->m_y = (1.0f - clipY * invW) * 240.0f;
-    screen->m_z = clipZ * invW;
+    float invW = 1.0f / projectRow(transposed, 3, position);
+    screen->m_x = (projectRow(transposed, 0, position) * invW + 1.0f) * 320.0f;
+    screen->m_y = (1.0f - projectRow(transposed, 1, position) * invW) * 240.0f;
+    screen->m_z = projectRow(transposed, 2, position) * invW;
 }

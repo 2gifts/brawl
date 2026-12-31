@@ -468,9 +468,7 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
         }
         timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;
         distAtT1 = timEntry->m_separatingNormal.w -
-                   (in3.m_linearTimInfo.x * timEntry->m_separatingNormal.x +
-                    in3.m_linearTimInfo.y * timEntry->m_separatingNormal.y +
-                    in3.m_linearTimInfo.z * timEntry->m_separatingNormal.z + in3.m_linearTimInfo.w);
+                   (in3.m_linearTimInfo.dot3(timEntry->m_separatingNormal) + in3.m_linearTimInfo.w);
         if (distAtT1 >= input.getTolerance()) {
             timEntry->m_separatingNormal.w = distAtT1;
             if (entry->m_numContactPoints) {
@@ -516,7 +514,6 @@ void hkAgentNnMachine_ProcessAgent(hkAgentNnEntry* entry, const hkProcessCollisi
 // Runs every agent entry of the track (the inline of ProcessAgent) and hands the new contact points
 // of each entry to its contact manager. Stops when the step ran the heap dry; otherwise reports the number of
 // entries whose separating plane kept the pair apart.
-// NONMATCHING (99.9%): the two float constants kept over the loop have their registers swapped.
 void hkAgentNnMachine_ProcessTrack(hkSimulationIsland* island, hkAgentNnTrack& track,
                                    const hkProcessCollisionInput& input) {
     int numTim = 0;

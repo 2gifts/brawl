@@ -4756,8 +4756,8 @@ void fn_80264F68(TMCC_JPEGDEC_ExifTagInfo* info, u16 endian, u8* entry) {
 
 #pragma push
 #pragma opt_propagation off
-s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
-    u8* p;
+s32 fn_802644D4(u8* p, u16 size, void* infoPtr) {
+    u8* data = p;
     TMCC_JPEGDEC_ExifTagInfo* info = (TMCC_JPEGDEC_ExifTagInfo*)infoPtr;
     u16 endian;
     u16 magic;
@@ -4828,8 +4828,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
 
     count = exif_read_u16(p, endian);
     p += 2;
-    rem -= 2;
-    if (rem < count * 12) {
+    if ((u16)(rem - 2) < count * 12) {
         return -0xA1;
     }
 
@@ -4851,8 +4850,7 @@ s32 fn_802644D4(u8* data, u16 size, void* infoPtr) {
 
     count = exif_read_u16(p, endian);
     p += 2;
-    rem -= 2;
-    if (rem < count * 12) {
+    if ((u16)(rem - 2) < count * 12) {
         return -0xA1;
     }
 

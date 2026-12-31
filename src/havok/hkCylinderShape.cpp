@@ -242,7 +242,6 @@ void hkCylinderShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const
     out->m_flag = 1;
 }
 
-// TODO: clean up: near miss (99.7): two registers of the diagonal factor and the order of the last w store differ.
 // Eight spheres around each end of the axis (the perpendicular directions every 45 degrees at the cylinder
 // radius) and, for a long cylinder, one sphere past each end along the axis.
 hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
@@ -261,16 +260,20 @@ hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
         radius *= m_cylBaseRadiusFactorForHeightFieldCollisions;
     }
     b.setAdd4(m_perpendicular1, m_perpendicular2);
-    b.mul4(0.70710677f * radius);
+    hkReal scale = 0.70710677f * radius;
+    b.mul4(scale);
     c.setSub4(m_perpendicular1, m_perpendicular2);
-    c.mul4(0.70710677f * radius);
-    a.setMul4(radius, m_perpendicular1);
-    d.setMul4(radius, m_perpendicular2);
+    c.mul4(scale);
+    // HYPOTHESIS: copy, then scale in place (scaling the member straight into the local schedules differently).
+    a = m_perpendicular1;
+    a.setMul4(radius, a);
+    d = m_perpendicular2;
+    d.setMul4(radius, d);
+    const hkVector4* vertices = &m_vertexA;
     a.w = 0.0f;
+    d.w = 0.0f;
     b.w = 0.0f;
     c.w = 0.0f;
-    d.w = 0.0f;
-    const hkVector4* vertices = &m_vertexA;
     for (int i = 0; i < 2; i++) {
         const hkVector4& v = vertices[i];
         hkVector4* out = &spheres[i * 8];

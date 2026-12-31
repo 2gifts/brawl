@@ -694,30 +694,6 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
                            hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState);
 
-// HYPOTHESIS: the solver step values filled from the solver and step infos in an inline.
-static inline void hkSolverStepValues_init(hkSolverStepValues& values, const hkSolverInfo& si, const hkStepInfo& stepInfo) {
-    // HYPOTHESIS: the derived values are computed before any field is stored (the target's load order).
-    hkReal unk00 = si.m_unk124;
-    hkReal unk04 = si.m_unk124 * si.m_unk130;
-    hkReal unk18 = si.m_unk138 * si.m_unk134;
-    hkReal unk1C = si.m_unk54 * si.m_unk128;
-    hkReal unk24 = si.m_unk5C * si.m_unk128;
-    hkReal deltaTime = stepInfo.m_deltaTime;
-    hkReal invDeltaTime = stepInfo.m_invDeltaTime;
-    values.m_unk00 = unk00;
-    values.m_unk04 = unk04;
-    values.m_unk08 = si.m_unk128;
-    values.m_unk14 = si.m_unk138;
-    values.m_unk18 = unk18;
-    values.m_unk38 = si.m_unk04;
-    values.m_unk3C = si.m_unk08;
-    values.m_unk1C = unk1C;
-    values.m_unk20 = si.m_unk08;
-    values.m_unk24 = unk24;
-    values.m_deltaTime = deltaTime;
-    values.m_invDeltaTime = invDeltaTime;
-}
-
 // HYPOTHESIS: the entity's island getter (the returned value is coloured after the other locals).
 static inline hkSimulationIsland* hkEntity_getSimulationIsland(hkEntity* e) { return e->m_simulationIsland; }
 
@@ -799,7 +775,6 @@ static inline void hkContinuousSimulation_removeSolvedToiEvents(hkArray<hkToiEve
 // one-step solver (tau 0.5, damping 1.4), the events of the bodies that moved are dropped, and the moved bodies are
 // collided again (continuous broad and narrow phase over their collision entries) up to the current time.
 // HYPOTHESIS: the entity state value 8 marks a body moved by the local solver (fn_80329F48 tests the same value).
-// TODO: draft.
 void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkReal physicsDeltaTime) {
     if (!(bool)s_hkContinuousSimulation_unk) {
         s_hkContinuousSimulation_unk = fn_8029F0C8(3);
@@ -838,7 +813,27 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
     hkSolverInfo_setTauAndDamping(solverInfo, 0.5f, 1.4f);
 
     hkSolverStepValues values;
-    hkSolverStepValues_init(values, solverInfo, stepInfo);
+    // The step values, filled in place as hkSimulation::integrateInternal does it. HYPOTHESIS: the derived values are
+    // computed before any field is stored (the target's load order).
+    hkReal unk00 = solverInfo.m_unk124;
+    hkReal unk04 = solverInfo.m_unk124 * solverInfo.m_unk130;
+    hkReal unk18 = solverInfo.m_unk138 * solverInfo.m_unk134;
+    hkReal unk1C = solverInfo.m_unk54 * solverInfo.m_unk128;
+    hkReal unk24 = solverInfo.m_unk5C * solverInfo.m_unk128;
+    hkReal deltaTime = stepInfo.m_deltaTime;
+    hkReal invDeltaTime = stepInfo.m_invDeltaTime;
+    values.m_unk00 = unk00;
+    values.m_unk04 = unk04;
+    values.m_unk08 = solverInfo.m_unk128;
+    values.m_unk14 = solverInfo.m_unk138;
+    values.m_unk18 = unk18;
+    values.m_unk38 = solverInfo.m_unk04;
+    values.m_unk3C = solverInfo.m_unk08;
+    values.m_unk1C = unk1C;
+    values.m_unk20 = solverInfo.m_unk08;
+    values.m_unk24 = unk24;
+    values.m_deltaTime = deltaTime;
+    values.m_invDeltaTime = invDeltaTime;
     hkConstraintSolverResources solverResources;
     hkConstraintSolverSetup::initializeSolverState(stepInfo, solverInfo, (const hkConstraintQueryIn&)values,
                                                    toiResources.m_stackBlock, toiResources.m_stackBlockSize,

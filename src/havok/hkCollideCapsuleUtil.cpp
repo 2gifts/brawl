@@ -66,8 +66,8 @@ static inline void hkCollideCapsuleUtil_updateContact(const hkVector4& p, hkReal
     }
 }
 
-// TODO: clean up: 99.26: two pairs of registers (flags/normal, squared length/estimate), one fsubs scheduled late in the
-// far-apart exit, and two swapped stack slots in the contact update. The order of the dot products is chosen for the schedule.
+// TODO: clean up: 99.67: two pairs of registers (flags/normal, squared length/estimate), the y/z order in the
+// far-apart exit, and two swapped stack slots in the contact update.
 // Up to three contacts between two capsules: the closest points of the two axes, and for (near) parallel axes the
 // two ends of the overlap. Each contact replaces points[i] only when it is closer than points[i]'s distance.
 void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsARadius, const hkVector4* capsB,
@@ -98,9 +98,9 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
     hkReal bd = dB.dot3(d);
     hkReal aa = dA.dot3(dA);
     hkReal bb = dB.dot3(dB);
-    hkReal t = ad * bb - bd * ab;
     hkReal absDet = hkAbsLane(aa * bb - ab * ab);
     hkReal absAB = hkAbsLane(aa * bb);
+    hkReal t = ad * bb - bd * ab;
     hkReal tol = 9.536743e-07f * (ab * ab + absAB);
     int flags;
     if (t * absDet >= absDet * absDet) {
@@ -162,9 +162,8 @@ done:
     } else {
         hkReal inv = hkVector4_sqrtInverseEstimate(distSq);
         hkReal length = inv * distSq;
-        points[0].m_normal.x = diff.x * inv;
-        points[0].m_normal.y = diff.y * inv;
-        points[0].m_normal.z = diff.z * inv;
+        points[0].m_normal = diff;
+        points[0].m_normal.mul4(inv);
         points[0].m_normal.w = length - radiusSum;
         return;
     }

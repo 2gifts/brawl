@@ -76,7 +76,6 @@ void hkCollideTriangleUtil::setupPointTriangleDistanceCache(const hkVector4* tri
 extern "C" const s8 lbl_805A47DC[8];
 
 
-// TODO: clean up: draft (97.6): register colouring of the edge vectors and dot products in the first block.
 // Barycentric test of the projected point (slightly widened); inside the triangle the face normal gives the
 // distance, otherwise the closest point is on one edge (negative table entry: -8 + the opposite vertex) or near one
 // vertex (the closer of its two edges).
@@ -87,13 +86,12 @@ int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const
     relPos.setSub4(tri[1], position);
     hkVector4 q;
     q.setSub4(tri[0], tri[1]);
+    hkReal relQ = relPos.dot3(q);
     hkVector4 w;
     w.setSub4(tri[2], tri[1]);
-    hkReal relQ = relPos.dot3(q);
     hkReal relW = relPos.dot3(w);
-    hkReal cz = cache.z;
-    hkReal u = relW * cz - cache.y * relQ;
-    hkReal v = cz * relQ - cache.x * relW;
+    hkReal u = relW * cache.z - cache.y * relQ;
+    hkReal v = relQ * cache.z - cache.x * relW;
     hkVector4 bary;
     bary.x = 0.001f + u;
     bary.y = (1.001f - u) - v;
