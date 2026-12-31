@@ -42926,6 +42926,8 @@ CC008000:WGPIPE
 27,5,4E610:__RTTI__26stOperatorAppearanceHelper
 27,5,4E634:__vt__24stOperatorFighterRebirth
 27,5,4E6D0:__RTTI__24stOperatorFighterRebirth
+27,5,4E6D8:__vt__33stOperatorFighterRebirthAdventure
+27,5,4E788:__RTTI__33stOperatorFighterRebirthAdventure
 27,5,4E7A8:__vt__23stOperatorFighterChange
 27,5,4E840:__RTTI__23stOperatorFighterChange
 27,5,4E8C8:__vt__17stOperatorReadyGo
