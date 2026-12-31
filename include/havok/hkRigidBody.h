@@ -40,6 +40,9 @@ struct hkRigidBody : hkEntity {
         getMotion()->setAngularVelocity(v);
     }
     void setMotionType(u8 motionType, u8 a, u8 b);
+    void setFriction(hkReal friction) { m_material.setFriction(friction); }
+    void setRestitution(hkReal restitution) { m_material.setRestitution(restitution); }
+    void setLinearDamping(hkReal damping) { getMotion()->setLinearDamping(damping); }
     void setMass(hkReal mass);
     void setCenterOfMassLocal(const hkVector4& com);
     // HYPOTHESIS: computes the shape bounds and a normalized direction into out (0x10 bytes).
