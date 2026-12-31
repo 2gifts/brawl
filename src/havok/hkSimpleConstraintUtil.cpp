@@ -6,6 +6,7 @@
 //   0x80296340  1012  hkSimpleConstraintUtil_Collide
 
 #include <havok/hkSimpleConstraintUtil.h>
+#include <havok/hkJacobianRowUtil.h>
 
 // Collide calls applyImpulse and getPointVelocity out of line.
 #pragma auto_inline off
@@ -13,17 +14,23 @@
 // HYPOTHESIS: Havok's inverse of a symmetric matrix from its cofactor columns; eps^3 keeps the determinant from being 0.
 static inline void hkSimpleConstraint_invertSymmetric(const hkMatrix3& in, hkReal eps, hkMatrix3& out) {
     hkVector4 r0;
-    r0.setCrossLegacy(in.m_col1, in.m_col2);
+    hkSetCrossByIndex(r0, in.m_col1, in.m_col2);
     hkVector4 r1;
-    r1.setCrossLegacy(in.m_col2, in.m_col0);
+    hkSetCrossByIndex(r1, in.m_col2, in.m_col0);
     hkVector4 r2;
-    r2.setCrossLegacy(in.m_col0, in.m_col1);
+    hkSetCrossByIndex(r2, in.m_col0, in.m_col1);
 
     hkReal det = eps * eps * eps + in.m_col0.dot3(r0);
     hkReal invDet = 1.0f / det;
     out.m_col0.setMul4(invDet, r0);
     out.m_col1.setMul4(invDet, r1);
     out.m_col2.setMul4(invDet, r2);
+}
+
+// HYPOTHESIS: Havok's hkAddByteOffset(base, i * sizeof(T)) on the body array, as an inline of its own (the target adds the
+// byte offset to the base once per pass instead of stepping a pointer).
+static inline hkSimpleConstraintInfoBodyInfo& hkSimpleConstraint_getBodyInfo(hkSimpleConstraintInfo& info, int i) {
+    return *(hkSimpleConstraintInfoBodyInfo*)((char*)info.m_bodyInfo + i * sizeof(hkSimpleConstraintInfoBodyInfo));
 }
 
 // Map name hkSimpleConstraintUtil_InitInfo: the Jacobians of both bodies for the constraint frame `base`, the inverse
@@ -36,7 +43,7 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
     info.m_base = *(const hkRotation*)&base;
     const hkSimpleConstraintInfoInitInput* in = &inA;
     for (int i = 0; i < 2; i++) {
-        hkSimpleConstraintInfoBodyInfo& bi = info.m_bodyInfo[i];
+        hkSimpleConstraintInfoBodyInfo& bi = hkSimpleConstraint_getBodyInfo(info, i);
         bi.m_jacT.m_col0.setCross(in->m_massRelPos, base.m_col0);
         bi.m_jacT.m_col1.setCross(in->m_massRelPos, base.m_col1);
         bi.m_jacT.m_col2.setCross(in->m_massRelPos, base.m_col2);
@@ -63,7 +70,8 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
     hkSimpleConstraint_invertSymmetric(info.m_invMassMatrix, 1.1920929e-07f, info.m_massMatrix);
     hkMatrix3& m = info.m_invMassMatrix;
     m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
-    m.m_col1.w = 1.0f / (1.1920929e-07f + (m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z));
+    hkReal d1 = m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z;
+    m.m_col1.w = 1.0f / (1.1920929e-07f + d1);
 }
 
 // Map name hkSimpleConstraintUtil_applyImpulse. The impulse is given in the constraint frame (m_base).

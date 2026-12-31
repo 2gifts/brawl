@@ -54,6 +54,15 @@ static inline void hkSetNegRotatedDir(hkVector4& dst, const hkVelocityAccumulato
     dst._setRotatedDir(hkCoreFromWorld(body), neg);
 }
 
+// this = a x b with the lanes read through operator()(int), w = 0. HYPOTHESIS: an inline of its own (setCross reads the
+// members directly in most units).
+static inline void hkSetCrossByIndex(hkVector4& out, const hkVector4& a, const hkVector4& b) {
+    hkReal nx = a(1) * b(2) - a(2) * b(1);
+    hkReal ny = a(2) * b(0) - a(0) * b(2);
+    hkReal nz = a(0) * b(1) - a(1) * b(0);
+    out.set(nx, ny, nz, 0.0f);
+}
+
 // One-linear two-angular Jacobian row (0x30 bytes): the linear part (w: the right-hand side), the angular parts
 // of body A (w: the inverse of the Jacobian diagonal) and body B (w: the diagonal). HYPOTHESIS: member names
 // (Havok 4 hk1Lin2AngJacobian).
@@ -144,28 +153,3 @@ static inline hkSimdReal hk1Lin2AngGetDiag(const hk1Lin2AngJacobianRow* jac, con
     a.add4(b);
     return a.z + (a.x + a.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
 }
-
-// TODO: clean up: macro form of hk1Lin2AngSetJacobian. The motor builder keeps these
-// temporaries as locals of an inline builder body, which gives the target's ascending stack slots (locals of a
-// doubly inlined helper come out in the other order). crossBFn picks the form of the second
-// angular part's cross product (setCross or setCrossLanes).
-#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB, crossBFn)                          \
-    (jac)->m_linear0 = (dof);                                                                             \
-    hkVector4 relA;                                                                                       \
-    relA.setSub4((pivotA), (bodyA)->unk40);                                                               \
-    hkVector4 relB;                                                                                       \
-    relB.setSub4((pivotB), (bodyB)->unk40);                                                               \
-    hkVector4 crossA;                                                                                     \
-    crossA.setCross(relA, (dof));                                                                         \
-    if ((bodyA)->m_matrixIsIdentity) {                                                                    \
-        (jac)->m_angular[0] = crossA;                                                                     \
-    } else {                                                                                              \
-        (jac)->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);                               \
-    }                                                                                                     \
-    hkVector4 crossB;                                                                                     \
-    crossB.crossBFn((dof), relB);                                                                         \
-    if ((bodyB)->m_matrixIsIdentity) {                                                                    \
-        (jac)->m_angular[1] = crossB;                                                                     \
-    } else {                                                                                              \
-        (jac)->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);                               \
-    }

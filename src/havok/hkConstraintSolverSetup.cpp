@@ -226,30 +226,23 @@ extern "C" int fn_802E09D8(const char* o, int, int n) {
 // Whether the jacobians, schemas and the two solver result areas of the constraints still fit into their regions.
 // The constraints with priority 4 and up write their results into the second area.
 // HYPOTHESIS: the region meanings and the priority split.
-// TODO: clean up (69%: same instructions, the unrolled loop's register allocation differs).
+// TODO: clean up (70%: same instruction count, the unrolled loop's register allocation differs).
 hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(hkConstraintSolverResources& s,
                                                                        hkConstraintInstance** constraints,
                                                                        int numConstraints) {
-    // TODO: clean up (declaration order picked for the register colouring).
-    hkConstraintInternal* ci;
-    char* jacobians;
-    char* schemas;
-    hkConstraintInstance** end;
-    hkConstraintInstance** c;
-    int area;
-    end = constraints + numConstraints;
+    hkConstraintInstance** end = constraints + numConstraints;
     char* results[2];
     results[0] = s.m_region4Cursor;
     results[1] = s.m_region5Cursor;
-    jacobians = s.m_region2Cursor;
-    schemas = s.m_region3Cursor;
-    for (c = constraints; c < end; c++) {
-        ci = (hkConstraintInternal*)(*c)->m_internal;
-        area = (u8)(*c)->m_priority;
+    char* jacobians = s.m_region2Cursor;
+    char* schemas = s.m_region3Cursor;
+    for (hkConstraintInstance** c = constraints; c < end; c++) {
+        hkConstraintInternal* ci = (hkConstraintInternal*)(*c)->m_internal;
+        int area = (u8)(*c)->m_priority;
         area = area >= 4;
+        jacobians += ci->m_unk14;
         schemas += ci->m_unk18 * 4;
         results[area] += ci->m_unk16;
-        jacobians += ci->m_unk14;
     }
     if (jacobians > s.m_region2End || schemas > s.m_region3End || results[0] + 4 > s.m_region4End ||
         results[1] + 4 > s.m_region5End) {

@@ -16,7 +16,6 @@
 // The builder steps and hk2AngJacobian::next are inlined in this unit.
 #define HK_JACOBIAN_BUILDER_INLINE
 // MATCH-ONLY: the vector inlines that read their lanes by index.
-#define HK_JACOBIAN_BUILDER_LANES_BY_INDEX
 #define HK_VECTOR4_CROSS_BY_INDEX
 #define HK_VECTOR4_ADD4_ARG_BY_INDEX
 #define HK_VECTOR4_SUB4_BY_INDEX
@@ -97,36 +96,25 @@ struct hk1dAngularFrictionSchemaData {
 
 void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const hkConstraintQueryIn& in,
                                       hkConstraintQueryOut& out) {
-    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hk1dAngularFrictionSchemaData* schema = (hk1dAngularFrictionSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkJacobianBuilder* jac = (hkJacobianBuilder*)out.m_jacobians.m_value;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
     const hkVector4* dof = info.m_constrainedDofW;
     const hkSolverResults* results = (const hkSolverResults*)info.m_solverResults;
     for (int i = info.m_numFriction - 1; i >= 0; i--) {
-        const hkVelocityAccumulator* bodyB = in.m_bodyB;
-        const hkVelocityAccumulator* bodyA = in.m_bodyA;
-        if (bodyA->m_matrixIsIdentity) {
-            jac->m_angular[0] = *dof;
-        } else {
-            jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), *dof);
-        }
-        if (bodyB->m_matrixIsIdentity) {
-            jac->m_angular[1].setNeg4(*dof);
-        } else {
-            hkSetNegRotatedDir(jac->m_angular[1], bodyB, *dof);
-        }
+        hk1dAngularFrictionSchemaData* data = (hk1dAngularFrictionSchemaData*)schema;
+        hkJacobianBuilder::buildAngularBegin(in.m_bodyA, in.m_bodyB, *dof, jac, 1.0f);
         dof++;
-        hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
-        jac->getInvJacDiag() = 1.0f / diag;
-        schema->m_tag = 0x0A0A000C;
-        schema->m_maxFrictionTorque = info.m_maxFrictionTorque * in.unk04;
-        schema->m_virtMassFactor = 1.0f;
-        schema++;
-        jac->getRhs() = results->m_internalSolverData * in.m_builderParam;
+        hkReal maxImpulse = info.m_maxFrictionTorque * in.unk04;
+        data->m_tag = 0x0A0A000C;
+        data->m_maxFrictionTorque = maxImpulse;
+        data->m_virtMassFactor = 1.0f;
+        schema = (hkJacobianSchema*)(data + 1);
+        jac->buildAngularEnd(results->m_internalSolverData, in.m_builderParam);
         results++;
-        jac++;
+        jac = (hkJacobianBuilder*)((hk2AngJacobian*)jac)->next(1);
     }
     out.m_jacobians = (hkJacobianElement*)jac;
-    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
+    out.m_jacobianSchemas = schema;
 }
 
 // Schema of the linear friction row (0x0C bytes). HYPOTHESIS: member names.

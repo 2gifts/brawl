@@ -216,7 +216,7 @@ static inline void hk1dAngularVelocityMotorBeginJacobianBody(const hkVector4& ax
         neg.setNeg4(axis);
         jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
     }
-    const hkReal& eps = 1.1920929e-07f;
+    hkSimdReal eps = 1.1920929e-07f;
     hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
     diag += eps;
     jac->getInvJacDiag() = 1.0f / diag;
@@ -627,8 +627,8 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisOther, const h
     }
     hkRotation basis;
     basis.m_col0 = twistAxis;
-    basis.m_col1.setCross(twistAxis, refB);
-    basis.m_col2.setCross(basis.m_col1, twistAxis);
+    hkSetCrossByIndex(basis.m_col1, twistAxis, refB);
+    hkSetCrossByIndex(basis.m_col2, basis.m_col1, twistAxis);
     hkReal cosAngle = basis.m_col1.dot3(refOther);
     hkReal sinAngle = basis.m_col2.dot3(refOther);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
@@ -969,6 +969,17 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
     return 0;
 }
 
+// HYPOTHESIS: the signed angle of refA around the axis, measured from refB (name ours).
+static inline hkReal hkCalcAngleAroundAxis(const hkVector4& axis, const hkVector4& refB, const hkVector4& refA) {
+    hkRotation basis;
+    basis.m_col0 = axis;
+    hkSetCrossByIndex(basis.m_col1, axis, refB);
+    hkSetCrossByIndex(basis.m_col2, basis.m_col1, axis);
+    hkReal cosAngle = basis.m_col1.dot3(refA);
+    hkReal sinAngle = basis.m_col2.dot3(refA);
+    return hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
+}
+
 // Twist limit: the twist angle around the half-way axis of the two twist axes, measured from B's reference axis
 // projected into the plane perpendicular to that axis. The tau is scaled down by the squared cosine of the half
 // angle between the twist axes. HYPOTHESIS: the original name keeps the map's spelling ("bulid").
@@ -997,13 +1008,7 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
         cosHalfAngle = 0.0f;
     }
     double cosHalf = cosHalfAngle;
-    hkRotation frame;
-    frame.m_col0 = axis;
-    frame.m_col1.setCrossLegacy(axis, refAxisB);
-    hkReal cosAngle = frame.m_col1.dot3(refAxisA);
-    frame.m_col2.setCrossLegacy(frame.m_col1, axis);
-    hkReal sinAngle = frame.m_col2.dot3(refAxisA);
-    hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
+    hkReal angle = hkCalcAngleAroundAxis(axis, refAxisB, refAxisA);
     info.m_computedAngle = angle;
     info.m_constrainedDofW = axis;
     info.m_tau = hkReal(cosHalf) * (hkReal(cosHalf) * (m_angularLimitsTauFactor * in.unk38));

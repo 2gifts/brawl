@@ -711,27 +711,42 @@ static inline void hkSolveStepBody(const hkSolverInfo& info, hkSolverStepTemp& t
         case 22:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_8029673C(info, temp, base, schema, jac, sum);
-            sum += ((const hkJacobianStiffSpringChainSchema*)schema)->m_numChains;
-            jac = (hkJacobianElement*)((const hkJacobianStiffSpringChainSchema*)schema)->getEnd((u8*)jac);
-            schema = HK_NEXT_SCHEMA(schema);
+            {
+                int n = ((const hkJacobianStiffSpringChainSchema*)schema)->m_numChains;
+                hkJacobianElement* end =
+                    (hkJacobianElement*)((const hkJacobianStiffSpringChainSchema*)schema)->getEnd((u8*)jac);
+                schema = HK_NEXT_SCHEMA(schema);
+                sum += n;
+                jac = end;
+            }
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
             break;
         case 23:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297758(info, temp, base, (hkJacobianBallSocketChainSchema*)schema, jac, sum);
-            sum += (((const hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((const hkJacobianBallSocketChainSchema*)schema)->m_numChains;
-            jac = (hkJacobianElement*)((const hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
-            schema = HK_NEXT_SCHEMA(schema);
+            {
+                int n = ((const hkJacobianBallSocketChainSchema*)schema)->m_numChains;
+                hkJacobianElement* end =
+                    (hkJacobianElement*)((const hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
+                schema = HK_NEXT_SCHEMA(schema);
+                sum += n * 3;
+                jac = end;
+            }
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
             break;
         case 24:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297B4C(info, temp, base, (const hkJacobianPoweredChainSchema*)schema, jac, sum);
-            sum += *(int*)(schema + 8) * 6;
-            jac = (hkJacobianElement*)((const hkJacobianPoweredChainSchema*)schema)->getEnd((u8*)jac);
-            schema = HK_NEXT_SCHEMA(schema);
+            {
+                int n = ((const hkJacobianPoweredChainSchema*)schema)->m_numChains;
+                hkJacobianElement* end =
+                    (hkJacobianElement*)((const hkJacobianPoweredChainSchema*)schema)->getEnd((u8*)jac);
+                schema = HK_NEXT_SCHEMA(schema);
+                sum += n * 6;
+                jac = end;
+            }
             hkSolver::loadFixedRegisters();
             hkSolver::loadVelocityAccumulators(a, b);
             break;
@@ -1932,7 +1947,7 @@ extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, const vo
     pa2.add4(pb2);
     rhs.z = jac[7].w - ((pa2.x + pa2.y) + pa2.z);
     hkReal i2 = rhs.z * jac[6].w;
-    hkReal i0 = rhs.y * schema[2] + rhs.x * jac[2].w;
+    hkReal i0 = rhs.x * jac[2].w + rhs.y * schema[2];
     hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
     hkReal max2 = schema[3] * schema[3];
     hkReal mag2 = i2 * i2 + (i0 * i0 + i1 * i1);
