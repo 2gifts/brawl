@@ -6751,7 +6751,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_screen_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_pit_kinetic_transactor.cpp", cflags=cflags_fighter),
             Object(Matching, "mo_melee/sora_melee/ft/ft_metaknight_kinetic_transactor.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_entry.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_entry.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_slot.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_rule_melee.cpp"),
             Object(Matching, "mo_melee/sora_melee/it/it_damage_effector_impl.cpp"),
