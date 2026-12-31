@@ -10,6 +10,7 @@
 
 class Enemy;
 class wnemSimple;
+struct soCollisionHitData;
 class wnemSwHolder;
 
 // HYPOTHESIS: field roles from the enemy activators that read them; the description comes from the enemy's constant
@@ -22,9 +23,17 @@ struct emShotParam {
     u32 m_shotKind;        // 0xC, Primid: 1/2 boomerang shots, 4 a plain wnemSimple shot; Spar: 0/2 aimed shots
     u32 m_life;            // 0x10, overwritten from a scaled constant when m_lifeConstantId names one
     float m_speed;         // 0x14
-    u8 unk18[0x4];
+    s32 m_startAnimCmd;    // 0x18, the anim cmd group the activation runs first (-1: none)
     u32 m_nodeId;          // 0x1C, the model node the shot starts from unless the anim cmd names one (wnemSimple_Data::m_nodeId)
-    u8 unk20[0x18];
+    s32 m_constraintNode;  // 0x20, the model node of the owner the weapon is constrained to (-1: none)
+    u8 m_flag24;           // 0x24, HYPOTHESIS: four flag bytes the weapon copies (wnemSimple::setupParam)
+    u8 m_flag25;
+    u8 m_flag26;
+    u8 m_flag27;
+    u32 m_modelFlags;      // 0x28
+    void* m_motionData;    // 0x2C
+    soSet<soCollisionHitData>* m_hitDataSet; // 0x30, the hit spheres of the weapon (null: the null data)
+    struct wnemGroundShapeData* m_groundData; // 0x34, the ground shape of the weapon (setupGroundData); null: no ground collision
     emScaledValue m_speedRange[2]; // 0x38, Popperam: the bounds of the random launch speed
     emScaledValue m_angleRange[2]; // 0x48, Popperam: the bounds of the random launch angle, in degrees
     float m_accel;                 // 0x58, Popperam: a second magnitude along the launch direction (an acceleration)
@@ -32,7 +41,8 @@ struct emShotParam {
     // 0x60, HYPOTHESIS: the offset of the shot's launch position from its model node (or from the enemy), in the xy plane.
     float m_startOffsetX;
     float m_startOffsetY;
-    u8 unk68[0xC];
+    u8 unk68[0x8];
+    struct wnemAnimCmdSet* m_animCmdSet; // 0x70
     s32 m_lifeConstantId;  // 0x74, an indefinite constant id; only ids above ConstantId_CommonLast name one
     // The unit's storage for the default description is 0x7C bytes (lbl_41_bss_488).
     u8 unk78[0x4];
