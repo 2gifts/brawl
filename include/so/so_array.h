@@ -177,13 +177,21 @@ public:
         return *this;
     }
 
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
+    // A unit whose original has at(), size() and atSub() with the pending template members, at its end (the model module).
+    virtual T& atSub(s32 index) const;
+#endif
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // The status table's accessors belong to a later unit.
     virtual T& at(s32 index);
 #else
     virtual T& at(s32 index) { return atSub(index); }
 #endif
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
+    virtual const T& at(s32 index) const;
+#else
     virtual const T& at(s32 index) const { return atSub(index); }
+#endif
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
     virtual void shift();
@@ -223,7 +231,7 @@ public:
     }
 #endif
 
-#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+#if defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS)
     // BYTES: emit size with the pending template members, after the status history array destructor.
     virtual s32 size() const;
 #else
@@ -241,13 +249,42 @@ public:
 
     bool isNull() const { return false; }
 
+#ifndef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
     virtual T& atSub(s32 index) const {
         if (index >= m_size && this->m_link) {
             return this->m_link->at(index - m_size);
         }
         return m_elements[index];
     }
+#endif
 };
+
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
+template <typename T>
+T& soArrayContractibleTable<T>::atSub(s32 index) const {
+    if (index >= m_size && this->m_link) {
+        return this->m_link->at(index - m_size);
+    }
+    return m_elements[index];
+}
+
+template <typename T>
+const T& soArrayContractibleTable<T>::at(s32 index) const {
+    return atSub(index);
+}
+
+template <typename T>
+s32 soArrayContractibleTable<T>::size() const {
+    s32 res = m_size;
+    if (!m_elements) {
+        res = 0;
+    }
+    if (this->m_link) {
+        return res + this->m_link->size();
+    }
+    return res;
+}
+#endif
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
 template <typename T>

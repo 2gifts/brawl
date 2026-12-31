@@ -137,7 +137,21 @@ struct acCmdArgList {
     }
     ~acCmdArgList() { }
     bool isEmpty() const { return argList.isEmpty(); }
+#ifdef AC_ANIM_CMD_ARG_LIST_WRAPPED
+    // BYTES: only the model module reads the wrapped list. A body here that names the table's at() and size() makes
+    // every other unit instantiate them earlier and reorders its weak functions (ac_anim_cmd_impl, ac_null, Sonic SpecialSDash).
+    const acCmdArgConv& at(s32 index) const { return argList.at(index); }
+    s32 size() const { return argList.size(); }
+#endif
 };
+
+// BYTES: the model module destroys the returned list as an acCmdArgList: it leaves no copy of the bare table's destructor.
+// The other units still take the bare table.
+#ifdef AC_ANIM_CMD_ARG_LIST_WRAPPED
+typedef acCmdArgList acCmdArgListResult;
+#else
+typedef soArrayContractibleTable<const acCmdArgConv> acCmdArgListResult;
+#endif
 
 class acAnimCmd : public soNullable {
 public:
@@ -148,7 +162,7 @@ public:
     virtual s8 getType() const = 0;
     virtual s32 getArgNum() const = 0;
     virtual u8 getOption() const = 0;
-    virtual soArrayContractibleTable<const acCmdArgConv> getArgList() = 0;
+    virtual acCmdArgListResult getArgList() = 0;
     virtual bool getArg(acCmdArg* arg, s32 index) const = 0;
     virtual const acAnimCmdConv* getCmdAddress() const = 0;
     virtual bool isArgEmpty() const = 0;
@@ -165,7 +179,7 @@ public:
     virtual s8 getType() const;
     virtual s32 getArgNum() const;
     virtual u8 getOption() const;
-    virtual soArrayContractibleTable<const acCmdArgConv> getArgList();
+    virtual acCmdArgListResult getArgList();
     virtual bool getArg(acCmdArg* arg, s32 index) const;
     virtual const acAnimCmdConv* getCmdAddress() const { return cmdAddr; }
     virtual bool isArgEmpty() const;
@@ -186,7 +200,7 @@ public:
     virtual s8 getType() const;
     virtual s32 getArgNum() const;
     virtual u8 getOption() const;
-    virtual soArrayContractibleTable<const acCmdArgConv> getArgList();
+    virtual acCmdArgListResult getArgList();
     virtual bool getArg(acCmdArg* arg, s32 index) const;
     virtual const acAnimCmdConv* getCmdAddress() const;
     virtual bool isArgEmpty() const;
