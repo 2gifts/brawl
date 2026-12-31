@@ -46,7 +46,8 @@ static EntryMotion s_entryMotions[] = {
 static wnSimpleData s_entryData = { 0, { 0 }, s_entryMotions, { 0 }, NULL, { 0 }, 2 };
 #pragma pop
 
-// MATCH-ONLY: this unit emits the simple article destructor with the table destructor inlined.
+// This unit emits the simple article destructor with these table and array destructors inlined, as the launcher in
+// wn_snake_trench_mortar.cpp does (without them the destructor and its weak copies are not emitted here).
 template <>
 inline soArrayContractibleTable<const acAnimCmdConv*>::~soArrayContractibleTable() { }
 template <>
