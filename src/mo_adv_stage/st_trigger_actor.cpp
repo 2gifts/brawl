@@ -1,14 +1,15 @@
-// MATCH-ONLY: keep the list query external and the native array vtable and weak member order.
-#define SO_ARRAY_LIST_EXTERNAL_size
-#define SO_ARRAY_FIXED_PURE_IS_NULL
-#define SO_ARRAY_VECTOR_NATIVE
+// BYTES: the native array vtables and weak member order (unit opt-ins shared with other Matching units).
+#define SO_ARRAY_LIST_EXTERNAL_size // the list query is not emitted here (as so_array_list_archive_ptr_itArchive_128_part1)
+#define SO_ARRAY_FIXED_PURE_IS_NULL // soArrayFixed leaves isNull pure (as ft_kirby, it_figure_manager)
+#define SO_ARRAY_VECTOR_NATIVE // native declaration order of the array overriders (as gr_adventure_attack_switch)
 #define ST_ADVENTURE2_IMPL
 #define ST_TRIGGER_CB_OWN_WORD
 #define ST_STAGE_OUT_EFFECT_INIT_FLAG
 #define IT_GEN_SHEET_KIND_INLINE_CTOR
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
-// MATCH-ONLY: class declaration order sets the order of the callback and scene RTTI.
+// BYTES: class declaration order sets the order of the callback and scene RTTI (type records come out in reverse
+// definition order, as the so includes of gr_norfair_door).
 #include <gf/gf_callback.h>
 #include <ft/ft_manager.h>
 #include <ad/ad_keep_manager.h>
@@ -722,7 +723,9 @@ static inline int getCharKindSlot(int kind) {
 }
 
 // HYPOTHESIS: inline helpers of the fighter list and the stock list (the original repeats their bodies).
-// MATCH-ONLY: the three inlined checks each keep their own copy of the empty slot value in a register.
+// BYTES: the three inlined checks each keep their own copy of the empty slot value in a register: the copies are
+// userProc locals declared between zombieNum and melee (declaration order; a local in the helper, a const, a by-value
+// parameter and written-out bodies give other registers or fold the value).
 static inline u8 getNextCharKind(int& none) {
     gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
     list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;

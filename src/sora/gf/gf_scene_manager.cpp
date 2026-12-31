@@ -83,7 +83,7 @@ void gfSceneManager::changeNextScene() {
         if (unk28C != 3) {
             break;
         }
-        // MATCH-ONLY: the next sequence name must be loaded before the null check to match the schedule.
+        // BYTES: the next sequence name is read before the null check (argument evaluation order; as so_collision_hit_group).
         const char* nextName = m_nextSequence->m_sequenceName;
         OSReport("%s -> %s\n", m_currentSequence != NULL ? m_currentSequence->m_sequenceName : "start", nextName);
         m_currentSequence->exit();
@@ -95,7 +95,7 @@ void gfSceneManager::changeNextScene() {
         nextSequence->start();
         unk28C = 1;
     }
-    // MATCH-ONLY: the next scene name must be loaded before the null check to match the schedule.
+    // BYTES: the next scene name is read before the null check (argument evaluation order; as so_collision_hit_group).
     const char* nextName = m_nextScene->m_sceneName;
     OSReport("%s -> %s\n", m_prevScene != NULL ? m_prevScene->m_sceneName : "start", nextName);
     processStep = 0;

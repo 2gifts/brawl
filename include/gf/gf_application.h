@@ -166,6 +166,12 @@ public:
     void mainLoopSub();
     bool gameProc(int frame);
     void renderNormal();
+    // HYPOTHESIS: inline const getters (no map names); the original tests these bits through a const member, so each
+    // test loads the byte again instead of reusing an earlier load.
+    bool isUnkED_20() const { return unkED_20; }
+    bool isUnkED_02() const { return unkED_02; }
+    bool isUnkEE_80() const { return unkEE_80; }
+    bool isUnkEE_40() const { return m_unkEE_40; }
 #endif
 
     inline static gfApplication* getInstance() { return g_gfApplication; }
