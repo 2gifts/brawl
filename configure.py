@@ -1824,7 +1824,7 @@ config.libs = [
             Object(Matching, "havok/hkSweptTransform.cpp"),
             Object(NonMatching, "havok/hkTypedBroadPhaseDispatcher.cpp"),
             Object(Matching, "havok/hkShapeCollection.cpp", extra_cflags=["-Cpp_exceptions on"]),
-            Object(NonMatching, "havok/hkSimpleConstraintContactMgr.cpp"),
+            Object(Matching, "havok/hkSimpleConstraintContactMgr.cpp"),
             Object(NonMatching, "havok/hkSimpleContactConstraintData.cpp"),
             Object(Matching, "havok/hkWorldMemoryWatchDog.cpp"),
             Object(Matching, "havok/hkCapsuleTriangleAgent3.cpp", extra_cflags=["-Cpp_exceptions on"]),
