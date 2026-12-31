@@ -1810,7 +1810,7 @@ config.libs = [
             Object(NonMatching, "havok/hkCollideCapsuleUtil.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkCollideTriangleUtil.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkRagdollConstraintData.cpp", extra_cflags=["-Cpp_exceptions on"]),
-            Object(NonMatching, "havok/hkContinuousSimulation.cpp", extra_cflags=["-Cpp_exceptions on"]),
+            Object(Matching, "havok/hkContinuousSimulation.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkDefaultToiResourceMgr.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkMatrix3SetIdentity.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkConstrainedSystemFilter.cpp"),

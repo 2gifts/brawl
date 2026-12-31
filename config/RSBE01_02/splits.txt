@@ -4633,6 +4633,10 @@ havok/hkContinuousSimulation.cpp:
 	extabindex  start:0x8000BDC4 end:0x8000BF74
 	.text       start:0x80325FDC end:0x8032BBE8
 	.ctors      start:0x80406760 end:0x80406764
+	.rodata     start:0x80414580 end:0x804146C0
+	.data       start:0x80488CE8 end:0x80488D38
+	.sbss       start:0x805A0F30 end:0x805A0F38
+	.sdata2     start:0x805A4800 end:0x805A4840
 
 havok/hkDefaultToiResourceMgr.cpp:
 	extab       start:0x80009118 end:0x80009128

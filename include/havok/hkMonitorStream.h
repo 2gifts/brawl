@@ -206,6 +206,9 @@ inline void hkMonitorStream::TimerCommand::setTime() {
 // The begin is the plain macro at the call site, not a constructor taking the name: hkSimulation::stepDeltaTime
 // materializes the name inside the room test, which an argument evaluated before an inlined body would not give.
 struct hkTimeFunctionHelper {
-    ~hkTimeFunctionHelper() { HK_TIMER_END(); }
+    ~hkTimeFunctionHelper() { HK_TIMER_END_ACCESSORS(); }
 };
-#define HK_TIME_CODE_BLOCK(NAME)                                                                 HK_TIMER_BEGIN(NAME);                                                                        hkTimeFunctionHelper timeFunctionHelper
+// BYTES: the stream accessors preserve the timer cleanup offset in advanceTime's exception table.
+#define HK_TIME_CODE_BLOCK(NAME) \
+    HK_TIMER_BEGIN_ACCESSORS(NAME); \
+    hkTimeFunctionHelper timeFunctionHelper

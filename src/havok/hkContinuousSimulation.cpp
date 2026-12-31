@@ -1,5 +1,5 @@
 // Havok translation unit hkContinuousSimulation.o (main.dol 0x80325FDC-0x8032BBE8).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x80325FDC   156  __ct
 //   0x80326078    32  __dl
 //   0x80326124   208  __dt
@@ -57,7 +57,6 @@
 #include <havok/hkRigidMotionUtil.h>
 #include <havok/hkWorldOperationQueue.h>
 #include <havok/hkDefaultToiResourceMgr.h>
-#include <havok/hkWorld.h>
 #include <havok/hkWorldCallbackUtil.h>
 #include <havok/hkMonitorStream.h>
 #include <havok/hkConstraintInstance.h>
@@ -68,7 +67,15 @@
 #include <havok/hkShape.h>
 #include <havok/hkAabb.h>
 #include <havok/hkThreadMemory.h>
-#include <havok/hkCollisionInput.h>
+#include <types.h>
+#include <havok/hkSimulation.h>
+#include <havok/hkContactPoint.h>
+#include <havok/hkDynamicsContactMgr.h>
+#include <havok/hkSimpleConstraintUtil.h>
+#include <havok/hkMemory.h>
+#include <havok/hkArray.h>
+#include <havok/hkWorldAgentUtil.h>
+#include <havok/hkSolver.h>
 
 hkContinuousSimulation::hkContinuousSimulation(hkWorld* world) : hkSimulation(world) {
     m_unk0C = 1;
@@ -138,17 +145,85 @@ int hkContinuousSimulation::advanceTime() {
     }
     if (m_unk10 >= m_unk1C) {
         if (m_world->m_postSimulationListeners.m_size != 0) {
-            HK_TIMER_BEGIN("PostSimCb");
+            HK_TIMER_BEGIN_ACCESSORS("PostSimCb");
             hkWorldCallbackUtil::firePostSimulationCallback(m_world);
-            HK_TIMER_END();
+            HK_TIMER_END_ACCESSORS();
         }
     }
     m_unk24 = 0;
     return 0;
 }
 
+// Unnamed static flag (lbl_805A0F30); initialised through hkBool(bool) so the TU gets a __sinit.
+// simulateToi caches the result of the initial check here.
+static hkBool s_hkContinuousSimulation_unk(false);
+
 extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world);
 extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* island, hkProcessCollisionInput& input);
+
+// Moves the entities back to the simulation time, re-integrates them over the current step and collides them again
+// (broad phase, then the continuous narrow phase), with the collision input's step set to this simulation's step for
+// the duration. Queued while the world is locked.
+void hkContinuousSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numEntities, hkWorld* world) {
+    if (world->areCriticalOperationsLocked()) {
+        hkWorldOperation::BatchOperation op;
+        op.m_type = hkWorldOperation::ENTITY_BATCH_REINTEGRATE_AND_RECOLLIDE;
+        op.m_objects = (void**)entities;
+        op.m_count = numEntities;
+        world->queueOperation(&op);
+        return;
+    }
+    world->lockCriticalOperations();
+    hkStepInfo savedStepInfo = world->m_collisionInput->m_stepInfo;
+    hkStepInfo stepInfo(m_unk10, m_unk14);
+    world->m_collisionInput->m_stepInfo = stepInfo;
+    for (int i = 0; i < numEntities; i++) {
+        hkSweptTransformUtil::backStepMotionState(m_unk10, entities[i]->m_motion.m_motionState);
+    }
+    hkRigidMotionUtil::hkRigidMotionUtilStep(stepInfo, entities, numEntities, HK_OFFSET_OF(hkEntity, m_motion));
+    resetCollisionInformationForEntities(entities, numEntities, world, false);
+    fn_80326EEC(this, entities, numEntities, world);
+    collideEntitiesNarrowPhaseContinuous(entities, numEntities, *world->m_collisionInput);
+    world->unlockAndAttemptToExecutePendingOperations();
+    world->m_collisionInput->m_stepInfo = savedStepInfo;
+}
+
+// The base reset clears the contact information. Also drop pending TOIs for these entities.
+void hkContinuousSimulation::resetCollisionInformationForEntities(hkEntity** entities, int numEntities, hkWorld* world,
+                                                                   hkBool flag) {
+    hkSimulation::resetCollisionInformationForEntities(entities, numEntities, world, flag);
+    if (numEntities != 1) {
+        removeToiEventsOfEntities(entities, numEntities);
+    } else {
+        removeToiEventsOfEntity(*entities);
+    }
+}
+
+// Debug-only consistency check, empty in this build.
+void hkContinuousSimulation::assertThereIsNoCollisionInformationForEntities(const void* entities) {}
+
+// Removes every TOI event whose key (0x18) matches the agent key (0x10 of the agent). Walks backwards and
+// replaces a removed event with the last one. HYPOTHESIS: agent key is the word at 0x10.
+void hkContinuousSimulation::removeCollisionInformationForAgent(const void* agent) {
+    // MATCH-ONLY: the aligned local turns copy propagation off.
+    int dummy __attribute__((aligned(16))) = 0;
+    for (int i = m_toiEvents.m_size - 1; i >= 0; i--) {
+        hkToiEvent& e = m_toiEvents[i];
+        if (e.unk18 == ((const u32*)agent)[4]) {
+            m_toiEvents.removeAt(i);
+        }
+    }
+}
+
+void hkContinuousSimulation::assertThereIsNoCollisionInformationForAgent(const void* agent) {}
+
+// Adds dt to the time of every pending TOI event of the continuous simulation owned by the world.
+void hkContinuousSimulation::warpTime(hkReal dt) {
+    hkContinuousSimulation* sim = (hkContinuousSimulation*)m_world->m_simulation;
+    for (int i = 0; i < sim->m_toiEvents.m_size; i++) {
+        sim->m_toiEvents.begin()[i].unk00 += dt;
+    }
+}
 
 // Defined before the broad/narrow phase functions so the timer strings land in the target pool order. Collides one step with continuous agents (hkSimulation::collideInternal plus the TOI parts): the
 // events left by a failed step are dropped first (their contact managers told, last first), then the broad and
@@ -201,284 +276,11 @@ void hkContinuousSimulation::collideInternal(const hkStepInfo& stepInfo) {
     HK_TIMER_END();
 }
 
-// Debug-only consistency checks: empty in this build.
-void hkContinuousSimulation::assertThereIsNoCollisionInformationForEntities(const void* entities) {}
-
-void hkContinuousSimulation::assertThereIsNoCollisionInformationForAgent(const void* agent) {}
-
-// Adds dt to the time of every pending TOI event of the continuous simulation owned by the world.
-void hkContinuousSimulation::warpTime(hkReal dt) {
-    hkContinuousSimulation* sim = (hkContinuousSimulation*)m_world->m_simulation;
-    for (int i = 0; i < sim->m_toiEvents.m_size; i++) {
-        sim->m_toiEvents.begin()[i].unk00 += dt;
-    }
-}
-
-// Removes every TOI event whose key (0x18) matches the agent key (0x10 of the agent). Walks backwards and
-// replaces a removed event with the last one. HYPOTHESIS: agent key is the word at 0x10.
-void hkContinuousSimulation::removeCollisionInformationForAgent(const void* agent) {
-    // MATCH-ONLY: the aligned local turns copy propagation off.
-    int dummy __attribute__((aligned(16))) = 0;
-    for (int i = m_toiEvents.m_size - 1; i >= 0; i--) {
-        hkToiEvent& e = m_toiEvents[i];
-        if (e.unk18 == ((const u32*)agent)[4]) {
-            m_toiEvents.removeAt(i);
-        }
-    }
-}
-
-// Unnamed static flag (lbl_805A0F30); initialised through hkBool(bool) so the TU gets a __sinit.
-// HYPOTHESIS: a debug/config switch of the unit; nothing in the written code reads it yet.
-static hkBool s_hkContinuousSimulation_unk(false);
-
-// hkArray<hkEntity*>::insertAt instances (weak; their callers are in the unwritten hkLs_localizedSolveToi).
-template void hkArray<hkEntity*>::insertAt(int, hkEntity* const&);
-template void hkArray<hkEntity*>::insertAt(int, const hkArray<hkEntity*>&);
-
-// Shape from https://github.com/jj-link/brawl src/havok/fn_803295B0.cpp.
-// hkLs_areVelocitiesOk (map name, owner hkConstraintSchemaInfo): index of the largest |value| * scale above the
-// limit m_8 * dispatcher table entry, or -1.
-// TODO: cleanup (shape from jj-link/brawl fn_803295B0)
-// never_inline: hkLs_toiCheckValidityOfConstraints calls it.
-extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale)
-    __attribute__((never_inline));
-extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale) {
-    int result = -1;
-    float max = *(const float*)(self + 8) *
-                *(const float*)(*data + *(const signed char*)(*(const char* const*)self + 0x1c) * 0x3c + 0x1a58);
-    for (int i = 0; i < count; i++) {
-        float value = scale * (float)__fabs(*values);
-        if (value > max) {
-            max = value;
-            result = i;
-        }
-        values++;
-    }
-    return result;
-}
-
-// fn_80329E20: body from https://github.com/jj-link/brawl src/havok/fn_80329E20.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-namespace jj_fn_80329E20 {
-struct Flag { s8 value; Flag(bool b) : value(b) {} operator s8() const { return value; } };
-struct Object {
-    char pad[0xA8]; u8 type;
-    Flag is7() const { return type == 7; }
-    Flag is6() const { return type == 6; }
-    bool valid() const { return is7() || is6(); }
-};
-struct Pair { char pad[4]; Object* a; Object* b; bool valid() const { return a->valid() || b->valid(); } };
-struct Item { char pad[0x28]; Pair* pair; };
-struct Entry { Item* item; int x; float y; };
-struct Array { Entry* entries; int count; };
-// TODO: cleanup (shape from jj-link/brawl fn_80329E20)
-// never_inline: hkLs_localizedSolveToi calls it.
-extern "C" void fn_80329E20(Array* self, int* out, int n) __attribute__((never_inline));
-extern "C" void fn_80329E20(Array* self, int* out, int n) {
-    Entry* e;
-    for (int i = self->count - n; i < self->count; i++) {
-        e = &self->entries[i];
-        if (e->item->pair->valid()) {
-            int index = (*out)++;
-            Entry* dst = &self->entries[index];
-            Entry tmp = *dst;
-            *dst = *e;
-            *e = tmp;
-        }
-    }
-}
-} // namespace jj_fn_80329E20
-
-// fn_8032A36C: body from https://github.com/jj-link/brawl src/havok/fn_8032A36C.cpp (namespaced; memory singletons rebound to our names).
-#include <types.h>
-#include <havok/hkMemory.h>
-#include <havok/hkThreadMemory.h>
-#include <havok/hkArray.h>
-namespace jj_fn_8032A36C {
-extern "C" int fn_802A04EC(int, int, int, int, int, void*);
-extern "C" int fn_803295B0(void*, void*, int, int, float);
-struct Hdr { unsigned char pad[6]; unsigned short h6; };
-class Object_vptr_0 {
-public:
- virtual void slot0();
- virtual void slot1();
- virtual void slot2();
- virtual int slot3();
- unsigned char pad[0x28];
- Hdr* hdr;
-};
-struct Obj { int a0,a4,a8; Object_vptr_0* sub; unsigned char pad[0xC]; char type; };
-struct Entry { Obj* obj; int b,c; };
-struct List { Entry* data; int count; };
-struct Arr { Entry* data; int count,cap; };
-struct Inner { unsigned char pad[8]; float f8; };
-struct Ctx { Inner* inner; int a4,a8,aC,a10,a14,a18,a1C; };
-struct Result { unsigned char value; Result(int v) : value(v) {} };
-// TODO: cleanup (shape from jj-link/brawl fn_8032A36C)
-extern "C" Result fn_8032A36C(Ctx* arg0, List* arg1, int arg2, Arr* arg3) {
- char sp8[0x400];
- Entry* out;
- Entry* e;
- int off;
- int i;
- Result ret(1);
- int r31;
- i=0; off=0;
- for (; i<arg1->count; off+=12,i++) {
-  e=(Entry*)((char*)arg1->data+off);
-  if(e->obj->type==4) {
-   r31=fn_803295B0(e,sp8,fn_802A04EC(arg0->a4,e->b,arg0->aC,arg0->a1C,0x100,sp8),arg2,arg0->inner->f8);
-   if(r31>=0) {
-    if(!arg3) return Result(0);
-    ret.value=0;
-    if(arg3->count==(arg3->cap&0x3FFFFFFF)) hkArrayUtil::_reserveMore((hkArrayBase*)(arg3),12);
-    int n=arg3->count;
-    out=arg3->data+n;
-    arg3->count=n+1;
-    out->obj=e->obj;
-    if(e->obj->sub->slot3()==11) {
-     Object_vptr_0* s=e->obj->sub;
-     out->b=(((int)s->hdr+0x37)&~0xF)+(r31<<5);
-     out->c=((((int)s->hdr+0x37)&~0xF)+(s->hdr->h6<<5))+r31*20;
-    } else { out->b=0; out->c=0; }
-   }
-  }
- }
- return ret;
-}
-} // namespace jj_fn_8032A36C
-
-// fn_8032A22C: body from https://github.com/jj-link/brawl src/havok/fn_8032A22C.cpp (namespaced; callee rebound to our C++ name).
-#include <types.h>
-#include <havok/hkRotation.h>
-namespace jj_fn_8032A22C {
-#pragma fp_contract on
-extern "C" float lbl_805A4800;
-struct Vec4 { float x,y,z,w; } __attribute__((aligned(16)));
-struct Data { Vec4 a,b,c,d,e,f,g,h,i; };
-struct Entry { char pad[0xb0]; Data data; };
-struct Container { char pad[0x38]; Entry** entries; int count; };
-struct Flags { unsigned char* values; };
-// TODO: cleanup (shape from jj-link/brawl fn_8032A22C)
-extern "C" void fn_8032A22C(Container* self, Flags* flags) {
-    float zero = lbl_805A4800;
-    int offset;
-    int i = 0;
-    offset = 0;
-    for (; i < self->count; ++i, offset += 4) {
-        if (flags->values[i] != 1 && flags->values[i] != 2) continue;
-        {
-            Data* p = &(*(Entry**)((char*)self->entries + offset))->data;
-            ((hkRotation*)(p))->set(*(const hkQuaternion*)(&p->h));
-            Vec4 v;
-            float nz = p->i.z, ny = p->i.y, nx = p->i.x;
-            v.x = nx * p->a.x + ny * p->b.x + nz * p->c.x;
-            v.y = nx * p->a.y + ny * p->b.y + nz * p->c.y;
-            v.z = nx * p->a.z + ny * p->b.z + nz * p->c.z;
-            v.w = zero;
-            p->d.x = p->f.x - v.x;
-            p->d.y = p->f.y - v.y;
-            p->d.z = p->f.z - v.z;
-            p->d.w = p->f.w - v.w;
-        }
-    }
-}
-} // namespace jj_fn_8032A22C
-
-// TODO: cleanup (shape from jj-link/brawl fn_80326920)
-// fn_80326920: body from https://github.com/jj-link/brawl src/havok/fn_80326920.cpp (namespaced; callees rebound to our C++ names).
-#include <types.h>
-#include <havok/hkSimulation.h>
-namespace jj_fn_80326920 {
-extern "C" {
-
-void fn_80326920(s32 arg0, s32 *arg1, s32 arg2, unsigned char *arg3, const unsigned char *arg4) {
-    s8 flag = *arg4;
-    ((hkSimulation*)(arg0))->hkSimulation::resetCollisionInformationForEntities((hkEntity**)((s32)arg1), (int)(arg2), (hkWorld*)(arg3), *(hkBool*)(&flag));
-    if (arg2 != 1) {
-        ((hkContinuousSimulation*)arg0)->removeToiEventsOfEntities((hkEntity**)arg1, arg2);
-    } else {
-        ((hkContinuousSimulation*)arg0)->removeToiEventsOfEntity((hkEntity*)*arg1);
-    }
-}
-}
-} // namespace jj_fn_80326920
-
-// TODO: cleanup (shape from jj-link/brawl fn_80327B5C)
-// fn_80327B5C: body from https://github.com/jj-link/brawl src/havok/fn_80327B5C.cpp (namespaced; callees rebound to our C++ names).
-#include <types.h>
-#include <havok/hkSimulation.h>
-namespace jj_fn_80327B5C {
-typedef struct {
-    int a;
-    int b;
-    int c;
-} Tmp;
-
-extern "C" Tmp lbl_80488CE8;
-
-extern "C" void fn_80327B5C(int p1, int p2, int p3, int p4) {
-    ((hkSimulation*)(p1))->processAgentsOfEntities((hkEntity**)(p2), (int)(p3), *(hkProcessCollisionInput*)(p4), *(hkSimulation::AgentEntryProcessFunction*)(&lbl_80488CE8), 0);
-}
-} // namespace jj_fn_80327B5C
-
-// The property words of a time-of-impact event by field (the event copies them as two words).
-struct hkToiEventProperties {
-    u32 m_properties;
-    u16 m_propertiesB;
-    u8 m_propertiesC;
-    u8 m_propertiesD;
-};
-
-// Queues the time of impact the agent of entry reported: when, the contact, both entities, the impact's properties
-// and the contact manager (removeCollisionInformationForAgent finds the agent's events by it).
-// Called out of line by the narrow phase below.
-#pragma push
-#pragma auto_inline off
-#pragma opt_propagation off
-void hkContinuousSimulation::addToiEvent(const hkProcessCollisionOutput& output, const hkAgentNnEntry& entry) {
-    hkToiEvent& event = m_toiEvents.expandOne();
-    event.unk00 = output.m_toi.m_time;
-    event.unk0C = output.m_toi.unk24;
-    event.unk20 = output.m_toi.m_contact.m_position;
-    event.unk30 = output.m_toi.m_contact.m_normal;
-    event.unk04[0] = (int)const_cast<hkLinkedCollidable*>(entry.m_collidable[0])->getOwner();
-    event.unk04[1] = (int)const_cast<hkLinkedCollidable*>(entry.m_collidable[1])->getOwner();
-    hkToiEventProperties* properties = (hkToiEventProperties*)event.unk10;
-    properties->m_properties = output.m_toi.m_properties;
-    properties->m_propertiesB = output.m_toi.m_propertiesB;
-    properties->m_propertiesC = output.m_toi.m_propertiesC;
-    properties->m_propertiesD = output.m_toi.m_propertiesD;
-    event.unk18 = (u32)entry.m_contactMgr;
-}
-#pragma pop
-
-// One agent of the continuous narrow phase: runs it with its own collision quality, hands new contact points to its
-// contact manager and queues a reported time of impact (skipped once memory ran out).
-void hkContinuousSimulation::processAgentCollideContinuous(hkAgentNnEntry* entry, hkProcessCollisionInput& input,
-                                                           hkProcessCollisionOutput& output) {
-    output.reset();
-    input.m_collisionQualityInfo = &input.m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
-    input.m_createPredictiveAgents = input.m_collisionQualityInfo->unk10;
-    hkAgentNnMachine_ProcessAgent(entry, input, output);
-    if (hkMemory::getAvailableMemory() == 0) {
-        hkMemory::getInstance().unk4 = 1;
-    }
-    if (hkMemory::getInstance().unk4 != 1) {
-        if (output.isEmpty() == false) {
-            entry->m_contactMgr->processContact(*entry->m_collidable[0], *entry->m_collidable[1], input, output);
-        }
-        if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
-            addToiEvent(output, *entry);
-        }
-    }
-}
-
 // TODO: clean up: the island lock calls pass the island (hkWorld declares them without parameters).
 extern "C" void lockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
 extern "C" void unlockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
 
-// TODO: draft. The broad phase of a batch of entities with continuous agents: like the discrete one, but each aabb
+// The broad phase of a batch of entities with continuous agents: like the discrete one, but each aabb
 // is clipped to the sphere around the end center of mass and grown by the step's center of mass motion, the broad
 // phase is locked around the update and the island is locked for constraint changes while agents are removed/added.
 extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world) {
@@ -602,22 +404,61 @@ extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* isl
     HK_TIMER_END();
 }
 
-// Drops every pending time-of-impact event of the entity; each event's contact manager is told first.
-#pragma push
-#pragma auto_inline off
-void hkContinuousSimulation::removeToiEventsOfEntity(hkEntity* entity) {
-    for (int i = 0; i < m_toiEvents.getSize(); i++) {
-        if ((hkEntity*)m_toiEvents[i].unk04[0] == entity || (hkEntity*)m_toiEvents[i].unk04[1] == entity) {
-            // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original (the event is reloaded).
-            hkToiEvent* event __attribute__((aligned(16))) = &m_toiEvents[i];
-            hkCollidable& collidableB = ((hkEntity*)event->unk04[1])->m_collidable;
-            hkEntity* entityA = (hkEntity*)event->unk04[0];
-            ((hkContactMgr*)event->unk18)
-                ->removeToi(entityA->m_collidable, collidableB, *(hkContactPointMaterial*)&event->unk10);
-            m_toiEvents.removeAt(i);
-            i--;
+void hkContinuousSimulation::collideEntitiesNarrowPhaseContinuous(hkEntity** entities, int numEntities,
+                                                                  hkProcessCollisionInput& input) {
+    processAgentsOfEntities(entities, numEntities, input,
+                            static_cast<AgentEntryProcessFunction>(&hkContinuousSimulation::processAgentCollideContinuous), 0);
+}
+
+// One agent of the continuous narrow phase: runs it with its own collision quality, hands new contact points to its
+// contact manager and queues a reported time of impact (skipped once memory ran out).
+void hkContinuousSimulation::processAgentCollideContinuous(hkAgentNnEntry* entry, hkProcessCollisionInput& input,
+                                                           hkProcessCollisionOutput& output) {
+    output.reset();
+    input.m_collisionQualityInfo = &input.m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
+    input.m_createPredictiveAgents = input.m_collisionQualityInfo->unk10;
+    hkAgentNnMachine_ProcessAgent(entry, input, output);
+    if (hkMemory::getAvailableMemory() == 0) {
+        hkMemory::getInstance().unk4 = 1;
+    }
+    if (hkMemory::getInstance().unk4 != 1) {
+        if (output.isEmpty() == false) {
+            entry->m_contactMgr->processContact(*entry->m_collidable[0], *entry->m_collidable[1], input, output);
+        }
+        if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
+            addToiEvent(output, *entry);
         }
     }
+}
+
+// The property words of a time-of-impact event by field (the event copies them as two words).
+struct hkToiEventProperties {
+    u32 m_properties;
+    u16 m_propertiesB;
+    u8 m_propertiesC;
+    u8 m_propertiesD;
+};
+
+// Queues the time of impact the agent of entry reported: when, the contact, both entities, the impact's properties
+// and the contact manager (removeCollisionInformationForAgent finds the agent's events by it).
+// Called out of line by the narrow phase.
+#pragma push
+#pragma auto_inline off
+#pragma opt_propagation off
+void hkContinuousSimulation::addToiEvent(const hkProcessCollisionOutput& output, const hkAgentNnEntry& entry) {
+    hkToiEvent& event = m_toiEvents.expandOne();
+    event.unk00 = output.m_toi.m_time;
+    event.unk0C = output.m_toi.unk24;
+    event.unk20 = output.m_toi.m_contact.m_position;
+    event.unk30 = output.m_toi.m_contact.m_normal;
+    event.unk04[0] = (int)const_cast<hkLinkedCollidable*>(entry.m_collidable[0])->getOwner();
+    event.unk04[1] = (int)const_cast<hkLinkedCollidable*>(entry.m_collidable[1])->getOwner();
+    hkToiEventProperties* properties = (hkToiEventProperties*)event.unk10;
+    properties->m_properties = output.m_toi.m_properties;
+    properties->m_propertiesB = output.m_toi.m_propertiesB;
+    properties->m_propertiesC = output.m_toi.m_propertiesC;
+    properties->m_propertiesD = output.m_toi.m_propertiesD;
+    event.unk18 = (u32)entry.m_contactMgr;
 }
 #pragma pop
 
@@ -648,6 +489,25 @@ void hkContinuousSimulation::removeToiEventsOfEntities(hkEntity** entities, int 
                 m_toiEvents.removeAt(i);
                 i--;
             }
+        }
+    }
+}
+#pragma pop
+
+// Drops every pending time-of-impact event of the entity; each event's contact manager is told first.
+#pragma push
+#pragma auto_inline off
+void hkContinuousSimulation::removeToiEventsOfEntity(hkEntity* entity) {
+    for (int i = 0; i < m_toiEvents.getSize(); i++) {
+        if ((hkEntity*)m_toiEvents[i].unk04[0] == entity || (hkEntity*)m_toiEvents[i].unk04[1] == entity) {
+            // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original (the event is reloaded).
+            hkToiEvent* event __attribute__((aligned(16))) = &m_toiEvents[i];
+            hkCollidable& collidableB = ((hkEntity*)event->unk04[1])->m_collidable;
+            hkEntity* entityA = (hkEntity*)event->unk04[0];
+            ((hkContactMgr*)event->unk18)
+                ->removeToi(entityA->m_collidable, collidableB, *(hkContactPointMaterial*)&event->unk10);
+            m_toiEvents.removeAt(i);
+            i--;
         }
     }
 }
@@ -874,94 +734,78 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
     HK_TIMER_END_LIST();
 }
 
-namespace fn_80329F48_types {
-struct BodyPair { char pad[4]; hkEntity* a; hkEntity* b; };
-struct Item { char pad[0x28]; BodyPair* pair; };
-struct Entry { Item* item; int x; float y; };
-struct Array { Entry* entries; int count; };
-// Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
-// (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
-// Stand-in for hkAlgorithm::swap (HYPOTHESIS: the original swaps through a reference-taking helper like this one).
-template <typename T> inline void swap(T& a, T& b) {
-    T t = a;
-    a = b;
-    b = t;
-}
+// Same declaration as in hkConstraintInstance.cpp (the class has no header yet).
+struct hkSimpleCollisionResponse {
+    struct SolveSingleOutput {
+        hkReal m_impulse;            // 0x00
+        hkReal m_velocityKeyframedA; // 0x04
+        hkReal m_velocityKeyframedB; // 0x08
+    };
 
-// never_inline: hkLs_localizedSolveToi calls it.
-extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) __attribute__((never_inline));
-extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
-    Entry* e;
-    for (int i = *out; i < self->count; i++) {
-        e = &self->entries[i];
-        if ((*entityState)[e->item->pair->a->m_storageIndex] == 8 && (*entityState)[e->item->pair->b->m_storageIndex] == 8) {
-            int index = (*out)++;
-            swap(self->entries[index], *e);
-        }
-    }
-}
-} // namespace fn_80329F48_types
-
-// The part of the local solver's state read here: the base of its velocity accumulators. HYPOTHESIS: the type.
-struct hkLsSolverState {
-    u8 unk00[0xC];        // 0x00
-    char* m_accumulators; // 0x0C
+    static void solveSingleContact(const hkContactPoint& cp, hkReal time, hkSimpleConstraintUtilCollideParams& params,
+                                   hkMotion* bodyA, hkMotion* bodyB, hkDynamicsContactMgr* contactMgr,
+                                   SolveSingleOutput& output);
 };
 
-// hkLs_setAccumulatorVelocities: copies each entity's velocities into its solver accumulator; the angular velocity
-// is rotated into the accumulator's frame unless that frame is the identity. HYPOTHESIS: the parameter types.
-// never_inline: hkLs_localizedSolveToi calls it.
-extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities) __attribute__((never_inline));
-extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities) {
-    for (int i = 0; i < entities.getSize(); i++) {
-        hkEntity* entity = entities[i];
-        // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original.
-        hkVelocityAccumulator* acc __attribute__((aligned(16))) =
-            (hkVelocityAccumulator*)hkAddByteOffset(state->m_accumulators, entity->m_solverData);
-        acc->m_linearVel = entity->m_motion.m_linearVelocity;
-        if (acc->m_matrixIsIdentity) {
-            acc->m_angularVel = entity->m_motion.m_angularVelocity;
+static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
+    return e->getMotion()->m_type == hkMotion::MOTION_FIXED || e->getMotion()->m_type == hkMotion::MOTION_KEYFRAMED;
+}
+
+// hkLs_doSimpleCollisionResponse (map name): resolves the event with one contact impulse and queues the bodies to
+// activate. HYPOTHESIS: the first parameter (unused; Havok passes the world).
+// TODO: clean up: the hkSimdReal local turns copy propagation off (the target materialises every hkBool test) and
+// the aligned params local gives the target's 16-byte aligned frame.
+extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateNormal, hkArray<hkEntity*>& toBeActivated) {
+    hkSimpleCollisionResponse::SolveSingleOutput out;
+    hkEntity* body[2];
+    hkMotion* motion[2];
+    body[0] = (hkEntity*)event.unk04[0];
+    body[1] = (hkEntity*)event.unk04[1];
+    motion[0] = body[0]->getMotion();
+    motion[1] = body[1]->getMotion();
+
+    hkSimpleConstraintUtilCollideParams params __attribute__((aligned(16)));
+    // The contact normal occupies the first 0x10 bytes.
+    *(hkVector4*)params.unk00 = event.unk30;
+    params.m_maxApproachSpeed = event.unk0C;
+    params.m_extraSeparatingVelocity = 0.1f;
+    hkSimdReal friction = (1.0f / 256.0f) * ((const u16*)event.unk10)[2];
+    hkReal restitution = (1.0f / 128.0f) * ((const u8*)event.unk10)[6];
+    params.m_friction = friction;
+    params.m_restitution = restitution;
+    params.m_rollingFriction = rotateNormal;
+
+    hkSimpleCollisionResponse::solveSingleContact((const hkContactPoint&)event.unk20, event.unk00, params, motion[0],
+                                                  motion[1], (hkDynamicsContactMgr*)event.unk18, out);
+
+    if (out.m_velocityKeyframedA < 0.0f && out.m_velocityKeyframedB < 0.0f) {
+        if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
+            toBeActivated.pushBackUnchecked(body[0]);
+        }
+        if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
+            toBeActivated.pushBackUnchecked(body[1]);
+        }
+    } else if (out.m_velocityKeyframedA < 0.0f && out.m_velocityKeyframedB >= 0.0f) {
+        if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
+            toBeActivated.pushBackUnchecked(body[0]);
         } else {
-            hkRotation& coreFromWorld = *(hkRotation*)&acc->unk50;
-            acc->m_angularVel.setRotatedDir(coreFromWorld, entity->m_motion.m_angularVelocity);
+            toBeActivated.pushBackUnchecked(body[1]);
+        }
+    } else if (out.m_velocityKeyframedA >= 0.0f && out.m_velocityKeyframedB < 0.0f) {
+        if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
+            toBeActivated.pushBackUnchecked(body[1]);
+        } else {
+            toBeActivated.pushBackUnchecked(body[0]);
+        }
+    } else {
+        if (hkLs_isFixedOrKeyframed(body[0]) ||
+            (!(bool)hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyframedA > out.m_velocityKeyframedB)) {
+            toBeActivated.pushBackUnchecked(body[1]);
+        } else {
+            toBeActivated.pushBackUnchecked(body[0]);
         }
     }
 }
-
-// hkLs_backstepAndFreezeEntireIsland: moves every entity of the island back to the given time and freezes its swept
-// transform there (start = end, the step running from that time to the simulation's end time); entities not yet
-// marked 8 (activated) in the state table are added to the activated list and marked. HYPOTHESIS: parameter types.
-extern "C" void fn_8032A0EC(hkSimulationIsland* island, hkArray<u8>* entityState, hkArray<hkEntity*>& activated, hkReal time) {
-    // MATCH-ONLY: the aligned local turns copy propagation off.
-    int dummy __attribute__((aligned(16))) = 0;
-    hkMotionState* msp; // TODO: clean up (declared first for the register order; pushBack compare left)
-    hkEntity* entity;
-    for (int i = 0; i < island->m_entities.getSize(); i++) {
-        entity = island->m_entities[i];
-        msp = &entity->m_motion.m_motionState;
-        hkMotionState& ms = *msp;
-        hkSweptTransformUtil::backStepMotionState(time, ms);
-        if ((*entityState)[i] != 8) {
-            activated.pushBack(entity);
-            (*entityState)[i] = 8;
-        }
-        hkSweptTransform& st = ms.m_sweptTransform;
-        st.m_centerOfMass0(0) = st.m_centerOfMass1(0);
-        st.m_centerOfMass0(1) = st.m_centerOfMass1(1);
-        st.m_centerOfMass0(2) = st.m_centerOfMass1(2);
-        st.m_rotation0 = st.m_rotation1;
-        st.m_centerOfMass0(3) = time;
-        st.m_centerOfMass1(3) = 1.0f / (island->m_world->m_simulation->m_unk14 - time);
-    }
-}
-
-
-
-
-
-
-
-
 
 // hkLs_updateEntityManifolds: re-runs, at the given time, the agents of the entity whose collision quality is at most
 // the given one, skipping partners already activated (state 8); a movable partner not yet touched (state 0) is first
@@ -1009,6 +853,28 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
     input.m_stepInfo = savedStepInfo;
 }
 
+// Shape from https://github.com/jj-link/brawl src/havok/fn_803295B0.cpp.
+// hkLs_areVelocitiesOk (map name, owner hkConstraintSchemaInfo): index of the largest |value| * scale above the
+// limit m_8 * dispatcher table entry, or -1.
+// TODO: cleanup (shape from jj-link/brawl fn_803295B0)
+// never_inline: hkLs_toiCheckValidityOfConstraints calls it.
+extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale)
+    __attribute__((never_inline));
+extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale) {
+    int result = -1;
+    float max = *(const float*)(self + 8) *
+                *(const float*)(*data + *(const signed char*)(*(const char* const*)self + 0x1c) * 0x3c + 0x1a58);
+    for (int i = 0; i < count; i++) {
+        float value = scale * (float)__fabs(*values);
+        if (value > max) {
+            max = value;
+            result = i;
+        }
+        values++;
+    }
+    return result;
+}
+
 // Adds the constraint of ci to the constraints to check unless its partner of entity is already activated (8); a
 // movable partner not yet activated (state below 2) is activated (moved to the time first if untouched) and marked 2.
 // Fixed partners always add the constraint.
@@ -1039,7 +905,7 @@ static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInte
 
 extern "C" int fn_802A04EC(int, int, int, int, int, void*);
 
-// TODO: draft. hkLs_toiCheckValidityOfConstraints: the velocity accumulators of the entities are set to their
+// hkLs_toiCheckValidityOfConstraints: the velocity accumulators of the entities are set to their
 // motion over the step (saved and restored around the check); each constraint entry from *firstUnchecked on whose
 // constraint priority is at least maxPriority and whose partner is not activated yet (state 4: moved to the front
 // right away) is checked through its jacobians; a violated one activates the partner (state 4, appended) and is
@@ -1122,7 +988,7 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
     hkThreadMemory::s_instance->deallocateStack(saved);
 }
 
-// TODO: draft. hkLs_toiActivateEntitiesAndCheckConstraints: each entity is moved to the time (if untouched),
+// hkLs_toiActivateEntitiesAndCheckConstraints: each entity is moved to the time (if untouched),
 // marked activated (8) and its manifolds updated; the constraints linking it to other entities are collected and
 // their movable partners activated. HYPOTHESIS: the parameter types.
 extern "C" void fn_80329A50(hkProcessCollisionInput& input, int maxPriority, hkArray<hkEntity*>& entities,
@@ -1148,122 +1014,206 @@ extern "C" void fn_80329A50(hkProcessCollisionInput& input, int maxPriority, hkA
     }
 }
 
-// collideEntitiesBroadPhaseContinuous (fn_80326EEC, below). HYPOTHESIS: the parameter types.
-extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world);
-
-extern "C" void fn_80327B5C(int p1, int p2, int p3, int p4);
-
-// Moves the entities back to the simulation time, re-integrates them over the current step and collides them again
-// (broad phase, then the continuous narrow phase), with the collision input's step set to this simulation's step for
-// the duration. Queued while the world is locked.
-void hkContinuousSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numEntities, hkWorld* world) {
-    if (world->areCriticalOperationsLocked()) {
-        hkWorldOperation::BatchOperation op;
-        op.m_type = hkWorldOperation::ENTITY_BATCH_REINTEGRATE_AND_RECOLLIDE;
-        op.m_objects = (void**)entities;
-        op.m_count = numEntities;
-        world->queueOperation(&op);
-        return;
+// fn_80329E20: body from https://github.com/jj-link/brawl src/havok/fn_80329E20.cpp (namespaced; labels as in our symbols).
+namespace jj_fn_80329E20 {
+struct Flag { s8 value; Flag(bool b) : value(b) {} operator s8() const { return value; } };
+struct Object {
+    char pad[0xA8]; u8 type;
+    Flag is7() const { return type == 7; }
+    Flag is6() const { return type == 6; }
+    bool valid() const { return is7() || is6(); }
+};
+struct Pair { char pad[4]; Object* a; Object* b; bool valid() const { return a->valid() || b->valid(); } };
+struct Item { char pad[0x28]; Pair* pair; };
+struct Entry { Item* item; int x; float y; };
+struct Array { Entry* entries; int count; };
+// TODO: cleanup (shape from jj-link/brawl fn_80329E20)
+// never_inline: hkLs_localizedSolveToi calls it.
+extern "C" void fn_80329E20(Array* self, int* out, int n) __attribute__((never_inline));
+extern "C" void fn_80329E20(Array* self, int* out, int n) {
+    Entry* e;
+    for (int i = self->count - n; i < self->count; i++) {
+        e = &self->entries[i];
+        if (e->item->pair->valid()) {
+            int index = (*out)++;
+            Entry* dst = &self->entries[index];
+            Entry tmp = *dst;
+            *dst = *e;
+            *e = tmp;
+        }
     }
-    world->lockCriticalOperations();
-    hkStepInfo savedStepInfo = world->m_collisionInput->m_stepInfo;
-    hkStepInfo stepInfo(m_unk10, m_unk14);
-    world->m_collisionInput->m_stepInfo = stepInfo;
-    for (int i = 0; i < numEntities; i++) {
-        hkSweptTransformUtil::backStepMotionState(m_unk10, entities[i]->m_motion.m_motionState);
-    }
-    hkRigidMotionUtil::hkRigidMotionUtilStep(stepInfo, entities, numEntities, HK_OFFSET_OF(hkEntity, m_motion));
-    resetCollisionInformationForEntities(entities, numEntities, world, false);
-    fn_80326EEC(this, entities, numEntities, world);
-    fn_80327B5C((int)this, (int)entities, numEntities, (int)world->m_collisionInput);
-    world->unlockAndAttemptToExecutePendingOperations();
-    world->m_collisionInput->m_stepInfo = savedStepInfo;
+}
+} // namespace jj_fn_80329E20
+
+namespace fn_80329F48_types {
+struct BodyPair { char pad[4]; hkEntity* a; hkEntity* b; };
+struct Item { char pad[0x28]; BodyPair* pair; };
+struct Entry { Item* item; int x; float y; };
+struct Array { Entry* entries; int count; };
+// Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
+// (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
+// Stand-in for hkAlgorithm::swap (HYPOTHESIS: the original swaps through a reference-taking helper like this one).
+template <typename T> inline void swap(T& a, T& b) {
+    T t = a;
+    a = b;
+    b = t;
 }
 
-#include <havok/hkContactPoint.h>
-#include <havok/hkDynamicsContactMgr.h>
-#include <havok/hkSimpleConstraintUtil.h>
+// never_inline: hkLs_localizedSolveToi calls it.
+extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) __attribute__((never_inline));
+extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
+    Entry* e;
+    for (int i = *out; i < self->count; i++) {
+        e = &self->entries[i];
+        if ((*entityState)[e->item->pair->a->m_storageIndex] == 8 && (*entityState)[e->item->pair->b->m_storageIndex] == 8) {
+            int index = (*out)++;
+            swap(self->entries[index], *e);
+        }
+    }
+}
+} // namespace fn_80329F48_types
 
-// Same declaration as in hkConstraintInstance.cpp (the class has no header yet).
-struct hkSimpleCollisionResponse {
-    struct SolveSingleOutput {
-        hkReal m_impulse;            // 0x00
-        hkReal m_velocityKeyframedA; // 0x04
-        hkReal m_velocityKeyframedB; // 0x08
-    };
-
-    static void solveSingleContact(const hkContactPoint& cp, hkReal time, hkSimpleConstraintUtilCollideParams& params,
-                                   hkMotion* bodyA, hkMotion* bodyB, hkDynamicsContactMgr* contactMgr,
-                                   SolveSingleOutput& output);
+// The part of the local solver's state read here: the base of its velocity accumulators. HYPOTHESIS: the type.
+struct hkLsSolverState {
+    u8 unk00[0xC];        // 0x00
+    char* m_accumulators; // 0x0C
 };
 
-extern "C" const float lbl_805A4800;
-extern "C" const float lbl_805A4828;
-extern "C" const float lbl_805A482C;
-extern "C" const float lbl_805A4830;
-
-static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
-    return e->getMotion()->m_type == hkMotion::MOTION_FIXED || e->getMotion()->m_type == hkMotion::MOTION_KEYFRAMED;
-}
-
-// hkLs_doSimpleCollisionResponse (map name): resolves the event with one contact impulse and queues the bodies to
-// activate. HYPOTHESIS: the first parameter (unused; Havok passes the world).
-// TODO: clean up: the hkSimdReal local turns copy propagation off (the target materialises every hkBool test) and
-// the aligned params local gives the target's 16-byte aligned frame.
-extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateNormal, hkArray<hkEntity*>& toBeActivated) {
-    hkSimpleCollisionResponse::SolveSingleOutput out;
-    hkEntity* body[2];
-    hkMotion* motion[2];
-    body[0] = (hkEntity*)event.unk04[0];
-    body[1] = (hkEntity*)event.unk04[1];
-    motion[0] = body[0]->getMotion();
-    motion[1] = body[1]->getMotion();
-
-    hkSimpleConstraintUtilCollideParams params __attribute__((aligned(16)));
-    // TODO: clean up: the contact normal is copied into the first 0x10 bytes.
-    *(hkVector4*)params.unk00 = event.unk30;
-    hkSimdReal friction = lbl_805A482C * ((const u16*)event.unk10)[2];
-    hkReal restitution = lbl_805A4830 * ((const u8*)event.unk10)[6];
-    params.m_maxApproachSpeed = event.unk0C;
-    params.m_extraSeparatingVelocity = lbl_805A4828;
-    params.m_friction = friction;
-    params.m_restitution = restitution;
-    params.m_rollingFriction = rotateNormal;
-
-    hkSimpleCollisionResponse::solveSingleContact((const hkContactPoint&)event.unk20, event.unk00, params, motion[0],
-                                                  motion[1], (hkDynamicsContactMgr*)event.unk18, out);
-
-    if (out.m_velocityKeyframedA < lbl_805A4800 && out.m_velocityKeyframedB < lbl_805A4800) {
-        if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
-            toBeActivated.pushBackUnchecked(body[0]);
-        }
-        if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
-            toBeActivated.pushBackUnchecked(body[1]);
-        }
-    } else if (out.m_velocityKeyframedA < lbl_805A4800 && out.m_velocityKeyframedB >= lbl_805A4800) {
-        if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
-            toBeActivated.pushBackUnchecked(body[0]);
+// hkLs_setAccumulatorVelocities: copies each entity's velocities into its solver accumulator; the angular velocity
+// is rotated into the accumulator's frame unless that frame is the identity. HYPOTHESIS: the parameter types.
+// never_inline: hkLs_localizedSolveToi calls it.
+extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities) __attribute__((never_inline));
+extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities) {
+    for (int i = 0; i < entities.getSize(); i++) {
+        hkEntity* entity = entities[i];
+        // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original.
+        hkVelocityAccumulator* acc __attribute__((aligned(16))) =
+            (hkVelocityAccumulator*)hkAddByteOffset(state->m_accumulators, entity->m_solverData);
+        acc->m_linearVel = entity->m_motion.m_linearVelocity;
+        if (acc->m_matrixIsIdentity) {
+            acc->m_angularVel = entity->m_motion.m_angularVelocity;
         } else {
-            toBeActivated.pushBackUnchecked(body[1]);
-        }
-    } else if (out.m_velocityKeyframedA >= lbl_805A4800 && out.m_velocityKeyframedB < lbl_805A4800) {
-        if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
-            toBeActivated.pushBackUnchecked(body[1]);
-        } else {
-            toBeActivated.pushBackUnchecked(body[0]);
-        }
-    } else {
-        if (hkLs_isFixedOrKeyframed(body[0]) ||
-            (!(bool)hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyframedA > out.m_velocityKeyframedB)) {
-            toBeActivated.pushBackUnchecked(body[1]);
-        } else {
-            toBeActivated.pushBackUnchecked(body[0]);
+            hkRotation& coreFromWorld = *(hkRotation*)&acc->unk50;
+            acc->m_angularVel.setRotatedDir(coreFromWorld, entity->m_motion.m_angularVelocity);
         }
     }
 }
 
-#include <havok/hkWorldAgentUtil.h>
-#include <havok/hkSolver.h>
+// hkLs_backstepAndFreezeEntireIsland: moves every entity of the island back to the given time and freezes its swept
+// transform there (start = end, the step running from that time to the simulation's end time); entities not yet
+// marked 8 (activated) in the state table are added to the activated list and marked. HYPOTHESIS: parameter types.
+extern "C" void fn_8032A0EC(hkSimulationIsland* island, hkArray<u8>* entityState, hkArray<hkEntity*>& activated, hkReal time) {
+    // MATCH-ONLY: the aligned local turns copy propagation off.
+    int dummy __attribute__((aligned(16))) = 0;
+    hkMotionState* msp; // TODO: clean up (declared first for the register order; pushBack compare left)
+    hkEntity* entity;
+    for (int i = 0; i < island->m_entities.getSize(); i++) {
+        entity = island->m_entities[i];
+        msp = &entity->m_motion.m_motionState;
+        hkMotionState& ms = *msp;
+        hkSweptTransformUtil::backStepMotionState(time, ms);
+        if ((*entityState)[i] != 8) {
+            activated.pushBack(entity);
+            (*entityState)[i] = 8;
+        }
+        hkSweptTransform& st = ms.m_sweptTransform;
+        st.m_centerOfMass0(0) = st.m_centerOfMass1(0);
+        st.m_centerOfMass0(1) = st.m_centerOfMass1(1);
+        st.m_centerOfMass0(2) = st.m_centerOfMass1(2);
+        st.m_rotation0 = st.m_rotation1;
+        st.m_centerOfMass0(3) = time;
+        st.m_centerOfMass1(3) = 1.0f / (island->m_world->m_simulation->m_unk14 - time);
+    }
+}
+
+// fn_8032A22C: body from https://github.com/jj-link/brawl src/havok/fn_8032A22C.cpp (namespaced; callee rebound to our C++ name).
+namespace jj_fn_8032A22C {
+#pragma fp_contract on
+struct Vec4 { float x,y,z,w; } __attribute__((aligned(16)));
+struct Data { Vec4 a,b,c,d,e,f,g,h,i; };
+struct Entry { char pad[0xb0]; Data data; };
+struct Container { char pad[0x38]; Entry** entries; int count; };
+struct Flags { unsigned char* values; };
+// TODO: cleanup (shape from jj-link/brawl fn_8032A22C)
+extern "C" void fn_8032A22C(Container* self, Flags* flags) {
+    float zero = 0.0f;
+    int offset;
+    int i = 0;
+    offset = 0;
+    for (; i < self->count; ++i, offset += 4) {
+        if (flags->values[i] != 1 && flags->values[i] != 2) continue;
+        {
+            Data* p = &(*(Entry**)((char*)self->entries + offset))->data;
+            ((hkRotation*)(p))->set(*(const hkQuaternion*)(&p->h));
+            Vec4 v;
+            float nz = p->i.z, ny = p->i.y, nx = p->i.x;
+            v.x = nx * p->a.x + ny * p->b.x + nz * p->c.x;
+            v.y = nx * p->a.y + ny * p->b.y + nz * p->c.y;
+            v.z = nx * p->a.z + ny * p->b.z + nz * p->c.z;
+            v.w = zero;
+            p->d.x = p->f.x - v.x;
+            p->d.y = p->f.y - v.y;
+            p->d.z = p->f.z - v.z;
+            p->d.w = p->f.w - v.w;
+        }
+    }
+}
+} // namespace jj_fn_8032A22C
+
+// fn_8032A36C: body from https://github.com/jj-link/brawl src/havok/fn_8032A36C.cpp (namespaced; memory singletons rebound to our names).
+namespace jj_fn_8032A36C {
+extern "C" int fn_802A04EC(int, int, int, int, int, void*);
+extern "C" int fn_803295B0(void*, void*, int, int, float);
+struct Hdr { unsigned char pad[6]; unsigned short h6; };
+class Object_vptr_0 {
+public:
+ virtual void slot0();
+ virtual void slot1();
+ virtual void slot2();
+ virtual int slot3();
+ unsigned char pad[0x28];
+ Hdr* hdr;
+};
+struct Obj { int a0,a4,a8; Object_vptr_0* sub; unsigned char pad[0xC]; char type; };
+struct Entry { Obj* obj; int b,c; };
+struct List { Entry* data; int count; };
+struct Arr { Entry* data; int count,cap; };
+struct Inner { unsigned char pad[8]; float f8; };
+struct Ctx { Inner* inner; int a4,a8,aC,a10,a14,a18,a1C; };
+struct Result { unsigned char value; Result(int v) : value(v) {} };
+// TODO: cleanup (shape from jj-link/brawl fn_8032A36C)
+extern "C" Result fn_8032A36C(Ctx* arg0, List* arg1, int arg2, Arr* arg3) {
+ char sp8[0x400];
+ Entry* out;
+ Entry* e;
+ int off;
+ int i;
+ Result ret(1);
+ int r31;
+ i=0; off=0;
+ for (; i<arg1->count; off+=12,i++) {
+  e=(Entry*)((char*)arg1->data+off);
+  if(e->obj->type==4) {
+   r31=fn_803295B0(e,sp8,fn_802A04EC(arg0->a4,e->b,arg0->aC,arg0->a1C,0x100,sp8),arg2,arg0->inner->f8);
+   if(r31>=0) {
+    if(!arg3) return Result(0);
+    ret.value=0;
+    if(arg3->count==(arg3->cap&0x3FFFFFFF)) hkArrayUtil::_reserveMore((hkArrayBase*)(arg3),12);
+    int n=arg3->count;
+    out=arg3->data+n;
+    arg3->count=n+1;
+    out->obj=e->obj;
+    if(e->obj->sub->slot3()==11) {
+     Object_vptr_0* s=e->obj->sub;
+     out->b=(((int)s->hdr+0x37)&~0xF)+(r31<<5);
+     out->c=((((int)s->hdr+0x37)&~0xF)+(s->hdr->h6<<5))+r31*20;
+    } else { out->b=0; out->c=0; }
+   }
+  }
+ }
+ return ret;
+}
+} // namespace jj_fn_8032A36C
 
 // One entry per constraint handed to the solver (12 bytes; same declaration as in hkConstraintSolverSetup.cpp).
 struct hkConstraintSchemaInfo {
@@ -1310,7 +1260,6 @@ static inline void hkLs_setTransformAtT1(hkMotionState& ms) {
 // solved; the forced constraints are solved again until they hold. The bodies that moved are integrated over the
 // rest of the step and returned in activatedEntities. Gives up (backsteps the whole island, 0) when the resource
 // manager says so. HYPOTHESIS: the parameter types and the state values (2: picked, 1: touched, 8: activated).
-// TODO: draft (98.9%: register numbers in the round loop).
 extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
                            hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState) {
@@ -1509,3 +1458,9 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
     }
     return 0;
 }
+
+// hkArray<hkEntity*>::insertAt instances (weak; their callers are in hkLs_localizedSolveToi).
+
+template void hkArray<hkEntity*>::insertAt(int, const hkArray<hkEntity*>&);
+
+template void hkArray<hkEntity*>::insertAt(int, hkEntity* const&);
