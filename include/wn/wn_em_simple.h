@@ -296,6 +296,8 @@ public:
 
     wnemSimple();
     u32 getOwnerID();
+    // HYPOTHESIS: name. The parts hit stop test reads the field through it; setHitStop's argument reads it again.
+    float getAttackStopMax() const { return m_attackStopMax; }
     virtual void setDeactivate(bool x);
     // HYPOTHESIS: parameter types. Called by emWeaponInstanceHolder<wnemSimple, ...> with the article id of the pool, the
     // event manager id of the owner, the kind/heap construction info and the shared parameter block.
