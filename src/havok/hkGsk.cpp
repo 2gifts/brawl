@@ -23,6 +23,7 @@
 #define HK_VECTOR4_CROSS_BY_INDEX // MATCH-ONLY: findClosestTriangle
 #include <havok/hkMath.h>
 #include <havok/hkGsk.h>
+#include <havok/hkGskEdgeNormal.h>
 #include <havok/hkConvexShape.h>
 #include <havok/hkTransform.h>
 #include <havok/hkVector4Util.h>
@@ -392,9 +393,10 @@ int findClosestTriangle(const hkVector4& point, const hkVector4* vertices, hkRea
     setCrossStoredByIndex(normals[2], e01, e03);
     d.setSub4(point, vertices[3]);
     d.mul4(scale);
-    dists.x = d.dot3(normals[0]);
-    dists.y = d.dot3(normals[1]);
-    dists.z = d.dot3(normals[2]);
+    // Project the scaled offset onto all three face normals.
+    dists.x = d.x * normals[0].x + d.y * normals[0].y + d.z * normals[0].z;
+    dists.y = d.x * normals[1].x + d.y * normals[1].y + d.z * normals[1].z;
+    dists.z = d.x * normals[2].x + d.y * normals[2].y + d.z * normals[2].z;
     dists.w = 0.0f;
     absDists.set(fabs(dists.x), fabs(dists.y), fabs(dists.z), fabs(dists.w));
     sq.setMul4(dists, absDists);
@@ -1037,7 +1039,7 @@ void hkGsk::reduceDimensionExtended() {
     }
     int numA = (m_dimA == 3) ? 3 : 1;
     int numB = (m_dimB == 3) ? 3 : 1;
-    hkSimdReal best = 3.40282346638528859812e+38f;
+    hkSimdReal best = 3.40282e38f;
     int bestA = 0;
     int bestB = 0;
     for (int i = 0; i < numA; i++) {
@@ -1077,12 +1079,6 @@ static inline hkReal hkGsk_sqrtInverse(hkReal x) {
     double estimate = __frsqrte(x);
     hkReal r = (hkReal)estimate;
     return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
-
-// The direction normal to two edges. BYTES: the product is one inline level deeper than a direct setCross call (its
-// lanes take their registers in the order x, y, z). HYPOTHESIS: the helper and its name.
-static inline void hkGsk_calcEdgeNormal(hkVector4& normalOut, const hkVector4& edge0, const hkVector4& edge1) {
-    normalOut.setCross(edge0, edge1);
 }
 
 // x + y + z. BYTES: the sum comes back from an inline call. HYPOTHESIS: the name.

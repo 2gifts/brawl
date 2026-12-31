@@ -15,7 +15,9 @@ struct HomogeneousArrayHeader {
 // The pointers of an array of pointers to one class.
 // HYPOTHESIS: the parameter order (data, count, class, out) of the three add helpers.
 static inline void addPointers(const void* data, int n, const hkClass* klass, hkArray<hkObjectInspector::Pointer>& pointersOut) {
-    hkObjectInspector::Pointer* p = pointersOut.expandBy(n);
+    int oldSize = pointersOut.getSize();
+    pointersOut.setSize(oldSize + n);
+    hkObjectInspector::Pointer* p = pointersOut.begin() + oldSize;
     int size = sizeof(void*);
     for (int k = 0; k < n; k++) {
         p[k].m_address = (void**)((const char*)data + k * size);
@@ -29,7 +31,9 @@ struct Variant {
     const hkClass* m_class;
 };
 static inline void addVariants(const void* data, int n, hkArray<hkObjectInspector::Pointer>& pointersOut) {
-    hkObjectInspector::Pointer* p = pointersOut.expandBy(n);
+    int oldSize = pointersOut.getSize();
+    pointersOut.setSize(oldSize + n);
+    hkObjectInspector::Pointer* p = pointersOut.begin() + oldSize;
     const Variant* v = (const Variant*)data;
     for (int k = 0; k < n; k++) {
         p[k].m_address = (void**)&v[k];
@@ -38,20 +42,26 @@ static inline void addVariants(const void* data, int n, hkArray<hkObjectInspecto
 }
 
 // The pointers inside an array of structs.
-static inline hkResult addStructPointers(void* data, int n, const hkClass& klass, hkArray<hkObjectInspector::Pointer>& pointersOut) {
+static inline hkResult addStructPointers(const void* data, int n, const hkClass& klass, hkArray<hkObjectInspector::Pointer>& pointersOut) {
     int size = klass.getObjectSize();
     for (int k = 0; k < n; k++) {
-        if (hkObjectInspector::getPointers((char*)data + k * size, klass, pointersOut) == HK_FAILURE) {
+        if (hkObjectInspector::getPointers((const char*)data + k * size, klass, pointersOut) == HK_FAILURE) {
             return HK_FAILURE;
         }
     }
     return HK_SUCCESS;
 }
 
-hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkArray<Pointer>& pointersOut) {
+// HYPOTHESIS: the PC SDK library has a helper of this name; 0 (not an array) counts as one element.
+static inline int calcCArraySize(const hkClassMember& member) {
+    return member.getCstyleArraySize() ? member.getCstyleArraySize() : 1;
+}
+
+// HYPOTHESIS: the PC SDK library has this split: getPointers only forwards to a scan function of the unit.
+static inline hkResult scanBody(const void* object, const hkClass& klass, hkArray<hkObjectInspector::Pointer>& pointersOut) {
     for (int i = 0; i < klass.getNumMembers(); i++) {
         const hkClassMember& member = klass.getMember(i);
-        char* base = (char*)object + member.m_offset;
+        const char* base = (const char*)object + member.m_offset;
         switch (member.m_type) {
         case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10:
         case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
@@ -59,7 +69,7 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
             break;
         case hkClassMember::TYPE_POINTER:
             if ((int)member.m_subtype == hkClassMember::TYPE_STRUCT) {
-                addPointers((void**)base, member.getCstyleArraySize() ? member.getCstyleArraySize() : 1,
+                addPointers((void**)base, calcCArraySize(member),
                             member.getStructClass(), pointersOut);
             }
             break;
@@ -91,15 +101,14 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
             break;
         }
         case hkClassMember::TYPE_STRUCT: {
-            if (addStructPointers(base, member.getCstyleArraySize() ? member.getCstyleArraySize() : 1,
+            if (addStructPointers(base, calcCArraySize(member),
                                   *member.getStructClass(), pointersOut) == HK_FAILURE) {
                 return HK_FAILURE;
             }
             break;
         }
         case hkClassMember::TYPE_VARIANT: {
-            int n = member.getCstyleArraySize() ? member.getCstyleArraySize() : 1;
-            addVariants((Variant*)base, n, pointersOut);
+            addVariants((Variant*)base, calcCArraySize(member), pointersOut);
             break;
         }
         default: {
@@ -112,6 +121,10 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
         }
     }
     return HK_SUCCESS;
+}
+
+hkResult hkObjectInspector::getPointers(const void* object, const hkClass& klass, hkArray<Pointer>& pointersOut) {
+    return scanBody(object, klass, pointersOut);
 }
 
 hkResult hkObjectInspector::walkPointers(void* object, const hkClass& klass, Listener& listener) {

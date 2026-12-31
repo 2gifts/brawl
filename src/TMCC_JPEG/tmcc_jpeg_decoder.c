@@ -668,7 +668,17 @@ typedef struct TMCC_JPEGDEC_ScaleTable {
     s32 vals[64];
 } TMCC_JPEGDEC_ScaleTable;
 
-extern const TMCC_JPEGDEC_ScaleTable lbl_8040DBE0;
+// Inverse DCT scale factors, 8.8 fixed point.
+const TMCC_JPEGDEC_ScaleTable lbl_8040DBE0 = {{
+    256, 185, 196, 218, 256, 326, 473, 928,
+    185, 133, 141, 157, 185, 235, 341, 669,
+    196, 141, 150, 167, 196, 249, 362, 710,
+    218, 157, 167, 185, 218, 277, 402, 789,
+    256, 185, 196, 218, 256, 326, 473, 928,
+    326, 235, 249, 277, 326, 415, 602, 1181,
+    473, 341, 362, 402, 473, 602, 874, 1714,
+    928, 669, 710, 789, 928, 1181, 1714, 3363,
+}};
 extern const u8 lbl_8040DD10[64];
 extern const s32 lbl_8040DD50[64];
 
@@ -3660,6 +3670,13 @@ typedef struct TMCC_JPEGDEC_BufArea {
     u8 data[0x180];
 } TMCC_JPEGDEC_BufArea;
 
+// The converters address the shared block area at 0x1844, with the first Y block at 0x1848.
+typedef struct TMCC_JPEGDEC_Planes {
+    u8* yBufs[4];
+    s8* cBufs[3];
+    TMCC_JPEGDEC_BufArea area;
+} TMCC_JPEGDEC_Planes;
+
 typedef struct TMCC_JPEGDEC_SizeCtx {
     u8 pad0[0x17DC];
     TMCC_JPEGDEC_ScanSub sub;
@@ -3671,9 +3688,7 @@ typedef struct TMCC_JPEGDEC_SizeCtx {
     void* convEdge;
     u32 unk1820;
     u32 unk1824;
-    u8* yBufs[4];
-    s8* cBufs[3];
-    TMCC_JPEGDEC_BufArea bufArea;
+    TMCC_JPEGDEC_Planes buffers;
     u8 blockDim;
     u8 pad19C9;
     u16 unk19CA;
@@ -3795,7 +3810,8 @@ void fn_80268DA4(TMCC_JPEGDEC_ConvCtx* ctx, s32 x, s32 y);
 
 s32 fn_80265EB0(TMCC_JPEGDEC_ExifCtx* rawCtx) {
     TMCC_JPEGDEC_SizeCtx* ctx = (TMCC_JPEGDEC_SizeCtx*)rawCtx;
-    TMCC_JPEGDEC_BufArea* buf = &ctx->bufArea;
+    TMCC_JPEGDEC_Planes* planes = &ctx->buffers;
+    TMCC_JPEGDEC_BufArea* buf = &planes->area;
     TMCC_JPEGDEC_SizeStatus* status = ctx->status;
     u8 dim;
     u16 width;
@@ -3806,12 +3822,12 @@ s32 fn_80265EB0(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_80266158;
         ctx->convEdge = (void*)fn_80266520;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + dim;
-        ctx->yBufs[2] = ctx->yBufs[1] + dim;
-        ctx->yBufs[3] = ctx->yBufs[2] + dim;
-        ctx->cBufs[1] = (s8*)&buf->data[0x100];
-        ctx->cBufs[2] = (s8*)&buf->data[0x140];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + dim;
+        planes->yBufs[2] = planes->yBufs[1] + dim;
+        planes->yBufs[3] = planes->yBufs[2] + dim;
+        planes->cBufs[1] = (s8*)&buf->data[0x100];
+        planes->cBufs[2] = (s8*)&buf->data[0x140];
         ctx->unk19CA = 0x20;
         ctx->unk19CC = 0;
         break;
@@ -3819,10 +3835,10 @@ s32 fn_80265EB0(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_802666E0;
         ctx->convEdge = (void*)fn_80266930;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + dim;
-        ctx->cBufs[1] = (s8*)&buf->data[0x80];
-        ctx->cBufs[2] = (s8*)&buf->data[0xC0];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + dim;
+        planes->cBufs[1] = (s8*)&buf->data[0x80];
+        planes->cBufs[2] = (s8*)&buf->data[0xC0];
         ctx->unk19CA = 0x10;
         ctx->unk19CC = 0;
         break;
@@ -3830,12 +3846,12 @@ s32 fn_80265EB0(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_80266AF4;
         ctx->convEdge = (void*)fn_80266D58;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + dim;
-        ctx->yBufs[2] = ctx->yBufs[0] + (dim << 4);
-        ctx->yBufs[3] = ctx->yBufs[2] + dim;
-        ctx->cBufs[1] = (s8*)&buf->data[0x100];
-        ctx->cBufs[2] = (s8*)&buf->data[0x140];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + dim;
+        planes->yBufs[2] = planes->yBufs[0] + (dim << 4);
+        planes->yBufs[3] = planes->yBufs[2] + dim;
+        planes->cBufs[1] = (s8*)&buf->data[0x100];
+        planes->cBufs[2] = (s8*)&buf->data[0x140];
         ctx->unk19CA = 0x10;
         ctx->unk19CC = 0;
         break;
@@ -3843,26 +3859,26 @@ s32 fn_80265EB0(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_80266F38;
         ctx->convEdge = (void*)fn_802670D8;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + (dim << 3);
-        ctx->cBufs[1] = (s8*)&buf->data[0x80];
-        ctx->cBufs[2] = (s8*)&buf->data[0xC0];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + (dim << 3);
+        planes->cBufs[1] = (s8*)&buf->data[0x80];
+        planes->cBufs[2] = (s8*)&buf->data[0xC0];
         ctx->unk19CA = 8;
         ctx->unk19CC = 0;
         break;
     case 4:
         ctx->convNormal = (void*)fn_802672A4;
         ctx->convEdge = (void*)fn_80267428;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->cBufs[1] = (s8*)&buf->data[0x40];
-        ctx->cBufs[2] = (s8*)&buf->data[0x80];
+        planes->yBufs[0] = &buf->data[0];
+        planes->cBufs[1] = (s8*)&buf->data[0x40];
+        planes->cBufs[2] = (s8*)&buf->data[0x80];
         ctx->unk19CA = 8;
         ctx->unk19CC = 0;
         break;
     case 5:
         ctx->convNormal = (void*)fn_802675E0;
         ctx->convEdge = (void*)fn_80267710;
-        ctx->yBufs[0] = &buf->data[0];
+        planes->yBufs[0] = &buf->data[0];
         ctx->unk19CA = 8;
         ctx->unk19CC = 0;
         break;
@@ -3879,7 +3895,8 @@ s32 fn_80265EB0(TMCC_JPEGDEC_ExifCtx* rawCtx) {
 
 s32 fn_80267980(TMCC_JPEGDEC_ExifCtx* rawCtx) {
     TMCC_JPEGDEC_SizeCtx* ctx = (TMCC_JPEGDEC_SizeCtx*)rawCtx;
-    TMCC_JPEGDEC_BufArea* buf = &ctx->bufArea;
+    TMCC_JPEGDEC_Planes* planes = &ctx->buffers;
+    TMCC_JPEGDEC_BufArea* buf = &planes->area;
     TMCC_JPEGDEC_SizeStatus* status = ctx->status;
     u8 dim;
     u16 width;
@@ -3890,12 +3907,12 @@ s32 fn_80267980(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_80267C28;
         ctx->convEdge = (void*)fn_80267F8C;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + dim;
-        ctx->yBufs[2] = ctx->yBufs[1] + dim;
-        ctx->yBufs[3] = ctx->yBufs[2] + dim;
-        ctx->cBufs[1] = (s8*)&buf->data[0x100];
-        ctx->cBufs[2] = (s8*)&buf->data[0x140];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + dim;
+        planes->yBufs[2] = planes->yBufs[1] + dim;
+        planes->yBufs[3] = planes->yBufs[2] + dim;
+        planes->cBufs[1] = (s8*)&buf->data[0x100];
+        planes->cBufs[2] = (s8*)&buf->data[0x140];
         ctx->unk19CA = 0x20;
         ctx->unk19CC = 0;
         break;
@@ -3903,10 +3920,10 @@ s32 fn_80267980(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_80268134;
         ctx->convEdge = (void*)fn_80268354;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + dim;
-        ctx->cBufs[1] = (s8*)&buf->data[0x80];
-        ctx->cBufs[2] = (s8*)&buf->data[0xC0];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + dim;
+        planes->cBufs[1] = (s8*)&buf->data[0x80];
+        planes->cBufs[2] = (s8*)&buf->data[0xC0];
         ctx->unk19CA = 0x10;
         ctx->unk19CC = 0;
         break;
@@ -3914,12 +3931,12 @@ s32 fn_80267980(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_80268500;
         ctx->convEdge = (void*)fn_80268734;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + dim;
-        ctx->yBufs[2] = ctx->yBufs[0] + (dim << 4);
-        ctx->yBufs[3] = ctx->yBufs[2] + dim;
-        ctx->cBufs[1] = (s8*)&buf->data[0x100];
-        ctx->cBufs[2] = (s8*)&buf->data[0x140];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + dim;
+        planes->yBufs[2] = planes->yBufs[0] + (dim << 4);
+        planes->yBufs[3] = planes->yBufs[2] + dim;
+        planes->cBufs[1] = (s8*)&buf->data[0x100];
+        planes->cBufs[2] = (s8*)&buf->data[0x140];
         ctx->unk19CA = 0x10;
         ctx->unk19CC = 0;
         break;
@@ -3927,26 +3944,26 @@ s32 fn_80267980(TMCC_JPEGDEC_ExifCtx* rawCtx) {
         dim = ctx->blockDim;
         ctx->convNormal = (void*)fn_802688FC;
         ctx->convEdge = (void*)fn_80268A84;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->yBufs[1] = ctx->yBufs[0] + (dim << 3);
-        ctx->cBufs[1] = (s8*)&buf->data[0x80];
-        ctx->cBufs[2] = (s8*)&buf->data[0xC0];
+        planes->yBufs[0] = &buf->data[0];
+        planes->yBufs[1] = planes->yBufs[0] + (dim << 3);
+        planes->cBufs[1] = (s8*)&buf->data[0x80];
+        planes->cBufs[2] = (s8*)&buf->data[0xC0];
         ctx->unk19CA = 8;
         ctx->unk19CC = 0;
         break;
     case 4:
         ctx->convNormal = (void*)fn_80268C38;
         ctx->convEdge = (void*)fn_80268DA4;
-        ctx->yBufs[0] = &buf->data[0];
-        ctx->cBufs[1] = (s8*)&buf->data[0x40];
-        ctx->cBufs[2] = (s8*)&buf->data[0x80];
+        planes->yBufs[0] = &buf->data[0];
+        planes->cBufs[1] = (s8*)&buf->data[0x40];
+        planes->cBufs[2] = (s8*)&buf->data[0x80];
         ctx->unk19CA = 8;
         ctx->unk19CC = 0;
         break;
     case 5:
         ctx->convNormal = (void*)fn_80268F44;
         ctx->convEdge = (void*)fn_8026905C;
-        ctx->yBufs[0] = &buf->data[0];
+        planes->yBufs[0] = &buf->data[0];
         ctx->unk19CA = 8;
         ctx->unk19CC = 0;
         break;
@@ -3961,9 +3978,47 @@ s32 fn_80267980(TMCC_JPEGDEC_ExifCtx* rawCtx) {
     return 0;
 }
 
+// The six supported sampling formats: number of components, horizontal and vertical factors.
 extern const u8 lbl_805A3AD0[];
-extern const u8 lbl_8040DCE0[6][4];
-extern const u8 lbl_8040DCF8[6][4];
+const u8 lbl_8040DCE0[6][4] = {
+    {4, 1, 1, 0},
+    {2, 1, 1, 0},
+    {2, 1, 1, 0},
+    {1, 1, 1, 0},
+    {1, 1, 1, 0},
+    {1, 0, 0, 0},
+};
+const u8 lbl_8040DCF8[6][4] = {
+    {1, 1, 1, 0},
+    {1, 1, 1, 0},
+    {2, 1, 1, 0},
+    {2, 1, 1, 0},
+    {1, 1, 1, 0},
+    {1, 0, 0, 0},
+};
+
+// Zigzag order.
+const u8 lbl_8040DD10[64] = {
+    0, 1, 8, 16, 9, 2, 3, 10,
+    17, 24, 32, 25, 18, 11, 4, 5,
+    12, 19, 26, 33, 40, 48, 41, 34,
+    27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36,
+    29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46,
+    53, 60, 61, 54, 47, 55, 62, 63,
+};
+
+const s32 lbl_8040DD50[64] = {
+    0x11, 0x12, 0x22, 0x32, 0x32, 0x33, 0x34, 0x34,
+    0x34, 0x44, 0x54, 0x54, 0x54, 0x54, 0x55, 0x56,
+    0x56, 0x56, 0x56, 0x56, 0x66, 0x76, 0x76, 0x76,
+    0x76, 0x76, 0x76, 0x77, 0x78, 0x78, 0x78, 0x78,
+    0x78, 0x78, 0x78, 0x88, 0x88, 0x88, 0x88, 0x88,
+    0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88,
+    0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88,
+    0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88,
+};
 
 #pragma use_lmw_stmw on
 

@@ -42,6 +42,7 @@
 #include <havok/hkBoxBoxCollisionDetection.h>
 #include <havok/hkBoxBoxAgent.h>
 #include <havok/hkBoxBoxUtils.h>
+#include <havok/hkGskEdgeNormal.h>
 #include <havok/hkProcessCollisionOutput.h>
 #include <havok/hkMath.h>
 #include <havok/hkVector4ByIndex.h>
@@ -355,12 +356,13 @@ hkBool hkBoxBoxCollisionDetection::isValidEdgeEdge(hkFeaturePointCache& cache) {
         return false;
     }
 
-    halfEdgeA.setZero4();
-    halfEdgeA(dirA) = 0.5f * lenA;
     vertexA(dirA) += lenA * s;
 
+    halfEdgeA.setZero4();
+    halfEdgeA(dirA) = 0.5f * lenA;
+
     normal.setCross(halfEdgeA, edgeB);
-    hkSimdReal len = normal.length3();
+    hkSimdReal len = hkVector4_sqrtEstimate(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
     normal.mul4(1.0f / len);
     if (len < m_minEdgeNormalLength) {
         return false;
@@ -521,9 +523,10 @@ static inline void hkBoxBox_setRotatedInverseDir(hkVector4& out, const hkRotatio
 
 // HYPOTHESIS: hkVector4::_setTransformedInversePos with every element read by index.
 static inline void hkBoxBox_setTransformedInversePos(hkVector4& out, const hkTransform& t, const hkVector4& v) {
-    hkReal v0 = v(0) - t.m_translation(0);
-    hkReal v1 = v(1) - t.m_translation(1);
-    hkReal v2 = v(2) - t.m_translation(2);
+    hkReal v2, v1, v0;
+    v0 = v(0) - t.m_translation(0);
+    v1 = v(1) - t.m_translation(1);
+    v2 = v(2) - t.m_translation(2);
     out.x = t.getColumn(0)(0) * v0 + t.getColumn(0)(1) * v1 + t.getColumn(0)(2) * v2;
     out.y = t.getColumn(1)(0) * v0 + t.getColumn(1)(1) * v1 + t.getColumn(1)(2) * v2;
     out.z = t.getColumn(2)(0) * v0 + t.getColumn(2)(1) * v1 + t.getColumn(2)(2) * v2;
@@ -637,7 +640,7 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             edgeA.setZero4();
             edgeA(e >> 2) = 1.0f;
             edgeB = m_aTb.getRotation().getColumn(e & 3);
-            n.setCross(edgeA, edgeB);
+            hkGsk_calcEdgeNormal(n, edgeA, edgeB);
             if (n.dot3(m_dinA) < 0.0f) {
                 n.setNeg4(n);
             }
@@ -645,8 +648,9 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             cache.unk0 = n;
             cache.unk10 = nB;
             // The edge indices are read back from the cache here, as in edgeEdgeValidationDataFromFeatureIndex of the PC SDK.
-            int ia = cache.m_featureIndex;
-            int ib = cache.m_featureIndexB;
+            int ia, ib;
+            ib = cache.m_featureIndexB;
+            ia = cache.m_featureIndex;
             hkVector4 signB;
             hkVector4 signA;
             signA = cache.unk0;

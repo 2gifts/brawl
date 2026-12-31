@@ -15,13 +15,13 @@ struct hkDefaultError : hkError {
     void (*m_outputFunc)(const char*, void*);   // 0x20
     void* m_outputContext;                      // 0x24
 
-    inline hkDefaultError(void (*outputFunc)(const char*, void*), void* outputContext)
-        : m_outputFunc(outputFunc), m_outputContext(outputContext) {}
+    hkDefaultError(void (*outputFunc)(const char*, void*), void* outputContext);
 
-    virtual int message(int level, int id, const char* description, const char* file, int line);
+    // BYTES: MWCC emits these inline overrides in reverse declaration order.
     virtual void setEnabled(int id, hkBool enabled);
-    virtual hkBool isEnabled(int id);
     virtual void enableAll();
+    virtual hkBool isEnabled(int id);
+    virtual int message(int level, int id, const char* description, const char* file, int line);
     virtual void sectionBegin(const char* name);
     virtual void sectionEnd();
 };

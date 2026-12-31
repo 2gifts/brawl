@@ -21,6 +21,21 @@ struct hkBallSocketChainSchema {
     hkReal m_tau;                // 0x08
     hkReal m_damping;            // 0x0c
     int m_accumulatorOffsets[1]; // 0x10
+
+    // HYPOTHESIS: accessor named in the PC SDK library.
+    const int* getAccumulatorOffsetsBase() const { return m_accumulatorOffsets; }
+    // HYPOTHESIS: the PC SDK library has an initBallSocketChainSchema member taking these arguments.
+    void init(int numConstraints, const int* accumulatorOffsets, hkReal tau, hkReal damping) {
+        m_numConstraints = numConstraints;
+        m_tau = tau;
+        m_damping = damping;
+        int numOffsets = numConstraints + 1;
+        m_tag = 0x17070000 | (numOffsets * 4 + 0x10);
+        int* dst = m_accumulatorOffsets;
+        while (numOffsets-- > 0) {
+            *dst++ = *accumulatorOffsets++;
+        }
+    }
 };
 
 // Per link: the transposed off-diagonal block of the previous link, the inverted (Schur complement) diagonal block
@@ -119,25 +134,9 @@ static inline void hkChain_calcDiagonal(hkMatrix3& diagonal, int i, int row, con
 // chain's effective mass matrix (J M^-1 J^T: the diagonal block with cfm added, the block coupling it to the next
 // link) and their block LU factors into the Jacobian buffer.
 // TODO: clean up: raw float views of the blocks.
-static inline void hkBallSocketChainBuildJacobianImpl(int numConstraints, const int* accumulatorOffsets, const char* accumulators,
-                            const hkChainJacobianRow* rows, const hkConstraintQueryIn& in, hkConstraintQueryOut& out,
-                            hkReal tau, hkReal damping, hkReal cfm) {
-    hkBallSocketChainSchema* schema = (hkBallSocketChainSchema*)(hkJacobianSchema*)out.m_jacobianSchemas;
-    schema->m_numConstraints = numConstraints;
-    schema->m_tau = tau;
-    schema->m_damping = damping;
-    int numOffsets = numConstraints + 1;
-    schema->m_tag = 0x17070000 | (numOffsets * 4 + 0x10);
-    {
-        int* dst = schema->m_accumulatorOffsets;
-        while (numOffsets-- > 0) {
-            *dst++ = *accumulatorOffsets++;
-        }
-    }
-
-    hkBallSocketChainMatrices* matrices = (hkBallSocketChainMatrices*)(hkJacobianElement*)out.m_jacobians;
-    const int* offsets = schema->m_accumulatorOffsets;
-    const int matricesSize = numConstraints * sizeof(hkBallSocketChainMatrices);
+// HYPOTHESIS: the PC SDK library has the factorization as a function of its own; here it is inlined.
+static inline void hkChain_buildLuDecomposition(int numConstraints, hkReal cfm, const hkChainJacobianRow* rows, const int* offsets,
+                                               const char* accumulators, hkBallSocketChainMatrices* matrices) {
     hkMatrix3 prevOffDiagonal;
     hkMatrix3 prevScaled;
     prevOffDiagonal.setZero();
@@ -198,16 +197,19 @@ static inline void hkBallSocketChainBuildJacobianImpl(int numConstraints, const 
         prevOffDiagonal = offDiagonal;
         prevScaled = matrices[i].m_scaledOffDiagonal;
     }
+}
 
+extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, const char* accumulators,
+                            const hkChainJacobianRow* rows, const hkConstraintQueryIn& in, hkConstraintQueryOut& out,
+                            hkReal tau, hkReal damping, hkReal cfm) {
+    hkBallSocketChainSchema* schema = (hkBallSocketChainSchema*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    schema->init(numConstraints, accumulatorOffsets, tau, damping);
+    const int* offsets = schema->getAccumulatorOffsetsBase();
+    hkBallSocketChainMatrices* matrices = (hkBallSocketChainMatrices*)(hkJacobianElement*)out.m_jacobians;
+    const int matricesSize = numConstraints * sizeof(hkBallSocketChainMatrices);
+    hkChain_buildLuDecomposition(numConstraints, cfm, rows, offsets, accumulators, matrices);
     char* jacobiansEnd = (char*)(hkJacobianElement*)out.m_jacobians + matricesSize;
     out.m_jacobians = (hkJacobianElement*)(jacobiansEnd + (numConstraints + 1) * 16);
     out.m_jacobianSchemas =
         (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
-}
-
-// HYPOTHESIS: the exported function only wraps the inline body (the stack order of the target asks for one more level).
-extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, const char* accumulators,
-                            const hkChainJacobianRow* rows, const hkConstraintQueryIn& in, hkConstraintQueryOut& out,
-                            hkReal tau, hkReal damping, hkReal cfm) {
-    hkBallSocketChainBuildJacobianImpl(numConstraints, accumulatorOffsets, accumulators, rows, in, out, tau, damping, cfm);
 }

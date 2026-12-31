@@ -1,3 +1,5 @@
+#include <havok/hkSolverInfo.h>
+#include <havok/hkVelocityAccumulator.h>
 #include <havok/hkVector4.h>
 #include <types.h>
 // Havok translation unit hkSolverExport.o (main.dol 0x8029F334-0x802A0B88).
@@ -36,17 +38,6 @@ extern "C" float fn_802A02D8(const B* a, const B* b, const C* c, float fa, float
 // HYPOTHESIS: the schema type meanings and the names; the layouts come from the loads.
 // TODO: clean up (draft).
 namespace jj_8029F334 {
-struct hkSolverInfo;
-struct SolverInfo {
-    char pad0[0x50];
-    float m_dampDivTau;         // 0x50
-    float m_unk54;              // 0x54
-    float m_dampDivFrictionTau; // 0x58
-    char pad5C[0x124 - 0x5C];
-    float m_unk124;             // 0x124
-    float m_unk128;             // 0x128
-    int m_unk12C;               // 0x12C
-};
 struct V { float x, y, z, w; } __attribute__((aligned(16)));
 struct Acc {
     char pad[0x10];
@@ -62,6 +53,20 @@ struct Tag {
 };
 // One-linear, two-angular row (0x30 bytes).
 struct Jac1Lin2Ang { V linear, angularA, angularB; };
+// HYPOTHESIS: the motor limit names. Same 0x4C layout as the input of fn_80292B24.
+struct MotorEntry {
+    hkReal m_unk00;
+    hkReal m_minImpulse;
+    hkReal m_maxImpulse;
+    hkReal m_unk0C;
+    hkReal m_unk10;
+    hkReal m_unk14;
+};
+struct MotorInput {
+    u8 m_flags;
+    u8 m_pad[3];
+    MotorEntry m_entries[3];
+};
 struct Result {
     float m_impulse;
     float m_rhs;
@@ -82,8 +87,8 @@ static inline char* getMotorsBase(char* schema) {
 }
 static inline int getOffset(const int* offsets, int i) { return *(const int*)((const char*)offsets + i * sizeof(int)); }
 
-extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumulators, char* jacobians,
-                            const float* temps) {
+extern "C" void fn_8029F334(const hkSolverInfo& info, void* schemas, hkVelocityAccumulator* accumulators,
+                            void* jacobians, const float* temps) {
     float dt;
     float iterD;
     float frictionTauD;
@@ -104,6 +109,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
     int k;
     char* results;
     char* jac;
+    char* schema = (char*)schemas;
     int stride;
     char* accA;
     char* accB;
@@ -113,11 +119,11 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
         switch (type) {
         case 1:
         header:
-            jac = jacobians + *(int*)(schema + 4);
+            jac = (char*)jacobians + *(int*)(schema + 4);
             results = *(char**)(schema + 0x14);
             stride = *(int*)(schema + 0x10);
-            accA = accumulators + *(int*)(schema + 8);
-            accB = accumulators + *(int*)(schema + 0xC);
+            accA = (char*)accumulators + *(int*)(schema + 8);
+            accB = (char*)accumulators + *(int*)(schema + 0xC);
             schema += 0x18;
             if (results == 0) {
                 // no results wanted: skip the rows of this constraint
@@ -266,13 +272,13 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             break;
         }
         case 22: {
-            // ball socket chain: one linear row per link
+            // Stiff spring chain with one linear row per link.
             char* j = jac;
             if (results) {
                 const int* idx = (int*)(schema + 0x10);
                 for (int i = 0; i < *(int*)(schema + 4); i++) {
-                    hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + getOffset(idx, i)),
-                                                         (const jj_802A0088::B*)(accumulators + getOffset(idx, i + 1)),
+                    hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)((char*)accumulators + getOffset(idx, i)),
+                                                         (const jj_802A0088::B*)((char*)accumulators + getOffset(idx, i + 1)),
                                                          (const jj_802A0088::J*)j, dt, iterD);
                     j += 0x30;
                     ((Result*)results)->m_impulse = *temps++;
@@ -288,13 +294,13 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             break;
         }
         case 23: {
-            // stiff spring chain: three linear rows per link
+            // Ball socket chain with three linear rows per link.
             char* j = jac;
             if (results) {
                 const int* idx = (int*)(schema + 0x10);
                 for (int i = 0; i < *(int*)(schema + 4) * 3; i++) {
-                    hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + getOffset(idx, i)),
-                                                         (const jj_802A0088::B*)(accumulators + getOffset(idx, i + 1)),
+                    hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)((char*)accumulators + getOffset(idx, i)),
+                                                         (const jj_802A0088::B*)((char*)accumulators + getOffset(idx, i + 1)),
                                                          (const jj_802A0088::J*)j, dt, iterD);
                     j += 0x30;
                     ((Result*)results)->m_impulse = *temps++;
@@ -313,7 +319,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
         case 24: {
             // powered chain: three linear and three angular rows per link, the angular ones clipped by the motors
             for (int i = 0; i < *(int*)(schema + 8); i++) {
-                (*(u8**)(schema + 4))[i] = *(u8*)addByteOffset(getMotorsBase(schema), i * 0x4C);
+                (*(u8**)(schema + 4))[i] = ((const MotorInput*)getMotorsBase(schema))[i].m_flags;
             }
             int n = *(int*)(schema + 8);
             ang = (char*)((Jac1Lin2Ang*)jac + n * 3);
@@ -322,8 +328,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                 int step = stride * 6;
                 int rec = 0;
                 for (int i = 0; i < *(int*)(schema + 8); i++) {
-                    a = accumulators + getOffset((const int*)getOffsetsBase(schema), i);
-                    b = accumulators + getOffset((const int*)getOffsetsBase(schema), i + 1);
+                    a = (char*)accumulators + getOffset((const int*)getOffsetsBase(schema), i);
+                    b = (char*)accumulators + getOffset((const int*)getOffsetsBase(schema), i + 1);
                     for (k = 0; k < 3; k++) {
                         hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)a, (const jj_802A0088::B*)b,
                                                              (const jj_802A0088::J*)(lin + k * 0x30), dt, iterD);
@@ -333,20 +339,23 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                                                        (const jj_802A021C::J*)(ang + k * 0x20), dt, iterD);
                         ((Result*)results)[k + 3].m_impulse = temps[k + 3];
                         ((Result*)results)[k + 3].m_rhs = rhs;
-                        const u8* m = (const u8*)addByteOffset(getMotorsBase(schema), rec);
-                        if (((m[0] >> (k * 2)) & 3) == 3) {
-                            const float* mk = (const float*)addByteOffset((void*)m, k * 0x18);
+                        const u8* motors = (const u8*)getMotorsBase(schema);
+                        // The minimum check reads the flags again after a possible result write.
+                        const u8 flags = motors[rec];
+                        const MotorInput& motor = *(const MotorInput*)(motors + rec);
+                        if (((flags >> (k * 2)) & 3) == 3) {
+                            const MotorEntry& mk = motor.m_entries[k];
                             float angularInvMass = ((const float*)addByteOffset(ang, k * 0x20))[3];
-                            float lim = motorFactor *
-                                        (mk[3] / angularInvMass * info.m_unk124 / mk[5]);
+                            const float limitRatio = mk.m_maxImpulse / angularInvMass;
+                            float lim = motorFactor * (limitRatio * info.m_unk124 / mk.m_unk10);
                             rhs = rhs > lim ? rhs : lim;
                             ((Result*)results)[k + 3].m_rhs = rhs;
                         }
-                        if (((m[0] >> (k * 2)) & 3) == 1) {
-                            const float* mk = (const float*)addByteOffset((void*)m, k * 0x18);
+                        if (((motor.m_flags >> (k * 2)) & 3) == 1) {
+                            const MotorEntry& mk = motor.m_entries[k];
                             float angularInvMass = ((const float*)addByteOffset(ang, k * 0x20))[3];
-                            float lim = motorFactor *
-                                        (mk[2] / angularInvMass * info.m_unk124 / mk[5]);
+                            const float limitRatio = mk.m_minImpulse / angularInvMass;
+                            float lim = motorFactor * (limitRatio * info.m_unk124 / mk.m_unk10);
                             rhs = rhs < lim ? rhs : lim;
                             ((Result*)results)[k + 3].m_rhs = rhs;
                         }
@@ -355,7 +364,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                     lin += 0x90;
                     ang += 0x60;
                     results += step;
-                    rec += 0x4C;
+                    rec += sizeof(MotorInput);
                 }
             } else {
                 temps += n * 6;

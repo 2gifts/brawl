@@ -67,15 +67,15 @@ void hkBallSocketChainData::getConstraintInfo(hkConstraintInfo* info) const {
     info->m_numSolverResults = 3 * n;
 }
 
-void hkBallSocketChainData::getRuntimeInfo(const hkBool* hasChain, hkConstraintRuntimeInfo* out) const {
-    if (hasChain->m_bool != 0) {
+void hkBallSocketChainData::getRuntimeInfo(hkBool wantRuntime, hkConstraintRuntimeInfo& infoOut) const {
+    if (wantRuntime) {
         s32 n = m_chain.m_size;
         s32 t = 3 * n;
-        out->unk04 = t;
-        out->unk00 = t << 3;
+        infoOut.unk04 = t;
+        infoOut.unk00 = t << 3;
     } else {
-        out->unk04 = 0;
-        out->unk00 = 0;
+        infoOut.unk04 = 0;
+        infoOut.unk00 = 0;
     }
 }
 
@@ -140,24 +140,6 @@ extern "C" Array* fn_802DAA68(Array* arg1, int arg2) {
 void cleanupLoadedObjecthkBallSocketChainData(hkBallSocketChainData* self);
 #include <havok/hkConstraintAtom.h>
 
-// fn_802DAAF8: body from https://github.com/jj-link/brawl src/havok/fn_802DAAF8.cpp (namespaced).
-namespace jj_fn_802DAAF8 {
-// TODO: cleanup (shape from jj-link/brawl fn_802DAAF8)
-extern "C" u32 fn_802DAAF8(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x1c);
-}
-} // namespace jj_fn_802DAAF8
-
-// fn_802DAB00: body from https://github.com/jj-link/brawl src/havok/fn_802DAB00.cpp (namespaced).
-namespace jj_fn_802DAB00 {
-typedef signed long s32;
-
-// TODO: cleanup (shape from jj-link/brawl fn_802DAB00)
-extern "C" s32 fn_802DAB00(void) {
-    return 0x01000000;
-}
-} // namespace jj_fn_802DAB00
-
 // fn_802DAB08: body from https://github.com/jj-link/brawl src/havok/fn_802DAB08.cpp (namespaced).
 namespace jj_fn_802DAB08 {
 extern "C" {
@@ -217,17 +199,17 @@ static inline void hkChainCopyQueryIn(hkConstraintQueryIn& d, const hkConstraint
     d.m_contactRhsScale.m_value = s.m_contactRhsScale.m_value;
     d.m_tau.m_value = s.m_tau.m_value;
     d.m_frictionRhsScale.m_value = s.m_frictionRhsScale.m_value;
-    *(u32*)&d.m_bodyA = *(const u32*)&s.m_bodyA;
-    *(u32*)&d.m_bodyB = *(const u32*)&s.m_bodyB;
-    *(u32*)&d.m_transformA = *(const u32*)&s.m_transformA;
-    *(u32*)&d.m_transformB = *(const u32*)&s.m_transformB;
+    d.m_bodyA = s.m_bodyA;
+    d.m_bodyB = s.m_bodyB;
+    d.m_transformA = s.m_transformA;
+    d.m_transformB = s.m_transformB;
     d.unk38.m_value = s.unk38.m_value;
     d.unk3C.m_value = s.unk3C.m_value;
-    *(u32*)&d.unk40 = *(const u32*)&s.unk40;
-    *(u32*)&d.unk44 = *(const u32*)&s.unk44;
-    *(u32*)&d.m_accumulatorAOffset = *(const u32*)&s.m_accumulatorAOffset;
-    *(u32*)&d.m_accumulatorBOffset = *(const u32*)&s.m_accumulatorBOffset;
-    *(u32*)&d.unk50 = *(const u32*)&s.unk50;
+    d.unk40 = s.unk40;
+    d.unk44 = s.unk44;
+    d.m_accumulatorAOffset = s.m_accumulatorAOffset;
+    d.m_accumulatorBOffset = s.m_accumulatorBOffset;
+    d.unk50 = s.unk50;
 }
 
 // HYPOTHESIS: an accumulator is stored as its byte offset from the island's first accumulator, in a one-word struct with
@@ -243,8 +225,8 @@ static inline hkVelocityAccumulatorOffset hkMakeVelocityAccumulatorOffset(const 
 
 // hkBallSocketChainData::buildJacobian: one stabilized ball-socket row triple per link (the schemas they write are
 // dropped again), with the query rewritten for each pair of chained entities, then the chain solver's data over
-// all links. TODO: clean up: C linkage (the virtual has no parameters in our header).
-extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
+// all links.
+void hkBallSocketChainData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
     hkBeginConstraints(in, out, in.unk44, 8);
     hkJacobianSchema* schemas = out.m_jacobianSchemas;
 
@@ -254,10 +236,9 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     linkIn.unk44 = 0;
 
     hkInplaceArray<hkVelocityAccumulatorOffset, 32> accumulatorOffsets;
-    hkConstraintQueryIn& min = const_cast<hkConstraintQueryIn&>(in);
     hkJacobianElement* jacobians = out.m_jacobians;
-    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)min.unk40.m_value;
-    const hkVelocityAccumulator* accumulators = (const hkVelocityAccumulator*)hkAddByteOffsetConst(min.m_bodyA.m_value, -int(instance->m_entities[0]->m_solverData));
+    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)in.unk40.m_value;
+    const hkVelocityAccumulator* accumulators = (const hkVelocityAccumulator*)hkAddByteOffsetConst(in.m_bodyA.m_value, -int(instance->m_entities[0]->m_solverData));
 
     const hkArray<hkEntity*>& entities = instance->m_chainedEntities;
     int numConstraints = entities.getSize() - 1;
@@ -278,15 +259,15 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
         linkIn.m_transformB = &entity->getMotion()->getTransform();
 
         hkVector4 pivotA;
-        pivotA._setTransformedPos(*linkIn.m_transformA.m_value, self->m_chain[i].m_pivotInA);
+        pivotA._setTransformedPos(*linkIn.m_transformA.m_value, m_chain[i].m_pivotInA);
         hkVector4 pivotB;
-        pivotB._setTransformedPos(entity->getMotion()->getTransform(), self->m_chain[i].m_pivotInB);
+        pivotB._setTransformedPos(entity->getMotion()->getTransform(), m_chain[i].m_pivotInB);
 
         hkLoadVelocityAccumulators(linkIn);
-        fn_8028F1A8(pivotA, pivotB, linkIn, out, self->m_maxErrorDistance);
+        fn_8028F1A8(pivotA, pivotB, linkIn, out, m_maxErrorDistance);
         out.m_jacobianSchemas = schemas;
     }
 
-    fn_8028FBC8(numConstraints, (const int*)accumulatorOffsets.begin(), (const char*)accumulators, jacobians, in, out, self->m_tau,
-                self->m_damping, self->m_cfm);
+    fn_8028FBC8(numConstraints, (const int*)accumulatorOffsets.begin(), (const char*)accumulators, jacobians, in, out, m_tau,
+                m_damping, m_cfm);
 }

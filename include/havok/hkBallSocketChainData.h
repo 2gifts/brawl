@@ -34,8 +34,11 @@ struct hkBallSocketChainData : hkConstraintData {
     static void finishLoadedObjecthkBallSocketChainData(void* p);
     static const void* getVtablehkBallSocketChainData();
 
-    int getType() const;
-    void getConstraintInfo(hkConstraintInfo* info) const;
-    void getRuntimeInfo(const hkBool* hasChain, hkConstraintRuntimeInfo* out) const;
+    virtual hkBool isValid() const { return true; }
+    virtual int getType() const;
+    virtual void getRuntimeInfo(hkBool wantRuntime, hkConstraintRuntimeInfo& infoOut) const;
     virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
+    virtual void getConstraintInfo(hkConstraintInfo* info) const; // slot 10
+    // HYPOTHESIS: the name (slot 11, the chain datas' own virtual: the number of links).
+    virtual int getNumConstraintInfos() { return m_chain.m_size; }
 };

@@ -41,5 +41,6 @@ void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, con
                                          hkBodyVelocity& bodyB);
 void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info, hkBodyVelocity& bodyA, hkBodyVelocity& bodyB,
                                              hkVector4& out);
-hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimpleConstraintUtilCollideParams& params,
+// HYPOTHESIS: params is const (the target moves vel.x stores across reads of params, which needs a const reference).
+hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, const hkSimpleConstraintUtilCollideParams& params,
                                       hkBodyVelocity& bodyA, hkBodyVelocity& bodyB);

@@ -13,12 +13,6 @@ extern char g_hkSocketState;
 
 signed char hkBaseSystem::s_initialized = 0;
 
-template <>
-hkDummySingleton* hkSingleton<hkDummySingleton>::s_instance = 0;
-template <>
-hkError* hkSingleton<hkError>::s_instance = 0;
-hkMemory* hkMemory::s_instance = 0;
-
 void hkBaseSystem::showHavokBuild() {}
 
 void hkBaseSystem::initSingletons() {
@@ -111,6 +105,9 @@ hkResult hkBaseSystem::init(hkMemory* memory, hkThreadMemory* threadMemory,
     }
     return HK_SUCCESS;
 }
+
+inline hkDefaultError::hkDefaultError(void (*outputFunc)(const char*, void*), void* outputContext)
+    : m_outputFunc(outputFunc), m_outputContext(outputContext) {}
 
 void hkDummySingleton::forceLinkage() {}
 
@@ -243,7 +240,6 @@ hkBool hkGameCubeDvdReader::isOk() const {
     return hkBool(ok);
 }
 
-
 hkGameCubeDvdReader::~hkGameCubeDvdReader() {
     if (m_fileSize != -1) {
         DVDClose((DVDFileInfo*)m_fileInfo);
@@ -258,30 +254,9 @@ void hkDefaultError::sectionBegin(const char* name) {
     m_sections.pushBack((int)name);
 }
 
-// HYPOTHESIS: formats and prints one report. Its own function, because the original orders the locals as an inlined body
-// does and passes printTrace by value; inline (not static) so that the literals stay weak @STRING@ objects.
 inline void reportMessage(hkDefaultError* self, int id, const char* description, const char* file, int line,
-                          const char* levelName, hkBool printTrace) {
-    char idText[12];
-    hkString::sprintf(idText, "0x%x", id);
-    {
-        char buf[0x200];
-        hkBool isString(true);
-        hkOstream os(buf, 0x200, isString);
-        os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
-           << "'\n";
-        self->m_outputFunc(buf, self->m_outputContext);
-        if (printTrace) {
-            hkStackTracer tracer;
-            unsigned long trace[20];
-            int n = tracer.getStackTrace(trace, 20);
-            if (n > 2) {
-                self->m_outputFunc("Stack trace is:\n", self->m_outputContext);
-                tracer.dumpStackTrace(trace + 2, n - 2, self->m_outputFunc, self->m_outputContext);
-            }
-        }
-    }
-}
+                          const char* levelName, hkBool printTrace);
+
 inline int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
     if (id == -1 && m_sections.getSize() != 0) {
         id = m_sections[m_sections.m_size - 1];
@@ -311,15 +286,39 @@ inline int hkDefaultError::message(int level, int id, const char* description, c
     return level == 2 || level == 3;
 }
 
-hkBool hkDefaultError::isEnabled(int id) {
+// BYTES: defining this inline helper after message puts the formatting literals before the level names.
+inline void reportMessage(hkDefaultError* self, int id, const char* description, const char* file, int line,
+                          const char* levelName, hkBool printTrace) {
+    char idText[12];
+    hkString::sprintf(idText, "0x%x", id);
+    {
+        char buf[0x200];
+        hkBool isString(true);
+        hkOstream os(buf, 0x200, isString);
+        os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
+           << "'\n";
+        self->m_outputFunc(buf, self->m_outputContext);
+        if (printTrace) {
+            hkStackTracer tracer;
+            unsigned long trace[20];
+            int n = tracer.getStackTrace(trace, 20);
+            if (n > 2) {
+                self->m_outputFunc("Stack trace is:\n", self->m_outputContext);
+                tracer.dumpStackTrace(trace + 2, n - 2, self->m_outputFunc, self->m_outputContext);
+            }
+        }
+    }
+}
+
+inline hkBool hkDefaultError::isEnabled(int id) {
     return hkBool(m_disabled.getWithDefault(id, 0) == 0);
 }
 
-void hkDefaultError::enableAll() {
+inline void hkDefaultError::enableAll() {
     m_disabled.clear();
 }
 
-void hkDefaultError::setEnabled(int id, hkBool enabled) {
+inline void hkDefaultError::setEnabled(int id, hkBool enabled) {
     if (enabled) {
         m_disabled.remove((unsigned long)id);
     } else {
@@ -329,6 +328,3 @@ void hkDefaultError::setEnabled(int id, hkBool enabled) {
 
 static hkSingletonInitNode hkDummySingleton_initNode(
     hkDummySingleton::create, (void**)&hkSingleton<hkDummySingleton>::s_instance);
-
-// HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
-unsigned char lbl_80532368[0x10] __attribute__((aligned(8))) = { 0 };

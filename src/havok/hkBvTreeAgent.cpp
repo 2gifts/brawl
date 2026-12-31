@@ -445,17 +445,17 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
     const hkMotionState* msB = (const hkMotionState*)bodyB.m_motion;
     hkAabb aabb;
     hkVector4 linearTimInfo;
-    linearTimInfo._setRotatedInverseDir(msB->m_transform.m_rotation, timInfo);
+    linearTimInfo._setRotatedInverseDir(bodyB.getTransform().getRotation(), timInfo);
     msA = (const hkMotionState*)bodyA.m_motion;
     hkVector4 extent;
     if (input.m_collisionQualityInfo->unk10) {
         hkReal angularA = msA->m_objectRadius * (msA->m_deltaAngle.w + msB->m_deltaAngle.w);
         hkReal angularB = msB->m_objectRadius * (msB->m_deltaAngle.w * msB->m_deltaAngle.w);
-        bodyA.m_shape->getAabb(bTa, 0.5f * input.unk8 + (angularA + angularB), aabb);
+        bodyA.getShape()->getAabb(bTa, 0.5f * input.unk8 + (angularA + angularB), aabb);
         hkVector4 center;
         hkVector4 radius;
         radius.setAll(angularB + (0.5f * input.unk8 + msA->m_objectRadius));
-        center._setTransformedInversePos(msB->m_transform, msA->m_sweptTransform.m_centerOfMass1);
+        center._setTransformedInversePos(bodyB.getTransform(), msA->m_sweptTransform.m_centerOfMass1);
         hkVector4 sphereMax;
         sphereMax.setAdd4(center, radius);
         hkVector4 sphereMin;
@@ -481,7 +481,7 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
         aabb.m_min.add4(pathMin);
         aabb.m_max.add4(pathMax);
     } else {
-        bodyA.m_shape->getAabb(bTa, 0.5f * input.unk8, aabb);
+        bodyA.getShape()->getAabb(bTa, 0.5f * input.unk8, aabb);
         extent.setSub4(aabb.m_max, aabb.m_min);
     }
     if (cachedAabb != 0) {
@@ -515,7 +515,7 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
         aabb.m_max.add4(growMax);
         *cachedAabb = aabb;
     }
-    ((const hkBvTreeShape*)bodyB.m_shape)->queryAabb(aabb, hitList);
+    ((const hkBvTreeShape*)bodyB.getShape())->queryAabb(aabb, hitList);
     return 0;
 }
 

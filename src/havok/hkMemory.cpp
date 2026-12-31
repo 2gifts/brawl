@@ -7,6 +7,8 @@ extern MEMAllocator g_hkRevolutionAllocator;
 void* hkRevolutionMalloc(int size, int alignment);
 void hkRevolutionFree(void* p);
 
+hkMemory* hkMemory::s_instance = 0;
+
 void* (*g_hkMalloc)(int size, int alignment) = hkRevolutionMalloc;
 void (*g_hkFree)(void* p) = hkRevolutionFree;
 

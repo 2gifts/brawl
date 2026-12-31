@@ -14,11 +14,18 @@ static inline void hkSetCrossByIndex(hkVector4& out, const hkVector4& a, const h
     out.set(nx, ny, nz, 0.0f);
 }
 
-// out = r * v, w = 0. The lanes of v are read z first, as in hkVector4::_setRotatedDir.
+// out = r * v, w = 0. The lanes of v are read z first, as in hkVector4::_setRotatedDir; units that define
+// HK_ROTATED_DIR_BY_INDEX_X_FIRST read them x first, as hkSetRotatedInverseDirByIndex does (HYPOTHESIS).
 static inline void hkSetRotatedDirByIndex(hkVector4& out, const hkRotation& r, const hkVector4& v) {
+#ifdef HK_ROTATED_DIR_BY_INDEX_X_FIRST
+    hkReal v0 = v(0);
+    hkReal v1 = v(1);
+    hkReal v2 = v(2);
+#else
     hkReal v2 = v(2);
     hkReal v1 = v(1);
     hkReal v0 = v(0);
+#endif
     out(0) = r.getColumn(0)(0) * v0 + r.getColumn(1)(0) * v1 + r.getColumn(2)(0) * v2;
     out(1) = r.getColumn(0)(1) * v0 + r.getColumn(1)(1) * v1 + r.getColumn(2)(1) * v2;
     out(2) = r.getColumn(0)(2) * v0 + r.getColumn(1)(2) * v1 + r.getColumn(2)(2) * v2;

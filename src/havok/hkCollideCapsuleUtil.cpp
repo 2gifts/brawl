@@ -1,3 +1,4 @@
+#define HK_TRANSFORM_NONCONST_GETROTATION // BYTES: both getRotation calls in CapsVsTri target the non-const overload.
 #define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: calcTrianglePlaneDirections
 #include <types.h>
 // Havok translation unit hkCollideCapsuleUtil.o (main.dol 0x803227F4-0x803249DC).
@@ -29,6 +30,7 @@
 #include <havok/hkCdPoint.h>
 #include <havok/hkMath.h>
 #include <havok/hkVector4Util.h>
+#include <havok/hkAgent1nTrack.h> // hkAddByteOffset
 #include <havok/hkVector4PerpendicularVector.h>
 
 #define HK_REAL_EPSILON 1.192092896e-07f
@@ -292,8 +294,9 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsAPoints, hkReal
 
 // Capsule against a (thick) triangle. The capsule end points are moved into the triangle's plane space: lanes
 // x, y, z are the distances to the three edge planes, w the distance to the triangle plane. Up to three contacts.
-// Compiled without inlining (every vector accessor is an out-of-line call). 99.55%: the target keeps the byte
-// offset i * 16 in a register across the calls of the two face cases, here it is recomputed.
+// Compiled without inlining (every vector accessor is an out-of-line call).
+// MATCH-ONLY: each face case shares one byte offset between the projected and original endpoint arrays
+// so it survives the intervening calls.
 #pragma push
 #pragma dont_inline on
 void hkCollideCapsuleUtilCapsVsTri(const hkVector4* capsAPoints, hkReal capsARadius, const hkVector4* triVertices,
@@ -432,13 +435,17 @@ void hkCollideCapsuleUtilCapsVsTri(const hkVector4* capsAPoints, hkReal capsARad
     for (; i < 2; i++, points++) {
         if ((mask[i] & 0xe) == 0xe) {
             if (mask[i] & 1) {
-                hkVector4& p = projectedPoint[i];
-                points->getPosition().setAddMul4(capsAPoints[i], triangleNormal, -triBRadius - p(3));
+                int offset = i * sizeof(hkVector4);
+                hkVector4& p = *(hkVector4*)((char*)projectedPoint + offset);
+                points->getPosition().setAddMul4(
+                    *(const hkVector4*)((const char*)capsAPoints + offset), triangleNormal, -triBRadius - p(3));
                 points->getSeparatingNormal().setNeg4(triangleNormal);
                 points->setDistance(-p(3) - radiusSum);
             } else {
-                hkVector4& p = projectedPoint[i];
-                points->getPosition().setAddMul4(capsAPoints[i], triangleNormal, triBRadius - p(3));
+                int offset = i * sizeof(hkVector4);
+                hkVector4& p = *(hkVector4*)((char*)projectedPoint + offset);
+                points->getPosition().setAddMul4(
+                    *(const hkVector4*)((const char*)capsAPoints + offset), triangleNormal, triBRadius - p(3));
                 points->getSeparatingNormal() = triangleNormal;
                 points->setDistance(p(3) - radiusSum);
             }
@@ -558,35 +565,23 @@ int hkCollideTriangleUtil::getPrevModulo3(int i) {
     return lbl_805A47DC[i];
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8032448C {
 #pragma fp_contract on
-struct V { float x,y,z,w; } __attribute__((aligned(16)));
-struct M {
-    V a,b,c,d;
-    M() {}
-    M(const M& o) { *this = o; }
-    M& operator=(const M& o) {
-        a.x=o.a.x; a.y=o.a.y; a.z=o.a.z; a.w=o.a.w;
-        b.x=o.b.x; b.y=o.b.y; b.z=o.b.z; b.w=o.b.w;
-        c.x=o.c.x; c.y=o.c.y; c.z=o.c.z; c.w=o.c.w;
-        d.x=o.d.x; d.y=o.d.y; d.z=o.d.z; d.w=o.d.w;
-        return *this;
+void hkVector4Util::mul4xyz1Points(const hkTransform& t, const hkVector4* vIn, int numVectors, hkVector4* vOut) {
+    hkTransform transform;
+    hkTransform copy = t;
+    transform = copy;
+    for (int i = 0; i < numVectors; ++i) {
+        int offset = i * sizeof(hkVector4);
+        hkVector4& dst = *hkAddByteOffset(vOut, offset);
+        const hkVector4& src = *hkAddByteOffset(vIn, offset);
+        hkReal z = src.z, y = src.y, x = src.x;
+        dst.x = transform.m_translation.x
+               + (x * transform.m_rotation.m_col0.x + y * transform.m_rotation.m_col1.x + z * transform.m_rotation.m_col2.x);
+        dst.y = transform.m_translation.y
+               + (x * transform.m_rotation.m_col0.y + y * transform.m_rotation.m_col1.y + z * transform.m_rotation.m_col2.y);
+        dst.z = transform.m_translation.z
+               + (x * transform.m_rotation.m_col0.z + y * transform.m_rotation.m_col1.z + z * transform.m_rotation.m_col2.z);
+        dst.w = transform.m_translation.w
+               + (x * transform.m_rotation.m_col0.w + y * transform.m_rotation.m_col1.w + z * transform.m_rotation.m_col2.w);
     }
-};
-extern "C" void fn_8032448C(const M* mat, const float* in, int count, float* out) {
-    M n;
-    M m = *mat;
-    n = m;
-    for (int i = 0; i < count; ++i) {
-        int j = i * 4;
-        float* dst = out + j;
-        const float* src = in + j;
-        float z = src[2], y = src[1], x = src[0];
-        dst[0] = n.d.x + (x*n.a.x + y*n.b.x + z*n.c.x);
-        dst[1] = n.d.y + (x*n.a.y + y*n.b.y + z*n.c.y);
-        dst[2] = n.d.z + (x*n.a.z + y*n.b.z + z*n.c.z);
-        dst[3] = n.d.w + (x*n.a.w + y*n.b.w + z*n.c.w);
-    }
-}
 }

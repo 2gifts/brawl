@@ -220,7 +220,11 @@ void hkSweptTransformUtil::warpTo(const hkTransform& transform, hkMotionState& m
 
     hkQuaternion rotation;
     rotation.set(transform.m_rotation);
-    ms.m_transform = transform;
+    // HYPOTHESIS: copy the four transform columns through getColumn. Column 3 is the translation at +0x30.
+    ms.m_transform.m_rotation.m_col0 = transform.getColumn(0);
+    ms.m_transform.m_rotation.m_col1 = transform.getColumn(1);
+    ms.m_transform.m_rotation.m_col2 = transform.getColumn(2);
+    ms.m_transform.m_translation = transform.getColumn(3);
 
     st.m_rotation0 = rotation;
     st.m_rotation1 = rotation;
