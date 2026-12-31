@@ -12977,6 +12977,7 @@ CC008000:WGPIPE
 80532628:hkCollisionFilterClass
 80532650:hkNullCollisionFilterTypeInfo
 80532660:hkNullCollisionFilterClass
+80532688:hkBoxShapeTypeInfo
 80532698:hkBoxShapeClass
 805326D0:hkCapsuleShapeTypeInfo
 805326E0:hkCapsuleShapeClass

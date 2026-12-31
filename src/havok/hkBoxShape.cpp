@@ -21,6 +21,7 @@
 #include <havok/hkShapeType.h>
 #include <havok/hkShapeRayCastInput.h>
 #include <havok/hkMonitorStream.h>
+#include <havok/hkStatisticsCollector.h>
 
 void hkBoxShape::finishLoadedObjecthkBoxShape(void* p) {
     hkFinishLoadedObjectFlag flag;
@@ -45,6 +46,11 @@ const void* hkBoxShape::getVtablehkBoxShape() {
     return *(const void**)p;
 }
 #pragma pop
+
+void hkBoxShape::calcStatistics(hkStatisticsCollector* collector) const {
+    collector->beginObject("BoxShape", 1, this);
+    collector->endObject();
+}
 
 int hkBoxShape::getType() const {
     return HK_SHAPE_BOX;
@@ -91,13 +97,8 @@ void hkBoxShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) c
     hkBoxShape_calcAabb(xf, m_halfExtents, tolerance + m_radius, out);
 }
 
-void hkBoxShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const {
-    out->m_numSpheres = 8;
-    out->m_flag = 1;
-}
-
 // The eight corners of the unit box, indexed by vertex id / 2: id bit 3 = -x, bit 2 = -y, bit 1 = -z.
-static const hkReal s_boxVertexSigns[8][4] = {
+static const hkReal s_boxVertexSigns[8][4] __attribute__((aligned(16))) = {
     {1.0f, 1.0f, 1.0f, 0.0f},  {1.0f, 1.0f, -1.0f, 0.0f},  {1.0f, -1.0f, 1.0f, 0.0f},  {1.0f, -1.0f, -1.0f, 0.0f},
     {-1.0f, 1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, -1.0f, 0.0f}, {-1.0f, -1.0f, 1.0f, 0.0f}, {-1.0f, -1.0f, -1.0f, 0.0f},
 };
@@ -135,6 +136,11 @@ void hkBoxShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector
     }
 }
 
+void hkBoxShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const {
+    out->m_numSpheres = 8;
+    out->m_flag = 1;
+}
+
 // The eight corners of the box, each a sphere of the convex radius.
 hkVector4* hkBoxShape::getCollisionSpheres(hkVector4* out) const {
     static const hkReal s_cornerSigns[8][4] = {
@@ -161,38 +167,16 @@ hkVector4* hkBoxShape::getCollisionSpheres(hkVector4* out) const {
     return out;
 }
 
-static hkStaticTypeInfo hkBoxShapeTypeInfo("hkBoxShape", hkBoxShape::finishLoadedObjecthkBoxShape, hkBoxShape::cleanupLoadedObjecthkBoxShape,
-                                      hkBoxShape::getVtablehkBoxShape());
-
-// Statistics collector slots used by calcStatistics (vtable offsets 0x0C and 0x20); see hkCylinderShape.cpp.
-// Shape from https://github.com/jj-link/brawl src/havok/fn_802CD950.cpp.
-struct hkStatisticsCollectorIface {
-    virtual void unk00();
-    virtual void addObject(const char* name, int count, const void* object); // 0x0C
-    virtual void unk10();
-    virtual void unk14();
-    virtual void unk18();
-    virtual void unk1C();
-    virtual void unk20();                                                    // 0x20
-};
-
-// TODO: cleanup (shape from jj-link/brawl fn_802CD950)
-void hkBoxShape::calcStatistics(hkStatisticsCollector* collector) const {
-    ((hkStatisticsCollectorIface*)collector)->addObject("BoxShape", 1, this);
-    ((hkStatisticsCollectorIface*)collector)->unk20();
-}
-
 // Ray against the box expanded by the convex radius, with outcodes per side: the ray misses when both ends are
 // outside the same face, or starts inside. The entering parameter grows and the leaving one shrinks over the faces
 // the ray crosses; the normal is the axis of the last entered face.
 hkBool hkBoxShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
     HK_TIMER_BEGIN("rcBox");
     {
         // Declared in reverse for the stack slots of the target.
         hkVector4 negHalfExtents;
-        hkVector4 halfExtents;
+        // BYTES: aligning the expanded box keeps the ray test in the original register order.
+        hkVector4 halfExtents __attribute__((aligned(16)));
         hkVector4 radius;
         radius.setAll3(m_radius);
         halfExtents.setAdd4(m_halfExtents, radius);
@@ -257,3 +241,6 @@ rayMissed:
     HK_TIMER_END();
     return false;
 }
+
+hkStaticTypeInfo hkBoxShapeTypeInfo("hkBoxShape", hkBoxShape::finishLoadedObjecthkBoxShape, hkBoxShape::cleanupLoadedObjecthkBoxShape,
+                                      hkBoxShape::getVtablehkBoxShape());
