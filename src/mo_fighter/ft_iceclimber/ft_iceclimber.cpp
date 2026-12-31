@@ -484,6 +484,17 @@ static inline int ftPopoGetEntryIds(int taskId, const int& selfTaskId, int& entr
     return manager->getEntryIdFromTaskId(ownTaskId, 0);
 }
 
+// HYPOTHESIS: inline helpers read a fighter constant, plain and turned to the facing direction (the native multiplies the
+// constant by the direction, in that operand order, after the plain constant of the second argument is read).
+static inline float ftPopoGetConstantFloat(soModuleAccesser* moduleAccesser, u32 id) {
+    return soValueAccesser::getConstantFloat(moduleAccesser, id, 0);
+}
+
+static inline float ftPopoGetConstantFloatLr(soModuleAccesser* moduleAccesser, u32 id, float lr) {
+    float value = soValueAccesser::getConstantFloat(moduleAccesser, id, 0);
+    return value * lr;
+}
+
 // HYPOTHESIS: the link events the pair sends each other; the meanings follow from the statuses and work ids each one touches.
 void ftPopo::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) {
     int motionKind;
@@ -564,7 +575,7 @@ void ftPopo::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* modul
     case 0x459: {
         ftPopoLinkSpeedEventArgs* args = static_cast<ftPopoLinkSpeedEventArgs*>(eventInfo);
         float lr = m_moduleAccesser->getPostureModule().getLr() < 0.0f ? -1 : 1;
-        Vec2f speed(soValueAccesser::getConstantFloat(moduleAccesser, 0xFCC, 0) * lr, soValueAccesser::getConstantFloat(moduleAccesser, 0xFCD, 0));
+        Vec2f speed(ftPopoGetConstantFloatLr(moduleAccesser, 0xFCC, lr), ftPopoGetConstantFloat(moduleAccesser, 0xFCD));
         float scale = m_moduleAccesser->getPostureModule().getScale();
         if (scale < 1.0f) {
             speed.m_x *= scale;
