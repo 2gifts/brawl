@@ -1,7 +1,3 @@
-// TODO(link): all 295 functions are exact; the test link gives equal section sizes and the original .data order. The
-// one difference left: the eight inline virtuals of soResourceIdAccesser (setResIdPacked .. getMdlResIndex) open the
-// original's weak tail (before StageObject's), ours follow soCaptureEventObserver's. A new vtable inheriting those slots
-// generated after the last function moves them there; casts to soResourceIdAccesser(Impl) and a late base destructor do not.
 #define MT_VEC3F_SUB_FRESH_REGS
 // The Enemy unit builds the StageObject virtuals that the SDK defines inline (getInput, isActive, ...) as weak copies,
 // like the yakumono stage units: the vtables reference them.
@@ -30,7 +26,6 @@
 // the control unit list's destructor is the one of sora_melee. (Mario's unit shows the same for the FullProperty one.)
 #define SO_TEAM_DTOR_OUT_OF_LINE
 #define SO_INSTANCE_MANAGER_FIXED_DTOR_OUT_OF_LINE
-#define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_ANIMCMD_VECTOR_DTOR_DECLARED
 #define SO_ARRAY_LIST_DTOR_EXTERN
 // The contractible table destructors (anim cmd argument lists, the status / motion / anim cmd tables) are sora_melee's.
@@ -63,12 +58,15 @@
 #define SO_COLOR_BLEND_MODULE_IS_NULL_INHERITED
 // soNull is in no base list of the original type information.
 #define SO_NULL_BASE_PRIVATE
+// BYTES: the null resource accessers are defined after Enemy (so/resource/so_resource_module_null.h, included below).
+#define SO_RESOURCE_NULL_LATE
 // The unit emits weak copies of the empty attribute-flag destructors (soAttributeFlag, soKineticEnergy::AttributeFlag)
 // that no original object of the game defines. Trivial destructors remove them but cost three exact functions (the
 // temporaries then take other frame slots), so the original's flags did have destructors; the copies are unreferenced
 // and the linker drops them.
 #include <em/em_class_order.h>
 #include <em/enemy.h>
+#include <so/resource/so_resource_module_null.h>
 #include <em/em_info.h>
 #include <em/em_manager.h>
 #include <em/em_scaled_value.h>
@@ -2655,7 +2653,9 @@ void Enemy::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* acc, S
     StageObject::notifyEventLink(eventInfo, acc, sender, unk4);
 }
 
-// HYPOTHESIS (invented name, WIP): the original had a weak function casting an article to wnemSwHolder (dropped by the
-// linker); it emits __RTTI__12wnemSwHolder and the soArticle records the other enemy units use. Needs a real form.
-template <class T> T* emExpCast(soArticle* a) { return dynamic_cast<T*>(a); }
-template wnemSwHolder* emExpCast<wnemSwHolder>(soArticle*);
+// HYPOTHESIS: name and form. The original unit has a function that nothing calls (the linker strips it, so no map names
+// it) which casts an article to wnemSwHolder: its .data opens with __RTTI__12wnemSwHolder and keeps the soArticle records
+// the other enemy units' shots use, which no kept function of the unit references.
+wnemSwHolder* emCastSwHolder(soArticle* article) {
+    return dynamic_cast<wnemSwHolder*>(article);
+}
