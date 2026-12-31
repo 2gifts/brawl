@@ -32,6 +32,9 @@
 #define SO_TRANSITION_MODULE_PURE
 #define SO_RESOURCE_ID_ACCESSER_LATE
 #define SO_ARTICLE_MEDIATOR_SHOOT_OPERATOR_ONLY
+#define SO_ANIM_CMD_ADDRESS_PACK_DTOR_CALLED
+#define SO_NULLABLE_CTOR_WEAK
+#define SO_TEAM_DTOR_WEAK // the unit has its own copy of the soTeam vtable, so the destructor is the unit's weak copy
 #include <it/it_gen_sheet_kind.h>
 
 static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
@@ -58,6 +61,7 @@ static_assert(sizeof(soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 7
 #include <so/collision/so_collision_hit_event_presenter.h>
 #include <so/anim/so_anim_cmd_address_pack_conv.h>
 static_assert(sizeof(soArrayFixed<soAnimCmdAddressPackConv>) != 0, "");
+#include <so/anim/so_anim_cmd_address_pack_array_separate.h>
 #include <ip/input.h>
 #include <ip/ip_null.h>
 #include <so/link/so_link_event_presenter.h>
@@ -449,9 +453,9 @@ void wnemSimple::SetDefault() {
     soEffectModuleImpl& eff = dynamic_cast<soEffectModuleImpl&>(m_moduleAccesser->getEffectModule());
     eff.unk50 = reinterpret_cast<s32>(unk2368 + 4);
     soAnimCmdAddressPackArraySeparate pack(
-        reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
-        reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance),
-        reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance));
+        reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayFixedNull<const acAnimCmdConv*> >::ms_instance),
+        reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayFixedNull<const acAnimCmdConv*> >::ms_instance),
+        reinterpret_cast<soArrayFixed<const acAnimCmdConv*>*>(&soSingletonConcrete<soArrayFixedNull<const acAnimCmdConv*> >::ms_instance));
     soAttributeFlag attr(0x10);
     soAnimCmdControlUnit unit;
     unit.m_animCmdInterpreter = &m_cmdInterpreter;
