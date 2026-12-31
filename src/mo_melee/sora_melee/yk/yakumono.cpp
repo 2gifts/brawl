@@ -1,4 +1,5 @@
 #define WN_EVENT_UNIT_DTOR_INLINE
+#define SO_INSTANCE_MANAGER_SIMPLE_NATIVE // BYTES: the unit list's simple manager owns the fixed view of its array
 #define YK_YAKUMONO_PARTS
 #define SO_GLOW_MODULE_ATTACK_API
 #define WN_SIMPLE_INLINE_TEAM // the constructor expands the team (so_team_impl.h)
@@ -51,7 +52,8 @@ extern char g_soParamCustomizeModuleNull[]; // param customize
 #include <so/so_singleton_concrete.h>
 extern soEventObserverRegistrationDesc* lbl_27_data_54C60;
 
-Yakumono::Yakumono(ykInitInfo* info, const char* name, soCollisionAttackModule* attackModule, void* hitModule,
+// MATCH-ONLY: __restrict, the original loads info->m_ground before the table pointers are stored
+Yakumono::Yakumono(ykInitInfo* __restrict info, const char* name, soCollisionAttackModule* attackModule, void* hitModule,
                    void* damageModule, void* areaModule, void* soundModule) :
     StageObject(name, 6, 3, 2, true, NULL),
     soCollisionAttackEventObserver(-1, 0),

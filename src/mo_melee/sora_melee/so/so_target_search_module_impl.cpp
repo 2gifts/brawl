@@ -468,7 +468,7 @@ bool soTargetSearchModuleImpl::rayCheckCacheCheck(const Vec3f* start, const Vec3
     return false;
 }
 
-void soTargetSearchModuleImpl::rayCheckCacheSet(const Vec3f* start, const Vec3f* end, const Vec3f* hitPos, const Vec3f* hitNormal,
+void soTargetSearchModuleImpl::rayCheckCacheSet(const Vec3f* start, const Vec3f* end, Vec3f* hitPos, Vec3f* hitNormal,
                                                 u8 kind, bool isHit) {
     s32 capacity = m_rayCheckCacheArray->capacity();
     s32 size = m_rayCheckCacheArray->size();

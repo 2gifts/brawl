@@ -19,8 +19,8 @@ public:
         clear();
         unk0 = start;
         unkc = end;
-        unk18.set(hitPos.m_x, hitPos.m_y, hitPos.m_z);
-        unk24.set(hitNormal.m_x, hitNormal.m_y, hitNormal.m_z);
+        unk18 = hitPos;
+        unk24 = hitNormal;
         unk30 = kind;
         unk31 = isHit;
     }

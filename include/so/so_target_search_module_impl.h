@@ -31,7 +31,7 @@ public:
     virtual void rayCheckCacheInit();
     virtual bool rayCheckCacheCheck(const Vec3f* start, const Vec3f* end, Vec3f* hitPos, Vec3f* hitNormal, u8 kind,
                                     bool isHit);
-    virtual void rayCheckCacheSet(const Vec3f* start, const Vec3f* end, const Vec3f* hitPos, const Vec3f* hitNormal,
+    virtual void rayCheckCacheSet(const Vec3f* start, const Vec3f* end, Vec3f* hitPos, Vec3f* hitNormal,
                                   u8 kind, bool isHit);
 
     u8 m_resetIntervalRequest;                               // 0x1E

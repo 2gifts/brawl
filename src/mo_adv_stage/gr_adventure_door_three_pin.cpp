@@ -46,10 +46,10 @@ static_assert(sizeof(grAdventureDoorThreePin) == 0x204, "Class is wrong size!");
 // HYPOTHESIS: a color made from the u32 the material getters return (r in the high byte).
 struct grThreePinColor : public GXColor {
     grThreePinColor(u32 color) {
+        a = color;
         r = color >> 24;
         g = color >> 16;
         b = color >> 8;
-        a = color;
     }
     const GXColor* color() const { return this; }
 };
@@ -216,9 +216,8 @@ void grAdventureDoorThreePin::offTurningMaterial() {
     }
 }
 
-// TODO(match): 52%: the target stores a, r, g and (after the copy loads) b of each color into a stack temporary, reloads r and
-// g from it and copies b and a from registers; a GXColor aggregate, member assignments in every order, a constructor and a
-// by-value helper all compile to different code (the helper to a word copy).
+// TODO(match): 62%: the target computes r, g and b in one register that is assigned three times, so only b and a are copied
+// from registers and r and g are read back from the stack; every form tried gives each channel its own register.
 void grAdventureDoorThreePin::getOnTurningMaterial() {
     {
 
