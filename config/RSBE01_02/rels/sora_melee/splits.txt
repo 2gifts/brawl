@@ -10935,8 +10935,12 @@ mo_melee/sora_melee/st/st_positions.cpp:
 	.data       start:0x0004A430 end:0x0004A728
 
 mo_melee/sora_melee/st/st_utility.cpp:
-	.text       start:0x00227BEC end:0x002283F0
-	.rodata     start:0x000036F0 end:0x00003708
+	.text       start:0x00227BEC end:0x00227ED8
+	.rodata     start:0x000036F0 end:0x000036F8
+
+mo_melee/sora_melee/st/st_collision_attr_param.cpp:
+	.text       start:0x00227ED8 end:0x002283F0
+	.rodata     start:0x000036F8 end:0x00003708
 	.data       start:0x0004A728 end:0x0004A730
 
 mo_melee/sora_melee/st/st_shadow.cpp:
