@@ -56,11 +56,10 @@ void wnWarioBikeStatusUniqProcessStart::exitStatus(soModuleAccesser* a, int next
         gravity.enable();
     }
 }
-// MATCH-ONLY: this real module-local copy is called by the original Start exit.
-#pragma dont_inline on
+
 void soKineticEnergyNormal::setSpeed(Vec2f* speed) {
     m_speed.m_x = speed->m_x;
     m_speed.m_y = speed->m_y;
 }
-#pragma dont_inline reset
+
 wnWarioBikeStatusUniqProcessStart g_wnWarioBikeStatusUniqProcessStart;
