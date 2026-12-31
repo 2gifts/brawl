@@ -1698,7 +1698,7 @@ config.libs = [
             Object(Matching, "havok/hkTransform.cpp"),
             Object(Matching, "havok/hkVector4.cpp"),
             Object(NonMatching, "havok/hkBuildJacobianFromAtoms.cpp", extra_cflags=["-Cpp_exceptions on"]),
-            Object(NonMatching, "havok/hk1dBilateralConstraintBuildJacobian.cpp", extra_cflags=["-Cpp_exceptions on"]),
+            Object(Matching, "havok/hk1dBilateralConstraintBuildJacobian.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(NonMatching, "havok/hkInternalConstraintUtils.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(NonMatching, "havok/hkChainBuildJacobian.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(NonMatching, "havok/hkPoweredChainSolverUtil.cpp", extra_cflags=["-Cpp_exceptions on"]),
