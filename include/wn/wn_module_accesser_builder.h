@@ -464,7 +464,7 @@ struct ftReflectorBase<soCollisionReflectorModuleBuildConfigNull> {
 template <>
 class soCollisionCatchModuleBuilder<soCollisionCatchModuleBuildConfigNull> {
 public:
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
     soCollisionCatchModuleBuilder(soModuleAccesser*, int, u8) { }
 #else
     soCollisionCatchModuleBuilder(soModuleAccesser*, int, gfTask::Category, soEventObserverRegistrationDesc*) { }
@@ -623,7 +623,7 @@ extern char g_soVisibilityModuleNull[]; // visibility
 template <>
 class soSituationModuleBuilder<soSituationModuleBuildConfigNull> {
 public:
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
     soSituationModuleBuilder(soModuleAccesser*, s16, soEventObserverRegistrationDesc*) { }
 #else
     soSituationModuleBuilder(s16, soModuleAccesser*, soEventObserverRegistrationDesc*) { }
@@ -726,7 +726,7 @@ public:
 #ifdef FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE
     ~soParamCustomizeModuleBuilder() __attribute__((never_inline)) { }
 #endif
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
     soParamCustomizeModule* getModule() { return &m_paramCustomizeModule; }
 #endif
 };
@@ -744,7 +744,7 @@ public:
 // module is sora_melee's.
 class soMotionAnimObjCacheModuleNull;
 
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
 #pragma push
 #pragma pool_data off
 #endif
@@ -785,7 +785,7 @@ public:
     soMotionModule* getModule() { return &m_module; }
 #endif
 };
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
 #pragma pop
 #endif
 
@@ -937,7 +937,11 @@ public:
         m_attackModule(moduleAccesser, taskId, (gfTask::Category)taskCategory, &m_attackPartArrayVector, &m_collisionGroupArrayVector,
                        (soArray<soCollisionAttackAbsolute>*)0, registrationDesc, true) { }
 #endif
+#ifdef FT_LINK_ORDER
+    ~soCollisionAttackModuleBuilder() __attribute__((never_inline)) { }
+#else
     ~soCollisionAttackModuleBuilder() __attribute__((never_inline));
+#endif
     soCollisionAttackModule* getModule() { return &m_attackModule; }
 };
 #endif

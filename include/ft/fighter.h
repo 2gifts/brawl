@@ -1596,6 +1596,8 @@ public:
 #ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
     // BYTES: Meta Knight's native callback preserves and forwards the damage power.
     virtual void notifyEventCollisionAttackFighter(float, soCollisionLog*, soModuleAccesser*) { }
+#elif defined(FT_COLLISION_ATTACK_FIGHTER_NATIVE)
+    virtual void notifyEventCollisionAttackFighter(float, const soCollisionLog*, soModuleAccesser*) { }
 #elif defined(FT_MODULE_BUILDER)
     virtual void notifyEventCollisionAttackFighter(soCollisionLog*, soModuleAccesser*) { }
 #elif defined(FT_FIGHTER_FIELDS)

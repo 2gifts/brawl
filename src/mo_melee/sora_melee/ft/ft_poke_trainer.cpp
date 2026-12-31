@@ -1,177 +1,44 @@
-// TODO: clean up - MATCH-ONLY (compiler workaround): unused names dodging the MWCC internal compiler error (CTemplateTools.c)
-// in this unit and the wrapper units that include it; change the count if the ICE returns.
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_0
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_1
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_2
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_3
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_4
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_5
-#endif
-#include <ft/poke/ft_poke_trainer_config.h>
-#include <ft/builder/ft_dol_array_list.h>
-#include <ft/ft_event_unit_instance.h>
-#include <ft/poke/ft_poke_trainer.h>
-// The original keeps the disguise list setup out of line.
-template void soAnimCmdControlUnitBuilderDisguise<soAnimCmdControlUnitBuildConfigDisguise<0, 1, 299, 299, 0, 1, 0, 8> >::setupDisguiseList(int, soAnimCmdDisguiseListEntry*);
-#pragma force_active on
-template void soAnimCmdControlUnitBuilderDisguise<soAnimCmdControlUnitBuildConfigDisguise<0, 1, 299, 299, 0, 1, 0, 8> >::pushRange(int, const acAnimCmdConv* const*, s32);
-#pragma force_active off
-#include <ft/ft_common_data_accesser.h>
-#include <ft/ft_manager.h>
-#include <ft/ft_owner.h>
-#include <so/so_slow.h>
-#include <so/motion/so_motion_change_param.h>
-#include <mt/mt_prng.h>
-#include <so/article/so_article.h>
-#include <so/article/so_generate_article_manage_module.h>
-#include <so/so_external_value_accesser.h>
-#include <gf/gf_task_scheduler.h>
-#include <so/so_module_accesser.h>
-#include <so/so_value_accesser.h>
-#include <st/stage.h>
-#include <types.h>
-#include <so/templates/so_array_value_wnPokeTrainerMBall_BallInfo.h>
-#ifdef FT_POKETRAINER_KINETIC_ENERGY_DTOR_INLINE // BYTES: the kinetic pool destructors of the 384EEC text range inline it
-inline soKineticEnergy::~soKineticEnergy() { }
-inline ftKineticEnergyController::~ftKineticEnergyController() { }
-#endif
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+#include <ft/poke/ft_poke_trainer_unit.h>
 
-#define FT_NOINLINE_SKIP_SHARED_DEFS
+#undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftPokeTrainerBuildConfig
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
-#define WN_VEC_FLL(T, C)                                                                                               \
-    inline __attribute__((always_inline)) soArrayVector<T, C>::soArrayVector(s32 size, s32)                           \
-        : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {                                              \
-        soArrayVectorCalculator::postInitialize(*this, size, C);                                                      \
+static u8 s_modelInstanceArg = 0xFF; // HYPOTHESIS: the name; the argument every model instance of the trainer is built with
+
+ftPokeTrainerExtendParamAccesser g_ftPokeTrainerExtendParamAccesser;
+ftClassInfoImpl<Fighter_PokeTrainer, ftPokeTrainer> g_ftClassInfoPokeTrainer;
+
+// HYPOTHESIS: the trainer's articles pass a one-byte flag record (the other fighters' record has a leading byte).
+struct ftPokeTrainerArticleDataFlag {
+    bool resourceGroup;
+    ftPokeTrainerArticleDataFlag() : resourceGroup(false) { }
+};
+
+// BYTES: the build information points at a copy of the owner's kind record.
+struct ftPokeTrainerArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftPokeTrainerArticleKind() {
+        kind = 0;
+        subKind = Fighter_PokeTrainer;
     }
-#define WN_VEC_FL_EMPTY(T, C)                                                                                          \
-    inline __attribute__((always_inline)) soArrayVector<T, C>::soArrayVector(s32)                                     \
-        : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
-#define WN_VEC_FILL(T, C)                                                                                              \
-    inline __attribute__((always_inline)) soArrayVector<T, C>::soArrayVector(s32 size, const T& element, s32)         \
-        : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) {                                                 \
-        size = soArrayVectorCalculator::resize(*this, size, this->isEmpty(), this->isFull(), this->capacity(),       \
-                                                this->getTopIndex(), this->getLastIndex());                           \
-        for (s32 i = 0; i < size; i++) {                                                                              \
-            this->push(element);                                                                                      \
-        }                                                                                                             \
-    }
-WN_VEC_FL_EMPTY(acCmdInterpreterStackData, 8)
-WN_VEC_FL_EMPTY(acCmdInterpreterStackData, 10)
-WN_VEC_FL_EMPTY(ftAnimCmdConvPtr, 299)
+};
+template <>
+inline wnInstanceHolder<wnPokeTrainerMBall, ftPokeTrainerArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
+    m_instance(0, ftArticleBuildInfo(ftPokeTrainerArticleKind(ftPokeTrainerArticleKind()), &acc->getHeapModule()),
+               static_cast<const wnPokeTrainerMBallData*>(g_ftCommonDataAccesser.getWeaponData42(
+                   ftPokeTrainerArticleKind().getSubKind(), &ftPokeTrainerArticleDataFlag().resourceGroup))) { }
 
-inline __attribute__((always_inline))
-soArrayContractibleTable<acAnimCmdConvPtr>::soArrayContractibleTable(acAnimCmdConvPtr* elements, s32 size)
-    : m_elements(elements), m_size(size) {
-    if (!elements) {
-        m_size = 0;
-    }
-}
-WN_VEC_FLL(soOtherAnim, 1)
-WN_VEC_FLL(soLinkConnection, 7)
-WN_VEC_FLL(soCameraSubject, 1)
-WN_VEC_FLL(soEffectContinual, 1)
-WN_VEC_FLL(soEffectTime, 1)
-WN_VEC_FLL(efScreenHandle, 1)
-WN_VEC_FILL(u32, 1)
-WN_VEC_FILL(s32, 1)
-typedef soInstanceUnitFullProperty<soTransitionTerm> ftPokeTrainerTransitionTermUnit;
-typedef soInstanceUnitFullProperty<soKineticEnergy*> ftPokeTrainerKineticEnergyUnit;
-WN_VEC_FL_EMPTY(ftPokeTrainerTransitionTermUnit, 2)
-WN_VEC_FL_EMPTY(ftPokeTrainerTransitionTermUnit, 8)
-WN_VEC_FL_EMPTY(ftPokeTrainerKineticEnergyUnit, 12)
-
-inline __attribute__((always_inline))
-soInstanceManagerFullPropertyVector<soKineticEnergy*, 12>::soInstanceManagerFullPropertyVector(bool p1)
-    : m_arrayVector(0), m_unk1(p1) { }
-
-inline __attribute__((always_inline))
-soArrayContractibleTable<const soStatusData>::soArrayContractibleTable(const soStatusData* elements, s32 size)
-    : m_elements(elements), m_size(size) {
-    if (!elements) {
-        m_size = 0;
-    }
-}
-typedef soInstanceUnitFullProperty<soAnimCmdControlUnit> ftPokeTrainerAnimCmdControlUnit;
-WN_VEC_FL_EMPTY(ftPokeTrainerAnimCmdControlUnit, 11)
-WN_VEC_FL_EMPTY(soArticle*, 2)
-WN_VEC_FL_EMPTY(soAreaInstance, 1)
-inline __attribute__((always_inline))
-soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 11>::soInstanceManagerFullPropertyVector(bool p1)
-    : m_arrayVector(0), m_unk1(p1) { }
-inline __attribute__((always_inline)) soArrayNull<soAreaWind>::soArrayNull() { }
-WN_VEC_FL_EMPTY(soTransitionTermPack, 1)
-WN_VEC_FL_EMPTY(ftMotionAnimObjCacheUnitChrRes, 5)
-inline __attribute__((always_inline))
-soArrayContractibleTable<soMotionDataConst>::soArrayContractibleTable(soMotionDataConst* elements, s32 size)
-    : m_elements(elements), m_size(size) {
-    if (!elements) {
-        m_size = 0;
-    }
-}
 template <>
-WN_VEC_FLL(soArticleEventObserver, 2)
-template <>
-inline soArrayVector<soEffectContinual, 1>::~soArrayVector() { }
-template <>
-inline soArrayVector<soEffectTime, 1>::~soArrayVector() { }
-template <>
-inline soArrayVector<efScreenHandle, 1>::~soArrayVector() { }
-template <>
-inline soArrayVector<u32, 1>::~soArrayVector() { }
-template <>
-inline soArrayVector<s32, 1>::~soArrayVector() { }
-template <>
-inline soArrayVector<soCameraSubject, 1>::~soArrayVector() { }
-template <>
-inline soArrayVector<ftPokeTrainerTransitionTermUnit, 8>::~soArrayVector() { }
-template <>
-inline soArrayVector<ftPokeTrainerTransitionTermUnit, 2>::~soArrayVector() { }
-template <>
-inline soArrayVector<ftPokeTrainerKineticEnergyUnit, 12>::~soArrayVector() { }
-template <>
-inline soArrayVector<ftPokeTrainerAnimCmdControlUnit, 11>::~soArrayVector() { }
-template <>
-inline soArrayVector<soStatusUniqProcess*, 299>::~soArrayVector() { }
-inline soResourceIdAccesser::~soResourceIdAccesser() { }
-inline soStatusModuleImpl::~soStatusModuleImpl() { }
-template <>
-inline soArrayContractibleTable<const soStatusData>::~soArrayContractibleTable() { }
-template <>
-inline soArrayContractibleTable<const soMotionData>::~soArrayContractibleTable() { }
-WN_VEC_FL_EMPTY(soStatusUniqProcess*, 299)
-inline soTransitionInfo::~soTransitionInfo() { }
-template <>
-inline soArrayVector<ftMotionAnimObjCacheUnitChrRes, 5>::~soArrayVector() { }
-template <>
-inline soArrayVector<soTransitionTermPack, 1>::~soArrayVector() { }
-template soInsideEventManageModuleBuilder<FT_BC::InsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
-template soCameraModuleBuilder<FT_BC::CameraModuleBuildConfig>::soCameraModuleBuilder(soModuleAccesser*, soSet<soCameraRange>*, soSet<soCameraClipSphere>*, soEventObserverRegistrationDesc*);
-template soResourceModuleBuilder<FT_BC::ResourceModuleBuildConfig>::soResourceModuleBuilder(u32, u32, u8, soModuleAccesser*);
-template soPostureModuleBuilder<FT_BC::PostureModuleBuildConfig>::soPostureModuleBuilder(soModuleAccesser*, soEventObserverRegistrationDesc*);
-template soGroundModuleBuilder<FT_BC::GroundModuleBuildConfig>::soGroundModuleBuilder(soModuleAccesser*, soGroundConditionChecker*);
-template soSoundModuleBuilder<FT_BC::SoundModuleBuildConfig>::soSoundModuleBuilder(soModuleAccesser*, soSoundIdExchanger*, soEventObserverRegistrationDesc*);
-template soLinkModuleBuilder<FT_BC::LinkModuleBuildConfig>::soLinkModuleBuilder(soModuleAccesser*);
-template soTeamModuleBuilder<FT_BC::TeamModuleBuildConfig>::soTeamModuleBuilder(s32, soModuleAccesser*);
-template soAnimCmdModuleBuilder<FT_BC::AnimCmdModuleBuildConfig>::soAnimCmdModuleBuilder(s16);
-template soEffectModuleBuilder<FT_BC::EffectModuleBuildConfig>::soEffectModuleBuilder(soModuleAccesser*, void*, void*, void*, void*, soEventObserverRegistrationDesc*);
-
-
-template <u32 T1, u32 NumFloats, u32 T3, u32 NumInts>
-void ftExtendParamAccesserEx<T1, NumFloats, T3, NumInts>::setup(const u8*) { }
-
-template <u32 T1, u32 NumFloats, u32 T3, u32 NumInts>
-ftExtendParamAccesserEx<T1, NumFloats, T3, NumInts>::~ftExtendParamAccesserEx() { }
-
-#pragma force_active on
-template void ftExtendParamAccesserEx<3999, 9, 23999, 4>::setup(const u8*);
-template ftExtendParamAccesserEx<3999, 9, 23999, 4>::~ftExtendParamAccesserEx();
-#pragma force_active off
+inline wnInstanceHolder<wnPokeTrainerFinal, ftPokeTrainerArticleKindInfo, soIntToType<1> >::wnInstanceHolder(soModuleAccesser* acc) :
+    m_instance(1, ftArticleBuildInfo(ftPokeTrainerArticleKind(ftPokeTrainerArticleKind()), &acc->getHeapModule()),
+               static_cast<const wnPokeTrainerFinalData*>(g_ftCommonDataAccesser.getWeaponData43(
+                   ftPokeTrainerArticleKind().getSubKind(), &ftPokeTrainerArticleDataFlag().resourceGroup))) { }
 
 // The third argument is passed as the raw int. The declared bool would normalize it.
 extern "C" void toChange__9ftManagerFiibb(ftManager*, int, int, int, int);
@@ -198,6 +65,7 @@ ftPokeTrainer::ftPokeTrainer(s32 entryId, Heaps::HeapType instHeap, Heaps::HeapT
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 0x18);
 }
 
+template inline ftFighterBuilder<ftPokeTrainerBuildConfig>::ftFighterBuilder(s32, ftKind, Heaps::HeapType, Heaps::HeapType, Heaps::HeapType);
 // HYPOTHESIS: only the module slots called here are known.
 class soDebugModuleTrainerView {
 public:
@@ -227,10 +95,6 @@ public:
     virtual void unk20(int);
 };
 
-extern "C" {
-extern u8 lbl_27_data_93910;
-extern char lbl_27_data_9391C[];
-}
 
 // HYPOTHESIS: the trainer's part of ftData::extendParam (offsets in the common data record of the Pokemon Trainer). The sound
 // table holds three voice lines per Pokemon (picked by how much damage the player took), the tiers are damage thresholds, the two
@@ -307,10 +171,10 @@ void ftPokeTrainer::attachInstance() {
     bool spycloak = getOwner()->getSpycloak();
     m_moduleAccesser->getShadowModule().setYOffset(8.0f);
     void* extra = (spycloak == 1) ? NULL : *reinterpret_cast<void**>(reinterpret_cast<u8*>(data) + 0x48);
-    const char* name = (spycloak == 1) ? lbl_27_data_9391C : NULL;
+    const char* name = (spycloak == 1) ? "FB" : NULL;
     m_moduleAccesser->getModelModule().constructInstance(
         (spycloak == 1) ? static_cast<gfSceneRoot::LayerType>(5) : static_cast<gfSceneRoot::LayerType>(layer), 0x735B, true, 1, NULL,
-        name, NULL, 0xFFFF, extra, lbl_27_data_93910, 0);
+        name, NULL, 0xFFFF, extra, s_modelInstanceArg, 0);
 }
 
 void ftPokeTrainer::detachInstance() {
@@ -1083,54 +947,15 @@ void ftPokeTrainer::setChange(int changeKind) {
     acc->getWorkManageModule().offFlag(Work_Flag_ChangeRequested);
 }
 
-void ftPokeTrainer::notifyEventWarp() { }
 
-void ftPokeTrainer::setLoupeDamage(bool) { }
-
-void ftPokeTrainer::setLoupe(bool) { }
-
-void ftPokeTrainer::setNameCursor(bool) { }
-
-void ftPokeTrainer::setCursor(bool) { }
-
-void ftPokeTrainer::standbyAdvFollow() { }
-
-ftPokeTrainerWanderingModule::~ftPokeTrainerWanderingModule() { }
-
-void ftPokeTrainerExtendParamAccesser::setup(const u8* extData) {
-    const ftData* data = reinterpret_cast<const ftData*>(extData);
-    for (int variation = 0; variation < NumVariations; variation++) {
-        void* group;
-        if (variation == 0) {
-            group = data->extendParam[0];
-        } else {
-            group = data->extendParam[1];
-        }
-        const float* floats = static_cast<const float*>(group);
-        const int* ints = static_cast<const int*>(group);
-        m_floats[variation][0] = &floats[0];
-        m_floats[variation][1] = &floats[1];
-        m_floats[variation][2] = &floats[2];
-        m_floats[variation][3] = &floats[3];
-        m_floats[variation][4] = &floats[6];
-        m_floats[variation][5] = &floats[7];
-        m_floats[variation][6] = &floats[8];
-        m_floats[variation][7] = &floats[9];
-        m_floats[variation][8] = &floats[12];
-        m_ints[variation][0] = &ints[4];
-        m_ints[variation][1] = &ints[5];
-        m_ints[variation][2] = &ints[10];
-        m_ints[variation][3] = &ints[11];
-    }
-}
 
 inline bool ftPokeTrainer::activeArticle(wnPokeTrainerFinal* weapon, soModuleAccesser* acc) {
     StageObject* parent = acc->getLinkModule().getParent(6);
     soResourceModule& resources = acc->getResourceModule();
     soWorkManageModule& work = acc->getWorkManageModule();
+    StageObject& founder = acc->getStageObject();
     int parentTaskId = parent->getTaskId();
-    // MATCH-ONLY: the reference keeps the founder ID ahead of the caller's article pointer in the register order.
-    int const& founderTaskId = acc->getStageObject().getTaskId();
+    int founderTaskId = founder.getTaskId();
     weapon->activate(founderTaskId, parentTaskId, work.getInt(0x10000049),
                      dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(),
                      resources.getResourceIdAccesser()->getEtcResId(), soExternalValueAccesser::getTeamNo(parent),
@@ -1199,110 +1024,9 @@ bool ftPokeTrainer::shootArticle(wnPokeTrainerMBall* weapon, soModuleAccesser* a
     return true;
 }
 
-// ---- the article holders, builder and mediator ----------------------------------------------------------------------------
-// Articles borrow the owner's kind record and heap while their constructors run.
-#include <ft/builder/ft_builder_article.h>
 
-// HYPOTHESIS: the trainer's articles pass a one-byte flag record (the other fighters' record has a leading byte).
-struct ftPokeTrainerArticleDataFlag {
-    bool resourceGroup;
-    ftPokeTrainerArticleDataFlag() : resourceGroup(false) { }
-};
-
-// BYTES: the build information points at a copy of the owner's kind record.
-struct ftPokeTrainerArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftPokeTrainerArticleKind() {
-        kind = 0;
-        subKind = Fighter_PokeTrainer;
-    }
-};
-
-template <>
-inline wnInstanceHolder<wnPokeTrainerMBall, ftPokeTrainerArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(0, ftArticleBuildInfo(ftPokeTrainerArticleKind(ftPokeTrainerArticleKind()), &acc->getHeapModule()),
-               static_cast<const wnPokeTrainerMBallData*>(g_ftCommonDataAccesser.getWeaponData42(
-                   ftPokeTrainerArticleKind().getSubKind(), &ftPokeTrainerArticleDataFlag().resourceGroup))) { }
-
-template <>
-inline wnInstanceHolder<wnPokeTrainerFinal, ftPokeTrainerArticleKindInfo, soIntToType<1> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(1, ftArticleBuildInfo(ftPokeTrainerArticleKind(ftPokeTrainerArticleKind()), &acc->getHeapModule()),
-               static_cast<const wnPokeTrainerFinalData*>(g_ftCommonDataAccesser.getWeaponData43(
-                   ftPokeTrainerArticleKind().getSubKind(), &ftPokeTrainerArticleDataFlag().resourceGroup))) { }
-
-#pragma dont_inline on
-template <class Mediator>
-soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
-template <class BC>
-soGenerateArticleManageModuleBuilder<BC>::~soGenerateArticleManageModuleBuilder() { }
-template soSelectInstanceHolder<ftPokeTrainerArticleMediator, soArticleMediatorNull>::~soSelectInstanceHolder();
-template soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfig<ftPokeTrainerArticleMediator> >::~soGenerateArticleManageModuleBuilder();
-template <class PoolList, class Founder>
-soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
-#pragma dont_inline off
-template <class BC>
-soGenerateArticleManageModuleBuilder<BC>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(BC::ArticleCount, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfig<ftPokeTrainerArticleMediator> >::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
-
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 2; }
-
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnPokeTrainerMBall* weapon = static_cast<ftPokeTrainerMBallPool&>(m_pools).getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-    for (s32 i = 0; i < 1; ++i) {
-        wnPokeTrainerFinal* weapon = static_cast<ftPokeTrainerFinalPool&>(m_pools).getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-template void soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::deactivate();
-template s32 soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::getMediateNum();
-template void soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::setAutoRecycle(bool);
-template soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::~soArticleMediatorImpl();
-
-template <class Level, class W, int N, class Mediator, int S, int L>
-inline s32 ftPokeTrainerSlotActiveNum(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
-    wnArticleSlotCounter counter;
-    counter.m_isActive = wnArticleIsActive;
-    counter.m_activeNum = 0;
-    counter.m_inactiveNum = 0;
-    for (s32 i = 0; i < N; ++i) {
-        wnArticleSlotCounter* c = &counter;
-        if (c->m_isActive(&static_cast<soArticle&>(*static_cast<Level&>(mediator->getPools()).getSub().getInstanceAt(i))) == true) {
-            ++c->m_activeNum;
-        } else {
-            ++c->m_inactiveNum;
-        }
-    }
-    return counter.m_activeNum;
-}
-
-template <class Level, int N, class Mediator, int S, int L>
-inline bool ftPokeTrainerSlotIsGeneratable(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
-    bool allActive;
-    s32 i;
-    for (i = 0; i < N; ++i) {
-        if (static_cast<soArticle&>(*static_cast<Level&>(mediator->getPools()).getSub().getInstanceAt(i)).isActiveArticle() == false) {
-            allActive = false;
-            goto done;
-        }
-    }
-    allActive = true;
-done:
-    return allActive == false;
-}
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slots: 0 the Poke Ball, 1 the Final Smash (the rest are unused).
 
 #define FT_POKETRAINER_UNUSED_SLOTS(value) \
     WN_ARTICLE_UNUSED_SLOT(2, value) WN_ARTICLE_UNUSED_SLOT(3, value) WN_ARTICLE_UNUSED_SLOT(4, value) \
@@ -1311,8 +1035,58 @@ done:
     WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) WN_ARTICLE_UNUSED_SLOT(13, value) \
     WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) WN_ARTICLE_UNUSED_SLOT(16, value)
 
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
+// wnArticleSlotGenerate (wn/wn_article_pool.h) with the trainer's own activation of the article.
+template <class Pool, int S, int L>
+inline soArticle* ftPokeTrainerSlotGenerate(Pool& pool, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
+    typedef typename Pool::Article W;
+    soArticleDeactivateChecker checker;
+    W* weapon = pool.find(checker, soIntToType<0>());
+    if (weapon == NULL) {
+        weapon = static_cast<W*>(checker.getCandidate());
+        if (weapon == NULL) {
+            return wnGetNullArticle();
+        }
+        weapon->deactivateArticle();
+    }
+    if (ftPokeTrainer::activeArticle(weapon, acc) == true) {
+        return &static_cast<soArticle&>(*weapon);
+    }
+    return wnGetNullArticle();
+}
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return ftPokeTrainerSlotGenerate(static_cast<ftPokeTrainerMBallLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return ftPokeTrainerSlotGenerate(static_cast<ftPokeTrainerFinalLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_POKETRAINER_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser* acc, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftPokeTrainerMBallLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftPokeTrainerFinalLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKETRAINER_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser* acc, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPokeTrainerMBallLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftPokeTrainerFinalLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POKETRAINER_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
     switch (articleId) {
     case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
     case 1: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
@@ -1321,252 +1095,23 @@ s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
     }
 }
 
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return ftPokeTrainerSlotActiveNum<ftPokeTrainerMBallPool, wnPokeTrainerMBall, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftPokeTrainerSlotActiveNum<ftPokeTrainerFinalPool, wnPokeTrainerFinal, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKETRAINER_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-template <class PoolList, class Founder>
-bool soArticleMediatorImpl<PoolList, Founder>::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return ftPokeTrainerSlotIsGeneratable<ftPokeTrainerMBallPool, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftPokeTrainerSlotIsGeneratable<ftPokeTrainerFinalPool, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_POKETRAINER_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-template s32 soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::getGenerateMaxNum(s32);
-template s32 soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::getActiveNum(soModuleAccesser*, s32);
-template bool soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::isGeneratable(soModuleAccesser*, s32);
-
-template <class PoolList, class Founder>
-bool soArticleMediatorImpl<PoolList, Founder>::shoot(soModuleAccesser* acc, soArticle* article) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
     switch (article->getArticleId()) {
-    case 0: return Founder::shootArticle(&dynamic_cast<wnPokeTrainerMBall&>(*article), acc);
-    case 1: return wnArticleSlotShoot<wnPokeTrainerFinal>(article, WN_ARTICLE_SLOT_TAGS);
+    case 0: return ftPokeTrainer::shootArticle(&dynamic_cast<wnPokeTrainerMBall&>(*article), acc);
+    case 1: return shootSlot<wnPokeTrainerFinal>(article, WN_ARTICLE_SLOT_TAGS);
     FT_POKETRAINER_UNUSED_SLOTS(true)
     default: return false;
     }
 }
 
-template bool soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::shoot(soModuleAccesser*, soArticle*);
-
-template <class Founder, class W, class Level, int S, int L>
-inline soArticle* ftPokeTrainerSlotGenerate(Level& pool, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
-    soArticleDeactivateChecker checker;
-    W* weapon = pool.getSub().find(checker);
-    if (weapon == NULL) {
-        weapon = static_cast<W*>(checker.getCandidate());
-        if (weapon == NULL) {
-            return wnGetNullArticle();
-        }
-        weapon->deactivateArticle();
-    }
-    if (Founder::activeArticle(weapon, acc) == true) {
-        return &static_cast<soArticle&>(*weapon);
-    }
-    return wnGetNullArticle();
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
 }
 
-template <class PoolList, class Founder>
-soArticle* soArticleMediatorImpl<PoolList, Founder>::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return ftPokeTrainerSlotGenerate<Founder, wnPokeTrainerMBall>(static_cast<ftPokeTrainerMBallPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return ftPokeTrainerSlotGenerate<Founder, wnPokeTrainerFinal>(static_cast<ftPokeTrainerFinalPool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_POKETRAINER_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 2; }
 
-template soArticle* soArticleMediatorImpl<ftPokeTrainerArticleList, ftPokeTrainer>::generate(s32, soModuleAccesser*);
-
-// One other-animation slot, the shared null cache, and one transition group (soIntToType<4>).
-template <u32 DataNum, typename T, typename TransitionConfig>
-soMotionModuleBuilder<soMotionModuleBuildConfig<DataNum, T, 0, 1, TransitionConfig, soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > >::~soMotionModuleBuilder() { }
-
-typedef soMotionModuleBuildConfig<3, soMotionModuleImpl, 0, 1, soTransitionModuleBuildConfig<soTypeList<soIntToType<1>, soTypeListNullType> >, soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > ftPokeTrainerMBallMotionConfig;
-typedef soMotionModuleBuildConfig<19, soMotionModuleImpl, 0, 1, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>, soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > ftPokeTrainerFinalMotionConfig;
-template soMotionModuleBuilder<ftPokeTrainerMBallMotionConfig>::~soMotionModuleBuilder();
-// HYPOTHESIS: the Final Smash motion list is the same shape with 19 entries. The map truncates its transition argument.
-template soMotionModuleBuilder<ftPokeTrainerFinalMotionConfig>::~soMotionModuleBuilder();
-
-soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 7, 0, soCollisionAttackModuleImpl, 1, false, true> >::~soCollisionAttackModuleBuilder() { }
-
-#include <stddef.h>
-// TODO: clean up, give variables real names
-namespace jj_378F90 {
-extern "C" {
-void __dt__16acCmdInterpreterFv(void* p, short flag);
-void __dl__FPv(void* p);
-
-void* fn_27_378F90(void* p, int flag) {
-    if (p != NULL) {
-        if ((char*)p + 0x1510) {
-            void* o1 = (void*)((char*)p + 0x15EC);
-            if (o1 != NULL) {
-                __dt__16acCmdInterpreterFv(o1, 0);
-            }
-        }
-        {
-            void* o2 = (void*)((char*)p + 0x13EC);
-            if (o2 != NULL && o2 != NULL) {
-                __dt__16acCmdInterpreterFv(o2, 0);
-            }
-        }
-        if ((char*)p + 0x12C0) {
-            void* o3 = (void*)((char*)p + 0x139C);
-            if (o3 != NULL) {
-                __dt__16acCmdInterpreterFv(o3, 0);
-            }
-        }
-        if ((char*)p + 0x1194) {
-            void* o4 = (void*)((char*)p + 0x1270);
-            if (o4 != NULL) {
-                __dt__16acCmdInterpreterFv(o4, 0);
-            }
-        }
-        if ((char*)p + 0x1068) {
-            void* o5 = (void*)((char*)p + 0x1144);
-            if (o5 != NULL) {
-                __dt__16acCmdInterpreterFv(o5, 0);
-            }
-        }
-        if ((char*)p + 0xF3C) {
-            void* o6 = (void*)((char*)p + 0x1018);
-            if (o6 != NULL) {
-                __dt__16acCmdInterpreterFv(o6, 0);
-            }
-        }
-        if ((char*)p + 0xE10) {
-            void* o7 = (void*)((char*)p + 0xEEC);
-            if (o7 != NULL) {
-                __dt__16acCmdInterpreterFv(o7, 0);
-            }
-        }
-        if ((char*)p + 0xCE4) {
-            void* o8 = (void*)((char*)p + 0xDC0);
-            if (o8 != NULL) {
-                __dt__16acCmdInterpreterFv(o8, 0);
-            }
-        }
-        if ((char*)p + 0xBB8) {
-            void* o9 = (void*)((char*)p + 0xC94);
-            if (o9 != NULL) {
-                __dt__16acCmdInterpreterFv(o9, 0);
-            }
-        }
-        if ((char*)p + 0xA8C) {
-            void* o10 = (void*)((char*)p + 0xB68);
-            if (o10 != NULL) {
-                __dt__16acCmdInterpreterFv(o10, 0);
-            }
-        }
-        if (p != NULL) {
-            void* o11 = (void*)((char*)p + 0xA3C);
-            if (o11 != NULL) {
-                __dt__16acCmdInterpreterFv(o11, 0);
-            }
-        }
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_379358 {
-extern "C" void __dt__14soAreaInstanceFv(void* p, int n);
-extern "C" void __destroy_arr(void* p, void (*dtor)(void*, int), unsigned long elemSize, unsigned long count);
-extern "C" void* __dt__34soAreaEnviromentElementCheckerImplFv(void* p, short n);
-extern "C" void* __dt__16soAreaModuleImplFv(void* p, short n);
-extern "C" void __dl__FPv(void* p);
-
-extern "C" void* fn_27_379358(void* self, int flag) {
-    if (self) {
-        if ((char*)self + 0xD8) {
-            __destroy_arr((char*)self + 0xE4, __dt__14soAreaInstanceFv, 0x24, 1);
-        }
-        __dt__34soAreaEnviromentElementCheckerImplFv((char*)self + 0x50, -1);
-        __dt__16soAreaModuleImplFv((char*)self + 4, -1);
-        if (flag > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_379484 {
-extern "C" {
-void* __dt__33soGenerateArticleManageModuleImplFv(void*, short);
-void __dt__18wnPokeTrainerMBallFv(void*, int);
-void __dt__18wnPokeTrainerFinalFv(void*, int);
-void __dt__22soArticleEventObserverFv(void*, int);
-void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
-void __dl__FPv(void*);
-}
-
-extern "C" void* fn_27_379484(char* self, int flags) {
-    if (self) {
-        __dt__33soGenerateArticleManageModuleImplFv(self + 0x3A2C, -1);
-        if (self + 0x40 && self + 0x40) {
-            if (self + 0x48 && self + 0x48) {
-                if (self + 0x20C8 && self + 0x20D0) {
-                    __dt__18wnPokeTrainerMBallFv(self + 0x20D4, -1);
-                }
-                if (self + 0x48 && self + 0x48 && self + 0x4C && self + 0x54) {
-                    __dt__18wnPokeTrainerFinalFv(self + 0x58, -1);
-                }
-            }
-        }
-        if (self + 0x14) {
-            __destroy_arr(self + 0x20, __dt__22soArticleEventObserverFv, 0x10, 2);
-        }
-        if (flags > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_37B128 {
-extern "C" void* __dt__16soLinkModuleImplFv(void*, short);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_27_37B128(void* p, int flag) {
-    if (p != 0) {
-        __dt__16soLinkModuleImplFv(static_cast<unsigned char*>(p) + 0x178, -1);
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-
-// The article event capacities come from wnPokeTrainerMBallModuleAccesserBuildConfig and
-// wnPokeTrainerFinalModuleAccesserBuildConfig. The Trainer wrapper units also emit these specializations.
-#define WN_ARTICLE_BUILDER_DTOR_OWNER
-#include <wn/wn_inside_event_all_units.h>
-
-template <>
-__declspec(weak) soInsideEventManageModuleBuilder<
-    soInsideEventManageModuleBuildConfig<11, 19, 0, 1, 0, 0, 2, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnAllInsideEventManageModuleTypes>,
-    wnAllInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder() { }
-
-template <>
-__declspec(weak) soInsideEventManageModuleBuilder<
-    soInsideEventManageModuleBuildConfig<12, 20, 0, 1, 0, 0, 3, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnAllInsideEventManageModuleTypes>,
-    wnAllInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder() { }
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPokeTrainerArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
