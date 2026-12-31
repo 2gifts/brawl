@@ -129,50 +129,6 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
     out.m_jacobianSchemas = (hkJacobianSchema*)schema;
 }
 
-// One linear row between two pivots: the direction, the lever arms crossed with it in the bodies' core frames, the
-// diagonal in the second angular part's w, tau over it in the first's, and the scaled pivot distance along the
-// direction as the rhs. HYPOTHESIS: the inlined hkJacobianBuilder step (its out-of-line form is not in the binary).
-static inline void hkBuildLinearAndRhs(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
-                                    const hkVector4& pivotA, const hkVector4& pivotB, const hkVector4& direction,
-                                    hk1Lin2AngJacobianRow* jac, hkReal rhsFactor, hkReal tau) {
-    hkVector4 relA;
-    hkVector4 relB;
-    hkVector4 crossA;
-    hkVector4 crossB;
-    hkVector4 sep;
-    jac->m_linear0 = direction;
-    relA.setSub4(pivotA, bodyA->unk40);
-    relB.setSub4(pivotB, bodyB->unk40);
-    crossA.setCross(relA, direction);
-    if (bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = crossA;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
-    }
-    crossB.setCross(direction, relB);
-    if (bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1] = crossB;
-    } else {
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
-    }
-    hkVector4 b;
-    hkVector4 a;
-    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    a.setMul4(a, bodyA->unk30);
-    b.setMul4(b, bodyB->unk30);
-    a.add4(b);
-    hkSimdReal diag;
-    hkSimdReal massInv = 1.1920929e-07f + (bodyA->unk30(3) + bodyB->unk30(3));
-    hkSimdReal angular = a.z + (a.x + a.y);
-    diag = angular + massInv;
-    jac->m_angular[1].w = diag;
-    jac->m_angular[0].w = tau / diag;
-    sep.setSub4(pivotB, pivotA);
-    hkReal rhs = sep.dot3(direction) * rhsFactor;
-    jac->m_linear0.w = rhs;
-}
-
 // Schema of the linear friction row (0x0C bytes). HYPOTHESIS: member names.
 struct hk1dLinearFrictionSchemaData {
     u32 m_tag;                 // 0x00
@@ -206,17 +162,18 @@ void hk1dLinearBilateralConstraintBuildJacobian(const hk1dLinearBilateralInfo& i
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hkModifierSchemaHeader* schema = (hkModifierSchemaHeader*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    hkModifierSchemaHeader* data = (hkModifierSchemaHeader*)schema;
     hkBuildLinearAndRhs(bodyA, bodyB, info.m_pivotA, info.m_pivotA, info.m_constrainedDofW, jac, in.m_contactRhsScale, in.m_tau);
     hkVector4 sep;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
     hkReal rhs = sep.dot3(info.m_constrainedDofW) * in.m_contactRhsScale;
     jac->m_linear0.w = rhs;
-    schema->m_tag = 0x0E090004;
+    data->m_tag = 0x0E090004;
     jac++;
     out.m_jacobians = (hkJacobianElement*)jac;
-    schema++;
-    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
+    schema = (hkJacobianSchema*)(data + 1);
+    out.m_jacobianSchemas = schema;
 }
 
 // Input of the soft linear row: the bilateral input plus the user tau and damping (0x38 bytes). HYPOTHESIS: names.
@@ -239,17 +196,18 @@ extern "C" void fn_8028E8E8(const hk1dLinearBilateralUserTauInfo& info, const hk
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    hk1dLinearUserTauSchemaData* data = (hk1dLinearUserTauSchemaData*)schema;
     hkBuildLinearAndRhs(bodyA, bodyB, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, jac, in.m_contactRhsScale, 1.0f);
     hkReal tau = info.m_tau;
     hkReal damping = info.m_damping;
-    schema->m_tag = 0x0F09000C;
-    schema->m_tau = tau;
-    schema->m_damping = damping;
+    data->m_tag = 0x0F09000C;
+    data->m_tau = tau;
+    data->m_damping = damping;
     jac++;
     out.m_jacobians = (hkJacobianElement*)jac;
-    schema++;
-    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
+    schema = (hkJacobianSchema*)(data + 1);
+    out.m_jacobianSchemas = schema;
 }
 
 // Schema of the linear limit row (0x0C bytes). HYPOTHESIS: member names.
@@ -265,17 +223,18 @@ void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConst
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     hkBuildLinearAndRhs(bodyA, bodyB, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, jac, in.m_contactRhsScale, in.m_tau);
-    hk1dLinearLimitSchemaData* schema = (hk1dLinearLimitSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    hk1dLinearLimitSchemaData* data = (hk1dLinearLimitSchemaData*)schema;
     hkReal factor = -in.m_contactRhsScale;
     hkReal scaledMin = info.m_min * factor;
     hkReal scaledMax = info.m_max * factor;
-    schema->m_min = scaledMin;
-    schema->m_max = scaledMax;
-    schema->m_tag = 0x0C09000C;
+    data->m_tag = 0x0C09000C;
+    data->m_min = scaledMin;
+    data->m_max = scaledMax;
     jac++;
     out.m_jacobians = (hkJacobianElement*)jac;
-    schema++;
-    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
+    schema = (hkJacobianSchema*)(data + 1);
+    out.m_jacobianSchemas = schema;
 }
 
 // The ball-socket builder of hkBuildJacobianFromAtoms.o (three linear rows along the world axes).

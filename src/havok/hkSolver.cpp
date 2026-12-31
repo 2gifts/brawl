@@ -361,21 +361,27 @@ void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
     }
 }
 
-void hkSolver::applyAngularImpulse(hkReal impulse, const hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum) {
-    const hkVector4* angular = (const hkVector4*)jac->m_v;
-    hkVector4 da;
+// HYPOTHESIS: applyAngularImpulse as an inline: one angular row's impulse on both bodies.
+static inline void hkSolver_applyAngularImpulse(hkReal impulse, const hkVector4* angular, hkVelocityAccumulator* a,
+                                                hkVelocityAccumulator* b, hkReal* sum) {
     hkVector4 db;
+    hkVector4 da;
     da.setMul4(impulse, a->unk30);
     db.setMul4(impulse, b->unk30);
-    db.setMul4(db, angular[1]);
     da.setMul4(da, angular[0]);
+    db.setMul4(db, angular[1]);
     a->m_angularVel.x += da.x;
     a->m_angularVel.y += da.y;
     a->m_angularVel.z += da.z;
     b->m_angularVel.x += db.x;
     b->m_angularVel.y += db.y;
     b->m_angularVel.z += db.z;
-    *sum += impulse;
+    hkReal total = *sum;
+    *sum = total + impulse;
+}
+
+void hkSolver::applyAngularImpulse(hkReal impulse, const hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum) {
+    hkSolver_applyAngularImpulse(impulse, (const hkVector4*)jac->m_v, a, b, sum);
 }
 
 // Function bodies below are taken from https://github.com/jj-link/brawl.
@@ -1583,25 +1589,6 @@ static inline void hkSolver_angularDot(hkVector4& out, const hkVector4& a, const
     out.setAdd4(qa, qb);
 }
 
-// HYPOTHESIS: applyAngularImpulse as an inline: one angular row's impulse on both bodies.
-static inline void hkSolver_applyAngularImpulse(hkReal impulse, const hkVector4* angular,
-                            hkVelocityAccumulator* a,
-                                                hkVelocityAccumulator* b, hkReal* sum) {
-    hkVector4 ib;
-    hkVector4 ia;
-    ia.setMul4(impulse, a->unk30);
-    ib.setMul4(impulse, b->unk30);
-    ia.setMul4(ia, angular[0]);
-    ib.setMul4(ib, angular[1]);
-    a->m_angularVel.x += ia.x;
-    a->m_angularVel.y += ia.y;
-    a->m_angularVel.z += ia.z;
-    b->m_angularVel.x += ib.x;
-    b->m_angularVel.y += ib.y;
-    b->m_angularVel.z += ib.z;
-    *sum += impulse;
-}
-
 // Angular limits schema. HYPOTHESIS: the field names.
 struct hkSolverAngLimitsSchema {
     u32 m_tag;        // 0x00
@@ -1653,11 +1640,11 @@ extern "C" void fn_8029B914(const hkSolverInfo& info, void* temp, void* schemaDa
     hkReal x = hkSolver_angularDv0(angular, a, b, info, schema->m_tau, info.m_unk08);
     hkReal d = x - schema->m_maxLimit;
     if (d > 0.0f) {
-        hkSolver::applyAngularImpulse(d * angular[0].w, (hkVector8*)jac, a, b, sum);
+        hkSolver_applyAngularImpulse(d * angular[0].w, angular, a, b, sum);
     } else {
         d = x - schema->m_minLimit;
         if (d < 0.0f) {
-            hkSolver::applyAngularImpulse(d * angular[0].w, (hkVector8*)jac, a, b, sum);
+            hkSolver_applyAngularImpulse(d * angular[0].w, angular, a, b, sum);
         }
     }
 }
