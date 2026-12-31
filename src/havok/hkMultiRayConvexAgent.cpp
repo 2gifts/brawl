@@ -12,6 +12,7 @@
 //   0x802B9BA0   664  staticGetPenetrations
 //   0x802B9E38   972  processCollision
 
+#define HK_TRANSFORM_POS_ELEMENT_ACCESS
 #include <havok/hkMultiRayConvexAgent.h>
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkShapeType.h>
@@ -118,8 +119,7 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    int i = 0;
-    if (numRays > 0) for (; i < numRays; ray++, i++) {
+    for (int i = 0; i < numRays; ray++, i++) {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
         transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
@@ -154,8 +154,7 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    int i = 0;
-    if (numRays > 0) for (; i < numRays; ray++, i++) {
+    for (int i = 0; i < numRays; ray++, i++) {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
         transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
@@ -208,7 +207,7 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
         const hkVector4* normal;
         const hkVector4& from = rayInput.m_from;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
-        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
+        rayInput.m_to._setTransformedPos(aTb, ray->m_end);
         hkShapeRayCastOutput rayOutput;
         if (convex->castRay(rayInput, rayOutput) == false) {
             if (m_contactPointIds[i] != 0xFFFF) {

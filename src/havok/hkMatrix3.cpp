@@ -123,17 +123,17 @@ hkResult hkMatrix3::invert(float epsilon) {
 
 void hkMatrix3::invertSymmetric() {
     hkVector4 r0;
-    r0.setCrossLegacy(m_col1, m_col2);
+    r0.setCross(m_col1, m_col2);
     hkVector4 r1;
     r1.setCross(m_col2, m_col0);
     hkVector4 r2;
     r2.setCross(m_col0, m_col1);
 
-    hkReal determinant = m_col0.dot3(r0);
+    hkSimdReal determinant = m_col0.dot3Lanes(r0);
     const hkReal eps = 1.6940659e-21f;
     determinant = (eps > determinant) ? eps : determinant;
 
-    hkReal invDeterminant = 1.0f / determinant;
+    hkSimdReal invDeterminant = 1.0f / determinant;
     m_col0.setMul4(invDeterminant, r0);
     m_col1.setMul4(invDeterminant, r1);
     m_col2.setMul4(invDeterminant, r2);
