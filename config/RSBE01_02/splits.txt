@@ -1164,11 +1164,13 @@ sora/gr/collision/gr_collision_body_rhombus.cpp:
 	.data       start:0x8045DA18 end:0x8045DA50
 	.sdata2     start:0x805A29C0 end:0x805A2A00
 
-sora/gr/collision/gr_collision_shape.cpp:
-	.sdata2     start:0x805A2A20 end:0x805A2A2C
-
 sora/gr/collision/gr_collision_body_circle.cpp:
 	.text       start:0x80132004 end:0x80132B64
+	.data       start:0x8045DA50 end:0x8045DA88
+	.sdata2     start:0x805A2A00 end:0x805A2A20
+
+sora/gr/collision/gr_collision_shape.cpp:
+	.sdata2     start:0x805A2A20 end:0x805A2A2C
 
 sora/gr/collision/gr_collision_shape_rhombus.cpp:
 	.text       start:0x80132B64 end:0x801330B8
