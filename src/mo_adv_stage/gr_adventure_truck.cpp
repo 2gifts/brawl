@@ -308,9 +308,10 @@ void grAdventureTruck::setVisibilityByClipping(u32 visible) {
 }
 
 void grAdventureTruck::setVisibilityAttachedEffect(u32 visible) {
-    // MATCH-ONLY: two constants that no code of the unit reads are at the end of its constants.
-    (void)1.5f;
-    (void)0.5f;
+    // BYTES: unused; they put the two constants that no code of the unit reads at the end of its constants (as
+    // ft_dedede activeArticle's unused angle).
+    float unusedScale = 1.5f;
+    float unusedHalf = 0.5f;
     if (visible == 1) {
         addSceneRoot(m_sceneModels[unk154], 0);
     } else {

@@ -74,6 +74,8 @@ public:
     wnemSimple* GetManagedWeaponFromTaskID(u32 taskId);
     // The same search among the active pool articles.
     wnemSimple* findWeapon(int taskId, u32 linkId, u32 index);
+    // HYPOTHESIS: the search by task id among the pool articles; stripped from the REL (nothing calls it).
+    wnemSimple* findWeaponFromTaskID(u32 taskId);
     // Fills the first free entry of the proc table.
     void RegisterProcFnc(void* proc, s32 id);
     void* GetProcFncPtr(s32 id);

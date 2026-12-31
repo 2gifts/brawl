@@ -18,8 +18,8 @@
 #include <types.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order (as gr_pirates_ship's array instantiators).
 class soCollisionAttackPart;
 class soCollisionAttackAbsolute;
 inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }

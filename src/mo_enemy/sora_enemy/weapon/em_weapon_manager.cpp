@@ -93,11 +93,21 @@ wnemSimple* emWeaponManager::findWeapon(int ownerId, u32 linkId, u32 index) {
     return NULL;
 }
 
-// MATCH-ONLY: the original unit has a function here that nothing calls and the REL linker strips (its body is
-// unknown). It still decides where the weak copy of Weapon::getTaskId lands: right after getOwnerID, not after
-// UnregisterManageWeapon. An unused static function that names getTaskId does the same and emits no code.
-static bool isTaskIdOf(wnemSimple* weapon, u32 taskId) {
-    return taskId == weapon->getTaskId();
+// BYTES: a stripped search: nothing calls it and the REL linker drops it, but as the first user of Weapon::getTaskId
+// it puts that weak copy right after getOwnerID, as in the original.
+// HYPOTHESIS: name and body (the pool's counterpart of GetManagedWeaponFromTaskID).
+wnemSimple* emWeaponManager::findWeaponFromTaskID(u32 taskId) {
+    if (m_activeList.getLength() == 0) {
+        return NULL;
+    }
+    wnemSimple* weapon = static_cast<wnemSimple*>(m_activeList.getNode(0));
+    do {
+        if (taskId == weapon->getTaskId()) {
+            return weapon;
+        }
+        weapon = static_cast<wnemSimple*>(weapon->utListNode::m_next);
+    } while (weapon != NULL);
+    return NULL;
 }
 
 void emWeaponManager::resetProcFncList() { }
@@ -144,8 +154,10 @@ void emWeaponManager::RegisterManageWeapon(wnemSimple* weapon) {
 
 void emWeaponManager::UnregisterManageWeapon(u32 taskId) {
     if (!m_managedWeapons.isEmpty()) {
+        wnemSimple* weapon;
         for (s32 i = 0; i < m_managedWeapons.capacity(); i++) {
-            m_managedWeapons.at(i); // MATCH-ONLY: the original evaluates the slot once before the null test.
+            // BYTES: unused (the slot is read first as in GetManagedWeaponFromTaskID; the test reads it again).
+            weapon = m_managedWeapons.at(i);
             if (m_managedWeapons.at(i) != NULL && taskId == m_managedWeapons.at(i)->getTaskId()) {
                 m_managedWeapons.at(i) = NULL;
                 break;

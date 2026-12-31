@@ -75,9 +75,9 @@ Vec3f emLinkModuleImpl::getModelConstraintTargetNodeRotation() {
     return rot;
 }
 
-// MATCH-ONLY: anim cmd 'n' 2 sends its event through this helper. The original created that event's temporary after the
-// ones of types 3 and 4 (its frame slot is below theirs, while every other temporary of the function is laid out in
-// source order); the temporary of an inlined call is created at inlining time, which reproduces it. Types 3 and 4
+// HYPOTHESIS: name. Anim cmd 'n' 2 sends its event through this inline helper: the original created that event's
+// temporary after the ones of types 3 and 4 (its frame slot is below theirs, while every other temporary of the function
+// is laid out in source order), as the temporary of an inlined call is created at inlining time. Types 3 and 4
 // construct theirs in place.
 static inline void sendExecAnmCmdEvent(emLinkModuleImpl* link, int eventKind, int id, void* cmdAddress) {
     link->sendEventNodes(3, wnemLinkEvent_ExecAnmCmd(eventKind, id, cmdAddress), 0);
