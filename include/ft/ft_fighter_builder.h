@@ -155,7 +155,7 @@ public:
 #endif
 };
 
-#ifdef FT_BUILDER_CTOR_BELOW // BYTES, link order: the constructor written below the class comes after the destructor tree
+#ifdef FT_BUILDER_CTOR_BELOW // BYTES, link order: the constructor written below the class comes after the destructor tree (with FT_NULL_TAIL_MODULES)
 template<typename BC>
 ftFighterBuilder<BC>::ftFighterBuilder(s32 entryId,
                      ftKind kind,
@@ -174,15 +174,9 @@ ftFighterBuilder<BC>::ftFighterBuilder(s32 entryId,
                                &m_cameraRangeSet,
                                &m_cameraClipSphereSet),
                            this),
-#ifdef FT_NULL_TAIL_MODULES
         m_cancelModule(),
         m_virtualNodeMtxPool(),
         m_gimmickProcPool(),
-#else
-        m_cancelModule(m_moduleAccesser),
-        m_virtualNodeMtxPool(),
-        m_gimmickProcPool(((void)0, m_moduleAccesser)), // MATCH-ONLY: keeps the module accesser in the original saved register
-#endif
         m_cameraRangeSet(static_cast<soCameraRange*>(soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xA7F9, 0)), 1),
         m_cameraClipSphereSet(static_cast<soCameraClipSphere*>(soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xA7FC, 0)), 1) {
         // Modules now own their backing storage, camera sets and gimmick processes.

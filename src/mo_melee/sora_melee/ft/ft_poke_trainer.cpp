@@ -117,14 +117,18 @@ struct ftPokeTrainerMotionRow {
     int motions[3];
 };
 
-struct ftPokeTrainerExtendView {
-    u8 unk0[0x84];
-    ftPokeTrainerVoiceTable* voice; // 0x84
+struct ftPokeTrainerExtendParams {
+    void* unk0[2];
+    ftPokeTrainerVoiceTable* voice; // 0x84 of the data
     ftPokeTrainerDamageTiers* tiers; // 0x88
-    u8 unk8C[8];
+    void* unk10[2];
     ftPokeTrainerMotionRow* specialMotions; // 0x94: one row per Pokemon
     ftPokeTrainerMotionRow* specialMotionsSide; // 0x98: one row per stick side
 };
+
+static inline const ftPokeTrainerExtendParams& getExtendParams(const ftData* data) {
+    return *reinterpret_cast<const ftPokeTrainerExtendParams*>(data->extendParam);
+}
 
 // Work slots of the trainer fighter (the names are HYPOTHESES from how the slots are used): LA-Int 0x4A holds the handle of the
 // effect that is live while the trainer follows the fight, LA-Int 0x42 counts down after a reaction, LA-Float 0x13..0x15 hold
@@ -555,13 +559,13 @@ void ftPokeTrainer::notifyEventChangeStatus(int statusKind, int prevStatusKind, 
             moduleAccesser->getWorkManageModule().onFlag(0x22000010);
             float logDamage = getOwner()->getLog().m_logDataAccesser.getFloat(2, 0);
             float damageSince = logDamage - moduleAccesser->getWorkManageModule().getFloat(0x11000021);
-            ftPokeTrainerExtendView* ext = reinterpret_cast<ftPokeTrainerExtendView*>(m_commonData);
-            if (ext->tiers->high < damageSince) {
-                moduleAccesser->getSoundModule().playSE(static_cast<SndID>(ext->voice->entries[3].ids[2]), false, false, 0);
-            } else if (ext->tiers->low < damageSince) {
-                moduleAccesser->getSoundModule().playSE(static_cast<SndID>(ext->voice->entries[3].ids[1]), false, false, 0);
+            const ftPokeTrainerExtendParams& ext = getExtendParams(m_commonData);
+            if (ext.tiers->high < damageSince) {
+                moduleAccesser->getSoundModule().playSE(static_cast<SndID>(ext.voice->entries[3].ids[2]), false, false, 0);
+            } else if (ext.tiers->low < damageSince) {
+                moduleAccesser->getSoundModule().playSE(static_cast<SndID>(ext.voice->entries[3].ids[1]), false, false, 0);
             } else {
-                moduleAccesser->getSoundModule().playSE(static_cast<SndID>(ext->voice->entries[3].ids[0]), false, false, 0);
+                moduleAccesser->getSoundModule().playSE(static_cast<SndID>(ext.voice->entries[3].ids[0]), false, false, 0);
             }
         } else if (moduleAccesser->getMotionModule().getKind() != 0x1EC) {
             soMotionChangeParam param;
@@ -605,17 +609,20 @@ void ftPokeTrainer::notifyEventChangeStatus(int statusKind, int prevStatusKind, 
 
 void ftPokeTrainer::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { }
 
+// Lets the next Pokemon appear where the trainer's work slots say.
+// HYPOTHESIS: an inline of the original; its arguments are read in this order, the entry ID before the manager.
+static inline void changeAppear(soModuleAccesser* acc, int entryId, ftManager* manager, Vec3f* pos) {
+    manager->toChangeAppear(entryId, acc->getWorkManageModule().getFloat(0x11000015), pos,
+                            acc->getWorkManageModule().getInt(Work_Int_ChangePose));
+}
+
 void ftPokeTrainer::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) {
     ftPokeTrainerPosEvent* posEvent = static_cast<ftPokeTrainerPosEvent*>(eventInfo);
     switch (eventInfo->m_eventKind) {
     case 0x455: {
         Vec3f pos = soExternalValueAccesser::getPos(stageObj);
         pos.m_z = 0.0f;
-        // MATCH-ONLY: the references give the entry ID and the manager the registers of the original.
-        int const& entryId = static_cast<int>(m_entryId);
-        soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-        ftManager* const& manager = static_cast<ftManager*>(g_ftManager);
-        manager->toChangeAppear(entryId, work.getFloat(0x11000015), &pos, work.getInt(Work_Int_ChangePose));
+        changeAppear(moduleAccesser, m_entryId, g_ftManager, &pos);
         break;
     }
     case 0x456:
@@ -776,14 +783,12 @@ void ftPokeTrainer::notifyEventPokemonStart(int taskId) {
     case 8: {
         float damageSince = damageTaken - acc->getWorkManageModule().getFloat(0x11000021);
         float maxDamage = g_ftManager->getDamageMax(m_entryId);
-        // MATCH-ONLY: the reference keeps one load of the member per use.
-        ftPokeTrainerExtendView* const& ext = reinterpret_cast<ftPokeTrainerExtendView* const&>(m_commonData);
-        if (maxDamage < 30.0f || ext->tiers->low > damageSince) {
-            acc->getSoundModule().playSE(static_cast<SndID>(ext->voice->entries[pokemonIndex].ids[0]), false, false, 0);
-        } else if (maxDamage < 60.0f || ext->tiers->high > damageSince) {
-            acc->getSoundModule().playSE(static_cast<SndID>(ext->voice->entries[pokemonIndex].ids[1]), false, false, 0);
+        if (maxDamage < 30.0f || getExtendParams(m_commonData).tiers->low > damageSince) {
+            acc->getSoundModule().playSE(static_cast<SndID>(getExtendParams(m_commonData).voice->entries[pokemonIndex].ids[0]), false, false, 0);
+        } else if (maxDamage < 60.0f || getExtendParams(m_commonData).tiers->high > damageSince) {
+            acc->getSoundModule().playSE(static_cast<SndID>(getExtendParams(m_commonData).voice->entries[pokemonIndex].ids[1]), false, false, 0);
         } else {
-            acc->getSoundModule().playSE(static_cast<SndID>(ext->voice->entries[pokemonIndex].ids[2]), false, false, 0);
+            acc->getSoundModule().playSE(static_cast<SndID>(getExtendParams(m_commonData).voice->entries[pokemonIndex].ids[2]), false, false, 0);
         }
         break;
     }
@@ -834,7 +839,7 @@ void ftPokeTrainer::notifyEventPokemonSpecial(int unk1, int special) {
     int pokemonIndex = acc->getWorkManageModule().getInt(0x10000049);
     int side = 1;
     int facing = 0;
-    if (reinterpret_cast<ftPokeTrainerExtendView*>(m_commonData)->specialMotions[pokemonIndex].motions[specialIndex] == 1) {
+    if (getExtendParams(m_commonData).specialMotions[pokemonIndex].motions[specialIndex] == 1) {
         if (special == 0x112) {
             facing = (acc->getWorkManageModule().getFloat(0x11000015) == 1.0f) ? 2 : 1;
         } else {
@@ -851,7 +856,7 @@ void ftPokeTrainer::notifyEventPokemonSpecial(int unk1, int special) {
             side = 2;
         }
     }
-    acc->getWorkManageModule().setInt(reinterpret_cast<ftPokeTrainerExtendView*>(m_commonData)->specialMotionsSide[side].motions[facing], 0x20000000);
+    acc->getWorkManageModule().setInt(getExtendParams(m_commonData).specialMotionsSide[side].motions[facing], 0x20000000);
     acc->getStatusModule().changeStatusRequest(0x122, acc);
 }
 
