@@ -36,16 +36,23 @@ struct hkMatrix3 {
         columns[1] = lhs.m_col1;
         columns[2] = lhs.m_col2;
 
-        const float* b = &rhs.m_col0.x;
         for (int i = 0; i < 3; i++) {
+#ifdef HK_MATRIX3_MUL_BY_COLUMN
+            // MATCH-ONLY: InitInfo reads each right-hand column in x, y, z order.
+            const hkVector4& column = rhs.getColumn(i);
+            const hkReal v0 = column.x;
+            const hkReal v1 = column.y;
+            const hkReal v2 = column.z;
+#else
+            const float* b = &rhs.getColumn(i).x;
             const float v2 = b[2];
             const float v1 = b[1];
             const float v0 = b[0];
+#endif
             (*this)(0, i) = v0 * columns[0].x + v1 * columns[1].x + v2 * columns[2].x;
             (*this)(1, i) = v0 * columns[0].y + v1 * columns[1].y + v2 * columns[2].y;
             (*this)(2, i) = v0 * columns[0].z + v1 * columns[1].z + v2 * columns[2].z;
             (*this)(3, i) = 0.0f;
-            b += 4;
         }
     }
 

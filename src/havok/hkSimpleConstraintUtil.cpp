@@ -5,6 +5,7 @@
 //   0x80296140   512  hkSimpleConstraintUtil_getPointVelocity
 //   0x80296340  1012  hkSimpleConstraintUtil_Collide
 
+#define HK_MATRIX3_MUL_BY_COLUMN // MATCH-ONLY: both inline matrix products in InitInfo.
 #include <havok/hkSimpleConstraintUtil.h>
 #include <havok/hkJacobianRowUtil.h>
 
