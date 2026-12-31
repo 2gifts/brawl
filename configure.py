@@ -1606,7 +1606,7 @@ config.libs = [
             Object(Matching, "havok/hkScratchpad.cpp"),
             Object(Matching, "havok/hkStackTracer.cpp"),
             Object(Matching, "havok/hkThreadMemory.cpp"),
-            Object(NonMatching, "havok/hkPoolMemory.cpp"),
+            Object(Matching, "havok/hkPoolMemory.cpp"),
             Object(Matching, "havok/hkMonitorStream.cpp"),
             Object(Matching, "havok/hkUnionFind.cpp"),
             Object(Matching, "havok/hkSystemClock.cpp"),
@@ -6788,7 +6788,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_menu/mu_stage_edit_ui.cpp"),
+            Object(Matching, "mo_menu/mu_stage_edit_ui.cpp"),
             Object(Matching, "mo_menu/mu_stage_edit_data_manager.cpp"),
             Object(Matching, "mo_menu/mu_stage_edit_select_task.cpp"),
         ],
