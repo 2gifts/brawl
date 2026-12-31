@@ -2790,7 +2790,7 @@ config.libs = [
             Object(Matching, "mo_adv_stage/st_trigger_actor_area_sound.cpp"),
             Object(Matching, "mo_adv_stage/st_adv_versus_item_drop.cpp"),
             Object(Matching, "mo_adv_stage/st_adventure_menu_savepoint.cpp"),
-            Object(NonMatching, "mo_adv_stage/gr_adventure_block_mng.cpp"),
+            Object(Matching, "mo_adv_stage/gr_adventure_block_mng.cpp"),
             Object(NonMatching, "mo_adv_stage/gr_adventure_king_statue.cpp"),
             Object(Matching, "mo_adv_stage/gr_adventure_door_bomb_factory.cpp"),
             Object(NonMatching, "mo_adv_stage/gr_adventure_door_three_pin.cpp"),

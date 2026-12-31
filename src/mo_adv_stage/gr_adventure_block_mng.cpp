@@ -1,15 +1,48 @@
+#define GR_UNIT_CLASS_FIRST // BYTES: the so/yk classes are included in the original's definition order (below)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: emit the attack observer's wrapper last
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define YK_DAMAGE_NULL_TRANSACTOR_SHARED // BYTES: one null transactor static for every hit object of the REL (see yk_normal.h)
+#define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: emit the destructor with the damage array
 #define MT_VEC3F_MUL_INLINE
 // BYTES: createInvalidCameraClippingSphere is exact only with all three (each alone leaves other paired-single registers).
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
-#define SO_DAMAGE_STAGE_CTOR_OUT_OF_LINE // BYTES: the damage constructor is compiled after the unit's own functions (its 1.0 ends the pool)
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 24> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // ... and copies it member by member, eight word pairs as aggregates
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
+
+#include <types.h>
+
+// BYTES: declare the damage array before the vector templates to preserve constructor order.
+template <u32 N> struct ykDamageArray;
+
+#include <so/so_array.h>
+
+// BYTES: the size checks instantiate the arrays in order. Their type information appears in reverse order in .data.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soDamage;
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Class is wrong size!");
+#include <so/collision/so_collision_hit_part.h>
+static_assert(sizeof(soArray<soDamage>) == 4, "Class is wrong size!");
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+#include <sora_adv_stage/gr_adventure_block_mng.h>
 
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_camera.h>
@@ -19,11 +52,8 @@
 #include <memory.h>
 #include <st/stage.h>
 #include <yk/yk_normal.h>
-#include <sora_adv_stage/gr_adventure_block_mng.h>
 #include <ad/ad_keep_manager.h>
 #include <sora_adv_stage/gr_gimmick_block.h>
-
-// Yakumono::setHitStatus (sora_melee, unnamed)
 
 grAdventureBlockMng* grAdventureBlockMng::create(s16 mdlIndex, u8 blockKind, const char* taskName) {
     grAdventureBlockMng* ground = new (Heaps::StageInstance) grAdventureBlockMng(blockKind, taskName);
@@ -323,11 +353,4 @@ void grAdventureBlockMng::messageBreak(grGimmickBlock* block) {
 
 void grAdventureBlockMng::dbDispInvalidatedByCameraClippingSphere() {
     grGimmick::dbDispInvalidatedByCameraClippingSphere();
-}
-
-soDamage::soDamage() {
-    unk60 = 1.0f;
-    unk64 = 1.0f;
-    unk68 = 1.0f;
-    unk74 = unk74 & ~0x1F;
 }

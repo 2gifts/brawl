@@ -45587,7 +45587,7 @@ CC008000:WGPIPE
 40,1,1DB18:getDamageStatusKind__22soDamageTransactorNullFP16soModuleAccesser
 40,1,1DB20:onDamageChangeStatusRequest__22soDamageTransactorNullFiP16soModuleAccesserP11soDamageLog
 40,1,1DB28:getDamageValueParam__22soDamageTransactorNullFP16soModuleAccesser
-40,1,1DB30:getContNo__6IpNullCFv
+40,1,1DB30:getContNo__5InputCFv
 40,1,1DB38:removeRumbleMask__6IpNullFUl
 40,1,1DB3C:removeRumbleId__6IpNullFll
 40,1,1DB40:removeRumble__6IpNullFv
