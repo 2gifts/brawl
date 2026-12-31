@@ -125,7 +125,7 @@ void ftRobotStatusUniqProcessSpecialGyro::exitStatus(soModuleAccesser* moduleAcc
     case 0x11b:
     case 0x11c:
     case 0x11d:
-        // MATCH-ONLY: retain the native branch around article cleanup.
+        // Moving on to another gyro status keeps the articles (the original jumps past the cleanup).
         goto done;
     default:
         moduleAccesser->getEffectModule().removeCommon(0x1a);
