@@ -2,6 +2,8 @@
 #define FT_MANAGER_LOADER_ARGS
 // The view of the results that the rule writes (m_gameRule is a plain byte there).
 #define GM_RESULT_INFO_GAME_RULE_BYTE
+// The corps fields at 0x06 and 0x08 that putCorpsPutMember copies.
+#define GM_GLOBAL_CORPS_FLAG_BITS
 #include <st/operator/st_operator_rule_melee.h>
 #include <st/operator/st_operator_fighter_rebirth.h>
 #include <ai/ai_mgr.h>
@@ -90,148 +92,132 @@ extern void* lbl_27_bss_59A8;
 s32 s_initialState = 0;
 #pragma explicit_zero_data off
 
-// TODO: clean up, give variables real names
-namespace jj_248C90 {
-struct Self {
-    char pad[0x3c]; char* f3c; u8 f40; char pad4[3]; void* f44;
-    char pad_48[0x84]; int fcc; u8 bytes_d0[16]; int fe0, fe4, fe8; float fec;
-    char pad_ec[8]; int ff8, ffc, f100, f104; int arr[6][7]; int f1b0, f1b4;
-    char pad_b[0x24]; int f1dc; char pad_e0; u8 f1e1; char pad_e2[2];
-    int f1e4, f1e8; char pad_f[0x38]; u8 f224, f225, f226; char pad_227;
-    int f228, f22c, f230; u8 f234, f235; char pad_236[10]; int f240, f244;
-    u8 f248; char pad_249[3]; int f24c, f250; char pad_254[4]; u8 f258;
-};
-struct GameGlobal { int pad[6]; int f18; };
-extern "C" void __ct__14stOperatorRuleFv(void*);
-extern "C" char __vt__19stOperatorRuleMelee[];
-extern "C" GameGlobal* g_GameGlobal;
-extern "C" Self* __ct__19stOperatorRuleMeleeFUc(Self* self, int arg1) {
-    int one = 1;
-    int four = 4;
-    __ct__14stOperatorRuleFv(self);
-    float fl = 0.0f;
-    self->f3c = __vt__19stOperatorRuleMelee;
-    self->bytes_d0[0] = 0;
-    self->bytes_d0[1] = 0;
-    self->bytes_d0[2] = 0;
-    self->bytes_d0[3] = 0;
-    self->bytes_d0[4] = 0;
-    self->bytes_d0[5] = 0;
-    self->bytes_d0[6] = 0;
-    self->bytes_d0[7] = one;
-    self->bytes_d0[8] = 0;
-    self->bytes_d0[9] = 0;
-    self->bytes_d0[10] = 0;
-    self->bytes_d0[11] = 0;
-    self->bytes_d0[12] = 0;
-    self->bytes_d0[13] = 0;
-    self->bytes_d0[14] = 0;
-    self->bytes_d0[15] = 0;
-    self->fe0 = 0;
-    self->fe4 = 0;
-    self->fe8 = 0;
-    self->fec = fl;
-    self->ff8 = 0;
-    self->ffc = 0;
-    self->f100 = one;
-    self->f104 = four;
-    self->f1b4 = one;
-    self->f1dc = 0;
-    self->f1e1 = 0;
-    self->f1e4 = 0;
-    self->f1e8 = 0;
-    self->f224 = (u8)arg1;
-    self->f225 = 0;
-    self->f226 = 0;
-    self->f228 = 12;
-    self->f22c = 0;
-    self->f230 = 0;
-    self->f234 = 0;
-    self->f235 = one;
-    self->f240 = s_initialState;
-    self->f244 = 0;
-    self->f248 = one;
-    self->f24c = s_initialState;
-    self->f250 = 0;
-    self->f258 = 0;
-    lbl_27_bss_59A8 = 0;
-    if (ipSwitch::getInstance() != 0) {
-        if (ipSwitch::getInstance()->m_keyRecorder != 0) {
+// Sets up the rule for the mode of the match (m_meleeInitData.m_gameMode) and registers the callback that replays a player
+// removal from the key recorder.
+stOperatorRuleMelee::stOperatorRuleMelee(u8 isNetwork) {
+    unkD0 = false;
+    unkD1 = false;
+    unkD2 = false;
+    unkD3 = false;
+    unkD4 = false;
+    unkD5 = false;
+    unkD6 = false;
+    unkD7 = true;
+    unkD8 = false;
+    unkD9 = false;
+    unkDA = false;
+    unkDB = false;
+    unkDC = false;
+    unkDD = false;
+    m_0xDE = false;
+    m_isStart = false;
+    m_remainingFrameTime = 0;
+    m_framesElapsed = 0;
+    m_frameCounter = 0;
+    unkEC = 0.0f;
+    unkF8 = Decision_Timeup;
+    unkFC = 0;
+    unk100 = Decision_Gameset;
+    m_numPlayers = 4;
+    unk1B4 = Decision_Gameset;
+    unk1DC = NULL;
+    unk1E1 = false;
+    unk1E4 = 0;
+    unk1E8 = 0;
+    unk224 = isNetwork;
+    unk225 = false;
+    unk226 = false;
+    unk228 = 12;
+    unk22C = 0;
+    unk230 = 0;
+    unk234 = false;
+    unk235 = true;
+    unk240.m_tag = s_initialState;
+    unk240.m_line = 0;
+    unk248 = true;
+    unk24C.m_tag = s_initialState;
+    unk24C.m_line = 0;
+    m_0x258 = false;
+    lbl_27_bss_59A8 = NULL;
+    if (ipSwitch::getInstance() != NULL) {
+        if (ipSwitch::getInstance()->m_keyRecorder != NULL) {
             lbl_27_bss_59A0.m_isRequested = false;
             lbl_27_bss_59A0.m_mode = 0;
             lbl_27_bss_59A0.m_keepMask = 0;
             ipSwitch::getInstance()->m_keyRecorder->addCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59A0));
         }
     }
-    self->f40 = 0;
-    int v22b8 = 0x22b8;
-    int constA = 0xff439eb2;
-    for (int i = 0; i < 7; i++) {
-        self->arr[0][i] = 0;
-        self->arr[1][i] = 0;
-        self->arr[2][i] = v22b8;
-        self->arr[3][i] = 0;
-        self->arr[4][i] = 0;
-        self->arr[5][i] = constA;
+    m_state = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        m_playersLastDeadSleepFrame[i] = 0;
+        m_0x124[i] = 0;
+        m_0x140[i] = 0x22B8;
+        m_0x15C[i] = 0;
+        m_0x178[i] = 0;
+        m_playersRankPoint[i] = -12345678;
     }
-    self->f1b0 = constA;
-    self->fcc = g_GameGlobal->f18;
-    unsigned int key = ((u8)((u8*)self->f44)[8] >> 2) & 0x3F;
-    switch (key) {
-    case 3: break;
-    case 5: self->bytes_d0[7] = 0;
-    case 4: self->bytes_d0[3] = one; self->bytes_d0[6] = one; break;
+    unk1B0 = -12345678;
+    m_resultInfo = g_GameGlobal->m_resultInfo;
+    switch (m_condition->m_meleeInitData.m_gameMode) {
+    case 3:
+        break;
+    case 5:
+        unkD7 = false;
+    case 4:
+        unkD3 = true;
+        unkD6 = true;
+        break;
     case 7:
-        if (((u8*)self->f44)[0x14] == 4) { self->f100 = 3; self->f1b4 = 4; }
-        self->bytes_d0[13] = one; break;
-    case 14: self->f226 = one; break;
-    case 24: self->f226 = one; self->f225 = one; break;
-    case 28: self->f226 = one; self->f225 = one; break;
-    case 8: case 9: case 10: self->bytes_d0[11] = one; self->bytes_d0[13] = one; break;
-    case 16: case 18: self->f226 = one; self->bytes_d0[11] = one; self->bytes_d0[13] = one; break;
-    default: break;
-    }
-    u8 c = ((u8*)self->f44)[0x14];
-    if (c >= 5 && c <= 0xa) { self->f104 = 7; self->f1e1 = one; }
-    return self;
-}
-}
-
-
-// TODO: clean up, give variables real names
-namespace jj_248FA8 {
-typedef unsigned char u8;
-typedef int s32;
-typedef unsigned short u16;
-
-struct IpSwitchObj {
-    u8 pad0[0x3C];
-    void* unk3C;
-};
-
-extern "C" void __dt__14stOperatorRuleFv(void*, int);
-extern "C" void __dl__FPv(void*);
-extern "C" u8 __vt__19stOperatorRuleMelee[];
-
-extern "C" IpSwitchObj* __dt__19stOperatorRuleMeleeFv(IpSwitchObj* self, int deleting) {
-    if (self != 0) {
-        self->unk3C = __vt__19stOperatorRuleMelee;
-        if (ipSwitch::getInstance() != 0) {
-            if (ipSwitch::getInstance()->m_keyRecorder != 0) {
-                lbl_27_bss_59A0.m_isRequested = false;
-                lbl_27_bss_59A0.m_mode = 0;
-                lbl_27_bss_59A0.m_keepMask = 0;
-                ipSwitch::getInstance()->m_keyRecorder->removeCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59A0));
-            }
+        if (m_condition->m_meleeInitData.m_corpsKind == 4) {
+            unk100 = Decision_Failure;
+            unk1B4 = Decision_Success;
         }
-        lbl_27_bss_59A8 = 0;
-        __dt__14stOperatorRuleFv(self, 0);
-        if (deleting > 0) {
-            __dl__FPv(self);
+        unkDD = true;
+        break;
+    case 14:
+        unk226 = true;
+        break;
+    case 24:
+        unk226 = true;
+        unk225 = true;
+        break;
+    case 28:
+        unk226 = true;
+        unk225 = true;
+        break;
+    case 8:
+    case 9:
+    case 10:
+        unkDB = true;
+        unkDD = true;
+        break;
+    case 16:
+    case 18:
+        unk226 = true;
+        unkDB = true;
+        unkDD = true;
+        break;
+    default:
+        break;
+    }
+    u8 corpsKind = m_condition->m_meleeInitData.m_corpsKind;
+    if (corpsKind >= 5 && corpsKind <= 10) {
+        m_numPlayers = 7;
+        unk1E1 = true;
+    }
+}
+
+// Removes the key recorder callback that the constructor registered.
+stOperatorRuleMelee::~stOperatorRuleMelee() {
+    if (ipSwitch::getInstance() != NULL) {
+        if (ipSwitch::getInstance()->m_keyRecorder != NULL) {
+            lbl_27_bss_59A0.m_isRequested = false;
+            lbl_27_bss_59A0.m_mode = 0;
+            lbl_27_bss_59A0.m_keepMask = 0;
+            ipSwitch::getInstance()->m_keyRecorder->removeCallBack(reinterpret_cast<ipKeyRecorder::CallBack*>(&lbl_27_bss_59A0));
         }
     }
-    return self;
-}
+    lbl_27_bss_59A8 = NULL;
 }
 
 #include <gm/gm_global_record.h>
@@ -442,88 +428,40 @@ bool stOperatorRuleMelee::isEnd() {
     return m_state == 5;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2498DC {
-typedef unsigned char u8;
-typedef unsigned int u32;
+extern "C" void fn_27_24AC3C(u8* rule);
 
-struct Data {
-    u8 pad0[8];
-    u8 kind;
-    u8 mode;
-    u8 padA;
-    unsigned char unused : 2;
-    unsigned char flag : 1;
-    unsigned char unused2 : 5;
-    u8 padC[0x14];
-    int value;
-};
-
-struct Obj {
-    u8 pad0[0x2C];
-    unsigned char flagsHigh : 6;
-    unsigned char flagBit : 1;
-    unsigned char flagsLow : 1;
-    u8 pad2D[0x13];
-    u8 active;
-    u8 pad41[3];
-    Data* data;
-    u8 pad48[0x88];
-    bool d0;
-    bool d1;
-    bool d2;
-    bool d3;
-    u8 padD4[2];
-    bool d6;
-    u8 padD7[5];
-    bool dc;
-    u8 padDD[3];
-    int e0;
-    u8 padE4[4];
-    int e8;
-    u8 padEC[4];
-    int f0;
-    u8 padF4[0x138];
-    int state;
-};
-
-extern "C" void notifyEventStartStage__14stOperatorRuleFv(Obj*);
-extern "C" void fn_27_24AC3C(Obj*);
-
-inline bool special(Data* p) {
-    return (((u32)p->mode >> 5) & 7) == 2 &&
-           (((u32)p->kind >> 2) & 63) == 7;
+// HYPOTHESIS: a coin match of game mode 7 counts the stocks too.
+static inline bool isMode7CoinRule(const gmMeleeInitData& initData) {
+    return initData.m_gameRule == Game_Rule_Coin && initData.m_gameMode == 7;
 }
 
-extern "C" void notifyEventStartStage__19stOperatorRuleMeleeFv(Obj* p) {
-    notifyEventStartStage__14stOperatorRuleFv(p);
-    fn_27_24AC3C(p);
-    lbl_27_bss_59A8 = p;
-
-    if (p->state == 1 && p->data->value == 0)
-        p->d3 = true;
-
-    p->d2 = p->data->flag;
-    p->d1 = (p->d2 || (((u32)p->data->mode >> 5) & 7) == 1) ||
-            special(p->data);
-    p->dc = (((u32)p->data->mode >> 5) & 7) == 1 ||
-            special(p->data);
-
-    int value = p->data->value;
-    if (value) {
-        if (p->d3) {
-            if (p->d6)
-                p->e8 = value;
+// Takes the running rule, the time limit and the stock rules from the melee setup when the stage starts.
+void stOperatorRuleMelee::notifyEventStartStage() {
+    stOperatorRule::notifyEventStartStage();
+    fn_27_24AC3C(reinterpret_cast<u8*>(this));
+    lbl_27_bss_59A8 = this;
+    if (unk22C == 1 && m_condition->m_meleeInitData.m_timeLimitFrames == 0) {
+        unkD3 = true;
+    }
+    // BYTES: the stamina flag is an unsigned bit in the original; the store normalizes it to a bool.
+    unkD2 = static_cast<u8>(m_condition->m_meleeInitData.m_isStamina);
+    unkD1 = (unkD2 || m_condition->m_meleeInitData.m_gameRule == Game_Rule_Stock) || isMode7CoinRule(m_condition->m_meleeInitData);
+    unkDC = m_condition->m_meleeInitData.m_gameRule == Game_Rule_Stock ||
+            (m_condition->m_meleeInitData.m_gameRule == Game_Rule_Coin && m_condition->m_meleeInitData.m_gameMode == 7);
+    int timeLimit = m_condition->m_meleeInitData.m_timeLimitFrames;
+    if (timeLimit) {
+        if (unkD3) {
+            if (unkD6) {
+                m_frameCounter = timeLimit;
+            }
         } else {
-            p->e0 = value;
-            p->d0 = true;
-            p->f0 = 302;
+            m_remainingFrameTime = timeLimit;
+            unkD0 = true;
+            unkF0 = 302;
         }
     }
-
-    p->flagBit = 0;
-    p->active = true;
-}
+    unk2C_b1 = false;
+    m_state = 1;
 }
 
 // HYPOTHESIS: +0xF4 is the time step (60 over the application frame rate at +0xF8, a halfword), +0xD5 is set unless flag
@@ -543,124 +481,66 @@ void stOperatorRuleMelee::notifyEventKnockout(u32 playerIndex) {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_249B14 {
-
-class Class_CF8 {
-public:
-    virtual void __dt__27soModelModuleScnObjCallbackFv();
-    virtual void ExecCallback_CALC_WORLD__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv(int, int);
-    virtual void ExecCallback_CALC_MAT__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv();
-    virtual void ExecCallback_CALC_VIEW__27soModelModuleScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv();
-    virtual void ExecCallback_DRAW_OPA__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv(int);
-};
-struct PlayerRecord {
-    unsigned char kind;
-    char pad1[0x1b];
-    unsigned char flags : 1;
-    char pad2[0x3f];
-};
-struct PlayerData {
-    char pad[0x98];
-    PlayerRecord player[1];
-};
-struct EntryRecord {
-    char pad[0x12];
-    unsigned char active;
-    char tail[1];
-};
-struct EntryData {
-    char pad[4];
-    unsigned char mode;
-    char pad2[0xf];
-    EntryRecord entries[1];
-};
-struct Work {
-    char pad0[0x44];
-    PlayerData* data;
-    char pad48[0xc];
-    Class_CF8* callback;
-    char pad58[0x1c];
-    unsigned char disabled;
-    char pad75[0x5d];
-    unsigned char flagD2;
-    char padD3;
-    unsigned char flagD4;
-    char padD5[7];
-    unsigned char flagDC;
-    char padDD[7];
-    int defaultSleep;
-    char padE8[0x1c];
-    int count;
-    int sleep[7];
-    int altSleep[7];
-    int reasons[7];
-    char pad15c[0x5c];
-    int threshold;
-    char pad1bc[8];
-    int total;
-    char pad1c8[4];
-    int remaining;
-    char pad1d0[0xc];
-    EntryData* entryData;
-    char pad1e0[0xc];
-    int dead[7];
-    int entries[7];
-};
-extern "C" int getScoreEntryId__9ftManagerCFi(ftManager*, int);
-extern "C" void checkDispCorps__14stOperatorRuleFv(Work*);
-
-extern "C" int notifyEventDead__19stOperatorRuleMeleeFiUli(Work* self, int entry, int player, int reason) {
-    if (self->disabled)
-        return 0;
-    if (player < self->count) {
+// Records when the player fell (the sleep frame before the rebirth; a stamina player keeps the frame of the KO), lets the
+// event rule know, and returns whether the player comes back. A beaten corps member is counted and taken off the list.
+bool stOperatorRuleMelee::notifyEventDead(int entryId, u32 playerIndex, int reason) {
+    if (m_isGameSet) {
+        return false;
+    }
+    if ((int)playerIndex < m_numPlayers) {
         ftManager* manager = g_ftManager;
-        int no = manager->getPlayerNo(getScoreEntryId__9ftManagerCFi(manager, entry));
-        int* sleep;
-        if (!(self->data->player[no].flags)) {
-            self->sleep[no] = self->defaultSleep;
-            sleep = &self->sleep[no];
+        int playerNo = manager->getPlayerNo(manager->getScoreEntryId(entryId));
+        u32* sleepFrame;
+        if (!m_condition->m_playersInitData[playerNo].m_isStamina) {
+            m_playersLastDeadSleepFrame[playerNo] = m_framesElapsed;
+            sleepFrame = &m_playersLastDeadSleepFrame[playerNo];
         } else {
-            int value = self->altSleep[no];
-            value = value ? value : self->defaultSleep;
-            self->sleep[no] = value;
-            sleep = &self->sleep[no];
+            int frame = m_0x124[playerNo];
+            m_playersLastDeadSleepFrame[playerNo] = frame ? frame : m_framesElapsed;
+            sleepFrame = &m_playersLastDeadSleepFrame[playerNo];
         }
-        OSReport("stOperatorRuleMelee::notifyEventDead _nSleepFrame[%d] = %d\n", no, *sleep, sleep);
-        if (self->data->player[player].kind < 0x2e)
-            self->reasons[player] = reason;
-        else
-            self->reasons[player] = 0x2d;
+        // HYPOTHESIS: the address of the frame is a fourth argument that the format does not print (it is in r6 at the call).
+        OSReport("stOperatorRuleMelee::notifyEventDead _nSleepFrame[%d] = %d\n", playerNo, *sleepFrame, sleepFrame);
+        // HYPOTHESIS: kinds from 0x2E on are not fighters of their own and share the reason 0x2D.
+        if (m_condition->m_playersInitData[playerIndex].m_characterKind < 0x2E) {
+            m_0x140[playerIndex] = reason;
+        } else {
+            m_0x140[playerIndex] = 0x2D;
+        }
     }
-    if (self->callback)
-        self->callback->ExecCallback_CALC_WORLD__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv(entry, player);
-    bool alive;
-    if (self->flagD2)
-        alive = false;
-    else if (self->flagDC) {
-        if (!g_ftManager->isValidEntryId(entry))
-            alive = false;
-        else
-            alive = g_ftManager->getOwner(entry)->getStockCount() != 0;
-    } else
-        alive = true;
-    if (!alive && self->flagD4 && self->threshold <= player) {
-        if (self->total < 0x05f5e0ff)
-            self->total++;
-        self->remaining--;
-        self->dead[player] = 1;
-        if (self->callback && self->entries[player] >= 0)
-            self->callback->ExecCallback_DRAW_OPA__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv(self->entries[player]);
-        if (self->entryData->mode == 1) {
-            if (self->entries[player] >= 0) {
-                self->entryData->entries[self->entries[player]].active = 0;
-                self->entries[player] = -1;
+    if (unk54 != NULL) {
+        unk54->notifyEventDead(entryId, playerIndex);
+    }
+    bool rebirth;
+    if (unkD2) {
+        rebirth = false;
+    } else if (unkDC) {
+        if (!g_ftManager->isValidEntryId(entryId)) {
+            rebirth = false;
+        } else {
+            rebirth = g_ftManager->getOwner(entryId)->getStockCount() != 0;
+        }
+    } else {
+        rebirth = true;
+    }
+    if (!rebirth && unkD4 && unk1B8 <= (int)playerIndex) {
+        if (unk1C4 < 99999999) {
+            unk1C4++;
+        }
+        unk1CC--;
+        unk1EC[playerIndex] = 1;
+        if (unk54 != NULL && unk208[playerIndex] >= 0) {
+            unk54->notifyEventDeadCorpsMember(unk208[playerIndex]);
+        }
+        if (unk1DC->m_isAllStarList == 1) {
+            if (unk208[playerIndex] >= 0) {
+                unk1DC->m_playersInitData[unk208[playerIndex]].m_stockCount = 0;
+                unk208[playerIndex] = -1;
             }
-            checkDispCorps__14stOperatorRuleFv(self);
+            checkDispCorps();
         }
     }
-    return alive;
-}
+    return rebirth;
 }
 
 // Logs the KO in both players' results (the last 100 of each), then the common bookkeeping.
@@ -1029,7 +909,7 @@ void stOperatorRuleMelee::updateInfo() {
             g_IfMngr->dispKumiteKills(kills);
         }
     }
-    if (!m_146) {
+    if (!unkD2) {
         if (m_resultInfo->m_gameRule == 2) {
             for (int i = 0; i < m_numPlayers; i++) {
                 gmPlayerInitData* player = &m_condition->m_playersInitData[i];
@@ -1615,107 +1495,83 @@ void stOperatorRuleMelee::notifyEventSetupCorps() {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_24C6FC {
-#define W(p, o) (*(s32*)((u8*)(p) + (o)))
-#define B(p, o) (*(u8*)((u8*)(p) + (o)))
-#define P(p, o) (*(void**)((u8*)(p) + (o)))
+extern "C" void fn_27_24CA7C(stOperatorRuleMelee* rule, int unk);
 
-struct SubBits {
-    u8 pad[0xf];
-    u8 a : 5;
-    u8 flag : 1;
-    u8 b : 2;
-};
-struct DataBits {
-    u8 pad[5];
-    u8 top : 1;
-    u8 rest : 7;
-};
-
-extern "C" {
-void fn_27_24CA7C(void* self, int flag);
-
-void initCorpsRule__19stOperatorRuleMeleeFP13gmGlobalCorps(void* self, u8* data) {
-    s32 v = 1;
-    s32 t;
-
-    P(self, 0x1dc) = data;
-    B(self, 0xd4) = 1;
-
-    switch (B(data, 4)) {
-    case 0: {
-        if ((s32)B(data, 0) >= 1) v = B(data, 0);
-        W(self, 0x1b8) = v;
-        W(self, 0x1c4) = 0;
-        W(self, 0x1c8) = B(P(self, 0x1dc), 3);
-        W(self, 0x1cc) = 0;
-        W(self, 0x1d0) = ((s32)B(P(self, 0x1dc), 2) >= 1) ? (s32)B(P(self, 0x1dc), 2) : 1;
-        W(self, 0x1d4) = 0;
-        W(self, 0x1d8) = B(P(self, 0x1dc), 1);
-        B(self, 0x1e0) = 1;
-        break;
-    }
-    case 1: {
-        if ((s32)B(data, 0) >= 1) v = B(data, 0);
-        W(self, 0x1b8) = v;
-        W(self, 0x1c4) = 0;
-        W(self, 0x1c8) = B(P(self, 0x1dc), 3);
-        W(self, 0x1cc) = 0;
-        W(self, 0x1d0) = ((s32)B(P(self, 0x1dc), 2) >= 1) ? (s32)B(P(self, 0x1dc), 2) : 1;
-        u8* d = (u8*)P(self, 0x1dc);
-        t = B(d, 0x1c);
-        W(self, 0x1d4) = t;
-        W(self, 0x1d8) = t + B(d, 3);
-        *(bool*)((u8*)self + 0x1e0) = !((SubBits*)P(self, 0x44))->flag;
-        break;
-    }
-    case 2: {
-        if ((s32)B(data, 0) >= 1) v = B(data, 0);
-        W(self, 0x1b8) = v;
-        W(self, 0x1c4) = 0;
-        W(self, 0x1c8) = B(P(self, 0x1dc), 3);
-        W(self, 0x1cc) = 0;
-        W(self, 0x1d0) = ((s32)B(P(self, 0x1dc), 2) >= 1) ? (s32)B(P(self, 0x1dc), 2) : 1;
-        W(self, 0x1d4) = 0;
-        W(self, 0x1d8) = B(P(self, 0x1dc), 1);
-        B(self, 0x1e0) = 1;
-        break;
-    }
-    }
-
-    {
-        s32 sum = W(self, 0x1b8) + W(self, 0x1d0);
-        s32 r = 7;
-        if (sum <= 7) r = sum;
-        W(self, 0x1bc) = r;
-        if (B(P(self, 0x1dc), 4) == 2) {
-            W(self, 0x1c0) = W(self, 0x1b8) + 1;
-        } else {
-            s32 q = 4;
-            if (r <= 4) q = r;
-            W(self, 0x1c0) = q;
+// Sets up a corps match: the entries from unk1B8 on belong to the corps, unk1D0 of its members are out at a time (four at
+// most when they come in turns), and the place in the list starts at the first member (an all-star list resumes at the
+// figures shown so far). The entries start free, and the first members are put at once if the corps asks for it.
+void stOperatorRuleMelee::initCorpsRule(gmGlobalCorps* corps) {
+    // BYTES: the byte counts are compared as int (signed compares in the original).
+    int players = 1;
+    int first;
+    unk1DC = corps;
+    unkD4 = true;
+    switch (corps->m_isAllStarList) {
+    case 0:
+        if (static_cast<int>(corps->_0) >= 1) {
+            players = corps->_0;
         }
+        unk1B8 = players;
+        unk1C4 = 0;
+        unk1C8 = static_cast<u8>(unk1DC->m_numFightersInCurrentStage);
+        unk1CC = 0;
+        unk1D0 = static_cast<int>(unk1DC->_1) >= 1 ? static_cast<int>(unk1DC->_1) : 1;
+        unk1D4 = 0;
+        unk1D8 = unk1DC->m_numFightersToBeat;
+        unk1E0 = true;
+        break;
+    case 1: {
+        if (static_cast<int>(corps->_0) >= 1) {
+            players = corps->_0;
+        }
+        unk1B8 = players;
+        unk1C4 = 0;
+        unk1C8 = static_cast<u8>(unk1DC->m_numFightersInCurrentStage);
+        unk1CC = 0;
+        unk1D0 = static_cast<int>(unk1DC->_1) >= 1 ? static_cast<int>(unk1DC->_1) : 1;
+        gmGlobalCorps* allStar = unk1DC;
+        first = allStar->m_figureCount;
+        unk1D4 = first;
+        unk1D8 = first + static_cast<u8>(allStar->m_numFightersInCurrentStage);
+        unk1E0 = !m_condition->m_meleeInitData.m_0x7_2;
+        break;
     }
-
-    W(self, 0x1ec) = 0x270f;
-    W(self, 0x208) = -1;
-    W(self, 0x1f0) = 0x270f;
-    W(self, 0x20c) = -1;
-    W(self, 0x1f4) = 0x270f;
-    W(self, 0x210) = -1;
-    W(self, 0x1f8) = 0x270f;
-    W(self, 0x214) = -1;
-    W(self, 0x1fc) = 0x270f;
-    W(self, 0x218) = -1;
-    W(self, 0x200) = 0x270f;
-    W(self, 0x21c) = -1;
-    W(self, 0x204) = 0x270f;
-    W(self, 0x220) = -1;
-
-    if (((DataBits*)P(self, 0x1dc))->top) fn_27_24CA7C(self, 1);
-}
-}
+    case 2:
+        if (static_cast<int>(corps->_0) >= 1) {
+            players = corps->_0;
+        }
+        unk1B8 = players;
+        unk1C4 = 0;
+        unk1C8 = static_cast<u8>(unk1DC->m_numFightersInCurrentStage);
+        unk1CC = 0;
+        unk1D0 = static_cast<int>(unk1DC->_1) >= 1 ? static_cast<int>(unk1DC->_1) : 1;
+        unk1D4 = 0;
+        unk1D8 = unk1DC->m_numFightersToBeat;
+        unk1E0 = true;
+        break;
+    }
+    int sum = unk1B8 + unk1D0;
+    int end = MAX_PLAYERS;
+    if (sum <= MAX_PLAYERS) {
+        end = sum;
+    }
+    unk1BC = end;
+    if (unk1DC->m_isAllStarList == 2) {
+        unk1C0 = unk1B8 + 1;
+    } else {
+        int out = 4;
+        if (end <= 4) {
+            out = end;
+        }
+        unk1C0 = out;
+    }
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        unk1EC[i] = 9999;
+        unk208[i] = -1;
+    }
+    if (unk1DC->m_flag5_7) {
+        fn_27_24CA7C(this, 1);
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -1883,261 +1739,126 @@ extern "C" void fn_27_24CA7C(MainObj* self, int arg2) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_24CBD8 {
-typedef unsigned char u8;
-typedef int s32;
-
-struct Fn27Obj {
-    char pad[0x1d4];
-    s32 m_1d4;
-    s32 m_1d8;
-    u8* m_1dc;
-    u8 m_1e0;
-};
-
-extern "C" s32 getNextCorpsPutMemberCharaKind__19stOperatorRuleMeleeFPUcPUc(Fn27Obj* self, u8* out1, u8* out2) {
-    if (self->m_1d4 < self->m_1d8) {
-        if (self->m_1dc[4] == 0) {
-            *out1 = self->m_1dc[10];
-            *out2 = (self->m_1dc + self->m_1d4)[0x24];
+// Gives the fighter and costume of the next corps member: a corps list shares the fighter of the corps and has a costume
+// for each member, an all-star list has both for each entry. At the end of the list it stops putting members.
+bool stOperatorRuleMelee::getNextCorpsPutMemberCharaKind(u8* characterKind, u8* colorNo) {
+    if (unk1D4 < unk1D8) {
+        if (unk1DC->m_isAllStarList == 0) {
+            *characterKind = unk1DC->m_characterKind;
+            *colorNo = unk1DC->m_costumeIds[unk1D4];
         } else {
-            *out1 = (self->m_1dc + self->m_1d4 * 0x14)[0x24];
-            *out2 = (self->m_1dc + self->m_1d4 * 0x14)[0x25];
+            *characterKind = unk1DC->m_playersInitData[unk1D4].m_characterKind;
+            *colorNo = unk1DC->m_playersInitData[unk1D4].m_costumeId;
         }
-        return 1;
+        return true;
     }
-    self->m_1e0 = 0;
-    return 0;
-}
+    unk1E0 = false;
+    return false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_24CC58 {
-struct Self {
-    char pad0[0x140];
-    int v140[7];
-    char pad1[0x1b8 - 0x15c];
-    int start;
-    int lim;
-    int cur;
-    char pad2[0x1e1 - 0x1c4];
-    u8 flag;
-    char pad3[0x1ec - 0x1e2];
-    int cnt[7];
-};
-
-extern "C" int searchCorpsPutMember__19stOperatorRuleMeleeFUliPUlPUlPUc(Self* self, unsigned int arg1, int arg2, stLoaderPlayer** outObj, int* outIdx, u8* outFlag) {
+// Finds an entry for the next corps member: an entry whose member is out. In a match with several members at a time it
+// searches from the end, and takes only an entry that holds a kind from 0x2E to 0x31 or a player in state 3.
+// The loader is handed back as a word (the signature has u32 pointers).
+bool stOperatorRuleMelee::searchCorpsPutMember(u32 characterKind, int unk2, u32* outLoader, u32* outEntry, u8* outFound) {
     int i;
-    stLoaderPlayer* obj;
-    if (self->flag != 0) {
-        *outObj = 0;
-        if (arg1 < 0x2e) {
-            i = self->cur - 1;
+    stLoaderPlayer* loader;
+    if (unk1E1) {
+        *outLoader = 0;
+        if (characterKind < 0x2E) {
+            i = unk1C0 - 1;
         } else {
-            i = self->lim - 1;
+            i = unk1BC - 1;
         }
-        while (i >= self->start) {
-            if (self->v140[i] < self->cnt[i]) {
-                obj = g_stLoaderManager->m_loaderPlayers[i];
-                if (obj != 0) {
-                    gmPlayerInitData* d = obj->getWatchPlayerInitData();
-                    if ((d->m_characterKind >= 0x2e && d->m_characterKind <= 0x31) || d->m_state == 3) {
-                        *outObj = obj;
-                        *outIdx = i;
-                        *outFlag = 1;
-                        return 1;
+        while (i >= unk1B8) {
+            if (m_0x140[i] < unk1EC[i]) {
+                loader = g_stLoaderManager->m_loaderPlayers[i];
+                if (loader != NULL) {
+                    gmPlayerInitData* initData = loader->getWatchPlayerInitData();
+                    if ((initData->m_characterKind >= 0x2E && initData->m_characterKind <= 0x31) || initData->m_state == 3) {
+                        *outLoader = reinterpret_cast<u32>(loader);
+                        *outEntry = i;
+                        *outFound = true;
+                        return true;
                     }
                 }
             }
             i--;
         }
     } else {
-        *outObj = 0;
-        for (i = self->start; i < self->lim; i++) {
-            if (self->v140[i] < self->cnt[i]) {
-                obj = g_stLoaderManager->m_loaderPlayers[i];
-                if (obj != 0) {
-                    *outObj = obj;
-                    *outIdx = i;
-                    *outFlag = 1;
-                    return 1;
+        *outLoader = 0;
+        for (i = unk1B8; i < unk1BC; i++) {
+            if (m_0x140[i] < unk1EC[i]) {
+                loader = g_stLoaderManager->m_loaderPlayers[i];
+                if (loader != NULL) {
+                    *outLoader = reinterpret_cast<u32>(loader);
+                    *outEntry = i;
+                    *outFound = true;
+                    return true;
                 }
             }
         }
     }
-    return *outObj != 0;
+    return *outLoader != 0;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_24CDE4 {
-struct Rec {
-    u8 kind;
-    u8 f01;
-    u8 f02;
-    u8 pad03;
-    u8 f04;
-    s8 color;
-    u8 costume;
-    u8 pad07;
-    u8 f08;
-    u8 pad09[2];
-    u8 f0b;
-    u8 pad0c[0x0e];
-    u8 f1a;
-    u8 f1b;
-    u8 pad1c[2];
-    u8 f1e;
-    u8 f1f;
-    u8 pad20[2];
-    u16 f22;
-    u8 pad24[0x10];
-    f32 f34;
-    f32 f38;
-    u8 pad3c[4];
-    f32 f40;
-};
+#include <mu/menu.h>
 
-struct Object_vptr_3c_base { char pad[0x3c]; };
-class Object_vptr_3c : public Object_vptr_3c_base {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void processCamera();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void renderOpa();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void init();
-    virtual void slot22();
-    virtual void slot23();
-    virtual void slot24();
-    virtual void slot25();
-    virtual void slot26();
-    virtual void slot27();
-    virtual void slot28();
-    virtual void slot29();
-    virtual void slot30();
-    virtual void slot31();
-    virtual void slot32();
-    virtual void slot33();
-    virtual void slot34();
-    virtual void slot35();
-    virtual void slot36();
-    virtual Rec* slot37();
-};
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
 
-struct Src {
-    u8 pad00[4];
-    u8 f04;
-    u8 pad05;
-    u8 f06;
-    u8 pad07;
-    u16 f08;
-    u8 pad0a;
-    u8 f0b;
-    u8 f0c;
-    u8 pad0d[3];
-    f32 f10;
-    f32 f14;
-    f32 f18;
-};
-
-struct Elem {
-    u8 pad00[0x26];
-    u8 f26;
-    u8 f27;
-    u8 f28;
-    u8 pad29[3];
-    f32 f2c;
-    f32 f30;
-    f32 f34;
-};
-
-struct Menu {
-    u8 pad0[0x1d4];
-    s32 f1d4;
-    s32 pad1d8;
-    Src* f1dc;
-    s32 pad1e0;
-    s32 f1e4;
-    s32 f1e8;
-};
-
-extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
-extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
-
-extern "C" void putCorpsPutMember__19stOperatorRuleMeleeFP14stLoaderPlayerUlUlScb(Menu* self, Object_vptr_3c* obj, s32 kind, s32 costume, s32 arg4, s32 flag)
-{
-    Rec* r = obj->slot37();
-    r->kind = (u8)kind;
-    r->f01 = 1;
-    r->f02 = (u8)arg4;
-    r->f0b = 1;
-
-    s32 m = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
-    s32 color;
-    if (m == 0x28) {
-        color = 0;
+// Sets up the entry of the next corps member: the fighter, its colour and the CPU and reactions of the corps (or of the
+// entry of an all-star list, with its stocks). A member that does not enter at the start goes to start point 0x1E.
+void stOperatorRuleMelee::putCorpsPutMember(stLoaderPlayer* loader, u32 characterKind, u32 colorNo, s8 playerNo, bool unk5) {
+    gmPlayerInitData* initData = loader->getWatchPlayerInitData();
+    initData->m_characterKind = static_cast<gmCharacterKind>(characterKind);
+    initData->m_state = 1;
+    initData->m_playerId = playerNo;
+    initData->m_teamNo = 1;
+    int selchKind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(characterKind);
+    int colorFileNo;
+    if (selchKind == 0x28) {
+        colorFileNo = 0;
     } else {
-        color = getFighterColorFileNo__6muMenuFii(m, costume);
+        colorFileNo = muMenu::getFighterColorFileNo(selchKind, colorNo);
     }
-    r->color = (s8)color;
-    r->costume = (u8)costume;
-    r->f1b = (u8)(r->f1b | 0x80);
-
-    if (self->f1dc->f04 == 0) {
-        s32 t;
-        u8 e;
-        if (self->f1dc->f0b != 0) {
-            e = self->f1dc->f0b;
+    initData->m_colorFileNo = colorFileNo;
+    initData->m_colorNo = colorNo;
+    // HYPOTHESIS: the top bit of +0x1B marks a corps member (the class has no name for it).
+    reinterpret_cast<u8*>(initData)[0x1B] |= 0x80;
+    if (unk1DC->m_isAllStarList == 0) {
+        u8 cpuType;
+        if (unk1DC->m_cpuType != 0) {
+            cpuType = unk1DC->m_cpuType;
         } else {
-            t = self->f1e8;
-            e = 7;
-            self->f1e8 = t + 1;
-            if (t & 1) {
-                e = 0;
+            // HYPOTHESIS: without a CPU type of the corps, the members take turns between types 7 and 0.
+            cpuType = 7;
+            if (unk1E8++ & 1) {
+                cpuType = 0;
             }
         }
-        r->f1e = e;
-        r->f1f = self->f1dc->f0c;
-        r->f1a = self->f1dc->f06;
-        r->f22 = self->f1dc->f08;
-        r->f34 = self->f1dc->f10;
-        r->f38 = self->f1dc->f14;
-        r->f40 = self->f1dc->f18;
-        r->f04 = 1;
+        initData->m_cpuType = cpuType;
+        initData->m_cpuRank = unk1DC->m_cpuRank;
+        initData->m_isNoVoice = unk1DC->m_isNoVoice;
+        initData->m_startDamage = unk1DC->unk8;
+        initData->m_attackReactionMul = unk1DC->m_attackReactionMul;
+        initData->m_damageReactionMul = unk1DC->m_damageReactionMul;
+        initData->m_scale = unk1DC->m_scale;
+        initData->m_stockCount = 1;
     } else {
-        r->f1a = self->f1dc->f06;
-        Elem* el = (Elem*)((u8*)self->f1dc + self->f1d4 * 0x14);
-        u8 c = el->f26;
-        r->f04 = ((s8)c >= 1) ? c : 1;
-        r->f1e = el->f27;
-        r->f1f = el->f28;
-        r->f34 = el->f2c;
-        r->f38 = el->f30;
-        r->f40 = el->f34;
+        initData->m_isNoVoice = unk1DC->m_isNoVoice;
+        gmPlayerCorpsInitData* member = &unk1DC->m_playersInitData[unk1D4];
+        // BYTES: the byte that was loaded is stored, not the sign-extended value it is compared as.
+        s8 stockCount = member->m_stockCount;
+        initData->m_stockCount = stockCount >= 1 ? static_cast<u8>(stockCount) : 1;
+        initData->m_cpuType = member->m_cpuType;
+        initData->m_cpuRank = member->m_cpuRank;
+        initData->m_attackReactionMul = member->m_attackReactionMul;
+        initData->m_damageReactionMul = member->m_damageReactionMul;
+        initData->m_scale = member->m_scale;
     }
-    if (flag == 0) {
-        r->f08 = 0x1e;
+    if (!unk5) {
+        initData->m_startPointIdx = 0x1E;
     }
-    self->f1e4 = self->f1e4 + 1;
-}
+    unk1E4++;
 }
 
 // TODO: clean up, give variables real names

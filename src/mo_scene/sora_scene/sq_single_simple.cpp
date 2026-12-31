@@ -673,7 +673,7 @@ void sqSingleSimple::setStageSetting() {
         corps->_1 = 3;
         corps->m_isAllStarList = 1;
         corps->m_flag5_6 = 1;
-        corps->unk6 = fighter->m_isNoVoice;
+        corps->m_isNoVoice = fighter->m_isNoVoice;
         corps->unk8 = 0;
         corps->m_figureCount = 0;
         corps->m_heartMask = 0;

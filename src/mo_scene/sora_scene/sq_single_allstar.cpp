@@ -498,7 +498,7 @@ void sqSingleAllstar::setupAllstarSetting() {
     corps->m_isAllStarList = 1;
     corps->m_flag5_7 = 0;
     corps->m_flag5_6 = 0;
-    corps->unk6 = 0;
+    corps->m_isNoVoice = false;
     corps->unk8 = 0;
     corps->m_figureCount = 0;
     corps->m_heartMask = m_numPlayers == 1 ? 7 : 0x1F;
