@@ -4416,3 +4416,6 @@ void muStageEditUI::ctrlSetup(gfPadStatus* output, int repeat) {
     }
     output->m_buttonsPressedThisFrame2.bits = buttons;
 }
+
+// A constant at the end of the file that nothing refers to.
+extern const int lbl_5_rodata_2D4 = 256;
