@@ -913,7 +913,7 @@ void soLinkModuleImpl::adjustModelConstraintPosture(u16 flags, Vec3f* rot, const
     }
 }
 
-void soLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk) {
+void soLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk) const {
     m_connections->at(m_modelConstraintNo).m_parent.getLinkModule()->m_moduleAccesser->getModelModule().getNodeGlobalMtx(m_modelConstraintTargetNode, mtx, unk);
 }
 
@@ -980,11 +980,11 @@ void soLinkModuleImpl::setModelConstraintTargetNode(int node) {
 // Fills the matrix the constrained model is drawn with, from the parts of the target node's matrix the constraint uses.
 void soLinkModuleImpl::calcModelConstraintNodeMtx(Matrix* mtx, bool unk) const {
     if ((m_modelConstraintFlag.m_mask & 8) != 0) {
-        const_cast<soLinkModuleImpl*>(this)->getModelConstraintTargetNodeWorldMtx(mtx, unk);
+        getModelConstraintTargetNodeWorldMtx(mtx, unk);
         return;
     }
     Matrix target(true);
-    const_cast<soLinkModuleImpl*>(this)->getModelConstraintTargetNodeWorldMtx(&target, unk);
+    getModelConstraintTargetNodeWorldMtx(&target, unk);
     mtx->setIdentity();
     if ((m_modelConstraintFlag.m_mask & 1) != 0) {
         Vec3f pos = target.getTranslation();

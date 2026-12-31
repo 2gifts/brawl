@@ -146,12 +146,12 @@ int ftManager::getEntryIdFromIndex(int index) const {
     return entries.at(index)->m_entryId;
 }
 
-int ftManager::enumEntryId(int entryId) const {
-    return m_entryManager->enumEntryId(entryId);
+int ftManager::enumEntryId(int* entryIds) const {
+    return m_entryManager->enumEntryId(entryIds);
 }
 
-int ftManager::enumIncludeEntryId(int entryId) const {
-    return m_entryManager->enumIncludeEntryId(entryId);
+int ftManager::enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const {
+    return m_entryManager->enumIncludeEntryId(rect, entryIds, outs, includeSub);
 }
 
 int ftManager::getEntryId(int playerNo) const {
@@ -539,8 +539,8 @@ void ftManager::setTemporaryCamera(int entryId, Rect2D* range, Vec3f* pos, float
     m_entryManager->getEntity(entryId)->setTemporaryCamera(lr, range, pos, frame);
 }
 
-void ftManager::setInterporateTemporaryCamera(int entryId, float unk1, float unk2, int unk3, int unk4) {
-    m_entryManager->getEntity(entryId)->setIntarpolateTemporaryCamera(unk1, unk2, unk3, unk4);
+void ftManager::setInterporateTemporaryCamera(int entryId, float lr, float rate, Vec3f* pos, int frame) {
+    m_entryManager->getEntity(entryId)->setIntarpolateTemporaryCamera(lr, rate, pos, frame);
 }
 
 // Coins (coin battle) are credited to the heart swap partner while hearts are swapped.
@@ -1221,7 +1221,7 @@ Fighter* ftManager::searchNearFighter(Vec3f* pos, float lr, float radius, int te
             }
             if (team == -1 || team != getTeam(entry->m_entryId, true, true)) {
                 float distSq;
-                Fighter* fighter = entry->fn_27_115E3C(pos, useSub, &distSq, lr);
+                Fighter* fighter = entry->getNearestFighter(pos, useSub, &distSq, lr);
                 if (fighter != NULL) {
                     if (radius == -1.0f || !(distSq > radius * radius)) {
                         if (distSq < minDistSq) {

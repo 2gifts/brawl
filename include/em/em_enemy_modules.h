@@ -108,7 +108,9 @@ public:
     virtual soAttributeFlag getAttribute(s32) const;
     virtual void getPriorityArray(soArray<soAnimCmdControlUnit*>& arr);
 };
+#ifndef EM_ENEMY_UNIT // the Enemy unit instantiates it at its member, after the transition entity (the order of their vtables)
 static_assert(sizeof(soInstanceManagerFullPropertyUniqImpl<soAnimCmdControlUnit, 11>) == 0x120, "Class is wrong size!");
+#endif
 
 // The transition module of the enemy status module: the module followed by its GroupNum term groups of TermCap terms each.
 // Built inline by the Enemy constructor; its destructor is a weak copy of the Enemy unit (map: soTransitionModuleEntity<3,1>).

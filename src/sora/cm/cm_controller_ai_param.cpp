@@ -139,8 +139,9 @@ void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
             }
             count++;
             Vec3f pos;
-            pos = it->m_pos;
+            Vec3f max;
             Rect2D range;
+            pos = it->m_pos;
             range.m_left = it->m_range.m_left;
             range.m_right = it->m_range.m_right;
             range.m_up = it->m_range.m_up;
@@ -151,18 +152,20 @@ void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
                 pos.m_z = 0.0f;
             }
             clampPoint(&pos, limit);
-            Vec3f max;
             float left = pos.m_x + range.m_left * scale;
-            max.m_x = pos.m_x + range.m_right * scale;
             max.m_y = pos.m_y + range.m_up * scale;
+            max.m_x = pos.m_x + range.m_right * scale;
             float bottom = pos.m_y + range.m_down * scale;
-            left = clampValue(left, limit->m_left, limit->m_right);
-            bottom = clampValue(bottom, limit->m_down, limit->m_up);
+            double minLeft = clampValue(left, limit->m_left, limit->m_right);
+            double minBottom = clampValue(bottom, limit->m_down, limit->m_up);
+            left = minLeft;
+            bottom = minBottom;
             clampPoint(&max, limit);
+            float right = max.m_x;
             float top = max.m_y;
             minX = psMinInPlace(minX, left);
             minY = psMinInPlace(minY, bottom);
-            maxX = psMaxInPlace(maxX, max.m_x);
+            maxX = psMaxInPlace(maxX, right);
             maxY = psMaxInPlace(maxY, top);
             if (it->m_stateB == 3 || it->m_stateB == 2) {
                 lowY = psMinInPlace(lowY, bottom);

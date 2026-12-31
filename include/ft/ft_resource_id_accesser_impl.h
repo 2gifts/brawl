@@ -43,16 +43,3 @@ public:
     virtual u32 getKirbyResId(int fighterKind);
 };
 static_assert(sizeof(ftKirbyResourceIdAccesserImpl) == 0xC, "Class is the wrong size!");
-
-class ftPopoResourceIdAccesserImpl : public ftResourceIdAccesserImpl {
-    u32 m_mdlResIndex;
-public:
-    ftPopoResourceIdAccesserImpl(soModuleAccesser* acc) :
-        ftResourceIdAccesserImpl(acc), m_mdlResIndex(0) { }
-    virtual ~ftPopoResourceIdAccesserImpl() { }
-    virtual void setMdlResIndex(u32 idx) { m_mdlResIndex = idx; }
-    virtual void setTexResIndex(u32 idx) { }
-    virtual u32 getTexResIndex() { return 0; }
-    virtual u32 getMdlResIndex() { return m_mdlResIndex; }
-};
-static_assert(sizeof(ftPopoResourceIdAccesserImpl) == 0x10, "Class is the wrong size!");

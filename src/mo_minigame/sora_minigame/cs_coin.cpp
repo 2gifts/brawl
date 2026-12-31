@@ -7,6 +7,7 @@
 #define HK_QUATERNION_AXIS_ANGLE_INLINE
 #define MT_VEC3F_SUB_FRESH_REGS
 #include <types.h>
+#include <cs/cs_element.h>
 #include <math.h>
 #include <ec/ec_mgr.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
@@ -72,18 +73,6 @@ static inline void phToMtx34(nw4r::math::MTX34* out, const hkMatrix4& in) {
     out->_23 = c3.z;
 }
 
-class csElement {
-public:
-    csElement();
-    csElement(int group);
-    virtual ~csElement();
-    virtual void beginOperation() = 0;
-    virtual void afterOperation() = 0;
-    virtual void debugDraw() = 0;
-
-    u8 m_isActive; // 0x04
-};
-
 class csWorld : public csElement, public phWorld {
 };
 
@@ -130,7 +119,7 @@ public:
 };
 
 extern csCoinshooter* lbl_20_bss_8;
-extern u8 lbl_20_data_9A;
+extern bool g_csChargeShot;
 
 struct hkContactPointAddedEvent;
 struct hkContactPointConfirmedEvent;
@@ -278,7 +267,7 @@ void csCoin::beginOperation() {
                 } else {
                     m_unk38 = shooter->m_unk6C;
                 }
-                if (lbl_20_data_9A != 0) {
+                if (g_csChargeShot) {
                     m_unk38 = 0;
                     if (shooter->m_unk64 != 0) {
                         shooter->m_unk7C = shooter->m_unk78;

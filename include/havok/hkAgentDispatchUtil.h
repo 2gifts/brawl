@@ -34,9 +34,9 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::fastUpdate(hkArray<ENTRY>& 
                                                          HELPER& helper) {
     {
         ENTRY* entry = entries.begin();
-        ENTRY* entryEnd = entry + entries.m_size;
+        ENTRY* entryEnd = entries.end();
         KEY* key = keys.begin();
-        KEY* keyEnd = key + keys.m_size;
+        KEY* keyEnd = keys.end();
         for (; entry != entryEnd; entry++) {
             if (key != keyEnd && *key == entry->m_key) {
                 key++;
@@ -58,9 +58,9 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::fastUpdate(hkArray<ENTRY>& 
 
     if (keys.getSize() != entries.getSize()) {
         ENTRY* entry = entries.begin();
-        ENTRY* entryEnd = entry + entries.m_size;
+        ENTRY* entryEnd = entries.end();
         KEY* key = keys.begin();
-        KEY* keyEnd = key + keys.m_size;
+        KEY* keyEnd = keys.end();
         for (; key != keyEnd; key++) {
             if (entry != entryEnd && *key == entry->m_key) {
                 entry++;
@@ -85,10 +85,10 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::update(hkArray<ENTRY>& entr
                                                      const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                      hkCollisionInput& input, hkContactMgr* mgr,
                                                      HELPER& helper) {
-    KEY* key = keys.begin();
-    KEY* keyEnd = key + keys.m_size;
     ENTRY* entry = entries.begin();
-    ENTRY* entryEnd = entry + entries.getSize();
+    KEY* key = keys.begin();
+    ENTRY* entryEnd = entries.end();
+    KEY* keyEnd = keys.end();
 
     hkLocalArray<ENTRY> newEntries(keys.getSize());
     newEntries.setSize(keys.getSize());

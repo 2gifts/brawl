@@ -448,6 +448,28 @@ void muCollectionViewer::changePicAnim(int index, int media) {
     updateNotice(media);
 }
 
+// The text of a message and its size.
+struct muCollectionLabel {
+    char* m_text;
+    u32 m_size;
+
+    muCollectionLabel(void* data, int index) {
+        Message::getPrintIndexData(data, index, &m_text, &m_size);
+    }
+};
+
+static inline void appendLabel(muCollectionMsgBuf* buf, const muCollectionLabel& label) {
+    buf->append(label.m_text, label.m_size);
+}
+
+static inline void* getMsgData(const utility::AutoFile& file) {
+    return file.m_handle.getBuffer();
+}
+
+static inline bool isSameText(const char* a, const char* b) {
+    return strcmp(a, b) == 0;
+}
+
 void muCollectionViewer::dispPreview() {
     m_work->m_msg->printf(0, "");
     m_work->m_msg->printf(2, "");
@@ -458,14 +480,14 @@ void muCollectionViewer::dispPreview() {
     if (id < 0) {
         getNewLabel(&buf);
     } else {
-        muCollectionFileName name = getFileHandle(id);
+        const muCollectionFileName& name = getFileHandle(id);
         const char* str = name.m_name;
-        SummaryMap::Iterator it = m_work->m_summaries.find(name.m_name);
-        if (it != m_work->m_summaries.end()) {
+        SummaryMap::Iterator it = m_work->m_summaries.find(str);
+        if (!isEnd(&m_work->m_summaries, it)) {
             if (it->m_isLoaded) {
             if (it->m_info.get() != 0) {
                 gfCollSummaryCommon* info = it->m_info.get();
-                void* data = m_work->m_msgFile2.m_handle.getBuffer();
+                void* data = getMsgData(m_work->m_msgFile2);
                 int type = info->m_type;
                 switch (type) {
                 case 0:
@@ -483,12 +505,8 @@ void muCollectionViewer::dispPreview() {
                     char ownerText[0x21];
                     ownerText[0] = 0;
                     strcat(ownerText, owner);
-                    bool isEmpty = strcmp(ownerText, "") == 0;
-                    if (isEmpty) {
-                        u32 size;
-                        char* label;
-                        Message::getPrintIndexData(data, 0x24, &label, &size);
-                        buf.append(label, size);
+                    if (isSameText(ownerText, "")) {
+                        appendLabel(&buf, muCollectionLabel(data, 0x24));
                     } else {
                         char text[0x81];
                         text[0] = 0;
@@ -498,17 +516,11 @@ void muCollectionViewer::dispPreview() {
                     break;
                 }
                 case 2: {
-                    u32 size;
-                    char* label;
-                    Message::getPrintIndexData(data, 0x25, &label, &size);
-                    buf.append(label, size);
+                    appendLabel(&buf, muCollectionLabel(data, 0x25));
                     break;
                 }
                 case 3: {
-                    u32 size;
-                    char* label;
-                    Message::getPrintIndexData(data, 0x23, &label, &size);
-                    buf.append(label, size);
+                    appendLabel(&buf, muCollectionLabel(data, 0x23));
                     break;
                 }
                 }
@@ -827,7 +839,7 @@ void muCollectionViewer::checkBackgroundLoading() {
                     for (int i = 0; i <= range; i++) {
                         int offset = -i;
                         for (int j = 0; j < 2; j++) {
-                            muCollectionFileName name = getFileHandle((num + offset + cur) % num);
+                            muCollectionFileName name = getFileHandle((num + (cur + offset)) % num);
                             SummaryMap::Iterator it = map->find(name.m_name);
                             if (it == map->end() || !it->m_isLoaded) {
                                 next = name;
@@ -838,19 +850,19 @@ void muCollectionViewer::checkBackgroundLoading() {
                             }
                             offset = i;
                         }
-                        if (next != "") {
+                        if (next.isValid()) {
                             break;
                         }
                     }
-                    if (next != "") {
+                    if (next.isValid()) {
                         if (map->m_num >= max) {
-                            const char* names = static_cast<const char*>(m_work->m_drives[unk_1A0()].m_names.unk0);
+                            const char* names = m_work->m_drives[unk_1A0()].getNames();
                             SummaryMap::Iterator far = map->begin();
                             SummaryMap::Iterator it = far;
                             int farthest = 0;
-                            for (; it != m_work->m_summaries.end(); ++it) {
-                                const char* file = names;
+                            for (; map->isEntry(it); ++it) {
                                 int i;
+                                const char* file = names;
                                 for (i = 0; i < num; i++) {
                                     if (it.m_entry->m_name == file) {
                                         break;
@@ -872,7 +884,7 @@ void muCollectionViewer::checkBackgroundLoading() {
                                     }
                                 }
                             }
-                            if (far != map->find(next.m_name) && far->m_isLoaded) {
+                            if (map->isErasable(far, next.m_name)) {
                                 map->erase(far);
                                 changePicAnim(unk_1B40(), m_work->m_curMedia);
                             } else {

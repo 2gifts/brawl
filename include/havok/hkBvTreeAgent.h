@@ -41,7 +41,7 @@ struct hkBvTreeAgent : hkCollisionAgent {
     // HYPOTHESIS: parameter types (the queries pass their pair and input through unchanged).
     void prepareCollisionPartners(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input);
     void prepareCollisionPartnersLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                            const hkLinearCastCollisionInput& input);
+                                            hkLinearCastCollisionInput& input);
     static hkBvTreeAgent* createBvTreeShapeAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                          hkContactMgr* contactMgr);
     static hkBvTreeAgent* createShapeBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,

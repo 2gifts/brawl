@@ -22,6 +22,7 @@
 #include <havok/hkMath.h>
 #include <havok/hkShapeRayCastInput.h>
 #include <havok/hkMonitorStream.h>
+#include <havok/hkStatisticsCollector.h>
 #include <havok/hkCapsuleShape.h>
 #include <havok/hkCdPoint.h>
 
@@ -87,22 +88,15 @@ hkReal hkCylinderShape::getCylinderRadius() const {
     return m_cylRadius;
 }
 
-// TODO: clean up: the same with the infinity word owned by the caller (MATCH-ONLY: a caller-scope word takes the
-// other stack slot).
-static inline hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
-    if (x <= 0.0f) {
-        bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double estimate = __frsqrte(x);
-    hkReal r = (hkReal)estimate;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
+// The low four bits encode the angular cell within an octant.
+hkReal hkCylinderShape_angularCell(int id) {
+    return (hkReal)(id & 0xf);
 }
 
-// The reciprocal square root with the estimate held in a double.
-static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
+// MATCH-ONLY: the caller supplies the infinity word to keep the two stack slots distinct.
+hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
     if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
+        bits = 0x7f800000;
         return *(hkReal*)&bits;
     }
     double estimate = __frsqrte(x);
@@ -113,13 +107,11 @@ static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
 // The vertex of the virtual tesselation furthest along the direction: the angle around the axis is quantized into
 // cells of the first octant (see convertVertexIdsToVertices for the id layout).
 void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
-    // TODO: clean up: the aligned local only switches copy propagation off (the materialized hkBool tests); the
-    // caller-scope infinity words (inf0, inf2), the atA temporary, the decode order (dswap before a) and the t
-    // temporaries are match-only.
-    int dummy __attribute__((aligned(16))) = 0;
+    // MATCH-ONLY: separate infinity words and the order of the sign and swap tests affect allocation.
+    // BYTES: aligning the axis keeps the materialized hkBool tests.
     u32 inf0;
     u32 inf2;
-    hkVector4 axis;
+    hkVector4 axis __attribute__((aligned(16)));
     axis.setSub4(m_vertexB, m_vertexA);
     hkReal d1 = m_perpendicular1.dot3(direction);
     hkReal d2 = m_perpendicular2.dot3(direction);
@@ -149,7 +141,7 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     id += hkMath::hkFloatToInt(0.05f + (value * s_virtualTesselationParameter - s_intRoundUpThreshold));
 
     hkBool dswap = (id >> 4) & 1;
-    hkReal a = (hkReal)(id & 0xf);
+    hkReal a = hkCylinderShape_angularCell(id);
     a += 0.5f;
     a *= s_virtualTesselationParameterInv;
     hkBool datA = (id >> 7) & 1;
@@ -159,7 +151,7 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     hkReal f2;
     if (dswap) {
         hkReal t = 1.0f - a * a;
-        f1 = 1.0f / hkCylinderShape_sqrtInvD(t);
+        f1 = 1.0f / hkVector4_sqrtInverseEstimate(t);
         f2 = a;
     } else {
         hkReal t = 1.0f - a * a;
@@ -190,11 +182,8 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
 
 // A vertex id holds the angle cell of the virtual tesselation in bits 0-3, the quadrant in bits 4-6 (bit 4 swaps the
 // two perpendicular factors, bits 5/6 keep their signs) and the end of the axis in bit 7 (set: vertexA).
-// TODO: clean up: the decode order (swap before a), the t temporaries and the function-scope infinity word of the
-// second branch (inf2) are match-only.
+// MATCH-ONLY: decode the swap bit first and keep the second infinity word at function scope.
 void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
-    // TODO: clean up (the aligned local only switches copy propagation off: the materialized hkBool tests).
-    int dummy __attribute__((aligned(16))) = 0;
     const hkVector4* vertices = &m_vertexA;
     u32 inf2;
     for (int i = numIds - 1; i >= 0; i--) {
@@ -210,7 +199,7 @@ void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkV
         hkReal f2;
         if (swap) {
             hkReal t = 1.0f - a * a;
-            f1 = 1.0f / hkCylinderShape_sqrtInvD(t);
+            f1 = 1.0f / hkVector4_sqrtInverseEstimate(t);
             f2 = a;
         } else {
             hkReal t = 1.0f - a * a;
@@ -225,7 +214,8 @@ void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkV
         } else {
             f1 = -f1;
         }
-        hkVector4 p2;
+        // BYTES: the aligned perpendicular keeps the materialized hkBool tests.
+        hkVector4 p2 __attribute__((aligned(16)));
         hkVector4 p1;
         p1.setMul4(f1, m_perpendicular1);
         p2.setMul4(f2, m_perpendicular2);
@@ -253,59 +243,58 @@ void hkCylinderShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const
     out->m_flag = 1;
 }
 
-// 99.3: two scratch float registers of the direction setup are swapped.
 // Eight spheres around each end of the axis (the perpendicular directions every 45 degrees at the cylinder
 // radius) and, for a long cylinder, one sphere past each end along the axis.
 hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
+    hkVector4 axis;
+    hkVector4 b;
+    hkVector4 c;
+    hkVector4 a;
+    hkVector4 d;
+    hkVector4 vr;
+    hkVector4 n;
     hkReal offset = 0.0f;
     hkReal radius = m_cylRadius;
-    hkVector4 axis;
     axis.setSub4(m_vertexB, m_vertexA);
     if (axis.lengthSquared3() >= 4.0f * radius * radius) {
         offset = radius;
         radius *= m_cylBaseRadiusFactorForHeightFieldCollisions;
     }
-    hkVector4 diagonalSum;
-    hkVector4 diagonalDifference;
-    hkVector4 side1;
-    hkVector4 side2;
-    diagonalSum.setAdd4(m_perpendicular1, m_perpendicular2);
-    hkReal diagonalScale = 0.70710677f * radius;
-    diagonalSum.mul4(diagonalScale);
-    diagonalDifference.setSub4(m_perpendicular1, m_perpendicular2);
-    diagonalDifference.mul4(diagonalScale);
-    side1.setMul4(radius, m_perpendicular1);
-    side2.setMul4(radius, m_perpendicular2);
-    side1.w = 0.0f;
-    side2.w = 0.0f;
-    diagonalSum.w = 0.0f;
-    diagonalDifference.w = 0.0f;
+    b.setAdd4(m_perpendicular1, m_perpendicular2);
+    hkReal scale = 0.70710677f * radius;
+    b.mul4(scale);
+    c.setSub4(m_perpendicular1, m_perpendicular2);
+    c.mul4(scale);
+    // HYPOTHESIS: copy, then scale in place (scaling the member straight into the local schedules differently).
+    a = m_perpendicular1;
+    a.setMul4(radius, a);
+    d = m_perpendicular2;
+    d.setMul4(radius, d);
     const hkVector4* vertices = &m_vertexA;
+    a.w = 0.0f;
+    d.w = 0.0f;
+    b.w = 0.0f;
+    c.w = 0.0f;
     for (int i = 0; i < 2; i++) {
-        const hkVector4& vertex = vertices[i];
+        const hkVector4& v = vertices[i];
         hkVector4* out = &spheres[i * 8];
-        hkVector4 center = vertex;
-        center.w = m_radius;
-        out[0].setAdd4(center, side1);
-        out[1].setAdd4(center, diagonalSum);
-        out[2].setAdd4(center, side2);
-        out[3].setSub4(center, diagonalDifference);
-        out[4].setSub4(center, side1);
-        out[5].setSub4(center, diagonalSum);
-        out[6].setSub4(center, side2);
-        out[7].setAdd4(center, diagonalDifference);
+        vr = v;
+        vr.w = m_radius;
+        out[0].setAdd4(vr, a);
+        out[1].setAdd4(vr, b);
+        out[2].setAdd4(vr, d);
+        out[3].setSub4(vr, c);
+        out[4].setSub4(vr, a);
+        out[5].setSub4(vr, b);
+        out[6].setSub4(vr, d);
+        out[7].setAdd4(vr, c);
     }
-    hkVector4 capNormal;
-    capNormal.setCross(m_perpendicular1, m_perpendicular2);
-    spheres[16].setAddMul4(m_vertexA, capNormal, offset);
-    spheres[17].setAddMul4(m_vertexB, capNormal, -offset);
+    n.setCross(m_perpendicular1, m_perpendicular2);
+    spheres[16].setAddMul4(m_vertexA, n, offset);
+    spheres[17].setAddMul4(m_vertexB, n, -offset);
     spheres[16].w = offset + m_radius;
     spheres[17].w = offset + m_radius;
     return spheres;
-}
-
-int hkCylinderShape::getType() const {
-    return HK_SHAPE_CYLINDER;
 }
 
 // BYTES: the ray code is compiled with fused multiply-add contraction.
@@ -350,13 +339,13 @@ void hkCylinderShape::getAabb(const hkTransform& localToWorld, hkReal tolerance,
         hkReal lenSq = axis.lengthSquared3();
         hkReal inv = 0.0f;
         if (lenSq != inv) {
-            inv = hkCylinderShape_sqrtInvD(lenSq);
+            inv = hkVector4_sqrtInverseEstimate(lenSq);
         }
         axis.mul4(inv);
     }
-    axis.x = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.x * axis.x);
-    axis.y = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.y * axis.y);
-    axis.z = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.z * axis.z);
+    axis.x = 1.0f / hkVector4_sqrtInverseEstimate(1.01f - axis.x * axis.x);
+    axis.y = 1.0f / hkVector4_sqrtInverseEstimate(1.01f - axis.y * axis.y);
+    axis.z = 1.0f / hkVector4_sqrtInverseEstimate(1.01f - axis.z * axis.z);
     axis.mul4(m_cylRadius);
     ext.setAll(tolerance + m_radius);
     ext.add4(axis);
@@ -366,13 +355,7 @@ void hkCylinderShape::getAabb(const hkTransform& localToWorld, hkReal tolerance,
     out.m_max.add4(ext);
 }
 
-// The length for a squared length.
-static inline hkReal hkCylinderShape_length(hkReal lenSq) {
-    return 1.0f / hkCylinderShape_sqrtInvD(lenSq);
-}
-
-// TODO: clean up: draft (98.8): mostly floating-point register coloring (the target colors the inner axis f26/f28,
-// axisLength f1, halfChord f4); the rd copy of rayDir and the separate back product are match-only.
+// MATCH-ONLY: the rd copy of rayDir and the separate back product.
 // The cylinder is the inner segment (the axis ends pulled in by the convex radius) grown by the cylinder radius
 // plus the convex radius. A ray starting inside misses; otherwise the infinite cylinder is tested first (a hit
 // between the end planes is a body hit) and the end caps after it.
@@ -393,7 +376,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             hkCapsuleShape::closestPointLineSeg(input.m_from, start, end, closest);
             hkVector4 fromToAxis;
             fromToAxis.setSub4(input.m_from, closest);
-            if (hkCylinderShape_length(fromToAxis.lengthSquared3()) < totalRadius) {
+            if (hkVector4_sqrtEstimate(fromToAxis.lengthSquared3()) < totalRadius) {
                 // within the radius: inside unless the start is beyond one of the end planes
                 hkVector4 axis;
                 axis.setSub4(end, start);
@@ -427,7 +410,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
         if (!(axisDir.lengthSquared3() > 1.1920929e-07f)) {
             goto rayMissed;
         }
-        hkReal axisLength = hkCylinderShape_length(axisDir.lengthSquared3());
+        hkReal axisLength = hkVector4_sqrtEstimate(axisDir.lengthSquared3());
         axisDir.mul4(1.0f / axisLength);
 
         // back from the closest approach to where the ray enters the infinite cylinder
@@ -435,24 +418,24 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
         hkReal along = rd.dot3(axisDir);
         hkVector4 perpendicular;
         perpendicular.setAddMul4(rd, axisDir, -along);
-        hkReal halfChord = hkCylinderShape_length(totalRadius * totalRadius - distSquared);
+        hkReal halfChord = hkVector4_sqrtEstimate(totalRadius * totalRadius - distSquared);
         hkReal perpLengthInv = perpendicular.lengthInverse3();
         hkReal back = halfChord * perpLengthInv;
         hkReal t = rayT - back;
         if (t >= results.m_hitFraction) {
             goto rayMissed;
         }
-        hkReal startAlong = start.dot3(axisDir);
         hkVector4 hit;
+        hkReal startAlong = start.dot3(axisDir);
         hit.setInterpolate4(input.m_from, input.m_to, t);
         hkReal hitAlong = hit.dot3(axisDir) - startAlong;
         if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
             hkVector4 onAxis;
-            hkReal fraction = hitAlong / axisLength;
-            onAxis.setInterpolate4(start, end, fraction);
+            hkReal u = hitAlong / axisLength;
+            onAxis.setInterpolate4(start, end, u);
             hkVector4 normal;
             normal.setSub4(hit, onAxis);
-            normal.mul4(normal.lengthInverse3());
+            normal.normalize3();
             results.m_normal = normal;
             results.m_hitFraction = t;
             results.unk18[results.unk38] = 0xFFFFFFFF;
@@ -476,15 +459,15 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             }
             hkVector4 toCap;
             toCap.setSub4(capCenter, input.m_from);
-            hkReal num = -1.0f * (side * toCap.dot3(axisDir));
-            if (num < 0.0f) {
+            hkReal capT = -1.0f * (side * toCap.dot3(axisDir));
+            if (capT < 0.0f) {
                 goto rayMissed;
             }
             hkReal denom = (-1.0f * side) * rayDir.dot3(axisDir);
-            if (num >= results.m_hitFraction * denom) {
+            if (capT >= denom * results.m_hitFraction) {
                 goto rayMissed;
             }
-            hkReal capT = num / denom;
+            capT /= denom;
             hkVector4 capHit;
             capHit.setInterpolate4(input.m_from, input.m_to, capT);
             hkVector4 onCap;
@@ -505,27 +488,14 @@ rayMissed:
     return false;
 }
 
-// Statistics collector slots used by calcStatistics (vtable offsets 0x0C and 0x20).
-struct hkStatisticsCollectorIface {
-    virtual void unk00();
-    virtual void addObject(const char* name, int count, const void* object); // 0x0C
-    virtual void unk10();
-    virtual void unk14();
-    virtual void unk18();
-    virtual void unk1C();
-    virtual void unk20();                                                    // 0x20
-};
-
-void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
-    ((hkStatisticsCollectorIface*)collector)->addObject("Cylinder", 1, this);
-    ((hkStatisticsCollectorIface*)collector)->unk20();
+int hkCylinderShape::getType() const {
+    return HK_SHAPE_CYLINDER;
 }
 
-// Not yet decompiled in this unit:
-//   0x802D2714   132  minValueRoundedUpTo1
-//   0x802D2798     4  assertRoundUpThreshold
-//   0x802D279C    96  __ct
-//   0x802D45D0   100  calcStatistics
+void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
+    collector->beginObject("Cylinder", 1, this);
+    collector->endObject();
+}
 
-static hkStaticTypeInfo hkCylinderShapeTypeInfo("hkCylinderShape", hkCylinderShape::finishLoadedObjecthkCylinderShape, hkCylinderShape::cleanupLoadedObjecthkCylinderShape,
+hkStaticTypeInfo hkCylinderShapeTypeInfo("hkCylinderShape", hkCylinderShape::finishLoadedObjecthkCylinderShape, hkCylinderShape::cleanupLoadedObjecthkCylinderShape,
                                       hkCylinderShape::getVtablehkCylinderShape());

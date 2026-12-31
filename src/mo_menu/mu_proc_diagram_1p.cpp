@@ -106,8 +106,8 @@ inline void muProcDiagram1p::changeState(int state) {
         m_objs[Obj_RowArrow]->setFrameVisible(getRowArrowVisible());
         m_objs[Obj_ColumnArrow]->setFrameVisible(getColumnArrowVisible());
     }
-    // MATCH-ONLY: a named index plus propagation-off in main keeps `mulli` for the constant Shown state.
-    u8 animIdx = sStateAnimIdx[state];
+    // The entry of sStateAnims is a State (an enum local: the constant index of an inlined call stays a multiply).
+    State animIdx = static_cast<State>(sStateAnimIdx[state]);
     MuAnimIdxData* anim = &sStateAnims[animIdx];
     m_objs[Obj_RowArrow]->setAnimIdx(anim, false);
     m_objs[Obj_ColumnArrow]->setAnimIdx(anim, false);
@@ -206,9 +206,6 @@ void muProcDiagram1p::finish() {
 }
 
 // When the animation of the page has stopped, the state after it
-// MATCH-ONLY: copy propagation off keeps `sStateAnims[1]` as `mulli` instead of a folded `addi`.
-#pragma push
-#pragma opt_propagation off
 void muProcDiagram1p::main() {
     switch (m_state) {
     case State_Hidden:
@@ -228,7 +225,6 @@ void muProcDiagram1p::main() {
         break;
     }
 }
-#pragma pop
 
 bool muProcDiagram1p::isPageChanging() {
     if (m_state == State_Hidden || m_state == State_Shown) {
@@ -259,15 +255,15 @@ MuAnimIdxData muProcDiagram1p::sCursorAnims[3] = {
 // The icons of the columns, the rows and the arrows.
 void muProcDiagram1p::updateDisp(bool arrows) {
     int i;
-    int column = m_column;
-    for (i = 0; i < ColumnNum && column < m_table->m_charaNum; i++, column++) {
-        int stock = exchangeMuCharKindToMuStockchkind__6muMenuFiii(m_table->m_charas[column]);
+    // The character of the table shown first in the columns, then in the rows (one index for both loops).
+    int chara = m_column;
+    for (i = 0; i < ColumnNum && chara < m_table->m_charaNum; i++, chara++) {
+        int stock = exchangeMuCharKindToMuStockchkind__6muMenuFiii(m_table->m_charas[chara]);
         m_objs[Obj_Column + i]->setFrameTex(muMenu::exchangeGmCharacterKind2Something(stock) * 10 + 1);
     }
-    // MATCH-ONLY: the row loop reuses the column variable; a separate row local is colored differently.
-    column = m_row;
-    for (i = 0; i < RowNum && column < m_table->m_charaNum; i++, column++) {
-        updateDispLine(i, column, &m_table->m_rows[column]);
+    chara = m_row;
+    for (i = 0; i < RowNum && chara < m_table->m_charaNum; i++, chara++) {
+        updateDispLine(i, chara, &m_table->m_rows[chara]);
     }
     // BYTES: the arrows are tested here as in getRowArrowVisible/getColumnArrowVisible; calling them compiles to
     // other registers.

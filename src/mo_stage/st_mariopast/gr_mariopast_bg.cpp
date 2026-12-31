@@ -135,7 +135,7 @@ void grMarioPastBg::updateCallBack(float deltaFrame) {
             switch (m_stage) {
             case 0: {
                 if (calcWorldCallBack->m_nodeCallbackDatas == NULL) {
-                    // MATCH-ONLY: redundant null check that sends the original branch to the function end
+                    // BYTES: the original tests the callback again here (dead null check, its compare stays in cr1; member null tests as gr_crayon_gimic)
                     if (calcWorldCallBack == NULL) {
                         return;
                     }
@@ -169,7 +169,7 @@ void grMarioPastBg::updateCallBack(float deltaFrame) {
             }
             case 1: {
                 if (calcWorldCallBack->m_nodeCallbackDatas == NULL) {
-                    // MATCH-ONLY: redundant null check that sends the original branch to the function end
+                    // BYTES: the original tests the callback again here (dead null check, its compare stays in cr1; member null tests as gr_crayon_gimic)
                     if (calcWorldCallBack == NULL) {
                         return;
                     }

@@ -11,6 +11,9 @@
 //   0x802E0A14   880  internalIsMemoryOkForNewJacobianElements
 //   0x802E0D84   188  subSolve
 
+// MATCH-ONLY: header variants used by solve() (see hkThreadMemory.h and hkMonitorStream.h).
+#define HK_ALLOCATE_STACK_SINGLE_EXIT
+#define HK_MONITOR_STREAM_LIMIT_FIRST
 #include <havok/hkConstraintSolverSetup.h>
 #include <havok/hkRigidMotionUtil.h>
 #include <havok/hkEntity.h>
@@ -28,7 +31,7 @@ void hkConstraintSolverSetup::integrate(void* a, void* b, void* c) {
 #pragma pop
 
 void hkConstraintSolverSetup::oneStepIntegrate(hkEntity** entities, int count, u8* base) {
-    // MATCH-ONLY: the aligned local only switches copy propagation off, as in the original.
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     for (int i = 0; i < count; i++) {
         hkEntity* entity = entities[i];
@@ -70,7 +73,7 @@ extern "C" hkVelocityAccumulator* fn_802E6FD0(const hkStepInfo& info, hkEntity**
 // unsigned count compare comes from the mixed int / unsigned loop condition).
 void hkConstraintSolverSetup::internalAddAccumulators(hkConstraintSolverResources& s, hkEntity** entities,
                                                       int numEntities) {
-    // MATCH-ONLY: the aligned local only switches copy propagation off, as in the original.
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     if (numEntities == 0) {
         return;
@@ -131,14 +134,10 @@ struct hkConstraintSchemaInfo {
 // each constraint's result pointer in the write-back array. Constraints of priority 4 write into the second results
 // area. HYPOTHESIS: the region meanings (see hkConstraintSolverResources) and the raw offsets below.
 // TODO: clean up (draft; raw entity / constraint-internal offsets)
-static inline hkMaxSizeMotion* hkMot(hkEntity* e) { return &e->m_motion; }
-static inline const hkVelocityAccumulator* hkAcc(const hkConstraintSolverResources& s, u32 ofs) {
-    return (const hkVelocityAccumulator*)(s.m_region0Begin + ofs);
-}
 void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverResources& s,
                                                           hkConstraintInstance** constraints, int numConstraints,
                                                           hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray) {
-    // MATCH-ONLY: the aligned local only switches copy propagation off, as in the original.
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     hkConstraintInternal* ci;
     hkConstraintQueryIn& in = *(hkConstraintQueryIn*)s.m_constraintQueryIn;
@@ -150,11 +149,11 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
     for (; cur < end; cur++) {
         hkConstraintInstance* c = *cur;
         ci = (hkConstraintInternal*)c->m_internal;
-        motions[0] = hkMot((hkEntity*)ci->m_unk04[0]);
-        motions[1] = hkMot((hkEntity*)ci->m_unk04[1]);
+        motions[0] = &((hkEntity*)ci->m_unk04[0])->m_motion;
+        motions[1] = &((hkEntity*)ci->m_unk04[1])->m_motion;
         int area = (u8)c->m_priority == 4;
-        in.m_bodyA = hkAcc(s, ((hkEntity*)ci->m_unk04[0])->m_solverData);
-        in.m_bodyB = hkAcc(s, ((hkEntity*)ci->m_unk04[1])->m_solverData);
+        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[0])->m_solverData);
+        in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04[1])->m_solverData);
         {
             const hkVector4* velA = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04[0])->m_solverData /
                                                                            sizeof(hkVelocityAccumulator)) * 0x20);
@@ -178,9 +177,9 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
         if (constraintStatusWriteBackArray.m_size == constraintStatusWriteBackArray.getCapacity()) {
             hkArrayUtil::_reserveMore(&constraintStatusWriteBackArray, sizeof(hkConstraintSchemaInfo));
         }
+        char** results = &s.m_region4Cursor + area * 4;
         int idx = constraintStatusWriteBackArray.m_size++;
         hkConstraintSchemaInfo& info = ((hkConstraintSchemaInfo*)constraintStatusWriteBackArray.m_data)[idx];
-        char** results = &s.m_region4Cursor + area * 4;
         info.m_constraint = c;
         info.m_schema = *results;
         hkReal depthA = *(hkReal*)((char*)ci->m_unk04[0] + 0x3C);
@@ -227,23 +226,23 @@ extern "C" int fn_802E09D8(const char* o, int, int n) {
 // Whether the jacobians, schemas and the two solver result areas of the constraints still fit into their regions.
 // The constraints with priority 4 and up write their results into the second area.
 // HYPOTHESIS: the region meanings and the priority split.
-// TODO: clean up (64%: same instructions, the unrolled loop's register allocation differs).
+// TODO: clean up (70%: same instruction count, the unrolled loop's register allocation differs).
 hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(hkConstraintSolverResources& s,
                                                                        hkConstraintInstance** constraints,
                                                                        int numConstraints) {
-    // TODO: clean up (65.9: same instructions; the unrolled loop is ordered and coloured differently).
+    hkConstraintInstance** end = constraints + numConstraints;
     char* results[2];
     results[0] = s.m_region4Cursor;
     results[1] = s.m_region5Cursor;
-    char* schemas = s.m_region3Cursor;
     char* jacobians = s.m_region2Cursor;
-    hkConstraintInstance** end = constraints + numConstraints;
+    char* schemas = s.m_region3Cursor;
     for (hkConstraintInstance** c = constraints; c < end; c++) {
-        hkConstraintInternal* internal = (hkConstraintInternal*)(*c)->m_internal;
-        int priority = (u8)(*c)->m_priority;
-        results[priority >= 4] += internal->m_unk16;
-        schemas += internal->m_unk18 * 4;
-        jacobians += internal->m_unk14;
+        hkConstraintInternal* ci = (hkConstraintInternal*)(*c)->m_internal;
+        int area = (u8)(*c)->m_priority;
+        area = area >= 4;
+        jacobians += ci->m_unk14;
+        schemas += ci->m_unk18 * 4;
+        results[area] += ci->m_unk16;
     }
     if (jacobians > s.m_region2End || schemas > s.m_region3End || results[0] + 4 > s.m_region4End ||
         results[1] + 4 > s.m_region5End) {
@@ -321,20 +320,15 @@ struct hkSolverMonitorValueCommand {
     const char* m_name; // 0x00
     hkReal m_value;     // 0x04
 };
-// BYTES: end word declared before the limit, as in HK_MONITOR_TIMER_COMMAND_END_FIRST.
+// The command is written through the stream's accessors, like the HK_TIMER_*_ACCESSORS macros.
 #define HK_MONITOR_ADD_VALUE(NAME, VALUE)                                                    \
     {                                                                                        \
-        char* end;                                                                           \
-        char* limit;                                                                         \
-        hkMonitorStream* mStream;                                                            \
-        mStream = &hkMonitorStream::getInstance();                                           \
-        limit = mStream->unkC;                                                               \
-        end = mStream->unk4;                                                                 \
-        if (hkBool(end < limit)) {                                                           \
-            hkSolverMonitorValueCommand* h = (hkSolverMonitorValueCommand*)end;              \
+        hkMonitorStream& mStream = hkMonitorStream::getInstance();                           \
+        if (mStream.memoryAvailable()) {                                                     \
+            hkSolverMonitorValueCommand* h = (hkSolverMonitorValueCommand*)mStream.getEnd(); \
             h->m_name = "Mi" NAME;                                                           \
             h->m_value = VALUE;                                                              \
-            mStream->unk4 = (char*)(h + 1);                                                  \
+            mStream.setEnd((char*)(h + 1));                                                  \
         }                                                                                    \
     }
 
@@ -347,24 +341,20 @@ extern "C" void fn_8029F334(const hkSolverInfo& info, void* schemas, hkVelocityA
 // The constraint instance of an internal entry, read as a pointer.
 #define HK_CI_CONSTRAINT(ci) (*(hkConstraintInstance**)&(ci)->m_unk00)
 
+// HYPOTHESIS: the transform of an entity's motion was read through a small getter.
+static inline const hkTransform* hkTf(hkEntity* e) { return (const hkTransform*)((char*)e + 0xB0); }
+
 // Fills the query input for one constraint and builds its Jacobians.
 static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* ci, char* accumulators,
                                                          hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
-    void* u20;
-    const hkTransform* transformB;
-    const hkTransform* transformA;
-    hkEntity* entityB;
-    hkEntity* entityA;
-    entityA = (hkEntity*)ci->m_unk04[0];
-    entityB = (hkEntity*)ci->m_unk04[1];
-    transformA = (const hkTransform*)((char*)entityA + 0xB0);
-    transformB = (const hkTransform*)((char*)entityB + 0xB0);
+    hkEntity* entityA = (hkEntity*)ci->m_unk04[0];
+    hkEntity* entityB = (hkEntity*)ci->m_unk04[1];
     in.m_bodyA = (const hkVelocityAccumulator*)(accumulators + entityA->m_solverData);
     in.m_bodyB = (const hkVelocityAccumulator*)(accumulators + entityB->m_solverData);
-    in.m_transformA = transformA;
-    in.m_transformB = transformB;
+    in.m_transformA = hkTf(entityA);
+    in.m_transformB = hkTf(entityB);
     in.unk40 = HK_CI_CONSTRAINT(ci);
-    u20 = (void*)ci->m_unk20;
+    void* u20 = (void*)ci->m_unk20;
     in.unk44 = u20;
     in.m_accumulatorAOffset = entityA->m_solverData;
     in.m_accumulatorBOffset = entityB->m_solverData;
@@ -384,33 +374,107 @@ static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* c
 // results and schemas). Constraints of priority 3 and up are built after all the others.
 // HYPOTHESIS: the parameter meanings (values is the constraint query input), the region names.
 // TODO: clean up (draft).
+// HYPOTHESIS: the original split solve() into these helpers (the PC SDK has _buildAccumulators and
+// _buildJacobianElements in the same class). Their locals are coloured before those of solve(), as in the target.
+// Sets up the fixed-body accumulator, the bodies' accumulators and the end marker.
+static inline void hkConstraintSolverSetup_buildAccumulators(const hkStepInfo& stepInfo, hkEntity** entities, int numEntities,
+    hkVelocityAccumulator* accumulators) {
+    hkVelocityAccumulator* fixed = accumulators;
+    fixed->m_type = 1;
+    fixed->m_matrixIsIdentity = true;
+    fixed->unk30.setZero4();
+    fixed->m_linearVel.setZero4();
+    fixed->m_angularVel.setZero4();
+    fixed->unk40.setZero4();
+    hkVector4 zero;
+    zero.setZero4();
+    ((hkMatrix3*)&fixed->unk50)->m_col0 = zero;
+    ((hkMatrix3*)&fixed->unk50)->m_col1 = zero;
+    ((hkMatrix3*)&fixed->unk50)->m_col2 = zero;
+    for (int i = 0; i < numEntities; i++) {
+        u32 offset = (i + 1) * sizeof(hkVelocityAccumulator);
+        hkEntity* entity = entities[i];
+        if (offset != entity->m_solverData) {
+            entity->m_solverData = offset;
+        }
+    }
+    hkVelocityAccumulator* end = fn_802E6FD0(stepInfo, entities, numEntities, 0xa0, (char*)accumulators, accumulators + 1);
+    end->m_type = 2;
+}
+
+// Builds the Jacobians of all constraints; the ones that do not fit go to jacobianBuffer2, late priorities come last.
+static inline void hkConstraintSolverSetup_buildJacobianElements(hkConstraintQueryIn& in, hkEntity** entities, int numEntities,
+    hkVelocityAccumulator* accumulators, char* schemas, char* jacobians, char* jacobiansEnd, char* jacobianBuffer2) {
+    hkConstraintQueryOut out;
+    out.m_jacobians = (hkJacobianElement*)jacobians;
+    out.m_jacobiansBase = (hkJacobianElement*)jacobians;
+    out.m_jacobianSchemas = (hkJacobianSchema*)schemas;
+    hkConstraintInternal* ciEnd;
+    hkEntity** e;
+    hkEntity** eEnd = entities + numEntities;
+    hkInplaceArray<hkConstraintInternal*, 256> lateConstraints;
+    for (e = entities; e < eEnd; e++) {
+        hkConstraintInternal* ci = (*e)->m_constraintsMaster.begin();
+        ciEnd = ci + (*e)->m_constraintsMaster.getSize();
+        for (; ci < ciEnd; ci++) {
+            if (ci->m_unk1B & 1) {
+                in.unk40 = HK_CI_CONSTRAINT(ci);
+                in.m_bodyA = (const hkVelocityAccumulator*)((char*)accumulators + HK_CI_CONSTRAINT(ci)->m_entities[0]->m_solverData);
+                in.m_bodyB = (const hkVelocityAccumulator*)((char*)accumulators + HK_CI_CONSTRAINT(ci)->m_entities[1]->m_solverData);
+                in.unk44 = 0;
+                in.m_transformA = (const hkTransform*)HK_CI_CONSTRAINT(ci)->m_entities[0]->m_collidable.m_motion;
+                in.m_transformB = (const hkTransform*)HK_CI_CONSTRAINT(ci)->m_entities[1]->m_collidable.m_motion;
+                fn_802DDAFC(HK_CI_CONSTRAINT(ci)->m_data, &in, *(void**)((char*)HK_CI_CONSTRAINT(ci)->m_data + 0x2C));
+            }
+            if ((int)ci->m_unk12 >= 3) {
+                lateConstraints.pushBack(ci);
+                continue;
+            }
+            if ((char*)(hkJacobianElement*)out.m_jacobians >= jacobiansEnd) {
+                out.m_jacobians = (hkJacobianElement*)jacobianBuffer2;
+                jacobiansEnd = (char*)-1;
+            }
+            hkConstraintSolverSetup_buildJacobian(ci, (char*)accumulators, in, out);
+        }
+    }
+    for (int i = 0; i < lateConstraints.getSize(); i++) {
+        hkConstraintInternal* ci = lateConstraints[i];
+        if ((char*)(hkJacobianElement*)out.m_jacobians >= jacobiansEnd) {
+            out.m_jacobians = (hkJacobianElement*)jacobianBuffer2;
+            jacobiansEnd = (char*)-1;
+        }
+        hkConstraintSolverSetup_buildJacobian(ci, (char*)accumulators, in, out);
+    }
+    *(u32*)(hkJacobianSchema*)out.m_jacobianSchemas = 0;
+}
+
 void hkConstraintSolverSetup::solve(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                     hkSolverStepValues& values, hkSimulationIsland* island, hkEntity** entities,
                                     int numEntities) {
     int extra;
-    HK_TIMER_BEGIN_LIST("solver", "memory");
+    HK_TIMER_BEGIN_LIST_ACCESSORS("solver", "memory");
     hkConstraintQueryIn& in = *(hkConstraintQueryIn*)&values;
-    char* jacobianBuffer2;
-    char* buffer2;
-    char* buffer;
-    char* base;
-    char* schemas;
-    char* temps;
-    char* jacobiansEnd;
-    char* jacobians;
-    hkVelocityAccumulator* accumulators;
     int accumulatorsSize;
     int tempsSize;
     char* bufferEnd;
+    char* buffer2;
+    char* jacobianBuffer2;
+    char* buffer;
+    hkVelocityAccumulator* accumulators;
+    char* jacobians;
+    char* jacobiansEnd;
+    char* temps;
+    char* schemas;
+    char* base;
     buffer2 = 0;
     jacobianBuffer2 = 0;
-    tempsSize = island->m_constraintInfo.m_numSolverResults * 4;
-    tempsSize += 8;
+    tempsSize = island->m_constraintInfo.m_numSolverResults * 4 + 8;
     int bufferSize = hkThreadMemory::s_instance->getAvailableStackSize();
     buffer = (char*)hkThreadMemory::s_instance->allocateStack(bufferSize);
     base = buffer;
     bufferEnd = buffer + bufferSize;
     accumulatorsSize = numEntities * (int)sizeof(hkVelocityAccumulator);
+
 
 allocAccumulators:
     accumulators = (hkVelocityAccumulator*)base;
@@ -428,88 +492,30 @@ allocTemps:
     }
 
     {
-        HK_MONITOR_TIMER_COMMAND_END_FIRST("StBuildAccum");
-        hkVelocityAccumulator* fixed = accumulators;
-        fixed->m_type = 1;
-        fixed->m_matrixIsIdentity = true;
-        fixed->unk30.setZero4();
-        fixed->m_linearVel.setZero4();
-        fixed->m_angularVel.setZero4();
-        fixed->unk40.setZero4();
-        hkVector4 zero;
-        zero.setZero4();
-        ((hkMatrix3*)&fixed->unk50)->m_col0 = zero;
-        ((hkMatrix3*)&fixed->unk50)->m_col1 = zero;
-        ((hkMatrix3*)&fixed->unk50)->m_col2 = zero;
-        for (int i = 0; i < numEntities; i++) {
-            u32 offset = (i + 1) * sizeof(hkVelocityAccumulator);
-            hkEntity* entity = entities[i];
-            if (offset != entity->m_solverData) {
-                entity->m_solverData = offset;
-            }
-        }
-        hkVelocityAccumulator* end = fn_802E6FD0(stepInfo, entities, numEntities, 0xa0, (char*)accumulators, accumulators + 1);
-        end->m_type = 2;
+        HK_TIMER_SPLIT_LIST_ACCESSORS("BuildAccum");
+        hkConstraintSolverSetup_buildAccumulators(stepInfo, entities, numEntities, accumulators);
         for (int i = 0; i < island->m_constraintInfo.m_numSolverResults; i++) {
             ((hkReal*)temps)[i] = 0.0f;
         }
     }
 
     {
-        HK_MONITOR_TIMER_COMMAND_END_FIRST("StBuildJac");
-        hkConstraintQueryOut out;
-        out.m_jacobians = (hkJacobianElement*)jacobians;
-        out.m_jacobiansBase = (hkJacobianElement*)jacobians;
-        out.m_jacobianSchemas = (hkJacobianSchema*)schemas;
-        hkEntity** eEnd = entities + numEntities;
-        hkInplaceArray<hkConstraintInternal*, 256> lateConstraints;
-        for (hkEntity** e = entities; e < eEnd; e++) {
-            hkConstraintInternal* ci = (*e)->m_constraintsMaster.begin();
-            hkConstraintInternal* ciEnd = ci + (*e)->m_constraintsMaster.getSize();
-            for (; ci < ciEnd; ci++) {
-                if (ci->m_unk1B & 1) {
-                    in.unk40 = HK_CI_CONSTRAINT(ci);
-                    in.m_bodyA = (const hkVelocityAccumulator*)((char*)accumulators + HK_CI_CONSTRAINT(ci)->m_entities[0]->m_solverData);
-                    in.m_bodyB = (const hkVelocityAccumulator*)((char*)accumulators + HK_CI_CONSTRAINT(ci)->m_entities[1]->m_solverData);
-                    in.unk44 = 0;
-                    in.m_transformA = (const hkTransform*)HK_CI_CONSTRAINT(ci)->m_entities[0]->m_collidable.m_motion;
-                    in.m_transformB = (const hkTransform*)HK_CI_CONSTRAINT(ci)->m_entities[1]->m_collidable.m_motion;
-                    fn_802DDAFC(HK_CI_CONSTRAINT(ci)->m_data, &in, *(void**)((char*)HK_CI_CONSTRAINT(ci)->m_data + 0x2C));
-                }
-                if ((int)ci->m_unk12 >= 3) {
-                    lateConstraints.pushBack(ci);
-                    continue;
-                }
-                if ((char*)(hkJacobianElement*)out.m_jacobians >= jacobiansEnd) {
-                    out.m_jacobians = (hkJacobianElement*)jacobianBuffer2;
-                    jacobiansEnd = (char*)-1;
-                }
-                hkConstraintSolverSetup_buildJacobian(ci, (char*)accumulators, in, out);
-            }
-        }
-        for (int i = 0; i < lateConstraints.getSize(); i++) {
-            hkConstraintInternal* ci = lateConstraints[i];
-            if ((char*)(hkJacobianElement*)out.m_jacobians >= jacobiansEnd) {
-                out.m_jacobians = (hkJacobianElement*)jacobianBuffer2;
-                jacobiansEnd = (char*)-1;
-            }
-            hkConstraintSolverSetup_buildJacobian(ci, (char*)accumulators, in, out);
-        }
-        *(u32*)(hkJacobianSchema*)out.m_jacobianSchemas = 0;
+        HK_TIMER_SPLIT_LIST_ACCESSORS("BuildJac");
+        hkConstraintSolverSetup_buildJacobianElements(in, entities, numEntities, accumulators, schemas, jacobians, jacobiansEnd, jacobianBuffer2);
     }
 
     {
-        HK_TIMER_SPLIT_LIST("solve");
+        HK_TIMER_SPLIT_LIST_ACCESSORS("solve");
         int ok = hkSolveConstraints(solverInfo, schemas, accumulators, jacobians, temps);
         HK_MONITOR_ADD_VALUE("NumJacobians", (hkReal)island->m_constraintInfo.m_numSolverResults);
         HK_MONITOR_ADD_VALUE("NumEntities", (hkReal)numEntities);
-        HK_TIMER_SPLIT_LIST("WriteBack");
+        HK_TIMER_SPLIT_LIST_ACCESSORS("WriteBack");
         if (ok == 1) {
             fn_8029F334(solverInfo, schemas, accumulators, jacobians, temps);
-            HK_TIMER_SPLIT_LIST("Integrate");
+            HK_TIMER_SPLIT_LIST_ACCESSORS("Integrate");
             ((hkConstraintSolverSetup*)&stepInfo)->integrate(entities, (void*)numEntities, accumulators);
         }
-        HK_TIMER_END_LIST();
+        HK_TIMER_END_LIST_ACCESSORS();
     }
     if (buffer2) {
         hkThreadMemory::s_instance->deallocateStack(buffer2);
@@ -529,8 +535,8 @@ overflow:
     if (jacobiansEnd >= bufferEnd) {
         // the Jacobians overflow: keep the ones that fit, the rest and everything after them go to the new block
         int maxJac = island->m_constraintInfo.m_maxSizeOfJacobians;
-        int left = (bufferEnd - jacobians) - maxJac;
-        extra = island->m_constraintInfo.m_sizeOfJacobians + maxJac - left;
+        int fit = (bufferEnd - jacobians) - maxJac;
+        extra = island->m_constraintInfo.m_sizeOfJacobians + maxJac - fit;
         int size = tempsSize + extra + island->m_constraintInfo.m_sizeOfSchemas + 4;
         buffer2 = (char*)hkThreadMemory::s_instance->allocateStack(size);
         jacobianBuffer2 = buffer2;
@@ -548,42 +554,41 @@ overflow:
     }
 }
 
-// Splits the solver buffer into its regions (see hkConstraintSolverResources) and resets the write cursors. Every
-// region starts on a 16 byte boundary; the sizes are 64ths of the buffer.
+// Splits the solver buffer into its regions (see hkConstraintSolverResources) and resets the write cursors.
+// The regions take 10, 4, 30 and 10 64ths of the buffer, region 4 six tenths of region 0 and region 5 the rest.
 void hkConstraintSolverSetup::initializeSolverState(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                                     const hkConstraintQueryIn& constraintQueryIn, char* buffer,
                                                     int bufferSize, hkConstraintSolverResources& s) {
-    // MATCH-ONLY: the aligned local only switches copy propagation off, as in the original.
-    int dummy __attribute__((aligned(16))) = 0;
-    int size = bufferSize - bufferSize % 16;
-    int accumulatorSize = size * 10 / 64; // also the size of the schema region
-    char* region0 = (char*)(((u32)buffer + 15) & ~15);
-    s.m_region0Begin = region0;
     s.m_stepInfo = &stepInfo;
     s.m_solverInfo = &solverInfo;
     s.m_constraintQueryIn = &constraintQueryIn;
-    region0 += accumulatorSize;
-    char* region1 = (char*)(((u32)region0 + 15) & ~15);
-    s.m_region0End = region1;
-    s.m_region1Begin = region1;
-    region1 += size * 4 / 64;
-    char* region2 = (char*)(((u32)region1 + 15) & ~15);
-    s.m_region1End = region2;
-    s.m_region2Begin = region2;
-    region2 += size * 30 / 64;
-    char* region3 = (char*)(((u32)region2 + 15) & ~15);
-    s.m_region2End = region3;
-    s.m_region3Begin = region3;
-    region3 += accumulatorSize;
-    char* region4 = (char*)(((u32)region3 + 15) & ~15);
-    s.m_region3End = region4;
-    s.m_region4Begin = region4;
-    // Region 4 gets six tenths of the last ten 64ths, region 5 the rest.
-    hkReal region4Share = 0.6f;
-    region4 += (u32)(region4Share * (size * 10) / 64.0f);
-    char* region5 = (char*)(((u32)region4 + 15) & ~15);
-    s.m_region4End = region5;
-    s.m_region5Begin = region5;
+
+    int size = bufferSize - bufferSize % 16;
+    char* p = buffer;
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region0Begin = p;
+    p += size * 10 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region0End = p;
+    s.m_region1Begin = p;
+    p += size * 4 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region1End = p;
+    s.m_region2Begin = p;
+    p += size * 30 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region2End = p;
+    s.m_region3Begin = p;
+    p += size * 10 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region3End = p;
+    s.m_region4Begin = p;
+    // MATCH-ONLY: the named fraction decides the float registers.
+    hkReal fraction = 0.6f;
+    p += (u32)(fraction * (size * 10) / 64.0f);
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region4End = p;
+    s.m_region5Begin = p;
     s.m_region5End = buffer + size;
     s.m_region0Cursor = s.m_region0Begin;
     s.m_region2Cursor = s.m_region2Begin;

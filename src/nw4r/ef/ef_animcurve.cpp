@@ -4,6 +4,18 @@
 namespace nw4r {
 namespace ef {
 
+// BYTES: define the interpolation constants after the functions so the
+// frame conversion constants come first in .sdata2.
+namespace {
+extern const f32 kFrameEpsilon;
+extern const f32 kFixedPointScale;
+extern const f32 kHermiteThree;
+extern const f32 kHermiteTwo;
+extern const f32 kHermiteSlope;
+extern const f32 kHermiteNegTwo;
+extern const f32 kMaxByte;
+}
+
 // HYPOTHESIS: all key records start with a frame, a value selector and
 // interpolation flags for up to eight components.
 typedef struct {
@@ -221,7 +233,7 @@ inline void searchKey(int &frameIdx, bool &onKey, u16 &loFrame, u16 &hiFrame,
     int lo = start;
     int hi = end;
     int md = (lo + hi) / 2;
-    bool isInt = (f32)__fabs(tick - tickF32) < 1.1920928955078125e-7f;
+    bool isInt = (f32)__fabs(tick - tickF32) < kFrameEpsilon;
 
     loFrame = *reinterpret_cast<u16 *>(ptrBase + lo * framesize);
 
@@ -296,11 +308,11 @@ static inline u8 AnimCurveInterpolate(u32 posF, u8 valL, u8 valH, u8 type) {
     }
 
     case CURVETYPE_HERMITE: {
-        f32 p = posF / 65536.0f;
+        f32 p = posF / kFixedPointScale;
 
         if (type == CURVETYPE_HERMITE) {
             return static_cast<u8>(valL +
-                                   (valH - valL) * (3.0f - 2.0f * p) * p * p);
+                                   (kHermiteThree - kHermiteTwo * p) * (valH - valL) * p * p);
         }
 
         f32 p1;
@@ -309,24 +321,24 @@ static inline u8 AnimCurveInterpolate(u32 posF, u8 valL, u8 valH, u8 type) {
         if (((type >> 2) & 1) == 0) {
             p2 = 0;
         } else {
-            p2 = 1.5;
+            p2 = kHermiteSlope;
         }
 
         if (((type >> 3) & 1) == 0) {
             p1 = 0;
         } else {
-            p1 = 1.5;
+            p1 = kHermiteSlope;
         }
 
         f32 result =
             valL + (valH - valL) * p *
-                       ((p1 + p2 - 2) * p * p + (-2.0f * p1 - p2 + 3) * p + p1);
+                       ((p1 + p2 - kHermiteTwo) * p * p + (kHermiteNegTwo * p1 - p2 + kHermiteThree) * p + p1);
 
         if (result < 0) {
             return 0;
         }
 
-        if (result > 255) {
+        if (result > kMaxByte) {
             return 255;
         }
 
@@ -349,15 +361,15 @@ static inline f32 AnimCurveInterpolate(f32 posF, f32 valL, f32 valH, u8 type) {
 
     case CURVETYPE_HERMITE: {
         if (type == CURVETYPE_HERMITE) {
-            return valL + (valH - valL) * (3.0f - 2.0f * posF) * posF * posF;
+            return valL + (kHermiteThree - kHermiteTwo * posF) * (valH - valL) * posF * posF;
         }
 
-        f32 p2 = ((type >> 2) & 1) == 0 ? 0.0f : 1.5f;
-        f32 p1 = ((type >> 3) & 1) == 0 ? 0.0f : 1.5f;
+        f32 p2 = ((type >> 2) & 1) == 0 ? 0.0f : kHermiteSlope;
+        f32 p1 = ((type >> 3) & 1) == 0 ? 0.0f : kHermiteSlope;
 
         f32 result = valL + (valH - valL) * posF *
-                                ((p1 + p2 - 2) * posF * posF +
-                                 (-2.0f * p1 - p2 + 3) * posF + p1);
+                                ((p1 + p2 - kHermiteTwo) * posF * posF +
+                                 (kHermiteNegTwo * p1 - p2 + kHermiteThree) * posF + p1);
         return result;
     }
 
@@ -478,7 +490,7 @@ void AnimCurveExecuteU8(u8 *mCmdList, u8 *target, u32 origTick, u16 randomSeed,
 
     CalcTurnDiv(header, key, frameIdx, &divL, &divH);
 
-    u32 posF = static_cast<u32>((tickF32 - loFrame) * 65536UL);
+    u32 posF = static_cast<u32>((tickF32 - loFrame) * kFixedPointScale);
     posF /= (hiFrame - loFrame);
 
     u8 *ptrL = ptrBase + frameIdx * framesize + KEY_PARAM1;
@@ -866,11 +878,13 @@ void AnimCurveExecuteRotate(u8 *mCmdList, f32 *target, u32 origTick,
     calcTick(life, header, origTick, &tick, &tickF32, &divL);
     divH = divL;
 
-    const int KEY_END = 4 * 3 + KEY_PARAM1;
-    const int RANDKEY_DIRECTION = 4 * 3 * 2;
-    const int RNDRANGE_SIZE = 4 * 3 * 2 + 4;
-    const int RNDSET_SIZE = 4 * 3 * 2 + 4;
-    const int framesize = KEY_END;
+    enum {
+        KEY_END = 4 * 3 + KEY_PARAM1,
+        RANDKEY_DIRECTION = 4 * 3 * 2,
+        RNDRANGE_SIZE = 4 * 3 * 2 + 4,
+        RNDSET_SIZE = 4 * 3 * 2 + 4,
+        framesize = KEY_END,
+    };
 
     u8 *ptrBase = reinterpret_cast<u8 *>(key) + 4;
     u8 *ptrFixed;
@@ -1803,6 +1817,16 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             createChild((u8*)record, seed, header, names, random, pParticle, loop);
         }
     }
+}
+
+namespace {
+const f32 kFrameEpsilon = 1.1920928955078125e-7f;
+const f32 kFixedPointScale = 65536.0f;
+const f32 kHermiteThree = 3.0f;
+const f32 kHermiteTwo = 2.0f;
+const f32 kHermiteSlope = 1.5f;
+const f32 kHermiteNegTwo = -2.0f;
+const f32 kMaxByte = 255.0f;
 }
 
 } // namespace ef

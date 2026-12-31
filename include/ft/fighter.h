@@ -1574,7 +1574,7 @@ public:
 #else
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
 #endif
-    virtual void dropItemCheck(soDamage *, bool);
+    virtual void dropItemCheck(const soDamage *, bool);
     virtual bool isHeartSwapEnableCondition() const;
     void activateControllerLog(bool active); // sora_melee fn_27_12AE90
     void activateController(bool active);
@@ -1596,6 +1596,8 @@ public:
 #ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
     // BYTES: Meta Knight's native callback preserves and forwards the damage power.
     virtual void notifyEventCollisionAttackFighter(float, soCollisionLog*, soModuleAccesser*) { }
+#elif defined(FT_COLLISION_ATTACK_FIGHTER_NATIVE)
+    virtual void notifyEventCollisionAttackFighter(float, const soCollisionLog*, soModuleAccesser*) { }
 #elif defined(FT_MODULE_BUILDER)
     virtual void notifyEventCollisionAttackFighter(soCollisionLog*, soModuleAccesser*) { }
 #elif defined(FT_FIGHTER_FIELDS)

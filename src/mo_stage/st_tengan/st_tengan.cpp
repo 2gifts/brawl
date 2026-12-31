@@ -2045,8 +2045,8 @@ void stTengan::setEventDialga(float deltaFrame) {
                             unke6b++;
                         }
                     }
-                    // MATCH-ONLY: the int cast gives the signed compare (cmpwi) the original uses.
-                    if (static_cast<int>(unke6b) != 3) {
+                    int count = unke6b;
+                    if (count != 3) {
                         started = eventQuake.start();
                         eventDropStage.start();
                     }
@@ -2074,8 +2074,8 @@ void stTengan::setEventDialga(float deltaFrame) {
                             unke6b++;
                         }
                     }
-                    // MATCH-ONLY: the int cast gives the signed compare (cmpwi) the original uses.
-                    if (static_cast<int>(unke6b) != 3) {
+                    int count = unke6b;
+                    if (count != 3) {
                         started = eventAura.start();
                     }
                 }
@@ -2159,8 +2159,8 @@ void stTengan::setEventValkia(float deltaFrame) {
                         unke6b++;
                     }
                 }
-                // MATCH-ONLY: the original compares the count as a signed int (cmpwi)
-                if (static_cast<s32>(unke6b) != 3) {
+                int count = unke6b;
+                if (count != 3) {
                     result = eventQuake.start();
                     if (result == true) {
                         eventDropStage.start();
@@ -2521,6 +2521,8 @@ int stTengan::getZoneLightSetIndex(Vec3f* position) {
     return 21;
 }
 
-// MATCH-ONLY: the original .rodata ends with 60.0f and a zero word that nothing in the module references. What they
-// were in the original source is unknown.
+// HYPOTHESIS: two constants that no code of the module reads (the last 8 bytes of the unit's .rodata, 60.0f and a zero
+// word): the constants of a function the linker dropped; their names are not known.
+// BYTES: nothing references them; the external definition keeps them in the link, as the original .rodata has them
+// (as mu_collect_cntrb_wnd's unread table).
 extern const float g_tenganUnusedConstants[2] = { 60.0f, 0.0f };

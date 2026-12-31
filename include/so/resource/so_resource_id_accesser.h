@@ -9,7 +9,7 @@
 class soResourceIdAccesser : public soNullable {
 public:
     soResourceIdAccesser(bool isNull) : soNullable(isNull) { }
-#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_LINK_ORDER) || defined(SO_RESOURCE_ID_ACCESSER_DTOR_WEAK)
+#if defined(SO_BUILDER_HELPERS_WEAK) || (defined(FT_LINK_ORDER) && !defined(IT_RESOURCE_ACCESSER_DTOR_INLINE)) || defined(SO_RESOURCE_ID_ACCESSER_DTOR_WEAK)
     // BYTES: soResourceIdAccesserImpl's destructor calls this one, a weak copy of the Enemy unit (the fighter units
     // define it in their .cpp).
     virtual ~soResourceIdAccesser() __attribute__((never_inline)) { }
@@ -22,6 +22,7 @@ public:
     virtual void setAnmResId(u32 id) { }
     virtual void setMdlResId(u32 id) { }
     virtual void setTexResId(u32 id) { }
+    // HYPOTHESIS: the native index arguments are 32-bit (Weapon::attachInstance, BaseItem and ftPopo::postCreate pass them unnarrowed).
     virtual void setMdlResIndex(u32 idx) { }
     virtual void setTexResIndex(u32 idx) { }
     virtual u32 getTexResId() = 0;

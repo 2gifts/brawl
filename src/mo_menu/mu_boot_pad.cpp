@@ -60,8 +60,6 @@ bool muBootPad::isPressStrapSkipButton() {
     return false;
 }
 
-// MATCH-ONLY: the game does not inline this function into isPressStrapSkipButton.
-#pragma dont_inline on
 // Whether a pad pressed a button that skips the strap (any button but a few: L and R of the GameCube controller, the
 // button 0x800000 of the classic controller, and the button 0x2000).
 #pragma push
@@ -95,7 +93,6 @@ bool muBootPad::isPressStrapSkipButton1(const gfPadStatus* pad) {
 }
 #pragma pop
 
-#pragma dont_inline reset
 
 // Whether any button that skips the boot was pressed.
 bool muBootPad::isPressBootSkipButton() {

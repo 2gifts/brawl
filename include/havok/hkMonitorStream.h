@@ -28,7 +28,12 @@ struct hkMonitorStream {
     };
 
     // True while there is room for another command (end of data below the 0x0C limit word).
+#ifdef HK_MONITOR_STREAM_LIMIT_FIRST
+    // MATCH-ONLY opt-in: the limit word is read first (hkConstraintSolverSetup::solve).
+    hkBool memoryAvailable() const { return unkC > unk4; }
+#else
     hkBool memoryAvailable() const { return unk4 < unkC; }
+#endif
     // The current end of the stream, where the next command goes, and its update after a command is written.
     char* getEnd() const { return unk4; }
     void setEnd(char* end) { unk4 = end; }
@@ -201,6 +206,9 @@ inline void hkMonitorStream::TimerCommand::setTime() {
 // The begin is the plain macro at the call site, not a constructor taking the name: hkSimulation::stepDeltaTime
 // materializes the name inside the room test, which an argument evaluated before an inlined body would not give.
 struct hkTimeFunctionHelper {
-    ~hkTimeFunctionHelper() { HK_TIMER_END(); }
+    ~hkTimeFunctionHelper() { HK_TIMER_END_ACCESSORS(); }
 };
-#define HK_TIME_CODE_BLOCK(NAME)                                                                 HK_TIMER_BEGIN(NAME);                                                                        hkTimeFunctionHelper timeFunctionHelper
+// BYTES: the stream accessors preserve the timer cleanup offset in advanceTime's exception table.
+#define HK_TIME_CODE_BLOCK(NAME) \
+    HK_TIMER_BEGIN_ACCESSORS(NAME); \
+    hkTimeFunctionHelper timeFunctionHelper

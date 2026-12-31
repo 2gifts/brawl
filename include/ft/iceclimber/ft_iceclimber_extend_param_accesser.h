@@ -1,95 +1,174 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <ft/ft_common_data_accesser.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_extend_param_accesser.h>
 #include <types.h>
 
 // TODO: identify the special moves the ExtendParam groups are for
-// TODO: Match without the const_cast hack (the Cast accessors load the group pointer again)
 // TODO: UBFIX endianness
 
-class ftPopoExtendParamAccesser : public ftExtendParamAccesserEx<3999, 60, 23999, 1> {
-    const u8* group1(const u8* base) { return *(const u8* const*)(base + 0x8C); }
-    const u8* group1Cast(const u8* base) { return *(const u8**)(base + 0x8C); }
-    const u8* group2(const u8* base) { return *(const u8* const*)(base + 0x90); }
-    const u8* group2Cast(const u8* base) { return *(const u8**)(base + 0x90); }
-    const u8* group3(const u8* base) { return *(const u8* const*)(base + 0x94); }
-    const u8* group3Cast(const u8* base) { return *(const u8**)(base + 0x94); }
-    const u8* group4(const u8* base) { return *(const u8* const*)(base + 0x98); }
-    const u8* group4Cast(const u8* base) { return *(const u8**)(base + 0x98); }
-    const u8* group5(const u8* base) { return *(const u8* const*)(base + 0x9C); }
-    const u8* group5Cast(const u8* base) { return *(const u8**)(base + 0x9C); }
-    const u8* group6(const u8* base) { return *(const u8* const*)(base + 0xA0); }
-    const u8* group6Cast(const u8* base) { return *(const u8**)(base + 0xA0); }
+struct ftPopoExtendParamClass1 {
+    float unk0;
+    float unk4;
+    float unk8;
+    float unkC;
+};
 
+struct ftPopoExtendParamClass2 {
+    float unk0;
+    float unk4;
+    float unk8;
+};
+
+struct ftPopoExtendParamClass3 {
+    float unk0;
+    float unk4;
+    float unk8;
+    float unkC;
+    float unk10;
+    float unk14;
+    float unk18;
+    float unk1C;
+    float unk20;
+    float unk24;
+    float unk28;
+    float unk2C;
+    float unk30;
+    float unk34;
+    float unk38;
+    float unk3C;
+    float unk40;
+    float unk44;
+    int unk48;
+    float unk4C;
+    float unk50;
+};
+
+struct ftPopoExtendParamClass4 {
+    float unk0;
+    float unk4;
+    float unk8;
+    float unkC;
+    float unk10;
+    float unk14;
+    float unk18;
+    float unk1C;
+    float unk20;
+    float unk24;
+    float unk28;
+    float unk2C;
+    float unk30;
+    float unk34;
+    float unk38;
+    float unk3C;
+    float unk40;
+    float unk44;
+    float unk48;
+    float unk4C;
+    float unk50;
+    float unk54;
+};
+
+struct ftPopoExtendParamClass5 {
+    float unk0;
+    float unk4;
+    float unk8;
+    float unkC;
+    float unk10;
+    float unk14;
+    float unk18;
+    float unk1C;
+    float unk20;
+    float unk24;
+};
+
+struct ftPopoExtendParamClass6 {
+    float unk0;
+};
+
+// Popo's part of ftData: what the extendParam[] slots of his data point to.
+struct ftPopoExtendParams {
+    const void* unk0[4]; // HYPOTHESIS: four slots this accessor does not read
+    const ftPopoExtendParamClass1* group1;
+    const ftPopoExtendParamClass2* group2;
+    const ftPopoExtendParamClass3* group3;
+    const ftPopoExtendParamClass4* group4;
+    const ftPopoExtendParamClass5* group5;
+    const ftPopoExtendParamClass6* group6;
+};
+
+class ftPopoExtendParamAccesser : public ftExtendParamAccesserEx<3999, 60, 23999, 1> {
 public:
     ftPopoExtendParamAccesser() : ftExtendParamAccesserEx(Fighter_Popo) { }
     virtual ~ftPopoExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
+        ftExtendParamAccesserEx::setup(extData);
+        const ftPopoExtendParams& params = *reinterpret_cast<const ftPopoExtendParams*>(reinterpret_cast<const ftData*>(extData)->extendParam);
         for (s32 i = 0; i < NumVariations; i++) {
-            m_floats[i][0] = (const float*)(group1Cast(extData) + 0x0);
-            m_floats[i][1] = (const float*)(group1(extData) + 0x4);
-            m_floats[i][2] = (const float*)(group1(extData) + 0x8);
-            m_floats[i][3] = (const float*)(group1(extData) + 0xC);
-            m_floats[i][4] = (const float*)(group2Cast(extData) + 0x0);
-            m_floats[i][5] = (const float*)(group2(extData) + 0x4);
-            m_floats[i][6] = (const float*)(group2(extData) + 0x8);
-            m_floats[i][7] = (const float*)(group3Cast(extData) + 0x0);
-            m_floats[i][8] = (const float*)(group3(extData) + 0x4);
-            m_floats[i][9] = (const float*)(group3(extData) + 0x8);
-            m_floats[i][10] = (const float*)(group3(extData) + 0xC);
-            m_floats[i][11] = (const float*)(group3(extData) + 0x10);
-            m_floats[i][12] = (const float*)(group3(extData) + 0x14);
-            m_floats[i][13] = (const float*)(group3(extData) + 0x18);
-            m_floats[i][14] = (const float*)(group3(extData) + 0x1C);
-            m_floats[i][15] = (const float*)(group3(extData) + 0x20);
-            m_floats[i][16] = (const float*)(group3(extData) + 0x24);
-            m_floats[i][17] = (const float*)(group3(extData) + 0x28);
-            m_floats[i][18] = (const float*)(group3(extData) + 0x2C);
-            m_floats[i][19] = (const float*)(group3(extData) + 0x30);
-            m_floats[i][20] = (const float*)(group3(extData) + 0x34);
-            m_floats[i][21] = (const float*)(group3(extData) + 0x38);
-            m_floats[i][22] = (const float*)(group3(extData) + 0x3C);
-            m_floats[i][23] = (const float*)(group3(extData) + 0x40);
-            m_floats[i][24] = (const float*)(group3(extData) + 0x44);
-            m_floats[i][25] = (const float*)(group3(extData) + 0x4C);
-            m_floats[i][26] = (const float*)(group3(extData) + 0x50);
-            m_floats[i][27] = (const float*)(group4Cast(extData) + 0x0);
-            m_floats[i][28] = (const float*)(group4(extData) + 0x4);
-            m_floats[i][29] = (const float*)(group4(extData) + 0x8);
-            m_floats[i][30] = (const float*)(group4(extData) + 0xC);
-            m_floats[i][31] = (const float*)(group4(extData) + 0x10);
-            m_floats[i][32] = (const float*)(group4(extData) + 0x14);
-            m_floats[i][33] = (const float*)(group4(extData) + 0x18);
-            m_floats[i][34] = (const float*)(group4(extData) + 0x1C);
-            m_floats[i][35] = (const float*)(group4(extData) + 0x20);
-            m_floats[i][36] = (const float*)(group4(extData) + 0x24);
-            m_floats[i][37] = (const float*)(group4(extData) + 0x28);
-            m_floats[i][38] = (const float*)(group4(extData) + 0x2C);
-            m_floats[i][39] = (const float*)(group4(extData) + 0x30);
-            m_floats[i][40] = (const float*)(group4(extData) + 0x34);
-            m_floats[i][41] = (const float*)(group4(extData) + 0x38);
-            m_floats[i][42] = (const float*)(group4(extData) + 0x3C);
-            m_floats[i][43] = (const float*)(group4(extData) + 0x40);
-            m_floats[i][44] = (const float*)(group4(extData) + 0x44);
-            m_floats[i][45] = (const float*)(group4(extData) + 0x48);
-            m_floats[i][46] = (const float*)(group4(extData) + 0x4C);
-            m_floats[i][47] = (const float*)(group4(extData) + 0x50);
-            m_floats[i][48] = (const float*)(group4(extData) + 0x54);
-            m_floats[i][49] = (const float*)(group5Cast(extData) + 0x0);
-            m_floats[i][50] = (const float*)(group5(extData) + 0x4);
-            m_floats[i][51] = (const float*)(group5(extData) + 0x8);
-            m_floats[i][52] = (const float*)(group5(extData) + 0xC);
-            m_floats[i][53] = (const float*)(group5(extData) + 0x10);
-            m_floats[i][54] = (const float*)(group5(extData) + 0x14);
-            m_floats[i][55] = (const float*)(group5(extData) + 0x18);
-            m_floats[i][56] = (const float*)(group5(extData) + 0x1C);
-            m_floats[i][57] = (const float*)(group5(extData) + 0x20);
-            m_floats[i][58] = (const float*)(group5(extData) + 0x24);
-            m_floats[i][59] = (const float*)(group6Cast(extData) + 0x0);
-            m_ints[i][0] = (const int*)(group3(extData) + 0x48);
+            m_floats[i][0] = &params.group1->unk0;
+            m_floats[i][1] = &params.group1->unk4;
+            m_floats[i][2] = &params.group1->unk8;
+            m_floats[i][3] = &params.group1->unkC;
+            m_floats[i][4] = &params.group2->unk0;
+            m_floats[i][5] = &params.group2->unk4;
+            m_floats[i][6] = &params.group2->unk8;
+            m_floats[i][7] = &params.group3->unk0;
+            m_floats[i][8] = &params.group3->unk4;
+            m_floats[i][9] = &params.group3->unk8;
+            m_floats[i][10] = &params.group3->unkC;
+            m_floats[i][11] = &params.group3->unk10;
+            m_floats[i][12] = &params.group3->unk14;
+            m_floats[i][13] = &params.group3->unk18;
+            m_floats[i][14] = &params.group3->unk1C;
+            m_floats[i][15] = &params.group3->unk20;
+            m_floats[i][16] = &params.group3->unk24;
+            m_floats[i][17] = &params.group3->unk28;
+            m_floats[i][18] = &params.group3->unk2C;
+            m_floats[i][19] = &params.group3->unk30;
+            m_floats[i][20] = &params.group3->unk34;
+            m_floats[i][21] = &params.group3->unk38;
+            m_floats[i][22] = &params.group3->unk3C;
+            m_floats[i][23] = &params.group3->unk40;
+            m_floats[i][24] = &params.group3->unk44;
+            m_floats[i][25] = &params.group3->unk4C;
+            m_floats[i][26] = &params.group3->unk50;
+            m_floats[i][27] = &params.group4->unk0;
+            m_floats[i][28] = &params.group4->unk4;
+            m_floats[i][29] = &params.group4->unk8;
+            m_floats[i][30] = &params.group4->unkC;
+            m_floats[i][31] = &params.group4->unk10;
+            m_floats[i][32] = &params.group4->unk14;
+            m_floats[i][33] = &params.group4->unk18;
+            m_floats[i][34] = &params.group4->unk1C;
+            m_floats[i][35] = &params.group4->unk20;
+            m_floats[i][36] = &params.group4->unk24;
+            m_floats[i][37] = &params.group4->unk28;
+            m_floats[i][38] = &params.group4->unk2C;
+            m_floats[i][39] = &params.group4->unk30;
+            m_floats[i][40] = &params.group4->unk34;
+            m_floats[i][41] = &params.group4->unk38;
+            m_floats[i][42] = &params.group4->unk3C;
+            m_floats[i][43] = &params.group4->unk40;
+            m_floats[i][44] = &params.group4->unk44;
+            m_floats[i][45] = &params.group4->unk48;
+            m_floats[i][46] = &params.group4->unk4C;
+            m_floats[i][47] = &params.group4->unk50;
+            m_floats[i][48] = &params.group4->unk54;
+            m_floats[i][49] = &params.group5->unk0;
+            m_floats[i][50] = &params.group5->unk4;
+            m_floats[i][51] = &params.group5->unk8;
+            m_floats[i][52] = &params.group5->unkC;
+            m_floats[i][53] = &params.group5->unk10;
+            m_floats[i][54] = &params.group5->unk14;
+            m_floats[i][55] = &params.group5->unk18;
+            m_floats[i][56] = &params.group5->unk1C;
+            m_floats[i][57] = &params.group5->unk20;
+            m_floats[i][58] = &params.group5->unk24;
+            m_floats[i][59] = &params.group6->unk0;
+            m_ints[i][0] = &params.group3->unk48;
         }
     }
 };

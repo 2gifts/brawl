@@ -325,6 +325,7 @@ public:
     void updateCoin(float deltaFrame);
     void drawCoin();
     int getGameCoinNum() const;
+    inline void initTextures(nw4r::g3d::ResFile& resFile);
     void freeCoin(int index);
     void spawnCoin(const nw4r::math::VEC3& base, float scale, int count);
     void setDigits(int numSpinning);

@@ -67,8 +67,13 @@ public:
 #else
     virtual void unk44(); // setPriority
 #endif
+#ifdef SO_JOSTLE_MODULE_SET_DATA_ARGS
+    virtual void setJostleData(void* data);
+    virtual void setForceGap(bool gap);
+#else
     virtual void unk48(); // setJostleData
     virtual void unk4C(); // setForceGap
+#endif
 #endif
 };
 static_assert(sizeof(soJostleModule) == 0xC, "Jostle module interface extent");

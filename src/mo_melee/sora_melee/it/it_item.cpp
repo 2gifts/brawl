@@ -1780,7 +1780,7 @@ int BaseItem::enumFighter(StageObject** out, u32 flags) {
     StageObject* fighters[2];
     int entryIds[12];
     // HYPOTHESIS: the argument of enumEntryId is really the array that receives the entry ids.
-    int entryCount = manager->enumEntryId(reinterpret_cast<int>(entryIds));
+    int entryCount = manager->enumEntryId(entryIds);
     int added = 0;
     for (int i = 0; i < entryCount; i++) {
         int entryId = entryIds[i];

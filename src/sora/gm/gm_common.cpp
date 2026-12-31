@@ -1000,7 +1000,9 @@ struct gmCharaFlag {
     u32 m_bits[2];
 
     void set(int kind) {
-        m_bits[kind / 32] |= 1 << (kind % 32);
+        int word = kind / 32;
+        u32 old = m_bits[word];
+        m_bits[word] = old | (1 << (kind % 32));
     }
     void clear(int kind) {
         m_bits[kind / 32] &= ~(1 << (kind % 32));
@@ -1013,7 +1015,8 @@ void gmCharaFlag::setGlobalCharaData() {
     m_bits[0] = 0;
     m_bits[1] = 0;
     for (int i = 0; i < 50; i++) {
-        set(i);
+        gmCharacterKind kind = (gmCharacterKind)i;
+        set(kind);
     }
     u32* unlocked = g_GameGlobal->getCharaAppFlag();
     for (int i = 0; i < 14; i++) {

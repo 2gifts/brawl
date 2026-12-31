@@ -86,8 +86,8 @@ void scVCTrial::start() {
     u32 a14 = (flags0 >> 8) & 1;
     bool m8 = !(flags0 & 0x01000000);
     bool m14 = !(flags0 & 0x04000000);
-    bool m2 = !(flags0 & 0x10000000);
     bool m6 = !(flags0 & 0x40000000);
+    bool m2 = !(flags0 & 0x10000000);
     bool m7 = !(flags1 & 0x00000001);
     muVCTrialTask::Param param = {{0x80, 0x80, 0x00, 0x80, 0x80, 0x80, 0x00, 0x00, 0x00, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00, 0x80}, 0};
     scVCTrialFlags* flags = reinterpret_cast<scVCTrialFlags*>(param.m_titleFlags);

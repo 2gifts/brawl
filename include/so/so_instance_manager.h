@@ -315,15 +315,8 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
     bool m_unk1;
 
     s32 unkFindIndex(s32 p4) const {
-#ifdef WN_EM_SIMPLE_PROPERTY_COPY
-        // MATCH-ONLY: the inlined search in wnemSimple allocates the index before the size.
-        s32 i;
-        s32 sz = size();
-        for (i = 0; i < sz; i++) {
-#else
         s32 sz = size();
         for (s32 i = 0; i < sz; i++) {
-#endif
             s32 r0 = m_arrayVector.at(i).m_10;
             if (r0 <= -1)
                 return i;
@@ -333,6 +326,7 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
         return sz;
     }
 
+#ifndef SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
     s32 searchIndex(s32 id) const {
         if (id <= -1)
             return -1;
@@ -342,6 +336,7 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
                 return i;
         return -1;
     }
+#endif
 public:
 #ifdef SO_INSTANCE_MANAGER_VECTOR_OWNER
     soInstanceManagerFullPropertyVector();
@@ -457,43 +452,47 @@ public:
     }
 
     virtual s32 getIndex(s32 id) const { return searchIndex(id); }
-
-private:
-    s32 getFreeId() const
-#ifndef WN_EM_SIMPLE_PROPERTY_COPY
-        __attribute__((never_inline))
-#endif
-    {
-        if (m_arrayVector.isFull() == true)
-            return 0x7FFF;
-        if (this->isEmpty() == true)
-            return 0;
-        s32 end = m_arrayVector.size() - 1;
-        if (m_arrayVector.at(end).m_id < 0x7FFF) {
-            end = m_arrayVector.size() - 1;
-            return m_arrayVector.at(end).m_id + 1;
-        }
-#ifdef WN_EM_SIMPLE_PROPERTY_COPY
-        // MATCH-ONLY: keep the preceding ID across the second virtual access.
-        s32 prev;
-#endif
-        for (s32 i = m_arrayVector.size() - 1; i >= 0; i--) {
-            if (i == 0) {
-                if (m_arrayVector.at(i).m_id == 0)
-                    return -1;
-                return m_arrayVector.at(i).m_id - 1;
-            }
-#ifdef WN_EM_SIMPLE_PROPERTY_COPY
-            prev = m_arrayVector.at(i - 1).m_id;
-            if (m_arrayVector.at(i).m_id - 1 > prev)
-#else
-            if (m_arrayVector.at(i).m_id - 1 > m_arrayVector.at(i - 1).m_id)
-#endif
-                return m_arrayVector.at(i).m_id - 1;
-        }
+#ifdef SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
+    // Opt-in (the enemy weapon unit): the search is declared after the virtual members.
+    s32 searchIndex(s32 id) const {
+        if (id <= -1)
+            return -1;
+        s32 sz = size();
+        for (s32 i = 0; i < sz; i++)
+            if (id == m_arrayVector.at(i).m_id)
+                return i;
         return -1;
     }
+#endif
+
+private:
+    s32 getFreeId() const;
 };
+
+// Defined after the class and not inline: sora_melee (-O4,p) calls it, the enemy weapon unit (-O2,s) expands the
+// single call into add().
+template <class T, u32 C>
+s32 soInstanceManagerFullPropertyVector<T, C>::getFreeId() const {
+    if (m_arrayVector.isFull() == true)
+        return 0x7FFF;
+    if (this->isEmpty() == true)
+        return 0;
+    s32 end = m_arrayVector.size() - 1;
+    if (m_arrayVector.at(end).getId() < 0x7FFF) {
+        end = m_arrayVector.size() - 1;
+        return m_arrayVector.at(end).getId() + 1;
+    }
+    for (s32 i = m_arrayVector.size() - 1; i >= 0; i--) {
+        if (i == 0) {
+            if (m_arrayVector.at(i).getId() == 0)
+                return -1;
+            return m_arrayVector.at(i).getId() - 1;
+        }
+        if (m_arrayVector.at(i).getId() - 1 > m_arrayVector.at(i - 1).getId())
+            return m_arrayVector.at(i).getId() - 1;
+    }
+    return -1;
+}
 
 #ifdef SO_INSTANCE_MANAGER_VECTOR_OWNER
 // BYTES: the instance's vtable is then requested when the pending template functions are generated.

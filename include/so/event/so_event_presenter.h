@@ -50,7 +50,7 @@ public:
     s16 m_sendID;
 
 #ifdef SO_EVENT_OBSERVER_ID_OUT_OF_LINE
-    // MATCH-ONLY: retain an original external specialization's symbol owner.
+    // BYTES: Sonic's spring calls the sora_melee copy.
     s32 getObserverId() const;
 #else
     s32 getObserverId() const { return m_sendID; }
@@ -173,13 +173,10 @@ public:
         bool check3 = false;
         bool check2 = false;
         bool check1 = false;
-#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
+#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER)
         s32 removeID;
         bool check3, check4, check1, check2;
-        check4 = false;
-        check3 = false;
-        check2 = false;
-        check1 = false;
+        check1 = check2 = check3 = check4 = false;
 #else
         bool check3 = false;
         bool check4 = false;
@@ -736,14 +733,9 @@ public:
             getObserverListHelper();
         }
     }
-    // Spring's original constructor tests the untruncated manage ID before
-    // looking up the list; it uses the established local-result lookup.
+    // The gimmick presenter's constructor tests the manage ID before it is cut to a short.
     soEventPresenter(int manageId, short unitId) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
-#ifdef SO_EVENT_PRESENTER_LOOKUP_FROM_MEMBER
-        if (manageId > 0) getObserverListHelperLocal(m_obsrvrList);
-#else
-        if (manageId > 0) getObserverListHelperLocal();
-#endif
+        if (manageId > 0) lookupObserverList();
     }
     // HYPOTHESIS: constructor with the list lookup storing through a local (soAnimCmdInterpreter)
     soEventPresenter(s16 manageId, s16 unitId, bool useLocalLookup) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {

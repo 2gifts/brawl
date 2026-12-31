@@ -27,8 +27,9 @@ template <class T> class soArrayContractible;
 #include <gf/gf_task.h> // BYTES: the task class is defined before the so classes (its RTTI comes after theirs in .data)
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionAttackPart;
 class soCollisionAttackAbsolute;
@@ -55,9 +56,6 @@ inline s32 instantiateDamageNullArray(soArrayNull<soDamage>* array) { return sta
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
 #include <sora_adv_stage/gr_adventure_notify_gimmick_trigger_status.h> // BYTES: defined between the hit object and the ground classes
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
-
 #include <sora_adv_stage/yk_normal_attack_only.h>
 #include <yk/yk_normal.h>
 #include <yk/yk_no_hit_normal.h>

@@ -95,7 +95,7 @@ bool soTransitionModuleImpl::isEnableTermGroup(int groupID) {
     return m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).m_enable.isEnable();
 }
 
-int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) {
+int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser) {
     if (commandType <= -1 || commandType >= 14) {
         return 0;
     }
@@ -107,7 +107,7 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
     case 3: {
         s32 unitID = -1;
         s32 groupID = -1;
-        s32 kind = -1;
+        s16 kind = -1;
         if (commandType == 3) {
             const acCmdArg& arg1 = acGetCmdArg(args, 0);
             groupID = arg1.getIntData();
@@ -116,11 +116,11 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
             unitID = arg2.getIntData();
             acShiftCmdArg(args);
             const acCmdArg& arg3 = acGetCmdArg(args, 0);
-            kind = (s16) arg3.getIntData();
+            kind = arg3.getIntData();
             acShiftCmdArg(args);
         } else if (commandType == 2) {
             const acCmdArg& arg4 = acGetCmdArg(args, 0);
-            kind = (s16) arg4.getIntData();
+            kind = arg4.getIntData();
             acShiftCmdArg(args);
         } else if (commandType == 0) {
             const acCmdArg& arg5 = acGetCmdArg(args, 0);

@@ -21,6 +21,7 @@
 //   0x8031577C     4  __ct
 
 #define HK_GSK_OUTLINE_CTOR
+#define HK_TOI_INFO_BLOCK_COPY // the time-of-impact record copies its cache and material as one record each
 #include <havok/hkGsk.h>
 #include <havok/hkConvexShape.h>
 #include <havok/hk4dGskVertexCollidePointsOutput.h>
@@ -312,7 +313,9 @@ extern "C" void fn_803130EC(const hk4dGskCollidePInput* in, Result* r, float t) 
     r->unkE0.setSub4(r->unkE0, c);
 }
 
-extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane, const hkVector4* point, float* out, float a, float b, float va, float vb) {
+// velocity (the point's velocity along the normal) is not used here. BYTES: the caller passes it in f5, as the PC SDK's
+// hk4dGskCollidePointWithPlaneFinal takes five reals.
+extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane, const hkVector4* point, float* out, float a, float b, float va, float vb, float velocity) {
     float one, upper, lower, negTolerance, result, tolerance;
     tolerance = lbl_805A4654 * plane->tolerance;
     lower = lbl_805A4658;
@@ -355,7 +358,12 @@ extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane,
 
 // hk4dGskCollidePointsWithPlane (map name): conservative advancement of A's vertices against the plane over the step.
 // HYPOTHESIS: the plane's 0x4 / 0x8 bounds; the vertex w lanes keep each vertex's last distance.
-// TODO: clean up: draft: exact size; the arm / cross / velocity block differs in scheduling and register allocation.
+// n.p + n.w: the distance of p from the plane n. HYPOTHESIS: an inline of its own (hkVector4::dot4xyz1 in the public
+// SDK); BYTES: the register assignment of fn_80313794 needs the sum in one expression.
+static inline hkReal dot4xyz1(const hkVector4& n, const hkVector4& p) {
+    return n.x * p.x + n.y * p.y + n.z * p.z + n.w;
+}
+
 extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, float* out) {
     float maxT = 1.0f;
     float t = in->m_startTime;
@@ -372,24 +380,23 @@ extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, 
         for (i--; i >= 0; v++, i--) {
             hkVector4 d;
             d.setSub4(*v, r.point);
-            float dist = r.normal.w + r.normal.dot3(d);
+            float dist = dot4xyz1(r.normal, d);
             if (dist > linTol + plane->value) {
                 continue;
             }
-            const float half = 0.5f * dt * dt;
             hkVector4 arm;
             arm.setSub4(*v, r.unk100);
             hkVector4 c;
             c.setCross(arm, r.unkF0);
             hkVector4 e;
             e.setSub4(c, r.unkE0);
-            float quad = in->m_maxAngularMotion * half;
-            float vel = r.normal.dot3(e);
+            float quad = in->m_maxAngularMotion * (0.5f * dt * dt);
+            float vel = e.dot3(r.normal);
             if (vel * dt + (dist - plane->value) > quad) {
                 continue;
             }
             if (dist < plane->value) {
-                maxT = fn_80313520(in, plane, v, out, tPrev, t, v->getSimdAt(3), dist);
+                maxT = fn_80313520(in, plane, v, out, tPrev, t, v->getSimdAt(3), dist, vel);
                 continue;
             }
             float gap = dist - plane->unk4;
@@ -420,7 +427,8 @@ extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, 
             }
             float root1 = 1.0f / hkContinuousGsk_sqrtInverse(s1);
             float next = step + root1;
-            next = next > plane->unk8 ? next : plane->unk8;
+            float minStep = plane->unk8;
+            next = next > minStep ? next : minStep;
             next = t + next;
             newT = newT < next ? newT : next;
         }
@@ -642,7 +650,7 @@ static inline hkReal hkContinuousGsk_getPointVelocity(hkReal time, const hkMotio
     hkVector4 angularB;
     angularB.setCrossLegacy(angularVelocity[1], armB);
     velocity.setSub4(velocity, angularB);
-    return velocity.dot3(normal);
+    return velocity.dot3Lanes(normal);
 }
 
 // hk4dGskCalcToiFinal (map name): regula falsi on the separation between the last two times until it is within the
@@ -656,14 +664,14 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
     const hkConvexShape* shapeA = (const hkConvexShape*)in.m_bodyA->getShape();
     const hkConvexShape* shapeB = (const hkConvexShape*)in.m_bodyB->getShape();
     hkReal radiusSum = shapeB->m_radius + shapeA->m_radius;
+    hkReal toi = tPrev;
+    hkReal newDist = distPrev;
     hkReal speed = (dist - distPrev) / (t - tPrev);
     hkTransform tA;
     hkTransform tB;
     hkTransform aTb;
     hkVector4 normal;
     hkVector4 position;
-    hkReal toi;
-    hkReal newDist;
     for (int i = 0; i < 10; i++) {
         hkReal delta = dist - distPrev;
         if (delta > -tol.m_maxPenetration) {
@@ -722,11 +730,11 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
         }
     }
 
-    const hkProcessCollisionInput& input = *in.m_input;
-    hkReal offset = toi * input.m_stepInfo.m_deltaTime;
+    const hkStepInfo& finalStep = in.m_input->m_stepInfo;
+    hkReal offset = toi * finalStep.m_deltaTime;
     offset = offset > tol.m_toiAccuracy ? offset : tol.m_toiAccuracy;
-    hkReal time = input.m_stepInfo.m_startTime + offset;
-    if (time < output.m_toi.m_time && time < input.m_stepInfo.m_endTime - tol.m_toiAccuracy) {
+    hkReal time = finalStep.m_startTime + offset;
+    if (time < output.m_toi.m_time && time < finalStep.m_endTime - tol.m_toiAccuracy) {
         const hkConvexShape* shape = (const hkConvexShape*)in.m_bodyA->m_shape;
         hkVector4 pointOnA;
         pointOnA.setTransformedPos(tA, position);
@@ -748,7 +756,7 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
                 projectedVelocity = 0.0f < projectedVelocity ? 0.0f : projectedVelocity;
             }
         }
-        projectedVelocity *= input.m_stepInfo.m_invDeltaTime;
+        projectedVelocity *= finalStep.m_invDeltaTime;
         hkContactPointMaterial material;
         material.m_userData = 0;
         hkGskCache cache;
@@ -760,20 +768,13 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
             if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
                 in.m_contactMgr->removeToi(*(const hkCollidable*)in.m_bodyA->getRootCollidable(),
                                            *(const hkCollidable*)in.m_bodyB->getRootCollidable(),
-                                           *(hkContactPointMaterial*)&output.m_toi.m_properties);
+                                           output.m_toi.m_properties);
             }
             output.m_toi.unk24 = projectedVelocity;
             output.m_toi.m_contact = cp;
             output.m_toi.m_time = time;
-            *(hkContactPointMaterial*)&output.m_toi.m_properties = material;
-            output.m_toi.m_gskCache.m_vertices[0] = cache.m_vertices[0];
-            output.m_toi.m_gskCache.m_vertices[1] = cache.m_vertices[1];
-            output.m_toi.m_gskCache.m_vertices[2] = cache.m_vertices[2];
-            output.m_toi.m_gskCache.m_vertices[3] = cache.m_vertices[3];
-            output.m_toi.m_gskCache.m_dimA = cache.m_dimA;
-            output.m_toi.m_gskCache.m_dimB = cache.m_dimB;
-            output.m_toi.m_gskCache.unkA = cache.unkA;
-            output.m_toi.m_gskCache.unkB = cache.unkB;
+            output.m_toi.m_properties = material;
+            output.m_toi.m_gskCache = cache;
         }
     }
     return toi;

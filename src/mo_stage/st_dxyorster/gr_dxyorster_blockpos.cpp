@@ -29,8 +29,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_dxyorster/gr_dxyorster.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -60,7 +61,8 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+// BYTES: never called (no code). The event unit's RTTI name follows the anim command observer's in .data (type
+// record order, as so_motion_module_impl's instantiateMotionChangeParams).
 inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
 #include <yk/yk_normal.h>
@@ -76,11 +78,6 @@ inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observe
 #include <yk/yk_normal.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-
-// MATCH-ONLY: a position copied as three words
-struct dxyorsterWords3 {
-    u32 w0, w1, w2;
-};
 
 grDxYorsterBlockPos* grDxYorsterBlockPos::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grDxYorsterBlockPos* ground = new (Heaps::StageInstance) grDxYorsterBlockPos(taskName);
@@ -112,11 +109,11 @@ grDxYorsterBlockPos::grDxYorsterBlockPos(const char* taskName) : grDxYorster(tas
 
 grDxYorsterBlockPos::~grDxYorsterBlockPos() {
     if (m_hitData != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitData);
+        operator delete[](m_hitData);
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSimple);
+        operator delete[](m_hitSimple);
     }
     m_hitSimple = NULL;
     if (m_simpleSet != NULL) {
@@ -177,8 +174,8 @@ void grDxYorsterBlockPos::updateYakumono(float deltaFrame) {
     } else {
         // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
         // array-construct the same types, so this unit's original allocated untyped bytes.
-        m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData) * 9]);
-        m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple) * 9]);
+        m_hitData = static_cast<soCollisionHitData*>(operator new[](sizeof(soCollisionHitData) * 9, Heaps::StageInstance));
+        m_hitSimple = static_cast<soCollisionHitData::Simple*>(operator new[](sizeof(soCollisionHitData::Simple) * 9, Heaps::StageInstance));
         m_simpleSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
         m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
         m_data = new (Heaps::StageInstance) ykData;
@@ -237,6 +234,6 @@ bool grDxYorsterBlockPos::setNode() {
 void grDxYorsterBlockPos::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     m_yakumono->getDamage();
     if (m_dmgWork != NULL) {
-        m_dmgWork[reinterpret_cast<u8*>(damage)[0x35]] = 1;
+        m_dmgWork[damage->unk35] = 1;
     }
 }

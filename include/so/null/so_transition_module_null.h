@@ -18,7 +18,7 @@ public:
     virtual void addGeneralTerm(int groupID, int unitID, soGeneralTerm* term) { }
     virtual void addGeneralTermLastTerm(int groupID, soGeneralTerm* term) { }
     virtual void clearTransitionTermAll(int groupID) { }
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) { return 1; }
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser) { return 1; }
     virtual soTransitionInfo* getLastTransitionInfo() {
         soTransitionInfo info;
         info.m_groupId = -1;

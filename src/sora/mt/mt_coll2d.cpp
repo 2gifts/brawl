@@ -236,7 +236,8 @@ bool clSegment2D::checkIntersect(const clSegment2D* seg, const clSegment2D* othe
 
 // Crossing of two segments; t receives the fraction along the first one. Collinear segments hit when an end of
 // the other one lies inside the first one (t is not written then).
-int clSegment2D::checkIntersect1(clSegment2D* seg, clSegment2D* other, f32* t) {
+// MATCH-ONLY: __restrict lets the coordinate loads move above the stack frame setup, as in the original.
+int clSegment2D::checkIntersect1(clSegment2D* __restrict seg, clSegment2D* __restrict other, f32* t) {
     int hit = 0;
     Vec2f n;
     Vec2f m;

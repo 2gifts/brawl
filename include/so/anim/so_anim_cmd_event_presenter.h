@@ -51,12 +51,12 @@ public:
     // HYPOTHESIS: constructor that also registers with the given manager (seen in soControllerModuleImpl ctor).
     soAnimCmdEventObserver(s16 unitID, s16 manageID) : soEventObserver<soAnimCmdEventObserver>(unitID) { addObserver(manageID, -1); }
 
-#if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
+#if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     virtual void addObserver(short param1, s8 param2) { addObserverSub(param1, this, param2); } // BYTES: the owning unit's weak copy; the #else units call the sora_melee instance
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#if defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_ANIM_CMD_EVENT_OBSERVER_LONG_PURE)
+#if defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_ANIM_CMD_EVENT_OBSERVER_LONG_PURE)
     // The status module uses the long-index callback with both observer slots pure.
     virtual bool isObserv(char unk1) = 0;
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) = 0;
@@ -66,7 +66,7 @@ public:
 #else
     virtual bool isObserv(char unk1);
 #endif
-#if defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_ANIM_CMD_EVENT_OBSERVER_LONG_PURE)
+#if defined(SO_ANIM_CMD_EVENT_OBSERVER_PURE) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_ANIM_CMD_EVENT_OBSERVER_LONG_PURE)
 #elif defined(WN_ARTICLE_ANIMCMD_INT) || defined(SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID)
     // The article tables share this callback with Weapon's int-index method.
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);

@@ -371,14 +371,16 @@ void soGroundModuleImpl::setGrCollisionFlagAll(u16 value, int mask) {
     }
 }
 
+// HYPOTHESIS: the name. The line count is read through a const pointer, which keeps the collision pointer in the original's
+// register (read directly it is 97.72%: the collision and the count swap registers).
+static inline u16 getLineLen(const grCollision* collision) { return collision->m_lineLen; }
+
 void soGroundModuleImpl::setGrCollisionFlagDefaultAll() {
     if (m_collData == NULL || m_collData->m_lineDatas == NULL) return;
     grCollision* collision = m_collision;
-    // MATCH-ONLY: preserve the native allocation of the collision pointer and loop counters.
-    const volatile grCollision* collision_v = collision;
     if (collision == NULL) return;
-    u16 count = collision_v->m_lineLen;
-    soGroundLineFlagEntry* entries = (soGroundLineFlagEntry*)collision_v->m_lines;
+    u16 count = getLineLen(collision);
+    soGroundLineFlagEntry* entries = (soGroundLineFlagEntry*)collision->m_lines;
     if (count == 0 || entries == NULL) return;
     for (int i = 0; i < count; i++) {
         entries[i].m_flags = m_collData->m_lineDatas[i].m_flags | (entries[i].m_flags & ~0xF);
@@ -915,6 +917,10 @@ void soGroundModuleImpl::ignoreTouchLine(int touchMask, u32 index) {
     }
 }
 
+// HYPOTHESIS: the name. The line is read through a const pointer to the work, so the original reloads it after the
+// checks (read directly it stays in a register, 98.17%).
+static inline grCollisionLine* getWorkLine(const grCollisionLineWork* work) { return work->m_collisionLine; }
+
 bool soGroundModuleImpl::isDiveDown(u32 index) {
     u32 id = getDownLineId(index);
     if (id == 0xFFFF) {
@@ -938,8 +944,7 @@ bool soGroundModuleImpl::isDiveDown(u32 index) {
     if (!ok) {
         return true;
     }
-    // MATCH-ONLY: the original reloads the line pointer from the work after the null checks.
-    return (*(grCollisionLine* volatile*)&work.m_collisionLine)->m_isDive;
+    return getWorkLine(&work)->m_isDive;
 }
 
 namespace jj_28A54 {

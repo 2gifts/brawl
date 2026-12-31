@@ -48,6 +48,15 @@ inline const hkTransform& hkTransform::getIdentity() {
 
 inline void hkVector4::_setTransformedPos(const hkTransform& t, const hkVector4& v) {
     const hkRotation& r = t.m_rotation;
+#ifdef HK_TRANSFORM_POS_ELEMENT_ACCESS // HYPOTHESIS opt-in (hkMultiRayConvexAgent): elements read through the accessors.
+    hkReal vx = v(0);
+    hkReal vy = v(1);
+    hkReal vz = v(2);
+    x = r.getColumn(0)(0) * vx + r.getColumn(1)(0) * vy + r.getColumn(2)(0) * vz + t.m_translation(0);
+    y = r.getColumn(0)(1) * vx + r.getColumn(1)(1) * vy + r.getColumn(2)(1) * vz + t.m_translation(1);
+    z = r.getColumn(0)(2) * vx + r.getColumn(1)(2) * vy + r.getColumn(2)(2) * vz + t.m_translation(2);
+    w = 0.0f;
+#else
 #ifdef HK_TRANSFORM_POS_LOAD_XYZ // MATCH-ONLY opt-in: hkSphereBoxAgent reads the lanes of v in x, y, z order.
     hkReal vx = v.x;
     hkReal vy = v.y;
@@ -61,6 +70,7 @@ inline void hkVector4::_setTransformedPos(const hkTransform& t, const hkVector4&
     y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
     z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
     w = 0.0f;
+#endif
 }
 
 inline void hkVector4::_setTransformedInversePos(const hkTransform& t, const hkVector4& v) {

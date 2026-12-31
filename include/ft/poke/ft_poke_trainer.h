@@ -139,11 +139,18 @@ public:
     }
 };
 
+// The presenter of the trainer and of its Pokemon (the name is in the RTTI). It adds nothing to the entry's.
+class ftPokeEventPresenter : public ftEntryEventPresenter {
+public:
+    ftPokeEventPresenter(s16 manageId) : ftEntryEventPresenter(manageId) { }
+    virtual ~ftPokeEventPresenter() { }
+};
+
 // The module that walks the trainer around the stage while a Pokemon is out (ft_poke_trainer_wandering_module.cpp).
 // HYPOTHESIS: parameter types.
 class ftPokeTrainerWanderingModule {
 public:
-    virtual ~ftPokeTrainerWanderingModule(); // first: the vtable pointer is at 0x0
+    virtual ~ftPokeTrainerWanderingModule() { } // first: the vtable pointer is at 0x0
 
     s32 m_state;   // 0x4, HYPOTHESIS: the wandering state preprocessFixPosition switches on (1 and 2 count dead-area frames)
     u8 m_slot;     // 0x8, HYPOTHESIS: the constructor's argument; replace spreads the trainers by it
@@ -157,7 +164,7 @@ public:
 
     ftPokeTrainerWanderingModule(u8 slot);
     void start(ftPokeTrainer* trainer, const Vec3f* pos, const Vec3f* targetPos, soModuleAccesser* acc);
-    void replace(u8 index, ftPokeTrainer* trainer, soModuleAccesser* acc);
+    void replace(int index, ftPokeTrainer* trainer, soModuleAccesser* acc);
     void setupTargetInfo(ftPokeTrainer* trainer, Fighter* partner, soModuleAccesser* acc);
     void setupGroundDivision(soModuleAccesser* acc, float left, float right, float margin);
     void checkLineLR(AiClBlock* block, Vec3f* pos, Vec2f* left, Vec2f* right);
@@ -177,7 +184,7 @@ class ftPokeTrainer : public ftFighterBuilder<ftPokeTrainerBuildConfig> {
     soArrayContractibleTable<const soStatusData> m_statusTable; // 0x7F8C, HYPOTHESIS: a status table the constructor leaves empty
 public:
     ftData* m_commonData; // 0x7F9C
-    ftEntryEventPresenter m_entryEventPresenter; // 0x7FA0
+    ftPokeEventPresenter m_entryEventPresenter; // 0x7FA0
     ftPokeTrainerWanderingModule m_wandering; // 0x7FAC
     Vec2f m_advFollowPos; // 0x800C: where the "follow" effect of the adventure mode was last placed
 
@@ -200,30 +207,31 @@ public:
     virtual void onDeactivate();
     virtual void attachInstance();
     virtual void detachInstance();
-    virtual void standbyAdvFollow();
-    virtual void setCursor(bool);
-    virtual void setNameCursor(bool);
-    virtual void setLoupe(bool);
-    virtual void setLoupeDamage(bool);
+    virtual void standbyAdvFollow() { }
+    virtual void setCursor(bool) { }
+    virtual void setNameCursor(bool) { }
+    virtual void setLoupe(bool) { }
+    virtual void setLoupeDamage(bool) { }
+    virtual ~ftPokeTrainer() { }
     virtual void setVisibility(int visibility);
     virtual void notifyEventBeat();
     virtual bool isInclude(float* rect, Vec3f* out) const;
-    virtual void notifyEventDeadPartner(int index);
+    virtual void notifyEventDeadPartner(int index, int unk);
     virtual void notifyEventPartnerResourcePrepared();
-    virtual void notifyEventWarp();
+    virtual void notifyEventPokemonStart(int unk1);
+    virtual void notifyEventWarp() { }
     virtual void notifyEventPokemonCollect();
     virtual void notifyEventPokemonChangeCancel();
+    virtual void notifyEventPokemonSpecial(int unk1, int unk2);
     virtual void notifyEventPokemonAppeal();
     virtual void notifyEventPokemonRebirthEnd();
     virtual void notifyEventPokemonAttack();
     virtual void notifyEventPokemonInflict();
     virtual void notifyEventPokemonDamage();
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
-    virtual void notifyEventPokemonStart(int unk1);
-    virtual void notifyEventPokemonSpecial(int unk1, int unk2);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
-    virtual void notifyEventPokeTrainerReplace(u8 index);
+    virtual void notifyEventPokeTrainerReplace(int index);
 
     Fighter* getPartner();
     static bool activeArticle(wnPokeTrainerMBall* weapon, soModuleAccesser* acc);
@@ -242,5 +250,32 @@ static_assert(offsetof(ftPokeTrainer, m_advFollowPos) == 0x800C, "follow");
 class ftPokeTrainerExtendParamAccesser : public ftExtendParamAccesserEx<3999, 9, 23999, 4> {
 public:
     ftPokeTrainerExtendParamAccesser() : ftExtendParamAccesserEx<3999, 9, 23999, 4>(Fighter_PokeTrainer) { }
-    virtual void setup(const u8* extData);
+    virtual ~ftPokeTrainerExtendParamAccesser() { }
+    virtual void setup(const u8* extData) {
+        ftExtendParamAccesserEx<3999, 9, 23999, 4>::setup(extData);
+        const ftData* data = reinterpret_cast<const ftData*>(extData);
+        for (int variation = 0; variation < NumVariations; variation++) {
+            void* group;
+            if (variation == 0) {
+                group = data->extendParam[0];
+            } else {
+                group = data->extendParam[1];
+            }
+            const float* floats = static_cast<const float*>(group);
+            const int* ints = static_cast<const int*>(group);
+            m_floats[variation][0] = &floats[0];
+            m_floats[variation][1] = &floats[1];
+            m_floats[variation][2] = &floats[2];
+            m_floats[variation][3] = &floats[3];
+            m_floats[variation][4] = &floats[6];
+            m_floats[variation][5] = &floats[7];
+            m_floats[variation][6] = &floats[8];
+            m_floats[variation][7] = &floats[9];
+            m_floats[variation][8] = &floats[12];
+            m_ints[variation][0] = &ints[4];
+            m_ints[variation][1] = &ints[5];
+            m_ints[variation][2] = &ints[10];
+            m_ints[variation][3] = &ints[11];
+        }
+    }
 };

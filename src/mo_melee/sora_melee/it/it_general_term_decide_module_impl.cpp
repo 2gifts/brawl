@@ -174,15 +174,16 @@ bool itGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         bool useLr = ARG_NUM() > 4 ? term->getArg(4).getBoolData() : true;
         int i;
         int num;
-        soPostureModule* posture = &moduleAccesser->getPostureModule();
-        Vec2f pos(posture->getPos().m_x, posture->getPos().m_y);
+        // MATCH-ONLY: Keep the posture pointer in r27.
+        soPostureModule* posture[1] = { &moduleAccesser->getPostureModule() };
+        Vec2f pos(posture[0]->getPos().m_x, posture[0]->getPos().m_y);
         StageObject* fighters[9];
         num = dynamic_cast<BaseItem&>(*moduleAccesser->m_stageObject).enumFighter(fighters, 1);
         for (i = 0; i < num; i++) {
             Vec3f hipPos = ftExternalValueAccesser::getHipPos(static_cast<Fighter*>(fighters[i]));
             Vec3f diff(pos - Vec2f(hipPos), 0.0f);
             if (useLr) {
-                diff.m_x *= posture->getLr();
+                diff.m_x *= posture[0]->getLr();
             }
             if (diff.m_x >= rangeMin.m_x && diff.m_x <= rangeMax.m_x && diff.m_y >= rangeMin.m_y &&
                 diff.m_y <= rangeMax.m_y) {

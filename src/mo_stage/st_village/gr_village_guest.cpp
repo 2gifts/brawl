@@ -35,13 +35,9 @@ public:
     virtual float getDamage();
 };
 
-// BYTES: the absolute value goes through an inline function on double, like the one of MSL.
-static inline double fabsInline(double x) {
-    return __fabs(x);
-}
-
 static inline bool villageNearZero(float v) {
-    float a = fabsInline(v);
+    double absolute = fabs(v);
+    float a = absolute;
     bool result = false;
     if (a < 1e-5f) {
         result = true;

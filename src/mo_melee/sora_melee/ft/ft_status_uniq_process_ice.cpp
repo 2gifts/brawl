@@ -48,7 +48,8 @@ public:
     virtual bool checkDamage(soModuleAccesser* moduleAccesser, void* damage);
 };
 
-// MATCH-ONLY: the original pool starts with an unreferenced int before the float constants.
+// BYTES: the original pool starts with an int that no function reads, before the float constants; kept as an object, as
+// the unread pool words of ft_status_uniq_process_swallowed.
 extern const int g_ftStatusUniqProcessIcePoolPad = 3;
 
 ftStatusUniqProcessIce g_ftStatusUniqProcessIce;
@@ -207,8 +208,8 @@ void ftStatusUniqProcessIce::exitStatus(soModuleAccesser* moduleAccesser, int ne
     hit.set(static_cast<soSet<soCollisionHitData>*>(soValueAccesser::getConstantIndefinite(moduleAccesser, 0xa803, 0)), 0);
 }
 
-// MATCH-ONLY: the original reads the damage record above the prologue saves, which MWCC does for a restrict (or
-// const) pointer; the virtual's signature fixes the parameter type, so the definition marks it __restrict.
+// BYTES: __restrict, the original reads the damage record above the prologue saves (as gr_madein and gr_earth_oniyon; the
+// virtual's signature fixes the parameter type, and a const local record pointer gives 85%).
 bool ftStatusUniqProcessIce::checkDamage(soModuleAccesser* moduleAccesser, void* __restrict damage) {
     if (static_cast<ftIceDamageRecord*>(damage)->m_attribute == soCollisionAttackData::Attribute_Fire) {
         moduleAccesser->getControllerModule().endClatter(0);

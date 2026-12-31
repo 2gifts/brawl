@@ -60,7 +60,9 @@ struct soStatusData {
     u32 unkC_20 : 2;
     u32 m_isKeepCatch : 1; // HYPOTHESIS: soCollisionCatchModuleImpl keeps its parts on a status change when it is set
     u32 m_isKeepSearch : 1; // HYPOTHESIS: the same for soCollisionSearchModuleImpl
-    u32 unkC_24 : 4;
+    u32 unkC_24 : 2;
+    u32 m_isKeepEffect : 1; // HYPOTHESIS: soEffectModuleImpl keeps its effects on a status change when it is set
+    u32 unkC_27 : 1;
     u32 unkC_28 : 1;
     u32 unkC_29 : 3;
 #endif

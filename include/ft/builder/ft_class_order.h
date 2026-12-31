@@ -63,6 +63,16 @@
 #include <so/damage/so_damage_module_impl.h>
 #endif
 #include <so/sound/so_sound_3d_generator_accesser_impl.h>
+#ifdef FT_CLASS_ORDER_ANIM_CMD_TABLE
+// BYTES, data order: the anim cmd table (with its two bases) is defined between soAreaModuleImpl and ftAreaModuleImpl.
+#include <so/area/so_area_module_impl.h>
+#include <ft/builder/ft_dol_contractible_table.h>
+struct acAnimCmdConv;
+typedef const acAnimCmdConv* acAnimCmdConvPtr;
+// The link base comes first in the type information, so it is completed before the table and its array base.
+static_assert(sizeof(soConnectable<soArrayContractibleTable<acAnimCmdConvPtr> >) == 0x4, "Class is wrong size!");
+FT_DOL_CONTRACTIBLE_TABLE(acAnimCmdConvPtr);
+#endif
 #include <ft/ft_area_module_impl.h>
 #ifdef SO_DAMAGE_MODULE_ACTOR_FULL
 #include <so/damage/so_damage_module_actor.h>

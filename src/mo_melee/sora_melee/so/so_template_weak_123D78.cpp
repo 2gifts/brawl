@@ -20,11 +20,6 @@
 #include <so/templates/so_array_value_ftInstanceManager_InstanceInfo.h>
 #include <types.h>
 
-extern "C" {
-int fn_27_11581C(ftEntry* entry);
-void fn_27_116CCC(ftEntry* entry, u32 a, u32 b);
-}
-
 // MATCH-ONLY: the unit's data is not reproduced in the source yet; the per-kind AI pac flags are read from the
 // original's data label.
 extern const u8 lbl_27_rodata_1E18[];
@@ -111,13 +106,13 @@ Input* ftInput::getInputSub() const {
 
 // Hands the enable state to the AI manager and the entry, then refreshes the manager's global switch.
 inline void ftInput::updateEnable() {
-    int enable = 0;
+    bool enable = false;
     int player = m_entry->m_playerNo;
     if (unk0_80 && unk8 != 0) {
-        enable = 1;
+        enable = true;
     }
     aiMgr::setEnablePlayer(player, enable, 1);
-    if (fn_27_11581C(m_entry) == 0) {
+    if (m_entry->isResult() == false) {
         aiMgr* mgr = g_aiMgr;
         s8 state;
         if (player < 0 || (u32)player >= 14) {
@@ -125,7 +120,7 @@ inline void ftInput::updateEnable() {
         } else {
             state = mgr->m_chrState[player];
         }
-        fn_27_116CCC(m_entry, enable, state == 0);
+        m_entry->setController(enable, state == 0);
     }
     syncManager();
 }

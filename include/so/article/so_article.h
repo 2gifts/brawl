@@ -100,7 +100,7 @@ public:
     virtual void setVisibilityWhole(bool);
     virtual void setVisibility(int, int);
     virtual void set2nd(u8);
-#ifdef WN_WEAPON_BUILDER // inline in the article RELs (weak copies)
+#if defined(WN_WEAPON_BUILDER) && !defined(SO_ARTICLE_EMPTY_ACTION_OUT_OF_LINE) // inline in the article RELs (weak copies)
     virtual void action(int, float) { }
 #else
     virtual void action(int, float);
@@ -128,7 +128,7 @@ public:
     // declaration of the name sets where the Weapon thunk of updateLogAttackInfo is emitted.
     void updateLogAttackInfo(u32 teamOwnerId);
 #endif
-#ifdef WN_WEAPON_BUILDER // inline in the article RELs (weak copies)
+#if defined(WN_WEAPON_BUILDER) && !defined(SO_ARTICLE_EMPTY_ACTION_OUT_OF_LINE) // inline in the article RELs (weak copies)
     virtual void intrudeLogAttackInfo() { }
 #else
     virtual void intrudeLogAttackInfo();

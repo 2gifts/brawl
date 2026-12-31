@@ -1,5 +1,3 @@
-// MATCH-ONLY: selects the form of SetWindowRect (ms_text_writer_base.h) that this unit was built with
-#define MS_MESSAGE_RECT_NORMALIZE
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
@@ -442,7 +440,8 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                 u32 color = (p[4] + (p[3] << 8)) + ((p[1] << 24) + (p[2] << 16));
                 u8 lineWidth = p[5];
                 p += 6;
-                // MATCH-ONLY: declared ahead of the scales; this order gives the original float registers
+                // BYTES: declared ahead of the scales; the float registers follow the declaration order (declared at the
+                // reads 99.70%), as wn_sheik_iron_wire_status_uniq_process_fall's param ahead of wire.
                 float bottom, right, top, left;
                 float scaleX = 1.0f;
                 float scaleY = scaleX;
@@ -469,8 +468,8 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                     textWidth = r.GetWidth();
                     if (m_rect.GetWidth() < textWidth) {
                         float scale = GetScaleH();
-                        // MATCH-ONLY: one chained statement keeps the ratio and the scale in the original registers
-                        scale *= m_84 = m_rect.GetWidth() / textWidth;
+                        m_84 = m_rect.GetWidth() / textWidth;
+                        scale *= m_84;
                         m_unknownFontWidthModifier = scale;
                     }
                 }
@@ -1114,13 +1113,12 @@ int Message::stripTags(const u8* src, int len, int unused, u8* dst) {
                 int n;
                 u8 len1;
                 u8* lenPtr;
-                // MATCH-ONLY: the original reloads the tag byte instead of reusing the switch value
-                *dst++ = *(const u8*)&p[0];
+                *dst++ = *p++;
                 lenPtr = dst;
-                len1 = p[1];
+                len1 = p[0];
                 dst += 2;
-                len2 = p[2];
-                p += 3;
+                len2 = p[1];
+                p += 2;
                 n = stripTags(p, len1, 0xffff, tmp);
                 lenPtr[0] = n;
                 memcpy(dst, tmp, n);

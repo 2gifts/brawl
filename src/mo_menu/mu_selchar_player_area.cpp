@@ -36,8 +36,8 @@ void* lbl_10_bss_8[2];
 
 // BYTES: the original inlines it here although mu_selchar.cpp has its only copy: it is an inline function of the header,
 // and the linker kept the copy of the first object.
-// MATCH-ONLY: the accessor keeps the data pointer apart, which fixes the registers of the functions compiled with
-// opt_propagation off.
+// HYPOTHESIS: name; an inline getter of the original, as in mu_tour_entry (a plain load gives the functions compiled with
+// opt_propagation off other registers).
 static inline gmSelCharData* getSelCharData() {
     return g_GameGlobal->m_selCharData;
 }
@@ -211,6 +211,12 @@ void muSelCharPlayerArea::initCharKind(MuSelchkind charKind) {
     m_charKind = charKind;
 }
 
+// HYPOTHESIS: name; an inline getter of the original (a load through a const area: a plain local gives the wifi object
+// another saved register, 99.85%).
+static inline MuObject* getObj(const muSelCharPlayerArea* area, int index) {
+    return area->m_objs[index];
+}
+
 // Makes the texts of the area: the name on its button, the lines of the lists, the name that is typed and the names of
 // the friend.
 void muSelCharPlayerArea::initMsg(void* msgData) {
@@ -241,8 +247,7 @@ void muSelCharPlayerArea::initMsg(void* msgData) {
     msg->setFontType(0x1C, 1);
     msg->setAlignMode(0x1C, MuMsg::Align_Left);
     msg->setFontWidthModeFixed(0x1C, 28.0f);
-    // MATCH-ONLY: the reference to the converted value changes only the order in which the registers are given out.
-    MuObject* const& wifiObj = static_cast<MuObject*>(m_objs[37]);
+    MuObject* wifiObj = getObj(this, 37);
     if (wifiObj) {
         msg->attachScnMdlSimple(0x1D, wifiObj->m_sceneModel, 0, 0.0625f);
         msg->setFontType(0x1D, 1);
@@ -463,7 +468,9 @@ void muSelCharPlayerArea::setPoke3(int poke) {
     }
 }
 
-// MATCH-ONLY: the body of changeNormalModeToWifiMode; the two wifiExit functions inline it directly.
+// The body of changeNormalModeToWifiMode, which the two wifiExit functions also inline.
+// BYTES: an inline helper, as ft_szerosuit's activateArmorCall (in the member body: same instructions, other saved
+// registers in the member, 99.73%; the wifiExit functions calling the member instead, 99.74%).
 static inline void changeToWifiMode(muSelCharPlayerArea* self) {
     int areaIdx;
     muSelCharHand* hand = self->m_selCharCoin->m_hand;
@@ -513,9 +520,7 @@ static inline void changeToWifiMode(muSelCharPlayerArea* self) {
     self->_0 = 1;
 }
 
-// MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
-#pragma inline_max_auto_size(400)
 #pragma opt_propagation off
 void muSelCharPlayerArea::main() {
     u8 kind;
@@ -770,7 +775,7 @@ void muSelCharPlayerArea::changeEntryModeToNormalMode(int controllerNo) {
 }
 
 // Leaves the area of a player that is not online: the area shows the wifi panel.
-// MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
+// BYTES: main above inlines this whole body (the unit's auto-inline limit is raised for it, as in hkMultiRayConvexAgent).
 #pragma push
 #pragma inline_max_auto_size(400)
 #pragma opt_propagation off
@@ -789,9 +794,7 @@ void muSelCharPlayerArea::wifiRequestPlayerEntry(int entry) {
 
 // A player leaves the area over wifi: the hand takes the coin back and the area closes. In a friend battle the
 // panel then shows the friend again.
-// MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
-#pragma inline_max_auto_size(400)
 #pragma opt_propagation off
 void muSelCharPlayerArea::wifiExitPlayer() {
     g_muWifiInterfaceTask->exitNodePlayer(m_areaIdx);
@@ -814,9 +817,7 @@ void muSelCharPlayerArea::wifiCPUPlayerEntry() {
 }
 
 // The computer of the area leaves over wifi, the same way as a player.
-// MATCH-ONLY: the limit lets the compiler inline changeNormalModeToWifiMode into its callers as in the original.
 #pragma push
-#pragma inline_max_auto_size(400)
 #pragma opt_propagation off
 void muSelCharPlayerArea::wifiExitCpuPlayer() {
     fn_800D7C0C(g_muWifiInterfaceTask, m_areaIdx, 0);

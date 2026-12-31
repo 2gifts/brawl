@@ -449,8 +449,8 @@ void muPrizeWndTask::openWnd(int index) {
 
 
 void muPrizeWndTask::setWndFigurePrize(int index) {
-    // MATCH-ONLY: these locals are declared (here and apart from their assignments) in the order that reproduces the
-    // original register and stack assignment.
+    // BYTES: these locals are declared (here and apart from their assignments) in the order of the native register and
+    // stack assignment (declaration order, as wn_game_watch_octopus).
     nw4r::g3d::ScnMdlExpand* group;
     MuObject* figObj = unk40[2];
     u32 line;
@@ -478,7 +478,8 @@ void muPrizeWndTask::setWndFigurePrize(int index) {
     rotate.m_y = texSize.m_y * scale.m_y;
     rotate.m_z = 1.0f;
     figObj->setRotate(&rotate);
-    // MATCH-ONLY: offset.y is read before offset.x and stored after it.
+    // BYTES: offset.y is read before offset.x and stored after it (in order, swapped and copy forms differ; as
+    // hkAgent1nMachine_initInputAtTime).
     float offY = placement[1];
     offset.m_x = placement[0];
     offset.m_y = offY;
@@ -509,7 +510,7 @@ void muPrizeWndTask::setWndSealPrize(int index) {
     u16 sealId = prizeList[index].unk8_id;
     muPrizeWndTask7TexLoadFv& sealTex = unk2C4[index];
     MuObject* sealObj = unk40[3];
-    // MATCH-ONLY: the message locals are declared before group to reproduce the original register assignment.
+    // BYTES: the message locals are declared before group (native register assignment; declaration order).
     u32 line;
     void* message;
     int pos;

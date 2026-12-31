@@ -55,7 +55,7 @@ void grPlanktonBg::update(float deltaFrame) {
 
 // HYPOTHESIS: the overload of ftManager::enumIncludeEntryId that lists the fighters inside a rectangle with their places (the
 // headers only know the one that takes an entry id; this is the same symbol of sora_melee).
-extern "C" int enumIncludeEntryId__9ftManagerCFi(const ftManager* manager, Rect2D* area, int* ids, Vec3f* positions, int unk);
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(const ftManager* manager, Rect2D* area, int* ids, Vec3f* positions, int unk);
 
 static inline void setRect(Rect2D& r, float x, float y, float w, float h) {
     float hw = 0.5f * w; float hh = 0.5f * h; r.m_left = x - hw; r.m_right = x + hw; r.m_up = y + hh; r.m_down = y - hh;
@@ -76,7 +76,7 @@ void grPlanktonBg::updateArea(float deltaFrame) {
         float height = m_posSuimen[0].m_y - m_posSuimen[1].m_y;
         Rect2D area;
         setRect(area, x, m_posSuimen[0].m_y - height * 0.5f, width, height);
-        int found = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, ids, positions, 1);
+        int found = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, &area, ids, positions, 1);
         if (found > 0) {
             s32 count = found;
             for (int i = 0; i != count; i++) {

@@ -177,13 +177,21 @@ public:
         return *this;
     }
 
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
+    // A unit whose original has at(), size() and atSub() with the pending template members, at its end (the model module).
+    virtual T& atSub(s32 index) const;
+#endif
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // The status table's accessors belong to a later unit.
     virtual T& at(s32 index);
 #else
     virtual T& at(s32 index) { return atSub(index); }
 #endif
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
+    virtual const T& at(s32 index) const;
+#else
     virtual const T& at(s32 index) const { return atSub(index); }
+#endif
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
     virtual void shift();
@@ -223,7 +231,7 @@ public:
     }
 #endif
 
-#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+#if defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS)
     // BYTES: emit size with the pending template members, after the status history array destructor.
     virtual s32 size() const;
 #else
@@ -241,13 +249,42 @@ public:
 
     bool isNull() const { return false; }
 
+#ifndef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
     virtual T& atSub(s32 index) const {
         if (index >= m_size && this->m_link) {
             return this->m_link->at(index - m_size);
         }
         return m_elements[index];
     }
+#endif
 };
+
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS
+template <typename T>
+T& soArrayContractibleTable<T>::atSub(s32 index) const {
+    if (index >= m_size && this->m_link) {
+        return this->m_link->at(index - m_size);
+    }
+    return m_elements[index];
+}
+
+template <typename T>
+const T& soArrayContractibleTable<T>::at(s32 index) const {
+    return atSub(index);
+}
+
+template <typename T>
+s32 soArrayContractibleTable<T>::size() const {
+    s32 res = m_size;
+    if (!m_elements) {
+        res = 0;
+    }
+    if (this->m_link) {
+        return res + this->m_link->size();
+    }
+    return res;
+}
+#endif
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
 template <typename T>
@@ -520,9 +557,14 @@ public:
         return m_units[m_next].m_next >= 0;
     }
 
+#ifdef SO_ARRAY_LIST_ENUMERATOR_IS_END_OUT_OF_CLASS
+    // Opt-in (soEffectModuleImpl): defined in the unit, so isEnd comes out where the unit names it.
+    virtual bool isEnd() const;
+#else
     virtual bool isEnd() const {
         return m_next < 0;
     }
+#endif
 
 #ifdef SO_ARRAY_LIST_CTOR_FLAG
     // BYTES: the Pikmin troops manager unit keeps the enumerator's current-element accessor out of line.
@@ -1111,13 +1153,19 @@ public:
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     virtual void clear();
 #endif
+#ifndef SO_ARRAY_VECTOR_ABSTRACT_DTOR_AFTER_CLEAR
     virtual ~soArrayVectorAbstract();
+#endif
     virtual void pop();
     virtual void insert(s32 index, const T& newElement);
     virtual void erase(s32 index);
     virtual void set(s32 start, const T& elm, s32 count);
 #ifndef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     virtual void clear();
+#endif
+#ifdef SO_ARRAY_VECTOR_ABSTRACT_DTOR_AFTER_CLEAR
+    // BYTES: opt-in (ft_entry): the destructor is declared after clear, its weak copy follows push, erase and clear.
+    virtual ~soArrayVectorAbstract();
 #endif
     virtual bool isNull() const;
     virtual s32 capacity() const = 0;
@@ -1340,7 +1388,7 @@ public:
 #ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
     // BYTES: Kirby constructs an array of vectors through MWCC's default-argument constructor wrapper.
     soArrayVector(s32 size = 0, s32 = 0);
-#elif defined(SO_ARRAY_VECTOR_FORWARD_DECLARED)
+#elif defined(SO_ARRAY_VECTOR_FORWARD_DECLARED) || defined(SO_ARRAY_VECTOR_SIZE_CTOR_BELOW)
     soArrayVector(s32 size, s32 = 0); // defined below the class, like the other members
 #elif defined(SO_ARRAY_SPLIT_VECTOR_CTOR)
     soArrayVector(s32 size);
@@ -1430,7 +1478,9 @@ template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
 #endif
 
-#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+// SO_ARRAY_VECTOR_SIZE_CTOR_BELOW (opt-in): only the size constructor below the class, without the forward declaration;
+// the instance's vtable is requested with the pending template functions (the Poke Ball unit).
+#if defined(SO_ARRAY_VECTOR_FORWARD_DECLARED) || defined(SO_ARRAY_VECTOR_SIZE_CTOR_BELOW)
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
 #ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE

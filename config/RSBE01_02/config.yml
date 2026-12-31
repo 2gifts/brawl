@@ -17,6 +17,7 @@ force_active:
 - create__12hkScratchpadFv
 - setLoopTex__16gfModelAnimationFb
 - getPos__8MuObjectFP5Vec3f
+- setLoopTex__16gfModelAnimationFb # Retained in main even without a linked caller.
 - __get_typeid
 - create__13hkSystemClockFv
 - startFileReadSyncMode__13ipKeyRecorderFv
@@ -336,7 +337,7 @@ modules:
   hash: e7df6fbddda7e802034539f8020a1c295dd3ed6a
   splits: config/RSBE01_02/rels/st_halberd/splits.txt
   symbols: config/RSBE01_02/rels/st_halberd/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stHalberdFv, HomeBtnIcon]
 - object: files/module/st_starfox.rel
   hash: 89ea4079253db2b581aefb20095451a833f75bb6
   splits: config/RSBE01_02/rels/st_starfox/splits.txt
@@ -471,7 +472,7 @@ modules:
   hash: a129355ef535dd2f90a4f7dd008a0c9464ad1543
   splits: config/RSBE01_02/rels/st_dxzebes/splits.txt
   symbols: config/RSBE01_02/rels/st_dxzebes/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stDxZebesFv, HomeBtnIcon]
 - object: files/module/st_stageedit.rel
   hash: 004797ffb413e7ff2243ee8f7104ed293ce03dd5
   splits: config/RSBE01_02/rels/st_stageedit/splits.txt

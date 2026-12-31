@@ -36,7 +36,8 @@ void soPostureModuleImpl::init(Vec3f* pos, float lr) {
     soPostureModuleSimple::init(pos, lr);
     initRot();
     initRotYLr();
-    // MATCH-ONLY: the original loads all three components before storing any.
+    // BYTES: the original loads all three components before storing any (named locals; a const Vec3f* parameter does it
+    // too, but the soPostureModule virtual fixes the type for Simple and Null; same idiom as hkAgent1nMachine_initInputAtTime).
     float z, y, x, scale;
     x = pos->m_x;
     scale = 1.0f;
@@ -58,7 +59,8 @@ Vec3f soPostureModuleImpl::getPrevRoughPos() const {
 }
 
 void soPostureModuleImpl::setPrevRoughPos(Vec3f* roughPos) {
-    // MATCH-ONLY: the original loads all three components before storing any.
+    // BYTES: the original loads all three components before storing any (named locals; a const Vec3f* parameter does it
+    // too, but the soPostureModule virtual fixes the type for Simple and Null; same idiom as hkAgent1nMachine_initInputAtTime).
     float z, y, x;
     x = roughPos->m_x;
     y = roughPos->m_y;

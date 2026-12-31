@@ -541,7 +541,8 @@ Vec2f muSelCharHand::getControllerStick(int controllerNo) {
 // What is under the hand: the parts of the screen, then the coins and the areas of the players. `arg` receives the coin
 // or the area for the kinds that have one, `rect` the rectangle of what was hit.
 int muSelCharHand::getCollKind(int* arg, float* rect) {
-    muSelCharTask* task = m_selCharPlayerArea->m_selCharTask;
+    // MATCH-ONLY: Bind the pointer temporary to keep task in r31 across collision checks.
+    muSelCharTask* const& task = static_cast<muSelCharTask*>(m_selCharPlayerArea->m_selCharTask);
     Vec2f pos = getPos();
     Vec2f handPos = pos;
     if (m_selCharPlayerArea->m_controllerNo < 0) {
@@ -683,3 +684,11 @@ void muSelCharHand::bButtonHoldProc() {
 void muSelCharHand::resetBButtonCnt() {
     m_bButtonCnt = 0;
 }
+
+// Constants at the end of the file that nothing refers to.
+extern const float lbl_10_rodata_858 = 8.0f;
+extern const int lbl_10_rodata_85C = 3;
+extern const float lbl_10_rodata_860 = 15.0f;
+extern const int lbl_10_rodata_864 = 7;
+extern const int lbl_10_rodata_868 = 63;
+extern const int lbl_10_rodata_86C = 267;

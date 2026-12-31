@@ -30,8 +30,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_norfair/gr_norfair.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -61,8 +62,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <gf/gf_model.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/gr_calc_world_callback.h>
@@ -379,7 +378,7 @@ void grNorfairDoor::setHit() {
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
     setYakumono(yakumono);
     if (false) {
-        // MATCH-ONLY: zero code; the absolute attack part destructor is first used here (weak copy order, as in grJungleAshiba01)
+        // BYTES: zero code; the absolute attack part destructor is first used here (weak copy order, as in grJungleAshiba01)
         soCollisionAttackAbsolute absolute;
     }
 }

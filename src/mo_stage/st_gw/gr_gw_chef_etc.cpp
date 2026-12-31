@@ -86,7 +86,7 @@ grGWChefEtc::grGWChefEtc(const char* taskName) : grGW(taskName) {
     memset(m_nodeMeal, 0, sizeof(m_nodeMeal));
     memset(m_nodeChef, 0, sizeof(m_nodeChef));
     memset(m_meal, 0, sizeof(m_meal));
-    // MATCH-ONLY: clears the chef timer, hp and the three place bytes in one memset, as the original does
+    // the chef timer, hp and the place / state / attack bytes in one run (as st_donkey and st_dxzebes clear theirs)
     memset(&m_timerChef, 0, 0xc);
     m_posLimitWork = NULL;
     m_posEnd.m_x = 0.0f;
@@ -130,12 +130,11 @@ grGWChefEtc::grGWChefEtc(const char* taskName) : grGW(taskName) {
 
 grGWChefEtc::~grGWChefEtc() {
     if (m_hitData != NULL) {
-        // MATCH-ONLY: the hit array is allocated as raw bytes, so its delete[] has no element cookie
-        delete[] reinterpret_cast<u8*>(m_hitData);
+        operator delete[](m_hitData); // raw storage (no element destruction, no array cookie)
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSimple);
+        operator delete[](m_hitSimple);
     }
     m_hitSimple = NULL;
     if (m_hitSet != NULL) {
@@ -568,8 +567,8 @@ void grGWChefEtc::updateCallBack(float deltaFrame) {
 // attacks of the pans and of the chef.
 void grGWChefEtc::setHit() {
     // The hit data arrays are raw allocations (no constructor runs), as in grDxGreensBlockPos::setHit.
-    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData) * 4]);
-    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple) * 4]);
+    m_hitData = static_cast<soCollisionHitData*>(operator new[](sizeof(soCollisionHitData) * 4, Heaps::StageInstance));
+    m_hitSimple = static_cast<soCollisionHitData::Simple*>(operator new[](sizeof(soCollisionHitData::Simple) * 4, Heaps::StageInstance));
     m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;
@@ -605,8 +604,9 @@ void grGWChefEtc::setHit() {
     typedef ykNormal<soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 5, 0, soCollisionAttackModuleImpl, 1, false, true>,
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 4, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
-    // MATCH-ONLY: instantiate the absolute attack before the embedded arrays, in the original weak symbol order.
     if (false) {
+        // BYTES: zero code; the absolute attack part destructor is first used here, before the embedded arrays (weak copy
+        // order, as gr_adventure_move_attack_ground and gr_earth_oniyon)
         soCollisionAttackAbsolute absolute;
     }
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
@@ -620,9 +620,7 @@ void grGWChefEtc::setAttackChef(u32 index) {
     offset.m_x = 0.0f;
     offset.m_y = 0.0f;
     offset.m_z = 0.0f;
-    // MATCH-ONLY: a [pos][2] subscript folds the +2 into the load displacement; a flat index keeps it in the index
-    u32 nodeIndex = m_posChef * 3 + 2;
-    setAttackGimmickDetails(&attack, 0, &offset, 10.0f, 90, 70, 100, 70, 1.0f, 1.0f, 1.0f, getNodeChef(nodeIndex),
+    setAttackGimmickDetails(&attack, 0, &offset, 10.0f, 90, 70, 100, 70, 1.0f, 1.0f, 1.0f, getNodeChef(m_posChef * 3 + 2),
                             0x3FF, 7, false, 15, soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Small,
                             soCollisionAttackData::Sound_Attribute_None, false, false, false, true, false, false, 0, 60, false,
                             false, false, soCollisionAttackData::Lr_Check_Pos, false, false, false, false, false,

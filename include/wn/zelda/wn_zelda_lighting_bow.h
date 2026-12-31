@@ -101,6 +101,7 @@ public:
 // The sora_melee unit mode of the articles (the module builder constructor calls every getter out of line), as in
 // wn_peach_kinopio.cpp / wn_mario_fireball.cpp: the member layout below is the one of the generic builder, spelled out so
 // that the constructor can be defined by hand (wn_zelda_lighting_bow_builder_ctor.h).
+#ifndef FT_LINK_ORDER // the trainer's fighter unit only destroys the articles
 // BYTES: the sora_melee article units construct the situation module builder with the module accesser first (the fighter
 // RELs pass the unit id first, see ft/builder/ft_module_builders.h). Same type, so the symbols keep their names.
 #ifdef WN_SITUATION_BUILDER_GENERIC // BYTES: a real template member set, emitted with the other module builders (Link's bow arrow)
@@ -117,6 +118,7 @@ public:
         m_module(unitId, acc, regDesc) { }
     soSituationModuleImpl* getModule() { return &m_module; }
 };
+#endif
 
 // The search collision builder of a configuration and the type its constructor takes the task category as: none by
 // default; an article with a search collision (Samus's bomb) specializes this for its configuration.

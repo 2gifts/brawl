@@ -32,25 +32,94 @@ struct hkBallSocketChainMatrices {
 };
 
 static inline void hkChain_mul4(hkVector4& v, const hkVector4& a) {
-    v.x *= a.x;
-    v.y *= a.y;
-    v.z *= a.z;
-    v.w *= a.w;
+    v(0) *= a(0);
+    v(1) *= a(1);
+    v(2) *= a(2);
+    v(3) *= a(3);
 }
 
-static inline hkReal hkChain_horizontalAdd3(const hkVector4& v) {
+static inline hkSimdReal hkChain_horizontalAdd3(const hkVector4& v) {
     return v.z + (v.x + v.y);
+}
+
+// HYPOTHESIS: the lane-wise products with every element reached through operator()(int), like hkVector4ByIndex.h.
+static inline void hkChain_setMul4(hkVector4& out, const hkVector4& a, const hkVector4& b) {
+    out(0) = a(0) * b(0);
+    out(1) = a(1) * b(1);
+    out(2) = a(2) * b(2);
+    out(3) = a(3) * b(3);
 }
 
 static inline hkReal hkChain_max2(hkReal a, hkReal b) {
     return a > b ? a : b;
 }
 
+// HYPOTHESIS: accessors of the two angular parts of a row.
+static inline const hkVector4& hkRowAngA(const hkChainJacobianRow& r) { return r.m_angularA; }
+static inline const hkVector4& hkRowAngB(const hkChainJacobianRow& r) { return r.m_angularB; }
+
+// HYPOTHESIS: J M^-1 J^T of two rows of the same link: both bodies contribute.
+static inline hkReal hkChain_getDiagonalEntry(const hkChainJacobianRow& ra, const hkChainJacobianRow& rb, const hkVelocityAccumulator* accA,
+    const hkVelocityAccumulator* accB) {
+    hkVector4 lin;
+    hkChain_setMul4(lin, ra.m_linear, rb.m_linear);
+    hkVector4 angA;
+    hkChain_setMul4(angA, ra.m_angularA, rb.m_angularA);
+    hkVector4 angB;
+    hkChain_setMul4(angB, ra.m_angularB, rb.m_angularB);
+    hkVector4 invMassA;
+    invMassA.setAll(accA->unk30.w);
+    hkVector4 invMassB;
+    invMassB.setAll(accB->unk30.w);
+    hkVector4 linA;
+    linA.setMul4(invMassA, lin);
+    hkVector4 linB;
+    linB.setMul4(invMassB, lin);
+    hkChain_mul4(angA, accA->unk30);
+    hkChain_mul4(angB, accB->unk30);
+    angA.add4(angB);
+    linA.add4(linB);
+    angA.add4(linA);
+    return hkChain_horizontalAdd3(angA);
+}
+
+// HYPOTHESIS: J M^-1 J^T of a row of one link and a row of the next one, through the body they share.
+static inline hkReal hkChain_getCouplingEntry(const hkChainJacobianRow& ra, const hkChainJacobianRow& rb, const hkVelocityAccumulator* acc) {
+    hkVector4 lin;
+    lin.setMul4(ra.m_linear, rb.m_linear);
+    hkVector4 ang;
+    ang.setMul4(hkRowAngB(ra), hkRowAngA(rb));
+    hkVector4 invMass;
+    invMass.setAll(acc->unk30.w);
+    hkVector4 linW;
+    linW.setMul4(invMass, lin);
+    hkChain_mul4(ang, acc->unk30);
+    ang.sub4(linW);
+    return hkChain_horizontalAdd3(ang);
+}
+
+// HYPOTHESIS: the symmetric 3x3 block of link i, cfm added on its diagonal.
+static inline void hkChain_calcDiagonal(hkMatrix3& diagonal, int i, int row, const hkChainJacobianRow* rows, const char* accumulators,
+                                       const int* offsets, hkReal cfm) {
+    for (int a = 0; a < 3; a++) {
+        for (int b = a; b < 3; b++) {
+            const hkChainJacobianRow& ra = rows[row + a];
+            const hkChainJacobianRow& rb = rows[row + b];
+            const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + offsets[i]);
+            const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
+            hkReal v = hkChain_getDiagonalEntry(ra, rb, accA, accB);
+            diagonal.getColumn(b)(a) = v;
+            diagonal.getColumn(a)(b) = v;
+        }
+        diagonal.getColumn(a)(a) += cfm;
+    }
+}
+
 // hkBallSocketChainBuildJacobian (map name): writes the chain schema, then for every link the 3x3 blocks of the
 // chain's effective mass matrix (J M^-1 J^T: the diagonal block with cfm added, the block coupling it to the next
 // link) and their block LU factors into the Jacobian buffer.
 // TODO: clean up: raw float views of the blocks.
-extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, const char* accumulators,
+static inline void hkBallSocketChainBuildJacobianImpl(int numConstraints, const int* accumulatorOffsets, const char* accumulators,
                             const hkChainJacobianRow* rows, const hkConstraintQueryIn& in, hkConstraintQueryOut& out,
                             hkReal tau, hkReal damping, hkReal cfm) {
     hkBallSocketChainSchema* schema = (hkBallSocketChainSchema*)(hkJacobianSchema*)out.m_jacobianSchemas;
@@ -68,68 +137,27 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
 
     hkBallSocketChainMatrices* matrices = (hkBallSocketChainMatrices*)(hkJacobianElement*)out.m_jacobians;
     const int* offsets = schema->m_accumulatorOffsets;
-    // TODO: clean up: declared in the target's stack order.
-    hkMatrix3 correction;
-    hkMatrix3 offDiagonal;
-    hkMatrix3 diagonal;
-    hkMatrix3 prevScaled;
+    const int matricesSize = numConstraints * sizeof(hkBallSocketChainMatrices);
     hkMatrix3 prevOffDiagonal;
-    hkVector4 offLin;
-    hkVector4 offAng;
-    hkVector4 offInvMass;
-    hkVector4 offLinW;
-    hkVector4 linB;
-    hkVector4 linA;
-    hkVector4 invMassB;
-    hkVector4 invMassA;
-    hkVector4 angB;
-    hkVector4 angA;
-    hkVector4 lin;
+    hkMatrix3 prevScaled;
     prevOffDiagonal.setZero();
     prevScaled.setZero();
 
     for (int i = 0; i < numConstraints; i++) {
-        const hkChainJacobianRow* row = &rows[i * 3];
-        for (int a = 0; a < 3; a++) {
-            const hkChainJacobianRow& ra = row[a];
-            for (int b = a; b < 3; b++) {
-                const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + offsets[i]);
-                const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
-                const hkChainJacobianRow& rb = row[b];
-                lin.setMul4(ra.m_linear, rb.m_linear);
-                angA.setMul4(ra.m_angularA, rb.m_angularA);
-                angB.setMul4(ra.m_angularB, rb.m_angularB);
-                invMassA.setAll(accA->unk30.w);
-                invMassB.setAll(accB->unk30.w);
-                linA.setMul4(invMassA, lin);
-                linB.setMul4(invMassB, lin);
-                linA.add4(linB);
-                hkChain_mul4(angA, accA->unk30);
-                hkChain_mul4(angB, accB->unk30);
-                angA.add4(angB);
-                angA.add4(linA);
-                hkReal v = hkChain_horizontalAdd3(angA);
-                diagonal(a, b) = v;
-                diagonal(b, a) = v;
-            }
-            diagonal.getColumn(a)(a) += cfm;
-        }
+        int numRows = 3; // per link
+        hkMatrix3 diagonal;
+        int row = i * numRows; // the first row of link i
+        hkChain_calcDiagonal(diagonal, i, row, rows, accumulators, offsets, cfm);
 
+        hkMatrix3 offDiagonal;
+        offDiagonal.setZero();
         if (i < numConstraints - 1) {
-            offDiagonal.setZero();
-            hkVector4* offCol = &offDiagonal.m_col0;
             for (int a = 0; a < 3; a++) {
-                const hkChainJacobianRow& ra = rows[i * 3 + a];
                 for (int b = 0; b < 3; b++) {
+                    const hkChainJacobianRow& ra = rows[row + a];
+                    const hkChainJacobianRow& rb = rows[row + 3 + b];
                     const hkVelocityAccumulator* acc = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
-                    const hkChainJacobianRow& rb = rows[i * 3 + b + 3];
-                    offLin.setMul4(ra.m_linear, rb.m_linear);
-                    offAng.setMul4(ra.m_angularB, rb.m_angularA);
-                    offInvMass.setAll(acc->unk30.w);
-                    offLinW.setMul4(offInvMass, offLin);
-                    hkChain_mul4(offAng, acc->unk30);
-                    offAng.sub4(offLinW);
-                    ((hkReal*)&offCol[b])[a] = hkChain_horizontalAdd3(offAng);
+                    offDiagonal.getColumn(b)(a) = hkChain_getCouplingEntry(ra, rb, acc);
                 }
             }
         } else {
@@ -138,10 +166,9 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
             offDiagonal.m_col2.setZero4();
         }
 
-        hkBallSocketChainMatrices& m = matrices[i];
         {
             // The transpose of the previous link's coupling block (fourth lanes cleared).
-            hkReal* d = &m.m_offDiagonalT.m_col0.x;
+            hkReal* d = &matrices[i].m_offDiagonalT.m_col0.x;
             const hkReal* s = &prevOffDiagonal.m_col0.x;
             d[0] = s[0];
             d[5] = s[5];
@@ -156,22 +183,31 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
             d[6] = s[9];
             d[9] = s[6];
         }
-        hkMatrix3_setMulMat3Mat3(&correction, &m.m_offDiagonalT, &prevScaled);
-        m.m_inverseDiagonal = diagonal;
-        for (int c = 0; c < 3; c++) {
-            m.m_inverseDiagonal.getColumn(c).sub4(correction.getColumn(c));
-        }
+        hkMatrix3 correction;
+        hkMatrix3_setMulMat3Mat3(&correction, &matrices[i].m_offDiagonalT, &prevScaled);
+        matrices[i].m_inverseDiagonal = diagonal;
+        matrices[i].m_inverseDiagonal.m_col0.sub4(correction.m_col0);
+        matrices[i].m_inverseDiagonal.m_col1.sub4(correction.m_col1);
+        matrices[i].m_inverseDiagonal.m_col2.sub4(correction.m_col2);
         for (int d = 0; d < 3; d++) {
-            m.m_inverseDiagonal(d, d) = hkChain_max2(m.m_inverseDiagonal(d, d), 1.1920929e-07f);
+            hkVector4& column = matrices[i].m_inverseDiagonal.getColumn(d);
+            column(d) = hkChain_max2(column(d), 1.1920929e-07f);
         }
-        hkMatrix3_invertSymmetric(&m.m_inverseDiagonal);
-        hkMatrix3_setMulMat3Mat3(&m.m_scaledOffDiagonal, &m.m_inverseDiagonal, &offDiagonal);
+        hkMatrix3_invertSymmetric(&matrices[i].m_inverseDiagonal);
+        hkMatrix3_setMulMat3Mat3(&matrices[i].m_scaledOffDiagonal, &matrices[i].m_inverseDiagonal, &offDiagonal);
         prevOffDiagonal = offDiagonal;
-        prevScaled = m.m_scaledOffDiagonal;
+        prevScaled = matrices[i].m_scaledOffDiagonal;
     }
 
-    out.m_jacobians = (hkJacobianElement*)((char*)(hkJacobianElement*)out.m_jacobians +
-                                           numConstraints * sizeof(hkBallSocketChainMatrices) + (numConstraints + 1) * 16);
+    char* jacobiansEnd = (char*)(hkJacobianElement*)out.m_jacobians + matricesSize;
+    out.m_jacobians = (hkJacobianElement*)(jacobiansEnd + (numConstraints + 1) * 16);
     out.m_jacobianSchemas =
         (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
+}
+
+// HYPOTHESIS: the exported function only wraps the inline body (the stack order of the target asks for one more level).
+extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, const char* accumulators,
+                            const hkChainJacobianRow* rows, const hkConstraintQueryIn& in, hkConstraintQueryOut& out,
+                            hkReal tau, hkReal damping, hkReal cfm) {
+    hkBallSocketChainBuildJacobianImpl(numConstraints, accumulatorOffsets, accumulators, rows, in, out, tau, damping, cfm);
 }

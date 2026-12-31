@@ -8,37 +8,48 @@
 // the identity transform sitting in .data (hkTransform::getIdentity), used for the skew check at the end
 extern hkMatrix3 lbl_804864F0;
 
-// hkVector4::equals3 with the lane-wise difference.
-static inline hkBool equals3(const hkVector4& a, const hkVector4& b, hkReal epsilon) {
+// HYPOTHESIS: hkVector4::normalize3 with the scale kept in a local that starts at zero (BYTES: this declaration order
+// picks the float registers).
+static inline void hkMathUtil_normalize3(hkVector4& v) {
+    hkReal inv = 0.0f;
+    hkReal r;
+    hkReal lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    if (lenSq != inv) {
+        if (lenSq <= 0.0f) {
+            u32 bits = 0x7f800000;
+            inv = *(hkReal*)&bits;
+        } else {
+            double estimate = __frsqrte(lenSq);
+            r = (hkReal)estimate;
+            inv = (0.5f * r) * -(r * (lenSq * r) - 3.0f);
+        }
+    }
+    v.mul4(inv);
+}
+
+// HYPOTHESIS: the four lane form of hkVector4::lengthInverse3.
+static inline hkReal hkMathUtil_lengthInverse4(const hkVector4& v) {
+    hkReal lenSq = v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
+    if (lenSq) {
+        if (lenSq <= 0.0f) {
+            u32 bits = 0x7f800000;
+            return *(hkReal*)&bits;
+        }
+        double estimate = __frsqrte(lenSq);
+        hkReal r = (hkReal)estimate;
+        return (0.5f * r) * -(r * (lenSq * r) - 3.0f);
+    }
+    return 0.0f;
+}
+
+// HYPOTHESIS: hkVector4::equals3 with the lane-wise setSub4.
+static inline hkBool hkMathUtil_equals3(const hkVector4& a, const hkVector4& b, hkReal epsilon) {
     hkVector4 diff;
+    hkVector4 eps;
     diff.setSub4(a, b);
     diff.setAbs4(diff);
-    hkVector4 eps;
     eps.setAll(epsilon);
     return (eps.compareLessThan4(diff) & 0xE) == 0;
-}
-
-// Rotation part of a matrix as a unit quaternion.
-static inline void setAndNormalize(hkQuaternion& out, const hkRotation& rotation) {
-    hkQuaternion q;
-    q.set(rotation);
-    out = q;
-    hkReal lenSq = out.m_vec.x * out.m_vec.x + out.m_vec.y * out.m_vec.y + out.m_vec.z * out.m_vec.z +
-                   out.m_vec.w * out.m_vec.w;
-    hkReal inv = 0.0f;
-    if (lenSq != inv) {
-        inv = hkVector4_sqrtInverse(lenSq);
-    }
-    out.m_vec.mul4(inv);
-}
-
-// Conjugate of a unit quaternion.
-static inline void setConjugate(hkQuaternion& out, const hkQuaternion& q) {
-    hkReal w = q.m_vec.w;
-    out.m_vec.x = -q.m_vec.x;
-    out.m_vec.y = -q.m_vec.y;
-    out.m_vec.z = -q.m_vec.z;
-    out.m_vec.w = w;
 }
 
 void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition& out) {
@@ -56,8 +67,10 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
     {
         hkRotation qCur, qNext, qInvT;
 
-        hkRotation& rCur = qCur;
+        // TODO: clean up (the references keep both addresses in saved registers across the loop, as the target does)
         hkRotation& rNext = qNext;
+        hkRotation& rCur = qCur;
+        bool again;
         int numIterations = 0;
         rNext = t.m_rotation;
         do {
@@ -73,7 +86,13 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
             rNext.setMul(0.5f, temp);
 
             numIterations++;
-        } while (numIterations < maxNumIterations && !(bool)rNext.isApproximatelyEqual(tolerance, rCur));
+            again = false;
+            if (numIterations < maxNumIterations) {
+                if (!(bool)rNext.isApproximatelyEqual(tolerance, rCur)) {
+                    again = true;
+                }
+            }
+        } while (again);
 
         out.m_basis = qNext;
     }
@@ -82,11 +101,11 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
     {
         hkMatrix3& basis = out.m_basis;
         hkVector4 c1 = basis.m_col0;
-        c1.normalize3();
+        hkMathUtil_normalize3(c1);
         hkVector4 c2 = basis.m_col1;
-        c2.normalize3();
+        hkMathUtil_normalize3(c2);
         hkVector4 c3 = basis.m_col2;
-        c3.normalize3();
+        hkMathUtil_normalize3(c3);
 
         hkVector4 r0;
         r0.setCross(c2, c3);
@@ -94,7 +113,8 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
 
         if (determinant < 0.0f) {
             // handedness got flipped, so flip one column back. the scale will undo it
-            c1.mul4(-1.0f);
+            hkSimdReal minusOne = -1.0f;
+            c1.mul4(minusOne);
         }
 
         out.m_flips = (determinant < 0.0f);
@@ -104,14 +124,19 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
             rot.m_col0 = c1;
             rot.m_col1 = c2;
             rot.m_col2 = c3;
-            setAndNormalize(out.m_rotation, rot);
+            out.m_rotation = hkQuaternion(rot);
+            out.m_rotation.m_vec.mul4(hkMathUtil_lengthInverse4(out.m_rotation.m_vec));
         }
     }
 
     // scale and skew: undo the rotation and what's left over is both
     {
+        const hkReal w = out.m_rotation.m_vec.w;
         hkQuaternion rotInvQ;
-        setConjugate(rotInvQ, out.m_rotation);
+        rotInvQ.m_vec.x = -out.m_rotation.m_vec.x;
+        rotInvQ.m_vec.y = -out.m_rotation.m_vec.y;
+        rotInvQ.m_vec.z = -out.m_rotation.m_vec.z;
+        rotInvQ.m_vec.w = w;
         hkRotation rotInvM;
         rotInvM.set(rotInvQ);
 
@@ -126,7 +151,7 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
         // HYPOTHESIS: 0.001 is the tolerance for "is the scale 1"
         hkVector4 one;
         one.setAll(1.0f);
-        out.m_hasScale = !(bool)equals3(out.m_scale, one, 0.001f);
+        out.m_hasScale = !(bool)hkMathUtil_equals3(out.m_scale, one, 0.001f);
     }
 
     // skew: scaleAndSkew = scale * skew, so skew = inverse(scale) * scaleAndSkew. if that isn't the identity there's skew

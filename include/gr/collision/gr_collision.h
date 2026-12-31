@@ -35,14 +35,23 @@ public:
     // 28
     clAABBox2D m_aabBox;
     // 44
+#ifdef GR_COLLISION_U8_BITS // opt-in (gr_collision_create.cpp): the constructors store int arguments into two bits
+    // HYPOTHESIS: these two bits are u8 bit-fields (an int stored into one is truncated to the bit; a bool bit-field converts first)
+    u8 m_isEnabled : 1;
+#else
     bool m_isEnabled : 1; // verified: bit 0x80 of byte 0x2C, set by setEnable and cleared by setDisable
+#endif
     bool m_enablePending : 1; // HYPOTHESIS: bit 0x40 of byte 0x2C; update() turns it into m_isEnabled
     bool m_disablePending : 1; // HYPOTHESIS: bit 0x20 of byte 0x2C; set by setDisable during a task pass, applied by grCollisionManager::processFixPosition
     bool m_hasActiveJoint : 1; // HYPOTHESIS: bit 0x10 of byte 0x2C; update() sets it while at least one joint is active, updateLineStatus() runs only then
     bool m_unk2C_3 : 1; // role: bit 0x08 of byte 0x2C; update() copies it to m_unk2D_5, updateLineStatus() links the lines to other collisions only while it is set
     bool m_noUpdate : 1; // HYPOTHESIS: bit 0x04 of byte 0x2C; while set the module does not refresh the collision
                          // role: update() sets it after the first pass (and passes its inverse to the joints as "first update"), setDisableForce() clears it
+#ifdef GR_COLLISION_U8_BITS
+    u8 m_isDynamic : 1;
+#else
     bool m_isDynamic : 1; // HYPOTHESIS: bit 0x02 of byte 0x2C; the collision moves (checked by isOnDynamicCollision)
+#endif
     bool m_lineStatusDone : 1; // HYPOTHESIS: bit 0x01 of byte 0x2C; set at the end of updateLineStatus()
     // 45
     union {

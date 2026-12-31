@@ -17,6 +17,6 @@ struct hkSolver {
     static void storeDelayedResult(int result);
     static void loadFixedRegisters();
     void applyVelField(hkVector4* vel, u8* rec);
-    static void applyAngularImpulse(hkReal impulse, hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum);
+    static void applyAngularImpulse(hkReal impulse, const hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum);
 };
 

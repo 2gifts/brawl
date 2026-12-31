@@ -4,6 +4,7 @@
 #include <gf/gf_3d_scene.h>
 #include <gm/gm_global.h>
 #include <if/if_adv_radar.h>
+#include <if/if_reward_list_task.h>
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <types.h>
@@ -21,12 +22,32 @@
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 IfAdvRadar* lbl_805A0348[2] = { 0 };
 
-// HYPOTHESIS: the files of the radar. They lead the .data of the unit and no function that is left reads them: the original
-// names them in a function that the linker dropped.
-char lbl_8045D470[0x20] = "mcs:/info/adventure/radar.bin";
-char lbl_8045D490[0x1C] = "/info/adventure/radar.brres";
-// The name of a model. The original places it here, ahead of the constants of the member pointers.
-char lbl_8045D4AC[] = "PauseAdvRvl%04d_TopN";
+// HYPOTHESIS: the two paths and the AutoFile and Loader RTTI survive, but the linker dropped the code
+// that loaded the radar files directly. IfAdvMngr supplies both files to IfAdvRadarData in the game.
+struct IfAdvRadarFiles {
+    utility::AutoFile m_data;
+    utility::AutoFile m_models;
+
+    IfAdvRadarFiles(Heaps::HeapType heap);
+};
+
+IfAdvRadarFiles::IfAdvRadarFiles(Heaps::HeapType heap) {
+    m_data.request("mcs:/info/adventure/radar.bin", heap, 0);
+    m_models.request("/info/adventure/radar.brres", heap, 0);
+}
+
+// HYPOTHESIS: the helper is not in the map (inlined at every call, the linker drops the copy). It stands here because its
+// text comes ahead of the constants of the member pointers in .data.
+MuObject* mvCreateObject(nw4r::g3d::ResFile* resFile, int number, int priority) {
+    char mdlName[0x40];
+    const char* format = "PauseAdvRvl%04d_TopN";
+    sprintf(mdlName, format, number);
+    if (!resFile->GetResMdl(mdlName).IsValid()) {
+        return NULL;
+    }
+    MuObject* object = MuObject::create(resFile, mdlName, priority, NULL, static_cast<Heaps::HeapType>(0x2A));
+    return object;
+}
 
 IfAdvRadarData::IfAdvRadarData(void* arg1, void* arg2, void* arg3, void* arg4) {
     unk0 = arg3;
@@ -35,15 +56,6 @@ IfAdvRadarData::IfAdvRadarData(void* arg1, void* arg2, void* arg3, void* arg4) {
 }
 
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
-
-IfAdvRadar::IfAdvRadar(IfAdvRadarData* data, int mode) : unk0(data), unk3D4(0) {
-    unk400 = 0.0f;
-    unk404 = 0.0f;
-    unk408_7 = mode;
-    unk408_6 = 0;
-    unk4.reset(fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::InfoInstance), NULL, 0xF3));
-    createModel();
-}
 
 IfAdvRadar* IfAdvRadar::create(IfAdvRadarData* data, int mode) {
     if ((g_GameGlobal->m_advData->m_itemGenKind & 0xFF000000) != 0x2A000000 && mode == 0) {
@@ -61,36 +73,61 @@ void IfAdvRadar::destroy() {
     lbl_805A0348[0] = NULL;
 }
 
-// The name of an animation. HYPOTHESIS: the original has functions for the names and the animations of a marker (their texts
-// and method pointers lead the .data); their names are unknown.
-struct Name {
-    char text[65];
-};
+IfAdvRadar::IfAdvRadar(IfAdvRadarData* data, int mode) : unk0(data), unk3D4(0) {
+    unk400 = 0.0f;
+    unk404 = 0.0f;
+    unk408_7 = mode;
+    unk408_6 = 0;
+    unk4.reset(fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::InfoInstance), NULL, 0xF3));
+    createModel();
+}
+
+// The animation names share the separator and number format with the reward list.
+typedef IfRewardListTask::Name Name;
 
 template <typename Get, typename Change>
 static inline void mvChangeAnim(MuObject* object, Name animName, Change change, Get get) {
     const char* current = (object->*get)();
-    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-        (object->*change)(animName.text);
+    if (current == NULL || (strcmp(animName.m_str, current) != 0 ? true : false)) {
+        (object->*change)(animName.m_str);
     }
 }
 
 
 static inline void mvChangeAnims(MuObject* object, const Name& src) {
-    Name name = src;
+    Name name;
+    name = src;
     mvChangeAnim(object, name, &MuObject::changeNodeAnimNIf, &MuObject::getNodeAnimName);
     mvChangeAnim(object, name, &MuObject::changeTexPatAnimNIf, &MuObject::getTexPatAnimName);
     mvChangeAnim(object, name, &MuObject::changeTexSrtAnimNIf, &MuObject::getTexSrtAnimName);
     mvChangeAnim(object, name, &MuObject::changeClrAnimNIf, &MuObject::getClrAnimName);
 }
 
-static inline void mvChangeAllAnims(MuObject* object, const Name& src) {
-    Name name = src;
+// HYPOTHESIS: a plain function that the calls inline (its member pointers are placed here in .data); the linker drops the copy.
+void mvChangeAllAnims(MuObject* object, const Name& src) {
+    Name name;
+    name = src;
     mvChangeAnim(object, name, &MuObject::changeNodeAnimNIf, &MuObject::getNodeAnimName);
     mvChangeAnim(object, name, &MuObject::changeVisAnimNIf, &MuObject::getVisAnimName);
     mvChangeAnim(object, name, &MuObject::changeTexPatAnimNIf, &MuObject::getTexPatAnimName);
     mvChangeAnim(object, name, &MuObject::changeTexSrtAnimNIf, &MuObject::getTexSrtAnimName);
     mvChangeAnim(object, name, &MuObject::changeClrAnimNIf, &MuObject::getClrAnimName);
+}
+
+// HYPOTHESIS: sets the animations called "<model>__<number>".
+static inline void mvSetNumberedAnims(MuObject* object, s32 number) {
+    const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
+    const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
+    Name mdlName(str);
+    Name separated = mdlName.separated();
+    Name numbered = separated;
+    numbered += number;
+    mvChangeAllAnims(object, numbered);
+}
+
+// MATCH-ONLY: the extra level sets the order of the names on the stack.
+static inline void mvSetModelAnims(MuObject* object, s32 number) {
+    mvSetNumberedAnims(object, number);
 }
 
 // Sets the tables of the radar file up and makes the markers.
@@ -127,77 +164,15 @@ void IfAdvRadar::createModel() {
     u32 pointNum = unk3E8.m_num < 160 ? unk3E8.m_num : 160;
     nw4r::g3d::ResFile resFile = *static_cast<nw4r::g3d::ResFile*>(unk0);
     for (u32 i = 0; i < 40; i++) {
-        char mdlName[0x40];
-        // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-        const char* const& format = lbl_8045D4AC;
-        sprintf(mdlName, format, i);
-        MuObject* object;
-        if (!resFile.GetResMdl(mdlName).IsValid()) {
-            object = NULL;
-        } else {
-            object = MuObject::create(&resFile, mdlName, i == 0 ? 1 : 2, NULL, static_cast<Heaps::HeapType>(0x2A));
-        }
-        unkC[i].reset(object);
+        unkC[i].reset(mvCreateObject(&resFile, i, i == 0 ? 1 : 2));
     }
     for (u32 i = 0; i < 2; i++) {
-        {
-            char mdlName[0x40];
-            // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-            const char* const& format = lbl_8045D4AC;
-            sprintf(mdlName, format, 100);
-            MuObject* object;
-            if (!resFile.GetResMdl(mdlName).IsValid()) {
-                object = NULL;
-            } else {
-                object = MuObject::create(&resFile, mdlName, 6, NULL, static_cast<Heaps::HeapType>(0x2A));
-            }
-            unkAC[i].reset(object);
-        }
-        MuObject* object = unkAC[i].get();
-        {
-            const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
-            const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-            Name mdlName;
-            mdlName.text[0] = '\0';
-            strcat(mdlName.text, str);
-            Name separated = mdlName;
-            strcat(separated.text, "__");
-            Name numbered = separated;
-            s32 number = 0;
-            char* end = numbered.text + strlen(numbered.text);
-            sprintf(end, "%d", number);
-            mvChangeAllAnims(object, numbered);
-        }
+        unkAC[i].reset(mvCreateObject(&resFile, 100, 6));
+        mvSetModelAnims(unkAC[i].get(), 0);
     }
     for (u32 i = 0; i < roomNum; i++) {
-        {
-            char mdlName[0x40];
-            // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-            const char* const& format = lbl_8045D4AC;
-            sprintf(mdlName, format, 102);
-            MuObject* object;
-            if (!resFile.GetResMdl(mdlName).IsValid()) {
-                object = NULL;
-            } else {
-                object = MuObject::create(&resFile, mdlName, 5, NULL, static_cast<Heaps::HeapType>(0x2A));
-            }
-            unkB4[i].reset(object);
-        }
-        MuObject* object = unkB4[i].get();
-        {
-            const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
-            const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-            Name mdlName;
-            mdlName.text[0] = '\0';
-            strcat(mdlName.text, str);
-            Name separated = mdlName;
-            strcat(separated.text, "__");
-            Name numbered = separated;
-            s32 number = 0;
-            char* end = numbered.text + strlen(numbered.text);
-            sprintf(end, "%d", number);
-            mvChangeAllAnims(object, numbered);
-        }
+        unkB4[i].reset(mvCreateObject(&resFile, 102, 5));
+        mvSetModelAnims(unkB4[i].get(), 0);
     }
     for (u32 i = 0; i < pointNum; i++) {
         IfAdvRadarPoint* point = unk3E8[i];
@@ -206,17 +181,7 @@ void IfAdvRadar::createModel() {
             if (point->unk3 == 0) {
                 no = 50;
             }
-            char mdlName[0x40];
-            // MATCH-ONLY: the reference keeps the address of the text in a register of its own.
-            const char* const& format = lbl_8045D4AC;
-            sprintf(mdlName, format, no);
-            MuObject* object;
-            if (!resFile.GetResMdl(mdlName).IsValid()) {
-                object = NULL;
-            } else {
-                object = MuObject::create(&resFile, mdlName, no == 101 ? 4 : 3, NULL, static_cast<Heaps::HeapType>(0x2A));
-            }
-            unk154[i].reset(object);
+            unk154[i].reset(mvCreateObject(&resFile, no, no == 101 ? 4 : 3));
         }
     }
     nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(gfHeapManager::getMEMAllocator(Heaps::InfoInstance), NULL, drawProc, false, true);
@@ -269,15 +234,11 @@ void IfAdvRadar::refresh() {
                 {
                     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
                     const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-                    Name mdlName;
-                    mdlName.text[0] = '\0';
-                    strcat(mdlName.text, str);
-                    Name separated = mdlName;
-                    strcat(separated.text, "__");
+                    Name mdlName(str);
+                    Name separated = mdlName.separated();
                     Name numbered = separated;
                     s32 number = areaStep == step ? 1 : 0;
-                    char* end = numbered.text + strlen(numbered.text);
-                    sprintf(end, "%d", number);
+                    numbered += number;
                     mvChangeAnims(object, numbered);
                 }
             }
@@ -347,21 +308,8 @@ void IfAdvRadar::refresh() {
             unk154[i]->setTrans(&pos);
             if (point->unk3 != 0) {
                 MuObject* object = unk154[i].get();
-                int no = point->unk3 == 1 ? 2 : 0;
-                {
-                    const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
-                    const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-                    Name mdlName;
-                    mdlName.text[0] = '\0';
-                    strcat(mdlName.text, str);
-                    Name separated = mdlName;
-                    strcat(separated.text, "__");
-                    Name numbered = separated;
-                    s32 number = no;
-                    char* end = numbered.text + strlen(numbered.text);
-                    sprintf(end, "%d", number);
-                    mvChangeAllAnims(object, numbered);
-                }
+                s32 number = point->unk3 == 1 ? 2 : 0;
+                mvSetModelAnims(object, number);
             }
         }
     }

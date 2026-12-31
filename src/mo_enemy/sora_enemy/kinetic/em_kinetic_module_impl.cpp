@@ -8,7 +8,8 @@
 #define SO_KINETIC_ENERGY_DTOR_NEVER_INLINE
 // soKineticModuleImpl's notifyEventAnimCmd (int) overrides the anim cmd observer's slot, as in the original.
 #define WN_ARTICLE_ANIMCMD_INT
-// MATCH-ONLY: the soAnimCmdEventObserver destructor is the one of sora_melee (see em_turn_module_impl.cpp).
+// BYTES: the soAnimCmdEventObserver destructor calls the sora_melee instance of the observer template's destructor
+// (as in em_damage_module_impl.cpp and em_turn_module_impl.cpp).
 #define SO_EVENT_OBSERVER_DTOR_EXTERN
 // The energy pool's list constructor is the one of sora_melee.
 #define SO_ARRAY_LIST_CTOR_FLAG
@@ -19,8 +20,9 @@
 #define SO_ARRAY_CONTRACTIBLE_TABLE_DTOR_EXTERN
 #define SO_INSTANCE_MANAGER_FIXED_DTOR_OUT_OF_LINE
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
-// BYTES: the unit calls the out-of-line copies of Vec2f::length and Vec2f * float.
-#define MT_VEC2F_LENGTH_OUT_OF_LINE
+// BYTES: the unit calls the out-of-line copies of Vec2f::length and Vec2f * float. Its own weak copy of length (and
+// with it the literals of length in .rodata) is emitted here; the linker keeps em_damage_module_impl's, which comes first.
+#define MT_VEC2F_LENGTH_NOINLINE
 #define MT_VEC2F_MUL_OUT_OF_LINE
 #include <em/kinetic/em_kinetic_module_impl.h>
 #include <em/enemy.h>
@@ -31,8 +33,8 @@
 #include <so/so_value_accesser.h>
 #include <types.h>
 
-// MATCH-ONLY: the original emits the weak soInstanceManagerFixed::isEmpty of the energy pool before the full property
-// manager's add / atIndexFast.
+// BYTES: the original emits the weak soInstanceManagerFixed::isEmpty of the energy pool before the full property
+// manager's add / atIndexFast (weak order by explicit instantiation, as in ft_kirby_copy_ability_module.cpp).
 template bool soInstanceManagerFixed<soKineticEnergy*>::isEmpty() const;
 
 
@@ -171,9 +173,6 @@ Vec2f emKineticModuleImpl::getTraSpeedLevelGround(soModuleAccesser* moduleAccess
     } else {
         normal.rot(1.5707964f, &normal);
     }
-    // MATCH-ONLY: the literal of the inline Vec2f::length (the original pools it here, at the first call, although
-    // the call is out of line).
-    (void)1.17549435e-38f;
     result = normal * result.length();
     return result;
 }

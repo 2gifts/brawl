@@ -53,7 +53,7 @@ void emLinkModuleImpl::setConstraintOffsetMtx(int node) {
     inverseMtx.mul(&constraintMtx, &m_constraintOffsetMtx);
 }
 
-void emLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk2) {
+void emLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk2) const {
     soLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(mtx, unk2);
     mtx->mul(&m_constraintOffsetMtx, mtx);
 }

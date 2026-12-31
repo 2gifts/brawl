@@ -25,8 +25,9 @@ template <class T> class soArrayContractible;
 #include <st_ice/gr_ice.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionAttackPart;
 class soCollisionAttackAbsolute;
@@ -46,8 +47,6 @@ inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
@@ -125,7 +124,9 @@ grIceYama::~grIceYama() {
 
 void grIceYama::processAnim() {
     Ground::processAnim();
-    // MATCH-ONLY: the original keeps a stack frame and a saved `this` around the call; reading the flag and returning gives it
+    // BYTES: zero code. The original keeps a stack frame and a saved `this` around the call (a plain body is a tail
+    // branch): a test whose arms are both empty is dropped after register allocation (dead code kept for its register
+    // footprint, as hkBvTreeStreamAgent's dead tolerance copy).
     if (m_isUpdate) {
         return;
     }

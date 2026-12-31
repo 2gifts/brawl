@@ -41,6 +41,16 @@ struct hkSweptTransformUtil {
     static void calcTimInfo(const hkMotionState& ms0, const hkMotionState& ms1, hkReal deltaTime, hkVector4& timInfo);
 };
 
+// same idea as the lerp but pins the rotation to the end of the step
+static inline void calcTransAtT1(const hkSweptTransform& st, hkTransform& out) {
+    const hkQuaternion& q = st.m_rotation1;
+    out.m_rotation.set(q);
+
+    hkVector4 centerShift;
+    centerShift._setRotatedDir(out.m_rotation, st.m_centerOfMassLocal);
+    out.m_translation.setSub4(st.m_centerOfMass1, centerShift);
+}
+
 // BYTES: one form for the out-of-line copy (hkBvTreeAgent.o) and all the inlined ones. The accessor calls matter:
 // HYPOTHESIS (from trials): CodeWarrior schedules a long block in pieces of fixed size before it allocates registers,
 // and a member reference that is later folded into its load still counts, so the references end the first piece where

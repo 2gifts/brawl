@@ -7,7 +7,7 @@
 class ftVirtualNodeMatrixPool : public soNullable {
 public:
     ftVirtualNodeMatrixPool(bool isNull) : soNullable(isNull) { }
-#ifdef FT_LINK_ORDER
+#if defined(FT_LINK_ORDER) && !defined(FT_VIRTUAL_NODE_POOL_INLINE_DTOR)
     // BYTES: FT_LINK_ORDER (opt-in, fighter main units): a weak copy inside the builder's destructor tree, called out of line.
     virtual ~ftVirtualNodeMatrixPool() __attribute__((never_inline)) { }
 #elif defined(FT_VIRTUAL_NODE_POOL_INLINE_DTOR)

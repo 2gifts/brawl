@@ -351,7 +351,7 @@ public:
 };
 
 extern "C" ftManager* g_ftManager;
-extern "C" char lbl_27_data_2BDE0[];
+extern "C" char __RTTI__7IpHuman[];
 extern "C" char __RTTI__5Input[];
 
 extern "C" {
@@ -501,7 +501,7 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
         return getItemSquatWaitMotion__6ftUtilFPC16soModuleAccesser(self);
     case 0x5224: {
         int r = objAt(subOf(self), 0x64)->s4(0x10000000);
-        IpHuman* h = (IpHuman*)__dynamic_cast(g_ftManager->getOwner(r)->f4, 4, lbl_27_data_2BDE0, __RTTI__5Input, 1);
+        IpHuman* h = (IpHuman*)__dynamic_cast(g_ftManager->getOwner(r)->f4, 4, __RTTI__7IpHuman, __RTTI__5Input, 1);
         if (h->isWinPoseIndicate() == 1U) {
             return h->getWinPose() - 1;
         }

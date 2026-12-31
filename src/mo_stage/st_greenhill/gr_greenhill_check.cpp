@@ -1,3 +1,4 @@
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the base array vtables leave isNull pure.
 #define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
 #define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
@@ -30,8 +31,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_greenhill/gr_greenhill.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -61,8 +63,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <st_greenhill/gr_greenhill_anim.h>
 #include <gr/gr_calc_world_callback.h>
 #include <ai/ai_mgr.h>
@@ -365,23 +365,17 @@ void grGreenhillCheck::updateCallBack(float deltaFrame) {
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
             if (unk164 != NULL) {
-                calcWorldCallBack->m_nodeCallbackDatas[0].m_pos = unk164[m_order[0]];
+                const Vec3f& pos = unk164[m_order[0]];
+                // Component by component: under MT_VEC3F_IMPLICIT_ASSIGN a whole-Vec3f copy would be word moves.
+                Vec3f& callbackPos = calcWorldCallBack->m_nodeCallbackDatas[0].m_pos;
+                callbackPos.m_x = pos.m_x;
+                callbackPos.m_y = pos.m_y;
+                callbackPos.m_z = pos.m_z;
             }
         }
     }
 }
 
-
-// MATCH-ONLY: the hit sphere is copied to its simple form as plain words (the two offsets, the size, the shape byte).
-struct CheckHitWords {
-    u32 m_x, m_y, m_z;
-};
-struct CheckHitCopy {
-    CheckHitWords m_start;
-    CheckHitWords m_end;
-    float m_size;
-    u8 m_shape;
-};
 
 #define CHECK_HIT_DATA (static_cast<soCollisionHitData*>(unk188[0]))
 #define CHECK_HIT_SIMPLE (static_cast<soCollisionHitData::Simple*>(unk188[1]))
@@ -407,7 +401,7 @@ void grGreenhillCheck::setHit() {
     CHECK_HIT_DATA->m_endOffsetPos.m_z = -unk164->m_z;
     CHECK_HIT_DATA->m_size = 8.0f;
     CHECK_HIT_DATA->m_shapeType = soCollision::Shape_Capsule;
-    *reinterpret_cast<CheckHitCopy*>(CHECK_HIT_SIMPLE) = *reinterpret_cast<CheckHitCopy*>(CHECK_HIT_DATA);
+    *CHECK_HIT_SIMPLE = *CHECK_HIT_DATA;
     CHECK_HIT_SIMPLE->m_height = soCollisionHitData::Height_Low;
     CHECK_HIT_SIMPLE->m_nodeIndex = nodeIndex;
 
@@ -427,8 +421,9 @@ void grGreenhillCheck::setHit() {
     typedef ykNormal<soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true>,
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
-    // MATCH-ONLY: instantiate the absolute part destructor before the array destructors.
     if (false) {
+        // BYTES: zero code; the absolute attack part destructor is first used here (weak copy order, as
+        // gr_adventure_move_attack_ground)
         soCollisionAttackAbsolute absolute;
     }
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
@@ -575,7 +570,8 @@ void grGreenhillCheck::onDamage(int index, soDamage* __restrict damage, soDamage
     m_sndGenerator.playSE(static_cast<SndID>(0x1d16), 0, 0, -1);
     m_sndGenerator.setPos(&unk164[m_order[0]]);
     int team = static_cast<s8>(damage->unk30);
-    // MATCH-ONLY: preserve the byte for the second sign extension at the setTeam call.
+    // BYTES: the team is passed as the byte that was loaded, sign-extended again (a byte of the sign-extended value is the
+    // loaded byte, as st_operator_rule_melee's stock count); the plain double read loads the byte twice.
     const u8 teamByte = team;
     m_hitTeam = team;
     if (m_yakumono != NULL) {

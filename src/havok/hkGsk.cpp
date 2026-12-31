@@ -20,6 +20,7 @@
 //   0x8031B9FC   932  reduceDimensionExtended
 //   0x8031BDA0  2860  hkGskRecalcContactInternal
 
+#define HK_VECTOR4_CROSS_BY_INDEX // MATCH-ONLY: findClosestTriangle
 #include <havok/hkMath.h>
 #include <havok/hkGsk.h>
 #include <havok/hkConvexShape.h>
@@ -254,12 +255,12 @@ void process_point_edge(hkVector4& point, hkVector4* vertices, int* dimension, h
 // neighbour distances are both non-negative, marks (-1) the neighbour on the far side of the point; returns the first
 // face whose distance stays positive, or -1.
 // TODO: clean up: draft (76%): the target walks the index table with a pointer and an index side by side and keeps
-// more induction variables; the raw distance array.
-int findClosestTriangleBackup(const hkVector4& point, const hkVector4* vertices, hkReal* distances) {
+// more induction variables. scale is not used here, but the caller keeps it alive for this call.
+int findClosestTriangleBackup(const hkVector4& point, const hkVector4* vertices, hkVector4& distances, hkReal scale) {
     for (int i = 0; i < 3; i++) {
         int b = hkCollideTriangleUtil::getNextModulo3(i);
         int a = hkCollideTriangleUtil::getPrevModulo3(i);
-        if (distances[b] >= 0.0f && distances[a] >= 0.0f) {
+        if (distances(b) >= 0.0f && distances(a) >= 0.0f) {
             hkVector4 eB;
             eB.setSub4(vertices[b], vertices[i]);
             hkVector4 eA;
@@ -273,19 +274,19 @@ int findClosestTriangleBackup(const hkVector4& point, const hkVector4* vertices,
             hkSimdReal eeB = e3.dot3(eB);
             hkSimdReal eeA = e3.dot3(eA);
             if (dB * eeA < dA * eeB) {
-                distances[a] = -1.0f;
+                distances(a) = -1.0f;
             } else {
-                distances[b] = -1.0f;
+                distances(b) = -1.0f;
             }
         }
     }
-    if (distances[0] > 0.0f) {
+    if (distances(0) > 0.0f) {
         return 0;
     }
-    if (distances[1] > 0.0f) {
+    if (distances(1) > 0.0f) {
         return 1;
     }
-    if (distances[2] > 0.0f) {
+    if (distances(2) > 0.0f) {
         return 2;
     }
     return -1;
@@ -351,6 +352,17 @@ int hkGsk::checkTriangleBoundaries(const hkVector4& point, hkVector4* triangle, 
     return mask;
 }
 
+// out = a x b, w = 0, stored by index. HYPOTHESIS: one use (findClosestTriangle).
+static inline void setCrossStoredByIndex(hkVector4& out, const hkVector4& a, const hkVector4& b) {
+    hkReal nx = a(1) * b(2) - a(2) * b(1);
+    hkReal ny = a(2) * b(0) - a(0) * b(2);
+    hkReal nz = a(0) * b(1) - a(1) * b(0);
+    out(0) = nx;
+    out(1) = ny;
+    out(2) = nz;
+    out(3) = 0.0f;
+}
+
 // Map name findClosestTriangle: the point against the three faces of the tetrahedron v[0..3] through
 // v[3] (face i is opposite v[i]). Each face gets its signed squared distance ratio; the faces are sorted and the
 // largest one wins when it clearly beats the next (index of the face), -1 when the point is inside all faces,
@@ -375,16 +387,16 @@ int findClosestTriangle(const hkVector4& point, const hkVector4* vertices, hkRea
     e03.setSub4(vertices[3], vertices[0]);
     e13.setSub4(vertices[3], vertices[1]);
     e23.setSub4(vertices[3], vertices[2]);
-    normals[0].setCross(e12, e13);
-    normals[1].setCross(e20, e23);
-    normals[2].setCross(e01, e03);
+    setCrossStoredByIndex(normals[0], e12, e13);
+    setCrossStoredByIndex(normals[1], e20, e23);
+    setCrossStoredByIndex(normals[2], e01, e03);
     d.setSub4(point, vertices[3]);
     d.mul4(scale);
     dists.x = d.dot3(normals[0]);
     dists.y = d.dot3(normals[1]);
     dists.z = d.dot3(normals[2]);
     dists.w = 0.0f;
-    absDists.setAbs4(dists);
+    absDists.set(fabs(dists.x), fabs(dists.y), fabs(dists.z), fabs(dists.w));
     sq.setMul4(dists, absDists);
     for (int i = 0; i < 3; i++) {
         hkReal len = normals[i].lengthSquared3();
@@ -420,7 +432,7 @@ int findClosestTriangle(const hkVector4& point, const hkVector4* vertices, hkRea
         return idx;
     }
     hkVector4 copy = dists;
-    return findClosestTriangleBackup(point, vertices, &copy(0));
+    return findClosestTriangleBackup(point, vertices, copy, scale);
 }
 
 // The plane of the closest feature (0x120) and the penetration side flag (0x170: 8 or -8 when one body may not grow
@@ -1055,6 +1067,29 @@ void hkGsk::reduceDimensionExtended() {
     }
 }
 
+// The reciprocal square root with the estimate held as a double (frsqrte and frsp in separate registers), as in
+// hkGskCache.cpp.
+static inline hkReal hkGsk_sqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
+// The direction normal to two edges. BYTES: the product is one inline level deeper than a direct setCross call (its
+// lanes take their registers in the order x, y, z). HYPOTHESIS: the helper and its name.
+static inline void hkGsk_calcEdgeNormal(hkVector4& normalOut, const hkVector4& edge0, const hkVector4& edge1) {
+    normalOut.setCross(edge0, edge1);
+}
+
+// x + y + z. BYTES: the sum comes back from an inline call. HYPOTHESIS: the name.
+static inline hkReal hkGsk_horizontalAdd3(const hkVector4& v) {
+    return v.x + v.y + v.z;
+}
+
 // Map name hkGskRecalcContactInternal: the contact (position on A's side and the normal with the
 // distance in w) of the closest feature pair, keyed like reduceDimension by (dimA << 3) | dimB. A vertex pair takes
 // the plane when the pair is nearly along it; edge pairs use the cross product of the edges unless they are nearly
@@ -1089,7 +1124,7 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
             dist = normal.dot3(plane);
             normal = plane;
         } else {
-            dist = normal.length3();
+            dist = 1.0f / hkGsk_sqrtInverse(normal.lengthSquared3());
             normal.mul4(1.0f / dist);
         }
         normal.w = dist;
@@ -1116,7 +1151,7 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
         eB0.setSub4(verticesB[2], verticesB[1]);
         eB1.setSub4(verticesB[0], verticesB[2]);
         eB2.setSub4(verticesB[1], verticesB[0]);
-        normal.setCross(eB0, eB1);
+        hkGsk_calcEdgeNormal(normal, eB0, eB1);
         hkReal inv = normal.lengthInverse3();
         if (hkMath::isNegative(normal.dot3(plane)) != 0) {
             normal.setNeg4(normal);
@@ -1132,7 +1167,7 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
         eA0.setSub4(verticesA[2], verticesA[1]);
         eA1.setSub4(verticesA[0], verticesA[2]);
         eA2.setSub4(verticesA[1], verticesA[0]);
-        normal.setCross(eA0, eA1);
+        hkGsk_calcEdgeNormal(normal, eA0, eA1);
         hkReal inv = normal.lengthInverse3();
         if (hkMath::isNegative(normal.dot3(plane)) != 0) {
             normal.setNeg4(normal);
@@ -1149,11 +1184,11 @@ void hkGskRecalcContactInternal(hkVector4* verticesA, hkVector4* verticesB, int 
         dA.setSub4(verticesA[1], verticesA[0]);
         dB.setSub4(verticesB[1], verticesB[0]);
         hkCollideTriangleUtil::closestLineSegLineSeg(verticesA[0], dA, verticesB[0], dB, result);
-        normal.setCross(dA, dB);
+        hkGsk_calcEdgeNormal(normal, dA, dB);
         sqA.setMul4(dA, dA);
         sqB.setMul4(dB, dB);
         sum.setAdd4(sqA, sqB);
-        hkReal total = sum.x + sum.y + sum.z;
+        hkReal total = hkGsk_horizontalAdd3(sum);
         hkReal len2 = normal.lengthSquared3();
         if (0.001f * len2 > total * total) {
             if (hkMath::isNegative(normal.dot3(plane)) != 0) {

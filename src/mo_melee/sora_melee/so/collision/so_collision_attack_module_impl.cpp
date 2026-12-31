@@ -66,13 +66,13 @@ soCollisionAttackModuleImpl::soCollisionAttackModuleImpl(soModuleAccesser* modul
 
 soCollisionAttackModuleImpl::~soCollisionAttackModuleImpl() { }
 
-// MATCH-ONLY: __restrict, the original moves the reads of the parameter above the member stores; opt_lifetimes off keeps
-// one register for the loop counter.
+// BYTES: __restrict, the original moves the reads of the parameter above the member stores (as stage.cpp and gr_madein;
+// a const parameter would rename this virtual and its soCollisionAttackModuleNull override). opt_lifetimes off keeps one
+// register for the loop counter, as mu_collect_xchg_wnd.
 #pragma opt_lifetimes off
 void soCollisionAttackModuleImpl::activate(float scale, float lr, int taskId, Vec2f* __restrict pos, u32 situation, bool isRestrict) {
     m_collision.m_taskId = taskId;
     m_pos = *pos;
-    static_cast<void>(m_reactionMul == 1.0f); // MATCH-ONLY: no code; puts 1.0f before 0.0f in the literal pool
     m_speed.m_x = m_speed.m_y = 0.0f;
     m_powerMulStatus = 1.0f;
     m_powerAdd = 0.0f;
@@ -228,7 +228,8 @@ groupReady:
     }
 }
 
-// MATCH-ONLY: __restrict, the original interleaves the reads of the record with the stores.
+// BYTES: __restrict, the original interleaves the reads of the record with the stores (as stage.cpp; a const parameter
+// would rename this virtual and its soCollisionAttackModuleNull override).
 void soCollisionAttackModuleImpl::setAbsolute(u32 index, u32 groupIndex, soCollisionAttackAbsoluteData* __restrict attackData) {
     m_collisionAttackAbsoluteArray->at(index).m_groupIndex = groupIndex;
     soCollisionAttackAbsolute& absolute = m_collisionAttackAbsoluteArray->at(index);
@@ -1053,7 +1054,7 @@ bool soCollisionAttackModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAc
         }
         set(index, groupIndex, &data);
         if (moduleAccesser->getLinkModule().isLink(0)) {
-            // MATCH-ONLY: declared ahead of the parent, which gives the two registers of the original.
+            // BYTES: declared ahead of the parent, which gives the two registers of the original (as em_damage_module_impl).
             int parentTaskId;
             StageObject* parent = moduleAccesser->getLinkModule().getParent(0);
             parentTaskId = parent->m_taskId;

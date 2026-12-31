@@ -156,6 +156,10 @@ public:
 extern char g_soCollisionShieldModuleNull[];
 extern char g_soDebugModuleNull[];
 extern char g_ftGeneralTermDecideModuleImpl[];
+#ifdef FT_POKETRAINER_AREA_CONFIG
+class ftPokeTrainerGeneralTermDecideModuleImpl;
+extern ftPokeTrainerGeneralTermDecideModuleImpl s_ftPokeTrainerGeneralTermDecideModuleNull;
+#endif
 extern char g_ftSwitchDecideModuleImpl[];
 extern char g_soGenerateArticleManageModuleNull[];
 extern char g_soTerritoryModuleNull[];
@@ -191,9 +195,11 @@ public:
     soShakeModuleBuilder<typename BC::ShakeModuleBuildConfig> m_shakeModuleBuilder;                        // +0x3D14
     soSoundModuleBuilder<typename BC::SoundModuleBuildConfig> m_soundModuleBuilder;                        // +0x3DAC
     soLinkModuleBuilder<typename BC::LinkModuleBuildConfig> m_linkModuleBuilder;                           // +0x3E1C
+#if !defined(FT_LINK_ORDER) || !defined(WN_MARIO_FIREBALL_UNIT) // with that unit's full size of soLinkModuleImpl (0x54) there is no slot
     // HYPOTHESIS: disabled selection type; the empty slot precedes visibility,
     // outside the link implementation and the visibility module builder.
     struct EmptyVisibilitySelection { } m_visibilitySelection;
+#endif
     soVisibilityModuleBuilder<typename BC::VisibilityModuleBuildConfig> m_visibilityModuleBuilder;                                                             // +0x3FE8
     soControllerModuleBuilder<typename BC::ControllerModuleBuildConfig> m_controllerModuleBuilder;         // +0x4018
     soCameraModuleBuilder<typename BC::CameraModuleBuildConfig> m_cameraModuleBuilder;                     // +0x473C
@@ -269,7 +275,11 @@ public:
             (void*)g_soDebugModuleNull,
             (soAnimCmdModule*)m_animCmdBuilder.getModule(),
             (soStatusModule*)m_statusBuilder.getModule(),
+#ifdef FT_POKETRAINER_AREA_CONFIG
+            &s_ftPokeTrainerGeneralTermDecideModuleNull,
+#else
             (void*)g_ftGeneralTermDecideModuleImpl,
+#endif
             (void*)g_ftSwitchDecideModuleImpl,
             (soKineticModule*)m_kineticBuilder.getModule(),
             (soEventManageModule*)((u8*)&unk194 + 0xB8), // soInsideEventManageModuleBuilder::m_module (specialization has no getModule())

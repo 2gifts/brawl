@@ -2303,7 +2303,6 @@ bool Fighter::isEnableWarp() const {
         }
     }
     int statusKind = moduleAccesser->getStatusModule().getStatusKind();
-    // HYPOTHESIS: getFtKind is const in the original.
     return g_ftCommonDataAccesser.getFtStatusData(const_cast<Fighter*>(this)->getFtKind(), statusKind)->unk0_30 == 0;
 }
 
@@ -3375,15 +3374,10 @@ bool Fighter::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccess
     return false;
 }
 
-void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
-    int rate;
+void Fighter::dropItemCheck(const soDamage* damage, bool reaction) {
     float angle;
-    float baseF;
     int taskId;
-    float base;
-    int variation;
     int percent;
-    float power;
     soModuleAccesser* moduleAccesser = getModuleAccesser();
     ftOwner* owner = getOwner();
     if (reaction == true) {
@@ -3417,14 +3411,14 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
         }
         int count = static_cast<u8>(g_ftManager->getDragoonCount(m_entryId));
         if (count > 0) {
-            rate = soValueAccesser::getConstantInt(moduleAccesser, 0x5a66, 0);
-            base = soValueAccesser::getConstantInt(moduleAccesser, 0x5a67, 0);
+            int rate = soValueAccesser::getConstantInt(moduleAccesser, 0x5a66, 0);
+            float base = soValueAccesser::getConstantInt(moduleAccesser, 0x5a67, 0);
             float mul = soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0);
             percent = rate * static_cast<int>(damage->m_damageAdd + mul * base);
             int i = count;
             for (i--; i >= 0; i--) {
                 if (randi(100) < percent) {
-                    variation = g_ftManager->getDragoonVariation(m_entryId, static_cast<u8>(i));
+                    int variation = g_ftManager->getDragoonVariation(m_entryId, static_cast<u8>(i));
                     g_ftManager->removeDragoon(m_entryId, static_cast<u8>(variation));
                     if (moduleAccesser->getItemManageModule().haveItem(static_cast<itKind>(0x14), static_cast<u8>(variation), 0, false)) {
                         moduleAccesser->getItemManageModule().dropItem(
@@ -3439,8 +3433,9 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
             !moduleAccesser->getWorkManageModule().isFlag(0x12000007) &&
             !moduleAccesser->getWorkManageModule().isFlag(0x1200001e) &&
             g_ftManager->isReadyFinalResource(m_entryId) == true && !owner->getFinalContinue()) {
-            baseF = soValueAccesser::getConstantInt(moduleAccesser, 0x5a18, 0);
-            int damageCount = static_cast<int>(damage->m_damageAdd + soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0) * baseF);
+            float baseF = soValueAccesser::getConstantInt(moduleAccesser, 0x5a18, 0);
+            float mul = soValueAccesser::getConstantFloat(moduleAccesser, 0xdb2, 0);
+            int damageCount = static_cast<int>(damage->m_damageAdd + mul * baseF);
             if (randi(100) < damageCount * soValueAccesser::getConstantInt(moduleAccesser, 0x5a17, 0)) {
                 endFinal(true, true, true);
                 soModelModule& model = moduleAccesser->getModelModule();
@@ -3455,7 +3450,7 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
     if (g_ftManager->m_gameRule == 2 && !damage->m_attackData.m_noTransaction) {
         Vec3f pos;
         Vec2f speed;
-        power = damage->m_reaction;
+        float power = damage->m_reaction;
         if (power > 0.0f) {
             Vec2f damageSpeed = damage->m_speed;
             angle = soDamageUtilActor::getDamageAngle(

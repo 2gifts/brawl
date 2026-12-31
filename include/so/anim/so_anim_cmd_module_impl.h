@@ -45,122 +45,14 @@ public:
     float m_logicalFrame; // 0x20
 };
 static_assert(sizeof(soAnimCmdInterpreter) == 0x28, "Class is the wrong size!");
-#else
+#elif !defined(SO_ANIM_CMD_INTERPRETER_LATE)
 #include <so/anim/so_anim_cmd_interpreter.h>
 #endif
 
-// The unit of soAnimCmdAddressPackArraySeparate: a triple of acAnimCmdConv*s
-struct soAnimCmdAddressPackConv {
-    const acAnimCmdConv* addr1;
-    const acAnimCmdConv* addr2;
-    const acAnimCmdConv* addr3;
-#ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-    soAnimCmdAddressPackConv() : addr1(nullptr), addr2(nullptr), addr3(nullptr) { }
-    soAnimCmdAddressPackConv(const acAnimCmdConv* a1, const acAnimCmdConv* a2, const acAnimCmdConv* a3) :
-        addr1(a1), addr2(a2), addr3(a3) { }
-#endif
-};
+#include <so/anim/so_anim_cmd_address_pack_conv.h>
+#include <so/anim/so_anim_cmd_address_pack_array_separate.h>
 
-// This class zips together three fixed-size arrays of acAnimCmdConv pointers,
-// presenting the resulting aggregate as a fixed-size array of
-// soAnimCmdAddressPackConv.
-// The constituent arrays do not need to be identical in size; nullptrs are
-// filled in to pad out any shorter arrays.
-#ifdef SO_NULL_UNIT // BYTES: so_null.cpp emits no copy of its members
-class soAnimCmdAddressPackArraySeparate;
-#else
-class soAnimCmdAddressPackArraySeparate : public soArrayFixed<soAnimCmdAddressPackConv>  {
-    soAnimCmdAddressPackConv m_pack;
-    soArrayFixed<const acAnimCmdConv*>* m_addrArr1;
-    soArrayFixed<const acAnimCmdConv*>* m_addrArr2;
-    soArrayFixed<const acAnimCmdConv*>* m_addrArr3;
-public:
-    soAnimCmdAddressPackConv atSub(s32 index) const {
-        if (index < 0) {
-#ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-            return soAnimCmdAddressPackConv();
-#else
-            soAnimCmdAddressPackConv pack = { nullptr, nullptr, nullptr };
-            return pack;
-#endif
-        }
-
-        const acAnimCmdConv* addr1 = nullptr;
-        if (index < m_addrArr3->size())
-            addr1 = m_addrArr3->at(index);
-
-        const acAnimCmdConv* addr2 = nullptr;
-        if (index < m_addrArr1->size())
-            addr2 = m_addrArr1->at(index);
-
-        const acAnimCmdConv* addr3 = nullptr;
-        if (index < m_addrArr2->size())
-            addr3 = m_addrArr2->at(index);
-
-#ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-        return soAnimCmdAddressPackConv(addr1, addr2, addr3);
-#else
-        soAnimCmdAddressPackConv pack = { addr1, addr2, addr3 };
-        return pack;
-#endif
-    }
-
-    virtual soAnimCmdAddressPackConv& at(s32 index) {
-        m_pack = atSub(index);
-        return m_pack;
-    }
-
-    // UBFIX this function has a bug; don't use the reference it
-    // returns! TODO flag callers of this function, if any
-    virtual const soAnimCmdAddressPackConv& at(s32 index) const {
-        return atSub(index);
-    }
-
-    virtual s32 size() const {
-        s32 max = m_addrArr3->size();
-        if (max < m_addrArr1->size())
-            max = m_addrArr1->size();
-        if (max < m_addrArr2->size())
-            max = m_addrArr2->size();
-        return max;
-    }
-
-    virtual bool isNull() const { return false; }
-
-#ifdef IT_ANIM_PACK_CTOR_OOL
-    soAnimCmdAddressPackArraySeparate(soArrayFixed<const acAnimCmdConv*>* addrs1,
-                                      soArrayFixed<const acAnimCmdConv*>* addrs2,
-                                      soArrayFixed<const acAnimCmdConv*>* addrs3);
-#else
-    soAnimCmdAddressPackArraySeparate(soArrayFixed<const acAnimCmdConv*>* addrs1,
-                                      soArrayFixed<const acAnimCmdConv*>* addrs2,
-                                      soArrayFixed<const acAnimCmdConv*>* addrs3) :
-        m_addrArr1(addrs1), m_addrArr2(addrs2), m_addrArr3(addrs3) { }
-#endif
-
-#ifdef WN_EM_SIMPLE_UNIT
-    virtual ~soAnimCmdAddressPackArraySeparate();
-#else
-    virtual ~soAnimCmdAddressPackArraySeparate() { }
-#endif
-};
-static_assert(sizeof(soAnimCmdAddressPackArraySeparate) == 0x1C, "Class is the wrong size!");
-#endif
-
-class soAnimCmdControlUnit {
-public:
-    soAnimCmdInterpreter* m_animCmdInterpreter; // 0x0
-    soAnimCmdAddressPackArraySeparate* m_animCmdAddressPackArraySeparate; // 0x4
-    // The id/attribute fields that used to be listed here belong to soInstanceUnitFullProperty<soAnimCmdControlUnit> (0x10 bytes).
-#ifdef IT_ANIM_CMD_CONTROL_UNIT_CTOR_OOL
-    // BYTES: item.cpp emits the two-pointer constructor out of line.
-    soAnimCmdControlUnit(soAnimCmdInterpreter* interpreter, soAnimCmdAddressPackArraySeparate* pack);
-#endif
-#ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-    soAnimCmdAddressPackConv getAddressPack(s32 index) const __attribute__((never_inline));
-#endif
-};
-static_assert(sizeof(soAnimCmdControlUnit) == 0x8, "Class is the wrong size!");
+#include <so/anim/so_anim_cmd_control_unit.h>
 
 // SO_ANIM_CMD_MODULE_IMPL_CARVED: the full declarations of the module's own unit, where the interface is pure.
 #ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
@@ -314,6 +206,9 @@ namespace soAnimCmdControlUnitKind {
     };
 }
 
+#ifdef SO_ANIM_CMD_INTERPRETER_LATE // opt-in (wn_em_simple): the interpreter and its event presenter are defined after soAnimCmdModule
+#include <so/anim/so_anim_cmd_interpreter.h>
+#endif
 class soAnimCmdModuleImpl:
     public soAnimCmdModule,
     public soStatusEventObserver,

@@ -86,6 +86,12 @@ struct ftData {
     // HYPOTHESIS: the fighter's simple-article data (ftSnake::activeArticle12 passes it to the copy-ability process).
     const struct wnSimpleData* simpleArticleData; // 0xC8
 #endif
+#ifdef FT_DATA_PARTNER_DATA
+    u8 unk94[0x10];
+    // HYPOTHESIS: the Ice Climbers' second fighter (Nana) data: its sound id block (a soSoundModule::SoundIdData) and its jostle data.
+    u8 partnerSoundIdData[0x1C]; // 0xA4
+    void* partnerJostleData; // 0xC0
+#endif
 #ifdef FT_KIRBY_ARTICLE_POOLS
     u8 unk94_kirby[0xB8]; // 0x94..0x14C
     // HYPOTHESIS: copy-kind integer parameter table read by Kirby's simple article 10 activator.

@@ -4,7 +4,7 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
-#define MT_VEC3F_SUB_ASCENDING // MATCH-ONLY: the laser subtracts its node position with ascending registers
+#define MT_VEC3F_SUB_ASCENDING // BYTES: unit-wide operator variant (mt_vector.h, as wn_poke_lizardon_rock): the laser subtracts its node position with ascending registers
 
 #define IP_NULL_INPUT_CONT_NO // BYTES: this REL's null input inherits the contact query of Input (see ip/ip_null.h)
 #define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
@@ -29,8 +29,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_halberd/gr_halberd.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -59,8 +60,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <ai/ai_mgr.h>
 #include <cm/cm_quake.h>
 #include <gr/gr_calc_world_callback.h>

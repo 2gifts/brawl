@@ -13,6 +13,9 @@ class soCollisionSearchModule;
 class soCollisionAbsorberEventObserver : public soEventObserver<soCollisionAbsorberEventObserver> {
 public:
     soCollisionAbsorberEventObserver(short unitID) : soEventObserver<soCollisionAbsorberEventObserver>(unitID) {};
+#ifdef SO_OBSERVER_BASE_INLINE_DTOR // opt-in (the Enemy): an explicit empty destructor, its weak copy follows the constructor that needs it
+    ~soCollisionAbsorberEventObserver() { }
+#endif
     soCollisionAbsorberEventObserver(short manageId, s8 p2) : soEventObserver<soCollisionAbsorberEventObserver>(0x10) {
         initialize(manageId, p2);
     }

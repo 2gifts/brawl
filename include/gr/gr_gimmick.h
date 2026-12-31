@@ -473,7 +473,7 @@ public:
     void setMaterialTevColor(u32* unk1, const char* unk2, u32* unk3, u32* sceneModelIndex);
     void setMatrix(Matrix* matrix);
     void setPos(Matrix* matrix);
-    void setPos(Vec3f* pos);
+    void setPos(const Vec3f* pos);
     void setPos(float x, float y, float z);
     void setPosGimmickEffect(u32 index, Vec3f* pos);
     void setPRSGimmickEffect(u32 index);

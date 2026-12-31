@@ -28,25 +28,31 @@ struct hkMatrix3 {
 
     // this = lhs * rhs. HYPOTHESIS: the name; the inline form is evidenced by setMulInverse, which carries the product
     // inlined after its setTranspose call, while setMul and hkMatrix3_setMulMat3Mat3 are out-of-line copies of it.
-    // lhs is copied to aligned locals first, so the product stays correct when this aliases lhs.
+    // lhs is copied to aligned locals first, so the product stays correct when this aliases lhs. BYTES: storing
+    // through the element accessor is what hkSimpleConstraintUtil_InitInfo needs.
     void _setMul(const hkMatrix3& lhs, const hkMatrix3& rhs) {
         hkVector4 columns[3];
         columns[0] = lhs.m_col0;
         columns[1] = lhs.m_col1;
         columns[2] = lhs.m_col2;
 
-        const float* b = &rhs.m_col0.x;
-        float* out = &m_col0.x;
         for (int i = 0; i < 3; i++) {
+#ifdef HK_MATRIX3_MUL_BY_COLUMN
+            // MATCH-ONLY: InitInfo reads each right-hand column in x, y, z order.
+            const hkVector4& column = rhs.getColumn(i);
+            const hkReal v0 = column.x;
+            const hkReal v1 = column.y;
+            const hkReal v2 = column.z;
+#else
+            const float* b = &rhs.getColumn(i).x;
             const float v2 = b[2];
             const float v1 = b[1];
             const float v0 = b[0];
-            out[0] = v0 * columns[0].x + v1 * columns[1].x + v2 * columns[2].x;
-            out[1] = v0 * columns[0].y + v1 * columns[1].y + v2 * columns[2].y;
-            out[2] = v0 * columns[0].z + v1 * columns[1].z + v2 * columns[2].z;
-            out[3] = 0.0f;
-            b += 4;
-            out += 4;
+#endif
+            (*this)(0, i) = v0 * columns[0].x + v1 * columns[1].x + v2 * columns[2].x;
+            (*this)(1, i) = v0 * columns[0].y + v1 * columns[1].y + v2 * columns[2].y;
+            (*this)(2, i) = v0 * columns[0].z + v1 * columns[1].z + v2 * columns[2].z;
+            (*this)(3, i) = 0.0f;
         }
     }
 
@@ -59,12 +65,12 @@ struct hkMatrix3 {
         m_col2.z = one;
     }
     // Zero matrix with the three given diagonal entries (hkBoxMotion's inertia getters: the dead stores of the zero
-    // temporary stay on the stack).
+    // temporary stay on the stack). BYTES: writing through the element accessor is what hkMathUtil needs.
     void setDiagonal(hkReal m00, hkReal m11, hkReal m22) {
         setZero();
-        m_col0.x = m00;
-        m_col1.y = m11;
-        m_col2.z = m22;
+        (*this)(0, 0) = m00;
+        (*this)(1, 1) = m11;
+        (*this)(2, 2) = m22;
     }
     // Element (row, column) (out-of-line copy at 0x80291270).
     hkReal& operator()(int row, int column) { return (&m_col0.x)[column * 4 + row]; }

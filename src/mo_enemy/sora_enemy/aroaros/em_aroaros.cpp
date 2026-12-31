@@ -38,6 +38,12 @@ emAroaros::emAroaros(u32 p1, emCreate* create) :
 
 emAroaros::~emAroaros() { }
 
+// HYPOTHESIS: name; an inline getter of the original. Read through a const item, the task id is loaded before the link
+// module (a plain local is read after it, 98.32%).
+static inline int getItemTaskId(const BaseItem* item) {
+    return item->m_taskId;
+}
+
 // Creates the item one unit above a node of the model, with the facing lr, and constrains the enemy to it. The
 // parameter block is anim cmd 26's (only the node and the offset are read here).
 bool emAroaros::emShootItem(itKind kind, int variation, void* param, float lr, float) {
@@ -49,7 +55,7 @@ bool emAroaros::emShootItem(itKind kind, int variation, void* param, float lr, f
     BaseItem* item = items->createItem(kind, variation, ownerTaskId);
     if (item != NULL) {
         emItemShootNodeParam* shootParam = static_cast<emItemShootNodeParam*>(param);
-        // MATCH-ONLY: the offset is copied member by member (the original copies floats; `offset = m_offset` scores lower).
+        // The offset is copied member by member (float moves, as in wn_em_simple); the copy constructor copies words.
         Vec3f pos;
         Vec3f offset;
         soModelModule& model = moduleAccesser.getModelModule();
@@ -68,9 +74,7 @@ bool emAroaros::emShootItem(itKind kind, int variation, void* param, float lr, f
         if (m_moduleAccesser->getLinkModule().isLink(LinkNo_Item) == true) {
             m_moduleAccesser->getLinkModule().unlink(LinkNo_Item);
         }
-        // MATCH-ONLY: the task id (u32) bound to a const int reference is a converting temporary that MWCC evaluates
-        // before the link module; a plain local, a cast or an inline accessor is forwarded into the call, after it.
-        const int& itemTaskId = item->m_taskId;
+        int itemTaskId = getItemTaskId(item);
         if (m_moduleAccesser->getLinkModule().link(LinkNo_Item, itemTaskId) == true) {
             m_moduleAccesser->getLinkModule().setModelConstraintPosOrt(LinkNo_Item, 0, 0, 1, true);
         }

@@ -57,6 +57,7 @@ public:
         // HYPOTHESIS: the menus compare names as a value (cntlzw), not as a branch on strcmp.
         bool operator==(const char* name) const { return strcmp(m_name, name) == 0; }
         bool operator!=(const char* name) const { return strcmp(m_name, name) != 0; }
+        bool isValid() const { return *this != ""; }
     };
 
     // HYPOTHESIS: a request key: a drive and a file name.

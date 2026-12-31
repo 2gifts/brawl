@@ -82,6 +82,51 @@ soArrayContractibleTable<acAnimCmdConvPtr>::operator=(const soArrayContractibleT
 inline __attribute__((always_inline)) soArrayVector<acCmdInterpreterStackData, 8>::soArrayVector(s32)
     : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
 
+// Starts the article with its data's resource group, motions and animation commands.
+// HYPOTHESIS: the meaning of the parameters that keep an unk name.
+void wnSimple::activate(s32 founderTaskId, s32 resourceId, const wnSimpleData* data, bool unk0, bool unk1, const Vec3f& position,
+                        s32 unk2, s32 unk3, s32 unk4, bool unk5, bool unk6, s32 unk7, s32 unk8, bool unk9, s32 unk10, s32 unk11,
+                        bool unk12) {
+    m_data = data;
+    wnActivateDesc desc(founderTaskId, resourceId, static_cast<u32>(unk3) == 0xFFFF ? resourceId : unk3,
+ static_cast<u32>(unk2) == 0xFFFF ? resourceId : unk2, static_cast<u8>(data->m_resGroupNo), static_cast<u8>(data->m_resGroupNo), unk8, 0, position, 0.0f, -1, 0, unk10, unk11, 0, 0x35F, unk4);
+    desc.unk14 = unk7;
+    desc.flagBit7 = 1;
+    desc.flagBit6 = 1;
+    desc.flagsMidPair = 0;
+    desc.flagsBit3 = 1;
+    desc.flagsLow = 0;
+    desc.flagBit2 = unk6;
+    desc.flagBit1 = unk0;
+    desc.flagBit0 = unk9;
+    desc.unk4DHigh = 0;
+    desc.flag4DBit6 = unk12;
+    Weapon::activate(&desc);
+    wnSimpleMotionData motionData = {data->m_motionTable, data->m_motionNum};
+    m_moduleAccesser->getMotionModule().setData(&motionData);
+    if (data->m_animCmdTable != nullptr) {
+        m_table = soArrayContractibleTable<const acAnimCmdConv*>(data->m_animCmdTable, data->m_motionNum);
+        m_moduleAccesser->getAnimCmdModule().unk44(2, &m_pack);
+    }
+    if (unk1 == true) {
+        m_moduleAccesser->getLinkModule().setModelConstraintFlag(8);
+    }
+    getPhysicsModule(m_moduleAccesser).unk18(resourceId, 0, reinterpret_cast<void*>(s_invalidPhysicsId), 0, s_invalidPhysicsId, 0, 0, -1);
+    getPhysicsModule(m_moduleAccesser).unk4C(1);
+    if (m_moduleAccesser->getLinkModule().isLink(3) == true && !unk5) {
+        m_moduleAccesser->getLinkModule().setAttribute(3, static_cast<soLinkConnection::Attribute>(7), false);
+    }
+}
+
+// HYPOTHESIS: physics slot 0x1C stops the secondary motion; +169A marks an article that deletes itself on deactivation.
+void wnSimple::deactivate(bool unk) {
+    getPhysicsModule(m_moduleAccesser).unk1C();
+    Weapon::deactivate(unk);
+    if (unk169A == true) {
+        delete this;
+    }
+}
+
 template <>
 void wnClassInfoImpl<133, wnSimple, wnSimpleData>::createArray(s32 count, s32 heapType, s32 articleId,
                                                                const wnArticleBuildInfo& info,
@@ -149,46 +194,3 @@ wnSimple::wnSimple(s32 articleId, const wnSimpleConstructionInfo& info, wnSimple
 }
 #pragma auto_inline on
 
-// Starts the article with its data's resource group, motions and animation commands.
-// HYPOTHESIS: the meaning of the parameters that keep an unk name.
-void wnSimple::activate(s32 founderTaskId, s32 resourceId, const wnSimpleData* data, bool unk0, bool unk1, const Vec3f& position,
-                        s32 unk2, s32 unk3, s32 unk4, bool unk5, bool unk6, s32 unk7, s32 unk8, bool unk9, s32 unk10, s32 unk11,
-                        bool unk12) {
-    m_data = data;
-    wnActivateDesc desc(founderTaskId, resourceId, static_cast<u32>(unk3) == 0xFFFF ? resourceId : unk3,
- unk2 == 0xFFFF ? resourceId : unk2, static_cast<u8>(data->m_resGroupNo), static_cast<u8>(data->m_resGroupNo), unk8, 0, position, 0.0f, -1, 0, unk10, unk11, 0, 0x35F, unk4);
-    desc.unk14 = unk7;
-    desc.flagsHighPair = 3;
-    desc.flagsMidPair = 0;
-    desc.flagsBit3 = 1;
-    desc.flagsLow = 0;
-    desc.flagBit2 = unk6;
-    desc.flagBit1 = unk0;
-    desc.flagBit0 = unk9;
-    desc.unk4DHigh = 0;
-    desc.flag4DBit6 = unk12;
-    Weapon::activate(&desc);
-    wnSimpleMotionData motionData = {data->m_motionTable, data->m_motionNum};
-    m_moduleAccesser->getMotionModule().setData(&motionData);
-    if (data->m_animCmdTable != nullptr) {
-        m_table = soArrayContractibleTable<const acAnimCmdConv*>(data->m_animCmdTable, data->m_motionNum);
-        m_moduleAccesser->getAnimCmdModule().unk44(2, &m_pack);
-    }
-    if (unk1 == true) {
-        m_moduleAccesser->getLinkModule().setModelConstraintFlag(8);
-    }
-    getPhysicsModule(m_moduleAccesser).unk18(resourceId, 0, reinterpret_cast<void*>(s_invalidPhysicsId), 0, s_invalidPhysicsId, 0, 0, -1);
-    getPhysicsModule(m_moduleAccesser).unk4C(1);
-    if (m_moduleAccesser->getLinkModule().isLink(3) == true && !unk5) {
-        m_moduleAccesser->getLinkModule().setAttribute(3, static_cast<soLinkConnection::Attribute>(7), false);
-    }
-}
-
-// HYPOTHESIS: physics slot 0x1C stops the secondary motion; +169A marks an article that deletes itself on deactivation.
-void wnSimple::deactivate(bool unk) {
-    getPhysicsModule(m_moduleAccesser).unk1C();
-    Weapon::deactivate(unk);
-    if (unk169A == true) {
-        delete this;
-    }
-}

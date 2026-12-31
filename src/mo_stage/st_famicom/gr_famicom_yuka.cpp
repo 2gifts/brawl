@@ -23,6 +23,14 @@
 
 #include <st_famicom/gr_famicom.h>
 
+// HYPOTHESIS: name. The position of a corner of a floor (its base position moved by its offset), written through a
+// pointer the original tests for NULL.
+static inline void getYukaVtxPos(Vec3f* out, grFamicomYukaVtx* vtx) {
+    if (out != NULL) {
+        *out = vtx->m_pos + vtx->m_offset;
+    }
+}
+
 // HYPOTHESIS: makes a texture object of a texture resource, and sets the wrap mode of it (main, unnamed)
 extern "C" void fn_8001AA88(GXTexObj* texObj, nw4r::g3d::ResTex* tex);
 extern "C" void GXInitTexObjWrapMode(GXTexObj* texObj, GXTexWrapMode wrapS, GXTexWrapMode wrapT);
@@ -184,21 +192,8 @@ void grFamicomYuka::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
                 for (; i != count; i++) {
                     Vec3f p0;
                     Vec3f p1;
-                    grFamicomYukaVtx* corner = &vtx[i];
-                    // MATCH-ONLY: the original tests the address of the vector before it writes the sum.
-                    Vec3f* out = &p0;
-                    if (out != NULL) {
-                        Vec3f sum;
-                        Vec3fAdd(&sum, &corner->m_pos, &corner->m_offset);
-                        *out = sum;
-                    }
-                    Vec3f* out1 = &p1;
-                    corner = &vtx[i + 1];
-                    if (out1 != NULL) {
-                        Vec3f sum;
-                        Vec3fAdd(&sum, &corner->m_pos, &corner->m_offset);
-                        *out1 = sum;
-                    }
+                    getYukaVtxPos(&p0, &vtx[i]);
+                    getYukaVtxPos(&p1, &vtx[i + 1]);
                     GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
                     drawProcYuka(width, height, &p0, &p1, 0);
                     famicomTexCoord(0.998f, 0.755f);
@@ -343,14 +338,7 @@ void grFamicomYuka::updateColl(float deltaFrame) {
                         index = i;
                     }
                     Vec3f pos;
-                    grFamicomYukaVtx* corner = &m_vtx[index];
-                    // MATCH-ONLY: the original tests the address of the vector before it writes the sum.
-                    Vec3f* out = &pos;
-                    if (out != NULL) {
-                        Vec3f sum;
-                        Vec3fAdd(&sum, &corner->m_pos, &corner->m_offset);
-                        *out = sum;
-                    }
+                    getYukaVtxPos(&pos, &m_vtx[index]);
                     switch (m_type) {
                     case 1:
                     case 3:

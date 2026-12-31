@@ -34,6 +34,14 @@ struct soAttributeFlag {
     };
     soAttributeFlag() : m_mask(ATTRIBUTE_MASK_NONE) { }
     soAttributeFlag(soAttributeMask bits) : m_mask(bits) { }
+#ifdef FT_ENTRY_OBSERVER_RECORDS
+    // ft_entry owns the weak copies of its observer records: the copy reads the mask as a signed halfword.
+    soAttributeFlag(const soAttributeFlag& other) : m_mask(other.m_mask) { }
+    soAttributeFlag& operator=(const soAttributeFlag& other) {
+        m_mask = other.m_mask;
+        return *this;
+    }
+#endif
     ~soAttributeFlag() { }
 };
 
@@ -43,8 +51,14 @@ public:
     T m_element;
     int m_id;
 
+#ifdef FT_ENTRY_OBSERVER_RECORDS
+    // ft_entry's observer records: the default constructor leaves the element alone.
+    soInstanceUnit() : m_id(-1) { }
+#else
     soInstanceUnit() : m_element(), m_id(-1) { }
+#endif
     soInstanceUnit(T& elm, s32 id) : m_element(elm), m_id(id) { }
+    s32 getId() const { return m_id; }
 #ifdef WN_EVENT_UNIT_DTOR_INLINE
     // The records have a destructor in the original (a weak function the array teardown names).
     ~soInstanceUnit() { }

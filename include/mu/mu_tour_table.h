@@ -130,7 +130,7 @@ public:
     muTourTable(nw4r::g3d::ResFile* texRes, int priority);
     ~muTourTable();
 
-    void setTableData(int playersPerMatch, int sizeIndex);
+    void setTableData(u32 playersPerMatch, u32 sizeIndex);
     void clearTable(int mode);
     bool winnerSet(int slot);
     void setName();

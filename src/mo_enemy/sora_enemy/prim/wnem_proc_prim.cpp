@@ -3,6 +3,10 @@
 // MATCH-ONLY: Vec2f::length and Vec2f's operator* stay calls to the weak copies the enemy kinetic module unit carries.
 #define MT_VEC2F_LENGTH_OUT_OF_LINE
 #define MT_VEC2F_MUL_OUT_OF_LINE
+
+// BYTES: call the weak copy from the enemy kinetic module.
+extern "C" float atan2f(float y, float x) __attribute__((never_inline));
+
 #include <em/em_shot.h>
 #include <em/prim/wnem_proc_prim.h>
 #include <em/wnem/wnem_proc_common.h>
@@ -19,12 +23,6 @@
 // The procs of the Primid's boomerang. It is held (Have) until it is thrown, flies off (Fly), bouncing off the ground
 // and turning back when it hits something or slows down, then homes in on the Primid that threw it (Turn), which takes
 // it back when it comes close; Erase removes it. A boomerang that belongs to a team only drops to the ground.
-
-// atan2f(y, x), a weak copy in the enemy kinetic module unit, which keeps its address name (map name
-// emKineticModuleImpl::atan2f).
-extern "C" {
-float fn_41_15FB0(float y, float x);
-}
 
 // HYPOTHESIS: proc numbers: 2 is Fly, 3 is Turn; 0x3D is the boomerang's touch-ground / end-of-life proc (Erase).
 static const s32 Proc_BoomerangFly = 2;
@@ -94,6 +92,13 @@ void wnemPrimProc::BoomerangHave(wnemSimple* wn, soModuleAccesser* acc) {
     }
 }
 
+// HYPOTHESIS: the shot's parameters are read through a small accessor with a named local. In BoomerangFly its temporary is
+// the one extra value live across the string base and param that makes MWCC colour those two first (r31, r30).
+static inline emShotParam* shotParamOf(wnemSimple* wn) {
+    emShotParam* p = wn->m_shotWork.m_param;
+    return p;
+}
+
 // The boomerang's outward flight, run once per frame until something sends it back:
 // - First frame: arm the erase proc for when its life runs out, start its anim commands and put it in the air.
 // - If its team's number is anything but TeamNo_None, it stops accelerating, is set to be erased on touching the ground,
@@ -104,27 +109,16 @@ void wnemPrimProc::BoomerangHave(wnemSimple* wn, soModuleAccesser* acc) {
 //   acceleration magnitude.
 // - Hitting something, or slowing to param's minimum fly speed, also turns it back; both only change the proc, so the
 //   rest of this frame's logic still runs.
-//
-// TODO(nonmatching): 99.24%, (a): with registers masked, the calls, arguments, constants, branches and stack slots agree.
-// One instruction is left: the original emits `li param, 0` after the first-frame block, where it is first needed; we
-// emit it in front of the block. Declaring param in front of the block is the only form found that gives the
-// original's saved registers (string base r31, param r30, wn r29, literal base r28, acc r27): the colouring follows
-// the position of param's first definition (a definition after the block, by any shape tried, gives wn r31, literal
-// r30, string r29, param r28; one before isFirstFrame's load gives param r31, wn r30 and the zero shared with the
-// `false` store). The original therefore looks like a zero defined before the block whose `li` is re-materialised
-// after the calls; no source shape found makes MWCC do that (tried: declare/assign after the block, declare before
-// and assign after, if/else and ternary forms, inline getters with a local, an early return or a ternary, a redundant
-// re-assignment, a folded use in the block, int/u8 isFirstFrame, const pointee, the block as an inline helper).
 void wnemPrimProc::BoomerangFly(wnemSimple* wn, soModuleAccesser* acc) {
     bool isFirstFrame = wn->unk2214;
     wn->unk2214 = false;
-    wnemPrimBoomerangParam* param = NULL;
     if (isFirstFrame) {
         wnemCommonProc::Report("call wnemPrimProc::BoomerangFly  \n");
         wn->setProcFnc_LifeZero(Proc_BoomerangErase);
         wn->executeAnimCmd(0u);
         acc->getSituationModule().setKind(Situation_Air, true);
     }
+    wnemPrimBoomerangParam* param = NULL;
     if (wn->unk2234 != NULL) {
         param = reinterpret_cast<wnemPrimBoomerangParam*>(wn->unk2234);
     }
@@ -159,7 +153,7 @@ void wnemPrimProc::BoomerangFly(wnemSimple* wn, soModuleAccesser* acc) {
         // Otherwise it bounces off the ground: the speed is reflected about the touch normal.
         normal = acc->getGroundModule().getTouchNormal(0xff, 0);
         reflectSpeed(wn, normal);
-        emShotParam* shotParam = wn->m_shotWork.m_param;
+        emShotParam* shotParam = shotParamOf(wn);
         float speed = wn->m_speed.length();
         if (speed > 0.00001f) {
             Vec2f accel = wn->m_speed * (shotParam->m_accel / speed);
@@ -213,7 +207,7 @@ void wnemPrimProc::BoomerangTurn(wnemSimple* wn, soModuleAccesser* acc) {
             setSpeed(wn, toOwner.m_x, toOwner.m_y);
         }
     }
-    float angle = fn_41_15FB0(wn->m_speed.m_y, wn->m_speed.m_x);
+    float angle = atan2f(wn->m_speed.m_y, wn->m_speed.m_x);
     float catchDistance = param->m_catchDistance;
     float turnSpeed = 0.017453292f * param->m_turnSpeed;
     float homingFrame = param->m_homingFrame;
@@ -240,7 +234,7 @@ void wnemPrimProc::BoomerangTurn(wnemSimple* wn, soModuleAccesser* acc) {
         }
         // Turn toward the owner, at most turnSpeed per frame.
         // Both angles are brought back into [-pi, pi].
-        float turn = fn_41_15FB0(toOwner.m_y, toOwner.m_x);
+        float turn = atan2f(toOwner.m_y, toOwner.m_x);
         if (turn < -3.1415927f) {
             turn += 6.2831855f;
         } else if (turn > 3.1415927f) {

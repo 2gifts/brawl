@@ -48,7 +48,7 @@ public:
     virtual void reqPause(bool) { }
     virtual void fillScreen(int index, u32, int, int) { }
     virtual void clearScreen(int index, u32) { }
-    virtual float getDeadEffectRotZ(Vec3f*, bool* out) { return 0.0f; }
+    virtual float getDeadEffectRotZ(Vec3f* pos, bool* isCorner, float cornerRate) { return 0.0f; }
     virtual void reqCommon(int index, float frame) { }
     virtual void resetCommon() { }
     virtual bool isEndCommon() { return false; }

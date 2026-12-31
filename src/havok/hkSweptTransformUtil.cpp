@@ -12,6 +12,7 @@
 //   0x802870E4    20  warpToRotation
 //   0x802870F8   252  setCentreOfRotationLocal
 #include <havok/hkSweptTransformUtil.h>
+#include <havok/hkVector4ByIndex.h>
 
 // sweptTransform keeps the step's start time in centerOfMass0.w and 1/deltaTime in centerOfMass1.w
 static inline hkReal getBaseTime(const hkSweptTransform& st) { return st.m_centerOfMass0.w; }
@@ -128,16 +129,6 @@ static inline void lerp2Transform(const hkSweptTransform& st, hkReal t, hkTransf
     out.m_translation.setSub4(out.m_translation, centerShift);
 }
 
-// same idea as lerp2Transform but pins the rotation to the end of the step
-static inline void calcTransAtT1(const hkSweptTransform& st, hkTransform& out) {
-    const hkQuaternion& q = st.m_rotation1;
-    out.m_rotation.set(q);
-
-    hkVector4 centerShift;
-    centerShift._setRotatedDir(out.m_rotation, st.m_centerOfMassLocal);
-    out.m_translation.setSub4(st.m_centerOfMass1, centerShift);
-}
-
 void hkSweptTransformUtil::lerp2(const hkSweptTransform& st, hkReal t, hkTransform& out) {
     // (t - baseTime) * invDeltaTime; starting from the inverse gives the target's register
     hkReal r = st.m_centerOfMass1.w;
@@ -213,14 +204,14 @@ void hkSweptTransformUtil::warpTo(const hkVector4& position, const hkQuaternion&
     ms.m_transform.m_translation = position;
 
     hkVector4 centerShift;
-    centerShift._setRotatedDir(ms.m_transform.m_rotation, st.m_centerOfMassLocal);
+    hkSetRotatedDirByIndex(centerShift, ms.m_transform.m_rotation, st.m_centerOfMassLocal);
 
-    hkReal baseTime = st.m_centerOfMass0.w;
+    hkSimdReal baseTime = st.m_centerOfMass0(3);
 
     st.m_centerOfMass0.setAdd4(position, centerShift);
-    st.m_centerOfMass1.setAdd4(position, centerShift);
-    st.m_centerOfMass0.w = baseTime;
-    st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
+    st.m_centerOfMass1 = st.m_centerOfMass0;
+    st.m_centerOfMass0(3) = baseTime;
+    st.m_centerOfMass1(3) = 0.0f;  // invDeltaTime
 }
 
 void hkSweptTransformUtil::warpTo(const hkTransform& transform, hkMotionState& ms) {
@@ -235,19 +226,16 @@ void hkSweptTransformUtil::warpTo(const hkTransform& transform, hkMotionState& m
     st.m_rotation1 = rotation;
 
     hkVector4 centerShift;
-    centerShift._setMul3(transform.m_rotation, st.m_centerOfMassLocal);
+    hkSetRotatedDirByIndex(centerShift, transform.m_rotation, st.m_centerOfMassLocal);
 
-    hkReal baseTime = st.m_centerOfMass0.w;
+    hkSimdReal baseTime = st.m_centerOfMass0(3);
 
     st.m_centerOfMass0.setAdd4(transform.m_translation, centerShift);
     st.m_centerOfMass1 = st.m_centerOfMass0;
 
-    st.m_centerOfMass0.w = baseTime;
-    st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
+    st.m_centerOfMass0(3) = baseTime;
+    st.m_centerOfMass1(3) = 0.0f;  // invDeltaTime
 }
-
-#pragma push
-#pragma peephole off
 
 void hkSweptTransformUtil::warpToPosition(const hkVector4& position, hkMotionState& ms) {
     const hkRotation& currentRotation = ms.m_transform.m_rotation;
@@ -257,19 +245,18 @@ void hkSweptTransformUtil::warpToPosition(const hkVector4& position, hkMotionSta
     ms.m_transform.m_translation = position;
 
     hkVector4 centerShift;
-    centerShift._setRotatedDir(currentRotation, st.m_centerOfMassLocal);
+    hkSetRotatedDirByIndex(centerShift, currentRotation, st.m_centerOfMassLocal);
 
-    hkReal baseTime = st.m_centerOfMass0.w;
+    hkSimdReal baseTime = st.m_centerOfMass0(3);
 
     st.m_centerOfMass0.setAdd4(position, centerShift);
     st.m_centerOfMass1 = st.m_centerOfMass0;
 
     st.m_rotation0 = st.m_rotation1;
 
-    st.m_centerOfMass0.w = baseTime;
-    st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
+    st.m_centerOfMass0(3) = baseTime;
+    st.m_centerOfMass1(3) = 0.0f;  // invDeltaTime
 }
-#pragma pop
 
 void hkSweptTransformUtil::warpToRotation(const hkQuaternion& rotation, hkMotionState& ms) {
     warpTo(ms.m_transform.m_translation, rotation, ms);
