@@ -46,8 +46,10 @@ public:
     void process();
     void processHit();
     int pushEntity(int unk);
-    int enumEntryId(int entryId);
-    int enumIncludeEntryId(int entryId);
+    // HYPOTHESIS: the entry ids go to entryIds; enumIncludeEntryId keeps the entries whose fighters lie in rect
+    // (ftEntry::isIncludeFighter) and writes one position per found entry when outs is given.
+    int enumEntryId(int* entryIds) const;
+    int enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const;
     int getEntryIdFromPlayerNo(int playerNo);
     int getEntryIdFromAreaId(int areaId, int* instanceIndex);
     int getEntryIdFromTaskId(int taskId, int* outInstanceIndex);

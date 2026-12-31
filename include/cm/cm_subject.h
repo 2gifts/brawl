@@ -22,7 +22,9 @@ public:
             u32 m_advPri : 3;
             // HYPOTHESIS: the player number that getSubjectByPlayerNo and the camera controllers compare.
             u32 m_playerNo : 3;
-            u32 _8_bit12 : 3;
+            // HYPOTHESIS: cleared with m_state when ftEntry::setTemporaryCamera takes the subject over.
+            u32 unk8Bit12 : 1;
+            u32 _8_bit13 : 2;
             // HYPOTHESIS: the subject the loupe (the off-screen bubble) may show (gfLoupe::setup takes only these).
             u32 m_isLoupeTarget : 1;
             u32 m_isDamageFly : 1;
@@ -57,6 +59,10 @@ public:
             float unk6C; // HYPOTHESIS: the camera distance of the subject (cmDemoController::setTargetType)
             float unk70;
             Rect2D unk74; // HYPOTHESIS: the view range of the subject (cmDemoController::setTargetType copies it)
+        };
+        struct {
+            char _5C_move[4];
+            Vec3f m_lastMove; // 0x60 HYPOTHESIS: the last movement of m_pos (ftEntry and soCameraSubject write pos - prevPos)
         };
     };
 

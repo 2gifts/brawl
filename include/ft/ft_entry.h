@@ -293,7 +293,12 @@ public:
     void startSubFighter();
     // HYPOTHESIS: the fighter of the entry (idx != 0: also the sub fighter) nearest to target; out_min receives the
     // squared distance. The last argument restricts the search to one side.
-    Fighter* fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f);
+    Fighter* getNearestFighter(Vec3f* target, int idx, float* out_min, float f);
+    // HYPOTHESIS: the start mode 6 is the result screen.
+    bool isResult();
+    void setController(bool isActive, bool isLogActive);
+    // HYPOTHESIS: whether a fighter of the entry lies in rect (includeSub == 1: the sub fighter counts too).
+    bool isIncludeFighter(float* rect, Vec3f* out, u32 includeSub);
     void toStartSequence(u8 mode);
     void setWarp(Vec3f* pos, float lr, u32 flags);
     void standby(int unk);
@@ -309,7 +314,7 @@ public:
     void notifyKirbyResourceUnLoaded(int index);
     void notifyExitFighter(int slotIndex, int unk);
     void setTemporaryCamera(float lr, Rect2D* range, Vec3f* pos, int frame);
-    void setIntarpolateTemporaryCamera(float unk1, float unk2, int unk3, int unk4);
+    void setIntarpolateTemporaryCamera(float lr, float rate, Vec3f* pos, int frame);
     void startChange(int unk1, bool unk2, bool unk3);
     void prepareChange(float lr, Vec3f* pos, int changePose);
     void setContNo(int contNo);

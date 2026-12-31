@@ -27,8 +27,7 @@ void ftMetaknightStatusUniqProcessFinalHitWait::initStatus(soModuleAccesser* mod
         moduleAccesser->getWorkManageModule().setInt(-1, id);
     }
     int entryIds[12];
-    // HYPOTHESIS: the argument of enumEntryId is really the array that receives the entry ids.
-    int entryCount = g_ftManager->enumEntryId(reinterpret_cast<int>(entryIds));
+    int entryCount = g_ftManager->enumEntryId(entryIds);
     int ownEntryId = moduleAccesser->getWorkManageModule().getInt(0x10000000);
     for (int i = 0; i < entryCount; i++) {
         if (ownEntryId != entryIds[i] && isFinalTargetEntry(entryIds[i], moduleAccesser) != true) {

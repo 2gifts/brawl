@@ -2766,7 +2766,7 @@ extern "C" void fn_27_29EF44(itTingleCustomizer* self, BaseItem* item) {
         return;
     }
     int entryIds[8];
-    int entryCount = g_ftManager->enumEntryId(reinterpret_cast<int>(entryIds));
+    int entryCount = g_ftManager->enumEntryId(entryIds);
     u32 ownerTaskId = item->m_moduleAccesser->getTeamModule().getTeamOwnerId();
     switch (effect) {
     case 2:
@@ -2822,7 +2822,7 @@ bool itTingleCustomizer::onProcessFixPosition(BaseItem* item) {
         return true;
     }
     int entryIds[8];
-    int entryCount = g_ftManager->enumEntryId(reinterpret_cast<int>(entryIds));
+    int entryCount = g_ftManager->enumEntryId(entryIds);
     switch (effect) {
     case 1:
         for (int i = 0; i < entryCount; i++) {

@@ -99,8 +99,7 @@ void ftStatusUniqProcessRebirth::initStatus(soModuleAccesser* acc) {
             camera.m_y = y;
             camera.m_z = z;
             ftManager* manager = g_ftManager;
-            // MATCH-ONLY: the map's Fiffii signature passes the position address in the first trailing int.
-            manager->setInterporateTemporaryCamera(entryId, posture.getLr(), 0.094f, (int)&camera, length);
+            manager->setInterporateTemporaryCamera(entryId, posture.getLr(), 0.094f, &camera, length);
             attachEffect(acc, pos);
         }
         if (g_ftManager->isEnableDiscretionFinal() == 1 && g_ftManager->isAvailableFinal(true) == 1 &&

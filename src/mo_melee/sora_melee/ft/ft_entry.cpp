@@ -879,63 +879,29 @@ extern "C" void setTemporaryCamera__7ftEntryFfP6Rect2DP5Vec3fi(Self* self, Vec4*
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_113D94 {
-struct Vec3f {
-    float x;
-    float y;
-    float z;
-};
-
-struct Vec4f {
-    float x;
-    float y;
-    float z;
-    float w;
-};
-
-struct Inner {
-    char pad0[0x28];
-    float unk28;
-    Vec4f unk2C;
-    Vec4f unk3C;
-};
-
-struct Self {
-    char pad0[0x190];
-    Inner* unk190;
-    s32 unk194;
-    u32 unk198;
-    Vec3f unk19C;
-    float unk1A8;
-};
-
-extern "C" void updateDispStatus__9cmSubjectFv(Inner* p);
-
-extern "C" void setIntarpolateTemporaryCamera__7ftEntryFffii(Self* self, Vec3f* v, u32 flags, float f1, float f2) {
-    if (self->unk190 != 0 && f1 != self->unk190->unk28) {
-        Vec4f a = self->unk190->unk2C;
-        self->unk190->unk2C.x = -a.x;
-        self->unk190->unk2C.y = -a.y;
-        Vec4f b = self->unk190->unk3C;
-        self->unk190->unk3C.x = -b.x;
-        self->unk190->unk3C.y = -b.y;
-        self->unk190->unk28 = f1;
-        updateDispStatus__9cmSubjectFv(self->unk190);
+void ftEntry::setIntarpolateTemporaryCamera(float lr, float rate, Vec3f* pos, int frame) {
+    if (m_temporaryCamera != NULL && lr != m_temporaryCamera->m_facing) {
+        Rect2D range = m_temporaryCamera->m_range;
+        m_temporaryCamera->m_range.m_left = -range.m_left;
+        m_temporaryCamera->m_range.m_right = -range.m_right;
+        Rect2D range2 = m_temporaryCamera->m_60;
+        m_temporaryCamera->m_60.m_left = -range2.m_left;
+        m_temporaryCamera->m_60.m_right = -range2.m_right;
+        m_temporaryCamera->m_facing = lr;
+        m_temporaryCamera->updateDispStatus();
     }
-    float vz;
-    float vy;
-    float vx;
-    vx = v->x;
-    vy = v->y;
-    vz = v->z;
-    self->unk19C.x = vx;
-    self->unk19C.y = vy;
-    self->unk19C.z = vz;
-    self->unk198 = flags;
-    self->unk1A8 = f2;
-    self->unk194 = -1;
-}
+    float z;
+    float y;
+    float x;
+    x = pos->m_x;
+    y = pos->m_y;
+    z = pos->m_z;
+    m_interpolateCameraPos.m_x = x;
+    m_interpolateCameraPos.m_y = y;
+    m_interpolateCameraPos.m_z = z;
+    m_interpolateCameraFrame = frame;
+    m_interpolateCameraRate = rate;
+    m_temporaryCameraFrame = -1;
 }
 
 void ftEntry::toStartSequence(u8 mode) {
@@ -967,39 +933,14 @@ void Fighter::change(void*, int) { }
 
 void Fighter::trainerRestart(float, float*, bool, bool) { }
 
-// TODO: clean up, give variables real names
-namespace jj_11535C {
-
-extern "C" {
-unsigned char getRank__7ftEntryFv(char *p)
-{
-    int idx = *(int *)(p + 0x58);
-    char *g = (char *)::g_GameGlobal;
-    char *a = *(char **)(g + 0x8);
-    char *b = *(char **)(g + 0x18);
-    unsigned char sub = *(unsigned char *)(a + idx * 0x5c + 0x9b);
-    return *(unsigned char *)(b + sub * 0x2ac + 0x32);
-}
-}
+int ftEntry::getRank() {
+    u8 playerNo = g_GameGlobal->m_modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
+    return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rank;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_11538C {
-typedef unsigned char u8;
-typedef int s32;
-
-extern "C" {
-extern char* g_GameGlobal;
-}
-
-extern "C" void* getRankPoint__7ftEntryFv(char* p) {
-    s32 idx = *(s32*)(p + 0x58);
-    char* g = g_GameGlobal;
-    char* a = *(char**)(g + 0x8) + idx * 0x5c;
-    s32 sub = *(u8*)(a + 0x9b);
-    char* b = *(char**)(g + 0x18);
-    return *(void**)(b + sub * 0x2ac + 0x27c);
-}
+int ftEntry::getRankPoint() {
+    u8 playerNo = g_GameGlobal->m_modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
+    return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rankCount;
 }
 
 // MATCH-ONLY: the dragoon functions call this constructor out of line.
@@ -1008,26 +949,13 @@ ftOutsideEventPresenter::ftOutsideEventPresenter(int entryId, s16 manageId) :
     soEventPresenter<ftOutsideEventObserver>((int)manageId, (s16)0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
 #pragma auto_inline reset
 
-// TODO: clean up, give variables real names
-namespace jj_11581C {
-struct fn_27_Obj {
-    char pad[0xc];
-    unsigned char unk_c;
-};
-
-extern "C" {
-int fn_27_11581C(fn_27_Obj* p) {
-    return p->unk_c == 6;
-}
-}
+bool ftEntry::isResult() {
+    return unkC == 6;
 }
 
 void Fighter::disappear(bool) { }
 
-extern const float lbl_27_rodata_FB8[4];
-
-Fighter* ftEntry::fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f) {
-    const float* constants = lbl_27_rodata_FB8;
+Fighter* ftEntry::getNearestFighter(Vec3f* target, int idx, float* out_min, float f) {
     float high;
     float base;
     float min;
@@ -1035,16 +963,16 @@ Fighter* ftEntry::fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f) 
     Fighter* result = 0;
     unsigned char count;
 
-    min = constants[2];
+    min = 3.4028235e+38f;
 
     if (idx == 0)
         count = 1;
     else
         count = m_entryCount;
 
-    high = constants[3];
+    high = -1.0f;
     int counter = 0;
-    base = constants[0];
+    base = 0.0f;
 
     for (; counter < (int)count; counter++) {
         if (counter == 0)
@@ -1085,10 +1013,10 @@ Fighter* ftEntry::fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f) 
     return result;
 }
 
-// ftEntry::setController of the map: starts or stops the controller and its log for every fighter.
-extern "C" void fn_27_116CCC(ftEntry* entry, bool isActive, bool isLogActive) {
-    for (int i = 0; i < entry->m_entryCount; i++) {
-        Fighter* fighter = entry->getFighter(i);
+// Starts or stops the controller and its log for every fighter.
+void ftEntry::setController(bool isActive, bool isLogActive) {
+    for (int i = 0; i < m_entryCount; i++) {
+        Fighter* fighter = getFighter(i);
         if (fighter != NULL) {
             fighter->activateController(isActive);
             fighter->activateControllerLog(isLogActive);
@@ -1101,7 +1029,7 @@ namespace jj_116DD4 {
 class Entry { public: char pad[0x3C]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79(); virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83(); virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87(); virtual void v88(); virtual void v89(); virtual void v90(); virtual void v91(); virtual void v92(); virtual void v93(); virtual void v94(); virtual void v95(); virtual void v96(); virtual void v97(); virtual void v98(); virtual void v99(); virtual void v100(); virtual void v101(); virtual void v102(); virtual void v103(); virtual void v104(); virtual void v105(); virtual void v106(); virtual void v107(); virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111(); virtual void v112(); virtual void v113(); virtual void v114(); virtual void v115(); virtual void v116(); virtual void v117(); virtual void v118(); virtual void v119(); virtual void v120(); virtual void v121(); virtual void v122(); virtual void v123(); virtual void v124(); virtual void v125(); virtual void v126(); virtual void v127(); virtual void v128(); virtual void v129(); virtual void v130(); virtual void v131(); virtual void v132(); virtual void v133(); virtual void v134(); virtual void v135(); virtual void v136(); virtual void v137(); virtual void v138(); virtual void v139(); virtual void v140(); virtual void v141(); virtual void v142(); virtual void v143(); virtual void v144(); virtual void v145(); virtual void v146(); virtual void v147(); virtual void v148(); virtual void v149(); virtual void v150(); virtual void v151(); virtual void v152(); virtual void v153(); virtual void v154(); virtual void v155(); virtual void v156(); virtual void v157(); virtual void v158(); virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163(); virtual void v164(); virtual void v165(); virtual void v166(); virtual void v167(); virtual void v168(); virtual void v169(); virtual void v170(); virtual void v171(); virtual void v172(); virtual void v173(); virtual void v174(); virtual void v175(); virtual void v176(); virtual void v177(); virtual void v178(); virtual void v179(); virtual void v180(); virtual void v181(); virtual void v182(); virtual void v183(); virtual void v184(); virtual void v185(); virtual void v186(); virtual unsigned int check(u32,u32); };
 struct Slot { Entry* ptr; u32 pad; };
 struct Obj { unsigned char pad[10]; unsigned char index; unsigned char pad2[3]; unsigned char flags; unsigned char type; char pad3[36]; Slot entries[9]; };
-extern "C" s32 fn_27_116DD4(const Obj* self,s32 a,s32 b,u32 c) {
+extern "C" s32 isIncludeFighter__7ftEntryFPfP5Vec3fUl(const Obj* self,s32 a,s32 b,u32 c) {
     if (self->type != 6) {
         if (self->flags&1) { Entry* p=self->entries[3].ptr; if(p&&p->check(a,b)==1)return 1; }
         if(((ftEntry*)self)->m_changeSucceedWork.isIncludeDummyFighter((float*)a,(Vec3f*)b)==1)return 1;
@@ -1182,10 +1110,7 @@ void ftEntry::notifyBeat() {
     presenter.notifyEventBeat();
 }
 
-// TODO: clean up, give variables real names
-namespace jj_117674 {
-extern "C" void fn_27_117674(void) {}
-}
+void ftEntryEventObserver::notifyEventBeat() { }
 
 void ftEntry::notifyReplacePokeTrainer(int unk) {
     ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
@@ -1202,10 +1127,7 @@ void ftEntry::notifyPikminFinalAttack(float unk1, int unk2) {
     presenter.notifyEventPikminFinalAttack(unk1, unk2);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_117D0C {
-extern "C" void fn_27_117D0C(void) {}
-}
+void ftEntryEventObserver::notifyEventPikminFinalAttack(float, int) { }
 
 void ftEntry::notifyKirbyResourceLoaded(int index) {
     ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
@@ -1230,66 +1152,36 @@ void ftEntryEventObserver::notifyEventExitFighter(int, int) { }
 
 void ftEntryEventObserver::notifyEventPartnerResourcePrepared() { }
 
-// TODO: clean up, give variables real names
-namespace jj_119214 {
-struct Data {
-    unsigned int unused;
-    unsigned int value;
-};
-
-struct Container {
-    virtual void slot08();
-    virtual void slot0C();
-    virtual Data** at(int index);
-    virtual int size();
-};
-
-struct Object {
-    unsigned char unused[8];
-    Container array;
-};
-
-extern "C" int enumEntryId__14ftEntryManagerFi(Object* self, unsigned int* output) {
+int ftEntryManager::enumEntryId(int* entryIds) const {
     int count = 0;
-    int size = self->array.size();
-
+    int size = m_entryArrayVector.size();
     for (int i = 0; i < size; i++) {
-        *output++ = (*self->array.at(i))->value;
+        *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
         count++;
     }
-
     return count;
 }
-}
 
 
-// TODO: clean up, give variables real names
-namespace jj_119214 {
-// HYPOTHESIS: the entry ids of the entries that include the given fighter; the optional 12-byte infos advance with
-// each found entry.
-extern "C" int enumIncludeEntryId__14ftEntryManagerFi(Object* self, s32 a, unsigned int* output, char* infos, u32 c) {
-    char* info;
+int ftEntryManager::enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const {
+    Vec3f* out;
     int count = 0;
-    int size = self->array.size();
-    info = infos;
-
+    int size = m_entryArrayVector.size();
+    out = outs;
     for (int i = 0; i < size; i++) {
-        u32 found;
-        if (infos != NULL) {
-            found = jj_116DD4::fn_27_116DD4(reinterpret_cast<const jj_116DD4::Obj*>(*self->array.at(i)), a,
-                                             reinterpret_cast<s32>(info), c);
+        bool found;
+        if (outs != NULL) {
+            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, out, includeSub);
         } else {
-            found = jj_116DD4::fn_27_116DD4(reinterpret_cast<const jj_116DD4::Obj*>(*self->array.at(i)), a, 0, c);
+            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, NULL, includeSub);
         }
-        if (found == 1) {
-            *output++ = (*self->array.at(i))->value;
-            info += 0xC;
+        if (found == true) {
+            *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
+            out++;
             count++;
         }
     }
-
     return count;
-}
 }
 
 // The active fighter, or both fighters of a pair (the sub fighter may start on standby).
