@@ -137,8 +137,12 @@ struct acCmdArgList {
     }
     ~acCmdArgList() { }
     bool isEmpty() const { return argList.isEmpty(); }
+#ifdef AC_ANIM_CMD_ARG_LIST_WRAPPED
+    // BYTES: only the model module reads the wrapped list. A body here that names the table's at() and size() makes
+    // every other unit instantiate them earlier and reorders its weak functions (ac_anim_cmd_impl, ac_null, Sonic SpecialSDash).
     const acCmdArgConv& at(s32 index) const { return argList.at(index); }
     s32 size() const { return argList.size(); }
+#endif
 };
 
 // BYTES: the model module destroys the returned list as an acCmdArgList: it leaves no copy of the bare table's destructor.
