@@ -118,6 +118,7 @@ public:
     soDamageModuleImpl(soModuleAccesser* moduleAccesser, soArray<soDamage>* damageArray, soDamageEffector* effector, soDamageTransactor* transactor, soEventObserverRegistrationDesc* registrationDesc);
 
     bool setGroundDamage(u32 touchKind, soCollisionAttackData* attackData);
+    float calcReaction(soCollisionAttackData* attackData, float damageReaction, float power, float weightMul, float attackReactionMul, u32 damageIndex, int hitIndex);
 
     virtual ~soDamageModuleImpl();
     virtual void activate(float damage);
