@@ -1492,7 +1492,7 @@ config.libs = [
             Object(NonMatching, "sora/ef/ef_effect.cpp"),
             Object(Matching, "sora/ef/ef_manager.cpp"),
             Object(Matching, "sora/ef/ef_particle.cpp"),
-            Object(NonMatching, "sora/ef/ef_screen.cpp"),
+            Object(Matching, "sora/ef/ef_screen.cpp"),
             Object(Matching, "sora/ec/ec_mgr.cpp"),
             Object(NonMatching, "sora/ec/ec_trace.cpp"),
             Object(Matching, "sora/cm/cm_controller_tech.cpp"),
