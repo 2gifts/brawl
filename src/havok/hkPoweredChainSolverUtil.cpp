@@ -755,15 +755,16 @@ static inline hkReal hkPoweredChain_angularDv0(const hkPoweredChainVelocityJacob
 // TODO: clean up: raw member layouts.
 extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInfo* info,
                             hkPoweredChainMotorOutput_80292B24* output) {
-    const int* offsets = &info->m_accumulatorOffsets[row];
+    hkPoweredChainMotorOutput_80292B24* out = &output[row];
     const hkVelocityAccumulator* accA =
-        (const hkVelocityAccumulator*)(info->m_accumulators + offsets[0]);
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
     const hkVelocityAccumulator* accB =
-        (const hkVelocityAccumulator*)(info->m_accumulators + offsets[1]);
-    const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
     const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
-    hkPoweredChainMotorOutput_80292B24& result = output[row];
-    result.values[channel] = hkPoweredChain_angularDv0(jac, accA, accB, info->m_bodyInfo, motor.d, motor.e);
+    const hkReal tau = motor.d;
+    const hkReal damping = motor.e;
+    out->values[channel] =
+        hkPoweredChain_angularDv0(info->m_jacobians[row * 3 + channel], accA, accB, info->m_bodyInfo, tau, damping);
 }
 
 // hkPoweredChain_ComputeConstraintMatrix_DiagonalAtRow (map name): the 6x6 block of one chain link with itself.
