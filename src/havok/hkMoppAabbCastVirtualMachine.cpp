@@ -641,10 +641,9 @@ static inline void AabbCastVirtualMachine_addHit(AabbCastVirtualMachine* vm, u32
         body.m_shape = (hkShape*)child;
         body.m_shapeKey = key;
         int type = child->getType();
-        input = vm->m_input;
-        ((AabbCastLinearCastFunc)input->m_collisionInput->m_dispatcher->getLinearCastFunc(vm->m_castObjectType,
-                                                                                           type))(
-            *input->m_castBody, body, *input->m_collisionInput, vm->m_castCollector, vm->m_startCollector);
+        ((AabbCastLinearCastFunc)vm->m_input->m_collisionInput->m_dispatcher->getLinearCastFunc(
+            vm->m_castObjectType, type))(
+            *vm->m_input->m_castBody, body, *vm->m_input->m_collisionInput, vm->m_castCollector, vm->m_startCollector);
         vm->m_earlyOutHitFraction = ((hkCdPointCollector*)vm->m_castCollector)->m_earlyOutDistance;
     }
 }
@@ -976,7 +975,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             unsigned int hi = PC[1];
             offset = PC[2];
             PC += 3;
-            PC = (hi << 8) + (PC + offset);
+            hi <<= 8;
+            PC = hi + (PC + offset);
             continue;
         }
         case 0x07: {

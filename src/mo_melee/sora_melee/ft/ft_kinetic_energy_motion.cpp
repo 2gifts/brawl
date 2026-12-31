@@ -19,6 +19,16 @@ static inline void rotateMotionSpeed(Vec2f& speed, const float& angle) {
     speed.m_y = x * sine + y * cosine;
 }
 
+// HYPOTHESIS: original inline helper name. The position the animation's TransN offset gives next to the ledge.
+static inline void getCliffTargetPos(Vec3f* target, const Vec3f& cliff, const Vec3f& offset, const Vec3f& current, soModuleAccesser* acc) {
+    float targetY = cliff.m_y + offset.m_y;
+    float targetZ = current.m_z;
+    float targetX = cliff.m_x + offset.m_z * acc->getPostureModule().getLr();
+    target->m_x = targetX;
+    target->m_y = targetY;
+    target->m_z = targetZ;
+}
+
 // HYPOTHESIS: original inline helper name. Cancels the remaining velocity when translation ends.
 static inline Vec2f negateMotionSpeed(const Vec2f& speed) {
     Vec2f result;
@@ -181,9 +191,8 @@ void ftKineticEnergyMotion::updateEnergy(soModuleAccesser* acc) {
             Vec3f cliff = acc->getGroundModule().getCliffPos(0);
             Vec3f offset = acc->getMotionModule().getTransNTranslate();
             Vec3f current = acc->getPostureModule().getPos();
-            float targetY = cliff.m_y + offset.m_y;
-            float targetZ = current.m_z;
-            Vec3f target(cliff.m_x + offset.m_z * acc->getPostureModule().getLr(), targetY, targetZ);
+            Vec3f target;
+            getCliffTargetPos(&target, cliff, offset, current, acc);
             desired.m_x = target.m_x - current.m_x;
             desired.m_y = target.m_y - current.m_y;
             if (m_motionMode == 9) {

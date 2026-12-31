@@ -441,9 +441,9 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
         // the box around segment A, grown by the link tolerance
         clAABBox2D boxA;
         segmentBounds(&segmentA, (Vec2f*)&boxA.m_unk1, (Vec2f*)&boxA.m_unk3);
-        boxA.m_unk1 -= margin.m_x;
         boxA.m_unk3 += margin.m_x;
         boxA.m_unk4 += margin.m_y;
+        boxA.m_unk1 -= margin.m_x;
         boxA.m_unk2 -= margin.m_y;
         if (boxA.checkIntersect1(jointB->m_aabBox)) {
             // bit 0: the p0 end of the line has no virtual link yet, bit 1: the p1 end has none

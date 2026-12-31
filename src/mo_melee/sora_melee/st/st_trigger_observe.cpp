@@ -2,6 +2,7 @@
 #define ST_GIMMICK_AREA_DATA_FLOAT_COPY
 #define MT_VEC2F_IMPLICIT_ASSIGN
 #define CL_TRIANGLE2D_CTORS
+#include <gf/gf_callback.h> // before gf_area.h: the unit has the vtable of gfCallBack after the type info of gfAreaTriangle
 #include <st/st_trigger_observe.h>
 #include <gf/gf_area.h>
 #include <math.h>
@@ -13,27 +14,10 @@
 #include <st/st_trigger_actor_common.h>
 #include <st_earth/st_earth.h>
 #include <gm/gm_global.h>
-
-stObsTriggerCameraReactionCB::stObsTriggerCameraReactionCB(bool* flag, Rect2D* area, bool keep)
-    : stObsTriggerCB(flag, keep) {
-    __memcpy(&unk10, area, sizeof(unk10));
-}
-
-void stObsTriggerCameraReactionCB::userProc() {
-    if (CameraController::getInstance() != nullptr && CameraController::getInstance()->isIntersect(&unk10)) {
-        *unk8 = true;
-    }
-}
-
-stObsTriggerPlayerIncludeAreaCB::stObsTriggerPlayerIncludeAreaCB(bool* flag, Rect2D* area, bool keep)
-    : stObsTriggerCB(flag, keep) {
-    __memcpy(&unk10, area, sizeof(unk10));
-    unk20 = 0;
-    unk24 = false;
-    if (g_GameGlobal->m_advData->m_flags.m_unk0 == true) {
-        unk24 = true;
-    }
-}
+#include <sr/sr_common.h>
+#include <mt/mt_vector.h>
+#include <nw4r/math/math_types.h>
+#include <ft/ft_manager.h>
 
 stObsTriggerCB::stObsTriggerCB(bool* flag, bool unkC) : unk8(flag), unkC(unkC) { }
 
@@ -41,6 +25,46 @@ void stObsTriggerCB::resetTrigger() {
     if (!unkC) {
         *unk8 = false;
     }
+}
+
+// TODO: clean up, give variables real names
+namespace jj_234B2C {
+
+struct FnNode {
+    FnNode* next;
+    u32 pad4;
+    u32 pad8;
+    int id;
+    u8 kind;
+};
+
+struct stTriggerDataHead {
+    u16 id;
+    u8 pad2;
+    u8 kind;
+};
+
+struct TriggerList {
+    char pad[0x10];
+    void* arr[5];
+    u32 count;
+};
+
+extern "C" bool fn_27_234B2C(void* self, stTriggerDataHead* data) {
+    if (g_stTriggerMng != 0) {
+        FnNode* node = reinterpret_cast<FnNode*>(g_stTriggerMng->getAdvTriggerFromID(data->id, data->kind));
+        if (node == 0) {
+            node = (FnNode*)g_stTriggerMng->createTrigger((Gimmick::AreaKind)0, (stTriggerData*)data);
+        }
+        if (node != 0) {
+            TriggerList* w = (TriggerList*)self;
+            w->arr[w->count] = (char*)node + 0x2c;
+            w->count = w->count + 1;
+            return true;
+        }
+    }
+    return false;
+}
 }
 
 void stObsNumTriggerCB2::userProc() {
@@ -96,302 +120,6 @@ void stObsTriggerArea::setAreaSleep(bool isSleep) {
     }
 }
 
-void stObsTriggerArea::setDefaultGimmickAreaData(const stSimpleAreaData* simpleAreaData, stGimmickAreaData* gimmickAreaData) {
-    bool useTwoBoundingPoints = simpleAreaData->m_useTwoBoundingPoints;
-    // HYPOTHESIS: the default shape value is the gimmick group, overwritten by both shape branches.
-    gimmickAreaData->m_shapeType = (gfArea::ShapeType)gfArea::Stage_Group_Gimmick_Normal;
-    gimmickAreaData->m_group = gfArea::Stage_Group_Space_Normal;
-    gimmickAreaData->m_checkTargetGroup = 0;
-    gimmickAreaData->m_checkTargetLocalGroup = 0;
-    gimmickAreaData->m_16 = 0;
-    gimmickAreaData->m_18 = 0;
-    gimmickAreaData->unk14 = 0;
-    if (useTwoBoundingPoints == true) {
-        float x1 = simpleAreaData->m_pos1.m_x;
-        float y1 = simpleAreaData->m_pos1.m_y;
-        float x2 = simpleAreaData->m_pos2.m_x;
-        float y2 = simpleAreaData->m_pos2.m_y;
-        float w = x2 - x1;
-        float cx = x1 + x2;
-        float h = y2 - y1;
-        float cy = y1 + y2;
-        gimmickAreaData->m_shapeType = gfArea::Shape_Rectangle;
-        gimmickAreaData->m_offsetPos.m_x = cx * 0.5f;
-        gimmickAreaData->m_offsetPos.m_y = cy * 0.5f;
-        float ry = fabs(h);
-        float rx = fabs(w);
-        gimmickAreaData->m_range.m_y = ry;
-        gimmickAreaData->m_range.m_x = rx;
-    } else if (useTwoBoundingPoints == false) {
-        gimmickAreaData->m_shapeType = gfArea::Shape_Circle;
-        gimmickAreaData->m_offsetPos.m_x = simpleAreaData->m_pos1.m_x;
-        gimmickAreaData->m_offsetPos.m_y = simpleAreaData->m_pos1.m_y;
-        gimmickAreaData->m_range.m_x = simpleAreaData->m_pos2.m_y;
-        gimmickAreaData->m_range.m_y = simpleAreaData->m_pos2.m_y;
-    }
-}
-
-gfArea* stObsTriggerArea::getAreaPointer() {
-    return m_area;
-}
-
-void stObsTriggerArea::setArea(gfArea* area) {
-    m_area = area;
-}
-
-stGimmickAreaData* stObsTriggerArea::getAreaDataPointer() {
-    return &m_gimmickAreaData;
-}
-
-stObsTriggerFrameCB::stObsTriggerFrameCB(bool* flag, float frame) : stObsTriggerCB(flag, false), unk10(frame), unk14(0.0f) { }
-
-void stObsTriggerFrameCB::userProc() {
-    if (unk14 >= unk10) {
-        *unk8 = true;
-    }
-    float delta = g_stGameFrame.m_frameDelta;
-    unk14 += delta;
-}
-
-stObsTriggerSquareWindCB::stObsTriggerSquareWindCB(bool* flag, grGimmickWindData2nd* windData)
-    : stObsTriggerArea(flag, false) {
-    windData->m_areaData.m_group = gfArea::Stage_Group_Space_Wind;
-    createArea(&windData->m_areaData, Vec2f(windData->m_pos.m_x, windData->m_pos.m_y));
-    stMovementAreaInfoData info;
-    info.m_data.m_gimmickKind = Gimmick::Area_Wind_2nd;
-    info.m_data.m_speed = windData->m_speed;
-    info.m_data.m_vector = windData->m_vector;
-    info.m_data._0xC = windData->m_60;
-    info.m_data._0x10 = windData->m_64;
-    info.m_data._0x14 = windData->m_68;
-    info.m_data._0x1c = windData->m_72;
-    getAreaID(&info.m_areaId);
-    m_windIndex = stAreaManager::getInstance()->setWind(&info);
-}
-
-stObsTriggerSquareWindCB::~stObsTriggerSquareWindCB() { }
-
-stObsTriggerSquareBeltConveyorCB::stObsTriggerSquareBeltConveyorCB(bool* flag, grGimmickPressureAreaData* beltData)
-    : stObsTriggerArea(flag, false) {
-    beltData->m_areaData.m_group = gfArea::Stage_Group_Space_Movement_Area;
-    createArea(&beltData->m_areaData, Vec2f(beltData->m_pos.m_x, beltData->m_pos.m_y));
-    stMovementAreaInfoData info;
-    if (beltData->m_isPow == true) {
-        info.m_data.m_gimmickKind = Gimmick::Area_Pow;
-    } else {
-        info.m_data.m_gimmickKind = Gimmick::Area_Yuka;
-    }
-    info.m_data.m_speed = beltData->m_speed;
-    info.m_data._0xC = 0.0f;
-    info.m_data._0x10 = 0.0f;
-    info.m_data.m_vector = beltData->m_vector;
-    info.m_data.m_taskId = beltData->m_taskId;
-    info.m_data._0x1c = 0;
-    getAreaID(&info.m_areaId);
-    m_beltConveyorIndex = stAreaManager::getInstance()->setBelt(&info);
-}
-
-stObsTriggerSquareBeltConveyorCB::~stObsTriggerSquareBeltConveyorCB() { }
-
-void stObsTriggerSquareBeltConveyorCB::setParam(grGimmickBeltConveyorData* beltData) {
-    if (getAreaPointer() != nullptr && dynamic_cast<gfAreaRectangle*>(getAreaPointer()) != nullptr) {
-        dynamic_cast<gfAreaRectangle*>(getAreaPointer())->setShape(
-            Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_pos.m_x,
-                  beltData->m_areaData.m_offsetPos.m_y + beltData->m_pos.m_y),
-            Vec2f(beltData->m_areaData.m_range.m_x, beltData->m_areaData.m_range.m_y));
-    }
-    stMovementAreaInfoData info;
-    info.m_data.m_gimmickKind = Gimmick::Area_BeltConveyor;
-    info.m_data.m_speed = beltData->m_speed;
-    info.m_data._0xC = 0.0f;
-    info.m_data._0x10 = 0.0f;
-    if (beltData->m_isRight) {
-        info.m_data.m_vector = 0.0f;
-    }
-    if (!beltData->m_isRight) {
-        info.m_data.m_vector = 180.0f;
-    }
-    info.m_data._0x1c = 0;
-    getAreaID(&info.m_areaId);
-    stAreaManager::getInstance()->setBeltParam(&info, m_beltConveyorIndex);
-}
-
-void stObsTriggerSquareBeltConveyorCB::setParam(grGimmickPressureAreaData* beltData) {
-    if (getAreaPointer() != nullptr && dynamic_cast<gfAreaRectangle*>(getAreaPointer()) != nullptr) {
-        dynamic_cast<gfAreaRectangle*>(getAreaPointer())->setShape(
-            Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_pos.m_x,
-                  beltData->m_areaData.m_offsetPos.m_y + beltData->m_pos.m_y),
-            Vec2f(beltData->m_areaData.m_range.m_x, beltData->m_areaData.m_range.m_y));
-    }
-    stMovementAreaInfoData info;
-    if (beltData->m_isPow == true) {
-        info.m_data.m_gimmickKind = Gimmick::Area_Pow;
-    } else {
-        info.m_data.m_gimmickKind = Gimmick::Area_Yuka;
-    }
-    info.m_data.m_speed = beltData->m_speed;
-    info.m_data._0xC = 0.0f;
-    info.m_data._0x10 = 0.0f;
-    info.m_data.m_vector = beltData->m_vector;
-    info.m_data.m_taskId = beltData->m_taskId;
-    info.m_data._0x1c = 0;
-    getAreaID(&info.m_areaId);
-    stAreaManager::getInstance()->setBeltParam(&info, m_beltConveyorIndex);
-}
-
-stObsTriggerTriBeltConveyorCB::stObsTriggerTriBeltConveyorCB(bool* flag, stEarthBeltData* beltData)
-    : stObsTriggerArea(flag, false) {
-    beltData->m_areaData.m_group = gfArea::Stage_Group_Space_Movement_Area;
-    clTriangle2D triangle(Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[0].m_x,
-                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[0].m_y),
-                          Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[1].m_x,
-                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[1].m_y),
-                          Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[2].m_x,
-                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[2].m_y));
-    createArea(&beltData->m_areaData, triangle);
-    if (beltData->m_triggerData.m_triggerId != 0) {
-        bool isValid;
-        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &beltData->m_triggerData);
-        if (beltData->m_triggerData.m_isValid) {
-            isValid = true;
-            gfArea* area = getAreaPointer();
-            area->m_isDrawFill = false;
-        } else {
-            isValid = false;
-        }
-        trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerGfAreaValid(isValid, getAreaPointer()));
-        trigger->setUnValidEdgeCallback(new (Heaps::StageInstance) stActTriggerGfAreaValid(!isValid, getAreaPointer()));
-    }
-    stMovementAreaInfoData info;
-    info.m_data.m_gimmickKind = Gimmick::Area_BeltConveyor;
-    info.m_data.m_speed = beltData->m_speed;
-    info.m_data._0xC = 0.0f;
-    info.m_data._0x10 = 0.0f;
-    if (beltData->m_isRight) {
-        info.m_data.m_vector = 0.0f;
-    }
-    if (!beltData->m_isRight) {
-        info.m_data.m_vector = 180.0f;
-    }
-    info.m_data._0x1c = 0;
-    getAreaID(&info.m_areaId);
-    m_beltConveyorIndex = stAreaManager::getInstance()->setBelt(&info);
-}
-
-stObsTriggerTriBeltConveyorCB::~stObsTriggerTriBeltConveyorCB() { }
-
-// TODO: clean up: the triangle overload is unnamed in the map; the Vec2f overload is still the raw dump further down.
-extern "C" void OSReport(const char* fmt, ...);
-extern "C" const char lbl_27_data_4C218[]; // "(%f %f) (%f %f) (%f %f)\n"
-
-void stObsTriggerArea::createArea(stGimmickAreaData* __restrict areaData, clTriangle2D triangle) {
-    m_gimmickAreaData = *areaData;
-    switch (m_gimmickAreaData.m_shapeType) {
-    case gfArea::Shape_Triangle: {
-        gfAreaTriangle* area = new (Heaps::StageInstance) gfAreaTriangle(Vec2f(0.0f, 0.0f), true);
-        area->m_triangle = triangle;
-        OSReport(lbl_27_data_4C218, triangle.m_vertices[0].m_x, triangle.m_vertices[0].m_y, triangle.m_vertices[1].m_x,
-                 triangle.m_vertices[1].m_y, triangle.m_vertices[2].m_x, triangle.m_vertices[2].m_y);
-        area->m_isDrawFill = true;
-        setArea(area);
-        break;
-    }
-    default:
-        return;
-    }
-    gfArea* area = getAreaPointer();
-    if (area != NULL) {
-        stGimmickAreaData* data = getAreaDataPointer();
-        if (data != NULL) {
-            area->m_category = 2;
-            area->m_group = data->m_group;
-            area->m_checkTargetGroup = data->m_checkTargetGroup;
-            area->m_checkTargetLocalGroup = data->m_checkTargetLocalGroup;
-        }
-    }
-}
-
-stObsTriggerSquareWaterCB::stObsTriggerSquareWaterCB(bool* flag, grGimmickWaterData* waterData)
-    : stObsTriggerArea(flag, false) {
-    waterData->m_areaData.m_group = gfArea::Stage_Group_Space_Water;
-    createArea(&waterData->m_areaData, Vec2f(0.0f, 0.0f));
-    stWaterAreaInfoData info;
-    info.m_data.m_gimmickKind = Gimmick::Area_Water;
-    info.m_data.m_swimHeight = waterData->m_swimHeight;
-    info.m_data.m_0xc = waterData->m_canDrown != false;
-    info.m_data.m_currentSpeed = waterData->m_speed;
-    getAreaID(&info.m_areaId);
-    m_waterIndex = stAreaManager::getInstance()->setWater(&info);
-}
-
-stObsTriggerSquareWaterCB::~stObsTriggerSquareWaterCB() { }
-
-void stObsTriggerSquareWaterCB::setParam(grGimmickWaterData* waterData) {
-    if (getAreaPointer() != nullptr && dynamic_cast<gfAreaRectangle*>(getAreaPointer()) != nullptr) {
-        dynamic_cast<gfAreaRectangle*>(getAreaPointer())->setShape(
-            Vec2f(waterData->m_areaData.m_offsetPos.m_x, waterData->m_areaData.m_offsetPos.m_y),
-            Vec2f(waterData->m_areaData.m_range.m_x, waterData->m_areaData.m_range.m_y));
-    }
-    stWaterAreaInfoData info;
-    info.m_data.m_gimmickKind = Gimmick::Area_Water;
-    info.m_data.m_swimHeight = waterData->m_swimHeight;
-    info.m_data.m_0xc = waterData->m_canDrown != false;
-    info.m_data.m_currentSpeed = waterData->m_speed;
-    getAreaID(&info.m_areaId);
-    stAreaManager::getInstance()->setWaterParam(&info, m_waterIndex);
-}
-
-stObsTriggerSquareHitPointEffectCB::~stObsTriggerSquareHitPointEffectCB() { }
-
-stObsTriggerCameraReactionCB::~stObsTriggerCameraReactionCB() { }
-
-stObsTriggerPlayerIncludeAreaCB::~stObsTriggerPlayerIncludeAreaCB() { }
-
-#include <st/st_trigger.h>
-#include <sr/sr_common.h>
-#include <mt/mt_vector.h>
-#include <nw4r/math/math_types.h>
-#include <ft/ft_manager.h>
-// TODO: clean up, give variables real names
-namespace jj_234B2C {
-
-struct FnNode {
-    FnNode* next;
-    u32 pad4;
-    u32 pad8;
-    int id;
-    u8 kind;
-};
-
-struct stTriggerDataHead {
-    u16 id;
-    u8 pad2;
-    u8 kind;
-};
-
-struct TriggerList {
-    char pad[0x10];
-    void* arr[5];
-    u32 count;
-};
-
-extern "C" bool fn_27_234B2C(void* self, stTriggerDataHead* data) {
-    if (g_stTriggerMng != 0) {
-        FnNode* node = reinterpret_cast<FnNode*>(g_stTriggerMng->getAdvTriggerFromID(data->id, data->kind));
-        if (node == 0) {
-            node = (FnNode*)g_stTriggerMng->createTrigger((Gimmick::AreaKind)0, (stTriggerData*)data);
-        }
-        if (node != 0) {
-            TriggerList* w = (TriggerList*)self;
-            w->arr[w->count] = (char*)node + 0x2c;
-            w->count = w->count + 1;
-            return true;
-        }
-    }
-    return false;
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_234DDC {
 
@@ -399,8 +127,6 @@ extern "C" {
 void __ct__6gfAreaFRC5Vec2fb(void*, void*, unsigned int);
 void setShape__15gfAreaRectangleFRC5Vec2fRC5Vec2f(void*, void*, void*);
 void setShape__12gfAreaCircleFRC5Vec2ff(void*, void*, float);
-extern float lbl_27_rodata_38F0;
-extern const float lbl_27_rodata_38F4;
 extern char __vt__15gfAreaRectangle[];
 extern char __vt__12gfAreaCircle[];
 }
@@ -468,11 +194,11 @@ extern "C" void createArea__16stObsTriggerAreaFP17stGimmickAreaData5Vec2f(void* 
     if (f0 == 0) {
         o = (char*)operator new(0x68, Heaps::StageInstance);
         if (o) {
-            pa[0] = lbl_27_rodata_38F0;
-            pa[1] = lbl_27_rodata_38F0;
+            pa[0] = 0.0f;
+            pa[1] = 0.0f;
             __ct__6gfAreaFRC5Vec2fb(o, pa, 1);
             *(void**)(o + 0x44) = __vt__15gfAreaRectangle;
-            f32 c = lbl_27_rodata_38F4;
+            f32 c = 1.0f;
             *(s32*)(o + 0x18) = 0;
             pb[0] = c;
             pb[1] = c;
@@ -493,11 +219,11 @@ extern "C" void createArea__16stObsTriggerAreaFP17stGimmickAreaData5Vec2f(void* 
     } else {
         o = (char*)operator new(0x54, Heaps::StageInstance);
         if (o) {
-            pe[0] = lbl_27_rodata_38F0;
-            pe[1] = lbl_27_rodata_38F0;
+            pe[0] = 0.0f;
+            pe[1] = 0.0f;
             __ct__6gfAreaFRC5Vec2fb(o, pe, 1);
             void* table = __vt__12gfAreaCircle;
-            f32 c = lbl_27_rodata_38F4;
+            f32 c = 1.0f;
             *(void**)(o + 0x44) = table;
             *(s32*)(o + 0x18) = 1;
             setShape__12gfAreaCircleFRC5Vec2ff(o, pe, c);
@@ -517,6 +243,41 @@ extern "C" void createArea__16stObsTriggerAreaFP17stGimmickAreaData5Vec2f(void* 
     *(s32*)(t + 0x08) = *(s32*)(s + 0x1C);
     *(s32*)(t + 0x0C) = *(s32*)(s + 0x20);
 }
+}
+
+void stObsTriggerArea::setDefaultGimmickAreaData(const stSimpleAreaData* simpleAreaData, stGimmickAreaData* gimmickAreaData) {
+    bool useTwoBoundingPoints = simpleAreaData->m_useTwoBoundingPoints;
+    // HYPOTHESIS: the default shape value is the gimmick group, overwritten by both shape branches.
+    gimmickAreaData->m_shapeType = (gfArea::ShapeType)gfArea::Stage_Group_Gimmick_Normal;
+    gimmickAreaData->m_group = gfArea::Stage_Group_Space_Normal;
+    gimmickAreaData->m_checkTargetGroup = 0;
+    gimmickAreaData->m_checkTargetLocalGroup = 0;
+    gimmickAreaData->m_16 = 0;
+    gimmickAreaData->m_18 = 0;
+    gimmickAreaData->unk14 = 0;
+    if (useTwoBoundingPoints == true) {
+        gimmickAreaData->m_shapeType = gfArea::Shape_Rectangle;
+        gimmickAreaData->m_offsetPos.m_x = (simpleAreaData->m_pos1.m_x + simpleAreaData->m_pos2.m_x) / 2.0f;
+        gimmickAreaData->m_offsetPos.m_y = (simpleAreaData->m_pos1.m_y + simpleAreaData->m_pos2.m_y) / 2.0f;
+        float width = simpleAreaData->m_pos2.m_x - simpleAreaData->m_pos1.m_x;
+        float height = simpleAreaData->m_pos2.m_y - simpleAreaData->m_pos1.m_y;
+        double widthAbs = fabs(width);
+        double heightAbs = fabs(height);
+        float rangeX = widthAbs;
+        float rangeY = heightAbs;
+        gimmickAreaData->m_range.m_y = rangeY;
+        gimmickAreaData->m_range.m_x = rangeX;
+    } else if (useTwoBoundingPoints == false) {
+        gimmickAreaData->m_shapeType = gfArea::Shape_Circle;
+        gimmickAreaData->m_offsetPos.m_x = simpleAreaData->m_pos1.m_x;
+        gimmickAreaData->m_offsetPos.m_y = simpleAreaData->m_pos1.m_y;
+        gimmickAreaData->m_range.m_x = simpleAreaData->m_pos2.m_y;
+        gimmickAreaData->m_range.m_y = simpleAreaData->m_pos2.m_y;
+    }
+}
+
+gfArea* stObsTriggerArea::getAreaPointer() {
+    return m_area;
 }
 
 // TODO: clean up, give variables real names
@@ -557,7 +318,6 @@ struct Blk2 { unsigned int u0; void* u4; unsigned int u8; bool uC; void* u10; };
 extern "C" {
 extern char __vt__24stObsTriggerSquareWindCB[];
 extern char __vt__23stActTriggerGfAreaValid[];
-extern const float lbl_27_rodata_38F0[];
 extern void* lbl_27_bss_5780;
 extern void* g_stTriggerMng;
 void createArea__16stObsTriggerAreaFP17stGimmickAreaData5Vec2f(Class_4C3F4*, Param*, Pair*);
@@ -570,7 +330,6 @@ void setUnValidEdgeCallback__9stTriggerFP10gfCallBack(void*, void*);
 }
 
 extern "C" Class_4C3F4* fn_27_2350AC(Class_4C3F4* self, void* arg, Param* p) {
-    const float* k = lbl_27_rodata_38F0;
     self->first = 0;
     self->arg = arg;
     self->flag = 0;
@@ -625,13 +384,13 @@ extern "C" Class_4C3F4* fn_27_2350AC(Class_4C3F4* self, void* arg, Param* p) {
     req.id = 0xC;
     req.x = p->x;
     req.y = p->y;
-    if (k[3] == req.y) {
-        req.z = k[4];
+    if (90.0f == req.y) {
+        req.z = 120.01f;
     } else {
-        req.z = k[5];
+        req.z = 30.0f;
     }
-    req.a = k[6];
-    req.b = k[0];
+    req.a = 0.6f;
+    req.b = 0.0f;
     req.d = 0x3C;
     self->getAreaID__16stObsTriggerAreaFPi(&req);
 
@@ -644,6 +403,24 @@ extern "C" Class_4C3F4* fn_27_2350AC(Class_4C3F4* self, void* arg, Param* p) {
     return self;
 }
 }
+
+stObsTriggerSquareWindCB::stObsTriggerSquareWindCB(bool* flag, grGimmickWindData2nd* windData)
+    : stObsTriggerArea(flag, false) {
+    windData->m_areaData.m_group = gfArea::Stage_Group_Space_Wind;
+    createArea(&windData->m_areaData, Vec2f(windData->m_pos.m_x, windData->m_pos.m_y));
+    stMovementAreaInfoData info;
+    info.m_data.m_gimmickKind = Gimmick::Area_Wind_2nd;
+    info.m_data.m_speed = windData->m_speed;
+    info.m_data.m_vector = windData->m_vector;
+    info.m_data._0xC = windData->m_60;
+    info.m_data._0x10 = windData->m_64;
+    info.m_data._0x14 = windData->m_68;
+    info.m_data._0x1c = windData->m_72;
+    getAreaID(&info.m_areaId);
+    m_windIndex = stAreaManager::getInstance()->setWind(&info);
+}
+
+stObsTriggerSquareWindCB::~stObsTriggerSquareWindCB() { }
 
 // TODO: clean up, give variables real names
 namespace jj_235514 {
@@ -779,8 +556,6 @@ struct Blk2 { unsigned int u0; void* u4; unsigned int u8; bool uC; void* u10; };
 extern "C" {
 extern char __vt__32stObsTriggerSquareBeltConveyorCB[];
 extern char __vt__23stActTriggerGfAreaValid[];
-extern const float lbl_27_rodata_38F0;
-extern const float lbl_27_rodata_390C;
 extern void* lbl_27_bss_5780;
 extern void* g_stTriggerMng;
 void createArea__16stObsTriggerAreaFP17stGimmickAreaData5Vec2f(Class_4C3A4*, Param*, Pair*);
@@ -846,13 +621,13 @@ extern "C" Class_4C3A4* fn_27_2356A4(Class_4C3A4* self, void* arg, Param* p) {
     Request req;
     req.id = 0xE;
     req.x = p->z;
-    req.z = lbl_27_rodata_38F0;
-    req.a = lbl_27_rodata_38F0;
+    req.z = 0.0f;
+    req.a = 0.0f;
     if (p->b38 != 0) {
-        req.y = lbl_27_rodata_38F0;
+        req.y = 0.0f;
     }
     if (p->b38 == 0) {
-        req.y = lbl_27_rodata_390C;
+        req.y = 180.0f;
     }
     req.d = 0;
     self->slot3(&req);
@@ -865,6 +640,153 @@ extern "C" Class_4C3A4* fn_27_2356A4(Class_4C3A4* self, void* arg, Param* p) {
     self->result = setBelt__13stAreaManagerFP22stMovementAreaInfoData(lbl_27_bss_5780, &req);
     return self;
 }
+}
+
+stObsTriggerSquareBeltConveyorCB::stObsTriggerSquareBeltConveyorCB(bool* flag, grGimmickPressureAreaData* beltData)
+    : stObsTriggerArea(flag, false) {
+    beltData->m_areaData.m_group = gfArea::Stage_Group_Space_Movement_Area;
+    createArea(&beltData->m_areaData, Vec2f(beltData->m_pos.m_x, beltData->m_pos.m_y));
+    stMovementAreaInfoData info;
+    if (beltData->m_isPow == true) {
+        info.m_data.m_gimmickKind = Gimmick::Area_Pow;
+    } else {
+        info.m_data.m_gimmickKind = Gimmick::Area_Yuka;
+    }
+    info.m_data.m_speed = beltData->m_speed;
+    info.m_data._0xC = 0.0f;
+    info.m_data._0x10 = 0.0f;
+    info.m_data.m_vector = beltData->m_vector;
+    info.m_data.m_taskId = beltData->m_taskId;
+    info.m_data._0x1c = 0;
+    getAreaID(&info.m_areaId);
+    m_beltConveyorIndex = stAreaManager::getInstance()->setBelt(&info);
+}
+
+stObsTriggerSquareBeltConveyorCB::~stObsTriggerSquareBeltConveyorCB() { }
+
+void stObsTriggerSquareBeltConveyorCB::setParam(grGimmickBeltConveyorData* beltData) {
+    if (getAreaPointer() != nullptr && dynamic_cast<gfAreaRectangle*>(getAreaPointer()) != nullptr) {
+        dynamic_cast<gfAreaRectangle*>(getAreaPointer())->setShape(
+            Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_pos.m_x,
+                  beltData->m_areaData.m_offsetPos.m_y + beltData->m_pos.m_y),
+            Vec2f(beltData->m_areaData.m_range.m_x, beltData->m_areaData.m_range.m_y));
+    }
+    stMovementAreaInfoData info;
+    info.m_data.m_gimmickKind = Gimmick::Area_BeltConveyor;
+    info.m_data.m_speed = beltData->m_speed;
+    info.m_data._0xC = 0.0f;
+    info.m_data._0x10 = 0.0f;
+    if (beltData->m_isRight) {
+        info.m_data.m_vector = 0.0f;
+    }
+    if (!beltData->m_isRight) {
+        info.m_data.m_vector = 180.0f;
+    }
+    info.m_data._0x1c = 0;
+    getAreaID(&info.m_areaId);
+    stAreaManager::getInstance()->setBeltParam(&info, m_beltConveyorIndex);
+}
+
+void stObsTriggerSquareBeltConveyorCB::setParam(grGimmickPressureAreaData* beltData) {
+    if (getAreaPointer() != nullptr && dynamic_cast<gfAreaRectangle*>(getAreaPointer()) != nullptr) {
+        dynamic_cast<gfAreaRectangle*>(getAreaPointer())->setShape(
+            Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_pos.m_x,
+                  beltData->m_areaData.m_offsetPos.m_y + beltData->m_pos.m_y),
+            Vec2f(beltData->m_areaData.m_range.m_x, beltData->m_areaData.m_range.m_y));
+    }
+    stMovementAreaInfoData info;
+    if (beltData->m_isPow == true) {
+        info.m_data.m_gimmickKind = Gimmick::Area_Pow;
+    } else {
+        info.m_data.m_gimmickKind = Gimmick::Area_Yuka;
+    }
+    info.m_data.m_speed = beltData->m_speed;
+    info.m_data._0xC = 0.0f;
+    info.m_data._0x10 = 0.0f;
+    info.m_data.m_vector = beltData->m_vector;
+    info.m_data.m_taskId = beltData->m_taskId;
+    info.m_data._0x1c = 0;
+    getAreaID(&info.m_areaId);
+    stAreaManager::getInstance()->setBeltParam(&info, m_beltConveyorIndex);
+}
+
+stObsTriggerTriBeltConveyorCB::stObsTriggerTriBeltConveyorCB(bool* flag, stEarthBeltData* beltData)
+    : stObsTriggerArea(flag, false) {
+    beltData->m_areaData.m_group = gfArea::Stage_Group_Space_Movement_Area;
+    clTriangle2D triangle(Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[0].m_x,
+                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[0].m_y),
+                          Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[1].m_x,
+                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[1].m_y),
+                          Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[2].m_x,
+                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[2].m_y));
+    createArea(&beltData->m_areaData, triangle);
+    if (beltData->m_triggerData.m_triggerId != 0) {
+        bool isValid;
+        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &beltData->m_triggerData);
+        if (beltData->m_triggerData.m_isValid) {
+            isValid = true;
+            gfArea* area = getAreaPointer();
+            area->m_isDrawFill = false;
+        } else {
+            isValid = false;
+        }
+        trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerGfAreaValid(isValid, getAreaPointer()));
+        trigger->setUnValidEdgeCallback(new (Heaps::StageInstance) stActTriggerGfAreaValid(!isValid, getAreaPointer()));
+    }
+    stMovementAreaInfoData info;
+    info.m_data.m_gimmickKind = Gimmick::Area_BeltConveyor;
+    info.m_data.m_speed = beltData->m_speed;
+    info.m_data._0xC = 0.0f;
+    info.m_data._0x10 = 0.0f;
+    if (beltData->m_isRight) {
+        info.m_data.m_vector = 0.0f;
+    }
+    if (!beltData->m_isRight) {
+        info.m_data.m_vector = 180.0f;
+    }
+    info.m_data._0x1c = 0;
+    getAreaID(&info.m_areaId);
+    m_beltConveyorIndex = stAreaManager::getInstance()->setBelt(&info);
+}
+
+stObsTriggerTriBeltConveyorCB::~stObsTriggerTriBeltConveyorCB() { }
+
+// HYPOTHESIS: the triangle overload is unnamed in the map.
+extern "C" void OSReport(const char* fmt, ...);
+
+void stObsTriggerArea::createArea(stGimmickAreaData* __restrict areaData, clTriangle2D triangle) {
+    m_gimmickAreaData = *areaData;
+    switch (m_gimmickAreaData.m_shapeType) {
+    case gfArea::Shape_Triangle: {
+        gfAreaTriangle* area = new (Heaps::StageInstance) gfAreaTriangle(Vec2f(0.0f, 0.0f), true);
+        area->m_triangle = triangle;
+        OSReport("(%f %f) (%f %f) (%f %f)\n", triangle.m_vertices[0].m_x, triangle.m_vertices[0].m_y, triangle.m_vertices[1].m_x,
+                 triangle.m_vertices[1].m_y, triangle.m_vertices[2].m_x, triangle.m_vertices[2].m_y);
+        area->m_isDrawFill = true;
+        setArea(area);
+        break;
+    }
+    default:
+        return;
+    }
+    gfArea* area = getAreaPointer();
+    if (area != NULL) {
+        stGimmickAreaData* data = getAreaDataPointer();
+        if (data != NULL) {
+            area->m_category = 2;
+            area->m_group = data->m_group;
+            area->m_checkTargetGroup = data->m_checkTargetGroup;
+            area->m_checkTargetLocalGroup = data->m_checkTargetLocalGroup;
+        }
+    }
+}
+
+void stObsTriggerArea::setArea(gfArea* area) {
+    m_area = area;
+}
+
+stGimmickAreaData* stObsTriggerArea::getAreaDataPointer() {
+    return &m_gimmickAreaData;
 }
 
 // TODO: clean up, give variables real names
@@ -924,10 +846,7 @@ struct Dst {
 };
 
 extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern "C" char __RTTI__14gfAreaTriangle[];
 extern "C" char __RTTI__6gfArea[];
-extern "C" const float lbl_27_rodata_38F0;
-extern "C" const float lbl_27_rodata_390C;
 extern "C" void* lbl_27_bss_5780;
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 extern "C" void* __ct__13stAreaManagerFv(void*);
@@ -938,7 +857,7 @@ extern "C" void setParam__29stObsTriggerTriBeltConveyorCBFP15stEarthBeltData(Sel
     Tri tris[2];
 
     if (self->vf4()) {
-        if (__dynamic_cast(self->vf4(), 0x44, __RTTI__14gfAreaTriangle, __RTTI__6gfArea, 0)) {
+        if (dynamic_cast<gfAreaTriangle*>((gfArea*)self->vf4())) {
             float px0, py0, px1, py1, px2, py2;
             py2 = p->center.y + p->off[2].y;
             py1 = p->center.y + p->off[1].y;
@@ -960,19 +879,19 @@ extern "C" void setParam__29stObsTriggerTriBeltConveyorCBFP15stEarthBeltData(Sel
             tris[1].v[2].x = px2;
             tris[1].v[2].y = py2;
 
-            ((Dst*)__dynamic_cast(self->vf4(), 0x44, __RTTI__14gfAreaTriangle, __RTTI__6gfArea, 0))->pts = tris[1];
+            ((Dst*)(void*)dynamic_cast<gfAreaTriangle*>((gfArea*)self->vf4()))->pts = tris[1];
         }
     }
 
     req.id = 0xe;
     req.x = p->size;
-    req.z = lbl_27_rodata_38F0;
-    req.a = lbl_27_rodata_38F0;
+    req.z = 0.0f;
+    req.a = 0.0f;
     if (p->flag != 0) {
-        req.y = lbl_27_rodata_38F0;
+        req.y = 0.0f;
     }
     if (p->flag == 0) {
-        req.y = lbl_27_rodata_390C;
+        req.y = 180.0f;
     }
     req.d = 0;
     self->vf5(&req);
@@ -986,6 +905,36 @@ extern "C" void setParam__29stObsTriggerTriBeltConveyorCBFP15stEarthBeltData(Sel
     }
     setBeltParam__13stAreaManagerFP22stMovementAreaInfoDataUl(lbl_27_bss_5780, &req, self->m3c);
 }
+}
+
+stObsTriggerSquareWaterCB::stObsTriggerSquareWaterCB(bool* flag, grGimmickWaterData* waterData)
+    : stObsTriggerArea(flag, false) {
+    waterData->m_areaData.m_group = gfArea::Stage_Group_Space_Water;
+    createArea(&waterData->m_areaData, Vec2f(0.0f, 0.0f));
+    stWaterAreaInfoData info;
+    info.m_data.m_gimmickKind = Gimmick::Area_Water;
+    info.m_data.m_swimHeight = waterData->m_swimHeight;
+    info.m_data.m_0xc = waterData->m_canDrown != false;
+    info.m_data.m_currentSpeed = waterData->m_speed;
+    getAreaID(&info.m_areaId);
+    m_waterIndex = stAreaManager::getInstance()->setWater(&info);
+}
+
+stObsTriggerSquareWaterCB::~stObsTriggerSquareWaterCB() { }
+
+void stObsTriggerSquareWaterCB::setParam(grGimmickWaterData* waterData) {
+    if (getAreaPointer() != nullptr && dynamic_cast<gfAreaRectangle*>(getAreaPointer()) != nullptr) {
+        dynamic_cast<gfAreaRectangle*>(getAreaPointer())->setShape(
+            Vec2f(waterData->m_areaData.m_offsetPos.m_x, waterData->m_areaData.m_offsetPos.m_y),
+            Vec2f(waterData->m_areaData.m_range.m_x, waterData->m_areaData.m_range.m_y));
+    }
+    stWaterAreaInfoData info;
+    info.m_data.m_gimmickKind = Gimmick::Area_Water;
+    info.m_data.m_swimHeight = waterData->m_swimHeight;
+    info.m_data.m_0xc = waterData->m_canDrown != false;
+    info.m_data.m_currentSpeed = waterData->m_speed;
+    getAreaID(&info.m_areaId);
+    stAreaManager::getInstance()->setWaterParam(&info, m_waterIndex);
 }
 
 // TODO: clean up, give variables real names
@@ -1021,7 +970,6 @@ struct Req { int a; short b; float c; unsigned short d; };
 extern "C" {
 extern char __vt__34stObsTriggerSquareHitPointEffectCB[];
 extern char __vt__23stActTriggerGfAreaValid[];
-extern const float lbl_27_rodata_38F0;
 extern void* lbl_27_bss_5780;
 extern void* g_stTriggerMng;
 void createArea__16stObsTriggerAreaFP17stGimmickAreaData5Vec2f(void*, void*, void*);
@@ -1038,8 +986,8 @@ extern "C" Class_4C338* fn_27_23697C(Class_4C338* self, void* arg1, Param* p) {
  Pair tmp;
  self->first = 0;
  self->arg = arg1;
- tmp.x = lbl_27_rodata_38F0;
- tmp.y = lbl_27_rodata_38F0;
+ tmp.x = 0.0f;
+ tmp.y = 0.0f;
  self->flag = 0;
  *(void**)((char*)self + 4) = __vt__34stObsTriggerSquareHitPointEffectCB;
  p->type = 0x19;
@@ -1097,38 +1045,62 @@ extern "C" Class_4C338* fn_27_23697C(Class_4C338* self, void* arg1, Param* p) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_236F58 {
+stObsTriggerSquareHitPointEffectCB::~stObsTriggerSquareHitPointEffectCB() { }
 
+stObsTriggerFrameCB::stObsTriggerFrameCB(bool* flag, float frame) : stObsTriggerCB(flag, false), unk10(frame), unk14(0.0f) { }
+
+void stObsTriggerFrameCB::userProc() {
+    if (unk14 >= unk10) {
+        *unk8 = true;
+    }
+    float delta = g_stGameFrame.m_frameDelta;
+    unk14 += delta;
+}
+
+stObsTriggerCameraReactionCB::stObsTriggerCameraReactionCB(bool* flag, Rect2D* area, bool keep)
+    : stObsTriggerCB(flag, keep) {
+    __memcpy(&unk10, area, sizeof(unk10));
+}
+
+stObsTriggerCameraReactionCB::~stObsTriggerCameraReactionCB() { }
+
+void stObsTriggerCameraReactionCB::userProc() {
+    if (CameraController::getInstance() != nullptr && CameraController::getInstance()->isIntersect(&unk10)) {
+        *unk8 = true;
+    }
+}
+
+stObsTriggerPlayerIncludeAreaCB::stObsTriggerPlayerIncludeAreaCB(bool* flag, Rect2D* area, bool keep)
+    : stObsTriggerCB(flag, keep) {
+    __memcpy(&unk10, area, sizeof(unk10));
+    unk20 = 0;
+    unk24 = false;
+    if (g_GameGlobal->m_advData->m_flags.m_unk0 == true) {
+        unk24 = true;
+    }
+}
+
+stObsTriggerPlayerIncludeAreaCB::~stObsTriggerPlayerIncludeAreaCB() { }
+
+// TODO: clean up, give variables real names
 extern "C" s32 enumIncludeEntryId__9ftManagerCFi(ftManager* manager, void* base, s32* ids, void* buf, s32 flag);
 
-struct FnArg {
-    u8 pad0[0x8];
-    u8* flag;
-    u8 pad1[0x4];
-    u8 base[0x10];
-    s32 playerNo;
-    u8 flag2;
-};
-
-extern "C" void fn_27_236F58(FnArg* arg) {
+void stObsTriggerPlayerIncludeAreaCB::userProc() {
     s32 ids[16];
     u8 buf[0xC0];
     if (g_ftManager != NULL) {
-        s32 count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, arg->base, ids, buf, 0);
+        s32 count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &unk10, ids, buf, 0);
         for (s32 i = 0; i < count; i++) {
-            if (arg->playerNo == g_ftManager->getPlayerNo(ids[i])) {
-                *arg->flag = 1;
+            if (unk20 == g_ftManager->getPlayerNo(ids[i])) {
+                *unk8 = true;
             }
         }
-        if (arg->flag2 != 0) {
+        if (unk24) {
             for (s32 i = 0; i < count; i++) {
                 if (g_ftManager->getPlayerNo(ids[i]) == 1) {
-                    *arg->flag = 1;
+                    *unk8 = true;
                 }
             }
         }
     }
 }
-}
-

@@ -10,6 +10,63 @@
 // Collide calls applyImpulse and getPointVelocity out of line.
 #pragma auto_inline off
 
+// Same body as hkMatrix3::transpose.
+static inline void transposeInPlace(hkMatrix3& matrix) {
+    float* m = &matrix.m_col0.x;
+    float value4 = m[4];
+    m[4] = m[1];
+    m[1] = value4;
+    float value8 = m[8];
+    m[8] = m[2];
+    m[2] = value8;
+    float value9 = m[9];
+    m[9] = m[6];
+    m[6] = value9;
+}
+
+static inline void addMatrix(hkMatrix3& m, const hkMatrix3& other) {
+    m.m_col0.add4(other.m_col0);
+    m.m_col1.add4(other.m_col1);
+    m.m_col2.add4(other.m_col2);
+}
+
+// r = a x b, w = 0.
+static inline void crossInto(hkVector4& r, const hkVector4& a, const hkVector4& b) {
+    hkReal bx = b.x;
+    hkReal by = b.y;
+    hkReal bz = b.z;
+    hkReal ax = a.x;
+    hkReal ay = a.y;
+    hkReal az = a.z;
+    r.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx, 0.0f);
+}
+
+// inverse = m^-1 (m is symmetric); the w lanes of m get 1 / m00 and 1 / det of the y/z block.
+static inline void setInverseMass(hkMatrix3& m, hkMatrix3& inverse) {
+    hkVector4 r0;
+    crossInto(r0, m.m_col1, m.m_col2);
+    hkVector4 r1;
+    crossInto(r1, m.m_col2, m.m_col0);
+    hkVector4 r2;
+    crossInto(r2, m.m_col0, m.m_col1);
+    hkSimdReal det = m.m_col0.dot3(r0);
+    hkReal invDet = 1.0f / (1.6940659e-21f + det);
+    m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
+    m.m_col1.w = 1.0f / (1.1920929e-07f + (m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z));
+    inverse.m_col0.setMul4(invDet, r0);
+    inverse.m_col1.setMul4(invDet, r1);
+    inverse.m_col2.setMul4(invDet, r2);
+}
+
+// dst = lhs * rhs, one column at a time: the product written through the columns lets the sums that follow read the
+// stored lanes back from registers (hkMatrix3::_setMul writes through a float pointer).
+static inline void setProduct(hkMatrix3& dst, const hkMatrix3& lhs, const hkMatrix3& rhs) {
+    const hkRotation m = *(const hkRotation*)&lhs;
+    for (int i = 0; i < 3; i++) {
+        dst.getColumn(i)._setRotatedDir(m, rhs.getColumn(i));
+    }
+}
+
 // Map name hkSimpleConstraintUtil_InitInfo: the Jacobians of both bodies for the constraint frame `base`, the inverse
 // mass matrix in that frame (m_invMassMatrix, with 1 / m00 in col0.w and 1 / det of the y/z block in col1.w) and its
 // inverse (m_massMatrix).
@@ -24,38 +81,17 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
         bi.m_jacT.m_col0.setCross(in->m_massRelPos, base.m_col0);
         bi.m_jacT.m_col1.setCross(in->m_massRelPos, base.m_col1);
         bi.m_jacT.m_col2.setCross(in->m_massRelPos, base.m_col2);
-        bi.m_invIjac._setMul(in->m_invInertia, bi.m_jacT);
-        hkReal t;
-        t = bi.m_jacT.m_col1.x;
-        bi.m_jacT.m_col1.x = bi.m_jacT.m_col0.y;
-        bi.m_jacT.m_col0.y = t;
-        t = bi.m_jacT.m_col2.x;
-        bi.m_jacT.m_col2.x = bi.m_jacT.m_col0.z;
-        bi.m_jacT.m_col0.z = t;
-        t = bi.m_jacT.m_col2.y;
-        bi.m_jacT.m_col2.y = bi.m_jacT.m_col1.z;
-        bi.m_jacT.m_col1.z = t;
+        setProduct(bi.m_invIjac, in->m_invInertia, bi.m_jacT);
+        transposeInPlace(bi.m_jacT);
         hkMatrix3 tmp;
-        tmp._setMul(bi.m_jacT, bi.m_invIjac);
-        info.m_invMassMatrix.m_col0.add4(tmp.m_col0);
-        info.m_invMassMatrix.m_col1.add4(tmp.m_col1);
-        info.m_invMassMatrix.m_col2.add4(tmp.m_col2);
-        bi.m_invMass = in->m_invMass;
-        bi.m_mass = 1.0f / (in->m_invMass + 1.1920929e-07f);
+        setProduct(tmp, bi.m_jacT, bi.m_invIjac);
+        addMatrix(info.m_invMassMatrix, tmp);
+        hkReal invMass = in->m_invMass;
+        bi.m_invMass = invMass;
+        bi.m_mass = 1.0f / (1.1920929e-07f + invMass);
         in = &inB;
     }
-    hkMatrix3& m = info.m_invMassMatrix;
-    hkMatrix3 cof;
-    cof.m_col0.setCrossLanes(m.m_col1, m.m_col2);
-    cof.m_col1.setCrossLanes(m.m_col2, m.m_col0);
-    cof.m_col2.setCrossLanes(m.m_col0, m.m_col1);
-    hkSimdReal det = m.m_col0.dot3(cof.m_col0);
-    hkReal invDet = 1.0f / (1.6940659e-21f + det);
-    m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
-    m.m_col1.w = 1.0f / (1.1920929e-07f + (m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z));
-    info.m_massMatrix.m_col0.setMul4(invDet, cof.m_col0);
-    info.m_massMatrix.m_col1.setMul4(invDet, cof.m_col1);
-    info.m_massMatrix.m_col2.setMul4(invDet, cof.m_col2);
+    setInverseMass(info.m_invMassMatrix, info.m_massMatrix);
 }
 
 // Map name hkSimpleConstraintUtil_applyImpulse. The impulse is given in the constraint frame (m_base).
@@ -111,17 +147,24 @@ hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimp
             return 0.0f;
         }
     }
-    vel.set(-vel.x * (1.0f + params.m_restitution) + params.m_extraSeparatingVelocity, -vel.y, -vel.z, -vel.w);
+    hkReal scale = 1.0f + params.m_restitution;
+    hkReal extra = params.m_extraSeparatingVelocity;
+    vel.setNeg4(vel);
+    vel.x *= scale;
+    vel.x += extra;
     hkVector4 impulse;
-    impulse._setRotatedDir(*(const hkRotation*)&info.m_massMatrix, vel);
+    const hkMatrix3& mass = info.m_massMatrix;
+    impulse.set(vel.x * mass.m_col0.x + vel.y * mass.m_col1.x + vel.z * mass.m_col2.x,
+                vel.x * mass.m_col0.y + vel.y * mass.m_col1.y + vel.z * mass.m_col2.y,
+                vel.x * mass.m_col0.z + vel.y * mass.m_col1.z + vel.z * mass.m_col2.z, 0.0f);
     hkVector4 sq;
     sq.setMul4(impulse, impulse);
     hkReal friction = params.m_friction;
     if (sq.y + sq.z > friction * friction * sq.x) {
         hkReal velSq = vel.y * vel.y + vel.z * vel.z;
         hkReal t = info.m_invMassMatrix.m_col0.w * vel.x;
-        vel.subMul4(t, info.m_invMassMatrix.m_col0);
         impulse.setZero4();
+        vel.subMul4(t, info.m_invMassMatrix.m_col0);
         impulse.x += t;
         hkReal maxImpulse = friction * impulse.x;
         hkReal y = info.m_invMassMatrix.m_col1.w * (vel.y * info.m_invMassMatrix.m_col1.y - vel.z * info.m_invMassMatrix.m_col2.y);

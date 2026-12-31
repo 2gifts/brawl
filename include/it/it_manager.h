@@ -5,7 +5,9 @@
 #include <StaticAssert.h>
 #include <it/it_archive.h>
 #include <ft/fighter.h> // (it_customizer.h uses ftKind, the damage observer and the item manage module)
+#ifndef IT_CUSTOMIZERS_AFTER_MANAGER
 #include <it/it_customizer.h>
+#endif
 #include <it/it_gen_archive.h>
 #include <it/item.h>
 #include <nw4r/g3d/g3d_resfile.h>
@@ -38,8 +40,13 @@ struct itItemStartupArchive {
 extern itItemStartupArchive lbl_27_bss_6A38;
 
 #ifdef IT_MANAGER_IMPL
-extern u32 lbl_27_data_74198;
-extern u32 lbl_27_data_7419C;
+// HYPOTHESIS: the name of the struct.
+template <size_t N> struct itItemSwitchFill {
+    static u32 initial;
+    static u32 cleared;
+};
+template <size_t N> u32 itItemSwitchFill<N>::initial = 0;
+template <size_t N> u32 itItemSwitchFill<N>::cleared = 0;
 #endif
 
 class itManager : public gfTask, public soDisposeInstanceEventObserver {
@@ -51,18 +58,18 @@ public:
         // BYTES: the manager's own copy clears the six words from two zero constants instead of calling __memfill.
         ItemSwitch() {
             u32* words = reinterpret_cast<u32*>(this);
-            words[0] = lbl_27_data_74198;
-            words[1] = lbl_27_data_74198;
-            words[2] = lbl_27_data_74198;
-            words[3] = lbl_27_data_74198;
-            words[4] = lbl_27_data_74198;
-            words[5] = lbl_27_data_74198;
-            words[0] = lbl_27_data_7419C;
-            words[1] = lbl_27_data_7419C;
-            words[2] = lbl_27_data_7419C;
-            words[3] = lbl_27_data_7419C;
-            words[4] = lbl_27_data_7419C;
-            words[5] = lbl_27_data_7419C;
+            words[0] = itItemSwitchFill<178>::initial;
+            words[1] = itItemSwitchFill<178>::initial;
+            words[2] = itItemSwitchFill<178>::initial;
+            words[3] = itItemSwitchFill<178>::initial;
+            words[4] = itItemSwitchFill<178>::initial;
+            words[5] = itItemSwitchFill<178>::initial;
+            words[0] = itItemSwitchFill<178>::cleared;
+            words[1] = itItemSwitchFill<178>::cleared;
+            words[2] = itItemSwitchFill<178>::cleared;
+            words[3] = itItemSwitchFill<178>::cleared;
+            words[4] = itItemSwitchFill<178>::cleared;
+            words[5] = itItemSwitchFill<178>::cleared;
         }
 #else
         ItemSwitch() : m_itemSwitch(0) { }
@@ -113,7 +120,11 @@ public:
 #endif
     int m_numAssists;
     int m_preloadAssistTimer;
+#ifdef IT_MANAGER_IMPL
+    soArrayList<itKind, 12> m_pokemonInfoArrayList; // the type name string of the original says itKind
+#else
     soArrayList<ItemInfo, 12> m_pokemonInfoArrayList; // Note: Just uses itKind in vanilla
+#endif
     u32 m_nextPokemonIndex;
     int m_numPokemon;
     int m_numPokeballs;
@@ -168,10 +179,14 @@ public:
 
     // HYPOTHESIS: const element accessors. The read-only loops call the lists' const at() overload, which a
     // const member function selects; the names are ours.
-    BaseItem* const& itemAt(int index) const { return m_itemArrayList.at(index); }
-    itArchive* const& itArchiveAt(int index) const { return m_itArchiveArrayList.at(index); }
-    itGenArchive* const& genArchiveAt(int index) const { return m_genArchiveArrayList.at(index); }
+    BaseItem* const& itemAt(int index) const { return static_cast<const soArrayFixed<BaseItem*>&>(m_itemArrayList).at(index); }
+    itArchive* const& itArchiveAt(int index) const { return static_cast<const soArrayFixed<itArchive*>&>(m_itArchiveArrayList).at(index); }
+    itGenArchive* const& genArchiveAt(int index) const { return static_cast<const soArrayFixed<itGenArchive*>&>(m_genArchiveArrayList).at(index); }
+#ifdef IT_MANAGER_IMPL
+    const itKind& pokemonInfoAt(int index) const { return static_cast<const soArrayFixed<itKind>&>(m_pokemonInfoArrayList).at(index); }
+#else
     const ItemInfo& pokemonInfoAt(int index) const { return m_pokemonInfoArrayList.at(index); }
+#endif
 
     virtual void processDefault();
     virtual void processBegin();

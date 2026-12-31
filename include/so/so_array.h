@@ -450,13 +450,21 @@ struct soArrayListUnit {
     // BYTES: soEffectModuleImpl and itFigureManager emit the list-unit constructor out of line.
     soArrayListUnit();
 #else
+#ifdef SO_ARRAY_LIST_DECLARED_BY_ROLE
+    soArrayListUnit();
+#else
     soArrayListUnit() : m_inUse(false), m_prev(End), m_next(End) { }
+#endif
 #endif
 #ifdef SO_ARRAY_LIST_UNIT_DTOR_OUT_OF_CLASS
     // Opt-in (itFigureManager): defined in the unit, so the list-unit destructor comes after the base destructors.
     ~soArrayListUnit();
 #else
+#ifdef SO_ARRAY_LIST_DECLARED_BY_ROLE
+    ~soArrayListUnit();
+#else
     ~soArrayListUnit() { }
+#endif
 #endif
 
     void setNext(IndexTy n) { m_next = n; }
@@ -549,6 +557,69 @@ struct soArrayListIndexType { typedef s8 type; };
 template <>
 struct soArrayListIndexType<128> { typedef s16 type; };
 
+#ifdef SO_ARRAY_LIST_DECLARED_BY_ROLE
+// The declaration order of the original header: emitted members follow it (destructor, element access, changes, queries,
+// then the private index helpers).
+template <typename T, s32 C>
+class soArrayList : public soArray<T> {
+    typedef typename soArrayListIndexType<C>::type IndexTy;
+    // The index of the next available free unit in the list
+    s32 m_freeIndex : sizeof(bit_width<C>) + 1;
+    // The index of logical position 0
+    s32 m_topIndex : sizeof(bit_width<C>) + 1;
+    // The index of logical position size() - 1
+    s32 m_lastIndex : sizeof(bit_width<C>) + 1;
+    // The current number of allocated units
+    s32 m_size : sizeof(bit_width<C>) + 1;
+
+    soArrayListUnit<T, IndexTy> m_units[C];
+
+    static const s32 End = -1;
+public:
+    soArrayList();
+    virtual ~soArrayList();
+    virtual T& at(s32 i);
+    virtual const T& at(s32 i) const;
+    virtual void unshift(const T& elm);
+    virtual void shift();
+    virtual void push(const T& elm);
+    virtual void pop();
+    virtual void insert(s32 pos, const T& elm);
+    virtual void erase(s32 pos);
+    virtual s32 size() const;
+    virtual void clear();
+    virtual s32 capacity() const;
+    virtual bool isFull() const;
+    virtual void set(s32 pos, const T& elm, s32 count);
+    virtual bool isNull() const;
+
+    soArrayListEnumerator<T, IndexTy> getEnumerator() {
+        return soArrayListEnumerator<T, IndexTy>(m_units, m_topIndex);
+    }
+    void erase(const soArrayListEnumerator<T, IndexTy>& enm) {
+        eraseSub(enm.getNext());
+    }
+    soArrayListUnit<T, IndexTy>* getUnits() { return m_units; }
+
+private:
+    s32 getFreeIndex() const { return m_freeIndex; }
+    void clearElement(s32 idx) {
+        if (idx >= 0) {
+            m_units[idx].m_next = m_freeIndex;
+            m_units[idx].m_prev = End;
+            m_units[idx].m_inUse = false;
+            if (m_freeIndex > 0)
+                m_units[idx].m_prev = idx;
+            m_freeIndex = idx;
+            m_size--;
+        }
+    }
+    s32 shiftFreeArrayIndex(s32 idx);
+    s32 getArrayIndex(s32 pos) const;
+    s32 insertSub(s32 prevPos, s32 where = End);
+    void eraseSub(s32 idx);
+};
+#else
 template <typename T, s32 C>
 class soArrayList : public soArray<T> {
     typedef typename soArrayListIndexType<C>::type IndexTy;
@@ -718,6 +789,7 @@ public:
     void eraseSubPublic(s32 idx) { eraseSub(idx); }
 #endif
 };
+#endif
 
 #ifdef SO_ARRAY_LIST_OUT_OF_CLASS
 template <typename T, s32 C>
@@ -727,6 +799,12 @@ soArrayList<T, C>::soArrayList() : m_freeIndex(End), m_topIndex(End), m_lastInde
 
 template <typename T, s32 C>
 soArrayList<T, C>::~soArrayList() { }
+#ifdef SO_ARRAY_LIST_DECLARED_BY_ROLE
+template <typename E, typename I>
+soArrayListUnit<E, I>::~soArrayListUnit() { }
+template <typename E, typename I>
+soArrayListUnit<E, I>::soArrayListUnit() : m_inUse(false), m_prev(End), m_next(End) { }
+#endif
 #endif
 
 // Individual definitions permit explicit list member instantiations.

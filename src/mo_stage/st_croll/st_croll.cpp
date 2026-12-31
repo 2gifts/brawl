@@ -1636,6 +1636,10 @@ SoraCharacterRoll::HitCheckLine::HitCheckLine(const gfCamera* camera, const nw4r
 
 // ----- the hit test and the drawing of the panels -----
 
+static inline float crollAbs(float value) {
+    return static_cast<float>(fabs(value));
+}
+
 // Casts the ray through the plane of a panel (the panel is a rectangle of `width` x `height` around its place). The panel
 // is hit when the ray passes at most `radius` away from the rectangle. Gives the place along the ray (0 .. 1) and the
 // place in the panel.
@@ -1643,13 +1647,13 @@ static inline bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::Hi
                           nw4r::math::VEC2* local) {
     Mtx inverse;
     PSMTXInverse(panelMtx, inverse);
-    nw4r::math::VEC3 to;
     nw4r::math::VEC3 from;
+    nw4r::math::VEC3 to;
     PSMTXMultVec(inverse, line.m_origin, from);
     PSMTXMultVec(inverse, line.m_end, to);
     nw4r::math::VEC3 dir;
     dir = to - from;
-    if (static_cast<float>(fabs(dir.z)) < 0.0001f) {
+    if (crollAbs(dir.z) < 0.0001f) {
         return false;
     }
     float t = from.z / -dir.z;
@@ -1658,8 +1662,8 @@ static inline bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::Hi
     }
     nw4r::math::VEC3 hit = from + dir * t;
     float radius = line.m_radius;
-    float outX = static_cast<float>(fabs(hit.x)) - 0.5f * width;
-    float outY = static_cast<float>(fabs(hit.y)) - 0.5f * height;
+    float outX = crollAbs(hit.x) - 0.5f * width;
+    float outY = crollAbs(hit.y) - 0.5f * height;
     if (outX < 0.0f) {
         outX = 0.0f;
     }
@@ -1675,51 +1679,66 @@ static inline bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::Hi
     return true;
 }
 
-// Draws the picture of a panel as one quad (the trophies are pieces of a 16 x 16 sheet of pictures).
+// HYPOTHESIS: the split into these inline helpers is inferred from the order of the loads and from the stack layout.
+// Draws one cell of a 16 x 16 sheet of pictures (the trophies).
+static inline void crollDrawSheetQuad(int width, u16 height, int cell, u32 color) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+    int row = cell / 16;
+    int col = cell % 16;
+    int s0 = col * 0x400;
+    int s1 = col * 0x400 + 0x400;
+    int t0 = row * 0x400;
+    int t1 = row * 0x400 + 0x400;
+    GXPosition3s16(-(width >> 1), height >> 1, 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(s0, t0);
+    GXPosition3s16(width >> 1, height >> 1, 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(s1, t0);
+    GXPosition3s16(width >> 1, -(height >> 1), 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(s1, t1);
+    GXPosition3s16(-(width >> 1), -(height >> 1), 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(s0, t1);
+}
+
+// Draws a whole texture as one quad.
+static inline void crollDrawQuad(int width, u16 height, u32 color) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+    GXPosition3s16(-(width >> 1), height >> 1, 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(0, 0);
+    GXPosition3s16(width >> 1, height >> 1, 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(0x4000, 0);
+    GXPosition3s16(width >> 1, -(height >> 1), 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(0x4000, 0x4000);
+    GXPosition3s16(-(width >> 1), -(height >> 1), 0);
+    GXColor1u32(color);
+    GXTexCoord2u16(0, 0x4000);
+}
+
 static inline void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* picture, u32 color) {
     if (picture->m_kind == 4) {
-        int width = picture->m_width;
-        u16 height = picture->m_height;
-        int cell = picture->m_index % 256;
-        GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-        s16 halfW = width >> 1;
-        s16 halfH = height >> 1;
-        int row = cell / 16;
-        int col = cell % 16;
-        u16 s0 = col * 0x400;
-        u16 s1 = col * 0x400 + 0x400;
-        u16 t0 = row * 0x400;
-        u16 t1 = row * 0x400 + 0x400;
-        GXPosition3s16(-halfW, halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(s0, t0);
-        GXPosition3s16(halfW, halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(s1, t0);
-        GXPosition3s16(halfW, -halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(s1, t1);
-        GXPosition3s16(-halfW, -halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(s0, t1);
+        crollDrawSheetQuad(picture->m_width, picture->m_height, picture->m_index % 256, color);
     } else {
-        int width = picture->m_width;
-        u16 height = picture->m_height;
-        GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-        s16 halfW = width >> 1;
-        s16 halfH = height >> 1;
-        GXPosition3s16(-halfW, halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(0, 0);
-        GXPosition3s16(halfW, halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(0x4000, 0);
-        GXPosition3s16(halfW, -halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(0x4000, 0x4000);
-        GXPosition3s16(-halfW, -halfH, 0);
-        GXColor1u32(color);
-        GXTexCoord2u16(0, 0x4000);
+        crollDrawQuad(picture->m_width, picture->m_height, color);
+    }
+}
+
+// Draws the picture of a panel; the texture is loaded in the first pass only. A ghost is nearly transparent.
+static inline void crollDrawPanel(SoraCharacterRoll::MovePanel* panel, int pass, bool isGhost) {
+    SoraCharacterRoll::CharacterPanel* picture = panel->m_picture;
+    if (picture->m_hasTex != 0) {
+        if (pass == 0) {
+            if (picture->m_hasTlut != 0) {
+                GXLoadTlut(&picture->m_tlutObj, GX_TLUT0);
+            }
+            GXLoadTexObj(&picture->m_texObj, GX_TEXMAP0);
+        }
+        crollDrawPicture(picture, isGhost ? (picture->m_color & 0xFFFFFF00) | 0x20 : picture->m_color);
     }
 }
 
@@ -1790,48 +1809,59 @@ static inline void crollDrawText(SoraCharacterRoll::NamePanel* text, const nw4r:
     }
 }
 
-// Tests the ray of the cursor against the panel and draws the picture of the panel.
-void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
+// The point at `along` (0 .. 1) of the ray.
+static inline nw4r::math::VEC3 crollLinePoint(const SoraCharacterRoll::HitCheckLine& line, float along) {
+    return line.m_origin + (line.m_end - line.m_origin) * along;
+}
+
+// Tests the ray against the picture and the name of the panel and stores the nearer hit.
+static inline bool crollCheckHit(SoraCharacterRoll::MovePanel* panel, const SoraCharacterRoll::HitCheckLine& line) {
+    typedef SoraCharacterRoll::MovePanel MovePanel;
     bool isHit;
-    if ((m_flags & (Flag_HitPicture | Flag_HitText)) == 0) {
+    if ((panel->m_flags & (MovePanel::Flag_HitPicture | MovePanel::Flag_HitText)) == 0) {
         isHit = false;
     } else {
-        bool hasPicture = (m_flags & Flag_HitPicture) != 0;
+        bool hasPicture = (panel->m_flags & MovePanel::Flag_HitPicture) != 0;
         isHit = false;
-        m_flags &= ~(Flag_Hit | Flag_HitName);
+        panel->m_flags &= ~(MovePanel::Flag_Hit | MovePanel::Flag_HitName);
         float along;
         nw4r::math::VEC2 local;
         if (hasPicture) {
-            if (crollHitPanel(m_mtxPicture, line, 8.0f + static_cast<float>(m_picture->m_width),
-                              8.0f + static_cast<float>(m_picture->m_height), &along, &local)) {
+            if (crollHitPanel(panel->m_mtxPicture, line, 8.0f + static_cast<float>(panel->m_picture->m_width),
+                              8.0f + static_cast<float>(panel->m_picture->m_height), &along, &local)) {
                 isHit = true;
-                m_hitDistance = along;
-                m_hitLocal.x = local.x;
-                m_flags |= Flag_Hit;
-                m_hitLocal.y = local.y;
-                m_hitPos.m_pos = line.m_origin + (line.m_end - line.m_origin) * along;
+                panel->m_hitDistance = along;
+                panel->m_hitLocal = local;
+                panel->m_hitPos.m_pos = crollLinePoint(line, along);
+                panel->m_flags |= MovePanel::Flag_Hit;
             }
         }
-        if ((m_flags & Flag_HitText) != 0) {
-            if (crollHitPanel(m_mtxText, line, 8.0f + m_scaleTextWidth * static_cast<float>(m_text->m_width),
-                              16.0f + static_cast<float>(m_text->m_height), &along, &local) &&
-                (!isHit || m_hitDistance > along)) {
+        if ((panel->m_flags & MovePanel::Flag_HitText) != 0) {
+            if (crollHitPanel(panel->m_mtxText, line, 8.0f + panel->m_scaleTextWidth * static_cast<float>(panel->m_text->m_width),
+                              16.0f + static_cast<float>(panel->m_text->m_height), &along, &local) &&
+                (!isHit || panel->m_hitDistance > along)) {
                 isHit = true;
-                m_hitDistance = along;
-                m_hitLocal.x = local.x;
-                m_hitLocal.y = local.y;
-                m_flags = (m_flags & ~(Flag_Hit | Flag_HitName)) | Flag_HitName;
-                m_hitPos.m_pos = line.m_origin + (line.m_end - line.m_origin) * along;
+                panel->m_hitDistance = along;
+                panel->m_hitLocal = local;
+                panel->m_hitPos.m_pos = crollLinePoint(line, along);
+                panel->m_flags =
+                    (panel->m_flags & ~(MovePanel::Flag_Hit | MovePanel::Flag_HitName)) | MovePanel::Flag_HitName;
             }
         }
     }
-    m_isHit = isHit;
+    return isHit;
+}
+
+// Tests the ray of the cursor against the panel and draws the picture of the panel.
+void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
+    m_isHit = crollCheckHit(this, line);
 
     // Only the panels that are on the screen are drawn.
     if (m_picture != NULL) {
         if (m_pos.y > 120.0f || m_pos.y < -120.0f) {
             return;
         }
+        int pass;
         bool isShaking = false;
         if ((m_flags & Flag_Shake) != 0 && m_shakeAngle != m_shakeAnglePrev) {
             isShaking = true;
@@ -1841,14 +1871,7 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
         if (!isShaking) {
             GXLoadPosMtxImm(world, GX_PNMTX0);
             GXSetCurrentMtx(GX_PNMTX0);
-            CharacterPanel* picture = m_picture;
-            if (picture->m_hasTex != 0) {
-                if (picture->m_hasTlut != 0) {
-                    GXLoadTlut(&picture->m_tlutObj, GX_TLUT0);
-                }
-                GXLoadTexObj(&picture->m_texObj, GX_TEXMAP0);
-                crollDrawPicture(picture, picture->m_color);
-            }
+            crollDrawPanel(this, 0, false);
         } else {
             // A hit picture shakes: it is drawn 32 times between the last and the current angle, and flashes.
             float flash0 = 0.0f;
@@ -1869,7 +1892,7 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
             GXSetZMode(1, GX_LEQUAL, 0);
             float angle = m_shakeAngle;
             float angleStep = 0.0625f * (m_shakeAnglePrev - angle);
-            for (int pass = 0; pass < 32; pass++) {
+            for (pass = 0; pass < 32; pass++) {
                 if (pass == 31) {
                     GXSetZMode(1, GX_LEQUAL, 1);
                     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_SET);
@@ -1887,16 +1910,7 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
                 if (pass == 0) {
                     GXSetCurrentMtx(GX_PNMTX0);
                 }
-                CharacterPanel* picture = m_picture;
-                if (picture->m_hasTex != 0) {
-                    if (pass == 0) {
-                        if (picture->m_hasTlut != 0) {
-                            GXLoadTlut(&picture->m_tlutObj, GX_TLUT0);
-                        }
-                        GXLoadTexObj(&picture->m_texObj, GX_TEXMAP0);
-                    }
-                    crollDrawPicture(picture, (picture->m_color & 0xFFFFFF00) | 0x20);
-                }
+                crollDrawPanel(this, pass, true);
                 angle += angleStep;
                 flash0 += flashStep;
             }

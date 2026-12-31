@@ -651,7 +651,6 @@ void gfSceneRoot::renderXlu() {
     createLoupeTexture();
     unk468.notify(0);
     for (u32 i = 0; i < 9; i++) {
-        u32 colorWord;
         Layer* layer = &unk38C[static_cast<u8>(i)];
         if (static_cast<u8>(i) == Layer_Info && (static_cast<s32>(m_transformFlag.m_mask) >> 24) != 0) {
             drawFrameBufferReverse(m_transformFlag.m_reverseDirection);
@@ -685,16 +684,11 @@ void gfSceneRoot::renderXlu() {
             }
         }
         if (layer->m_copyEFB && copyEFBMgr != NULL && !unk465_5) {
-            colorWord = copyEFBMgr->m_108;
+            nw4r::ut::Color blendColor(copyEFBMgr->m_108);
             GXSetZMode(false, GX_LEQUAL, false);
             GXPixModeSync();
-            // BYTES: the word at 0x6C of the manager is handed over as a GXColor.
-            union {
-                u32 m_word;
-                GXColor m_color;
-            } color;
-            color.m_word = colorWord;
-            copyEFBMgr->drawCopyEFB(0, &color.m_color);
+            GXColor color = blendColor;
+            copyEFBMgr->drawCopyEFB(0, &color);
             GXSetZMode(true, GX_LEQUAL, true);
         }
         fn_8005DC24(g_efScreen, static_cast<u8>(i));
@@ -941,9 +935,15 @@ struct gfShadowListBuffer {
     }
 };
 
-// MATCH-ONLY: the error texts are objects with their symbols.txt labels; string literals in the inline member become one
-// object per use.
-char lbl_8042069C[] = "vector length error";
+// HYPOTHESIS: the MSL's error helpers for a program without exceptions, as in include/sora_adv_stage/msl_vector.h.
+static inline void gfShadowListError(const char* message) {
+    fprintf(gfShadowStderr, message);
+    abort();
+}
+
+static inline void gfShadowListLengthError() { gfShadowListError("vector length error"); }
+
+// MATCH-ONLY: an object with its symbols.txt label, because ad_keep_manager.cpp uses this copy of the text.
 char lbl_80420714[] = "Memory allocation failure";
 
 class gfShadowTexList {
@@ -977,16 +977,14 @@ public:
             capacity = m_capacity;
             maxGrow = 0x3FFFFFFF - capacity;
             if (maxGrow < 1) {
-                fprintf(gfShadowStderr, lbl_8042069C);
-                abort();
+                gfShadowListLengthError();
             }
             gfShadowListBuffer buffer(&m_capacity);
             u32 needed = m_size + 1 - m_capacity;
             u32 growSlow;
             u32 growFast;
             if (needed > maxGrow) {
-                fprintf(gfShadowStderr, lbl_8042069C);
-                abort();
+                gfShadowListLengthError();
             }
             if (capacity < 0x15555555) {
                 growFast = (capacity + 1) * 3 / 5;
@@ -998,8 +996,7 @@ public:
                 newCapacity = 0x3FFFFFFF;
             }
             if (newCapacity > 0x3FFFFFFF) {
-                fprintf(gfShadowStderr, lbl_8042069C);
-                abort();
+                gfShadowListLengthError();
             }
             newData = static_cast<void**>(operator new(newCapacity * 4));
             if (newData == NULL) {

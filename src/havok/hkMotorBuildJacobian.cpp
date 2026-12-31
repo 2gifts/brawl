@@ -157,6 +157,9 @@ static inline void hk1dLinearVelocityMotorBuildRow(const hkVector4& dir, const h
     motorInput->unk00 = inv;
 }
 
+// NEAR-MISS (92.4%): known behavior difference. The original adds eps to the mass sum first and the angular part after
+// that; hk1dLinearVelocityMotorBuildRow adds eps last, so the rounding of the diagonal can differ. The forms with the
+// original order that were tried score lower (90.6% at best) because of the vector register order.
 extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
                             hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
     hk1dLinearVelocityMotorBuildRow(dir, pivot, in, jacElem, motorInput);

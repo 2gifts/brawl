@@ -62,6 +62,9 @@ public:
         return searchIndexSub(id, 0, m_array->size() - 1);
     }
     s32 searchIndexSub(s32 id, s32 start, s32 end) const;
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_SEARCH_RECORD
+    s32 searchRecord(s32 id) const;
+#endif
     virtual s32 getId(s32 index);
 
     V* m_array;
@@ -102,11 +105,7 @@ public:
 #else
     soInstanceManagerSimpleEntity() : soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
 #endif
-#ifdef SO_INSTANCE_MANAGER_SIMPLE_DTOR_INLINE // defined by yakumono.cpp only
-    ~soInstanceManagerSimpleEntity() { }
-#else
     ~soInstanceManagerSimpleEntity();
-#endif
 };
 
 #ifdef SO_INSTANCE_MANAGER_SIMPLE_NATIVE
@@ -116,7 +115,10 @@ soInstanceManagerSimpleEntity<T, U>::soInstanceManagerSimpleEntity() :
     soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
 
 template <class T, class U>
-inline soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
+#ifndef SO_INSTANCE_MANAGER_SIMPLE_DTOR_PENDING // BYTES: opt-in, generated with the pending templates instead of before its first user
+inline
+#endif
+soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
 #endif
 #else
 template <class T>
@@ -501,6 +503,104 @@ template <class T, u32 C>
 soInstanceManagerFullPropertyVector<T, C>::soInstanceManagerFullPropertyVector(bool p1) : m_unk1(p1) { }
 #endif
 
+#ifdef SO_INSTANCE_MANAGER_ECCENTRIC_NATIVE
+// The manager of records that live in an array of somebody else. Opt-in: the unit that owns its members.
+template <class T>
+class soInstanceManagerFullPropertyEccentric : public soInstanceManagerPriorityPolicy<T>, public soInstanceManagerAttributePolicy<T> {
+public:
+    // Starts at 0x8, because there are 2 vtables.
+    soArray<soInstanceUnitFullProperty<T> >* m_array;
+
+    s32 searchIndex(s32 id) const {
+        for (s32 i = 0; i < m_array->size(); i++) {
+            soInstanceUnitFullProperty<T> unit = m_array->at(i);
+            if (id == unit.m_id)
+                return i;
+        }
+        return -1;
+    }
+
+    // The place of a new record: before the first one with a lower priority (a larger number) or without one.
+    s32 searchInsertIndex(s32 priority) {
+        if (priority <= -1)
+            return m_array->size();
+        for (s32 i = 0; i < m_array->size(); i++) {
+            s32 current = m_array->at(i).m_10;
+            if (current <= -1)
+                return i;
+            if (current > priority)
+                return i;
+        }
+        return m_array->size();
+    }
+
+    // Adds a record in the order of the priorities; -1 when the id is taken already.
+    s32 add(T& elm, s32 id, soAttributeFlag attr, s16 p4) {
+        if (id > -1) {
+            if (searchIndex(id) >= 0)
+                return -1;
+        }
+        if (id <= -1)
+            id = -1;
+        if (m_array->isEmpty() == true) {
+            soInstanceUnitFullProperty<T> unit(elm, id, attr, p4);
+            m_array->push(unit);
+            return id;
+        }
+        s32 idx = m_array->size();
+        if (p4 >= 0) {
+            idx = searchInsertIndex(p4);
+            if (idx < 0)
+                return -1;
+        }
+        soInstanceUnitFullProperty<T> unit(elm, id, attr, p4);
+        m_array->insert(idx, unit);
+        return id;
+    }
+
+    // The records themselves, in the order of the priorities.
+    void getUnitArray(soArray<soInstanceUnitFullProperty<T>*>& arr) {
+        for (s32 i = 0; i < m_array->size(); i++) {
+            soInstanceUnitFullProperty<T>* unit = &m_array->at(i);
+            arr.push(unit);
+        }
+    }
+
+    virtual void getAttributeArray(soAttributeFlag mask, soArray<T*>& arr);
+    virtual soAttributeFlag getAttribute(s32 id) const;
+    virtual void getPriorityArray(soArray<T*>& arr);
+};
+
+template <class T>
+void soInstanceManagerFullPropertyEccentric<T>::getAttributeArray(soAttributeFlag mask, soArray<T*>& arr) {
+    for (s32 i = 0; i < m_array->size(); i++) {
+        soInstanceUnitFullProperty<T> unit = m_array->at(i);
+        soAttributeFlag flag = unit.getAttribute();
+        if (flag.m_mask & mask.m_mask) {
+            T* element = &unit.m_element;
+            arr.push(element);
+        }
+    }
+}
+
+template <class T>
+soAttributeFlag soInstanceManagerFullPropertyEccentric<T>::getAttribute(s32 id) const {
+    if (searchIndex(id) < 0)
+        return soAttributeFlag();
+    s32 idx = searchIndex(id);
+    if (idx < 0)
+        return soAttributeFlag();
+    return m_array->at(idx).getAttribute();
+}
+
+template <class T>
+void soInstanceManagerFullPropertyEccentric<T>::getPriorityArray(soArray<T*>& arr) {
+    for (s32 i = 0; i < m_array->size(); i++) {
+        T* element = &m_array->at(i).m_element;
+        arr.push(element);
+    }
+}
+#else
 template <class T>
 class soInstanceManagerFullPropertyEccentric : public soInstanceManagerPriorityPolicy<T>, public soInstanceManagerAttributePolicy<T> {
 public:
@@ -516,3 +616,4 @@ public:
     s32 unkFindIndex(s32 priority);
 #endif
 };
+#endif

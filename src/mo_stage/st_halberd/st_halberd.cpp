@@ -582,6 +582,12 @@ static inline float halberdClamp(float value, float low, float high) {
     return nw4r::math::FSelect(result - high, high, result);
 }
 
+static inline void scaleVec(Vec3f& vec, float rate) {
+    vec.m_x *= rate;
+    vec.m_y *= rate;
+    vec.m_z *= rate;
+}
+
 void stHalberd::updateArm(float deltaFrame) {
     stHalberdData* data = static_cast<stHalberdData*>(m_stageData);
     if (data == NULL) {
@@ -633,12 +639,9 @@ void stHalberd::updateArm(float deltaFrame) {
             if (m_armTimer <= 0.0f) {
                 m_armTimer = m_armTimerMax;
             }
-            float len = sine * 2.5f + 137.5f;
             mtx(&m_mtx[6])->getPosition(&shoulder);
             dir.set(0.0f, 0.0f, 1.0f);
-            dir.m_x *= len;
-            dir.m_y *= len;
-            dir.m_z *= len;
+            scaleVec(dir, sine * 2.5f + 137.5f);
             dir.m_y = cosine * 10.0f + 15.0f;
             m_armOffset = dir;
             m_armMotion = 0x15;
@@ -657,10 +660,7 @@ void stHalberd::updateArm(float deltaFrame) {
         dir = m_armGoal - m_armStart;
         float dist = grHalberdLength(dir);
         dir.normalize();
-        float step = dist * sine;
-        dir.m_x *= step;
-        dir.m_y *= step;
-        dir.m_z *= step;
+        scaleVec(dir, dist * sine);
         m_armPos = m_armStart + dir;
         mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
@@ -885,10 +885,7 @@ void stHalberd::updateArm(float deltaFrame) {
         dir = m_armGoal - m_armStart;
         float dist = grHalberdLength(dir);
         dir.normalize();
-        float step = dist * sine;
-        dir.m_x *= step;
-        dir.m_y *= step;
-        dir.m_z *= step;
+        scaleVec(dir, dist * sine);
         m_armPos = m_armStart + dir;
         mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;

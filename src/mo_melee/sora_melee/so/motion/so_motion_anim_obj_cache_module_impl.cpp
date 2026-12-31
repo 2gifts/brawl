@@ -5,6 +5,9 @@
 
 typedef soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes> soMotionAnimChrCacheUnit;
 
+// HYPOTHESIS: the name of the comparison.
+template <class T>
+int compareCacheUnit(const soMotionAnimObjCacheUnit<T>& unit, const soMotionAnimObjCacheUnit<T>& other);
 namespace soArrayUtility {
 template <class T, class Compare>
 s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare, s32 first, s32 last);
@@ -24,7 +27,7 @@ nw4r::g3d::AnmObjChrRes* soMotionAnimObjCacheModuleImpl::getCacheAnimChr(s32 kin
     if (units.isEmpty() == true) {
         index = -1;
     } else {
-        index = soArrayUtility::binarySearchSub(key, units, soMotionAnimChrCacheUnit::compare, 0, units.size() - 1);
+        index = soArrayUtility::binarySearchSub(key, units, compareCacheUnit<nw4r::g3d::AnmObjChrRes>, 0, units.size() - 1);
     }
     if (index < 0) {
         return NULL;
@@ -59,7 +62,7 @@ bool soMotionAnimObjCacheModuleImpl::isContainAnimChr(s32 kind) {
     if (units.isEmpty() == true) {
         index = -1;
     } else {
-        index = soArrayUtility::binarySearchSub(key, units, soMotionAnimChrCacheUnit::compare, 0, units.size() - 1);
+        index = soArrayUtility::binarySearchSub(key, units, compareCacheUnit<nw4r::g3d::AnmObjChrRes>, 0, units.size() - 1);
     }
     return index >= 0;
 }
@@ -113,7 +116,7 @@ s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare,
 
 // Orders the cached animations by motion kind.
 template <class T>
-int soMotionAnimObjCacheUnit<T>::compare(const soMotionAnimObjCacheUnit& unit, const soMotionAnimObjCacheUnit& other) {
+int compareCacheUnit(const soMotionAnimObjCacheUnit<T>& unit, const soMotionAnimObjCacheUnit<T>& other) {
     s32 kind = unit.m_kind;
     s32 otherKind = other.m_kind;
     if (kind == otherKind) {

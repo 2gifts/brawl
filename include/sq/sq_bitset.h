@@ -3,7 +3,7 @@
 #include <types.h>
 
 extern "C" int fprintf(void* file, const char* format, ...);
-extern "C" void abort();
+extern "C" void abort() __attribute__((noreturn));
 extern "C" char __files[];
 
 // The library's bitset, as in include/sibling/MSL_C++/include/bitset (that copy needs headers the scene units cannot reach).

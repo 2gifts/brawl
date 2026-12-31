@@ -1062,7 +1062,7 @@ void DWCi_MatchProcess(BOOL fullSpec) {
         {
             DWCMatchControl* control = lbl_805A0FA8;
             if (control->unk1CC != 0) {
-                wait = control->unkD * 3000 + 3000u;
+                u32 wait = control->unkD * 3000 + 3000u;
                 if ((s64)(OSGetTime() - control->unk1D0) / (s64)(*(u32*)0x800000F8 / 4 / 1000) >= wait) {
                     result = DWCi_SendResvCommand(lbl_805A0FA8->profiles[0], 0);
                     if (lbl_805A0FA8->unk16 == 0) {

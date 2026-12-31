@@ -1067,23 +1067,60 @@ static inline void moveToNode(nw4r::g3d::ScnMdlExpand* group, MuObject* obj, int
     group->PushBack(obj->m_sceneModel, name);
 }
 
+// Shows a panel for each player of the match and returns how many there are.
+// HYPOTHESIS: an inline helper (it gives the registers of the original); the name is not known.
+static inline int placePlayerPanels(muWifiWatchTask* task) {
+    nw4r::g3d::ScnMdlExpand* root = task->m_group190[0];
+    nw4r::g3d::ScnMdlExpand* panel = task->m_group190[1];
+    int count = task->unk434.unk8;
+    root->Remove(panel);
+    if (count != 0) {
+        root->PushBack(panel, "pos00");
+        task->m_obj4C[5]->setFrameNode(4 - count);
+    }
+    int i;
+    for (i = 0; i < count; i++) {
+        moveToNode(task->m_group190[1], task->m_obj4C[6 + i], i);
+    }
+    for (; i < 4; i++) {
+        task->m_group190[1]->Remove(task->m_obj4C[6 + i]->m_sceneModel);
+    }
+    return count;
+}
+
+// Puts the color and the number of the player on a panel.
+// HYPOTHESIS: an inline helper (it gives the registers of the original); the name is not known.
+static inline void dispPlayerTeam(muWifiWatchTask* task, int i) {
+    int team;
+    if (task->unk434.unk0 == 0) {
+        team = 3;
+    } else {
+        team = task->unk434.unkC[i].m_team;
+    }
+    u8 area = task->unk434.unkC[i].m_area;
+    MuObject* panel2 = task->m_obj4C[6 + i];
+    panel2->setFrameMatCol(team == 3 ? (float)area : (float)lbl_15_rodata_1A0[team]);
+    int length;
+    const char* data = task->unk24C->getMsgData(5, &length);
+    char text[48];
+    memcpy(text, data, length);
+    char number[8];
+    sprintf(number, "%1d", area + 1);
+    strcpy(text + length, number);
+    int color;
+    if (team == 3) {
+        color = area;
+    } else {
+        color = lbl_15_rodata_1B0[team];
+    }
+    int line = i + 3;
+    task->unk24C->setFontColor(line, lbl_15_rodata_1A4[color][0], lbl_15_rodata_1A4[color][1], lbl_15_rodata_1A4[color][2], 0xFF);
+    task->unk24C->printf(line, text);
+}
+
 void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
     if (visible) {
-        nw4r::g3d::ScnMdlExpand* root = m_group190[0];
-        nw4r::g3d::ScnMdlExpand* panel = m_group190[1];
-        int count = unk434.unk8;
-        root->Remove(panel);
-        if (count != 0) {
-            root->PushBack(panel, "pos00");
-            m_obj4C[5]->setFrameNode(4 - count);
-        }
-        int i;
-        for (i = 0; i < count; i++) {
-            moveToNode(m_group190[1], m_obj4C[6 + i], i);
-        }
-        for (; i < 4; i++) {
-            m_group190[1]->Remove(m_obj4C[6 + i]->m_sceneModel);
-        }
+        int count = placePlayerPanels(this);
         unk508[0] = 0;
         unk508[1] = 0;
         unk508[2] = 0;
@@ -1117,31 +1154,7 @@ void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
             unkInline11(obj, "Character_Name_Shadow_Mat", texName, NULL);
             int icon = fn_800AF6F0(muMenu::exchangeMuSelchkind2MuStockchkind(kind));
             m_obj4C[6 + i]->setFrameTex(icon + 1);
-            int team;
-            if (unk434.unk0 == 0) {
-                team = 3;
-            } else {
-                team = unk434.unkC[i].m_team;
-            }
-            u8 area = unk434.unkC[i].m_area;
-            MuObject* panel2 = m_obj4C[6 + i];
-            panel2->setFrameMatCol(team == 3 ? (float)area : (float)lbl_15_rodata_1A0[team]);
-            int length;
-            const char* data = unk24C->getMsgData(5, &length);
-            char text[48];
-            memcpy(text, data, length);
-            char number[8];
-            sprintf(number, "%1d", area + 1);
-            strcpy(text + length, number);
-            int color;
-            if (team == 3) {
-                color = area;
-            } else {
-                color = lbl_15_rodata_1B0[team];
-            }
-            int line = i + 3;
-            unk24C->setFontColor(line, lbl_15_rodata_1A4[color][0], lbl_15_rodata_1A4[color][1], lbl_15_rodata_1A4[color][2], 0xFF);
-            unk24C->printf(line, text);
+            dispPlayerTeam(this, i);
         }
     } else {
         for (int i = 0; i < 4; i++) {

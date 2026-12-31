@@ -69,7 +69,12 @@ public:
     s16 addManager(soEventManager& manager);
     void eraseManager(s16 id);
     static soEventSystem* getInstance();
+#ifdef SO_EVENT_SYSTEM_SIMPLE_MANAGER
+    // BYTES: opt-in (the unit that owns the manager's isContain): the callers name the simple manager, so its members are needed here.
+    soInstanceManagerSimple<soEventManager*, soInstanceUnit<soEventManager*> >& getInstanceManager() { return m_instanceManager; }
+#else
     soInstanceManager<soEventManager*>& getInstanceManager() { return m_instanceManager; }
+#endif
 
 };
 static_assert(sizeof(soEventSystem) == 4032, "Class is wrong size!");
@@ -78,7 +83,9 @@ template <typename T>
 class soEventUnitWrapper : public soEventUnit {
 public:
     virtual s16 getEventId() { return m_eventID; }
-#ifdef SO_EVENT_UNIT_WRAPPER_LOCAL_ID
+#ifdef SO_EVENT_UNIT_WRAPPER_DTOR_BELOW_CLASS
+    virtual ~soEventUnitWrapper(); // defined below the class
+#elif defined(SO_EVENT_UNIT_WRAPPER_LOCAL_ID)
     // MATCH-ONLY: the dispose instance manager's unit keeps the manager ID in a register across the lookup.
     virtual ~soEventUnitWrapper() {
         s16 managerId = m_managerID;
@@ -107,6 +114,17 @@ public:
     s16 m_managerID;
     s16 m_eventID;
 };
+
+#ifdef SO_EVENT_UNIT_WRAPPER_DTOR_BELOW_CLASS
+// BYTES: opt-in (the dispose instance manager): generated with the pending templates, after the unit's own functions.
+template <typename T>
+soEventUnitWrapper<T>::~soEventUnitWrapper() {
+    // MATCH-ONLY: the manager ID stays in a register across the lookup.
+    s16 managerId = m_managerID;
+    if (managerId != -1)
+        soEventSystem::getInstance()->getManager(managerId)->eraseUnit(m_eventID);
+}
+#endif
 
 // Zero-capacity event units have no registration or polymorphic storage.
 // The shared weapon builder places its three disabled units at consecutive

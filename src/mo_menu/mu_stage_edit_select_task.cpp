@@ -1,5 +1,7 @@
 // MATCH-ONLY: the stage browser calls muMenuController::setAButtonPushedControllerData without an object.
 #define MU_MENU_CONTROLLER_STATIC_A_BUTTON
+// The unit emits its copy of utility::StandardTask::preLoad.
+#define IF_STANDARD_TASK_PRELOAD_INLINE
 #include <gf/gf_file_io.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_pad_system.h>
@@ -38,6 +40,17 @@ muStageEditSelectTask* muStageEditSelectTask::create(scEditSelect* scene) {
 }
 
 muStageEditSelectTask::~muStageEditSelectTask() { }
+
+inline muStageEditSelectTask::Work::Work(const char* name)
+    : muCollectionViewer::Work(0x1F, 6, name), m_scene(NULL), m_exitMode(-1), m_unk1D4C(0), m_newDataSel(0), m_newDataBgm(-1) {
+    m_newData.unk0 = 0;
+    m_newData.unk4 = 0;
+    m_newData.unk8 = 0;
+    m_newData.unkC = 0;
+    m_pad = 0;
+    m_extraPanel = 1;
+    m_unk1CF8 = 0x32;
+}
 
 muStageEditSelectTask::Work::~Work() { }
 
@@ -614,6 +627,23 @@ void muStageEditSelectTask::controlNewDataExit() {
     }
 }
 
+// The text of a notice: the characters and how many of them are used.
+struct muStageEditNotice {
+    char m_data[0x200];
+    int m_size;
+
+    void append(const char* text, const u32 size) {
+        int used = m_size;
+        memcpy(m_data + used, text, size);
+        m_size = used += size;
+    }
+    // HYPOTHESIS: the name; the format string is one of an inline function in the original.
+    void addNumber(int number) {
+        char* end = m_data + strlen(m_data);
+        sprintf(end, "%d", number);
+    }
+};
+
 // When the chosen medium has no room for a new stage, a notice tells how many blocks are needed.
 int muStageEditSelectTask::showNoFreeBlock() {
     static int sNumBlocks = 1; // HYPOTHESIS: the blocks that a stage takes
@@ -621,17 +651,7 @@ int muStageEditSelectTask::showNoFreeBlock() {
     bool full = getCurFreeBlock() == 0;
     if (m_work->m_curMedia == 1 && !gfFileIO::checkSDInserted()) full = false;
     if (!full) return 0;
-    struct {
-        char m_data[0x200];
-        int m_size;
-
-        void append(const char* text, u32 size) {
-            int used = m_size;
-            memcpy(m_data + used, text, size);
-            m_size = used + size;
-        }
-        void addNumber(int number) { sprintf(m_data + strlen(m_data), "%d", number); }
-    } notice, number;
+    muStageEditNotice notice, number;
     notice.m_size = 0;
     if (getWork()->m_curMedia == 0) {
         struct {

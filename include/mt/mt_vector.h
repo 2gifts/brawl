@@ -794,7 +794,12 @@ public:
     // BYTES: operator+='s own add, for a unit whose operator+= and direct Vec3fAdd calls colour their registers differently
     // (the tournament table: setTableData and calcTablePos); like MT_VEC3F_OPERATOR_ADD_FRESH_REGS.
     friend void Vec3fAddAssign(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
+#if MT_VEC3F_ADD_ASSIGN_FRESH_REGS + 0 == 2
+        // BYTES: the order that getRandItemPos of the stage positions shows (st_positions.cpp defines the macro as 2).
+        register f32 resultXY, resultZ, rightXY, leftZ, rightZ, leftXY;
+#else
         register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
+#endif
 
         // clang-format off
         asm {
