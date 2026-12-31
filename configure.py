@@ -3114,7 +3114,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_capture_bucyulus.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_attack_air_inherit_jump_aerial_motion.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_escape_air_inherit_jump_aerial_motion.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/wn/wn_weapon.cpp"),
+            Object(Matching, "mo_melee/sora_melee/wn/wn_weapon.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_kinetic_energy_normal.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_kinetic_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_kinetic_energy_gravity.cpp"),

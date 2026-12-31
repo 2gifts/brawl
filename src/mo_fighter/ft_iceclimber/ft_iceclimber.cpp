@@ -51,7 +51,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define WN_KINETIC_GENERIC_BUILDER
 #define FT_DATA_PARTNER_DATA
 #define SO_LINK_EVENT_ARGS_FLAG5
-#define SO_RESOURCE_ID_INDEX_ARG_U32
 #define SO_JOSTLE_MODULE_SET_DATA_ARGS
 #define SO_JOSTLE_MODULE_SET_REFER_ARG // Popo's onActivate passes the refer flag; the builder headers also key setAnimCmdData on it
 #include <ft/ft_event_unit_instance.h>

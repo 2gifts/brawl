@@ -6,7 +6,9 @@ inline soCollisionHitModule::~soCollisionHitModule() { }
 
 class soCollisionHitModuleNull : public soCollisionHitModule {
 public:
+#ifdef SO_NULL_UNIT // the other units only name the class (dynamic_cast)
     soCollisionHitModuleNull() : soCollisionHitModule(true) { }
+#endif
     virtual ~soCollisionHitModuleNull() { }
     virtual void activate(float, float, float, u32 collisionIndex, u32 collisionHitGroupIndex) { }
     virtual void activate(int taskId, float, float, float, u32 collisionIndex) { }

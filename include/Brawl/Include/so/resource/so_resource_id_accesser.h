@@ -12,8 +12,8 @@ public:
     virtual void setAnmResId(u32 id) { }
     virtual void setMdlResId(u32 id) { }
     virtual void setTexResId(u32 id) { }
-    virtual void setMdlResIndex(u16 idx) { }
-    virtual void setTexResIndex(u16 idx) { }
+    virtual void setMdlResIndex(u32 idx) { }
+    virtual void setTexResIndex(u32 idx) { }
     virtual u32 getTexResId() = 0;
     virtual u32 getTexResIndex() { return 0; }
     virtual u32 getMdlResId() const = 0;
@@ -53,8 +53,8 @@ public:
     virtual void setAnmResId(u32 id) { m_anmResId = id; }
     virtual void setMdlResId(u32 id) { m_mdlResId = id; }
     virtual void setTexResId(u32 id) { m_texResId = id; }
-    virtual void setMdlResIndex(u16 idx) { m_mdlResIndex = idx; }
-    virtual void setTexResIndex(u16 idx) { m_texResIndex = idx; }
+    virtual void setMdlResIndex(u32 idx) { m_mdlResIndex = idx; }
+    virtual void setTexResIndex(u32 idx) { m_texResIndex = idx; }
     virtual u32 getTexResId() { return m_texResId; }
     virtual u32 getTexResIndex() { return m_texResIndex; }
     virtual u32 getMdlResId() const { return m_mdlResId; }

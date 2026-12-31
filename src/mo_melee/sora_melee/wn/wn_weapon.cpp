@@ -4,17 +4,59 @@
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
-#define SO_EVENT_OBSERVER_MANAGE_S16
+// The observer registration (Weapon::initialize calls each base's addObserver, which is inlined).
+#define SO_EVENT_OBSERVER_PREDICATES // the registered-state tests are inline predicates (so_event_presenter.h)
+// BYTES: the observer template's constructor, destructor and addObserverPrivate are defined below the class: the
+// wrappers' type records and the template's vtables come out at the end of .data.
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
+// BYTES: the unit holds weak copies of the status, attack and hit observers' vtables (every virtual of the three is
+// defined in the class) and of the five addObserver functions that Weapon's vtable names.
+#define SO_EVENT_OBSERVER_ALL_INLINE
+// BYTES: Weapon's vtable names the inline StageObject::getInput, so the null input's vtable and type records (and
+// Input's, whose getContNo the null input inherits) are in this unit's .data.
+#define SO_STAGE_OBJECT_GET_INPUT_INLINE
+#define IP_NULL_INPUT_CONT_NO
+#define SO_INPUT_NULL_CTOR
+// BYTES: soNullable derives privately from soNullableInterface: the interface's vtable follows soNullable's type record.
+#define SO_NULLABLE_INTERFACE_BASE
 #define MT_VEC3F_MUL_INLINE
 #define WN_ARTICLE_ANIMCMD_INT
+#define SO_STAGE_OBJECT_ANIMCMD_LONG_NAME // the base copy is named with a long index (so/stageobject.h)
 #define SO_ARTICLE_DTOR_INLINE
-#define SO_ARTICLE_CTOR_LOCAL_STORE
+// The helper overload of updateLogAttackInfo is declared after the virtual one (the place of the Weapon thunk shows it).
+#define SO_ARTICLE_LOG_HELPER_LATE
 #define SO_MODEL_CONSTRUCT_INSTANCE_RAW
 #define SO_COMMON_DATA_RES_FILE_GETTERS
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
-#define SO_RESOURCE_ID_INDEX_ARG_U32
 #define SO_LINK_LOUPE_NO_INT
+// BYTES: MWCC writes the type records and vtables of a unit in the reverse order of its class definitions, and the
+// records that pending template members ask for (the event unit wrappers) after them, in the order the observer
+// templates were first named. The original's .data has the wrappers of the two collision observers before the link and
+// status ones, although their classes follow StageObject, so the two templates are named here first.
+template <typename T> class soEventObserver;
+class soCollisionAttackEventObserver;
+class soCollisionHitEventObserver;
+typedef soEventObserver<soCollisionAttackEventObserver> soCollisionAttackEventObserverBase;
+typedef soEventObserver<soCollisionHitEventObserver> soCollisionHitEventObserverBase;
+// The object classes in the original's order; they only name soModuleAccesser (SO_ACC_FWD). The module classes come
+// after Weapon: the two null collision modules that initialize casts to are the first type records of .data.
+#define SO_ACC_FWD
+#include <gf/gf_task.h>
+#include <so/so_null.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/anim/so_anim_cmd_event_observer_private.h>
+#include <so/status/so_status_event_presenter.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/collision/so_collision_hit_event_presenter.h>
+#include <so/situation/so_situation_event_presenter.h>
+#include <so/article/so_article.h>
 #include <wn/weapon.h>
+#undef SO_ACC_FWD
+#include <so/so_module_accesser.h>
 #include <gf/gf_task.h>
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
@@ -31,6 +73,8 @@
 #include <revolution/OS/OSError.h>
 #include <so/area/so_area_module_impl.h>
 #include <so/article/so_generate_article_manage_module.h>
+#include <so/null/so_collision_attack_module_null.h>
+#include <so/null/so_collision_hit_module_null.h>
 
 // The base class of every article: Mario's fireball, Fox's blaster bullet, a Pikmin... A Weapon is a StageObject that owns
 // a module accesser built by the article's builder, registers itself as observer of the status, attack and hit events of
@@ -49,28 +93,21 @@ enum {
     Weapon_Work_Flag_Keep_Model = 0x12000001,
 };
 
-// MATCH-ONLY: the unit's constant pool opens with seven unread floats (the first hit stop table of the original).
-extern const float lbl_27_rodata_2738[7] = {0.3846154f, 5.0f, 30.0f, 1.5f, 0.05f, 14.0f, 80.0f};
+// Hit stop constants of an article: the fixed counterparts of the common constants 0x7e2-0x7ef that
+// soDamageUtilActor::calcHitStopFrame reads for a fighter. They open the unit's constant pool and are not read: the
+// code below uses pooled copies of the values (the same three open wn_pit_ikarus.cpp and wn_snake_nikita_missile.cpp).
+// HYPOTHESIS: the names.
+extern const float g_wnHitStopFrameMul = 0.3846154f;
+extern const float g_wnHitStopFrameAdd = 5.0f;
+extern const float g_wnHitStopFrameMax = 30.0f;
+extern const float g_wnHitStopElectricScale = 1.5f;
+extern const float g_wnHitStopParalyzeScale = 0.05f;
+extern const float g_wnHitStopParalyzeAdd = 14.0f;
+extern const float g_wnHitStopParalyzeMax = 80.0f;
 
 // Frame flag words of the work module (+8 and +0xC), cleared after every status exec.
 static u32* workWord(soModuleAccesser* acc, int offset) {
     return reinterpret_cast<u32*>(reinterpret_cast<char*>(&acc->getWorkManageModule()) + offset);
-}
-
-// Run-time type information of the module classes (unnamed objects of the unit's data) for the observer setup.
-extern "C" {
-extern char __RTTI__27soCollisionAttackModuleNull[];
-extern char lbl_27_data_3AD0[];
-extern char __RTTI__24soCollisionHitModuleNull[];
-extern char __RTTI__20soCollisionHitModule[];
-void* __dynamic_cast(void* object, int offset, void* source, void* target, int flag);
-}
-#define g_wnRttiAttackModule __RTTI__27soCollisionAttackModuleNull
-#define g_wnRttiNullAttackModule lbl_27_data_3AD0
-#define g_wnRttiHitModule __RTTI__24soCollisionHitModuleNull
-#define g_wnRttiNullHitModule __RTTI__20soCollisionHitModule
-static void* wnDynamicCast(void* module, void* source, void* target) {
-    return __dynamic_cast(module, 0, source, target, 0);
 }
 
 // The manage id is a virtual of the soEventManager base inside the event manage module (vtable at +8).
@@ -79,7 +116,7 @@ static s16 getEventManageId(soModuleAccesser* acc) {
 }
 
 // Number of final-smash articles that are alive (the screen is dimmed while one exists).
-static int g_wnFinalArticleCount;
+int g_wnFinalArticleCount; // also read by the fighter entry unit
 
 // Local copy of the activation flag byte (HYPOTHESIS: the same bit grouping as the descriptor's per-bit view).
 struct wnActivateFlagBits {
@@ -289,17 +326,17 @@ void Weapon::deactivateArticle() {
 
 void Weapon::initialize() {
     if (m_moduleAccesser->getStatusModule().isNull() == false) {
-        soStatusEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soStatusEventObserver&>(*this), -1);
+        soStatusEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
     if (m_moduleAccesser->getAnimCmdModule().getInterpreterNum() > 0) {
-        soAnimCmdEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soAnimCmdEventObserver&>(*this), -1);
+        soAnimCmdEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
-    soLinkEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soLinkEventObserver&>(*this), -1);
-    if (wnDynamicCast(wnModuleAt(m_moduleAccesser, 0x1C), g_wnRttiAttackModule, g_wnRttiNullAttackModule) == NULL) {
-        soCollisionAttackEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soCollisionAttackEventObserver&>(*this), -1);
+    soLinkEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
+    if (dynamic_cast<soCollisionAttackModuleNull*>(&m_moduleAccesser->getCollisionAttackModule()) == NULL) {
+        soCollisionAttackEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
-    if (wnDynamicCast(wnModuleAt(m_moduleAccesser, 0x20), g_wnRttiHitModule, g_wnRttiNullHitModule) == NULL) {
-        soCollisionHitEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soCollisionHitEventObserver&>(*this), -1);
+    if (dynamic_cast<soCollisionHitModuleNull*>(&m_moduleAccesser->getCollisionHitModule()) == NULL) {
+        soCollisionHitEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
     soEventPresenter<soArticleEventObserver>::setManageId(getEventManageId(m_moduleAccesser));
     m_moduleAccesser->getCameraModule().setup();
@@ -384,7 +421,7 @@ bool Weapon::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesse
         return false;
     }
     if (acmd->getType() <= 4 || acmd->getType() >= 11) {
-        return StageObject::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
+        return StageObject::notifyEventAnimCmd(acmd, moduleAccesser, static_cast<long>(unk3));
     }
     switch (acmd->getType()) {
     case 5:
@@ -571,7 +608,7 @@ void Weapon::notifyEventCollisionAttack(float power, const soCollisionLog* colli
             float reboundY = 0.0f;
             if (moduleAccesser->getCollisionAttackModule().checkRebound(moduleAccesser, &dynamic_cast<StageObject&>(*task),
                                                                         collisionLog, power, &reboundX, &reboundY)) {
-                reboundX = 0.0f; // MATCH-ONLY: a dead store; the original still tests the result
+                return;
             }
         }
         break;
@@ -653,14 +690,24 @@ int Weapon::getOwnerDeactiveTreatType() {
     return wnInfo::getOwnerDeactiveTreatType(m_subKind);
 }
 
-// MATCH-ONLY: the second hit stop table of the original's constant pool. setHitStop reads three of its values through the
-// pool base, so they are three objects here (named by their address).
-static const float lbl_27_rodata_2780[4] = {0.3846154f, 14.0f, 0.05f, 80.0f};
-static const float lbl_27_rodata_2790[2] = {5.0f, 1.5f};
-static const float lbl_27_rodata_2798[1] = {30.0f};
+// HYPOTHESIS: the hit stop of an attack with the paralyze and electric cases, the article counterpart of
+// soDamageUtilActor::calcHitStopFrame. Nothing calls it and the linker dropped it from the module; the evidence is its
+// literals, which sit in the unit's constant pool in this order (0.3846154, 14, 0.05, 80, 5, 1.5, 30) just ahead of
+// the ones setHitStop shares with it.
+int wnCalcHitStopFrame(float power, float scale, int attribute) {
+    if (attribute == soCollisionAttackData::Attribute_Paralyze) {
+        return soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopParalyzeAdd,
+                                                  scale * g_wnHitStopParalyzeScale, g_wnHitStopParalyzeMax);
+    }
+    if (attribute == soCollisionAttackData::Attribute_Electric) {
+        return soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopFrameAdd,
+                                                  scale * g_wnHitStopElectricScale, g_wnHitStopFrameMax);
+    }
+    return soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopFrameAdd, scale, g_wnHitStopFrameMax);
+}
 
 void Weapon::setHitStop(float power, bool allowSdi, float minFrame) {
-    int frames = soStopModuleImpl::calcHitStopFrame(power, lbl_27_rodata_2780[0], lbl_27_rodata_2790[0], minFrame, lbl_27_rodata_2798[0]);
+    int frames = soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopFrameAdd, minFrame, g_wnHitStopFrameMax);
     m_moduleAccesser->getStopModule().setHitStopFrame(frames, allowSdi);
 }
 
@@ -739,15 +786,15 @@ int Weapon::getInhaledCount() {
     return m_inhaleCount;
 }
 
-bool Weapon::isCanEat() {
-    return false;
-}
-
 float Weapon::getActiveGlobalFrame() {
     if (isActive() == false) {
         return -1.0f;
     }
     return m_moduleAccesser->getWorkManageModule().getFloat(Weapon_Work_Float_Active_Global_Frame);
+}
+
+bool Weapon::isCanEat() {
+    return false;
 }
 
 u32 Weapon::getFounderTaskId() {
