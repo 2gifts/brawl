@@ -55,47 +55,18 @@ void soCollisionHitGroup::init() {
     m_index = 0;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_41C40 {
-struct VObj {
-    virtual void f0();
-    virtual void* f1(s32 idx);
-};
-
-struct Ent {
-    u8 pad[0x1c];
-    u32 flags;
-};
-
-struct Hdr {
-    u8* base;
-    s32 count;
-};
-
-struct Self {
-    u32 unk0;
-    s16 unk4;
-    s16 unk6;
-};
-
-extern "C" void allocateCollision__11soCollisionFUlbUl(s32 a, s32 b, s32 c, s32 d);
-extern "C" void setData__18soCollisionHitPartFPC18soCollisionHitData(void* p, u8* addr);
-
-extern "C" s32 fn_27_41C40(Self* self, s32 a1, VObj* obj, Hdr* hdr, s32 a4, s32 a5) {
-    s32 off;
-    s32 i;
-    i = 0;
-    off = 0;
-    for (; i < hdr->count; off += 0x20, i++) {
-        allocateCollision__11soCollisionFUlbUl(a1, i, (((Ent*)(hdr->base + off))->flags >> 16) & 1, a4);
-        void* p = obj->f1(a5 + i);
-        setData__18soCollisionHitPartFPC18soCollisionHitData(p, hdr->base + off);
+int soCollisionHitGroup::add(soCollision* collision, soArray<soCollisionHitPart>* parts, soSet<soCollisionHitData>* set,
+                             u32 groupIndex, u32 partStart) {
+    int i;
+    // BYTES: the count is compared signed.
+    for (i = 0; i < static_cast<int>(set->m_size); i++) {
+        collision->allocateCollision(i, set->m_elements[i].m_shapeType, groupIndex);
+        parts->at(partStart + i).setData(&set->m_elements[i]);
     }
-    self->unk4 = a5;
-    self->unk6 = i;
-    self->unk0 = a4;
+    m_partStart = partStart;
+    m_partSize = i;
+    m_index = groupIndex;
     return i;
-}
 }
 
 // TODO: clean up, give variables real names
