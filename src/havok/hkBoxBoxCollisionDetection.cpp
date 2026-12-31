@@ -44,6 +44,7 @@
 #include <havok/hkBoxBoxUtils.h>
 #include <havok/hkProcessCollisionOutput.h>
 #include <havok/hkMath.h>
+#include <havok/hkVector4ByIndex.h>
 #include <types.h>
 
 const int hkBoxBoxUtils::s_mod3Table[] = {0, 1, 2, 0, 1, 2, 0, 1, 2};
@@ -325,26 +326,26 @@ hkBool hkBoxBoxCollisionDetection::isValidEdgeEdge(hkFeaturePointCache& cache) {
 
     int featureB = cache.m_featureIndexB;
     int featureA = cache.m_featureIndex;
+    const hkVector4& signsA = getVertexSigns(featureA);
+    const hkVector4& signsB = getVertexSigns(featureB);
     int dirB = featureB & 0xf;
     int dirA = featureA & 0xf;
-    const hkVector4& signsB = getVertexSigns(featureB);
-    const hkVector4& signsA = getVertexSigns(featureA);
 
-    vertexA.setMul4(signsA, m_radiusA);
-    vertexB.setMul4(signsB, m_radiusB);
+    hkSetMul4ByIndex(vertexA, signsA, m_radiusA);
+    hkSetMul4ByIndex(vertexB, signsB, m_radiusB);
     edgeB.setMul4(2.0f * m_radiusB(dirB), m_aTb.getRotation().getColumn(dirB));
-    vertexB._setTransformedPos(m_aTb, vertexB);
+    hkSetTransformedPosByIndex(vertexB, m_aTb, vertexB);
     diff.setSub4(vertexB, vertexA);
 
     hkReal lenA = -2.0f * m_radiusA(dirA);
     hkReal dotAB = lenA * edgeB(dirA);
-    hkReal lenSqB = 4.0f * (m_radiusB(dirB) * m_radiusB(dirB));
     hkReal lenSqA = lenA * lenA;
+    hkReal lenSqB = 4.0f * (m_radiusB(dirB) * m_radiusB(dirB));
     hkReal dotDB = edgeB.dot3(diff);
     hkReal dotDA = lenA * diff(dirA);
     hkReal det = lenSqA * lenSqB - dotAB * dotAB;
-    hkReal sNum = dotDA * lenSqB - dotDB * dotAB;
     hkReal absDet = (hkReal)fabs(det);
+    hkReal sNum = dotDA * lenSqB - dotDB * dotAB;
     if (sNum <= 1.1920929e-7f * absDet || sNum >= 0.9999999f * absDet) {
         return false;
     }
@@ -488,13 +489,52 @@ extern "C" hkReal lbl_8059F024; // 0
 extern "C" hkReal lbl_8059F028; // -1e-5
 extern "C" hkReal lbl_8059F02C; // 0
 
+// HYPOTHESIS: a rotation's row with the last column read first (hkMatrix3::getRow reads the first column first).
+static inline void hkBoxBox_getRow(hkVector4& out, const hkRotation& r, int row) {
+    hkReal z = r.getColumn(2)(row);
+    hkReal y = r.getColumn(1)(row);
+    hkReal x = r.getColumn(0)(row);
+    out.set(x, y, z, 0.0f);
+}
+
+// HYPOTHESIS: hkSetTransformedPosByIndex with the vector's lanes read z, y, x, as in hkVector4::_setTransformedPos.
+static inline void hkBoxBox_setTransformedPos(hkVector4& out, const hkTransform& t, const hkVector4& v) {
+    hkReal v2 = v(2);
+    hkReal v1 = v(1);
+    hkReal v0 = v(0);
+    out.x = t.getColumn(0)(0) * v0 + t.getColumn(1)(0) * v1 + t.getColumn(2)(0) * v2 + t.m_translation(0);
+    out.y = t.getColumn(0)(1) * v0 + t.getColumn(1)(1) * v1 + t.getColumn(2)(1) * v2 + t.m_translation(1);
+    out.z = t.getColumn(0)(2) * v0 + t.getColumn(1)(2) * v1 + t.getColumn(2)(2) * v2 + t.m_translation(2);
+    out.w = 0.0f;
+}
+
+// HYPOTHESIS: hkSetRotatedInverseDirByIndex with the vector's lanes read z, y, x.
+static inline void hkBoxBox_setRotatedInverseDir(hkVector4& out, const hkRotation& r, const hkVector4& v) {
+    hkReal v2 = v(2);
+    hkReal v1 = v(1);
+    hkReal v0 = v(0);
+    out(0) = r.getColumn(0)(0) * v0 + r.getColumn(0)(1) * v1 + r.getColumn(0)(2) * v2;
+    out(1) = r.getColumn(1)(0) * v0 + r.getColumn(1)(1) * v1 + r.getColumn(1)(2) * v2;
+    out(2) = r.getColumn(2)(0) * v0 + r.getColumn(2)(1) * v1 + r.getColumn(2)(2) * v2;
+    out(3) = 0.0f;
+}
+
+// HYPOTHESIS: hkVector4::_setTransformedInversePos with every element read by index.
+static inline void hkBoxBox_setTransformedInversePos(hkVector4& out, const hkTransform& t, const hkVector4& v) {
+    hkReal v0 = v(0) - t.m_translation(0);
+    hkReal v1 = v(1) - t.m_translation(1);
+    hkReal v2 = v(2) - t.m_translation(2);
+    out.x = t.getColumn(0)(0) * v0 + t.getColumn(0)(1) * v1 + t.getColumn(0)(2) * v2;
+    out.y = t.getColumn(1)(0) * v0 + t.getColumn(1)(1) * v1 + t.getColumn(1)(2) * v2;
+    out.z = t.getColumn(2)(0) * v0 + t.getColumn(2)(1) * v1 + t.getColumn(2)(2) * v2;
+    out.w = 0.0f;
+}
+
 // Picks the axis of largest separation (up to 8 times): a face of A (0..2) gives B's support vertex, a face of B
 // (4..6) A's, an edge pair (8 and above) the two edges. Returns 1 when the feature pair is already in the manifold,
 // 2 when the feature pair is valid (fcp and cache filled), 0 when no axis gave one.
 int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkFeatureContactPoint& fcp,
                                                  hkFeaturePointCache& cache) {
-    // TODO: clean up (aligned dummy disables copy propagation to match codegen)
-    int dummy __attribute__((aligned(16))) = 0;
     for (int iter = 8; iter > 0; iter--) {
         hkReal best = m_sepDist[0](0);
         unsigned int idx = 0;
@@ -518,7 +558,7 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             cache.m_featureIndex = idx;
             hkVector4 eps;
             hkVector4 axis;
-            m_aTb.getRotation().getRow(idx, axis);
+            hkBoxBox_getRow(axis, m_aTb.getRotation(), idx);
             if (m_dinA(idx) < 0.0f) {
                 cache.m_normalScale = -1.0f;
                 cache.unk10 = m_radiusB;
@@ -528,11 +568,11 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             }
             eps.setAll(-1e-5f);
             hkBoxBoxUtils::selectIfGT3(eps, lbl_8059F020, m_dinB, lbl_8059F024);
-            hkReal scale = cache.m_normalScale;
-            eps.mul4(scale);
-            axis.add4(eps);
+            hkSimdReal scale = cache.m_normalScale;
+            hkMul4ByIndex(eps, scale);
+            hkAdd4ByIndex(axis, eps);
             cache.unk10.setFlipSign4(cache.unk10, axis);
-            cache.unk0._setTransformedPos(m_aTb, cache.unk10);
+            hkBoxBox_setTransformedPos(cache.unk0, m_aTb, cache.unk10);
             fcp.m_featureIdB = cache.unk10.calcFaceFeatureBitSetFromAxisMap(cache.m_normalScale);
             if (hasFeaturePair(manifold, fcp)) {
                 return 1;
@@ -565,10 +605,10 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             }
             eps.setAll(1e-5f);
             hkBoxBoxUtils::selectIfGT3(eps, lbl_8059F028, m_dinA, lbl_8059F02C);
-            eps.mul4(-cache.m_normalScale);
-            axis.add4(eps);
+            hkMul4ByIndex(eps, -cache.m_normalScale);
+            hkAdd4ByIndex(axis, eps);
             cache.unk0.setFlipSign4(cache.unk0, axis);
-            cache.unk10._setTransformedInversePos(m_aTb, cache.unk0);
+            hkBoxBox_setTransformedInversePos(cache.unk10, m_aTb, cache.unk0);
             fcp.m_featureIdB = cache.unk0.calcFaceFeatureBitSetFromAxisMap(cache.m_normalScale);
             if (hasFeaturePair(manifold, fcp)) {
                 return 1;
@@ -592,20 +632,21 @@ int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkF
             hkVector4 n;
             hkVector4 edgeB;
             hkVector4 edgeA;
+            cache.m_featureIndex = e >> 2;
+            cache.m_featureIndexB = e & 3;
             edgeA.setZero4();
             edgeA(e >> 2) = 1.0f;
-            int ia = e >> 2;
-            int ib = e & 3;
-            cache.m_featureIndex = ia;
-            cache.m_featureIndexB = ib;
             edgeB = m_aTb.getRotation().getColumn(e & 3);
             n.setCross(edgeA, edgeB);
             if (n.dot3(m_dinA) < 0.0f) {
                 n.setNeg4(n);
             }
-            nB._setRotatedInverseDir(m_aTb.getRotation(), n);
+            hkBoxBox_setRotatedInverseDir(nB, m_aTb.getRotation(), n);
             cache.unk0 = n;
             cache.unk10 = nB;
+            // The edge indices are read back from the cache here, as in edgeEdgeValidationDataFromFeatureIndex of the PC SDK.
+            int ia = cache.m_featureIndex;
+            int ib = cache.m_featureIndexB;
             hkVector4 signB;
             hkVector4 signA;
             signA = cache.unk0;

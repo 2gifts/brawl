@@ -3,6 +3,7 @@
 // Inline helpers of the one-dimensional Jacobian row builders (hk1dBilateralConstraintBuildJacobian.o,
 // hkBuildJacobianFromAtoms.o): the row layouts and the core-frame / diagonal computations they share.
 
+#include <havok/hkVector4ByIndex.h>
 #include <havok/hkVector4.h>
 #include <havok/hkRotation.h>
 #include <havok/hkVelocityAccumulator.h>
@@ -52,15 +53,6 @@ static inline void hkSetNegRotatedDir(hkVector4& dst, const hkVelocityAccumulato
     hkVector4 neg;
     neg.setNeg4(dir);
     dst._setRotatedDir(hkCoreFromWorld(body), neg);
-}
-
-// this = a x b with the lanes read through operator()(int), w = 0. HYPOTHESIS: an inline of its own (setCross reads the
-// members directly in most units).
-static inline void hkSetCrossByIndex(hkVector4& out, const hkVector4& a, const hkVector4& b) {
-    hkReal nx = a(1) * b(2) - a(2) * b(1);
-    hkReal ny = a(2) * b(0) - a(0) * b(2);
-    hkReal nz = a(0) * b(1) - a(1) * b(0);
-    out.set(nx, ny, nz, 0.0f);
 }
 
 // One-linear two-angular Jacobian row (0x30 bytes): the linear part (w: the right-hand side), the angular parts

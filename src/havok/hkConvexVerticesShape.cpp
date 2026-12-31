@@ -15,7 +15,9 @@
 //   0x802D2424   244  calcStatistics
 //   0x802D2518    84  __sinit_\hkConvexVerticesShape_cpp
 
+#define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: getAabb
 #include <havok/hkConvexVerticesShape.h>
+#include <havok/hkVector4ByIndex.h>
 #include <havok/hkRegistry.h>
 #include <havok/hkShapeType.h>
 #include <havok/hkShapeRayCastInput.h>
@@ -144,33 +146,33 @@ void hkConvexVerticesShape::calcStatistics(hkStatisticsCollector* collector) con
 // HYPOTHESIS: Havok's hkAabbUtil::calcAabb (the overload with a box centre; the image has no out-of-line copy).
 // The half extents rotated into world space and widened by the radius, around the transformed box centre.
 static inline void hkConvexVerticesShape_calcAabb(const hkTransform& xf, const hkVector4& halfExtents, const hkVector4& localCenter, hkReal extraRadius, hkAabb& out) {
+    const hkMatrix3& rotation = xf.m_rotation;
     hkVector4 he0;
-    he0.set(halfExtents.x, halfExtents.x, halfExtents.x, halfExtents.x);
+    he0.setAllLanes(halfExtents.x);
     hkVector4 he1;
-    he1.set(halfExtents.y, halfExtents.y, halfExtents.y, halfExtents.y);
+    he1.setAllLanes(halfExtents.y);
     hkVector4 he2;
-    he2.set(halfExtents.z, halfExtents.z, halfExtents.z, halfExtents.z);
-    const hkRotation& r = xf.m_rotation;
+    he2.setAllLanes(halfExtents.z);
     hkVector4 ax0;
-    ax0.setMul4(he0, r.m_col0);
+    ax0.setMul4(he0, rotation.m_col0);
     hkVector4 ax1;
-    ax1.setMul4(he1, r.m_col1);
+    ax1.setMul4(he1, rotation.m_col1);
     hkVector4 ax2;
-    ax2.setMul4(he2, r.m_col2);
-    hkVector4 max;
-    hkVector4 min;
-    ax0.setAbs4(ax0);
-    ax1.setAbs4(ax1);
-    ax2.setAbs4(ax2);
+    ax2.setMul4(he2, rotation.m_col2);
+    ax0.setAbs4Lanes(ax0);
+    ax1.setAbs4Lanes(ax1);
+    ax2.setAbs4Lanes(ax2);
+    // Both start as copies of the output box and are overwritten below, as in hkBoxShape::getAabb.
+    hkVector4 max = out.m_max;
+    hkVector4 min = out.m_min;
     hkVector4 tol;
     tol.setAll(extraRadius);
-    max.setAdd4(ax0, ax1);
     ax2.add4(tol);
-    min = out.m_min;
+    max.setAdd4(ax0, ax1);
     max.add4(ax2);
-    hkVector4 center;
     min.setNeg4(max);
-    center._setTransformedPos(xf, localCenter);
+    hkVector4 center;
+    hkSetTransformedPosByIndex(center, xf, localCenter);
     max.add4(center);
     min.add4(center);
     out.m_max = max;

@@ -32,14 +32,22 @@ struct hkBallSocketChainMatrices {
 };
 
 static inline void hkChain_mul4(hkVector4& v, const hkVector4& a) {
-    v.x *= a.x;
-    v.y *= a.y;
-    v.z *= a.z;
-    v.w *= a.w;
+    v(0) *= a(0);
+    v(1) *= a(1);
+    v(2) *= a(2);
+    v(3) *= a(3);
 }
 
-static inline hkReal hkChain_horizontalAdd3(const hkVector4& v) {
+static inline hkSimdReal hkChain_horizontalAdd3(const hkVector4& v) {
     return v.z + (v.x + v.y);
+}
+
+// HYPOTHESIS: the lane-wise products with every element reached through operator()(int), like hkVector4ByIndex.h.
+static inline void hkChain_setMul4(hkVector4& out, const hkVector4& a, const hkVector4& b) {
+    out(0) = a(0) * b(0);
+    out(1) = a(1) * b(1);
+    out(2) = a(2) * b(2);
+    out(3) = a(3) * b(3);
 }
 
 static inline hkReal hkChain_max2(hkReal a, hkReal b) {
@@ -53,20 +61,20 @@ static inline const hkVector4& hkRowAngB(const hkChainJacobianRow& r) { return r
 // HYPOTHESIS: J M^-1 J^T of two rows of the same link: both bodies contribute.
 static inline hkReal hkChain_getDiagonalEntry(const hkChainJacobianRow& ra, const hkChainJacobianRow& rb, const hkVelocityAccumulator* accA,
     const hkVelocityAccumulator* accB) {
-    hkVector4 lin = ra.m_linear;
-    hkChain_mul4(lin, rb.m_linear);
-    hkVector4 angA = hkRowAngA(ra);
-    hkChain_mul4(angA, hkRowAngA(rb));
-    hkVector4 angB = hkRowAngB(ra);
-    hkChain_mul4(angB, hkRowAngB(rb));
+    hkVector4 lin;
+    hkChain_setMul4(lin, ra.m_linear, rb.m_linear);
+    hkVector4 angA;
+    hkChain_setMul4(angA, ra.m_angularA, rb.m_angularA);
+    hkVector4 angB;
+    hkChain_setMul4(angB, ra.m_angularB, rb.m_angularB);
     hkVector4 invMassA;
     invMassA.setAll(accA->unk30.w);
     hkVector4 invMassB;
     invMassB.setAll(accB->unk30.w);
-    hkVector4 linA = lin;
-    hkChain_mul4(linA, invMassA);
-    hkVector4 linB = lin;
-    hkChain_mul4(linB, invMassB);
+    hkVector4 linA;
+    linA.setMul4(invMassA, lin);
+    hkVector4 linB;
+    linB.setMul4(invMassB, lin);
     hkChain_mul4(angA, accA->unk30);
     hkChain_mul4(angB, accB->unk30);
     angA.add4(angB);
@@ -91,17 +99,17 @@ static inline hkReal hkChain_getCouplingEntry(const hkChainJacobianRow& ra, cons
 }
 
 // HYPOTHESIS: the symmetric 3x3 block of link i, cfm added on its diagonal.
-static inline void hkChain_calcDiagonal(hkMatrix3& diagonal, int i, const hkChainJacobianRow* rows, const char* accumulators,
+static inline void hkChain_calcDiagonal(hkMatrix3& diagonal, int i, int row, const hkChainJacobianRow* rows, const char* accumulators,
                                        const int* offsets, hkReal cfm) {
     for (int a = 0; a < 3; a++) {
         for (int b = a; b < 3; b++) {
-            const hkChainJacobianRow& ra = rows[i * 3 + a];
-            const hkChainJacobianRow& rb = rows[i * 3 + b];
+            const hkChainJacobianRow& ra = rows[row + a];
+            const hkChainJacobianRow& rb = rows[row + b];
             const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + offsets[i]);
             const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
             hkReal v = hkChain_getDiagonalEntry(ra, rb, accA, accB);
-            diagonal(a, b) = v;
-            diagonal(b, a) = v;
+            diagonal.getColumn(b)(a) = v;
+            diagonal.getColumn(a)(b) = v;
         }
         diagonal.getColumn(a)(a) += cfm;
     }
@@ -127,27 +135,29 @@ static inline void hkBallSocketChainBuildJacobianImpl(int numConstraints, const 
         }
     }
 
-    const int matricesSize = numConstraints * sizeof(hkBallSocketChainMatrices);
     hkBallSocketChainMatrices* matrices = (hkBallSocketChainMatrices*)(hkJacobianElement*)out.m_jacobians;
     const int* offsets = schema->m_accumulatorOffsets;
+    const int matricesSize = numConstraints * sizeof(hkBallSocketChainMatrices);
     hkMatrix3 prevOffDiagonal;
     hkMatrix3 prevScaled;
     prevOffDiagonal.setZero();
     prevScaled.setZero();
 
     for (int i = 0; i < numConstraints; i++) {
+        int numRows = 3; // per link
         hkMatrix3 diagonal;
-        hkChain_calcDiagonal(diagonal, i, rows, accumulators, offsets, cfm);
+        int row = i * numRows; // the first row of link i
+        hkChain_calcDiagonal(diagonal, i, row, rows, accumulators, offsets, cfm);
 
         hkMatrix3 offDiagonal;
         offDiagonal.setZero();
         if (i < numConstraints - 1) {
             for (int a = 0; a < 3; a++) {
                 for (int b = 0; b < 3; b++) {
-                    const hkChainJacobianRow& ra = rows[i * 3 + a];
-                    const hkChainJacobianRow& rb = rows[(i + 1) * 3 + b];
+                    const hkChainJacobianRow& ra = rows[row + a];
+                    const hkChainJacobianRow& rb = rows[row + 3 + b];
                     const hkVelocityAccumulator* acc = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
-                    offDiagonal(a, b) = hkChain_getCouplingEntry(ra, rb, acc);
+                    offDiagonal.getColumn(b)(a) = hkChain_getCouplingEntry(ra, rb, acc);
                 }
             }
         } else {
@@ -176,11 +186,12 @@ static inline void hkBallSocketChainBuildJacobianImpl(int numConstraints, const 
         hkMatrix3 correction;
         hkMatrix3_setMulMat3Mat3(&correction, &matrices[i].m_offDiagonalT, &prevScaled);
         matrices[i].m_inverseDiagonal = diagonal;
-        for (int c = 0; c < 3; c++) {
-            matrices[i].m_inverseDiagonal.getColumn(c).sub4(correction.getColumn(c));
-        }
+        matrices[i].m_inverseDiagonal.m_col0.sub4(correction.m_col0);
+        matrices[i].m_inverseDiagonal.m_col1.sub4(correction.m_col1);
+        matrices[i].m_inverseDiagonal.m_col2.sub4(correction.m_col2);
         for (int d = 0; d < 3; d++) {
-            matrices[i].m_inverseDiagonal.getColumn(d)(d) = hkChain_max2(matrices[i].m_inverseDiagonal.getColumn(d)(d), 1.1920929e-07f);
+            hkVector4& column = matrices[i].m_inverseDiagonal.getColumn(d);
+            column(d) = hkChain_max2(column(d), 1.1920929e-07f);
         }
         hkMatrix3_invertSymmetric(&matrices[i].m_inverseDiagonal);
         hkMatrix3_setMulMat3Mat3(&matrices[i].m_scaledOffDiagonal, &matrices[i].m_inverseDiagonal, &offDiagonal);
@@ -188,8 +199,8 @@ static inline void hkBallSocketChainBuildJacobianImpl(int numConstraints, const 
         prevScaled = matrices[i].m_scaledOffDiagonal;
     }
 
-    out.m_jacobians = (hkJacobianElement*)((char*)(hkJacobianElement*)out.m_jacobians +
-                                           matricesSize + (numConstraints + 1) * 16);
+    char* jacobiansEnd = (char*)(hkJacobianElement*)out.m_jacobians + matricesSize;
+    out.m_jacobians = (hkJacobianElement*)(jacobiansEnd + (numConstraints + 1) * 16);
     out.m_jacobianSchemas =
         (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
 }

@@ -533,12 +533,153 @@ static inline void hkGskManifold_findOrAddVertexB(hkGskManifold& manifold, u16* 
     manifold.m_countB++;
 }
 
+// HYPOTHESIS: inline (Havok's name). The vertex id lists move up from point slot from to point slot to, as words, last
+// word first.
+static inline void hkGskManifold_upShiftVertices(hkGskManifold& manifold, int from, int to) {
+    u32* dst = (u32*)&manifold.m_points[to];
+    const u32* src = (const u32*)&manifold.m_points[from];
+    int n = (-1 + manifold.m_countA + manifold.m_countB) >> 1;
+    dst += n;
+    src += n;
+    for (; n >= 0; n--) {
+        *dst-- = *src--;
+    }
+}
+
+// HYPOTHESIS: inline (Havok's name). The vertex id lists move down from point slot from to point slot to, as words.
+static inline void hkGskManifold_downshiftVertices(hkGskManifold& manifold, int from, int to) {
+    u32* dst = (u32*)&manifold.m_points[to];
+    const u32* src = (const u32*)&manifold.m_points[from];
+    int n = (-1 + manifold.m_countA + manifold.m_countB) >> 1;
+    for (; n >= 0; n--) {
+        *dst++ = *src++;
+    }
+}
+
+// HYPOTHESIS: inline (the name is Havok's, the parameter name ours). Which of the four points the new one (points[4])
+// replaces, 4 when the new one is the one to drop.
+static inline int hkGskManifold_findRedundant5thPoint(hkProcessCdPoint* points) {
+    hkBool isExtreme[5];
+    hkReal distSquared[4];
+    hkVector4 toNew;
+    hkVector4 fromFarthest;
+    hkVector4 edge;
+    hkVector4 toFarthest;
+    hkVector4 cross;
+    hkVector4 toThird;
+    hkReal maxDist = 0.0f;
+    isExtreme[0] = false;
+    isExtreme[1] = false;
+    isExtreme[2] = false;
+    isExtreme[3] = false;
+    isExtreme[4] = false;
+    hkReal minDist = HK_REAL_MAX;
+    hkReal depth;
+    int farthest = 0;
+    int closest = 0;
+    hkReal maxArea;
+    for (int i = 0; i < 4; i++) {
+        const hkVector4& position = points[i].m_contact.m_position;
+        toNew = points[4].m_contact.m_position;
+        toNew.sub4(position);
+        distSquared[i] = toNew.lengthSquared3();
+        if (distSquared[i] > maxDist) {
+            maxDist = distSquared[i];
+            farthest = i;
+        }
+        if (distSquared[i] < minDist) {
+            minDist = distSquared[i];
+            closest = i;
+        }
+    }
+    isExtreme[farthest] = true;
+    depth = points[4].m_contact.m_normal.w - points[closest].m_contact.m_normal.w;
+    const hkVector4& farthestPoint = points[farthest].m_contact.m_position;
+    int second = 4;
+    hkReal secondDist = 1.05f * maxDist;
+    for (int i = 0; i < 5; i++) {
+        if (isExtreme[i]) {
+            continue;
+        }
+        fromFarthest.setSub4(farthestPoint, points[i].m_contact.m_position);
+        hkReal dist = fromFarthest.lengthSquared3();
+        if (dist > secondDist) {
+            secondDist = dist;
+            second = i;
+        }
+    }
+    isExtreme[second] = true;
+    const hkVector4& farthestPosition = points[farthest].m_contact.m_position;
+    const hkVector4& secondPosition = points[second].m_contact.m_position;
+    edge.setSub4(farthestPosition, secondPosition);
+    int third = 0;
+    maxArea = 0.0f;
+    for (int i = 0; i < 5; i++) {
+        if (isExtreme[i]) {
+            continue;
+        }
+        const hkVector4& position = points[i].m_contact.m_position;
+        toFarthest.setSub4(position, farthestPosition);
+        cross.setCross(toFarthest, edge);
+        hkReal area = cross.lengthSquared3();
+        if (area > maxArea) {
+            maxArea = area;
+            third = i;
+        }
+    }
+    isExtreme[third] = true;
+    const hkVector4& thirdPosition = points[third].m_contact.m_position;
+    int fourth = 0;
+    hkReal fourthDist = 0.0f;
+    for (int i = 0; i < 5; i++) {
+        if (isExtreme[i]) {
+            continue;
+        }
+        toThird.setSub4(thirdPosition, points[i].m_contact.m_position);
+        hkReal dist = toThird.lengthSquared3();
+        if (dist > fourthDist) {
+            fourthDist = dist;
+            fourth = i;
+        }
+    }
+    isExtreme[fourth] = true;
+    int replaced;
+    if (isExtreme[4] || !(depth < 0.0f) || !(minDist < 526.0f * depth * depth)) {
+        if (!(bool)isExtreme[0]) {
+            replaced = 0;
+        } else if (!(bool)isExtreme[1]) {
+            replaced = 1;
+        } else if (!(bool)isExtreme[2]) {
+            replaced = 2;
+        } else if (!(bool)isExtreme[3]) {
+            replaced = 3;
+        } else if (!(bool)isExtreme[4]) {
+            replaced = 4;
+        } else {
+            replaced = 0;
+        }
+    } else {
+        hkReal newDistance = points[4].m_contact.m_normal.w;
+        hkReal maxSlope = 0.030461745f;
+        replaced = 4;
+        for (int i = 0; i < 4; i++) {
+            hkReal slope = hkGskManifold_square(points[i].m_contact.m_normal.w - newDistance);
+            slope += 1e-9f;
+            if (slope > maxSlope * distSquared[i]) {
+                maxSlope = slope / (1e-9f + distSquared[i]);
+                replaced = i;
+            }
+        }
+    }
+    return replaced;
+}
+
 // hkGskManifold_addPoint (map name). Adds the cache's simplex as the manifold's first point. A full manifold (four
 // points) first picks the point to give up: the four of the five points (the new one is firstPoint[4]) that span the
 // largest area are kept, unless the new point lies much deeper than its closest neighbour; then the point with the
 // steepest slope to the new one is given up. Returns 4 when the point was added, the index of the point it replaced,
 // 5 when nothing changed and 6 when a point was given up but the new one was refused.
-// HYPOTHESIS: the parameter names (see hkGskAgentUtil.h). TODO: draft (the stack slots and the first loops differ);
+// HYPOTHESIS: the parameter names (see hkGskAgentUtil.h). TODO: draft (registers of the first loop and the id lists);
 // clean up: fn_ name (other files call it by that name).
 extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const hkCdBody& bodyB,
                            const hkProcessCollisionInput& input, hkProcessCollisionOutput& output,
@@ -547,113 +688,7 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
     int replaced = 4;
     u16 id;
     if (manifold.m_countC == 4) {
-        hkVector4 toThird;
-        hkVector4 cross;
-        hkVector4 toFarthest;
-        hkVector4 edge;
-        hkVector4 fromFarthest;
-        hkVector4 toNew;
-        hkReal distSquared[4];
-        hkBool isExtreme[5];
-        for (int i = 0; i < 5; i++) {
-            isExtreme[i] = false;
-        }
-        int farthest = 0;
-        int closest = 0;
-        hkReal maxArea;
-        hkReal depth;
-        hkReal maxDist = 0.0f;
-        hkReal minDist = HK_REAL_MAX;
-        for (int i = 0; i < 4; i++) {
-            toNew = firstPoint[4].m_contact.m_position;
-            toNew.sub4(firstPoint[i].m_contact.m_position);
-            distSquared[i] = toNew.lengthSquared3();
-            if (distSquared[i] > maxDist) {
-                maxDist = distSquared[i];
-                farthest = i;
-            }
-            if (distSquared[i] < minDist) {
-                minDist = distSquared[i];
-                closest = i;
-            }
-        }
-        depth = firstPoint[4].m_contact.m_normal.w - firstPoint[closest].m_contact.m_normal.w;
-        isExtreme[farthest] = true;
-        const hkVector4& farthestPoint = firstPoint[farthest].m_contact.m_position;
-        int second = 4;
-        hkReal secondDist = 1.05f * maxDist;
-        for (int i = 0; i < 5; i++) {
-            if (isExtreme[i]) {
-                continue;
-            }
-            fromFarthest.setSub4(farthestPoint, firstPoint[i].m_contact.m_position);
-            hkReal dist = fromFarthest.lengthSquared3();
-            if (dist > secondDist) {
-                secondDist = dist;
-                second = i;
-            }
-        }
-        isExtreme[second] = true;
-        const hkVector4& farthestPosition = firstPoint[farthest].m_contact.m_position;
-        const hkVector4& secondPosition = firstPoint[second].m_contact.m_position;
-        edge.setSub4(farthestPosition, secondPosition);
-        int third = 0;
-        maxArea = 0.0f;
-        for (int i = 0; i < 5; i++) {
-            if (isExtreme[i]) {
-                continue;
-            }
-            toFarthest.setSub4(firstPoint[i].m_contact.m_position, farthestPosition);
-            cross.setCross(toFarthest, edge);
-            hkReal area = cross.lengthSquared3();
-            if (area > maxArea) {
-                maxArea = area;
-                third = i;
-            }
-        }
-        isExtreme[third] = true;
-        const hkVector4& thirdPosition = firstPoint[third].m_contact.m_position;
-        int fourth = 0;
-        hkReal fourthDist = 0.0f;
-        for (int i = 0; i < 5; i++) {
-            if (isExtreme[i]) {
-                continue;
-            }
-            toThird.setSub4(thirdPosition, firstPoint[i].m_contact.m_position);
-            hkReal dist = toThird.lengthSquared3();
-            if (dist > fourthDist) {
-                fourthDist = dist;
-                fourth = i;
-            }
-        }
-        isExtreme[fourth] = true;
-        if (isExtreme[4] || !(depth < 0.0f) || !(minDist < 526.0f * depth * depth)) {
-            if (!(bool)isExtreme[0]) {
-                replaced = 0;
-            } else if (!(bool)isExtreme[1]) {
-                replaced = 1;
-            } else if (!(bool)isExtreme[2]) {
-                replaced = 2;
-            } else if (!(bool)isExtreme[3]) {
-                replaced = 3;
-            } else if (!(bool)isExtreme[4]) {
-                replaced = 4;
-            } else {
-                replaced = 0;
-            }
-        } else {
-            hkReal newDistance = firstPoint[4].m_contact.m_normal.w;
-            hkReal maxSlope = 0.030461745f;
-            replaced = 4;
-            for (int i = 0; i < 4; i++) {
-                hkReal slope = hkGskManifold_square(firstPoint[i].m_contact.m_normal.w - newDistance);
-                slope += 1e-9f;
-                if (slope > maxSlope * distSquared[i]) {
-                    maxSlope = slope / (1e-9f + distSquared[i]);
-                    replaced = i;
-                }
-            }
-        }
+        replaced = hkGskManifold_findRedundant5thPoint(firstPoint);
         if (replaced == 4) {
             return 5;
         }
@@ -669,10 +704,7 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
         if (id == 0xFFFF) {
             manifold.m_points[0] = manifold.m_points[3];
             manifold.m_countC--;
-            u32* dst = (u32*)&manifold.m_points[manifold.m_countC];
-            const u32* src = (const u32*)&manifold.m_points[manifold.m_countC + 1];
-            int n = (-1 + manifold.m_countA + manifold.m_countB) >> 1;
-            hkGskManifold_copyWords(src, dst, n);
+            hkGskManifold_downshiftVertices(manifold, manifold.m_countC + 1, manifold.m_countC);
             firstPoint[replaced] = firstPoint[3];
             return 6;
         }
@@ -688,31 +720,23 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
             id = 0xFFFF;
         }
         newPoint->m_contactPointId = id;
-        // The vertex id lists move up over the slot of the new last point.
-        u32* dst = (u32*)&manifold.m_points[manifold.m_countC + 1];
-        const u32* src = (const u32*)&manifold.m_points[manifold.m_countC];
-        int numVertices = manifold.m_countA + manifold.m_countB;
-        int n = (numVertices - 1) >> 1;
-        src += n;
-        dst += n;
-        for (int i = n; i >= 0; i--) {
-            *dst-- = *src--;
-        }
+        hkGskManifold_upShiftVertices(manifold, manifold.m_countC, manifold.m_countC + 1);
         manifold.m_points[manifold.m_countC] = manifold.m_points[0];
         manifold.m_countC++;
     }
     u16* vertexIds = (u16*)&manifold.m_points[manifold.m_countC];
-    manifold.m_points[0].unk0 = cache.m_dimA;
-    manifold.m_points[0].unk1 = cache.m_dimB;
-    manifold.m_points[0].m_vertexOffsetsWord = 0;
-    manifold.m_points[0].key = id;
-    hkGskManifoldEntry* const& point = &manifold.m_points[0];
+    hkGskManifoldEntry& point = manifold.m_points[0];
+    point.unk0 = cache.m_dimA;
+    point.unk1 = cache.m_dimB;
+    point.m_vertexOffsetsWord = 0;
+    point.key = id;
     int shift = 0;
-    for (int i = 0; i < cache.m_dimA; i++) {
+    int i;
+    for (i = 0; i < cache.m_dimA; i++) {
         u16 vertexId = cache.m_vertices[i];
         int j;
         hkGskManifold_findOrAddVertexA(manifold, vertexIds, vertexId, shift, j);
-        point->m_vertexOffsets[i] = j << 4;
+        point.m_vertexOffsets[i] = j << 4;
     }
     if (shift) {
         hkGskManifoldEntry* other = &manifold.m_points[1];
@@ -723,11 +747,11 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
             other++;
         }
     }
-    for (int i = 0; i < cache.m_dimB; i++) {
+    for (i = 0; i < cache.m_dimB; i++) {
         u16 vertexId = cache.m_vertices[i + cache.m_dimA];
         int j;
         hkGskManifold_findOrAddVertexB(manifold, vertexIds, vertexId, j);
-        point->m_vertexOffsets[i + cache.m_dimA] = j << 4;
+        point.m_vertexOffsets[i + cache.m_dimA] = j << 4;
     }
     return replaced;
 }
