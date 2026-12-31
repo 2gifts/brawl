@@ -7,6 +7,7 @@
 #define MT_VEC3F_SCALE_Z_FIRST
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_DIV_SCALE
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
@@ -528,9 +529,7 @@ u32 soEffectModuleImpl::reqAttachGround(EfID effectID, const int* lineId, const 
 u32 soEffectModuleImpl::reqFollow(EfID effectID, int nodeId, const Vec3f* pos, const Vec3f* rot, float scale, bool isLr, u32 group, u32 effectIDAdd, int anmIndex) {
     u32 handle = 0;
     if (m_moduleAccesser->getModelModule().getScnMdl() != NULL && effectID != 0) {
-        // MATCH-ONLY: a variable keeps the native run-time division, assigned here so pi stays first in the literal pool.
-        float degrees;
-        Vec3f effectRot = *rot * 3.1415927f * (1.0f / (degrees = 180.0f));
+        Vec3f effectRot = *rot * 3.1415927f / 180.0f;
         Vec3f offset(*pos);
         Vec3f effectScale(scale, scale, scale);
         float ownScale = m_moduleAccesser->getPostureModule().getScale();

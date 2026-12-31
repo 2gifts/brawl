@@ -752,7 +752,12 @@ public:
 #ifdef MT_VEC3F_DIV_SCALE
         // mt_vector.cpp's slerp scales straight into the result.
         Vec3f res;
+#ifdef MT_VEC3F_OPERATOR_MUL_FRESH_REGS
+        // BYTES: the effect module's degree-to-radian conversion scales with operator*'s register form.
+        Vec3fScaleOperator(&res, this, 1 / c);
+#else
         Vec3fScale(&res, this, 1 / c);
+#endif
         return res;
 #else
         return *this * (1 / c);
