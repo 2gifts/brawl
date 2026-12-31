@@ -1,4 +1,6 @@
 #define MT_VEC3F_DIV_ASSIGN_IN_PLACE
+#define MT_VEC3F_DIV_ASSIGN_SEQUENTIAL
+#define MT_VEC3F_ADD_ASSIGN_FRESH_REGS
 #define MT_VEC3F_ADD_ASSIGN_IN_PLACE
 #define MT_VEC3F_DIV_SCALE
 #define MT_VEC3F_MUL_INLINE
@@ -122,14 +124,18 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
         }
     }
 
+    // BYTES: these four are declared before the loops (their order gives the saved registers).
+    u32 n;
+    int pathNo;
+    int line; // the line of the table that is placed now
+    u32 round;
     const u8 (*matchPairs)[16][2] = reinterpret_cast<const u8 (*)[16][2]>(&pairs[kind][sizeIndex][0]);
-    int line = 0;           // the line of the table that is placed now
+    line = 0;
     u32 connector = 0x3F;   // the line of the second kind that is placed now
-    for (u32 round = 0; round < m_shape.m_rounds; round++) {
-        const muTourRow* row = &rows[kind][sizeIndex][round - 1][0];
-        int pathNo = 0;
-        int passed = 0;
-        for (u32 n = 0; n < m_shape.m_fighters[round]; n++, row++) {
+    for (round = 0; round < m_shape.m_rounds; round++) {
+        pathNo = 0;
+        u8 passed = 0;
+        for (n = 0; n < m_shape.m_fighters[round]; n++) {
             PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_objs[line + 1]->m_scnMdl, "MenTrnLine0000_TopN");
             if (round == 0) {
                 // The lines of the first round are one below the other.
@@ -144,6 +150,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
                 m_paths[n].m_line[0] = n;
                 m_paths[n].m_color[0] = 2;
             } else {
+                const muTourRow* row = &rows[kind][sizeIndex][round - 1][n];
                 // The line starts where the line of the former round ends, and goes up or down to the middle.
                 tourGetTrans(m_objs[0x3F + row->m_line], &pos);
                 m_objs[0x3F + row->m_line]->getPos(&end, "tpos01");
@@ -214,7 +221,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
             m_nodePos[round][i] = pos;
             tourGetTrans(m_objs[matchPairs[round][i][1]], &end);
             pos = end - pos;
-            m_nodePos[round][i].m_y += pos.m_y * 0.5f;
+            m_nodePos[round][i].m_y += pos.m_y / 2.0f;
             pos.m_z = 0.0f;
             pos.m_x = 0.0f;
             m_objs[connector]->setPos(&pos, "tpos01");
@@ -233,25 +240,25 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
 
     // The last stage of every path.
 #include "mu/mu_tour_table_finals.inc"
-    const muTourFinal* fin = &finals[kind][sizeIndex];
     for (u32 i = 0; i < m_shape.m_fighters[0]; i++) {
         m_paths[i].m_line[2 * m_shape.m_rounds] = line;
         m_paths[i].m_color[2 * m_shape.m_rounds] = 2;
         m_paths[i].m_line[2 * m_shape.m_rounds - 1] = connector - 1;
-        switch (fin->m_kind) {
+        switch (finals[kind][sizeIndex].m_kind) {
         case 2:
-            if (i < fin->m_limit[0]) {
+            if (i < finals[kind][sizeIndex].m_limit[0]) {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
             } else {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 4;
             }
             break;
         case 3:
-            if (i < fin->m_limit[0]) {
+            if (i < finals[kind][sizeIndex].m_limit[0]) {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
-            } else if (i < fin->m_limit[1]) {
+            } else if (i < finals[kind][sizeIndex].m_limit[1]) {
                 // HYPOTHESIS: the table of three fighters with the fifth size is the odd one out.
-                if (playersPerMatch == 3 && sizeIndex == 5) {
+                // BYTES: both compares are unsigned.
+                if (playersPerMatch == 3U && sizeIndex == 5U) {
                     m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 7;
                 } else {
                     m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 1;
@@ -261,11 +268,11 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
             }
             break;
         case 4:
-            if (i < fin->m_limit[0]) {
+            if (i < finals[kind][sizeIndex].m_limit[0]) {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
-            } else if (i < fin->m_limit[1]) {
+            } else if (i < finals[kind][sizeIndex].m_limit[1]) {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 6;
-            } else if (i < fin->m_limit[2]) {
+            } else if (i < finals[kind][sizeIndex].m_limit[2]) {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 5;
             } else {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 4;
@@ -275,8 +282,8 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
     }
 
     // The table is in the middle of the screen.
-    m_basePos.m_y = (6.0f * m_shape.m_scale * (float)(m_shape.m_fighters[0] - 1)) * 0.5f;
-    m_basePos.m_x = (-4.5f * (float)(m_shape.m_rounds + 1)) * 0.5f;
+    m_basePos.m_y = (6.0f * m_shape.m_scale * (float)(m_shape.m_fighters[0] - 1)) / 2.0f;
+    m_basePos.m_x = (-4.5f * (float)(m_shape.m_rounds + 1)) / 2.0f;
     m_basePos.m_z = 0.0f;
     m_objs[0]->setTrans(&m_basePos);
     clearTable(1);
@@ -293,11 +300,9 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
             pos.m_y = 0.0f;
             pos.m_z = -1.5707964f;
             m_faceObjs[i]->setObjRotate(&pos);
-            const char* blank = "InfStc.000";
-            const char* material = "lambert87";
             m_msg->printf(i, "");
             m_badgeObjs[i]->setFrameVisible(0.0f);
-            tourSetTex(m_faceObjs[i], material, blank, m_texRes);
+            tourSetTex(m_faceObjs[i], "lambert87", "InfStc.000", m_texRes);
         }
     }
 }

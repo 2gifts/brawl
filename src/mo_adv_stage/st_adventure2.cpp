@@ -746,8 +746,7 @@ static inline void keepGroundState(stAdventure2* stage) {
         adKeepStepFlagEntry info;
         adKeepStepFlagEntry* entry;
         memset(&info, 0, sizeof(info));
-        // BYTES: Ground::getInitializeInfo takes an int (getInitializeInfo__6GroundFi); the record is passed by address.
-        stage->getGround(i)->getInitializeInfo(((int)(&info)));
+        stage->getGround(i)->getInitializeInfo(&info);
         info.m_index = i;
         setStepFlagValue(stepFlag, &info, entry);
     }
@@ -2272,8 +2271,7 @@ void stAdventure2::entryGimmick() {
         info.m_index = i;
         info.m_kind = 0x30;
         if (getStepFlagValue(stepFlag, &info) == true) {
-            // BYTES: Ground::setInitializeInfo takes an int (setInitializeInfo__6GroundFi); the record is passed by address.
-            getGround(i)->setInitializeInfo(((int)(&info)));
+            getGround(i)->setInitializeInfo(&info);
         }
     }
 

@@ -617,15 +617,13 @@ static inline void changeDamageState(IfPlayer* player, int state) {
     }
 }
 
-void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
-    bool isStamina = info->m_isStamina;
+void IfPlayer::appear(const IfPlayerAppearInfo* info, u8 unused) {
     unk0_2 = true;
-    m_0x0_0 = isStamina;
-    s8 slot = info->m_locatorSlot;
+    m_0x0_0 = info->m_isStamina;
     m_scoreDisplay = info->m_scoreDisplay;
     unk0_3 = info->unk3C;
-    if (slot >= 0) {
-        unk3 = slot;
+    if (info->m_locatorSlot >= 0) {
+        unk3 = info->m_locatorSlot;
     } else {
         unk3 = unk1;
     }
@@ -641,15 +639,13 @@ void IfPlayer::appear(IfPlayerAppearInfo* info, u8 unused) {
         pushBackIfShown(this, plate->m_sceneModel, unk0_2);
     }
     plate->m_modelAnim->setUpdateRate(0.0f);
-    int useSlot1 = info->m_useSlot1;
-    u32 playerNo = info->m_playerNo;
     m_portraitRectPending = 1;
-    m_loupeId = playerNo;
-    unk34C = playerNo;
-    if (useSlot1 == 1) {
+    m_loupeId = info->m_playerNo;
+    unk34C = info->m_playerNo;
+    if (info->m_useSlot1 == 1) {
         unk2 = unk1;
     } else {
-        unk2 = playerNo;
+        unk2 = info->m_playerNo;
     }
     m_portraitColorNo = info->m_colorNo;
     m_teamNo = info->m_teamNo;
@@ -753,7 +749,7 @@ static inline void makeNameTex(void* texObj, const wchar_t* name, const GXColor&
     makeNameTexByValue(texObj, name, textColor, boxColor);
 }
 
-void IfPlayer::makeTexture(IfPlayerAppearInfo* info) {
+void IfPlayer::makeTexture(const IfPlayerAppearInfo* info) {
     if (m_texObj.m_buffer == NULL) {
         int useSlot1 = info->m_useSlot1;
         u32 playerNo = info->m_playerNo;

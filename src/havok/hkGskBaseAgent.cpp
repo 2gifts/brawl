@@ -18,85 +18,12 @@
 #include <havok/hkShapeType.h>
 #include <havok/hkTransform.h>
 #include <havok/hkGskCache.h>
-
-
-hkGskBaseAgent::hkGskBaseAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkContactMgr* contactMgr) : hkIterativeLinearCastAgent((int)contactMgr) {
-    hkTransform relative;
-    hkShape* shapeA = bodyA.m_shape;
-    hkShape* shapeB = bodyB.m_shape;
-    // a motion state starts with its hkTransform, so the pointers can be used as transforms directly
-    const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
-    const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
-    relative.setMulInverseMul(ta, tb);
-    if (shapeB->getType() == HK_SHAPE_TRIANGLE) {
-        m_cache.initTriangle((const hkConvexShape*)shapeA, (const hkConvexShape*)shapeB, relative);
-    } else {
-        m_cache.init((const hkConvexShape*)shapeA, (const hkConvexShape*)shapeB, relative);
-    }
-    m_separatingNormal.z = 0.0f;
-    m_separatingNormal.y = 0.0f;
-    m_separatingNormal.x = 0.0f;
-    m_separatingNormal.w = -1.0f;
-    unk18 = -1.0f;
-    // BYTES: the depths are read into hkSimdReal locals (propagation off, as in the target), each right after its walk.
-    hkSimdReal valueA = ((const hkCollidable*)bodyA.getRootCollidable())->m_allowedPenetrationDepth;
-    hkSimdReal valueB = ((const hkCollidable*)bodyB.getRootCollidable())->m_allowedPenetrationDepth;
-    unk1C = valueA < valueB ? valueA : valueB;
-}
-
-void hkGskBaseAgent::processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2, void* unk3) {}
-
-void hkGskBaseAgent::invalidateTim(void* arg) {
-    m_separatingNormal.w = 0.0f;
-    m_separatingNormal.z = 0.0f;
-    m_separatingNormal.y = 0.0f;
-    m_separatingNormal.x = 0.0f;
-    unk18 = -1.0f;
-}
-
-void hkGskBaseAgent::cleanup() {
-    delete this;
-}
-
-void hkGskBaseAgent::warpTime(float oldTime, float newTime, void* arg) {
-    if (unk18 == oldTime) {
-        unk18 = newTime;
-    } else {
-        unk18 = -1.0f;
-        m_separatingNormal.w = 0.0f;
-        m_separatingNormal.z = 0.0f;
-        m_separatingNormal.y = 0.0f;
-        m_separatingNormal.x = 0.0f;
-    }
-}
-
 #include <havok/hkConvexShape.h>
 #include <havok/hkGsk.h>
-#include <havok/hkTransform.h>
-
-// The separating plane of the solver's simplex at the transforms of the two bodies: the normal in world space, w the
-// distance between the surfaces. HYPOTHESIS: tolerance (it is not used).
-void hkGskBaseAgent::calcSeparatingNormal(const hkCdBody& bodyA, const hkCdBody& bodyB, hkGsk& gsk, hkReal tolerance,
-                                          hkVector4& separatingNormalOut) {
-    hkTransform aTb;
-    hkVector4 separation;
-    const hkConvexShape* shapeA = static_cast<const hkConvexShape*>(bodyA.m_shape);
-    const hkConvexShape* shapeB = static_cast<const hkConvexShape*>(bodyB.m_shape);
-    aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
-    gsk.getClosestFeature(shapeA, shapeB, aTb, separation);
-    separatingNormalOut._setRotatedDir(bodyA.getTransform().getRotation(), separation);
-    hkReal radiusA = shapeA->m_radius;
-    hkReal radiusB = shapeB->m_radius;
-    separatingNormalOut.w = separation.w - radiusA - radiusB;
-}
-
 #include <havok/hkCdPoint.h>
 #include <havok/hkCollisionInput.h>
 #include <havok/hkMonitorStream.h>
-
 #include <havok/hkCdBodyPairCollector.h>
-#include <havok/hkConvexShape.h>
-#include <havok/hkGsk.h>
 
 // Result of hkGskBaseAgent_getClosestPoint (one stack object in staticGetClosestPoints: the normal is written at
 // 0x40 through the same base register). HYPOTHESIS: the names.
@@ -146,8 +73,73 @@ inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBo
     return false;
 }
 
-// TODO: clean up: draft (98%); the two timer brackets and the contact point colour their registers differently,
-// and the position transform is spelled out (the vy/vx/vz load order) instead of _setTransformedPos.
+void hkGskBaseAgent::processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2, void* unk3) {}
+
+hkGskBaseAgent::hkGskBaseAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkContactMgr* contactMgr) : hkIterativeLinearCastAgent((int)contactMgr) {
+    hkTransform relative;
+    hkShape* shapeA = bodyA.m_shape;
+    hkShape* shapeB = bodyB.m_shape;
+    // a motion state starts with its hkTransform, so the pointers can be used as transforms directly
+    const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
+    const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
+    relative.setMulInverseMul(ta, tb);
+    if (shapeB->getType() == HK_SHAPE_TRIANGLE) {
+        m_cache.initTriangle((const hkConvexShape*)shapeA, (const hkConvexShape*)shapeB, relative);
+    } else {
+        m_cache.init((const hkConvexShape*)shapeA, (const hkConvexShape*)shapeB, relative);
+    }
+    m_separatingNormal.z = 0.0f;
+    m_separatingNormal.y = 0.0f;
+    m_separatingNormal.x = 0.0f;
+    m_separatingNormal.w = -1.0f;
+    unk18 = -1.0f;
+    // BYTES: the depths are read into hkSimdReal locals (propagation off, as in the target), each right after its walk.
+    hkSimdReal valueA = ((const hkCollidable*)bodyA.getRootCollidable())->m_allowedPenetrationDepth;
+    hkSimdReal valueB = ((const hkCollidable*)bodyB.getRootCollidable())->m_allowedPenetrationDepth;
+    unk1C = valueA < valueB ? valueA : valueB;
+}
+
+void hkGskBaseAgent::invalidateTim(void* arg) {
+    m_separatingNormal.w = 0.0f;
+    m_separatingNormal.z = 0.0f;
+    m_separatingNormal.y = 0.0f;
+    m_separatingNormal.x = 0.0f;
+    unk18 = -1.0f;
+}
+
+void hkGskBaseAgent::cleanup() {
+    delete this;
+}
+
+void hkGskBaseAgent::warpTime(float oldTime, float newTime, void* arg) {
+    if (unk18 == oldTime) {
+        unk18 = newTime;
+    } else {
+        unk18 = -1.0f;
+        m_separatingNormal.w = 0.0f;
+        m_separatingNormal.z = 0.0f;
+        m_separatingNormal.y = 0.0f;
+        m_separatingNormal.x = 0.0f;
+    }
+}
+
+// The separating plane of the solver's simplex at the transforms of the two bodies: the normal in world space, w the
+// distance between the surfaces. HYPOTHESIS: tolerance (it is not used).
+void hkGskBaseAgent::calcSeparatingNormal(const hkCdBody& bodyA, const hkCdBody& bodyB, hkGsk& gsk, hkReal tolerance,
+                                          hkVector4& separatingNormalOut) {
+    hkTransform aTb;
+    hkVector4 separation;
+    const hkConvexShape* shapeA = static_cast<const hkConvexShape*>(bodyA.m_shape);
+    const hkConvexShape* shapeB = static_cast<const hkConvexShape*>(bodyB.m_shape);
+    aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
+    gsk.getClosestFeature(shapeA, shapeB, aTb, separation);
+    separatingNormalOut._setRotatedDir(bodyA.getTransform().getRotation(), separation);
+    hkReal radiusA = shapeA->m_radius;
+    hkReal radiusB = shapeB->m_radius;
+    separatingNormalOut.w = separation.w - radiusA - radiusB;
+}
+
+// BYTES: the position transform is spelled out (the vy/vx/vz load order) instead of _setTransformedPos.
 void hkGskBaseAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                             void* collector) {
     HK_TIMER_BEGIN_DECL("Gsk");
@@ -187,45 +179,6 @@ void hkGskBaseAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBod
     }
     HK_TIMER_END();
 }
-
-// Penetration test of two convex shapes: the GSK closest feature, then the distance between the surfaces
-// (minus both convex radii). A failed feature search counts as a penetration.
-void hkGskBaseAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
-                                           void* collector) {
-    HK_TIMER_BEGIN("Gsk");
-    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
-    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
-    hkTransform aTb;
-    aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
-    hkGskCache cache;
-    if (shapeB->getType() == HK_SHAPE_TRIANGLE) {
-        cache.initTriangle(shapeA, shapeB, aTb);
-    } else {
-        cache.init(shapeA, shapeB, aTb);
-    }
-    hkGsk gsk;
-    gsk.unk10 = 1;
-    gsk.m_dimA = cache.m_dimA;
-    gsk.m_dimB = cache.m_dimB;
-    gsk.unk8 = cache.unkA;
-    gsk.unkC = cache.unkB;
-    gsk.unk14 = 0;
-    shapeA->convertVertexIdsToVertices(&cache.m_vertices[0], gsk.m_dimA, gsk.verticesA());
-    shapeB->convertVertexIdsToVertices(&cache.m_vertices[gsk.m_dimA], gsk.m_dimB, gsk.verticesB());
-    hkVector4 separation;
-    int result = gsk.getClosestFeature(shapeA, shapeB, aTb, separation);
-    HK_TIMER_END();
-    if (result == 0) {
-        hkReal radiusA = shapeA->m_radius;
-        hkReal radiusB = shapeB->m_radius;
-        if (separation.w - radiusA - radiusB < 0.0f) {
-            ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
-        }
-    } else {
-        ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
-    }
-}
-
 
 // The penetration test with the agent's cached simplex; the separating normal (rotated into world space, w the
 // distance between the surfaces) is kept for the agent. A failed feature search clears it and counts as a
@@ -275,6 +228,44 @@ void hkGskBaseAgent::getPenetrations(const hkCdBody& bodyA, const hkCdBody& body
         ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
     }
     HK_TIMER_END_LIST();
+}
+
+// Penetration test of two convex shapes: the GSK closest feature, then the distance between the surfaces
+// (minus both convex radii). A failed feature search counts as a penetration.
+void hkGskBaseAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                           void* collector) {
+    HK_TIMER_BEGIN("Gsk");
+    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
+    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
+    hkTransform aTb;
+    aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
+    hkGskCache cache;
+    if (shapeB->getType() == HK_SHAPE_TRIANGLE) {
+        cache.initTriangle(shapeA, shapeB, aTb);
+    } else {
+        cache.init(shapeA, shapeB, aTb);
+    }
+    hkGsk gsk;
+    gsk.unk10 = 1;
+    gsk.m_dimA = cache.m_dimA;
+    gsk.m_dimB = cache.m_dimB;
+    gsk.unk8 = cache.unkA;
+    gsk.unkC = cache.unkB;
+    gsk.unk14 = 0;
+    shapeA->convertVertexIdsToVertices(&cache.m_vertices[0], gsk.m_dimA, gsk.verticesA());
+    shapeB->convertVertexIdsToVertices(&cache.m_vertices[gsk.m_dimA], gsk.m_dimB, gsk.verticesB());
+    hkVector4 separation;
+    int result = gsk.getClosestFeature(shapeA, shapeB, aTb, separation);
+    HK_TIMER_END();
+    if (result == 0) {
+        hkReal radiusA = shapeA->m_radius;
+        hkReal radiusB = shapeB->m_radius;
+        if (separation.w - radiusA - radiusB < 0.0f) {
+            ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
+        }
+    } else {
+        ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
+    }
 }
 
 void hkGskBaseAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,

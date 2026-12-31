@@ -49,7 +49,7 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
     cof.m_col0.setCrossLanes(m.m_col1, m.m_col2);
     cof.m_col1.setCrossLanes(m.m_col2, m.m_col0);
     cof.m_col2.setCrossLanes(m.m_col0, m.m_col1);
-    hkReal det = m.m_col0.dot3(cof.m_col0);
+    hkSimdReal det = m.m_col0.dot3(cof.m_col0);
     hkReal invDet = 1.0f / (1.6940659e-21f + det);
     m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
     m.m_col1.w = 1.0f / (1.1920929e-07f + (m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z));

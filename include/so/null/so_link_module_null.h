@@ -122,7 +122,7 @@ public:
     }
     virtual float getConstraintModelScale() { return 1.0f; }
     virtual bool setUpModelConstraintTargetMtx() { return false; }
-    virtual void calcModelConstraintNodeMtx(Matrix*, bool) { }
+    virtual void calcModelConstraintNodeMtx(Matrix*, bool) const { }
     virtual void setAttribute(u32 index, soLinkConnection::Attribute, bool) { }
     virtual bool chkAttribute(int index, soLinkConnection::Attribute) { return false; }
     virtual bool chkLinkedAttribute(soLinkConnection::Attribute) { return false; }

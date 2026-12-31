@@ -503,7 +503,7 @@ acCmdInterpreterStackData* acCmdInterpreter::getLastSystemStackData() {
     return (size <= 0) ? 0 : &m_stack->at(size - 1);
 }
 
-s32 acCmdInterpreter::dispatchCmdSwitch(const acAnimCmd* cmd) const {
+s32 acCmdInterpreter::dispatchCmdSwitch(const acAnimCmd* cmd) {
     acCmdArg firstArg;
     if (!cmd->getArg(&firstArg, 0) || firstArg.getArgType() != 0) {
         return 0;

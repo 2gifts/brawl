@@ -1,3 +1,4 @@
+#include <havok/hkRegistry.h>
 #include <havok/hkPackfile.h>
 
 hkPackfileData::hkPackfileData() : m_name(0) {

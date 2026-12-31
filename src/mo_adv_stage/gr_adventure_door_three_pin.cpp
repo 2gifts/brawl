@@ -45,11 +45,14 @@ static_assert(sizeof(grAdventureDoorThreePin) == 0x204, "Class is wrong size!");
 
 // HYPOTHESIS: a color made from the u32 the material getters return (r in the high byte).
 struct grThreePinColor : public GXColor {
+    // NEAR-MISS: getOnTurningMaterial (62%). The original computes the red, green and blue channels in one register and
+    // reads red and green back from the stack; every C++ form tried gives each channel its own register. One shared u8
+    // for the channels at optimization_level 1 gives 81% (one extra register move per color is left).
     grThreePinColor(u32 color) {
+        a = color;
         r = color >> 24;
         g = color >> 16;
         b = color >> 8;
-        a = color;
     }
     const GXColor* color() const { return this; }
 };
@@ -158,7 +161,8 @@ void grAdventureDoorThreePin::offTurningMaterial() {
 
         static u32 s_off6Id = 0;
         static u32 s_off6Model = 0;
-        setMaterialColor(&s_off6Id, "SwGreenGlow", reinterpret_cast<u32*>(&off6), &s_off6Model);
+        // The name of the material has this spelling in the original data.
+        setMaterialColor(&s_off6Id, "SwGreenGrow", reinterpret_cast<u32*>(&off6), &s_off6Model);
     }
     {
 
@@ -266,7 +270,7 @@ void grAdventureDoorThreePin::getOnTurningMaterial() {
 
         static int s_get6Id = 0;
         static u32 s_get6Model = 0;
-        grThreePinColor c6(getMaterialColor(&s_get6Id, "SwGreenGlow", &s_get6Model));
+        grThreePinColor c6(getMaterialColor(&s_get6Id, "SwGreenGrow", &s_get6Model));
         m_onColors[6] = *c6.color();
     }
     {
@@ -378,7 +382,7 @@ void grAdventureDoorThreePin::onTurningMaterial(int index) {
 
             static u32 s_on6Id = 0;
             static u32 s_on6Model = 0;
-            setMaterialColor(&s_on6Id, "SwGreenGlow", reinterpret_cast<u32*>(&m_onColors[6]), &s_on6Model);
+            setMaterialColor(&s_on6Id, "SwGreenGrow", reinterpret_cast<u32*>(&m_onColors[6]), &s_on6Model);
         }
         {
 

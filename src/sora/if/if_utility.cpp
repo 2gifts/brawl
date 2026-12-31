@@ -26,6 +26,11 @@ bool utility::Loader::isLoadFinish() {
     return true;
 }
 
+// inline in the class declaration; this is the only copy.
+inline bool utility::AutoFile::loading() {
+    return m_handle.isReady();
+}
+
 bool utility::AutoResFile::loading() {
     if (!m_file.m_handle.isReady()) return false;
     if (!m_isInit && m_file.m_handle.getReturnStatus() == 0) {
@@ -96,7 +101,7 @@ float utility::adjustStick(int stick, float low, float high) {
             speed = -speed;
         }
     } else {
-        ramp = (magnitude - 0.1f) / 0.6f;
+        ramp = (magnitude - 0.1f) / (0.7f - 0.1f);
         weighted = ramp / 4.0f;
         sign = 1.0f;
         blend = weighted / (weighted + (1.0f - ramp));
@@ -161,14 +166,13 @@ utility::StandardTask::~StandardTask() {
 
 utility::DepthScaler::~DepthScaler() { }
 
-// TODO: clean up, give variables real names
-extern "C" s32 fn_800FB3A4(void) {
-    return 0x1;
+// The defaults of the steps of the task that a menu can replace.
+bool utility::StandardTask::preLoad() {
+    return true;
 }
 
-// TODO: clean up, give variables real names
-extern "C" s32 fn_800FB3AC(void) {
-    return 0x1;
+bool utility::StandardTask::checkLoadFinish() const {
+    return true;
 }
 
 // TODO: clean up, give variables real names

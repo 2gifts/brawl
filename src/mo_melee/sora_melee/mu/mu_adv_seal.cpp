@@ -3364,6 +3364,17 @@ static inline void sealRemoveAll(muSealFigureWork* figure, int slot) {
             figure->make_order();
         }
 }
+static inline int sealAdd(muSealFigureWork* figure, u32 id, const Vec2f& pos) {
+    int slot = figure->add(sealFindRecord(id), pos);
+    if (slot >= 0) {
+        figure->m_slotFlags[slot] = 0;
+        figure->make_order();
+        figure->m_drawOrder[figure->m_num - 1] = slot;
+        figure->muSealFigureWork::calcEff();
+    }
+    return slot;
+}
+
 bool muAdvSealWinMount::paste_start(u32 id, bool isRandom) {
     Vec2f pos;
     if (isRandom) {
@@ -3386,18 +3397,7 @@ bool muAdvSealWinMount::paste_start(u32 id, bool isRandom) {
     } else {
         pos = Vec2f(0.0f, 0.0f);
     }
-    int slot;
-    {
-        muSealFigureWork* figure = &m_figures[m_curFigure];
-        muAdvSealRecord* rec = sealFindRecord(id);
-        slot = figure->add(rec, pos);
-        if (slot >= 0) {
-            figure->m_slotFlags[slot] = 0;
-            figure->make_order();
-            figure->m_drawOrder[figure->m_num - 1] = slot;
-            figure->muSealFigureWork::calcEff();
-        }
-    }
+    int slot = sealAdd(&m_figures[m_curFigure], id, pos);
     if (slot >= 0) {
         muSealFigureWork* figure = &m_figures[m_curFigure];
         muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
@@ -4873,17 +4873,15 @@ int muAdvSealWinNotice::input(u32 held, u32 trigger) {
 }
 
 muAdvSealTexMgr::muAdvSealTexMgr() {
-    int i;
-    Entry* e;
-    for (i = 0; i < 65; i++) {
-m_entries[i].m_index = i;
- m_entries[i].m_refCount = 0;
- m_entries[i].m_key = NULL;
-e = m_entries;
- e += i;
- m_entries[i].m_prev = e - 1;
- m_entries[i].m_next = e + 1;
- m_entries[i].m_tex = NULL;
+    for (int i = 0; i < 65; i++) {
+        m_entries[i].m_index = i;
+        m_entries[i].m_refCount = 0;
+        m_entries[i].m_key = NULL;
+        Entry* e = m_entries;
+        e = &e[i];
+        m_entries[i].m_prev = e - 1;
+        m_entries[i].m_next = e + 1;
+        m_entries[i].m_tex = NULL;
     }
     m_entries[0].m_prev = NULL;
     m_entries[64].m_next = NULL;

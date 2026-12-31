@@ -264,8 +264,8 @@ void grCollConv::get_Line2_point(u16 line, s16* vtx0, s16* vtx1) {
     float ys[2];
     u16 vtx[4];
     // HYPOTHESIS: the swap below stores the old first point into these otherwise unused locals.
-    float tmpY[2];
     float tmpX[2];
+    float tmpY[2];
     float pos[4][3];
 
     found[1] = -1;

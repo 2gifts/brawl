@@ -559,19 +559,24 @@ void soAreaModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationK
     }
 }
 
-void soAreaModuleImpl::reciveEvent(gfArea* area, const gfArea* other) {
+// HYPOTHESIS: an inline of the original math code; both selects come out branchless.
+static inline float clampFloat(float value, float lo, float hi) {
+    float floored = nw4r::math::FSelect(value - lo, value, lo);
+    return nw4r::math::FSelect(floored - hi, hi, floored);
+}
+
+void soAreaModuleImpl::reciveEvent(const gfArea* area, const gfArea* other) {
     int capacity = m_areaContactLogArray->capacity();
     int size = m_areaContactLogArray->size();
     if (size < capacity) {
         int index = getAreaIndexFromId(area->m_id);
         if (bool(m_areaInstanceArray->at(index).m_isEnable) == true) {
-            float height = other->m_aabBox.m_unk2 - area->m_aabBox.m_unk2;
-            float hi = 127.0f;
-            float lo = -128.0f;
-            height = nw4r::math::FSelect(height - lo, height, lo);
-            height = nw4r::math::FSelect(height - hi, hi, height);
-            float x = 0.5f * ((other->m_aabBox.m_unk1 + other->m_aabBox.m_unk3) - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3));
-            float y = 0.5f * ((other->m_aabBox.m_unk2 + other->m_aabBox.m_unk4) - (area->m_aabBox.m_unk2 + area->m_aabBox.m_unk4));
+            float half = 0.5f;
+            float otherY = other->m_aabBox.m_unk2;
+            float areaY = area->m_aabBox.m_unk2;
+            float height = clampFloat(otherY - areaY, -128.0f, 127.0f);
+            float y = half * ((otherY + other->m_aabBox.m_unk4) - (areaY + area->m_aabBox.m_unk4));
+            float x = half * ((other->m_aabBox.m_unk1 + other->m_aabBox.m_unk3) - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3));
             soAreaContactLog log = { 0 };
             log.m_area = index;
             log.m_areaId = other->m_id;

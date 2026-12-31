@@ -28,7 +28,7 @@ class soDamageAttackerInfo;
 class Yakumono : public StageObject, public soCollisionAttackEventObserver {
 public:
     // HYPOTHESIS: the four trailing arguments are module placeholders (sora_melee's unnamed null module singletons).
-    Yakumono(ykInitInfo* info, const char* name, soCollisionAttackModule* attackModule, void* nullA, void* nullB,
+    Yakumono(const ykInitInfo* info, const char* name, soCollisionAttackModule* attackModule, void* nullA, void* nullB,
              void* nullC, void* nullD);
     void postInitialize();
     void activate(Vec3f* pos, float lr, float unk);

@@ -4,6 +4,10 @@
 #include <mu/menu.h>
 #include <sq/sq_lib.h>
 #include <sq/sq_training.h>
+#include <sq/sq_setup.h>
+#include <sq/sq_global.h>
+#include <gm/gm_common.h>
+#include <sc/sc_sel_stage.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -14,325 +18,224 @@ sqTraining* sqTraining::create() {
 
 void sqTraining::start() {
     if (gfSceneManager::getInstance()->unk31C == 0xff) {
-        unk8 = 0xa;
+        m_step = 10;
     } else {
-        unk8 = 0;
+        m_step = 0;
         g_GameGlobal->initSelCharData();
+    }
+}
+
+extern "C" {
+void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
+void fn_1_363F4(sqTraining* self, int stage);
+}
+
+void sqTraining::setNext() {
+    gmSelCharData* selChar;
+    gfSceneManager* sceneManager = gfSceneManager::getInstance();
+    int advance = 1;
+    while (advance) {
+        advance = 0;
+        switch (m_step) {
+        default:
+            m_step = 0;
+            advance = 1;
+            break;
+        case 0:
+            m_step = 1;
+            advance = 1;
+            m_nextStep = 3;
+            m_memoryLayout = 13;
+            break;
+        case 1:
+            sceneManager->setNextScene("scMemoryChange", m_memoryLayout);
+            m_step = 2;
+            break;
+        case 2:
+            advance = 1;
+            m_step = m_nextStep;
+            break;
+        case 3: {
+            fn_1_3D2D8();
+            sceneManager->setNextScene("scSelctCharacter", 0);
+            g_GameGlobal->m_selCharData->_5[3] = 0;
+            g_GameGlobal->m_selCharData->m_selCharType = 10;
+            selChar = g_GameGlobal->m_selCharData;
+            selChar->_0[0] = gmGetMenuDecisionPad() + 1;
+            m_step = 4;
+            break;
+        }
+        case 4:
+            switch (sceneManager->unk1) {
+            case 0:
+                m_step = 11;
+                break;
+            case 1:
+                m_step = 5;
+                break;
+            }
+            advance = 1;
+            break;
+        case 5:
+            sceneManager->setNextScene("scSelStage", 0);
+            g_GameGlobal->m_selCharData->m_selCharType = 10;
+            m_step = 6;
+            break;
+        case 6: {
+            int result = sceneManager->unk1;
+            switch (result) {
+            case 0:
+                m_step = 3;
+                break;
+            case 1:
+            case 3: {
+                int stage = 0;
+                if (result == 3) {
+                    stage = Stages::Edit;
+                }
+                m_step = 1;
+                m_nextStep = 7;
+                m_memoryLayout = 0;
+                fn_1_363F4(this, stage);
+                break;
+            }
+            }
+            advance = 1;
+            break;
+        }
+        case 7:
+            sceneManager->setNextScene("scMelee", 0);
+            m_step = 8;
+            break;
+        case 8:
+            gmAddSingleTimeAll((u32)g_GameGlobal->m_resultInfo->m_framesElapsed / 60,
+                               g_GameGlobal->m_modeMelee->m_playersInitData[1].m_state == 1 ? 1 : 2);
+            advance = 1;
+            m_step = 9;
+            break;
+        case 9: {
+            // HYPOTHESIS: the fighter that sqPrizeCheck gives the prizes to.
+            *g_GameGlobal->unkC = g_GameGlobal->m_modeMelee->m_playersInitData[0];
+            g_GameGlobal->m_setRule->m_ctrlNamePlayerNo = (u8)g_GameGlobal->m_selCharData->m_playersInitData[0].m_controllerNo - 1;
+            sceneManager->setNextSequence("sqPrizeCheck", 21);
+            m_step = 10;
+            break;
+        }
+        case 10:
+            m_step = 1;
+            advance = 1;
+            m_nextStep = 3;
+            m_memoryLayout = 13;
+            break;
+        case 11:
+            sceneManager->setNextSequence("sqMenuMain", 12);
+            m_step = 12;
+            break;
+        }
     }
 }
 
 void sqTraining::exit() { }
 
-// TODO: clean up, give variables real names
-namespace jj_35FBC {
-
-struct PInit {
-    u8 m_characterKind;       // 0x00
-    u8 m_state;               // 0x01
-    u8 m_playerId;            // 0x02
-    u8 m_playerNo;            // 0x03
-    s8 m_stockCount;          // 0x04
-    s8 m_colorFileNo;         // 0x05
-    s8 m_colorNo;             // 0x06
-    s8 m_controllerNo;        // 0x07
-    s8 m_startPointIdx;       // 0x08
-    char _0x9[0x02];          // 0x09
-    s8 m_teamNo;              // 0x0B
-    wchar_t m_name[5];        // 0x0c
-    u16 m_0x16;               // 0x16
-    u8 m_nameIndex;           // 0x18
-    char _0x17;               // 0x19
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool m_isNoVoice : 1;     // 0x1a
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool m_isMetal : 1;
-    bool : 1;
-    bool m_isSpycloak : 1;
-    bool : 1;
-    bool : 1;                 // 0x1b
-    bool m_isStamina : 1;
-    bool : 1;
-    bool : 1;
-    bool m_isRebirthXlu : 1;
-    bool m_isRabbitCap : 1;
-    bool m_isFlower : 1;
-    bool m_isCurry : 1;
-    bool m_isReflector : 1;   // 0x1c
-    char _0x1D[1];            // 0x1d
-    u8 m_cpuType;             // 0x1e
-    u8 m_cpuRank;             // 0x1f
-    u16 m_0x20;               // 0x20
-    u16 m_startDamage;        // 0x22
-    u16 m_hitPointMax;        // 0x24
-    u16 m_0x26;               // 0x26
-    u16 m_glowAttack;         // 0x28
-    u16 m_glowDefense;        // 0x2a
-    float m_attackRatio;      // 0x2c
-    float m_damageRatio;      // 0x30
-    float m_attackReactionMul;// 0x34
-    float m_damageReactionMul;// 0x38
-    char _0x3C[0x04];         // 0x3c
-    float m_scale;            // 0x40
-    float m_visibilityScale;  // 0x44
-    float m_gravity;          // 0x48
-    u8 m_0x4C;                // 0x4c
-    s32 m_0x50[3];            // 0x50
+// The item switch as words of single bits.
+// BYTES: gmItSwitch declares the switches as bool bit fields, which MWCC clears byte by byte; the original clears them in
+// the whole words. The names are those of gmItSwitch (ItemSwitch::ex and PokemonSwitch) at the same bits.
+struct sqTrainingItemBits {
+    u32 : 12;
+    u32 m_cd : 1;
+    u32 m_trophy : 1;
+    u32 m_sticker : 1;
+    u32 : 17;
+    u32 m_itemsLow;
+    u32 : 10;
+    u32 m_mew : 1;
+    u32 : 3;
+    u32 m_manaphy : 1;
+    u32 : 5;
+    u32 m_jirachi : 1;
+    u32 : 9;
+    u32 m_celebi : 1;
+    u32 : 1;
+    u32 m_assist;
 };
-
-extern "C" {
-extern const char lbl_1_data_8890[];
-void setNextScene__14gfSceneManagerFv(gfSceneManager* mgr, const char* name, int arg);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager* mgr, const char* name, int arg);
-void fn_1_3D2D8();
-void fn_1_363F4(char* self, int arg);
-s32 gmGetMenuDecisionPad__Fv(GameGlobal* gg);
-void gmAddSingleTimeAll__FUlUl(u32 arg0, s32 arg1);
-}
-
-extern "C" void fn_1_35FBC(char* self) {
-    const char* str = lbl_1_data_8890;
-    char* p;
-    gfSceneManager* mgr = gfSceneManager::getInstance();
-    int cont = 1;
-    while (cont) {
-        cont = 0;
-        switch (*(u32*)(self + 8)) {
-        default:
-            *(int*)(self + 8) = 0;
-            cont = 1;
-            break;
-        case 0:
-            *(int*)(self + 8) = 1;
-            cont = 1;
-            *(int*)(self + 0xc) = 3;
-            *(u8*)(self + 0x10) = 0xd;
-            break;
-        case 1:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0xc, *(u8*)(self + 0x10));
-            *(int*)(self + 8) = 2;
-            break;
-        case 2:
-            cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 0xc);
-            break;
-        case 3: {
-            fn_1_3D2D8();
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x1c, 0);
-            *(u8*)((char*)g_GameGlobal->m_selCharData + 8) = 0;
-            *(u8*)((char*)g_GameGlobal->m_selCharData + 4) = 0xa;
-            p = (char*)g_GameGlobal->m_selCharData;
-            *p = gmGetMenuDecisionPad__Fv(g_GameGlobal) + 1;
-            *(int*)(self + 8) = 4;
-            break;
-        }
-        case 4:
-            switch (mgr->unk1) {
-            case 0:
-                *(int*)(self + 8) = 0xb;
-                break;
-            case 1:
-                *(int*)(self + 8) = 5;
-                break;
-            }
-            cont = 1;
-            break;
-        case 5:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x30, 0);
-            *(u8*)((char*)g_GameGlobal->m_selCharData + 4) = 0xa;
-            *(int*)(self + 8) = 6;
-            break;
-        case 6: {
-            int v = mgr->unk1;
-            switch (v) {
-            case 0:
-                *(int*)(self + 8) = 3;
-                break;
-            case 1:
-            case 3: {
-                int a = 0;
-                if (v == 3) {
-                    a = 0x35;
-                }
-                *(int*)(self + 8) = 1;
-                *(int*)(self + 0xc) = 7;
-                *(u8*)(self + 0x10) = 0;
-                fn_1_363F4(self, a);
-                break;
-            }
-            }
-            cont = 1;
-            break;
-        }
-        case 7:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x40, 0);
-            *(int*)(self + 8) = 8;
-            break;
-        case 8: {
-            gmAddSingleTimeAll__FUlUl(*(u32*)((char*)g_GameGlobal->m_resultInfo + 0x1384) / 60,
-                        (*(u8*)((char*)g_GameGlobal->m_modeMelee + 0xf5) == 1) ? 1 : 2);
-            cont = 1;
-            *(int*)(self + 8) = 9;
-            break;
-        }
-        case 9: {
-            PInit* dst = *(PInit**)((char*)g_GameGlobal + 0xc);
-            *dst = *(PInit*)((char*)g_GameGlobal->m_modeMelee + 0x98);
-            *(s32*)((char*)g_GameGlobal->m_setRule + 0x24) = (s32)(*(u8*)((char*)g_GameGlobal->m_selCharData + 0xbf) - 1);
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x48, 0x15);
-            *(int*)(self + 8) = 0xa;
-            break;
-        }
-        case 10:
-            *(int*)(self + 8) = 1;
-            cont = 1;
-            *(int*)(self + 0xc) = 3;
-            *(u8*)(self + 0x10) = 0xd;
-            break;
-        case 11:
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x58, 0xc);
-            *(int*)(self + 8) = 0xc;
-            break;
-        }
-    }
-}
-
-extern "C" {
-void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
-void fn_80055760(u16, u8);
-u32* gmGetItemSwitchData_NormalStage__Fi(u16);
-int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
-s8 getFighterColorFileNo__6muMenuFii(int, int);
-void fn_8010F960(u16, void*, void*, int);
-}
-
-// The bytes 8..0x13 of the melee data that the training mode clears.
-struct MeleeRuleFlags {
-    u8 pad0[8];
-    u8 mode : 6, low : 2;                  // 0x08
-    u8 rule : 3, count : 3, flagsE : 1, restB : 1; // 0x09
-    u8 flagsA : 1, restC : 7;              // 0x0A
-    u8 restD : 5, flagsB : 1, restE : 2;   // 0x0B
-    u8 flagsC : 1, restF : 7;              // 0x0C
-    u8 restG : 2, flagsD : 1, restH : 5;   // 0x0D
-};
+static_assert(sizeof(sqTrainingItemBits) == sizeof(gmItSwitch), "Class is wrong size!");
 
 // Sets the melee data up for the training mode: the stage (0 takes the one that was chosen), the item switches
 // without the items the mode takes away, the two fighters of the player and the two computer fighters.
-// TODO(match): about 92% (permuter run for 8 minutes found nothing safe). The original keeps the melee data in r29, the
-// select data in r28, the record in r30 and a hoisted zero in r31; ours puts them in r30, r29, r31 and r23.
-extern "C" void fn_1_363F4(char* self, int stage) {
-    int i;
-    u8* fighter;
-    u8* rec;
-    u8* obj;
-    u8* stg;
-    MeleeRuleFlags* flags;
-    u8* sel;
-    u8* src;
-    u8* dst;
-    u16 chosen;
-    obj = (u8*)g_GameGlobal->m_modeMelee;
-    sel = (u8*)g_GameGlobal->m_selCharData;
-    stg = (u8*)g_GameGlobal->m_selStageData;
-    rec = (u8*)g_GameGlobal->getGlobalRecordMenuDatap();
-    flags = (MeleeRuleFlags*)obj;
-    gmInitGlobalModeMelee__FP17gmGlobalModeMelee(obj);
-    flags->mode = 13;
-    flags->rule = 0;
-    obj[0x13] = 1;
-    flags->flagsE = 0;
-    *(s32*)(obj + 0x20) = 0;
-    flags->flagsA = 0;
-    obj[0x1c] = 0;
-    flags->flagsC = 0;
-    flags->flagsB = 0;
-    flags->flagsD = 0;
-    obj[0x18] = 0xf;
+extern "C" void fn_1_363F4(sqTraining* self, int stage) {
+    gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
+    gmSelCharData* selChar = sqGetSelCharData(g_GameGlobal);
+    gmSelStageData* selStage = g_GameGlobal->m_selStageData;
+    gmGlobalRecord::MenuData* menu = g_GameGlobal->getGlobalRecordMenuDatap();
+    gmInitGlobalModeMelee(mode);
+    mode->m_meleeInitData.m_gameMode = 13;
+    mode->m_meleeInitData.m_gameRule = 0;
+    mode->m_meleeInitData.m_isTeams = true;
+    mode->m_meleeInitData.m_0x1_1 = false;
+    mode->m_meleeInitData.m_timeLimitFrames = 0;
+    mode->m_meleeInitData.m_0x2_7 = false;
+    mode->m_meleeInitData.m_subStageKind = 0;
+    mode->m_meleeInitData.m_scoreDisplay = false;
+    mode->m_meleeInitData.m_0x3_2 = false;
+    mode->m_meleeInitData.m_0x5_5 = false;
+    mode->m_meleeInitData.m_0x10 = 15;
+    u16 stageKind;
     if (stage == 0) {
-        chosen = *(u16*)(stg + 0x22);
+        // BYTES: gmSelStageData declares the stage as a bit field of an enum, the original reads a halfword.
+        stageKind = *reinterpret_cast<u16*>(reinterpret_cast<u8*>(selStage) + 0x22);
     } else {
-        chosen = *(u16*)(obj + 0x1a) = stage;
+        stageKind = mode->m_meleeInitData.m_stageKind = stage;
     }
-    *(s16*)(obj + 0x1a) = chosen;
-    fn_80055760(chosen, stg[0x24]);
-    u32* items = gmGetItemSwitchData_NormalStage__Fi(*(u16*)(obj + 0x1a));
-    items[2] &= ~0x800;
-    items[2] &= ~0x200000;
-    items[2] &= ~0x2;
-    items[2] &= ~0x20000;
-    items[0] &= ~0xE0000;
-    *(u64*)(obj + 0x30) = *(u64*)items;
-    *(u32*)(obj + 0x38) = items[2];
-    *(u32*)(obj + 0x3c) = items[3];
-    *(u64*)(obj + 0x30) &= *(u64*)(rec + 8);
-    obj[0x16] = 0;
-    src = sel;
-    dst = obj;
-    for (i = 0; i < 2; i++) {
-        if (src[0xb9] != 3) {
-            dst[0x99] = src[0xb9];
-            int fighter = src[0xb8];
-            dst[0x98] = fighter;
-            dst[0xa3] = i;
-            u8 costume = src[0xbd];
-            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(fighter);
-            s8 file;
-            if (kind == 0x28) {
-                file = 0;
-            } else {
-                file = getFighterColorFileNo__6muMenuFii(kind, costume);
-            }
-            dst[0x9d] = file;
-            dst[0x9e] = src[0xbd];
-            dst[0xb6] = 1;
-            if (dst[0x99] == 1) {
-                dst[0x9f] = 0;
+    mode->m_meleeInitData.m_stageKind = stageKind;
+    fn_80055760(stageKind, selStage->m_subStageKind);
+    gmItSwitch* items = gmGetItemSwitchData_NormalStage__Fi(mode->m_meleeInitData.m_stageKind);
+    sqTrainingItemBits* bits = reinterpret_cast<sqTrainingItemBits*>(items);
+    bits->m_jirachi = 0;
+    bits->m_mew = 0;
+    bits->m_celebi = 0;
+    bits->m_manaphy = 0;
+    bits->m_cd = 0;
+    bits->m_trophy = 0;
+    bits->m_sticker = 0;
+    mode->m_meleeInitData.m_itSwitch.m_item.m_mask = items->m_item.m_mask;
+    mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;
+    mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = items->m_assist.m_mask;
+    mode->m_meleeInitData.m_itSwitch.m_item.m_mask &= menu->m_itemSwitch.m_mask;
+    mode->m_meleeInitData.m_itemFrequency = 0;
+    for (int i = 0; i < 2; i++) {
+        if (selChar->m_playersInitData[i].m_state != 3) {
+            mode->m_playersInitData[i].m_state = selChar->m_playersInitData[i].m_state;
+            mode->m_playersInitData[i].m_characterKind = selChar->m_playersInitData[i].m_characterKind;
+            mode->m_playersInitData[i].m_teamNo = i;
+            mode->m_playersInitData[i].m_colorFileNo = sqGetColorFileNo(mode->m_playersInitData[i].m_characterKind, (u8)selChar->m_playersInitData[i].m_colorFileNo);
+            mode->m_playersInitData[i].m_colorNo = selChar->m_playersInitData[i].m_colorFileNo;
+            mode->m_playersInitData[i].m_cpuType = 1;
+            if (mode->m_playersInitData[i].m_state == 1) {
+                mode->m_playersInitData[i].m_controllerNo = 0;
             }
         } else {
-            dst[0x99] = 3;
+            mode->m_playersInitData[i].m_state = 3;
         }
-        src += 0x5c;
-        dst += 0x5c;
     }
-    for (i = 2; i < 4; i++) {
-        u8* d = obj + i * 0x5c;
-        d[0x99] = 1;
-        d[0x98] = obj[0xf4];
-        d[0xa3] = obj[0xff];
-        d[0x9d] = obj[0xf9];
-        d[0x9e] = obj[0xfa];
-        d[0xb0] = sel[i * 0x5c + 0xd0];
-        d[0x9f] = 0;
-        d[0x9a] = i;
-        d[0xb6] = 1;
-        d[0xb7] = obj[0x113];
-        d[0xa3] = 1;
+    for (int i = 2; i < 4; i++) {
+        mode->m_playersInitData[i].m_state = 1;
+        mode->m_playersInitData[i].m_characterKind = mode->m_playersInitData[1].m_characterKind;
+        mode->m_playersInitData[i].m_teamNo = mode->m_playersInitData[1].m_teamNo;
+        mode->m_playersInitData[i].m_colorFileNo = mode->m_playersInitData[1].m_colorFileNo;
+        mode->m_playersInitData[i].m_colorNo = mode->m_playersInitData[1].m_colorNo;
+        mode->m_playersInitData[i].m_nameIndex = selChar->m_playersInitData[i].m_nameIndex;
+        mode->m_playersInitData[i].m_controllerNo = 0;
+        mode->m_playersInitData[i].m_playerId = i;
+        mode->m_playersInitData[i].m_cpuType = 1;
+        mode->m_playersInitData[i].m_cpuRank = mode->m_playersInitData[1].m_cpuRank;
+        mode->m_playersInitData[i].m_teamNo = 1;
     }
-    fighter = obj + 0xb8;
-    for (i = 2; i < 4; i++) {
-        fighter[0x9e] = sqGetPatchInfoColor((gmCharacterKind)fighter[0x98], fighter[0x9e], i);
-        int color = fighter[0x9e];
-        int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(fighter[0x98]);
-        s8 file;
-        if (kind == 0x28) {
-            file = 0;
-        } else {
-            file = getFighterColorFileNo__6muMenuFii(kind, color);
-        }
-        fighter[0x9d] = file;
-        fighter += 0x5c;
+    for (int i = 2; i < 4; i++) {
+        mode->m_playersInitData[i].m_colorNo = sqGetPatchInfoColor((gmCharacterKind)mode->m_playersInitData[i].m_characterKind, (u8)mode->m_playersInitData[i].m_colorNo, i);
+        mode->m_playersInitData[i].m_colorFileNo = sqGetColorFileNo(mode->m_playersInitData[i].m_characterKind, (u8)mode->m_playersInitData[i].m_colorNo);
     }
-    obj[0x151] = 3;
-    obj[0x1ad] = 3;
-    flags->count = 2;
-    fn_8010F960(*(u16*)(obj + 0x1a), obj + 0x1c, obj + 0x5c, 0);
-}
+    mode->m_playersInitData[2].m_state = 3;
+    mode->m_playersInitData[3].m_state = 3;
+    mode->m_meleeInitData.m_numPlayers = 2;
+    fn_8010F960(mode->m_meleeInitData.m_stageKind, &mode->m_meleeInitData.m_subStageKind, &mode->m_meleeInitData.unk54, 0);
 }

@@ -604,20 +604,7 @@ extern "C" char lbl_8059EF90[3]; // "Et"
 #pragma push
 #pragma inline_max_auto_size(2000)
 void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
-    {
-        char* end;
-        char* limit;
-        hkMonitorStream* mStream;
-        mStream = &hkMonitorStream::getInstance();
-        limit = mStream->unkC;
-        end = mStream->unk4;
-        if (hkBool(end < limit)) {
-            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
-            h->m_name = lbl_80486EA0;
-            h->m_time = hkMonitorStream_getTicks();
-            mStream->unk4 = (char*)(h + 1);
-        }
-    }
+    HK_MONITOR_TIMER_COMMAND_END_FIRST(lbl_80486EA0);
     const hkTriangleShape* triB = (const hkTriangleShape*)b.getShape();
     hkVector4 triVertices[3];
     const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.getShape();
@@ -651,20 +638,7 @@ void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdB
             m_contactPointId[i] = 0xFFFF;
         }
     }
-    {
-        char* end;
-        char* limit;
-        hkMonitorStream* mStream;
-        mStream = &hkMonitorStream::getInstance();
-        limit = mStream->unkC;
-        end = mStream->unk4;
-        if (hkBool(end < limit)) {
-            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
-            h->m_name = lbl_8059EF90;
-            h->m_time = hkMonitorStream_getTicks();
-            mStream->unk4 = (char*)(h + 1);
-        }
-    }
+    HK_MONITOR_TIMER_COMMAND_END_FIRST(lbl_8059EF90);
 }
 #pragma pop
 

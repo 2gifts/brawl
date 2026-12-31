@@ -1554,7 +1554,7 @@ public:
 #else
     virtual u32 getChangeSucceedOption();
 #endif
-    virtual void changeSucceedCore(void*, int);
+    virtual void changeSucceedCore(const void*, int);
     virtual void setupChangeSucceedWork(void*);
 #ifdef FT_MODULE_BUILDER
     virtual bool setupChangeSucceedEffect() { return false; }
@@ -1584,7 +1584,7 @@ public:
     void fixedScaling(bool isSet, int kind, int status, int frames, float scale); // sora_melee fn_27_137EA4
     void deactivate();
     bool isAcceptFinal();
-    bool isEnableWarp(); // sora_melee fn_27_13C984
+    bool isEnableWarp() const; // sora_melee fn_27_13C984
     void attachItemHoldAnim(int holdKind, u32 index); // sora_melee fn_27_13C530
     void detachItemHoldAnim(bool detachItem); // sora_melee fn_27_13C684
 #ifdef FT_MODULE_BUILDER

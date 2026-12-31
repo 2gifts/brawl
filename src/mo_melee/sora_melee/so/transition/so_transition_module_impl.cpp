@@ -1,4 +1,5 @@
 #define IT_KINETIC_MODULE_IMPL_FULL
+#define SO_TRANSITION_MODULE_IMPL_UNIT
 #include <so/transition/so_transition_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
@@ -51,7 +52,7 @@ void soTransitionModuleImpl::clearTransitionTermAll(int groupID) {
     }
 }
 
-int soTransitionModuleImpl::addTerm(int groupID, soTransitionTerm* term, int unitID, u32 targetKind, u16* option) {
+int soTransitionModuleImpl::addTerm(int groupID, soTransitionTerm* term, int unitID, s16 targetKind, u16* option) {
     if (m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).isFull() == 1) {
         return -1;
     }
@@ -137,11 +138,8 @@ int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContracti
         }
         acShiftCmdArg(args);
         u16 attr = *option;
-        soTransitionTerm term;
-        term.m_flags |= 0x80;
-        term.m_targetKind = value;
-        term.m_generalTermIndex = -1;
-        addTerm(groupID, &term, unitID, kind, &attr);
+        // BYTES: the term is a temporary (it sits in the stack area of the temporaries).
+        addTerm(groupID, &soTransitionTerm(value), unitID, kind, &attr);
         addGeneralTermLastTerm(groupID, (soGeneralTerm*) &args);
         return 1;
     }

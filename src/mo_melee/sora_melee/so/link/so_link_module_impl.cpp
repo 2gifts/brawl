@@ -1507,13 +1507,13 @@ void soLinkModuleImpl::setModelConstraintTargetNode(int node) {
 }
 
 // Fills the matrix the constrained model is drawn with, from the parts of the target node's matrix the constraint uses.
-void soLinkModuleImpl::calcModelConstraintNodeMtx(Matrix* mtx, bool unk) {
+void soLinkModuleImpl::calcModelConstraintNodeMtx(Matrix* mtx, bool unk) const {
     if ((m_modelConstraintFlag.m_mask & 8) != 0) {
-        static_cast<soLinkModule*>(this)->getModelConstraintTargetNodeWorldMtx(mtx, unk);
+        const_cast<soLinkModuleImpl*>(this)->getModelConstraintTargetNodeWorldMtx(mtx, unk);
         return;
     }
     Matrix target(true);
-    static_cast<soLinkModule*>(this)->getModelConstraintTargetNodeWorldMtx(&target, unk);
+    const_cast<soLinkModuleImpl*>(this)->getModelConstraintTargetNodeWorldMtx(&target, unk);
     mtx->setIdentity();
     if ((m_modelConstraintFlag.m_mask & 1) != 0) {
         Vec3f pos = target.getTranslation();

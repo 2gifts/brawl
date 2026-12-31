@@ -23,10 +23,15 @@
 #include <st_earth/gr_earth.h>
 #include <st_earth/gr_earth_anim.h>
 
+// BYTES: MSL's fabs is an inline function; the fabs macro of math.h drops the copy of the argument.
+static inline double fabsInline(double x) {
+    return __fabs(x);
+}
+
 // HYPOTHESIS: an inline test that a component is (nearly) zero; the original tests each one with the double-precision fabs.
 static inline bool grEarthChappyIsZero(float f) {
     bool isZero = false;
-    float a = __fabs(f);
+    float a = fabsInline(f);
     if (a < 0.00001f) {
         isZero = true;
     }
@@ -41,6 +46,15 @@ struct grEarthChappyMarker {
 };
 static grEarthChappyMarker sMarkerA(0xFF, 0);
 static grEarthChappyMarker sMarkerB(0xFF, 1);
+
+grEarthChappy* grEarthChappy::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grEarthChappy* ground = new (Heaps::StageInstance) grEarthChappy(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grEarthChappy::grEarthChappy(const char* taskName) : grEarth(taskName), m_snd(), m_subject(0, 1) {
     m_posGimmickWork = NULL;
@@ -85,15 +99,6 @@ grEarthChappy::grEarthChappy(const char* taskName) : grEarth(taskName), m_snd(),
     m_itemEvent = 0;
     m_eatState = 0;
     m_trigger = NULL;
-}
-
-grEarthChappy* grEarthChappy::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grEarthChappy* ground = new (Heaps::StageInstance) grEarthChappy(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grEarthChappy::~grEarthChappy() {

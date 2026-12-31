@@ -1,4 +1,5 @@
 #define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
+#define MU_SELCHAR_UNIT_DECLS // opt-in: gmSetRule::m_ruleByte, see include/gm/gm_set_rule.h
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gm/gm_common.h>
@@ -20,215 +21,243 @@ sqNetAnyTeamMelee* sqNetAnyTeamMelee::create() {
 
 void sqNetAnyTeamMelee::start() {
     unk8 = 0;
-    unkC = 0;
+    m_afterState = 0;
     unk10 = g_gfApplication->unk110[0] != 0;
     g_GameGlobal->initSelCharData();
 }
 
-void sqNetAnyTeamMelee::exit() { }
-
-// TODO: clean up, give variables real names
-namespace jj_3B754 {
-struct Flags { unsigned char mode:6; unsigned char unused:2; unsigned char rule:3; unsigned char rest:5; };
-extern "C" {
-extern char lbl_1_data_97F0[];
-void gmRuleBackupForNet__Fv();
-int gmGetMenuDecisionPad__Fv();
-void gmRuleResetForNet__Fv();
-void gmAddOnlineAnybodyTimeCount__FUl(unsigned int);
-void gmMeleeDest__Fbb(bool isStamina, bool isOnline);
-void dropInstance__18nteUpdateEvaluatorFv();
-void setNextScene__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void fn_1_3B754(char* self) {
-    const char* str = lbl_1_data_97F0;
-    char* p;
-    gfSceneManager* mgr = gfSceneManager::getInstance();
-    int cont = 1;
-    while (cont) {
-        cont = 0;
-        switch (*(unsigned int*)(self + 8)) {
+// The steps: the select screens and the practice match, the match itself, its result, then back to the select screen.
+void sqNetAnyTeamMelee::setNext() {
+    gfSceneManager* sceneManager = gfSceneManager::getInstance();
+    int again = 1;
+    while (again) {
+        again = 0;
+        switch (unk8) {
         case 0: {
             g_gfApplication->unk110[0] = 0;
-            gmRuleBackupForNet__Fv();
-            char* o = (char*)g_GameGlobal->m_setRule;
-            o[2] = 0; o[3] = 2; o[5] = 0; o[6] = 10;
-            o[8] = 0; o[9] = 0; o[10] = 0; o[11] = 0; o[12] = 1;
-            *(int*)(self + 8) = 14;
-            *(int*)(self + 12) = 1;
-            self[17] = 13;
-            cont = 1;
+            gmRuleBackupForNet();
+            gmSetRule* rule = sqGetSetRule(g_GameGlobal);
+            rule->m_ruleByte = 0;
+            rule->m_timeMinutes = 2;
+            rule->m_handicap = 0;
+            rule->m_damageRatio = 10;
+            rule->m_stockTimeMinutes = 0;
+            rule->m_isTeamAttack = false;
+            rule->m_allowPause = false;
+            rule->m_showScoreDisplay = false;
+            rule->m_showDamageGauge = 1;
+            unk8 = 14;
+            m_afterState = 1;
+            m_memoryLayout = 13;
+            again = 1;
             break;
         }
         case 1: {
             fn_1_3D2D8();
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x14, 0);
-            ((char*)g_GameGlobal->m_selCharData)[8] = 0;
-            ((char*)g_GameGlobal->m_selCharData)[4] = 17;
-            p = (char*)g_GameGlobal->m_selCharData;
-            *(unsigned char*)p = gmGetMenuDecisionPad__Fv() + 1;
-            *(int*)(self + 8) = 2;
+            sceneManager->setNextScene("scSelctCharacter", 0);
+            sqGetSelCharData(g_GameGlobal)->_5[3] = 0; // HYPOTHESIS: byte 8 of the select data, no member yet
+            sqGetSelCharData(g_GameGlobal)->m_selCharType = 17;
+            gmSelCharData* head = sqGetSelCharData(g_GameGlobal);
+            head->_0[0] = gmGetMenuDecisionPad() + 1;
+            unk8 = 2;
             break;
         }
         case 2:
-            switch (mgr->unk1) {
-            default: case 0: *(int*)(self + 12) = 16; break;
-            case 2: *(int*)(self + 12) = 17; break;
-            case 1: *(int*)(self + 12) = 3; break;
+            switch (sceneManager->unk1) {
+            default:
+            case 0:
+                m_afterState = 16;
+                break;
+            case 2:
+                m_afterState = 17;
+                break;
+            case 1:
+                m_afterState = 3;
+                break;
             }
-            cont = 1;
-            *(int*)(self + 8) = 14;
-            if (*(int*)(self + 12) == 3) self[17] = 13;
-            else self[17] = 2;
+            again = 1;
+            unk8 = 14;
+            if (m_afterState == 3) {
+                m_memoryLayout = 13;
+            } else {
+                m_memoryLayout = 2;
+            }
             break;
         case 3:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x28, 1);
-            ((char*)g_GameGlobal->m_selCharData)[4] = 17;
-            *(int*)(self + 8) = 4;
+            sceneManager->setNextScene("scSelStage", 1);
+            sqGetSelCharData(g_GameGlobal)->m_selCharType = 17;
+            unk8 = 4;
             break;
         case 4:
-            switch (mgr->unk1) {
-            default: case 0: *(int*)(self + 8) = 16; break;
-            case 2: *(int*)(self + 8) = 17; break;
-            case 1: case 3: *(int*)(self + 8) = 5; break;
+            switch (sceneManager->unk1) {
+            default:
+            case 0:
+                unk8 = 16;
+                break;
+            case 2:
+                unk8 = 17;
+                break;
+            case 1:
+            case 3:
+                unk8 = 5;
+                break;
             }
-            cont = 1;
+            again = 1;
             break;
         case 5:
-            reinterpret_cast<sqNetAnyTeamMelee*>(self)->setPracticeStart();
-            *(int*)(self + 8) = 14;
-            cont = 1;
-            self[17] = 8;
-            *(int*)(self + 12) = 6;
+            setPracticeStart();
+            unk8 = 14;
+            again = 1;
+            m_memoryLayout = 8;
+            m_afterState = 6;
             break;
         case 6:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x38, 0);
-            *(int*)(self + 8) = 7;
+            sceneManager->setNextScene("scMelee", 0);
+            unk8 = 7;
             break;
         case 7:
-            switch (mgr->unk1) {
-            default: case 2: *(int*)(self + 8) = 8; break;
-            case 3: *(int*)(self + 12) = 16; break;
-            case 4: *(int*)(self + 12) = 17; break;
-            case 5: *(int*)(self + 12) = 16; break;
-            case 6: *(int*)(self + 12) = 17; break;
+            switch (sceneManager->unk1) {
+            default:
+            case 2:
+                unk8 = 8;
+                break;
+            case 3:
+                m_afterState = 16;
+                break;
+            case 4:
+                m_afterState = 17;
+                break;
+            case 5:
+                m_afterState = 16;
+                break;
+            case 6:
+                m_afterState = 17;
+                break;
             }
-            cont = 1;
-            if (*(int*)(self + 8) != 8) {
-                *(int*)(self + 8) = 14;
-                self[17] = 2;
+            again = 1;
+            if (unk8 != 8) {
+                unk8 = 14;
+                m_memoryLayout = 2;
             }
             break;
         case 8:
-            if (g_muWifiInterfaceTask == 0) {
-                *(int*)(self + 8) = 17;
-                cont = 1;
+            if (g_muWifiInterfaceTask == NULL) {
+                unk8 = 17;
+                again = 1;
             } else {
-                reinterpret_cast<sqNetAnyTeamMelee*>(self)->setMeleeStart();
-                *(int*)(self + 8) = 14;
-                cont = 1;
-                *(int*)(self + 12) = 9;
-                self[17] = 0;
+                setMeleeStart();
+                unk8 = 14;
+                again = 1;
+                m_afterState = 9;
+                m_memoryLayout = 0;
             }
             break;
         case 9:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x38, 0);
-            *(int*)(self + 8) = 10;
+            sceneManager->setNextScene("scMelee", 0);
+            unk8 = 10;
             break;
         case 10:
-            switch (mgr->unk1) {
-            default: case 2: *(int*)(self + 8) = 11; break;
-            case 3: *(int*)(self + 12) = 16; break;
-            case 4: *(int*)(self + 12) = 17; break;
-            case 5: *(int*)(self + 12) = 16; break;
-            case 6: *(int*)(self + 12) = 17; break;
+            switch (sceneManager->unk1) {
+            default:
+            case 2:
+                unk8 = 11;
+                break;
+            case 3:
+                m_afterState = 16;
+                break;
+            case 4:
+                m_afterState = 17;
+                break;
+            case 5:
+                m_afterState = 16;
+                break;
+            case 6:
+                m_afterState = 17;
+                break;
             }
-            cont = 1;
-            if (*(int*)(self + 8) != 11) {
-                *(int*)(self + 8) = 14;
-                self[17] = 2;
+            again = 1;
+            if (unk8 != 11) {
+                unk8 = 14;
+                m_memoryLayout = 2;
             }
             break;
         case 11: {
-            char* p = (char*)g_GameGlobal->m_modeMelee;
-            char* q = (char*)g_GameGlobal->m_resultInfo;
-            ((Flags*)(p + 8))->mode = 32;
-            *(short*)(p + 0x1A) = 0x28;
-            *(int*)(p + 0x20) = 0;
-            p[0x16] = 0;
-            if (((Flags*)(p + 8))->rule == 1)
-                *(int*)(q + 8) = ((unsigned char*)g_GameGlobal->m_setRule)[4];
-            gmMeleeDest__Fbb(false, true);
-            gmAddOnlineAnybodyTimeCount__FUl(*(unsigned int*)(q + 0x1384) / 60);
-            *(int*)(self + 8) = 14;
-            cont = 1;
-            *(int*)(self + 12) = 12;
-            self[17] = 3;
+            gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
+            gmResultInfo* result = sqGetResultInfo(g_GameGlobal);
+            mode->m_meleeInitData.m_gameMode = 0x20;
+            mode->m_meleeInitData.m_stageKind = Stages::Result;
+            mode->m_meleeInitData.m_timeLimitFrames = 0;
+            mode->m_meleeInitData.m_itemFrequency = 0;
+            if (mode->m_meleeInitData.m_gameRule == Game_Rule_Stock) {
+                result->m_stockCount = sqGetSetRule(g_GameGlobal)->m_stockCount;
+            }
+            gmMeleeDest(false, true);
+            gmAddOnlineAnybodyTimeCount((u32)result->m_framesElapsed / 60);
+            unk8 = 14;
+            again = 1;
+            m_afterState = 12;
+            m_memoryLayout = 3;
             break;
         }
         case 12:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x40, 0);
-            *(int*)(self + 8) = 13;
+            sceneManager->setNextScene("scVsResult", 0);
+            unk8 = 13;
             break;
         case 13:
-            dropInstance__18nteUpdateEvaluatorFv();
-            switch (mgr->unk1) {
-            default: case 2:
-                *(int*)(self + 12) = 16;
-                *(int*)(self + 8) = 14;
-                self[17] = 2;
+            nteUpdateEvaluator::dropInstance();
+            switch (sceneManager->unk1) {
+            default:
+            case 2:
+                m_afterState = 16;
+                unk8 = 14;
+                m_memoryLayout = 2;
                 break;
             case 1:
-                *(int*)(self + 12) = 1;
-                *(int*)(self + 8) = 14;
-                self[17] = 13;
+                m_afterState = 1;
+                unk8 = 14;
+                m_memoryLayout = 13;
                 break;
             }
-            cont = 1;
+            again = 1;
             break;
         case 16:
             fn_800CCEC4(g_muWifiInterfaceTask, 0);
-            dropInstance__18nteUpdateEvaluatorFv();
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x4C, 0x1D);
-            g_gfApplication->unk110[0] = self[16];
-            *(int*)(self + 8) = 0x12;
-            gmRuleResetForNet__Fv();
+            nteUpdateEvaluator::dropInstance();
+            sceneManager->setNextSequence("sqMenuMain", 0x1D);
+            g_gfApplication->unk110[0] = unk10;
+            unk8 = 18;
+            gmRuleResetForNet();
             break;
         case 17:
             fn_1_3D450();
-            dropInstance__18nteUpdateEvaluatorFv();
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x4C, 0x23);
-            g_gfApplication->unk110[0] = self[16];
-            *(int*)(self + 8) = 0x12;
-            gmRuleResetForNet__Fv();
+            nteUpdateEvaluator::dropInstance();
+            sceneManager->setNextSequence("sqMenuMain", 0x23);
+            g_gfApplication->unk110[0] = unk10;
+            unk8 = 18;
+            gmRuleResetForNet();
             break;
         case 14:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x58, (unsigned char)self[17]);
-            *(int*)(self + 8) = 15;
+            sceneManager->setNextScene("scMemoryChange", m_memoryLayout);
+            unk8 = 15;
             break;
         case 15:
-            cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 12);
+            again = 1;
+            unk8 = m_afterState;
             break;
         default:
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x68, 0);
-            *(int*)(self + 8) = 0;
+            sceneManager->setNextSequence("sqDebugDefault", 0);
+            unk8 = 0;
             break;
         }
     }
 }
-}
-}
 
-// Sets up the stage where the first player trains while the others are looked for.
+void sqNetAnyTeamMelee::exit() { }
+
 void sqNetAnyTeamMelee::setPracticeStart() {
-    int i;
-    gmGlobalRecord::MenuData* record;
-    gmGlobalModeMelee* mode;
-    gmSelCharData* selChar;
-    mode = g_GameGlobal->m_modeMelee;
-    selChar = g_GameGlobal->m_selCharData;
-    record = g_GameGlobal->getGlobalRecordMenuDatap();
+    gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
+    gmSelCharData* selChar = sqGetSelCharData(g_GameGlobal);
+    gmGlobalRecord::MenuData* record = g_GameGlobal->getGlobalRecordMenuDatap();
     gmInitGlobalModeMelee(mode);
     mode->m_meleeInitData.m_gameMode = Game_Mode_Net_Team_Practice;
     mode->m_meleeInitData.m_stageKind = Stages::OnlineTraining;
@@ -240,7 +269,7 @@ void sqNetAnyTeamMelee::setPracticeStart() {
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = 0;
     mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = 0;
     mode->m_meleeInitData.m_itemFrequency = 0;
-    for (i = 0; i < 7; i++) {
+    for (int i = 0; i < 7; i++) {
         mode->m_playersInitData[i].m_characterKind = selChar->m_playersInitData[i].m_characterKind;
         mode->m_playersInitData[i].m_state = i == 0 ? selChar->m_playersInitData[i].m_state : 3;
         mode->m_playersInitData[i].m_teamNo = selChar->m_playersInitData[i].m_teamNo;

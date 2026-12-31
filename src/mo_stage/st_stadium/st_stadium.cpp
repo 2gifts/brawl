@@ -1195,3 +1195,7 @@ void stStadium::updateVisionScreen() {
         updateVisionScreenPos();
     }
 }
+
+// BYTES: the original object ends its .rodata with the bytes 10, 0, 0, 0 that nothing refers to.
+// HYPOTHESIS: an unused constant (a color, or the string "\n" of a print that is gone); the real name and type are unknown.
+extern const u8 g_stStadiumUnused[4] = { 10, 0, 0, 0 };

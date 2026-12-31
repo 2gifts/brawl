@@ -666,6 +666,11 @@ static inline void gmResetBit(u32* bits, int bit) {
     bits[bit / 32] &= ~(1 << (bit % 32));
 }
 
+// HYPOTHESIS: every hidden fighter has three bits; this is the number of its first one.
+static inline int getCharaSeenBit(s32 hideKind) {
+    return hideKind * 3;
+}
+
 // HYPOTHESIS: fills the result record with fixed placeholder values (settings of the running melee, then the same
 // made-up KO lists, ranks and counters for each of the seven players), the way the result screen can be shown without a match.
 void GameGlobal::initResultInfoData() {
@@ -1279,8 +1284,7 @@ void GameGlobal::setSaveData(const void* data) {
 
     // the "has been seen" bit of every hidden fighter starts clear
     for (int i = 0; i < 14; i++) {
-        int bit = static_cast<long>(i) * 3; // MATCH-ONLY: the conversion keeps the product of every unrolled step
-        gmResetBit(g_GameGlobal->getCharaAppFlag(), bit);
+        gmResetBit(g_GameGlobal->getCharaAppFlag(), getCharaSeenBit(i));
     }
 }
 

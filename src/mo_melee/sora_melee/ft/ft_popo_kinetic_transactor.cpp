@@ -128,6 +128,99 @@ static inline void setupSpecialSAir(soModuleAccesser* acc, void* pools, const Ve
     acc->getWorkManageModule().onFlag(0x22000011);
 }
 
+// Each kinetic type has its own inlined setup, except the three out-of-line ones (changeKineticSub, 1 and 2).
+// HYPOTHESIS: the names.
+static inline void setupType100(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    Vec2f entry = speed;
+    soKineticUtility::resetEnableEnergy(3, acc, 6, &Vec2f(entry.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    if (!acc->getWorkManageModule().isFlag(0x1200003d)) {
+        entry.m_y = acc->getConstantFloatKirby(0xfa0);
+        acc->getWorkManageModule().onFlag(0x1200003d);
+    }
+    soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, entry.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
+static inline void setupType102(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    setupSpecialSGround(acc, pools, speed, 0xfaa);
+}
+
+static inline void setupType103(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    setupSpecialSAir(acc, pools, speed, 0xfb1, 0xfb3, 0xfb5);
+}
+
+static inline void setupType104(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    setupSpecialSAir(acc, pools, speed, 0xfb2, 0xfb4, 0xfb6);
+}
+
+static inline void setupType105(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    acc->getWorkManageModule().onFlag(0x22000013);
+}
+
+static inline void setupType106(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+    ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
+    // MATCH-ONLY: the limit is assigned inside the condition so the compare loads its operands in the original order.
+    float limit;
+    if (gravity->getSpeed().m_y < 0.0f && gravity->getSpeed().m_y < (limit = gravity->m_fallSpeedMax)) {
+        gravity->m_speedY = -gravity->m_fallSpeedMax;
+    }
+    acc->getWorkManageModule().onFlag(0x22000013);
+}
+
+static inline void setupType107(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    float x = speed.m_x;
+    if (!acc->getWorkManageModule().isFlag(0x22000011)) {
+        if (soValueAccesser::getConstantFloat(acc, 0xfbf, 0) > 0.0f) {
+            x /= soValueAccesser::getConstantFloat(acc, 0xfbf, 0);
+        }
+        acc->getWorkManageModule().onFlag(0x22000011);
+    }
+    soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
+static inline void setupType109(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(3, acc, 6, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    ftKineticEnergyStop* stop = getStopEnergy(pools);
+    stop->m_accel = Vec2f(0.0f, 0.0f);
+    stop->m_speedTarget = Vec2f(-1.0f, -1.0f);
+    stop->m_speedLimit = Vec2f(-1.0f, -1.0f);
+    soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, soValueAccesser::getConstantFloat(acc, 0xfce, 0)),
+                                        &Vec3f(0.0f, 0.0f, 0.0f));
+    ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
+    gravity->m_gravity = soValueAccesser::getConstantFloat(acc, 0xfcf, 0);
+    gravity->m_fallSpeedMax = soValueAccesser::getConstantFloat(acc, 0xfd0, 0);
+}
+
+static inline void setupType110(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    float cosAngle = cosf(soValueAccesser::getConstantFloat(acc, 0xfd5, 0) * 0.017453292f);
+    soPostureModule* posture = &acc->getPostureModule();
+    float x = soValueAccesser::getConstantFloat(acc, 0xfd4, 0);
+    x *= cosAngle;
+    float speedX = posture->getLr();
+    speedX *= x;
+    soKineticUtility::resetEnableEnergy(2, acc, 0, &Vec2f(speedX, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    ftKineticEnergyController* controller = getControllerEnergy(pools);
+    controller->mulXAccelMul(soValueAccesser::getConstantFloat(acc, 0xfd8, 0));
+    controller->mulXSpeedMax(soValueAccesser::getConstantFloat(acc, 0xfd9, 0));
+    float sinAngle = sinf(soValueAccesser::getConstantFloat(acc, 0xfd5, 0) * 0.017453292f);
+    float speedY = soValueAccesser::getConstantFloat(acc, 0xfd4, 0);
+    speedY *= sinAngle;
+    soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speedY), &Vec3f(0.0f, 0.0f, 0.0f));
+    ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
+    gravity->m_gravity = soValueAccesser::getConstantFloat(acc, 0xfd6, 0);
+    gravity->m_fallSpeedMax = soValueAccesser::getConstantFloat(acc, 0xfd7, 0);
+}
+
+static inline void setupType112(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(3, acc, 0x16, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
+static inline void setupType113(soModuleAccesser* acc, void* pools, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(3, acc, 0x16, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
 void ftPopoKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccesser* acc) {
     if (mode <= 99) {
         ftKineticTransactor::changeKinetic(mode, pools, acc);
@@ -135,101 +228,51 @@ void ftPopoKineticTransactor::changeKinetic(int mode, void* pools, soModuleAcces
     }
     Vec2f speed = ftKineticTransactHelper::preHelpProcess(acc, true, true);
     switch (mode) {
-    case 100: {
-        Vec2f entry = speed;
-        soKineticUtility::resetEnableEnergy(3, acc, 6, &Vec2f(entry.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        if (!acc->getWorkManageModule().isFlag(0x1200003d)) {
-            entry.m_y = acc->getConstantFloatKirby(0xfa0);
-            acc->getWorkManageModule().onFlag(0x1200003d);
-        }
-        soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, entry.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+    case 100:
+        setupType100(acc, pools, speed);
         break;
-    }
     case 101:
         setupSpecialSGround(acc, pools, speed, 0xfaa);
         break;
     case 102:
-        setupSpecialSGround(acc, pools, speed, 0xfaa);
+        setupType102(acc, pools, speed);
         break;
     case 103:
-        setupSpecialSAir(acc, pools, speed, 0xfb1, 0xfb3, 0xfb5);
+        setupType103(acc, pools, speed);
         break;
     case 104:
-        setupSpecialSAir(acc, pools, speed, 0xfb2, 0xfb4, 0xfb6);
+        setupType104(acc, pools, speed);
         break;
     case 105:
-        soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        acc->getWorkManageModule().onFlag(0x22000013);
+        setupType105(acc, pools, speed);
         break;
-    case 106: {
-        soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
-        ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
-        if (gravity->getSpeed().m_y < 0.0f && gravity->getSpeed().m_y < gravity->m_fallSpeedMax) {
-            gravity->m_speedY = -gravity->m_fallSpeedMax;
-        }
-        acc->getWorkManageModule().onFlag(0x22000013);
+    case 106:
+        setupType106(acc, pools, speed);
         break;
-    }
-    case 107: {
-        float x = speed.m_x;
-        if (!acc->getWorkManageModule().isFlag(0x22000011)) {
-            if (soValueAccesser::getConstantFloat(acc, 0xfbf, 0) > 0.0f) {
-                x /= soValueAccesser::getConstantFloat(acc, 0xfbf, 0);
-            }
-            acc->getWorkManageModule().onFlag(0x22000011);
-        }
-        soKineticUtility::resetEnableEnergy(3, acc, 0, &Vec2f(x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    case 107:
+        setupType107(acc, pools, speed);
         break;
-    }
-    case 108: {
-        bool result = false;
-        changeKineticSub(&result, pools, &speed, acc);
+    case 108:
+        changeKineticSub(soIntToType<108>(), pools, &speed, acc);
         break;
-    }
-    case 109: {
-        soKineticUtility::resetEnableEnergy(3, acc, 6, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        resetStopBrake(getStopEnergy(pools));
-        soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, soValueAccesser::getConstantFloat(acc, 0xfce, 0)),
-                                            &Vec3f(0.0f, 0.0f, 0.0f));
-        ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
-        gravity->m_gravity = soValueAccesser::getConstantFloat(acc, 0xfcf, 0);
-        gravity->m_fallSpeedMax = soValueAccesser::getConstantFloat(acc, 0xfd0, 0);
+    case 109:
+        setupType109(acc, pools, speed);
         break;
-    }
-    case 110: {
-        float cosAngle = cosf(soValueAccesser::getConstantFloat(acc, 0xfd5, 0) * 0.017453292f);
-        soPostureModule* posture = &acc->getPostureModule();
-        float x = soValueAccesser::getConstantFloat(acc, 0xfd4, 0) * cosAngle;
-        float speedX = x * posture->getLr();
-        soKineticUtility::resetEnableEnergy(2, acc, 0, &Vec2f(speedX, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        ftKineticEnergyController* controller = getControllerEnergy(pools);
-        controller->mulXAccelMul(soValueAccesser::getConstantFloat(acc, 0xfd8, 0));
-        controller->mulXSpeedMax(soValueAccesser::getConstantFloat(acc, 0xfd9, 0));
-        float sinAngle = sinf(soValueAccesser::getConstantFloat(acc, 0xfd5, 0) * 0.017453292f);
-        float speedY = soValueAccesser::getConstantFloat(acc, 0xfd4, 0) * sinAngle;
-        soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speedY), &Vec3f(0.0f, 0.0f, 0.0f));
-        ftKineticEnergyGravity* gravity = getGravityEnergy(pools);
-        gravity->m_gravity = soValueAccesser::getConstantFloat(acc, 0xfd6, 0);
-        gravity->m_fallSpeedMax = soValueAccesser::getConstantFloat(acc, 0xfd7, 0);
+    case 110:
+        setupType110(acc, pools, speed);
         break;
-    }
-    case 111: {
-        bool result = false;
-        changeKineticSub1(&result, pools, &speed, acc);
+    case 111:
+        changeKineticSub1(soIntToType<111>(), pools, &speed, acc);
         break;
-    }
     case 112:
-        soKineticUtility::resetEnableEnergy(3, acc, 0x16, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+        setupType112(acc, pools, speed);
         break;
     case 113:
-        soKineticUtility::resetEnableEnergy(3, acc, 0x16, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+        setupType113(acc, pools, speed);
         break;
-    case 114: {
-        bool result = false;
-        changeKineticSub2(&result, pools, &speed, acc);
+    case 114:
+        changeKineticSub2(soIntToType<114>(), pools, &speed, acc);
         break;
-    }
     default:
         return;
     }
@@ -237,7 +280,7 @@ void ftPopoKineticTransactor::changeKinetic(int mode, void* pools, soModuleAcces
 }
 
 // Type 108: the entry speed, divided by constants 0xfbf / 0xfc0 on the first setup of a use, with its own gravity.
-void ftPopoKineticTransactor::changeKineticSub(bool*, void* pools, const Vec2f* speed, soModuleAccesser* acc) {
+void ftPopoKineticTransactor::changeKineticSub(const soIntToType<108>&, void* pools, const Vec2f* speed, soModuleAccesser* acc) {
     float x = speed->m_x;
     float y = speed->m_y;
     if (!acc->getWorkManageModule().isFlag(0x22000011)) {
@@ -262,7 +305,7 @@ void ftPopoKineticTransactor::changeKineticSub(bool*, void* pools, const Vec2f* 
 
 // Type 111: launch toward the partner climber (aimed a little ahead of the partner's facing and up), faster the farther
 // away the partner is.
-void ftPopoKineticTransactor::changeKineticSub1(bool*, void* pools, Vec2f*, soModuleAccesser* acc) {
+void ftPopoKineticTransactor::changeKineticSub1(const soIntToType<111>&, void* pools, Vec2f*, soModuleAccesser* acc) {
     ftPopo* popo = dynamic_cast<ftPopo*>(acc->m_stageObject);
     if (popo == NULL) {
         return;
@@ -316,7 +359,7 @@ void ftPopoKineticTransactor::changeKineticSub1(bool*, void* pools, Vec2f*, soMo
 
 // Type 114: the common type 50 setup, then a ray 20 units behind the climber (scaled) looks for a wall to slide back
 // to; a hit keeps work int 0x20000002 at 3 frames and moves there in those frames.
-void ftPopoKineticTransactor::changeKineticSub2(bool*, void* pools, Vec2f* speed, soModuleAccesser* acc) {
+void ftPopoKineticTransactor::changeKineticSub2(const soIntToType<114>&, void* pools, Vec2f* speed, soModuleAccesser* acc) {
     ftKineticTransactor::changeKineticImpl(50, pools, speed, acc);
     Vec3f start(acc->getGroundModule().getCenterPos(0), 0.0f);
     Vec3f ray(-20.0f, 0.0f, 0.0f);

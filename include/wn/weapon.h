@@ -46,7 +46,7 @@ public:
     // HYPOTHESIS: parameter names; the stores establish their destinations.
     Weapon(const char* name, s32 subKind, const void* data, s32 articleId, const void* kindInfo,
            soModuleAccesser* moduleAccesser, int unkA4Bits);
-    void activate(wnActivateDesc* desc);
+    void activate(const wnActivateDesc* desc);
     // Map-named helper; -1 is the sentinel for each unresolved constraint argument.
     void constraint(int taskId, int unk1, int unk2);
     void setHitStop(float power, bool allowSdi, float minFrame);

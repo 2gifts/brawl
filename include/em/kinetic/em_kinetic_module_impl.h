@@ -381,7 +381,7 @@ public:
 #ifdef EM_KINETIC_MODULE_IMPL_FULL
     // (Declared in the order that puts the weak copies out as changeKinetic, addSpeedOutside, addSpeed.)
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser) { }
-    virtual void addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed) { }
+    virtual void addSpeedOutside(soKineticEnergy::OutsideType type, const Vec3f* speed) { }
     virtual void changeKinetic(int kineticType, soModuleAccesser* moduleAccesser) { }
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual bool isObserv(char group);

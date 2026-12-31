@@ -5,6 +5,8 @@
 #include <types.h>
 #include <havok/hkString.h>
 #include <havok/hkThreadMemory.h>
+// BYTES: opt-in, see hkSimpleContactConstraintAtom::getContactPointProperties.
+#define HK_CONTACT_PROPERTIES_SIZE_LOCAL
 #include <havok/hkSimpleContactConstraintAtom.h>
 
 // Memory class of the atoms (allocated and freed through the thread memory).
@@ -68,14 +70,23 @@ hkSimpleContactConstraintAtom* hkSimpleContactConstraintAtomUtil::expandOne(hkSi
     return result;
 }
 
+// Copies position, normal and distance. BYTES: the distance goes through the 16-byte aligned scalar.
+static inline void copyContactPoint(hkContactPoint& to, const hkContactPoint& from) {
+    to.m_position = from.m_position;
+    to.m_normal.x = from.m_normal.x;
+    to.m_normal.y = from.m_normal.y;
+    to.m_normal.z = from.m_normal.z;
+    hkSimdReal distance = from.m_normal.w;
+    to.m_normal.w = distance;
+}
+
 // Removes the point at index, moving the later points and properties down one place.
 void hkSimpleContactConstraintAtomUtil::removeAtAndCopy(hkSimpleContactConstraintAtom* atom, int index) {
-    // TODO: clean up (94.9: the target keeps the point pointer in r5 and the properties pointer in r6).
     atom->m_numContactPoints--;
     hkContactPoint* points = atom->getContactPoints() + index;
     hkContactPointProperties* properties = atom->getContactPointProperties() + index;
     for (int i = index; i < atom->m_numContactPoints; i++) {
-        points[0] = points[1];
+        copyContactPoint(points[0], points[1]);
         points++;
         properties[0] = properties[1];
         properties++;

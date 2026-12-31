@@ -423,8 +423,7 @@ void muCollectionViewer::changePicAnim(int index, int media) {
         } else {
             m_work->m_msg->printf(i + 3, "%d", file + 1);
             muCollectionFileName name = getFileHandle(file);
-            const char* const& str = name.m_name;
-            SummaryMap::Iterator it = m_work->m_summaries.find(str);
+            SummaryMap::Iterator it = m_work->m_summaries.find(name.m_name);
             if (it == m_work->m_summaries.end()) {
                 object->setFrameVisible(3.0f);
             } else {
@@ -461,7 +460,7 @@ void muCollectionViewer::dispPreview() {
     } else {
         muCollectionFileName name = getFileHandle(id);
         const char* str = name.m_name;
-        SummaryMap::Iterator it = m_work->m_summaries.find(str);
+        SummaryMap::Iterator it = m_work->m_summaries.find(name.m_name);
         if (it != m_work->m_summaries.end()) {
             if (it->m_isLoaded) {
             if (it->m_info.get() != 0) {
@@ -721,6 +720,26 @@ void muCollectionViewer::changeMediaIcon(int flag) {
     m_work->m_objs[1]->setFrameVisible(frame);
 }
 
+// MATCH-ONLY: a second copy of getCurSummary for the two ready checks. Their registers show the name passed straight to
+// find, where getCurSummary passes it through a reference; the original has one source for both.
+static inline int findCurSummary(muCollectionViewer* self, muCollectionViewer::Summary** summary) {
+    *summary = 0;
+    if (self->m_work->m_drives[self->unk_1A0()].m_numPic == 0) {
+        return 0;
+    }
+    muCollectionFileName name = self->getFileHandle(self->getCurFileID());
+    muCollectionViewer::SummaryMap::Iterator it = self->m_work->m_summaries.find(name.m_name);
+    if (it == self->m_work->m_summaries.end()) {
+        return 1;
+    }
+    muCollectionViewer::Summary* value = it.operator->();
+    if (!value->m_isLoaded) {
+        return 1;
+    }
+    *summary = value;
+    return 1;
+}
+
 int muCollectionViewer::getCurSummary(Summary** summary) {
     *summary = 0;
     if (m_work->m_drives[unk_1A0()].m_numPic == 0) {
@@ -809,8 +828,7 @@ void muCollectionViewer::checkBackgroundLoading() {
                         int offset = -i;
                         for (int j = 0; j < 2; j++) {
                             muCollectionFileName name = getFileHandle((num + offset + cur) % num);
-                            const char* const& str = name.m_name;
-                            SummaryMap::Iterator it = map->find(str);
+                            SummaryMap::Iterator it = map->find(name.m_name);
                             if (it == map->end() || !it->m_isLoaded) {
                                 next = name;
                                 break;
@@ -1757,7 +1775,7 @@ void muCollectionViewer::controlSend() {
 
 void muCollectionViewer::controlSendReady() {
     Summary* summary;
-    if (!getCurSummary(&summary)) {
+    if (!findCurSummary(this, &summary)) {
         setPanelStateCore(8, 1);
         m_work->m_state = 0x1E;
     } else if (summary != 0) {
@@ -1813,7 +1831,7 @@ void muCollectionViewer::controlContribute() {
 
 void muCollectionViewer::controlContributeReady() {
     Summary* summary;
-    if (!getCurSummary(&summary)) {
+    if (!findCurSummary(this, &summary)) {
         setPanelStateCore(9, 1);
         m_work->m_state = 0x22;
     } else if (summary != 0) {

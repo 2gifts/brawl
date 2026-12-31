@@ -457,6 +457,12 @@ inline SoraCharacterRoll::ResultInfo::ResultInfo(grMadein* model, int numEntries
 // Builds the stage: the models (background, cursor, beams, result screen), the camera, the cursor, the panels and the draw
 // object that draws the roll.
 // MATCH-ONLY: the pool_data pragma around this function; its tables are read through one pooled base in the original.
+// HYPOTHESIS: an inline helper that keeps a value between two limits.
+static inline float crollClamp(const float& value, const float& low, const float& high) {
+    float result = nw4r::math::FSelect(value - low, value, low);
+    return nw4r::math::FSelect(result - high, high, result);
+}
+
 void stCharacterRoll::createObj() {
     memset(&m_numTotal, 0, 0xFC);
     gmResultInfo* resultInfo = g_GameGlobal->m_resultInfo;
@@ -518,7 +524,7 @@ void stCharacterRoll::createObj() {
     initCameraParam();
     // the camera animation of the stage file (there is one for each of the two screen shapes)
     nw4r::g3d::ResFileData* sceneData =
-        static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, static_cast<u16>(!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen), 0xFFFE));
+        static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, static_cast<u16>(static_cast<int>(!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen)), 0xFFFE));
     registScnAnim(sceneData, 0);
     g_cmAIController->unk94_10 = false;
     nw4r::g3d::ResFile sceneFile(sceneData);
@@ -541,10 +547,7 @@ void stCharacterRoll::createObj() {
         m_panels = new (Heaps::StageInstance) SoraCharacterRoll::MovePanel[m_numPanels];
         m_panelState = 1;
     }
-    float scale = (m_scrollStart - m_scrollEnd) * lbl_90_rodata_18;
-    float low = lbl_90_rodata_C;
-    scale = nw4r::math::FSelect(scale - low, scale, low);
-    m_scrollScale = nw4r::math::FSelect(scale - lbl_90_rodata_10, lbl_90_rodata_10, scale);
+    m_scrollScale = crollClamp((m_scrollStart - m_scrollEnd) * lbl_90_rodata_18, lbl_90_rodata_C, lbl_90_rodata_10);
 
     // The result screen: the digits are textures that are put into the materials of the model.
     SoraCharacterRoll::ResultInfo* info = new (Heaps::StageInstance) SoraCharacterRoll::ResultInfo(m_grResult, m_numShown);

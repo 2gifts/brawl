@@ -433,58 +433,50 @@ extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, 
 }
 }
 
+// Position of the step at a time (0..1) and the center of mass there; the w components hold the step's start time
+// and inverse length. HYPOTHESIS: the names (inlined).
+static inline hkReal hkSweptTransform_getBaseTime(const hkSweptTransform& st) { return st.m_centerOfMass0.w; }
+static inline hkReal hkSweptTransform_getInterpolationValue(const hkSweptTransform& st, hkReal time) {
+    return (time - hkSweptTransform_getBaseTime(st)) * st.getCenterOfMass1().w;
+}
+static inline void hkSweptTransform_getInterpolatedCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
+    hkReal t = hkSweptTransform_getInterpolationValue(st, time);
+    com.setInterpolate4(st.m_centerOfMass0, st.getCenterOfMass1(), t);
+}
+
 // hk4dGskCalcPointVelocityAssumingAngularVelError (map name): the speed at which point closes along normal at time,
 // from the relative linear velocity and both bodies' angular velocities; the angular part is scaled by 1.2 in the
 // pessimistic direction (multiplied when it closes, divided when it separates).
 // HYPOTHESIS: the parameter names and meaning (behaviour only).
-// TODO: clean up: draft: exact size; a few scheduling ties and the registers that follow from them differ.
 extern "C" hkReal fn_80313C90(hkReal time, const hkMotionState& msA, const hkMotionState& msB, const hkVector4& point,
                               const hkVector4& normal, const hkVector4& linearVelocity,
                               const hkVector4* angularVelocity) {
     hkVector4 negLinear;
-    negLinear = linearVelocity;
-    negLinear.setNeg4(negLinear);
-    hkReal velocity;
-    {
-        velocity = negLinear.dot3(normal);
-        hkReal t = time - msA.m_sweptTransform.m_centerOfMass0.w;
-        t *= msA.m_sweptTransform.m_centerOfMass1.w;
-        hkVector4 comA;
-        const hkReal s = 1.0f - t;
-        comA.x = s * msA.m_sweptTransform.m_centerOfMass0.x + t * msA.m_sweptTransform.m_centerOfMass1.x;
-        comA.y = s * msA.m_sweptTransform.m_centerOfMass0.y + t * msA.m_sweptTransform.m_centerOfMass1.y;
-        comA.z = s * msA.m_sweptTransform.m_centerOfMass0.z + t * msA.m_sweptTransform.m_centerOfMass1.z;
-        comA.w = s * msA.m_sweptTransform.m_centerOfMass0.w + t * msA.m_sweptTransform.m_centerOfMass1.w;
-        hkVector4 armA;
-        armA.setSub4(point, comA);
-        hkVector4 velA;
-        velA.setCross(angularVelocity[0], armA);
-        hkReal projA = velA.dot3(normal);
-        if (projA <= 0.0f) {
-            velocity += 1.2f * projA;
-        } else {
-            velocity += projA / 1.2f;
-        }
+    negLinear.setNeg4(linearVelocity);
+    hkReal velocity = negLinear.dot3(normal);
+    hkVector4 comA;
+    hkSweptTransform_getInterpolatedCenterOfMass(msA.getSweptTransform(), time, comA);
+    hkVector4 armA;
+    armA.setSub4(point, comA);
+    hkVector4 velA;
+    velA.setCross(angularVelocity[0], armA);
+    hkReal projA = velA.dot3(normal);
+    if (projA <= 0.0f) {
+        velocity += 1.2f * projA;
+    } else {
+        velocity += projA / 1.2f;
     }
-    {
-        hkReal t = time - msB.m_sweptTransform.m_centerOfMass0.w;
-        t *= msB.m_sweptTransform.m_centerOfMass1.w;
-        hkVector4 comB;
-        const hkReal s = 1.0f - t;
-        comB.x = s * msB.m_sweptTransform.m_centerOfMass0.x + t * msB.m_sweptTransform.m_centerOfMass1.x;
-        comB.y = s * msB.m_sweptTransform.m_centerOfMass0.y + t * msB.m_sweptTransform.m_centerOfMass1.y;
-        comB.z = s * msB.m_sweptTransform.m_centerOfMass0.z + t * msB.m_sweptTransform.m_centerOfMass1.z;
-        comB.w = s * msB.m_sweptTransform.m_centerOfMass0.w + t * msB.m_sweptTransform.m_centerOfMass1.w;
-        hkVector4 armB;
-        armB.setSub4(point, comB);
-        hkVector4 velB;
-        velB.setCross(angularVelocity[1], armB);
-        hkReal projB = velB.dot3(normal);
-        if (projB >= 0.0f) {
-            velocity -= 1.2f * projB;
-        } else {
-            velocity -= projB / 1.2f;
-        }
+    hkVector4 comB;
+    hkSweptTransform_getInterpolatedCenterOfMass(msB.getSweptTransform(), time, comB);
+    hkVector4 armB;
+    armB.setSub4(point, comB);
+    hkVector4 velB;
+    velB.setCross(angularVelocity[1], armB);
+    hkReal projB = velB.dot3(normal);
+    if (projB >= 0.0f) {
+        velocity -= 1.2f * projB;
+    } else {
+        velocity -= projB / 1.2f;
     }
     return velocity;
 }
@@ -621,7 +613,8 @@ void hk4dGskCollideCalcToi(const hkAgent3ProcessInput& in, hkReal allowedPenetra
 }
 #pragma pop
 
-// Center of mass of the swept transform at `time` (w = base time and inverse delta time of the step).
+// TODO: clean up: the same value as hkSweptTransform_getInterpolatedCenterOfMass; hk4dGskCalcToiFinal comes closer with
+// the relative time spelled out.
 static inline void hkSweptTransform_getCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
     hkReal t = (time - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
     com.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1, t);

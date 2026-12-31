@@ -85,8 +85,8 @@ public:
         ++it;
         return it;
     }
-    Iterator find(const char* name, u32& hash);
-    Iterator find(const char* name) {
+    Iterator find(const char* const& name, u32& hash);
+    Iterator find(const char* const& name) {
         u32 hash;
         return find(name, hash);
     }
@@ -99,7 +99,7 @@ public:
 };
 
 template <class T, int N>
-typename HashMap<T, N>::Iterator HashMap<T, N>::find(const char* name, u32& hash) {
+typename HashMap<T, N>::Iterator HashMap<T, N>::find(const char* const& name, u32& hash) {
     hash = hashName<N>(name);
     for (u32 i = 0; i < N + 1; i++) {
         Entry* entry = &m_entries[(hash + i) % (N + 1)];
@@ -344,10 +344,12 @@ public:
     virtual ~muCollectionViewer();
     // The map has this one as utility::StandardTask::preLoad (an inline function of the base class; if_utility.h only
     // declares it, because if_utility.cpp and mu_adv_saveload.cpp define it out of line).
+#ifndef IF_STANDARD_TASK_PRELOAD_INLINE
 #ifdef MU_SNAP_SHOT_UNIT // BYTES: the snapshot unit emits preLoad before its two inline methods.
     virtual bool preLoad();
 #else
     virtual bool preLoad() { return true; }                                             // 0x8174
+#endif
 #endif
     virtual void loadResource();                                                        // 0x1134
     virtual bool checkLoadFinish() const;                                               // 0x1228

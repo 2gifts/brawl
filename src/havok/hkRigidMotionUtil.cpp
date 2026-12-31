@@ -26,12 +26,28 @@
 #include <havok/hkQuaternion.h>
 #include <havok/hkSweptTransform.h>
 
+// Turns the rotation by the step's rotation and scales the product back to unit length.
+static inline void hkQuaternion_rotateAndNormalize(const hkQuaternion& step, hkQuaternion& rotation) {
+    rotation.setMul(step, rotation);
+    hkReal lenSq = rotation.m_vec.lengthSquared4();
+    hkReal inv = (0.0f != lenSq) ? hkVector4_sqrtInverse(lenSq) : 0.0f;
+    rotation.m_vec.mul4(inv);
+}
+
+// Rebuilds the transform from the pose at the end of the step.
+static inline void hkSweptTransform_calcTransformAtEnd(const hkSweptTransform& st, hkTransform& transform) {
+    ((hkRotation&)transform.getRotation()).set(st.m_rotation1);
+    hkVector4 centerShift;
+    centerShift._setRotatedDir(transform.getRotation(), st.m_centerOfMassLocal);
+    transform.m_translation.setSub4(st.m_centerOfMass1, centerShift);
+}
+
 // Moves the motion state over the step: the end of the swept transform becomes its start, the linear and angular
 // velocities are clipped to the motion state's maxima and integrated (the rotation through a polynomial
 // approximation of the half-angle quaternion), and the transform is rebuilt from the new end pose. Inlined by
 // hkRigidMotionUtilStep; its weak copy is called by the two loops compiled without inlining.
-// TODO: clean up (weak copy 93.0: the target keeps dq.w in f31 for the quaternion product; the inlined copy in
-// hkRigidMotionUtilStep 89.8 numbers its hoisted constants 0.5f / 3.0f after the polynomial ones).
+// TODO: clean up (weak copy 95.5, the inlined copy in hkRigidMotionUtilStep 94.4: the quaternion product is scheduled
+// differently, and the hoisted constants 0.5f / 3.0f are numbered after the polynomial ones).
 inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVector4& linearVelocity,
                                                    hkVector4& angularVelocity, hkMotionState& motionState) {
     hkSweptTransform& st = motionState.m_sweptTransform;
@@ -47,9 +63,9 @@ inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVec
     st.m_rotation0 = rotation;
     hkQuaternion dq;
     dq.m_vec.setMul4(0.5f * info.m_deltaTime, angularVelocity);
-    hkReal maxAngle = info.m_deltaTime * motionState.m_maxAngularVelocity;
     // x = (angle / pi)^2 with angle = 2 |dq|; the clip keeps it below 0.9.
     hkReal x = 0.40528470f * dq.m_vec.lengthSquared3();
+    hkReal maxAngle = info.m_deltaTime * motionState.m_maxAngularVelocity;
     hkReal clip = (0.9f < maxAngle) ? 0.9f : maxAngle;
     if (x <= clip * clip) {
         hkReal x2 = x * x;
@@ -62,17 +78,11 @@ inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVec
         dq.m_vec.mul4(scale);
         dq.m_vec.w = 1.0f - 0.82294798f * x - 0.13052900f * x2 - x2 * (0.04440800f * x);
     }
-    rotation.setMul(dq, rotation);
-    hkReal lenSq = rotation.m_vec.lengthSquared4();
-    hkReal inv = (0.0f != lenSq) ? hkVector4_sqrtInverse(lenSq) : 0.0f;
-    rotation.m_vec.mul4(inv);
+    hkQuaternion_rotateAndNormalize(dq, rotation);
     motionState.m_deltaAngle.setAdd4(dq.m_vec, dq.m_vec);
     motionState.m_deltaAngle.w = 3.14159274f * (1.0f / hkVector4_sqrtInverse(x));
     st.m_rotation1 = rotation;
-    ((hkRotation&)motionState.m_transform.getRotation()).set(st.m_rotation1);
-    hkVector4 centerShift;
-    centerShift._setRotatedDir(motionState.m_transform.getRotation(), st.m_centerOfMassLocal);
-    motionState.m_transform.m_translation.setSub4(st.m_centerOfMass1, centerShift);
+    hkSweptTransform_calcTransformAtEnd(st, motionState.m_transform);
 }
 
 // Steps the motions of the entities over the step without touching their velocities (no forces, no solver).

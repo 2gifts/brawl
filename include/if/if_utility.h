@@ -87,9 +87,11 @@ public:
 class Loader : public AutoList<Loader>::Node {
 public:
     virtual bool loading() = 0;
-    virtual ~Loader() { }
+    // Pure in the original: the slot in the vtable is 0, and every derived destructor expands the body.
+    virtual ~Loader() = 0;
     static bool isLoadFinish();
 };
+inline Loader::~Loader() { }
 
 // A file that is read in the background.
 class AutoFile : public Loader {
@@ -98,7 +100,8 @@ public:
     bool m_isRequested;             // 0x14 a read was started (clear has something to drop)
 
     AutoFile() : m_isRequested(false) { }
-    virtual bool loading() { return m_handle.isReady(); }
+    // BYTES: declared inline, defined only in if_utility.cpp: the vtable copies in the menu modules call the one in main.dol.
+    inline virtual bool loading();
     virtual ~AutoFile() {
         clear();
         m_handle.release();
@@ -154,9 +157,17 @@ public:
     virtual void processDefault();
     virtual ~StandardTask();
 
+#ifdef IF_STANDARD_TASK_PRELOAD_INLINE // Opt-in: inline in the original (mu_replay.cpp emits its copy); if_utility.cpp defines it out of line.
+    virtual bool preLoad() { return true; }
+#else
     virtual bool preLoad();
+#endif
     virtual void loadResource() = 0;
+#ifdef IF_STANDARD_TASK_CHECK_LOAD_INLINE // Opt-in: inline in the original (mu_adv_saveload.cpp emits its copy).
+    virtual bool checkLoadFinish() const { return true; }
+#else
     virtual bool checkLoadFinish() const;
+#endif
     virtual void setupScene();
     virtual void createModel() = 0;
     virtual void update() = 0;

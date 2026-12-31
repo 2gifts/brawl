@@ -135,9 +135,9 @@ public:
     static void changeKinetic(int mode, void* pools, soModuleAccesser* acc);
     // The setups of types 108, 111 and 114 (sora_melee, ft_popo_kinetic_transactor.cpp; names follow the module map).
     // HYPOTHESIS: the 108 setup only reads the speed; the original hoists its loads as through a pointer to const.
-    static void changeKineticSub(bool*, void* pools, const Vec2f* speed, soModuleAccesser* acc);
-    static void changeKineticSub1(bool*, void* pools, Vec2f* speed, soModuleAccesser* acc);
-    static void changeKineticSub2(bool*, void* pools, Vec2f* speed, soModuleAccesser* acc);
+    static void changeKineticSub(const soIntToType<108>&, void* pools, const Vec2f* speed, soModuleAccesser* acc);
+    static void changeKineticSub1(const soIntToType<111>&, void* pools, Vec2f* speed, soModuleAccesser* acc);
+    static void changeKineticSub2(const soIntToType<114>&, void* pools, Vec2f* speed, soModuleAccesser* acc);
     template <typename E>
     static void updateEnergy(E* energy, soModuleAccesser* acc) {
         int type = acc->getKineticModule().getKineticType();

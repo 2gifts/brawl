@@ -42,17 +42,22 @@ static inline int calcY(int r, int g, int b) {
 }
 
 int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
-    u16* src;
-    u8* pY;
-    u8* pCb;
-    u8* pCr;
-    int i, j;
-    int w, h, xEnd, yEnd;
+    int j;
     int tileStride;
-    u32 ar;
-    int gb;
+    u8* pCr;
+    u8 b;
+    u8 g;
     int r;
-    u8 g, b;
+    u16* src;
+    u8* pCb;
+    int w;
+    int h;
+    int i;
+    int xEnd;
+    int yEnd;
+    u32 ar;
+    u8* pY;
+    int gb;
 
     tileStride = (usr->unk48 >> 2) << 1;
     pCb = (u8*)mcu->data + 0x100;

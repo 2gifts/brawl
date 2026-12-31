@@ -500,7 +500,7 @@ void muVCTrialTask::main() {
             if (m_notice->m_step != 3) {
                 break;
             }
-            u8 selected = m_notice->m_selected;
+            const u8 selected = m_notice->m_selected;
             m_notice.reset(NULL);
             g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
             int i = 0;
@@ -558,7 +558,10 @@ void muVCTrialTask::main() {
         m_state = State_FadeOut;
         break;
     case State_FadeOut:
-        if (m_fade.get() == NULL || m_fade->isEnd()) {
+        if (m_fade.get() == NULL) {
+            goto end;
+        }
+        if (m_fade->isEnd()) {
             goto end;
         }
         break;

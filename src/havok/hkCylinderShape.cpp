@@ -253,66 +253,52 @@ void hkCylinderShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const
     out->m_flag = 1;
 }
 
-// TODO: clean up: draft (96.2): the direction setup is scheduled and colored differently. The lane-by-lane setup in
-// this odd statement order was found by search (it only steers the scheduler); the loop and the end spheres match.
+// 99.3: two scratch float registers of the direction setup are swapped.
 // Eight spheres around each end of the axis (the perpendicular directions every 45 degrees at the cylinder
 // radius) and, for a long cylinder, one sphere past each end along the axis.
 hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
-    hkVector4 axis;
-    hkVector4 b;
-    hkVector4 c;
-    hkVector4 a;
-    hkVector4 d;
-    hkVector4 vr;
-    hkVector4 n;
     hkReal offset = 0.0f;
     hkReal radius = m_cylRadius;
+    hkVector4 axis;
     axis.setSub4(m_vertexB, m_vertexA);
     if (axis.lengthSquared3() >= 4.0f * radius * radius) {
         offset = radius;
         radius *= m_cylBaseRadiusFactorForHeightFieldCollisions;
     }
-    a.x = radius * m_perpendicular1.x;
-    b.y = m_perpendicular1.y + m_perpendicular2.y;
-    a.y = radius * m_perpendicular1.y;
-    a.z = radius * m_perpendicular1.z;
-    b.z = m_perpendicular1.z + m_perpendicular2.z;
-    b.x = m_perpendicular1.x + m_perpendicular2.x;
-    c.y = m_perpendicular1.y - m_perpendicular2.y;
-    c.z = m_perpendicular1.z - m_perpendicular2.z;
-    c.x = m_perpendicular1.x - m_perpendicular2.x;
-    hkReal diag = 0.70710677f * radius;
-    b.y *= diag;
-    b.x *= diag;
-    b.z *= diag;
-    c.x *= diag;
-    c.y *= diag;
-    c.z *= diag;
-    d.x = radius * m_perpendicular2.x;
-    d.y = radius * m_perpendicular2.y;
-    d.z = radius * m_perpendicular2.z;
-    a.w = 0.0f;
-    d.w = 0.0f;
-    b.w = 0.0f;
-    c.w = 0.0f;
+    hkVector4 diagonalSum;
+    hkVector4 diagonalDifference;
+    hkVector4 side1;
+    hkVector4 side2;
+    diagonalSum.setAdd4(m_perpendicular1, m_perpendicular2);
+    hkReal diagonalScale = 0.70710677f * radius;
+    diagonalSum.mul4(diagonalScale);
+    diagonalDifference.setSub4(m_perpendicular1, m_perpendicular2);
+    diagonalDifference.mul4(diagonalScale);
+    side1.setMul4(radius, m_perpendicular1);
+    side2.setMul4(radius, m_perpendicular2);
+    side1.w = 0.0f;
+    side2.w = 0.0f;
+    diagonalSum.w = 0.0f;
+    diagonalDifference.w = 0.0f;
     const hkVector4* vertices = &m_vertexA;
     for (int i = 0; i < 2; i++) {
-        const hkVector4& v = vertices[i];
+        const hkVector4& vertex = vertices[i];
         hkVector4* out = &spheres[i * 8];
-        vr = v;
-        vr.w = m_radius;
-        out[0].setAdd4(vr, a);
-        out[1].setAdd4(vr, b);
-        out[2].setAdd4(vr, d);
-        out[3].setSub4(vr, c);
-        out[4].setSub4(vr, a);
-        out[5].setSub4(vr, b);
-        out[6].setSub4(vr, d);
-        out[7].setAdd4(vr, c);
+        hkVector4 center = vertex;
+        center.w = m_radius;
+        out[0].setAdd4(center, side1);
+        out[1].setAdd4(center, diagonalSum);
+        out[2].setAdd4(center, side2);
+        out[3].setSub4(center, diagonalDifference);
+        out[4].setSub4(center, side1);
+        out[5].setSub4(center, diagonalSum);
+        out[6].setSub4(center, side2);
+        out[7].setAdd4(center, diagonalDifference);
     }
-    n.setCross(m_perpendicular1, m_perpendicular2);
-    spheres[16].setAddMul4(m_vertexA, n, offset);
-    spheres[17].setAddMul4(m_vertexB, n, -offset);
+    hkVector4 capNormal;
+    capNormal.setCross(m_perpendicular1, m_perpendicular2);
+    spheres[16].setAddMul4(m_vertexA, capNormal, offset);
+    spheres[17].setAddMul4(m_vertexB, capNormal, -offset);
     spheres[16].w = offset + m_radius;
     spheres[17].w = offset + m_radius;
     return spheres;
@@ -380,7 +366,12 @@ void hkCylinderShape::getAabb(const hkTransform& localToWorld, hkReal tolerance,
     out.m_max.add4(ext);
 }
 
-// TODO: clean up: draft (95.1): mostly floating-point register coloring (the target colors the inner axis f26/f28,
+// The length for a squared length.
+static inline hkReal hkCylinderShape_length(hkReal lenSq) {
+    return 1.0f / hkCylinderShape_sqrtInvD(lenSq);
+}
+
+// TODO: clean up: draft (98.8): mostly floating-point register coloring (the target colors the inner axis f26/f28,
 // axisLength f1, halfChord f4); the rd copy of rayDir and the separate back product are match-only.
 // The cylinder is the inner segment (the axis ends pulled in by the convex radius) grown by the cylinder radius
 // plus the convex radius. A ray starting inside misses; otherwise the infinite cylinder is tested first (a hit
@@ -402,7 +393,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             hkCapsuleShape::closestPointLineSeg(input.m_from, start, end, closest);
             hkVector4 fromToAxis;
             fromToAxis.setSub4(input.m_from, closest);
-            if (1.0f / hkCylinderShape_sqrtInvD(fromToAxis.lengthSquared3()) < totalRadius) {
+            if (hkCylinderShape_length(fromToAxis.lengthSquared3()) < totalRadius) {
                 // within the radius: inside unless the start is beyond one of the end planes
                 hkVector4 axis;
                 axis.setSub4(end, start);
@@ -436,42 +427,32 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
         if (!(axisDir.lengthSquared3() > 1.1920929e-07f)) {
             goto rayMissed;
         }
-        hkReal axisLength = 1.0f / hkCylinderShape_sqrtInvD(axisDir.lengthSquared3());
+        hkReal axisLength = hkCylinderShape_length(axisDir.lengthSquared3());
         axisDir.mul4(1.0f / axisLength);
 
         // back from the closest approach to where the ray enters the infinite cylinder
-        hkReal along = rayDir.dot3(axisDir);
         hkVector4 rd = rayDir;
+        hkReal along = rd.dot3(axisDir);
         hkVector4 perpendicular;
         perpendicular.setAddMul4(rd, axisDir, -along);
-        hkReal halfChord = 1.0f / hkCylinderShape_sqrtInvD(totalRadius * totalRadius - distSquared);
-        hkReal perpLengthInv = 0.0f;
-        hkReal perpLengthSq = perpendicular.lengthSquared3();
-        if (perpLengthSq != 0.0f) {
-            perpLengthInv = hkCylinderShape_sqrtInvD(perpLengthSq);
-        }
+        hkReal halfChord = hkCylinderShape_length(totalRadius * totalRadius - distSquared);
+        hkReal perpLengthInv = perpendicular.lengthInverse3();
         hkReal back = halfChord * perpLengthInv;
         hkReal t = rayT - back;
         if (t >= results.m_hitFraction) {
             goto rayMissed;
         }
+        hkReal startAlong = start.dot3(axisDir);
         hkVector4 hit;
         hit.setInterpolate4(input.m_from, input.m_to, t);
-        hkReal startAlong = start.dot3(axisDir);
         hkReal hitAlong = hit.dot3(axisDir) - startAlong;
         if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
             hkVector4 onAxis;
-            onAxis.setInterpolate4(start, end, hitAlong / axisLength);
+            hkReal fraction = hitAlong / axisLength;
+            onAxis.setInterpolate4(start, end, fraction);
             hkVector4 normal;
             normal.setSub4(hit, onAxis);
-            {
-                hkReal lenSq = normal.lengthSquared3();
-                hkReal inv = 0.0f;
-                if (inv != lenSq) {
-                    inv = hkCylinderShape_sqrtInvD(lenSq);
-                }
-                normal.mul4(inv);
-            }
+            normal.mul4(normal.lengthInverse3());
             results.m_normal = normal;
             results.m_hitFraction = t;
             results.unk18[results.unk38] = 0xFFFFFFFF;

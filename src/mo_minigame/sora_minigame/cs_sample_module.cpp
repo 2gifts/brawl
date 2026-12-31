@@ -596,8 +596,8 @@ static inline void addCapsule(csSampleModule* module, Article& article, float x,
     hkRigidBody* body = article.m_entries[capsule.shapeIndex].m_shape->m_body;
     body->m_collidable.m_broadPhaseHandle.m_objectQualityType = hkRigidBodyCinfo::QUALITY_KEYFRAMED;
     article.m_rigidBody = body;
-    body->m_material.m_restitution = 0.0f;
-    article.m_rigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 2;
+    body->setRestitution(0.0f);
+    article.m_rigidBody->getCollidableRw()->setCollisionFilterInfo(2);
 }
 
 static inline void addModel(gfSceneRoot* root, nw4r::g3d::ScnMdl* const& model, float y) {
@@ -732,12 +732,12 @@ void csSampleModule::initLoadParam() {
         } else if (!hkString::strCmp(name, "ragdoll_Hole04")) {
             m_shooter->m_bodies[3] = body;
         } else if (!hkString::strCmp(name, "ragdoll_wallF")) {
-            body->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 2;
-            body->m_material.m_restitution = 0.0f;
+            body->getCollidableRw()->setCollisionFilterInfo(2);
+            body->setRestitution(0.0f);
         } else if (!hkString::strCmp(name, "ragdoll_wallA") || !hkString::strCmp(name, "ragdoll_wallB") ||
                    !hkString::strCmp(name, "ragdoll_wallC") || !hkString::strCmp(name, "ragdoll_wallD") ||
                    !hkString::strCmp(name, "ragdoll_wallE")) {
-            body->m_material.m_restitution = 0.2f;
+            body->setRestitution(0.2f);
         } else {
             body->m_material.m_restitution = 0.0f;
         }
@@ -910,8 +910,8 @@ void csSampleModule::initLoadParam() {
     coin->m_rigidBody->setPosition(position);
     info.m_shape->getType();
     coin->m_rigidBody->setMass(0.4f);
-    coin->m_rigidBody->m_material.m_friction = 0.02f;
-    coin->m_rigidBody->getMotion()->m_motionState.m_linearDamping = 0.001f;
+    coin->m_rigidBody->setFriction(0.02f);
+    coin->m_rigidBody->setLinearDamping(0.001f);
     coin->m_rigidBody->getMotion()->m_motionState.m_angularDamping = 0.001f;
     coin->m_rigidBody->getMotion()->m_motionState.m_maxLinearVelocity = 10000.0f;
     hkVector4 velocity;
@@ -920,8 +920,8 @@ void csSampleModule::initLoadParam() {
     velocity.set(0.0f, 0.0f, 0.0f, 1.0f);
     coin->m_rigidBody->setAngularVelocity(velocity);
     m_world->m_hkWorld->addPhysicsSystem(m_physSys1C);
-    coin->m_rigidBody->m_material.m_restitution = 0.4f;
-    coin->m_rigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 1;
+    coin->m_rigidBody->setRestitution(0.4f);
+    coin->m_rigidBody->getCollidableRw()->setCollisionFilterInfo(1);
     m_shooter->m_groupFilter.disableCollisionsBetween(1, 2);
     fn_802EFD3C(coin->m_rigidBody->m_world, &m_shooter->m_groupFilter, true, 0, 1);
     coin->m_unk3C = 0;

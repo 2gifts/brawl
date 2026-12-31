@@ -262,11 +262,11 @@ void ftSheik::change(void* work, int startKind) {
 }
 
 // The frame count is carried over from Zelda; from the sixth frame on the transformation glow is requested again.
-void ftSheik::changeSucceedCore(void* work, int status) {
+void ftSheik::changeSucceedCore(const void* work, int status) {
     Fighter::changeSucceedCore(work, status);
     soModuleAccesser* acc = m_moduleAccesser;
     soWorkManageModule* workModule = acc->m_enumerationStart->m_workManageModule;
-    workModule->setInt(static_cast<ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
+    workModule->setInt(static_cast<const ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
     if (workModule->getInt(0x10000040) >= 6) {
         workModule->onFlag(0x1200003d);
         acc->getEffectModule().reqCommon(0x1a, 0.0f);

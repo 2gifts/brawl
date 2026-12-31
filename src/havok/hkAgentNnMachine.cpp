@@ -380,11 +380,37 @@ typedef void* (*hkAgent3ProcessFunc)(const hkAgent3ProcessInput& input, hkAgentN
 typedef void (*hkAgent3SepNormalFunc)(const hkAgent3Input& input, void* agentData, hkVector4& separatingNormalOut);
 typedef void* (*hkAgent3CleanupFunc)(hkAgentNnEntry* entry, void* agentData, hkContactMgr* mgr);
 
+// The separating normal of the pair at the start of the step (the image times this part as "recalcT0").
+static inline void hkAgentNnMachine_recalcT0(const hkAgent3ProcessInput& in3, const hkProcessCollisionInput& input,
+                                             hkAgentNnEntry* entry, void* agentData, hkVector4& separatingNormalOut) {
+    hkAgent3Input in3t0;
+    hkCdBody bodyA;
+    hkCdBody bodyB;
+    hkTransform tA;
+    hkTransform tB;
+    hkSweptTransformUtil::lerp2(in3.m_bodyA->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tA);
+    hkSweptTransformUtil::lerp2(in3.m_bodyB->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tB);
+    in3t0.m_input = in3.m_input;
+    in3t0.m_contactMgr = in3.m_contactMgr;
+    bodyA.m_shape = in3.m_bodyA->m_shape;
+    bodyA.m_shapeKey = in3.m_bodyA->m_shapeKey;
+    new (&bodyA) hkCdBody(in3.m_bodyA, &tA);
+    bodyB.m_shape = in3.m_bodyB->m_shape;
+    bodyB.m_shapeKey = in3.m_bodyB->m_shapeKey;
+    new (&bodyB) hkCdBody(in3.m_bodyB, &tB);
+    in3t0.m_bodyA = &bodyA;
+    in3t0.m_bodyB = &bodyB;
+    in3t0.m_aTb.setMulInverseMul(tA, tB);
+    hkAgent3SepNormalFunc func =
+        (hkAgent3SepNormalFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormalFunc;
+    func(in3t0, agentData, separatingNormalOut);
+}
+
 // Runs the agent of one entry: a 2-agent through its processCollision; an agent3 with the pair's relative transform
 // and linear time-of-impact info, after checking (for an entry with time-of-impact information) whether the
 // separating plane, advanced over the step, still keeps the pair apart by the tolerance. The body is an inline
 // (hkAgentNnMachine_ProcessTrack runs the same switch for every entry of a sector).
-// NONMATCHING (draft, 78%): the image keeps the stack objects in declaration order (both process inputs, the t0
+// NONMATCHING (draft, 88%): the image keeps the stack objects in declaration order (both process inputs, the t0
 // input, the t0 bodies, the t0 transforms) and needs one saved float register fewer.
 static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, const hkProcessCollisionInput& input,
                                    hkProcessCollisionOutput& output) {
@@ -432,29 +458,7 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
                 goto PROCESS_AT_T1;
             }
             HK_TIMER_BEGIN_DECL("recalcT0");
-            {
-                hkAgent3Input in3t0;
-                hkCdBody bodyA;
-                hkCdBody bodyB;
-                hkTransform tA;
-                hkTransform tB;
-                hkSweptTransformUtil::lerp2(in3.m_bodyA->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tA);
-                hkSweptTransformUtil::lerp2(in3.m_bodyB->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tB);
-                in3t0.m_input = in3.m_input;
-                in3t0.m_contactMgr = in3.m_contactMgr;
-                bodyA.m_shape = in3.m_bodyA->m_shape;
-                bodyA.m_shapeKey = in3.m_bodyA->m_shapeKey;
-                new (&bodyA) hkCdBody(in3.m_bodyA, &tA);
-                bodyB.m_shape = in3.m_bodyB->m_shape;
-                bodyB.m_shapeKey = in3.m_bodyB->m_shapeKey;
-                new (&bodyB) hkCdBody(in3.m_bodyB, &tB);
-                in3t0.m_bodyA = &bodyA;
-                in3t0.m_bodyB = &bodyB;
-                in3t0.m_aTb.setMulInverseMul(tA, tB);
-                hkAgent3SepNormalFunc func =
-                    (hkAgent3SepNormalFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormalFunc;
-                func(in3t0, agentData, timEntry->m_separatingNormal);
-            }
+            hkAgentNnMachine_recalcT0(in3, input, entry, agentData, timEntry->m_separatingNormal);
             HK_TIMER_END_DECL();
         }
         timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;
@@ -570,29 +574,7 @@ void hkAgentNnMachine_ProcessTrack(hkSimulationIsland* island, hkAgentNnTrack& t
                         goto PROCESS_AT_T1;
                     }
                     HK_TIMER_BEGIN_DECL("recalcT0");
-                    {
-                        hkAgent3Input in3t0;
-                        hkCdBody bodyA;
-                        hkCdBody bodyB;
-                        hkTransform tA;
-                        hkTransform tB;
-                        hkSweptTransformUtil::lerp2(in3.m_bodyA->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tA);
-                        hkSweptTransformUtil::lerp2(in3.m_bodyB->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tB);
-                        in3t0.m_bodyA = &bodyA;
-                        in3t0.m_bodyB = &bodyB;
-                        in3t0.m_input = in3.m_input;
-                        in3t0.m_contactMgr = in3.m_contactMgr;
-                        bodyA.m_shape = in3.m_bodyA->m_shape;
-                        bodyA.m_shapeKey = in3.m_bodyA->m_shapeKey;
-                        new (&bodyA) hkCdBody(in3.m_bodyA, &tA);
-                        bodyB.m_shape = in3.m_bodyB->m_shape;
-                        bodyB.m_shapeKey = in3.m_bodyB->m_shapeKey;
-                        new (&bodyB) hkCdBody(in3.m_bodyB, &tB);
-                        in3t0.m_aTb.setMulInverseMul(tA, tB);
-                        hkAgent3SepNormalFunc func =
-                            (hkAgent3SepNormalFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormalFunc;
-                        func(in3t0, agentData, timEntry->m_separatingNormal);
-                    }
+                    hkAgentNnMachine_recalcT0(in3, input, entry, agentData, timEntry->m_separatingNormal);
                     HK_TIMER_END();
                 }
                 timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;

@@ -1478,7 +1478,7 @@ void stEdit::deleteBlock(stEditBlock* block) {
     block->m_desc = 0;
 }
 
-bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale) {
+bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale) {
     grMadein* ground = grMadein::create((short)mdlIndex, "", "stEdit_grMadein", Heaps::StageInstance);
     if (ground == NULL) {
         return false;
@@ -1507,7 +1507,7 @@ bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
         behind.m_z += -25.0f;
         ground->setPos(&behind);
     } else {
-        ground->setPos(pos);
+        ground->setPos(const_cast<Vec3f*>(pos));
     }
     ground->setScale(scale);
     ground->updateG3dProcCalcWorldForce();
@@ -1524,7 +1524,7 @@ bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
     return true;
 }
 
-bool stEdit::createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale) {
+bool stEdit::createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale) {
     if (!createNormalBlock(block, flags, mdlIndex, pos, scale)) {
         return false;
     }

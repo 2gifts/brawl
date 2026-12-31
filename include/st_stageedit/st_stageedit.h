@@ -177,8 +177,8 @@ public:
     void setItemPosition();
     void createStageBlocks(u32 count, u32* blocks);
     void deleteBlock(stEditBlock* block);
-    bool createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
-    bool createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
+    bool createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale);
+    bool createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale);
     bool createLadderBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
     bool createSpringBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
     void createMoveController(u32 countA, u32 countB);

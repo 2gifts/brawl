@@ -37,5 +37,5 @@ struct hkBallSocketChainData : hkConstraintData {
     int getType() const;
     void getConstraintInfo(hkConstraintInfo* info) const;
     void getRuntimeInfo(const hkBool* hasChain, hkConstraintRuntimeInfo* out) const;
-    virtual void buildJacobian();
+    virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 };

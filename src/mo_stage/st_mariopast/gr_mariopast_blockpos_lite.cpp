@@ -8,7 +8,60 @@
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, N> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
+#define GR_UNIT_CLASS_FIRST // BYTES: the ground classes are defined before the so/yk classes (below)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define YK_DAMAGE_NULL_TRANSACTOR_SHARED // BYTES: one null transactor static for every hit object of the REL (see yk_normal.h)
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: the damage record's destructor is generated late (see so_damage.h)
 
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+#include <types.h>
+template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage array comes last in the pending-template sweep
+
+#include <st_mariopast/gr_mariopast.h>
+
+// BYTES: the array and so classes in the original's definition order (their RTTI and vtables are placed in reverse order
+// in .data). The size checks instantiate the array classes.
+#include <so/so_array.h>
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class soDamage;
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Class is wrong size!");
+#include <so/collision/so_collision_hit_part.h>
+static_assert(sizeof(soArray<soCollisionAttackPart>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "Class is wrong size!");
+#include <so/collision/so_collision_attack_part.h>
+static_assert(sizeof(soArray<soDamage>) == 4, "Class is wrong size!");
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
+
+#include <st_mariopast/st_mariopast.h>
 #include <it/it_gen_archive.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_camera.h>
@@ -29,7 +82,6 @@
 #include <yk/yk_normal.h>
 
 #include <st/stage.h>
-#include <st_mariopast/gr_mariopast.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
 // Matrix::setTrans (main, unnamed)
@@ -37,6 +89,18 @@
 extern "C" void fn_8001AA88(GXTexObj* texObj, nw4r::g3d::ResTex* tex);
 extern "C" void Destroy__Q34nw4r3g3d6G3dObjFv(void* obj);
 extern "C" void fn_801F2C58(GXTexObj* texObj, int wrapS, int wrapT);
+
+grMarioPastBlockPosLite* grMarioPastBlockPosLite::create(int mdlIndex, const char* taskName) {
+    grMarioPastBlockPosLite* ground = new (Heaps::StageInstance) grMarioPastBlockPosLite(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->m_heapType = Heaps::StageInstance;
+        ground->makeCalcuCallback(1, Heaps::StageInstance);
+        ground->setCalcuCallbackRoot(1);
+        ground->setupMelee();
+    }
+    return ground;
+}
 
 grMarioPastBlockPosLite::grMarioPastBlockPosLite(const char* taskName) : grYakumono(taskName), m_mtx(true) {
     m_scnProc = NULL;
@@ -62,18 +126,6 @@ grMarioPastBlockPosLite::grMarioPastBlockPosLite(const char* taskName) : grYakum
     m_rowNum[1] = 0;
     memset(m_rowHit[0], -1, sizeof(m_rowHit[0]));
     memset(m_rowHit[1], -1, sizeof(m_rowHit[1]));
-}
-
-grMarioPastBlockPosLite* grMarioPastBlockPosLite::create(int mdlIndex, const char* taskName) {
-    grMarioPastBlockPosLite* ground = new (Heaps::StageInstance) grMarioPastBlockPosLite(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->m_heapType = Heaps::StageInstance;
-        ground->makeCalcuCallback(1, Heaps::StageInstance);
-        ground->setCalcuCallbackRoot(1);
-        ground->setupMelee();
-    }
-    return ground;
 }
 
 grMarioPastBlockPosLite::~grMarioPastBlockPosLite() {
@@ -116,6 +168,17 @@ grMarioPastBlockPosLite::~grMarioPastBlockPosLite() {
 }
 
 // The blocks are drawn by the ground itself: a scene object whose draw function (drawProc) draws all the blocks.
+// MATCH-ONLY: a helper with the callback by reference and a local pointer to it: with getModel, only this form gives the original
+// registers in startup. HYPOTHESIS: the original has an inline of this kind (gr_dxyorster_block.cpp has the same statements).
+static inline void attachCalcWorldCallBack(grCalcWorldCallBack& calcWorldCallBack, nw4r::g3d::ScnMdl* scnMdl) {
+    grCalcWorldCallBack* callback = &calcWorldCallBack;
+    if (scnMdl != NULL) {
+        scnMdl->m_calcWorldCallBack = callback;
+        scnMdl->EnableScnMdlCallbackTiming(1);
+        scnMdl->m_nodeIndex = callback->m_nodeCallbackDatas[0].m_nodeIndex;
+    }
+}
+
 void grMarioPastBlockPosLite::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grYakumono::startup(data, unk1, layerType);
     m_resFile = nw4r::g3d::ResFile(data->getData(Data_Type_Tex, 0, 0xFFFE));
@@ -124,13 +187,7 @@ void grMarioPastBlockPosLite::startup(gfArchive* data, u32 unk1, gfSceneRoot::La
     if (m_scnProc != NULL) {
         m_scnProc->SetUserData(this);
         g_gfSceneRoot->add(static_cast<gfSceneRoot::LayerType>(0), reinterpret_cast<nw4r::g3d::ScnMdl*>(m_scnProc));
-        grCalcWorldCallBack* callback = &m_calcWorldCallBack;
-        nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[0];
-        if (scnMdl != NULL) {
-            scnMdl->m_calcWorldCallBack = callback;
-            scnMdl->EnableScnMdlCallbackTiming(1);
-            scnMdl->m_nodeIndex = callback->m_nodeCallbackDatas[0].m_nodeIndex;
-        }
+        attachCalcWorldCallBack(m_calcWorldCallBack, getModel(0));
     }
 }
 
@@ -876,7 +933,7 @@ extern "C" void GXInitTexObjWrapMode(GXTexObj* obj, GXTexWrapMode wrapS, GXTexWr
 
 // Draws the blocks of the model in two passes (the normal blocks and the other ones, each with its half of the texture).
 void grMarioPastBlockPosLite::drawProcBlocks() {
-    static const char* const sTexNames[2][2] = { { "MH_block_01_A", "MH_hatena_01_A" }, { "M2H_block_01_A", "M2H_hatena_01_A" } };
+    static const char* sTexNames[2][2] = { { "MH_block_01_A", "MH_hatena_01_A" }, { "M2H_block_01_A", "M2H_hatena_01_A" } };
     // MATCH-ONLY: the original tests this before reading the members and before every texture setup
     if (this == NULL) {
         return;

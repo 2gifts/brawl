@@ -40,7 +40,21 @@ public:
     bool m_5d_0 : 1;
     char _0x5e[2];
 #else
-    char _0x5b[5];
+    union {
+        char _0x5b[5];
+        struct {
+            char _0x5b_pad[2];
+            bool m_5d_7 : 1; // 0x5D
+            bool m_5d_6 : 1;
+            bool m_5d_5 : 1;
+            bool m_5d_4 : 1;
+            bool m_5d_3 : 1;
+            bool m_5d_2 : 1;
+            bool m_5d_1 : 1;
+            bool m_5d_0 : 1;
+            char _0x5e[2];
+        };
+    };
 #endif
 
     // HYPOTHESIS: the player id type follows m_playerId.

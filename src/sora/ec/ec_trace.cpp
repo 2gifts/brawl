@@ -265,11 +265,30 @@ inline float Vec3f::length() {
 
 // Angle between the a->b directions of two adjacent trace segments.
 static inline f32 traceSegmentAngle(tag_TraceBuf* seg, tag_TraceBuf* prev) {
-    Vec3f dirB;
     Vec3f dirA;
+    Vec3f dirB;
     dirA = seg->b - seg->a;
     dirB = prev->b - prev->a;
     return dirA.angle(&dirB);
+}
+
+// HYPOTHESIS: Euler angles that turn the y axis to the segment's direction and the z axis along its two points.
+static inline void traceRotation(Vec3f* rotation, Vec3f normal, tag_TraceBuf* seg) {
+    Vec3f across = seg->b - seg->a;
+    Matrix mtx(true);
+    f32 y = atan2f(normal.m_x, normal.m_z);
+    mtx.setRotateY(-y);
+    mtx.mulPos(&normal, &normal);
+    mtx.mulPos(&across, &across);
+    f32 x = atan2f(normal.m_z, normal.m_y);
+    mtx.setRotateX(-x);
+    mtx.mulPos(&normal, &normal);
+    mtx.mulPos(&across, &across);
+    f32 z = atan2f(across.m_x, across.m_z);
+    mtx.setRotateY(-z);
+    rotation->m_y = y;
+    rotation->m_x = x;
+    rotation->m_z = z;
 }
 
 void ecTrace::renderXlu() {
@@ -414,26 +433,7 @@ void ecTrace::renderXlu() {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
                 *out = traceSegmentAngle(seg, prev);
                 total += traceTubeDivisions(*out);
-                // Euler angles that turn the y axis to the segment's direction and the z axis along its two points.
-                // BYTES: across points at the temporary (also in the two copies below).
-                {
-                    Vec3f normal = *direction;
-                    Vec3f* across = &(seg->b - seg->a);
-                    Matrix mtx(true);
-                    f32 y = atan2f(normal.m_x, normal.m_z);
-                    mtx.setRotateY(-y);
-                    mtx.mulPos(&normal, &normal);
-                    mtx.mulPos(across, across);
-                    f32 x = atan2f(normal.m_z, normal.m_y);
-                    mtx.setRotateX(-x);
-                    mtx.mulPos(&normal, &normal);
-                    mtx.mulPos(across, across);
-                    f32 z = atan2f(across->m_x, across->m_z);
-                    mtx.setRotateY(-z);
-                    rotation->m_y = y;
-                    rotation->m_x = x;
-                    rotation->m_z = z;
-                }
+                traceRotation(rotation, *direction, seg);
             }
             if (n < count) {
                 i = unk8 - 1;
@@ -445,24 +445,7 @@ void ecTrace::renderXlu() {
                         tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
                         *out = traceSegmentAngle(seg, prev);
                         total += traceTubeDivisions(*out);
-                        {
-                            Vec3f normal = *direction;
-                            Vec3f* across = &(seg->b - seg->a);
-                            Matrix mtx(true);
-                            f32 y = atan2f(normal.m_x, normal.m_z);
-                            mtx.setRotateY(-y);
-                            mtx.mulPos(&normal, &normal);
-                            mtx.mulPos(across, across);
-                            f32 x = atan2f(normal.m_z, normal.m_y);
-                            mtx.setRotateX(-x);
-                            mtx.mulPos(&normal, &normal);
-                            mtx.mulPos(across, across);
-                            f32 z = atan2f(across->m_x, across->m_z);
-                            mtx.setRotateY(-z);
-                            rotation->m_y = y;
-                            rotation->m_x = x;
-                            rotation->m_z = z;
-                        }
+                        traceRotation(rotation, *direction, seg);
                     }
                 }
             }
@@ -470,24 +453,7 @@ void ecTrace::renderXlu() {
                 seg = &unk0[unk8 - 1];
                 direction = &unk4[unk8 - 1];
             }
-            {
-                Vec3f normal = *direction;
-                Vec3f* across = &(seg->b - seg->a);
-                Matrix mtx(true);
-                f32 y = atan2f(normal.m_x, normal.m_z);
-                mtx.setRotateY(-y);
-                mtx.mulPos(&normal, &normal);
-                mtx.mulPos(across, across);
-                f32 x = atan2f(normal.m_z, normal.m_y);
-                mtx.setRotateX(-x);
-                mtx.mulPos(&normal, &normal);
-                mtx.mulPos(across, across);
-                f32 z = atan2f(across->m_x, across->m_z);
-                mtx.setRotateY(-z);
-                rotation->m_y = y;
-                rotation->m_x = x;
-                rotation->m_z = z;
-            }
+            traceRotation(rotation, *direction, seg);
             if (total > 0) {
                 positions = new (Heaps::Tmp) Vec3f[total];
                 if (positions == NULL) {
@@ -497,7 +463,7 @@ void ecTrace::renderXlu() {
                 f32* angle = angles;
                 seg = &unk0[newest];
                 s32 div;
-                for (i = newest, n = 0; i > 0 && n < count; angle++, i--, seg--, position += div, n++) {
+                for (i = newest, n = 0; i > 0 && n < count; angle++, i--, n++, seg--, position += div) {
                     div = traceTubeDivisions(*angle);
                     make_pos_tbl(position, seg, seg - 1, angle, div);
                 }
@@ -537,8 +503,9 @@ void ecTrace::renderXlu() {
         }
     }
     if (savedIndex >= 0) {
-        __memcpy(&unk0[savedIndex].a, &saved.a, sizeof(Vec3f));
-        __memcpy(&unk0[savedIndex].b, &saved.b, sizeof(Vec3f));
+        tag_TraceBuf* shortened = &unk0[savedIndex];
+        __memcpy(&shortened->a, &saved.a, sizeof(Vec3f));
+        __memcpy(&shortened->b, &saved.b, sizeof(Vec3f));
     }
 }
 

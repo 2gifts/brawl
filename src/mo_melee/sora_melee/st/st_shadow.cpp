@@ -1,4 +1,6 @@
 #define ST_SHADOW_UNIT
+// BYTES: the length error text of std::vector sits among the unit's own data.
+#define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_heap_manager.h>
@@ -307,14 +309,6 @@ static inline void stShadowGetLineWork(const u32& src, grCollisionLineWork* out)
     grCollision::getLineWork(&lineId, out);
 }
 
-static inline u32 stShadowLayer(const Ground* ground) {
-    u32 layer = 0;
-    if (ground && ground->m_isGr2) {
-        layer = 1;
-    }
-    return layer;
-}
-
 // Draws the adventure shadow of each object of one layer as a textured strip that follows the floor under it.
 void stShadow::drawADVShadow(u32 layer) {
     ShadowObject* object = static_cast<ShadowObject*>(unk84.getHead());
@@ -339,9 +333,12 @@ void stShadow::drawADVShadow(u32 layer) {
         grCollisionLineWork work;
         float z, y, left, right, ratio, width;
         for (; object; object = static_cast<ShadowObject*>(object->m_next)) {
-            stShadowLineId id = *reinterpret_cast<stShadowLineId*>(&object->unk1c);
             Ground* ground = static_cast<Ground*>(object->unk20);
-            u32 objectLayer = stShadowLayer(ground);
+            u32 objectLayer = 0; // 1 for the shadow of a gr2 ground
+            stShadowLineId id = *reinterpret_cast<stShadowLineId*>(&object->unk1c);
+            if (ground && ground->m_isGr2) {
+                objectLayer = 1;
+            }
             if (objectLayer != layer) continue;
             if (*reinterpret_cast<u32*>(&id) == 0xFFFF) continue;
             stShadowGetLineWork(*reinterpret_cast<u32*>(&id), &work);
@@ -371,9 +368,8 @@ void stShadow::drawADVShadow(u32 layer) {
                 texCoords[i] = (points[i].m_x - left) / (right - left);
                 points[i].m_y += 0.5f;
             }
-            float height = object->unk2C;
             float margin = 60.0f;
-            float fade = stShadowClamp((height + (margin - (float)__fabs(y - projection.m_y))) / (margin + height), 0.0f, 1.0f);
+            float fade = stShadowClamp((object->unk2C + (margin - (float)__fabs(y - projection.m_y))) / (margin + object->unk2C), 0.0f, 1.0f);
             u8 alpha = __OSf32tou8(102.0f * fade);
             float offset = depth * (1.0f - ratio);
             GXColor color;

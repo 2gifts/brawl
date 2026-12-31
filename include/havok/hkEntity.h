@@ -57,6 +57,9 @@ struct hkEntity : hkWorldObject {
     static const void* getVtablehkEntity();
 
     hkMotion* getMotion() { return &m_motion; }
+    void getPointVelocity(const hkVector4& point, hkVector4& velocityOut) {
+        getMotion()->getPointVelocity(point, velocityOut);
+    }
     hkBool isFixed() { return getMotion()->m_type == hkMotion::MOTION_FIXED; }
     hkLinkedCollidable* getLinkedCollidable(); // out of line in src/havok/hkSimulation.cpp (fn_802F2E3C)
 

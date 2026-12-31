@@ -718,8 +718,7 @@ void aiWeapon::update(int type, const Vec3f* pos, float radius, s8 team, u32 fla
 }
 
 int aiWeapon::predict(const Vec3f* pos, float radius, int frames) {
-    Vec3f queryPos = *pos;
-    int time = predict_core(&queryPos, radius, frames);
+    int time = predict_core(*pos, radius, frames);
     float posZ = m_pos.m_z;
     float absZ = __fabsf(posZ);
     if (time >= 0 && absZ > m_radius) {
@@ -743,16 +742,16 @@ int aiWeapon::predict(const Vec3f* pos, float radius, int frames) {
 // narrow phase intersects the two candidate contact intervals on each axis.
 // Keep the native half-frame integration and asymmetric axis extents: these
 // queries are the CPU's approximation, rather than the collision engine.
-int aiWeapon::predict_core(Vec3f* pos, float radius, int frames) {
+int aiWeapon::predict_core(Vec3f pos, float radius, int frames) {
     int motion = 0;
     float extentX;
-    if (m_velocity.m_x * (pos->m_x - m_pos.m_x) <= 0.0f) {
+    if (m_velocity.m_x * (pos.m_x - m_pos.m_x) <= 0.0f) {
         extentX = 0.3f * radius;
     } else {
         extentX = radius;
     }
     float extentY;
-    if (m_velocity.m_y * (pos->m_y - m_pos.m_y) <= 0.0f) {
+    if (m_velocity.m_y * (pos.m_y - m_pos.m_y) <= 0.0f) {
         extentY = 0.3f * radius;
     } else {
         extentY = radius;
@@ -761,8 +760,8 @@ int aiWeapon::predict_core(Vec3f* pos, float radius, int frames) {
     float radiusX = extentX + weaponRadius;
     radius += weaponRadius;
     float radiusY = extentY + weaponRadius;
-    if (pos->m_x - radiusX <= m_pos.m_x && pos->m_x + radiusX >= m_pos.m_x &&
-        pos->m_y - radiusY <= m_pos.m_y && pos->m_y + radiusY >= m_pos.m_y) {
+    if (pos.m_x - radiusX <= m_pos.m_x && pos.m_x + radiusX >= m_pos.m_x &&
+        pos.m_y - radiusY <= m_pos.m_y && pos.m_y + radiusY >= m_pos.m_y) {
         return 0;
     }
 
@@ -865,10 +864,10 @@ int aiWeapon::predict_core(Vec3f* pos, float radius, int frames) {
     }
 
     // Reject only when both endpoints lie strictly outside the same edge.
-    if (((pos->m_x - radiusX > start.m_x) && (pos->m_x - radiusX > end.m_x)) ||
-        ((pos->m_x + radiusX < start.m_x) && (pos->m_x + radiusX < end.m_x)) ||
-        ((pos->m_y - radiusY > start.m_y) && (pos->m_y - radiusY > end.m_y)) ||
-        ((pos->m_y + radiusY < start.m_y) && (pos->m_y + radiusY < end.m_y))) {
+    if (((pos.m_x - radiusX > start.m_x) && (pos.m_x - radiusX > end.m_x)) ||
+        ((pos.m_x + radiusX < start.m_x) && (pos.m_x + radiusX < end.m_x)) ||
+        ((pos.m_y - radiusY > start.m_y) && (pos.m_y - radiusY > end.m_y)) ||
+        ((pos.m_y + radiusY < start.m_y) && (pos.m_y + radiusY < end.m_y))) {
         return -1;
     }
     switch (motion) {
@@ -876,9 +875,9 @@ int aiWeapon::predict_core(Vec3f* pos, float radius, int frames) {
     case 2: {
         float xEntry0, xExit0, xEntry1, xExit1;
         float yEntry0, yExit0, yEntry1, yExit1;
-        if (!aiweapon::calc_acc(pos->m_x, velocity.m_x, m_acceleration.m_x, radius, m_pos.m_x,
+        if (!aiweapon::calc_acc(pos.m_x, velocity.m_x, m_acceleration.m_x, radius, m_pos.m_x,
                                 &xEntry0, &xExit0, &xEntry1, &xExit1)) {
-            if (!(pos->m_x - radiusX <= m_pos.m_x && pos->m_x + radiusX >= m_pos.m_x)) {
+            if (!(pos.m_x - radiusX <= m_pos.m_x && pos.m_x + radiusX >= m_pos.m_x)) {
                 return -1;
             }
             xEntry0 = 0.0f;
@@ -886,9 +885,9 @@ int aiWeapon::predict_core(Vec3f* pos, float radius, int frames) {
             xExit1 = 99999.9f;
             xEntry1 = 99999.9f;
         }
-        if (!aiweapon::calc_acc(pos->m_y, velocity.m_y, m_acceleration.m_y, radius, m_pos.m_y,
+        if (!aiweapon::calc_acc(pos.m_y, velocity.m_y, m_acceleration.m_y, radius, m_pos.m_y,
                                 &yEntry0, &yExit0, &yEntry1, &yExit1)) {
-            if (!(pos->m_y - radiusY <= m_pos.m_y && pos->m_y + radiusY >= m_pos.m_y)) {
+            if (!(pos.m_y - radiusY <= m_pos.m_y && pos.m_y + radiusY >= m_pos.m_y)) {
                 return -1;
             }
             yEntry0 = 0.0f;
@@ -927,28 +926,28 @@ int aiWeapon::predict_core(Vec3f* pos, float radius, int frames) {
         break;
     }
     default:
-        Vec3fSub(pos, pos, &m_pos);
+        Vec3fSub(&pos, &pos, &m_pos);
         if (nw4r::math::FAbs(velocity.m_x) > 0.001f) {
             if (velocity.m_x < 0.0f) {
-                pos->m_x *= -1.0f;
+                pos.m_x *= -1.0f;
                 velocity.m_x *= -1.0f;
             }
-            float time = (pos->m_x - radiusX) / velocity.m_x;
+            float time = (pos.m_x - radiusX) / velocity.m_x;
             float y = velocity.m_y * time;
             // Native X entry test uses the X extent on both coordinates.
-            if (y >= pos->m_y - radiusX && y <= pos->m_y + radiusX) {
+            if (y >= pos.m_y - radiusX && y <= pos.m_y + radiusX) {
                 return int(time);
             }
         }
         if (nw4r::math::FAbs(velocity.m_y) > 0.001f) {
             if (velocity.m_y < 0.0f) {
-                pos->m_y *= -1.0f;
+                pos.m_y *= -1.0f;
                 velocity.m_y *= -1.0f;
             }
-            float time = (pos->m_y - radiusY) / velocity.m_y;
+            float time = (pos.m_y - radiusY) / velocity.m_y;
             float x = velocity.m_x * time;
             // The corresponding Y entry test uses the Y extent on both coordinates.
-            if (x >= pos->m_x - radiusY && x <= pos->m_x + radiusY) {
+            if (x >= pos.m_x - radiusY && x <= pos.m_x + radiusY) {
                 return int(time);
             }
         }

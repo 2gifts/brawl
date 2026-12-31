@@ -1,3 +1,4 @@
+#define AUTO_PTR_CTOR_DEFAULT_ARG
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
 #include <gf/gf_3d_scene.h>

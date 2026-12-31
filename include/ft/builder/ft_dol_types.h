@@ -151,6 +151,9 @@ struct soMotionAnimObjCacheUnit {
         m_size = -1;
     }
 #endif
+#ifdef SO_MOTION_ANIM_OBJ_CACHE_MODULE_BASE
+    static int compare(const soMotionAnimObjCacheUnit& unit, const soMotionAnimObjCacheUnit& other);
+#endif
 };
 static_assert(sizeof(soMotionAnimObjCacheUnit<void*>) == 8, "Class is wrong size!");
 

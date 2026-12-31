@@ -79,7 +79,8 @@ struct hkConstraintAtom {
 };
 
 // Hook called while a bridge atom is being solved; the bridge stores a function pointer to its thunk.
-typedef void (*hkBridgeBuildJacobianFunc)(hkConstraintData* data);
+typedef void (*hkBridgeBuildJacobianFunc)(hkConstraintData* data, const struct hkConstraintQueryIn& in,
+                                          struct hkConstraintQueryOut& out);
 
 // Size 0x0C.
 struct hkBridgeConstraintAtom : hkConstraintAtom {

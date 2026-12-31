@@ -966,35 +966,56 @@ static inline bool isAllReady(gfFileIOHandle* handles) {
     return true;
 }
 
+// Sets the camera of the scene from its animation.
+static inline void setSceneCamera(muAdvSelchrCTask* t) {
+    nw4r::g3d::ResAnmScn anmScn;
+    nw4r::g3d::ResFileData* scene;
+    void* buffer;
+    scene = NULL;
+    buffer = takeBuffer(&t->m_handles[3]);
+    if (buffer != NULL) {
+        scene = static_cast<nw4r::g3d::ResFileData*>(buffer);
+        nw4r::g3d::ResFile::Init(&scene);
+    }
+    t->m_unk70C = nw4r::g3d::ResFile(scene);
+    anmScn = t->m_unk70C.GetResAnmScn(0);
+    anmScn.Bind();
+    g_gfSceneRoot->setInfoCamResAnm(&anmScn);
+}
+
 void muAdvSelchrCTask::processDefault() {
     if (!m_loaded) {
         if (!isAllReady(m_handles)) {
             return;
         }
         {
-        nw4r::g3d::ResFile file1(static_cast<void*>(NULL));
-        void* buffer = takeBuffer(&m_handles[0]);
+        nw4r::g3d::ResFileData* common;
+        nw4r::g3d::ResFileData* sub;
+        nw4r::g3d::ResFileData* menu;
+        void* buffer;
+        menu = NULL;
+        buffer = takeBuffer(&m_handles[0]);
         if (buffer != NULL) {
-            file1 = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&file1);
+            menu = static_cast<nw4r::g3d::ResFileData*>(buffer);
+            nw4r::g3d::ResFile::Init(&menu);
         }
-        m_unk708 = file1;
+        m_unk708 = nw4r::g3d::ResFile(menu);
         createObjResFile(sMenuModels, 4, &m_unk708);
-        nw4r::g3d::ResFile file2(static_cast<void*>(NULL));
+        sub = NULL;
         buffer = takeBuffer(&m_handles[1]);
         if (buffer != NULL) {
-            file2 = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&file2);
+            sub = static_cast<nw4r::g3d::ResFileData*>(buffer);
+            nw4r::g3d::ResFile::Init(&sub);
         }
-        m_unk704 = file2;
+        m_unk704 = nw4r::g3d::ResFile(sub);
         createObjResFile(sMenuModels2, 2, &m_unk704);
-        nw4r::g3d::ResFile file3(static_cast<void*>(NULL));
+        common = NULL;
         buffer = takeBuffer(&m_handles[2]);
         if (buffer != NULL) {
-            file3 = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&file3);
+            common = static_cast<nw4r::g3d::ResFileData*>(buffer);
+            nw4r::g3d::ResFile::Init(&common);
         }
-        m_unk700 = file3;
+        m_unk700 = nw4r::g3d::ResFile(common);
         createObjResFile(sCommonModels, 5, &m_unk700);
         }
         int i;
@@ -1012,20 +1033,8 @@ void muAdvSelchrCTask::processDefault() {
                 m_expands[(*group)[0] + j] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, (*group)[3], m_objects[(*group)[2] + j]->m_sceneModel);
             }
         }
-        {
         if (unkC2B) {
-            nw4r::g3d::ResAnmScn anmScn;
-            nw4r::g3d::ResFile file4(static_cast<void*>(NULL));
-            void* buffer = takeBuffer(&m_handles[3]);
-            if (buffer != NULL) {
-                file4 = nw4r::g3d::ResFile(buffer);
-                nw4r::g3d::ResFile::Init(&file4);
-            }
-            m_unk70C = file4;
-            anmScn = m_unk70C.GetResAnmScn(0);
-            anmScn.Bind();
-            g_gfSceneRoot->setInfoCamResAnm(&anmScn);
-        }
+            setSceneCamera(this);
         }
         if (m_resourceHeap == Heaps::MenuResource) {
             MuMsg* msg = MuMsg::create(1, m_instanceHeap, m_resourceHeap);

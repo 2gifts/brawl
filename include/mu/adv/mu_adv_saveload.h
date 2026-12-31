@@ -36,8 +36,6 @@ public:
         // HYPOTHESIS: these holders own objects through the G3dObj interface.
         muG3dObjHolder<nw4r::g3d::ScnMdlExpand> unkB8;
         muG3dObjHolder<nw4r::g3d::ScnMdlExpand> unkBC;
-        SaveBox();
-        ~SaveBox();
     };
 
     // What a panel shows of one save slot. The name is from the map (muAdvSaveLoadTask::SlotInfo::set).
@@ -55,6 +53,8 @@ public:
         int m_value;                // 0x48
         int m_pad4C;
         s64 m_ticks;                // 0x50 the play time
+
+        void set(int id, void* data);
     };
 
     Heaps::HeapType unk1AC;
@@ -151,7 +151,7 @@ static_assert(sizeof(muAdvSaveTask) == 0x1898, "Class is wrong size!");
 struct muAdvLoadTask : public muAdvSaveLoadTask {
     muAdvLoadTask(const muAdvLoadTaskParam* param, Heaps::HeapType heap, Heaps::HeapType resHeap)
         : muAdvSaveLoadTask(param, heap, resHeap, false) { }
-    virtual ~muAdvLoadTask();
+    virtual ~muAdvLoadTask() {}
     virtual bool onCheckFinished(bool isOk);
     virtual void initSlotList(u32 slot);
     virtual bool onSelected();

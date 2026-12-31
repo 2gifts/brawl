@@ -1,5 +1,5 @@
 // Havok translation unit hkSphereCapsuleAgent.o (main.dol 0x802C3E88-0x802C6490).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x802C3E88    92  __dt
 //   0x802C3EE4   204  registerAgent
 //   0x802C3FB0   120  createCapsuleSphereAgent
@@ -36,44 +36,6 @@
 #include <havok/hkTransform.h>
 #include <havok/hkMath.h>
 #include <havok/hkSymmetricAgentProcessCollision.h>
-
-// Stand-ins for the symmetric linear cast (staticLinearCast, not written yet) and the linear cast of other units.
-void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
-    hkAgentFuncs capsule;
-    capsule.create = (hkAgentFunc)createCapsuleSphereAgent;
-    capsule.staticGetPenetrations = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticGetPenetrations;
-    capsule.staticGetClosestPoints = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticGetClosestPoints;
-    capsule.staticLinearCast = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticLinearCast;
-    capsule.symmetricA = 1;
-    capsule.symmetricB = 0;
-    dispatcher->registerCollisionAgent(&capsule, HK_SHAPE_CAPSULE, HK_SHAPE_SPHERE);
-
-    hkAgentFuncs sphere;
-    sphere.create = (hkAgentFunc)createSphereCapsuleAgent;
-    sphere.staticGetPenetrations = (hkAgentFunc)staticGetPenetrations;
-    sphere.staticGetClosestPoints = (hkAgentFunc)staticGetClosestPoints;
-    sphere.staticLinearCast = (hkAgentFunc)hkIterativeLinearCastAgent::staticLinearCast;
-    sphere.symmetricA = 0;
-    sphere.symmetricB = 0;
-    dispatcher->registerCollisionAgent(&sphere, HK_SHAPE_SPHERE, HK_SHAPE_CAPSULE);
-}
-
-hkSphereCapsuleAgent* hkSphereCapsuleAgent::createCapsuleSphereAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
-    return new hkSphereCapsuleAgent(contactMgr);
-}
-
-hkSphereCapsuleAgent* hkSphereCapsuleAgent::createSphereCapsuleAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
-    return new hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>(contactMgr);
-}
-
-void hkSphereCapsuleAgent::cleanup() {
-    u16 slot = unkC;
-    if (slot != 0xFFFF) {
-        ((hkContactMgr*)unk8)->removeContactPoint(slot);
-    }
-    delete this;
-}
-
 #include <havok/hkCdPoint.h>
 #include <havok/hkProcessCollisionOutput.h>
 
@@ -141,6 +103,42 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     return 1;
 }
 
+void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
+    hkAgentFuncs capsule;
+    capsule.create = (hkAgentFunc)createSphereCapsuleAgent;
+    capsule.staticGetPenetrations = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticGetPenetrations;
+    capsule.staticGetClosestPoints = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticGetClosestPoints;
+    capsule.staticLinearCast = (hkAgentFunc)hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>::staticLinearCast;
+    capsule.symmetricA = 1;
+    capsule.symmetricB = 0;
+    dispatcher->registerCollisionAgent(&capsule, HK_SHAPE_CAPSULE, HK_SHAPE_SPHERE);
+
+    hkAgentFuncs sphere;
+    sphere.create = (hkAgentFunc)createCapsuleSphereAgent;
+    sphere.staticGetPenetrations = (hkAgentFunc)staticGetPenetrations;
+    sphere.staticGetClosestPoints = (hkAgentFunc)staticGetClosestPoints;
+    sphere.staticLinearCast = (hkAgentFunc)hkIterativeLinearCastAgent::staticLinearCast;
+    sphere.symmetricA = 0;
+    sphere.symmetricB = 0;
+    dispatcher->registerCollisionAgent(&sphere, HK_SHAPE_SPHERE, HK_SHAPE_CAPSULE);
+}
+
+hkSphereCapsuleAgent* hkSphereCapsuleAgent::createSphereCapsuleAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
+    return new hkSymmetricAgentLinearCast<hkSphereCapsuleAgent>(contactMgr);
+}
+
+hkSphereCapsuleAgent* hkSphereCapsuleAgent::createCapsuleSphereAgent(void* unk0, void* unk1, void* unk2, hkContactMgr* contactMgr) {
+    return new hkSphereCapsuleAgent(contactMgr);
+}
+
+void hkSphereCapsuleAgent::cleanup() {
+    u16 slot = unkC;
+    if (slot != 0xFFFF) {
+        ((hkContactMgr*)unk8)->removeContactPoint(slot);
+    }
+    delete this;
+}
+
 void hkSphereCapsuleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
     HK_TIMER_BEGIN("SphereCapsule");
     hkCdPoint event;
@@ -193,30 +191,12 @@ void hkSphereCapsuleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody&
     staticGetPenetrations(unk0, unk1, unk2, unk3);
 }
 
-// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
-extern "C" char lbl_804870A0[]; // "TtSphereCapsule"
-extern "C" char lbl_8059EF98[3]; // "Et"
-
 // Keeps one contact point while the sphere is within the tolerance of the capsule: written straight into the output's
 // next free point, registered with the contact manager the first time, and removed again once they separate.
-// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
-#pragma push
-#pragma inline_max_auto_size(2000)
-void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    {
-        char* end;
-        char* limit;
-        hkMonitorStream* mStream;
-        mStream = &hkMonitorStream::getInstance();
-        limit = mStream->unkC;
-        end = mStream->unk4;
-        if (hkBool(end < limit)) {
-            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
-            h->m_name = lbl_804870A0;
-            h->m_time = hkMonitorStream_getTicks();
-            mStream->unk4 = (char*)(h + 1);
-        }
-    }
+// BYTES: the inline method owns its timer strings separately from the shared query strings, and the symmetric
+// processCollision inlines its whole body.
+inline void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
+    HK_MONITOR_TIMER_COMMAND_END_FIRST("TtSphereCapsule");
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
     if (hkSphereCapsuleAgent_getClosestPoint(bodyA, bodyB, input, point.m_contact) != 0) {
@@ -231,19 +211,5 @@ void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBod
         ((hkContactMgr*)unk8)->removeContactPoint(unkC);
         unkC = 0xFFFF;
     }
-    {
-        char* end;
-        char* limit;
-        hkMonitorStream* mStream;
-        mStream = &hkMonitorStream::getInstance();
-        limit = mStream->unkC;
-        end = mStream->unk4;
-        if (hkBool(end < limit)) {
-            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
-            h->m_name = lbl_8059EF98;
-            h->m_time = hkMonitorStream_getTicks();
-            mStream->unk4 = (char*)(h + 1);
-        }
-    }
+    HK_MONITOR_TIMER_COMMAND_END_FIRST("Et");
 }
-#pragma pop
