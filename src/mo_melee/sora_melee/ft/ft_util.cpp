@@ -1,5 +1,5 @@
 // BYTES: register-variable forms of the paired-single vector sum and difference for isBodyUp and calcAdventureMulValue
-// (no other function of the unit uses them); declaration orders that pick the native colouring, as the fresh-register
+// (no other function of the unit uses them); declaration orders found by search, not from evidence, as the fresh-register
 // orders of ft_snake_transactor and cm_controller_fighter_target.
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
