@@ -684,3 +684,11 @@ void muSelCharHand::bButtonHoldProc() {
 void muSelCharHand::resetBButtonCnt() {
     m_bButtonCnt = 0;
 }
+
+// Constants at the end of the file that nothing refers to.
+extern const float lbl_10_rodata_858 = 8.0f;
+extern const int lbl_10_rodata_85C = 3;
+extern const float lbl_10_rodata_860 = 15.0f;
+extern const int lbl_10_rodata_864 = 7;
+extern const int lbl_10_rodata_868 = 63;
+extern const int lbl_10_rodata_86C = 267;
