@@ -70,9 +70,10 @@ bool ftDamageTransactorImpl::isApplyTurnDamage(soModuleAccesser* moduleAccesser)
     return reinterpret_cast<const ftStatusTurnFlagData*>(g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(stageObject->soGetSubKind()), status))->unk27 == 0;
 }
 
+// BYTES: copy propagation off (a unit pragma, as in wn_pikachu_cloud.cpp) keeps the index widened at entry, before the
+// call, so the shift is unmasked; without the pragma (local, direct, int helper) the shift is masked (97.00%).
 #pragma push
 #pragma opt_propagation off
-// MATCH-ONLY: the index is widened before the call, which keeps the shift unmasked.
 int ftDamageTransactorImpl::getDamageHeight(soModuleAccesser* moduleAccesser, u8 damageIndex) {
     int index = damageIndex;
     soSet<soCollisionHitData>* hitData = static_cast<soSet<soCollisionHitData>*>(soValueAccesser::getConstantIndefinite(moduleAccesser, 0xA803, 0));

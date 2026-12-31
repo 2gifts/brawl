@@ -31,7 +31,7 @@ void fn_8003F898(const void*, void*);
 struct CameraVideoView { u8 unk0[0x44]; float aspectCorrection; };
 extern CameraVideoView* lbl_805A0098;
 extern "C" void fn_800384CC(CameraVideoView*, bool);
-extern gfCameraManager* lbl_8059FFC0;
+gfCameraManager* lbl_8059FFC0;
 
 void gfCamera::init() {
     unkFC = 0;
@@ -346,12 +346,22 @@ void gfCamera::renderDebug() const {
     float size = 10.0f;
     Vec3f position = target;
     GXBegin(GX_LINES, GX_VTXFMT1, 6);
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y + size; WGPIPE.f = position.m_z; WGPIPE.ui = 0x00FF00FF;
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y - size; WGPIPE.f = position.m_z; WGPIPE.ui = 0x00FF00FF;
-    WGPIPE.f = position.m_x + size; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z; WGPIPE.ui = 0xFF0000FF;
-    WGPIPE.f = position.m_x - size; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z; WGPIPE.ui = 0xFF0000FF;
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z + size; WGPIPE.ui = 0x0000FFFF;
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z - size; WGPIPE.ui = 0x0000FFFF;
+    // MATCH-ONLY: the offset coordinates reload separately from the unchanged coordinates.
+    const float& x = position.m_x;
+    const float& y = position.m_y;
+    const float& z = position.m_z;
+    GXPosition3f32(position.m_x, y + size, position.m_z);
+    GXColor1u32(0x00FF00FF);
+    GXPosition3f32(position.m_x, y - size, position.m_z);
+    GXColor1u32(0x00FF00FF);
+    GXPosition3f32(x + size, position.m_y, position.m_z);
+    GXColor1u32(0xFF0000FF);
+    GXPosition3f32(x - size, position.m_y, position.m_z);
+    GXColor1u32(0xFF0000FF);
+    GXPosition3f32(position.m_x, position.m_y, z + size);
+    GXColor1u32(0x0000FFFF);
+    GXPosition3f32(position.m_x, position.m_y, z - size);
+    GXColor1u32(0x0000FFFF);
 }
 
 // A point with w = 1, as the projections below lay it out on the stack.

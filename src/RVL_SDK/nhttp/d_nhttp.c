@@ -7,8 +7,9 @@ unsigned char lbl_80536620[0xca0] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_805A1148[0x8] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1150[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1154[0x4] __attribute__((aligned(4))) = { 0 };
-extern const char* lbl_8059FCB8;
-extern char lbl_80491778[];
+const char* __NHTTPVersion = "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) >>";
+// HYPOTHESIS: nothing in the game reads this one, so the linker drops the pointer and only its string is left.
+const char* __NHTTPVersionUnofficial = "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) UNOFFICIAL >>";
 
 // HYPOTHESIS: connection record is 0x8060 bytes: request at +0x10, response at +0x14, callback at +0x1c.
 int NHTTPCreateConnection(int url, int method, int buffer, int size, int cb, int ctx) {
@@ -185,7 +186,7 @@ int NHTTPGetConnectionError(int id) {
 int NHTTPStartup(NHTTPAlloc alloc, NHTTPFree free, u32 priority) {
     void* sys = NHTTPi_GetSystemInfoP();
     if (*(s32*)lbl_805A1148 == 0) {
-        OSRegisterVersion(lbl_8059FCB8);
+        OSRegisterVersion(__NHTTPVersion);
         *(s32*)lbl_805A1148 = 1;
     }
     return -!fn_803900FC(sys, (void*)alloc, (void*)free, (int)priority);
@@ -305,7 +306,7 @@ int NHTTPAddHeaderField(void* id, const char* name, const char* value) {
         return -1;
     }
     if (*(s32*)((u8*)req + 4) != 0) {
-        printf("%s can be called before NHTTPStartConnection()\n", "NHTTPAddHeaderField");
+        printf("%s can be called before NHTTPStartConnection()\n", __FUNCTION__);
         return -1;
     }
     return NHTTP_AddHeaderField(req, bgn, name, value) ? 0 : -1;
@@ -321,10 +322,49 @@ int NHTTPAddPostDataAscii(void* id, const char* name, const char* value) {
         return -1;
     }
     if (*(s32*)((u8*)req + 4) != 0) {
-        printf("%s can be called before NHTTPStartConnection()\n", "NHTTPAddPostDataAscii");
+        printf("%s can be called before NHTTPStartConnection()\n", __FUNCTION__);
         return -1;
     }
     return NHTTP_AddPostDataAscii((struct NHTTPThreadRequest*)req, bgn, name, value) ? 0 : -1;
+}
+
+// HYPOTHESIS: the next three are stripped from the final dol, only their strings survive. Bodies follow
+// NHTTPAddPostDataAscii and NHTTPSetVerifyOption.
+int NHTTPAddPostDataBinary(void* id, const char* name, const void* data, u32 length) {
+    NHTTPThreadRequest* req = (NHTTPThreadRequest*)NHTTPi_GetRequest((int)NHTTPi_GetMutexInfoP(NHTTPi_GetSystemInfoP()), (int)id);
+    if (req == 0) {
+        return -1;
+    }
+    if (*(s32*)((u8*)req + 4) != 0) {
+        printf("%s can be called before NHTTPStartConnection()\n", __FUNCTION__);
+    }
+    return -1;
+}
+
+int NHTTPAddPostDataRaw(void* id, const void* data, u32 length) {
+    NHTTPThreadRequest* req = (NHTTPThreadRequest*)NHTTPi_GetRequest((int)NHTTPi_GetMutexInfoP(NHTTPi_GetSystemInfoP()), (int)id);
+    if (req == 0) {
+        return -1;
+    }
+    if (*(s32*)((u8*)req + 4) != 0) {
+        printf("%s can be called before NHTTPStartConnection()\n", __FUNCTION__);
+        return -1;
+    }
+    if (req->postData != 0) {
+        printf("already called NHTTPAddPostDataAscii or NHTTPAddPostDataBinary (exclusive fucntion)\n");
+    }
+    return -1;
+}
+
+int NHTTPSetPostDataEncoding(void* id, int encoding) {
+    NHTTPThreadRequest* req = (NHTTPThreadRequest*)NHTTPi_GetRequest((int)NHTTPi_GetMutexInfoP(NHTTPi_GetSystemInfoP()), (int)id);
+    if (req == 0) {
+        return -1;
+    }
+    if (*(s32*)((u8*)req + 4) != 0) {
+        printf("%s can be called before NHTTPStartConnection()\n", __FUNCTION__);
+    }
+    return -1;
 }
 
 int NHTTPSendRequestAsync(NHTTPRequestHandle req) {
@@ -399,7 +439,6 @@ int NHTTPSetVerifyOption(int id, s32 option) {
 
 // NHTTPSetProxy
 int fn_80396A74(void* id, const char* host, int port, const char* user, const char* password) {
-    const char* base = lbl_80491778;
     NHTTPThreadRequest* req;
     int hostLength;
     int userLength;
@@ -411,7 +450,7 @@ int fn_80396A74(void* id, const char* host, int port, const char* user, const ch
     }
     hostLength = NHTTPi_strlen(host);
     if (hostLength > 0x100) {
-        printf(base + 0x1a0);
+        printf("proxy-address exceeded 256 characters\n");
         return -1;
     }
     NHTTPi_memcpy(req->proxyHost, host, hostLength);
@@ -420,11 +459,11 @@ int fn_80396A74(void* id, const char* host, int port, const char* user, const ch
         userLength = NHTTPi_strlen(user);
         passwordLength = NHTTPi_strlen(password);
         if (userLength > 0x20) {
-            printf(base + 0x1c8);
+            printf("username exceeded 32 characters\n");
             return -1;
         }
         if (passwordLength > 0x20) {
-            printf(base + 0x1ec);
+            printf("password exceeded 32 characters\n");
             return -1;
         }
         NHTTPi_memclr(credentials, 0x41);
@@ -438,7 +477,6 @@ int fn_80396A74(void* id, const char* host, int port, const char* user, const ch
 }
 
 int NHTTPSetProxyDefault(int id) {
-    const char* base = lbl_80491778;
     void* sys = NHTTPi_GetSystemInfoP();
     NHTTPThreadRequest* req = (NHTTPThreadRequest*)NHTTPi_GetRequest((int)NHTTPi_GetMutexInfoP(sys), id);
     u8* bgn = NHTTPi_GetBgnEndInfoP(sys);
@@ -458,18 +496,30 @@ int NHTTPSetProxyDefault(int id) {
             user = proxy->user;
             password = proxy->password;
         }
-        OSReport(base + 0x21c, proxy->host, proxy->port,
-                 user ? user : base + 0x210,
-                 password ? password : base + 0x210);
+        OSReport("Using proxy server %s:%d (%s/%s).\n", proxy->host, proxy->port,
+                 user ? user : "[no-auth]",
+                 password ? password : "[no-auth]");
         result = fn_80396A74(req, proxy->host, proxy->port, user, password);
         if (result < 0) {
-            OSReport(base + 0x240, result);
-            OSPanic(base + 0x25c, 0x37d, base + 0x268);
+            OSReport("NHTTPSetProxy failed.(%d)\n", result);
+            OSPanic("d_nhttp.c", 0x37d, "NHTTPSetProxy");
         } else {
             return 0;
         }
     } else {
-        printf(base + 0x278);
+        printf("NCD proxy-settings are disabled\n");
+    }
+    return -1;
+}
+
+// HYPOTHESIS: stripped from the final dol, only its string survives.
+int NHTTPDisableVerifyOptionForDebug(int id) {
+    u8* req = (u8*)NHTTPi_GetRequest((int)NHTTPi_GetMutexInfoP(NHTTPi_GetSystemInfoP()), id);
+    if (req == 0) {
+        return -1;
+    }
+    if (*(s32*)(req + 4) != 0) {
+        printf("%s can be called before NHTTPStartConnection()\n", __FUNCTION__);
     }
     return -1;
 }

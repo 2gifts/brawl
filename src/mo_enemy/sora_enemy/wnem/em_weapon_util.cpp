@@ -166,7 +166,8 @@ void calcWeaponForwordVector(u32 nodeId, emShotParam* param, soModuleAccesser* a
 // The launch velocity and acceleration of the shot in a random direction within the description's angle range.
 void calcWeaponStartVector_Basic(emShotParam* param, soModuleAccesser* acc, bool faceLr) {
     // The direction of the shot (cos, sin) in the xy plane.
-    // MATCH-ONLY: a Vec3f for the two components; the original's frame holds 16 more bytes than a Vec2f gives.
+    // BYTES: a Vec3f as in calcWeaponForwordVector's own (cos, sin) direction; the original's frame holds the 16
+    // more bytes it takes than a Vec2f.
     Vec3f dir;
     mtSinCosf(0.017453292f * Enemy::getValueRndFloat(param->m_angleRange, acc), &dir.m_y, &dir.m_x);
     float speed = Enemy::getValueRndFloat(param->m_speedRange, acc);
@@ -223,8 +224,8 @@ void activeSimpleWeaponHolder(Vec3f* pos, bool flag, wnemSwHolder* article, emSh
     Enemy& enemy = dynamic_cast<Enemy&>(*acc->m_stageObject);
     StageObject* owner = acc->m_stageObject;
     int founderTaskId = owner->m_taskId;
-    // MATCH-ONLY: the posture module read straight from the module enumeration; through acc->getPostureModule() it is
-    // coloured above the task id (r28 / r27 swapped).
+    // BYTES: the posture module read straight from the module enumeration (as em_ai_module_impl reads its target
+    // search module); through acc->getPostureModule() it is coloured above the task id (r28 / r27 swapped).
     soPostureModule* posture = acc->m_enumerationStart->m_postureModule;
     // The arguments are evaluated right to left: the life, the resource id, the team, then the facing.
     article->active(pos, posture->getLr(), soExternalValueAccesser::getTeamNo(owner), -1, founderTaskId,

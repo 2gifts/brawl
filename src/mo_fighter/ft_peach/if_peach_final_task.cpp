@@ -70,7 +70,8 @@ IfPeachFinalTask::IfPeachFinalTask(void* resourceData, u32 fighterTaskId)
     : gfTask("IfPeachFinal", Category_Info, 14, 6, true), m_resource(resourceData), unk44(-1),
       m_soundHandle(-1), m_fighterTaskId(fighterTaskId), m_actionActive(false), m_registered(false) {}
 
-// MATCH-ONLY: keep the sound arguments in call order and reuse the zero for fade-in and uniqueness.
+// BYTES: with constant propagation off (as st_trigger_actor.cpp) the zero for fade-in and uniqueness is one register
+// copied (mr); the plain call loads each zero (li).
 #pragma push
 #pragma opt_propagation off
 void IfPeachFinalTask::initProc(nw4r::g3d::ResFile* resource, void* group, s32 heap, bool priorityOffset) {

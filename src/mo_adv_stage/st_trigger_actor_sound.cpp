@@ -1,5 +1,5 @@
 #define ST_ADVENTURE2_IMPL // opt-in: the stTriggerCB vtable carries the three update slots (see include/st/st_trigger.h)
-#define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: the vector adds reuse the right operand registers for the sum.
+#define MT_VEC3F_ADD_NATIVE_ORDER // BYTES: the sums stay in the right operand registers (as wn_poke_lizardon_rock)
 #include <gf/gf_camera.h>
 #include <gr/ground.h>
 #include <mt/mt_vector.h>

@@ -1,3 +1,4 @@
+#define HK_MATRIX3_OUTLINE_ELEMENT
 #include <types.h>
 // Havok translation unit hkPoweredChainSolverUtil.o (main.dol 0x80290594-0x80293CBC).
 // Not yet decompiled. Functions in address order:
@@ -31,7 +32,8 @@ template <class T>
 inline T max2(T a, T b) {
     return a > b ? a : b;
 }
-float max2f(float a, float b) {
+// BYTES: the LU decomposition calls this copy for both diagonal blocks.
+float max2f(float a, float b) __attribute__((never_inline)) {
     if (a > b) {
         return a;
     }
@@ -170,74 +172,18 @@ extern "C" void fn_80292F3C(Context* ctx, Block* out)
 }
 } // namespace jj_fn_80292F3C
 
-// TODO: cleanup (shape from jj-link/brawl fn_80291DE8)
-// fn_80291DE8: body from https://github.com/jj-link/brawl src/havok/fn_80291DE8.cpp (namespaced; callees rebound to our C++ names).
-#include <types.h>
+// The matrix copy constructor uses the same component-wise copy as assignment.
 namespace jj_fn_80291DE8 {
-extern "C" void fn_80291DE8(float *dst, const float *src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    dst[4] = src[4];
-    dst[5] = src[5];
-    dst[6] = src[6];
-    dst[7] = src[7];
-    dst[8] = src[8];
-    dst[9] = src[9];
-    dst[10] = src[10];
-    dst[11] = src[11];
-    dst[12] = src[12];
-    dst[13] = src[13];
-    dst[14] = src[14];
-    dst[15] = src[15];
-    dst[16] = src[16];
-    dst[17] = src[17];
-    dst[18] = src[18];
-    dst[19] = src[19];
-    dst[20] = src[20];
-    dst[21] = src[21];
-    dst[22] = src[22];
-    dst[23] = src[23];
-    dst[24] = src[24];
-    dst[25] = src[25];
-    dst[26] = src[26];
-    dst[27] = src[27];
-    dst[28] = src[28];
-    dst[29] = src[29];
-    dst[30] = src[30];
-    dst[31] = src[31];
-    dst[32] = src[32];
-    dst[33] = src[33];
-    dst[34] = src[34];
-    dst[35] = src[35];
-    dst[36] = src[36];
-    dst[37] = src[37];
-    dst[38] = src[38];
-    dst[39] = src[39];
-    dst[40] = src[40];
-    dst[41] = src[41];
-    dst[42] = src[42];
-    dst[43] = src[43];
-    dst[44] = src[44];
-    dst[45] = src[45];
-    dst[46] = src[46];
-    dst[47] = src[47];
+extern "C" void fn_80291DE8(hkMatrix6& dst, const hkMatrix6& src) __attribute__((never_inline)) {
+    dst = src;
 }
 } // namespace jj_fn_80291DE8
 
-// TODO: clean up, give variables real names
-extern "C" void fn_80290AC0(void) {}
+// BYTES: the empty default constructor is called out of line.
+extern "C" void fn_80290AC0(hkMatrix6* matrix) __attribute__((never_inline)) {}
 
 extern "C" void __ct__6hkBoolFb(void* self, unsigned char value) {
     *(unsigned char*)((unsigned char*)self + 0x0) = value;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80291270 {
-extern "C" int __cl__9hkMatrix3Fii(int arg0, int arg1, int arg2) {
-    return (arg2 << 4) + (arg1 << 2) + arg0;
-}
 }
 
 // TODO: clean up, give variables real names
@@ -314,122 +260,46 @@ extern "C" void fn_80290AC4(float *p)
 }
 }
 
+// hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow (map name).
+// HYPOTHESIS: the five matrix blocks are the transposed coupling, inverse diagonal,
+// scaled coupling and the two input blocks of a constraint row.
 namespace jj_80291C70 {
-typedef struct hkMath {
-    f32 unk0;
-} hkMath;
+extern "C" f32 lbl_805A3E04;
 
-typedef struct Block {
-    f32 v[48];
-} __attribute__((aligned(16))) Block;
-
-extern f32 lbl_805A3E04;
-
-extern void fn_80291DE8(void *dst, const void *src);
-extern void fn_8029211C(void *a, void *b, void *c, void *d);
-extern void fn_802921B0(void *a, const void *b);
-extern "C" void hkMatrix6SetTranspose(void *dst, const void *src);
-extern void fn_80290AC0(void *p);
-extern "C" void hkMatrix6SetMul(void *out, const void *a, const void *b);
-extern void fn_8029193C(void *dst, const void *src);
-extern "C" void hkMatrix6Sub(void *dst, const void *src);
-extern "C" void hkMatrix6SetInvert(void *dst, const void *src);
-extern hkMath *__cl__9hkMatrix3Fii(void *base, s32 i, s32 j);
-extern "C" f32 max2f__6hkMathFff(f32 a, f32 b);
-
-extern "C" void fn_80291C70(u8 *arg0, u8 *base, void *arg2, void *arg3, void **arg4)
-{
-    Block t260, t1A0, tE0, t20;
-    s32 i;
-    hkMath *a, *b;
-    u8 flag;
-
-    fn_80291DE8(&t260, base + 0x240);
-    fn_80291DE8(&t1A0, base + 0x300);
-    flag = *arg0;
-    fn_8029211C(arg2, &flag, &t260, &t1A0);
-    fn_802921B0(arg2, arg3);
-    hkMatrix6SetTranspose(base, arg3);
-    fn_80290AC0(&tE0);
-    hkMatrix6SetMul(&tE0, base, *arg4);
-    fn_8029193C(base + 0xC0, &t260);
-    hkMatrix6Sub(base + 0xC0, &tE0);
-
-    i = 0;
-    do {
-        a = __cl__9hkMatrix3Fii(base + 0xC0, i, i);
-        b = __cl__9hkMatrix3Fii(base + 0x150, i, i);
-        a->unk0 = max2f__6hkMathFff(a->unk0, lbl_805A3E04);
-        {
-            f32 threshold = lbl_805A3E04;
-            b->unk0 = max2f__6hkMathFff(b->unk0, threshold);
-        }
-        i++;
-    } while (i < 3);
-
-    fn_80290AC0(&t20);
-    fn_8029193C(&t20, base + 0xC0);
-    hkMatrix6SetInvert(base + 0xC0, &t20);
-    hkMatrix6SetMul(base + 0x180, base + 0xC0, &t1A0);
-    fn_8029193C(arg3, base + 0x300);
-    *arg4 = base + 0x180;
-}
+// Matrix assignment, called out of line for each of the LU blocks.
+extern "C" void fn_8029193C(hkMatrix6& dst, const hkMatrix6& src) __attribute__((never_inline)) {
+    dst = src;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8029193C {
-extern "C" void fn_8029193C(float *dst, const float *src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    dst[4] = src[4];
-    dst[5] = src[5];
-    dst[6] = src[6];
-    dst[7] = src[7];
-    dst[8] = src[8];
-    dst[9] = src[9];
-    dst[10] = src[10];
-    dst[11] = src[11];
-    dst[12] = src[12];
-    dst[13] = src[13];
-    dst[14] = src[14];
-    dst[15] = src[15];
-    dst[16] = src[16];
-    dst[17] = src[17];
-    dst[18] = src[18];
-    dst[19] = src[19];
-    dst[20] = src[20];
-    dst[21] = src[21];
-    dst[22] = src[22];
-    dst[23] = src[23];
-    dst[24] = src[24];
-    dst[25] = src[25];
-    dst[26] = src[26];
-    dst[27] = src[27];
-    dst[28] = src[28];
-    dst[29] = src[29];
-    dst[30] = src[30];
-    dst[31] = src[31];
-    dst[32] = src[32];
-    dst[33] = src[33];
-    dst[34] = src[34];
-    dst[35] = src[35];
-    dst[36] = src[36];
-    dst[37] = src[37];
-    dst[38] = src[38];
-    dst[39] = src[39];
-    dst[40] = src[40];
-    dst[41] = src[41];
-    dst[42] = src[42];
-    dst[43] = src[43];
-    dst[44] = src[44];
-    dst[45] = src[45];
-    dst[46] = src[46];
-    dst[47] = src[47];
-}
-}
+extern "C" void fn_80291C70(hkBool hasNext, hkMatrix6* row, hkPoweredChainMotorInput_80292B24& motors,
+                            hkMatrix6& previous, hkMatrix6*& previousScaled) {
+    hkMatrix6 diagonal, coupling, correction, inverse;
+    jj_fn_80291DE8::fn_80291DE8(diagonal, row[3]);
+    jj_fn_80291DE8::fn_80291DE8(coupling, row[4]);
+    fn_8029211C(motors, hasNext, diagonal, coupling);
+    jj_fn_802921B0::fn_802921B0(&motors.flags, &previous.m_m[0][0].m_col0.x);
+    hkMatrix6SetTranspose(row[0], previous);
+    fn_80290AC0(&correction);
+    hkMatrix6SetMul(correction, row[0], *previousScaled);
+    fn_8029193C(row[1], diagonal);
+    hkMatrix6Sub(row[1], correction);
 
+    for (int i = 0; i < 3; i++) {
+        hkReal& a = row[1].m_m[0][0](i, i);
+        hkReal& b = row[1].m_m[1][1](i, i);
+        a = hkMath::max2f(a, lbl_805A3E04);
+        f32 threshold = lbl_805A3E04;
+        b = hkMath::max2f(b, threshold);
+    }
+
+    fn_80290AC0(&inverse);
+    fn_8029193C(inverse, row[1]);
+    hkMatrix6SetInvert(row[1], inverse);
+    hkMatrix6SetMul(row[2], row[1], coupling);
+    fn_8029193C(previous, row[4]);
+    previousScaled = &row[2];
+}
+}
 
 // hkPoweredChain_BuildConstraintMatrixAndLuDecomposition (map name): fills the diagonal and next off-diagonal 6x6
 // blocks of every constraint's matrix entry (0x3C0 bytes each; the last constraint has no off-diagonal block),

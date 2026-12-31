@@ -41,7 +41,8 @@ grCrayonGimic::~grCrayonGimic() { }
 void grCrayonGimic::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grYakumono::startup(data, unk1, layerType);
     getStageData();
-    // MATCH-ONLY: reading the flag and returning gives the original's epilogue order (r31 restored before the link register)
+    // BYTES: zero code. The original restores r31 before the link register (a plain body loads the link register first):
+    // a test whose arms are both empty is dropped after scheduling, as in gr_ice_yama's processAnim.
     if (m_isUpdate) {
         return;
     }

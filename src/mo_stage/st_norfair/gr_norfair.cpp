@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h, as gr_plankton_bg)
 #include <gf/gf_model.h>
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
@@ -6,12 +7,6 @@
 
 #include <st_norfair/gr_norfair.h>
 #include <st_norfair/gr_norfair_anim.h>
-
-// MATCH-ONLY: the original emits the weak Ground::setMdlIndex before the constructor, as if a function using it came
-// first and was dropped; this unused static helper reproduces that position (a source-level cause was not found).
-static void unusedSetMdlIndex(grNorfair* ground) {
-    ground->setMdlIndex(0);
-}
 
 grNorfair::grNorfair(const char* taskName) : grYakumono(taskName) {
     m_state = 0;

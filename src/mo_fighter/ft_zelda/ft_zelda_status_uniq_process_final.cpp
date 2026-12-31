@@ -151,11 +151,8 @@ void ftZeldaStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
         absolute.m_slipChance = 1.0f;
         absolute.m_hitStopFrame = 1.0f;
         absolute.m_hitStopDelay = 1.0f;
-        // MATCH-ONLY: the original clears two adjacent flag fields here, m_region and the unnamed bit after it (two
-        // clears load the flag word through r0, one clear loads it into r4). The shared header leaves that bit unnamed,
-        // so the second clear goes through unk20_17, which covers both.
         absolute.m_region = 0;
-        absolute.unk20_17 = 0;
+        absolute.m_isCatch = 0;
         absolute.m_vector = data->m_vector;
         absolute.m_reactionEffect = data->m_reactionEffect;
         absolute.m_reactionFix = data->m_reactionFix;

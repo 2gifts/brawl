@@ -6,6 +6,8 @@ class ftPokeTrainerGeneralTermDecideModuleImpl : public ftGeneralTermDisideModul
 public:
     virtual bool checkEstablishSub(int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
                                    u32* returnWord, soGeneralTermCache* cache);
-    bool checkEstablishSubRecover(int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
+    // The recovery check: the map names it as a second checkEstablishSub. HYPOTHESIS: the first parameter is a flag
+    // pointer (the caller hands the address of a false local; the body never reads it).
+    bool checkEstablishSub(bool* flag, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
                                   u32* returnWord, soGeneralTermCache* cache);
 };

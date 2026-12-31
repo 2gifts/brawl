@@ -10,7 +10,7 @@ inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rat
 // BYTES: the original unit's constants start with these five floats, which no function of the unit reads (the split's
 // label lbl_27_rodata_22B8; the game's name is unknown).
 // HYPOTHESIS: they are the door walk's tuning values (z step, turn rate, 1.0, 0.15, glide rate) left in the pool.
-// MATCH-ONLY: extern only so the compiler keeps the unreferenced table (a static one is dropped).
+// Kept as an extern object (a static one is dropped), as the unread offsets of ft_status_uniq_process_swallowed.cpp.
 extern const float lbl_27_rodata_22B8[5] = {0.4f, 0.47f, 1.0f, 0.15f, 0.05f};
 
 void ftStatusUniqProcessGimmickDoor::initStatus(soModuleAccesser* moduleAccesser) {

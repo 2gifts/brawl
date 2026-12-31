@@ -343,10 +343,14 @@ ftDataProvider::ftDataTaskResource* ftDataProvider::searchTask(ftKind kind, int 
     return task;
 }
 
+// The first task of the free list.
+static inline ftDataProvider::ftDataTaskResource* getFreeTask(utList& list) {
+    return static_cast<ftDataProvider::ftDataTaskResource*>(list.getNode(0U));
+}
+
 extern const u8 lbl_27_rodata_1E18[]; // flags of each fighter kind; bit 1 = has a final smash file, bit 4 = has a MotionEtc file
 
 bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, srHeapType heap, srHeapType subHeap, bool p8) {
-    // MATCH-ONLY: the (0, ...) around the first free task of five cases gives the pointer the register of the original.
     ftDataTaskResource* newTask;
     switch (resourceType) {
     case Resource_Module: {
@@ -362,7 +366,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
             OSReport("#load fighter overlay kind:%d heap:%d \n", kind, heap);
             gfModuleManager::LoadRequestResult result;
             gfModuleManager::loadModuleRequest(&result, g_gfModuleManager, moduleName, heap, true, false);
-            ftDataTaskResource* freeTask = (0, static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U)));
+            ftDataTaskResource* freeTask = getFreeTask(m_freeTaskList);
             freeTask->init(NULL, kind, 0xFF, resourceType, 0xFF, 0xFF, p8, heap, 3, -1, false);
             m_freeTaskList.remove(freeTask);
             m_compTaskList.addTail(freeTask);
@@ -374,7 +378,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (task != NULL) {
             task->m_ref.m_count++;
         } else {
-            ftDataTaskResource* freeTask = (0, static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U)));
+            ftDataTaskResource* freeTask = getFreeTask(m_freeTaskList);
             char path[64];
             if (kind == 0x36) {
                 sprintf(path, "/fighter/mariod/FitMarioD.pac");
@@ -397,7 +401,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
             if (task != NULL) {
                 task->m_ref.m_count++;
             } else {
-                ftDataTaskResource* freeTask = (0, static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U)));
+                ftDataTaskResource* freeTask = getFreeTask(m_freeTaskList);
                 freeTask->init("/fighter/poketrainer/FitPokeTrainerEff.pac", -1, 0xFF, resourceType, 0xFF, 0xFF, p8, Heaps::FighterEffect, 3, -1, false);
                 m_freeTaskList.remove(freeTask);
                 m_activeTaskList.addTail(freeTask);
@@ -428,7 +432,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
             }
             int handle = g_sndSystem->loadSoundGroup(static_cast<SndGroupID>(lbl_27_rodata_1C60[soundKind]), heapLevel, true);
             OSReport("load fighter sound kind:%d ret:%x\n", soundKind, handle);
-            ftDataTaskResource* freeTask = (0, static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U)));
+            ftDataTaskResource* freeTask = getFreeTask(m_freeTaskList);
             freeTask->init(NULL, kind, 0xFF, resourceType, 0xFF, 0xFF, p8, heap, 3, handle, false);
             m_freeTaskList.remove(freeTask);
             m_compTaskList.addTail(freeTask);
@@ -436,7 +440,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         break;
     }
     case Resource_Model: {
-        newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+        newTask = getFreeTask(m_freeTaskList);
         bool isCompressed = false;
         if (m_isUseCompressedMode == true && g_HeapInfos[Heaps::FighterTechqniq].m_name != NULL && kind != Fighter_Koopa && kind != 0x30) {
             isCompressed = true;
@@ -492,7 +496,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (lbl_27_rodata_1E18[kind] & 0x10) {
             return false;
         }
-        newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+        newTask = getFreeTask(m_freeTaskList);
         char path[64];
         if (kind == 0x31) {
             makePath(path, s_fighterPaths[Fighter_Wario], s_motionSuffix, false);
@@ -508,7 +512,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (lbl_27_rodata_1E18[kind] & 0x10) {
             return false;
         }
-        newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+        newTask = getFreeTask(m_freeTaskList);
         char path[64];
         makePath(path, s_fighterPaths[kind], s_etcSuffix, false);
         newTask->init(path, kind, 0xFF, resourceType, p2, 0xFF, p8, heap, 3, -1, false);
@@ -520,7 +524,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (!(lbl_27_rodata_1E18[kind] & 0x10)) {
             return false;
         }
-        newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+        newTask = getFreeTask(m_freeTaskList);
         char path[64];
         makePath(path, s_fighterPaths[kind], s_motionEtcSuffix, false);
         newTask->init(path, kind, 0xFF, resourceType, p2, 0xFF, p8, heap, 3, -1, false);
@@ -532,7 +536,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (!(lbl_27_rodata_1E18[kind] & 2)) {
             return false;
         }
-        newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+        newTask = getFreeTask(m_freeTaskList);
         char path[64];
         if ((p5 & Costume_Spy) &&
             (kind == Fighter_PokeTrainer || kind == Fighter_Sonic || kind == Fighter_Fox || kind == Fighter_Falco ||
@@ -568,7 +572,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (task != NULL) {
             task->m_ref.m_count++;
         } else {
-            newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+            newTask = getFreeTask(m_freeTaskList);
             char path[64];
             if (lbl_27_rodata_12B0[kind] == 2) {
                 char suffix[16];
@@ -596,7 +600,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (task != NULL) {
             task->m_ref.m_count++;
         } else {
-            newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+            newTask = getFreeTask(m_freeTaskList);
             char path[64];
             if (lbl_27_rodata_12E8[kind] == 2) {
                 char suffix[16];
@@ -624,7 +628,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (task != NULL) {
             task->m_ref.m_count++;
         } else {
-            ftDataTaskResource* freeTask = (0, static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U)));
+            ftDataTaskResource* freeTask = getFreeTask(m_freeTaskList);
             char path[64];
             sprintf(path, "/fighter/%s", s_kirbyPaths[kind]);
             freeTask->init(path, kind, 0xFF, resourceType, 0xFF, 0xFF, p8, heap, 3, -1, false);
@@ -637,7 +641,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (s_kirbyModelTypes[kind] == 0 || p5 == Costume_Dark) {
             return false;
         }
-        newTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+        newTask = getFreeTask(m_freeTaskList);
         char path[64];
         if (p5 & Costume_Spy) {
             makePath(path, s_kirbyPaths[kind], s_spySuffix, false);
@@ -679,7 +683,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
             }
             int handle = g_sndSystem->loadSoundGroup(static_cast<SndGroupID>(lbl_27_rodata_1D3C[kind]), 3, true);
             OSReport("load kirby copy sound kind:%d ret:%x\n", kind, handle);
-            ftDataTaskResource* freeTask = static_cast<ftDataTaskResource*>(m_freeTaskList.getNode(0U));
+            ftDataTaskResource* freeTask = getFreeTask(m_freeTaskList);
             freeTask->init(NULL, kind, 0xFF, Resource_KirbySound, 0xFF, 0xFF, false, heap, 3, handle, false);
             m_freeTaskList.remove(freeTask);
             m_compTaskList.addTail(freeTask);

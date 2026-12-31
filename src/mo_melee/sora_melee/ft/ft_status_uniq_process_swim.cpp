@@ -316,8 +316,8 @@ void ftStatusUniqProcessSwim::exitStatus(soModuleAccesser* moduleAccesser, int n
     case 0xb8:
     case 0xb9:
     case 0xba: {
-        // MATCH-ONLY: the original's compare tree keeps a separate block for these statuses; the dead local keeps it
-        // from merging with the default and emits no code.
+        // BYTES: the original's compare tree keeps a separate block for these statuses; the dead local (no code) keeps
+        // it from merging with the default, as the dead statement of the waiting state in gr_crayon_yakumono_h.
         float unused = 0.0f;
         break;
     }

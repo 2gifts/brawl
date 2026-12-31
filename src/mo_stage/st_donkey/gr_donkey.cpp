@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h, as gr_plankton_bg)
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
@@ -12,11 +13,6 @@
 
 // ---- base ----
 
-
-// MATCH-ONLY: deadstripped function that makes this unit emit Ground::setMdlIndex first (as in gr_famicom.cpp)
-static void emitSetMdlIndex(grDonkey* ground, s32 mdlIndex) {
-    ground->setMdlIndex(mdlIndex);
-}
 
 grDonkey::grDonkey(const char* taskName) : grYakumono(taskName) {
     m_state = 0;

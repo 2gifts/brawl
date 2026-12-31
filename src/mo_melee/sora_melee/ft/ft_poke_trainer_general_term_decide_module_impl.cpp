@@ -49,9 +49,6 @@ public:
 using jj_387034::Class_1250;
 using jj_387034::Class_20E8;
 
-// MATCH-ONLY: the helper is handed only the address of a local flag.
-extern "C" bool checkEstablishSubRecover__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(void*, bool*);
-
 bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
     int id, soGeneralTerm* term, soModuleAccesser* accesser, u32* returnWord, soGeneralTermCache* cache) {
  if (id <= 0x4e1f) return ftGeneralTermDisideModuleImpl::checkEstablishSub(id, term, accesser, returnWord, cache);
@@ -67,7 +64,7 @@ bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
   float diff = (float)(double)nw4r::math::FAbs(clamped - previous);
   return diff > soValueAccesser::getConstantFloat(accesser, 0xfa0, 0);
  }
- case 0x4e21: { bool value = false; return checkEstablishSubRecover__40ftPokeTrainerGeneralTermDecideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache(this, &value); }
+ case 0x4e21: { bool value = false; return checkEstablishSub(&value, term, accesser, returnWord, cache); }
  case 0x4e22: return accesser->m_enumerationStart->m_situationModule->getKind() == 5;
  case 0x4e23: {
   bool result = false;
@@ -92,8 +89,8 @@ bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
  }
 }
 
-bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSubRecover(
-    int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
+bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
+    bool* flag, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
     u32* returnWord, soGeneralTermCache* cache)
 {
     if (moduleAccesser->getWorkManageModule().getInt(0x10000045) <= 0 &&

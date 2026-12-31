@@ -10,8 +10,8 @@ aiIpBuf::aiIpBuf() {
     m_index = 0;
 }
 
-// MATCH-ONLY: __restrict lets the loads move across the stores as in the original (the map name has no const).
-void aiIpBuf::update(Vec2f* __restrict stick, u32* __restrict button) {
+// The input is read through pointers to const, which lets its loads move across the stores (map name without signature).
+void aiIpBuf::update(const Vec2f* stick, const u32* button) {
     m_index++;
     if (m_index >= 16) {
         m_index = 0;

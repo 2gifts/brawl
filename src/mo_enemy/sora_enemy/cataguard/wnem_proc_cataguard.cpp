@@ -128,10 +128,13 @@ void wnemCataguardProc::HelmIdol(wnemSimple* wn, soModuleAccesser* acc) {
     }
 }
 
+// HYPOTHESIS: name; the float parameters are read by value through a helper (a direct read of the slot gives the
+// speed f31 and the angle f30, swapped against the original).
+static inline float getFloatParam(wnemSimple* wn, s32 index) {
+    return wn->m_floatParams.at(index);
+}
+
 void wnemCataguardProc::HelmBullet(wnemSimple* wn, soModuleAccesser* acc) {
-    // MATCH-ONLY: the original .rodata has 1.0f before the degrees-to-radians factor; MWCC pools literals by first
-    // use, so mention it first.
-    (void)1.0f;
     // BYTES: declared at function scope; declared in the bounce block, the dot product takes f30 instead of f31.
     float dot;
     wnemCataguardHelmParam* param = NULL;
@@ -157,19 +160,18 @@ void wnemCataguardProc::HelmBullet(wnemSimple* wn, soModuleAccesser* acc) {
         // The launch direction and the speed from the float parameters; link id 0 takes the speed from the
         // description, id 1 and 2 turn the direction by the angle (id 1 the other way).
         float angle;
-        float speed;
+        // BYTES: the default is overwritten on both paths; it puts 1.0 ahead of the degrees-to-radians factor in the
+        // constant pool (as ft_dedede activeArticle's unused angle).
+        float speed = 1.0f;
         Vec2f dir;
-        dir.m_x = wn->m_floatParams.at(0);
-        dir.m_y = wn->m_floatParams.at(1);
+        dir.m_x = getFloatParam(wn, 0);
+        dir.m_y = getFloatParam(wn, 1);
         if (wn->m_linkId == 0) {
             speed = param->m_speed;
         } else {
-            // MATCH-ONLY: the reference to the parameter slot gives the speed f30 (and the angle f31) as in the
-            // original; a plain copy or a ternary swaps the two.
-            float& paramSpeed = wn->m_floatParams.at(2);
-            speed = paramSpeed;
+            speed = getFloatParam(wn, 2);
         }
-        angle = wn->m_floatParams.at(3);
+        angle = getFloatParam(wn, 3);
         dir.normalize();
         dir.m_x *= speed;
         dir.m_y *= speed;

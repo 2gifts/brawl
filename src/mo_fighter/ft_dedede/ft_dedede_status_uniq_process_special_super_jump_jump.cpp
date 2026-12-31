@@ -98,12 +98,8 @@ void ftDededeStatusUniqProcessSpecialSuperJumpJump::execStatus(soModuleAccesser*
 void ftDededeStatusUniqProcessSpecialSuperJumpJump::execStop(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getPostureModule().getLr() == -1.0f) {
         Vec3f original = moduleAccesser->getModelModule().getNodeRotate(7);
-        // MATCH-ONLY: keep the original Z load live while building the replacement rotation.
-        float z = original.m_z;
         Vec3f rotate;
-        rotate.m_x = original.m_x;
-        rotate.m_y = 180.0f;
-        rotate.m_z = z;
+        rotate.set(original.m_x, 180.0f, original.m_z);
         moduleAccesser->getModelModule().setNodeRotate(7, &rotate);
     }
 }

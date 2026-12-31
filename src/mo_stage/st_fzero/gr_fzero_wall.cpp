@@ -11,9 +11,9 @@
 // The .text/.data layout and relocations agree with the original (the weak array copies, vtable and RTTI order).
 #include <gr/gr_calc_world_callback.h>
 #include <yk/yk_no_hit_normal.h>
-// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 2> before the grFzeroAttack/grFzeroWall classes (their vtables and RTTI come
-// out before it); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
-enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 2>) };
+// BYTES: instantiation order. The original completes soArrayVector<soCollisionAttackPart, 2> before the grFzeroAttack/grFzeroWall classes, which moves their
+// vtables and RTTI against it in .data; the size check comes first (as gr_norfair_wall, so_null's sizeof order).
+static_assert(sizeof(soArrayVector<soCollisionAttackPart, 2>) == 0x12C, "Class is wrong size!");
 #include <st_fzero/gr_fzero.h>
 #include <math.h>
 #include <nw4r/math/math_arithmetic.h>

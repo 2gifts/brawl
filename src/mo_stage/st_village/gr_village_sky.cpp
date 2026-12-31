@@ -19,7 +19,8 @@ grVillageSky::~grVillageSky() {
 
 void grVillageSky::update(float deltaFrame) {
     grVillage::update(deltaFrame);
-    // MATCH-ONLY: the original keeps a stack frame and a saved `this` around the call; reading the flag and returning gives it
+    // BYTES: zero code. The original keeps a stack frame and a saved `this` around the call (a plain body is a tail
+    // branch): a test whose arms are both empty is dropped after register allocation, as in gr_ice_yama's processAnim.
     if (m_isUpdate) {
         return;
     }

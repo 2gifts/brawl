@@ -7,9 +7,6 @@
 #include <so/so_module_accesser.h>
 #include <so/stageobject.h>
 
-// MATCH-ONLY: the colour byte (bit 7 = spycloak) is handed over unnormalised in the bool parameter.
-extern "C" u32 getModelResId__20ftCommonDataAccesserCFi6ftKindb(const ftCommonDataAccesser* self, int slotNo, ftKind kind, u8 color);
-
 // The fighter's resource ids come from its common data (by fighter kind, resource slot and costume); the costume number
 // gets bit 7 while the fighter wears the spycloak.
 u32 ftResourceIdAccesserImpl::getMdlResId() const {
@@ -18,7 +15,7 @@ u32 ftResourceIdAccesserImpl::getMdlResId() const {
     if (owner->getSpycloak() == true) {
         color |= 0x80;
     }
-    return getModelResId__20ftCommonDataAccesserCFi6ftKindb(&g_ftCommonDataAccesser, m_moduleAccsr->getHeapModule().getSlotNo(), static_cast<ftKind>(m_moduleAccsr->getStageObject().soGetSubKind()), color);
+    return g_ftCommonDataAccesser.getModelResId(m_moduleAccsr->getHeapModule().getSlotNo(), static_cast<ftKind>(m_moduleAccsr->getStageObject().soGetSubKind()), color);
 }
 
 // The motion resource of the slot, unless the kind has a combined motion/etc resource.

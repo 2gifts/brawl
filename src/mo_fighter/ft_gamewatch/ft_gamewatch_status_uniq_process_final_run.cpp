@@ -74,7 +74,8 @@ void ftGameWatchStatusUniqProcessFinalRun::execStatus(soModuleAccesser* moduleAc
 
 void ftGameWatchStatusUniqProcessFinalRun::setMotionRate(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& workManage = moduleAccesser->getWorkManageModule();
-    double magnitude = fabs(workManage.getFloat(0x21000005)); // MATCH-ONLY: the double result is narrowed afterwards
+    // The absolute value is rounded from a double temporary (fabs, then frsp), as in gr_adventure_elasticity.
+    double magnitude = fabs(workManage.getFloat(0x21000005));
     float speed = (float)magnitude;
     float rate = moduleAccesser->getWorkManageModule().getFloat(0x21000007);
     rate = speed * rate;

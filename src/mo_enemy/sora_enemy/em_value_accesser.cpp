@@ -194,8 +194,8 @@ static emKineticModuleImpl& getEmKinetic(const soModuleAccesser& moduleAccesser)
     return dynamic_cast<emKineticModuleImpl&>(moduleAccesser.getKineticModule());
 }
 
-// MATCH-ONLY: the original compares the id signed (cmpw), but the cores override soValueAccesser's, which the shadow
-// so/so_value_accesser.h declares with u32; the original's cores most likely take int, hence the signed local `kind`.
+// BYTES: the original compares the id signed (cmpw) through the signed local `kind`, as ftValueAccesser's and
+// itValueAccesser's cores do (the cores override soValueAccesser's, declared with u32).
 float emValueAccesser::getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32 id, u32 p3) {
     s32 kind = id;
     if (kind <= 999) {

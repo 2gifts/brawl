@@ -119,7 +119,9 @@ void ftStatusUniqProcessSwallowedThrown::initStatus(soModuleAccesser* moduleAcce
     Vec2f velocity;
     if (!moduleAccesser->getWorkManageModule().isFlag(0x22000010)) {
         float throwSpeed = moduleAccesser->getWorkManageModule().getFloat(0x21000004);
-        float zero = 0.0f; // MATCH-ONLY: a named zero keeps the (value, zero) operand order of the compare
+        // BYTES: a named zero (plain code in ft_marth_status_uniq_process_special_hi.cpp) keeps the (value, zero)
+        // operand order of the compare; a literal in either order 99.96%.
+        float zero = 0.0f;
         if (throwSpeed != zero) {
             velocity.m_x = speedScale * moduleAccesser->getWorkManageModule().getFloat(0x21000004);
         } else {

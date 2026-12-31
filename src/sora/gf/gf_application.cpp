@@ -61,10 +61,6 @@ void AXQuit();
 void srand(unsigned int seed);
 void fn_8020A37C();
 void fn_800244C4(const void* heapInfos);
-void fn_80026B14();
-
-
-void fn_80026CBC(gfModuleManager* manager);
 void fn_8002FDF4();
 void fn_800367C8();
 void fn_80036C5C(gfHomeMenu* homeMenu);
@@ -239,7 +235,7 @@ void gfApplication::init() {
     initGraphic();
     gfShutdownManager::initilize();
     gfFileIOManager::create();
-    fn_80026B14();
+    gfModuleManager::create();
     gfFileIOManager::ipSwitchCallback();
 
     s32 seed = OSGetTick() & 0x07FFFFFF;
@@ -531,7 +527,7 @@ bool gfApplication::gameProc(int frame) {
     m_sceneManager->process();
     m_taskScheduler->process(unkED_01);
     gfFileIO::server();
-    fn_80026CBC(g_gfModuleManager);
+    g_gfModuleManager->update();
     m_taskScheduler->updateStatus();
     m_sceneManager->postProcess();
     return m_pauseState != 0;

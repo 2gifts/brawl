@@ -435,6 +435,7 @@ mo_melee/sora_melee/so/so_status_module_impl.cpp:
 
 mo_melee/sora_melee/so/transition/so_transition_module_impl.cpp:
 	.text       start:0x000767A0 end:0x0007756C
+	.data       start:0x00008E48 end:0x00008F10
 
 mo_melee/sora_melee/so/transition/so_transition_term_copy_ctor.cpp:
 	.text       start:0x0007756C end:0x00077588
@@ -10467,6 +10468,9 @@ mo_melee/sora_melee/ft/ft_log_attack_info_module.cpp:
 
 mo_melee/sora_melee/wn/wn_weapon.cpp:
 	.text       start:0x001D7EF0 end:0x001DBA64
+	.rodata     start:0x00002738 end:0x000027A0
+	.data       start:0x00044D90 end:0x00045730
+	.bss        start:0x00005088 end:0x00005090
 
 mo_melee/sora_melee/wn/wn_kinetic_energy_normal.cpp:
 	.text       start:0x001DBA64 end:0x001DBE08
@@ -10620,6 +10624,7 @@ mo_melee/sora_melee/ai/ai_stat.cpp:
 	.text       start:0x00206D94 end:0x0020C59C
 	.ctors      start:0x0000029C end:0x000002A0
 	.rodata     start:0x00002F68 end:0x00003000
+	.data       start:0x000485F8 end:0x00048F50
 	.bss        start:0x00005528 end:0x00005658
 
 mo_melee/sora_melee/ai/ai_act.cpp:
@@ -12173,6 +12178,8 @@ mo_melee/sora_melee/wn/wn_kirby_pikmin.cpp:
 mo_melee/sora_melee/ft/ft_kirby_copy_ability_id_converter.cpp:
 	.text       start:0x0030F7D0 end:0x0030FC4C
 	.ctors      start:0x000003A0 end:0x000003A4
+	.rodata     start:0x000065C8 end:0x00007458
+	.bss        start:0x00007790 end:0x00007B10
 
 mo_melee/sora_melee/ft/ft_fox_status_uniq_process_illusion.cpp:
 	.text       start:0x0030FC4C end:0x003104B0

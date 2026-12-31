@@ -110,7 +110,16 @@ public:
     virtual void clearRotSpeed();
 #endif
 
+#ifdef SO_KINETIC_NORMAL_SET_BRAKE_INLINE
+    // Opt-in: the brake setter as the inline member it is (the fighter RELs that call it out of line carry weak copies;
+    // a unit that expands it everywhere emits none).
+    void setBrake(Vec2f* brake) {
+        m_brake.m_x = brake->m_x;
+        m_brake.m_y = brake->m_y;
+    }
+#else
     void setBrake(Vec2f* brake);
+#endif
     void setStableSpeed(Vec2f* speed); // HYPOTHESIS: sets the target speed (m_speedTarget); weak in the fighter RELs
     void setSpeed(Vec2f* speed);
 

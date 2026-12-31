@@ -573,9 +573,9 @@ public:
         // direct call, in both initStatus and execFixPos; a reused variable let the right z load share f1).
         register f32 frZ, frXY, frRhsZ, frLhsZ, frRhsXY, frLhsXY;
 #elif defined(MT_VEC3F_SUB_FRESH_REGS) && defined(MT_VEC3F_SUB_FRESH_REGS_RIGHT_Z_SECOND)
-        // MATCH-ONLY: declaration order found by search: left XY, right Z, right XY, left Z, then the Z and XY differences
-        // (ftUtil: isBodyUp's `offset -= base` and calcAdventureMulValue's `target - pos`; this order
-        // is one of the few found that give both functions the native colouring; the default order misses isBodyUp).
+        // BYTES: left XY, right Z, right XY, left Z, then the Z and XY differences (ftUtil: isBodyUp's `offset -= base` and
+        // calcAdventureMulValue's `target - pos`; one of the few orders that give both the native colouring, the default
+        // misses isBodyUp), a declaration-order choice like MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST.
         register f32 frLhsXY, frRhsZ, frRhsXY, frLhsZ, frZ, frXY;
 #elif defined(MT_VEC3F_SUB_FRESH_REGS)
         register f32 frLhsXY, frRhsXY, frLhsZ, frRhsZ, frXY, frZ;

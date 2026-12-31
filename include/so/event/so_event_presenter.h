@@ -135,6 +135,37 @@ public:
 
 #if defined(FT_MODULE_BUILDER) || defined(SO_EVENT_OBSERVER_ADD_SUB_EXTERN)
     void addObserverSub(s32 manageId, T* obsvr, s8 p3); // BYTES: a call into sora_melee in the fighter RELs
+#elif defined(SO_EVENT_OBSERVER_PREDICATES)
+    // The registered-state tests as nested inline predicates (opt-in). One source then gives the original code both for
+    // the stand-alone weak addObserver of an observer class and for a registration inlined into a larger function
+    // (Weapon::initialize): the four flags are the predicates' results, cleared outermost first. The variants below
+    // with named flags need a different declaration order at each inline depth.
+    // HYPOTHESIS: the predicates' names.
+    bool isValidId() const { return getManageId() >= 0 && m_unitID >= 0; }
+    bool isEntry() const { return isValidId() && m_sendID > -1; }
+    bool isEntryManager() const {
+        return isEntry() && soEventSystem::getInstance()->getInstanceManager().isContain(getManageId()) == true;
+    }
+    bool isEntryUnit() const {
+        return isEntryManager() && soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 1;
+    }
+    void addObserverSub(s32 manageId, T* obsvr, s8 p3) {
+        if (isEntryUnit() == true) {
+            s32 removeID = getManageId();
+            removeObserver(removeID);
+        }
+        if (manageId <= -1 || m_unitID <= -1 ||
+                              soEventSystem::getInstance()->getInstanceManager().
+                                                            isContain(manageId) == false)
+            return;
+        soEventManager* eventManager = soEventSystem::getInstance()->
+                                                      getManager(manageId);
+        if (eventManager->isNullUnit(m_unitID) != true) {
+            m_sendID = addObserverPrivate(manageId, obsvr, p3);
+            if (m_sendID > -1 && getObserverId() > -1)
+                m_manageID = manageId;
+        }
+    }
 #else
     void addObserverSub(s32 manageId, T* obsvr, s8 p3) {
 #if defined(GR_YAKUMONO_UNIT)
@@ -581,6 +612,10 @@ class soEventPresenter {
 #if defined(SO_COLLISION_HIT_PRESENTER_LOOKUP) || defined(FT_ENTRY_UNIT)
     s16 getPresenterManageId() const { return m_manageID; }
 #endif
+#ifdef SO_EVENT_PRESENTER_LOOKUP_ONE_MANAGE_ID
+    // HYPOTHESIS: name and s32 result as soEventObserver::getManageId (non-const here: a const getter, or the field itself, puts the ID in another register).
+    s32 getManageId() { return m_manageID; }
+#endif
 #ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
     bool checkManageId(bool useAccessor = false) const {
         const s16 mId = useAccessor ? getPresenterManageId() : m_manageID;
@@ -663,8 +698,8 @@ class soEventPresenter {
     // The constructor's lookup: caches the list of a registered manager.
     bool lookupObserverList() {
 #ifdef SO_EVENT_PRESENTER_LOOKUP_ONE_MANAGE_ID
-        // MATCH-ONLY (opt-in, Kirby's hammer): both tests share one read of the manage ID.
-        const s16 manageId = static_cast<int>(m_manageID);
+        // Opt-in (Kirby's hammer): both tests share one read of the manage ID, through the s32 getter.
+        const s16 manageId = getManageId();
         if (manageId <= -1 || !soEventSystem::getInstance()->getInstanceManager().isContain(manageId))
             return false;
 #else

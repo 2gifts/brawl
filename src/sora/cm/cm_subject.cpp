@@ -44,6 +44,7 @@ void cmSubject::setRange(Rect2D* range) {
 
 extern const float lbl_805A1E64;
 extern const float lbl_805A1E68;
+extern const float lbl_805A1E78; // 0.01f
 
 // Moves the camera range a step towards the target range (m_60): each edge moves by its whole distance, or by
 // 10% * scale of it when the distance is over 20% * scale; m_76 keeps the remaining distance.
@@ -152,7 +153,7 @@ void cmSubject::draw(float scale) {
     Vec3f corners[5];
     gfCameraManager::getManager();
     gfCameraManager::getManager()->m_cameras[0].setGX();
-    if ((float)fabs(scale - 1.0f) > 0.00001f) {
+    if ((float)fabs(scale - 1.0f) > lbl_805A1E78) {
         corners[0] = Vec3f(m_pos.m_x + m_range.m_left * scale, m_pos.m_y + m_range.m_up * scale, 0.0f);
         corners[1] = Vec3f(m_pos.m_x + m_range.m_left * scale, m_pos.m_y + m_range.m_down * scale, 0.0f);
         corners[2] = Vec3f(m_pos.m_x + m_range.m_right * scale, m_pos.m_y + m_range.m_down * scale, 0.0f);

@@ -271,7 +271,8 @@ void grAdventureEnemyCreator::setValidAttachedEffect(u32 unk1) {
     }
 }
 
-// MATCH-ONLY: __restrict lets the damage be loaded before the registers are saved, without a change of the symbol.
+// BYTES: __restrict, the original loads the damage before it saves the registers (as gr_earth_oniyon; a pointer to
+// const would change the symbol the vtable names).
 void grAdventureEnemyCreator::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     unk15C -= static_cast<int>(damage->unk4);
     changeNodeAnim(1, 0);

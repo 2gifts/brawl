@@ -1,4 +1,5 @@
 #include <ms/ms_char_writer.h>
+#include <ms/ms_resfont.h>
 #include <nw4r/ut/ut_Font.h>
 #include <revolution/GX.h>
 #include <types.h>
@@ -45,11 +46,8 @@ ms::CharWriter::CharWriter()
 
 ms::CharWriter::~CharWriter() { }
 
-// HYPOTHESIS: looks the font resource up by id and keeps the per-font scale of the large font (id 4).
-extern "C" void* fn_8006CBA0(int);
-
 void SetFontResource(ms::CharWriter* w, int id) {
-    w->m_font = static_cast<nw4r::ut::Font*>(fn_8006CBA0(id));
+    w->m_font = FontData::getFontResource(id);
     switch (id) {
     case 4:
         w->m_adjustFontScale = 1.73f;

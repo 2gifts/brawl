@@ -68,15 +68,11 @@ void ftWarioStatusUniqProcessSpecialLw::execStatus(soModuleAccesser* a) {
         if (level >= 2) {
             float speedY;
             if (level == 2) {
-                // BYTES: retain the native threshold declaration order.
-                int minimum;
                 int maximum = param->chargeSecondsMax;
                 if (frames > maximum * 60) frames = maximum * 60;
-                minimum = param->chargeSecondsLevel2;
-                // MATCH-ONLY: second read of unk8 keeps the native register order.
                 frames -= param->chargeSecondsLevel2 * 60;
                 if (frames < 0) frames = 0;
-                float range = (float)(maximum - minimum);
+                float range = (float)(maximum - param->chargeSecondsLevel2);
                 float elapsed = (float)frames;
                 float fraction = elapsed / (60.0f * range);
                 speedY = param->jumpSpeedYLevel2Min + fraction * (param->jumpSpeedYLevel2Max - param->jumpSpeedYLevel2Min);
