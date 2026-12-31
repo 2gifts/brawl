@@ -321,6 +321,11 @@ public:
 
 #ifdef MT_VEC3F_CTOR_IN_UNIT
     Vec3f(); // BYTES: the unit defines it inline after its functions, so that new Vec3f[n] passes its weak copy.
+#elif defined(MT_VEC3F_CTOR_STATEMENT)
+    // BYTES: array new passes no constructor when its body is empty. With a statement in it, even one without code, new
+    // Vec3f[n] passes the weak copy, which comes out right after the first function that uses it (as in the original).
+    // HYPOTHESIS: what the original's body holds (a base's empty constructor gives the same bytes).
+    Vec3f() { (void)0; }
 #else
     Vec3f() { }
 #endif

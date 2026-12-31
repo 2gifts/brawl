@@ -1504,7 +1504,7 @@ config.libs = [
             Object(Matching, "sora/ef/ef_particle.cpp"),
             Object(Matching, "sora/ef/ef_screen.cpp"),
             Object(Matching, "sora/ec/ec_mgr.cpp"),
-            Object(NonMatching, "sora/ec/ec_trace.cpp"),
+            Object(Matching, "sora/ec/ec_trace.cpp"),
             Object(Matching, "sora/cm/cm_controller_tech.cpp"),
             Object(NonMatching, "sora/cm/cm_controller_demo.cpp"),
             Object(Matching, "sora/ty/ty_seal_listmng.cpp"),
