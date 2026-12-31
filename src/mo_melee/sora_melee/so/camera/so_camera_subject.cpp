@@ -43,6 +43,14 @@ void soCameraSubject::deactivate() {
     subject->unRegist();
 }
 
+void soCameraSubject::reset() {
+    m_cmSubject->clear();
+    resetRange();
+    m_isEnableUpdatePos = true;
+    m_isResetRange = true;
+    m_isEnableInterpolatePos = false;
+}
+
 static inline void camSetRect(Rect2D* r, float left, float right, float up, float down) {
     r->m_left = left;
     r->m_right = right;
@@ -166,14 +174,6 @@ void soCameraSubject::update(Vec3f* pos, Vec3f* prevPos, soModuleAccesser* modul
         subject->unk70 = reinterpret_cast<camZoomView*>(m_zoomParam)->unkC;
     }
     subject->m_state = isActive == true ? m_activeState : 1;
-}
-
-void soCameraSubject::reset() {
-    m_cmSubject->clear();
-    resetRange();
-    m_isEnableUpdatePos = true;
-    m_isResetRange = true;
-    m_isEnableInterpolatePos = false;
 }
 
 void soCameraSubject::sleep() {
