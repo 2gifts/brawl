@@ -108,8 +108,8 @@ void stScnObjCallBack::setFogColor(int index, stFogColor* color) {
 
 
 static inline bool stIsFogColorDelta(stFogColor& c) {
-    float r = c.m_c[0];
     float g = c.m_c[1];
+    float r = c.m_c[0];
     float b = c.m_c[2];
     float a = c.m_c[3];
     return (stFogAbs(r) > 0.0001f) | (stFogAbs(g) > 0.0001f) | (stFogAbs(b) > 0.0001f) | (stFogAbs(a) > 0.0001f);
@@ -193,13 +193,9 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_238310 {
-extern "C" void __ct__18stDifLightParamSetFv(void) {}
+stDifLightParamSet::stDifLightParamSet() {
 }
 
-// TODO: clean up, give variables real names
-namespace jj_238314 {
-extern "C" void __ct__19stSpecLightParamSetFv(void) {}
+stSpecLightParamSet::stSpecLightParamSet() {
 }
 

@@ -49,8 +49,12 @@ struct stFogParamSet {
 };
 static_assert(sizeof(stFogParamSet) == 0x2C, "Class is wrong size!");
 
+// MSL's float fabs shape: the double result is its own value, then narrowed.
+static inline double stFogAbsDouble(double x) {
+    return __fabs(x);
+}
 static inline float stFogAbs(float x) {
-    return (float)__fabs(x);
+    return stFogAbsDouble(x);
 }
 static inline int stIsFogDelta(float a, float b) {
     return (stFogAbs(a) > 0.0001f) | (stFogAbs(b) > 0.0001f);
