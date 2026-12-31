@@ -90,6 +90,7 @@ public:
     nw4r::g3d::ScnMdlExpand* unkE0;         // 0xE0
     nw4r::g3d::ScnMdlExpand* unkE4;         // 0xE4
 
+    muQueueMeleePlayer() { }
     ~muQueueMeleePlayer() { }
     void setObjects(MuObject* c4, MuObject* c8, MuObject* cc, MuObject* d0, MuObject* d4, MuObject* d8, MuObject* dc, nw4r::g3d::ScnMdlExpand* e0, nw4r::g3d::ScnMdlExpand* e4) {
         unkC4 = c4;

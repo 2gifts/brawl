@@ -7116,7 +7116,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(Matching, "mo_menu/mu_queue_melee_rule.cpp"),
-            Object(NonMatching, "mo_menu/mu_queue_melee_entry.cpp"),
+            Object(Matching, "mo_menu/mu_queue_melee_entry.cpp"),
         ],
     },
     {
