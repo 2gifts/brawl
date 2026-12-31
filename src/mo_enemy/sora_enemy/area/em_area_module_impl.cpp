@@ -47,12 +47,6 @@ inline float Vec3f::length() {
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
-// Stand-ins for functions of sora_melee that the headers do not declare (module map: unnamed).
-extern "C" {
-// HYPOTHESIS: ftStatus predicates of a fighter status kind (the downed-and-waiting statuses, and holding a smash).
-bool fn_27_14D530(int statusKind);
-bool fn_27_14D550(int statusKind);
-}
 // MSL's atan2f, called through its out-of-line weak copy (shared with the kinetic module unit).
 extern "C" float atan2f(float y, float x);
 
@@ -1162,28 +1156,28 @@ float emAreaModuleImpl::getTargetFoundPostureScl(soModuleAccesser* acc, s32 area
 
 bool emAreaModuleImpl::isTargetFighterDownWait(soModuleAccesser* acc, u32 area) {
     if (area <= 3) {
-        return fn_27_14D530(getTargetStatusKind(acc, area));
+        return ftExternalValueAccesser::isDownWait(getTargetStatusKind(acc, area));
     }
     return false;
 }
 
 bool emAreaModuleImpl::isTargetFighterSmashHold(soModuleAccesser* acc, u32 area) {
     if (area <= 3) {
-        return fn_27_14D550(getTargetStatusKind(acc, area));
+        return ftExternalValueAccesser::isSmashHold(getTargetStatusKind(acc, area));
     }
     return false;
 }
 
 bool emAreaModuleImpl::isTargetFighterFoundDownWait(soModuleAccesser* acc, u32 area) {
     if (area <= 3) {
-        return fn_27_14D530(getTargetFoundStatusKind(acc, area));
+        return ftExternalValueAccesser::isDownWait(getTargetFoundStatusKind(acc, area));
     }
     return false;
 }
 
 bool emAreaModuleImpl::isTargetFighterFoundSmashHold(soModuleAccesser* acc, u32 area) {
     if (area <= 3) {
-        return fn_27_14D550(getTargetFoundStatusKind(acc, area));
+        return ftExternalValueAccesser::isSmashHold(getTargetFoundStatusKind(acc, area));
     }
     return false;
 }

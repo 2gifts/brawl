@@ -115,6 +115,12 @@ struct ftParam {
 struct ftParamEtc {
     u8 unk00[0x3C];
     float* unk3C;
+    u8 unk40[0x8];
+    // The hit target table of the fighter (ftExternalValueAccesser::getHitTarget reads it).
+    struct HitTargets {
+        int* m_data;
+        int m_count;
+    }* m_hitTargets; // 0x48
 };
 
 struct ftKindData {
@@ -296,7 +302,8 @@ struct ftStatusFlagData {
     bool isUnk4_13() const { return unk4_13; }
     bool isUnk4_14() const { return unk4_14; }
 #else
-    u32 : 5;
+    u32 : 4;
+    u32 unk0_4 : 1; // HYPOTHESIS: the fighter cannot be caught in these statuses (ftExternalValueAccesser::isCanCapture)
     u32 unk0_5 : 1; // HYPOTHESIS: in these statuses Fighter::processUpdate sets the ground cloud-through from the stick
     u32 : 22;
     u32 noTread : 1;

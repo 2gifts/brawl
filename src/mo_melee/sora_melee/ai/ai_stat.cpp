@@ -13,6 +13,7 @@
 #include <mt/mt_common.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_common_data_accesser.h>
+#include <ft/ft_external_value_accesser.h>
 #include <ft/ft_owner.h>
 #include <gr/collision/gr_collision_status.h>
 #include <it/it_manager.h>
@@ -36,9 +37,6 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <wn/fox/wn_fox_land_master.h>
 #include <wn/snake/wn_snake_rgb6_sight.h>
-
-// The line work of one touch side of the object's ground collision (sora_melee 0x14D418, no map name).
-extern "C" grCollisionLineWork* fn_27_14D418(StageObject* stageObject, int touchId);
 
 // HYPOTHESIS: the Lucario aura ball charge record of the fighter data, as in wn_lucario_aura_ball.cpp (only the read fields).
 struct ftLucarioAuraBallParam {
@@ -2306,7 +2304,7 @@ void aiStat::set_floor_info(StageObject* stageObject) {
                     mgr->get_under_floor(&pos, &m_floor, NULL, -1, -9999.9f, 0.0f, 0.0f);
                 }
             } else {
-                grCollisionLineWork* lineWork = fn_27_14D418(stageObject, grCollStatus::Touch_Down);
+                grCollisionLineWork* lineWork = ftExternalValueAccesser::getGroundTouchLineWork(stageObject, grCollStatus::Touch_Down);
                 m_floor = mgr->search_blk(lineWork->m_collision, lineWork->m_collisionJoint, lineWork->m_collisionLine);
             }
             if (m_floor == NULL || !(m_floor->m_flags & 2)) {

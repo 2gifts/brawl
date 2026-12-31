@@ -1,6 +1,7 @@
 #define MT_VEC3F_SUB_FRESH_REGS
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/fighter.h>
+#include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
 #include <so/so_kinetic_utility.h>
 #include <so/so_value_accesser.h>
@@ -16,9 +17,6 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
-
-// Defined in ft_external_value_accesser.cpp.
-extern "C" bool fn_27_14D610(StageObject*);
 
 // MATCH-ONLY: the original pool starts with a second copy of the two vertical offsets.
 extern const float lbl_27_rodata_2470[] = { 3.4f, 8.4f };
@@ -54,7 +52,7 @@ void ftStatusUniqProcessSwallowed::initStatus(soModuleAccesser* acc) {
     ftManager* manager = g_ftManager;
     Fighter* parent = manager->getFighter(manager->getEntryIdFromTaskId(task, NULL), -1);
     acc->getWorkManageModule().setInt(parent->getFtKind(), 0x20000001);
-    if (fn_27_14D610(parent)) {
+    if (ftExternalValueAccesser::isKirbyCopyDedede(parent)) {
         acc->getWorkManageModule().onFlag(0x22000013);
     } else {
         acc->getWorkManageModule().offFlag(0x22000013);
