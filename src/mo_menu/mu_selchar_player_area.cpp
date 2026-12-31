@@ -211,14 +211,14 @@ void muSelCharPlayerArea::initCharKind(MuSelchkind charKind) {
     m_charKind = charKind;
 }
 
-// Makes the texts of the area: the name on its button, the lines of the lists, the name that is typed and the names of
-// the friend.
 // HYPOTHESIS: name; an inline getter of the original (a load through a const area: a plain local gives the wifi object
 // another saved register, 99.85%).
 static inline MuObject* getObj(const muSelCharPlayerArea* area, int index) {
     return area->m_objs[index];
 }
 
+// Makes the texts of the area: the name on its button, the lines of the lists, the name that is typed and the names of
+// the friend.
 void muSelCharPlayerArea::initMsg(void* msgData) {
     u32 lineIndex;
     int i;
