@@ -40,12 +40,10 @@ public:
 #endif
     virtual void notifyEventSetDamage(float);
     virtual void notifyEventBeat();
-#ifdef FT_ENTRY_UNIT
-    virtual void notifyEventDeadPartner(int instanceIndex, int unk);
-#elif defined(FT_MODULE_BUILDER)
+#ifdef FT_MODULE_BUILDER
     virtual void notifyEventDeadPartner(int index) { }
 #else
-    virtual void notifyEventDeadPartner(int index);
+    virtual void notifyEventDeadPartner(int instanceIndex, int unk);
 #endif
 #ifdef FT_MODULE_BUILDER
     virtual void notifyEventPartnerResourcePrepared() { }
@@ -129,12 +127,11 @@ public:
 #else
     virtual void notifyEventPokemonDamage();
 #endif
-#ifdef FT_ENTRY_UNIT
-    virtual void notifyEventPokeTrainerReplace(int index); // HYPOTHESIS: int; ftEntry passes its argument unnarrowed
-#elif defined(FT_MODULE_BUILDER)
+#ifdef FT_MODULE_BUILDER
     virtual void notifyEventPokeTrainerReplace(u8) { }
 #else
-    virtual void notifyEventPokeTrainerReplace(u8);
+    // HYPOTHESIS: int; ftManager, ftEntry and ftPokeTrainer's override all pass the index on unnarrowed
+    virtual void notifyEventPokeTrainerReplace(int index);
 #endif
     virtual void notifyEventPikminFinalAttack(float, int);
 #ifdef FT_MODULE_BUILDER

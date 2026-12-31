@@ -1292,10 +1292,7 @@ void ftEntry::notifyDead(int unk) {
     presenter.notifyEventDeadPartner(m_activeInstanceIndex, unk);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_117340 {
-extern "C" void notifyEventDeadPartner__20ftEntryEventObserverFi(void) {}
-}
+void ftEntryEventObserver::notifyEventDeadPartner(int instanceIndex, int unk) { }
 
 void ftEntry::notifyBeat() {
     ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
@@ -1309,10 +1306,7 @@ void ftEntry::notifyReplacePokeTrainer(int unk) {
     presenter.notifyEventPokeTrainerReplace(unk);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1179B8 {
-extern "C" void notifyEventPokeTrainerReplace__20ftEntryEventObserverFUc(void) {}
-}
+void ftEntryEventObserver::notifyEventPokeTrainerReplace(int index) { }
 
 void ftEntry::notifyPikminFinalAttack(float unk1, int unk2) {
     ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);

@@ -190,7 +190,7 @@ void ftPokeTrainerWanderingModule::start(ftPokeTrainer* trainer, const Vec3f* po
 }
 
 // Puts the trainer on its stage position again: the stage's trainer line, split in fifths by the slot.
-void ftPokeTrainerWanderingModule::replace(u8 index, ftPokeTrainer* trainer, soModuleAccesser* acc) {
+void ftPokeTrainerWanderingModule::replace(int index, ftPokeTrainer* trainer, soModuleAccesser* acc) {
     Vec3f pos = acc->getPostureModule().getPos();
     if (g_Stage->m_stageKind == Stages::Emblem) {
         ftManager* manager = g_ftManager;
