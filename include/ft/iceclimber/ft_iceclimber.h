@@ -56,34 +56,21 @@ typedef soStatusModuleBuildConfig<289, soGeneralWorkBuildConfig<18, 14, 2>, 274,
 // the Ice Climbers specific types (100-114, HYPOTHESIS: the Belay / Squall Hammer / Blizzard movement types) dispatch per type.
 // Types 101-104 of the gravity and controller energies call a type specific update that lives in sora_melee, and a few more
 // (controller 110, stop 112-114) get their own update that also receives a one byte tag object.
-// MATCH-ONLY: the original builds one volatile marker byte per case on the stack (as in Sonic's transactor).
-struct ftPopoKineticTag {
-    u8 m_value;
-    ftPopoKineticTag* clear() { m_value = 0; return this; }
-};
 class ftKineticEnergyGravity;
 class ftKineticEnergyController;
 class ftKineticEnergyStop;
 extern "C" {
 void fn_27_347C5C(ftKineticEnergyGravity* energy, soModuleAccesser* acc);
 void fn_27_3478AC(ftKineticEnergyController* energy, soModuleAccesser* acc);
-#ifdef FT_POPO_KINETIC_TYPE_TAGS
 void fn_27_347F90(ftKineticEnergyController* energy, const soIntToType<110>& tag, soModuleAccesser* acc);
 void fn_27_34819C(ftKineticEnergyStop* energy, const soIntToType<112>& tag, soModuleAccesser* acc);
 void fn_27_3482C8(ftKineticEnergyStop* energy, const soIntToType<113>& tag, soModuleAccesser* acc);
 void fn_27_348450(ftKineticEnergyStop* energy, const soIntToType<114>& tag, soModuleAccesser* acc);
-#else
-void fn_27_347F90(ftKineticEnergyController* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
-void fn_27_34819C(ftKineticEnergyStop* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
-void fn_27_3482C8(ftKineticEnergyStop* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
-void fn_27_348450(ftKineticEnergyStop* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
-#endif
 }
 
-// FT_POPO_KINETIC_TYPE_TAGS (opt-in, the fighter unit): every case hands its update a value-initialized soIntToType<type>
+// Every case hands its update a value-initialized soIntToType<type>
 // tag (the zero byte each case stores), as in Sonic's transactor. HYPOTHESIS: the stop energy's types call the sora_melee
 // functions directly; type 110 goes through an update that takes the tag by value (that case stores two zero bytes).
-#ifdef FT_POPO_KINETIC_TYPE_TAGS
 template <class E, int Type>
 struct ftPopoKineticUpdate {
     static void run(E* energy, const soIntToType<Type>&, soModuleAccesser* acc) { energy->updateEnergy(acc); }
@@ -101,23 +88,6 @@ struct ftPopoKineticUpdate<ftKineticEnergyController, 110> {
 FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 112, fn_27_34819C);
 FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 113, fn_27_3482C8);
 FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 114, fn_27_348450);
-#else
-template <class E, int Type>
-struct ftPopoKineticUpdate {
-    enum { special = 0 };
-    static void run(E* energy, soModuleAccesser* acc) { energy->updateEnergy(acc); }
-};
-#define FT_POPO_KINETIC_SPECIAL(E, Type, Fn)                                                                   \
-    template <>                                                                                                \
-    struct ftPopoKineticUpdate<E, Type> {                                                                      \
-        enum { special = 1 };                                                                                  \
-        static void run(E* energy, soModuleAccesser* acc) { ftPopoKineticTag tag; Fn(energy, tag.clear(), acc); } \
-    }
-FT_POPO_KINETIC_SPECIAL(ftKineticEnergyController, 110, fn_27_347F90);
-FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 112, fn_27_34819C);
-FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 113, fn_27_3482C8);
-FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 114, fn_27_348450);
-#endif
 
 template <class E>
 struct ftPopoKineticCommon {
@@ -132,24 +102,10 @@ struct ftPopoKineticCommon<ftKineticEnergyController> {
     static void run(ftKineticEnergyController* energy, soModuleAccesser* acc) { fn_27_3478AC(energy, acc); }
 };
 
-#ifdef FT_POPO_KINETIC_TYPE_TAGS
 #define FT_POPO_KINETIC_CASE(n) \
     case n: ftPopoKineticUpdate<E, n>::run(energy, soIntToType<n>(), acc); break;
 #define FT_POPO_KINETIC_STOP_CASE(n) \
     case n: ftPopoKineticUpdate<E, n>::run(energy, acc); break;
-#else
-#define FT_POPO_KINETIC_CASE(n) \
-    case n: { \
-        if (ftPopoKineticUpdate<E, n>::special) { \
-            ftPopoKineticUpdate<E, n>::run(energy, acc); \
-        } else { \
-            volatile u8 marker = 0; \
-            ftPopoKineticUpdate<E, n>::run(energy, acc); \
-        } \
-        break; \
-    }
-#define FT_POPO_KINETIC_STOP_CASE(n) FT_POPO_KINETIC_CASE(n)
-#endif
 class ftPopoKineticTransactor : public ftKineticTransactor {
 public:
     static void changeKinetic(int mode, void* pools, soModuleAccesser* acc);
@@ -165,17 +121,11 @@ public:
             if (energy->isEnable() == true && !energy->isSuspend()) {
                 energy->updateEnergy(acc);
             }
-#ifdef FT_POPO_KINETIC_TYPE_TAGS
         } else {
             if (!energy->isEnable() || energy->isSuspend() == true) {
                 return;
             }
             if (static_cast<unsigned int>(type - 101) <= 3) {
-#else
-        } else if (energy->isEnable()) {
-            if (energy->isSuspend() == true) {
-            } else if (static_cast<unsigned int>(type - 101) <= 3) {
-#endif
                 ftPopoKineticCommon<E>::run(energy, acc);
             } else {
                 switch (acc->getKineticModule().getKineticType()) {
@@ -209,6 +159,7 @@ typedef ftPopoArticleManageModuleBuilder ftPopoGenerateArticleManageModuleBuilde
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x17ACC, Fighter_Popo> ftPopoGenerateArticleManageModuleBuilder;
 #endif
 
+// Link order: the fighter's kinetic mediator is named after the article pools (the weapons' kinetic pools come first).
 typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftPopoKineticTransactor, ftPopoKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftPopoKineticModuleBuildConfig;
 
 class ftPopoBuildConfig : public ftCommonBuildConfig {

@@ -3,10 +3,9 @@ template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
 template <class T> class soArrayFixed;
 template <typename BC> class ftFighterBuilder;
 template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
-template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+// Link order: the line hierarchy is declared before the kinetic mediator, so its members come first in the end-of-unit pass.
 template <typename List, template <typename, typename, typename, int> class Unit, typename Root, typename Next, int Index> class soLineInvertHierarchy;
 template <typename List, typename Transactors> class soKineticMediatorImpl;
-// TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_REL_LINK_EXTERN
 #define FT_LINK_ORDER
 #define SO_LINE_INVERT_HIERARCHY_FIRST_IMPLICIT_DTOR
@@ -28,7 +27,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
-#define FT_FIGHTER_ANIMCMD_LONG // MATCH-ONLY: Fighter::notifyEventAnimCmd(long) overrides the StageObject slot (as in ft_marth.cpp)
+#define FT_FIGHTER_ANIMCMD_LONG // Fighter::notifyEventAnimCmd(long) overrides the StageObject slot (as in ft_marth.cpp)
 #define WN_WEAPON_ANIMCMD_LONG // Weapon::notifyEventAnimCmd(long) overrides the StageObject slot, so deactivateArticle is at 0x1F8
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_POPO_ARTICLE_POOLS
@@ -40,7 +39,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_ARTICLE_KIND_INFO ftPopoArticleKindInfo
 #define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
 #define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
-#define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
+#define FT_POPO_KINETIC_TYPE_TAGS // also selects the fighter unit's forms in wn/popo/wn_popo_ice_shot.h
 #define SO_MOTION_CHANGE_PARAM_CTOR_IN_CLASS
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_SUB_NATIVE_ORDER
@@ -62,7 +61,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_manager.h>
 #include <so/collision/so_collision_attack_event_presenter.h>
-// MATCH-ONLY: this event unit's destructor lives in sora_melee; the ice shot's teardown calls it.
+// BYTES: this event unit's destructor lives in sora_melee; the ice shot's teardown calls it.
 template <>
 class soEventUnitWithWorkArea<soCollisionAttackEventObserver, 5> : public soEventUnitImpl<soCollisionAttackEventObserver> {
     soInstanceManagerFullPropertyVector<soCollisionAttackEventObserver*, 5> m_observerList;
@@ -73,7 +72,7 @@ public:
 };
 #include <ft/iceclimber/ft_iceclimber.h>
 
-// MATCH-ONLY: article array teardowns that live in sora_melee.
+// BYTES: article array teardowns that live in sora_melee.
 template <>
 soArrayVector<soCollisionAttackPart, 3>::~soArrayVector();
 template <>
@@ -100,7 +99,7 @@ soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 #define FT_BC ftPopoBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
-// MATCH-ONLY: the change request queue of the status module lives in sora_melee; the module's own teardown calls its destructor.
+// BYTES: the change request queue of the status module lives in sora_melee; the module's own teardown calls its destructor.
 inline soStatusModuleImpl::~soStatusModuleImpl() { }
 inline soDamageEventObserver::~soDamageEventObserver() { }
 #include <ft/ft_owner.h>
@@ -372,7 +371,6 @@ void ftPopo::notifyEventChangeStatus(int statusKind, int prevStatusKind, const s
     }
 }
 
-// TODO: clean up, give variables real names
 // The second fighter of the pair (fighter number 1, or any fighter in game kind 0x12) takes the partner animation command tables,
 // sounds and jostle data; the model swap colors swap the costume, which also swaps the partner's sounds.
 void ftPopo::postCreate() {
@@ -1050,7 +1048,6 @@ void ftPopo::updatePosture(bool update) {
                 }
                 soPostureModule& posture = m_moduleAccesser->getPostureModule();
                 Vec3f position = posture.getPos();
-                // MATCH-ONLY: the separate double keeps the original float registers.
                 double magnitude = fabs(position.m_x - target.m_x);
                 float distance = (float)magnitude;
                 if (distance >= s_partnerFollowDistanceMin) {
