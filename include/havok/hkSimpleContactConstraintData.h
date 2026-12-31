@@ -65,7 +65,7 @@ struct hkSimpleContactConstraintData : hkConstraintData {
                                               hkBodyVelocity& velB);
 
     // Adds a contact point to the atom; returns its id and hands out the point and its properties.
-    int allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut);
+    u16 allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut);
     // Removes the point with this id.
     void freeContactPoint(u16 id);
 };

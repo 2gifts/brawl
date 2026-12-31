@@ -164,17 +164,16 @@ hkEntityEntityBroadPhaseListener::~hkEntityEntityBroadPhaseListener() {}
 
 hkBroadPhaseBorderListener::~hkBroadPhaseBorderListener() {}
 
-extern "C" void fn_802CC8DC(void* dispatcher, hkReferencedObject* factory, int index);
 // BYTES: the world constructor calls this factory setup out of line.
 #pragma push
 #pragma auto_inline off
-extern "C" void fn_802EB1A0(hkWorld* world, void* dispatcher) {
-    hkReferencedObject* simple = new hkSimpleConstraintContactMgr::Factory(world);
-    hkReferencedObject* report = new hkReportContactMgr::Factory(world);
+extern "C" void fn_802EB1A0(hkWorld* world, hkCollisionDispatcher* dispatcher) {
+    hkContactMgrFactory* simple = new hkSimpleConstraintContactMgr::Factory(world);
+    hkContactMgrFactory* report = new hkReportContactMgr::Factory(world);
     hkReferencedObject* nullFactory = new hkNullContactMgrFactory();
-    fn_802CC8DC(dispatcher, simple, 1);
-    fn_802CC8DC(dispatcher, report, 2);
-    fn_802CC8DC(dispatcher, nullFactory, 3);
+    dispatcher->registerContactMgrFactoryWithAll(simple, 1);
+    dispatcher->registerContactMgrFactoryWithAll(report, 2);
+    dispatcher->registerContactMgrFactoryWithAll((hkContactMgrFactory*)nullFactory, 3);
     simple->removeReference();
     report->removeReference();
     nullFactory->removeReference();

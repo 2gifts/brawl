@@ -59,31 +59,6 @@ public:
 };
 static_assert(sizeof(IfCoinShooterLabel) == 0x4, "Class is the wrong size!");
 
-// The base of the three label classes: every one is on AutoList<IfCoinShooterLabelImpl> (the list lbl_8049E560, 0xC bytes
-// built by the file's static initializer) while it exists. It is 0x18 bytes: the node (next 0, prev 4, list 8),
-// the owner, the state word and the vptr (vtable of the derived class: dtor 0x8, model 0xC, update 0x10, detach 0x14).
-class IfCoinShooterLabelImpl : public utility::AutoList<IfCoinShooterLabelImpl>::Node {
-public:
-    // HYPOTHESIS: owner pointer, four-bit state, and two behavior flags.
-    // unkC: the IfCoinShooterLabel that owns it (cleared by the owner's reset, and the owner's unk0 by the destructor).
-    // unk10 (top nibble, signed): the countdown that userProc runs after the animation ended (set to 2 by userProc);
-    //   at 0 the label is flagged unk10_3 and onUpdate deletes it.
-    // unk10_3 (0x08): delete me. unk10_2 (0x04): the node animation loops (MuObject::isNodeAnimLoop at the end of the ctor).
-    IfCoinShooterLabel* unkC;
-    s32 unk10 : 4; // signed: userProc tests > 0 (part C)
-    u8 unk10_3 : 1;
-    u8 unk10_2 : 1;
-    u8 unk10_0 : 2;
-    u8 unk11[3];
-
-    IfCoinShooterLabelImpl(IfCoinShooterLabel* owner); // puts itself on the list; the state starts as unk10_2 set
-    virtual ~IfCoinShooterLabelImpl();
-    virtual MuObject* model() const = 0;
-    virtual void update();
-    virtual void detach() = 0;
-};
-static_assert(sizeof(IfCoinShooterLabelImpl) == 0x18, "Class is the wrong size!");
-
 class IfCoinShooter : public utility::StandardMenu, public gfCallBack {
 public:
     // A counter made of up to four digit models (InfShooter0007, the digit models switch their texture with
@@ -200,3 +175,28 @@ static_assert(offsetof(IfCoinShooter, m_bonusGauge) == 0x300, "Class is the wron
 static_assert(offsetof(IfCoinShooter, m_figureView) == 0x308, "Class is the wrong size!");
 static_assert(offsetof(IfCoinShooter, m_figureTimer) == 0x320, "Class is the wrong size!");
 static_assert(offsetof(IfCoinShooter, m_msg) == 0x330, "Class is the wrong size!");
+
+// The base of the three label classes: every one is on AutoList<IfCoinShooterLabelImpl> (the list lbl_8049E560, 0xC bytes
+// built by the file's static initializer) while it exists. It is 0x18 bytes: the node (next 0, prev 4, list 8),
+// the owner, the state word and the vptr (vtable of the derived class: dtor 0x8, model 0xC, update 0x10, detach 0x14).
+class IfCoinShooterLabelImpl : public utility::AutoList<IfCoinShooterLabelImpl>::Node {
+public:
+    // HYPOTHESIS: owner pointer, four-bit state, and two behavior flags.
+    // unkC: the IfCoinShooterLabel that owns it (cleared by the owner's reset, and the owner's unk0 by the destructor).
+    // unk10 (top nibble, signed): the countdown that userProc runs after the animation ended (set to 2 by userProc);
+    //   at 0 the label is flagged unk10_3 and onUpdate deletes it.
+    // unk10_3 (0x08): delete me. unk10_2 (0x04): the node animation loops (MuObject::isNodeAnimLoop at the end of the ctor).
+    IfCoinShooterLabel* unkC;
+    s32 unk10 : 4; // signed: userProc tests > 0 (part C)
+    u8 unk10_3 : 1;
+    u8 unk10_2 : 1;
+    u8 unk10_0 : 2;
+    u8 unk11[3];
+
+    IfCoinShooterLabelImpl(IfCoinShooterLabel* owner); // puts itself on the list; the state starts as unk10_2 set
+    virtual ~IfCoinShooterLabelImpl();
+    virtual MuObject* model() const = 0;
+    virtual void update();
+    virtual void detach() = 0;
+};
+static_assert(sizeof(IfCoinShooterLabelImpl) == 0x18, "Class is the wrong size!");

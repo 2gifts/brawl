@@ -1,8 +1,9 @@
 // BYTES: the view offset scales its two directions in paired singles, as the camera controllers of this unit family do.
 #define MT_VEC3F_MUL_INLINE
 #define CM_PSMINMAX_IN_PLACE
-#define MT_VEC3F_ADD_Z_FRESH
-#define MT_VEC3F_ADD_Z_FRESH_RIGHT_Z_FIRST
+#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_SUMS_FIRST
 #include <cm/cm_controller_fighter_target.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>
@@ -65,20 +66,6 @@ Vec3f cmFighterTargetController::getFighterPos() {
         return first->m_pos;
     }
     return Vec3f(0.0f, 0.0f, 0.0f);
-}
-
-void cmFighterTargetController::resetTarget() {
-    for (int padNum = 0; padNum < 8; padNum++) {
-        gfPadStatus status;
-        g_gfPadSystem->getDebugPadStatus(padNum, &status);
-        if (status.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_UP) {
-            m_targetIndex = padNum;
-            break;
-        }
-    }
-    gfCamera* camera = m_cameraManager->m_cameras;
-    camera->unkCC = unk10[m_targetIndex].unk1C;
-    camera->unkFA.m_mask |= 0x80;
 }
 
 extern "C" void fn_8003EA9C(Matrix*, float);
@@ -164,14 +151,15 @@ void cmFighterTargetController::update(float) {
             slot->unkC.m_x += 0.1f * (float)status.m_subStickX * (scale * zoom);
             slot->unkC.m_y += 0.05f * (float)status.m_subStickY * (scale * zoom);
         } else {
-            Vec2f delta(0.1f * (float)-status.m_subStickY * scale, 0.1f * (float)status.m_subStickX * scale);
+            float turnY = 0.1f * (float)status.m_subStickX * scale;
+            float stickY = -status.m_subStickY;
+            Vec2f delta(0.1f * stickY * scale, turnY);
             slot->unk14 += delta * 0.02f * scale;
         }
     }
-    const Vec3f& scaledUp = up * slot->unkC.m_y;
-    const Vec3f& scaled = right * slot->unkC.m_x;
-    offset = scaledUp;
-    Vec3fAdd(&offset, &offset, &scaled);
+    offset.m_x = offset.m_y = offset.m_z = 0.0f;
+    offset = up * slot->unkC.m_y;
+    Vec3fAdd(&offset, &offset, &(right * slot->unkC.m_x));
     slot->unk0 = center + offset;
     camera->m_targetPos.m_x = slot->unk0.m_x;
     camera->m_targetPos.m_y = slot->unk0.m_y;
@@ -183,4 +171,18 @@ void cmFighterTargetController::update(float) {
     camera->unkFA.m_mask |= 0x82;
     camera->m_transformFlag.m_mask = 0xE1;
     camera->calc();
+}
+
+void cmFighterTargetController::resetTarget() {
+    for (int padNum = 0; padNum < 8; padNum++) {
+        gfPadStatus status;
+        g_gfPadSystem->getDebugPadStatus(padNum, &status);
+        if (status.m_buttonsCurrentFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_UP) {
+            m_targetIndex = padNum;
+            break;
+        }
+    }
+    gfCamera* camera = m_cameraManager->m_cameras;
+    camera->unkCC = unk10[m_targetIndex].unk1C;
+    camera->unkFA.m_mask |= 0x80;
 }

@@ -104,6 +104,23 @@ inline void hkMonitorStream::TimerCommand::setTime() {
             mStream->unk4 = (char*)(h + 1);                                                 \
         }                                                                                   \
     }
+// BYTES: the same command with the end word declared before the limit. The symmetric agents' processCollision functions
+// (copy propagation off) take this spelling: stream r8, limit r9, end r10. HYPOTHESIS: the original's only form.
+#define HK_MONITOR_TIMER_COMMAND_END_FIRST(NAME)                                                \
+    {                                                                                        \
+        char* end;                                                                           \
+        char* limit;                                                                         \
+        hkMonitorStream* mStream;                                                            \
+        mStream = &hkMonitorStream::getInstance();                                           \
+        limit = mStream->unkC;                                                               \
+        end = mStream->unk4;                                                                 \
+        if (hkBool(end < limit)) {                                                           \
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;          \
+            h->m_name = NAME;                                                                \
+            h->m_time = hkMonitorStream_getTicks();                                          \
+            mStream->unk4 = (char*)(h + 1);                                                  \
+        }                                                                                    \
+    }
 #define HK_TIMER_BEGIN(NAME) HK_MONITOR_TIMER_COMMAND("Tt" NAME)
 #define HK_TIMER_BEGIN_DECL(NAME) HK_MONITOR_TIMER_COMMAND_DECL("Tt" NAME)
 #define HK_TIMER_END_DECL() HK_MONITOR_TIMER_COMMAND_DECL("Et")

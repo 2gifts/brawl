@@ -69,12 +69,12 @@ struct hkCollisionDispatcher : hkReferencedObject {
     u32 m_hasAlternateType[32];
     int m_numAgents; // 0x18C number of registered agent functions (index of the next table entry)
 
-    u8 m_lookup190[0x400]; // 0x190 lookup table of registration indices, filled for the (typeA, typeB) pair
-    u8 m_lookup590[0x400]; // 0x590 lookup table filled for the reverse pair when symmetricB is set
+    u8 m_lookup190[32][32]; // 0x190 lookup table of registration indices, filled for the (typeA, typeB) pair
+    u8 m_lookup590[32][32]; // 0x590 lookup table filled for the reverse pair when symmetricB is set
     hkAgentFuncs m_agentFuncs[64]; // 0x990, stride 0x14
     int m_numAgent3Funcs; // 0xE90 number of agent3 registrations (index of the next m_agent3Func entry)
-    u8 m_lookupE94[0x400]; // 0xE94 lookup table for the (typeA, typeB) pair with value 1
-    u8 m_lookup1294[0x400]; // 0x1294 lookup table for the reverse pair with value 1
+    u8 m_lookupE94[32][32]; // 0xE94 lookup table for the (typeA, typeB) pair with value 1
+    u8 m_lookup1294[32][32]; // 0x1294 lookup table for the reverse pair with value 1
     // 0x1694 the agent3 registrations, indexed by an agent entry's type (stride 0x34).
     // HYPOTHESIS: the word after the functions.
     struct Agent3FuncsIntern : hkAgent3Funcs {
@@ -130,6 +130,7 @@ struct hkCollisionDispatcher : hkReferencedObject {
     // hkWorld's constructor passes hkNullAgent::createNullAgent and its default contact manager factory).
     hkCollisionDispatcher(CreateFunc defaultCreationFunction, hkContactMgrFactory* defaultContactMgrFactory);
     virtual ~hkCollisionDispatcher();
+    virtual void calcStatistics(hkStatisticsCollector* collector) const;
 
     // Input of initCollisionQualityInfo (0x1C bytes, built on the stack by hkWorld's constructor).
     // HYPOTHESIS: the names (Havok's hkCollisionDispatcher::InitCollisionQualityInfo).
@@ -154,8 +155,8 @@ struct hkCollisionDispatcher : hkReferencedObject {
                                            hkContactMgr* mgr) {
         int typeA = a.m_shape->getType();
         int typeB = b.m_shape->getType();
-        u8* table = input.m_createPredictiveAgents ? m_lookup590 : m_lookup190;
-        int index = ((u8(*)[32])table)[typeA][typeB];
+        u8 (*table)[32] = input.m_createPredictiveAgents ? m_lookup590 : m_lookup190;
+        int index = table[typeA][typeB];
         return ((CreateFunc)m_agentFuncs[index].create)(a, b, input, mgr);
     }
 
@@ -172,20 +173,20 @@ struct hkCollisionDispatcher : hkReferencedObject {
                                             hkContactMgr* mgr) {
         int typeA = a.m_shape->getType();
         int typeB = b.m_shape->getType();
-        u8* table = isPredictive(input) ? m_lookup590 : m_lookup190;
-        int index = ((u8(*)[32])table)[typeA][typeB];
+        u8 (*table)[32] = isPredictive(input) ? m_lookup590 : m_lookup190;
+        int index = table[typeA][typeB];
         return ((CreateFunc)m_agentFuncs[index].create)(a, b, input, mgr);
     }
 
     // Static query functions registered for a shape type pair.
     hkAgentFunc getGetPenetrationsFunc(int typeA, int typeB) const {
-        return m_agentFuncs[((const u8(*)[32])m_lookup190)[typeA][typeB]].staticGetPenetrations;
+        return m_agentFuncs[m_lookup190[typeA][typeB]].staticGetPenetrations;
     }
     hkAgentFunc getGetClosestPointsFunc(int typeA, int typeB) const {
-        return m_agentFuncs[((const u8(*)[32])m_lookup190)[typeA][typeB]].staticGetClosestPoints;
+        return m_agentFuncs[m_lookup190[typeA][typeB]].staticGetClosestPoints;
     }
     hkAgentFunc getLinearCastFunc(int typeA, int typeB) const {
-        return m_agentFuncs[((const u8(*)[32])m_lookup190)[typeA][typeB]].staticLinearCast;
+        return m_agentFuncs[m_lookup190[typeA][typeB]].staticLinearCast;
     }
 
     void setEnableChecks(const hkBool& enable);
@@ -196,6 +197,12 @@ struct hkCollisionDispatcher : hkReferencedObject {
     // Records that primaryType can be treated as alternateType (a previous identical entry is removed first).
     void registerAlternateShapeType(hkShapeType primaryType, hkShapeType alternateType);
     void disableDebugging();
+    // Prints the debug buffers (not in the image: nothing calls it).
+    void debugPrintTable();
+    // Clears the registrations: every pair uses the null agents.
+    void resetCreationFunctions();
+    // Uses the factory for every pair with the material response type.
+    void registerContactMgrFactoryWithAll(hkContactMgrFactory* factory, int responseType);
 
     // Adds one agent registration for the shape type pair (typeA, typeB); symmetric entries are added when
     // funcs->symmetricB is set.

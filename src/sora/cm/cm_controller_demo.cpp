@@ -88,7 +88,7 @@ void cmDemoController::setTargetType(int type) {
             m_rotation.m_x = 0.0f;
             m_rotation.m_y = 0.0f;
         } else {
-            m_rotation.m_y = (randf() * 2.0f - 1.0f) * 0.6108652f;
+            m_rotation.m_y = (randf() * 2.0f - 1.0f) * 0.61086524f;
             m_rotation.m_x = -randf() * 0.2617994f;
         }
         cmSubject* subject = getFighterSubject(type - 1);
@@ -122,7 +122,7 @@ void cmDemoController::setTargetType(int type) {
         m_framedPosition.m_y = position.m_y;
         m_rotation.m_y = 0.0f;
         m_rotation.m_x = -0.17453292f;
-        float fov = 1.047198f;
+        float fov = 1.0471976f;
         CameraController* controller = CameraController::getInstance();
         __typeof__(&controller->m_stageCameraParam) param = &controller->m_stageCameraParam;
         if (param != NULL) {
@@ -132,7 +132,7 @@ void cmDemoController::setTargetType(int type) {
         break;
     }
     case 9: {
-        float fov = 1.047198f;
+        float fov = 1.0471976f;
         CameraController* controller = CameraController::getInstance();
         __typeof__(&controller->m_stageCameraParam) param = &controller->m_stageCameraParam;
         if (param != NULL) {

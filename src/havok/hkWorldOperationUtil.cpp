@@ -614,9 +614,8 @@ void hkWorldOperationUtil::addEntitySI(hkWorld* world, hkEntity* entity, int act
 // constraints, actions and agents with fixed partners are detached, the motion is replaced, and everything is put
 // back (the islands of movable partners merged again). Becoming movable needs the motion saved when the body was
 // fixed or keyframed.
-void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, u8 newMotionType, u8 activation,
+void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::MotionType newType, hkEntityActivation activation,
                                                   u8 collisionFilterUpdateMode) {
-    hkMotion::MotionType newType = (hkMotion::MotionType)newMotionType;
     hkMotion::MotionType oldType = (hkMotion::MotionType)(int)body->m_motion.m_type;
     if (oldType == newType) {
         return;
@@ -633,8 +632,8 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, u8 newMotio
     if (world != NULL && fixedStateChanges) {
         hkInplaceArray<hkConstraintInstance*, 16> constraints;
         hkInplaceArray<hkAction*, 16> actions;
-        hkAgentNnTrack agentsRemoved(world->m_collisionDispatcher->m_agentEntrySize,
-                                     world->m_collisionDispatcher->m_agentSectorSize);
+        hkCollisionDispatcher* dispatcher = world->m_collisionDispatcher;
+        hkAgentNnTrack agentsRemoved(dispatcher->m_agentEntrySize, dispatcher->m_agentSectorSize);
         world->m_unk84 = true;
         world->m_unk85 = false;
 
@@ -666,17 +665,13 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, u8 newMotio
 
         if (newType != hkMotion::MOTION_FIXED) {
             hkArray<hkLinkedCollidable::CollisionEntry>& entries = body->m_collidable.m_collisionEntries;
-            hkLinkedCollidable::CollisionEntry* entry;
-            int off;
-            int i;
-            for (i = 0, off = 0; i < entries.getSize(); off += sizeof(hkLinkedCollidable::CollisionEntry), i++) {
-                entry = (hkLinkedCollidable::CollisionEntry*)((char*)entries.begin() + off);
-                hkLinkedCollidable* partnerCollidable = entry->m_partner;
+            for (int i = 0; i < entries.getSize(); i++) {
+                hkLinkedCollidable* partnerCollidable = entries[i].m_partner;
                 hkEntity* partner = (hkEntity*)partnerCollidable->getOwner();
-                // MATCH-ONLY: the body is read once per entry (its address is taken below, so it lives on the stack).
                 hkRigidBody* entity = body;
-                if (!(bool)entity->isFixed() && !(bool)partner->isFixed() &&
-                    entity->m_simulationIsland != partner->m_simulationIsland) {
+                bool needMerge = bool(entity->isFixed() == false && partner->isFixed() == false) &&
+                                 entity->m_simulationIsland != partner->m_simulationIsland;
+                if (needMerge) {
                     mergeIslands(entity->m_world, entity, partner);
                 }
             }

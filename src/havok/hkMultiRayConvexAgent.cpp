@@ -193,7 +193,7 @@ static inline void tp(hkVector4& o, const hkTransform& t, const hkVector4& v) {
     o.w = 0.0f;
 }
 void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    HK_MONITOR_TIMER_COMMAND(lbl_80486DA0);
+    HK_MONITOR_TIMER_COMMAND_END_FIRST(lbl_80486DA0);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     const hkMultiRayShape* shape;
     const hkShape* convex;
@@ -237,7 +237,7 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
             }
         }
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EF88);
+    HK_MONITOR_TIMER_COMMAND_END_FIRST(lbl_8059EF88);
 }
 #pragma pop
 

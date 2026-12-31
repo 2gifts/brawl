@@ -102,7 +102,11 @@ public:
 #else
     soInstanceManagerSimpleEntity() : soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
 #endif
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_DTOR_INLINE // defined by yakumono.cpp only
+    ~soInstanceManagerSimpleEntity() { }
+#else
     ~soInstanceManagerSimpleEntity();
+#endif
 };
 
 #ifdef SO_INSTANCE_MANAGER_SIMPLE_NATIVE

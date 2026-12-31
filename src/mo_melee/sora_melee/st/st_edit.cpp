@@ -407,12 +407,13 @@ void stEdit::setPokeTrainerBasePos(Vec3f* pos) {
         m_pokeTrainerBase->updateG3dProcCalcWorldForce();
     }
     if (m_pokeTrainerPos != NULL) {
+        float x = pos->m_x;
         float width = 15.0f;
         float depth = 10.0f;
         float step = -6.6666665f;
-        float left = pos->m_x - width;
-        float right = pos->m_x + width;
-        float z = pos->m_z + depth;
+        float left = x - width;
+        float right = width + x;
+        float z = depth + pos->m_z;
         float y = pos->m_y;
         for (int i = 0; i < 4; i++) {
             m_pokeTrainerPos[i * 2].set(left, y, z);
@@ -848,9 +849,9 @@ void stEdit::makeBlockMasks(u32 count, u32* blocks) {
                 extra = 0;
                 break;
             }
-            extra += blockHeight;
-            top += y0;
-            stEditOrRows(m_linkMask, top, extra, rowMask);
+            int linkHeight = blockHeight + extra;
+            int linkTop = y0 + top;
+            stEditOrRows(m_linkMask, linkTop, linkHeight, rowMask);
             linkA++;
         }
         bool ledge;
@@ -1383,7 +1384,7 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
         }
         u16 base = sCategoryModelBase[(desc >> 10) & 3];
         record->m_flags = flags;
-        int mdlIndex = ((desc >> 5) & 1) + ((desc >> 6) & 0xF) * 10 + themePart * 1000 + base;
+        int mdlIndex = themePart * 1000 + base + ((desc >> 6) & 0xF) * 10 + ((desc >> 5) & 1);
         bool created;
         switch (flags & 0xF) {
         case 0:
@@ -1486,7 +1487,7 @@ void stEdit::deleteBlock(stEditBlock* block) {
     block->m_desc = 0;
 }
 
-bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale) {
+bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale) {
     grMadein* ground = grMadein::create((short)mdlIndex, "", "stEdit_grMadein", Heaps::StageInstance);
     if (ground == NULL) {
         return false;
@@ -1515,7 +1516,7 @@ bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
         behind.m_z += -25.0f;
         ground->setPos(&behind);
     } else {
-        ground->setPos(pos);
+        ground->setPos(const_cast<Vec3f*>(pos));
     }
     ground->setScale(scale);
     ground->updateG3dProcCalcWorldForce();
@@ -1532,7 +1533,7 @@ bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
     return true;
 }
 
-bool stEdit::createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale) {
+bool stEdit::createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale) {
     if (!createNormalBlock(block, flags, mdlIndex, pos, scale)) {
         return false;
     }

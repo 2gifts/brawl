@@ -55,7 +55,7 @@ struct hkWorldOperationUtil {
     static void removeEntityBP(hkWorld* world, hkEntity* entity);
     static void addPhantomBP(hkWorld* world, hkPhantom* phantom);
     static void removePhantomBP(hkWorld* world, hkPhantom* phantom);
-    static void setRigidBodyMotionType(hkRigidBody* body, u8 newType, u8 activation, u8 collisionFilterUpdateMode);
+    static void setRigidBodyMotionType(hkRigidBody* body, hkMotion::MotionType newType, hkEntityActivation activation, u8 collisionFilterUpdateMode);
     // Swaps the body's motion object for one of the new type (the movable flags go by value).
     static void replaceMotionObject(hkRigidBody* body, hkMotion::MotionType newType, hkBool newIsMovable,
                                     hkBool oldIsMovable, hkWorld* world);

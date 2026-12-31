@@ -74,6 +74,6 @@ void soKineticModuleGenericImpl::addSpeed(Vec3f* speed, soModuleAccesser* module
     m_mediator->addSpeed(speed, moduleAccesser);
 }
 
-void soKineticModuleGenericImpl::addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed) {
-    m_mediator->addSpeedOutside(type, speed, m_moduleAccesser);
+void soKineticModuleGenericImpl::addSpeedOutside(soKineticEnergy::OutsideType type, const Vec3f* speed) {
+    m_mediator->addSpeedOutside(type, const_cast<Vec3f*>(speed), m_moduleAccesser);
 }

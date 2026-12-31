@@ -304,9 +304,9 @@ mo_adv_stage/gr_adventure_warpzone.cpp:
 mo_adv_stage/gr_adventure_king_statue.cpp:
 	.text       start:0x00038488 end:0x0003A0C8
 	.ctors      start:0x00000074 end:0x00000078
-	.rodata     start:0x00000758 end:0x00000818
+	.rodata     start:0x00000758 end:0x000007F8
 	.data       start:0x00012650 end:0x000149B0
-	.bss        start:0x000024F8 end:0x00002768
+	.bss        start:0x000024F8 end:0x00002638
 
 mo_adv_stage/gr_adventure_door_bomb_factory.cpp:
 	.text       start:0x0003A0C8 end:0x0003A2F4
@@ -315,6 +315,9 @@ mo_adv_stage/gr_adventure_door_bomb_factory.cpp:
 mo_adv_stage/gr_adventure_door_three_pin.cpp:
 	.text       start:0x0003A2F4 end:0x0003B4E0
 	.ctors      start:0x00000078 end:0x0000007C
+	.rodata     start:0x000007F8 end:0x00000818
+	.data       start:0x00014BD8 end:0x00015418
+	.bss        start:0x00002638 end:0x00002768
 
 mo_adv_stage/gr_adventure_door_boss.cpp:
 	.text       start:0x0003B4E0 end:0x0003BF90

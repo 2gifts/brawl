@@ -75,7 +75,7 @@ public:
             Heaps::HeapType nwMotionInstHeap);
     void** getExtendParam();
     virtual void processUpdate();
-    virtual void changeSucceedCore(void* work, int status);
+    virtual void changeSucceedCore(const void* work, int status);
     virtual void change(void* work, int startKind);
     virtual bool notifyEventCollisionReflectorCheck();
     virtual void notifyEventCollisionReflector(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);

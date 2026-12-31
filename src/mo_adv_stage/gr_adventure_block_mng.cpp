@@ -1,9 +1,20 @@
+#define GR_UNIT_CLASS_FIRST // BYTES: the so/yk classes are included in the original's definition order (below)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define YK_DAMAGE_NULL_TRANSACTOR_SHARED // BYTES: one null transactor static for every hit object of the REL (see yk_normal.h)
+#define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: the damage record's destructor is generated late (see so_damage.h)
 #define MT_VEC3F_MUL_INLINE
 // BYTES: createInvalidCameraClippingSphere is exact only with all three (each alone leaves other paired-single registers).
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
-#define SO_DAMAGE_STAGE_CTOR_OUT_OF_LINE // BYTES: the damage constructor is compiled after the unit's own functions (its 1.0 ends the pool)
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -11,6 +22,45 @@
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // ... and copies it member by member, eight word pairs as aggregates
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+#include <types.h>
+template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage array comes last in the pending-template sweep
+
+#include <gr/gr_yakumono.h>
+#include <so/so_array.h>
+
+// BYTES: the array and so classes in the original's definition order (their RTTI and vtables are placed in reverse order
+// in .data, ahead of the gimmick id strings that __sinit reads). The size checks instantiate the array classes.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class soDamage;
+static_assert(sizeof(soArray<soCollisionGroup>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitPart>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArray<soCollisionHitGroup>) == 4, "Class is wrong size!");
+#include <so/collision/so_collision_hit_part.h>
+static_assert(sizeof(soArray<soCollisionAttackPart>) == 4, "Class is wrong size!");
+static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "Class is wrong size!");
+#include <so/collision/so_collision_attack_part.h>
+static_assert(sizeof(soArray<soDamage>) == 4, "Class is wrong size!");
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+
+#include <ad/ad_keep_manager.h>
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_camera_controller.h>
@@ -165,11 +215,10 @@ void grAdventureBlockMng::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerT
     createInvalidCameraClippingSphere();
 }
 
-// HYPOTHESIS: the stage passes the saved state of the group as a pointer in the int argument.
-void grAdventureBlockMng::setInitializeInfo(int initializeInfo) {
-    grAdventureBlockInitializeInfo* info = reinterpret_cast<grAdventureBlockInitializeInfo*>(initializeInfo);
+// The saved state of the group: kind 0x30, one bit per broken block.
+void grAdventureBlockMng::setInitializeInfo(adKeepStepFlagEntry* info) {
     if (info->m_kind == 0x30) {
-        u64 mask = info->m_brokenMask;
+        u64 mask = info->m_value;
         for (u32 i = 0; i < m_blockNum; i++) {
             if (mask & (1ULL << i)) {
                 m_blocks[i]->breakBlock();
@@ -179,19 +228,16 @@ void grAdventureBlockMng::setInitializeInfo(int initializeInfo) {
     }
 }
 
-// TODO(match): 95.71%. The original ORs the high word first and keeps both results in r0/r3 (loads of both words, then
-// both stores). In a snippet that gets exactly that code when the record is reached through a real pointer parameter;
-// through an int cast (this virtual takes an int) the low word always comes first, whatever the spelling of the |=.
-bool grAdventureBlockMng::getInitializeInfo(int initializeInfo) {
-    grAdventureBlockInitializeInfo* info = reinterpret_cast<grAdventureBlockInitializeInfo*>(initializeInfo);
+// Saves one bit per broken block.
+bool grAdventureBlockMng::getInitializeInfo(adKeepStepFlagEntry* info) {
     info->m_kind = 0x30;
-    info->m_brokenMask = 0;
+    info->m_value = 0;
     if (m_data->m_noSave == 1) {
         return false;
     }
     for (u32 i = 0; i < m_blockNum; i++) {
         if (m_blocks[i]->m_isBroken == 1) {
-            info->m_brokenMask = info->m_brokenMask | (1ULL << i);
+            info->m_value |= 1ULL << i;
         }
     }
     return true;
@@ -327,11 +373,4 @@ void grAdventureBlockMng::messageBreak(grGimmickBlock* block) {
 
 void grAdventureBlockMng::dbDispInvalidatedByCameraClippingSphere() {
     grGimmick::dbDispInvalidatedByCameraClippingSphere();
-}
-
-soDamage::soDamage() {
-    unk60 = 1.0f;
-    unk64 = 1.0f;
-    unk68 = 1.0f;
-    unk74 = unk74 & ~0x1F;
 }

@@ -1,4 +1,7 @@
+// The order of these headers gives the order of the vtables in .data (the last class defined comes first).
 #include <havok/hkBinaryPackfileReader.h>
+#include <havok/hkRegistry.h>
+#include <havok/hkPackfileObjectUpdateTracker.h>
 
 extern const hkClass hkClassClass;
 extern const hkClass hkClassMemberClass;
@@ -198,11 +201,6 @@ void hkPackfileObjectUpdateTracker::addFinish(void* newObject, const char* class
     m_finishObjects.insert(newObject, className);
 }
 
-void hkClassNameRegistry::registerClass(const hkClass* klass, const char* name) {
-    name = name ? name : klass->getName();
-    m_map.insert(name, (hkUlong)klass);
-}
-
 hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
     hkClassNameRegistry* registry = 0;
     int numClasses = 0;
@@ -264,6 +262,11 @@ hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
         registry->registerClass(classes[ci], classes[ci]->getName());
     }
     return registry;
+}
+
+void hkClassNameRegistry::registerClass(const hkClass* klass, const char* name) {
+    name = name ? name : klass->getName();
+    m_map.insert(name, (hkUlong)klass);
 }
 
 hkArray<hkVariant>& hkBinaryPackfileReader::getLoadedObjects() {
@@ -625,75 +628,4 @@ int hkPointerMultiMap<Value>::removeByIndex(void* key, int index) {
     m_elements[next].m_next = m_freeList;
     m_freeList = next;
     return index;
-}
-
-template <typename Value>
-int hkPointerMultiMap<Value>::getFreeIndex() {
-    int idx = m_freeList;
-    if (idx != -1) {
-        m_freeList = m_elements[idx].m_next;
-    } else {
-        idx = m_elements.m_size;
-        if (m_elements.getSize() == m_elements.getCapacity()) {
-            hkArrayUtil::_reserveMore(&m_elements, sizeof(Entry));
-        }
-        m_elements.m_size++;
-    }
-    return idx;
-}
-
-namespace {
-
-#pragma scheduling off
-int extractAndAdvanceInt(const char* base, int& offset) {
-    int cur = offset;
-    offset = cur + 4;
-    return *(const int*)(base + cur);
-}
-#pragma scheduling reset
-
-const char* extractAndAdvanceString(const char* base, int& offset) {
-    const char* s = base + offset;
-    const char* c = s;
-    int len = 0;
-    while (*c != 0) {
-        len++;
-        c++;
-    }
-    for (; (len & 3) != 0; len++) {
-    }
-    offset += len;
-    return s;
-}
-
-} // namespace
-
-void hkPackfileSectionHeader::getExports(void* sectionData, hkArray<hkPackfileData::Export>& exports) const {
-    const char* table = (const char*)sectionData + m_exportsOffset;
-    int offset = 0;
-    while (offset < m_importsOffset - m_exportsOffset) {
-        int dataOffset = extractAndAdvanceInt(table, offset);
-        if (dataOffset == -1) {
-            break;
-        }
-        const char* name = extractAndAdvanceString(table, offset);
-        hkPackfileData::Export& e = exports.expandOne();
-        e.m_name = name;
-        e.m_object = (char*)sectionData + dataOffset;
-    }
-}
-
-void hkPackfileSectionHeader::getImports(void* sectionData, hkArray<hkPackfileData::Import>& imports) const {
-    const char* table = (const char*)sectionData + m_importsOffset;
-    int offset = 0;
-    while (offset < m_endOffset - m_importsOffset) {
-        int dataOffset = extractAndAdvanceInt(table, offset);
-        if (dataOffset == -1) {
-            break;
-        }
-        const char* name = extractAndAdvanceString(table, offset);
-        hkPackfileData::Import& e = imports.expandOne();
-        e.m_name = name;
-        e.m_object = (char*)sectionData + dataOffset;
-    }
 }

@@ -239,7 +239,7 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     linkIn.unk40 = 0;
     linkIn.unk44 = 0;
     hkInplaceArray<int, 32> accumulatorOffsets;
-    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)(void*)in.unk40;
+    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)min.unk40.m_value;
     const char* accumulators =
         (const char*)(hkVelocityAccumulator*)min.m_bodyA.m_value + -(int)instance->m_entities[0]->m_solverData;
 
@@ -254,7 +254,7 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     linkIn.m_contactRhsScale = in.m_builderParam;
     linkIn.m_tau = 1.0f;
 
-    for (int i = 0; i < instance->m_chainedEntities.m_size - 1; i++) {
+    for (int i = 0; i < numConstraints; i++) {
         linkIn.m_bodyA = linkIn.m_bodyB;
         linkIn.m_transformA = linkIn.m_transformB;
         hkEntity* entity = *(instance->m_chainedEntities.begin() + i + 1);
@@ -263,9 +263,9 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
         linkIn.m_transformB = &entity->getMotion()->getTransform();
 
         hkVector4 pivotA;
-        pivotA._setTransformedPos(*linkIn.m_transformA.m_value, self->m_chain.begin()[i].m_pivotInA);
+        pivotA._setTransformedPos(*linkIn.m_transformA.m_value, self->m_chain[i].m_pivotInA);
         hkVector4 pivotB;
-        pivotB._setTransformedPos(entity->getMotion()->getTransform(), self->m_chain.begin()[i].m_pivotInB);
+        pivotB._setTransformedPos(entity->getMotion()->getTransform(), self->m_chain[i].m_pivotInB);
 
         hkLoadVelocityAccumulators(linkIn);
         fn_8028F1A8(pivotA, pivotB, linkIn, out, self->m_maxErrorDistance);

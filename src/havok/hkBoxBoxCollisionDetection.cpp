@@ -320,14 +320,14 @@ hkBool hkBoxBoxCollisionDetection::isValidEdgeEdge(hkFeaturePointCache& cache) {
 
     int featureB = cache.m_featureIndexB;
     int featureA = cache.m_featureIndex;
-    int dirB = featureB & 0xf;
     int dirA = featureA & 0xf;
+    int dirB = featureB & 0xf;
     const hkVector4& signsB = getVertexSigns(featureB);
     const hkVector4& signsA = getVertexSigns(featureA);
 
+    edgeB.setMul4(2.0f * m_radiusB(dirB), m_aTb.getRotation().getColumn(dirB));
     vertexA.setMul4(signsA, m_radiusA);
     vertexB.setMul4(signsB, m_radiusB);
-    edgeB.setMul4(2.0f * m_radiusB(dirB), m_aTb.getRotation().getColumn(dirB));
     vertexB._setTransformedPos(m_aTb, vertexB);
     diff.setSub4(vertexB, vertexA);
 
@@ -349,9 +349,9 @@ hkBool hkBoxBoxCollisionDetection::isValidEdgeEdge(hkFeaturePointCache& cache) {
         return false;
     }
 
+    vertexA(dirA) += lenA * s;
     halfEdgeA.setZero4();
     halfEdgeA(dirA) = 0.5f * lenA;
-    vertexA(dirA) += lenA * s;
 
     normal.setCross(halfEdgeA, edgeB);
     hkSimdReal len = normal.length3();
@@ -661,16 +661,18 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceB(hkFeaturePointCache& c
 // Re-validates every manifold point against the current transforms: a point whose features still touch is written
 // to the output again, the others are removed (with their contact point).
 void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
+    hkBoxBoxManifold::Point* point;
     for (int i = 0; i < manifold.m_numPoints;) {
-        hkBoxBoxManifold::Point& point = manifold.m_points[i];
-        int featureA = point.unk0;
+        point = &manifold.m_points[i];
+        int featureA = point->unk0;
         if (featureA <= 2) {
             hkFeaturePointCache cache;
-            if (checkPointFaceA(cache, featureA, point.unk1)) {
+            if (checkPointFaceA(cache, featureA, point->unk1)) {
                 i++;
-                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
-                int axis = point.unk0;
-                cp->m_contactPointId = point.unk2;
+                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint;
+                m_result->m_firstFreeContactPoint++;
+                int axis = point->unk0;
+                cp->m_contactPointId = point->unk2;
                 cp->m_contact.m_position._setTransformedPos(m_wTb, cache.unk10);
                 cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTa.getColumn(axis));
                 cp->m_contact.m_normal.w = cache.m_distance;
@@ -678,11 +680,12 @@ void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
             }
         } else if (featureA <= 6) {
             hkFeaturePointCache cache;
-            if (checkPointFaceB(cache, featureA, point.unk1)) {
+            if (checkPointFaceB(cache, featureA, point->unk1)) {
                 i++;
-                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
-                int axis = point.unk0 - 4;
-                cp->m_contactPointId = point.unk2;
+                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint;
+                m_result->m_firstFreeContactPoint++;
+                int axis = point->unk0 - 4;
+                cp->m_contactPointId = point->unk2;
                 cp->m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
                 cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTb.getColumn(axis));
                 cp->m_contact.m_normal.w = cache.m_distance;
@@ -691,11 +694,12 @@ void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
         } else {
             hkFeaturePointCache cache;
             cache.m_featureIndex = featureA;
-            cache.m_featureIndexB = point.unk1;
+            cache.m_featureIndexB = point->unk1;
             if (isValidEdgeEdge(cache)) {
                 i++;
-                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
-                cp->m_contactPointId = point.unk2;
+                hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint;
+                m_result->m_firstFreeContactPoint++;
+                cp->m_contactPointId = point->unk2;
                 cp->m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
                 cp->m_contact.m_normal._setRotatedDir(m_wTa.getRotation(), cache.m_normal);
                 cp->m_contact.m_normal.w = cache.m_distance;

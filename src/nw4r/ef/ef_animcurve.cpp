@@ -117,6 +117,11 @@ static inline void getAnimHeaders(u8 *pHead, AnimCurveHeader **header,
         reinterpret_cast<u8 *>(*randomTable) + (*header)->randomTable);
 }
 
+// Scale from the age of a particle to frames of a curve that turns around at both ends.
+static inline f32 getTurnScale(const AnimCurveHeader* curve, u32 life) {
+    return (1.0f + (f32)(curve->frameLength - 1) * curve->loopCount) / life;
+}
+
 // Turns the age of a particle into a position on the curve and the number of finished loops.
 static inline void calcTick(const u32 life, const AnimCurveHeader *header, const u32 origTick, u16 *tick, f32 *tickF32, u32 *resDiv) {
     *resDiv = 0;
@@ -196,6 +201,17 @@ static inline void calcTick(const u32 life, const AnimCurveHeader *header, const
             }
         }
     }
+}
+
+// MATCH-ONLY (stripped by the linker): the original pools 0.0f, the two integer conversion constants and 1.0f before the
+// constants of AnimCurveExecuteU8, so the file starts with code that is not in the image.
+// HYPOTHESIS: out-of-line copies of the two time helpers.
+void animCurveStrippedCalcTick(u32 life, const AnimCurveHeader* header, u32 origTick, u16* tick, f32* tickF32, u32* resDiv) {
+    calcTick(life, header, origTick, tick, tickF32, resDiv);
+}
+
+f32 animCurveStrippedTurnScale(const AnimCurveHeader* curve, u32 life) {
+    return getTurnScale(curve, life);
 }
 
 // Finds the keys around a tick. onKey is set when the value of one key is used as is.
@@ -1199,7 +1215,7 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
             loop = count;
             frame = (u16)(tick * scale - count * curve->frameLength);
         } else {
-            f32 scale = (1.0f + (f32)(curve->frameLength - 1) * curve->loopCount) / life;
+            f32 scale = getTurnScale(curve, life);
             u32 fitted = (u32)(tick * scale);
             loop = fitted / (curve->frameLength - 1);
             if (loop >= curve->loopCount) {
@@ -1422,7 +1438,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             loop = count;
             frame = (u16)(tick * scale - count * curve->frameLength);
         } else {
-            f32 scale = (1.0f + (f32)(curve->frameLength - 1) * curve->loopCount) / life;
+            f32 scale = getTurnScale(curve, life);
             u32 fitted = (u32)(tick * scale);
             loop = fitted / (curve->frameLength - 1);
             if (loop >= curve->loopCount) {
@@ -1496,7 +1512,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             position = (tick + 1) * scale - nextLoop * curve->frameLength;
             nextFrame = (u16)position;
         } else {
-            f32 scale = (1.0f + (f32)(curve->frameLength - 1) * curve->loopCount) / life;
+            f32 scale = getTurnScale(curve, life);
             u32 fitted = (u32)((tick + 1) * scale);
             nextLoop = fitted / (curve->frameLength - 1);
             if (nextLoop >= curve->loopCount) {

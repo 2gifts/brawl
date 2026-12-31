@@ -11,7 +11,7 @@
 #define SO_ARRAY_LIST_EXTERNAL_eraseSub
 #include <so/so_array.h>
 #define SO_PHOTO_CALL_BACK_EXIT_ARG // itPhotoCallBack reads the photoExit flag, see so/so_photo_call_back.h
-#define FT_MARTH_PHOTO_CALLBACK_NOINLINE // the item callback destructor calls the base destructor out of line
+#define CM_PHOTO_CALL_BACK_EXTERN_DTOR // the item callback destructor calls the base destructor of cm_controller_photo.cpp
 #define IT_CUSTOMIZER_BOOL_HOOKS // the hooks below return values, see it/item.h
 #define IT_KINETIC_MODULE_IMPL_FULL // the Warp Star calls clearSpeed with the module accesser
 #define IT_SEND_TOUCH_MESSAGE_U8 // the Team Healer switches on the touch result
@@ -23,8 +23,6 @@
 #include <st/stage.h>
 #include <st_homerun/st_homerun.h>
 #include <cm/cm_camera_controller.h>
-#include <cm/cm_controller_photo.h>
-#include <if/if_resetsan.h>
 #include <it/it_figure_manager.h>
 #include <ft/ft_external_value_accesser.h>
 #include <so/ground/so_ground_module_impl.h>
@@ -44,7 +42,6 @@
 #include <mt/mt_prng.h>
 #include <so/event/so_gimmick_event_presenter.h>
 #include <so/so_external_value_accesser.h>
-#include <so/so_photo_call_back.h>
 #include <types.h>
 
 // The item customizers (the per-item hooks of BaseItem): this unit holds their overrides and destructors; the hooks that
@@ -500,6 +497,11 @@ public:
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 };
+
+// BYTES: after the customizer classes (the order of the class tables).
+#include <if/if_resetsan.h>
+#include <cm/cm_controller_photo.h>
+#include <so/so_photo_call_back.h>
 
 // itManager (it/it_manager.h pulls in the shared customizer header, whose classes this unit declares itself).
 class itManager {
@@ -1444,7 +1446,7 @@ void itFigureCustomizer::onRenderPre(BaseItem* item) {
                         }
                     }
                 }
-                item->m_moduleAccesser->getModelModule().changeMaterialTex(&item->m_moduleAccesser->getResourceModule(), "Collection101_XLU", texName, texFile);
+                item->m_moduleAccesser->getModelModule().changeMaterialTex(&item->m_moduleAccesser->getResourceModule(), "ItmFigure_figure", texName, texFile);
                 work->onFlag(0x12000002);
             }
         }
@@ -1454,9 +1456,6 @@ void itFigureCustomizer::onRenderPre(BaseItem* item) {
 // The trophy texture is preloaded once the archive list has room; while its float work 0x11000002 is positive the
 // trophy node is moved and scaled by the works.
 class itFigureArchive;
-
-template s32 soArrayList<itFigureArchive*, 64>::size() const;
-template s32 soArrayList<itFigureArchive*, 64>::capacity() const;
 
 static inline bool itIsFigureFull(itFigureManager* manager) {
     return manager->m_archives.size() >= manager->m_archives.capacity() || manager->m_archives.size() >= manager->m_preloadMax;
@@ -3078,6 +3077,10 @@ itParam::KineticFlag itSmashBallCustomizer::getKineticFlags(BaseItem* item) { re
 bool itSmashBallCustomizer::isUseSpeedDamage(BaseItem* item) { return false; }
 
 itParam::KineticFlag itResetsanCustomizer::getKineticFlags(BaseItem* item) { return static_cast<itParam::KineticFlag>(0x18); }
+
+// BYTES: the copies of the archive list getters come between the hooks and the destructors.
+template s32 soArrayList<itFigureArchive*, 64>::size() const;
+template s32 soArrayList<itFigureArchive*, 64>::capacity() const;
 
 itResetsanCustomizer::~itResetsanCustomizer() { }
 

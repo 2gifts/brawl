@@ -8,6 +8,8 @@ extern const char* _gamecode;
 extern u8 _gametype;
 extern u16 lbl_804F9EE0[];
 
+WPADMEMControlBlock _wmb[WPAD_MAX_CONTROLLERS];
+
 BOOL __CanPushCmdQueue(WPADCmdQueue* queue, s32 num);
 
 s32 fn_802252E8(s32 chan, void* buf, u16 len, u32 addr, WPADCallback callback);

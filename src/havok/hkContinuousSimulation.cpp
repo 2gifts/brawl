@@ -694,6 +694,22 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
                            hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState);
 
+// The per-step values of the constraint builders, from the solver settings and the step.
+static inline void setStepValues(const hkSolverInfo& si, const hkStepInfo& stepInfo, hkSolverStepValues& values) {
+    values.m_unk00 = si.m_unk124;
+    values.m_unk04 = si.m_unk124 * si.m_unk130;
+    values.m_unk08 = si.m_unk128;
+    values.m_unk14 = si.m_unk138;
+    values.m_unk18 = si.m_unk138 * si.m_unk134;
+    values.m_unk38 = si.m_unk04;
+    values.m_unk3C = si.m_unk08;
+    values.m_unk1C = si.m_unk54 * si.m_unk128;
+    values.m_unk20 = si.m_unk08;
+    values.m_unk24 = si.m_unk5C * si.m_unk128;
+    values.m_deltaTime = stepInfo.m_deltaTime;
+    values.m_invDeltaTime = stepInfo.m_invDeltaTime;
+}
+
 // Steps the world through one time-of-impact event: the bodies of the event's island are solved locally with a
 // one-step solver (tau 0.5, damping 1.4), the events of the bodies that moved are dropped, and the moved bodies are
 // collided again (continuous broad and narrow phase over their collision entries) up to the current time.
@@ -738,21 +754,7 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
     hkSolverInfo_setTauAndDamping(solverInfo, 0.5f, 1.4f);
 
     hkSolverStepValues values;
-    {
-        hkSolverInfo& si = solverInfo;
-        values.m_unk00 = si.m_unk124;
-        values.m_unk04 = si.m_unk124 * si.m_unk130;
-        values.m_unk08 = si.m_unk128;
-        values.m_unk14 = si.m_unk138;
-        values.m_unk18 = si.m_unk138 * si.m_unk134;
-        values.m_unk38 = si.m_unk04;
-        values.m_unk3C = si.m_unk08;
-        values.m_unk1C = si.m_unk54 * si.m_unk128;
-        values.m_unk20 = si.m_unk08;
-        values.m_unk24 = si.m_unk5C * si.m_unk128;
-        values.m_deltaTime = stepInfo.m_deltaTime;
-        values.m_invDeltaTime = stepInfo.m_invDeltaTime;
-    }
+    setStepValues(solverInfo, stepInfo, values);
     hkConstraintSolverResources solverResources;
     hkConstraintSolverSetup::initializeSolverState(stepInfo, solverInfo, (const hkConstraintQueryIn&)values,
                                                    toiResources.m_stackBlock, toiResources.m_stackBlockSize,

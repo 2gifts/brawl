@@ -299,6 +299,35 @@ const char* lbl_4_data_DD8[3] = {
     "/menu/common/StockFaceTex.brres",
 };
 
+// Puts a waiting player at a place of the line.
+static inline void muQueuePlacePlayer(muQueueMeleeEntryTask* t, u32 num, u32 place) {
+    nw4r::g3d::ScnMdlExpand* group = t->unk1308[0];
+    if (t->unk54[num].unk0 == 0 || t->unk54[num].unk0 == 8) {
+        t->unk54[num].unkE4->Remove(t->unk54[num].unkE0);
+        char name[8];
+        sprintf(name, "pos%02d", place);
+        group->PushBack(t->unk54[num].unkE0, name);
+        t->unk54[num].unk0 = 0;
+        t->unk54[num].unkC4->setAnimName(&lbl_4_data_C64[0], true);
+        t->unk54[num].unkC4->setUpdateRateFlg(0.0f, 0x13);
+        if (place == 4 || place == 9) {
+            MuObject* const& object = static_cast<MuObject*>(t->unk54[num].unkC4);
+            object->m_scnMdl->SetPriorityDrawOpa(0x12);
+            object->m_scnMdl->SetPriorityDrawXlu(0x12);
+            MuObject* const& other = static_cast<MuObject*>(t->unk54[num].unkC8);
+            other->m_scnMdl->SetPriorityDrawOpa(0x13);
+            other->m_scnMdl->SetPriorityDrawXlu(0x13);
+        } else {
+            MuObject* const& object = static_cast<MuObject*>(t->unk54[num].unkC4);
+            object->m_scnMdl->SetPriorityDrawOpa(0x14);
+            object->m_scnMdl->SetPriorityDrawXlu(0x14);
+            MuObject* const& other = static_cast<MuObject*>(t->unk54[num].unkC8);
+            other->m_scnMdl->SetPriorityDrawOpa(0x15);
+            other->m_scnMdl->SetPriorityDrawXlu(0x15);
+        }
+    }
+}
+
 // Puts the waiting players, from the seat "first" on, at the places of the line.
 static inline void muQueueLineUp(muQueueMeleeEntryTask* t, u32 first, u32 end) {
     nw4r::g3d::ScnMdlExpand* group;
@@ -348,6 +377,39 @@ static inline void muQueueSeatPlayers(muQueueMeleeEntryTask* t, u32 num, u32 sea
     muQueueLineUp(t, seat, end);
 }
 
+// Chooses the next player that is not ready.
+static inline void muQueueNext(muQueueMeleeEntryTask* t) {
+    if (t->unk11EC < t->unkED4) {
+        t->unk11F0 = t->unk11EC;
+    } else {
+        u32 next = (t->unk11F0 + 1) % t->unkED4;
+        for (;;) {
+            if (!(t->unk11B8 & (1 << next))) {
+                t->unk11F0 = next;
+                break;
+            }
+            next = (next + 1) % t->unkED4;
+        }
+    }
+}
+
+// Takes a player out of the queue: the ones behind move up.
+static inline void muQueueRemove(muQueueMeleeEntryTask* t, u32 num) {
+    if (t->unkED8 > t->unkED4) {
+        t->unk1168[num] = t->unk1168[t->unkED4];
+        for (u32 j = t->unkED4; j < t->unkED8 - 1; j++) {
+            t->unk1168[j] = t->unk1168[j + 1];
+        }
+        t->unkED8--;
+        t->unk1168[t->unkED8] = -1;
+    }
+}
+
+// The number of players of a match: the seats before it play, the ones from it on wait.
+static inline u32 muQueueGetPlayNum(muQueueMeleeEntryTask* t) {
+    return t->unkED4;
+}
+
 // Takes a player out of play, then seats the next one of the queue.
 static inline void muQueueRetirePlayer(muQueueMeleeEntryTask* t, u32 num) {
     t->unk11BC[num] = -1;
@@ -373,11 +435,13 @@ static inline void muQueueRetirePlayer(muQueueMeleeEntryTask* t, u32 num) {
     if (t->unk11B8 & (1 << num)) {
         t->unk11B8 ^= 1 << num;
     }
-    {
-        u32 end = t->unkED8 - 1;
-        u32 seat = t->unkED4;
-        muQueueSeatPlayers(t, num, seat, end);
-    }
+    muQueueSeatPlayers(t, num, t->unkED4, t->unkED8 - 1);
+}
+
+// Writes the name of a player of the queue in grey.
+static inline void muQueueShowNameGray(muQueueMeleeEntryTask* t, int seat) {
+    t->unk50->setFontColor(seat, 0x7A, 0x7A, 0x7A, 0xFF);
+    t->unk50->printf(seat, t->unkEE8[seat].m_name);
 }
 
 // Writes the name of a player of the queue in black.
@@ -386,8 +450,20 @@ static inline void muQueueShowName(muQueueMeleeEntryTask* t, int seat) {
     t->unk50->printf(seat, t->unkEE8[seat].m_name);
 }
 
+// The record of the tournament that the match scenes read.
+static inline scQMEntryTournament* muQueueGetTournament() {
+    return static_cast<scQMEntryTournament*>(static_cast<void*>(g_GameGlobal->m_tournamentData));
+}
+
+// Starts the turn of the player that chooses a fighter now.
+static inline void muQueueStartPlayer(muQueueMeleeEntryTask* t, u32 num) {
+    muQueueMeleePlayer* player = &t->unk54[t->unk1168[num]];
+    player->unk0 = 1;
+    player->unkC4->setAnimName(&lbl_4_data_C64[1], true);
+    player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
+}
+
 void muQueueMeleeEntryTask::processAnim() {
-    nw4r::g3d::ScnMdlExpand* group;
     if (!unk13A0) {
         waitLoad();
         return;
@@ -438,7 +514,8 @@ void muQueueMeleeEntryTask::processAnim() {
             break;
         }
     }
-    if (unk54[unk1168[unk11F0]].unk0 != 2 && unk44 == 2) {
+    muQueueMeleePlayer* current = &unk54[unk1168[unk11F0]];
+    if (current->unk0 != 2 && unk44 == 2) {
         for (u32 i = 0; i < unkED4; i++) {
             int pad = unk11BC[i];
             if (pad >= 0 && (unk11B8 & (1 << i))) {
@@ -474,21 +551,11 @@ void muQueueMeleeEntryTask::processAnim() {
         if (0.0f == unk1218[1]->m_modelAnim->m_anmObjChrRes->GetUpdateRate()) {
             unk11A8[unkEE0] = 4;
             unkEE0++;
-            u32 num;
-            while ((num = unkEE0) < unkED4) {
-                if (unk11A8[num] == 0 || unk11A8[num] == 2) {
-                    {
-                        u32 end = unkED8;
-                        u32 seat = num + 1;
-                        muQueueSeatPlayers(this, num, seat, end);
-                    }
+            while (unkEE0 < unkED4) {
+                if (unk11A8[unkEE0] == 0 || unk11A8[unkEE0] == 2) {
+                    muQueueSeatPlayers(this, unkEE0, unkEE0 + 1, unkED8);
                     if (unk11F4) {
-                        {
-                            muQueueMeleePlayer* player = &unk54[unk1168[unk11F0]];
-                            player->unk0 = 1;
-                            player->unkC4->setAnimName(&lbl_4_data_C64[1], true);
-                            player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
-                        }
+                        muQueueStartPlayer(this, unk11F0);
                         unk11F4 = false;
                     }
                     break;
@@ -515,12 +582,7 @@ void muQueueMeleeEntryTask::processAnim() {
             unkEE0++;
             if (unk11F4) {
                 unk11F0 = unk11F8[0];
-                {
-                    muQueueMeleePlayer* player = &unk54[unk1168[unk11F0]];
-                    player->unk0 = 1;
-                    player->unkC4->setAnimName(&lbl_4_data_C64[1], true);
-                    player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
-                }
+                muQueueStartPlayer(this, unk11F0);
                 unk11F4 = false;
             }
             if (--unkEDC == 0) {
@@ -534,13 +596,12 @@ void muQueueMeleeEntryTask::processAnim() {
                 for (u32 i = 0; i < unkEDC; i++) {
                     unk11F8[i] = unk11F8[i + 1];
                 }
-                u32 num = unk11F8[0];
-                muQueueRetirePlayer(this, num);
+                muQueueRetirePlayer(this, unk11F8[0]);
             }
         }
         break;
     case 8:
-        if (unk54[unk1168[unk11F0]].unkC4->isNodeAnimFinished()) {
+        if (current->unkC4->isNodeAnimFinished()) {
             m_result = 1;
             unk44 = 9;
             g_gfApplication->unkD0.startKeepScreen();
@@ -564,83 +625,32 @@ void muQueueMeleeEntryTask::processAnim() {
         case 5: {
             unk44 = 4;
             unk11BC[unk11F0] = -1;
-            u32 num = unk11F0;
-            if (unkED8 > unkED4) {
-                unk1168[num] = unk1168[unkED4];
-                for (u32 j = unkED4; j < unkED8 - 1; j++) {
-                    unk1168[j] = unk1168[j + 1];
-                }
-                unkED8--;
-                unk1168[unkED8] = -1;
-            }
+            muQueueRemove(this, unk11F0);
             if (unk11B8 & (1 << unk11F0)) {
                 unk11B8 ^= 1 << unk11F0;
             }
-            {
-                u32 end = unkED8;
-                u32 seat = unkED4;
-                u32 num = unk11F0;
-                muQueueSeatPlayers(this, num, seat, end);
-            }
-            if (unk11EC < unkED4) {
-                unk11F0 = unk11EC;
-            } else {
-                u32 next = (unk11F0 + 1) % unkED4;
-                for (;;) {
-                    if (!(unk11B8 & (1 << next))) {
-                        unk11F0 = next;
-                        break;
-                    }
-                    next = (next + 1) % unkED4;
-                }
-            }
-            {
-                muQueueMeleePlayer* player = &unk54[unk1168[unk11F0]];
-                player->unk0 = 1;
-                player->unkC4->setAnimName(&lbl_4_data_C64[1], true);
-                player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
-            }
-            int seat = unk1168[unk11F0];
-            muQueueShowName(this, seat);
+            muQueueSeatPlayers(this, unk11F0, muQueueGetPlayNum(this), unkED8);
+            muQueueNext(this);
+            muQueueStartPlayer(this, unk11F0);
+            muQueueShowName(this, unk1168[unk11F0]);
             break;
         }
         case 6:
             switch (unk44) {
             case 0: {
-                u32 num = unk11F8[0];
-                if (i == unk1168[num]) {
+                if (i == unk1168[unk11F8[0]]) {
                     unk44 = 5;
-                    muQueueRetirePlayer(this, num);
+                    muQueueRetirePlayer(this, unk11F8[0]);
                 }
                 break;
             }
             case 2:
             case 3: {
-                u32 num = unk11F0;
                 unk44 = 6;
-                {
-                    muQueueRetirePlayer(this, num);
-                }
-                if (unk11EC < unkED4) {
-                    unk11F0 = unk11EC;
-                } else {
-                    u32 next = (unk11F0 + 1) % unkED4;
-                    for (;;) {
-                        if (!(unk11B8 & (1 << next))) {
-                            unk11F0 = next;
-                            break;
-                        }
-                        next = (next + 1) % unkED4;
-                    }
-                }
-                {
-                    muQueueMeleePlayer* player = &unk54[unk1168[unk11F0]];
-                    player->unk0 = 1;
-                    player->unkC4->setAnimName(&lbl_4_data_C64[1], true);
-                    player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
-                }
-                int seat = unk1168[unk11F0];
-                muQueueShowName(this, seat);
+                muQueueRetirePlayer(this, unk11F0);
+                muQueueNext(this);
+                muQueueStartPlayer(this, unk11F0);
+                muQueueShowName(this, unk1168[unk11F0]);
                 break;
             }
             case 1:
@@ -653,7 +663,7 @@ void muQueueMeleeEntryTask::processAnim() {
             unk11B8 |= 1 << unk11F0;
             if (unk11B8 == unk11B9) {
                 unk44 = 8;
-                scQMEntryTournament* tournament = static_cast<scQMEntryTournament*>(static_cast<void*>(g_GameGlobal->m_tournamentData));
+                scQMEntryTournament* tournament = muQueueGetTournament();
                 for (u32 j = 0; j < 16; j++) {
                     tournament->m_seats[j].m_order = -1;
                 }
@@ -697,26 +707,9 @@ void muQueueMeleeEntryTask::processAnim() {
                 }
                 tournament->m_count = unkED8;
             } else {
-                if (unk11EC < unkED4) {
-                    unk11F0 = unk11EC;
-                } else {
-                    u32 next = (unk11F0 + 1) % unkED4;
-                    for (;;) {
-                        if (!(unk11B8 & (1 << next))) {
-                            unk11F0 = next;
-                            break;
-                        }
-                        next = (next + 1) % unkED4;
-                    }
-                }
-                {
-                    muQueueMeleePlayer* player = &unk54[unk1168[unk11F0]];
-                    player->unk0 = 1;
-                    player->unkC4->setAnimName(&lbl_4_data_C64[1], true);
-                    player->unkE0->PushBack(player->unkCC->m_scnMdl, "pos01");
-                }
-                int seat = unk1168[unk11F0];
-                muQueueShowName(this, seat);
+                muQueueNext(this);
+                muQueueStartPlayer(this, unk11F0);
+                muQueueShowName(this, unk1168[unk11F0]);
             }
             break;
         case 3:
@@ -726,8 +719,7 @@ void muQueueMeleeEntryTask::processAnim() {
             }
             break;
         case 4:
-            unk50->setFontColor(i, 0x7A, 0x7A, 0x7A, 0xFF);
-            unk50->printf(i, unkEE8[i].m_name);
+            muQueueShowNameGray(this, i);
             unk44 = 3;
             break;
         case 7: {
@@ -741,32 +733,7 @@ void muQueueMeleeEntryTask::processAnim() {
                 }
             }
             u32 place = j - unkED4;
-            muQueueMeleePlayer* player = &unk54[i];
-            group = unk1308[0];
-            if (player->unk0 == 0 || player->unk0 == 8) {
-                player->unkE4->Remove(player->unkE0);
-                char name[8];
-                sprintf(name, "pos%02d", place);
-                group->PushBack(player->unkE0, name);
-                player->unk0 = 0;
-                player->unkC4->setAnimName(&lbl_4_data_C64[0], true);
-                player->unkC4->setUpdateRateFlg(0.0f, 0x13);
-                if (place == 4 || place == 9) {
-                    MuObject* const& object = static_cast<MuObject*>(player->unkC4);
-                    object->m_scnMdl->SetPriorityDrawOpa(0x12);
-                    object->m_scnMdl->SetPriorityDrawXlu(0x12);
-                    MuObject* const& other = static_cast<MuObject*>(player->unkC8);
-                    other->m_scnMdl->SetPriorityDrawOpa(0x13);
-                    other->m_scnMdl->SetPriorityDrawXlu(0x13);
-                } else {
-                    MuObject* const& object = static_cast<MuObject*>(player->unkC4);
-                    object->m_scnMdl->SetPriorityDrawOpa(0x14);
-                    object->m_scnMdl->SetPriorityDrawXlu(0x14);
-                    MuObject* const& other = static_cast<MuObject*>(player->unkC8);
-                    other->m_scnMdl->SetPriorityDrawOpa(0x15);
-                    other->m_scnMdl->SetPriorityDrawXlu(0x15);
-                }
-            }
+            muQueuePlacePlayer(this, i, place);
             break;
         }
         case 1:

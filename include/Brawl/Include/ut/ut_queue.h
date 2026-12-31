@@ -48,8 +48,8 @@ public:
         bool removed = false;
         for (u32 i = 0; i < m_count; i++) {
             if (m_elements[i] == value) {
-                for (i++; i < m_count; i++) {
-                    m_elements[i - 1] = m_elements[i];
+                for (u32 next = i + 1; next < m_count; next++) {
+                    m_elements[next - 1] = m_elements[next];
                 }
                 // BYTES: the index is a value of its own; m_elements[m_count - 1] is folded into another address form.
                 u32 last = m_count - 1;

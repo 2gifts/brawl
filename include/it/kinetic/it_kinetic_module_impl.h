@@ -142,7 +142,7 @@ public:
 #ifndef IT_KINETIC_MODULE_IMPL_FULL // not in the original vtable; the other units keep it as the filler of slot 0xAC
     virtual void addSpeed(soKineticEnergy::AttributeFlag attr, soModuleAccesser* moduleAccesser);
 #endif
-    virtual void addSpeedOutside(soKineticEnergy::OutsideType, Vec3f* speed);
+    virtual void addSpeedOutside(soKineticEnergy::OutsideType, const Vec3f* speed);
 
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual bool isObserv(char unk1);

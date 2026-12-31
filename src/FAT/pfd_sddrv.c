@@ -15,7 +15,7 @@ typedef struct SdPartition {
 extern struct {
     u8 unk0[0x61C];
     SdPartition partition[26];
-} lbl_805639C0;
+} pdm_manager;
 
 // HYPOTHESIS: the volume set (see pf_volapi.c); each volume knows its partition and drive letter.
 typedef struct SdVolume {
@@ -608,7 +608,7 @@ u8 pfd_get_media_drv_char(SdDisk* p_disk, u8* p_drv_char, u32 max_count) {
         return 0;
     }
     p_out = p_drv_char;
-    p_part = lbl_805639C0.partition;
+    p_part = pdm_manager.partition;
     count = 0;
     for (i = 0; i < 26; i++, p_part++) {
         if (fn_803D8988(p_part) && p_part->p_disk == p_disk) {

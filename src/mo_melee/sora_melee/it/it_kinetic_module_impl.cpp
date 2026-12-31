@@ -245,7 +245,7 @@ void itKineticModuleImpl::addSpeed(const Vec3f* speed, bool addGravity, soModule
     m_moveEnergy.enable();
 }
 
-void itKineticModuleImpl::addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed) {
+void itKineticModuleImpl::addSpeedOutside(soKineticEnergy::OutsideType type, const Vec3f* speed) {
     switch (type) {
         case soKineticEnergy::Outside_Movement_Ground: {
             Vec2f outside(0.0f, 0.0f);

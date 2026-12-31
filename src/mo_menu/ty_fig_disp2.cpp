@@ -968,23 +968,28 @@ struct lbl_2_rodata_2A8_t {
     u8 unk8;
 };
 
+static inline void* tyFigDispTakeBuffer(gfFileIOHandle* handle) {
+    void* buffer;
+    if (handle->getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = handle->getBuffer();
+        handle->release();
+    }
+    return buffer;
+}
+
 void tyFigDisp2Task::createModel() {
     MEMAllocator* allocator;
-    MuObject* object;
     const char* name;
+    MuObject* object;
     int j;
     int count;
     int i;
     allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
     {
         nw4r::g3d::ResFile resFile((void*)NULL);
-        void* buffer;
-        if (unk264[0].getReturnStatus() == 0x15) {
-            buffer = NULL;
-        } else {
-            buffer = unk264[0].getBuffer();
-            unk264[0].release();
-        }
+        void* buffer = tyFigDispTakeBuffer(&unk264[0]);
         if (buffer != NULL) {
             resFile = nw4r::g3d::ResFile(buffer);
             nw4r::g3d::ResFile::Init(&resFile);

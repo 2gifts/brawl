@@ -129,7 +129,7 @@ public:
     virtual void updateRoughPos();
 
     // Order as in BrawlHeaders: Enemy::activate evaluates pos (r4) before the two floats.
-    void activate(Vec3f* pos, float lr, float, bool);
+    void activate(const Vec3f* pos, float lr, float, bool);
     void deactivate(bool);
 };
 static_assert(sizeof(StageObject) == 0x64, "Class is wrong size!");

@@ -759,12 +759,18 @@ sora/cm/cm_controller_fighter_target.cpp:
 	.sdata2     start:0x805A1F60 end:0x805A1F90
 
 sora/cm/cm_controller_adventure.cpp:
-	.text       start:0x800A3F70 end:0x800A624C
-	.ctors      start:0x80406534 end:0x80406538
-	.data       start:0x80454DD8 end:0x80454E70
-	.sdata      start:0x8059DC40 end:0x8059DEA8
-	.sbss       start:0x805A0290 end:0x805A0298
+	.text       start:0x800A3F70 end:0x800A5F70
+	.data       start:0x80454DD8 end:0x80454E30
+	.sdata      start:0x8059DC40 end:0x8059DC48
 	.sdata2     start:0x805A1F90 end:0x805A2010
+
+sora/cm/cm_controller_adventure_free.cpp:
+	.text       start:0x800A5F70 end:0x800A624C
+	.ctors      start:0x80406534 end:0x80406538
+	.data       start:0x80454E30 end:0x80454E70
+	.bss        start:0x8049DEE8 end:0x8049E010
+	.sdata      start:0x8059DC48 end:0x8059DEA8
+	.sbss       start:0x805A0290 end:0x805A0298
 
 sora/cm/cm_controller_animation.cpp:
 	.text       start:0x800A624C end:0x800A6598
@@ -1044,7 +1050,7 @@ sora/if/if_minigame_coin_shooter.cpp:
 	.ctors      start:0x80406548 end:0x8040654C
 	.rodata     start:0x804091D8 end:0x80409208
 	.data       start:0x8045C838 end:0x8045CFD8
-	.bss        start:0x8049E560 end:0x8049E57C
+	.bss        start:0x8049E560 end:0x8049E570
 	.sdata      start:0x8059E540 end:0x8059E5C0
 	.sbss       start:0x805A0310 end:0x805A0318
 	.sdata2     start:0x805A2770 end:0x805A27B8
@@ -1128,7 +1134,7 @@ sora/gr/collision/gr_collision_data.cpp:
 sora/gr/collision/gr_collision.cpp:
 	.text       start:0x80110748 end:0x801122E4
 	.ctors      start:0x8040654C end:0x80406550
-	.bss        start:0x8049E57C end:0x8049E588
+	.bss        start:0x8049E570 end:0x8049E588
 	.sbss       start:0x805A0360 end:0x805A0370
 	.sdata2     start:0x805A2908 end:0x805A2928
 
@@ -1157,11 +1163,13 @@ sora/gr/collision/gr_collision_body_rhombus.cpp:
 	.data       start:0x8045DA18 end:0x8045DA50
 	.sdata2     start:0x805A29C0 end:0x805A2A00
 
-sora/gr/collision/gr_collision_shape.cpp:
-	.sdata2     start:0x805A2A20 end:0x805A2A2C
-
 sora/gr/collision/gr_collision_body_circle.cpp:
 	.text       start:0x80132004 end:0x80132B64
+	.data       start:0x8045DA50 end:0x8045DA88
+	.sdata2     start:0x805A2A00 end:0x805A2A20
+
+sora/gr/collision/gr_collision_shape.cpp:
+	.sdata2     start:0x805A2A20 end:0x805A2A2C
 
 sora/gr/collision/gr_collision_shape_rhombus.cpp:
 	.text       start:0x80132B64 end:0x801330B8
@@ -1504,6 +1512,7 @@ nw4r/ef/ef_emitter.cpp:
 
 nw4r/ef/ef_animcurve.cpp:
 	.text       start:0x80166EFC end:0x8016B680
+	.sdata2     start:0x805A2CA8 end:0x805A2CE0
 
 nw4r/ef/ef_particle.cpp:
 	.text       start:0x8016B680 end:0x8016C418
@@ -2856,7 +2865,7 @@ RVL_SDK/wpad/WPAD.c:
 RVL_SDK/wpad/WPADHIDParser.c:
 	.text       start:0x8021E47C end:0x8022391C
 	.data       start:0x8047C920 end:0x8047CEC0
-	.bss        start:0x804F9F08 end:0x804F9FC0
+	.bss        start:0x804F9F08 end:0x804F9F70
 	.sbss       start:0x805A0C80 end:0x805A0C98
 	.sdata2     start:0x805A3988 end:0x805A39E8
 
@@ -2867,6 +2876,7 @@ RVL_SDK/wpad/WPADEncrypt.c:
 
 RVL_SDK/wpad/WPADMem.c:
 	.text       start:0x802249C4 end:0x8022550C
+	.bss        start:0x804F9F70 end:0x804F9FC0
 
 RVL_SDK/wpad/debug_msg.c:
 	.text       start:0x8022550C end:0x8022555C
@@ -3633,6 +3643,10 @@ havok/hkCapsuleTriangleAgent.cpp:
 	extab       start:0x80006F5C end:0x8000707C
 	extabindex  start:0x8000A144 end:0x8000A210
 	.text       start:0x802AC30C end:0x802AEE5C
+	.rodata     start:0x8040FC30 end:0x8040FC48
+	.data       start:0x804869A8 end:0x80486A30
+	.sdata      start:0x8059EF68 end:0x8059EF70
+	.sdata2     start:0x805A3F10 end:0x805A3F18
 
 havok/hkConvexListAgent.cpp:
 	extab       start:0x8000707C end:0x800073B0
@@ -3646,6 +3660,10 @@ havok/hkGskBaseAgent.cpp:
 	extab       start:0x800073B0 end:0x800073FC
 	extabindex  start:0x8000A3F0 end:0x8000A444
 	.text       start:0x802B1938 end:0x802B2870
+	.rodata     start:0x8040FCA8 end:0x8040FCD0
+	.data       start:0x80486B28 end:0x80486B68
+	.sdata      start:0x8059EF70 end:0x8059EF78
+	.sdata2     start:0x805A3F38 end:0x805A3F40
 
 havok/hkGskfAgent.cpp:
 	extab       start:0x800073FC end:0x80007444
@@ -3743,6 +3761,10 @@ havok/hkSphereCapsuleAgent.cpp:
 	extab       start:0x80007DE0 end:0x80007EC0
 	extabindex  start:0x8000AB28 end:0x8000ABE8
 	.text       start:0x802C3EE4 end:0x802C6490
+	.rodata     start:0x8040FF60 end:0x8040FF78
+	.data       start:0x80487028 end:0x804870B0
+	.sdata      start:0x8059EF98 end:0x8059EFA0
+	.sdata2     start:0x805A3FC0 end:0x805A3FD8
 
 havok/hkSphereSphereAgent.cpp:
 	extab       start:0x80007EC0 end:0x80007F00
@@ -3753,9 +3775,19 @@ havok/hkSphereSphereAgent.cpp:
 	.sdata2     start:0x805A3FD8 end:0x805A3FE8
 
 havok/hkSphereTriangleAgent.cpp:
-	extab       start:0x80007F00 end:0x80008038
-	extabindex  start:0x8000AC48 end:0x8000AD38
-	.text       start:0x802C6F98 end:0x802C8E9C
+	extab       start:0x80007F00 end:0x80008020
+	extabindex  start:0x8000AC48 end:0x8000AD14
+	.text       start:0x802C6F98 end:0x802C8C98
+	.rodata     start:0x8040FF90 end:0x8040FFA0
+	.data       start:0x804870F0 end:0x80487178
+	.sdata      start:0x8059EFA0 end:0x8059EFA8
+	.sdata2     start:0x805A3FE8 end:0x805A3FF0
+
+havok/hkSymmetricAgentFlipCollector.cpp:
+	extab       start:0x80008020 end:0x80008038
+	extabindex  start:0x8000AD14 end:0x8000AD38
+	.text       start:0x802C8C98 end:0x802C8E9C
+	.data       start:0x80487178 end:0x804871A8
 
 havok/hkTransformAgent.cpp:
 	extab       start:0x80008038 end:0x800081A0
@@ -3786,6 +3818,9 @@ havok/hkCollisionDispatcher.cpp:
 	extab       start:0x80008208 end:0x80008288
 	extabindex  start:0x8000AEC4 end:0x8000AF54
 	.text       start:0x802CB630 end:0x802CD000
+	.rodata     start:0x80410050 end:0x804101A8
+	.data       start:0x804872A8 end:0x804872B8
+	.sdata2     start:0x805A4000 end:0x805A4058
 
 havok/hkGroupFilter.cpp:
 	extab       start:0x80008288 end:0x800082B0
@@ -3857,6 +3892,10 @@ havok/hkCapsuleShape.cpp:
 	extabindex  start:0x8000B08C end:0x8000B0F8
 	.text       start:0x802CEB14 end:0x802D0144
 	.ctors      start:0x80406658 end:0x8040665C
+	.rodata     start:0x804103F8 end:0x80410428
+	.data       start:0x80487408 end:0x80487448
+	.bss        start:0x805326D0 end:0x805326E0
+	.sdata2     start:0x805A4068 end:0x805A4088
 
 havok/hkCapsuleShapeClass.cpp:
 	extab       start:0x800083B0 end:0x800083B8
@@ -4072,12 +4111,13 @@ havok/hkContactUpdater.cpp:
 havok/hkReportContactMgr.cpp:
 	.text       start:0x802D7708 end:0x802D8064
 	.data       start:0x80487868 end:0x804878C8
+	.sdata2     start:0x805A41B0 end:0x805A41B8
 
 havok/hkSimpleConstraintContactMgr.cpp:
 	.text       start:0x802D8064 end:0x802D94A8
 	.rodata     start:0x80411050 end:0x80411068
 	.data       start:0x804878C8 end:0x80487928
-	.sdata2     start:0x805A41B0 end:0x805A41E8
+	.sdata2     start:0x805A41B8 end:0x805A41E8
 
 havok/hkMaterialClass.cpp:
 	.text       start:0x802D94A8 end:0x802D9518
@@ -4124,6 +4164,10 @@ havok/hkPoweredChainData.cpp:
 havok/hkGenericConstraintData.cpp:
 	.text       start:0x802DBC80 end:0x802DD570
 	.ctors      start:0x804066C4 end:0x804066C8
+	.rodata     start:0x80412208 end:0x80412220
+	.data       start:0x80487A68 end:0x80487B10
+	.bss        start:0x80532E60 end:0x80532E70
+	.sdata2     start:0x805A4270 end:0x805A4290
 
 havok/hkGenericConstraintDataClass.cpp:
 	.text       start:0x802DD570 end:0x802DD5D8
@@ -4183,6 +4227,7 @@ havok/hkConstraintMotorClass.cpp:
 
 havok/hkConstraintInstance.cpp:
 	.text       start:0x802DEA84 end:0x802DF6E4
+	.sdata2     start:0x805A4300 end:0x805A4310
 
 havok/hkConstraintSolverSetup.cpp:
 	.text       start:0x802DF6E4 end:0x802E0E40
@@ -4439,6 +4484,7 @@ havok/hkCapsuleTriangleAgent3.cpp:
 	extab       start:0x80008684 end:0x800086AC
 	extabindex  start:0x8000B518 end:0x8000B554
 	.text       start:0x802FB894 end:0x802FC6AC
+	.sdata2     start:0x805A4558 end:0x805A4560
 
 havok/hkAgent1nMachine.cpp:
 	extab       start:0x800086AC end:0x800086F4
@@ -4783,7 +4829,12 @@ havok/hkxVertexFormatClass.cpp:
 	.sdata2     start:0x805A4960 end:0x805A4968
 
 havok/hkBinaryPackfileReader.cpp:
-	.text       start:0x8032F714 end:0x80331DD8
+	.text       start:0x8032F714 end:0x80331B70
+	.rodata     start:0x80415518 end:0x80415578
+	.data       start:0x80488E80 end:0x80488F30
+
+havok/hkPackfileSectionHeader.cpp:
+	.text       start:0x80331B70 end:0x80331DD8
 
 havok/hkPackfileData.cpp:
 	.text       start:0x80331DD8 end:0x8033259C
@@ -5371,11 +5422,18 @@ RVL_SDK/nwc24/NWC24System.c:
 	.sbss       start:0x805A11D0 end:0x805A11E0
 
 RVL_SDK/so/so.c:
-	.text       start:0x803A5E40 end:0x803A88D4
-	.data       start:0x804924D8 end:0x804926C8
-	.bss        start:0x80537680 end:0x805376C0
-	.sdata      start:0x8059FE10 end:0x8059FE20
-	.sbss       start:0x805A11E0 end:0x805A11F8
+	.text       start:0x803A5E40 end:0x803A6E94
+	.data       start:0x80492490 end:0x80492670
+	.bss        start:0x80537680 end:0x80537698
+	.sdata      start:0x8059FE10 end:0x8059FE18
+	.sbss       start:0x805A11E0 end:0x805A11F0
+
+RVL_SDK/so/so_socket.c:
+	.text       start:0x803A6E94 end:0x803A88D4
+	.data       start:0x80492670 end:0x804926C8
+	.bss        start:0x80537698 end:0x805376C0
+	.sdata      start:0x8059FE18 end:0x8059FE20
+	.sbss       start:0x805A11F0 end:0x805A11F8
 
 RVL_SDK/ssl/ssl.c:
 	.text       start:0x803A88D4 end:0x803A962C

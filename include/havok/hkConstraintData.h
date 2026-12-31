@@ -7,6 +7,8 @@ struct hkConstraintInfo;
 struct hkConstraintInstance;
 struct hkConstraintAtom;
 struct hkConstraintRuntime;
+struct hkConstraintQueryIn;
+struct hkConstraintQueryOut;
 struct hkSolverResults;
 
 // Runtime info record written by getRuntimeInfo (two words; the ragdoll writes 0x70 and 0xC).
@@ -83,7 +85,7 @@ struct hkConstraintData : hkReferencedObject {
             hkString::memSet(runtime, 0, sizeOfRuntime);
         }
     }
-    virtual void buildJacobian();
+    virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 
     // getConstraintInfo record: the summary plus the atoms it was computed from.
     struct ConstraintInfo : hkConstraintInfo {

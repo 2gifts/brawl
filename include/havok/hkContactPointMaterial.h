@@ -1,6 +1,7 @@
 #pragma once
 
 #include <havok/hkBase.h>
+#include <havok/hkMath.h>
 
 // Per-contact material properties, stored right after the contact point array.
 struct hkContactPointMaterial {
@@ -10,6 +11,10 @@ struct hkContactPointMaterial {
     u8 m_flags;       // 0x07 bit 1 (value 2): the point is solved together with the previous one (pair contact)
 
     int getFriction8_8();
+    // Conversions to and from the fixed point fields (always inlined).
+    void setFriction(hkReal friction) { m_friction = hkMath::hkFloatToInt(256.0f * friction); }
+    void setRestitution(hkReal restitution) { m_restitution = hkMath::hkFloatToInt(128.0f * restitution); }
+    hkReal getRestitution() const { return m_restitution * (1.0f / 128.0f); }
 };
 
 // Per contact point solver properties (0x14 bytes; hkSimpleContactConstraintDataBuildJacobian walks them in

@@ -55,7 +55,7 @@ modules:
   hash: 2169e33d22603a88ce2b088b435ce8235d9556a6
   splits: config/RSBE01_02/rels/sora_scene/splits.txt
   symbols: config/RSBE01_02/rels/sora_scene/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, g_sqStageTypeNames]
 - object: files/module/sora_menu_main.rel
   hash: 468b91c4db3ff2c4de13e599549545f1e634f20d
   splits: config/RSBE01_02/rels/sora_menu_main/splits.txt
@@ -130,7 +130,7 @@ modules:
   hash: 28e2264d5c4d3d32073d68924d0ed5865e305695
   splits: config/RSBE01_02/rels/sora_menu_name/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_name/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, __vt__22gfReturnStatusCallback]
 - object: files/module/sora_menu_sel_char_access.rel
   hash: 64dea329f48dfd6eae45be867bf3915a6f14c5bf
   splits: config/RSBE01_02/rels/sora_menu_sel_char_access/splits.txt
@@ -345,7 +345,7 @@ modules:
   hash: 5826f3ad9e6d7e09d17d6d37f7f27210172fa9a4
   splits: config/RSBE01_02/rels/st_stadium/splits.txt
   symbols: config/RSBE01_02/rels/st_stadium/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stStadiumFv, HomeBtnIcon, g_stStadiumUnused]
 - object: files/module/st_tengan.rel
   hash: 839c8054988ecf7f32862da78fc429daea8833b1
   splits: config/RSBE01_02/rels/st_tengan/splits.txt

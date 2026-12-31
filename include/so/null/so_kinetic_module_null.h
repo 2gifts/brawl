@@ -33,5 +33,5 @@ public:
     virtual void reflectSpeed(Vec3f* speed, soKineticEnergy::AttributeFlag) { }
     virtual void reflectAccel(Vec3f* accel, soKineticEnergy::AttributeFlag) { }
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser) { }
-    virtual void addSpeedOutside(soKineticEnergy::OutsideType, Vec3f* speed) { }
+    virtual void addSpeedOutside(soKineticEnergy::OutsideType, const Vec3f* speed) { }
 };

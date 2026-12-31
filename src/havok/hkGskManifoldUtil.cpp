@@ -230,12 +230,9 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
     int numPoints = manifold.m_countC;
     if (oldNumPoints > numPoints) {
         // The vertex id lists behind the old points move down behind the new ones, one word at a time.
-        int n;
-        const u32* src;
-        u32* dst;
-        n = (manifold.m_countA + manifold.m_countB - 1) >> 1;
-        dst = (u32*)&manifold.m_points[numPoints];
-        src = (const u32*)&manifold.m_points[oldNumPoints];
+        u32* dst = (u32*)&manifold.m_points[numPoints];
+        const u32* src = (const u32*)&manifold.m_points[oldNumPoints];
+        int n = (-1 + manifold.m_countA + manifold.m_countB) >> 1;
         while (n-- >= 0) {
             *dst++ = *src++;
         }
@@ -351,9 +348,9 @@ hkResult hkGskManifoldWork::convertPointFace(hkGskManifoldEntry& point, hkGskMan
 
 // TODO: draft (the order of the first loads differs). The edge/point pair: the point of edge A (first to second support vertex) closest to vertex B.
 hkResult hkGskManifoldWork::convertEdgePoint(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    const hkVector4& b = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
     const hkVector4& a0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
     const hkVector4& a1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
-    const hkVector4& b = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
     hkVector4 edge;
     hkVector4 toEnd;
     hkVector4 fromStart;
@@ -363,7 +360,7 @@ hkResult hkGskManifoldWork::convertEdgePoint(hkGskManifoldEntry& point, hkGskMan
     edge.setSub4(a1, a0);
     toEnd.setSub4(a1, b);
     fromStart.setSub4(b, a0);
-    cross.setCross(edge, toEnd);
+    cross.setCrossLegacy(edge, toEnd);
     dots.x = toEnd.dot3(edge);
     dots.y = fromStart.dot3(edge);
     dots.z = cross.lengthSquared3();
@@ -390,19 +387,22 @@ hkResult hkGskManifoldWork::convertEdgeEdge(hkGskManifoldEntry& point, hkGskMani
     edgeA.setSub4(a1, a0);
     hkVector4 edgeB;
     edgeB.setSub4(b1, b0);
+    hkVector4 normal;
+    normal.setCrossLanes(edgeA, edgeB);
+    hkVector4 crossA;
+    crossA.setCrossLanes(edgeA, normal);
+    hkVector4 crossB;
+    crossB.setCrossLanes(edgeB, normal);
+    out.m_separatingNormal = m_separatingNormal;
     hkVector4 d0;
     d0.setSub4(a0, b0);
     hkVector4 d1;
     d1.setSub4(a1, b1);
-    hkVector4 normal;
-    normal.setCross(edgeA, edgeB);
-    hkVector4 crossA;
-    crossA.setCross(edgeA, normal);
-    hkVector4 crossB;
-    crossB.setCross(edgeB, normal);
-    out.m_separatingNormal = m_separatingNormal;
     hkVector4 dots;
-    dots.set(d0.dot3(crossB), d0.dot3(crossA), d1.dot3(crossB), d1.dot3(crossA));
+    dots.x = d0.dot3(crossB);
+    dots.y = d0.dot3(crossA);
+    dots.z = d1.dot3(crossB);
+    dots.w = d1.dot3(crossA);
     int mask = dots.compareLessThanZero4();
     if (mask != 0xC && mask != 3) {
         return 1;
@@ -499,11 +499,11 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
         hkVector4 toNew;
         hkReal distSquared[4];
         hkBool isExtreme[5];
+        int farthest = 0;
+        int closest = 0;
         for (int i = 0; i < 5; i++) {
             isExtreme[i] = false;
         }
-        int farthest = 0;
-        int closest = 0;
         hkReal maxDist = 0.0f;
         hkReal minDist = HK_REAL_MAX;
         for (int i = 0; i < 4; i++) {
@@ -519,8 +519,8 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
                 closest = i;
             }
         }
-        hkReal depth = firstPoint[4].m_contact.m_normal.w - firstPoint[closest].m_contact.m_normal.w;
         isExtreme[farthest] = true;
+        hkReal depth = firstPoint[4].m_contact.m_normal.w - firstPoint[closest].m_contact.m_normal.w;
         const hkVector4& farthestPoint = firstPoint[farthest].m_contact.m_position;
         int second = 4;
         hkReal secondDist = 1.05f * maxDist;
@@ -535,10 +535,9 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
                 second = i;
             }
         }
-        isExtreme[second] = true;
         const hkVector4& farthestPosition = firstPoint[farthest].m_contact.m_position;
-        const hkVector4& secondPosition = firstPoint[second].m_contact.m_position;
-        edge.setSub4(farthestPosition, secondPosition);
+        edge.setSub4(farthestPosition, firstPoint[second].m_contact.m_position);
+        isExtreme[second] = true;
         int third = 0;
         hkReal maxArea = 0.0f;
         for (int i = 0; i < 5; i++) {
@@ -553,8 +552,8 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
                 third = i;
             }
         }
-        isExtreme[third] = true;
         const hkVector4& thirdPosition = firstPoint[third].m_contact.m_position;
+        isExtreme[third] = true;
         int fourth = 0;
         hkReal fourthDist = 0.0f;
         for (int i = 0; i < 5; i++) {
@@ -656,17 +655,16 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
         int j;
         for (j = 0; j < manifold.m_countA; j++) {
             if (vertexId == vertexIds[j]) {
-                break;
+                goto foundInA;
             }
         }
-        if (j == manifold.m_countA) {
-            for (int k = manifold.m_countA + manifold.m_countB; k > j; k--) {
-                vertexIds[k] = vertexIds[k - 1];
-            }
-            shift += 0x10;
-            vertexIds[j] = vertexId;
-            manifold.m_countA++;
+        for (int k = manifold.m_countA + manifold.m_countB; k > j; k--) {
+            vertexIds[k] = vertexIds[k - 1];
         }
+        shift += 0x10;
+        vertexIds[j] = vertexId;
+        manifold.m_countA++;
+    foundInA:
         point->m_vertexOffsets[i] = j << 4;
     }
     if (shift) {
@@ -684,13 +682,12 @@ extern "C" int fn_80317644(hkGskManifold& manifold, const hkCdBody& bodyA, const
         int end = manifold.m_countA + manifold.m_countB;
         for (; j < end; j++) {
             if (vertexId == vertexIds[j]) {
-                break;
+                goto foundInB;
             }
         }
-        if (j == end) {
-            vertexIds[j] = vertexId;
-            manifold.m_countB++;
-        }
+        vertexIds[j] = vertexId;
+        manifold.m_countB++;
+    foundInB:
         point->m_vertexOffsets[i + cache.m_dimA] = j << 4;
     }
     return replaced;

@@ -1138,7 +1138,8 @@ void aiInput::update() {
                                                 act = 0x2060;
                                             } else {
                                                 s8 rank = m_par.m_rank;
-                                                float airRate = 0.01f * ((target->m_situation == 0x13 ? 0.99f : 0.7f) * rank);
+                                                float situationFactor = target->m_situation == 0x13 ? 0.99f : 0.7f;
+                                                float airRate = 0.01f * (situationFactor * rank);
                                                 if (randf() < airRate) {
                                                     act = 0x30D0;
                                                 } else {
@@ -1437,7 +1438,8 @@ void aiInput::update() {
                     md_chase(&stick, &button);
                 } else {
                     float dx = leader->m_pos.m_x - stat->m_pos.m_x;
-                    float gap = __fabsf(dx) - 15.0f;
+                    float distX = __fabsf(dx);
+                    float gap = distX - 15.0f;
                     float way = dx > 0.0f ? 1.0f : -1.0f;
                     if (gap > 50.0f) {
                         stick.m_x = way;
@@ -1506,8 +1508,8 @@ void aiInput::update() {
                 stick.m_x = clampValue(stick.m_x, -1.0f, 1.0f);
                 if (m_unk3E < 8) {
                     m_unk3E++;
-                    float over = __fabsf(stick.m_x) - 0.5f;
-                    float slow = 0.5f + over * (0.125f * m_unk3E);
+                    float tilt = __fabsf(stick.m_x);
+                    float slow = 0.5f + (tilt - 0.5f) * (0.125f * m_unk3E);
                     if (stick.m_x > 0.0f) {
                         stick.m_x = slow;
                     } else {
@@ -1929,7 +1931,8 @@ void aiInput::update() {
                         m_flags &= ~0x10;
                         m_unk66 = (1.0f - rate) * frames;
                     } else if (stat->chk_stat_gr_free()) {
-                        float r = randf() * (1.0f - 0.3f * rate);
+                        float r = randf();
+                        r *= 1.0f - 0.3f * rate;
                         if (r < 0.6f) {
                             stick.m_x = 0.0f;
                             stick.m_y = 0.0f;

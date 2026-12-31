@@ -185,7 +185,15 @@ static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const
     } else {
         hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
     }
-    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkVector4 tmpA;
+    hkVector4 tmpB;
+    tmpB.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    tmpA.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    tmpB.setMul4(tmpB, bodyB->unk30);
+    tmpA.setMul4(tmpA, bodyA->unk30);
+    tmpA.add4(tmpB);
+    hkSimdReal diag = tmpA.z + (tmpA.x + tmpA.y);
+    diag += 1.1920929e-07f;
     jac->getInvJacDiag() = tau / diag;
     hkReal factor = -in.m_builderParam;
     schema->m_tag = 0x0B0A0010;
@@ -664,13 +672,12 @@ static inline void hkRagdollMotorBuildRow(const hkVector4& motorAxis, hkReal cur
 extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
                             const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
     char* runtime = (char*)(void*)in.unk44;
-    int initializedOffset = atom->m_initializedOffset;
+    u8* initialized = (u8*)(runtime + atom->m_initializedOffset);
     hkReal* previousTargetAngles = (hkReal*)(runtime + atom->m_previousTargetAnglesOffset);
     if (atom->m_isEnabled) {
         hkRotation targetFrame;
         hkMatrix3_setMulMat3Mat3(&targetFrame, (const hkMatrix3*)(const hkTransform*)in.m_transformB,
                                  &atom->m_targetFrameAinB);
-        u8* initialized = (u8*)(runtime + initializedOffset);
         hkConstraintMotorInput motorIn;
         motorIn.m_lastResults.m_impulseApplied = 0.0f;
         motorIn.m_lastResults.m_internalSolverData = 0.0f;
@@ -982,14 +989,16 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     const hkVector4& refAxisB = baseB.getColumn(m_refAxis);
     const hkVector4& refAxisA = baseA.getColumn(m_refAxis);
     hkReal length = 1.0f / hkVector4_sqrtInverse(lengthSq);
-    double cosHalfAngle;
+    hkReal halfLength;
     if (length > 1e-16f) {
-        cosHalfAngle = 0.5f * length;
+        halfLength = 0.5f * length;
         axis.mul4(1.0f / length);
     } else {
         axis = twistAxisB;
-        cosHalfAngle = 0.0f;
+        halfLength = 0.0f;
     }
+    // BYTES: the target rounds the value again before tau (frsp), so it passes through a double.
+    double cosHalfAngle = halfLength;
     hkRotation frame;
     frame.m_col0 = axis;
     frame.m_col1.setCrossLegacy(axis, refAxisB);

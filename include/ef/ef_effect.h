@@ -44,7 +44,7 @@ public:
     void end();
     void endForce();
     void getWorldMatrix(Matrix* out);
-    void getParentWorldMatrix(Matrix* out);
+    void getParentWorldMatrix(Matrix* out) const;
 };
 static_assert(sizeof(efEffect) == 0x4C, "efEffect size");
 

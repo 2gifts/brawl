@@ -59,6 +59,30 @@ hkCapsuleShape::hkCapsuleShape(const hkVector4& vertexA, const hkVector4& vertex
     m_vertexB.w = radius;
 }
 
+// The end point of the capsule's axis that lies farther along the direction (its w carries the id of the vertex).
+#pragma push
+#pragma fp_contract on // BYTES: the dot product is fused (fmadds), as in the ray code
+void hkCapsuleShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
+    hkVector4 axis;
+    axis.setSub4(m_vertexB, m_vertexA);
+    int id;
+    if (axis.dot3(direction) < 0.0f) {
+        out.x = m_vertexA.x;
+        id = 0;
+        out.y = m_vertexA.y;
+        out.z = m_vertexA.z;
+        out.w = m_vertexA.w;
+    } else {
+        out.x = m_vertexB.x;
+        id = 0x10;
+        out.y = m_vertexB.y;
+        out.z = m_vertexB.z;
+        out.w = m_vertexB.w;
+    }
+    *(int*)&out.w = id; // BYTES: the id is stored as an integer word (stw) in the float w
+}
+#pragma pop
+
 void hkCapsuleShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
     const hkVector4* vertices = &m_vertexA;
     for (numIds = numIds - 1; numIds >= 0; numIds--) {
@@ -138,17 +162,6 @@ void hkCapsuleShape::getAabb(const hkTransform& localToWorld, hkReal tolerance, 
 }
 #pragma pop
 
-int hkCapsuleShape::getType() const {
-    return HK_SHAPE_CAPSULE;
-}
-
-// Not yet decompiled in this unit:
-//   0x802CF5D4   352  closestPointLineSeg
-//   0x802CF734  2384  castRay
-
-static hkStaticTypeInfo hkCapsuleShapeTypeInfo("hkCapsuleShape", hkCapsuleShape::finishLoadedObjecthkCapsuleShape, hkCapsuleShape::cleanupLoadedObjecthkCapsuleShape,
-                                      hkCapsuleShape::getVtablehkCapsuleShape());
-
 // BYTES: the ray code is compiled with fused multiply-add contraction (as the rest of the unit after it).
 #pragma fp_contract on
 
@@ -163,203 +176,6 @@ static inline hkReal hkCapsuleShape_sqrtInv(hkReal x) {
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
-// A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
-// axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
-// TODO: clean up: draft (91.9); the rayPoint/axisPoint-first declaration order and the dead rd copy of rayDir
-// only reproduce the target stack layout.
-// The two segment endpoints as an array (0 = vertexA, 1 = vertexB).
-static inline const hkVector4& getVertex(const hkCapsuleShape* shape, int i) {
-    return (&shape->m_vertexA)[i];
-}
-
-hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
-    HK_TIMER_BEGIN("rcCapsule");
-    {
-        hkVector4 closest;
-        closestPointLineSeg(input.m_from, getVertex(this, 0), getVertex(this, 1), closest);
-        hkVector4 fromToAxis;
-        fromToAxis.setSub4(input.m_from, closest);
-        if (1.0f / hkCapsuleShape_sqrtInv(fromToAxis.lengthSquared3()) < m_radius) {
-            goto rayMissed;
-        }
-    }
-    {
-        hkVector4 rayPoint;
-        hkVector4 axisPoint;
-        hkReal distSquared = HK_REAL_MAX;
-        hkVector4 rayDir;
-        rayDir.setSub4(input.m_to, input.m_from);
-        hkVector4 axis;
-        axis.setSub4(getVertex(this, 1), getVertex(this, 0));
-        hkReal rayT;
-        hkReal axisT;
-        closestInfLineSegInfLineSeg(input.m_from, rayDir, getVertex(this, 0), axis, distSquared, rayT, axisT, rayPoint,
-                                    axisPoint);
-        if (distSquared > m_radius * m_radius) {
-            goto rayMissed;
-        }
-
-        hkVector4 axisDir = axis;
-        hkReal axisLength;
-        if (axisDir.lengthSquared3() > 1.1920929e-07f) {
-            axisLength = 1.0f / hkCapsuleShape_sqrtInv(axisDir.lengthSquared3());
-            axisDir.mul4(1.0f / axisLength);
-        } else {
-            axisDir.setZero4();
-            axisLength = 0.0f;
-        }
-
-        // back from the closest approach to where the ray enters the cylinder
-        hkReal along = rayDir.dot3(axisDir);
-        hkVector4 rd = rayDir;
-        hkVector4 perpendicular;
-        perpendicular.setAddMul4(rd, axisDir, -along);
-        hkReal halfChord = 1.0f / hkCapsuleShape_sqrtInv(m_radius * m_radius - distSquared);
-        hkReal perpLengthInv = 0.0f;
-        hkReal perpLengthSq = perpendicular.lengthSquared3();
-        if (perpLengthSq != perpLengthInv) {
-            perpLengthInv = hkCapsuleShape_sqrtInv(perpLengthSq);
-        }
-        hkReal back = halfChord * perpLengthInv;
-        hkReal t = rayT - back;
-        if (t >= results.m_hitFraction) {
-            goto rayMissed;
-        }
-
-        hkVector4 hit;
-        hit.setInterpolate4(input.m_from, input.m_to, t);
-        hkReal axisStart = getVertex(this, 0).dot3(axisDir);
-        hkReal hitAlong = hit.dot3(axisDir) - axisStart;
-        if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
-            hkVector4 onAxis;
-            onAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), hitAlong / axisLength);
-            hkVector4 normal;
-            normal.setSub4(hit, onAxis);
-            {
-                hkReal lenSq = normal.lengthSquared3();
-                hkReal inv = 0.0f;
-                if (lenSq != inv) {
-                    inv = hkVector4_sqrtInverse(lenSq);
-                }
-                normal.mul4(inv);
-            }
-            results.m_normal = normal;
-            results.m_hitFraction = t;
-            results.unk14 = HIT_BODY;
-            results.unk18[results.unk38] = 0xFFFFFFFF;
-            HK_TIMER_END();
-            return true;
-        }
-
-        {
-            hkReal fromAlong = input.m_from.dot3(axisDir) - axisStart;
-            hkVector4 fromOnAxis;
-            fromOnAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), fromAlong / axisLength);
-            hkVector4 fromToAxis;
-            fromToAxis.setSub4(input.m_from, fromOnAxis);
-            if (1.0f / hkCapsuleShape_sqrtInv(fromToAxis.lengthSquared3()) > m_radius && t < 0.0f) {
-                goto rayMissed;
-            }
-        }
-
-        // the end sphere on the side of the hit
-        hkShapeRayCastInput sphereInput;
-        sphereInput.unk20 = 0;
-        sphereInput.unk24 = 0;
-        int cap = (hitAlong <= 0.0f) ? HIT_CAP0 : HIT_CAP1;
-        const hkVector4* verts = &getVertex(this, 0);
-        const hkVector4& capCenter = verts[cap];
-        sphereInput.m_from.setSub4(input.m_from, capCenter);
-        sphereInput.m_to.setSub4(input.m_to, capCenter);
-        hkSphereShape sphere(m_radius);
-        HK_TIMER_END();
-        if (sphere.castRay(sphereInput, results)) {
-            results.unk14 = cap;
-            return true;
-        }
-        return false;
-    }
-
-rayMissed:
-    HK_TIMER_END();
-    return false;
-}
-
-// Statistics collector slots used by calcStatistics (vtable offsets 0x0C and 0x20); see hkCylinderShape.cpp.
-// Shape from https://github.com/jj-link/brawl src/havok/fn_802D008C.cpp.
-struct hkStatisticsCollectorIface {
-    virtual void unk00();
-    virtual void addObject(const char* name, int count, const void* object); // 0x0C
-    virtual void unk10();
-    virtual void unk14();
-    virtual void unk18();
-    virtual void unk1C();
-    virtual void unk20();                                                    // 0x20
-};
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D008C)
-void hkCapsuleShape::calcStatistics(hkStatisticsCollector* collector) const {
-    ((hkStatisticsCollectorIface*)collector)->addObject("CapsuleShape", 1, this);
-    ((hkStatisticsCollectorIface*)collector)->unk20();
-}
-
-// fn_802CEC68: body from https://github.com/jj-link/brawl src/havok/fn_802CEC68.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-namespace jj_fn_802CEC68 {
-#pragma fp_contract on
-
-extern "C" {
-
-extern "C" float lbl_805A4068;
-
-struct Vec4 {
-    float x, y, z, w;
-};
-
-struct Seg {
-    char pad[0x10];
-    Vec4 a;
-    Vec4 b;
-};
-
-struct Out {
-    float x, y, z;
-    union {
-        float w;
-        int id;
-    };
-};
-
-// TODO: cleanup (shape from jj-link/brawl fn_802CEC68)
-void fn_802CEC68(Seg* s, Vec4* dir, Out* out) {
-    __declspec(align(16)) Vec4 d;
-    d.x = s->b.x - s->a.x;
-    d.y = s->b.y - s->a.y;
-    d.z = s->b.z - s->a.z;
-    d.w = s->b.w - s->a.w;
-    float dot = d.x * dir->x + d.y * dir->y + d.z * dir->z;
-    int id;
-    if (dot < lbl_805A4068) {
-        out->x = s->a.x;
-        id = 0;
-        out->y = s->a.y;
-        out->z = s->a.z;
-        out->w = s->a.w;
-    } else {
-        out->x = s->b.x;
-        id = 0x10;
-        out->y = s->b.y;
-        out->z = s->b.z;
-        out->w = s->b.w;
-    }
-    out->id = id;
-}
-
-}
-} // namespace jj_fn_802CEC68
-
-// fn_802CF5D4: body from https://github.com/jj-link/brawl src/havok/fn_802CF5D4.cpp (namespaced; labels as in our symbols).
-#include <types.h>
 // Closest points of the two infinite lines a + t * dA and b + u * dB (t = 0 when they are parallel), and the
 // squared distance between them.
 // BYTES: the statement order of the dot products and hkAbsLane for both absolute values set the registers.
@@ -394,39 +210,162 @@ void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVec
     distSquared = d.lengthSquared3();
 }
 
-namespace jj_fn_802CF5D4 {
-#pragma fp_contract on
-extern "C" float lbl_805A4068;
-struct V4 { float x, y, z, w; } __attribute__((aligned(16)));
-
-static inline float dot3(const V4& a, const V4& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-} // namespace jj_fn_802CF5D4
-
-// TODO: cleanup (shape from jj-link/brawl fn_802CF5D4)
-void hkCapsuleShape::closestPointLineSeg(const hkVector4& point, const hkVector4& segA, const hkVector4& segB,
-                                         hkVector4& closest) {
-    using namespace jj_fn_802CF5D4;
-    const V4* a = (const V4*)&point;
-    const V4* b = (const V4*)&segA;
-    const V4* c = (const V4*)&segB;
-    V4* out = (V4*)&closest;
-    V4 d, e;
-    d.x = b->x - a->x; d.y = b->y - a->y; d.z = b->z - a->z; d.w = b->w - a->w;
-    e.x = c->x - b->x; e.y = c->y - b->y; e.z = c->z - b->z; e.w = c->w - b->w;
-    float p = dot3(e, d);
-    p = -p;
-    float l = dot3(e, e);
-    if (p <= lbl_805A4068) {
-        out->x = b->x; out->y = b->y; out->z = b->z; out->w = b->w;
-    } else if (p >= l) {
-        out->x = c->x; out->y = c->y; out->z = c->z; out->w = c->w;
+// The point of the segment a..b nearest to the point.
+void hkCapsuleShape::closestPointLineSeg(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out) {
+    hkVector4 pa;
+    hkVector4 ab;
+    pa.setSub4(a, p);
+    ab.setSub4(b, a);
+    hkReal t = -ab.dot3(pa);
+    hkReal lengthSquared = ab.dot3(ab);
+    if (t <= 0.0f) {
+        out = a;
+    } else if (t >= lengthSquared) {
+        out = b;
     } else {
-        p /= l;
-        out->x = p * e.x + b->x; out->y = p * e.y + b->y;
-        out->z = p * e.z + b->z; out->w = p * e.w + b->w;
+        t /= lengthSquared;
+        out.setAddMul4(a, ab, t);
     }
 }
 
+// A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
+// axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
+// The rayPoint/axisPoint-first declaration order follows the original's stack layout.
+// The two segment endpoints as an array (0 = vertexA, 1 = vertexB).
+static inline const hkVector4& getVertex(const hkCapsuleShape* shape, int i) {
+    return (&shape->m_vertexA)[i];
+}
+
+// The length for a squared length.
+static inline hkReal hkCapsuleShape_length(hkReal lenSq) {
+    return 1.0f / hkCapsuleShape_sqrtInv(lenSq);
+}
+
+hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
+    HK_TIMER_BEGIN("rcCapsule");
+    {
+        hkVector4 closest;
+        closestPointLineSeg(input.m_from, getVertex(this, 0), getVertex(this, 1), closest);
+        hkVector4 fromToAxis;
+        fromToAxis.setSub4(input.m_from, closest);
+        if (hkCapsuleShape_length(fromToAxis.lengthSquared3()) < m_radius) {
+            goto rayMissed;
+        }
+    }
+    {
+        hkVector4 rayPoint;
+        hkVector4 axisPoint;
+        hkReal distSquared = HK_REAL_MAX;
+        hkVector4 rayDir;
+        rayDir.setSub4(input.m_to, input.m_from);
+        hkVector4 axis;
+        axis.setSub4(getVertex(this, 1), getVertex(this, 0));
+        hkReal rayT;
+        hkReal axisT;
+        closestInfLineSegInfLineSeg(input.m_from, rayDir, getVertex(this, 0), axis, distSquared, rayT, axisT, rayPoint,
+                                    axisPoint);
+        if (distSquared > m_radius * m_radius) {
+            goto rayMissed;
+        }
+
+        hkVector4 axisDir = axis;
+        hkReal axisLength;
+        if (axisDir.lengthSquared3() > 1.1920929e-07f) {
+            axisLength = hkCapsuleShape_length(axisDir.lengthSquared3());
+            axisDir.mul4(1.0f / axisLength);
+        } else {
+            axisDir.setZero4();
+            axisLength = 0.0f;
+        }
+
+        // back from the closest approach to where the ray enters the cylinder
+        hkVector4 rd = rayDir;
+        hkReal along = rd.dot3(axisDir);
+        hkVector4 perpendicular;
+        perpendicular.setAddMul4(rd, axisDir, -along);
+        hkReal halfChord = hkCapsuleShape_length(m_radius * m_radius - distSquared);
+        hkReal perpLengthInv = perpendicular.lengthInverse3();
+        hkReal back = halfChord * perpLengthInv;
+        hkReal t = rayT - back;
+        if (t >= results.m_hitFraction) {
+            goto rayMissed;
+        }
+
+        hkReal axisStart = getVertex(this, 0).dot3(axisDir);
+        hkVector4 hit;
+        hit.setInterpolate4(input.m_from, input.m_to, t);
+        hkReal hitAlong = hit.dot3(axisDir) - axisStart;
+        if (t >= 0.0f && hitAlong > 0.0f && hitAlong < axisLength) {
+            hkVector4 onAxis;
+            hkReal fraction = hitAlong / axisLength;
+            onAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), fraction);
+            hkVector4 normal;
+            normal.setSub4(hit, onAxis);
+            normal.mul4(normal.lengthInverse3());
+            results.m_normal = normal;
+            results.m_hitFraction = t;
+            results.unk14 = HIT_BODY;
+            results.unk18[results.unk38] = 0xFFFFFFFF;
+            HK_TIMER_END();
+            return true;
+        }
+
+        {
+            hkReal fromAlong = input.m_from.dot3(axisDir) - axisStart;
+            hkReal fraction = fromAlong / axisLength;
+            hkVector4 fromOnAxis;
+            fromOnAxis.setInterpolate4(getVertex(this, 0), getVertex(this, 1), fraction);
+            hkVector4 fromToAxis;
+            fromToAxis.setSub4(input.m_from, fromOnAxis);
+            if (hkCapsuleShape_length(fromToAxis.lengthSquared3()) > m_radius && t < 0.0f) {
+                goto rayMissed;
+            }
+        }
+
+        // the end sphere on the side of the hit
+        hkShapeRayCastInput sphereInput;
+        sphereInput.unk20 = 0;
+        sphereInput.unk24 = 0;
+        int cap = (hitAlong <= 0.0f) ? HIT_CAP0 : HIT_CAP1;
+        const hkVector4* verts = &getVertex(this, 0);
+        const hkVector4& capCenter = verts[cap];
+        sphereInput.m_from.setSub4(input.m_from, capCenter);
+        sphereInput.m_to.setSub4(input.m_to, capCenter);
+        hkSphereShape sphere(m_radius);
+        HK_TIMER_END();
+        if (sphere.castRay(sphereInput, results)) {
+            results.unk14 = cap;
+            return true;
+        }
+        return false;
+    }
+
+rayMissed:
+    HK_TIMER_END();
+    return false;
+}
+
+int hkCapsuleShape::getType() const {
+    return HK_SHAPE_CAPSULE;
+}
+
+// Statistics collector slots used by calcStatistics (vtable offsets 0x0C and 0x20); see hkCylinderShape.cpp.
+// Shape from https://github.com/jj-link/brawl src/havok/fn_802D008C.cpp.
+struct hkStatisticsCollectorIface {
+    virtual void unk00();
+    virtual void addObject(const char* name, int count, const void* object); // 0x0C
+    virtual void unk10();
+    virtual void unk14();
+    virtual void unk18();
+    virtual void unk1C();
+    virtual void unk20();                                                    // 0x20
+};
+
+// TODO: cleanup (shape from jj-link/brawl fn_802D008C)
+void hkCapsuleShape::calcStatistics(hkStatisticsCollector* collector) const {
+    ((hkStatisticsCollectorIface*)collector)->addObject("CapsuleShape", 1, this);
+    ((hkStatisticsCollectorIface*)collector)->unk20();
+}
+
+hkStaticTypeInfo hkCapsuleShapeTypeInfo("hkCapsuleShape", hkCapsuleShape::finishLoadedObjecthkCapsuleShape, hkCapsuleShape::cleanupLoadedObjecthkCapsuleShape,
+                                      hkCapsuleShape::getVtablehkCapsuleShape());

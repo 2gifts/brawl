@@ -128,11 +128,7 @@ void hkBoxMotion::applyAngularImpulse(const hkVector4& impulse) {
 // Linear part: impulse times the inverse mass. Angular part: (point - center of mass) x impulse, applied like
 // applyAngularImpulse.
 void hkBoxMotion::applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
-    hkReal massInv = m_inertiaAndMassInv.w;
-    m_linearVelocity.x = massInv * impulse.x + m_linearVelocity.x;
-    m_linearVelocity.y = massInv * impulse.y + m_linearVelocity.y;
-    m_linearVelocity.z = massInv * impulse.z + m_linearVelocity.z;
-    m_linearVelocity.w = massInv * impulse.w + m_linearVelocity.w;
+    m_linearVelocity.addMul4(m_inertiaAndMassInv.w, impulse);
     hkVector4 relPos;
     relPos.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
     hkVector4 angImpulse;

@@ -226,8 +226,8 @@ public:
     int lotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
     bool isSmashPlate(u32 taskId);
     int lotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
-    int safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
-    int safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
+    int safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
+    int safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
     ItemKind getLotOneItemKind(itGenSheetKind sheetKind, itGenId genKind, ItemSwitch* itemSwitch = NULL, bool unk = false) const;
     BaseItem* createItem(Vec3f* safePos, Vec3f* pos, float lr, itKind kind, u32 variation = 0, int createOwnerTaskId = -1,
                          soResourceModule* resourceModule = NULL, u8 groupNo = 0, int brresId = 0xffff,

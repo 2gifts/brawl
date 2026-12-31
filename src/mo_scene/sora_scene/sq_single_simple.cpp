@@ -130,13 +130,6 @@ static u8* lbl_1_bss_198C;
 static u32 lbl_1_bss_1990;
 static gfSceneManager* lbl_1_bss_1994;
 
-extern const struct {
-    struct {
-        int unk0;
-        int unk4;
-    } unk0[39];
-} lbl_1_rodata_AC8;
-
 namespace {
 
 void setupData(u8* data, u32 size);
@@ -1137,6 +1130,12 @@ int checkStageType(SqStageRow* rows) {
     return result;
 }
 
+// BYTES: nothing refers to the names of the stage types (the results of checkStageType); the original keeps them.
+// HYPOTHESIS: the name of the table (a debug print that is gone).
+char g_sqStageTypeNames[6][12] = {
+    "TYPE_NON   ", "TYPE_NORMAL", "TYPE_TEAM  ", "TYPE_GIANT ", "TYPE_CORPS ", "TYPE_METAL ",
+};
+
 u32 checkStageHideChar(SqStageRow* rows) {
     int result = 1;
     for (int i = 1; i < 4; i++) {
@@ -1407,11 +1406,24 @@ __declspec(force_export) void setSimpleGetFigure(int kind) {
         kind = 0x21;
         break;
     }
-    __typeof__(lbl_1_rodata_AC8) table = lbl_1_rodata_AC8;
+    // The clear figure of every character.
+    struct CharFigure {
+        int m_charKind;
+        int m_figure;
+    };
+    const CharFigure table[39] = {
+        { 0x00, 0x01 }, { 0x01, 0x03 }, { 0x02, 0x05 }, { 0x03, 0x07 }, { 0x04, 0x2F }, { 0x05, 0x09 },
+        { 0x06, 0x0B }, { 0x07, 0x0D }, { 0x08, 0x0F }, { 0x09, 0x11 }, { 0x0A, 0x13 }, { 0x0B, 0x15 },
+        { 0x0C, 0x17 }, { 0x0D, 0x19 }, { 0x0E, 0x1B }, { 0x0F, 0x1D }, { 0x10, 0x1F }, { 0x13, 0x21 },
+        { 0x14, 0x23 }, { 0x15, 0x25 }, { 0x16, 0x27 }, { 0x17, 0x29 }, { 0x18, 0x2B }, { 0x19, 0x2D },
+        { 0x1A, 0x31 }, { 0x1B, 0x3D }, { 0x1C, 0x3F }, { 0x1D, 0x43 }, { 0x1F, 0x45 }, { 0x21, 0x47 },
+        { 0x23, 0x49 }, { 0x24, 0x4B }, { 0x25, 0x4D }, { 0x26, 0x4F }, { 0x27, 0x53 }, { 0x28, 0x55 },
+        { 0x29, 0x57 }, { 0x2A, 0x59 }, { 0x2B, 0x5B },
+    };
     int figure = 0;
     for (int i = 0; i < 39; i++) {
-        if (kind == table.unk0[i].unk0) {
-            figure = table.unk0[i].unk4;
+        if (kind == table[i].m_charKind) {
+            figure = table[i].m_figure;
             break;
         }
     }
@@ -1426,8 +1438,8 @@ __declspec(force_export) void setSimpleGetFigure(int kind) {
     }
     scene->unkC = figure;
     for (int i = 0; i < 39; i++) {
-        if (gmCheckExistFigure(table.unk0[i].unk4) == true) {
-            int id = table.unk0[i].unk4;
+        if (gmCheckExistFigure(table[i].m_figure) == true) {
+            int id = table[i].m_figure;
             if (id != 0x43 && id != 0x45 && id != 0x47 && id != figure) {
                 scene->unk10.pushBack(id);
             }

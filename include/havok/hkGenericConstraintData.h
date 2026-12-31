@@ -12,8 +12,6 @@ struct hkConstraintModifier;
 struct hkConstraintMotor;
 struct hkConstraintQueryIn;
 struct hkConstraintQueryOut;
-struct hkConstraintQueryIn;
-struct hkConstraintQueryOut;
 
 // Scheme block embedded in the generic constraint data (0x40 bytes, hkGenericConstraintSchemeClass.cpp).
 // The first four words are the constraint info summary copied out by getConstraintInfo.
@@ -45,14 +43,13 @@ struct hkGenericConstraintData : hkConstraintData {
 
     virtual ~hkGenericConstraintData();
 
-    void getConstraintInfo(hkConstraintInfo* info);
-    void getRuntimeInfo(void* unusedA, hkConstraintRuntimeInfo* out);
-    // HYPOTHESIS: two-argument buildJacobian; hides the base no-argument virtual.
-    void buildJacobian(void* a, void* b);
+    virtual void getRuntimeInfo(hkBool wantRuntime, hkConstraintRuntimeInfo& infoOut) const;
+    virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
+    virtual void getConstraintInfo(ConstraintInfo& infoOut) const; // slot 10
     // Runs the scheme's command stream (see the definition for the opcodes). HYPOTHESIS: the query types.
     void hatchScheme(hkGenericConstraintDataScheme* scheme, const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
-    hkBool isValid() const;
-    int getType() const;
+    virtual hkBool isValid() const;
+    virtual int getType() const;
 };
 
 // Working state of hatchScheme (built on its stack, 0xBC bytes, empty constructor). The command handlers read the

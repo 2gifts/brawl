@@ -22,9 +22,9 @@ static int compare(const void* a, const void* b) {
 }
 
 static inline void setRanks(muProcDiagram2p::Rank (*table)[5], int kind) {
-    muProcDiagram2p::Rank* dst = table[kind];
     muProcDiagram2p::Rank ranks[Menu_Char_Sonic + 1];
     muProcDiagram2p::Rank* rank = ranks;
+    muProcDiagram2p::Rank* dst = table[kind];
     int count = 0;
     for (int chara = 0; chara < Menu_Char_Sonic + 1; chara++) {
         if (isCharUsable__6muMenuFiii(chara)) {

@@ -1411,7 +1411,7 @@ static inline void ftSetPos(Vec3f* out, float x, float y, float z) {
     out->m_y = y;
     out->m_z = z;
 }
-void ftManager::getCameraRange(int characterKind, float lr, float scale, Vec3f* pos, float* range, Vec3f* outPos) {
+void ftManager::getCameraRange(int characterKind, float lr, float scale, const Vec3f* pos, float* range, Vec3f* outPos) {
     // HYPOTHESIS: convertKind writes up to four kinds (the Pokemon Trainer); the stack size shows the array.
     ftKind kind[4];
     ftKindConversion::convertKind(static_cast<gmCharacterKind>(characterKind), kind);

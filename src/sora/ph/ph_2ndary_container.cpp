@@ -33,12 +33,11 @@ inline ph2ndaryLine::ph2ndaryLine()
       unk1C(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk28(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)),
       unk34(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk40(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)),
       unk70(nw4r::math::VEC3(1.0f, 1.0f, 1.0f)), unk7C(0.0f), unk80(0.0f), unk84(0.0f), unk88(0.0f),
-      // MATCH-ONLY: the calls stand in the initialisers because the later members are initialised after them.
-      unkB0((hkString::memSet(m_nodeName, 0, sizeof(m_nodeName)), 0.0f)), unkB4(0.0f),
+      unkB0(0.0f), unkB4(0.0f),
       unkBC(0.0f),
       unkC0(hkVector4(0.0f, 0.0f, 0.0f, 0.0f)),
 
-      m_id((PSMTXIdentity(unkDC), PSMTXIdentity(unk13C), PSMTXIdentity(unk16C), 0)), unk1A4(1.0f), unk1A8(0),
+      m_id(0), unk1A4(1.0f), unk1A8(0),
       unk1AC(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1B8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), m_winding(0),
       unk1C8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1D4(0.5f), unk1D8(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)), unk1E4(0.4f),
       unk1E8(0.1f), unk1EC(0.0f), unk1F4(1), unk1F5(1), unk1F6(1), m_block(nullptr) {
@@ -52,35 +51,22 @@ static inline void ph2ndaryLinesSetCapsule(ph2ndaryLine* parent, hkRigidBody* pa
     childBody->getCinfo(childInfo);
     if (parentInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
         hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(parentInfo.m_shape);
-        hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
+        const hkVector4& vertexB = capsule->m_vertexB;
+        const hkVector4& vertexA = capsule->m_vertexA;
+        hkSimdReal length = fn_8009BA40(vertexA, vertexB);
         parent->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
         parent->unk00 = 0;
     }
     if (childInfo.m_shape->getType() == HK_SHAPE_CAPSULE) {
         hkCapsuleShape* capsule = static_cast<hkCapsuleShape*>(childInfo.m_shape);
-        hkSimdReal length = fn_8009BA40(capsule->m_vertexA, capsule->m_vertexB);
+        const hkVector4& vertexB = capsule->m_vertexB;
+        const hkVector4& vertexA = capsule->m_vertexA;
+        hkSimdReal length = fn_8009BA40(vertexA, vertexB);
         child->unk34 = nw4r::math::VEC3(length, 0.0f, 0.0f);
         child->unk00 = 0;
     }
 }
 
-struct ph2ndarySpace {
-    ph2ndarySpace() {
-        unk0C = 0.0f;
-        unk10 = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-        unk1C = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-        unk28 = 0.0f;
-        unk2C = 0.0f;
-    }
-    nw4r::math::VEC3 unk00;
-    f32 unk0C;
-    nw4r::math::VEC3 unk10;
-    nw4r::math::VEC3 unk1C;
-    f32 unk28;
-    f32 unk2C;
-    f32 unk30;
-    f32 unk34;
-};
 
 ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller) {
     phContainer container;
@@ -98,53 +84,53 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         line->unkD4 = inertia.m_col1.y;
         line->unkD8 = inertia.m_col2.z;
         line->unkB0 = body->getMotion()->getMass();
-        hkString::memCpy(line->m_nodeName, body->m_name + 8, sizeof(line->m_nodeName));
-        if (hkString::strCmp(line->m_nodeName, "SkirtF3N") == 0) {
+        hkString::memCpy(line->m_nodeName.m_text, body->m_name + 8, sizeof(line->m_nodeName.m_text));
+        if (hkString::strCmp(line->m_nodeName.m_text, "SkirtF3N") == 0) {
             line->unk1F0 = 1;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtFR3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtFR3N") == 0) {
             line->unk1F0 = 2;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtSR3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtSR3N") == 0) {
             line->unk1F0 = 3;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtBR3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtBR3N") == 0) {
             line->unk1F0 = 4;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtB3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtB3N") == 0) {
             line->unk1F0 = 5;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtBL3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtBL3N") == 0) {
             line->unk1F0 = 6;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtSL3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtSL3N") == 0) {
             line->unk1F0 = 7;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtFL3N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtFL3N") == 0) {
             line->unk1F0 = 8;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtFN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtFN3") == 0) {
             line->unk1F0 = 9;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtFRN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtFRN3") == 0) {
             line->unk1F0 = 10;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtSRN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtSRN3") == 0) {
             line->unk1F0 = 11;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtBRN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtBRN3") == 0) {
             line->unk1F0 = 12;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtBN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtBN3") == 0) {
             line->unk1F0 = 13;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtBLN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtBLN3") == 0) {
             line->unk1F0 = 14;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtSLN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtSLN3") == 0) {
             line->unk1F0 = 15;
-        } else if (hkString::strCmp(line->m_nodeName, "SkirtFLN3") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "SkirtFLN3") == 0) {
             line->unk1F0 = 16;
-        } else if (hkString::strCmp(line->m_nodeName, "jointN09") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "jointN09") == 0) {
             line->unk1F0 = 0x65;
-        } else if (hkString::strCmp(line->m_nodeName, "PlasmaWhip08H") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "PlasmaWhip08H") == 0) {
             line->unk1F0 = 0x67;
-        } else if (hkString::strCmp(line->m_nodeName, "PikminChain11N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "PikminChain11N") == 0) {
             line->unk1F0 = 0x69;
-        } else if (hkString::strCmp(line->m_nodeName, "IronWire09N") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "IronWire09N") == 0) {
             line->unk1F0 = 0x6B;
-        } else if (hkString::strCmp(line->m_nodeName, "HookShotTipN") == 0) {
+        } else if (hkString::strCmp(line->m_nodeName.m_text, "HookShotTipN") == 0) {
             line->unk1F0 = 0x6D;
         } else {
             line->unk1F0 = 0;
         }
-        hkString name(line->m_nodeName);
+        hkString name(line->m_nodeName.m_text);
         if (name.beginsWith("CMant") || name.beginsWith("RMant") || name.beginsWith("LMant")) {
             line->unk1F4 = 0;
         }
@@ -244,8 +230,7 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
             OSReport("PlaneB: %f, %f, %f \n", planeB.x, planeB.y, planeB.z);
             OSReport("CrossB: %f, %f, %f \n", crossB.x, crossB.y, crossB.z);
         }
-        phOwnedBlock* link = new (Heaps::Physics) phOwnedBlock(parent, child, space.unk00, space.unk0C, space.unk10, space.unk1C,
-                                                              space.unk28, space.unk2C, space.unk30, space.unk34);
+        phOwnedBlock* link = new (Heaps::Physics) phOwnedBlock(parent, child, space);
         parent->m_array.pushBack(link);
         child->m_block = link;
     }
@@ -253,10 +238,12 @@ ph2ndaryContainer::ph2ndaryContainer(void* data, ph2ndaryController* controller)
         ph2ndaryLine* line = controller->m_lines[i];
         if (0.0f == line->unkB0 && line->m_array.m_size == 0) {
             line->unk1A8 = 1;
-        } else if (line->m_block) {
+            break;
+        }
+        if (line->m_block) {
             ph2ndaryLine* parent = line->m_block->m_parent;
-            hkString parentName(parent->m_nodeName);
-            hkString name(line->m_nodeName);
+            hkString parentName(parent->m_nodeName.m_text);
+            hkString name(line->m_nodeName.m_text);
         }
     }
     container.relAll();

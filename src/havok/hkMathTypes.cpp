@@ -45,23 +45,25 @@ int hkMath::hkFloatToInt(hkReal f) {
     } u;
     u.f = f;
     s32 bits = u.i;
-    s32 exp = (s32)(((u32)bits >> 23) & 0xff);
-    s32 absBits = bits & 0x7fffffff;
-    s32 e = exp - 127;
-    s32 hiExp = exp - 150;
-    s32 lt24 = (hiExp - 1) >> 31;
-    s32 zeroMask = (absBits - 1) >> 31;
-    s32 sh = (23 - e) & lt24;
-    s32 hi = hiExp & ~lt24;
-    s32 t = (23 & lt24) - sh;
-    s32 mask = ((s32)0xff800000 >> t) | ~lt24;
-    s32 nz = bits & ~zeroMask;
-    s32 mant = (nz & 0x7fffff) | 0x800000;
-    s32 signMask = (nz & (s32)0x80000000) >> 31;
-    s32 m = mant & mask;
-    s32 q = ((m << 1) - 1) | signMask;
-    s32 v = (q - m) + 1;
-    s32 negE = e >> 31;
-    s32 r = (v & ~negE) >> sh;
-    return r << hi;
+    s32 exponent = (bits >> 23) & 0xff;
+    s32 leftShift = exponent - 150; // for values of 2^24 and up
+    s32 unbiased = exponent - 127;
+    s32 rightShift = 23 - unbiased; // for smaller values
+    s32 below24 = (leftShift - 1) >> 31;
+    rightShift &= below24;
+    s32 numKept = (23 & below24) - rightShift;
+    leftShift &= ~below24;
+
+    s32 zeroMask = ((bits & 0x7fffffff) - 1) >> 31;
+    bits &= ~zeroMask;
+    s32 mantissa = (bits & 0x7fffff) | 0x800000;
+    s32 keepMask = (s32)0xff800000 >> numKept;
+    keepMask |= ~below24;
+    mantissa &= keepMask;
+
+    // plus or minus the mantissa, and zero below one
+    s32 signMask = (bits & (s32)0x80000000) >> 31;
+    s32 value = ((mantissa * 2 - 1) | signMask) - mantissa + 1;
+    value &= ~(unbiased >> 31);
+    return (value >> rightShift) << leftShift;
 }

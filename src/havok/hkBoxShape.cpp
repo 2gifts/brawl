@@ -62,22 +62,22 @@ static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& h
     hkVector4 he2;
     he2.setAll(halfExtents.z);
     hkVector4 ax0;
-    ax0.setMul4(he0, xf.m_rotation.m_col0);
-    ax0.setAbs4(ax0);
     hkVector4 ax1;
-    ax1.setMul4(he1, xf.m_rotation.m_col1);
-    ax1.setAbs4(ax1);
     hkVector4 ax2;
-    ax2.setMul4(he2, xf.m_rotation.m_col2);
-    ax2.setAbs4(ax2);
     hkVector4 max;
     hkVector4 min;
     hkVector4 tol;
     tol.setAll(extraRadius);
-    // TODO: clean up: the target loads out.m_min into the min temporary (dead, overwritten below).
-    min = out.m_min;
+    ax0.setMul4(he0, xf.m_rotation.m_col0);
+    ax1.setMul4(he1, xf.m_rotation.m_col1);
+    ax2.setMul4(he2, xf.m_rotation.m_col2);
+    ax0.setAbs4(ax0);
+    ax1.setAbs4(ax1);
+    ax2.setAbs4(ax2);
     max.setAdd4(ax0, ax1);
     ax2.add4(tol);
+    // TODO: clean up: the target loads out.m_min into the min temporary (dead, overwritten below).
+    min = out.m_min;
     max.add4(ax2);
     min.setNeg4(max);
     max.add4(xf.m_translation);
@@ -86,8 +86,8 @@ static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& h
     out.m_min = min;
 }
 
-// TODO: clean up: draft (65.7): register allocation and scheduling differ; the target keeps more of the dead
-// stack stores (raw products, partial sums) and writes out only after all stack stores.
+// TODO: clean up: draft (67.7): the target's first scheduling window ends before the w lane of abs(ax0), ours later,
+// so it keeps more of the dead stack stores (raw products, partial sums).
 void hkBoxShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
     hkBoxShape_calcAabb(xf, m_halfExtents, tolerance + m_radius, out);
 }

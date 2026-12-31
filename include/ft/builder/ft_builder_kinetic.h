@@ -41,7 +41,7 @@ public:
     virtual void updateEnergy(soModuleAccesser* moduleAccesser, soKineticEnergy::AttributeFlag flag);
     virtual void changeKinetic(int kineticType, soModuleAccesser* moduleAccesser);
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser);
-    virtual void addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed);
+    virtual void addSpeedOutside(soKineticEnergy::OutsideType type, const Vec3f* speed);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);
 #ifdef FT_LINK_ORDER_CTOR_FIRST // BYTES, link order: written out, its weak copy comes before the energy manager's

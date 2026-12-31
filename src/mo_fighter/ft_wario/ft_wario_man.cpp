@@ -264,9 +264,9 @@ void ftWarioMan::setupChangeSucceedWork(void* changeSucceedWork) {
     g_ftWarioCommon.setupChangeSucceedWork(m_moduleAccesser, changeSucceedWork);
 }
 
-void ftWarioMan::changeSucceedCore(void* changeSucceedWork, int unk2) {
+void ftWarioMan::changeSucceedCore(const void* changeSucceedWork, int unk2) {
     Fighter::changeSucceedCore(changeSucceedWork, unk2);
-    g_ftWarioCommon.changeSucceedCore(m_moduleAccesser, changeSucceedWork, unk2);
+    g_ftWarioCommon.changeSucceedCore(m_moduleAccesser, const_cast<void*>(changeSucceedWork), unk2);
 }
 
 void ftWarioMan::processUpdate() {

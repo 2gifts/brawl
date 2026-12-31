@@ -84,6 +84,21 @@ struct hkMotion : hkReferencedObject {
     hkReal getMass() const;
     // The transform of the motion state (map name hkMotion__getTransform; out-of-line copy in hkPoweredChainData.o).
     const hkTransform& getTransform() const { return m_motionState.getTransform(); }
+    // BYTES: the accessor chain below (always inlined) is what the contact managers' addContactPoint expand; each
+    // level leaves an address computation in the scheduler's instruction window.
+    const hkMotionState* getMotionState() const { return &m_motionState; }
+    const hkSweptTransform& getSweptTransform() const { return getMotionState()->getSweptTransform(); }
+    const hkVector4& getCenterOfMassInWorld() const { return getSweptTransform().getCenterOfMass1(); }
+    const hkVector4& getLinearVelocity() const { return m_linearVelocity; }
+    const hkVector4& getAngularVelocity() const { return m_angularVelocity; }
+    // Velocity of the body's material at a world point.
+    void getPointVelocity(const hkVector4& point, hkVector4& velocityOut) const {
+        hkVector4 relPos;
+        relPos.setSub4(point, getCenterOfMassInWorld());
+        velocityOut.setCross(getAngularVelocity(), relPos);
+        velocityOut.add4(getLinearVelocity());
+    }
+    hkReal getMassInv() const { return m_inertiaAndMassInv.w; }
     void setLinearDamping(hkReal damping) { m_motionState.m_linearDamping = damping; }
     void setDeactivationClass(int deactivationClass);
     // Defined in src/havok/hkRigidMotionUtil.cpp. The parameter is a full word: hkRigidMotionUtilApplyAccumulators

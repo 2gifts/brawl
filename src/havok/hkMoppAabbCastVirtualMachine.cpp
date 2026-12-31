@@ -1018,8 +1018,7 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             offset = PC[1];
             goto terminal;
         case 0x51:
-            offset = PC[2];
-            offset += PC[1] << 8;
+            offset = (PC[1] << 8) + PC[2];
             goto terminal;
         case 0x52:
             offset = PC[1] << 16;
@@ -1030,7 +1029,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             }
             goto terminal;
         case 0x53:
-            offset = PC[1] << 24;
+            offset = PC[1];
+            offset <<= 24;
             offset += PC[2] << 16;
             offset += PC[4];
             offset += PC[3] << 8;

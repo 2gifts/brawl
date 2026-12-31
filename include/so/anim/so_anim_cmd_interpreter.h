@@ -34,7 +34,7 @@ public:
         m_kind(kind), m_moduleAccesser(nullptr), unk48(0), unk4C(0) { }
     ~soAnimCmdInterpreter() { }
     virtual bool dispatchCmdIf(const acAnimCmd* cmd);
-    virtual s32 dispatchCmdSwitch(const acAnimCmd* cmd) const;
+    virtual s32 dispatchCmdSwitch(const acAnimCmd* cmd);
     virtual void interpretNotSystemCmd();
     virtual bool isBreakInterpret();
     virtual bool isSleepStackData(s32 kind) const;

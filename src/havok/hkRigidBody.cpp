@@ -329,7 +329,7 @@ void hkRigidBody::setMotionType(u8 motionType, u8 a, u8 b) {
         op.b = b;
         m_world->queueOperation(&op);
     } else {
-        hkWorldOperationUtil::setRigidBodyMotionType(this, motionType, a, b);
+        hkWorldOperationUtil::setRigidBodyMotionType(this, (hkMotion::MotionType)motionType, (hkEntityActivation)a, b);
     }
 }
 

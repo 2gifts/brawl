@@ -6,11 +6,12 @@
 
 class sqTraining : public gfSequence {
 public:
-    s32 unk8;
-    u8 unkC[0x8];
+    s32 m_step;                 // 0x08
+    s32 m_nextStep;             // 0x0C the step after the change of the memory layout
+    u8 m_memoryLayout;          // 0x10 what scMemoryChange is started with
 
     static sqTraining* create();
-    sqTraining(const char* name) : gfSequence(name), unk8(0) { }
+    sqTraining(const char* name) : gfSequence(name), m_step(0) { }
     virtual void start();
     virtual void setNext();
     virtual void exit();

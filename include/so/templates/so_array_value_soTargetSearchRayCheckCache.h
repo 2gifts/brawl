@@ -15,12 +15,16 @@ public:
     Vec3f unk24;
     u8 unk30;
     bool unk31;
-    void set(const Vec3f& start, const Vec3f& end, const Vec3f& hitPos, const Vec3f& hitNormal, u8 kind, bool isHit) {
+    void set(const Vec3f& start, const Vec3f& end, Vec3f& hitPos, Vec3f& hitNormal, u8 kind, bool isHit) {
         clear();
         unk0 = start;
         unkc = end;
-        unk18.set(hitPos.m_x, hitPos.m_y, hitPos.m_z);
-        unk24.set(hitNormal.m_x, hitNormal.m_y, hitNormal.m_z);
+        unk18.m_x = hitPos.m_x;
+        unk18.m_y = hitPos.m_y;
+        unk18.m_z = hitPos.m_z;
+        unk24.m_x = hitNormal.m_x;
+        unk24.m_y = hitNormal.m_y;
+        unk24.m_z = hitNormal.m_z;
         unk30 = kind;
         unk31 = isHit;
     }

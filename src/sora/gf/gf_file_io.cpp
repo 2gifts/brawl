@@ -3054,6 +3054,28 @@ copied:
 }
 
 
+// HYPOTHESIS: opens the localized file, or the plain one when there is no localized entry.
+static inline bool openLocalizedDVDFile(const char* localized, const char* filepath, DVDFileInfo* info) {
+    bool opened = false;
+    s32 entry = DVDConvertPathToEntrynum(localized);
+    if (entry < 0) {
+        entry = DVDConvertPathToEntrynum(filepath);
+    }
+    if (entry != -1 && DVDFastOpen(entry, info) == 1) {
+        opened = true;
+    }
+    return opened;
+}
+
+// HYPOTHESIS: writes to the NAND, again after a pause as long as the device is busy; returns the last status.
+static inline s32 writeNANDBlocking(NANDFileInfo* info, const void* buffer, u32 length) {
+    s32 status;
+    do {
+        status = NANDWrite(info, buffer, length);
+    } while (jj_8001C5D4::retryNAND(status));
+    return status;
+}
+
 // Copies the DVD file `request->m_pFilepath` (the language variant when there is one) into a NAND cache file, in
 // chunks of request->m_readLen bytes read into request->m_dest.
 int gfFileIO::copyToNANDCache(gfFileIORequest* request) {
@@ -3061,13 +3083,14 @@ int gfFileIO::copyToNANDCache(gfFileIORequest* request) {
     NANDFileInfo nandInfo;
     DVDFileInfo dvdInfo;
     char localized[0x80];
-    bool nandOpened = false;
     int result = 1;
     bool dvdOpened = false;
+    bool nandOpened = false;
+    int length;
     OSReport("gfFielIO copy file : %s\n", request->m_pFilepath);
     char* filepath = request->m_pFilepath;
     int i = strlen(filepath);
-    int length = i;
+    length = i;
     const char* end = filepath + i;
     for (; i != 0; i--) {
         if (*end == '.') {
@@ -3083,24 +3106,16 @@ int gfFileIO::copyToNANDCache(gfFileIORequest* request) {
     strncpy(localized, filepath, 0x80);
     strcat(localized, lbl_8059C56C);
 localizedDone:
-    bool opened = false;
-    s32 entry = DVDConvertPathToEntrynum(localized);
-    if (entry < 0) {
-        entry = DVDConvertPathToEntrynum(filepath);
-    }
-    if (entry != -1 && DVDFastOpen(entry, &dvdInfo) == 1) {
-        opened = true;
-    }
-    if (opened) {
+    if (openLocalizedDVDFile(localized, filepath, &dvdInfo)) {
         dvdOpened = true;
         // The cache file opener (fn_8002035C) still takes its path and info pointers as ints in its draft.
         if (jj_8002035C::fn_8002035C(reinterpret_cast<int>(request->m_pFilepath), reinterpret_cast<int>(&nandInfo)) != 0) {
             nandOpened = true;
             void* buffer = request->m_dest;
-            int offset = 0;
             u32 chunk = request->m_readLen;
-            u32 remaining;
-            for (remaining = (dvdInfo.size + 31) & ~31; (int)remaining > 0; remaining -= chunk) {
+            u32 remaining = (dvdInfo.size + 31) & ~31;
+            int offset = 0;
+            for (; (int)remaining > 0; remaining -= chunk) {
                 if ((int)remaining < (int)chunk) {
                     chunk = remaining;
                 }
@@ -3108,18 +3123,7 @@ localizedDone:
                     OSReport("read error \n");
                     break;
                 }
-                int status;
-                bool retry;
-                do {
-                    status = NANDWrite(&nandInfo, buffer, chunk);
-                    retry = false;
-                    if ((u32)(status + 3) <= 1) {
-                        OSSleepTicks((u64)((OS_BUS_CLOCK_SPEED / 4) / 1000) << 4);
-                        retry = true;
-                    } else if (status != -12) {
-                        gfNandErrorCheck(status, 0);
-                    }
-                } while (retry);
+                s32 status = writeNANDBlocking(&nandInfo, buffer, chunk);
                 if (status < 0) {
                     OSReport("write error \n");
                     break;

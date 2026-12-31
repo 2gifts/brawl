@@ -2376,7 +2376,8 @@ AiClBlock* aiMgr::get_safe_floor(aiInput* input, aiStat* stat) {
                 } else if (other->m_pos.m_x > block->m_edgeR.m_x) {
                     edge = block->m_edgeL;
                 } else {
-                    float mid = 0.5f * (block->m_edgeL.m_x + block->m_edgeR.m_x) - other->m_pos.m_x;
+                    float mid = 0.5f * (block->m_edgeL.m_x + block->m_edgeR.m_x);
+                    mid -= other->m_pos.m_x;
                     if (nw4r::math::FAbs(other->m_speed.m_x) < 0.8f || nw4r::math::FAbs(mid) > 40.0f) {
                         edge.m_x = (mid < 0.0f ? block->m_edgeL : block->m_edgeR).m_x;
                         edge.m_y = (mid < 0.0f ? block->m_edgeL : block->m_edgeR).m_y;

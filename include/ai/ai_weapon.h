@@ -43,7 +43,7 @@ public:
     // position argument; the public entry point makes a private copy first.
     int predict(const Vec3f* pos, float radius, int frames);
     // MATCH-ONLY: the public wrapper calls the native core out of line.
-    int predict_core(Vec3f* pos, float radius, int frames) __attribute__((never_inline));
+    int predict_core(Vec3f pos, float radius, int frames) __attribute__((never_inline));
     AiClBlock* getFloorBlk();
 };
 static_assert(sizeof(aiWeapon) == 0x64, "Class is wrong size!");

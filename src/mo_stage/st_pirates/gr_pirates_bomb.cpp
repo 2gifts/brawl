@@ -1,7 +1,7 @@
 #define MT_VEC3F_ADD_FRESH_REGS
-#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 // MATCH-ONLY: the subtractions' paired-single register colouring (see mt_vector.h).
-#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_SUB_NATIVE_ORDER
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #include <cm/cm_quake.h>
@@ -13,6 +13,15 @@
 #include <st_pirates/gr_pirates_util.h>
 #include <st_pirates/st_pirates.h>
 #include <yk/yk_no_hit_normal.h>
+
+grPiratesBomb* grPiratesBomb::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesBomb* ground = new (Heaps::StageInstance) grPiratesBomb(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
 
 grPiratesBomb::grPiratesBomb(const char* taskName) : grPirates(taskName) {
     m_mtxWork = NULL;
@@ -45,15 +54,6 @@ grPiratesBomb::grPiratesBomb(const char* taskName) : grPirates(taskName) {
     unk1A8 = 0;
 }
 
-grPiratesBomb* grPiratesBomb::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesBomb* ground = new (Heaps::StageInstance) grPiratesBomb(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
-}
-
 grPiratesBomb::~grPiratesBomb() {
     if (m_work != NULL) {
         delete m_work;
@@ -77,6 +77,34 @@ void grPiratesBomb::updateYakumono(float deltaFrame) {
             unk1A1 = 1;
         }
     }
+}
+
+// The translation of a node matrix.
+// BYTES: read z, y, x before the first store, through locals declared in the order x, y, z.
+static inline void getMatrixPosition(const Matrix* mtx, Vec3f* out) {
+    float x, y, z;
+    z = mtx->m[2][3];
+    y = mtx->m[1][3];
+    x = mtx->m[0][3];
+    out->set(x, y, z);
+}
+
+// BYTES: the path of the bomb is subtracted with every value in its own register (the text that mt_vector.h has as
+// MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST), while the operator- of the muzzle direction reuses the right operand's registers.
+static inline void subtractPoints(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
+    register f32 frZ, frXY, frRhsZ, frLhsZ, frRhsXY, frLhsXY;
+    // clang-format off
+    asm {
+        psq_l  frLhsXY, Vec3f.m_x(lhs), 0, 0
+        psq_l  frRhsXY, Vec3f.m_x(rhs), 0, 0
+        psq_l  frLhsZ, Vec3f.m_z(lhs), 1, 0
+        psq_l  frRhsZ, Vec3f.m_z(rhs), 1, 0
+        ps_sub frXY, frLhsXY, frRhsXY
+        ps_sub frZ, frLhsZ, frRhsZ
+        psq_st frXY, Vec3f.m_x(pOut), 0, 0
+        psq_st frZ, Vec3f.m_z(pOut), 1, 0
+    }
+    // clang-format on
 }
 
 // The flight of the bomb. Step 0 hides it, step 1 waits for the shot, then it flies to the target in an arc; when it lands it
@@ -110,22 +138,15 @@ void grPiratesBomb::updateMove(float deltaFrame) {
             setAttack();
             Matrix* cannon = m_mtxWork + (*m_matrixIndex + 8);
             float* target = m_posTgtWork;
-            float startX = cannon->m[0][3] + 25.0f;
-            float startY = cannon->m[1][3];
-            float startZ = cannon->m[2][3];
-            unk188.m_y = startY;
-            unk188.m_z = startZ;
-            unk188.m_x = startX;
-            unk17C.m_x = startX;
-            unk17C.m_y = startY;
-            unk17C.m_z = startZ;
+            getMatrixPosition(cannon, &unk188);
+            unk188.m_x += 25.0f;
+            unk17C = unk188;
             unk194.m_x = target[0];
             unk194.m_y = target[1];
             unk194.m_z = target[2];
-            float rnd = randf();
+            float time = data->unk78 + randf() * (data->unk7C - data->unk78);
             muzzle = unk188;
             muzzle.m_x -= 25.0f;
-            float time = data->unk78 + (data->unk7C - data->unk78) * rnd;
             Vec3f toTarget = unk194 - muzzle;
             m_timer = time;
             unk160 = time;
@@ -162,9 +183,7 @@ void grPiratesBomb::updateMove(float deltaFrame) {
                 unk1A2 = 0;
                 setAttackBreak();
                 Matrix* sea = m_mtxGimmickWork + 6;
-                seaPos.m_x = sea->m[0][3];
-                seaPos.m_y = sea->m[1][3];
-                seaPos.m_z = sea->m[2][3];
+                getMatrixPosition(sea, &seaPos);
                 if (m_posTgtWork[1] == seaPos.m_y) {
                     g_ecMgr->setEffect(ef_ptc_stg_pirates_mizu_shibuki, &unk17C);
                     if (randf() < 0.5f) {
@@ -192,7 +211,8 @@ void grPiratesBomb::updateMove(float deltaFrame) {
                 if (rate > 1.0f) {
                     rate = 1.0f;
                 }
-                Vec3f diff = unk194 - unk188;
+                Vec3f diff;
+                subtractPoints(&diff, &unk194, &unk188);
                 path = diff;
                 float length = piratesLength(diff);
                 path.normalize();
