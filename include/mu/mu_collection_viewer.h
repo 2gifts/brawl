@@ -362,7 +362,8 @@ public:
     virtual ~muCollectionViewer();
     // The map has this one as utility::StandardTask::preLoad (an inline function of the base class; if_utility.h only
     // declares it, because if_utility.cpp and mu_adv_saveload.cpp define it out of line).
-#ifdef MU_SNAP_SHOT_UNIT // BYTES: the snapshot unit emits preLoad before its two inline methods.
+#if defined(MU_SNAP_SHOT_UNIT) || defined(MU_REPLAY_UNIT)
+    // BYTES: both menus emit preLoad before the remaining inline virtual functions.
     virtual bool preLoad();
 #else
     virtual bool preLoad() { return true; }                                             // 0x8174

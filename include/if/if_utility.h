@@ -87,9 +87,18 @@ public:
 class Loader : public AutoList<Loader>::Node {
 public:
     virtual bool loading() = 0;
+#ifdef MU_REPLAY_UNIT
+    // BYTES: the replay module has a null destructor slot but inlines the base cleanup.
+    virtual ~Loader() = 0;
+#else
     virtual ~Loader() { }
+#endif
     static bool isLoadFinish();
 };
+
+#ifdef MU_REPLAY_UNIT
+inline Loader::~Loader() { }
+#endif
 
 // A file that is read in the background.
 class AutoFile : public Loader {
@@ -98,7 +107,12 @@ public:
     bool m_isRequested;             // 0x14 a read was started (clear has something to drop)
 
     AutoFile() : m_isRequested(false) { }
+#ifdef MU_REPLAY_UNIT
+    // BYTES: the local AutoFile vtable refers to the loading method in main.dol.
+    virtual inline bool loading();
+#else
     virtual bool loading() { return m_handle.isReady(); }
+#endif
     virtual ~AutoFile() {
         clear();
         m_handle.release();

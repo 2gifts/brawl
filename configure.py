@@ -7125,7 +7125,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_menu/mu_replay.cpp"),
+            Object(Matching, "mo_menu/mu_replay.cpp"),
         ],
     },
     {

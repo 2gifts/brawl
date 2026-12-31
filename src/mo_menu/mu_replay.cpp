@@ -1,3 +1,4 @@
+#define MU_REPLAY_UNIT
 #include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <gf/gf_scene.h>
@@ -85,13 +86,7 @@ static inline const char* getResMdlName(MuObject* object) {
     return nameOffset != 0 ? reinterpret_cast<const char*>(resData + nameOffset) : NULL;
 }
 
-inline muReplayTask::Work::Work(const char* name) : muCollectionViewer::Work(0x1E, 5, name), m_scene(NULL), m_exitMode(-1), m_exitWait(-1) {
-    m_unk1CF8 = 0x32;
-}
-
-static inline muReplayTask::Work* newReplayWork() {
-    return new (Heaps::MenuInstance) muReplayTask::Work("snap_PhotoMat");
-}
+static inline muReplayTask::Work* newReplayWork();
 
 muReplayTask* muReplayTask::create(scReplay* scene) {
     muReplayTask* task = new (Heaps::MenuInstance) muReplayTask("Replay");
@@ -102,6 +97,14 @@ muReplayTask* muReplayTask::create(scReplay* scene) {
 }
 
 muReplayTask::~muReplayTask() { }
+
+inline muReplayTask::Work::Work(const char* name) : muCollectionViewer::Work(0x1E, 5, name), m_scene(NULL), m_exitMode(-1), m_exitWait(-1) {
+    m_unk1CF8 = 0x32;
+}
+
+static inline muReplayTask::Work* newReplayWork() {
+    return new (Heaps::MenuInstance) muReplayTask::Work("snap_PhotoMat");
+}
 
 void muReplayTask::loadResource() {
     muCollectionViewer::loadResource();
@@ -193,7 +196,8 @@ void muReplayTask::setPanelStateCore(int state, int unk) {
 }
 
 void muReplayTask::onDecided(int pad) {
-    const muCollectionFileName& fileName = getFileHandle(getCurFileID());
+    u32 fileID = getCurFileID();
+    const muCollectionFileName& fileName = getFileHandle(fileID);
     muReplayNotice notice;
     muReplayLabel label;
     Summary* summary = &m_work->m_summaries[fileName];
@@ -464,5 +468,6 @@ int muReplayTask::getGameMode(const muReplayInfo* info) {
     return mode;
 }
 
+bool muCollectionViewer::preLoad() { return true; }
 
-muReplayTask::Work::~Work() { }
+inline muReplayTask::Work::~Work() { }
