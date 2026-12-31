@@ -1,7 +1,8 @@
-// MATCH-ONLY: Vec2f assignments and Vec2f::length are calls to the weak copies another unit of the REL
-// carries.
+// BYTES: Vec2f assignments and Vec2f::length are calls to the weak copies another unit of the REL carries (as
+// em_kinetic_energy).
 #define MT_VEC2F_LENGTH_OUT_OF_LINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+#define MT_VEC2F_COPY_MEMBERWISE // BYTES: Vec2f::copy moves the two floats one by one (as lucario special_hi)
 #include <em/duon/wnem_proc_duon.h>
 #include <em/em_scaled_value.h>
 #include <em/em_weapon_manager.h>
@@ -93,13 +94,6 @@ void wnemDuonProc::BombExplosion(wnemSimple* wn, soModuleAccesser* acc) {
     }
 }
 
-// MATCH-ONLY: the original copies the turned direction with the inline scalar copies, while it assigns the article's
-// speed and acceleration through the out-of-line operator=.
-static inline void copyVec2f(Vec2f& to, const Vec2f& from) {
-    to.m_x = from.m_x;
-    to.m_y = from.m_y;
-}
-
 void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
     wnemDuonParam* param = NULL;
     if (wn->unk2234 != NULL) {
@@ -188,8 +182,8 @@ void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
             isTurnedOut = true;
         }
     } else {
-        copyVec2f(dir, wnemCommonProc::HormingTarget1(target, pos, &turnAngle, velocity, &isTurnedOut, turnStep,
-                                                      turnLimitLow, turnLimitHigh, turnStepB));
+        Vec2f::copy(dir, wnemCommonProc::HormingTarget1(target, pos, &turnAngle, velocity, &isTurnedOut, turnStep,
+                                                        turnLimitLow, turnLimitHigh, turnStepB));
         wn->m_floatParams.at(0) = turnAngle;
         wn->m_intParams.at(0) = 0;
         // HYPOTHESIS: the flag is kept in the second int parameter, as 0 or 1.
