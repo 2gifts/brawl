@@ -31,10 +31,20 @@ template <class T, u32 C>
 class soInstanceManagerFullPropertyVector;
 template <typename T, s32 C>
 class soEventUnitWithWorkArea;
+#include <ft/ft_event_unit_instance.h>
+#include <so/so_instance_manager.h>
+// BYTES: the event manager and its record array are complete before ftEntry's event manage entity (their vtables come after the
+// entity's two manager bases in .data).
+static_assert(sizeof(soInstanceManager<soEventUnit*>) == 0x8, "soInstanceManager size");
+static_assert(sizeof(soArrayVector<soInstanceUnit<soEventUnit*>, 1>) == 0x14, "soArrayVector size");
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_entry_manager.h>
+#include <so/event/so_event_system.h>
+// BYTES: the event unit wrapper of the outside observers is complete before ftOutsideEventPresenter (its type record follows the presenter's).
+class ftOutsideEventObserver;
+static_assert(sizeof(soEventUnitWrapper<ftOutsideEventObserver>) == 0x8, "soEventUnitWrapper size");
 #include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_input.h>
