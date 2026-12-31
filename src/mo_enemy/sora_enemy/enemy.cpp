@@ -66,15 +66,22 @@
 // and soSound3dGeneratorAccesserImpl.
 #define SO_BUILDER_HELPERS_WEAK
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
+// The observer bases and soGeneralWorkSimple have explicit empty destructors: their weak copies follow the constructor.
+#define SO_OBSERVER_BASE_INLINE_DTOR
+#define SO_GENERAL_WORK_SIMPLE_INLINE_DTOR
 // The vtables of the observer bases and of the status transition module point at this unit's copies of the default
 // handlers (soCaptureEventObserver::notifyEventCaptureStatus, the collision *Check defaults,
 // soStatusEventObserver::notifyEventChangeStatus) and of soTransitionModuleImpl::getLastTransitionInfo.
 #define SO_EVENT_OBSERVER_DEFAULTS_INLINE
 #define SO_TRANSITION_LAST_INFO_INLINE
+#define SO_TRANSITION_MODULE_PURE
+// soNull is in no base list of the original type information.
+#define SO_NULL_BASE_PRIVATE
 // The unit emits weak copies of the empty attribute-flag destructors (soAttributeFlag, soKineticEnergy::AttributeFlag)
 // that no original object of the game defines. Trivial destructors remove them but cost three exact functions (the
 // temporaries then take other frame slots), so the original's flags did have destructors; the copies are unreferenced
 // and the linker drops them.
+#include <em/em_class_order.h>
 #include <em/enemy.h>
 #include <em/em_info.h>
 #include <em/em_manager.h>

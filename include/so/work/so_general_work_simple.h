@@ -43,6 +43,9 @@ public:
     u32 m_flagWorkSize;
 
     soGeneralWorkSimple() { }
+#ifdef SO_GENERAL_WORK_SIMPLE_INLINE_DTOR // opt-in (the Enemy): an explicit empty destructor, its weak copy follows the constructor that needs it
+    ~soGeneralWorkSimple() { }
+#endif
 #if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_BUILDER_HELPERS_WEAK)
     // BYTES: the Enemy unit calls its own weak copy of the work-area constructor (the fighter RELs define it in
     // ft_builder_noinline.h); the copy brings the class's vtable and every accessor with it.
