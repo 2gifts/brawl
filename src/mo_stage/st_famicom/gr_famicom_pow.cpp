@@ -23,10 +23,11 @@ template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage a
 #include <st_famicom/gr_famicom.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes ahead of the vectors that derive from them
-// (their RTTI follow the vector instances in .data, in reverse order of these uses, and the isEmpty copies of the
+// BYTES: never called (no code). The original instantiates these array classes ahead of the vectors that derive from
+// them (their RTTI follow the vector instances in .data, in reverse order of these uses, and the isEmpty copies of the
 // vector sweep follow the same order): the group, part and hit group arrays before the hit part class (which
-// instantiates its target vector), the damage array after it.
+// instantiates its target vector), the damage array after it (template instantiation order, as
+// so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -49,7 +50,8 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The anim command observer's event unit wrapper RTTI sits right after Yakumono's in .data.
+// BYTES: never called (no code). The anim command observer's event unit wrapper RTTI sits right after Yakumono's in
+// .data (type record order, as so_motion_module_impl's instantiateMotionChangeParams).
 inline bool isAnimCmdEventUnit(soEventUnit* unit) { return dynamic_cast<soEventUnitWrapper<soAnimCmdEventObserver>*>(unit) != NULL; }
 #include <cm/cm_quake.h>
 #include <ft/fighter.h>
