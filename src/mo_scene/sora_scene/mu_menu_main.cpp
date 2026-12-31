@@ -1,6 +1,4 @@
 #define MU_MENU_MAIN_FULL
-// MATCH-ONLY: process calls muMenuController::setAButtonPushedControllerData without an object.
-#define MU_MENU_CONTROLLER_STATIC_A_BUTTON
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_application.h>
 #include <gf/gf_archive.h>
@@ -696,7 +694,8 @@ void muMenuMain::setModule() {
     setLoadModule("sora_menu_main.rel", false);
 }
 
-// MATCH-ONLY: the original calls this empty function out of line from process; MWCC removes the call without the pragma.
+// BYTES: the original calls this empty function out of line from process; MWCC removes the call without the pragma
+// (the same out-of-line pragma as em_area_module_impl).
 #pragma dont_inline on
 void muMenuMain::muMainExit(u8 unk) { }
 #pragma dont_inline reset
