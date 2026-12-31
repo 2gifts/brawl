@@ -1777,7 +1777,7 @@ config.libs = [
             Object(NonMatching, "havok/hkBoxMotion.cpp"),
             Object(Matching, "havok/hkFixedRigidMotion.cpp"),
             Object(Matching, "havok/hkKeyframedRigidMotion.cpp"),
-            Object(NonMatching, "havok/hkSphereMotion.cpp"),
+            Object(Matching, "havok/hkSphereMotion.cpp"),
             Object(Matching, "havok/hkStabilizedBoxMotion.cpp"),
             Object(Matching, "havok/hkRigidMotionUtil.cpp"),
             Object(Matching, "havok/hkAabbPhantom.cpp"),

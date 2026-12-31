@@ -4360,6 +4360,10 @@ havok/hkKeyframedRigidMotionClass.cpp:
 havok/hkSphereMotion.cpp:
 	.text       start:0x802E5AE0 end:0x802E60EC
 	.ctors      start:0x80406720 end:0x80406724
+	.rodata     start:0x804131E8 end:0x804131F8
+	.data       start:0x80488170 end:0x804881D8
+	.bss        start:0x80533170 end:0x80533180
+	.sdata2     start:0x805A43D8 end:0x805A43E0
 
 havok/hkStabilizedBoxMotion.cpp:
 	.text       start:0x802E60EC end:0x802E61F0
