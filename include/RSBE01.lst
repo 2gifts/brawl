@@ -954,7 +954,7 @@ CC008000:WGPIPE
 8004A97C:setSuspendAndResumeState__8ipSwitchFb
 8004A9EC:update__8ipSwitchFv
 8004AC28:getPadStatus__8ipSwitchFlR11ipPadStatus
-8004AC50:startPadRec__8ipSwitchFUl
+8004AC50:startPadRec__8ipSwitchFUc
 8004ACA4:stopPadRec__8ipSwitchFv
 8004ACDC:startPadPlay__8ipSwitchFi
 8004AD24:stopPadPlay__8ipSwitchFv
@@ -981,7 +981,7 @@ CC008000:WGPIPE
 8004B304:getMeleeInitialProcessCount__13ipKeyRecorderFv
 8004B310:setMeleeInitialProcessCount__13ipKeyRecorderFUs
 8004B31C:startFileReadSyncMode__13ipKeyRecorderFv
-8004B328:startRec__13ipKeyRecorderFUl
+8004B328:startRec__13ipKeyRecorderFUc
 8004B5E4:endRec__13ipKeyRecorderFv
 8004B608:startPlay__13ipKeyRecorderFi
 8004B738:endPlay__13ipKeyRecorderFv
@@ -29511,7 +29511,7 @@ CC008000:WGPIPE
 27,1,193768:isBodyUp__6ftUtilFP16soModuleAccesser
 27,1,19397C:adjustWall__6ftUtilFP16soModuleAccesserfffi
 27,1,193C20:adjustCeil__6ftUtilFP16soModuleAccesserfb
-27,1,193E0C:isSlip__6ftUtilFfP16soModuleAccesseri
+27,1,193E0C:isSlip__6ftUtilFP16soModuleAccesserif
 27,1,194230:isSlipDamage__6ftUtilFfP16soModuleAccesseri
 27,1,194390:getStickXRate__6ftUtilFP16soModuleAccesserfP5Vec2f
 27,1,194458:getStickYRate__6ftUtilFP16soModuleAccesserfP5Vec2f
@@ -42926,6 +42926,8 @@ CC008000:WGPIPE
 27,5,4E610:__RTTI__26stOperatorAppearanceHelper
 27,5,4E634:__vt__24stOperatorFighterRebirth
 27,5,4E6D0:__RTTI__24stOperatorFighterRebirth
+27,5,4E6D8:__vt__33stOperatorFighterRebirthAdventure
+27,5,4E788:__RTTI__33stOperatorFighterRebirthAdventure
 27,5,4E7A8:__vt__23stOperatorFighterChange
 27,5,4E840:__RTTI__23stOperatorFighterChange
 27,5,4E8C8:__vt__17stOperatorReadyGo

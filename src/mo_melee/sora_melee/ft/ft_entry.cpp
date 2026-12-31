@@ -963,7 +963,7 @@ void ftEntry::toStartSequence(u8 mode) {
 
 // TODO: clean up, give variables real names
 namespace jj_114ABC {
-extern "C" void fn_27_114ABC(void) {}
+extern "C" void trainerStart__7FighterFfP5Vec3fP5Vec3fib(void) {}
 }
 
 // TODO: clean up, give variables real names
@@ -973,7 +973,7 @@ extern "C" void change__7FighterFPvi(void) {}
 
 // TODO: clean up, give variables real names
 namespace jj_115358 {
-extern "C" void fn_27_115358(void) {}
+extern "C" void trainerRestart__7FighterFfPfbb(void) {}
 }
 
 // TODO: clean up, give variables real names
@@ -1128,7 +1128,7 @@ extern "C" s32 fn_27_116DD4(const Obj* self,s32 a,s32 b,u32 c) {
 
 // TODO: clean up, give variables real names
 namespace jj_116F5C {
-extern "C" void fn_27_116F5C(void) {}
+extern "C" void setVisibility__7FighterFi(void) {}
 }
 
 // Entry-event presenter built on the stack by the notify functions (as in ft_owner.cpp).
@@ -1229,7 +1229,7 @@ void ftEntry::notifyKirbyResourceLoaded(int index) {
 
 // TODO: clean up, give variables real names
 namespace jj_118050 {
-extern "C" void fn_27_118050(void) {}
+extern "C" void notifyEventKirbyResourceLoaded__20ftEntryEventObserverFi(void) {}
 }
 
 void ftEntry::notifyKirbyResourceUnLoaded(int index) {
@@ -1239,7 +1239,7 @@ void ftEntry::notifyKirbyResourceUnLoaded(int index) {
 
 // TODO: clean up, give variables real names
 namespace jj_118394 {
-extern "C" void fn_27_118394(void) {}
+extern "C" void notifyEventKirbyResourceUnLoaded__20ftEntryEventObserverFi(void) {}
 }
 
 void ftEntry::notifyExitFighter(int slotIndex, int unk) {
@@ -1249,7 +1249,7 @@ void ftEntry::notifyExitFighter(int slotIndex, int unk) {
 
 // TODO: clean up, give variables real names
 namespace jj_1186D0 {
-extern "C" void fn_27_1186D0(void) {}
+extern "C" void notifyEventExitFighter__20ftEntryEventObserverFii(void) {}
 }
 
 // TODO: clean up, give variables real names

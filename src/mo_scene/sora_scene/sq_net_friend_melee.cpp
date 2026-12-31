@@ -28,7 +28,8 @@ void sqNetFriendMelee::start() {
     }
 }
 
-extern "C" u8 fn_1_383C0();     // the area of the local player (its AID)
+extern u8 lbl_8059E742;         // the console number of this machine in the online game (0xFF: none)
+extern "C" u8 fn_1_383C0() __attribute__((never_inline)); // the area of the local player (its AID)
 
 // Sets up the stage where the local player trains while the others get ready.
 static inline void startPractice(int& i) {
@@ -298,16 +299,11 @@ void sqNetFriendMelee::setNext() {
     }
 }
 
-void sqNetFriendMelee::exit() { }
-
-// TODO: clean up, give variables real names
-namespace jj_383C0 {
-extern "C" unsigned char lbl_8059E742;
-
-extern "C" unsigned char fn_1_383C0() {
+u8 fn_1_383C0() {
     return lbl_8059E742;
 }
-}
+
+void sqNetFriendMelee::exit() { }
 
 // The colour of the fighters of each team.
 static const u8 s_teamColors[] = { 0, 1, 3 };

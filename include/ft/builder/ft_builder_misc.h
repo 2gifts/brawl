@@ -23,7 +23,7 @@ public:
 };
 
 
-#ifdef FT_LINK_ORDER
+#if defined(FT_LINK_ORDER) && !defined(FT_POKETRAINER_AREA_CONFIG) // the trainer's unit expands the constructor
 // BYTES, link order: every fighter emits this constructor ahead of the other builders, whose constructors are template
 // instances: the original has it as a specialization for the fighter team.
 template <typename BC>

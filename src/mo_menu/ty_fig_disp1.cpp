@@ -246,6 +246,14 @@ inline bool tyFigDisp1Task::isLoadFinish() {
 }
 
 extern "C" void makeAndPutFigure__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigListDataManager* list, int mode, float* outW, float* outH, u16* ids, int count) {
+    // The spacing of the figure grid. Each of the four functions that use it has it as a local constant, which MWCC
+    // also keeps (unread) at the end of the unit's .rodata.
+    const float figSize = 12.0f;
+    // MATCH-ONLY: two local constants that no code reads. MWCC keeps a function-local const as unreferenced .rodata, and
+    // the original's constants end with a 5 and a 3 after the grid spacings; which function had them and what they meant
+    // is unknown.
+    const int unkConst5 = 5;
+    const int unkConst3 = 3;
     float w;
     float h;
     resurfaceFigTex__14tyFigDisp1TaskFv(self, list, ids, count);
@@ -284,8 +292,8 @@ extern "C" void makeAndPutFigure__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFig
             rows++;
         }
     }
-    w = 1.75f * (cols * 12.0f);
-    h = 1.75f * (rows * 12.0f);
+    w = 1.75f * (cols * figSize);
+    h = 1.75f * (rows * figSize);
     *outW = w;
     *outH = h;
 }
@@ -681,6 +689,7 @@ extern "C" void putFig__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigListDataMa
 
 // Figures are placed on a 12-unit grid; `staggered` shifts every other row by a quarter cell.
 extern "C" void arrangeLineProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigListDataManager* list, int staggered, u16* ids, int count, float* width, float* height) {
+    const float figSize = 12.0f;
     int cols = 1;
     int rows = 1;
     bool flip = false;
@@ -699,8 +708,8 @@ extern "C" void arrangeLineProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigL
     index = 0;
     for (row = rows - 1; row >= 0 && index < count; row--) {
         float x, z;
-        z = 6.0f + (12.0f * row - 12.0f * rows / 2.0f);
-        x = 6.0f + -(12.0f * cols) / 2.0f;
+        z = 6.0f + (figSize * row - figSize * rows / 2.0f);
+        x = 6.0f + -(figSize * cols) / 2.0f;
         if (staggered) {
             if (row & 1) {
                 x -= 3.0f;
@@ -710,15 +719,16 @@ extern "C" void arrangeLineProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigL
         }
         for (i = 0; i < cols && index < count; i++, index++) {
             putFig__14tyFigDisp1TaskFv(self, list, ids, index, x, 0.0f, z);
-            x += 12.0f;
+            x += figSize;
         }
     }
-    *width = 12.0f * cols;
-    *height = 12.0f * rows;
+    *width = figSize * cols;
+    *height = figSize * rows;
 }
 
 // A triangle of figures: row n holds n + 1 of them; `reversed` points it the other way.
 extern "C" void arrangeRawTriangleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigListDataManager* list, int reversed, u16* ids, int count, float* width, float* height) {
+    const float figSize = 12.0f;
     int total = 0;
     int rows = 0;
     do {
@@ -730,18 +740,18 @@ extern "C" void arrangeRawTriangleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self,
     index = 0;
     for (row = 0; row < rows && index < count; row++) {
         float x, z;
-        z = 6.0f + (12.0f * row - 12.0f * rows / 2.0f);
+        z = 6.0f + (figSize * row - figSize * rows / 2.0f);
         if (reversed) {
             z = -z;
         }
-        x = 12.0f * (0.5f * -row);
+        x = figSize * (0.5f * -row);
         for (i = 0; i < row + 1 && index < count; index++, i++) {
             putFig__14tyFigDisp1TaskFv(self, list, ids, index, x, 0.0f, z);
-            x += 12.0f;
+            x += figSize;
         }
     }
-    *width = 12.0f * rows;
-    *height = 12.0f * rows;
+    *width = figSize * rows;
+    *height = figSize * rows;
 }
 
 // Concentric rings around one figure; `scattered` adds a random radius offset that grows with each ring.
@@ -760,6 +770,7 @@ static inline void placeRing(tyFigDisp1Task* self, tyFigListDataManager* list, i
     }
 }
 extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, tyFigListDataManager* list, int scattered, u16* ids, int count, float* width, float* height) {
+    const float figSize = 12.0f;
     float radius = 0.0f;
     float scatter = radius;
     int index = 0;
@@ -776,28 +787,13 @@ extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, t
         if (scattered) {
             scatter += 2.0f;
         }
-        radius += 12.0f + scatter / 2.0f;
+        radius += figSize + scatter / 2.0f;
     }
     if (scattered) {
-        radius += 12.0f + scatter / 2.0f;
+        radius += figSize + scatter / 2.0f;
     }
     float size = 2.0f * radius;
     *width = size;
     *height = size;
 }
 
-// HYPOTHESIS: six constants with external linkage that nothing in this module reads (a spacing of 12, the figure
-// pitch the arrange procs use, four times, then 5 and 3); what they meant is unknown. As globals they are kept although
-// unused, each 4-aligned, after the constant pool of the functions above.
-extern const float tyFigDisp1_unk1E4;
-extern const float tyFigDisp1_unk1E8;
-extern const float tyFigDisp1_unk1EC;
-extern const float tyFigDisp1_unk1F0;
-extern const int tyFigDisp1_unk1F4;
-extern const int tyFigDisp1_unk1F8;
-const float tyFigDisp1_unk1E4 = 12.0f;
-const float tyFigDisp1_unk1E8 = 12.0f;
-const float tyFigDisp1_unk1EC = 12.0f;
-const float tyFigDisp1_unk1F0 = 12.0f;
-const int tyFigDisp1_unk1F4 = 5;
-const int tyFigDisp1_unk1F8 = 3;

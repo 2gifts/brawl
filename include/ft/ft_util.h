@@ -16,7 +16,7 @@ public:
     static bool isCounterShield(const soCollisionLog* collisionLog);
 
     // HYPOTHESIS: slip chances of a hit (banana-style falls); isSlip handles the ground/air kinds, isSlipDamage the damage variant.
-    static bool isSlip(float chance, soModuleAccesser* acc, int kind);
+    static bool isSlip(soModuleAccesser* acc, int kind, float chance);
     static bool isSlipDamage(float chance, soModuleAccesser* acc, int kind);
     // Bit 3 of the common status data of the status (HYPOTHESIS: marks the damage statuses).
     static bool isDamageStatus(soModuleAccesser* acc, int status);

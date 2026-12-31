@@ -145,7 +145,7 @@ inline soArrayNull<T>* soGetArrayNull() {
 class soArrayUtility {
 public:
     template <typename T>
-#ifdef FT_LINK_ORDER
+#if defined(FT_LINK_ORDER) && !defined(FT_POKETRAINER_DISGUISE_PUSH_RANGE) // the trainer's unit expands it in the disguise builder
     static void pushRange(soArray<T>* array, const T* src, s32 count) __attribute__((never_inline));
 #else
     static void pushRange(soArray<T>* array, const T* src, s32 count);
@@ -191,6 +191,7 @@ public:
     template <class P>
     soAnimCmdFirstMember(P elements, s32 size) : m_member(elements, size) { }
     soAnimCmdFirstMember(s32 size) : m_member(size) { }
+    soAnimCmdFirstMember() : m_member() { }
     ~soAnimCmdFirstMember() { }
 };
 
@@ -444,7 +445,14 @@ class soAnimCmdControlUnitBuilderDisguise {
     soAnimCmdInterpreter m_interpreter;                                                                      // +0x9EC
 public:
 #ifdef FT_POKETRAINER_DISGUISE_PUSH_RANGE
-    void pushRange(int index, const acAnimCmdConv* const* commands, s32 count) __attribute__((never_inline));
+    void pushRange(int index, const acAnimCmdConv* const* commands, s32 count) __attribute__((never_inline)) {
+        soArray<const acAnimCmdConv*>* entries = getEntryList(index);
+        if (commands != NULL && count > 0) {
+            for (s32 i = 0; i < count; ++commands, ++i) {
+                entries->push(*commands);
+            }
+        }
+    }
 #endif
     soArray<const acAnimCmdConv*>* getEntryList(int index) {
         switch (index) {
@@ -497,7 +505,7 @@ public:
     // The Pokemon Trainer's unit builds every thread through a call with the three command tables and the playback rate.
     soAnimCmdControlUnitBuilderDisguise(soModuleAccesser* acc, const acAnimCmdConv* const* data0, const acAnimCmdConv* const* data1,
                                         const acAnimCmdConv* const* data2, float step = 1.0f) __attribute__((never_inline)) :
-        m_list0(0),
+        m_list0(),
         m_list1(),
         m_stack(),
         m_pack(&m_list0.m_member, &m_list1.m_array, soAnimCmdNullArrayHolder::getInstance()),
@@ -544,17 +552,6 @@ public:
 // ftAnimCmdModuleSubBuilder
 ////////////////////////////////////////
 
-#ifdef FT_POKETRAINER_DISGUISE_PUSH_RANGE
-template <class BC>
-void soAnimCmdControlUnitBuilderDisguise<BC>::pushRange(int index, const acAnimCmdConv* const* commands, s32 count) {
-    soArray<const acAnimCmdConv*>* entries = getEntryList(index);
-    if (commands != NULL && count > 0) {
-        for (s32 i = 0; i < count; ++commands, ++i) {
-            entries->push(*commands);
-        }
-    }
-}
-#endif
 
 template <u32 NodeNum, u32 CmdNum>
 class ftAnimCmdModuleSubBuildConfig {

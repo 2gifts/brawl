@@ -5,8 +5,8 @@
 #include <gm/gm_global.h>
 #include <memory.h>
 
-// Native signature storage; the second word is outside the compared magic.
-extern u32 g_replayMagic[2];
+// Signature of a replay; the second word is outside the compared magic.
+u32 g_replayMagic[2] = {'PR05', 0};
 
 // HYPOTHESIS: source-level name for the byte-stream halfword reader.
 static inline u16 readReplayCommandValue(const u8* command);
@@ -108,12 +108,12 @@ u16 ipKeyRecorder::getMeleeInitialProcessCount() { return m_buffer->initialProce
 void ipKeyRecorder::setMeleeInitialProcessCount(u16 count) { m_buffer->initialProcessCount = count; }
 void ipKeyRecorder::startFileReadSyncMode() { g_gfFileIOManager->setSyncMode(true); }
 
-bool ipKeyRecorder::startRec(u32 chunk) {
+bool ipKeyRecorder::startRec(u8 chunk) {
     ipReplayHeader* header = m_buffer;
     if (chunk == 0) m_overflow = false;
     m_hasRecording = true;
     u32 offset = sizeof(ipReplayHeader) + header->stageSize + header->advSize;
-    for (u8 i = 0, num = chunk; i < num; ++i) offset += header->chunks[i].size;
+    for (u8 i = 0; i < chunk; ++i) offset += header->chunks[i].size;
     header->chunks[chunk].offset = offset;
     header->chunks[chunk].size = 0;
     header->chunks[chunk].frames = 0;

@@ -6,7 +6,6 @@
 #include <revolution/OS.h>
 #include <string.h>
 
-#define NON_MATCHING
 
 #define NUM_VTX_POS(size) ((size) / VTX_POS_SIZE)
 #define SIZE_VTX_POS(count) ((count)*VTX_POS_SIZE)
@@ -768,16 +767,15 @@ static inline void transformCoordinate(s16* to, const s16* from) {
 void RFLiInitShapeRes(RFLiShapeRes* shape) {
     void* res;
     u8* ptr8;
-    BOOL skipTxc;
-    s16* ptr16;
 
-    // Not all shapes have tex coords
-    skipTxc = shape->part == RFLiPartsShp_Forehead ||
-              shape->part == RFLiPartsShp_Hair ||
-              shape->part == RFLiPartsShp_Beard ||
-              shape->part == RFLiPartsShp_Nose;
+    // Not all shapes have texture coordinates
+    BOOL skipTxc = shape->part == RFLiPartsShp_Forehead ||
+                   shape->part == RFLiPartsShp_Hair ||
+                   shape->part == RFLiPartsShp_Beard ||
+                   shape->part == RFLiPartsShp_Nose;
 
-    res = RFLiAlloc32(RFLiGetShapeSize(shape->part, shape->file));
+    u32 fileSize = RFLiGetShapeSize(shape->part, shape->file);
+    res = RFLiAlloc32(fileSize);
     RFLiLoadShape(shape->part, shape->file, res);
 
     ptr8 = (u8*)res;
@@ -810,31 +808,27 @@ void RFLiInitShapeRes(RFLiShapeRes* shape) {
     ptr8 += sizeof(u16);
 
     {
-        u32 byteSize;
+        u32 byteSize = SIZE_VTX_POS(shape->numVtxPos);
+        s16* ptr16 = (s16*)ptr8;
         int i;
 
-        ptr16 = (s16*)ptr8;
-        byteSize = SIZE_VTX_POS(shape->numVtxPos);
-
         if (shape->transform) {
-            s32 s, tx, ty, tz;
-
-            s = 256.0f * shape->posScale;
-            tx = 256.0f * shape->posTrans->x;
-            ty = 256.0f * shape->posTrans->y;
-            tz = 256.0f * shape->posTrans->z;
+            s32 s = 256.0f * shape->posScale;
+            s32 tx = 256.0f * shape->posTrans->x;
+            s32 ty = 256.0f * shape->posTrans->y;
+            s32 tz = 256.0f * shape->posTrans->z;
 
             for (i = 0; i < shape->numVtxPos; i++) {
                 s16 temp[3];
 
                 if (shape->flipX) {
-                    temp[0] = ((-ptr16[0] * s) >> 8) + tx;
+                    temp[0] = tx + ((-ptr16[0] * s) >> 8);
                 } else {
-                    temp[0] = ((ptr16[0] * s) >> 8) + tx;
+                    temp[0] = tx + ((ptr16[0] * s) >> 8);
                 }
 
-                temp[1] = ((ptr16[1] * s) >> 8) + ty;
-                temp[2] = ((ptr16[2] * s) >> 8) + tz;
+                temp[1] = ty + ((ptr16[1] * s) >> 8);
+                temp[2] = tz + ((ptr16[2] * s) >> 8);
 
                 transformCoordinate(
                     &shape->vtxPosBuf[i * VTX_COORDS_IN_POS], temp);
@@ -872,13 +866,11 @@ void RFLiInitShapeRes(RFLiShapeRes* shape) {
     ptr8 += sizeof(u16);
 
     {
-        u32 byteSize;
-        int i;
-
-        ptr16 = (s16*)ptr8;
-        byteSize = SIZE_VTX_NRM(shape->numVtxNrm);
+        s16* ptr16 = (s16*)ptr8;
+        u32 byteSize = SIZE_VTX_NRM(shape->numVtxNrm);
 
         if (shape->flipX != 0) {
+            int i;
             for (i = 0; i < shape->numVtxNrm; i++) {
                 s16 temp[3];
 
@@ -891,6 +883,7 @@ void RFLiInitShapeRes(RFLiShapeRes* shape) {
                 ptr16 += VTX_COORDS_IN_NRM;
             }
         } else {
+            int i;
             for (i = 0; i < shape->numVtxNrm; i++) {
                 transformCoordinate(
                     &shape->vtxNrmBuf[i * VTX_COORDS_IN_NRM], ptr16);
@@ -927,22 +920,16 @@ void RFLiInitShapeRes(RFLiShapeRes* shape) {
     {
         int i;
         int j;
-        u16 vtxNum;
-        GXPrimitive prim;
-        s32 primitiveNum;
-
-        primitiveNum = *ptr8;
-        ptr8 += sizeof(u8);
+        s32 primitiveNum = *ptr8++;
 
         DCInvalidateRange(shape->dlBuf, shape->dlBufSize);
         GXBeginDisplayList(shape->dlBuf, shape->dlBufSize);
 
         for (i = 0; i < primitiveNum; i++) {
+            u16 vtxNum = *ptr8++;
+            GXPrimitive prim = *ptr8++;
 
-            vtxNum = *ptr8++;
-            prim = (GXPrimitive)*ptr8++;
-
-            GXBegin(prim, 0, vtxNum);
+            GXBegin(prim, GX_VTXFMT0, vtxNum);
             {
                 for (j = 0; j < vtxNum; j++) {
                     GXPosition1x8(*ptr8++);

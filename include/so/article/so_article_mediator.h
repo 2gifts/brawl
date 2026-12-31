@@ -39,7 +39,7 @@ public:
 class soArticleMediator : public soArticleGenerator, public soArticleOperator {
 public:
     soArticleMediator(soModuleAccesser*) { }
-#ifdef FT_LINK_ORDER
+#if defined(FT_LINK_ORDER) && !defined(FT_ARTICLE_MEDIATOR_DTOR_INLINE)
     // BYTES: FT_LINK_ORDER (opt-in, fighter main units): a weak copy inside the builder's destructor tree, called out of line.
     virtual ~soArticleMediator() __attribute__((never_inline)) { }
 #elif defined(FT_ARTICLE_MEDIATOR_DTOR_INLINE)

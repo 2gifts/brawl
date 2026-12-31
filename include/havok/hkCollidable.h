@@ -22,6 +22,8 @@ struct hkCollidable : hkCdBody {
     hkTypedBroadPhaseHandle m_broadPhaseHandle; // 0x14
     hkReal m_allowedPenetrationDepth;           // 0x20
 
+    void setCollisionFilterInfo(u32 info) { m_broadPhaseHandle.m_collisionFilterInfo = info; }
+
     // hkWorldObject's constructors build the collidable through these (before the linked collidable's entry
     // array). HYPOTHESIS: the parameter types; the cd-body and handle fields are written here in the body.
     hkCollidable(hkShape* shape, int type) {

@@ -92,7 +92,7 @@ public:
     u16 getMeleeInitialProcessCount();
     void setMeleeInitialProcessCount(u16 count);
     void startFileReadSyncMode();
-    bool startRec(u32 chunk);
+    bool startRec(u8 chunk);
     bool endRec();
     bool startPlay(int chunk);
     bool endPlay();
