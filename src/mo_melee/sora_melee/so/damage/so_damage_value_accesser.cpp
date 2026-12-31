@@ -7,16 +7,17 @@
 static const int DamageStatusKindNum = 22;
 
 // The damage transactor's value parameter is the table of the 22 damage status kinds.
-// MATCH-ONLY: the original passes no accesser to getDamageValueParam (its argument register is left as it is).
+// HYPOTHESIS: the original passes an uninitialized accesser to getDamageValueParam (its argument register is left as it
+// is), an original bug like the uninitialized ground normal in wn_em_damage_transactor_impl; no transactor reads it.
 static inline const int* getDamageStatusKindTable(const soModuleAccesser* moduleAccesser) {
-    soModuleAccesser* unused;
-    return (const int*)moduleAccesser->getDamageModule().getTransactor()->getDamageValueParam(unused);
+    soModuleAccesser* transactorAccesser;
+    return (const int*)moduleAccesser->getDamageModule().getTransactor()->getDamageValueParam(transactorAccesser);
 }
 
 // Map name soDamageValueAccesser::getConstantStatusKind: the status kind of a damage status index.
 // TODO: clean up: keeps the placeholder name because the fighter RELs (ft_diddy) and ft_damage_transactor_impl.cpp call it
 // by that name.
-// MATCH-ONLY: the const parameter lets the accesser load move ahead of the prologue, as in the original.
+// The accesser parameter is const: the original loads the damage module before saving the link register.
 extern "C" int fn_27_61334(const soModuleAccesser* moduleAccesser, int index) {
     const int* table = getDamageStatusKindTable(moduleAccesser);
     if (table != NULL && index >= 0 && index < DamageStatusKindNum) {
