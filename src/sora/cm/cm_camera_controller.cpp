@@ -432,7 +432,7 @@ void CameraController::changeInput(Kind cameraControllerKind)
     *(float*)&unk168[0x1C] = 0.0f;
     m_currentController = getCameraController(cameraControllerKind);
 
-    // MATCH-ONLY: empty cases list every kind so the compiler emits the 0-14 jump table
+    // Every kind has a case: the original switch is a jump table over all fifteen kinds (0-14).
     switch (m_currentControllerKind) {
     case None:
     case Animation:
@@ -463,8 +463,6 @@ void CameraController::changeInput(Kind cameraControllerKind)
         break;
     }
 }
-// MATCH-ONLY: changeInput calls this with bl instead of inlining it
-
 bool CameraController::isForceEnableCamControll3D()
 {
     if (m_currentControllerKind == AI || m_currentControllerKind == MeleeFixed) {
@@ -590,6 +588,7 @@ void CameraController::clearDisablePlayerNo(int playerNo)
     }
 }
 
+// BYTES: the original calls getCameraController out of line from changeInput (as em_area_module_impl does its lookups).
 #pragma dont_inline on
 gfCameraController* CameraController::getCameraController(Kind kind)
 {
