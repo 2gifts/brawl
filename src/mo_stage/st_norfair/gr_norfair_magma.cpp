@@ -23,8 +23,9 @@ template <class T> class soArrayContractible;
 #include <st_norfair/gr_norfair.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionAttackPart;
 class soCollisionAttackAbsolute;
@@ -44,8 +45,6 @@ inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <ai/ai_mgr.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_model.h>
