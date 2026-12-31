@@ -223,9 +223,9 @@ void ftStatusUniqProcessDead::initStatus(soModuleAccesser* moduleAccesser) {
         moduleAccesser->getControllerModule().stopRumbleKind(7, -1);
         moduleAccesser->getControllerModule().setRumble(6, soValueAccesser::getConstantInt(moduleAccesser, 0x5a38, 0), false, -1);
         if (moduleAccesser->getWorkManageModule().isFlag(0x12000017) == true) {
-            soValueAccesser::getConstantFloat(moduleAccesser, 0xce4, 0); // the result is unused
+            float cornerRate = soValueAccesser::getConstantFloat(moduleAccesser, 0xce4, 0);
             bool isCorner = false;
-            float rotZ = moduleAccesser->getEffectModule().getDeadEffectRotZ(&pos, &isCorner);
+            float rotZ = moduleAccesser->getEffectModule().getDeadEffectRotZ(&pos, &isCorner, cornerRate);
             float scale;
             if (isCorner == true) {
                 scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xce5, 0);

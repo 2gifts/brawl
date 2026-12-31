@@ -103,14 +103,14 @@ public:
     virtual void setWhole(bool) SO_INTERFACE_PURE;
 #endif
     virtual void reqPause(bool) SO_INTERFACE_PURE;
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_EFFECT_NATIVE_PARAMS)
     // HYPOTHESIS: Fighter supplies a screen color, interpolation frames and blend flags.
-    virtual void fillScreen(int index, u32 frames, GXColor* color, int, int flags) SO_INTERFACE_PURE;
+    virtual void fillScreen(int index, u32 frames, const GXColor* color, int, int flags) SO_INTERFACE_PURE;
 #else
     virtual void fillScreen(int index, u32, int, int) SO_INTERFACE_PURE;
 #endif
     virtual void clearScreen(int index, u32) SO_INTERFACE_PURE;
-    virtual float getDeadEffectRotZ(Vec3f*, bool* out) SO_INTERFACE_PURE;
+    virtual float getDeadEffectRotZ(Vec3f* pos, bool* isCorner, float cornerRate) SO_INTERFACE_PURE;
     // HYPOTHESIS: formal order from native callers; index selects the common
     // effect descriptor and frame is stored in the queued request.
     virtual void reqCommon(int index, float frame) SO_INTERFACE_PURE;
@@ -133,6 +133,33 @@ static_assert(sizeof(soEffectModule) == 8, "Class is wrong size!");
 #include <so/effect/so_effect_screen.h>
 #endif
 
+#ifdef SO_EFFECT_NATIVE_PARAMS
+class acAnimCmdConv;
+// HYPOTHESIS: the tables the owner hands to the constructor as untyped pointers: entries and their count.
+template <class T> struct soEffectTable {
+    T* m_entries;
+    u32 m_count;
+};
+// HYPOTHESIS: one emit point: a node, an offset from it and a scale.
+struct soEffectEmitEntry {
+    int m_nodeId;
+    Vec3f m_pos;
+    float m_scale;
+};
+// HYPOTHESIS: one common effect: its command list, its colour priority and two flags.
+struct soEffectCommonDesc {
+    const acAnimCmdConv* m_cmd;
+    u16 m_priority;
+    bool m_isStatusEnd; // ends with the status, and goes to setPri
+    bool m_isPreserve; // queued again when a stronger one interrupts it
+};
+// HYPOTHESIS: one screen effect: its command list and priority.
+struct soEffectScreenDesc {
+    const acAnimCmdConv* m_cmd;
+    u16 m_priority;
+};
+#endif
+
 class soEffectModuleImpl : public soEffectModule, public soAnimCmdEventObserver, public soStatusEventObserver, public soModelEventObserver, public soCollisionAttackEventObserver, public soCollisionShieldEventObserver {
 #if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_EFFECT_NATIVE_PARAMS) || defined(IT_ITEM_OBSERVER_CTORS)
 public:
@@ -148,6 +175,9 @@ public:
         s32 m_index;
         float m_frame;
     };
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    int getNode(int nodeId, Vec3f* offset); // HYPOTHESIS: name; resolves the table ids -1 and -2
+#endif
 
 
     soModuleAccesser* m_moduleAccesser;
@@ -155,8 +185,8 @@ public:
     soArray<soEffectContinual>* m_continuals;
 #ifdef SO_EFFECT_NATIVE_PARAMS
     // The owning unit's constructor stores its arguments here in declaration order.
-    void* unk50;
-    s32 unk54;
+    soEffectTable<int>* m_nodeTable; // HYPOTHESIS: node ids that a request for node -1 takes in turn
+    u32 m_nodeIndex;
     soArray<u32>* unk58;
 #else
     s32 unk50;
@@ -165,15 +195,16 @@ public:
 #endif
     soArray<soEffectTime>* m_times;
 #ifdef SO_EFFECT_NATIVE_PARAMS
-    void* unk60;
+    soEffectTable<soEffectEmitEntry>* m_emitTable; // HYPOTHESIS: the emit points of reqEmit; node -2 takes them in turn
+    u32 m_emitIndex;
 #else
     u8 unk60[0x4];
-#endif
     s32 unk64;
+#endif
     int m_shieldEffect;
 #ifdef SO_EFFECT_NATIVE_PARAMS
-    void* unk6C;
-    s32 unk70;
+    soEffectCommonDesc* m_commonTable; // HYPOTHESIS: the common effects reqCommon can start
+    s32 m_commonInterpreter; // HYPOTHESIS: the anim-command interpreter that runs them
 #else
     union {
         u8 unk6C[0x8];
@@ -183,14 +214,18 @@ public:
         };
     };
 #endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    s32 m_commonIndex; // HYPOTHESIS: the running common effect, -1 for none
+#else
     s32 unk74;
+#endif
 #ifdef SO_EFFECT_COMMON_LIST
     // HYPOTHESIS: the common-effect queue occupies this+0x78. The following bytes stay opaque.
     soArrayList<soEffectCommonPreserver, 10> m_commonEffects;
 #ifdef SO_EFFECT_SCREEN_MEMBER
     // HYPOTHESIS: the screen-fill helper the destructor destroys at this+0x124.
 #ifdef SO_EFFECT_NATIVE_PARAMS
-    void* unk120;
+    soEffectScreenDesc* m_screenTable; // HYPOTHESIS: the screen-effect command lists of reqScreen
 #else
     u8 unk120[0x4];
 #endif
@@ -285,13 +320,13 @@ public:
     virtual void setWhole(bool);
 #endif
     virtual void reqPause(bool);
-#ifdef FT_FIGHTER_FIELDS
-    virtual void fillScreen(int index, u32 frames, GXColor* color, int, int flags);
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_EFFECT_NATIVE_PARAMS)
+    virtual void fillScreen(int index, u32 frames, const GXColor* color, int, int flags);
 #else
     virtual void fillScreen(int index, u32, int, int);
 #endif
     virtual void clearScreen(int index, u32);
-    virtual float getDeadEffectRotZ(Vec3f*, bool* out);
+    virtual float getDeadEffectRotZ(Vec3f* pos, bool* isCorner, float cornerRate);
     // HYPOTHESIS: formal order from native callers; index selects the common
     // effect descriptor and frame is stored in the queued request.
     virtual void reqCommon(int index, float frame);

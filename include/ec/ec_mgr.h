@@ -228,7 +228,7 @@ public:
     void setVisible(u32, bool isVisible);
     // MATCH-ONLY: static. The map's name takes (u32, bool, u32, u32), but the body reads this, the flag and two masks
     // (r3..r6); Captain Falcon's Final Smash passes g_ecMgr as the first argument (no other caller in the tree).
-    static void setVisibleGroup(u32 self, bool isVisible, u32, u32);
+    void setVisibleGroup(bool isVisible, u32 group, u32 mask);
     void setPos(u32, Vec3f* pos);
     void setRot(u32, Vec3f* rot);
     void setScl(u32, Vec3f* scale);
@@ -251,4 +251,7 @@ public:
 static_assert(sizeof(ecMgr) == 0xa8, "Class is wrong size!");
 
 
+#ifndef EC_MGR_GET_INST_IN_UNIT
+// EC_MGR_GET_INST_IN_UNIT: the unit defines getInst itself, just before its first caller, where the weak copy comes out.
 inline ecMgr* ecMgr::getInst() { return g_ecMgr; }
+#endif

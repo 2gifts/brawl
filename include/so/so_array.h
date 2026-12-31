@@ -512,9 +512,14 @@ public:
         return m_units[m_next].m_next >= 0;
     }
 
+#ifdef SO_ARRAY_LIST_ENUMERATOR_IS_END_OUT_OF_CLASS
+    // Opt-in (soEffectModuleImpl): defined in the unit, so isEnd comes out where the unit names it.
+    virtual bool isEnd() const;
+#else
     virtual bool isEnd() const {
         return m_next < 0;
     }
+#endif
 
 #ifdef SO_ARRAY_LIST_CTOR_FLAG
     // BYTES: the Pikmin troops manager unit keeps the enumerator's current-element accessor out of line.

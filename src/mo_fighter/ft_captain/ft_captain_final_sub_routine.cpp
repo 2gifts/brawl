@@ -244,10 +244,10 @@ void ftCaptainFinalSubRoutine::set_layer_disp_status(bool disp) {
     }
     effectManager = g_ecMgr;
     if (disp) {
-        ecMgr::setVisibleGroup(reinterpret_cast<u32>(effectManager), true, 0x1000020, 0xff000020);
+        effectManager->setVisibleGroup(true, 0x1000020, 0xff000020);
         effectManager->playEffectGroup(0x1000020, 0xff000020);
     } else {
-        ecMgr::setVisibleGroup(reinterpret_cast<u32>(effectManager), false, 0x1000020, 0xff000020);
+        effectManager->setVisibleGroup(false, 0x1000020, 0xff000020);
         effectManager->pauseEffectGroup(0x1000020, 0xff000020);
     }
 }
@@ -534,7 +534,7 @@ void ftCaptainFinalSubRoutine::restart_other_fighter(soModuleAccesser* moduleAcc
 }
 
 void ftCaptainFinalSubRoutine::set_visibility_stage_effect(bool visible) {
-    ecMgr::setVisibleGroup(reinterpret_cast<u32>(g_ecMgr), visible, 0x2000000, -1);
+    g_ecMgr->setVisibleGroup(visible, 0x2000000, -1);
     if (visible) {
         g_ecMgr->playEffectGroup(0x2000000, -1);
     } else {
