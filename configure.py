@@ -7219,7 +7219,7 @@ config.libs = [
             Object(Matching, "mo_menu/mu_esrb.cpp"),
             Object(Matching, "mo_menu/mu_now_loading.cpp"),
             Object(Matching, "mo_menu/mu_opening_movie.cpp"),
-            Object(NonMatching, "mo_menu/mu_title.cpp"),
+            Object(Matching, "mo_menu/mu_title.cpp"),
             Object(Matching, "mo_menu/mu_how_to_play.cpp"),
             Object(Matching, "mo_menu/mu_boot_pad.cpp"),
         ],
