@@ -12018,7 +12018,7 @@ staticGetClosestPoints__51hkSymmetricAgentLinearCast<21hkMultiRayConvexAgent>FRC
 staticLinearCast__51hkSymmetricAgentLinearCast<21hkMultiRayConvexAgent>FRC8hkCdBodyRC8hkCdBodyR26hkLinearCastCollisionInputPvPv = .text:0x802BA484; // type:function size:0x160
 processCollision__51hkSymmetricAgentLinearCast<21hkMultiRayConvexAgent>FRC8hkCdBodyRC8hkCdBodyR23hkProcessCollisionInputPv = .text:0x802BA5E4; // type:function size:0x53C
 updateShapeCollectionFilter__51hkSymmetricAgentLinearCast<21hkMultiRayConvexAgent>FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInput = .text:0x802BAB20; // type:function size:0x4
-__dt__51hkSymmetricAgentLinearCast<21hkMultiRayConvexAgent>Fv = .text:0x802BAB24; // type:function size:0xA0
+__dt__41hkSymmetricAgent<21hkMultiRayConvexAgent>Fv = .text:0x802BAB24; // type:function size:0xA0
 registerAgent__18hkMultiSphereAgentFP21hkCollisionDispatcher = .text:0x802BABC4; // type:function size:0xCC
 createListAAgent__18hkMultiSphereAgentFPvPvPvP12hkContactMgr = .text:0x802BAC90; // type:function size:0x7C
 createListBAgent__18hkMultiSphereAgentFPvPvPvP12hkContactMgr = .text:0x802BAD0C; // type:function size:0x84
@@ -27731,7 +27731,7 @@ lbl_80486C88 = .data:0x80486C88; // type:object size:0xD data:string
 lbl_80486C98 = .data:0x80486C98; // type:object size:0xE data:string
 __vt__16hkCollisionAgent = .data:0x80486CA8; // type:object size:0x40
 __vt__11hkListAgent = .data:0x80486CE8; // type:object size:0x40
-lbl_80486D28 = .data:0x80486D28; // type:object size:0x3C
+__vt__41hkSymmetricAgent<21hkMultiRayConvexAgent> = .data:0x80486D28; // type:object size:0x3C
 __vt__21hkMultiRayConvexAgent = .data:0x80486D64; // type:object size:0x3C
 lbl_80486DA0 = .data:0x80486DA0; // type:object size:0xF data:string
 lbl_80486DB0 = .data:0x80486DB0; // type:object size:0x3C

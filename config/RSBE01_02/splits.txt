@@ -3721,6 +3721,9 @@ havok/hkMultiRayConvexAgent.cpp:
 	extab       start:0x80007704 end:0x80007854
 	extabindex  start:0x8000A648 end:0x8000A720
 	.text       start:0x802B8E78 end:0x802BAB24
+	.rodata     start:0x8040FED0 end:0x8040FF00
+	.data       start:0x80486D28 end:0x80486DA0
+	.sdata2     start:0x805A3F80 end:0x805A3F90
 
 havok/hk_symmetric_agent_multi_ray_convex_dtor_802BAB24.cpp:
 	extab       start:0x80007854 end:0x8000785C

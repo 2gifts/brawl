@@ -1,19 +1,7 @@
-// Havok translation unit hkMultiRayConvexAgent.o (main.dol 0x802B8E78-0x802BAB24).
-// Not yet decompiled. Functions in address order:
-//   0x802B8E78   204  registerAgent
-//   0x802B8F44   404  __ct
-//   0x802B9168   132  createConvexMultiRayAgent
-//   0x802B91EC   152  __dt
-//   0x802B9284   124  createMultiRayConvexAgent
-//   0x802B9300   164  cleanup
-//   0x802B93A4  1012  getClosestPoints
-//   0x802B9798  1012  staticGetClosestPoints
-//   0x802B9B8C    20  getPenetrations
-//   0x802B9BA0   664  staticGetPenetrations
-//   0x802B9E38   972  processCollision
-
+#define HK_MULTI_RAY_CONVEX_AGENT_DEFER_DTOR
 #define HK_TRANSFORM_POS_ELEMENT_ACCESS
 #include <havok/hkMultiRayConvexAgent.h>
+#include <havok/hkCollisionInput.h>
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkShapeType.h>
 #include <havok/hkCdBody.h>
@@ -24,29 +12,6 @@
 #include <havok/hkMonitorStream.h>
 #include <havok/hkProcessCollisionOutput.h>
 #include <havok/hkSymmetricAgentProcessCollision.h>
-
-// Stand-in for hkIterativeLinearCastAgent::staticLinearCast (other unit).
-namespace {
-
-// Layout of the table handed to the dispatcher (stack copy in registerAgent).
-} // namespace
-
-// BYTES: the create functions call the constructor; without the pragma it is inlined into them.
-#pragma push
-#pragma auto_inline off
-// One contact point id per ray of the multi-ray shape (body A), none held yet.
-hkMultiRayConvexAgent::hkMultiRayConvexAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, hkContactMgr* contactMgr)
-    : hkIterativeLinearCastAgent((int)contactMgr) {
-    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
-    int numRays = shape->m_rays.getSize();
-    m_contactPointIds.setSize(numRays);
-    for (int i = 0; i < numRays; i++) {
-        m_contactPointIds[i] = 0xFFFF;
-    }
-}
-#pragma pop
-
-hkMultiRayConvexAgent::~hkMultiRayConvexAgent() {}
 
 void hkMultiRayConvexAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     hkAgentFuncs symmetric;
@@ -67,6 +32,21 @@ void hkMultiRayConvexAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     plain.symmetricB = 1;
     dispatcher->registerCollisionAgent(&plain, HK_SHAPE_MULTI_RAY, 1);
 }
+
+// BYTES: the create functions call the constructor; without the pragma it is inlined into them.
+#pragma push
+#pragma auto_inline off
+// One contact point id per ray of the multi-ray shape (body A), none held yet.
+hkMultiRayConvexAgent::hkMultiRayConvexAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, hkContactMgr* contactMgr)
+    : hkIterativeLinearCastAgent((int)contactMgr) {
+    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
+    int numRays = shape->m_rays.getSize();
+    m_contactPointIds.setSize(numRays);
+    for (int i = 0; i < numRays; i++) {
+        m_contactPointIds[i] = 0xFFFF;
+    }
+}
+#pragma pop
 
 // The allocation size is stored before the constructor runs; the convex x multi-ray agent is the
 // symmetric variant (its vtable is stored after the constructor).
@@ -172,6 +152,41 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     HK_TIMER_END();
 }
 
+// Called out of line by the flipped wrapper below.
+#pragma push
+#pragma auto_inline off
+void hkMultiRayConvexAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
+    staticGetPenetrations(unk0, unk1, unk2, unk3);
+}
+#pragma pop
+
+// Reports the pair once for every ray that hits the convex shape, until the collector has seen enough.
+void hkMultiRayConvexAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
+    hkCdBodyPairCollector& collector = *(hkCdBodyPairCollector*)unk3;
+    const hkCdBody& bodyA = unk0;
+    const hkCdBody& bodyB = unk1;
+    HK_TIMER_BEGIN("multiRay-cnvx-getPen");
+    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
+    const hkShape* convex = bodyB.m_shape;
+    hkTransform aTb;
+    aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
+    int numRays = shape->m_rays.getSize();
+    const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
+    hkShapeRayCastInput rayInput;
+    rayInput.unk20 = 0;
+    rayInput.unk24 = 0;
+    hkShapeRayCastOutput output;
+    while ((numRays-- && !collector.m_earlyOut.m_bool) != 0) { // MATCH-ONLY: preserve the loop test order.
+        transformPosXYZ(rayInput.m_from, aTb, ray->m_start);
+        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
+        if (convex->castRay(rayInput, output)) {
+            collector.addCdBodyPair(bodyA, bodyB);
+        }
+        ray++;
+    }
+    HK_TIMER_END();
+}
+
 // The timer names of processCollision sit in .data/.sdata, outside the unit's string pool.
 // HYPOTHESIS: the function was built with writable strings (it is the only one here that uses them).
 extern "C" char lbl_80486DA0[]; // "TtmultiRay-cvx"
@@ -235,41 +250,3 @@ void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
     HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EF88);
 }
 #pragma pop
-
-// Called out of line by the flipped wrapper below.
-#pragma push
-#pragma auto_inline off
-void hkMultiRayConvexAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
-    staticGetPenetrations(unk0, unk1, unk2, unk3);
-}
-#pragma pop
-
-// Reports the pair once for every ray that hits the convex shape, until the collector has seen enough.
-void hkMultiRayConvexAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
-    hkCdBodyPairCollector& collector = *(hkCdBodyPairCollector*)unk3;
-    const hkCdBody& bodyA = unk0;
-    const hkCdBody& bodyB = unk1;
-    HK_TIMER_BEGIN("multiRay-cnvx-getPen");
-    const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
-    const hkShape* convex = bodyB.m_shape;
-    hkTransform aTb;
-    aTb.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-    int numRays = shape->m_rays.getSize();
-    const hkMultiRayShape::Ray* ray = shape->m_rays.begin();
-    hkShapeRayCastInput rayInput;
-    rayInput.unk20 = 0;
-    rayInput.unk24 = 0;
-    hkShapeRayCastOutput output;
-    while ((numRays-- && !collector.m_earlyOut.m_bool) != 0) { // TODO: clean up (match-only loop test form)
-        transformPosXYZ(rayInput.m_from, aTb, ray->m_start);
-        transformPosXYZ(rayInput.m_to, aTb, ray->m_end);
-        if (convex->castRay(rayInput, output)) {
-            collector.addCdBodyPair(bodyA, bodyB);
-        }
-        ray++;
-    }
-    HK_TIMER_END();
-}
-
-#include <havok/hkMultiRayConvexAgent.h>
-#include <havok/hkCollisionInput.h>
