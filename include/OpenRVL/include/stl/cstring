@@ -3,6 +3,13 @@
 #include <string.h>
 #ifdef __cplusplus
 
+// The C++ overload for a string that is not const (MSL C++ <cstring>).
+extern "C++" {
+inline char* strstr(char* str, const char* pattern) {
+    return const_cast<char*>(strstr(static_cast<const char*>(str), pattern));
+}
+}
+
 namespace std {
 using ::__memrchr;
 using ::memchr;
