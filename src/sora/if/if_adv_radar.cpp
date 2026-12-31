@@ -3,6 +3,7 @@
 #include <gf/gf_3d_scene.h>
 #include <gm/gm_global.h>
 #include <if/if_adv_radar.h>
+#include <if/if_reward_list_task.h>
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <types.h>
@@ -20,10 +21,19 @@
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 IfAdvRadar* lbl_805A0348[2] = { 0 };
 
-// HYPOTHESIS: the files of the radar. They lead the .data of the unit and no function that is left reads them: the original
-// names them in a function that the linker dropped.
-char lbl_8045D470[0x20] = "mcs:/info/adventure/radar.bin";
-char lbl_8045D490[0x1C] = "/info/adventure/radar.brres";
+// HYPOTHESIS: the two paths and the AutoFile and Loader RTTI survive, but the linker dropped the code
+// that loaded the radar files directly. IfAdvMngr supplies both files to IfAdvRadarData in the game.
+struct IfAdvRadarFiles {
+    utility::AutoFile m_data;
+    utility::AutoFile m_models;
+
+    IfAdvRadarFiles(Heaps::HeapType heap);
+};
+
+IfAdvRadarFiles::IfAdvRadarFiles(Heaps::HeapType heap) {
+    m_data.request("mcs:/info/adventure/radar.bin", heap, 0);
+    m_models.request("/info/adventure/radar.brres", heap, 0);
+}
 
 // HYPOTHESIS: the helper is not in the map (inlined at every call, the linker drops the copy). It stands here because its
 // text comes ahead of the constants of the member pointers in .data.
@@ -46,15 +56,6 @@ IfAdvRadarData::IfAdvRadarData(void* arg1, void* arg2, void* arg3, void* arg4) {
 
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
 
-IfAdvRadar::IfAdvRadar(IfAdvRadarData* data, int mode) : unk0(data), unk3D4(0) {
-    unk400 = 0.0f;
-    unk404 = 0.0f;
-    unk408_7 = mode;
-    unk408_6 = 0;
-    unk4.reset(fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::InfoInstance), NULL, 0xF3));
-    createModel();
-}
-
 IfAdvRadar* IfAdvRadar::create(IfAdvRadarData* data, int mode) {
     if ((g_GameGlobal->m_advData->m_itemGenKind & 0xFF000000) != 0x2A000000 && mode == 0) {
         return NULL;
@@ -71,17 +72,23 @@ void IfAdvRadar::destroy() {
     lbl_805A0348[0] = NULL;
 }
 
-// The name of an animation. HYPOTHESIS: the original has functions for the names and the animations of a marker (their texts
-// and method pointers lead the .data); their names are unknown.
-struct Name {
-    char text[65];
-};
+IfAdvRadar::IfAdvRadar(IfAdvRadarData* data, int mode) : unk0(data), unk3D4(0) {
+    unk400 = 0.0f;
+    unk404 = 0.0f;
+    unk408_7 = mode;
+    unk408_6 = 0;
+    unk4.reset(fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::InfoInstance), NULL, 0xF3));
+    createModel();
+}
+
+// The animation names share the separator and number format with the reward list.
+typedef IfRewardListTask::Name Name;
 
 template <typename Get, typename Change>
 static inline void mvChangeAnim(MuObject* object, Name animName, Change change, Get get) {
     const char* current = (object->*get)();
-    if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
-        (object->*change)(animName.text);
+    if (current == NULL || (strcmp(animName.m_str, current) != 0 ? true : false)) {
+        (object->*change)(animName.m_str);
     }
 }
 
@@ -110,14 +117,10 @@ void mvChangeAllAnims(MuObject* object, const Name& src) {
 static inline void mvSetNumberedAnims(MuObject* object, s32 number) {
     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
     const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-    Name mdlName;
-    mdlName.text[0] = '\0';
-    strcat(mdlName.text, str);
-    Name separated = mdlName;
-    strcat(separated.text, "__");
+    Name mdlName(str);
+    Name separated = mdlName.separated();
     Name numbered = separated;
-    char* end = numbered.text + strlen(numbered.text);
-    sprintf(end, "%d", number);
+    numbered += number;
     mvChangeAllAnims(object, numbered);
 }
 
@@ -230,15 +233,11 @@ void IfAdvRadar::refresh() {
                 {
                     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
                     const char* str = data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
-                    Name mdlName;
-                    mdlName.text[0] = '\0';
-                    strcat(mdlName.text, str);
-                    Name separated = mdlName;
-                    strcat(separated.text, "__");
+                    Name mdlName(str);
+                    Name separated = mdlName.separated();
                     Name numbered = separated;
                     s32 number = areaStep == step ? 1 : 0;
-                    char* end = numbered.text + strlen(numbered.text);
-                    sprintf(end, "%d", number);
+                    numbered += number;
                     mvChangeAnims(object, numbered);
                 }
             }

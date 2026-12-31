@@ -1511,7 +1511,7 @@ config.libs = [
             Object(Matching, "sora/if/if_adv_boss.cpp"),
             Object(Matching, "sora/if/if_adv_pause.cpp"),
             Object(Matching, "sora/if/if_adv_hud.cpp"),
-            Object(NonMatching, "sora/if/if_adv_radar.cpp"),
+            Object(Matching, "sora/if/if_adv_radar.cpp"),
             Object(Matching, "sora/if/if_stgedit_mngr.cpp"),
             Object(NonMatching, "sora/gr/collision/gr_collision.cpp"),
             Object(Matching, "sora/gr/collision/gr_collision_status.cpp"),
