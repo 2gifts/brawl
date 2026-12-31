@@ -462,7 +462,7 @@ void wnemSimple::SetDefault() {
     unit.m_animCmdAddressPackArraySeparate = &pack;
     m_moduleAccesser->getAnimCmdModule().registInterpreter(unit, attr);
     Weapon::deactivate(false);
-    wnemByteAt(this, 0x21B4) = 1;
+    unk21B4 = true;
 }
 
 #pragma auto_inline on
@@ -630,7 +630,7 @@ void wnemSimple::activate(wnemSimple_Data* work, int founderTaskId, int resource
     m_moduleAccesser->getWorkManageModule().setFloat(static_cast<float>(life), WeaponValueFloat_Scale);
     m_moduleAccesser->getModelModule().setScale(scale);
     m_moduleAccesser->getPostureModule().setRot(&m_shotWork.m_rotation, 0);
-    if (wnemByteAt(this, 0x21B7)) {
+    if (unk21B7) {
         Vec3f rot(0.0f, 0.0f, 0.0f);
         bool isLeft = false;
         float vx = m_baseSpeed.m_x;
@@ -658,7 +658,6 @@ void wnemSimple::activate(wnemSimple_Data* work, int founderTaskId, int resource
 // The weapon is switched off: the holder that started it lets go, the weapon leaves the manager's lists and goes back to
 // the pool, and the proc function and effects are cleared.
 void wnemSimple::onDeactivate() {
-    // TODO: the flag at 0x21B4 lies inside the 0x34-byte emShot work block of the header (unk2C[4]); see updatePosture.
     if (unk21B4) {
         wnemReport("---- wnemSimple::onDeactivate : onEnter ----- \n");
         resetAnimCmd();
@@ -890,7 +889,6 @@ void wnemSimple::removeConstraint() {
 // The weapon's model root node follows its posture (scale, rotation and position), unless the flag at 0x21B5 hands the
 // node update to the stage object.
 void wnemSimple::updateNodeSRT() {
-    // TODO: the flag at 0x21B5 lies inside the emShot work block of the header (unk2C[5]); see updatePosture.
     if (unk21B5) {
         StageObject::updateNodeSRT();
     } else {
@@ -1123,8 +1121,6 @@ void wnemSimple::updatePosture(bool isUpdate) {
         m_speed.m_x += m_accel.m_x;
         m_speed.m_y += m_accel.m_y;
         m_moduleAccesser->getPostureModule().setPos(&pos);
-        // TODO: the flag at 0x21B7 lies inside the 0x34-byte emShot work block of the header (unk2C[7]); the block is
-        // really 0x30 bytes (wnemSimple's constructor writes the flags 0x21B4-0x21B7 itself).
         if (unk21B7) {
             Vec3f rot(0.0f, 0.0f, 0.0f);
             bool isLeft = false;
@@ -1208,7 +1204,7 @@ u32 wnemSimple::getFrameCounter(s32 index) {
 }
 
 // A reflected weapon turns back at the reflector's speed multiplier and has its life limit restarted.
-// NONMATCHING: the original negates the factor vector with paired singles.
+// The original negates the factor vector with paired singles.
 static inline void wnemNegate(register Vec3f* pOut, register const Vec3f* v) {
     register f32 xy, z;
     asm {
