@@ -55,7 +55,7 @@ public:
     bool setSuspendAndResumeState(bool suspended);
     bool update();
     bool getPadStatus(s32 player, ipPadStatus& pad);
-    bool startPadRec(u32 chunk);
+    bool startPadRec(u8 chunk);
     bool stopPadRec();
     bool startPadPlay(int chunk);
     bool stopPadPlay();
