@@ -48,7 +48,8 @@ extern "C" void fn_27_239E58(stMelee* stage, float* out, float from, float to, f
 // soExternalValueAccesser::isGroundTouch
 extern "C" int fn_27_8CC2C(BaseItem* item, int kind);
 
-// MATCH-ONLY: two constructed statics (bss) that every stage TU built with this header set carries; same pair as st_heal.
+// BYTES: two constructed statics (bss) that every stage TU built with this header set carries (the header and type are
+// not known; HYPOTHESIS names). mo_melee.cpp and st_onlinetrainning.cpp define the same pair.
 struct bss_loc_8_t {
     u32 unk0;
     s32 unk4;
@@ -844,21 +845,12 @@ void stHomerun::updateSandBag(float deltaFrame) {
     }
 }
 
-// MATCH-ONLY: the fields of the player's info panel that the barrier health is shown through.
-struct stHomerunPlayerView {
-    char _0[0x18];
-    u32 m_unk18;
-    u32 m_unk1C;
-    char _20[0x244];
-    float m_damageGauge; // 0x264
-};
-
 // The sandbag's hit points are shown on the damage gauge of the player: the gauge grows with every hit.
 void stHomerun::updateSandBagDmg(float deltaFrame) {
     if (m_sandBag != NULL && m_sandBag->m_alive && m_readyGo && g_GameGlobal->m_modeMelee != NULL) {
         float hp = m_sandBag->getParamFloat(2);
         IfMngr* ifMngr = g_IfMngr;
-        u8 playerIndex = reinterpret_cast<u8*>(ifMngr)[0x6A];
+        u8 playerIndex = ifMngr->unk68[2];
         ifMngr->m_ifPlayers[playerIndex]->updateDamageHP((u32)hp, 0);
         if (hp != m_sandBagHp) {
             // the damage of one hit between 3 and 15 fills the gauge up to 0.6
@@ -873,10 +865,9 @@ void stHomerun::updateSandBagDmg(float deltaFrame) {
             if (gauge > 1.0f) {
                 gauge = 1.0f;
             }
-            IfPlayer* player = g_IfMngr->m_ifPlayers[reinterpret_cast<u8*>(g_IfMngr)[0x6A]];
-            stHomerunPlayerView* view = reinterpret_cast<stHomerunPlayerView*>(player);
-            if (view->m_unk1C == view->m_unk18) {
-                view->m_damageGauge = gauge;
+            IfPlayer* player = g_IfMngr->m_ifPlayers[g_IfMngr->unk68[2]];
+            if (player->unk1C == player->unk18) {
+                player->unk264 = gauge;
                 player->setDamageState(1);
             }
             m_sandBagHp = hp;
@@ -886,7 +877,7 @@ void stHomerun::updateSandBagDmg(float deltaFrame) {
 
 // The camera follows the sandbag with a key per phase of the flight.
 void stHomerun::updateCamera(float deltaFrame) {
-    if ((*reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_gfApplication) + 0xEC) >> 27) != 0) {
+    if (g_gfApplication->m_pauseState != 0) {
         return;
     }
     m_cameraTimer -= deltaFrame;
