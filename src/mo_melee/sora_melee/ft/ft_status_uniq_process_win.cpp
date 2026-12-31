@@ -1,4 +1,9 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+// The real wnSimple (wn/wn_simple.h) needs the fighter module builders first, as in ft_status_uniq_process_entry.
+#define FT_MODULE_BUILDER
+#include <ft/ft_event_unit_instance.h>
+#include <ft/ft_fighter_builder.h>
+#include <wn/wn_simple.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
@@ -15,18 +20,6 @@
 #include <types.h>
 #include <wn/weapon.h>
 #include <wn/wn_simple_info.h>
-
-// MATCH-ONLY: the real wnSimple (wn/wn_simple.h) derives from the fighter module builders, which cannot be included in this
-// REL; only its Weapon base, size and the two imported functions used here are declared.
-class wnSimple : public Weapon {
-    u8 unkCC[0x16C8 - sizeof(Weapon)];
-public:
-    wnSimple(s32 articleId, const wnSimpleConstructionInfo& info, wnSimpleData* data, bool unk);
-    void activate(s32 founderTaskId, s32 resourceId, const wnSimpleData* data,
-        bool unk0, bool unk1, const Vec3f& position, s32 unk2, s32 unk3,
-        s32 unk4, bool unk5, bool unk6, s32 unk7, s32 unk8, bool unk9,
-        s32 unk10, s32 unk11, bool unk12);
-};
 
 ftStatusUniqProcessWin g_ftStatusUniqProcessWin;
 
