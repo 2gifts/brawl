@@ -34,13 +34,12 @@ bool wnPikminPikminGeneralTermDecideModuleImpl::checkEstablishSub(int termId, so
 
 bool wnPikminPikminGeneralTermDecideModuleImpl::checkEstablishSub(const soIntToType<10000>&, soGeneralTerm* term,
                                                                   soModuleAccesser* moduleAccesser) {
-    float dist = 0.0f; // MATCH-ONLY: the dead float initializer keeps the paired-single save of f31.
-    acCmdArg arg = getArg__13soGeneralTermCFi(term, 0);
-    acCmdArg* p = &arg; // MATCH-ONLY: keeps the argument address in a saved register.
-    if (p->getArgType() == 1) {
-        dist = p->getFloatData();
+    float dist = 0.0f; // BYTES: a dead default (both branches assign it); it gives the paired-single save of f31, as em_area_module_impl.
+    const acCmdArg& arg = getArg__13soGeneralTermCFi(term, 0); // bound to a copy of the result, its address kept in a register
+    if (arg.getArgType() == 1) {
+        dist = arg.getFloatData();
     } else {
-        dist = soValueAccesser::getValueFloat(moduleAccesser, p->getValueIndexData(), 0);
+        dist = soValueAccesser::getValueFloat(moduleAccesser, arg.getValueIndexData(), 0);
     }
     int mode = 3;
     if (term->m_animCmdTable.size() - 1 >= 2) {
@@ -51,13 +50,12 @@ bool wnPikminPikminGeneralTermDecideModuleImpl::checkEstablishSub(const soIntToT
 
 bool wnPikminPikminGeneralTermDecideModuleImpl::checkEstablishSub(const soIntToType<10001>&, soGeneralTerm* term,
                                                                   soModuleAccesser* moduleAccesser) {
-    float dist = 0.0f; // MATCH-ONLY: the dead float initializer keeps the paired-single save of f31.
-    acCmdArg arg = getArg__13soGeneralTermCFi(term, 0);
-    acCmdArg* p = &arg; // MATCH-ONLY: keeps the argument address in a saved register.
-    if (p->getArgType() == 1) {
-        dist = p->getFloatData();
+    float dist = 0.0f; // BYTES: a dead default (both branches assign it); it gives the paired-single save of f31, as em_area_module_impl.
+    const acCmdArg& arg = getArg__13soGeneralTermCFi(term, 0); // bound to a copy of the result, its address kept in a register
+    if (arg.getArgType() == 1) {
+        dist = arg.getFloatData();
     } else {
-        dist = soValueAccesser::getValueFloat(moduleAccesser, p->getValueIndexData(), 0);
+        dist = soValueAccesser::getValueFloat(moduleAccesser, arg.getValueIndexData(), 0);
     }
     int mode = 3;
     if (term->m_animCmdTable.size() - 1 >= 2) {
