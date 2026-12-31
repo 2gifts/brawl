@@ -1,3 +1,4 @@
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
 #define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
 #define YK_CLTARGET_4_FIRST // BYTES: the clTarget constructor writes its second member first.
@@ -28,8 +29,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_greenhill/gr_greenhill.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -59,7 +61,8 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+// BYTES: never called (no code). The event unit's RTTI name follows the anim command observer's in .data (type
+// record order, as so_motion_module_impl's instantiateMotionChangeParams).
 inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <st_greenhill/gr_greenhill_anim.h>
 #include <ec/ec_mgr.h>
@@ -71,8 +74,8 @@ inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observe
 #include <types.h>
 #include <yk/yk_normal.h>
 
-// MATCH-ONLY: one inline that fills the slot and takes the offset by value reproduces the original's temporary copies and
-// store order.
+// HYPOTHESIS: the original fills the sound slot through an inline that takes the offset by value (the bytes keep the
+// argument's word copy of the Vec2f temporary before the float-wise member assignment); its name is not known.
 static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId, Vec2f offset) {
     gimmick->m_soundEffects[index].m_id = soundId;
     gimmick->m_soundEffects[index].m_repeatFrame = 0;
@@ -364,23 +367,12 @@ bool grGreenhillBreak::setNode() {
     return result;
 }
 
-// MATCH-ONLY: the hit sphere is copied to its simple form as plain words (the two offsets, the size, the shape byte).
-struct BreakHitWords {
-    u32 m_x, m_y, m_z;
-};
-struct BreakHitCopy {
-    BreakHitWords m_start;
-    BreakHitWords m_end;
-    float m_size;
-    u8 m_shape;
-};
-
 #define BREAK_HIT (static_cast<soCollisionHitData*>(unk190[0]))
 #define BREAK_HIT_SIMPLE (static_cast<soCollisionHitData::Simple*>(unk190[1]))
 #define BREAK_HIT_SET (static_cast<soSet<soCollisionHitData::Simple>*>(unk190[2]))
 #define BREAK_DATA_GROUP (static_cast<ykDataGroup*>(unk190[3]))
 #define BREAK_DATA (static_cast<ykData*>(unk190[4]))
-#define BREAK_COPY(i)     *reinterpret_cast<BreakHitCopy*>(&BREAK_HIT_SIMPLE[i]) = *reinterpret_cast<BreakHitCopy*>(&BREAK_HIT[i]);     BREAK_HIT_SIMPLE[i].m_height = soCollisionHitData::Height_Low;     BREAK_HIT_SIMPLE[i].m_nodeIndex = unk184;
+#define BREAK_COPY(i)     BREAK_HIT_SIMPLE[i] = BREAK_HIT[i];     BREAK_HIT_SIMPLE[i].m_height = soCollisionHitData::Height_Low;     BREAK_HIT_SIMPLE[i].m_nodeIndex = unk184;
 
 // The hit object of the piece: three hit spheres side by side along it (the height of each depends on how the piece is
 // mounted) and the damage module (it reports its damage to onDamage).
