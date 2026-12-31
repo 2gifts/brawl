@@ -259,12 +259,12 @@ void hkVector8::setZero8() {
 
 // Out-of-line copy of hkVector8::_setMul6 (6x6 block matrix times an 8-vector; the w lanes come out 0).
 static inline void hkSolver_mul3(hkVector4& out, const hkMatrix3& m, const hkVector4& v) {
-    hkReal vx = v.x;
-    hkReal vy = v.y;
-    hkReal vz = v.z;
-    out.x = vx * m.m_col0.x + vy * m.m_col1.x + vz * m.m_col2.x;
-    out.z = vx * m.m_col0.z + vy * m.m_col1.z + vz * m.m_col2.z;
-    out.y = vx * m.m_col0.y + vy * m.m_col1.y + vz * m.m_col2.y;
+    hkSimdReal vx = v.x;
+    hkSimdReal vy = v.y;
+    hkSimdReal vz = v.z;
+    out.x = vx * m.m_col0(0) + vy * m.m_col1(0) + vz * m.m_col2(0);
+    out.y = vx * m.m_col0(1) + vy * m.m_col1(1) + vz * m.m_col2(1);
+    out.z = vx * m.m_col0(2) + vy * m.m_col1(2) + vz * m.m_col2(2);
     out.w = 0.0f;
 }
 
@@ -273,14 +273,13 @@ extern "C" void fn_8029829C(hkVector8* out, const hkMatrix6* m, const hkVector8*
     const hkVector4& vhi = *(const hkVector4*)&v->m_v[4];
     hkVector4& lo = *(hkVector4*)&out->m_v[0];
     hkVector4& hi = *(hkVector4*)&out->m_v[4];
-    hkVector4 t0;
-    hkVector4 t1;
-    hkSolver_mul3(t0, m->m_m[0][0], vlo);
+    hkVector4 tmp[2];
+    hkSolver_mul3(tmp[0], m->m_m[0][0], vlo);
     hkSolver_mul3(lo, m->m_m[0][1], vhi);
-    hkSolver_mul3(t1, m->m_m[1][0], vlo);
+    hkSolver_mul3(tmp[1], m->m_m[1][0], vlo);
     hkSolver_mul3(hi, m->m_m[1][1], vhi);
-    lo.add4(t0);
-    hi.add4(t1);
+    lo.add4(tmp[0]);
+    hi.add4(tmp[1]);
 }
 
 void hkVector8::setSub8(const hkVector8& a, const hkVector8& b) {
@@ -1399,10 +1398,10 @@ extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, vo
     for (int i = 0; i < n; i++) {
         hkVelocityAccumulator* b = (hkVelocityAccumulator*)offsets[i + 1].getAccumulator((u8*)accumulators);
         hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
-        hkReal dv = hkSolver_linearDv0UserTau<hkVector4>(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
+        hkReal dv = hkSolver_linearDv0UserTau<hkSolverVelD>(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
         t[i] = (dv - lu[i * 3] * t[i - 1]) / lu[i * 3 + 1];
     }
-    hkReal x = 0.0f;
+    hkSimdReal x = 0.0f;
     for (int i = n - 1; i >= 0; i--) {
         x = t[i] - lu[i * 3 + 2] * x;
         hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);

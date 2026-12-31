@@ -7,6 +7,7 @@
 //   0x802D7F3C   132  createContactMgr
 //   0x802D7FC0     8  getConstraintInstance
 
+#define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: addContactPoint
 #include <havok/hkReportContactMgr.h>
 
 // BYTES: not an inline candidate (the factory calls it out of line).
@@ -73,24 +74,25 @@ struct hkManifoldContactPointAddedEvent {
 static inline void hkGetPointVelocity(hkEntity* body, const hkVector4& p, hkVector4& velOut) {
     const hkVector4& com = body->m_motion.m_motionState.m_sweptTransform.m_centerOfMass1;
     hkVector4 relPos;
-    relPos.setSub4(p, com);
-    velOut.setCrossLanes(body->m_motion.m_angularVelocity, relPos);
+    relPos.setSub4Lanes(p, com);
+    velOut.setCross(body->m_motion.m_angularVelocity, relPos);
     velOut.add4(body->m_motion.m_linearVelocity);
 }
 
-// TODO: clean up: draft (66%); the target computes A's velocity and B's relative position before B's cross product
-// (scheduling), and the event keeps a second zero register for 0x28.
+// TODO: clean up: 96.9%: the target keeps the centre of mass pointers on another base register and orders three
+// float instructions differently.
 u16 hkReportContactMgr::addContactPoint(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput& input,
                                         hkProcessCollisionOutput& output, const hkGskCache* cache, hkContactPoint& cp) {
     hkEntity* bodyA = (hkEntity*)m_ownerA;
     hkEntity* bodyB = (hkEntity*)m_ownerB;
+    u16 contactPointId = 0; // HYPOTHESIS: the name (event field 0x28)
     hkVector4 velA;
     hkGetPointVelocity(bodyA, cp.m_position, velA);
     hkVector4 velB;
     hkGetPointVelocity(bodyB, cp.m_position, velB);
     hkVector4 deltaVel;
     deltaVel.setSub4(velB, velA);
-    hkReal projectedVel = deltaVel.dot3(cp.m_normal);
+    hkSimdReal projectedVel = deltaVel.dot3(cp.m_normal);
 
     hkManifoldContactPointAddedEvent event;
     event.m_bodyA = &a;
@@ -100,9 +102,9 @@ u16 hkReportContactMgr::addContactPoint(const hkCdBody& a, const hkCdBody& b, co
     event.m_gskCache = cache;
     event.m_properties = 0;
     event.m_projectedVelocity = projectedVel;
-    event.m_status = 0;
     event.m_contactMgr = this;
-    event.m_unk28 = 0;
+    event.m_status = 0;
+    event.m_unk28 = contactPointId;
     event.m_nextProcessCallbackDelay = 0;
     hkWorldCallbackUtil::fireContactPointAdded(m_world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
     if (bodyA->m_collisionListeners.m_size != 0) {

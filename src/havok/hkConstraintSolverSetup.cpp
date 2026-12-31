@@ -223,18 +223,17 @@ extern "C" int fn_802E09D8(const char* o, int, int n) {
 // Whether the jacobians, schemas and the two solver result areas of the constraints still fit into their regions.
 // The constraints with priority 4 and up write their results into the second area.
 // HYPOTHESIS: the region meanings and the priority split.
-// TODO: clean up (64%: same instructions, the unrolled loop's register allocation differs).
+// TODO: clean up (69%: same instructions, the unrolled loop's register allocation differs).
 hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(hkConstraintSolverResources& s,
                                                                        hkConstraintInstance** constraints,
                                                                        int numConstraints) {
     // TODO: clean up (declaration order picked for the register colouring).
-    int prio;
     hkConstraintInternal* ci;
     char* jacobians;
+    char* schemas;
     hkConstraintInstance** end;
     hkConstraintInstance** c;
     int area;
-    char* schemas;
     end = constraints + numConstraints;
     char* results[2];
     results[0] = s.m_region4Cursor;
@@ -243,11 +242,11 @@ hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(hkConst
     schemas = s.m_region3Cursor;
     for (c = constraints; c < end; c++) {
         ci = (hkConstraintInternal*)(*c)->m_internal;
-        prio = (u8)(*c)->m_priority;
-        area = prio >= 4;
+        area = (u8)(*c)->m_priority;
+        area = area >= 4;
+        schemas += ci->m_unk18 * 4;
         results[area] += ci->m_unk16;
         jacobians += ci->m_unk14;
-        schemas += ci->m_unk18 * 4;
     }
     if (jacobians > s.m_region2End || schemas > s.m_region3End || results[0] + 4 > s.m_region4End ||
         results[1] + 4 > s.m_region5End) {
@@ -532,36 +531,39 @@ overflow:
     }
 }
 
-static inline char* hkSolverAlign16(char* p) {
-    return (char*)(((u32)p + 15) & ~15);
-}
-
 // Splits the solver buffer into its regions (see hkConstraintSolverResources) and resets the write cursors.
-// Draft: same instructions as the target, scheduling and register choice still differ.
+// The regions take 10, 4, 30 and 10 64ths of the buffer, region 4 six tenths of region 0 and region 5 the rest.
 void hkConstraintSolverSetup::initializeSolverState(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                                     const hkConstraintQueryIn& constraintQueryIn, char* buffer,
                                                     int bufferSize, hkConstraintSolverResources& s) {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
-    int size = bufferSize - bufferSize % 16;
-    char* p = hkSolverAlign16(buffer);
-    s.m_region0Begin = p;
     s.m_stepInfo = &stepInfo;
     s.m_solverInfo = &solverInfo;
     s.m_constraintQueryIn = &constraintQueryIn;
-    p = hkSolverAlign16(p + size * 10 / 64);
+
+    int size = bufferSize - bufferSize % 16;
+    char* p = buffer;
+    p = (char*)(((u32)p + 15) & ~15);
+    s.m_region0Begin = p;
+    p += size * 10 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
     s.m_region0End = p;
     s.m_region1Begin = p;
-    p = hkSolverAlign16(p + size * 4 / 64);
+    p += size * 4 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
     s.m_region1End = p;
     s.m_region2Begin = p;
-    p = hkSolverAlign16(p + size * 30 / 64);
+    p += size * 30 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
     s.m_region2End = p;
     s.m_region3Begin = p;
-    p = hkSolverAlign16(p + size * 10 / 64);
+    p += size * 10 / 64;
+    p = (char*)(((u32)p + 15) & ~15);
     s.m_region3End = p;
     s.m_region4Begin = p;
-    p = hkSolverAlign16(p + (u32)(0.6f * (size * 10) / 64.0f));
+    // MATCH-ONLY: the named fraction decides the float registers.
+    hkReal fraction = 0.6f;
+    p += (u32)(fraction * (size * 10) / 64.0f);
+    p = (char*)(((u32)p + 15) & ~15);
     s.m_region4End = p;
     s.m_region5Begin = p;
     s.m_region5End = buffer + size;

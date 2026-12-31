@@ -12,6 +12,7 @@
 //   0x80317420   548  hkGskManifold_doesPointExistAndResort
 //   0x80317644  3272  hkGskManifold_addPoint
 
+#define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: convertEdgeEdge
 #include <havok/hkGskManifoldUtil.h>
 
 void hkGskManifoldUtil::hkGskManifold_cleanup(hkGskManifold* manifold, void* arg) {
@@ -390,21 +391,31 @@ hkResult hkGskManifoldWork::convertEdgePoint(hkGskManifoldEntry& point, hkGskMan
     return hkGskManifold_convertEdgePoint(*this, point, out);
 }
 
-// TODO: draft (the target schedules the opening as one block). The edge/edge pair: edge A (first to second support vertex) against edge B (third to fourth); the
+// HYPOTHESIS: the parameter where the line through two signed distances crosses zero.
+static inline hkSimdReal hkGskManifoldUtil_zeroCrossing(hkSimdReal d0, hkSimdReal d1) {
+    return d0 / (d0 - d1);
+}
+
+// The edge/edge pair: edge A (first to second support vertex) against edge B (third to fourth); the
 // closest points of the two segments. Fails unless the closest points lie inside both edges.
 hkResult hkGskManifoldWork::convertEdgeEdge(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
-    const hkVector4& a0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
-    const hkVector4& a1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
-    const hkVector4& b0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
-    const hkVector4& b1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[3]);
+    // BYTES: each offset is read just before its vertex address is formed.
+    int offsetA0 = point.m_vertexOffsets[0];
+    const hkVector4& a0 = *(const hkVector4*)((const u8*)m_vertices + offsetA0);
+    int offsetA1 = point.m_vertexOffsets[1];
+    const hkVector4& a1 = *(const hkVector4*)((const u8*)m_vertices + offsetA1);
+    int offsetB0 = point.m_vertexOffsets[2];
+    const hkVector4& b0 = *(const hkVector4*)((const u8*)m_vertices + offsetB0);
+    int offsetB1 = point.m_vertexOffsets[3];
+    const hkVector4& b1 = *(const hkVector4*)((const u8*)m_vertices + offsetB1);
     hkVector4 edgeA;
-    edgeA.setSub4(a1, a0);
+    edgeA.setSub4Lanes(a1, a0);
     hkVector4 edgeB;
-    edgeB.setSub4(b1, b0);
+    edgeB.setSub4Lanes(b1, b0);
     hkVector4 d0;
-    d0.setSub4(a0, b0);
+    d0.setSub4Lanes(a0, b0);
     hkVector4 d1;
-    d1.setSub4(a1, b1);
+    d1.setSub4Lanes(a1, b1);
     hkVector4 normal;
     normal.setCross(edgeA, edgeB);
     hkVector4 crossA;
@@ -413,13 +424,16 @@ hkResult hkGskManifoldWork::convertEdgeEdge(hkGskManifoldEntry& point, hkGskMani
     crossB.setCross(edgeB, normal);
     out.m_separatingNormal = m_separatingNormal;
     hkVector4 dots;
-    dots.set(d0.dot3(crossB), d0.dot3(crossA), d1.dot3(crossB), d1.dot3(crossA));
+    dots.x = d0.dot3(crossB);
+    dots.y = d0.dot3(crossA);
+    dots.z = d1.dot3(crossB);
+    dots.w = d1.dot3(crossA);
     int mask = dots.compareLessThanZero4();
     if (mask != 0xC && mask != 3) {
         return 1;
     }
-    hkReal ta = dots.x / (dots.x - dots.z);
-    hkReal tb = dots.y / (dots.y - dots.w);
+    hkSimdReal ta = hkGskManifoldUtil_zeroCrossing(dots.x, dots.z);
+    hkSimdReal tb = hkGskManifoldUtil_zeroCrossing(dots.y, dots.w);
     out.m_position.setInterpolate4(a0, a1, ta);
     hkVector4 closestB;
     closestB.setInterpolate4(b0, b1, tb);

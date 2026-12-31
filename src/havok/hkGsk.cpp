@@ -20,6 +20,7 @@
 //   0x8031B9FC   932  reduceDimensionExtended
 //   0x8031BDA0  2860  hkGskRecalcContactInternal
 
+#define HK_VECTOR4_CROSS_BY_INDEX // MATCH-ONLY: findClosestTriangle
 #include <havok/hkMath.h>
 #include <havok/hkGsk.h>
 #include <havok/hkConvexShape.h>

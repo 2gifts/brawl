@@ -1,3 +1,4 @@
+#define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: calcTrianglePlaneDirections
 #include <types.h>
 // Havok translation unit hkCollideCapsuleUtil.o (main.dol 0x803227F4-0x80325184).
 // Not yet decompiled. Functions in address order:
@@ -518,9 +519,7 @@ static inline void hkCollideCapsuleUtil_transpose3(hkMatrix3& m) {
     m(2, 1) = t;
 }
 
-// TODO: clean up: draft (65.6): the target keeps the column 0 stores of rot(1,0)/rot(2,0) before the transposition
-// overwrites them (ours drops them as dead), loads all cache scalars up front and colours the registers differently.
-// The scaling of each edge right before its cross product only helps the schedule.
+// TODO: clean up: draft (84.7%): the register colouring and the schedule of the stores still differ.
 // The unit edges e0 = v2 - v1, e1 = v0 - v2, e2 = v1 - v0 and the unit normal n = e0 x e1 (lengths from the cache).
 // Row i of the rotation is the inward edge plane direction e_i x n, its w lane the normal; the translation holds
 // the plane offset of the first edge.
@@ -534,16 +533,19 @@ void hkCollideCapsuleUtil_calcTrianglePlaneDirections(const hkVector4* triVertic
     hkVector4 e2;
     e2.setSub4(triVertices[1], triVertices[0]);
     hkVector4 normal;
-    normal.setCrossLanes(e0, e1);
+    normal.setCrossByLane(e0, e1);
     normalOut.setMul4(cache.m_invNormalLen, normal);
     normal = normalOut;
+    hkSimdReal invLen0 = cache.m_invEdgeLen[0];
+    hkSimdReal invLen1 = cache.m_invEdgeLen[1];
+    hkSimdReal invLen2 = cache.m_invEdgeLen[2];
     hkMatrix3& rot = planeEquationsOut.m_rotation;
-    e0.mul4(cache.m_invEdgeLen[0]);
-    rot.getColumn(0).setCrossLanes(e0, normal);
-    e1.mul4(cache.m_invEdgeLen[1]);
-    rot.getColumn(1).setCrossLanes(e1, normal);
-    e2.mul4(cache.m_invEdgeLen[2]);
-    rot.getColumn(2).setCrossLanes(e2, normal);
+    e0.mul4Lanes(invLen0);
+    e1.mul4Lanes(invLen1);
+    e2.mul4Lanes(invLen2);
+    rot.getColumn(0).setCrossByLane(e0, normal);
+    rot.getColumn(1).setCrossByLane(e1, normal);
+    rot.getColumn(2).setCrossByLane(e2, normal);
     hkCollideCapsuleUtil_transpose3(rot);
     rot(3, 0) = normalOut.x;
     rot(3, 1) = normalOut.y;

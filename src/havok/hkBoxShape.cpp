@@ -15,6 +15,7 @@
 //   0x802CE094  1184  castRay
 //   0x802CE534    84  __sinit_\hkBoxShape_cpp
 
+#define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: getAabb
 #include <havok/hkBoxShape.h>
 #include <havok/hkRegistry.h>
 #include <havok/hkShapeType.h>
@@ -55,29 +56,29 @@ void hkBoxShape::getFirstVertex(hkVector4& out) const {
 
 // HYPOTHESIS: Havok's hkAabbUtil::calcAabb (no out-of-line copy in the image).
 static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& halfExtents, hkReal extraRadius, hkAabb& out) {
+    const hkMatrix3& rotation = xf.m_rotation;
     hkVector4 he0;
-    he0.setAll(halfExtents.x);
+    he0.setAllLanes(halfExtents.x);
     hkVector4 he1;
-    he1.setAll(halfExtents.y);
+    he1.setAllLanes(halfExtents.y);
     hkVector4 he2;
-    he2.setAll(halfExtents.z);
+    he2.setAllLanes(halfExtents.z);
     hkVector4 ax0;
-    ax0.setMul4(he0, xf.m_rotation.m_col0);
-    ax0.setAbs4(ax0);
+    ax0.setMul4(he0, rotation.m_col0);
     hkVector4 ax1;
-    ax1.setMul4(he1, xf.m_rotation.m_col1);
-    ax1.setAbs4(ax1);
+    ax1.setMul4(he1, rotation.m_col1);
     hkVector4 ax2;
-    ax2.setMul4(he2, xf.m_rotation.m_col2);
-    ax2.setAbs4(ax2);
-    hkVector4 max;
-    hkVector4 min;
+    ax2.setMul4(he2, rotation.m_col2);
+    ax0.setAbs4Lanes(ax0);
+    ax1.setAbs4Lanes(ax1);
+    ax2.setAbs4Lanes(ax2);
+    // BYTES: both start as copies of the output box and are overwritten below.
+    hkVector4 max = out.m_max;
+    hkVector4 min = out.m_min;
     hkVector4 tol;
     tol.setAll(extraRadius);
-    // TODO: clean up: the target loads out.m_min into the min temporary (dead, overwritten below).
-    min = out.m_min;
-    max.setAdd4(ax0, ax1);
     ax2.add4(tol);
+    max.setAdd4(ax0, ax1);
     max.add4(ax2);
     min.setNeg4(max);
     max.add4(xf.m_translation);
@@ -86,8 +87,6 @@ static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& h
     out.m_min = min;
 }
 
-// TODO: clean up: draft (65.7): register allocation and scheduling differ; the target keeps more of the dead
-// stack stores (raw products, partial sums) and writes out only after all stack stores.
 void hkBoxShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
     hkBoxShape_calcAabb(xf, m_halfExtents, tolerance + m_radius, out);
 }

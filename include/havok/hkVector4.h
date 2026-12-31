@@ -173,6 +173,41 @@ struct hkVector4 {
         z = a.x * b.y - a.y * b.x;
         w = 0.0f;
     }
+#ifdef HK_VECTOR4_LANE_VARIANTS
+    // HYPOTHESIS: the math with every lane, read or written, through operator()(int); opt-in per unit. The convex
+    // units that define the macro only match with these forms, next to the plain ones above.
+    void setSub4Lanes(const hkVector4& a, const hkVector4& b) {
+        (*this)(0) = a(0) - b(0);
+        (*this)(1) = a(1) - b(1);
+        (*this)(2) = a(2) - b(2);
+        (*this)(3) = a(3) - b(3);
+    }
+    void setCrossByLane(const hkVector4& a, const hkVector4& b) {
+        (*this)(0) = a(1) * b(2) - a(2) * b(1);
+        (*this)(1) = a(2) * b(0) - a(0) * b(2);
+        (*this)(2) = a(0) * b(1) - a(1) * b(0);
+        (*this)(3) = 0.0f;
+    }
+    void mul4Lanes(hkReal s) {
+        (*this)(0) *= s;
+        (*this)(1) *= s;
+        (*this)(2) *= s;
+        (*this)(3) *= s;
+    }
+    void setAllLanes(hkSimdReal v) {
+        (*this)(0) = v;
+        (*this)(1) = v;
+        (*this)(2) = v;
+        (*this)(3) = v;
+    }
+    // Each lane is stored before the next one is read.
+    void setAbs4Lanes(const hkVector4& a) {
+        x = hkAbsLane(a.x);
+        y = hkAbsLane(a.y);
+        z = hkAbsLane(a.z);
+        w = hkAbsLane(a.w);
+    }
+#endif
     // In place, lane order x..w (the out-of-line weak copy in hkSimpleContactConstraintInfo loads x first).
     void mul4(hkReal s) {
         x *= s;

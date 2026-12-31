@@ -619,10 +619,10 @@ struct hkPoweredChainAngularRow {
 
 // Lane-wise product in place (the inline form of hkVector4::mul4(const hkVector4&)).
 static inline void hkPoweredChain_mul4(hkVector4& v, const hkVector4& a) {
-    v.x *= a.x;
-    v.y *= a.y;
-    v.z *= a.z;
-    v.w *= a.w;
+    v(0) *= a(0);
+    v(1) *= a(1);
+    v(2) *= a(2);
+    v(3) *= a(3);
 }
 
 static inline hkReal hkPoweredChain_horizontalAdd3(const hkVector4& v) {
@@ -638,8 +638,9 @@ static inline hkReal hkPoweredChain_linearOffDiagonal(const hkPoweredChainLinear
     lin.setMul4(li.m_linear, lj.m_linear);
     hkVector4 ang;
     ang.setMul4(li.m_angularB, lj.m_angularA);
+    hkSimdReal invMassValue = acc->unk30.w;
     hkVector4 invMass;
-    invMass.setAll(acc->unk30.w);
+    invMass.setAll(invMassValue);
     hkVector4 linW;
     linW.setMul4(invMass, lin);
     hkPoweredChain_mul4(ang, acc->unk30);
@@ -658,18 +659,17 @@ static inline hkReal hkPoweredChain_angularOffDiagonal(const hkVector4& a, const
 extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredChainAngularRow* angular,
                             int* accumulatorOffsets, char* accumulators, hkMatrix6& out) {
     for (int i = 0; i < 3; i++) {
-        int k0 = row * 3;
-        hkPoweredChainLinearRow& li = linear[k0 + i];
-        hkPoweredChainAngularRow& ai = angular[k0 + i];
+        hkPoweredChainLinearRow& li = linear[row * 3 + i];
+        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
         for (int j = 0; j < 3; j++) {
             hkVelocityAccumulator* acc =
                 (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
-            hkPoweredChainLinearRow& lj = linear[k0 + j + 3];
-            hkPoweredChainAngularRow& aj = angular[k0 + j + 3];
-            out.m_m[0][0](i, j) = hkPoweredChain_linearOffDiagonal(li, lj, acc);
-            out.m_m[0][1](i, j) = hkPoweredChain_angularOffDiagonal(li.m_angularB, aj.m_angularA, acc);
-            out.m_m[1][1](i, j) = hkPoweredChain_angularOffDiagonal(ai.m_angularB, aj.m_angularA, acc);
-            out.m_m[1][0](i, j) = hkPoweredChain_angularOffDiagonal(ai.m_angularB, lj.m_angularA, acc);
+            hkPoweredChainLinearRow& lj = linear[row * 3 + j + 3];
+            out.m_m[0][0].getColumn(j)(i) = hkPoweredChain_linearOffDiagonal(li, lj, acc);
+            hkPoweredChainAngularRow& aj = angular[row * 3 + j + 3];
+            out.m_m[1][1].getColumn(j)(i) = hkPoweredChain_angularOffDiagonal(ai.m_angularB, aj.m_angularA, acc);
+            out.m_m[0][1].getColumn(j)(i) = hkPoweredChain_angularOffDiagonal(li.m_angularB, aj.m_angularA, acc);
+            out.m_m[1][0].getColumn(j)(i) = hkPoweredChain_angularOffDiagonal(ai.m_angularB, lj.m_angularA, acc);
         }
     }
 }
@@ -743,7 +743,6 @@ extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInf
 extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow* linear,
                             hkPoweredChainAngularRow* angular, int* accumulatorOffsets, char* accumulators,
                             hkMatrix6& out) {
-    hkVector4* col = (hkVector4*)&out;
     for (int i = 0; i < 3; i++) {
         hkPoweredChainLinearRow& li = linear[row * 3 + i];
         hkPoweredChainAngularRow& ai = angular[row * 3 + i];
@@ -758,10 +757,12 @@ extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow*
                 angA.setMul4(li.m_angularA, lj.m_angularA);
                 hkVector4 angB;
                 angB.setMul4(li.m_angularB, lj.m_angularB);
+                hkSimdReal massA = accA->unk30.w;
                 hkVector4 invMassA;
-                invMassA.setAll(accA->unk30.w);
+                invMassA.setAll(massA);
+                hkSimdReal massB = accB->unk30.w;
                 hkVector4 invMassB;
-                invMassB.setAll(accB->unk30.w);
+                invMassB.setAll(massB);
                 hkVector4 linA;
                 linA.setMul4(invMassA, lin);
                 hkVector4 linB;
@@ -772,8 +773,8 @@ extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow*
                 angA.add4(angB);
                 angA.add4(linA);
                 hkReal v = hkPoweredChain_horizontalAdd3(angA);
-                ((hkReal*)&col[j])[i] = v;
-                ((hkReal*)&col[i])[j] = v;
+                out.m_m[0][0].getColumn(j)(i) = v;
+                out.m_m[0][0].getColumn(i)(j) = v;
             }
             {
                 hkPoweredChainAngularRow& aj = angular[row * 3 + j];
@@ -785,14 +786,14 @@ extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow*
                 hkPoweredChain_mul4(angB, accB->unk30);
                 angA.add4(angB);
                 hkReal v = hkPoweredChain_horizontalAdd3(angA);
-                ((hkReal*)&col[j + 9])[i] = v;
-                ((hkReal*)&col[i + 9])[j] = v;
+                out.m_m[1][1].getColumn(j)(i) = v;
+                out.m_m[1][1].getColumn(i)(j) = v;
             }
         }
-        ((hkReal*)&col[i])[i] *= cfm[1];
-        ((hkReal*)&col[i + 9])[i] *= cfm[3];
-        ((hkReal*)&col[i])[i] += cfm[0];
-        ((hkReal*)&col[i + 9])[i] += cfm[2];
+        out.m_m[0][0].getColumn(i)(i) *= cfm[1];
+        out.m_m[1][1].getColumn(i)(i) *= cfm[3];
+        out.m_m[0][0].getColumn(i)(i) += cfm[0];
+        out.m_m[1][1].getColumn(i)(i) += cfm[2];
     }
 
     for (int i = 0; i < 3; i++) {
@@ -808,20 +809,19 @@ extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow*
             hkPoweredChain_mul4(angA, accA->unk30);
             hkPoweredChain_mul4(angB, accB->unk30);
             angA.add4(angB);
-            ((hkReal*)&col[j + 6])[i] = hkPoweredChain_horizontalAdd3(angA);
+            out.m_m[1][0].getColumn(j)(i) = hkPoweredChain_horizontalAdd3(angA);
         }
     }
 
     // The upper right block: the transpose of the lower left one (fourth lanes cleared).
-    hkReal* d = (hkReal*)&col[3];
-    const hkReal* s = (const hkReal*)&col[6];
-    hkReal zero = 0.0f;
+    hkReal* d = (hkReal*)&out.m_m[0][1];
+    const hkReal* s = (const hkReal*)&out.m_m[1][0];
     d[0] = s[0];
     d[5] = s[5];
     d[10] = s[10];
-    d[3] = zero;
-    d[7] = zero;
-    d[11] = zero;
+    d[3] = 0.0f;
+    d[7] = 0.0f;
+    d[11] = 0.0f;
     d[1] = s[4];
     d[4] = s[1];
     d[2] = s[8];
