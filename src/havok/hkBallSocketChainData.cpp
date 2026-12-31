@@ -9,6 +9,9 @@
 //   0x802DA620   100  getConstraintInfo
 //   0x802DA684    56  getRuntimeInfo
 //   0x802DA6BC   940  buildJacobian
+
+// MATCH-ONLY: Load pivot components in x, y, z order in both transforms.
+#define HK_TRANSFORM_POS_LOAD_XYZ
 #include <havok/hkBallSocketChainData.h>
 
 void hkBallSocketChainData::finishLoadedObjecthkBallSocketChainData(void* p) {
@@ -252,8 +255,8 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
 
     hkInplaceArray<hkVelocityAccumulatorOffset, 32> accumulatorOffsets;
     hkConstraintQueryIn& min = const_cast<hkConstraintQueryIn&>(in);
-    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)min.unk40.m_value;
     hkJacobianElement* jacobians = out.m_jacobians;
+    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)min.unk40.m_value;
     const hkVelocityAccumulator* accumulators = (const hkVelocityAccumulator*)hkAddByteOffsetConst(min.m_bodyA.m_value, -int(instance->m_entities[0]->m_solverData));
 
     const hkArray<hkEntity*>& entities = instance->m_chainedEntities;
