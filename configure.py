@@ -1457,7 +1457,7 @@ config.libs = [
             Object(NonMatching, "sora/gm/gm_common.cpp"),
             Object(Matching, "sora/gm/gm_data_collection.cpp"),
             Object(Matching, "sora/snd/snd_sound_handle.cpp"),
-            Object(NonMatching, "sora/gf/gf_3d_scene.cpp"),
+            Object(Matching, "sora/gf/gf_3d_scene.cpp"),
             Object(NonMatching, "sora/gf/gf_area.cpp"),
             Object(NonMatching, "sora/gf/gf_area_manager.cpp"),
             Object(Matching, "sora/gf/gf_archive.cpp"),

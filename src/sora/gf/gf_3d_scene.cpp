@@ -1,3 +1,5 @@
+// BYTES: gfSceneRoot has a null RTTI slot.
+#pragma RTTI off
 // BYTES: initShadow's `(min + max) * 0.5f` is inlined with separate paired-single registers for every half.
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_ADD_CONST
@@ -33,7 +35,8 @@
 #include <math.h>
 #include <string.h>
 
-extern nw4r::g3d::LightObj* g_extraLight; // HYPOTHESIS: lbl_8059FF84, no reader in this unit
+gfSceneRoot* g_gfSceneRoot;
+nw4r::g3d::LightObj* g_extraLight; // HYPOTHESIS: lbl_8059FF84, no reader in this unit
 
 // HYPOTHESIS: the pointer at 0x40 is the ScnRoot that the anim scene was added to.
 extern "C" void RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(nw4r::g3d::ScnRoot* scnRoot);
@@ -76,7 +79,10 @@ void gfSceneRoot::create() {
 }
 
 // Resets a light to "no color, at (0, 10, 0), pointing along (-1, -1, -1), disabled".
-static inline void InitDefaultLight(nw4r::g3d::LightObj* light) {
+#pragma push
+// BYTES: inline the light reset but keep the scene constructor out of create.
+#pragma inline_max_auto_size(50)
+static void InitDefaultLight(nw4r::g3d::LightObj* light) {
     // BYTES: dir is declared before pos so that the two stack slots end up in the original order.
     Vec3f dir;
     Vec3f pos;
@@ -93,6 +99,8 @@ static inline void InitDefaultLight(nw4r::g3d::LightObj* light) {
     light->InitLightDir(dir.m_x, dir.m_y, dir.m_z);
     light->Disable();
 }
+
+#pragma pop
 
 gfSceneRoot::gfSceneRoot()
     : gfTask("gfScnRoot", Category_None, 13, 1, true), unk48(NULL), unk4C(NULL), unk50(0), m_anmScnRes(NULL), unk58(0),
@@ -276,6 +284,17 @@ void gfSceneRoot::setResAnmScn(nw4r::g3d::ResAnmScn* anmScn, int heap) {
     }
 }
 
+namespace nw4r {
+namespace g3d {
+inline u32 AnmScnRes::GetLightSetMaxRefNumber() const {
+    return m_res->m_numLightSet;
+}
+inline u32 AnmScnRes::GetDiffuseLightMaxRefNumber() const {
+    return m_res->m_numLight;
+}
+} // namespace g3d
+} // namespace nw4r
+
 void gfSceneRoot::setAnmScnResToScnRoot3D(nw4r::g3d::AnmScnRes* anmScn) {
     unk40->SetAnmScn(anmScn);
     gfCameraManager* cameraManager = gfCameraManager::getManager();
@@ -304,14 +323,14 @@ void gfSceneRoot::setAnmScnResToScnRoot3D(nw4r::g3d::AnmScnRes* anmScn) {
 
 void gfSceneRoot::removeResAnmScn() {
     if (m_anmScnRes != NULL) {
-        RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(*reinterpret_cast<nw4r::g3d::ScnRoot**>(reinterpret_cast<char*>(this) + 0x40));
+        RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(unk40);
         m_anmScnRes->Destroy();
     }
-    if (*reinterpret_cast<s32*>(reinterpret_cast<char*>(this) + 0x4C) != 0) {
-        *reinterpret_cast<s32*>(reinterpret_cast<char*>(this) + 0x4C) = 0;
+    if (unk4C != NULL) {
+        unk4C = NULL;
     }
     m_anmScnRes = NULL;
-    *reinterpret_cast<s32*>(reinterpret_cast<char*>(this) + 0x58) = 0;
+    unk58 = 0;
 }
 
 void gfSceneRoot::setFinalSceneAnm(nw4r::g3d::ResAnmScn* anmScn) {
@@ -379,7 +398,7 @@ struct gfSceneRootAnmObj {
 };
 
 void gfSceneRoot::setCurrentFrame(float frame) {
-    gfSceneRootAnmObj* obj = *reinterpret_cast<gfSceneRootAnmObj**>(reinterpret_cast<char*>(this) + 0x54);
+    gfSceneRootAnmObj* obj = reinterpret_cast<gfSceneRootAnmObj*>(m_anmScnRes);
     if (obj != nullptr) {
         obj->unk1C();
         s32 i = 0;
@@ -402,17 +421,6 @@ static inline void StepSceneAnim(nw4r::g3d::AnmScnRes* anmScn, float rate) {
     anmScn->SetUpdateRate(rate);
     anmScn->UpdateFrame();
 }
-
-namespace nw4r {
-namespace g3d {
-u32 AnmScnRes::GetLightSetMaxRefNumber() const {
-    return m_res->m_numLightSet;
-}
-u32 AnmScnRes::GetDiffuseLightMaxRefNumber() const {
-    return m_res->m_numLight;
-}
-} // namespace g3d
-} // namespace nw4r
 
 void gfSceneRoot::processAnim() {
     if (!g_gfSceneRoot->m_skipAnim) {
@@ -619,13 +627,9 @@ void gfSceneRoot::renderPre() {
 void gfSceneRoot::renderOpa() {
 }
 
-// HYPOTHESIS: bytes 0x500 and 0x506 are two copies of the use-copy-FB flag.
 void gfSceneRoot::setUseCopyFB(u8 p1) {
-    struct Byte {
-        u8 m_value : 8;
-    };
-    reinterpret_cast<Byte*>(reinterpret_cast<u8*>(this) + 0x500)->m_value = p1;
-    reinterpret_cast<Byte*>(reinterpret_cast<u8*>(this) + 0x506)->m_value = p1;
+    m_layerEfb[4].m_enable = p1;
+    m_layerEfb[7].m_enable = p1;
 }
 
 // HYPOTHESIS: the name and the parameters; the drawing of one layer in renderXlu (scene, effects, copy of the EFB) as an
@@ -813,8 +817,9 @@ gfSceneRoot::Layer::~Layer() {
 // Draws the loupe background texture as a quad of the given radius, scrolled by (scrollU, scrollV).
 // TEMPORARY (part split): not static yet, an unused static function is dropped by the compiler; it becomes static once part B
 // (createLoupeTexture) is merged in.
-// MATCH-ONLY: the pooled 0.5f, read through its label where a literal is loaded or scheduled differently.
-extern const float lbl_805A135C;
+// MATCH-ONLY: the inline return preserves operand order in both the UV and shadow calculations.
+static inline float gfSceneHalf() { return 0.5f; }
+
 static void drawLoupeBG(GXColor color, float radius, float scrollU, float scrollV) {
     Matrix matrix;
     GXTexObj* texture = gfLoupe::getBGTexture();
@@ -840,9 +845,9 @@ static void drawLoupeBG(GXColor color, float radius, float scrollU, float scroll
         GXSetZMode(false, GX_ALWAYS, false);
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
         float right = left + diameter;
-        float scrollV2 = scrollV + lbl_805A135C;
+        float scrollV2 = scrollV + gfSceneHalf();
         float bottom = radius - diameter;
-        float scrollU2 = scrollU + lbl_805A135C;
+        float scrollU2 = scrollU + gfSceneHalf();
         GXPosition3f32(left, radius, -10.0f);
         GXTexCoord2f32(scrollU, scrollV);
         GXPosition3f32(left, bottom, -10.0f);
@@ -865,12 +870,9 @@ void G3dReset();
 } // namespace g3d
 } // namespace nw4r
 
-struct _FILE;
-typedef struct _FILE FILE;
+// BYTES: the shadow list growth path assumes abort never returns.
 extern "C" void abort() __attribute__((noreturn));
-extern "C" int fprintf(FILE* file, const char* format, ...);
-// HYPOTHESIS: stderr is the third entry of the MSL __files table (0x50 bytes per FILE), as the stderr macro expands.
-extern "C" u8 __files[];
+#include <msl/vector_error.h>
 #define gfShadowStderr (reinterpret_cast<FILE*>(__files + 0xA0))
 
 extern u32 lbl_805A0010;
@@ -947,9 +949,6 @@ struct gfShadowListBuffer {
     }
 };
 
-// MATCH-ONLY: this error text is an object with its symbols.txt label (ad_keep_manager.cpp refers to it).
-char lbl_80420714[] = "Memory allocation failure";
-
 static inline void gfShadowListError(const char* message) {
     fprintf(gfShadowStderr, message);
     abort();
@@ -1014,7 +1013,7 @@ public:
             }
             newData = static_cast<void**>(operator new(newCapacity * 4));
             if (newData == NULL) {
-                gfShadowListError(lbl_80420714);
+                std::__vector_alloc_error();
             }
             buffer.m_offset = m_size;
             buffer.m_data = newData;
@@ -1187,9 +1186,9 @@ void gfSceneRoot::initShadow(int mode, const Vec3f* boxMin, const Vec3f* boxMax)
         }
     // MATCH-ONLY: only the x extent stays a double until it is used (register order of the two extents).
         double extentX = fabs(hi.m_x - lo.m_x);
-        float halfWidth = psMaxInPlace(1.5f * static_cast<float>(extentX) * lbl_805A135C, 10.0f);
+        float halfWidth = psMaxInPlace(1.5f * static_cast<float>(extentX) * gfSceneHalf(), 10.0f);
         float extentY = fabs(hi.m_y - lo.m_y);
-        float halfHeight = psMaxInPlace(1.5f * extentY * lbl_805A135C, 10.0f);
+        float halfHeight = psMaxInPlace(1.5f * extentY * gfSceneHalf(), 10.0f);
         nw4r::g3d::Camera finalCamera = unk40->GetCamera(7);
         finalCamera.SetOrtho(halfHeight, -halfHeight, -halfWidth, halfWidth, 1.0f, 1000.0f);
         posture.tp = nw4r::g3d::Camera::POSTURE_AIM;
@@ -1274,10 +1273,6 @@ void gfSceneRoot::renderShadow() {
     }
 }
 
-// BYTES: the original calls SetupSimpleMaterial out of line from all four helpers (and renderShadow); with the
-// default auto-inlining it is folded into the helpers defined after it.
-extern const float lbl_805A1364;
-
 void gfSceneRoot::drawFrameBufferReverse(int direction) {
     gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
     int width = frameBuffer->m_efbWidth;
@@ -1285,7 +1280,7 @@ void gfSceneRoot::drawFrameBufferReverse(int direction) {
     nw4r::g3d::CameraData cameraData;
     nw4r::g3d::Camera camera(&cameraData);
     camera.Init();
-    camera.SetOrtho(0.0f, height, 0.0f, width, lbl_805A1364, 10.0f);
+    camera.SetOrtho(0.0f, height, 0.0f, width, 0.1f, 10.0f);
     camera.SetViewport(0.0f, 0.0f, width, height);
     camera.GXSetViewport();
     camera.GXSetProjection();
@@ -1375,6 +1370,8 @@ void gfSceneRoot::releaseLightHandle(LightHandle* handle) {
     }
 }
 
+// BYTES: the original calls SetupSimpleMaterial out of line from all four helpers (and renderShadow); with the
+// default auto-inlining it is folded into the helpers defined after it.
 #pragma push
 #pragma dont_inline on
 static void SetupSimpleMaterial(GXColor color) {

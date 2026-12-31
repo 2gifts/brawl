@@ -12517,6 +12517,7 @@ CC008000:WGPIPE
 8041FD50:__wlower_mapC
 8041FF50:__wupper_mapC
 804204E0:gTRKMemMap
+804206B0:__vt__11gfSceneRoot
 80420730:__vt__14gfAreaTriangle
 80420768:__vt__12gfAreaCircle
 804207A0:__vt__15gfAreaRectangle
@@ -13284,6 +13285,7 @@ CC008000:WGPIPE
 8059FF6C:__float_huge
 8059FF70:__double_huge
 8059FF80:g_gfSceneRoot
+8059FF84:g_extraLight
 8059FFA0:g_gfArchiveManager
 8059FFAC:g_gfApplication
 8059FFC8:g_effectTable
