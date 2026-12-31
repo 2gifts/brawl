@@ -460,7 +460,12 @@ CC008000:WGPIPE
 80026474:gfMemFill__FPvUcUl
 80026478:getTextSectionAddr__14gfModuleHeaderFv
 800264D8:create__8gfModuleFPvPvUl
+80026828:create__8gfModuleFP8gfModulePvUl
+80026B14:create__15gfModuleManagerFv
+80026C10:__ct__12gfModuleInfoFv
+80026C1C:__dt__12gfModuleInfoFv
 80026C78:setTempolaryLoadHeap__15gfModuleManagerFQ25Heaps8HeapType
+80026CBC:update__15gfModuleManagerFv
 80026E00:loadModuleRequest__15gfModuleManagerFPQ215gfModuleManager17LoadRequestResultP15gfModuleManagerPCcQ25Heaps8HeapTypebb
 80027060:loadModuleRequestOnImage__15gfModuleManagerFPCcQ25Heaps8HeapTypeP14gfModuleHeaderPi
 80027300:isLoaded__15gfModuleManagerFPCc
@@ -40274,6 +40279,13 @@ CC008000:WGPIPE
 27,4,2018:s_walkTable
 27,4,22F0:s_groundCorrectHeight__32ftStatusUniqProcessGimmickLadder
 27,4,24F8:s_thrownMotionKinds__28ftStatusUniqProcessLinkFinal
+27,4,2738:g_wnHitStopFrameMul
+27,4,273C:g_wnHitStopFrameAdd
+27,4,2740:g_wnHitStopFrameMax
+27,4,2744:g_wnHitStopElectricScale
+27,4,2748:g_wnHitStopParalyzeScale
+27,4,274C:g_wnHitStopParalyzeAdd
+27,4,2750:g_wnHitStopParalyzeMax
 27,4,3A30:sAdventureGroups
 27,4,3CD0:sGreatMazeGroups
 27,4,7D60:REBIRTH_FRAME
@@ -42883,6 +42895,7 @@ CC008000:WGPIPE
 27,5,44C98:__RTTI__31soArrayFixed<15soLogAttackInfo>
 27,5,44CA0:__vt__35soArrayVector<15soLogAttackInfo,10>
 27,5,44D88:__RTTI__35soArrayVector<15soLogAttackInfo,10>
+27,5,44D90:s_invalidLoupeNo
 27,5,44E68:__vt__6Weapon
 27,5,45730:__vt__21wnKineticEnergyNormal
 27,5,457C0:__RTTI__21wnKineticEnergyNormal
@@ -42974,6 +42987,7 @@ CC008000:WGPIPE
 27,5,48D00:__RTTI__16wnSnakeRgb6Sight
 27,5,48DC8:__RTTI__60wnWeaponBuilder<41wnSnakeRgb6SightModuleAccesserBuildConfig>
 27,5,48E80:__RTTI__15wnFoxLandMaster
+27,5,48F48:__RTTI__59wnWeaponBuilder<40wnFoxLandMasterModuleAccesserBuildConfig>
 27,5,4A000:__RTTI__8BaseItem
 27,5,4A1C4:__vt__Q28StSeUtil5SeSeq
 27,5,4A1E0:__RTTI__Q28StSeUtil5SeSeq
@@ -44723,6 +44737,7 @@ CC008000:WGPIPE
 27,6,5054:velaStackDataAtElement
 27,6,5068:velaStackDataAtConstGuard
 27,6,506C:velaStackDataAtConstElement
+27,6,5088:g_wnFinalArticleCount
 27,6,50B0:g_wnValueAccesser
 27,6,50C4:g_wnDamageEffectorImpl
 27,6,50DC:g_wnLassoStatusUniqProcessShoot
