@@ -525,7 +525,8 @@ public:
             bool : 1;
             bool m_0x1D_4 : 1;           // 0x1D HYPOTHESIS: forces color file 0xC
             bool m_0x1D_3 : 1;           // HYPOTHESIS: forces color file 0xD
-            bool : 3;
+            bool m_isRemoved : 1;        // HYPOTHESIS: the player was taken out of a replay (stOperatorRuleMelee::deletePlayer)
+            bool : 2;
         };
     };
     u8 m_cpuType;                        // 0x1E
