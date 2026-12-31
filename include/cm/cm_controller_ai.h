@@ -93,6 +93,7 @@ public:
     void correctRangeEyeAt(Vec3f* eye, Vec3f* at, Rect2D* range, float fovy, float aspect, float xScale, float yScale);
     float getXZAngle(const Range* range);
     inline float getMinDistance() const;
+    inline float getQuakeBlend(float distance) const;
     void getEyeAtTargetNormal(float aspect, float xScale, float yScale, cmCameraParam* param, const Range* range, const Rect2D* bounds);
     float getYAngle(const Range* range, int disabled);
     void setUserDistMin(float distance);

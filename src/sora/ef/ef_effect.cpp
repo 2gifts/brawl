@@ -97,14 +97,12 @@ static inline int isFinite(float f) {
 
 static inline void checkMatrixFinite(Matrix* m) {
     const float* p = &(*m)(0, 0);
-    for (int i = 0; i < 3; i++) {
-        for (int col = 0; col < 4; col++, p++) {
-            float a;
-            float f = *p;
-            a = __fabs(f);
-            if (a > 100000000.0f || !isFinite(f)) {
-                return;
-            }
+    for (int i = 0; i < 12; i++) {
+        float a;
+        float f = p[i];
+        a = __fabs(f);
+        if (a > 100000000.0f || !isFinite(f)) {
+            return;
         }
     }
 }

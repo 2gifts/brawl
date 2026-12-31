@@ -1,4 +1,5 @@
 #define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS 3 // MATCH-ONLY: the sum in setOffsetGlobalRectCenter
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_subject.h>
 #include <so/camera/so_camera_subject.h>
@@ -296,18 +297,17 @@ void soCameraSubject::setCameraRangeGlobalRect(Rect2D* __restrict range, soModul
 }
 
 // Moves the range offset so that the range is centred on the centre of a global rectangle.
-void soCameraSubject::setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser) {
+void soCameraSubject::setOffsetGlobalRectCenter(Rect2D* __restrict range, soModuleAccesser* moduleAccesser) {
     Vec3f prevOffset = m_offset;
     float scale = moduleAccesser->getPostureModule().getScale();
     if (scale <= 0.0f) {
         return;
     }
     Vec3f pos = moduleAccesser->getPostureModule().getPos();
-    float centerX = (range->m_right + range->m_left) * 0.5f;
-    float centerY = (range->m_up + range->m_down) * 0.5f;
-    m_offset.m_x = (centerX - pos.m_x) / scale;
-    m_offset.m_y = (centerY - pos.m_y - m_rangeData->unk0 * scale) / scale;
+    m_offset.m_x = ((range->m_right + range->m_left) / 2.0f - pos.m_x) / scale;
+    m_offset.m_y = ((range->m_up + range->m_down) / 2.0f - pos.m_y - m_rangeData->unk0 * scale) / scale;
     // MATCH-ONLY: the original adds the previous offset to the new one with a paired-single add and stores the sum to a
     // stack slot nothing reads; without this line the function is 14 instructions shorter.
-    Vec3f sum = m_offset + prevOffset;
+    Vec3f sum;
+    Vec3fAdd(&sum, &m_offset, &prevOffset);
 }

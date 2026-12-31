@@ -1,8 +1,9 @@
 // BYTES: the view offset scales its two directions in paired singles, as the camera controllers of this unit family do.
 #define MT_VEC3F_MUL_INLINE
 #define CM_PSMINMAX_IN_PLACE
-#define MT_VEC3F_ADD_Z_FRESH
-#define MT_VEC3F_ADD_Z_FRESH_RIGHT_Z_FIRST
+#define MT_VEC3F_ADD_ASSIGN_IN_PLACE
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_SCALE_FRESH_REGS
 #include <cm/cm_controller_fighter_target.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>
@@ -164,14 +165,16 @@ void cmFighterTargetController::update(float) {
             slot->unkC.m_x += 0.1f * (float)status.m_subStickX * (scale * zoom);
             slot->unkC.m_y += 0.05f * (float)status.m_subStickY * (scale * zoom);
         } else {
-            Vec2f delta(0.1f * (float)-status.m_subStickY * scale, 0.1f * (float)status.m_subStickX * scale);
+            Vec2f delta;
+            delta.m_y = 0.1f * (float)status.m_subStickX * scale;
+            delta.m_x = 0.1f * (float)-status.m_subStickY * scale;
             slot->unk14 += delta * 0.02f * scale;
         }
     }
-    const Vec3f& scaledUp = up * slot->unkC.m_y;
-    const Vec3f& scaled = right * slot->unkC.m_x;
-    offset = scaledUp;
-    Vec3fAdd(&offset, &offset, &scaled);
+    // BYTES: the original clears the offset first; the store to m_y survives in the shipped code.
+    offset.m_x = offset.m_y = offset.m_z = 0.0f;
+    offset = up * slot->unkC.m_y;
+    offset += right * slot->unkC.m_x;
     slot->unk0 = center + offset;
     camera->m_targetPos.m_x = slot->unk0.m_x;
     camera->m_targetPos.m_y = slot->unk0.m_y;

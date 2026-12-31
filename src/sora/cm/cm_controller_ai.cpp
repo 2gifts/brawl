@@ -410,8 +410,29 @@ static inline Vec2f cmQuakeShake(cmQuake* quake) {
     return shake;
 }
 
+// HYPOTHESIS: how far the stage's quake shake is blended from its near to its far value at the given camera distance.
+inline float cmAIController::getQuakeBlend(float distance) const {
+    float minDistance = getMinDistance();
+    float maxDistance = unk138->m_horizontalRotationFactor;
+    float range = maxDistance - minDistance;
+    if (range < 0.001f) {
+        return 0.875f;
+    }
+    return (distance - getMinDistance()) / range;
+}
+
+// HYPOTHESIS: keeps the value between low and high.
+static inline float clamp(float value, float low, float high) {
+    float diff = value - low;
+    value = nw4r::math::FSelect(diff, value, low);
+    diff = value - high;
+    return nw4r::math::FSelect(diff, high, value);
+}
+
 // HYPOTHESIS: puts the shake of the current quake, scaled to the world size of a screen pixel at the given
 // distance, in the camera's second offset. atFlag set uses the middle of the stage blend instead of the distance.
+#pragma push
+#pragma opt_lifetimes off // MATCH-ONLY: the two differences of the clamp share one register
 void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
     cmQuake* quake = fn_8009D2DC();
     if ((static_cast<s32>(quake->unk10) >> 24) == 0) {
@@ -419,32 +440,19 @@ void cmAIController::setQuakeAtOffset(float distance, float fov, int atFlag) {
         return;
     }
     Vec2f shake = cmQuakeShake(quake);
+    float t;
     float shakeX = shake.m_x;
     float shakeY = shake.m_y;
-    float t = distance * (float)tan(0.5f * (lbl_805A1EA4 * fov));
+    t = distance * (float)tan(0.5f * (lbl_805A1EA4 * fov));
     float unitX = t / 320.0f * m_aspect;
     float unitY = t / 240.0f;
-    float blend;
-    if (atFlag != 0) {
-        blend = 0.5f;
-    } else {
-        float minDistance = getMinDistance();
-        float maxDistance = unk138->m_horizontalRotationFactor;
-        float range = maxDistance - minDistance;
-        if (range < 0.001f) {
-            blend = 0.875f;
-        } else {
-            blend = (distance - getMinDistance()) / range;
-        }
-    }
-    float low = nw4r::math::FSelect(blend - 0.0f, blend, 0.0f);
-    float high = nw4r::math::FSelect(low - 1.0f, 1.0f, low);
-    shakeX *= unitX;
-    shakeY *= unitY;
-    float x = (unkBC.unk[22] + high * (unkBC.unk[24] - unkBC.unk[22])) * shakeX;
-    float y = (unkBC.unk[21] + high * (unkBC.unk[23] - unkBC.unk[21])) * shakeY;
-    m_cameraManager->m_cameras[0].m_0x9C = Vec3f(x, y, 0.0f);
+    float blend = atFlag != 0 ? 0.5f : getQuakeBlend(distance);
+    blend = clamp(blend, 0.0f, 1.0f);
+    float quakeY = unkBC.unk[21] + blend * (unkBC.unk[23] - unkBC.unk[21]);
+    float quakeX = unkBC.unk[22] + blend * (unkBC.unk[24] - unkBC.unk[22]);
+    m_cameraManager->m_cameras[0].m_0x9C = Vec3f(quakeX * (shakeX * unitX), quakeY * (shakeY * unitY), 0.0f);
 }
+#pragma pop
 
 cmAIController* cmAIController::create() {
     if (!g_cmAIController) {
