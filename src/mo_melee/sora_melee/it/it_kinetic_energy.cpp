@@ -142,8 +142,8 @@ void itKineticEnergy::reflectAccel(const Vec3f& normal) {
     reflectVec(m_accel, m_accel, n);
 }
 
-// TODO: clean up -- MATCH-ONLY paired-single add with the original register assignment (copied from
-// so_kinetic_energy_3f.cpp); should be Vec3f::operator+= once the shared Vec3fAdd helper has this variant.
+// BYTES: a paired-single add of its own (as so_motion_module_impl's in-place add): each sum follows its two loads, a text
+// that no Vec3fAdd form of mt_vector.h has.
 static inline void Vec3fAddLocal(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
     register f32 rxy, lxy, sxy, rz, lz, sz;
     // clang-format off
@@ -289,9 +289,8 @@ void itKineticEnergy3f::updateEnergy(soModuleAccesser* moduleAccesser, float rat
     }
 }
 
-// TODO: clean up -- hand-written paired-single multiply (as in so_kinetic_energy_3f.cpp); should be a shared Vec3f
-// helper.
-// MATCH-ONLY: componentwise product in paired singles (the same style as Vec3fAdd).
+// The paired-single product, component by component (mt_vector.h has no such function; ty_fig_list and if_adv_mngr have
+// their own Vec3fMul the same way), with the register order of Vec3fAdd's MT_VEC3F_ADD_NATIVE_ORDER form.
 static inline void Vec3fMul(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
     register f32 fr3, fr2, fr1, fr0;
     // clang-format off
