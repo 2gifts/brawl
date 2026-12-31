@@ -7,18 +7,6 @@
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 
-// HYPOTHESIS: original inline helper name. Both rotating modes use this transform.
-static inline void rotateMotionSpeed(Vec2f& speed, const float& angle) {
-    // MATCH-ONLY: retain the native X-before-Y snapshot in the shared transform.
-    float y;
-    float x = speed.m_x;
-    y = speed.m_y;
-    float cosine = cosf(angle);
-    float sine = sinf(angle);
-    speed.m_x = x * cosine - y * sine;
-    speed.m_y = x * sine + y * cosine;
-}
-
 // HYPOTHESIS: original inline helper name. Cancels the remaining velocity when translation ends.
 static inline Vec2f negateMotionSpeed(const Vec2f& speed) {
     Vec2f result;
@@ -143,7 +131,16 @@ void ftKineticEnergyMotion::updateEnergy(soModuleAccesser* acc) {
             m_unk32 = false;
             break;
         case 5:
-            rotateMotionSpeed(desired, m_rotation);
+            {
+                float x;
+                float y;
+                x = desired.m_x;
+                y = desired.m_y;
+                float cosine = cosf(m_rotation);
+                float sine = sinf(m_rotation);
+                desired.m_x = x * cosine - y * sine;
+                desired.m_y = x * sine + y * cosine;
+            }
             m_unk32 = false;
             break;
         case 7: {
@@ -165,7 +162,16 @@ void ftKineticEnergyMotion::updateEnergy(soModuleAccesser* acc) {
                 float rotationMagnitude = wideRotation;
                 if (angleMagnitude > rotationMagnitude) m_rotation = angle;
             }
-            rotateMotionSpeed(desired, m_rotation);
+            {
+                float x;
+                float y;
+                x = desired.m_x;
+                y = desired.m_y;
+                float cosine = cosf(m_rotation);
+                float sine = sinf(m_rotation);
+                desired.m_x = x * cosine - y * sine;
+                desired.m_y = x * sine + y * cosine;
+            }
             m_unk32 = false;
             break;
         }
@@ -181,8 +187,8 @@ void ftKineticEnergyMotion::updateEnergy(soModuleAccesser* acc) {
             Vec3f cliff = acc->getGroundModule().getCliffPos(0);
             Vec3f offset = acc->getMotionModule().getTransNTranslate();
             Vec3f current = acc->getPostureModule().getPos();
-            float targetY = cliff.m_y + offset.m_y;
-            float targetZ = current.m_z;
+            const float& targetY = cliff.m_y + offset.m_y;
+            const float& targetZ = current.m_z;
             Vec3f target(cliff.m_x + offset.m_z * acc->getPostureModule().getLr(), targetY, targetZ);
             desired.m_x = target.m_x - current.m_x;
             desired.m_y = target.m_y - current.m_y;
