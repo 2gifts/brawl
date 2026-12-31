@@ -1848,20 +1848,23 @@ static inline void gmAddSelKoTotals(GameGlobal* global) {
 // Books the finished match into the global record: coins, match counters per rule, character and stage play counts,
 // play time and the kill/suicide/damage totals.
 void gmMeleeDest(bool isStamina, bool isOnline) {
-    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-    gmResultInfo* result = g_GameGlobal->m_resultInfo;
-    u8 decisionKind = result->m_decisionKind;
+    // MATCH-ONLY: one-element arrays keep the inlined result loop pointer in r28.
+    gmGlobalModeMelee* melee[1];
+    melee[0] = g_GameGlobal->m_modeMelee;
+    gmResultInfo* result[1];
+    result[0] = g_GameGlobal->m_resultInfo;
+    u8 decisionKind = result[0]->m_decisionKind;
 
     if (decisionKind != 9 && decisionKind != 10) {
         gmSetAutoHandiModeResult();
         if (!isOnline) {
-            result->gmSetSelStagePlayerModeResult(melee);
+            result[0]->gmSetSelStagePlayerModeResult(melee[0]);
         }
     }
 
     bool anyHuman = false;
     for (int i = 0; i < 4; i++) {
-        if (melee->m_playersInitData[i].m_state == 0) {
+        if (melee[0]->m_playersInitData[i].m_state == 0) {
             anyHuman = true;
         }
     }
@@ -1871,8 +1874,8 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
         if (!isOnline) {
             if (decisionKind != 9 && decisionKind != 10) {
                 for (int i = 0; i < 4; i++) {
-                    if (melee->m_playersInitData[i].m_state == 0) {
-                        int kind = melee->m_playersInitData[i].m_characterKind;
+                    if (melee[0]->m_playersInitData[i].m_state == 0) {
+                        int kind = melee[0]->m_playersInitData[i].m_characterKind;
                         if (decisionKind != 9 && decisionKind != 10) {
                             int muKind = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(kind);
                             gmGlobalRecord::CharaNumData* chara = g_GameGlobal->getGlobalRecordCharaNumDatap(muKind);
@@ -1882,20 +1885,20 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
                         }
                     }
                 }
-                u8* stagePlayCount = g_GameGlobal->getGlobalRecordGetStagePlayCountDatap(result->m_stageKind);
+                u8* stagePlayCount = g_GameGlobal->getGlobalRecordGetStagePlayCountDatap(result[0]->m_stageKind);
                 *stagePlayCount = *stagePlayCount <= 0xFE ? *stagePlayCount + 1 : 0xFF;
                 if (strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
-                    gmAddDiagramResultChara(result);
-                    fn_800551C8(result);
+                    gmAddDiagramResultChara(result[0]);
+                    fn_800551C8(result[0]);
                 }
             }
 
             u32* partyPlayerCount = g_GameGlobal->getGlobalRecordVsPartyPlayerCountDatap();
-            u32 humans = gmCountHumans(result);
+            u32 humans = gmCountHumans(result[0]);
             gmAddTotal(partyPlayerCount, humans);
-            gmAddVsMeleeTimeAll((u32)result->m_framesElapsed / 60, humans);
+            gmAddVsMeleeTimeAll((u32)result[0]->m_framesElapsed / 60, humans);
         }
-        gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee)->m_gameRule, decisionKind, isStamina, isOnline);
+        gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee[0])->m_gameRule, decisionKind, isStamina, isOnline);
     }
 
     if (strcmp("sqToMelee", gmSeqName(gfSceneManager::getInstance())) != 0 &&
