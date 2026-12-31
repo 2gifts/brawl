@@ -213,6 +213,25 @@ void fn_27_24DD38(gmResultInfo* result);
 // Runs the match: the clock, the score and the displays, then the ways it can be decided (an event rule, the rule of a
 // subclass, the stocks, the time or the corps). A decided match writes its records, shows the decision and ends after a
 // short wait (and the replay save).
+// HYPOTHESIS: names. The event score sums the original runs as inlined functions.
+static inline void addKoCount(stOperatorRuleMelee* rule) {
+    for (int i = 0; i < rule->m_numPlayers; i++) {
+        gmPlayerResultInfo* info = &rule->m_resultInfo->m_playersResultInfo[i];
+        if (info->m_state == 0) {
+            rule->unk230 += info->m_koCount;
+        }
+    }
+}
+
+static inline void addStartDamage(stOperatorRuleMelee* rule) {
+    for (int i = 0; i < rule->m_numPlayers; i++) {
+        gmPlayerResultInfo* info = &rule->m_resultInfo->m_playersResultInfo[i];
+        if (info->m_state == 1) {
+            rule->unk230 += info->m_startDamage;
+        }
+    }
+}
+
 void stOperatorRuleMelee::processBegin() {
     if (m_isPause == true) {
         return;
@@ -294,14 +313,7 @@ void stOperatorRuleMelee::processBegin() {
             unk234 = unk228 == m_resultInfo->m_decisionKind;
             if (m_condition->m_meleeInitData.m_event == 0x16) {
                 unk230 = 0;
-                // MATCH-ONLY: a one-element array counter; the original runs this loop in an inlined function.
-                int i[1];
-                for (i[0] = 0; i[0] < m_numPlayers; i[0]++) {
-                    gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i[0]];
-                    if (info->m_state == 0) {
-                        unk230 += info->m_koCount;
-                    }
-                }
+                addKoCount(this);
                 if (unk230 == 0) {
                     unk234 = false;
                     m_decisionKind = Decision_Failure;
@@ -327,13 +339,7 @@ void stOperatorRuleMelee::processBegin() {
                     break;
                 case 2: {
                     unk230 = 0;
-                    int i[1]; // MATCH-ONLY: as above
-                    for (i[0] = 0; i[0] < m_numPlayers; i[0]++) {
-                        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i[0]];
-                        if (info->m_state == 0) {
-                            unk230 += info->m_koCount;
-                        }
-                    }
+                    addKoCount(this);
                     unk230 = unk230 < 99999999 ? unk230 : 99999999;
                     if (records->m_scores[level][event & 0x7F].m_score == 0 || records->m_scores[level][event & 0x7F].m_score < unk230) {
                         records->m_scores[level][event & 0x7F].m_score = unk230;
@@ -343,13 +349,7 @@ void stOperatorRuleMelee::processBegin() {
                 }
                 case 3: {
                     unk230 = 0;
-                    int i[1]; // MATCH-ONLY: as above
-                    for (i[0] = 0; i[0] < m_numPlayers; i[0]++) {
-                        gmPlayerResultInfo* info = &m_resultInfo->m_playersResultInfo[i[0]];
-                        if (info->m_state == 1) {
-                            unk230 += info->m_startDamage;
-                        }
-                    }
+                    addStartDamage(this);
                     unk230 = unk230 < 99999999 ? unk230 : 99999999;
                     if (records->m_scores[level][event & 0x7F].m_score == 0 || records->m_scores[level][event & 0x7F].m_score < unk230) {
                         records->m_scores[level][event & 0x7F].m_score = unk230;

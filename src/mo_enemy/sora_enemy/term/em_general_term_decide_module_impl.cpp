@@ -1,5 +1,6 @@
-// MATCH-ONLY: the null flag of acCmdArg is a bool here (the original compares the register copy of it, in the term with six
-// arguments, without a mask; as a byte it needs an extra clrlwi).
+// BYTES: the null flag of acCmdArg is a bool here (the original compares the register copy of it, in the term with six
+// arguments, without a mask; as a byte it needs an extra clrlwi). An opt-in member type, as GR_COLL_LINE_MATERIAL_BYTE
+// in gr_adventure_enemy_creator.
 #define AC_CMD_ARG_NULL_IS_BOOL
 // The unit keeps its vector constructors and assignments out of line (the weak copies live in enemy.cpp).
 #define MT_VEC3F_CTOR_NOINLINE
@@ -78,30 +79,27 @@ static const s32 CmdArgType_Int = 0;
 static const s32 CmdArgType_String = 4;
 static const s32 CmdArgType_ValueIndex = 5;
 
-// An argument of the term (the acCmdArg getters stay out of line in this unit, as in the original).
-// MATCH-ONLY: a macro, because an inline function returning the argument adds one more copy of it on the stack.
-#define getTermArg(term, index) getArg__13soGeneralTermCFi(term, index)
-
+// The acCmdArg getters stay out of line in this unit, as in the original.
 // Read an argument that is either a plain value or a variable (a value index the enemy's value accesser resolves).
 // BYTES: statement macros, because the original expands these reads in place (see enemy.cpp).
 #define READ_FLOAT_ARG(term, index, acc, out)                                                                          \
-    if (getTermArg(term, index).getArgType() == CmdArgType_ValueIndex) {                                               \
-        out = soValueAccesser::getValueFloat(acc, getTermArg(term, index).getValueIndexData(), 0);                     \
+    if (getArg__13soGeneralTermCFi(term, index).getArgType() == CmdArgType_ValueIndex) {                               \
+        out = soValueAccesser::getValueFloat(acc, getArg__13soGeneralTermCFi(term, index).getValueIndexData(), 0);     \
     } else {                                                                                                           \
-        out = getTermArg(term, index).getFloatData();                                                                  \
+        out = getArg__13soGeneralTermCFi(term, index).getFloatData();                                                  \
     }
 #define READ_INT_ARG(term, index, acc, out)                                                                            \
-    if (getTermArg(term, index).getArgType() == CmdArgType_ValueIndex) {                                               \
-        out = soValueAccesser::getValueInt(acc, getTermArg(term, index).getValueIndexData(), 0);                       \
+    if (getArg__13soGeneralTermCFi(term, index).getArgType() == CmdArgType_ValueIndex) {                               \
+        out = soValueAccesser::getValueInt(acc, getArg__13soGeneralTermCFi(term, index).getValueIndexData(), 0);       \
     } else {                                                                                                           \
-        out = getTermArg(term, index).getIntData();                                                                    \
+        out = getArg__13soGeneralTermCFi(term, index).getIntData();                                                    \
     }
 // HYPOTHESIS: the variable is read as a float and truncated.
 #define READ_INT_ARG_FROM_FLOAT(term, index, acc, out)                                                                 \
-    if (getTermArg(term, index).getArgType() == CmdArgType_ValueIndex) {                                               \
-        out = soValueAccesser::getValueFloat(acc, getTermArg(term, index).getValueIndexData(), 0);                     \
+    if (getArg__13soGeneralTermCFi(term, index).getArgType() == CmdArgType_ValueIndex) {                               \
+        out = soValueAccesser::getValueFloat(acc, getArg__13soGeneralTermCFi(term, index).getValueIndexData(), 0);     \
     } else {                                                                                                           \
-        out = getTermArg(term, index).getIntData();                                                                    \
+        out = getArg__13soGeneralTermCFi(term, index).getIntData();                                                    \
     }
 // The same for an argument that is a named copy.
 #define READ_FLOAT_VAR(arg, acc, out)                                                                                  \
@@ -134,8 +132,8 @@ static const s32 CmdArgType_ValueIndex = 5;
 #define ENEMY() dynamic_cast<Enemy&>(moduleAccesser->getStageObject())
 #define KINETIC() dynamic_cast<emKineticModuleImpl&>(moduleAccesser->getKineticModule())
 
-// MATCH-ONLY: the unit's .rodata starts with this word (HYPOTHESIS: the remains of a constant of a weak function the
-// linker dropped).
+// BYTES: the unit's .rodata starts with this word, which no function reads; force_active keeps it, as the unread
+// counts of mu_adv_name (HYPOTHESIS: the remains of a constant of a weak function the linker dropped).
 #pragma force_active on
 extern const float sEmTermRodataLead = 360.0f;
 #pragma force_active reset
@@ -161,31 +159,31 @@ bool emGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
     case EmTerm_KineticEnergyEnd: {
         emKineticModuleImpl& kinetic = KINETIC();
         CHECK_ARG_NUM(1, 1);
-        acCmdArg energy = getTermArg(term, 0);
+        acCmdArg energy = getArg__13soGeneralTermCFi(term, 0);
         return kinetic.isEnergyEnd(energy.getIntData());
     }
     case EmTerm_KineticEnergyStop: {
         emKineticModuleImpl& kinetic = KINETIC();
         CHECK_ARG_NUM(1, 1);
-        acCmdArg energy = getTermArg(term, 0);
+        acCmdArg energy = getArg__13soGeneralTermCFi(term, 0);
         return kinetic.isEnergyStop(energy.getIntData());
     }
     case EmTerm_KineticEnergyLimitMax: {
         emKineticModuleImpl& kinetic = KINETIC();
         CHECK_ARG_NUM(1, 1);
-        acCmdArg energy = getTermArg(term, 0);
+        acCmdArg energy = getArg__13soGeneralTermCFi(term, 0);
         return kinetic.isEnergyLimitMax(energy.getIntData());
     }
     case EmTerm_KineticEnergyLimitMin: {
         emKineticModuleImpl& kinetic = KINETIC();
         CHECK_ARG_NUM(1, 1);
-        acCmdArg energy = getTermArg(term, 0);
+        acCmdArg energy = getArg__13soGeneralTermCFi(term, 0);
         return kinetic.isEnergyLimitMin(energy.getIntData());
     }
     case EmTerm_KineticEnergyZero: {
         emKineticModuleImpl& kinetic = KINETIC();
         CHECK_ARG_NUM(1, 1);
-        acCmdArg energy = getTermArg(term, 0);
+        acCmdArg energy = getArg__13soGeneralTermCFi(term, 0);
         return kinetic.isEnergyZero(energy.getIntData());
     }
     case EmTerm_KineticEnergyReflect: {
@@ -198,7 +196,7 @@ bool emGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         CHECK_ARG_NUM(0, 1);
         int energy = -1;
         if (argNum == 1) {
-            acCmdArg arg = getTermArg(term, 0);
+            acCmdArg arg = getArg__13soGeneralTermCFi(term, 0);
             energy = arg.getIntData();
         }
         return kinetic.isEnergyProject(energy);
@@ -208,28 +206,26 @@ bool emGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         CHECK_ARG_NUM(3, 3);
         int node;
         if (termId == EmTerm_KineticOverTurnNode) {
-            if (getTermArg(term, 0).getArgType() != CmdArgType_Int) {
+            if (getArg__13soGeneralTermCFi(term, 0).getArgType() != CmdArgType_Int) {
                 return false;
             }
-            node = getTermArg(term, 0).getIntData();
+            node = getArg__13soGeneralTermCFi(term, 0).getIntData();
         } else if (termId == EmTerm_KineticOverTurnNodeName) {
-            if (getTermArg(term, 0).getArgType() != CmdArgType_String) {
+            if (getArg__13soGeneralTermCFi(term, 0).getArgType() != CmdArgType_String) {
                 return false;
             }
             soModelModule& model = moduleAccesser->getModelModule();
-            node = model.getNodeId(getTermArg(term, 0).getStringData());
+            node = model.getNodeId(getArg__13soGeneralTermCFi(term, 0).getStringData());
         } else {
             return false;
         }
-        // MATCH-ONLY: the argument addresses stay in saved registers.
-        acCmdArg arg1 = getTermArg(term, 1);
-        acCmdArg* pArg1 = &arg1;
+        // The references (bound to copies of the results) keep the argument addresses in saved registers.
+        const acCmdArg& arg1 = getArg__13soGeneralTermCFi(term, 1);
         int p3;
-        READ_INT_VAR((*pArg1), moduleAccesser, p3);
-        acCmdArg arg2 = getTermArg(term, 2);
-        acCmdArg* pArg2 = &arg2;
+        READ_INT_VAR(arg1, moduleAccesser, p3);
+        const acCmdArg& arg2 = getArg__13soGeneralTermCFi(term, 2);
         float p4;
-        READ_FLOAT_VAR((*pArg2), moduleAccesser, p4);
+        READ_FLOAT_VAR(arg2, moduleAccesser, p4);
         return emKineticModuleImpl::isOverTurn(moduleAccesser, node, p4, p3);
     }
     case EmTerm_TargetDir:
@@ -321,8 +317,8 @@ bool emGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
     case EmTerm_KineticEnergyKindWork: {
         emKineticModuleImpl& kinetic = KINETIC();
         CHECK_ARG_NUM(2, 2);
-        acCmdArg arg0 = getTermArg(term, 0);
-        acCmdArg arg1 = getTermArg(term, 1);
+        acCmdArg arg0 = getArg__13soGeneralTermCFi(term, 0);
+        acCmdArg arg1 = getArg__13soGeneralTermCFi(term, 1);
         int energy;
         READ_INT_VAR(arg0, moduleAccesser, energy);
         int kind;
@@ -339,12 +335,12 @@ bool emGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
     case 10032: case 10033: case 10034: case 10035: case 10036: case 10037: case 10038: case 10039:
     case 10040: case 10041: case 10042: case 10043: case 10044: case 10045: case 10046: case 10047: {
         CHECK_ARG_NUM(6, 6);
-        acCmdArg arg0 = getTermArg(term, 0);
-        acCmdArg arg1 = getTermArg(term, 1);
-        acCmdArg arg2 = getTermArg(term, 2);
-        acCmdArg arg3 = getTermArg(term, 3);
-        acCmdArg arg4 = getTermArg(term, 4);
-        acCmdArg arg5 = getTermArg(term, 5);
+        acCmdArg arg0 = getArg__13soGeneralTermCFi(term, 0);
+        acCmdArg arg1 = getArg__13soGeneralTermCFi(term, 1);
+        acCmdArg arg2 = getArg__13soGeneralTermCFi(term, 2);
+        acCmdArg arg3 = getArg__13soGeneralTermCFi(term, 3);
+        acCmdArg arg4 = getArg__13soGeneralTermCFi(term, 4);
+        acCmdArg arg5 = getArg__13soGeneralTermCFi(term, 5);
         soModelModule& model = moduleAccesser->getModelModule();
         int node;
         if (termId == 10024 || termId == 10025 || termId == 10026 || termId == 10030 || termId == 10031 ||
@@ -450,10 +446,11 @@ bool emGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
     case EmTerm_LrWithPostureParam: {
         CHECK_ARG_NUM(1, 1);
         void* postureParam;
-        if (getTermArg(term, 0).getArgType() == CmdArgType_ValueIndex) {
-            postureParam = soValueAccesser::getConstantIndefinite(moduleAccesser, getTermArg(term, 0).getValueIndexData(), 0);
+        if (getArg__13soGeneralTermCFi(term, 0).getArgType() == CmdArgType_ValueIndex) {
+            postureParam = soValueAccesser::getConstantIndefinite(
+                moduleAccesser, getArg__13soGeneralTermCFi(term, 0).getValueIndexData(), 0);
         } else {
-            postureParam = getTermArg(term, 0).getAddressData();
+            postureParam = getArg__13soGeneralTermCFi(term, 0).getAddressData();
         }
         return ENEMY().isLrWithPostureParam(postureParam);
     }

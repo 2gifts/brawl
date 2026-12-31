@@ -1,3 +1,4 @@
+#define GR_COLLISION_U8_BITS // the constructors store their int arguments straight into the bits
 #include <gf/gf_heap_manager.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_data.h>
@@ -23,7 +24,7 @@ extern "C" grCollisionLine* createLine__11grCollisionFUsPQ210grCollData8LineData
 grCollision* grCollision::create(Stage* stage, void* colData, Ground* ground, int enable) {
     grCollision* collision = new (Heaps::StageInstance) grCollision;
     if (collision != NULL) {
-        collision->m_isEnabled = enable & 1; // MATCH-ONLY: the bit is copied without a bool conversion
+        collision->m_isEnabled = enable;
         collision->m_isDynamic = false;
         collision->m_next = NULL;
         collision->m_prev = NULL;
@@ -38,7 +39,7 @@ grCollision* grCollision::create(Stage* stage, void* colData, Ground* ground, in
 grCollision* grCollision::createHeap(Stage* stage, void* colData, Ground* ground, int enable, Heaps::HeapType heapType) {
     grCollision* collision = new (heapType) grCollision;
     if (collision != NULL) {
-        collision->m_isEnabled = enable & 1; // MATCH-ONLY: the bit is copied without a bool conversion
+        collision->m_isEnabled = enable;
         collision->m_isDynamic = false;
         collision->m_next = NULL;
         collision->m_prev = NULL;
@@ -51,12 +52,12 @@ grCollision* grCollision::createHeap(Stage* stage, void* colData, Ground* ground
 }
 
 grCollision::grCollision(void* colData, int enable, int dynamic) {
-    m_isEnabled = enable & 1; // MATCH-ONLY: the bit is copied without a bool conversion
+    m_isEnabled = enable;
     m_isDynamic = false;
     m_next = NULL;
     m_prev = NULL;
     initialize(static_cast<grCollData*>(colData));
-    m_isDynamic = dynamic & 1; // MATCH-ONLY: as above
+    m_isDynamic = dynamic;
     collisionList().PushBack(this);
 }
 

@@ -24,19 +24,9 @@
 
 stClassInfoImpl<Stages::MarioPast, stMarioPast> stMarioPast::bss_loc_14;
 
-// MATCH-ONLY: the first word of the AI camera controller after its base holds flags of which only the top byte is used here.
-static inline u32* mpCameraFlags() {
-    return reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
-}
-
-// MATCH-ONLY: the same word seen as a bitfield with the top byte as its first field.
-struct stMarioPastCameraFlags {
-    u32 m_top : 8;
-    u32 m_rest : 24;
-};
-
-static inline stMarioPastCameraFlags* mpCameraFlagBits() {
-    return reinterpret_cast<stMarioPastCameraFlags*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
+// HYPOTHESIS: name. The trainer position the next replacement starts from.
+static inline u8 getPokeTrainerPosIndex(const Stage* stage) {
+    return stage->m_pokeTrainerPosIndex;
 }
 
 // BYTES: the class info inlines creation, but the standalone factory is also present.
@@ -72,13 +62,13 @@ stMarioPast::stMarioPast() : stMelee("stMarioPast", Stages::MarioPast) {
     m_liftSpeed = 0.0f;
     m_eventPrev = 0.0f;
     if (g_cmAIController != NULL) {
-        mpCameraFlagBits()->m_top = 1;
+        g_cmAIController->unk8 = 1;
     }
 }
 
 stMarioPast::~stMarioPast() {
     if (g_cmAIController != NULL) {
-        *mpCameraFlags() = *mpCameraFlags() & 0xFFFFFF;
+        g_cmAIController->unk8 = 0;
     }
     for (int i = 0; i < 2; i++) {
         m_collWork[i].destroy();
@@ -350,9 +340,7 @@ void stMarioPast::updateTrainer(float deltaFrame) {
             }
             break;
         case 1: {
-            // MATCH-ONLY: the reference makes the call below read the index again.
-            const u8& posIndex = m_pokeTrainerPosIndex;
-            int index = posIndex * 2;
+            int index = getPokeTrainerPosIndex(this) * 2;
             float limit = m_limit[1].m_x + 10.0f;
             if (m_pokeTrainerPos[index].m_x < limit || m_pokeTrainerPos[index + 1].m_x < limit) {
                 g_ftManager->notifyReplacePokeTrainer(m_pokeTrainerPosIndex);
