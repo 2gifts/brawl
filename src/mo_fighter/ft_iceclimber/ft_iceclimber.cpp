@@ -3,6 +3,7 @@ template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
 template <class T> class soArrayFixed;
 template <typename BC> class ftFighterBuilder;
 template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
 template <typename List, typename Transactors> class soKineticMediatorImpl;
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_REL_LINK_EXTERN
@@ -23,8 +24,14 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_POPO_ARTICLE_POOLS
 #define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN // BYTES: setAnimCmdData calls sora_melee's copy of the table assignment
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the weapons' kinetic builder destructor does not call the null mediator's
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define FT_ARTICLE_KIND_INFO ftPopoArticleKindInfo
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
 #define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
-#define FT_POPO_MEDIATOR_IN_CLASS // link order: the mediator's virtuals are written in its class
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
 #define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_SUB_NATIVE_ORDER
@@ -149,22 +156,118 @@ struct ftPopoArticleKind : wnArticleKindInfo {
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
 
-FT_DEFINE_ARTICLE_HOLDER(, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, getWeaponData104)
-FT_DEFINE_ARTICLE_HOLDER(, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, getWeaponData105)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, getWeaponData104)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, getWeaponData105)
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, getWeaponData106)
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, getWeaponData107)
 FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, getWeaponData108)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
-// The article activations need the fighter class (the mediator is declared before it).
-inline bool ftPopoArticleActivator<wnPopoBlizzard>::activate(wnPopoBlizzard* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle(weapon, acc); }
-inline bool ftPopoArticleActivator<wnPopoIceShot>::activate(wnPopoIceShot* weapon, soModuleAccesser* acc) {
-    u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
-    return ftPopoTransactor::getInstance()->activeArticle1(weapon, acc, etcResId);
+// Slots: 0 Blizzard, 1 ice shot, 2 iceberg, 3 rubber cord, 4 the iceberg's wind (the rest are unused).
+
+#define FT_POPO_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) WN_ARTICLE_UNUSED_SLOT(7, value) \
+    WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) WN_ARTICLE_UNUSED_SLOT(10, value) \
+    WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) WN_ARTICLE_UNUSED_SLOT(13, value) \
+    WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) WN_ARTICLE_UNUSED_SLOT(16, value)
+
+template <class W> struct ftPopoArticleActivator;
+template <> struct ftPopoArticleActivator<wnPopoBlizzard> {
+    static bool activate(wnPopoBlizzard* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle(weapon, acc); }
+};
+template <> struct ftPopoArticleActivator<wnPopoIceShot> {
+    static bool activate(wnPopoIceShot* weapon, soModuleAccesser* acc) {
+        u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
+        return ftPopoTransactor::getInstance()->activeArticle1(weapon, acc, etcResId);
+    }
+};
+template <> struct ftPopoArticleActivator<wnPopoIceBerg> {
+    static bool activate(wnPopoIceBerg* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle1(weapon, acc); }
+};
+template <> struct ftPopoArticleActivator<wnPopoRubber> {
+    static bool activate(wnPopoRubber* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle2(weapon, acc); }
+};
+template <> struct ftPopoArticleActivator<wnPopoIceBergWind> {
+    static bool activate(wnPopoIceBergWind* weapon, soModuleAccesser* acc) { return wnPopoIceBerg::activeArticle(weapon, acc); }
+};
+
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoBlizzard> >(static_cast<ftPopoBlizzardLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoIceShot> >(static_cast<ftPopoIceShotLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoIceBerg> >(static_cast<ftPopoIceBergLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoRubber> >(static_cast<ftPopoRubberLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerate<ftPopoArticleActivator<wnPopoIceBergWind> >(static_cast<ftPopoIceBergWindLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_POPO_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
 }
-inline bool ftPopoArticleActivator<wnPopoIceBerg>::activate(wnPopoIceBerg* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle1(weapon, acc); }
-inline bool ftPopoArticleActivator<wnPopoRubber>::activate(wnPopoRubber* weapon, soModuleAccesser* acc) { return ftPopo::activeArticle2(weapon, acc); }
-inline bool ftPopoArticleActivator<wnPopoIceBergWind>::activate(wnPopoIceBergWind* weapon, soModuleAccesser* acc) { return wnPopoIceBerg::activeArticle(weapon, acc); }
+
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return isGeneratableSlot<ftPopoBlizzardLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return isGeneratableSlot<ftPopoIceShotLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return isGeneratableSlot<ftPopoIceBergLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return isGeneratableSlot<ftPopoRubberLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return isGeneratableSlot<ftPopoIceBergWindLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POPO_UNUSED_SLOTS(false)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPopoBlizzardLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 1: return getActiveNumSlot<ftPopoIceShotLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 2: return getActiveNumSlot<ftPopoIceBergLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 3: return getActiveNumSlot<ftPopoRubberLevel>(WN_ARTICLE_SLOT_TAGS);
+    case 4: return getActiveNumSlot<ftPopoIceBergWindLevel>(WN_ARTICLE_SLOT_TAGS);
+    FT_POPO_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(3, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerateMaxNum(5, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    case 4: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    FT_POPO_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+// Shooting type-checks the article (the ice shot is fired too); the unused slots accept anything.
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser* acc, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnPopoBlizzard>(article, WN_ARTICLE_SLOT_TAGS);
+    case 1: return shootSlotIceShot(article, WN_ARTICLE_SLOT_TAGS);
+    case 2: return shootSlot<wnPopoIceBerg>(article, WN_ARTICLE_SLOT_TAGS);
+    case 3: return shootSlot<wnPopoRubber>(article, WN_ARTICLE_SLOT_TAGS);
+    case 4: return shootSlot<wnPopoIceBergWind>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_POPO_UNUSED_SLOTS(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 5; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPopoArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
 
 // ---- the fighter hooks -----------------------------------------------------------------------------------------------
 // The link events the Ice Climbers send each other (HYPOTHESIS: the field meanings follow the uses below).

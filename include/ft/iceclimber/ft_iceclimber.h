@@ -179,7 +179,7 @@ public:
         }
     }
 };
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftPopoKineticTransactor> > ftPopoKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftPopoKineticTransactor, ftPopoKineticTransactor, ftKineticTransactor, soKineticTransactHelper) > ftPopoKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.
