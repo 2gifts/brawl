@@ -16,6 +16,7 @@ force_active:
 - __fini_cpp_exceptions_reference
 - create__12hkScratchpadFv
 - getPos__8MuObjectFP5Vec3f
+- setLoopTex__16gfModelAnimationFb # Retained in main even without a linked caller.
 - __get_typeid
 - create__13hkSystemClockFv
 - startFileReadSyncMode__13ipKeyRecorderFv

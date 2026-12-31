@@ -5,6 +5,16 @@ namespace nw4r {
     namespace g3d {
         typedef f32 (*PlayPolicyFunc)(f32, f32, f32);
 
+        // Mirror the OGWS playback policies for the BrawlHeaders model types.
+        f32 PlayPolicy_Onetime(f32 start, f32 end, f32 frame);
+        f32 PlayPolicy_Loop(f32 start, f32 end, f32 frame);
+        enum AnmPolicy { ANM_POLICY_ONETIME, ANM_POLICY_LOOP, ANM_POLICY_MAX };
+
+        inline PlayPolicyFunc GetAnmPlayPolicy(AnmPolicy policy) {
+            static PlayPolicyFunc policyTable[ANM_POLICY_MAX] = {PlayPolicy_Onetime, PlayPolicy_Loop};
+            return policyTable[policy];
+        }
+
         // Minimal view of the ScnMdl vtable slots used here.
         struct ScnMdlAnmIf {
             virtual void v0();
@@ -26,20 +36,10 @@ namespace nw4r {
     }
 }
 
-extern "C" {
-f32 fn_8019D9E4(f32, f32, f32);
-f32 fn_8019D9EC(f32, f32, f32);
-}
-
 // Name lookups share the declarations used by muObject; BrawlHeaders lacks
 // the corresponding ResFile overloads.
 
 using namespace nw4r::g3d;
-
-static inline PlayPolicyFunc getPolicy(int policy) {
-    static PlayPolicyFunc policies[2] = { fn_8019D9E4, fn_8019D9EC };
-    return policies[policy];
-}
 
 static inline void setPolicy(void* anmObj, PlayPolicyFunc policy) {
     *(PlayPolicyFunc*)((char*)anmObj + 0x28) = policy;
@@ -230,7 +230,7 @@ gfModelAnimation::gfModelAnimation(ResFile* resFile, ResMdl* __restrict resMdl, 
 }
 
 void gfModelAnimation::setLoop(bool shouldLoop) {
-    PlayPolicyFunc policy = shouldLoop ? getPolicy(1) : getPolicy(0);
+    PlayPolicyFunc policy = shouldLoop ? GetAnmPlayPolicy(ANM_POLICY_LOOP) : GetAnmPlayPolicy(ANM_POLICY_ONETIME);
     if (m_anmObjChrRes) setPolicy(m_anmObjChrRes, policy);
     if (m_anmObjVisRes) setPolicy(m_anmObjVisRes, policy);
     if (m_anmObjTexPatRes) setPolicy(m_anmObjTexPatRes, policy);
@@ -239,12 +239,12 @@ void gfModelAnimation::setLoop(bool shouldLoop) {
     if (m_anmObjShpRes) setPolicy(m_anmObjShpRes, policy);
 }
 
-#define SETLOOP_FN(name, field)                        \
-    void gfModelAnimation::name(bool shouldLoop) {     \
-        PlayPolicyFunc policy = getPolicy(shouldLoop != 0); \
-        if (field) {                                   \
-            setPolicy(field, policy);                  \
-        }                                              \
+#define SETLOOP_FN(name, field)                                                                     \
+    void gfModelAnimation::name(bool shouldLoop) {                                                  \
+        PlayPolicyFunc policy = GetAnmPlayPolicy(shouldLoop ? ANM_POLICY_LOOP : ANM_POLICY_ONETIME);\
+        if (field) {                                                                                \
+            setPolicy(field, policy);                                                               \
+        }                                                                                           \
     }
 
 SETLOOP_FN(setLoopNode, m_anmObjChrRes)
