@@ -78,7 +78,8 @@ void hkMatrix3::setMulInverse(const hkMatrix3& lhs, const hkMatrix3& rhs) {
 // TODO: clean up (hkVector4::equals3 with the absolute values in hoisted locals; their declaration order z, y, x, w
 // picks the float registers of isApproximatelyEqual. The header form still serves hkRotation and hkMathUtil.)
 static inline hkBool hkMatrix3_equals3(const hkVector4& a, const hkVector4& v, hkReal epsilon) {
-    hkVector4 diff;
+    // BYTES: aligning the difference vector preserves register allocation in isApproximatelyEqual.
+    hkVector4 diff __attribute__((aligned(16)));
     hkReal az;
     hkReal ay;
     hkReal ax;
@@ -95,8 +96,6 @@ static inline hkBool hkMatrix3_equals3(const hkVector4& a, const hkVector4& v, h
 }
 
 hkBool hkMatrix3::isApproximatelyEqual(float epsilon, const hkMatrix3& other) const {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
     return hkMatrix3_equals3(m_col0, other.m_col0, epsilon) && hkMatrix3_equals3(m_col1, other.m_col1, epsilon) &&
            hkMatrix3_equals3(m_col2, other.m_col2, epsilon);
 }
