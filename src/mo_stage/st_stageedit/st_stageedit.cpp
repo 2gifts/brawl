@@ -1105,6 +1105,7 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
         }
         spread[r] = bits;
     }
+    u32* out = map;
     for (int r = 0; r < (int)height; r++) {
         u32 y = r;
         rows = &spread[y];
@@ -1115,7 +1116,8 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
         if (y + 1 < height) {
             bits |= rows[1];
         }
-        map[r] = bits;
+        *out = bits;
+        out++;
     }
     u32 all = (1 << width) - 1;
     int freeCount = 0;
@@ -1130,6 +1132,7 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
 
 // Picks the free cell nearest the centre: the rows at and above it, then the side columns, then the rows below.
 static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int centerX, int centerY, int& foundX, int& foundY) {
+    int lowReach;
     int reach = 1;
     int span = width * 2 + 1;
     for (u32 y = centerY; (int)y >= 0; reach += 4, y--) {
@@ -1184,10 +1187,10 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
         }
     }
     int bottomRow = height - 1;
-    reach = 1;
-    for (u32 y = centerY + 1; (int)y <= bottomRow; reach += 4, y++) {
-        int count = reach;
-        if (reach > span) {
+    lowReach = 1;
+    for (u32 y = centerY + 1; (int)y <= bottomRow; lowReach += 4, y++) {
+        int count = lowReach;
+        if (lowReach > span) {
             count = span;
         }
         for (int k = 0; k < count; k++) {

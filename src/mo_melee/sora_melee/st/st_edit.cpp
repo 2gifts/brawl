@@ -1119,6 +1119,7 @@ u32 stEdit::checkCollisionDisableLine(const u32* block) {
 // the place for the Pokemon Trainer's base and the restart point.
 // Widens the filled cells by `range` columns and one row, leaves the free cells in `map` and returns how many there are.
 static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int range, u32* spread, u32* map) {
+    const u32* rows;
     for (int r = 0; r < (int)height; r++) {
         u32 row = fill[r];
         u32 bits = 0;
@@ -1131,9 +1132,10 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
         }
         spread[r] = bits;
     }
+    u32* out = map;
     for (int r = 0; r < (int)height; r++) {
         u32 y = r;
-        const u32* rows = &spread[y];
+        rows = &spread[y];
         u32 bits = 0;
         if (y < height) {
             bits = rows[0];
@@ -1141,7 +1143,8 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
         if (y + 1 < height) {
             bits |= rows[1];
         }
-        map[r] = bits;
+        *out = bits;
+        out++;
     }
     u32 all = (1 << width) - 1;
     int freeCount = 0;
@@ -1156,8 +1159,9 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
 
 // Picks the free cell nearest the centre: the rows at and above it, then the side columns, then the rows below.
 static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int centerX, int centerY, int& foundX, int& foundY) {
-    int span = width * 2 + 1;
+    int lowReach;
     int reach = 1;
+    int span = width * 2 + 1;
     for (u32 y = centerY; (int)y >= 0; reach += 4, y--) {
         int count = reach;
         if (reach > span) {
@@ -1180,8 +1184,9 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
     }
     {
         int right = centerX + 1;
-        int left = centerX - 1;
+        int left;
         int last = width - 1;
+        left = centerX - 1;
         if (right < 0) {
             right = 0;
         }
@@ -1191,8 +1196,9 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
         if (last >= (int)width) {
             last = width - 1;
         }
+        int bottom;
         for (int grow = 0; right <= last && left >= 0; grow++, right++, left--) {
-            int bottom = centerY + grow / 2;
+            bottom = centerY + grow / 2;
             for (u32 y = centerY - grow / 2; (int)y <= bottom; y++) {
                 if (stEditCell(map, right, y, width, height) == 1) {
                     foundX = right;
@@ -1207,10 +1213,11 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
             }
         }
     }
-    reach = 1;
-    for (u32 y = centerY + 1; (int)y <= (int)(height - 1); reach += 4, y++) {
-        int count = reach;
-        if (reach > span) {
+    int bottomRow = height - 1;
+    lowReach = 1;
+    for (u32 y = centerY + 1; (int)y <= bottomRow; lowReach += 4, y++) {
+        int count = lowReach;
+        if (lowReach > span) {
             count = span;
         }
         for (int k = 0; k < count; k++) {
@@ -1231,6 +1238,8 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
     return false;
 }
 
+// Positions of the items: one per free run of cells on the top of the blocks (two points, the ends of the run), and
+// the place for the Pokemon Trainer's base and the restart point.
 // HYPOTHESIS: the item point table is (re)allocated by an inlined helper.
 static inline void stEditAllocItemPos(stEdit* stage, u8 spots) {
     if (stage->m_itemPos != NULL) {
@@ -1281,24 +1290,19 @@ void stEdit::setItemPosition() {
                     point.m_y = originY + (float)((r - 2) * 2 + 1) * -10.0f;
                     point.m_z = 0.0f;
                     m_itemPos[pointIndex] = point;
-                    float span = (float)(length * 2 - 1) * 10.0f;
-                    point.m_x += span;
+                    point.m_x += (float)(length * 2 - 1) * 10.0f;
                     m_itemPos[pointIndex + 1] = point;
                     pointIndex += 2;
                 }
             }
         }
     }
-    int centerX = m_minX + m_maxX;
-    int centerY = m_minY + m_maxY;
-    centerX /= 2;
-    centerY /= 2;
+    int centerX = (m_minX + m_maxX) / 2;
+    int centerY = (m_minY + m_maxY) / 2;
     Vec3f basePos;
     int cellY = m_minY - 1;
-    float baseX = originX + (float)(centerX * 2 + 1) * 10.0f;
-    float baseY = (originY - 10.0f) + (float)(cellY * 2 + 1) * -10.0f;
-    basePos.m_x = baseX;
-    basePos.m_y = baseY;
+    basePos.m_x = originX + (float)(centerX * 2 + 1) * 10.0f;
+    basePos.m_y = (originY - 10.0f) + (float)(cellY * 2 + 1) * -10.0f;
     basePos.m_z = -100.0f;
     int freeCount = stEditFreeCells(m_fillMask, m_width, m_height, 2, spread, map);
     if (freeCount == 0) {

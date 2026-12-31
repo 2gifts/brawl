@@ -2577,6 +2577,7 @@ static inline s32 pfent_iter_initialize(PF_ENT_ITER* p_iter, u32 index_start_fro
     index = p_iter->index;
     log2 = p_iter->p_vol->bpb.log2_bytes_per_sector - 5;
     p_iter->log2_entries_per_sector = log2;
+    p_iter->index = index_start_from;
     p_iter->offset_mask = (1 << p_iter->log2_entries_per_sector) - 1;
     p_iter->index = index_start_from;
     p_iter->file_sector_index = 0xFFFFFFFF;
