@@ -139,6 +139,9 @@ void hkPoolMemory::alignedDeallocate(void* p) {
 }
 
 // Row allocation helpers shared by allocateChunk and allocateChunkByRow.
+// HYPOTHESIS: hkPoolMemory::_updateStatsAllocate (PC SDK 6.6.0 header): empty with the memory statistics disabled.
+static inline void pmUpdateStatsAllocate(int nbytes, int cl) {}
+
 // HYPOTHESIS: the row lookup as one conditional.
 static inline int pmRowForSize(hkPoolMemory* self, int nbytes) {
     return nbytes <= 0x200 ? self->m_sizeToRow[nbytes] : self->m_largeSizeToRow[(nbytes - 1) >> 10];
@@ -237,6 +240,7 @@ void* hkPoolMemory::allocateChunk(int nbytes, int cl) {
 void* hkPoolMemory::allocateChunkByRow(int row, int cl) {
     m_numFree[row]++;
     m_stats[6] += m_rowToSize[row];
+    pmUpdateStatsAllocate(m_rowToSize[row], cl);
     void* p = m_freeList[row];
     void* result;
     if (p != 0) {

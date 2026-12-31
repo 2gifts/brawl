@@ -719,34 +719,38 @@ struct hkPoweredChainRestoreInfo {
 static inline const hkVector4& hkPoweredChain_angularVel(const hkVelocityAccumulator* a) { return a->m_angularVel; }
 static inline const hkVector4& hkPoweredChain_sumAngularVel(const hkVelocityAccumulator* a) { return a->unk50; }
 
-// HYPOTHESIS: Havok's hkSolver::getAngularDv0UserTau, inlined into both motor velocity functions of this unit: the
-// velocity value of one angular row for the motor's own tau and damping.
+// HYPOTHESIS: Havok's hkSolver::getAngularDv0UserTau, inlined into all three users in this unit: the velocity
+// value of one angular row for the motor's own tau and damping.
 static inline hkReal hkPoweredChain_angularDv0(const hkPoweredChainVelocityJacobian& jac, const hkVelocityAccumulator* a,
                                                const hkVelocityAccumulator* b, const hkVelocityAccumulator* info, hkReal tau,
                                                hkReal damping) {
     hkVector4 v;
-    hkVector4 da;
-    hkVector4 db;
-    hkVector4 pa;
-    hkVector4 pb;
-    da.setSub4(hkPoweredChain_angularVel(a), hkPoweredChain_sumAngularVel(a));
-    pa.setMul4(da, jac.m_angularA);
-    db.setSub4(hkPoweredChain_angularVel(b), hkPoweredChain_sumAngularVel(b));
-    pb.setMul4(db, jac.m_angularB);
+    {
+        hkVector4 da;
+        hkVector4 db;
+        da.setSub4(hkPoweredChain_angularVel(a), hkPoweredChain_sumAngularVel(a));
+        db.setSub4(hkPoweredChain_angularVel(b), hkPoweredChain_sumAngularVel(b));
+        hkVector4 pa;
+        hkVector4 pb;
+        pa.setMul4(da, jac.m_angularA);
+        pb.setMul4(db, jac.m_angularB);
+        v.setAdd4(pa, pb);
+    }
     hkVector4 q;
-    hkVector4 sa = hkPoweredChain_sumAngularVel(a);
-    hkVector4 sb = hkPoweredChain_sumAngularVel(b);
-    hkVector4 qa;
-    hkVector4 qb;
-    qa.setMul4(sa, jac.m_angularA);
-    qb.setMul4(sb, jac.m_angularB);
-    v.setAdd4(pa, pb);
-    q.setAdd4(qa, qb);
+    {
+        hkVector4 sa = hkPoweredChain_sumAngularVel(a);
+        hkVector4 sb = hkPoweredChain_sumAngularVel(b);
+        hkVector4 qa;
+        hkVector4 qb;
+        qa.setMul4(sa, jac.m_angularA);
+        qb.setMul4(sb, jac.m_angularB);
+        q.setAdd4(qa, qb);
+    }
     q.mul4(tau * info->unk40.x);
     v.mul4(damping);
     hkVector4 r;
     r.setAdd4(q, v);
-    hkSimdReal dot = r.horizontalAdd3();
+    hkReal dot = r.horizontalAdd3();
     return tau * jac.m_angularB.w - dot;
 }
 
@@ -1001,21 +1005,11 @@ struct Chain {
     Vec8* m_velocities;                                // 0x28 (entry i + 1 belongs to constraint i)
 };
 
-// The motor axis' velocity value, as hkPoweredChain_RestoreVelocityValue computes it.
-static inline hkReal velocityValue(int row, int channel, const Chain* info) {
-    const hkVelocityAccumulator* accA =
-        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
-    const hkVelocityAccumulator* accB =
-        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
-    const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
-    const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
-    return hkPoweredChain_angularDv0(jac, accA, accB, info->m_bodyInfo, motor.d, motor.e);
-}
-
 extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
     hkReal best = 0.0f;
     int bestConstraint = -1;
     int bestAxis = -1;
+    int i;
     const Vec8* velocities = chain->m_velocities + 1;
     const Entry& last = chain->m_entries[chain->m_numConstraints - 1];
     Vec8 next2;
@@ -1031,11 +1025,12 @@ extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
         Vec8 prod;
         hkMatrix6SetMulV(*(hkVector8*)&prod, last.m_block180,
                          *(const hkVector8*)&cur);
-        const Vec8& vel = velocities[chain->m_numConstraints - 1];
+        i = chain->m_numConstraints - 1;
+        const Vec8& vel = velocities[i];
         cur.m_lin.setSub4(vel.m_lin, prod.m_lin);
         cur.m_ang.setSub4(vel.m_ang, prod.m_ang);
     }
-    for (int i = chain->m_numConstraints - 1; i >= 0; i--) {
+    for (; i >= 0; i--) {
         int prev = i - 1;
         next2 = next;
         next = cur;
@@ -1069,8 +1064,13 @@ extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
         for (int j = 0; j < 3; j++) {
             int state = ((int)chain->m_motors[i].flags >> (j * 2)) & 3;
             if (state == 3 || state == 1) {
-                hkSimdReal value = velocityValue(i, j, chain);
                 hkReal v = sum.m_ang(j);
+                const hkPoweredChainMotorEntry_80292B24& motor = chain->m_motors[i].entries[j];
+                hkSimdReal value = hkPoweredChain_angularDv0(
+                    chain->m_jacobians[i * 3 + j],
+                    (const hkVelocityAccumulator*)(chain->m_accumulators + chain->m_accumulatorOffsets[i]),
+                    (const hkVelocityAccumulator*)(chain->m_accumulators + chain->m_accumulatorOffsets[i + 1]),
+                    chain->m_bodyInfo, motor.d, motor.e);
                 if ((state == 3 && v <= value) || (state == 1 && v >= value)) {
                     hkReal d = __fabs(v - value);
                     if (d > best) {

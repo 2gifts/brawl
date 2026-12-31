@@ -450,7 +450,7 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, co
 struct hkSolverMotorSchema;
 extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, hkSolverMotorSchema* schema, hkVector4* jac,
                             hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, void* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, const hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, void* accumulators, void* schema,
                             hkJacobianElement* jac, hkReal* sum);
@@ -672,7 +672,7 @@ static inline void hkSolveStepBody(const hkSolverInfo& info, hkSolverStepTemp& t
             } while (true);
             break;
         case 18:
-            fn_8029E1A8(info, schema, jac, a, b, sum, &delayed);
+            fn_8029E1A8(info, schema, (const hkVector4*)jac, a, b, sum, &delayed);
             jac = (hkJacobianElement*)((hk2Lin2AngJacobian*)jac)->next(1);
             sum += 1;
             schema += 0xC;
@@ -971,7 +971,7 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
             } while (true);
             break;
         case 18:
-            fn_8029E1A8(info, schema, jac, a, b, sum, &delayed);
+            fn_8029E1A8(info, schema, (const hkVector4*)jac, a, b, sum, &delayed);
             jac = (hkJacobianElement*)((hk2Lin2AngJacobian*)jac)->next(1);
             sum += 1;
             schema += 0xC;
@@ -1959,8 +1959,7 @@ extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, const vo
         i2 *= f;
     }
     i2 *= schema[6];
-    hkSolver_applyLinearImpulse(i0, jac, a, b, sum);
-    hkSolver_applyLinearImpulse(i1, jac + 3, a, b, sum + 1);
+    hkSolver_applyImpulse01(i0, i1, jac, a, b, sum);
     hkSolver_applyAngularImpulse(i2, jac + 6, a, b, sum + 2);
 }
 
@@ -2003,8 +2002,7 @@ extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, const vo
         i0 *= f;
         i1 *= f;
     }
-    hkSolver_applyLinearImpulse(i0, jac, a, b, sum);
-    hkSolver_applyLinearImpulse(i1, jac + 3, a, b, sum + 1);
+    hkSolver_applyImpulse01(i0, i1, jac, a, b, sum);
 }
 
 // Map name hkSolver__solve1dLinLimits: a bilateral row pushed only while the velocity error leaves [fr[1], fr[2]].
@@ -2062,50 +2060,67 @@ extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, hkSolverMotorS
 }
 #pragma pop
 
-// Map name hkSolver__solvePulley (HYPOTHESIS: matched by shape): one pulley row; the two bodies have their own linear
-// Jacobians (jac[0] / jac[1]) and angular ones (jac[2] / jac[3]); impulse = (rhs - J.v) * invJacDiag.
-extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, void* jacobian, hkVelocityAccumulator* a,
-                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
-    const hkVector4* jac = (const hkVector4*)jacobian;
-    hkVector4 dl;
-    hkVector4 p3;
-    hkVector4 p2;
-    hkVector4 p1;
-    hkVector4 p0;
-    p2.setMul4(a->m_angularVel, jac[2]);
-    p1.setMul4(b->m_linearVel, jac[1]);
-    p3.setMul4(b->m_angularVel, jac[3]);
-    p2.add4(p3);
-    p0.setMul4(a->m_linearVel, jac[0]);
-    dl.setSub4(p0, p1);
-    p2.add4(dl);
-    hkReal impulse = (jac[0].w - ((p2.x + p2.y) + p2.z)) * jac[2].w;
-    hkVector4 lb;
-    hkVector4 la;
-    hkVector4 db;
+// HYPOTHESIS: the pulley's impulse is applied by a one-use inline like hkSolver_applyLinearImpulse, with a linear row per
+// body.
+static inline void hkSolver_applyPulleyImpulse(hkReal impulse, const hkVector4* jac, hkVelocityAccumulator* a,
+                                               hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    const hkVector4& j3 = jac[3];
     hkVector4 da;
+    hkVector4 db;
+    hkVector4 la;
+    hkVector4 lb;
     da.setMul4(impulse, a->unk30);
     db.setMul4(impulse, b->unk30);
     la.setAll(da.w);
     lb.setAll(db.w);
-    la.setMul4(la, jac[0]);
-    lb.setMul4(lb, jac[1]);
-    da.setMul4(da, jac[2]);
-    db.setMul4(db, jac[3]);
+    la.setMul4(la, j0);
+    lb.setMul4(lb, j1);
     a->m_linearVel.x += la.x;
     a->m_linearVel.y += la.y;
     a->m_linearVel.z += la.z;
     b->m_linearVel.x -= lb.x;
     b->m_linearVel.y -= lb.y;
     b->m_linearVel.z -= lb.z;
+    da.setMul4(da, j2);
+    db.setMul4(db, j3);
     a->m_angularVel.x += da.x;
     a->m_angularVel.y += da.y;
     a->m_angularVel.z += da.z;
     b->m_angularVel.x += db.x;
     b->m_angularVel.y += db.y;
     b->m_angularVel.z += db.z;
-    *sum += impulse;
+    hkReal total = *sum;
+    *sum = total + impulse;
 }
+
+// Map name hkSolver__solvePulley (HYPOTHESIS: matched by shape): one pulley row; the two bodies have their own linear
+// Jacobians (jac[0] / jac[1]) and angular ones (jac[2] / jac[3]); impulse = (rhs - J.v) * invJacDiag.
+// MATCH-ONLY: with the apply half in a helper this is small enough to be auto-inlined into its callers.
+#pragma push
+#pragma auto_inline off
+extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, const hkVector4* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
+    hkVector4 dl;
+    hkVector4 p3;
+    hkVector4 p2;
+    hkVector4 p1;
+    hkVector4 p0;
+    p0.setMul4(a->m_linearVel, jac[0]);
+    p1.setMul4(b->m_linearVel, jac[1]);
+    p2.setMul4(a->m_angularVel, jac[2]);
+    p3.setMul4(b->m_angularVel, jac[3]);
+    dl.setSub4(p0, p1);
+    p2.add4(p3);
+    p2.add4(dl);
+    hkSimdReal dot = p2.horizontalAdd3();
+    hkSimdReal error = jac[0].w - dot;
+    hkReal impulse = error * jac[2](3);
+    hkSolver_applyPulleyImpulse(impulse, jac, a, b, sum);
+}
+#pragma pop
 
 // Map name hkSolver__solveSingleContact: a non-penetration row; only a positive velocity error is corrected.
 extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, const hkVector4* jac, hkVelocityAccumulator* a,

@@ -433,7 +433,6 @@ hkCollisionDispatcher::hkCollisionDispatcher(CreateFunc defaultCreationFunction,
 // TODO: clean up -- the setting values are kept in locals (copy propagation is off in the image: every product of two
 // constants is computed at run time).
 void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& input) {
-    int dummy __attribute__((aligned(16))) = 0;
     m_expectedMinPsiDeltaTime = input.m_minDeltaTime;
     m_expectedMaxLinearVelocity = input.m_maxLinearVelocity;
     hkReal gravityDistance = input.m_minDeltaTime * (0.5f * input.m_gravityLength * input.m_minDeltaTime);
@@ -524,13 +523,9 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
         q.unk10 = true;
     }
 
-    {
-        s8* row = m_collisionQualityIndex[0];
-        for (int i = 0; i < 9; i++) {
-            for (int j = 0; j < 9; j++) {
-                row[j] = 1;
-            }
-            row += 9;
+    for (int i = 0; i < 9; i++) {
+        for (int j = 0; j < 9; j++) {
+            m_collisionQualityIndex[i][j] = 1;
         }
     }
     m_collisionQualityIndex[1][1] = 0;

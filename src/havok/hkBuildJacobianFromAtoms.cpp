@@ -726,56 +726,101 @@ struct hkPulleyJacobianRow {
     hkVector4 m_angular[2]; // 0x20
 };
 
-// hkPulleyConstraintAtom builder: one row keeping lenA + leverage * lenB equal to the rope length, where lenA runs
-// from body A's pivot (baseA's translation) to the fixed pivot A and lenB from the fixed pivot B to body B's pivot.
-// TODO: clean up: C++ linkage (the atom-list builder calls it by this label); the work struct s (bodies, pivots,
-// rope directions, fixed pivots, rope length, leverage, step factors) mirrors the target's stack frame (0xB0..0x12C),
-// the separate info copy its 0x130 block. Remaining diffs are register allocation (the target needs no spill).
-extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstraintQueryIn& in,
-                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
-    hkPulleyJacobianInfo info;
-    info.m_pivotA = baseA.m_translation;
-    info.m_pivotB = baseB.m_translation;
-    info.m_fixedPivotA = atom->m_fixedPivotAinWorld;
-    info.m_fixedPivotB = atom->m_fixedPivotBinWorld;
-    info.m_ropeLength = atom->m_ropeLength;
-    info.m_leverageOnBodyB = atom->m_leverageOnBodyB;
-    struct {
-        const hkVelocityAccumulator* m_bodyA;
-        const hkVelocityAccumulator* m_bodyB;
-        hkVector4 m_pivotA;
-        hkVector4 m_pivotB;
-        hkVector4 m_ropeDirA;
-        hkVector4 m_ropeDirB;
-        hkVector4 m_fixedPivotA;
-        hkVector4 m_fixedPivotB;
-        hkReal m_ropeLength;
-        hkReal m_leverageOnBodyB;
-        hkReal m_rhsFactor;
-        hkReal m_tau;
-    } s __attribute__((aligned(16)));
+// Input of the two-linear row builder. HYPOTHESIS: hkJacobianBuilder::build2LinearAndRhsInfo of the PC SDK; member
+// names ours.
+struct hkBuild2LinearAndRhsInfo {
+    const hkVelocityAccumulator* m_bodyA; // 0x00
+    const hkVelocityAccumulator* m_bodyB; // 0x04
+    hkVector4 m_pivotA;                   // 0x10
+    hkVector4 m_pivotB;                   // 0x20
+    hkVector4 m_directionA;               // 0x30
+    hkVector4 m_directionB;               // 0x40
+    hkVector4 m_fixedPivotA;              // 0x50
+    hkVector4 m_fixedPivotB;              // 0x60
+    hkReal m_ropeLength;                  // 0x70
+    hkReal m_leverageOnBodyB;             // 0x74
+    hkReal m_rhsFactor;                   // 0x78
+    hkReal m_tau;                         // 0x7C
+} __attribute__((aligned(16)));
+
+// HYPOTHESIS: hkpVelocityAccumulator::getCenterOfMassInWorld of the PC SDK.
+static inline const hkVector4& hkGetCenterOfMassInWorld(const hkVelocityAccumulator* acc) { return acc->unk40; }
+
+// HYPOTHESIS: hkJacobianBuilder::build2LinearAndRhs of the PC SDK, the two-direction form of hkBuildLinearAndRhs.
+static inline void hkBuild2LinearAndRhs(const hkBuild2LinearAndRhsInfo& s, hkPulleyJacobianRow& jac) {
+    const hkVector4& directionA = s.m_directionA;
+    const hkVector4& directionB = s.m_directionB;
+    hkVector4 ropeDirB;
+    hkVector4 relA;
+    hkVector4 relB;
+    hkVector4 crossA;
+    hkVector4 crossB;
+    hkVector4 ropeA;
+    hkVector4 ropeB;
+    ropeDirB.setMul4(s.m_leverageOnBodyB, directionB);
+    jac.m_linear[0] = directionA;
+    jac.m_linear[1] = ropeDirB;
+    relA.setSub4(s.m_pivotA, hkGetCenterOfMassInWorld(s.m_bodyA));
+    relB.setSub4(s.m_pivotB, hkGetCenterOfMassInWorld(s.m_bodyB));
+    crossA.setCross(relA, directionA);
+    if (s.m_bodyA->m_matrixIsIdentity) {
+        jac.m_angular[0] = crossA;
+    } else {
+        jac.m_angular[0]._setRotatedDir(hkCoreFromWorld(s.m_bodyA), crossA);
+    }
+    crossB.setCross(ropeDirB, relB);
+    if (s.m_bodyB->m_matrixIsIdentity) {
+        jac.m_angular[1] = crossB;
+    } else {
+        jac.m_angular[1]._setRotatedDir(hkCoreFromWorld(s.m_bodyB), crossB);
+    }
+    hkVector4 b;
+    hkVector4 a;
+    a.setMul4(jac.m_angular[0], jac.m_angular[0]);
+    b.setMul4(jac.m_angular[1], jac.m_angular[1]);
+    hkSimdReal leverageSq = s.m_leverageOnBodyB * s.m_leverageOnBodyB;
+    a.setMul4(a, s.m_bodyA->unk30);
+    b.setMul4(b, s.m_bodyB->unk30);
+    a.add4(b);
+    hkSimdReal massInv = 1.1920929e-07f + (leverageSq * s.m_bodyB->unk30(3) + s.m_bodyA->unk30(3));
+    hkSimdReal diag = a.z + (a.x + a.y) + massInv;
+    jac.m_angular[0].w = s.m_tau / diag;
+    ropeA.setSub4(s.m_fixedPivotA, s.m_pivotA);
+    ropeB.setSub4(s.m_pivotB, s.m_fixedPivotB);
+    hkReal lenA = hkVector4_sqrtEstimate(ropeA.lengthSquared3());
+    hkReal lenB = hkVector4_sqrtEstimate(ropeB.lengthSquared3());
+    hkReal rhs = lenA + s.m_leverageOnBodyB * lenB;
+    rhs -= s.m_ropeLength;
+    jac.m_linear[0].w = rhs * s.m_rhsFactor;
+}
+
+// Schema of the pulley row (0x0C bytes). HYPOTHESIS: the layout past the tag.
+struct hk1dPulleySchemaData {
+    u32 m_tag;   // 0x00
+    u8 unk04[8]; // 0x04
+};
+
+// HYPOTHESIS: hkPulleyConstraintBuildJacobian of the PC SDK, inlined into the atom's builder.
+static inline void hkPulleyConstraintBuildJacobian(const hkPulleyJacobianInfo& info, const hkConstraintQueryIn& in,
+                                                   hkConstraintQueryOut& out) {
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    hkJacobianElement* element = (hkJacobianElement*)out.m_jacobians;
     hkJacobianSchema* schema = out.m_jacobianSchemas;
-
-    s.m_ropeDirA.setSub4(info.m_fixedPivotA, info.m_pivotA);
-    s.m_ropeDirB.setSub4(info.m_pivotB, info.m_fixedPivotB);
-    if (s.m_ropeDirA.lengthSquared3() > 1.1920929e-07f) {
-        s.m_ropeDirA.normalize3();
+    hk1dPulleySchemaData* data = (hk1dPulleySchemaData*)schema;
+    hkBuild2LinearAndRhsInfo s;
+    s.m_directionA.setSub4(info.m_fixedPivotA, info.m_pivotA);
+    s.m_directionB.setSub4(info.m_pivotB, info.m_fixedPivotB);
+    if (s.m_directionA.lengthSquared3() > 1.1920929e-07f) {
+        s.m_directionA.normalize3();
     } else {
-        s.m_ropeDirA = hkTransform::getIdentity().getColumn(0);
+        s.m_directionA = hkTransform::getIdentity().getColumn(0);
     }
-    if (s.m_ropeDirB.lengthSquared3() > 1.1920929e-07f) {
-        s.m_ropeDirB.normalize3();
+    if (s.m_directionB.lengthSquared3() > 1.1920929e-07f) {
+        s.m_directionB.normalize3();
     } else {
-        s.m_ropeDirB.setNeg4(hkTransform::getIdentity().getColumn(0));
+        s.m_directionB.setNeg4(hkTransform::getIdentity().getColumn(0));
     }
-    hkPulleyJacobianRow* jac = (hkPulleyJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    jac->m_linear[0] = s.m_ropeDirA;
-    hkVector4 ropeDirB;
-    ropeDirB.setMul4(s.m_ropeDirB, info.m_leverageOnBodyB);
-    jac->m_linear[1] = ropeDirB;
-
     s.m_bodyA = bodyA;
     s.m_bodyB = bodyB;
     s.m_pivotA = info.m_pivotA;
@@ -786,50 +831,28 @@ extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstrai
     s.m_leverageOnBodyB = info.m_leverageOnBodyB;
     s.m_rhsFactor = in.m_builderParam;
     s.m_tau = in.m_tau;
-
-    hkVector4 relA;
-    relA.setSub4(s.m_pivotA, s.m_bodyA->unk40);
-    hkVector4 relB;
-    relB.setSub4(s.m_pivotB, s.m_bodyB->unk40);
-    hkVector4 crossA;
-    crossA.setCrossLanes(relA, s.m_ropeDirA);
-    if (s.m_bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = crossA;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(s.m_bodyA), crossA);
-    }
-    hkVector4 crossB;
-    crossB.setCross(ropeDirB, relB);
-    if (s.m_bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1] = crossB;
-    } else {
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(s.m_bodyB), crossB);
-    }
-
-    hkVector4 a;
-    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    hkVector4 b;
-    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    a.setMul4(a, s.m_bodyA->unk30);
-    b.setMul4(b, s.m_bodyB->unk30);
-    a.add4(b);
-    hkReal diag = a.z + (a.x + a.y) +
-                  (1.1920929e-07f + (s.m_bodyA->unk30.w + s.m_leverageOnBodyB * s.m_leverageOnBodyB * s.m_bodyB->unk30.w));
-    jac->m_angular[0].w = s.m_tau / diag;
-
-    hkVector4 ropeA;
-    ropeA.setSub4(s.m_fixedPivotA, s.m_pivotA);
-    hkVector4 ropeB;
-    ropeB.setSub4(s.m_pivotB, s.m_fixedPivotB);
-    hkReal lenA = ropeA.length3();
-    hkReal lenB = ropeB.length3();
-    jac->m_linear[0].w = (lenA + s.m_leverageOnBodyB * lenB - s.m_ropeLength) * s.m_rhsFactor;
-
-    jac++;
-    *(u32*)schema = 0x120B000C;
-    schema = (hkJacobianSchema*)((char*)schema + 12);
-    out.m_jacobians = (hkJacobianElement*)jac;
+    hkPulleyJacobianRow* jac = (hkPulleyJacobianRow*)element;
+    hkBuild2LinearAndRhs(s, *jac);
+    data->m_tag = 0x120B000C;
+    element = (hkJacobianElement*)(jac + 1);
+    out.m_jacobians = element;
+    schema = (hkJacobianSchema*)(data + 1);
     out.m_jacobianSchemas = schema;
+}
+
+// hkPulleyConstraintAtom builder: one row keeping lenA + leverage * lenB equal to the rope length, where lenA runs
+// from body A's pivot (baseA's translation) to the fixed pivot A and lenB from the fixed pivot B to body B's pivot.
+// TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
+extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkPulleyJacobianInfo info;
+    info.m_pivotA = baseA.m_translation;
+    info.m_pivotB = baseB.m_translation;
+    info.m_fixedPivotA = atom->m_fixedPivotAinWorld;
+    info.m_fixedPivotB = atom->m_fixedPivotBinWorld;
+    info.m_ropeLength = atom->m_ropeLength;
+    info.m_leverageOnBodyB = atom->m_leverageOnBodyB;
+    hkPulleyConstraintBuildJacobian(info, in, out);
 }
 
 int hkLinSoftConstraintAtom::numSolverResults() const {

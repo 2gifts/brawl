@@ -1472,30 +1472,22 @@ void hk3AxisSweep::getAllAabbs(hkArray<hkAabb>& aabbs) const {
 }
 
 #pragma auto_inline off
+// The node's end point keys turned back into world units: key / scale - offset, per lane.
 void hk3AxisSweep::getAabbFromNode(const hkBpNode* node, hkAabb& aabb) const {
-    const hkBpEndPoint* xEnds = (const hkBpEndPoint*)m_axes[0].m_data;
-    const hkBpEndPoint* yEnds = (const hkBpEndPoint*)m_axes[1].m_data;
-    const hkBpEndPoint* zEnds = (const hkBpEndPoint*)m_axes[2].m_data;
     hkVector4 lo;
     hkVector4 hi;
-    lo.x = (hkReal)xEnds[node->m_index[4]].m_value;
-    hi.x = (hkReal)xEnds[node->m_index[5]].m_value;
-    lo.y = (hkReal)yEnds[node->m_index[0]].m_value;
-    hi.y = (hkReal)yEnds[node->m_index[2]].m_value;
-    lo.z = (hkReal)zEnds[node->m_index[1]].m_value;
-    hi.z = (hkReal)zEnds[node->m_index[3]].m_value;
-    hkReal invX = 1.0f / m_scale.x;
-    hkReal invY = 1.0f / m_scale.y;
-    hkReal invZ = 1.0f / m_scale.z;
-    lo.x *= invX;
-    lo.y *= invY;
-    lo.z *= invZ;
-    lo.w = 0.0f;
+    hkReal minX = (hkReal)m_axes[0][node->m_index[4]].m_value;
+    hkReal maxX = (hkReal)m_axes[0][node->m_index[5]].m_value;
+    hkReal minY = (hkReal)m_axes[1][node->m_index[0]].m_value;
+    hkReal maxY = (hkReal)m_axes[1][node->m_index[2]].m_value;
+    hkReal minZ = (hkReal)m_axes[2][node->m_index[1]].m_value;
+    hkReal maxZ = (hkReal)m_axes[2][node->m_index[3]].m_value;
+    hkSimdReal invX = 1.0f / m_scale.x;
+    hkSimdReal invY = 1.0f / m_scale.y;
+    hkSimdReal invZ = 1.0f / m_scale.z;
+    lo.set(minX * invX, minY * invY, minZ * invZ, 0.0f);
     lo.sub4(m_offsetLow);
-    hi.x *= invX;
-    hi.y *= invY;
-    hi.z *= invZ;
-    hi.w = 0.0f;
+    hi.set(maxX * invX, maxY * invY, maxZ * invZ, 0.0f);
     hi.sub4(m_offsetLow);
     aabb.m_min = lo;
     aabb.m_max = hi;
@@ -1835,6 +1827,10 @@ void hk3AxisSweep::addObject(hkBroadPhaseHandle* object, const hkAabb& aabb,
     }
 }
 
+// Havok's debug assertion. BYTES: compiled out here; removeObject keeps the record-form compare of the test
+// around its marker assertions (the official PC SDK 6.6.0 debug library has the test and both assertions there).
+#define HK_ASSERT(condition)
+
 // The pairs the object was in are reported (a marker drops the object from its list instead), its endpoints are
 // removed from the axes, and the last node moves into its slot (taking over its id).
 void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhaseHandlePair>& pairsOut) {
@@ -1915,10 +1911,15 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
                 }
             }
             int maxMarker = (m_axes[0][node.m_index[5]].m_value >> (16 - m_markerBits)) - 1;
+            if (maxMarker >= 0) {
+                HK_ASSERT(m_nodes[m_markers[maxMarker].m_nodeId].m_index[4] >= node.m_index[5]);
+                if (maxMarker < m_numMarkers - 1) {
+                    HK_ASSERT(m_nodes[m_markers[maxMarker + 1].m_nodeId].m_index[4] <= node.m_index[5]);
+                }
+            }
             for (int i = minMarker; i <= maxMarker; i++) {
                 hkArray<u16>& list = m_markers[i].m_list;
-                u32 old = numNodes - 1;
-                list[list.indexOf((u16)old)] = id;
+                list[list.indexOf((u16)(numNodes - 1))] = id;
             }
         }
     }
