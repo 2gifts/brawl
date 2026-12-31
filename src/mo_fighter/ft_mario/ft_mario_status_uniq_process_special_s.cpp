@@ -75,8 +75,9 @@ void ftMarioStatusUniqProcessSpecialS::exitStatus(soModuleAccesser* moduleAccess
 
 inline ftMarioStatusUniqProcessSpecialS::~ftMarioStatusUniqProcessSpecialS() { }
 
-// MATCH-ONLY: name this weak destructor after exitStatus and before the static initializer.
-// This unused function is stripped; its first reference preserves the native code and RTTI order.
+// BYTES: the weak destructor is first used here (weak copy order: after exitStatus, before the static initializer),
+// as the zero-code first use in gr_fzero_car.cpp; the linker strips this unused function. Without it the destructor
+// comes after the static initializer; defined in the class, the vtable comes before the dynamic_cast type records.
 static void nameCapeDestructorFirst(ftMarioStatusUniqProcessSpecialS* process) {
     process->~ftMarioStatusUniqProcessSpecialS();
 }
