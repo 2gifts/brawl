@@ -30,8 +30,8 @@ public:
     virtual float getAttackPowerMulArticle() = 0;
     virtual float getAttackReactionMul() = 0;
     virtual float getWalkSpeedMul() = 0;
-    virtual int getParamInt(u32, u32) = 0;
-    virtual float getParamFloat(u32, u32) = 0;
+    virtual int getParamInt(u32, u32, u32) = 0;
+    virtual float getParamFloat(u32, u32, u32) = 0;
     virtual void* getParamIndefinite(u32, u32) = 0;
 };
 static_assert(sizeof(soParamCustomizeModule) == 8, "Class is wrong size!");
@@ -68,8 +68,8 @@ public:
     virtual bool isCustomize(u32) const { return false; }
     virtual float getAttackReactionMul() { return 1.0f; }
     virtual float getWalkSpeedMul() { return 1.0f; }
-    virtual int getParamInt(u32, u32) { return 0; }
-    virtual float getParamFloat(u32, u32) { return 0.0f; }
+    virtual int getParamInt(u32, u32, u32) { return 0; }
+    virtual float getParamFloat(u32, u32, u32) { return 0.0f; }
     virtual void* getParamIndefinite(u32, u32) { return nullptr; }
     virtual float getAttackPowerMulArticle() { return 1.0f; }
 #else
@@ -97,8 +97,8 @@ public:
     virtual float getAttackPowerMulArticle() { return 1.0f; }
     virtual float getAttackReactionMul() { return 1.0f; }
     virtual float getWalkSpeedMul() { return 1.0f; }
-    virtual int getParamInt(u32, u32) { return 0; }
-    virtual float getParamFloat(u32, u32) { return 0.0f; }
+    virtual int getParamInt(u32, u32, u32) { return 0; }
+    virtual float getParamFloat(u32, u32, u32) { return 0.0f; }
     virtual void* getParamIndefinite(u32, u32) { return nullptr; }
 #endif
 };

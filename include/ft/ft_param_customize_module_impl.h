@@ -38,8 +38,8 @@ public:
     virtual float getWalkSpeedMul() {
         return m_walkSpeedMul;
     }
-    virtual int getParamInt(u32, u32);
-    virtual float getParamFloat(u32, u32);
+    virtual int getParamInt(u32, u32, u32);
+    virtual float getParamFloat(u32, u32, u32);
     virtual void* getParamIndefinite(u32, u32);
 
     virtual void applyKinoko(float p1);
