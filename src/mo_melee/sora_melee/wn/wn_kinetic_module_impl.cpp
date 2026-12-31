@@ -92,11 +92,11 @@ void wnKineticModuleImpl::setOutsideMovementGroundEnergyId(soKineticModule* modu
     }
 }
 
-void wnKineticModuleImpl::addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed) {
+void wnKineticModuleImpl::addSpeedOutside(soKineticEnergy::OutsideType type, const Vec3f* speed) {
     switch (type) {
     case soKineticEnergy::Outside_Movement_Ground:
         if (m_outsideGroundEnergyId != -1) {
-            soKineticUtility::addSpeedOutsideMovementGround(getEnergy(m_outsideGroundEnergyId), speed, m_moduleAccesser);
+            soKineticUtility::addSpeedOutsideMovementGround(getEnergy(m_outsideGroundEnergyId), const_cast<Vec3f*>(speed), m_moduleAccesser);
         }
         break;
     }

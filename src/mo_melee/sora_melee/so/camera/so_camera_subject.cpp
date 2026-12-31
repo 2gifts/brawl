@@ -267,20 +267,23 @@ void soCameraSubject::getCameraRangeGlobalRect(Rect2D* outRange) {
 
 // Sets the camera range from a global rectangle: the sides become distances from the owner's position (less the
 // scaled range offset), in the owner's unscaled units; facing left mirrors the horizontal sides.
-void soCameraSubject::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser) {
+// MATCH-ONLY: __restrict lets the range loads move above the calls' stores; posX is declared early for the register order.
+void soCameraSubject::setCameraRangeGlobalRect(Rect2D* __restrict range, soModuleAccesser* moduleAccesser) {
     Vec3f pos = moduleAccesser->getPostureModule().getPos();
     float lr = moduleAccesser->getPostureModule().getLr();
     float scale = moduleAccesser->getPostureModule().getScale();
     if (scale <= 0.0f) {
         return;
     }
-    float rr = range->m_right;
     float rl = range->m_left;
+    float posX;
+    float rr = range->m_right;
+    posX = pos.m_x;
     float down = range->m_down;
     float offsetY = m_offset.m_y;
     float up = range->m_up;
     float offsetX = m_offset.m_x * scale;
-    float left = (rr - pos.m_x - offsetX) / scale;
+    float left = (rr - posX - offsetX) / scale;
     m_range.m_range.m_left = left;
     float right = (rl - pos.m_x - offsetX) / scale;
     m_range.m_range.m_right = right;

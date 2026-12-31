@@ -104,11 +104,17 @@ static inline void tourSetTex(MuObject* obj, const char* material, const char* n
 
 // Puts the lines of a table for the number of fighters in the scene. The lines are moved to where the nodes of the table are: the
 // lines of the first round one below the other, the lines of the next rounds join the lines that lead to them.
-void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
+void muTourTable::setTableData(u32 playersPerMatch, u32 sizeIndex) {
 #include "mu/mu_tour_table_data.inc"
     int kind = playersPerMatch - 2;
     Vec3f pos;
     Vec3f end;
+    u32 round;
+    u32 connector;
+    u32 n;
+    int pathNo;
+    int line;
+    u8 passed;
 
     // Takes away the lines of the table that was shown before.
     m_group->Clear();
@@ -123,13 +129,12 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
     }
 
     const u8 (*matchPairs)[16][2] = reinterpret_cast<const u8 (*)[16][2]>(&pairs[kind][sizeIndex][0]);
-    int line = 0;           // the line of the table that is placed now
-    u32 connector = 0x3F;   // the line of the second kind that is placed now
-    for (u32 round = 0; round < m_shape.m_rounds; round++) {
-        const muTourRow* row = &rows[kind][sizeIndex][round - 1][0];
-        int pathNo = 0;
-        int passed = 0;
-        for (u32 n = 0; n < m_shape.m_fighters[round]; n++, row++) {
+    line = 0;
+    connector = 0x3F;
+    for (round = 0; round < m_shape.m_rounds; round++) {
+        pathNo = 0;
+        passed = 0;
+        for (n = 0; n < m_shape.m_fighters[round]; n++) {
             PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_group, m_objs[line + 1]->m_scnMdl, "MenTrnLine0000_TopN");
             if (round == 0) {
                 // The lines of the first round are one below the other.
@@ -144,6 +149,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
                 m_paths[n].m_line[0] = n;
                 m_paths[n].m_color[0] = 2;
             } else {
+                const muTourRow* row = &rows[kind][sizeIndex][round - 1][n];
                 // The line starts where the line of the former round ends, and goes up or down to the middle.
                 tourGetTrans(m_objs[0x3F + row->m_line], &pos);
                 m_objs[0x3F + row->m_line]->getPos(&end, "tpos01");
@@ -156,7 +162,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
                 m_rows[round - 1][n].m_line = row->m_line;
                 m_rows[round - 1][n].m_scale = row->m_scale;
                 m_rows[round - 1][n].m_fighters = row->m_fighters;
-                for (u32 k = 0; (u8)k < row->m_fighters; k++, pathNo++) {
+                for (u8 k = 0; k < row->m_fighters; k++, pathNo++) {
                     m_paths[pathNo].m_line[2 * round] = line;
                     m_paths[pathNo].m_color[2 * round] = 2;
                     if (row->m_scale == 2.0f) {
@@ -214,7 +220,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
             m_nodePos[round][i] = pos;
             tourGetTrans(m_objs[matchPairs[round][i][1]], &end);
             pos = end - pos;
-            m_nodePos[round][i].m_y += pos.m_y * 0.5f;
+            m_nodePos[round][i].m_y += pos.m_y / 2.0f;
             pos.m_z = 0.0f;
             pos.m_x = 0.0f;
             m_objs[connector]->setPos(&pos, "tpos01");
@@ -275,8 +281,8 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
     }
 
     // The table is in the middle of the screen.
-    m_basePos.m_y = (6.0f * m_shape.m_scale * (float)(m_shape.m_fighters[0] - 1)) * 0.5f;
-    m_basePos.m_x = (-4.5f * (float)(m_shape.m_rounds + 1)) * 0.5f;
+    m_basePos.m_y = (6.0f * m_shape.m_scale * (float)(m_shape.m_fighters[0] - 1)) / 2.0f;
+    m_basePos.m_x = (-4.5f * (float)(m_shape.m_rounds + 1)) / 2.0f;
     m_basePos.m_z = 0.0f;
     m_objs[0]->setTrans(&m_basePos);
     clearTable(1);
@@ -293,11 +299,9 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
             pos.m_y = 0.0f;
             pos.m_z = -1.5707964f;
             m_faceObjs[i]->setObjRotate(&pos);
-            const char* blank = "InfStc.000";
-            const char* material = "lambert87";
             m_msg->printf(i, "");
             m_badgeObjs[i]->setFrameVisible(0.0f);
-            tourSetTex(m_faceObjs[i], material, blank, m_texRes);
+            tourSetTex(m_faceObjs[i], "lambert87", "InfStc.000", m_texRes);
         }
     }
 }
