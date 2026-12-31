@@ -11,16 +11,6 @@
 #include <types.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h> // the unit's static initializer builds the two id tables
 
-// HYPOTHESIS: MSL's std::type_info (no <typeinfo> in this tree); typeid() needs it, == compares the names with strcmp.
-namespace std {
-class type_info {
-public:
-    const char* tname;
-    int tid;
-    bool operator==(const type_info& other) const { return strcmp(tname, other.tname) == 0; }
-};
-}  // namespace std
-
 // HYPOTHESIS: item creator fields read by stTriggerMng.
 struct stTriggerItemInfo {
     char _pad0[8];
@@ -611,10 +601,13 @@ static inline bool isSameEnemyKey(stActTriggerEnemyPopData* const& info, stTrigg
     return false;
 }
 
+// HYPOTHESIS: name; an inline getter of the original. Read through a const generator, the pop data gets the register
+// of the original (a plain or const local read of m_data scores 97.97%).
+static inline stActTriggerEnemyPopData* getPopData(const stActTriggerEnemyPop* pop) { return pop->m_data; }
+
 stActTriggerEnemyPop* stTriggerMng::getEnemyGenerator(stTriggerData* key) {
     for (u32 i = 0; i < m_enemyCreateNum; i++) {
-        // MATCH-ONLY: the reference gives the info pointer the last register.
-        stActTriggerEnemyPopData* const& info = m_enemyCreateList[i]->m_data;
+        stActTriggerEnemyPopData* info = getPopData(m_enemyCreateList[i]);
         if (info != NULL) {
             if (isSameEnemyKey(info, *key)) {
                 return m_enemyCreateList[i];
@@ -772,8 +765,6 @@ stObsTriggerSquareHitPointEffectCB* stTrigger::setHitPointEffectTrigger(grGimmic
         delete m_obsTriggerCB;
     }
     m_obsTriggerCB = cb;
-    // MATCH-ONLY: emit the type information referenced by the vtable in st_trigger_observe.
-    (void)typeid(stObsTriggerSquareHitPointEffectCB);
     return cb;
 }
 
@@ -805,6 +796,12 @@ void stTrigger::setWaterParam(grGimmickWaterData* data) {
     if (dynamic_cast<stObsTriggerSquareWaterCB*>(m_obsTriggerCB) != nullptr) {
         dynamic_cast<stObsTriggerSquareWaterCB*>(m_obsTriggerCB)->setParam(data);
     }
+}
+
+// UNUSED: stripped by the linker; only the type record of the hit point effect callback, which its cast needs, stays in
+// the unit's data. HYPOTHESIS: name and body (a getter in the shape of the parameter setters above).
+stObsTriggerSquareHitPointEffectCB* stTrigger::getHitPointEffectTrigger() {
+    return dynamic_cast<stObsTriggerSquareHitPointEffectCB*>(m_obsTriggerCB);
 }
 
 void stTrigger::process() {
