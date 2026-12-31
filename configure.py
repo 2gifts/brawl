@@ -1366,7 +1366,7 @@ config.libs = [
             Object(Matching, "sora/mt/mt_trig.cpp"),
             Object(Matching, "sora/mt/mt_prng_log.cpp"),
             Object(Matching, "sora/ph/ph_container.cpp", extra_cflags=["-RTTI off"]),
-            Object(NonMatching, "sora/ph/ph_2ndary_container.cpp"),
+            Object(Matching, "sora/ph/ph_2ndary_container.cpp"),
             Object(Matching, "sora/ph/ph_2ndary_constraint.cpp"),
             Object(Matching, "sora/ph/ph_2ndary_world.cpp"),
             Object(Matching, "sora/ph/ph_2ndary_controller.cpp"),

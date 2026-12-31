@@ -664,6 +664,9 @@ sora/ph/ph_container.cpp:
 
 sora/ph/ph_2ndary_container.cpp:
 	.text       start:0x80080B40 end:0x80081CE8
+	.data       start:0x804548A0 end:0x80454A90
+	.sdata      start:0x8059DBB0 end:0x8059DBF8
+	.sdata2     start:0x805A1B98 end:0x805A1BB0
 
 sora/ph/ph_2ndary_constraint.cpp:
 	.text       start:0x80081CE8 end:0x80082438
