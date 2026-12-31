@@ -2370,7 +2370,8 @@ static inline NtShared::SyncRequestNode* findRequest(u16 sequence) {
 // Stores the data packet of a console: its acknowledged sequence, the round-trip time of the echoed tick and, for every
 // sequence in the packet that has not arrived yet, the status bytes and the input data.
 int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
-    s32 dataSize;
+    // MATCH-ONLY: keep the peer and sync table offsets in their original registers.
+    s32 dataSize[1];
     NtShared::SyncPeer* peer;
     u16 acknowledged;
     u32 tick;
@@ -2407,8 +2408,8 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
     count = buffer[12];
     sequence = buffer[11] + (buffer[10] << 8);
     data = buffer + 13;
-    dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid].m_count;
-    stride = dataSize + 3;
+    dataSize[0] = lbl_805A0390->m_unk54 * lbl_805A0418[aid].m_count;
+    stride = dataSize[0] + 3;
     for (; count > 0; count--) {
         SyncRequestNode* node = findRequest(sequence);
         if (node != NULL) {
@@ -2435,7 +2436,7 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
                     netReport(lbl_8045E26C);
                     break;
                 }
-                memcpy(node->m_unk74 + lbl_805A0390->m_unk54 * lbl_805A0418[aid].m_start, data + 3, dataSize);
+                memcpy(node->m_unk74 + lbl_805A0390->m_unk54 * lbl_805A0418[aid].m_start, data + 3, dataSize[0]);
             }
         }
         data += stride;

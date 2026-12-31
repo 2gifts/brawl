@@ -11,6 +11,7 @@
 #include <revolution/OS/OSAlarm.h>
 #include <revolution/OS/OSInterrupt.h>
 #include <revolution/OS/OSThread.h>
+#include <revolution/SI/SISamplingRate.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -132,10 +133,9 @@ public:
 };
 extern Network g_Network;
 
-// Unnamed SDK functions (PAD / WPAD / KPAD) and Brawl helpers
+// SDK functions (PAD / WPAD / KPAD) and Brawl helpers
 extern "C" {
-void fn_801E74C8(int);
-void fn_80215E68();
+BOOL PADInit();
 void WPADGetWorkMemorySize();
 void WPADRegisterAllocator(void* (*)(u32), u8 (*)(void*));
 void KPADInit();
@@ -144,8 +144,8 @@ void KPADSetAccParam(int, float, float);
 int WPADIsDpdEnabled(int);
 void WPADControlDpd(int, int, int);
 void WPADSetConnectCallback(int, void (*)(int));
-void fn_80215FC4(PadStatusRaw*);
-void fn_80215C54(u32);
+u32 PADRead(PadStatusRaw*);
+BOOL PADReset(u32);
 int KPADRead(int, KpadStatusRaw*, int);
 void PADControlMotor(int, int);
 void WPADControlMotor(int, int);
@@ -348,8 +348,8 @@ gfPadSystem::gfPadSystem() {
     m_gameData = 0;
     m_0xb70 = 0;
 
-    fn_801E74C8(0xB);
-    fn_80215E68();
+    SISetSamplingRate(0xB);
+    PADInit();
     WPADGetWorkMemorySize();
     WPADRegisterAllocator(fn_80028808, fn_80028818);
     KPADInit();
@@ -454,7 +454,7 @@ void gfPadSystem::updateLow() {
 
 void gfPadSystem::updateLowGC(gfPadStatus* dest) {
     PadStatusRaw status[4];
-    fn_80215FC4(status);
+    PADRead(status);
     u32 mask = m_0x944;
     u32 resetMask = 0;
     for (int i = 0; i < 4; i++) {
@@ -470,7 +470,7 @@ void gfPadSystem::updateLowGC(gfPadStatus* dest) {
     }
     m_0x944 = mask;
     if (resetMask) {
-        fn_80215C54(resetMask);
+        PADReset(resetMask);
     }
     PadStatusRaw* st = status;
     for (int i = 0; i < 4; i++) {
