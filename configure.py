@@ -1759,7 +1759,7 @@ config.libs = [
             Object(Matching, "havok/hkContactUpdater.cpp"),
             Object(NonMatching, "havok/hkReportContactMgr.cpp"),
             Object(Matching, "havok/hkConstraintAtom.cpp"),
-            Object(NonMatching, "havok/hkSimpleContactConstraintAtomUtil.cpp"),
+            Object(Matching, "havok/hkSimpleContactConstraintAtomUtil.cpp"),
             Object(NonMatching, "havok/hkBallSocketChainData.cpp"),
             Object(NonMatching, "havok/hkPoweredChainData.cpp"),
             Object(NonMatching, "havok/hkGenericConstraintData.cpp"),
