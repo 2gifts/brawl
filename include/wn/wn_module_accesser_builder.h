@@ -913,10 +913,29 @@ public:
 
 #ifdef FT_POKETRAINER_ATTACK_SEVEN
 // The Final Smash names one group and then stores one group per part. The zero-absolute slot is four bytes and is not torn down.
+#ifdef WN_POKE_TRAINER_FINAL_UNIT
+// BYTES: a partial specialization in the article unit: its members are pending template functions, emitted between the
+// motion and the status builders as in the original.
+#ifdef WN_POKE_TRAINER_FINAL_ATTACK_DEPENDENT
+// BYTES: the part count stays a parameter, so the vector instances are first named when the builder is instantiated (after
+// the model builder's node set-up vector, as in the original vtable and member order).
+template <soCollision::Category Cat, u32 P, class M>
+class soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<Cat, P, 0, M, 1, false, true> > {
+#else
+template <soCollision::Category Cat, class M>
+class soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<Cat, 7, 0, M, 1, false, true> > {
+#endif
+#else
 template <>
 class soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 7, 0, soCollisionAttackModuleImpl, 1, false, true> > {
+#endif
+#ifdef WN_POKE_TRAINER_FINAL_ATTACK_DEPENDENT
+    soArrayVector<soCollisionAttackPart, P> m_attackPartArrayVector;
+    soArrayVector<soCollisionGroup, P> m_collisionGroupArrayVector;
+#else
     soArrayVector<soCollisionAttackPart, 7> m_attackPartArrayVector;
     soArrayVector<soCollisionGroup, 7> m_collisionGroupArrayVector;
+#endif
 #ifdef WN_POKE_TRAINER_FINAL_UNIT // the article unit builds the (empty) absolute array; the fighter never tears it down
     soArrayNull<soCollisionAttackAbsolute> m_attackAbsoluteArray;
 #else
