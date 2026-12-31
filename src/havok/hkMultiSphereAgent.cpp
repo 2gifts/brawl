@@ -610,13 +610,18 @@ void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdB
     const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.getShape();
     hkVector4Util::transformPoints(b.getTransform(), triB->getVertices(), 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
-    int numSpheres = msA->m_numSpheres;
+    // MATCH-ONLY: keep the count in the original register in both collision paths.
+    int numSpheres[1];
+    numSpheres[0] = msA->m_numSpheres;
     hkVector4 worldSpheres[8];
-    hkVector4Util::transformPoints(a.getTransform(), localSpheres, numSpheres, worldSpheres);
+    hkVector4Util::transformPoints(a.getTransform(), localSpheres, numSpheres[0], worldSpheres);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     const hkVector4* spherePos = worldSpheres;
-    for (int i = numSpheres - 1; i >= 0; localSpheres++, spherePos++, i--) {
-        hkSimdReal radiusSum = localSpheres->w + triB->m_radius;
+    for (int i = numSpheres[0] - 1; i >= 0; spherePos++, localSpheres++, i--) {
+        hkReal triangleRadius;
+        hkReal sphereRadius = localSpheres->w;
+        triangleRadius = triB->m_radius;
+        hkSimdReal radiusSum = sphereRadius + triangleRadius;
         hkCollideTriangleUtil::ClosestPointTriangleResult result;
         hkCollideTriangleUtil::closestPointTriangle(*spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
         if (result.m_distance < radiusSum + input.getTolerance()) {
