@@ -242,6 +242,11 @@ static inline void convertPad(gfPadStatus* status) {
     }
 }
 
+// HYPOTHESIS: name. The slot after a slot; reading the count through a pointer to const makes the search loop read it again.
+static inline u32 getNextSlot(const muTourEntryTask* task, u32 slot) {
+    return (slot + 1) % task->m_count;
+}
+
 // The main function of the screen: every state reads the pads and moves on when it should.
 void muTourEntryTask::processAnim() {
     char name[64];
@@ -631,15 +636,13 @@ void muTourEntryTask::processAnim() {
                     m_objs[OBJ_PANEL + m_curSlot]->changeAnimN(6, 0x11, true, false);
                     m_objs[OBJ_CHAR_A + m_curSlot]->setFrameVisible(0.0f);
                     m_prevSlot = m_curSlot;
-                    // MATCH-ONLY: the loop reads the number of fighters again.
-                    const u32& count = m_count;
-                    u32 next = (m_curSlot + 1) % m_count;
+                    u32 next = getNextSlot(this, m_curSlot);
                     for (;;) {
                         if (!(m_taken & (1 << next))) {
                             m_curSlot = next;
                             break;
                         }
-                        next = (next + 1) % count;
+                        next = getNextSlot(this, next);
                     }
                     m_objs[OBJ_PANEL + m_curSlot]->changeAnimN(2, 0x11, true, false);
                     m_state = State_PickPad;
@@ -1204,11 +1207,15 @@ void muTourEntryTask::initMdlData() {
     setName();
 }
 
+// HYPOTHESIS: name; an inline getter of the original (a plain load colours the pointer before the ones of the loop).
+static inline gmSelCharData* getSelCharData() {
+    return g_GameGlobal->m_selCharData;
+}
+
 // Tells the game who plays the match: the fighters (a fighter that is left to chance gets one of its alternatives), the kind
 // of each, the costume, the handicap, the name, and the pad that plays it.
 void muTourEntryTask::setVsState() {
-    // MATCH-ONLY: the comma stands for an inline getter of the original; it colours the pointer after the ones of the loop.
-    gmSelCharData* selCharData = (0, g_GameGlobal->m_selCharData);
+    gmSelCharData* selCharData = getSelCharData();
     selCharData->unk33 = 0;
     for (u32 i = 0; i < m_count; i++) {
         gmPlayerInitData* player = &selCharData->m_playersInitData[i];

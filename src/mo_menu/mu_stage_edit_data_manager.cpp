@@ -2,7 +2,7 @@
 #include <gm/gm_global.h>
 #include <mu/mu_stage_edit_ui.h>
 #include <st/st_data_container.h>
-#include <string.h>
+#include <cstring>
 
 muStageEditDataManager::muStageEditDataManager(int size, int load)
     : unk5D0(size), m_loaded(false), unk608(true), unk60C(NULL) {
@@ -34,11 +34,6 @@ bool muStageEditDataManager::isLoadFinish() {
         return true;
     }
     return true;
-}
-
-// MATCH-ONLY: the inline overload of the C++ library (MSL <cstring>); the C header that the menus use does not have it.
-inline char* strstr(char* str, const char* pattern) {
-    return strstr(static_cast<const char*>(str), pattern);
 }
 
 // Sorts the parts of the file into the tables of the categories (0 basic, 1 fixed, 2 gimmick, 3 all, 4 decoration).
@@ -92,7 +87,8 @@ void muStageEditDataManager::setData(stDataContainerData* data) {
     }
 }
 
-// MATCH-ONLY: the original calls this one out of line.
+// BYTES: setData calls this one out of line; without the pragma it is inlined there (the same pragma as hkBvAgent and
+// em_area_module_impl).
 #pragma auto_inline off
 u32 stDataContainer::createResId(const char* name) {
     return *reinterpret_cast<const u32*>(name);

@@ -36,7 +36,8 @@ struct muSnapShotNotice {
 };
 
 // A text of the message file: where it is and how long it is.
-// MATCH-ONLY: the two words are one structure so that the stack layout of the function that uses it is the same.
+// HYPOTHESIS: name; the text and its size are one structure in the original (two separate locals swap the stack slots
+// or the registers of getMineLabel in either declaration order).
 struct muSnapShotLabel {
     char* m_text;
     u32 m_size;
@@ -154,19 +155,19 @@ void muSnapShotTask::controlBrowsing() {
 
 void muSnapShotTask::controlBrowsingLoading() {
     muSnapShotLabel label;
-    Summary* summary[2];      // MATCH-ONLY: the second word is not used, it gives the frame the same size as the original
-    if (!getCurSummary(summary)) {
+    Summary* summary;
+    if (!getCurSummary(&summary)) {
         removeObjCore(m_work->m_objs[24]->m_sceneModel);
         m_work->m_state = 0;
-    } else if (summary[0] != NULL) {
-        if (summary[0]->m_info.get() != NULL && summary[0]->m_jpegInfo != NULL) {
+    } else if (summary != NULL) {
+        if (summary->m_info.get() != NULL && summary->m_jpegInfo != NULL) {
             MuObject* object = m_work->m_objs[24];
             float frames[4] = {0.0f, 1.0f, 0.0f, 2.0f};
             u8 bits = reinterpret_cast<muSnapShotMenuBits*>(g_GameGlobal->getGlobalRecordMenuDatap())->m_flags;
-            object->setFrameVisible(reinterpret_cast<float*>(reinterpret_cast<u8*>(frames) + ((bits >> 4) & 8))[*static_cast<const u8*>(summary[0]->m_jpegInfo)]);
+            object->setFrameVisible(reinterpret_cast<float*>(reinterpret_cast<u8*>(frames) + ((bits >> 4) & 8))[*static_cast<const u8*>(summary->m_jpegInfo)]);
             muCollection::Summary::Decoded* jpeg = &getWork()->m_jpeg;
             jpeg->m_pixels.reset(NULL);
-            *jpeg = fn_800C7324(summary[0], Heaps::MenuResource, 1);
+            *jpeg = fn_800C7324(summary, Heaps::MenuResource, 1);
             object->changeMaterialTex("photoMat", jpeg->m_pixels.unk0, jpeg->m_width, jpeg->m_height);
             removeObjCore(object->m_sceneModel);
             addObjCore(object->m_sceneModel);

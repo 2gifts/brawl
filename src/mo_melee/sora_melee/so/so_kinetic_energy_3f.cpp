@@ -2,6 +2,9 @@
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_ASSIGN_IN_PLACE // BYTES: updateEnergy adds the acceleration into the speed in place
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER // BYTES: the speed sum colours its halves in operand order (gr_dxbigblue_course_loop)
 #include <mt/mt_vector.h>
 #include <so/kinetic/so_kinetic_energy.h>
 #include <so/so_kinetic_utility.h>
@@ -49,22 +52,6 @@ void soKineticEnergy3f::resetEnergy(int, const Vec3f& speed, const Vec3f&, soMod
     m_limit3f = Vec3f(-1.0f, -1.0f, -1.0f);
 }
 
-// TODO: clean up -- MATCH-ONLY paired-single add with the original register assignment; should be Vec3f::operator+= once
-// the shared Vec3fAdd helper has a variant with these register lifetimes.
-static inline void Vec3fAddLocal(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
-    register f32 rxy, lxy, sxy, rz, lz, sz;
-    asm {
-        psq_l  lxy, Vec3f.m_x(lhs), 0, 0
-        psq_l  rxy, Vec3f.m_x(rhs), 0, 0
-        ps_add sxy, lxy, rxy
-        psq_l  lz, Vec3f.m_z(lhs), 1, 0
-        psq_l  rz, Vec3f.m_z(rhs), 1, 0
-        ps_add sz, lz, rz
-        psq_st sxy, Vec3f.m_x(pOut), 0, 0
-        psq_st sz, Vec3f.m_z(pOut), 1, 0
-    }
-}
-
 // TODO: clean up -- Vec3f::lengthSq() with the Z + (X + Y) grouping and no out-of-line call; should use the shared
 // MT_VEC3F_LENGTH_SQ_INLINE form of Vec3f::lengthSq.
 static inline float lengthSq3(const Vec3f& v) {
@@ -98,7 +85,7 @@ void soKineticEnergy3f::updateEnergy(soModuleAccesser* moduleAccesser) {
                 }
             }
         }
-        Vec3fAddLocal(&m_speed3f, &m_speed3f, &accel);
+        m_speed3f += accel;
         Vec3f target = m_targetSpeed3f;
         if (target.m_x < 0.0f)
             target.m_x = 0.0f;
@@ -152,8 +139,8 @@ void soKineticEnergy3f::updateEnergy(soModuleAccesser* moduleAccesser) {
     }
 }
 
-// TODO: clean up -- hand-written paired-single multiply; should be a shared Vec3f helper.
-// MATCH-ONLY: componentwise product in paired singles (the same style as Vec3fAdd).
+// BYTES: componentwise product in paired singles; mt_vector.h has no such helper (so_target_search_unit writes the
+// same paired-single product in place, and mt_vector.h's Vec3fAdd is the BYTES paired-single add).
 static inline void Vec3fMul(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
     register f32 fr3, fr2, fr1, fr0;
     // clang-format off

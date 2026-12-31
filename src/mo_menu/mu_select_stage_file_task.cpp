@@ -321,15 +321,19 @@ void muSelectStageFileTask::initStepNANDListing(muSelectStageFileTask* task) {
     task->m_io->requestListVF(3);
 }
 
+// BYTES: copy propagation is off for the two listing steps (as for the slot checks of st_trigger_actor): the device
+// stays a variable index, so the stores to the list keep the later loads of the list behind them.
+#pragma push
+#pragma opt_propagation off
 int muSelectStageFileTask::mainStepNANDListing(muSelectStageFileTask* task) {
     gfCollectionIO* io = task->getIO();
     if (!io->m_isReady) {
         return task->m_state;
     }
     if (io->m_result == 0 && !task->m_devNotReady) {
-        // MATCH-ONLY: volatile keeps the loads of the list behind the stores.
-        volatile muSelectStageFileListHead* list = &task->m_lists[Device_NAND];
-        list->m_list.m_numFile = task->makeFileList(Device_NAND, io->m_listCount, io->m_listData);
+        int device = Device_NAND;
+        muSelectStageFileListHead* list = &task->m_lists[device];
+        list->m_list.m_numFile = task->makeFileList(device, io->m_listCount, io->m_listData);
         list->m_isListed = 1;
         list->m_list.m_revision++;
     }
@@ -338,6 +342,7 @@ int muSelectStageFileTask::mainStepNANDListing(muSelectStageFileTask* task) {
     }
     return State_Idle;
 }
+#pragma pop
 
 void muSelectStageFileTask::initStepSDListing(muSelectStageFileTask* task) {
     task->m_io->requestListSD(3);
@@ -346,10 +351,9 @@ void muSelectStageFileTask::initStepSDListing(muSelectStageFileTask* task) {
 #pragma push
 #pragma opt_propagation off
 int muSelectStageFileTask::mainStepSDListing(muSelectStageFileTask* task) {
-    // MATCH-ONLY: as in mainStepNANDListing; the device in a local (with propagation off) keeps the
-    // address of the list in its own register.
+    // The device in a local (with propagation off) keeps the address of the list in its own register.
     int device = Device_SD;
-    volatile muSelectStageFileListHead* list = &task->m_lists[device];
+    muSelectStageFileListHead* list = &task->m_lists[device];
     gfCollectionIO* io = task->getIO();
     if (!io->m_isReady) {
         return task->m_state;
