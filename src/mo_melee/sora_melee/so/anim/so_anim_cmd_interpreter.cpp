@@ -1,5 +1,6 @@
 #define FT_MODULE_BUILDER
-#define IT_GENERAL_FLAG_DTOR
+#define SO_ANIM_CMD_INTERPRETER_PRIVATE_BASE
+#define SO_GENERAL_FLAG_DTOR_INLINE // BYTES: the result flag of dispatchCmdIf has a destructor, whose weak copy follows that function
 #include <em/em_switch_decide_module_impl.h>
 #include <em/term/em_general_term_decide_module_impl.h>
 #include <mt/mt_prng.h>
@@ -8,6 +9,17 @@
 #include <so/so_value_accesser.h>
 #include <so/transition/so_transition_module_impl.h>
 #include <types.h>
+
+typedef void (soAnimCmdInterpreter::*SystemCmdFunc)();
+
+// The group 1 commands (the ones that wait for the motion or for a random time), indexed by command type.
+static const SystemCmdFunc g_systemCmdFuncs[] = {
+    &soAnimCmdInterpreter::systemCmdFuncWaitLoop,
+    &soAnimCmdInterpreter::systemCmdFuncWaitMotionTransition,
+    &soAnimCmdInterpreter::systemCmdFuncSyncMotionFrame,
+    &soAnimCmdInterpreter::systemCmdFuncWaitRnadf,
+    &soAnimCmdInterpreter::systemCmdFuncWaitRnadi,
+};
 
 void soAnimCmdInterpreter::interpretCmd(soModuleAccesser* moduleAccesser, float timeStep) {
     m_moduleAccesser = moduleAccesser;
@@ -50,11 +62,11 @@ bool soAnimCmdInterpreter::dispatchCmdIf(const acAnimCmd* cmd) {
     if (m_moduleAccesser == nullptr) {
         return false;
     }
-    u32 resultWord = 0;
+    soGeneralFlag<s32> result(0);
     soGeneralTermDecideModule* decider = static_cast<soGeneralTermDecideModule*>(m_moduleAccesser->m_enumerationStart->m_generalTermDecideModule);
     // HYPOTHESIS: the term is the argument list, as transition commands cast the same table.
     soGeneralTerm term(const_cast<acAnimCmd*>(cmd)->getArgList());
-    return decider->checkEstablish(&term, m_moduleAccesser, &resultWord, 0);
+    return decider->checkEstablish(&term, m_moduleAccesser, (u32*)&result.flag, 0);
 }
 
 static inline acCmdArg getKindArg(const soArrayContractibleTable<const acCmdArgConv>& args) { return acGetCmdArg(args, 0); }
@@ -77,37 +89,6 @@ s32 soAnimCmdInterpreter::dispatchCmdSwitch(const acAnimCmd* cmd) {
     return decider->decideSwitch(kindArg.getIntData(), &args, m_moduleAccesser);
 }
 
-typedef void (soAnimCmdInterpreter::*SystemCmdFunc)();
-
-// The group 1 commands (the ones that wait for the motion or for a random time), indexed by command type.
-static const SystemCmdFunc g_systemCmdFuncs[] = {
-    &soAnimCmdInterpreter::systemCmdFuncWaitLoop,
-    &soAnimCmdInterpreter::systemCmdFuncWaitMotionTransition,
-    &soAnimCmdInterpreter::systemCmdFuncSyncMotionFrame,
-    &soAnimCmdInterpreter::systemCmdFuncWaitRnadf,
-    &soAnimCmdInterpreter::systemCmdFuncWaitRnadi,
-};
-
-// Offers a command to the observers of its group until one of them takes it; true if one did.
-static inline bool notifyAnimCmdObservers(soAnimCmdInterpreter* interpreter, s8 group, const acAnimCmd* cmd) {
-    if (interpreter->m_moduleAccesser == nullptr) {
-        return false;
-    }
-    if (interpreter->m_moduleAccesser != nullptr) {
-        soInstanceManagerFullProperty<soAnimCmdEventObserver*>* list = interpreter->getObserverList();
-        soAnimCmdEventObserver* observer;
-        int num = list->size();
-        for (int i = 0; i < num; i++) {
-            observer = list->atIndexFast(i);
-            if (observer->isObserv(group) == true
-                && observer->notifyEventAnimCmd(const_cast<acAnimCmd*>(cmd), interpreter->m_moduleAccesser, interpreter->m_kind) == true) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 // Runs a group 1 command itself and offers every other command to the observers until one of them takes it.
 void soAnimCmdInterpreter::interpretNotSystemCmd() {
     const acAnimCmd* cmd = getCurrentCmd();
@@ -123,8 +104,20 @@ void soAnimCmdInterpreter::interpretNotSystemCmd() {
                 (this->*func)();
             }
         }
-    } else if (unk30Field2 == 0) {
-        notifyAnimCmdObservers(this, group, cmd);
+    } else {
+        if (unk30Field2 != 0 || m_moduleAccesser == nullptr) {
+            return;
+        }
+        soInstanceManagerFullProperty<soAnimCmdEventObserver*>* list = getObserverList();
+        int num = list->size();
+        for (int i = 0; i < num; i++) {
+            soAnimCmdEventObserver* observer = list->atIndexFast(i);
+            if (observer->isObserv(group) == true) {
+                if (observer->notifyEventAnimCmd(const_cast<acAnimCmd*>(cmd), m_moduleAccesser, m_kind) == true) {
+                    return;
+                }
+            }
+        }
     }
 }
 
@@ -234,38 +227,6 @@ void soAnimCmdInterpreter::systemCmdFuncSyncMotionFrame() {
     }
 }
 
-void soAnimCmdInterpreter::systemCmdFuncWaitRnadi() {
-    if (m_moduleAccesser == nullptr) {
-        return;
-    }
-    if (m_currentCmd == nullptr) {
-        return;
-    }
-    const acAnimCmd* cmd = getCurrentCmd();
-    s32 maximum;
-    s32 minimum = 0;
-    acCmdArg argument;
-    cmd->getArg(&argument, 0);
-    if (argument.getArgType() == 0) {
-        maximum = argument.getIntData();
-    } else {
-        maximum = soValueAccesser::getValueInt(m_moduleAccesser, argument.getValueIndexData(), 0);
-    }
-    if (cmd->getArgNum() >= 2) {
-        minimum = maximum;
-        cmd->getArg(&argument, 1);
-        if (argument.getArgType() == 0) {
-            maximum = argument.getIntData();
-        } else {
-            maximum = soValueAccesser::getValueInt(m_moduleAccesser, argument.getValueIndexData(), 0);
-        }
-    }
-    if (maximum - minimum > 0) {
-        minimum += randi(maximum - minimum);
-    }
-    systemCmdFuncWaitSub(minimum);
-}
-
 void soAnimCmdInterpreter::systemCmdFuncWaitRnadf() {
     if (m_moduleAccesser == nullptr) {
         return;
@@ -299,15 +260,35 @@ void soAnimCmdInterpreter::systemCmdFuncWaitRnadf() {
     systemCmdFuncWaitSub(minimum);
 }
 
-// The original has this weak copy here; so_null.cpp uses it.
-template <> soGeneralFlag<s32>::~soGeneralFlag() { }
-
-// TODO: clean up, give variables real names
-namespace jj_711DC {
-extern "C" void __dt__20soAnimCmdInterpreterFv(void*);
-
-extern "C" void fn_27_711DC(void* self) {
-    __dt__20soAnimCmdInterpreterFv(reinterpret_cast<u8*>(self) - 0x34);
-}
+void soAnimCmdInterpreter::systemCmdFuncWaitRnadi() {
+    if (m_moduleAccesser == nullptr) {
+        return;
+    }
+    if (m_currentCmd == nullptr) {
+        return;
+    }
+    const acAnimCmd* cmd = getCurrentCmd();
+    s32 maximum;
+    s32 minimum = 0;
+    acCmdArg argument;
+    cmd->getArg(&argument, 0);
+    if (argument.getArgType() == 0) {
+        maximum = argument.getIntData();
+    } else {
+        maximum = soValueAccesser::getValueInt(m_moduleAccesser, argument.getValueIndexData(), 0);
+    }
+    if (cmd->getArgNum() >= 2) {
+        minimum = maximum;
+        cmd->getArg(&argument, 1);
+        if (argument.getArgType() == 0) {
+            maximum = argument.getIntData();
+        } else {
+            maximum = soValueAccesser::getValueInt(m_moduleAccesser, argument.getValueIndexData(), 0);
+        }
+    }
+    if (maximum - minimum > 0) {
+        minimum += randi(maximum - minimum);
+    }
+    systemCmdFuncWaitSub(minimum);
 }
 

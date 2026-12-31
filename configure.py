@@ -3819,7 +3819,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soKineticEnergy.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_ftOutsideEventObserver.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_archive_db.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_full_property_soAnimCmdControlUnit_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_template_weak_D8834.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_full_property_soKineticEnergy_part2.cpp"),
