@@ -120,9 +120,6 @@ static inline Vec2f& wnemVec2At(void* base, int offset) {
 }
 
 
-void wnemSimple::RequestDeactive() {
-    m_requestDeactive = true;
-}
 
 // The glow module of the accesser (the accesser has no accessor for it).
 static inline soGlowModule& wnemGlowModule(soModuleAccesser* moduleAccesser) {
@@ -130,76 +127,12 @@ static inline soGlowModule& wnemGlowModule(soModuleAccesser* moduleAccesser) {
 }
 
 // Clears the interpreters of the three sub groups.
-void wnemSimple::resetAnimCmd() {
-    soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
-    animCmd.resetInterpreter3(4, NULL, m_moduleAccesser);
-    animCmd.resetInterpreter3(2, NULL, m_moduleAccesser);
-    animCmd.resetInterpreter3(3, NULL, m_moduleAccesser);
-}
 
-bool wnemSimple::setProcFnc_HpZero(s32 id) {
-    if (id == -1) {
-        m_procFncHpZero = NULL;
-    } else {
-        m_procFncHpZero = emWeaponManager::getInstance()->GetProcFncPtr(id);
-        if (m_procFncHpZero != NULL) {
-            return true;
-        }
-    }
-    return false;
-}
 
-bool wnemSimple::setProcFnc_LifeZero(s32 id) {
-    if (id == -1) {
-        m_procFncLifeZero = NULL;
-    } else {
-        m_procFncLifeZero = emWeaponManager::getInstance()->GetProcFncPtr(id);
-        if (m_procFncLifeZero != NULL) {
-            return true;
-        }
-    }
-    return false;
-}
 
-bool wnemSimple::setProcFnc_TouchGround(s32 id) {
-    if (id == -1) {
-        m_procFncTouchGround = NULL;
-    } else {
-        m_procFncTouchGround = emWeaponManager::getInstance()->GetProcFncPtr(id);
-        if (m_procFncTouchGround != NULL) {
-            return true;
-        }
-    }
-    return false;
-}
 
-bool wnemSimple::setProcFnc_HitShell(s32 id) {
-    if (id == -1) {
-        m_procFncHitShell = NULL;
-    } else {
-        m_procFncHitShell = emWeaponManager::getInstance()->GetProcFncPtr(id);
-        if (m_procFncHitShell != NULL) {
-            return true;
-        }
-    }
-    return false;
-}
 
-void wnemSimple::resetFrameCounter(s32 index) {
-    if (index <= -1 || index >= 2) {
-        return;
-    }
-    gfGameFrameCounter& counter = m_frameCounters[index];
-    counter.reset();
-    counter.start();
-}
 
-u32 wnemSimple::getFrameCounter(s32 index) {
-    if (index <= -1 || index >= 2) {
-        return 0;
-    }
-    return m_frameCounters[index].getCounter();
-}
 
 // HYPOTHESIS: the float work value the weapon's scaled values grow with (the Enemy's helpers use ValueFloat_LevelScale,
 // 0x1100000c; the weapon's accesser reads the first float of the same group, Weapon's Float_Active_Global_Frame).
@@ -475,8 +408,18 @@ void wnemSimple::SetDefault() {
     wnemByteAt(this, 0x21B4) = 1;
 }
 
+#pragma auto_inline on
+void wnemSimple::initialize() {
+    Weapon::initialize();
+}
+
+void wnemSimple::RequestDeactive() {
+    m_requestDeactive = true;
+}
+
 // Copies the shot description and the work block into the weapon's own state.
 // HYPOTHESIS: the second argument is the emWeaponParamWork of the shot (its launch speed and acceleration).
+#pragma auto_inline off
 bool wnemSimple::setupParam(emShotParam* param, emWeaponParamWork* work, float lr) {
     unk21B9 = false;
     unk21B8 = false;
@@ -524,24 +467,7 @@ bool wnemSimple::setupParam(emShotParam* param, emWeaponParamWork* work, float l
     return true;
 }
 
-bool wnemSimple::executeAnimCmd(s32 cmd, s32 group, s32 isOneShot) {
-    if (cmd != 0) {
-        soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
-        if (isOneShot == 0) {
-            if (group == 2) {
-                animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
-            } else {
-                animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
-            }
-        } else {
-            animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
-            animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
-            animCmd.resetInterpreter3(group, NULL, m_moduleAccesser);
-        }
-    }
-}
 #pragma auto_inline on
-
 void wnemSimple::activate(wnemSimple_Data* work, int founderTaskId, int resourceId, int arg4, bool flag, Vec3f* pos,
                           float lr, int team, float scale, int, u32 life, s16 manageId) {
     struct wnemShotDataCopy {
@@ -716,6 +642,41 @@ void wnemSimple::setupGroundData() {
     }
 }
 
+// The hit spheres of the description (two parts; a missing second sphere and a missing set take the null data), then
+// the hit module's reset at the activation position.
+void wnemSimple::setupCollisionHitData(float posX, float scale, SituationKind situation, float lr) {
+    soCollisionHitModule& hitModule = m_moduleAccesser->getCollisionHitModule();
+    if (m_shotWork.m_param->m_hitDataSet != NULL) {
+        hitModule.set(0, m_shotWork.m_param->m_hitDataSet->m_elements, 0);
+        if (static_cast<s32>(m_shotWork.m_param->m_hitDataSet->m_size) >= 2) {
+            hitModule.set(1, m_shotWork.m_param->m_hitDataSet->m_elements + 1, 0);
+        } else {
+            hitModule.set(1, reinterpret_cast<soCollisionHitData*>(s_nullHitData), 0);
+        }
+    } else {
+        hitModule.set(0, reinterpret_cast<soCollisionHitData*>(s_nullHitData), 0);
+        hitModule.set(1, reinterpret_cast<soCollisionHitData*>(s_nullHitData), 0);
+    }
+    hitModule.reset(posX, scale, situation, lr, 0);
+}
+
+// Sets the invincibility of the weapon's hit module: the weapon is hittable only when it asked for hit status (the
+// byte at 0x21B8) and its description keeps it.
+void wnemSimple::setupCollisionHitStatus() {
+    soCollisionHitModule& hitModule = m_moduleAccesser->getCollisionHitModule();
+    if (unk21B8) {
+        if (m_shotWork.m_param->m_hitDataSet != NULL) {
+            hitModule.resetStatusGlobal(0);
+            hitModule.resetStatusAll(0);
+            hitModule.cancelXluGlobal(0);
+        } else {
+            hitModule.setXluGlobal(0);
+        }
+    } else {
+        hitModule.setXluGlobal(0);
+    }
+}
+
 // A weapon linked to a glowing owner (link connection 3) takes over the owner's glow values.
 void wnemSimple::setupGlowModule() {
     if (m_moduleAccesser->getLinkModule().isParentGlow(3) == 1) {
@@ -751,6 +712,32 @@ void wnemSimple::resetAnimCmd(u32 index) {
     m_moduleAccesser->getAnimCmdModule().resetInterpreter3(set->m_data[index].m_kind, NULL, m_moduleAccesser);
 }
 
+void wnemSimple::resetAnimCmd() {
+    soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
+    animCmd.resetInterpreter3(4, NULL, m_moduleAccesser);
+    animCmd.resetInterpreter3(2, NULL, m_moduleAccesser);
+    animCmd.resetInterpreter3(3, NULL, m_moduleAccesser);
+}
+
+#pragma auto_inline off
+bool wnemSimple::executeAnimCmd(s32 cmd, s32 group, s32 isOneShot) {
+    if (cmd != 0) {
+        soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
+        if (isOneShot == 0) {
+            if (group == 2) {
+                animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
+            } else {
+                animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
+            }
+        } else {
+            animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
+            animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
+            animCmd.resetInterpreter3(group, NULL, m_moduleAccesser);
+        }
+    }
+}
+
+#pragma auto_inline on
 bool wnemSimple::executeAnimCmd(u32 index) {
     wnemAnimCmdSet* set = m_shotWork.m_param->m_animCmdSet;
     if (set == NULL) {
@@ -843,6 +830,25 @@ void wnemSimple::removeConstraint() {
     }
 }
 
+// The weapon's model root node follows its posture (scale, rotation and position), unless the flag at 0x21B5 hands the
+// node update to the stage object.
+void wnemSimple::updateNodeSRT() {
+    // TODO: the flag at 0x21B5 lies inside the emShot work block of the header (unk2C[5]); see updatePosture.
+    if (unk21B5) {
+        StageObject::updateNodeSRT();
+    } else {
+        soModuleAccesser* moduleAccesser = m_moduleAccesser;
+        float scaleValue = moduleAccesser->getPostureModule().getScale();
+        Vec3f scale;
+        scale.m_x = scale.m_y = scale.m_z = scaleValue;
+        Vec3f rotation;
+        Vec3f position;
+        position = moduleAccesser->getPostureModule().getPos();
+        rotation = moduleAccesser->getPostureModule().getRot(0);
+        moduleAccesser->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
+    }
+}
+
 bool wnemSimple::changeProcFnc(s32 id, s32 isForce) {
     if (isForce != 0 && static_cast<s32>(m_weaponKind) == id) {
         return true;
@@ -876,6 +882,54 @@ bool wnemSimple::changeProcFnc1(void* proc, s32 isForce) {
         m_procFncHitShell = NULL;
         wnemReport("wnemSimple::changeProcFnc( in newProcFuncPtr ) : change new procFnc \n");
         return true;
+    }
+    return false;
+}
+
+bool wnemSimple::setProcFnc_HpZero(s32 id) {
+    if (id == -1) {
+        m_procFncHpZero = NULL;
+    } else {
+        m_procFncHpZero = emWeaponManager::getInstance()->GetProcFncPtr(id);
+        if (m_procFncHpZero != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool wnemSimple::setProcFnc_LifeZero(s32 id) {
+    if (id == -1) {
+        m_procFncLifeZero = NULL;
+    } else {
+        m_procFncLifeZero = emWeaponManager::getInstance()->GetProcFncPtr(id);
+        if (m_procFncLifeZero != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool wnemSimple::setProcFnc_TouchGround(s32 id) {
+    if (id == -1) {
+        m_procFncTouchGround = NULL;
+    } else {
+        m_procFncTouchGround = emWeaponManager::getInstance()->GetProcFncPtr(id);
+        if (m_procFncTouchGround != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool wnemSimple::setProcFnc_HitShell(s32 id) {
+    if (id == -1) {
+        m_procFncHitShell = NULL;
+    } else {
+        m_procFncHitShell = emWeaponManager::getInstance()->GetProcFncPtr(id);
+        if (m_procFncHitShell != NULL) {
+            return true;
+        }
     }
     return false;
 }
@@ -994,6 +1048,65 @@ void wnemSimple::updateStatusProcFunc() {
     }
 }
 
+// Moves the weapon by its speed (the speed grows by the acceleration) and, for a weapon that turns to its flight
+// direction, rotates it around z by the angle of the speed (flipped around y while it flies to the left).
+void wnemSimple::updatePosture(bool isUpdate) {
+    if (isUpdate) {
+        Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
+        pos.m_x += m_speed.m_x;
+        pos.m_y += m_speed.m_y;
+        m_speed.m_x += m_accel.m_x;
+        m_speed.m_y += m_accel.m_y;
+        m_moduleAccesser->getPostureModule().setPos(&pos);
+        // TODO: the flag at 0x21B7 lies inside the 0x34-byte emShot work block of the header (unk2C[7]); the block is
+        // really 0x30 bytes (wnemSimple's constructor writes the flags 0x21B4-0x21B7 itself).
+        if (unk21B7) {
+            Vec3f rot(0.0f, 0.0f, 0.0f);
+            bool isLeft = false;
+            float speedX = m_speed.m_x;
+            if (speedX < 0.0f) {
+                isLeft = true;
+            }
+            rot.m_z = static_cast<float>(atan2(m_speed.m_y, speedX)) * 57.29578f;
+            if (m_moduleAccesser->getPostureModule().getRotYLr() <= -90.0f) {
+                rot.m_y = 180.0f;
+            }
+            if (isLeft == true) {
+                rot.m_z += 180.0f;
+                rot.m_y -= 180.0f;
+            }
+            m_moduleAccesser->getPostureModule().setRot(&rot, 0);
+        }
+    }
+}
+
+// Runs the animation commands of the weapon (the sub groups 0x1d while it moves, 0x10 while it is stopped), keeps the
+// ground correction of its shape in line with its situation and then runs the proc function.
+void wnemSimple::processFixPositionPreAnimCmd() {
+    if (m_moduleAccesser->getStopModule().isStop() == false) {
+        soAttributeFlag attr(0x1d);
+        soModuleAccesser* acc = m_moduleAccesser;
+        soSlowModule* slow = &acc->getSlowModule();
+        acc->getAnimCmdModule().interpretCmd(acc, slow->getRate(), attr);
+    } else {
+        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, 1.0f, soAttributeFlag(0x10));
+    }
+    if (m_shotWork.m_param->m_groundData != NULL) {
+        if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_None) {
+            if (m_moduleAccesser->getSituationModule().getKind() == Situation_Air) {
+                if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_Air_Passable) {
+                    m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
+                }
+            } else {
+                m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground, 0);
+            }
+        }
+    }
+    if (m_moduleAccesser->getStopModule().isStop() == false) {
+        updateStatusProcFunc();
+    }
+}
+
 // The weapon falls out of the stage: it is removed, and deactivated when it is still active.
 void wnemSimple::processHit() {
     StageObject::processHit();
@@ -1011,6 +1124,22 @@ void wnemSimple::processHit() {
             }
         }
     }
+}
+
+void wnemSimple::resetFrameCounter(s32 index) {
+    if (index <= -1 || index >= 2) {
+        return;
+    }
+    gfGameFrameCounter& counter = m_frameCounters[index];
+    counter.reset();
+    counter.start();
+}
+
+u32 wnemSimple::getFrameCounter(s32 index) {
+    if (index <= -1 || index >= 2) {
+        return 0;
+    }
+    return m_frameCounters[index].getCounter();
 }
 
 // A reflected weapon turns back at the reflector's speed multiplier and has its life limit restarted.
@@ -1080,179 +1209,6 @@ void wnemSimple::notifyEventCollisionAttack(float power, const soCollisionLog* c
     }
 }
 
-void wnemSimple::initialize() {
-    Weapon::initialize();
-}
-
-soKind wnemSimple::soGetKind() {
-    return StageObject_Weapon;
-}
-
-bool wnemSimple::notifyEventCollisionSearchCheck() {
-    return false;
-}
-
-void wnemSimple::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int p4,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
-    u32 targetTaskId = collisionLog->m_taskId;
-    if (targetTaskId != 0xFFFFFFFF) {
-        if (itManager::getInstance()->isSmashPlate(targetTaskId) == 1) {
-            unk2217 = true;
-        }
-    }
-    Weapon::notifyEventCollisionHit(power, attackData, index, p4, moduleAccesser, collisionLog);
-}
-
-void wnemSimple::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* collisionLog, u32 groupIndex,
-                                            float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool flag) {
-    Weapon::notifyEventCollisionHit2nd(attackModule, collisionLog, groupIndex, posX, collisionLr, moduleAccesser, flag);
-    if (!flag && g_stTriggerMng != NULL) {
-        const int& taskId = m_taskId;
-        stTriggerMng::notifyEnemyEventOnHit(m_moduleAccesser->getWorkManageModule().getInt(0x10000005), collisionLog->m_taskId, taskId, 0x28);
-    }
-}
-
-bool wnemSimple::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3) {
-    if (Weapon::notifyEventAnimCmd(animCmd, moduleAccesser, unk3)) {
-        return true;
-    }
-    s8 group = animCmd->getGroup();
-    if (!isObserv(group)) {
-        return false;
-    }
-    if (animCmd->getType() <= -1 || animCmd->getType() >= 0xb) {
-        return false;
-    }
-    return true;
-}
-
-// Moves the weapon by its speed (the speed grows by the acceleration) and, for a weapon that turns to its flight
-// direction, rotates it around z by the angle of the speed (flipped around y while it flies to the left).
-void wnemSimple::updatePosture(bool isUpdate) {
-    if (isUpdate) {
-        Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
-        pos.m_x += m_speed.m_x;
-        pos.m_y += m_speed.m_y;
-        m_speed.m_x += m_accel.m_x;
-        m_speed.m_y += m_accel.m_y;
-        m_moduleAccesser->getPostureModule().setPos(&pos);
-        // TODO: the flag at 0x21B7 lies inside the 0x34-byte emShot work block of the header (unk2C[7]); the block is
-        // really 0x30 bytes (wnemSimple's constructor writes the flags 0x21B4-0x21B7 itself).
-        if (unk21B7) {
-            Vec3f rot(0.0f, 0.0f, 0.0f);
-            bool isLeft = false;
-            float speedX = m_speed.m_x;
-            if (speedX < 0.0f) {
-                isLeft = true;
-            }
-            rot.m_z = static_cast<float>(atan2(m_speed.m_y, speedX)) * 57.29578f;
-            if (m_moduleAccesser->getPostureModule().getRotYLr() <= -90.0f) {
-                rot.m_y = 180.0f;
-            }
-            if (isLeft == true) {
-                rot.m_z += 180.0f;
-                rot.m_y -= 180.0f;
-            }
-            m_moduleAccesser->getPostureModule().setRot(&rot, 0);
-        }
-    }
-}
-
-// Sets the invincibility of the weapon's hit module: the weapon is hittable only when it asked for hit status (the
-// byte at 0x21B8) and its description keeps it.
-void wnemSimple::setupCollisionHitStatus() {
-    soCollisionHitModule& hitModule = m_moduleAccesser->getCollisionHitModule();
-    if (unk21B8) {
-        if (m_shotWork.m_param->m_hitDataSet != NULL) {
-            hitModule.resetStatusGlobal(0);
-            hitModule.resetStatusAll(0);
-            hitModule.cancelXluGlobal(0);
-        } else {
-            hitModule.setXluGlobal(0);
-        }
-    } else {
-        hitModule.setXluGlobal(0);
-    }
-}
-
-// Runs the animation commands of the weapon (the sub groups 0x1d while it moves, 0x10 while it is stopped), keeps the
-// ground correction of its shape in line with its situation and then runs the proc function.
-void wnemSimple::processFixPositionPreAnimCmd() {
-    if (m_moduleAccesser->getStopModule().isStop() == false) {
-        soAttributeFlag attr(0x1d);
-        soModuleAccesser* acc = m_moduleAccesser;
-        soSlowModule* slow = &acc->getSlowModule();
-        acc->getAnimCmdModule().interpretCmd(acc, slow->getRate(), attr);
-    } else {
-        m_moduleAccesser->getAnimCmdModule().interpretCmd(m_moduleAccesser, 1.0f, soAttributeFlag(0x10));
-    }
-    if (m_shotWork.m_param->m_groundData != NULL) {
-        if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_None) {
-            if (m_moduleAccesser->getSituationModule().getKind() == Situation_Air) {
-                if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_Air_Passable) {
-                    m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
-                }
-            } else {
-                m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground, 0);
-            }
-        }
-    }
-    if (m_moduleAccesser->getStopModule().isStop() == false) {
-        updateStatusProcFunc();
-    }
-}
-
-// A search hit by a reflecting reflector (kind 3) turns the weapon to its team; a weapon that did not reflect flags itself.
-void wnemSimple::notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
-    if (collisionLog != NULL) {
-        bool reflected = false;
-        if (collisionLog->m_kind == 3 && moduleAccesser->getReflectModule().isReflect() == 1) {
-            reflectSettingTeam();
-            reflected = reflect();
-        }
-        if (reflected == false) {
-            unk2218 = true;
-        }
-    }
-}
-
-// The weapon's model root node follows its posture (scale, rotation and position), unless the flag at 0x21B5 hands the
-// node update to the stage object.
-void wnemSimple::updateNodeSRT() {
-    // TODO: the flag at 0x21B5 lies inside the emShot work block of the header (unk2C[5]); see updatePosture.
-    if (unk21B5) {
-        StageObject::updateNodeSRT();
-    } else {
-        soModuleAccesser* moduleAccesser = m_moduleAccesser;
-        float scaleValue = moduleAccesser->getPostureModule().getScale();
-        Vec3f scale;
-        scale.m_x = scale.m_y = scale.m_z = scaleValue;
-        Vec3f rotation;
-        Vec3f position;
-        position = moduleAccesser->getPostureModule().getPos();
-        rotation = moduleAccesser->getPostureModule().getRot(0);
-        moduleAccesser->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
-    }
-}
-
-// The hit spheres of the description (two parts; a missing second sphere and a missing set take the null data), then
-// the hit module's reset at the activation position.
-void wnemSimple::setupCollisionHitData(float posX, float scale, SituationKind situation, float lr) {
-    soCollisionHitModule& hitModule = m_moduleAccesser->getCollisionHitModule();
-    if (m_shotWork.m_param->m_hitDataSet != NULL) {
-        hitModule.set(0, m_shotWork.m_param->m_hitDataSet->m_elements, 0);
-        if (static_cast<s32>(m_shotWork.m_param->m_hitDataSet->m_size) >= 2) {
-            hitModule.set(1, m_shotWork.m_param->m_hitDataSet->m_elements + 1, 0);
-        } else {
-            hitModule.set(1, reinterpret_cast<soCollisionHitData*>(s_nullHitData), 0);
-        }
-    } else {
-        hitModule.set(0, reinterpret_cast<soCollisionHitData*>(s_nullHitData), 0);
-        hitModule.set(1, reinterpret_cast<soCollisionHitData*>(s_nullHitData), 0);
-    }
-    hitModule.reset(posX, scale, situation, lr, 0);
-}
-
 // Shells end on an attack (with the common hit effect) or an absorber, else run their shell-hit proc or end unless they
 // pierce; a reflector turns them. Parts only stop their attack, and report a hit stop to their owner.
 bool wnemSimple::notifyEventCollisionAttackCheck(u32 flags) {
@@ -1316,6 +1272,26 @@ bool wnemSimple::notifyEventCollisionAttackCheck(u32 flags) {
         break;
     }
     return false;
+}
+
+void wnemSimple::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int p4,
+                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+    u32 targetTaskId = collisionLog->m_taskId;
+    if (targetTaskId != 0xFFFFFFFF) {
+        if (itManager::getInstance()->isSmashPlate(targetTaskId) == 1) {
+            unk2217 = true;
+        }
+    }
+    Weapon::notifyEventCollisionHit(power, attackData, index, p4, moduleAccesser, collisionLog);
+}
+
+void wnemSimple::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* collisionLog, u32 groupIndex,
+                                            float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool flag) {
+    Weapon::notifyEventCollisionHit2nd(attackModule, collisionLog, groupIndex, posX, collisionLr, moduleAccesser, flag);
+    if (!flag && g_stTriggerMng != NULL) {
+        const int& taskId = m_taskId;
+        stTriggerMng::notifyEnemyEventOnHit(m_moduleAccesser->getWorkManageModule().getInt(0x10000005), collisionLog->m_taskId, taskId, 0x28);
+    }
 }
 
 // The link events the enemy that owns the weapon sends: the weapon follows its owner's facing and is switched off with
@@ -1457,6 +1433,38 @@ void wnemSimple::setDamage(float damage) {
     }
 }
 
+bool wnemSimple::notifyEventCollisionSearchCheck() {
+    return false;
+}
+
+// A search hit by a reflecting reflector (kind 3) turns the weapon to its team; a weapon that did not reflect flags itself.
+void wnemSimple::notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    if (collisionLog != NULL) {
+        bool reflected = false;
+        if (collisionLog->m_kind == 3 && moduleAccesser->getReflectModule().isReflect() == 1) {
+            reflectSettingTeam();
+            reflected = reflect();
+        }
+        if (reflected == false) {
+            unk2218 = true;
+        }
+    }
+}
+
+bool wnemSimple::notifyEventAnimCmd(acAnimCmd* animCmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3) {
+    if (Weapon::notifyEventAnimCmd(animCmd, moduleAccesser, unk3)) {
+        return true;
+    }
+    s8 group = animCmd->getGroup();
+    if (!isObserv(group)) {
+        return false;
+    }
+    if (animCmd->getType() <= -1 || animCmd->getType() >= 0xb) {
+        return false;
+    }
+    return true;
+}
+
 void wnemSimple::OnDead() {
     wnemReport("wnemSimple::notifyEventOnDamage OnDead \n");
     m_moduleAccesser->getCollisionAttackModule().clearAll();
@@ -1534,3 +1542,8 @@ float wnemSimple::getValueFloat(const emScaledValue* value, soModuleAccesser* ac
     }
     return result;
 }
+
+soKind wnemSimple::soGetKind() {
+    return StageObject_Weapon;
+}
+
