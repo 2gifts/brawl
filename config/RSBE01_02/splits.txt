@@ -3467,6 +3467,7 @@ havok/hkMotionStateClass.cpp:
 havok/hkMathTypes.cpp:
 	.text       start:0x802820A4 end:0x802821DC
 	.rodata     start:0x8040F870 end:0x8040F880
+	.sdata2     start:0x805A3CD0 end:0x805A3CE8
 
 havok/hkMathUtil.cpp:
 	.text       start:0x802821DC end:0x802829C4
