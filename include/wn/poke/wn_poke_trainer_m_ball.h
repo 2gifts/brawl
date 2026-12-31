@@ -80,6 +80,9 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<1, 2, 3, 0, 0,
     soAnimCmdAddressPackArraySeparate m_pack;                                        // +0x14
     soAnimCmdInterpreter m_interpreter;                                              // +0x30
 public:
+#ifdef WN_POKE_TRAINER_M_BALL_STACK_UNIT_CTOR_LATE
+    inline soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot());
+#else
     soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot()) :
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance,
@@ -91,6 +94,7 @@ public:
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
         acc->getAnimCmdModule().registInterpreter(unit, attr);
     }
+#endif
     ~soAnimCmdControlUnitBuilder() { }
 };
 
@@ -106,6 +110,10 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 9, 0, 0,
     soAnimCmdAddressPackArraySeparate m_pack;
     soAnimCmdInterpreter m_interpreter;
 public:
+#ifdef WN_POKE_TRAINER_M_BALL_STACK_UNIT_CTOR_LATE
+    // The unit defines this constructor after its own functions (the original creates its singleton registration record there).
+    inline soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot());
+#else
     soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot()) :
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_stack(),
@@ -116,6 +124,7 @@ public:
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
         acc->getAnimCmdModule().registInterpreter(unit, attr);
     }
+#endif
     ~soAnimCmdControlUnitBuilder() { }
 };
 

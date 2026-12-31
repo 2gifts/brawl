@@ -791,7 +791,11 @@ class soShadowModuleBuilder {
     typename BC::ModuleType m_module;
 public:
     // HYPOTHESIS: 10.0f is the shared float argument of the shadow module (the first float literal of every fighter REL).
+#ifdef FT_SHADOW_BUILDER_CTOR_LATE // BYTES: the unit defines the constructor later (its constant follows the anim cmd builder's)
+    soShadowModuleBuilder(soModuleAccesser* acc);
+#else
     soShadowModuleBuilder(soModuleAccesser* acc) : m_module(acc, 10.0f, 0) { }
+#endif
 #if defined(WN_SIMPLE_UNIT) && !defined(WN_SIMPLE_BUILDER_DTORS_INLINE)
     ~soShadowModuleBuilder() __attribute__((never_inline)) { }
 #endif
