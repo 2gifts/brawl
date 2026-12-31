@@ -109,7 +109,7 @@ static inline void checkMatrixFinite(Matrix* m) {
 
 // The world matrix of the parent the effect hangs on: the identity without a parent, else the matrix of the model
 // node the effect is attached to (or the parent's own world matrix).
-void efEffect::getParentWorldMatrix(Matrix* out) {
+void efEffect::getParentWorldMatrix(Matrix* out) const {
     bool valid = false;
     nw4r::g3d::ScnObj* parent = m_parent;
     if (parent == NULL) {

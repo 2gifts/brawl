@@ -180,7 +180,7 @@ public:
     virtual void removeModelConstraint(bool) = 0;
     virtual bool isModelConstraint() = 0;
     virtual bool isModelConstraintMutual() = 0;
-    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) = 0;
+    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) const = 0;
     virtual Vec3f getModelConstraintTargetNodePosition() = 0;
     virtual Vec3f getModelConstraintNodeGlobalPosition(u32 nodeIndex) = 0;
     virtual Vec3f getModelConstraintNodeGlobalPositionRecursive(u32 nodeIndex) = 0;
@@ -188,7 +188,7 @@ public:
     virtual bool getNodeRotation(u32 index, u32 nodeIndex, Vec3f *rotation) const = 0;
     virtual float getConstraintModelScale() = 0;
     virtual bool setUpModelConstraintTargetMtx() = 0;
-    virtual void calcModelConstraintNodeMtx(Matrix*, bool) = 0; // soModelModuleImpl passes the second argument; the map name lacks it
+    virtual void calcModelConstraintNodeMtx(Matrix*, bool) const = 0; // soModelModuleImpl passes the second argument; the map name lacks it
     virtual void setAttribute(u32 index, soLinkConnection::Attribute, bool) = 0;
     virtual bool chkAttribute(int index, soLinkConnection::Attribute) = 0;
     virtual bool chkLinkedAttribute(soLinkConnection::Attribute) = 0;
@@ -347,7 +347,7 @@ public:
     virtual bool isModelConstraint();
     virtual bool isModelConstraintMutual();
 #endif
-    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool);
+    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) const;
     virtual Vec3f getModelConstraintTargetNodePosition();
     virtual Vec3f getModelConstraintNodeGlobalPosition(u32 nodeIndex);
     virtual Vec3f getModelConstraintNodeGlobalPositionRecursive(u32 nodeIndex);
@@ -355,7 +355,7 @@ public:
     virtual bool getNodeRotation(u32 index, u32 nodeIndex, Vec3f *rotation) const;
     virtual float getConstraintModelScale();
     virtual bool setUpModelConstraintTargetMtx();
-    virtual void calcModelConstraintNodeMtx(Matrix*, bool);
+    virtual void calcModelConstraintNodeMtx(Matrix*, bool) const;
     virtual void setAttribute(u32 index, soLinkConnection::Attribute, bool);
     virtual bool chkAttribute(int index, soLinkConnection::Attribute);
     virtual bool chkLinkedAttribute(soLinkConnection::Attribute);

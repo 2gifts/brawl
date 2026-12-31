@@ -111,7 +111,7 @@ public:
     virtual void removeModelConstraint(bool) { }
     virtual bool isModelConstraint() { return false; }
     virtual bool isModelConstraintMutual() { return false; }
-    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) { }
+    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) const { }
     virtual Vec3f getModelConstraintTargetNodePosition() { return Vec3f(0.0f, 0.0f, 0.0f); }
     virtual Vec3f getModelConstraintNodeGlobalPosition(u32 nodeIndex) { return Vec3f(0.0f, 0.0f, 0.0f); }
     virtual Vec3f getModelConstraintNodeGlobalPositionRecursive(u32 nodeIndex) { return Vec3f(0.0f, 0.0f, 0.0f); }
@@ -122,7 +122,7 @@ public:
     }
     virtual float getConstraintModelScale() { return 1.0f; }
     virtual bool setUpModelConstraintTargetMtx() { return false; }
-    virtual void calcModelConstraintNodeMtx(Matrix*, bool) { }
+    virtual void calcModelConstraintNodeMtx(Matrix*, bool) const { }
     virtual void setAttribute(u32 index, soLinkConnection::Attribute, bool) { }
     virtual bool chkAttribute(int index, soLinkConnection::Attribute) { return false; }
     virtual bool chkLinkedAttribute(soLinkConnection::Attribute) { return false; }

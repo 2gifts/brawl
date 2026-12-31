@@ -25,7 +25,7 @@ public:
     emLinkModuleImpl(soModuleAccesser* acc, soArray<soLinkConnection>* connections);
     virtual ~emLinkModuleImpl();
     // The constraint's world matrix, followed by the offset matrix.
-    virtual void getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk2);
+    virtual void getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk2) const;
     virtual Vec3f getModelConstraintTargetNodePosition();
     virtual Vec3f getModelConstraintTargetNodeRotation();
     virtual bool isObserv(char group);

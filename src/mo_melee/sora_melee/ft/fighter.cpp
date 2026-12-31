@@ -2290,7 +2290,7 @@ bool Fighter::isTreadPassive() const {
 static inline float square(float v) {
     return v * v;
 }
-bool Fighter::isEnableWarp() {
+bool Fighter::isEnableWarp() const {
     soModuleAccesser* moduleAccesser = m_moduleAccesser;
     if (getCaptureModule(moduleAccesser).unk1C() == true ||
         moduleAccesser->getSituationModule().getKind() == 5) {
@@ -2303,7 +2303,7 @@ bool Fighter::isEnableWarp() {
         }
     }
     int statusKind = moduleAccesser->getStatusModule().getStatusKind();
-    return g_ftCommonDataAccesser.getFtStatusData(getFtKind(), statusKind)->unk0_30 == 0;
+    return g_ftCommonDataAccesser.getFtStatusData(const_cast<Fighter*>(this)->getFtKind(), statusKind)->unk0_30 == 0;
 }
 
 bool Fighter::setMetal(bool setStatus, float health, int frames) {
