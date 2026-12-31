@@ -6,7 +6,8 @@
 #include <it/item.h>
 #include <types.h>
 
-// MATCH-ONLY: the shared BSS base is 16 unidentified bytes before the two sheet kinds.
+// BYTES: 16 bytes of .bss come before the two sheet kinds and no code of the module reads them (the initializer only
+// uses their address as its BSS base), as the unread words before the two pairs of mu_adv_result.
 u32 lbl_27_bss_63C8[4];
 itGenSheetKind lbl_27_bss_63D8(static_cast<Stages::srStageKind>(0xFF), 0);
 itGenSheetKind lbl_27_bss_63E0(static_cast<Stages::srStageKind>(0xFF), 1);
@@ -17,6 +18,6 @@ itGroundConditionCheckerImpl lbl_27_bss_6414;
 template <typename T> T itCustomizer<T>::unk0;
 template itNullCustomizer itCustomizer<itNullCustomizer>::unk0;
 
-// MATCH-ONLY: 12 unidentified bytes separate the last registration record from the weak
-// customizer at 0x6430. Its guard at 0x643C is also tested by it_manager's initializer.
+// BYTES: 12 bytes of .bss that no code of the module reads separate the last registration record from the weak
+// customizer at 0x6430 (as mu_adv_result). Its guard at 0x643C is also tested by it_manager's initializer.
 u32 lbl_27_bss_6424[3];
