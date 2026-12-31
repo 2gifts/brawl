@@ -233,7 +233,7 @@ void wnPikachuCloud::alloc_log_group() {
     }
 }
 
-// MATCH-ONLY: the REL carries its own copy of the lazy singleton getter.
+// The REL carries its own copy of the lazy singleton getter (as ft_szerosuit.cpp).
 soCollisionManager* soCollisionManager::getInstance() {
     if (::g_soCollisionManager == NULL) {
         ::g_soCollisionManager = new (Heaps::System) soCollisionManager;
