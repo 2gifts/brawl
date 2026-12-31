@@ -242,8 +242,7 @@ void hkCylinderShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const
     out->m_flag = 1;
 }
 
-// TODO: clean up: draft (96.2): the direction setup is scheduled and colored differently. The lane-by-lane setup in
-// this odd statement order was found by search (it only steers the scheduler); the loop and the end spheres match.
+// TODO: clean up: near miss (99.7): two registers of the diagonal factor and the order of the last w store differ.
 // Eight spheres around each end of the axis (the perpendicular directions every 45 degrees at the cylinder
 // radius) and, for a long cylinder, one sphere past each end along the axis.
 hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
@@ -261,29 +260,16 @@ hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
         offset = radius;
         radius *= m_cylBaseRadiusFactorForHeightFieldCollisions;
     }
-    a.x = radius * m_perpendicular1.x;
-    b.y = m_perpendicular1.y + m_perpendicular2.y;
-    a.y = radius * m_perpendicular1.y;
-    a.z = radius * m_perpendicular1.z;
-    b.z = m_perpendicular1.z + m_perpendicular2.z;
-    b.x = m_perpendicular1.x + m_perpendicular2.x;
-    c.y = m_perpendicular1.y - m_perpendicular2.y;
-    c.z = m_perpendicular1.z - m_perpendicular2.z;
-    c.x = m_perpendicular1.x - m_perpendicular2.x;
-    hkReal diag = 0.70710677f * radius;
-    b.y *= diag;
-    b.x *= diag;
-    b.z *= diag;
-    c.x *= diag;
-    c.y *= diag;
-    c.z *= diag;
-    d.x = radius * m_perpendicular2.x;
-    d.y = radius * m_perpendicular2.y;
-    d.z = radius * m_perpendicular2.z;
+    b.setAdd4(m_perpendicular1, m_perpendicular2);
+    b.mul4(0.70710677f * radius);
+    c.setSub4(m_perpendicular1, m_perpendicular2);
+    c.mul4(0.70710677f * radius);
+    a.setMul4(radius, m_perpendicular1);
+    d.setMul4(radius, m_perpendicular2);
     a.w = 0.0f;
-    d.w = 0.0f;
     b.w = 0.0f;
     c.w = 0.0f;
+    d.w = 0.0f;
     const hkVector4* vertices = &m_vertexA;
     for (int i = 0; i < 2; i++) {
         const hkVector4& v = vertices[i];

@@ -53,10 +53,19 @@ struct hkThreadMemory {
         char* next __attribute__((aligned(4))) = p + roundStackSize(nbytes);
         if (next <= m_stackEnd) {
             m_stackTop = next;
+#ifdef HK_ALLOCATE_STACK_SINGLE_EXIT
+            // MATCH-ONLY opt-in: one exit, the overflow block replaces p (hkConstraintSolverSetup::solve).
+        } else {
+            p = (char*)onStackOverflow(roundStackSize(nbytes));
+        }
+        return p;
+    }
+#else
             return p;
         }
         return onStackOverflow(roundStackSize(nbytes));
     }
+#endif
     void deallocateStack(void* p) {
         m_stackTop = (char*)p;
         if (p == m_stackBase) {

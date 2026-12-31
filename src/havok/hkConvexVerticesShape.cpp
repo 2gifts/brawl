@@ -227,9 +227,7 @@ void hkConvexVerticesShape::convertVertexIdsToVertices(const u16* ids, int numId
     }
 }
 
-// TODO: clean up: draft (90.2; 87.7 without the common subexpression pragma, which is match-only): the target keeps
-// the x products in f27-f31 (one more FPR save) and holds the jump table and the loop registers in other GPRs;
-// case 15 only pads the jump table.
+// MATCH-ONLY: without the common subexpression pragma the vertex array pointer is loaded once and kept (95.0).
 // Four vertices per step: the dot products of a block go to one vector, and only lanes that beat the best so far
 // are searched (one case per mask of improved lanes; mask bits x=8, y=4, z=2, w=1).
 #pragma push
@@ -237,19 +235,20 @@ void hkConvexVerticesShape::convertVertexIdsToVertices(const u16* ids, int numId
 void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
     hkVector4 bestDot;
     bestDot.setAll(-3.40282e38f);
-    int bestIndex = 0;
     const hkConvexVerticesShapeFourVectors* fv = m_rotatedVertices.begin();
-    for (int i = 0; i < m_rotatedVertices.getSize() * 4; i += 4) {
+    int bestIndex = 0;
+    int n = m_rotatedVertices.getSize() * 4;
+    for (int i = 0; i < n; i += 4) {
         hkVector4 dot;
         hkVector4 px;
-        px.setMul4(direction.x, fv->m_x);
         hkVector4 py;
-        py.setMul4(direction.y, fv->m_y);
         hkVector4 pz;
+        px.setMul4(direction.x, fv->m_x);
+        py.setMul4(direction.y, fv->m_y);
+        dot.setAdd4(px, py);
         pz.setMul4(direction.z, fv->m_z);
-        // The sums lane by lane through set() (setAdd4 + add4 schedules the adds apart: 82.6).
-        dot.set(px.x + py.x + pz.x, px.y + py.y + pz.y, px.z + py.z + pz.z, px.w + py.w + pz.w);
-        int mask = ((bestDot.x < dot.x) << 3) | ((bestDot.y < dot.y) << 2) | ((bestDot.z < dot.z) << 1) | (bestDot.w < dot.w);
+        dot.add4(pz);
+        int mask = bestDot.compareLessThan4(dot);
         if (mask) {
             hkReal best;
             switch (mask) {
@@ -318,7 +317,8 @@ void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVe
         }
         fv++;
     }
-    const hkReal* lane = &m_rotatedVertices.begin()[(u32)bestIndex >> 2].m_x.x + (bestIndex & 3);
+    const hkReal* lane = &m_rotatedVertices.begin()[(u32)bestIndex >> 2].m_x.x;
+    lane += bestIndex & 3;
     out.x = lane[0];
     out.y = lane[4];
     out.z = lane[8];
