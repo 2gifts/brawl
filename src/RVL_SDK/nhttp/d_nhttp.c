@@ -7,8 +7,32 @@ unsigned char lbl_80536620[0xca0] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_805A1148[0x8] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1150[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1154[0x4] __attribute__((aligned(4))) = { 0 };
-extern const char* lbl_8059FCB8;
-extern char lbl_80491778[];
+
+// MATCH-ONLY: the SDK pools the version strings and diagnostics in declaration order.
+// The binary/raw post and verification diagnostics survive with their callers stripped.
+static char lbl_80491778[] =
+    "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) >>\0\0\0"
+    "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) UNOFFICIAL >>\0\0\0";
+const char* lbl_8059FCB8 = lbl_80491778;
+static char s_addHeader[] = "NHTTPAddHeaderField";
+static char s_beforeStart[] = "%s can be called before NHTTPStartConnection()\n";
+static char s_addAscii[] =
+    "NHTTPAddPostDataAscii\0\0\0"
+    "NHTTPAddPostDataBinary\0\0"
+    "NHTTPAddPostDataRaw\0"
+    "already called NHTTPAddPostDataAscii or NHTTPAddPostDataBinary (exclusive fucntion)\n\0\0\0\0"
+    "NHTTPSetPostDataEncoding\0\0\0";
+static char s_hostTooLong[] = "proxy-address exceeded 256 characters\n";
+static char s_userTooLong[] = "username exceeded 32 characters\n";
+static char s_passwordTooLong[] = "password exceeded 32 characters\n";
+static char s_noAuth[] = "[no-auth]";
+static char s_usingProxy[] = "Using proxy server %s:%d (%s/%s).\n";
+static char s_proxyFailed[] = "NHTTPSetProxy failed.(%d)\n";
+static char s_sourceFile[] = "d_nhttp.c";
+static char s_setProxy[] = "NHTTPSetProxy";
+static char s_proxyDisabled[] =
+    "NCD proxy-settings are disabled\n\0\0\0\0"
+    "NHTTPDisableVerifyOptionForDebug\0\0\0";
 
 // HYPOTHESIS: connection record is 0x8060 bytes: request at +0x10, response at +0x14, callback at +0x1c.
 int NHTTPCreateConnection(int url, int method, int buffer, int size, int cb, int ctx) {
@@ -305,7 +329,7 @@ int NHTTPAddHeaderField(void* id, const char* name, const char* value) {
         return -1;
     }
     if (*(s32*)((u8*)req + 4) != 0) {
-        printf("%s can be called before NHTTPStartConnection()\n", "NHTTPAddHeaderField");
+        printf(s_beforeStart, s_addHeader);
         return -1;
     }
     return NHTTP_AddHeaderField(req, bgn, name, value) ? 0 : -1;
@@ -321,7 +345,7 @@ int NHTTPAddPostDataAscii(void* id, const char* name, const char* value) {
         return -1;
     }
     if (*(s32*)((u8*)req + 4) != 0) {
-        printf("%s can be called before NHTTPStartConnection()\n", "NHTTPAddPostDataAscii");
+        printf(s_beforeStart, s_addAscii);
         return -1;
     }
     return NHTTP_AddPostDataAscii((struct NHTTPThreadRequest*)req, bgn, name, value) ? 0 : -1;
@@ -399,7 +423,6 @@ int NHTTPSetVerifyOption(int id, s32 option) {
 
 // NHTTPSetProxy
 int fn_80396A74(void* id, const char* host, int port, const char* user, const char* password) {
-    const char* base = lbl_80491778;
     NHTTPThreadRequest* req;
     int hostLength;
     int userLength;
@@ -411,7 +434,7 @@ int fn_80396A74(void* id, const char* host, int port, const char* user, const ch
     }
     hostLength = NHTTPi_strlen(host);
     if (hostLength > 0x100) {
-        printf(base + 0x1a0);
+        printf(s_hostTooLong);
         return -1;
     }
     NHTTPi_memcpy(req->proxyHost, host, hostLength);
@@ -420,11 +443,11 @@ int fn_80396A74(void* id, const char* host, int port, const char* user, const ch
         userLength = NHTTPi_strlen(user);
         passwordLength = NHTTPi_strlen(password);
         if (userLength > 0x20) {
-            printf(base + 0x1c8);
+            printf(s_userTooLong);
             return -1;
         }
         if (passwordLength > 0x20) {
-            printf(base + 0x1ec);
+            printf(s_passwordTooLong);
             return -1;
         }
         NHTTPi_memclr(credentials, 0x41);
@@ -438,7 +461,6 @@ int fn_80396A74(void* id, const char* host, int port, const char* user, const ch
 }
 
 int NHTTPSetProxyDefault(int id) {
-    const char* base = lbl_80491778;
     void* sys = NHTTPi_GetSystemInfoP();
     NHTTPThreadRequest* req = (NHTTPThreadRequest*)NHTTPi_GetRequest((int)NHTTPi_GetMutexInfoP(sys), id);
     u8* bgn = NHTTPi_GetBgnEndInfoP(sys);
@@ -458,18 +480,18 @@ int NHTTPSetProxyDefault(int id) {
             user = proxy->user;
             password = proxy->password;
         }
-        OSReport(base + 0x21c, proxy->host, proxy->port,
-                 user ? user : base + 0x210,
-                 password ? password : base + 0x210);
+        OSReport(s_usingProxy, proxy->host, proxy->port,
+                 user ? user : s_noAuth,
+                 password ? password : s_noAuth);
         result = fn_80396A74(req, proxy->host, proxy->port, user, password);
         if (result < 0) {
-            OSReport(base + 0x240, result);
-            OSPanic(base + 0x25c, 0x37d, base + 0x268);
+            OSReport(s_proxyFailed, result);
+            OSPanic(s_sourceFile, 0x37d, s_setProxy);
         } else {
             return 0;
         }
     } else {
-        printf(base + 0x278);
+        printf(s_proxyDisabled);
     }
     return -1;
 }

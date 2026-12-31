@@ -1405,7 +1405,9 @@ public:
 // SO_ARRAY_VECTOR_PRIMARY_EXTERN (opt-in, the Fox/Falco/Wolf main units): every vector instance of the unit lives in
 // sora_melee (the other capacities are FT_DOL_ARRAY_VECTOR specializations), so the primary template's constructors,
 // destructor, pop and unshift are only declared; defining them makes MWCC emit the trail's weak copies.
-#if defined(WN_PIKACHU_THUNDER_ARRAY_CTOR) || defined(SO_ARRAY_VECTOR_PRIMARY_EXTERN)
+#if defined(SO_ARRAY_ELEMENT_CTORS_BELOW)
+    soArrayVector(s32 size, const T& element, s32);
+#elif defined(WN_PIKACHU_THUNDER_ARRAY_CTOR) || defined(SO_ARRAY_VECTOR_PRIMARY_EXTERN)
     // MATCH-ONLY: the element constructor lives in sora_melee; this unit only calls it.
     soArrayVector(s32 size, const T& element, s32);
 #else
@@ -1487,6 +1489,19 @@ soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0
     if (size == 0) return;
 #endif
     soArrayVectorCalculator::postInitialize(*this, size, C);
+}
+#endif
+
+// MATCH-ONLY: in PictoChat the vector and null array constructors are instantiated with the pending templates.
+#ifdef SO_ARRAY_ELEMENT_CTORS_BELOW
+template <class T, s32 C>
+soArrayVector<T, C>::soArrayVector(s32 size, const T& element, s32)
+    : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) {
+    size = soArrayVectorCalculator::resize(*this, size, this->isEmpty(), this->isFull(), this->capacity(),
+                                           this->getTopIndex(), this->getLastIndex());
+    for (s32 i = 0; i < size; i++) {
+        this->push(element);
+    }
 }
 #endif
 
@@ -1575,7 +1590,11 @@ public:
     soArrayNull() { }
 #endif
     soArrayNull(s32 size, s32 = 0) { }
+#ifdef SO_ARRAY_ELEMENT_CTORS_BELOW
+    soArrayNull(s32 size, const T& element, s32);
+#else
     soArrayNull(s32 size, const T& element, s32) { }
+#endif
     virtual T& at(s32 index) {
         static T m_nullElement;
         return m_nullElement;
@@ -1600,6 +1619,10 @@ public:
 };
 template <class T>
 soArrayNull<T>::~soArrayNull() { }
+#ifdef SO_ARRAY_ELEMENT_CTORS_BELOW
+template <class T>
+soArrayNull<T>::soArrayNull(s32 size, const T& element, s32) { }
+#endif
 #if defined(SO_NULL_UNIT) || defined(SO_ARRAY_NULL_CTOR_OUT_OF_CLASS)
 // BYTES: with the constructor outside the class too, the destructors of all instances come out before their other members.
 template <class T>

@@ -648,7 +648,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/nhttp/NHTTP_socket_RVL.c", mw_version="GC/3.0a3"),
             Object(Matching, "RVL_SDK/nhttp/NHTTP_strutils.c", mw_version="GC/3.0a3"),
             Object(Matching, "RVL_SDK/nhttp/NHTTP_thread.c", mw_version="GC/3.0a3"),
-            Object(NonMatching, "RVL_SDK/nhttp/d_nhttp.c", mw_version="GC/3.0a3"),
+            Object(Matching, "RVL_SDK/nhttp/d_nhttp.c", mw_version="GC/3.0a3"),
             Object(Matching, "RVL_SDK/ssl/ssl.c"),
         ],
     },
@@ -7742,7 +7742,7 @@ config.libs = [
         "objects": [
             Object(Matching, "mo_stage/st_pictchat/st_pictchat.cpp"),
             Object(Matching, "mo_stage/st_pictchat/gr_pictchat.cpp"),
-            Object(NonMatching, "mo_stage/st_pictchat/gr_pictchat_pict.cpp"),
+            Object(Matching, "mo_stage/st_pictchat/gr_pictchat_pict.cpp"),
             Object(Matching, "mo_stage/st_pictchat/gr_pictchat_ladder.cpp"),
             Object(Matching, "mo_stage/st_pictchat/gr_pictchat_spring.cpp"),
             Object(Matching, "mo_stage/st_pictchat/gr_pictchat_sidebar.cpp"),
