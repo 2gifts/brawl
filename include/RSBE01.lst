@@ -48009,6 +48009,7 @@ CC008000:WGPIPE
 41,1,2F078:__dt__150soLineHierarchy<49soTypeList<14soIntToType<4>,18soTypeListNullType>,11soArrayPool,65soArrayPoolRoot<46soInstanceUnitFullProperty<16soTransitionTerm>>>Fv
 41,1,2F0D8:__dt__112soJagArray<46soInstanceUnitFullProperty<16soTransitionTerm>,49soTypeList<14soIntToType<4>,18soTypeListNullType>>Fv
 41,1,2F134:__dt__111soTransitionModuleBuilder<82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>>Fv
+41,1,2F1AC:__dt__109soArraySelectHolder<1,32soArrayVector<13soPartialAnim,1>,49soSingletonHolder<28soArrayNull<13soPartialAnim>>>Fv
 41,1,2F208:__dt__105soArraySelectHolder<1,30soArrayVector<11soOtherAnim,1>,47soSingletonHolder<26soArrayNull<11soOtherAnim>>>Fv
 41,1,2F264:__dt__240soMotionModuleBuilder<214soMotionModuleBuildConfig<0,18soMotionModuleImpl,1,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 41,1,2F2F4:__dt__77soPostureModuleBuilder<51soPostureModuleBuildConfig<3,19soPostureModuleImpl>>Fv
@@ -48023,6 +48024,7 @@ CC008000:WGPIPE
 41,1,2F6CC:__dt__131soDamageModuleBuilder<105wnDamageModuleBuildConfig<18soDamageModuleImpl,1,26wnemDamageTransactorHolder,24wnemDamageEffectorHolder>>Fv
 41,1,2F740:__dt__66soStopModuleBuilder<43soStopModuleBuildConfig<16soStopModuleImpl>>Fv
 41,1,2F79C:__dt__71soShakeModuleBuilder<47soShakeModuleBuildConfig<1,17soShakeModuleImpl>>Fv
+41,1,2F810:__dt__104soSoundModuleBuilder<80wnSoundModuleBuildConfig<0,30soSound3dGeneratorAccesserImpl,17soSoundModuleImpl>>Fv
 41,1,2F87C:__dt__71soLinkModuleBuilder<48soLinkModuleBuildConfigCap<5,16soLinkModuleImpl>>Fv
 41,1,2F8E8:__dt__88soVisibilityModuleBuilder<59soVisibilityModuleBuildConfig<24soVisibilityModuleSimple,1>>Fv
 41,1,2F944:__dt__83soCameraModuleBuilder<58soCameraModuleBuildConfigNoSubject<20soCameraModuleSimple>>Fv
@@ -48050,13 +48052,18 @@ CC008000:WGPIPE
 41,1,30774:initialize__10wnemSimpleFv
 41,1,3077C:RequestDeactive__10wnemSimpleFv
 41,1,30788:setupParam__10wnemSimpleFP11emShotParamP17emWeaponParamWorkf
+41,1,3091C:activate__10wnemSimpleFP15wnemSimple_DataiiibP5Vec3ffifiUls
 41,1,310BC:onDeactivate__10wnemSimpleFv
 41,1,3120C:setupGroundData__10wnemSimpleFv
+41,1,31308:setupCollisionHitData__10wnemSimpleFff13SituationKindf
 41,1,31464:setupCollisionHitStatus__10wnemSimpleFv
 41,1,31530:setupGlowModule__10wnemSimpleFv
+41,1,31708:resetAnimCmd__10wnemSimpleFv
 41,1,317A0:executeAnimCmd__10wnemSimpleFlll
 41,1,318AC:executeAnimCmd__10wnemSimpleFUl
+41,1,31960:existAnimCmd__10wnemSimpleFUl
 41,1,319CC:constraint__10wnemSimpleFv
+41,1,31B34:removeConstraint__10wnemSimpleFv
 41,1,31D04:updateNodeSRT__10wnemSimpleFv
 41,1,31DE4:changeProcFnc__10wnemSimpleFll
 41,1,31E7C:changeProcFnc1__10wnemSimpleFPvl
@@ -48064,6 +48071,7 @@ CC008000:WGPIPE
 41,1,31FB4:setProcFnc_LifeZero__10wnemSimpleFl
 41,1,32020:setProcFnc_TouchGround__10wnemSimpleFl
 41,1,3208C:setProcFnc_HitShell__10wnemSimpleFl
+41,1,320F8:ShootItem__10wnemSimpleFiiPl
 41,1,32268:SetLifeLimit__10wnemSimpleFl
 41,1,322F0:updateStatusProcFunc__10wnemSimpleFv
 41,1,325A8:updatePosture__10wnemSimpleFb
@@ -48073,6 +48081,7 @@ CC008000:WGPIPE
 41,1,32A50:getFrameCounter__10wnemSimpleFl
 41,1,32A7C:reflect__10wnemSimpleFv
 41,1,32C08:notifyEventCollisionAttack__10wnemSimpleFfPC14soCollisionLogP16soModuleAccesser
+41,1,32D1C:notifyEventCollisionAttackCheck__10wnemSimpleFUl
 41,1,32FAC:notifyEventCollisionHit__10wnemSimpleFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog
 41,1,33048:notifyEventCollisionHit2nd__10wnemSimpleFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb
 41,1,330D8:notifyEventLink__10wnemSimpleFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti
@@ -48082,7 +48091,10 @@ CC008000:WGPIPE
 41,1,33624:notifyEventAnimCmd__10wnemSimpleFP9acAnimCmdP16soModuleAccesseri
 41,1,336FC:isObserv__6WeaponFc
 41,1,33718:OnDead__10wnemSimpleFv
+41,1,337E8:notifyEventOnDamage__10wnemSimpleFP8soDamagebP16soModuleAccesser
 41,1,33A3C:reqCommonEffect__10wnemSimpleFl
+41,1,33AD0:getValueInt__10wnemSimpleFPC13emScaledValueP16soModuleAccesser
+41,1,33B6C:getValueFloat__10wnemSimpleFPC13emScaledValueP16soModuleAccesser
 41,1,33BD8:soGetKind__10wnemSimpleFv
 41,1,33BE0:getArticleId__6WeaponFv
 41,1,33BE8:isActiveArticle__6WeaponFv
