@@ -76,7 +76,7 @@ inline void muIntroTask::addSound(u32 id, int frames) {
 }
 
 // The number of the mini intro (-1 when the intro is a fight).
-inline int muIntroTask::getMiniNo() const {
+inline int muIntroTask::getMiniNo() {
     int miniNo = -1;
     if (m_mode >= 2) {
         miniNo = m_mode - 2;
@@ -84,7 +84,7 @@ inline int muIntroTask::getMiniNo() const {
     return miniNo;
 }
 
-inline int muIntroTask::getPlayerNum() const {
+inline int muIntroTask::getPlayerNum() {
     if (m_mode >= 2) {
         return -1;
     }
@@ -92,7 +92,7 @@ inline int muIntroTask::getPlayerNum() const {
 }
 
 // How the player enters (4: it does not).
-inline int muIntroTask::getPlayerType(int index) const {
+inline int muIntroTask::getPlayerType(int index) {
     if (index < 0 && !(index < getPlayerNum())) {
         return 4;
     }
@@ -111,14 +111,14 @@ inline int muIntroTask::getPlayerType(int index) const {
     return type;
 }
 
-inline int muIntroTask::getEnemyNum() const {
+inline int muIntroTask::getEnemyNum() {
     if (m_mode >= 2) {
         return -1;
     }
     return m_enemyNum;
 }
 
-inline int muIntroTask::getEnemyType(int index) const {
+inline int muIntroTask::getEnemyType(int index) {
     if (index < 0 && !(index < getEnemyNum())) {
         return 4;
     }
@@ -136,7 +136,7 @@ inline int muIntroTask::getEnemyType(int index) const {
 }
 
 // The frame of the visibility animation that puts a player at his place, which depends on how many players there are.
-inline float muIntroTask::getVisibleFrame(int index) const {
+inline float muIntroTask::getVisibleFrame(int index) {
     float frame;
     if (m_mode == 1) {
         frame = 3.0f;
@@ -197,16 +197,16 @@ muIntroTask::muIntroTask()
     for (int i = 0; i < ObjNum; i++) {
         m_objects[i] = NULL;
     }
-    m_scnMdl = NULL;
+    m_scnMdl[0] = NULL;
     memset(&m_introNo, 0, 0x38);
     memset(m_sounds, 0, sizeof(m_sounds));
 }
 
 muIntroTask::~muIntroTask() {
-    // MATCH-ONLY: a one-pass loop over the single model keeps the load after the vtable store.
+    // HYPOTHESIS: the task keeps its model in an array of one (m_scnMdl), and the destructor walks it.
     for (int i = 0; i < 1; i++) {
-        if ((&m_scnMdl)[i] != NULL) {
-            (&m_scnMdl)[i]->Destroy();
+        if (m_scnMdl[i] != NULL) {
+            m_scnMdl[i]->Destroy();
         }
     }
     for (int i = 0; i < ObjNum; i++) {
@@ -238,21 +238,18 @@ muIntroTask::~muIntroTask() {
 
 // The script of the sounds: the voice of the fighters and the jingles in between, with how long each takes.
 void muIntroTask::makeSoundScript() {
-    // MATCH-ONLY: the loop counter is declared up front to fix the register allocation
+    // The loop counter is declared up front, as in createCharModel.
     int i;
     if (getMiniNo() < 0) {
         addSound(0x203E, 0x3C);
         int num;
         if (m_mode == 1) {
             addSound(0x203C, 0x1E);
-            // MATCH-ONLY: the 1 at the end of the original's .rodata (see createCharModel).
+            // BYTES: the 1 at the end of the original's .rodata (see createCharModel).
             const int enemyVoiceCount = 1;
             num = enemyVoiceCount;
-        // MATCH-ONLY: getPlayerNum() written out so the mode load is shared with the test above
-        } else if (m_mode >= 2) {
-            num = -1;
         } else {
-            num = m_playerNum;
+            num = getPlayerNum();
         }
         for (i = 0; i < num; i++) {
             if (i > 0) {
@@ -308,8 +305,7 @@ void muIntroTask::loadCharModel() {
     char anim[0x20];
     char vis[0x20];
     m_handles[1].readRequest("/menu/intro/enter/chrcmn.brres", Heaps::MenuResource, 0, 0);
-    // MATCH-ONLY: reading the mode through a const view lets the inlined getters reuse the load.
-    if (static_cast<const muIntroTask*>(this)->m_mode == 1) {
+    if (m_mode == 1) {
         getEnemyResFileName(path, anim, vis, m_players[0].m_charKind, getPlayerType(0));
         m_handles[2].readRequest(path, Heaps::MenuInstance, 0, 0);
     } else {
@@ -359,27 +355,15 @@ void muIntroTask::createCharModel() {
     char vis[0x20];
     char name[8];
     loadResFile(&m_handles[1], &m_resFileChrCmn);
-    // MATCH-ONLY: dummy-like local; MWCC keeps a function-local `const int` as an unreferenced int at the end of .rodata; the original ends its
-    // .rodata with a 4 (this function) and a 1 (makeSoundScript, the enemy's single voice).
+    // BYTES: MWCC keeps a function-local `const int` as an unreferenced int at the end of .rodata (as the counts of mu_adv_name);
+    // the original ends its .rodata with a 4 (this function) and a 1 (makeSoundScript, the enemy's single voice).
     const int panelModelCount = 4;
     createObjResFile(sPanelModels, panelModelCount, &m_resFileChrCmn);
-    m_scnMdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(
+    m_scnMdl[0] = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(
         gfHeapManager::getMEMAllocator(Heaps::MenuInstance), NULL, 0xD, m_objects[2]->m_sceneModel);
     if (m_mode == 1) {
         num = 11;
-        // MATCH-ONLY: getPlayerType(0) written out so the mode load is shared with the test above
-        int type;
-        switch (m_mode) {
-        case 0:
-            type = m_players[0].m_type;
-            break;
-        case 1:
-            type = 0;
-            break;
-        default:
-            type = 4;
-            break;
-        }
+        int type = getPlayerType(0);
         getEnemyResFileName(path, anim, vis, m_players[0].m_charKind, type);
         loadResFile(&m_handles[2], &m_resFileChar[0]);
         for (i = 0; i < num; i++) {
@@ -394,12 +378,7 @@ void muIntroTask::createCharModel() {
             m_objects[4 + i] = object;
         }
     } else {
-        // MATCH-ONLY: getPlayerNum() written out so the mode load is shared with the test above
-        if (m_mode >= 2) {
-            num = -1;
-        } else {
-            num = m_playerNum;
-        }
+        num = getPlayerNum();
         for (i = 0; i < num; i++) {
             loadResFile(&m_handles[2 + i], &m_resFileChar[i]);
             int type = getPlayerType(i);
@@ -447,11 +426,11 @@ void muIntroTask::createCharModel() {
     }
     for (i = 0; i < num; i++) {
         sprintf(name, "pos%02d", i + base);
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_scnMdl, m_objects[4 + i]->m_sceneModel, name);
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_scnMdl[0], m_objects[4 + i]->m_sceneModel, name);
     }
     for (i = 0; i < enemyNum; i++) {
         sprintf(name, "pos%02d", i + 0x1E);
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_scnMdl, m_objects[16 + i]->m_sceneModel, name);
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_scnMdl[0], m_objects[16 + i]->m_sceneModel, name);
     }
 }
 
@@ -511,7 +490,7 @@ void muIntroTask::dispEnemy(int introNo) {
     MuObject* object = m_objects[1];
     object->setFrameMatCol(static_cast<float>(introNo));
     insertToScene(object->m_sceneModel);
-    insertToScene(m_scnMdl);
+    insertToScene(m_scnMdl[0]);
     object = m_objects[2];
     object->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
     object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
