@@ -3150,7 +3150,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/st/st_operator_appearance_fighter_kumite.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_appearance_helper.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_fighter_rebirth.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_operator_fighter_rebirth_adventure.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_operator_fighter_rebirth_adventure.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_fighter_change.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_ready_go.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_operator_ready_go_homerun.cpp"),

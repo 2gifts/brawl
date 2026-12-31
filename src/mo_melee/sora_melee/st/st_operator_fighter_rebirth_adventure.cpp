@@ -1,4 +1,5 @@
 #define ST_ADVENTURE2_IMPL // opt-in: the adventure forms of Stage's virtuals and the 64-bit counters of gmAdvData
+#define ST_ADVENTURE2_CALLER // the two Stage virtuals it calls are declared without their inline bodies
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_adventure.h>
 #include <ft/ft_manager.h>
@@ -28,20 +29,6 @@ stOperatorFighterRebirthAdventure::stOperatorFighterRebirthAdventure() :
 
 stOperatorFighterRebirthAdventure::~stOperatorFighterRebirthAdventure() { }
 
-void stOperatorFighterRebirthAdventure::startOperator() {
-    m_state = 1;
-    m_rebirthCounter = m_rebirthFrames;
-}
-
-void stOperatorFighterRebirthAdventure::resetRebirth() {
-    u8 stateIndex = m_state + 0xFF;
-    if (stateIndex <= 1) {
-        gmPlayerInitData* initData = unk50->getWatchPlayerInitData();
-        initData->m_characterKind = unk64;
-    }
-    m_state = 0;
-}
-
 // The adventure modes in which the helper (2P) does not star-warp in (the same inline as stAdventure2's).
 static inline bool isSpecialRestartMode() {
     gmAdvData* adv = g_GameGlobal->m_advData;
@@ -53,41 +40,6 @@ static inline bool isSpecialRestartMode() {
     return false;
 }
 
-// 2P presses Start to star-warp in as the helper; the button is armed again 60 frames after a warp.
-void stOperatorFighterRebirthAdventure::fighterRebirth2POnStartButton() {
-    gmAdvData::PadInfo defaultPadInfo;
-    gmAdvData::PadInfo padInfo;
-    gmAdvData::PadInfo currentPadInfo;
-    if (g_GameGlobal->m_advData) {
-        padInfo = g_GameGlobal->m_advData->m_padInfo[1];
-    } else {
-        defaultPadInfo.m_flag.m_isSet = false;
-        defaultPadInfo.m_padNo = -1;
-        padInfo = defaultPadInfo;
-    }
-    currentPadInfo = padInfo;
-    if (currentPadInfo.m_padNo != -1 && g_GameGlobal->m_advData->unk606_7 == 1) {
-        gfPadStatus status;
-        g_gfPadSystem->getGamePadStatus(currentPadInfo.m_padNo, &status);
-        if (unk54) {
-            if (status.m_buttonsPressedThisFrame.bits & gfPadButtons::Start) {
-                if (!isSpecialRestartMode() && !g_GameGlobal->m_advData->m_flags.m_unk0 &&
-                    unk50->m_playerId == 1 && g_Stage != NULL &&
-                    g_Stage->helperStarWarp(true) == true) {
-                    unk54 = false;
-                }
-            }
-        } else {
-            unk5C++;
-            if (unk5C >= 60) {
-                unk5C = 0;
-                unk54 = true;
-            }
-        }
-    }
-}
-
-// HYPOTHESIS: cmAdventureController's setter of the target position, and warpTarget (see st_adventure2).
 extern "C" void fn_800A4200(cmAdventureController* controller, const Vec3f* pos);
 extern "C" void fn_800A58C0(cmAdventureController* controller, Vec2f* pos, int useOffset, float lr);
 
@@ -353,4 +305,54 @@ void stOperatorFighterRebirthAdventure::processBegin() {
             break;
         }
     }
+}
+
+// 2P presses Start to star-warp in as the helper; the button is armed again 60 frames after a warp.
+void stOperatorFighterRebirthAdventure::fighterRebirth2POnStartButton() {
+    gmAdvData::PadInfo defaultPadInfo;
+    gmAdvData::PadInfo padInfo;
+    gmAdvData::PadInfo currentPadInfo;
+    if (g_GameGlobal->m_advData) {
+        padInfo = g_GameGlobal->m_advData->m_padInfo[1];
+    } else {
+        defaultPadInfo.m_flag.m_isSet = false;
+        defaultPadInfo.m_padNo = -1;
+        padInfo = defaultPadInfo;
+    }
+    currentPadInfo = padInfo;
+    if (currentPadInfo.m_padNo != -1 && g_GameGlobal->m_advData->unk606_7 == 1) {
+        gfPadStatus status;
+        g_gfPadSystem->getGamePadStatus(currentPadInfo.m_padNo, &status);
+        if (unk54) {
+            if (status.m_buttonsPressedThisFrame.bits & gfPadButtons::Start) {
+                if (!isSpecialRestartMode() && !g_GameGlobal->m_advData->m_flags.m_unk0 &&
+                    unk50->m_playerId == 1 && g_Stage != NULL &&
+                    g_Stage->helperStarWarp(true) == true) {
+                    unk54 = false;
+                }
+            }
+        } else {
+            unk5C++;
+            if (unk5C >= 60) {
+                unk5C = 0;
+                unk54 = true;
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: cmAdventureController's setter of the target position, and warpTarget (see st_adventure2).
+
+void stOperatorFighterRebirthAdventure::startOperator() {
+    m_state = 1;
+    m_rebirthCounter = m_rebirthFrames;
+}
+
+void stOperatorFighterRebirthAdventure::resetRebirth() {
+    u8 stateIndex = m_state + 0xFF;
+    if (stateIndex <= 1) {
+        gmPlayerInitData* initData = unk50->getWatchPlayerInitData();
+        initData->m_characterKind = unk64;
+    }
+    m_state = 0;
 }
