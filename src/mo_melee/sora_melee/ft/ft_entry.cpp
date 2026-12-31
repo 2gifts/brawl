@@ -961,20 +961,11 @@ void ftEntry::toStartSequence(u8 mode) {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_114ABC {
-extern "C" void trainerStart__7FighterFfP5Vec3fP5Vec3fib(void) {}
-}
+void Fighter::trainerStart(float, Vec3f*, Vec3f*, int, bool) { }
 
-// TODO: clean up, give variables real names
-namespace jj_114D80 {
-extern "C" void change__7FighterFPvi(void) {}
-}
+void Fighter::change(void*, int) { }
 
-// TODO: clean up, give variables real names
-namespace jj_115358 {
-extern "C" void trainerRestart__7FighterFfPfbb(void) {}
-}
+void Fighter::trainerRestart(float, float*, bool, bool) { }
 
 // TODO: clean up, give variables real names
 namespace jj_11535C {
@@ -1031,10 +1022,7 @@ int fn_27_11581C(fn_27_Obj* p) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_115964 {
-extern "C" void disappear__7FighterFb(void) {}
-}
+void Fighter::disappear(bool) { }
 
 extern const float lbl_27_rodata_FB8[4];
 
@@ -1126,10 +1114,7 @@ extern "C" s32 fn_27_116DD4(const Obj* self,s32 a,s32 b,u32 c) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_116F5C {
-extern "C" void setVisibility__7FighterFi(void) {}
-}
+void Fighter::setVisibility(int) { }
 
 // Entry-event presenter built on the stack by the notify functions (as in ft_owner.cpp).
 class ftEntryEventPresenter : public soEventPresenter<ftEntryEventObserver> {
@@ -1227,35 +1212,23 @@ void ftEntry::notifyKirbyResourceLoaded(int index) {
     presenter.notifyEventKirbyResourceLoaded(index);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_118050 {
-extern "C" void notifyEventKirbyResourceLoaded__20ftEntryEventObserverFi(void) {}
-}
+void ftEntryEventObserver::notifyEventKirbyResourceLoaded(int) { }
 
 void ftEntry::notifyKirbyResourceUnLoaded(int index) {
     ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
     presenter.notifyEventKirbyResourceUnLoaded(index);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_118394 {
-extern "C" void notifyEventKirbyResourceUnLoaded__20ftEntryEventObserverFi(void) {}
-}
+void ftEntryEventObserver::notifyEventKirbyResourceUnLoaded(int) { }
 
 void ftEntry::notifyExitFighter(int slotIndex, int unk) {
     ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
     presenter.notifyEventExitFighter(slotIndex, unk);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1186D0 {
-extern "C" void notifyEventExitFighter__20ftEntryEventObserverFii(void) {}
-}
+void ftEntryEventObserver::notifyEventExitFighter(int, int) { }
 
-// TODO: clean up, give variables real names
-namespace jj_118E6C {
-extern "C" void notifyEventPartnerResourcePrepared__20ftEntryEventObserverFv(void) {}
-}
+void ftEntryEventObserver::notifyEventPartnerResourcePrepared() { }
 
 // TODO: clean up, give variables real names
 namespace jj_119214 {
