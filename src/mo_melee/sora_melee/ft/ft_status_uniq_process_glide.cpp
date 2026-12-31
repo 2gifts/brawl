@@ -7,14 +7,6 @@
 #include <so/so_value_accesser.h>
 #include <types.h>
 
-// MATCH-ONLY: the RTTI of ftKineticEnergyStop lives in another TU; calling the runtime directly avoids
-// emitting a duplicate weak copy of the whole RTTI chain here.
-extern "C" {
-extern char __RTTI__19ftKineticEnergyStop[];
-extern char __RTTI__15soKineticEnergy[];
-void* __dynamic_cast(void* ptr, long vtblOffset, const void* target, const void* source, int isRef);
-}
-
 // Clears and disables the kinetic energy with the given index (sora_melee helper).
 void ftKineticEnergyDisableAndClear(int index, soModuleAccesser* moduleAccesser);
 
@@ -101,9 +93,7 @@ void ftStatusUniqProcessGlide::execStatus(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getStatusModule().getStatusKind() == Fighter::Status::Glide) {
         float lr = moduleAccesser->getPostureModule().getLr();
         ftGlideParam* param = (ftGlideParam*)soValueAccesser::getConstantIndefinite(moduleAccesser, 0xa80b, 0);
-        ftKineticEnergyStop* energy = (ftKineticEnergyStop*)__dynamic_cast(
-            moduleAccesser->getKineticModule().getEnergy(3), 0, __RTTI__19ftKineticEnergyStop,
-            __RTTI__15soKineticEnergy, 1);
+        ftKineticEnergyStop& energy = dynamic_cast<ftKineticEnergyStop&>(*moduleAccesser->getKineticModule().getEnergy(3));
         float angle = moduleAccesser->getWorkManageModule().getFloat(Glide_Float_Angle);
         float angleSpeed = moduleAccesser->getWorkManageModule().getFloat(Glide_Float_AngleSpeed);
         // stick direction in degrees, mirrored so that "forward" is the same for both facing directions
@@ -185,8 +175,8 @@ void ftStatusUniqProcessGlide::execStatus(soModuleAccesser* moduleAccesser) {
                 moduleAccesser->getWorkManageModule().onFlag(Glide_Flag_Stall);
                 moduleAccesser->getWorkManageModule().setFloat(0.0f, Glide_Float_AngleSpeed);
             }
-            energy->m_speed.m_x = velocity.m_x;
-            energy->m_speed.m_y = velocity.m_y;
+            energy.m_speed.m_x = velocity.m_x;
+            energy.m_speed.m_y = velocity.m_y;
             moduleAccesser->getWorkManageModule().setFloat(power, Glide_Float_Power);
         } else {
             // stalled: fall with the common air physics (the constants are the fighter's air parameters)
@@ -195,11 +185,11 @@ void ftStatusUniqProcessGlide::execStatus(soModuleAccesser* moduleAccesser) {
             Vec2f limit(soValueAccesser::getConstantFloat(moduleAccesser, 0xbd8, 0), airSpeedYStable);
             Vec2f accel(0.0f, -soValueAccesser::getConstantFloat(moduleAccesser, 0xbcf, 0));
             Vec2f brake(soValueAccesser::getConstantFloat(moduleAccesser, 0xbd6, 0), 0.0f);
-            Vec2f delta = soKineticUtility::brakeSpeed(energy->getSpeed(), accel, target, brake);
-            Vec2f limited = soKineticUtility::limitSpeed(energy->getSpeed() + delta, limit);
-            energy->m_speed = limited;
+            Vec2f delta = soKineticUtility::brakeSpeed(energy.getSpeed(), accel, target, brake);
+            Vec2f limited = soKineticUtility::limitSpeed(energy.getSpeed() + delta, limit);
+            energy.m_speed = limited;
             if (angle < param->m_stallRecoverAngle) {
-                float currentLen = calcLength(energy->getSpeed());
+                float currentLen = calcLength(energy.getSpeed());
                 if (currentLen > param->m_minSpeed) {
                     moduleAccesser->getWorkManageModule().setFloat(currentLen, Glide_Float_Power);
                     moduleAccesser->getWorkManageModule().offFlag(Glide_Flag_Stall);

@@ -345,7 +345,7 @@ public:
     s32* getParamCommonIndefinite(u32 variation, u32 id) const;
     u32 getResId(ftKind kind) const;
     u32 getMotionResId(int slotNo, ftKind kind) const;
-    u32 getModelResId(int slotNo, ftKind kind, bool flag) const;
+    u32 getModelResId(int slotNo, ftKind kind, u8 colorNo) const;
     u32 getEtcResId(int slotNo, ftKind kind) const;
     u32 getMotionEtcResId(int slotNo, ftKind kind) const;
     u32 getEntryResId(ftKind kind, u8 colorNo) const;

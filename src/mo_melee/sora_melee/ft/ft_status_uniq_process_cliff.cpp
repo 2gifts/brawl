@@ -6,14 +6,6 @@
 #include <so/so_value_accesser.h>
 #include <types.h>
 
-// MATCH-ONLY: the original TU's RTTI for ftKineticEnergyMotion lives in another TU; calling the runtime
-// directly avoids emitting a duplicate weak copy of the whole RTTI chain here.
-extern "C" {
-extern char __RTTI__21ftKineticEnergyMotion[];
-extern char __RTTI__15soKineticEnergy[];
-void* __dynamic_cast(void* ptr, long vtblOffset, const void* target, const void* source, int isRef);
-}
-
 ftStatusUniqProcessCliff g_ftStatusUniqProcessCliff;
 
 void ftStatusUniqProcessCliff::initStatus(soModuleAccesser* moduleAccesser) {
@@ -126,19 +118,17 @@ void ftStatusUniqProcessCliff::execFixPos(soModuleAccesser* moduleAccesser) {
     case Fighter::Status::Cliff_Climb:
     case Fighter::Status::Cliff_Escape:
     case Fighter::Status::Cliff_Jump1: {
-        ftKineticEnergyMotion* energy = (ftKineticEnergyMotion*)__dynamic_cast(
-            moduleAccesser->getKineticModule().getEnergy(0), 0, __RTTI__21ftKineticEnergyMotion,
-            __RTTI__15soKineticEnergy, 1);
+        ftKineticEnergyMotion& energy = dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
         if (moduleAccesser->getGroundModule().isStCliff(0) == true) {
             bool ok = false;
-            if (energy->m_motionMode == 0xb) {
+            if (energy.m_motionMode == 0xb) {
                 Vec3f speed = moduleAccesser->getMotionModule().getTransNTranslate();
                 if (speed.m_z >= -0.03f && speed.m_y >= -0.03f) {
                     ok = true;
                 }
             }
             if (ok == true) {
-                energy->m_motionMode = 2;
+                energy.m_motionMode = 2;
                 moduleAccesser->getGroundModule().setShapeFlag((soGroundShapeImpl::ShapeFlagId)9, false, 0);
                 moduleAccesser->getSituationModule().setKind(Situation_Ground, false);
                 moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground_Cliff_Stop, 0);
@@ -148,7 +138,7 @@ void ftStatusUniqProcessCliff::execFixPos(soModuleAccesser* moduleAccesser) {
             }
         } else if (moduleAccesser->getSituationModule().getKind() == Situation_Ground) {
             if ((u8)moduleAccesser->getGroundModule().getCorrect(0) == soGroundShapeImpl::Correct_Cliff) {
-                energy->m_motionMode = 2;
+                energy.m_motionMode = 2;
                 moduleAccesser->getGroundModule().setShapeFlag((soGroundShapeImpl::ShapeFlagId)9, false, 0);
                 moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground_Cliff_Stop, 0);
                 moduleAccesser->getGroundModule().leaveCliff(0);

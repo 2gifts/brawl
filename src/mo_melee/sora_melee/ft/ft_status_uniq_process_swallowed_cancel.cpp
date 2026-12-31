@@ -288,7 +288,8 @@ void ftStatusUniqProcessSwallowedCancel::initStatus(soModuleAccesser* moduleAcce
     // HYPOTHESIS: angle and radius come from the constants 0xd5d and 0xd5c (scaled by the link value)
     float angle = soValueAccesser::getConstantFloat(moduleAccesser, 0xd5d, 0);
     float radius = soValueAccesser::getConstantFloat(moduleAccesser, 0xd5c, 0);
-    // MATCH-ONLY: a Vec3f (z unused) reproduces the original 0xc-byte stack slot for the launch speed
+    // HYPOTHESIS: the launch speed is a Vec3f whose z is never set (the original frame has its 0xc-byte slot; a Vec2f
+    // makes the frame 0x10 smaller, a Vec3f with z = 0 adds the store).
     Vec3f speed;
     speed.m_x = -linkValue * (radius * cosf(angle));
     speed.m_y = radius * sinf(angle);

@@ -131,9 +131,9 @@ u32 ftCommonDataAccesser::getMotionResId(int slotNo, ftKind kind) const
     return g_ftSlotManager->m_slots[slotNo].getResId(6, kind, false);
 }
 
-u32 ftCommonDataAccesser::getModelResId(int slotNo, ftKind kind, bool flag) const
+u32 ftCommonDataAccesser::getModelResId(int slotNo, ftKind kind, u8 colorNo) const
 {
-    return g_ftSlotManager->m_slots[slotNo].getResId(8, kind, flag);
+    return g_ftSlotManager->m_slots[slotNo].getResId(8, kind, colorNo);
 }
 
 u32 ftCommonDataAccesser::getEtcResId(int slotNo, ftKind kind) const

@@ -200,8 +200,8 @@ void ftLogTransactor::notifyEventCollisionReflector(soModuleAccesser* moduleAcce
     owner->addLogInt(1, 0x18, 0);
 }
 
-// HYPOTHESIS: soLogAttackInfo::_8 counts how often the attack connected. MATCH-ONLY: read through a const view,
-// which keeps the native reload of the counter before the increment.
+// HYPOTHESIS: soLogAttackInfo::_8 counts how often the attack connected. Read through a pointer to const (as in
+// ft_manager.cpp), which keeps the native reload of the counter before the increment.
 static inline int getHitCount(const soLogAttackInfo* attackInfo) {
     return attackInfo->_8;
 }

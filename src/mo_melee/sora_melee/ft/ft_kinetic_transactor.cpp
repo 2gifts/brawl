@@ -24,7 +24,8 @@ extern ftInfo g_ftInfo;
 // 2 controller, 3 stop, ...) for one kind of status entry. `speed` is the speed the fighter had before the change.
 
 // Clamps a speed to [lo, hi] the way the original inlines it (two selects).
-// MATCH-ONLY: written with fsel directly so the selects use the original registers.
+// BYTES: written with fsel asm statements, as the clamp in ft_gkoopa_status_uniq_process_breath.cpp. nw4r's FSelect
+// expands here, but its return temporary takes the register of the second difference (three kinetic setups 99.72%).
 static inline float clampSpeed(float value, float lo, float hi) {
     register float v = value;
     register float l = lo;

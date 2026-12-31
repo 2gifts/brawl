@@ -174,10 +174,10 @@ bool ftAudienceImpl::checkCall(float damage, int entryId) {
     } else if (damage >= m_data->m_handclapDamage1) {
         level = 1;
     } else {
-        level = -(!(damage >= m_data->m_handclapDamage0));
+        level = damage >= m_data->m_handclapDamage0 ? 0 : -1;
     }
-    // MATCH-ONLY: the id is 0x1D at the top level and 0x1E otherwise; this spells out the original branch-free form.
-    m_callSe = g_sndSystem->playSE((SndID)(0x1E + (~(level - 2 | 2 - level) >> 31)), m_soundGroup, 0, 0, -1);
+    // The call sound is 0x1D at the top level and 0x1E otherwise.
+    m_callSe = g_sndSystem->playSE((SndID)(level == 2 ? 0x1D : 0x1E), m_soundGroup, 0, 0, -1);
     m_callEntryId = entryId;
     m_callCount = 0;
     return true;
@@ -296,7 +296,7 @@ bool ftAudienceImpl::checkTumultLanding(float x, float damage, int entryId) {
         } else if (damage >= m_data->m_handclapDamage1) {
             level = 1;
         } else {
-            level = -(!(damage >= m_data->m_handclapDamage0));
+            level = damage >= m_data->m_handclapDamage0 ? 0 : -1;
         }
         if (level == -1) {
             return false;
