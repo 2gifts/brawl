@@ -340,7 +340,7 @@ static inline bool findInstanceFromTaskId(ftEntry* entry, int taskId, int* outIn
     int i;
     for (i = 0; i < entry->m_entryCount; i++) {
         fighter = entry->m_instances[i].m_fighter;
-        if (fighter != NULL && (u32)taskId == *reinterpret_cast<u32*>(reinterpret_cast<u8*>(fighter) + 0x28)) {
+        if (fighter != NULL && (u32)taskId == fighter->m_taskId) {
             if (outInstanceIndex != NULL) {
                 *outInstanceIndex = i;
             }
@@ -478,7 +478,7 @@ void ftEntry::processTemporaryCamera() {
             Vec3f prevPos = m_temporaryCamera->m_pos;
             Vec3f pos = prevPos + (m_interpolateCameraPos - prevPos) * m_interpolateCameraRate;
             setTemporaryCameraPos(&pos);
-            *reinterpret_cast<Vec3f*>(&m_temporaryCamera->_5C[4]) = pos - prevPos;
+            m_temporaryCamera->m_lastMove = pos - prevPos;
         }
         if (m_interpolateCameraFrame < 0) {
             m_interpolateCameraFrame = -1;
@@ -517,11 +517,10 @@ void ftEntry::standbyAdvFollow() {
     m_input->setEnable(false);
 }
 
-// HYPOTHESIS: the word at +0x28 of the fighter is its task id.
 int ftEntry::isExistFighter(int kind) {
     for (int i = 0; (u8)i < m_entryCount; i++) {
         Fighter* fighter = m_instances[(u8)i].m_fighter;
-        if (fighter != NULL && (u32)kind == *reinterpret_cast<u32*>(reinterpret_cast<u8*>(fighter) + 0x28)) {
+        if (fighter != NULL && (u32)kind == fighter->m_taskId) {
             return i;
         }
     }
@@ -972,8 +971,8 @@ void ftEntry::startChange(int nextInstanceIndex, bool isTemporaryCamera, bool un
     getActiveFighter(this)->setupChangeSucceedWork(&m_changeSucceedWork);
     getActiveFighter(this)->deactivate();
     if (isTemporaryCamera == true) {
-        setTemporaryCamera(m_changeSucceedWork.unkC, reinterpret_cast<Rect2D*>(m_changeSucceedWork.unkDC),
-                           reinterpret_cast<Vec3f*>(&m_changeSucceedWork.unkEC), -1);
+        setTemporaryCamera(m_changeSucceedWork.unkC, &m_changeSucceedWork.unkDC,
+                           &m_changeSucceedWork.unkEC, -1);
     }
     m_input->setEnable(false);
     unk11_80 = false;
