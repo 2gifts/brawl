@@ -690,6 +690,41 @@ struct hkPoweredChainRestoreInfo {
     hkPoweredChainMotorInput_80292B24* m_motors;      // 0x24
 };
 
+// HYPOTHESIS: hkVelocityAccumulator accessors (getAngularVel / getSumAngularVel).
+static inline const hkVector4& hkPoweredChain_angularVel(const hkVelocityAccumulator* a) { return a->m_angularVel; }
+static inline const hkVector4& hkPoweredChain_sumAngularVel(const hkVelocityAccumulator* a) { return a->unk50; }
+
+// HYPOTHESIS: Havok's hkSolver::getAngularDv0UserTau, inlined into both motor velocity functions of this unit: the
+// velocity value of one angular row for the motor's own tau and damping.
+static inline hkReal hkPoweredChain_angularDv0(const hkPoweredChainVelocityJacobian& jac, const hkVelocityAccumulator* a,
+                                               const hkVelocityAccumulator* b, const hkVelocityAccumulator* info, hkReal tau,
+                                               hkReal damping) {
+    hkVector4 v;
+    hkVector4 da;
+    hkVector4 db;
+    hkVector4 pa;
+    hkVector4 pb;
+    da.setSub4(hkPoweredChain_angularVel(a), hkPoweredChain_sumAngularVel(a));
+    db.setSub4(hkPoweredChain_angularVel(b), hkPoweredChain_sumAngularVel(b));
+    pa.setMul4(da, jac.m_angularA);
+    pb.setMul4(db, jac.m_angularB);
+    hkVector4 q;
+    hkVector4 sa = hkPoweredChain_sumAngularVel(a);
+    hkVector4 sb = hkPoweredChain_sumAngularVel(b);
+    hkVector4 qa;
+    hkVector4 qb;
+    qa.setMul4(sa, jac.m_angularA);
+    qb.setMul4(sb, jac.m_angularB);
+    v.setAdd4(pa, pb);
+    q.setAdd4(qa, qb);
+    q.mul4(tau * info->unk40.x);
+    v.mul4(damping);
+    hkVector4 r;
+    r.setAdd4(q, v);
+    hkReal dot = (r.x + r.y) + r.z;
+    return tau * jac.m_angularB.w - dot;
+}
+
 // hkPoweredChain_RestoreVelocityValue (map name): the velocity value of one motor axis rebuilt from the bodies'
 // velocities (the angular velocity minus the frame velocity at 0x50) projected on the axis's Jacobians.
 // TODO: clean up: raw member layouts.
@@ -701,38 +736,7 @@ extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInf
         (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
     const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
     const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
-    // TODO: clean up: declared in the target's stack order.
-    hkVector4 sum;
-    hkVector4 velProjB;
-    hkVector4 velProjA;
-    hkVector4 velB;
-    hkVector4 velA;
-    hkVector4 vel;
-    hkVector4 projB;
-    hkVector4 projA;
-    hkVector4 diffB;
-    hkVector4 diffA;
-    hkVector4 diff;
-
-    diffA.setSub4(accA->m_angularVel, accA->unk50);
-    diffB.setSub4(accB->m_angularVel, accB->unk50);
-    projA.setMul4(diffA, jac.m_angularA);
-    projB.setMul4(diffB, jac.m_angularB);
-    hkReal e = motor.e;
-    hkReal d = motor.d;
-
-    velA = accA->unk50;
-    velB = accB->unk50;
-    velProjA.setMul4(velA, jac.m_angularA);
-    velProjB.setMul4(velB, jac.m_angularB);
-    vel.setAdd4(velProjA, velProjB);
-    vel.mul4(d * info->m_bodyInfo->unk40.x);
-
-    diff.setAdd4(projA, projB);
-    diff.mul4(e);
-
-    sum.setAdd4(vel, diff);
-    output[row].values[channel] = d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
+    output[row].values[channel] = hkPoweredChain_angularDv0(jac, accA, accB, info->m_bodyInfo, motor.d, motor.e);
 }
 
 // hkPoweredChain_ComputeConstraintMatrix_DiagonalAtRow (map name): the 6x6 block of one chain link with itself.
@@ -943,6 +947,12 @@ struct M3 {
 struct M6 {
     M3 m_m[4];
     M6() {}
+    void setIdentity() {
+        m_m[0].setIdentity();
+        m_m[1].setZero();
+        m_m[2].setZero();
+        m_m[3].setIdentity();
+    }
 };
 struct Entry {
     u8 unk000[0x180];
@@ -970,37 +980,7 @@ static inline hkReal velocityValue(int row, int channel, const Chain* info) {
         (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
     const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
     const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
-    hkVector4 sum;
-    hkVector4 velProjB;
-    hkVector4 velProjA;
-    hkVector4 velB;
-    hkVector4 velA;
-    hkVector4 vel;
-    hkVector4 projB;
-    hkVector4 projA;
-    hkVector4 diffB;
-    hkVector4 diffA;
-    hkVector4 diff;
-
-    diffA.setSub4(accA->m_angularVel, accA->unk50);
-    diffB.setSub4(accB->m_angularVel, accB->unk50);
-    projA.setMul4(diffA, jac.m_angularA);
-    projB.setMul4(diffB, jac.m_angularB);
-    hkReal e = motor.e;
-    hkReal d = motor.d;
-
-    velA = accA->unk50;
-    velB = accB->unk50;
-    velProjA.setMul4(velA, jac.m_angularA);
-    velProjB.setMul4(velB, jac.m_angularB);
-    vel.setAdd4(velProjA, velProjB);
-    vel.mul4(d * info->m_bodyInfo->unk40.x);
-
-    diff.setAdd4(projA, projB);
-    diff.mul4(e);
-
-    sum.setAdd4(vel, diff);
-    return d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
+    return hkPoweredChain_angularDv0(jac, accA, accB, info->m_bodyInfo, motor.d, motor.e);
 }
 
 extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
@@ -1008,6 +988,7 @@ extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
     int bestConstraint = -1;
     int bestAxis = -1;
     const Vec8* velocities = chain->m_velocities + 1;
+    const Entry& last = chain->m_entries[chain->m_numConstraints - 1];
     Vec8 next2;
     Vec8 next;
     Vec8 cur;
@@ -1019,7 +1000,7 @@ extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
     cur.m_ang.setZero4();
     {
         Vec8 prod;
-        hkMatrix6SetMulV(*(hkVector8*)&prod, chain->m_entries[chain->m_numConstraints - 1].m_block180,
+        hkMatrix6SetMulV(*(hkVector8*)&prod, last.m_block180,
                          *(const hkVector8*)&cur);
         const Vec8& vel = velocities[chain->m_numConstraints - 1];
         cur.m_lin.setSub4(vel.m_lin, prod.m_lin);
@@ -1045,10 +1026,7 @@ extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
         if (prev >= 0) {
             hkMatrix6SetTranspose(*(hkMatrix6*)&m, prevEntry->m_block300);
         } else {
-            m.m_m[0].setIdentity();
-            m.m_m[1].setZero();
-            m.m_m[2].setZero();
-            m.m_m[3].setIdentity();
+            m.setIdentity();
         }
         Vec8 sum;
         Vec8 prod;

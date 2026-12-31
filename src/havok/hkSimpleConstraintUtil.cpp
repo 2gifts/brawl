@@ -10,6 +10,22 @@
 // Collide calls applyImpulse and getPointVelocity out of line.
 #pragma auto_inline off
 
+// HYPOTHESIS: Havok's inverse of a symmetric matrix from its cofactor columns; eps^3 keeps the determinant from being 0.
+static inline void hkSimpleConstraint_invertSymmetric(const hkMatrix3& in, hkReal eps, hkMatrix3& out) {
+    hkVector4 r0;
+    r0.setCrossLegacy(in.m_col1, in.m_col2);
+    hkVector4 r1;
+    r1.setCrossLegacy(in.m_col2, in.m_col0);
+    hkVector4 r2;
+    r2.setCrossLegacy(in.m_col0, in.m_col1);
+
+    hkReal det = eps * eps * eps + in.m_col0.dot3(r0);
+    hkReal invDet = 1.0f / det;
+    out.m_col0.setMul4(invDet, r0);
+    out.m_col1.setMul4(invDet, r1);
+    out.m_col2.setMul4(invDet, r2);
+}
+
 // Map name hkSimpleConstraintUtil_InitInfo: the Jacobians of both bodies for the constraint frame `base`, the inverse
 // mass matrix in that frame (m_invMassMatrix, with 1 / m00 in col0.w and 1 / det of the y/z block in col1.w) and its
 // inverse (m_massMatrix).
@@ -41,21 +57,13 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
         info.m_invMassMatrix.m_col1.add4(tmp.m_col1);
         info.m_invMassMatrix.m_col2.add4(tmp.m_col2);
         bi.m_invMass = in->m_invMass;
-        bi.m_mass = 1.0f / (in->m_invMass + 1.1920929e-07f);
+        bi.m_mass = 1.0f / (bi.m_invMass + 1.1920929e-07f);
         in = &inB;
     }
+    hkSimpleConstraint_invertSymmetric(info.m_invMassMatrix, 1.1920929e-07f, info.m_massMatrix);
     hkMatrix3& m = info.m_invMassMatrix;
-    hkMatrix3 cof;
-    cof.m_col0.setCrossLanes(m.m_col1, m.m_col2);
-    cof.m_col1.setCrossLanes(m.m_col2, m.m_col0);
-    cof.m_col2.setCrossLanes(m.m_col0, m.m_col1);
-    hkReal det = m.m_col0.dot3(cof.m_col0);
-    hkReal invDet = 1.0f / (1.6940659e-21f + det);
     m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
     m.m_col1.w = 1.0f / (1.1920929e-07f + (m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z));
-    info.m_massMatrix.m_col0.setMul4(invDet, cof.m_col0);
-    info.m_massMatrix.m_col1.setMul4(invDet, cof.m_col1);
-    info.m_massMatrix.m_col2.setMul4(invDet, cof.m_col2);
 }
 
 // Map name hkSimpleConstraintUtil_applyImpulse. The impulse is given in the constraint frame (m_base).
@@ -108,39 +116,49 @@ hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimp
             return 0.0f;
         }
     }
-    vel.set(-vel.x * (1.0f + params.m_restitution) + params.m_extraSeparatingVelocity, -vel.y, -vel.z, -vel.w);
+    hkReal velX = -vel.x * (1.0f + params.m_restitution);
+    velX += params.m_extraSeparatingVelocity;
+    vel.set(velX, -vel.y, -vel.z, -vel.w);
+
+    hkReal friction = params.m_friction;
     hkVector4 impulse;
     impulse._setRotatedDir(*(const hkRotation*)&info.m_massMatrix, vel);
     hkVector4 sq;
     sq.setMul4(impulse, impulse);
-    hkReal friction = params.m_friction;
-    if (sq.y + sq.z > friction * friction * sq.x) {
+    hkReal tangentSq = sq.y + sq.z;
+    hkReal maxSq = friction * friction * sq.x;
+    if (tangentSq > maxSq) {
         hkReal velSq = vel.y * vel.y + vel.z * vel.z;
-        hkReal t = info.m_invMassMatrix.m_col0.w * vel.x;
-        vel.subMul4(t, info.m_invMassMatrix.m_col0);
         impulse.setZero4();
+        hkReal t = info.m_invMassMatrix.m_col0.w * vel.x;
         impulse.x += t;
-        hkReal maxImpulse = friction * impulse.x;
-        hkReal y = info.m_invMassMatrix.m_col1.w * (vel.y * info.m_invMassMatrix.m_col1.y - vel.z * info.m_invMassMatrix.m_col2.y);
-        hkReal z = info.m_invMassMatrix.m_col1.w * (vel.z * info.m_invMassMatrix.m_col2.z - vel.z * info.m_invMassMatrix.m_col2.y);
-        hkReal maxSq = maxImpulse * maxImpulse;
+        vel.subMul4(t, info.m_invMassMatrix.m_col0);
+        hkReal velY = vel.y;
+        hkReal velZ = vel.z;
+        const hkMatrix3& m = info.m_invMassMatrix;
+        hkReal y = info.m_invMassMatrix.m_col1.w * (velY * m.m_col1.y - velZ * m.m_col2.y);
+        hkReal z = info.m_invMassMatrix.m_col1.w * (velZ * m.m_col2.z - velZ * m.m_col2.y);
         hkReal lenSq = y * y + z * z;
+        hkReal maxImpulse = friction * impulse.x;
+        maxSq = maxImpulse * maxImpulse;
         if (lenSq > maxSq) {
             hkReal f = 1.0f / hkVector4_sqrtInverse(maxSq / lenSq);
             y *= f;
             z *= f;
         }
-        vel.subMul4(y, info.m_invMassMatrix.m_col1);
-        vel.subMul4(z, info.m_invMassMatrix.m_col2);
         impulse.y = y;
         impulse.z = z;
-        hkReal t2 = info.m_invMassMatrix.m_col0.w * vel.x;
-        t2 = (0.0f > t2) ? 0.0f : t2;
-        vel.subMul4(t2, info.m_invMassMatrix.m_col0);
-        impulse.x += t2;
-        hkReal r = vel.y * vel.y + vel.z * vel.z;
-        r = (r < velSq) ? r : velSq;
-        impulse.x += params.m_rollingFriction * (info.m_invMassMatrix.m_col0.w * (1.0f / hkVector4_sqrtInverse(r)));
+        vel.subMul4(y, info.m_invMassMatrix.m_col1);
+        vel.subMul4(z, info.m_invMassMatrix.m_col2);
+        hkReal extra = info.m_invMassMatrix.m_col0.w * vel.x;
+        extra = (0.0f > extra) ? 0.0f : extra;
+        impulse.x += extra;
+        vel.subMul4(extra, info.m_invMassMatrix.m_col0);
+        hkReal restSq = vel.y * vel.y + vel.z * vel.z;
+        restSq = (restSq < velSq) ? restSq : velSq;
+        hkReal restVel = 1.0f / hkVector4_sqrtInverse(restSq);
+        hkReal mass = info.m_invMassMatrix.m_col0.w;
+        impulse.x += mass * restVel * params.m_rollingFriction;
     }
     hkSimpleConstraintUtil_applyImpulse(info, impulse, bodyA, bodyB);
     return impulse.x;

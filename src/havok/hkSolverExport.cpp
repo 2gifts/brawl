@@ -405,48 +405,45 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
 namespace jj_8029FD38 {
 #pragma fp_contract on
 
-struct V { float x, y, z, w; } __attribute__((aligned(16)));
-struct B { char pad[0x40]; V linear, angular; };
-struct J { V linear, angularA, angularB; };
-struct L { V angularA, linear, angularB; };
+struct B {
+    u8 pad[0x40];
+    hkVector4 linear;  // 0x40
+    hkVector4 angular; // 0x50
+    const hkVector4& getSumLinearVel() const { return linear; }
+    const hkVector4& getSumAngularVel() const { return angular; }
+};
+struct J {
+    hkVector4 linear;
+    hkVector4 angularA;
+    hkVector4 angularB;
+    const hkVector4& getLinear() const { return linear; }
+    const hkVector4& getAngularA() const { return angularA; }
+    const hkVector4& getAngularB() const { return angularB; }
+};
 
-// Map name hkSolverExport__integrateRhsPair: integrateRhs for two consecutive 1Lin2Ang rows.
-static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float fa, float fb) {
-    l.angularA.y = a->angular.y * j->angularA.y;
-    l.angularA.x = a->angular.x * j->angularA.x;
-    l.angularA.z = a->angular.z * j->angularA.z;
-    l.linear.x = a->linear.x - b->linear.x;
-    l.angularA.w = a->angular.w * j->angularA.w;
-    l.linear.y = a->linear.y - b->linear.y;
-    l.linear.z = a->linear.z - b->linear.z;
-    l.linear.w = a->linear.w - b->linear.w;
-    l.angularB.y = b->angular.y * j->angularB.y;
-    l.angularB.x = b->angular.x * j->angularB.x;
-    l.angularB.z = b->angular.z * j->angularB.z;
-    l.angularB.w = b->angular.w * j->angularB.w;
-    l.linear.x *= j->linear.x;
-    l.linear.y *= j->linear.y;
-    l.linear.z *= j->linear.z;
-    l.linear.w *= j->linear.w;
-    l.angularA.x += l.angularB.x;
-    l.angularA.y += l.angularB.y;
-    l.angularA.z += l.angularB.z;
-    l.angularA.w += l.angularB.w;
-    l.angularA.x += l.linear.x;
-    l.angularA.y += l.linear.y;
-    l.angularA.z += l.linear.z;
-    l.angularA.w += l.linear.w;
-    float d = l.angularA.z + (l.angularA.x + l.angularA.y);
-    float f = d * fb;
-    float s = fa * j->linear.w;
-    return s - f;
+// HYPOTHESIS: Havok's inline hkSolverExport integrateRhs, once per 1Lin2Ang row: the row's target velocity times the
+// tau factor minus the velocity (from the summed velocities at 0x40 / 0x50) times the velocity factor.
+static inline hkReal integrateRow(const B* a, const B* b, const J* j, hkReal fa, hkReal fb) {
+    hkVector4 projA;
+    hkVector4 lin;
+    hkVector4 projB;
+    projA.setMul4(a->getSumAngularVel(), j->getAngularA());
+    lin.setSub4(a->getSumLinearVel(), b->getSumLinearVel());
+    projB.setMul4(b->getSumAngularVel(), j->getAngularB());
+    lin.setMul4(lin, j->getLinear());
+    projA.add4(projB);
+    projA.add4(lin);
+    hkReal dot = (projA.x + projA.y) + projA.z;
+    hkReal rhs = fa * j->linear.w;
+    hkReal v = dot * fb;
+    return rhs - v;
 }
 
+// Map name hkSolverExport__integrateRhsPair: integrateRhs for two consecutive 1Lin2Ang rows.
 extern "C" void fn_8029FD38(const B* a, const B* b, const J* j, float* out, float fa, float fb) {
-    L l1;
-    L l0;
-    out[0] = integrateRow(l0, a, b, &j[0], fa, fb);
-    out[1] = integrateRow(l1, a, b, &j[1], fa, fb);
+    const J* second = j + 1;
+    out[0] = integrateRow(a, b, j, fa, fb);
+    out[1] = integrateRow(a, b, second, fa, fb);
 }
 }
 
@@ -494,28 +491,26 @@ extern "C" float fn_802A0088(const B* a, const B* b, const J* j, float fa, float
 namespace jj_802A021C {
 #pragma fp_contract on
 
-struct V { float x, y, z, w; } __attribute__((aligned(16)));
-struct B { char pad[0x50]; V angular; };
-struct J { V angularA, angularB; };
+struct B {
+    u8 pad[0x50];
+    hkVector4 angular; // 0x50
+    const hkVector4& getAngular() const { return angular; }
+};
+struct J {
+    hkVector4 angularA;
+    hkVector4 angularB;
+    const hkVector4& getAngularA() const { return angularA; }
+    const hkVector4& getAngularB() const { return angularB; }
+};
 
 extern "C" float fn_802A021C(const B* a, const B* b, const J* j, float fa, float fb) {
-    V sum;
-    V tb;
-    sum.x = a->angular.x * j->angularA.x;
-    sum.z = a->angular.z * j->angularA.z;
-    sum.y = a->angular.y * j->angularA.y;
-    sum.w = a->angular.w * j->angularA.w;
-    tb.x = b->angular.x * j->angularB.x;
-    tb.y = b->angular.y * j->angularB.y;
-    tb.z = j->angularB.z * b->angular.z;
-    tb.w = j->angularB.w * b->angular.w;
-    sum.x += tb.x;
-    sum.y += tb.y;
-    sum.z += tb.z;
-    sum.w += tb.w;
-    float d = sum.z + (sum.x + sum.y);
-    float f = d * fb;
-    return fa * j->angularB.w - f;
+    hkVector4 projA;
+    hkVector4 projB;
+    projA.setMul4(a->getAngular(), j->getAngularA());
+    projB.setMul4(b->getAngular(), j->getAngularB());
+    projA.add4(projB);
+    hkReal dot = (projA.x + projA.y) + projA.z;
+    return fa * j->angularB.w - dot * fb;
 }
 }
 

@@ -28,7 +28,8 @@ struct hkMatrix3 {
 
     // this = lhs * rhs. HYPOTHESIS: the name; the inline form is evidenced by setMulInverse, which carries the product
     // inlined after its setTranspose call, while setMul and hkMatrix3_setMulMat3Mat3 are out-of-line copies of it.
-    // lhs is copied to aligned locals first, so the product stays correct when this aliases lhs.
+    // lhs is copied to aligned locals first, so the product stays correct when this aliases lhs. BYTES: storing
+    // through the element accessor is what hkSimpleConstraintUtil_InitInfo needs.
     void _setMul(const hkMatrix3& lhs, const hkMatrix3& rhs) {
         hkVector4 columns[3];
         columns[0] = lhs.m_col0;
@@ -36,17 +37,15 @@ struct hkMatrix3 {
         columns[2] = lhs.m_col2;
 
         const float* b = &rhs.m_col0.x;
-        float* out = &m_col0.x;
         for (int i = 0; i < 3; i++) {
             const float v2 = b[2];
             const float v1 = b[1];
             const float v0 = b[0];
-            out[0] = v0 * columns[0].x + v1 * columns[1].x + v2 * columns[2].x;
-            out[1] = v0 * columns[0].y + v1 * columns[1].y + v2 * columns[2].y;
-            out[2] = v0 * columns[0].z + v1 * columns[1].z + v2 * columns[2].z;
-            out[3] = 0.0f;
+            (*this)(0, i) = v0 * columns[0].x + v1 * columns[1].x + v2 * columns[2].x;
+            (*this)(1, i) = v0 * columns[0].y + v1 * columns[1].y + v2 * columns[2].y;
+            (*this)(2, i) = v0 * columns[0].z + v1 * columns[1].z + v2 * columns[2].z;
+            (*this)(3, i) = 0.0f;
             b += 4;
-            out += 4;
         }
     }
 

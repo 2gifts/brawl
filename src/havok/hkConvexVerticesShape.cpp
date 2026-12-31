@@ -141,40 +141,44 @@ void hkConvexVerticesShape::calcStatistics(hkStatisticsCollector* collector) con
     c->endObject();
 }
 
-// The half extents of the local box rotated into world space, widened by the radius and the tolerance, around the
-// transformed box centre.
-// TODO: clean up: draft (68.7): the target allocates the temporaries upwards from he0 and keeps a dead copy of
-// out.m_min in the min temporary (the same shape as hkBoxShape::getAabb).
-void hkConvexVerticesShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
+// HYPOTHESIS: Havok's hkAabbUtil::calcAabb (the overload with a box centre; the image has no out-of-line copy).
+// The half extents rotated into world space and widened by the radius, around the transformed box centre.
+static inline void hkConvexVerticesShape_calcAabb(const hkTransform& xf, const hkVector4& halfExtents, const hkVector4& localCenter, hkReal extraRadius, hkAabb& out) {
     hkVector4 he0;
-    he0.setAll(m_aabbHalfExtents.x);
+    he0.set(halfExtents.x, halfExtents.x, halfExtents.x, halfExtents.x);
     hkVector4 he1;
-    he1.setAll(m_aabbHalfExtents.y);
+    he1.set(halfExtents.y, halfExtents.y, halfExtents.y, halfExtents.y);
     hkVector4 he2;
-    he2.setAll(m_aabbHalfExtents.z);
+    he2.set(halfExtents.z, halfExtents.z, halfExtents.z, halfExtents.z);
+    const hkRotation& r = xf.m_rotation;
     hkVector4 ax0;
-    ax0.setMul4(he0, xf.m_rotation.m_col0);
+    ax0.setMul4(he0, r.m_col0);
     hkVector4 ax1;
-    ax1.setMul4(he1, xf.m_rotation.m_col1);
+    ax1.setMul4(he1, r.m_col1);
     hkVector4 ax2;
-    ax2.setMul4(he2, xf.m_rotation.m_col2);
+    ax2.setMul4(he2, r.m_col2);
+    hkVector4 max;
+    hkVector4 min;
     ax0.setAbs4(ax0);
     ax1.setAbs4(ax1);
     ax2.setAbs4(ax2);
-    hkVector4 max;
-    hkVector4 min = out.m_min;
     hkVector4 tol;
-    tol.setAll(m_radius + tolerance);
-    ax2.add4(tol);
+    tol.setAll(extraRadius);
     max.setAdd4(ax0, ax1);
+    ax2.add4(tol);
+    min = out.m_min;
     max.add4(ax2);
     hkVector4 center;
-    center._setTransformedPos(xf, m_aabbCenter);
     min.setNeg4(max);
+    center._setTransformedPos(xf, localCenter);
     max.add4(center);
     min.add4(center);
     out.m_max = max;
     out.m_min = min;
+}
+
+void hkConvexVerticesShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
+    hkConvexVerticesShape_calcAabb(xf, m_aabbHalfExtents, m_aabbCenter, tolerance + m_radius, out);
 }
 
 // One sphere of the convex radius per vertex; the vertices are stored four to a block, one lane each.
