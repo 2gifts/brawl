@@ -1816,7 +1816,7 @@ config.libs = [
             Object(Matching, "havok/hkConstrainedSystemFilter.cpp"),
             Object(Matching, "havok/hkBroadPhase.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkInertiaTensorComputer.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "havok/hkFootPlacementIkSolver.cpp", extra_cflags=["-Cpp_exceptions on"]),
+            Object(Matching, "havok/hkFootPlacementIkSolver.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(NonMatching, "havok/hkLookAtIkSolver.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkTwoJointsIkSolver.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkSkeletonUtils.cpp", extra_cflags=["-Cpp_exceptions on"]),

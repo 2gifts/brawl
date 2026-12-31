@@ -4699,6 +4699,7 @@ havok/hkFootPlacementIkSolver.cpp:
 	extab       start:0x80009158 end:0x80009168
 	extabindex  start:0x8000BFD4 end:0x8000BFEC
 	.text       start:0x8032D764 end:0x8032DA40
+	.sdata2     start:0x805A48B8 end:0x805A48C8
 
 havok/hkLookAtIkSolver.cpp:
 	extab       start:0x80009168 end:0x80009170
