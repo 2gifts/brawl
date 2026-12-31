@@ -99,8 +99,10 @@ void grPictchatPict::update(float deltaFrame) {
 // picture 0x14 has two for each node.
 void grPictchatPict::updateJoint(float deltaFrame) {
     if (m_pictID != 0 && m_joints == NULL && m_collCtrlTbl != NULL) {
-        grCollision* collision = m_collision;
-        if (collision != NULL) {
+        // MATCH-ONLY: One-element arrays keep the collision pointer and joint count in the original registers.
+        grCollision* collision[1];
+        collision[0] = m_collision;
+        if (collision[0] != NULL) {
             grPictchatCollCtrl* ctrl = reinterpret_cast<grPictchatCollCtrl*>(m_collCtrlTbl->getData(0));
             if (ctrl != NULL) {
                 m_jointNum = ctrl->m_count;
@@ -144,9 +146,10 @@ void grPictchatPict::updateJoint(float deltaFrame) {
                                         break;
                                     }
                                     if (getNodeIndex(&nodeIndex, 0, name) == 1) {
-                                        u16 jointLen = collision->m_jointLen;
-                                        for (u32 j = 0; j != jointLen; j++) {
-                                            grCollisionJoint* found = collision->getJoint(j);
+                                        u16 jointLen[1];
+                                        jointLen[0] = collision[0]->m_jointLen;
+                                        for (u32 j = 0; j != jointLen[0]; j++) {
+                                            grCollisionJoint* found = collision[0]->getJoint(j);
                                             if (found != NULL && found->m_ground == reinterpret_cast<Ground*>(this) && found->_0x4E == 0 &&
                                                 nodeIndex == found->m_nodeIndex && found != prev) {
                                                 prev = found;
