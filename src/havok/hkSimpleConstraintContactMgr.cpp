@@ -24,6 +24,9 @@
 //   0x802D944C    92  Factory::__dt (weak)
 
 #define HK_CONTACT_PROPERTIES_SIZE_LOCAL
+// MATCH-ONLY: addContactPoint inlines setCross and add4 with the lanes read through operator()(int).
+#define HK_VECTOR4_CROSS_BY_INDEX
+#define HK_VECTOR4_ADD4_BY_INDEX
 #include <havok/hkSimpleConstraintContactMgr.h>
 #include <havok/hkWorld.h>
 #include <havok/hkRigidBody.h>
@@ -34,6 +37,7 @@
 #include <havok/hkEntityCallbackUtil.h>
 #include <havok/hkSimulationIsland.h>
 #include <havok/hkMath.h>
+#include <havok/hkBroadPhase.h>
 #include <havok/hkVector4.h>
 #include <havok/hkProcessCollisionOutput.h>
 #include <havok/hkConstraintInternal.h>
@@ -398,13 +402,75 @@ struct hkSimpleContactPointAddedEvent {
     hkContactMgr* m_contactMgr;           // 0x24
     u16 m_contactPointId;                 // 0x28
     u16 m_nextProcessCallbackDelay;       // 0x2A
+
+    hkSimpleContactPointAddedEvent(u16 id, hkContactMgr* mgr, const hkCdBody* a, const hkCdBody* b, hkContactPoint* cp,
+                                   const hkGskCache* cache, hkContactPointMaterial* material, hkReal projectedVelocity)
+    {
+        m_bodyA = a;
+        m_bodyB = b;
+        m_type = 1;
+        m_contactPoint = cp;
+        m_gskCache = cache;
+        m_material = material;
+        m_projectedVelocity = projectedVelocity;
+        m_contactMgr = mgr;
+        m_status = 0;
+        m_contactPointId = id;
+        m_nextProcessCallbackDelay = 0;
+    }
 };
 
+// HYPOTHESIS: the world's lock (hkWorld 0x9C); entering and leaving it is empty on this platform.
+static inline void hkEnterCriticalSection(hkCriticalSection* section) {
+}
+
+static inline void hkLeaveCriticalSection(hkCriticalSection* section) {
+}
+
+// HYPOTHESIS: Havok's hkContactPointMaterial::setFriction and setRestitution.
+static inline void hkSetFriction(hkContactPointMaterial& material, hkReal friction) {
+    material.m_friction = hkMath::hkFloatToInt(256.0f * friction);
+}
+
+static inline void hkSetRestitution(hkContactPointMaterial& material, hkReal restitution) {
+    material.m_restitution = hkMath::hkFloatToInt(128.0f * restitution);
+}
+
+static inline hkReal hkGetFriction(const hkMaterial& material) {
+    return material.m_friction;
+}
+
+static inline hkReal hkGetRestitutionOf(const hkMaterial& material) {
+    return material.m_restitution;
+}
+
+// HYPOTHESIS: Havok's hkMaterial::getCombinedFriction and getCombinedRestitution (geometric means).
+static inline hkReal hkGetCombinedFriction(const hkMaterial& a, const hkMaterial& b) {
+    hkReal product = hkGetFriction(a) * hkGetFriction(b);
+    return hkSimpleSqrt(product);
+}
+
+static inline hkReal hkGetCombinedRestitution(const hkMaterial& a, const hkMaterial& b) {
+    hkReal product = hkGetRestitutionOf(a) * hkGetRestitutionOf(b);
+    return hkSimpleSqrt(product);
+}
+
+// HYPOTHESIS: Havok's hkContactPointMaterial::getRestitution.
+static inline hkReal hkGetRestitution(const hkContactPointMaterial& material) {
+    return material.m_restitution * (1.0f / 128.0f);
+}
+
+// HYPOTHESIS: Havok's hkMotion::getMassInv.
+static inline hkReal hkGetMassInv(const hkMotion& motion) {
+    return motion.m_inertiaAndMassInv.w;
+}
+
 static inline void hkSimpleGetPointVelocity(hkEntity* body, const hkVector4& p, hkVector4& velOut) {
+    const hkMotion& motion = body->m_motion;
     hkVector4 relPos;
-    relPos.setSub4(p, body->m_motion.m_motionState.getSweptTransform().m_centerOfMass1);
-    velOut.setCross(body->m_motion.m_angularVelocity, relPos);
-    velOut.add4(body->m_motion.m_linearVelocity);
+    relPos.setSub4(p, motion.m_motionState.getSweptTransform().m_centerOfMass1);
+    velOut.setCross(motion.m_angularVelocity, relPos);
+    velOut.add4(motion.m_linearVelocity);
 }
 
 // Adds the point to the contact constraint (the constraint enters the world with its first point), mixes the two
@@ -443,24 +509,11 @@ u16 hkSimpleConstraintContactMgr::addContactPoint(const hkCdBody& a, const hkCdB
     deltaVel.setSub4(velA, velB);
     hkSimdReal projectedVelocity = deltaVel.dot3(cp.m_normal);
 
-    cpi->m_friction = hkMath::hkFloatToInt(
-        256.0f * hkSimpleSqrt(entityA->m_material.m_friction * entityB->m_material.m_friction));
-    cpi->m_restitution = hkMath::hkFloatToInt(
-        128.0f * hkSimpleSqrt(entityA->m_material.m_restitution * entityB->m_material.m_restitution));
+    hkSetFriction(*cpi, hkGetCombinedFriction(entityA->m_material, entityB->m_material));
+    hkSetRestitution(*cpi, hkGetCombinedRestitution(entityA->m_material, entityB->m_material));
     cpi->m_impulseApplied = 0.0f;
 
-    hkSimpleContactPointAddedEvent event;
-    event.m_bodyA = &a;
-    event.m_bodyB = &b;
-    event.m_material = cpi;
-    event.m_type = 1;
-    event.m_contactPoint = &cp;
-    event.m_gskCache = cache;
-    event.m_projectedVelocity = projectedVelocity;
-    event.m_contactMgr = this;
-    event.m_status = 0;
-    event.m_contactPointId = id;
-    event.m_nextProcessCallbackDelay = 0;
+    hkSimpleContactPointAddedEvent event(id, this, &a, &b, &cp, cache, cpi, projectedVelocity);
     hkWorldCallbackUtil::fireContactPointAdded(m_world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
     if (entityA->m_collisionListeners.m_size != 0) {
         hkEntityCallbackUtil::fireContactPointAddedInternal(entityA, (hkContactPointAddedEvent*)&event);
@@ -473,11 +526,17 @@ u16 hkSimpleConstraintContactMgr::addContactPoint(const hkCdBody& a, const hkCdB
         return 0xFFFF;
     }
     m_skipNextNprocessCallbacks = event.m_nextProcessCallbackDelay;
-    if (cpi->m_restitution * (1.0f / 128.0f) != 0.0f || m_world->m_contactListeners.m_size != 0 ||
+    if (hkGetRestitution(*cpi) || m_world->m_contactListeners.m_size != 0 ||
         entityA->m_collisionListeners.m_size != 0 || entityB->m_collisionListeners.m_size != 0) {
+        if (m_world->m_unk9C != 0) {
+            hkEnterCriticalSection((hkCriticalSection*)m_world->m_unk9C);
+        }
         ((hkConstraintInternal*)m_contactConstraintData.m_constraint->m_internal)->m_unk1B |= 1;
+        if (m_world->m_unk9C != 0) {
+            hkLeaveCriticalSection((hkCriticalSection*)m_world->m_unk9C);
+        }
     } else {
-        hkReal sumInvMass = entityA->m_motion.m_inertiaAndMassInv.w + entityB->m_motion.m_inertiaAndMassInv.w;
+        hkReal sumInvMass = hkGetMassInv(entityA->m_motion) + hkGetMassInv(entityB->m_motion);
         cpi->m_impulseApplied = -0.2f * (1.0f / (1e-10f + sumInvMass)) * projectedVelocity;
         cpi->m_internalSolverData = 0.0f;
         cpi->m_internalDataA = cp.m_normal.w;

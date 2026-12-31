@@ -6,6 +6,7 @@
 //   0x8028526C   900  setMul
 //   0x802855F0    92  setMulInverseMul
 #define HK_QUATERNION_ROTATED_DIR_CROSS setCrossLanes
+#define HK_VECTOR4_CROSS_BY_INDEX // MATCH-ONLY: setInverse
 #include <havok/hkMathUtil.h>
 #include <havok/hkQsTransform.h>
 #include <havok/hkTransform.h>
@@ -46,7 +47,8 @@ hkBool hkQsTransform::set4x4ColumnMajor(const hkReal* p) {
 
 void hkQsTransform::setInverse(const hkQsTransform& t) {
     m_translation._setRotatedInverseDir(t.m_rotation, t.m_translation);
-    m_translation.mul4(-1.0f);
+    hkReal minusOne = -1.0f;
+    m_translation.mul4(minusOne);
 
     m_rotation.m_vec.x = -t.m_rotation.m_vec.x;
     m_rotation.m_vec.y = -t.m_rotation.m_vec.y;

@@ -77,25 +77,22 @@ void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, con
     bodyB.m_linear.w = 0.0f;
 }
 
-static inline void rot(hkVector4& o, const hkRotation& r, const hkVector4& v) {
-    o.x = v.x * r.m_col0.x + v.y * r.m_col1.x + v.z * r.m_col2.x;
-    o.y = v.x * r.m_col0.y + v.y * r.m_col1.y + v.z * r.m_col2.y;
-    o.z = v.x * r.m_col0.z + v.y * r.m_col1.z + v.z * r.m_col2.z;
-    o.w = 0.0f;
-}
-
 // Map name hkSimpleConstraintUtil_getPointVelocity: relative velocity of the two bodies at the constraint point, in the
 // constraint frame.
 void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info, hkBodyVelocity& bodyA, hkBodyVelocity& bodyB,
                                              hkVector4& out) {
+    const hkRotation& jacA = info.m_bodyInfo[0].m_jacT;
+    const hkRotation& jacB = info.m_bodyInfo[1].m_jacT;
+    const hkVector4& angVelA = bodyA.m_angular;
+    const hkVector4& angVelB = bodyB.m_angular;
     hkVector4 angular;
-    rot(angular, info.m_bodyInfo[0].m_jacT, bodyA.m_angular);
+    angular._setMul3(jacA, angVelA);
     hkVector4 angB;
-    rot(angB, info.m_bodyInfo[1].m_jacT, bodyB.m_angular);
+    angB._setMul3(jacB, angVelB);
     hkVector4 linear;
-    angular.sub4(angB);
     linear.setSub4(bodyA.m_linear, bodyB.m_linear);
-    linear.set(linear.dot3(info.m_base.m_col0), linear.dot3(info.m_base.m_col1), linear.dot3(info.m_base.m_col2), 0.0f);
+    angular.sub4(angB);
+    linear._setRotatedInverseDir(info.m_base, linear);
     out.setAdd4(angular, linear);
 }
 

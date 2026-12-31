@@ -128,7 +128,12 @@ struct hkVector4 {
         w = -a.w;
     }
     void setAdd4(const hkVector4& a, const hkVector4& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
+#ifdef HK_VECTOR4_SUB4_BY_INDEX
+    // MATCH-ONLY: the lanes through operator()(int). Same difference; opt-in per unit.
+    void setSub4(const hkVector4& a, const hkVector4& b) { x = a(0) - b(0); y = a(1) - b(1); z = a(2) - b(2); w = a(3) - b(3); }
+#else
     void setSub4(const hkVector4& a, const hkVector4& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+#endif
     // HYPOTHESIS: vector-first overload (no image evidence for this argument order).
     void setMul4(const hkVector4& a, hkReal s) { set(a.x * s, a.y * s, a.z * s, a.w * s); }
     // this = s * a. Scalar-first products, lane order x..w: hkSolver's out-of-line weak copy (vector in r4,
@@ -143,9 +148,16 @@ struct hkVector4 {
     // weak copy in hkSimpleContactConstraintInfo.o and the inlined copies in hkGsk, hkGskManifoldUtil,
     // hkCollideTriangleUtil and hkContinuousGsk.
     void setCross(const hkVector4& a, const hkVector4& b) {
+#ifdef HK_VECTOR4_CROSS_BY_INDEX
+        // MATCH-ONLY: the lanes read through operator()(int), like dot3Lanes. Same product; opt-in per unit.
+        hkReal nx = a(1) * b(2) - a(2) * b(1);
+        hkReal ny = a(2) * b(0) - a(0) * b(2);
+        hkReal nz = a(0) * b(1) - a(1) * b(0);
+#else
         hkReal nx = a.y * b.z - a.z * b.y;
         hkReal ny = a.z * b.x - a.x * b.z;
         hkReal nz = a.x * b.y - a.y * b.x;
+#endif
         set(nx, ny, nz, 0.0f);
     }
     // TODO: clean up: the same product with each lane passed straight to set(). Some near-miss callers (hkMatrix3's
@@ -169,10 +181,24 @@ struct hkVector4 {
         w *= s;
     }
     void add4(const hkVector4& a) {
+#ifdef HK_VECTOR4_ADD4_BY_INDEX
+        // MATCH-ONLY: the lanes through operator()(int). Same sum; opt-in per unit.
+        (*this)(0) += a(0);
+        (*this)(1) += a(1);
+        (*this)(2) += a(2);
+        (*this)(3) += a(3);
+#elif defined(HK_VECTOR4_ADD4_ARG_BY_INDEX)
+        // MATCH-ONLY: only the argument's lanes through operator()(int).
+        x += a(0);
+        y += a(1);
+        z += a(2);
+        w += a(3);
+#else
         x += a.x;
         y += a.y;
         z += a.z;
         w += a.w;
+#endif
     }
     void sub4(const hkVector4& a) {
         x -= a.x;

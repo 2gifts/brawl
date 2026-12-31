@@ -85,7 +85,7 @@ static inline int newIdL(hkDynamicsCpIdMgr& m, int index) {
 m.m_values.pushBack(index);
  return m.m_values.getSize() - 1;
 }
-int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut) {
+u16 hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut) {
     int index;
     hkConstraintInfo extra;
     hkConstraintInfo delta;
@@ -129,7 +129,7 @@ int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, 
         fn_802F58CC(m_constraint, oldAtom, m_atom, m_atom->m_sizeOfAllAtoms);
     }
 
-    return (u16)newIdL(m_idMgrA, index);
+    return newIdL(m_idMgrA, index);
 }
 
 void hkSimpleContactConstraintData::freeContactPoint(u16 id) {

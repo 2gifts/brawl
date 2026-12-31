@@ -71,6 +71,16 @@ inline void hkJacobianBuilder::buildAngularBegin(const hkVelocityAccumulator* bo
     jac->m_lastPosition.w = tau / invVirtMass;
 }
 
+#ifdef HK_JACOBIAN_BUILDER_LANES_BY_INDEX
+// HYPOTHESIS: the lane product of buildLinearBegin's diagonal, the lanes read through operator()(int).
+inline void hkSetProductByIndex(hkVector4& out, const hkVector4& a, const hkVector4& b) {
+    out.x = a(0) * b(0);
+    out.y = a(1) * b(1);
+    out.z = a(2) * b(2);
+    out.w = a(3) * b(3);
+}
+#endif
+
 // One-linear two-angular row through one point: the direction, the lever arms crossed with it in the bodies' core
 // frames, the diagonal in the second angular part's w and tau over it in the first's.
 inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
@@ -84,7 +94,11 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     row->m_linear0 = direction;
     relA.setSub4(position, bodyA->unk40);
     relB.setSub4(position, bodyB->unk40);
+#ifdef HK_JACOBIAN_BUILDER_LANES_BY_INDEX
+    crossA.setCross(relA, direction);
+#else
     crossA.setCrossLegacy(relA, direction);
+#endif
     if (bodyA->m_matrixIsIdentity) {
         row->m_angular[0] = crossA;
     } else {
@@ -98,6 +112,17 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     }
     hkVector4 b;
     hkVector4 a;
+#ifdef HK_JACOBIAN_BUILDER_LANES_BY_INDEX
+    // MATCH-ONLY: the form inlined in hk1dBilateralConstraintBuildJacobian (same diagonal; opt-in per unit).
+    hkSetProductByIndex(a, row->m_angular[0], row->m_angular[0]);
+    hkSetProductByIndex(b, row->m_angular[1], row->m_angular[1]);
+    hkSetProductByIndex(a, a, bodyA->unk30);
+    hkSetProductByIndex(b, b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal massInv = bodyA->unk30.w + bodyB->unk30.w;
+    hkSimdReal angular = a.z + (a.x + a.y);
+    hkSimdReal diag = angular + (1.1920929e-07f + massInv);
+#else
     a.setMul4(row->m_angular[0], row->m_angular[0]);
     b.setMul4(row->m_angular[1], row->m_angular[1]);
     a.setMul4(a, bodyA->unk30);
@@ -108,6 +133,7 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     massInv += eps;
     hkSimdReal angular = a.x + a.y + a.z;
     hkSimdReal diag = angular + massInv;
+#endif
     row->m_angular[1].w = diag;
     row->m_angular[0].w = tau / diag;
 }
