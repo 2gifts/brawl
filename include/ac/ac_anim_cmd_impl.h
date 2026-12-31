@@ -25,7 +25,7 @@ struct acCmdArgTermData {
 class acCmdArg {
     const acCmdArgConv* m_dataPtr;
 #ifdef AC_CMD_ARG_NULL_IS_BOOL
-    // MATCH-ONLY: a unit whose original keeps the flag in a register compares it without a mask (a bool, not a byte).
+    // BYTES: opt-in; a unit whose original keeps the flag in a register compares it without a mask (a bool, not a byte).
     bool m_isNull;
 #else
     u8 m_isNull;
