@@ -41,7 +41,7 @@ public:
     virtual void notifyEventSetDamage(float);
     virtual void notifyEventBeat();
 #ifdef FT_MODULE_BUILDER
-    virtual void notifyEventDeadPartner(int index) { }
+    virtual void notifyEventDeadPartner(int instanceIndex, int unk) { }
 #else
     virtual void notifyEventDeadPartner(int instanceIndex, int unk);
 #endif
@@ -128,7 +128,7 @@ public:
     virtual void notifyEventPokemonDamage();
 #endif
 #ifdef FT_MODULE_BUILDER
-    virtual void notifyEventPokeTrainerReplace(u8) { }
+    virtual void notifyEventPokeTrainerReplace(int index) { }
 #else
     // HYPOTHESIS: int; ftManager, ftEntry and ftPokeTrainer's override all pass the index on unnarrowed
     virtual void notifyEventPokeTrainerReplace(int index);
