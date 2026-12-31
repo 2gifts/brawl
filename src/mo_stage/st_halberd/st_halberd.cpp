@@ -582,12 +582,6 @@ static inline float halberdClamp(float value, float low, float high) {
     return nw4r::math::FSelect(result - high, high, result);
 }
 
-static inline void scaleVec(Vec3f& vec, float rate) {
-    vec.m_x *= rate;
-    vec.m_y *= rate;
-    vec.m_z *= rate;
-}
-
 void stHalberd::updateArm(float deltaFrame) {
     stHalberdData* data = static_cast<stHalberdData*>(m_stageData);
     if (data == NULL) {
@@ -641,7 +635,9 @@ void stHalberd::updateArm(float deltaFrame) {
             }
             mtx(&m_mtx[6])->getPosition(&shoulder);
             dir.set(0.0f, 0.0f, 1.0f);
-            scaleVec(dir, sine * 2.5f + 137.5f);
+            dir.m_x *= sine * 2.5f + 137.5f;
+            dir.m_y *= sine * 2.5f + 137.5f;
+            dir.m_z *= sine * 2.5f + 137.5f;
             dir.m_y = cosine * 10.0f + 15.0f;
             m_armOffset = dir;
             m_armMotion = 0x15;
@@ -660,7 +656,10 @@ void stHalberd::updateArm(float deltaFrame) {
         dir = m_armGoal - m_armStart;
         float dist = grHalberdLength(dir);
         dir.normalize();
-        scaleVec(dir, dist * sine);
+        float step = dist * sine;
+        dir.m_x *= step;
+        dir.m_y *= step;
+        dir.m_z *= step;
         m_armPos = m_armStart + dir;
         mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
@@ -883,9 +882,12 @@ void stHalberd::updateArm(float deltaFrame) {
         }
         float sine = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(rate * 16384.0f)));
         dir = m_armGoal - m_armStart;
-        float dist = grHalberdLength(dir);
+        float dist = grHalberdLength(dir.m_x, dir.m_y, dir.m_z);
         dir.normalize();
-        scaleVec(dir, dist * sine);
+        float step = dist * sine;
+        dir.m_x *= step;
+        dir.m_y *= step;
+        dir.m_z *= step;
         m_armPos = m_armStart + dir;
         mtx(&m_mtx[6])->getPosition(&shoulder);
         m_armOffset = m_armPos - shoulder;
@@ -1033,9 +1035,4 @@ bool stHalberd::isEventEnd(int param1, int* eventState, int* eventDecision) {
         return true;
     }
     return false;
-}
-
-GXColor stHalberd::getFinalTechniqColor() {
-    u32 packed = 0x14000496;
-    return *reinterpret_cast<GXColor*>(&packed);
 }

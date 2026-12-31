@@ -100,6 +100,8 @@ struct hkMotion : hkReferencedObject {
     }
     hkReal getMassInv() const { return m_inertiaAndMassInv.w; }
     void setLinearDamping(hkReal damping) { m_motionState.m_linearDamping = damping; }
+    // HYPOTHESIS: hkRigidMotionUtilStep passes the state through an accessor (it ranks above the loop's locals).
+    hkMotionState& getMotionState() { return m_motionState; }
     void setDeactivationClass(int deactivationClass);
     // Defined in src/havok/hkRigidMotionUtil.cpp. The parameter is a full word: hkRigidMotionUtilApplyAccumulators
     // passes the accumulator's word without truncating it; the store is a halfword.

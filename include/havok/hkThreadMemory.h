@@ -43,17 +43,29 @@ struct hkThreadMemory {
     // reloads): the hkLocalArray users (hkAgentDispatchUtil::update, the hkWorldOperationUtil broadphase functions),
     // hk3AxisSweep::reQuerySingleObject, hkUnionFind::assignGroups. MWCC does that for a function holding a local with an
     // alignment attribute (TIPS, extsb/neg/or/srwi. form). HYPOTHESIS: which local carries it in the original is unknown
-    // (size, p and next all give the same bytes); aligned(4) is the natural alignment, so the frame does not change.
+    // (p and next give the same bytes); aligned(4) is the natural alignment, so the frame does not change.
+    // The size is worked out by a helper at both uses; the compiler shares the one result. A `size` local instead
+    // colours it before the stack pointer (hkWorldOperationUtil::addPhantomBP, hkBvTreeAgent's update).
+    // HYPOTHESIS: the helper's name.
+    static int roundStackSize(int nbytes) { return (nbytes + 0x10) & ~0xF; }
     void* allocateStack(int nbytes) {
-        int size __attribute__((aligned(4))) = (nbytes + 0x10) & ~0xF;
         char* p = m_stackTop;
-        char* next = p + size;
+        char* next __attribute__((aligned(4))) = p + roundStackSize(nbytes);
         if (next <= m_stackEnd) {
             m_stackTop = next;
+#ifdef HK_ALLOCATE_STACK_SINGLE_EXIT
+            // MATCH-ONLY opt-in: one exit, the overflow block replaces p (hkConstraintSolverSetup::solve).
+        } else {
+            p = (char*)onStackOverflow(roundStackSize(nbytes));
+        }
+        return p;
+    }
+#else
             return p;
         }
-        return onStackOverflow(size);
+        return onStackOverflow(roundStackSize(nbytes));
     }
+#endif
     void deallocateStack(void* p) {
         m_stackTop = (char*)p;
         if (p == m_stackBase) {

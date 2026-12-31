@@ -81,6 +81,18 @@ static s16 getEventManageId(soModuleAccesser* acc) {
 // Number of final-smash articles that are alive (the screen is dimmed while one exists).
 static int g_wnFinalArticleCount;
 
+// Local copy of the activation flag byte (HYPOTHESIS: the same bit grouping as the descriptor's per-bit view).
+struct wnActivateFlagBits {
+    u8 bit7 : 1;
+    u8 bit6 : 1;
+    u8 bit5 : 1;
+    u8 bit4 : 1;
+    u8 bit3 : 1;
+    u8 bit2 : 1;
+    u8 bit1 : 1;
+    u8 bit0 : 1;
+};
+
 Weapon::Weapon(const char* name, s32 subKind, const void* data, s32 articleId, const void* kindInfo,
                soModuleAccesser* moduleAccesser, int deadAreaBits) :
     StageObject(name, 12, 9, 5, 1, NULL),
@@ -111,7 +123,8 @@ Weapon::~Weapon() {
 
 void Weapon::activate(const wnActivateDesc* desc) {
     unk30 = 9;
-    StageObject::activate(&desc->pos, desc->lr, 0.0f, true);
+    // The base function only reads the position, but its parameter is not const.
+    StageObject::activate(const_cast<Vec3f*>(&desc->pos), desc->lr, 0.0f, true);
     bool hasOwner = false;
     if (m_moduleAccesser->getLinkModule().isNull() == false && desc->founderTaskId != -1 && desc->flagBit7 == 1) {
         hasOwner = m_moduleAccesser->getLinkModule().link(3, desc->founderTaskId);
@@ -120,8 +133,9 @@ void Weapon::activate(const wnActivateDesc* desc) {
     if (desc->resourceId != 0xFFFF) {
         attachKind = 1;
     }
+    wnActivateFlagBits flags = *reinterpret_cast<const wnActivateFlagBits*>(&desc->flags);
     attachInstance(desc->resourceId, desc->unk8, desc->unkC, desc->unk10, desc->unk14, desc->unk18, desc->unk1C, attachKind,
-                   desc->unk38, desc->unk44, desc->flagBit5, desc->flagBit4, desc->flagBit2, desc->flagBit1, desc->unk48, desc->flagBit0, desc->unk3C);
+                   desc->unk38, desc->unk44, flags.bit5, flags.bit4, flags.bit2, flags.bit1, desc->unk48, flags.bit0, desc->unk3C);
     m_moduleAccesser->getWorkManageModule().setInt(desc->founderTaskId, Weapon_Work_Int_Activate_Founder_Id);
     m_moduleAccesser->getWorkManageModule().offFlag(Weapon_Work_Flag_No_Dead_Area_Remove);
     int teamOwner = desc->founderTaskId;
@@ -141,19 +155,7 @@ void Weapon::activate(const wnActivateDesc* desc) {
                 m_moduleAccesser->getPostureModule().setOwnerScale(linkScale);
                 m_moduleAccesser->getLinkModule().setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Scale, false);
             }
-            if (m_moduleAccesser->getGroundModule().isNull() != true) {
-                if (m_moduleAccesser->getLinkModule().isValidParentShape(3) == true) {
-                    Vec2f center = m_moduleAccesser->getLinkModule().getParentShapeCenterPos(3);
-                    // BYTES: the ground module gets the address of a second copy.
-                    m_moduleAccesser->getGroundModule().setShapeSafePos(&Vec2f(center), 0);
-                } else {
-                    u32 ownerTask = m_moduleAccesser->getTeamModule().getTeamOwnerId();
-                    Vec2f center;
-                    if (ownerTask != -1 && m_moduleAccesser->getLinkModule().getParentShapeCenterPosTaskId(ownerTask, &center) == true) {
-                        m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
-                    }
-                }
-            }
+            setGroundShapeSafePosWithAncestor();
         }
         float powerMul = m_moduleAccesser->getLinkModule().getOwnerAttackPowerMulArticle(3);
         m_moduleAccesser->getCollisionAttackModule().setPowerMul2nd(powerMul);
@@ -634,7 +636,7 @@ bool Weapon::notifyEventCollisionAttackCheck(u32 flags) {
 void Weapon::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
 }
 
-void Weapon::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* collisionLog, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool unk) {
+void Weapon::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, const soCollisionLog* collisionLog, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool unk) {
 }
 
 void Weapon::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {

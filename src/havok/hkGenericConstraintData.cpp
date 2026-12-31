@@ -87,7 +87,6 @@ extern "C" void fn_802DD45C(hkGenericConstraintData* data, const int** commands,
                             const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 
 // Weak copies called by hatchScheme (defined below).
-extern "C" void fn_802DC6F8(float* out, const float* m, const float* v);
 extern "C" void fn_802DC834(float* d, const float* s);
 extern "C" void* fn_802DD4F8(void* const* p);
 extern "C" void* fn_802DD500(void* const* p);
@@ -213,7 +212,6 @@ extern "C" void fn_8028965C(void* dst, const void* src);
 extern "C" void* fn_802DBBB8(const void* p);
 extern "C" hkVector4* fn_802DB8A0(hkMatrix3* m, int column);
 extern "C" const hkMatrix3* getRotation__11hkTransformCFv(const hkTransform* t);
-extern "C" hkReal fn_80295128(const void* p);
 extern "C" void fn_8029873C(void* p, hkReal v);
 extern "C" void fn_802DBB28(void* dst, const void* src);
 void hkReplacePreviousRhs(const hkConstraintQueryIn& in, hkConstraintQueryOut& out, int rowsBack, hkReal rhs);
@@ -244,13 +242,13 @@ void hkGenericConstraintData::hatchScheme(hkGenericConstraintDataScheme* scheme,
         switch (*commands) {
         case 3: {
             hkVector4* column = fn_802DB8A0(&params.m_constraintBasisW, *++commands);
-            fn_802DC6F8((float*)column, (const float*)getRotation__11hkTransformCFv(params.m_rbA), (const float*)data);
+            column->_setRotatedDir(params.m_rbA->getRotation(), *data);
             data++;
             break;
         }
         case 4: {
             hkVector4* column = fn_802DB8A0(&params.m_constraintBasisW, *++commands);
-            fn_802DC6F8((float*)column, (const float*)getRotation__11hkTransformCFv(params.m_rbB), (const float*)data);
+            column->_setRotatedDir(params.m_rbB->getRotation(), *data);
             data++;
             break;
         }
@@ -323,7 +321,7 @@ void hkGenericConstraintData::hatchScheme(hkGenericConstraintDataScheme* scheme,
         case 22: {
             hkReal scale = (*data)(0);
             data++;
-            fn_8029873C(inCopy + 0x20, scale * fn_80295128(inCopy + 0x20));
+            fn_8029873C(inCopy + 0x20, scale * (hkReal)q.m_tau);
             break;
         }
         case 23:
@@ -348,23 +346,6 @@ void hkGenericConstraintData::hatchScheme(hkGenericConstraintDataScheme* scheme,
 #undef q
 }
 #pragma pop
-
-// Shape from https://github.com/jj-link/brawl src/havok/fn_802DC6F8.cpp.
-// hkVector4::_setRotatedDir(const hkRotation&, const hkVector4&)
-// TODO: cleanup (shape from jj-link/brawl fn_802DC6F8)
-extern "C" void fn_802DC6F8(float* out, const float* m, const float* v) {
-    float a, b, c;
-    float y = v[1];
-    float z = v[2];
-    float x = v[0];
-    a = (z * m[8]) + ((x * m[0]) + (y * m[4]));
-    b = (z * m[9]) + ((x * m[1]) + (y * m[5]));
-    c = (z * m[10]) + ((x * m[2]) + (y * m[6]));
-    out[0] = a;
-    out[1] = b;
-    out[2] = c;
-    out[3] = 0.0f;
-}
 
 // constrainLinearW: fixes the pivots along one column of the constraint basis.
 extern "C" void fn_802DC764(hkGenericConstraintData* data, const int** commands, hkVector4** values,

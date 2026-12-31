@@ -236,6 +236,10 @@ static inline s32 traceTubeDivisions(f32 angle) {
     return 15;
 }
 
+static inline f32 ecDot(const Vec3f& a, const Vec3f& b) {
+    return a.m_x * b.m_x + a.m_y * b.m_y + a.m_z * b.m_z;
+}
+
 // HYPOTHESIS: the original inlines Vec3f::angle and Vec3f::length here; their bodies are written like mt_vector.cpp's angle and
 // the header's Vec2f::length.
 inline float Vec3f::angle(const Vec3f* v) const {
@@ -244,10 +248,15 @@ inline float Vec3f::angle(const Vec3f* v) const {
     if (lengthProduct == 0.0f) {
         angle = 0.0f;
     } else {
-        float dot = m_x * v->m_x + m_y * v->m_y + m_z * v->m_z;
+        float dot = ecDot(*this, *v);
         float cosine = dot * rsqrtf(lengthProduct);
-        cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
-        cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
+        // BYTES: hi is loaded first, but lo has the higher register rank.
+        float lo;
+        float hi;
+        hi = 1.0f;
+        lo = -1.0f;
+        cosine = nw4r::math::FSelect(cosine - lo, cosine, lo);
+        cosine = nw4r::math::FSelect(cosine - hi, hi, cosine);
         angle = acosf(cosine);
     }
     return angle;
@@ -272,8 +281,10 @@ static inline f32 traceSegmentAngle(tag_TraceBuf* seg, tag_TraceBuf* prev) {
     return dirA.angle(&dirB);
 }
 
-// HYPOTHESIS: Euler angles that turn the y axis to the segment's direction and the z axis along its two points.
-static inline void traceRotation(Vec3f* rotation, Vec3f normal, tag_TraceBuf* seg) {
+// Euler angles that turn the y axis to the segment's direction and the z axis along its two points.
+// HYPOTHESIS: one inline function for the three expansions; the frame places the normal like a by-value argument and the
+// other locals after the main ones.
+static inline void traceTubeRotation(Vec3f normal, tag_TraceBuf* seg, Vec3f* rotation) {
     Vec3f across = seg->b - seg->a;
     Matrix mtx(true);
     f32 y = atan2f(normal.m_x, normal.m_z);
@@ -363,14 +374,17 @@ void ecTrace::renderXlu() {
         start = 0.0f;
         len = (f32)count;
     }
+    s32 i;
+    s32 n;
+    f32* angle;
     if (unk4 == NULL) {
         f32* angles = new (Heaps::Tmp) f32[count];
+        tag_TraceBuf* seg;
+        f32* out;
         s32 total = 0;
         if (angles != NULL) {
-            s32 i;
-            s32 n;
-            f32* out = angles;
-            tag_TraceBuf* seg = &unk0[newest];
+            out = angles;
+            seg = &unk0[newest];
             for (i = newest, n = 0; i >= 0 && n < count; i--, seg--, n++, out++) {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
                 *out = traceSegmentAngle(seg, prev);
@@ -389,7 +403,7 @@ void ecTrace::renderXlu() {
                 }
             }
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, (count + total + 1) * 2);
-            f32* angle = angles;
+            angle = angles;
             seg = &unk0[newest];
             for (n = 0; newest > 0 && n < count; newest--, seg--, n++, angle++) {
                 make_vtx(seg, seg - 1, angle, traceTubeDivisions(*angle), (f32)n + start, len);
@@ -418,22 +432,27 @@ void ecTrace::renderXlu() {
         f32* angles = new (Heaps::Tmp) f32[count];
         Vec3f* rotations = new (Heaps::Tmp) Vec3f[count + 1];
         Vec3f* positions = NULL;
+        s32 i;
+        s32 n;
+        f32* out;
+        Vec3f* rotation;
         s32 total = 0;
+        tag_TraceBuf* seg;
+        Vec3f* position;
+        Vec3f* direction;
         do {
             if (angles == NULL || rotations == NULL) {
                 break;
             }
-            s32 i;
-            s32 n;
-            f32* out = angles;
-            Vec3f* rotation = rotations;
-            tag_TraceBuf* seg = &unk0[newest];
-            Vec3f* direction = &unk4[newest];
+            out = angles;
+            rotation = rotations;
+            seg = &unk0[newest];
+            direction = &unk4[newest];
             for (i = newest, n = 0; i >= 0 && n < count; i--, seg--, direction--, n++, out++, rotation++) {
                 tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
                 *out = traceSegmentAngle(seg, prev);
                 total += traceTubeDivisions(*out);
-                traceRotation(rotation, *direction, seg);
+                traceTubeRotation(*direction, seg, rotation);
             }
             if (n < count) {
                 i = unk8 - 1;
@@ -445,7 +464,7 @@ void ecTrace::renderXlu() {
                         tag_TraceBuf* prev = i > 0 ? seg - 1 : &unk0[unk8 - 1];
                         *out = traceSegmentAngle(seg, prev);
                         total += traceTubeDivisions(*out);
-                        traceRotation(rotation, *direction, seg);
+                        traceTubeRotation(*direction, seg, rotation);
                     }
                 }
             }
@@ -453,17 +472,17 @@ void ecTrace::renderXlu() {
                 seg = &unk0[unk8 - 1];
                 direction = &unk4[unk8 - 1];
             }
-            traceRotation(rotation, *direction, seg);
+            traceTubeRotation(*direction, seg, rotation);
             if (total > 0) {
                 positions = new (Heaps::Tmp) Vec3f[total];
                 if (positions == NULL) {
                     break;
                 }
-                Vec3f* position = positions;
-                f32* angle = angles;
-                seg = &unk0[newest];
+                position = positions;
+                angle = angles;
+                tag_TraceBuf* seg = &unk0[newest];
                 s32 div;
-                for (i = newest, n = 0; i > 0 && n < count; angle++, i--, n++, seg--, position += div) {
+                for (i = newest, n = 0; i > 0 && n < count; i--, seg--, n++, angle++, position += div) {
                     div = traceTubeDivisions(*angle);
                     make_pos_tbl(position, seg, seg - 1, angle, div);
                 }
@@ -503,9 +522,9 @@ void ecTrace::renderXlu() {
         }
     }
     if (savedIndex >= 0) {
-        tag_TraceBuf* shortened = &unk0[savedIndex];
-        __memcpy(&shortened->a, &saved.a, sizeof(Vec3f));
-        __memcpy(&shortened->b, &saved.b, sizeof(Vec3f));
+        tag_TraceBuf* oldest = &unk0[savedIndex];
+        __memcpy(&oldest->a, &saved.a, sizeof(Vec3f));
+        __memcpy(&oldest->b, &saved.b, sizeof(Vec3f));
     }
 }
 
@@ -755,9 +774,6 @@ static inline f32 ecClampCosine(f32 cosine) {
 // bends a's direction into b's. angle is the angle between the two directions when the caller knows it (NULL: computed
 // here).
 // MATCH-ONLY: __restrict (here and on create_new_seg2_test) lets the loads from a and b move over the stores to out.
-static inline f32 ecDot(const Vec3f& a, const Vec3f& b) {
-    return a.m_x * b.m_x + a.m_y * b.m_y + a.m_z * b.m_z;
-}
 void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf* __restrict b, f32* angle) {
     Vec3f dir;
     Vec3f dirA;

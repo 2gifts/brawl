@@ -6,7 +6,7 @@
 
 struct hkCollisionDispatcher;
 
-// Collision agent for capsule x sphere (capsule first in the pair). Object size 0x10, same layout as
+// Collision agent for sphere x capsule (sphere first in the pair). Object size 0x10, same layout as
 // hkSphereBoxAgent: 0x08 contact manager, 0x0C 16-bit slot released by cleanup when it is not 0xFFFF.
 struct hkSphereCapsuleAgent : hkIterativeLinearCastAgent {
     u16 unkC; // 0x0C, set to 0xFFFF by the constructor

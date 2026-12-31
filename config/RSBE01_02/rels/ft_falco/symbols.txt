@@ -262,7 +262,7 @@ processGameProc__11StageObjectFv = .text:0x0000AD98; // type:function size:0x4
 addObserver__21soStatusEventObserverFsSc = .text:0x0000AD9C; // type:function size:0x14
 addObserver__24soSituationEventObserverFsSc = .text:0x0000ADB0; // type:function size:0x14
 addObserver__30soCollisionAttackEventObserverFsSc = .text:0x0000ADC4; // type:function size:0x14
-notifyEventCollisionHit2nd__27soCollisionHitEventObserverFP23soCollisionAttackModuleP14soCollisionLogUlffP16soModuleAccesserb = .text:0x0000ADD8; // type:function size:0x4
+notifyEventCollisionHit2nd__27soCollisionHitEventObserverFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb = .text:0x0000ADD8; // type:function size:0x4
 notifyEventCollisionHit__27soCollisionHitEventObserverFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog = .text:0x0000ADDC; // type:function size:0x4
 addObserver__27soCollisionHitEventObserverFsSc = .text:0x0000ADE0; // type:function size:0x14
 addObserver__30soCollisionShieldEventObserverFsSc = .text:0x0000ADF4; // type:function size:0x14
@@ -637,7 +637,7 @@ deactivateDescendantForce__59wnWeaponBuilder<40wnFalcoIllusionModuleAccesserBuil
 @100@notifyEventChangeStatus__6WeaponFiiPC12soStatusDataP16soModuleAccesser = .text:0x00010ECC; // type:function size:0x8
 @112@notifyEventCollisionAttackCheck__15wnFalcoIllusionFUl = .text:0x00010ED4; // type:function size:0x8
 @112@notifyEventCollisionAttack__6WeaponFfPC14soCollisionLogP16soModuleAccesser = .text:0x00010EDC; // type:function size:0x8
-@124@notifyEventCollisionHit2nd__6WeaponFP23soCollisionAttackModuleP14soCollisionLogUlffP16soModuleAccesserb = .text:0x00010EE4; // type:function size:0x8
+@124@notifyEventCollisionHit2nd__6WeaponFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb = .text:0x00010EE4; // type:function size:0x8
 @124@notifyEventCollisionHit__6WeaponFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog = .text:0x00010EEC; // type:function size:0x8
 @144@__dt__15wnFalcoIllusionFv = .text:0x00010EF4; // type:function size:0x8
 @136@setAttackPowerMulPattern__6WeaponFf = .text:0x00010EFC; // type:function size:0x8

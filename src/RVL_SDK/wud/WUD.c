@@ -13,7 +13,7 @@
 #define WUD_LIB_STATUS_READY         3
 #define WUD_PM_SNIFF_MAX_DELAY       8
 
-// MATCH-ONLY: bte, sc and os pieces that have no header yet
+// MATCH-ONLY: bte and sc pieces that have no header yet
 extern u32 BTE_GetMemSize(void);
 extern u8 _scFlush;                                     // an sc dirty flag, I think
 

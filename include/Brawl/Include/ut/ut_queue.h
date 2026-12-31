@@ -26,8 +26,11 @@ public:
     u32 size() const { return C; }
     // HYPOTHESIS: name; empties the queue (gfFileIOManager::setSyncMode).
     void clear() { m_count = 0; }
-    u16 getCount() const { return m_count; }
-    T get(u32 i) const { return m_elements[i]; }
+    u32 getCount() const { return m_count; }
+    T get(u32 i) const {
+        T value = m_elements[i];
+        return value;
+    }
     void push(T value) {
         u16 idx = m_count;
         m_count = idx + 1;

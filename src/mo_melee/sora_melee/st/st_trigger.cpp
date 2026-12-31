@@ -21,8 +21,6 @@ public:
 };
 }  // namespace std
 
-extern "C" void fn_27_235514(stObsTriggerSquareWindCB* windCB, grGimmickWindData2nd* wnd, s32 p2);
-
 // HYPOTHESIS: item creator fields read by stTriggerMng.
 struct stTriggerItemInfo {
     char _pad0[8];
@@ -692,39 +690,13 @@ gfArea* stObsTriggerCB::getAreaPointer() {
     return NULL;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_233658 {
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void* fn_27_2350AC(void* obj, void* p, void* arg);
-
-struct grGimmickWindData;
-
-struct TriggerAction {
-    int value;
-    virtual void unused();
-    virtual void fn(int del);
-};
-
-struct stTrigger {
-    char pad0[0x18];
-    TriggerAction* action;
-    char pad1[0x10];
-};
-
-extern "C" void* setWindTrigger__9stTriggerFP17grGimmickWindData(
-    stTrigger* self, grGimmickWindData* data)
-{
-    void* obj = __nw__FUlQ25Heaps8HeapType(0x40, 0xF);
-
-    if (obj)
-        obj = fn_27_2350AC(obj, (char*)self + 0x2C, data);
-
-    if (self->action && self->action)
-        self->action->fn(1);
-
-    self->action = (TriggerAction*)obj;
-    return obj;
-}
+stObsTriggerSquareWindCB* stTrigger::setWindTrigger(grGimmickWindData* data) {
+    stObsTriggerSquareWindCB* cb = new (Heaps::StageInstance) stObsTriggerSquareWindCB(&m_isValid, data);
+    if (m_obsTriggerCB != nullptr) {
+        delete m_obsTriggerCB;
+    }
+    m_obsTriggerCB = cb;
+    return cb;
 }
 
 // TODO: clean up, give variables real names
@@ -758,43 +730,13 @@ void* setWindTrigger__9stTriggerFP20grGimmickWindData2nd(Owner* self, int arg) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_233778 {
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-
-struct grGimmickBeltConveyorData;
-
-struct TriggerAction {
-    int value;
-    virtual void unused();
-    virtual ~TriggerAction();
-};
-
-extern "C" TriggerAction* fn_27_2356A4(
-    void*, void*, grGimmickBeltConveyorData*);
-
-struct stTrigger {
-    char pad0[0x18];
-    TriggerAction* action;
-    char pad1[0x10];
-};
-
-extern "C" TriggerAction*
-setBeltConveyorTrigger__9stTriggerFP25grGimmickBeltConveyorData(
-    stTrigger* self, grGimmickBeltConveyorData* data)
-{
-    TriggerAction* result =
-        (TriggerAction*)__nw__FUlQ25Heaps8HeapType(0x40, 0xF);
-
-    if (result)
-        result = fn_27_2356A4(result, (char*)self + 0x2C, data);
-
-    if (self->action)
-        delete self->action;
-
-    self->action = result;
-    return result;
-}
+stObsTriggerSquareBeltConveyorCB* stTrigger::setBeltConveyorTrigger(grGimmickBeltConveyorData* data) {
+    stObsTriggerSquareBeltConveyorCB* cb = new (Heaps::StageInstance) stObsTriggerSquareBeltConveyorCB(&m_isValid, data);
+    if (m_obsTriggerCB != nullptr) {
+        delete m_obsTriggerCB;
+    }
+    m_obsTriggerCB = cb;
+    return cb;
 }
 
 stObsTriggerTriBeltConveyorCB* stTrigger::setBeltConveyorTrigger(stEarthBeltData* data) {
@@ -815,8 +757,6 @@ stObsTriggerSquareBeltConveyorCB* stTrigger::setPressureAreaTrigger(grGimmickPre
     return cb;
 }
 
-extern "C" stObsTriggerSquareHitPointEffectCB* fn_27_23697C(void* self, bool* flag, grGimmickHitPointEffectData* data);
-
 stObsTriggerSquareWaterCB* stTrigger::setWaterTrigger(grGimmickWaterData* data) {
     stObsTriggerSquareWaterCB* cb = new (Heaps::StageInstance) stObsTriggerSquareWaterCB(&m_isValid, data);
     if (m_obsTriggerCB != nullptr) {
@@ -827,11 +767,7 @@ stObsTriggerSquareWaterCB* stTrigger::setWaterTrigger(grGimmickWaterData* data) 
 }
 
 stObsTriggerSquareHitPointEffectCB* stTrigger::setHitPointEffectTrigger(grGimmickHitPointEffectData* data) {
-    void* memory = operator new(0x40, Heaps::StageInstance);
-    stObsTriggerSquareHitPointEffectCB* cb = static_cast<stObsTriggerSquareHitPointEffectCB*>(memory);
-    if (cb != nullptr) {
-        cb = fn_27_23697C(cb, &m_isValid, data);
-    }
+    stObsTriggerSquareHitPointEffectCB* cb = new (Heaps::StageInstance) stObsTriggerSquareHitPointEffectCB(&m_isValid, data);
     if (m_obsTriggerCB != nullptr) {
         delete m_obsTriggerCB;
     }
@@ -843,7 +779,7 @@ stObsTriggerSquareHitPointEffectCB* stTrigger::setHitPointEffectTrigger(grGimmic
 
 void stTrigger::setWindParam(grGimmickWindData2nd* wnd, s32 p2) {
     if (dynamic_cast<stObsTriggerSquareWindCB*>(m_obsTriggerCB) != nullptr) {
-        fn_27_235514(dynamic_cast<stObsTriggerSquareWindCB*>(m_obsTriggerCB), wnd, p2);
+        dynamic_cast<stObsTriggerSquareWindCB*>(m_obsTriggerCB)->setParam(wnd, p2);
     }
 }
 
@@ -1173,7 +1109,7 @@ void stTrigger::setObserveFlag(bool flag) {
 namespace jj_234700 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 extern "C" void __ct__14stObsTriggerCBFPbb(void*, void*, unsigned char);
-extern "C" bool fn_27_234B2C(void*, void*);
+extern "C" bool fn_27_234B2C(stObsNumTriggerCB2*, stTriggerData*);
 extern "C" char __vt__18stObsNumTriggerCB2[];
 
 struct Trigger {
@@ -1235,7 +1171,7 @@ extern "C" void fn_27_234700(Holder* self, Data* data) {
 
     for (int i = 0; i < 5; ++i) {
         if (data->entries[i].id) {
-            fn_27_234B2C(obj, &data->entries[i]);
+            fn_27_234B2C(reinterpret_cast<stObsNumTriggerCB2*>(obj), reinterpret_cast<stTriggerData*>(&data->entries[i]));
         }
     }
 

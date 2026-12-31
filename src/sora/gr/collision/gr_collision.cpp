@@ -426,14 +426,24 @@ static inline u16 lineStartOf(const grCollisionJoint* joint) {
 
 int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* jointB) {
     Vec2f margin(1.0f, 1.0f);
-    int linkCount = 0;
+    short lineIdB;
+    u16 lenB;
+    int linkCount;
+    short lineIdA;
+    u32 mask;
+    u32 freeA;
+    u32 i;
+    u16 attrA;
+    u32 j;
+    u32 maskB;
+    linkCount = 0;
     short startB = lineStartOf(jointB);
-    short lineIdA = lineStartOf(jointA);
+    lineIdA = lineStartOf(jointA);
     u16 lenA = jointA->m_lineLen;
-    u16 lenB = jointB->m_lineLen;
+    lenB = jointB->m_lineLen;
     u8 collisionA = jointA->getCollisionId();
     u8 collisionB = jointB->getCollisionId();
-    for (u32 i = 0; i < lenA; i++, lineIdA++) {
+    for (i = 0; i < lenA; lineIdA++, i++) {
         grCollisionLine* lineA = jointA->getLine(i);
         grCollSegmentEx segmentExA;
         jointA->getSegment(i, &segmentExA);
@@ -447,19 +457,18 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
         boxA.m_unk2 -= margin.m_y;
         if (boxA.checkIntersect1(jointB->m_aabBox)) {
             // bit 0: the p0 end of the line has no virtual link yet, bit 1: the p1 end has none
-            u32 freeA = ((lineA->m_unkA == -1) ? 1 : 0) | ((lineA->m_unkC == -1) ? 2 : 0);
-            u16 attrA = lineA->m_unkE & 0x7F;
-            short lineIdB = startB;
-            for (u32 j = 0; j < lenB; j++, lineIdB++) {
+            freeA = ((lineA->m_unkA == -1) ? 1 : 0) | ((lineA->m_unkC == -1) ? 2 : 0);
+            attrA = lineA->m_unkE & 0x7F;
+            lineIdB = startB;
+            for (j = 0; j < lenB; lineIdB++, j++) {
                 grCollisionLine* lineB = jointB->getLine(j);
                 u16 shared = attrA & lineB->m_unkE;
-                u32 freeB = ((lineB->m_unkA == -1) ? 2 : 0) | ((lineB->m_unkC == -1) ? 1 : 0);
+                u32 freeB = ((lineB->m_unkC == -1) ? 1 : 0) | ((lineB->m_unkA == -1) ? 2 : 0);
                     u32 sameDir = (shared & 0xF) != 0 ? 3 : 0;
                 if (shared & 0x70) {
-                    u32 maskA = sameDir | freeA;
-                    u32 mask = maskA | freeB;
+                    mask = sameDir | freeA | freeB;
                     if (mask != 0) {
-                        u32 maskB = freeB | sameDir;
+                        maskB = freeB | sameDir;
                         grCollSegmentEx segmentExB;
                         jointB->getSegment(j, &segmentExB);
                         if (boxA.checkIntersect(segmentExB.m_segment)) {
@@ -468,7 +477,7 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
                                 diff.m_x = segmentA.m_p0Pos.m_x - segmentExB.m_segment.m_p1Pos.m_x;
                                 diff.m_y = segmentA.m_p0Pos.m_y - segmentExB.m_segment.m_p1Pos.m_y;
                                 if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 1.0f) {
-                                    if (maskA & 1) {
+                                    if ((sameDir | freeA) & 1) {
                                         lineA->m_unk8 = collisionB;
                                         lineA->m_unkA = lineIdB;
                                     }
@@ -484,7 +493,7 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
                                 diff.m_x = segmentA.m_p1Pos.m_x - segmentExB.m_segment.m_p0Pos.m_x;
                                 diff.m_y = segmentA.m_p1Pos.m_y - segmentExB.m_segment.m_p0Pos.m_y;
                                 if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 1.0f) {
-                                    if (maskA & 2) {
+                                    if ((sameDir | freeA) & 2) {
                                         lineA->m_unk9 = collisionB;
                                         lineA->m_unkC = lineIdB;
                                     }
@@ -704,23 +713,27 @@ u32 grCollision::getLineId(grCollisionLine* line) {
     return id.m_whole;
 }
 
+// HYPOTHESIS: inline helper. Whether the line belongs to the joint.
+static inline bool isLineOfJoint(const grCollisionJoint* joint, u32 lineIndex) {
+    bool inside = false;
+    if (joint->m_lineStart <= lineIndex && lineIndex < joint->m_lineStart + joint->m_lineLen) {
+        inside = true;
+    }
+    return inside;
+}
 static inline grCollisionJoint* jointOfLine(const grCollision* c, u32 lineIndex) {
-    u32 i; u32 off; grCollisionJoint* joint; u32 start; bool inside; grCollisionJoint* found = NULL;
-    for (i = 0, off = 0; i < c->m_jointLen; off += 0x60, i++) {
-        joint = (grCollisionJoint*)((char*)c->m_joints + off);
-        start = joint->m_lineStart;
-        inside = false;
-        if (start <= lineIndex && lineIndex < start + joint->m_lineLen) {
-            inside = true;
-        }
-        if (inside) {
+    grCollisionJoint* found = NULL;
+    for (u32 i = 0; i < c->m_jointLen; i++) {
+        grCollisionJoint* joint = jointAt(c->m_joints, i);
+        if (isLineOfJoint(joint, lineIndex)) {
             found = joint;
             break;
         }
     }
     return found;
 }
-bool grCollision::getLineWork(u32* lineId, grCollisionLineWork* out) {
+// MATCH-ONLY: __restrict lets the line id load move above the stores.
+bool grCollision::getLineWork(u32* __restrict lineId, grCollisionLineWork* out) {
     bool found = false;
     grCollLineIdParts* id = (grCollLineIdParts*)lineId;
     int collisionIndex = id->m_collisionIndex;

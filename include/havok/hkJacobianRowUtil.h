@@ -3,6 +3,7 @@
 // Inline helpers of the one-dimensional Jacobian row builders (hk1dBilateralConstraintBuildJacobian.o,
 // hkBuildJacobianFromAtoms.o): the row layouts and the core-frame / diagonal computations they share.
 
+#include <havok/hkVector4ByIndex.h>
 #include <havok/hkVector4.h>
 #include <havok/hkRotation.h>
 #include <havok/hkVelocityAccumulator.h>
@@ -88,6 +89,50 @@ static inline void hk1Lin2AngSetJacobian(hk1Lin2AngJacobianRow* jac, const hkVec
     }
 }
 
+// One linear row between two pivots: the direction, the lever arms crossed with it in the bodies' core frames, the
+// diagonal in the second angular part's w, tau over it in the first's, and the scaled pivot distance along the
+// direction as the rhs. HYPOTHESIS: the inlined hkJacobianBuilder step (its out-of-line form is not in the binary).
+static inline void hkBuildLinearAndRhs(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
+                                    const hkVector4& pivotA, const hkVector4& pivotB, const hkVector4& direction,
+                                    hk1Lin2AngJacobianRow* jac, hkReal rhsFactor, hkReal tau) {
+    hkVector4 relA;
+    hkVector4 relB;
+    hkVector4 crossA;
+    hkVector4 crossB;
+    hkVector4 sep;
+    jac->m_linear0 = direction;
+    relA.setSub4(pivotA, bodyA->unk40);
+    relB.setSub4(pivotB, bodyB->unk40);
+    crossA.setCross(relA, direction);
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = crossA;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
+    }
+    crossB.setCross(direction, relB);
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1] = crossB;
+    } else {
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
+    }
+    hkVector4 b;
+    hkVector4 a;
+    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal diag;
+    hkSimdReal massInv = 1.1920929e-07f + (bodyA->unk30(3) + bodyB->unk30(3));
+    hkSimdReal angular = a.z + (a.x + a.y);
+    diag = angular + massInv;
+    jac->m_angular[1].w = diag;
+    jac->m_angular[0].w = tau / diag;
+    sep.setSub4(pivotB, pivotA);
+    hkReal rhs = sep.dot3(direction) * rhsFactor;
+    jac->m_linear0.w = rhs;
+}
+
 // The Jacobian diagonal: the angular parts squared and weighted by the inverse inertias, plus both inverse masses.
 static inline hkSimdReal hk1Lin2AngGetDiag(const hk1Lin2AngJacobianRow* jac, const hkVelocityAccumulator* bodyA,
                                            const hkVelocityAccumulator* bodyB) {
@@ -100,37 +145,3 @@ static inline hkSimdReal hk1Lin2AngGetDiag(const hk1Lin2AngJacobianRow* jac, con
     a.add4(b);
     return a.z + (a.x + a.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
 }
-
-// TODO: clean up: macro forms of hk1Lin2AngSetJacobian / hk1Lin2AngGetDiag. The linear builders keep these
-// temporaries as locals of an inline builder body, which gives the target's ascending stack slots (locals of a
-// doubly inlined helper come out in the other order). crossBFn picks the form of the second
-// angular part's cross product (setCross or setCrossLanes).
-#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB, crossBFn)                          \
-    (jac)->m_linear0 = (dof);                                                                             \
-    hkVector4 relA;                                                                                       \
-    relA.setSub4((pivotA), (bodyA)->unk40);                                                               \
-    hkVector4 relB;                                                                                       \
-    relB.setSub4((pivotB), (bodyB)->unk40);                                                               \
-    hkVector4 crossA;                                                                                     \
-    crossA.setCross(relA, (dof));                                                                         \
-    if ((bodyA)->m_matrixIsIdentity) {                                                                    \
-        (jac)->m_angular[0] = crossA;                                                                     \
-    } else {                                                                                              \
-        (jac)->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);                               \
-    }                                                                                                     \
-    hkVector4 crossB;                                                                                     \
-    crossB.crossBFn((dof), relB);                                                                         \
-    if ((bodyB)->m_matrixIsIdentity) {                                                                    \
-        (jac)->m_angular[1] = crossB;                                                                     \
-    } else {                                                                                              \
-        (jac)->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);                               \
-    }
-#define HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB)                                                       \
-    hkVector4 diagA;                                                                                      \
-    diagA.setMul4((jac)->m_angular[0], (jac)->m_angular[0]);                                              \
-    hkVector4 diagB;                                                                                      \
-    diagB.setMul4((jac)->m_angular[1], (jac)->m_angular[1]);                                              \
-    diagA.setMul4(diagA, (bodyA)->unk30);                                                                 \
-    diagB.setMul4(diagB, (bodyB)->unk30);                                                                 \
-    diagA.add4(diagB);                                                                                    \
-    hkSimdReal diag = diagA.z + (diagA.x + diagA.y) + (1.1920929e-07f + ((bodyA)->unk30.w + (bodyB)->unk30.w));

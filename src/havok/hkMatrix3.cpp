@@ -78,7 +78,8 @@ void hkMatrix3::setMulInverse(const hkMatrix3& lhs, const hkMatrix3& rhs) {
 // TODO: clean up (hkVector4::equals3 with the absolute values in hoisted locals; their declaration order z, y, x, w
 // picks the float registers of isApproximatelyEqual. The header form still serves hkRotation and hkMathUtil.)
 static inline hkBool hkMatrix3_equals3(const hkVector4& a, const hkVector4& v, hkReal epsilon) {
-    hkVector4 diff;
+    // BYTES: aligning the difference vector preserves register allocation in isApproximatelyEqual.
+    hkVector4 diff __attribute__((aligned(16)));
     hkReal az;
     hkReal ay;
     hkReal ax;
@@ -95,8 +96,6 @@ static inline hkBool hkMatrix3_equals3(const hkVector4& a, const hkVector4& v, h
 }
 
 hkBool hkMatrix3::isApproximatelyEqual(float epsilon, const hkMatrix3& other) const {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
     return hkMatrix3_equals3(m_col0, other.m_col0, epsilon) && hkMatrix3_equals3(m_col1, other.m_col1, epsilon) &&
            hkMatrix3_equals3(m_col2, other.m_col2, epsilon);
 }
@@ -109,7 +108,7 @@ hkResult hkMatrix3::invert(float epsilon) {
     hkVector4 r2;
     r2.setCross(m_col0, m_col1);
 
-    const hkReal determinant = m_col0.dot3(r0);
+    const hkReal determinant = m_col0.dot3Lanes(r0);
     if ((hkReal)fabs(determinant) > epsilon * epsilon * epsilon) {
         const hkReal invDeterminant = 1.0f / determinant;
         m_col0.setMul4(invDeterminant, r0);
@@ -123,17 +122,17 @@ hkResult hkMatrix3::invert(float epsilon) {
 
 void hkMatrix3::invertSymmetric() {
     hkVector4 r0;
-    r0.setCrossLegacy(m_col1, m_col2);
+    r0.setCross(m_col1, m_col2);
     hkVector4 r1;
     r1.setCross(m_col2, m_col0);
     hkVector4 r2;
     r2.setCross(m_col0, m_col1);
 
-    hkReal determinant = m_col0.dot3(r0);
+    hkSimdReal determinant = m_col0.dot3Lanes(r0);
     const hkReal eps = 1.6940659e-21f;
     determinant = (eps > determinant) ? eps : determinant;
 
-    hkReal invDeterminant = 1.0f / determinant;
+    hkSimdReal invDeterminant = 1.0f / determinant;
     m_col0.setMul4(invDeterminant, r0);
     m_col1.setMul4(invDeterminant, r1);
     m_col2.setMul4(invDeterminant, r2);

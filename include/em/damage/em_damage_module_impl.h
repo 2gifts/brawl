@@ -51,7 +51,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int hitPart,
                                          soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
-    virtual void notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* collisionLog,
+    virtual void notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, const soCollisionLog* collisionLog,
                                             u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser,
                                             bool unk);
     // The effector slots of the second base.
@@ -77,7 +77,7 @@ public:
 
 private:
     void initDamageAttackInfo();
-    void updateDamageAttackInfo(soCollisionLog* collisionLog);
+    void updateDamageAttackInfo(const soCollisionLog* collisionLog);
     int getDamageLevel(float frameReaction);
     bool isDamageVectorMeteor(int attackVector);
     bool checkDamageMeteor(int attackVector, int* meteorFrame);

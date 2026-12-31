@@ -3596,21 +3596,20 @@ s32 fn_80263E18(TMCC_JPEGDEC_Context* ctx) {
 
     {
         s32 prev = ctx->unk3E + 0xCF;
-        u8 diff;
         s32 total;
-        u8 skip;
         u32 cur;
         u16 mcusPerRow;
+        u8 diff;
         s32 i;
         if (byte > prev) {
             diff = byte - prev;
         } else {
             diff = byte + 8 - prev;
         }
-        skip = diff * ctx->unk1806;
+        diff *= ctx->unk1806;
         cur = ctx->unk40;
         mcusPerRow = status->mcusPerRow;
-        total = (u8)cur * mcusPerRow + (skip + (cur >> 16));
+        total = (cur & 0xFF) * mcusPerRow + (diff + (cur >> 16));
         ctx->unk3E = (byte + 1) & 7;
         for (i = 0; i < 4; i++) {
             ctx->dcPred[i] = 0;

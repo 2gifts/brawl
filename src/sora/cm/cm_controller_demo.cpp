@@ -459,8 +459,9 @@ void cmDemoController::update(float deltaFrame) {
         camera->m_rot.m_x = m_rotation.m_x;
         camera->m_rot.m_y = m_rotation.m_y;
         camera->unkCC = 4.0f * m_distance;
+        camera->unkFA.m_mask |= 0x80;
         camera->m_roll = 0.0f;
-        camera->unkFA.m_mask |= 0xC0;
+        camera->unkFA.m_mask |= 0x40;
         camera->m_transformFlag.m_mask = 0xE1;
         camera->calc();
         break;

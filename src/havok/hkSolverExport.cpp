@@ -1,3 +1,4 @@
+#include <havok/hkVector4.h>
 #include <types.h>
 // Havok translation unit hkSolverExport.o (main.dol 0x8029F334-0x802A0B88).
 // Not yet decompiled. Functions in address order:
@@ -49,57 +50,63 @@ struct SolverInfo {
 struct V { float x, y, z, w; } __attribute__((aligned(16)));
 struct Acc {
     char pad[0x10];
-    V unk10; // 0x10
+    hkVector4 unk10; // 0x10
     char pad20[0x20];
-    V unk40; // 0x40
+    hkVector4 unk40; // 0x40
+};
+// HYPOTHESIS: the schema tag as bit fields (type, sub type, size); the target reads the sub type as one.
+struct Tag {
+    int m_type : 8;
+    int m_subType : 8;
+    unsigned int m_size : 16;
 };
 // One-linear, two-angular row (0x30 bytes).
 struct Jac1Lin2Ang { V linear, angularA, angularB; };
-struct Jac2Ang { V angularA, angularB; };
-struct ChainTriple { float m[3]; };
-struct StiffChainMatrices { V m[9]; };
-struct PoweredChainMatrices { V m[60]; };
-struct PoweredChainVelocity { V m[2]; };
 struct Result {
     float m_impulse;
     float m_rhs;
 };
 
-// Same typedef as in hkVector4.h: a value of this type turns copy propagation off in the function.
-typedef float hkSimdReal __attribute__((aligned(4)));
-#define schemaType(s) (((SchemaHeader*)(s))->m_type)
-#define schemaResults(s) (((SchemaHeader*)(s))->m_solverResults)
-#define schemaSize(s) (((SchemaHeader*)(s))->m_size)
+#define schemaWord(s) (*(int*)(s))
+#define schemaType(s) (schemaWord(s) >> 24)
+#define schemaSize(s) (schemaWord(s) & 0xFFFF)
 
 #define EXP_A ((const jj_8029FD38::B*)accA)
 #define EXP_B ((const jj_8029FD38::B*)accB)
 
-// First word of every schema.
-struct SchemaHeader {
-    int m_type : 8;
-    int m_solverResults : 8; // HYPOTHESIS: 9, 12 and 13 stand for one, two and three solver temps
-    unsigned m_size : 16;
-};
+// HYPOTHESIS: small inline steps over the schema data (Havok's hkAddByteOffset; the offsets and motors follow the schema).
+static inline char* addByteOffset(void* base, int offset) { return (char*)base + offset; }
+static inline char* getOffsetsBase(char* schema) { return schema + 0x18; }
+static inline char* getMotorsBase(char* schema) {
+    return getOffsetsBase(schema) + *(int*)(schema + 8) * 4 + 4;
+}
+static inline int getOffset(const int* offsets, int i) { return *(const int*)((const char*)offsets + i * sizeof(int)); }
+
 extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumulators, char* jacobians,
                             const float* temps) {
-    hkSimdReal dt;
-    hkSimdReal iterD;
-    hkSimdReal frictionTauD;
-    hkSimdReal tauD;
+    float dt;
+    float iterD;
+    float frictionTauD;
+    float tauD;
     float motorFactor;
-    V rhs9;
-    V rhs8;
-    V rhs4;
+    hkVector4 rhs9;
+    hkVector4 rhs8;
+    hkVector4 rhs4;
     dt = info.m_unk124;
     tauD = dt * info.m_dampDivTau;
     frictionTauD = dt * info.m_dampDivFrictionTau;
     iterD = dt * (float)info.m_unk12C;
     motorFactor = 1.5f;
+    char* lin;
+    char* ang;
+    char* a;
+    char* b;
+    int k;
     char* results;
     char* jac;
-    char* accB;
-    char* accA;
     int stride;
+    char* accA;
+    char* accB;
     goto header;
     for (;;) {
         int type = schemaType(schema);
@@ -115,11 +122,11 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             if (results == 0) {
                 // no results wanted: skip the rows of this constraint
                 while (schemaType(schema) > 1 && schemaType(schema) < 0x14) {
-                    if (schemaResults(schema) >= 9) {
+                    if (((const Tag*)schema)->m_subType >= 9) {
                         temps++;
-                        if (schemaResults(schema) >= 12) {
+                        if (((const Tag*)schema)->m_subType >= 12) {
                             temps++;
-                            if (schemaResults(schema) == 13) {
+                            if (((const Tag*)schema)->m_subType == 13) {
                                 temps++;
                             }
                         }
@@ -153,7 +160,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
         case 14:
         case 15:
             do {
-                float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)accA, (const jj_802A0088::B*)accB,
+                // BYTES: hkSimdReal (not float) keeps the compiler from merging the repeated loads and products here.
+                hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)accA, (const jj_802A0088::B*)accB,
                                                      (const jj_802A0088::J*)jac, tauD, iterD);
                 ((Result*)results)->m_impulse = *temps++;
                 jac += 0x30;
@@ -164,22 +172,16 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             break;
         case 17: {
             Acc* a = (Acc*)accA;
-            const V* v = (const V*)jac;
-            a->unk10.x += v->x;
-            a->unk10.y += v->y;
-            a->unk10.z += v->z;
-            a->unk10.w += v->w;
-            a->unk40.x += v->x;
-            a->unk40.y += v->y;
-            a->unk40.z += v->z;
-            a->unk40.w += v->w;
+            const hkVector4& v = *(const hkVector4*)jac;
+            a->unk10.add4(v);
+            a->unk40.add4(v);
             jac += 0x10;
             schema += schemaSize(schema);
             break;
         }
         case 6:
         case 7: {
-            float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)accA, (const jj_802A0088::B*)accB,
+            hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)accA, (const jj_802A0088::B*)accB,
                                                  (const jj_802A0088::J*)jac, tauD, iterD);
             rhs = *(float*)(schema + 4) * rhs;
             jac += 0x30;
@@ -192,7 +194,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
         case 11:
         case 13:
             do {
-                float rhs = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
+                hkSimdReal rhs = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
                                                      (const jj_802A021C::J*)jac, dt, iterD);
                 ((Result*)results)->m_impulse = *temps++;
                 jac += 0x20;
@@ -204,7 +206,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
         case 5:
         case 10:
             do {
-                float rhs = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
+                hkSimdReal rhs = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
                                                      (const jj_802A021C::J*)jac, dt, iterD);
                 rhs = *(float*)(schema + 4) * rhs;
                 jac += 0x20;
@@ -215,7 +217,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             } while (type == schemaType(schema));
             break;
         case 18: {
-            float rhs = jj_802A02D8::fn_802A02D8((const jj_802A02D8::B*)accA, (const jj_802A02D8::B*)accB,
+            hkSimdReal rhs = jj_802A02D8::fn_802A02D8((const jj_802A02D8::B*)accA, (const jj_802A02D8::B*)accB,
                                                  (const jj_802A02D8::C*)jac, tauD, iterD);
             ((Result*)results)->m_impulse = *temps++;
             jac += 0x40;
@@ -230,15 +232,12 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs8.x, frictionTauD, iterD);
             float s = *(float*)(schema + 0x10);
             jac += 0x60;
-            rhs8.x *= s;
-            rhs8.y *= s;
-            rhs8.z *= s;
-            rhs8.w *= s;
+            rhs8.mul4(s);
             r->m_impulse = temps[0];
             r->m_rhs = rhs8.x;
             int st = *(int*)(schema + 0x14);
             schema += 0x18;
-            r = (Result*)((char*)r + st);
+            r = (Result*)addByteOffset(r, st);
             r->m_impulse = temps[1];
             r->m_rhs = rhs8.y;
             temps += 2;
@@ -249,20 +248,17 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             Result* r = *(Result**)(schema + 4);
             jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs9.x, frictionTauD, iterD);
             float s = *(float*)(schema + 0x10);
-            rhs9.x *= s;
-            rhs9.y *= s;
-            rhs9.z *= s;
-            rhs9.w *= s;
+            rhs9.mul4(s);
             float rhs2 = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
                                                   (const jj_802A021C::J*)(jac + 0x60), frictionTauD, iterD);
             jac += 0x80;
             rhs2 = *(float*)(schema + 0x10) * rhs2;
             r->m_impulse = temps[0];
             r->m_rhs = rhs9.x;
-            r = (Result*)((char*)r + *(int*)(schema + 0x14));
+            r = (Result*)addByteOffset(r, *(int*)(schema + 0x14));
             r->m_impulse = temps[1];
             r->m_rhs = rhs9.y;
-            r = (Result*)((char*)r + *(int*)(schema + 0x14));
+            r = (Result*)addByteOffset(r, *(int*)(schema + 0x14));
             schema += 0x1C;
             r->m_impulse = temps[2];
             r->m_rhs = rhs2;
@@ -275,8 +271,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             if (results) {
                 const int* idx = (int*)(schema + 0x10);
                 for (int i = 0; i < *(int*)(schema + 4); i++) {
-                    float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + idx[i]),
-                                                         (const jj_802A0088::B*)(accumulators + idx[i + 1]),
+                    hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + getOffset(idx, i)),
+                                                         (const jj_802A0088::B*)(accumulators + getOffset(idx, i + 1)),
                                                          (const jj_802A0088::J*)j, dt, iterD);
                     j += 0x30;
                     ((Result*)results)->m_impulse = *temps++;
@@ -287,10 +283,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                 temps += *(int*)(schema + 4);
             }
             int n = *(int*)(schema + 4);
-            char* end = (char*)((Jac1Lin2Ang*)jac + n);
-            end = (char*)((ChainTriple*)end + n);
-            end = (char*)((float*)end + (n + 1));
-            jac = (char*)(((u32)end + 0xF) & ~0xF);
+            jac = (char*)(((u32)(jac + n * 0x30 + n * 0xC + (n + 1) * 4) + 0xF) & ~0xF);
             schema += schemaSize(schema);
             break;
         }
@@ -300,8 +293,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             if (results) {
                 const int* idx = (int*)(schema + 0x10);
                 for (int i = 0; i < *(int*)(schema + 4) * 3; i++) {
-                    float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + idx[i]),
-                                                         (const jj_802A0088::B*)(accumulators + idx[i + 1]),
+                    hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + getOffset(idx, i)),
+                                                         (const jj_802A0088::B*)(accumulators + getOffset(idx, i + 1)),
                                                          (const jj_802A0088::J*)j, dt, iterD);
                     j += 0x30;
                     ((Result*)results)->m_impulse = *temps++;
@@ -312,30 +305,27 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                 temps += *(int*)(schema + 4) * 3;
             }
             int n = *(int*)(schema + 4);
-            Jac1Lin2Ang* rows = (Jac1Lin2Ang*)jac + n * 3;
-            StiffChainMatrices* matrices = (StiffChainMatrices*)rows + n;
-            jac = (char*)((V*)matrices + (n + 1));
+            int rows = n * 3;
+            jac = jac + rows * 0x30 + n * 0x90 + (n + 1) * 0x10;
             schema += schemaSize(schema);
             break;
         }
         case 24: {
             // powered chain: three linear and three angular rows per link, the angular ones clipped by the motors
-            const int* idx = (const int*)(schema + 0x18);
             for (int i = 0; i < *(int*)(schema + 8); i++) {
-                const u8* motors = (const u8*)(idx + *(int*)(schema + 8) + 1);
-                (*(u8**)(schema + 4))[i] = motors[i * 0x4C];
+                (*(u8**)(schema + 4))[i] = *(u8*)addByteOffset(getMotorsBase(schema), i * 0x4C);
             }
             int n = *(int*)(schema + 8);
-            char* lin = jac;
-            char* ang = (char*)((Jac1Lin2Ang*)jac + n * 3);
+            ang = (char*)((Jac1Lin2Ang*)jac + n * 3);
+            lin = jac;
             if (results) {
                 int step = stride * 6;
-                const int* idx = (const int*)(schema + 0x18);
+                int rec = 0;
                 for (int i = 0; i < *(int*)(schema + 8); i++) {
-                    char* a = accumulators + idx[i];
-                    char* b = accumulators + idx[i + 1];
-                    for (int k = 0; k < 3; k++) {
-                        float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)a, (const jj_802A0088::B*)b,
+                    a = accumulators + getOffset((const int*)getOffsetsBase(schema), i);
+                    b = accumulators + getOffset((const int*)getOffsetsBase(schema), i + 1);
+                    for (k = 0; k < 3; k++) {
+                        hkSimdReal rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)a, (const jj_802A0088::B*)b,
                                                              (const jj_802A0088::J*)(lin + k * 0x30), dt, iterD);
                         ((Result*)results)[k].m_impulse = temps[k];
                         ((Result*)results)[k].m_rhs = rhs;
@@ -343,19 +333,20 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                                                        (const jj_802A021C::J*)(ang + k * 0x20), dt, iterD);
                         ((Result*)results)[k + 3].m_impulse = temps[k + 3];
                         ((Result*)results)[k + 3].m_rhs = rhs;
-                        const u8* motors = (const u8*)(idx + *(int*)(schema + 8) + 1);
-                        const u8* m = motors + i * 0x4C;
-                        if (((motors[i * 0x4C] >> (k * 2)) & 3) == 3) {
-                            const float* mk = (const float*)(m + k * 0x18);
+                        const u8* m = (const u8*)addByteOffset(getMotorsBase(schema), rec);
+                        if (((m[0] >> (k * 2)) & 3) == 3) {
+                            const float* mk = (const float*)addByteOffset((void*)m, k * 0x18);
+                            float angularInvMass = ((const float*)addByteOffset(ang, k * 0x20))[3];
                             float lim = motorFactor *
-                                        (mk[3] / ((const float*)(ang + k * 0x20))[3] * info.m_unk124 / mk[5]);
+                                        (mk[3] / angularInvMass * info.m_unk124 / mk[5]);
                             rhs = rhs > lim ? rhs : lim;
                             ((Result*)results)[k + 3].m_rhs = rhs;
                         }
                         if (((m[0] >> (k * 2)) & 3) == 1) {
-                            const float* mk = (const float*)(m + k * 0x18);
+                            const float* mk = (const float*)addByteOffset((void*)m, k * 0x18);
+                            float angularInvMass = ((const float*)addByteOffset(ang, k * 0x20))[3];
                             float lim = motorFactor *
-                                        (mk[2] / ((const float*)(ang + k * 0x20))[3] * info.m_unk124 / mk[5]);
+                                        (mk[2] / angularInvMass * info.m_unk124 / mk[5]);
                             rhs = rhs < lim ? rhs : lim;
                             ((Result*)results)[k + 3].m_rhs = rhs;
                         }
@@ -364,19 +355,15 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                     lin += 0x90;
                     ang += 0x60;
                     results += step;
+                    rec += 0x4C;
                 }
             } else {
                 temps += n * 6;
             }
-            {
-                int numLinks = *(int*)(schema + 8);
-                schema += schemaSize(schema);
-                Jac1Lin2Ang* linear = (Jac1Lin2Ang*)jac + numLinks * 3;
-                Jac2Ang* angular = (Jac2Ang*)linear + numLinks * 3;
-                PoweredChainMatrices* matrices = (PoweredChainMatrices*)angular + numLinks;
-                PoweredChainVelocity* velocities = (PoweredChainVelocity*)matrices + (numLinks + 1);
-                jac = (char*)(velocities + numLinks);
-            }
+            n = *(int*)(schema + 8);
+            schema += schemaSize(schema);
+            int rows = n * 3;
+            jac = jac + rows * 0x30 + rows * 0x20 + n * 0x3C0 + (n + 1) * 0x20 + n * 0x20;
             break;
         }
         case 16:
@@ -386,15 +373,15 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
         case 2:
             schema += schemaSize(schema);
             break;
-        case 0:
-            return;
         case 21:
             schema += *(int*)(schema + 4);
             break;
+        case 0:
+            return;
         }
     }
 }
-#undef schemaResults
+#undef schemaWord
 #undef schemaType
 #undef schemaSize
 #undef EXP_A
@@ -410,117 +397,103 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
 namespace jj_8029FD38 {
 #pragma fp_contract on
 
-struct V { float x, y, z, w; } __attribute__((aligned(16)));
-struct B { char pad[0x40]; V linear, angular; };
-struct J { V linear, angularA, angularB; };
-struct L { V angularA, linear, angularB; };
+struct B {
+    u8 pad[0x40];
+    hkVector4 linear;  // 0x40
+    hkVector4 angular; // 0x50
+    const hkVector4& getSumLinearVel() const { return linear; }
+    const hkVector4& getSumAngularVel() const { return angular; }
+};
+struct J {
+    hkVector4 linear;
+    hkVector4 angularA;
+    hkVector4 angularB;
+    const hkVector4& getLinear() const { return linear; }
+    const hkVector4& getAngularA() const { return angularA; }
+    const hkVector4& getAngularB() const { return angularB; }
+};
 
-// Map name hkSolverExport__integrateRhsPair: integrateRhs for two consecutive 1Lin2Ang rows.
-static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float fa, float fb) {
-    l.angularA.y = a->angular.y * j->angularA.y;
-    l.angularA.x = a->angular.x * j->angularA.x;
-    l.angularA.z = a->angular.z * j->angularA.z;
-    l.linear.x = a->linear.x - b->linear.x;
-    l.angularA.w = a->angular.w * j->angularA.w;
-    l.linear.y = a->linear.y - b->linear.y;
-    l.linear.z = a->linear.z - b->linear.z;
-    l.linear.w = a->linear.w - b->linear.w;
-    l.angularB.y = b->angular.y * j->angularB.y;
-    l.angularB.x = b->angular.x * j->angularB.x;
-    l.angularB.z = b->angular.z * j->angularB.z;
-    l.angularB.w = b->angular.w * j->angularB.w;
-    l.linear.x *= j->linear.x;
-    l.linear.y *= j->linear.y;
-    l.linear.z *= j->linear.z;
-    l.linear.w *= j->linear.w;
-    l.angularA.x += l.angularB.x;
-    l.angularA.y += l.angularB.y;
-    l.angularA.z += l.angularB.z;
-    l.angularA.w += l.angularB.w;
-    l.angularA.x += l.linear.x;
-    l.angularA.y += l.linear.y;
-    l.angularA.z += l.linear.z;
-    l.angularA.w += l.linear.w;
-    float d = l.angularA.z + (l.angularA.x + l.angularA.y);
-    float f = d * fb;
-    float s = fa * j->linear.w;
-    return s - f;
+// HYPOTHESIS: Havok's inline hkSolverExport integrateRhs, once per 1Lin2Ang row: the row's target velocity times the
+// tau factor minus the velocity (from the summed velocities at 0x40 / 0x50) times the velocity factor.
+static inline hkReal integrateRow(const B* a, const B* b, const J* j, hkReal fa, hkReal fb) {
+    hkVector4 projA;
+    hkVector4 lin;
+    hkVector4 projB;
+    projA.setMul4(a->getSumAngularVel(), j->getAngularA());
+    lin.setSub4(a->getSumLinearVel(), b->getSumLinearVel());
+    projB.setMul4(b->getSumAngularVel(), j->getAngularB());
+    lin.setMul4(lin, j->getLinear());
+    projA.add4(projB);
+    projA.add4(lin);
+    hkReal dot = (projA.x + projA.y) + projA.z;
+    hkReal rhs = fa * j->linear.w;
+    hkReal v = dot * fb;
+    return rhs - v;
 }
 
+// Map name hkSolverExport__integrateRhsPair: integrateRhs for two consecutive 1Lin2Ang rows.
 extern "C" void fn_8029FD38(const B* a, const B* b, const J* j, float* out, float fa, float fb) {
-    L l0;
-    L l1;
-    out[0] = integrateRow(l0, a, b, &j[0], fa, fb);
-    out[1] = integrateRow(l1, a, b, &j[1], fa, fb);
+    const J* second = j + 1;
+    out[0] = integrateRow(a, b, j, fa, fb);
+    out[1] = integrateRow(a, b, second, fa, fb);
 }
 }
 
 namespace jj_802A0088 {
 #pragma fp_contract on
 
-struct V { float x, y, z, w; } __attribute__((aligned(16)));
-struct B { char pad[0x40]; V linear, angular; };
-struct J { V linear, angularA, angularB; };
-struct L { V angularB, linear, angularA; };
+struct B {
+    u8 pad[0x40];
+    hkVector4 linear;  // 0x40
+    hkVector4 angular; // 0x50
+};
+struct J {
+    hkVector4 linear;
+    hkVector4 angularA;
+    hkVector4 angularB;
+};
 
+// Map name hkSolverExport__integrateRhs: the target velocity term minus the velocity term of one 1Lin2Ang row.
 extern "C" float fn_802A0088(const B* a, const B* b, const J* j, float fa, float fb) {
-    L l;
-    l.angularB.x = b->angular.x * j->angularB.x;
-    l.angularB.y = b->angular.y * j->angularB.y;
-    l.angularB.z = b->angular.z * j->angularB.z;
-    l.angularB.w = b->angular.w * j->angularB.w;
-    l.linear.x = a->linear.x - b->linear.x;
-    l.linear.y = a->linear.y - b->linear.y;
-    l.linear.z = a->linear.z - b->linear.z;
-    l.linear.w = a->linear.w - b->linear.w;
-    l.angularA.x = a->angular.x * j->angularA.x;
-    l.angularA.y = a->angular.y * j->angularA.y;
-    l.angularA.z = a->angular.z * j->angularA.z;
-    l.linear.x *= j->linear.x;
-    l.linear.y *= j->linear.y;
-    l.angularA.w = a->angular.w * j->angularA.w;
-    l.linear.z *= j->linear.z;
-    l.angularA.x += l.angularB.x;
-    l.angularA.y += l.angularB.y;
-    l.linear.w *= j->linear.w;
-    l.angularA.z += l.angularB.z;
-    l.angularA.w += l.angularB.w;
-    l.angularA.x += l.linear.x;
-    l.angularA.y += l.linear.y;
-    l.angularA.z += l.linear.z;
-    l.angularA.w += l.linear.w;
-    float d = l.angularA.z + (l.angularA.x + l.angularA.y);
-    float f = d * fb;
-    float s = fa * j->linear.w;
-    return s - f;
+    hkVector4 projA;
+    hkVector4 lin;
+    hkVector4 projB;
+    projA.setMul4(a->angular, j->angularA);
+    lin.setSub4(a->linear, b->linear);
+    projB.setMul4(b->angular, j->angularB);
+    lin.setMul4(lin, j->linear);
+    projA.add4(projB);
+    projA.add4(lin);
+    hkReal rhs = fa * j->linear(3);
+    hkSimdReal dot = projA.horizontalAdd3();
+    hkSimdReal vel = dot * fb;
+    return rhs - vel;
 }
 }
 
 namespace jj_802A021C {
 #pragma fp_contract on
 
-struct V { float x, y, z, w; } __attribute__((aligned(16)));
-struct B { char pad[0x50]; V angular; };
-struct J { V angularA, angularB; };
+struct B {
+    u8 pad[0x50];
+    hkVector4 angular; // 0x50
+    const hkVector4& getAngular() const { return angular; }
+};
+struct J {
+    hkVector4 angularA;
+    hkVector4 angularB;
+    const hkVector4& getAngularA() const { return angularA; }
+    const hkVector4& getAngularB() const { return angularB; }
+};
 
 extern "C" float fn_802A021C(const B* a, const B* b, const J* j, float fa, float fb) {
-    V sum;
-    V tb;
-    sum.x = a->angular.x * j->angularA.x;
-    sum.z = a->angular.z * j->angularA.z;
-    sum.y = a->angular.y * j->angularA.y;
-    sum.w = a->angular.w * j->angularA.w;
-    tb.x = b->angular.x * j->angularB.x;
-    tb.y = b->angular.y * j->angularB.y;
-    tb.z = j->angularB.z * b->angular.z;
-    tb.w = j->angularB.w * b->angular.w;
-    sum.x += tb.x;
-    sum.y += tb.y;
-    sum.z += tb.z;
-    sum.w += tb.w;
-    float d = sum.z + (sum.x + sum.y);
-    float f = d * fb;
-    return fa * j->angularB.w - f;
+    hkVector4 projA;
+    hkVector4 projB;
+    projA.setMul4(a->getAngular(), j->getAngularA());
+    projB.setMul4(b->getAngular(), j->getAngularB());
+    projA.add4(projB);
+    hkReal dot = (projA.x + projA.y) + projA.z;
+    return fa * j->angularB.w - dot * fb;
 }
 }
 
@@ -583,10 +556,15 @@ struct L { V angularA, linear, angularB; };
 
 #define schemaWord(s) (*(int*)(s))
 #define schemaType(s) (schemaWord(s) >> 24)
+static inline int getType(const char* s) { int type = schemaWord(s) >> 24; return type; }
 #define schemaSize(s) (schemaWord(s) & 0xFFFF)
+static inline int getSize(const char* s) { int size = schemaWord(s) & 0xFFFF; return size; }
 
-static inline char* nextSchema(char* s) { return s + schemaSize(s); }
-static inline float rowVelocity(L& l, const B* a, const B* b, const J* j) {
+static inline const B* bodyA(const char* header, const char* accumulators) { return (const B*)(accumulators + *(int*)(header + 8)); }
+static inline const B* bodyB(const char* header, const char* accumulators) { return (const B*)(accumulators + *(int*)(header + 0xC)); }
+static inline char* nextSchema(char* s) { return s + getSize(s); }
+// BYTES: returning hkSimdReal (not float) turns copy propagation off in fn_802A04EC, as the target's registers need.
+static inline hkSimdReal rowVelocity(L& l, const B* a, const B* b, const J* j) {
     l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.y = a->angular.y * j->angularA.y;
     l.angularA.z = a->angular.z * j->angularA.z;
@@ -618,38 +596,28 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
                            float* out) {
     char* schema = header + 0x18;
     char* jac;
-    const B* accA = (const B*)(accumulators + *(int*)(header + 8));
-    const B* accB = (const B*)(accumulators + *(int*)(header + 0xC));
+    const B* accA = bodyA(header, accumulators);
+    const B* accB = bodyB(header, accumulators);
     int count = 0;
     jac = jacobians + *(int*)(header + 4);
     for (;;) {
-        int type = schemaType(schema);
+        int type = getType(schema);
         switch (type) {
         case 5:
         case 10:
         case 11:
-            for (;;) {
+            do {
                 jac += 0x20;
-                char* next = nextSchema(schema);
-                int t = schemaType(next);
-                schema = next;
-                if (type != t) {
-                    break;
-                }
-            }
+                schema = nextSchema(schema);
+            } while (type == getType(schema));
             break;
         case 6:
         case 7:
         case 12:
-            for (;;) {
+            do {
                 jac += 0x30;
-                char* next = nextSchema(schema);
-                int t = schemaType(next);
-                schema = next;
-                if (type != t) {
-                    break;
-                }
-            }
+                schema = nextSchema(schema);
+            } while (type == getType(schema));
             break;
         case 2:
             schema = nextSchema(schema);

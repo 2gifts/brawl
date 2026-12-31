@@ -79,6 +79,10 @@
 #include <havok/hkJacobianSchema.h>
 #include <havok/hkRotation.h>
 #include <havok/hkJacobianRowUtil.h>
+// The builder steps and hk2AngJacobian::next are inlined in this unit.
+#define HK_JACOBIAN_BUILDER_INLINE
+#include <havok/hkJacobianBuilder.h>
+#include <havok/hk2AngJacobian.h>
 
 #include <havok/hkSetLocalTransformsConstraintAtom.h>
 #include <havok/hkTransform.h>
@@ -121,12 +125,6 @@ extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cp
 
 // hkBallSocketConstraintBuildJacobian (map name): three linear rows, one per world axis, pulling pivotA and
 // pivotB together. TODO: clean up: C++ linkage.
-static inline void hkBallSocketSetRow(hk1Lin2AngJacobianRow* jac, const hkVector4& pivotA, const hkVector4& pivotB,
-                                      const hkVector4& dof, const hkVelocityAccumulator* bodyA,
-                                      const hkVelocityAccumulator* bodyB) {
-    HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB, setCrossLanes);
-}
-
 static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const hkVector4& pivotB,
                                                  const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
@@ -135,23 +133,7 @@ static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const 
     hkJacobianSchema* schema = out.m_jacobianSchemas;
     const hkVector4* axis = &lbl_804864F0.m_col0;
     for (int i = 0; i < 3; i++) {
-        hkReal tau = in.m_tau;
-        hkBallSocketSetRow(jac, pivotA, pivotB, *axis, bodyA, bodyB);
-        // The Jacobian diagonal, one body after the other (unlike HK_1LIN2ANG_GET_DIAG).
-        hkVector4 diagA;
-        diagA.setMul4(jac->m_angular[0], jac->m_angular[0]);
-        diagA.setMul4(diagA, bodyA->unk30);
-        hkVector4 diagB;
-        diagB.setMul4(jac->m_angular[1], jac->m_angular[1]);
-        diagB.setMul4(diagB, bodyB->unk30);
-        diagA.add4(diagB);
-        hkSimdReal diag =
-            diagA.z + (diagA.x + diagA.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
-        jac->m_angular[0].w = tau / diag;
-        jac->m_angular[1].w = diag;
-        hkVector4 sep;
-        sep.setSub4(pivotB, pivotA);
-        jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
+        hkBuildLinearAndRhs(bodyA, bodyB, pivotA, pivotB, *axis, jac, in.m_contactRhsScale, in.m_tau);
         axis++;
         jac++;
         schema->m_tag = 0x0E090004;
@@ -174,57 +156,42 @@ struct hk1dAngularLimitSchemaData {
     hkReal m_tau;   // 0x0C
 };
 
-// The angular limit row: both angular parts from the limited axis, the limits and the current angle scaled by
-// the negative rhs factor. Inlined into hk1dAngularLimitBuildJacobian; _hk1dAngularLimitBuildJacobian is its
-// out-of-line copy.
-static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
-                                         hkConstraintQueryOut& out) {
-    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hk1dAngularLimitSchemaData* schema = (hk1dAngularLimitSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
-    hkReal tau = info.m_tau;
-    const hkVelocityAccumulator* bodyA = in.m_bodyA;
-    const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    if (bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = info.m_constrainedDofW;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), info.m_constrainedDofW);
-    }
-    if (bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1].setNeg4(info.m_constrainedDofW);
-    } else {
-        hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
-    }
-    hkVector4 tmpA;
-    hkVector4 tmpB;
-    tmpB.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    tmpA.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    tmpB.setMul4(tmpB, bodyB->unk30);
-    tmpA.setMul4(tmpA, bodyA->unk30);
-    tmpA.add4(tmpB);
-    hkSimdReal diag = tmpA.z + (tmpA.x + tmpA.y);
-    diag += 1.1920929e-07f;
-    jac->getInvJacDiag() = tau / diag;
-    hkReal factor = -in.m_builderParam;
-    schema->m_tag = 0x0B0A0010;
-    schema->m_min = tau * (info.m_min * factor);
-    schema->m_max = tau * (info.m_max * factor);
-    schema->m_tau = tau;
-    schema++;
-    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
-    out.m_jacobians = (hkJacobianElement*)(jac + 1);
-    jac->getRhs() = info.m_computedAngle * factor;
+// HYPOTHESIS: the limit schema write as an inline of its own.
+static inline void hkSetLimitSchema(hk1dAngularLimitSchemaData* data, const hk1dAngularLimitInfo& info, hkReal factor,
+                                    hkReal tau) {
+    hkReal minImpulse = tau * (info.m_min * factor);
+    hkReal maxImpulse = tau * (info.m_max * factor);
+    data->m_tag = 0x0B0A0010;
+    data->m_min = minImpulse;
+    data->m_max = maxImpulse;
+    data->m_tau = tau;
 }
+
+extern "C" inline void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                                   hkConstraintQueryOut& out);
 
 // hk1dAngularLimitBuildJacobian (map name). TODO: clean up: give it C++ linkage once the callers do.
 extern "C" void fn_80287FE8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
                             hkConstraintQueryOut& out) {
-    _hk1dAngularLimitBody(info, in, out);
+    fn_802883C8(info, in, out);
 }
 
-// _hk1dAngularLimitBuildJacobian (map name): the out-of-line copy of the inline. TODO: clean up: C++ linkage.
-extern "C" void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
-                            hkConstraintQueryOut& out) {
-    _hk1dAngularLimitBody(info, in, out);
+// _hk1dAngularLimitBuildJacobian (map name), the angular limit row: both angular parts from the limited axis, the
+// limits and the current angle scaled by the negative rhs factor. Inlined into hk1dAngularLimitBuildJacobian; the
+// unit also keeps this out-of-line copy. TODO: clean up: C++ linkage.
+extern "C" inline void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                                   hkConstraintQueryOut& out) {
+    hkJacobianBuilder* jac = (hkJacobianBuilder*)out.m_jacobians.m_value;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    hk1dAngularLimitSchemaData* data = (hk1dAngularLimitSchemaData*)schema;
+    hkReal tau = info.m_tau;
+    hkJacobianBuilder::buildAngularBegin(in.m_bodyA, in.m_bodyB, info.m_constrainedDofW, jac, tau);
+    hkSetLimitSchema(data, info, -in.m_builderParam, tau);
+    hkReal rhs = info.m_computedAngle * -in.m_builderParam;
+    schema = (hkJacobianSchema*)(data + 1);
+    out.m_jacobianSchemas = schema;
+    out.m_jacobians = (hkJacobianElement*)((hk2AngJacobian*)jac)->next(1);
+    jac->unk10.w = rhs;
 }
 
 // hk1dAngularVelocityMotorBeginJacobian (map name): the angular parts of a motor row from the motor axis; the
@@ -249,11 +216,18 @@ static inline void hk1dAngularVelocityMotorBeginJacobianBody(const hkVector4& ax
         neg.setNeg4(axis);
         jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
     }
-    const hkReal& eps = 1.1920929e-07f;
+    hkSimdReal eps = 1.1920929e-07f;
     hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
     diag += eps;
     jac->getInvJacDiag() = 1.0f / diag;
     motorInput->unk00 = jac->getInvJacDiag();
+}
+
+// HYPOTHESIS: the angular motor builder reaches the body one inline level deeper (its stack temporaries need it).
+static inline void hk1dAngularVelocityMotorBeginJacobianInline(const hkVector4& axis, const hkConstraintQueryIn& in,
+                                                               hkJacobianElement* jacElem,
+                                                               hkConstraintMotorInput* motorInput) {
+    hk1dAngularVelocityMotorBeginJacobianBody(axis, in, jacElem, motorInput);
 }
 
 extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in, hkJacobianElement* jacElem,
@@ -281,15 +255,15 @@ extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in
     motorInput->unk00 = jac->getInvJacDiag();
 }
 
+// HYPOTHESIS: the row after `jac` as the output's Jacobian cursor (the name is ours).
+static inline hkJacobianElement* hkNextJacobianRow(hk2AngJacobianRow* jac) { return (hkJacobianElement*)(jac + 1); }
+
 // Ends the motor rows: writes the motor schema and the rhs of the last row (the info loads stay after the schema
 // stores because hk1dAngularVelocityMotorInfo has a mutable member).
-void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& info, const hkConstraintQueryIn& in,
-                                            hkConstraintQueryOut& out) {
-    // TODO: clean up: declared before they are assigned for the image's register order.
-    hkJacobianMotorSchemaData* schema;
-    hkReal* jac;
-    jac = (hkReal*)(hkJacobianElement*)out.m_jacobians;
-    schema = (hkJacobianMotorSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+static inline void hk1dAngularVelocityMotorCommitJacobianBody(const hk1dAngularVelocityMotorInfo& info,
+                                                              const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
+    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hkJacobianMotorSchemaData* schema = (hkJacobianMotorSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     hkReal s = in.unk04;
     schema->m_tau = info.m_tauFactor * s;
     schema->m_damping = info.m_dampFactor * s;
@@ -298,9 +272,14 @@ void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& 
     schema->m_velocity = info.m_velocityFactor;
     schema->m_one = 1.0f;
     schema->m_tag = 0x050A001C;
-    jac[7] = info.m_rhsFactor * in.m_builderParam;
-    out.m_jacobians = (hkJacobianElement*)(jac + 8);
+    jac->m_angular[1].w = info.m_rhsFactor * in.m_builderParam;
+    out.m_jacobians = hkNextJacobianRow(jac);
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+}
+
+void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& info, const hkConstraintQueryIn& in,
+                                            hkConstraintQueryOut& out) {
+    hk1dAngularVelocityMotorCommitJacobianBody(info, in, out);
 }
 
 // Overwrites the rhs (word 3) of the row `rowsBack` rows (0x30 bytes each) behind the Jacobian cursor.
@@ -569,22 +548,10 @@ struct hkAxisPermutationTable {
 };
 extern "C" const hkAxisPermutationTable lbl_8040F964;
 
-// The motor row of the angular motor atom. HYPOTHESIS: a helper of its own, like hkRagdollMotorBuildRow: the stack
-// order of the row's temporaries is that of one more inline level.
-static inline void hkAngMotorBuildRow(const hkAngMotorConstraintAtom* atom, hkConstraintMotor* motor,
-                                      const hkVector4& motorAxis, hkReal currentAngle, hkReal* previousTargetAngle,
-                                      hkConstraintMotorInput& motorIn, const hkConstraintQueryIn& in,
-                                      hkConstraintQueryOut& out) {
-    motorIn.m_lastResults.m_impulseApplied = 0.0f;
-    motorIn.m_lastResults.m_internalSolverData = 0.0f;
-    hk1dAngularVelocityMotorBeginJacobianBody(motorAxis, in, out.m_jacobians, &motorIn);
-    motorIn.m_stepInfo = &in;
-    motorIn.m_lastResults = *(const hkSolverResults*)(void*)in.unk44;
-    motorIn.m_deltaTarget = atom->m_targetAngle - *previousTargetAngle;
-    motorIn.m_positionError = *previousTargetAngle - currentAngle;
-    hk1dAngularVelocityMotorInfo info;
-    ((hkMotorBuildJacobian*)motor)->hkCalcMotorData((const u8*)&motorIn, (float*)&info);
-    hk1dAngularVelocityMotorCommitJacobian(info, in, out);
+// HYPOTHESIS: one of the atom's words in the constraint's runtime block, as an inline (the name is ours).
+template <typename T>
+static inline T* hkAtomRuntime(const hkConstraintQueryIn& in, int offset) {
+    return (T*)((char*)(void*)in.unk44 + offset);
 }
 
 // hkAngMotorConstraintAtom builder: the current angle around the motor axis (B's next axis against A's, wound
@@ -593,20 +560,17 @@ static inline void hkAngMotorBuildRow(const hkAngMotorConstraintAtom* atom, hkCo
 // TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
 extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
                             const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
-    int initializedOffset = atom->m_initializedOffset;
-    char* runtime = (char*)(void*)in.unk44;
-    hkReal* previousTargetAngle = (hkReal*)(runtime + atom->m_previousTargetAngleOffset);
+    u8* initialized = hkAtomRuntime<u8>(in, atom->m_initializedOffset);
     hkConstraintMotor* motor = atom->m_motor;
+    hkReal* previousTargetAngle = hkAtomRuntime<hkReal>(in, atom->m_previousTargetAngleOffset);
     if (motor && atom->m_isEnabled) {
         hkAxisPermutationTable perm = lbl_8040F964;
-        int axis = atom->m_motorAxis;
-        const hkVector4& zeroErrorAxisA = baseA.getColumn(perm.m_index[axis * 3 + 1]);
-        const hkVector4& zeroErrorAxisB = baseB.getColumn(perm.m_index[axis * 3 + 2]);
-        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
-        const hkVector4& motorAxisB = baseB.getColumn(axis);
+        const hkVector4& zeroErrorAxisA = baseA.getColumn(perm.m_index[atom->m_motorAxis * 3 + 1]);
+        const hkVector4& zeroErrorAxisB = baseB.getColumn(perm.m_index[atom->m_motorAxis * 3 + 2]);
+        hkReal cosAngle = zeroErrorAxisB.dot3Lanes(zeroErrorAxisA);
         hkVector4 perpZeroErrorAxisB;
-        perpZeroErrorAxisB.setCrossLegacy(zeroErrorAxisB, motorAxisB);
-        hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
+        perpZeroErrorAxisB.setCross(zeroErrorAxisB, baseB.getColumn(atom->m_motorAxis));
+        hkReal sinAngle = perpZeroErrorAxisB.dot3Lanes(zeroErrorAxisA);
         hkReal currentAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
         if (atom->m_correspondingAngLimitSolverResultOffset) {
             hkReal limitAngle = -1.0f * ((const hkReal*)((char*)(void*)in.unk44 + atom->m_correspondingAngLimitSolverResultOffset))[1];
@@ -617,15 +581,23 @@ extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstr
                 currentAngle -= 6.2831855f;
             }
         }
-        if (!*(u8*)(runtime + initializedOffset)) {
+        if (!*initialized) {
             *previousTargetAngle = currentAngle;
         }
         hkConstraintMotorInput motorIn;
-        hkAngMotorBuildRow(atom, motor, baseA.getColumn(atom->m_motorAxis), currentAngle, previousTargetAngle,
-                           motorIn, in, out);
-        if (*previousTargetAngle != atom->m_targetAngle || !*(u8*)(runtime + initializedOffset)) {
+        hk1dAngularVelocityMotorInfo info;
+        motorIn.m_lastResults.m_impulseApplied = 0.0f;
+        motorIn.m_lastResults.m_internalSolverData = 0.0f;
+        hk1dAngularVelocityMotorBeginJacobianInline(baseA.getColumn(atom->m_motorAxis), in, out.m_jacobians, &motorIn);
+        motorIn.m_stepInfo = &in;
+        motorIn.m_lastResults = *(const hkSolverResults*)(void*)in.unk44;
+        motorIn.m_deltaTarget = atom->m_targetAngle - *previousTargetAngle;
+        motorIn.m_positionError = *previousTargetAngle - currentAngle;
+        ((hkMotorBuildJacobian*)motor)->hkCalcMotorData((const u8*)&motorIn, (float*)&info);
+        hk1dAngularVelocityMotorCommitJacobianBody(info, in, out);
+        if (*previousTargetAngle != atom->m_targetAngle || !*initialized) {
             *previousTargetAngle = atom->m_targetAngle;
-            *(u8*)(runtime + initializedOffset) = 1;
+            *initialized = 1;
         }
     } else {
         hkSkipSolverResults(1, out);
@@ -643,8 +615,8 @@ extern "C" const hkAxisIndexTriple lbl_8040F994;
 // The angle of a ragdoll motor: the twist axis is the half-way axis of the two frames' axis columns (B's column when
 // they cancel), and the angle is that of the reference column of the other frame around it, measured from B's
 // reference column.
-static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVector4& axisOther, const hkVector4& refB,
-                                             const hkVector4& refOther, hkVector4& twistAxisOut) {
+static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisOther, const hkVector4& axisB,
+                                             const hkVector4& refOther, const hkVector4& refB, hkVector4& twistAxisOut) {
     hkVector4 twistAxis;
     twistAxis.setAdd4(axisB, axisOther);
     hkSimdReal len = twistAxis.length3();
@@ -655,8 +627,8 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVec
     }
     hkRotation basis;
     basis.m_col0 = twistAxis;
-    basis.m_col1.setCross(twistAxis, refB);
-    basis.m_col2.setCross(basis.m_col1, twistAxis);
+    hkSetCrossByIndex(basis.m_col1, twistAxis, refB);
+    hkSetCrossByIndex(basis.m_col2, basis.m_col1, twistAxis);
     hkReal cosAngle = basis.m_col1.dot3(refOther);
     hkReal sinAngle = basis.m_col2.dot3(refOther);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
@@ -685,14 +657,22 @@ static inline void hkRagdollMotorBuildRow(const hkVector4& motorAxis, hkReal cur
         }
 }
 
+// HYPOTHESIS: accessors of the atom's runtime data, as inlines (their results are coloured before the named locals).
+static inline hkReal* hkRagdollMotorAtom_getPreviousTargetAngles(const hkRagdollMotorConstraintAtom* atom, char* runtime) {
+    return (hkReal*)(runtime + atom->m_previousTargetAnglesOffset);
+}
+static inline u8* hkRagdollMotorAtom_getInitialized(const hkRagdollMotorConstraintAtom* atom, char* runtime) {
+    return (u8*)(runtime + atom->m_initializedOffset);
+}
+
 // hkRagdollMotorConstraintAtom builder: three motor rows, one per motor, each driving the angle around the
 // half-way axis of B's frame and the target frame (B's world rotation times m_targetFrameAinB).
 // TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
 extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
                             const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
     char* runtime = (char*)(void*)in.unk44;
-    u8* initialized = (u8*)(runtime + atom->m_initializedOffset);
-    hkReal* previousTargetAngles = (hkReal*)(runtime + atom->m_previousTargetAnglesOffset);
+    u8* initialized = hkRagdollMotorAtom_getInitialized(atom, runtime);
+    hkReal* previousTargetAngles = hkRagdollMotorAtom_getPreviousTargetAngles(atom, runtime);
     if (atom->m_isEnabled) {
         hkRotation targetFrame;
         hkMatrix3_setMulMat3Mat3(&targetFrame, (const hkMatrix3*)(const hkTransform*)in.m_transformB,
@@ -709,12 +689,12 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
                 hkVector4 motorAxis;
                 // TODO: clean up: double locals give the frsp conversions at their float uses, as in the target.
                 double currentAngle =
-                    hkRagdollMotorCalcAngle(baseB.getColumn(axes.m_index[i]), baseA.getColumn(axes.m_index[i]),
-                                            baseB.getColumn(refs.m_index[i]), baseA.getColumn(refs.m_index[i]),
+                    hkRagdollMotorCalcAngle(baseA.getColumn(axes.m_index[i]), baseB.getColumn(axes.m_index[i]),
+                                            baseA.getColumn(refs.m_index[i]), baseB.getColumn(refs.m_index[i]),
                                             motorAxis);
                 double targetAngle =
-                    hkRagdollMotorCalcAngle(baseB.getColumn(axes.m_index[i]), targetFrame.getColumn(axes.m_index[i]),
-                                            baseB.getColumn(refs.m_index[i]), targetFrame.getColumn(refs.m_index[i]),
+                    hkRagdollMotorCalcAngle(targetFrame.getColumn(axes.m_index[i]), baseB.getColumn(axes.m_index[i]),
+                                            targetFrame.getColumn(refs.m_index[i]), baseB.getColumn(refs.m_index[i]),
                                             motorAxis);
                 hkRagdollMotorBuildRow(motorAxis, currentAngle, targetAngle, motor, &initialized[i],
                                        previousTargetAngles, i, motorIn,
@@ -746,56 +726,101 @@ struct hkPulleyJacobianRow {
     hkVector4 m_angular[2]; // 0x20
 };
 
-// hkPulleyConstraintAtom builder: one row keeping lenA + leverage * lenB equal to the rope length, where lenA runs
-// from body A's pivot (baseA's translation) to the fixed pivot A and lenB from the fixed pivot B to body B's pivot.
-// TODO: clean up: C++ linkage (the atom-list builder calls it by this label); the work struct s (bodies, pivots,
-// rope directions, fixed pivots, rope length, leverage, step factors) mirrors the target's stack frame (0xB0..0x12C),
-// the separate info copy its 0x130 block. Remaining diffs are register allocation (the target needs no spill).
-extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstraintQueryIn& in,
-                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
-    hkPulleyJacobianInfo info;
-    info.m_pivotA = baseA.m_translation;
-    info.m_pivotB = baseB.m_translation;
-    info.m_fixedPivotA = atom->m_fixedPivotAinWorld;
-    info.m_fixedPivotB = atom->m_fixedPivotBinWorld;
-    info.m_ropeLength = atom->m_ropeLength;
-    info.m_leverageOnBodyB = atom->m_leverageOnBodyB;
-    struct {
-        const hkVelocityAccumulator* m_bodyA;
-        const hkVelocityAccumulator* m_bodyB;
-        hkVector4 m_pivotA;
-        hkVector4 m_pivotB;
-        hkVector4 m_ropeDirA;
-        hkVector4 m_ropeDirB;
-        hkVector4 m_fixedPivotA;
-        hkVector4 m_fixedPivotB;
-        hkReal m_ropeLength;
-        hkReal m_leverageOnBodyB;
-        hkReal m_rhsFactor;
-        hkReal m_tau;
-    } s __attribute__((aligned(16)));
+// Input of the two-linear row builder. HYPOTHESIS: hkJacobianBuilder::build2LinearAndRhsInfo of the PC SDK; member
+// names ours.
+struct hkBuild2LinearAndRhsInfo {
+    const hkVelocityAccumulator* m_bodyA; // 0x00
+    const hkVelocityAccumulator* m_bodyB; // 0x04
+    hkVector4 m_pivotA;                   // 0x10
+    hkVector4 m_pivotB;                   // 0x20
+    hkVector4 m_directionA;               // 0x30
+    hkVector4 m_directionB;               // 0x40
+    hkVector4 m_fixedPivotA;              // 0x50
+    hkVector4 m_fixedPivotB;              // 0x60
+    hkReal m_ropeLength;                  // 0x70
+    hkReal m_leverageOnBodyB;             // 0x74
+    hkReal m_rhsFactor;                   // 0x78
+    hkReal m_tau;                         // 0x7C
+} __attribute__((aligned(16)));
+
+// HYPOTHESIS: hkpVelocityAccumulator::getCenterOfMassInWorld of the PC SDK.
+static inline const hkVector4& hkGetCenterOfMassInWorld(const hkVelocityAccumulator* acc) { return acc->unk40; }
+
+// HYPOTHESIS: hkJacobianBuilder::build2LinearAndRhs of the PC SDK, the two-direction form of hkBuildLinearAndRhs.
+static inline void hkBuild2LinearAndRhs(const hkBuild2LinearAndRhsInfo& s, hkPulleyJacobianRow& jac) {
+    const hkVector4& directionA = s.m_directionA;
+    const hkVector4& directionB = s.m_directionB;
+    hkVector4 ropeDirB;
+    hkVector4 relA;
+    hkVector4 relB;
+    hkVector4 crossA;
+    hkVector4 crossB;
+    hkVector4 ropeA;
+    hkVector4 ropeB;
+    ropeDirB.setMul4(s.m_leverageOnBodyB, directionB);
+    jac.m_linear[0] = directionA;
+    jac.m_linear[1] = ropeDirB;
+    relA.setSub4(s.m_pivotA, hkGetCenterOfMassInWorld(s.m_bodyA));
+    relB.setSub4(s.m_pivotB, hkGetCenterOfMassInWorld(s.m_bodyB));
+    crossA.setCross(relA, directionA);
+    if (s.m_bodyA->m_matrixIsIdentity) {
+        jac.m_angular[0] = crossA;
+    } else {
+        jac.m_angular[0]._setRotatedDir(hkCoreFromWorld(s.m_bodyA), crossA);
+    }
+    crossB.setCross(ropeDirB, relB);
+    if (s.m_bodyB->m_matrixIsIdentity) {
+        jac.m_angular[1] = crossB;
+    } else {
+        jac.m_angular[1]._setRotatedDir(hkCoreFromWorld(s.m_bodyB), crossB);
+    }
+    hkVector4 b;
+    hkVector4 a;
+    a.setMul4(jac.m_angular[0], jac.m_angular[0]);
+    b.setMul4(jac.m_angular[1], jac.m_angular[1]);
+    hkSimdReal leverageSq = s.m_leverageOnBodyB * s.m_leverageOnBodyB;
+    a.setMul4(a, s.m_bodyA->unk30);
+    b.setMul4(b, s.m_bodyB->unk30);
+    a.add4(b);
+    hkSimdReal massInv = 1.1920929e-07f + (leverageSq * s.m_bodyB->unk30(3) + s.m_bodyA->unk30(3));
+    hkSimdReal diag = a.z + (a.x + a.y) + massInv;
+    jac.m_angular[0].w = s.m_tau / diag;
+    ropeA.setSub4(s.m_fixedPivotA, s.m_pivotA);
+    ropeB.setSub4(s.m_pivotB, s.m_fixedPivotB);
+    hkReal lenA = hkVector4_sqrtEstimate(ropeA.lengthSquared3());
+    hkReal lenB = hkVector4_sqrtEstimate(ropeB.lengthSquared3());
+    hkReal rhs = lenA + s.m_leverageOnBodyB * lenB;
+    rhs -= s.m_ropeLength;
+    jac.m_linear[0].w = rhs * s.m_rhsFactor;
+}
+
+// Schema of the pulley row (0x0C bytes). HYPOTHESIS: the layout past the tag.
+struct hk1dPulleySchemaData {
+    u32 m_tag;   // 0x00
+    u8 unk04[8]; // 0x04
+};
+
+// HYPOTHESIS: hkPulleyConstraintBuildJacobian of the PC SDK, inlined into the atom's builder.
+static inline void hkPulleyConstraintBuildJacobian(const hkPulleyJacobianInfo& info, const hkConstraintQueryIn& in,
+                                                   hkConstraintQueryOut& out) {
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    hkJacobianElement* element = (hkJacobianElement*)out.m_jacobians;
     hkJacobianSchema* schema = out.m_jacobianSchemas;
-
-    s.m_ropeDirA.setSub4(info.m_fixedPivotA, info.m_pivotA);
-    s.m_ropeDirB.setSub4(info.m_pivotB, info.m_fixedPivotB);
-    if (s.m_ropeDirA.lengthSquared3() > 1.1920929e-07f) {
-        s.m_ropeDirA.normalize3();
+    hk1dPulleySchemaData* data = (hk1dPulleySchemaData*)schema;
+    hkBuild2LinearAndRhsInfo s;
+    s.m_directionA.setSub4(info.m_fixedPivotA, info.m_pivotA);
+    s.m_directionB.setSub4(info.m_pivotB, info.m_fixedPivotB);
+    if (s.m_directionA.lengthSquared3() > 1.1920929e-07f) {
+        s.m_directionA.normalize3();
     } else {
-        s.m_ropeDirA = hkTransform::getIdentity().getColumn(0);
+        s.m_directionA = hkTransform::getIdentity().getColumn(0);
     }
-    if (s.m_ropeDirB.lengthSquared3() > 1.1920929e-07f) {
-        s.m_ropeDirB.normalize3();
+    if (s.m_directionB.lengthSquared3() > 1.1920929e-07f) {
+        s.m_directionB.normalize3();
     } else {
-        s.m_ropeDirB.setNeg4(hkTransform::getIdentity().getColumn(0));
+        s.m_directionB.setNeg4(hkTransform::getIdentity().getColumn(0));
     }
-    hkPulleyJacobianRow* jac = (hkPulleyJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    jac->m_linear[0] = s.m_ropeDirA;
-    hkVector4 ropeDirB;
-    ropeDirB.setMul4(s.m_ropeDirB, info.m_leverageOnBodyB);
-    jac->m_linear[1] = ropeDirB;
-
     s.m_bodyA = bodyA;
     s.m_bodyB = bodyB;
     s.m_pivotA = info.m_pivotA;
@@ -806,50 +831,28 @@ extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstrai
     s.m_leverageOnBodyB = info.m_leverageOnBodyB;
     s.m_rhsFactor = in.m_builderParam;
     s.m_tau = in.m_tau;
-
-    hkVector4 relA;
-    relA.setSub4(s.m_pivotA, s.m_bodyA->unk40);
-    hkVector4 relB;
-    relB.setSub4(s.m_pivotB, s.m_bodyB->unk40);
-    hkVector4 crossA;
-    crossA.setCrossLanes(relA, s.m_ropeDirA);
-    if (s.m_bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = crossA;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(s.m_bodyA), crossA);
-    }
-    hkVector4 crossB;
-    crossB.setCross(ropeDirB, relB);
-    if (s.m_bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1] = crossB;
-    } else {
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(s.m_bodyB), crossB);
-    }
-
-    hkVector4 a;
-    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    hkVector4 b;
-    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    a.setMul4(a, s.m_bodyA->unk30);
-    b.setMul4(b, s.m_bodyB->unk30);
-    a.add4(b);
-    hkReal diag = a.z + (a.x + a.y) +
-                  (1.1920929e-07f + (s.m_bodyA->unk30.w + s.m_leverageOnBodyB * s.m_leverageOnBodyB * s.m_bodyB->unk30.w));
-    jac->m_angular[0].w = s.m_tau / diag;
-
-    hkVector4 ropeA;
-    ropeA.setSub4(s.m_fixedPivotA, s.m_pivotA);
-    hkVector4 ropeB;
-    ropeB.setSub4(s.m_pivotB, s.m_fixedPivotB);
-    hkReal lenA = ropeA.length3();
-    hkReal lenB = ropeB.length3();
-    jac->m_linear[0].w = (lenA + s.m_leverageOnBodyB * lenB - s.m_ropeLength) * s.m_rhsFactor;
-
-    jac++;
-    *(u32*)schema = 0x120B000C;
-    schema = (hkJacobianSchema*)((char*)schema + 12);
-    out.m_jacobians = (hkJacobianElement*)jac;
+    hkPulleyJacobianRow* jac = (hkPulleyJacobianRow*)element;
+    hkBuild2LinearAndRhs(s, *jac);
+    data->m_tag = 0x120B000C;
+    element = (hkJacobianElement*)(jac + 1);
+    out.m_jacobians = element;
+    schema = (hkJacobianSchema*)(data + 1);
     out.m_jacobianSchemas = schema;
+}
+
+// hkPulleyConstraintAtom builder: one row keeping lenA + leverage * lenB equal to the rope length, where lenA runs
+// from body A's pivot (baseA's translation) to the fixed pivot A and lenB from the fixed pivot B to body B's pivot.
+// TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
+extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkPulleyJacobianInfo info;
+    info.m_pivotA = baseA.m_translation;
+    info.m_pivotB = baseB.m_translation;
+    info.m_fixedPivotA = atom->m_fixedPivotAinWorld;
+    info.m_fixedPivotB = atom->m_fixedPivotBinWorld;
+    info.m_ropeLength = atom->m_ropeLength;
+    info.m_leverageOnBodyB = atom->m_leverageOnBodyB;
+    hkPulleyConstraintBuildJacobian(info, in, out);
 }
 
 int hkLinSoftConstraintAtom::numSolverResults() const {
@@ -989,6 +992,17 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
     return 0;
 }
 
+// HYPOTHESIS: the signed angle of refA around the axis, measured from refB (name ours).
+static inline hkReal hkCalcAngleAroundAxis(const hkVector4& axis, const hkVector4& refB, const hkVector4& refA) {
+    hkRotation basis;
+    basis.m_col0 = axis;
+    hkSetCrossByIndex(basis.m_col1, axis, refB);
+    hkSetCrossByIndex(basis.m_col2, basis.m_col1, axis);
+    hkReal cosAngle = basis.m_col1.dot3(refA);
+    hkReal sinAngle = basis.m_col2.dot3(refA);
+    return hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
+}
+
 // Twist limit: the twist angle around the half-way axis of the two twist axes, measured from B's reference axis
 // projected into the plane perpendicular to that axis. The tau is scaled down by the squared cosine of the half
 // angle between the twist axes. HYPOTHESIS: the original name keeps the map's spelling ("bulid").
@@ -1008,26 +1022,19 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     const hkVector4& refAxisB = baseB.getColumn(m_refAxis);
     const hkVector4& refAxisA = baseA.getColumn(m_refAxis);
     hkReal length = 1.0f / hkVector4_sqrtInverse(lengthSq);
-    hkReal halfLength;
+    hkReal cosHalfAngle;
     if (length > 1e-16f) {
-        halfLength = 0.5f * length;
+        cosHalfAngle = 0.5f * length;
         axis.mul4(1.0f / length);
     } else {
         axis = twistAxisB;
-        halfLength = 0.0f;
+        cosHalfAngle = 0.0f;
     }
-    // BYTES: the target rounds the value again before tau (frsp), so it passes through a double.
-    double cosHalfAngle = halfLength;
-    hkRotation frame;
-    frame.m_col0 = axis;
-    frame.m_col1.setCrossLegacy(axis, refAxisB);
-    frame.m_col2.setCross(frame.m_col1, axis);
-    hkReal cosAngle = frame.m_col1.dot3(refAxisA);
-    hkReal sinAngle = frame.m_col2.dot3(refAxisA);
-    hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
+    double cosHalf = cosHalfAngle;
+    hkReal angle = hkCalcAngleAroundAxis(axis, refAxisB, refAxisA);
     info.m_computedAngle = angle;
     info.m_constrainedDofW = axis;
-    info.m_tau = hkReal(cosHalfAngle) * (hkReal(cosHalfAngle) * (m_angularLimitsTauFactor * in.unk38));
+    info.m_tau = hkReal(cosHalf) * (hkReal(cosHalf) * (m_angularLimitsTauFactor * in.unk38));
     return 0;
 }
 
@@ -1507,7 +1514,6 @@ extern u32 fn_8028981C(u32);
 extern int fn_8028D8A4(int, int);
 extern void fn_8028D8B4(void *, int);
 extern "C" void hkEndConstraints__Fv(void);
-extern void fn_802883C8(void *, void *, int);
 extern "C" void hkSkipSolverResults__FiR20hkConstraintQueryOut(int, int);
 
 
@@ -1641,7 +1647,8 @@ again:
         }
         continue;
 fail:
-        fn_802883C8(st.tmp, st.copy, context);
+        fn_802883C8(*(const hk1dAngularLimitInfo*)st.tmp, *(const hkConstraintQueryIn*)st.copy,
+                     *(hkConstraintQueryOut*)context);
         continue;
 pass:
         hkSkipSolverResults__FiR20hkConstraintQueryOut(1, context);

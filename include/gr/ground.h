@@ -25,6 +25,8 @@
 class Stage;
 struct adKeepStepFlagEntry;
 
+struct adKeepStepFlagEntry;
+
 class Ground : public gfTask {
 public:
     enum CollCategory

@@ -1,5 +1,5 @@
-// Havok translation unit hkSimpleContactConstraintInfo.o (main.dol 0x80293CBC-0x80295108).
-// Not yet decompiled. Functions in address order:
+// Havok translation unit hkSimpleContactConstraintInfo.o (main.dol 0x80293CBC-0x802951A0).
+// Contact row builders and helpers in address order:
 //   0x80293CBC  1720  hkSimpleContactConstraintDataBuildJacobian
 //   0x80294374    12  getContactPoints
 //   0x80294380    24  getContactPointProperties
@@ -37,7 +37,11 @@
 //   0x80295088    16  mulInvJacDiag
 //   0x80295098   108  length3
 //   0x80295104     4  exitBuilder
+//   0x80295108    64  hkPadSpu conversions and assignments
+//   0x80295148    20  fn_80295148
+//   0x8029515C    68  hkInitHeader
 
+#define HK_VECTOR4_LENGTH_SQUARED_DOT3
 #define HK_JACOBIAN_BUILDER_INLINE
 #include <havok/hkSimpleContactConstraintInfo.h>
 #include <havok/hkSimpleContactConstraintAtom.h>
@@ -52,6 +56,171 @@
 #include <havok/hkJacobian2dFrictionSchema.h>
 #include <havok/hkConstraintQueryIn.h>
 #include <havok/hkTransform.h>
+
+// BYTES: the contact builder calls these inline methods out of line in first-use order.
+inline void hkJacobianHeaderSchema::initHeader(u32 a, u32 b, u32 c, u32 d, u32 e) {
+    m_tag = 0x01010018;
+    unk04 = c;
+    unk08 = a;
+    unk0C = b;
+    unk14 = d;
+    unk10 = e;
+}
+
+inline int hkSimpleContactConstraintInfo::hkGetByteOffset(const void* base, const void* ptr) {
+    return (u8*)ptr - (u8*)base;
+}
+
+inline void hkJacobianBuilder::initBuilder(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
+                                           hkReal invDeltaTime) {}
+
+inline hkJacobianBuilder* hkJacobianElement::as1Lin2Ang() {
+    return (hkJacobianBuilder*)this;
+}
+
+inline const hkVector4& hkContactPoint::getPosition() const {
+    return m_position;
+}
+
+inline const hkVector4& hkContactPoint::getNormal() const {
+    return m_normal;
+}
+
+inline void hkJacobianBuilder::exitBuilder() {}
+
+inline int hkContactPointMaterial::getFriction8_8() {
+    return m_friction;
+}
+
+inline hkReal hkContactPoint::getDistance() const {
+    return m_normal.w;
+}
+
+inline void hkJacobianBuilder::copyJacRegToJac1Reg() {}
+
+inline void hkJacobianSingleContactSchema::initSingleContact() {
+    m_tag = 0x03090004;
+}
+
+inline void hkJacobianPairContactSchema::initPairContact(float f) {
+    unk04 = f;
+    m_tag = 0x040C0008;
+}
+
+inline void hkJacobian3dFrictionSchema::initAngular(float f) {
+    unk18 = f;
+    m_tag = 0x090D001C;
+}
+
+inline void hkJacobianBuilder::mulInvJacDiag(float s) {
+    m_lastPosition.w = s * m_lastPosition.w;
+}
+
+inline void hkJacobianBuilder::buildLinearEnd(float a, float b) {
+    m_lastPosition.w = a * b;
+}
+
+inline void hkJacobianBuilder::addLastPosition(const hkVector4* position, const hkVector4* normal, hkVector4* posSum,
+                                               hkVector4* normalSum) {
+    posSum->x += position->x;
+    posSum->y += position->y;
+    posSum->z += position->z;
+    posSum->w += position->w;
+    normalSum->x += normal->x;
+    normalSum->y += normal->y;
+    normalSum->z += normal->z;
+    normalSum->w += normal->w;
+}
+
+inline void hkJacobian2dFrictionSchema::init2dFriction(u32 a, u32 b, float c, float d) {
+    unk08 = d;
+    m_tag = 0x080C0018;
+    unk0C = c;
+    unk04 = a;
+    unk10 = 1.0f;
+    unk14 = b;
+}
+
+extern "C" {
+extern float lbl_8059EF50;
+extern float lbl_8059EF54;
+}
+
+static inline hkReal minReal(hkReal a, hkReal b) { return a < b ? a : b; }
+
+// Update the accumulated contact correction and return the remaining distance term.
+inline hkReal hkContactPoint::calculateRhs(hkContactPointProperties* props, int* unused, hkReal distance,
+                                          hkReal deltaTime) const {
+    hkReal adjustment, updated, delta, correction, previous, limit, rhs;
+
+    previous = props->m_internalDataA;
+    delta = distance - previous;
+    correction = -props->m_internalSolverData;
+    correction -= delta;
+    limit = deltaTime * lbl_8059EF50;
+    adjustment = previous * -lbl_8059EF54;
+    adjustment = minReal(adjustment, limit);
+    updated = previous + adjustment;
+    rhs = delta - adjustment;
+    if (correction > (2.0f * adjustment + limit)) {
+        updated -= correction;
+        rhs += correction;
+    }
+    updated = minReal(updated, 0.0f);
+    props->m_internalDataA = updated;
+    return rhs;
+}
+
+// The two rows share a 2x2 effective mass matrix. Store both diagonal entries of the inverse
+// back in the rows and return the off-diagonal entry for the pair schema.
+inline hkReal hkJacobianBuilder::getInvJac01Optimized(const hkVelocityAccumulator* bodyA,
+                                                      const hkVelocityAccumulator* bodyB, hkJacobianBuilder* jacs,
+                                                      hkReal tau, hkReal coupling) {
+    struct Products {
+        hkVector4 linear, angularA, angularB;
+        hkVector4 weightA, weightB, linearA, linearB;
+    } products;
+    // BYTES: using setMul4 for the first three products changes the instruction order.
+    products.linear.x = jacs[1].m_lastPosition.x * jacs[0].m_lastPosition.x;
+    products.linear.y = jacs[1].m_lastPosition.y * jacs[0].m_lastPosition.y;
+    products.linear.z = jacs[1].m_lastPosition.z * jacs[0].m_lastPosition.z;
+    products.linear.w = jacs[1].m_lastPosition.w * jacs[0].m_lastPosition.w;
+    products.angularA.x = jacs[1].unk10.x * jacs[0].unk10.x;
+    products.angularA.y = jacs[1].unk10.y * jacs[0].unk10.y;
+    products.angularA.z = jacs[1].unk10.z * jacs[0].unk10.z;
+    products.angularA.w = jacs[1].unk10.w * jacs[0].unk10.w;
+    products.angularB.x = jacs[1].unk20.x * jacs[0].unk20.x;
+    products.angularB.y = jacs[1].unk20.y * jacs[0].unk20.y;
+    products.angularB.z = jacs[1].unk20.z * jacs[0].unk20.z;
+    products.angularB.w = jacs[1].unk20.w * jacs[0].unk20.w;
+
+    hkReal wb = bodyB->unk30.w;
+    hkReal wa = bodyA->unk30.w;
+    products.weightA.setAll(wa);
+    products.weightB.setAll(wb);
+    products.linearA.setMul4(products.weightA, products.linear);
+    products.linearB.setMul4(products.weightB, products.linear);
+    products.angularA.x *= bodyA->unk30.x;
+    products.angularA.y *= bodyA->unk30.y;
+    products.angularA.z *= bodyA->unk30.z;
+    products.angularA.w *= products.weightA.w;
+    products.angularB.x *= bodyB->unk30.x;
+    products.angularB.y *= bodyB->unk30.y;
+    products.angularB.z *= bodyB->unk30.z;
+    products.angularB.w *= products.weightB.w;
+
+    products.linearA.add4(products.linearB);
+    products.angularA.add4(products.angularB);
+    products.angularA.add4(products.linearA);
+    hkReal dot = products.angularA.z + (products.angularA.x + products.angularA.y);
+    hkReal offDiagonal = dot * coupling;
+    hkReal m0 = jacs[0].unk20.w;
+    hkReal m1 = jacs[1].unk20.w;
+    hkReal inv = tau / (m0 * m1 - offDiagonal * offDiagonal);
+    jacs[0].unk20.w = m1 * inv;
+    jacs[1].unk20.w = m0 * inv;
+    return -offDiagonal * inv;
+}
 
 // MATCH-ONLY: the target builds this function's vector locals without calling the empty hkVector4 constructor,
 // which every other Havok function compiled without inlining does call; untyped aligned storage reproduces it.
@@ -89,20 +258,21 @@ void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* a
     posSum.setZero4();
     hkVector4Storage normalSumStorage;
     normalSum.setZero4();
-    hkReal invNumPoints = 1.0f / numPoints;
     hkReal impulseSum = 0.0f;
+    hkReal invNumPoints = 1.0f / numPoints;
 
     hkJacobianHeaderSchema* header = (hkJacobianHeaderSchema*)(hkJacobianSchema*)out.m_jacobianSchemas;
     bodyA = in.m_bodyA;
     bodyB = in.m_bodyB;
     header->initHeader(in.m_accumulatorAOffset, in.m_accumulatorBOffset,
-                     hkSimpleContactConstraintInfo::hkGetByteOffset(out.m_jacobiansBase, out.m_jacobians), (u32)props,
-                     0x14);
+                     hkSimpleContactConstraintInfo::hkGetByteOffset((hkJacobianElement*)out.m_jacobiansBase,
+                                                                  (hkJacobianElement*)out.m_jacobians),
+                     (u32)props, sizeof(hkContactPointProperties));
     schema = (u8*)(header + 1);
     hkJacobianBuilder::initBuilder(bodyA, bodyB, in.m_builderParam);
 
     {
-    hkJacobianBuilder* jac = ((hkJacobianElement*)out.m_jacobians)->as1Lin2Ang();
+    hkJacobianBuilder* jac = out.m_jacobians->as1Lin2Ang();
     const hkContactPoint* cp = contactPoints;
     int frictionSum = 0;
     hkReal pairCoupling = 0.99f; // HYPOTHESIS: name (kept in a register across the loop)
@@ -123,7 +293,8 @@ void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* a
                 // The previous point's single schema becomes a pair schema.
                 hkJacobianPairContactSchema* pair =
                     (hkJacobianPairContactSchema*)(schema - sizeof(hkJacobianSingleContactSchema));
-                pair->initPairContact(hkJacobianBuilder::getInvJac01Optimized(bodyA, bodyB, jac - 1, in.m_tau, pairCoupling));
+                hkReal invJac = hkJacobianBuilder::getInvJac01Optimized(bodyA, bodyB, jac - 1, in.m_tau, pairCoupling);
+                pair->initPairContact(invJac);
                 schema = (u8*)(pair + 1);
                 jac++;
             }
@@ -172,7 +343,7 @@ void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* a
         axis.setCross(normalSum, perp);
         posSum.mul4(invNumPoints);
 
-        hkJacobianBuilder* frictionJac = ((hkJacobianElement*)out.m_jacobians)->as1Lin2Ang();
+        hkJacobianBuilder* frictionJac = out.m_jacobians->as1Lin2Ang();
         hkJacobianBuilder::buildLinearBegin(bodyA, bodyB, posSum, axis, frictionJac, in.m_tau);
         hkReal rhs0 = atom->m_info.m_frictionRhs0;
         frictionJac->buildLinearEnd(rhs0, in.m_frictionRhsScale);
@@ -229,255 +400,12 @@ void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* a
 #undef absNormal
 #undef arm
 
-void hkJacobianHeaderSchema::initHeader(u32 a, u32 b, u32 c, u32 d, u32 e) {
-    m_tag = 0x01010018;
-    unk04 = c;
-    unk08 = a;
-    unk0C = b;
-    unk14 = d;
-    unk10 = e;
+// The contact atom reset clears the three friction terms.
+extern "C" void fn_80295148(hkSimpleContactConstraintDataInfo* info) {
+    info->m_frictionRhs0 = 0.0f;
+    info->m_frictionRhs1 = 0.0f;
+    info->m_angularRhs = 0.0f;
 }
-
-int hkSimpleContactConstraintInfo::hkGetByteOffset(const void* base, const void* ptr) {
-    return (u8*)ptr - (u8*)base;
-}
-
-void hkJacobianBuilder::initBuilder(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
-                                    hkReal invDeltaTime) {}
-
-hkJacobianBuilder* hkJacobianElement::as1Lin2Ang() {
-    return (hkJacobianBuilder*)this;
-}
-
-const hkVector4& hkContactPoint::getPosition() const {
-    return m_position;
-}
-
-const hkVector4& hkContactPoint::getNormal() const {
-    return m_normal;
-}
-
-void hkJacobianBuilder::exitBuilder() {}
-
-int hkContactPointMaterial::getFriction8_8() {
-    return m_friction;
-}
-
-hkReal hkContactPoint::getDistance() const {
-    return m_normal.w;
-}
-
-void hkJacobianBuilder::copyJacRegToJac1Reg() {}
-
-void hkJacobianSingleContactSchema::initSingleContact() {
-    m_tag = 0x03090004;
-}
-
-void hkJacobianPairContactSchema::initPairContact(float f) {
-    unk04 = f;
-    m_tag = 0x040C0008;
-}
-
-void hkJacobian3dFrictionSchema::initAngular(float f) {
-    unk18 = f;
-    m_tag = 0x090D001C;
-}
-
-void hkJacobianBuilder::mulInvJacDiag(float s) {
-    m_lastPosition.w = s * m_lastPosition.w;
-}
-
-void hkJacobianBuilder::buildLinearEnd(float a, float b) {
-    m_lastPosition.w = a * b;
-}
-
-void hkJacobianBuilder::addLastPosition(const hkVector4* position, const hkVector4* normal, hkVector4* posSum,
-                                        hkVector4* normalSum) {
-    posSum->x += position->x;
-    posSum->y += position->y;
-    posSum->z += position->z;
-    posSum->w += position->w;
-    normalSum->x += normal->x;
-    normalSum->y += normal->y;
-    normalSum->z += normal->z;
-    normalSum->w += normal->w;
-}
-
-void hkJacobian2dFrictionSchema::init2dFriction(u32 a, u32 b, float c, float d) {
-    unk08 = d;
-    m_tag = 0x080C0018;
-    unk0C = c;
-    unk04 = a;
-    unk10 = 1.0f;
-    unk14 = b;
-}
-
-// TODO: cleanup (shape from jj-link/brawl fn_80294924)
-// fn_80294924: body from https://github.com/jj-link/brawl src/havok/fn_80294924.cpp (namespaced; callees rebound to our C++ names).
-#include <types.h>
-namespace jj_fn_80294924 {
-#pragma fp_contract on
-struct V { float x,y,z,w; } __attribute__((aligned(16)));
-struct B { char pad[0x30]; V p; };
-struct C { V a[3]; V b[3]; };
-struct L { V p[3]; V wa, wb, t0, t1; };
-
-extern "C" float fn_80294924(B* b0, B* b1, C* c, float s, float k) {
-    L l;
-    l.p[0].x = c->b[0].x * c->a[0].x; l.p[0].y = c->b[0].y * c->a[0].y;
-    l.p[0].z = c->b[0].z * c->a[0].z; l.p[0].w = c->b[0].w * c->a[0].w;
-    l.p[1].x = c->b[1].x * c->a[1].x; l.p[1].y = c->b[1].y * c->a[1].y;
-    l.p[1].z = c->b[1].z * c->a[1].z; l.p[1].w = c->b[1].w * c->a[1].w;
-    l.p[2].x = c->b[2].x * c->a[2].x; l.p[2].y = c->b[2].y * c->a[2].y;
-    l.p[2].z = c->b[2].z * c->a[2].z; l.p[2].w = c->b[2].w * c->a[2].w;
-    float wb = b1->p.w;
-    float wa = b0->p.w;
-    l.wa.x = wa; l.wa.y = wa; l.wa.z = wa; l.wa.w = wa;
-    l.wb.x = wb; l.wb.y = wb; l.wb.z = wb; l.wb.w = wb;
-    l.t0.x = l.wa.x * l.p[0].x; l.t0.y = l.wa.y * l.p[0].y; l.t0.z = l.wa.z * l.p[0].z; l.t0.w = l.wa.w * l.p[0].w;
-    l.t1.x = l.wb.x * l.p[0].x; l.t1.y = l.wb.y * l.p[0].y; l.t1.z = l.wb.z * l.p[0].z; l.t1.w = l.wb.w * l.p[0].w;
-    l.p[1].x *= b0->p.x; l.p[1].y *= b0->p.y; l.p[1].z *= b0->p.z; l.p[1].w *= l.wa.w;
-    l.p[2].x *= b1->p.x; l.p[2].y *= b1->p.y; l.p[2].z *= b1->p.z; l.p[2].w *= l.wb.w;
-    l.t0.x = l.t0.x + l.t1.x; l.t0.y = l.t0.y + l.t1.y; l.t0.z = l.t0.z + l.t1.z; l.t0.w = l.t0.w + l.t1.w;
-    l.p[1].x = (l.p[1].x + l.p[2].x);
-    l.p[1].y = (l.p[1].y + l.p[2].y);
-    l.p[1].z = (l.p[1].z + l.p[2].z);
-    l.p[1].w = (l.p[1].w + l.p[2].w);
-    l.p[1].x = l.p[1].x + l.t0.x;
-    l.p[1].y = l.p[1].y + l.t0.y;
-    l.p[1].z = l.p[1].z + l.t0.z;
-    l.p[1].w = l.p[1].w + l.t0.w;
-    float d = l.p[1].z + (l.p[1].x + l.p[1].y);
-    float f = d * k;
-    float m0 = c->a[2].w;
-    float m1 = c->b[2].w;
-    float inv = s / (m0 * m1 - f * f);
-    c->a[2].w = m1 * inv;
-    c->b[2].w = m0 * inv;
-    return -f * inv;
-}
-} // namespace jj_fn_80294924
-
-extern "C" void* fn_80295108(void* const* p) { return *p; }
-// hkPadSpu<hkVelocityAccumulator*>::operator hkVelocityAccumulator*
-// TODO: cleanup (shape from jj-link/brawl fn_80295110)
-extern "C" void* fn_80295110(void* const* p) { return *p; }
-
-#include <types.h>
-
-// fn_80295118: body from https://github.com/jj-link/brawl src/havok/fn_80295118.cpp (namespaced).
-namespace jj_fn_80295118 {
-// TODO: cleanup (shape from jj-link/brawl fn_80295118)
-extern "C" u32 fn_80295118(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x0);
-}
-} // namespace jj_fn_80295118
-
-// fn_80295120: body from https://github.com/jj-link/brawl src/havok/fn_80295120.cpp (namespaced).
-namespace jj_fn_80295120 {
-// TODO: cleanup (shape from jj-link/brawl fn_80295120)
-extern "C" u32 fn_80295120(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x0);
-}
-} // namespace jj_fn_80295120
-
-// fn_80295128: body from https://github.com/jj-link/brawl src/havok/fn_80295128.cpp (namespaced).
-namespace jj_fn_80295128 {
-// TODO: cleanup (shape from jj-link/brawl fn_80295128)
-extern "C" f32 fn_80295128(void* self) {
-    return *reinterpret_cast<f32*>(reinterpret_cast<u8*>(self) + 0x0);
-}
-} // namespace jj_fn_80295128
-
-// fn_80295130: body from https://github.com/jj-link/brawl src/havok/fn_80295130.cpp (namespaced).
-namespace jj_fn_80295130 {
-// TODO: cleanup (shape from jj-link/brawl fn_80295130)
-extern "C" u32 fn_80295130(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x0);
-}
-} // namespace jj_fn_80295130
-
-// fn_80295138: body from https://github.com/jj-link/brawl src/havok/fn_80295138.cpp (namespaced).
-namespace jj_fn_80295138 {
-// TODO: cleanup (shape from jj-link/brawl fn_80295138)
-extern "C" void fn_80295138(void* self, u32 value) {
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x0) = value;
-}
-} // namespace jj_fn_80295138
-
-// fn_80295140: body from https://github.com/jj-link/brawl src/havok/fn_80295140.cpp (namespaced).
-namespace jj_fn_80295140 {
-// TODO: cleanup (shape from jj-link/brawl fn_80295140)
-extern "C" void fn_80295140(void* self, u32 value) {
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x0) = value;
-}
-} // namespace jj_fn_80295140
-
-// fn_80295148: body from https://github.com/jj-link/brawl src/havok/fn_80295148.cpp (namespaced).
-namespace jj_fn_80295148 {
-extern "C" {
-
-extern float lbl_805A3E10;
-
-// TODO: cleanup (shape from jj-link/brawl fn_80295148)
-extern "C" void fn_80295148(void* p) {
-    float x = lbl_805A3E10;
-    *(float*)((char*)p + 8) = x;
-    *(float*)((char*)p + 16) = x;
-    *(float*)((char*)p + 24) = x;
-}
-
-}
-} // namespace jj_fn_80295148
-
-// TODO: clean up, give variables real names
-namespace jj_80294804 {
-#pragma fp_contract on
-
-extern "C" {
-extern float lbl_8059EF50;
-extern float lbl_8059EF54;
-extern const float lbl_805A3E10;
-extern const float lbl_805A3E3C;
-
-struct Work {
-    char pad0[0x4];
-    float unk4;
-    char pad8[0x8];
-    float unk10;
-};
-
-inline float minf(float a, float b) { return a < b ? a : b; }
-
-float fn_80294804(int arg0, Work* arg1, float farg0, float farg1) {
-    float var_f2;
-    float var_f3;
-    float temp_f4;
-    float temp_f5;
-    float temp_f6;
-    float temp_f1;
-    float var_f1;
-
-    temp_f5 = arg1->unk10;
-    temp_f1 = farg0 - temp_f5;
-    temp_f4 = -arg1->unk4;
-    temp_f4 -= temp_f1;
-    temp_f6 = farg1 * lbl_8059EF50;
-    var_f2 = temp_f5 * -lbl_8059EF54;
-    var_f2 = minf(var_f2, temp_f6);
-    var_f3 = temp_f5 + var_f2;
-    var_f1 = temp_f1 - var_f2;
-    if (temp_f4 > (lbl_805A3E3C * var_f2 + temp_f6)) {
-        var_f3 -= temp_f4;
-        var_f1 += temp_f4;
-    }
-    var_f3 = minf(var_f3, lbl_805A3E10);
-    arg1->unk10 = var_f3;
-    return var_f1;
-}
-}
-}
-
 
 // Writes the header schema of a constraint (map name hkInitHeader; the modifier builders of hkBuildJacobianFromAtoms
 // call it). Same body as hkBuildJacobianFromAtoms' _hkBeginConstraints with the output last. HYPOTHESIS: the

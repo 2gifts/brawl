@@ -106,7 +106,7 @@ static inline void tourSetTex(MuObject* obj, const char* material, const char* n
 
 // Puts the lines of a table for the number of fighters in the scene. The lines are moved to where the nodes of the table are: the
 // lines of the first round one below the other, the lines of the next rounds join the lines that lead to them.
-void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
+void muTourTable::setTableData(u32 playersPerMatch, u32 sizeIndex) {
 #include "mu/mu_tour_table_data.inc"
     int kind = playersPerMatch - 2;
     Vec3f pos;
@@ -257,8 +257,7 @@ void muTourTable::setTableData(int playersPerMatch, int sizeIndex) {
                 m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 3;
             } else if (i < finals[kind][sizeIndex].m_limit[1]) {
                 // HYPOTHESIS: the table of three fighters with the fifth size is the odd one out.
-                // BYTES: both compares are unsigned.
-                if (playersPerMatch == 3U && sizeIndex == 5U) {
+                if (playersPerMatch == 3 && sizeIndex == 5) {
                     m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 7;
                 } else {
                     m_paths[i].m_color[2 * m_shape.m_rounds - 1] = 1;

@@ -1,11 +1,178 @@
-// Havok translation unit hkCollideTriangleUtil.o (main.dol 0x80325184-0x80325BB0).
+// Havok translation unit hkCollideTriangleUtil.o (main.dol 0x803249DC-0x80325BB0).
 // Functions in address order:
+//   0x803249DC  1020  calcBarycentricCoordinates
+//   0x80324DD8   604  closestLineSegLineSeg
+//   0x80325034   336  closestPointLineSeg
 //   0x80325184   432  setupClosestPointTriangleCache
 //   0x80325334   744  setupPointTriangleDistanceCache
 //   0x8032561C  1428  closestPointTriangle
 
 #include <havok/hkCollideTriangleUtil.h>
 #include <math.h>
+
+// The region table is also read by hkGsk::reduceDimension.
+extern "C" const s8 lbl_80414558[16] = {-1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1};
+
+// Barycentric coordinates of p in triangle abc. A degenerate triangle projects onto its longest edge.
+#pragma push
+#pragma fp_contract on
+extern "C" void fn_803249DC(const hkVector4* p, const hkVector4* a, const hkVector4* b, const hkVector4* c, hkVector4* out) {
+    hkVector4 cb;
+    hkVector4 ab;
+    ab.setSub4(*a, *b);
+    cb.setSub4(*c, *b);
+
+    f32 aa = ab.dot3(ab);
+    f32 cc = cb.dot3(cb);
+    f32 ac = cb.dot3(ab);
+    f32 det = aa * cc;
+    f32 acac = ac * ac;
+    det = det - acac;
+
+    if (det > 0.0f) {
+        f32 inv = 1.0f / det;
+        hkVector4 bp;
+        bp.setSub4(*b, *p);
+        f32 w0 = bp.dot3(ab);
+        f32 w1 = bp.dot3(cb);
+        f32 s = w1 * ac - cc * w0;
+        f32 t = w0 * ac - aa * w1;
+        det = det - s;
+        det = det - t;
+        out->x = inv * s;
+        out->z = inv * t;
+        out->y = inv * det;
+        return;
+    }
+
+    hkVector4 ca;
+    ca.setSub4(*a, *c);
+    f32 dd = ca.dot3(ca);
+
+    if (aa >= cc) {
+        if (dd >= aa) {
+            out->y = 0.0f;
+            if (dd > 0.0f) {
+                hkVector4 pc;
+                pc.setSub4(*p, *c);
+                f32 t = pc.dot3(ca) / dd;
+                out->x = t;
+                out->z = 1.0f - t;
+            } else {
+                out->x = 0.0f;
+                out->z = out->x;
+            }
+        } else {
+            hkVector4 pb;
+            pb.setSub4(*p, *b);
+            out->z = 0.0f;
+            f32 t = pb.dot3(ab) / aa;
+            out->x = t;
+            out->y = 1.0f - t;
+        }
+        return;
+    }
+
+    if (dd >= cc) {
+        hkVector4 pc;
+        pc.setSub4(*p, *c);
+        out->y = 0.0f;
+        f32 t = pc.dot3(ca) / dd;
+        out->x = t;
+        out->z = 1.0f - t;
+    } else {
+        hkVector4 pb;
+        pb.setSub4(*p, *b);
+        out->x = 0.0f;
+        f32 t = pb.dot3(cb) / cc;
+        out->z = t;
+        out->y = 1.0f - t;
+    }
+}
+#pragma pop
+
+// The dot products are evaluated in this order on purpose (det inline in the fabs for its register).
+// Closest points of the segments a + t*dA and b + u*dB (t, u in [0, 1]). The flags tell which end clamped the
+// result: 1 / 2 for t = 1 / 0, 4 / 8 for u = 1 / 0.
+int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
+                                                 const hkVector4& dB, ClosestLineSegLineSegResult& result) {
+    hkVector4 d;
+    d.setSub4(b, a);
+    hkReal ab = dA.dot3(dB);
+    hkReal ad = dA.dot3(d);
+    hkReal bd = dB.dot3(d);
+    hkReal aa = dA.dot3(dA);
+    hkReal bb = dB.dot3(dB);
+    hkReal t = ad * bb - bd * ab;
+    hkReal absDet = (hkReal)__fabs(aa * bb - ab * ab);
+    int flags;
+    if (t * absDet >= absDet * absDet) {
+        t = 1.0f;
+        flags = 1;
+    } else if (t <= 0.0f) {
+        t = 0.0f;
+        flags = 2;
+    } else if (absDet > 9.536743e-07f * (aa * bb + ab * ab)) {
+        t = t / absDet;
+        flags = 0;
+    } else {
+        t = 1.0f;
+        flags = 1;
+    }
+    hkReal u = t * ab - bd;
+    if (u >= bb) {
+        u = 1.0f;
+        flags = 4;
+    } else if (u <= 0.0f) {
+        u = 0.0f;
+        flags = 8;
+    } else {
+        u = u / bb;
+        goto done;
+    }
+    t = u * ab + ad;
+    if (t <= 0.0f) {
+        t = 0.0f;
+        flags |= 2;
+    } else if (t >= aa) {
+        t = 1.0f;
+        flags |= 1;
+    } else {
+        t = t / aa;
+    }
+done:
+    result.m_closestPointA.setAddMul4(a, dA, t);
+    hkVector4 pointB;
+    pointB.setAddMul4(b, dB, u);
+    result.m_closestAminusClosestB.setSub4(result.m_closestPointA, pointB);
+    result.m_distanceSquared = result.m_closestAminusClosestB.lengthSquared3();
+    return flags;
+}
+
+// Closest point on the segment a..b to p. The parameter is the projection of (p - a) on (b - a).
+// BYTES: the triangle query calls this helper out of line.
+#pragma push
+#pragma auto_inline off
+int hkCollideTriangleUtil::closestPointLineSeg(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out) {
+    hkVector4 ap;
+    hkVector4 ab;
+    ap.setSub4(p, a);
+    ab.setSub4(b, a);
+    hkReal dot = ab.dot3(ap);
+    hkReal lenSq = ab.lengthSquared3();
+    if (dot <= 0.0f) {
+        out = a;
+        return 8;
+    }
+    if (dot >= lenSq) {
+        out.setAdd4(a, ab);
+        return 4;
+    }
+    out.setAddMul4(a, ab, dot / lenSq);
+    return 0;
+}
+
+#pragma pop
 
 // The reciprocal square root with the estimate kept as a double (frsqrte and frsp in different registers).
 static inline hkReal hkCollideTriangleUtil_sqrtInv(hkReal x) {
@@ -72,28 +239,24 @@ void hkCollideTriangleUtil::setupPointTriangleDistanceCache(const hkVector4* tri
     cache.m_normalLen = inv.w * lenSq.w;
 }
 
-// The vertex table of hkCollideCapsuleUtil.o: predecessors at [0..2], successors at [2..4].
-extern "C" const s8 lbl_805A47DC[8];
+// Vertex indices shared with the capsule and GSK helpers. Predecessors at [0..2], successors at [2..4].
+extern "C" const s8 lbl_805A47DC[5] = {2, 0, 1, 2, 0};
 
-
-// TODO: clean up: draft (97.6): register colouring of the edge vectors and dot products in the first block.
 // Barycentric test of the projected point (slightly widened); inside the triangle the face normal gives the
 // distance, otherwise the closest point is on one edge (negative table entry: -8 + the opposite vertex) or near one
 // vertex (the closer of its two edges).
 int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const hkVector4* tri, const hkVector4& cache,
                                                 ClosestPointTriangleResult& result) {
-    static const s8 s_regionTable[16] = {-1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1};
     hkVector4 relPos;
     relPos.setSub4(tri[1], position);
     hkVector4 q;
     q.setSub4(tri[0], tri[1]);
+    hkReal relQ = relPos.dot3(q);
     hkVector4 w;
     w.setSub4(tri[2], tri[1]);
-    hkReal relQ = relPos.dot3(q);
     hkReal relW = relPos.dot3(w);
-    hkReal cz = cache.z;
-    hkReal u = relW * cz - cache.y * relQ;
-    hkReal v = cz * relQ - cache.x * relW;
+    hkReal u = relW * cache.z - cache.y * relQ;
+    hkReal v = relQ * cache.z - cache.x * relW;
     hkVector4 bary;
     bary.x = 0.001f + u;
     bary.y = (1.001f - u) - v;
@@ -112,13 +275,16 @@ int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const
         }
         return 0;
     }
-    int region = s_regionTable[mask];
+    int region = lbl_80414558[mask];
     if (region < 0) {
         region += 8;
         hkVector4 closest;
         closestPointLineSeg(position, tri[lbl_805A47DC[region + 2]], tri[lbl_805A47DC[region]], closest);
         result.m_hitDirection.setSub4(position, closest);
-        hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInv(result.m_hitDirection.lengthSquared3());
+        hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInv(
+            result.m_hitDirection.x * result.m_hitDirection.x +
+            result.m_hitDirection.y * result.m_hitDirection.y +
+            result.m_hitDirection.z * result.m_hitDirection.z);
         result.m_distance = len;
         result.m_hitDirection.mul4(1.0f / len);
     } else {

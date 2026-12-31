@@ -129,6 +129,8 @@ public:
     nw4r::snd::SoundMemoryAllocatable* getHeapP(s32 slot);
     s32 getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size);
     s32 reserveNextHeapLevel(s32 slot, SndGroupID groupId, s32 size);
+    // HYPOTHESIS: name (the original symbol list merges this function into reserveNextHeapLevel).
+    s32 reserveHeapLevel(s32 slot, SndGroupID groupId, s32 level, s32 size);
     void saveState(SndGroupID groupId, s32 slot);
     // HYPOTHESIS: both take the handle of reserveNextHeapLevel and the caller's slot argument (0x1B: every dynamic heap).
     void reserveFreeGroup(s32 handle, s32 slot);

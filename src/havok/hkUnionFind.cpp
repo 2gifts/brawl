@@ -33,6 +33,11 @@ static inline int& parentAt(hkArrayBase* parents, u32 node) {
     return parentData(parents)[node];
 }
 
+// HYPOTHESIS: by-value counterpart of parentAt, used where only the value is needed.
+static inline int parentOf(hkArrayBase* parents, u32 node) {
+    return parentData(parents)[node];
+}
+
 void hkUnionFind::addEdge(int a, int b) {
     if (a > b) {
         int t = a;
@@ -46,15 +51,15 @@ void hkUnionFind::addEdge(int a, int b) {
         a = next;
     }
     int rb = findRoot(m_parents, b);
-    while (parentData(m_parents)[b] >= 0) {
-        int next = parentData(m_parents)[b];
-        parentData(m_parents)[b] = rb;
+    while (parentOf(m_parents, b) >= 0) {
+        int next = parentAt(m_parents, b);
+        parentAt(m_parents, b) = rb;
         b = next;
     }
     if (a == b) {
         return;
     }
-    int sa = parentAt(m_parents, a);
+    int sa = parentOf(m_parents, a);
     if (a < b) {
         parentAt(m_parents, a) = sa + parentAt(m_parents, b);
         parentAt(m_parents, b) = a;

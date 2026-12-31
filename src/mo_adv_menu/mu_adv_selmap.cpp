@@ -143,26 +143,40 @@ static inline bool isAdvOpen(gmAdvData* adv) {
     return false;
 }
 
+// MATCH-ONLY: the rests are counted in locals, and the two values are read in this order.
+#pragma push
+#pragma opt_propagation off
+#pragma opt_common_subs off
 void muAdvSelmapTask::initProc(const muAdvSelmapTaskParam* param) {
     m_param3 = param->m_count1;
     m_param4 = param->m_count2;
     if (m_param4 >= 0) {
         m_has2P = true;
     }
+    int rest1;
+    int count1;
+    int rest2;
+    int count2;
     int limit = g_GameGlobal->getNumName() - 5;
     if (m_param3 > 0) {
         m_count1 = m_param3;
         if (m_count1 > limit) {
             m_count1 = limit;
         }
-        m_unk5CC = m_param3 - m_count1;
+        count1 = m_count1;
+        rest1 = m_param3;
+        rest1 -= count1;
+        m_unk5CC = rest1;
     }
     if (m_param4 > 0) {
         m_count2 = m_param4;
         if (m_count2 > limit) {
             m_count2 = limit;
         }
-        m_unk5D0 = m_param4 - m_count2;
+        count2 = m_count2;
+        rest2 = m_param4;
+        rest2 -= count2;
+        m_unk5D0 = rest2;
     }
     m_pad1 = param->m_pad1;
     fn_800B96E8(&m_controllers[0], m_pad1 & 0xFF);
@@ -186,6 +200,7 @@ void muAdvSelmapTask::initProc(const muAdvSelmapTaskParam* param) {
     }
     m_frame = 0;
 }
+#pragma pop
 
 // The init and main function of each step.
 static const muAdvSelmapTask::StepFunc sStepFuncs[muAdvSelmapTask::Step_Count] = {
@@ -777,6 +792,9 @@ static const muAdvSelmapScnMdl sScnMdls[] = {
     {1, 1, 1, 5},
 };
 
+static const int sModelCount = sizeof(sModels) / sizeof(sModels[0]);
+static const int sScnMdlCount = sizeof(sScnMdls) / sizeof(sScnMdls[0]);
+
 // The slot of the model that shows a place: the models are in groups by the kind of the place.
 static inline int getNodeSlot(int kind, int node) {
     switch (kind) {
@@ -1053,8 +1071,8 @@ int muAdvSelmapTask::stepLoadMain(muAdvSelmapTask* task) {
     g_gfSceneRoot->setInfoCamResAnm(reinterpret_cast<nw4r::g3d::ResAnmScn*>(&anm));
     task->m_resFileMap = nw4r::g3d::ResFile(task->m_archive->getData(0, Data_Type_Misc, 0, 0xFFFE));
     nw4r::g3d::ResFile::Init(&task->m_resFileMap);
-    task->createObjResFile(sModels, 13, &task->m_resFileMap);
-    task->createExpMdl(sScnMdls, 2);
+    task->createObjResFile(sModels, sModelCount, &task->m_resFileMap);
+    task->createExpMdl(sScnMdls, sScnMdlCount);
     task->initMsg();
     task->m_resFileMsg = nw4r::g3d::ResFile(task->m_archive->getData(0, Data_Type_Misc, 3, 0xFFFE));
     nw4r::g3d::ResFile::Init(&task->m_resFileMsg);
@@ -1138,3 +1156,10 @@ int muAdvSelmapTask::stepEndMain(muAdvSelmapTask* task) {
     task->m_unk4C8 = true;
     return task->m_step;
 }
+
+// HYPOTHESIS: the final two words are the counts used by createObjResFile and createExpMdl.
+// BYTES: the calls use immediate values and the counts also occupy the end of .rodata.
+#pragma force_active on
+extern const int muAdvSelmapModelCount = sModelCount;
+extern const int muAdvSelmapScnMdlCount = sScnMdlCount;
+#pragma force_active reset

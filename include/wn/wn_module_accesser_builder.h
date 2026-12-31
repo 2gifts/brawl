@@ -1433,6 +1433,11 @@ public:
 // MATCH-ONLY: the owner's task id is read through a helper; it changes the order in which the register allocator sees the values the
 // attack module builder takes from the owner (the category goes to r20, the task id to r22 as in the target).
 inline int wnOwnerTaskId(StageObject* owner) { return owner->m_taskId; }
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
+// MATCH-ONLY: the mortar constructor reads the heap slot through a helper; with ftPassT on the motion heap and the sound id exchanger
+// the values the heap and sound module builders take get the original's saved registers.
+inline s32 wnBuildDataHeapSlotNo(const wnModuleAccesserBuildData& bd) { return bd.getHeapSlotNo(); }
+#endif
 
 template <class BC>
 inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bdRef) :
@@ -1494,7 +1499,11 @@ inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, 
         (void*)&m_heapModuleBuilder,
         (soParamCustomizeModule*)&m_paramCustomizeModuleBuilder,
         (void*)m_glowModuleBuilder.getModule()),
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
+    m_heapModuleBuilder(bdRef.getInstanceHeap(), bdRef.getNWModelInstanceHeap(), ftPassT(bdRef.getNWMotionInstanceHeap()), wnBuildDataHeapSlotNo(bdRef)),
+#else
     m_heapModuleBuilder(bdRef.getInstanceHeap(), bdRef.getNWModelInstanceHeap(), bdRef.getNWMotionInstanceHeap(), bdRef.getHeapSlotNo()),
+#endif
     m_paramCustomizeModuleBuilder(&m_moduleAccsr),
     m_resourceModuleBuilder(bdRef.getMdlResId(), bdRef.getAnmResId(), bdRef.getResGroupNo(), &m_moduleAccsr),
     m_modelModuleBuilder(&m_moduleAccsr, bdRef.getModelScale(), bdRef.getModelExtendNodeTable(), FT_NULL_OBSERVER_DESC),
@@ -1516,7 +1525,11 @@ inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, 
     m_stopModuleBuilder(&m_moduleAccsr),
     m_turnModuleBuilder(&m_moduleAccsr),
     m_shakeModuleBuilder(&m_moduleAccsr, bdRef.getShakeData()),
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
+    m_soundModuleBuilder(&m_moduleAccsr, ftPassT(bdRef.getSoundIdExchanger()), FT_NULL_OBSERVER_DESC),
+#else
     m_soundModuleBuilder(&m_moduleAccsr, bdRef.getSoundIdExchanger(), FT_NULL_OBSERVER_DESC),
+#endif
     m_linkModuleBuilder(&m_moduleAccsr),
     m_visibilityModuleBuilder(&m_moduleAccsr, bdRef.getVisibilityData()),
     m_controllerModuleBuilder(&m_moduleAccsr, ftGetManageId(&m_moduleAccsr)),

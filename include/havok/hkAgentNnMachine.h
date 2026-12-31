@@ -29,6 +29,8 @@ struct hkAgentNnEntry {
 
     // out of line in hkSimulation.o (map: hkAgentNnEntry::getCollidableA)
     hkLinkedCollidable* getCollidableA();
+    // HYPOTHESIS: the name (after getCollidableA; the map has no out-of-line copy).
+    hkLinkedCollidable* getCollidableB() { return m_collidable[1]; }
 };
 
 // Stream commands of the agent entries. The agent data follows the entry (0x20); an entry with time-of-impact

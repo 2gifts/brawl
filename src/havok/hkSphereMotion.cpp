@@ -18,6 +18,7 @@
 #include <new>
 #include <havok/hkSphereMotion.h>
 #include <havok/hkRegistry.h>
+#include <havok/hkVector4ByIndex.h>
 
 // The 12 floats of the three columns: entry (row r, column c) is [c * 4 + r].
 static const float* matrixElements(const hkMatrix3& m) { return &m.m_col0.x; }
@@ -95,15 +96,12 @@ void hkSphereMotion::getInertiaInvWorld(hkMatrix3& out) const {
 
 // The torque about the center of mass (point - centerOfMass) x impulse is applied to the angular velocity.
 void hkSphereMotion::applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
-    hkVector4 r;
-    hkVector4 torque;
-    hkReal massInv = m_inertiaAndMassInv.w;
+    hkSimdReal massInv = m_inertiaAndMassInv.w;
     m_linearVelocity.addMul4(massInv, impulse);
-    r.z = point.z - m_motionState.m_sweptTransform.m_centerOfMass1.z;
-    r.y = point.y - m_motionState.m_sweptTransform.m_centerOfMass1.y;
-    r.x = point.x - m_motionState.m_sweptTransform.m_centerOfMass1.x;
-    r.w = point.w - m_motionState.m_sweptTransform.m_centerOfMass1.w;
-    torque.setCross(r, impulse);
+    hkVector4 r;
+    r.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
+    hkVector4 torque;
+    hkSetCrossByIndex(torque, r, impulse);
     m_angularVelocity.x = m_angularVelocity.x + m_inertiaAndMassInv.x * torque.x;
     m_angularVelocity.y = m_angularVelocity.y + m_inertiaAndMassInv.y * torque.y;
     m_angularVelocity.z = m_angularVelocity.z + m_inertiaAndMassInv.z * torque.z;

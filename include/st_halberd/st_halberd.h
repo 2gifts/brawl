@@ -172,7 +172,7 @@ public:
     virtual void updateArmPos(float deltaFrame);
     virtual void updateHeroHero(float deltaFrame);
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
-    virtual GXColor getFinalTechniqColor();
+    virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
 
     static stClassInfoImpl<Stages::Halberd, stHalberd> bss_loc_14;
 };

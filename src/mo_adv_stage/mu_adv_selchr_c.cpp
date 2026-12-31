@@ -48,6 +48,12 @@ static inline MuObject* getF(muAdvSelchrCTask* task, int i) {
 static inline nw4r::g3d::ScnMdlExpand* getT(muAdvSelchrCTask* task, int i) {
     return task->m_expands[2 + i];
 }
+static inline MuObject* getObject(muAdvSelchrCTask* task, int i) {
+    return task->m_objects[i];
+}
+static inline nw4r::g3d::ScnMdlExpand* getExpand(muAdvSelchrCTask* task, int i) {
+    return task->m_expands[i];
+}
 static inline void pan(muAdvSelchrCTask* task, int team) {
     for (int i = 0; i < 10; i++) {
         MuObject* panel = get(task, i);
@@ -501,7 +507,7 @@ void muAdvSelchrCTask::moveCharCursor(int player, int pos) {
 // Shows the number of the pick of the player on the face at the position.
 void muAdvSelchrCTask::dispNumber(int player, int pos, int number) {
     int base = player == 0 ? Obj_Number1 : Obj_Number2;
-    MuObject* numberObj = m_objects[base + number - 1];
+    MuObject* numberObj = getObject(this, base + number - 1);
     numberObj->setFrameTex(number);
     nw4r::g3d::ScnMdlExpand* expand = m_expands[static_cast<u32>(m_teamCurPos + 2)];
     char nodeName[8];
@@ -917,13 +923,13 @@ void muAdvSelchrCTask::initDisp() {
     m_objects[Obj_Cursor]->setPos(&pos1);
     m_objects[Obj_Cursor2]->setPos(&pos1);
     m_objects[Obj_Number1]->setPos(&pos2);
-    nw4r::g3d::ScnMdlExpand* expand = m_expands[0];
+    nw4r::g3d::ScnMdlExpand* expand = getExpand(this, 0);
     expand->PushBack(m_expands[1], "pos00");
     g_gfSceneRoot->add(gfSceneRoot::Layer_Info, static_cast<nw4r::g3d::ScnMdl*>(static_cast<void*>(expand)));
     prepareTeamPanel();
     g_gfSceneRoot->add(gfSceneRoot::Layer_Info, m_objects[136]->m_sceneModel);
     if (m_numTeams <= 1 || unkC2A) {
-        MuObject* object = m_objects[2];
+        MuObject* object = getObject(this, 2);
         trans = object->m_trans;
         trans.m_y = calcTeamListScrollYPos(unkC2A ? m_teamCurPos : 0, false);
         object->setTrans(&trans);
@@ -939,7 +945,7 @@ void muAdvSelchrCTask::initDisp() {
                 }
             }
         }
-        removeOthers(this, m_expands[1], m_teamCurPos);
+        removeOthers(this, getExpand(this, 1), m_teamCurPos);
     }
 }
 

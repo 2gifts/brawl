@@ -325,14 +325,14 @@ void hkMultiSphereAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody&
     hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA.m_motion);
     hkSphereShape sphere(0.0f);
-    hkCdBody childBody(&bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(&bodyA, childMotion);
     int typeB = bodyB.m_shape->getType();
+    const hkVector4* spheres = shape->m_spheres;
     for (int i = 0; i < getNumSpheres(shape); i++) {
-        const hkVector4& s = getSphere(shape, i);
+        const hkVector4& s = spheres[i];
         hkVector4 center;
         center._setRotatedDir(motion.m_transform.m_rotation, s);
-        const hkVector4& pos = ((const hkMotionState*)bodyA.m_motion)->m_transform.m_translation;
+        const hkVector4& pos = bodyA.getTransform().m_translation;
         motion.m_transform.m_translation.x = pos.x + center.x;
         motion.m_transform.m_translation.y = pos.y + center.y;
         motion.m_transform.m_translation.z = pos.z + center.z;

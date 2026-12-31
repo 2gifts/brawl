@@ -610,17 +610,21 @@ void hkWorldOperationUtil::addEntitySI(hkWorld* world, hkEntity* entity, int act
 }
 #pragma pop
 
+// BYTES: read through an inline getter, so the partner's island loads first in the comparison below.
+static inline hkSimulationIsland* islandOf(const hkEntity* entity) {
+    return entity->m_simulationIsland;
+}
 // Changes the body's motion type. Moving into or out of the fixed state takes the body off its island first: its
 // constraints, actions and agents with fixed partners are detached, the motion is replaced, and everything is put
 // back (the islands of movable partners merged again). Becoming movable needs the motion saved when the body was
 // fixed or keyframed.
-void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::MotionType newType, hkEntityActivation activation,
+void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::MotionType newMotionType, hkEntityActivation activation,
                                                   u8 collisionFilterUpdateMode) {
     hkMotion::MotionType oldType = (hkMotion::MotionType)(int)body->m_motion.m_type;
-    if (oldType == newType) {
+    if (oldType == newMotionType) {
         return;
     }
-    bool newIsMovable = newType != hkMotion::MOTION_FIXED && newType != hkMotion::MOTION_KEYFRAMED;
+    bool newIsMovable = newMotionType != hkMotion::MOTION_FIXED && newMotionType != hkMotion::MOTION_KEYFRAMED;
     bool oldIsMovable = oldType != hkMotion::MOTION_FIXED && oldType != hkMotion::MOTION_KEYFRAMED;
     if (newIsMovable && !oldIsMovable && body->m_motion.m_savedMotion == NULL) {
         return;
@@ -628,7 +632,7 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::M
 
     body->addReference();
     hkWorld* world = body->m_world;
-    bool fixedStateChanges = (oldType == hkMotion::MOTION_FIXED) != (newType == hkMotion::MOTION_FIXED);
+    bool fixedStateChanges = (oldType == hkMotion::MOTION_FIXED) != (newMotionType == hkMotion::MOTION_FIXED);
     if (world != NULL && fixedStateChanges) {
         hkInplaceArray<hkConstraintInstance*, 16> constraints;
         hkInplaceArray<hkAction*, 16> actions;
@@ -638,13 +642,13 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::M
         world->m_unk85 = false;
 
         removeAttachedConstraints(body, constraints);
-        if (newType != hkMotion::MOTION_FIXED) {
+        if (newMotionType != hkMotion::MOTION_FIXED) {
             removeAttachedActionsFromFixedIsland(world, body, actions);
         } else {
             removeAttachedActionsFromDynamicIsland(world, body, actions);
         }
         removeAttachedAgentsConnectingTheEntityAndAFixedPartnerEntityPlus(
-            body->m_simulationIsland->m_agentTrack, body, agentsRemoved, newType);
+            body->m_simulationIsland->m_agentTrack, body, agentsRemoved, newMotionType);
         if (oldType != hkMotion::MOTION_FIXED) {
             hkSimulationIsland* island = body->m_simulationIsland;
             if (island->m_entities.getSize() > 2) {
@@ -652,7 +656,7 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::M
             }
         }
         removeEntitySI(world, body);
-        replaceMotionObject(body, newType, newIsMovable, oldIsMovable, world);
+        replaceMotionObject(body, newMotionType, newIsMovable, oldIsMovable, world);
         addEntitySI(world, body, activation);
         addActionsToEntitysIsland(world, body, actions);
         world->m_unk85 = true;
@@ -663,22 +667,21 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::M
             constraint->removeReference();
         }
 
-        if (newType != hkMotion::MOTION_FIXED) {
+        if (newMotionType != hkMotion::MOTION_FIXED) {
             hkArray<hkLinkedCollidable::CollisionEntry>& entries = body->m_collidable.m_collisionEntries;
             for (int i = 0; i < entries.getSize(); i++) {
-                hkLinkedCollidable* partnerCollidable = entries[i].m_partner;
-                hkEntity* partner = (hkEntity*)partnerCollidable->getOwner();
+                hkEntity* partner = (hkEntity*)entries[i].m_partner->getOwner();
+                // MATCH-ONLY: the body is read once per entry (its address is taken below, so it lives on the stack).
                 hkRigidBody* entity = body;
-                bool needMerge = bool(entity->isFixed() == false && partner->isFixed() == false) &&
-                                 entity->m_simulationIsland != partner->m_simulationIsland;
-                if (needMerge) {
+                if (!(bool)entity->isFixed() && !(bool)partner->isFixed() &&
+                    islandOf(entity) != islandOf(partner)) {
                     mergeIslands(entity->m_world, entity, partner);
                 }
             }
         }
         hkAgentNnMachine_AppendTrack(body->m_simulationIsland->m_agentTrack, agentsRemoved);
 
-        if (newType == hkMotion::MOTION_FIXED) {
+        if (newMotionType == hkMotion::MOTION_FIXED) {
             hkSweptTransformUtil::freezeMotionState(world->m_dynamicsStepInfo.m_stepInfo.m_startTime,
                                                     body->m_motion.m_motionState);
             world->lockCriticalOperations();
@@ -693,7 +696,7 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::M
             world->internal_executePendingOperations();
         }
     } else {
-        replaceMotionObject(body, newType, newIsMovable, oldIsMovable, world);
+        replaceMotionObject(body, newMotionType, newIsMovable, oldIsMovable, world);
         if (world != NULL) {
             world->updateCollisionFilterOnEntity(body, collisionFilterUpdateMode, 1);
         }
@@ -712,12 +715,12 @@ static inline const hkQuaternion& rotationOf(const hkMotion& motion) {
 void hkWorldOperationUtil::replaceMotionObject(hkRigidBody* body, hkMotion::MotionType newType, hkBool newIsMovable,
                                                hkBool oldIsMovable, hkWorld* world) {
     if (newIsMovable) {
-        if (!(bool)oldIsMovable) {
+        if (!oldIsMovable) {
             hkKeyframedRigidMotion* motion = &body->m_motion;
             hkMaxSizeMotion* saved = motion->m_savedMotion;
             motion->getMotionStateAndVelocities(saved);
             body->m_collidable.m_broadPhaseHandle.m_objectQualityType = motion->m_savedQualityTypeIndex;
-            hkString::memCpy16(motion, saved, sizeof(hkMaxSizeMotion) / 16);
+            hkString::memCpy16(&body->m_motion, saved, sizeof(hkMaxSizeMotion) / 16);
             delete saved;
         }
         if (newType != body->m_motion.m_type && newType != hkMotion::MOTION_DYNAMIC) {

@@ -4,7 +4,7 @@
 #include <GX.h>
 #include <types.h>
 
-#ifdef SC_MELEE_FULL
+#if defined(SC_MELEE_FULL) || defined(EF_SCREEN_UNIT)
 #include <ef/ef_screen_handle.h>
 #else
 class efScreenHandle;
@@ -46,13 +46,14 @@ public:
     static void create();
     static void destroy();
     void cancelFill(efScreenHandle* handle, float frames);
-#ifdef SC_MELEE_FULL
+#if defined(SC_MELEE_FULL) || defined(EF_SCREEN_UNIT)
     efScreenHandle requestFill(float, int, int, GXColor*); // the handle of the fill (the first byte of the result)
+    efScreenHandle requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color);
 #else
     int requestFill(float, int, int, GXColor*);
+    int requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color);
 #endif
     void requestFill(efScreenHandle handle, float frames, GXColor* color);
-    int requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color);
 #ifdef EF_SCREEN_REQUEST_FLASH_BY_VALUE
     // HYPOTHESIS: the coin shooter hands the color over by value (its callers copy it as one word into a temporary).
     int requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor color) {

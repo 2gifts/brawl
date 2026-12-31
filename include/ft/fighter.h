@@ -1574,7 +1574,7 @@ public:
 #else
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
 #endif
-    virtual void dropItemCheck(soDamage *, bool);
+    virtual void dropItemCheck(const soDamage *, bool);
     virtual bool isHeartSwapEnableCondition() const;
     void activateControllerLog(bool active); // sora_melee fn_27_12AE90
     void activateController(bool active);

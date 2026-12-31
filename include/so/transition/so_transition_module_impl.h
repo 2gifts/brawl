@@ -209,7 +209,7 @@ public:
     // Checks if any of the terms within this group currently have all of their soGeneralTerms satisfied.
     u32 checkEstablish(soModuleAccesser* moduleAccesser, u32* targetKindOut, int* termIDOut, u32* returnWord, u16* attrMask, soGeneralTermCache* generalTermCache);
     // Creates a new empty term with the specified Unit ID, resetting any existing term if necessary.
-    int addTerm(int unitId, s16, soTransitionTerm* termIn, u16*);
+    int addTerm(int unitId, s16 targetKind, soTransitionTerm* termIn, u16* attr);
     // Calls addGeneralTerm on registered transitionTerm whose UnitID matches the supplied value (or the last registered, if -1 is supplied).
     void addGeneralTerm(int unitID, soGeneralTerm termIn);
     // Calls addGeneralTerm on registered transitionTerm whoes ID matches m_unitID (or the last, if that value is -1);
@@ -247,9 +247,9 @@ public:
     virtual void clearTransitionTermAll(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
-    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser) SO_TRANSITION_MODULE_PURE_SLOT;
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser) SO_TRANSITION_MODULE_PURE_SLOT;
 #endif
     virtual soTransitionInfo* getLastTransitionInfo() SO_TRANSITION_MODULE_PURE_SLOT;
     virtual ~soTransitionModule() { }
@@ -291,9 +291,9 @@ public:
     virtual void clearTransitionTermAll(int groupID);
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
-    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser);
 #endif
 #ifdef SO_TRANSITION_LAST_INFO_INLINE
     // Opt-in per unit (the Enemy): the vtable of its soTransitionModuleEntity points at a weak copy of this accessor,

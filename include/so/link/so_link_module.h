@@ -170,7 +170,7 @@ public:
     virtual void removeModelConstraint(bool) = 0;
     virtual bool isModelConstraint() = 0;
     virtual bool isModelConstraintMutual() = 0;
-    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) = 0;
+    virtual void getModelConstraintTargetNodeWorldMtx(Matrix*, bool) const = 0;
     virtual Vec3f getModelConstraintTargetNodePosition() = 0;
     virtual Vec3f getModelConstraintNodeGlobalPosition(u32 nodeIndex) = 0;
     virtual Vec3f getModelConstraintNodeGlobalPositionRecursive(u32 nodeIndex) = 0;

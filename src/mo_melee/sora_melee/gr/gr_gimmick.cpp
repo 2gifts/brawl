@@ -1213,7 +1213,7 @@ void grGimmick::setPos(Matrix* matrix) {
     }
 }
 
-void grGimmick::setPos(Vec3f* pos) {
+void grGimmick::setPos(const Vec3f* pos) {
     grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
     if (data != NULL) {
         float x = pos->m_x;

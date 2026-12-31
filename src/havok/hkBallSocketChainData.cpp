@@ -9,6 +9,9 @@
 //   0x802DA620   100  getConstraintInfo
 //   0x802DA684    56  getRuntimeInfo
 //   0x802DA6BC   940  buildJacobian
+
+// MATCH-ONLY: Load pivot components in x, y, z order in both transforms.
+#define HK_TRANSFORM_POS_LOAD_XYZ
 #include <havok/hkBallSocketChainData.h>
 
 void hkBallSocketChainData::finishLoadedObjecthkBallSocketChainData(void* p) {
@@ -189,6 +192,7 @@ __declspec(section ".ctors") extern void* const fn_802DAB08_ctor = (void*)fn_802
 #include <havok/hkEntity.h>
 #include <havok/hkTransform.h>
 #include <havok/hkVelocityAccumulator.h>
+#include <havok/hkVector4Util.h>
 
 void hkBeginConstraints(const hkConstraintQueryIn& in, hkConstraintQueryOut& out, void* solverResults,
                         int solverResultStride);
@@ -226,6 +230,17 @@ static inline void hkChainCopyQueryIn(hkConstraintQueryIn& d, const hkConstraint
     *(u32*)&d.unk50 = *(const u32*)&s.unk50;
 }
 
+// HYPOTHESIS: an accumulator is stored as its byte offset from the island's first accumulator, in a one-word struct with
+// a maker; the pushed word is then built apart from linkIn.m_bodyB. Both names are ours.
+struct hkVelocityAccumulatorOffset {
+    int m_offset;
+};
+static inline hkVelocityAccumulatorOffset hkMakeVelocityAccumulatorOffset(const hkVelocityAccumulator* base, const hkVelocityAccumulator* accumulator) {
+    hkVelocityAccumulatorOffset result;
+    result.m_offset = (const char*)accumulator - (const char*)base;
+    return result;
+}
+
 // hkBallSocketChainData::buildJacobian: one stabilized ball-socket row triple per link (the schemas they write are
 // dropped again), with the query rewritten for each pair of chained entities, then the chain solver's data over
 // all links. TODO: clean up: C linkage (the virtual has no parameters in our header).
@@ -233,33 +248,33 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
     hkBeginConstraints(in, out, in.unk44, 8);
     hkJacobianSchema* schemas = out.m_jacobianSchemas;
 
-    hkConstraintQueryIn& min = const_cast<hkConstraintQueryIn&>(in);
     hkConstraintQueryIn linkIn __attribute__((aligned(16)));
     hkChainCopyQueryIn(linkIn, in);
     linkIn.unk40 = 0;
     linkIn.unk44 = 0;
-    hkInplaceArray<int, 32> accumulatorOffsets;
-    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)min.unk40.m_value;
-    const char* accumulators =
-        (const char*)(hkVelocityAccumulator*)min.m_bodyA.m_value + -(int)instance->m_entities[0]->m_solverData;
 
+    hkInplaceArray<hkVelocityAccumulatorOffset, 32> accumulatorOffsets;
+    hkConstraintQueryIn& min = const_cast<hkConstraintQueryIn&>(in);
     hkJacobianElement* jacobians = out.m_jacobians;
-    int numConstraints = instance->m_chainedEntities.m_size - 1;
-    {
-        hkEntity* entity = instance->m_chainedEntities[0];
-        linkIn.m_bodyB = (const hkVelocityAccumulator*)(accumulators + entity->m_solverData);
-        accumulatorOffsets.pushBackUnchecked((const char*)(const hkVelocityAccumulator*)linkIn.m_bodyB - accumulators);
-        linkIn.m_transformB = &entity->getMotion()->getTransform();
-    }
+    hkConstraintChainInstance* instance = (hkConstraintChainInstance*)min.unk40.m_value;
+    const hkVelocityAccumulator* accumulators = (const hkVelocityAccumulator*)hkAddByteOffsetConst(min.m_bodyA.m_value, -int(instance->m_entities[0]->m_solverData));
+
+    const hkArray<hkEntity*>& entities = instance->m_chainedEntities;
+    int numConstraints = entities.getSize() - 1;
+
+    hkEntity* firstEntity = entities[0];
+    linkIn.m_bodyB = (const hkVelocityAccumulator*)hkAddByteOffsetConst(accumulators, firstEntity->m_solverData);
+    accumulatorOffsets.pushBackUnchecked(hkMakeVelocityAccumulatorOffset(accumulators, linkIn.m_bodyB));
+    linkIn.m_transformB = &firstEntity->getMotion()->getTransform();
     linkIn.m_contactRhsScale = in.m_builderParam;
     linkIn.m_tau = 1.0f;
 
     for (int i = 0; i < numConstraints; i++) {
         linkIn.m_bodyA = linkIn.m_bodyB;
         linkIn.m_transformA = linkIn.m_transformB;
-        hkEntity* entity = *(instance->m_chainedEntities.begin() + i + 1);
-        linkIn.m_bodyB = (const hkVelocityAccumulator*)(accumulators + entity->m_solverData);
-        accumulatorOffsets.pushBack((const char*)(const hkVelocityAccumulator*)linkIn.m_bodyB - accumulators);
+        hkEntity* entity = *(entities.begin() + i + 1);
+        linkIn.m_bodyB = (const hkVelocityAccumulator*)hkAddByteOffsetConst(accumulators, entity->m_solverData);
+        accumulatorOffsets.pushBack(hkMakeVelocityAccumulatorOffset(accumulators, linkIn.m_bodyB));
         linkIn.m_transformB = &entity->getMotion()->getTransform();
 
         hkVector4 pivotA;
@@ -272,6 +287,6 @@ extern "C" void fn_802DA6BC(hkBallSocketChainData* self, const hkConstraintQuery
         out.m_jacobianSchemas = schemas;
     }
 
-    fn_8028FBC8(numConstraints, accumulatorOffsets.begin(), accumulators, jacobians, in, out, self->m_tau,
+    fn_8028FBC8(numConstraints, (const int*)accumulatorOffsets.begin(), (const char*)accumulators, jacobians, in, out, self->m_tau,
                 self->m_damping, self->m_cfm);
 }

@@ -20,7 +20,7 @@ struct hkContactPoint {
     // Returns the normal at 0x10; hkCollideCapsuleUtilCapsVsTri writes through it (non-const).
     hkVector4& getSeparatingNormal();
     hkReal getDistance() const;
-    // Out-of-line copy in hkSimpleContactConstraintInfo.o (0x80294804, not written yet): updates props'
+    // Out-of-line copy in hkSimpleContactConstraintInfo.o (0x80294804): updates props'
     // m_internalDataA from the distance and returns the contact rhs. HYPOTHESIS: the parameter meanings.
     hkReal calculateRhs(struct hkContactPointProperties* props, int* unused, hkReal distance, hkReal deltaTime) const;
     // Added by the hkCollideCapsuleUtil unit: writes the w component of the normal (the contact distance).

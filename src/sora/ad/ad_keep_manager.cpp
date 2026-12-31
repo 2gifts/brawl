@@ -664,14 +664,7 @@ extern "C" void fn_8015A7DC(Obj* self, f32 step) {
 }
 }
 
-struct _FILE;
-typedef struct _FILE FILE;
-extern "C" void abort();
-extern "C" int fprintf(FILE* file, const char* format, ...);
-// HYPOTHESIS: stderr is the third entry of the MSL __files table (0x50 bytes per FILE), as in gf_3d_scene.cpp.
-extern "C" u8 __files[];
-// BYTES: the allocation failure message is the copy in gf_3d_scene's .data, not a string of this unit.
-extern const char lbl_80420714[];
+#include <msl/vector_error.h>
 u32 gmLotCD();
 extern "C" void gmResetBGMIDUseEnable__FUl(u32 id);
 
@@ -775,7 +768,7 @@ static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
     }
     newData = static_cast<u32*>(operator new(newCapacity * 4));
     if (newData == NULL) {
-        adBgmListError(lbl_80420714);
+        std::__vector_alloc_error();
     }
     buffer.m_offset = list->m_size;
     buffer.m_data = newData;

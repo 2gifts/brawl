@@ -258,10 +258,30 @@ void hkDefaultError::sectionBegin(const char* name) {
     m_sections.pushBack((int)name);
 }
 
-// TODO: clean up (94.96: register numbering; inline only to emit the literals as the weak @STRING@ objects the
-// original has, which suggests the original body sits in a header).
-#pragma push
-#pragma optimization_level 3
+// HYPOTHESIS: formats and prints one report. Its own function, because the original orders the locals as an inlined body
+// does and passes printTrace by value; inline (not static) so that the literals stay weak @STRING@ objects.
+inline void reportMessage(hkDefaultError* self, int id, const char* description, const char* file, int line,
+                          const char* levelName, hkBool printTrace) {
+    char idText[12];
+    hkString::sprintf(idText, "0x%x", id);
+    {
+        char buf[0x200];
+        hkBool isString(true);
+        hkOstream os(buf, 0x200, isString);
+        os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
+           << "'\n";
+        self->m_outputFunc(buf, self->m_outputContext);
+        if (printTrace) {
+            hkStackTracer tracer;
+            unsigned long trace[20];
+            int n = tracer.getStackTrace(trace, 20);
+            if (n > 2) {
+                self->m_outputFunc("Stack trace is:\n", self->m_outputContext);
+                tracer.dumpStackTrace(trace + 2, n - 2, self->m_outputFunc, self->m_outputContext);
+            }
+        }
+    }
+}
 inline int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
     if (id == -1 && m_sections.getSize() != 0) {
         id = m_sections[m_sections.m_size - 1];
@@ -287,30 +307,10 @@ inline int hkDefaultError::message(int level, int id, const char* description, c
         levelName = "Error";
         break;
     }
-    char idText[12];
-    hkString::sprintf(idText, "0x%x", id);
-    {
-        char buf[0x200];
-        hkBool isString(true);
-        hkOstream os(buf, 0x200, isString);
-        os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
-           << "'\n";
-        m_outputFunc(buf, m_outputContext);
-        const hkBool& wantTrace = printTrace;
-        if (wantTrace) {
-            hkStackTracer tracer;
-            unsigned long trace[20];
-            int n = tracer.getStackTrace(trace, 20);
-            if (n > 2) {
-                m_outputFunc("Stack trace is:\n", m_outputContext);
-                tracer.dumpStackTrace(trace + 2, n - 2, m_outputFunc, m_outputContext);
-            }
-        }
-    }
+    reportMessage(this, id, description, file, line, levelName, printTrace);
     return level == 2 || level == 3;
 }
 
-#pragma pop
 hkBool hkDefaultError::isEnabled(int id) {
     return hkBool(m_disabled.getWithDefault(id, 0) == 0);
 }

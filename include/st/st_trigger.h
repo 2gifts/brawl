@@ -191,7 +191,7 @@ public:
     void setCameraTrigger(grDefaultTrigger* data);
     void setPluralTrigger(grAdventurePluralTriggerData* data);
     void setWindTrigger(grGimmickWindData2nd* data);
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_OBSERVE_IMPL)
     bool* getIsValidPtr() { return &m_isValid; }
 #endif
 
