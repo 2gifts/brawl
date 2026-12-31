@@ -217,8 +217,8 @@ public:
     }
 };
 
-#endif
 static_assert(sizeof(wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>) == 0x2160, "wnemSimple builder size");
+#endif
 #else
 class wnemSimple_ModuleAccesserBuildConfig {
     // The article unit (which defines WN_WEAPON_BUILDER) instantiates the real configuration.
@@ -231,6 +231,9 @@ public:
     virtual void setDeactivate(bool deactivate);
 };
 static_assert(sizeof(utWeaponObjectBase) == 12, "Class is wrong size!");
+#ifdef WN_EM_SIMPLE_GENERIC_BUILDER // the template is instantiated after the weapon base class
+static_assert(sizeof(wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>) == 0x2160, "wnemSimple builder size");
+#endif
 
 class wnemSimple : public utWeaponObjectBase, public wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>, public soDamageEventObserver, public soCollisionSearchEventObserver {
 public:
