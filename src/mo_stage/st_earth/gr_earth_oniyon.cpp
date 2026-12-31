@@ -32,8 +32,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_earth/gr_earth.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -63,10 +64,9 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
-// MATCH-ONLY: never called. In this REL the anim command wrapper's RTTI comes right after the yakumono's ...
+// BYTES: never called (no code; type record order, as so_motion_module_impl's instantiateMotionChangeParams). In this
+// REL the anim command wrapper's RTTI comes right after the yakumono's ...
 inline soEventUnitWrapper<soAnimCmdEventObserver>* toAnimCmdWrapper(soEventUnit* unit) { return dynamic_cast<soEventUnitWrapper<soAnimCmdEventObserver>*>(unit); }
 // ... and the link wrapper is instantiated here, ahead of the attack part vector (its RTTI follows that vector's).
 inline u32 sizeOfLinkWrapper() { return sizeof(soEventUnitWrapper<soLinkEventObserver>); }
@@ -183,6 +183,14 @@ void grEarthOniyon::updateYakumono(float deltaFrame) {
             m_started = 1;
         }
     }
+}
+
+// HYPOTHESIS: a float-wise Vec3f copy from a const reference (the sum is a temporary bound to the argument); the unit's
+// own assignment is the aggregate word copy (MT_VEC3F_IMPLICIT_ASSIGN). The name is not known.
+static inline void copyFloats(Vec3f* dest, const Vec3f& src) {
+    dest->m_x = src.m_x;
+    dest->m_y = src.m_y;
+    dest->m_z = src.m_z;
 }
 
 // The steps of the oniyon: 0 arrives, 1 waits for the stage, 0x10 - 0x12 land (the animation, then it falls onto the leaf),
@@ -354,11 +362,7 @@ void grEarthOniyon::updateMove(float deltaFrame) {
             getNodePosition(&pos, m_unk1, 3);
             m_snd.setPos(&pos);
             m_seHandle = m_snd.playSE(static_cast<SndID>(0x1CCD), 0, 0, -1);
-            // MATCH-ONLY: the address of the temporary, the original copies the sum by floats.
-            const Vec3f* base = &(m_posLeaf + m_posOffset);
-            m_posBase.m_x = base->m_x;
-            m_posBase.m_y = base->m_y;
-            m_posBase.m_z = base->m_z;
+            copyFloats(&m_posBase, m_posLeaf + m_posOffset);
             m_posOffset.m_x = 0.0f;
             m_posOffset.m_y = 0.0f;
             m_posOffset.m_z = 0.0f;
@@ -702,7 +706,8 @@ bool grEarthOniyon::isTakeOff() {
 
 // A pellet that hits the oniyon takes some of its life: the oniyon leaves when none is left, and an item (a pellet of the
 // stage) that hits it makes the items.
-// MATCH-ONLY: __restrict, the original loads the damage before it saves the registers.
+// BYTES: __restrict, the original loads the damage before it saves the registers (as gr_madein; the parameter cannot
+// be a pointer to const, the virtual's symbol takes a plain soDamage*).
 void grEarthOniyon::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
     m_yakumono->getDamage();
