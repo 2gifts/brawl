@@ -5,7 +5,8 @@
 //   0x80284240   360  hkMatrix6SetMul
 //   0x802843A8   620  hkMatrix6SetMulV
 //   0x80284614    92  hkMatrix6SetTranspose
-//   0x80284670  1856  hkMatrix6SetInvert
+//   0x80284670     4  hkMatrix6SetInvert
+//   0x80284674  1852  hkMatrix6::setInvert
 #include <havok/hkMatrix6.h>
 
 // each hkMatrix3 is 3 columns of 4 floats, so treat a block as 3 hkVector4s
@@ -67,7 +68,7 @@ static inline void addMul4(hkVector4& dst, hkReal r, const hkVector4& src) {
     dst.w += r * src.w;
 }
 
-void hkMatrix6::sub(const hkMatrix6& other) {
+inline void hkMatrix6::sub(const hkMatrix6& other) {
     subBlock(m_m[0][0], other.m_m[0][0]);
     subBlock(m_m[0][1], other.m_m[0][1]);
     subBlock(m_m[1][0], other.m_m[1][0]);
@@ -75,10 +76,9 @@ void hkMatrix6::sub(const hkMatrix6& other) {
 }
 
 // this = a * b, one block at a time: m[i][j] = a[i][0]*b[0][j] + a[i][1]*b[1][j]
-void hkMatrix6::setMul(const hkMatrix6& a, const hkMatrix6& b) {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
-    hkMatrix3 tmp;
+inline void hkMatrix6::setMul(const hkMatrix6& a, const hkMatrix6& b) {
+    // BYTES: aligning the matrix temporary keeps the block additions in the original register order.
+    hkMatrix3 tmp __attribute__((aligned(16)));
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
             hkMatrix3_setMulMat3Mat3(&tmp, &a.m_m[i][0], &b.m_m[0][j]);
@@ -87,6 +87,41 @@ void hkMatrix6::setMul(const hkMatrix6& a, const hkMatrix6& b) {
         }
     }
 }
+
+// diagonal blocks transpose in place, the two off-diagonal ones swap places
+inline void hkMatrix6::setTranspose(const hkMatrix6& other) {
+    m_m[0][0].setTranspose(other.m_m[0][0]);
+    m_m[0][1].setTranspose(other.m_m[1][0]);
+    m_m[1][0].setTranspose(other.m_m[0][1]);
+    m_m[1][1].setTranspose(other.m_m[1][1]);
+}
+
+extern "C" {
+
+#pragma push
+#pragma opt_propagation off
+void hkMatrix6Sub(hkMatrix6& out, const hkMatrix6& b) {
+    out.sub(b);
+}
+#pragma pop
+
+void hkMatrix6SetMul(hkMatrix6& out, const hkMatrix6& a, const hkMatrix6& b) {
+    out.setMul(a, b);
+}
+
+void hkMatrix6SetMulV(hkVector8& out, const hkMatrix6& a, const hkVector8& b) {
+    setMul6(out, a, b);
+}
+
+void hkMatrix6SetTranspose(hkMatrix6& out, const hkMatrix6& in) {
+    out.setTranspose(in);
+}
+
+void hkMatrix6SetInvert(hkMatrix6& out, const hkMatrix6& in) {
+    out.setInvert(in);
+}
+
+}  // extern "C"
 
 // gauss-jordan on the columns: scale a column so its diagonal is 1, then use it to wipe that row out
 // of every other column. do the same moves on the identity and you end up with the inverse.
@@ -131,38 +166,3 @@ void hkMatrix6::setInvert(const hkMatrix6& tmpIn) {
         }
     }
 }
-
-// diagonal blocks transpose in place, the two off-diagonal ones swap places
-void hkMatrix6::setTranspose(const hkMatrix6& other) {
-    m_m[0][0].setTranspose(other.m_m[0][0]);
-    m_m[0][1].setTranspose(other.m_m[1][0]);
-    m_m[1][0].setTranspose(other.m_m[0][1]);
-    m_m[1][1].setTranspose(other.m_m[1][1]);
-}
-
-extern "C" {
-
-#pragma push
-#pragma opt_propagation off
-void hkMatrix6Sub(hkMatrix6& out, const hkMatrix6& b) {
-    out.sub(b);
-}
-#pragma pop
-
-void hkMatrix6SetMul(hkMatrix6& out, const hkMatrix6& a, const hkMatrix6& b) {
-    out.setMul(a, b);
-}
-
-void hkMatrix6SetMulV(hkVector8& out, const hkMatrix6& a, const hkVector8& b) {
-    setMul6(out, a, b);
-}
-
-void hkMatrix6SetTranspose(hkMatrix6& out, const hkMatrix6& in) {
-    out.setTranspose(in);
-}
-
-void hkMatrix6SetInvert(hkMatrix6& out, const hkMatrix6& in) {
-    out.setInvert(in);
-}
-
-}  // extern "C"

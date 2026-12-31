@@ -1690,7 +1690,7 @@ config.libs = [
             Object(NonMatching, "havok/hkMathTypes.cpp"),
             Object(Matching, "havok/hkMathUtil.cpp"),
             Object(Matching, "havok/hkMatrix4.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "havok/hkMatrix6.cpp"),
+            Object(Matching, "havok/hkMatrix6.cpp"),
             Object(NonMatching, "havok/hkQsTransform.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "havok/hkQuaternion.cpp"),
             Object(Matching, "havok/hkRotation.cpp"),
