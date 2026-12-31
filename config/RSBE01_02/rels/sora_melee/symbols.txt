@@ -2529,7 +2529,7 @@ resetInterpreter__20soAnimCmdInterpreterFRC24soAnimCmdAddressPackConvP16soModule
 resetInterpreter__20soAnimCmdInterpreterFPC13acAnimCmdConvP16soModuleAccesserUlf = .text:0x0007030C; // type:function size:0xAC
 dispatchCmdIf__20soAnimCmdInterpreterFPC9acAnimCmd = .text:0x000703B8; // type:function size:0x9C
 __dt__16soGeneralFlag<l>Fv = .text:0x00070454; // type:function size:0x40
-dispatchCmdSwitch__20soAnimCmdInterpreterCFPC9acAnimCmd = .text:0x00070494; // type:function size:0x134
+dispatchCmdSwitch__20soAnimCmdInterpreterFPC9acAnimCmd = .text:0x00070494; // type:function size:0x134
 interpretNotSystemCmd__20soAnimCmdInterpreterFv = .text:0x000705C8; // type:function size:0x310
 atIndexFast__56soInstanceManagerFullProperty<P22soAnimCmdEventObserver>Fl = .text:0x000708D8; // type:function size:0x10
 isBreakInterpret__20soAnimCmdInterpreterFv = .text:0x000708E8; // type:function size:0xE4

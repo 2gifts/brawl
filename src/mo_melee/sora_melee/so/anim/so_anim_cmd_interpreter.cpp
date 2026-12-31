@@ -60,7 +60,7 @@ bool soAnimCmdInterpreter::dispatchCmdIf(const acAnimCmd* cmd) {
 static inline acCmdArg getKindArg(const soArrayContractibleTable<const acCmdArgConv>& args) { return acGetCmdArg(args, 0); }
 // A switch command: its first argument (an int) names the switch kind, and the module's switch decider picks the
 // case from the remaining arguments. No accesser, no arguments or a non-int first argument select case 0.
-s32 soAnimCmdInterpreter::dispatchCmdSwitch(const acAnimCmd* cmd) const {
+s32 soAnimCmdInterpreter::dispatchCmdSwitch(const acAnimCmd* cmd) {
     if (m_moduleAccesser == nullptr) {
         return 0;
     }

@@ -1,3 +1,4 @@
+#define EF_SCREEN_UNIT // the fill and flash requests return efScreenHandle by value
 #include <math.h>
 #include <revolution/GX/GXTypes.h>
 #include <mt/mt_matrix.h>
@@ -290,7 +291,7 @@ static inline Entry* claimEntry(Self* self, int layer) {
     }
     return found;
 }
-static inline void initFlashEntry(Entry* found, u8 alpha, float frames, u32 cycles, Color c) {
+static inline void initFlashEntry(Entry* found, u8 alpha, float frames, u32 cycles, const Color& c) {
     found->type = 0;
     found->unk4 = alpha;
     found->active = 1;
@@ -449,44 +450,45 @@ extern "C" void reset__8efScreenFv(Screen* self) {
 
 // Starts a flash of the layer: cycles pulses of the color over frames; returns the slot handle in the top byte (-1
 // when every slot is busy).
-int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* __restrict color) {
+efScreenHandle efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
     Self* self = reinterpret_cast<Self*>(this);
     const Color* flashColor = reinterpret_cast<const Color*>(color);
     Entry* found = claimEntry(self, layer);
-    int index = -1;
+    efScreenHandle handle;
     if (found != NULL) {
         initFlashEntry(found, alpha, frames, cycles, *flashColor);
-        index = found - self->entries;
-        Group* flashGroup = &self->groups[layer];
-        for (int j = 0; j < 16; j++) {
+        int j;
+        Group* flashGroup;
+        s8 slotId;
+        slotId = getIndex(self, found);
+        handle.unk0 = slotId;
+        flashGroup = &self->groups[layer];
+        for (j = 0; j < 16; j++) {
             if (flashGroup->slots[j] == -1) {
-                flashGroup->slots[j] = index;
+                flashGroup->slots[j] = slotId;
                 flashGroup->count++;
                 break;
             }
         }
     }
-    // BYTES: the one-byte efScreenHandle is returned in the top byte of r3, as in requestFill.
-    return index << 24;
+    return handle;
 }
 
 // Starts a fill of the layer that fades in to the color over frames; returns the slot handle in the top byte (-1 when
 // every slot is busy). The layer's camera controller is told the color when this is the layer's first fill.
-int efScreen::requestFill(float frames, int layer, int priority, GXColor* __restrict color) {
+efScreenHandle efScreen::requestFill(float frames, int layer, int priority, GXColor* __restrict color) {
     using namespace jj_8005D7D8;
-    int index;
     Data* data;
     Self* self = reinterpret_cast<Self*>(this);
     const Color& fillColor = *reinterpret_cast<const Color*>(color);
     Entry* found = claimEntry(self, layer);
-    index = -1;
+    efScreenHandle handle;
     if (found != NULL) {
         found->type = 2;
         found->unk2 = 0;
         found->active = 1;
         found->unk4 = priority;
-        index = getIndex(self, found);
         data = &found->data;
         data->flag = 0;
         data->time = 0.0f;
@@ -496,7 +498,8 @@ int efScreen::requestFill(float frames, int layer, int priority, GXColor* __rest
         data->start.a = 0;
         data->target = fillColor;
         int j;
-        s8 slotId = index;
+        s8 slotId = getIndex(self, found);
+        handle.unk0 = slotId;
         Group* fillGroup = &self->groups[layer];
         for (j = 0; j < 16; j++) {
             if (fillGroup->slots[j] == -1) {
@@ -512,8 +515,7 @@ int efScreen::requestFill(float frames, int layer, int priority, GXColor* __rest
         self->counts[group]++;
         fn_8005DA68(self, data);
     }
-    // BYTES: the one-byte efScreenHandle is returned in the top byte of r3 (callers shift it down, see st_croll).
-    return index << 24;
+    return handle;
 }
 
 // TODO: clean up, give variables real names

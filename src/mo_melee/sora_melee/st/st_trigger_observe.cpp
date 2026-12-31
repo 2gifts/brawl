@@ -107,21 +107,24 @@ void stObsTriggerArea::setDefaultGimmickAreaData(const stSimpleAreaData* simpleA
     gimmickAreaData->m_18 = 0;
     gimmickAreaData->unk14 = 0;
     if (useTwoBoundingPoints == true) {
-        float x1 = simpleAreaData->m_pos1.m_x;
-        float y1 = simpleAreaData->m_pos1.m_y;
-        float x2 = simpleAreaData->m_pos2.m_x;
-        float y2 = simpleAreaData->m_pos2.m_y;
-        float w = x2 - x1;
-        float cx = x1 + x2;
-        float h = y2 - y1;
-        float cy = y1 + y2;
+        // MATCH-ONLY: the named factor and the declaration order of the float and double locals pick the registers.
+        float half = 0.5f;
+        float sumX = simpleAreaData->m_pos1.m_x + simpleAreaData->m_pos2.m_x;
+        float width = simpleAreaData->m_pos2.m_x - simpleAreaData->m_pos1.m_x;
+        float sumY = simpleAreaData->m_pos1.m_y + simpleAreaData->m_pos2.m_y;
+        float height = simpleAreaData->m_pos2.m_y - simpleAreaData->m_pos1.m_y;
+        float centerX = sumX * half;
+        float centerY = sumY * half;
+        float rangeX, rangeY;
+        double absWidth = fabs(width);
+        double absHeight = fabs(height);
         gimmickAreaData->m_shapeType = gfArea::Shape_Rectangle;
-        gimmickAreaData->m_offsetPos.m_x = cx * 0.5f;
-        gimmickAreaData->m_offsetPos.m_y = cy * 0.5f;
-        float ry = fabs(h);
-        float rx = fabs(w);
-        gimmickAreaData->m_range.m_y = ry;
-        gimmickAreaData->m_range.m_x = rx;
+        gimmickAreaData->m_offsetPos.m_x = centerX;
+        gimmickAreaData->m_offsetPos.m_y = centerY;
+        rangeY = absHeight;
+        rangeX = absWidth;
+        gimmickAreaData->m_range.m_y = rangeY;
+        gimmickAreaData->m_range.m_x = rangeX;
     } else if (useTwoBoundingPoints == false) {
         gimmickAreaData->m_shapeType = gfArea::Shape_Circle;
         gimmickAreaData->m_offsetPos.m_x = simpleAreaData->m_pos1.m_x;
