@@ -31,8 +31,6 @@ void ftDiddyStatusUniqProcessSpecialSCling::exitStatus(soModuleAccesser* moduleA
     case 0x11f:
     case 0x121:
         break;
-    // MATCH-ONLY: preserve the native switch cleanup boundary.
-    case 0x120:
     default:
         getCatchModule(moduleAccesser)->clingCut(false);
         break;

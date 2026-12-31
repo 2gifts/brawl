@@ -803,9 +803,6 @@ void stIce::updateFish(float deltaFrame) {
             }
         }
         break;
-    // MATCH-ONLY: the empty case gives the original's compare tree.
-    case 2:
-        break;
     case 3:
         if (m_fishIndex != -1) {
             Vec3f pos8 = reinterpret_cast<Matrix*>(m_mtxGimmick[8])->getTranslation();
@@ -947,9 +944,6 @@ void stIce::updateYasai(float deltaFrame) {
                 }
             }
         }
-        break;
-    // MATCH-ONLY: the empty case gives the original's compare tree.
-    case 2:
         break;
     case 3:
         m_yasaiState = 0;
