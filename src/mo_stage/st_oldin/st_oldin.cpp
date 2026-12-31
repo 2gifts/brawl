@@ -58,7 +58,8 @@ static stOldinParam sParam = {900.0f, 600.0f, 1200.0f, 0.6666667f, 180.0f, {5.0f
 #define OLDIN_SAVE(seq, lineNumber, tagValue) (seq) = stOldinSeq((tagValue), (lineNumber));
 
 // Parks a ground far below the stage (its first node matrix is moved to (0, -1000, 0)).
-// MATCH-ONLY: every park has a position of its own; the grounds that are parked together declare theirs in reverse order.
+// BYTES: every park has a position of its own; the grounds that are parked together declare theirs in reverse order (the
+// native frame keeps that storage order, as wn_game_watch_octopus; an inline helper with its own local differs).
 #define OLDIN_PARK(ground, pos)                                                         \
     {                                                                                   \
         (pos).m_x = 0.0f;                                                               \
@@ -522,7 +523,8 @@ void stOldin::LordBullboUpdate(float deltaFrame) {
                 highCorner.m_y += highSize.m_y;
                 g_aiMgr->setDangerZone(&lowCorner, &highCorner, -1, false, false);
 
-                // MATCH-ONLY: the locals of the barrel throw come after the ones of the rest of the state, which are declared here.
+                // BYTES: the locals of the barrel throw come after the ones of the rest of the state, which are declared here
+                // (declaration order sets the native frame order, as wn_game_watch_octopus).
                 Vec3f barrelPos, quakePos, kingHitPos;
                 Matrix lordHitMtx = m_lordNodeMtx;
                 Matrix kingHitMtx(true);
