@@ -12,11 +12,13 @@ class efScreenHandle;
 #include <mt/mt_vector.h>
 #include <ec/ec_mgr.h>
 #include <so/event/so_event_presenter.h>
+#ifndef SO_EFFECT_MODULE_FIRST // opt-in (wn_em_simple): soEffectModule is defined before the event classes of soEffectModuleImpl
 #include <so/model/so_model_event_presenter.h>
 #include <so/status/so_status_event_presenter.h>
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/collision/so_collision_shield_event_presenter_shield.h>
 #include <so/anim/so_anim_cmd_event_presenter.h>
+#endif
 #include <so/so_null.h>
 #include <types.h>
 #ifdef SO_EFFECT_COMMON_LIST
@@ -127,6 +129,13 @@ public:
     virtual void setShieldEffect(int) SO_INTERFACE_PURE;
     virtual void ignoreScaleZ(bool) SO_INTERFACE_PURE;
 };
+#ifdef SO_EFFECT_MODULE_FIRST
+#include <so/model/so_model_event_presenter.h>
+#include <so/status/so_status_event_presenter.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/collision/so_collision_shield_event_presenter_shield.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#endif
 static_assert(sizeof(soEffectModule) == 8, "Class is wrong size!");
 
 #ifdef SO_EFFECT_SCREEN_MEMBER

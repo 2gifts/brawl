@@ -27,10 +27,53 @@
 #define FT_REL_LINK_EXTERN
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
-#include <it/it_gen_archive.h>
+#include <it/it_gen_sheet_kind.h>
 
 static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
+
+#define SO_ACC_FWD
+#include <so/so_null.h>
+#include <gf/gf_task.h>
+#define GR_COLL_STATUS_RECEIVER_LATE
+#define SO_GROUND_MODULE_ANIM_CMD_LATE
+#define SO_EFFECT_MODULE_FIRST
+#define SO_EV_FWD
+#include <so/ground/so_ground_module.h>
+#include <so/status/so_status_event_presenter.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#undef SO_EV_FWD
+#include <gr/collision/gr_collision_status_event_receiver.h>
+#include <so/ground/so_ground_module_impl.h>
+#include <so/event/so_event_system.h>
+#include <so/team/so_team.h>
+#include <so/team/so_team_impl.h>
+#include <so/collision/so_collision_hit_event_presenter.h>
+#include <so/anim/so_anim_cmd_address_pack_conv.h>
+static_assert(sizeof(soArrayFixed<soAnimCmdAddressPackConv>) != 0, "");
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/situation/so_situation_kind.h>
+#include <so/article/so_article.h>
+#include <so/effect/so_effect_module_impl.h>
+#include <so/collision/so_collision_search_event_presenter.h>
+#include <so/anim/so_anim_cmd_module_impl.h>
+#include <so/transition/so_transition_module_impl.h>
+#include <so/work/so_general_work_abstract.h>
+#include <so/resource/so_resource_module_impl.h>
+#include <ut/ut_list.h>
+#include <so/damage/so_damage_event_presenter.h>
+#include <wn/weapon.h>
+#include <so/work/so_general_work_simple.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/article/so_article_mediator.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
+#include <em/wnem/wn_em_resource_module_impl.h>
+#undef SO_ACC_FWD
+#include <it/it_gen_archive.h>
 
 #include <wn/wn_module_accesser_builder.h>
 #include <em/em_weapon_manager.h>

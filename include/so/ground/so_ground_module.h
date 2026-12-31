@@ -11,7 +11,9 @@
 #include <so/ground/so_ground_tracer_impl.h>
 #include <so/so_array.h>
 #include <so/event/so_event_presenter.h>
+#ifndef SO_GROUND_MODULE_ANIM_CMD_LATE // opt-in (wn_em_simple): the unit defines the animation command observer after soGroundModule
 #include <so/anim/so_anim_cmd_event_presenter.h>
+#endif
 #include <so/so_null.h>
 #include <types.h>
 
