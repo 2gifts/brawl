@@ -648,7 +648,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/nhttp/NHTTP_socket_RVL.c", mw_version="GC/3.0a3"),
             Object(Matching, "RVL_SDK/nhttp/NHTTP_strutils.c", mw_version="GC/3.0a3"),
             Object(Matching, "RVL_SDK/nhttp/NHTTP_thread.c", mw_version="GC/3.0a3"),
-            Object(NonMatching, "RVL_SDK/nhttp/d_nhttp.c", mw_version="GC/3.0a3"),
+            Object(Matching, "RVL_SDK/nhttp/d_nhttp.c", mw_version="GC/3.0a3"),
             Object(Matching, "RVL_SDK/ssl/ssl.c"),
         ],
     },
