@@ -88,7 +88,9 @@ struct gmPlayerResultInfo {
     u32 m_unk240; // HYPOTHESIS: the bonuses and the score of the target smash (stOperatorRuleTargetBreak::calcScore)
     u32 m_unk244;
 #ifdef GM_RESULT_INFO_GAME_RULE_BYTE
-    char _248[0xC];
+    u32 m_unk248;
+    u32 m_unk24C; // HYPOTHESIS: the frames that are left of the match (stOperatorRuleMelee::calcHighScore)
+    char _250[4];
     int m_unk254; // HYPOTHESIS: the frame at which the player was out (0 while still in)
     int m_rankCount;
     // HYPOTHESIS: the values that order players of the same rank, the most important one first (the position in the
@@ -197,6 +199,9 @@ public:
 #ifdef SQ_ADVENTURE_IMPL
     char _1B[2];
     bool m_unk1D;
+#elif defined(GM_RESULT_INFO_GAME_RULE_BYTE)
+    char _1B[2];
+    u8 m_unk1D; // HYPOTHESIS: the last player in with a zero m_unkF (fn_27_24DD38 in stOperatorRuleMelee)
 #else
     char _1B[3];
 #endif

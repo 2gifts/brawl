@@ -16,6 +16,7 @@
 #include <gm/gm_global_mode_melee.h>
 #include <mt/mt_prng.h>
 #include <mu/wifi/mu_wifi_interface.h>
+#include <nt/network.h>
 #include <string.h>
 #include <st/loader/st_loader_manager.h>
 #include <types.h>
@@ -757,8 +758,8 @@ void stOperatorRuleMelee::calcHighScore() {
         }
         info->m_playersResultInfo[0].m_unk240 = (int)frames / 60;
         info->m_playersResultInfo[0].m_unk244 = damage;
-        *reinterpret_cast<u32*>(info->m_playersResultInfo[0]._248) = 0;
-        *reinterpret_cast<u32*>(info->m_playersResultInfo[0]._248 + 4) = m_remainingFrameTime;
+        info->m_playersResultInfo[0].m_unk248 = 0;
+        info->m_playersResultInfo[0].m_unk24C = m_remainingFrameTime;
     }
 }
 
@@ -878,7 +879,6 @@ extern "C" void fn_27_24AC3C(stOperatorRuleMelee* rule) {
     }
 }
 
-// TODO: clean up, give variables real names
 #include <ft/ft_owner.h>
 
 extern "C" {
@@ -1721,88 +1721,63 @@ void stOperatorRuleMelee::putCorpsPutMember(stLoaderPlayer* loader, u32 characte
     unk1E4++;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_24CF90 {
-extern "C" {
-extern int g_muWifiInterfaceTask;
-extern void* g_aiMgr;
-int getNetworkErrorLevel__19muWifiInterfaceTaskFv(void*);
-u8 getMyAID__7NetworkFv();
-int getPlayerLive__19muWifiInterfaceTaskFi(void*, int);
-void setFighterOperationType__9ftManagerFiSc(ftManager*, int, int);
-void setFighterOperationCpuType__9ftManagerFii(ftManager*, int, u8);
-void setCpuRank__5aiMgrFii(void*, int, u8);
-void setSyncCommand__13ipKeyRecorderFUli(void*, u8, u16);
+// Publishes the remaining time and the sudden death flag of the match in this console's AID info.
+static inline void setNetworkMatchInfo(muWifiInterfaceTask* task, int remainingFrameTime, u8 isSuddenDeath) {
+    u8 aid = Network::getMyAID();
+    if (aid == 0xFF) {
+        aid = 4;
+    }
+    muWifiAIDInfo* info = &task->m_aidInfos[aid];
+    info->unk56_b2 = isSuddenDeath;
+    info->unk8 = remainingFrameTime;
 }
-struct Flags { u8 a : 5; u8 b : 1; u8 c : 2; };
-inline void setInfo(u8* mgr, int value, u8 flag) {
-    u8 idx = getMyAID__7NetworkFv();
-    if (idx == 0xFF) idx = 4;
-    u8* e = mgr + idx * 0x218;
-    ((Flags*)(e + 0xC6))->b = flag;
-    *(int*)(e + 0x78) = value;
-}
-inline int handleEntry(u8* ent, u8* self, int i) {
-    int act;
-    ent[0xB5] |= 4;
-    if (self[0x225]) {
-        act = g_ftManager->getEntryId(i);
-        if (act != -1) {
-            setFighterOperationType__9ftManagerFiSc(g_ftManager, act, 1);
-            setFighterOperationCpuType__9ftManagerFii(g_ftManager, act, ent[0xB6]);
-            setCpuRank__5aiMgrFii(g_aiMgr, i, ent[0xB7]);
+
+// Takes a player whose console left out of the match: as a CPU player (HYPOTHESIS: unk225) or leaving.
+static inline int removeNetworkPlayer(stOperatorRuleMelee* rule, gmPlayerInitData* player, int playerNo) {
+    player->m_isRemoved = true;
+    if (rule->unk225) {
+        int entryId = g_ftManager->getEntryId(playerNo);
+        if (entryId != -1) {
+            g_ftManager->setFighterOperationType(entryId, 1);
+            g_ftManager->setFighterOperationCpuType(entryId, player->m_cpuType);
+            g_aiMgr->setCpuRank(playerNo, player->m_cpuRank);
         }
     } else {
-        ent[0x99] = 3;
+        player->m_state = 3;
     }
-    return 1;
+    return true;
 }
-extern "C" void fn_27_24CF90(u8* self) {
-    u8* ent;
-    int off;
-    u8* mgr;
-    int act;
-    int bits;
-    int i;
-    mgr = (u8*)g_muWifiInterfaceTask;
-    if (mgr != 0) {
-        if (getNetworkErrorLevel__19muWifiInterfaceTaskFv(mgr) > 0) {
-            self[0x224] = 0;
+
+// The network check of the frame: a network error ends the network match; otherwise the match info is published, and
+// (HYPOTHESIS: unk226) the players of consoles that are gone are taken out and the key recorder is told which stay.
+extern "C" void fn_27_24CF90(stOperatorRuleMelee* rule) {
+    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+    if (task != NULL) {
+        if (task->getNetworkErrorLevel() > 0) {
+            rule->unk224 = 0;
             return;
         }
-        setInfo(mgr, self[0xD0] ? *(int*)(self + 0xE0) : -1, self[0x76]);
-        if (self[0x226]) {
-            act = 0;
-            bits = 0;
-            i = 0;
-            off = 0;
-            for (; i < *(int*)(self + 0x104); i++) {
-                ent = *(u8**)(self + 0x44) + off;
-                if (ent[0x99] || ((ent[0xD6] >> 7) & 1)) {
-                    bits |= 1 << i;
-                } else if (!((ent[0xB5] >> 2) & 1) && !getPlayerLive__19muWifiInterfaceTaskFi(mgr, i)) {
-                    act = handleEntry(ent, self, i);
+        setNetworkMatchInfo(task, rule->unkD0 ? rule->m_remainingFrameTime : -1, rule->m_unk76);
+        if (rule->unk226) {
+            int removed = false;
+            int keepMask = 0;
+            for (int i = 0; i < rule->m_numPlayers; i++) {
+                gmPlayerInitData* player = &rule->m_condition->m_playersInitData[i];
+                if (player->m_state != 0 || player->m_0x3E_7) {
+                    keepMask |= 1 << i;
+                } else if (!player->m_isRemoved && !task->getPlayerLive(i)) {
+                    removed = removeNetworkPlayer(rule, player, i);
                 } else {
-                    bits |= 1 << i;
+                    keepMask |= 1 << i;
                 }
-                off += 0x5C;
             }
-            if (act && ipSwitch::getInstance() && ipSwitch::getInstance()->m_keyRecorder) {
-                int s = self[0x225] ? 1 : 2;
-                setSyncCommand__13ipKeyRecorderFUli(ipSwitch::getInstance()->m_keyRecorder, (u8)s, (u16)bits);
+            if (removed && ipSwitch::getInstance() && ipSwitch::getInstance()->m_keyRecorder) {
+                // BYTES: the command and the mask are passed as a byte and a halfword.
+                ipSwitch::getInstance()->m_keyRecorder->setSyncCommand(static_cast<u8>(rule->unk225 ? 1 : 2),
+                                                                     static_cast<u16>(keepMask));
             }
         }
     }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_24D18C {
-extern "C" unsigned char lbl_8059E742;
-
-extern "C" unsigned char getMyAID__7NetworkFv() {
-    return lbl_8059E742;
-}
 }
 
 // Removes the players still in that are not in the mask: as a CPU (mode 1) or leaving (state 3).
@@ -1827,10 +1802,11 @@ void stOperatorRuleMelee::deletePlayer(u32 mode, u32 keepMask) {
     }
 }
 
-// HYPOTHESIS: +0x224 is the network flag of the match; byte +0xF of each player's result goes to the Wi-Fi task's bytes at +0xFDF.
+// In a network match the second rank of each player's result goes to the Wi-Fi task's ranking bytes.
+// HYPOTHESIS: the loop runs over all players although the task keeps four bytes (unkFE3 follows).
 void stOperatorRuleMelee::networkWriteRanking() {
-    if (*(reinterpret_cast<u8*>(this) + 0x224) != 0) {
-        u8* rank = reinterpret_cast<u8*>(g_muWifiInterfaceTask) + 0xFDF;
+    if (unk224) {
+        u8* rank = g_muWifiInterfaceTask->unkFDF;
         for (int i = 0; i < m_numPlayers; i++) {
             gmPlayerInitData* player = &m_condition->m_playersInitData[i];
             if (player->m_state != 3) {
@@ -2145,52 +2121,49 @@ extern "C" void fn_27_24D9D8(stOperatorRuleMelee* self) {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_24DD38 {
-extern "C" void fn_27_24DD38(void* self) {
-    u8* p = (u8*)self;
+// Picks the winners shown after the match (scMelee): the last player and team in with a zero second rank, and the
+// winning player, which in a team match is the member of the winning team with the lowest second rank.
+extern "C" void fn_27_24DD38(gmResultInfo* result) {
     u8 selected = 0;
     for (int i = 0; i < 4; i++) {
-        if (p[0x25 + i * 0x2AC] != 3 && p[0x33 + i * 0x2AC] == 0) {
+        if (result->m_playersResultInfo[i].m_state != 3 && result->m_playersResultInfo[i].m_unkF == 0) {
             selected = i;
         }
     }
-    p[0x1D] = selected;
+    result->m_unk1D = selected;
     selected = 0;
     for (int i = 0; i < 3; i++) {
-        if (p[0x1306 + i * 0x30] != 0 && p[0x1305 + i * 0x30] == 0) {
+        if (result->m_teamResultInfo[i].m_isPlaying && result->m_teamResultInfo[i].m_unk2D == 0) {
             selected = i;
         }
     }
-    p[0x1E] = selected;
-    if (p[2] == 1) {
-        u8* current = p;
+    result->m_winningTeam = selected;
+    if (result->m_isTeams == 1) {
         u8 team;
         int candidate;
-        for (int i = 0; i < 4; current += 0x2AC, i++) {
-            if (current[0x25] == 3) continue;
-            team = p[0x1E];
-            if (team == current[0x2A]) {
+        for (int i = 0; i < 4; i++) {
+            if (result->m_playersResultInfo[i].m_state == 3) {
+                continue;
+            }
+            team = result->m_winningTeam;
+            if (team == result->m_playersResultInfo[i].m_teamNo) {
                 candidate = i;
                 for (int j = 0; j < 4; j++) {
-                    if (p[0x25 + j * 0x2AC] != 3 &&
-                        team == p[0x2A + j * 0x2AC] &&
-                        i != j &&
-                        current[0x33] > p[0x33 + j * 0x2AC]) {
+                    if (result->m_playersResultInfo[j].m_state != 3 && team == result->m_playersResultInfo[j].m_teamNo &&
+                        i != j && result->m_playersResultInfo[i].m_unkF > result->m_playersResultInfo[j].m_unkF) {
                         candidate = -1;
                         break;
                     }
                 }
                 if (candidate >= 0) {
-                    p[0x1F] = candidate;
+                    result->m_winningPlayer = candidate;
                     return;
                 }
             }
         }
     } else {
-        p[0x1F] = p[0x1D];
+        result->m_winningPlayer = result->m_unk1D;
     }
-}
 }
 
 void* lbl_27_bss_59A8;
