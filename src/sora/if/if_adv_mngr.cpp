@@ -256,8 +256,9 @@ bool IfFigureLoader::waitForIdle() {
     return true;
 }
 
-// MATCH-ONLY: componentwise paired-single product (would belong in mt_vector.h as Vec3fMul).
-static inline void vecMul(register Vec3f* out, register const Vec3f* a, register const Vec3f* b) {
+// The paired-single product, component by component (mt_vector.h has no such function; so_target_search_unit has its own
+// Vec3fMul the same way).
+static inline void Vec3fMul(register Vec3f* out, register const Vec3f* a, register const Vec3f* b) {
     register f32 bxy, bz, z, xy;
     asm {
         psq_l xy, 0(a), 0, 0
@@ -270,7 +271,7 @@ static inline void vecMul(register Vec3f* out, register const Vec3f* a, register
         psq_st bxy, 0(out), 0, 0
     }
 }
-static inline void mulScale2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(d->unk34, d->unk34, d->unk34); vecMul(p, p, &t); }
+static inline void mulScale2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(d->unk34, d->unk34, d->unk34); Vec3fMul(p, p, &t); }
 static inline void addRot2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(0.0f, d->unk3C, 0.0f); Vec3fAdd(p, p, &t); }
 static inline void addOfs2(Vec3f* p, Vec3f& t, tyFigListData* d) { t.set(d->unk28.m_x, d->unk28.m_y, d->unk28.m_z); Vec3fAdd(p, p, &t); }
 static inline void adjBody(tyFigListData* data, MuObject* model, MuObject* base) {
@@ -456,13 +457,7 @@ void IfAdvMngr::createModel() {
     reinterpret_cast<IfAdvPauseView*>(m_pause)->unk108 = unk40;
     reinterpret_cast<IfAdvPauseView*>(m_pause)->unk10C = unk24.ptr();
     reinterpret_cast<IfAdvPauseView*>(m_pause)->unk13C = unk5C;
-    // MATCH-ONLY: the by-value copy of the animation is declared before it, as a raw word.
-    void* anm2;
-    nw4r::g3d::ResAnmScn anm;
-    anm = unk30.GetResAnmScn(0);
-    anm2 = anm.ptr();
-    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, reinterpret_cast<nw4r::g3d::ResAnmScn*>(&anm2));
-    g_gfSceneRoot->setInfoCamResAnm(&anm);
+    setCameraResAnm();
     if (m_radarData.m_ptr) {
         IfAdvRadar::create(m_radarData.m_ptr, 0);
     }
@@ -906,7 +901,6 @@ void IfAdvMngr::exitSavePointMenu() {
 void IfAdvMngr::setCameraResAnm() {
     nw4r::g3d::ResAnmScn anm;
     anm = unk30.GetResAnmScn(0);
-    nw4r::g3d::ResAnmScn anm2 = anm;
-    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &anm2);
+    anm.Bind();
     g_gfSceneRoot->setInfoCamResAnm(&anm);
 }

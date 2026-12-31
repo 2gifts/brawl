@@ -37,7 +37,7 @@ public:
     nw4r::g3d::ResFile m_resFileEnemy[2];       // 0x54 the models of the enemies
     nw4r::g3d::ResFile m_resFileMini;           // 0x5C the file of a mini intro
     MuObject* m_objects[ObjNum];                // 0x60 map, panels, players (4 ...), enemies (16, 17)
-    nw4r::g3d::G3dObj* m_scnMdl;                           // 0xA8 the model that the character models are attached to
+    nw4r::g3d::G3dObj* m_scnMdl[1];                        // 0xA8 the model that the character models are attached to
     int m_introNo;                              // 0xAC copy of the values of the scene
     int m_mode;                                 // 0xB0
     int m_playerNum;                            // 0xB4
@@ -68,11 +68,12 @@ public:
     void dispEnemy(int introNo);
 
     void addSound(u32 id, int frames);
-    int getMiniNo() const;
-    int getPlayerNum() const;
-    int getPlayerType(int index) const;
-    int getEnemyNum() const;
-    int getEnemyType(int index) const;
-    float getVisibleFrame(int index) const;
+    // Not const: the inlined getters share their loads of m_mode with the caller's own tests.
+    int getMiniNo();
+    int getPlayerNum();
+    int getPlayerType(int index);
+    int getEnemyNum();
+    int getEnemyType(int index);
+    float getVisibleFrame(int index);
 };
 static_assert(sizeof(muIntroTask) == 0x198, "Class is wrong size!");
