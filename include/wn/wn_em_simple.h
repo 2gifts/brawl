@@ -232,7 +232,7 @@ static_assert(sizeof(utWeaponObjectBase) == 12, "Class is wrong size!");
 
 class wnemSimple : public utWeaponObjectBase, public wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>, public soDamageEventObserver, public soCollisionSearchEventObserver {
 public:
-    // The shot work block the activation (fn_41_3091C) copies from the firing enemy.
+    // The shot work block the activation (wnemSimple::activate) copies from the firing enemy.
     wnemSimple_Data m_shotWork; // 0x2184
 #ifdef WN_EM_SIMPLE_UNIT
     bool unk21B4;
@@ -307,6 +307,14 @@ public:
     bool changeProcFnc(s32 p1, s32 p2);
     bool executeAnimCmd(u32 p1);
     void resetAnimCmd(u32 index);
+    // HYPOTHESIS: parameter types of the members below (map names only): the native callers pass these arguments.
+    void resetAnimCmd();
+    bool existAnimCmd(u32 index);
+    bool ShootItem(int itemKind, int variation, s32* itemParams);
+    void activate(wnemSimple_Data* work, int founderTaskId, int ownerId, int, bool flag, Vec3f* pos, float lr, int team,
+                  float speed, int, u32 life, s16 manageId);
+    static s32 getValueInt(const struct emScaledValue* value, soModuleAccesser* acc);
+    static float getValueFloat(const struct emScaledValue* value, soModuleAccesser* acc);
     bool isEndAnimCmd(u32 index);
     bool executeAnimCmd(s32 p1, s32 p2, s32 p3);
     void SetLifeLimit(s32 p1);

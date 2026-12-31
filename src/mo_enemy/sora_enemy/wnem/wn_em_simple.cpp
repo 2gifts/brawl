@@ -133,8 +133,6 @@ static inline Vec2f& wnemVec2At(void* base, int offset) {
     return *reinterpret_cast<Vec2f*>(reinterpret_cast<u8*>(base) + offset);
 }
 
-// Map name wnemSimple::resetAnimCmd: clears the interpreters of the three sub groups.
-extern "C" void fn_41_31708(wnemSimple* wnem);
 
 void wnemSimple::RequestDeactive() {
     m_requestDeactive = true;
@@ -145,11 +143,12 @@ static inline soGlowModule& wnemGlowModule(soModuleAccesser* moduleAccesser) {
     return *static_cast<soGlowModule*>(moduleAccesser->m_enumerationStart->m_glowModule);
 }
 
-extern "C" void fn_41_31708(wnemSimple* wnem) {
-    soAnimCmdModule& animCmd = wnem->m_moduleAccesser->getAnimCmdModule();
-    animCmd.resetInterpreter3(4, NULL, wnem->m_moduleAccesser);
-    animCmd.resetInterpreter3(2, NULL, wnem->m_moduleAccesser);
-    animCmd.resetInterpreter3(3, NULL, wnem->m_moduleAccesser);
+// Clears the interpreters of the three sub groups.
+void wnemSimple::resetAnimCmd() {
+    soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
+    animCmd.resetInterpreter3(4, NULL, m_moduleAccesser);
+    animCmd.resetInterpreter3(2, NULL, m_moduleAccesser);
+    animCmd.resetInterpreter3(3, NULL, m_moduleAccesser);
 }
 
 bool wnemSimple::setProcFnc_HpZero(s32 id) {
@@ -545,9 +544,8 @@ bool wnemSimple::executeAnimCmd(s32 cmd, s32 group, s32 isOneShot) {
 }
 #pragma auto_inline on
 
-extern "C" void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int founderTaskId, int resourceId,
-                            int arg4, bool flag, Vec3f* pos, float lr, int team, float scale,
-                            int, u32 life, s16 manageId) {
+void wnemSimple::activate(wnemSimple_Data* work, int founderTaskId, int resourceId, int arg4, bool flag, Vec3f* pos,
+                          float lr, int team, float scale, int, u32 life, s16 manageId) {
     struct wnemShotDataCopy {
         emShotParam* m_param;
         u8 unk4[2];
@@ -559,119 +557,119 @@ extern "C" void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int foun
         void* m_constantParam;
         void* m_addressPack;
     };
-    *reinterpret_cast<wnemShotDataCopy*>(&article->m_shotWork) = *reinterpret_cast<const wnemShotDataCopy*>(work);
-    article->m_procFnc = NULL;
-    article->m_weaponKind = -1;
-    article->m_maxHitPower = 0.0f;
-    article->m_attackStopMax = 0.0f;
+    *reinterpret_cast<wnemShotDataCopy*>(&m_shotWork) = *reinterpret_cast<const wnemShotDataCopy*>(work);
+    m_procFnc = NULL;
+    m_weaponKind = -1;
+    m_maxHitPower = 0.0f;
+    m_attackStopMax = 0.0f;
     for (s32 i = 0; i < 2; i++) {
-        article->resetFrameCounter(i);
+        resetFrameCounter(i);
     }
-    article->setupParam(article->m_shotWork.m_param,
-                        reinterpret_cast<emWeaponParamWork*>(article->m_shotWork.unk4), lr);
-    article->StageObject::activate(pos, lr, 0.0f, true);
+    setupParam(m_shotWork.m_param,
+                        reinterpret_cast<emWeaponParamWork*>(m_shotWork.unk4), lr);
+    StageObject::activate(pos, lr, 0.0f, true);
     wnemReport("-------------------------------------------------------------- \n");
     wnemReport("----- wnemSimple::activate ----- tskID( %u ), linkNo( %d ) === \n",
-               article->getTaskId(), arg4);
+               getTaskId(), arg4);
     wnemReport("-------------------------------------------------------------- \n\n");
-    if (*reinterpret_cast<int*>(article->m_shotWork.unk2C) != 0) {
-        dynamic_cast<soAnimCmdModuleImpl&>(article->m_moduleAccesser->getAnimCmdModule())
-            .unk44(6, *reinterpret_cast<void**>(article->m_shotWork.unk2C));
+    if (*reinterpret_cast<int*>(m_shotWork.unk2C) != 0) {
+        dynamic_cast<soAnimCmdModuleImpl&>(m_moduleAccesser->getAnimCmdModule())
+            .unk44(6, *reinterpret_cast<void**>(m_shotWork.unk2C));
     }
-    article->m_moduleAccesser->getSituationModule().setKind(Situation_Air, false);
-    if (article->m_weaponType == 1) {
-        article->m_moduleAccesser->getSituationModule().setKind(Situation_Air, true);
+    m_moduleAccesser->getSituationModule().setKind(Situation_Air, false);
+    if (m_weaponType == 1) {
+        m_moduleAccesser->getSituationModule().setKind(Situation_Air, true);
     }
     if (reinterpret_cast<wnemShotParamView*>(work->m_param)->m_groundData != NULL) {
-        article->m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
+        m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
     }
     wnemResourceModuleImpl& resMod =
-        dynamic_cast<wnemResourceModuleImpl&>(article->m_moduleAccesser->getResourceModule());
-    resMod.setGroupNo(static_cast<u8>(static_cast<u8>(article->m_shotWork.m_param->m_weaponId) + 10), 0xff);
+        dynamic_cast<wnemResourceModuleImpl&>(m_moduleAccesser->getResourceModule());
+    resMod.setGroupNo(static_cast<u8>(static_cast<u8>(m_shotWork.m_param->m_weaponId) + 10), 0xff);
     resMod.getResourceIdAccesser()->setResIdPacked(resourceId);
 
-    u32 modelFlag = (reinterpret_cast<wnemShotParamView*>(article->m_shotWork.m_param)->m_modelFlags | 0x10) & ~0x7000;
-    if (article->m_moduleAccesser->getColorBlendModule().isNull() == false) {
+    u32 modelFlag = (reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_modelFlags | 0x10) & ~0x7000;
+    if (m_moduleAccesser->getColorBlendModule().isNull() == false) {
         modelFlag |= 0x108;
     }
     enum { wnemResKind_1 = 1, wnemResKind_2 = 2 } resIdx =
         static_cast<u32>(resourceId) != 0xffff ? wnemResKind_1 : wnemResKind_2;
-    article->m_moduleAccesser->getModelModule().constructInstance(
+    m_moduleAccesser->getModelModule().constructInstance(
         static_cast<gfSceneRoot::LayerType>(2),
         modelFlag, false, resIdx,
         static_cast<void*>(NULL), NULL, NULL, 0xffff, NULL, s_modelLoupeNo, 0);
-    article->m_moduleAccesser->getModelModule().activate();
+    m_moduleAccesser->getModelModule().activate();
 
     void* motionData = reinterpret_cast<wnemShotParamView*>(work->m_param)->m_motionData;
     if (motionData != NULL) {
-        article->m_moduleAccesser->getMotionModule().setData(motionData);
+        m_moduleAccesser->getMotionModule().setData(motionData);
     } else {
-        article->m_moduleAccesser->getMotionModule().setData(NULL);
+        m_moduleAccesser->getMotionModule().setData(NULL);
     }
 
     if (reinterpret_cast<wnemShotParamView*>(work->m_param)->m_groundData != NULL) {
-        article->setupGroundData();
+        setupGroundData();
     } else {
         wnemReport("wnemSimple::activate : _pGoundShapeData is null....clear data \n");
-        article->m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_None, 0);
+        m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_None, 0);
     }
 
-    article->setupCollisionHitData(pos->m_x, article->m_moduleAccesser->getPostureModule().getScale(),
-                                   article->m_moduleAccesser->getSituationModule().getKind(), lr);
-    article->setupCollisionHitStatus();
+    setupCollisionHitData(pos->m_x, m_moduleAccesser->getPostureModule().getScale(),
+                                   m_moduleAccesser->getSituationModule().getKind(), lr);
+    setupCollisionHitStatus();
 
-    u32 nodeId = article->m_shotWork.m_nodeId;
-    u32 constraintNode = reinterpret_cast<wnemShotParamView*>(article->m_shotWork.m_param)->m_constraintNode;
+    u32 nodeId = m_shotWork.m_nodeId;
+    u32 constraintNode = reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_constraintNode;
     if (constraintNode == 0xFFFFFFFFu || nodeId == 0xFFFFFFFFu) {
-        *reinterpret_cast<s32*>(article->unk2368 + 0) = 0;
+        *reinterpret_cast<s32*>(unk2368 + 0) = 0;
     } else {
-        *reinterpret_cast<s32*>(article->unk2368 + 0) = static_cast<s32>(constraintNode);
+        *reinterpret_cast<s32*>(unk2368 + 0) = static_cast<s32>(constraintNode);
     }
-    soEffectModuleImpl& eff = dynamic_cast<soEffectModuleImpl&>(article->m_moduleAccesser->getEffectModule());
-    eff.unk50 = reinterpret_cast<s32>(article->unk2368 + 4);
+    soEffectModuleImpl& eff = dynamic_cast<soEffectModuleImpl&>(m_moduleAccesser->getEffectModule());
+    eff.unk50 = reinterpret_cast<s32>(unk2368 + 4);
 
-    article->m_moduleAccesser->getWorkManageModule().setInt(founderTaskId, 0x10000005);
+    m_moduleAccesser->getWorkManageModule().setInt(founderTaskId, 0x10000005);
     if (static_cast<u32>(founderTaskId) != 0xFFFFFFFF) {
-        if (!article->m_moduleAccesser->getLinkModule().link(3, founderTaskId)) {
+        if (!m_moduleAccesser->getLinkModule().link(3, founderTaskId)) {
             return;
         }
-        article->setupGlowModule();
+        setupGlowModule();
         if (flag == true) {
-            article->constraint();
+            constraint();
         }
     }
     if (team != -1) {
-        article->m_moduleAccesser->getTeamModule().setTeam(team, true);
-        article->m_moduleAccesser->getTeamModule().setHitTeam(team);
-        article->m_moduleAccesser->getTeamModule().setTeamOwnerId(founderTaskId);
+        m_moduleAccesser->getTeamModule().setTeam(team, true);
+        m_moduleAccesser->getTeamModule().setHitTeam(team);
+        m_moduleAccesser->getTeamModule().setTeamOwnerId(founderTaskId);
     }
     if (manageId > -1) {
-        article->setManageId(manageId);
+        setManageId(manageId);
     }
-    article->m_moduleAccesser->getWorkManageModule().setFloat(static_cast<float>(life), WeaponValueFloat_Scale);
-    article->m_moduleAccesser->getModelModule().setScale(scale);
-    article->m_moduleAccesser->getPostureModule().setRot(&article->m_shotWork.m_rotation, 0);
-    if (wnemByteAt(article, 0x21B7)) {
+    m_moduleAccesser->getWorkManageModule().setFloat(static_cast<float>(life), WeaponValueFloat_Scale);
+    m_moduleAccesser->getModelModule().setScale(scale);
+    m_moduleAccesser->getPostureModule().setRot(&m_shotWork.m_rotation, 0);
+    if (wnemByteAt(this, 0x21B7)) {
         Vec3f rot(0.0f, 0.0f, 0.0f);
         bool isLeft = false;
-        float vx = article->m_baseSpeed.m_x;
+        float vx = m_baseSpeed.m_x;
         if (vx < 0.0f) {
             isLeft = true;
         }
-        rot.m_z = static_cast<float>(atan2(article->m_baseSpeed.m_y, vx)) * 57.29578f;
-        if (article->m_moduleAccesser->getPostureModule().getRotYLr() <= -90.0f) {
+        rot.m_z = static_cast<float>(atan2(m_baseSpeed.m_y, vx)) * 57.29578f;
+        if (m_moduleAccesser->getPostureModule().getRotYLr() <= -90.0f) {
             rot.m_y = 180.0f;
         }
         if (isLeft == true) {
             rot.m_z += 180.0f;
             rot.m_y -= 180.0f;
         }
-        article->m_moduleAccesser->getPostureModule().setRot(&rot, 0);
+        m_moduleAccesser->getPostureModule().setRot(&rot, 0);
     }
-    article->updateNodeSRT();
-    s32 startCmd = reinterpret_cast<wnemShotParamView*>(article->m_shotWork.m_param)->m_startAnimCmd;
+    updateNodeSRT();
+    s32 startCmd = reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_startAnimCmd;
     if (startCmd != 0) {
-        article->executeAnimCmd(startCmd, 4, 1);
+        executeAnimCmd(startCmd, 4, 1);
     }
     wnemReport("wnemSimple::Activate : onExit \n");
 }
@@ -682,7 +680,7 @@ void wnemSimple::onDeactivate() {
     // TODO: the flag at 0x21B4 lies inside the 0x34-byte emShot work block of the header (unk2C[4]); see updatePosture.
     if (unk21B4) {
         wnemReport("---- wnemSimple::onDeactivate : onEnter ----- \n");
-        fn_41_31708(this);
+        resetAnimCmd();
         if (m_holder != NULL) {
             wnemReport("---- wnemSimple::onDeactivate : _pHolderArticle ----- \n");
             if (m_holder->isNull() == false) {
@@ -779,10 +777,9 @@ bool wnemSimple::executeAnimCmd(u32 index) {
     return true;
 }
 
-// Map name wnemSimple::existAnimCmd: whether the command list of the index is set.
-extern "C" bool fn_41_31960(wnemSimple* wnem, u32 index);
-extern "C" bool fn_41_31960(wnemSimple* wnem, u32 index) {
-    wnemAnimCmdSet* set = reinterpret_cast<wnemShotParamView*>(wnem->m_shotWork.m_param)->m_animCmdSet;
+// Whether the command list of the index is set.
+bool wnemSimple::existAnimCmd(u32 index) {
+    wnemAnimCmdSet* set = reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_animCmdSet;
     if (set == NULL) {
         return false;
     }
@@ -827,25 +824,23 @@ void wnemSimple::constraint() {
     m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_None, 0);
 }
 
-extern "C" void fn_41_31B34(wnemSimple* wnem);
-// Map name wnemSimple::removeConstraint.
-extern "C" void fn_41_31B34(wnemSimple* wnem) {
+void wnemSimple::removeConstraint() {
     wnemReport("wnemSimple::removeConstraint \n");
-    if (!wnem->m_moduleAccesser->getLinkModule().isModelConstraint()) {
+    if (!m_moduleAccesser->getLinkModule().isModelConstraint()) {
         wnemReport("[warning]wnemSimple::removeConstraint : isModelConstraint false \n");
         return;
     }
-    wnem->m_moduleAccesser->getLinkModule().adjustModelConstraintPosture(&Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-    wnem->m_moduleAccesser->getLinkModule().removeModelConstraint(true);
-    wnem->m_moduleAccesser->getLinkModule().unlink(3);
-    wnem->updateNodeSRT();
-    if (reinterpret_cast<wnemShotParamView*>(wnem->m_shotWork.m_param)->m_groundData != NULL) {
-        if (wnem->m_moduleAccesser->getSituationModule().getKind() == Situation_Air) {
-            if (static_cast<u8>(wnem->m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_Air_Passable) {
-                wnem->m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
+    m_moduleAccesser->getLinkModule().adjustModelConstraintPosture(&Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    m_moduleAccesser->getLinkModule().removeModelConstraint(true);
+    m_moduleAccesser->getLinkModule().unlink(3);
+    updateNodeSRT();
+    if (reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_groundData != NULL) {
+        if (m_moduleAccesser->getSituationModule().getKind() == Situation_Air) {
+            if (static_cast<u8>(m_moduleAccesser->getGroundModule().getCorrect(0)) != soGroundShapeImpl::Correct_Air_Passable) {
+                m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
             }
         } else {
-            wnem->m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground, 0);
+            m_moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground, 0);
         }
     }
 }
@@ -875,7 +870,7 @@ bool wnemSimple::changeProcFnc1(void* proc, s32 isForce) {
         m_procFnc = proc;
         unk2214 = true;
         resetFrameCounter(1);
-        fn_41_31708(this);
+        resetAnimCmd();
         m_moduleAccesser->getColorBlendModule().offAll(false);
         m_procFncHpZero = NULL;
         m_procFncLifeZero = NULL;
@@ -895,9 +890,9 @@ struct wnemItemShootParam {
     Vec3f m_offset;
 };
 
-// Map name wnemSimple::ShootItem: creates the item at the node of the weapon's model (the first call only preloads its
+// Creates the item at the node of the weapon's model (the first call only preloads its
 // archive), as the Enemy's emShootItem does.
-extern "C" bool fn_41_320F8(wnemSimple* wnem, int kind, int variation, s32* param) {
+bool wnemSimple::ShootItem(int kind, int variation, s32* param) {
     if (kind == -1) {
         return false;
     }
@@ -906,12 +901,12 @@ extern "C" bool fn_41_320F8(wnemSimple* wnem, int kind, int variation, s32* para
         return true;
     }
     itManager* items;
-    int ownerTaskId = wnem->m_moduleAccesser->getStageObject().m_taskId;
+    int ownerTaskId = m_moduleAccesser->getStageObject().m_taskId;
     items = itManager::getInstance();
     BaseItem* item = items->createItem(static_cast<itKind>(kind), variation, ownerTaskId);
     if (item != NULL) {
         wnemItemShootParam* shootParam = reinterpret_cast<wnemItemShootParam*>(reinterpret_cast<u8*>(param) + 4);
-        soModelModule& model = wnem->m_moduleAccesser->getModelModule();
+        soModelModule& model = m_moduleAccesser->getModelModule();
         Vec3f pos;
         Vec3f offset;
         offset.m_x = shootParam->m_offset.m_x;
@@ -2045,10 +2040,8 @@ void wnemSimple::reqCommonEffect(s32 id) {
     m_moduleAccesser->getAnimCmdModule().interpretCmd1(6, m_moduleAccesser, 0.0f);
 }
 
-// Map name wnemSimple::getValueInt / getValueFloat: the scaled value for the enemy of the accesser, as the Enemy's own
-// helpers compute it (they keep address names because other units call them).
-extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc);
-extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc) {
+// The scaled value for the enemy of the accesser, as the Enemy's own helpers compute it.
+s32 wnemSimple::getValueInt(const emScaledValue* value, soModuleAccesser* acc) {
     int result = value->m_base;
     float scale = soValueAccesser::getValueFloat(acc, WeaponValueFloat_Scale, 0);
     if (value->m_rate != 0.0f) {
@@ -2057,8 +2050,7 @@ extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc) {
     return result;
 }
 
-extern "C" float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc);
-extern "C" float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc) {
+float wnemSimple::getValueFloat(const emScaledValue* value, soModuleAccesser* acc) {
     float result = value->m_base;
     float scale = soValueAccesser::getValueFloat(acc, WeaponValueFloat_Scale, 0);
     if (value->m_rate != 0.0f) {

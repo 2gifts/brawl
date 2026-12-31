@@ -157,9 +157,3 @@ void activeSimpleWeaponHolder(Vec3f* pos, bool flag, wnemSwHolder* article, emSh
 void activeSimpleWeapon(Vec3f* pos, bool flag, wnemSimple* article, emShotParam* param, soModuleAccesser* acc);
 }
 
-extern "C" {
-// wnemSimple's activation (map name wnemSimple::activate). The facing comes before the team: the floats travel in their
-// own registers, so only the order in which the callers evaluate their arguments (right to left) shows it.
-void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int founderTaskId, int ownerId, int, bool flag, Vec3f* pos,
-                 float lr, int team, float speed, int, u32 life, s16);
-}

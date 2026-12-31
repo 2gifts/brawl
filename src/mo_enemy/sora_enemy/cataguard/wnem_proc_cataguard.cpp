@@ -33,9 +33,6 @@ static const s32 LinkId_WpnPartsLance = 3;
 
 // sora_melee: the first-frame removal of the weapon's constraint to its model node (map name
 // wnemSimple::removeConstraint).
-extern "C" {
-void fn_41_31B34(wnemSimple* wn);
-}
 
 // The lance's parameters (wnemSimple::unk2234). HYPOTHESIS: roles from the reads below.
 struct wnemCataguardLanceParam {
@@ -156,7 +153,7 @@ void wnemCataguardProc::HelmBullet(wnemSimple* wn, soModuleAccesser* acc) {
             wn->RequestDeactive();
             return;
         }
-        fn_41_31B34(wn);
+        wn->removeConstraint();
         // The launch direction and the speed from the float parameters; link id 0 takes the speed from the
         // description, id 1 and 2 turn the direction by the angle (id 1 the other way).
         float angle;

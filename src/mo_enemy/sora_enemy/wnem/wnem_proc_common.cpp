@@ -19,11 +19,9 @@
 
 // Whether the animation command `index` of the weapon's resource exists (the weapon's animation command table is
 // read at m_shotWork.m_param->0x70). Called out of line, as wnemSimple's method keeps its address name.
-extern "C" bool fn_41_31960(wnemSimple* wn, u32 index);
 
 // Map name wnemSimple::getValueInt: the scaled value for the enemy of the accesser, as an integer. It keeps its
 // address name (wnemSimple's range; the duon procs call it too).
-extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc);
 
 // The shell's parameters (wnemSimple::unk2234). HYPOTHESIS: the life is how long the shell stays while it ends.
 struct wnemShellParam {
@@ -175,17 +173,17 @@ void wnemCommonProc::ShellFly(wnemSimple* wn, soModuleAccesser* acc) {
     if (isFirstFrame) {
         wnemCommonProc::Report("call wnemCommonProc::ShellFly  \n");
         wn->setProcFnc_LifeZero(Proc_ShellErase);
-        if (fn_41_31960(wn, 1)) {
+        if (wn->existAnimCmd(1)) {
             wn->setProcFnc_TouchGround(Proc_ShellHitGround);
         }
-        if (fn_41_31960(wn, 7)) {
+        if (wn->existAnimCmd(7)) {
             wn->setProcFnc_HitShell(Proc_ShellHitEtc);
         }
-        if (fn_41_31960(wn, 4)) {
+        if (wn->existAnimCmd(4)) {
             wn->executeAnimCmd(4u);
             wnemCommonProc::Report("call wnemCommonProc::ShellFly : exec EM_COMMON_WEAPON_ANIMCMD_EFX_SHELL_FLY \n");
         }
-        if (fn_41_31960(wn, 5)) {
+        if (wn->existAnimCmd(5)) {
             wn->executeAnimCmd(5u);
         }
     }
@@ -215,13 +213,13 @@ void wnemCommonProc::ShellErase(wnemSimple* wn, soModuleAccesser* acc) {
         wn->SetDeadMode();
         acc->getCollisionAttackModule().clearAll();
         wn->executeAnimCmd(0u);
-        if (fn_41_31960(wn, 2)) {
+        if (wn->existAnimCmd(2)) {
             wn->executeAnimCmd(2u);
         }
-        if (fn_41_31960(wn, 6)) {
+        if (wn->existAnimCmd(6)) {
             wn->executeAnimCmd(6u);
         }
-        if (fn_41_31960(wn, 3)) {
+        if (wn->existAnimCmd(3)) {
             wn->executeAnimCmd(3u);
         }
         wn->m_accel.m_y = 0.0f;
@@ -232,13 +230,13 @@ void wnemCommonProc::ShellErase(wnemSimple* wn, soModuleAccesser* acc) {
     }
     bool hasEndFrames = false;
     if (param != NULL) {
-        s32 frames = fn_41_33AD0(&param->m_endFrames, acc);
+        s32 frames = wnemSimple::getValueInt(&param->m_endFrames, acc);
         if (frames != 0) {
             hasEndFrames = true;
         }
     }
     if (hasEndFrames) {
-        s32 endFrames = fn_41_33AD0(&param->m_endFrames, acc);
+        s32 endFrames = wnemSimple::getValueInt(&param->m_endFrames, acc);
         if (wn->getFrameCounter(1) >= endFrames) {
             acc->getCollisionAttackModule().clearAll();
             wn->RequestDeactive();
@@ -257,16 +255,16 @@ void wnemCommonProc::ShellHitEtc(wnemSimple* wn, soModuleAccesser* acc) {
         wnemCommonProc::Report("call wnemCommonProc::ShellHitEtc  \n");
         wn->SetDeadMode();
         acc->getCollisionAttackModule().clearAll();
-        if (fn_41_31960(wn, 7)) {
+        if (wn->existAnimCmd(7)) {
             wn->executeAnimCmd(7u);
         }
-        if (fn_41_31960(wn, 8)) {
+        if (wn->existAnimCmd(8)) {
             wn->executeAnimCmd(8u);
         }
-        if (fn_41_31960(wn, 6)) {
+        if (wn->existAnimCmd(6)) {
             wn->executeAnimCmd(6u);
         }
-        if (fn_41_31960(wn, 3)) {
+        if (wn->existAnimCmd(3)) {
             wn->executeAnimCmd(3u);
         }
         wn->m_accel.m_y = 0.0f;
@@ -277,13 +275,13 @@ void wnemCommonProc::ShellHitEtc(wnemSimple* wn, soModuleAccesser* acc) {
     }
     bool hasEndFrames = false;
     if (param != NULL) {
-        s32 frames = fn_41_33AD0(&param->m_endFrames, acc);
+        s32 frames = wnemSimple::getValueInt(&param->m_endFrames, acc);
         if (frames != 0) {
             hasEndFrames = true;
         }
     }
     if (hasEndFrames) {
-        s32 endFrames = fn_41_33AD0(&param->m_endFrames, acc);
+        s32 endFrames = wnemSimple::getValueInt(&param->m_endFrames, acc);
         if (wn->getFrameCounter(1) >= endFrames) {
             acc->getCollisionAttackModule().clearAll();
             wn->RequestDeactive();
@@ -302,13 +300,13 @@ void wnemCommonProc::ShellHitGround(wnemSimple* wn, soModuleAccesser* acc) {
         wnemCommonProc::Report("call wnemCommonProc::ShellHitGround  \n");
         wn->SetDeadMode();
         acc->getCollisionAttackModule().clearAll();
-        if (fn_41_31960(wn, 1)) {
+        if (wn->existAnimCmd(1)) {
             wn->executeAnimCmd(1u);
         }
-        if (fn_41_31960(wn, 8)) {
+        if (wn->existAnimCmd(8)) {
             wn->executeAnimCmd(8u);
         }
-        if (fn_41_31960(wn, 3)) {
+        if (wn->existAnimCmd(3)) {
             wn->executeAnimCmd(3u);
         }
         wn->m_accel.m_y = 0.0f;
@@ -319,13 +317,13 @@ void wnemCommonProc::ShellHitGround(wnemSimple* wn, soModuleAccesser* acc) {
     }
     bool hasEndFrames = false;
     if (param != NULL) {
-        s32 frames = fn_41_33AD0(&param->m_endFrames, acc);
+        s32 frames = wnemSimple::getValueInt(&param->m_endFrames, acc);
         if (frames != 0) {
             hasEndFrames = true;
         }
     }
     if (hasEndFrames) {
-        s32 endFrames = fn_41_33AD0(&param->m_endFrames, acc);
+        s32 endFrames = wnemSimple::getValueInt(&param->m_endFrames, acc);
         if (wn->getFrameCounter(1) >= endFrames) {
             acc->getCollisionAttackModule().clearAll();
             wn->RequestDeactive();
