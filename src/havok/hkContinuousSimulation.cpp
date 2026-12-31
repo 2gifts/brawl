@@ -696,18 +696,26 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
 
 // HYPOTHESIS: the solver step values filled from the solver and step infos in an inline.
 static inline void hkSolverStepValues_init(hkSolverStepValues& values, const hkSolverInfo& si, const hkStepInfo& stepInfo) {
-    values.m_unk00 = si.m_unk124;
-    values.m_unk04 = si.m_unk124 * si.m_unk130;
+    // HYPOTHESIS: the derived values are computed before any field is stored (the target's load order).
+    hkReal unk00 = si.m_unk124;
+    hkReal unk04 = si.m_unk124 * si.m_unk130;
+    hkReal unk18 = si.m_unk138 * si.m_unk134;
+    hkReal unk1C = si.m_unk54 * si.m_unk128;
+    hkReal unk24 = si.m_unk5C * si.m_unk128;
+    hkReal deltaTime = stepInfo.m_deltaTime;
+    hkReal invDeltaTime = stepInfo.m_invDeltaTime;
+    values.m_unk00 = unk00;
+    values.m_unk04 = unk04;
     values.m_unk08 = si.m_unk128;
     values.m_unk14 = si.m_unk138;
-    values.m_unk18 = si.m_unk138 * si.m_unk134;
+    values.m_unk18 = unk18;
     values.m_unk38 = si.m_unk04;
     values.m_unk3C = si.m_unk08;
-    values.m_unk1C = si.m_unk54 * si.m_unk128;
+    values.m_unk1C = unk1C;
     values.m_unk20 = si.m_unk08;
-    values.m_unk24 = si.m_unk5C * si.m_unk128;
-    values.m_deltaTime = stepInfo.m_deltaTime;
-    values.m_invDeltaTime = stepInfo.m_invDeltaTime;
+    values.m_unk24 = unk24;
+    values.m_deltaTime = deltaTime;
+    values.m_invDeltaTime = invDeltaTime;
 }
 
 // HYPOTHESIS: the entity's island getter (the returned value is coloured after the other locals).
