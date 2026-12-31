@@ -12799,6 +12799,7 @@ CC008000:WGPIPE
 80487408:__vt__14hkCapsuleShape
 80487448:__vt__13hkConvexShape
 80487488:__vt__22hkConvexTranslateShape
+80487508:__vt__21hkConvexVerticesShape
 80487588:__vt__15hkFastMeshShape
 804875E0:__vt__7hkShape
 80487688:__vt__11hkMeshShape
@@ -12995,6 +12996,7 @@ CC008000:WGPIPE
 80532730:hkConvexShapeClass
 80532758:hkConvexTranslateShapeTypeInfo
 80532768:hkConvexTranslateShapeClass
+80532790:hkConvexVerticesShapeTypeInfo
 805327A0:hkConvexVerticesShapeFourVectorsClass
 805327C4:hkConvexVerticesShapeClass
 805327E8:hkCylinderShapeTypeInfo
