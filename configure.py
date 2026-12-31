@@ -7585,7 +7585,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_earth/st_earth.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_branch.cpp"),
-            Object(NonMatching, "mo_stage/st_earth/gr_earth_chappy.cpp"),
+            Object(Matching, "mo_stage/st_earth/gr_earth_chappy.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_leaf.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_mainbg.cpp"),
             Object(Matching, "mo_stage/st_earth/gr_earth_oniyon.cpp"),

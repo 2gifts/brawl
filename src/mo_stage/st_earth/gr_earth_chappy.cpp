@@ -42,6 +42,15 @@ struct grEarthChappyMarker {
 static grEarthChappyMarker sMarkerA(0xFF, 0);
 static grEarthChappyMarker sMarkerB(0xFF, 1);
 
+grEarthChappy* grEarthChappy::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grEarthChappy* ground = new (Heaps::StageInstance) grEarthChappy(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grEarthChappy::grEarthChappy(const char* taskName) : grEarth(taskName), m_snd(), m_subject(0, 1) {
     m_posGimmickWork = NULL;
     m_started = 0;
@@ -85,15 +94,6 @@ grEarthChappy::grEarthChappy(const char* taskName) : grEarth(taskName), m_snd(),
     m_itemEvent = 0;
     m_eatState = 0;
     m_trigger = NULL;
-}
-
-grEarthChappy* grEarthChappy::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grEarthChappy* ground = new (Heaps::StageInstance) grEarthChappy(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grEarthChappy::~grEarthChappy() {
