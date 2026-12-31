@@ -43,8 +43,6 @@ static inline int getRow(int size) {
     return row;
 }
 
-// MATCH-ONLY: the original loops are not unrolled
-#pragma opt_unroll_loops off
 hkThreadMemory::hkThreadMemory(hkMemory* memory, int maxFreeListSize) {
     m_referenceCount = 1;
     m_stackTop = 0;
@@ -74,7 +72,6 @@ hkThreadMemory::hkThreadMemory(hkMemory* memory, int maxFreeListSize) {
         m_rowToSize[row] = size;
     }
 }
-#pragma opt_unroll_loops reset
 
 void hkThreadMemory::releaseCachedMemory() {
     for (int i = 16; i >= 0; i--) {

@@ -1,5 +1,3 @@
-// MATCH-ONLY: use the existing Fighter virtual layout selected by the native eat-item call.
-#define FT_FIGHTER_ANIMCMD_LONG
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>

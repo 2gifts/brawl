@@ -1,22 +1,7 @@
-// MATCH-ONLY: Spring's native getter relocations target sora_melee's existing
-// specialization; this TU must not inline or emit a replacement getter body.
-#define SO_EVENT_OBSERVER_ID_OUT_OF_LINE
-// MATCH-ONLY: the spring offset uses its original module-local Vec2 constructor.
-#define MT_VEC2F_CTOR_NOINLINE
-// MATCH-ONLY: status resets call the original scalar Vec2 assignment.
-#define MT_VEC2F_ASSIGN_NOINLINE
-// MATCH-ONLY: the spring emits its native XY-plus-Z constructor.
-#define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE
-// MATCH-ONLY: the spring calls the module's scalar Vec3 assignment.
-#define MT_VEC3F_ASSIGN_NOINLINE
-// MATCH-ONLY: the presenter's constructor starts its list lookup from the cached list member.
-#define SO_EVENT_PRESENTER_LOOKUP_FROM_MEMBER
+#define SO_EVENT_OBSERVER_ID_OUT_OF_LINE // BYTES: the unit calls sora_melee's getObserverId instead of expanding it
 // The shoot event is default constructed and then filled in.
 #define SO_GIMMICK_SPRING_SHOOT_DEFAULT_CTOR
-// MATCH-ONLY: retain the native one-word null-input result (as in the Snake C4 unit).
-#define IP_INPUT_BUTTON_RAW
-// MATCH-ONLY: the null input answers its sticks with inline stores although Vec2f's constructor is out of line here.
-#define IP_NULL_STICK_ZERO_FIELDS
+#define IP_INPUT_BUTTON_RAW // BYTES: IpNull::getButton returns the raw button mask (8 bytes, not a struct copy)
 #define SO_GIMMICK_EVENT_PRESENTER_IMPLICIT_DTOR // BYTES: its weak copy follows Weapon::onDeactivate
 #define WN_WEAPON_BUILDER
 #define WN_SHARED_ARRAYS_1
@@ -124,26 +109,16 @@ void wnSonicGimmickJump::shoot() {
 
 void wnSonicGimmickJump::notifyEventChangeStatus(int kind, int prevKind, const soStatusData* data, soModuleAccesser* acc) {
     Weapon::notifyEventChangeStatus(kind, prevKind, data, acc);
-    if (false) { Vec2f unused(0.0f, 0.0f); } // MATCH-ONLY: places the weak Vec2f constructor after this function.
     // HYPOTHESIS: names of the spring's article statuses remain unresolved.
     if (kind == 1) {
         soKineticEnergyNormal& normal = dynamic_cast<soKineticEnergyNormal&>(
             *m_moduleAccesser->getKineticModule().getEnergy(0));
         soModuleAccesser* const& ownAcc = static_cast<soModuleAccesser*>(m_moduleAccesser);
-        float speedY = soValueAccesser::getConstantFloat(acc, 0xFA4, 0);
-        Vec2f speed;
-        speed.m_x = 0.0f;
-        speed.m_y = speedY;
+        Vec2f speed(0.0f, soValueAccesser::getConstantFloat(acc, 0xFA4, 0));
         normal.resetEnergy(0, speed, Vec3f(0.0f, 0.0f, 0.0f), ownAcc);
-        float accelerationY = soValueAccesser::getConstantFloat(acc, 0xFA5, 0);
-        Vec2f acceleration;
-        acceleration.m_x = 0.0f;
-        acceleration.m_y = accelerationY;
+        Vec2f acceleration(0.0f, soValueAccesser::getConstantFloat(acc, 0xFA5, 0));
         normal.m_accel = acceleration;
-        float targetY = soValueAccesser::getConstantFloat(acc, 0xFA6, 0);
-        Vec2f target;
-        target.m_x = 0.0f;
-        target.m_y = targetY;
+        Vec2f target(0.0f, soValueAccesser::getConstantFloat(acc, 0xFA6, 0));
         normal.m_speedTarget = target;
         m_moduleAccesser->getKineticModule().enableEnergy(0);
         soKineticEnergyRotNormal& angular = dynamic_cast<soKineticEnergyRotNormal&>(
@@ -160,20 +135,11 @@ void wnSonicGimmickJump::notifyEventChangeStatus(int kind, int prevKind, const s
         soKineticEnergyNormal& normal = dynamic_cast<soKineticEnergyNormal&>(
             *m_moduleAccesser->getKineticModule().getEnergy(0));
         soModuleAccesser* const& ownAcc = static_cast<soModuleAccesser*>(m_moduleAccesser);
-        float speedY = soValueAccesser::getConstantFloat(acc, 0xFA9, 0);
-        Vec2f speed;
-        speed.m_x = 0.0f;
-        speed.m_y = speedY;
+        Vec2f speed(0.0f, soValueAccesser::getConstantFloat(acc, 0xFA9, 0));
         normal.resetEnergy(0, speed, Vec3f(0.0f, 0.0f, 0.0f), ownAcc);
-        float accelerationY = soValueAccesser::getConstantFloat(acc, 0xFA5, 0);
-        Vec2f acceleration;
-        acceleration.m_x = 0.0f;
-        acceleration.m_y = accelerationY;
+        Vec2f acceleration(0.0f, soValueAccesser::getConstantFloat(acc, 0xFA5, 0));
         normal.m_accel = acceleration;
-        float targetY = soValueAccesser::getConstantFloat(acc, 0xFA6, 0);
-        Vec2f target;
-        target.m_x = 0.0f;
-        target.m_y = targetY;
+        Vec2f target(0.0f, soValueAccesser::getConstantFloat(acc, 0xFA6, 0));
         normal.m_speedTarget = target;
         m_moduleAccesser->getKineticModule().enableEnergy(0);
         soKineticEnergyRotNormal& angular = dynamic_cast<soKineticEnergyRotNormal&>(
@@ -202,8 +168,7 @@ void wnSonicGimmickJump::updateNodeSRT() {
 
 void wnSonicGimmickJump::notifyEventGimmick(soGimmickEventArgs* args, int*) {
     if (args->m_kind == Gimmick::Event_Exit) return;
-    // MATCH-ONLY: preserve the original exclusive range comparisons.
-    if (args->m_kind <= Gimmick::Spring_Event_On - 1 || args->m_kind >= Gimmick::Spring_Event_Pos + 1) return;
+    if (args->m_kind <= Gimmick::Spring_Event_Begin || args->m_kind >= Gimmick::Spring_Event_End) return;
     switch (args->m_kind) {
     case Gimmick::Spring_Event_On: {
         soModuleAccesser* acc = m_moduleAccesser;

@@ -26,9 +26,11 @@ namespace Gimmick {
 
         Ladder_Event_Get_Info = 0x14,
 
+        Spring_Event_Begin = 0x16, // HYPOTHESIS: name; every group leaves a free value before and after its events
         Spring_Event_On = 0x17,
         Spring_Event_Shoot = 0x18,
         Spring_Event_Pos = 0x19,
+        Spring_Event_End = 0x1A,
 
         Truck_Event_In = 0x1C,
         Truck_Event_Ride = 0x1D,
