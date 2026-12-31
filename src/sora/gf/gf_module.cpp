@@ -323,12 +323,8 @@ static inline int findFreeModuleInfo(gfModuleInfo* infos) {
     return -1;
 }
 
-// Finds the slot of a module (or takes a free one) and starts reading "dvd:/module/<name>" for the first request.
-void gfModuleManager::loadModuleRequest(LoadRequestResult* result, gfModuleManager* manager, const char* moduleName,
-                                        HeapType heapType, bool link, bool cached) {
-    void* heap = gfHeapManager::getHeap(heapType);
+static inline gfModuleInfo* entryModuleInfo(gfModuleManager* manager, gfModuleInfo* infos, const char* moduleName) {
     gfModuleInfo* info;
-    gfModuleInfo* infos = manager->m_moduleInfos;
     int index = findModuleInfo(manager, infos, moduleName);
     if (index != -1) {
         info = &manager->m_moduleInfos[index];
@@ -349,6 +345,19 @@ void gfModuleManager::loadModuleRequest(LoadRequestResult* result, gfModuleManag
         info->m_refCount = 0;
         strncpy(&info->m_moduleName, moduleName, 0x1F);
     }
+    return info;
+}
+
+static inline gfModuleInfo* requestModuleInfo(gfModuleManager* manager, const char* moduleName) {
+    gfModuleInfo* infos = manager->m_moduleInfos;
+    return entryModuleInfo(manager, infos, moduleName);
+}
+
+// Finds the slot of a module (or takes a free one) and starts reading "dvd:/module/<name>" for the first request.
+void gfModuleManager::loadModuleRequest(LoadRequestResult* result, gfModuleManager* manager, const char* moduleName,
+                                        HeapType heapType, bool link, bool cached) {
+    void* heap = gfHeapManager::getHeap(heapType);
+    gfModuleInfo* info = requestModuleInfo(manager, moduleName);
     if (++info->m_refCount == 1) {
         char path[0x40];
         strcpy(path, "dvd:/module/");
@@ -369,28 +378,7 @@ void gfModuleManager::loadModuleRequest(LoadRequestResult* result, gfModuleManag
 void gfModuleManager::loadModuleRequestOnImage(const char* moduleName, HeapType heapType, gfModuleHeader* moduleHeader,
                                                int* nodeSize) {
     void* heap = gfHeapManager::getHeap(heapType);
-    gfModuleInfo* infos = m_moduleInfos;
-    gfModuleInfo* info;
-    int index = findModuleInfo(this, infos, moduleName);
-    if (index != -1) {
-        info = &m_moduleInfos[index];
-    } else {
-        info = &m_moduleInfos[findFreeModuleInfo(infos)];
-        info->m_module = NULL;
-        info->m_heap = NULL;
-        info->m_buffer = 0;
-        info->m_fileHandle = gfFileIOHandle();
-        info->m_isLinkRequested = false;
-        info->m_isRequested = info->m_isBufferReady = info->m_isLoaded = info->m_flag08 = false;
-        info->m_isAllocated = true;
-        info->m_moduleName = 0;
-        info->m_image = NULL;
-        info->m_heap = NULL;
-        info->m_isRequested = true;
-        info->m_isBufferReady = true;
-        info->m_refCount = 0;
-        strncpy(&info->m_moduleName, moduleName, 0x1F);
-    }
+    gfModuleInfo* info = requestModuleInfo(this, moduleName);
     if (++info->m_refCount == 1) {
         // HYPOTHESIS: the path is built as in loadModuleRequest but nothing reads it here.
         char path[0x40];
