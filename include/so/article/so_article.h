@@ -60,12 +60,10 @@ public:
     // MATCH-ONLY (opt-in, wn_em_simple.cpp): as below, but the nullable base is constructed inline (same value, false).
     soArticle(s16 manageId, s16 unitId) :
         soNullable(), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
-#elif defined(SO_ARTICLE_CTOR_LOCAL_STORE)
-    // MATCH-ONLY (opt-in, wn_weapon.cpp): the presenter's lookup fills a local that is stored once.
+#else
+    // The presenter's lookup fills a local that is stored once (checked against the Weapon constructor).
     soArticle(s16 manageId, s16 unitId) :
         soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
-#else
-    soArticle(s16 manageId, s16 unitId) : soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId) { }
 #endif
     soArticle() { }
 #ifdef SO_NULL_UNIT

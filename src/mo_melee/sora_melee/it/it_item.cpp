@@ -23,7 +23,6 @@
 
 #define IT_GEN_SHEET_KIND_INLINE_CTOR // the item sheets are built inline here
 #define SO_JOSTLE_MODULE_SET_PRIORITY_ARG
-#define SO_RESOURCE_ID_INDEX_ARG_U32
 #define IT_RESOURCE_MODULE_REF_BASE // the item resource module refers to another module when the item borrows one
 #define IT_CUSTOMIZER_BOOL_HOOKS // the default hooks below return values, see it/item.h
 #define MT_VEC3F_MUL_INLINE // paired-single Vec3f scale, as in the original code

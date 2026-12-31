@@ -24,11 +24,9 @@
 #define WN_ARTICLE_ANIMCMD_INT
 #define SO_STAGE_OBJECT_ANIMCMD_LONG_NAME // the base copy is named with a long index (so/stageobject.h)
 #define SO_ARTICLE_DTOR_INLINE
-#define SO_ARTICLE_CTOR_LOCAL_STORE
 #define SO_MODEL_CONSTRUCT_INSTANCE_RAW
 #define SO_COMMON_DATA_RES_FILE_GETTERS
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
-#define SO_RESOURCE_ID_INDEX_ARG_U32
 #define SO_LINK_LOUPE_NO_INT
 // BYTES: MWCC writes the type records and vtables of a unit in the reverse order of its class definitions, and the
 // records that pending template members ask for (the event unit wrappers) after them, in the order the observer
@@ -93,8 +91,17 @@ enum {
     Weapon_Work_Flag_Keep_Model = 0x12000001,
 };
 
-// MATCH-ONLY: the unit's constant pool opens with seven unread floats (the first hit stop table of the original).
-extern const float lbl_27_rodata_2738[7] = {0.3846154f, 5.0f, 30.0f, 1.5f, 0.05f, 14.0f, 80.0f};
+// Hit stop constants of an article: the fixed counterparts of the common constants 0x7e2-0x7ef that
+// soDamageUtilActor::calcHitStopFrame reads for a fighter. They open the unit's constant pool and are not read: the
+// code below uses pooled copies of the values (the same three open wn_pit_ikarus.cpp and wn_snake_nikita_missile.cpp).
+// HYPOTHESIS: the names.
+extern const float g_wnHitStopFrameMul = 0.3846154f;
+extern const float g_wnHitStopFrameAdd = 5.0f;
+extern const float g_wnHitStopFrameMax = 30.0f;
+extern const float g_wnHitStopElectricScale = 1.5f;
+extern const float g_wnHitStopParalyzeScale = 0.05f;
+extern const float g_wnHitStopParalyzeAdd = 14.0f;
+extern const float g_wnHitStopParalyzeMax = 80.0f;
 
 // Frame flag words of the work module (+8 and +0xC), cleared after every status exec.
 static u32* workWord(soModuleAccesser* acc, int offset) {
@@ -585,7 +592,7 @@ void Weapon::notifyEventCollisionAttack(float power, const soCollisionLog* colli
             float reboundY = 0.0f;
             if (moduleAccesser->getCollisionAttackModule().checkRebound(moduleAccesser, &dynamic_cast<StageObject&>(*task),
                                                                         collisionLog, power, &reboundX, &reboundY)) {
-                reboundX = 0.0f; // MATCH-ONLY: a dead store; the original still tests the result
+                return;
             }
         }
         break;
@@ -667,14 +674,24 @@ int Weapon::getOwnerDeactiveTreatType() {
     return wnInfo::getOwnerDeactiveTreatType(m_subKind);
 }
 
-// MATCH-ONLY: the second hit stop table of the original's constant pool. setHitStop reads three of its values through the
-// pool base, so they are three objects here (named by their address).
-static const float lbl_27_rodata_2780[4] = {0.3846154f, 14.0f, 0.05f, 80.0f};
-static const float lbl_27_rodata_2790[2] = {5.0f, 1.5f};
-static const float lbl_27_rodata_2798[1] = {30.0f};
+// HYPOTHESIS: the hit stop of an attack with the paralyze and electric cases, the article counterpart of
+// soDamageUtilActor::calcHitStopFrame. Nothing calls it and the linker dropped it from the module; the evidence is its
+// literals, which sit in the unit's constant pool in this order (0.3846154, 14, 0.05, 80, 5, 1.5, 30) just ahead of
+// the ones setHitStop shares with it.
+int wnCalcHitStopFrame(float power, float scale, int attribute) {
+    if (attribute == soCollisionAttackData::Attribute_Paralyze) {
+        return soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopParalyzeAdd,
+                                                  scale * g_wnHitStopParalyzeScale, g_wnHitStopParalyzeMax);
+    }
+    if (attribute == soCollisionAttackData::Attribute_Electric) {
+        return soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopFrameAdd,
+                                                  scale * g_wnHitStopElectricScale, g_wnHitStopFrameMax);
+    }
+    return soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopFrameAdd, scale, g_wnHitStopFrameMax);
+}
 
 void Weapon::setHitStop(float power, bool allowSdi, float minFrame) {
-    int frames = soStopModuleImpl::calcHitStopFrame(power, lbl_27_rodata_2780[0], lbl_27_rodata_2790[0], minFrame, lbl_27_rodata_2798[0]);
+    int frames = soStopModuleImpl::calcHitStopFrame(power, g_wnHitStopFrameMul, g_wnHitStopFrameAdd, minFrame, g_wnHitStopFrameMax);
     m_moduleAccesser->getStopModule().setHitStopFrame(frames, allowSdi);
 }
 

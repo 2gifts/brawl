@@ -50,8 +50,8 @@ public:
     ftPopoResourceIdAccesserImpl(soModuleAccesser* acc) :
         ftResourceIdAccesserImpl(acc), m_mdlResIndex(0) { }
     virtual ~ftPopoResourceIdAccesserImpl() { }
-    virtual void setMdlResIndex(u16 idx) { m_mdlResIndex = idx; }
-    virtual void setTexResIndex(u16 idx) { }
+    virtual void setMdlResIndex(u32 idx) { m_mdlResIndex = idx; }
+    virtual void setTexResIndex(u32 idx) { }
     virtual u32 getTexResIndex() { return 0; }
     virtual u32 getMdlResIndex() { return m_mdlResIndex; }
 };
