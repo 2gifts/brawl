@@ -35,8 +35,9 @@ void ftZeldaStatusUniqProcessSpecialHi::initStatus(soModuleAccesser* moduleAcces
 
 inline ftZeldaStatusUniqProcessSpecialHi::~ftZeldaStatusUniqProcessSpecialHi() { }
 
-// MATCH-ONLY: name the weak destructor before the static initializer; the unused function is stripped, but its first
-// reference moves the vtable after the dynamic_cast RTTI chain as in the original.
+// BYTES: the weak destructor is first used here (weak copy order: before the static initializer), as the zero-code
+// first use in gr_fzero_car.cpp; the linker strips this unused function. Without it the module's .data and the static
+// initializer's relocations differ (the vtable must come after the dynamic_cast type records).
 static void nameDestructorFirst(ftZeldaStatusUniqProcessSpecialHi* process) {
     process->~ftZeldaStatusUniqProcessSpecialHi();
 }

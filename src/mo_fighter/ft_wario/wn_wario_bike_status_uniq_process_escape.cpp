@@ -38,7 +38,7 @@ void wnWarioBikeStatusUniqProcessEscape::execFixPos(soModuleAccesser* a) {
     } else {
         if (!front && rear) {
             angle -= param->unk64;
-            // MATCH-ONLY: the native airborne branches retain these ground clamps.
+            // The original clamps the airborne steps too, while touching the ground (never true in this branch).
             if (groundTouch && angle < groundAngle) angle = groundAngle;
         } else if (!rear && front) {
             angle += param->unk64;
