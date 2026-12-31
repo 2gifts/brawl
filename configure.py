@@ -2706,7 +2706,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_adv_menu/mu_adv_selmap.cpp"),
+            Object(Matching, "mo_adv_menu/mu_adv_selmap.cpp"),
             Object(Matching, "mo_adv_menu/mu_adv_comer.cpp"),
         ],
     },
