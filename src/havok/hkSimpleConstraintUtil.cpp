@@ -79,14 +79,16 @@ void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA,
 void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, const hkVector4& impulse, hkBodyVelocity& bodyA,
                                          hkBodyVelocity& bodyB) {
     hkVector4 worldImpulse;
-    worldImpulse._setMul3(info.m_base, impulse);
-    bodyA.m_linear.addMul4(info.m_bodyInfo[0].m_invMass, worldImpulse);
+    hkSetRotatedDirByIndex(worldImpulse, info.m_base, impulse);
+    hkSimdReal invMassA = info.m_bodyInfo[0].m_invMass;
+    bodyA.m_linear.addMul4(invMassA, worldImpulse);
     hkVector4 angA;
-    angA._setMul3(info.m_bodyInfo[0].m_invIjac, impulse);
-    bodyB.m_linear.subMul4(info.m_bodyInfo[1].m_invMass, worldImpulse);
+    hkSetRotatedDirByIndex(angA, info.m_bodyInfo[0].m_invIjac, impulse);
+    hkSimdReal invMassB = info.m_bodyInfo[1].m_invMass;
+    bodyB.m_linear.subMul4(invMassB, worldImpulse);
     bodyA.m_angular.add4(angA);
     hkVector4 angB;
-    angB._setMul3(info.m_bodyInfo[1].m_invIjac, impulse);
+    hkSetRotatedDirByIndex(angB, info.m_bodyInfo[1].m_invIjac, impulse);
     bodyB.m_angular.sub4(angB);
     bodyA.m_angular.w = 0.0f;
     bodyB.m_angular.w = 0.0f;

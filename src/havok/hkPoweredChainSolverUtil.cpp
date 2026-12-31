@@ -730,8 +730,8 @@ static inline hkReal hkPoweredChain_angularDv0(const hkPoweredChainVelocityJacob
     hkVector4 pa;
     hkVector4 pb;
     da.setSub4(hkPoweredChain_angularVel(a), hkPoweredChain_sumAngularVel(a));
-    db.setSub4(hkPoweredChain_angularVel(b), hkPoweredChain_sumAngularVel(b));
     pa.setMul4(da, jac.m_angularA);
+    db.setSub4(hkPoweredChain_angularVel(b), hkPoweredChain_sumAngularVel(b));
     pb.setMul4(db, jac.m_angularB);
     hkVector4 q;
     hkVector4 sa = hkPoweredChain_sumAngularVel(a);
@@ -746,7 +746,7 @@ static inline hkReal hkPoweredChain_angularDv0(const hkPoweredChainVelocityJacob
     v.mul4(damping);
     hkVector4 r;
     r.setAdd4(q, v);
-    hkReal dot = (r.x + r.y) + r.z;
+    hkSimdReal dot = r.horizontalAdd3();
     return tau * jac.m_angularB.w - dot;
 }
 
@@ -755,13 +755,15 @@ static inline hkReal hkPoweredChain_angularDv0(const hkPoweredChainVelocityJacob
 // TODO: clean up: raw member layouts.
 extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInfo* info,
                             hkPoweredChainMotorOutput_80292B24* output) {
+    const int* offsets = &info->m_accumulatorOffsets[row];
     const hkVelocityAccumulator* accA =
-        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
+        (const hkVelocityAccumulator*)(info->m_accumulators + offsets[0]);
     const hkVelocityAccumulator* accB =
-        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
+        (const hkVelocityAccumulator*)(info->m_accumulators + offsets[1]);
     const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
     const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
-    output[row].values[channel] = hkPoweredChain_angularDv0(jac, accA, accB, info->m_bodyInfo, motor.d, motor.e);
+    hkPoweredChainMotorOutput_80292B24& result = output[row];
+    result.values[channel] = hkPoweredChain_angularDv0(jac, accA, accB, info->m_bodyInfo, motor.d, motor.e);
 }
 
 // hkPoweredChain_ComputeConstraintMatrix_DiagonalAtRow (map name): the 6x6 block of one chain link with itself.
