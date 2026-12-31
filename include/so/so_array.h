@@ -1033,13 +1033,19 @@ public:
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     virtual void clear();
 #endif
+#ifndef SO_ARRAY_VECTOR_ABSTRACT_DTOR_AFTER_CLEAR
     virtual ~soArrayVectorAbstract();
+#endif
     virtual void pop();
     virtual void insert(s32 index, const T& newElement);
     virtual void erase(s32 index);
     virtual void set(s32 start, const T& elm, s32 count);
 #ifndef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     virtual void clear();
+#endif
+#ifdef SO_ARRAY_VECTOR_ABSTRACT_DTOR_AFTER_CLEAR
+    // BYTES: opt-in (ft_entry): the destructor is declared after clear, its weak copy follows push, erase and clear.
+    virtual ~soArrayVectorAbstract();
 #endif
     virtual bool isNull() const;
     virtual s32 capacity() const = 0;

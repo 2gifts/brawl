@@ -1,3 +1,6 @@
+#define SO_ARRAY_VECTOR_ABSTRACT_DTOR_AFTER_CLEAR
+#define SO_ARRAY_FIXED_PURE_IS_NULL
+#define FT_ENTRY_ARRAY_AT_THROUGH_BASE
 #define SO_ARRAY_VECTOR_NATIVE
 #define SO_EVENT_UNIT_IMPL_OUT_OF_CLASS
 #define SO_EVENT_UNIT_WORK_AREA_DTOR_OWNER
@@ -10,6 +13,22 @@
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
+#include <so/so_array.h>
+// BYTES: the weak members come out template by template, in the reverse order of these first declarations.
+template <class T>
+class soInstanceManagerFullProperty;
+template <class T>
+class soEventUnitWrapper;
+template <class T>
+class soInstanceManagerFixed;
+template <class T>
+class soInstanceUnitFullProperty;
+template <class T>
+class soEventUnitImpl;
+template <class T, u32 C>
+class soInstanceManagerFullPropertyVector;
+template <typename T, s32 C>
+class soEventUnitWithWorkArea;
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
 #include <ft/ft_entry.h>
@@ -902,7 +921,7 @@ bool ftEntry::setFinal(bool isDiscretion) {
         if (fighter != NULL && fighter->isAcceptFinal() == true) {
             int count = g_ftEntryManager->getEntryCount();
             for (int i = 0; i < count; i++) {
-                removeFinalResource(g_ftEntryManager->m_entryArrayVector.at(i));
+                removeFinalResource(static_cast<soArray<ftEntry*>&>(g_ftEntryManager->m_entryArrayVector).at(i));
             }
             fighter->setAvailableFinal(isDiscretion);
             ftSlot& slot = g_ftSlotManager->m_slots[m_slotIndex];
@@ -1469,7 +1488,7 @@ int ftEntryManager::enumEntryId(int* entryIds) const {
     int count = 0;
     int size = m_entryArrayVector.size();
     for (int i = 0; i < size; i++) {
-        *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
+        *entryIds++ = static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
         count++;
     }
     return count;
@@ -1484,12 +1503,12 @@ int ftEntryManager::enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, 
     for (int i = 0; i < size; i++) {
         bool found;
         if (outs != NULL) {
-            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, out, includeSub);
+            found = static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->isIncludeFighter(rect, out, includeSub);
         } else {
-            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, NULL, includeSub);
+            found = static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->isIncludeFighter(rect, NULL, includeSub);
         }
         if (found == true) {
-            *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
+            *entryIds++ = static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
             out++;
             count++;
         }
@@ -1657,8 +1676,8 @@ void ftEntryManager::startSwap(Vec3f* pos, float radius, int frame) {
     int entryCount = 0;
     int count = m_entryArrayVector.size();
     for (int i = 0; i < count; i++) {
-        if (m_entryArrayVector.at(i)->isHeartSwapEnable() == true && m_entryArrayVector.at(i)->isInRange(pos, radius) == true) {
-            int entryId = m_entryArrayVector.at(i)->m_entryId;
+        if (static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i)->isHeartSwapEnable() == true && static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i)->isInRange(pos, radius) == true) {
+            int entryId = static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
             entryIds[entryCount] = entryId;
             entryCount++;
         }
@@ -1698,7 +1717,7 @@ void ftEntryManager::endSwap(bool unk) {
 void ftEntryManager::process() {
     int count = m_entryArrayVector.size();
     for (int i = 0; i < count; i++) {
-        m_entryArrayVector.at(i)->process();
+        static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i)->process();
     }
 }
 
@@ -1715,7 +1734,7 @@ void ftEntryManager::processHit() {
         // helper forms are one to six registers off).
         int const& count = m_entryArrayVector.size();
         for (int i = 0; i < count; i++) {
-            if (m_entryArrayVector.at(i)->m_heartSwapEntryId != -1 && !m_entryArrayVector.at(i)->isHeartSwapEnable()) {
+            if (static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_heartSwapEntryId != -1 && !static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i)->isHeartSwapEnable()) {
                 m_heartSwapTimer = 60;
                 return;
             }
@@ -1724,6 +1743,6 @@ void ftEntryManager::processHit() {
     }
     int count = m_entryArrayVector.size();
     for (int i = 0; i < count; i++) {
-        applyRequestedScaling(m_entryArrayVector.at(i));
+        applyRequestedScaling(static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(i));
     }
 }

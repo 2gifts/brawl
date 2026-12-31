@@ -32,7 +32,12 @@ public:
 #if defined(FT_ENTRY_UNIT) || defined(FT_ENTRY_MANAGER_GETTERS)
     void setSwap(bool isStart, int entryId1, int entryId2, bool unk, int frame);
     int getEntryCount() { return m_entryArrayVector.size(); }
+#ifdef FT_ENTRY_ARRAY_AT_THROUGH_BASE
+    // BYTES: ft_entry reads the entries through the array base, so soArrayVectorAbstract::at comes out with the accessors.
+    ftEntry* getEntry(int index) { return static_cast<soArray<ftEntry*>&>(m_entryArrayVector).at(index); }
+#else
     ftEntry* getEntry(int index) { return m_entryArrayVector.at(index); }
+#endif
     void eraseEntry(int entryId) {
         int count = getEntryCount();
         for (int i = 0; i < count; i++) {
