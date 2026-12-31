@@ -1,3 +1,8 @@
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_EVENT_UNIT_IMPL_OUT_OF_CLASS
+#define SO_EVENT_UNIT_WORK_AREA_DTOR_OWNER
+#define FT_ENTRY_OBSERVER_RECORDS
+#define SO_INSTANCE_MANAGER_ADD_PLAIN_RECORD
 #define FT_ENTRY_UNIT
 #define SO_INSTANCE_MANAGER_SIMPLE_NATIVE
 #define FT_INSTANCE_MANAGER_UNIT
@@ -5,7 +10,6 @@
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
-#define WN_EVENT_UNIT_DTOR_INLINE
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
 #include <ft/ft_entry.h>
@@ -60,6 +64,13 @@ ftEntry::ftEntry() :
 static inline void setInstance(ftEntry::Instance& instance, ftKind kind) {
     instance.m_fighter = NULL;
     instance.m_kind = kind;
+}
+
+inline void ftEntry::setTeam(int team, int pointTeam, bool isEnd) {
+    getActiveFighter(this)->setTeam(team, pointTeam, isEnd);
+    if (_0xe & 2) {
+        m_instances[1].m_fighter->setTeam(team, pointTeam, isEnd);
+    }
 }
 
 void ftEntry::init(u8 entryCount, const ftKind* kinds, const ftEntryParam* param, int slotIndex, HeapType heap) {
@@ -210,6 +221,19 @@ static inline void standbyInstance(ftEntry::Instance& instance) {
     instance.m_fighter->standby(1);
 }
 
+static inline bool createRestInstance(ftEntry* entry) {
+    u8 count = entry->m_entryCount;
+    for (u8 i = 0; i < count; i++) {
+        if (entry->getFighter(i) == NULL) {
+            Fighter* fighter = createFighter(entry, i);
+            fighter->postCreate();
+            fighter->deactivate();
+            return true;
+        }
+    }
+    return false;
+}
+
 // The Pokemon on standby are created later, one per frame (createRestInstance).
 void ftEntry::createInstance() {
     for (u8 i = 0; i < m_entryCount; i++) {
@@ -258,243 +282,9 @@ inline void ftEntry::removeTemporaryCamera() {
     m_temporaryCameraFrame = -1;
 }
 
-void ftEntry::processTemporaryCamera() {
-    if (m_interpolateCameraFrame >= 0) {
-        m_interpolateCameraFrame--;
-        if (m_temporaryCamera != NULL) {
-            Vec3f prevPos = m_temporaryCamera->m_pos;
-            Vec3f pos = prevPos + (m_interpolateCameraPos - prevPos) * m_interpolateCameraRate;
-            setTemporaryCameraPos(&pos);
-            *reinterpret_cast<Vec3f*>(&m_temporaryCamera->_5C[4]) = pos - prevPos;
-        }
-        if (m_interpolateCameraFrame < 0) {
-            m_interpolateCameraFrame = -1;
-            removeTemporaryCamera();
-        }
-    } else if (m_temporaryCameraFrame >= 0) {
-        if (--m_temporaryCameraFrame < 0) {
-            removeTemporaryCamera();
-        }
-    }
-    if (m_temporaryCamera != NULL && m_changeSucceedWork.isActiveDummyFighter()) {
-        Vec3f pos = m_changeSucceedWork.getDummyFighterPos();
-        setTemporaryCameraPos(&pos);
-    }
-}
-
-void ftEntry::standby(int unk) {
-    for (int i = 0; i < m_entryCount; i++) {
-        Fighter* fighter = m_instances[i].m_fighter;
-        if (fighter != NULL) {
-            fighter->standby(unk);
-        }
-    }
-    m_input->setEnable(false);
-    unkF = 1;
-    unkC = 0;
-}
-
-// The sub fighter (instance 1) starts at the owner's start position with the owner's damage.
-void ftEntry::startSubFighter() {
-    if (_0xe & 2) {
-        Vec3f pos = m_owner->getStartPos();
-        float lr = m_owner->getStartLr();
-        Fighter* sub = m_instances[1].m_fighter;
-        sub->start(&pos, lr, m_owner->getDamage(), 1, g_ftManager->m_mode == 1);
-    }
-}
-
-void ftEntry::standbyAdvFollow() {
-    for (int i = 0; i < m_entryCount; i++) {
-        Fighter* fighter = m_instances[i].m_fighter;
-        if (fighter != NULL) {
-            fighter->standbyAdvFollow();
-        }
-    }
-    m_input->setEnable(false);
-}
-
-// HYPOTHESIS: the word at +0x28 of the fighter is its task id.
-int ftEntry::isExistFighter(int kind) {
-    for (int i = 0; (u8)i < m_entryCount; i++) {
-        Fighter* fighter = m_instances[(u8)i].m_fighter;
-        if (fighter != NULL && (u32)kind == *reinterpret_cast<u32*>(reinterpret_cast<u8*>(fighter) + 0x28)) {
-            return i;
-        }
-    }
-    return 0xFF;
-}
-
-// The character kind of the active instance: the forms of the characters that change (HYPOTHESIS: the trainer's Pokemon,
-// Zelda/Sheik, Samus/Zero Suit) report the form's own kind.
-int ftEntry::getCurrentInstanceGmKind() {
-    if (_0xe & 1) {
-        switch (m_instances[m_activeInstanceIndex].m_kind) {
-        case 0x1d:
-            return 0x1d;
-        case 0x1e:
-            return 0x1f;
-        case 0x1f:
-            return 0x21;
-        }
-    } else {
-        switch (m_param.m_characterKind) {
-        case 0xe:
-        case 0xf:
-            switch (m_instances[m_activeInstanceIndex].m_kind) {
-            case 0xd:
-                return 0xe;
-            case 0xe:
-                return 0xf;
-            }
-            break;
-        case 3:
-        case 4:
-            switch (m_instances[m_activeInstanceIndex].m_kind) {
-            case 3:
-                return 3;
-            case 0x18:
-                return 4;
-            }
-            break;
-        }
-    }
-    return m_param.m_characterKind;
-}
-
-void ftEntry::entryEnd() {
-    for (u8 i = 0; i < m_entryCount; i++) {
-        g_ftSlotManager->m_slots[m_slotIndex].remove(i, 0x2000, 0);
-    }
-}
-
-void ftEntry::resultEnd() {
-    for (u8 i = 0; i < m_entryCount; i++) {
-        g_ftSlotManager->m_slots[m_slotIndex].remove(i, 0x4000, 0);
-    }
-}
-
-void ftEntry::exitFinal(int unk) {
-    if ((u32)unk == 1) {
-        g_ftSlotManager->m_slots[m_slotIndex].remove(0xFF, 0x1000, 0);
-        _0x10 = 0;
-    } else {
-        _0x10 = 2;
-    }
-}
-
 static inline void notifyAdd_(ftEntry* entry, u32 variation) {
     ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
         .notifyOutsideEventAddDragoonParts(variation);
-}
-
-bool ftEntry::addDragoon(u32 variation, bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        ftEntry* entry = getEntry(m_heartSwapEntryId);
-        entry->m_owner->addDragoon(variation);
-        notifyAdd_(entry, variation);
-        if ((u8)entry->m_owner->getDragoonCount() > 2) {
-            ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
-                .notifyOutsideEventCompDragoonParts();
-            return true;
-        }
-        return false;
-    } else {
-        m_owner->addDragoon(variation);
-        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
-        ftOutsideEventPresenter presenter(manageId, m_entryId);
-        presenter.notifyOutsideEventAddDragoonParts(variation);
-        if ((u8)m_owner->getDragoonCount() > 2) {
-            s32 compManageId = g_ftManager->m_eventManageModule.getManageId();
-            ftOutsideEventPresenter compPresenter(compManageId, m_entryId);
-            compPresenter.notifyOutsideEventCompDragoonParts();
-            return true;
-        }
-    }
-    return false;
-}
-
-void ftEntry::removeDragoon(int index, bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        ftEntry* entry = getEntry(m_heartSwapEntryId);
-        entry->m_owner->removeDragoon(index);
-        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
-            .notifyOutsideEventRemoveDragoonParts(index);
-    } else {
-        m_owner->removeDragoon(index);
-        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
-        ftOutsideEventPresenter presenter(manageId, m_entryId);
-        presenter.notifyOutsideEventRemoveDragoonParts(index);
-    }
-}
-
-void ftEntry::removeDragoonAll(bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        ftEntry* entry = getEntry(m_heartSwapEntryId);
-        entry->m_owner->removeDragoonAll();
-        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
-            .notifyOutsideEventResetDragoonParts();
-    } else {
-        m_owner->removeDragoonAll();
-        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
-        ftOutsideEventPresenter presenter(manageId, m_entryId);
-        presenter.notifyOutsideEventResetDragoonParts();
-    }
-}
-
-int ftEntry::getDragoonCount(bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        return getEntry(m_heartSwapEntryId)->m_owner->getDragoonCount();
-    }
-    return m_owner->getDragoonCount();
-}
-
-int ftEntry::getDragoonVariation(int index, bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        return getEntry(m_heartSwapEntryId)->m_owner->getDragoonVariation(index);
-    }
-    return m_owner->getDragoonVariation(index);
-}
-
-void ftEntry::leaveBattle(bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        g_ftEntryManager->endSwap(false);
-    }
-    removeDragoonAll(true);
-    unk11_02 = true;
-}
-
-void ftEntry::toKnockOut(soDamageAttackerInfo* attackerInfo) {
-    if (unkF == 6) {
-        getActiveFighter(this)->toKnockOut(attackerInfo);
-    }
-}
-
-void ftEntry::setContNo(int contNo) {
-    if (m_heartSwapEntryId != -1 && g_ftEntryManager->m_isProcessHeartSwap == true) {
-        ftEntryManager* manager = g_ftEntryManager;
-        manager->setSwap(false, manager->m_heartSwapEntryId1, manager->m_heartSwapEntryId2, false, -1);
-    }
-    fn_27_124830(m_input, contNo);
-    m_param.m_contNo = contNo;
-}
-
-void ftEntry::setSlow(bool setStatus, int strength, int duration, bool isTimer) {
-    if (unkF == 6) {
-        getActiveFighter(this)->setSlow(setStatus, strength, duration, isTimer);
-        if (_0xe & 2) {
-            m_instances[1].m_fighter->setSlow(setStatus, strength, duration, isTimer);
-        }
-    }
-}
-
-void ftEntry::setWarp(Vec3f* pos, float lr, u32 flags) {
-    if (unkF == 6) {
-        getActiveFighter(this)->warp(pos, lr, flags);
-        if (_0xe & 2) {
-            m_instances[1].m_fighter->warp(pos, lr, flags);
-        }
-    }
 }
 
 // BYTES: the request is read through references, so it is reloaded for every call (native reloads m_scalingKind after
@@ -521,140 +311,6 @@ static inline void applyEntryScaling(ftEntry* entry, int* request) {
         }
         request[0] = -1;
     }
-}
-
-// Applied outside the passes 2..5.
-void ftEntry::setScaling(int kind, int type) {
-    if (unkF == 6) {
-        int* request = &m_scalingKind;
-        request[0] = kind;
-        request[1] = type;
-        gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
-        if (scheduler != NULL) {
-            int processType = scheduler->getProcessType();
-            if (processType <= 1 || processType >= 6) {
-                applyEntryScaling(this, request);
-            }
-        }
-    }
-}
-
-void ftEntry::setCurry() {
-    if (unkF == 6) {
-        getActiveFighter(this)->setCurry(true, -1);
-    }
-}
-
-void ftEntry::setSuperStar() {
-    if (unkF == 6) {
-        getActiveFighter(this)->setSuperStar(true, -1, true);
-    }
-}
-
-void ftEntry::setZoom(float unk1, int unk2, int unk3) {
-    if (unkF == 6) {
-        setZoom__7FighterFbsf(getActiveFighter(this), unk2, unk3, unk1);
-    }
-}
-
-int ftEntry::getTeam(bool useTeamPoint, bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        ftEntry* entry = getEntry(m_heartSwapEntryId);
-        if (useTeamPoint == true) {
-            return entry->m_param.m_playerNo;
-        }
-        return entry->m_owner->getTeam();
-    }
-    if (useTeamPoint == true) {
-        return m_param.m_playerNo;
-    }
-    return m_owner->getTeam();
-}
-
-int ftEntry::getTeam2nd(bool partner) {
-    if (partner == true && m_heartSwapEntryId != -1) {
-        return getEntry(m_heartSwapEntryId)->m_param.m_playerNo;
-    }
-    return m_param.m_playerNo;
-}
-
-// The trainer (instance 3) leaves with the rest of the match unless only one player is left.
-void ftEntry::disappearTrainer() {
-    if (_0xe & 1) {
-        m_instances[3].m_fighter->disappear(g_ftManager->m_mode == 1);
-    }
-}
-
-bool ftEntry::isProcessTechnique() {
-    if ((u8)((u8)unk11_08 != 0) == 1) {
-        return true;
-    }
-    if ((u8)_0x10 != 0) {
-        return true;
-    }
-    if (unkF == 3 && m_changeSucceedWork.unkF8 == 1) {
-        return true;
-    }
-    return false;
-}
-
-// HYPOTHESIS: the change target (position, facing and pose).
-void ftEntry::prepareChange(float lr, Vec3f* pos, int changePose) {
-    // BYTES: the components are read into locals first (all loads precede the stores; copy, reference, pointer and
-    // initialized-local forms order the loads or registers differently).
-    float z;
-    float y;
-    float x;
-    x = pos->m_x;
-    y = pos->m_y;
-    z = pos->m_z;
-    m_changeSucceedWork.unk0 = x;
-    m_changeSucceedWork.unk4 = y;
-    m_changeSucceedWork.unk8 = z;
-    m_changeSucceedWork.unkC = lr;
-    unkC = 7;
-    m_changePose = changePose;
-    unk11_20 = true;
-    if (unkF != 3) {
-        unkF = 5;
-    }
-}
-
-void ftEntry::setHeal(float heal) {
-    if (unkF == 6) {
-        getActiveFighter(this)->heal(-heal);
-        if (_0xe & 2) {
-            m_instances[1].m_fighter->heal(-heal);
-        }
-    }
-}
-
-void ftEntry::setVisibilityTrainer(bool visible) {
-    if (unkF == 6 && (_0xe & 1)) {
-        m_instances[3].m_fighter->setVisibility(visible);
-    }
-}
-
-// HYPOTHESIS: +0x38 is the entry id counter of pushEntity (starts at 1).
-ftEntryManager::ftEntryManager(int entryCapacity) : m_entries(NULL), m_entryCount(entryCapacity) {
-    *reinterpret_cast<int*>(_0x38) = 1;
-    m_isProcessHeartSwap = false;
-    m_heartSwapTimer = -1;
-    m_entries = new (static_cast<Heaps::HeapType>(2)) ftEntry[entryCapacity];
-    m_entryArrayVector.clear();
-    g_ftEntryManager = this;
-    m_heartSwapEntryId1 = -1;
-    m_heartSwapEntryId2 = -1;
-}
-
-ftEntryManager::~ftEntryManager() {
-    delete[] m_entries;
-    m_entries = NULL;
-    g_ftEntryManager = NULL;
-}
-
-ftEntry* ftEntryManager::getEntity(u32 entryId) {
-    return &m_entries[(u8)entryId];
 }
 
 // The instance of the entry whose fighter task has the id.
@@ -685,112 +341,6 @@ static inline bool findInstanceFromAreaId(ftEntry* entry, int areaId, int* outIn
         }
     }
     return false;
-}
-
-int ftEntryManager::getEntryIdFromAreaId(int areaId, int* outInstanceIndex) {
-    int count = m_entryArrayVector.size();
-    for (int i = 0; i < count; i++) {
-        if (findInstanceFromAreaId(static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i), areaId, outInstanceIndex) == true) {
-            return static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
-        }
-    }
-    return -1;
-}
-
-int ftEntryManager::getEntryIdFromTaskId(int taskId, int* outInstanceIndex) {
-    int count = m_entryArrayVector.size();
-    for (int i = 0; i < count; i++) {
-        if (findInstanceFromTaskId(static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i), taskId, outInstanceIndex) == true) {
-            return static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
-        }
-    }
-    return -1;
-}
-
-int ftEntryManager::getEntryIdFromPlayerNo(int playerNo) {
-    int count = m_entryArrayVector.size();
-    for (int i = 0; i < count; i++) {
-        if (playerNo == static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_param.m_playerNo) {
-            return static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
-        }
-    }
-    return -1;
-}
-
-// HYPOTHESIS: registers the first free entry (state 7) from the start slot (0 for unk 1, else 4) and returns its id
-// (a wrapping counter in the high half, the index in the low half), or -1.
-int ftEntryManager::pushEntity(int unk) {
-    for (int i = (unk == 1) ? 0 : 4; i < (int)m_entryCount; i++) {
-        if (m_entries[i].unkF == 7) {
-            int counter = *reinterpret_cast<int*>(_0x38);
-            int id = (counter << 16) | i;
-            counter++;
-            *reinterpret_cast<int*>(_0x38) = counter;
-            if (counter > 0xFFFF) {
-                *reinterpret_cast<int*>(_0x38) = 0;
-            }
-            ftEntry* entry = &m_entries[i];
-            m_entryArrayVector.push(entry);
-            m_entries[i].m_entryId = id;
-            return id;
-        }
-    }
-    return -1;
-}
-
-void ftEntryManager::process() {
-    int count = m_entryArrayVector.size();
-    for (int i = 0; i < count; i++) {
-        m_entryArrayVector.at(i)->process();
-    }
-}
-
-bool ftEntryManager::isValid(int entryId) {
-    if (entryId != -1 && (int)(u8)entryId < (int)m_entryCount && m_entries[(u8)entryId].m_entryId == entryId) {
-        return true;
-    }
-    return false;
-}
-
-void ftEntryManager::endSwap(bool unk) {
-    if (m_isProcessHeartSwap == true) {
-        setSwap(false, m_heartSwapEntryId1, m_heartSwapEntryId2, unk, -1);
-    }
-}
-
-ftEntry::~ftEntry() {
-}
-
-void ftEntry::startResult() {
-    Vec3f pos = m_owner->getStartPos();
-    int startMode = 5;
-    gmResultInfo* resultInfo = g_GameGlobal->m_resultInfo;
-    gmGlobalModeMelee* modeMelee = g_GameGlobal->m_modeMelee;
-    if (resultInfo->m_decisionKind == gmResultInfo::Decision_NoContest) {
-        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
-        ftOutsideEventPresenter presenter(manageId, m_entryId);
-        presenter.notifyOutsideEventResultWin(0);
-    } else if ((bool)g_ftManager->m_isTeams == true) {
-        if (resultInfo->m_winningTeam == (u8)modeMelee->m_playersInitData[m_param.m_playerNo].m_teamNo) {
-            startMode = 4;
-        }
-    } else {
-        u8 idx = modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
-        if (resultInfo->m_playersResultInfo[idx].m_rank == 0) {
-            startMode = 4;
-        }
-    }
-    if (_0xe & 1) {
-        getActiveFighter(this)->start(&pos, 1.0f, 0.0f, startMode, false);
-        m_instances[3].m_fighter->trainerStart(1.0f, &pos, &pos, startMode, false);
-    } else if (_0xe & 2) {
-        getFighter(0)->start(&pos, 1.0f, 0.0f, startMode, false);
-        if (!m_owner->isSubFighterStartStandby()) {
-            getFighter(1)->start(&pos, 1.0f, 0.0f, startMode, false);
-        }
-    } else {
-        getActiveFighter(this)->start(&pos, 1.0f, 0.0f, startMode, false);
-    }
 }
 
 #include <mt/mt_vector.h>
@@ -900,6 +450,100 @@ void ftEntry::setIntarpolateTemporaryCamera(float lr, float rate, Vec3f* pos, in
     m_temporaryCameraFrame = -1;
 }
 
+void ftEntry::processTemporaryCamera() {
+    if (m_interpolateCameraFrame >= 0) {
+        m_interpolateCameraFrame--;
+        if (m_temporaryCamera != NULL) {
+            Vec3f prevPos = m_temporaryCamera->m_pos;
+            Vec3f pos = prevPos + (m_interpolateCameraPos - prevPos) * m_interpolateCameraRate;
+            setTemporaryCameraPos(&pos);
+            *reinterpret_cast<Vec3f*>(&m_temporaryCamera->_5C[4]) = pos - prevPos;
+        }
+        if (m_interpolateCameraFrame < 0) {
+            m_interpolateCameraFrame = -1;
+            removeTemporaryCamera();
+        }
+    } else if (m_temporaryCameraFrame >= 0) {
+        if (--m_temporaryCameraFrame < 0) {
+            removeTemporaryCamera();
+        }
+    }
+    if (m_temporaryCamera != NULL && m_changeSucceedWork.isActiveDummyFighter()) {
+        Vec3f pos = m_changeSucceedWork.getDummyFighterPos();
+        setTemporaryCameraPos(&pos);
+    }
+}
+
+void ftEntry::standby(int unk) {
+    for (int i = 0; i < m_entryCount; i++) {
+        Fighter* fighter = m_instances[i].m_fighter;
+        if (fighter != NULL) {
+            fighter->standby(unk);
+        }
+    }
+    m_input->setEnable(false);
+    unkF = 1;
+    unkC = 0;
+}
+
+void ftEntry::standbyAdvFollow() {
+    for (int i = 0; i < m_entryCount; i++) {
+        Fighter* fighter = m_instances[i].m_fighter;
+        if (fighter != NULL) {
+            fighter->standbyAdvFollow();
+        }
+    }
+    m_input->setEnable(false);
+}
+
+// HYPOTHESIS: the word at +0x28 of the fighter is its task id.
+int ftEntry::isExistFighter(int kind) {
+    for (int i = 0; (u8)i < m_entryCount; i++) {
+        Fighter* fighter = m_instances[(u8)i].m_fighter;
+        if (fighter != NULL && (u32)kind == *reinterpret_cast<u32*>(reinterpret_cast<u8*>(fighter) + 0x28)) {
+            return i;
+        }
+    }
+    return 0xFF;
+}
+
+// The character kind of the active instance: the forms of the characters that change (HYPOTHESIS: the trainer's Pokemon,
+// Zelda/Sheik, Samus/Zero Suit) report the form's own kind.
+int ftEntry::getCurrentInstanceGmKind() {
+    if (_0xe & 1) {
+        switch (m_instances[m_activeInstanceIndex].m_kind) {
+        case 0x1d:
+            return 0x1d;
+        case 0x1e:
+            return 0x1f;
+        case 0x1f:
+            return 0x21;
+        }
+    } else {
+        switch (m_param.m_characterKind) {
+        case 0xe:
+        case 0xf:
+            switch (m_instances[m_activeInstanceIndex].m_kind) {
+            case 0xd:
+                return 0xe;
+            case 0xe:
+                return 0xf;
+            }
+            break;
+        case 3:
+        case 4:
+            switch (m_instances[m_activeInstanceIndex].m_kind) {
+            case 3:
+                return 3;
+            case 0x18:
+                return 4;
+            }
+            break;
+        }
+    }
+    return m_param.m_characterKind;
+}
+
 void ftEntry::toStartSequence(u8 mode) {
     unkC = mode;
     if (unkF == 3) {
@@ -920,124 +564,6 @@ void ftEntry::toStartSequence(u8 mode) {
         }
     }
 }
-
-void Fighter::trainerStart(float, Vec3f*, Vec3f*, int, bool) { }
-
-void Fighter::change(void*, int) { }
-
-void Fighter::trainerRestart(float, float*, bool, bool) { }
-
-int ftEntry::getRank() {
-    u8 playerNo = g_GameGlobal->m_modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
-    return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rank;
-}
-
-int ftEntry::getRankPoint() {
-    u8 playerNo = g_GameGlobal->m_modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
-    return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rankCount;
-}
-
-// BYTES: native calls this constructor out of line; under -inline auto -ipa file preExit, leaveBattle and the three
-// dragoon functions would inline it.
-#pragma auto_inline off
-ftOutsideEventPresenter::ftOutsideEventPresenter(int entryId, s16 manageId) :
-    soEventPresenter<ftOutsideEventObserver>((int)manageId, (s16)0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
-#pragma auto_inline reset
-
-bool ftEntry::isResult() {
-    return unkC == 6;
-}
-
-void Fighter::disappear(bool) { }
-
-Fighter* ftEntry::getNearestFighter(Vec3f* target, int idx, float* out_min, float f) {
-    float high;
-    float base;
-    float min;
-    Fighter* ent;
-    Fighter* result = 0;
-    unsigned char count;
-
-    min = 3.4028235e+38f;
-
-    if (idx == 0)
-        count = 1;
-    else
-        count = m_entryCount;
-
-    high = -1.0f;
-    int counter = 0;
-    base = 0.0f;
-
-    for (; counter < (int)count; counter++) {
-        if (counter == 0)
-            ent = m_instances[m_activeInstanceIndex].m_fighter;
-        else
-            ent = m_instances[1].m_fighter;
-
-        Vec3f hip = ftExternalValueAccesser::getHipPos(ent);
-
-        if (base != f) {
-            if (high == f) {
-                if (hip.m_x > target->m_x)
-                    break;
-            } else {
-                if (hip.m_x < target->m_x)
-                    break;
-            }
-        }
-
-        Vec2f goal;
-        Vec2f current;
-        Vec2f delta;
-        current.m_x = hip.m_x;
-        current.m_y = hip.m_y;
-        goal.m_x = target->m_x;
-        goal.m_y = target->m_y;
-        delta.m_x = goal.m_x - current.m_x;
-        delta.m_y = goal.m_y - current.m_y;
-        float dist2 = delta.m_x * delta.m_x + delta.m_y * delta.m_y;
-
-        if (dist2 < min) {
-            min = dist2;
-            result = ent;
-        }
-    }
-
-    *out_min = min;
-    return result;
-}
-
-// Starts or stops the controller and its log for every fighter.
-void ftEntry::setController(bool isActive, bool isLogActive) {
-    for (int i = 0; i < m_entryCount; i++) {
-        Fighter* fighter = getFighter(i);
-        if (fighter != NULL) {
-            fighter->activateController(isActive);
-            fighter->activateControllerLog(isLogActive);
-        }
-    }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_116DD4 {
-class Entry { public: char pad[0x3C]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79(); virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83(); virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87(); virtual void v88(); virtual void v89(); virtual void v90(); virtual void v91(); virtual void v92(); virtual void v93(); virtual void v94(); virtual void v95(); virtual void v96(); virtual void v97(); virtual void v98(); virtual void v99(); virtual void v100(); virtual void v101(); virtual void v102(); virtual void v103(); virtual void v104(); virtual void v105(); virtual void v106(); virtual void v107(); virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111(); virtual void v112(); virtual void v113(); virtual void v114(); virtual void v115(); virtual void v116(); virtual void v117(); virtual void v118(); virtual void v119(); virtual void v120(); virtual void v121(); virtual void v122(); virtual void v123(); virtual void v124(); virtual void v125(); virtual void v126(); virtual void v127(); virtual void v128(); virtual void v129(); virtual void v130(); virtual void v131(); virtual void v132(); virtual void v133(); virtual void v134(); virtual void v135(); virtual void v136(); virtual void v137(); virtual void v138(); virtual void v139(); virtual void v140(); virtual void v141(); virtual void v142(); virtual void v143(); virtual void v144(); virtual void v145(); virtual void v146(); virtual void v147(); virtual void v148(); virtual void v149(); virtual void v150(); virtual void v151(); virtual void v152(); virtual void v153(); virtual void v154(); virtual void v155(); virtual void v156(); virtual void v157(); virtual void v158(); virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163(); virtual void v164(); virtual void v165(); virtual void v166(); virtual void v167(); virtual void v168(); virtual void v169(); virtual void v170(); virtual void v171(); virtual void v172(); virtual void v173(); virtual void v174(); virtual void v175(); virtual void v176(); virtual void v177(); virtual void v178(); virtual void v179(); virtual void v180(); virtual void v181(); virtual void v182(); virtual void v183(); virtual void v184(); virtual void v185(); virtual void v186(); virtual unsigned int check(u32,u32); };
-struct Slot { Entry* ptr; u32 pad; };
-struct Obj { unsigned char pad[10]; unsigned char index; unsigned char pad2[3]; unsigned char flags; unsigned char type; char pad3[36]; Slot entries[9]; };
-extern "C" s32 isIncludeFighter__7ftEntryFPfP5Vec3fUl(const Obj* self,s32 a,s32 b,u32 c) {
-    if (self->type != 6) {
-        if (self->flags&1) { Entry* p=self->entries[3].ptr; if(p&&p->check(a,b)==1)return 1; }
-        if(((ftEntry*)self)->m_changeSucceedWork.isIncludeDummyFighter((float*)a,(Vec3f*)b)==1)return 1;
-    } else {
-        Entry* p=self->entries[self->index].ptr;
-        if(p&&p->check(a,b)==1)return 1;
-        if((self->flags&2)&&c==1){Entry* p2=self->entries[1].ptr;if(p2&&p2->check(a,b)==1)return 1;}
-    }
-    return 0;
-}
-}
-
-void Fighter::setVisibility(int) { }
 
 // Entry-event presenter built on the stack by the notify functions (as in ft_owner.cpp).
 class ftEntryEventPresenter : public soEventPresenter<ftEntryEventObserver> {
@@ -1094,90 +620,6 @@ public:
         }
     }
 };
-
-// TODO: clean up, give variables real names
-namespace jj_117340 {
-extern "C" void notifyEventDeadPartner__20ftEntryEventObserverFi(void) {}
-}
-
-void ftEntry::notifyBeat() {
-    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
-    presenter.notifyEventBeat();
-}
-
-void ftEntryEventObserver::notifyEventBeat() { }
-
-void ftEntry::notifyReplacePokeTrainer(int unk) {
-    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
-    presenter.notifyEventPokeTrainerReplace(unk);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1179B8 {
-extern "C" void notifyEventPokeTrainerReplace__20ftEntryEventObserverFUc(void) {}
-}
-
-void ftEntry::notifyPikminFinalAttack(float unk1, int unk2) {
-    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
-    presenter.notifyEventPikminFinalAttack(unk1, unk2);
-}
-
-void ftEntryEventObserver::notifyEventPikminFinalAttack(float, int) { }
-
-void ftEntry::notifyKirbyResourceLoaded(int index) {
-    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
-    presenter.notifyEventKirbyResourceLoaded(index);
-}
-
-void ftEntryEventObserver::notifyEventKirbyResourceLoaded(int) { }
-
-void ftEntry::notifyKirbyResourceUnLoaded(int index) {
-    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
-    presenter.notifyEventKirbyResourceUnLoaded(index);
-}
-
-void ftEntryEventObserver::notifyEventKirbyResourceUnLoaded(int) { }
-
-void ftEntry::notifyExitFighter(int slotIndex, int unk) {
-    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
-    presenter.notifyEventExitFighter(slotIndex, unk);
-}
-
-void ftEntryEventObserver::notifyEventExitFighter(int, int) { }
-
-void ftEntryEventObserver::notifyEventPartnerResourcePrepared() { }
-
-int ftEntryManager::enumEntryId(int* entryIds) const {
-    int count = 0;
-    int size = m_entryArrayVector.size();
-    for (int i = 0; i < size; i++) {
-        *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
-        count++;
-    }
-    return count;
-}
-
-
-int ftEntryManager::enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const {
-    Vec3f* out;
-    int count = 0;
-    int size = m_entryArrayVector.size();
-    out = outs;
-    for (int i = 0; i < size; i++) {
-        bool found;
-        if (outs != NULL) {
-            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, out, includeSub);
-        } else {
-            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, NULL, includeSub);
-        }
-        if (found == true) {
-            *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
-            out++;
-            count++;
-        }
-    }
-    return count;
-}
 
 // The active fighter, or both fighters of a pair (the sub fighter may start on standby).
 inline void ftEntry::startFighter(Vec3f* pos, float lr, int kind, bool isAdventure) {
@@ -1313,6 +755,8 @@ void ftEntry::startGame() {
     unk11_02 = false;
 }
 
+void Fighter::trainerStart(float, Vec3f*, Vec3f*, int, bool) { }
+
 // HYPOTHESIS: the start kind passed on to the fighters is 1 for a first start and 2 for a later one.
 void ftEntry::start(bool isRebirth) {
     Vec3f pos = m_owner->getStartPos();
@@ -1336,6 +780,18 @@ void ftEntry::start(bool isRebirth) {
     }
 }
 
+// The sub fighter (instance 1) starts at the owner's start position with the owner's damage.
+void ftEntry::startSubFighter() {
+    if (_0xe & 2) {
+        Vec3f pos = m_owner->getStartPos();
+        float lr = m_owner->getStartLr();
+        Fighter* sub = m_instances[1].m_fighter;
+        sub->start(&pos, lr, m_owner->getDamage(), 1, g_ftManager->m_mode == 1);
+    }
+}
+
+void Fighter::change(void*, int) { }
+
 // HYPOTHESIS: outside the adventure mode's main unit the trainer brings the Pokemon back.
 void ftEntry::restart() {
     Vec3f pos = m_owner->getStartPos();
@@ -1358,6 +814,82 @@ void ftEntry::restart() {
         endChangeSucceed();
     }
 }
+
+void Fighter::trainerRestart(float, float*, bool, bool) { }
+
+int ftEntry::getRank() {
+    u8 playerNo = g_GameGlobal->m_modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
+    return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rank;
+}
+
+int ftEntry::getRankPoint() {
+    u8 playerNo = g_GameGlobal->m_modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
+    return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rankCount;
+}
+
+void ftEntry::startResult() {
+    Vec3f pos = m_owner->getStartPos();
+    int startMode = 5;
+    gmResultInfo* resultInfo = g_GameGlobal->m_resultInfo;
+    gmGlobalModeMelee* modeMelee = g_GameGlobal->m_modeMelee;
+    if (resultInfo->m_decisionKind == gmResultInfo::Decision_NoContest) {
+        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
+        ftOutsideEventPresenter presenter(manageId, m_entryId);
+        presenter.notifyOutsideEventResultWin(0);
+    } else if ((bool)g_ftManager->m_isTeams == true) {
+        if (resultInfo->m_winningTeam == (u8)modeMelee->m_playersInitData[m_param.m_playerNo].m_teamNo) {
+            startMode = 4;
+        }
+    } else {
+        u8 idx = modeMelee->m_playersInitData[m_param.m_playerNo].m_playerNo;
+        if (resultInfo->m_playersResultInfo[idx].m_rank == 0) {
+            startMode = 4;
+        }
+    }
+    if (_0xe & 1) {
+        getActiveFighter(this)->start(&pos, 1.0f, 0.0f, startMode, false);
+        m_instances[3].m_fighter->trainerStart(1.0f, &pos, &pos, startMode, false);
+    } else if (_0xe & 2) {
+        getFighter(0)->start(&pos, 1.0f, 0.0f, startMode, false);
+        if (!m_owner->isSubFighterStartStandby()) {
+            getFighter(1)->start(&pos, 1.0f, 0.0f, startMode, false);
+        }
+    } else {
+        getActiveFighter(this)->start(&pos, 1.0f, 0.0f, startMode, false);
+    }
+}
+
+// BYTES: native calls this constructor out of line; under -inline auto -ipa file preExit, leaveBattle and the three
+// dragoon functions would inline it.
+#pragma auto_inline off
+ftOutsideEventPresenter::ftOutsideEventPresenter(int entryId, s16 manageId) :
+    soEventPresenter<ftOutsideEventObserver>((int)manageId, (s16)0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
+#pragma auto_inline reset
+
+bool ftEntry::isResult() {
+    return unkC == 6;
+}
+
+void ftEntry::entryEnd() {
+    for (u8 i = 0; i < m_entryCount; i++) {
+        g_ftSlotManager->m_slots[m_slotIndex].remove(i, 0x2000, 0);
+    }
+}
+
+void ftEntry::resultEnd() {
+    for (u8 i = 0; i < m_entryCount; i++) {
+        g_ftSlotManager->m_slots[m_slotIndex].remove(i, 0x4000, 0);
+    }
+}
+
+// The trainer (instance 3) leaves with the rest of the match unless only one player is left.
+void ftEntry::disappearTrainer() {
+    if (_0xe & 1) {
+        m_instances[3].m_fighter->disappear(g_ftManager->m_mode == 1);
+    }
+}
+
+void Fighter::disappear(bool) { }
 
 static inline void removeFinalResource(ftEntry* const& entry) {
     g_ftSlotManager->m_slots[entry->m_slotIndex].remove(0xFF, 0x1000, 0);
@@ -1388,6 +920,28 @@ bool ftEntry::setFinal(bool isDiscretion) {
     return false;
 }
 
+void ftEntry::exitFinal(int unk) {
+    if ((u32)unk == 1) {
+        g_ftSlotManager->m_slots[m_slotIndex].remove(0xFF, 0x1000, 0);
+        _0x10 = 0;
+    } else {
+        _0x10 = 2;
+    }
+}
+
+bool ftEntry::isProcessTechnique() {
+    if ((u8)((u8)unk11_08 != 0) == 1) {
+        return true;
+    }
+    if ((u8)_0x10 != 0) {
+        return true;
+    }
+    if (unkF == 3 && m_changeSucceedWork.unkF8 == 1) {
+        return true;
+    }
+    return false;
+}
+
 // The active fighter leaves; process exchanges the resources and startGame brings the next instance in.
 void ftEntry::startChange(int nextInstanceIndex, bool isTemporaryCamera, bool unk3) {
     m_nextInstanceIndex = nextInstanceIndex;
@@ -1412,24 +966,351 @@ void ftEntry::startChange(int nextInstanceIndex, bool isTemporaryCamera, bool un
     OSReport("#fighter change begin [gameframe:%d] \n", (int)g_GameGlobal->getGameFrame());
 }
 
+// HYPOTHESIS: the change target (position, facing and pose).
+void ftEntry::prepareChange(float lr, Vec3f* pos, int changePose) {
+    // BYTES: the components are read into locals first (all loads precede the stores; copy, reference, pointer and
+    // initialized-local forms order the loads or registers differently).
+    float z;
+    float y;
+    float x;
+    x = pos->m_x;
+    y = pos->m_y;
+    z = pos->m_z;
+    m_changeSucceedWork.unk0 = x;
+    m_changeSucceedWork.unk4 = y;
+    m_changeSucceedWork.unk8 = z;
+    m_changeSucceedWork.unkC = lr;
+    unkC = 7;
+    m_changePose = changePose;
+    unk11_20 = true;
+    if (unkF != 3) {
+        unkF = 5;
+    }
+}
+
+Fighter* ftEntry::getNearestFighter(Vec3f* target, int idx, float* out_min, float f) {
+    float high;
+    float base;
+    float min;
+    Fighter* ent;
+    Fighter* result = 0;
+    unsigned char count;
+
+    min = 3.4028235e+38f;
+
+    if (idx == 0)
+        count = 1;
+    else
+        count = m_entryCount;
+
+    high = -1.0f;
+    int counter = 0;
+    base = 0.0f;
+
+    for (; counter < (int)count; counter++) {
+        if (counter == 0)
+            ent = m_instances[m_activeInstanceIndex].m_fighter;
+        else
+            ent = m_instances[1].m_fighter;
+
+        Vec3f hip = ftExternalValueAccesser::getHipPos(ent);
+
+        if (base != f) {
+            if (high == f) {
+                if (hip.m_x > target->m_x)
+                    break;
+            } else {
+                if (hip.m_x < target->m_x)
+                    break;
+            }
+        }
+
+        Vec2f goal;
+        Vec2f current;
+        Vec2f delta;
+        current.m_x = hip.m_x;
+        current.m_y = hip.m_y;
+        goal.m_x = target->m_x;
+        goal.m_y = target->m_y;
+        delta.m_x = goal.m_x - current.m_x;
+        delta.m_y = goal.m_y - current.m_y;
+        float dist2 = delta.m_x * delta.m_x + delta.m_y * delta.m_y;
+
+        if (dist2 < min) {
+            min = dist2;
+            result = ent;
+        }
+    }
+
+    *out_min = min;
+    return result;
+}
+
+void ftEntry::leaveBattle(bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        g_ftEntryManager->endSwap(false);
+    }
+    removeDragoonAll(true);
+    unk11_02 = true;
+}
+
+bool ftEntry::addDragoon(u32 variation, bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        ftEntry* entry = getEntry(m_heartSwapEntryId);
+        entry->m_owner->addDragoon(variation);
+        notifyAdd_(entry, variation);
+        if ((u8)entry->m_owner->getDragoonCount() > 2) {
+            ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+                .notifyOutsideEventCompDragoonParts();
+            return true;
+        }
+        return false;
+    } else {
+        m_owner->addDragoon(variation);
+        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
+        ftOutsideEventPresenter presenter(manageId, m_entryId);
+        presenter.notifyOutsideEventAddDragoonParts(variation);
+        if ((u8)m_owner->getDragoonCount() > 2) {
+            s32 compManageId = g_ftManager->m_eventManageModule.getManageId();
+            ftOutsideEventPresenter compPresenter(compManageId, m_entryId);
+            compPresenter.notifyOutsideEventCompDragoonParts();
+            return true;
+        }
+    }
+    return false;
+}
+
+void ftEntry::removeDragoon(int index, bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        ftEntry* entry = getEntry(m_heartSwapEntryId);
+        entry->m_owner->removeDragoon(index);
+        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+            .notifyOutsideEventRemoveDragoonParts(index);
+    } else {
+        m_owner->removeDragoon(index);
+        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
+        ftOutsideEventPresenter presenter(manageId, m_entryId);
+        presenter.notifyOutsideEventRemoveDragoonParts(index);
+    }
+}
+
+void ftEntry::removeDragoonAll(bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        ftEntry* entry = getEntry(m_heartSwapEntryId);
+        entry->m_owner->removeDragoonAll();
+        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+            .notifyOutsideEventResetDragoonParts();
+    } else {
+        m_owner->removeDragoonAll();
+        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
+        ftOutsideEventPresenter presenter(manageId, m_entryId);
+        presenter.notifyOutsideEventResetDragoonParts();
+    }
+}
+
+int ftEntry::getDragoonCount(bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        return getEntry(m_heartSwapEntryId)->m_owner->getDragoonCount();
+    }
+    return m_owner->getDragoonCount();
+}
+
+int ftEntry::getDragoonVariation(int index, bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        return getEntry(m_heartSwapEntryId)->m_owner->getDragoonVariation(index);
+    }
+    return m_owner->getDragoonVariation(index);
+}
+
+void ftEntry::toKnockOut(soDamageAttackerInfo* attackerInfo) {
+    if (unkF == 6) {
+        getActiveFighter(this)->toKnockOut(attackerInfo);
+    }
+}
+
+void ftEntry::setContNo(int contNo) {
+    if (m_heartSwapEntryId != -1 && g_ftEntryManager->m_isProcessHeartSwap == true) {
+        ftEntryManager* manager = g_ftEntryManager;
+        manager->setSwap(false, manager->m_heartSwapEntryId1, manager->m_heartSwapEntryId2, false, -1);
+    }
+    fn_27_124830(m_input, contNo);
+    m_param.m_contNo = contNo;
+}
+
+// Applied outside the passes 2..5.
+void ftEntry::setScaling(int kind, int type) {
+    if (unkF == 6) {
+        int* request = &m_scalingKind;
+        request[0] = kind;
+        request[1] = type;
+        gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+        if (scheduler != NULL) {
+            int processType = scheduler->getProcessType();
+            if (processType <= 1 || processType >= 6) {
+                applyEntryScaling(this, request);
+            }
+        }
+    }
+}
+
+void ftEntry::setSlow(bool setStatus, int strength, int duration, bool isTimer) {
+    if (unkF == 6) {
+        getActiveFighter(this)->setSlow(setStatus, strength, duration, isTimer);
+        if (_0xe & 2) {
+            m_instances[1].m_fighter->setSlow(setStatus, strength, duration, isTimer);
+        }
+    }
+}
+
+void ftEntry::setCurry() {
+    if (unkF == 6) {
+        getActiveFighter(this)->setCurry(true, -1);
+    }
+}
+
+void ftEntry::setSuperStar() {
+    if (unkF == 6) {
+        getActiveFighter(this)->setSuperStar(true, -1, true);
+    }
+}
+
+void ftEntry::setHeal(float heal) {
+    if (unkF == 6) {
+        getActiveFighter(this)->heal(-heal);
+        if (_0xe & 2) {
+            m_instances[1].m_fighter->heal(-heal);
+        }
+    }
+}
+
+// Starts or stops the controller and its log for every fighter.
+void ftEntry::setController(bool isActive, bool isLogActive) {
+    for (int i = 0; i < m_entryCount; i++) {
+        Fighter* fighter = getFighter(i);
+        if (fighter != NULL) {
+            fighter->activateController(isActive);
+            fighter->activateControllerLog(isLogActive);
+        }
+    }
+}
+
+void ftEntry::setWarp(Vec3f* pos, float lr, u32 flags) {
+    if (unkF == 6) {
+        getActiveFighter(this)->warp(pos, lr, flags);
+        if (_0xe & 2) {
+            m_instances[1].m_fighter->warp(pos, lr, flags);
+        }
+    }
+}
+
+// TODO: clean up, give variables real names
+namespace jj_116DD4 {
+class Entry { public: char pad[0x3C]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79(); virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83(); virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87(); virtual void v88(); virtual void v89(); virtual void v90(); virtual void v91(); virtual void v92(); virtual void v93(); virtual void v94(); virtual void v95(); virtual void v96(); virtual void v97(); virtual void v98(); virtual void v99(); virtual void v100(); virtual void v101(); virtual void v102(); virtual void v103(); virtual void v104(); virtual void v105(); virtual void v106(); virtual void v107(); virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111(); virtual void v112(); virtual void v113(); virtual void v114(); virtual void v115(); virtual void v116(); virtual void v117(); virtual void v118(); virtual void v119(); virtual void v120(); virtual void v121(); virtual void v122(); virtual void v123(); virtual void v124(); virtual void v125(); virtual void v126(); virtual void v127(); virtual void v128(); virtual void v129(); virtual void v130(); virtual void v131(); virtual void v132(); virtual void v133(); virtual void v134(); virtual void v135(); virtual void v136(); virtual void v137(); virtual void v138(); virtual void v139(); virtual void v140(); virtual void v141(); virtual void v142(); virtual void v143(); virtual void v144(); virtual void v145(); virtual void v146(); virtual void v147(); virtual void v148(); virtual void v149(); virtual void v150(); virtual void v151(); virtual void v152(); virtual void v153(); virtual void v154(); virtual void v155(); virtual void v156(); virtual void v157(); virtual void v158(); virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163(); virtual void v164(); virtual void v165(); virtual void v166(); virtual void v167(); virtual void v168(); virtual void v169(); virtual void v170(); virtual void v171(); virtual void v172(); virtual void v173(); virtual void v174(); virtual void v175(); virtual void v176(); virtual void v177(); virtual void v178(); virtual void v179(); virtual void v180(); virtual void v181(); virtual void v182(); virtual void v183(); virtual void v184(); virtual void v185(); virtual void v186(); virtual unsigned int check(u32,u32); };
+struct Slot { Entry* ptr; u32 pad; };
+struct Obj { unsigned char pad[10]; unsigned char index; unsigned char pad2[3]; unsigned char flags; unsigned char type; char pad3[36]; Slot entries[9]; };
+extern "C" s32 isIncludeFighter__7ftEntryFPfP5Vec3fUl(const Obj* self,s32 a,s32 b,u32 c) {
+    if (self->type != 6) {
+        if (self->flags&1) { Entry* p=self->entries[3].ptr; if(p&&p->check(a,b)==1)return 1; }
+        if(((ftEntry*)self)->m_changeSucceedWork.isIncludeDummyFighter((float*)a,(Vec3f*)b)==1)return 1;
+    } else {
+        Entry* p=self->entries[self->index].ptr;
+        if(p&&p->check(a,b)==1)return 1;
+        if((self->flags&2)&&c==1){Entry* p2=self->entries[1].ptr;if(p2&&p2->check(a,b)==1)return 1;}
+    }
+    return 0;
+}
+}
+
+void ftEntry::setZoom(float unk1, int unk2, int unk3) {
+    if (unkF == 6) {
+        setZoom__7FighterFbsf(getActiveFighter(this), unk2, unk3, unk1);
+    }
+}
+
+void ftEntry::setVisibilityTrainer(bool visible) {
+    if (unkF == 6 && (_0xe & 1)) {
+        m_instances[3].m_fighter->setVisibility(visible);
+    }
+}
+
+void Fighter::setVisibility(int) { }
+
+int ftEntry::getTeam(bool useTeamPoint, bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        ftEntry* entry = getEntry(m_heartSwapEntryId);
+        if (useTeamPoint == true) {
+            return entry->m_param.m_playerNo;
+        }
+        return entry->m_owner->getTeam();
+    }
+    if (useTeamPoint == true) {
+        return m_param.m_playerNo;
+    }
+    return m_owner->getTeam();
+}
+
+int ftEntry::getTeam2nd(bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        return getEntry(m_heartSwapEntryId)->m_param.m_playerNo;
+    }
+    return m_param.m_playerNo;
+}
+
 void ftEntry::notifyDead(int unk) {
     s32 manageId = m_eventManageModule.getManageId();
     ftEntryEventPresenter presenter(manageId, 2);
     presenter.notifyEventDeadPartner(m_activeInstanceIndex, unk);
 }
 
-static inline bool createRestInstance(ftEntry* entry) {
-    u8 count = entry->m_entryCount;
-    for (u8 i = 0; i < count; i++) {
-        if (entry->getFighter(i) == NULL) {
-            Fighter* fighter = createFighter(entry, i);
-            fighter->postCreate();
-            fighter->deactivate();
-            return true;
-        }
-    }
-    return false;
+// TODO: clean up, give variables real names
+namespace jj_117340 {
+extern "C" void notifyEventDeadPartner__20ftEntryEventObserverFi(void) {}
 }
+
+void ftEntry::notifyBeat() {
+    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
+    presenter.notifyEventBeat();
+}
+
+void ftEntryEventObserver::notifyEventBeat() { }
+
+void ftEntry::notifyReplacePokeTrainer(int unk) {
+    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
+    presenter.notifyEventPokeTrainerReplace(unk);
+}
+
+// TODO: clean up, give variables real names
+namespace jj_1179B8 {
+extern "C" void notifyEventPokeTrainerReplace__20ftEntryEventObserverFUc(void) {}
+}
+
+void ftEntry::notifyPikminFinalAttack(float unk1, int unk2) {
+    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
+    presenter.notifyEventPikminFinalAttack(unk1, unk2);
+}
+
+void ftEntryEventObserver::notifyEventPikminFinalAttack(float, int) { }
+
+void ftEntry::notifyKirbyResourceLoaded(int index) {
+    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
+    presenter.notifyEventKirbyResourceLoaded(index);
+}
+
+void ftEntryEventObserver::notifyEventKirbyResourceLoaded(int) { }
+
+void ftEntry::notifyKirbyResourceUnLoaded(int index) {
+    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
+    presenter.notifyEventKirbyResourceUnLoaded(index);
+}
+
+void ftEntryEventObserver::notifyEventKirbyResourceUnLoaded(int) { }
+
+void ftEntry::notifyExitFighter(int slotIndex, int unk) {
+    ftEntryEventPresenter presenter(m_eventManageModule.getManageId(), 2);
+    presenter.notifyEventExitFighter(slotIndex, unk);
+}
+
+void ftEntryEventObserver::notifyEventExitFighter(int, int) { }
 
 void ftEntry::process() {
     switch (unkF) {
@@ -1529,6 +1410,123 @@ void ftEntry::process() {
     }
 }
 
+void ftEntryEventObserver::notifyEventPartnerResourcePrepared() { }
+
+// HYPOTHESIS: +0x38 is the entry id counter of pushEntity (starts at 1).
+ftEntryManager::ftEntryManager(int entryCapacity) : m_entries(NULL), m_entryCount(entryCapacity) {
+    *reinterpret_cast<int*>(_0x38) = 1;
+    m_isProcessHeartSwap = false;
+    m_heartSwapTimer = -1;
+    m_entries = new (static_cast<Heaps::HeapType>(2)) ftEntry[entryCapacity];
+    m_entryArrayVector.clear();
+    g_ftEntryManager = this;
+    m_heartSwapEntryId1 = -1;
+    m_heartSwapEntryId2 = -1;
+}
+
+ftEntry::~ftEntry() {
+}
+
+ftEntryManager::~ftEntryManager() {
+    delete[] m_entries;
+    m_entries = NULL;
+    g_ftEntryManager = NULL;
+}
+
+bool ftEntryManager::isValid(int entryId) {
+    if (entryId != -1 && (int)(u8)entryId < (int)m_entryCount && m_entries[(u8)entryId].m_entryId == entryId) {
+        return true;
+    }
+    return false;
+}
+
+ftEntry* ftEntryManager::getEntity(u32 entryId) {
+    return &m_entries[(u8)entryId];
+}
+
+// HYPOTHESIS: registers the first free entry (state 7) from the start slot (0 for unk 1, else 4) and returns its id
+// (a wrapping counter in the high half, the index in the low half), or -1.
+int ftEntryManager::pushEntity(int unk) {
+    for (int i = (unk == 1) ? 0 : 4; i < (int)m_entryCount; i++) {
+        if (m_entries[i].unkF == 7) {
+            int counter = *reinterpret_cast<int*>(_0x38);
+            int id = (counter << 16) | i;
+            counter++;
+            *reinterpret_cast<int*>(_0x38) = counter;
+            if (counter > 0xFFFF) {
+                *reinterpret_cast<int*>(_0x38) = 0;
+            }
+            ftEntry* entry = &m_entries[i];
+            m_entryArrayVector.push(entry);
+            m_entries[i].m_entryId = id;
+            return id;
+        }
+    }
+    return -1;
+}
+
+int ftEntryManager::enumEntryId(int* entryIds) const {
+    int count = 0;
+    int size = m_entryArrayVector.size();
+    for (int i = 0; i < size; i++) {
+        *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
+        count++;
+    }
+    return count;
+}
+
+
+int ftEntryManager::enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const {
+    Vec3f* out;
+    int count = 0;
+    int size = m_entryArrayVector.size();
+    out = outs;
+    for (int i = 0; i < size; i++) {
+        bool found;
+        if (outs != NULL) {
+            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, out, includeSub);
+        } else {
+            found = m_entryArrayVector.at(i)->isIncludeFighter(rect, NULL, includeSub);
+        }
+        if (found == true) {
+            *entryIds++ = m_entryArrayVector.at(i)->m_entryId;
+            out++;
+            count++;
+        }
+    }
+    return count;
+}
+
+int ftEntryManager::getEntryIdFromPlayerNo(int playerNo) {
+    int count = m_entryArrayVector.size();
+    for (int i = 0; i < count; i++) {
+        if (playerNo == static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_param.m_playerNo) {
+            return static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
+        }
+    }
+    return -1;
+}
+
+int ftEntryManager::getEntryIdFromAreaId(int areaId, int* outInstanceIndex) {
+    int count = m_entryArrayVector.size();
+    for (int i = 0; i < count; i++) {
+        if (findInstanceFromAreaId(static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i), areaId, outInstanceIndex) == true) {
+            return static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
+        }
+    }
+    return -1;
+}
+
+int ftEntryManager::getEntryIdFromTaskId(int taskId, int* outInstanceIndex) {
+    int count = m_entryArrayVector.size();
+    for (int i = 0; i < count; i++) {
+        if (findInstanceFromTaskId(static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i), taskId, outInstanceIndex) == true) {
+            return static_cast<const soArray<ftEntry*>&>(m_entryArrayVector).at(i)->m_entryId;
+        }
+    }
+    return -1;
+}
+
 inline bool ftEntry::isHeartSwapEnable() {
     if (unkF != 6) {
         return false;
@@ -1550,13 +1548,6 @@ inline bool ftEntry::isInRange(const Vec3f* pos, float radius) {
         }
     }
     return false;
-}
-
-inline void ftEntry::setTeam(int team, int pointTeam, bool isEnd) {
-    getActiveFighter(this)->setTeam(team, pointTeam, isEnd);
-    if (_0xe & 2) {
-        m_instances[1].m_fighter->setTeam(team, pointTeam, isEnd);
-    }
 }
 
 // What an entry hands over to the other one in a heart swap.
@@ -1695,6 +1686,19 @@ void ftEntryManager::startSwap(Vec3f* pos, float radius, int frame) {
             endSwap(false);
         }
         setSwap(true, entryIds[0], entryIds[1], true, frame);
+    }
+}
+
+void ftEntryManager::endSwap(bool unk) {
+    if (m_isProcessHeartSwap == true) {
+        setSwap(false, m_heartSwapEntryId1, m_heartSwapEntryId2, unk, -1);
+    }
+}
+
+void ftEntryManager::process() {
+    int count = m_entryArrayVector.size();
+    for (int i = 0; i < count; i++) {
+        m_entryArrayVector.at(i)->process();
     }
 }
 
