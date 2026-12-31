@@ -19,9 +19,9 @@
 #include <types.h>
 #include <yk/yk_normal.h>
 
-// MATCH-ONLY: the original completes soArrayVector<soCollisionHitPart, 2> before the grEarthPelletFlower class (its vtable and RTTI come
-// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
-enum { kHitPartsBeforeStage = sizeof(soArrayVector<soCollisionHitPart, 2>) };
+// BYTES: instantiation order. The original completes soArrayVector<soCollisionHitPart, 2> before the grEarthPelletFlower class, which moves their
+// vtables and RTTI against it in .data; the size check comes first (as gr_norfair_wall, so_null's sizeof order).
+static_assert(sizeof(soArrayVector<soCollisionHitPart, 2>) == 0xDC, "Class is wrong size!");
 #include <st_earth/gr_earth.h>
 #include <st_earth/gr_earth_anim.h>
 #include <st_earth/gr_earth_hit.h>

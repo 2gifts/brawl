@@ -44,7 +44,7 @@ grJungleN::grJungleN(const char* taskName) : grJungle(taskName), m_snd() {
     m_dataGroup = NULL;
     m_data = NULL;
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
-    // MATCH-ONLY: the original takes an early return on a null callback address; the test is never false at runtime.
+    // BYTES: the callback is the member itself and is never null; the original tests it and returns (as gr_jungle_warning, gr_crayon_gimic).
     if (callback == NULL) {
         return;
     }

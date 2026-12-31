@@ -176,17 +176,16 @@ void grJungleAshiba05A::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
         calcWorldCallBack->m_nodeCallbackDatas[0].m_flags |= 0x10;
-        // MATCH-ONLY: the original reloads the node data pointer after some stores; these direct accesses force those reloads.
-        grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
-        data[0].m_offsetPos.m_x = m_move.m_x;
-        data[0].m_offsetPos.m_y = m_move.m_y;
-        data[0].m_offsetPos.m_z = m_move.m_z;
+        Vec3f* offsetPos = &calcWorldCallBack->m_nodeCallbackDatas[0].m_offsetPos;
+        offsetPos->m_x = m_move.m_x;
+        offsetPos->m_y = m_move.m_y;
+        offsetPos->m_z = m_move.m_z;
         calcWorldCallBack->m_nodeCallbackDatas[1].m_flags |= 4;
         calcWorldCallBack->m_nodeCallbackDatas[1].m_nodeIndex = m_node;
-        data = calcWorldCallBack->m_nodeCallbackDatas;
-        data[1].m_scale.m_x = m_scale.m_x;
-        data[1].m_scale.m_y = m_scale.m_y;
-        data[1].m_scale.m_z = m_scale.m_z;
+        Vec3f* scale = &calcWorldCallBack->m_nodeCallbackDatas[1].m_scale;
+        scale->m_x = m_scale.m_x;
+        scale->m_y = m_scale.m_y;
+        scale->m_z = m_scale.m_z;
         calcWorldCallBack->m_nodeCallbackDatas[1].m_scale.m_y = calcWorldCallBack->m_nodeCallbackDatas[1].m_scale.m_y * m_scaleRate;
         Vec3f pos;
         getNodePosition(&pos, 0, m_node);

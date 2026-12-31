@@ -1,3 +1,4 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h, as gr_plankton_bg)
 #include <gf/gf_model.h>
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
@@ -12,11 +13,6 @@
 
 // ResNode_SetScale (main, unnamed name in the SDK part of the symbols)
 extern "C" void SetRotate__Q34nw4r3g3d7ResNodeFfff(nw4r::g3d::ResNode* node, float x, float y, float z);
-
-// MATCH-ONLY: deadstripped function that makes this unit emit Ground::setMdlIndex first (as in gr_dxbigblue.cpp)
-static void emitSetMdlIndex(grCrayon* ths, s32 mdlIndex) {
-    ths->setMdlIndex(mdlIndex);
-}
 
 grCrayon::grCrayon(const char* taskName) : grYakumono(taskName), unk168() {
     unk150 = NULL;

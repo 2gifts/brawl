@@ -21,7 +21,7 @@ grJungleAttack::grJungleAttack(const char* taskName) : grJungle(taskName) {
     m_attackOn = 0;
     m_work = NULL;
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
-    // MATCH-ONLY: the early return gives the original's branch layout and the separate return block
+    // BYTES: the callback is the member itself and is never null; the original tests it and returns (as gr_jungle_warning, gr_crayon_gimic).
     if (callback == NULL) {
         return;
     }

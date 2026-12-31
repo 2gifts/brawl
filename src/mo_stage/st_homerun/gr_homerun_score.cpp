@@ -1,4 +1,4 @@
-#define MT_VEC3F_SUB_FRESH_REGS // MATCH-ONLY: the score board subtracts its node position in fresh registers
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the score board subtracts its node position in fresh registers (unit-wide Vec3f form, as gr_fzero_car)
 #include <memory.h>
 #include <string.h>
 #include <types.h>

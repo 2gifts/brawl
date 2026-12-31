@@ -146,18 +146,16 @@ void grJungleS::updateCallBack(float deltaFrame) {
                 scnMdl->EnableScnMdlCallbackTiming(1);
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
-            grNodeCallbackData* data;
             Vec3f* posWork = m_posWork;
             if (posWork != NULL) {
-                data = calcWorldCallBack->m_nodeCallbackDatas;
-                // MATCH-ONLY: the first store re-reads m_nodeCallbackDatas to get the register allocation of the original
-                calcWorldCallBack->m_nodeCallbackDatas->m_pos.m_x = posWork->m_x;
-                data->m_pos.m_y = posWork->m_y;
-                data->m_pos.m_z = posWork->m_z;
-                data = calcWorldCallBack->m_nodeCallbackDatas;
-                data->m_offsetPos.m_x = m_shake.m_x;
-                data->m_offsetPos.m_y = m_shake.m_y;
-                data->m_offsetPos.m_z = m_shake.m_z;
+                Vec3f* pos = &calcWorldCallBack->m_nodeCallbackDatas->m_pos;
+                pos->m_x = posWork->m_x;
+                pos->m_y = posWork->m_y;
+                pos->m_z = posWork->m_z;
+                Vec3f* offsetPos = &calcWorldCallBack->m_nodeCallbackDatas->m_offsetPos;
+                offsetPos->m_x = m_shake.m_x;
+                offsetPos->m_y = m_shake.m_y;
+                offsetPos->m_z = m_shake.m_z;
             }
             m_snd.setPos(m_posWork);
         }
