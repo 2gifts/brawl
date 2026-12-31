@@ -1489,7 +1489,7 @@ config.libs = [
             Object(Matching, "sora/ip/ip_padconfig.cpp"),
             Object(Matching, "sora/ip/ip_switch.cpp"),
             Object(Matching, "sora/gm/gm_syssave_task.cpp"),
-            Object(NonMatching, "sora/ef/ef_effect.cpp"),
+            Object(Matching, "sora/ef/ef_effect.cpp"),
             Object(Matching, "sora/ef/ef_manager.cpp"),
             Object(Matching, "sora/ef/ef_particle.cpp"),
             Object(Matching, "sora/ef/ef_screen.cpp"),
