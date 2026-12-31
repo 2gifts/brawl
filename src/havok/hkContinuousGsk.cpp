@@ -21,6 +21,7 @@
 //   0x8031577C     4  __ct
 
 #define HK_GSK_OUTLINE_CTOR
+#define HK_TOI_INFO_BLOCK_COPY // the time-of-impact record copies its cache and material as one record each
 #include <havok/hkGsk.h>
 #include <havok/hkConvexShape.h>
 #include <havok/hk4dGskVertexCollidePointsOutput.h>
@@ -649,7 +650,7 @@ static inline hkReal hkContinuousGsk_getPointVelocity(hkReal time, const hkMotio
     hkVector4 angularB;
     angularB.setCrossLegacy(angularVelocity[1], armB);
     velocity.setSub4(velocity, angularB);
-    return velocity.dot3(normal);
+    return velocity.dot3Lanes(normal);
 }
 
 // hk4dGskCalcToiFinal (map name): regula falsi on the separation between the last two times until it is within the
@@ -663,14 +664,14 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
     const hkConvexShape* shapeA = (const hkConvexShape*)in.m_bodyA->getShape();
     const hkConvexShape* shapeB = (const hkConvexShape*)in.m_bodyB->getShape();
     hkReal radiusSum = shapeB->m_radius + shapeA->m_radius;
+    hkReal toi = tPrev;
+    hkReal newDist = distPrev;
     hkReal speed = (dist - distPrev) / (t - tPrev);
     hkTransform tA;
     hkTransform tB;
     hkTransform aTb;
     hkVector4 normal;
     hkVector4 position;
-    hkReal toi;
-    hkReal newDist;
     for (int i = 0; i < 10; i++) {
         hkReal delta = dist - distPrev;
         if (delta > -tol.m_maxPenetration) {
@@ -729,11 +730,11 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
         }
     }
 
-    const hkProcessCollisionInput& input = *in.m_input;
-    hkReal offset = toi * input.m_stepInfo.m_deltaTime;
+    const hkStepInfo& finalStep = in.m_input->m_stepInfo;
+    hkReal offset = toi * finalStep.m_deltaTime;
     offset = offset > tol.m_toiAccuracy ? offset : tol.m_toiAccuracy;
-    hkReal time = input.m_stepInfo.m_startTime + offset;
-    if (time < output.m_toi.m_time && time < input.m_stepInfo.m_endTime - tol.m_toiAccuracy) {
+    hkReal time = finalStep.m_startTime + offset;
+    if (time < output.m_toi.m_time && time < finalStep.m_endTime - tol.m_toiAccuracy) {
         const hkConvexShape* shape = (const hkConvexShape*)in.m_bodyA->m_shape;
         hkVector4 pointOnA;
         pointOnA.setTransformedPos(tA, position);
@@ -755,7 +756,7 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
                 projectedVelocity = 0.0f < projectedVelocity ? 0.0f : projectedVelocity;
             }
         }
-        projectedVelocity *= input.m_stepInfo.m_invDeltaTime;
+        projectedVelocity *= finalStep.m_invDeltaTime;
         hkContactPointMaterial material;
         material.m_userData = 0;
         hkGskCache cache;
@@ -767,20 +768,13 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
             if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
                 in.m_contactMgr->removeToi(*(const hkCollidable*)in.m_bodyA->getRootCollidable(),
                                            *(const hkCollidable*)in.m_bodyB->getRootCollidable(),
-                                           *(hkContactPointMaterial*)&output.m_toi.m_properties);
+                                           output.m_toi.m_properties);
             }
             output.m_toi.unk24 = projectedVelocity;
             output.m_toi.m_contact = cp;
             output.m_toi.m_time = time;
-            *(hkContactPointMaterial*)&output.m_toi.m_properties = material;
-            output.m_toi.m_gskCache.m_vertices[0] = cache.m_vertices[0];
-            output.m_toi.m_gskCache.m_vertices[1] = cache.m_vertices[1];
-            output.m_toi.m_gskCache.m_vertices[2] = cache.m_vertices[2];
-            output.m_toi.m_gskCache.m_vertices[3] = cache.m_vertices[3];
-            output.m_toi.m_gskCache.m_dimA = cache.m_dimA;
-            output.m_toi.m_gskCache.m_dimB = cache.m_dimB;
-            output.m_toi.m_gskCache.unkA = cache.unkA;
-            output.m_toi.m_gskCache.unkB = cache.unkB;
+            output.m_toi.m_properties = material;
+            output.m_toi.m_gskCache = cache;
         }
     }
     return toi;

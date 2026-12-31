@@ -90,13 +90,11 @@ inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4&
     qreal.setAll(quat.m_vec.w);
     hkVector4 q2minus1;
     q2minus1.setAddMul4(minusHalf, qreal, qreal);
+    hkVector4 ret;
+    ret.setMul4(direction, q2minus1);
 #ifdef HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE
-    const hkReal imagDotDir = direction.dot3(quat.m_vec);
-    hkVector4 ret;
-    ret.setMul4(direction, q2minus1);
+    const hkReal imagDotDir = quat.m_vec.dot3Lanes(direction);
 #else
-    hkVector4 ret;
-    ret.setMul4(direction, q2minus1);
     const hkReal imagDotDir = quat.m_vec.dot3(direction);
 #endif
     ret.addMul4(imagDotDir, quat.m_vec);

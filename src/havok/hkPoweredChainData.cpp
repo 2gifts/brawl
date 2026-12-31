@@ -711,6 +711,11 @@ void __ct__9hkVector4FRC9hkVector4(float* dst, const float* src) {
 }
 }
 
+// HYPOTHESIS: the four-lane dot product read through the const element accessor, like hkVector4::dot3Lanes. The name is ours.
+static inline hkSimdReal hkPoweredChain_dot4Lanes(const hkVector4& a, const hkVector4& b) {
+    return a(0) * b(0) + a(1) * b(1) + a(2) * b(2) + a(3) * b(3);
+}
+
 // hkQuaternion::estimateAngleToLs: twice the vector part of a * conj(b) (w lane: twice b.w * a.w - a.w * b.w),
 // negated when the two quaternions point into opposite hemispheres.
 // TODO: clean up: hkQuaternion member once the unit's callers are written (map name; weak copy).
@@ -719,7 +724,7 @@ extern "C" void fn_802DB728(const hkVector4* a, const hkVector4* b, hkVector4* o
     out->addMul4(b->w, *a);
     out->subMul4(a->w, *b);
     out->setAdd4(*out, *out);
-    hkReal dot = b->x * a->x + b->y * a->y + b->z * a->z + b->w * a->w;
+    hkReal dot = hkPoweredChain_dot4Lanes(*b, *a);
     int mask = dot < 0.0f ? 8 : 0;
     if (mask) {
         out->setNeg4(*out);

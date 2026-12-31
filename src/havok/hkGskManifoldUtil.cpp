@@ -349,33 +349,45 @@ hkResult hkGskManifoldWork::convertPointFace(hkGskManifoldEntry& point, hkGskMan
 }
 
 // TODO: draft (the order of the first loads differs). The edge/point pair: the point of edge A (first to second support vertex) closest to vertex B.
-hkResult hkGskManifoldWork::convertEdgePoint(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
-    const hkVector4& a0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
-    const hkVector4& a1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
-    const hkVector4& b = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
-    hkVector4 edge;
-    hkVector4 toEnd;
-    hkVector4 fromStart;
-    hkVector4 cross;
+// HYPOTHESIS: an inline step around the cross product. BYTES: its three lanes are only numbered like the original one
+// inline level further down.
+static inline void hkGskManifold_setCross(const hkVector4& a, const hkVector4& b, hkVector4& out) {
+    out.setCross(a, b);
+}
+
+// HYPOTHESIS: the free function behind convertEdgePoint (map name hkGskManifold_convertEdgePoint), which only forwards
+// to it. BYTES: the locals are declared from the last used to the first (stack order).
+static inline hkResult hkGskManifold_convertEdgePoint(const hkGskManifoldWork& work, hkGskManifoldEntry& point, hkGskManifoldPointContact& out) {
+    const hkVector4& a0 = *(const hkVector4*)((const u8*)work.m_vertices + point.m_vertexOffsets[0]);
+    const hkVector4& a1 = *(const hkVector4*)((const u8*)work.m_vertices + point.m_vertexOffsets[1]);
+    const hkVector4& b = *(const hkVector4*)((const u8*)work.m_vertices + point.m_vertexOffsets[2]);
     hkVector4 dots;
-    out.m_separatingNormal = m_separatingNormal;
+    hkVector4 cross;
+    hkVector4 fromStart;
+    hkVector4 toEnd;
+    hkVector4 edge;
+    out.m_separatingNormal = work.m_separatingNormal;
     edge.setSub4(a1, a0);
     toEnd.setSub4(a1, b);
     fromStart.setSub4(b, a0);
-    cross.setCross(edge, toEnd);
+    hkGskManifold_setCross(edge, toEnd, cross);
     dots.x = toEnd.dot3(edge);
     dots.y = fromStart.dot3(edge);
     dots.z = cross.lengthSquared3();
     dots.w = 0.0f;
     hkReal edgeLen2 = edge.lengthSquared3();
     int mask = dots.compareLessThanZero4();
-    if (dots.w > m_maxDistanceSquared * edgeLen2 || (mask & 0xC)) {
+    if (dots.w > work.m_maxDistanceSquared * edgeLen2 || (mask & 0xC)) {
         return 1;
     }
     hkReal t = dots.x / (dots.x + dots.y);
     out.m_position.setInterpolate4(a1, a0, t);
     out.m_separation.setSub4(out.m_position, b);
     return 0;
+}
+
+hkResult hkGskManifoldWork::convertEdgePoint(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    return hkGskManifold_convertEdgePoint(*this, point, out);
 }
 
 // TODO: draft (the target schedules the opening as one block). The edge/edge pair: edge A (first to second support vertex) against edge B (third to fourth); the

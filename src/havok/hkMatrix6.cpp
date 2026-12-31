@@ -27,14 +27,15 @@ static inline void addBlock(hkMatrix3& a, const hkMatrix3& b) {
 }
 
 // out = m * v on xyz, w gets zeroed (the asm stores a 0.0f constant there)
+// BYTES: the vector lanes are hkSimdReal (copy propagation stays off) and the matrix is read through (row).
 static inline void setMul3(hkVector4& out, const hkMatrix3& m, const hkVector4& v) {
-    // TODO: clean up (85.4: FPR numbering; the aligned local only switches copy propagation off).
-    int dummy __attribute__((aligned(16))) = 0;
-    const float* e = &m.m_col0.x;
+    hkSimdReal v0 = v.x;
+    hkSimdReal v1 = v.y;
+    hkSimdReal v2 = v.z;
+    out.x = v0 * m.m_col0(0) + v1 * m.m_col1(0) + v2 * m.m_col2(0);
+    out.y = v0 * m.m_col0(1) + v1 * m.m_col1(1) + v2 * m.m_col2(1);
+    out.z = v0 * m.m_col0(2) + v1 * m.m_col1(2) + v2 * m.m_col2(2);
     out.w = 0.0f;
-    out.x = v.x * e[0] + v.y * e[4] + v.z * e[8];
-    out.y = v.x * e[1] + v.y * e[5] + v.z * e[9];
-    out.z = v.x * e[2] + v.y * e[6] + v.z * e[10];
 }
 
 // hkVector8 is basically two hkVector4s back to back, linear first then angular
@@ -42,6 +43,21 @@ static inline hkVector4& lin(hkVector8& v) { return *reinterpret_cast<hkVector4*
 static inline hkVector4& ang(hkVector8& v) { return *reinterpret_cast<hkVector4*>(&v.m_v[4]); }
 static inline const hkVector4& lin(const hkVector8& v) { return *reinterpret_cast<const hkVector4*>(&v.m_v[0]); }
 static inline const hkVector4& ang(const hkVector8& v) { return *reinterpret_cast<const hkVector4*>(&v.m_v[4]); }
+
+// 6-vector product: lin = a00*b.lin + a01*b.ang, ang = a10*b.lin + a11*b.ang
+// HYPOTHESIS: an inline (Havok's hkVector8::_setMul6) that hkMatrix6SetMulV only wraps.
+static inline void setMul6(hkVector8& out, const hkMatrix6& a, const hkVector8& b) {
+    hkVector4 tmp[2];
+
+    setMul3(tmp[0], a.m_m[0][0], lin(b));
+    setMul3(lin(out), a.m_m[0][1], ang(b));
+
+    setMul3(tmp[1], a.m_m[1][0], lin(b));
+    setMul3(ang(out), a.m_m[1][1], ang(b));
+
+    lin(out).add4(tmp[0]);
+    ang(out).add4(tmp[1]);
+}
 
 // dst += r * src on all four lanes
 static inline void addMul4(hkVector4& dst, hkReal r, const hkVector4& src) {
@@ -137,18 +153,8 @@ void hkMatrix6SetMul(hkMatrix6& out, const hkMatrix6& a, const hkMatrix6& b) {
     out.setMul(a, b);
 }
 
-// 6-vector version: lin = a00*b.lin + a01*b.ang, ang = a10*b.lin + a11*b.ang
 void hkMatrix6SetMulV(hkVector8& out, const hkMatrix6& a, const hkVector8& b) {
-    hkVector4 tmp[2];
-
-    setMul3(tmp[0], a.m_m[0][0], lin(b));
-    setMul3(lin(out), a.m_m[0][1], ang(b));
-
-    setMul3(tmp[1], a.m_m[1][0], lin(b));
-    setMul3(ang(out), a.m_m[1][1], ang(b));
-
-    lin(out).add4(tmp[0]);
-    ang(out).add4(tmp[1]);
+    setMul6(out, a, b);
 }
 
 void hkMatrix6SetTranspose(hkMatrix6& out, const hkMatrix6& in) {

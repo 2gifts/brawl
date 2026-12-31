@@ -29,7 +29,7 @@ struct hkGskManifoldWork {
     // The other feature pairs (hkGskManifoldUtil.o, drafts).
     hkResult convertPointEdge(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
     hkResult convertPointFace(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
-    hkResult convertEdgePoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
+    hkResult convertEdgePoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const __attribute__((never_inline));
     hkResult convertEdgeEdge(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
     hkResult convertFacePoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
 } __attribute__((aligned(16)));

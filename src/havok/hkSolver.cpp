@@ -362,7 +362,7 @@ void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
     }
 }
 
-void hkSolver::applyAngularImpulse(hkReal impulse, hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum) {
+void hkSolver::applyAngularImpulse(hkReal impulse, const hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum) {
     const hkVector4* angular = (const hkVector4*)jac->m_v;
     hkVector4 da;
     hkVector4 db;
@@ -1935,10 +1935,10 @@ static inline void hkSolver_apply1Lin2AngImpulse2(hkReal impulse, const hkVector
     const hkVector4& j0 = jac[0];
     const hkVector4& j1 = jac[1];
     const hkVector4& j2 = jac[2];
-    hkVector4 da;
-    hkVector4 db;
-    hkVector4 la;
     hkVector4 lb;
+    hkVector4 la;
+    hkVector4 db;
+    hkVector4 da;
     da.setMul4(impulse, a->unk30);
     db.setMul4(impulse, b->unk30);
     la.setAll(da.w);
@@ -1960,6 +1960,19 @@ static inline void hkSolver_apply1Lin2AngImpulse2(hkReal impulse, const hkVector
     b->m_angularVel.y += db.y;
     b->m_angularVel.z += db.z;
     *sum += impulse;
+}
+
+// HYPOTHESIS: one row's impulse and the pair of two consecutive rows are separate helpers; the stack order of the
+// two inlined bodies in solve2dFriction only comes out with the pair helper in between.
+static inline void hkSolver_applyImpulse0(hkReal impulse, const hkVector4* jac, hkVelocityAccumulator* a,
+                                          hkVelocityAccumulator* b, hkReal* sum) {
+    hkSolver_apply1Lin2AngImpulse2(impulse, jac, a, b, sum);
+}
+
+static inline void hkSolver_applyImpulse01(hkReal i0, hkReal i1, const hkVector4* jac, hkVelocityAccumulator* a,
+                                           hkVelocityAccumulator* b, hkReal* sum) {
+    hkSolver_apply1Lin2AngImpulse2(i0, jac, a, b, sum);
+    hkSolver_apply1Lin2AngImpulse2(i1, jac + 3, a, b, sum + 1);
 }
 
 // Map name hkSolver__solvePairContact (HYPOTHESIS: matched by shape): two contact rows solved together through the
@@ -1996,8 +2009,7 @@ extern "C" void fn_80299C10(const hkSolverInfo& info, void* schemaData, const vo
     hkReal x0 = rhs.x * ja[2].w + rhs.y * schema[1];
     if (x0 > 0.0f) {
         if (x1 > 0.0f) {
-            hkSolver_apply1Lin2AngImpulse2(x0, ja, a, b, sum);
-            hkSolver_apply1Lin2AngImpulse2(x1, jb, a, b, sum + 1);
+            hkSolver_applyImpulse01(x0, x1, ja, a, b, sum);
         } else {
         single0:
             hkReal i0 = rhs.x * ja[1].w;
@@ -2087,30 +2099,30 @@ extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, const vo
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     hkReal* schema = (hkReal*)schemaData;
     const hkVector4* jac = (const hkVector4*)jacobian;
-    hkVector4 pbb0;
-    hkVector4 paa0;
+    hkVector4 rhs;
+    hkVector4 pl1;
+    hkVector4 paa1;
+    hkVector4 pbb1;
     hkVector4 pl0;
+    hkVector4 paa0;
+    hkVector4 pbb0;
     pl0.setSub4(a->m_linearVel, b->m_linearVel);
-    pl0.setMul4(pl0, jac[0]);
     paa0.setMul4(a->m_angularVel, jac[1]);
     pbb0.setMul4(b->m_angularVel, jac[2]);
+    pl0.setMul4(pl0, jac[0]);
     paa0.add4(pbb0);
     paa0.add4(pl0);
-    hkVector4 pbb1;
-    hkVector4 paa1;
-    hkVector4 pl1;
     pl1.setSub4(a->m_linearVel, b->m_linearVel);
-    pl1.setMul4(pl1, jac[3]);
     paa1.setMul4(a->m_angularVel, jac[4]);
     pbb1.setMul4(b->m_angularVel, jac[5]);
+    pl1.setMul4(pl1, jac[3]);
     paa1.add4(pbb1);
     paa1.add4(pl1);
-    hkVector4 rhs;
-    rhs.y = jac[3].w - ((paa1.x + paa1.y) + paa1.z);
     rhs.x = jac[0].w - ((paa0.x + paa0.y) + paa0.z);
+    rhs.y = jac[3].w - ((paa1.x + paa1.y) + paa1.z);
+    hkReal max2 = schema[3] * schema[3];
     hkReal i0 = rhs.y * schema[2] + rhs.x * jac[2].w;
     hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
-    hkReal max2 = schema[3] * schema[3];
     hkReal mag2 = i0 * i0 + i1 * i1;
     if (mag2 > max2) {
         hkReal f = 1.0f / hkVector4_sqrtInverse(max2 / mag2);
@@ -2118,14 +2130,13 @@ extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, const vo
         i0 *= f;
         i1 *= f;
     }
-    hkSolver_apply1Lin2AngImpulse2(i0, jac, a, b, sum);
-    hkSolver_apply1Lin2AngImpulse2(i1, jac + 3, a, b, sum + 1);
+    hkSolver_applyImpulse01(i0, i1, jac, a, b, sum);
 }
 
 // HYPOTHESIS: clamped 1Lin2Ang rows go through one more inline level (the order of the inlined vectors needs it).
 static inline void hkSolver_applyRowImpulse(hkReal impulse, const hkVector4* jac, hkVelocityAccumulator* a,
                                             hkVelocityAccumulator* b, hkReal* sum) {
-    hkSolver_apply1Lin2AngImpulse2(impulse, jac, a, b, sum);
+    hkSolver_applyImpulse0(impulse, jac, a, b, sum);
 }
 
 // Map name hkSolver__solve1dLinLimits: a bilateral row pushed only while the velocity error leaves [fr[1], fr[2]].
