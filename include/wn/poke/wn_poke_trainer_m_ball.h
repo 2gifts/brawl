@@ -62,7 +62,11 @@ public:
         m_ints[5] = &param->unk30;
         m_ints[6] = &param->unk34;
     }
+#ifdef FT_LINK_ORDER
+    virtual ~wnPokeTrainerMBallParamAccesser() { }
+#else
     virtual ~wnPokeTrainerMBallParamAccesser();
+#endif
 };
 static_assert(sizeof(wnPokeTrainerMBallParamAccesser) == 0x68, "Poke Ball parameter accesser extent");
 
@@ -142,7 +146,11 @@ public:
 };
 
 template <>
+#ifdef FT_LINK_ORDER // BYTES: the fighter unit leaves nothing of the empty base in the teardown
+class soModuleAccesserBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig> {
+#else
 class soModuleAccesserBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig> : public utUnCopyable {
+#endif
 public:
     typedef wnPokeTrainerMBallModuleAccesserBuildConfig BC;
     WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
@@ -151,6 +159,13 @@ public:
     ~soModuleAccesserBuilder();
     soModuleAccesser* getModuleAccesser();
 };
+
+#ifdef FT_LINK_ORDER
+// BYTES: the fighter unit expands this in the teardown of the article; the destructors of its members stay out of line.
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
+#endif
 
 class wnPokeTrainerMBall : public wnWeaponBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig> {
 public:
@@ -186,7 +201,11 @@ private:
 public:
     wnPokeTrainerMBall(s32 articleId, const wnArticleBuildInfo& info, const wnPokeTrainerMBallData* data);
     virtual void processUpdate();
+#ifdef FT_LINK_ORDER
+    virtual ~wnPokeTrainerMBall() __attribute__((never_inline)) { }
+#else
     virtual ~wnPokeTrainerMBall();
+#endif
     virtual void processFixPosition();
     virtual void updateNodeSRT();
     virtual void onDeactivate();

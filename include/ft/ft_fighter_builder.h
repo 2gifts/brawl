@@ -28,13 +28,18 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
+#ifndef FT_NULL_TAIL_MODULES
 #include <ft/ft_cancel_module.h>
+#endif
 #include <ft/ft_param_customize_module_impl.h>
 #include <ft/ft_resource_id_accesser_impl.h>
 #include <ft/ft_status_uniq_process_gimmick.h>
 #include <ft/ft_virtual_node_matrix_pool.h>
 #include <so/so_module_accesser_builder.h>
 #include <ft/builder/ft_module_builders.h>
+#ifdef FT_NULL_TAIL_MODULES // BYTES, link order: the null cancel module is defined after the fighters' sound generator
+#include <ft/ft_cancel_module.h>
+#endif
 #include <ut/ut_uncopyable.h>
 
 ////////////////////////////////////////
@@ -62,6 +67,13 @@ class ftFighterBuilder : public Fighter {
     soSet<soCameraRange> m_cameraRangeSet;
     soSet<soCameraClipSphere> m_cameraClipSphereSet;
 public:
+#ifdef FT_BUILDER_CTOR_BELOW
+    ftFighterBuilder(s32 entryId,
+                     ftKind kind,
+                     Heaps::HeapType instHeap,
+                     Heaps::HeapType nwModelInstHeap,
+                     Heaps::HeapType nwMotionInstHeap);
+#else
     ftFighterBuilder(s32 entryId,
                      ftKind kind,
                      Heaps::HeapType instHeap,
@@ -94,6 +106,7 @@ public:
         Fighter::postInitialize();
         static_cast<ftCancelModule&>(m_cancelModule).postInitialize(m_moduleAccesser);
     }
+#endif
     // The fighter kind comes from the build config (BC::Kind) and the trailing int is unused.
     // HYPOTHESIS: the fighters whose builder constructor is not inlined into their own constructor use this form.
     ftFighterBuilder(s32 entryId,
@@ -141,5 +154,35 @@ public:
     void setAnimCmdData(int unit, int index, const acAnimCmdConv** data, s32 size) __attribute__((never_inline));
 #endif
 };
+
+#ifdef FT_BUILDER_CTOR_BELOW // BYTES, link order: the constructor written below the class comes after the destructor tree (with FT_NULL_TAIL_MODULES)
+template<typename BC>
+ftFighterBuilder<BC>::ftFighterBuilder(s32 entryId,
+                     ftKind kind,
+                     Heaps::HeapType instHeap,
+                     Heaps::HeapType nwModelInstHeap,
+                     Heaps::HeapType nwMotionInstHeap) :
+        Fighter(entryId, kind, instHeap, &m_moduleBuilder.m_moduleAccsr),
+        m_moduleBuilder(ftFighterBuildData(entryId,
+                               kind,
+                               instHeap,
+                               nwModelInstHeap,
+                               nwMotionInstHeap,
+                               0,
+                               m_moduleAccesser,
+                               -1,
+                               &m_cameraRangeSet,
+                               &m_cameraClipSphereSet),
+                           this),
+        m_cancelModule(),
+        m_virtualNodeMtxPool(),
+        m_gimmickProcPool(),
+        m_cameraRangeSet(static_cast<soCameraRange*>(soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xA7F9, 0)), 1),
+        m_cameraClipSphereSet(static_cast<soCameraClipSphere*>(soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xA7FC, 0)), 1) {
+        // Modules now own their backing storage, camera sets and gimmick processes.
+        Fighter::postInitialize();
+        m_cancelModule.postInitialize(m_moduleAccesser);
+    }
+#endif
 
 

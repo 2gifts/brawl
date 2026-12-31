@@ -33,7 +33,11 @@ public:
         wnExtendParamAccesser<3999, 0, 23999, 1, 0, 0>(0x12) {
         m_ints[0] = &param->unk0;
     }
+#ifdef FT_LINK_ORDER
+    virtual ~wnPokeTrainerFinalParamAccesser() { }
+#else
     virtual ~wnPokeTrainerFinalParamAccesser();
+#endif
 };
 static_assert(sizeof(wnPokeTrainerFinalParamAccesser) == 0x2C, "Final Smash parameter accesser extent");
 
@@ -68,7 +72,7 @@ public:
                                                  wnAllInsideEventManageModuleTypes> InsideEventManageModuleBuildConfig;
     typedef wnAllInsideEventManageModuleTypes InsideEventManageModuleTypes;
     typedef soModelModuleBuildConfig<4, 0, soModelModuleImpl> ModelModuleBuildConfig;
-    typedef soMotionModuleBuildConfig<19, soMotionModuleImpl, 0, 1, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>,
+    typedef soMotionModuleBuildConfig<19, soMotionModuleImpl, 0, 1, soTransitionModuleBuildConfig<soTypeList<soIntToType<1>, soTypeListNullType> >,
                                       soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> >
         MotionModuleBuildConfig;
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 7, 0, soCollisionAttackModuleImpl, 1, false, true>
@@ -93,7 +97,11 @@ public:
 };
 
 template <>
+#ifdef FT_LINK_ORDER // BYTES: the fighter unit leaves nothing of the empty base in the teardown
+class soModuleAccesserBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig> {
+#else
 class soModuleAccesserBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig> : public utUnCopyable {
+#endif
 public:
     typedef wnPokeTrainerFinalModuleAccesserBuildConfig BC;
     WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
@@ -103,9 +111,20 @@ public:
     soModuleAccesser* getModuleAccesser();
 };
 
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG // the fighter unit (wn/wn_module_accesser_builder.h)
+template <>
+struct wnWeaponBuilderEnergies<wnPokeTrainerFinalModuleAccesserBuildConfig> : wnWeaponBuilderNoEnergies { };
+#endif
 static_assert(sizeof(soModuleAccesserBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig>) == 0x1BC4, "Final module builder extent");
 static_assert(sizeof(wnModuleAccesserBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig>) == 0x1F1C, "Final modules extent");
 static_assert(sizeof(wnWeaponBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig>) == 0x1FEC, "Final builder extent");
+
+#ifdef FT_LINK_ORDER
+// BYTES: the fighter unit expands this in the teardown of the article; the destructors of its members stay out of line.
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
+#endif
 
 class wnPokeTrainerFinal : public wnWeaponBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig> {
     const wnPokeTrainerFinalParam* m_param;      // +0x1FEC
@@ -123,7 +142,11 @@ public:
     wnPokeTrainerFinal(s32 articleId, const wnArticleBuildInfo& info, const wnPokeTrainerFinalData* data);
     void activate(int founderTaskId, int ownerTaskId, int kind, int resourceId, u32 anmResId, int team, const Vec3f* pos, float lr);
     virtual void onDeactivate();
+#ifdef FT_LINK_ORDER
+    virtual ~wnPokeTrainerFinal() __attribute__((never_inline)) { }
+#else
     virtual ~wnPokeTrainerFinal();
+#endif
     virtual void processUpdate();
     virtual void processFixPosition();
     Vec3f getFinalPokemonPos(int index);

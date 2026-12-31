@@ -74,7 +74,11 @@ class soMotionAnimObjCacheModuleBuilder {
     soArrayVector<ftMotionAnimObjCacheUnitChrRes, BC::CacheNum> m_units; // +0
 public:
     typename BC::ModuleType m_module;                                    // +0x34
+#ifdef FT_POKETRAINER_MOTION
+    soMotionAnimObjCacheModuleBuilder() : m_units(), m_module(&m_units) { }
+#else
     soMotionAnimObjCacheModuleBuilder() : m_units(0), m_module(&m_units) { }
+#endif
     ~soMotionAnimObjCacheModuleBuilder() { }
     typename BC::ModuleType* getModule() { return &m_module; }
 };
@@ -100,7 +104,11 @@ template <typename V, typename Null>
 class soSelectInstanceHolder {
 public:
     V m_array;
+#ifdef FT_POKETRAINER_MOTION // BYTES: the trainer's holder starts from the empty vector, without the size pass
+    soSelectInstanceHolder() : m_array() { }
+#else
     soSelectInstanceHolder() : m_array(0) { }
+#endif
     V* get() { return &m_array; }
     ~soSelectInstanceHolder() { }
 };
@@ -147,8 +155,8 @@ public:
         m_motionData((const soMotionData*)motionData, BC::MotionDataNum),
         m_cacheBuilder(),
 #ifdef FT_POKETRAINER_MOTION
-        m_module(acc, &m_motionData, m_transitionBuilder.getModule(), soSingletonHolder<soArrayNull<soPartialAnim> >::getInstance(), m_otherAnims.get(),
-                 m_termPacks.get(), soSingletonHolder<soArrayNull<u32> >::getInstance(), static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), true, (soMotionAnimObjCacheModule*)&m_cacheBuilder.m_module) {
+        m_module(acc, &m_motionData, m_transitionBuilder.getModule(), soGetArrayNull<soPartialAnim>(), m_otherAnims.get(),
+                 m_termPacks.get(), soGetArrayNull<u32>(), static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), true, (soMotionAnimObjCacheModule*)&m_cacheBuilder.m_module) {
 #else
         m_module(acc, &m_motionData, m_transitionBuilder.getModule(), m_partialAnims.get(), m_otherAnims.get(),
                  m_termPacks.get(), m_u32s.get(), static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), true, (soMotionAnimObjCacheModule*)&m_cacheBuilder.m_module) {

@@ -443,6 +443,7 @@ soArticle* wnGenerateFromPool(wnArticleSubPool<W, N>& pool, soModuleAccesser* ac
 
 // The observer array of the module: the SDK exposes a 12-byte observer prefix, the original array constructor uses a 16-byte
 // stride; the trailing word is preserved. The functions live in sora_melee.
+#ifndef FT_POKETRAINER_ARTICLE_POOLS // the trainer's unit expands the shared vector template
 template <int N>
 class soArrayVector<soArticleEventObserver, N> : public soArrayVectorAbstract<soArticleEventObserver> {
     s32 m_topIndex : sizeof(bit_width<N>) + 1;
@@ -473,6 +474,7 @@ public:
     virtual void onFull();
     virtual void offFull();
 };
+#endif
 
 // HYPOTHESIS: soSelectInstanceHolder<1, Mediator>: holds the mediator the generate-article-manage module talks to.
 #ifdef FT_PIKACHU_SELECT_HOLDER_NAME
@@ -524,7 +526,12 @@ public:
     wnArticleManageModuleBuilder(soModuleAccesser* acc);
 #else
     wnArticleManageModuleBuilder(soModuleAccesser* acc) WN_ARTICLE_MANAGE_BUILDER_CTOR_ATTR :
-        m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
+#ifdef FT_POKETRAINER_ARTICLE_POOLS // BYTES: the trainer's list starts from the empty vector, without the size pass
+        m_articles(),
+#else
+        m_articles(0),
+#endif
+        m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 #endif
 #ifdef FT_LINK_ORDER
     // FT_LINK_ORDER (opt-in): constructor and destructor in the class, so MWCC emits the

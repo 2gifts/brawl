@@ -1262,7 +1262,7 @@ public:
 #ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
     // BYTES: Kirby constructs an array of vectors through MWCC's default-argument constructor wrapper.
     soArrayVector(s32 size = 0, s32 = 0);
-#elif defined(SO_ARRAY_VECTOR_FORWARD_DECLARED)
+#elif defined(SO_ARRAY_VECTOR_FORWARD_DECLARED) || defined(SO_ARRAY_VECTOR_SIZE_CTOR_BELOW)
     soArrayVector(s32 size, s32 = 0); // defined below the class, like the other members
 #elif defined(SO_ARRAY_SPLIT_VECTOR_CTOR)
     soArrayVector(s32 size);
@@ -1352,7 +1352,9 @@ template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
 #endif
 
-#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+// SO_ARRAY_VECTOR_SIZE_CTOR_BELOW (opt-in): only the size constructor below the class, without the forward declaration;
+// the instance's vtable is requested with the pending template functions (the Poke Ball unit).
+#if defined(SO_ARRAY_VECTOR_FORWARD_DECLARED) || defined(SO_ARRAY_VECTOR_SIZE_CTOR_BELOW)
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
 #ifdef SO_ARRAY_VECTOR_DEFAULT_SIZE
