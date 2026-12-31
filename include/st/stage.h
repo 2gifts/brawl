@@ -484,7 +484,11 @@ public:
 #endif
     virtual void setStageInEffectInit();                           // TODO
 // ST_HELPER_STAR_WARP_FORCE: opt-in for units outside stAdventure2 that call the (bool force) form.
-#if defined(ST_ADVENTURE2_IMPL) || defined(ST_HELPER_STAR_WARP_FORCE)
+// ST_ADVENTURE2_CALLER: a unit that calls the adventure forms of helperStarWarp and initializeFighterAttackRatio without
+// defining Stage: declared without a body, so the unit does not emit weak copies of them (stOperatorFighterRebirthAdventure).
+#if defined(ST_ADVENTURE2_CALLER)
+    virtual bool helperStarWarp(bool force = false);
+#elif defined(ST_ADVENTURE2_IMPL) || defined(ST_HELPER_STAR_WARP_FORCE)
     virtual bool helperStarWarp(bool force = false) { return false; }
 #else
     virtual int helperStarWarp() { return 0; }
@@ -494,7 +498,9 @@ public:
     virtual bool initializeFighterAttackRatio(int playerNo, float ratio);
     virtual void startFighterEvent(int playerNo);
 #else
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(ST_ADVENTURE2_CALLER)
+    virtual bool initializeFighterAttackRatio(int playerNo, float ratio);
+#elif defined(ST_ADVENTURE2_IMPL)
     virtual bool initializeFighterAttackRatio(int playerNo, float ratio) { return false; }
 #else
     virtual int initializeFighterAttackRatio() { return 0; }
