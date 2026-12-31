@@ -569,6 +569,26 @@ Things that moved registers, roughly in the order worth trying:
 - **mwld's weak dedup physically removes the loser's bytes, from data sections as well as from text:** the extra weak `isNull`, `__vt__10soNullable`, `__RTTI__10soNullable` and type-info strings in `wn_class_info.o` vanished at link time and the 0x60 of `.data` left in the claim landed at the original addresses. Extra weak metadata the compiler emits for inline virtuals is therefore harmless when the canonical copy is earlier in link order -- judge by the final hashes, not by the object listings. Seen: `src/mo_melee/sora_melee/wn/wn_class_info.cpp`. **MED**
 - **Identical REL section bytes can still import a vtable from the wrong fighter:** compare relocation target modules as well as offsets. An unnamed local `soArticleMediator` table let Mario Finale resolve its base table to Fox's named copy. Identify the original local table through its constructor and RTTI, then name that verified weak copy. **HIGH**
 
+## Near misses that are not register noise (const, by-value, inline level)
+
+Try these before any register permutation; each one finished functions that many respellings had not moved.
+
+- **A member load is scheduled too late (after stack stores or the prologue register saves):** the pointer is to `const` in the original. Make the parameter const, or the method. Too early means the opposite: ours is const and the original is not. `const` is part of the mangled name, so change the header, every override and `symbols.txt` together. Seen: `efEffect::getParentWorldMatrix`, `IfMngr::startMelee`, `StageObject::activate`, `soLinkModuleImpl::calcModelConstraintNodeMtx`, `stEdit::createNormalBlock`; the reverse in `soAnimCmdInterpreter::dispatchCmdSwitch`. **HIGH**
+- **A pointer parameter that the function also writes, while its reads still move over the register saves,** is a struct passed by value. Seen: `aiWeapon::predict_core`. **MED**
+- **With a const parameter, drop the locals that copy its members.** Direct member expressions then give the original load order. Seen: `soCameraSubject::setCameraRangeGlobalRect`. **MED**
+- **An extra `extsh` or `clrlwi` before a call:** the caller's own parameter already has the narrow type. Seen: `soTransitionModule::addTerm` (`s16`, not `u32`). **HIGH**
+- **Temporaries in reversed stack slots:** the block is an inline helper in the original (one reversal per inline level). In a big `switch`, give every case the same inline depth. Seen: `ftPopoKineticTransactor::changeKinetic`. **HIGH**
+- **Loop constants numbered above the named locals:** a byte `|=` or `&=` mask in the loop is a `bool : 1` bit field. Seen: `sqNetAnyTeamMelee::setPracticeStart`. **MED**
+- **Only two float registers are swapped:** separate the declarations from the assignments. The declaration order picks the register and the assignment order picks the load. Seen: `grPiratesBomb::updateMove`. **MED**
+- **`x / 2.0f` becomes a multiply with `x` as the first operand;** `x * 0.5f` puts the constant first. Seen: `soCameraSubject::setOffsetGlobalRectCenter`. **HIGH**
+- **MWCC schedules straight-line code in windows of 100 raw instructions,** dead stores included, and removes dead stores only inside a window. When a window ends in another place, a statement or an accessor level is missing before it. In Havok code a local of an aligned type (`hkSimdReal`) turns copy propagation off, so each accessor of a real chain (`getMotion()->getPointVelocity(...)`) counts. Seen: both contact managers' `addContactPoint` (66 and 81 to 100). **MED-HIGH**
+
+What a 100% score does not show:
+
+- **Constant values, strings and branch targets.** A score of 100 can hide a wrong literal (`cmDemoController::setTargetType`), a wrong name (`grAdventurKingStatue::update`, `it_customizer.cpp`) or, just below 100, a statement on the wrong side of an `if` (`cmAdventureController::update` had three). Compare the pool words, the strings and the branch targets relative to the function start; a test link finds the first two. **HIGH**
+- **A vtable named in `symbols.txt` while a Matching unit emits it as a strong symbol** gives `multiply-defined` at link time. Seen: `__vt__8Yakumono`, which `yakumono_thunks_264C68.cpp` defines. **HIGH**
+- **The base class's vtable and strings come first and the derived class's after them,** and no declaration order gives that: two source files. A header table that has to be included last for `__sinit` to match is a second sign. Seen: `cm_controller_adventure.cpp` and `cm_controller_adventure_free.cpp`. **MED**
+
 ## Porting library units from other decomps (MSL, TRK, Runtime, RVL SDK, HBM)
 
 - **Brawl's SDK sits between the donors' versions:** compare the `<< RVL_SDK - X release build: ... >>` banners first (Brawl: GX/SI May 2007, VI Jun 2007, WPAD Jun 28 2007, HBM May 11 2007). Petari (Aug 2007) and ogws (HBM May 7 2007) are usually closest; mscharged-decomp (Nov 2006) fills in where Brawl still has the older code. Set the banner string to Brawl's date or `.data` will not match. Seen: `wpad/WPAD.c`, `vi/vi.c`, `si/SIBios.c`, `HBM/HBMBase.cpp`. **HIGH**
