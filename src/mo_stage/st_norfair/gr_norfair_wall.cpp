@@ -18,9 +18,9 @@
 #include <types.h>
 #include <yk/yk_no_hit_normal.h>
 
-// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 5> before the grNorfairWall class (its vtable and RTTI come
-// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
-enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 5>) };
+// BYTES: instantiation order. The original completes the wall's attack parts (five spheres, see setAttackLeft) before the
+// stage classes, so their vtable and RTTI follow the ground's in .data; the size check comes first (as so_null's sizeof order).
+static_assert(sizeof(soArrayVector<soCollisionAttackPart, 5>) == 0x2DC, "Class is wrong size!");
 #include <st_norfair/gr_norfair.h>
 
 grNorfairWall* grNorfairWall::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
@@ -352,10 +352,8 @@ void grNorfairWall::setAttackLeft() {
         offset.m_y = -50.0f;
         offset.m_z = 0.0f;
         setAttackDetails(1, &offset);
-        // MATCH-ONLY: named -90 constant is loaded before the zero constant to keep the f0/f1 register assignment
-        float x = -90.0f;
+        offset.m_x = -90.0f;
         offset.m_y = 0.0f;
-        offset.m_x = x;
         offset.m_z = 0.0f;
         setAttackDetails(2, &offset);
         offset.m_x = -90.0f;

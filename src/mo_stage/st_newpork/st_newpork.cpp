@@ -1,3 +1,4 @@
+#define MT_MATRIX_GETPOSITION_SET // Opt-in: the Chimera reads z, y, x of its node position before the first store (as st_ice)
 #define GR_MADEIN_NAMED_FLAGS // BYTES: the stage sets the hit category through the single flag bits (an or on the flag byte)
 #define MT_VEC3F_ADD_NATIVE_ORDER_Z_FIRST // BYTES: the sum in the Chimera's flight stays in the right operand registers (mt_vector.h)
 #include <ai/ai_mgr.h>
@@ -493,17 +494,12 @@ limousineEnd:
     // the Chimera would walk through the hole.
     if (m_chimera != NULL) {
         bool following = false;
-        gfModelAnimation* anim; // MATCH-ONLY: the states share one pointer (only the attack below has its own).
+        // BYTES: the states share one pointer (only the attack below has its own); a local per state moves the registers
+        // (declaration placement, as wn_game_watch_octopus declaration order).
+        gfModelAnimation* anim;
         if (m_chimeraReady) {
             m_chimera->getNodeMatrix(&m_chimeraMtx, 0, m_nodeChimeraCtrl);
-            { // MATCH-ONLY: the position is read back to front before it is stored (the flight below does the same).
-                float z = m_chimeraMtx(2, 3);
-                float y = m_chimeraMtx(1, 3);
-                float x = m_chimeraMtx(0, 3);
-                m_chimeraPos.m_x = x;
-                m_chimeraPos.m_y = y;
-                m_chimeraPos.m_z = z;
-            }
+            m_chimeraMtx.getPosition(&m_chimeraPos);
             Matrix headMtx(true);
             m_chimera->getNodeMatrix(&headMtx, 0, m_nodeChimeraHead);
             fn_8003E5B4(&headMtx);
@@ -897,14 +893,7 @@ limousineEnd:
                 fn_8003EBF4(&spin, 0.003141593f * deltaFrame);
                 m_chimeraMtx.mul(&spin, &m_chimeraMtx);
                 m_chimeraSpeed.m_y -= 0.0392f * deltaFrame;
-                {
-                    float z = m_chimeraMtx(2, 3);
-                    float y = m_chimeraMtx(1, 3);
-                    float x = m_chimeraMtx(0, 3);
-                    m_chimeraPos.m_x = x;
-                    m_chimeraPos.m_y = y;
-                    m_chimeraPos.m_z = z;
-                }
+                m_chimeraMtx.getPosition(&m_chimeraPos);
                 Vec3fAdd(&m_chimeraPos, &m_chimeraPos, &m_chimeraSpeed);
                 m_chimeraMtx(0, 3) = m_chimeraPos.m_x;
                 m_chimeraMtx(1, 3) = m_chimeraPos.m_y;
