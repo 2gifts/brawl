@@ -54,7 +54,9 @@ struct ftChangeSucceedWorkArticleBuildInfo : wnArticleBuildInfo {
     }
 };
 
-// MATCH-ONLY: the zero of the initializer list is not kept across the clear() call.
+// BYTES: the target has propagation off here: the zero is materialized again after the clear() call instead of being
+// kept in a saved register (as in st_trigger_actor, where constants are not folded). A helper, pointer or unsigned
+// zero for the two loops scores the same as without the pragma (89.49%).
 #pragma push
 #pragma opt_propagation off
 ftChangeSucceedWork::ftChangeSucceedWork() :
@@ -165,19 +167,20 @@ bool ftChangeSucceedWork::isActiveDummyFighter() {
     return m_dummyFighter->isActive();
 }
 
-// MATCH-ONLY: the reference keeps the second load of m_dummyFighter (here and in the getters below).
+// HYPOTHESIS: an inline getter of the original. Read through a const work, the dummy fighter is loaded again for the
+// call after the NULL test (the member read directly is reused).
+static inline wnDummyFighter* getDummyFighter(const ftChangeSucceedWork* work) { return work->m_dummyFighter; }
+
 Vec3f ftChangeSucceedWork::getDummyFighterPos() {
     if (m_dummyFighter != NULL) {
-        wnDummyFighter* const& dummyFighter = m_dummyFighter;
-        return soExternalValueAccesser::getPos(dummyFighter);
+        return soExternalValueAccesser::getPos(getDummyFighter(this));
     }
     return Vec3f(0.0f, 0.0f, 0.0f);
 }
 
 Vec2f ftChangeSucceedWork::getDummyFighterSpeed() {
     if (m_dummyFighter != NULL) {
-        wnDummyFighter* const& dummyFighter = m_dummyFighter;
-        soKineticModule* kinetic = soExternalValueAccesser::getKineticModule(dummyFighter);
+        soKineticModule* kinetic = soExternalValueAccesser::getKineticModule(getDummyFighter(this));
         return kinetic->getSumSpeed(soKineticEnergy::AttributeFlag(-1));
     }
     return Vec2f(0.0f, 0.0f);
@@ -185,24 +188,21 @@ Vec2f ftChangeSucceedWork::getDummyFighterSpeed() {
 
 SituationKind ftChangeSucceedWork::getDummyFighterSituationKind() {
     if (m_dummyFighter != NULL) {
-        wnDummyFighter* const& dummyFighter = m_dummyFighter;
-        return soExternalValueAccesser::getSituationKind(dummyFighter);
+        return soExternalValueAccesser::getSituationKind(getDummyFighter(this));
     }
     return Situation_None;
 }
 
 float ftChangeSucceedWork::getDummyFighterLr() {
     if (m_dummyFighter != NULL) {
-        wnDummyFighter* const& dummyFighter = m_dummyFighter;
-        return soExternalValueAccesser::getLr(dummyFighter);
+        return soExternalValueAccesser::getLr(getDummyFighter(this));
     }
     return 0.0f;
 }
 
 bool ftChangeSucceedWork::isIncludeDummyFighter(float* rect, Vec3f* out) {
     if (m_dummyFighter != NULL) {
-        wnDummyFighter* const& dummyFighter = m_dummyFighter;
-        return soExternalValueAccesser::isIncludeRect(dummyFighter, rect, out, 4.0f, 10.0f);
+        return soExternalValueAccesser::isIncludeRect(getDummyFighter(this), rect, out, 4.0f, 10.0f);
     }
     return false;
 }
