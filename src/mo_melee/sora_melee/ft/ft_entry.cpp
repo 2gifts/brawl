@@ -1433,9 +1433,8 @@ void ftEntry::process() {
 
 void ftEntryEventObserver::notifyEventPartnerResourcePrepared() { }
 
-// HYPOTHESIS: +0x38 is the entry id counter of pushEntity (starts at 1).
 ftEntryManager::ftEntryManager(int entryCapacity) : m_entries(NULL), m_entryCount(entryCapacity) {
-    *reinterpret_cast<int*>(_0x38) = 1;
+    m_entryIdCounter = 1;
     m_isProcessHeartSwap = false;
     m_heartSwapTimer = -1;
     m_entries = new (static_cast<Heaps::HeapType>(2)) ftEntry[entryCapacity];
@@ -1470,12 +1469,12 @@ ftEntry* ftEntryManager::getEntity(u32 entryId) {
 int ftEntryManager::pushEntity(int unk) {
     for (int i = (unk == 1) ? 0 : 4; i < (int)m_entryCount; i++) {
         if (m_entries[i].unkF == 7) {
-            int counter = *reinterpret_cast<int*>(_0x38);
+            int counter = m_entryIdCounter;
             int id = (counter << 16) | i;
             counter++;
-            *reinterpret_cast<int*>(_0x38) = counter;
+            m_entryIdCounter = counter;
             if (counter > 0xFFFF) {
-                *reinterpret_cast<int*>(_0x38) = 0;
+                m_entryIdCounter = 0;
             }
             ftEntry* entry = &m_entries[i];
             m_entryArrayVector.push(entry);

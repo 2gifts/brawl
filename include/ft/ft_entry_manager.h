@@ -15,7 +15,7 @@ public:
     ftEntry* m_entries;
     u32 m_entryCount;
     soArrayVector<ftEntry*, 9> m_entryArrayVector;
-    char _0x38[4];
+    int m_entryIdCounter; // 0x38 HYPOTHESIS: the id counter of pushEntity (starts at 1, wraps above 0xFFFF)
     bool m_isProcessHeartSwap; // 0x3C
     char _0x3d[3];
     s32 m_heartSwapTimer; // 0x40 HYPOTHESIS: frames until the swap ends
