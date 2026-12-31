@@ -240,7 +240,7 @@ public:
     u8 m_isTeams : 1;
     bool m_isTeamAttack : 1;
     bool m_isDiscretionFinal : 1; // HYPOTHESIS: Final Smash may be triggered at will (see isEnableDiscretionFinal)
-    bool unk6e_10 : 1;
+    u8 unk6e_10 : 1; // BYTES: read with a bool normalization (ftValueAccesser), so not a bool bit field
     bool m_noOnePatternOffsett : 1; // no staling
     bool unk6e_04 : 1;
     bool m_noDeadUp : 1;

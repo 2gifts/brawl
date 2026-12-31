@@ -738,11 +738,11 @@ void ftParamCustomizeModuleImpl::calc() {
     m_moduleAccsr->getLinkModule().setNodeScalePowerMul(getAttackPowerMulScale());
 }
 
-int ftParamCustomizeModuleImpl::getParamInt(u32 variation, u32 id) {
+int ftParamCustomizeModuleImpl::getParamInt(u32 variation, u32 id, u32) {
     return m_paramInt[variation][id - 23001];
 }
 
-float ftParamCustomizeModuleImpl::getParamFloat(u32 variation, u32 id) {
+float ftParamCustomizeModuleImpl::getParamFloat(u32 variation, u32 id, u32) {
     return m_paramFloat[variation][id - 3001];
 }
 

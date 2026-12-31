@@ -2,6 +2,7 @@
 
 #include <StaticAssert.h>
 #include <so/collision/so_collision_hit_part.h>
+#include <so/so_set.h>
 #include <so/situation/so_situation_module_impl.h>
 #include <types.h>
 
@@ -54,6 +55,10 @@ public:
     // NOTE: shadows the BrawlHeaders copy to add getCenterPos and the recovered part/global-status operations.
     // HYPOTHESIS: parameter types of the part operations follow soCollisionHitModule's (the map has none).
     void init();
+    // HYPOTHESIS: the parameters (the map names it soCollisionHitGroup::add): allocates a collision for every hit
+    // data of the set and gives the data to the group's parts, which start at partStart. Returns the part count.
+    int add(soCollision* collision, soArray<soCollisionHitPart>* parts, soSet<soCollisionHitData>* set, u32 groupIndex,
+            u32 partStart);
     void resetStatusAll(soArray<soCollisionHitPart>* parts);
     void setStatus(soArray<soCollisionHitPart>* parts, u32 index, int status);
     void setStatusNode(soArray<soCollisionHitPart>* parts, int nodeIndex, int status);

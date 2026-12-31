@@ -21,6 +21,8 @@ ftValueAccesser::ftValueAccesser() : soValueAccesser(0) { }
 #include <so/status/so_status_module_impl.h>
 #include <so/item/so_item_manage_module_impl.h>
 #include <ft/ft_common_data_accesser.h>
+#include <ft/ft_util.h>
+#include <ft/ft_info.h>
 #include <math.h>
 
 // HYPOTHESIS: one row per item throw motion (motion kind - 0xFE), read by ftValueAccesser for
@@ -520,90 +522,100 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_14B0BC {
-class Object_vptr_0 {
-public:
- virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
- virtual int slot4(int); virtual void slot5(); virtual void slot6(); virtual void slot7();
- virtual void slot8(); virtual void slot9(); virtual void slot10(); virtual void slot11();
- virtual void slot12(); virtual void slot13(); virtual void slot14(); virtual void slot15();
- virtual float slot16(int, int, int);
-};
-struct FtManagerFlags6E {
- char pad[0x6E];
- unsigned char b0:1; unsigned char b1:1; unsigned char b2:1; unsigned char b3:1;
-};
-extern "C" {
- extern int g_soValueVariation;
- float getConstantFloatCore__15soValueAccesserFP16soModuleAccesserUlUl(void*, void*, int);
- float setDamageRatio__7ftOwnerFv(void*);
- float setAttackReactionMul__7ftOwnerFv(void*);
- float setDamageReactionMul__7ftOwnerFv(void*);
- float getAttackReactionMulSeal__7ftOwnerFv(void*);
- float getSpecialGlowAttack__7ftOwnerFv(void*);
- float getDamageReactionMulSeal__7ftOwnerFv(void*);
- float getAutoHandi__7ftOwnerFv(void*);
- float getSlipMul__7ftOwnerFv(void*);
- float getResultWinRotY__7ftOwnerFv(void*);
- float getParamCommonFloat__20ftCommonDataAccesserCFUlUl(void*, int);
-}
-extern "C" float fn_27_14B0BC(void* p1, void* p2, int p3, int p4) {
- if (p3 <= 0xBB7) return getConstantFloatCore__15soValueAccesserFP16soModuleAccesserUlUl(p1,p2,p3);
- if (p3 > 0xDAC) {
-  if (p3 < 0xDB5) {
-   Object_vptr_0* m = *(Object_vptr_0**)(*(unsigned char**)((unsigned char*)p2 + 0xd8) + 0x64);
-   int id = m->slot4(0x10000000);
-   switch (p3) {
-   case 0xDAE: return setDamageRatio__7ftOwnerFv(g_ftManager->getOwner(id));
-   case 0xDAF: return setAttackReactionMul__7ftOwnerFv(g_ftManager->getOwner(id));
-   case 0xDB0: { ftManager* mgr = g_ftManager; float f = setDamageReactionMul__7ftOwnerFv(mgr->getOwner(id)); float r = getAttackReactionMulSeal__7ftOwnerFv(mgr->getOwner(id)); r *= f; return r; }
-   case 0xDB1: { ftManager* mgr = g_ftManager; float f = getSpecialGlowAttack__7ftOwnerFv(mgr->getOwner(id)); float r = getDamageReactionMulSeal__7ftOwnerFv(mgr->getOwner(id)); r *= f; return r; }
-   case 0xDB2: { ftManager* mgr = g_ftManager; if ((bool)((FtManagerFlags6E*)mgr)->b3 == true) return getAutoHandi__7ftOwnerFv(mgr->getOwner(id)); return 0.0f; }
-   case 0xDB3: return getSlipMul__7ftOwnerFv(g_ftManager->getOwner(id));
-   case 0xDB4: return getResultWinRotY__7ftOwnerFv(g_ftManager->getOwner(id));
-   }
-  }
- } else {
-  if (p3 < 0xC2C) {
-   unsigned char* mods = *(unsigned char**)((unsigned char*)p2 + 0xd8);
-   Object_vptr_0* o = *(Object_vptr_0**)(mods + 0xc4);
-   return o->slot16(g_soValueVariation, p3, p4);
-  }
-  return getParamCommonFloat__20ftCommonDataAccesserCFUlUl(&g_ftCommonDataAccesser, g_soValueVariation);
- }
- return 0.0f;
-}
+extern ftInfo g_ftInfo;
+
+// The constant floats: the generic ones (up to 2999), the owner values of the fighter (3502 - 3508), the customized
+// parameters (3001 - 3115) and the common fighter parameters.
+float ftValueAccesser::getConstantFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+    if ((s32)id <= 2999) {
+        return soValueAccesser::getConstantFloatCore(moduleAccesser, id, index);
+    }
+    if ((s32)id > 3500) {
+        if ((s32)id < 3509) {
+            int entryId = moduleAccesser->getWorkManageModule().getInt(0x10000000);
+            switch ((s32)id) {
+            case 3502:
+                return g_ftManager->getOwner(entryId)->setDamageRatio();
+            case 3503:
+                return g_ftManager->getOwner(entryId)->setAttackReactionMul();
+            case 3504: {
+                ftManager* manager = g_ftManager;
+                float mul = manager->getOwner(entryId)->setDamageReactionMul();
+                float seal = manager->getOwner(entryId)->getAttackReactionMulSeal();
+                seal *= mul;
+                return seal;
+            }
+            case 3505: {
+                ftManager* manager = g_ftManager;
+                float glow = manager->getOwner(entryId)->getSpecialGlowAttack();
+                float seal = manager->getOwner(entryId)->getDamageReactionMulSeal();
+                seal *= glow;
+                return seal;
+            }
+            case 3506: {
+                ftManager* manager = g_ftManager;
+                if (static_cast<bool>(manager->unk6e_10) == true) {
+                    return manager->getOwner(entryId)->getAutoHandi();
+                }
+                return 0.0f;
+            }
+            case 3507:
+                return g_ftManager->getOwner(entryId)->getSlipMul();
+            case 3508:
+                return g_ftManager->getOwner(entryId)->getResultWinRotY();
+            }
+        }
+    } else {
+        if ((s32)id < 3116) {
+            return moduleAccesser->getParamCustomizeModule().getParamFloat(g_soValueVariation, id, index);
+        }
+        return g_ftCommonDataAccesser.getParamCommonFloat(g_soValueVariation, id);
+    }
+    return 0.0f;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_14B2B4 {
-extern "C" s32 getConstantIntCore__15soValueAccesserFP16soModuleAccesserUlUl(u32,u32,u32);
-extern "C" s32 getShieldBreakFrameAdd__7ftOwnerFv(void*);
-extern "C" void* getSwimDrownFrameAdd__7ftOwnerFv(void*);
-extern "C" u8 getRank__9ftManagerCFi(void*, s32);
-extern "C" u32 getParamCommonInt__20ftCommonDataAccesserCFUlUl(void*,s32);
-extern "C" u32 getConstInt__6ftInfoFii(void*,s32,s32);
-extern "C" s32 g_soValueVariation;
-extern "C" u32 g_ftInfo[3];
-class VFunc18 { public: virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual s32 call(u32); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual s32 call44(s32,s32,s32); };
-struct VBase { char pad[0x3C]; };
-class VFuncA8 : public VBase { public: virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void a27(); virtual void a28(); virtual void a29(); virtual void a30(); virtual void a31(); virtual void a32(); virtual void a33(); virtual void a34(); virtual void a35(); virtual void a36(); virtual void a37(); virtual void a38(); virtual void a39(); virtual s32 call(); };
-extern "C" s32 fn_27_14B2B4(void* unused, void* self, s32 command, s32 extra) {
- if(command<=0x59D7) return getConstantIntCore__15soValueAccesserFP16soModuleAccesserUlUl((u32)unused,(u32)self,(u32)command);
- if(command>0x5A84) { if(command<0x5A8A) {
- VFunc18* iface=*(VFunc18**)(*(char**)((char*)self+0xD8)+0x64); s32 value=iface->call(0x10000000);
- switch(command) {
- case 0x5A86: return getShieldBreakFrameAdd__7ftOwnerFv(g_ftManager->getOwner(value));
- case 0x5A87: return (s32)getSwimDrownFrameAdd__7ftOwnerFv(g_ftManager->getOwner(value));
- case 0x5A88: { ftManager* manager=g_ftManager; u32 flag=(*(u8*)((char*)manager+0x6E)>>4)&1; u32 result=(0-flag)|flag; result>>=31; if(result==1) return (u8)getRank__9ftManagerCFi(manager,value); return 0; }
- case 0x5A89: { ftManager* manager=g_ftManager; s32 flag=0; if(*(u8*)((char*)manager+0x68)==0&&*(u8*)((char*)manager+0x6A)==1) flag=1; if(flag!=0) return manager->getOwner(value)->getStockCount(); return -1; }
- }
- } else { VFuncA8* iface=*(VFuncA8**)((char*)self+8); return getConstInt__6ftInfoFii(g_ftInfo,iface->call(),command-0x5A8C); }
- } else if(command<0x59F5) { VFunc18* iface=*(VFunc18**)(*(char**)((char*)self+0xD8)+0xC4); return iface->call44(g_soValueVariation,command,extra); }
- else return getParamCommonInt__20ftCommonDataAccesserCFUlUl(&g_ftCommonDataAccesser,g_soValueVariation);
- return 0;
-}
+// The constant ints: the generic ones (up to 22999), the owner values of the fighter (23174 - 23177), the constants of
+// the fighter's kind (from 23180), the customized parameters (23000 - 23028) and the common fighter parameters.
+int ftValueAccesser::getConstantIntCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+    if ((s32)id <= 22999) {
+        return soValueAccesser::getConstantIntCore(moduleAccesser, id, index);
+    }
+    if ((s32)id > 23172) {
+        if ((s32)id < 23178) {
+            int entryId = moduleAccesser->getWorkManageModule().getInt(0x10000000);
+            switch ((s32)id) {
+            case 23174:
+                return g_ftManager->getOwner(entryId)->getShieldBreakFrameAdd();
+            case 23175:
+                return g_ftManager->getOwner(entryId)->getSwimDrownFrameAdd();
+            case 23176: {
+                ftManager* manager = g_ftManager;
+                if (static_cast<bool>(manager->unk6e_10) == true) {
+                    return static_cast<u8>(manager->getRank(entryId));
+                }
+                return 0;
+            }
+            case 23177: {
+                ftManager* manager = g_ftManager;
+                bool isStock = false;
+                if (manager->m_mode == 0 && manager->m_gameRule == 1) {
+                    isStock = true;
+                }
+                if (isStock) {
+                    return manager->getOwner(entryId)->getStockCount();
+                }
+                return -1;
+            }
+            }
+        } else {
+            return g_ftInfo.getConstInt(moduleAccesser->getStageObject().soGetSubKind(), id - 23180);
+        }
+    } else if ((s32)id < 23029) {
+        return moduleAccesser->getParamCustomizeModule().getParamInt(g_soValueVariation, id, index);
+    } else {
+        return g_ftCommonDataAccesser.getParamCommonInt(g_soValueVariation, id);
+    }
+    return 0;
 }
 
 void* ftValueAccesser::getConstantIndefiniteCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
@@ -627,13 +639,8 @@ bool ftValueAccesser::isControllerValueCore(soModuleAccesser* moduleAccesser, u3
     return false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_14B540 {
-extern "C" void* isEnableSpeedOperation__6ftUtilFP16soModuleAccesser(void* b);
-
-extern "C" void* fn_27_14B540(void* a, void* b) {
-    return isEnableSpeedOperation__6ftUtilFP16soModuleAccesser(b);
-}
+bool ftValueAccesser::isEnableSpeedOperationCore(soModuleAccesser* moduleAccesser) {
+    return ftUtil::isEnableSpeedOperation(moduleAccesser);
 }
 
 

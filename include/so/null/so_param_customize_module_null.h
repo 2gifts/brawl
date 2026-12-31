@@ -23,8 +23,8 @@ public:
     virtual float getAttackPowerMulArticle() { return 1.0f; }
     virtual float getAttackReactionMul() { return 1.0f; }
     virtual float getWalkSpeedMul() { return 1.0f; }
-    virtual int getParamInt(u32, u32) { return 0; }
-    virtual float getParamFloat(u32, u32) { return 0.0f; }
+    virtual int getParamInt(u32, u32, u32) { return 0; }
+    virtual float getParamFloat(u32, u32, u32) { return 0.0f; }
     virtual void* getParamIndefinite(u32, u32) { return nullptr; }
 };
 static_assert(sizeof(soParamCustomizeModuleNull) == 0x8, "Class is the wrong size!");

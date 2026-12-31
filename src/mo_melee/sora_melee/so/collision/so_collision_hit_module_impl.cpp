@@ -20,7 +20,6 @@
 #include <so/stageobject.h>
 #include <types.h>
 
-extern "C" int fn_27_41C40(soCollisionHitGroup*, soCollision*, soArray<soCollisionHitPart>*, soSet<soCollisionHitData>*, u32, u32);
 extern "C" int fn_27_41CF8(soCollisionHitGroup*, soCollision*, soArray<soCollisionHitPart>*, soSet<soCollisionHitData::Simple>*, u32, u32);
 extern "C" void fn_27_41F7C(soCollisionHitGroup*, soArray<soCollisionHitPart>*, soSet<soCollisionHitData::Simple>*);
 extern "C" u32 fn_27_42348(soCollisionHitGroup*, soArray<soCollisionHitPart>*, u32);
@@ -122,7 +121,7 @@ void soCollisionHitModuleImpl::sleep(bool isSleep) {
 }
 
 void soCollisionHitModuleImpl::add(soSet<soCollisionHitData>* set, u32 collisionHitGroupIndex) {
-    m_hitPartCount += fn_27_41C40(&m_collisionHitGroupArray->at(collisionHitGroupIndex), &m_collision, m_collisionHitPartArray, set, collisionHitGroupIndex, m_hitPartCount);
+    m_hitPartCount += m_collisionHitGroupArray->at(collisionHitGroupIndex).add(&m_collision, m_collisionHitPartArray, set, collisionHitGroupIndex, m_hitPartCount);
 }
 
 void soCollisionHitModuleImpl::add(soSet<soCollisionHitData::Simple>* set, u32 collisionHitGroupIndex) {
