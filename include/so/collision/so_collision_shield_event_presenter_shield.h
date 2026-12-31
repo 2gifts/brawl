@@ -25,7 +25,11 @@ public:
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#ifdef SO_EFFECT_NATIVE_PARAMS
+// SO_OBSERVER_INTERFACES_NATIVE (opt-in, so_effect_module_impl): both handlers are pure, the original vtable has 0 in their slots.
+#if defined(SO_OBSERVER_INTERFACES_NATIVE)
+    virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, const soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) = 0;
+    virtual void notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, const soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser) = 0;
+#elif defined(SO_EFFECT_NATIVE_PARAMS)
     // Opt-in: see so/effect/so_effect_module_impl.h.
     virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, const soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, const soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser);

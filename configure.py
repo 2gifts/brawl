@@ -3645,7 +3645,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_const_acAnimCmdConv_314.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_destructor_const_acAnimCmdConv_448.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/article/so_generate_article_manage_module_impl.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/effect/so_effect_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_continual.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_time.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/effect/so_effect_screen.cpp"),

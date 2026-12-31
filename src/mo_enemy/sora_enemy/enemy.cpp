@@ -1182,13 +1182,13 @@ int Enemy::getFarPostureParamFromPosition(void** postureParams, u32 num, Vec2f* 
 
 // The effect of the enemy leaving the stage (anim cmd 19) at its center node, turned like a dead effect and sized by
 // the stage (bigger for an effect the effect module marks so).
-// HYPOTHESIS: the first argument is unused; the original reads the constant 0xBE5 and drops it.
+// HYPOTHESIS: the first argument is unused.
 void Enemy::reqEffectAreaOut(int, int effectId) {
     soModelModule& model = moduleAccesser.getModelModule();
     Vec3f pos = model.getNodeGlobalPosition(soValueAccesser::getValueInt(&moduleAccesser, ValueInt_CenterNodeId, 0), false);
-    soValueAccesser::getConstantFloat(&moduleAccesser, 0xbe5, 0);
+    float cornerRate = soValueAccesser::getConstantFloat(&moduleAccesser, 0xbe5, 0);
     bool large = false;
-    float rotZ = moduleAccesser.getEffectModule().getDeadEffectRotZ(&pos, &large);
+    float rotZ = moduleAccesser.getEffectModule().getDeadEffectRotZ(&pos, &large, cornerRate);
     float scale = g_Stage->getEnemyDeadEffectSizeRate();
     if (large == true) {
         scale *= soValueAccesser::getConstantFloat(&moduleAccesser, 0xbe6, 0);
