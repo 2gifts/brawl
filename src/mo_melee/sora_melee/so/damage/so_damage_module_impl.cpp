@@ -435,7 +435,7 @@ static inline soGlowModuleLocal& glowModuleRef(soModuleAccesser* acc) {
     return *reinterpret_cast<soGlowModuleLocal*>(acc->m_enumerationStart->m_glowModule);
 }
 
-bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restrict pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
+bool soDamageModuleImpl::setForceDamage(const StageObject* stageObject, const Vec3f* pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
     u32 defenderTaskId = m_moduleAccesser->m_stageObject->m_taskId;
     soDamage* damage;
     bool damaged = false;
@@ -513,7 +513,7 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
         log._42 = 0;
         damage->m_collisionLog = log;
         damage->m_attackerTeamOwnerId = soExternalValueAccesser::getTeamOwnerId(stageObject);
-        m_attackerInfo.set(defenderTaskId, stageObject);
+        m_attackerInfo.set(defenderTaskId, const_cast<StageObject*>(stageObject));
         damaged = onDamage(damageIndex);
         m_moduleAccesser->getSoundModule().playHitSE(damage->m_powerMax, &damage->m_attackData);
         if (attackData->m_noEffect == 0) {

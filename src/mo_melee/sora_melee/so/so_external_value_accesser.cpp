@@ -121,7 +121,7 @@ soModelModule* soExternalValueAccesser::getModelModule(StageObject* stageObject)
     return &stageObject->getModuleAccesser()->getModelModule();
 }
 
-soCollisionAttackModule* soExternalValueAccesser::getCollisionAttackModule(StageObject* stageObject) {
+soCollisionAttackModule* soExternalValueAccesser::getCollisionAttackModule(const StageObject* stageObject) {
     return &stageObject->getModuleAccesser()->getCollisionAttackModule();
 }
 
@@ -157,7 +157,7 @@ soGroundModule* soExternalValueAccesser::getGroundModule(StageObject* stageObjec
     return &stageObject->getModuleAccesser()->getGroundModule();
 }
 
-void* soExternalValueAccesser::getGlowModule(StageObject* stageObject) {
+void* soExternalValueAccesser::getGlowModule(const StageObject* stageObject) {
     return stageObject->getModuleAccesser()->m_enumerationStart->m_glowModule;
 }
 

@@ -47,11 +47,11 @@ public:
     static float getConstantFloat(StageObject* stageObject, u32 paramId);
     static float getSlowRate(StageObject* stageObject);
     static soKineticModule* getKineticModule(StageObject* stageObject);
-    static soCollisionAttackModule* getCollisionAttackModule(StageObject* stageObject);
+    static soCollisionAttackModule* getCollisionAttackModule(const StageObject* stageObject);
     static soCollisionShieldModule* getCollisionShieldModule(StageObject* stageObject);
     static soLinkModule* getLinkModule(StageObject* stageObject);
     static soItemManageModule* getItemManageModule(StageObject* stageObject);
-    static void* getGlowModule(StageObject* stageObject);
+    static void* getGlowModule(const StageObject* stageObject);
     static soStopModule* getStopModule(StageObject* stageObject);
     static int getTeam2ndNo(const StageObject* stageObject);
     static void* getConstantIndefinite(StageObject* stageObject, u32 paramId, u32 paramIndex);
