@@ -202,7 +202,7 @@ int soEffectModuleImpl::getNode(int nodeId, Vec3f* offset) {
     }
 }
 
-inline ecMgr* ecMgr::getInst() { return g_ecMgr; }
+ecMgr* ecMgr::getInst() { return g_ecMgr; }
 
 void soEffectModuleImpl::reqPause(bool pause) {
     if (pause) {

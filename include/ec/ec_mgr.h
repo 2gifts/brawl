@@ -244,7 +244,12 @@ public:
     virtual void renderDebug();
     virtual ~ecMgr();
 
+#ifdef EC_MGR_GET_INST_IN_UNIT
+    // The effect module has its own global (not weak) copy, defined between getNode and reqPause.
+    static ecMgr* getInst() __attribute__((never_inline));
+#else
     inline static ecMgr* getInst() __attribute__((never_inline));
+#endif
     inline static ecMgr* getInstance() { return g_ecMgr; }
 
 };
@@ -252,6 +257,5 @@ static_assert(sizeof(ecMgr) == 0xa8, "Class is wrong size!");
 
 
 #ifndef EC_MGR_GET_INST_IN_UNIT
-// EC_MGR_GET_INST_IN_UNIT: the unit defines getInst itself, just before its first caller, where the weak copy comes out.
 inline ecMgr* ecMgr::getInst() { return g_ecMgr; }
 #endif
