@@ -665,9 +665,9 @@ static inline void setControllerParam(cmAdventureController* controller, u16 par
 }
 
 // BYTES: the report string is weak data, so it belongs to an inline function.
-inline void removeAllEnemyId() {
+inline void clearEnemyId() {
     g_stEnemyIdManager->removeAll();
-    srReportLessRelease("stEnemyIdManager::removeAll()\n");
+    srReportLessRelease("stEnemyIdManager::clearEnemyId()\n");
 }
 
 // Counts the total time a last time.
@@ -858,7 +858,7 @@ void stAdventure2::removeLocalData() {
             emManager::getInstance()->removeEnemyAll();
         }
         if (g_stEnemyIdManager != NULL) {
-            removeAllEnemyId();
+            clearEnemyId();
         }
         emWeaponManager* mgr = emWeaponManager::getInstance();
         mgr->reset();
@@ -880,12 +880,12 @@ void stAdventure2::appearanceFighterLocal() {
     applyAdvCameraParam(this);
 }
 
-void stAdventure2::createObj() {
-    initializeAdventure();
-    initCameraParam();
-    stAdventure2TargetWeightData* weightData = m_targetWeightData;
-    cmAdventureController* controller =
-        static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController);
+static inline cmAdventureController* getAdventureController() {
+    return static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController);
+}
+
+static inline void setTargetWeight(stAdventure2TargetWeightData* weightData) {
+    cmAdventureController* controller = getAdventureController();
     if (weightData != NULL && controller != NULL) {
         fn_800A59D0(controller, &weightData->m_blownCorrectDamage);
         controller->_108 = weightData->m_24;
@@ -893,19 +893,39 @@ void stAdventure2::createObj() {
         fn_800A59DC(controller, &weightData->m_rateOfFlyTimeToDamage);
         setControllerParam(controller, weightData->m_2C, weightData->m_2E);
     }
+}
+
+static inline u8 getAttackRate(stAdventure2StageParam* param) {
+    if (param != NULL) {
+        return param->m_attackRate[GmGetAdventureGameLevel()];
+    }
+    return 1;
+}
+
+// Looks through the enemy creator data for fighters.
+static inline void findFighters(stAdventure2* stage, stDataMultiContainer* container) {
+    u32 magic = g_advGimmickIds[10];
+    u32 i;
+    u32 nodeIdx = 0;
+    stDataContainer* sub;
+    while ((sub = container->searchContainer(magic, nodeIdx++)) != NULL) {
+        for (i = 0; i < sub->getDataNum(); i++) {
+            stage->findFighterFromGimmickData((grAdventureFighterData*)(sub->getData(i)), i);
+        }
+    }
+}
+
+void stAdventure2::createObj() {
+    initializeAdventure();
+    initCameraParam();
+    setTargetWeight(m_targetWeightData);
     initStagePositionData();
     if (!registScnAnim(static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE)), 0)) {
         OSReport(s_loadDefaultScene);
         registScnAnim(static_cast<nw4r::g3d::ResFileData*>(m_commonFileData->getData(Data_Type_Scene, 0, 0xFFFE)), 0);
     }
     loadStageAttrParam(m_commonFileData, 0);
-    u8 attackRate;
-    if (m_advStageParam != NULL) {
-        attackRate = m_advStageParam->m_attackRate[GmGetAdventureGameLevel()];
-    } else {
-        attackRate = 1;
-    }
-    loadStageAttackData(m_fileData, 5, attackRate);
+    loadStageAttackData(m_fileData, 5, getAttackRate(m_advStageParam));
 
     // The two halves of a split step are cleared together.
     setStepClear(this, m_stepId);
@@ -938,14 +958,7 @@ void stAdventure2::createObj() {
         stDataMultiContainer* container = m_enemyCreatorContainer;
         if (container != NULL) {
             if (container->isMultiContainer()) {
-                u32 magic = g_advGimmickIds[10];
-                u32 nodeIdx = 0;
-                stDataContainer* sub;
-                while ((sub = container->searchContainer(magic, nodeIdx++)) != NULL) {
-                    for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        findFighterFromGimmickData((grAdventureFighterData*)(sub->getData(i)), i);
-                    }
-                }
+                findFighters(this, container);
             }
             delete m_enemyCreatorContainer;
             m_enemyCreatorContainer = NULL;
@@ -969,12 +982,12 @@ void stAdventure2::createObj() {
         }
     }
     if (m_advData->m_mode == 1) {
-        // HYPOTHESIS: these four unused bounds are stored only in mode 1.
-        Rect2D bounds;
-        bounds.m_left = -20.0f;
-        bounds.m_right = 20.0f;
-        bounds.m_up = 0.0f;
-        bounds.m_down = -20.0f;
+        // HYPOTHESIS: an area that the original stores and never reads, the same values as in stActTriggerScrollLockOff.
+        Rect2D range;
+        range.m_left = -20.0f;
+        range.m_right = 20.0f;
+        range.m_up = 0.0f;
+        range.m_down = -20.0f;
     }
 }
 
@@ -2134,6 +2147,150 @@ template void stAdventure2::createGimmickFunc<grAdventurePluralTriggerData, &cre
 
 #pragma push
 #pragma opt_lifetimes off
+// HYPOTHESIS: the search loops of entryGimmick were inlined functions that take the resource id and the container,
+// like the existing createGimmickFunc / setGimmick pair.
+// HYPOTHESIS: inlined, not in the map; area triggers.
+inline void createAreaTriggers(u32 resId, stDataMultiContainer* container) {
+    stDataContainer* sub;
+    u32 nodeIdx = 0;
+    while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
+        for (u32 i = 0; i < sub->getDataNum(); i++) {
+            grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
+            g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(5), &data->m_trigger)->setAreaTrigger(data);
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; camera triggers.
+inline void createCameraTriggers(u32 resId, stDataMultiContainer* container) {
+    stDataContainer* sub;
+    u32 nodeIdx = 0;
+    while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
+        for (u32 i = 0; i < sub->getDataNum(); i++) {
+            grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
+            g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(7), &data->m_trigger)->setCameraTrigger(data);
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; sound triggers.
+inline void createSoundTriggers(u32 resId, stDataMultiContainer* container) {
+    stDataContainer* sub;
+    u32 nodeIdx = 0;
+    while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
+        for (u32 i = 0; i < sub->getDataNum(); i++) {
+            stTriggerSoundData* data = ((stTriggerSoundData*)(sub->getData(i)));
+            if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
+                stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xB), &data->m_trigger);
+                // BYTES: the constructor's second parameter is an int (__ct__17stActTriggerSoundFP18stTriggerSoundDatai)
+                // and receives the trigger.
+                trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerSound(data, ((int)(trigger))));
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; sound area triggers.
+inline void createSoundAreaTriggers(u32 resId, stDataMultiContainer* container) {
+    stDataContainer* sub;
+    u32 nodeIdx = 0;
+    while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
+        for (u32 i = 0; i < sub->getDataNum(); i++) {
+            stTriggerSoundAreaData* data = ((stTriggerSoundAreaData*)(sub->getData(i)));
+            if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
+                stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xB), &data->m_trigger);
+                trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerAreaSound(data));
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; node visibilities.
+inline void applyNodeVisibilities(stAdventure2* self, u32 resId, stDataMultiContainer* container) {
+    stDataContainer* sub;
+    u32 nodeIdx = 0;
+    while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
+        for (u32 i = 0; i < sub->getDataNum(); i++) {
+            self->createGimmickNodeVisibility(((grGimmickNodeVisibilityData*)(sub->getData(i))));
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; the grounds are set up from the step flags.
+inline void initGrounds(stAdventure2* self) {
+    u32 i;
+    u32 num = self->getGroundNum();
+    adKeepStepFlag* stepFlag = adKeepManager::getInstance()->getStepFlag(self->m_stepId);
+    for (i = 0; i < num; i++) {
+        self->getGround(i)->setInitializeFlag();
+        adKeepStepFlagEntry info;
+        memset(&info, 0, sizeof(info));
+        info.m_index = i;
+        info.m_kind = 0x30;
+        if (getStepFlagValue(stepFlag, &info) == true) {
+            self->getGround(i)->setInitializeInfo(&info);
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; enemy pop triggers.
+inline void createEnemyPop(stAdventure2* self, u32 resId, stDataMultiContainer* container) {
+    stDataContainer* sub;
+    u32 nodeIdx = 0;
+    while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
+        for (u32 i = 0; i < sub->getDataNum(); i++) {
+            stActTriggerEnemyPopData* data = ((stActTriggerEnemyPopData*)(sub->getData(i)));
+            stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(9), &data->m_trigger);
+            stDataContainerData* params[2] = {NULL, NULL};
+            if (self->m_enemyCreatorContainer != NULL) {
+                if (data->m_bossParamIndex != 0xFFFF) {
+                    params[0] = self->m_enemyCreatorContainer->getContainerData(g_advGimmickIds[71], data->m_bossParamIndex, 0);
+                }
+                if (data->m_spawnParamIndex != 0xFFFF) {
+                    params[1] = self->m_enemyCreatorContainer->getContainerData(g_advGimmickIds[72], data->m_spawnParamIndex, 0);
+                }
+            }
+            stActTriggerEnemyPop* callback = new (Heaps::StageInstance) stActTriggerEnemyPop(data, trigger, self->m_fileData, params);
+            if (!data->m_isEdge) {
+                trigger->setValidCallback(callback);
+            } else {
+                trigger->setValidEdgeCallback(callback);
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; everything read from the trigger container.
+inline void setTriggers(stAdventure2* self, stDataMultiContainer* container) {
+    container->getVersion();
+    self->m_enemyCreatorContainer = container;
+    if (container->isMultiContainer()) {
+        createAreaTriggers(g_advGimmickIds[2], container);
+        createCameraTriggers(g_advGimmickIds[3], container);
+        if (self->m_advData->m_mode != 3 && self->m_advData->m_mode != 4) {
+            createEnemyPop(self, g_advGimmickIds[9], container);
+        }
+    }
+    self->m_enemyCreatorContainer = NULL;
+}
+
+// HYPOTHESIS: inlined, not in the map; everything read from the sound container.
+inline void setSoundTriggers(stDataMultiContainer* container) {
+    container->getVersion();
+    if (container->isMultiContainer()) {
+        createSoundTriggers(*(const u32*)s_soundTriggerMagic, container);
+        createSoundAreaTriggers(*(const u32*)s_soundAreaTriggerMagic, container);
+    }
+}
+
+// HYPOTHESIS: inlined, not in the map; the node visibilities of the gimmick container.
+inline void setNodeVisibilities(stAdventure2* self, stDataMultiContainer* container) {
+    container->getVersion();
+    if (container->isMultiContainer()) {
+        applyNodeVisibilities(self, g_advGimmickIds[16], container);
+    }
+}
+
 void stAdventure2::entryGimmick() {
     getGround(0)->setVisibility(1);
     Ground* first = getGround(0);
@@ -2160,101 +2317,16 @@ void stAdventure2::entryGimmick() {
     }
 
     if (triggerContainer != NULL) {
-        triggerContainer->getVersion();
-        m_enemyCreatorContainer = triggerContainer;
-        if (triggerContainer->isMultiContainer()) {
-            {
-                stDataContainer* sub;
-                u32 nodeIdx = 0;
-                u32 resId = g_advGimmickIds[2];
-                while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
-                    for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
-                        g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(5), &data->m_trigger)->setAreaTrigger(data);
-                    }
-                }
-            }
-            {
-                stDataContainer* sub;
-                u32 nodeIdx = 0;
-                u32 resId = g_advGimmickIds[3];
-                while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
-                    for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
-                        g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(7), &data->m_trigger)->setCameraTrigger(data);
-                    }
-                }
-            }
-            if (m_advData->m_mode != 3 && m_advData->m_mode != 4) {
-                {
-                    stDataContainer* sub;
-                    u32 nodeIdx = 0;
-                    u32 resId = g_advGimmickIds[9];
-                    while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
-                        for (u32 i = 0; i < sub->getDataNum(); i++) {
-                            stActTriggerEnemyPopData* data = ((stActTriggerEnemyPopData*)(sub->getData(i)));
-                            stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(9), &data->m_trigger);
-                            stDataContainerData* params[2] = {NULL, NULL};
-                            if (m_enemyCreatorContainer != NULL) {
-                                if (data->m_bossParamIndex != 0xFFFF) {
-                                    params[0] = m_enemyCreatorContainer->getContainerData(g_advGimmickIds[71], data->m_bossParamIndex, 0);
-                                }
-                                if (data->m_spawnParamIndex != 0xFFFF) {
-                                    params[1] = m_enemyCreatorContainer->getContainerData(g_advGimmickIds[72], data->m_spawnParamIndex, 0);
-                                }
-                            }
-                            stActTriggerEnemyPop* callback = new (Heaps::StageInstance) stActTriggerEnemyPop(data, trigger, m_fileData, params);
-                            if (!data->m_isEdge) {
-                                trigger->setValidCallback(callback);
-                            } else {
-                                trigger->setValidEdgeCallback(callback);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        m_enemyCreatorContainer = NULL;
+        setTriggers(this, triggerContainer);
     }
 
     if (soundContainer != NULL) {
-        soundContainer->getVersion();
-        if (soundContainer->isMultiContainer()) {
-            {
-                stDataContainer* sub;
-                u32 nodeIdx = 0;
-                u32 resId = *(const u32*)s_soundTriggerMagic;
-                while ((sub = soundContainer->searchContainer(resId, nodeIdx++)) != NULL) {
-                    for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        stTriggerSoundData* data = ((stTriggerSoundData*)(sub->getData(i)));
-                        if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
-                            stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xB), &data->m_trigger);
-                            // BYTES: the constructor's second parameter is an int (__ct__17stActTriggerSoundFP18stTriggerSoundDatai)
-                            // and receives the trigger.
-                            trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerSound(data, ((int)(trigger))));
-                        }
-                    }
-                }
-            }
-            {
-                stDataContainer* sub;
-                u32 nodeIdx = 0;
-                u32 resId = *(const u32*)s_soundAreaTriggerMagic;
-                while ((sub = soundContainer->searchContainer(resId, nodeIdx++)) != NULL) {
-                    for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        stTriggerSoundAreaData* data = ((stTriggerSoundAreaData*)(sub->getData(i)));
-                        if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
-                            stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xB), &data->m_trigger);
-                            trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerAreaSound(data));
-                        }
-                    }
-                }
-            }
-        }
+        setSoundTriggers(soundContainer);
     }
 
+    Ground* ground;
     for (u32 i = 0, groundNum = getGroundNum(); i != groundNum; i++) {
-        Ground* ground = getGround(i);
+        ground = getGround(i);
         if (ground != NULL) {
             ground->setEnableCollisionStatus(true);
             for (u32 j = 0; j < ground->getModelCount(); j++) {
@@ -2265,35 +2337,11 @@ void stAdventure2::entryGimmick() {
     processMapCorrection();
 
     if (gimmickContainer != NULL) {
-        gimmickContainer->getVersion();
-        if (gimmickContainer->isMultiContainer()) {
-            {
-                stDataContainer* sub;
-                u32 nodeIdx = 0;
-                u32 resId = g_advGimmickIds[16];
-                while ((sub = gimmickContainer->searchContainer(resId, nodeIdx++)) != NULL) {
-                    for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        createGimmickNodeVisibility(((grGimmickNodeVisibilityData*)(sub->getData(i))));
-                    }
-                }
-            }
-        }
+        setNodeVisibilities(this, gimmickContainer);
     }
 
     g_stTriggerMng->setKeepTriggerFlag();
-    u32 num = getGroundNum();
-    adKeepStepFlag* stepFlag = adKeepManager::getInstance()->getStepFlag(m_stepId);
-    for (u32 i = 0; i < num; i++) {
-        getGround(i)->setInitializeFlag();
-        adKeepStepFlagEntry info;
-        memset(&info, 0, sizeof(info));
-        info.m_index = i;
-        info.m_kind = 0x30;
-        if (getStepFlagValue(stepFlag, &info) == true) {
-            getGround(i)->setInitializeInfo(&info);
-        }
-    }
-
+    initGrounds(this);
     if (gimmickContainer != NULL) {
         delete gimmickContainer;
     }
@@ -3031,6 +3079,12 @@ bool stAdventure2::getFighterPos(int playerNo, Vec3f* outPos) {
     }
     *outPos = soExternalValueAccesser::getPos(ft);
     return true;
+}
+
+// HYPOTHESIS: the name and body. Stripped by the linker; what remains is the run-time type record of grAdventureBlockMng, which the
+// unit's data holds between those of grAdventureMoveGround and grAdventureFighterPos (.data 0xB20 to 0xB60 of the module).
+grAdventureBlockMng* getGroundBlockMng(stAdventure2* stage, int index) {
+    return dynamic_cast<grAdventureBlockMng*>(stage->getGround(index));
 }
 
 void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {

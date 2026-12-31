@@ -25,7 +25,7 @@ extern "C" void setNormal__14phIkControllerFiPCf(phIkController* controller, int
 extern "C" void fn_80098188(phIkController* controller, int idx, float weight);
 extern "C" u32 fn_80096FB0(phIkController* controller, const char* name0, const char* name1, const char* name2, const char* name3, nw4r::g3d::ResMdl* resMdl, int flag);
 extern "C" phIkController* fn_8009B238(void* data);
-extern u32 lbl_27_data_DE8;
+u32 lbl_27_data_DE8 = 0xFFFFFFFF;
 extern u8 lbl_27_data_DEC;
 
 // HYPOTHESIS: layout of one entry of the IK table behind m_ikData.

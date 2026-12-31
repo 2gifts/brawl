@@ -29,7 +29,7 @@ extern void DWC_Printf(int, const char*, ...);
 extern void B64Encode(const char* input, char* output, int inlen, int encodingType);
 extern void MATH_CalcSHA1(void* digest, const void* data, u32 dataLength);
 extern int strncmp(const char*, const char*, unsigned long);
-extern int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* data, int size);
+extern int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, u32 hdrLen, const u8* data, u32 size);
 extern int DWC_GetGHTTPDataEx(const char* url, int bufferlen, int buffer_clear, void* progress, void* completed, void* param);
 extern int DWC_ProcessGHTTP(void);
 extern int DWC_InitGHTTP(const char*);
@@ -44,8 +44,16 @@ extern unsigned long strtoul(const char*, char**, int);
 extern char* strncpy(char*, const char*, unsigned long);
 
 #define ZERO_HASH "0000000000000000000000000000000000000000"
-static u32 B64LEN(u32 n) {
-    return ((n / 3) + ((n % 3) != 0)) * 4;
+// Length of the base64 text of len bytes, and the size of the buffer that holds it (with the terminator).
+static u32 B64LEN(u32 len) {
+    u32 i;
+
+    i = (len % 3 != 0) ? 1 : 0;
+    return ((len / 3) + i) * 4;
+}
+
+static u32 B64BUFSIZE(u32 len) {
+    return B64LEN(len) + 1;
 }
 
 int DWCi_EncSessionValidateResponse(char* resp, int len);
@@ -105,7 +113,7 @@ int DWCi_EncSessionValidateResponse(char* resp, int len) {
         DWC_Printf(8, "response too short\n");
         return 0;
     }
-    buf = DWC_Alloc(8, B64LEN(len - strlen(ZERO_HASH)) + 0x29);
+    buf = DWC_Alloc(8, B64BUFSIZE(len - strlen(ZERO_HASH)) + 0x28);
     if (buf == 0) {
         DWC_Printf(8, "no enough memory\n");
         return 0;
@@ -155,8 +163,7 @@ void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param
                     *(lbl_8048DC08.hashPos - strlen("&hash=")) = '&';
                     lbl_8048DC08.state = 6;
                 } else {
-                    DWC_Printf(8, "invalid response length : %d
-", len);
+                    DWC_Printf(8, "invalid response length : %d\n", len);
                     lbl_8048DC08.state = 1;
                 }
                 DWCi_GsFree(buf);
@@ -165,8 +172,7 @@ void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param
                 break;
             case 7:
                 if (strncmp(buf, "error:", strlen("error:")) == 0) {
-                    DWC_Printf(8, "invalid response : (%s)
-", buf);
+                    DWC_Printf(8, "invalid response : (%s)\n", buf);
                     DWCi_GsFree(buf);
                     lbl_8048DC08.state = 1;
                     break;
@@ -202,50 +208,39 @@ static inline u8 Rand(void) {
 }
 // Builds "checksum ^ d" + header + data, scrambles everything after the checksum with the session's
 // linear congruential generator (seeded from the checksum) and writes it base64-encoded to dst.
-#pragma push
-#pragma opt_strength_reduction off
-int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* data, int size) {
-    u32 bufLen;
-    int len = size + hdrLen;
+int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, u32 hdrLen, const u8* data, u32 size) {
     u8* buf;
     u32 sum = 0;
-    u32 encLen;
     int i;
 
-    bufLen = len + 4;
-    buf = (u8*)DWC_Alloc(8, bufLen);
+    buf = (u8*)DWC_Alloc(8, size + hdrLen + 4);
     if (buf == NULL) {
         return 2;
     }
-    for (i = 0; i < hdrLen; i++) {
-        buf[4 + i] = hdr[i];
+    for (i = 0; i < (int)hdrLen; i++) {
+        buf[i + 4] = hdr[i];
     }
-    {
-        const u8* src = (const u8*)data;
-        for (i = 0; i < size; i++) {
-            (buf + hdrLen)[4 + i] = src[i];
-        }
+    for (i = 0; i < (int)size; i++) {
+        buf[i + hdrLen + 4] = data[i];
     }
-    for (i = 0; i < len; i++) {
-        sum += buf[4 + i];
+    for (i = 0; i < (int)(size + hdrLen); i++) {
+        sum += buf[i + 4];
     }
     lbl_805A0FE4 = sum | (sum << 16);
-    for (i = 0; i < len; i++) {
-        buf[4 + i] ^= Rand();
+    for (i = 0; i < (int)(size + hdrLen); i++) {
+        buf[i + 4] ^= Rand();
     }
     sum ^= lbl_8048DC08.d;
     buf[0] = sum >> 24;
     buf[1] = sum >> 16;
     buf[2] = sum >> 8;
     buf[3] = sum;
-    encLen = len + 4;
-    B64Encode((char*)buf, dst, encLen, 2);
+    B64Encode((char*)buf, dst, size + hdrLen + 4, 2);
     DWC_Free(8, buf, 0);
-    dst[(bufLen / 3 + (encLen % 3 != 0)) * 4] = 0;
+    dst[B64BUFSIZE(size + hdrLen + 4) - 1] = 0;
     return 0;
 }
 
-#pragma pop
 static const char* sUrl;
 
 void DWCi_EncSessionInitialize(int mode, const char* name) {

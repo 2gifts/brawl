@@ -462,8 +462,8 @@ public:
     void createIsValidTrigger(stTriggerData* triggerData);
     void createSimpleEffectData(SimpleEffectData* simpleEffectData, int effectId, const char* nodeName);
     void createSoundWork(u32 unk1, u32 unk2);
-    u32 getMaterialColor(int* unk1, const char* unk2, u32* sceneModelIndex);
-    u32 getMaterialTevColor(int* unk1, const char* unk2, u32* sceneModelIndex);
+    GXColor getMaterialColor(int* unk1, const char* unk2, u32* sceneModelIndex);
+    GXColor getMaterialTevColor(int* unk1, const char* unk2, u32* sceneModelIndex);
     void getMatrix(Matrix* matrix);
     void makeCalcuCallback(u32 numCallbackData, HeapType heapType);
     void setAttachPathdataFrame(float frame);

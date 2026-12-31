@@ -430,6 +430,9 @@ bool soDamageModuleImpl::onGroundDamage(u32 damageIndex) {
 }
 
 #pragma opt_propagation off
+// MATCH-ONLY: getters taking a const object; the log entries read the attacker through them.
+static inline u32 stageObjectTaskId(const StageObject& s) { return s.m_taskId; }
+static inline gfTask::Category stageObjectTaskCategory(const StageObject& s) { return (gfTask::Category)s.m_taskCategory; }
 bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restrict pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
     u32 defenderTaskId = m_moduleAccesser->m_stageObject->m_taskId;
     soDamage* damage;
@@ -492,9 +495,9 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
         log.m_pos[0] = damage->m_pos.m_x;
         log.m_pos[1] = damage->m_pos.m_y;
         log.m_pos[2] = damage->m_pos.m_z;
-        log.m_taskId = stageObject->m_taskId;
-        log.m_taskCategory = (gfTask::Category)stageObject->m_taskCategory;
         log._8 = 0;
+        log.m_taskId = stageObjectTaskId(*stageObject);
+        log.m_taskCategory = stageObjectTaskCategory(*stageObject);
         log.m_teamNo = -1;
         log.m_kind = 0;
         log._35 = 0;

@@ -9,6 +9,11 @@ extern "C" void abort() __attribute__((noreturn));
 #include <gf/gf_heap_manager.h>
 #include <st_mariopast/nw4r_scnproc.h>
 #include <gr/ground.h>
+// BYTES: as in gf_3d_scene.cpp, the vector growth path assumes abort never returns (each inlined error path sets its
+// message up again inside the loop).
+extern "C" void abort() __attribute__((noreturn));
+// BYTES: the text sits among the data of this unit and is set up for the call through __msl_error.
+#define MSL_VECTOR_LENGTH_ERROR_TEXT "vector length error"
 #include <st/st_shadow.h>
 #include <memory.h>
 #include <gf/gf_draw.h>
@@ -32,15 +37,6 @@ extern "C" void abort() __attribute__((noreturn));
 // vector of void pointers. The nested vector destroys its elements in reverse.
 // BYTES: this unit's MSL vector of pointers moves the old elements with memcpy and clears them.
 namespace std {
-// HYPOTHESIS: helper name. Moves the old elements in front of the new one and clears them; returns how many there were.
-static inline s32 __move_to_front(__vec_split_buffer<void*>& buffer, void** first, void** last) {
-    s32 count = last - first;
-    buffer.front_ -= count;
-    memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
-    memset(first, 0, count * sizeof(void*));
-    return count;
-}
-
 template<> class __vec_storage<void*, allocator<void*> > : public __vec_deleter<void*, allocator<void*> > {
 protected:
     u32 grownCapacity(u32 needed) const {
@@ -57,6 +53,15 @@ protected:
         return this->max_size();
     }
 
+    // HYPOTHESIS: moves the elements of the vector in front of the ones already in the buffer.
+    static void moveFront(__vec_split_buffer<void*>& buffer, void** first, void** const& last) {
+        s32 count = last - first;
+        buffer.front_ -= count;
+        memcpy(buffer.data_ + buffer.front_, first, count * sizeof(void*));
+        memset(first, 0, count * sizeof(void*));
+        buffer.size_ += count;
+    }
+
 public:
     void push_back(void* const& value) {
         if (this->size_ < this->capacity()) {
@@ -69,9 +74,8 @@ public:
             __vec_split_buffer<void*> buffer(this->capacity_);
             buffer.allocate(grownCapacity(this->size_ + 1 - this->capacity_), this->size_);
             buffer.push_back(value);
-            s32 count = __move_to_front(buffer, this->data_, this->data_ + this->size_);
+            moveFront(buffer, this->data_, this->data_ + this->size_);
             this->size_ = 0;
-            buffer.size_ += count;
             swap(this->capacity_, buffer.capacity_);
             swap(this->data_, buffer.data_);
             this->size_ = buffer.size_;
@@ -756,8 +760,6 @@ static inline bool stShadowIsTarget(const stShadowMaterialSlot& slot, const stSh
 }
 
 // Adds each shadow object's scene object to the list of every shadow texture that one of the materials uses.
-#pragma push
-#pragma opt_dead_assignments off // BYTES: the lengths of the grown buffer keep their own registers
 void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
     std::vector<nw4r::g3d::ScnObj*>* list;
     ShadowObject* object;
@@ -768,14 +770,13 @@ void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
         added[2] = false;
         added[3] = false;
         for (u32 i = 0; i < 36; ++i) {
-            stShadowMaterialSlot& slot = reinterpret_cast<stShadowMaterialSlot*>(unk9c)[i];
-            if (stShadowIsTarget(slot, object)) {
-                u8 index = slot.refIndex;
+            stShadowMaterialSlot* slot = &reinterpret_cast<stShadowMaterialSlot*>(unk9c)[i];
+            if (stShadowIsTarget(*slot, object)) {
+                u8 index = slot->refIndex;
                 if (!added[index]) {
-                    list = &lists[index];
-                    if (list->size() < unk46) {
+                    if (lists[index].size() < unk46) {
                         ++unk24C[index].unkE;
-                        list->push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
+                        lists[index].push_back(reinterpret_cast<nw4r::g3d::ScnObj* const&>(object->unk8));
                         added[index] = true;
                     }
                 }
@@ -783,8 +784,6 @@ void stShadow::registShadowObj(std::vector<nw4r::g3d::ScnObj*>* lists) {
         }
     }
 }
-
-#pragma pop
 
 extern "C" u32 fn_80111C70(grCollision*, grCollisionLine*);
 extern const float lbl_27_rodata_3708[];

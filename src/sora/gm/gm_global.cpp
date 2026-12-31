@@ -14,6 +14,8 @@
 #include <mu/mu_tour_table.h>
 #include <snd/snd_bgm.h>
 
+GameGlobal* g_GameGlobal;
+
 // Message::utf8to16 / Message::utf16to8 (the message header does not mix with the other includes of this unit)
 extern "C" u32 utf8to16__7MessageFPwPCc(wchar_t* dst, const char* src);
 extern "C" u32 utf16to8__7MessageFPcPCw(char* dst, const wchar_t* src);

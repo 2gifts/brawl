@@ -20,6 +20,10 @@
 extern nw4r::ut::LinkList<cmSubject, 0> lbl_8049DEDC;
 extern "C" cmQuake* fn_8009D2DC();
 
+// HYPOTHESIS: the range used without a subject is one writable table: the original has it once at .data 0x0 (-10, 10, 10, -10), read by
+// setTargetType and update.
+static Rect2D s_defaultRange = { -10.0f, 10.0f, 10.0f, -10.0f };
+
 cmDemoController::cmDemoController() : gfCameraController() {
     m_targetType = 0;
     m_frame = 0.0f;
@@ -54,7 +58,7 @@ static inline bool isInStageBounds2(const Vec3f& pos) {
 struct cmRaw3 { int x, y, z; };
 static inline void makeRect(Rect2D& d, float l, float r, float u, float n) { d.m_left = l; d.m_right = r; d.m_up = u; d.m_down = n; }
 static inline Rect2D getRange(cmSubject* subject) {
-    Rect2D range = { -10.0f, 10.0f, 10.0f, -10.0f };
+    Rect2D range = s_defaultRange;
     if (subject != NULL) {
         makeRect(range, subject->unk74.m_left, subject->unk74.m_right, subject->unk74.m_up, subject->unk74.m_down);
     }
@@ -281,7 +285,7 @@ static inline void setRect(Rect2D* rect, float left, float right, float up, floa
 }
 
 static inline Rect2D getSubjectRange(cmSubject* subject) {
-    Rect2D range = { -10.0f, 10.0f, 10.0f, -10.0f };
+    Rect2D range = s_defaultRange;
     if (subject != NULL) {
         setRect(&range, subject->unk74.m_left, subject->unk74.m_right, subject->unk74.m_up, subject->unk74.m_down);
     }

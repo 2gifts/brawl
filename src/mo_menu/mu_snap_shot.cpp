@@ -18,7 +18,6 @@
 
 // main.dol functions with names that the shared headers do not declare.
 // the pictures of the collection: the name of the file, the decoded picture and the check that the collection is ready
-extern "C" muCollection::Summary::Decoded fn_800C7324(muCollectionViewer::Summary* summary, Heaps::HeapType heap, int unk);
 extern "C" int fn_800C39D8(void* collection);
 
 inline muRecorder::Data::~Data() { reset(0); }
@@ -167,7 +166,7 @@ void muSnapShotTask::controlBrowsingLoading() {
             object->setFrameVisible(reinterpret_cast<float*>(reinterpret_cast<u8*>(frames) + ((bits >> 4) & 8))[*static_cast<const u8*>(summary->m_jpegInfo)]);
             muCollection::Summary::Decoded* jpeg = &getWork()->m_jpeg;
             jpeg->m_pixels.reset(NULL);
-            *jpeg = fn_800C7324(summary, Heaps::MenuResource, 1);
+            *jpeg = reinterpret_cast<const muCollection::Summary*>(summary)->decodeJpeg(Heaps::MenuResource, 1);
             object->changeMaterialTex("photoMat", jpeg->m_pixels.unk0, jpeg->m_width, jpeg->m_height);
             removeObjCore(object->m_sceneModel);
             addObjCore(object->m_sceneModel);

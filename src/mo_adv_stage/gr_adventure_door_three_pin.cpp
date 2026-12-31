@@ -43,20 +43,6 @@ public:
 };
 static_assert(sizeof(grAdventureDoorThreePin) == 0x204, "Class is wrong size!");
 
-// HYPOTHESIS: a color made from the u32 the material getters return (r in the high byte).
-struct grThreePinColor : public GXColor {
-    // NEAR-MISS: getOnTurningMaterial (62%). The original computes the red, green and blue channels in one register and
-    // reads red and green back from the stack; every C++ form tried gives each channel its own register. One shared u8
-    // for the channels at optimization_level 1 gives 81% (one extra register move per color is left).
-    grThreePinColor(u32 color) {
-        a = color;
-        r = color >> 24;
-        g = color >> 16;
-        b = color >> 8;
-    }
-    const GXColor* color() const { return this; }
-};
-
 grAdventureDoorThreePin::~grAdventureDoorThreePin() { }
 
 grAdventureDoorThreePin* grAdventureDoorThreePin::create(s16 mdlIndex, u32 jumpData, const char* taskName) {
@@ -220,120 +206,86 @@ void grAdventureDoorThreePin::offTurningMaterial() {
     }
 }
 
-// TODO(match): 62%: the target computes r, g and b in one register that is assigned three times, so only b and a are copied
-// from registers and r and g are read back from the stack; every form tried gives each channel its own register.
 void grAdventureDoorThreePin::getOnTurningMaterial() {
     {
-
         static int s_get0Id = 0;
         static u32 s_get0Model = 0;
-        grThreePinColor c0(getMaterialColor(&s_get0Id, "SwBlue", &s_get0Model));
-        m_onColors[0] = *c0.color();
+        m_onColors[0] = getMaterialColor(&s_get0Id, "SwBlue", &s_get0Model);
     }
     {
-
         static int s_get1Id = 0;
         static u32 s_get1Model = 0;
-        grThreePinColor c1(getMaterialColor(&s_get1Id, "SwBlueGlow", &s_get1Model));
-        m_onColors[1] = *c1.color();
+        m_onColors[1] = getMaterialColor(&s_get1Id, "SwBlueGlow", &s_get1Model);
     }
     {
-
         static int s_get2Id = 1;
         static u32 s_get2Model = 1;
-        grThreePinColor c2(getMaterialTevColor(&s_get2Id, "FacDoorBlue", &s_get2Model));
-        m_onColors[2] = *c2.color();
+        m_onColors[2] = getMaterialTevColor(&s_get2Id, "FacDoorBlue", &s_get2Model);
     }
     {
-
         static int s_get3Id = 1;
         static u32 s_get3Model = 1;
-        grThreePinColor c3(getMaterialTevColor(&s_get3Id, "FacDoorBlue1", &s_get3Model));
-        m_onColors[3] = *c3.color();
+        m_onColors[3] = getMaterialTevColor(&s_get3Id, "FacDoorBlue1", &s_get3Model);
     }
     {
-
         static int s_get4Id = 1;
         static u32 s_get4Model = 1;
-        grThreePinColor c4(getMaterialTevColor(&s_get4Id, "FacDoorBlue2", &s_get4Model));
-        m_onColors[4] = *c4.color();
+        m_onColors[4] = getMaterialTevColor(&s_get4Id, "FacDoorBlue2", &s_get4Model);
     }
     {
-
         static int s_get5Id = 0;
         static u32 s_get5Model = 0;
-        grThreePinColor c5(getMaterialColor(&s_get5Id, "SwGreen", &s_get5Model));
-        m_onColors[5] = *c5.color();
+        m_onColors[5] = getMaterialColor(&s_get5Id, "SwGreen", &s_get5Model);
     }
     {
-
         static int s_get6Id = 0;
         static u32 s_get6Model = 0;
-        grThreePinColor c6(getMaterialColor(&s_get6Id, "SwGreenGrow", &s_get6Model));
-        m_onColors[6] = *c6.color();
+        m_onColors[6] = getMaterialColor(&s_get6Id, "SwGreenGrow", &s_get6Model);
     }
     {
-
         static int s_get7Id = 1;
         static u32 s_get7Model = 1;
-        grThreePinColor c7(getMaterialTevColor(&s_get7Id, "FacDoorGreen", &s_get7Model));
-        m_onColors[7] = *c7.color();
+        m_onColors[7] = getMaterialTevColor(&s_get7Id, "FacDoorGreen", &s_get7Model);
     }
     {
-
         static int s_get8Id = 1;
         static u32 s_get8Model = 1;
-        grThreePinColor c8(getMaterialTevColor(&s_get8Id, "FacDoorGreen1", &s_get8Model));
-        m_onColors[8] = *c8.color();
+        m_onColors[8] = getMaterialTevColor(&s_get8Id, "FacDoorGreen1", &s_get8Model);
     }
     {
-
         static int s_get9Id = 1;
         static u32 s_get9Model = 1;
-        grThreePinColor c9(getMaterialTevColor(&s_get9Id, "FacDoorGreen2", &s_get9Model));
-        m_onColors[9] = *c9.color();
+        m_onColors[9] = getMaterialTevColor(&s_get9Id, "FacDoorGreen2", &s_get9Model);
     }
     {
-
         static int s_get10Id = 0;
         static u32 s_get10Model = 0;
-        grThreePinColor c10(getMaterialColor(&s_get10Id, "SwRed", &s_get10Model));
-        m_onColors[10] = *c10.color();
+        m_onColors[10] = getMaterialColor(&s_get10Id, "SwRed", &s_get10Model);
     }
     {
-
         static int s_get11Id = 0;
         static u32 s_get11Model = 0;
-        grThreePinColor c11(getMaterialColor(&s_get11Id, "SwRedGlow", &s_get11Model));
-        m_onColors[11] = *c11.color();
+        m_onColors[11] = getMaterialColor(&s_get11Id, "SwRedGlow", &s_get11Model);
     }
     {
-
         static int s_get12Id = 1;
         static u32 s_get12Model = 1;
-        grThreePinColor c12(getMaterialTevColor(&s_get12Id, "FacDoorRed", &s_get12Model));
-        m_onColors[12] = *c12.color();
+        m_onColors[12] = getMaterialTevColor(&s_get12Id, "FacDoorRed", &s_get12Model);
     }
     {
-
         static int s_get13Id = 1;
         static u32 s_get13Model = 1;
-        grThreePinColor c13(getMaterialTevColor(&s_get13Id, "FacDoorRed1", &s_get13Model));
-        m_onColors[13] = *c13.color();
+        m_onColors[13] = getMaterialTevColor(&s_get13Id, "FacDoorRed1", &s_get13Model);
     }
     {
-
         static int s_get14Id = 0;
         static u32 s_get14Model = 0;
-        grThreePinColor c14(getMaterialColor(&s_get14Id, "doorGlow01", &s_get14Model));
-        m_onColors[14] = *c14.color();
+        m_onColors[14] = getMaterialColor(&s_get14Id, "doorGlow01", &s_get14Model);
     }
     {
-
         static int s_get15Id = 1;
         static u32 s_get15Model = 0;
-        grThreePinColor c15(getMaterialTevColor(&s_get15Id, "FacDoorWhite", &s_get15Model));
-        m_onColors[15] = *c15.color();
+        m_onColors[15] = getMaterialTevColor(&s_get15Id, "FacDoorWhite", &s_get15Model);
     }
 }
 

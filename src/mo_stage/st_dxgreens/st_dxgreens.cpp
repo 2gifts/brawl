@@ -348,11 +348,11 @@ void stDxGreens::updateBlockDrop(float deltaFrame) {
 void stDxGreens::updateBlockDamage(float deltaFrame) {
     if (m_blockInit != 1) {
         for (u8 column = 0; column < 6; column++) {
-            nw4r::ut::LinkList<SListNode, 0>* list = &m_list[column];
+            stDxGreensBlockData* blocks = m_block[column];
             u8 row;
             s8 lowest = -1;
             for (row = 0; row != 5; row++) {
-                stDxGreensBlockData* block = &m_block[column][row];
+                stDxGreensBlockData* block = &blocks[row];
                 if (block->m_state == 5) {
                     if (lowest == -1) {
                         lowest = block->m_index;
@@ -360,7 +360,7 @@ void stDxGreens::updateBlockDamage(float deltaFrame) {
                     if (lowest > row) {
                         lowest = block->m_index;
                     }
-                    clearList(row, list);
+                    clearList(row, &m_list[column]);
                     block->m_state = 7;
                 }
             }
@@ -368,7 +368,7 @@ void stDxGreens::updateBlockDamage(float deltaFrame) {
                 u8 count = m_list[column].GetSize();
                 nw4r::ut::LinkList<SListNode, 0>::Iterator it = m_list[column].GetBeginIter();
                 for (u8 i = 0; i != count; i++, it++) {
-                    stDxGreensBlockData* block = &m_block[column][it->m_index];
+                    stDxGreensBlockData* block = &blocks[it->m_index];
                     switch (block->m_state) {
                     case 2:
                         lowest = block->m_index + 1;

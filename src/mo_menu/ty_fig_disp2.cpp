@@ -7,11 +7,11 @@
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_IMPLICIT_ASSIGN
+#include <gf/gf_task.h>
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_photo.h>
 #include <gf/gf_application.h>
 #include <gf/gf_file_io_handle.h>
-#include <gf/gf_task.h>
 #include <gm/gm_global.h>
 #include <if/if_snap_save.h>
 #include <memory.h>
@@ -66,6 +66,7 @@ public:
     void removeMdlLayer8(nw4r::g3d::ScnMdl* mdl);
     void setAnmScn(nw4r::g3d::ResAnmScn* anm);
     void removeAnmScn();
+    void updateFrame();
 };
 
 class tyFigDisp2Task : public gfTask {
@@ -94,14 +95,11 @@ public:
     tyFigListDataManager* m_list;           // 0xD8
     void* unkDC;                            // HYPOTHESIS: the messages and the file that the table gets
     void* unkE0;
-    u8 m_unkE4[0xE8 - 0xE4];
+    void* unkE4;                            // HYPOTHESIS: the file of the camera
     MuObject* unkE8[32];                    // 0xE8 backgrounds, trophies (4), stands (8), icons (13)
-    nw4r::g3d::ScnMdlExpand* unk168[4];
-    nw4r::g3d::ScnMdlExpand* unk178;
-    nw4r::g3d::ScnMdlExpand* unk17C;
-    nw4r::g3d::ScnMdlExpand* unk180;
+    nw4r::g3d::ScnMdlExpand* unk168[7];     // 0x168 trophies (4), 0x178, 0x17C, 0x180
     tyFigTableTask* unk184;                 // the table of the trophies
-    u8 m_unk188[0x18C - 0x188];
+    gfTask* unk188;
     nw4r::g3d::ScnGroup* unk18C;
     muMenuController unk190;
     int unk238;                             // HYPOTHESIS: the step
@@ -114,9 +112,9 @@ public:
     int unk254;
     u8 unk258;
     u8 unk259;
-    u8 m_unk25A[0x264 - 0x25A];
-    muFileIOHandle unk264[11];
-    muFileIOHandle m_handle;                // 0x290
+    int unk25C;
+    int unk260;
+    muFileIOHandle unk264[12];              // the last one reads the trophies and the backgrounds
     int unk294;
     muNoticeWndTask* m_wnd;                 // 0x298
     nw4r::g3d::ScnGroup* m_scnGroup;        // 0x29C
@@ -130,6 +128,10 @@ public:
     int unk2FC;
 
     tyFigDisp2Task();
+    virtual void processDefault();
+    virtual void processAnim();
+    virtual ~tyFigDisp2Task();
+
     static tyFigDisp2Task* create(scTyFigDisp2* scene, void* data);
 
     static void mainStepInitialFigLoadInit(tyFigDisp2Task* task);
@@ -162,7 +164,10 @@ public:
     static int mainStepExitConfirmMain(tyFigDisp2Task* task);
 
     void createModel();
-    inline void createModels();
+    bool isFig(int slot) const { return unk4C[slot].unk0; }
+    int getFigId(int slot) const { return unk4C[slot].unk0 ? unk4C[slot].unk4 : -1; }
+    float getFigRadius(int slot, const Vec3f& scale);
+    inline void createModels(int modelCount);
     void changeBG(int bgNo, nw4r::g3d::ResFile* resFile);
     void setFigSlotIconCursorState(int slot, bool isOn);
     void dispCommandCursor(int row, int slot);
@@ -182,427 +187,6 @@ public:
 static tyFigDisp2Task* s_task;
 
 void getScalingFactor(const Matrix* mtx, Vec3f* scale);
-
-// TODO: clean up, give variables real names
-#include <nw4r/g3d/g3d_scnroot.h>
-
-void getScalingFactor(const Matrix* mtx, Vec3f* scale);
-
-namespace jj_804C {
-extern "C" {
-extern char lbl_2_data_E50[];
-extern char lbl_2_data_E60[];
-extern u32 lbl_2_rodata_200[];
-void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-}
-
-extern "C" char* create__18tyFigDisp1RootTaskFv() {
-    char* self = (char*)__nw__FUlQ25Heaps8HeapType(0x44, 2);
-    if (self != 0) {
-        int i;
-        char* dst;
-        int off;
-        u32* p;
-        int z = 0;
-        __ct__6gfTaskFPCcQ26gfTask8Categoryiib(self, lbl_2_data_E50, 8, 0xF, 8, true);
-        *(char**)(self + 0x3C) = lbl_2_data_E60;
-        *(int*)(self + 0x40) = z;
-        *(u8*)(self + 0x2C) &= ~2;
-        int* work = (int*)gfHeapManager::alloc((Heaps::HeapType)0x2A, 0x10);
-        *(int**)(self + 0x40) = work;
-        p = lbl_2_rodata_200;
-        work[0] = z;
-        work[1] = z;
-        work = *(int**)(self + 0x40);
-        work[2] = z;
-        work[3] = z;
-        i = 0;
-        off = 0;
-        for (; i < 2; i++, off += 8, p += 2) {
-            MEMAllocator* a = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2A);
-            dst = *(char**)(self + 0x40) + off;
-            *(nw4r::g3d::ScnRoot**)dst = nw4r::g3d::ScnRoot::Construct(a, 0, p[0], p[1], 0x80, 0x80);
-            *(int*)(dst + 4) = z;
-        }
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8148 {
-extern "C" {
-extern char lbl_2_data_E60[];
-void RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(void*);
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void free__13gfHeapManagerFPv(void*);
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-
-void* __dt__18tyFigDisp1RootTaskFv(char* self, int flag) {
-    if (self) {
-        *(char**)(self + 0x3C) = lbl_2_data_E60;
-        if (*(int*)(self + 0x40) != 0) {
-            int off;
-            int i = 0;
-            int z = 0;
-            off = 0;
-            for (; i < 2; i++, off += 8) {
-                char* e = *(char**)(self + 0x40) + off;
-                if (*(int*)(e + 4) != 0) {
-                    RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(*(void**)e);
-                    Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)(e + 4));
-                    *(int*)(e + 4) = z;
-                }
-                char* w = *(char**)(self + 0x40);
-                void* obj = *(void**)(w + off);
-                if (obj != 0) {
-                    Destroy__Q34nw4r3g3d6G3dObjFv(obj);
-                    *(int*)(w + off) = z;
-                }
-            }
-            free__13gfHeapManagerFPv(*(void**)(self + 0x40));
-            *(int*)(self + 0x40) = 0;
-        }
-        __dt__6gfTaskFv(self, 0);
-        if (flag > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8228 {
-extern "C" void GXSetClipMode(int);
-extern "C" void CalcWorld__Q34nw4r3g3d7ScnRootFv(void*);
-extern "C" void CalcMaterial__Q34nw4r3g3d7ScnRootFv(void*);
-extern "C" void CalcVtx__Q34nw4r3g3d7ScnRootFv(void*);
-extern "C" void SetCurrentCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
-extern "C" void* GetCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
-extern "C" void setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(void*, void*);
-extern "C" void CalcView__Q34nw4r3g3d7ScnRootFv(void*);
-extern "C" void GatherDrawScnObj__Q34nw4r3g3d7ScnRootFv(void*);
-extern "C" void ZSort__Q34nw4r3g3d7ScnRootFv(void*);
-extern "C" void* getManager__15gfCameraManagerFv();
-extern int lbl_2_rodata_210;
-
-struct Class_728_base { char pad[0x3c]; };
-class Class_728 : public Class_728_base {
-public:
-    virtual void processDefault();
-    virtual void processBegin();
-    virtual void processAnim();
-    virtual void processUpdate();
-    virtual void processPreMapCorrection();
-    virtual void processMapCorrection();
-    virtual void processFixPosition();
-    virtual void processPreCollision();
-    virtual void processCollision();
-    virtual void processCatch();
-    virtual void processHit();
-    virtual void processCamera();
-    virtual void processFixCamera();
-    virtual void processEffect();
-    virtual void processGameProc();
-    virtual void processEnd();
-    virtual void renderPre__18tyFigDisp1RootTaskFv();
-    virtual void renderOpa__18tyFigDisp1RootTaskFv();
-    virtual void renderXlu__18tyFigDisp1RootTaskFv();
-    virtual void processDebug();
-    virtual void renderDebug();
-    virtual void init();
-    virtual void __dt__18tyFigDisp1RootTaskFv();
-    virtual void updateAnim__18tyFigDisp1RootTaskFv();
-};
-
-extern "C" void renderPre__18tyFigDisp1RootTaskFv(char* root) {
-    void* obj;
-    char* dst;
-    int off;
-    int* p;
-    int i;
-    GXSetClipMode(0);
-    p = &lbl_2_rodata_210;
-    i = 0;
-    off = 0;
-    for (; i < 2; i++) {
-        char* base = *reinterpret_cast<char**>(root + 0x40);
-        obj = *reinterpret_cast<void**>(base + off);
-        if (obj != 0) {
-            CalcWorld__Q34nw4r3g3d7ScnRootFv(obj);
-            CalcMaterial__Q34nw4r3g3d7ScnRootFv(obj);
-            CalcVtx__Q34nw4r3g3d7ScnRootFv(obj);
-            SetCurrentCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-            char* cam = (char*)getManager__15gfCameraManagerFv();
-            dst = cam + *p * 0x134;
-            void* sp8 = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-            setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(dst, &sp8);
-            CalcView__Q34nw4r3g3d7ScnRootFv(obj);
-            GatherDrawScnObj__Q34nw4r3g3d7ScnRootFv(obj);
-            ZSort__Q34nw4r3g3d7ScnRootFv(obj);
-        }
-        off += 8;
-        p++;
-    }
-    Class_728* self = (Class_728*)root;
-    self->updateAnim__18tyFigDisp1RootTaskFv();
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8310 {
-struct Obj {
-    char pad[0x40];
-    char* list;
-};
-
-extern "C" {
-void G3DState_Invalidate__FUl(unsigned int);
-void DrawOpa__Q34nw4r3g3d7ScnRootFv(void*);
-}
-
-extern "C" void renderOpa__18tyFigDisp1RootTaskFv(Obj* p) {
-    void* item;
-    unsigned int off = 0;
-    int i = 0;
-    for (; i < 2; i++) {
-        item = *(void**)(p->list + off);
-        if (item != 0) {
-            G3DState_Invalidate__FUl(0x7ff);
-            DrawOpa__Q34nw4r3g3d7ScnRootFv(item);
-        }
-        off += 8;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8388 {
-extern "C" {
-void G3DState_Invalidate__FUl(s32 a);
-void DrawXlu__Q34nw4r3g3d7ScnRootFv(s32 a);
-void renderXlu__18tyFigDisp1RootTaskFv(s32* p) {
-    s32 v;
-    s32 offset = 0;
-    for (s32 i = 0; i < 2; i++) {
-        s32* arr = (s32*)*(s32**)((char*)p + 0x40);
-        v = *(s32*)((char*)arr + offset);
-        if (v != 0) {
-            G3DState_Invalidate__FUl(0x7ff);
-            DrawXlu__Q34nw4r3g3d7ScnRootFv(v);
-        }
-        offset += 8;
-    }
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8400 {
-extern "C" void UpdateFrame__Q34nw4r3g3d7ScnRootFv(void*);
-
-class VBase {
-public:
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f11();
-};
-
-extern "C" void updateAnim__18tyFigDisp1RootTaskFv(char* root) {
-    int off = 0;
-    for (int i = 0; i < 2; i++) {
-        char* base = *reinterpret_cast<char**>(root + 0x40);
-        void* first = *reinterpret_cast<void**>(base + off);
-        if (first != 0) {
-            UpdateFrame__Q34nw4r3g3d7ScnRootFv(first);
-        }
-        VBase* obj = *reinterpret_cast<VBase**>(base + off + 4);
-        if (obj != 0) {
-            obj->f9();
-        }
-        off += 8;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_848C {
-
-extern "C" {
-void RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(void*);
-nw4r::g3d::G3dObj* Construct__Q34nw4r3g3d9AnmScnResFP12MEMAllocatorPUlQ34nw4r3g3d9ResAnmScnb(void*, int, int*, int);
-void SetAnmScn__Q34nw4r3g3d7ScnRootFPQ34nw4r3g3d6AnmScn(void*, nw4r::g3d::G3dObj*);
-void CalcWorld__Q34nw4r3g3d7ScnRootFv(void*);
-void* GetCamera__Q34nw4r3g3d7ScnRootFi(void*, int);
-void setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera(void*, void**);
-void calc__8gfCameraFv(void*);
-void setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(void*, void**);
-}
-extern int lbl_2_rodata_210[];
-
-struct Entry {
-    void* object;
-    nw4r::g3d::G3dObj* animation;
-};
-struct Owner {
-    char pad[0x40];
-    Entry* entries;
-};
-
-extern "C" void setScnAnm__18tyFigDisp1RootTaskFiPv(Owner* self, int index, int* resource) {
-    Entry* entry;
-    void* allocator = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2a);
-    entry = &self->entries[index];
-    if (entry->animation) {
-        RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(entry->object);
-        entry->animation->Destroy();
-        entry->animation = 0;
-    }
-    int res = *resource;
-    entry->animation = Construct__Q34nw4r3g3d9AnmScnResFP12MEMAllocatorPUlQ34nw4r3g3d9ResAnmScnb(allocator, 0, &res, 0);
-    void* obj = entry->object;
-    SetAnmScn__Q34nw4r3g3d7ScnRootFPQ34nw4r3g3d6AnmScn(obj, entry->animation);
-    CalcWorld__Q34nw4r3g3d7ScnRootFv(obj);
-    if (index == 1) {
-        gfCameraManager* manager = gfCameraManager::getManager();
-        gfCamera* camera = manager->getCamera(lbl_2_rodata_210[index]);
-        void* value = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-        setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera(camera, &value);
-        calc__8gfCameraFv(camera);
-        void* value2 = GetCamera__Q34nw4r3g3d7ScnRootFi(obj, 0);
-        setNwCamera__8gfCameraCFPQ34nw4r3g3d6Camera(camera, &value2);
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_85AC {
-
-struct Obj {
-    virtual void vf0();
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual void vf4();
-    virtual void vf5();
-    virtual void vf6();
-    virtual void vf7();
-    virtual void vf8();
-    virtual void vf9();
-    virtual void vf10();
-    virtual u32 vf13(u32 arg);   // vtable slot 0x34 (after the 2-entry destructor slot)
-    char pad[0xe0];
-    u32 m_e4;                    // at offset 0xe4
-};
-
-struct Slot {
-    Obj* obj;
-    u32 unk4;                    // 8-byte slot stride
-};
-
-struct Owner {
-    char pad[0x40];
-    Slot* slots;                 // at offset 0x40
-};
-
-extern "C" {
-u32 addObj__18tyFigDisp1RootTaskFiPv(Owner* self, u32 idx) {
-    Obj* o = self->slots[idx].obj;
-    return o->vf13(o->m_e4);
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_85CC {
-
-struct Obj {
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual void v7() = 0;
-    virtual void v8() = 0;
-    virtual void v9() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void target(int arg) = 0;
-};
-
-struct Entry {
-    Obj* obj;
-    u32 unk4;
-};
-
-struct Holder {
-    u8 pad[0x40];
-    Entry* entries;
-};
-
-extern "C" {
-void removeObj__18tyFigDisp1RootTaskFiPv(Holder* self, int idx, int arg) {
-    self->entries[idx].obj->target(arg);
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_85EC {
-struct Node {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f11();
-    virtual void setCount(int);
-
-    char padding[0xE0];
-    int count;
-};
-
-struct Entry {
-    Node* node;
-    unsigned int unused;
-};
-
-struct Menu {
-    char padding[0x40];
-    Entry* entries;
-};
-
-extern "C" void fn_2_85EC(Menu* menu, int index) {
-    Node* node = menu->entries[index].node;
-    while (node->count != 0) {
-        if (node->count != 0) {
-            node->setCount(node->count - 1);
-        }
-    }
-}
-}
 
 extern "C" void fn_2_BA2C(u8* self);
 extern "C" int fn_2_BBC4(void* self);
@@ -646,55 +230,13 @@ tyFigDisp2Task* tyFigDisp2Task::create(scTyFigDisp2* scene, void* data) {
     return s_task;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_86B8 {
-
-extern "C" {
-extern char lbl_2_data_12B8[];
-
-void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
-void fn_800B96E8(void*, int);
-void __ct__14muFileIOHandleFv(void*);
-void __dt__14muFileIOHandleFv(void*);
-void __construct_array(void*, void (*)(void*), void (*)(void*), unsigned long, int);
-}
-
-inline void clearWords(int* p, int* e) {
-    do {
-        *p = 0;
-        p++;
-    } while (p < e);
-}
-
-extern "C" char* __ct__14tyFigDisp2TaskFv(char* self) {
-    __ct__6gfTaskFPCcQ26gfTask8Categoryiib(self, "FigDisp2", 8, 0xF, 8, true);
-    *(int*)(self + 0x9C) = 0;
-    *(char**)(self + 0x3C) = lbl_2_data_12B8;
-    *(int*)(self + 0xA0) = 0;
-    *(int*)(self + 0xA4) = 0;
-    *(int*)(self + 0xA8) = 0;
-    *(int*)(self + 0xAC) = 0;
-    *(int*)(self + 0xB0) = 0;
-    clearWords((int*)(self + 0xB4), (int*)(self + 0xC4));
-    clearWords((int*)(self + 0xC4), (int*)(self + 0xD4));
-    *(int*)(self + 0xE4) = 0;
-    fn_800B96E8(self + 0x190, 0xFF);
-    *(u8*)(self + 0x258) = 0;
-    *(u8*)(self + 0x259) = 1;
-    *(int*)(self + 0x25C) = 0;
-    __construct_array(self + 0x264, __ct__14muFileIOHandleFv, __dt__14muFileIOHandleFv, 4, 0xC);
-    *(int*)(self + 0x298) = 0;
-    *(int*)(self + 0x29C) = 0;
-    *(int*)(self + 0x2B8) = 0;
-    *(int*)(self + 0x2BC) = 0;
-    *(u8*)(self + 0x2E8) = 0;
-    *(int*)(self + 0x2FC) = -1;
-    *(u8*)(self + 0x2C) &= ~2;
-    memset(self + 0x2A0, 0, 0x10);
-    memset(self + 0x2B0, 0, 8);
-    memset(self + 0x2C0, 0, 0x28);
-    return self;
-}
+tyFigDisp2Task::tyFigDisp2Task()
+    : gfTask("FigDisp2", Category_Menu, 15, 8, true), unkAC(NULL), unkE4(NULL), unk258(0), unk259(1), unk25C(0), m_wnd(NULL),
+      m_scnGroup(NULL), m_bgSlot(0), unk2BC(0), unk2E8(0), unk2FC(-1) {
+    unk2C_b1 = false;
+    memset(m_figBuf, 0, sizeof(m_figBuf));
+    memset(m_bgBuf, 0, sizeof(m_bgBuf));
+    memset(&unk2C0, 0, sizeof(unk2C0));
 }
 
 static char lbl_2_data_EFC[] = "/menu/collection/FigureDisp2.brres";
@@ -709,123 +251,77 @@ static char lbl_2_data_1010[] = "/toy/fig/ty_fig_disp2.msbin";
 static char lbl_2_data_1030[] = "/toy/fig/ty_fig_name_list.msbin";
 static char lbl_2_data_1050[] = "/toy/fig/ty_fig_category.msbin";
 
-// TODO: clean up, give variables real names
-namespace jj_89F8 {
-
-class MenuObject {
-    char pad[0x5C];
-
-public:
-    virtual void f0(int);
-};
-
-extern "C" {
-extern u8 lbl_2_data_12B8[];
-extern u8 __dt__14muFileIOHandleFv[];
-extern int lbl_2_bss_38;
-
-void exit__6gfTaskFv(void*);
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void free__13gfHeapManagerFPv(void*);
-void __dt__5MuMsgFv(void*, int);
-void cancelRequest__14gfFileIOHandleFv(void*);
-void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-
-void* __dt__14tyFigDisp2TaskFv(u8* object, int deleting) {
-    if (object) {
-        void* p0 = *(void**)(object + 0x298);
-        *(void**)(object + 0x3C) = lbl_2_data_12B8;
-        if (p0) {
-            exit__6gfTaskFv(p0);
-        }
-
-        void* p1 = *(void**)(object + 0x29C);
-        if (p1) {
-            Destroy__Q34nw4r3g3d6G3dObjFv(p1);
-        }
-
-        u8* cursor = object;
-        for (int i = 0; i < 7; ++i, cursor += 4) {
-            void* p = *(void**)(cursor + 0x168);
-            if (p) {
-                Destroy__Q34nw4r3g3d6G3dObjFv(p);
-            }
-        }
-
-        cursor = object;
-        for (int i = 0; i < 0x20; ++i, cursor += 4) {
-            MenuObject* p = *(MenuObject**)(cursor + 0xE8);
-            if (p && p) {
-                p->f0(1);
-            }
-        }
-
-        void* q;
-        q = *(void**)(object + 0x9C);
-        if (q) free__13gfHeapManagerFPv(q);
-        q = *(void**)(object + 0xA4);
-        if (q) free__13gfHeapManagerFPv(q);
-        q = *(void**)(object + 0xA8);
-        if (q) free__13gfHeapManagerFPv(q);
-        q = *(void**)(object + 0xAC);
-        if (q) free__13gfHeapManagerFPv(q);
-        q = *(void**)(object + 0xB0);
-        if (q) free__13gfHeapManagerFPv(q);
-        q = *(void**)(object + 0xE4);
-        if (q) free__13gfHeapManagerFPv(q);
-
-        cursor = object;
-        for (int i = 0; i < 4; ++i, cursor += 4) {
-            void* p = *(void**)(cursor + 0xB4);
-            if (p) free__13gfHeapManagerFPv(p);
-        }
-
-        q = *(void**)(object + 0xDC);
-        if (q) free__13gfHeapManagerFPv(q);
-        q = *(void**)(object + 0xE0);
-        if (q) free__13gfHeapManagerFPv(q);
-
-        q = *(void**)(object + 0x184);
-        if (q) exit__6gfTaskFv(q);
-        q = *(void**)(object + 0x188);
-        if (q) exit__6gfTaskFv(q);
-
-        q = *(void**)(object + 0x18C);
-        if (q) Destroy__Q34nw4r3g3d6G3dObjFv(q);
-
-        q = *(void**)(object + 0xD4);
-        if (q) {
-            free__13gfHeapManagerFPv(*(void**)((u8*)q + 4));
-            __dt__5MuMsgFv(*(void**)(object + 0xD4), 1);
-        }
-
-        cursor = object;
-        for (int i = 0; i < 4; ++i, cursor += 4) {
-            free__13gfHeapManagerFPv(*(void**)(cursor + 0x2A0));
-        }
-
-        cursor = object;
-        for (int i = 0; i < 2; ++i, cursor += 4) {
-            free__13gfHeapManagerFPv(*(void**)(cursor + 0x2B0));
-        }
-
-        cursor = object + 0x264;
-        for (int i = 0; i < 0xC; ++i, cursor += 4) {
-            cancelRequest__14gfFileIOHandleFv(cursor);
-        }
-
-        lbl_2_bss_38 = 0;
-        __destroy_arr(object + 0x264, (void (*)(void*, int))__dt__14muFileIOHandleFv, 4, 0xC);
-        __dt__6gfTaskFv(object, 0);
-        if (deleting > 0) {
-            __dl__FPv(object);
+tyFigDisp2Task::~tyFigDisp2Task() {
+    const int modelGroupCount = 7;
+    int i;
+    if (m_wnd != NULL) {
+        m_wnd->exit();
+    }
+    if (m_scnGroup != NULL) {
+        m_scnGroup->Destroy();
+    }
+    for (i = 0; i < modelGroupCount; i++) {
+        if (unk168[i] != NULL) {
+            unk168[i]->Destroy();
         }
     }
-    return object;
-}
-}
+    for (i = 0; i < 32; i++) {
+        if (unkE8[i] != NULL) {
+            delete unkE8[i];
+        }
+    }
+    if (unk9C.ptr() != NULL) {
+        gfHeapManager::free(unk9C.ptr());
+    }
+    if (unkA4.ptr() != NULL) {
+        gfHeapManager::free(unkA4.ptr());
+    }
+    if (unkA8.ptr() != NULL) {
+        gfHeapManager::free(unkA8.ptr());
+    }
+    if (unkAC != NULL) {
+        gfHeapManager::free(unkAC);
+    }
+    if (m_resFile.ptr() != NULL) {
+        gfHeapManager::free(m_resFile.ptr());
+    }
+    if (unkE4 != NULL) {
+        gfHeapManager::free(unkE4);
+    }
+    for (i = 0; i < 4; i++) {
+        if (unkB4[i].ptr() != NULL) {
+            gfHeapManager::free(unkB4[i].ptr());
+        }
+    }
+    if (unkDC != NULL) {
+        gfHeapManager::free(unkDC);
+    }
+    if (unkE0 != NULL) {
+        gfHeapManager::free(unkE0);
+    }
+    if (unk184 != NULL) {
+        unk184->exit();
+    }
+    if (unk188 != NULL) {
+        unk188->exit();
+    }
+    if (unk18C != NULL) {
+        unk18C->Destroy();
+    }
+    if (m_msg != NULL) {
+        gfHeapManager::free(m_msg->getBinary());
+        delete m_msg;
+    }
+    for (i = 0; i < 4; i++) {
+        gfHeapManager::free(m_figBuf[i]);
+    }
+    for (i = 0; i < 2; i++) {
+        gfHeapManager::free(m_bgBuf[i]);
+    }
+    for (i = 0; i < 12; i++) {
+        unk264[i].cancelRequest();
+    }
+    s_task = NULL;
 }
 
 // TODO: clean up, give variables real names
@@ -992,16 +488,7 @@ static inline nw4r::g3d::ResFile loadResFile(muFileIOHandle* handle) {
     return file;
 }
 
-// Gives an object its "__0" animation, standing still.
-static inline void setDefaultAnim(MuObject* object, const char* name) {
-    char animName[0x40];
-    strcpy(animName, name);
-    strcat(animName, "__0");
-    object->changeAnimN(animName);
-    if (object->m_modelAnim != NULL) {
-        object->m_modelAnim->setUpdateRate(0.0f);
-    }
-}
+void setDefaultAnim(MuObject* object, const char* name);
 
 static const lbl_2_rodata_2A8_t s_models[14] = {
     { "MenDisplay2If0000_TopN", 12, 12, 0x14 },
@@ -1022,7 +509,7 @@ static const lbl_2_rodata_2A8_t s_models[14] = {
 
 // Creates the menu objects and the four figure stands.
 // HYPOTHESIS: an inline part of createModel (the registers are those of an inlined function's locals).
-inline void tyFigDisp2Task::createModels() {
+inline void tyFigDisp2Task::createModels(int modelCount) {
     int i; // shared by both loops
     int j;
     const lbl_2_rodata_2A8_t* model;
@@ -1033,7 +520,7 @@ inline void tyFigDisp2Task::createModels() {
     MuObject* object;
     unk9C = loadResFile(&unk264[0]);
     model = s_models;
-    for (i = 0; i < 14; i++, model++) {
+    for (i = 0; i < modelCount; i++, model++) {
         int count = model->m_first < model->m_end ? model->m_end - model->m_first : 1;
         name = model->m_name;
         int first = model->m_first;
@@ -1059,22 +546,23 @@ inline void tyFigDisp2Task::createModels() {
 }
 
 void tyFigDisp2Task::createModel() {
+    const int modelCount = 14;
     MEMAllocator* allocator;
     allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
-    createModels();
+    createModels(modelCount);
     char nodeName[8];
-    unk178 = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 4, unkE8[12]->m_sceneModel);
+    unk168[4] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 4, unkE8[12]->m_sceneModel);
     for (int i = 0; i < 4; i++) {
         sprintf(nodeName, "pos%02d", i);
-        unk178->PushBack(unkE8[i + 13]->m_sceneModel, nodeName);
+        unk168[4]->PushBack(unkE8[i + 13]->m_sceneModel, nodeName);
     }
-    unk17C = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 4, unkE8[18]->m_sceneModel);
+    unk168[5] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 4, unkE8[18]->m_sceneModel);
     for (int i = 0; i < 4; i++) {
         sprintf(nodeName, "pos%02d", i);
-        unk17C->PushBack(unkE8[i + 19]->m_sceneModel, nodeName);
+        unk168[5]->PushBack(unkE8[i + 19]->m_sceneModel, nodeName);
     }
-    unk180 = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, unkE8[23]->m_sceneModel);
-    unk180->PushBack(unkE8[24]->m_sceneModel, "pos00");
+    unk168[6] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, unkE8[23]->m_sceneModel);
+    unk168[6]->PushBack(unkE8[24]->m_sceneModel, "pos00");
     unkE8[12]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
     for (int i = 0; i < 4; i++) {
         unkE8[i + 13]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
@@ -1093,10 +581,23 @@ void tyFigDisp2Task::createModel() {
     unk18C = fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::MenuResource), NULL, 6);
 }
 
+// Gives an object its "__0" animation, standing still.
+void setDefaultAnim(MuObject* object, const char* name) {
+    const int maxLength = 0x3F;
+    char animName[maxLength + 1];
+    strcpy(animName, name);
+    strcat(animName, "__0");
+    object->changeAnimN(animName);
+    if (object->m_modelAnim != NULL) {
+        object->m_modelAnim->setUpdateRate(0.0f);
+    }
+}
+
 static char lbl_2_data_11B8[] = "/menu/collection/FigureDisp2_bg%d.brres";
 
 void tyFigDisp2Task::changeBG(int bgNo, nw4r::g3d::ResFile* resFile) {
-    char name[0x40];
+    const int maxLength = 0x3F;
+    char name[maxLength + 1];
     nw4r::g3d::ResAnmScn scn(NULL);
     if (unkE8[unk2BC] != NULL) {
         m_scene->removeMdlLayer2(unkE8[unk2BC]->m_sceneModel);
@@ -1282,39 +783,20 @@ void tyFigDisp2Task::dispCommandCursor(int row, int slot) {
 
 static const float lbl_2_rodata_360[] = { 4.0f };
 
-// TODO: clean up, give variables real names
-namespace jj_9BC0 {
-
-typedef void (*FnA)(void*);
-typedef s32 (*FnB)(void*);
-
-struct StateEntry {
-    FnA a;
-    FnB b;
-};
-
-extern "C" void fn_800B9984(void* arg);
-
-extern "C" void processDefault__14tyFigDisp2TaskFv(void* self) {
-    u8* p = (u8*)self;
-    fn_800B9984(p + 0x190);
-
-    s32 cur = *(s32*)(p + 0x238);
-    if (*(s32*)(p + 0x23c) != cur) {
-        FnA fa = (FnA)lbl_2_rodata_218[cur].m_init;
-        if (fa) {
-            fa(self);
+void tyFigDisp2Task::processDefault() {
+    fn_800B9984(&unk190);
+    if (unk23C != unk238) {
+        InitFunc init = lbl_2_rodata_218[unk238].m_init;
+        if (init != NULL) {
+            init(this);
         }
-        *(s32*)(p + 0x23c) = *(s32*)(p + 0x238);
+        unk23C = unk238;
     }
-
-    FnB fb = (FnB)lbl_2_rodata_218[*(s32*)(p + 0x238)].m_main;
-    if (fb) {
-        *(s32*)(p + 0x238) = fb(self);
+    MainFunc main = lbl_2_rodata_218[unk238].m_main;
+    if (main != NULL) {
+        unk238 = main(this);
     }
-
-    ((tyFigDisp2Task*)self)->figureBlinkMain();
-}
+    figureBlinkMain();
 }
 
 void tyFigDisp2Task::figureBlinkMain() {
@@ -1386,13 +868,8 @@ void tyFigDisp2Task::figureBlinkMain() {
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_9F34 {
-extern "C" void updateFrame__12scTyFigDisp2Fv(void*);
-
-extern "C" void processAnim__14tyFigDisp2TaskFv(void* self) {
-    updateFrame__12scTyFigDisp2Fv(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x40));
-}
+void tyFigDisp2Task::processAnim() {
+    m_scene->updateFrame();
 }
 
 void tyFigDisp2Task::prepareFigMdl(int slot, int figId, nw4r::g3d::ResFile* resFile) {
@@ -1425,6 +902,13 @@ void tyFigDisp2Task::prepareFigMdl(int slot, int figId, nw4r::g3d::ResFile* resF
     m_scene->addMdlLayer2((nw4r::g3d::ScnMdl*)group);
 }
 
+// The radius of the stand of the figure in a slot.
+float tyFigDisp2Task::getFigRadius(int slot, const Vec3f& scale) {
+    const float standRadius = 6.965f;
+    tyFigListData* data = &m_list->m_data[getFigId(slot)];
+    return standRadius * (data->unk38 * scale.m_x);
+}
+
 void tyFigDisp2Task::appearFig(int slot, int figId, nw4r::g3d::ResFile* resFile) {
     prepareFigMdl(slot, figId, resFile);
     float x;
@@ -1438,12 +922,7 @@ void tyFigDisp2Task::appearFig(int slot, int figId, nw4r::g3d::ResFile* resFile)
     const Matrix& stand = getFigStandNodeMatrix(slot);
     mtx = stand;
     getScalingFactor(&mtx, &scale);
-    const tyFigDisp2Task* self = this;
-    tyFigListData* entries = m_list->m_data;
-    int selected = self->unk4C[slot].unk0 ? self->unk4C[slot].unk4 : -1;
-    float scaleX = scale.m_x;
-    float width = entries[selected].unk38;
-    step = 6.965f * (width * scaleX);
+    step = getFigRadius(slot, scale);
     float left, top, right, bottom;
     getCollisionArea(&left, &top, &right, &bottom);
     for (z = 0.0f; z < bottom - step; z += step) {
@@ -1496,12 +975,7 @@ int tyFigDisp2Task::findFigAppearPosX(float* result, int index, float value) {
     Vec3f scale;
     getScalingFactor(&matrix, &scale);
 
-    tyFigListData* entries = m_list->m_data;
-    int selected = unk4C[index].unk0 ? unk4C[index].unk4 : -1;
-
-    float scaleX = scale.m_x;
-    float width = entries[selected].unk38;
-    float step = 6.965f * (width * scaleX);
+    float step = getFigRadius(index, scale);
 
     float left, top, right, bottom;
     if (getCollisionArea(&left, &top, &right, &bottom) == 0) {
@@ -1549,11 +1023,22 @@ Matrix tyFigDisp2Task::getFigStandNodeMatrix(int slot) {
     return result;
 }
 
-// MATCH-ONLY: the pool has 98.0f and the int->float constant ahead of -1.0f.
+
+// The tilt of a stick axis without its dead zone, -1 to 1.
+float getStickRatio(char value) {
+    const int deadZone = 30;
+    float ratio;
+    s8 tilt = value < 0 ? -value : value;
+    if (tilt > deadZone) {
+        ratio = (float)(tilt - deadZone) / 98.0f;
+        if (value < 0) ratio = -ratio;
+    } else {
+        ratio = 0.0f;
+    }
+    return ratio;
+}
 
 void tyFigDisp2Task::getStick(float* x, float* y) {
-    (void)98.0f;
-    (void)4503601774854144.0;
     float stickX = 0.0f;
     float stickY = 0.0f;
     for (int i = 0; i < 8 && 0.0f == stickX && 0.0f == stickY; i++) {
@@ -1567,20 +1052,8 @@ void tyFigDisp2Task::getStick(float* x, float* y) {
                 if (status.m_buttonsCurrentFrame2.bits & 2) stickX = 1.0f;
                 if (status.m_buttonsCurrentFrame2.bits & 1) stickX = -1.0f;
             } else if (status.m_controllerType != gfPadType::WIIMOTE) {
-                s8 absX = status.m_stickX < 0 ? -status.m_stickX : status.m_stickX;
-                if (absX > 30) {
-                    stickX = (float)(absX - 30) / 98.0f;
-                    if (status.m_stickX < 0) stickX = -stickX;
-                } else {
-                    stickX = 0.0f;
-                }
-                s8 absY = status.m_stickY < 0 ? -status.m_stickY : status.m_stickY;
-                if (absY > 30) {
-                    stickY = (float)(absY - 30) / 98.0f;
-                    if (status.m_stickY < 0) stickY = -stickY;
-                } else {
-                    stickY = 0.0f;
-                }
+                stickX = getStickRatio(status.m_stickX);
+                stickY = getStickRatio(status.m_stickY);
             }
         }
     }
@@ -1597,13 +1070,7 @@ float tyFigDisp2Task::getRotControl() {
             switch (status.m_controllerType) {
             case gfPadType::GCC:
             case gfPadType::WII_CLASSIC: {
-                s8 absX = status.m_subStickX < 0 ? -status.m_subStickX : status.m_subStickX;
-                if (absX > 30) {
-                    rot = (float)(absX - 30) / 98.0f;
-                    if (status.m_subStickX < 0) rot = -rot;
-                } else {
-                    rot = 0.0f;
-                }
+                rot = getStickRatio(status.m_subStickX);
                 break;
             }
             case gfPadType::NUNCHUK:
@@ -1633,20 +1100,18 @@ int tyFigDisp2Task::correctFig(Vec3f* outPos, int slot, float x, float z) {
     const Matrix& node = getFigStandNodeMatrix(slot);
     mtx = node;
     getScalingFactor(&mtx, &scale);
-    tyFigListData* data = &m_list->m_data[unk4C[slot].unk0 ? unk4C[slot].unk4 : -1];
-    float size = 6.965f * (data->unk38 * scale.m_x);
+    float size = getFigRadius(slot, scale);
     other.m_z = 0.0f;
     other.m_y = 0.0f;
     other.m_x = 0.0f;
     for (int i = 0; i < 4; i++) {
-        if (i != slot && unk4C[i].unk0) {
+        if (i != slot && isFig(i)) {
             other.m_x = unk4C[i].unk8;
             other.m_z = unk4C[i].unkC;
             Matrix otherMtx(true);
             otherMtx = getFigStandNodeMatrix(i);
             getScalingFactor(&otherMtx, &otherScale);
-            tyFigListData* otherData = &m_list->m_data[unk4C[i].unk0 ? unk4C[i].unk4 : -1];
-            float otherSize = 6.965f * (otherData->unk38 * otherScale.m_x);
+            float otherSize = getFigRadius(i, otherScale);
             Vec3fSub(&disp, &pos, &other);
             float square = disp.m_z * disp.m_z + (disp.m_x * disp.m_x + disp.m_y * disp.m_y);
             float distance;
@@ -1784,6 +1249,8 @@ s32 tyFigDisp2Task::getCollisionArea(f32* arg1, f32* arg2, f32* arg3, f32* arg4)
 }
 
 float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
+    const float unitLength = 1.0f;
+    const float lowestHeight = -10000.0f;
     float squareSize;
     Vec2f edge;
     Vec2f normal;
@@ -1795,7 +1262,7 @@ float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
     const Vec3f* positions;
     u8 frac = 0;
     u8 stride;
-    float height = -10000.0f;
+    float height = lowestHeight;
     mdl = unkE8[unk2BC + 2]->m_sceneModel->m_resMdl;
     u32 count = jj_B048::GetResVtxPosNumEntries__Q34nw4r3g3d6ResMdlCFv(&mdl);
     if (count == 0) {
@@ -1836,8 +1303,7 @@ float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
     mtx = getFigStandNodeMatrix(slot);
     Vec3f scale;
     getScalingFactor(&mtx, &scale);
-    tyFigListData* data = &m_list->m_data[unk4C[slot].unk0 ? unk4C[slot].unk4 : -1];
-    float size = 6.965f * (data->unk38 * scale.m_x);
+    float size = getFigRadius(slot, scale);
     squareSize = size * size;
     for (u32 i = 0; i < count; i++) {
         vtx.m_data = (nw4r::g3d::ResVtxPosData*)jj_B048::GetResVtxPos__Q34nw4r3g3d6ResMdlCFi(&mdl, i);
@@ -1877,7 +1343,7 @@ float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
             edge.m_x = positions->m_x - first->m_x;
             length = edge.length();
             if (length > 0.0f) {
-                edge.scale(1.0f / length, &edge);
+                edge.scale(unitLength / length, &edge);
                 normal.set(target.m_x - first->m_x, target.m_y - first->m_z);
                 distance = edge.m_x * normal.m_x + edge.m_y * normal.m_y;
                 if (distance >= 0.0f && distance <= length) {
@@ -1894,7 +1360,7 @@ float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
             edge.m_x = next->m_x - positions->m_x;
             length = edge.length();
             if (length > 0.0f) {
-                edge.scale(1.0f / length, &edge);
+                edge.scale(unitLength / length, &edge);
                 normal.set(target.m_x - positions->m_x, target.m_y - positions->m_z);
                 distance = edge.m_x * normal.m_x + edge.m_y * normal.m_y;
                 if (distance >= 0.0f && distance <= length) {
@@ -1911,7 +1377,7 @@ float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
             edge.m_x = first->m_x - next->m_x;
             length = edge.length();
             if (length > 0.0f) {
-                edge.scale(1.0f / length, &edge);
+                edge.scale(unitLength / length, &edge);
                 normal.set(target.m_x - next->m_x, target.m_y - next->m_z);
                 distance = edge.m_x * normal.m_x + edge.m_y * normal.m_y;
                 if (distance >= 0.0f && distance <= length) {
@@ -1930,7 +1396,7 @@ float tyFigDisp2Task::getCorrectFigY(int slot, float x, float z) {
             height = positions->m_y;
         }
     }
-    if (-10000.0f == height) {
+    if (lowestHeight == height) {
         height = 0.0f;
     }
     if (!unk259) {
@@ -2015,6 +1481,7 @@ void* getGlobalRecordMenuDatap__10GameGlobalFv(void* global);
 extern void* g_GameGlobal;
 
 void fn_2_BA2C(u8* self) {
+    const int bgBufferCount = 2;
     char buf[64];
     readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(self + 0x264, lbl_2_data_EFC, 0x2b, 0, 0);
     readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(self + 0x268, lbl_2_data_F20, 0x2b, 0, 0);
@@ -2036,7 +1503,7 @@ void fn_2_BA2C(u8* self) {
     readRequest__14gfFileIOHandleFPCcPvii(self + 0x290, buf, *(void**)(self + *(int*)(self + 0x2b8) * 4 + 0x2b0), 0, 0);
     int n = *(int*)(self + 0x2b8) + 1;
     *(int*)(self + 0x2b8) = n;
-    if (n >= 2) {
+    if (n >= bgBufferCount) {
         *(int*)(self + 0x2b8) = 0;
     }
 }
@@ -2163,7 +1630,7 @@ void tyFigDisp2Task::mainStepInitialFigLoadInit(tyFigDisp2Task* task) {
     for (int i = 0; i < 4; i++) {
         if (task->unk4C[i].unk0) {
             sprintf(path, lbl_2_data_1238, task->m_list->m_data[task->unk4C[i].unk0 ? task->unk4C[i].unk4 : -1].name);
-            task->m_handle.readRequest(path, task->m_figBuf[i], 0, 0);
+            task->unk264[11].readRequest(path, task->m_figBuf[i], 0, 0);
             task->unk294 = i;
             return;
         }
@@ -2172,23 +1639,23 @@ void tyFigDisp2Task::mainStepInitialFigLoadInit(tyFigDisp2Task* task) {
 
 int tyFigDisp2Task::mainStepInitialFigLoadMain(tyFigDisp2Task* task) {
     char path[0x40];
-    if (!task->m_handle.isReady()) {
+    if (!task->unk264[11].isReady()) {
         return 1;
     }
     nw4r::g3d::ResFile* resFile = &task->unkC4[task->unk294];
     *resFile = nw4r::g3d::ResFile(task->m_figBuf[task->unk294]);
     nw4r::g3d::ResFile::Init(resFile);
-    task->m_handle.release();
+    task->unk264[11].release();
     for (task->unk294++; task->unk294 < 4; task->unk294++) {
         int slot = task->unk294;
         if (task->unk4C[slot].unk0) {
             sprintf(path, lbl_2_data_1238, task->m_list->m_data[task->unk4C[slot].unk0 ? task->unk4C[slot].unk4 : -1].name);
-            task->m_handle.readRequest(path, task->m_figBuf[slot], 0, 0);
+            task->unk264[11].readRequest(path, task->m_figBuf[slot], 0, 0);
             return 1;
         }
     }
     g_gfApplication->unkD0.endKeepScreen();
-    task->m_scene->addMdlLayer8((nw4r::g3d::ScnMdl*)task->unk178);
+    task->m_scene->addMdlLayer8((nw4r::g3d::ScnMdl*)task->unk168[4]);
     task->changeBG(task->unk254, &task->unkA0);
     task->m_scene->addMdlLayer8((nw4r::g3d::ScnMdl*)task->m_scnGroup);
     struct { int i; } count;
@@ -2270,26 +1737,12 @@ int tyFigDisp2Task::mainStepNoFigureMain(tyFigDisp2Task* task) {
     return *(int*)(self + 0x238);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_C398 {
-
-extern "C" {
-void* getInstance__16CameraControllerFv();
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern const char lbl_2_data_1360[];
-extern const char __RTTI__18gfCameraController[];
-}
-}
-
 void tyFigDisp2Task::mainStepSelCommandInit(tyFigDisp2Task* task) {
-    using namespace jj_C398;
     u8* self = (u8*)task;
-    char* cam = (char*)getInstance__16CameraControllerFv();
-    char* p = (char*)__dynamic_cast(*(void**)(cam + 0x48), 4, lbl_2_data_1360,
-                                    jj_C398::__RTTI__18gfCameraController, 0);
+    cmPhotoController* controller = dynamic_cast<cmPhotoController*>(CameraController::getInstance()->m_currentController);
     ((tyFigDisp2Task*)self)->dispCommandCursor(*(u32*)(self + 0x240), *(u32*)(self + 0x244));
     self[0x230] = 1;
-    *(u32*)(self + 0x2fc) = *(u32*)(p + 0x40);
+    task->unk2FC = controller->unk28_0.unk18;
 }
 
 namespace jj_DC58 {
@@ -2467,7 +1920,7 @@ void tyFigDisp2Task::mainStepInFigListInit(tyFigDisp2Task* task) {
     if (task->m_figIndex != 0xFFFFFFFF) {
         task->unk184->setFigureData(task->m_figIndex, task->unk24C);
     }
-    task->m_scene->removeMdlLayer8((nw4r::g3d::ScnMdl*)task->unk178);
+    task->m_scene->removeMdlLayer8((nw4r::g3d::ScnMdl*)task->unk168[4]);
 }
 
 // TODO: clean up, give variables real names
@@ -2514,7 +1967,7 @@ void tyFigDisp2Task::mainStepLoadFigureInit(tyFigDisp2Task* task) {
     char path[0x40];
     int slot = task->m_figSlot;
     sprintf(path, lbl_2_data_1238, task->m_list->m_data[task->m_figIndex].name);
-    task->m_handle.readRequest(path, task->m_figBuf[slot], 0, 0);
+    task->unk264[11].readRequest(path, task->m_figBuf[slot], 0, 0);
 }
 
 // TODO: clean up, give variables real names
@@ -2552,13 +2005,9 @@ int tyFigDisp2Task::mainStepLoadFigureMain(tyFigDisp2Task* task) {
 namespace jj_CBC0 {
 
 extern "C" {
-void* __dynamic_cast(void*, long, const void*, const void*, long);
 void addMdlLayer6__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 void setTrans__8MuObjectFP5Vec3f(MuObject*, const Vec3f*);
-extern const char lbl_2_data_1360[];
-extern const char __RTTI__18gfCameraController[];
 }
-inline void setFlag(void* p) { *(int*)((char*)p + 12) = 1; }
 struct Entry {
     float x;
     float y;
@@ -2583,8 +2032,8 @@ struct Menu {
 void tyFigDisp2Task::mainStepMoveFigInit(tyFigDisp2Task* task) {
     using namespace jj_CBC0;
     Menu* self = (Menu*)task;
-    char* cam = (char*)CameraController::getInstance();
-    setFlag(__dynamic_cast(*(void**)(cam + 0x48), 4, lbl_2_data_1360, jj_CBC0::__RTTI__18gfCameraController, 0));
+    cmPhotoController* controller = dynamic_cast<cmPhotoController*>(CameraController::getInstance()->m_currentController);
+    controller->unkC = 1;
     addMdlLayer6__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->field40, self->field17c);
     Entry* entry = &self->entries[self->index];
     Vec3f pos;
@@ -2734,25 +2183,14 @@ int tyFigDisp2Task::mainStepMoveFigMain(tyFigDisp2Task* task) {
         g_sndSystem->playSE((SndID)1, -1, 0, 0, -1);
         cmPhotoController* photo = dynamic_cast<cmPhotoController*>(CameraController::getInstance()->m_currentController);
         photo->unkC = 0;
-        task->m_scene->removeMdlLayer6((nw4r::g3d::ScnMdl*)task->unk17C);
+        task->m_scene->removeMdlLayer6((nw4r::g3d::ScnMdl*)task->unk168[5]);
         return 3;
     }
     return task->unk238;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_D3E8 {
-extern "C" {
-void* __dynamic_cast(void*, long, const void*, const void*, long);
-extern char lbl_2_data_1360[];
-extern char __RTTI__18gfCameraController[];
-}
-}
-
 void tyFigDisp2Task::mainStepClearFigInit(tyFigDisp2Task* task) {
-    using namespace jj_D3E8;
-    char* cam = (char*)CameraController::getInstance();
-    char* p = (char*)__dynamic_cast(*(void**)(cam + 0x48), 4, lbl_2_data_1360, jj_D3E8::__RTTI__18gfCameraController, 0);
+    cmPhotoController* controller = dynamic_cast<cmPhotoController*>(CameraController::getInstance()->m_currentController);
     int index = -1;
 loop:
     index++;
@@ -2772,7 +2210,7 @@ loop:
     obj->setFrameVisible(frame);
     obj->setFrameNode(frame);
     *((char*)task + 0x230) = 1;
-    task->unk2FC = *(int*)(p + 0x40);
+    task->unk2FC = controller->unk28_0.unk18;
 }
 
 int tyFigDisp2Task::mainStepClearFigMain(tyFigDisp2Task* task) {
@@ -2904,7 +2342,7 @@ int tyFigDisp2Task::mainStepClearFigMain(tyFigDisp2Task* task) {
         }
         task->setFigSlotIconCursorState(slot, true);
         MuObject* object = task->unkE8[12];
-        const float& frame = 4.0f;
+        float frame = lbl_2_rodata_360[0];
         object->setFrameVisible(frame);
         object->setFrameNode(frame);
         task->m_figSlot = slot;
@@ -3128,18 +2566,19 @@ int tyFigDisp2Task::mainStepInBGListMain(tyFigDisp2Task* task) {
 }
 
 void tyFigDisp2Task::mainStepLoadBGInit(tyFigDisp2Task* task) {
+    const int bgBufferCount = 2;
     char path[0x40];
     sprintf(path, lbl_2_data_11B8, task->m_bgNo);
-    task->m_handle.readRequest(path, task->m_bgBuf[task->m_bgSlot], 0, 0);
+    task->unk264[11].readRequest(path, task->m_bgBuf[task->m_bgSlot], 0, 0);
     task->m_bgSlot++;
-    if (task->m_bgSlot >= 2) {
+    if (task->m_bgSlot >= bgBufferCount) {
         task->m_bgSlot = 0;
     }
 }
 
 int tyFigDisp2Task::mainStepLoadBGMain(tyFigDisp2Task* task) {
     nw4r::g3d::ResFile resFile((void*)NULL);
-    if (!task->m_handle.isReady()) {
+    if (!task->unk264[11].isReady()) {
         return 11;
     }
     int bgSlot = task->m_bgSlot - 1;
@@ -3149,7 +2588,7 @@ int tyFigDisp2Task::mainStepLoadBGMain(tyFigDisp2Task* task) {
     resFile = nw4r::g3d::ResFile(task->m_bgBuf[bgSlot]);
     nw4r::g3d::ResFile::Init(&resFile);
     task->changeBG(task->m_bgNo, &resFile);
-    task->m_handle.release();
+    task->unk264[11].release();
     struct { int i; } loop;
     for (loop.i = 0; loop.i < 4; loop.i++) {
         if (task->unk4C[loop.i].unk0) {
@@ -3274,7 +2713,7 @@ int tyFigDisp2Task::mainStepCloseBGListMain(tyFigDisp2Task* task) {
 void tyFigDisp2Task::mainStepAimInit(tyFigDisp2Task* task) {
     cmPhotoController* controller =
         dynamic_cast<cmPhotoController*>(CameraController::getInstance()->m_currentController);
-    task->m_scene->removeMdlLayer8((nw4r::g3d::ScnMdl*)task->unk178);
+    task->m_scene->removeMdlLayer8((nw4r::g3d::ScnMdl*)task->unk168[4]);
     task->unk259 = 1;
     task->setPhotoHelpVisible(1);
     struct { int i; } count;
@@ -3389,7 +2828,7 @@ isHelpPressed_end:
         memset(&pad.status, 0, sizeof(pad.status));
         camera.controller->updateControl(&pad.status, false);
         task->setPhotoHelpVisible(0);
-        task->m_scene->addMdlLayer8((nw4r::g3d::ScnMdl*)task->unk178);
+        task->m_scene->addMdlLayer8((nw4r::g3d::ScnMdl*)task->unk168[4]);
         task->unk259 = 1;
         struct { int i; } count;
         for (count.i = 0; count.i < 4; count.i++) {

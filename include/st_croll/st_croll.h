@@ -155,6 +155,7 @@ public:
     float m_length;                 // 0x60
 
     HitCheckLine(const gfCamera* camera, const nw4r::math::VEC2& screenPos, float length, float radius);
+    inline nw4r::math::VEC3 getPoint(float along) const;
 };
 static_assert(sizeof(HitCheckLine) == 0x64, "Class is wrong size!");
 
@@ -219,6 +220,7 @@ public:
     MovePanel();
     void start(float y, int kind, int order, CharacterPanel* picture, NamePanel* text);
     void update(float deltaFrame, const nw4r::math::VEC3& scroll, const nw4r::math::MTX34& cameraRot, ResultInfo* result);
+    inline bool checkHit(HitCheckLine& line);
     void setGXPanel(HitCheckLine& line);
     void setGXText(HitCheckLine& line);
 };
@@ -259,6 +261,9 @@ public:
     void update(float deltaFrame, gfPadStatus& pad);
     void onTarget(bool isOnTarget);
     void playMotion(int index, bool loop);
+    inline void updateCursorMatrix();
+    inline nw4r::math::VEC3 getOffset(float distance) const;
+    inline void updateBeamMatrix();
     bool isShoot() const;
     const nw4r::math::VEC2& getScreenPosition() const;
     static void getScreenQuat(nw4r::math::QUAT& quat);

@@ -18,9 +18,16 @@ force_active:
 - setLoopTex__16gfModelAnimationFb
 - getPos__8MuObjectFP5Vec3f
 - setLoopTex__16gfModelAnimationFb # Retained in main even without a linked caller.
+- startFileReadSyncMode__13ipKeyRecorderFv
+- __ct__13adKeepManagerFv
 - __get_typeid
 - create__13hkSystemClockFv
-- startFileReadSyncMode__13ipKeyRecorderFv
+# The original retains these base vtables and their virtual methods after constructor inlining.
+- __vt__31hkSingleton<16hkDummySingleton>
+- __vt__18hkStreambufFactory
+- __vt__33hkSingleton<18hkStreambufFactory>
+- __vt__7hkError
+- __vt__21hkSingleton<7hkError>
 - __dt__27hkSingleton<12hkScratchpad>Fv
 - __dt__12hkScratchpadFv
 - __vt__12hkScratchpad
@@ -62,7 +69,7 @@ modules:
   hash: 468b91c4db3ff2c4de13e599549545f1e634f20d
   splits: config/RSBE01_02/rels/sora_menu_main/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_main/symbols.txt
-  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi, g_muSoftListDataUnused]
+  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi, g_muSoftListDataUnused, fn_2_85EC]
 - object: files/module/sora_menu_tour.rel
   hash: f43a1e3a1d3e9f1d2595843b58014571b929f6a1
   splits: config/RSBE01_02/rels/sora_menu_tour/splits.txt
@@ -377,7 +384,7 @@ modules:
   hash: 8e6034b5a04ea2716eefa2af44f09042371fd994
   splits: config/RSBE01_02/rels/st_madein/splits.txt
   symbols: config/RSBE01_02/rels/st_madein/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__8stMadeinFv, HomeBtnIcon]
 - object: files/module/st_earth.rel
   hash: 55e020c875248633a9d149ccca67cc0a9dc47144
   splits: config/RSBE01_02/rels/st_earth/splits.txt

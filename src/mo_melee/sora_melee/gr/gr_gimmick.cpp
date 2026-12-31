@@ -80,12 +80,18 @@ void grGimmick::startup(gfArchive* archive, u32 unk1, gfSceneRoot::LayerType lay
     Ground::startup(archive, unk1, layerType);
 }
 
+#pragma push
+// MATCH-ONLY: with propagation off the index stays a variable, so the first store keeps the second load of the models
+// behind it.
+#pragma opt_propagation off
 void grGimmick::createFadeVisibleProduction(float length) {
     if (!(length <= 0.0f)) {
-        m_visibleProductions[8] = grVisibleProductionFade::create(m_sceneModels[0], grVisibleProductionFade::Kind_FadeIn, length);
-        m_visibleProductions[18] = grVisibleProductionFade::create(m_sceneModels[0], grVisibleProductionFade::Kind_FadeOut, length);
+        int index = 8;
+        m_visibleProductions[index] = grVisibleProductionFade::create(m_sceneModels[0], grVisibleProductionFade::Kind_FadeIn, length);
+        m_visibleProductions[index + 10] = grVisibleProductionFade::create(m_sceneModels[0], grVisibleProductionFade::Kind_FadeOut, length);
     }
 }
+#pragma pop
 
 void grGimmick::createSoundEffectVisibleProductionForExcel(const SimpleEffectData* simpleSEData, const u32& visProdIndex, grVisibleProduction* visProds[]) {
     if (static_cast<u32>(simpleSEData->m_id) != 0xFFFFFFFF) {
@@ -813,7 +819,7 @@ static inline bool grFindResMat(nw4r::g3d::ScnMdl* scnMdl, const char* name, nw4
 }
 
 // MATCH-ONLY: __restrict lets the model index load before the stack stores, as the original does.
-u32 grGimmick::getMaterialColor(int* __restrict channel, const char* name, u32* __restrict sceneModelIndex) {
+GXColor grGimmick::getMaterialColor(int* __restrict channel, const char* name, u32* __restrict sceneModelIndex) {
     GXColor color = {0, 0, 0, 0};
     nw4r::g3d::ScnMdl* scnMdl = grDynamicCastScnMdl(m_sceneModels[*sceneModelIndex]);
     nw4r::g3d::ResMat resMat;
@@ -824,15 +830,15 @@ u32 grGimmick::getMaterialColor(int* __restrict channel, const char* name, u32* 
                 nw4r::g3d::ResMatChan resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, false);
                 resMatChan.GXGetChanMatColor((GXChannelID)*channel, &color);
                 resMat.DCStore(false);
-                return *reinterpret_cast<u32*>(&color);
+                return color;
             }
         }
     }
-    return *reinterpret_cast<u32*>(&color);
+    return color;
 }
 
 // MATCH-ONLY: __restrict lets the model index load before the stack stores, as the original does.
-u32 grGimmick::getMaterialTevColor(int* __restrict reg, const char* name, u32* __restrict sceneModelIndex) {
+GXColor grGimmick::getMaterialTevColor(int* __restrict reg, const char* name, u32* __restrict sceneModelIndex) {
     GXColor color = {0, 0, 0, 0};
     nw4r::g3d::ScnMdl* scnMdl = grDynamicCastScnMdl(m_sceneModels[*sceneModelIndex]);
     nw4r::g3d::ResMat resMat;
@@ -844,11 +850,11 @@ u32 grGimmick::getMaterialTevColor(int* __restrict reg, const char* name, u32* _
                 tevColor.GXGetTevColor((GXTevRegID)*reg, &color);
                 tevColor.DCStore(false);
                 resMat.DCStore(false);
-                return *reinterpret_cast<u32*>(&color);
+                return color;
             }
         }
     }
-    return *reinterpret_cast<u32*>(&color);
+    return color;
 }
 
 // MATCH-ONLY: __restrict lets the color load before the stack stores, as the original does.

@@ -98,7 +98,7 @@ public:
             m_size = 0;
         }
 
-        // fn_800C7324 (0xEC bytes): hidden result, decodes the jpeg of m_jpegInfo into a block of `heap`
+        // Hidden result: decodes the jpeg of m_jpegInfo into a block of `heap`.
         Decoded decodeJpeg(Heaps::HeapType heap, int unk) const;
     };
     static_assert(sizeof(Summary) == 0x18, "Class is the wrong size!");

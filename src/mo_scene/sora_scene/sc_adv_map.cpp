@@ -424,8 +424,7 @@ s32 scAdvMap::process() {
     if ((u32)(m_step - 12) <= 1 && m_selMap->m_unk4C8) {
         isEnd = true;
         layout = 1;
-        OSReport("MAP POINT ID = %d
-", m_selected);
+        OSReport("MAP POINT ID = %d\n", m_selected);
     }
     if (m_step == 11) {
         isEnd = true;

@@ -44,9 +44,15 @@ static_assert(sizeof(IfPlayerObjCallback) == 0x48, "Class is wrong size!");
 
 // HYPOTHESIS: what IfPlayer::appear and makeTexture read to put a player on the HUD; the stage loaders fill it
 // (stLoaderSandBagAppearInfo has the same layout). Roles come from how IfPlayer stores the fields.
+// HYPOTHESIS: the names. The type is an enum: makeTexture and appear keep a copy of the value, which MWCC does only for enums.
+enum IfPlayerOperator {
+    IfPlayerOperator_Human = 0,
+    IfPlayerOperator_Cpu = 1,
+};
+
 struct IfPlayerAppearInfo {
     int m_type;                  // 0x00 stock face kind: 1 and 2 use fixed face icons, 2 also hides the loupe pair
-    int m_isCpu;                 // 0x04 non-zero for a computer player (grey tag, second set of team shades)
+    IfPlayerOperator m_isCpu;                 // 0x04 non-zero for a computer player (grey tag, second set of team shades)
     int m_characterKind;         // 0x08 gm character kind of the stock face
     u8 m_playerNo;               // 0x0C player number (HUD colour, loupe slot)
     u8 m_colorNo;                // 0x0D costume number of the portrait
@@ -252,7 +258,7 @@ public:
     // Cluster D (damage states, dragoon parts, arrows, head cursor, apeal comment balloon).
     // The state functions are plain callbacks of the table at 0x80408840 (init, main, post), `this` first.
     // BYTES: never_inline keeps the native out-of-line calls in portriteRenderMain.
-    static void overwriteAMatAlphaMul(MuObject* object, const char* materialName, int alpha) __attribute__((never_inline));
+    static void overwriteAMatAlphaMul(MuObject* object, const char* materialName, u8 alpha) __attribute__((never_inline));
     void setScoreVary(int delta);
     void damageMain();
     void setDamageState(int state);

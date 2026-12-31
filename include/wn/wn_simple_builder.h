@@ -482,7 +482,15 @@ public:
     soSlowModuleBuilder<soSlowModuleBuildConfig<soSlowModuleSimple> > m_slow;
     wnDisabledModuleBuilder m_glow;
 #ifdef WN_SIMPLE_UNIT
-    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd) :
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+#endif
+    ~soModuleAccesserBuilder() { }
+};
+#ifdef WN_SIMPLE_UNIT
+// BYTES: compiled while inlining is off, as wn/zelda/wn_zelda_lighting_bow_builder_ctor.h is for the other sora_melee articles: the weapon
+// constructor then expands the heap builder itself, which gives the four heap values the registers of the original (r16, r15, r14).
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnSimpleModuleAccesserBuildConfig>::soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd) :
         m_event(),
         m_accesser(
             owner,
@@ -569,9 +577,8 @@ public:
         if (m_generalWork.getModule()->isNull() == false)
             m_accesser.getWorkManageModule().setWork(1, m_generalWork.getModule());
     }
+#pragma dont_inline reset
 #endif
-    ~soModuleAccesserBuilder() { }
-};
 template <class BC> class wnModuleAccesserBuilder;
 template <> class wnModuleAccesserBuilder<wnSimpleModuleAccesserBuildConfig> : public soModuleAccesserBuilder<wnSimpleModuleAccesserBuildConfig> {
 public:

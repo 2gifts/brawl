@@ -559,24 +559,26 @@ void soAreaModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationK
     }
 }
 
-// HYPOTHESIS: an inline of the original math code; both selects come out branchless.
-static inline float clampFloat(float value, float lo, float hi) {
-    float floored = nw4r::math::FSelect(value - lo, value, lo);
-    return nw4r::math::FSelect(floored - hi, hi, floored);
+// HYPOTHESIS: clamp helper inlined into reciveEvent; name invented.
+static inline float clampHeight(float v, float hi, float lo) {
+    float diff = v - lo;
+    v = nw4r::math::FSelect(diff, v, lo);
+    diff = v - hi;
+    return nw4r::math::FSelect(diff, hi, v);
 }
 
-void soAreaModuleImpl::reciveEvent(const gfArea* area, const gfArea* other) {
+// MATCH-ONLY: __restrict keeps the reads of area and other unordered (as in gr_adventure_enemy_creator.cpp)
+void soAreaModuleImpl::reciveEvent(const gfArea* __restrict area, const gfArea* other) {
     int capacity = m_areaContactLogArray->capacity();
     int size = m_areaContactLogArray->size();
     if (size < capacity) {
         int index = getAreaIndexFromId(area->m_id);
         if (bool(m_areaInstanceArray->at(index).m_isEnable) == true) {
-            float half = 0.5f;
             float otherY = other->m_aabBox.m_unk2;
             float areaY = area->m_aabBox.m_unk2;
-            float height = clampFloat(otherY - areaY, -128.0f, 127.0f);
-            float y = half * ((otherY + other->m_aabBox.m_unk4) - (areaY + area->m_aabBox.m_unk4));
-            float x = half * ((other->m_aabBox.m_unk1 + other->m_aabBox.m_unk3) - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3));
+            float y = 0.5f * ((otherY + other->m_aabBox.m_unk4) - (areaY + area->m_aabBox.m_unk4));
+            float x = 0.5f * ((other->m_aabBox.m_unk1 + other->m_aabBox.m_unk3) - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3));
+            float height = clampHeight(otherY - areaY, 127.0f, -128.0f);
             soAreaContactLog log = { 0 };
             log.m_area = index;
             log.m_areaId = other->m_id;

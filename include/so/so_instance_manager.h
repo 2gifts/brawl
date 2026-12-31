@@ -45,9 +45,13 @@ public:
     virtual void set(const T&, s32 index) = 0;
 };
 
-#if defined(SO_INSTANCE_MANAGER_SIMPLE_NATIVE) || defined(SO_TEMPLATE_WEAK_8FA24) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
+#if defined(SO_INSTANCE_MANAGER_SIMPLE_NATIVE) || defined(SO_INSTANCE_MANAGER_SIMPLE_IN_CLASS) \
+    || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
 // Gated: the simple manager owns the fixed view of its array (the original is a two-argument template), so the
 // fixed view sits at +8 of every simple manager and the simple members reach the array through it.
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_IN_CLASS
+#include <so/templates/so_instance_manager_simple_impl.h>
+#else
 template <class T, class U, class V>
 class soInstanceManagerFixedSimple : public soInstanceManagerFixed<T> {
 public:
@@ -62,9 +66,6 @@ public:
         return searchIndexSub(id, 0, m_array->size() - 1);
     }
     s32 searchIndexSub(s32 id, s32 start, s32 end) const;
-#ifdef SO_INSTANCE_MANAGER_SIMPLE_SEARCH_RECORD
-    s32 searchRecord(s32 id) const;
-#endif
     virtual s32 getId(s32 index);
 
     V* m_array;
@@ -94,9 +95,11 @@ public:
         static U cast(X& elm, s32 id) __attribute__((never_inline));
     };
 };
+#endif
 
+// BYTES: the base takes the record type from the array, so the array class is completed before the base (table order).
 template <class T, class U>
-class soInstanceManagerSimpleEntity : public soInstanceManagerSimple<T, soInstanceUnit<T> > {
+class soInstanceManagerSimpleEntity : public soInstanceManagerSimple<T, typename U::value_type> {
 public:
     U m_arrayVector;
 

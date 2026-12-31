@@ -554,16 +554,23 @@ static inline int selchKindToKind(int selchKind) {
     return kind;
 }
 
+// HYPOTHESIS: the figure numbers are an enum; the original keeps the constant in a register.
+enum FigureKind { FigureKind_None = 0x23 };
+
+static inline int getFigureKind(int kind) {
+    int figure;
+    if (kind < 0 || kind > 0x2B) {
+        figure = FigureKind_None;
+    } else {
+        figure = lbl_1_rodata_D70[kind];
+    }
+    return figure;
+}
+
 static inline void setFigures(gmAdvData* figureData) {
     for (u32 j = 0; j < figureData->unk4898.size(); j++) {
         if (figureData->unk4898[j]) {
-            int kind = j;
-            int figure;
-            if (kind < 0 || kind > 0x2B) {
-                figure = 0x23;
-            } else {
-                figure = lbl_1_rodata_D70[kind];
-            }
+            int figure = getFigureKind(j);
             figureData->unk48A0[figure] = true;
         }
     }
@@ -582,6 +589,58 @@ static inline s32 getPadNo(int i) {
     }
     pad = info;
     return pad.m_padNo;
+}
+
+// HYPOTHESIS: one inline setter; the value is read before the null test in the original.
+static inline void setPadNo(int index, int padNo) {
+    if (g_GameGlobal->m_advData != NULL) {
+        g_GameGlobal->m_advData->m_padInfo[index].m_flag.m_isSet = false;
+        g_GameGlobal->m_advData->m_padInfo[index].m_padNo = padNo;
+    }
+}
+
+// HYPOTHESIS: the play clock starts through one inline.
+static inline void startPlayClock() {
+    gmAdvData* advData = g_GameGlobal->m_advData;
+    advData->m_playStamp = OSGetTime();
+}
+
+// HYPOTHESIS: one inline tells whether a level was cleared; without a place it asks about the current level.
+static inline bool isLevelCleared(int place = -1) {
+    if (place == -1) {
+        place = lbl_1_bss_1A4C;
+    }
+    if (place > 0x21) {
+        place = 0x21;
+    }
+    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+    bool isCleared;
+    if (levelKind == 3 || levelKind == 4) {
+        isCleared = true;
+    } else {
+        isCleared = false;
+    }
+    return isCleared;
+}
+
+// HYPOTHESIS: one inline puts the kind of a rare item into a list as often as the item was collected.
+template <typename List>
+static inline void pushRareItem(List* list, u32 kind, u32 num) {
+    for (u32 j = 0; j < num; j++) {
+        list->pushBack(kind);
+    }
+}
+
+// HYPOTHESIS: one inline finds the step of the adventure that starts the given place.
+static inline int findPlaceStep(int place) {
+    int step = 0;
+    while (true) {
+        if (lbl_1_rodata_1378[step].unk0 == 22 && lbl_1_rodata_1378[step].unk4 - 1 == place) {
+            break;
+        }
+        step++;
+    }
+    return step;
 }
 
 static inline void resetSlots() {
@@ -643,14 +702,8 @@ void sqAdventure::start() {
     advData->m_flags.m_unk2 = 0;
     advData->unk606_7 = 0;
     int pad = gmGetMenuDecisionPad();
-    if (g_GameGlobal->m_advData != NULL) {
-        g_GameGlobal->m_advData->m_padInfo[0].m_flag.m_isSet = false;
-        g_GameGlobal->m_advData->m_padInfo[0].m_padNo = pad;
-    }
-    if (g_GameGlobal->m_advData != NULL) {
-        g_GameGlobal->m_advData->m_padInfo[1].m_flag.m_isSet = false;
-        g_GameGlobal->m_advData->m_padInfo[1].m_padNo = -1;
-    }
+    setPadNo(0, pad);
+    setPadNo(1, -1);
     lbl_1_bss_1A4C = 0;
     unk18 = -1;
     unk10 = 0;
@@ -681,11 +734,78 @@ void sqAdventure::start() {
 // HYPOTHESIS: unnamed function: adKeepManager's item record (as in st_adventure2.cpp).
 extern "C" void fn_8015A434(void* keepManager, adKeepRareItem* entry);
 
+// HYPOTHESIS: an inline that makes the keep manager's record of a collected item (the target builds a second record first and
+// copies it to the one it passes).
+static inline adKeepRareItem makeRareItem(int kind, int variation) {
+    adKeepRareItem item;
+    item.unk0 = kind;
+    item.unk4 = variation;
+    item.unk8 = true;
+    item.unk9 = false;
+    return item;
+}
+
+// HYPOTHESIS: the name number of a scene parameter: the name index plus one, 0 for no name.
+static inline u8 getNameNumber(u8 nameIndex) {
+    if (nameIndex == 0x78) {
+        return 0;
+    }
+    return nameIndex + 1;
+}
+
+// HYPOTHESIS: the adventure play time: counts the time since the two stamps in whole frames (60 per second), and clamps the
+// tick and frame counters. The same code as adAutoSave::init.
+static inline void updatePlayTime() {
+    gmAdvData* timeData = g_GameGlobal->m_advData;
+    if (!timeData->m_flags.m_unk1 && !timeData->m_flags.m_unk0) {
+        s64 playTicks;
+        s64 totalTicks;
+        s64 playElapsed;
+        s64 totalElapsed;
+        gmAdvData* advData;
+        playTicks = timeData->m_playTicks;
+        totalTicks = timeData->m_totalTicks;
+        s64 now = OSGetTime();
+        advData = getAdvData();
+        playElapsed = now - advData->m_playStamp;
+        totalElapsed = now - advData->m_totalStamp;
+        playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
+        totalElapsed -= totalElapsed % (OS_TIME_SPEED / 60);
+        if (!advData->m_flags.m_unk3) {
+            totalElapsed = 0;
+        }
+        totalElapsed += playElapsed;
+        playTicks += playElapsed;
+        totalTicks += totalElapsed;
+        s64 limit = (s64)OS_TIME_SPEED * 3599999;
+        if (playTicks > limit) {
+            playTicks = limit;
+        }
+        if (totalTicks > limit) {
+            totalTicks = limit;
+        }
+        advData->m_playTicks = playTicks;
+        g_GameGlobal->m_advData->m_totalTicks = totalTicks;
+        g_GameGlobal->m_advData->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
+        g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
+        if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
+            g_GameGlobal->m_advData->m_playFrames = 2159996400U;
+        }
+        if (g_GameGlobal->m_advData->m_playFramesTotal > 2159996400U) {
+            g_GameGlobal->m_advData->m_playFramesTotal = 2159996400U;
+        }
+        gmAdvData* stamps = g_GameGlobal->m_advData;
+        stamps->m_playStamp = OSGetTime();
+        stamps = g_GameGlobal->m_advData;
+        stamps->m_totalStamp = OSGetTime();
+    }
+}
+
 // Goes to the next scene of the adventure mode.
 void sqAdventure::setNext() {
     gfSceneManager* manager = gfSceneManager::getInstance();
     gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
-    gmAdvData* advData = getAdvData();
+    gmAdvData* advData = g_GameGlobal->m_advData;
     bool isTimeCounted = true;
     int isLoop = true;
     while (isLoop) {
@@ -693,8 +813,8 @@ void sqAdventure::setNext() {
         switch (unk8) {
         case 0:
         case 0x1E:
-            unkC = 1;
             unk8 = 0x2B;
+            unkC = 1;
             isLoop = true;
             mode->m_meleeInitData.m_gameMode = 6;
             advData->m_saveRequest = 0;
@@ -711,25 +831,19 @@ void sqAdventure::setNext() {
             scene->m_data = unk28;
             break;
         }
-        case 2:
+        case 2: {
             advData->m_flags.m_unk7 = 0;
             advData->m_nameIndex = 0x78;
             advData->unk601 = 0x78;
             if (unk28->m_name1 > 0) {
                 advData->m_nameIndex = unk28->m_name1 - 1;
             }
-            if (getAdvData() != NULL) {
-                getAdvData()->m_padInfo[0].m_flag.m_isSet = false;
-                getAdvData()->m_padInfo[0].m_padNo = unk28->m_pad1;
-            }
+            setPadNo(0, unk28->m_pad1);
             if (unk28->m_is2P) {
                 if (unk28->m_name2 > 0) {
                     advData->unk601 = unk28->m_name2 - 1;
                 }
-                if (getAdvData() != NULL) {
-                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
-                    getAdvData()->m_padInfo[1].m_padNo = unk28->m_pad2;
-                }
+                setPadNo(1, unk28->m_pad2);
                 advData->m_flags.m_unk2 = 1;
             } else {
                 advData->m_flags.m_unk2 = 0;
@@ -737,8 +851,10 @@ void sqAdventure::setNext() {
             advData->unk5FC = unk28->m_difficulty;
             delete unk28;
             unk28 = NULL;
+            // BYTES: the result is read before the next step is stored.
+            int result = manager->unk1;
             unk8 = 0x2B;
-            switch (manager->unk1) {
+            switch (result) {
             case 0:
                 unk8 = 0x2E;
                 isTimeCounted = false;
@@ -752,10 +868,10 @@ void sqAdventure::setNext() {
                 srandi(OSGetTick());
                 advData->m_playFrames = g_GameGlobal->m_record->m_advTimeCount;
                 advData->m_playFramesTotal = g_GameGlobal->m_record->m_advTimeTotal;
-                getAdvData()->m_playTicks = 0;
-                getAdvData()->m_totalTicks = 0;
-                getAdvData()->m_flags.m_unk3 = 0;
-                getAdvData()->m_playStamp = OSGetTime();
+                g_GameGlobal->m_advData->m_playTicks = 0;
+                g_GameGlobal->m_advData->m_totalTicks = 0;
+                g_GameGlobal->m_advData->m_flags.m_unk3 = 0;
+                startPlayClock();
                 break;
             case 2:
                 unkC = 3;
@@ -763,6 +879,7 @@ void sqAdventure::setNext() {
             }
             isLoop = true;
             break;
+        }
         case 3:
             manager->setNextScene("scAdvLoad", 0);
             unk8 = 4;
@@ -776,10 +893,7 @@ void sqAdventure::setNext() {
                 unk8 = 0x2B;
                 unkC = 6;
                 unk21 = 5;
-                if (getAdvData() != NULL) {
-                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
-                    getAdvData()->m_padInfo[1].m_padNo = -1;
-                }
+                setPadNo(1, -1);
                 advData->unk601 = 0x78;
                 advData->m_flags.m_unk2 = 0;
                 advData->unk606_7 = 0;
@@ -791,7 +905,7 @@ void sqAdventure::setNext() {
                 srandi(OSGetTick());
                 advData->m_playFrames = g_GameGlobal->m_record->m_advTimeCount;
                 advData->m_playFramesTotal = g_GameGlobal->m_record->m_advTimeTotal;
-                getAdvData()->m_playStamp = OSGetTime();
+                startPlayClock();
                 break;
             }
             isLoop = true;
@@ -803,16 +917,7 @@ void sqAdventure::setNext() {
             advData->m_difficultyLevel = advData->unk5FC * 3 + 2;
             getAdvData()->m_globalFlags[1001 / 32] &= ~(1 << (1001 % 32));
             lbl_1_bss_1A5C = 0;
-            {
-                int step = 0;
-                while (true) {
-                    if (lbl_1_rodata_1378[step].unk0 == 22 && lbl_1_rodata_1378[step].unk4 - 1 == 0) {
-                        break;
-                    }
-                    step++;
-                }
-                unk10 = step;
-            }
+            unk10 = findPlaceStep(0);
             isLoop = true;
             unk8 = 8;
             break;
@@ -880,17 +985,11 @@ void sqAdventure::setNext() {
                     advData->m_levels[i].m_hidden = 0;
                 }
             }
+            u8 name1 = getNameNumber(advData->m_nameIndex);
+            u8 name2 = getNameNumber(advData->unk601);
             scAdvMap::Param param;
-            {
-                u8 nameIndex = advData->m_nameIndex;
-                u8 number = nameIndex + 1;
-                param.m_name1 = nameIndex == 0x78 ? 0 : number;
-            }
-            {
-                u8 nameIndex = advData->unk601;
-                u8 number = nameIndex + 1;
-                param.m_name2 = nameIndex == 0x78 ? 0 : number;
-            }
+            param.m_name1 = name1;
+            param.m_name2 = name2;
             param.m_flag.m_is2P = advData->m_flags.m_unk2;
             param.m_startPlace = place;
             scene->setParam(param);
@@ -904,25 +1003,16 @@ void sqAdventure::setNext() {
             if (unk28->m_name1 > 0) {
                 advData->m_nameIndex = unk28->m_name1 - 1;
             }
-            if (getAdvData() != NULL) {
-                getAdvData()->m_padInfo[0].m_flag.m_isSet = false;
-                getAdvData()->m_padInfo[0].m_padNo = unk28->m_pad1;
-            }
+            setPadNo(0, unk28->m_pad1);
             if (unk28->m_is2P) {
                 if (unk28->m_name2 > 0) {
                     advData->unk601 = unk28->m_name2 - 1;
                 }
-                if (getAdvData() != NULL) {
-                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
-                    getAdvData()->m_padInfo[1].m_padNo = unk28->m_pad2;
-                }
+                setPadNo(1, unk28->m_pad2);
                 advData->m_flags.m_unk2 = 1;
             } else {
                 advData->m_flags.m_unk2 = 0;
-                if (getAdvData() != NULL) {
-                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
-                    getAdvData()->m_padInfo[1].m_padNo = -1;
-                }
+                setPadNo(1, -1);
             }
             advData->m_difficultyLevel = unk28->m_difficulty;
             delete unk28;
@@ -944,20 +1034,7 @@ void sqAdventure::setNext() {
                 int place = static_cast<scAdvMap*>(manager->m_prevScene)->m_selected - 1;
                 unk18 = place;
                 {
-                    int levelPlace = place;
-                    if (levelPlace == -1) {
-                        levelPlace = lbl_1_bss_1A4C;
-                    }
-                    if (levelPlace > 0x21) {
-                        levelPlace = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[levelPlace].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
+                    bool isCleared = isLevelCleared(place);
                     if (isCleared || advData->m_levels[place].m_kind == 2) {
                         advData->m_difficultyLevel = advData->m_difficultyLevel * 3 + 2;
                     } else {
@@ -968,20 +1045,7 @@ void sqAdventure::setNext() {
                     }
                 }
                 {
-                    int levelPlace = place;
-                    if (levelPlace == -1) {
-                        levelPlace = lbl_1_bss_1A4C;
-                    }
-                    if (levelPlace > 0x21) {
-                        levelPlace = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[levelPlace].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
+                    bool isCleared = isLevelCleared(place);
                     if (isCleared) {
                         getAdvData()->m_globalFlags[1001 / 32] |= 1 << (1001 % 32);
                         lbl_1_bss_1A5C = 1;
@@ -996,24 +1060,15 @@ void sqAdventure::setNext() {
                 } else if (advData->unk2B0 < place) {
                     advData->unk2B0 = place;
                 }
-                {
-                    int step = 0;
-                    while (true) {
-                        if (lbl_1_rodata_1378[step].unk0 == 22 && lbl_1_rodata_1378[step].unk4 - 1 == place) {
-                            break;
-                        }
-                        step++;
-                    }
-                    unk10 = step;
-                }
+                unk10 = findPlaceStep(place);
                 isLoop = true;
                 unk8 = 8;
                 break;
             }
             case 2:
-                isLoop = true;
                 unk18 = static_cast<scAdvMap*>(manager->m_prevScene)->m_selected - 1;
                 unk1C = 1;
+                isLoop = true;
                 unk8 = 0x20;
                 break;
             case 3:
@@ -1099,17 +1154,7 @@ void sqAdventure::setNext() {
                 advData->m_flags.m_unk7 = 0;
                 if (lbl_1_bss_1A4C != 0x62) {
                     {
-                        int place = lbl_1_bss_1A4C;
-                        if (place > 0x21) {
-                            place = 0x21;
-                        }
-                        int levelKind = getAdvData()->m_levels[place].m_kind;
-                        bool isCleared;
-                        if (levelKind == 3 || levelKind == 4) {
-                            isCleared = true;
-                        } else {
-                            isCleared = false;
-                        }
+                        bool isCleared = isLevelCleared();
                         if (!isCleared) {
                             advData->m_levels[lbl_1_bss_1A4C].m_kind = 3;
                             if (lbl_1_bss_1A4C + 1 < 34) {
@@ -1123,16 +1168,16 @@ void sqAdventure::setNext() {
                         advData->m_levels[lbl_1_bss_1A4C].m_value = (advData->m_difficultyLevel - 2) / 3;
                     }
                 } else {
-                    if (getAdvData()->m_levels[30].m_kind != 3 && getAdvData()->m_levels[30].m_kind != 4) {
+                    if (!isLevelCleared(30)) {
                         advData->m_levels[30].m_kind = 3;
                     }
-                    if (getAdvData()->m_levels[31].m_kind != 3 && getAdvData()->m_levels[31].m_kind != 4) {
+                    if (!isLevelCleared(31)) {
                         advData->m_levels[31].m_kind = 3;
                     }
-                    if (getAdvData()->m_levels[32].m_kind != 3 && getAdvData()->m_levels[32].m_kind != 4) {
+                    if (!isLevelCleared(32)) {
                         advData->m_levels[32].m_kind = 3;
                     }
-                    if (getAdvData()->m_levels[33].m_kind != 3 && getAdvData()->m_levels[33].m_kind != 4) {
+                    if (!isLevelCleared(33)) {
                         advData->m_levels[33].m_kind = 3;
                     }
                     if (advData->m_levels[30].m_value < (advData->m_difficultyLevel - 2) / 3) {
@@ -1174,17 +1219,7 @@ void sqAdventure::setNext() {
             case 13:
                 unk8 = 8;
                 {
-                    int place = lbl_1_bss_1A4C;
-                    if (place > 0x21) {
-                        place = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[place].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
+                    bool isCleared = isLevelCleared();
                     if (isCleared) {
                         unk10 += (u8)lbl_1_rodata_1378[unk10].unk4;
                     } else {
@@ -1250,18 +1285,7 @@ void sqAdventure::setNext() {
                     {
                         gmAdvData* figureData = getAdvData();
                         std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                        for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                            if (figureData->unk4898[i]) {
-                                int kind = i;
-                                int figure;
-                                if (kind < 0 || kind > 0x2B) {
-                                    figure = 0x23;
-                                } else {
-                                    figure = lbl_1_rodata_D70[kind];
-                                }
-                                figureData->unk48A0[figure] = true;
-                            }
-                        }
+                        setFigures(figureData);
                     }
                     unk10 += (u8)lbl_1_rodata_1378[unk10].unk4;
                 } else {
@@ -1313,36 +1337,14 @@ void sqAdventure::setNext() {
                     {
                         gmAdvData* figureData = getAdvData();
                         std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                        for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                            if (figureData->unk4898[i]) {
-                                int kind = i;
-                                int figure;
-                                if (kind < 0 || kind > 0x2B) {
-                                    figure = 0x23;
-                                } else {
-                                    figure = lbl_1_rodata_D70[kind];
-                                }
-                                figureData->unk48A0[figure] = true;
-                            }
-                        }
+                        setFigures(figureData);
                     }
                 } else {
                     setFigureTeamMember();
                     {
                         gmAdvData* figureData = getAdvData();
                         std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                        for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                            if (figureData->unk4898[i]) {
-                                int kind = i;
-                                int figure;
-                                if (kind < 0 || kind > 0x2B) {
-                                    figure = 0x23;
-                                } else {
-                                    figure = lbl_1_rodata_D70[kind];
-                                }
-                                figureData->unk48A0[figure] = true;
-                            }
-                        }
+                        setFigures(figureData);
                     }
                 }
                 releaseHideElement();
@@ -1352,18 +1354,8 @@ void sqAdventure::setNext() {
             case 24:
                 unk8 = 8;
                 {
-                    int place = lbl_1_bss_1A4C;
-                    if (place > 0x21) {
-                        place = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[place].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
-                    if (!isCleared || ((getAdvData()->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
+                    bool isCleared = isLevelCleared();
+                    if (!isCleared || ((g_GameGlobal->m_advData->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
                         if (advData->unk607_3) {
                             advData->unk607_1 = 1;
                         } else {
@@ -1377,17 +1369,7 @@ void sqAdventure::setNext() {
             case 25:
                 unk8 = 8;
                 {
-                    int place = lbl_1_bss_1A4C;
-                    if (place > 0x21) {
-                        place = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[place].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
+                    bool isCleared = isLevelCleared();
                     if (!isCleared) {
                         if (unk14 == 0) {
                             advData->unk607_2 = 1;
@@ -1402,17 +1384,7 @@ void sqAdventure::setNext() {
             case 26:
                 unk8 = 8;
                 {
-                    int place = lbl_1_bss_1A4C;
-                    if (place > 0x21) {
-                        place = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[place].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
+                    bool isCleared = isLevelCleared();
                     if (!isCleared) {
                         if (unk14 == 0x18) {
                             advData->unk607_0 = 1;
@@ -1442,40 +1414,16 @@ void sqAdventure::setNext() {
             ((u32*)g_GameGlobal->getMovieAppFlag())[movieId / 32] |= 1 << (movieId % 32);
             scAdvVisual* scene = dynamic_cast<scAdvVisual*>(manager->searchScene("scAdvVisual"));
             scAdvVisual::Param param;
-            param.m_movieId = lbl_1_rodata_1378[unk10].m_movie->m_movieId;
-            param.m_unk4 = lbl_1_rodata_1378[unk10].m_movie->unk1;
-            param.m_unk10 = lbl_1_rodata_1378[unk10].m_movie->unk2;
-            param.m_unk14 = lbl_1_rodata_1378[unk10].m_movie->unk4;
-            param.m_unk18 = lbl_1_rodata_1378[unk10].m_movie->unk6;
-            {
-                gmAdvData::PadInfo none;
-                gmAdvData::PadInfo info;
-                if (getAdvData()) {
-                    info = getAdvData()->m_padInfo[0];
-                } else {
-                    none.m_flag.m_isSet = false;
-                    none.m_padNo = -1;
-                    info = none;
-                }
-                gmAdvData::PadInfo pad = info;
-                param.m_pad1 = pad.m_padNo;
-            }
+            param.m_movie.m_movieId = lbl_1_rodata_1378[unk10].m_movie->m_movieId;
+            param.m_movie.m_unk4 = lbl_1_rodata_1378[unk10].m_movie->unk1;
+            param.m_movie.m_unk10 = lbl_1_rodata_1378[unk10].m_movie->unk2;
+            param.m_movie.m_unk14 = lbl_1_rodata_1378[unk10].m_movie->unk4;
+            param.m_movie.m_unk18 = lbl_1_rodata_1378[unk10].m_movie->unk6;
+            param.m_movie.m_pad1 = getPadNo(0);
             if (advData->m_flags.m_unk2) {
-                {
-                    gmAdvData::PadInfo none;
-                    gmAdvData::PadInfo info;
-                    if (getAdvData()) {
-                        info = getAdvData()->m_padInfo[1];
-                    } else {
-                        none.m_flag.m_isSet = false;
-                        none.m_padNo = -1;
-                        info = none;
-                    }
-                    gmAdvData::PadInfo pad = info;
-                    param.m_pad2 = pad.m_padNo;
-                }
+                param.m_movie.m_pad2 = getPadNo(1);
             } else {
-                param.m_pad2 = -1;
+                param.m_movie.m_pad2 = -1;
             }
             if (lbl_1_rodata_1378[unk10 + 1].unk0 == 0 || lbl_1_rodata_1378[unk10 + 1].unk0 == 1 ||
                 lbl_1_rodata_1378[unk10 + 1].unk0 == 3 || lbl_1_rodata_1378[unk10 + 1].unk0 == 4) {
@@ -1488,7 +1436,7 @@ void sqAdventure::setNext() {
             } else {
                 param.m_unk1D = false;
             }
-            scene->m_param = param;
+            scene->setParam(param);
             scene->m_result = unk24;
             unk8 = 0xA;
             break;
@@ -1577,21 +1525,7 @@ void sqAdventure::setNext() {
             }
             if (unk14 >= 0 && unk14 < 51) {
                 if (unk24->m_count > 0) {
-                    int selchKind = unk14;
-                    int charKind;
-                    if (selchKind == 0x1B) {
-                        gmAdvData* advData = getAdvData();
-                        if (advData->unk4898[0x1D]) {
-                            charKind = 0x1D;
-                        } else if (advData->unk4898[0x21]) {
-                            charKind = 0x21;
-                        } else {
-                            charKind = 0x1F;
-                        }
-                    } else {
-                        charKind = muMenu::exchangeMuSelchkind2GmCharacterKind(selchKind);
-                    }
-                    unk14 = charKind;
+                    unk14 = selchKindToKind(unk14);
                 }
                 lbl_1_bss_1A48 = unk14;
                 setSelChar();
@@ -1618,39 +1552,15 @@ void sqAdventure::setNext() {
                 mode->m_playersInitData[3].m_state = 3;
                 s8 kinds[] = { -1, -1 };
                 {
-                    int listKind = advData->m_charList.m_kinds[0x25];
-                    int listFigure;
-                    if (listKind < 0 || listKind > 0x2B) {
-                        listFigure = 0x23;
-                    } else {
-                        listFigure = lbl_1_rodata_D70[listKind];
-                    }
-                    int playerKind = mode->m_playersInitData[0].m_characterKind;
-                    int playerFigure;
-                    if (playerKind < 0 || playerKind > 0x2B) {
-                        playerFigure = 0x23;
-                    } else {
-                        playerFigure = lbl_1_rodata_D70[playerKind];
-                    }
+                    int listFigure = getFigureKind(advData->m_charList.m_kinds[0x25]);
+                    int playerFigure = getFigureKind(mode->m_playersInitData[0].m_characterKind);
                     if (listFigure == playerFigure && advData->m_charList.m_kinds[0x25] != mode->m_playersInitData[0].m_characterKind) {
                         kinds[0] = advData->m_charList.m_kinds[0x25];
                     }
                 }
                 {
-                    int listKind = advData->m_charList.m_kinds[0x26];
-                    int listFigure;
-                    if (listKind < 0 || listKind > 0x2B) {
-                        listFigure = 0x23;
-                    } else {
-                        listFigure = lbl_1_rodata_D70[listKind];
-                    }
-                    int playerKind = mode->m_playersInitData[1].m_characterKind;
-                    int playerFigure;
-                    if (playerKind < 0 || playerKind > 0x2B) {
-                        playerFigure = 0x23;
-                    } else {
-                        playerFigure = lbl_1_rodata_D70[playerKind];
-                    }
+                    int listFigure = getFigureKind(advData->m_charList.m_kinds[0x26]);
+                    int playerFigure = getFigureKind(mode->m_playersInitData[1].m_characterKind);
                     if (listFigure == playerFigure && advData->m_charList.m_kinds[0x26] != mode->m_playersInitData[1].m_characterKind) {
                         kinds[1] = advData->m_charList.m_kinds[0x26];
                     }
@@ -1697,17 +1607,7 @@ void sqAdventure::setNext() {
             if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x16000300 ||
                 lbl_1_rodata_1378[unk10].m_step->m_id == 0x16010100) {
                 {
-                    int place = lbl_1_bss_1A4C;
-                    if (place > 0x21) {
-                        place = 0x21;
-                    }
-                    int levelKind = getAdvData()->m_levels[place].m_kind;
-                    bool isCleared;
-                    if (levelKind == 3 || levelKind == 4) {
-                        isCleared = true;
-                    } else {
-                        isCleared = false;
-                    }
+                    bool isCleared = isLevelCleared();
                     if (!isCleared) {
                         advData->unk4898.reset(0x21);
                     }
@@ -1721,18 +1621,7 @@ void sqAdventure::setNext() {
                 {
                     gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                    for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                        if (figureData->unk4898[i]) {
-                            int kind = i;
-                            int figure;
-                            if (kind < 0 || kind > 0x2B) {
-                                figure = 0x23;
-                            } else {
-                                figure = lbl_1_rodata_D70[kind];
-                            }
-                            figureData->unk48A0[figure] = true;
-                        }
-                    }
+                    setFigures(figureData);
                 }
                 unk8 = 0x2D;
                 isLoop = true;
@@ -1756,18 +1645,7 @@ void sqAdventure::setNext() {
                 {
                     gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                    for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                        if (figureData->unk4898[i]) {
-                            int kind = i;
-                            int figure;
-                            if (kind < 0 || kind > 0x2B) {
-                                figure = 0x23;
-                            } else {
-                                figure = lbl_1_rodata_D70[kind];
-                            }
-                            figureData->unk48A0[figure] = true;
-                        }
-                    }
+                    setFigures(figureData);
                 }
                 break;
             case 8:
@@ -1786,18 +1664,7 @@ void sqAdventure::setNext() {
                 {
                     gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                    for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                        if (figureData->unk4898[i]) {
-                            int kind = i;
-                            int figure;
-                            if (kind < 0 || kind > 0x2B) {
-                                figure = 0x23;
-                            } else {
-                                figure = lbl_1_rodata_D70[kind];
-                            }
-                            figureData->unk48A0[figure] = true;
-                        }
-                    }
+                    setFigures(figureData);
                 }
                 unkC = 0x24;
                 isLoop = true;
@@ -1839,18 +1706,7 @@ void sqAdventure::setNext() {
             {
                 gmAdvData* figureData = getAdvData();
                 std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                    if (figureData->unk4898[i]) {
-                        int kind = i;
-                        int figure;
-                        if (kind < 0 || kind > 0x2B) {
-                            figure = 0x23;
-                        } else {
-                            figure = lbl_1_rodata_D70[kind];
-                        }
-                        figureData->unk48A0[figure] = true;
-                    }
-                }
+                setFigures(figureData);
             }
             releaseHideElement();
             int num = 1;
@@ -1862,10 +1718,7 @@ void sqAdventure::setNext() {
                 int itemNum = items->m_num;
                 for (int j = 0; j < itemNum; j++) {
                     adKeepRareItem entry;
-                    entry.unk0 = items->m_kinds[j];
-                    entry.unk4 = (u16)items->m_variations[j];
-                    entry.unk8 = true;
-                    entry.unk9 = false;
+                    entry = makeRareItem(items->m_kinds[j], (u16)items->m_variations[j]);
                     fn_8015A434(adKeepManager::getInstance(), &entry);
                 }
             }
@@ -1888,34 +1741,13 @@ void sqAdventure::setNext() {
             {
                 gmAdvData* figureData = getAdvData();
                 std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                    if (figureData->unk4898[i]) {
-                        int kind = i;
-                        int figure;
-                        if (kind < 0 || kind > 0x2B) {
-                            figure = 0x23;
-                        } else {
-                            figure = lbl_1_rodata_D70[kind];
-                        }
-                        figureData->unk48A0[figure] = true;
-                    }
-                }
+                setFigures(figureData);
             }
             releaseHideElement();
             break;
         case 0x1F:
             {
-                int place = lbl_1_bss_1A4C;
-                if (place > 0x21) {
-                    place = 0x21;
-                }
-                int levelKind = getAdvData()->m_levels[place].m_kind;
-                bool isCleared;
-                if (levelKind == 3 || levelKind == 4) {
-                    isCleared = true;
-                } else {
-                    isCleared = false;
-                }
+                bool isCleared = isLevelCleared();
                 if (!isCleared) {
                     {
                         gmAdvData* advData = getAdvData();
@@ -1967,18 +1799,7 @@ void sqAdventure::setNext() {
             {
                 gmAdvData* figureData = getAdvData();
                 std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                    if (figureData->unk4898[i]) {
-                        int kind = i;
-                        int figure;
-                        if (kind < 0 || kind > 0x2B) {
-                            figure = 0x23;
-                        } else {
-                            figure = lbl_1_rodata_D70[kind];
-                        }
-                        figureData->unk48A0[figure] = true;
-                    }
-                }
+                setFigures(figureData);
             }
             advData->m_flags.m_unk4 = 0;
             manager->setNextScene("scAdvSeal", 0);
@@ -2044,35 +1865,21 @@ void sqAdventure::setNext() {
             unk8 = 0x28;
             adKeepManager::getInstance()->useGameOverInTiming();
             scAdvGameover* scene = dynamic_cast<scAdvGameover*>(manager->searchScene("scAdvGameover"));
-            int place = lbl_1_bss_1A4C > 0x21 ? 0x21 : lbl_1_bss_1A4C;
-            if (lbl_1_bss_1A4C != 0 || getAdvData()->m_levels[place].m_kind == 3 ||
-                getAdvData()->m_levels[place].m_kind == 4) {
-                scene->unkC = true;
-            } else {
+            if (lbl_1_bss_1A4C == 0 && !isLevelCleared()) {
                 scene->unkC = false;
+            } else {
+                scene->unkC = true;
             }
             for (u32 i = 0; i < adKeepManager::getInstance()->getAdGotRareItemNum(); i++) {
                 adKeepRareItem* item = adKeepManager::getInstance()->getAdGotRareItem(i);
                 if (item->unk0 == 0x17) {
-                    u32 num = item->unk8;
-                    u32 kind = item->unk4;
-                    for (u32 j = 0; j < num; j++) {
-                        scene->unk10.pushBack(kind);
-                    }
+                    pushRareItem(&scene->unk10, item->unk4, item->unk8);
                 }
                 if (item->unk0 == 0x33) {
-                    u32 num = item->unk8;
-                    u32 kind = item->unk4;
-                    for (u32 j = 0; j < num; j++) {
-                        scene->unk24.pushBack(kind);
-                    }
+                    pushRareItem(&scene->unk24, item->unk4, item->unk8);
                 }
                 if (item->unk0 == 0xB) {
-                    u32 num = item->unk8;
-                    u32 kind = item->unk4;
-                    for (u32 j = 0; j < num; j++) {
-                        scene->unk38.pushBack(kind);
-                    }
+                    pushRareItem(&scene->unk38, item->unk4, item->unk8);
                 }
             }
             for (u32 i = 0; i < adKeepManager::getInstance()->getAdLostRareItemNum(); i++) {
@@ -2179,33 +1986,19 @@ void sqAdventure::setNext() {
                 {
                     gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
-                    for (u32 i = 0; i < figureData->unk4898.size(); i++) {
-                        if (figureData->unk4898[i]) {
-                            int kind = i;
-                            int figure;
-                            if (kind < 0 || kind > 0x2B) {
-                                figure = 0x23;
-                            } else {
-                                figure = lbl_1_rodata_D70[kind];
-                            }
-                            figureData->unk48A0[figure] = true;
-                        }
-                    }
+                    setFigures(figureData);
                 }
             }
             break;
         case 0x2B:
             if (unk21 != unk22 || unk21 == 0 || unk21 == 1 || unk21 == 4 || unk21 == 6 || unk21 == 7) {
                 if (unk21 == 5) {
-                    u8 kind = mode->m_playersInitData[0].m_characterKind;
-                    if (kind == 0xE || kind == 0xF || kind == 3 || kind == 4 || kind == 0x1F || kind == 0x21 ||
-                        kind == 0x1D) {
-                        mode->m_playersInitData[0].m_state = 3;
-                    }
-                    kind = mode->m_playersInitData[1].m_characterKind;
-                    if (kind == 0xE || kind == 0xF || kind == 3 || kind == 4 || kind == 0x1F || kind == 0x21 ||
-                        kind == 0x1D) {
-                        mode->m_playersInitData[1].m_state = 3;
+                    for (int i = 0; i < 2; i++) {
+                        u8 kind = mode->m_playersInitData[i].m_characterKind;
+                        if (kind == 0xE || kind == 0xF || kind == 3 || kind == 4 || kind == 0x1F || kind == 0x21 ||
+                            kind == 0x1D) {
+                            mode->m_playersInitData[i].m_state = 3;
+                        }
                     }
                 }
                 if (lbl_1_bss_1A54 != -1 && unk21 == 1 && unk22 == 4) {
@@ -2249,43 +2042,7 @@ void sqAdventure::setNext() {
             advData->unk624 = -1;
             lbl_805A01D8->m_category = 45;
             if (isTimeCounted) {
-                // The play time in whole frames, as in adAutoSave::init.
-                gmAdvData* timeData = getAdvData();
-                if (!timeData->m_flags.m_unk1 && !timeData->m_flags.m_unk0) {
-                    s64 playTicks = timeData->m_playTicks;
-                    s64 totalTicks = timeData->m_totalTicks;
-                    s64 now = OSGetTime();
-                    gmAdvData* stampData = getAdvData();
-                    s64 playElapsed = now - stampData->m_playStamp;
-                    s64 totalElapsed = now - stampData->m_totalStamp;
-                    playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
-                    totalElapsed -= totalElapsed % (OS_TIME_SPEED / 60);
-                    if (!stampData->m_flags.m_unk3) {
-                        totalElapsed = 0;
-                    }
-                    totalElapsed += playElapsed;
-                    playTicks += playElapsed;
-                    totalTicks += totalElapsed;
-                    s64 limit = (s64)OS_TIME_SPEED * 3599999;
-                    if (playTicks > limit) {
-                        playTicks = limit;
-                    }
-                    if (totalTicks > limit) {
-                        totalTicks = limit;
-                    }
-                    stampData->m_playTicks = playTicks;
-                    getAdvData()->m_totalTicks = totalTicks;
-                    getAdvData()->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
-                    getAdvData()->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
-                    if (getAdvData()->m_playFrames > 2159996400U) {
-                        getAdvData()->m_playFrames = 2159996400U;
-                    }
-                    if (getAdvData()->m_playFramesTotal > 2159996400U) {
-                        getAdvData()->m_playFramesTotal = 2159996400U;
-                    }
-                    getAdvData()->m_playStamp = OSGetTime();
-                    getAdvData()->m_totalStamp = OSGetTime();
-                }
+                updatePlayTime();
                 g_GameGlobal->m_record->m_advTimeCount = advData->m_playFrames;
                 g_GameGlobal->m_record->m_advTimeTotal = advData->m_playFramesTotal;
             }
@@ -2385,17 +2142,7 @@ void sqAdventure::setAdventureConditionSpecial() {
     }
     advData->m_charList._2[1] = -1;
     if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x01000100) {
-        int place = lbl_1_bss_1A4C;
-        if (place > 0x21) {
-            place = 0x21;
-        }
-        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-        bool isCleared;
-        if (levelKind == 3 || levelKind == 4) {
-            isCleared = true;
-        } else {
-            isCleared = false;
-        }
+        bool isCleared = isLevelCleared();
         if (!isCleared) {
             if (mode->m_playersInitData[0].m_characterKind == 0) {
                 advData->m_charList._2[1] = 6;
@@ -2409,17 +2156,7 @@ void sqAdventure::setAdventureConditionSpecial() {
         }
     }
     if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x1F010100) {
-        int place = lbl_1_bss_1A4C;
-        if (place > 0x21) {
-            place = 0x21;
-        }
-        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-        bool isCleared;
-        if (levelKind == 3 || levelKind == 4) {
-            isCleared = true;
-        } else {
-            isCleared = false;
-        }
+        bool isCleared = isLevelCleared();
         if (!isCleared) {
             if (mode->m_playersInitData[0].m_characterKind == 0x24) {
                 advData->m_charList._2[1] = 0x18;
@@ -2433,17 +2170,7 @@ void sqAdventure::setAdventureConditionSpecial() {
         }
     }
     if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x16000300 || lbl_1_rodata_1378[unk10].m_step->m_id == 0x16010100) {
-        int place = lbl_1_bss_1A4C;
-        if (place > 0x21) {
-            place = 0x21;
-        }
-        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-        bool isCleared;
-        if (levelKind == 3 || levelKind == 4) {
-            isCleared = true;
-        } else {
-            isCleared = false;
-        }
+        bool isCleared = isLevelCleared();
         if (!isCleared) {
             advData->unk4898.set(0x21);
         }
@@ -2451,17 +2178,7 @@ void sqAdventure::setAdventureConditionSpecial() {
     advData->_4922[0] = -1;
     advData->_4922[1] = -1;
     if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x16010100) {
-        int place = lbl_1_bss_1A4C;
-        if (place > 0x21) {
-            place = 0x21;
-        }
-        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-        bool isCleared;
-        if (levelKind == 3 || levelKind == 4) {
-            isCleared = true;
-        } else {
-            isCleared = false;
-        }
+        bool isCleared = isLevelCleared();
         if (isCleared) {
             for (int i = 0; i < advData->m_charList.m_num; i++) {
                 if (advData->m_charList.m_kinds[i] == 0x1F || advData->m_charList.m_kinds[i] == 0x21 || advData->m_charList.m_kinds[i] == 0x1D) {
@@ -2494,19 +2211,6 @@ static inline bool shiftSlots() {
         return false;
 }
 
-// HYPOTHESIS: the figure numbers are an enum; the original keeps the constant in a register.
-enum FigureKind { FigureKind_None = 0x23 };
-
-static inline int getFigure(int kind) {
-    int figure;
-    if (kind < 0 || kind > 0x2B) {
-        figure = 0x23;
-    } else {
-        figure = lbl_1_rodata_D70[kind];
-    }
-    return figure;
-}
-
 void sqAdventure::setAdventureCondition() {
     gmGlobalModeMelee* mode = g_GameGlobal->getGlobalVsMeleeCondition();
     gmAdvData* advData = getAdvData();
@@ -2531,17 +2235,7 @@ void sqAdventure::setAdventureCondition() {
         advData->unk606_7 = advData->m_flags.m_unk2;
     }
     if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x16000300 || lbl_1_rodata_1378[unk10].m_step->m_id == 0x16010100) {
-        int place = lbl_1_bss_1A4C;
-        if (place > 0x21) {
-            place = 0x21;
-        }
-        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-        bool isCleared;
-        if (levelKind == 3 || levelKind == 4) {
-            isCleared = true;
-        } else {
-            isCleared = false;
-        }
+        bool isCleared = isLevelCleared();
         if (!isCleared) {
             if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x16000300 || unk23) {
                 if (advData->m_charList.m_kinds[0] == 0x1F) {
@@ -2567,17 +2261,7 @@ void sqAdventure::setAdventureCondition() {
     }
     s8 kinds[] = { -1, -1 };
     if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x08030100 || lbl_1_rodata_1378[unk10].m_step->m_id == 0x16010100) {
-        int place = lbl_1_bss_1A4C;
-        if (place > 0x21) {
-            place = 0x21;
-        }
-        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-        bool isCleared;
-        if (levelKind == 3 || levelKind == 4) {
-            isCleared = true;
-        } else {
-            isCleared = false;
-        }
+        bool isCleared = isLevelCleared();
         if (!isCleared) {
             if (!unk23) {
                 if (lbl_1_rodata_1378[unk10].m_step->m_id == 0x08030100) {
@@ -2655,7 +2339,7 @@ void sqAdventure::setAdventureCondition() {
             list->m_index = index >= list->m_num ? 0 : index;
             if (g_GameGlobal->m_advData->unk606_7) {
                 FigureKind figure = FigureKind_None;
-                if (figure == getFigure(list->m_kinds[list->m_index])) {
+                if (figure == getFigureKind(list->m_kinds[list->m_index])) {
                     const u8& last = list->m_index;
                     u8 nextIndex = last + 1;
                     list->m_index = nextIndex >= list->m_num ? 0 : nextIndex;
@@ -2698,7 +2382,7 @@ void sqAdventure::setAdventureCondition() {
                     list->m_index = index >= list->m_num ? 0 : index;
                     if (g_GameGlobal->m_advData->unk606_7) {
                         FigureKind figure = FigureKind_None;
-                        if (figure == getFigure(list->m_kinds[list->m_index])) {
+                        if (figure == getFigureKind(list->m_kinds[list->m_index])) {
                             const u8& last = list->m_index;
                     u8 nextIndex = last + 1;
                             list->m_index = nextIndex >= list->m_num ? 0 : nextIndex;
@@ -3014,17 +2698,7 @@ void sqAdventure::restartStcok() {
         advData->unk5FA++;
         advData->_5FB++;
     }
-    int place = lbl_1_bss_1A4C;
-    if (place > 0x21) {
-        place = 0x21;
-    }
-    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
-    bool isCleared;
-    if (levelKind == 3 || levelKind == 4) {
-        isCleared = true;
-    } else {
-        isCleared = false;
-    }
+    bool isCleared = isLevelCleared();
     if (!isCleared) {
         int stockNum = lbl_1_rodata_1378[unk10].m_step->unk4;
         for (int i = 0; i < stockNum; i++) {

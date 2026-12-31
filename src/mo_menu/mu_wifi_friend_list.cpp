@@ -2988,7 +2988,7 @@ int muWifiFriendListTask::mainJoinGameMatching(muWifiFriendListTask* task) {
         if (getClosedState() == 4) {
             int status = task->m_friends[index].m_status;
             if (task->m_joinStatus != status) {
-                netReport("Friend state changed!! %d -> %d.\n", task->m_joinStatus, status);
+                netReport("Friend state changed!! %d -> %d\n", task->m_joinStatus, status);
                 if (!task->m_flag40) {
                     fn_800CCEC4(wifi, 0);
                 }

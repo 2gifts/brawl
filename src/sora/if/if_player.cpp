@@ -657,7 +657,8 @@ void IfPlayer::appear(const IfPlayerAppearInfo* info, u8 unused) {
             m_teamColor = 4;
         }
     } else {
-        m_teamColor = s_teamColorTbl[info->m_teamNo][info->m_isCpu != 0];
+        IfPlayerOperator op = info->m_isCpu;
+        m_teamColor = s_teamColorTbl[info->m_teamNo][op != 0];
     }
     setStockMarkColor(m_teamColor, info->m_markColor);
     switch (m_scoreMode) {
@@ -766,7 +767,8 @@ void IfPlayer::makeTexture(const IfPlayerAppearInfo* info) {
                 m_teamColor = 4;
             }
         } else {
-            m_teamColor = s_teamColorTbl[info->m_teamNo][info->m_isCpu != 0];
+            IfPlayerOperator op = info->m_isCpu;
+            m_teamColor = s_teamColorTbl[info->m_teamNo][op != 0];
         }
         const wchar_t* name = info->m_name;
         if (name != NULL) {
@@ -1442,9 +1444,9 @@ void IfPlayer::portriteRenderMain() {
         if (m_portraitFade > 0.0f) {
             int alpha = (int)(64.0f + 191.0f * (1.0f - m_portraitFade));
             MuObject* face = m_objects[36];
-            overwriteAMatAlphaMul(face, "Character_Face_Mat", (u8)alpha);
-            overwriteAMatAlphaMul(face, "lambert106", (u8)(255.0f * (1.0f - m_portraitFade)));
-            overwriteAMatAlphaMul(m_objects[35], "lambert110", (u8)alpha);
+            overwriteAMatAlphaMul(face, "Character_Face_Mat", alpha);
+            overwriteAMatAlphaMul(face, "lambert106", 255.0f * (1.0f - m_portraitFade));
+            overwriteAMatAlphaMul(m_objects[35], "lambert110", alpha);
         }
     }
 }
@@ -1610,7 +1612,7 @@ static inline Vec3f* digitPos(IfPlayer* player, int index) {
 }
 
 // Multiplies the alpha channels (ALPHA0 and ALPHA1) of a material by alpha / 255.
-void IfPlayer::overwriteAMatAlphaMul(MuObject* object, const char* materialName, int alpha) {
+void IfPlayer::overwriteAMatAlphaMul(MuObject* object, const char* materialName, u8 alpha) {
     GXColor color0;
     GXColor color1;
     nw4r::g3d::ScnMdl* scnMdl = object->m_scnMdl;

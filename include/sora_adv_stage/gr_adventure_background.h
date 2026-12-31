@@ -68,7 +68,7 @@ public:
     virtual bool setNode();
     virtual void renderPre();
 
-    static grAdventure2* create(int mdlIndex, const char* taskName);
+    static grAdventure2* create(s16 mdlIndex, const char* taskName);
 };
 static_assert(sizeof(grAdventure2) == 0x160, "Class is wrong size!");
 

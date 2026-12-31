@@ -732,7 +732,11 @@ static const muSelectStageObjInfo s_loadingObjInfos[] = {
 void muSelectStageTask::createObj(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* editResFile,
                                   nw4r::g3d::ResFile* thumbResFile, nw4r::g3d::ResFile* loadingResFile,
                                   int drawPriority) {
-    createObjResFile(s_objInfos, 8, resFile, NULL, drawPriority);
+    // HYPOTHESIS: the names of the constants of this file that stay at the end of .rodata (0x204-0x244).
+    const int editObjInfoCount = 21;
+    const int objInfoCount = 8;
+    const int loadingObjInfoCount = 1;
+    createObjResFile(s_objInfos, objInfoCount, resFile, NULL, drawPriority);
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
     m_expands[0] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 0x51, m_objs[Obj_IconPos]->m_sceneModel);
     const char* anim = "MenSelmapPos_TopN__0";
@@ -741,8 +745,8 @@ void muSelectStageTask::createObj(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFil
     }
     m_objs[Obj_IconPos]->changeNodeAnimN(anim);
     if (editResFile != NULL) {
-        createObjResFile(s_editObjInfos, 21, editResFile, thumbResFile, drawPriority);
-        createObjResFile(s_loadingObjInfos, 1, loadingResFile, NULL, drawPriority);
+        createObjResFile(s_editObjInfos, editObjInfoCount, editResFile, thumbResFile, drawPriority);
+        createObjResFile(s_loadingObjInfos, loadingObjInfoCount, loadingResFile, NULL, drawPriority);
         m_expands[3] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, m_objs[1]->m_sceneModel);
         m_expands[1] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 10, m_objs[Obj_EditPos]->m_sceneModel);
         m_expands[2] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, m_objs[Obj_ScrollBase]->m_sceneModel);
@@ -787,8 +791,9 @@ void muSelectStageTask::createObjResFile(const muSelectStageObjInfo* infos, int 
 
 void muSelectStageTask::dispSelStageBackGround() {
     static const u8 s_objIndices[] = {Obj_Bg, Obj_Back, Obj_Wait};
+    const int objNum = 3;
     MuObject* obj;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < objNum; i++) {
         m_group->Insert(m_group->Size(), m_objs[s_objIndices[i]]->m_sceneModel);
     }
     m_group->Insert(m_group->Size(), m_expands[3]);
@@ -925,6 +930,9 @@ inline int getEditLineNum(float scroll, float* fraction) {
 }
 
 void muSelectStageTask::dispEditList(float scroll) {
+    const float lineHeight = 4.9f;
+    const float barBottom = -26.0f;
+    const float barTop = -2.0f;
     char name[8];
     nw4r::g3d::ScnMdlExpand* expand = m_expands[1];
     int i;
@@ -976,7 +984,7 @@ void muSelectStageTask::dispEditList(float scroll) {
     }
     float offset = 0.0f;
     if (fraction > 0.0f) {
-        offset = 4.9f * fraction;
+        offset = lineHeight * fraction;
     }
     MuObject* const& object = static_cast<MuObject*>(m_objs[Obj_EditPos]);
     Vec3f pos;
@@ -999,10 +1007,10 @@ void muSelectStageTask::dispEditList(float scroll) {
         Vec3f barPos;
         bar->getPos(&barPos, "downN");
         float ratio = 6.0f / (float)count;
-        barPos.m_y = -2.0f + -24.0f * ratio;
+        barPos.m_y = barTop + (barBottom - barTop) * ratio;
         bar->setPos(&barPos, "downN");
         bar->getPos(&barPos, "upN");
-        float length = __fabsf(-24.0f);
+        float length = __fabsf(barBottom - barTop);
         float barLength = length * ratio;
         barPos.m_y = scroll / (float)(count - 6) * -(length - barLength);
         bar->setPos(&barPos, "upN");
@@ -1090,14 +1098,15 @@ int muSelectStageTask::getRuleDispKind() {
         goto done;
     }
     {
+        const int ruleNum = 6;
         const RuleRow* row = s_rules;
         int i;
-        for (i = 0; i < 6; i++, row++) {
+        for (i = 0; i < ruleNum; i++, row++) {
             if (row->m_selCharType == selChar->m_selCharType) {
                 break;
             }
         }
-        if (i < 6) {
+        if (i < ruleNum) {
             kind = row->m_kind;
             if (row->m_hasTeamKind == 1 && selChar->unk33 == 1) {
                 kind = 2;
@@ -1112,23 +1121,27 @@ const float muSelectStageTask::s_ruleFrames[3] = {1.0f, 2.0f, 1.0f};
 
 // Shows the minutes or the stocks of the rule (num < 0: the sign for no limit).
 void muSelectStageTask::dispMeleeRuleNum(int num) {
-    static const int s_digitObjs[] = {6, 5};
+    // HYPOTHESIS: the names. An enum keeps the loaded value in its own register, as the target does.
+    enum DigitObj { DigitObj_Tens = 5, DigitObj_Ones = 6 };
+    static const DigitObj s_digitObjs[] = {DigitObj_Ones, DigitObj_Tens};
+    const float noLimitFrame = 10.0f;
+    const int digitNum = 2;
     int i;
-    for (i = 0; i < 2; i++) {
-        MuObject* obj = m_objs[s_digitObjs[i]];
-        m_group->Remove(obj->m_sceneModel);
+    for (i = 0; i < digitNum; i++) {
+        DigitObj objNo = s_digitObjs[i];
+        m_group->Remove(m_objs[objNo]->m_sceneModel);
     }
-    float digits[2];
+    float digits[digitNum];
     digits[1] = digits[0] = -1.0f;
     if (num < 0) {
-        digits[0] = digits[1] = 10.0f;
+        digits[0] = digits[1] = noLimitFrame;
     } else {
-        for (i = 0; i < 2 && (num > 0 || i == 0); i++) {
+        for (i = 0; i < digitNum && (num > 0 || i == 0); i++) {
             digits[i] = num % 10;
             num /= 10;
         }
     }
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < digitNum; i++) {
         if (!(digits[i] < 0.0f)) {
             MuObject* const& obj = static_cast<MuObject*>(m_objs[s_digitObjs[i]]);
             obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
@@ -1419,7 +1432,8 @@ void muSelectStageTask::onlineProc() {
             msgId = muWifiInterfaceTask::getErrorMsgID(error);
             openNotice(0, msgId, NULL);
             if (muWifiInterfaceTask::haveErrorCode(error)) {
-                char buffer[0x80];
+                const int bufferSize = 0x80;
+                char buffer[bufferSize];
                 u32 size;
                 char* text;
                 Message::getPrintIndexData(m_noticeMsgData, 0x13, &text, &size);
@@ -1586,8 +1600,10 @@ void muSelectStageTask::selectingProc() {
 
 // Asks whether the player with that name may join.
 void muSelectStageTask::openJoinConfirmDlg(const wchar_t* name) {
-    char buffer[0x100];
-    char nameText[0x18];
+    const int maxLength = 0xFF;
+    const int maxNameLength = 0x14;
+    char buffer[maxLength + 1];
+    char nameText[maxNameLength + 1];
     char* text;
     u32 size;
     u32 pos = Message::writeTagClear(buffer);
@@ -2031,6 +2047,8 @@ inline float getStickSpeed(const s8& value) {
 }
 
 void muSelectStageTask::movePointer() {
+    const int deadZone = 30;
+    const float buttonSpeed = 0.6f;
     gfPadStatus status;
     g_gfPadSystem->getSysPadStatus(m_pointerPad, &status);
     float x;
@@ -2039,16 +2057,16 @@ void muSelectStageTask::movePointer() {
         x = 0.0f;
         y = 0.0f;
         if (status.m_buttonsCurrentFrame2.bits & 2) {
-            x = 0.6f;
+            x = buttonSpeed;
         }
         if (status.m_buttonsCurrentFrame2.bits & 1) {
-            x = -0.6f;
+            x = -buttonSpeed;
         }
         if (status.m_buttonsCurrentFrame2.bits & 8) {
-            y = 0.6f;
+            y = buttonSpeed;
         }
         if (status.m_buttonsCurrentFrame2.bits & 4) {
-            y = -0.6f;
+            y = -buttonSpeed;
         }
     } else {
         {
@@ -2058,8 +2076,8 @@ void muSelectStageTask::movePointer() {
             if (amount > 0x7F) {
                 amount = 0x7F;
             }
-            if (amount >= 30) {
-                float result = (float)(amount - 30) / 97.0f;
+            if (amount >= deadZone) {
+                float result = (float)(amount - deadZone) / 97.0f;
                 if (value < 0) {
                     result = -result;
                 }
@@ -2075,8 +2093,8 @@ void muSelectStageTask::movePointer() {
             if (amount > 0x7F) {
                 amount = 0x7F;
             }
-            if (amount >= 30) {
-                float result = (float)(amount - 30) / 97.0f;
+            if (amount >= deadZone) {
+                float result = (float)(amount - deadZone) / 97.0f;
                 if (value < 0) {
                     result = -result;
                 }
@@ -2348,8 +2366,9 @@ void muSelectStageTask::dispEditPreview(int index) {
 
 int muSelectStageTask::getPointedArticle(const Vec2f* pos) {
     static const u8 s_buttons[2][2] = {{Obj_PageChange, Article_PageChange}, {Obj_Wait, Article_Random}};
+    const int buttonNum = 2;
     const u8* button = s_buttons[0];
-    for (int i = 0; i < 2; i++, button += 2) {
+    for (int i = 0; i < buttonNum; i++, button += 2) {
         MuObject* obj = m_objs[button[0]];
         if (obj != NULL && isObjPointed(pos, obj, -1)) {
             return button[1];
@@ -2450,12 +2469,12 @@ static inline void setThumbAnim(muSelectStageTask* task, int index, int pose) {
 
 static inline void setPreviewAnim(muSelectStageTask* task, int pose) {
     static const char* s_previewName = "MenSelmapPreview";
-    static MuAnimNameData s_myMusicAnims[] = {
+    static MuAnimNameData s_previewAnims[] = {
         {9.0f, 9.0f, 0, s_previewName, 1},
         {0.0f, 9.0f, 0, s_previewName, 1},
         {10.0f, 19.0f, 0, s_previewName, 1},
     };
-    static MuAnimNameData s_previewAnims[] = {
+    static MuAnimNameData s_myMusicAnims[] = {
         {29.0f, 29.0f, 0, s_previewName, 1},
         {20.0f, 29.0f, 0, s_previewName, 1},
         {30.0f, 39.0f, 0, s_previewName, 1},

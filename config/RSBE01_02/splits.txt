@@ -3323,7 +3323,7 @@ havok/hkBaseSystem.cpp:
 	.data       start:0x80486058 end:0x804861D0
 	.bss        start:0x80532368 end:0x80532378
 	.sdata      start:0x8059EF28 end:0x8059EF38
-	.sbss       start:0x805A0EA0 end:0x805A0EC0
+	.sbss       start:0x805A0EA0 end:0x805A0EA8
 
 havok/hkClass.cpp:
 	.text       start:0x8027C808 end:0x8027C914
@@ -3367,6 +3367,7 @@ havok/hkClassVersion1Class.cpp:
 havok/hkError.cpp:
 	.text       start:0x8027CD04 end:0x8027CD94
 	.rodata     start:0x8040F300 end:0x8040F408
+	.sbss       start:0x805A0EB0 end:0x805A0EB8
 
 havok/hkArray.cpp:
 	.text       start:0x8027CD94 end:0x8027CFB8
@@ -3381,6 +3382,7 @@ havok/hkMemory.cpp:
 	.text       start:0x8027E1C4 end:0x8027E360
 	.data       start:0x804862F0 end:0x80486348
 	.sdata      start:0x8059EF40 end:0x8059EF48
+	.sbss       start:0x805A0EB8 end:0x805A0EC0
 
 havok/hkScratchpad.cpp:
 	.text       start:0x8027E360 end:0x8027E514
@@ -3520,6 +3522,7 @@ havok/hkSweptTransformClass.cpp:
 
 havok/hkSweptTransformUtil.cpp:
 	.text       start:0x80285DA4 end:0x802871F4
+	.sdata2     start:0x805A3D58 end:0x805A3D80
 
 havok/hkTransform.cpp:
 	.text       start:0x802871F4 end:0x802878F0
@@ -3546,6 +3549,7 @@ havok/hkInternalConstraintUtils.cpp:
 	extab       start:0x800065F8 end:0x80006600
 	extabindex  start:0x80009904 end:0x80009910
 	.text       start:0x8028F9AC end:0x8028FBC8
+	.sdata2     start:0x805A3DE0 end:0x805A3DF8
 
 havok/hkChainBuildJacobian.cpp:
 	extab       start:0x80006600 end:0x80006608
@@ -3745,9 +3749,21 @@ havok/hk_symmetric_agent_multi_ray_convex_dtor_802BAB24.cpp:
 	.text       start:0x802BAB24 end:0x802BABC4
 
 havok/hkMultiSphereAgent.cpp:
-	extab       start:0x8000785C end:0x80007B74
-	extabindex  start:0x8000A72C end:0x8000A90C
-	.text       start:0x802BABC4 end:0x802C0590
+	extab       start:0x8000785C end:0x80007A54
+	extabindex  start:0x8000A72C end:0x8000A840
+	.text       start:0x802BABC4 end:0x802BD738
+	.rodata     start:0x8040FF00 end:0x8040FF18
+	.data       start:0x80486DB0 end:0x80486E28
+	.sdata2     start:0x805A3F90 end:0x805A3F98
+
+havok/hkMultiSphereTriangleAgent.cpp:
+	extab       start:0x80007A54 end:0x80007B74
+	extabindex  start:0x8000A840 end:0x8000A90C
+	.text       start:0x802BD738 end:0x802C0590
+	.rodata     start:0x8040FF18 end:0x8040FF38
+	.data       start:0x80486E28 end:0x80486EB8
+	.sdata      start:0x8059EF90 end:0x8059EF98
+	.sdata2     start:0x805A3F98 end:0x805A3FA0
 
 havok/hkNullAgent.cpp:
 	extab       start:0x80007B74 end:0x80007B84
@@ -4195,6 +4211,10 @@ havok/hkBallSocketChainData.cpp:
 havok/hkPoweredChainData.cpp:
 	.text       start:0x802DAB58 end:0x802DBC80
 	.ctors      start:0x804066C0 end:0x804066C4
+	.rodata     start:0x804121F0 end:0x80412208
+	.data       start:0x80487A38 end:0x80487A68
+	.bss        start:0x80532E50 end:0x80532E60
+	.sdata2     start:0x805A4268 end:0x805A4270
 
 havok/hkGenericConstraintData.cpp:
 	.text       start:0x802DBC80 end:0x802DD570
@@ -4219,9 +4239,13 @@ havok/hkGenericConstraintSchemeClass.cpp:
 	.sdata2     start:0x805A42A0 end:0x805A42B8
 
 havok/hkSimpleContactConstraintData.cpp:
-	.text       start:0x802DD63C end:0x802DE624
-	.data       start:0x80487B10 end:0x80487BB4
+	.text       start:0x802DD63C end:0x802DE240
+	.data       start:0x80487B10 end:0x80487B48
 	.sdata2     start:0x805A42B8 end:0x805A42E0
+
+havok/hkConstraintData.cpp:
+	.text       start:0x802DE240 end:0x802DE624
+	.data       start:0x80487B48 end:0x80487BB4
 
 havok/hkConstraintDataClass.cpp:
 	.text       start:0x802DE624 end:0x802DE690
@@ -4359,6 +4383,10 @@ havok/hkThinBoxMotion.cpp:
 havok/hkBoxMotion.cpp:
 	.text       start:0x802E4828 end:0x802E5258
 	.ctors      start:0x80406710 end:0x80406714
+	.rodata     start:0x80413120 end:0x80413130
+	.data       start:0x80488020 end:0x80488088
+	.bss        start:0x805330E8 end:0x805330F8
+	.sdata2     start:0x805A43C0 end:0x805A43C8
 
 havok/hkFixedRigidMotion.cpp:
 	.text       start:0x802E5258 end:0x802E5564

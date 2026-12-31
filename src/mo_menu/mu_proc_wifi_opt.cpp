@@ -335,7 +335,11 @@ int muProcOptWifi::proc() {
     if (pad & Pad_Cancel) {
         m_result = 3;
         m_unk664 = Step_Leave;
-        m_objs[Obj_Panel]->setAnimIdx(&sOptWifiAnims[1], true);
+        // HYPOTHESIS: the original read the step back here, as muProcOptSound::proc does right after the same pair of
+        // stores. BYTES: the compiler folds the test, but the step constant is then loaded before the result (li r0,9).
+        if (m_unk664 == Step_Leave) {
+            m_objs[Obj_Panel]->setAnimIdx(&sOptWifiAnims[1], true);
+        }
         return 1;
     }
     return 0;

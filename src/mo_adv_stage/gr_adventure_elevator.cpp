@@ -81,8 +81,7 @@ inline void grAdventureElevator::setSoundEffect(int index, int soundId, Vec2f of
 void grAdventureElevator::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grYakumono::startup(data, unk1, layerType);
     m_data = static_cast<grAdventureElevatorData*>(getGimmickData());
-    s16 mdlIndex = m_data->unk32 & 0xFF;
-    unk154 = grAdventure2::create(mdlIndex, s_emptyNodeName);
+    unk154 = grAdventure2::create(m_data->unk32, s_emptyNodeName);
     addChildTask(this, unk154);
     unk154->startup(data, 0, static_cast<gfSceneRoot::LayerType>(0));
     if (m_modelAnims != NULL) {
@@ -242,8 +241,6 @@ void grAdventureElevator::getNextFloorTime() {
 namespace jj_354A0 {
 
 extern "C" {
-extern const float lbl_40_rodata_6A0;
-extern const float lbl_40_rodata_6BC;
 extern float g_stGameFrame;
 }
 
@@ -284,7 +281,7 @@ extern "C" void moveFloor__19grAdventureElevatorFv(MovingGimmick* self) {
         float remaining = fabs(self->remaining);
         if (remaining < (float)threshold) {
             self->speed = oldSpeed - self->acceleration;
-        } else if (self->remaining > lbl_40_rodata_6A0) {
+        } else if (self->remaining > 0.0f) {
             self->speed = self->params->speed;
         } else {
             self->speed = -self->params->speed;
@@ -297,15 +294,15 @@ extern "C" void moveFloor__19grAdventureElevatorFv(MovingGimmick* self) {
     self->traveled += self->speed;
     self->remaining -= self->speed;
 
-    if (self->duration - self->frame <= lbl_40_rodata_6BC) {
+    if (self->duration - self->frame <= 30.0f) {
         float delta = g_stGameFrame;
-        if (self->duration - self->frame > lbl_40_rodata_6BC - delta) {
+        if (self->duration - self->frame > 30.0f - delta) {
             self->startGimmickSE(3);
         }
     }
 
-    if ((oldSpeed < lbl_40_rodata_6A0 && self->speed >= lbl_40_rodata_6A0) ||
-        (oldSpeed > lbl_40_rodata_6A0 && self->speed <= lbl_40_rodata_6A0)) {
+    if ((oldSpeed < 0.0f && self->speed >= 0.0f) ||
+        (oldSpeed > 0.0f && self->speed <= 0.0f)) {
         goto reached;
     }
     {
@@ -319,7 +316,7 @@ reached:
     {
         pos.m_y = self->positions[self->targetIndex].m_y;
         self->state = 2;
-        self->frame = lbl_40_rodata_6A0;
+        self->frame = 0.0f;
         self->currentIndex = self->targetIndex;
         self->stopGimmickSE(0);
         self->startGimmickSE(1);

@@ -59,10 +59,27 @@ extern "C" bool fn_800CCF30(muWifiInterfaceTask* self, int arg1, int arg2, int a
 extern "C" bool fn_8014592C(void* tr);
 extern "C" u64 fn_80052250();
 
-extern void* lbl_805A02A0;
-extern const muWifiErrorMsg lbl_80408488[];
+void* lbl_805A02A0;
+muWifiInterfaceTask* g_muWifiInterfaceTask;
+const muWifiErrorMsg lbl_80408488[] = {
+    {0, false},
+    {6, true},
+    {7, true},
+    {8, true},
+    {9, true},
+    {10, true},
+    {11, true},
+    {15, true},
+    {16, true},
+    {13, false},
+    {14, false},
+    {14, false},
+    {14, false},
+    {14, false},
+    {14, false},
+};
 
-extern u8 lbl_805A02A8;
+u8 lbl_805A02A8;
 
 // The report strings share one pool with the mode table (lbl_80457158). The char lbl_... arrays below are strings whose
 // functions are not written yet or that the compiler pools in another place; they keep the later offsets right.
@@ -378,8 +395,6 @@ struct MuWifiApprovalRecord {
 
 // MATCH-ONLY: the unit's short strings are not reproduced in the source yet; they are read from the original's
 // data labels.
-extern const char lbl_8059E170[3]; // "OK"
-extern const char lbl_8059E174[3]; // "NG"
 
 extern "C" u8 lbl_805A0414;
 extern "C" void fn_800CD934(void* self, u8 count);
@@ -5391,7 +5406,7 @@ void muWifiInterfaceTask::answerRequestedEntry(bool accepted, u8 aid, int player
         netReport("answerRequestedEntry:返答したプレイヤーが違いました。req:aid%d pnum%d<>ent:aid%d pnum%d seq%d\n", aid, player, requestAid, requestPlayer, requestArea);
         return;
     }
-    netReport("answerRequestedEntry: answer:ENTRY_%s req:aid%d pnum%d seq%d\n", accepted ? lbl_8059E170 : lbl_8059E174, aid, requestPlayer, requestArea);
+    netReport("answerRequestedEntry: answer:ENTRY_%s req:aid%d pnum%d seq%d\n", accepted ? "OK" : "NG", aid, requestPlayer, requestArea);
     muWifiAIDInfo* own = &m_aidInfos[muWifiGetMyAIDClamped()];
     own->unk5C = accepted ? ENTRY_OK : ENTRY_NG;
     own->unk60[0] = requestAid;

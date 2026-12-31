@@ -283,30 +283,6 @@ void adKeepManager::useGameOverInTiming() {
     calculateCoin(false);
 }
 
-void adKeepManager::calculateCoin(bool addStageCoin) {
-    gmAdvData* advData = getAdvData();
-    // HYPOTHESIS: coin multiplier and bonus tables indexed by difficulty level / 3.
-    float multiplier[5] = {0.0003f, 0.0004f, 0.0005f, 0.00065f, 0.0008f};
-    float bonus[5] = {2.0f, 3.0f, 5.0f, 8.0f, 12.0f};
-    int tier = advData->m_difficultyLevel / 3;
-    float rate = 1.0f - 0.05f * advData->unk4916;
-    if (rate <= 0.5f) {
-        rate = 0.5f;
-    }
-    float coins = 0.0f;
-    if (addStageCoin) {
-        coins += rate * (advData->unk4910 * multiplier[tier]) + bonus[tier];
-    }
-    float scale = 0.5f;
-    if (advData->unk491C != 0) {
-        scale = 0.4f;
-    }
-    float total = coins + 0.08f * (scale * (advData->unk491C + advData->unk4918 + 1));
-    advData->m_stageCoin += (u32)total;
-    advData->unk4918 = 0;
-    advData->unk491C = 0;
-}
-
 void adKeepManager::useGameOverOutTimingContinue() {
     if (m_lostRareItems) {
         delete[] m_lostRareItems;
@@ -404,86 +380,6 @@ void adKeepManager::useBossBattleEnd() {
     resetGlobalFlag(0, 0x400);
 }
 
-bool adKeepManager::isLoadFinishSeal() {
-    if (unk24_b31) {
-        return m_sealInfoResult->isLoadFinish();
-    }
-    return true;
-}
-
-void adKeepManager::getSealInfoFromGameGlobal() {
-    if (unk24_b31) {
-        fn_8015B230(m_sealInfoResult);
-        unk24_b31 = false;
-    }
-}
-
-void adKeepManager::getFighterSealInfo(u32 index, u32* num, u32* info) {
-    *num = 0;
-    *info = 0;
-    if (m_sealInfoResult) {
-        *num = m_sealInfoResult->getFighterSealInfoNum(index);
-        *info = reinterpret_cast<u32>(m_sealInfoResult->getFighterSealInfo(index));
-    }
-}
-
-u32 adKeepManager::getAdGotRareItemNum() {
-    return m_gotRareItemNum;
-}
-
-adKeepRareItem* adKeepManager::getAdGotRareItem(u32 index) {
-    return &m_gotRareItems[index];
-}
-
-u32 adKeepManager::getAdLostRareItemNum() {
-    return m_lostRareItemNum;
-}
-
-adKeepRareItem* adKeepManager::getAdLostRareItem(u32 index) {
-    return &m_lostRareItems[index];
-}
-
-void adKeepManager::setResultOfTotaling(bool addCoin, bool applyItems) {
-    gmAdvData* advData = getAdvData();
-    if (applyItems) {
-        for (u32 i = 0; i < m_gotRareItemNum; i++) {
-            if (m_gotRareItems[i].unk8 != 0) {
-                if (m_gotRareItems[i].unk0 == 0x17) {
-                    fn_80052704(m_gotRareItems[i].unk4, m_gotRareItems[i].unk8);
-                }
-                if (m_gotRareItems[i].unk0 == 0x33) {
-                    fn_80052AC0(m_gotRareItems[i].unk4, m_gotRareItems[i].unk8);
-                }
-                if (m_gotRareItems[i].unk0 == 0xB) {
-                    gmSetBGMIDUseEnable__FUl(m_gotRareItems[i].unk4);
-                }
-            }
-        }
-        m_gotRareItemNum = 0;
-        memset(m_gotRareItems, 0, sizeof(adKeepRareItem) * 0xFF);
-        useGameOverOutTimingContinue();
-    }
-    if (addCoin) {
-        fn_80051440(advData->m_stageCoin * 10);
-        advData->m_stageCoin = 0;
-    }
-    advData->m_isNanaDead[0] = false;
-    advData->m_isNanaDead[1] = false;
-}
-
-void adKeepManager::setNanaDeadFlag(u32 index, bool dead) {
-    if (g_GameGlobal->m_advData) {
-        getAdvData()->m_isNanaDead[index] = dead;
-    }
-}
-
-bool adKeepManager::isNanaDeadFlag(u32 index) {
-    if (g_GameGlobal->m_advData) {
-        return getAdvData()->m_isNanaDead[index];
-    }
-    return false;
-}
-
 // TODO: clean up, give variables real names
 namespace jj_8015A138 {
 struct Holder {
@@ -552,6 +448,37 @@ extern "C" void fn_8015A138(Arg0* arg0, int arg1, int arg2) {
 }
 }
 
+bool adKeepManager::isLoadFinishSeal() {
+    if (unk24_b31) {
+        return m_sealInfoResult->isLoadFinish();
+    }
+    return true;
+}
+
+void adKeepManager::getSealInfoFromGameGlobal() {
+    if (unk24_b31) {
+        fn_8015B230(m_sealInfoResult);
+        unk24_b31 = false;
+    }
+}
+
+void adKeepManager::getFighterSealInfo(u32 index, u32* num, u32* info) {
+    *num = 0;
+    *info = 0;
+    if (m_sealInfoResult) {
+        *num = m_sealInfoResult->getFighterSealInfoNum(index);
+        *info = reinterpret_cast<u32>(m_sealInfoResult->getFighterSealInfo(index));
+    }
+}
+
+u32 adKeepManager::getAdGotRareItemNum() {
+    return m_gotRareItemNum;
+}
+
+adKeepRareItem* adKeepManager::getAdGotRareItem(u32 index) {
+    return &m_gotRareItems[index];
+}
+
 namespace jj_8015A434 {
 struct Entry {
     int kind;
@@ -605,13 +532,19 @@ extern "C" void fn_8015A434(void* arg0, Entry* arg1) {
 }
 }
 
+u32 adKeepManager::getAdLostRareItemNum() {
+    return m_lostRareItemNum;
+}
+
+adKeepRareItem* adKeepManager::getAdLostRareItem(u32 index) {
+    return &m_lostRareItems[index];
+}
+
 // TODO: clean up, give variables real names
 namespace jj_8015A7DC {
 extern "C" {
 void* __nwa__FUlQ25Heaps8HeapType(u32, int);
 void* memset(void*, int, u32);
-extern const f32 lbl_805A2B94;
-extern const f32 lbl_805A2B98;
 }
 
 struct Entry {
@@ -647,14 +580,14 @@ extern "C" void fn_8015A7DC(Obj* self, f32 step) {
     self->dstCount = 0;
     self->dst = (Entry*)__nwa__FUlQ25Heaps8HeapType(0xBF4, 0x10);
     memset(self->dst, 0, 0xBF4);
-    f32 f = lbl_805A2B94;
+    f32 f = 0.0f;
     for (u32 i = 0; i < self->srcCount; i++) {
         if (self->src[i].flag == 0) {
             u32 n = self->src[i].count;
             for (u32 j = 0; j < n; j++) {
                 f += step;
-                if (f >= lbl_805A2B98) {
-                    f = lbl_805A2B94;
+                if (f >= 1.0f) {
+                    f = 0.0f;
                     self->add(0, &self->src[i]);
                     self->src[i].count--;
                 }
@@ -664,6 +597,38 @@ extern "C" void fn_8015A7DC(Obj* self, f32 step) {
 }
 }
 
+void adKeepManager::setResultOfTotaling(bool addCoin, bool applyItems) {
+    gmAdvData* advData = getAdvData();
+    if (applyItems) {
+        for (u32 i = 0; i < m_gotRareItemNum; i++) {
+            if (m_gotRareItems[i].unk8 != 0) {
+                if (m_gotRareItems[i].unk0 == 0x17) {
+                    fn_80052704(m_gotRareItems[i].unk4, m_gotRareItems[i].unk8);
+                }
+                if (m_gotRareItems[i].unk0 == 0x33) {
+                    fn_80052AC0(m_gotRareItems[i].unk4, m_gotRareItems[i].unk8);
+                }
+                if (m_gotRareItems[i].unk0 == 0xB) {
+                    gmSetBGMIDUseEnable__FUl(m_gotRareItems[i].unk4);
+                }
+            }
+        }
+        m_gotRareItemNum = 0;
+        memset(m_gotRareItems, 0, sizeof(adKeepRareItem) * 0xFF);
+        useGameOverOutTimingContinue();
+    }
+    if (addCoin) {
+        fn_80051440(advData->m_stageCoin * 10);
+        advData->m_stageCoin = 0;
+    }
+    advData->m_isNanaDead[0] = false;
+    advData->m_isNanaDead[1] = false;
+}
+
+#include <algorithm>
+// BYTES: as in gf_3d_scene.cpp, the list growth path assumes abort never returns (each inlined error path sets its
+// message up again instead of keeping it in a register across the loop).
+extern "C" void abort() __attribute__((noreturn));
 #include <msl/vector_error.h>
 u32 gmLotCD();
 extern "C" void gmResetBGMIDUseEnable__FUl(u32 id);
@@ -673,7 +638,7 @@ static inline FILE* adStderr() {
 }
 
 // HYPOTHESIS: an inlined MSL std::vector<u32> of BGM ids (data, size, capacity), the same shape as gf_3d_scene's
-// shadow texture list.
+// shadow texture list, growth code included.
 static inline const u32& adBgmListMax(const u32& a, const u32& b) {
     return a < b ? b : a;
 }
@@ -692,41 +657,14 @@ struct adBgmListBuffer {
             operator delete(m_data);
         }
     }
-};
-
-// HYPOTHESIS: std::swap; <algorithm> is not included here.
-template <class T>
-static inline void adSwap(T& a, T& b) {
-    T tmp = a;
-    a = b;
-    b = tmp;
-}
-
-class adBgmIdList;
-static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId);
-
-class adBgmIdList {
-public:
-    adBgmIdList() : m_data(NULL), m_size(0), m_capacity(0) { }
-    ~adBgmIdList() {
-        if (m_data != NULL) {
-            m_size -= size();
-            operator delete(m_data);
-        }
+    // HYPOTHESIS: moves the elements of the list in front of the ones already in the buffer.
+    void moveFront(u32* begin, u32* const& end) {
+        u32 count = end - begin;
+        m_offset -= count;
+        memcpy(m_data + m_offset, begin, count * 4);
+        memset(begin, 0, count * 4);
+        m_count += count;
     }
-    u32 capacity() const { return m_capacity; }
-    u32 size() const { return m_size; }
-    void push_back(u32 bgmId) {
-        if (m_size < m_capacity) {
-            m_size = m_size + 1;
-            m_data[m_size - 1] = bgmId;
-        } else {
-            adBgmListGrow(this, bgmId);
-        }
-    }
-    u32* m_data;
-    u32 m_size;
-    u32 m_capacity;
 };
 
 static inline void adBgmListError(const char* message) {
@@ -734,65 +672,88 @@ static inline void adBgmListError(const char* message) {
     abort();
 }
 
-// HYPOTHESIS: MSL vector growth: 60 percent below 0x15555555 elements, 50 percent below 0x2AAAAAAA, else the
-// maximum of 0x3FFFFFFF.
-static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
-    u32 maxGrow;
-    u32 newCapacity;
-    u32* newData;
-    u32 oldCount;
-    u32 oldCapacity;
-    oldCapacity = list->capacity();
-    maxGrow = 0x3FFFFFFF - oldCapacity;
-    if (maxGrow < 1) {
-        adBgmListError("vector length error");
-    }
-    adBgmListBuffer buffer(&list->m_capacity);
-    u32 growFast;
-    u32 growSlow;
-    u32 needed = list->m_size + 1 - list->m_capacity;
-    if (needed > maxGrow) {
-        adBgmListError("vector length error");
-    }
-    if (oldCapacity < 0x15555555) {
-        growFast = (oldCapacity + 1) * 3 / 5;
-        newCapacity = oldCapacity + adBgmListMax(growFast, needed);
-    } else if (oldCapacity < 0x2AAAAAAA) {
-        growSlow = (oldCapacity + 1) / 2;
-        newCapacity = oldCapacity + adBgmListMax(growSlow, needed);
-    } else {
-        newCapacity = 0x3FFFFFFF;
-    }
-    if (newCapacity > 0x3FFFFFFF) {
-        adBgmListError("vector length error");
-    }
-    newData = static_cast<u32*>(operator new(newCapacity * 4));
-    if (newData == NULL) {
-        std::__vector_alloc_error();
-    }
-    buffer.m_offset = list->m_size;
-    buffer.m_data = newData;
-    *(buffer.m_data + buffer.m_offset + buffer.m_count) = bgmId;
-    buffer.m_capacity = newCapacity;
-    buffer.m_count++;
-    u32*& data = list->m_data;
-    u32* begin = data;
-    u32* const& end = begin + list->m_size;
-    oldCount = end - begin;
-    buffer.m_offset -= oldCount;
-    memcpy(buffer.m_data + buffer.m_offset, begin, oldCount * 4);
-    memset(begin, 0, oldCount * 4);
-    buffer.m_count += oldCount;
-    adSwap(list->m_capacity, buffer.m_capacity);
-    adSwap(list->m_data, buffer.m_data);
-    list->m_size = buffer.m_count;
-    buffer.m_count = 0;
+static inline void adBgmListLengthError() {
+    adBgmListError("vector length error");
 }
+
+class adBgmIdList {
+public:
+    adBgmIdList() : m_data(NULL), m_size(0), m_capacity(0) { }
+    ~adBgmIdList() {
+        if (m_data != NULL) {
+            clear();
+            operator delete(m_data);
+        }
+    }
+    void clear() { erase(m_size); }
+    void erase(u32 count) {
+        u32& size = m_size;
+        size -= count;
+    }
+    u32 size() const { return m_size; }
+    // HYPOTHESIS: MSL vector growth: 60 percent below 0x15555555 elements, 50 percent below 0x2AAAAAAA, else the
+    // maximum of 0x3FFFFFFF.
+    void push_back(const u32& bgmId) {
+        const u32& currentCapacity = m_capacity;
+        if (m_size < currentCapacity) {
+            m_size = m_size + 1;
+            m_data[m_size - 1] = bgmId;
+        } else {
+            u32 maxGrow;
+            u32 newCapacity;
+            u32* newData;
+            u32 capacity;
+            capacity = m_capacity;
+            maxGrow = 0x3FFFFFFF - capacity;
+            if (maxGrow < 1) {
+                adBgmListLengthError();
+            }
+            adBgmListBuffer buffer(&m_capacity);
+            const u32& currentSize = m_size;
+            u32 needed = currentSize + 1 - currentCapacity;
+            u32 growSlow;
+            u32 growFast;
+            if (needed > maxGrow) {
+                adBgmListLengthError();
+            }
+            if (capacity < 0x15555555) {
+                growFast = (capacity + 1) * 3 / 5;
+                newCapacity = capacity + adBgmListMax(growFast, needed);
+            } else if (capacity < 0x2AAAAAAA) {
+                growSlow = (capacity + 1) / 2;
+                newCapacity = capacity + adBgmListMax(growSlow, needed);
+            } else {
+                newCapacity = 0x3FFFFFFF;
+            }
+            if (newCapacity > 0x3FFFFFFF) {
+                adBgmListLengthError();
+            }
+            newData = static_cast<u32*>(operator new(newCapacity * 4));
+            if (newData == NULL) {
+                std::__vector_alloc_error();
+            }
+            buffer.m_offset = m_size;
+            buffer.m_data = newData;
+            *(buffer.m_data + buffer.m_offset + buffer.m_count) = bgmId;
+            buffer.m_capacity = newCapacity;
+            buffer.m_count++;
+            buffer.moveFront(m_data, m_data + m_size);
+            std::swap(m_capacity, buffer.m_capacity);
+            std::swap(m_data, buffer.m_data);
+            m_size = buffer.m_count;
+            buffer.m_count = 0;
+        }
+    }
+    u32* m_data;
+    u32 m_size;
+    u32 m_capacity;
+};
 
 // HYPOTHESIS: rerolls the kind-11 rare items that were got (CDs): each one becomes a newly drawn BGM id, and they are
 // added back as new entries.
 extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
     adBgmIdList bgmIds;
+    u32 keptNum = 0;
     for (u32 i = 0; i < keepManager->m_gotRareItemNum; i++) {
         if (keepManager->m_gotRareItems[i].unk0 == 11) {
             for (u32 j = 0; j < keepManager->m_gotRareItems[i].unk8; j++) {
@@ -802,10 +763,9 @@ extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
             }
         }
     }
-    for (u32 i = 0; i < bgmIds.m_size; i++) {
+    for (u32 i = 0; i < bgmIds.size(); i++) {
         gmResetBGMIDUseEnable__FUl(bgmIds.m_data[i]);
     }
-    u32 keptNum = 0;
     for (u32 i = 0; i < keepManager->m_gotRareItemNum; i++) {
         if (keepManager->m_gotRareItems[i].unk0 != 11) {
             keepManager->m_gotRareItems[keptNum] = keepManager->m_gotRareItems[i];
@@ -813,7 +773,7 @@ extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
         }
     }
     keepManager->m_gotRareItemNum = keptNum;
-    for (u32 i = 0; i < bgmIds.m_size; i++) {
+    for (u32 i = 0; i < bgmIds.size(); i++) {
         jj_8015A434::Entry entry;
         entry.kind = 11;
         entry.value = bgmIds.m_data[i];
@@ -821,4 +781,41 @@ extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
         entry.count = 1;
         fn_8015A434(keepManager, &entry);
     }
+}
+
+void adKeepManager::calculateCoin(bool addStageCoin) {
+    gmAdvData* advData = getAdvData();
+    // HYPOTHESIS: coin multiplier and bonus tables indexed by difficulty level / 3.
+    float multiplier[5] = {0.0003f, 0.0004f, 0.0005f, 0.00065f, 0.0008f};
+    float bonus[5] = {2.0f, 3.0f, 5.0f, 8.0f, 12.0f};
+    int tier = advData->m_difficultyLevel / 3;
+    float rate = 1.0f - 0.05f * advData->unk4916;
+    if (rate <= 0.5f) {
+        rate = 0.5f;
+    }
+    float coins = 0.0f;
+    if (addStageCoin) {
+        coins += rate * (advData->unk4910 * multiplier[tier]) + bonus[tier];
+    }
+    float scale = 0.5f;
+    if (advData->unk491C != 0) {
+        scale = 0.4f;
+    }
+    float total = coins + 0.08f * (scale * (advData->unk491C + advData->unk4918 + 1));
+    advData->m_stageCoin += (u32)total;
+    advData->unk4918 = 0;
+    advData->unk491C = 0;
+}
+
+void adKeepManager::setNanaDeadFlag(u32 index, bool dead) {
+    if (g_GameGlobal->m_advData) {
+        getAdvData()->m_isNanaDead[index] = dead;
+    }
+}
+
+bool adKeepManager::isNanaDeadFlag(u32 index) {
+    if (g_GameGlobal->m_advData) {
+        return getAdvData()->m_isNanaDead[index];
+    }
+    return false;
 }
