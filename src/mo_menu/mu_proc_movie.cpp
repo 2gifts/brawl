@@ -2,7 +2,6 @@
 #include <gf/gf_scene.h>
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
-#include <mu/mu_proc_movie_player.h>
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <snd/snd_system.h>
 #include <stdio.h>
@@ -10,6 +9,8 @@
 #include <types.h>
 
 #include <mu/mu_proc_movie.h>
+// The movie player is declared after the screen: the original emits its type data before the screen's vtable.
+#include <mu/mu_proc_movie_player.h>
 
 // How many icons the first and the second row have, for a page of 1 ... 6 icons.
 static const u8 sMovieRows[6][2] = {
