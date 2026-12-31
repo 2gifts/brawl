@@ -14,6 +14,10 @@
 #define WN_TRANSITION_CTOR_INLINE
 #define SO_SOUND_3D_GENERATOR_ACCESSER_FULL
 #define WN_EM_SIMPLE_UNIT
+#define WN_EM_SIMPLE_GENERIC_BUILDER
+#define WN_WEAPON_NO_COMMON_ENERGIES
+#define WN_WEAPON_BUILDER_CTOR_LATE
+#define WN_WEAPON_BUILDER_DTOR_EXTERN
 #define WN_EM_SIMPLE_PROPERTY_COPY
 #define WN_EM_SIMPLE_HEAP_DTOR
 #define SO_GLOW_MODULE_ATTACK_API
@@ -328,6 +332,42 @@ wnemSimple::wnemSimple() :
     SetDefault();
 }
 
+// BYTES: the builder constructor addresses the destructor records of the null arrays one by one.
+#pragma push
+#pragma pool_data off
+inline wnModuleAccesserBuilder<wnemSimple_ModuleAccesserBuildConfig>::wnModuleAccesserBuilder(
+    StageObject* owner, const wnModuleAccesserBuildData& bd) :
+    soModuleAccesserBuilder<wnemSimple_ModuleAccesserBuildConfig>(owner, bd), m_animCmdSubBuilder(&m_moduleAccsr, bd) { }
+
+#pragma pop
+
+// The weak functions the constructor needs, in its order.
+soDamageEventObserver::soDamageEventObserver(short param1, s8 param2)
+    : soEventObserver<soDamageEventObserver>(0x6) {
+    initialize(param1, param2);
+}
+
+soDamageEventObserver::~soDamageEventObserver() { }
+
+soCollisionSearchEventObserver::soCollisionSearchEventObserver(short manageId, s8 param2)
+    : soEventObserver<soCollisionSearchEventObserver>(0x11) {
+    initialize(manageId, param2);
+}
+
+wnemSimple_Data::wnemSimple_Data() : m_param(NULL) { }
+
+gfGameFrameCounter::gfGameFrameCounter() : m_startFrame(0xFFFFFFFF), m_latestStopFrame(0), m_stoppedFrames(0) { }
+
+// BYTES: the builder constructor addresses the destructor records of the null arrays one by one.
+#pragma push
+#pragma pool_data off
+template wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>::wnWeaponBuilder(
+    const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd);
+#pragma pop
+template <class BC>
+wnWeaponBuilder<BC>::~wnWeaponBuilder() { }
+template wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>::~wnWeaponBuilder();
+
 wnemSimple::wnemSimple(s32 articleId, s16 manageId, const soArticleConstructInfo& info, const wnemDummy_Param* param) :
     utWeaponObjectBase(),
     wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>(
@@ -388,43 +428,18 @@ wnemSimple::wnemSimple(s32 articleId, s16 manageId, const soArticleConstructInfo
 }
 #pragma auto_inline on
 
-// BYTES: the builder constructor addresses the destructor records of the null arrays one by one.
-#pragma push
-#pragma pool_data off
-inline wnModuleAccesserBuilder<wnemSimple_ModuleAccesserBuildConfig>::wnModuleAccesserBuilder(
-    StageObject* owner, const wnModuleAccesserBuildData& bd) :
-    soModuleAccesserBuilder<wnemSimple_ModuleAccesserBuildConfig>(owner, bd), m_animCmdSubBuilder(&m_moduleAccsr, bd) { }
-
-wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>::wnWeaponBuilder(
-    const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd) :
-    Weapon(name, bd.m_kind, bd.m_data, articleId, &info, m_modules.getModuleAccesser(), true),
-    m_modules(this, bd) {
-    Weapon::initialize();
-}
-#pragma pop
 
 // Defined after wnemSimple's constructor so the manage-id constructor stays a call.
-soDamageEventObserver::soDamageEventObserver(short param1, s8 param2)
-    : soEventObserver<soDamageEventObserver>(0x6) {
-    initialize(param1, param2);
-}
 
 void soDamageEventObserver::addObserver(short param1, s8 param2) {
     addObserverSub(param1, this, param2);
 }
 
-soDamageEventObserver::~soDamageEventObserver() { }
 
-soCollisionSearchEventObserver::soCollisionSearchEventObserver(short manageId, s8 param2)
-    : soEventObserver<soCollisionSearchEventObserver>(0x11) {
-    initialize(manageId, param2);
-}
 
 void utWeaponObjectBase::setDeactivate(bool) { }
 
-gfGameFrameCounter::gfGameFrameCounter() : m_startFrame(0xFFFFFFFF), m_latestStopFrame(0), m_stoppedFrames(0) { }
 
-wnemSimple_Data::wnemSimple_Data() : m_param(NULL) { }
 
 soArticleMediator::~soArticleMediator() { }
 

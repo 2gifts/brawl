@@ -201,6 +201,7 @@ public:
     ~wnModuleAccesserBuilder() { }
 };
 
+#ifndef WN_EM_SIMPLE_GENERIC_BUILDER // wn_em_simple.cpp builds the generic template (wn_module_accesser_builder.h)
 template <>
 class wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -216,6 +217,7 @@ public:
     }
 };
 
+#endif
 static_assert(sizeof(wnWeaponBuilder<wnemSimple_ModuleAccesserBuildConfig>) == 0x2160, "wnemSimple builder size");
 #else
 class wnemSimple_ModuleAccesserBuildConfig {

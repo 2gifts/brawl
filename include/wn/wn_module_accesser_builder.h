@@ -1620,7 +1620,11 @@ protected:
     soKineticEnergyRotNormal m_energyRotNormal; // the rotation energy (index 1)
 #endif
 public:
-#ifdef WN_WEAPON_BUILDER_CTOR_EXTERN // the article unit defines the constructor (the fighter unit only calls it)
+#ifdef WN_WEAPON_BUILDER_CTOR_LATE
+    // Opt-in (wn_em_simple): no weapon flag, no common energies; defined below the class, so the unit's explicit
+    // instantiation places it (after the article constructor's own weak functions, before the destructor tree).
+    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd);
+#elif defined(WN_WEAPON_BUILDER_CTOR_EXTERN) // the article unit defines the constructor (the fighter unit only calls it)
     wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd,
                     bool weaponFlag = true);
 #elif defined(WN_EM_SIMPLE_UNIT)
@@ -1676,3 +1680,13 @@ public:
         wnDeactivateArticleDescendants(this->m_modules.m_generateArticleBuilder);
     }
 };
+
+#ifdef WN_WEAPON_BUILDER_CTOR_LATE
+template <class BC>
+wnWeaponBuilder<BC>::wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info,
+                                     const wnModuleAccesserBuildData& bd) :
+    Weapon(name, bd.m_kind, bd.m_data, articleId, &info, this->m_modules.getModuleAccesser(), true),
+    m_modules(this, bd) {
+    Weapon::initialize();
+}
+#endif
