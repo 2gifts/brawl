@@ -2621,9 +2621,8 @@ void itGokulinCustomizer::onDestruct(BaseItem* item) {
 }
 
 // TODO: clean up - placeholder name of the sora_melee helper the fighter check goes through (ft_external_value_accesser.cpp).
-extern "C" bool fn_27_14D74C(Fighter* fighter);
 
-bool itGokulinCustomizer::onEnumFighter(BaseItem* item, Fighter* fighter) { return fn_27_14D74C(fighter); }
+bool itGokulinCustomizer::onEnumFighter(BaseItem* item, Fighter* fighter) { return ftExternalValueAccesser::isCanCapture(fighter); }
 
 // HYPOTHESIS: the link event (kind 8) that asks the bomb to catch someone; only the fields the bomb writes are named.
 struct itGokulinCatchLinkEventArgs : public soLinkEventArgs {

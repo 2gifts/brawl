@@ -6,6 +6,7 @@
 #include <types.h>
 
 class soDamageModule;
+class grCollisionLineWork;
 
 namespace ftExternalValueAccesser {
     // HYPOTHESIS: audience parameters are returned as a table of words.
@@ -25,4 +26,11 @@ namespace ftExternalValueAccesser {
     int getNodeIdFromHitNo(u8 hitNo);
     // HYPOTHESIS: the model node of the Metroid latch.
     int getMetroidNodeId();
+    // HYPOTHESIS: the parameter and return types of these six (the names are from the module map).
+    grCollisionLineWork* getGroundTouchLineWork(StageObject* object, int touchId);
+    u32 getCallFgm(Fighter* fighter);
+    bool isDownWait(int statusKind);
+    bool isSmashHold(int statusKind);
+    bool isKirbyCopyDedede(Fighter* fighter);
+    bool isCanCapture(Fighter* fighter);
 }

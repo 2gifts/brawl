@@ -9,8 +9,6 @@
 #include <types.h>
 
 extern grCollisionManager* lbl_805A0360;
-// HYPOTHESIS: ftExternalValueAccesser::getCallFgm (unnamed in sora_melee): the sound id the audience calls the fighter with.
-extern "C" u32 fn_27_14D4E4(Fighter* fighter);
 
 // HYPOTHESIS: three sound ids per handclap level; only the middle one is played here.
 struct ftAudienceHandclapSe {
@@ -165,7 +163,7 @@ bool ftAudienceImpl::checkCall(float damage, int entryId) {
         m_tumultTimer < data->m_tumultInterval) {
         return false;
     }
-    m_callSeId = fn_27_14D4E4(fighter);
+    m_callSeId = ftExternalValueAccesser::getCallFgm(fighter);
     if (m_callSeId == 0xFFFFFFFF) {
         return false;
     }
