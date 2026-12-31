@@ -17,14 +17,17 @@
 #include <types.h>
 
 // HYPOTHESIS: boot sequence phase values, names not recovered.
+// BYTES: the first phase value is a zero kept in .sdata with the others.
+#pragma explicit_zero_data on
 s32 lbl_8059C4B0 = 0;
+#pragma explicit_zero_data reset
 s32 lbl_8059C4B4 = 1;
 s32 lbl_8059C4B8 = 1;
 s32 lbl_8059C4BC = 1;
 s32 lbl_8059C4C0 = 2;
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
-gfBootTask::PreLoadDataBuffer lbl_804948C0[3] __attribute__((aligned(8)));
+gfBootTask::PreLoadData lbl_804948C0[3] __attribute__((aligned(8)));
 // HYPOTHESIS: the loaded effect packs (ef_common.pac, ef_pokemon.pac): file buffer and size.
 struct gfBootEffectPack {
     void* m_buffer;
@@ -57,10 +60,6 @@ gfBootTask::gfBootTask(bool flag)
 }
 
 gfBootTask::~gfBootTask() { }
-
-gfBootTask::PreLoadDataBuffer gfBootTask::getPreLoadDataBuffer(s32 index) {
-    return lbl_804948C0[index];
-}
 
 extern "C" cmQuake* fn_8009D2DC();
 extern void* lbl_805A0058;
@@ -170,7 +169,7 @@ void gfBootTask::processDefault() {
         } else {
             header = static_cast<gfModuleHeader*>(unk54->getData(Data_Type_Misc, 16, &nodeSize, 0xFFFE));
             g_gfModuleManager->loadModuleRequestOnImage("sora_menu_title.rel", Heaps::OverlayMenu, header, reinterpret_cast<int*>(nodeSize));
-            gfSceneManager::getInstance()->setLoadModuleName("sora_menu_title.rel", "scStrap", false, false);
+            gfSceneManager::getInstance()->setLoadModuleName("sora_menu_title.rel", "scTitle", false, false);
             header = static_cast<gfModuleHeader*>(unk54->getData(Data_Type_Misc, 17, &nodeSize, 0xFFFE));
             g_gfModuleManager->loadModuleRequestOnImage("sora_menu_title_sunset.rel", Heaps::OverlayMenu, header, reinterpret_cast<int*>(nodeSize));
             gfSceneManager::getInstance()->setLoadModuleName("sora_menu_title_sunset.rel", "scTitle", false, false);
@@ -191,6 +190,10 @@ void gfBootTask::processDefault() {
 
 // HYPOTHESIS: the boot step that loads the common effect packs, the camera quake and the rumble list (map name
 // gfBootLoadCommonResource::proc); the state is the top byte of the first word.
+
+gfBootTask::PreLoadDataBuffer gfBootTask::getPreLoadDataBuffer(s32 index) {
+    return lbl_804948C0[index];
+}
 
 void gfBootLoadCommonResource::proc() {
     switch (unk0) {

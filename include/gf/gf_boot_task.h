@@ -60,11 +60,18 @@ public:
     void* unk84;
     u8 unk88[0x8];
 
-    // HYPOTHESIS: preload buffer address and size returned by getPreLoadDataBuffer.
+    // HYPOTHESIS: a preload buffer, address and size, as the unit stores it (a plain record: the original has no
+    // static initializer for its three buffers).
+    struct PreLoadData {
+        u8* addr;
+        u32 size;
+    };
+    // HYPOTHESIS: preload buffer address and size returned by getPreLoadDataBuffer (returned through memory, so the
+    // class has a user constructor).
     struct PreLoadDataBuffer {
         u8* addr;
         u32 size;
-        PreLoadDataBuffer() { }
+        PreLoadDataBuffer(const PreLoadData& data) : addr(data.addr), size(data.size) { }
         PreLoadDataBuffer(const PreLoadDataBuffer& other) : addr(other.addr), size(other.size) { }
     };
 
