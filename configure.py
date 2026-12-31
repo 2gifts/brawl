@@ -540,7 +540,7 @@ config.libs = [
             Object(Matching, "DWC/dwcmemfunc.c"),
             Object(Matching, "DWC/dwcinit.c"),
             Object(Matching, "DWC/dwcreport.c"),
-            Object(NonMatching, "DWC/dwcmatch.c"),
+            Object(Matching, "DWC/dwcmatch.c"),
             Object(Matching, "DWC/dwctransport.c"),
             Object(NonMatching, "DWC/dwc_stats_http.c"),
             Object(Matching, "DWC/dwc_nd.c"),

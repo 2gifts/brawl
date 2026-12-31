@@ -968,10 +968,14 @@ void stAdventure2::createObj() {
             m_versusItemDrop->start();
         }
     }
-    // MATCH-ONLY: the original stores these two camera bounds in dead temporaries when m_mode is 1 (not reconstructed);
-    // the literals keep the constant pool in order.
-    (void)-20.0f;
-    (void)20.0f;
+    if (m_advData->m_mode == 1) {
+        // HYPOTHESIS: these four unused bounds are stored only in mode 1.
+        Rect2D bounds;
+        bounds.m_left = -20.0f;
+        bounds.m_right = 20.0f;
+        bounds.m_up = 0.0f;
+        bounds.m_down = -20.0f;
+    }
 }
 
 stAdventure2::~stAdventure2() {

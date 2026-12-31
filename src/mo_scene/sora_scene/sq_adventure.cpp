@@ -2909,7 +2909,8 @@ void sqAdventure::setAdventureMeleeCondition() {
     mode->m_playersInitData[1].m_nameIndex = 0x78;
     mode->m_playersInitData[1].m_controllerNo = 0;
     u8 cpuRanks[] = { 0x5A, 0x55, 0x4E, 0x46, 0x41 };
-    u8 lost = (u8)(&advData->_607[1])[lbl_1_bss_1A50 % 3] % 5;
+    u8 lost = advData->unk608[lbl_1_bss_1A50 % 3];
+    lost %= 5;
     mode->m_playersInitData[1].m_cpuType = 0;
     mode->m_playersInitData[1].m_cpuRank = cpuRanks[lost];
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask = itSwitch->m_item.m_mask;
