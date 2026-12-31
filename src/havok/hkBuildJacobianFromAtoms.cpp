@@ -185,7 +185,7 @@ static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const
     } else {
         hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
     }
-    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[1], jac->m_angular[0], bodyB, bodyA) + 1.1920929e-07f;
     jac->getInvJacDiag() = tau / diag;
     hkReal factor = -in.m_builderParam;
     schema->m_tag = 0x0B0A0010;
