@@ -8,6 +8,8 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_REL_LINK_EXTERN
 #define FT_LINK_ORDER
+#define SO_KINETIC_ENERGY_ABSTRACT
+#define SO_KINETIC_ENERGY_INLINE_CTOR
 #define FT_BUILDER_HELPERS_WEAK
 #define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
 #define FT_WEAK_KINETIC_ENERGY_DTOR
@@ -33,6 +35,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
 #define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
 #define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
+#define SO_MOTION_CHANGE_PARAM_CTOR_IN_CLASS
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_SUB_NATIVE_ORDER
 #define MT_VEC3F_LENGTH_SQ_NOINLINE
@@ -52,7 +55,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #undef WN_KINETIC_GENERIC_BUILDER
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_manager.h>
-#include <ft/ft_class_info_impl.h>
 #include <so/collision/so_collision_attack_event_presenter.h>
 // MATCH-ONLY: this event unit's destructor lives in sora_melee; the ice shot's teardown calls it.
 template <>
@@ -74,6 +76,7 @@ template <>
 soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
 
 #include <ft/iceclimber/ft_iceclimber_extend_param_accesser.h>
+#include <ft/ft_class_info_impl.h>
 #include <so/article/so_article_mediator.h>
 #include <so/so_value_accesser.h>
 #include <ft/iceclimber/ft_iceclimber_transactor.h>
@@ -114,6 +117,27 @@ ftPopoExtendParamAccesser g_ftPopoExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_Popo, ftPopo> g_ftClassInfoPopo;
 
+// ---- the article holders --------------------------------------------------------------------------------------------
+// Every article of the fighter is built from the data of the fighter kind; its constructor borrows the owner's kind record and
+// heap module.
+#include <ft/builder/ft_builder_article.h>
+
+struct ftPopoArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftPopoArticleKind() {
+        kind = 0;
+        subKind = Fighter_Popo;
+    }
+};
+
+// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
+
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, getWeaponData104)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, getWeaponData105)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, getWeaponData106)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, getWeaponData107)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, getWeaponData108)
+
 ftPopo::ftPopo(s32 entryId,
                  Heaps::HeapType instHeap,
                  Heaps::HeapType nwModelInstHeap,
@@ -140,27 +164,6 @@ ftPopo::ftPopo(s32 entryId,
     m_moduleAccesser->getStatusModule().setUniqProc(0x10E, &g_ftPopoStatusUniqProcessEntry);
     m_moduleAccesser->getStatusModule().setUniqProc(0xBE, &g_ftPopoStatusUniqProcessRebirth);
 }
-
-// ---- the article holders --------------------------------------------------------------------------------------------
-// Every article of the fighter is built from the data of the fighter kind; its constructor borrows the owner's kind record and
-// heap module.
-#include <ft/builder/ft_builder_article.h>
-
-struct ftPopoArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftPopoArticleKind() {
-        kind = 0;
-        subKind = Fighter_Popo;
-    }
-};
-
-// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, getWeaponData104)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, getWeaponData105)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, getWeaponData106)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, getWeaponData107)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, getWeaponData108)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 // Slots: 0 Blizzard, 1 ice shot, 2 iceberg, 3 rubber cord, 4 the iceberg's wind (the rest are unused).
@@ -481,6 +484,7 @@ bool ftPopo::isModelSwapColor(int color) {
 // HYPOTHESIS: the second fighter of the pair is marked as a sub fighter, gets the lowest camera priority and no jostle. When the
 // partner is active it is linked as the link 6 parent; the positions of the partner are then copied into the work floats.
 void ftPopo::onActivate() {
+    Fighter::onActivate();
     if (m_isPartner == true) {
         m_moduleAccesser->getWorkManageModule().onFlag(0x1200002E);
         m_moduleAccesser->getWorkManageModule().onFlag(0x1200003E);
@@ -759,7 +763,8 @@ struct ftPopoLinkFlagEventArgs : soLinkEventArgs {
 
 // HYPOTHESIS: while linked to the partner (and not in the partner's own state) a few motions are mirrored to it: 0x462 for the
 // two movement motion groups, 0x456 with the partner's matching motion for the rest.
-void ftPopo::notifyEventChangeMotion(int motionKind, int, void*, soModuleAccesser* moduleAccesser) {
+void ftPopo::notifyEventChangeMotion(int motionKind, int unk2, void* unk3, soModuleAccesser* moduleAccesser) {
+    Fighter::notifyEventChangeMotion(motionKind, unk2, unk3, moduleAccesser);
     if (moduleAccesser->getLinkModule().isLink(6) == 1 && m_moduleAccesser->getWorkManageModule().isFlag(0x1200003e) == false) {
         int partnerMotion = -1;
         switch (motionKind) {
@@ -1213,7 +1218,3 @@ void ftPopo::adjustParentGroundCollision(int, float* bounds) {
     }
     }
 }
-
-// The motion change parameter constructor is defined after the link events, which call it out of line.
-inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
-    m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }

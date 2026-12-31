@@ -9,6 +9,7 @@
 
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_fighter_builder.h>
+#include <ft/ft_resource_id_accesser_impl.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -21,6 +22,25 @@ typedef soInsideEventManageModuleBuildConfig<
 > ftPopoInsideEventManageModuleBuildConfig;
 typedef soHeapModuleBuildConfig<soHeapModuleImpl> ftPopoHeapModuleBuildConfig;
 typedef soParamCustomizeModuleBuildConfig<ftParamCustomizeModuleImpl> ftPopoParamCustomizeModuleBuildConfig;
+// The resource id accessor of the pair: the model index picks the costume of the second climber.
+class ftPopoResourceIdAccesserImpl : public ftResourceIdAccesserImpl {
+    u32 m_mdlResIndex;
+public:
+    ftPopoResourceIdAccesserImpl(soModuleAccesser* acc) :
+        ftResourceIdAccesserImpl(acc), m_mdlResIndex(0) { }
+    virtual ~ftPopoResourceIdAccesserImpl() { }
+#ifdef SO_RESOURCE_ID_INDEX_ARG_U32
+    virtual void setMdlResIndex(u32 idx) { m_mdlResIndex = idx; }
+    virtual void setTexResIndex(u32 idx) { }
+#else
+    virtual void setMdlResIndex(u16 idx) { m_mdlResIndex = idx; }
+    virtual void setTexResIndex(u16 idx) { }
+#endif
+    virtual u32 getTexResIndex() { return 0; }
+    virtual u32 getMdlResIndex() { return m_mdlResIndex; }
+};
+static_assert(sizeof(ftPopoResourceIdAccesserImpl) == 0x10, "Class is the wrong size!");
+
 typedef soResourceModuleBuildConfigDynamic<0, ftPopoResourceIdAccesserImpl, soResourceModuleImpl> ftPopoResourceModuleBuildConfig;
 typedef soModelModuleBuildConfig<8, 3, soModelModuleImpl> ftPopoModelModuleBuildConfig;
 
