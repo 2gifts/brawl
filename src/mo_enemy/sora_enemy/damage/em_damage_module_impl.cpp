@@ -968,7 +968,7 @@ float emDamageModuleImpl::getReactionMul(const soCollisionAttackData* attackData
 // A hit on the enemy: remembers whether it did no damage (the next reaction is then skipped), flags the weak spot and
 // fire hits and hits by held items or by the enemy itself, and plays the hit sound of the enemy kind.
 void emDamageModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int hitPart,
-                                                 soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+                                                 soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     if ((u8)collisionLog->_41 == 1) {
         soDamageModuleImpl::notifyEventCollisionHit(power, attackData, index, hitPart, moduleAccesser, collisionLog);
         return;

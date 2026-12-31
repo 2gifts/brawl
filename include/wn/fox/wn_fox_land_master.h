@@ -500,7 +500,7 @@ public:
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+                                         soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     virtual void notifyEventOnDamage(soDamage* damage, bool isReaction, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);
@@ -538,7 +538,7 @@ public:
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+                                         soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     // HYPOTHESIS: the soDamageEventObserver override; the opaque shell does not model that base.
     virtual void notifyEventOnDamage(soDamage* damage, bool isReaction, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,

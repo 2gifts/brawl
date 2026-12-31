@@ -21,9 +21,9 @@ public:
     virtual void addObserver(short param1, s8 param2);
 #endif
 #ifdef FT_MODULE_BUILDER
-    virtual void notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, soCollisionLog*) { }
+    virtual void notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, const soCollisionLog*) { }
 #else
-    virtual void notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, soCollisionLog*);
+    virtual void notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, const soCollisionLog*);
 #endif
     // The floats come after the group index: the overrides' prologues save r4, r5, r6, f1, f2, r7, r8 in that order.
     virtual void notifyEventCollisionHit2nd(soCollisionAttackModule*, const soCollisionLog*, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool) { }

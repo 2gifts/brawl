@@ -401,7 +401,7 @@ bool wnDededeFollower::notifyEventCollisionAttackCheck(u32 flags) {
     return result;
 }
 
-void wnDededeFollower::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* log) {
+void wnDededeFollower::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, const soCollisionLog* log) {
     Weapon::notifyEventCollisionHit(power, attackData, index, unk, moduleAccesser, log);
 }
 

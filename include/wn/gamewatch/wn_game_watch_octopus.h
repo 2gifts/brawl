@@ -78,7 +78,7 @@ public:
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog*, soModuleAccesser*);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk6,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+                                         soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* other, int unk4);
     virtual void adjustParentGroundCollision(int unk1, float* collisionData);
 };

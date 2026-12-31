@@ -72,7 +72,7 @@ public:
     virtual ~wnLucasPKFire() { }
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+                                         soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     // HYPOTHESIS: parameter names beyond position, speed and facing.
     void activate(int founderTaskId, int team, Vec3f* pos, Vec2f* speed, float lr, float rot);
 };

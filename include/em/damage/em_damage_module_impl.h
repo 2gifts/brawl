@@ -50,7 +50,7 @@ public:
     virtual bool isObserv(char group);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int hitPart,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+                                         soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     virtual void notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, const soCollisionLog* collisionLog,
                                             u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser,
                                             bool unk);

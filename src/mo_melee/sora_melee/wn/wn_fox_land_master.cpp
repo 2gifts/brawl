@@ -453,7 +453,7 @@ bool wnFoxLandMaster::notifyEventCollisionAttackCheck(u32 flags) {
 }
 
 void wnFoxLandMaster::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk4,
-                                              soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+                                              soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     Weapon::notifyEventCollisionHit(power, attackData, index, unk4, moduleAccesser, collisionLog);
     m_moduleAccesser->getWorkManageModule().subInt(m_param->unk40 * power, 0x10000006);
 }

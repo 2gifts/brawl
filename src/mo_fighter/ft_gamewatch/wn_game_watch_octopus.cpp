@@ -121,7 +121,7 @@ void wnGameWatchOctopus::notifyEventCollisionHit(float power,
                                                  soCollisionAttackData* attackData,
                                                  u32 index, int unk6,
                                                  soModuleAccesser* moduleAccesser,
-                                                 soCollisionLog* collisionLog) {
+                                                 const soCollisionLog* collisionLog) {
     // HYPOTHESIS: the unused argument names/types follow the canonical
     // soCollisionHitEventObserver ABI; this body only consumes power/accesser.
     (void)attackData;

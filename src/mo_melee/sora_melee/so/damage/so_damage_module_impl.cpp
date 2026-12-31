@@ -2,7 +2,7 @@
 #define WN_ARTICLE_ANIMCMD_INT // the anim cmd observer's last parameter is int, so notifyEventAnimCmd overrides it
 #define SO_ATTACK_PLAIN_OFFSET // BYTES: setInfo copies the attack data's offset as three words
 #define SO_COLLISION_ATTACK_DATA_PLAIN_BITFIELDS // BYTES: and its bitfield words one by one
-#define SO_EVENT_PRESENTER_MGR_FIRST // MATCH-ONLY: check()'s two list lookups declare the manager before the unit ID
+#define SO_EVENT_PRESENTER_MGR_FIRST // BYTES: check()'s two list lookups declare the manager before the unit ID (as in the dispose instance manager)
 #include <so/damage/so_damage_module_impl.h>
 #include <so/damage/so_damage_event_presenter.h>
 #include <so/so_module_accesser.h>
@@ -109,8 +109,8 @@ extern const float lbl_27_rodata_804 = 0.01f;
 extern const float lbl_27_rodata_808 = 2500.0f;
 extern const float lbl_27_rodata_80C = 999.0f;
 
-// MATCH-ONLY: byte table (indexed by attack attribute) kept in .rodata right after the float pool
-// (tells whether the weight based reaction multiplier applies for the attribute).
+// BYTES: a byte table indexed by the attack attribute, in .rodata right after the float constants.
+// HYPOTHESIS: it tells whether the weight based reaction multiplier applies for the attribute.
 static const u8 s_attributeUsesWeight[24] = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1,
     1, 1, 1, 1, 0, 1, 0, 0,
@@ -308,7 +308,11 @@ bool soDamageModuleImpl::setGroundDamage(u32 touchKind, soCollisionAttackData* a
     float power = (float)attackData->m_power;
     if (attackData->m_vector == 361) {
         Vec2f normal = m_moduleAccesser->getGroundModule().getTouchNormal(touchKind, 0);
-        // MATCH-ONLY: the original inlines the DOL function vec2fAngle here; written out, the dot product shares kb's register.
+        // MATCH-ONLY: the original inlines the DOL function vec2fAngle here (the axis is a temporary: its stack slot is
+        // below the normal's). Written out, the dot product is a named local and takes f28 after the reaction; as a
+        // local of an inline helper it is numbered above the reaction and takes f29. Tried as a helper: pointer,
+        // reference and value parameters, early returns, nested one and two levels, dot and length helpers, and the
+        // reaction formula as its own inline (about 150 forms, runs/2026-12-30-two-agents/damage-notes.md).
         const Vec2f* axis = &Vec2f(1.0f, 0.0f);
         float angle;
         float bLengthSq = axis->m_x * axis->m_x + axis->m_y * axis->m_y;
@@ -570,7 +574,7 @@ bool soDamageModuleImpl::isReaction() {
     return false;
 }
 
-void soDamageModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* __restrict collisionLog) {
+void soDamageModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     u8 unk29 = static_cast<u8>(collisionLog->_41);
     if (unk29 != 1) {
         float damage = power * m_damageMul * getDamageMul();

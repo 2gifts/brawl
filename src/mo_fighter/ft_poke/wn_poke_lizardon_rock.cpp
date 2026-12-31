@@ -183,7 +183,7 @@ void wnPokeLizardonRock::notifyEventLink(soLinkEventArgs* event, soModuleAccesse
 
 void wnPokeLizardonRock::notifyEventCollisionHit(float power, soCollisionAttackData* data,
                                                u32 index, int kind, soModuleAccesser* acc,
-                                               soCollisionLog* log) {
+                                               const soCollisionLog* log) {
     Weapon::notifyEventCollisionHit(power, data, index, kind, acc, log);
     if (!getModuleAccesser()->getWorkManageModule().isFlag(0x12000004)) {
         soLinkEventArgs event(0x456);
