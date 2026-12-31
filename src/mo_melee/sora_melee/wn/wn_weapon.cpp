@@ -141,19 +141,7 @@ void Weapon::activate(const wnActivateDesc* desc) {
                 m_moduleAccesser->getPostureModule().setOwnerScale(linkScale);
                 m_moduleAccesser->getLinkModule().setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Scale, false);
             }
-            if (m_moduleAccesser->getGroundModule().isNull() != true) {
-                if (m_moduleAccesser->getLinkModule().isValidParentShape(3) == true) {
-                    Vec2f center = m_moduleAccesser->getLinkModule().getParentShapeCenterPos(3);
-                    // BYTES: the ground module gets the address of a second copy.
-                    m_moduleAccesser->getGroundModule().setShapeSafePos(&Vec2f(center), 0);
-                } else {
-                    u32 ownerTask = m_moduleAccesser->getTeamModule().getTeamOwnerId();
-                    Vec2f center;
-                    if (ownerTask != -1 && m_moduleAccesser->getLinkModule().getParentShapeCenterPosTaskId(ownerTask, &center) == true) {
-                        m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
-                    }
-                }
-            }
+            setGroundShapeSafePosWithAncestor();
         }
         float powerMul = m_moduleAccesser->getLinkModule().getOwnerAttackPowerMulArticle(3);
         m_moduleAccesser->getCollisionAttackModule().setPowerMul2nd(powerMul);
