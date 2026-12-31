@@ -18,9 +18,9 @@
 #include <yk/yk_no_hit_normal.h>
 #include <yk/yk_normal.h>
 
-// MATCH-ONLY: the original completes soArrayVector<soCollisionHitPart, 1> before the grGWOilGuest class (its vtable and RTTI come
-// out after the ground's); naming the type ahead of the stage headers reproduces that .data order. Emits no code or data.
-enum { kHitPartsBeforeStage = sizeof(soArrayVector<soCollisionHitPart, 1>) };
+// BYTES: instantiation order. The original completes soArrayVector<soCollisionHitPart, 1> before the grGWOilGuest class, which moves their
+// vtables and RTTI against it in .data; the size check comes first (as gr_norfair_wall, so_null's sizeof order).
+static_assert(sizeof(soArrayVector<soCollisionHitPart, 1>) == 0x74, "Class is wrong size!");
 #include <st_gw/gr_gw_anim.h>
 #include <st_gw/gr_gw_item.h>
 #include <st_gw/gr_gw_oil_guest.h>
