@@ -52,10 +52,9 @@ void ftSonicStatusUniqProcessSpecialLwHold::syncMotionRate(soModuleAccesser* mod
     } else if (chargeRatio > 1.0f) {
         chargeRatio = 1.0f;
     }
-    // MATCH-ONLY: reuse the limit temporary for the rate offset to retain FP register allocation.
-    maxRotSpeed = chargeRatio * (soValueAccesser::getConstantFloat(moduleAccesser, 0xfda, 0) - soValueAccesser::getConstantFloat(moduleAccesser, 0xfdb, 0));
-    float baseRate = soValueAccesser::getConstantFloat(moduleAccesser, 0xfdb, 0);
-    float rate = baseRate + maxRotSpeed;
+    // The rate runs from 0xfdb (no charge) to 0xfda (full charge).
+    float rate = chargeRatio * (soValueAccesser::getConstantFloat(moduleAccesser, 0xfda, 0) - soValueAccesser::getConstantFloat(moduleAccesser, 0xfdb, 0)) +
+                 soValueAccesser::getConstantFloat(moduleAccesser, 0xfdb, 0);
     moduleAccesser->getMotionModule().setRate(rate);
 }
 
