@@ -164,12 +164,13 @@ void ftDededeStatusUniqProcessSpecialJetHammer::setRumble(
         return;
     }
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000014)) {
-        int elapsed = static_cast<int>(moduleAccesser->getMotionModule().getFrame());
-        if (elapsed < frameLimit) {
-            // MATCH-ONLY: retain the remaining interval across the stop call.
-            elapsed = frameLimit - elapsed;
+        int frame = static_cast<int>(moduleAccesser->getMotionModule().getFrame());
+        if (frame < frameLimit) {
+            // The frame count becomes the frames left before the stop call (a separate local, or the parameter
+            // reduced in place, is computed after the call or in another register).
+            frame = frameLimit - frame;
             moduleAccesser->getControllerModule().stopRumbleKind(2, 7);
-            moduleAccesser->getControllerModule().setRumble(4, elapsed, false, 7);
+            moduleAccesser->getControllerModule().setRumble(4, frame, false, 7);
         }
         moduleAccesser->getWorkManageModule().offFlag(0x22000014);
     }
