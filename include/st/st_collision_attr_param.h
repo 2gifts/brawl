@@ -13,6 +13,12 @@ struct grGimmickDamageFloor {
     u32 m_index;
     int m_teamNo;
 
+#ifdef ST_COLLISION_ATTR_PARAM_IMPL
+    // HYPOTHESIS: st_utility.cpp defines an empty constructor out of line (a 4-byte global function between
+    // setCollisionAttrParamSet and setCollisionAttackData that the new[] of setCollisionAttackData calls); the other units
+    // build the record as an aggregate, so only that unit opts in.
+    grGimmickDamageFloor();
+#endif
 #ifndef MATCHING
     // Custom constructors (BrawlHeaders); the original is an aggregate like grGimmick::AttackData.
     inline grGimmickDamageFloor() {};
