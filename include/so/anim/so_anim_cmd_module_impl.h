@@ -45,7 +45,7 @@ public:
     float m_logicalFrame; // 0x20
 };
 static_assert(sizeof(soAnimCmdInterpreter) == 0x28, "Class is the wrong size!");
-#else
+#elif !defined(SO_ANIM_CMD_INTERPRETER_LATE)
 #include <so/anim/so_anim_cmd_interpreter.h>
 #endif
 
@@ -291,6 +291,9 @@ namespace soAnimCmdControlUnitKind {
     };
 }
 
+#ifdef SO_ANIM_CMD_INTERPRETER_LATE // opt-in (wn_em_simple): the interpreter and its event presenter are defined after soAnimCmdModule
+#include <so/anim/so_anim_cmd_interpreter.h>
+#endif
 class soAnimCmdModuleImpl:
     public soAnimCmdModule,
     public soStatusEventObserver,
