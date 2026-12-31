@@ -13,7 +13,6 @@
 #include <revolution/OS/OSTime.h>
 
 extern "C" int fn_800207FC(gfFileIORequest* req);
-extern "C" void fn_80142BF0(NetworkUserData* data, int value);
 
 static inline bool isSyncB5(const gfFileIOManager* m) { return m->unk98_b5; }
 
@@ -154,7 +153,7 @@ void gfFileIOThread::procRequest(gfFileIORequest* req) {
     }
     if (req->unk17_b1 && req->m_kind == gfFileIORequest::Read) {
         if (ipSwitch::getInstance()->m_source == 1) {
-            fn_80142BF0(g_Network.unk34, req->m_crc16);
+            g_Network.m_shared->ntRequestSyncLoadData(req->m_crc16);
         }
     } else if (static_cast<const gfFileIORequest*>(req)->m_kind == gfFileIORequest::Read) {
         if (req->unk18_b7) {

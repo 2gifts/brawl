@@ -1254,12 +1254,13 @@ sora/nt/nt_shared.cpp:
 	.text       start:0x8013D8A8 end:0x80143ACC
 	.data       start:0x8045E018 end:0x8045E7E8
 	.sdata      start:0x8059E720 end:0x8059E740
-	.sbss       start:0x805A0390 end:0x805A03B0
+	.sbss       start:0x805A0390 end:0x805A03A8
 	.sdata2     start:0x805A2AC8 end:0x805A2B50
 
 sora/nt/nt_tr.cpp:
 	.text       start:0x80143ACC end:0x80146278
 	.data       start:0x8045E7E8 end:0x8045F1D8
+	.sbss       start:0x805A03A8 end:0x805A03B0
 	.sdata2     start:0x805A2B50 end:0x805A2B68
 
 sora/nt/network.cpp:

@@ -203,7 +203,7 @@ void stOperatorInfoWifiMelee::processBegin() {
             ST_OPERATOR_SAVE(m_mainSequence, 0xCD);
             break;
         noContest:
-            NtShared::ntRequestStop(g_Network.unk34, 2);
+            g_Network.m_shared->ntRequestStop(2);
             // FALL-THROUGH
         case 0xDA:
             if (m_isStopRequest) {
@@ -212,7 +212,7 @@ void stOperatorInfoWifiMelee::processBegin() {
             ST_OPERATOR_SAVE(m_mainSequence, 0xDA);
             break;
         networkError:
-            NtShared::ntRequestStop(g_Network.unk34, 2);
+            g_Network.m_shared->ntRequestStop(2);
             m_isError = true;
             while (g_gfApplication->unkD0.isActive()) {
                 if (m_isStopRequest) {

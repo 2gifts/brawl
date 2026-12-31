@@ -5,6 +5,7 @@
 #include <gf/gf_heap_manager.h>
 #include <revolution/OS/OSMutex.h>
 #include <sr/sr_common.h>
+#include <string.h>
 #include <types.h>
 
 // TODO: determine the header these belong to
@@ -47,8 +48,69 @@ struct NtBuffer {
 };
 static_assert(sizeof(NtBuffer) == 0x14, "Class is the wrong size!");
 
+// A buffer with its own mutex (class name from the map).
+struct NtLockBuffer : NtBuffer {
+    OSMutex m_mutex;
+
+    NtLockBuffer() {
+        OSInitMutex(&m_mutex);
+    }
+    virtual ~NtLockBuffer() { }
+};
+static_assert(sizeof(NtLockBuffer) == 0x2C, "Class is the wrong size!");
+
+// A ring of fixed-size elements (class name from the map). One slot always stays free, so a full ring differs from an empty one.
+struct ntCueBuffer : NtBuffer {
+    s32 m_capacity;
+    s32 m_stride;
+    s32 m_read;
+    s32 m_write;
+
+    ntCueBuffer() : m_capacity(0), m_stride(0), m_read(0), m_write(0) { }
+
+    virtual ~ntCueBuffer() {
+        destroy();
+    }
+
+    void create(s32 count, s32 stride, Heaps::HeapType heapType) {
+        m_capacity = count + 1;
+        m_stride = stride;
+        m_read = 0;
+        m_write = 0;
+        NtBuffer::allocBuffer(m_capacity * m_stride, heapType);
+    }
+
+    void destroy() {
+        NtBuffer::freeBuffer();
+        m_capacity = 0;
+        m_stride = 0;
+        m_read = 0;
+        m_write = 0;
+    }
+
+    void clear() {
+        memset(m_buf, 0, m_size);
+        m_read = 0;
+        m_write = 0;
+    }
+
+    s32 getCount() {
+        return (m_capacity + (m_write - m_read)) % m_capacity;
+    }
+
+    void push(u16 element) {
+        memcpy(static_cast<u8*>(m_buf) + m_write * m_stride, &element, m_stride);
+        m_write = (m_write + 1) % m_capacity;
+    }
+
+    s32 getFreeCount() {
+        return m_capacity - 1 - getCount();
+    }
+};
+static_assert(sizeof(ntCueBuffer) == 0x24, "Class is the wrong size!");
+
 struct NtBase {
-    NtBase() : unk4(0) { }
+    NtBase() : m_decodeCallback(NULL) { }
     virtual ~NtBase() { }
     static void clearWork(); // name from the map
     static bool isMatchStatusOnline();
@@ -72,7 +134,7 @@ struct NtBase {
     void clearAppErrorStatus();
     static void setMatchingStatus(int status);
 
-    s32 unk4;
+    void (*m_decodeCallback)(u8 aid, u8* buffer, s32 size); // takes the packets that are not sync commands
 };
 
 class NtReport : public NtBase {

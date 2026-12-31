@@ -59,8 +59,6 @@ void netReport__FPCce(const char*, ...);
 void netMinReport__FPCce(const char*, ...);
 void report__8NtReportFPCce(const char*, ...);
 void setErrorStatus__10NtMatchingFl(s32 error);
-// HYPOTHESIS: the object whose words at 0xA8 and 0x1E0 tell that the session is busy.
-extern char* lbl_805A0390;
 }
 
 // HYPOTHESIS: checks the players of the running match against the expected ones: 0 fine, 1 nobody is left, 2 the
@@ -114,8 +112,6 @@ void netMinReport(const char* fmt, ...);
 
 extern "C" {
 void task__4NtTrFv(NtTr* tr);
-// Map name NtShared::getAckAdvance.
-void fn_80143974(char* shared);
 // HYPOTHESIS: DWC_CloseAllConnectionsHard (the name Ghidra gives it); returns the number of closed connections.
 int fn_8033A534();
 // HYPOTHESIS: DWC_GetServerAID (the name Ghidra gives it).
@@ -2052,7 +2048,7 @@ extern "C" void fn_8014A834() {
     lbl_805A0434->unk94 = OSGetTick() - start;
     f32 elapsed = lbl_805A0434->unk94;
     lbl_805A0434->unk98 = 0.9916667f * lbl_805A0434->unk98 + 0.008333334f * elapsed;
-    fn_80143974(lbl_805A0390);
+    g_NtShared->getAckAdvance();
     if (g_NtMatchingStatus >= 9 && lbl_805A0434->unk94 > OS_USEC_TO_TICKS(33332)) {
         netReport("Large DWC_Process %dus\n", OS_TICKS_TO_USEC(lbl_805A0434->unk94));
     }
@@ -2160,7 +2156,7 @@ extern "C" void fn_8014A834() {
         if (g_Network.m_restart) {
             lbl_805A0434->unk34AA &= ~(1 << lbl_8059E742);
         }
-        int error = *reinterpret_cast<int*>(lbl_805A0390 + 0x1E8);
+        int error = g_NtShared->m_error;
         if (error != 0) {
             NtMatching::setErrorStatus(error);
         } else {
@@ -2178,14 +2174,12 @@ extern "C" void fn_8014A834() {
 // TODO: clean up, give variables real names
 namespace jj_8014B130 {
 extern "C" {
-void fn_8013F658(int);
 void netReport__FPCce(const char*, ...);
 void netMinReport__FPCce(const char*, ...);
 void setMatchingStatus__6NtBaseFi(int);
 int getErrorStr__6NtBaseFl(int, int);
 void clearGlobalAIDStatusLive__19muWifiInterfaceTaskFv(int);
 extern "C" int g_muWifiInterfaceTask;
-extern "C" int lbl_805A0390;
 extern "C" int lbl_805A0434;
 extern "C" int lbl_805A03E0;
 extern "C" int lbl_805A03E8;
@@ -2195,7 +2189,7 @@ extern "C" int g_NtMatchingStatus;
 void setErrorStatus__10NtMatchingFl(int arg0) {
     int taskPtr = g_muWifiInterfaceTask;
     int sel;
-    fn_8013F658(lbl_805A0390);
+    g_NtShared->ntStopSync();
     char* self = (char*)lbl_805A0434;
     if (*(int*)(self + 0x34a4) != 0) {
         *(int*)(self + 0x34a4) = 0;
@@ -2511,12 +2505,7 @@ void NtMatching::watchTask() {
     if (unk34A0 % 60 != 31) {
         return;
     }
-    char* session = lbl_805A0390;
-    bool busy = false;
-    if (*reinterpret_cast<int*>(session + 0xA8) == 6 && *reinterpret_cast<int*>(session + 0x1E0) == 0) {
-        busy = true;
-    }
-    if (busy) {
+    if (g_NtShared->isRunning()) {
         return;
     }
     watchNodeMissMatch();

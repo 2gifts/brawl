@@ -9,15 +9,6 @@
 #include <sr/sr_common.h>
 #include <memory.h>
 
-// HYPOTHESIS: network configuration view; the callback reads only these fields.
-struct ipNetworkLocalPads {
-    u8 unk0[0x199];
-    u8 count;
-    u8 unk19A[3];
-    u8 pads[4];
-    u32 getCount() const { return count; }
-};
-extern ipNetworkLocalPads* lbl_805A0390;
 static ipPadStatus s_networkPads[4] __attribute__((aligned(8)));
 ipSwitch* g_ipSwitch;
 static u32 s_consumedNetworkFrames;
@@ -41,7 +32,7 @@ ipSwitch::ipSwitch() {
 
 #pragma dont_inline on
 void NtShared::ntSetPutProductDataCallback(ntPutProductDataCallback_t callback) {
-    NtPutProductDataCallback = callback;
+    NtPutProductDataCallback = reinterpret_cast<ntPutProductDataCaller_t>(callback);
 }
 #pragma dont_inline reset
 
@@ -64,10 +55,10 @@ void ipSwitch::networkOutCallback(void** data, u32* size) {
     }
     gfPadSystem* pads = g_gfPadSystem;
     if (pads->getGamePadQueueCount() != 0) {
-        const ipNetworkLocalPads* config = lbl_805A0390;
-        u32 count = config->getCount();
+        const NtShared* shared = g_NtShared;
+        u32 count = shared->getLocalPlayerCount();
         output = s_networkPads;
-        const u8* localPads = config->pads;
+        const u8* localPads = shared->m_localPads;
         for (int i = 0; i < count; ++i) {
             u32 pad = localPads[i];
             if (pad == 0xFF) pad = 0;

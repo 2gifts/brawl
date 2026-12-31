@@ -9,7 +9,6 @@
 #include <ip/ip_network_producer.h>
 
 extern "C" {
-void fn_8013FDD4(NetworkUserData* data);
 // HYPOTHESIS: muWifiInterfaceTask::getNetworkError (map name), the error code with its detail.
 int fn_800CBCB0(muWifiInterfaceTask* task, int* detail);
 // HYPOTHESIS: not a static member in the original: the call below passes the task (mu_wifi_interface.h declares it static).
@@ -148,7 +147,7 @@ bool stOperatorNetworkMelee::isPreparedLoadStageEveryone() {
                 goto suspend;
         case 161:;
             }
-            fn_8013FDD4(g_Network.unk34);
+            g_Network.m_shared->setupIDList();
             ST_OPERATOR_SAVE(m_sequence, 166);
         }
     suspend:
@@ -160,17 +159,10 @@ bool stOperatorNetworkMelee::isPreparedLoadStageEveryone() {
 bool stOperatorNetworkMelee::isSync() {
     if (m_isOnline) {
         if (NtBase::isParent()) {
-            NtShared::ntStartSync(g_Network.unk34);
+            g_Network.m_shared->ntStartSync();
             return true;
         }
-        bool result = false;
-        NetworkUserData* data = g_Network.unk34;
-        if (data->unkA8 == 6) {
-            if (data->unk1E0 == 0) {
-                result = true;
-            }
-        }
-        return result;
+        return g_Network.m_shared->isRunning();
     }
     return true;
 }
@@ -196,7 +188,7 @@ void stOperatorNetworkMelee::stopControllerAsync(int arg) {
     if (m_isOnline) {
         if (unk_bss_operator != NULL) {
             unk54 = arg;
-            if (!NtShared::ntRequestStop(g_Network.unk34, arg)) {
+            if (!g_Network.m_shared->ntRequestStop(arg)) {
                 unk5C = arg;
                 unk4A = true;
                 NtShared::ntSetStopCallback(NULL);
@@ -224,7 +216,7 @@ void stOperatorNetworkMelee::abortControllerAsync(int arg) {
     if (m_isOnline) {
         if (unk_bss_operator != NULL) {
             unk58 = arg;
-            if (!NtShared::ntRequestExit(g_Network.unk34, arg)) {
+            if (!g_Network.m_shared->ntRequestExit(arg)) {
                 unk58 = arg;
                 unk4B = true;
                 NtShared::ntSetExitCallback(NULL);

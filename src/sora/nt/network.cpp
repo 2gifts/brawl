@@ -44,7 +44,7 @@ public:
                 return;
             }
             network->unk18 = 30;
-            NtShared::ntRequestExit(network->unk34, 0x65);
+            network->m_shared->ntRequestExit(0x65);
         }
     }
     virtual ~ntResetCallback() { }
@@ -135,7 +135,7 @@ void Network::create(bool restart) {
     m_shared->create(lbl_805A040A);
     m_tr = new (Heaps::Network) NtTr;
     m_tr->create();
-    m_shared->m_unk4 = decodeCmd__4NtTrFUcPUcl;
+    m_shared->m_decodeCallback = decodeCmd__4NtTrFUcPUcl;
     setMatchingKey(lbl_805A0434, "SbxDef7C26 ");
     resetMatching();
     gUnk805a03d8 = 2;
@@ -225,7 +225,6 @@ extern "C" char lbl_8045F260[];
 
 extern "C" void fn_80149EF8(NetworkWork*);
 extern "C" void fn_80143C44(NtBase*);
-extern "C" void fn_8013EFCC(NtBase*);
 
 // TODO: clean up, give variables real names
 extern "C" void fn_80146574(NetworkContext* self) {
@@ -247,7 +246,7 @@ extern "C" void fn_80146574(NetworkContext* self) {
         reinterpret_cast<Class_8042B6D0*>(self->work38)->fn_8004805C(1);
     }
     self->work38 = 0;
-    fn_8013EFCC(self->work34);
+    reinterpret_cast<NtShared*>(self->work34)->destroy();
     if (self->work34 != 0) {
         reinterpret_cast<Class_8042B6D0*>(self->work34)->fn_8004805C(1);
     }
@@ -270,16 +269,13 @@ extern "C" char lbl_8045F1D8[];
 extern "C" int gUnk805a03d8;
 extern "C" int g_NtMatchingStatus;
 extern "C" int lbl_805A03E8;
-extern "C" void* lbl_805A0390;
 extern "C" void* lbl_805A0434;
 extern "C" void* g_muWifiInterfaceTask;
 
 s32 fn_801DEDC4(OSMutex* m);
 void fn_8014A828(void* param);
-int fn_801400EC(void* p);
 int fn_80149910(void* p);
 void fn_80146574(void* p);
-int fn_80146878(void* p, int v);
 void fn_8004A914(void* p, int v);
 void* getInstance__8ipSwitchFv(void);
 void netReport__FPCce(const char*, ...);
@@ -301,21 +297,21 @@ void fn_80146950(void* arg0) {
             break;
         case 4: {
             static_cast<NtMatching*>(static_cast<void*>(lbl_805A0434))->watchTask();
-            fn_801400EC(lbl_805A0390);
+            g_NtShared->task();
             if (lbl_805A03E8 == 0) {
                 char* addr = (char*)lbl_805A0434 + 0x34ac;
                 unsigned char c = *addr;
                 *addr = c & 0xFFFFFF00;
                 if (c != 0) {
                     netReport__FPCce(base + 0x1a0);
-                    fn_80146878(arg0, 1);
+                    static_cast<Network*>(arg0)->disconnectAll(true);
                 }
             }
             break;
         }
         case 6: {
             static_cast<NtMatching*>(static_cast<void*>(lbl_805A0434))->watchTask();
-            fn_801400EC(lbl_805A0390);
+            g_NtShared->task();
             if (lbl_805A03E8 == 0 && g_NtMatchingStatus == 5) {
                 gUnk805a03d8 = 3;
                 netReport__FPCce(base + 0x1b4);
