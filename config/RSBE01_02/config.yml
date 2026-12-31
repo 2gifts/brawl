@@ -18,6 +18,7 @@ force_active:
 - getPos__8MuObjectFP5Vec3f
 - __get_typeid
 - create__13hkSystemClockFv
+- startFileReadSyncMode__13ipKeyRecorderFv
 - __dt__27hkSingleton<12hkScratchpad>Fv
 - __dt__12hkScratchpadFv
 - __vt__12hkScratchpad

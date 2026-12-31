@@ -204,7 +204,7 @@ public:
 
 // HYPOTHESIS: whether a hit with the given slip chance knocks the fighter down by slipping (banana-style); kind 1 is the ground
 // attack and kinds 2 to 4 follow the abnormal states.
-bool ftUtil::isSlip(float chance, soModuleAccesser* acc, int kind) {
+bool ftUtil::isSlip(soModuleAccesser* acc, int kind, float chance) {
     if (acc->getWorkManageModule().isFlag(0x12000025) != true) {
         int entry = acc->getWorkManageModule().getInt(0x10000000);
         if (g_ftManager->getOwner(entry)->isSlipInterval() == true && acc->getWorkManageModule().getInt(0x10000009) > 0) {

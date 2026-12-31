@@ -276,7 +276,7 @@ bool ftGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         }
         acCmdArg kindArgCopy = term->getArg(0);
         acCmdArg* kindArg = &kindArgCopy;
-        return ftUtil::isSlip(0.0f, moduleAccesser, kindArg->getIntData());
+        return ftUtil::isSlip(moduleAccesser, kindArg->getIntData(), 0.0f);
     }
     case 10005:
         return ftUtil::isBodyUp(moduleAccesser);
@@ -288,21 +288,11 @@ bool ftGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         if (!energy->isEnable() || energy->isSuspend() == true) {
             return false;
         }
-        bool flicked = false;
-        bool result = false;
-        if (moduleAccesser->getControllerModule().getStickY() <=
-                soValueAccesser::getConstantFloat(moduleAccesser, 0xc5f, 0) &&
-            moduleAccesser->getControllerModule().getFlickY() <
-                soValueAccesser::getConstantInt(moduleAccesser, 0x59ff, 0)) {
-            flicked = true;
-        }
-        if (flicked) {
-            float speedY = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
-            if (speedY < 0.0f) {
-                result = true;
-            }
-        }
-        return result;
+        return moduleAccesser->getControllerModule().getStickY() <=
+                   soValueAccesser::getConstantFloat(moduleAccesser, 0xc5f, 0) &&
+               moduleAccesser->getControllerModule().getFlickY() <
+                   soValueAccesser::getConstantInt(moduleAccesser, 0x59ff, 0) &&
+               moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y < 0.0f;
     }
     case 10007:
         if (!moduleAccesser->getWorkManageModule().isFlag(0x12000008) ||
