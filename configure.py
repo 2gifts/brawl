@@ -2035,7 +2035,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_lw.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_entry.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_rebirth.cpp"),
-            Object(NonMatching, "mo_fighter/ft_iceclimber/ft_iceclimber.cpp"),
+            Object(Matching, "mo_fighter/ft_iceclimber/ft_iceclimber.cpp"),
         ],
     },
     {

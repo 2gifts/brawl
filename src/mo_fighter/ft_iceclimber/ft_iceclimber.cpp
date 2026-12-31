@@ -4,10 +4,13 @@ template <class T> class soArrayFixed;
 template <typename BC> class ftFighterBuilder;
 template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
 template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, template <typename, typename, typename, int> class Unit, typename Root, typename Next, int Index> class soLineInvertHierarchy;
 template <typename List, typename Transactors> class soKineticMediatorImpl;
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_REL_LINK_EXTERN
 #define FT_LINK_ORDER
+#define SO_LINE_INVERT_HIERARCHY_FIRST_IMPLICIT_DTOR
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
 #define SO_ANIM_CMD_ADDRESS_PACK_ARRAYS_FIRST
 #define FT_CLASS_ORDER_ANIM_CMD_TABLE
 #define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
@@ -35,7 +38,6 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define SO_ARRAY_LINE_HIERARCHY_RENAMED
 #define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
 #define FT_ARTICLE_KIND_INFO ftPopoArticleKindInfo
-#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
 #define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
 #define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
 #define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
@@ -555,15 +557,12 @@ void ftPopo::notifyEventChangeSituation(SituationKind kind, SituationKind prevKi
     Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser);
 }
 
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftPopoTransactor* ftPopoTransactor::getInstance() {
+// Inline, defined after its first use: the instance and its guard are then weak and sit after the singleton holders'
+// statics in .bss, while the destructor registration stays here in definition order.
+inline ftPopoTransactor* ftPopoTransactor::getInstance() {
     static ftPopoTransactor instance;
     return &instance;
 }
-#pragma pool_data reset
 
 // The other fighter of the entry (none when the entry has just one).
 Fighter* ftPopo::getPartner() {
