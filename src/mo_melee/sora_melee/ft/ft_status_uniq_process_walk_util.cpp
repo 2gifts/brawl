@@ -21,8 +21,8 @@ namespace ft_status_uniq_process_walk_util_link_ref {
 }
 
 static inline int getWalkMotionKind(const int* motionKinds, float speed, float speedMul) {
-    return speed >= 0.75f * speedMul ? motionKinds[0]
-                                     : speed >= 0.5f * speedMul ? motionKinds[1] : motionKinds[2];
+    float fastSpeed = 0.75f * speedMul;
+    return speed >= fastSpeed ? motionKinds[0] : speed >= 0.5f * speedMul ? motionKinds[1] : motionKinds[2];
 }
 
 static inline float calcWalkRate(soModuleAccesser* moduleAccesser, const int* motionKinds, int kind, float speed,
@@ -46,18 +46,16 @@ static inline float calcWalkRate(soModuleAccesser* moduleAccesser, const int* mo
 extern "C" {
 
 void fn_27_164BF0(soModuleAccesser* moduleAccesser, const int* motionKinds, int speedWork, int rateWork, float speedMul) {
-    // MATCH-ONLY: the original pools 0.625 and 1.0 (folded from the last call) ahead of the 0.0 start frame.
-    (void)0.75f;
-    (void)0.5f;
-    (void)0.25f;
-    (void)0.625f;
-    (void)1.0f;
-    // MATCH-ONLY: the original rounds the absolute value from a double temporary (fabs f1; frsp f30, f1).
+    // The absolute value is rounded from a double temporary (fabs, then frsp), as in gr_adventure_elasticity.
     double absSpeed = fabs(moduleAccesser->getWorkManageModule().getFloat(speedWork));
     float speed = absSpeed;
     soMotionModule* motion = &moduleAccesser->getMotionModule();
     int kind = getWalkMotionKind(motionKinds, speed, speedMul);
     float rate = calcWalkRate(moduleAccesser, motionKinds, kind, speed, speedMul, rateWork);
+    // BYTES: unused; they put the middle-walk divisor and the second rate's multiplier of the last call (0.625 and 1.0,
+    // folded there) ahead of the 0.0 start frame in the constant pool, as the unused angle in ft_dedede does.
+    float midDivisor = 0.625f;
+    float secondSpeedMul = 1.0f;
     float frame = 0.0f;
     motion->getEndFrame(kind);
     soMotionChangeParam param;
@@ -73,7 +71,7 @@ void fn_27_164BF0(soModuleAccesser* moduleAccesser, const int* motionKinds, int 
 }
 
 void fn_27_164E48(soModuleAccesser* moduleAccesser, const int* motionKinds, int speedWork, int rateWork, float speedMul) {
-    // MATCH-ONLY: the original rounds the absolute value from a double temporary (fabs f1; frsp f30, f1).
+    // The absolute value is rounded from a double temporary (fabs, then frsp), as in gr_adventure_elasticity.
     double absSpeed = fabs(moduleAccesser->getWorkManageModule().getFloat(speedWork));
     float speed = absSpeed;
     soMotionModule* motion = &moduleAccesser->getMotionModule();
@@ -158,9 +156,11 @@ void fn_27_165458(soModuleAccesser* moduleAccesser, int speedWork, float speed, 
     }
     float brake = soValueAccesser::getConstantFloat(moduleAccesser, 0xbbc, 0) / speedMax;
     if (0.0f == target) {
-        // MATCH-ONLY: the casts give the original's fabs/frsp pairs and register order.
-        float absSpeed = (float)(double)nw4r::math::FAbs(speed);
-        float absBrake = (float)(double)nw4r::math::FAbs(brake);
+        // Rounded from double temporaries, as in fn_27_164BF0.
+        double wideSpeed = nw4r::math::FAbs(speed);
+        double wideBrake = nw4r::math::FAbs(brake);
+        float absSpeed = wideSpeed;
+        float absBrake = wideBrake;
         if (absBrake > absSpeed) {
             delta = -speed;
         } else {
