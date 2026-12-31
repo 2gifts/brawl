@@ -1,7 +1,8 @@
 #define YK_STAGE_NO_BIND_TAIL
 #define IP_NULL_INPUT_CONT_NO
 #define SO_ARRAY_FIXED_PURE_IS_NULL
-#define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: register choice of the inline Vec3f add in updateCallBack
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define MT_VEC3F_ADD_NATIVE_ORDER // BYTES: unit-wide operator variant (mt_vector.h): the sum stays in the right operand registers
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -29,8 +30,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_metalgear/gr_metalgear.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -60,8 +62,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
 #include <yk/yk_normal.h>
 #include <st_metalgear/st_metalgear.h>
@@ -538,7 +538,14 @@ void grMetalgearWall::updateCallBack(float deltaFrame) {
             }
             Vec3f offset;
             grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
-            data->m_offsetPos = offset = m_pos + m_shake;
+            // The sum is copied member by member (float moves); the unit's Vec3f assignment is the aggregate one.
+            Vec3f sum = m_pos + m_shake;
+            offset.m_x = sum.m_x;
+            offset.m_y = sum.m_y;
+            offset.m_z = sum.m_z;
+            data->m_offsetPos.m_x = offset.m_x;
+            data->m_offsetPos.m_y = offset.m_y;
+            data->m_offsetPos.m_z = offset.m_z;
 
         }
     }
@@ -563,16 +570,7 @@ void grMetalgearWall::setHit() {
     m_hitData->m_endOffsetPos.m_z = -nodePos.m_z;
     m_hitData->m_size = 10.0f;
     m_hitData->m_shapeType = soCollision::Shape_Capsule;
-    // MATCH-ONLY: the copy of a hit sphere to its simple form in blocks. The real form is `*simple = *hit` (the
-    // implicit soCollisionHitSphere assignment, see so/collision/templates/so_collision_hit_part.h), which needs the
-    // aggregate Vec3f copy (MT_VEC3F_IMPLICIT_ASSIGN), but the other Vec3f assignments of this unit are float-wise.
-    soCollisionHitData::Simple* simple = m_hitSimple;
-    soCollisionHitData* hit = m_hitData;
-    struct F3 { float x, y, z; };
-    struct F6 { F3 a, b; };
-    *reinterpret_cast<F6*>(simple) = *reinterpret_cast<F6*>(hit);
-    simple->m_size = hit->m_size;
-    reinterpret_cast<u8*>(simple)[0x1C] = reinterpret_cast<u8*>(hit)[0x1C];
+    *m_hitSimple = *m_hitData;
     m_hitSimple->m_height = soCollisionHitData::Height_Low;
     m_hitSimple->m_nodeIndex = 0;
     m_hitSet->m_elements = m_hitSimple;
