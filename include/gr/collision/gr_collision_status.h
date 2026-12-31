@@ -148,6 +148,33 @@ public:
     bool m_missStepL : 1;
     bool m_isCloudThrough : 1;
     // 115
+#ifdef GR_COLL_STATUS_FLAGS_73 // opt-in (so_ground_shape_impl.cpp): the byte is also copied as a whole
+    // HYPOTHESIS: the bits of this byte form a small struct of their own (soGroundShapeImpl::update copies it,
+    // changes one bit and writes it back).
+    struct Flags73 {
+        bool m_isCloudThroughOut : 1;
+        bool m_attackPointFlag : 1;
+        bool m_isCorrectIgnoreSlope : 1;
+        bool m_tracerType : 1;
+        bool m_isEventToGround : 1;
+        bool m_ledgeSomething : 1;
+        bool m_testDynamicCollision : 1;
+        bool : 1;
+    };
+    union {
+        struct {
+            bool m_isCloudThroughOut : 1;
+            bool m_attackPointFlag : 1;
+            bool m_isCorrectIgnoreSlope : 1;
+            bool m_tracerType : 1;
+            bool m_isEventToGround : 1;
+            bool m_ledgeSomething : 1;
+            bool m_testDynamicCollision : 1;
+            bool : 1;
+        };
+        Flags73 m_flags73;
+    };
+#else
     bool m_isCloudThroughOut : 1;
     bool m_attackPointFlag : 1;
     bool m_isCorrectIgnoreSlope : 1;
@@ -156,6 +183,7 @@ public:
     bool m_ledgeSomething : 1;
     bool m_testDynamicCollision : 1;
     bool : 1;
+#endif
 
     // 116
     bool m_unk74_0 : 1; // cleared by resetStatus
