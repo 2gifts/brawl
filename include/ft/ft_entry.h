@@ -295,7 +295,7 @@ public:
     bool isResult();
     void setController(bool isActive, bool isLogActive);
     // HYPOTHESIS: whether a fighter of the entry lies in rect (includeSub == 1: the sub fighter counts too).
-    bool isIncludeFighter(float* rect, Vec3f* out, u32 includeSub);
+    bool isIncludeFighter(float* rect, Vec3f* out, u32 includeSub) const;
     void toStartSequence(u8 mode);
     void setWarp(Vec3f* pos, float lr, u32 flags);
     void standby(int unk);
