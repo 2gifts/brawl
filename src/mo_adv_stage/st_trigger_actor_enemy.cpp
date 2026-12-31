@@ -409,6 +409,12 @@ enum {
     EnemyMessage_BossPackunDeadRight = 1001
 };
 
+// HYPOTHESIS: name. The slot by its unsigned number: its offset is not shared with the store of updateCallBack that
+// indexes with the int.
+static inline const stActTriggerEnemyPopSlot* getSlot(const stActTriggerEnemyPop* trigger, u32 index) {
+    return &trigger->m_slots[index];
+}
+
 void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
     int index = searchSlot(createId);
     if (index < 0) {
@@ -427,8 +433,7 @@ void stActTriggerEnemyPop::updateCallBack(u32 createId, u32 message) {
         }
         break;
     case EnemyMessage_EraseId:
-        // MATCH-ONLY: the unsigned index keeps the compiler from sharing the slot offset with the store below.
-        if (g_stEnemyIdManager && m_slots[static_cast<u32>(index)].unk2) {
+        if (g_stEnemyIdManager && getSlot(this, index)->unk2) {
             g_stEnemyIdManager->removeEnemyId(createId);
             m_slots[index].unk2 = 0;
         }
