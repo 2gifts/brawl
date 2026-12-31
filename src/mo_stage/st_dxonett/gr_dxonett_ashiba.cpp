@@ -2,18 +2,15 @@
 #include <ef/ef_id.h>
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
+#include <snd/snd_id.h>
 #include <st_dxonett/gr_dxonett.h>
-
-// MATCH-ONLY: Ground::isCollisionStatusOwnerTask takes the category flags as an int pointer in the original (the symbol
-// of sora_melee is ...FP12grCollStatusPi).
-extern "C" bool isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(Ground* ground, grCollStatus* collStatus, int* flag);
 
 static int sLandCategoryFighter = 1;
 static int sLandCategoryItem = 4;
 
-// MATCH-ONLY: one inline that fills the slot and takes the offset by value reproduces the original's temporary copies and
-// store order (gr_greenhill_break.cpp has the same one).
-static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId, Vec2f offset) {
+// HYPOTHESIS: name. Fills a sound effect slot of the gimmick, the offset taken by value; each store indexes the slot
+// array again (Effect_Info::set on the slot reads the array once). gr_greenhill_break.cpp has the same one.
+static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, SndID soundId, Vec2f offset) {
     gimmick->m_soundEffects[index].m_id = soundId;
     gimmick->m_soundEffects[index].m_repeatFrame = 0;
     gimmick->m_soundEffects[index].m_nodeIndex = 0;
@@ -49,7 +46,7 @@ grDxOnettAshiba::grDxOnettAshiba(const char* taskName) : grDxOnett(taskName) {
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 0x10;
     createSoundWork(1, 1);
-    setSoundEffectSlot(this, 0, 0x1DD2, Vec2f(0.0f, 0.0f));
+    setSoundEffectSlot(this, 0, snd_se_stage_Onett_tree1, Vec2f(0.0f, 0.0f));
 }
 
 grDxOnettAshiba::~grDxOnettAshiba() { }
@@ -137,8 +134,8 @@ void grDxOnettAshiba::updateCallBack(float deltaFrame) {
 }
 
 void grDxOnettAshiba::receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* joint, bool isStartCollision) {
-    if (isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(this, collStatus, &sLandCategoryFighter) == 1
-        || isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(this, collStatus, &sLandCategoryItem) == 1) {
+    if (isCollisionStatusOwnerTask(collStatus, &sLandCategoryFighter) == 1
+        || isCollisionStatusOwnerTask(collStatus, &sLandCategoryItem) == 1) {
         if (isStartCollision == 1) {
             m_landed = 1;
             m_speed = -1.5f;
