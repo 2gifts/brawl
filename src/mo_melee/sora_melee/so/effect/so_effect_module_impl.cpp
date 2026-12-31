@@ -15,7 +15,6 @@
 #define SO_ANIM_CMD_MODULE_IMPL_CARVED
 #define SO_EFFECT_ENUMERATOR_DTOR
 #define SO_EFFECT_ENUMERATOR_OUT_OF_LINE
-#define SO_ARRAY_LIST_DTOR_EXTERN
 #define SO_EFFECT_ARRAY_DTOR_EXTERN
 #define SO_EFFECT_LIST_UNIT_CTOR_EXTERN
 #define SO_EVENT_OBSERVER_CHECK_ORDER
@@ -24,8 +23,27 @@
 #define EC_MGR_GET_INST_IN_UNIT
 #define SO_ARRAY_LIST_UNIT_DTOR_OUT_OF_CLASS
 #define SO_ARRAY_FIXED_EXTERNAL_IS_EMPTY
+#define SO_ARRAY_FIXED_PURE_IS_NULL // the original array vtables have 0 in the isNull slot
 #define SO_ARRAY_LIST_ENUMERATOR_EXTERN
 #define SO_ARRAY_LIST_ENUMERATOR_IS_END_OUT_OF_CLASS
+// BYTES, link order: the forms of the original headers that decide the order of the unit's type records and vtables.
+// The list's constructor and destructor are defined below its class, so its vtable comes after the event unit wrappers;
+// the observers' addObserver is inline (its private part below the class: the wrappers come at the end), their handlers
+// pure; the observer base's constructor and destructor are below its class (its vtables come last).
+#define SO_ARRAY_LIST_OUT_OF_CLASS
+#define SO_OBSERVER_INTERFACES_NATIVE
+#define SO_MODULE_PURE
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
+#define SO_EFFECT_SCREEN_FWD
+// The classes in the original's order of definition: the interfaces, then the observers in the order of the module's bases.
+#include <so/so_null.h>
+#include <so/effect/so_effect_module.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <so/status/so_status_event_presenter.h>
+#include <so/model/so_model_event_presenter.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/collision/so_collision_shield_event_presenter_shield.h>
 #include <ec/ec_mgr.h>
 #include <so/effect/so_effect_continual.h>
 #include <so/effect/so_effect_module_impl.h>
@@ -99,8 +117,6 @@ template <typename T>
 void soEventObserver<T>::addObserver(s16, s8) { }
 
 
-template <typename T, s32 C>
-soArrayList<T, C>::~soArrayList() { }
 
 
 #include <so/model/so_model_module_simple.h>
