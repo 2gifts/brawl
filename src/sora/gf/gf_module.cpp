@@ -68,7 +68,7 @@ gfModule* gfModule::create(void* heap, void* buffer, size_t size) {
     for (OSImportInfo* end = reinterpret_cast<OSImportInfo*>((u32)imp + impSize); imp < end; imp++) {
         imp->offset += diff;
     }
-    OSReport("\x1B[34m <<gfModule>> create Instance (adr:0x%08x  size:0x%08x text:0x%08x) \x1B[00m \n", header, bufSize + 0x8C, header->getTextSectionAddr());
+    OSReport("\x1B[34m <<gfModule>> create Instance (adr:0x%08x  size: 0x%08x text:0x%08x) \x1B[00m \n", header, bufSize + 0x8C, header->getTextSectionAddr());
     if (module != NULL) {
         module->m_flags &= ~0xC0;
         module->m_header = header;
