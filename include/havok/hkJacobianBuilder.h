@@ -17,12 +17,12 @@ struct hkJacobianBuilder {
     static void exitBuilder();
     static void copyJacRegToJac1Reg();
     // Out-of-line (weak) copies in hkSimpleContactConstraintInfo.o: buildLinearBegin 0x802943E4, getInvJac01Optimized
-    // 0x80294924 (fn_80294924), buildAngularBegin 0x80294DD4; the first and last come from the inline bodies below.
+    // 0x80294924, buildAngularBegin 0x80294DD4; the first and last come from the inline bodies below.
     static void buildLinearBegin(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
                                  const hkVector4& position, const hkVector4& direction, hkJacobianBuilder* jac,
                                  hkReal tau);
     static hkReal getInvJac01Optimized(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
-                                       const hkJacobianBuilder* jacs, hkReal tau, hkReal coupling);
+                                       hkJacobianBuilder* jacs, hkReal tau, hkReal coupling);
     static void buildAngularBegin(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
                                   const hkVector4& direction, hkJacobianBuilder* jac, hkReal tau);
     void mulInvJacDiag(float s);

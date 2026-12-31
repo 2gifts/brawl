@@ -93,6 +93,7 @@
 // yet, so it is defined below as a plain function instead of using the header inline.
 #define HK_VECTOR4_OUTLINE_SETMUL3
 #include <havok/hkSolver.h>
+#include <havok/hkPadSpu.h>
 #include <havok/hkJacobianSchema.h>
 #include <havok/hkJacobianHeaderSchema.h>
 #include <havok/hkJacobianBuilder.h>
@@ -410,8 +411,8 @@ static hkBool s_hkSolver_unk(false);
 // Per-step state handed to the jacobian stepper: the step index and a factor that is 1 on the first micro step
 // and 0 after it. HYPOTHESIS: the names.
 struct hkSolverStepTemp {
-    int m_step;           // 0x00
-    hkReal m_firstFactor; // 0x04
+    int m_step;                     // 0x00
+    hkPadSpu<hkReal> m_firstFactor; // 0x04
 };
 extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, char* schema, u8* base,
                            u8* jacobians, hkReal* sum);
@@ -759,7 +760,7 @@ static inline void hkSolveStepBody(const hkSolverInfo& info, hkSolverStepTemp& t
 
 extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
     hkSolverStepTemp temp;
-    temp.m_firstFactor = 0.0f;
+    temp.m_firstFactor.m_value = 0.0f;
     temp.m_step = 0;
     hkSolveStepBody(info, temp, schemas, base, jacobians, sum);
 }
@@ -1069,12 +1070,12 @@ extern "C" bool hkSolveConstraints(const hkSolverInfo& info, void* schemas, hkVe
     for (int i = 0; i < info.m_unk12C; i++) {
         hkSolverStepTemp temp;
         temp.m_step = i;
-        temp.m_firstFactor = 1.0f;
+        temp.m_firstFactor.m_value = 1.0f;
         n = info.m_unk130;
         do {
             hkDebugPrintfAccumulators(i, info, accumulators);
             fn_80298EAC(info, temp, (char*)schemas, (u8*)accumulators, (u8*)elemTemp, (hkReal*)elemTempEnd);
-            temp.m_firstFactor = 0.0f;
+            temp.m_firstFactor.m_value = 0.0f;
         } while (--n > 0);
         int last = 0;
         if (i == info.m_unk12C - 1) {
@@ -1489,7 +1490,6 @@ extern "C" void* fn_8029878C(void* const* p);
 extern "C" void* fn_80298794(void* const* p);
 extern "C" void* fn_8029879C(void* const* p);
 extern "C" void* fn_802987A4(void* const* p);
-extern "C" hkReal fn_80295128(const void* p);
 extern "C" void fn_8029225C(hkChainSolverInfo* info, void* velocities);
 extern "C" void fn_80292F3C(hkChainSolverInfo* info, void* temp);
 extern "C" void fn_80293304(hkChainSolverInfo* info, int* index, int* channel, hkReal* value, void* status);
@@ -1524,7 +1524,7 @@ extern "C" void fn_80297B4C(const hkSolverInfo& info, hkSolverStepTemp& temp, u8
     for (int i = 0; i < fn_80298258(&ci.m_numChains); i++) {
         for (int k = 0; k < 3; k++) {
             hkReal rhs = aj->getAngularRhs();
-            hkReal f = fn_80295128(&temp.m_firstFactor);
+            hkReal f = temp.m_firstFactor;
             hkReal v = ((const hk3dAngularMotorSolverInfo*)fn_80298784(&ci.m_childStatus))[i].unk04[k][3];
             aj->setAngularRhs(rhs + v * f);
             // TODO: clean up - hk2AngJacobian has no declared size yet (it is 0x20 bytes).
@@ -1686,7 +1686,7 @@ struct hkSolverMotorSchema {
 extern "C" void fn_8029BEB4(const hkSolverInfo& info, hkSolverStepTemp& temp, hkSolverMotorSchema& schema, hkVector4* angular,
                             hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     hkReal rhs = angular[1].w;
-    hkReal factor = temp.m_firstFactor;
+    hkReal factor = temp.m_firstFactor.m_value;
     angular[1].w = schema.m_velocity * factor + rhs;
     hkReal error = hkSolver_angularDv0(angular, a, b, info, schema.m_tau, schema.m_damping);
     const hkReal& invJacDiag = angular[0].w;
@@ -2044,7 +2044,7 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, co
 extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, hkSolverMotorSchema* schema, hkVector4* jac,
                             hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     hkReal rhs = jac[0].w;
-    hkReal factor = ((const hkSolverStepTemp*)temp)->m_firstFactor;
+    hkReal factor = ((const hkSolverStepTemp*)temp)->m_firstFactor.m_value;
     rhs += schema->m_velocity * factor;
     jac[0].w = rhs;
     hkReal dv = fn_80296EF0(jac, a, b, info, schema->m_tau, schema->m_damping);

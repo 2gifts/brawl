@@ -750,7 +750,6 @@ namespace hkPoweredChainBuild {
 extern "C" void* fn_80289814(void* padSpu);
 extern "C" void fn_8028965C(void* dst, const hkConstraintQueryIn& src);
 extern "C" void fn_8029875C(void* padSpu, const void* value);
-extern "C" void* fn_80295110(void* padSpu);
 extern "C" void* fn_80296ED8(void* base, int offset);
 extern "C" float* fn_80297488(void* quaternion, int i);
 extern "C" void fn_8029873C(void* padSpu, float value);
@@ -819,8 +818,9 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
         fn_8029875C(inCopyStorage + 0x2c,
                     (void*)((IntFn2)fn_802DB564)((int)accumulators, *(int*)(entity + 0x1b0)));
         int offset;
-        ((VoidFn2)fn_802DBAE4)(offsetsStorage, ((PtrFn3)fn_802DB57C)(&offset, accumulators,
-                                                                      fn_80295110(inCopyStorage + 0x2c)));
+        ((VoidFn2)fn_802DBAE4)(offsetsStorage,
+            ((PtrFn3)fn_802DB57C)(&offset, accumulators,
+                (const hkVelocityAccumulator*)((const hkConstraintQueryIn*)inCopyStorage)->m_bodyB));
         ((VoidFn2)jj_fn_802DBB04::fn_802DBB04)(inCopyStorage + 0x34, &motion->getTransform());
     }
     hkConstraintQueryOut outCopy;
@@ -841,8 +841,9 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
             fn_8029875C(inCopyStorage + 0x2c,
                         (void*)((IntFn2)fn_802DB564)((int)accumulators, *(int*)(entity + 0x1b0)));
             int offset;
-            ((VoidFn2)fn_802DBB4C)(offsetsStorage, ((PtrFn3)fn_802DB57C)(&offset, accumulators,
-                                                                          fn_80295110(inCopyStorage + 0x2c)));
+            ((VoidFn2)fn_802DBB4C)(offsetsStorage,
+                ((PtrFn3)fn_802DB57C)(&offset, accumulators,
+                    (const hkVelocityAccumulator*)((const hkConstraintQueryIn*)inCopyStorage)->m_bodyB));
             ((VoidFn2)jj_fn_802DBB04::fn_802DBB04)(inCopyStorage + 0x34, &motion->getTransform());
         }
         hkVector4 pivotA;

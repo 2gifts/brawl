@@ -375,7 +375,12 @@ struct hkVector4 {
         index = i;
         return mask;
     }
+#ifdef HK_VECTOR4_LENGTH_SQUARED_DOT3
+    // BYTES: the contact builder emits the out-of-line dot product with lengthSquared3, before normalize3.
+    hkSimdReal lengthSquared3() const { return dot3(*this); }
+#else
     hkSimdReal lengthSquared3() const { return x * x + y * y + z * z; }
+#endif
     hkSimdReal lengthSquared4() const { return x * x + y * y + z * z + w * w; }
     // 1 / (approximate reciprocal square root): the out-of-line copy in hkSimpleContactConstraintInfo.o.
     hkSimdReal length3() const { return 1.0f / hkVector4_sqrtInverse(lengthSquared3()); }

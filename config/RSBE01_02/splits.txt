@@ -3552,6 +3552,7 @@ havok/hkSimpleContactConstraintInfo.cpp:
 	extab       start:0x80006678 end:0x800066A8
 	extabindex  start:0x800099C4 end:0x80009A0C
 	.text       start:0x80293CBC end:0x802951A0
+	.sdata2     start:0x805A3E10 end:0x805A3E48
 
 havok/hkMotorBuildJacobian.cpp:
 	extab       start:0x800066A8 end:0x800066B0

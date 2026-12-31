@@ -13,5 +13,6 @@ struct hkPadSpu {
         return *this;
     }
     operator T() const { return m_value; }
+    T operator->() const { return m_value; }
     operator T*() { return &m_value; }
 };

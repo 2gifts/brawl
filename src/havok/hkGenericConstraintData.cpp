@@ -624,7 +624,6 @@ extern "C" void fn_8028965C(void* dst, const void* src);
 extern "C" void* fn_802DBBB8(const void* p);
 extern "C" hkVector4* fn_802DB8A0(hkMatrix3* m, int column);
 extern "C" const hkMatrix3* getRotation__11hkTransformCFv(const hkTransform* t);
-extern "C" hkReal fn_80295128(const void* p);
 extern "C" void fn_8029873C(void* p, hkReal v);
 extern "C" void fn_802DBB28(void* dst, const void* src);
 void hkReplacePreviousRhs(const hkConstraintQueryIn& in, hkConstraintQueryOut& out, int rowsBack, hkReal rhs);
@@ -740,7 +739,7 @@ void hkGenericConstraintData::hatchScheme(hkGenericConstraintDataScheme* scheme,
         case 22: {
             hkReal scale = (*data)(0);
             data++;
-            fn_8029873C(inCopy + 0x20, scale * fn_80295128(inCopy + 0x20));
+            fn_8029873C(inCopy + 0x20, scale * (hkReal)q.m_tau);
             break;
         }
         case 23:
