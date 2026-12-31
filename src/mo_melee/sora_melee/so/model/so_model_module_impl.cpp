@@ -6,6 +6,9 @@
 #define WN_ARTICLE_ANIMCMD_INT // the anim cmd observer's last parameter is int, so notifyEventAnimCmd overrides it
 #define NW4R_G3D_RES_TLUT_OBJ_DATA // palettes of the color indexed textures
 #define SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY
+#define AC_ANIM_CMD_ARG_LIST_WRAPPED // getArgList returns an acCmdArgList
+#define SO_ARRAY_CONTRACTIBLE_TABLE_ACCESSORS_OUT_OF_CLASS // the argument table's functions come at the end of the unit
+#define SO_MODEL_SET_NODE_CONVERT_DATA_OUT_OF_CLASS // defined in this unit
 #define SO_MODEL_LOUPE_NO_UNSIGNED // getLoupeNo returns the loupe number unsigned
 #define SO_LINK_MODULE_SEND_ENV_MAP_TASK_ID // switchEnvMap passes the task id to the link module
 #include <gf/gf_3d_scene.h>
@@ -138,21 +141,20 @@ soModelModuleImpl::~soModelModuleImpl() {
     }
 }
 
-// MATCH-ONLY: each model is built by its own inline, which fixes the stack layout of constructInstance; the module
-// accesser is taken by reference so that the member is read again at each use.
-static inline nw4r::g3d::ScnMdl* createShadowScnMdl(soModuleAccesser* const& acc, u32 index, u32 mdlResId) {
-    nw4r::g3d::ResFile shadowFile = acc->getResourceModule().getMdlFile(index, mdlResId);
+// HYPOTHESIS: the names of the two inline members that build a model.
+inline nw4r::g3d::ScnMdl* soModelModuleImpl::createShadowScnMdl(u32 index, u32 mdlResId) {
+    nw4r::g3d::ResFile shadowFile = m_moduleAccesser->getResourceModule().getMdlFile(index, mdlResId);
     nw4r::g3d::ResMdl mdl = shadowFile.GetResMdl(0);
     nw4r::g3d::ResFile::Init(&shadowFile);
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(acc->getHeapModule().getNWModelInstanceHeap());
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
     u32 size = 0;
     return nw4r::g3d::ScnMdl::Construct(allocator, &size, mdl, 0x40, 1, nw4r::g3d::ScnMdl::NewScnMdl);
 }
 
-static inline nw4r::g3d::ScnMdl* createDefaultScnMdl(soModuleAccesser* const& acc, const u8* data) {
+inline nw4r::g3d::ScnMdl* soModelModuleImpl::createDefaultScnMdl(const u8* data) {
     nw4r::g3d::ResFile file(const_cast<u8*>(data));
     nw4r::g3d::ResMdl mdl = file.GetResMdl(0);
-    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(acc->getHeapModule().getNWModelInstanceHeap());
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
     u32 size = 0;
     return nw4r::g3d::ScnMdl::Construct(allocator, &size, mdl, 0, 1, nw4r::g3d::ScnMdl::NewScnMdl);
 }
@@ -160,7 +162,7 @@ static inline nw4r::g3d::ScnMdl* createDefaultScnMdl(soModuleAccesser* const& ac
 void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, bool p3, u32 kind, void* resFile,
                                           const char* refFBTexName, const char* envMapMatName, u32 mdlResId,
                                           void* shadowNode, u8 loupeNo, int priorityDrawXlu) {
-    if (m_scnMdl != NULL) {
+    if (soModelModuleSimple::getScnMdl() != NULL) {
         return;
     }
     m_instanceKind = kind;
@@ -178,7 +180,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
                 shadowNode = reinterpret_cast<void*>(m_shadowNodeOverride);
             }
             if (shadowNode != NULL) {
-                nw4r::g3d::ScnMdl* shadowScnMdl = createShadowScnMdl(m_moduleAccesser, g_shadowMdlFileIndex, mdlResId);
+                nw4r::g3d::ScnMdl* shadowScnMdl = createShadowScnMdl(g_shadowMdlFileIndex, mdlResId);
                 void (*setCondition)(nw4r::g3d::ScnObj*) = soModelModuleScnObjCallback::SetCallbackCondition;
                 shadowScnMdl->m_callback = &m_scnObjCallback;
                 setCondition(shadowScnMdl);
@@ -198,7 +200,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
             // BYTES: 32-byte aligned; that switches off MWCC's constant propagation in this function (the setters below are
             // called through pointers).
             extern const u8 lbl_27_rodata_80[] __attribute__((aligned(32)));
-            nw4r::g3d::ScnMdl* scnMdl = createDefaultScnMdl(m_moduleAccesser, lbl_27_rodata_80);
+            nw4r::g3d::ScnMdl* scnMdl = createDefaultScnMdl(lbl_27_rodata_80);
             g_gfSceneRoot->add(lt, scnMdl);
             scnMdl->m_calcWorldCallBack = reinterpret_cast<nw4r::g3d::ICalcWorldCallBack*>(&m_calcWorldCallback); // the g3d header names the interface ICalcWorldCallBack, the so/model shadow ICalcWorldCallback
             void (*setCalc)(nw4r::g3d::ScnMdlSimple*) = soModelModuleCalcWorldCallback::SetCallbackCondition;
@@ -229,6 +231,9 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
 void soModelModuleImpl::setLockMtx(bool lock) {
     m_isLockMtx = lock;
 }
+
+// HYPOTHESIS: the original emits the two empty observer defaults in this unit.
+void soModelEventObserver::notifyEventConstructInstance(bool, soModuleAccesser*) {}
 
 void soModelModuleImpl::destructInstance() {
     if (m_scnMdl == NULL) {
@@ -288,6 +293,8 @@ void soModelModuleImpl::destructInstance() {
         g_gfSceneRoot->removeEventNotify(&m_sceneRootEvent);
     }
 }
+
+void soModelEventObserver::notifyEventDestructInstance(soModuleAccesser*) {}
 
 bool soModelModuleImpl::isAddEnvMapMat() {
     return m_isAddEnvMapMat;
@@ -1237,11 +1244,10 @@ bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
     }
     switch (acmd->getType()) {
     case 0: {
-        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
-        // BYTES: the list is counted through its base class; a direct args.size() is inlined.
-        if (static_cast<const soArrayContractible<const acCmdArgConv>&>(args).size() == 0) {
+        acCmdArgList args = acmd->getArgList();
+        if (args.size() == 0) {
             resetLayerType(static_cast<gfSceneRoot::LayerType>(2));
-        } else if (static_cast<const soArrayContractible<const acCmdArgConv>&>(args).size() == 1) {
+        } else if (args.size() == 1) {
             int layerType;
             if (acGetCmdArg(args, 0).getArgType() == 0) {
                 layerType = acGetCmdArg(args, 0).getIntData();
@@ -1260,7 +1266,7 @@ bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
     case 2:
     case 3:
     case 4: {
-        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        acCmdArgList args = acmd->getArgList();
         u32 nodeId = acGetCmdArg(args, 0).getIntData();
         Vec3f rotate = getNodeRotate(nodeId);
         if (acmd->getType() == 1) {
@@ -1318,7 +1324,7 @@ bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
     case 13:
     case 14: {
         // The one-component commands test the numbers of the rotation commands here (as in the original), so 12 to 14 all set z.
-        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        acCmdArgList args = acmd->getArgList();
         u32 nodeId = acGetCmdArg(args, 0).getIntData();
         Vec3f translate = getNodeTranslate(nodeId);
         if (acmd->getType() == 11) {
@@ -1375,7 +1381,7 @@ bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
     case 7:
     case 8:
     case 9: {
-        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        acCmdArgList args = acmd->getArgList();
         u32 nodeId = acGetCmdArg(args, 0).getIntData();
         Vec3f scale = getNodeScale(nodeId);
         if (acmd->getType() == 6) {
@@ -1429,7 +1435,7 @@ bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
         return true;
     }
     case 5: {
-        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        acCmdArgList args = acmd->getArgList();
         if (acGetCmdArg(args, 0).getArgType() != 0) {
             return true;
         }
@@ -1437,7 +1443,7 @@ bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
         return true;
     }
     case 10: {
-        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        acCmdArgList args = acmd->getArgList();
         u32 nodeId = acGetCmdArg(args, 0).getIntData();
         if (nodeId == -1) {
             return true;
@@ -1579,6 +1585,9 @@ Matrix* soModelModuleImpl::getWorldMtxArray() {
     return reinterpret_cast<Matrix*>(m_scnMdl->m_worldMtxArray);
 }
 
+// HYPOTHESIS: the original emits the base class's empty default at this place.
+void soModelModuleSimple::setNodeConvertData(u32**) {}
+
 void soModelModuleImpl::setDisposeInstanceImm(bool imm) {
     m_isDisposeInstanceImm = imm;
 }
@@ -1619,7 +1628,6 @@ u8 soModelModuleImpl::getLoupeNo() {
     return m_loupeNo;
 }
 
-// HYPOTHESIS: the original emits these empty observer defaults in this unit.
-void soModelEventObserver::notifyEventConstructInstance(bool, soModuleAccesser*) {}
-void soModelEventObserver::notifyEventDestructInstance(soModuleAccesser*) {}
-template class soArrayContractibleTable<const acCmdArgConv>;
+// HYPOTHESIS: the two members are instantiated by name; the unit has the table's accessors but not its other members.
+template const acCmdArgConv& soArrayContractibleTable<const acCmdArgConv>::at(s32) const;
+template s32 soArrayContractibleTable<const acCmdArgConv>::size() const;

@@ -178,6 +178,8 @@ private:
     void setUpConstraintNodeMtx();
 
     bool isVirtualNodeId(u32 nodeId) const;
+    nw4r::g3d::ScnMdl* createShadowScnMdl(u32 index, u32 mdlResId);
+    nw4r::g3d::ScnMdl* createDefaultScnMdl(const u8* data);
     soModelNodeSetUp* findNodeSetUp(u32 nodeId);
     soModelNodeSetUp* getNodeSetUp(u32 nodeId);
 };

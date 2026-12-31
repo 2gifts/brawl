@@ -228,7 +228,11 @@ public:
     virtual bool isRefFB();
     virtual void preShadowCalcView();
     virtual Matrix *getWorldMtxArray();
+#ifdef SO_MODEL_SET_NODE_CONVERT_DATA_OUT_OF_CLASS
+    virtual void setNodeConvertData(u32** convertData);
+#else
     virtual void setNodeConvertData(u32** convertData) { }
+#endif
     virtual void setShadowNode(int);
     virtual void setDisposeInstanceImm(bool);
     virtual ~soModelModuleSimple();
