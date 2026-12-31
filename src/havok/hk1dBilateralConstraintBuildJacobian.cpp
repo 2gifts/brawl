@@ -162,13 +162,15 @@ static inline void hkBuildLinearAndRhs(const hkVelocityAccumulator* bodyA, const
     a.setMul4(a, bodyA->unk30);
     b.setMul4(b, bodyB->unk30);
     a.add4(b);
+    hkSimdReal diag;
     hkSimdReal massInv = 1.1920929e-07f + (bodyA->unk30(3) + bodyB->unk30(3));
     hkSimdReal angular = a.z + (a.x + a.y);
-    hkSimdReal diag = angular + massInv;
+    diag = angular + massInv;
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = tau / diag;
     sep.setSub4(pivotB, pivotA);
-    jac->m_linear0.w = rhsFactor * sep.dot3(direction);
+    hkReal rhs = sep.dot3(direction) * rhsFactor;
+    jac->m_linear0.w = rhs;
 }
 
 // Schema of the linear friction row (0x0C bytes). HYPOTHESIS: member names.
@@ -208,7 +210,8 @@ void hk1dLinearBilateralConstraintBuildJacobian(const hk1dLinearBilateralInfo& i
     hkBuildLinearAndRhs(bodyA, bodyB, info.m_pivotA, info.m_pivotA, info.m_constrainedDofW, jac, in.m_contactRhsScale, in.m_tau);
     hkVector4 sep;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
-    jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(info.m_constrainedDofW);
+    hkReal rhs = sep.dot3(info.m_constrainedDofW) * in.m_contactRhsScale;
+    jac->m_linear0.w = rhs;
     schema->m_tag = 0x0E090004;
     jac++;
     out.m_jacobians = (hkJacobianElement*)jac;
@@ -238,9 +241,11 @@ extern "C" void fn_8028E8E8(const hk1dLinearBilateralUserTauInfo& info, const hk
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     hkBuildLinearAndRhs(bodyA, bodyB, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, jac, in.m_contactRhsScale, 1.0f);
+    hkReal tau = info.m_tau;
+    hkReal damping = info.m_damping;
     schema->m_tag = 0x0F09000C;
-    schema->m_tau = info.m_tau;
-    schema->m_damping = info.m_damping;
+    schema->m_tau = tau;
+    schema->m_damping = damping;
     jac++;
     out.m_jacobians = (hkJacobianElement*)jac;
     schema++;
@@ -262,8 +267,10 @@ void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConst
     hkBuildLinearAndRhs(bodyA, bodyB, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, jac, in.m_contactRhsScale, in.m_tau);
     hk1dLinearLimitSchemaData* schema = (hk1dLinearLimitSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     hkReal factor = -in.m_contactRhsScale;
-    schema->m_min = info.m_min * factor;
-    schema->m_max = info.m_max * factor;
+    hkReal scaledMin = info.m_min * factor;
+    hkReal scaledMax = info.m_max * factor;
+    schema->m_min = scaledMin;
+    schema->m_max = scaledMax;
     schema->m_tag = 0x0C09000C;
     jac++;
     out.m_jacobians = (hkJacobianElement*)jac;
