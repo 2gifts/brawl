@@ -32,6 +32,10 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 // Leave the policy off for the headers before ft_iceclimber.h: with it on, the shared posture constructor
 // is instantiated before the fighter specialization in ft_module_builders.h.
 #define WN_KINETIC_GENERIC_BUILDER
+#define FT_DATA_PARTNER_DATA
+#define SO_LINK_EVENT_ARGS_FLAG5
+#define SO_RESOURCE_ID_INDEX_ARG_U32
+#define SO_JOSTLE_MODULE_SET_DATA_ARGS
 #define SO_JOSTLE_MODULE_SET_REFER_ARG // Popo's onActivate passes the refer flag; the builder headers also key setAnimCmdData on it
 #include <ft/ft_event_unit_instance.h>
 #include <ft/builder/ft_class_order.h>
@@ -78,8 +82,9 @@ inline soStatusModuleImpl::~soStatusModuleImpl() { }
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
 #include <ai/ai_mgr.h>
+#include <st/stage.h>
 
-// HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt); the repeated ones are the null placeholders of the
+// The status process instances of the Ice Climbers (defined in the status process units).
 // unused status ranges.
 extern "C" {
 extern soStatusUniqProcess g_ftPopoStatusUniqProcessSpecialS;
@@ -313,204 +318,6 @@ bool ftPopoArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
     }
 }
 
-
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
-__declspec(weak) u8 fn_105_8130(u8* p) { return *(u8*)(p + 0x4); }
-__declspec(weak) void fn_105_A0DC() {}
-__declspec(weak) void fn_105_AAFC() {}
-__declspec(weak) void fn_105_AB14() {}
-__declspec(weak) void fn_105_AB2C() {}
-__declspec(weak) void fn_105_AB44() {}
-void fn_105_AF48() {}
-u8 fn_105_AF4C(u8* p) { return *(u8*)(p + 0x44); }
-void fn_105_BF14() {}
-__declspec(weak) int fn_105_D540() { return 0x0; }
-void fn_105_D76C() {}
-void fn_105_D8E4() {}
-void fn_105_D924() {}
-void fn_105_D928() {}
-void fn_105_D9E0() {}
-void fn_105_D9E4() {}
-void fn_105_D9E8() {}
-void fn_105_D9EC() {}
-void fn_105_D9F0() {}
-void fn_105_D9F4() {}
-void fn_105_D9F8() {}
-void fn_105_D9FC() {}
-void fn_105_DA00() {}
-void fn_105_DA04() {}
-void fn_105_DA08() {}
-void fn_105_DA0C() {}
-void fn_105_DA10() {}
-void fn_105_DA14() {}
-void fn_105_DA18() {}
-__declspec(weak) int fn_105_DA1C() { return 0x0; }
-void fn_105_DA24() {}
-void fn_105_DA28() {}
-void fn_105_DA2C() {}
-void fn_105_DA30() {}
-void fn_105_DA5C() {}
-void fn_105_DA60() {}
-void fn_105_DA64() {}
-void fn_105_DA68() {}
-void fn_105_DA6C() {}
-int fn_105_DA70(u8* p) { return *(int*)(p + 0x110); }
-__declspec(weak) int fn_105_DA88() { return 0x0; }
-void fn_105_DA90() {}
-void fn_105_DA94() {}
-void fn_105_DA98() {}
-int fn_105_DA9C() { return 0x0; }
-int fn_105_DAA4() { return 0x0; }
-void fn_105_DAAC() {}
-void fn_105_DAB0() {}
-void fn_105_DAB4() {}
-void fn_105_DAB8() {}
-void fn_105_DABC() {}
-void fn_105_DAC0() {}
-void fn_105_DAC4() {}
-void fn_105_DAC8() {}
-void fn_105_DACC() {}
-void fn_105_DAD0() {}
-int fn_105_DAD4() { return -0x1; }
-int fn_105_DAEC(u8* p) { return *(int*)(p + 0xc); }
-int fn_105_DAF4() { return 0x0; }
-void fn_105_DAFC() {}
-void fn_105_DB00(u8* p, int v) { *(int*)(p + 0xc) = v; }
-int fn_105_DC18(u8* p) { return *(int*)(p + 0x20); }
-int fn_105_DCF4(u8* p) { return *(int*)(p + 0x18); }
-int fn_105_DD8C(u8* p) { return *(int*)(p + 0x10); }
-int fn_105_DE4C() { return 0x0; }
-__declspec(weak) int fn_105_F458() { return 0x5; }
-void fn_105_1038C() {}
-void fn_105_10D70() {}
-int fn_105_10DAC() { return 0x8; }
-__declspec(weak) int fn_105_11194() { return 0x0; }
-__declspec(weak) int fn_105_11564() { return 0x0; }
-__declspec(weak) int fn_105_11930() { return 0x0; }
-__declspec(weak) int fn_105_11CF4() { return 0x0; }
-__declspec(weak) int fn_105_120D0() { return 0x0; }
-__declspec(weak) int fn_105_124AC() { return 0x0; }
-__declspec(weak) int fn_105_12888() { return 0x0; }
-__declspec(weak) int fn_105_12C64() { return 0x0; }
-
-}
-
-// "Delete when flag > 0" destructors (identical bodies; one per map class name).
-extern "C" {
-#pragma dont_inline on
-void* fn_105_1E2C(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // ftVirtualNodeMatrixPool____dt
-void* __dt__15soParamAccesserFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soParamAccesser____dt
-__declspec(weak) void* fn_105_3D5C(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soInstanceManagerFullProperty_P15soKineticEnergy_____dt
-void* fn_105_41E8(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soInstanceManagerFullProperty_20soAnimCmdControlUnit_____dt
-__declspec(weak) void* __dt__6soTeamFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soTeam____dt
-__declspec(weak) void* __dt__20soResourceIdAccesserFv(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soResourceIdAccesser____dt
-__declspec(weak) void* fn_105_4918(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soParamCustomizeModuleBuilder dt
-void* fn_105_62CC(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleOperator____dt
-void* fn_105_630C(void* p, s32 flags) { if (p != 0 && (s16)flags > 0) { ::operator delete(p); } return p; } // soArticleGenerator____dt
-#pragma dont_inline reset
-}
-
-// Flag-free register-offset helpers (leaf getters returning sub-object addresses by index).
-extern "C" {
-__declspec(weak) void fn_105_F460(u8* p, u8 v) { *(u8*)(p + 0x17A10) = v; } // soArticleMediatorImpl setAutoRecycle
-__declspec(weak) void* fn_105_F4E8(u8* p, s32 index) { if (index == 0) { return p + 0xc; } return 0; } // soInstancePoolSub getInstanceAt
-__declspec(weak) void* fn_105_F500(u8* p, s32 index) { if (index == 0) { return p + 0xc; } return 0; } // soInstancePoolSub getInstanceAt
-__declspec(weak) void* fn_105_F518(u8* p, s32 index) { if (index == 0) { return p + 0xc; } return 0; } // soInstancePoolSub getInstanceAt
-__declspec(weak) void* fn_105_F58C(u8* p, s32 index) {
-    if (index == 2) { return p + 0x3eb4; }
-    if (index == 1) { return p + 0x1f64; }
-    if (index == 0) { return p + 0x14; }
-    return 0;
-} // soInstancePoolSub_74...wnPopoBlizzard getInstanceAt
-__declspec(weak) void* fn_105_F530(u8* p, s32 index) {
-    if (index == 4) { return p + 0x8f6c; }
-    if (index == 3) { return p + 0x6b98; }
-    if (index == 2) { return p + 0x47c4; }
-    if (index == 1) { return p + 0x23f0; }
-    if (index == 0) { return p + 0x1c; }
-    return 0;
-} // soInstancePoolSub_73...wnPopoIceShot getInstanceAt
-}
-
-// Fighter-base this-adjusting thunks: subtract the sub-object offset, then tail call the Fighter method.
-extern "C" {
-__declspec(weak) void fn_105_12E88(u8* p, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) { ((Fighter*)(p - 0x54))->Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObject, unk4); } // Fighter::notifyEventLink
-__declspec(weak) void fn_105_12E90(u8* p, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x64))->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser); } // Fighter::notifyEventChangeStatus
-void fn_105_12E98(u8* p, SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x70))->Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser); } // Fighter::notifyEventChangeSituation
-void fn_105_12EA0(u8* p, BaseItem* item, u32 nodeIndex, int* unk) { ((Fighter*)(p - 0xd0))->Fighter::notifyUseItem(item, nodeIndex, unk); } // Fighter::notifyUseItem
-#pragma dont_inline on
-__declspec(weak) bool fn_105_12EB8(u8* p, int unk1) { return ((Fighter*)(p - 0x48))->Fighter::isObserv(unk1); } // Fighter::isObserv (header inline body must not be folded in)
-#pragma dont_inline reset
-__declspec(weak) void fn_105_12ED8(u8* p, u32 flags) { ((Fighter*)(p - 0x7c))->Fighter::notifyEventCollisionAttackCheck(flags); } // Fighter::notifyEventCollisionAttackCheck
-__declspec(weak) void fn_105_12EE0(u8* p, float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x7c))->Fighter::notifyEventCollisionAttack(power, collisionLog, moduleAccesser); } // Fighter::notifyEventCollisionAttack
-__declspec(weak) void fn_105_12EE8(u8* p, int index, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x88))->Fighter::notifyEventChangeCollisionHit(index, moduleAccesser); } // Fighter::notifyEventChangeCollisionHit
-__declspec(weak) void fn_105_12EF0(u8* p) { ((Fighter*)(p - 0x94))->Fighter::notifyEventCollisionShieldCheck(); } // Fighter::notifyEventCollisionShieldCheck
-__declspec(weak) void fn_105_12EF8(u8* p, soCollisionSearchModule* searchModule, soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x94))->Fighter::notifyEventCollisionShieldSearch(searchModule, collisionLog, groupIndex, moduleAccesser); } // Fighter::notifyEventCollisionShieldSearch
-__declspec(weak) void fn_105_12F00(u8* p, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x94))->Fighter::notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); } // Fighter::notifyEventCollisionShield
-__declspec(weak) void fn_105_12F08(u8* p) { ((Fighter*)(p - 0xa0))->Fighter::notifyEventCollisionReflectorCheck(); } // Fighter::notifyEventCollisionReflectorCheck
-__declspec(weak) void fn_105_12F10(u8* p, soCollisionSearchModule* searchModule, soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0xa0))->Fighter::notifyEventCollisionReflectorSearch(searchModule, collisionLog, groupIndex, moduleAccesser); } // Fighter::notifyEventCollisionReflectorSearch
-__declspec(weak) void fn_105_12F18(u8* p, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0xa0))->Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); } // Fighter::notifyEventCollisionReflector
-__declspec(weak) void fn_105_12F20(u8* p) { ((Fighter*)(p - 0xac))->Fighter::notifyEventCollisionAbsorberCheck(); } // Fighter::notifyEventCollisionAbsorberCheck
-__declspec(weak) void fn_105_12F28(u8* p, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0xac))->Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); } // Fighter::notifyEventCollisionAbsorber
-__declspec(weak) void fn_105_12F30(u8* p) { ((Fighter*)(p - 0xb8))->Fighter::notifyEventCollisionSearchCheck(); } // Fighter::notifyEventCollisionSearchCheck
-__declspec(weak) void fn_105_12F38(u8* p, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0xb8))->Fighter::notifyEventCollisionSearch(collisionLog, moduleAccesser); } // Fighter::notifyEventCollisionSearch
-__declspec(weak) void fn_105_12F40(u8* p, soModuleAccesser* moduleAccesser, int taskId, int unk2, int unk3) { ((Fighter*)(p - 0xc4))->Fighter::notifyEventCaptureStatus(moduleAccesser, taskId, unk2, unk3); } // Fighter::notifyEventCaptureStatus
-__declspec(weak) void fn_105_12F48(u8* p, BaseItem* item, int index, bool unk2, u8 unk3) { ((Fighter*)(p - 0xd0))->Fighter::notifyVisibilityItem(item, index, unk2, unk3); } // Fighter::notifyVisibilityItem
-__declspec(weak) void fn_105_12F50(u8* p, BaseItem* item, u32 index, bool unk2) { ((Fighter*)(p - 0xd0))->Fighter::notifyEjectAttachItem(item, index, unk2); } // Fighter::notifyEjectAttachItem
-__declspec(weak) void fn_105_12F58(u8* p, BaseItem* item, u32 index, bool unk2) { ((Fighter*)(p - 0xd0))->Fighter::notifyEjectItem(item, index, unk2); } // Fighter::notifyEjectItem
-__declspec(weak) void fn_105_12F60(u8* p, BaseItem* item) { ((Fighter*)(p - 0xd0))->Fighter::notifyShootBulletItem(item); } // Fighter::notifyShootBulletItem
-__declspec(weak) void fn_105_12F68(u8* p, BaseItem* item) { ((Fighter*)(p - 0xd0))->Fighter::notifyDropItem(item); } // Fighter::notifyDropItem
-__declspec(weak) void fn_105_12F70(u8* p, BaseItem* item, u32 nodeIndex, int* unk) { ((Fighter*)(p - 0xd0))->Fighter::notifyThrowItem(item, nodeIndex, unk); } // Fighter::notifyThrowItem
-__declspec(weak) void fn_105_12F80(u8* p, BaseItem* item, u32 nodeIndex, u32 attachNodeIndex, bool unk1, bool unk2) { ((Fighter*)(p - 0xd0))->Fighter::notifyAttachItem(item, nodeIndex, attachNodeIndex, unk1, unk2); } // Fighter::notifyAttachItem
-__declspec(weak) void fn_105_12F88(u8* p, itParam::SizeKind sizeKind, BaseItem* item, u32 nodeIndex, u32 index, bool unk) { ((Fighter*)(p - 0xd0))->Fighter::notifyHaveItem(sizeKind, item, nodeIndex, index, unk); } // Fighter::notifyHaveItem
-__declspec(weak) void fn_105_12F90(u8* p, BaseItem* item, bool* unk) { ((Fighter*)(p - 0xd0))->Fighter::notifyHaveItemPreCheck(item, unk); } // Fighter::notifyHaveItemPreCheck
-__declspec(weak) void fn_105_12FA0(u8* p, soDamage* damage, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0xe8))->Fighter::notifyEventAddDamage(damage, moduleAccesser); } // Fighter::notifyEventAddDamage
-__declspec(weak) void fn_105_12FA8(u8* p, soDamage* damage, bool unk, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0xe8))->Fighter::notifyEventOnDamage(damage, unk, moduleAccesser); } // Fighter::notifyEventOnDamage
-__declspec(weak) void fn_105_12FB0(u8* p, float power, int unk) { ((Fighter*)(p - 0xf4))->Fighter::notifyEventPikminFinalAttack(power, unk); } // Fighter::notifyEventPikminFinalAttack
-__declspec(weak) void fn_105_12FB8(u8* p) { ((Fighter*)(p - 0xf4))->Fighter::notifyEventChangeAdvUnit(); } // Fighter::notifyEventChangeAdvUnit
-__declspec(weak) void fn_105_12FC0(u8* p) { ((Fighter*)(p - 0xf4))->Fighter::notifyEventBeat(); } // Fighter::notifyEventBeat
-__declspec(weak) void fn_105_12FC8(u8* p, float damage) { ((Fighter*)(p - 0xf4))->Fighter::notifyEventSetDamage(damage); } // Fighter::notifyEventSetDamage
-__declspec(weak) void fn_105_12FD0(u8* p, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(p - 0x100))->Fighter::notifyEventTurn(posX, posY, moduleAccesser); } // Fighter::notifyEventTurn
-}
-
-extern "C" {
-__declspec(weak) bool fn_105_12EB0(u8* p, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, long unk3) { return ((Fighter*)(p - 0x48))->Fighter::notifyEventAnimCmd(acmd, moduleAccesser, unk3); } // Fighter::notifyEventAnimCmd
-}
-
-// Sub-object destructor wrappers: destroy one base sub-object (flag -1 or 0), then delete when flags > 0.
-extern "C" {
-void* fn_27_63EBC(void* p, s16 flags);
-void* fn_27_5C674(void* p, s16 flags);
-void* fn_27_5AE44(void* p, s16 flags);
-void* fn_27_6880C(void* p, s16 flags);
-void __dt__15soKineticEnergyFv(void* p, s16 flags);
-void __dt__16soStopModuleImplFv(void* p, s16 flags);
-void __dt__17soSoundModuleImplFv(void* p, s16 flags);
-void __dt__19soGeneralWorkSimpleFv(void* p, s16 flags);
-void* fn_105_327C(void* p, s16 flags);
-void* fn_105_3348(void* p, s16 flags);
-void* fn_105_3490(void* p, s16 flags);
-
-#pragma dont_inline on
-__declspec(weak) void* fn_105_3220(void* p, s32 flags) { if (p != 0) { fn_105_327C(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSelectInstanceHolder dt
-__declspec(weak) void* fn_105_32EC(void* p, s32 flags) { if (p != 0) { fn_105_3348(p, 0); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soLineHierarchy dt
-__declspec(weak) void* fn_105_3430(void* p, s16 flags) { if (p != 0) { fn_105_3490((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
-void* fn_105_36B4(void* p, s32 flags) { if (p != 0) { __dt__15soKineticEnergyFv(p, 0); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soKineticEnergyRotNormal dt
-void* fn_105_3A24(void* p, s32 flags) { if (p != 0) { static_cast<soGlowModuleSimple*>(p)->soGlowModuleSimple::~soGlowModuleSimple(); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soGlowModuleBuilder dt
-void* fn_105_3A80(void* p, s32 flags) { if (p != 0) { fn_27_63EBC(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soReflectModuleBuilder dt
-void* fn_105_3ADC(void* p, s32 flags) { if (p != 0) { fn_27_5C674(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSlowModuleBuilder dt
-void* fn_105_3BC4(void* p, s32 flags) { if (p != 0) { __dt__19soGeneralWorkSimpleFv((u8*)p + 0x38, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soGeneralWorkBuilder dt
-void* fn_105_4100(void* p, s32 flags) { if (p != 0) { __dt__19soGeneralWorkSimpleFv((u8*)p + 0x14, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soGeneralWorkBuilder dt
-void* fn_105_42F0(void* p, s32 flags) { if (p != 0) { fn_27_5AE44(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soVisibilityModuleBuilder dt
-void* fn_105_4418(void* p, s32 flags) { if (p != 0) { fn_27_6880C((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soShakeModuleBuilder dt
-void* fn_105_43B8(void* p, s32 flags) { if (p != 0) { __dt__17soSoundModuleImplFv((u8*)p + 0xc, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soSoundModuleBuilder dt
-void* fn_105_4478(void* p, s32 flags) { if (p != 0) { __dt__16soStopModuleImplFv(p, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soStopModuleBuilder dt
-#pragma dont_inline reset
-}
-
 // ---- the fighter hooks -----------------------------------------------------------------------------------------------
 // The link events the Ice Climbers send each other (HYPOTHESIS: the field meanings follow the uses below).
 struct ftPopoLinkEventArgs : soLinkEventArgs {
@@ -659,8 +466,7 @@ void ftPopo::notifyEventChangeStatus(int statusKind, int prevStatusKind, const s
 
 // Link event carrying one flag right after the base fields (HYPOTHESIS: kind 0x462 tells the partner whether to stay in the move).
 struct ftPopoLinkFlagEventArgs : soLinkEventArgs {
-    bool m_flag;
-    ftPopoLinkFlagEventArgs(int eventKind, bool flag) : soLinkEventArgs(eventKind), m_flag(flag) { }
+    ftPopoLinkFlagEventArgs(int eventKind, bool flag) : soLinkEventArgs(eventKind) { unk5 = flag; }
 };
 
 // HYPOTHESIS: while linked to the partner (and not in the partner's own state) a few motions are mirrored to it: 0x462 for the
@@ -841,71 +647,9 @@ bool ftPopo::isEnableCoupleTech(int status) {
     return false;
 }
 
-// Shared value variation getter (the Marth translation unit owns the C++ member; this is the REL copy).
+// ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
-extern "C" {
-int fn_105_E114() { return g_soValueVariation; } // soValueAccesser getValueVariation
-}
-
-// Forwarders to ftPopo methods that are not written yet (the target's `this` is the adjusted pointer).
-extern "C" {
-void* fn_105_F0C8(void* p, s32 flags);
-__declspec(weak) void* fn_105_12E70(void* p, s32 flags) { return fn_105_F0C8((u8*)p - 0x4, flags); } // soArticleMediatorImpl shoot thunk
-__declspec(weak) void* fn_105_12E78(void* p, s32 flags) { return fn_105_327C((u8*)p - 0x4, flags); } // soArticleMediatorImpl thunk
-void fn_105_B138(u8* self, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
-void fn_105_12EC0(u8* p, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) { fn_105_B138(p - 0x54, eventInfo, moduleAccesser, stageObject, unk4); } // ftPopo notifyEventLink thunk
-}
-
-// Chained sub-object destructor wrappers (same shape as above): destroy the sub-object, then delete when flags > 0.
-extern "C" {
-void* fn_105_5C34(void* p, s16 flags);
-void* __dt__13wnPopoIceBergFv(void* p, s16 flags);
-void* fn_105_6090(void* p, s16 flags);
-__declspec(weak) void* fn_105_5BD4(void* p, s16 flags);
-__declspec(weak) void* fn_105_5FD0(void* p, s16 flags);
-__declspec(weak) void* fn_105_5658(void* p, s16 flags);
-__declspec(weak) void* fn_105_6030(void* p, s16 flags);
-
-#pragma dont_inline on
-__declspec(weak) void* fn_105_4B4C(void* p, s32 flags) { if (p != 0) { fn_105_3430((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
-__declspec(weak) void* fn_105_55F8(void* p, s32 flags) { if (p != 0) { fn_105_5658((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
-__declspec(weak) void* fn_105_5658(void* p, s16 flags) { if (p != 0) { __dt__13wnPopoIceBergFv((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
-__declspec(weak) void* fn_105_5B74(void* p, s32 flags) { if (p != 0) { fn_105_5BD4((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
-__declspec(weak) void* fn_105_5BD4(void* p, s16 flags) { if (p != 0) { fn_105_5C34((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
-__declspec(weak) void* fn_105_5F70(void* p, s32 flags) { if (p != 0) { fn_105_5FD0((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
-__declspec(weak) void* fn_105_5FD0(void* p, s16 flags) { if (p != 0) { fn_105_6030((u8*)p + 0x8, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // soInstancePoolSub dt
-__declspec(weak) void* fn_105_6030(void* p, s16 flags) { if (p != 0) { fn_105_6090((u8*)p + 0x4, -1); if ((s16)flags > 0) { ::operator delete(p); } } return p; } // wnInstanceHolder dt
-#pragma dont_inline reset
-}
-
-// Virtual slot forwarder: the object's vtable slot at offset 0x58 (slot 20) is tail called with the same arguments.
-extern "C" {
-struct ftPopoVSlotsArticle {
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual int slot20();
-};
-__declspec(weak) int fn_105_F4D8(ftPopoVSlotsArticle* p) { return p->slot20(); } // soArticle checkActivate (virtual tail call)
-
-}
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 
 // MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; updatePosture reads its constants from the original's data
 // labels (0.0f at +0x10, 0.95f at +0x20, 0.05f at +0x24, 0.25f at +0x28).
@@ -1138,6 +882,21 @@ bool ftPopo::activeArticle(wnPopoBlizzard* weapon, soModuleAccesser* acc) {
     return false;
 }
 
+// HYPOTHESIS: the iceberg (the Final Smash) appears at the stage's Final Smash position 5, facing the Ice Climbers' way.
+bool ftPopo::activeArticle1(wnPopoIceBerg* weapon, soModuleAccesser* acc) {
+    Vec3f position(0.0f, 0.0f, 0.0f);
+    if (g_Stage == NULL) {
+        return false;
+    }
+    g_Stage->getKirifudaPos(&position, 5);
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    int founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(),
+            teamModule.getTeam()->getNo(), &position, acc->getPostureModule().getLr(), 0x1F);
+    return true;
+}
+
 // HYPOTHESIS: whether the partner is within the AI follow distance (the first float of the AI system parameters).
 bool ftPopo::isApproachPartner(StageObject* partner) {
     Vec3f partnerPos = soExternalValueAccesser::getPos(partner);
@@ -1225,86 +984,36 @@ void ftPopo::onStart(int startKind) {
 #include <so/so_array.h>
 #include <so/so_singleton_concrete.h>
 // TODO: clean up, give variables real names
-namespace jj_A5A4 {
-
-class JostleModule : public soNull, public soNullable {
-public:
-    virtual void slot14();
-    virtual void slot18();
-    virtual void slot1C();
-    virtual void slot20();
-    virtual void slot24();
-    virtual void slot28();
-    virtual void slot2C();
-    virtual void slot30();
-    virtual void slot34();
-    virtual void slot38();
-    virtual void slot3C();
-    virtual void slot40();
-    virtual void slot44();
-    virtual void setData(void*);
-    virtual void setEnabled(bool);
-};
-
-class ResourceIds : public soNullable {
-public:
-    virtual ~ResourceIds();
-    virtual void setResIdPacked(u32);
-    virtual void setAnmResId(u32);
-    virtual void setMdlResId(u32);
-    virtual void setTexResId(u32);
-    virtual void setMdlResIndex(u32);
-};
-
-extern "C" {
-unsigned char getFighterNo__9ftManagerCFii(void*, int, int);
-int getFighterGmKind__9ftManagerCFi(void*, int);
-unsigned char getFighterColor__7ftOwnerFv(ftOwner*);
-unsigned int isModelSwapColor__6ftPopoFi(int);
-void postCreate__7FighterFv(void*);
-}
-
-class IceClimber : public Fighter {
-    char padding[0x1FE48 - sizeof(Fighter)];
-public:
-    char* data;
-    unsigned char flag;
-};
-
-#define DATA (self->data)
-#define MODULES (self->m_moduleAccesser->m_enumerationStart)
-
-extern "C" void fn_105_A5A4(IceClimber* self) {
-    if (getFighterNo__9ftManagerCFii(g_ftManager, self->m_entryId, *(int*)((char*)self + 0x28)) == 0) {
-        self->flag = 0;
+// The second fighter of the pair (fighter number 1, or any fighter in game kind 0x12) takes the partner animation command tables,
+// sounds and jostle data; the model swap colors swap the costume, which also swaps the partner's sounds.
+void ftPopo::postCreate() {
+    if (static_cast<u8>(g_ftManager->getFighterNo(m_entryId, m_taskId)) == 0) {
+        m_isPartner = false;
     } else {
-        *(unsigned char*)((char*)self + 0x1FE4C) = 1;
+        m_isPartner = true;
     }
-    unsigned int enabled = 0;
-    if (getFighterNo__9ftManagerCFii(g_ftManager, self->m_entryId, *(int*)((char*)self + 0x28)) == 1 ||
-        getFighterGmKind__9ftManagerCFi(g_ftManager, self->m_entryId) == 0x12) {
-        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(1, 0, *(const acAnimCmdConv***)(DATA + 0x7C), 0x1F2);
-        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(2, 0, *(const acAnimCmdConv***)(DATA + 0x80), 0x1F2);
-        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(4, 0, *(const acAnimCmdConv***)(DATA + 0x88), 0x1F2);
-        if (isModelSwapColor__6ftPopoFi(getFighterColor__7ftOwnerFv(self->getOwner())) == 0) {
-            enabled = 1;
+    u32 swap = 0;
+    if (static_cast<u8>(g_ftManager->getFighterNo(m_entryId, m_taskId)) == 1 || g_ftManager->getFighterGmKind(m_entryId) == 0x12) {
+        setAnimCmdData(1, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[0]), 0x1F2);
+        setAnimCmdData(2, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[1]), 0x1F2);
+        setAnimCmdData(4, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[3]), 0x1F2);
+        if (isModelSwapColor(getOwner()->getFighterColor()) == false) {
+            swap = 1;
         }
-        ((JostleModule*)MODULES->m_jostleModule)->setData(*(void**)(DATA + 0xC0));
-        ((JostleModule*)MODULES->m_jostleModule)->setEnabled(true);
+        m_moduleAccesser->getJostleModule().setJostleData(m_data->partnerJostleData);
+        m_moduleAccesser->getJostleModule().setForceGap(true);
     } else {
-        if (isModelSwapColor__6ftPopoFi(getFighterColor__7ftOwnerFv(self->getOwner())) == 1) {
-            enabled = 1;
+        if (isModelSwapColor(getOwner()->getFighterColor()) == true) {
+            swap = 1;
         }
     }
-    if (enabled == 1) {
-        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(3, 0, *(const acAnimCmdConv***)(DATA + 0x84), 0x1F2);
-        MODULES->m_soundModule->setSoundIdData((soSoundModule::SoundIdData*)(DATA + 0xA4));
+    if (swap == 1) {
+        setAnimCmdData(3, 0, static_cast<const acAnimCmdConv**>(m_data->extendParam[2]), 0x1F2);
+        m_moduleAccesser->getSoundModule().setSoundIdData(reinterpret_cast<soSoundModule::SoundIdData*>(m_data->partnerSoundIdData));
     }
-    ((ResourceIds*)MODULES->m_resourceModule->getResourceIdAccesser())->setMdlResIndex(enabled);
-    MODULES->m_groundModule->setIgnoreFriction(true);
-    postCreate__7FighterFv(self);
-}
-
+    m_moduleAccesser->getResourceModule().getResourceIdAccesser()->setMdlResIndex(swap);
+    m_moduleAccesser->getGroundModule().setIgnoreFriction(true);
+    Fighter::postCreate();
 }
 
 // Points one command table of an animation command unit at other fighter data.
@@ -1355,650 +1064,184 @@ void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, co
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_B138 {
+// The Ice Climbers' second fighter detaches from the partner's grab through the special-s partner status.
+class ftPopoStatusUniqProcessSpecialSPartner {
+public:
+    static void detachConstraint(soModuleAccesser* moduleAccesser);
+};
 
-#define V(n) virtual void f##n();
-struct Event {
-    s32 kind;
-    u8 pad04;
-    u8 flag05;
-    u8 pad06[2];
-    union { float x; s32 value; };
-    union { float y; struct { u8 flagC; u8 padD[3]; }; };
-    u8 pad10[0x10];
+// HYPOTHESIS: the speed the partner sends with link event 0x459 (added to the launch speed of statuses 0x11d and 0x11f).
+struct ftPopoLinkSpeedEventArgs : soLinkEventArgs {
+    float m_x;
+    float m_y;
 };
-class SlotBase3 {
-public:
-     V(1) V(2) V(3)
-};
-class SlotBase4 : public SlotBase3 {
-public:
-    V(4)
-};
-class SlotBase13 : public SlotBase4 {
-public:
-    V(5) V(6) V(7) V(8) V(9) V(10) V(11) V(12)
-    virtual float f13();
-};
-struct ModelBase8 { char pad00[8]; };
-class ModelModule : public ModelBase8 {
-public:
-     V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9)
-    V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19)
-    V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29)
-    V(30) V(31) V(32) V(33) V(34) V(35) V(36)
-    virtual Vec3f f37(int, int);
-};
-struct U64Ret { s32 a; u32 b; };
-class StatusModule : public SlotBase4 {
-public:
-    virtual int f5(int, int);
-    V(6) V(7) V(8) V(9)
-    virtual unsigned int f10(int);
-    V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19) V(20)
-    V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29) V(30)
-    V(31) V(32) V(33) V(34) V(35) V(36) V(37) V(38) V(39) V(40)
-    V(41) V(42) V(43) V(44) V(45) V(46) V(47) V(48) V(49) V(50)
-    V(51) V(52)
-    virtual unsigned int f53(int);
-    virtual U64Ret f54(int);
-    V(55) V(56) V(57) V(58) V(59) V(60) V(61) V(62) V(63) V(64)
-    V(65) V(66) V(67) V(68) V(69) V(70) V(71) V(72) V(73) V(74)
-    V(75) V(76) V(77) V(78) V(79) V(80) V(81) V(82) V(83) V(84)
-    V(85) V(86) V(87)
-    virtual void f88(int);
-    virtual unsigned int f89();
-    V(90) V(91) V(92) V(93) V(94) V(95) V(96) V(97) V(98) V(99)
-    virtual void f100(int, int, int);
-};
-class MotionModule : public SlotBase3 {
-public:
-    virtual void f4(int, void*);
-    V(5) V(6) V(7) V(8) V(9) V(10) V(11) V(12) V(13)
-    V(14) V(15) V(16)
-    virtual int f17();
-};
-class WorkModule : public SlotBase13 {
-public:
-    virtual void f14(float, unsigned long);
-    V(15) V(16) V(17)
-    virtual unsigned int f18(unsigned long);
-    virtual void f19(unsigned long);
-    virtual void f20(unsigned long);
-};
-class ActionModule : public SlotBase13 {
-public:
-    virtual float f14();
-    V(15) V(16) V(17) V(18) V(19) V(20) V(21)
-    virtual int f22();
-    V(23) V(24) V(25) V(26) V(27) V(28) V(29) V(30)
-    virtual void f31(void*);
-};
-class GroundModule : public SlotBase4 {
-public:
-    V(5)
-    virtual void f6(void*);
-    V(7) V(8) V(9)
-    virtual float f10();
-    V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19) V(20)
-    V(21) V(22)
-    virtual float f23();
-};
-class MiscModule : public SlotBase4 {
-public:
-    V(5) V(6)
-    virtual void f7(int, u8);
-};
-class SpecialModule : public SlotBase4 {
-public:
-    V(5) V(6) V(7) V(8) V(9)
-    virtual int f10(int, int, int);
-    V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18)
-    virtual unsigned int f19(int);
-};
-struct AccesserBase3c { char pad00[0x3c]; };
-class AccesserModule : public AccesserBase3c {
-public:
-     V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9)
-    V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19)
-    V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29)
-    V(30) V(31) V(32) V(33) V(34) V(35) V(36) V(37) V(38) V(39)
-    V(40) V(41) V(42) V(43)
-    V(44)
-};
-struct TransitionBase8 { char pad00[8]; };
-class TransitionModule : public TransitionBase8 {
-public:
-     V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9)
-    V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19)
-    V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29)
-    V(30) V(31) V(32) V(33) V(34) V(35) V(36) V(37) V(38) V(39)
-    V(40) V(41) V(42) V(43) V(44) V(45) V(46) V(47) V(48) V(49)
-    V(50) V(51) V(52) V(53) V(54) V(55) V(56) V(57) V(58) V(59)
-    V(60) V(61) V(62) V(63) V(64) V(65) V(66) V(67) V(68) V(69)
-    V(70) V(71) V(72) V(73) V(74) V(75) V(76) V(77) V(78) V(79)
-    V(80) V(81) V(82) V(83) V(84) V(85) V(86) V(87) V(88) V(89)
-    V(90) V(91) V(92) V(93) V(94) V(95) V(96) V(97) V(98) V(99)
-    V(100) V(101) V(102) V(103) V(104) V(105) V(106) V(107)
-    virtual void f108(void*, int);
-    V(109) V(110) V(111)
-    virtual float f112();
-    virtual int f113(int);
-};
-struct ModuleSet {
-    char pad00[4];
-    ModelModule* model;
-    ActionModule* action;
-    GroundModule* ground;
-    TransitionModule* motion;
-    MiscModule* misc;
-    char pad18[0x54 - 0x18];
-    StatusModule* status;
-    char pad58[0x64 - 0x58];
-    WorkModule* work;
-    char pad68[8];
-    MotionModule* state;
-    char pad74[0x84 - 0x74];
-    SpecialModule* special;
-};
-struct Accesser {
-    char pad00[8];
-    AccesserModule* model;
-    char pad0c[0xd8 - 0x0c];
-    ModuleSet* modules;
-};
-struct IceFighter {
-    char pad00[0xd8];
-    ModuleSet* modules;
-};
-struct SelfBase { char pad00[0x28]; s32 taskId; char pad2c[0x10]; };
-struct Self : SelfBase {
-     V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9)
-    V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19)
-    V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29)
-    V(30) V(31) V(32) V(33) V(34) V(35) V(36) V(37) V(38) V(39)
-    virtual int f40();
-    virtual int f41();
-    virtual unsigned int f42();
-    V(43) V(44) V(45) V(46) V(47) V(48) V(49) V(50) V(51) V(52)
-    V(53) V(54) V(55) V(56) V(57) V(58) V(59) V(60) V(61) V(62)
-    V(63) V(64) V(65) V(66) V(67) V(68) V(69) V(70) V(71) V(72)
-    V(73) V(74) V(75) V(76) V(77) V(78) V(79) V(80) V(81) V(82)
-    V(83) V(84) V(85) V(86) V(87) V(88) V(89) V(90) V(91) V(92)
-    V(93) V(94) V(95) V(96) V(97) V(98) V(99) V(100) V(101) V(102)
-    V(103) V(104) V(105) V(106) V(107) V(108) V(109) V(110) V(111)
-    V(112) V(113) V(114) V(115) V(116) V(117) V(118) V(119) V(120)
-    V(121) V(122) V(123) V(124) V(125) V(126) V(127) V(128) V(129)
-    V(130) V(131) V(132) V(133) V(134) V(135) V(136) V(137) V(138)
-    V(139) V(140) V(141) V(142) V(143) V(144) V(145) V(146) V(147)
-    V(148) V(149) V(150) V(151) V(152)
-    virtual int f153();
-    V(154) V(155) V(156) V(157) V(158) V(159) V(160) V(161)
-    V(162)
-    char pad40[0x20];
-    IceFighter* fighter;
-    char pad64[0x1fe4c - 0x64];
-    u8 partnerFlag;
-};
-struct IceBase3c { char pad00[0x28]; s32 taskId; char pad2c[0x10]; };
-struct IceStageObject : IceBase3c {
-     V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9)
-    V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19)
-    V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29)
-    V(30) V(31) V(32) V(33) V(34) V(35) V(36) V(37) V(38) V(39)
-    virtual int f40();
-    virtual int f41();
-    V(42)
-};
-#undef V
-extern "C" void notifyEventLink__7FighterFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti(Self*, Event*, Accesser*, IceStageObject*, s32);
-extern "C" void standby__7FighterFi(Self*, u32);
-extern "C" void endFinal__7FighterFbbb(Self*, bool, bool, int);
-extern "C" void detachConstraint__38ftPopoStatusUniqProcessSpecialSPartnerFP16soModuleAccesser(IceFighter*);
-extern "C" void __ct__19soMotionChangeParamFiffbbbb(void*, int, float, float, unsigned char, unsigned char, int, unsigned char);
-extern "C" void __ct__5Vec2fFff(float*, float, float);
-extern "C" void reqSummonsEffect__6ftPopoFv();
-extern "C" const float lbl_105_rodata_8;
-extern "C" const float lbl_105_rodata_10;
 
-inline int getSelfEntry(int otherTask, const s32& selfTask, int& entry,
-                        int* taskCopy = 0) {
-    if (taskCopy)
-        *taskCopy = otherTask;
+// HYPOTHESIS: the Ice Climbers' work ids are an enum type (event 0x462 selects one of two flags with it).
+enum ftPopoWorkId { };
+
+// HYPOTHESIS: an inline helper compares the fighter entries of two tasks (the pair shares one entry).
+static inline int ftPopoGetEntryIds(int taskId, const int& selfTaskId, int& entryId) {
+    int otherTaskId = taskId;
     ftManager* manager = g_ftManager;
-    int ownTask = selfTask;
-    entry = manager->getEntryIdFromTaskId(otherTask, 0);
-    return manager->getEntryIdFromTaskId(ownTask, 0);
+    int ownTaskId = selfTaskId;
+    entryId = manager->getEntryIdFromTaskId(otherTaskId, 0);
+    return manager->getEntryIdFromTaskId(ownTaskId, 0);
 }
 
-enum WorkFlagId {
-    WorkFlag10 = 0x22000010,
-    WorkFlag11 = 0x22000011,
-    WorkFlag12 = 0x22000012,
-    WorkFlag14 = 0x22000014,
-    WorkFlag15 = 0x22000015
-};
-
-struct BD50Data {
-    int value;
-    float first;
-    float second;
-    unsigned char flags[4];
-};
-
-extern "C" void fn_105_B138(Self* self, Event* event, Accesser* accesser,
-                            IceStageObject* other, s32 value) {
-    ftManager* manager;
-    int selfTask;
-    int id;
-    int motion;
-    switch (event->kind) {
+// HYPOTHESIS: the link events the pair sends each other; the meanings follow from the statuses and work ids each one touches.
+void ftPopo::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) {
+    int motionKind;
+    switch (eventInfo->m_eventKind) {
     case 0x455: {
-        U64Ret result;
-        motion = event->value;
-        if (accesser->modules->state->f17() == 0x10e) {
-            if (accesser->modules->status->f89() == 1U) {
-                Vec3f position = accesser->modules->model->f37(2, 0);
-                accesser->modules->status->f88(1);
-                accesser->model->f44();
-                position.m_z = accesser->modules->motion->f112();
-                accesser->modules->ground->f6(&position);
-                accesser->modules->status->f100(6, 0xd, 1);
+        int status = static_cast<ftPopoLinkEventArgs*>(eventInfo)->m_value;
+        if (moduleAccesser->getStatusModule().getStatusKind() == 0x10E) {
+            if (moduleAccesser->getLinkModule().isModelConstraint() == true) {
+                Vec3f position = moduleAccesser->getModelModule().getNodeGlobalPosition(2, false);
+                moduleAccesser->getLinkModule().removeModelConstraint(true);
+                moduleAccesser->m_stageObject->updateNodeSRT();
+                position.m_z = moduleAccesser->getGroundModule().getZ();
+                moduleAccesser->getPostureModule().setPos(&position);
+                moduleAccesser->getLinkModule().setAttribute(6, static_cast<soLinkConnection::Attribute>(0xD), true);
             }
-            if (motion == 0) {
-                if (accesser->modules->motion->f113(0) == 0) {
-                    accesser->modules->misc->f7(2, 0);
-                    motion = 0xe;
-                }
+            if (status == 0 && moduleAccesser->getGroundModule().attachGround(0) == false) {
+                moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
+                status = 0xE;
             }
-            if (self->f153() != 0) {
-                if (accesser->modules->status->f10(6) == 1U) {
-                    if (self->fighter->modules->status->f53(6) == 1U) {
-                        result = self->fighter->modules->status->f54(6);
-                        self->fighter->modules->motion->f108(&result, 0);
-                    }
-                }
+            if (getPartner() != NULL && moduleAccesser->getLinkModule().isLink(6) == true
+                && m_moduleAccesser->getLinkModule().isValidParentShape(6) == true) {
+                Vec2f center = m_moduleAccesser->getLinkModule().getParentShapeCenterPos(6);
+                m_moduleAccesser->getGroundModule().setShapeSafePos(&center, 0);
             }
         }
-        if (motion == 0x10b) {
-            standby__7FighterFi(self, 1);
+        if (status == 0x10B) {
+            standby(1);
         } else {
-            self->fighter->modules->state->f4(motion, self->fighter);
+            m_moduleAccesser->getStatusModule().changeStatusRequest(status, m_moduleAccesser);
         }
         break;
     }
     case 0x456: {
-        if (self->fighter->modules->work->f18(0x1200003e) == 0)
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
             return;
-        float frame = lbl_105_rodata_10;
-        if (event->flagC == 1)
-            frame = self->fighter->modules->action->f13();
-        BD50Data data;
-        __ct__19soMotionChangeParamFiffbbbb(&data, event->value, frame, lbl_105_rodata_8, 0, 0,
-                    event->flagC, 0);
-        self->fighter->modules->action->f31(&data);
+        }
+        ftPopoLinkEventArgs* args = static_cast<ftPopoLinkEventArgs*>(eventInfo);
+        float frame = 0.0f;
+        if (args->m_flag == true) {
+            frame = m_moduleAccesser->getMotionModule().getFrame();
+        }
+        soMotionChangeParam param(args->m_value, frame, 1.0f, false, false, args->m_flag, false);
+        m_moduleAccesser->getMotionModule().changeMotionRequest(&param);
         break;
     }
     case 0x457: {
-        if (self->fighter->modules->work->f18(0x1200003e) == 0)
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
             return;
-        if (self->fighter->modules->state->f17() == 0x117) {
-            id = 0x1d6;
-            if (event->value != 0)
-                id = 0x1d7;
-            float frame = self->fighter->modules->action->f13();
-            BD50Data data;
-            __ct__19soMotionChangeParamFiffbbbb(&data, id, frame, lbl_105_rodata_8, 0, 0, 1, 0);
-            self->fighter->modules->action->f31(&data);
+        }
+        ftPopoLinkEventArgs* args = static_cast<ftPopoLinkEventArgs*>(eventInfo);
+        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x117) {
+            motionKind = 0x1D6;
+            if (args->m_value != 0) {
+                motionKind = 0x1D7;
+            }
+            soMotionChangeParam param(motionKind, m_moduleAccesser->getMotionModule().getFrame(), 1.0f, false, false, true, false);
+            m_moduleAccesser->getMotionModule().changeMotionRequest(&param);
         } else {
-            self->fighter->modules->misc->f7(event->value, event->flagC);
+            m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(args->m_value), args->m_flag);
         }
         break;
     }
-    case 0x458: {
-        if (self->fighter->modules->state->f17() == 0x117 ||
-            self->fighter->modules->state->f17() == 0x113) {
-            if (self->fighter->modules->work->f18(0x1200003e) == 1U)
-                detachConstraint__38ftPopoStatusUniqProcessSpecialSPartnerFP16soModuleAccesser(self->fighter);
-            if ((self->fighter->modules->action->f22() == 0x1d3 ||
-                 self->fighter->modules->action->f22() == 0x1d6) &&
-                self->fighter->modules->motion->f113(0) == 1U) {
-                int zero = 0;
-                self->fighter->modules->misc->f7(zero, zero);
-                self->fighter->modules->state->f4(0, self->fighter);
+    case 0x458:
+        if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x117 || m_moduleAccesser->getStatusModule().getStatusKind() == 0x113) {
+            if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true) {
+                ftPopoStatusUniqProcessSpecialSPartner::detachConstraint(m_moduleAccesser);
+            }
+            if ((m_moduleAccesser->getMotionModule().getKind() == 0x1D3 || m_moduleAccesser->getMotionModule().getKind() == 0x1D6)
+                && m_moduleAccesser->getGroundModule().attachGround(0) == true) {
+                m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(0), false);
+                m_moduleAccesser->getStatusModule().changeStatusRequest(0, m_moduleAccesser);
             } else {
-                self->fighter->modules->misc->f7(2, 0);
-                self->fighter->modules->state->f4(0x10, self->fighter);
+                m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
+                m_moduleAccesser->getStatusModule().changeStatusRequest(0x10, m_moduleAccesser);
             }
         }
         break;
-    }
     case 0x459: {
-        int sign = self->fighter->modules->ground->f10() < lbl_105_rodata_10 ? -1 : 1;
-        float vertical;
-        float direction = (float)sign;
-        vertical = soValueAccesser::getConstantFloat(
-            reinterpret_cast<soModuleAccesser*>(accesser), 0xfcd, 0);
-        float horizontal = soValueAccesser::getConstantFloat(
-            reinterpret_cast<soModuleAccesser*>(accesser), 0xfcc, 0);
-        horizontal *= direction;
-        float velocity[2];
-        __ct__5Vec2fFff(velocity, horizontal, vertical);
-        float scale = self->fighter->modules->ground->f23();
-        if (scale < lbl_105_rodata_8) {
-            velocity[0] *= scale;
-            velocity[1] *= scale;
+        ftPopoLinkSpeedEventArgs* args = static_cast<ftPopoLinkSpeedEventArgs*>(eventInfo);
+        float lr = m_moduleAccesser->getPostureModule().getLr() < 0.0f ? -1 : 1;
+        Vec2f speed(soValueAccesser::getConstantFloat(moduleAccesser, 0xFCC, 0) * lr, soValueAccesser::getConstantFloat(moduleAccesser, 0xFCD, 0));
+        float scale = m_moduleAccesser->getPostureModule().getScale();
+        if (scale < 1.0f) {
+            speed.m_x *= scale;
+            speed.m_y *= scale;
         }
-        if (self->fighter->modules->work->f18(0x1200003e) == 1U &&
-            self->fighter->modules->state->f17() == 0x11d) {
-            self->fighter->modules->work->f14(velocity[0] + event->x, 0x21000004);
-            self->fighter->modules->work->f14(velocity[1] + event->y, 0x21000005);
-        } else if (self->fighter->modules->work->f18(0x1200003e) == 0 &&
-                   self->fighter->modules->state->f17() == 0x11f) {
-            self->fighter->modules->work->f14(velocity[0] + event->x, 0x21000004);
-            self->fighter->modules->work->f14(velocity[1] + event->y, 0x21000005);
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true && m_moduleAccesser->getStatusModule().getStatusKind() == 0x11D) {
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_x + args->m_x, 0x21000004);
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_y + args->m_y, 0x21000005);
+        } else if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false && m_moduleAccesser->getStatusModule().getStatusKind() == 0x11F) {
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_x + args->m_x, 0x21000004);
+            m_moduleAccesser->getWorkManageModule().setFloat(speed.m_y + args->m_y, 0x21000005);
         }
         break;
     }
-    case 0x3b: {
-        if (value != 6 || other->f40() != 0 || other->f41() != 0xf ||
-            self->partnerFlag != 0)
-            break;
-        int entry;
-        int selfEntry = getSelfEntry(other->taskId, self->taskId, entry);
-        if (selfEntry == entry &&
-            self->fighter->modules->status->f5(6, other->taskId) == 0)
-            return;
-        break;
-    }
-    case 0x45a:
-        if (self->partnerFlag == 0 &&
-            self->fighter->modules->state->f17() == 0x119)
-            self->fighter->modules->work->f19(0x22000012);
-        break;
-    case 0x45b:
-        if (self->partnerFlag == 1 &&
-            self->fighter->modules->state->f17() == 0x120)
-            self->fighter->modules->work->f19(0x22000010);
-        break;
-    case 0x45c:
-        self->fighter->modules->work->f20(0x1200003f);
-        endFinal__7FighterFbbb(self, true, true, 0);
-        break;
-    case 0x45d:
-        if (self->fighter->modules->special->f19(3) == 1)
-            self->fighter->modules->special->f10(3, 3, 0);
-        break;
-    case 0x45e:
-        reqSummonsEffect__6ftPopoFv();
-        standby__7FighterFi(self, 1);
-        break;
-    case 0x462: {
-        if (self->fighter->modules->work->f18(0x1200003e) == 0)
-            return;
-        switch (self->fighter->modules->state->f17()) {
-        case 0x117: {
-            WorkFlagId flag = event->flag05 ? WorkFlag10 : WorkFlag11;
-            self->fighter->modules->work->f19(flag);
-            break;
-        }
-        case 0x120: {
-            WorkFlagId flag = event->flag05 ? WorkFlag11 : WorkFlag12;
-            self->fighter->modules->work->f19(flag);
-            break;
-        }
-        case 0x11a: {
-            WorkFlagId flag = event->flag05 ? WorkFlag14 : WorkFlag15;
-            self->fighter->modules->work->f19(flag);
-            break;
-        }
-        }
-        break;
-    }
-    case 0x461:
-        if (self->fighter->modules->work->f18(0x1200003e) == 1U &&
-            self->f42() == 1U &&
-            self->fighter->modules->work->f18(0x12000018) == 0)
-            self->f162();
-        break;
-    }
-    notifyEventLink__7FighterFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti(self, event, accesser, other, value);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_BD50 {
-struct BD50Data
-{
-    int value;
-    float first;
-    float second;
-    unsigned char flags[4];
-};
-
-extern "C" void __ct__19soMotionChangeParamFiffbbbb(
-    BD50Data *data,
-    int value,
-    float first,
-    float second,
-    unsigned char flag0,
-    unsigned char flag1,
-    unsigned char flag2,
-    unsigned char flag3)
-{
-    data->value = value;
-    data->first = first;
-    data->second = second;
-    data->flags[0] = flag0;
-    data->flags[1] = flag1;
-    data->flags[2] = flag2;
-    data->flags[3] = flag3;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_BD70 {
-extern "C" void __ct__5Vec2fFff(float* object, float x, float y)
-{
-    object[0] = x;
-    object[1] = y;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_C084 {
-extern "C" {
-extern const float lbl_105_rodata_10;
-extern char __RTTI__24ftResourceIdAccesserImpl[], __RTTI__20soResourceIdAccesser[];
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-int getFinalResId__24ftResourceIdAccesserImplCFv(void*);
-void __ct__5Vec3fFfff(void*, float, float, float);
-void activate__13wnPopoIceBergFiiiPC5Vec3ffi(void*, int, int, int, void*, float, int);
-}
-class Object_vptr_0 {
-public:
- virtual void slot0();
- virtual void slot1();
- virtual Object_vptr_0* slot2();
- virtual void slot3();
- virtual void slot4();
- virtual void slot5();
- virtual void slot6();
- virtual void slot7();
- virtual void slot8();
- virtual float slot9();
-};
-class Resource {
-public:
- int pad[2];
- virtual void slot0();
- virtual void slot1();
- virtual void slot2();
- virtual void slot3();
- virtual void* slot4();
-};
-struct Stage {
- char pad[0x3c];
- virtual void s0();
- virtual void s1();
- virtual void s2();
- virtual void s3();
- virtual void s4();
- virtual void s5();
- virtual void s6();
- virtual void s7();
- virtual void s8();
- virtual void s9();
- virtual void s10();
- virtual void s11();
- virtual void s12();
- virtual void s13();
- virtual void s14();
- virtual void s15();
- virtual void s16();
- virtual void s17();
- virtual void s18();
- virtual void s19();
- virtual void s20();
- virtual void s21();
- virtual void s22();
- virtual void s23();
- virtual void s24();
- virtual void s25();
- virtual void s26();
- virtual void s27();
- virtual void s28();
- virtual void s29();
- virtual void s30();
- virtual void s31();
- virtual void s32();
- virtual void s33();
- virtual void s34();
- virtual void s35();
- virtual void s36();
- virtual void s37();
- virtual void s38();
- virtual void s39();
- virtual void s40();
- virtual void s41();
- virtual void s42();
- virtual void s43();
- virtual void s44();
- virtual void s45();
- virtual void s46();
- virtual void s47();
- virtual void s48();
- virtual void s49();
- virtual void s50();
- virtual void s51();
- virtual void s52();
- virtual void s53();
- virtual void s54();
- virtual void s55();
- virtual void s56();
- virtual void s57();
- virtual void s58();
- virtual void s59();
- virtual void get(void*, int);
-};
-extern "C" Stage* g_Stage;
-extern "C" int activeArticle1__6ftPopoFP13wnPopoIceBergP16soModuleAccesser(void* self, char* input) {
- float vec[3];
- __ct__5Vec3fFfff(vec, lbl_105_rodata_10, lbl_105_rodata_10, lbl_105_rodata_10);
- if (!g_Stage) return 0;
- g_Stage->get(vec, 5);
- char* modules = *(char**)(input + 0xd8);
- Object_vptr_0* node = *(Object_vptr_0**)(modules + 0x18);
- Resource* resource = *(Resource**)modules;
- int task = *(int*)(*(char**)(input + 8) + 0x28);
- float value = (*(Object_vptr_0**)(modules + 0xc))->slot9();
- int owner = (int)node->slot2()->slot2();
- void* object = resource->slot4();
- int res = getFinalResId__24ftResourceIdAccesserImplCFv(__dynamic_cast(object, 0, __RTTI__24ftResourceIdAccesserImpl, __RTTI__20soResourceIdAccesser, short(1)));
- activate__13wnPopoIceBergFiiiPC5Vec3ffi(self, task, res, owner, vec, value, 0x1f);
- return 1;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_109C8 {
-
-namespace {
-// Each special kinetic kind gets a one-byte default-initialized state.
-struct KineticEnergyStatePolicy {
-    unsigned char initialized;
-    KineticEnergyStatePolicy() {
-        __memclr(&initialized, sizeof(initialized));
-    }
-    void update(soKineticEnergy* energy, soModuleAccesser* accesser) {
-        energy->updateEnergy(accesser);
-    }
-};
-}
-
-extern "C" void fn_105_109C8(void*,
-    soArrayFixed<soInstanceUnitFullProperty<soKineticEnergy*>*>* energies,
-    soModuleAccesser* accesser) {
-    for (int index = 0; index < energies->size(); ++index) {
-        soKineticEnergy* energy = energies->at(index)->m_element;
-        if (energy->isEnable() == false)
-            continue;
-        unsigned int suspended = reinterpret_cast<u8*>(energy)[6];
-        if (suspended == 1)
-            continue;
-        if (energy->isEnable() == true && suspended == 0) {
-            int kineticType = accesser->getKineticModule().getKineticType();
-            if (kineticType <= 99) {
-                if (energy->isEnable() == true && reinterpret_cast<u8*>(energy)[6] == 0)
-                    energy->updateEnergy(accesser);
-            } else {
-                if (energy->isEnable() && reinterpret_cast<u8*>(energy)[6] != 1) {
-                    if ((unsigned int)(kineticType - 101) <= 3U) {
-                        energy->updateEnergy(accesser);
-                    } else {
-                        switch (accesser->getKineticModule().getKineticType()) {
-                        case 100: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 101: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 102: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 103: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 104: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 105: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 106: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 107: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 108: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 109: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 110: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 111: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 112: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 113: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        case 114: { KineticEnergyStatePolicy state; state.update(energy, accesser); break; }
-                        }
-                    }
-                }
+    case 0x3B:
+        if (unk4 == 6 && stageObject->soGetKind() == 0 && stageObject->soGetSubKind() == 0xF && m_isPartner == false) {
+            int partnerEntryId;
+            int selfEntryId = ftPopoGetEntryIds(stageObject->m_taskId, m_taskId, partnerEntryId);
+            if (selfEntryId == partnerEntryId
+                && m_moduleAccesser->getLinkModule().link(6, stageObject->m_taskId) == false) {
+                return;
             }
         }
-    }
-}
-}
-
-void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_F934 {
-
-extern "C" void* __dt__15soKineticEnergyFv(void*, short);
-
-extern "C" void* __dt__25ftKineticEnergyControllerFv(void* object, short deleting) {
-    if (object != 0) {
-        if (object != 0) {
-            short baseDeleting = 0;
-            __dt__15soKineticEnergyFv(object, baseDeleting);
+        break;
+    case 0x45A:
+        if (m_isPartner == false && m_moduleAccesser->getStatusModule().getStatusKind() == 0x119) {
+            m_moduleAccesser->getWorkManageModule().onFlag(0x22000012);
         }
-        if (deleting > 0) {
-            operator delete(object);
+        break;
+    case 0x45B:
+        if (m_isPartner == true && m_moduleAccesser->getStatusModule().getStatusKind() == 0x120) {
+            m_moduleAccesser->getWorkManageModule().onFlag(0x22000010);
         }
+        break;
+    case 0x45C:
+        m_moduleAccesser->getWorkManageModule().offFlag(0x1200003F);
+        endFinal(true, true, false);
+        break;
+    case 0x45D:
+        if (m_moduleAccesser->getGenerateArticleManageModule().isExist(3) == true) {
+            m_moduleAccesser->getGenerateArticleManageModule().changeStatus(3, 3, 0);
+        }
+        break;
+    case 0x45E:
+        reqSummonsEffect();
+        standby(1);
+        break;
+    case 0x462:
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == false) {
+            return;
+        }
+        switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
+        case 0x117:
+            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000010) : ftPopoWorkId(0x22000011));
+            break;
+        case 0x120:
+            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000011) : ftPopoWorkId(0x22000012));
+            break;
+        case 0x11A:
+            m_moduleAccesser->getWorkManageModule().onFlag(eventInfo->unk5 ? ftPopoWorkId(0x22000014) : ftPopoWorkId(0x22000015));
+            break;
+        }
+        break;
+    case 0x461:
+        if (m_moduleAccesser->getWorkManageModule().isFlag(0x1200003E) == true && isActive() == true
+            && m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) == false) {
+            toKnockOut();
+        }
+        break;
     }
-    return object;
-}
+    Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObject, unk4);
 }
 
+// The motion change parameter constructor is defined after the link events, which call it out of line.
+inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
+    m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }

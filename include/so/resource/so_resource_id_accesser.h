@@ -23,7 +23,7 @@ public:
     virtual void setMdlResId(u32 id) { }
     virtual void setTexResId(u32 id) { }
 #ifdef SO_RESOURCE_ID_INDEX_ARG_U32
-    // MATCH-ONLY (Weapon::attachInstance): the weapon passes its 32-bit index arguments on without narrowing them.
+    // HYPOTHESIS: the native index arguments are 32-bit (Weapon::attachInstance, BaseItem and ftPopo::postCreate pass them unnarrowed).
     virtual void setMdlResIndex(u32 idx) { }
     virtual void setTexResIndex(u32 idx) { }
 #else

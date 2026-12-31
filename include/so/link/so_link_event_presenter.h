@@ -24,7 +24,7 @@ struct soLinkEventArgs {
 #endif
     int m_eventKind;
     bool _0x4;
-#ifdef IT_ITEM_OBSERVER_CTORS
+#if defined(IT_ITEM_OBSERVER_CTORS) || defined(SO_LINK_EVENT_ARGS_FLAG5)
     bool unk5; // 0x5 BaseItem::notifyEventLink reads it for event 0x37
 #endif
 protected:
