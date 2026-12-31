@@ -236,7 +236,7 @@ void sqToMelee::setNext() {
 
 void sqToMelee::exit() { }
 
-extern "C" void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
+void gmSetStageExSetting(u16 stageKind, u8 subStageKind);
 
 // Sets up the match of the tournament from the select screens: the stage (the one that was chosen, or stage 0x35 after
 // the second exit of the stage select), the items of the menu settings, and the players that take part.
@@ -250,7 +250,7 @@ extern "C" void fn_1_23270(void*) {
     // BYTES: gmSelStageData declares the stage as a bit field of an enum, the original reads a halfword.
     u16 stageKind = s_selectFlag == 0 ? *reinterpret_cast<u16*>(reinterpret_cast<u8*>(selStage) + 0x22) : 0x35;
     mode->m_meleeInitData.m_stageKind = stageKind;
-    fn_80055760(stageKind, selStage->m_subStageKind);
+    gmSetStageExSetting(stageKind, selStage->m_subStageKind);
     mode->m_meleeInitData.m_gameMode = 1;
     mode->m_meleeInitData.m_isTeams = reinterpret_cast<bool&>(selChar->unk33);
     gmItSwitch* items = gmGetItemSwitchData_NormalStage__Fi(mode->m_meleeInitData.m_stageKind);

@@ -81,7 +81,7 @@ struct EventEntry {
 };
 
 void gmInitGlobalModeMelee(gmGlobalModeMelee* mode);
-extern "C" gmItSwitch* fn_80055EF4(int eventNo, int numPlayers); // gmGetItemSwitchData of an event
+gmItSwitch* gmGetItemSwitchData_Event(int eventNo, int numPlayers);
 
 // Map an event number to its solo or co-op table slot. Unused numbers have no slot.
 static s8 s_eventIndex[52] = {
@@ -136,7 +136,7 @@ extern "C" void fn_1_33C08(void*);
 extern "C" void fn_1_33EDC();
 extern "C" void fn_1_3422C();
 extern "C" void fn_1_3D2D8();
-extern "C" int fn_80055888(int, int);
+int gmCheckEventClearCount(int, int);
 
 void sqEvent::setNext() {
     gfSceneManager* sceneManager = gfSceneManager::getInstance();
@@ -269,7 +269,7 @@ void sqEvent::setNext() {
                 s_numPlayers);
             unsigned int unlocked;
             if (!(g_GameGlobal->getCharaAppFlag()[1] & 4) &&
-                fn_80055888(1, 0) >= 20 &&
+                gmCheckEventClearCount(1, 0) >= 20 &&
                 (g_GameGlobal->getInfoAppFlag()->m_clearedSubspace & 1u) == 1) {
                 g_GameGlobal->getCharaAppFlag()[1] |= 2;
                 unlocked = 1;
@@ -408,7 +408,7 @@ bool sqEvent::setupEvent() {
         }
         mode->m_meleeInitData.m_0x3_2 = false;
         mode->m_meleeInitData.m_itemFrequency = entry->m_itemFrequency;
-        gmItSwitch* items = fn_80055EF4(m_eventNo, s_numPlayers);
+        gmItSwitch* items = gmGetItemSwitchData_Event(m_eventNo, s_numPlayers);
         mode->m_meleeInitData.m_itSwitch.m_item.m_mask = items->m_item.m_mask;
         mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;
         mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = items->m_assist.m_mask;

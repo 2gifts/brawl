@@ -2310,7 +2310,7 @@ void sqAdventure::exit() {
 void gmInitMeleeDataDefault(gmMeleeInitData* melee);
 extern "C" void fn_800515E8();
 extern "C" void fn_80051680();
-extern "C" gmItSwitch* fn_80056064(u32 challenger);
+gmItSwitch* gmGetItemSwitchData_Challenger(int challenger);
 extern "C" void* memset(void*, int, size_t);
 extern "C" void fn_8010F960(u16 stageKind, u8* subStageKind, u32* stageData, u32 stageParam);
 
@@ -2885,19 +2885,19 @@ void sqAdventure::setAdventureMeleeCondition() {
         mode->m_meleeInitData.m_stageKind = 0x9;
         stageParam = 0x2741;
         mode->m_playersInitData[1].m_characterKind = 0x28;
-        itSwitch = fn_80056064(0xC);
+        itSwitch = gmGetItemSwitchData_Challenger(0xC);
         break;
     case 1:
         mode->m_meleeInitData.m_stageKind = 0x14;
         stageParam = 0x276F;
         mode->m_playersInitData[1].m_characterKind = 0x27;
-        itSwitch = fn_80056064(0xB);
+        itSwitch = gmGetItemSwitchData_Challenger(0xB);
         break;
     case 2:
         mode->m_meleeInitData.m_stageKind = 0x13;
         stageParam = 0x2767;
         mode->m_playersInitData[1].m_characterKind = 0x29;
-        itSwitch = fn_80056064(0xD);
+        itSwitch = gmGetItemSwitchData_Challenger(0xD);
         break;
     }
     mode->m_playersInitData[1].m_state = 1;

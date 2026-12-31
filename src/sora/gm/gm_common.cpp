@@ -1,4 +1,4 @@
-#define GM_RESULT_INFO_GAME_RULE_BYTE // MATCH-ONLY: see gm_result_info.h
+#define GM_RESULT_INFO_GAME_RULE_BYTE // the detailed view of the event scores and the results
 #include <types.h>
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
@@ -9,9 +9,8 @@
 #include <mt/mt_prng.h>
 #include <gm/gm_global_corps.h>
 #include <gf/gf_scene.h>
+#include <mu/menu.h>
 #include <sq/sq_global.h>
-
-// ---- gmlib 0x8004F294-0x80050BB0 ----
 
 // HYPOTHESIS: a movie record is its hidden-movie id and its file name.
 struct gmMovieData {
@@ -27,9 +26,6 @@ struct gmHideCharaData {
     u8 m_menuKind;
 };
 
-extern const char* lbl_8059CA80;
-extern const char* lbl_8059CA88[2];
-
 // HYPOTHESIS: the background music that is tied to a stage: its id and the stage that has to be unlocked for it.
 struct gmStageBgmData {
     u32 m_bgmId;
@@ -37,7 +33,7 @@ struct gmStageBgmData {
 };
 
 // The fighters that have to be unlocked, in the order of their hidden kind.
-const gmHideCharaData lbl_80406968[14] = {
+const gmHideCharaData sHideCharas[14] = {
     { 0x00, 0x0B, 0x0A, 0x00 }, { 0x01, 0x13, 0x1D, 0x01 }, { 0x02, 0x09, 0x08, 0x02 }, { 0x03, 0x15, 0x0F, 0x03 },
     { 0x04, 0x0A, 0x09, 0x04 }, { 0x05, 0x24, 0x1C, 0x05 }, { 0x06, 0x2A, 0x1A, 0x06 }, { 0x07, 0x26, 0x19, 0x07 },
     { 0x08, 0x16, 0x10, 0x08 }, { 0x09, 0x14, 0x1E, 0x09 }, { 0x0A, 0x2B, 0x22, 0x0A }, { 0x0B, 0x27, 0x1F, 0x0B },
@@ -45,10 +41,10 @@ const gmHideCharaData lbl_80406968[14] = {
 };
 
 // The computer level that belongs to each menu level.
-u32 lbl_8042B858[9] = { 0, 15, 21, 31, 42, 48, 60, 75, 100 };
+u32 sCpuLevels[9] = { 0, 15, 21, 31, 42, 48, 60, 75, 100 };
 
 // The file name part of every fighter.
-const char* lbl_8042B990[63] = {
+const char* sCharaNames[63] = {
     "Mario", "Donkey", "Link", "Samus", "SZerosuit", "Yoshi",
     "Kirby", "Fox", "Pikachu", "Luigi", "Captain", "Ness",
     "Koopa", "Peach", "Zelda", "Sheik", "Iceclimber", "Popo",
@@ -63,7 +59,7 @@ const char* lbl_8042B990[63] = {
 };
 
 // The file name part of every stage.
-const char* lbl_8042BC18[68] = {
+const char* gmStageNames[68] = {
     "Battle", "BattleField", "Final", "Dolpic", "Mansion", "MarioPast",
     "Kart", "Donkey", "Jungle", "Pirates", "Zelda2", "Norfair",
     "Orpheon", "Crayon", "Halberd", "TestHalberd_00", "TestHalberd_01", "TestHalberd_02",
@@ -75,11 +71,11 @@ const char* lbl_8042BC18[68] = {
     "DxCorneria", "DxBigBlue", "DxZebes", "Oldin", "Homerun", "Edit",
     "Heal", "OnlineTraining", "TargetBreak", "CharaRoll", "General", "Adventure",
     "Adventure0", "Adventure2", "AdvMeleeTest", "AdvMelee", "BattleS", "BattleFieldS",
-    "Max", NULL,
+    "Max", "Unknown",
 };
 
 // HYPOTHESIS: not used by any function; four bytes per record.
-u8 lbl_8042BD28[26][4] = {
+u8 sUnusedRows[26][4] = {
     { 6, 2, 5, 4 }, { 5, 2, 3, 4 }, { 4, 1, 2, 3 }, { 4, 1, 2, 3 }, { 6, 3, 2, 4 },
     { 4, 1, 2, 0 }, { 5, 1, 2, 0 }, { 4, 3, 2, 0 }, { 5, 0, 3, 4 }, { 5, 1, 0, 2 }, { 4, 1, 2, 3 },
     { 4, 0, 2, 3 }, { 5, 0, 3, 4 }, { 4, 1, 2, 3 }, { 4, 3, 0, 1 }, { 5, 1, 2, 3 }, { 5, 0, 4, 3 },
@@ -87,8 +83,12 @@ u8 lbl_8042BD28[26][4] = {
     { 5, 1, 2, 3 }, { 4, 1, 2, 3 }, { 5, 1, 2, 3 },
 };
 
+// The folder and the extension of the movie files.
+const char* sMovieFolder = "/movie";
+const char* sMovieExtension = "thp";
+
 // The movies: five without a hidden-movie id, then the scenes of the adventure mode in story order.
-const gmMovieData lbl_804069A0[121] = {
+const gmMovieData sMovies[121] = {
     { 0x74, "HowtoPlay" }, { 0x74, "2006_E3" }, { 0x74, "Conference" }, { 0x74, "SnakeMovie" }, { 0x74, "SonicMovie" },
     { 0x00, "01-00" }, { 0x01, "01-01M" }, { 0x02, "01-01K" }, { 0x03, "02-00" }, { 0x04, "03-00" },
     { 0x05, "03-01" }, { 0x06, "03-02P" }, { 0x07, "03-02Z" }, { 0x08, "04-00" }, { 0x09, "04-01" },
@@ -117,7 +117,7 @@ const gmMovieData lbl_804069A0[121] = {
 };
 
 // The ids of the songs on the trophy CDs; the last 54 are tied to a condition.
-u32 lbl_8042BDC0[102] = {
+u32 sHideBgms[102] = {
     0x2717, 0x271B, 0x2721, 0x2723, 0x2728, 0x272E, 0x2733, 0x2744, 0x2745, 0x2747, 0x274D, 0x2754,
     0x275D, 0x2762, 0x2764, 0x276A, 0x276D, 0x277B, 0x2781, 0x2784, 0x2788, 0x278D, 0x278F, 0x2796,
     0x2798, 0x279D, 0x27A5, 0x27A6, 0x27B5, 0x27C0, 0x27CE, 0x27D6, 0x27D9, 0x27DA, 0x27DB, 0x27DC,
@@ -129,15 +129,15 @@ u32 lbl_8042BDC0[102] = {
     0x2707, 0x2713, 0x2825, 0x2822, 0x282C, 0x282D,
 };
 
-// The stage that has to be unlocked for the songs 0x30 to 0x3F of lbl_8042BDC0.
-srStageKind lbl_8042BF58[16] = {
+// The stage that has to be unlocked for the songs 0x30 to 0x3F of sHideBgms.
+srStageKind sHideBgmStages[16] = {
     Stages::LuigiMansion, Stages::LuigiMansion, Stages::PirateShip, Stages::PirateShip,
     Stages::MarioBros, Stages::MarioBros, Stages::SpearPillar, Stages::SpearPillar,
     Stages::GreenHillZone, Stages::GreenHillZone, Stages::GreenHillZone, Stages::FlatZone2,
     Stages::GreenGreens, Stages::PokemonStadium, Stages::JungleJapes, Stages::BigBlue,
 };
 
-gmStageBgmData lbl_8042BF98[31] = {
+gmStageBgmData sStageBgms[31] = {
     { 0x271C, Stages::LuigiMansion }, { 0x2718, Stages::LuigiMansion }, { 0x27CC, Stages::LuigiMansion },
     { 0x272C, Stages::_75m }, { 0x272B, Stages::_75m }, { 0x2731, Stages::_75m },
     { 0x2741, Stages::PirateShip }, { 0x2742, Stages::PirateShip }, { 0x273F, Stages::PirateShip },
@@ -154,12 +154,7 @@ gmStageBgmData lbl_8042BF98[31] = {
 // The record sections hold bit sets; GameGlobal hands out their words (names from the sora map).
 // HYPOTHESIS: the return types are word pointers because the callers index them by 32-bit word.
 
-// The menu's fighter numbering: muMenu::exchangeGmCharacterKindToMuCharKind (mu_menu.cpp). The native callers pass the
-// fighter in r3 only (the mangled name says three ints), so this stand-in is declared with one parameter.
-// HYPOTHESIS: MATCH-ONLY declaration; the real header declaration is unknown.
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
-
-// Callees that belong to other units / clusters (names from the sora map).
+// Callees that belong to other units (names from the sora map).
 // HYPOTHESIS: parameter and return types come from the call sites only.
 
 // The result of gmCharaFlag::setGlobalCharaData: a class with a copy constructor, so it comes back through a hidden pointer.
@@ -219,29 +214,29 @@ static inline u32 addMax(u32 total, u32 add, u32 max) {
 #define GM_COUNT_MAX 99999999
 
 const char* getChKindNameString(int kind) {
-    return lbl_8042B990[kind];
+    return sCharaNames[kind];
 }
 
 const char* getStageNameString(int kind) {
-    return lbl_8042BC18[kind];
+    return gmStageNames[kind];
 }
 
 int gmRetHideMovieID(GmMovieID id) {
-    return lbl_804069A0[id].m_hideId;
+    return sMovies[id].m_hideId;
 }
 
 void gmGetMovieFileName(char* buf, GmMovieID id) {
-    sprintf(buf, "%s/%s.%s", lbl_8059CA80, lbl_804069A0[id].m_name, lbl_8059CA88[0]);
+    sprintf(buf, "%s/%s.%s", sMovieFolder, sMovies[id].m_name, sMovieExtension);
 }
 
 void gmGetMovieFileNameNoPath(char* buf, GmMovieID id) {
-    sprintf(buf, "%s", lbl_804069A0[id].m_name);
+    sprintf(buf, "%s", sMovies[id].m_name);
 }
 
 gmCharacterKind gmRetHideKindToCharacterKind(u32 hideKind) {
     for (int i = 0; i < 14; i++) {
-        if (hideKind == lbl_80406968[i].m_hideKind) {
-            return (gmCharacterKind)lbl_80406968[i].m_charaKind;
+        if (hideKind == sHideCharas[i].m_hideKind) {
+            return (gmCharacterKind)sHideCharas[i].m_charaKind;
         }
     }
     return Character_SelectNone;
@@ -249,8 +244,8 @@ gmCharacterKind gmRetHideKindToCharacterKind(u32 hideKind) {
 
 u32 gmRetIfKindMenukind(int ifKind) {
     for (int i = 0; i < 14; i++) {
-        if (ifKind == lbl_80406968[i].m_ifKind) {
-            return lbl_80406968[i].m_menuKind;
+        if (ifKind == sHideCharas[i].m_ifKind) {
+            return sHideCharas[i].m_menuKind;
         }
     }
     return 0x80;
@@ -275,10 +270,10 @@ void gmInitEventOpened() {
 // The hidden-fighter table is searched by the menu's fighter number; a fighter that is not in it is always usable (14).
 // Every hidden fighter owns three bits in the fighter bit set: 3 * hide + 1 is "usable", + 2 is "has been looked at".
 static inline u8 gmGetHideKindFromChKind(gmCharacterKind kind) {
-    int muChar = (u8)exchangeGmCharacterKindToMuCharKind__6muMenuFiii((u8)kind);
+    int muChar = (u8)muMenu::exchangeGmCharacterKindToMuCharKind((u8)kind);
     for (int i = 0; i < 14; i++) {
-        if (muChar == lbl_80406968[i].m_ifKind) {
-            return lbl_80406968[i].m_hideKind;
+        if (muChar == sHideCharas[i].m_ifKind) {
+            return sHideCharas[i].m_hideKind;
         }
     }
     return 14;
@@ -318,7 +313,7 @@ void gmInitChKindUseEnableAll() {
 }
 
 // The stages that have to be unlocked, in the order of their hidden kind.
-srStageKind lbl_8042C0A0[12] = {
+srStageKind sHideStages[12] = {
     Stages::LuigiMansion, Stages::_75m, Stages::PirateShip, Stages::SpearPillar,
     Stages::MarioBros, Stages::Hanenbow, Stages::GreenHillZone, Stages::FlatZone2,
     Stages::JungleJapes, Stages::GreenGreens, Stages::PokemonStadium, Stages::BigBlue,
@@ -329,7 +324,7 @@ srStageKind lbl_8042C0A0[12] = {
 bool gmCheckSrStageKind(srStageKind stage) {
     bool usable = true;
     for (int i = 0; i < 12; i++) {
-        if (stage == lbl_8042C0A0[i]) {
+        if (stage == sHideStages[i]) {
             usable = gmCheckBit(g_GameGlobal->getStageAppFlag(), i);
             break;
         }
@@ -339,7 +334,7 @@ bool gmCheckSrStageKind(srStageKind stage) {
 
 void gmSetStageUseEnable(srStageKind stage) {
     for (int i = 0; i < 12; i++) {
-        if (stage == lbl_8042C0A0[i]) {
+        if (stage == sHideStages[i]) {
             gmSetBit(g_GameGlobal->getStageAppFlag(), i);
         }
     }
@@ -354,7 +349,7 @@ void gmInitStageUseEnableAll() {
 // gmGetBgmIDToHideBGMKind. 102 means that the song is not hideable.
 int gmGetHideBGMKindFromBgmID(u32 bgmId) {
     for (int i = 0; i < 102; i++) {
-        if (bgmId == lbl_8042BDC0[i]) {
+        if (bgmId == sHideBgms[i]) {
             return i;
         }
     }
@@ -362,7 +357,7 @@ int gmGetHideBGMKindFromBgmID(u32 bgmId) {
 }
 
 u32 gmGetBgmIDToHideBGMKind(GmHideBGMKind kind) {
-    return lbl_8042BDC0[kind];
+    return sHideBgms[kind];
 }
 
 // Every hideable song owns two bits in the song bit set; the lower one means "opened".
@@ -373,8 +368,8 @@ bool gmCheckBGMIDUseEnable(u32 bgmId) {
         return gmCheckBit((u32*)g_GameGlobal->getBGMAppFlag(), hide * 2);
     }
     for (int i = 0; i < 31; i++) {
-        if (bgmId == lbl_8042BF98[i].m_bgmId) {
-            srStageKind stage = lbl_8042BF98[i].m_stageKind;
+        if (bgmId == sStageBgms[i].m_bgmId) {
+            srStageKind stage = sStageBgms[i].m_stageKind;
             if (!gmCheckSrStageKind(stage)) {
                 return false;
             }
@@ -416,7 +411,7 @@ u32 gmCountBGMOpend() {
         }
     }
     for (int i = 0; i < 31; i++) {
-        srStageKind stage = lbl_8042BF98[i].m_stageKind;
+        srStageKind stage = sStageBgms[i].m_stageKind;
         if (gmCheckSrStageKind(stage) == 1) {
             count++;
         }
@@ -426,7 +421,8 @@ u32 gmCountBGMOpend() {
 
 void gmInitPlayerDataDefault(gmPlayerInitData* player, int playerNo) {
     memset(player, 0, sizeof(gmPlayerInitData));
-    // MATCH-ONLY: the statement order, and the name index that is set a second time at the end.
+    // BYTES: the name index is set twice. The compiler drops the first store, but the order in which the original loads
+    // its constants shows it.
     player->m_characterKind = Character_SelectNone;
     player->m_state = 3;
     player->m_nameIndex = 0x78;
@@ -514,7 +510,7 @@ static inline void gmInitPlayersFromSelect(gmGlobalModeMelee* global) {
         gmPlayerInitData* player = &global->m_playersInitData[i];
         gmInitPlayerDataDefault(player, i);
         global->m_playersInitData[i].m_cpuType = 0;
-        global->m_playersInitData[i].m_cpuRank = lbl_8042B858[select->m_playersInitData[i].m_cpuRank];
+        global->m_playersInitData[i].m_cpuRank = sCpuLevels[select->m_playersInitData[i].m_cpuRank];
         global->m_playersInitData[i].m_playerId = i;
         global->m_playersInitData[i].m_startPointIdx = i;
         global->m_playersInitData[i].m_controllerNo = select->m_playersInitData[i].m_controllerNo;
@@ -686,13 +682,9 @@ u32 gmGetOnlineVsMeleeTotalCount() {
     return total;
 }
 
-// ---- gmlib 0x80050BB0-0x80051F28 ----
+// ---- Melee item switch lookup, trophy coin counters, collection rarity bits and the trophy, sticker and CD lotteries ----
 
-// gm_common_b: gmlib melee item switch lookup, trophy coin counters, collection rarity bits and the trophy, sticker and
-// CD lotteries (0x80050BB0-0x80051F28 of main.dol). The tables that are read here are at the start of this file.
-
-
-// Stand-ins for main.dol functions of the neighbouring gm_common clusters.
+// Defined in gm_data_collection.cpp.
 // gmdatacollection::gmLotFigureToCollection(rare bit set): picks a figure id (HYPOTHESIS: parameter and return type).
 extern "C" u16 fn_8005630C(u8 rareBits);
 // gmdatacollection::gmLotSealToCollection(rare bit set, rarity): picks a sticker id (HYPOTHESIS: parameter and return type).
@@ -706,613 +698,6 @@ enum ItemSwitchTable {
     ItemSwitchTable_Pokemon = 1,
     ItemSwitchTable_Assist = 2,
 };
-
-// gmCheckGlobalItemSwitch: whether the item may appear in the match that is being set up (the item switch of the melee
-// settings).
-extern "C" bool fn_8005136C(itKind kind) {
-    const gmItSwitch& global = g_GameGlobal->m_modeMelee->m_meleeInitData.m_itSwitch;
-    gmItSwitch itSwitch;
-    itSwitch.m_item.m_mask = global.m_item.m_mask;
-    itSwitch.m_pokemon.m_mask = global.m_pokemon.m_mask;
-    itSwitch.m_assist.m_mask = global.m_assist.m_mask;
-    return itSwitch.gmCheckItemSwitch(kind);
-}
-
-// The figure coin balance of the record (HYPOTHESIS: the coins of the coin shooter).
-u32 gmGetCoinNum() {
-    return *g_GameGlobal->getGlobalRecordFigCoinDatap();
-}
-
-// Sets the coin balance. HYPOTHESIS: the second counter is the highest balance reached, so it is raised when the new
-// balance is above it.
-u32 gmSetCoinNum(u32 num) {
-    u32* coin = g_GameGlobal->getGlobalRecordFigCoinDatap();
-    u32* gotCoin = g_GameGlobal->getGlobalRecordGetFigCoinDatap();
-    if (num > *gotCoin) {
-        *gotCoin = num;
-    }
-    *coin = num;
-    return num;
-}
-
-// gmAddCoin: adds coins to the balance (it stops at 99999) and to the second counter (it stops at the u32 maximum).
-// HYPOTHESIS: the second counter is the total of all coins gained. Callers declare this as fn_80051440.
-extern "C" u32 fn_80051440(u32 num) {
-    u32* coin = g_GameGlobal->getGlobalRecordFigCoinDatap();
-    u32* gotCoin = g_GameGlobal->getGlobalRecordGetFigCoinDatap();
-    *coin = 99999 - *coin > num ? *coin + num : 99999;
-    *gotCoin = 0xFFFFFFFF - *gotCoin > num ? *gotCoin + num : 0xFFFFFFFF;
-    return *coin;
-}
-
-// Takes coins off the balance; it does not go below zero.
-u32 gmSubCoin(u32 num) {
-    u32* coin = g_GameGlobal->getGlobalRecordFigCoinDatap();
-    u32 balance = *coin;
-    u32 result = balance >= num ? balance - num : 0;
-    *coin = result;
-    return result;
-}
-
-// How many coins a match gives (the coin shooter pays them out): a rate per match kind times the player count.
-u32 gmCountMeleeCoin(int kind, int playerCount) {
-    // HYPOTHESIS: one coin rate per match kind.
-    float rate[8] = { 1.0f, 0.8f, 0.8f, 0.6f, 1.0f, 0.9f, 0.8f, 0.7f };
-    if (playerCount < 1) {
-        playerCount = 1;
-    }
-    float r = rate[kind];
-    return 10.0f * (r * (0.11f * playerCount));
-}
-
-u8 gmGetRecFigureRareBit() {
-    return g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit;
-}
-
-// gmSetupMeleeFigureRareBit: copies the trophy rarity bits of the record to the melee settings.
-extern "C" void fn_800515E8() {
-    u8 bits = g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit;
-    g_GameGlobal->m_modeMelee->m_meleeInitData.m_figureRareBit = bits;
-}
-
-void gmSetRecFigureRareBit(u8 bit) {
-    g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit |= bit;
-}
-
-u8 gmGetRecSealRareBit() {
-    return g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit;
-}
-
-// gmSetupMeleeSealRareBit: the same for the sticker rarity bits.
-extern "C" void fn_80051680() {
-    u8 bits = g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit;
-    g_GameGlobal->m_modeMelee->m_meleeInitData.m_sealRareBit = bits;
-}
-
-void gmSetRecSealRareBit(u8 bit) {
-    g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit |= bit;
-}
-
-// gmLotFigure: lotteries a trophy with the rarity bits of the match.
-extern "C" u16 fn_800516F0() {
-    return fn_8005630C(g_GameGlobal->m_modeMelee->m_meleeInitData.m_figureRareBit);
-}
-
-u16 gmLotFigureForCoinshooter() {
-    return fn_8005630C(g_GameGlobal->m_modeMelee->m_meleeInitData.m_figureRareBit | 1);
-}
-
-u16 gmCheckFigureRarity(u32 id) {
-    return gmCheckFigureRarityToCollection(id);
-}
-
-// HYPOTHESIS: rows are the sticker rarities 1-5, columns the lottery kind (the callers pass 0-2, the sticker album
-// reset passes 2); the entries are chances per hundred.
-u16 gmLotSealToBitset(u8 rareBits, u8 kind) {
-    int chance[5][5] = {
-        { 70, 43, 30, 23, 10 },
-        { 30, 35, 30, 25, 15 },
-        { 0, 15, 20, 25, 30 },
-        { 0, 5, 15, 20, 30 },
-        { 0, 2, 5, 7, 10 },
-    };
-    int total = 0;
-    for (int i = 0; i < 5; i++) {
-        total += chance[i][kind];
-    }
-    int roll = randi(total);
-    int rarity = 0;
-    int sum = 0;
-    for (int i = 0; i < 5; i++) {
-        sum += chance[i][kind];
-        if (roll < sum) {
-            rarity = i;
-            break;
-        }
-    }
-    return fn_80056518(rareBits, rarity + 1);
-}
-
-// gmLotSeal: lotteries a sticker with the rarity bits of the match.
-extern "C" u16 fn_80051844(u8 kind) {
-    return gmLotSealToBitset(g_GameGlobal->m_modeMelee->m_meleeInitData.m_sealRareBit, kind);
-}
-
-// A bit of the CD (song) acquired flags or stage flags: 32 bits per word.
-static inline bool gmTestFlagBit(const u32* flags, int bit) {
-    return (flags[bit / 32] & (1 << (bit % 32))) != 0;
-}
-
-// HYPOTHESIS: the song table has 0x40 entries, two flag bits each in the BGM app flags (acquired: the even bit); the
-// last 16 are hidden songs that belong to stages. Entry stageKeys[i - 0x30] names the stage that unlocks hidden song i
-// and the stage list gives the bit of that stage in the stage app flags.
-// Picks a random CD for the CD item: one that the player does not have yet; when all are there, any one.
-u32 gmLotCD() {
-    int allIds[102];
-    int freeIds[102];
-    int allCount = 0;
-    int freeCount = 0;
-    int* freeNext = freeIds;
-    int* allNext = allIds;
-    int j;
-    for (int i = 0; i <= 0x2F; i++) {
-        if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), i * 2)) {
-            *freeNext++ = lbl_8042BDC0[i];
-            freeCount++;
-        }
-        *allNext++ = lbl_8042BDC0[i];
-        allCount++;
-    }
-    for (int i = 0x30; i <= 0x3F; i++) {
-        srStageKind key = lbl_8042BF58[i - 0x30];
-        u32 available = 1;
-        const srStageKind* stage = lbl_8042C0A0;
-        for (j = 0; j < 12; stage++, j++) {
-            if (key == *stage) {
-                available = gmTestFlagBit(g_GameGlobal->getStageAppFlag(), j);
-                break;
-            }
-        }
-        if (available == 1) {
-            if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), i * 2)) {
-                freeIds[freeCount] = lbl_8042BDC0[i];
-                freeCount++;
-            }
-            allIds[allCount] = lbl_8042BDC0[i];
-            allCount++;
-        }
-    }
-    if (freeCount != 0) {
-        return freeIds[randi(freeCount)];
-    }
-    return allIds[randi(allCount)];
-}
-
-// Whether every CD that can be found has been acquired (hidden songs of locked stages do not count).
-// gmCheckRandomCDAllAcquired
-extern "C" bool fn_80051A6C() {
-    int i;
-    int j;
-    int bit;
-    for (i = 0, bit = 0; i <= 0x2F; i++, bit += 2) {
-        if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), bit)) {
-            return false;
-        }
-    }
-    for (i = 0x30; i <= 0x3F; i++) {
-        srStageKind key = lbl_8042BF58[i - 0x30];
-        u32 available = 1;
-        const srStageKind* stage = lbl_8042C0A0;
-        for (j = 0; j < 12; stage++, j++) {
-            if (key == *stage) {
-                available = gmTestFlagBit(g_GameGlobal->getStageAppFlag(), j);
-                break;
-            }
-        }
-        if (available == 1) {
-            if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), i * 2)) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-static inline void gmSetRecordFigureRareBit(u8 bits) {
-    g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit = bits;
-}
-
-static inline void gmSetRecordSealRareBit(u8 bits) {
-    g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit = bits;
-}
-
-// HYPOTHESIS: inline getters of the record and of its trophy and sticker tables (the shape of GameGlobal's
-// getGlobalRecord*Datap getters, which are out of line). The writers below fetch the table through them at every use,
-// which is what keeps the table base (record + offset) in its own register.
-static inline gmGlobalRecord* gmGetRecord(GameGlobal* global) {
-    return global->m_record;
-}
-
-static inline gmGlobalRecord::FigureData* gmGetRecordFigureData(GameGlobal* global) {
-    return &global->m_record->m_figureData;
-}
-
-static inline gmGlobalRecord::SealData* gmGetRecordSealData(GameGlobal* global) {
-    return &global->m_record->m_sealData;
-}
-
-// Resets the trophy collection and gives the player one random trophy.
-void gmRecFigureAllInit() {
-    int count = gmGetFigMaxCount();
-    for (int i = 0; i < count; i++) {
-        gmGetRecord(g_GameGlobal)->m_figureData.m_flags[i] = 0;
-    }
-    g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit = 2;
-    int index = gmFig_Id2Index(fn_8005630C(2));
-    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
-    int number = (entry & 0x3FF) + 1;
-    if (number >= 1000) {
-        number = 999;
-    }
-    entry = (entry & 0xF000) | 0x8000;
-    entry |= number;
-    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-// Resets the sticker collection and gives the player one random sticker.
-void gmRecSealAllInit() {
-    int count = gmGetSealMaxCount();
-    for (int i = 0; i < count; i++) {
-        gmGetRecord(g_GameGlobal)->m_sealData.m_flags[i] = 0;
-    }
-    g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit = 4;
-    int index = gmSeal_Id2Index(gmLotSealToBitset(4, 2));
-    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
-    int number = (entry & 0x3FF) + 1;
-    if (number >= 1000) {
-        number = 999;
-    }
-    entry = (entry & 0xF000) | 0x8000;
-    entry |= number;
-    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-u8 gmGetMeleeCPULevel(u8 level) {
-    return lbl_8042B858[level];
-}
-
-// ---- gmlib 0x80051F28-0x80053078 ----
-
-// HYPOTHESIS: stand-in for GameGlobal::getCharaAppFlag (sora.map 8004e580): the character unlock bitset, 3 bits per hidden fighter.
-
-// Copy of the exact definition in gm_common.cpp (cluster A's file): used inline below.
-static inline gmCharacterKind hideKindToCharacterKind(u32 hideKind) {
-    for (int i = 0; i < 14; i++) {
-        if (hideKind == lbl_80406968[i].m_hideKind) {
-            return (gmCharacterKind)lbl_80406968[i].m_charaKind;
-        }
-    }
-    return Character_SelectNone;
-}
-
-// HYPOTHESIS: a 64-bit set of selectable characters, bit n = gmCharacterKind n.
-struct gmCharaFlag {
-    u32 m_bits[2];
-
-    void set(int kind) {
-        int word = kind / 32;
-        u32 old = m_bits[word];
-        m_bits[word] = old | (1 << (kind % 32));
-    }
-    void clear(int kind) {
-        m_bits[kind / 32] &= ~(1 << (kind % 32));
-    }
-    void setGlobalCharaData();
-};
-
-// Builds the set of fighters that may be picked: every base fighter, minus the hidden fighters that are still locked.
-void gmCharaFlag::setGlobalCharaData() {
-    m_bits[0] = 0;
-    m_bits[1] = 0;
-    for (int i = 0; i < 50; i++) {
-        gmCharacterKind kind = (gmCharacterKind)i;
-        set(kind);
-    }
-    u32* unlocked = g_GameGlobal->getCharaAppFlag();
-    for (int i = 0; i < 14; i++) {
-        int bit = 1 + i * 3;
-        if (!(unlocked[bit / 32] & (1 << (bit % 32)))) {
-            clear(hideKindToCharacterKind((u8)i));
-        }
-    }
-}
-
-// Not renamed: muWifiInterfaceTask::getComposedCharaAcceptFlag calls it as fn_80052250.
-extern "C" gmCharaFlag fn_80052250() {
-    gmCharaFlag flag;
-    flag.setGlobalCharaData();
-    return flag;
-}
-
-// HYPOTHESIS: the set is passed as one 64-bit value (r3/r4 pair), as muWifiInterfaceTask's composed accept flag is.
-bool gmCheckCharaAccept(u64 flag, int kind) {
-    union {
-        u64 whole;
-        u32 words[2];
-    } set;
-    set.whole = flag;
-    return (set.words[kind / 32] & (1 << (kind % 32))) != 0;
-}
-
-// HYPOTHESIS: turns an all-star list into a corps list. m_isAllStarList == 1 marks an all-star setup whose first
-// player record carries the fighter count in its stock field; the first player's fighter/cpu/reaction data moves to the
-// corps header, the per-player costume ids are packed into the byte array at 0x24 and repeated up to the count.
-void gmGlobalCorpsConvertAllStarToCorps(gmGlobalCorps* corps) {
-    if (corps->m_isAllStarList == 1) {
-        int count = corps->m_playersInitData[0].m_stockCount < 100 ? corps->m_playersInitData[0].m_stockCount : 100;
-        if (count > 1) {
-            int period = corps->m_numFightersToBeat;
-            corps->m_isAllStarList = 0;
-            corps->m_characterKind = corps->m_playersInitData[0].m_characterKind;
-            corps->m_cpuType = corps->m_playersInitData[0].m_cpuType;
-            corps->m_cpuRank = corps->m_playersInitData[0].m_cpuRank;
-            corps->m_attackReactionMul = corps->m_playersInitData[0].m_attackReactionMul;
-            corps->m_damageReactionMul = corps->m_playersInitData[0].m_damageReactionMul;
-            corps->m_scale = corps->m_playersInitData[0].m_scale;
-            int n = 0;
-            int packed = period < count ? period : count;
-            for (; n < packed; n++) {
-                corps->m_costumeIds[n] = corps->m_playersInitData[n].m_costumeId;
-            }
-            // The target tests this bound twice, so the guard is written out.
-            if (period < count) {
-                for (int i = period; i < count; i++) {
-                    corps->m_costumeIds[i] = corps->m_costumeIds[i % period];
-                }
-            }
-            corps->m_numFightersToBeat = count;
-            corps->m_numFightersInCurrentStage = count;
-            corps->m_flags |= 0x40;
-        }
-    }
-}
-
-// HYPOTHESIS: byte 0x808 of the global record bit 7 and byte 0x62 of the melee init data bit 7 mark Risetsan use,
-// byte 0x62 bit 6 marks Dragoon use, byte 0x28 of gmAppData bit 7 is the Dragoon use flag.
-
-void gmSetUseRisetsan() {
-    bool on = true;
-    g_GameGlobal->getGlobalRecordGameDatap()->m_unk808_7 = on;
-    g_GameGlobal->m_modeMelee->m_meleeInitData.m_isUseRisetsan = 1;
-}
-
-// Not renamed: it_manager.cpp calls it as fn_80052694.
-extern "C" void fn_80052694() {
-    reinterpret_cast<gmAppDataFlags*>(g_GameGlobal->m_appData)->m_oneShot28_7 = 1;
-}
-
-void gmResetUseDragoon() {
-    reinterpret_cast<gmAppDataFlags*>(g_GameGlobal->m_appData)->m_oneShot28_7 = 0;
-}
-
-bool gmCheckRisetsan() {
-    return g_GameGlobal->m_modeMelee->m_meleeInitData.m_isUseRisetsan == 1;
-}
-
-// Not renamed: it_manager.cpp calls it as fn_800526E4.
-extern "C" bool fn_800526E4() {
-    return g_GameGlobal->m_modeMelee->m_meleeInitData.m_isUseDragoon == 1;
-}
-
-// The bits of the gmGlobalRecord trophy and sticker tables (one entry per collection index): bit 15 owned, bit 14
-// referred to, bit 13 info seen, bit 12 info-ref seen, low 10 bits the count owned (capped at 999).
-#define GM_COLLECT_OWNED 0x8000
-#define GM_COLLECT_REFER 0x4000
-#define GM_COLLECT_INFO 0x2000
-#define GM_COLLECT_INFOREF 0x1000
-#define GM_COLLECT_FLAGS 0xF000
-#define GM_COLLECT_COUNT 0x03FF
-
-// Not renamed: ad_keep_manager.cpp calls it as fn_80052704.
-extern "C" void fn_80052704(int id, int num) {
-    int index = gmFig_Id2Index(id);
-    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
-    num += entry & GM_COLLECT_COUNT;
-    if (num >= 1000) {
-        num = 999;
-    }
-    u16 flags = entry & GM_COLLECT_FLAGS;
-    flags |= GM_COLLECT_OWNED;
-    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = flags | num;
-}
-
-int gmCheckCountFigure(int id) {
-    int index = gmFig_Id2Index(id);
-    return g_GameGlobal->m_record->m_figureData.m_flags[index] & GM_COLLECT_COUNT;
-}
-
-// Copy of the exact definition in gm_common.cpp (cluster A's file); the owned flag is bit 15.
-bool gmCheckExistFigure(u16 id) {
-    s32 index = gmFig_Id2Index(id);
-    u16 flags = g_GameGlobal->m_record->m_figureData.m_flags[index];
-    return (flags >> 15) & 1;
-}
-
-bool gmCheckReferFigure(int id) {
-    int index = gmFig_Id2Index(id);
-    return (g_GameGlobal->m_record->m_figureData.m_flags[index] >> 14) & 1;
-}
-
-bool gmCheckInfoFigure(int id) {
-    int index = gmFig_Id2Index(id);
-    return (g_GameGlobal->m_record->m_figureData.m_flags[index] >> 13) & 1;
-}
-
-bool gmCheckInfoRefFigure(int id) {
-    int index = gmFig_Id2Index(id);
-    return (g_GameGlobal->m_record->m_figureData.m_flags[index] >> 12) & 1;
-}
-
-void gmSetFlagReferFigure(int id, u32 flag) {
-    int index = gmFig_Id2Index(id);
-    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
-    if (flag == 1) {
-        entry |= GM_COLLECT_REFER;
-    } else {
-        entry &= ~GM_COLLECT_REFER;
-    }
-    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-void gmSetFlagInfoFigure(int id, u32 flag) {
-    int index = gmFig_Id2Index(id);
-    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
-    if (flag == 1) {
-        entry |= GM_COLLECT_INFO;
-    } else {
-        entry &= ~GM_COLLECT_INFO;
-    }
-    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-void gmSetFlagInfoRefFigure(int id, u32 flag) {
-    int index = gmFig_Id2Index(id);
-    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
-    if (flag == 1) {
-        entry |= GM_COLLECT_INFOREF;
-    } else {
-        entry &= ~GM_COLLECT_INFOREF;
-    }
-    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-
-// The counting loops test the owned bit inline instead of calling gmCheckExistFigure/Seal.
-static inline bool figureOwned(u16 id) {
-    int index = gmFig_Id2Index(id);
-    return (g_GameGlobal->m_record->m_figureData.m_flags[index] & GM_COLLECT_OWNED) != 0;
-}
-
-static inline bool sealOwned(u16 id) {
-    int index = gmSeal_Id2Index(id);
-    return (g_GameGlobal->m_record->m_sealData.m_flags[index] & GM_COLLECT_OWNED) != 0;
-}
-
-// Number of figures the player owns.
-int gmGetKindCountFigureExist() {
-    int total = 0;
-    int max = gmGetFigMaxCount();
-    for (int i = 0; i < max; i++) {
-        int id = gmFig_Index2Id(i);
-        if (id >= 0 && figureOwned((u16)id)) {
-            total++;
-        }
-    }
-    return total;
-}
-
-// True when every figure of the given rarity class is owned.
-bool gmCheckAllFigureExistRare(u32 rarity) {
-    int max = gmGetFigMaxCount();
-    for (int i = 0; i < max; i++) {
-        int id = gmFig_Index2Id(i);
-        if (id >= 0 && rarity == gmCheckFigureRarityToCollection((u16)id) && !figureOwned((u16)id)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-
-// Not renamed: ad_keep_manager.cpp calls it as fn_80052AC0.
-extern "C" void fn_80052AC0(int id, int num) {
-    int index = gmSeal_Id2Index(id);
-    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
-    num += entry & GM_COLLECT_COUNT;
-    if (num >= 1000) {
-        num = 999;
-    }
-    u16 flags = entry & GM_COLLECT_FLAGS;
-    flags |= GM_COLLECT_OWNED;
-    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = flags | num;
-}
-
-bool gmCheckExistSeal(int id) {
-    int index = gmSeal_Id2Index(id);
-    return (g_GameGlobal->m_record->m_sealData.m_flags[index] >> 15) & 1;
-}
-
-bool gmCheckInfoSeal(int id) {
-    int index = gmSeal_Id2Index(id);
-    return (g_GameGlobal->m_record->m_sealData.m_flags[index] >> 13) & 1;
-}
-
-bool gmCheckInfoRefSeal(int id) {
-    int index = gmSeal_Id2Index(id);
-    return (g_GameGlobal->m_record->m_sealData.m_flags[index] >> 12) & 1;
-}
-
-void gmSetFlagCountSeal(int id, u32 count) {
-    int index = gmSeal_Id2Index(id);
-    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
-    if (count > 1000) {
-        count = 999;
-    }
-    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = count | (entry & GM_COLLECT_FLAGS);
-}
-
-void gmSetFlagReferSeal(int id, u32 flag) {
-    int index = gmSeal_Id2Index(id);
-    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
-    if (flag == 1) {
-        entry |= GM_COLLECT_REFER;
-    } else {
-        entry &= ~GM_COLLECT_REFER;
-    }
-    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-void gmSetFlagInfoSeal(int id, u32 flag) {
-    int index = gmSeal_Id2Index(id);
-    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
-    if (flag == 1) {
-        entry |= GM_COLLECT_INFO;
-    } else {
-        entry &= ~GM_COLLECT_INFO;
-    }
-    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-void gmSetFlagInfoRefSeal(int id, u32 flag) {
-    int index = gmSeal_Id2Index(id);
-    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
-    if (flag == 1) {
-        entry |= GM_COLLECT_INFOREF;
-    } else {
-        entry &= ~GM_COLLECT_INFOREF;
-    }
-    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
-}
-
-
-
-// Number of stickers the player owns.
-int gmGetKindCountSealExist() {
-    int total = 0;
-    int max = gmGetSealMaxCount();
-    for (int i = 0; i < max; i++) {
-        int id = gmSeal_Index2Id(i);
-        if (id >= 0 && sealOwned((u16)id)) {
-            total++;
-        }
-    }
-    return total;
-}
-
-// HYPOTHESIS: the name comes from the map; the value is the set rule's controls-name player number (0x24).
-u32 gmGetMenuDecisionPad() {
-    return g_GameGlobal->m_setRule->m_ctrlNamePlayerNo;
-}
 
 // Whether the item may appear in a match with this item switch. Items that have no switch bit are always allowed.
 bool gmItSwitch::gmCheckItemSwitch(itKind kind) {
@@ -1496,7 +881,611 @@ bool gmItSwitch::gmCheckItemSwitch(itKind kind) {
     return enabled;
 }
 
-// Copy of the exact definition in gm_common.cpp (cluster A's file).
+// gmCheckGlobalItemSwitch: whether the item may appear in the match that is being set up (the item switch of the melee
+// settings).
+extern "C" bool fn_8005136C(itKind kind) {
+    const gmItSwitch& global = g_GameGlobal->m_modeMelee->m_meleeInitData.m_itSwitch;
+    gmItSwitch itSwitch;
+    itSwitch.m_item.m_mask = global.m_item.m_mask;
+    itSwitch.m_pokemon.m_mask = global.m_pokemon.m_mask;
+    itSwitch.m_assist.m_mask = global.m_assist.m_mask;
+    return itSwitch.gmCheckItemSwitch(kind);
+}
+
+// The figure coin balance of the record (HYPOTHESIS: the coins of the coin shooter).
+u32 gmGetCoinNum() {
+    return *g_GameGlobal->getGlobalRecordFigCoinDatap();
+}
+
+// Sets the coin balance. HYPOTHESIS: the second counter is the highest balance reached, so it is raised when the new
+// balance is above it.
+u32 gmSetCoinNum(u32 num) {
+    u32* coin = g_GameGlobal->getGlobalRecordFigCoinDatap();
+    u32* gotCoin = g_GameGlobal->getGlobalRecordGetFigCoinDatap();
+    if (num > *gotCoin) {
+        *gotCoin = num;
+    }
+    *coin = num;
+    return num;
+}
+
+// gmAddCoin: adds coins to the balance (it stops at 99999) and to the second counter (it stops at the u32 maximum).
+// HYPOTHESIS: the second counter is the total of all coins gained. Callers declare this as fn_80051440.
+extern "C" u32 fn_80051440(u32 num) {
+    u32* coin = g_GameGlobal->getGlobalRecordFigCoinDatap();
+    u32* gotCoin = g_GameGlobal->getGlobalRecordGetFigCoinDatap();
+    *coin = 99999 - *coin > num ? *coin + num : 99999;
+    *gotCoin = 0xFFFFFFFF - *gotCoin > num ? *gotCoin + num : 0xFFFFFFFF;
+    return *coin;
+}
+
+// Takes coins off the balance; it does not go below zero.
+u32 gmSubCoin(u32 num) {
+    u32* coin = g_GameGlobal->getGlobalRecordFigCoinDatap();
+    u32 balance = *coin;
+    u32 result = balance >= num ? balance - num : 0;
+    *coin = result;
+    return result;
+}
+
+// How many coins a match gives (the coin shooter pays them out): a rate per match kind times the player count.
+u32 gmCountMeleeCoin(int kind, int playerCount) {
+    // HYPOTHESIS: one coin rate per match kind.
+    float rate[8] = { 1.0f, 0.8f, 0.8f, 0.6f, 1.0f, 0.9f, 0.8f, 0.7f };
+    if (playerCount < 1) {
+        playerCount = 1;
+    }
+    float r = rate[kind];
+    return 10.0f * (r * (0.11f * playerCount));
+}
+
+u8 gmGetRecFigureRareBit() {
+    return g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit;
+}
+
+// gmSetupMeleeFigureRareBit: copies the trophy rarity bits of the record to the melee settings.
+extern "C" void fn_800515E8() {
+    u8 bits = g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit;
+    g_GameGlobal->m_modeMelee->m_meleeInitData.m_figureRareBit = bits;
+}
+
+void gmSetRecFigureRareBit(u8 bit) {
+    g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit |= bit;
+}
+
+u8 gmGetRecSealRareBit() {
+    return g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit;
+}
+
+// gmSetupMeleeSealRareBit: the same for the sticker rarity bits.
+extern "C" void fn_80051680() {
+    u8 bits = g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit;
+    g_GameGlobal->m_modeMelee->m_meleeInitData.m_sealRareBit = bits;
+}
+
+void gmSetRecSealRareBit(u8 bit) {
+    g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit |= bit;
+}
+
+// gmLotFigure: lotteries a trophy with the rarity bits of the match.
+extern "C" u16 fn_800516F0() {
+    return fn_8005630C(g_GameGlobal->m_modeMelee->m_meleeInitData.m_figureRareBit);
+}
+
+u16 gmLotFigureForCoinshooter() {
+    return fn_8005630C(g_GameGlobal->m_modeMelee->m_meleeInitData.m_figureRareBit | 1);
+}
+
+u16 gmCheckFigureRarity(u32 id) {
+    return gmCheckFigureRarityToCollection(id);
+}
+
+// HYPOTHESIS: rows are the sticker rarities 1-5, columns the lottery kind (the callers pass 0-2, the sticker album
+// reset passes 2); the entries are chances per hundred.
+u16 gmLotSealToBitset(u8 rareBits, u8 kind) {
+    int chance[5][5] = {
+        { 70, 43, 30, 23, 10 },
+        { 30, 35, 30, 25, 15 },
+        { 0, 15, 20, 25, 30 },
+        { 0, 5, 15, 20, 30 },
+        { 0, 2, 5, 7, 10 },
+    };
+    int total = 0;
+    for (int i = 0; i < 5; i++) {
+        total += chance[i][kind];
+    }
+    int roll = randi(total);
+    int rarity = 0;
+    int sum = 0;
+    for (int i = 0; i < 5; i++) {
+        sum += chance[i][kind];
+        if (roll < sum) {
+            rarity = i;
+            break;
+        }
+    }
+    return fn_80056518(rareBits, rarity + 1);
+}
+
+// gmLotSeal: lotteries a sticker with the rarity bits of the match.
+extern "C" u16 fn_80051844(u8 kind) {
+    return gmLotSealToBitset(g_GameGlobal->m_modeMelee->m_meleeInitData.m_sealRareBit, kind);
+}
+
+// A bit of the CD (song) acquired flags or stage flags: 32 bits per word.
+static inline bool gmTestFlagBit(const u32* flags, int bit) {
+    return (flags[bit / 32] & (1 << (bit % 32))) != 0;
+}
+
+// HYPOTHESIS: the song table has 0x40 entries, two flag bits each in the BGM app flags (acquired: the even bit); the
+// last 16 are hidden songs that belong to stages. Entry stageKeys[i - 0x30] names the stage that unlocks hidden song i
+// and the stage list gives the bit of that stage in the stage app flags.
+// Picks a random CD for the CD item: one that the player does not have yet; when all are there, any one.
+u32 gmLotCD() {
+    int allIds[102];
+    int freeIds[102];
+    int allCount = 0;
+    int freeCount = 0;
+    int* freeNext = freeIds;
+    int* allNext = allIds;
+    int j;
+    for (int i = 0; i <= 0x2F; i++) {
+        if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), i * 2)) {
+            *freeNext++ = sHideBgms[i];
+            freeCount++;
+        }
+        *allNext++ = sHideBgms[i];
+        allCount++;
+    }
+    for (int i = 0x30; i <= 0x3F; i++) {
+        srStageKind key = sHideBgmStages[i - 0x30];
+        u32 available = 1;
+        const srStageKind* stage = sHideStages;
+        for (j = 0; j < 12; stage++, j++) {
+            if (key == *stage) {
+                available = gmTestFlagBit(g_GameGlobal->getStageAppFlag(), j);
+                break;
+            }
+        }
+        if (available == 1) {
+            if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), i * 2)) {
+                freeIds[freeCount] = sHideBgms[i];
+                freeCount++;
+            }
+            allIds[allCount] = sHideBgms[i];
+            allCount++;
+        }
+    }
+    if (freeCount != 0) {
+        return freeIds[randi(freeCount)];
+    }
+    return allIds[randi(allCount)];
+}
+
+// Whether every CD that can be found has been acquired (hidden songs of locked stages do not count).
+// gmCheckRandomCDAllAcquired
+extern "C" bool fn_80051A6C() {
+    int i;
+    int j;
+    int bit;
+    for (i = 0, bit = 0; i <= 0x2F; i++, bit += 2) {
+        if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), bit)) {
+            return false;
+        }
+    }
+    for (i = 0x30; i <= 0x3F; i++) {
+        srStageKind key = sHideBgmStages[i - 0x30];
+        u32 available = 1;
+        const srStageKind* stage = sHideStages;
+        for (j = 0; j < 12; stage++, j++) {
+            if (key == *stage) {
+                available = gmTestFlagBit(g_GameGlobal->getStageAppFlag(), j);
+                break;
+            }
+        }
+        if (available == 1) {
+            if (!gmTestFlagBit(reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag()), i * 2)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static inline void gmSetRecordFigureRareBit(u8 bits) {
+    g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit = bits;
+}
+
+static inline void gmSetRecordSealRareBit(u8 bits) {
+    g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit = bits;
+}
+
+// HYPOTHESIS: inline getters of the record and of its trophy and sticker tables (the shape of GameGlobal's
+// getGlobalRecord*Datap getters, which are out of line). The writers below fetch the table through them at every use,
+// which is what keeps the table base (record + offset) in its own register.
+static inline gmGlobalRecord* gmGetRecord(GameGlobal* global) {
+    return global->m_record;
+}
+
+static inline gmGlobalRecord::FigureData* gmGetRecordFigureData(GameGlobal* global) {
+    return &global->m_record->m_figureData;
+}
+
+static inline gmGlobalRecord::SealData* gmGetRecordSealData(GameGlobal* global) {
+    return &global->m_record->m_sealData;
+}
+
+// Resets the trophy collection and gives the player one random trophy.
+void gmRecFigureAllInit() {
+    int count = gmGetFigMaxCount();
+    for (int i = 0; i < count; i++) {
+        gmGetRecord(g_GameGlobal)->m_figureData.m_flags[i] = 0;
+    }
+    g_GameGlobal->getGlobalRecordGameDatap()->m_figureRareBit = 2;
+    int index = gmFig_Id2Index(fn_8005630C(2));
+    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
+    int number = (entry & 0x3FF) + 1;
+    if (number >= 1000) {
+        number = 999;
+    }
+    entry = (entry & 0xF000) | 0x8000;
+    entry |= number;
+    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+// Resets the sticker collection and gives the player one random sticker.
+void gmRecSealAllInit() {
+    int count = gmGetSealMaxCount();
+    for (int i = 0; i < count; i++) {
+        gmGetRecord(g_GameGlobal)->m_sealData.m_flags[i] = 0;
+    }
+    g_GameGlobal->getGlobalRecordGameDatap()->m_sealRareBit = 4;
+    int index = gmSeal_Id2Index(gmLotSealToBitset(4, 2));
+    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
+    int number = (entry & 0x3FF) + 1;
+    if (number >= 1000) {
+        number = 999;
+    }
+    entry = (entry & 0xF000) | 0x8000;
+    entry |= number;
+    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+u8 gmGetMeleeCPULevel(u8 level) {
+    return sCpuLevels[level];
+}
+
+// HYPOTHESIS: stand-in for GameGlobal::getCharaAppFlag (sora.map 8004e580): the character unlock bitset, 3 bits per hidden fighter.
+
+// Used inline below.
+static inline gmCharacterKind hideKindToCharacterKind(u32 hideKind) {
+    for (int i = 0; i < 14; i++) {
+        if (hideKind == sHideCharas[i].m_hideKind) {
+            return (gmCharacterKind)sHideCharas[i].m_charaKind;
+        }
+    }
+    return Character_SelectNone;
+}
+
+// HYPOTHESIS: a 64-bit set of selectable characters, bit n = gmCharacterKind n.
+struct gmCharaFlag {
+    u32 m_bits[2];
+
+    void set(int kind) {
+        int word = kind / 32;
+        u32 old = m_bits[word];
+        m_bits[word] = old | (1 << (kind % 32));
+    }
+    void clear(int kind) {
+        m_bits[kind / 32] &= ~(1 << (kind % 32));
+    }
+    void setGlobalCharaData();
+};
+
+// Builds the set of fighters that may be picked: every base fighter, minus the hidden fighters that are still locked.
+void gmCharaFlag::setGlobalCharaData() {
+    m_bits[0] = 0;
+    m_bits[1] = 0;
+    for (int i = 0; i < 50; i++) {
+        gmCharacterKind kind = (gmCharacterKind)i;
+        set(kind);
+    }
+    u32* unlocked = g_GameGlobal->getCharaAppFlag();
+    for (int i = 0; i < 14; i++) {
+        int bit = 1 + i * 3;
+        if (!(unlocked[bit / 32] & (1 << (bit % 32)))) {
+            clear(hideKindToCharacterKind((u8)i));
+        }
+    }
+}
+
+// Not renamed: muWifiInterfaceTask::getComposedCharaAcceptFlag calls it as fn_80052250.
+extern "C" gmCharaFlag fn_80052250() {
+    gmCharaFlag flag;
+    flag.setGlobalCharaData();
+    return flag;
+}
+
+// HYPOTHESIS: the set is passed as one 64-bit value (r3/r4 pair), as muWifiInterfaceTask's composed accept flag is.
+bool gmCheckCharaAccept(u64 flag, int kind) {
+    union {
+        u64 whole;
+        u32 words[2];
+    } set;
+    set.whole = flag;
+    return (set.words[kind / 32] & (1 << (kind % 32))) != 0;
+}
+
+// HYPOTHESIS: turns an all-star list into a corps list. m_isAllStarList == 1 marks an all-star setup whose first
+// player record carries the fighter count in its stock field; the first player's fighter/cpu/reaction data moves to the
+// corps header, the per-player costume ids are packed into the byte array at 0x24 and repeated up to the count.
+void gmGlobalCorpsConvertAllStarToCorps(gmGlobalCorps* corps) {
+    if (corps->m_isAllStarList == 1) {
+        int count = corps->m_playersInitData[0].m_stockCount < 100 ? corps->m_playersInitData[0].m_stockCount : 100;
+        if (count > 1) {
+            int period = corps->m_numFightersToBeat;
+            corps->m_isAllStarList = 0;
+            corps->m_characterKind = corps->m_playersInitData[0].m_characterKind;
+            corps->m_cpuType = corps->m_playersInitData[0].m_cpuType;
+            corps->m_cpuRank = corps->m_playersInitData[0].m_cpuRank;
+            corps->m_attackReactionMul = corps->m_playersInitData[0].m_attackReactionMul;
+            corps->m_damageReactionMul = corps->m_playersInitData[0].m_damageReactionMul;
+            corps->m_scale = corps->m_playersInitData[0].m_scale;
+            int n = 0;
+            int packed = period < count ? period : count;
+            for (; n < packed; n++) {
+                corps->m_costumeIds[n] = corps->m_playersInitData[n].m_costumeId;
+            }
+            // The target tests this bound twice, so the guard is written out.
+            if (period < count) {
+                for (int i = period; i < count; i++) {
+                    corps->m_costumeIds[i] = corps->m_costumeIds[i % period];
+                }
+            }
+            corps->m_numFightersToBeat = count;
+            corps->m_numFightersInCurrentStage = count;
+            corps->m_flags |= 0x40;
+        }
+    }
+}
+
+// HYPOTHESIS: byte 0x808 of the global record bit 7 and byte 0x62 of the melee init data bit 7 mark Risetsan use,
+// byte 0x62 bit 6 marks Dragoon use, byte 0x28 of gmAppData bit 7 is the Dragoon use flag.
+
+void gmSetUseRisetsan() {
+    bool on = true;
+    g_GameGlobal->getGlobalRecordGameDatap()->m_unk808_7 = on;
+    g_GameGlobal->m_modeMelee->m_meleeInitData.m_isUseRisetsan = 1;
+}
+
+// Not renamed: it_manager.cpp calls it as fn_80052694.
+extern "C" void fn_80052694() {
+    reinterpret_cast<gmAppDataFlags*>(g_GameGlobal->m_appData)->m_oneShot28_7 = 1;
+}
+
+void gmResetUseDragoon() {
+    reinterpret_cast<gmAppDataFlags*>(g_GameGlobal->m_appData)->m_oneShot28_7 = 0;
+}
+
+bool gmCheckRisetsan() {
+    return g_GameGlobal->m_modeMelee->m_meleeInitData.m_isUseRisetsan == 1;
+}
+
+// Not renamed: it_manager.cpp calls it as fn_800526E4.
+extern "C" bool fn_800526E4() {
+    return g_GameGlobal->m_modeMelee->m_meleeInitData.m_isUseDragoon == 1;
+}
+
+// The bits of the gmGlobalRecord trophy and sticker tables (one entry per collection index): bit 15 owned, bit 14
+// referred to, bit 13 info seen, bit 12 info-ref seen, low 10 bits the count owned (capped at 999).
+#define GM_COLLECT_OWNED 0x8000
+#define GM_COLLECT_REFER 0x4000
+#define GM_COLLECT_INFO 0x2000
+#define GM_COLLECT_INFOREF 0x1000
+#define GM_COLLECT_FLAGS 0xF000
+#define GM_COLLECT_COUNT 0x03FF
+
+// Not renamed: ad_keep_manager.cpp calls it as fn_80052704.
+extern "C" void fn_80052704(int id, int num) {
+    int index = gmFig_Id2Index(id);
+    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
+    num += entry & GM_COLLECT_COUNT;
+    if (num >= 1000) {
+        num = 999;
+    }
+    u16 flags = entry & GM_COLLECT_FLAGS;
+    flags |= GM_COLLECT_OWNED;
+    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = flags | num;
+}
+
+int gmCheckCountFigure(int id) {
+    int index = gmFig_Id2Index(id);
+    return g_GameGlobal->m_record->m_figureData.m_flags[index] & GM_COLLECT_COUNT;
+}
+
+// The owned flag is bit 15.
+bool gmCheckExistFigure(u16 id) {
+    s32 index = gmFig_Id2Index(id);
+    u16 flags = g_GameGlobal->m_record->m_figureData.m_flags[index];
+    return (flags >> 15) & 1;
+}
+
+bool gmCheckReferFigure(int id) {
+    int index = gmFig_Id2Index(id);
+    return (g_GameGlobal->m_record->m_figureData.m_flags[index] >> 14) & 1;
+}
+
+bool gmCheckInfoFigure(int id) {
+    int index = gmFig_Id2Index(id);
+    return (g_GameGlobal->m_record->m_figureData.m_flags[index] >> 13) & 1;
+}
+
+bool gmCheckInfoRefFigure(int id) {
+    int index = gmFig_Id2Index(id);
+    return (g_GameGlobal->m_record->m_figureData.m_flags[index] >> 12) & 1;
+}
+
+void gmSetFlagReferFigure(int id, u32 flag) {
+    int index = gmFig_Id2Index(id);
+    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
+    if (flag == 1) {
+        entry |= GM_COLLECT_REFER;
+    } else {
+        entry &= ~GM_COLLECT_REFER;
+    }
+    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+void gmSetFlagInfoFigure(int id, u32 flag) {
+    int index = gmFig_Id2Index(id);
+    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
+    if (flag == 1) {
+        entry |= GM_COLLECT_INFO;
+    } else {
+        entry &= ~GM_COLLECT_INFO;
+    }
+    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+void gmSetFlagInfoRefFigure(int id, u32 flag) {
+    int index = gmFig_Id2Index(id);
+    u16 entry = gmGetRecordFigureData(g_GameGlobal)->m_flags[index];
+    if (flag == 1) {
+        entry |= GM_COLLECT_INFOREF;
+    } else {
+        entry &= ~GM_COLLECT_INFOREF;
+    }
+    gmGetRecordFigureData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+
+// The counting loops test the owned bit inline instead of calling gmCheckExistFigure/Seal.
+static inline bool figureOwned(u16 id) {
+    int index = gmFig_Id2Index(id);
+    return (g_GameGlobal->m_record->m_figureData.m_flags[index] & GM_COLLECT_OWNED) != 0;
+}
+
+static inline bool sealOwned(u16 id) {
+    int index = gmSeal_Id2Index(id);
+    return (g_GameGlobal->m_record->m_sealData.m_flags[index] & GM_COLLECT_OWNED) != 0;
+}
+
+// Number of figures the player owns.
+int gmGetKindCountFigureExist() {
+    int total = 0;
+    int max = gmGetFigMaxCount();
+    for (int i = 0; i < max; i++) {
+        int id = gmFig_Index2Id(i);
+        if (id >= 0 && figureOwned((u16)id)) {
+            total++;
+        }
+    }
+    return total;
+}
+
+// True when every figure of the given rarity class is owned.
+bool gmCheckAllFigureExistRare(u32 rarity) {
+    int max = gmGetFigMaxCount();
+    for (int i = 0; i < max; i++) {
+        int id = gmFig_Index2Id(i);
+        if (id >= 0 && rarity == gmCheckFigureRarityToCollection((u16)id) && !figureOwned((u16)id)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+// Not renamed: ad_keep_manager.cpp calls it as fn_80052AC0.
+extern "C" void fn_80052AC0(int id, int num) {
+    int index = gmSeal_Id2Index(id);
+    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
+    num += entry & GM_COLLECT_COUNT;
+    if (num >= 1000) {
+        num = 999;
+    }
+    u16 flags = entry & GM_COLLECT_FLAGS;
+    flags |= GM_COLLECT_OWNED;
+    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = flags | num;
+}
+
+bool gmCheckExistSeal(int id) {
+    int index = gmSeal_Id2Index(id);
+    return (g_GameGlobal->m_record->m_sealData.m_flags[index] >> 15) & 1;
+}
+
+bool gmCheckInfoSeal(int id) {
+    int index = gmSeal_Id2Index(id);
+    return (g_GameGlobal->m_record->m_sealData.m_flags[index] >> 13) & 1;
+}
+
+bool gmCheckInfoRefSeal(int id) {
+    int index = gmSeal_Id2Index(id);
+    return (g_GameGlobal->m_record->m_sealData.m_flags[index] >> 12) & 1;
+}
+
+void gmSetFlagCountSeal(int id, u32 count) {
+    int index = gmSeal_Id2Index(id);
+    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
+    if (count > 1000) {
+        count = 999;
+    }
+    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = count | (entry & GM_COLLECT_FLAGS);
+}
+
+void gmSetFlagReferSeal(int id, u32 flag) {
+    int index = gmSeal_Id2Index(id);
+    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
+    if (flag == 1) {
+        entry |= GM_COLLECT_REFER;
+    } else {
+        entry &= ~GM_COLLECT_REFER;
+    }
+    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+void gmSetFlagInfoSeal(int id, u32 flag) {
+    int index = gmSeal_Id2Index(id);
+    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
+    if (flag == 1) {
+        entry |= GM_COLLECT_INFO;
+    } else {
+        entry &= ~GM_COLLECT_INFO;
+    }
+    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+void gmSetFlagInfoRefSeal(int id, u32 flag) {
+    int index = gmSeal_Id2Index(id);
+    u16 entry = gmGetRecordSealData(g_GameGlobal)->m_flags[index];
+    if (flag == 1) {
+        entry |= GM_COLLECT_INFOREF;
+    } else {
+        entry &= ~GM_COLLECT_INFOREF;
+    }
+    gmGetRecordSealData(g_GameGlobal)->m_flags[index] = entry;
+}
+
+
+
+// Number of stickers the player owns.
+int gmGetKindCountSealExist() {
+    int total = 0;
+    int max = gmGetSealMaxCount();
+    for (int i = 0; i < max; i++) {
+        int id = gmSeal_Index2Id(i);
+        if (id >= 0 && sealOwned((u16)id)) {
+            total++;
+        }
+    }
+    return total;
+}
+
+// HYPOTHESIS: the name comes from the map; the value is the set rule's controls-name player number (0x24).
+u32 gmGetMenuDecisionPad() {
+    return g_GameGlobal->m_setRule->m_ctrlNamePlayerNo;
+}
+
 int gmGetFigureIDfromChKind(int kind) {
     switch (kind) {
     default:
@@ -1651,17 +1640,11 @@ void gmRuleResetForNet() {
     rule[12] = backup[4];
 }
 
-// ---- gmlib 0x80053078-0x80053F4C ----
-
-// Callees owned by other clusters of this temporarily split unit.
 // HYPOTHESIS: signatures come from the register use at the call sites; the names are from the sora map.
 void gmAddDiagramResultChara(gmResultInfo* result);
 // gmResultInfo::gmAddDiagramResultName()
-extern "C" void fn_800551C8(gmResultInfo* result);
+void gmAddDiagramResultName(gmResultInfo* result);
 // GameGlobal::getVsModeAutoHandiPlayerVal(int player, u8 ?): pointer to the player's auto handicap value
-// muMenu::exchangeGmCharacterKindToMuCharKind: the mangled name says (int, int, int) but every caller passes one argument.
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int gmCharacterKind);
-
 // Record counters saturate: 99999999 for counts, 100000 hours in seconds for play times.
 static const u32 kCountMax = 99999999;
 static const u32 kTimeMax = 359999999;
@@ -1844,27 +1827,28 @@ static inline void gmAddSelKoTotals(GameGlobal* global) {
     }
 }
 
+// BYTES: gmMeleeDest reads the two pointers through accessors; read directly they get other registers.
+static inline gmResultInfo* gmGetResultInfo(GameGlobal* g) { return g->m_resultInfo; }
+static inline gmGlobalModeMelee* gmGetMelee(GameGlobal* g) { return g->m_modeMelee; }
+
 // HYPOTHESIS: the first parameter selects the stamina (HP) counter in gmIncMeleeCount, the second marks online matches.
 // Books the finished match into the global record: coins, match counters per rule, character and stage play counts,
 // play time and the kill/suicide/damage totals.
 void gmMeleeDest(bool isStamina, bool isOnline) {
-    // MATCH-ONLY: one-element arrays keep the inlined result loop pointer in r28.
-    gmGlobalModeMelee* melee[1];
-    melee[0] = g_GameGlobal->m_modeMelee;
-    gmResultInfo* result[1];
-    result[0] = g_GameGlobal->m_resultInfo;
-    u8 decisionKind = result[0]->m_decisionKind;
+    gmGlobalModeMelee* melee = gmGetMelee(g_GameGlobal);
+    gmResultInfo* result = gmGetResultInfo(g_GameGlobal);
+    u8 decisionKind = result->m_decisionKind;
 
     if (decisionKind != 9 && decisionKind != 10) {
         gmSetAutoHandiModeResult();
         if (!isOnline) {
-            result[0]->gmSetSelStagePlayerModeResult(melee[0]);
+            result->gmSetSelStagePlayerModeResult(melee);
         }
     }
 
     bool anyHuman = false;
     for (int i = 0; i < 4; i++) {
-        if (melee[0]->m_playersInitData[i].m_state == 0) {
+        if (melee->m_playersInitData[i].m_state == 0) {
             anyHuman = true;
         }
     }
@@ -1874,10 +1858,10 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
         if (!isOnline) {
             if (decisionKind != 9 && decisionKind != 10) {
                 for (int i = 0; i < 4; i++) {
-                    if (melee[0]->m_playersInitData[i].m_state == 0) {
-                        int kind = melee[0]->m_playersInitData[i].m_characterKind;
+                    if (melee->m_playersInitData[i].m_state == 0) {
+                        int kind = melee->m_playersInitData[i].m_characterKind;
                         if (decisionKind != 9 && decisionKind != 10) {
-                            int muKind = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(kind);
+                            int muKind = muMenu::exchangeGmCharacterKindToMuCharKind(kind);
                             gmGlobalRecord::CharaNumData* chara = g_GameGlobal->getGlobalRecordCharaNumDatap(muKind);
                             if (chara->unk98 < 0xFFFF) {
                                 chara->unk98++;
@@ -1885,20 +1869,20 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
                         }
                     }
                 }
-                u8* stagePlayCount = g_GameGlobal->getGlobalRecordGetStagePlayCountDatap(result[0]->m_stageKind);
+                u8* stagePlayCount = g_GameGlobal->getGlobalRecordGetStagePlayCountDatap(result->m_stageKind);
                 *stagePlayCount = *stagePlayCount <= 0xFE ? *stagePlayCount + 1 : 0xFF;
                 if (strcmp("sqVsMelee", gmSeqName(gfSceneManager::getInstance())) == 0) {
-                    gmAddDiagramResultChara(result[0]);
-                    fn_800551C8(result[0]);
+                    gmAddDiagramResultChara(result);
+                    gmAddDiagramResultName(result);
                 }
             }
 
             u32* partyPlayerCount = g_GameGlobal->getGlobalRecordVsPartyPlayerCountDatap();
-            u32 humans = gmCountHumans(result[0]);
+            u32 humans = gmCountHumans(result);
             gmAddTotal(partyPlayerCount, humans);
-            gmAddVsMeleeTimeAll((u32)result[0]->m_framesElapsed / 60, humans);
+            gmAddVsMeleeTimeAll((u32)result->m_framesElapsed / 60, humans);
         }
-        gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee[0])->m_gameRule, decisionKind, isStamina, isOnline);
+        gmIncMeleeCount(reinterpret_cast<gmMeleeRuleView*>(melee)->m_gameRule, decisionKind, isStamina, isOnline);
     }
 
     if (strcmp("sqToMelee", gmSeqName(gfSceneManager::getInstance())) != 0 &&
@@ -1998,10 +1982,8 @@ void gmSetAutoHandiModeResult() {
     }
 }
 
-// ---- gmlib 0x80053F4C-0x800568C8 ----
-
-// Cluster E of the temporary gm_common split (0x80053F4C-0x800568C8): last-place and diagram bookkeeping of the
-// melee result, the stage choice rule, event clear queries, the item switch tables and the figure and sticker lotteries.
+// ---- Last-place and diagram bookkeeping of the melee result, the stage choice rule, event clear queries, the item switch
+// tables and the figure and sticker lotteries ----
 
 static inline void addMaxCheck(u8* value, u32 add, u32 max) {
     u8 current = *value;
@@ -2039,13 +2021,15 @@ int gmRetKetsuRankFromResult(gmResultInfo* result) {
 // The last-place player (4 if there is none). Players tied in last place are told apart by fewest KOs, most
 // falls, then two more tallies of the result record; if they are still tied the lowest port wins.
 int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
+    int i;
     int rank = gmRetKetsuRankFromResult(result);
-    gmPlayerResultInfo* players = result->m_playersResultInfo;
+    gmPlayerResultInfo* players;
     int first = 4;
     bool tied = false;
     bool candidate[4];
     if (result->m_isTeams == 1) {
-        for (int i = 0; i < 4; i++) {
+        players = result->m_playersResultInfo;
+        for (i = 0; i < 4; i++) {
             gmPlayerResultInfo* player = &players[i];
             if (player->m_state != 3 && teamRank(result, player->m_teamNo) == rank) {
                 tied = true;
@@ -2056,7 +2040,8 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
             }
         }
     } else {
-        for (int i = 0; i < 4; i++) {
+        players = result->m_playersResultInfo;
+        for (i = 0; i < 4; i++) {
             gmPlayerResultInfo* player = &players[i];
             if (player->m_state != 3 && player->m_rank == rank) {
                 if (first != 4) {
@@ -2078,7 +2063,7 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
     // fewest KOs
     int best = 4;
     gmPlayerResultInfo* bestPlayer;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i]) {
             if (best == 4) {
                 best = i;
@@ -2089,9 +2074,10 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
         }
     }
     int same = 0;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i] && best != i) {
-            if (players[i].m_koCount == bestPlayer->m_koCount) {
+            gmPlayerResultInfo* player = &players[i];
+            if (player->m_koCount == bestPlayer->m_koCount) {
                 same++;
             } else {
                 candidate[i] = false;
@@ -2104,7 +2090,7 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
 
     // most falls
     best = 4;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i]) {
             if (best == 4) {
                 best = i;
@@ -2115,9 +2101,10 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
         }
     }
     same = 0;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i] && best != i) {
-            if (players[i].m_deadCount == bestPlayer->m_deadCount) {
+            gmPlayerResultInfo* player = &players[i];
+            if (player->m_deadCount == bestPlayer->m_deadCount) {
                 same++;
             } else {
                 candidate[i] = false;
@@ -2130,7 +2117,7 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
 
     // least damage taken
     best = 4;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i]) {
             if (best == 4) {
                 best = i;
@@ -2141,10 +2128,10 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
         }
     }
     same = 0;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i] && best != i) {
-            u32 takeDamage = players[i].m_takeDamage;
-            if (takeDamage == bestPlayer->m_takeDamage) {
+            gmPlayerResultInfo* player = &players[i];
+            if (player->m_takeDamage == bestPlayer->m_takeDamage) {
                 same++;
             } else {
                 candidate[i] = false;
@@ -2157,7 +2144,7 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
 
     // longest walk distance
     best = 4;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i]) {
             if (best == 4) {
                 best = i;
@@ -2168,10 +2155,10 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
         }
     }
     same = 0;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         if (candidate[i] && best != i) {
-            u32 walkDistance = players[i].m_walkDistance;
-            if (walkDistance == bestPlayer->m_walkDistance) {
+            gmPlayerResultInfo* player = &players[i];
+            if (player->m_walkDistance == bestPlayer->m_walkDistance) {
                 same++;
             } else {
                 candidate[i] = false;
@@ -2182,17 +2169,10 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
         return best;
     }
 
-    if (candidate[0]) {
-        return 0;
-    }
-    if (candidate[1]) {
-        return 1;
-    }
-    if (candidate[2]) {
-        return 2;
-    }
-    if (candidate[3]) {
-        return 3;
+    for (i = 0; i < 4; i++) {
+        if (candidate[i]) {
+            return i;
+        }
     }
     return 0;
 }
@@ -2229,11 +2209,22 @@ static inline void addSaturated32(u32* dst, u32 add, u32 max) {
 }
 
 // gmResultInfo::gmRetKetsuPlayerFromResult (the sora map), defined further down under its address name: the player of the final blow.
-extern "C" int fn_80054034(void* p);
+int gmRetKetsuPlayerFromResult(gmResultInfo* result);
+
+// The human players of the match.
+static inline u16 gmCountJoinedPlayers(gmResultInfo* result) {
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        if (result->m_playersResultInfo[i].m_state == 0) {
+            count++;
+        }
+    }
+    return count;
+}
 
 // Adds the result of one player (index) to its diagram block. HYPOTHESIS: this is gmResultInfo::gmAddDiagramResultCommon
 // (the sora map); it is called under its address name until the symbol is renamed.
-extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* diagram) {
+void gmAddDiagramResultCommon(gmResultInfo* result, int index, gmDiagramResult* diagram) {
     gmPlayerResultInfo* player = &result->m_playersResultInfo[index];
 
     addSaturated16(&diagram->m_suicide, player->m_suicideCount);
@@ -2253,21 +2244,7 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
 
     if (diagram->m_roundNum < 0xFFFF) {
         addMaxCheck(&diagram->m_roundNum, 1, 0xFFFF);
-        int count = 0;
-        if (result->m_playersResultInfo[0].m_state == 0) {
-            count += 1;
-        }
-        if (result->m_playersResultInfo[1].m_state == 0) {
-            count += 1;
-        }
-        if (result->m_playersResultInfo[2].m_state == 0) {
-            count += 1;
-        }
-        if (result->m_playersResultInfo[3].m_state == 0) {
-            count += 1;
-        }
-        u16 joined = count; // MATCH-ONLY: counted as an int and narrowed once
-        addSaturated32(&diagram->m_joinTotal, joined, 0xFFFF);
+        addSaturated32(&diagram->m_joinTotal, gmCountJoinedPlayers(result), 0xFFFF);
     }
 
     // The winner of the match: the last team (or player) that is flagged as not defeated.
@@ -2283,7 +2260,7 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
         if (teams[2].m_isPlaying != 0 && teams[2].m_unk2D == 0) {
             winner = 2;
         }
-        u8 team = result->m_playersResultInfo[index].m_teamNo; // MATCH-ONLY: the original indexes again and compares team first
+        u8 team = result->m_playersResultInfo[index].m_teamNo;
         if (team == winner) {
             addMaxCheck(&diagram->m_champNum, 1, 0xFFFF);
         }
@@ -2306,7 +2283,7 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
         }
     }
 
-    s32 ketsu = fn_80054034(result); // MATCH-ONLY: the local fixes the operand order of the compare
+    int ketsu = gmRetKetsuPlayerFromResult(result);
     if (ketsu == index) {
         addMaxCheck(&diagram->m_ketsuNum, 1, 0xFFFF);
     }
@@ -2327,10 +2304,6 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
     }
 }
 
-// HYPOTHESIS: stand-in with the real symbol; the game passes the character kind alone (the other two arguments
-// of the declaration in mu_menu.cpp are not set by this caller).
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
-
 // Adds the match to the per-character statistics: who beat whom (by character), how often each character was
 // beaten, and the diagram block of the character.
 void gmAddDiagramResultChara(gmResultInfo* result) {
@@ -2340,7 +2313,7 @@ void gmAddDiagramResultChara(gmResultInfo* result) {
             continue;
         }
         gmGlobalRecord::CharaNumData* chara = g_GameGlobal->getGlobalRecordCharaNumDatap(
-            (u8)exchangeGmCharacterKindToMuCharKind__6muMenuFiii(player->m_characterKind));
+            (u8)muMenu::exchangeGmCharacterKindToMuCharKind(player->m_characterKind));
         for (int j = 0; j < 4; j++) {
             gmPlayerResultInfo* other = &result->m_playersResultInfo[j];
             if (i == j || other->m_state == 3) {
@@ -2351,18 +2324,23 @@ void gmAddDiagramResultChara(gmResultInfo* result) {
             }
             if (result->m_isTeams != 1 || player->m_teamNo != other->m_teamNo) {
                 u16* beaten = chara->m_beatCount;
-                addMaxCheck(&beaten[(u8)exchangeGmCharacterKindToMuCharKind__6muMenuFiii(other->m_characterKind)],
+                addMaxCheck(&beaten[(u8)muMenu::exchangeGmCharacterKindToMuCharKind(other->m_characterKind)],
                             player->m_playerBeatCounts[j], 0xFFFF);
             }
             addMaxCheck(&chara->m_fallCount, other->m_playerBeatCounts[i], 0xFFFF);
         }
-        fn_800548D0(result, i, &chara->m_diagram);
+        gmAddDiagramResultCommon(result, i, &chara->m_diagram);
     }
+}
+
+// The length of the match in seconds.
+static inline u32 gmGetPlaySeconds(gmResultInfo* result) {
+    return (u32)result->m_framesElapsed / 60;
 }
 
 // Same for the name tags: the NameData u16 pair at 0x0 and 0x2 are the beat counts, the block at 0x4 is the
 // diagram, and the table at 0x54 holds the seconds played per character.
-extern "C" void fn_800551C8(gmResultInfo* result) {
+void gmAddDiagramResultName(gmResultInfo* result) {
     for (int i = 0; i < 4; i++) {
         gmPlayerResultInfo* player = &result->m_playersResultInfo[i];
         if (player->m_state != 0) {
@@ -2387,12 +2365,11 @@ extern "C" void fn_800551C8(gmResultInfo* result) {
             }
             addSaturated16(&name->m_fallTotal, other->m_playerBeatCounts[i]);
         }
-        // MATCH-ONLY: the comma gives the seconds the register of the original.
-        u32 seconds = (0, (u32)result->m_framesElapsed / 60);
-        u8 charaIndex = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(player->m_characterKind);
+        u32 seconds = gmGetPlaySeconds(result);
+        u8 charaIndex = muMenu::exchangeGmCharacterKindToMuCharKind(player->m_characterKind);
         u32* playTime = &name->m_charPlayTime[charaIndex];
         addSaturated32(playTime, seconds, 359999999);
-        fn_800548D0(result, i, &name->m_diagram);
+        gmAddDiagramResultCommon(result, i, &name->m_diagram);
     }
 }
 
@@ -2434,12 +2411,15 @@ int gmSetRuleSelStage() {
         return 1;
     case 2: {
         // turns: the next player in port order that is a human
-        s8 current = work->m_chooser;
-        int start = (current == -1) ? 0 : current + 1;
-        int next = start;
+        int next = work->m_chooser;
         bool found = false;
+        if (next == -1) {
+            next = 0;
+        } else {
+            next = next + 1;
+        }
         for (int i = 0; i < 4; i++) {
-            int index = (start + i) % 4;
+            int index = (next + i) % 4;
             if (sel->m_playersInitData[index].m_state == 0) {
                 next = index;
                 found = true;
@@ -2497,20 +2477,21 @@ void gmResultInfo::gmSetSelStagePlayerModeResult(gmGlobalModeMelee* melee) {
     }
 }
 
-// TODO: clean up, give variables real names
-extern "C" void fn_80055760(u32 arg0, s32 arg1) {
-    if (arg0 == 5) {
-        s32 v = 0;
-        switch (arg1) {
+// Some versions of the Mushroomy Kingdom are picked by the stage select screen: 1 and 2 are its two sub stages.
+// HYPOTHESIS: 3 and 2 are the values of the extra stage setting that stMarioPast reads.
+void gmSetStageExSetting(u16 stageKind, u8 subStageKind) {
+    if (stageKind == Stages::MushroomyKingdom) {
+        int setting = 0;
+        switch (subStageKind) {
         case 1:
-            v = 3;
+            setting = 3;
             break;
         case 2:
-            v = 2;
+            setting = 2;
             break;
         }
-        if (v != 0) {
-            g_GameGlobal->m_stageData->m_exSetting = (short)v;
+        if (setting != 0) {
+            g_GameGlobal->m_stageData->m_exSetting = setting;
         }
     }
 }
@@ -2540,24 +2521,11 @@ bool gmIsAutosaveDirtyFlag() {
     return reinterpret_cast<gmAppFlags*>(g_GameGlobal->m_appData)->m_autosaveDirty;
 }
 
-// HYPOTHESIS: the event high scores of one mode as a row of 51 events for each of the three difficulties; the top
-// two bits of a score word are the clear state of the event.
-struct gmEventScoreRow {
-    u32 m_events[51];
-};
-
-struct gmEventScoreTable {
-    gmEventScoreRow m_rows[3];
-};
-
 // Whether an event was cleared on the given difficulty or a harder one (type 1 = solo, 2 = co-op).
 bool gmCheckEventClearFlag(int type, int index, int difficulty) {
     for (int d = difficulty; d < 3; d++) {
         gmGlobalRecord* record = g_GameGlobal->getGlobalRecordGameDatap();
-        gmEventScoreTable* tables = reinterpret_cast<gmEventScoreTable*>(record->m_eventHiScoreData);
-        gmEventScoreTable* table = &tables[type - 1];
-        gmEventScoreRow* row = &table->m_rows[d];
-        if ((row->m_events[index] >> 30) != 0) {
+        if (record->m_eventHiScoreData[type - 1].m_scores[d][index].m_clearLevel != 0) {
             return true;
         }
     }
@@ -2601,17 +2569,228 @@ enum {
     ASSIST_SHADOW = 0x00200000,
 };
 
-// The item switch settings handed out below live in one shared buffer (lbl_804977E0 of the data unit).
-extern gmItSwitchData lbl_804977E0;
+// The item switch settings handed out below live in one shared buffer.
+gmItSwitchData sItemSwitch;
 
-// HYPOTHESIS: each table holds one default item switch (16 bytes) per stage / event / challenge.
-extern const gmItSwitchData lbl_8042C4B8[43];
-extern const gmItSwitchData lbl_8042C768[12];
-extern const gmItSwitchData lbl_8042C828[19];
-extern const gmItSwitchData lbl_8042C958[51];
-extern const gmItSwitchData lbl_8042CC88[51];
-extern const gmItSwitchData lbl_8042CFB8[14];
-extern const gmItSwitchData lbl_8042D098[1];
+// HYPOTHESIS: each table holds one default item switch per stage / event / challenge.
+// One per versus stage (the order of gmGetItemSwitchData_NormalStage).
+gmItSwitchData sItemSwitchStage[43] = {
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFFFFFF, 0x07FFF7FF },
+};
+
+// The classic mode.
+gmItSwitchData sItemSwitchSimple[12] = {
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+};
+
+// One per stage of the all-star mode.
+gmItSwitchData sItemSwitchAllstar[19] = {
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBBFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+    { { 0x000FBFFF, 0xFFFFFE17 }, 0x3FFDFFFF, 0x07F9F7DF },
+};
+
+// One per solo event.
+gmItSwitchData sItemSwitchEvent[51] = {
+    { { 0x000E3A6E, 0x3C1001D9 }, 0x00000000, 0x00000000 },
+    { { 0x000E080A, 0x000001D9 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFFFEDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000048 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000200 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFDDDD0 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFCFFDC1F }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000E2448, 0x3CE14E07 }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0847, 0xB8010192 }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x000000C1 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFCFFDC1F }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFCFBD1DE }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000FBBFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FBFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0008, 0x1DF801DF }, 0x3FFDFFFF, 0x07FBFFDF },
+    { { 0x000E01DE, 0x01FADC04 }, 0x3FFDFFFF, 0x00000000 },
+    { { 0x000E4007, 0xDC0001C6 }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FBFFF, 0xFFFBD3DF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDDD9 }, 0x00000000, 0x00000000 },
+    { { 0x000E0C06, 0xA0011016 }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FBFFF, 0xFCFFDC1F }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFDFDE }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBB17, 0x7F1451D9 }, 0x00000000, 0x00000000 },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFCFFDE1F }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFEF, 0xFFFF9FDE }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FBFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDE }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFFFFDFDB }, 0x00000000, 0x00000004 },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000E0002, 0xAC000083 }, 0x00000000, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFCFFDC1F }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBE7D, 0xBCFFDC0E }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0015, 0xBC005C08 }, 0x3FFDFFFF, 0x07FFFFFF },
+};
+
+// One per co-op event.
+gmItSwitchData sItemSwitchCoopEvent[51] = {
+    { { 0x000FFBFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDDDF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00040000 }, 0x00000000, 0x00000000 },
+    { { 0x000E0002, 0xEBA90006 }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFDFDE }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDDD9 }, 0x00000000, 0x07FFFFFF },
+    { { 0x000E2080, 0x00000000 }, 0x00000000, 0x00000000 },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000E0000, 0x00000001 }, 0x00000000, 0x00000000 },
+    { { 0x000FFBFD, 0xFCFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFDDDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFBD1CE }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFCFFDFDF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFBDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFCFFDDDA }, 0x00000000, 0x00000001 },
+    { { 0x000FFFFF, 0xFFFFDFDF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FBFFF, 0xFCFFDC1F }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FB10B, 0x7C188C01 }, 0x3FFDFFFF, 0x07FFFFFF },
+};
+
+// One per challenger.
+gmItSwitchData sItemSwitchChallenger[14] = {
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFDF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFBFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+    { { 0x000FFFFF, 0xFFFFFFFF }, 0x3FFDFFFF, 0x07FFFFFF },
+};
+
+// The multi-man modes.
+gmItSwitchData sItemSwitchKumite[1] = {
+    { { 0x000FBFFF, 0xFCEBF016 }, 0x3FFDFFFF, 0x06F9F7DF },
+};
 
 // Takes the unlocked state into account: the team healer needs a team battle, and each assist trophy needs its unlock.
 static inline void gmRestrictItemSwitch(gmItSwitchData* data) {
@@ -2771,8 +2950,8 @@ gmItSwitch* gmGetItemSwitchData_NormalStage(int stage) {
         index = 42;
         break;
     }
-    gmItSwitchData* data = &lbl_804977E0;
-    *data = lbl_8042C4B8[index];
+    gmItSwitchData* data = &sItemSwitch;
+    *data = sItemSwitchStage[index];
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
 }
@@ -2780,439 +2959,42 @@ gmItSwitch* gmGetItemSwitchData_NormalStage(int stage) {
 gmItSwitch* gmGetItemSwitchData_Simple(int kind) {
     // HYPOTHESIS: maps the simple mode kind to its row of the table
     int rows[14] = { 0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 10, 11 };
-    gmItSwitchData* data = &lbl_804977E0;
-    *data = lbl_8042C768[rows[kind]];
+    gmItSwitchData* data = &sItemSwitch;
+    *data = sItemSwitchSimple[rows[kind]];
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
 }
 
 gmItSwitch* gmGetItemSwitchData_Allstar(int stage) {
-    gmItSwitchData* data = &lbl_804977E0;
-    *data = lbl_8042C828[stage];
+    gmItSwitchData* data = &sItemSwitch;
+    *data = sItemSwitchAllstar[stage];
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
 }
 
 // kind 1 = solo events, 2 = co-op events
 gmItSwitch* gmGetItemSwitchData_Event(int event, int kind) {
-    gmItSwitchData* data = &lbl_804977E0;
     if (kind == 1) {
-        *data = lbl_8042C958[event];
+        sItemSwitch = sItemSwitchEvent[event];
     }
     if (kind == 2) {
-        *data = lbl_8042CC88[event];
+        sItemSwitch = sItemSwitchCoopEvent[event];
     }
+    gmItSwitchData* data = &sItemSwitch;
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
 }
 
 gmItSwitch* gmGetItemSwitchData_Challenger(int challenger) {
-    gmItSwitchData* data = &lbl_804977E0;
-    *data = lbl_8042CFB8[challenger];
+    gmItSwitchData* data = &sItemSwitch;
+    *data = sItemSwitchChallenger[challenger];
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
 }
 
 gmItSwitch* gmGetItemSwitchData_Kumite() {
-    gmItSwitchData* data = &lbl_804977E0;
-    *data = lbl_8042D098[0];
+    gmItSwitchData* data = &sItemSwitch;
+    *data = sItemSwitchKumite[0];
     gmRestrictItemSwitch(data);
     return reinterpret_cast<gmItSwitch*>(data);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800557F8 {
-extern "C" void* getGlobalRecordGameDatap__10GameGlobalFv(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" s32 fn_800557F8(s32 arg0, s32 arg1, s32 arg2) {
-    s32 off = arg2 * 0xCC;
-    s32 base = (arg0 - 1) * 0x264;
-    s32 sh = arg1 * 4;
-    s32 i;
-    for (i = arg2; i < 3; i++) {
-        u32 t = (u32)getGlobalRecordGameDatap__10GameGlobalFv(g_GameGlobal);
-        t = t + base;
-        t = t + off;
-        u32 v = *(u32*)(t + sh + 0x32C);
-        if ((v >> 30) != 0) {
-            return 1;
-        }
-        off += 0xCC;
-    }
-    return 0;
-}
-}
-
-namespace jj_80055888 {
-extern "C" void* getGlobalRecordGameDatap__10GameGlobalFv(void*);
-extern "C" void* g_GameGlobal;
-
-// TODO: clean up, give variables real names
-inline u32 findEntry(s32 a, s32 b, s32 i) {
-    for (s32 j = b; j < 3; j++) {
-        u32* p = (u32*)((u8*)getGlobalRecordGameDatap__10GameGlobalFv(g_GameGlobal) + 0x32c + (a - 1) * 0x264 + j * 0xcc + i * 4);
-        if (*p >> 30) return 1;
-    }
-    return 0;
-}
-
-// TODO: clean up, give variables real names
-extern "C" s32 fn_80055888(s32 a, s32 b) {
-    s32 count = 0;
-    for (s32 i = 0; i < 0x33; i++) {
-        if (findEntry(a, b, i) == 1) count++;
-    }
-    return count;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80056184 {
-struct ItemFlags { int unk0, unk4, unk8, unkC; };
-extern "C" {
-extern ItemFlags lbl_8042D098;
-extern ItemFlags lbl_804977E0;
-extern u32 gmCheckAssistKindUseEnable__Fi(u8);
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-ItemFlags* fn_80056184(void) {
-    int* src = (int*)&lbl_8042D098;
-    int* dst = (int*)&lbl_804977E0;
-    *dst++ = *src++;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    ItemFlags* p = &lbl_804977E0;
-    if (*(u8*)((char*)g_GameGlobal->m_modeMelee + 0x13) != 1) p->unk0 &= 0xFFFFBFFF;
-    if (gmCheckAssistKindUseEnable__Fi(0) == 0) p->unkC &= 0xFFFFFFF7;
-    if (gmCheckAssistKindUseEnable__Fi(1) == 0) p->unkC &= 0xFFF7FFFF;
-    if (gmCheckAssistKindUseEnable__Fi(2) == 0) p->unkC &= 0xFF7FFFFF;
-    if (gmCheckAssistKindUseEnable__Fi(3) == 0) p->unkC &= 0xFFFFFFFD;
-    if (gmCheckAssistKindUseEnable__Fi(4) == 0) p->unkC &= 0xFFFFFFFB;
-    if (gmCheckAssistKindUseEnable__Fi(5) == 0) p->unkC &= 0xFFDFFFFF;
-    return p;
-}
-}
-}
-
-namespace jj_80055DD4 {
-
-struct ItemFlags { int unk0, unk4, unk8, unkC; };
-
-extern "C" {
-extern ItemFlags lbl_8042C828[];
-extern ItemFlags lbl_804977E0;
-extern u32 gmCheckAssistKindUseEnable__Fi(u8);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-ItemFlags* fn_80055DD4(int arg0) {
-    int* src = (int*)&lbl_8042C828[arg0];
-    int* dst = (int*)&lbl_804977E0;
-    *dst++ = *src++;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    ItemFlags* p = &lbl_804977E0;
-    if (*(u8*)((char*)g_GameGlobal->m_modeMelee + 0x13) != 1)
-        p->unk0 &= 0xFFFFBFFF;
-    if (gmCheckAssistKindUseEnable__Fi(0) == 0) p->unkC &= 0xFFFFFFF7;
-    if (gmCheckAssistKindUseEnable__Fi(1) == 0) p->unkC &= 0xFFF7FFFF;
-    if (gmCheckAssistKindUseEnable__Fi(2) == 0) p->unkC &= 0xFF7FFFFF;
-    if (gmCheckAssistKindUseEnable__Fi(3) == 0) p->unkC &= 0xFFFFFFFD;
-    if (gmCheckAssistKindUseEnable__Fi(4) == 0) p->unkC &= 0xFFFFFFFB;
-    if (gmCheckAssistKindUseEnable__Fi(5) == 0) p->unkC &= 0xFFDFFFFF;
-    return p;
-}
-}
-}
-
-namespace jj_80056064 {
-
-struct ItemFlags { int unk0, unk4, unk8, unkC; };
-
-extern "C" {
-extern ItemFlags lbl_8042CFB8[];
-extern ItemFlags lbl_804977E0;
-extern u32 gmCheckAssistKindUseEnable__Fi(u8);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-ItemFlags* fn_80056064(int arg0) {
-    int* src = (int*)&lbl_8042CFB8[arg0];
-    int* dst = (int*)&lbl_804977E0;
-    *dst++ = *src++;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    ItemFlags* p = &lbl_804977E0;
-    if (*(u8*)((char*)g_GameGlobal->m_modeMelee + 0x13) != 1)
-        p->unk0 &= 0xFFFFBFFF;
-    if (gmCheckAssistKindUseEnable__Fi(0) == 0) p->unkC &= 0xFFFFFFF7;
-    if (gmCheckAssistKindUseEnable__Fi(1) == 0) p->unkC &= 0xFFF7FFFF;
-    if (gmCheckAssistKindUseEnable__Fi(2) == 0) p->unkC &= 0xFF7FFFFF;
-    if (gmCheckAssistKindUseEnable__Fi(3) == 0) p->unkC &= 0xFFFFFFFD;
-    if (gmCheckAssistKindUseEnable__Fi(4) == 0) p->unkC &= 0xFFFFFFFB;
-    if (gmCheckAssistKindUseEnable__Fi(5) == 0) p->unkC &= 0xFFDFFFFF;
-    return p;
-}
-}
-}
-
-namespace jj_80055EF4 {
-
-struct ItemFlags { int unk0, unk4, unk8, unkC; };
-
-extern "C" {
-extern ItemFlags lbl_8042C958[];
-extern ItemFlags lbl_8042CC88[];
-extern ItemFlags lbl_804977E0;
-extern u32 gmCheckAssistKindUseEnable__Fi(u8);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-ItemFlags* fn_80055EF4(int arg0, int arg1) {
-    if (arg1 == 1) {
-        int* src = (int*)&lbl_8042C958[arg0];
-        int* dst = (int*)&lbl_804977E0;
-        *dst++ = *src++;
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-    }
-    if (arg1 == 2) {
-        int* src = (int*)&lbl_8042CC88[arg0];
-        int* dst = (int*)&lbl_804977E0;
-        *dst++ = *src++;
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-    }
-    ItemFlags* p = &lbl_804977E0;
-    if (*(u8*)((char*)g_GameGlobal->m_modeMelee + 0x13) != 1)
-        p->unk0 &= 0xFFFFBFFF;
-    if (gmCheckAssistKindUseEnable__Fi(0) == 0) p->unkC &= 0xFFFFFFF7;
-    if (gmCheckAssistKindUseEnable__Fi(1) == 0) p->unkC &= 0xFFF7FFFF;
-    if (gmCheckAssistKindUseEnable__Fi(2) == 0) p->unkC &= 0xFF7FFFFF;
-    if (gmCheckAssistKindUseEnable__Fi(3) == 0) p->unkC &= 0xFFFFFFFD;
-    if (gmCheckAssistKindUseEnable__Fi(4) == 0) p->unkC &= 0xFFFFFFFB;
-    if (gmCheckAssistKindUseEnable__Fi(5) == 0) p->unkC &= 0xFFDFFFFF;
-    return p;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8005541C {
-
-
-extern "C" int fn_8005541C() {
-    GameGlobal* g = g_GameGlobal;
-    unsigned char* rule = (unsigned char*)g->m_setRule;
-    signed char* mode = (signed char*)g->m_modeMelee;
-    unsigned char* chars = (unsigned char*)g->m_selCharData;
-
-    switch (rule[7]) {
-    default:
-    case 0:
-        mode[0] = -1;
-        return 0;
-
-    case 1:
-        mode[0] = -1;
-        return 1;
-
-    case 2: {
-        int index = mode[0];
-        int found = 0;
-        if (index == -1) {
-            index = 0;
-        } else {
-            index = index + 1;
-        }
-
-        for (int i = 0; i != 4; i++) {
-            int n = (index + i) % 4;
-            if (chars[n * 0x5c + 0xb9] == 0) {
-                index = n;
-                found = 1;
-                break;
-            }
-        }
-
-        if (!found) {
-            index = -1;
-        }
-        mode[0] = index;
-        return 0;
-    }
-
-    case 3:
-        mode[0] = -1;
-        return 2;
-
-    case 4: {
-        signed char n = mode[2];
-        int index = -1;
-        if (n != -1) {
-            unsigned char* row = chars + n * 0x5c;
-            if (row[0xb9] == 0) {
-                index = n;
-            }
-        }
-        mode[0] = index;
-        return 0;
-    }
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80054034 {
-extern "C" int gmRetKetsuRankFromResult__FP12gmResultInfo(void*);
-extern "C" int fn_80054034(void* p) {
-    unsigned char* base = (unsigned char*)p;
-    int val = gmRetKetsuRankFromResult__FP12gmResultInfo(p);
-    unsigned char* e;
-    bool matched[4];
-    unsigned char* bp;
-    bool* m;
-    unsigned char* entry;
-    int b;
-    int i;
-    int cnt;
-    unsigned char* scanEntry;
-    int scanIndex;
-    int best = 4;
-    int found = 0;
-    if (base[2] == 1) {
-        e = base + 0x24;
-        entry = e;
-        m = matched;
-        for (i = 0; i < 4; entry += 0x2AC, m++, i++) {
-            if (entry[1] != 3 && val == (int)*(base + entry[6] * 0x30 + 0x1304)) {
-                found = 1;
-                best = i;
-                *m = 1;
-            } else {
-                *m = 0;
-            }
-        }
-    } else {
-        e = base + 0x24;
-        entry = e;
-        m = matched;
-        for (i = 0; i < 4; entry += 0x2AC, m++, i++) {
-            if (entry[1] != 3 && (int)entry[0xE] == val) {
-                if (best != 4) found = 1;
-                if (best == 4) best = i;
-                *m = 1;
-            } else {
-                *m = 0;
-            }
-        }
-    }
-    if (!found) return best;
-    {
-    scanEntry = e;
-    m = matched;
-    b = 4;
-    for (scanIndex = 0; scanIndex < 4; m++, scanEntry += 0x2AC, scanIndex++) {
-        if (*m) {
-            if (b == 4)
-                b = scanIndex;
-            else if (*(unsigned int*)(base + b * 0x2AC + 0x24 + 16) > *(unsigned int*)(scanEntry + 16))
-                b = scanIndex;
-            bp = base + b * 0x2AC + 0x24;
-        }
-    }
-    cnt = 0;
-    scanEntry = e;
-    for (i = 0; i < 4; i++, scanEntry += 0x2AC) {
-        if (matched[i] && b != i) {
-            if (*(unsigned int*)(scanEntry + 16) == *(unsigned int*)(bp + 16))
-                cnt++;
-            else
-                matched[i] = false;
-        }
-    }
-    if (!cnt) return b;
-    }
-    {
-    scanEntry = e;
-    m = matched;
-    b = 4;
-    for (scanIndex = 0; scanIndex < 4; m++, scanEntry += 0x2AC, scanIndex++) {
-        if (*m) {
-            if (b == 4)
-                b = scanIndex;
-            else if (*(unsigned int*)(base + b * 0x2AC + 0x24 + 20) < *(unsigned int*)(scanEntry + 20))
-                b = scanIndex;
-            bp = base + b * 0x2AC + 0x24;
-        }
-    }
-    cnt = 0;
-    scanEntry = e;
-    for (i = 0; i < 4; i++, scanEntry += 0x2AC) {
-        if (matched[i] && b != i) {
-            if (*(unsigned int*)(scanEntry + 20) == *(unsigned int*)(bp + 20))
-                cnt++;
-            else
-                matched[i] = false;
-        }
-    }
-    if (!cnt) return b;
-    }
-    {
-    scanEntry = e;
-    m = matched;
-    b = 4;
-    for (scanIndex = 0; scanIndex < 4; m++, scanEntry += 0x2AC, scanIndex++) {
-        if (*m) {
-            if (b == 4)
-                b = scanIndex;
-            else if (*(unsigned int*)(base + b * 0x2AC + 0x24 + 464) > *(unsigned int*)(scanEntry + 464))
-                b = scanIndex;
-            bp = base + b * 0x2AC + 0x24;
-        }
-    }
-    cnt = 0;
-    scanEntry = e;
-    for (i = 0; i < 4; i++, scanEntry += 0x2AC) {
-        if (matched[i] && b != i) {
-            if (*(unsigned int*)(scanEntry + 464) == *(unsigned int*)(bp + 464))
-                cnt++;
-            else
-                matched[i] = false;
-        }
-    }
-    if (!cnt) return b;
-    }
-    {
-    scanEntry = e;
-    m = matched;
-    b = 4;
-    for (scanIndex = 0; scanIndex < 4; m++, scanEntry += 0x2AC, scanIndex++) {
-        if (*m) {
-            if (b == 4)
-                b = scanIndex;
-            else if (*(unsigned int*)(base + b * 0x2AC + 0x24 + 652) < *(unsigned int*)(scanEntry + 652))
-                b = scanIndex;
-            bp = base + b * 0x2AC + 0x24;
-        }
-    }
-    cnt = 0;
-    scanEntry = e;
-    for (i = 0; i < 4; i++, scanEntry += 0x2AC) {
-        if (matched[i] && b != i) {
-            if (*(unsigned int*)(scanEntry + 652) == *(unsigned int*)(bp + 652))
-                cnt++;
-            else
-                matched[i] = false;
-        }
-    }
-    if (!cnt) return b;
-    }
-    for (i = 0; i < 4; i++) {
-        if (matched[i]) return i;
-    }
-    return 0;
-}
 }

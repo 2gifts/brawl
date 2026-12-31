@@ -17,7 +17,7 @@
 #include <types.h>
 
 // HYPOTHESIS: muMenu::exchangeGmCharacterKindToMuCharKind is called with one argument; the mangled name has three.
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
+extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFi(int kind);
 
 void gmInitGlobalModeMelee(gmGlobalModeMelee* mode);
 void gmAddSingleTimeAll(u32 seconds, u32 numPlayers);
@@ -259,7 +259,7 @@ void sqSingleBoss::setNext() {
 }
 
 void sqSingleBoss::setScore(int chara, int flag, u32 score) {
-    u8 kind = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(chara);
+    u8 kind = exchangeGmCharacterKindToMuCharKind__6muMenuFi(chara);
     if (kind >= 0x23) {
         return;
     }
@@ -285,8 +285,8 @@ void sqSingleBoss::setScore(int chara, int flag, u32 score) {
 
 void sqSingleBoss::setScore2Play(int chara1, int p2, int chara2, int p4, int flag, u32 score) {
     gmGlobalRecord* rec = g_GameGlobal->m_record;
-    u8 kind1 = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(chara1);
-    u8 kind2 = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(chara2);
+    u8 kind1 = exchangeGmCharacterKindToMuCharKind__6muMenuFi(chara1);
+    u8 kind2 = exchangeGmCharacterKindToMuCharKind__6muMenuFi(chara2);
     int updated = 0;
     if (rec->unk34D4_15 == 0) {
         if (flag != 0) {

@@ -21,7 +21,7 @@ struct SelStageFighter {
 };
 
 void gmMeleeDest(bool isStamina, bool isOnline);
-extern "C" int fn_8005541C();
+int gmSetRuleSelStage();
 extern "C" void fn_80056E68();
 extern "C" void fn_1_3D2D8();
 extern "C" void fn_1_21940(void*, int stage);
@@ -95,7 +95,7 @@ void sqVsMelee::setNext() {
         case 6: {
             unk14->setNextScene("scSelStage", 0);
             s_savedMeleeMode = g_GameGlobal->m_modeMelee->unk0;
-            int stage = fn_8005541C();
+            int stage = gmSetRuleSelStage();
             int firstPlayer = getFirst();
             int controller;
             if (firstPlayer == -1) {
@@ -205,7 +205,7 @@ namespace jj_21940 {
 extern "C" {
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
 void gmSetRuleToGlobalModeMelee__17gmGlobalModeMeleeFv(void*);
-void fn_80055760(u32, s32);
+void gmSetStageExSetting__FUsUc(u32, s32);
 gmItSwitch* gmGetItemSwitchData_NormalStage__Fi(u32);
 int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 int getFighterColorFileNo__6muMenuFii(int, int);
@@ -267,7 +267,7 @@ extern "C" void fn_1_21940(void*, int stage) {
     mode->stage = stage;
     mode->gameMode = 0;
     mode->teams = select->teams;
-    fn_80055760((u16)stage, stageSelect->substage);
+    gmSetStageExSetting__FUsUc((u16)stage, stageSelect->substage);
     mode->switches = *(SwitchData*)gmGetItemSwitchData_NormalStage__Fi(mode->stage);
     mode->switches.item &= *(u64*)&record->m_itemSwitch;
     mode->frequency = record->m_itemFrequency;

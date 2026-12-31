@@ -73,7 +73,7 @@ extern muEntry8 lbl_80455AA8[];
 class muMenu {
 public:
     static int exchangeMuCharKindToGmCharacterKind(int, int, int);
-    static int exchangeGmCharacterKindToMuCharKind(int, int, int);
+    static int exchangeGmCharacterKindToMuCharKind(int);
     static int exchangeMuCharKindToMuSelchkind(int, int, int);
     static int exchangeMuSelchkindToMuCharKind(int, int, int);
     static int exchangeMuCharKindToMuStockchkind(int, int, int);
@@ -114,7 +114,7 @@ int muMenu::exchangeMuCharKindToGmCharacterKind(int muCharKind, int, int) {
     return lbl_80407A40[muCharKind].gmCharacterKind;
 }
 
-int muMenu::exchangeGmCharacterKindToMuCharKind(int gmCharacterKind, int, int) {
+int muMenu::exchangeGmCharacterKindToMuCharKind(int gmCharacterKind) {
     for (int i = 0; i < 7; i++) {
         if (gmCharacterKind == lbl_80407BD0[i][0]) {
             return lbl_80407BD0[i][1];

@@ -16,7 +16,7 @@
 void gmInitGlobalModeMelee(gmGlobalModeMelee* mode);
 void gmAddSingleTimeAll(u32 seconds, u32 numPlayers);
 void sqWriteMetamorphosisHumanFighter();
-extern "C" gmItSwitch* fn_80056184();       // gmGetItemSwitchData_Kumite
+gmItSwitch* gmGetItemSwitchData_Kumite();
 extern "C" void fn_80051440(int num);       // gmAddCoin
 
 namespace {
@@ -349,7 +349,7 @@ void sqKumite::setupKumite() {
     corps->m_isAllStarList = 2;
     corps->m_flag5_7 = false;
     corps->m_flag5_6 = true;
-    gmItSwitch* items = fn_80056184();
+    gmItSwitch* items = gmGetItemSwitchData_Kumite();
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask = items->m_item.m_mask;
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;
     mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = items->m_assist.m_mask;

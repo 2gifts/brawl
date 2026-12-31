@@ -186,7 +186,7 @@ void sqQuMelee::exit() {
     g_gfApplication->unk110[0] = m_savedAppFlag;
 }
 
-extern "C" void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
+void gmSetStageExSetting(u16 stageKind, u8 subStageKind);
 
 // Sets up the match of the quick brawl from the select screens: the rule of the rule settings, the stage (the given
 // one, or the chosen one), the items of the menu settings, and the players that take part.
@@ -204,7 +204,7 @@ extern "C" void fn_1_24860(void*, int stageKind) {
         stageKind = *reinterpret_cast<u16*>(reinterpret_cast<u8*>(selStage) + 0x22);
     }
     mode->m_meleeInitData.m_stageKind = stageKind;
-    fn_80055760(stageKind, selStage->m_subStageKind);
+    gmSetStageExSetting(stageKind, selStage->m_subStageKind);
     gmItSwitch* items = gmGetItemSwitchData_NormalStage__Fi(mode->m_meleeInitData.m_stageKind);
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask = items->m_item.m_mask;
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;

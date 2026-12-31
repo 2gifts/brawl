@@ -25,7 +25,7 @@ void fn_8005EA4C(ecMgr* mgr, int resourceId, void* data, u32 size, int unk1, int
 void fn_8005EB68(ecMgr* mgr, int resourceId);
 }
 
-extern const char* lbl_8042BC18[];
+extern const char* gmStageNames[];
 extern phInterface* lbl_8049DEC8;
 
 static itGenSheetKind g_unkItemSheet0(Stages::srStageKind(0xff), 0);
@@ -95,7 +95,7 @@ void stLoaderStage::buildFileName() {
     strcpy(m_fileName, "/STAGE/MELEE/STG");
     switch (m_globalModeMelee->m_meleeInitData.m_stageKind) {
     case Stages::MetalGear:
-        strcat(m_fileName, lbl_8042BC18[m_globalModeMelee->m_meleeInitData.m_stageKind]);
+        strcat(m_fileName, gmStageNames[m_globalModeMelee->m_meleeInitData.m_stageKind]);
         switch (m_globalModeMelee->m_meleeInitData.m_subStageKind) {
         case 0:
             strcat(m_fileName, "_00");
@@ -112,7 +112,7 @@ void stLoaderStage::buildFileName() {
         }
         break;
     case Stages::Village:
-        strcat(m_fileName, lbl_8042BC18[m_globalModeMelee->m_meleeInitData.m_stageKind]);
+        strcat(m_fileName, gmStageNames[m_globalModeMelee->m_meleeInitData.m_stageKind]);
         switch (m_globalModeMelee->m_meleeInitData.m_subStageKind) {
         case 0:
             strcat(m_fileName, "_00");
@@ -152,7 +152,7 @@ void stLoaderStage::buildFileName() {
         break;
     }
     case Stages::MarioPast:
-        strcat(m_fileName, lbl_8042BC18[m_globalModeMelee->m_meleeInitData.m_stageKind]);
+        strcat(m_fileName, gmStageNames[m_globalModeMelee->m_meleeInitData.m_stageKind]);
         if (m_globalModeMelee->m_meleeInitData.m_subStageKind != 0) {
             strcat(m_fileName, "_01");
         } else {
@@ -179,7 +179,7 @@ void stLoaderStage::buildFileName() {
     case Stages::CharaRoll:
         m_effectResourceId = 0x133;
     default:
-        strcat(m_fileName, lbl_8042BC18[m_globalModeMelee->m_meleeInitData.m_stageKind]);
+        strcat(m_fileName, gmStageNames[m_globalModeMelee->m_meleeInitData.m_stageKind]);
         break;
     }
     strcat(m_fileName, ".PAC");

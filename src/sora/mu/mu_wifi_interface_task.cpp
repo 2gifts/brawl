@@ -27,7 +27,7 @@ extern u32 g_NtAIDBitmap;
 extern "C" void fn_800CF22C(muWifiInterfaceTask* self);
 extern "C" bool fn_800CD340(muWifiInterfaceTask* self);
 extern "C" bool isCharUsable__6muMenuFiii(int kind);
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
+extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFi(int kind);
 extern "C" int exchangeMuCharKindToGmCharacterKind__6muMenuFiii(int kind);
 extern "C" bool fn_800526E4();
 extern "C" void fn_8014BF68(NtMatching* matching, int zone);
@@ -871,7 +871,7 @@ extern "C" void fn_800C856C(muWifiInterfaceTask* self, u8 precache) {
         entries[0].unk1 = aid;
         entries[0].unk3 = parent->unk38Slots[0].unk2;
         entries[0].unk4 = parent->unk38Slots[0].unk3;
-        usable &= ~((u64)1 << exchangeGmCharacterKindToMuCharKind__6muMenuFiii(parent->unk38Slots[0].unk2));
+        usable &= ~((u64)1 << exchangeGmCharacterKindToMuCharKind__6muMenuFi(parent->unk38Slots[0].unk2));
         numPlayers = 1;
     } else {
         for (u8 aid = 0; aid < 4; aid++) {
@@ -893,7 +893,7 @@ extern "C" void fn_800C856C(muWifiInterfaceTask* self, u8 precache) {
                         } else {
                             entries[numPlayers].unk8 = slot->unk6;
                         }
-                        usable &= ~((u64)1 << exchangeGmCharacterKindToMuCharKind__6muMenuFiii(slot->unk2));
+                        usable &= ~((u64)1 << exchangeGmCharacterKindToMuCharKind__6muMenuFi(slot->unk2));
                         numPlayers++;
                     }
                 }

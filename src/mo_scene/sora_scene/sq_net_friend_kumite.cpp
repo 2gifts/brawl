@@ -234,7 +234,7 @@ int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 int getFighterColorFileNo__6muMenuFii(int,int);
 void fn_8010F960(u16,void*,void*,int);
 u8 fn_1_383C0();
-ItemFlags* fn_80056184();
+ItemFlags* gmGetItemSwitchData_Kumite__Fv();
 void fn_800D88E0(int, const void*, s8);
 }
 extern "C" void fn_1_38E98() {
@@ -294,7 +294,7 @@ extern "C" void fn_1_38E98() {
             if (LDR(off)) LDR(off)->f5d |= 8;
         }
     }
-    ItemFlags* src = fn_80056184();
+    ItemFlags* src = gmGetItemSwitchData_Kumite__Fv();
     ItemFlags items;
     items.a = src->a;
     items.b = src->b;
