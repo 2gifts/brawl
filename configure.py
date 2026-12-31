@@ -1060,7 +1060,7 @@ config.libs = [
             Object(NonMatching, "RVL_SDK/so/so.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "RVL_SDK/net/net_time.c"),
             Object(Matching, "RVL_SDK/net/net_util.c"),
-            Object(NonMatching, "RVL_SDK/thp/THPAudio.cpp"),
+            Object(Matching, "RVL_SDK/thp/THPAudio.cpp"),
             Object(Matching, "RVL_SDK/nwc24/NWC24StdAPI.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "RVL_SDK/nwc24/NWC24FileAPI.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "RVL_SDK/nwc24/NWC24Config.c", mw_version="GC/3.0a5.2"),
