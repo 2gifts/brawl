@@ -58,7 +58,8 @@ void ftStatusUniqProcessKirbyFinalDamageFly::execStatus(soModuleAccesser* module
     float duration = soValueAccesser::getConstantFloat(moduleAccesser, 0xd46, 0);
     Vec3f nodePos = linkView(moduleAccesser)->slot98(5, 0, 0);
     Vec3f target;
-    // MATCH-ONLY: the paired-single add helper keeps the native register order that operator+ does not.
+    // BYTES: the sum through Vec3fAdd (operator+ colours the registers differently), as in
+    // ft_status_uniq_process_capture_yoshi.
     Vec3fAdd(&target, &nodePos, &offset);
     float startY = moduleAccesser->getWorkManageModule().getFloat(0x21000005);
     Vec3f start(moduleAccesser->getWorkManageModule().getFloat(0x21000004), startY, 0.0f);
