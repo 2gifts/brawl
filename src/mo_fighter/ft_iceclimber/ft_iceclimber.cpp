@@ -8,6 +8,8 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_REL_LINK_EXTERN
 #define FT_LINK_ORDER
+#define SO_ANIM_CMD_ADDRESS_PACK_ARRAYS_FIRST
+#define FT_CLASS_ORDER_ANIM_CMD_TABLE
 #define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
 #define WN_KINETIC_MEDIATOR_OUT_OF_CLASS
 #define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA
