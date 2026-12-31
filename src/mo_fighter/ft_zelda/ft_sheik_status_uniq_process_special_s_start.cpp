@@ -1,8 +1,8 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 // BYTES: the node position copies call the out-of-line Vec3f assignment, emitted after this unit's first caller.
 #define MT_VEC3F_ASSIGN_NOINLINE
-// MATCH-ONLY: the inline subtraction allocates its four paired-single registers in ascending order (f0 holds 0.0f).
-#define MT_VEC3F_SUB_ASCENDING
+// BYTES: the counter position delta colours the fresh-register subtract, as in gr_fzero_car.cpp.
+#define MT_VEC3F_SUB_FRESH_REGS
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_kinetic_energy.h>
