@@ -375,89 +375,33 @@ static inline bool findInstanceFromAreaId(ftEntry* entry, int areaId, int* outIn
     return false;
 }
 
-#include <mt/mt_vector.h>
-// TODO: clean up, give variables real names
-namespace jj_113C0C {
-struct Vec3 { float x, y, z; };
-struct Vec4 { float x, y, z, w; };
-struct Inner {
-    char pad0[8];
-    u32 top : 3;
-    u32 mode : 3;
-    u32 type : 3;
-    u32 sub : 3;
-    u32 flag : 1;
-    u32 rest : 19;
-    char padC[0x10];
-    Vec3 pos;
-    float value;
-    Vec4 a;
-    Vec4 b;
-    char pad4C[0x14];
-    Vec3 zero;
-};
-struct Self {
-    char pad0[0x28];
-    void* work;
-    char pad2C[0x2c];
-    u32 type;
-    char pad5C[0x134];
-    Inner* inner;
-    s32 result;
-};
-extern "C" {
-s32 getAdventureUnitKind__7ftOwnerFv(void*);
-void regist__9cmSubjectFv(Inner*);
-void setPos__9cmSubjectFP5Vec3f(Inner*, const Vec3*);
-void setRange__9cmSubjectFP6Rect2D(Inner*, const Vec4*);
-void updateDispStatus__9cmSubjectFv(Inner*);
-}
-extern float lbl_27_rodata_FB8;
-
-extern "C" void setTemporaryCamera__7ftEntryFfP6Rect2DP5Vec3fi(Self* self, Vec4* arg1, Vec3* arg2, s32 arg3, float farg0) {
-    if (self->inner != 0) {
-        regist__9cmSubjectFv(self->inner);
-        self->inner->mode = 3;
-        if (getAdventureUnitKind__7ftOwnerFv(self->work) == 0)
-            self->inner->type = 5;
-        else
-            self->inner->type = 4;
-        self->inner->sub = self->type;
-        setRange__9cmSubjectFP6Rect2D(self->inner, arg1);
-        {
-            Inner* p = self->inner;
-            float w, z, y, x;
-            x = arg1->x;
-            y = arg1->y;
-            p->b.x = x;
-            z = arg1->z;
-            p->b.y = y;
-            w = arg1->w;
-            p->b.z = z;
-            p->b.w = w;
+// The range and the position are pointers to const: only then are their loads free of the stores to the camera subject
+// (each copy loads one value ahead of the store before it, and the zero of the last movement loads behind the y store).
+// HYPOTHESIS: cmSubject::setRange and setPos take pointers to const too (their symbols are shared, so they are cast here).
+void ftEntry::setTemporaryCamera(float lr, const Rect2D* range, const Vec3f* pos, int frame) {
+    if (m_temporaryCamera != NULL) {
+        m_temporaryCamera->regist();
+        m_temporaryCamera->m_stateB = 3;
+        if (m_owner->getAdventureUnitKind() == 0) {
+            m_temporaryCamera->m_advPri = 5;
+        } else {
+            m_temporaryCamera->m_advPri = 4;
         }
-        self->inner->value = farg0;
-        setPos__9cmSubjectFP5Vec3f(self->inner, arg2);
-        Inner* p = self->inner;
-        float value, z, y, x;
-        x = arg2->x;
-        y = arg2->y;
-        p->pos.x = x;
-        z = arg2->z;
-        p->pos.y = y;
-        value = lbl_27_rodata_FB8;
-        p->pos.z = z;
-        Vec3 zero = {value, value, value};
-        self->inner->zero = zero;
-        self->inner->flag = 0;
-        self->inner->top = 0;
-        updateDispStatus__9cmSubjectFv(self->inner);
-        self->result = arg3;
+        m_temporaryCamera->m_playerNo = m_param.m_playerNo;
+        m_temporaryCamera->setRange(const_cast<Rect2D*>(range));
+        m_temporaryCamera->m_60 = *range;
+        m_temporaryCamera->m_facing = lr;
+        m_temporaryCamera->setPos(const_cast<Vec3f*>(pos));
+        m_temporaryCamera->m_facePos = *pos;
+        m_temporaryCamera->m_lastMove = Vec3f(0.0f, 0.0f, 0.0f);
+        m_temporaryCamera->unk8Bit12 = 0;
+        m_temporaryCamera->m_state = 0;
+        m_temporaryCamera->updateDispStatus();
+        m_temporaryCameraFrame = frame;
     }
 }
-}
 
-void ftEntry::setIntarpolateTemporaryCamera(float lr, float rate, Vec3f* pos, int frame) {
+void ftEntry::setIntarpolateTemporaryCamera(float lr, float rate, const Vec3f* pos, int frame) {
     if (m_temporaryCamera != NULL && lr != m_temporaryCamera->m_facing) {
         Rect2D range = m_temporaryCamera->m_range;
         m_temporaryCamera->m_range.m_left = -range.m_left;
@@ -468,15 +412,7 @@ void ftEntry::setIntarpolateTemporaryCamera(float lr, float rate, Vec3f* pos, in
         m_temporaryCamera->m_facing = lr;
         m_temporaryCamera->updateDispStatus();
     }
-    float z;
-    float y;
-    float x;
-    x = pos->m_x;
-    y = pos->m_y;
-    z = pos->m_z;
-    m_interpolateCameraPos.m_x = x;
-    m_interpolateCameraPos.m_y = y;
-    m_interpolateCameraPos.m_z = z;
+    m_interpolateCameraPos = *pos;
     m_interpolateCameraFrame = frame;
     m_interpolateCameraRate = rate;
     m_temporaryCameraFrame = -1;
@@ -998,18 +934,10 @@ void ftEntry::startChange(int nextInstanceIndex, bool isTemporaryCamera, bool un
 }
 
 // HYPOTHESIS: the change target (position, facing and pose).
-void ftEntry::prepareChange(float lr, Vec3f* pos, int changePose) {
-    // BYTES: the components are read into locals first (all loads precede the stores; copy, reference, pointer and
-    // initialized-local forms order the loads or registers differently).
-    float z;
-    float y;
-    float x;
-    x = pos->m_x;
-    y = pos->m_y;
-    z = pos->m_z;
-    m_changeSucceedWork.unk0 = x;
-    m_changeSucceedWork.unk4 = y;
-    m_changeSucceedWork.unk8 = z;
+void ftEntry::prepareChange(float lr, const Vec3f* pos, int changePose) {
+    m_changeSucceedWork.unk0 = pos->m_x;
+    m_changeSucceedWork.unk4 = pos->m_y;
+    m_changeSucceedWork.unk8 = pos->m_z;
     m_changeSucceedWork.unkC = lr;
     unkC = 7;
     m_changePose = changePose;

@@ -310,10 +310,10 @@ public:
     void notifyKirbyResourceLoaded(int index);
     void notifyKirbyResourceUnLoaded(int index);
     void notifyExitFighter(int slotIndex, int unk);
-    void setTemporaryCamera(float lr, Rect2D* range, Vec3f* pos, int frame);
-    void setIntarpolateTemporaryCamera(float lr, float rate, Vec3f* pos, int frame);
+    void setTemporaryCamera(float lr, const Rect2D* range, const Vec3f* pos, int frame);
+    void setIntarpolateTemporaryCamera(float lr, float rate, const Vec3f* pos, int frame);
     void startChange(int unk1, bool unk2, bool unk3);
-    void prepareChange(float lr, Vec3f* pos, int changePose);
+    void prepareChange(float lr, const Vec3f* pos, int changePose);
     void setContNo(int contNo);
     bool addDragoon(u32 variation, bool unk);
     void removeDragoon(int index, bool unk);
