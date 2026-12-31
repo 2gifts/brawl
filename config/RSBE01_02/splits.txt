@@ -4602,14 +4602,16 @@ havok/hkMoppAabbCastVirtualMachine.cpp:
 	.sdata2     start:0x805A4770 end:0x805A4798
 
 havok/hkCollideCapsuleUtil.cpp:
-	extab       start:0x80008D6C end:0x80008DAC
-	extabindex  start:0x8000BD10 end:0x8000BD70
-	.text       start:0x803227F4 end:0x80325184
+	extab       start:0x80008D6C end:0x80008D94
+	extabindex  start:0x8000BD10 end:0x8000BD4C
+	.text       start:0x803227F4 end:0x803249DC
 
 havok/hkCollideTriangleUtil.cpp:
-	extab       start:0x80008DAC end:0x80008DC4
-	extabindex  start:0x8000BD70 end:0x8000BD94
-	.text       start:0x80325184 end:0x80325BB0
+	extab       start:0x80008D94 end:0x80008DC4
+	extabindex  start:0x8000BD4C end:0x8000BD94
+	.text       start:0x803249DC end:0x80325BB0
+	.rodata     start:0x80414558 end:0x80414568
+	.sdata2     start:0x805A47C8 end:0x805A47F0
 
 havok/hkRagdollConstraintData.cpp:
 	extab       start:0x80008DC4 end:0x80008DE4

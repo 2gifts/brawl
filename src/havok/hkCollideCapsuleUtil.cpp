@@ -1,7 +1,7 @@
 #define HK_VECTOR4_LANE_VARIANTS // MATCH-ONLY: calcTrianglePlaneDirections
 #include <types.h>
-// Havok translation unit hkCollideCapsuleUtil.o (main.dol 0x803227F4-0x80325184).
-// Not yet decompiled. Functions in address order:
+// Havok translation unit hkCollideCapsuleUtil.o (main.dol 0x803227F4-0x803249DC).
+// Functions in address order:
 //   0x803227F4  3000  hkCollideCapsuleUtilManifoldCapsVsCaps
 //   0x803233AC     8  setDistance
 //   0x803233B4   976  hkCollideCapsuleUtilClostestPointCapsVsCaps
@@ -17,10 +17,6 @@
 //   0x8032496C    24  getNextModulo3
 //   0x80324984    20  getPrevModulo3
 //   0x80324998    68  __as
-//   0x803249DC  1020  calcBarycentricCoordinates
-//   0x80324DD8   604  closestLineSegLineSeg
-//   0x80325034   336  closestPointLineSeg
-
 
 // getRow (weak copy in this unit) adds each column offset to `this` before indexing: hkMatrix3 is read with
 // copy propagation off.
@@ -562,84 +558,6 @@ int hkCollideTriangleUtil::getPrevModulo3(int i) {
     return lbl_805A47DC[i];
 }
 
-// The dot products are evaluated in this order on purpose (det inline in the fabs for its register).
-// Closest points of the segments a + t*dA and b + u*dB (t, u in [0, 1]). The flags tell which end clamped the
-// result: 1 / 2 for t = 1 / 0, 4 / 8 for u = 1 / 0.
-int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
-                                                 const hkVector4& dB, ClosestLineSegLineSegResult& result) {
-    hkVector4 d;
-    d.setSub4(b, a);
-    hkReal ab = dA.dot3(dB);
-    hkReal ad = dA.dot3(d);
-    hkReal bd = dB.dot3(d);
-    hkReal aa = dA.dot3(dA);
-    hkReal bb = dB.dot3(dB);
-    hkReal t = ad * bb - bd * ab;
-    hkReal absDet = (hkReal)__fabs(aa * bb - ab * ab);
-    int flags;
-    if (t * absDet >= absDet * absDet) {
-        t = 1.0f;
-        flags = 1;
-    } else if (t <= 0.0f) {
-        t = 0.0f;
-        flags = 2;
-    } else if (absDet > 9.536743e-07f * (aa * bb + ab * ab)) {
-        t = t / absDet;
-        flags = 0;
-    } else {
-        t = 1.0f;
-        flags = 1;
-    }
-    hkReal u = t * ab - bd;
-    if (u >= bb) {
-        u = 1.0f;
-        flags = 4;
-    } else if (u <= 0.0f) {
-        u = 0.0f;
-        flags = 8;
-    } else {
-        u = u / bb;
-        goto done;
-    }
-    t = u * ab + ad;
-    if (t <= 0.0f) {
-        t = 0.0f;
-        flags |= 2;
-    } else if (t >= aa) {
-        t = 1.0f;
-        flags |= 1;
-    } else {
-        t = t / aa;
-    }
-done:
-    result.m_closestPointA.setAddMul4(a, dA, t);
-    hkVector4 pointB;
-    pointB.setAddMul4(b, dB, u);
-    result.m_closestAminusClosestB.setSub4(result.m_closestPointA, pointB);
-    result.m_distanceSquared = result.m_closestAminusClosestB.lengthSquared3();
-    return flags;
-}
-
-// Closest point on the segment a..b to p. The parameter is the projection of (p - a) on (b - a).
-int hkCollideTriangleUtil::closestPointLineSeg(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out) {
-    hkVector4 ap;
-    hkVector4 ab;
-    ap.setSub4(p, a);
-    ab.setSub4(b, a);
-    hkReal dot = ab.dot3(ap);
-    hkReal lenSq = ab.lengthSquared3();
-    if (dot <= 0.0f) {
-        out = a;
-        return 8;
-    }
-    if (dot >= lenSq) {
-        out.setAdd4(a, ab);
-        return 4;
-    }
-    out.setAddMul4(a, ab, dot / lenSq);
-    return 0;
-}
-
 // TODO: clean up, give variables real names
 namespace jj_8032448C {
 #pragma fp_contract on
@@ -672,117 +590,3 @@ extern "C" void fn_8032448C(const M* mat, const float* in, int count, float* out
     }
 }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_803249DC {
-#pragma fp_contract on
-
-struct V4 { f32 x, y, z, w; } __attribute__((aligned(16)));
-struct V3 { f32 x, y, z; };
-
-extern const f32 lbl_805A47C8;
-extern const f32 lbl_805A47CC;
-
-static inline f32 dot3(const V4& a, const V4& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-extern "C" void fn_803249DC(const V4* p, const V4* a, const V4* b, const V4* c, V3* out) {
-    V4 cb;
-    V4 ab;
-    ab.x = a->x - b->x;
-    ab.y = a->y - b->y;
-    ab.z = a->z - b->z;
-    ab.w = a->w - b->w;
-    cb.x = c->x - b->x;
-    cb.y = c->y - b->y;
-    cb.z = c->z - b->z;
-    cb.w = c->w - b->w;
-
-    f32 aa = dot3(ab, ab);
-    f32 cc = dot3(cb, cb);
-    f32 ac = dot3(cb, ab);
-    f32 det = aa * cc;
-    f32 acac = ac * ac;
-    det = det - acac;
-
-    if (det > lbl_805A47C8) {
-        f32 inv = lbl_805A47CC / det;
-        V4 bp;
-        bp.x = b->x - p->x;
-        bp.y = b->y - p->y;
-        bp.z = b->z - p->z;
-        bp.w = b->w - p->w;
-        f32 w0 = dot3(bp, ab);
-        f32 w1 = dot3(bp, cb);
-        f32 s = w1 * ac - cc * w0;
-        f32 t = w0 * ac - aa * w1;
-        det = det - s;
-        det = det - t;
-        out->x = inv * s;
-        out->z = inv * t;
-        out->y = inv * det;
-        return;
-    }
-
-    V4 ca;
-    ca.x = a->x - c->x;
-    ca.y = a->y - c->y;
-    ca.z = a->z - c->z;
-    ca.w = a->w - c->w;
-    f32 dd = dot3(ca, ca);
-
-    if (aa >= cc) {
-        if (dd >= aa) {
-            out->y = lbl_805A47C8;
-            if (dd > lbl_805A47C8) {
-                V4 pc;
-                pc.x = p->x - c->x;
-                pc.y = p->y - c->y;
-                pc.z = p->z - c->z;
-                pc.w = p->w - c->w;
-                f32 t = dot3(pc, ca) / dd;
-                out->x = t;
-                out->z = lbl_805A47CC - t;
-            } else {
-                out->x = lbl_805A47C8;
-                out->z = out->x;
-            }
-        } else {
-            V4 pb;
-            pb.x = p->x - b->x;
-            pb.y = p->y - b->y;
-            pb.z = p->z - b->z;
-            pb.w = p->w - b->w;
-            out->z = lbl_805A47C8;
-            f32 t = dot3(pb, ab) / aa;
-            out->x = t;
-            out->y = lbl_805A47CC - t;
-        }
-        return;
-    }
-
-    if (dd >= cc) {
-        V4 pc;
-        pc.x = p->x - c->x;
-        pc.y = p->y - c->y;
-        pc.z = p->z - c->z;
-        pc.w = p->w - c->w;
-        out->y = lbl_805A47C8;
-        f32 t = dot3(pc, ca) / dd;
-        out->x = t;
-        out->z = lbl_805A47CC - t;
-    } else {
-        V4 pb;
-        pb.x = p->x - b->x;
-        pb.y = p->y - b->y;
-        pb.z = p->z - b->z;
-        pb.w = p->w - b->w;
-        out->x = lbl_805A47C8;
-        f32 t = dot3(pb, cb) / cc;
-        out->z = t;
-        out->y = lbl_805A47CC - t;
-    }
-}
-}
-
