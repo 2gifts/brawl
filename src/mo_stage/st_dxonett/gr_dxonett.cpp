@@ -32,9 +32,9 @@ grDxOnett::~grDxOnett() { }
 
 // HYPOTHESIS: the overload of ftManager::enumIncludeEntryId that counts the fighters inside a rectangle (the headers only
 // know the one that takes an entry id; this is the same symbol of sora_melee, which tail-calls the entry manager).
-extern "C" int enumIncludeEntryId__9ftManagerCFi(const ftManager* manager, Rect2D* area, int* out, int unk1, int unk2);
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(const ftManager* manager, Rect2D* area, int* out, int unk1, int unk2);
 static inline int bgEnumIncludeEntryId(const ftManager* manager, Rect2D* area, int* out, int unk1, int unk2) {
-    return enumIncludeEntryId__9ftManagerCFi(manager, area, out, unk1, unk2);
+    return enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(manager, area, out, unk1, unk2);
 }
 
 grDxOnettBg* grDxOnettBg::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {

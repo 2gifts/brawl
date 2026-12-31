@@ -44,7 +44,7 @@ void grMansionFront::updateArea(float deltaFrame) {
     area.m_right = centerX + halfWidth;
     area.m_up = centerY + top;
     area.m_down = centerY - top;
-    int num = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, ids, NULL, 1);
+    int num = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, &area, ids, NULL, 1);
     if (num > 0) {
         unk164 = 5.0f;
     }
