@@ -26,7 +26,6 @@
 // soAnimCmdModule::interpretCmd1 takes the frame last (see so/anim/so_anim_cmd_module_impl.h).
 #define SO_ANIM_CMD_INTERPRET_CMD1_FRAME_LAST
 // BYTES: the unit calls its weak out-of-line copies of Vec3f(float, float, float), operator- and operator+=.
-#define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_OPERATORS_NOINLINE
 // MATCH-ONLY: the add copy writes its paired-single results over the right-hand operand's registers.
 #define MT_VEC3F_ADD_NATIVE_ORDER
@@ -47,6 +46,7 @@
 #define SO_TEAM_DTOR_OUT_OF_LINE
 #define SO_INSTANCE_MANAGER_FIXED_DTOR_OUT_OF_LINE
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define FT_ANIMCMD_VECTOR_DTOR_DECLARED
 #define SO_ARRAY_LIST_DTOR_EXTERN
 // The contractible table destructors (anim cmd argument lists, the status / motion / anim cmd tables) are sora_melee's.
 #define SO_ARRAY_CONTRACTIBLE_TABLE_DTOR_EXTERN
@@ -75,6 +75,7 @@
 #define SO_EVENT_OBSERVER_DEFAULTS_INLINE
 #define SO_TRANSITION_LAST_INFO_INLINE
 #define SO_TRANSITION_MODULE_PURE
+#define SO_COLOR_BLEND_MODULE_IS_NULL_INHERITED
 // soNull is in no base list of the original type information.
 #define SO_NULL_BASE_PRIVATE
 // The unit emits weak copies of the empty attribute-flag destructors (soAttributeFlag, soKineticEnergy::AttributeFlag)
@@ -1208,10 +1209,7 @@ void Enemy::reqEffectAreaOut(int, int effectId) {
     if (large == true) {
         scale *= soValueAccesser::getConstantFloat(&moduleAccesser, 0xbe6, 0);
     }
-    Vec3f rot;
-    rot.m_x = 0.0f;
-    rot.m_y = 0.0f;
-    rot.m_z = 3.1415927f * rotZ;
+    Vec3f rot(0.0f, 0.0f, 3.1415927f * rotZ);
     moduleAccesser.getEffectModule().req(static_cast<EfID>(effectId), &pos, &rot, scale, 0, -1);
 }
 
@@ -2675,3 +2673,7 @@ void Enemy::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* acc, S
     StageObject::notifyEventLink(eventInfo, acc, sender, unk4);
 }
 
+// HYPOTHESIS (invented name, WIP): the original had a weak function casting an article to wnemSwHolder (dropped by the
+// linker); it emits __RTTI__12wnemSwHolder and the soArticle records the other enemy units use. Needs a real form.
+template <class T> T* emExpCast(soArticle* a) { return dynamic_cast<T*>(a); }
+template wnemSwHolder* emExpCast<wnemSwHolder>(soArticle*);

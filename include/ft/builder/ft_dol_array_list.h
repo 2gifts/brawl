@@ -24,7 +24,11 @@ class BaseItem;
 #include <so/posture/so_posture_module_impl.h>
 #include <so/transition/so_transition_module_impl.h>
 #include <so/status/so_status_module_impl.h>
+#ifdef FT_DOL_TYPES_AREA_LATE // the Enemy: only the element types here, the area module classes come after the kinetic ones
+#include <so/area/so_area_contact_log.h>
+#else
 #include <so/area/so_area_module_impl.h>
+#endif
 
 class acAnimCmdConv;
 typedef const acAnimCmdConv* ftAnimCmdConvPtr; // the macro spells `const T&`, which needs a non-const-qualified spelling of the pointer type

@@ -6,6 +6,8 @@
 // .data of enemy.cpp read backwards. The object classes only name soModuleAccesser (SO_ACC_FWD), as in
 // ft/builder/ft_class_order.h. Include it first, before em/enemy.h.
 #define SO_ACC_FWD
+#define GR_COLL_STATUS_RECEIVER_LATE
+#define FT_DOL_TYPES_AREA_LATE
 #include <gf/gf_task.h>
 class gfArea;
 #include <gf/gf_area_event_reciver.h>
@@ -16,12 +18,13 @@ class gfArea;
 #include <so/event/so_event_system.h>
 static_assert(sizeof(soEventPresenter<soAnimCmdEventObserver>) != 0, "");
 static_assert(sizeof(soEventUnitWrapper<soAnimCmdEventObserver>) != 0, "");
+#include <so/link/so_link_module.h>
 #include <ip/ip_null.h>
 #include <so/link/so_link_event_presenter.h>
 #include <so/stageobject.h>
-#include <so/link/so_link_module_impl.h>
 #include <so/article/so_article.h>
-#include <so/article/so_generate_article_manage_module.h>
+#include <so/article/so_generate_article_manage_module_iface.h>
+#include <so/ground/so_ground_module.h>
 #include <so/status/so_status_event_presenter.h>
 #include <gr/collision/gr_collision_status_event_receiver.h>
 #include <so/ground/so_ground_module_impl.h>
@@ -43,6 +46,7 @@ static_assert(sizeof(soInstanceManagerFullProperty<soAnimCmdControlUnit>) != 0, 
 #include <so/work/so_general_work_simple.h>
 #include <em/status/em_status_module_impl.h>
 #include <so/anim/so_anim_cmd_module_impl.h>
+#include <so/link/so_link_module_impl.h>
 #include <em/link/em_link_module_impl.h>
 #include <so/collision/so_collision_hit_event_presenter.h>
 #include <so/kinetic/so_kinetic_module_impl.h>
