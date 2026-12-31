@@ -34,7 +34,12 @@
 #define SO_ARTICLE_MEDIATOR_SHOOT_OPERATOR_ONLY
 #define SO_ANIM_CMD_ADDRESS_PACK_DTOR_CALLED
 #define SO_NULLABLE_CTOR_WEAK
+#define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
+#define SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
+#define SO_ARTICLE_LOG_HELPER_LATE
+#define WN_WEAPON_UPDATE_POSTURE_FIRST
 #define SO_TEAM_DTOR_WEAK // the unit has its own copy of the soTeam vtable, so the destructor is the unit's weak copy
+#include <types.h>
 #include <it/it_gen_sheet_kind.h>
 
 static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
@@ -116,11 +121,6 @@ static_assert(sizeof(soArrayFixed<soAnimCmdAddressPackConv>) != 0, "");
 #include <wn/wn_module_accesser_build_data.h>
 #include <em/wnem/wn_em_heap_module_impl.h>
 #include <so/so_singleton_concrete.h>
-
-template <>
-inline soAttributeFlag soInstanceUnitFullProperty<soAnimCmdControlUnit>::getAttribute() const {
-    return soAttributeFlag(m_attribute.m_mask);
-}
 
 template <>
 inline soInstanceUnit<soAnimCmdControlUnit>::soInstanceUnit(soAnimCmdControlUnit& elm, s32 id) {
@@ -1048,16 +1048,24 @@ void wnemSimple::SetLifeLimit(s32 frames) {
 // HYPOTHESIS: the touch masks 1/8 (floor and ceiling), 0xA4 (right wall) and 0x52 (left wall) are the ground module's.
 void wnemSimple::updateStatusProcFunc() {
     bool touched = false;
+    // The side walls are only checked above a small horizontal speed. HYPOTHESIS: const locals, as in the other enemy
+    // weapon procs: MWCC folds their uses into the pooled literals and still emits each one, unreferenced, at the end
+    // of .rodata (FLT_MIN, 0.01, 0.025 and 0.0 follow the last literal of the original unit). The names, and which
+    // function holds the two that nothing reads, are guesses.
+    const float minLength = 1.17549435e-38f;
+    const float minSpeed = 0.01f;
+    const float wallCheckSpeed = 0.025f;
+    const float stopSpeed = 0.0f;
     soGroundModuleImpl& ground = dynamic_cast<soGroundModuleImpl&>(m_moduleAccesser->getGroundModule());
     if (ground.isTouch(1, 0) == true || ground.isTouch(8, 0) == true) {
         touched = true;
         wnemReport("wnemSimple::updateStatusProcFunc : check Up/Down Wall \n");
-    } else if (m_speed.m_x >= 0.025f) {
+    } else if (m_speed.m_x >= wallCheckSpeed) {
         if (ground.isTouch(0xA4, 0) == true) {
             wnemReport("wnemSimple::updateStatusProcFunc : check Right Wall \n");
             touched = true;
         }
-    } else if (m_speed.m_x <= -0.025f) {
+    } else if (m_speed.m_x <= -wallCheckSpeed) {
         if (ground.isTouch(0x52, 0) == true) {
             wnemReport("wnemSimple::updateStatusProcFunc : check Left Wall \n");
             touched = true;

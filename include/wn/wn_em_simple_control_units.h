@@ -7,14 +7,14 @@
 #include <so/anim/so_anim_cmd_control_unit.h>
 
 // The same for the animation command units; the unit has its own copy of the unchecked accessor.
-template <>
-class soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 7> :
+template <s32 C>
+class soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, C> :
     public soArrayVectorAbstract<soInstanceUnitFullProperty<soAnimCmdControlUnit> > {
-    s32 m_topIndex : sizeof(bit_width<7>) + 1;
-    s32 m_lastIndex : sizeof(bit_width<7>) + 1;
-    s32 m_size : sizeof(bit_width<7>) + 1;
+    s32 m_topIndex : sizeof(bit_width<C>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<C>) + 1;
+    s32 m_size : sizeof(bit_width<C>) + 1;
     u32 m_isFull : 1;
-    soInstanceUnitFullProperty<soAnimCmdControlUnit> m_elements[7];
+    soInstanceUnitFullProperty<soAnimCmdControlUnit> m_elements[C];
 public:
     soArrayVector(s32 = 0);
     virtual s32 size() const;
@@ -32,8 +32,8 @@ public:
     virtual void offFull();
     soInstanceUnitFullProperty<soAnimCmdControlUnit>& atFast(s32 idx) const {
         s32 i = m_topIndex + idx;
-        if (i >= 7)
-            i -= 7;
+        if (i >= C)
+            i -= C;
         return const_cast<soInstanceUnitFullProperty<soAnimCmdControlUnit>&>(m_elements[i]);
     }
 };

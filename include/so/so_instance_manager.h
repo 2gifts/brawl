@@ -327,6 +327,7 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
         return sz;
     }
 
+#ifndef SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
     s32 searchIndex(s32 id) const {
         if (id <= -1)
             return -1;
@@ -336,6 +337,7 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
                 return i;
         return -1;
     }
+#endif
 public:
 #ifdef SO_INSTANCE_MANAGER_VECTOR_OWNER
     soInstanceManagerFullPropertyVector();
@@ -451,6 +453,18 @@ public:
     }
 
     virtual s32 getIndex(s32 id) const { return searchIndex(id); }
+#ifdef SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
+    // Opt-in (the enemy weapon unit): the search is declared after the virtual members.
+    s32 searchIndex(s32 id) const {
+        if (id <= -1)
+            return -1;
+        s32 sz = size();
+        for (s32 i = 0; i < sz; i++)
+            if (id == m_arrayVector.at(i).m_id)
+                return i;
+        return -1;
+    }
+#endif
 
 private:
     s32 getFreeId() const
