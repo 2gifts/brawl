@@ -7,6 +7,8 @@
 #include <gm/gm_global.h>
 #include <gm/gm_result_info.h>
 #include <sc/sc_sel_stage.h>
+#include <sq/sq_global.h>
+#include <sq/sq_setup.h>
 #include <string.h>
 
 // The two bss objects of the unit.
@@ -75,8 +77,8 @@ void sqToMelee::setNext() {
         case 5:
             mgr->setNextScene("scSelStage", 0);
             *((unsigned char*)g_GameGlobal->m_selCharData + 4) = 3;
-            *(unsigned char*)((u8*)s_selStage + 0x448) = 1;
-            *(int*)((u8*)s_selStage + 0x444) = 0;
+            s_selStage->unk448 = 1;
+            s_selStage->m_mode = 0;
             m_state = 6;
             break;
         case 6:
@@ -112,7 +114,7 @@ void sqToMelee::setNext() {
                 switch (*((unsigned char*)g_GameGlobal->m_tournamentData + 5)) {
                 case 0:
                     m_state = 10;
-                    *(int*)((u8*)s_selStage + 0x444) = 1;
+                    s_selStage->m_mode = 1;
                     break;
                 case 1: {
                     unsigned char* p = (unsigned char*)g_GameGlobal->m_selCharData;
@@ -123,16 +125,16 @@ void sqToMelee::setNext() {
                     else if (p[0x1cd] == 0) missing = 1;
                     if (missing == 0) {
                         m_state = 10;
-                        *(int*)((u8*)s_selStage + 0x444) = 1;
+                        s_selStage->m_mode = 1;
                     } else {
                         m_state = 10;
-                        *(int*)((u8*)s_selStage + 0x444) = 0;
+                        s_selStage->m_mode = 0;
                     }
                     break;
                 }
                 case 2:
                     m_state = 13;
-                    *(int*)((u8*)s_selStage + 0x444) = 0;
+                    s_selStage->m_mode = 0;
                     break;
                 }
                 break;
@@ -157,7 +159,7 @@ void sqToMelee::setNext() {
         case 11:
             mgr->setNextScene("scSelStage", 0);
             *((unsigned char*)g_GameGlobal->m_selCharData + 4) = 3;
-            *(unsigned char*)((u8*)s_selStage + 0x448) = 0;
+            s_selStage->unk448 = 0;
             m_state = 12;
             break;
         case 12:
@@ -223,11 +225,9 @@ void sqToMelee::setNext() {
         case 19:
             g_gfApplication->unk110Value = m_savedAppFlag;
             mgr->setNextSequence("sqPrizeCheck", 4);
-            *(unsigned char*)((u8*)s_selStage + 0x448) = 1;
-            *(int*)((u8*)s_selStage + 0x444) = 0;
-            { u8* p = (u8*)s_selStage;
-            *(int*)(p + 0x35c) = -1;
-            *(int*)(p + 0x360) = 0xf0; }
+            s_selStage->unk448 = 1;
+            s_selStage->m_mode = 0;
+            s_selStage->setSelector(-1, 0xF0);
             m_state = 20;
             break;
         }
@@ -236,61 +236,47 @@ void sqToMelee::setNext() {
 
 void sqToMelee::exit() { }
 
-// TODO: clean up, give variables real names
-namespace jj_23270 {
-extern "C" {
-void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
-void gmSetRuleToGlobalModeMelee__17gmGlobalModeMeleeFv(void*);
-void fn_80055760(u32, s32);
-gmItSwitch* gmGetItemSwitchData_NormalStage__Fi(u32);
-int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
-int getFighterColorFileNo__6muMenuFii(int, int);
-void fn_8010F960(u16, void*, void*, int);
-}
-struct SwitchData { u64 item; u32 pokemon; u32 assist; };
-struct ModeData {
- u8 pad0[8]; u8 gameMode:6; u8 modeRest:2;
- u8 rule:3; u8 count:3; u8 rest:2;
- u8 padA[9]; u8 teams; u8 pad14[2]; u8 frequency; u8 pad17[3]; u16 stage;
- u8 pad1C[0x14]; SwitchData switches; u8 pad40[0x58];
- struct Player { u8 kind, state, id, no; s8 stocks; u8 file, color, controller, start; u8 pad9[2]; u8 team; u8 padC[0x16]; u16 value; u8 pad24[0x38]; } players[4];
-};
-struct SelectData { u8 pad0[0x33]; u8 teams; u8 pad34[0x84]; ModeData::Player players[4]; };
-struct StageData { u8 pad[0x22]; u16 stage; u8 substage; };
-extern "C" void fn_1_23270(void*) {
- ModeData* mode=(ModeData*)g_GameGlobal->m_modeMelee;
- SelectData* select=(SelectData*)g_GameGlobal->m_selCharData;
- StageData* stageSelect=(StageData*)g_GameGlobal->m_selStageData;
- gmGlobalRecord::MenuData* record=g_GameGlobal->getGlobalRecordMenuDatap();
- gmInitGlobalModeMelee__FP17gmGlobalModeMelee(mode); gmSetRuleToGlobalModeMelee__17gmGlobalModeMeleeFv(mode);
- u16 stage=s_selectFlag==0?stageSelect->stage:0x35;
- mode->stage=stage;
- fn_80055760(stage,stageSelect->substage);
- mode->gameMode=1;
- mode->teams=select->teams;
- mode->switches=*(SwitchData*)gmGetItemSwitchData_NormalStage__Fi(mode->stage);
- mode->switches.item &= *(u64*)&record->m_itemSwitch;
- mode->frequency=record->m_itemFrequency;
- mode->count=0;
- ModeData* output=mode;
- for(int i=0;i<4;++i,select=(SelectData*)((u8*)select+0x5c),output=(ModeData*)((u8*)output+0x5c)) {
-  if(select->players[0].state!=3) {
-   int character=select->players[0].kind;
-   int costume=select->players[0].file;
-   output->players[0].state=select->players[0].state;
-   output->players[0].kind=character;
-   output->players[0].team=select->players[0].team;
-   output->players[0].color=costume;
-   int kind=exchangeGmCharacterKind2MuSelchkind__6muMenuFi(character);
-   output->players[0].file=kind==0x28?0:getFighterColorFileNo__6muMenuFii(kind,costume);
-   output->players[0].id=i;
-   output->players[0].start=mode->count;
-   output->players[0].value=*(u16*)((u8*)select+0xde);
-   if(mode->rule==1) output->players[0].stocks=g_GameGlobal->m_setRule->m_stockCount;
-   mode->count++;
-  }
- }
- fn_8010F960(mode->stage,(u8*)mode+0x1c,(u8*)mode+0x5c,0);
-}
-}
+extern "C" void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
 
+// Sets up the match of the tournament from the select screens: the stage (the one that was chosen, or stage 0x35 after
+// the second exit of the stage select), the items of the menu settings, and the players that take part.
+extern "C" void fn_1_23270(void*) {
+    gmGlobalModeMelee* mode = sqGetModeMelee(g_GameGlobal);
+    gmSelCharData* selChar = sqGetSelCharData(g_GameGlobal);
+    gmSelStageData* selStage = g_GameGlobal->m_selStageData;
+    gmGlobalRecord::MenuData* menu = g_GameGlobal->getGlobalRecordMenuDatap();
+    gmInitGlobalModeMelee(mode);
+    mode->gmSetRuleToGlobalModeMelee();
+    // BYTES: gmSelStageData declares the stage as a bit field of an enum, the original reads a halfword.
+    u16 stageKind = s_selectFlag == 0 ? *reinterpret_cast<u16*>(reinterpret_cast<u8*>(selStage) + 0x22) : 0x35;
+    mode->m_meleeInitData.m_stageKind = stageKind;
+    fn_80055760(stageKind, selStage->m_subStageKind);
+    mode->m_meleeInitData.m_gameMode = 1;
+    mode->m_meleeInitData.m_isTeams = reinterpret_cast<bool&>(selChar->unk33);
+    gmItSwitch* items = gmGetItemSwitchData_NormalStage__Fi(mode->m_meleeInitData.m_stageKind);
+    mode->m_meleeInitData.m_itSwitch.m_item.m_mask = items->m_item.m_mask;
+    mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;
+    mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = items->m_assist.m_mask;
+    mode->m_meleeInitData.m_itSwitch.m_item.m_mask &= menu->m_itemSwitch.m_mask;
+    mode->m_meleeInitData.m_itemFrequency = menu->m_itemFrequency;
+    mode->m_meleeInitData.m_numPlayers = 0;
+    for (int i = 0; i < 4; i++) {
+        if (selChar->m_playersInitData[i].m_state != 3) {
+            int kind = selChar->m_playersInitData[i].m_characterKind;
+            int costume = static_cast<u8>(selChar->m_playersInitData[i].m_colorFileNo);
+            mode->m_playersInitData[i].m_state = selChar->m_playersInitData[i].m_state;
+            mode->m_playersInitData[i].m_characterKind = kind;
+            mode->m_playersInitData[i].m_teamNo = selChar->m_playersInitData[i].m_teamNo;
+            mode->m_playersInitData[i].m_colorNo = costume;
+            mode->m_playersInitData[i].m_colorFileNo = sqGetColorFileNo(kind, costume);
+            mode->m_playersInitData[i].m_playerId = i;
+            mode->m_playersInitData[i].m_startPointIdx = mode->m_meleeInitData.m_numPlayers;
+            mode->m_playersInitData[i].m_startDamage = selChar->m_playersInitData[i].m_handicap;
+            if (mode->m_meleeInitData.m_gameRule == 1) {
+                mode->m_playersInitData[i].m_stockCount = g_GameGlobal->m_setRule->m_stockCount;
+            }
+            mode->m_meleeInitData.m_numPlayers++;
+        }
+    }
+    fn_8010F960(mode->m_meleeInitData.m_stageKind, &mode->m_meleeInitData.m_subStageKind, &mode->m_meleeInitData.unk54, 0);
+}
