@@ -1,6 +1,9 @@
 #include <havok/hkError.h>
 #include <havok/hkIostream.h>
 
+template <>
+hkError* hkSingleton<hkError>::s_instance = 0;
+
 // MATCH-ONLY: reference counting diagnostics from the inline hkReferencedObject code. The
 // function itself is discarded at link time, but its string literals stay in this unit's pool.
 __declspec(weak) void hkReferencedObject_refCountError(const hkReferencedObject* obj, const char* where) {

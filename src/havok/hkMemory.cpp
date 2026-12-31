@@ -10,6 +10,8 @@ void hkRevolutionFree(void* p);
 void* (*g_hkMalloc)(int size, int alignment) = hkRevolutionMalloc;
 void (*g_hkFree)(void* p) = hkRevolutionFree;
 
+hkMemory* hkMemory::s_instance = 0;
+
 hkMemory::hkMemory() {
     m_referenceCount = 1;
     m_stats[0] = 0;

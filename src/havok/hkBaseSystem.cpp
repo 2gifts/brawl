@@ -11,13 +11,11 @@ extern "C" s32 DVDSeekPrio(DVDFileInfo* info, s32 offset, s32 prio);
 extern void (*g_hkSocketShutdown)();
 extern char g_hkSocketState;
 
-signed char hkBaseSystem::s_initialized = 0;
+hkBool hkBaseSystem::s_initialized;
+int hkBaseSystem::s_unk805A0EA4;
 
 template <>
 hkDummySingleton* hkSingleton<hkDummySingleton>::s_instance = 0;
-template <>
-hkError* hkSingleton<hkError>::s_instance = 0;
-hkMemory* hkMemory::s_instance = 0;
 
 void hkBaseSystem::showHavokBuild() {}
 
@@ -78,7 +76,7 @@ hkResult hkBaseSystem::initThread(hkThreadMemory* threadMemory) {
 
 hkResult hkBaseSystem::init(hkMemory* memory, hkThreadMemory* threadMemory,
                             void (*errorReport)(const char*, void*), void* errorReportContext) {
-    if (!hkBool(s_initialized != 0)) {
+    if (!s_initialized) {
         hkMonitorStream::init();
         if (memory != 0) {
             hkMemory::replaceInstance(memory);
@@ -93,19 +91,11 @@ hkResult hkBaseSystem::init(hkMemory* memory, hkThreadMemory* threadMemory,
             *(int*)0 = 0;
             return HK_FAILURE;
         }
-        hkDefaultStreambufFactory* factory = new hkDefaultStreambufFactory();
-        if (hkStreambufFactory::s_instance) {
-            hkStreambufFactory::s_instance->removeReference();
-        }
-        hkStreambufFactory::s_instance = factory;
-        hkDefaultError* error = new hkDefaultError(errorReport, errorReportContext);
-        if (hkError::s_instance) {
-            hkError::s_instance->removeReference();
-        }
-        hkError::s_instance = error;
+        hkSingleton<hkStreambufFactory>::replaceInstance(new hkDefaultStreambufFactory());
+        hkSingleton<hkError>::replaceInstance(new hkDefaultError(errorReport, errorReportContext));
         initSingletons();
         hkDummySingleton::getInstance().forceLinkage();
-        s_initialized = 1;
+        s_initialized = true;
         showHavokBuild();
         hkMultiThreadLock::staticInit();
     }
@@ -122,32 +112,22 @@ hkResult hkBaseSystem::clearThreadResources() {
     return HK_SUCCESS;
 }
 
-// MATCH-ONLY: inline reference release written out by hand (quit() must not inline quitSingletons).
-#define HK_RELEASE(T, var)                              {                                                       T* p_ = var;                                        if (p_) {                                               if (p_->m_memSizeAndFlags != 0) {                       if (--p_->m_referenceCount == 0) {                      delete p_;                                      }                                               }                                               }                                               }
-
-#pragma dont_inline on
 hkResult hkBaseSystem::quit() {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
-    char initialized = s_initialized == 1;
-    if (initialized) {
+    if (isInitialized()) {
         hkMultiThreadLock::staticQuit();
         quitSingletons();
         if (g_hkSocketState && g_hkSocketShutdown) {
             g_hkSocketShutdown();
             g_hkSocketState = 0;
         }
-        HK_RELEASE(hkError, hkError::s_instance);
-        hkError::s_instance = 0;
-        HK_RELEASE(hkStreambufFactory, hkStreambufFactory::s_instance);
-        hkStreambufFactory::s_instance = 0;
+        hkSingleton<hkError>::replaceInstance(0);
+        hkSingleton<hkStreambufFactory>::replaceInstance(0);
         clearThreadResources();
         hkMemory::replaceInstance(0);
-        s_initialized = 0;
+        s_initialized = false;
     }
     return HK_SUCCESS;
 }
-#pragma dont_inline reset
 
 void* hkDummySingleton::create() {
     return new hkDummySingleton();
@@ -233,16 +213,8 @@ int hkGameCubeDvdReader::read(void* buf, int nbytes) {
 }
 
 hkBool hkGameCubeDvdReader::isOk() const {
-    bool ok;
-    __typeof__(m_fileSize) tmp0 = m_fileSize;
-    ok = false;
-    __typeof__(tmp0) tmp1 = tmp0;
-    if (( tmp1 >= 0) && (m_position <= m_fileSize)) {
-        ok = true;
-    }
-    return hkBool(ok);
+    return m_fileSize >= 0 && m_position <= m_fileSize;
 }
-
 
 hkGameCubeDvdReader::~hkGameCubeDvdReader() {
     if (m_fileSize != -1) {
@@ -250,85 +222,5 @@ hkGameCubeDvdReader::~hkGameCubeDvdReader() {
     }
 }
 
-void hkDefaultError::sectionEnd() {
-    m_sections.m_size--;
-}
-
-void hkDefaultError::sectionBegin(const char* name) {
-    m_sections.pushBack((int)name);
-}
-
-// HYPOTHESIS: formats and prints one report. Its own function, because the original orders the locals as an inlined body
-// does and passes printTrace by value; inline (not static) so that the literals stay weak @STRING@ objects.
-inline void reportMessage(hkDefaultError* self, int id, const char* description, const char* file, int line,
-                          const char* levelName, hkBool printTrace) {
-    char idText[12];
-    hkString::sprintf(idText, "0x%x", id);
-    {
-        char buf[0x200];
-        hkBool isString(true);
-        hkOstream os(buf, 0x200, isString);
-        os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
-           << "'\n";
-        self->m_outputFunc(buf, self->m_outputContext);
-        if (printTrace) {
-            hkStackTracer tracer;
-            unsigned long trace[20];
-            int n = tracer.getStackTrace(trace, 20);
-            if (n > 2) {
-                self->m_outputFunc("Stack trace is:\n", self->m_outputContext);
-                tracer.dumpStackTrace(trace + 2, n - 2, self->m_outputFunc, self->m_outputContext);
-            }
-        }
-    }
-}
-inline int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
-    if (id == -1 && m_sections.getSize() != 0) {
-        id = m_sections[m_sections.m_size - 1];
-    }
-    if (!isEnabled(id).m_bool) {
-        return 0;
-    }
-    const char* levelName = "";
-    hkBool printTrace(false);
-    switch (level) {
-    case 0:
-        levelName = "Report";
-        break;
-    case 1:
-        levelName = "Warning";
-        break;
-    case 2:
-        printTrace = true;
-        levelName = "Assert";
-        break;
-    case 3:
-        printTrace = true;
-        levelName = "Error";
-        break;
-    }
-    reportMessage(this, id, description, file, line, levelName, printTrace);
-    return level == 2 || level == 3;
-}
-
-hkBool hkDefaultError::isEnabled(int id) {
-    return hkBool(m_disabled.getWithDefault(id, 0) == 0);
-}
-
-void hkDefaultError::enableAll() {
-    m_disabled.clear();
-}
-
-void hkDefaultError::setEnabled(int id, hkBool enabled) {
-    if (enabled) {
-        m_disabled.remove((unsigned long)id);
-    } else {
-        m_disabled.insert(id, 1);
-    }
-}
-
 static hkSingletonInitNode hkDummySingleton_initNode(
     hkDummySingleton::create, (void**)&hkSingleton<hkDummySingleton>::s_instance);
-
-// HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
-unsigned char lbl_80532368[0x10] __attribute__((aligned(8))) = { 0 };

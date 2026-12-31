@@ -29,6 +29,18 @@ force_active:
 - __dt__13hkSystemClockFv
 - __vt__13hkSystemClock
 - __vt__28hkSingleton<13hkSystemClock>
+# hkBaseSystem: base class destructors and vtables, kept in the original although every use is inlined.
+- __dt__33hkSingleton<18hkStreambufFactory>Fv
+- __dt__18hkStreambufFactoryFv
+- __dt__21hkSingleton<7hkError>Fv
+- __dt__7hkErrorFv
+- __dt__31hkSingleton<16hkDummySingleton>Fv
+- __vt__31hkSingleton<16hkDummySingleton>
+- __vt__18hkStreambufFactory
+- __vt__33hkSingleton<18hkStreambufFactory>
+- __vt__7hkError
+- __vt__21hkSingleton<7hkError>
+- s_unk805A0EA4__12hkBaseSystem
 - __DVDUnreferencedTime
 - __DVDFsUnreferencedA
 - __DVDFsUnreferencedB
