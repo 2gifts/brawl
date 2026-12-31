@@ -1486,7 +1486,7 @@ config.libs = [
             Object(NonMatching, "sora/mt/mt_coll2d.cpp"),
             Object(Matching, "sora/ut/ut_bit_array.cpp"),
             Object(NonMatching, "sora/ut/ut_archive_manager.cpp"),
-            Object(NonMatching, "sora/ip/ip_padconfig.cpp"),
+            Object(Matching, "sora/ip/ip_padconfig.cpp"),
             Object(Matching, "sora/ip/ip_switch.cpp"),
             Object(Matching, "sora/gm/gm_syssave_task.cpp"),
             Object(NonMatching, "sora/ef/ef_effect.cpp"),

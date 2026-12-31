@@ -247,119 +247,6 @@ bool ipPadConfig::check_key_flip(int history) {
     return flipped;
 }
 
-void ipPadConfig::setupPadStatusWiiClassic(ipPadStatus* out, const gfPadStatus* in, const ipClassicConfig* config, ipSubstickState* state) {
-    if (in->m_buttonsCurrentFrame2.bits & 0x100) out->m_button |= mappedButton(config->a);
-    if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= mappedButton(config->b);
-    if ((in->m_buttonsCurrentFrame2.bits & 0x100) && (in->m_buttonsCurrentFrame2.bits & 0x200)) out->m_button |= StockShare;
-    if (in->m_buttonsCurrentFrame2.bits & 0x400) out->m_button |= mappedButton(config->x);
-    if (in->m_buttonsCurrentFrame2.bits & 0x800) out->m_button |= mappedButton(config->y);
-    if (in->m_buttonsCurrentFrame2.bits & 0x40) out->m_button |= mappedButton(config->l);
-    if (in->m_buttonsCurrentFrame2.bits & 0x20) out->m_button |= mappedButton(config->r);
-    if (in->m_buttonsCurrentFrame2.bits & 0x4000) out->m_button |= mappedButton(config->zl);
-    if (in->m_buttonsCurrentFrame2.bits & 0x8000) out->m_button |= mappedButton(config->zr);
-    if (in->m_buttonsCurrentFrame2.bits & 8) {
-        out->m_button |= mappedButton(config->up);
-        out->m_button |= DirUp;
-    }
-    if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= mappedButton(config->side);
-    if (in->m_buttonsCurrentFrame2.bits & 4) out->m_button |= mappedButton(config->down);
-    u8 flickJump = config->sw.flickJump;
-    out->m_stickX = in->m_stickX;
-    out->m_stickY = in->m_stickY;
-    if (flickJump) out->m_button |= FlickJump;
-    if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= DirLeft;
-    if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= DirRight;
-    if (config->side == 11) {
-        if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= AppealLeft;
-        if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= AppealRight;
-        if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= AppealSide;
-    }
-    if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= DirLeft;
-    if (in->m_buttonsCurrentFrame2.bits & 0x800) out->m_button |= DirUp;
-    if (in->m_buttonsCurrentFrame2.bits & 0x400) out->m_button |= DirRight;
-    if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= DirLeft;
-    if (in->m_buttonsCurrentFrame2.bits & 8) out->m_button |= DirUp;
-    if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= DirRight;
-    setupPadSubstick(out, in, config->substick, state);
-}
-
-// Nunchuk motion and directional button shortcuts share an edge detector: a
-// sustained gesture produces one smash and must release before another can fire.
-void ipPadConfig::setupPadStatusWiiFreeStyle(ipPadStatus* out, const gfPadStatus* in, const ipNunchukConfig* config, ipSubstickState* state) {
-    bool motion = false;
-    Vec2f direction(0.0f, 0.0f);
-    if ((in->m_buttonsCurrentFrame2.bits & 0x10000) && (in->m_buttonsCurrentFrame2.bits & 0x20000)) {
-        if (config->cz == 11) out->m_button |= AppealSide;
-        else out->m_button |= mappedButton(config->cz);
-    } else {
-        if (in->m_buttonsCurrentFrame2.bits & 0x10000) out->m_button |= mappedButton(config->c);
-        if (in->m_buttonsCurrentFrame2.bits & 0x20000) out->m_button |= mappedButton(config->z);
-    }
-    if ((in->m_buttonsCurrentFrame2.bits & 0x100) && (in->m_buttonsCurrentFrame2.bits & 0x200)) {
-        out->m_button |= mappedButton(config->ab);
-        out->m_button |= StockShare;
-    } else {
-        if (in->m_buttonsCurrentFrame2.bits & 0x100) out->m_button |= mappedButton(config->a);
-        if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= mappedButton(config->b);
-    }
-    if (in->m_buttonsCurrentFrame2.bits & 0x40000) out->m_button |= mappedButton(config->motion);
-    if (in->m_buttonsCurrentFrame2.bits & 0x10) out->m_button |= mappedButton(config->extra);
-    if (in->m_buttonsCurrentFrame2.bits & 8) {
-        if (config->up == 6) { motion = true; direction.m_y = 1.0f; }
-        else out->m_button |= mappedButton(config->up);
-    }
-    if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) {
-        if (config->side == 7) {
-            motion = true;
-            if (in->m_buttonsCurrentFrame2.bits & 2) direction.m_x = 1.0f;
-            else direction.m_x = -1.0f;
-        } else out->m_button |= mappedButton(config->side);
-    }
-    if (in->m_buttonsCurrentFrame2.bits & 4) {
-        if (config->down == 8) { motion = true; direction.m_y = -1.0f; }
-        else out->m_button |= mappedButton(config->down);
-    }
-    out->m_stickX = in->m_stickX;
-    out->m_stickY = in->m_stickY;
-    if (config->sw.shake) {
-        float strength = in->_0x24;
-        if (strength > 0.125f) {
-            float vertical = in->_0x1c + in->_0x28;
-            float horizontal = in->_0x18;
-            if (strength > 0.15f && float(__fabs(horizontal)) > 1.05f) {
-                motion = true;
-                if (horizontal < 0.0f) direction.m_x = -1.0f;
-                else direction.m_x = 1.0f;
-            }
-            if (strength > 0.125f && float(__fabs(vertical)) > 0.95f) {
-                motion = true;
-                if (vertical < 0.0f) direction.m_y = 1.0f;
-                else direction.m_y = -1.0f;
-            }
-        }
-    }
-    bool edge = false;
-    state->motionHistory <<= 1;
-    if (motion) {
-        state->motionHistory |= 1;
-        if ((state->motionHistory & 3) == 1) edge = true;
-    }
-    if (edge) {
-        out->m_button |= CStick | Smash | Attack;
-        out->m_stickX = direction.m_x * 81.0f;
-        out->m_stickY = direction.m_y * 81.0f;
-    }
-    if (config->sw.flickJump) out->m_button |= FlickJump;
-    if (config->side == 11) {
-        if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= AppealLeft;
-        if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= AppealRight;
-        if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= AppealSide;
-    }
-    if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= DirLeft;
-    if (in->m_buttonsCurrentFrame2.bits & 8) out->m_button |= DirUp;
-    if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= DirRight;
-}
-
 // The sideways remote synthesizes an analog stick from D-pad history. Rapid
 // represses reach full tilt, holding builds speed, and release decays toward zero.
 void ipPadConfig::setupPadStatusWiiCore(ipPadStatus* out, const gfPadStatus* in, const ipWiiCoreConfig* config, ipCorePadState* state) {
@@ -517,6 +404,119 @@ void ipPadConfig::setupPadStatusWiiCore(ipPadStatus* out, const gfPadStatus* in,
             else out->m_stickY = -81;
         }
     }
+}
+
+void ipPadConfig::setupPadStatusWiiClassic(ipPadStatus* out, const gfPadStatus* in, const ipClassicConfig* config, ipSubstickState* state) {
+    if (in->m_buttonsCurrentFrame2.bits & 0x100) out->m_button |= mappedButton(config->a);
+    if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= mappedButton(config->b);
+    if ((in->m_buttonsCurrentFrame2.bits & 0x100) && (in->m_buttonsCurrentFrame2.bits & 0x200)) out->m_button |= StockShare;
+    if (in->m_buttonsCurrentFrame2.bits & 0x400) out->m_button |= mappedButton(config->x);
+    if (in->m_buttonsCurrentFrame2.bits & 0x800) out->m_button |= mappedButton(config->y);
+    if (in->m_buttonsCurrentFrame2.bits & 0x40) out->m_button |= mappedButton(config->l);
+    if (in->m_buttonsCurrentFrame2.bits & 0x20) out->m_button |= mappedButton(config->r);
+    if (in->m_buttonsCurrentFrame2.bits & 0x4000) out->m_button |= mappedButton(config->zl);
+    if (in->m_buttonsCurrentFrame2.bits & 0x8000) out->m_button |= mappedButton(config->zr);
+    if (in->m_buttonsCurrentFrame2.bits & 8) {
+        out->m_button |= mappedButton(config->up);
+        out->m_button |= DirUp;
+    }
+    if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= mappedButton(config->side);
+    if (in->m_buttonsCurrentFrame2.bits & 4) out->m_button |= mappedButton(config->down);
+    u8 flickJump = config->sw.flickJump;
+    out->m_stickX = in->m_stickX;
+    out->m_stickY = in->m_stickY;
+    if (flickJump) out->m_button |= FlickJump;
+    if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= DirLeft;
+    if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= DirRight;
+    if (config->side == 11) {
+        if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= AppealLeft;
+        if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= AppealRight;
+        if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= AppealSide;
+    }
+    if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= DirLeft;
+    if (in->m_buttonsCurrentFrame2.bits & 0x800) out->m_button |= DirUp;
+    if (in->m_buttonsCurrentFrame2.bits & 0x400) out->m_button |= DirRight;
+    if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= DirLeft;
+    if (in->m_buttonsCurrentFrame2.bits & 8) out->m_button |= DirUp;
+    if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= DirRight;
+    setupPadSubstick(out, in, config->substick, state);
+}
+
+// Nunchuk motion and directional button shortcuts share an edge detector: a
+// sustained gesture produces one smash and must release before another can fire.
+void ipPadConfig::setupPadStatusWiiFreeStyle(ipPadStatus* out, const gfPadStatus* in, const ipNunchukConfig* config, ipSubstickState* state) {
+    bool motion = false;
+    Vec2f direction(0.0f, 0.0f);
+    if ((in->m_buttonsCurrentFrame2.bits & 0x10000) && (in->m_buttonsCurrentFrame2.bits & 0x20000)) {
+        if (config->cz == 11) out->m_button |= AppealSide;
+        else out->m_button |= mappedButton(config->cz);
+    } else {
+        if (in->m_buttonsCurrentFrame2.bits & 0x10000) out->m_button |= mappedButton(config->c);
+        if (in->m_buttonsCurrentFrame2.bits & 0x20000) out->m_button |= mappedButton(config->z);
+    }
+    if ((in->m_buttonsCurrentFrame2.bits & 0x100) && (in->m_buttonsCurrentFrame2.bits & 0x200)) {
+        out->m_button |= mappedButton(config->ab);
+        out->m_button |= StockShare;
+    } else {
+        if (in->m_buttonsCurrentFrame2.bits & 0x100) out->m_button |= mappedButton(config->a);
+        if (in->m_buttonsCurrentFrame2.bits & 0x200) out->m_button |= mappedButton(config->b);
+    }
+    if (in->m_buttonsCurrentFrame2.bits & 0x40000) out->m_button |= mappedButton(config->motion);
+    if (in->m_buttonsCurrentFrame2.bits & 0x10) out->m_button |= mappedButton(config->extra);
+    if (in->m_buttonsCurrentFrame2.bits & 8) {
+        if (config->up == 6) { motion = true; direction.m_y = 1.0f; }
+        else out->m_button |= mappedButton(config->up);
+    }
+    if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) {
+        if (config->side == 7) {
+            motion = true;
+            if (in->m_buttonsCurrentFrame2.bits & 2) direction.m_x = 1.0f;
+            else direction.m_x = -1.0f;
+        } else out->m_button |= mappedButton(config->side);
+    }
+    if (in->m_buttonsCurrentFrame2.bits & 4) {
+        if (config->down == 8) { motion = true; direction.m_y = -1.0f; }
+        else out->m_button |= mappedButton(config->down);
+    }
+    out->m_stickX = in->m_stickX;
+    out->m_stickY = in->m_stickY;
+    if (config->sw.shake) {
+        float strength = in->_0x24;
+        if (strength > 0.125f) {
+            float vertical = in->_0x1c + in->_0x28;
+            float horizontal = in->_0x18;
+            if (strength > 0.15f && float(__fabs(horizontal)) > 1.05f) {
+                motion = true;
+                if (horizontal < 0.0f) direction.m_x = -1.0f;
+                else direction.m_x = 1.0f;
+            }
+            if (strength > 0.125f && float(__fabs(vertical)) > 0.95f) {
+                motion = true;
+                if (vertical < 0.0f) direction.m_y = 1.0f;
+                else direction.m_y = -1.0f;
+            }
+        }
+    }
+    bool edge = false;
+    state->motionHistory <<= 1;
+    if (motion) {
+        state->motionHistory |= 1;
+        if ((state->motionHistory & 3) == 1) edge = true;
+    }
+    if (edge) {
+        out->m_button |= CStick | Smash | Attack;
+        out->m_stickX = direction.m_x * 81.0f;
+        out->m_stickY = direction.m_y * 81.0f;
+    }
+    if (config->sw.flickJump) out->m_button |= FlickJump;
+    if (config->side == 11) {
+        if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= AppealLeft;
+        if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= AppealRight;
+        if ((in->m_buttonsCurrentFrame2.bits & 1) || (in->m_buttonsCurrentFrame2.bits & 2)) out->m_button |= AppealSide;
+    }
+    if (in->m_buttonsCurrentFrame2.bits & 1) out->m_button |= DirLeft;
+    if (in->m_buttonsCurrentFrame2.bits & 8) out->m_button |= DirUp;
+    if (in->m_buttonsCurrentFrame2.bits & 2) out->m_button |= DirRight;
 }
 
 void ipPadConfig::setButtonConfig(int player, u32 pad, ipButtonConfig* config) {
