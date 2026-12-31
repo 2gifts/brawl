@@ -1,10 +1,6 @@
-#include <nw4r/g3d/g3d_rescommon.h>
-
-namespace nw4r { namespace g3d { struct ResFileData; } }
-// MATCH-ONLY: the result task's ResFile members are not cleared by their default constructor in the original.
-template <>
-inline nw4r::g3d::ResCommon<nw4r::g3d::ResFileData>::ResCommon() { }
-
+// BYTES: the result task's ResFile members are not cleared by their default constructor in the original (the
+// empty constructor opt-in of g3d_rescommon.h, as in mu_object and so_model_module_impl).
+#define NW4R_G3D_RES_COMMON_NO_INIT
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_pad_status.h>
@@ -211,9 +207,10 @@ extern char g_muAdvResultCategoryNameSeal[];
 extern char g_muAdvResultCategoryNameBgm[];
 
 void muAdvResultTask::listDisp() {
-    // MATCH-ONLY: the unit's float pool holds 0.0f and 1.0f before the constants of controllProc.
-    (void)0.0f;
-    (void)1.0f;
+    // BYTES: unused; they put the frame and rate that mainStepLoadMain2 sets (0.0 and 1.0) ahead of controllProc's
+    // constants in the pool (as ft_dedede's unused angle in activeArticle).
+    float startFrame = 0.0f;
+    float startRate = 1.0f;
     if (m_lists[0] != NULL) {
         m_lists[0]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[0]->getCount()); i++) {

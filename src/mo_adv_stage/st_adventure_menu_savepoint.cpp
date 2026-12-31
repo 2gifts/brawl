@@ -314,6 +314,21 @@ void stAdventureMenuSavepoint::checkSavePointInfo() {
     }
 }
 
+// HYPOTHESIS: name; an inline of the original: 0 no loader, 1 empty, 2 loading, 3 loaded, 4 entered.
+static inline u8 getLoaderState(stLoaderPlayer* loader) {
+    int state;
+    if (loader == NULL) {
+        state = 0;
+    } else if (loader->isEmpty()) {
+        state = 1;
+    } else if (!loader->isLoad()) {
+        state = 2;
+    } else {
+        state = loader->isEntity() ? 4 : 3;
+    }
+    return state;
+}
+
 void stAdventureMenuSavepoint::updateCharaSelPhase() {
     stLoaderPlayer* loader0 = g_stLoaderManager->m_loaderPlayers[0];
     stLoaderPlayer* loader1 = g_stLoaderManager->m_loaderPlayers[1];
@@ -357,53 +372,16 @@ void stAdventureMenuSavepoint::updateCharaSelPhase() {
         break;
     }
     case 2: {
-        // MATCH-ONLY: the comma forms keep the loader in the register of the original.
-        stLoaderPlayer* loader;
-        int state;
-        loader = (0, g_stLoaderManager->m_loaderPlayers[0]);
-        if (loader == NULL) {
-            state = 0;
-        } else if (loader->isEmpty()) {
-            state = 1;
-        } else if (!loader->isLoad()) {
-            state = 2;
-        } else {
-            state = loader->isEntity() ? 4 : 3;
-        }
-        if (static_cast<u8>(state) == 3) {
+        if (getLoaderState(g_stLoaderManager->m_loaderPlayers[0]) == 3) {
             g_stLoaderManager->m_loaderPlayers[0]->entryEntity();
         }
         if (isTwoPlayer) {
-            loader = (0, g_stLoaderManager->m_loaderPlayers[1]);
-            if (loader == NULL) {
-                state = 0;
-            } else if (loader->isEmpty()) {
-                state = 1;
-            } else if (!loader->isLoad()) {
-                state = 2;
-            } else {
-                state = loader->isEntity() ? 4 : 3;
-            }
-            if (static_cast<u8>(state) == 3) {
+            if (getLoaderState(g_stLoaderManager->m_loaderPlayers[1]) == 3) {
                 g_stLoaderManager->m_loaderPlayers[1]->entryEntity();
             }
         }
-        loader = (0, g_stLoaderManager->m_loaderPlayers[0]);
-        if (loader == NULL) {
-            state = 0;
-        } else if (loader->isEmpty()) {
-            state = 1;
-        } else if (!loader->isLoad()) {
-            state = 2;
-        } else {
-            state = loader->isEntity() ? 4 : 3;
-        }
-        if (static_cast<u8>(state) == 4) {
-            if (!isTwoPlayer || static_cast<u8>((loader = (0, g_stLoaderManager->m_loaderPlayers[1])) == NULL ? 0
-                                                : loader->isEmpty()                                      ? 1
-                                                : !loader->isLoad()                                      ? 2
-                                                : loader->isEntity()                                     ? 4
-                                                                                                         : 3) == 4) {
+        if (getLoaderState(g_stLoaderManager->m_loaderPlayers[0]) == 4) {
+            if (!isTwoPlayer || getLoaderState(g_stLoaderManager->m_loaderPlayers[1]) == 4) {
                 m_unkBC = 3;
                 m_unkD0 = 0;
             } else {
@@ -423,9 +401,9 @@ static inline bool removeFrontStock() {
             adv->m_slots[i].m_id = adv->m_slots[i + 1].m_id;
             adv->m_slots[i].m_value = adv->m_slots[i + 1].m_value;
         }
-        int last = static_cast<s8>(adv->unk5FA) - 1;
-        adv->m_slots[last].m_id = -1;
-        adv->m_slots[last].m_value = 0xFF;
+        gmAdvData::Slot* slot = &adv->m_slots[static_cast<s8>(adv->unk5FA) - 1];
+        slot->m_id = -1;
+        slot->m_value = 0xFF;
         adv->unk5FA--;
         return true;
     }
@@ -443,8 +421,23 @@ static inline u8 getZombieStockNum() {
     return num;
 }
 
-static inline u8 getNextCharKind() {
+// HYPOTHESIS: two inlines of the original step the list of characters: this one finds the list itself (setSelChar's
+// first step), getNextCharKind below is given it (the other steps; given the list, setSelChar's first step is 99.59%).
+static inline u8 getNextCharKindOfAdv() {
     gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
+    list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
+    if (g_GameGlobal->m_advData->unk606_7) {
+        int kind = list->m_kinds[static_cast<const u8&>(list->m_index)];
+        gmCharacterKind none = static_cast<gmCharacterKind>(0x23);
+        if (none == getCharKindSlot(kind)) {
+            u8 next = list->m_index + 1;
+            list->m_index = next >= list->m_num ? 0 : next;
+        }
+    }
+    return list->m_kinds[list->m_index++];
+}
+
+static inline u8 getNextCharKind(gmAdvData::CharList* list) {
     list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
     if (g_GameGlobal->m_advData->unk606_7) {
         int kind = list->m_kinds[static_cast<const u8&>(list->m_index)];
@@ -478,8 +471,6 @@ static inline void showPressStart() {
     }
 }
 
-// MATCH-ONLY: the one-element arrays, the comma forms and the enum constants give the locals of the blocks the
-// registers of the inlined functions of the original (their names are unknown).
 void stAdventureMenuSavepoint::setSelChar() {
     gmAdvData* advData = g_GameGlobal->m_advData;
     if (m_unk54.m_count == 0) {
@@ -533,73 +524,15 @@ void stAdventureMenuSavepoint::setSelChar() {
             g_IfAdvMngr->addStockSmb();
         }
     }
-    {
-        gmAdvData::CharList* list = &g_GameGlobal->m_advData->m_charList;
-        list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
-        if (g_GameGlobal->m_advData->unk606_7) {
-            int kind[1];
-            kind[0] = list->m_kinds[static_cast<const u8&>(list->m_index)];
-            gmCharacterKind none = static_cast<gmCharacterKind>(0x23);
-            if (none == getCharKindSlot(kind[0])) {
-                u8 next = list->m_index + 1;
-                list->m_index = next >= list->m_num ? 0 : next;
-            }
-        }
-        list->m_index++;
-    }
-    {
-        gmAdvData* adv = (0, g_GameGlobal->m_advData);
-        if (static_cast<s8>(adv->unk5FA) > 0) {
-            int i[1];
-            for (i[0] = 0; i[0] < static_cast<s8>(adv->unk5FA) - 1; i[0]++) {
-                adv->m_slots[i[0]].m_id = adv->m_slots[i[0] + 1].m_id;
-                adv->m_slots[i[0]].m_value = adv->m_slots[i[0] + 1].m_value;
-            }
-            gmAdvData::Slot* slot = &adv->m_slots[static_cast<s8>(adv->unk5FA) - 1];
-            slot->m_id = -1;
-            slot->m_value = 0xFF;
-            adv->unk5FA--;
-        }
-    }
+    getNextCharKindOfAdv();
+    removeFrontStock();
     if (advData->unk606_7) {
-        {
-            gmAdvData::CharList* list = (0, &g_GameGlobal->m_advData->m_charList);
-            list->m_index = list->m_index >= list->m_num ? 0 : list->m_index;
-            if (g_GameGlobal->m_advData->unk606_7) {
-                int kind = list->m_kinds[static_cast<const u8&>(list->m_index)];
-                gmCharacterKind none = static_cast<gmCharacterKind>(0x23);
-                if (none == getCharKindSlot(kind)) {
-                    u8 next = list->m_index + 1;
-                    list->m_index = next >= list->m_num ? 0 : next;
-                }
-            }
-            list->m_index++;
-        }
-        {
-            gmAdvData* adv = (0, g_GameGlobal->m_advData);
-            if (static_cast<s8>(adv->unk5FA) > 0) {
-                int i[1];
-                for (i[0] = 0; i[0] < static_cast<s8>(adv->unk5FA) - 1; i[0]++) {
-                    adv->m_slots[i[0]].m_id = adv->m_slots[i[0] + 1].m_id;
-                    adv->m_slots[i[0]].m_value = adv->m_slots[i[0] + 1].m_value;
-                }
-                gmAdvData::Slot* slot = &adv->m_slots[static_cast<s8>(adv->unk5FA) - 1];
-                slot->m_id = -1;
-                slot->m_value = 0xFF;
-                adv->unk5FA--;
-            }
-        }
+        getNextCharKind(&g_GameGlobal->m_advData->m_charList);
+        removeFrontStock();
     } else {
         IfAdvMngr* mngr = g_IfAdvMngr;
         if (mngr != NULL) {
-            mngr->unk48_40 = true;
-            if (mngr->m_gauge != NULL) {
-                if (mngr->unk48_40 == true) {
-                    mngr->m_gauge->addPressStart(IfPlayer::getPlayerLocator());
-                } else {
-                    mngr->m_gauge->removePressStart(IfPlayer::getPlayerLocator());
-                }
-            }
+            showPressStart();
         }
     }
 }
@@ -654,13 +587,13 @@ void stAdventureMenuSavepoint::stockReset() {
         }
     }
     for (u8 i = 0; i < stockNum; i++) {
-        u8 kind = getNextCharKind();
+        u8 kind = getNextCharKind(&g_GameGlobal->m_advData->m_charList);
         for (int j = 0; j < 2; j++) {
             int slot = getCharKindSlot(kind);
             if (slot != playerSlots[0] && slot != playerSlots[1]) {
                 break;
             }
-            kind = getNextCharKind();
+            kind = getNextCharKind(&g_GameGlobal->m_advData->m_charList);
         }
         addStockSlot(0, kind);
         if (g_IfAdvMngr != NULL) {

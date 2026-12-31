@@ -15,8 +15,8 @@
 
 // ftPokeTrainerWanderingModule (sora_melee 0x387594..0x389D54): the Pokemon Trainer walking beside the stage.
 
-// TODO: clean up - MATCH-ONLY: placeholder labels (no map names) for four named constants at the start of the unit's
-// literal pool. No function refers to them by address.
+// BYTES: the original pool starts with four constants that no function reads (the functions load later copies); kept as
+// objects, as the unread pool words of ft_status_uniq_process_swallowed (no map names).
 extern const float lbl_27_rodata_7C78 = 200.0f;
 extern const int lbl_27_rodata_7C7C = 180;
 extern const float lbl_27_rodata_7C80 = 10.0f;
@@ -408,7 +408,9 @@ s32 ftPokeTrainerWanderingModule::searchRebirthPointCandiate(soArray<s32>* candi
         dx = pointPos.m_x - pos->m_x;
         dy = pointPos.m_y - pos->m_y;
         float distanceSq = Vec2f(dx, dy).lengthSq();
-        float radiusSq; // MATCH-ONLY: the named square, set in the condition, fixes the two float registers
+        // BYTES: the square is declared first and assigned in the condition; that fixes the two float registers (as in
+        // ft_ike_transactor; a plain `distanceSq < radius * radius` is 99.83%).
+        float radiusSq;
         if (-1.0f == radius || distanceSq < (radiusSq = radius * radius)) {
             points[count].index = i;
             points[count].distanceSq = distanceSq;
@@ -491,7 +493,7 @@ bool ftPokeTrainerWanderingModule::checkWarpAdv(ftPokeTrainer* trainer, soModule
     Vec3f pos = acc->getPostureModule().getPos();
     Vec3f target(acc->getWorkManageModule().getFloat(0x11000013), acc->getWorkManageModule().getFloat(0x11000014), 0.0f);
     float lr = acc->getWorkManageModule().getFloat(0x11000015);
-    float unusedDistance = 3.4028235e+38f; // MATCH-ONLY: nobody reads it, but the original's literal pool has the value here
+    float unusedDistance = 3.4028235e+38f; // BYTES: unused; it puts the value at its place in the constant pool (as ft_dedede)
     Vec2f point;
     for (s32 i = m_visitedPoints.size() - 1; i > 0; i--) {
         Stage* const& stage = static_cast<Stage*>(g_Stage);
