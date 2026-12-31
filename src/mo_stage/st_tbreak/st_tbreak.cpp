@@ -31,7 +31,15 @@
 
 #include <st_tbreak/st_tbreak.h>
 
-// Unnamed helpers of sora_melee the stage calls directly (see st_newpork.cpp).
+// The trampoline of the stage: it throws fighters that land on it upwards when a target is hit (HYPOTHESIS).
+class grGimmickTargetBreakSpring : public grGimmickSpring {
+public:
+    grGimmickTargetBreakSpring(const char* taskName) : grGimmickSpring(taskName) { }
+    virtual ~grGimmickTargetBreakSpring() {}
+
+    // Plays the sound and switches the model back to the resting pose after the spring was used.
+    virtual void setMotionOff();
+};
 
 // The level table: a first word that the coroutine tag starts with, then the five levels (the last number of the
 // belts, 100, is the same everywhere). HYPOTHESIS: only the use of the leading fields is known.
@@ -39,7 +47,7 @@
 static int sNoTag = 0;
 #pragma explicit_zero_data off
 static stTargetBreakLevel sLevels[5] = {
-    {1.0f, 9.6f, 20.0f, 5.0f, 0x0, true, {0, 0, 0}, -1, -1,
+    {1.0f, 9.6f, 20.0f, 5.0f, 0x0, false, {0, 0, 0}, -1, -1,
      {-1, -1, 0, -1, 0, -1, 0},
      {{361, 10, 50, 0, 100}, {361, 10, 50, 0, 100}, {361, 10, 50, 0, 100}, {361, 10, 50, 0, 100}}},
     {1.5f, 8.4f, 20.0f, 5.0f, 0x0, true, {0, 0, 0}, -1, -1,
@@ -68,15 +76,6 @@ static stTargetBreakItem sItems[16] = {
     {"ItemNodeDeku", (itKind)18, 0},          {"ItemNodeCurry", (itKind)16, 0},
 };
 
-// MATCH-ONLY: one inline that fills the slot and takes the offset by value (gr_greenhill_break.cpp has the same one).
-static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId, Vec2f offset) {
-    gimmick->m_soundEffects[index].m_id = soundId;
-    gimmick->m_soundEffects[index].m_repeatFrame = 0;
-    gimmick->m_soundEffects[index].m_nodeIndex = 0;
-    gimmick->m_soundEffects[index].m_endFrame = 0;
-    gimmick->m_soundEffects[index].m_offsetPos = offset;
-}
-
 // HYPOTHESIS: the start and shoot sounds of the catapult are set together. The original also builds the offset of the
 // slot between them (2), which is never stored.
 static inline void setCatapultSoundEffects(grGimmickCatapult* const& catapult, const Vec2f& startOffset,
@@ -86,10 +85,10 @@ static inline void setCatapultSoundEffects(grGimmickCatapult* const& catapult, c
 }
 
 // HYPOTHESIS: the coroutine markers of the level (see NEWPORK_SAVE in st_newpork.cpp): the stage saves the number of
-// the source line to resume at together with a marker whose value is always 1.
-#define TBREAK_SAVE(seq, lineNumber)         \
+// the source line to resume at together with a marker (1 while waiting, 2 after placing the items).
+#define TBREAK_SAVE(seq, lineNumber, tag)    \
     do {                                     \
-        static int sTag = 1;                 \
+        static int sTag = tag;               \
         volatile stTargetBreakSeq& save = (seq); /* MATCH-ONLY: keeps the two stores in order */ \
         save.m_tag = sTag;                   \
         save.m_line = (lineNumber);          \
@@ -114,9 +113,12 @@ static stTargetBreakMarker sMarkerB(0xFF, 1);
 
 stClassInfoImpl<Stages::TargetBreak, stTargetBreak> stTargetBreak::bss_loc_14;
 
+// BYTES: stClassInfoImpl inlines create, and the module also keeps the standalone factory.
+#pragma force_active on
 stTargetBreak* stTargetBreak::create() {
     return new (Heaps::StageInstance) stTargetBreak;
 }
+#pragma force_active reset
 
 stTargetBreak::stTargetBreak() : stMelee("stTargetBreak", Stages::TargetBreak) {
     m_seq.m_tag = sNoTag;
@@ -502,13 +504,13 @@ void stTargetBreak::update(float deltaFrame) {
     // The level's coroutine: set up the belts, wait, hand out the items.
     switch (m_seq.m_line) {
         case 0:
-            TBREAK_SAVE(m_seq, 0x3bb);
+            TBREAK_SAVE(m_seq, 0x3bb, 1);
             // FALL-THROUGH
         case 0x3bb:
-            TBREAK_SAVE(m_seq, 0x3bd);
+            TBREAK_SAVE(m_seq, 0x3bd, 1);
             break;
         case 0x3bd:
-            TBREAK_SAVE(m_seq, 0x3be);
+            TBREAK_SAVE(m_seq, 0x3be, 1);
             break;
         case 0x3be: {
             for (int i = 0; i < 4; i++) {
@@ -543,7 +545,7 @@ void stTargetBreak::update(float deltaFrame) {
                 Vec3f springPos = springMtx.getTranslation();
                 m_spring->setPos(&springPos);
             }
-            TBREAK_SAVE(m_seq, 0x419);
+            TBREAK_SAVE(m_seq, 0x419, 1);
             break;
         }
         case 0x419:
@@ -557,10 +559,10 @@ void stTargetBreak::update(float deltaFrame) {
             if (putItem()) {
                 m_itemNodeModel = NULL;
             } else {
-                TBREAK_SAVE(m_seq, 0x42a);
+                TBREAK_SAVE(m_seq, 0x42a, 1);
                 break;
             }
-            TBREAK_SAVE(m_seq, 0x42d);
+            TBREAK_SAVE(m_seq, 0x42d, 2);
             break;
     }
 }
@@ -589,47 +591,11 @@ bool stTargetBreak::putItem() {
     return true;
 }
 
-grGimmickTargetBreakSpring::~grGimmickTargetBreakSpring() { }
-
-void grGimmickTargetBreakSpring::setMotionOff() {
+inline void grGimmickTargetBreakSpring::setMotionOff() {
     m_modelAnims[0]->unbindShapeAnim(m_sceneModels[0]);
     changeNodeAnim(0, 0);
     changeShapeAnim(0, 0);
     g_sndSystem->playSE(snd_se_Target_Spring, -1, 0, 0, -1);
     m_state = State_Off;
     m_animFrame = 0.0f;
-}
-
-grTargetBreak* grTargetBreak::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grTargetBreak* ground = new (Heaps::StageInstance) grTargetBreak(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->m_heapType = Heaps::StageInstance;
-        ground->makeCalcuCallback(1, Heaps::StageInstance);
-        ground->setCalcuCallbackRoot(7);
-    }
-    return ground;
-}
-
-grTargetBreak::~grTargetBreak() { }
-
-void grTargetBreak::thisIsTarget() {
-    createSoundWork(1, 1);
-    setSoundEffectSlot(this, 0, snd_se_Target_Break, Vec2f(0.0f, 0.0f));
-}
-
-void grTargetBreak::targetBroken() {
-    startGimmickSE(0);
-}
-
-// HYPOTHESIS: the hit is only written down for the stage: the attacker is unknown, the damage, the side and the
-// hit position are kept, and the hit flag is set.
-// MATCH-ONLY: __restrict lets the compiler read the hit before it writes the first result.
-void grTargetBreak::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
-    m_hitPointInfo->m_lastPlayerHit = -1;
-    m_hitPointInfo->m_lastDamageTaken = damage->m_damageAdd;
-    m_hitPointInfo->m_lastSide = damage->m_lr;
-    m_hitPointInfo->m_hitPos = damage->m_pos;
-    m_hitPointInfo->m_lastSpeed = damage->m_speed;
-    m_isHit = true;
 }

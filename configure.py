@@ -8026,7 +8026,8 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_tbreak/st_tbreak.cpp"),
+            Object(Matching, "mo_stage/st_tbreak/st_tbreak.cpp"),
+            Object(Matching, "mo_stage/st_tbreak/gr_target_break.cpp"),
         ],
     },
     {

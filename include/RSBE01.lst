@@ -65024,7 +65024,7 @@ CC008000:WGPIPE
 89,1,19A0:isBgmChange__5StageFv
 89,1,19A8:getBgmOptionID__5StageFv
 89,1,19B0:getNowStepBgmID__5StageFv
-89,1,19B8:getBgmID__5StageFv
+89,1,19B8:getBgmID__5StageCFv
 89,1,19C0:appearanceFighterLocal__5StageFv
 89,1,19C4:getScrollDir__5StageFP5Vec3f
 89,1,19E0:getDefaultLightSetIndex__5StageFv
@@ -65036,7 +65036,7 @@ CC008000:WGPIPE
 89,1,1A10:getPokeTrainerPointNum__5StageFv
 89,1,1A18:getWind2ndOnlyData__7stMeleeFv
 89,1,1A20:isReStartSamePoint__13stTargetBreakFv
-89,1,1A28:getBgmID__13stTargetBreakCFv
+89,1,1A28:getBgmID__13stTargetBreakFv
 89,1,1A30:__sinit_\st_tbreak_cpp
 89,1,1AB8:__dt__35stClassInfoImpl<56,13stTargetBreak>Fv
 89,1,1B2C:create__35stClassInfoImpl<56,13stTargetBreak>Fv
