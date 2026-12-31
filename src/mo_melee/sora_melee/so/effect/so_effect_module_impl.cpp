@@ -435,8 +435,9 @@ u32 soEffectModuleImpl::req(EfID effectID, int nodeId, const int* lineId, const 
         if (fn_8005F194(g_ecMgr, effectID)) {
             if (static_cast<u32>(*lineId) != 0xFFFF) {
                 grCollisionLineWork lineWork;
-                // MATCH-ONLY: the volatile read keeps the native second load of the line id.
-                u32 line = *static_cast<const volatile int*>(lineId);
+                // HYPOTHESIS: the copy reads the id as the u32 grCollision takes; the cast drops the const, so the
+                // compiler reads it again after the line work is built.
+                u32 line = *(u32*)lineId;
                 bool isValid = false;
                 if (grCollision::getLineWork(&line, &lineWork)) {
                     bool hasLine = (lineWork.m_collisionLine != NULL && lineWork.m_collisionJoint != NULL && lineWork.m_collision != NULL) ? true : false;
