@@ -332,6 +332,8 @@ struct hkVector4 {
     // Component access by index (x, y, z, w).
     hkReal& operator[](int i) { return (&x)[i]; }
     hkReal getSimdAt(int i) const { return (&x)[i]; }
+    // HYPOTHESIS: the solver sums three indexed lanes with an hkSimdReal result.
+    hkSimdReal horizontalAdd3() const { return ((*this)(0) + (*this)(1)) + (*this)(2); }
     hkReal dot3(const hkVector4& a) const { return x * a.x + y * a.y + z * a.z; }
     // dot3 read through the const element accessor and returned as hkSimdReal. HYPOTHESIS: a second form of the same
     // product, name ours. BYTES: hkMatrix3::invert and the weak hkQuaternion::setMul in hkPoweredChainData match only

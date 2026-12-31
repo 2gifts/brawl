@@ -1825,9 +1825,9 @@ extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, co
     pa.setMul4(a->m_angularVel, angular[0]);
     pb.setMul4(b->m_angularVel, angular[1]);
     pa.add4(pb);
-    hkReal dot = (pa.x + pa.y) + pa.z;
-    hkReal error = angular[1].w - dot;
-    hkReal impulse = error * angular[0].w;
+    hkSimdReal dot = pa.horizontalAdd3();
+    hkSimdReal error = angular[1].w - dot;
+    hkReal impulse = error * angular[0](3);
     hkReal maxImpulse = fr[2];
     hkReal absImpulse = fabs(impulse);
     if (absImpulse > maxImpulse) {

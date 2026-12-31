@@ -464,9 +464,10 @@ extern "C" float fn_802A0088(const B* a, const B* b, const J* j, float fa, float
     lin.setMul4(lin, j->linear);
     projA.add4(projB);
     projA.add4(lin);
-    hkReal rhs = fa * j->linear.w;
-    rhs -= ((projA.x + projA.y) + projA.z) * fb;
-    return rhs;
+    hkReal rhs = fa * j->linear(3);
+    hkSimdReal dot = projA.horizontalAdd3();
+    hkSimdReal vel = dot * fb;
+    return rhs - vel;
 }
 }
 
