@@ -2122,6 +2122,11 @@ extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, const vo
     hkSolver_apply1Lin2AngImpulse2(i1, jac + 3, a, b, sum + 1);
 }
 
+// HYPOTHESIS: clamped 1Lin2Ang rows go through one more inline level (the order of the inlined vectors needs it).
+static inline void hkSolver_applyRowImpulse(hkReal impulse, const hkVector4* jac, hkVelocityAccumulator* a,
+                                            hkVelocityAccumulator* b, hkReal* sum) {
+    hkSolver_apply1Lin2AngImpulse2(impulse, jac, a, b, sum);
+}
 
 // Map name hkSolver__solve1dLinLimits: a bilateral row pushed only while the velocity error leaves [fr[1], fr[2]].
 extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, const hkVector4* jac, hkVelocityAccumulator* a,
@@ -2141,11 +2146,13 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, co
     hkReal x = j0.w - ((paa.x + paa.y) + paa.z);
     hkReal d = x - fr[1];
     if (d > 0.0f) {
-        hkSolver_apply1Lin2AngImpulse2(d * jac[1].w, jac, a, b, sum);
+        d *= jac[1].w;
+        hkSolver_applyRowImpulse(d, jac, a, b, sum);
     }
     d = x - fr[2];
     if (d < 0.0f) {
-        hkSolver_apply1Lin2AngImpulse2(d * jac[1].w, jac, a, b, sum);
+        d *= jac[1].w;
+        hkSolver_applyRowImpulse(d, jac, a, b, sum);
     }
 }
 

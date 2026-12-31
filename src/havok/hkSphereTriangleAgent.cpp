@@ -79,6 +79,9 @@ hkSphereTriangleAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hk
 
 #include <havok/hkCdPoint.h>
 
+// HYPOTHESIS: the radius of the triangle is read through an inline accessor.
+static inline hkReal hkSphereTriangleAgent_getRadius(const hkTriangleShape* triangle) { return triangle->m_radius; }
+
 #pragma push
 #pragma fp_contract on
 // Closest point of the triangle (B) to the sphere (A) in world space, when the surfaces are within the tolerance:
@@ -86,14 +89,14 @@ hkSphereTriangleAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hk
 // surfaces. Returns 0 when there is none, 1 when the closest point is inside the triangle, 2 when it is on an edge.
 static inline int hkSphereTriangleAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkVector4& cache,
                                                        const hkCollisionInput& input, hkContactPoint& contact) {
+    const hkSphereShape* sphere = (const hkSphereShape*)bodyA.getShape();
     const hkTriangleShape* triangle = (const hkTriangleShape*)bodyB.getShape();
-    const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkVector4& centre = bodyA.getTransform().m_translation;
     hkVector4 vertices[3];
     hkVector4Util::transformPoints(*(const hkTransform*)bodyB.m_motion, triangle->getVertices(), 3, vertices);
     hkClosestPointTriangleResult result;
     int where = hkCollideTriangleUtil::closestPointTriangle(centre, vertices, cache, result);
-    hkReal triangleRadius = triangle->m_radius;
+    hkReal triangleRadius = hkSphereTriangleAgent_getRadius(triangle);
     hkSimdReal radiusSum = sphere->m_radius + triangleRadius;
     hkReal dist = result.m_distance;
     if (dist < radiusSum + input.getTolerance()) {
@@ -148,7 +151,7 @@ extern "C" char lbl_8059EFA0[3]; // "Et"
 #pragma inline_max_auto_size(2000)
 void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
-    HK_MONITOR_TIMER_COMMAND(lbl_80487168);
+    HK_MONITOR_TIMER_COMMAND_DECL_END(lbl_80487168);
     hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
     if (hkSphereTriangleAgent_getClosestPoint(bodyA, bodyB, *(const hkVector4*)unk10, input, point.m_contact) != 0) {
         if (unkC == 0xFFFF) {
@@ -162,7 +165,7 @@ void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
         ((hkContactMgr*)unk8)->removeContactPoint(unkC);
         unkC = 0xFFFF;
     }
-    HK_MONITOR_TIMER_COMMAND(lbl_8059EFA0);
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EFA0);
 }
 #pragma pop
 

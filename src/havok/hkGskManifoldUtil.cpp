@@ -230,12 +230,11 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
     int numPoints = manifold.m_countC;
     if (oldNumPoints > numPoints) {
         // The vertex id lists behind the old points move down behind the new ones, one word at a time.
-        int n;
-        const u32* src;
-        u32* dst;
-        n = (manifold.m_countA + manifold.m_countB - 1) >> 1;
-        dst = (u32*)&manifold.m_points[numPoints];
-        src = (const u32*)&manifold.m_points[oldNumPoints];
+        u32* dst = (u32*)&manifold.m_points[numPoints];
+        const u32* src = (const u32*)&manifold.m_points[oldNumPoints];
+        int n = manifold.m_countA + manifold.m_countB;
+        n--;
+        n >>= 1;
         while (n-- >= 0) {
             *dst++ = *src++;
         }

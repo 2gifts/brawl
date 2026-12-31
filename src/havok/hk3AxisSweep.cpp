@@ -700,6 +700,9 @@ hk3AxisSweep::~hk3AxisSweep() {
     hkMemory::getInstance().deallocate(m_markers);
 }
 
+// HYPOTHESIS: a small helper drops an object's id from a marker's list.
+static inline void fnRemove(hkArray<u16>& list, u32 id) { list.removeAt(list.indexOf((u16)id)); }
+
 // Map name hk3AxisSweep::queryBatchAabbSub: walks the X axis and reports the pairs with at least one object of the
 // bit field (markers add the object to their list, or drop it).
 // TODO: not exact yet: registers and the order of the test's loads differ.
@@ -742,7 +745,7 @@ void hk3AxisSweep::fn_8030D7C8(u32* bits, hkArray<hkBroadPhaseHandlePair>& pairs
                     if (add) {
                         marker.m_list.pushBack((u16)index);
                     } else {
-                        marker.m_list.removeAt(marker.m_list.indexOf((u16)index));
+                        fnRemove(marker.m_list, index);
                     }
                 }
             }
@@ -771,7 +774,7 @@ void hk3AxisSweep::fn_8030D7C8(u32* bits, hkArray<hkBroadPhaseHandlePair>& pairs
                         if (add) {
                             marker.m_list.pushBack((u16)index);
                         } else {
-                            marker.m_list.removeAt(marker.m_list.indexOf((u16)index));
+                            fnRemove(marker.m_list, index);
                         }
                     }
                 }
@@ -1820,7 +1823,6 @@ void hk3AxisSweep::addObject(hkBroadPhaseHandle* object, const hkAabb& aabb,
 
 // The pairs the object was in are reported (a marker drops the object from its list instead), its endpoints are
 // removed from the axes, and the last node moves into its slot (taking over its id).
-static inline void fnRemove(hkArray<u16>& list, u32 id) { list.removeAt(list.indexOf((u16)id)); }
 void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhaseHandlePair>& pairsOut) {
     // TODO: clean up: the locals are declared up front in the order of the target's register allocation.
     u32* word;
@@ -1833,10 +1835,11 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
     hkBpNode& node = m_nodes[id];
     {
         hkLocalBuffer<u32> bits(((u32)numNodes >> 5) + 8);
-        word = bits.m_data;
-        setBitsBasedOnXInterval(numNodes, m_axes[0][node.m_index[4]].m_value, node, (u16)id, word);
+        u32* data = bits.m_data;
+        setBitsBasedOnXInterval(numNodes, m_axes[0][node.m_index[4]].m_value, node, (u16)id, data);
         hkBroadPhaseHandlePair pair;
         pair.m_a = (hkTypedBroadPhaseHandle*)object;
+        word = data;
         end = word + (m_nodes.getSize() >> 5) + 1;
         block = m_nodes.begin();
         for (; word < end; block += 32, ++word) {

@@ -715,12 +715,12 @@ static inline const hkQuaternion& rotationOf(const hkMotion& motion) {
 void hkWorldOperationUtil::replaceMotionObject(hkRigidBody* body, hkMotion::MotionType newType, hkBool newIsMovable,
                                                hkBool oldIsMovable, hkWorld* world) {
     if (newIsMovable) {
-        if (!(bool)oldIsMovable) {
+        if (!oldIsMovable) {
             hkKeyframedRigidMotion* motion = &body->m_motion;
             hkMaxSizeMotion* saved = motion->m_savedMotion;
             motion->getMotionStateAndVelocities(saved);
             body->m_collidable.m_broadPhaseHandle.m_objectQualityType = motion->m_savedQualityTypeIndex;
-            hkString::memCpy16(motion, saved, sizeof(hkMaxSizeMotion) / 16);
+            hkString::memCpy16(&body->m_motion, saved, sizeof(hkMaxSizeMotion) / 16);
             delete saved;
         }
         if (newType != body->m_motion.m_type && newType != hkMotion::MOTION_DYNAMIC) {
