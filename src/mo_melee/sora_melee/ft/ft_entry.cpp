@@ -40,12 +40,6 @@ void setZoom__7FighterFbsf(Fighter* fighter, int enable, int kind, float frames)
 int fn_27_8CC68(StageObject* object, int areaId);
 }
 
-// The head word of gfTaskScheduler (its process type is private there).
-struct ftEntrySchedulerView {
-    s32 unk0 : 8;
-    s32 m_processType : 8;
-};
-
 static inline ftEntry* getEntry(int entryId) {
     return g_ftEntryManager->getEntity(entryId);
 }
@@ -503,7 +497,8 @@ void ftEntry::setWarp(Vec3f* pos, float lr, u32 flags) {
     }
 }
 
-// MATCH-ONLY: the request is read through references, so it is reloaded for every call.
+// BYTES: the request is read through references, so it is reloaded for every call (native reloads m_scalingKind after
+// the test; switch, early return, local and direct member forms keep it in one register).
 static inline void startEntryScaling(Fighter* fighter, const int& kind, const int& type) {
     fighter->startScaling((Fighter::ScalingKind)kind, (Fighter::ScalingType)type);
 }
@@ -536,7 +531,7 @@ void ftEntry::setScaling(int kind, int type) {
         request[1] = type;
         gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
         if (scheduler != NULL) {
-            int processType = reinterpret_cast<ftEntrySchedulerView*>(scheduler)->m_processType;
+            int processType = scheduler->getProcessType();
             if (processType <= 1 || processType >= 6) {
                 applyEntryScaling(this, request);
             }
@@ -605,7 +600,8 @@ bool ftEntry::isProcessTechnique() {
 
 // HYPOTHESIS: the change target (position, facing and pose).
 void ftEntry::prepareChange(float lr, Vec3f* pos, int changePose) {
-    // MATCH-ONLY: the position components are read into locals first (all loads precede the stores).
+    // BYTES: the components are read into locals first (all loads precede the stores; copy, reference, pointer and
+    // initialized-local forms order the loads or registers differently).
     float z;
     float y;
     float x;
@@ -915,9 +911,7 @@ void ftEntry::toStartSequence(u8 mode) {
         gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
         if (scheduler != NULL) {
             if (g_GameGlobal->isJustGameFrame() == true) {
-                // MATCH-ONLY: the word is copied before the process type is read.
-                ftEntrySchedulerView view = *reinterpret_cast<ftEntrySchedulerView*>(scheduler);
-                if (view.m_processType <= 1) {
+                if (scheduler->getProcessType() <= 1) {
                     startGame();
                     return;
                 }
@@ -943,7 +937,8 @@ int ftEntry::getRankPoint() {
     return g_GameGlobal->m_resultInfo->m_playersResultInfo[playerNo].m_rankCount;
 }
 
-// MATCH-ONLY: the dragoon functions call this constructor out of line.
+// BYTES: native calls this constructor out of line; under -inline auto -ipa file preExit, leaveBattle and the three
+// dragoon functions would inline it.
 #pragma auto_inline off
 ftOutsideEventPresenter::ftOutsideEventPresenter(int entryId, s16 manageId) :
     soEventPresenter<ftOutsideEventObserver>((int)manageId, (s16)0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
@@ -1712,7 +1707,8 @@ static inline void applyRequestedScaling(ftEntry* entry) {
 // Ends a heart swap that ran out (it waits while a swapped fighter cannot change back) and applies the scaling requests.
 void ftEntryManager::processHit() {
     if (m_isProcessHeartSwap == true && --m_heartSwapTimer <= 0) {
-        // MATCH-ONLY: the reference gives the count the register of the original.
+        // BYTES: the reference gives the count the register of the original (plain, const, getter, loop-condition and
+        // helper forms are one to six registers off).
         int const& count = m_entryArrayVector.size();
         for (int i = 0; i < count; i++) {
             if (m_entryArrayVector.at(i)->m_heartSwapEntryId != -1 && !m_entryArrayVector.at(i)->isHeartSwapEnable()) {
