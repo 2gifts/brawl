@@ -3,6 +3,7 @@
 #define SO_ATTACK_PLAIN_OFFSET // BYTES: setInfo copies the attack data's offset as three words
 #define SO_COLLISION_ATTACK_DATA_PLAIN_BITFIELDS // BYTES: and its bitfield words one by one
 #define SO_EVENT_PRESENTER_MGR_FIRST // BYTES: check()'s two list lookups declare the manager before the unit ID (as in the dispose instance manager)
+#define SO_DAMAGE_MODULE_PRIVATE_NULL_BASE // the type information of soDamageModule lists soNullable only
 #include <so/damage/so_damage_module_impl.h>
 #include <so/damage/so_damage_event_presenter.h>
 #include <so/so_module_accesser.h>
@@ -51,10 +52,6 @@ public:
 };
 
 extern soLogEventPresenter g_soLogEventPresenter;
-
-soDamageModule::~soDamageModule() { }
-
-soDamageModuleImpl::~soDamageModuleImpl() { }
 
 // HYPOTHESIS: reconstructed interface of the glow module (untyped in the headers); only two slots are known.
 class soGlowModuleLocal : public soNullable {
@@ -170,6 +167,8 @@ soDamageModuleImpl::soDamageModuleImpl(soModuleAccesser* moduleAccesser, soArray
         m_damageArray->at(i).m_reaction = 0.0f;
     }
 }
+
+soDamageModuleImpl::~soDamageModuleImpl() { }
 
 void soDamageModuleImpl::activate(float damage) {
     initDamage(damage);

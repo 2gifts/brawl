@@ -28,8 +28,6 @@ extern soDamageEffectorNull g_soDamageEffectorNull;
 #include <so/damage/so_damage_transactor_null.h>
 #include <so/so_singleton_holder.h>
 
-inline soDamageModule::~soDamageModule() { }
-
 class soDamageModuleNull : public soDamageModule {
 public:
     soDamageModuleNull() : soDamageModule(true) { }
