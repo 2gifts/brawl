@@ -287,16 +287,8 @@ void muStageEditUI::processAnim() {
 static int s_buttonFrames;
 
 // One step of the editor (m_state).
-static inline void loadPartsModels(muStageEditUI* ui, u32 count) {
-    for (u32 i = 0; i < count; ++i) {
-    ui->unkC43A0[0][i] = nw4r::g3d::ResFile(ui->unkC475C->getData(Data_Type_Model, ui->unkC4758->m_data[ui->unkC4758->m_table[3][0][i]].m_id, 0xFFFE));
-    nw4r::g3d::ResFile::Init(&ui->unkC43A0[0][i]);
-    ui->unkC43A0[1][i] = nw4r::g3d::ResFile(ui->unkC475C->getData(Data_Type_Model, ui->unkC4758->m_data[ui->unkC4758->m_table[3][1][i]].m_id, 0xFFFE));
-    nw4r::g3d::ResFile::Init(&ui->unkC43A0[1][i]);
-    }
-}
-
 void muStageEditUI::processAnimSub() {
+    u32 i;
     gfPadStatus status;
     char message[0x40];
     u32 allocated;
@@ -305,7 +297,7 @@ void muStageEditUI::processAnimSub() {
     ctrlSetup(&status, 0);
     switch (m_state) {
     case 0:
-        for (u32 i = 0; i < 7; ++i) {
+        for (i = 0; i < 7; ++i) {
             if (!unkC4760[i] && unkC476C[i].m_request != NULL) {
                 if (!unkC476C[i].isReady()) return;
                 unkC4760[i] = true;
@@ -337,8 +329,17 @@ void muStageEditUI::processAnimSub() {
         nw4r::g3d::ResFile::Init(&unk7D698);
         unkC476C[2].release();
         {
-            u32 count = unkC4758->m_loaded ? unkC4758->m_categoryNum[3] : 0;
-            loadPartsModels(this, count);
+            // MATCH-ONLY: Keep the model count in r30 and reuse the first loop counter in r25.
+            u32 count[1];
+            count[0] = unkC4758->m_loaded ? unkC4758->m_categoryNum[3] : 0;
+            for (i = 0; i < count[0]; ++i) {
+                unkC43A0[0][i] = nw4r::g3d::ResFile(unkC475C->getData(
+                    Data_Type_Model, unkC4758->m_data[unkC4758->m_table[3][0][i]].m_id, 0xFFFE));
+                nw4r::g3d::ResFile::Init(&unkC43A0[0][i]);
+                unkC43A0[1][i] = nw4r::g3d::ResFile(unkC475C->getData(
+                    Data_Type_Model, unkC4758->m_data[unkC4758->m_table[3][1][i]].m_id, 0xFFFE));
+                nw4r::g3d::ResFile::Init(&unkC43A0[1][i]);
+            }
         }
         unkC44C0 = nw4r::g3d::ResFile(unkC475C->getData(Data_Type_Tex, unk104, 0xFFFE));
         nw4r::g3d::ResFile::Init(&unkC44C0);
