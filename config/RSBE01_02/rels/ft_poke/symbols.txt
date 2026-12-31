@@ -267,7 +267,7 @@ processGameProc__11StageObjectFv = .text:0x0000A414; // type:function size:0x4
 addObserver__21soStatusEventObserverFsSc = .text:0x0000A418; // type:function size:0x14
 addObserver__24soSituationEventObserverFsSc = .text:0x0000A42C; // type:function size:0x14
 addObserver__30soCollisionAttackEventObserverFsSc = .text:0x0000A440; // type:function size:0x14
-notifyEventCollisionHit2nd__27soCollisionHitEventObserverFP23soCollisionAttackModuleP14soCollisionLogUlffP16soModuleAccesserb = .text:0x0000A454; // type:function size:0x4
+notifyEventCollisionHit2nd__27soCollisionHitEventObserverFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb = .text:0x0000A454; // type:function size:0x4
 notifyEventCollisionHit__27soCollisionHitEventObserverFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog = .text:0x0000A458; // type:function size:0x4
 addObserver__27soCollisionHitEventObserverFsSc = .text:0x0000A45C; // type:function size:0x14
 addObserver__30soCollisionShieldEventObserverFsSc = .text:0x0000A470; // type:function size:0x14
@@ -683,7 +683,7 @@ deactivateDescendantForce__62wnWeaponBuilder<43wnPokeLizardonRockModuleAccesserB
 @100@notifyEventChangeStatus__18wnPokeLizardonRockFiiPC12soStatusDataP16soModuleAccesser = .text:0x00011650; // type:function size:0x8
 @112@notifyEventCollisionAttackCheck__6WeaponFUl = .text:0x00011658; // type:function size:0x8
 @112@notifyEventCollisionAttack__6WeaponFfPC14soCollisionLogP16soModuleAccesser = .text:0x00011660; // type:function size:0x8
-@124@notifyEventCollisionHit2nd__6WeaponFP23soCollisionAttackModuleP14soCollisionLogUlffP16soModuleAccesserb = .text:0x00011668; // type:function size:0x8
+@124@notifyEventCollisionHit2nd__6WeaponFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb = .text:0x00011668; // type:function size:0x8
 @124@notifyEventCollisionHit__18wnPokeLizardonRockFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog = .text:0x00011670; // type:function size:0x8
 @144@__dt__18wnPokeLizardonRockFv = .text:0x00011678; // type:function size:0x8
 @136@setAttackPowerMulPattern__6WeaponFf = .text:0x00011680; // type:function size:0x8

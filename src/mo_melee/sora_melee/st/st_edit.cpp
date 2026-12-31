@@ -401,7 +401,7 @@ static u16 sCategoryModelBase[4] = {0, 400, 700, 900};
 // Width and height in cells of the three sizes of the grid.
 static u8 sGridSize[4][2] = {{10, 8}, {14, 11}, {18, 14}, {0, 0}};
 
-void stEdit::setPokeTrainerBasePos(Vec3f* __restrict pos) {
+void stEdit::setPokeTrainerBasePos(const Vec3f* pos) {
     if (m_pokeTrainerBase != NULL) {
         m_pokeTrainerBase->setPos(pos);
         m_pokeTrainerBase->updateG3dProcCalcWorldForce();

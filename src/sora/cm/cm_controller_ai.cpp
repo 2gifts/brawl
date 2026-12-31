@@ -79,6 +79,16 @@ static inline float psMaxInPlace(register float a, register float b) {
 }
 
 // HYPOTHESIS: the angle (radians) that the horizontal middle of the range of the subjects demands; clamped between the limits.
+// HYPOTHESIS: keeps the value between low and high.
+static inline float clamp(float value, float low, float high) {
+    float diff = value - low;
+    value = nw4r::math::FSelect(diff, value, low);
+    diff = value - high;
+    return nw4r::math::FSelect(diff, high, value);
+}
+
+#pragma push
+#pragma opt_lifetimes off // MATCH-ONLY: the two differences of the clamp share one register
 float cmAIController::getXZAngle(const Range* range) {
     Vec3f center;
     if (unk138) {
@@ -113,9 +123,9 @@ float cmAIController::getXZAngle(const Range* range) {
         low = lbl_805A1EA4 * unkBC.unk[4];
         high = lbl_805A1EA4 * unkBC.unk[3];
     }
-    angle = nw4r::math::FSelect(angle - low, angle, low);
-    return nw4r::math::FSelect(angle - high, high, angle);
+    return clamp(angle, low, high);
 }
+#pragma pop
 
 void cmAIController::getAtShiftNormal(cmCameraParam* param, const void* range, float rate) {
     const RangeInfo* info = static_cast<const RangeInfo*>(range);
@@ -419,14 +429,6 @@ inline float cmAIController::getQuakeBlend(float distance) const {
         return 0.875f;
     }
     return (distance - getMinDistance()) / range;
-}
-
-// HYPOTHESIS: keeps the value between low and high.
-static inline float clamp(float value, float low, float high) {
-    float diff = value - low;
-    value = nw4r::math::FSelect(diff, value, low);
-    diff = value - high;
-    return nw4r::math::FSelect(diff, high, value);
 }
 
 // HYPOTHESIS: puts the shake of the current quake, scaled to the world size of a screen pixel at the given

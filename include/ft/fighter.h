@@ -1554,7 +1554,7 @@ public:
 #else
     virtual u32 getChangeSucceedOption();
 #endif
-    virtual void changeSucceedCore(void*, int);
+    virtual void changeSucceedCore(const void*, int);
     virtual void setupChangeSucceedWork(void*);
 #ifdef FT_MODULE_BUILDER
     virtual bool setupChangeSucceedEffect() { return false; }
@@ -1574,7 +1574,7 @@ public:
 #else
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
 #endif
-    virtual void dropItemCheck(soDamage *, bool);
+    virtual void dropItemCheck(const soDamage *, bool);
     virtual bool isHeartSwapEnableCondition() const;
     void activateControllerLog(bool active); // sora_melee fn_27_12AE90
     void activateController(bool active);

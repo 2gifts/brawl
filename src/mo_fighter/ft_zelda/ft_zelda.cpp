@@ -251,9 +251,9 @@ void ftZelda::change(void* work, int startKind) {
     changeSucceedCore(work, 0x11B);
 }
 
-void ftZelda::changeSucceedCore(void* work, int status) {
+void ftZelda::changeSucceedCore(const void* work, int status) {
     Fighter::changeSucceedCore(work, status);
-    m_moduleAccesser->getWorkManageModule().setInt(static_cast<ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
+    m_moduleAccesser->getWorkManageModule().setInt(static_cast<const ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
 }
 
 // The dummy fighter that stands in during the transformation falls with the parameters of the down special.

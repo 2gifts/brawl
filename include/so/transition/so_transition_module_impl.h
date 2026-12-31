@@ -234,9 +234,9 @@ public:
     virtual void clearTransitionTermAll(int groupID);
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
-    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser);
 #endif
     virtual soTransitionInfo* getLastTransitionInfo();
     virtual ~soTransitionModule() { }
@@ -278,9 +278,9 @@ public:
     virtual void clearTransitionTermAll(int groupID);
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
-    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser);
 #endif
 #ifdef SO_TRANSITION_LAST_INFO_INLINE
     // Opt-in per unit (the Enemy): the vtable of its soTransitionModuleEntity points at a weak copy of this accessor,

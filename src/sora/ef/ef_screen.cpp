@@ -309,11 +309,15 @@ extern "C" float lbl_805A1918;
 
 // HYPOTHESIS: an fsel clamp like the other units' (st_mansion's mansionClamp).
 static inline float colorClamp(float value, float lo, float hi) {
-    value = nw4r::math::FSelect(value - lo, value, lo);
-    return nw4r::math::FSelect(value - hi, hi, value);
+    float diff = value - lo;
+    value = nw4r::math::FSelect(diff, value, lo);
+    diff = value - hi;
+    return nw4r::math::FSelect(diff, hi, value);
 }
 
 // Sets the drawn color of a fill to its fade from start to target at time / duration.
+#pragma push
+#pragma opt_lifetimes off // MATCH-ONLY: the two differences of the clamp share one register
 extern "C" void fn_8005DA68(Self* self, Data* data) {
     Color color;
     float duration = data->duration;
@@ -338,6 +342,7 @@ extern "C" void fn_8005DA68(Self* self, Data* data) {
     }
     data->color = color;
 }
+#pragma pop
 
 // TODO: clean up, give variables real names
 extern "C" void fn_8005D7D8(Self* self, float delta) {

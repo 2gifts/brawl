@@ -94,7 +94,7 @@ bool soTransitionModuleImpl::isEnableTermGroup(int groupID) {
     return m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).m_enable.isEnable();
 }
 
-int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) {
+int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser) {
     if (commandType <= -1 || commandType >= 14) {
         return 0;
     }

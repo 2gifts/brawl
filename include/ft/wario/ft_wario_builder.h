@@ -102,7 +102,7 @@ public:
     virtual u32 getChangeSucceedOption() { return 0x7FAD; }
     virtual void change(void*, int);
     virtual void setupChangeSucceedWork(void*);
-    virtual void changeSucceedCore(void*, int);
+    virtual void changeSucceedCore(const void*, int);
     virtual void processUpdate();
     static bool activeArticle(class wnWarioGarlic*, soModuleAccesser*);
 };

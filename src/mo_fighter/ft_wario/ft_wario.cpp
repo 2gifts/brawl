@@ -265,7 +265,7 @@ void ftWario::setupChangeSucceedWork(void* work) {
     g_ftWarioCommon.setupChangeSucceedWork(m_moduleAccesser, work);
 }
 
-void ftWario::changeSucceedCore(void* work, int kind) {
+void ftWario::changeSucceedCore(const void* work, int kind) {
     Fighter::changeSucceedCore(work, kind);
     g_ftWarioCommon.changeSucceedCore(m_moduleAccesser, work, kind);
 }

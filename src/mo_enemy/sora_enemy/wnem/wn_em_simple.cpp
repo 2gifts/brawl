@@ -1110,7 +1110,7 @@ void wnemSimple::notifyEventCollisionHit(float power, soCollisionAttackData* att
     Weapon::notifyEventCollisionHit(power, attackData, index, p4, moduleAccesser, collisionLog);
 }
 
-void wnemSimple::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* collisionLog, u32 groupIndex,
+void wnemSimple::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, const soCollisionLog* collisionLog, u32 groupIndex,
                                             float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool flag) {
     Weapon::notifyEventCollisionHit2nd(attackModule, collisionLog, groupIndex, posX, collisionLr, moduleAccesser, flag);
     if (!flag && g_stTriggerMng != NULL) {

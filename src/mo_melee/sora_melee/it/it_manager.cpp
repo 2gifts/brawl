@@ -42,7 +42,7 @@ int itManager::lotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* pos, in
     return safeLotCreateItem(&items, sheet, genId, pos, pos, createOwnerTaskId, ownerTaskId, kind);
 }
 
-int itManager::safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind) {
+int itManager::safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind) {
     soArrayVector<BaseItem*, 1> items;
     return safeLotCreateItem(&items, sheet, genId, safePos, pos, createOwnerTaskId, ownerTaskId, kind);
 }
@@ -3897,7 +3897,7 @@ ItemKind itManager::getLotOneItemKind(itGenSheetKind sheet, itGenId genId, ItemS
     return result;
 }
 
-int itManager::safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind) {
+int itManager::safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind) {
     int num;
     int entryKind;
     u32 variation;
@@ -3910,7 +3910,7 @@ int itManager::safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet
         return 0;
     }
     if (kind != -1) {
-        BaseItem* item = createBaseItem(safePos, pos, 1.0f, kind, 0, createOwnerTaskId, ownerTaskId, NULL, 0, 0xFFFF, 0, 0xFFFF, 20);
+        BaseItem* item = createBaseItem(safePos, const_cast<Vec3f*>(pos), 1.0f, kind, 0, createOwnerTaskId, ownerTaskId, NULL, 0, 0xFFFF, 0, 0xFFFF, 20);
         if (item != NULL) {
             item->m_genId = genId;
             item->setVanishMode(param->m_lifeType == itGenParam::Life_Normal);
@@ -4095,7 +4095,7 @@ int itManager::safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet
                 if (lotKind == Item_Sticker && static_cast<int>(variation) != 5000 && static_cast<int>(variation) == 0) {
                     variation = 5000;
                 }
-                BaseItem* item = createBaseItem(safePos, pos, 1.0f, static_cast<itKind>(lotKind), variation, createOwnerTaskId, ownerTaskId, NULL, 0, 0xFFFF, 0, 0xFFFF, 20);
+                BaseItem* item = createBaseItem(safePos, const_cast<Vec3f*>(pos), 1.0f, static_cast<itKind>(lotKind), variation, createOwnerTaskId, ownerTaskId, NULL, 0, 0xFFFF, 0, 0xFFFF, 20);
                 if (item != NULL) {
                     item->m_genId = genId;
                     item->setVanishMode(param->m_lifeType == itGenParam::Life_Normal);

@@ -124,8 +124,8 @@ public:
     itGenArchive* preloadItemGenArchive(itGenSheetKind sheet, int unk);
     bool isCompItemKindArchiveFromGenArchive(itGenSheetKind sheet);
     bool preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int archiveType);
-    int safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
-    int safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
+    int safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
+    int safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
     u32 getItemNum(itKind kind, int variation, int taskId, int);
     bool removeItemOld(int kind, int variation, u32 createOwnerTaskId, u32 genId);
     BaseItem* createBaseItem(Vec3f* safePos, Vec3f* pos, float lr, itKind kind, u32 variation, int createOwnerTaskId, int ownerTaskId, soResourceModule*, u8 groupNo, int brresId, int texResIndex, int texResId, int teamNo);

@@ -719,7 +719,7 @@ void emDamageModuleImpl::setupDamageStatusNoReaction(soDamage* damage) {
 }
 
 // Remembers who hit the enemy: where, and by task category the fighter or enemy and its kind and id.
-void emDamageModuleImpl::updateDamageAttackInfo(soCollisionLog* collisionLog) {
+void emDamageModuleImpl::updateDamageAttackInfo(const soCollisionLog* collisionLog) {
     initDamageAttackInfo();
     m_attackerPos.m_x = collisionLog->m_pos.m_x;
     m_attackerPos.m_y = collisionLog->m_pos.m_y;
@@ -1032,7 +1032,7 @@ void emDamageModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackD
     }
 }
 
-void emDamageModuleImpl::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* collisionLog,
+void emDamageModuleImpl::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, const soCollisionLog* collisionLog,
                                                     u32 groupIndex, float posX, float collisionLr,
                                                     soModuleAccesser* moduleAccesser, bool unk) {
     if (unk != true && (u8)collisionLog->_41 == 1) {

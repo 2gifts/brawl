@@ -37,7 +37,7 @@ public:
     bool activeArticle(StageObject* bike, soModuleAccesser* acc);
     void toChange(soModuleAccesser* acc, int entryId, bool unk1, bool unk2);
     void setupChangeSucceedWork(soModuleAccesser* acc, void* changeSucceedWork);
-    void changeSucceedCore(soModuleAccesser* acc, void* changeSucceedWork, int unk2); // unk2 is not used
+    void changeSucceedCore(soModuleAccesser* acc, const void* changeSucceedWork, int unk2); // unk2 is not used
 };
 
 extern ftWarioCommon g_ftWarioCommon;
