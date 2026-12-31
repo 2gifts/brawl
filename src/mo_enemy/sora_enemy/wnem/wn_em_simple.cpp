@@ -364,17 +364,17 @@ wnemSimple::wnemSimple(s32 articleId, s16 manageId, const soArticleConstructInfo
 
 // Defined after wnemSimple's constructor so the manage-id constructor stays a call.
 
-void soDamageEventObserver::addObserver(short param1, s8 param2) {
+inline void soDamageEventObserver::addObserver(short param1, s8 param2) {
     addObserverSub(param1, this, param2);
 }
 
 
 
-void utWeaponObjectBase::setDeactivate(bool) { }
+inline void utWeaponObjectBase::setDeactivate(bool) { }
 
 
 
-soArticleMediator::~soArticleMediator() { }
+inline soArticleMediator::~soArticleMediator() { }
 
 inline void wnemSimple::setDeactivate(bool x) {
     deactivate(x);
