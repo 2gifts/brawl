@@ -429,7 +429,12 @@ bool soDamageModuleImpl::onGroundDamage(u32 damageIndex) {
     return false;
 }
 
-#pragma opt_propagation off
+// The glow module as an accessor result: a named pointer local takes its saved register too late (r18 must be
+// handed out before the later temporaries of the function).
+static inline soGlowModuleLocal& glowModuleRef(soModuleAccesser* acc) {
+    return *reinterpret_cast<soGlowModuleLocal*>(acc->m_enumerationStart->m_glowModule);
+}
+
 bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restrict pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
     u32 defenderTaskId = m_moduleAccesser->m_stageObject->m_taskId;
     soDamage* damage;
@@ -439,8 +444,7 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
     soCollisionAttackData* attackData = attackModule->getData(collisionIndex, getAbsolute);
     float power = (float)attackData->m_power;
     if (reinterpret_cast<soGlowModuleLocal*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->isPowerBoostActive() == 1) {
-        soGlowModuleLocal* glow = reinterpret_cast<soGlowModuleLocal*>(m_moduleAccesser->m_enumerationStart->m_glowModule);
-        power = glow->modifyPower(power, attackData, soExternalValueAccesser::getGlowModule(stageObject));
+        power = glowModuleRef(m_moduleAccesser).modifyPower(power, attackData, soExternalValueAccesser::getGlowModule(stageObject));
     }
     if (reinterpret_cast<soDebugModuleLocal*>(m_moduleAccesser->m_enumerationStart->m_debugModule)->isDamageDisabled() != 1) {
         soDamage& d = m_damageArray->at(damageIndex);
@@ -489,12 +493,12 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
     if (damageAdd > 0.0f || damage->m_reaction > 0.0f) {
         soCollisionLog log;
         // HYPOTHESIS: a fake collision log describing the forcing object is stored with the damage
+        log._8 = 0;
         log.m_pos[0] = damage->m_pos.m_x;
         log.m_pos[1] = damage->m_pos.m_y;
         log.m_pos[2] = damage->m_pos.m_z;
         log.m_taskId = stageObject->m_taskId;
         log.m_taskCategory = (gfTask::Category)stageObject->m_taskCategory;
-        log._8 = 0;
         log.m_teamNo = -1;
         log.m_kind = 0;
         log._35 = 0;
@@ -528,7 +532,6 @@ bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, Vec3f* __restr
     }
     return damaged;
 }
-#pragma opt_propagation reset
 
 bool soDamageModuleImpl::setForceDamage(StageObject* stageObject, int nodeId, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) {
     int correctNodeId = m_moduleAccesser->getModelModule().getCorrectNodeId(nodeId);
