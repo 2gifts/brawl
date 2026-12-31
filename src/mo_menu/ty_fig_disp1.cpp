@@ -12,8 +12,6 @@ struct muFigPair {
 static muFigPair s_pair0(0xFF, 0);
 static muFigPair s_pair1(0xFF, 1);
 
-#include <cm/cm_camera_controller.h>
-#include <cm/cm_controller_fig_disp1.h>
 #include <gf/gf_application.h>
 #include <gf/gf_archive.h>
 #include <gf/gf_heap_manager.h>
@@ -129,6 +127,9 @@ public:
     inline void createGroups();
     inline void loadTextures(tyFigListDataManager* list, int num);
 };
+// The camera classes are declared after the task: the original emits their type data before the task's vtable.
+#include <cm/cm_camera_controller.h>
+#include <cm/cm_controller_fig_disp1.h>
 static_assert(sizeof(tyFigDisp1Task) == 0x70C, "Class is wrong size!");
 static_assert(sizeof(tyFigDisp1Task::Work) == 0x1634, "Class is wrong size!");
 
@@ -310,11 +311,11 @@ void tyFigDisp1Task::initWork() {
 }
 
 static const tyFigObjEntry s_objEntries[5] = {
-    {"MenDisplay1Bg_TopN", 0, 0, 0x10, 0x80},
-    {"MenDisplay1Info_TopN", 1, 1, 0x14, 0x80},
-    {"MenDisplay1Figure_TopN", tyFigDisp1Task::ObjPicture, tyFigDisp1Task::ObjFigure, 0x12, 0x80},
-    {"MenDisplay1Stand_TopN", tyFigDisp1Task::ObjFigure, tyFigDisp1Task::ObjTable, 0x12, 0},
-    {"MenDisplay1Table_TopN", tyFigDisp1Task::ObjTable, tyFigDisp1Task::ObjTable, 0x11, 0x80},
+    {"MenDisplay1Bg_TopN", 0, 0, 0x10, true},
+    {"MenDisplay1Info_TopN", 1, 1, 0x14, true},
+    {"MenDisplay1Figure_TopN", tyFigDisp1Task::ObjPicture, tyFigDisp1Task::ObjFigure, 0x12, true},
+    {"MenDisplay1Stand_TopN", tyFigDisp1Task::ObjFigure, tyFigDisp1Task::ObjTable, 0x12, false},
+    {"MenDisplay1Table_TopN", tyFigDisp1Task::ObjTable, tyFigDisp1Task::ObjTable, 0x11, true},
 };
 
 // Makes the objects of the models.
@@ -784,3 +785,19 @@ extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, t
     *width = size;
     *height = size;
 }
+
+// HYPOTHESIS: six constants with external linkage that nothing in this module reads (a spacing of 12, the figure
+// pitch the arrange procs use, four times, then 5 and 3); what they meant is unknown. As globals they are kept although
+// unused, each 4-aligned, after the constant pool of the functions above.
+extern const float tyFigDisp1_unk1E4;
+extern const float tyFigDisp1_unk1E8;
+extern const float tyFigDisp1_unk1EC;
+extern const float tyFigDisp1_unk1F0;
+extern const int tyFigDisp1_unk1F4;
+extern const int tyFigDisp1_unk1F8;
+const float tyFigDisp1_unk1E4 = 12.0f;
+const float tyFigDisp1_unk1E8 = 12.0f;
+const float tyFigDisp1_unk1EC = 12.0f;
+const float tyFigDisp1_unk1F0 = 12.0f;
+const int tyFigDisp1_unk1F4 = 5;
+const int tyFigDisp1_unk1F8 = 3;

@@ -7047,7 +7047,7 @@ config.libs = [
             Object(Matching, "mo_menu/ty_fig_list.cpp"),
             Object(Matching, "mo_menu/ty_fig_wide_text.cpp"),
             Object(Matching, "mo_menu/ty_fig_table.cpp"),
-            Object(NonMatching, "mo_menu/ty_fig_disp1.cpp"),
+            Object(Matching, "mo_menu/ty_fig_disp1.cpp"),
             Object(NonMatching, "mo_menu/ty_fig_disp2.cpp"),
             Object(Matching, "mo_menu/ty_seal_list.cpp"),
             Object(Matching, "mo_menu/mu_menu_main.cpp"),
