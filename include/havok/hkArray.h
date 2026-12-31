@@ -91,7 +91,7 @@ struct hkArray : hkArrayBase {
 #endif
     // Same as hkArrayBase::getSize; a member of each hkArray<T> (its out-of-line copies carry the element type,
     // e.g. hk_array_q218hk_linked_collidable14_collision_entry.o).
-#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+#if defined(HK_BV_TREE_STREAM_AGENT_DEFER_INLINES) || defined(HK_SIMULATION_DEFER_ARRAY_ACCESS)
     int getSize() const;
 #else
     int getSize() const {
@@ -245,9 +245,13 @@ struct hkArray : hkArrayBase {
     void insertAt(int i, const T& t) __attribute__((never_inline));
     void insertAt(int i, const hkArray<T>& other) __attribute__((never_inline));
 
+#ifdef HK_SIMULATION_DEFER_ARRAY_ACCESS
+    const T& operator[](int i) const;
+#else
     const T& operator[](int i) const {
         return ((const T*)m_data)[i];
     }
+#endif
     // Appends an uninitialised element and returns it.
     T& expandOne() {
         if (m_size == getCapacity()) {

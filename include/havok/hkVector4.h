@@ -383,7 +383,12 @@ struct hkVector4 {
 #endif
     hkSimdReal lengthSquared4() const { return x * x + y * y + z * z + w * w; }
     // 1 / (approximate reciprocal square root): the out-of-line copy in hkSimpleContactConstraintInfo.o.
+#ifdef HK_SIMULATION_OUTLINE_VECTOR_LENGTH
+    // BYTES: hkSimulation uses the contact builder's copies without emitting their constants here.
+    hkSimdReal length3() const;
+#else
     hkSimdReal length3() const { return 1.0f / hkVector4_sqrtInverse(lengthSquared3()); }
+#endif
     // 1 / length3 by the estimate and one Newton step, 0 for a zero vector. BYTES: the estimate stays a double local
     // here (hkVector4_sqrtInverse rounds it at once). HYPOTHESIS: the name (public Havok SDK).
     hkReal lengthInverse3() const {
@@ -394,6 +399,9 @@ struct hkVector4 {
         return 0.0f;
     }
     // All four lanes are scaled; a zero vector stays zero (out-of-line copy in hkSimpleContactConstraintInfo.o).
+#ifdef HK_SIMULATION_OUTLINE_VECTOR_LENGTH
+    void normalize3();
+#else
     void normalize3() {
 #ifdef HK_VECTOR4_PLAIN_OPERANDS
         // BYTES: opt-in, see hkVector4_sqrtInverse; here the estimate stays in one register.
@@ -413,6 +421,7 @@ struct hkVector4 {
         mul4(lengthInverse3());
 #endif
     }
+#endif
 
     // Transforms by a rigid transform / rotation. Asm-verified in src/havok/hkVector4.cpp (once matched).
     // setTransformedPos: this = R * v + t.   setRotatedDir: this = R * v.

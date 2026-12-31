@@ -12837,6 +12837,7 @@ CC008000:WGPIPE
 804883B8:__vt__12hkWorldCinfo
 804885E8:__vt__13hkWorldObject
 80488600:__vt__28hkDefaultWorldMaintenanceMgr
+80488630:__vt__12hkSimulation
 80488690:__vt__26hkBroadPhaseBorderListener
 804886A8:__vt__32hkEntityEntityBroadPhaseListener
 804888F0:__vt__12hk3AxisSweep

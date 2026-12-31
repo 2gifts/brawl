@@ -1,5 +1,6 @@
+#define HK_SIMULATION_DEFER_ARRAY_ACCESS
 // Havok translation unit hkSimulation.o (main.dol 0x802F0BA8-0x802F3290).
-// Not yet decompiled. Functions in address order:
+// Simulation steps and collision processing in address order:
 //   0x802F0BA8    68  __ct
 //   0x802F0BEC    92  __dt
 //   0x802F0C48   356  integrate
@@ -35,7 +36,15 @@
 //   0x802F2F58   228  setRotationAroundCentreOfMass
 //   0x802F303C   116  setInverseMul
 //   0x802F30B0    12  __ct
+//   0x802F30BC    16  operator[]
+//   0x802F30CC     8  getSize
+//   0x802F30D4   432  reintegrateAndRecollideEntities
+//   0x802F3284     4  assertThereIsNoCollisionInformationForAgent
+//   0x802F3288     4  removeCollisionInformationForAgent
+//   0x802F328C     4  assertThereIsNoCollisionInformationForEntities
 
+#define HK_SIMULATION_OUTLINE_VECTOR_LENGTH
+#define HK_QUATERNION_INLINE_COPY
 #include <havok/hkSimulation.h>
 #include <havok/hkRigidBody.h>
 #include <havok/hkProcessCollisionOutput.h>
@@ -244,21 +253,22 @@ void hkSimulation::collideEntitiesBroadPhaseDiscrete(hkEntity** entities, int nu
         hkThreadMemory::s_instance->deallocateStack(handles);
         hkThreadMemory::s_instance->deallocateStack(aabbs);
     }
-    if (newPairs.getSize() + delPairs.getSize() > 0) {
+    if (newPairs.hkArrayBase::getSize() + delPairs.hkArrayBase::getSize() > 0) {
         HK_TIMER_SPLIT_LIST("RemoveDup");
         hkTypedBroadPhaseDispatcher::removeDuplicates(newPairs, delPairs);
         HK_TIMER_SPLIT_LIST("RemoveAgt");
-        world->m_broadPhaseDispatcher->removePairs(delPairs.begin(), delPairs.getSize());
+        world->m_broadPhaseDispatcher->removePairs(delPairs.begin(), delPairs.hkArrayBase::getSize());
         // HYPOTHESIS: 0x280 as the heap needed per new pair. BYTES: the target keeps the constant in a register
         int available = hkMemory::getAvailableMemory();
         int bytesPerPair = 0x280;
-        if (newPairs.getSize() * bytesPerPair > available) {
+        if (newPairs.hkArrayBase::getSize() * bytesPerPair > available) {
             hkMemory::getInstance().unk4 = 1;
             HK_TIMER_END_LIST();
             return;
         }
         HK_TIMER_SPLIT_LIST("AddAgt");
-        world->m_broadPhaseDispatcher->addPairs(newPairs.begin(), newPairs.getSize(), world->m_collisionFilter);
+        world->m_broadPhaseDispatcher->addPairs(newPairs.begin(), newPairs.hkArrayBase::getSize(),
+                                                world->m_collisionFilter);
     }
     HK_TIMER_END_LIST();
 }
@@ -288,7 +298,7 @@ void hkSimulation::collideInternal(const hkStepInfo& stepInfo) {
     m_world->m_lockCount++;
     for (int i = 0; i < m_world->m_unk28.m_size; i++) {
         hkArray<hkEntity*>& entities = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i]->m_entities;
-        collideEntitiesBroadPhaseDiscrete(entities.begin(), entities.getSize(), m_world);
+        collideEntitiesBroadPhaseDiscrete(entities.begin(), entities.hkArrayBase::getSize(), m_world);
         if (hkMemory::getInstance().unk4 == 1) {
             m_world->unlockAndAttemptToExecutePendingOperations();
             return;
@@ -323,11 +333,11 @@ inline void integrateIsland(hkSimulationIsland* island, hkWorldDynamicsStepInfo&
         HK_TIMER_BEGIN("SingleObj");
         hkRigidMotionUtil::hkRigidMotionUtilApplyForcesAndStep(info.m_stepInfo, info.m_solverInfo.m_unk20,
                                                                island->m_entities.begin(),
-                                                               island->m_entities.getSize(), 0xA0);
+                                                               island->m_entities.hkArrayBase::getSize(), 0xA0);
         HK_TIMER_END();
     } else {
         hkConstraintSolverSetup::solve(info.m_stepInfo, info.m_solverInfo, values, island,
-                                       island->m_entities.begin(), island->m_entities.getSize());
+                                       island->m_entities.begin(), island->m_entities.hkArrayBase::getSize());
     }
 }
 
@@ -400,7 +410,7 @@ void hkSimulation::applyActions() {
     for (int i = 0; i < m_world->m_unk28.m_size; i++) {
         hkSimulationIsland* island = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i];
         hkArray<hkAction*>& actions = island->m_actions;
-        for (int j = 0; j < actions.getSize(); j++) {
+        for (int j = 0; j < actions.hkArrayBase::getSize(); j++) {
             actions[j]->applyAction(m_world->m_dynamicsStepInfo.m_stepInfo);
         }
     }
@@ -478,6 +488,75 @@ void hkSimulation::processAgentResetCollisionInformation(hkAgentNnEntry* entry, 
 // HYPOTHESIS: m_collisionEntries is an hkArray<CollisionEntry> in the original (see hkLinkedCollidable.h); the
 // accesses below go through this typed view.
 typedef hkArray<hkLinkedCollidable::CollisionEntry> CollisionEntryArray;
+
+// BYTES: processAgentsOfEntities calls these inline members out of line. Their first uses
+// determine the order of the emitted copies, including the quaternion copy constructor.
+inline hkLinkedCollidable* hkEntity::getLinkedCollidable() {
+    return &m_collidable;
+}
+
+inline hkMotion* hkRigidBody::getRigidMotion() {
+    return getMotion();
+}
+
+inline hkTransform& hkRigidBody::getTransform() {
+    return getMotion()->m_motionState.m_transform;
+}
+
+inline const hkQuaternion& hkMotion::getRotation() const {
+    return m_motionState.m_sweptTransform.m_rotation1;
+}
+
+inline hkVector4& hkContactPoint::getSeparatingNormal() {
+    return m_normal;
+}
+
+inline const hkCollidable* hkWorldObject::getCollidable() const {
+    return &m_collidable;
+}
+
+inline hkVector4& hkRigidBody::getCenterOfMassInWorld() {
+    return getMotion()->m_motionState.m_sweptTransform.m_centerOfMass1;
+}
+
+inline hkVector4& hkContactPoint::getPosition() {
+    return m_position;
+}
+
+inline hkReal hkMath::asin(hkReal r) {
+    if ((hkReal)fabs(r) >= 1.0f) {
+        return r > 0.0f ? 1.5707964f : -1.5707964f;
+    }
+    return (hkReal)::asin(r);
+}
+
+inline hkQuaternion::hkQuaternion(const hkVector4& axis, hkReal angle) {
+    setAxisAngle(axis, angle);
+}
+
+// The translation is moved so that the centre of mass stays put: translation = centre of mass - R * local centre.
+inline void hkRigidBody::setRotationAroundCentreOfMass(const hkQuaternion& newRotation) {
+    hkTransform& trans = getMotion()->m_motionState.m_transform;
+    trans.m_rotation.set(newRotation);
+    hkVector4 centerShift;
+    centerShift._setRotatedDir(trans.m_rotation, getMotion()->m_motionState.m_sweptTransform.m_centerOfMassLocal);
+    trans.m_translation.setSub4(getMotion()->m_motionState.m_sweptTransform.m_centerOfMass1, centerShift);
+}
+
+// HYPOTHESIS: four-lane dot product as an inline of its own. As in dot3Lanes, the indexed reads and hkSimdReal return affect code generation.
+static inline hkSimdReal dot4(const hkVector4& a, const hkVector4& b) {
+    return a(0) * b(0) + a(1) * b(1) + a(2) * b(2) + a(3) * b(3);
+}
+
+// The destination must be distinct from both inputs. The caller uses a separate rotation.
+inline void hkQuaternion::setInverseMul(const hkQuaternion& q0, const hkQuaternion& q1) {
+    const hkVector4& a = q0.m_vec;
+    const hkVector4& b = q1.m_vec;
+    m_vec.setCross(b, a);
+    m_vec.addMul4(a.w, b);
+    m_vec.subMul4(b.w, a);
+    m_vec.w = dot4(a, b);
+}
 
 #pragma push
 #pragma dont_inline on
@@ -570,78 +649,24 @@ void hkSimulation::processAgentsOfEntities(hkEntity** entities, int numEntities,
 }
 #pragma pop
 
-// Accessors (8 bytes each), emitted as out-of-line functions in this TU.
-hkLinkedCollidable* hkEntity::getLinkedCollidable() {
-    return &m_collidable;
-}
-
-hkMotion* hkRigidBody::getRigidMotion() {
-    return getMotion();
-}
-
-hkTransform& hkRigidBody::getTransform() {
-    return getMotion()->m_motionState.m_transform;
-}
-
-const hkQuaternion& hkMotion::getRotation() const {
-    return m_motionState.m_sweptTransform.m_rotation1;
-}
-
-hkVector4& hkContactPoint::getSeparatingNormal() {
-    return m_normal;
-}
-
-const hkCollidable* hkWorldObject::getCollidable() const {
-    return &m_collidable;
-}
-
-hkVector4& hkRigidBody::getCenterOfMassInWorld() {
-    return getMotion()->m_motionState.m_sweptTransform.m_centerOfMass1;
-}
-
-hkVector4& hkContactPoint::getPosition() {
-    return m_position;
-}
-
-hkReal hkMath::asin(hkReal r) {
-    if ((hkReal)fabs(r) >= 1.0f) {
-        return r > 0.0f ? 1.5707964f : -1.5707964f;
-    }
-    return (hkReal)::asin(r);
-}
-
-hkQuaternion::hkQuaternion(const hkVector4& axis, hkReal angle) {
-    setAxisAngle(axis, angle);
-}
-
-// The translation is moved so that the centre of mass stays put: translation = centre of mass - R * local centre.
-void hkRigidBody::setRotationAroundCentreOfMass(const hkQuaternion& newRotation) {
-    hkTransform& trans = getMotion()->m_motionState.m_transform;
-    trans.m_rotation.set(newRotation);
-    hkVector4 centerShift;
-    centerShift._setRotatedDir(trans.m_rotation, getMotion()->m_motionState.m_sweptTransform.m_centerOfMassLocal);
-    trans.m_translation.setSub4(getMotion()->m_motionState.m_sweptTransform.m_centerOfMass1, centerShift);
-}
-
-// HYPOTHESIS: four-lane dot product as an inline of its own. As in dot3Lanes, the indexed reads and hkSimdReal return affect code generation.
-static inline hkSimdReal dot4(const hkVector4& a, const hkVector4& b) {
-    return a(0) * b(0) + a(1) * b(1) + a(2) * b(2) + a(3) * b(3);
-}
-
-// The destination must be distinct from both inputs. The caller uses a separate rotation.
-void hkQuaternion::setInverseMul(const hkQuaternion& q0, const hkQuaternion& q1) {
-    const hkVector4& a = q0.m_vec;
-    const hkVector4& b = q1.m_vec;
-    m_vec.setCross(b, a);
-    m_vec.addMul4(a.w, b);
-    m_vec.subMul4(b.w, a);
-    m_vec.w = dot4(a, b);
-}
-
 hkProcessCollisionOutput::hkProcessCollisionOutput() {
     m_toi.m_time = HK_REAL_MAX;
 }
 
+// BYTES: only the collision entry accessors are emitted here, after the output constructor.
+// The earlier loops use hkArrayBase's inline size accessor.
+template <typename T>
+inline const T& hkArray<T>::operator[](int i) const {
+    return ((const T*)m_data)[i];
+}
+
+template <typename T>
+inline int hkArray<T>::getSize() const {
+    return m_size;
+}
+
+template const hkLinkedCollidable::CollisionEntry& CollisionEntryArray::operator[](int i) const;
+template int CollisionEntryArray::getSize() const;
 
 // Moves the entities back to the simulation time, re-integrates them over the current step and collides them again
 // (broad phase, then the narrow phase with fresh time-of-impact information). Queued while the world is locked.

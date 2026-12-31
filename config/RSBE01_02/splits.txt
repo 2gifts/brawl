@@ -4467,6 +4467,10 @@ havok/hkWorldMemoryWatchDogClass.cpp:
 
 havok/hkSimulation.cpp:
 	.text       start:0x802F0BA8 end:0x802F3290
+	.rodata     start:0x80414030 end:0x80414120
+	.data       start:0x80488618 end:0x80488690
+	.sdata      start:0x8059F010 end:0x8059F020
+	.sdata2     start:0x805A44F8 end:0x805A4538
 
 havok/hkBroadPhaseBorderListener.cpp:
 	.text       start:0x802F3290 end:0x802F3420

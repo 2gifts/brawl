@@ -7,6 +7,10 @@ struct hkQuaternion {
     hkVector4 m_vec; // 0x00
 
     hkQuaternion() {}
+#ifdef HK_QUATERNION_INLINE_COPY
+    // BYTES: hkSimulation emits the copy with the accessors used by processAgentsOfEntities.
+    hkQuaternion(const hkQuaternion& q) : m_vec(q.m_vec) {}
+#endif
     hkQuaternion(hkReal x, hkReal y, hkReal z, hkReal w) { m_vec.set(x, y, z, w); }
     // Out of line (hkSimulation.o): rotation by angle around axis.
 #ifdef HK_QUATERNION_AXIS_ANGLE_INLINE
