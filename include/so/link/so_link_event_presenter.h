@@ -75,7 +75,7 @@ public:
     soLinkEventObserver(short manageId, s8 p2) : soEventObserver<soLinkEventObserver>(7) { addObserver(manageId, p2); }
 #endif
 
-#if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE)
+#if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     virtual void addObserver(short param1, s8 param2) { addObserverSub(param1, this, param2); } // BYTES: the owning unit's weak copy; the #else units call the sora_melee instance
 #else
     virtual void addObserver(short param1, s8 param2);

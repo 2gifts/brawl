@@ -48,20 +48,9 @@ template <class T> class soArrayFixed;
 #include <so/article/so_generate_article_manage_module.h>
 #include <so/so_module_hyp.h>
 
-// BYTES: the same body as the template's, already known here: the event unit wrapper's RTTI (the dynamic_cast) of this
-// observer is the first item of the original's .data, the link observer's one of the last.
-template <>
-inline s16 soEventObserver<soAnimCmdEventObserver>::addObserverPrivate(s32 manageId, soAnimCmdEventObserver* obsvr, s8 p3) {
-    soEventManager* evtMgr = soEventSystem::getInstance()->getManager(manageId);
-    if (!evtMgr->getObserverCapacity(obsvr->m_unitID))
-        return -1;
-    soEventUnitWrapper<soAnimCmdEventObserver>* evt =
-        dynamic_cast<soEventUnitWrapper<soAnimCmdEventObserver>*>(evtMgr->getEventUnit(obsvr->m_unitID));
-    if (!evt)
-        return -1;
-    s16 res = evt->addObserverSub(obsvr, p3);
-    return res;
-}
+// BYTES: included last: the event unit wrapper's RTTI (the dynamic_cast) of the animation command observer is the first
+// item of the original's .data, the link observer's one of the last.
+#include <so/anim/so_anim_cmd_event_observer_private.h>
 
 // The unit ids 5 and 7 are the slots the two observers take in the event manager of the object.
 StageObject::StageObject(const char* name, int category, int unk2, int unk3, bool unk4, soModuleAccesser* moduleAccesser) :

@@ -4,9 +4,25 @@
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
-#define SO_EVENT_OBSERVER_MANAGE_S16
+// The observer registration (Weapon::initialize calls each base's addObserver, which is inlined).
+#define SO_EVENT_OBSERVER_PREDICATES // the registered-state tests are inline predicates (so_event_presenter.h)
+// BYTES: the observer template's constructor, destructor and addObserverPrivate are defined below the class: the
+// wrappers' type records and the template's vtables come out at the end of .data.
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+#define SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
+// BYTES: the unit holds weak copies of the status, attack and hit observers' vtables (every virtual of the three is
+// defined in the class) and of the five addObserver functions that Weapon's vtable names.
+#define SO_EVENT_OBSERVER_ALL_INLINE
+// BYTES: Weapon's vtable names the inline StageObject::getInput, so the null input's vtable and type records (and
+// Input's, whose getContNo the null input inherits) are in this unit's .data.
+#define SO_STAGE_OBJECT_GET_INPUT_INLINE
+#define IP_NULL_INPUT_CONT_NO
+#define SO_INPUT_NULL_CTOR
+// BYTES: soNullable derives privately from soNullableInterface: the interface's vtable follows soNullable's type record.
+#define SO_NULLABLE_INTERFACE_BASE
 #define MT_VEC3F_MUL_INLINE
 #define WN_ARTICLE_ANIMCMD_INT
+#define SO_STAGE_OBJECT_ANIMCMD_LONG_NAME // the base copy is named with a long index (so/stageobject.h)
 #define SO_ARTICLE_DTOR_INLINE
 #define SO_ARTICLE_CTOR_LOCAL_STORE
 #define SO_MODEL_CONSTRUCT_INSTANCE_RAW
@@ -14,7 +30,33 @@
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
 #define SO_RESOURCE_ID_INDEX_ARG_U32
 #define SO_LINK_LOUPE_NO_INT
+// BYTES: MWCC writes the type records and vtables of a unit in the reverse order of its class definitions, and the
+// records that pending template members ask for (the event unit wrappers) after them, in the order the observer
+// templates were first named. The original's .data has the wrappers of the two collision observers before the link and
+// status ones, although their classes follow StageObject, so the two templates are named here first.
+template <typename T> class soEventObserver;
+class soCollisionAttackEventObserver;
+class soCollisionHitEventObserver;
+typedef soEventObserver<soCollisionAttackEventObserver> soCollisionAttackEventObserverBase;
+typedef soEventObserver<soCollisionHitEventObserver> soCollisionHitEventObserverBase;
+// The object classes in the original's order; they only name soModuleAccesser (SO_ACC_FWD). The module classes come
+// after Weapon: the two null collision modules that initialize casts to are the first type records of .data.
+#define SO_ACC_FWD
+#include <gf/gf_task.h>
+#include <so/so_null.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/anim/so_anim_cmd_event_observer_private.h>
+#include <so/status/so_status_event_presenter.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/collision/so_collision_hit_event_presenter.h>
+#include <so/situation/so_situation_event_presenter.h>
+#include <so/article/so_article.h>
 #include <wn/weapon.h>
+#undef SO_ACC_FWD
+#include <so/so_module_accesser.h>
 #include <gf/gf_task.h>
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
@@ -65,7 +107,7 @@ static s16 getEventManageId(soModuleAccesser* acc) {
 }
 
 // Number of final-smash articles that are alive (the screen is dimmed while one exists).
-static int g_wnFinalArticleCount;
+int g_wnFinalArticleCount; // also read by the fighter entry unit
 
 Weapon::Weapon(const char* name, s32 subKind, const void* data, s32 articleId, const void* kindInfo,
                soModuleAccesser* moduleAccesser, int deadAreaBits) :
@@ -261,17 +303,17 @@ void Weapon::deactivateArticle() {
 
 void Weapon::initialize() {
     if (m_moduleAccesser->getStatusModule().isNull() == false) {
-        soStatusEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soStatusEventObserver&>(*this), -1);
+        soStatusEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
     if (m_moduleAccesser->getAnimCmdModule().getInterpreterNum() > 0) {
-        soAnimCmdEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soAnimCmdEventObserver&>(*this), -1);
+        soAnimCmdEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
-    soLinkEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soLinkEventObserver&>(*this), -1);
+    soLinkEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     if (dynamic_cast<soCollisionAttackModuleNull*>(&m_moduleAccesser->getCollisionAttackModule()) == NULL) {
-        soCollisionAttackEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soCollisionAttackEventObserver&>(*this), -1);
+        soCollisionAttackEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
     if (dynamic_cast<soCollisionHitModuleNull*>(&m_moduleAccesser->getCollisionHitModule()) == NULL) {
-        soCollisionHitEventObserver::addObserverSubS16(getEventManageId(m_moduleAccesser), static_cast<soCollisionHitEventObserver&>(*this), -1);
+        soCollisionHitEventObserver::addObserver(getEventManageId(m_moduleAccesser), -1);
     }
     soEventPresenter<soArticleEventObserver>::setManageId(getEventManageId(m_moduleAccesser));
     m_moduleAccesser->getCameraModule().setup();
@@ -356,7 +398,7 @@ bool Weapon::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesse
         return false;
     }
     if (acmd->getType() <= 4 || acmd->getType() >= 11) {
-        return StageObject::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
+        return StageObject::notifyEventAnimCmd(acmd, moduleAccesser, static_cast<long>(unk3));
     }
     switch (acmd->getType()) {
     case 5:

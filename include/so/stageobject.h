@@ -136,6 +136,11 @@ public:
 #else
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 #endif
+#ifdef SO_STAGE_OBJECT_ANIMCMD_LONG_NAME
+    // NAMES: symbols.txt gives StageObject's copy a long index and Weapon's an int one, though both fill one slot in the
+    // original. The Weapon unit (opt-in) reaches the base copy by its long name through this plain overload.
+    bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, long unk3);
+#endif
     virtual void notifyEventLink(soLinkEventArgs *eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
 
     virtual void notifyArticleEventRemove(int unk1, int* unk2);

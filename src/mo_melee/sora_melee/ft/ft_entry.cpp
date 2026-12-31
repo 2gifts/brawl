@@ -27,7 +27,7 @@
 extern "C" void OSReport(const char* format, ...);
 int randi(long max);
 extern ftInstanceManager g_ftInstanceManager;
-extern int lbl_27_bss_5088; // HYPOTHESIS: a count of the ftSlot unit; the Final Smash resources stay loaded while it is above 0
+extern int g_wnFinalArticleCount; // HYPOTHESIS: a count of the ftSlot unit; the Final Smash resources stay loaded while it is above 0
 
 extern "C" {
 // HYPOTHESIS: ftInput::setContNo (unnamed in sora_melee).
@@ -1645,7 +1645,7 @@ void ftEntry::process() {
     switch (_0x10) {
     case 2: {
         ftSlot& slot = g_ftSlotManager->m_slots[m_slotIndex];
-        if (lbl_27_bss_5088 <= 0 && fn_27_120DCC(&slot) != true) {
+        if (g_wnFinalArticleCount <= 0 && fn_27_120DCC(&slot) != true) {
             _0x10 = 3;
             g_ftManager->m_isWaitingDraw = true;
             m_finalRemoveWait = 8;
