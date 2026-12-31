@@ -28,18 +28,13 @@ Vec3f soKineticUtility::brakeSpeed(const Vec3f& speed, const Vec3f& accel, const
     return result;
 }
 
-// MATCH-ONLY: vector overloads and the scalar wrapper retain calls to this helper.
-float soKineticUtility::brakeSpeedSub(float speed, float accel, float target, float brake)
-    __attribute__((never_inline)) {
-    // MATCH-ONLY: retain the native guard/prediction temporary lifetimes.
-    float next = 0.0f;
-    if (target >= next && brake > next) {
-        next = speed + accel;
-        if (next > target) {
+float soKineticUtility::brakeSpeedSub(float speed, float accel, float target, float brake) {
+    if (target >= 0.0f && brake > 0.0f) {
+        if (speed + accel > target) {
             if (target == 0.0f) accel = -brake;
             else if (accel > -brake) accel = -brake;
             if (speed + accel < target) accel = target - speed;
-        } else if (next < -target) {
+        } else if (speed + accel < -target) {
             if (target == 0.0f) accel = brake;
             else if (accel < brake) accel = brake;
             if (speed + accel > -target) accel = -target - speed;
