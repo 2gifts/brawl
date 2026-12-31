@@ -20,13 +20,6 @@ struct hkSymmetricAgentFlipBodyCollectorBase {
     u8 unk4; // 0x04 HYPOTHESIS: early-out flag
 };
 
-// Penetration queries (body pairs). Vtable lbl_80487178.
-struct hkSymmetricAgentFlipBodyCollector : hkSymmetricAgentFlipBodyCollectorBase {
-    void* unk8; // 0x08 wrapped collector
-    hkSymmetricAgentFlipBodyCollector(void* collector) : unk8(collector) {}
-    virtual void addCdBodyPair(void* bodyA, void* bodyB);
-};
-
 // HYPOTHESIS: base of the point collectors; the constructor sets the early-out distance to HK_REAL_MAX (the value
 // the wrappers store; the bytes do not show it, the literal does).
 struct hkSymmetricAgentFlipPointCollectorBase {
@@ -61,4 +54,11 @@ struct hkSymmetricAgentFlipCastCollector : hkCdPointCollector {
 
     hkVector4 m_path;                // 0x10
     hkCdPointCollector* m_collector; // 0x20
+};
+
+// Penetration queries (body pairs). Vtable lbl_80487178.
+struct hkSymmetricAgentFlipBodyCollector : hkSymmetricAgentFlipBodyCollectorBase {
+    void* unk8; // 0x08 wrapped collector
+    hkSymmetricAgentFlipBodyCollector(void* collector) : unk8(collector) {}
+    virtual void addCdBodyPair(void* bodyA, void* bodyB);
 };

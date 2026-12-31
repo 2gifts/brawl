@@ -1,5 +1,5 @@
-// Havok translation unit hkSphereTriangleAgent.o (main.dol 0x802C6F98-0x802C8E9C).
-// Not yet decompiled. Functions in address order:
+// Havok translation unit hkSphereTriangleAgent.o (main.dol 0x802C6F98-0x802C8C98).
+// Functions in address order:
 //   0x802C6F98   204  registerAgent
 //   0x802C7064   184  createTriangleSphereAgent
 //   0x802C711C    92  __dt
@@ -18,9 +18,6 @@
 //   0x802C8614  1572  processCollision
 //   0x802C8C38     4  updateShapeCollectionFilter
 //   0x802C8C3C    92  __dt
-//   0x802C8C98   216  addCdPoint
-//   0x802C8D70   216  addCdPoint
-//   0x802C8E48    84  addCdBodyPair
 
 #include <havok/hkSphereTriangleAgent.h>
 #include <havok/hkVector4Util.h>
@@ -37,7 +34,6 @@
 #include <havok/hkSymmetricAgentProcessCollision.h>
 
 typedef hkCollideTriangleUtil::ClosestPointTriangleResult hkClosestPointTriangleResult;
-// Stand-ins for the symmetric linear cast and the linear cast of other units (staticLinearCast not written yet).
 void hkSphereTriangleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     hkAgentFuncs triangle;
     triangle.create = (hkAgentFunc)createTriangleSphereAgent;
@@ -75,6 +71,14 @@ hkSphereTriangleAgent* hkSphereTriangleAgent::createTriangleSphereAgent(const hk
 hkSphereTriangleAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                                         hkCollisionInput& input, hkContactMgr* contactMgr) {
     return new hkSphereTriangleAgent(bodyB, contactMgr);
+}
+
+void hkSphereTriangleAgent::cleanup() {
+    u16 slot = unkC;
+    if (slot != 0xFFFF) {
+        ((hkContactMgr*)unk8)->removeContactPoint(slot);
+    }
+    delete this;
 }
 
 #include <havok/hkCdPoint.h>
@@ -138,37 +142,6 @@ void hkSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     HK_TIMER_END();
 }
 
-#include <havok/hkProcessCollisionOutput.h>
-
-// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
-extern "C" char lbl_80487168[]; // "TtSphereTri"
-extern "C" char lbl_8059EFA0[3]; // "Et"
-
-// Keeps one contact point while the sphere is within the tolerance of the triangle: written straight into the output's
-// next free point, registered with the contact manager the first time, and removed again once they separate.
-// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
-#pragma push
-#pragma inline_max_auto_size(2000)
-void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
-    HK_MONITOR_TIMER_COMMAND_DECL_END(lbl_80487168);
-    hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
-    if (hkSphereTriangleAgent_getClosestPoint(bodyA, bodyB, *(const hkVector4*)unk10, input, point.m_contact) != 0) {
-        if (unkC == 0xFFFF) {
-            unkC = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
-        }
-        if (unkC != 0xFFFF) {
-            point.m_contactPointId = unkC;
-            output.m_firstFreeContactPoint++;
-        }
-    } else if (unkC != 0xFFFF) {
-        ((hkContactMgr*)unk8)->removeContactPoint(unkC);
-        unkC = 0xFFFF;
-    }
-    HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EFA0);
-}
-#pragma pop
-
 // Reports the pair when the closest point of the triangle to the sphere centre (in the triangle's frame) is closer
 // than the sum of the radii. The agent keeps the triangle cache at 0x10; the static form builds it on the stack.
 void hkSphereTriangleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
@@ -211,47 +184,33 @@ void hkSphereTriangleAgent::staticGetPenetrations(const hkCdBody& unk0, const hk
     HK_TIMER_END();
 }
 
-void hkSphereTriangleAgent::cleanup() {
-    u16 slot = unkC;
-    if (slot != 0xFFFF) {
-        ((hkContactMgr*)unk8)->removeContactPoint(slot);
+#include <havok/hkProcessCollisionOutput.h>
+
+// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
+extern "C" char lbl_80487168[]; // "TtSphereTri"
+extern "C" char lbl_8059EFA0[3]; // "Et"
+
+// Keeps one contact point while the sphere is within the tolerance of the triangle: written straight into the output's
+// next free point, registered with the contact manager the first time, and removed again once they separate.
+// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
+#pragma push
+#pragma inline_max_auto_size(2000)
+void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    HK_MONITOR_TIMER_COMMAND_DECL_END(lbl_80487168);
+    hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+    if (hkSphereTriangleAgent_getClosestPoint(bodyA, bodyB, *(const hkVector4*)unk10, input, point.m_contact) != 0) {
+        if (unkC == 0xFFFF) {
+            unkC = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+        }
+        if (unkC != 0xFFFF) {
+            point.m_contactPointId = unkC;
+            output.m_firstFreeContactPoint++;
+        }
+    } else if (unkC != 0xFFFF) {
+        ((hkContactMgr*)unk8)->removeContactPoint(unkC);
+        unkC = 0xFFFF;
     }
-    delete this;
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EFA0);
 }
-
-
-// Shape from https://github.com/jj-link/brawl src/havok/fn_802C8E48.cpp.
-// TODO: cleanup (shape from jj-link/brawl fn_802C8E48)
-void hkSymmetricAgentFlipBodyCollector::addCdBodyPair(void* bodyA, void* bodyB) {
-    hkCdBodyPairCollector* collector = (hkCdBodyPairCollector*)unk8;
-    collector->addCdBodyPair(*(const hkCdBody*)bodyB, *(const hkCdBody*)bodyA);
-    unk4 = ((hkCdBodyPairCollector*)unk8)->m_earlyOut.m_bool;
-}
-
-// The point on the other body: moved along the normal by the distance, the normal reversed.
-void hkSymmetricAgentFlipCollector::addCdPoint(const hkCdPoint* point) {
-    hkCdPoint flipped;
-    const hkCdBody* bodyA = point->m_cdBodyA;
-    flipped.m_cdBodyA = point->m_cdBodyB;
-    flipped.m_cdBodyB = bodyA;
-    hkVector4 distance;
-    distance.setAll(point->m_contact.m_normal.w);
-    flipped.m_contact.m_position.x = point->m_contact.m_normal.x * distance.x + point->m_contact.m_position.x;
-    flipped.m_contact.m_position.y = point->m_contact.m_normal.y * distance.y + point->m_contact.m_position.y;
-    flipped.m_contact.m_position.z = point->m_contact.m_normal.z * distance.z + point->m_contact.m_position.z;
-    flipped.m_contact.m_position.w = point->m_contact.m_normal.w * distance.w + point->m_contact.m_position.w;
-    flipped.m_contact.m_normal.setNeg3(point->m_contact.m_normal);
-    unk8->addCdPoint(&flipped);
-    unk4 = unk8->m_earlyOutDistance;
-}
-
-void hkSymmetricAgentFlipCastCollector::addCdPoint(const hkCdPoint* point) {
-    hkCdPoint flipped;
-    flipped.m_cdBodyB = point->m_cdBodyA;
-    flipped.m_cdBodyA = point->m_cdBodyB;
-    flipped.m_contact.m_position.setAddMul4(point->m_contact.m_position, m_path, point->m_contact.m_normal.w);
-    flipped.m_contact.m_normal.setNeg4(point->m_contact.m_normal);
-    flipped.m_contact.m_normal.w = point->m_contact.m_normal.w;
-    m_collector->addCdPoint(&flipped);
-    m_earlyOutDistance = m_collector->m_earlyOutDistance;
-}
+#pragma pop

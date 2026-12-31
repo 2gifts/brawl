@@ -3777,9 +3777,18 @@ havok/hkSphereSphereAgent.cpp:
 	.sdata2     start:0x805A3FD8 end:0x805A3FE8
 
 havok/hkSphereTriangleAgent.cpp:
-	extab       start:0x80007F00 end:0x80008038
-	extabindex  start:0x8000AC48 end:0x8000AD38
-	.text       start:0x802C6F98 end:0x802C8E9C
+	extab       start:0x80007F00 end:0x80008020
+	extabindex  start:0x8000AC48 end:0x8000AD14
+	.text       start:0x802C6F98 end:0x802C8C98
+	.rodata     start:0x8040FF90 end:0x8040FFA0
+	.data       start:0x804870F0 end:0x80487168
+	.sdata2     start:0x805A3FE8 end:0x805A3FF0
+
+havok/hkSymmetricAgentFlipCollectors.cpp:
+	extab       start:0x80008020 end:0x80008038
+	extabindex  start:0x8000AD14 end:0x8000AD38
+	.text       start:0x802C8C98 end:0x802C8E9C
+	.data       start:0x80487178 end:0x804871A8
 
 havok/hkTransformAgent.cpp:
 	extab       start:0x80008038 end:0x800081A0
