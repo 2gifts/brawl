@@ -224,27 +224,34 @@ public:
 static_assert(sizeof(soTransitionTermGroup) == 0x14, "Class is wrong size!");
 
 
+// Opt-in per unit (SO_TRANSITION_MODULE_PURE, the Enemy): the original vtable of soTransitionModule has only its destructor slot
+// filled, so the original header declared the other virtuals pure.
+#ifdef SO_TRANSITION_MODULE_PURE
+#define SO_TRANSITION_MODULE_PURE_SLOT = 0
+#else
+#define SO_TRANSITION_MODULE_PURE_SLOT
+#endif
 class soTransitionModule {
 public:
-    virtual int checkEstablish(soModuleAccesser* accesser, u32* targetKindOut, int groupID, u16* attrMask, soGeneralTermCache* generalTermCache);
-    virtual void enableTerm(int unitID, int groupID);
-    virtual void unableTerm(int unitID, int groupID);
-    virtual void enableTermAll(int groupID);
-    virtual void unableTermAll(int groupID);
-    virtual void enableTermGroup(int groupID);
-    virtual void unableTermGroup(int groupID);
-    virtual bool isEnableTermGroup(int groupID);
-    virtual int addTerm(int groupID, soTransitionTerm* term, int unitID, s16 targetKind, u16* option);
-    virtual void addGeneralTerm(int groupID, int unitID, soGeneralTerm* term);
-    virtual void addGeneralTermLastTerm(int groupID, soGeneralTerm* term);
-    virtual void clearTransitionTermAll(int groupID);
+    virtual int checkEstablish(soModuleAccesser* accesser, u32* targetKindOut, int groupID, u16* attrMask, soGeneralTermCache* generalTermCache) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void enableTerm(int unitID, int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void unableTerm(int unitID, int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void enableTermAll(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void unableTermAll(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void enableTermGroup(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void unableTermGroup(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual bool isEnableTermGroup(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual int addTerm(int groupID, soTransitionTerm* term, int unitID, s16 targetKind, u16* option) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void addGeneralTerm(int groupID, int unitID, soGeneralTerm* term) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void addGeneralTermLastTerm(int groupID, soGeneralTerm* term) SO_TRANSITION_MODULE_PURE_SLOT;
+    virtual void clearTransitionTermAll(int groupID) SO_TRANSITION_MODULE_PURE_SLOT;
 #ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
-    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) SO_TRANSITION_MODULE_PURE_SLOT;
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) SO_TRANSITION_MODULE_PURE_SLOT;
 #endif
-    virtual soTransitionInfo* getLastTransitionInfo();
+    virtual soTransitionInfo* getLastTransitionInfo() SO_TRANSITION_MODULE_PURE_SLOT;
     virtual ~soTransitionModule() { }
 };
 

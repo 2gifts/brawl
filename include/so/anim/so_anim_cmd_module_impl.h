@@ -49,17 +49,7 @@ static_assert(sizeof(soAnimCmdInterpreter) == 0x28, "Class is the wrong size!");
 #include <so/anim/so_anim_cmd_interpreter.h>
 #endif
 
-// The unit of soAnimCmdAddressPackArraySeparate: a triple of acAnimCmdConv*s
-struct soAnimCmdAddressPackConv {
-    const acAnimCmdConv* addr1;
-    const acAnimCmdConv* addr2;
-    const acAnimCmdConv* addr3;
-#ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-    soAnimCmdAddressPackConv() : addr1(nullptr), addr2(nullptr), addr3(nullptr) { }
-    soAnimCmdAddressPackConv(const acAnimCmdConv* a1, const acAnimCmdConv* a2, const acAnimCmdConv* a3) :
-        addr1(a1), addr2(a2), addr3(a3) { }
-#endif
-};
+#include <so/anim/so_anim_cmd_address_pack_conv.h>
 
 // This class zips together three fixed-size arrays of acAnimCmdConv pointers,
 // presenting the resulting aggregate as a fixed-size array of
@@ -147,20 +137,7 @@ public:
 static_assert(sizeof(soAnimCmdAddressPackArraySeparate) == 0x1C, "Class is the wrong size!");
 #endif
 
-class soAnimCmdControlUnit {
-public:
-    soAnimCmdInterpreter* m_animCmdInterpreter; // 0x0
-    soAnimCmdAddressPackArraySeparate* m_animCmdAddressPackArraySeparate; // 0x4
-    // The id/attribute fields that used to be listed here belong to soInstanceUnitFullProperty<soAnimCmdControlUnit> (0x10 bytes).
-#ifdef IT_ANIM_CMD_CONTROL_UNIT_CTOR_OOL
-    // BYTES: item.cpp emits the two-pointer constructor out of line.
-    soAnimCmdControlUnit(soAnimCmdInterpreter* interpreter, soAnimCmdAddressPackArraySeparate* pack);
-#endif
-#ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-    soAnimCmdAddressPackConv getAddressPack(s32 index) const __attribute__((never_inline));
-#endif
-};
-static_assert(sizeof(soAnimCmdControlUnit) == 0x8, "Class is the wrong size!");
+#include <so/anim/so_anim_cmd_control_unit.h>
 
 // SO_ANIM_CMD_MODULE_IMPL_CARVED: the full declarations of the module's own unit, where the interface is pure.
 #ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED

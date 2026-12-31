@@ -10,6 +10,9 @@ class soModuleAccesser;
 class soCaptureEventObserver : public soEventObserver<soCaptureEventObserver> {
 public:
     soCaptureEventObserver(short unitID) : soEventObserver<soCaptureEventObserver>(unitID) {};
+#ifdef SO_OBSERVER_BASE_INLINE_DTOR // opt-in (the Enemy): an explicit empty destructor, its weak copy follows the constructor that needs it
+    ~soCaptureEventObserver() { }
+#endif
     soCaptureEventObserver(short manageId, s8 p2) : soEventObserver<soCaptureEventObserver>(0xd) { initialize(manageId, p2); }
 
 #ifdef FT_MODULE_BUILDER

@@ -48,7 +48,13 @@ class soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 11> : public soI
     bool m_unk1;
 public:
     soInstanceManagerFullPropertyVector(bool p1);
+#ifdef FT_ANIMCMD_VECTOR_DTOR_DECLARED
+    // Opt-in per unit (the Enemy, which does not build this vector): the destructor body is not in the unit, so the base
+    // destructors' weak copies come out in the order the anim cmd control unit manager asks for them.
+    ~soInstanceManagerFullPropertyVector();
+#else
     ~soInstanceManagerFullPropertyVector() { }
+#endif
     virtual soAnimCmdControlUnit& at(s32 id);
     virtual soAnimCmdControlUnit& atIndex(s32 idx);
     virtual s32 getId(s32 idx);

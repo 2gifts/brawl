@@ -1,22 +1,3 @@
-// TODO(link): all 295 functions are exact and the test link gives equal .text/.rodata/.bss sizes, but the unit does not
-// link yet. Remaining blockers (test link against the original asm object, 2026-11-07):
-// 1. .data order: MWCC writes a unit's vtables and RTTI in reverse class-definition order, and the weak-copy tail of
-//    .text (the inline virtuals those vtables reference) follows the same order. Our order is the reverse of our
-//    include graph (so/so_module_accesser.h and the stageobject.h chain define every module class early); the original's
-//    is readable backwards from the asm object's .data (wnemSwHolder, Enemy, the anim cmd control unit manager, the
-//    transition entity, soCaptureEventObserver, em area / kinetic / link / status module impls, ..., soNullable, gfTask).
-//    Pre-including headers in that order in this file does not help while so_module_accesser.h includes them all:
-//    it needs forward declarations there (as em_damage_module_impl.cpp needed), then an ordered include list here.
-// 2. __RTTI__12wnemSwHolder (with __RTTI__9soArticle and its presenter base) opens the original's .data although nothing
-//    in the unit references it; an unused inline dynamic_cast<wnemSwHolder*> and a same-type cast do not emit it.
-// 3. Four shared-header forms, tested as an opt-in patch (all exact, .text diff moved from 0x2188 to 0x2bbc, soNull RTTI
-//    gone, soTransitionModule vtable present): explicit empty destructors on the five collision/capture observer bases
-//    and on soGeneralWorkSimple (an implicit one is deferred behind the addObserver copies; soStatusEventObserver's is
-//    prompt because derived module classes define it first), soNull as a private base of soGroundModule (its RTTI base
-//    list has only soNullable), and soTransitionModule's virtuals pure (its vtable has only the destructor slot filled).
-// 4. Small first-need placements in .text: soInstanceManagerFixed's destructor copy before soInstanceManagerFullProperty's
-//    (ours after), isNull__10soNullableCFv after activate (ours after shoot: the original inlines an isNull() there),
-//    the Vec3f(f, f, f) copy after reqEffectAreaOut (ours at its first call, getEmLrRot, because of MT_VEC3F_CTOR_NOINLINE).
 #define MT_VEC3F_SUB_FRESH_REGS
 // The Enemy unit builds the StageObject virtuals that the SDK defines inline (getInput, isActive, ...) as weak copies,
 // like the yakumono stage units: the vtables reference them.
@@ -26,11 +7,10 @@
 // soAnimCmdModule::interpretCmd1 takes the frame last (see so/anim/so_anim_cmd_module_impl.h).
 #define SO_ANIM_CMD_INTERPRET_CMD1_FRAME_LAST
 // BYTES: the unit calls its weak out-of-line copies of Vec3f(float, float, float), operator- and operator+=.
-#define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_OPERATORS_NOINLINE
-// MATCH-ONLY: the add copy writes its paired-single results over the right-hand operand's registers.
+// BYTES: unit-wide operator variant (mt_vector.h): the add copy leaves its paired-single sum in the right operand's registers.
 #define MT_VEC3F_ADD_NATIVE_ORDER
-// MATCH-ONLY: and its weak copies of Vec2f::distance (subtracting through Vec2f::sub) and Vec3f::scale.
+// BYTES: and its weak copies of Vec2f::distance (subtracting through Vec2f::sub) and Vec3f::scale.
 #define MT_VEC2F_DISTANCE_NOINLINE
 #define MT_VEC3F_SCALE_NOINLINE
 // The Enemy constructor builds every module of the enemy itself, like the fighter module builders: the module classes of
@@ -46,7 +26,7 @@
 // the control unit list's destructor is the one of sora_melee. (Mario's unit shows the same for the FullProperty one.)
 #define SO_TEAM_DTOR_OUT_OF_LINE
 #define SO_INSTANCE_MANAGER_FIXED_DTOR_OUT_OF_LINE
-#define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define FT_ANIMCMD_VECTOR_DTOR_DECLARED
 #define SO_ARRAY_LIST_DTOR_EXTERN
 // The contractible table destructors (anim cmd argument lists, the status / motion / anim cmd tables) are sora_melee's.
 #define SO_ARRAY_CONTRACTIBLE_TABLE_DTOR_EXTERN
@@ -57,8 +37,8 @@
 // the vtable of soArrayFixed<soAnimCmdAddressPackConv>).
 #define IP_NULL_INPUT_CONT_NO
 #define SO_ARRAY_FIXED_PURE_IS_NULL
-// MATCH-ONLY: IpNull::getButton returns the one-word mask (li r3, 0; blr), as in Mario's Mantle; the ipPadButton struct
-// return keeps a dead stack store at -O2,s.
+// BYTES: IpNull::getButton returns the raw button mask (li r3, 0; blr), as in Mario's Mantle and the Dedede follower; the
+// ipPadButton struct return keeps a dead stack store at -O2,s.
 #define IP_INPUT_BUTTON_RAW
 // BYTES: the helpers the fighter RELs define out of line (ft_builder_noinline.h and each fighter's .cpp) are weak
 // copies of this unit: soNullable(bool), soGeneralWorkSimple's work-area constructor (with it the whole soGeneralWorkSimple /
@@ -66,16 +46,27 @@
 // and soSound3dGeneratorAccesserImpl.
 #define SO_BUILDER_HELPERS_WEAK
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
+// The observer bases and soGeneralWorkSimple have explicit empty destructors: their weak copies follow the constructor.
+#define SO_OBSERVER_BASE_INLINE_DTOR
+#define SO_GENERAL_WORK_SIMPLE_INLINE_DTOR
 // The vtables of the observer bases and of the status transition module point at this unit's copies of the default
 // handlers (soCaptureEventObserver::notifyEventCaptureStatus, the collision *Check defaults,
 // soStatusEventObserver::notifyEventChangeStatus) and of soTransitionModuleImpl::getLastTransitionInfo.
 #define SO_EVENT_OBSERVER_DEFAULTS_INLINE
 #define SO_TRANSITION_LAST_INFO_INLINE
+#define SO_TRANSITION_MODULE_PURE
+#define SO_COLOR_BLEND_MODULE_IS_NULL_INHERITED
+// soNull is in no base list of the original type information.
+#define SO_NULL_BASE_PRIVATE
+// BYTES: the null resource accessers are defined after Enemy (so/resource/so_resource_module_null.h, included below).
+#define SO_RESOURCE_NULL_LATE
 // The unit emits weak copies of the empty attribute-flag destructors (soAttributeFlag, soKineticEnergy::AttributeFlag)
 // that no original object of the game defines. Trivial destructors remove them but cost three exact functions (the
 // temporaries then take other frame slots), so the original's flags did have destructors; the copies are unreferenced
 // and the linker drops them.
+#include <em/em_class_order.h>
 #include <em/enemy.h>
+#include <so/resource/so_resource_module_null.h>
 #include <em/em_info.h>
 #include <em/em_manager.h>
 #include <em/em_scaled_value.h>
@@ -176,8 +167,8 @@ struct GroundShapeSet {
     u32 m_count;
 };
 
-// MATCH-ONLY: the reset mode of each interpreter is a temporary in the frame of the constructor (as ftAddressOf in
-// ft/builder/ft_builder_animcmd.h does for the fighters).
+// HYPOTHESIS: the interpreter takes the address of a reset-mode byte that lives in the frame of the constructor (the
+// fighters get the same temporary through ftAddressOf in ft/builder/ft_builder_animcmd.h); a by-value helper gives it.
 static inline const u8* resetMode(u8 value) {
     return &value;
 }
@@ -216,10 +207,11 @@ static inline gfTask::Category getTaskCategory(const gfTask* task) {
     return task->m_taskCategory;
 }
 
-// A shield shape as the constructor fills it: the six offsets as floats (the shared soCollisionShieldData keeps them as
-// words for the units that copy the struct). MATCH-ONLY: the chained clears store each triple z, y, x by element address.
+// A shield shape as the constructor fills it: the start and end offsets as Vec3f, as the fighters' soCollisionShieldData
+// (the shared one keeps them as words for the units that copy the struct). HYPOTHESIS: name of the local struct.
 struct emShieldShapeDraft {
-    float m_offset[6];
+    Vec3f m_startOffsetPos;
+    Vec3f m_endOffsetPos;
     float m_size;
     u32 m_nodeIndex : 9;
     u32 m_shapeType : 1;
@@ -564,8 +556,8 @@ Enemy::Enemy(u32 p1, emCreate* create, soArray<soInterpolation<Vec3f> >* interpo
     // The absorber and the reflector get one shape each (a unit sphere at the origin, inactive until the enemy sets it).
     emShieldShapeDraft absorberShapes[1];
     for (int i = 0; i < 1; i++) {
-        absorberShapes[i].m_offset[0] = absorberShapes[i].m_offset[1] = absorberShapes[i].m_offset[2] = 0.0f;
-        absorberShapes[i].m_offset[3] = absorberShapes[i].m_offset[4] = absorberShapes[i].m_offset[5] = 0.0f;
+        absorberShapes[i].m_startOffsetPos.m_x = absorberShapes[i].m_startOffsetPos.m_y = absorberShapes[i].m_startOffsetPos.m_z = 0.0f;
+        absorberShapes[i].m_endOffsetPos.m_x = absorberShapes[i].m_endOffsetPos.m_y = absorberShapes[i].m_endOffsetPos.m_z = 0.0f;
         absorberShapes[i].m_size = 1.0f;
         absorberShapes[i].m_nodeIndex = 0;
         absorberShapes[i].m_shapeType = 1;
@@ -578,8 +570,8 @@ Enemy::Enemy(u32 p1, emCreate* create, soArray<soInterpolation<Vec3f> >* interpo
 
     emShieldShapeDraft reflectorShapes[1];
     for (int i = 0; i < 1; i++) {
-        reflectorShapes[i].m_offset[0] = reflectorShapes[i].m_offset[1] = reflectorShapes[i].m_offset[2] = 0.0f;
-        reflectorShapes[i].m_offset[3] = reflectorShapes[i].m_offset[4] = reflectorShapes[i].m_offset[5] = 0.0f;
+        reflectorShapes[i].m_startOffsetPos.m_x = reflectorShapes[i].m_startOffsetPos.m_y = reflectorShapes[i].m_startOffsetPos.m_z = 0.0f;
+        reflectorShapes[i].m_endOffsetPos.m_x = reflectorShapes[i].m_endOffsetPos.m_y = reflectorShapes[i].m_endOffsetPos.m_z = 0.0f;
         reflectorShapes[i].m_size = 1.0f;
         reflectorShapes[i].m_nodeIndex = 0;
         reflectorShapes[i].m_shapeType = 1;
@@ -1201,10 +1193,7 @@ void Enemy::reqEffectAreaOut(int, int effectId) {
     if (large == true) {
         scale *= soValueAccesser::getConstantFloat(&moduleAccesser, 0xbe6, 0);
     }
-    Vec3f rot;
-    rot.m_x = 0.0f;
-    rot.m_y = 0.0f;
-    rot.m_z = 3.1415927f * rotZ;
+    Vec3f rot(0.0f, 0.0f, 3.1415927f * rotZ);
     moduleAccesser.getEffectModule().req(static_cast<EfID>(effectId), &pos, &rot, scale, 0, -1);
 }
 
@@ -1634,10 +1623,6 @@ static inline acCmdArg getCmdArg(const soArrayFixed<const acCmdArgConv>& args, s
 // The anim cmds of the enemies (group 'e'); the other groups go to StageObject. The command ids come from the jump table
 // of the switch; their names describe what each case does. A command with the wrong number of arguments is ignored.
 // HYPOTHESIS: all command names.
-// TODO(nonmatching): 99.9994%, (a) non-semantic: the code is identical (masked diff: the calls, arguments, constants
-// and branches agree); the differences are the name of the unit's literal pool (lbl_41_rodata_0 in the original, an
-// anonymous pool here) and the offset of the four -1 value-index defaults in it (0x4c there, 0x3c here: the pool still
-// lacks the literals of the functions that are not written yet, 60000.0f and the int-to-float constant).
 bool Enemy::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) {
     if (acmd->getGroup() != 'e') {
         return StageObject::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
@@ -2668,3 +2653,9 @@ void Enemy::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* acc, S
     StageObject::notifyEventLink(eventInfo, acc, sender, unk4);
 }
 
+// HYPOTHESIS: name and form. The original unit has a function that nothing calls (the linker strips it, so no map names
+// it) which casts an article to wnemSwHolder: its .data opens with __RTTI__12wnemSwHolder and keeps the soArticle records
+// the other enemy units' shots use, which no kept function of the unit references.
+wnemSwHolder* emCastSwHolder(soArticle* article) {
+    return dynamic_cast<wnemSwHolder*>(article);
+}

@@ -44,6 +44,9 @@ public:
     };
 
     soCollisionAttackEventObserver(short unitID) : soEventObserver<soCollisionAttackEventObserver>(unitID) {};
+#ifdef SO_OBSERVER_BASE_INLINE_DTOR // opt-in (the Enemy): an explicit empty destructor, its weak copy follows the constructor that needs it
+    ~soCollisionAttackEventObserver() { }
+#endif
 #ifdef SO_COLLISION_ATTACK_OBSERVER_DTOR
     ~soCollisionAttackEventObserver(); // opt-in: so_reflect_module_impl emits the destructor out of line
 #endif

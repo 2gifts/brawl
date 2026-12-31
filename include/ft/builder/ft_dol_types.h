@@ -287,4 +287,7 @@ public:
     virtual void setEnableOwnerEvent(bool);
 };
 
+// FT_DOL_TYPES_AREA_LATE (opt-in, the Enemy): the unit defines the area module classes after the kinetic ones.
+#ifndef FT_DOL_TYPES_AREA_LATE
 #include <ft/ft_area_module_impl.h>
+#endif

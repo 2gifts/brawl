@@ -30,6 +30,9 @@ class soCollisionSearchEventObserver : public soEventObserver<soCollisionSearchE
 public:
     soCollisionSearchEventObserver() : soEventObserver<soCollisionSearchEventObserver>(0x11) {};
     soCollisionSearchEventObserver(short unitID) : soEventObserver<soCollisionSearchEventObserver>(unitID) {};
+#ifdef SO_OBSERVER_BASE_INLINE_DTOR // opt-in (the Enemy): an explicit empty destructor, its weak copy follows the constructor that needs it
+    ~soCollisionSearchEventObserver() { }
+#endif
 #ifdef WN_EM_SIMPLE_UNIT
     ~soCollisionSearchEventObserver();
 #endif

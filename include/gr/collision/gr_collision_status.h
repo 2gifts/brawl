@@ -275,6 +275,7 @@ public:
 };
 static_assert(sizeof(grCollStatus) == 636, "Class is wrong size!");
 
-#ifndef SO_GROUND_MODULE_DEFINITION
+// GR_COLL_STATUS_RECEIVER_LATE (opt-in, the Enemy): the unit defines the receiver itself, after the status event classes.
+#if !defined(SO_GROUND_MODULE_DEFINITION) && !defined(GR_COLL_STATUS_RECEIVER_LATE)
 #include <gr/collision/gr_collision_status_event_receiver.h>
 #endif

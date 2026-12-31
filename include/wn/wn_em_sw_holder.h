@@ -28,7 +28,7 @@ public:
 #endif
 };
 
-class wnemSwHolder : public soArticle, public wnemSwHolderActivity {
+class wnemSwHolder : public soArticle, private wnemSwHolderActivity {
 #ifndef WN_EM_SIMPLE_UNIT
     bool m_isActive;        // 0x18, set while the holder owns an activated wnemSimple
 #endif
