@@ -1945,7 +1945,7 @@ extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, const vo
     pb2.setMul4(b->m_angularVel, jac[7]);
     pa2.setMul4(a->m_angularVel, jac[6]);
     pa2.add4(pb2);
-    rhs.z = jac[7].w - ((pa2.x + pa2.y) + pa2.z);
+    rhs.z = jac[7].w - pa2.horizontalAdd3();
     hkReal i2 = rhs.z * jac[6].w;
     hkReal i0 = rhs.x * jac[2].w + rhs.y * schema[2];
     hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
