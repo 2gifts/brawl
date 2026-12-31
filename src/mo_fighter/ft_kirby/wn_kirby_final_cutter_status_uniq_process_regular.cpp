@@ -1,4 +1,6 @@
-#define MT_VEC2F_MEMBER_COPY // MATCH-ONLY: see mt_vector.h.
+// BYTES: the touch normal is copied float-wise from the call's return slot (Vec2f normal = getTouchNormal(..)), as
+// in ft_kirby_status_uniq_process_stone.cpp; component, reference-bound and member-assignment forms keep a word copy.
+#define MT_VEC2F_MEMBER_COPY
 #define MT_VEC2F_ASSIGN_NOINLINE
 #include <wn/kirby/wn_kirby_final_cutter_status.h>
 #include <so/so_module_accesser.h>

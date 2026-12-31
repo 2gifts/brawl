@@ -612,6 +612,10 @@ class soEventPresenter {
 #if defined(SO_COLLISION_HIT_PRESENTER_LOOKUP) || defined(FT_ENTRY_UNIT)
     s16 getPresenterManageId() const { return m_manageID; }
 #endif
+#ifdef SO_EVENT_PRESENTER_LOOKUP_ONE_MANAGE_ID
+    // HYPOTHESIS: name and s32 result as soEventObserver::getManageId (non-const here: a const getter, or the field itself, puts the ID in another register).
+    s32 getManageId() { return m_manageID; }
+#endif
 #ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
     bool checkManageId(bool useAccessor = false) const {
         const s16 mId = useAccessor ? getPresenterManageId() : m_manageID;
@@ -694,8 +698,8 @@ class soEventPresenter {
     // The constructor's lookup: caches the list of a registered manager.
     bool lookupObserverList() {
 #ifdef SO_EVENT_PRESENTER_LOOKUP_ONE_MANAGE_ID
-        // MATCH-ONLY (opt-in, Kirby's hammer): both tests share one read of the manage ID.
-        const s16 manageId = static_cast<int>(m_manageID);
+        // Opt-in (Kirby's hammer): both tests share one read of the manage ID, through the s32 getter.
+        const s16 manageId = getManageId();
         if (manageId <= -1 || !soEventSystem::getInstance()->getInstanceManager().isContain(manageId))
             return false;
 #else
