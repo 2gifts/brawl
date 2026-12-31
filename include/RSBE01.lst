@@ -34427,7 +34427,7 @@ CC008000:WGPIPE
 27,1,21FD30:searchAtkData__19tag_AI_ATK_DATA_HEDFi
 27,1,21FD78:get_motnum_chr__F6ftKind
 27,1,21FF08:__ct__7aiIpBufFv
-27,1,21FFE4:update__7aiIpBufFP5Vec2fPUl
+27,1,21FFE4:update__7aiIpBufFPC5Vec2fPCUl
 27,1,220034:getData__7aiIpBufFiP5Vec2fPUl
 27,1,22009C:getStick__7aiIpBufFi
 27,1,2200FC:getButton__7aiIpBufFi

@@ -11,7 +11,7 @@ public:
     int m_index;        // 0xC0: slot of the newest frame
 
     aiIpBuf();
-    void update(Vec2f* stick, u32* button);
+    void update(const Vec2f* stick, const u32* button);
     void getData(int framesBack, Vec2f* stick, u32* button);
     Vec2f getStick(int framesBack);
     u32 getButton(int framesBack);
