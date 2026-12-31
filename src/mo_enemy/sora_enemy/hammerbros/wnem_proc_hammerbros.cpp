@@ -15,8 +15,7 @@ static const s32 Proc_HammerLifeZero = 0x32;
 static const int TeamNo_None = 10000;
 
 void wnemHammerbrosProc::HammerFly(wnemSimple* wn, soModuleAccesser* acc) {
-    // MATCH-ONLY: the original .rodata has 0.0f before 90.0f; MWCC pools literals by first use, so mention it first.
-    (void)0.0f;
+    float accelX = 0.0f; // BYTES: unused; it puts 0.0 ahead of 90.0 in the constant pool (as ft_dedede activeArticle)
     Vec3f rot = acc->getPostureModule().getRot(1);
     bool isFirstFrame = wn->unk2214;
     wn->unk2214 = false;
