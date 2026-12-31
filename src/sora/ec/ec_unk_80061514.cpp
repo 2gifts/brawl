@@ -767,15 +767,16 @@ extern const float lbl_805A1968[2] = { 0.0001f, 0.0f };
 
 // Attaches the effect to the floor line of lineWork (once): keeps a handle to its collision and the position of the
 // effect along the line (0 at point 0, 1 at point 1), and makes m_pos relative to that point.
+// HYPOTHESIS: the name; the original tests the three pointers of the line work through a const view (one && chain,
+// unlike grCollisionLineWork::isValid), so the line, joint and collision are read again below.
+static inline bool isLineWorkSet(const grCollisionLineWork* work) {
+    return work->m_collisionLine != NULL && work->m_collisionJoint != NULL && work->m_collision != NULL;
+}
+
 void ecEffectWork::set_ground_attach(grCollisionLineWork* lineWork) {
     if (unk64 == NULL) {
-        const grCollisionLineWork* work = lineWork; // MATCH-ONLY: the const view keeps the second read of the line
         grCollisionLine* line;
-        bool valid = false;
-        if (work->m_collisionLine != NULL && work->m_collisionJoint != NULL && work->m_collision != NULL) {
-            valid = true;
-        }
-        if (valid) {
+        if (isLineWorkSet(lineWork)) {
             grCollision* collision = lineWork->m_collision;
             grCollisionJoint* joint = lineWork->m_collisionJoint;
             line = lineWork->m_collisionLine;
@@ -1074,10 +1075,8 @@ static inline void ecSet_clr(u32 clr, gfModelAnimation* a, nw4r::g3d::ResMdl mod
     }
 }
 
-static inline void ecSet_shp_in(u32& shp, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
-    // MATCH-ONLY: set_mdl_anm_idx keeps the resource in the register of the index
-    shp = (u32)GetResAnmShp__Q34nw4r3g3d7ResFileCFUl(&a->m_resFile, shp);
-    nw4r::g3d::ResAnmShp res((void*)shp);
+static inline void ecSet_shp_in(u32 shp, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+    nw4r::g3d::ResAnmShp res = a->m_resFile.GetResAnmShp(shp);
     if (res.IsValid()) {
         MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
         int objSize;
@@ -1094,7 +1093,7 @@ static inline void ecSet_shp_in(u32& shp, gfModelAnimation* a, nw4r::g3d::ResMdl
     }
 }
 
-static inline void ecSet_shp(u32& shp, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
+static inline void ecSet_shp(u32 shp, gfModelAnimation* a, nw4r::g3d::ResMdl model, HeapType heap) {
     if (shp < a->m_resFile.GetResAnmShpNumEntries()) {
         ecSet_shp_in(shp, a, model, heap);
     }
@@ -1513,6 +1512,12 @@ static inline bool ecIsSameTypeName(const char* a, const char* b) {
 // HYPOTHESIS: parameter roles from the caller (ecMgr::setEffect) and make_model's use of them.
 // Map name: ecResource::mk_model. Builds the model of row, points its "FB" textures at the copied EFB and returns
 // the frame count of the first animation present (-1 when it loops).
+// HYPOTHESIS: entry index of the texture references of a material (as nw4r's ResMat getters, the index is a u32).
+static inline ecMatTexRef* ecGetMatTexRef(nw4r::g3d::ResMatData* mat, u32 index) {
+    ecMatTexRef* refs = mat->m_offToMatRefs != 0 ? (ecMatTexRef*)((u8*)mat + mat->m_offToMatRefs) : NULL;
+    return &refs[index];
+}
+
 extern "C" void fn_80064398(ecResource* self, nw4r::g3d::ScnMdl** mdl, gfModelAnimation** anim,
                             ecScnObjCallback** extra, int* frameCount, u32 row, nw4r::g3d::ScnGroup* arg, u32 chr, u32 vis, u32 texPat, u32 texSrt, u32 clr,
                             u32 shp) {
@@ -1545,8 +1550,7 @@ extern "C" void fn_80064398(ecResource* self, nw4r::g3d::ScnMdl** mdl, gfModelAn
                     int t = mat->m_numTextures - 1;
                     if (t >= 0) {
                         for (; t >= 0; t--) {
-                            ecMatTexRef* refs = mat->m_offToMatRefs != 0 ? (ecMatTexRef*)((u8*)mat + mat->m_offToMatRefs) : NULL;
-                            ecMatTexRef* ref = &refs[static_cast<u32>(t)]; // MATCH-ONLY: the cast colours the offset last
+                            ecMatTexRef* ref = ecGetMatTexRef(mat, t);
                             const char* name = ref->m_nameOffset != 0 ? (const char*)ref + ref->m_nameOffset : NULL;
                             if (strcmp(name, "FB") != 0) {
                                 continue;
@@ -1596,9 +1600,7 @@ extern "C" void fn_80064398(ecResource* self, nw4r::g3d::ScnMdl** mdl, gfModelAn
         frames = static_cast<s32>(res->m_animLength);
         loop = res->m_loopMode;
     }
-    // MATCH-ONLY: the conditional keeps the original's branch over the unchanged value.
-    frames = loop == 0 ? frames : -1.0f;
-    *frameCount = frames;
+    *frameCount = loop == 0 ? frames : -1.0f;
 }
 
 inline ecScnObjCallback::ecScnObjCallback(nw4r::g3d::ScnObj* obj) : unk4(obj) {
@@ -1690,8 +1692,7 @@ extern "C" void fn_80064920(nw4r::g3d::ScnMdl** mdl, gfModelAnimation** anim, ec
         jj_80063538::ecSet_clr(clr, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     if (ecAnmIndexValid((*anim)->m_resFile.GetResAnmShpNumEntries(), shp)) {
-        u32 shpIndex = shp; // the helper overwrites the index it is given
-        jj_80063538::ecSet_shp(shpIndex, *anim, file->GetResMdl(0), (HeapType)heap);
+        jj_80063538::ecSet_shp(shp, *anim, file->GetResMdl(0), (HeapType)heap);
     }
     (*anim)->_spacer[0] = 0;
     gfModelAnimation::bind(*mdl, *anim);
