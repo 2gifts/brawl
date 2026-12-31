@@ -2877,7 +2877,8 @@ int DWCi_ProcessRecvMatchCommand(u8 command, u32 profileId, u32 ip, u16 port, co
         nextPid = DWCi_Swap32(data[0]);
         if (nextPid == 0) {
             u32 slot = DWCi_Swap32(data[1]);
-            lbl_805A0FA8->aidList[slot] = DWCi_Swap32(data[2]);
+            // MATCH-ONLY: the comma expression puts the index first in both aidList address calculations.
+            (0, lbl_805A0FA8)->aidList[slot] = DWCi_Swap32(data[2]);
             lbl_805A0FA8->profiles[slot] = lbl_805A0FA8->unk218;
             DWCi_PostProcessConnection(3);
             break;
@@ -2899,7 +2900,7 @@ int DWCi_ProcessRecvMatchCommand(u8 command, u32 profileId, u32 ip, u16 port, co
             break;
         }
         lbl_805A0FA8->profiles[index] = nextPid;
-        lbl_805A0FA8->aidList[index] = aid;
+        (0, lbl_805A0FA8)->aidList[index] = aid;
         lbl_805A0FA8->unk38[index] = data[3];
         lbl_805A0FA8->unkB8[index] = DWCi_Swap32(data[4]);
         lbl_805A0FA8->unk1C8 = data[3];
