@@ -27,11 +27,16 @@
 #define FT_REL_LINK_EXTERN
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
+#define SO_INSTANCE_MANAGER_VECTOR_OWNER
+#define SO_RESOURCE_ID_ACCESSER_LATE
+#define SO_ARTICLE_MEDIATOR_SHOOT_OPERATOR_ONLY
 #include <it/it_gen_sheet_kind.h>
 
 static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 
+#include <wn/wn_em_simple_control_units.h>
+static_assert(sizeof(soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 7>) != 0, "");
 #define SO_ACC_FWD
 #include <so/so_null.h>
 #include <gf/gf_task.h>
@@ -68,6 +73,7 @@ static_assert(sizeof(soArrayFixed<soAnimCmdAddressPackConv>) != 0, "");
 #include <wn/weapon.h>
 #include <so/work/so_general_work_simple.h>
 #include <so/resource/so_resource_id_accesser.h>
+#include <so/resource/so_resource_module_null.h>
 #include <so/article/so_article_mediator.h>
 #include <so/article/so_article_mediator_null.h>
 #include <so/param/so_param_customize_module_impl.h>

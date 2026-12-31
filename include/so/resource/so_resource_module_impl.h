@@ -7,8 +7,12 @@ class soResourceModuleImpl;
 
 #include <StaticAssert.h>
 #include <so/so_null.h>
+#ifdef SO_RESOURCE_ID_ACCESSER_LATE // opt-in (wn_em_simple): the unit defines the id accessers after the module classes
+class soResourceIdAccesser;
+#else
 #include <so/resource/so_resource_id_accesser.h>
-#ifndef SO_RESOURCE_NULL_LATE
+#endif
+#if !defined(SO_RESOURCE_NULL_LATE) && !defined(SO_RESOURCE_ID_ACCESSER_LATE)
 #include <so/resource/so_resource_id_accesser_null.h>
 #endif
 #include <gf/gf_archive.h>
@@ -84,7 +88,7 @@ static_assert(sizeof(soResourceModuleImpl) == 0x18, "Class is the wrong size!");
 
 // SO_RESOURCE_NULL_LATE (opt-in, the Enemy unit): the null accessers are defined after the unit's own classes; the unit
 // includes so/resource/so_resource_module_null.h itself (see there).
-#ifndef SO_RESOURCE_NULL_LATE
+#if !defined(SO_RESOURCE_NULL_LATE) && !defined(SO_RESOURCE_ID_ACCESSER_LATE)
 #include <so/resource/so_resource_module_null.h>
 #endif
 #endif

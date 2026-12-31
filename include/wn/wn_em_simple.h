@@ -33,37 +33,7 @@ FT_DOL_ARRAY_VECTOR(soPartialAnim, 1);
 FT_DOL_ARRAY_VECTOR(soInterpolation<Vec3f>, 3);
 FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 3);
 FT_DOL_ARRAY_VECTOR(soShakeTerm, 1);
-// The same for the animation command units; the unit has its own copy of the unchecked accessor.
-template <>
-class soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 7> :
-    public soArrayVectorAbstract<soInstanceUnitFullProperty<soAnimCmdControlUnit> > {
-    s32 m_topIndex : sizeof(bit_width<7>) + 1;
-    s32 m_lastIndex : sizeof(bit_width<7>) + 1;
-    s32 m_size : sizeof(bit_width<7>) + 1;
-    u32 m_isFull : 1;
-    soInstanceUnitFullProperty<soAnimCmdControlUnit> m_elements[7];
-public:
-    soArrayVector(s32 = 0);
-    virtual s32 size() const;
-    virtual ~soArrayVector();
-    virtual s32 capacity() const;
-    virtual bool isFull() const;
-    virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& atFastAbstractSub(s32 index) const;
-    virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& getArrayValueConst(s32 index);
-    virtual s32 getTopIndex() const;
-    virtual s32 getLastIndex() const;
-    virtual void setSize(s32 size);
-    virtual void setTopIndex(s32 topIndex);
-    virtual void setLastIndex(s32 lastIndex);
-    virtual void onFull();
-    virtual void offFull();
-    soInstanceUnitFullProperty<soAnimCmdControlUnit>& atFast(s32 idx) const {
-        s32 i = m_topIndex + idx;
-        if (i >= 7)
-            i -= 7;
-        return const_cast<soInstanceUnitFullProperty<soAnimCmdControlUnit>&>(m_elements[i]);
-    }
-};
+#include <wn/wn_em_simple_control_units.h>
 #include <em/wnem/wn_em_resource_module_impl.h>
 #include <so/glow/so_glow_module_impl.h>
 #include <wn/wn_em_damage_effector_impl.h>
