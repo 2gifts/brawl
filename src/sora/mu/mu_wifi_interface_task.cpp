@@ -768,12 +768,7 @@ void muWifiInterfaceTask::processDefault() {
         }
     }
     exchangeFriendCode();
-    NetworkUserData* userData = g_Network.unk34;
-    bool isSynchronizing = false;
-    if (userData->unkA8 == 6 && userData->unk1E0 == 0) {
-        isSynchronizing = true;
-    }
-    if (!isSynchronizing) {
+    if (!g_Network.m_shared->isRunning()) {
         muWifiAIDInfo* own = fn_800D467C_inl0(this);
         if (own->unk57_b7 != lbl_805A02A8) {
             own->unk57_b7 = lbl_805A02A8;
@@ -1959,7 +1954,7 @@ bool muWifiInterfaceTask::isPlayerAssignRecieved() {
     return (info->unk78_b3 >> 2) & 1;
 }
 
-u8 muWifiInterfaceTask::getAssignedPlayerKind(int index) {
+int muWifiInterfaceTask::getAssignedPlayerKind(int index) {
     muWifiAIDInfo* info;
     u8 aid = Network::getParentAID();
     if (aid == 0xFF) {
@@ -5043,12 +5038,7 @@ void muWifiInterfaceTask::closeAIDWifi(int closingAid) {
         muWifiAIDInfo* parent = muWifiGetParentAIDInfo(this);
         if (parent != NULL) {
             parent->unk68[aid] = 0;
-            NetworkUserData* userData = g_Network.unk34;
-            bool matchingLobby = false;
-            if (userData->unkA8 == 6 && userData->unk1E0 == 0) {
-                matchingLobby = true;
-            }
-            if (matchingLobby) {
+            if (g_Network.m_shared->isRunning()) {
                 for (int node = 0; node < 4; node++) {
                     if (aid == parent->unkE4[node].unk1Data) {
                         parent->unkE4[node].unk1Data = 0xFF;

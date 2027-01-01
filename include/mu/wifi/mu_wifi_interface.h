@@ -756,7 +756,7 @@ public:
     bool needKeepAlive();
     u8 getAssignedStageKind(u8* substage, u32* music);
     void clearGlobalAIDStatusLive();
-    u8 getAssignedPlayerKind(int index);
+    int getAssignedPlayerKind(int index);
     // HYPOTHESIS: output is a four-byte rule packet; force bypasses comparison.
     bool getSelCharGameRule(void* rule, bool force);
     // HYPOTHESIS: argument indexes the global player-area table.

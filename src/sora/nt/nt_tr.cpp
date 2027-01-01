@@ -13,6 +13,8 @@
 // HYPOTHESIS: the matching manager instance (the map leaves it unnamed; nt_match.cpp types it as its own view).
 extern NtMatching* lbl_805A0434;
 
+NtTr* lbl_805A03A8;
+
 NtTr::NtTr() : unk47DC(0) {
     lbl_805A03A8 = this;
     unk20 = 0;
@@ -475,7 +477,6 @@ void NtTr::taskSend(u8 aid) {
     }
 }
 
-extern "C" void fn_8013FB0C(void);
 extern "C" void report__8NtReportFPCce(const char* fmt, ...);
 extern "C" bool stock__Q24NtTr11ntTrRecvQueFUcUcPCvUl(void* self, u8 aid, u8 type, const void* command, u32 size, u16 sequence);
 
@@ -522,7 +523,7 @@ extern "C" void decodeCmd__4NtTrFUcPUcl(u8 aid, u8* buffer, s32 size) {
             queue->unk8 = *(u16*)(buffer + 8);
             ntTrReply(aid, buffer, 2);
             lbl_805A03A8->init(true);
-            fn_8013FB0C();
+            NtShared::resetNodes();
             break;
         case 2:
         case 3: {
