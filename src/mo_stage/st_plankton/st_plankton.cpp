@@ -35,9 +35,11 @@ static inline float planktonClamp(float value, float low, float high) {
 
 stClassInfoImpl<Stages::Plankton, stPlankton> stPlankton::bss_loc_14;
 
+#pragma force_active on
 stPlankton* stPlankton::create() {
     return new (Heaps::StageInstance) stPlankton;
 }
+#pragma force_active reset
 
 stPlankton::stPlankton() : stMelee("stPlankton", Stages::Plankton) {
     m_resFile = nw4r::g3d::ResFile(static_cast<void*>(NULL));
@@ -626,14 +628,19 @@ void stPlankton::updateWaterMakeWave(float deltaFrame) {
 void stPlankton::updateWaterCtrlWave(float deltaFrame) {
     float spread = 3.6f;
     stPlanktonWave* wave = m_wave;
+    // MATCH-ONLY: the neighbours are bound as `T* const&`, which keeps the index apart from the address of the stage.
     for (u32 i = 0; i < 192; i++) {
         float height;
         if (i == 0) {
-            height = wave->m_height + (m_wave[(int)i + 1].m_prev + (wave->m_prev + wave->m_prev)) / spread;
+            stPlanktonWave* const& next = &m_wave[i + 1];
+            height = wave->m_height + (next->m_prev + (wave->m_prev + wave->m_prev)) / spread;
         } else if (i == 191) {
-            height = wave->m_height + (m_wave[(int)i - 1].m_prev + (wave->m_prev + wave->m_prev)) / spread;
+            stPlanktonWave* const& prev = &m_wave[i - 1];
+            height = wave->m_height + (prev->m_prev + (wave->m_prev + wave->m_prev)) / spread;
         } else {
-            height = wave->m_height + (m_wave[(int)i - 1].m_prev + (wave->m_prev + m_wave[(int)i + 1].m_prev)) / spread;
+            stPlanktonWave* const& prev = &m_wave[i - 1];
+            stPlanktonWave* const& next = &m_wave[i + 1];
+            height = wave->m_height + (prev->m_prev + (wave->m_prev + next->m_prev)) / spread;
         }
         height -= height / 50.0f;
         wave->m_height = height - wave->m_prev;
@@ -776,9 +783,4 @@ bool stPlankton::isEventEnd(int param1, int* eventState, int* eventDecision) {
     *eventState = 6;
     *eventDecision = 4;
     return true;
-}
-
-GXColor stPlankton::getFinalTechniqColor() {
-    u32 packed = 0x14000496;
-    return *reinterpret_cast<GXColor*>(&packed);
 }
