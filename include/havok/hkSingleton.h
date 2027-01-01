@@ -13,4 +13,12 @@ struct hkSingleton : hkReferencedObject {
     static T& getInstance() {
         return *s_instance;
     }
+
+    // Takes over the reference of `instance`.
+    static void replaceInstance(T* instance) {
+        if (s_instance) {
+            s_instance->removeReference();
+        }
+        s_instance = instance;
+    }
 };

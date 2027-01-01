@@ -1,9 +1,12 @@
 #include <havok/hkError.h>
 #include <havok/hkIostream.h>
 
-// MATCH-ONLY: reference counting diagnostics from the inline hkReferencedObject code. The
-// function itself is discarded at link time, but its string literals stay in this unit's pool.
-__declspec(weak) void hkReferencedObject_refCountError(const hkReferencedObject* obj, const char* where) {
+template <>
+hkError* hkSingleton<hkError>::s_instance = 0;
+
+// Reports a bad reference count. HYPOTHESIS: the name. Nothing calls it, so the linker drops the code; only its strings
+// are left in the original's data.
+void hkReferenceCountError(const hkReferencedObject* obj, const char* where) {
     char buf[0x200];
     hkOstream os(buf, 0x200, hkBool(true));
     os << "Reference count error on object " << (const void*)obj << " with ref count of "
