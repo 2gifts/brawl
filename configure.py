@@ -1558,7 +1558,7 @@ config.libs = [
             Object(Matching, "sora/snd/snd_bgm.cpp"),
             Object(Matching, "sora/snd/snd_3d_generator.cpp"),
             Object(Matching, "sora/snd/snd_load_thread.cpp"),
-            Object(NonMatching, "sora/snd/snd_heap_sys.cpp"),
+            Object(Matching, "sora/snd/snd_heap_sys.cpp"),
             Object(Matching, "sora/snd/snd_doubutsugo_task.cpp"),
             Object(Matching, "sora/mv/mv_THPDraw.cpp"),
             Object(Matching, "sora/mv/mv_THPPlayer.cpp"),
