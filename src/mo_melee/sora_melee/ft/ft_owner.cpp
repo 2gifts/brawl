@@ -1241,15 +1241,3 @@ extern "C" void fn_27_112AC8(Object* object, int index, Triple* output)
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_112BEC {
-struct Unknown {
-    unsigned char pad[0x834];
-    float f834;
-};
-
-extern "C" float fn_27_112BEC(Unknown** p) {
-    return (*p)->f834;
-}
-}
-

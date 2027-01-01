@@ -151,7 +151,7 @@ ftPokeFushigisou::ftPokeFushigisou(s32 entryId,
 }
 
 void ftPokeFushigisou::onActivate() {
-    m_stamina.activate(fn_27_112BEC(getOwner()));
+    m_stamina.activate(getOwner()->getStaminaMaxAdd());
     m_eventManage.activate();
 }
 

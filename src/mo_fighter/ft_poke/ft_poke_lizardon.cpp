@@ -163,7 +163,7 @@ struct ftPokeLizardonLinkEvent : soLinkEventArgs {
 };
 
 void ftPokeLizardon::onActivate() {
-    m_stamina.activate(fn_27_112BEC(getOwner()));
+    m_stamina.activate(getOwner()->getStaminaMaxAdd());
     m_eventManage.activate();
 }
 
