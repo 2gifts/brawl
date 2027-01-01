@@ -9122,8 +9122,8 @@ s32 fn_803B1E20(PF_STR* p_path) {
         lbl_8053B248.last_error = 10;
         return 10;
     }
-    p_file = NULL;
-    if (VFiPFSTR_StrNCmp(p_path, lbl_8059FE30, 1, 0, 1) == 0) {
+    // MATCH-ONLY: the NULL is set in the argument list; the value stays in one register up to the signature store.
+    if (VFiPFSTR_StrNCmp(p_path, lbl_8059FE30, 1, (s32)(p_file = NULL), 1) == 0) {
         lbl_8053B248.last_error = 10;
         return 10;
     }
