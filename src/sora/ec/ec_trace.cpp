@@ -1,13 +1,14 @@
 #include <types.h>
-// BYTES: the inline forms of mt/mt_vector.h this unit expands (each paired-single value in its own register variable);
-// init passes the Vec3f constructor to the array new.
+// BYTES: the inline forms of mt/mt_vector.h this unit expands (each paired-single value in its own register variable).
 #define MT_VEC3F_MUL_INLINE
-#define MT_VEC3F_CTOR_IN_UNIT
 #define MT_VEC3F_LENGTH_SQ_PLAIN
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
 #define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_CONST
+#define MT_VEC3F_SUB_CONST
+#define MT_VEC3F_CTOR_STATEMENT
 #include <mt/mt_vector.h>
 #include <math.h>
 #include <mt/mt_trig.h>
@@ -39,8 +40,8 @@ extern "C" void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 extern "C" void fn_8003EA9C(Matrix* mtx, float angle);
 
 void make_pos_tbl(Vec3f* out, tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, s32 div);
-void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* a, tag_TraceBuf* b, f32* angle);
-void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, f32 rate);
+void create_new_seg2(tag_TraceBuf* out, const tag_TraceBuf* a, const tag_TraceBuf* b, f32* angle);
+void create_new_seg2_test(tag_TraceBuf* out, const tag_TraceBuf* a, const tag_TraceBuf* b, f32* angle, f32 rate);
 
 // HYPOTHESIS: end is an inline member in the original's header; update_just has it inlined.
 inline void ecTrace::endInline(u32 p1, u32 p2) {
@@ -355,12 +356,14 @@ void ecTrace::renderXlu() {
             if (savedIndex >= size) {
                 savedIndex -= size;
             }
-            __memcpy(&saved, &unk0[savedIndex], sizeof(tag_TraceBuf));
+            // BYTES: the byte offset has a variable of its own (its register is chosen among the named locals).
+            u32 savedOffset = savedIndex * sizeof(tag_TraceBuf);
+            tag_TraceBuf* oldest = (tag_TraceBuf*)((u8*)unk0 + savedOffset);
+            __memcpy(&saved, oldest, sizeof(tag_TraceBuf));
             tag_TraceBuf shortened;
-            tag_TraceBuf* oldest = &unk0[savedIndex];
             create_new_seg2_test(&shortened, oldest,
                                  savedIndex + 1 >= size ? unk0 : oldest + 1, NULL, unk18);
-            oldest = &unk0[savedIndex];
+            oldest = (tag_TraceBuf*)((u8*)unk0 + savedOffset);
             // BYTES: the two points are copied as words, one after the other.
             __memcpy(&oldest->a, &shortened.a, sizeof(Vec3f));
             __memcpy(&oldest->b, &shortened.b, sizeof(Vec3f));
@@ -773,8 +776,7 @@ static inline f32 ecClampCosine(f32 cosine) {
 // Builds the segment halfway between a and b: their midpoints, pushed out along the halfway direction onto the arc that
 // bends a's direction into b's. angle is the angle between the two directions when the caller knows it (NULL: computed
 // here).
-// MATCH-ONLY: __restrict (here and on create_new_seg2_test) lets the loads from a and b move over the stores to out.
-void create_new_seg2(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf* __restrict b, f32* angle) {
+void create_new_seg2(tag_TraceBuf* out, const tag_TraceBuf* a, const tag_TraceBuf* b, f32* angle) {
     Vec3f dir;
     Vec3f dirA;
     Vec3f dirB;
@@ -823,7 +825,7 @@ static inline void ecOffsetPoint(Vec3f& point, const Vec3f& offset) {
     Vec3fAdd(&point, &point, &offset);
 }
 
-void create_new_seg2_test(tag_TraceBuf* out, tag_TraceBuf* __restrict a, tag_TraceBuf* __restrict b, f32* angle, f32 rate) {
+void create_new_seg2_test(tag_TraceBuf* out, const tag_TraceBuf* a, const tag_TraceBuf* b, f32* angle, f32 rate) {
     Vec3f dir;
     Vec3f dirA;
     Vec3f dirB;
@@ -935,6 +937,3 @@ void ecTrace::pause(bool paused) {
         unkE &= ~0x10;
     }
 }
-
-// BYTES: defined after the functions, so that init passes its out-of-line copy to the array new.
-inline Vec3f::Vec3f() { }
