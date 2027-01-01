@@ -199,6 +199,7 @@ public:
     virtual void scaleAttach(itKind, float);
     virtual void scaleItem(BaseItem*, float);
     virtual void setHaveItemTeam(int, u32 index);
+    static BaseItem* getItem(int instanceId);
 
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);

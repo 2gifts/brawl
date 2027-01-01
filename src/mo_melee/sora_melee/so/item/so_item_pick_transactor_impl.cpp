@@ -19,7 +19,7 @@ static inline void setPickableItemInfo(soItemInfo* info, itKind kind, BaseItem* 
     info->m_size = size;
     info->m_isVisible = true;
     info->m_isHoldAnim = false;
-    info->m_attachGroup = 0xfe;
+    info->m_attachGroup = itParam::Attach_Group_None;
 }
 
 // The item the search finds, when the ground does not block the way to it, is the pickable item.

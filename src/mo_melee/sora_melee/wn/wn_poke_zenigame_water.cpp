@@ -1,3 +1,5 @@
+#define WN_ARTICLE_BUILDER_DTOR_OWNER // BYTES: this unit defines the builder destructors, in the original order
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the anim cmd sub builder constructor is emitted after the module builders
 #define MT_VEC3F_ADD_CONST // activate adds to the const mouth position
 #define MT_VEC3F_ADD_FRESH_REGS // BYTES: the start position's sums (see mt_vector.h)
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
@@ -49,6 +51,9 @@ inline soResourceIdAccesser::~soResourceIdAccesser() { }
 // HYPOTHESIS: the name.
 extern const float g_wnPokeZenigameWaterStartDistance = 3.0f;
 
+// Registers the Pokemon water gun article class (kind 95) in the class info table during static initialization.
+wnClassInfoImpl<95, wnPokeZenigameWater, wnPokeZenigameWaterData> g_wnPokeZenigameWaterClassInfo;
+
 wnPokeZenigameWater::wnPokeZenigameWater(s32 articleId, const wnArticleBuildInfo& info, const wnPokeZenigameWaterData* data) :
     wnWeaponBuilder<wnPokeZenigameWaterModuleAccesserBuildConfig>(
         "PokeZenigameWater", articleId, info,
@@ -59,15 +64,31 @@ wnPokeZenigameWater::wnPokeZenigameWater(s32 articleId, const wnArticleBuildInfo
     Weapon::deactivate(false);
 }
 
-// The weak builders this unit owns in the link order (the other units with the same configurations reuse them).
+// BYTES: the destructors that the article destructors call, in the original order.
 typedef wnPokeZenigameWaterModuleAccesserBuildConfig ZwBC;
-template soStatusModuleBuilder<ZwBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
+template <>
+soStatusModuleBuilder<ZwBC::StatusModuleBuildConfig>::~soStatusModuleBuilder() { }
+
+wnPokeZenigameWaterParamAccesser::~wnPokeZenigameWaterParamAccesser() { }
+
+// BYTES: instantiate the status singleton after the class info object so that their destructor records follow registration.
+inline soArray<soStatusUniqProcess*>* soArraySelectHolder<
+    1, soArrayVector<soStatusUniqProcess*, 3>, soSingletonHolder<soArrayNull<soStatusUniqProcess*> > >::get() {
+    return soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance();
+}
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPokeZenigameWaterModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
-// Registers the Pokemon water gun article class (kind 95) in the class info table during static initialization.
-wnClassInfoImpl<95, wnPokeZenigameWater, wnPokeZenigameWaterData> g_wnPokeZenigameWaterClassInfo;
+template <>
+wnAnimCmdModuleSubBuilder<ZwBC::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
 // Fires the water: the size is rolled between the two size parameters, the article starts that far along the
 // direction from the mouth, and the speed and attack power grow with the charge.
@@ -82,10 +103,14 @@ void wnPokeZenigameWater::activate(int founderTaskId, int resourceId, int team, 
     Vec3f startPos = *pos + *dir * (size * g_wnPokeZenigameWaterStartDistance);
     wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, startPos, lr, team,
                         m_param->unk10, 5, 0x80, 0, 0x35f, 0);
-    desc.flagsHigh = true;
-    desc.flagsMidHigh = 0;
-    desc.flagsMidLow = true;
-    desc.flags &= 0xF8;
+    desc.flagBit7 = true;
+    desc.flagBit6 = false;
+    desc.flagBit5 = false;
+    desc.flagBit4 = false;
+    desc.flagBit3 = true;
+    desc.flagBit2 = false;
+    desc.flagBit1 = false;
+    desc.flagBit0 = false;
     desc.flag4DBit7 = false;
     desc.flag4DBit6 = false;
     desc.flagBit4 = true;

@@ -14,6 +14,7 @@ struct soLinkEventArgs {
     friend class wnPokeLizardonRock;
     friend class soPostureModuleImpl;
     friend class soLinkConnectionServer;
+    friend class soItemManageModuleImpl;
     // HYPOTHESIS: Dedede constructs the shared link event directly.
     friend class ftDedede;
     friend class ftDededeTransactor;

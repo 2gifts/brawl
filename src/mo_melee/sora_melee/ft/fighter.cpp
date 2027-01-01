@@ -581,7 +581,6 @@ extern soLogEventPresenter g_soLogEventPresenter;
 static u8 s_invalidLoupeNo = 0xff;
 static s32 s_invalidPhysicsId = -1;
 
-extern "C" BaseItem* fn_27_B874C(int instanceId); // map name soItemManageModuleImpl::getItem
 
 static inline void slowWhole(soModuleAccesser* moduleAccesser, int mag, int frame) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x12000028) == true) {
@@ -3827,13 +3826,13 @@ void Fighter::changeSucceedCore(const void* changeSucceedWork, int statusKind) {
     }
     if (option & 8) {
         if (work->unkC4 != 0) {
-            BaseItem* item = static_cast<BaseItem*>(fn_27_B874C(work->unkC4));
+            BaseItem* item = soItemManageModuleImpl::getItem(work->unkC4);
             if (item) {
                 moduleAccesser->getItemManageModule().haveItem(item, 0, true, true);
             }
         }
         for (int i = 0; i < work->unkC8; i++) {
-            BaseItem* item = static_cast<BaseItem*>(fn_27_B874C(work->unkCC[i]));
+            BaseItem* item = soItemManageModuleImpl::getItem(work->unkCC[i]);
             if (item) {
                 moduleAccesser->getItemManageModule().attachItem(item, true);
             }

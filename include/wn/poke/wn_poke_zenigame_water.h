@@ -20,7 +20,11 @@ class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 3>, soSingleton
     soSingletonHolder<soArrayNull<soStatusUniqProcess*> > m_holder;
 public:
     soArraySelectHolder() { }
+#ifdef WN_ARTICLE_BUILDER_DTOR_OWNER // BYTES: the article unit defines it after its class info object
+    soArray<soStatusUniqProcess*>* get();
+#else
     soArray<soStatusUniqProcess*>* get() { return soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance(); }
+#endif
     ~soArraySelectHolder() { }
 };
 #ifdef WN_POKE_ZENIGAME_FIGHTER_TU
@@ -90,7 +94,11 @@ public:
         m_ints[0] = &param->unk10;
         m_ints[1] = &param->unk1C;
     }
+#ifdef WN_ARTICLE_BUILDER_DTOR_OWNER
+    virtual ~wnPokeZenigameWaterParamAccesser();
+#else
     virtual ~wnPokeZenigameWaterParamAccesser() { }
+#endif
 };
 static_assert(sizeof(wnPokeZenigameWaterParamAccesser) == 0x48, "Pokemon water gun parameter accesser extent");
 

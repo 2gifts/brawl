@@ -180,6 +180,12 @@ struct itParam {
         inline BoundFlag(BoundMask bits) : m_mask(bits) {}
     };
 
+#ifdef SO_ITEM_INFO_BYTE_ATTACH_GROUP
+    // BYTES: the item manage module handles the group as an unsigned byte everywhere (narrowed arguments, unsigned
+    // compares, a bit-field that shares its byte with the two flags), so the original enum had the smallest type.
+#pragma push
+#pragma enumsalwaysint off
+#endif
     enum AttachGroup {
         Attach_Group_Badge = 0x0,
         Attach_Group_Hat = 0x1,
@@ -187,6 +193,9 @@ struct itParam {
         Attach_Group_None = 0xFE,
         Attach_Group_All = 0xFF,
     };
+#ifdef SO_ITEM_INFO_BYTE_ATTACH_GROUP
+#pragma pop
+#endif
 
     enum SizeKind {
         Size_Small = 0x0,
