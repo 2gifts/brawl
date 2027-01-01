@@ -58,7 +58,8 @@ static inline u32 sqCheckBit(const u32* bits, int bit) {
 }
 
 static inline void sqSetBit(u32* bits, int bit) {
-    bits[bit / 32] |= 1 << (bit % 32);
+    int const& word = bit / 32; // MATCH-ONLY: the reference decides the registers of the word and the mask
+    bits[word] |= 1 << (bit % 32);
 }
 
 namespace {
@@ -284,30 +285,38 @@ bool sqPrizeCheck::checkPrizeInfo() {
 
     u32* songFlags = reinterpret_cast<u32*>(g_GameGlobal->getBGMAppFlag());
     for (int i = 0; i < 102; i++) {
-        if (sqCheckBit(songFlags, i * 2) == 1 && !sqCheckBit(songFlags, i * 2 + 1)) {
-            hasPrize = true;
-            u32 songId = gmGetBgmIDToHideBGMKind(static_cast<GmHideBGMKind>(i));
-            scPrizeListEntry prize;
-            prize.m_kind = 2;
-            prize.m_id = songId;
-            prize.m_flag = true;
-            if (s_prizeInfo->appendPrize(prize) == true) {
-                sqSetBit(songFlags, i * 2 + 1);
-                s_numPrizes++;
-            } else {
-                s_isListFull = true;
-                return true;
+        if (sqCheckBit(songFlags, i * 2) == 1) {
+            // MATCH-ONLY: the bit after it is tested in place (registers).
+            int const& word = (i * 2 + 1) / 32;
+            u32 mask = 1 << ((i * 2 + 1) % 32);
+            if (!(songFlags[word] & mask)) {
+                hasPrize = true;
+                u32 songId = gmGetBgmIDToHideBGMKind(static_cast<GmHideBGMKind>(i));
+                scPrizeListEntry prize;
+                prize.m_kind = 2;
+                prize.m_id = songId;
+                prize.m_flag = true;
+                if (s_prizeInfo->appendPrize(prize) == true) {
+                    sqSetBit(songFlags, i * 2 + 1);
+                    s_numPrizes++;
+                } else {
+                    s_isListFull = true;
+                    return true;
+                }
             }
         }
     }
 
     gmGlobalRecord::InfoAppFlagData* infoFlags = g_GameGlobal->getInfoAppFlag();
+    u32* infoBits = reinterpret_cast<u32*>(infoFlags);
     for (int i = 0; i < 128; i++) {
-        if (!sqCheckBit(reinterpret_cast<u32*>(infoFlags), i * 2 + 1) && sqCheckBit(reinterpret_cast<u32*>(infoFlags), i * 2) == 1) {
+        int const& word = (i * 2 + 1) / 32;
+        u32 mask = 1 << ((i * 2 + 1) % 32);
+        if (!(infoBits[word] & mask) && sqCheckBit(infoBits, i * 2) == 1) {
             hasPrize = true;
             if (setPrizeInfoData(i) == true) {
                 u32 date = gmGetDateCount();
-                sqSetBit(reinterpret_cast<u32*>(infoFlags), i * 2 + 1);
+                sqSetBit(infoBits, i * 2 + 1);
                 infoFlags->m_recvTime[i] = date;
                 fn_800569F8(i);
                 s_numPrizes++;

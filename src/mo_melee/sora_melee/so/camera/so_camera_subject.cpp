@@ -104,7 +104,7 @@ static inline Vec3f camAddV(const Vec3f& a, const Vec3f& b) {
     return r;
 }
 
-// The fields of soCameraZoom behind the node index, and the cmSubject bit update clears.
+// The fields of soCameraZoom behind the node index.
 struct camZoomView {
     u32 m_nodeIndex;
     float m_offsetY;
@@ -112,12 +112,6 @@ struct camZoomView {
     float unkC;
     float m_distance;
 };
-struct camSubjectBits {
-    u32 unk0 : 12;
-    u32 m_bit12 : 1;
-    u32 unk13 : 19;
-};
-
 void soCameraSubject::reset() {
     m_cmSubject->clear();
     resetRange();
@@ -163,7 +157,7 @@ void soCameraSubject::update(Vec3f* pos, Vec3f* prevPos, soModuleAccesser* modul
         subject->m_range.m_down = subject->m_60.m_down;
         m_isResetRange = false;
     }
-    reinterpret_cast<camSubjectBits*>(&subject->_0[8])->m_bit12 = 0;
+    subject->unk8Bit12 = 0;
     if (m_zoomParam != 0 && (controller->isSubjectSettingFlags() & 3)) {
         camZoomView* zoom = reinterpret_cast<camZoomView*>(m_zoomParam);
         Vec3f offset(0.0f, zoom->m_offsetY, zoom->m_offsetZ);

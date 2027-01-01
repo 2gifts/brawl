@@ -47,6 +47,7 @@ force_active:
 - __DVDFsUnreferencedB
 - IdleThread
 - fn_8038F428
+- lbl_805A1E34 # Unreferenced constant of cm_subject
 - OSLink # Unreferenced in the DOL, but not stripped in the original link
 block_relocations:
 # Collection figure IDs 513 and 514 (rarity 2) form the address of the hkFixedRigidMotion vtable.

@@ -463,7 +463,13 @@ extern "C" hkReal fn_80313C90(hkReal time, const hkMotionState& msA, const hkMot
     negLinear.setNeg4(linearVelocity);
     hkReal velocity = negLinear.dot3(normal);
     hkVector4 comA;
-    hkSweptTransform_getInterpolatedCenterOfMass(msA.getSweptTransform(), time, comA);
+    // MATCH-ONLY: the interpolation is written out for both bodies; the forms of the locals decide the float registers.
+    const hkSweptTransform& stA = msA.getSweptTransform();
+    hkReal invA = (0, stA.getCenterOfMass1().w);
+    hkReal baseA = (0, stA.m_centerOfMass0.w);
+    hkReal dtA[1] = { time - baseA };
+    hkReal const& tA = dtA[0] * invA;
+    comA.setInterpolate4(stA.m_centerOfMass0, stA.getCenterOfMass1(), tA);
     hkVector4 armA;
     armA.setSub4(point, comA);
     hkVector4 velA;
@@ -475,7 +481,10 @@ extern "C" hkReal fn_80313C90(hkReal time, const hkMotionState& msA, const hkMot
         velocity += projA / 1.2f;
     }
     hkVector4 comB;
-    hkSweptTransform_getInterpolatedCenterOfMass(msB.getSweptTransform(), time, comB);
+    const hkSweptTransform& stB = msB.getSweptTransform();
+    hkReal const& baseB = stB.m_centerOfMass0.w;
+    hkReal tB[1] = { (time - baseB) * stB.getCenterOfMass1().w };
+    comB.setInterpolate4(stB.m_centerOfMass0, stB.getCenterOfMass1(), tB[0]);
     hkVector4 armB;
     armB.setSub4(point, comB);
     hkVector4 velB;

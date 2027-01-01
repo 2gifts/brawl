@@ -12,7 +12,7 @@
 
 class cmSubject {
 public:
-    char _0[8];
+    nw4r::ut::LinkListNode m_node;
     union {
         struct {
             // HYPOTHESIS: the stages switch these on and off (1 while the subject is out of the camera's reach).
@@ -54,6 +54,7 @@ public:
     Rect2D m_76;
     union {
         char _92[40];
+        float unk5C;
         struct {
             char _5C[0x10];
             float unk6C; // HYPOTHESIS: the camera distance of the subject (cmDemoController::setTargetType)
@@ -83,7 +84,7 @@ static_assert(sizeof(cmSubject) == 132, "Class is wrong size!");
 // HYPOTHESIS: the list of subjects is a LinkList.
 class cmSubjectList : public nw4r::ut::LinkList<cmSubject, 0> {
 public:
-    ~cmSubjectList();
+    ~cmSubjectList() { }
     static void update(float scale);
 public:
     static cmSubject* getSubjectByPlayerNo(u32 playerNo);

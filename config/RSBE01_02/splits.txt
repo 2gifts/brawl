@@ -741,6 +741,7 @@ sora/cm/cm_unk_8009E3D0.cpp:
 sora/cm/cm_subject.cpp:
 	.text       start:0x8009EC5C end:0x8009F560
 	.ctors      start:0x80406530 end:0x80406534
+	.bss        start:0x8049DED0 end:0x8049DEE8
 	.sdata2     start:0x805A1E30 end:0x805A1E80
 
 sora/cm/cm_controller_default.cpp:
